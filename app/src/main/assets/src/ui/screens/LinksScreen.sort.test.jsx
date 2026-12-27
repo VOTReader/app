@@ -82,6 +82,14 @@ describe('LinksScreen — a link is found by either end', () => {
     type('joel 2:28');
     expect(sideLabels('source')).toEqual(['Acts 2:17']);
   });
+  it('a range by each of its verses', () => {
+    globalThis.LinkStore.all = () => [...LINKS, { id: 'l5', created: 500, source: end('Luke 2:11', 'luke', '2:11'), target: { ...end('Romans 8:1-4', 'romans', '8:1'), verse: 1, verseEnd: 4 } }];
+    show();
+    type('rom 8:3');
+    expect(sideLabels('source')).toEqual(['Luke 2:11']);
+    type('rom 8:5');
+    expect(sideLabels('source')).toEqual([]);
+  });
   it('by the words of an end, marked where they stand', () => {
     show();
     type('my spirit');

@@ -165,12 +165,16 @@ function _normalizeProgress(raw) {
     if (isFinite(w) && w >= 0) entry.w = entry.tw ? Math.min(w, entry.tw) : w;
     out[keys[i]] = entry;
   }
-  var outKeys = Object.keys(out);
-  if (outKeys.length > MAX_PROGRESS_ITEMS) {
-    outKeys.sort(function(a, z) { return (out[a].t || 0) - (out[z].t || 0); });
-    for (var k = 0; k < outKeys.length - MAX_PROGRESS_ITEMS; k++) delete out[outKeys[k]];
-  }
+  _dropOldest(out);
   return out;
+}
+
+/** Keep the MAX_PROGRESS_ITEMS touched last. @param {Record<string, any>} map */
+function _dropOldest(map) {
+  var keys = Object.keys(map);
+  if (keys.length <= MAX_PROGRESS_ITEMS) return;
+  keys.sort(function(a, z) { return (map[a].t || 0) - (map[z].t || 0); });
+  for (var k = 0; k < keys.length - MAX_PROGRESS_ITEMS; k++) delete map[keys[k]];
 }
 
 export var ReadingStatsStore = extendStore(
@@ -268,11 +272,7 @@ export var ReadingStatsStore = extendStore(
       }
       map[key] = next;
 
-      var keys = Object.keys(map);
-      if (keys.length > MAX_PROGRESS_ITEMS) {
-        keys.sort(function(a, b) { return (map[a].t || 0) - (map[b].t || 0); });
-        for (var k = 0; k < keys.length - MAX_PROGRESS_ITEMS; k++) delete map[keys[k]];
-      }
+      _dropOldest(map);
       this._save();
       this._bump();
     },

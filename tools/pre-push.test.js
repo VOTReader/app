@@ -74,11 +74,11 @@ describe('pre-push: the heavy gates run once per push (ln1 item 6)', () => {
     expect(out).not.toMatch(/would run: gradle/);
   }, HOOK_RUN_MS);
 
-  // nw-landgate (10-23): main went red on a per-file floor (dom-bookmarks.js) after a push the fast run passed
+  // nw-landgate (10-23): main went red on a per-file floor after a push the fast run passed
   it.each([
     ['a hooks/stores/utils file', 'app/src/main/assets/src/utils/backup.js'],
-    ['a file with its own floor', 'app/src/main/assets/src/renderer/dom-bookmarks.js'],
-    ['the test of a floored file', 'app/src/main/assets/src/renderer/dom-bookmarks.test.js'],
+    ['a file with its own floor', 'app/src/main/assets/src/renderer/dom-links.js'],
+    ['the test of a floored file', 'app/src/main/assets/src/renderer/dom-links.test.js'],
   ])('runs vitest with coverage when the push touches %s', (_, path) => {
     const { sha } = commitWith(plus(path, '\n// pre-push test\n'));
     const { out, status } = push(line(sha));

@@ -2,7 +2,7 @@
    JournalHubScreen — Cluster B (esbuild bundle-b.js)
    ═══════════════════════════════════════════════════════════════════════ */
 
-import { useStoreVersion } from '../../hooks/use-store-version.js';
+import { useCorporaVersion, useStoreVersion } from '../../hooks/use-store-version.js';
 import { useJournalStudies } from '../../hooks/use-journal-studies.js';
 import { UiIcon } from '../components/UiIcon.jsx';
 import { ActionSheet } from '../components/SelectField.jsx';
@@ -99,7 +99,7 @@ export function JournalCardMenu(props) {
         <div className="ui-row no-lead"><span className="ui-row-text"><span className="ui-row-title">{title}</span><span className="ui-row-meta">{when}</span></span></div>
       </div>
       <p className="jrn-tripledel-question">
-        {'Step ' + step + ' of 3. ' + st.ask + (summary ? ' ' + summary.charAt(0).toUpperCase() + summary.slice(1) + ' in it are deleted too.' : '')}
+        {'Step ' + step + ' of 3. ' + st.ask + (summary ? ' ' + summary.charAt(0).toUpperCase() + summary.slice(1) + (/^1 \w+$/.test(summary) ? ' in it is deleted too.' : ' in it are deleted too.') : '')}
       </p>
     </ActionSheet>
   );
@@ -347,11 +347,13 @@ export function JournalHubScreen(props) {
   // ─── The list ───────────────────────────────────────────────
   // W36: search reads the whole entry (JournalHelpers.searchText), built once
   // per entry per store version: each keystroke re-renders on the same version
-  // and reuses it; any entry mutation bumps the version and rebuilds lazily.
-  var searchCacheRef = React.useRef(/** @type {{ v: number, map: Map<string, string> }} */ ({ v: -1, map: new Map() }));
+  // and reuses it; any entry mutation bumps the version and rebuilds lazily, and
+  // so does a book that has just come (a card is found by its letter's name).
+  var corpora = useCorporaVersion();
+  var searchCacheRef = React.useRef(/** @type {{ v: string, map: Map<string, string> }} */ ({ v: '', map: new Map() }));
   function entrySearchText(e) {
-    var c = searchCacheRef.current;
-    if (c.v !== storeVersion) { c.v = storeVersion; c.map = new Map(); }
+    var c = searchCacheRef.current, v = storeVersion + ' ' + corpora;
+    if (c.v !== v) { c.v = v; c.map = new Map(); }
     var t = c.map.get(e.id);
     if (t === undefined) { t = JournalHelpers.searchText(e); c.map.set(e.id, t); }
     return t;
@@ -364,7 +366,7 @@ export function JournalHubScreen(props) {
   var pins = searchQ ? [] : allEntries.filter(function(e) { return e.pinned; }).sort(function(a, b) { return sort === 'oldest' ? timeOf(a) - timeOf(b) : timeOf(b) - timeOf(a); });
   var made = useMadeList({
     rows: rest, typed: query, sort: sort === 'edited' ? 'newest' : sort, timeOf: timeOf, textOf: entrySearchText,
-    keysOf: function(entry) { return ['journal:' + entry.id]; }, deps: [sort],
+    keysOf: function(entry) { return ['journal:' + entry.id]; }, deps: [sort, corpora],
   });
 
   function renderEntries() {
@@ -372,7 +374,7 @@ export function JournalHubScreen(props) {
     if (!allEntries.length) {
       return (
         <EmptyState icon="journal" title="No entries yet"
-          text="Write what you are learning, with photos and voice notes."
+          text="Write what you are learning."
           action={onCreateEntry ? { label: 'Write your first entry', icon: 'pen', onClick: function() { onCreateEntry(); } } : null} />
       );
     }

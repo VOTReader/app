@@ -14,6 +14,7 @@ import { BarTextAction, BarMenu } from '../components/RootNav.jsx';
 import { UiIcon } from '../components/UiIcon.jsx';
 import { WayBackTitle } from '../components/BackHintPill.jsx';
 import { clearJournalDraft } from '../../utils/journal-drafts.js';
+import { JRN_MARKS } from '../../stores/journal-mark-rekey.js';
 
 /* Shared utility for rendering inline markup in p/h2/quote text. */
 function jrnInteractiveProps(activate, role) {
@@ -32,20 +33,21 @@ function jrnInteractiveProps(activate, role) {
   };
 }
 
-/** The marks an entry's text can carry: **bold**, _italic_, {{ref:John 3:16}} and [[letter:...]]. A web address is taken
- *  whole, first, so the _ in it stay (the link a copied passage ends in has several). */
-export const JRN_MARKS = /https?:\/\/\S+|\*\*([\s\S]+?)\*\*|_([^_\n]+?)_|\{\{ref:([^}]+)\}\}|\[\[(letter|bookmark|journal):([^\]]+)\]\]/g;
+/** The words a text is drawn as, marks inside marks too. @param {string} text @returns {string} */
+function jrnDrawn(text) {
+  return text.replace(JRN_MARKS, function(all, bold, italic, ref, _kind, data) { return bold || italic ? jrnDrawn(bold || italic) : (ref || data || all).trim(); });
+}
 
 /** Where a place in the drawn words stands in the text itself, the signs of the marks before it counted in.
- *  @param {string} text @param {number} drawn */
+ *  @param {string} text @param {number} drawn @returns {number} */
 export function jrnRawCaret(text, drawn) {
   var last = 0;
   for (var m of text.matchAll(JRN_MARKS)) {
     if (drawn <= m.index - last) break;
     drawn -= m.index - last;
-    var said = m[1] || m[2] || (m[3] || m[5] || m[0]).trim();
+    var inner = m[1] || m[2], said = inner ? jrnDrawn(inner) : (m[3] || m[5] || m[0]).trim();
     last = m.index + m[0].length;
-    if (drawn <= said.length) return m.index + m[0].indexOf(said) + drawn;
+    if (drawn <= said.length) return m.index + (inner ? m[0].indexOf(inner) + jrnRawCaret(inner, drawn) : m[0].indexOf(said) + drawn);
     drawn -= said.length;
   }
   return Math.min(text.length, last + drawn);
@@ -66,9 +68,9 @@ export function jrnRenderInline(text, callbacks) {
   while ((m = re.exec(text)) !== null) {
     if (m.index > last) nodes.push(words(text.substring(last, m.index)));
     if (m[1] != null) {
-      nodes.push(<strong key={'i' + (keyCounter++)}>{words(m[1])}</strong>);
+      nodes.push(<strong key={'i' + (keyCounter++)}>{jrnRenderInline(m[1], callbacks)}</strong>);
     } else if (m[2] != null) {
-      nodes.push(<em key={'i' + (keyCounter++)}>{words(m[2])}</em>);
+      nodes.push(<em key={'i' + (keyCounter++)}>{jrnRenderInline(m[2], callbacks)}</em>);
     } else if (m[3] != null) {
       var ref = m[3].trim();
       // A COMPOUND chip ("Isaiah 40:13; Romans 11:34" — live in the-blessed.js)
@@ -125,10 +127,11 @@ export function jrnRenderInline(text, callbacks) {
       var label = data;
       if (kind === 'letter') {
         var parts = data.split('/');
-        var ctx = (typeof findEntryContext === 'function') ? findEntryContext(parts[1], 'letter') : null;
+        var ctx = findEntryContext(parts[1], 'letter');
         if (ctx && ctx.title) label = ctx.title;
       } else if (kind === 'bookmark') {
-        var b = (typeof BookmarkStore !== 'undefined') ? BookmarkStore.get(data) : null;
+        // the words the link had when it was written (journal-mark-rekey.js counts on them), a new name once he gives one
+        var b = BookmarkStore.records().find(function(r) { return !!r && r.id === data; });
         if (b) label = b.label || 'Bookmark';
       } else if (kind === 'journal') {
         var je = JournalStore.get(data);
@@ -213,10 +216,11 @@ function VersePassage({ block, onOpen }) {
       </div>
     );
   }
+  var at = 'bible:' + b.bookId + ':' + b.chapter + ':', place = b.bookId && at + b.verse + ' ' + at + (b.verseEnd || b.verse);
   var draw = function(/** @type {string} */ t) {
-    if (!vb.isExcerpt) return <VerseWithNumbers text={t} refStr={b.ref} />;
+    if (!vb.isExcerpt) return <VerseWithNumbers text={t} refStr={b.ref} place={place} />;
     return versePieces(t, verses.filter(function(v) { return v.n >= (b.verse || 1); })).map(function(p, i) {
-      return <React.Fragment key={i}>{i ? ' ' : null}{p.n != null ? <sup className="verse-sup">{p.n}</sup> : null}{quotesKept(p.text)}</React.Fragment>;
+      return <React.Fragment key={i}>{i ? ' ' : null}{p.n != null ? <sup className="verse-sup">{p.n}</sup> : null}{quotesKept(p.text, place)}</React.Fragment>;
     });
   };
   return <Passage text={vb.text} draw={draw} name={vb.cite} onOpen={onOpen} />;

@@ -55,9 +55,10 @@ function mine() {
   return views;
 }
 
-/** What the screen was showing in the tab on screen, or null. @param {string} screen @returns {Record<string, any> | null} */
-export function viewOf(screen) {
-  const v = tabNow() ? mine()[screen] : null;
+/** What the screen was showing in the tab on screen, or null. On a page drawn for another tab's card, what it was showing in that one.
+ * @param {string} screen @param {{ views?: any } | null} [drawn] BgDrawContext's value (ui/components/bg-draw.js) @returns {Record<string, any> | null} */
+export function viewOf(screen, drawn = null) {
+  const v = drawn ? (drawn.views || {})[screen] : tabNow() ? mine()[screen] : null;
   return isRecord(v) ? v : null;
 }
 
@@ -124,6 +125,16 @@ export function useTabView(screen, plain, { anew = false, drawn = null } = {}) {
     redraw();
   };
   return [held.current.view, change];
+}
+
+/** What every tab shows now; the answer puts it back, whatever was opened meanwhile (the tour, hooks/use-tour.js). @returns {() => void} */
+export function holdViews() {
+  const was = new Map(live), late = [...behind];
+  return () => {
+    live.clear(); behind.clear();
+    for (const [id, views] of was) live.set(id, views);
+    for (const id of late) saveSoon(id);
+  };
 }
 
 /** Tests: the page is gone, what the tabs were given stays. */

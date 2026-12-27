@@ -72,7 +72,7 @@ export function filterLabels(g, f) {
   if (f.distance !== 'all') out.push({ key: 'distance', label: DISTANCE_LABEL[f.distance] });
   if (f.testament !== 'all') out.push({ key: 'testament', label: TESTAMENT_LABEL[f.testament] });
   const book = (/** @type {number} */ b) => (g && g.books && g.books[b] ? g.books[b].title : '');
-  if (f.fromBook >= 0 && f.toBook >= 0) out.push({ key: 'book', label: book(f.fromBook) + ' and ' + book(f.toBook) });
+  if (f.fromBook >= 0 && f.toBook >= 0) out.push({ key: 'book', label: f.fromBook === f.toBook ? 'Within ' + book(f.toBook) : book(f.fromBook) + ' and ' + book(f.toBook) });
   else if (f.fromBook >= 0 || f.toBook >= 0) out.push({ key: 'book', label: book(f.fromBook >= 0 ? f.fromBook : f.toBook) });
   if (f.strength !== 'all') out.push({ key: 'strength', label: STRENGTH_LABEL[f.strength] });
   return out;

@@ -13,7 +13,10 @@
        ...type-specific fields...,
        key: dedup key (used by pruneDay),
        ts: Date.now() at record time,
-       done: true once that page was read (or heard) to its end }
+       done: true once that page was read (or heard) to its end, false
+             where that was taken back (Undo),
+       aside: a link in the middle of another page opened it: true for a
+              look at it, false once he has stayed on it }
 
    Cap: 2000 entries, newest-first. The cap is enforced on every
    add(); pruneDay() additionally dedupes within one calendar day.
@@ -21,7 +24,7 @@
    API:
      HistoryStore.list()                    → HistoryEntry[]
      HistoryStore.add(entry)                → void  (prepend + cap)
-     HistoryStore.finish(bid, cid)          → void  (its newest visit is read to the end)
+     HistoryStore.finish(bid, cid, done)    → void  (its newest visit is read to the end; done false: it is not)
      HistoryStore.clear()                   → void
      HistoryStore.pruneDay(year,month,day)  → void  (dedup within day)
      HistoryStore.setAll(entries)           → void  (full replacement;
@@ -128,14 +131,16 @@ export const HistoryStore = extendStore(
      * page after it (utils/next-visit.js). Named as the read record names it (reading-order.js readRefOf).
      * @param {string} bid
      * @param {string | number} cid
+     * @param {boolean} [done]  false: it was not, after all (Undo)
      * @returns {void}
      */
-    finish(bid, cid) {
-      if (this._shouldDefer('finish', bid, cid)) return;
-      const list = this._load(), id = String(cid), letter = 'lt:' + _letterKeyId(cid, COL_BY_READ_KEY.get(bid));
-      const i = list.findIndex((e) => !!e && (e.type === 'chapter' ? e.bookId === bid && String(e.chapterNum) === id : e.studyChapterId ? e.studyChapterId === id : _historyKey(e) === letter));
-      if (i < 0 || list[i].done) return;
-      this._cache = list.map((e, at) => (at === i ? { ...e, done: true } : e));
+    finish(bid, cid, done = true) {
+      if (this._shouldDefer('finish', bid, cid, done)) return;
+      const list = this._load();
+      const page = ['ch:' + bid + ':' + cid, bid.replace('bible-study-', 'st:') + ':' + cid, 'lt:' + _letterKeyId(cid, COL_BY_READ_KEY.get(bid))];
+      const i = list.findIndex((e) => !!e && page.includes(_historyKey(e)));
+      if (i < 0 || list[i].done === done) return;
+      this._cache = list.map((e, at) => (at === i ? { ...e, done } : e));
       this._save();
       this._bump();
     },

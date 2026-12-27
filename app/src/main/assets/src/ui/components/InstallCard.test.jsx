@@ -19,6 +19,11 @@ import { attachInstallCapture, _resetInstallCapture } from '../../utils/install-
 const UA = {
   iphone: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1',
   android: 'Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Mobile Safari/537.36',
+  iphone26: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.1 Mobile/15E148 Safari/604.1',
+  iphone27: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0 Mobile/15E148 Safari/604.1',
+  ipad27: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0 Safari/605.1.15',
+  edgeDesktop: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0',
+  chromeMac: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36',
   samsung: 'Mozilla/5.0 (Linux; Android 14; SM-S901B) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/27.0 Chrome/125.0.0.0 Mobile Safari/537.36',
   firefoxDesktop: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:140.0) Gecko/20100101 Firefox/140.0',
   chromeDesktop: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36',
@@ -58,15 +63,71 @@ afterEach(() => {
    deleted, newcomer 2026-11-27; these three tests moved with the sheet, unchanged in what they check). */
 describe('InstallSteps: the numbered steps', () => {
   const openRow = () => { const v = render(<InstallRow />); act(() => { fireEvent.click(v.getByRole('button', { name: /Install VOTReader/ })); }); return v; };
-  it('iPhone: four numbered steps, a picture only where it is of this app; Done closes them', () => {
+  const titles = () => [...document.querySelectorAll('.install-step-title')].map((x) => x.textContent);
+  const notes = () => [...document.querySelectorAll('.install-step-note')].map((x) => x.textContent);
+  const watch = () => document.querySelector('.install-steps a');
+  it('the row names the place its steps lead to: a phone\'s home screen, or this computer, a Mac\'s Safari too (it said home screen, and its steps the Dock)', () => {
+    for (const [on, says] of [['iphone', 'Put it on your home screen'], ['samsung', 'Put it on your home screen'], ['macSafari', 'Put it on this computer'], ['chromeMac', 'Put it on this computer']]) {
+      ua = UA[on];
+      expect(render(<InstallRow />).getByRole('button', { name: /Install VOTReader/ }).textContent, on).toContain(says);
+      cleanup();
+    }
+  });
+  it('iPhone: numbered steps, a picture only where it is of this app; Done closes them', () => {
     openRow();
     const sheet = document.querySelector('.install-steps');
     expect(sheet.getAttribute('role')).toBe('dialog');
     expect(sheet.querySelectorAll('.install-step img')).toHaveLength(0);
-    expect([...sheet.querySelectorAll('.install-step-title')].map((x) => x.textContent))
-      .toEqual(['Tap the ••• button', 'Tap Share', 'Tap Add to Home Screen', 'Tap Add']);
+    expect(titles()).toEqual(['Tap Share', 'Tap Add to Home Screen', 'Tap Add']);
     act(() => { fireEvent.click(sheet.querySelector('.install-steps-done')); });
     expect(document.querySelector('.install-steps')).toBeNull();
+  });
+
+  /* Safari moved Share twice: in the bar until iOS 18, under ••• in 26, under the three lines in 27 (Apple's iPhone guide,
+     2026-12-26). The version is in Version/; "iPhone OS" stands still at 18 in all three. */
+  it('an iPhone is sent to the button its own Safari has; one who sees Share already goes straight to it', () => {
+    ua = UA.iphone27;
+    openRow();
+    expect(titles()).toEqual(['Tap the three lines', 'Tap Share', 'Tap View More', 'Tap Add to Home Screen', 'Tap Add']);
+    expect(notes()[0]).toBe('At the left of the address. If you see Share, the square with an arrow pointing up, tap it and go to step 3.');
+    cleanup();
+    ua = UA.iphone26;
+    openRow();
+    expect(titles()).toEqual(['Tap the ••• button', 'Tap Share', 'Tap View More', 'Tap Add to Home Screen', 'Tap Add']);
+    expect(notes()[0]).toMatch(/^At the bottom right\. If you see Share, /);
+    expect(notes().at(-1)).toBe('Leave Open as Web App on.');
+  });
+
+  /* Firefox's own test of an install (PwaTest.kt, Firefox 153 to 164) taps the three dots, More, Add app to Home screen. */
+  it('Firefox on a phone: the entry is under More', () => {
+    ua = UA.firefoxAndroid;
+    openRow();
+    expect(titles()).toEqual(['Tap the menu', 'Tap More', 'Tap Add app to Home screen', 'Tap Add to home screen']);
+  });
+
+  it('a computer gets the steps of its own browser: Chrome, or Edge, which asks once more', () => {
+    ua = UA.chromeDesktop;
+    openRow();
+    expect(document.querySelector('.install-steps-intro').textContent).toBe('In Chrome:');
+    expect(titles()).toEqual(['Click Install', 'Click Install again']);
+    cleanup();
+    ua = UA.edgeDesktop;
+    openRow();
+    expect(document.querySelector('.install-steps-intro').textContent).toBe('In Edge:');
+    expect(titles()).toEqual(['Click the install button', 'Click Install', 'Click Allow']);
+  });
+
+  /* Corbin 2026-12-26: "a link for good youtube videos to show how to install pwa ... WITHOUT being immediately bombarded". */
+  it('a video of these very steps, where there is a good one: one line in the sheet, opened outside the app, no tracking', () => {
+    const at = (agent) => { cleanup(); ua = agent; openRow(); const a = watch(); return a && a.getAttribute('href'); };
+    const seen = [UA.iphone27, UA.android, UA.chromeDesktop].map(at);
+    expect(new Set(seen).size).toBe(3);
+    for (const url of seen) expect(url).toMatch(/^https:\/\/www\.youtube\.com\/watch\?v=[\w-]{11}(&t=\d+s)?$/);
+    expect([watch().textContent, watch().target, watch().rel]).toEqual(['Watch how on YouTube', '_blank', 'noopener noreferrer']);
+    // none where none shows it as it is there: older iPhones, Samsung's browser, Edge, a Mac, Firefox, another app's browser
+    for (const agent of [UA.iphone26, UA.iphone, UA.samsung, UA.edgeDesktop, UA.chromeMac, UA.macSafari, UA.firefoxAndroid, UA.iphoneChrome, UA.messengerAndroid]) {
+      expect(at(agent), agent).toBeNull();
+    }
   });
 
   it('the pictures it names are in the app, and no others', () => {
@@ -76,17 +137,25 @@ describe('InstallSteps: the numbered steps', () => {
   });
 
   it('an iPad, which says it is a Mac, is sent to the Share button at its top, not to an iPhone\'s bottom bar', () => {
-    ua = UA.macSafari;
+    ua = UA.ipad27;
     Object.defineProperty(window.navigator, 'maxTouchPoints', { configurable: true, value: 5 });
     try {
       openRow();
-      expect([...document.querySelectorAll('.install-step-title')].map((x) => x.textContent)).toEqual(['Tap Share', 'Tap Add to Home Screen', 'Tap Add']);
-      expect(document.querySelector('.install-step-note').textContent).toBe('The square with an arrow pointing up, at the top right.');
+      expect(titles()).toEqual(['Tap Share', 'Tap View More', 'Tap Add to Home Screen', 'Tap Add']);
+      expect(notes()[0]).toBe('At the top right: the square with an arrow pointing up.');
+      expect(watch().getAttribute('href')).toContain('youtube.com');
+      // before iPadOS 26 the list of the Share button opened whole
+      cleanup();
+      ua = UA.macSafari;
+      openRow();
+      expect(titles()).toEqual(['Tap Share', 'Tap Add to Home Screen', 'Tap Add']);
+      expect(watch()).toBeNull();
+      ua = UA.ipad27;
       // beside another app its Safari is an iPhone's, the bar at the bottom
       cleanup();
       vi.stubGlobal('innerWidth', 507);
       openRow();
-      expect(document.querySelector('.install-step-title').textContent).toBe('Tap the ••• button');
+      expect(titles()[0]).toBe('Tap the three lines');
       vi.unstubAllGlobals();
     } finally { delete window.navigator.maxTouchPoints; }
   });
@@ -103,15 +172,18 @@ describe('InstallSteps: the numbered steps', () => {
   it('Samsung Internet and Android Chrome without the install event get their own steps', () => {
     ua = UA.samsung;
     openRow();
-    expect([...document.querySelectorAll('.install-step img')].map((i) => i.getAttribute('src'))).toEqual(['install/samsung-2.jpg', 'install/samsung-3.jpg']);
+    expect(document.querySelectorAll('.install-step img')).toHaveLength(0);
+    expect(titles()).toEqual(['Tap the menu', 'Tap Add page to', 'Tap Install as web app', 'Tap Install or Add']);
+    expect(notes()).toContain('If it is not there, tap Home screen.');
     cleanup();
     ua = UA.android;
     openRow();
-    // Walked on a real Chrome (2026-11-20): four taps, and the last one is the phone's own box.
+    // Walked on a real Chrome (158, 2026-12-26): four taps, and the last one is the phone's own box.
     expect([...document.querySelectorAll('.install-step img')].map((i) => i.getAttribute('src')))
       .toEqual(['install/android-2.jpg', 'install/android-3.jpg', 'install/android-4.jpg']);
     expect([...document.querySelectorAll('.install-step-title')].map((x) => x.textContent))
-      .toEqual(['Tap the menu', 'Tap Add to Home screen', 'Tap Install', 'Tap Add to home screen']);
+      .toEqual(['Tap the menu', 'Tap Install and create shortcut', 'Tap Install', 'Tap Add to home screen']);
+    expect(notes()[1]).toMatch(/It may say Add to Home screen/);
   });
 });
 
@@ -321,7 +393,7 @@ describe('InstallPopup: it comes up by itself', () => {
     act(() => { vi.advanceTimersByTime(1600); });
     expect(ask().querySelector('.install-steps-title').textContent).toBe('Install VOTReader');
     expect(ask().querySelector('.install-steps-intro').textContent).toBe('Put it on your home screen. It opens full screen, like any app.');
-    expect(ask().querySelector('.install-ask-how').textContent).toBe('In Safari, tap Share (it may be under •••), then Add to Home Screen.');
+    expect(ask().querySelector('.install-ask-how').textContent).toBe('In Safari, tap Share, then Add to Home Screen.');
     expect(ask().querySelector('.install-ask-go')).toBeNull();
     expect([...ask().querySelectorAll('button, a')].map((b) => b.textContent)).toEqual(['Got it', 'I already have it']);
     expect(ask().querySelectorAll('.install-step').length).toBe(0);
@@ -339,9 +411,11 @@ describe('InstallPopup: it comes up by itself', () => {
       cleanup();
       return t;
     };
-    expect(lineFor(UA.samsung)).toBe('Tap the three lines at the bottom right, then Add page to, then Home screen.');
-    expect(lineFor(UA.android)).toBe('Tap the three dots at the top right, then Add to Home screen, then Install.');
-    expect(lineFor(UA.firefoxAndroid)).toBe('Tap the three dots, then Add app to Home screen. It may say Install.');
+    expect(lineFor(UA.samsung)).toBe('Tap the menu at the bottom right, then Add page to, then Install as web app (or Home screen).');
+    expect(lineFor(UA.android)).toBe('Tap the three dots at the top right, then Install and create shortcut (or Add to Home screen), then Install.');
+    expect(lineFor(UA.iphone27)).toBe('In Safari, tap Share (it may be under the three lines by the address), then View More, then Add to Home Screen.');
+    expect(lineFor(UA.iphone26)).toBe('In Safari, tap Share (it may be under •••), then View More, then Add to Home Screen.');
+    expect(lineFor(UA.firefoxAndroid)).toBe('Tap the three dots, then More, then Add app to Home screen. It may say Install.');
     expect(lineFor(UA.iphoneChrome)).toBe('In your browser, tap Share, then Add to Home Screen.');
     expect(lineFor(UA.macSafari)).toBe('In the menu bar, choose File, then Add to Dock.');
   });

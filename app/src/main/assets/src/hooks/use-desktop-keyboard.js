@@ -1,7 +1,7 @@
 /* ═══════════════════════════════════════════════════════════════════════
    useDesktopKeyboard — keyboard shortcuts for the desktop PWA (W4.2)
    ═══════════════════════════════════════════════════════════════════════
-   Imported by app.jsx (bundle-d), which reads the one modalRegistry bundle-b lends (tools/esbuild-lent.mjs).
+   Imported by app.jsx (bundle-d).
 
    Desktop users expect a keyboard. Mobile has its own gestures, so this is
    gated behind !PlatformBridge.isAndroid and never registers in the APK.
@@ -32,7 +32,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { PlatformBridge } from '../utils/platform-bridge.js';
-import { modalRegistry } from './use-modal-registry.js';
+import { pageCovered } from './use-note-place.js';
 import { pageMenu } from '../utils/page-menu.js';
 
 /* W42: focus inside a dialog or menu owns every key; inside these groups, the arrows. */
@@ -52,9 +52,6 @@ export function moveInRadios(e) {
   e.preventDefault();
   all[(to + all.length) % all.length].focus();
 }
-
-/* A footnote that stands beside its line (NoteCard, use-rail-mode.js) covers no words: the keys stay with the page. */
-const _CARD_BESIDE = '.note-card.rail.open';
 
 /** The page on screen, which scrolls: not one kept beside it for the swipe. @returns {HTMLElement | null} */
 function livePage() {
@@ -105,7 +102,8 @@ export function useDesktopKeyboard() {
       if (tag === 'INPUT' || tag === 'TEXTAREA' || (el && el.isContentEditable)) return;
       // W42: a key a control already handled, or one meant for an open sheet or
       // menu, never also turns the chapter or opens Search behind it.
-      if (e.defaultPrevented || modalRegistry.openIds().length > (document.querySelector(_CARD_BESIDE) ? 1 : 0)) return;
+      // A footnote that stands beside its line covers no words: the keys stay with the page.
+      if (e.defaultPrevented || pageCovered()) return;
       const inside = (/** @type {string} */ sel) => !!(el && typeof el.closest === 'function' && el.closest(sel));
       if (inside(_OWNS_ALL_KEYS)) return;
 

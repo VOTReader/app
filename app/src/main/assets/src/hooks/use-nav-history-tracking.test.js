@@ -39,9 +39,12 @@
    on call-shape without standing up a real COLLECTIONS / STUDIES graph.
 */
 
+import 'fake-indexeddb/auto'; // HistoryStore's own write path (console-clean)
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { renderHook } from '@testing-library/react';
 import { useNavHistoryTracking } from './use-nav-history-tracking.js';
+import { HistoryStore } from '../stores/history-store.js';
+import { continueEntry } from '../ui/screens/HomeScreen.jsx';
 
 // The code under test imports these; the test stubs them as globals (bridge-imports, v15-code-health-04).
 vi.mock('../data/scripture-resolution.js', async (importOriginal) => { const real = /** @type {any} */ (await importOriginal()); return { ...real, get COL_BY_LETTER_SC() { return /** @type {any} */ (globalThis).COL_BY_LETTER_SC; } }; });
@@ -121,17 +124,33 @@ describe('useNavHistoryTracking — a page a link opened', () => {
       return props.addToHistory.mock.calls[0][0];
     };
     expect(visit(true).aside).toBe(true);
-    expect(visit(false)).not.toHaveProperty('aside');
+    expect(visit(null)).not.toHaveProperty('aside');
   });
 
-  it('a look that became reading is recorded once more, without the word, and only once', () => {
+  it('a look that became reading is recorded once more, as one he stayed on, and only once', () => {
     const props = { ...baseProps(), screen: 'matthew-ch', chapterNum: 5 };
     const h = renderHook((/** @type {any} */ p) => useNavHistoryTracking({ ...props, ...p }), { initialProps: { aside: true } });
     h.rerender({ aside: true });
     expect(props.addToHistory).toHaveBeenCalledTimes(1);
     h.rerender({ aside: false }); h.rerender({ aside: false }); h.rerender({ aside: true });
     expect(props.addToHistory).toHaveBeenCalledTimes(2);
-    expect(props.addToHistory.mock.calls[1][0]).not.toHaveProperty('aside');
+    expect(props.addToHistory.mock.calls[1][0].aside).toBe(false);
+  });
+
+  /* 2026-12-27: past three minutes on it, Mark as read sent Continue on to the page after the one the link had opened, or
+     (marked first, read on after) left it on that page, read to its end; the page he had left in its middle was gone. */
+  it('Continue: a look, then the page he stays on, and once that is read the page he left for it', () => {
+    HistoryStore._resetForTests({ forceLoaded: true });
+    window.BOOKS = { john: { title: 'John', chapters: [{ num: 3 }] }, mark: { title: 'Mark', chapters: [{ num: 1 }] } };
+    const john = { bookId: 'john', chapterNum: 3, aside: null }, mark = { bookId: 'mark', chapterNum: 1, aside: true };
+    const h = renderHook((/** @type {any} */ p) => useNavHistoryTracking({ ...baseProps(), screen: 'bible-ch', addToHistory: (e) => HistoryStore.add(e), ...p }), { initialProps: john });
+    const goesOnWith = () => { const e = continueEntry(HistoryStore.list()); return e.bookId + ' ' + e.chapterNum; };
+    h.rerender(mark);
+    expect(goesOnWith()).toBe('john 3');
+    h.rerender({ ...mark, aside: false });
+    expect(goesOnWith()).toBe('mark 1');
+    HistoryStore.finish('mark', 1);
+    expect(goesOnWith()).toBe('john 3');
   });
 });
 

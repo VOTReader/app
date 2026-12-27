@@ -24,7 +24,7 @@ function NoteWords({ text, typed, className, more }) {
     );
   }
   const Exp = typeof JrnExpandable !== 'undefined' ? JrnExpandable : null;
-  return Exp && text.length > SHORT ? <Exp text={text} threshold={SHORT} className={className + ' ' + more} /> : <span className={className}>{quotesKept(text)}</span>;
+  return Exp && text.length > SHORT ? <Exp text={text} threshold={SHORT} className={className + ' ' + more} draw={quotesKept} /> : <span className={className}>{quotesKept(text)}</span>;
 }
 
 /** The color a note's words are marked in, null for one saved with "No color" (stored as 'blank'). @param {any} note */

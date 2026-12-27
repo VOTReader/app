@@ -58,6 +58,24 @@ describe('HighlightsScreen — a verse of the study and the Bible\'s own (matthe
   });
 });
 
+describe('HighlightsScreen — a highlight over several verses (lane marks 12-27)', () => {
+  it('is named by all of them, as its note is, and opens where its words begin, whichever verse was marked first in the past', () => {
+    const part = (n) => [{ id: 'p' + n, groupId: 'long', kind: 'highlight', color: 'yellow', text: 'verse ' + n, start: 0, created: 300, updated: 300 }];
+    MARKS = { 'bible:john:3:16': part(16), 'bible:john:3:14': part(14), 'bible:john:3:15': part(15) };
+    globalThis._bookmarkSourceLabel = _bookmarkSourceLabel;
+    globalThis._bookmarkSourceEndpoint = _bookmarkSourceEndpoint;
+    const onNavigateToSource = vi.fn();
+    try {
+      show({ onNavigateToSource });
+      const row = document.querySelector('.hlx-row');
+      expect(row.textContent).toContain('verse 14 verse 15 verse 16');
+      expect(row.querySelector('.hlx-meta').textContent.replace(/\u00a0/g, ' ')).toMatch(/John 3:14-16$/);
+      fireEvent.click(row);
+      expect(onNavigateToSource.mock.calls[0][0]).toMatchObject({ key: 'bible:john:3:14', verse: 14, text: 'verse 14' });
+    } finally { delete globalThis._bookmarkSourceEndpoint; }
+  });
+});
+
 describe('HighlightsScreen — a letter that left the app (matthew-15)', () => {
   it('its marks stay in the list, by name and in their words, and a tap still asks for the place', () => {
     globalThis._bookmarkSourceLabel = _bookmarkSourceLabel;

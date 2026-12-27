@@ -11,32 +11,15 @@
 import { useStoreVersion } from '../../hooks/use-store-version.js';
 import { useKeptName } from '../../hooks/use-kept-name.js';
 import { ActionSheet } from '../components/SelectField.jsx';
-import { _bookmarkSourcePlace, _bookmarkSourceNumber } from '../../utils/bookmark-source.js';
+import { _bookmarkSourceNumber, _bookmarkSourcePlace as srcPlace, bookmarkEndpoint } from '../../utils/bookmark-source.js';
 import { ListRow, EmptyState } from '../components/UiParts.jsx';
 import { Found, ListLine, ListNone, ListSearch, MADE_SORTS, MadeList, keepOrder, keptOrder, useListView, useMadeList } from '../components/LibraryList.jsx';
 import { removeBookmarkWithUndo } from '../../utils/annotation-undo.js';
-import { opensAtLine } from '../components/bookmark-place.js';
 import { dotLine } from '../../utils/dot-line.js';
-import { useCorporaVersion } from '../../hooks/use-store-version.js';
+import { useMarkedCorpora } from '../../hooks/use-journal-studies.js';
 import { foldLower } from '../../utils/fold-accents.js';
 import { sayPlaceGone } from '../../utils/place-gone.js';
 import { psalmName } from '../../utils/chapter-name.js';
-
-/* The bundle-d slots, guarded so that rendering this screen alone (a test,
-   or a host without bundle-d's slots) degrades to the raw key rather
-   than throwing. */
-function srcLabel(hlKey) {
-  return (typeof _bookmarkSourceLabel === 'function') ? _bookmarkSourceLabel(hlKey) : String(hlKey || 'Bookmark');
-}
-function srcEndpoint(hlKey) {
-  return (typeof _bookmarkSourceEndpoint === 'function') ? _bookmarkSourceEndpoint(hlKey) : null;
-}
-
-/** Where a bookmark is, beyond its name: "Volume One" for a letter, "Studies", "Journal" (bookmark-source.js,
-    imported: it is one bundle with this screen). */
-function srcPlace(hlKey) {
-  return _bookmarkSourcePlace(hlKey);
-}
 
 /**
  * A bookmark's name, said once (bug: the card repeated it): the reader's label, or the place's own name when the
@@ -57,16 +40,13 @@ export function bookmarkWords(bkm, source) {
  * @param {{ key?: any, bkm: any, source?: string, typed?: string | string[], onNavigate: any, onMenu: any }} props
  */
 export function BookmarkRow({ bkm, source = '', typed = '', onNavigate, onMenu }) {
-  var sourceLabel = source || srcLabel(bkm.hlKey);
+  var sourceLabel = source || _bookmarkSourceLabel(bkm.hlKey);
   var words = bookmarkWords(bkm, sourceLabel);
-  var date = (typeof relativeDate === 'function') ? relativeDate(bkm.updated || bkm.created) : '';
-  // feat-audit 2: a bookmark below a page's top says where it opens, on its own line above the place and date.
-  var opens = opensAtLine(bkm);
+  var date = relativeDate(bkm.updated || bkm.created);
   var rest = dotLine([words.where], date);   // wraps whole (.bkm-row in app.css): neither the place nor the date is cut
-  var thought = String(bkm.thought || '').trim();
   return (
     <ListRow noLead className="bkm-row" title={<Found text={words.name} typed={typed} />}
-      meta={thought || opens ? <>{thought ? <span className="bkm-row-thought"><Found text={thought} typed={typed} /></span> : null}{opens ? <span className="bkm-row-opens">{opens}</span> : null}{rest}</> : rest}
+      meta={bkm.thought ? <><span className="bkm-row-thought"><Found text={bkm.thought} typed={typed} /></span>{rest}</> : rest}
       onClick={function() { if (onNavigate) onNavigate(bkm); }}
       menu={{ label: 'Bookmark options: ' + words.name, onClick: function() { if (onMenu) onMenu(bkm); } }} />
   );
@@ -76,17 +56,18 @@ export function BookmarkRow({ bkm, source = '', typed = '', onNavigate, onMenu }
    each open their own sheet (rule 13: no menu inside a menu). ── */
 export function BookmarkRowActionSheet({ bkm, onClose, onNavigate, onRename, onDelete }) {
   if (!bkm) return null;
-  var source = srcLabel(bkm.hlKey);
+  var source = _bookmarkSourceLabel(bkm.hlKey);
   var words = bookmarkWords(bkm, source);
-  var thought = bkm.thought && String(bkm.thought).trim();
+  // An older version kept several places on one page: each is still here to go to.
+  var places = (bkm.places || []).length > 1 ? bkm.places : [null];
   return (
     <ActionSheet open={!!bkm} onClose={onClose} title={words.name} sub={words.where || undefined} portal className="ui-row-sheet"
       actions={[
-        { id: 'open', icon: 'book', label: 'Open', onSelect: function() { onNavigate(bkm); } },
+        ...places.map(function(p, i) { return { id: 'open' + (i || ''), icon: 'book', label: p ? 'Open at ' + p.name : 'Open', onSelect: function() { onNavigate(bkm, p); } }; }),
         { id: 'rename', icon: 'pen', label: 'Rename', onSelect: function() { onRename(bkm); } },
         { id: 'delete', icon: 'trash', label: 'Delete bookmark', danger: true, onSelect: function() { onDelete(bkm); } },
       ]}>
-      {thought ? <p className="bkm-thought">{thought}</p> : null}
+      {bkm.thought ? <p className="bkm-thought">{bkm.thought}</p> : null}
     </ActionSheet>
   );
 }
@@ -125,18 +106,17 @@ export function BookmarksScreen(props) {
   var closeRename = React.useCallback(function() { setRenaming(null); }, [setRenaming]);
   var closeDelete = React.useCallback(function() { setDeleting(null); }, [setDeleting]);
 
-  /* One list and one source label per bookmark per store version (sweep W69): a fresh slice per
+  /* One list and one source label per bookmark per store version (sweep W69): a fresh list per
      render kept the memo below from ever holding, and the search and every row each resolved the
      label again (a corpus or journal lookup). */
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on the store version: all() is the live array
-  var allBookmarks = useMemo(function() { return BookmarkStore.all().slice(); }, [bkmVer]);
-  var corpora = useCorporaVersion();
+  var corpora = useMarkedCorpora();
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on the store's version, and named again when the letters or the studies land (corpora)
+  var allBookmarks = useMemo(function() { return BookmarkStore.all(); }, [bkmVer, corpora]);
   var sourceOf = useMemo(function() {
     var m = new Map();
-    allBookmarks.forEach(function(bkm) { var t = srcLabel(bkm.hlKey); m.set(bkm, { text: t, find: foldLower([bkm.label, t, bkm.thought].filter(Boolean).join('\n')) });   /* n163: the reader's own thought too */ });
+    allBookmarks.forEach(function(bkm) { var t = _bookmarkSourceLabel(bkm.hlKey); m.set(bkm, { text: t, find: foldLower([bkm.label, t, bkm.thought].filter(Boolean).join('\n')) });   /* n163: the reader's own thought too */ });
     return m;
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- named again when the letters land (corpora)
-  }, [allBookmarks, corpora]);
+  }, [allBookmarks]);
 
   // Fix list #17: Name sorts by the name the row shows (a bookmark with no label shows its place's name), numbers as numbers.
   var named = function(bkm) { return bookmarkWords(bkm, sourceOf.get(bkm).text).name; };
@@ -147,20 +127,20 @@ export function BookmarksScreen(props) {
   });
   var displayBookmarks = made.shown;
 
-  var navigateToBookmark = function(bkm) {
-    var endpoint = srcEndpoint(bkm.hlKey);
+  /* It opens as the letter does from anywhere, where he left off; one made on a line, before 12-26, at that line. */
+  var navigateToBookmark = function(bkm, place) {
+    var endpoint = bookmarkEndpoint(bkm, place);
     if (!endpoint) { sayPlaceGone(); return; }
     if (typeof onNavigateToSource === 'function') {
-      onNavigateToSource(Object.assign({}, endpoint, { text: bkm.text || '' }), { sourceLetterTitle: 'Bookmarks' });
+      onNavigateToSource(endpoint, { sourceLetterTitle: 'Bookmarks' });
     }
   };
 
-  var renamed = useKeptName(renaming && renaming.id, renameValue, function(id, name) { BookmarkStore.update(id, { label: name }); });
+  var renamed = useKeptName(renaming && renaming.id, renameValue, function(id, name) { return BookmarkStore.update(id, { label: name }); });
   var saveRename = function() {
     var v = renameValue.trim();
     if (!v || !renaming) return false;
-    renamed();
-    BookmarkStore.update(renaming.id, { label: v });
+    if (!renamed()) BookmarkStore.update(renaming.id, { label: v });
     return true;
   };
 
@@ -191,7 +171,7 @@ export function BookmarksScreen(props) {
           bkm={actionTarget}
           onClose={closeAction}
           onNavigate={navigateToBookmark}
-          onRename={function(bkm) { setRenameValue(bkm.label || srcLabel(bkm.hlKey)); setRenaming(bkm); }}
+          onRename={function(bkm) { setRenameValue(bkm.label || _bookmarkSourceLabel(bkm.hlKey)); setRenaming(bkm); }}
           onDelete={setDeleting}
         />
         <ActionSheet open={!!renaming} onClose={closeRename} onCancel={function() { renamed(true); }} title="Rename bookmark" portal
@@ -203,7 +183,7 @@ export function BookmarksScreen(props) {
         </ActionSheet>
         <ActionSheet open={!!deleting} onClose={closeDelete} title="Delete this bookmark?" portal
           confirm={{ label: 'Delete', danger: true, onConfirm: function() { if (deleting) removeBookmarkWithUndo(deleting.id); } }}>
-          {deleting ? bookmarkWords(deleting, srcLabel(deleting.hlKey)).name + ' is removed from your bookmarks.' : null}
+          {deleting ? bookmarkWords(deleting, _bookmarkSourceLabel(deleting.hlKey)).name + ' is removed from your bookmarks.' : null}
         </ActionSheet>
       </div>
     </ScreenLayout>

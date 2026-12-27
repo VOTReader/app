@@ -17,7 +17,8 @@
    - A message on the 'votreader-library' BroadcastChannel, for what versionchange
      cannot see (an Import or Restore writes into the database it keeps): 'changing'
      before the first write, then 'changed', or 'unchanged' when the operation stopped
-     before writing anything.
+     before writing anything. A tab that starts says 'asking', and one that is changing
+     the library says 'changing' again: opened in the middle, it had heard nothing.
    Told either, tab B raises the remote write fence (stores/cached-store.js): no save
    reaches the database, so nothing old lands on the new library, and StorageHealth's
    banner asks for a reload. Every announcement names its operation (one page can start
@@ -75,6 +76,12 @@ let _held = null;
 /** @type {(() => void) | null} */
 let _stop = null;
 
+/** @param {'changing' | 'changed' | 'unchanged' | 'asking'} kind @param {string} [op] */
+function _tell(kind, op) {
+  const ch = _getChannel();
+  if (ch) { try { ch.postMessage({ kind: kind, from: _pageId(), op: op }); } catch (_e) { /* best-effort: their versionchange still covers a Clear All */ } }
+}
+
 /**
  * Tell the other open tabs what this one is doing to the library. Never throws.
  * 'changing' starts one of this page's operations and returns its id; 'changed' or 'unchanged'
@@ -88,8 +95,7 @@ export function announceLibraryChange(kind, op) {
   if (kind === 'changing') { id = _pageId() + '#' + (++_opSeq); _ownOps.add(id); }
   else if (id) _ownOps.delete(id);
   else _ownOps.clear();
-  const ch = _getChannel();
-  if (ch) { try { ch.postMessage({ kind: kind, from: _pageId(), op: id }); } catch (_e) { /* best-effort: their versionchange still covers a Clear All */ } }
+  _tell(kind, id);
   if (!_ownOps.size) _sync();   // a hold another tab asked for while this page's operations ran starts now
   return kind === 'changing' ? id : undefined;
 }
@@ -120,6 +126,7 @@ function _sync() {
 /** @param {any} data */
 function _onMessage(data) {
   if (!data || typeof data !== 'object' || typeof data.from !== 'string' || data.from === _pageId()) return;
+  if (data.kind === 'asking') { for (const op of _ownOps) _tell('changing', op); return; }
   const key = data.from + '|' + (typeof data.op === 'string' ? data.op : '');
   /** End the operation named, or every one of that page's when none is named. */
   const end = () => {
@@ -156,11 +163,12 @@ function _onVersionChange(ev) {
  */
 export function watchOtherTabs() {
   if (_stop) return _stop;
-  const offVersion = typeof IDBAdapter.onVersionChange === 'function' ? IDBAdapter.onVersionChange(_onVersionChange) : null;
+  const offVersion = IDBAdapter.onVersionChange(_onVersionChange);
   const ch = _getChannel();
   /** @param {MessageEvent} e */
   const onMessage = (e) => _onMessage(e && e.data);
   if (ch) ch.addEventListener('message', onMessage);
+  _tell('asking');
   _stop = () => {
     if (offVersion) offVersion();
     if (ch) ch.removeEventListener('message', onMessage);

@@ -856,11 +856,13 @@ export function firstRecutDate(run, now) {
 
 /**
  * The pace a finished run runs again with: a "Finish by" date is behind it now, so it runs again over as many days
- * as it had (FIXB: the old date gave the new run one day holding every item).
+ * as it had (FIXB: the old date gave the new run one day holding every item). A number of days too is the number it has
+ * now: another choice of what it reads, or of its pace, made it longer or shorter than the one it began with.
  * @param {PlanRun} run @returns {PlanPace | undefined}
  */
 export function againPace(run) {
-  return run.pace && run.pace.mode === 'by' ? { mode: 'days', n: Math.max(1, totalDays(run)) } : run.pace;
+  const n = totalDays(run);
+  return run.pace && (run.pace.mode === 'by' || (run.pace.mode === 'days' && n)) ? { mode: 'days', n: Math.max(1, n) } : run.pace;
 }
 
 /**
@@ -1039,7 +1041,7 @@ export function markOn(run, dateKey, now) {
 }
 
 /** A run whose every day is read is finished on `dateKey`; `seen: false` until its finish page is opened (FIXB). */
-function finishIfDone(run, dateKey) {
+export function finishIfDone(run, dateKey) {
   if (run.status === 'finished' || run.status === 'stopped') return run;
   // Every reading stands on a day, so this needs no cut (and bundle-b, where the store ticks, holds none).
   if (!run.tracks.every((t) => t.items.every((it) => it.k in run.ticks))) return run;

@@ -93,6 +93,14 @@ export function savePictures() {
   owed.clear();
 }
 
+/** Until 12-27 a picture's key held what the pages before had left in its tab as well, and not the page of Reading plans: one of the
+ *  page the tab is on goes by today's key, or the update would take it from every card that is not drawn off screen. @param {any} p @param {any} t */
+function underTodaysKey(p, t) {
+  const now = tabContentKey(t), left = ['bookId', 'chapterNum', 'letterId', 'studyId', 'studyChapterId', 'genreId', 'gardenPage'].map((f) => t[f] ?? '');
+  const then = [t.screen || 'home', ...left, ...(t.screen === 'reading-plans' ? [t.listId].filter(Boolean) : now.split('|').slice(8))].join('|');
+  return p.key === then ? { ...p, key: now } : p;
+}
+
 /** Read the open tabs' pictures, once a session. @param {any[]} tabs */
 export function loadPictures(tabs) {
   if (!loading) {
@@ -100,7 +108,7 @@ export function loadPictures(tabs) {
       for (const id of Object.keys(rows || {})) {
         if (kept.has(id)) continue;
         const p = readPicture(rows[id]);
-        if (p) kept.set(id, p); else idbDelete(id);
+        if (p) kept.set(id, underTodaysKey(p, tabs.find((t) => t.id === id))); else idbDelete(id);
       }
       changed();
     }, () => {});

@@ -178,13 +178,11 @@ describe('the Nearby list reads the lens (landing 15)', () => {
     expect(pick.nearbyChapter({ count: 0 }, camAt(12), W)).toBe(-1);
   });
 
-  it('nearbyThreads: every thread touches the chapter, the strongest lead, nothing is hidden by the cut but the tail', () => {
+  it('nearbyThreads: every thread touches the chapter, the strongest lead, nothing is hidden', () => {
     const [lo, hi] = pick.chapterRange(graph, psalm107.ci);
-    const all = pick.nearbyThreads(graph, lo, hi, 'famous', 0);
-    const top = pick.nearbyThreads(graph, lo, hi, 'famous', 36);
-    expect(all.length).toBe(pick.countTouching(graph, lo, hi, 'famous'));
-    expect(top).toEqual(all.slice(0, 36));
-    for (const i of top) {
+    const all = pick.nearbyThreads(graph, lo, hi, 'famous');
+    expect(all.length).toBe(pick.arcsTouching(graph, lo, hi, 'famous', 0).length);
+    for (const i of all) {
       const a = graph.from[i], b = graph.to[i];
       expect((a >= lo && a <= hi) || (b >= lo && b <= hi)).toBe(true);
     }

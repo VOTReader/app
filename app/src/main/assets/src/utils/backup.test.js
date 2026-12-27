@@ -1700,7 +1700,7 @@ describe('export → wipe → import → reload round-trip (real stores + fake I
     expect(GardenPosStore.get()).toBe(137);
     expect(RecentNavStore.list()[0].letterId).toBe('wide-path');
     expect(HistoryStore.list()[0].letterId).toBe('wide-path');
-    expect(ProphecyCardsStore.getOne('matthew-1:0:prophecy')).toBe(true);
+    expect(ProphecyCardsStore.getAll()['matthew-1:0:prophecy']).toBe(true);
     expect(HomeOrderStore.get().filter((id) => ['settings', 'library', 'history', 'volumes', 'scriptures', 'studies'].includes(id))).toEqual(['settings', 'library', 'history', 'volumes', 'scriptures', 'studies']);
     expect(StateStore.get().theme).toBe('light');
     expect(StateStore.get().settings.fontStyle).toBe('modern');

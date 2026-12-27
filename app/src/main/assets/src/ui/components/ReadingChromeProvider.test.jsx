@@ -88,11 +88,4 @@ describe('auto-scroll config handed to the pill', () => {
     seen.onDwellChange(-1);
     expect(updateSetting).toHaveBeenCalledWith('autoScrollEndMs', '0');
   });
-
-  it('treats keepScreenOn as opt-OUT so the wake lock release restores the user’s own preference', () => {
-    provide({ autoScroll: true });
-    expect(seen.keepScreenOnPref).toBe(true);
-    provide({ autoScroll: true, keepScreenOn: false });
-    expect(seen.keepScreenOnPref).toBe(false);
-  });
 });

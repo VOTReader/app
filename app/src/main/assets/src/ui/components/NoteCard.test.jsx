@@ -9,6 +9,7 @@ import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { NoteCard } from './NoteCard.jsx';
 import { setReadingHost } from '../../utils/reading-list.js';
+import { pageLifted } from '../../hooks/use-note-place.js';
 import { modalRegistry, useModalRegistry } from '../../hooks/use-modal-registry.js';
 import { splitCompoundRef } from '../../data/scripture-resolution.js';
 
@@ -78,6 +79,8 @@ const num = (n) => $('.fn-ref[data-fn-num="' + n + '"]');
 const card = () => $('.note-card.open');
 const acts = () => [...document.querySelectorAll('.note-card .note-act')].map((b) => b.textContent);
 const press = (label) => fireEvent.click([...document.querySelectorAll('.note-card .note-act')].find((b) => b.textContent === label));
+/** A tap made a while after the last one: not the second of a double tap (use-note-place.js DOUBLE_TAP_MS). */
+const later = (tap) => { const now = vi.spyOn(performance, 'now').mockReturnValue(performance.now() + 600); tap(); now.mockRestore(); };
 const open = (n, props) => { const r = render(<Page {...props} />); fireEvent.click(num(n)); return r; };
 
 describe('what the card shows', () => {
@@ -90,7 +93,7 @@ describe('what the card shows', () => {
     expect([...document.querySelectorAll('.note-card .verse-sup')].map((s) => s.textContent)).toEqual(['15', '16', '17']);
     expect(acts()).toEqual(['Read chapter', 'Compare', 'Scripture Web']);
     press('Scripture Web');
-    expect(window.__openScriptureWeb.mock.calls.filter((c) => c.length === 1)).toEqual([[{ verse: { bookId: 'john', chapter: 14, verse: 15 } }]]);   // the others only asked
+    expect(window.__openScriptureWeb.mock.calls.filter((c) => c.length === 1)).toEqual([[{ verse: { bookId: 'john', chapter: 14, verse: 15, verseEnd: 17 } }]]);   // the others only asked
     expect(card()).toBeNull();
   });
   it('several passages: each under its own name, which opens its chapter', () => {
@@ -300,8 +303,20 @@ describe('the card and the page', () => {
     fireEvent.click(num(2));
     expect($('.note-card-num').textContent).toBe('2');
     expect([num(1), num(2)].map((e) => e.hasAttribute('data-note-open'))).toEqual([false, true]);
-    fireEvent.click(num(2));
+    later(() => fireEvent.click(num(2)));
     expect(card()).toBeNull();
+  });
+  /* A number high on the screen does not move when its card opens, so the second tap of a double tap landed on the lit
+     number and shut the card again: the reader saw nothing open (both engines, 2026-12-27). */
+  it('a double tap on a number leaves its card open, and its own click is not run twice', () => {
+    const seen = vi.fn();
+    render(<Page seen={seen} />);
+    fireEvent.click(num(2));
+    const shown = seen.mock.calls.length;
+    fireEvent.click(num(2));
+    expect($('.note-card-num').textContent).toBe('2');
+    expect(card()).not.toBeNull();
+    expect(seen.mock.calls.length).toBe(shown);
   });
   it('a link in the page does its own work, and the card goes', () => {
     const onLink = vi.fn();
@@ -309,6 +324,32 @@ describe('the card and the page', () => {
     fireEvent.click($('.a-link'));
     expect(onLink).toHaveBeenCalledTimes(1);
     expect(card()).toBeNull();
+  });
+  it('a tap or chosen words in a sheet over it (a word in Hebrew or Greek) leave it open', () => {
+    open(1);
+    const over = document.body.appendChild(document.createElement('div'));
+    over.className = 'select-sheet verse-sheet';
+    over.innerHTML = '<p>only begotten</p>';
+    fireEvent.click(over.firstChild);
+    window.getSelection().selectAllChildren(over.firstChild);
+    act(() => { document.dispatchEvent(new Event('selectionchange')); });
+    expect(card()).not.toBeNull();
+    window.getSelection().removeAllRanges();
+    over.remove();
+  });
+  it('a number the card would cover is lifted clear of it, and pageLifted() says how far (autoscroll asks)', () => {
+    vi.spyOn(HTMLElement.prototype, 'offsetTop', 'get').mockReturnValue(600);   // the card's resting place
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function () {
+      return /** @type {any} */ (this.className === 'fn-ref' ? { top: 690, bottom: 710 } : { top: 0, bottom: 800 });
+    });
+    const before = pageLifted();
+    render(<Page />);
+    const page = $('.screen-scroll');
+    page.scrollBy = vi.fn();
+    fireEvent.click(num(1));
+    expect(page.scrollBy).toHaveBeenCalledWith(expect.objectContaining({ top: 128 }));
+    expect(pageLifted() - before).toBe(128);
+    vi.restoreAllMocks();
   });
   it('a tap that only lifted the page changes nothing', () => {
     open(1);
@@ -356,7 +397,7 @@ describe('in the companion rail', () => {
     expect(document.activeElement).toBe(num(1));
     fireEvent.click($('p'));
     expect(card()).not.toBeNull();
-    fireEvent.click(num(1));
+    later(() => fireEvent.click(num(1)));
     expect(card()).toBeNull();
   });
   it('stands level with the number it was opened from, higher only where it would run off the foot', () => {
@@ -366,7 +407,7 @@ describe('in the companion rail', () => {
       num(1).getBoundingClientRect = () => ({ top, bottom: top + 14, left: 0, right: 9, width: 9, height: 14 });
       fireEvent.click(num(1));
       const at = $('.note-card').style.getPropertyValue('--note-top');
-      fireEvent.click(num(1));
+      later(() => fireEvent.click(num(1)));
       return at;
     };
     window.innerHeight = 900;

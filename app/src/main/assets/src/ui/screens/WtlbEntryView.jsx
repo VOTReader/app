@@ -19,7 +19,8 @@ import { scrollBehavior } from '../../utils/reduced-motion.js';
 import { announceLanding } from '../../utils/scroll-place.js';
 import { focusPlace } from '../../utils/focus-return.js';
 import { whenOpened } from '../../utils/opening.js';
-import { AnswersTopic, answersHeadCover, answersHlDomChanged } from '../components/AnswersTopic.jsx';
+import { AnswersTopic, answersHeadCover } from '../components/AnswersTopic.jsx';
+import { markedWordsDrawn } from '../../renderer/mark-keys.js';
 import { useAnswersMetaState, answersLayoutClass } from '../components/AnswersParts.jsx';
 import { passageTextBefore } from '../../utils/answers-contents.js';
 import { answersAnchorPara, answersMetaFor } from '../../utils/answers-sections.js';
@@ -51,6 +52,17 @@ function _prettyBookId(id) {
   return String(id).split('-').map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
 }
 
+/** The Range over one of his marks as a paragraph has it painted, all its pieces there; null where it is not.
+ *  @param {Element} el @param {string | undefined} gid @returns {Range | null} */
+function markedRange(el, gid) {
+  const on = gid ? [...el.querySelectorAll('mark[data-group-id]')].filter((m) => m.getAttribute('data-group-id') === gid) : [];
+  if (!on.length) return null;
+  const r = document.createRange();
+  r.setStartBefore(on[0]);
+  r.setEndAfter(on[on.length - 1]);
+  return r;
+}
+
 export function WtlbEntryView(props) {
   const { entry, volKey, partLabel, onHome, onSearch, onSettings, onHistory, onNavToChapter, theme, onThemeChange, onMarkRead, onUnmark, isRead, readTrackKey, markAsReadEnabled, scripturesDict, footnotesMode, backHint, onBack, navBack = null, onInAppLink, onNavigateToLink, onWriteInJournal, readAlongOn = true, readAlongFollow = true, showSongs = true, surpriseAnchor = null, fontScale = '1', answers = null } = props;
   const keyId = keyIdOf(entry.id, volKey);   // which text this is: three of them are an "introduction"
@@ -79,7 +91,7 @@ export function WtlbEntryView(props) {
   // the body's keyed paragraphs mount late (and again decorated): the annotation pass re-runs over them
   React.useEffect(() => {
     if (!isAns || inert || !ansReady) return;
-    answersHlDomChanged();
+    markedWordsDrawn();
   }, [isAns, inert, ansReady, ansDecorated, entry.id]);
   /* The one note open on this page: a cited passage, with the edition the site's own link opens (Answers' refMeta, O2),
      or a footnote by its number (NoteCard.jsx). */
@@ -200,7 +212,7 @@ export function WtlbEntryView(props) {
       const el = wtlbMainRef.current && wtlbMainRef.current.querySelector(`[data-hl-key="${paraKey(keyId, entry.paragraphs, found)}"]`);
       if (!el) return;
       // the landed words: a tall paragraph centres on them, and a landing that named its paragraph marks them (F1)
-      const range = landingRange(el, excerpt);
+      const range = markedRange(el, surpriseAnchor.mark) || landingRange(el, excerpt);
       scrollLandingIntoView(el, range, scrollBehavior());
       if (Number.isInteger(para)) markLanding(range);
     }, 150);

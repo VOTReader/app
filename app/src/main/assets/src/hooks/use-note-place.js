@@ -10,11 +10,13 @@
      - it is never under the card: the page glides just enough to lift it
        clear, again when the card grows;
      - a tap on the page's words puts the card away and does nothing else; a
-       tap on another number or reference shows that one; a link or a button
-       does its own work, and the card goes;
+       tap on another number or reference shows that one; a tap on the lit
+       one puts it away, unless it is the second of a double tap; a link or
+       a button does its own work, and the card goes;
      - reading on puts it away: once the reader has scrolled the lit words
        off the screen. The page moving by itself (read-along) does not;
-     - selecting words in the page puts it away too.
+     - selecting words in the page puts it away too;
+     - a sheet opened from the card (a word in Hebrew or Greek) lies over it, and leaves it.
 
    In the companion rail (use-rail-mode.js) the card stands beside the page,
    level with the lit words as far as it fits, and stays there while the page
@@ -22,7 +24,8 @@
 
    The glide is one jump for one tap, as every landing is, not a sixth
    writer of the page's place (use-autoscroll.js, the lease): an open card is
-   in the modal registry, and that holds autoscroll still.
+   in the modal registry, and that holds autoscroll still; closed, it goes on.
+   In the rail nothing glides, and there autoscroll may run beside the card.
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { scrollBehavior } from '../utils/reduced-motion.js';
@@ -33,9 +36,13 @@ import { STUDY_TEXT } from '../utils/note-view.js';
 const OPENERS = '.fn-ref, .inline-scrip-ref, .wtlb-cite, .scripture-ref, .inline-note-scripture';
 /** What a tap in the page can mean besides "put it away". */
 const LIVE = 'a, button, input, select, textarea, label, summary, [role="button"], [role="link"], [role="tab"], .letter-link-ref, .tap-ref,'
-  + ' .verse-link-icon, .inline-bookmark-icon, .inline-link-icon, .hl-note-icon, mark.hl-mark';
+  + ' .verse-link-icon, .inline-link-icon, .hl-note-icon, mark.hl-mark';
+/** A sheet over the card. */
+const OVER = '.select-sheet, .select-sheet-backdrop';
 /** A tap this fresh is the one that opened the card; an older one (Back, reopening a note) is not. */
 const TAP_MS = 1200;
+/** A tap on the lit number this soon after its card opened is the second of a double tap: the card stays. */
+const DOUBLE_TAP_MS = 500;
 /** Air between the lit words and the card, and under the top bar. */
 const CLEAR = 18;
 const UNDER_BAR = 72;
@@ -47,6 +54,15 @@ const RAIL_FOOT = 64;
 function pageScroller() {
   return document.querySelector('.pager-page.is-active .screen-scroll') || document.querySelector('.screen-scroll');
 }
+
+/** Does something open lie over the page? The card in the rail does not; a reference opened in it is an entry of its own. */
+export function pageCovered() {
+  return modalRegistry.openIds().length > document.querySelectorAll('.note-card.rail.open, .note-card.rail .note-card-back').length;
+}
+
+let _lifted = 0;
+/** How far cards have lifted the page to keep the lit words in sight, all together (CSS px). */
+export function pageLifted() { return _lifted; }
 
 /** A footnote's number in the page being read, or null. @param {string | number | null | undefined} num @returns {HTMLElement | null} */
 export function numberInText(num) {
@@ -116,6 +132,7 @@ export function useNotePlace({ item, cardRef, rail, onClose }) {
   const tapRef = React.useRef(/** @type {{ el: HTMLElement, at: number } | null} */ (null));
   const anchorRef = React.useRef(/** @type {HTMLElement | null} */ (null));
   const byHandRef = React.useRef(false);
+  const shownAtRef = React.useRef(0);
   const closeRef = React.useRef(onClose);
   closeRef.current = onClose;
 
@@ -135,7 +152,10 @@ export function useNotePlace({ item, cardRef, rail, onClose }) {
     const at = el.getBoundingClientRect();
     const under = at.bottom + CLEAR - card.offsetTop;
     const room = at.top - page.getBoundingClientRect().top - UNDER_BAR;
-    if (under > 0 && room > 0) page.scrollBy({ top: Math.min(under, room), behavior: scrollBehavior() });
+    if (under <= 0 || room <= 0) return;
+    const by = Math.min(under, room);
+    _lifted += by;
+    page.scrollBy({ top: by, behavior: scrollBehavior() });
   }, [cardRef]);
 
   /** Beside the page: its head level with the lit words, higher only when it would run off the foot. */
@@ -162,6 +182,7 @@ export function useNotePlace({ item, cardRef, rail, onClose }) {
 
   React.useLayoutEffect(() => {
     if (!item) return undefined;
+    shownAtRef.current = performance.now();
     const tap = tapRef.current;
     const fresh = tap && tap.el.isConnected && performance.now() - tap.at < TAP_MS ? tap.el : null;
     light(fresh || (item.num != null ? numberInText(item.num) : refInText(item.ref)));
@@ -177,11 +198,12 @@ export function useNotePlace({ item, cardRef, rail, onClose }) {
     if (!open || !card) return undefined;
     const onTap = (/** @type {MouseEvent} */ e) => {
       const t = e.target;
-      if (!(t instanceof Element) || card.contains(t) || /** @type {any} */ (window).__scrollLiftPending) return;
+      if (!(t instanceof Element) || card.contains(t) || t.closest(OVER) || /** @type {any} */ (window).__scrollLiftPending) return;
       const opener = t.closest(OPENERS);
       if (opener && opener !== anchorRef.current) return;   // it opens its own
       if (rail && !opener) return;
       if (opener || !t.closest(LIVE)) { e.preventDefault(); e.stopPropagation(); }
+      if (opener && performance.now() - shownAtRef.current < DOUBLE_TAP_MS) return;   // a double tap opened it and shut it again
       closeRef.current();
     };
     document.addEventListener('click', onTap, true);
@@ -193,7 +215,7 @@ export function useNotePlace({ item, cardRef, rail, onClose }) {
 
     const onSelect = () => {
       const s = document.getSelection();
-      if (s && !s.isCollapsed && s.anchorNode && !card.contains(s.anchorNode)) closeRef.current();
+      if (s && !s.isCollapsed && s.anchorNode && !card.contains(s.anchorNode) && !(s.anchorNode.parentElement || card).closest(OVER)) closeRef.current();
     };
     const byHand = (/** @type {Event} */ e) => { if (!(e.target instanceof Node && card.contains(e.target))) byHandRef.current = true; };
     const onScroll = (/** @type {Event} */ e) => {

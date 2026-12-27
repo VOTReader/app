@@ -5,6 +5,7 @@ wording round of 2026-12-22; a new string keeps to this list. A string can be pi
 and `tools/` for the old words before changing one.
 The app says little of itself (Corbin, 2026-12-23: "only tight explanations"). A name says what a thing does. A line stands under it only where a reader would
 otherwise be wrong or miss something, and it is one short line; a poor name is mended, not explained. A warning before something is lost stays whole.
+`tools/check-ui-words.test.js` holds it: a sentence of ours over 15 words, or a text over 35, fails unless `tools/ui-words.allow.json` keeps it (`npm run check:ui-words`); that list only shrinks.
 Voice: plain, short, warm without chatter. Sentence case. Curly quotes ’ “ ”, one … character. No "please", no "sorry", no exclamation marks.
 American spelling, "A, B and C". A sentence ends with a period; a button, label or two-word toast does not.
 "Couldn’t", never "Could not", "Failed", "Unable", "Error:". An error says what happened, then what to do. An empty page says how to fill it.
@@ -25,6 +26,7 @@ A place in Settings is written "in Settings, under Your data" (no arrows). "Tap"
 - **Listen**: the button that has this page read aloud: a letter, a chapter, a whole volume or book. **Play all**: a list of recordings or songs, from its top.
 - **recording**: the sound of one chapter or letter. Not track, audio, reading. **song**: a song. **version**: one recording of it, by whoever made it ("20 versions"). **People**: who made the songs; one whose name nobody knows is "Name not known".
 - **Up next**: what plays after this. Not queue.
+- **bookmark**: a whole page a reader marked: a letter, an entry, a chapter, an answer. Never a line or a verse in one (Corbin, 2026-12-26); an old one made on a line still opens there, and a page with several offers each: "Open at verse 16".
 - **Saved**: what a reader starred. **Download / Downloads / On this phone**: what plays offline, songs too. Not keep. **MP3 files**: a song handed over as a file.
 - **backup**: the file. **Back up now**; **Restore from a backup**, by **Add what is missing** or **Replace** (on a phone with nothing on it, just **Restore**). **Move to a new phone**. Not export, import, merge. **automatic copies**: not snapshots.
 - **related verses**: the verses that go with one, on its own sheet. **Compare**: the same verse in the other translations. **"4 letters"**, **"1 letter, 2 studies"**: what quotes it. A study is no letter, and counts once however many of its pages do. **part**: a page of a study (a **chapter** in YAHUSHUA More Than a Man, which has parts of its own, and in the Matthew Study Bible). **Hebrew** or **Greek**: the verse in the language it was written in, word by word; as a translation to read, **Hebrew and Greek**. Not original, interlinear, lexicon.
@@ -33,6 +35,7 @@ A place in Settings is written "in Settings, under Your data" (no arrows). "Tap"
 - **voice note** (not memo), **photo**, **journal entry**, **notebook**, **footnote**, **study notes**.
 - **a length**: "4 min", "1 h 49 min", "3 min left". No "~", no "about". Where a recording's length can stand near it ("Listen · 34 min"), reading time says so: "21 min read" on a row, "48 min to read" for several together ("read" after a sum says it is done: "3 of 28 read").
 - **offline / online / connection**. Not signal. The app knows it is offline: "You’re offline. Go online to …". A load failed and it cannot know why: "Check your connection, then try again."
+- **Show me around**: the short tour. **What you can do**: the list of things to do; each is named by what the reader wants ("Make the words larger"), never by a feature's name, and a tap shows where it is. Not tutorial, tips, guide.
 - **this phone**, through deviceCopy() so a tablet or computer is named right. Not device.
 
 ## Search

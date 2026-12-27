@@ -54,7 +54,7 @@ describe('journal marks are keyed by block id, not position', () => {
   it("the re-key reads a paragraph's words exactly as the view draws them, inline links included", () => {
     const G = /** @type {any} */ (globalThis);
     const saved = ['BookmarkStore', 'JournalStore', 'JournalHelpers', 'findEntryContext'].map((k) => [k, G[k]]);
-    G.BookmarkStore = { get: (id) => (id === 'bk_1' ? { id, label: 'My place' } : null) };
+    G.BookmarkStore = { records: () => [{ id: 'bk_1', label: 'My place' }] };
     G.JournalStore = { get: (id) => (id === 'j_9' ? { id, title: 'Morning' } : null) };
     G.JournalHelpers = { entryDisplayTitle: (e) => e.title };
     G.findEntryContext = (id, kind) => (id === 'the-wide-path' && kind === 'letter' ? { title: 'The Wide Path' } : null);
@@ -71,5 +71,23 @@ describe('journal marks are keyed by block id, not position', () => {
     } finally {
       saved.forEach(([k, v]) => { if (v === undefined) delete G[k]; else G[k] = v; });
     }
+  });
+
+  it('the _ of an address, of an @name and of a line to fill in are the reader\u2019s own: they stay, in bold too', () => {
+    const text = 'Write to mary_ann_smith@example.com, **john_the_baptist@example.com** or @mary_ann_smith, _not mary@example.com_ (https://a.example/one_two_three). Name: ________ Date: ____ _Amen._';
+    const block = { id: 'b_u', type: 'p', text };
+    const { container } = render(<JournalBlockView block={block} callbacks={{}} entryId="j_1" blockIndex={0} />);
+    expect(container.textContent).toBe('Write to mary_ann_smith@example.com, john_the_baptist@example.com or @mary_ann_smith, not mary@example.com (https://a.example/one_two_three). Name: ________ Date: ____ Amen.');
+    expect([...container.querySelectorAll('em')].map((e) => e.textContent)).toEqual(['not mary@example.com', 'Amen.']);
+    expect(blockPlainText(block)).toBe(container.textContent);
+  });
+
+  it('marks inside marks are drawn too, and no sign of them is left in the words', () => {
+    const block = { id: 'b_n', type: 'p', text: '**Grace _alone_** and _**peace**_, **{{ref:John 3:16}}** and _{{ref:John 3:17}}_.' };
+    const { container } = render(<JournalBlockView block={block} callbacks={{}} entryId="j_1" blockIndex={0} />);
+    expect(container.textContent).toBe('Grace alone and peace, John 3:16 and John 3:17.');
+    expect([...container.querySelectorAll('strong em, em strong')].map((e) => e.textContent)).toEqual(['alone', 'peace']);
+    expect([...container.querySelectorAll('strong .jrn-inline-ref, em .jrn-inline-ref')].map((e) => e.textContent)).toEqual(['John 3:16', 'John 3:17']);
+    expect(blockPlainText(block, inlineLinkLabel)).toBe(container.textContent);
   });
 });

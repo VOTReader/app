@@ -36,7 +36,7 @@ import { JournalHere, JournalHereMenu } from '../components/JournalHere.jsx';
 let pickedOver = '';
 
 export function BibleChapterView(props) {
-  const { book, chapter, onIndex, onPickChapter = null, onSearch, onSettings, onHistory, theme, onThemeChange, surpriseAnchor, onMarkRead, readTrackKey, markAsReadEnabled, translation: readerTranslation, restoredNames, showChapterTitle, showSectionHeadings, poemLines = false, titleFocusHidden, setTitleFocusHidden, headingsFocusHidden, setHeadingsFocusHidden, onLinkOpen, backHint, onTapThroughBack, navBack = null, bibleAudio = null, readAlongOn = true, readAlongFollow = true, onStudyNotes = null, onNavigateToLink, onWriteInJournal } = props;
+  const { book, chapter, onIndex, indexLabel = '', onPickChapter = null, onSearch, onSettings, onHistory, theme, onThemeChange, surpriseAnchor, onMarkRead, readTrackKey, markAsReadEnabled, translation: readerTranslation, restoredNames, showChapterTitle, showSectionHeadings, poemLines = false, titleFocusHidden, setTitleFocusHidden, headingsFocusHidden, setHeadingsFocusHidden, onLinkOpen, backHint, onTapThroughBack, navBack = null, bibleAudio = null, readAlongOn = true, readAlongFollow = true, onStudyNotes = null, onNavigateToLink, onWriteInJournal } = props;
   const journal = { card: { type: 'chapter-card', bookId: book.id, chapter: chapter.num }, from: { sourceLetterTitle: chapterName(book.title, chapter.num) }, onNavigateToLink, onWriteInJournal };
   // Beside the page being read (or drawn for a tab's picture) it shows everything and does nothing (ui/pager/page-context.js).
   const inert = !usePageActive();
@@ -187,8 +187,9 @@ export function BibleChapterView(props) {
     if (!surpriseAnchor || surpriseAnchor.type !== "verse") return;
     const vs = surpriseAnchor.verses;
     // idea A: the edition the search found the verse in, for this visit of this chapter
-    setVisit(surpriseAnchor.edition ? { key: chapterKeyRef.current, ed: surpriseAnchor.edition, verse: vs[0] } : null);
-    if (surpriseAnchor.landed) return;   // made before: the page opens where it was left (utils/scroll-key.js)
+    const found = surpriseAnchor.edition ? { key: chapterKeyRef.current, ed: surpriseAnchor.edition, verse: vs[0] } : null;
+    setVisit(found);
+    if (surpriseAnchor.landed) { visitCentredRef.current = found; return; }   // made before: the page opens where it was left (utils/scroll-key.js)
     setHighlightedVerses(vs);
     const verseEls = () => vs.map((n) => bodyRef.current && bodyRef.current.querySelector('#v-' + n)).filter(Boolean);   // this page's own: its neighbours have a verse 1 too
     unmark.current = markPlace(verseEls());
@@ -242,7 +243,7 @@ export function BibleChapterView(props) {
         // onIndex — NOT onBack. onBack is the in-content back-hint pill.
         // navBack (screen-routes _navBack): from a search hit the ‹ returns to the results in
         // one tap, from a link, a note or History to where that was; else up to the book.
-        onBack: navBack ? navBack.onBack : onIndex, backLabel: navBack ? navBack.label : book.title,
+        onBack: navBack ? navBack.onBack : onIndex, backLabel: navBack ? navBack.label : indexLabel || book.title,
         arrows: pageArrows(ends),
         reading: true,
         chapterBookmark: (book && chapter) ? { hlKey: 'bible:' + book.id + ':' + chapter.num, label: chapterName(book.title || book.id, chapter.num) } : null,
@@ -321,14 +322,13 @@ export function BibleChapterView(props) {
               const verseLang = translationLang(lent ? 'nkjv' : shownTranslation, vText);
               const lines = linesAt(v, vText);
               const verse = (
-                <span key={vi} id={`v-${v.n}`} lang={verseLang} dir={verseLang === 'he' ? 'rtl' : undefined} className={'verse' + (lent ? ' is-lent' : '') + (lines ? ' verse-lines' + (lines.gap ? ' is-stanza' : '') + (lines.run ? ' is-run' : '') + (lines.title ? ' has-title' : '') : '')}>
+                <span key={vi} id={`v-${v.n}`} lang={verseLang} dir={verseLang === 'he' ? 'rtl' : undefined} tabIndex={verseLang === 'he' || verseLang === 'el' ? 0 : undefined} className={'verse' + (lent ? ' is-lent' : '') + (lines ? ' verse-lines' + (lines.gap ? ' is-stanza' : '') + (lines.run ? ' is-run' : '') + (lines.title ? ' has-title' : '') : '')}>
                   {/* The space ends the number's word (rs1): "16For" was one word, so a long-press on a verse's
                       first word took its number too. app.css keeps it from collapsing at the end of the gutter
                       box (white-space: pre), where it shows nothing. */}
                   <span className="verse-num">{v.n}{' '}</span>
                   <HighlightableText text={vText} hlKey={vHlKey} edition={shownTranslation} lines={linesKept(lines, vText)} />
                   <LinkIcon hlKey={vHlKey} onClick={onLinkOpen} />
-                  <BookmarkIcon hlKey={vHlKey} />
                   {' '}
                 </span>
               );

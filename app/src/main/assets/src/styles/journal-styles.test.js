@@ -95,7 +95,7 @@ describe('journal-styles — injection', () => {
 
   it('the sheet is one rule per line, with no blank lines', () => {
     const lines = css.split('\n');
-    expect(lines.length).toBeGreaterThan(200);
+    expect(lines.length).toBeGreaterThan(150);
     expect(lines.every((l) => l.length > 0)).toBe(true);
   });
 
@@ -257,6 +257,14 @@ describe('journal-styles — confirm and triple-delete', () => {
   });
 });
 
+describe('journal-styles — the bar at the bottom', () => {
+  // Done stands at the end of the bar for moving parts, which has nothing more to scroll to: faded, it read as cut off.
+  it('at large text the far edge fades only on the bars that scroll on, the toolbars', () => {
+    const faded = rules.filter((r) => r.selector.includes('.jrn-ebar') && decl(r.body, 'mask-image'));
+    expect(faded.map((r) => r.selector)).toEqual(['.vot-large-text .jrn-ebar[role="toolbar"]']);
+  });
+});
+
 describe('journal-styles — recording', () => {
   it('the waveform is a 64px flex row of 3px bars', () => {
     const wave = rulesFor(rules, '.jrn-rec-waveform')[0].body;
@@ -265,6 +273,12 @@ describe('journal-styles — recording', () => {
     const bar = rulesFor(rules, '.jrn-rec-waveform .bar')[0].body;
     expect(decl(bar, 'width')).toBe('3px');
     expect(decl(bar, 'min-height')).toBe('6px');
+  });
+
+  // The two golds are one to the eye (1.25:1 on black, 1.08:1 on parchment): a wave half played looked like one not begun.
+  it('once a voice note plays, the bars still to come stand back, in the entry and in the review', () => {
+    const rest = rulesFor(rules, ':is(.jrn-aud-waveform, .jrn-rec-waveform) .bar.is-played ~ .bar:not(.is-played)')[0].body;
+    expect(Number(decl(rest, 'opacity'))).toBeLessThanOrEqual(0.5);
   });
 
   it('the status and the error read in the danger tone', () => {

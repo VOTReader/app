@@ -6,6 +6,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { buildScreenRoutes } from './screen-routes.jsx';
 import { COL_BY_KEY } from '../data/scripture-resolution.js';
 import { FIRST_LETTER } from '../utils/tour-steps.js';
+import { OPEN_YOUR_DATA_EVENT, takeYourDataAsk } from '../utils/your-data-link.js';
 
 let seen = false;
 function makeRoutes(over = {}) {
@@ -72,5 +73,18 @@ describe('n114: Begin Reading on first run opens Volume One, Letter 1', () => {
     about.props.onContinue();
     expect(props.goNavOrigin).toHaveBeenCalledTimes(1);
     expect(props.setLetterId).not.toHaveBeenCalled();
+  });
+});
+
+// 2026-12-27: About, "Back them up in Your data", Back, Back: About again; and the first Back there did nothing. The app's
+// shell already goes to Settings when Your data is asked for, and this door went once more: two Abouts on the way back.
+describe('About: "Back them up in Your data" goes to Settings once', () => {
+  it('asks for Your data, and leaves the going to the one that answers', () => {
+    const { props, about } = makeRoutes({ navOrigin: { screen: 'home' } });
+    const shell = () => props.goSettings();   // AppShellOverlays.jsx, on every page
+    window.addEventListener(OPEN_YOUR_DATA_EVENT, shell);
+    try { about.props.onYourData(); } finally { window.removeEventListener(OPEN_YOUR_DATA_EVENT, shell); }
+    expect(props.goSettings).toHaveBeenCalledTimes(1);
+    expect(takeYourDataAsk()).toBe(true);
   });
 });

@@ -60,6 +60,7 @@ function mount({ loop = false } = {}) {
       graph: g, mode: 'canonical', density: 'famous', showUnderlay: false, resumeRef,
       camRef: cam.camRef, viewRef: cam.viewRef, focusRef: cam.focusRef, viewFor: cam.viewFor, yFrameFor: cam.yFrameFor,
       personalRef, railOpts, elevatorRef, overlayFrameRef, flyTo: cam.flyTo, seekTo: cam.seekTo, isFramed: cam.isFramed, journey, schedule, setAnnounce,
+      holdView: cam.hold,
     });
     return { cam, sel, journey, frames };
   });
@@ -92,6 +93,41 @@ describe('the double-tap takes back its first tap (A1): the selection keeps a wa
     act(() => { undo(); });
     expect(get().sel.detail).toBeNull();
     expect(setAnnounce).toHaveBeenLastCalledWith('');
+  });
+
+  /* The first tap on a verse of the ruler opened it and put it on the path; the double took back the card, not the
+     stop: "Your path" had gone on to a verse the reader only zoomed in on, and where they had left off was gone. */
+  it('the path is as it was before the tap: the verse it opened is no stop, and where they left off is still there', () => {
+    const { get } = mount();
+    act(() => { get().journey.push({ verse: 300, label: 'b' }, { verse: 5, label: 'a' }); get().journey.leave(); });
+    const undo = get().sel.handlersRef.current.snapshot();
+    act(() => { get().sel.openPanel({ mode: 'verse', verse: 100 }); });
+    expect(get().journey.here.verse, 'PRECONDITION: the tap made it a stop').toBe(100);
+    act(() => { undo(); });
+    expect(get().journey.here).toBeNull();
+    expect(get().journey.left.verse).toBe(300);
+    expect(get().journey.trail.stops.map((s) => s.verse)).toEqual([5, 300]);
+  });
+
+  /* The first tap framed its line and made room for its card, and the double zoomed from there: three to thirty times,
+     about a verse the finger was nowhere near. */
+  it('the double zooms where the finger is: the web stands as it stood before its first tap, the panel\'s room given back', () => {
+    const { get } = mount({ loop: true });
+    const { cam, sel } = get();
+    const c = cam.camRef.current, at = 600;
+    const under = () => c.x + (at - cam.viewRef.current.W / 2) / c.ppv;
+    Object.assign(c, { x: 12000, ppv: 0.05 });
+    const was = { ...c }, verse = under();
+    const undo = sel.handlersRef.current.snapshot();
+    act(() => { get().sel.openPanel({ mode: 'connection', arc: 0 }); cam.coverTo({ right: 320, bottom: 0 }); });
+    for (let i = 0; i < 9; i++) act(() => { tick(); });
+    expect(c.ppv, 'PRECONDITION: the first tap moved the web').not.toBeCloseTo(was.ppv, 4);
+    act(() => { undo(); });
+    expect(cam.viewRef.current.W).toBe(800);
+    expect(c).toEqual(was);
+    act(() => { get().sel.handlersRef.current.doubleTap(at, 100); settle(); });
+    expect(c.ppv / was.ppv).toBeCloseTo(2.5, 6);
+    expect(under(), 'the verse under the finger').toBeCloseTo(verse, 3);
   });
 
   it('a first tap on empty sky with nothing open: the way back is nothing open', () => {
@@ -354,6 +390,17 @@ describe('the trail: a tree of stops, where the reader is on it, and every way t
     expect(verses(chainTo(arrive(t, at(900), at(800)), 2))).toEqual([5, 100, 900]);
   });
 
+  // On John 3:16-18, a line of verse 17: "John 3:17" stood in the path as a stop of its own, and Back opened that card,
+  // which the reader had never seen, before the passage they set out from.
+  it('a thread of any verse of the passage the reader is on sets out from the passage', () => {
+    const on = at(100, { label: 'the passage', open: { mode: 'verse', verse: 100, verseEnd: 102 } });
+    const t = arrive(arrive(EMPTY_TRAIL, on), at(900, { via: { arc: 7 } }), at(102));
+    expect(verses(chainTo(t, t.at))).toEqual([100, 900]);
+    expect(t.stops[0]).toMatchObject({ label: 'the passage', open: { verse: 100, verseEnd: 102 } });
+    const past = arrive(arrive(EMPTY_TRAIL, on), at(900, { via: { arc: 7 } }), at(103));
+    expect(verses(chainTo(past, past.at)), 'the verse after it is another place').toEqual([100, 103, 900]);
+  });
+
   it(`keeps at most ${TRAIL_CAP} stops: the oldest branch ends go first, never the way to where the reader is`, () => {
     let t = arrive(EMPTY_TRAIL, at(2, { via: { arc: 1 } }), at(1));
     for (let v = 3; v <= 100; v++) t = arrive(t, at(v, { via: { arc: v } }), at(v - 1));
@@ -364,6 +411,26 @@ describe('the trail: a tree of stops, where the reader is on it, and every way t
     expect(path.slice(0, 50)).toEqual(Array.from({ length: 50 }, (_, k) => k + 1));
     expect(path.slice(50)).toEqual(Array.from({ length: 80 }, (_, k) => k + 1001));
     expect(Math.max(...verses(t.stops).filter((v) => v < 1000)), 'the old branch lost its far end first').toBe(80);
+  });
+
+  it('one long path with no way off it comes back whole, the reader at its end', () => {
+    let t = arrive(EMPTY_TRAIL, at(1));
+    for (let v = 2; v <= TRAIL_CAP + 40; v++) t = arrive(t, at(v, { via: { arc: v } }), at(v - 1));
+    expect(t.stops, 'none of it is a branch end').toHaveLength(TRAIL_CAP + 40);
+    const back = restoreTrail(JSON.parse(JSON.stringify(trailForStorage(t))), TOTAL);
+    expect(hereOf(back)?.verse).toBe(TRAIL_CAP + 40);
+    expect(verses(pathOf(back).stops)).toEqual(verses(t.stops));
+  });
+
+  it('the verses on the path are its own and its side paths\', never an earlier path\'s', () => {
+    let t = walk(5, 100, 300);
+    t = moveTo(t, stopAt(t, 100).id);
+    t = arrive(t, at(700, { via: { arc: 9 } }), at(100));
+    t = arrive(Object.assign({}, t, { at: -1 }), at(2000, { via: { arc: 6 } }), at(1990));
+    expect([...visitedOf(t)].sort((x, y) => x - y)).toEqual([1990, 2000]);
+    t = moveTo(t, stopAt(t, 5).id);
+    expect([...visitedOf(t)].sort((x, y) => x - y)).toEqual([5, 100, 300, 700]);
+    expect([...visitedOf(Object.assign({}, t, { at: -1 }))], 'on no path').toEqual([]);
   });
 
   it('ignores what is not a place', () => {
@@ -580,6 +647,52 @@ describe('the trail: a tree of stops, where the reader is on it, and every way t
     showing = true;
     act(() => { to = result.current.back(); });
     expect(to).toMatchObject({ verse: 5 });
+  });
+
+  /** A trail of three verses, a camera that lands when the test says, and a panel that shows `card`. */
+  const threeOnTheWay = () => {
+    const lands = [], seen = { card: 900 };
+    const { result } = renderHook(() => useJourney({ flyTo: () => new Promise((r) => { lands.push(r); }) }));
+    const open = vi.fn((spec) => { seen.card = spec.verse; return true; });
+    result.current.connect({ openPanel: open, isAt: (stop) => stop.verse === seen.card, shown: () => seen.card });
+    const stop = (verse) => ({ verse, label: 'v' + verse, open: { mode: 'verse', verse } });
+    act(() => { result.current.push(stop(300), stop(5)); });
+    act(() => { result.current.push(stop(900)); });
+    const land = async (i, there) => { await act(async () => { lands[i](there); await Promise.resolve(); await Promise.resolve(); }); };
+    return { result, open, seen, land };
+  };
+
+  /* Zoomed in, the way back is a flight of half a second or more, and the card of the verse left stays up on the way:
+     the second Back took that for "moved on from the stop" and only went to the first one's verse again. */
+  it('Back pressed twice goes back two verses, the first way back not yet over', async () => {
+    const { result, open, seen, land } = threeOnTheWay();
+    let to = null;
+    act(() => { to = result.current.back(); });
+    expect(to).toMatchObject({ verse: 300 });
+    act(() => { to = result.current.back(); });
+    expect(to).toMatchObject({ verse: 5 });
+    await land(0, false);
+    await land(1, true);
+    expect(open.mock.calls.map((c) => c[0].verse), 'one card opens, where the reader is').toEqual([5]);
+    expect(verses(result.current.stack)).toEqual([5]);
+    // and there: a card opened since is moved on from again
+    seen.card = 77;
+    act(() => { to = result.current.back(); });
+    expect(to).toMatchObject({ verse: 5 });
+  });
+
+  it('a card the reader closed on the way back stays closed: Back again opens the verse they are at', async () => {
+    const { result, open, seen, land } = threeOnTheWay();
+    act(() => { result.current.back(); });
+    seen.card = null;
+    await land(0, true);
+    expect(open).not.toHaveBeenCalled();
+    expect(verses(result.current.stack)).toEqual([5, 300]);
+    let to = null;
+    act(() => { to = result.current.back(); });
+    expect(to).toMatchObject({ verse: 300 });
+    await land(1, true);
+    expect(seen.card).toBe(300);
   });
 });
 

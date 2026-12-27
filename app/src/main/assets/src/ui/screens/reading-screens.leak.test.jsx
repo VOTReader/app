@@ -67,7 +67,7 @@ const GLOBALS = ['ReactDOM', 'ScreenLayout', 'StickyChapterNav', 'HomeBtn', 'Nav
   'SheetHandle', 'useFocusTrap', 'useModalRegistry', 'useRailMode', 'COL_BY_KEY', 'COL_BY_LETTER_SC',
   'WTLB_SCRIPTURES', 'colLetterArr', 'colPreface', 'wtlbHlKey',
   'StudyPanels', 'InlineNotes', 'InlineEcho', 'MATTHEW_NKJV', 'MATTHEW', 'ModeToggle',
-  'HighlightableText', 'LinkIcon', 'BookmarkIcon', 'studyHlKey', 'bibleHlKey', 'getNotesForVerse', 'getEchoesForVerse',
+  'HighlightableText', 'LinkIcon', 'studyHlKey', 'bibleHlKey', 'getNotesForVerse', 'getEchoesForVerse',
   'OT_BOOK_IDS', 'TRANSLATION_OPTIONS', 'LetterView', 'ChapterView', 'studyShortTitle', 'ANSWERS_META', 'AnnotationStore', 'NoteStore'];
 let saved;
 let harness;
@@ -103,7 +103,7 @@ beforeEach(() => {
     MATTHEW_NKJV: { 'Isaiah 7:14': 'Behold, the virgin shall conceive.', 'Micah 5:2': 'But you, Bethlehem.' },
     ModeToggle: () => null,
     HighlightableText: ({ text }) => <span>{text}</span>,
-    LinkIcon: () => null, BookmarkIcon: () => null,
+    LinkIcon: () => null,
     studyHlKey: (id, n) => 'study:' + id + ':' + n,
     bibleHlKey: (b, c, n) => 'bible:' + b + ':' + c + ':' + n,
     getNotesForVerse: (ch, n) => (n === 1 ? { scriptures: ch.scriptures || [], votNotes: [] } : { scriptures: [], votNotes: [] }),

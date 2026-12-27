@@ -67,11 +67,12 @@ own bridges — this section mirrors them for greppability.
 
 ### `__openBookmarkPopover`
 - **Setter:** `src/hooks/use-sheet-orchestration.js:136` — `delete` on cleanup
-- **Consumers:** `renderer/dom-bookmarks.js:154,155` (multi-bookmark icon tap), `ui/components/ChapterBookmarkBtn.jsx:26,27`, `ui/components/BookmarkIcon.jsx:30,31`
+- **Signature:** `(id)`, any record of the page's bookmark (BookmarkStore.get)
+- **Consumers:** `ui/components/ChapterBookmarkBtn.jsx` (a tap on the lit ribbon, and the plan bar's Bookmark options)
 
 ### `__bookmarkEdit`
 - **Setter:** `src/hooks/use-sheet-orchestration.js:153` — has a follow-up call at :226 on the same hook
-- **Consumers:** `renderer/dom-bookmarks.js:130` (single-bookmark inline icon tap), `ui/components/BookmarkIcon.jsx:19,20`
+- **Consumers:** `ui/sheets/BookmarkPopover.jsx` (Edit)
 
 ---
 
@@ -143,12 +144,15 @@ BookmarkCreateSheet; `AppShellOverlays.jsx`: TabActionSheet).
 ## 4. Reading-state bridges
 
 ### `__hlDomV`
-- **Setter:** `src/ui/components/AnswersTopic.jsx` — an Answers topic, when its body's keyed paragraphs
-  mount (the sidecar landed, or 300 ms passed) and again when they are replaced decorated; it bumps the
-  counter, then dispatches a `vot-hl-dom` event on window.
+- **Setter:** `markedWordsDrawn()` in `src/renderer/mark-keys.js`, for keyed words drawn after their page: an Answers
+  topic, when its body's keyed paragraphs mount (the sidecar landed, or 300 ms passed) and again when they are replaced
+  decorated or folded (`AnswersTopic.jsx`, `WtlbEntryView.jsx`); Matthew's study notes, when their view changes or a
+  verse's notes open (`ChapterView.jsx`); and `src/hooks/use-from-letter-stack.js`, for a link to a passage of the page the
+  reader is on. It bumps the counter, then dispatches a `vot-hl-dom` event on window.
 - **Cleanup:** none (a monotonic counter)
 - **Consumers:** `src/hooks/use-dom-annotation-sync.js` (useSyncExternalStore on the event; the counter
-  joins the pass's load signals, so the reader's marks are painted on the new paragraphs)
+  joins the pass's load signals, so the reader's marks are painted on the new paragraphs, and a jump waiting
+  for its mark is made)
 
 ### `__activeNoteGroup`
 - **Setter:** `src/hooks/use-dom-annotation-sync.js:306` — rewritten whenever `noteSheetTarget` changes, mirrors its `groupId`
@@ -169,13 +173,21 @@ BookmarkCreateSheet; `AppShellOverlays.jsx`: TabActionSheet).
 
 ### `__readTrackerMeta`
 - **Setter:** `src/hooks/useMarkAsRead.js:77` — set alongside `__onReadingComplete`
-  to `{ key: readTrackKey }` (the SAME `v1:<bid>:<cid>` key `markRead` writes, so
+  to `{ key: readTrackKey, read }` (the SAME `v1:<bid>:<cid>` key `markRead` writes, so
   a completion's ReadingStatsStore record clears exactly the frontier this visit
-  accumulated); nulled with the bridge at `:78`.
+  accumulated; `read`: he has read the page before, so its end standing on the screen
+  begins no new reading); nulled with the bridge at `:78`.
 - **Cleanup:** `window.__readTrackerMeta = null`
 - **Consumers:** `src/hooks/use-read-tracker.js:163,215` — snapshotted into a
   local on first armed sweep (cleanup ordering: the view's effect cleanup may
   null the global before the tracker's cleanup flushes the final frontier).
+
+### `__readClaimed`
+- **Setter:** `src/hooks/useMarkAsRead.js` (`useReadProgress`): the read key a mark made by hand (`markRead` with no
+  payload) or a recording heard to its end (`credit`) has just finished; `unmarkRead` nulls it.
+- **Cleanup:** `window.__readClaimed = null`, by the read tracker when its visit ends
+- **Consumers:** `src/hooks/use-read-tracker.js` (`flushProgress`): while the claim names this visit's key no frontier
+  is written, so the page's way out does not put "48% read" back over a letter just marked as read (2026-12-27).
 
 ### `__votListenFrom`
 - **Setter:** `src/ui/components/ReadAlongHighlight.jsx` (the "LISTEN FROM HERE" effect) — the live
@@ -224,7 +236,8 @@ callback. The Kotlin side calls `webView.evaluateJavascript("window.__foo(...)")
 ### `__onMicPermissionResult`
 - **Setter:** `src/ui/sheets/JournalRecordingSheet.jsx` — set during permission flow (`src/utils/platform-bridge.js` names it as its callback)
 - **Cleanup:** `delete` on every exit path
-- **Consumer:** `MainActivity.kt`'s `micPermissionLauncher` / `micPrepLauncher` (permission grant result)
+- **Consumer:** `MainActivity.kt`'s `micPermissionLauncher` / `micPrepLauncher` (permission grant result); on the web `platform-bridge.js` itself,
+  with the browser's name for what went wrong as a second argument (`NotAllowedError`, `NotFoundError`, `NotReadableError`)
 
 ---
 

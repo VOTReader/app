@@ -15,6 +15,7 @@ import { applyV3, applyImportPayload, RESTORE_LS_KEYS_TOUCHED } from './backup.j
 import { validateStorePayload, validateMediaRecord } from './import-validators.js';
 import { mergeBackup, backupStoresOf } from './backup-merge.js';
 import { takeMergeUndo, saveMergeUndo, readMergeUndo, applyMergeUndo, dropMergeUndo, REPLACE_UNDO_LS_KEYS } from './merge-undo.js';
+import { NOTE_DRAFT_KEY, copyNoteDrafts, bringBackNoteDrafts } from './note-draft.js';
 import { IDBAdapter } from '../stores/idb-adapter.js';
 import { hydrateAllStores } from '../stores/cached-store.js';
 import { JournalMediaStore } from '../stores/journal-media-store.js';
@@ -174,6 +175,13 @@ describe('Merge through the restore path (real stores)', () => {
     expect(Object.keys(d.votes).sort()).toEqual(['s1', 's2']);
   });
 
+  it('a note half written stays as it is, and so does its copy in IndexedDB (note-draft.js), read yet or not', async () => {
+    await IDBAdapter.put('meta', NOTE_DRAFT_KEY, 'what a browser that died left there');
+    const { manifest, entries } = v3File();
+    await mergeIn(manifest, entries);
+    expect(await IDBAdapter.get('meta', NOTE_DRAFT_KEY)).toBe('what a browser that died left there');
+  });
+
   it('Undo puts the disk back exactly as it was before the merge, photos included', async () => {
     await relaunch();   // the stores settle their own loaded shape first (reading stats fills its fields on a load)
     const before = await disk();
@@ -271,6 +279,39 @@ describe('Replace with Undo (real stores)', () => {
       expect({ ...after, media: { ...after.media, 'm-shared': null } }).toEqual({ ...before, media: { ...before.media, 'm-shared': null } });
       expect(Object.keys(after.media).sort()).toEqual(Object.keys(before.media).sort());
       expect(lsNow()).toEqual(lsBefore);
+    });
+  }
+
+  // The drafts stand in IndexedDB too (note-draft.js, 2026-12-27), and each start makes one of the key and that copy.
+  for (const apply of ['v3', 'v2']) {
+    it(`a note half written on the phone is not offered over the restored note, and is there again after Undo (${apply})`, async () => {
+      const words = JSON.stringify({ v: 1, drafts: { ph1: { body: 'half a thought', ts: T } } }), now = () => localStorage.getItem(NOTE_DRAFT_KEY);
+      localStorage.setItem(NOTE_DRAFT_KEY, words);
+      await copyNoteDrafts();
+      const v3 = v3File();
+      const v2 = { app: 'VOTReader', exportVersion: 2, exportDate: '2026-10-02T00:00:00.000Z', data: {}, stores: FILE, media: {} };
+      await replaceIn(apply === 'v3' ? v3.manifest : v2, v3.entries, apply);
+      expect(now()).not.toContain('half a thought');
+      const replaced = /** @type {string} */ (now());
+      await bringBackNoteDrafts();
+      expect(now()).not.toContain('half a thought');
+      localStorage.setItem(NOTE_DRAFT_KEY, words);   // the browser died before that was on the disk
+      await bringBackNoteDrafts();
+      expect(now()).not.toContain('half a thought');
+      const undo = async () => { await applyMergeUndo(/** @type {any} */ (await readMergeUndo()), { idb: IDBAdapter, mediaStore: JournalMediaStore }); };
+      await undo();
+      expect(now()).toBe(words);
+      localStorage.setItem(NOTE_DRAFT_KEY, replaced);   // it died again, and the disk has the Replace, not yet its Undo
+      await bringBackNoteDrafts();
+      expect(now()).toContain('half a thought');
+
+      // and where the database refuses the copy that one time
+      localStorage.setItem(NOTE_DRAFT_KEY, replaced); await IDBAdapter.put('meta', NOTE_DRAFT_KEY, replaced);
+      const put = IDBAdapter.put;
+      const refuses = vi.spyOn(IDBAdapter, 'put').mockImplementation(async (s, k, v) => { if (k === NOTE_DRAFT_KEY) throw new Error('refused'); return put.call(IDBAdapter, s, k, v); });
+      await undo(); refuses.mockRestore();
+      await bringBackNoteDrafts();
+      expect(now()).toContain('half a thought');
     });
   }
 

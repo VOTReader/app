@@ -508,3 +508,21 @@ describe('useNavigateToLink — every endpoint kind and the prologue', () => {
     _resetToasts();
   });
 });
+
+// Corbin 12-26: a bookmark is a whole letter or chapter. Its key names no place on the page, so the page opens as any other does.
+describe('useNavigateToLink: a page\'s own key and a place\'s', () => {
+  const scrollFor = (endpoint) => {
+    window.BOOKS = { john: { title: 'John' } };
+    const p = makeParams();
+    const { result } = renderHook(() => useNavigateToLink(p));
+    act(() => { result.current.navigateToLink(endpoint); });
+    return navHandoff.peek('pendingScrollHlKey');
+  };
+  it.each([
+    [{ type: 'bible', key: 'bible:john:3', bookId: 'john', chapter: 3, verse: null }, null],
+    [{ type: 'bible', key: 'bible:john:3:16', bookId: 'john', chapter: 3, verse: 16 }, 'bible:john:3:16'],
+    [{ type: 'letter', key: 'letter:the-wide-path', letterId: 'the-wide-path', screen: 'vot-one-letter' }, null],
+    [{ type: 'letter', key: 'letter:the-wide-path:4:10-40', letterId: 'the-wide-path', screen: 'vot-one-letter' }, 'letter:the-wide-path:4'],
+    [{ type: 'study', key: 'study:matthew-5', bookId: 'matthew', chapter: 5, verse: null }, null],
+  ])('%o leaves %s to scroll to', (endpoint, want) => { expect(scrollFor(endpoint)).toBe(want); });
+});

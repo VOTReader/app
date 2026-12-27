@@ -19,6 +19,8 @@ import { searchData } from './search-data.js';
 import { parseTextQuery } from './query-parse.js';
 import { lemma } from './passage.js';
 import { sound } from './near-word.js';
+import { roundNumbers } from './numbers.js';
+import { expandContractions, kjvEncode } from './tokenize.js';
 
 /* NAMED PASSAGES AS READERS TYPE THEM (search audit 2026-09-27). A passage was found
    only by a key typed exactly as it is written, so "the lord's prayer", "the ten
@@ -30,28 +32,21 @@ const PASSAGE_SKIP = new Set(['the', 'a', 'an', 'of', 'on', 'in', 'to', 'and']);
 const PRINTED = [[/^(?:yahushua|yeshua|yahshua|yahusha|yeshu)s?$/, 'jesus'], [/^(?:hamashiach|mashiach|messiah)s?$/, 'christ'], [/^(?:yahuwah|yahweh|yhwh|jehovah|yahuah)s?$/, 'lord']];
 
 /**
- * A named-passage key or a query in the shape they are matched in: lower case, the
- * apostrophes gone, the little words (the, a, an, of, on, in, to, and) dropped, a
- * number word as its digits, His names as the Bible prints them. "The Lord’s Prayer" and "lords prayer" are one key;
- * "the ten commandments" and "10 commandments" another.
+ * A named-passage key or a query in the shape they are matched in: read as the texts are (kjvEncode: a number word as its
+ * digits, "ye" as "you"), a contraction and a round number spelled out as the engine does to a line before it looks ("don't
+ * go to bed angry", "gideon's 300 men"), the apostrophes gone, the little words (the, a, an, of, on, in, to, and) dropped,
+ * His names as the Bible prints them. "The Lord’s Prayer" and "lords prayer" are one key; "the ten commandments" and "10
+ * commandments" another.
  * @param {string} s
  * @returns {string}
  */
 export function passageKey(s) {
-  const D = searchData();
-  const words = String(s || '').toLowerCase().replace(/['\u2018\u2019]/g, '').split(/[^a-z0-9]+/);
-  const out = [];
-  for (const w of words) {
-    if (!w || PASSAGE_SKIP.has(w)) continue;
-    const his = PRINTED.find(([restored]) => restored.test(w));
-    if (his) { out.push(his[1]); continue; }
-    out.push(D.WORD_NUMS && Object.prototype.hasOwnProperty.call(D.WORD_NUMS, w) ? String(D.WORD_NUMS[w]) : w);
-  }
-  return out.join(' ');
+  const words = kjvEncode(roundNumbers(expandContractions(s || '')).replace(/['\u2018\u2019]/g, ''));
+  return words.filter((w) => !PASSAGE_SKIP.has(w)).map((w) => (PRINTED.find(([restored]) => restored.test(w)) || [0, w])[1]).join(' ');
 }
 
 /** What a story told in a sentence says beside its name: "when jesus was born", "the good samaritan story". */
-const TELLING = /^(?:is|was|when|how|story)$/;
+export const TELLING = /^(?:is|was|when|how|story)$/;
 /** A name of three words or more, in any order and any of their forms: "solomon cut baby half" ("our fathers" is no "our father").
  *  @param {string} key  passageKey's */
 const anyOrder = (key) => { const w = key.split(' ').filter((x) => !TELLING.test(x)); return w.length > 2 ? '~' + w.map(lemma).sort().join(' ') : w.join(' '); };

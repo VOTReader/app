@@ -105,6 +105,15 @@ describe('bookmark drill', () => {
     expect(block.bookmarkId).toBe('bm7');
   });
 
+  it('of a page marked more than once, the card names the record the row is called by, not the newest without a name', () => {
+    const was = { old: 'My  turning point ', newer: 'The Wide Path' };   // typed with two spaces
+    window.BookmarkStore = { all: () => [{ id: 'newer', ids: ['old', 'newer'], label: 'My turning point', updated: 5 }], own: (id) => ({ id, label: was[id] }) };
+    const { onInsertBlock } = mountSheet();
+    fireEvent.click(screen.getByText('Bookmark'));
+    fireEvent.click(screen.getByText('My turning point'));
+    expect(onInsertBlock.mock.calls[0][0].bookmarkId).toBe('old');
+  });
+
   it('search filters rows', () => {
     window.BookmarkStore = { all: () => [
       { id: 'a', label: 'Psalm 23' }, { id: 'b', label: 'Isaiah 40' },
@@ -192,6 +201,25 @@ describe('journal drill — entry → block picker', () => {
     expect(screen.getByText('Morning Entry')).toBeTruthy();
   });
 
+  it('the search reads the whole entry, as the Journal\u2019s own does', () => {
+    setupJournal([source, { id: 'je2', title: 'Evening Entry', created: 1700000000001, blocks: [{ id: 'c1', type: 'p', text: 'other words' }] }]);
+    const { container } = mountSheet();
+    fireEvent.click(screen.getByText('Journal entry'));
+    for (const word of ['quoted', 'someone', 'sunrise']) {
+      fireEvent.change(container.querySelector('input'), { target: { value: word } });
+      expect(Array.from(container.querySelectorAll('.jrn-picker-label')).map((n) => n.textContent), word).toEqual(['Morning Entry']);
+    }
+  });
+
+  it('a part says what it is once: a photo with its caption, a voice note with its length', () => {
+    setupJournal([{ ...source, blocks: /** @type {any} */ ([...source.blocks, { id: 'b5', type: 'image', mediaId: 'm8' }, { id: 'b6', type: 'audio', mediaId: 'm7', duration: 65, caption: 'At the river' }]) }]);
+    const { container } = mountSheet();
+    fireEvent.click(screen.getByText('Journal entry'));
+    fireEvent.click(screen.getByText('Morning Entry'));
+    const rows = [...container.querySelectorAll('.jrn-picker-item')].map((r) => [...r.querySelectorAll('.jrn-picker-label, .jrn-picker-cat')].map((e) => e.textContent).filter(Boolean).join(' | '));
+    expect(rows.slice(1)).toEqual(['Words | first paragraph', 'Words | \u201cquoted line\u201d', 'Photo | sunrise', 'Photo', 'Voice note | 1:05 \u00b7 At the river']);
+  });
+
   it('whole-entry option emits a journal-card', () => {
     setupJournal();
     const { onInsertBlock } = mountSheet();
@@ -211,6 +239,21 @@ describe('journal drill — entry → block picker', () => {
     // whole-entry row + p + quote + image = 4 rows; the divider must not appear
     expect(container.querySelectorAll('.jrn-picker-item').length).toBe(4);
     expect(screen.queryByText('— Divider —')).toBeNull();
+  });
+
+  it('a paragraph left empty is no part to choose, and an entry of nothing else says so', () => {
+    setupJournal([{ ...source, blocks: [{ id: 'x1', type: 'p', text: '' }, ...source.blocks, { id: 'x2', type: 'p', text: ' \n' }, { id: 'x3', type: 'quote', text: '' }] },
+      { id: 'je3', title: 'Bare Entry', created: 1700000000002, blocks: [{ id: 'y1', type: 'p', text: '' }] }]);
+    const { container } = mountSheet();
+    fireEvent.click(screen.getByText('Journal entry'));
+    fireEvent.click(screen.getByText('Morning Entry'));
+    expect(Array.from(container.querySelectorAll('.jrn-picker-item')).map((n) => n.textContent)).toEqual(
+      ['The whole entryAdds a card that opens it', 'Wordsfirst paragraph', 'Words\u201cquoted line\u201d', 'Photosunrise']);
+    cleanup();
+    mountSheet();
+    fireEvent.click(screen.getByText('Journal entry'));
+    fireEvent.click(screen.getByText('Bare Entry'));
+    expect(screen.getByText('This entry has nothing in it yet.')).toBeTruthy();
   });
 
   it('choosing a text block emits a journal-excerpt carrying source attribution', () => {
@@ -233,7 +276,7 @@ describe('journal drill — entry → block picker', () => {
     const { onInsertBlock } = mountSheet();
     fireEvent.click(screen.getByText('Journal entry'));
     fireEvent.click(screen.getByText('Morning Entry'));
-    fireEvent.click(screen.getByText(/— sunrise/)); // describeBlock: "[Photo] — sunrise"
+    fireEvent.click(screen.getByText('sunrise'));
     const block = onInsertBlock.mock.calls[0][0];
     expect(block.type).toBe('image');
     expect(block.mediaId).toBe('m9');

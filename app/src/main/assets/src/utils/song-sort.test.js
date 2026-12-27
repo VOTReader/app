@@ -76,7 +76,6 @@ describe('the catalog, sorted', () => {
     expect(ids(songsForLetter('one:the-letter', { verbatim: true }))).toBe('1');
     // song 2 says the same words, read aloud: never behind "Hear it sung" (Corbin 2026-12-23)
     expect(ids(songsForLetter('one:the-letter', { verbatim: true, spoken: true }))).toBe('2');
-    expect(SongCatalog.songLetterOver(songById('aaaaaaaaaaa6'))).toBe('From the letter');
   });
   it('a sound finds the songs that have it first or second', () => {
     adoptSongCatalog(catalogOf(songs));

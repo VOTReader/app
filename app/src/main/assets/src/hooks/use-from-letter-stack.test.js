@@ -100,6 +100,57 @@ const entry = (over = {}) => ({
   sourceVolumeLabel: null, destSnapshot: null, ...over,
 });
 
+// ── a link to a passage of the page he is on ─────────────────────────────
+
+describe('useFromLetterStack — a link to a passage of the same page', () => {
+  const john = { screen: 'bible-ch', bookId: 'john', chapterNum: 3 };
+  const heard = vi.fn();
+  beforeEach(() => { heard.mockClear(); window.addEventListener('vot-hl-dom', heard); });
+  afterEach(() => { window.removeEventListener('vot-hl-dom', heard); });
+  /** @param {any} from @param {any} destSnapshot */
+  const follow = (from, destSnapshot) => {
+    const h = setup(from);
+    act(() => { h.result.current.pushFromLetter(entry({ sourceScreen: from.screen, sourceBookId: from.bookId, sourceChapterNum: from.chapterNum, destSnapshot })); });
+    return h;
+  };
+
+  // No page opens, so nothing the annotation pass watches changes: the jump stayed in its slot, and the next
+  // highlight made on the page threw the reader there.
+  it('asks for the pass that scrolls to its mark; a link to another page has the page it opens', () => {
+    follow(john, { ...john, letterId: null });
+    expect(heard).toHaveBeenCalledTimes(1);
+    follow(john, { ...john, chapterNum: 4 });
+    follow({ screen: 'links' }, john);
+    follow(john, null);
+    expect(heard).toHaveBeenCalledTimes(1);
+  });
+
+  // The page never changed, so no restore ran: "Back to John 3:16" took its line away and left him at verse 36.
+  describe('Back', () => {
+    const col = document.createElement('div');
+    beforeEach(() => { vi.useFakeTimers(); col.scrollTop = 700; /** @type {any} */ (globalThis).__scrollEl = col; });
+    afterEach(() => { vi.useRealTimers(); delete (/** @type {any} */ (globalThis).__scrollEl); });
+    /** Follow a link, land at 2400, go Back: where the page stands. @param {any} dest @param {any} [over] */
+    const back = (dest, over) => {
+      const h = setup(john);
+      act(() => { h.result.current.pushFromLetter(entry({ sourceScreen: 'bible-ch', sourceBookId: 'john', sourceChapterNum: 3, destSnapshot: dest, ...over })); });
+      col.scrollTop = 2400;
+      act(() => { h.result.current.tapThroughBack(); vi.runAllTimers(); });
+      return col.scrollTop;
+    };
+
+    it('puts the page back where the link was followed', () => {
+      expect(back(john)).toBe(700);
+    });
+
+    it('leaves a page that opened to its own restore, and a verse’s sheet to its own way back', () => {
+      expect(back({ ...john, chapterNum: 4 })).toBe(2400);
+      expect(back(john, { sourceSheet: { parts: [{ verse: 16 }] } })).toBe(2400);
+      expect(back(john, { turned: 1 })).toBe(2400);
+    });
+  });
+});
+
 // ── A) the 50-entry cap ─────────────────────────────────────────────────
 
 describe('useFromLetterStack — a link followed from the middle of a page', () => {
@@ -117,9 +168,9 @@ describe('useFromLetterStack — a link followed from the middle of a page', () 
 
   it('the page it opens is an aside; not from a page read to its end, nor from a list', () => {
     expect(follow(john).aside).toBe(true);
-    expect(follow({ screen: 'highlights-index' }).aside).toBe(false);
+    expect(follow({ screen: 'highlights-index' }).aside).toBeNull();
     col.innerHTML = '<div class="reading-end"></div>';   // no layout here: its end is in sight
-    expect(follow(john).aside).toBe(false);
+    expect(follow(john).aside).toBeNull();
     col.innerHTML = '';
   });
 
@@ -144,13 +195,13 @@ describe('useFromLetterStack — a link followed from the middle of a page', () 
       expect(h.result.current.aside).toBe(true);
       col.innerHTML = end ? '<div class="reading-end"></div>' : '';
       act(() => { h.result.current.pushFromLetter(entry({ destSnapshot: romans12, picked: true })); h.rerender(romans12); });
-      expect(h.result.current.aside).toBe(!end);
+      expect(h.result.current.aside).toBe(end ? null : true);
       expect(h.result.current.fromLetterStack.some((e) => 'picked' in e), 'only says how it was opened, is not kept').toBe(false);
       col.innerHTML = '';
     }
   });
 
-  it('a look that lasts three minutes on the screen is reading, and time in the background is not', () => {
+  it('a look that lasts three minutes on the screen is reading, told from a page he opened himself; time in the background is not', () => {
     vi.useFakeTimers();
     const seen = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
     try {
@@ -168,7 +219,7 @@ describe('useFromLetterStack — a link followed from the middle of a page', () 
   });
 
   it('a page turned to from there is reading on', () => {
-    expect(follow(john, { turned: true }).aside).toBe(false);
+    expect(follow(john, { turned: true }).aside).toBeNull();
   });
 });
 

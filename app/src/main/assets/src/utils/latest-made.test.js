@@ -36,6 +36,12 @@ describe('latestMade -- the newest thing in each of the reader\'s own lists', ()
     expect([latestMade().highlights.name, latestMade().notes.name]).toEqual([expect.stringMatching(/5:8 \(Study Bible\)$/), expect.stringMatching(/5:9 \(Study Bible\)$/)]);
   });
 
+  it('a highlight over several verses is named by all of them, from where it begins (lane marks 12-27)', () => {
+    const part = (created) => [{ groupId: 'long', kind: 'highlight', color: 'yellow', created }];
+    globalThis.AnnotationStore = store({ 'bible:john:3:16': part(3), 'bible:john:3:14': part(3), 'bible:john:3:15': part(4), 'bible:john:1:1': [{ groupId: 'older', kind: 'highlight', color: 'yellow', created: 1 }] });
+    expect(latestMade().highlights).toEqual({ name: expect.stringMatching(/3:14-16$/), ts: 4 });
+  });
+
   it('never shows a letter\'s bare id: until its title has loaded the row says nothing', () => {
     globalThis.NoteStore = store({ a: { keys: ['letter:my-word-is-fire:1'], created: 1 } });
     globalThis.BookmarkStore = store([{ hlKey: 'letter:my-word-is-fire:1', label: '', created: 1 }]);

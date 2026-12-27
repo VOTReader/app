@@ -67,43 +67,39 @@ const _isAndroid = () => /Android/.test(_ua());
 
 const IN_APP_INTRO = deviceCopy('This is the browser inside another app, such as Messenger or Facebook. It can’t add VOTReader to your phone.');
 
-/** The steps per flow: [picture or null, title, note?]. A picture is a crop from a real device, with this app's own address and
+/* Safari on an iPhone or iPad. Where Share is has moved twice (Apple's iPhone and iPad guides, read 2026-12-26): in the
+   bar until iOS 18, under ••• in 26, under the three lines at the left of the address in 27; a reader who set the older
+   tab bar has Share in sight still. Since 26 the list opens short, and View More opens the rest. */
+const SHARE_ICON = 'the square with an arrow pointing up';
+const SEE_SHARE = ' If you see Share, ' + SHARE_ICON + ', tap it and go to step 3.';
+const TO_HOME = [null, 'Tap Add to Home Screen', 'Scroll down the list if you do not see it.'];
+const FROM_LIST = [[null, 'Tap View More', 'The arrow pointing down.'], TO_HOME, [null, 'Tap Add', 'Leave Open as Web App on.']];
+/** @param {string} intro @param {any[]} steps */
+const homeSheet = (intro, ...steps) => ({ title: 'Add to Home Screen', intro, steps });
+/** @param {any[]} steps */
+const inSafari = (...steps) => homeSheet('In Safari:', ...steps);
+/** @param {string} intro @param {any[]} steps */
+const computerSheet = (intro, ...steps) => ({ title: 'Install VOTReader on this computer', intro, steps });
+
+/** The steps per sheet (sheetOf): [picture or null, title, note?]. A picture is a crop from a real device, with this app's own address and
  *  icon in it, or there is none (12-25: nine drawn ones showed votreader.com, which is nobody's, and the icon of before 10-14). */
 const STEPS = {
-  'ios-safari': {
-    title: 'Add to Home Screen',
-    intro: 'In Safari:',
-    steps: [
-      [null, 'Tap the ••• button', 'At the bottom right. On an older iPhone the Share button is on the bottom bar: tap it and go to step 3.'],
-      [null, 'Tap Share', null],
-      [null, 'Tap Add to Home Screen', 'Scroll down the list if you do not see it.'],
-      [null, 'Tap Add', null],
-    ],
-  },
+  'ios-safari': inSafari([null, 'Tap the three lines', 'At the left of the address.' + SEE_SHARE], [null, 'Tap Share', null], ...FROM_LIST),
+  'ios-26': inSafari([null, 'Tap the ••• button', 'At the bottom right.' + SEE_SHARE], [null, 'Tap Share', null], ...FROM_LIST),
+  'ios-old': inSafari([null, 'Tap Share', 'At the bottom: ' + SHARE_ICON + '.'], TO_HOME, [null, 'Tap Add', null]),
   /* An iPad keeps Share in the bar at the top; it has no bar at the bottom. */
-  'ipad-safari': {
-    title: 'Add to Home Screen',
-    intro: 'In Safari:',
-    steps: [
-      [null, 'Tap Share', 'The square with an arrow pointing up, at the top right.'],
-      [null, 'Tap Add to Home Screen', 'Scroll down the list if you do not see it.'],
-      [null, 'Tap Add', null],
-    ],
-  },
-  /* Walked on Android 16, Chrome 133, Pixel launcher (2026-11-20): the menu says "Add to Home screen", Chrome then
-     offers Install or Create shortcut and asks once more, and where Chrome cannot build a real app (no Google
-     Play, GrapheneOS) the phone's own launcher asks last. Only that last tap puts the icon on the home screen.
-     Pictures 2 to 4 are cropped from that walk. */
-  'android-chrome': {
-    title: 'Add to Home Screen',
-    intro: 'In Chrome:',
-    steps: [
-      [null, 'Tap the menu', 'The three dots at the top right.'],
-      ['install/android-2.jpg', 'Tap Add to Home screen', deviceCopy('Some phones say Install app.')],
-      ['install/android-3.jpg', 'Tap Install', 'Not Create shortcut. If a box asks again, tap Install again.'],
-      ['install/android-4.jpg', 'Tap Add to home screen', deviceCopy('Your phone may ask this last. Cancel leaves no icon. You can also press and hold the icon in the box and drag it to your home screen.')],
-    ],
-  },
+  'ipad-safari': inSafari([null, 'Tap Share', 'At the top right: ' + SHARE_ICON + '.'], ...FROM_LIST),
+  'ipad-old': inSafari([null, 'Tap Share', 'At the top right: ' + SHARE_ICON + '.'], TO_HOME, [null, 'Tap Add', null]),
+  /* Walked on Android 16, Pixel launcher, Chrome 158 (2026-12-26; first on Chrome 133, 11-20): the menu says "Install and
+     create shortcut" since Chrome 150 ("Add to Home screen" before), Chrome then offers Install or Create shortcut and asks
+     once more, and where Chrome cannot build a real app (no Google Play, GrapheneOS) the phone's own launcher asks last.
+     Only that last tap puts the icon on the home screen. Pictures 2 to 4 are cropped from these walks. */
+  'android-chrome': homeSheet('In Chrome:',
+    [null, 'Tap the menu', 'The three dots at the top right.'],
+    ['install/android-2.jpg', 'Tap Install and create shortcut', 'Scroll down to it. It may say Add to Home screen or Install app.'],
+    ['install/android-3.jpg', 'Tap Install', 'Not Create shortcut. If a box asks again, tap Install again.'],
+    ['install/android-4.jpg', 'Tap Add to home screen', deviceCopy('Your phone may ask this last. Cancel leaves no icon. You can also press and hold the icon in the box and drag it to your home screen.')],
+  ),
   /* After the reader said Install in Chrome's dialog. Chrome calls that installed already, but on a phone that
      asks in a second box nothing is on the home screen until that box is answered; and a phone that installs a
      real app may put it in the list of apps only (Samsung's "Add new apps to Home screen" is off by default).
@@ -141,34 +137,23 @@ const STEPS = {
       [null, 'Come back here in Safari', 'Settings, then Install VOTReader.'],
     ],
   },
-  samsung: {
-    title: 'Add to Home Screen',
-    intro: 'In Samsung Internet:',
-    steps: [
-      [null, 'Tap the menu', 'The three lines at the bottom right.'],
-      ['install/samsung-2.jpg', 'Tap Add page to', null],
-      ['install/samsung-3.jpg', 'Tap Home screen', null],
-      [null, 'Tap Add', null],
-    ],
-  },
-  'ios-other': {
-    title: 'Add to Home Screen',
-    intro: 'In your browser:',
-    steps: [
-      [null, 'Tap Share', 'It may be inside the menu.'],
-      [null, 'Tap Add to Home Screen', 'Scroll down the list if you do not see it.'],
-      [null, 'Tap Add', null],
-    ],
-  },
-  'firefox-android': {
-    title: 'Add to Home Screen',
-    intro: 'In Firefox:',
-    steps: [
-      [null, 'Tap the menu', 'The three dots.'],
-      [null, 'Tap Add app to Home screen', 'It may say Install.'],
-      [null, 'Tap Add to home screen', deviceCopy('Your phone may ask this last. Cancel leaves no icon.')],
-    ],
-  },
+  samsung: homeSheet('In Samsung’s browser:',
+    [null, 'Tap the menu', 'The three dots or three lines at the bottom right.'],
+    [null, 'Tap Add page to', null],
+    [null, 'Tap Install as web app', 'If it is not there, tap Home screen.'],
+    [null, 'Tap Install or Add', 'It may ask twice.'],
+  ),
+  'ios-other': homeSheet('In your browser:',
+    [null, 'Tap Share', 'It may be inside the menu.'],
+    [null, 'Tap Add to Home Screen', 'If you do not see it, tap View More or scroll down.'],
+    [null, 'Tap Add', null],
+  ),
+  'firefox-android': homeSheet('In Firefox:',
+    [null, 'Tap the menu', 'The three dots.'],
+    [null, 'Tap More', null],
+    [null, 'Tap Add app to Home screen', 'It may say Install.'],
+    [null, 'Tap Add to home screen', deviceCopy('Your phone may ask this last. Cancel leaves no icon.')],
+  ),
   'mac-safari': {
     title: 'Add VOTReader to the Dock',
     intro: 'In Safari:',
@@ -178,15 +163,38 @@ const STEPS = {
       [null, 'Click Add', null],
     ],
   },
-  desktop: {
-    title: 'Install VOTReader on this computer',
-    intro: 'In Chrome or Edge:',
-    steps: [
-      [null, 'Click the install icon', 'At the right end of the address bar.'],
-      [null, 'Click Install', null],
-    ],
-  },
+  desktop: computerSheet('In Chrome:',
+    [null, 'Click Install', 'At the right end of the address bar, or under the three dots, in Cast, save, and share. If it says Open in app, you have it already.'],
+    [null, 'Click Install again', 'In the box that opens. It may say Next first.'],
+  ),
+  edge: computerSheet('In Edge:',
+    [null, 'Click the install button', 'Squares and a plus, at the right end of the address bar. Or open the three dots, then More tools, then Apps.'],
+    [null, 'Click Install', null],
+    [null, 'Click Allow', 'Edge may ask this last. It puts VOTReader on the taskbar.'],
+  ),
 };
+/** A short video of the very same steps, by sheet: what stands after "watch?v=" in its address, &t= where it comes to the
+ *  point. To change one, change it here; a sheet with no good one has none (Edge, Samsung's browser, older iPhones). Each was
+ *  looked through for clean and short, 2026-12-26. */
+const WATCH = {
+  'ios-safari': 'aCeoaM9Kf5o',             // How To 1 Minute, 0:42
+  'ipad-safari': 'phREl-GM6Lc&t=32s',      // Jacob's QuickTips for Education, 1:25
+  'android-chrome': 'b-IpsR-WmnQ&t=13s',   // Foxtecc, 2:25
+  desktop: 'nVpySxwapZ0',                  // Acer Support, 0:45: Chrome on Windows
+};
+/** Which sheet a flow opens on this very device. Safari's version is in Version/: its "iPhone OS" has stood still since 26.
+ *  @param {string} flow @returns {keyof typeof STEPS} */
+function sheetOf(flow) {
+  let k = flow;
+  if (flow === 'desktop' && /Edg\//.test(_ua())) k = 'edge';
+  if (flow === 'ios-safari') {
+    const v = Number((/Version\/(\d+)/.exec(_ua()) || [])[1]) || 99;
+    // side by side with another app an iPad's Safari is an iPhone's, the bar at the bottom
+    if (isIpad() && window.innerWidth >= 600) k = v < 26 ? 'ipad-old' : 'ipad-safari';
+    else if (v < 27) k = v < 26 ? 'ios-old' : 'ios-26';
+  }
+  return /** @type {keyof typeof STEPS} */ (k);
+}
 /** The browser's own dialog went away (used, or never came): show the steps for this kind of browser instead. */
 const PROMPT_FALLBACK = () => (/Android/.test((typeof navigator !== 'undefined' && navigator.userAgent) || '') ? 'android-chrome' : 'desktop');
 
@@ -219,7 +227,7 @@ export function InstallRow({ Row = ListRow }) {
     } else if (outcome !== 'dismissed') setStepsFor(PROMPT_FALLBACK());
   };
   if (!flow || (installed && !_isAndroid())) return null;
-  const computer = flow === 'desktop' || (flow === 'prompt' && !/Android|iPhone|iPad/.test(_ua()));
+  const computer = flow === 'desktop' || flow === 'mac-safari' || (flow === 'prompt' && !/Android|iPhone|iPad/.test(_ua()));
   const meta = /^in-app/.test(flow) ? 'Open in your browser first' : computer ? 'Put it on this computer' : 'Put it on your home screen';
   return (
     <>
@@ -252,13 +260,18 @@ export function InstallRow({ Row = ListRow }) {
    Mac, and Firefox have none (no beforeinstallprompt; the Share sheet a page can open has no Add to Home
    Screen), so there the same popup says, in one line, where that browser keeps its own. */
 const ASK_HOW = {
-  'ios-safari': 'In Safari, tap Share (it may be under \u2022\u2022\u2022), then Add to Home Screen.',
   'ios-other': 'In your browser, tap Share, then Add to Home Screen.',
-  'android-chrome': 'Tap the three dots at the top right, then Add to Home screen, then Install.',
-  samsung: 'Tap the three lines at the bottom right, then Add page to, then Home screen.',
-  'firefox-android': 'Tap the three dots, then Add app to Home screen. It may say Install.',
+  'android-chrome': 'Tap the three dots at the top right, then Install and create shortcut (or Add to Home screen), then Install.',
+  samsung: 'Tap the menu at the bottom right, then Add page to, then Install as web app (or Home screen).',
+  'firefox-android': 'Tap the three dots, then More, then Add app to Home screen. It may say Install.',
   'mac-safari': 'In the menu bar, choose File, then Add to Dock.',
 };
+/** Safari's line, by where this iPhone or iPad has its Share button. */
+function howInSafari() {
+  const k = sheetOf('ios-safari');
+  const under = k === 'ios-safari' ? ' (it may be under the three lines by the address)' : k === 'ios-26' ? ' (it may be under \u2022\u2022\u2022)' : '';
+  return 'In Safari, tap Share' + under + (/old/.test(k) ? '' : ', then View More') + ', then Add to Home Screen.';
+}
 /* Corbin 2026-11-21: "Be careful with firefox and safari, we don't want to install over a preexisting pwa". Looked
    up that day (caniuse and MDN for getInstalledRelatedApps; WebKit's Safari 17.2 notes on Home Screen storage): only
    Chromium tells a page that the app is installed. Safari and Firefox have no such call and no install event, and an
@@ -425,7 +438,7 @@ function InstallAsk({ kind, onInstall, onLater, onHave }) {
   useModalRegistry({ id: 'install-ask:' + id, dismiss: onLater, active: true });
   const inApp = /^in-app/.test(kind);
   const browser = kind === 'in-app-ios' ? 'Safari' : 'Chrome';
-  const how = ASK_HOW[/** @type {keyof typeof ASK_HOW} */ (kind)] || null;
+  const how = kind === 'ios-safari' ? howInSafari() : ASK_HOW[/** @type {keyof typeof ASK_HOW} */ (kind)] || null;
   const haveNote = how ? ASK_HAVE[/** @type {keyof typeof ASK_HAVE} */ (kind)] || null : null;
   const computer = !inApp && (kind === 'desktop' || kind === 'mac-safari' || (kind === 'prompt' && !/Android|iPhone|iPad/.test(_ua())));
   const line = inApp ? 'This is the browser inside another app, such as Messenger. It can’t install apps. Open VOTReader in ' + browser + ' and install it there.'
@@ -456,12 +469,14 @@ function InstallAsk({ kind, onInstall, onLater, onHave }) {
 }
 
 /**
- * The SHOW ME HOW sheet: numbered steps, a picture where there is one, Done. Nothing for a browser with no steps.
+ * The SHOW ME HOW sheet: numbered steps, a picture where there is one, a video where there is a good one, Done. Nothing for a
+ * browser with no steps.
  * @param {{ flow: keyof typeof STEPS, onDone: () => void, onClose: () => void }} props
  */
 export function InstallSteps({ flow, onDone, onClose }) {
-  // side by side with another app its Safari is an iPhone's, the bar at the bottom
-  const s = STEPS[flow === 'ios-safari' && isIpad() && window.innerWidth >= 600 ? 'ipad-safari' : flow];
+  const sheet = sheetOf(flow);
+  const s = STEPS[sheet];
+  const video = sheet !== 'desktop' || /Windows/.test(_ua()) ? WATCH[/** @type {keyof typeof WATCH} */ (sheet)] : null;
   const trapRef = useFocusTrap(!!s);
   const id = React.useId();
   useModalRegistry({ id: 'install-steps:' + id, dismiss: onClose, active: !!s });
@@ -485,6 +500,7 @@ export function InstallSteps({ flow, onDone, onClose }) {
             </li>
           ))}
         </ol>
+        {video ? <a className="install-steps-watch" href={'https://www.youtube.com/watch?v=' + video} target="_blank" rel="noopener noreferrer">Watch how on YouTube</a> : null}
         <button type="button" className="install-steps-done" onClick={onDone}>Done</button>
       </div>
     </div>,

@@ -943,13 +943,13 @@ describe('PlatformBridge — Web recording (MediaRecorder + AnalyserNode)', () =
     expect(cb).toHaveBeenCalledWith(true);
   });
 
-  it('requestMicPermission fires __onMicPermissionResult(false) on getUserMedia rejection', async () => {
-    mockGetUserMedia.mockImplementation(() => Promise.reject(new Error('NotAllowedError')));
+  it.each(['NotAllowedError', 'NotFoundError', 'NotReadableError'])('requestMicPermission fires __onMicPermissionResult(false, %s) on getUserMedia rejection', async (name) => {
+    mockGetUserMedia.mockImplementation(() => Promise.reject(Object.assign(new Error('no'), { name })));
     const cb = vi.fn();
     /** @type {any} */ (globalThis.window).__onMicPermissionResult = cb;
     bridge.requestMicPermission();
     await new Promise((r) => setTimeout(r, 0));
-    expect(cb).toHaveBeenCalledWith(false);
+    expect(cb).toHaveBeenCalledWith(false, name);
   });
 
   // W15 (sweep 2026-10-13): closing the recording sheet while the browser's mic prompt is up, then

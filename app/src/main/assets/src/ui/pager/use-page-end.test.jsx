@@ -42,6 +42,12 @@ describe('usePageEnd', () => {
     still.current = { id: 'a', ms: 900 }; leave('a', false); expect(onEnd).not.toHaveBeenCalled();
     leave('a', true); expect(onEnd).toHaveBeenCalledTimes(1);
   });
+  it('turning on from a page whose text never came does not count', () => {
+    const onEnd = vi.fn(), col = document.createElement('div'); col.innerHTML = '<div class="route-fallback" role="alert">You’re offline</div>';
+    const hook = renderHook((p) => usePageEnd(p), { initialProps: { at: { inList: true, list: { id: 'plan:r1:0', onEnd }, place: PLACE }, id: 'a', column: { current: col }, still: { current: { id: 'a', ms: 9000 } } } });
+    act(() => hook.result.current({ id: 'a' }, true)); expect(onEnd).not.toHaveBeenCalled();
+    col.innerHTML = '<p>words</p>'; act(() => hook.result.current({ id: 'a' }, true)); expect(onEnd).toHaveBeenCalledTimes(1);
+  });
   it('the next page is a visit of its own', () => {
     const { onEnd, hook, at } = mount();
     see(true); pass(1100);

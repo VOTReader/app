@@ -20,6 +20,7 @@ import { DiagnosticLog } from './diagnostic-log.js';
 import { _resetToasts } from './toast.js';
 import { UPDATE_RELOAD_FLAG } from './update-toast.js';
 import { holdUpdateReload, _resetForTests as _resetHolds } from './update-hold.js';
+import { DataSafety } from './data-safety.js';
 
 // ds2: a held reload waits for the stores' writes; the cases below hand it their own.
 const mockStores = vi.hoisted(() => ({ list: /** @type {any[]} */ ([]) }));
@@ -165,6 +166,56 @@ describe('registerServiceWorker — P7pwa visibility-gated reload', () => {
     navigator.serviceWorker.controller = {};
     window.dispatchEvent(new Event('online'));
     expect(register, 'an app that has its worker has nothing to try').toHaveBeenCalledTimes(tried);
+  });
+
+  /* Chrome throws a site's storage away on a nearly full phone, the open page's worker with it (2026-12-26). The page took that
+     for an update and was gone 40 ms later: with it what had been made since the last copy, and with no signal the app itself. */
+  describe('the worker is gone: the site was cleared under the open page', () => {
+    const settle = () => new Promise((r) => setTimeout(r, 0));
+    let hidden;
+    beforeEach(() => { hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(false); sessionStorage.clear(); });
+
+    it('REPRO: the page stays; once the worker is back and the last of it saved, it reloads, and calls it no update', async () => {
+      const save = vi.spyOn(DataSafety, 'saveLatest').mockResolvedValue('unchanged');
+      const register = vi.spyOn(navigator.serviceWorker, 'register');
+      registerServiceWorker();
+      navigator.serviceWorker.controller = null;
+      controllerChangeHandler();
+      await settle();
+      expect([reloadSpy.mock.calls.length, save.mock.calls.length, register.mock.calls.length]).toEqual([0, 0, 2]);
+      navigator.serviceWorker.controller = {};
+      controllerChangeHandler();
+      expect(reloadSpy, 'not before the copy').not.toHaveBeenCalled();
+      await settle();
+      expect([reloadSpy.mock.calls.length, save.mock.calls.length]).toEqual([1, 2]);
+      expect(sessionStorage.getItem(UPDATE_RELOAD_FLAG)).toBeNull();
+    });
+
+    it('no signal: the page stays as it is, and the worker is asked for again with the signal', async () => {
+      const register = vi.spyOn(navigator.serviceWorker, 'register');
+      registerServiceWorker();
+      register.mockRejectedValue(new TypeError('Failed to fetch'));
+      navigator.serviceWorker.controller = null;
+      controllerChangeHandler();
+      await settle();
+      const asked = register.mock.calls.length;
+      window.dispatchEvent(new Event('online'));
+      await settle();
+      expect(register.mock.calls.length).toBeGreaterThan(asked);
+      expect(reloadSpy).not.toHaveBeenCalled();
+    });
+
+    it('a page behind another one saves nothing over it', async () => {
+      const save = vi.spyOn(DataSafety, 'saveLatest').mockResolvedValue('unchanged');
+      hidden.mockReturnValue(true);
+      registerServiceWorker();
+      navigator.serviceWorker.controller = null;
+      controllerChangeHandler();
+      navigator.serviceWorker.controller = {};
+      controllerChangeHandler();
+      await settle();
+      expect([reloadSpy.mock.calls.length, save.mock.calls.length]).toEqual([1, 0]);
+    });
   });
 
   it('does not double-reload on a second controllerchange', () => {

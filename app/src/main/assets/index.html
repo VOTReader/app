@@ -69,7 +69,7 @@
        dashboard. The service worker never caches it (cross-origin). -->
   <meta http-equiv="Content-Security-Policy" content="
     default-src 'self';
-    script-src 'self' 'wasm-unsafe-eval' https://static.cloudflareinsights.com 'sha256-prfBP3sTtWK2bM2fdcfvDZIOc0L1sebzRgWi0wpbRYE=' 'sha256-ma4+mgaiPVxeOnHGhnzmSoQ8DZl1X+8G9flDpkm02fg=' 'sha256-e5tBHYW6/B4nP8LAuDr5Lb9MOzswPXPqrvGItjeXXCk=' 'sha256-ndl7NGdHGfmmRgTsdKZlF0+EQZVl80Db0UA9eEKYJCM=' 'sha256-+segFlzVUAK2JqzW0AwF7tndXkFKRrF3AiGakTbf2Jg=' 'sha256-79or+lRGHwm3HPYyzoPNtjy0oNLAx5t38j3Hy7YyzUw=' 'sha256-JL8G0InkZ3e5HB3Xb+aTzOQWUd8CwYv41C2TXkwQG/Q=' 'sha256-0e8uB7s6JNRtQ5rhkCVN5OOWFG5HhXzUQ+wVmTOZIwY=' 'sha256-93LctYA8RqLNc3VB7jQsDmh+W9A6SrjyOpygY7y0O9o=' 'sha256-fFp0YfpxtZTrUf6teEExaptbDmXqOS7S/R28av6e2m4=' 'sha256-7owNy5eFsM+Q7vaVi9yV5QKYEmbtfgnSGObRM5R/3Lw=';
+    script-src 'self' 'wasm-unsafe-eval' https://static.cloudflareinsights.com 'sha256-prfBP3sTtWK2bM2fdcfvDZIOc0L1sebzRgWi0wpbRYE=' 'sha256-ma4+mgaiPVxeOnHGhnzmSoQ8DZl1X+8G9flDpkm02fg=' 'sha256-e5tBHYW6/B4nP8LAuDr5Lb9MOzswPXPqrvGItjeXXCk=' 'sha256-ndl7NGdHGfmmRgTsdKZlF0+EQZVl80Db0UA9eEKYJCM=' 'sha256-+segFlzVUAK2JqzW0AwF7tndXkFKRrF3AiGakTbf2Jg=' 'sha256-79or+lRGHwm3HPYyzoPNtjy0oNLAx5t38j3Hy7YyzUw=' 'sha256-JL8G0InkZ3e5HB3Xb+aTzOQWUd8CwYv41C2TXkwQG/Q=' 'sha256-wPvfY1bgaVWuWnwvYb3NyMns6VoplKHdGmMITAbpNQA=' 'sha256-93LctYA8RqLNc3VB7jQsDmh+W9A6SrjyOpygY7y0O9o=' 'sha256-fFp0YfpxtZTrUf6teEExaptbDmXqOS7S/R28av6e2m4=' 'sha256-7owNy5eFsM+Q7vaVi9yV5QKYEmbtfgnSGObRM5R/3Lw=';
     style-src 'self' 'unsafe-inline';
     img-src 'self' data: blob: https://github.com https://release-assets.githubusercontent.com https://objects.githubusercontent.com https://votreader.github.io;
     font-src 'self' data:;
@@ -810,10 +810,43 @@ const SRCH_GROUP_META = {
   'other': { label: 'Other', order: 99 }
 };
 
-/* "Try one of these" (SrchStart.jsx): what people search a Bible for most, and topics of the Volumes. */
-const SRCH_QUICK_PICKS = [
-'Peace', 'Healing', 'Anxiety', 'Psalm 91', 'Armor of God', 'Love chapter', 'The Sabbath', 'Christmas',
-'The rapture', 'Pets in The Kingdom'];
+/* "Try one of these" (SrchStart.jsx), ten at a time and others every six hours: a line of the Volumes is one turn's seven,
+   the Bible gives three a turn. Each was searched as it stands and finds its own text. */
+const SRCH_QUICK_PICKS = {
+  volumes: "Angels|The rapture|Pentecost|Once saved, always saved|Joy|Two robes|Lost sheep|" +
+    "Timothy’s vision|The alarm of war|Ten Commandments|The crucifixion|Hope|A dry tree|The bride|" +
+    "Ghosts|Famine|The Name of The Lord|The Trinity|Doubt|Twin daggers|A return to the garden|" +
+    "Las Vegas|Mark of the beast|Baptism|The soul|Peace|A bruised reed|The cornerstone|" +
+    "Santa Claus|Sign of The Son of Man|Sacred names|Prophecies fulfilled|Forgiveness|The first stitch|Grafted in|" +
+    "Aliens|Israel|Passover|The Volumes of Truth|Anxiety|A gemstone|Shadow of The Almighty|" +
+    "The Olympics|The gathering up|Fasting|Born again|Health|Roaring lions|The Bridegroom|" +
+    "Christmas trees|The second death|Day of Atonement|Who is Timothy?|A broken heart|Building the gallows|The holy place|" +
+    "Pets in The Kingdom|False prophets|Honor your parents|The tree of life|Fear of death|The song of The Lamb|Living water|" +
+    "The United States|The days of Noah|The moral law|The New Jerusalem|Letting go|The weeping willow|The watchman|" +
+    "Tattoos|The 144,000|Valentine’s Day|Spiritual warfare|Grief|Treading water|The vineyard|" +
+    "Science|Birth pangs|Sunday worship|Does God love me?|Friends|Stained glass|Trees of the field|" +
+    "Halloween|The two lampstands|Jewelry|The Lamb of God|Raising children|Removing the veil|The narrow way|" +
+    "The book of Ezekiel|The antichrist|The Sabbath|How to pray|Loneliness|The water of Siloam|The olive tree|" +
+    "Africa|Demons|Easter|What happens when we die?|Healing|Ears to hear|The Blessed Hope|" +
+    "Dinosaurs|The Day of The Lord|Tithing|Parables|Worry|Forbidden fruit|The Kingdom of Heaven|" +
+    "Flat earth|Earthquakes|Grace and The Law|The Holy Spirit|Rest|Daily bread|The sower|" +
+    "Judas Iscariot|The first resurrection|Christmas|What’s in a name?|Patience|The great landowner|The wide path|" +
+    "The apostle Paul|A thousand years|The seventh day|The ascension|Starting over|The unending fountain|The harvest|" +
+    "The origin of life|The two witnesses|Thanksgiving|Children in Heaven|Marriage|The aged shepherd|The remnant|" +
+    "Pollution|The last trumpet|The Holy Days|Is hell real?|Comfort|The riches of Eden|Living bread",
+  scriptures: "Melchizedek|Doubting Thomas|The Lord’s Prayer|Gideon’s fleece|Road to Emmaus|A still small voice|" +
+    "Witch of Endor|Calming the storm|Behemoth|Valley of dry bones|Gethsemane|A thorn in the flesh|" +
+    "Balaam’s donkey|Wheat and tares|Seventy weeks|Jonah and the fish|Tongues of fire|Psalm 23|" +
+    "Tower of Babel|Walking on water|Armor of God|Queen of Sheba|Paul and Silas|Suffering servant|" +
+    "The lions’ den|Loaves and fishes|Wings like eagles|The golden calf|Thief on the cross|House on the rock|" +
+    "The burning bush|Road to Damascus|Isaiah 53|Elijah and the ravens|Zacchaeus|Leviathan|" +
+    "Writing on the wall|The ten virgins|Salt and light|The sun stood still|Four horsemen|Love chapter|" +
+    "Samson and Delilah|Water into wine|Fruit of the Spirit|A chariot of fire|The wise men|The golden rule|" +
+    "Walls of Jericho|Good Samaritan|The Beatitudes|Coat of many colors|Mustard seed|A time for everything|" +
+    "Jacob’s ladder|The prodigal son|Iron sharpens iron|The fiery furnace|The seven seals|Proverbs 31|" +
+    "Floating axe head|Woman at the well|Be still|Giants|The transfiguration|Psalm 91|" +
+    "Lot’s wife|Lazarus|A wheel within a wheel"
+};
 
   </script>
   <!-- Cluster D: screens, sheets, components, utils. -->

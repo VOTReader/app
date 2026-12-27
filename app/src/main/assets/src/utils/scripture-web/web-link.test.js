@@ -21,6 +21,16 @@ describe('a place on the web', () => {
     expect(thread.name).toBe('Numbers 21:9 ↔ John 3:14');
     expect(webLink(thread)).toContain('?p=bible:numbers:21:9&web=verse');
   });
+  /* The card of John 3:16-18 went out as "John 3:16", name and link, and the other opened that verse alone. */
+  it('a passage goes out whole, by its card or as a thread\'s end; an app that does not know verses: opens its first verse', () => {
+    const passage = webPlace(g, { kind: 'verse', verse: 21, verseEnd: 23, label: 'John 3:16-18' });
+    expect(passage.name).toBe('John 3:16-18');
+    expect(webLink(passage)).toBe('https://votreader.github.io/app/scripture-web?p=bible:john:3:16&web=verses:3');
+    expect(sharedPassageKey(new URL(webLink(passage)).search)).toBe('bible:john:3:16');
+    const thread = webPlace(g, { kind: 'arc', from: 19, to: 2, a: { ...john, label: 'John 3:14-15', end: 20 }, b: { ...num, label: 'Numbers 21:9-10', end: 3 } });
+    expect(thread.name).toBe('Numbers 21:9-10 ↔ John 3:14-15');
+    expect(webLink(thread)).toContain('?p=bible:numbers:21:9&web=verses:2');
+  });
   it('a card with no verse of its own has none', () => {
     for (const d of [null, { kind: 'letter', letterKey: 'one/x' }, { kind: 'path' }, { kind: 'bundle', lo: 0, hi: 3 }]) expect(webPlace(g, d)).toBeNull();
   });

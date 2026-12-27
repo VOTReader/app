@@ -18,7 +18,7 @@ beforeEach(() => {
   g.JournalHelpers = {
     resolveVerseBlock: (ref, text) => (text && text.trim() ? { cite: ref, text, isExcerpt: true } : { cite: ref, text: books.john ? '4. ' + V4 + ' 5. ' + V5 : '' }),
     resolveLetterCard: (_v, _id, excerpt) => ({ title: 'Chosen by God', eyebrow: 'Volume One', date: '8/31/04', body: excerpt || '', isExcerpt: !!excerpt }),
-    resolveNoteCard: (id) => (id === 'n1' ? { title: 'John 15:5', eyebrow: 'My Note', body: 'Stay.\nOnly stay.' } : null),
+    resolveNoteCard: (id) => (id === 'n1' ? { title: 'John 15:5', eyebrow: 'Note', body: 'Stay.\nOnly stay.' } : null),
     resolveNotebookCard: () => ({ title: 'Prayers', eyebrow: 'Notebook', deleted: false }),
     entryDisplayTitle: (e) => e.title, previewText: () => 'The lake lay still', shortDate: () => 'Jul 12',
   };
@@ -100,7 +100,7 @@ describe('what an entry links to', () => {
   it('a letter, a note, an entry and a notebook are the same card', () => {
     for (const [block, words] of /** @type {[any, string][]} */ ([
       [{ type: 'letter-card', volKey: 'one', letterId: 'chosen' }, 'Chosen by GodVolume One \xB7 8/31/04'],
-      [{ type: 'note-card', noteGroupId: 'n1' }, 'John 15:5My NoteStay.\nOnly stay.'],
+      [{ type: 'note-card', noteGroupId: 'n1' }, 'John 15:5NoteStay.\nOnly stay.'],
       [{ type: 'journal-card', entryId: 'e2' }, 'By the lakeJournal entry \xB7 Jul\xA012The lake lay still'],
       [{ type: 'notebook-card', notebookId: 'nb' }, 'PrayersNotebook'],
     ])) {

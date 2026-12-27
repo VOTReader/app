@@ -39,8 +39,9 @@ function books() { return (typeof BOOKS !== 'undefined') ? BOOKS : null; }
    decided, even before App rendered or its effect ran, is still remounted for. */
 /** @type {string | null} */
 let _parkedSharedKey = null;
-/** &web= with it: the words' card on the Scripture Web, not their page (utils/scripture-web/web-link.js). @type {string} */
-let _web = '';
+/** &web= with it: the words' card on the Scripture Web, not their page (utils/scripture-web/web-link.js): which card,
+ * and a passage's verses. @type {any[]} */
+let _web = [];
 
 /** Tests only: forget a parked key. */
 export function _resetSharedPassagePark() { _parkedSharedKey = null; }
@@ -60,7 +61,7 @@ export function openSharedPassage(win, navigateToLink, final = true) {
     else if (openingUp(win, 'p')) { settleAddress(win); notFound(win); }   // a link cut short on its way
     return parked;
   }
-  _web = (/[?&]web=(verse|chapter)(&|$)/.exec(win.location.search) || [])[1] || '';
+  _web = /[?&]web=(verse|chapter)(?:s:(\d+))?(?:&|$)/.exec(win.location.search) || [];
   settleAddress(win);
   _parkedSharedKey = key;
   openKey(win, key, navigateToLink, final);
@@ -105,8 +106,8 @@ function openKey(win, key, navigateToLink, final) {
     settled();
     if (!ok) { if (!notFound(win)) say('Couldn’t find the words this link points to.', 4000); return; }
     const [, bookId, chapter, verse] = key.split(':');
-    if (_web && kind === 'bible' && win.__openScriptureWeb
-      && win.__openScriptureWeb(_web === 'verse' ? { verse: { bookId, chapter: +chapter, verse: +verse } } : { book: bookId, chapter: +chapter })) {
+    if (_web[1] && kind === 'bible' && win.__openScriptureWeb
+      && win.__openScriptureWeb(_web[1] === 'verse' ? { verse: { bookId, chapter: +chapter, verse: +verse, verseEnd: _web[2] && +verse + +_web[2] - 1 } } : { book: bookId, chapter: +chapter })) {
       win.requestAnimationFrame(() => win.requestAnimationFrame(() => closeOpening(win)));
       return;
     }
@@ -122,21 +123,23 @@ function openKey(win, key, navigateToLink, final) {
   // n6-01: a Bible or Letter Study chapter shares as letter:<chapterId>:<n>, and findEntryContext knows study chapters
   // only once the studies are in. Only a key the letters do not hold waits for them (12-22): they are 975 KB, and every
   // link to a letter waited 9 s for them on a slow line.
-  const studiesToo = () => {
-    if (kind !== 'letter') return null;
-    const ep = buildSourceEndpoint(key, null, null, null, null);
-    if (ep && ep.screen) return null;
-    const studies = typeof win.loadBibleStudies === 'function' ? win.loadBibleStudies
-      : (typeof loadBibleStudies === 'function' ? loadBibleStudies : null);
-    return studies ? Promise.resolve().then(studies).catch(() => null) : null;
+  // An answer's words are a file of their own as well: the page over the app went without them, so "Loading…" stood for the
+  // words he was reading, and then the link's first line for his own (2026-12-27).
+  const restToo = () => {
+    const ep = kind === 'letter' || kind === 'wtlb' ? buildSourceEndpoint(key, null, null, null, null) : null;
+    const rest = ep && ep.screen ? ep.screen === 'answers-entry' && openingUp(win) && win.__loadAnswersCorpus
+      : kind === 'letter' && (win.loadBibleStudies || (typeof loadBibleStudies === 'function' && loadBibleStudies));
+    // false: their file did not come (data/translations.js), which is no word on the link
+    return rest ? Promise.resolve(true).then(rest).catch(() => false).then((/** @type {any} */ ok) => { if (ok === false) throw ok; }) : null;
   };
   const ask = (/** @type {boolean} */ again) => {
-    Promise.resolve(typeof load === 'function' ? load(again) : null).then(() => Promise.resolve(studiesToo()).then(go), () => {
+    Promise.resolve(typeof load === 'function' ? load(again) : null).then(restToo).then(go, (/** @type {any} */ e) => {
+      const inside = again && e === false;   // the letters are in, only the studies or the answers will not come: not a page without a way on
       const told = failOpening({
         text: 'Couldn’t load these words. Check your connection.',
         under: 'VOTReader did not finish loading. Check the connection and try again.',   // index.html's mount script says the same
-        button: 'Try again',
-        onTap: () => ask(true),
+        button: inside ? 'Open VOTReader' : 'Try again',
+        onTap: () => { if (inside) { settled(); closeOpening(win); } else ask(true); },
       }, win);
       if (told) return;
       settled();
@@ -159,7 +162,7 @@ export function installSharedPassageHook(win, navigateToLink, final = true) {
   win.__votOpenSharedPassage = (/** @type {unknown} */ k) => {
     const key = publicPassageKey(k);
     if (!key) return false;
-    _web = '';
+    _web = [];
     _parkedSharedKey = key; // W41: handed to a mount that is then replaced, it outlives it too
     openKey(win, key, navigateToLink, final);
     return true;

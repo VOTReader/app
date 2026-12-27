@@ -13,12 +13,23 @@
    guide keeps Tab inside and hands focus back on close.
    ═══════════════════════════════════════════════════════════════════════ */
 
-import { connectionTitle, arcLine, plural, WEB_CREDIT, loadErrorWords, myWebLegendWords } from '../../utils/scripture-web/describe.js';
+import { connectionTitle, arcLine, plural, connectionsText, WEB_CREDIT, loadErrorWords, myWebLegendWords } from '../../utils/scripture-web/describe.js';
 import { endpointLabel } from '../../utils/scripture-web/places.js';
 import { LINK_KIND_NAMES } from '../../utils/scripture-web/palette.js';
 import { ink } from '../../utils/scripture-web/sw-ink.js';
 import { UiIcon } from '../components/UiIcon.jsx';
 import { chapterName } from '../../utils/chapter-name.js';
+
+/** What the chip says of a thing, in the panel's words (spec 4.6): what it is, its name, the other end of a
+ * link or a note, and the line under them. @param {any} s @returns {any[]} */
+const tipWords = (s) => (s.kind === 'arc' ? ['Connection', connectionTitle(s), '', arcLine(s)]
+  : s.kind === 'link' ? ['Your link', endpointLabel(s.source), endpointLabel(s.target), LINK_KIND_NAMES[s.joins]]
+  : s.kind === 'underlay' ? ['Timothy\u2019s note', s.source.label, s.target ? endpointLabel(s.target) : 'A passage in the Volumes',
+    (s.sourceName ? s.sourceName + ' \u00b7 ' : '') + s.joins]
+  : s.kind === 'chapter' ? ['Chapter', chapterName(s.book.title, s.chapter), '',
+    plural(s.verses, 'verse', 'verses') + ' \u00b7 ' + connectionsText(s.connections, s.of)]
+  : s.kind === 'verse' ? ['Verse', s.ref.label, '', connectionsText(s.connections, s.of)]
+  : ['', s.title, '', s.collectionName]);
 
 /** The hover chip, inside the view (which an open panel narrows). */
 export function TipChip({ info, viewport }) {
@@ -29,55 +40,14 @@ export function TipChip({ info, viewport }) {
     left: Math.max(8, Math.min(info.x + 16, width - 308)) + 'px',
     top: Math.max(8, Math.min(info.y + 16, height - 138)) + 'px',
   };
+  const [what, name, other, line] = tipWords(s);
   return (
     <div className="sw-tip" style={style} aria-hidden="true"
       data-verse={s.kind === 'underlay' ? s.verse : undefined} data-vot={s.kind === 'underlay' ? s.vot : undefined}>
-      {s.kind === 'arc' && (
-        <React.Fragment>
-          {/* the panel's words (spec 4.6): "A ↔ B", then the distance */}
-          <div className="sw-tip-eyebrow">Connection</div>
-          <div className="sw-tip-ref">{connectionTitle(s)}</div>
-          <div className="sw-tip-meta">{arcLine(s)}</div>
-        </React.Fragment>
-      )}
-      {s.kind === 'link' && (
-        <React.Fragment>
-          <div className="sw-tip-eyebrow">Your link</div>
-          <div className="sw-tip-ref">{endpointLabel(s.source)}</div>
-          <div className="sw-tip-arrow">↕</div>
-          <div className="sw-tip-ref sw-tip-ref-alt">{endpointLabel(s.target)}</div>
-          <div className="sw-tip-meta">{LINK_KIND_NAMES[s.joins]}</div>
-        </React.Fragment>
-      )}
-      {s.kind === 'underlay' && (
-        <React.Fragment>
-          <div className="sw-tip-eyebrow">Timothy&rsquo;s note</div>
-          <div className="sw-tip-ref">{s.source.label}</div>
-          <div className="sw-tip-arrow">↕</div>
-          <div className="sw-tip-ref sw-tip-ref-alt">{s.target ? endpointLabel(s.target) : 'A passage in the Volumes'}</div>
-          <div className="sw-tip-meta">{s.sourceName ? s.sourceName + ' \u00b7 ' + s.joins : s.joins}</div>
-        </React.Fragment>
-      )}
-      {s.kind === 'chapter' && (
-        <React.Fragment>
-          <div className="sw-tip-eyebrow">Chapter</div>
-          <div className="sw-tip-ref">{chapterName(s.book.title, s.chapter)}</div>
-          <div className="sw-tip-meta">{plural(s.verses, 'verse', 'verses')} · {plural(s.connections, 'connection', 'connections')}</div>
-        </React.Fragment>
-      )}
-      {s.shelf && (
-        <React.Fragment>
-          <div className="sw-tip-ref">{s.title}</div>
-          {s.collectionName ? <div className="sw-tip-meta">{s.collectionName}</div> : null}
-        </React.Fragment>
-      )}
-      {s.kind === 'verse' && (
-        <React.Fragment>
-          <div className="sw-tip-eyebrow">Verse</div>
-          <div className="sw-tip-ref">{s.ref.label}</div>
-          <div className="sw-tip-meta">{plural(s.connections, 'connection', 'connections')}</div>
-        </React.Fragment>
-      )}
+      {what ? <div className="sw-tip-eyebrow">{what}</div> : null}
+      <div className="sw-tip-ref">{name}</div>
+      {other ? <><div className="sw-tip-arrow">↕</div><div className="sw-tip-ref sw-tip-ref-alt">{other}</div></> : null}
+      {line ? <div className="sw-tip-meta">{line}</div> : null}
     </div>
   );
 }
@@ -101,6 +71,11 @@ export function FirstLine({ onMore, onClose, mine = false }) {
     </div>
   );
 }
+
+/** One of the card's points: its icon and its words. @param {{ icon: string, children?: any }} p */
+const Point = ({ icon, children }) => (
+  <li className="sw-guide-pt"><span className="sw-guide-ic"><UiIcon name={icon} /></span><span>{children}</span></li>
+);
 
 /** The how-to-read card (landing 13). A modal dialog, so it keeps a trap:
  * focus in on open, Tab kept inside, focus handed back to where the reader
@@ -136,25 +111,20 @@ export function HowToReadGuide({ onClose, mode, home, about = false }) {
         <div className="sw-guide-title" id="sw-guide-title">{about ? 'About the data' : 'How to read this web'}</div>
         {/* WA4 (w-guide): four plain points, each with its icon; the lines sit between the title and Got it
             (guide-sky-direction.test.js reads them there). `about` (the ⋯ menu's About the data): whose data it is. */}
-        {about ? (
-          <ul className="sw-guide-list">
-            <li className="sw-guide-pt"><span className="sw-guide-ic"><UiIcon name="info" /></span>
-              <span>The threads come from <b>OpenBible.info</b>, shared under Creative Commons Attribution (CC-BY). The gold marks and the Volumes&rsquo; citations come from the letters themselves.</span></li>
-          </ul>
-        ) : mode === 'personal' ? (
-          <ul className="sw-guide-list">
-            <li className="sw-guide-pt"><span className="sw-guide-ic"><UiIcon name="book" /></span><span><b>The Volumes</b> run along the top, the Bible along the bottom. Drag or pinch either one.</span></li>
-            <li className="sw-guide-pt"><span className="sw-guide-ic"><UiIcon name="link" /></span><span><b>Gold is {words.yours}</b>: select words anywhere in the app and tap Link. The rest are {words.timothy}.</span></li>
-            <li className="sw-guide-pt"><span className="sw-guide-ic"><UiIcon name="web" /></span><span><b>Tap a thread</b> to read both ends, or a name for all its threads.</span></li>
-          </ul>
-        ) : (
-          <ul className="sw-guide-list">
-            <li className="sw-guide-pt"><span className="sw-guide-ic"><UiIcon name="web" /></span><span><b>Each thread joins two verses.</b> The farther apart, the taller the arch.</span></li>
-            <li className="sw-guide-pt"><span className="sw-guide-ic"><UiIcon name="link" /></span><span><b>Tap a thread</b> to read its two verses. Go to one, and the web lights what is connected to it.</span></li>
-            <li className="sw-guide-pt"><span className="sw-guide-ic"><UiIcon name="book" /></span><span><b>Tap a connected verse</b> to read it in place. <b>Your path</b> keeps every verse you go to, and the way back.</span></li>
-            <li className="sw-guide-pt"><span className="sw-guide-ic"><UiIcon name="plus" /></span><span><b>Zoom with + and &minus;</b>, or pinch; then drag down to look higher. Tap a chapter for all it is connected to.</span></li>
-          </ul>
-        )}
+        <ul className="sw-guide-list">
+          {about ? (
+            <Point icon="info">The threads come from <b>OpenBible.info</b>, shared under Creative Commons Attribution (CC-BY). The gold marks and the Volumes&rsquo; citations come from the letters themselves.</Point>
+          ) : mode === 'personal' ? <>
+            <Point icon="book"><b>The Volumes</b> run along the top, the Bible along the bottom. Drag or pinch either one.</Point>
+            <Point icon="link"><b>Gold is {words.yours}</b>: select words anywhere in the app and tap Link. The rest are {words.timothy}.</Point>
+            <Point icon="web"><b>Tap a thread</b> to read both ends, or a name for all its threads.</Point>
+          </> : <>
+            <Point icon="web"><b>Each thread joins two verses.</b> The farther apart, the taller the arch.</Point>
+            <Point icon="link"><b>Tap a thread</b> to read its two verses. Go to one, and the web lights what is connected to it.</Point>
+            <Point icon="book"><b>Tap a connected verse</b> to read it in place. <b>Your path</b> keeps every verse you go to, and the way back.</Point>
+            <Point icon="plus"><b>Zoom with + and &minus;</b>, or pinch; then drag down to look higher. Tap a chapter for all it is connected to.</Point>
+          </>}
+        </ul>
       </div>
       <div className="sw-guide-foot">
         {about ? <span /> : <span className="sw-guide-again">Find this again under &#x22EF;</span>}
@@ -179,19 +149,13 @@ export function legendFor(mode, credit, chips) {
   // My Web's Bible rail is the graph asset's own, and the CC-BY credit stays
   // on screen wherever the web is (a licence obligation; through w3 My Web
   // had none, on the reading that it drew none of that data).
+  const end = <span className="sw-credit" key="credit">{credit || WEB_CREDIT}</span>;
   if (mode === 'personal') {
     const words = myWebLegendWords();
-    return [
-      <span className="sw-key" key="timothy">
-        <i className="sw-key-line" style={{ background: ink('myWebFootnote').hex }} aria-hidden="true" />
-        {words.timothy}
-      </span>,
-      <span className="sw-key" key="yours">
-        <i className="sw-key-line" style={{ background: ink('myWebReader').hex }} aria-hidden="true" />
-        {words.yours}
-      </span>,
-      <span className="sw-credit" key="credit">{credit || WEB_CREDIT}</span>,
-    ];
+    const line = (/** @type {'timothy' | 'yours'} */ whose, /** @type {string} */ color) => (
+      <span className="sw-key" key={whose}><i className="sw-key-line" style={{ background: ink(color).hex }} aria-hidden="true" />{words[whose]}</span>
+    );
+    return [line('timothy', 'myWebFootnote'), line('yours', 'myWebReader'), end];
   }
   // Distance is the only colour law the screen offers (Corbin, 2026-09-10:
   // "leave distance as only option, it looks best anyway"); the renderer has
@@ -203,7 +167,7 @@ export function legendFor(mode, credit, chips) {
   // book labels. My Web's legend ends on it too (w4, above). A phone's key is
   // one line (w4): the ramp's far end is "far" there (app.css shows one of the
   // two words). With the filters (web-filters.jsx) the cues are their chips, the credit after them.
-  if (chips) return [...chips, <span className="sw-credit" key="credit">{credit || WEB_CREDIT}</span>];
+  if (chips) return [...chips, end];
   return [
     <span className="sw-key sw-key-ramp" key="ramp">
       <span>nearby</span><i className="sw-key-gradient" aria-hidden="true" />
@@ -211,7 +175,7 @@ export function legendFor(mode, credit, chips) {
     </span>,
     <span className="sw-key" key="cited"><i className="sw-key-tick" aria-hidden="true" />cited in the Volumes</span>,
     <span className="sw-key" key="prophecy"><i className="sw-key-arc" aria-hidden="true" />prophecy fulfilled</span>,
-    <span className="sw-credit" key="credit">{credit || WEB_CREDIT}</span>,
+    end,
   ];
 }
 

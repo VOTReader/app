@@ -23,6 +23,7 @@ import 'fake-indexeddb/auto'; // the stores' real IDB write path, so no 'Indexed
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, cleanup, act, fireEvent } from '@testing-library/react';
 import { JournalEditorScreen, restoreJournalDrafts } from './JournalEditorScreen.jsx';
+import { clearJournalDraft } from '../../utils/journal-drafts.js';
 import { JournalAudioBlock } from './JournalViewerScreen.jsx';
 import { JournalStore } from '../../stores/journal-store.js';
 import { JournalHelpers } from '../../data/journal-helpers.js';
@@ -370,6 +371,25 @@ describe('JournalEditorScreen — JRNL-1 drafts are kept per entry (sweep mw13)'
       await act(async () => { confirm.forEach((res) => res(true)); await Promise.resolve(); });
       expect(durable()).toBe(true);
       r.unmount();
+    } finally { delete globalThis.isStoreWriteFenced; }
+  });
+
+  // Everything deleted in another tab while the entry stood open here, unchanged: leaving this tab wrote a draft that
+  // could not be marked, and the next start put the deleted entry back.
+  it('an entry open with nothing new in it leaves no draft; new words do', async () => {
+    let fence = false;
+    globalThis.isStoreWriteFenced = () => fence;
+    JournalStore.whenSaved = () => Promise.resolve(true);
+    try {
+      const a = JournalStore.add({ title: 'A', blocks: p('a body') });
+      render(<JournalEditorScreen entryId={a.id} onBack={() => {}} />);
+      await act(async () => { await Promise.resolve(); });
+      fence = true;                                   // another tab's Clear All
+      act(() => { window.dispatchEvent(new Event('pagehide')); });
+      expect(localStorage.getItem('vot-journal-draft')).toBeNull();
+      fireEvent.change(document.querySelector('.jrn-editor-title'), { target: { value: 'A after' } });
+      act(() => { window.dispatchEvent(new Event('pagehide')); });
+      expect(JSON.parse(localStorage.getItem('vot-journal-draft')).drafts[a.id].title).toBe('A after');
     } finally { delete globalThis.isStoreWriteFenced; }
   });
 
@@ -1128,6 +1148,22 @@ describe("JournalEditorScreen — the 'Saved' chip waits for the write (ds5 s20.
     expect(canArrange()).toBe(true);
   });
 
+  it("the menu calls an entry without a title by its first words, as the list and the opened entry do", () => {
+    const entry = JournalStore.add({ title: '', blocks: [JournalHelpers.newBlock('p', { text: 'The lake lay **still**.' })] });
+    render(<JournalEditorScreen entryId={entry.id} onBack={() => {}} />);
+    const named = () => {
+      fireEvent.click(document.querySelector('button[aria-label="Entry options"]'));
+      const name = document.querySelector('.ui-sheet-title').textContent;
+      act(() => { modalRegistry.peek().dismiss(); });
+      return name;
+    };
+    expect(named()).toBe('The lake lay still.');
+    fireEvent.change(document.querySelector('.jrn-block-textarea'), { target: { value: 'The wind rose.' } });
+    expect(named()).toBe('The wind rose.');   // as it stands on the page, saved or not
+    fireEvent.change(document.querySelector('.jrn-editor-title'), { target: { value: 'By the lake' } });
+    expect(named()).toBe('By the lake');
+  });
+
   // lw-check-7 #12 (TalkBack): the chip itself was role=status, so every autosave pause while typing said
   // "Saving… Saved". Only a failure, and the 'Saved' that clears it, are said; the chip stays readable.
   it("says nothing on an ordinary save; says 'Not saved' and the 'Saved' after it", async () => {
@@ -1186,17 +1222,22 @@ describe("JournalEditorScreen — the 'Saved' chip waits for the write (ds5 s20.
     } finally { vi.useRealTimers(); }
   });
 
-  it('who writes without a pause is saved all the same, never more than some seconds behind', async () => {
+  it("who writes without a pause is saved all the same, never more than two seconds behind; the chip says 'Saved' at the pause", async () => {
     const entry = JournalStore.add({ title: 't', blocks: [JournalHelpers.newBlock('p', { text: 'body' })] });
     render(<JournalEditorScreen entryId={entry.id} onBack={() => {}} />);
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
     try {
+      JournalStore.whenSaved = () => Promise.resolve(true);
       for (let i = 1; i <= 30; i++) {   // a key every 0.5 s, for 15 s
         fireEvent.change(document.querySelector('.jrn-editor-title'), { target: { value: 'word ' + i } });
         await act(async () => { vi.advanceTimersByTime(500); await Promise.resolve(); });
-        if (i === 8) expect(JournalStore.get(entry.id).title).toBe('t');
+        if (i === 3) expect(JournalStore.get(entry.id).title).toBe('t');
+        if (i > 5) expect(Number(JournalStore.get(entry.id).title.slice(5))).toBeGreaterThanOrEqual(i - 5);
+        expect(chip()).toBe('Saving…');
       }
-      expect(JournalStore.get(entry.id).title).toMatch(/^word (1[5-9]|2\d|30)$/);
+      await act(async () => { vi.advanceTimersByTime(800); await Promise.resolve(); await Promise.resolve(); });
+      expect(JournalStore.get(entry.id).title).toBe('word 30');
+      expect(chip()).toBe('Saved');
     } finally { vi.useRealTimers(); }
   });
 
@@ -1221,6 +1262,26 @@ describe("JournalEditorScreen — the 'Saved' chip waits for the write (ds5 s20.
       JournalStore.remove(entry.id);
       restoreJournalDrafts();
       expect(JournalStore.get(entry.id)).toBeFalsy();
+    } finally { vi.useRealTimers(); }
+  });
+
+  // 2026-12-27: a page that goes writes no draft of words the disk holds. These it held once, and a save of others is on its way there.
+  it('a change taken back as the page goes: the draft has the words as they stand, whatever the save before it does', async () => {
+    const entry = JournalStore.add({ title: 't', blocks: [JournalHelpers.newBlock('p', { text: 'body' })] });
+    const type = (/** @type {string} */ value) => fireEvent.change(document.querySelector('.jrn-block-textarea'), { target: { value } });
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
+    try {
+      JournalStore.whenSaved = () => Promise.resolve(true);
+      render(<JournalEditorScreen entryId={entry.id} onBack={() => {}} />);
+      await act(async () => { await Promise.resolve(); await Promise.resolve(); });
+      JournalStore.whenSaved = () => new Promise(() => {});
+      type('body, and a slip'); await act(async () => { vi.advanceTimersByTime(1300); await Promise.resolve(); });
+      expect(JournalStore.get(entry.id).blocks[0].text).toBe('body, and a slip');
+      type('body');
+      act(() => { window.dispatchEvent(new Event('pagehide')); });
+      const draft = JSON.parse(localStorage.getItem('vot-journal-draft')).drafts[entry.id];
+      expect(draft.blocks[0].text).toBe('body');
+      expect(draft.durable).toBeUndefined();
     } finally { vi.useRealTimers(); }
   });
 
@@ -1269,6 +1330,26 @@ describe("JournalEditorScreen — the 'Saved' chip waits for the write (ds5 s20.
     const given = JournalStore.add({ title: 'Morning of day 3', blocks: [JournalHelpers.newBlock('p')] });
     localStorage.setItem('vot-journal-new-entry-stats', given.id);
     expect(await leaveAndDelete(given, () => { type('x')(); type('')(); })).toBeFalsy();
+  });
+
+  it('left and deleted at once: neither of its two timers comes after that, and no draft of it is written again', async () => {
+    const entry = JournalStore.add({ title: 't', blocks: [JournalHelpers.newBlock('p', { text: 'body' })] });
+    const { unmount } = render(<JournalEditorScreen entryId={entry.id} onBack={() => {}} />);
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
+    try {
+      JournalStore.whenSaved = () => Promise.resolve(true);
+      fireEvent.change(document.querySelector('.jrn-block-textarea'), { target: { value: 'the last words' } });
+      unmount();
+      expect(JournalStore.get(entry.id).blocks[0].text).toBe('the last words');
+      JournalStore.remove(entry.id);
+      clearJournalDraft(entry.id);   // as the Journal's list and the opened entry do
+      for (const ms of [300, 900, 1500]) {   // past the draft's quarter second, the save's pause, its two seconds
+        await act(async () => { vi.advanceTimersByTime(ms); await Promise.resolve(); await Promise.resolve(); });
+        expect(localStorage.getItem('vot-journal-draft') || '').not.toContain(entry.id);
+      }
+      restoreJournalDrafts();
+      expect(JournalStore.get(entry.id)).toBeFalsy();
+    } finally { vi.useRealTimers(); }
   });
 
   // id-datasafe 76: before the store loads (or while writes are fenced) a save is only queued,
@@ -1417,6 +1498,54 @@ describe('JournalEditorScreen — writing on the page', () => {
     open([{ id: 'x', type: 'image', mediaId: 'm' }, P('', 'y')]);
     backspaceAt0(areas()[0]);
     expect(areas()).toHaveLength(1);
+  });
+
+  describe('a tap on the blank paper', () => {
+    /** Each part 80 high, 20 apart; the finger takes the focus with it before its click. */
+    const paper = (sel, y) => { act(() => { document.activeElement.blur(); fireEvent.click(document.querySelector(sel), { clientY: y }); }); };
+    const stand = () => [...document.querySelectorAll('.jrn-block')].forEach((part, i) => {
+      for (const el of [part, ...part.querySelectorAll('textarea')]) el.getBoundingClientRect = () => ({ top: 100 * i, bottom: 100 * i + 80 });
+    });
+    const caret = () => { const on = document.activeElement; return on.value + ' ' + on.selectionStart; };
+
+    it('goes to the words nearest to it, not to the end of the entry; under the page too, where a second tap on New entry lands', () => {
+      open([P('one', 'a'), { id: 'q', type: 'quote', text: 'two' }, P('three', 'c')]);
+      stand();
+      paper('.jrn-blocks', 85);
+      expect(caret()).toBe('one 3');
+      paper('.jrn-blocks', 95);
+      expect(caret()).toBe('two 0');
+      paper('[data-block-id="a"]', 81);   // a part's own margin
+      expect(caret()).toBe('one 3');
+      paper('.jrn-editor', 700);
+      expect(caret()).toBe('three 5');
+    });
+
+    it('or a press beside the buttons at the bottom takes no caret away: at a desktop\u2019s size a double click on New entry ends there', () => {
+      open([P('one', 'a')]);
+      const bar = document.querySelector('.jrn-ebar');
+      expect(fireEvent.mouseDown(bar), 'kept from taking the focus').toBe(false);
+      expect(fireEvent.mouseDown(bar.querySelector('.jrn-ebar-insert')), 'a button takes it').toBe(true);
+    });
+
+    it('that ends a selection drawn with the mouse leaves the words selected', () => {
+      open([P('one', 'a'), P('two', 'b')]);
+      stand();
+      areas()[0].focus(); areas()[0].setSelectionRange(1, 3);
+      act(() => { fireEvent.click(document.querySelector('.jrn-blocks'), { clientY: 85 }); });
+      expect(document.activeElement).toBe(areas()[0]);
+      expect([areas()[0].selectionStart, areas()[0].selectionEnd]).toEqual([1, 3]);
+    });
+
+    it('under a photo that stands last begins a line there', () => {
+      open([P('one', 'a'), { id: 'x', type: 'image', mediaId: 'm' }]);
+      stand();
+      paper('.jrn-blocks', 90);   // over the photo: the words above it
+      expect(caret()).toBe('one 3');
+      paper('.jrn-blocks', 300);
+      expect(areas().map((t) => t.value)).toEqual(['one', '']);
+      expect(document.activeElement).toBe(areas()[1]);
+    });
   });
 
   it('Enter in a heading starts the paragraph under it', () => {

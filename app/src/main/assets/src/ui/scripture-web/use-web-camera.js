@@ -353,6 +353,17 @@ export function useWebCamera({ graph, density, modeRef, schedule, topbarRef, ani
     if (flyStopRef.current) flyStopRef.current();
   }, []);
 
+  /** The web as it stands, to put back at once: a double-tap's first tap framed a line and made room for its card. */
+  const hold = React.useCallback(() => {
+    const cam = camRef.current, was = Object.assign({}, cam), room = coverRef.current.to, framed = framedRef.current;
+    return () => {
+      cancelFly();
+      coverTo(room, true);
+      if (cam && cam === camRef.current) Object.assign(cam, was);
+      framedRef.current = framed;
+    };
+  }, [cancelFly, coverTo]);
+
   // A6: where the camera came to rest. Each drawn frame compares the camera with the last one;
   // a move restarts the wait, and SETTLE_MS without one reads the chapter in the lens.
   const [settledAt, setSettledAt] = React.useState(/** @type {number | string} */ (-1));
@@ -382,6 +393,6 @@ export function useWebCamera({ graph, density, modeRef, schedule, topbarRef, ani
 
   return {
     camRef, camVRef, lastRailRef, viewRef, focusRef, pathRef,
-    frame, viewFor, zoomCapFor, yFrameFor, camFor, flyTo, seekTo, isFramed, cancelFly, flownRef, settledAt, setCanvas, coverTo, stepCover,
+    frame, viewFor, zoomCapFor, yFrameFor, camFor, flyTo, seekTo, isFramed, cancelFly, hold, flownRef, settledAt, setCanvas, coverTo, stepCover,
   };
 }

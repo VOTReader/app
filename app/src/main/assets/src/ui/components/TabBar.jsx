@@ -16,9 +16,8 @@
    up this moment, so the keyboard never reshapes the top bar): the top bar
    there is Back, Search, Tabs and the Settings gear, and the Home icon and
    the ⋯ menu are readers' only (app.css, ONE TOP-BAR RULE).
-   It reads three things the app keeps elsewhere: the tour (TourController),
-   the first-run About (AboutSeenFlagStore) and the keyboard (html.kb-up,
-   use-keyboard-inset).
+   It reads two things the app keeps elsewhere: the first-run About
+   (AboutSeenFlagStore) and the keyboard (html.kb-up, use-keyboard-inset).
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { useStoreVersion } from '../../hooks/use-store-version.js';
@@ -75,16 +74,11 @@ export function TabBarView({ lit, onTab = () => {} }) {
  */
 export function TabBar({ screen, onOpen }) {
   const g = /** @type {any} */ (globalThis);
-  const tour = typeof g.TourController !== 'undefined' ? g.TourController : null;
   const about = typeof g.AboutSeenFlagStore !== 'undefined' ? g.AboutSeenFlagStore : null;
-  useVersion(tour);
   useVersion(about);
   const keyboardUp = useRootClass('kb-up');
-  // FSET2 (tr-welcome): the welcome card (stop 0) points at nothing and floats mid-screen, so the bar stays, dimmed.
-  const tourSt = tour ? tour.getState() : null;
-  const tourOn = !!(tourSt && tourSt.active && tourSt.index !== 0);
   const firstRunAbout = screen === 'about' && !!about && typeof about.is === 'function' && !about.is();
-  const shown = barShown({ screen, firstRunAbout, tourOn, keyboardUp });
+  const shown = barShown({ screen, firstRunAbout, keyboardUp });
   const tabbed = sectionOf(screen).bar;
   // Search, Settings and About keep the tab you came from lit.
   const lastTab = React.useRef(/** @type {any} */ (null));

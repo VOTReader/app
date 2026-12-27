@@ -75,7 +75,7 @@
     ],
     renderers: [
       'applyDOMHighlights', 'applyNoteIcons', 'applyActiveNoteState',
-      'applyDOMLinks', 'applyDOMBookmarks', 'snapRangeToWords',
+      'applyDOMLinks', 'snapRangeToWords',
       'StaticSubtree'
     ],
     helpers: [
@@ -588,7 +588,7 @@
       openTab('Listen'); await sleep(360);
       const body = document.body.textContent || '';
       // The Listen tab's own furniture: the saved row + one doorway per source.
-      return /Recordings and songs you star/.test(body) && /The Volumes of Truth/.test(body) && /The Bible/.test(body);
+      return /Your listening/.test(body) && /The Volumes of Truth/.test(body) && /The Bible/.test(body);
     });
     await step('Listening → The Volumes', async function () {
       await goHome();

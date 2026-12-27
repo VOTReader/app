@@ -23,6 +23,18 @@ describe('LinkRow (intuit-fix #26)', () => {
     expect(container.textContent).not.toMatch(/My Web/);
     expect(container.querySelector('[aria-label^="Link options: "]')).not.toBeNull();
   });
+
+  // The app's own word for the kind of an end stood there, "journal", beside "Journal · A quiet morning".
+  it('says where an end is found, and nothing for a journal entry, whose name says it', () => {
+    const source = { type: 'journal', key: 'journal:e1:b1', label: 'Journal · A quiet morning' }, target = { type: 'letter', key: 'letter:the-wide-path:4', label: 'The Wide Path', collection: 'Volume Two' };
+    const { container } = render(<LinkRow lnk={{ ...LNK, source, target }} />);
+    expect([...container.querySelectorAll('.link-half-word')].map((q) => q.textContent)).toEqual(['From', 'ToVolume Two']);
+  });
+});
+
+it('a space stands where a chosen line ended, on the row as in "Links here"', () => {
+  const { container } = render(<LinkRow lnk={{ ...LNK, source: { type: 'letter', label: 'The Wide Path', text: 'have chosen!Repent, and kiss The' } }} />);
+  expect(container.querySelector('.link-half-quote').textContent).toBe('have chosen! Repent, and kiss The');
 });
 
 describe('LinkRowActionSheet', () => {

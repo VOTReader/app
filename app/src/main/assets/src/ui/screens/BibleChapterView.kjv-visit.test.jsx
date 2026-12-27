@@ -14,7 +14,7 @@ import { OnStrip } from '../pager/test-utils.jsx';
 const STUBBED = [
   'ReactDOM', 'ScreenLayout', 'StickyChapterNav', 'HomeBtn', 'NavButtons', 'LibraryNav',
   'useMarkAsRead', 'useModalRegistry', 'OT_BOOK_IDS', 'HighlightableText', 'bibleHlKey',
-  'LinkIcon', 'BookmarkIcon', 'TRANSLATION_OPTIONS', 'BIBLE_KJV',
+  'LinkIcon', 'TRANSLATION_OPTIONS', 'BIBLE_KJV',
 ];
 let priorScrollIntoView;
 
@@ -32,7 +32,6 @@ beforeEach(() => {
   globalThis.HighlightableText = ({ text }) => <span>{text}</span>;
   globalThis.bibleHlKey = (bid, ch, n) => `bible:${bid}:${ch}:${n}`;
   globalThis.LinkIcon = () => null;
-  globalThis.BookmarkIcon = () => null;
   globalThis.TRANSLATION_OPTIONS = [
     { id: 'nkjv', label: 'NKJV', desc: 'x' },
     { id: 'rnkjv', label: 'NKJV-R', desc: 'x' },
@@ -119,6 +118,21 @@ describe('BibleChapterView — the KJV for this visit (idea A)', () => {
     expect(calls.slice(landed)).toEqual([['v-13', 'center']]);
     rerender(at(20, anchor));
     expect(calls.length).toBe(landed + 1);
+  });
+
+  // The app opened again, or another tab and back: he was thrown back to the verse the search had found (12-27).
+  it.each([['at once', false], ['late', true]])('a landing made before is not made again when the KJV comes %s', (_when, late) => {
+    const calls = [], kjv = globalThis.BIBLE_KJV;
+    Element.prototype.scrollIntoView = function () { calls.push(this.id); };
+    const anchor = { type: 'verse', verses: [13], edition: 'kjv', landed: true };
+    if (late) delete globalThis.BIBLE_KJV;
+    const { rerender } = render(at(20, anchor));
+    act(() => { vi.advanceTimersByTime(200); });
+    globalThis.BIBLE_KJV = kjv;
+    rerender(at(20, anchor));
+    act(() => { vi.advanceTimersByTime(200); });
+    expect(verse(13)).toContain('Thou shalt not kill.');   // still the edition it was found in
+    expect(calls).toEqual([]);
   });
 
   it('a page beside the one being read never takes the visit', () => {

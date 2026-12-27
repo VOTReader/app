@@ -37,7 +37,7 @@ import {
   answersPlaceOf, answersAZGroups, answersOpenablePool, answersPathState, answersMediaIndex, answersMediaSummary, answersTopSections,
   answersSearchSum, answersSearchSub, answersHitSource, answersSourceWords, answersClosest, answersDomain, answersMinWords, ANSWERS_OTHER_LABEL,
 } from '../../utils/answers-browse.js';
-import { answersIndexOf, answersSearch, answersTitleMatches, answersSnippet, answersPlainText, answersPlainLines } from '../../utils/answers-search.js';
+import { answersFold, answersIndexOf, answersSearch, answersTitleMatches, answersSnippet, answersPlainText, answersPlainLines } from '../../utils/answers-search.js';
 import { answersEngineReady, answersRankedSearch } from '../../utils/answers-ranked.js';
 import { scrollBehavior } from '../../utils/reduced-motion.js';
 import { ContentsHero } from '../components/UiParts.jsx';
@@ -46,6 +46,8 @@ import { AnsIcon, AnsRow, Chev, LeadTitle, useAnswersMeta, useAnswersSaved, useA
 import { MoreQuestionsSheet, CommandmentSheet, AboutSheet } from '../sheets/AnswersSheets.jsx';
 import { answersSavedSum } from '../../utils/answers-extras.js';
 import { answersFromSearch, setAnswersFromSearch } from '../../utils/answers-from-search.js';
+import { typedFind } from '../components/FindInUnit.jsx';
+import { markStopWords } from './search-model.js';
 import { keepView, tabOnScreen, viewOf } from '../../utils/tab-view.js';
 
 /** @typedef {{ kind: 'cmd', n: number } | { kind: 'more' } | { kind: 'about' } | null} AnswersSheetState */
@@ -259,12 +261,15 @@ function Results({ entries, results, titleOnly, query, onOpenTopic, onSearchLibr
       </div>
     );
   }
-  const words = results ? results.words : [];
+  // What is marked, here and in the topic a tap opens, as Search marks it: the subject as he typed it ("state of the dead"), else its
+  // words without the small ones: every "of" on the page was marked.
+  const words = results ? results.words : [], line = answersFold(q);
+  const own = words.length ? typedFind(line.slice(line.indexOf(words[0]), line.lastIndexOf(words[words.length - 1]) + words[words.length - 1].length), markStopWords(/** @type {any} */ (window).VotSearchData)) : null;
   const shown = all ? groups : groups.slice(0, GROUPS_SHOWN);
   const more = groups.length - shown.length;
   const paraText = (g) => (g.first ? g.entry.paragraphs[g.first.index].text : null);
   // a passage hit opens on its paragraph with find-in-topic preset to the query (U8): the words the hit marked
-  const open = (g) => { rememberQuery(q); onOpenTopic(g.entry.id, paraText(g), 'Answers', null, words.length ? { terms: words, label: q.trim() } : null); };
+  const open = (g) => { rememberQuery(q); onOpenTopic(g.entry.id, paraText(g), 'Answers', null, own ? { ...own, label: q.trim() } : null); };
   // WA1 (a-query): "In Answers" and its count as the section head, one card per topic, the way to everything else last
   const sum = loading ? 'Searching…' : answersSearchSum(results);
   const HEAD = 'In Answers' + SEP;
@@ -274,7 +279,7 @@ function Results({ entries, results, titleOnly, query, onOpenTopic, onSearchLibr
       {shown.map((g) => {
         const t = paraText(g);
         const plain = t == null ? '' : (answersSourceWords(t) || (g.prose ? answersPlainLines(t) : answersPlainText(t)));
-        const segs = !loading && t != null ? answersSnippet(plain, words) : null;
+        const segs = !loading && t != null ? answersSnippet(plain, own ? own.terms : words) : null;
         const src = !loading ? answersHitSource(g.entry, g.first, answersPlainText) : '';
         return (
           <button key={g.entry.id} type="button" className="ans-res" onClick={() => open(g)}>
@@ -374,7 +379,7 @@ const Browse = React.memo(/** @param {any} props */ function Browse(props) {
           })}</div>
           <div className="ans-box ans-more-rows">
             {fdEntry ? (
-              <AnsRow title={ANSWERS_FD_INDEX_TEXT} sub={(fdMeta ? pl(answersTopSections(fdMeta).length, 'category') : 'Categories') + ', each answered by The Truth'}
+              <AnsRow one={!fdMeta} title={ANSWERS_FD_INDEX_TEXT} sub={fdMeta ? pl(answersTopSections(fdMeta).length, 'category') : null}
                 onClick={() => openTopic(ANSWERS_FD_INDEX_ID)} />
             ) : null}
             <AnsRow one title="Charts and videos" label={mediaLabel} onClick={() => onOpenMedia && onOpenMedia()} />
@@ -431,9 +436,13 @@ export function AnswersHome({ entries, site, isRead: isReadRaw, pathOn = true, p
   const boxResults = React.useMemo(() => (loaded && deferred.trim().length >= 2 ? answersSearch(index, deferred, opts) : null), [loaded, index, deferred, opts]);
   /* RANKED BY THE MAIN ENGINE (search200 h8): once its index is ready, the engine kept to Answers orders the
      topics (utils/answers-ranked.js); the box's own groups stand in while it builds, or when a search fails.
-     While the engine answers, the title matches show as they do while typing ("Searching…"). */
+     While the engine answers, the title matches show as they do while typing ("Searching…").
+     Asked once for the words typed, and again at Enter: an index ready a moment later changed the list as he
+     tapped it (the field's blur draws the page again), and the tap opened nothing. */
   const dq = deferred.trim();
-  const engineOn = loaded && dq.length >= 2 && answersEngineReady(/** @type {any} */ (window).VotSearchMini);
+  const [entered, setEntered] = React.useState(0);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- `entered` is the asking again, not a value read
+  const engineOn = React.useMemo(() => loaded && dq.length >= 2 && answersEngineReady(/** @type {any} */ (window).VotSearchMini), [loaded, dq, entered]);
   const [ranked, setRanked] = React.useState(/** @type {{ q: string, r: any } | null} */ (null));
   React.useEffect(() => {
     if (!engineOn) return undefined;
@@ -553,9 +562,9 @@ export function AnswersHome({ entries, site, isRead: isReadRaw, pathOn = true, p
         onChange={(e) => { hadFocus.current = true; setQuery(e.target.value); }}
         onFocus={() => { hadFocus.current = true; setRecent(readRecent()); setFocused(true); }}
         onBlur={() => { hadFocus.current = false; setFocused(false); }}
-        onKeyDown={(e) => { if (e.key === 'Enter') rememberQuery(query); }} />
+        onKeyDown={(e) => { if (e.key === 'Enter') { rememberQuery(query); setEntered((n) => n + 1); } }} />
       {query ? (
-        <button type="button" className="ans-search-btn" aria-label="Clear search" onPointerDown={(e) => e.preventDefault()} onClick={() => { hadFocus.current = true; setQuery(''); }}><AnsIcon name="close" /></button>
+        <button type="button" className="ans-search-btn" aria-label="Clear search" onMouseDown={(e) => e.preventDefault()} onClick={() => { hadFocus.current = true; setQuery(''); }}><AnsIcon name="close" /></button>
       ) : (
         // lw-check-a11y: it only focuses the field beside it (named "Search Answers"); as a button named "Search" it
         // doubled the top bar's Search, which opens the app's search, and took a Tab stop. A tap still works.
@@ -598,10 +607,10 @@ export function AnswersHome({ entries, site, isRead: isReadRaw, pathOn = true, p
             <div className="ans-results ans-recent">
               <div className="ans-results-sum">
                 <p className="ans-label">Recent searches</p>
-                <button type="button" className="ui-link ans-textbtn" onPointerDown={(e) => e.preventDefault()} onClick={() => { writeRecent([]); setRecent([]); }}>Clear</button>
+                <button type="button" className="ui-link ans-textbtn" onMouseDown={(e) => e.preventDefault()} onClick={() => { writeRecent([]); setRecent([]); }}>Clear</button>
               </div>
               {recent.map((r) => (
-                <button key={r} type="button" className="ans-row" onPointerDown={(e) => e.preventDefault()} onClick={() => setQuery(r)}>
+                <button key={r} type="button" className="ans-row" onMouseDown={(e) => e.preventDefault()} onClick={() => setQuery(r)}>
                   <AnsIcon name="search" /><span className="ans-row-body"><span className="ans-row-title">{r}</span></span>
                 </button>
               ))}

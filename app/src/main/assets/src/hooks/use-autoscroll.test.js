@@ -12,6 +12,9 @@ import {
   createAutoScroll, clampEndDwell, clampLpm, computeEndTarget, measureLineHeight, touchLiftEnds,
   useAutoScroll,
 } from './use-autoscroll.js';
+import { modalRegistry } from './use-modal-registry.js';
+import { AudioPlayer } from '../utils/audio-player.js';
+import { shareText } from '../utils/copy-share.js';
 
 // The hook hands the page turn to the page-turn engine; the nav itself is
 // another module's contract, so the hook tests drive it through a passthrough.
@@ -47,7 +50,10 @@ function makeIo(overrides = {}) {
     el: makeEl(),
     restoring: false,
     modal: false,
+    beside: false,   // what is open stands beside the page (the card on a wide window)
     selection: false,
+    voice: /** @type {any} */ (null),
+    lifted: 0,
     advanced: 0,
     canAdv: true,
     keepScreenOn: [],
@@ -73,7 +79,10 @@ function makeIo(overrides = {}) {
     advance: () => { state.advanced += 1; },
     isRestoring: () => state.restoring,
     isModalOpen: () => state.modal,
+    isCovered: () => state.modal && !state.beside,
     hasSelection: () => state.selection,
+    voice: () => state.voice,
+    lifted: () => state.lifted,
     reducedMotion: () => false,
     setKeepScreenOn: (v) => state.keepScreenOn.push(v),
     setRunningClass: (v) => state.runningClass.push(v),
@@ -279,7 +288,7 @@ describe('pause model', () => {
     ctrl.destroy();
   });
 
-  it('refuses the auto-resume while a selection is live', () => {
+  it('waits while a selection is live, and goes on once it is let go', () => {
     const { io, state } = makeIo();
     const ctrl = createAutoScroll(io);
     ctrl.start();
@@ -288,20 +297,35 @@ describe('pause model', () => {
     state.selection = true; // long-press produced a selection
     ctrl.pointerUp();
     runTimers(state, 1300);
+    expect(ctrl.getState()).toMatchObject({ state: 'paused', pauseReason: 'touch' });
+    state.selection = false;
+    ctrl.look();
+    runTimers(state, 1199);
     expect(ctrl.getState().state).toBe('paused');
-    expect(ctrl.getState().pauseReason).toBe('blocked');
+    runTimers(state, 1);
+    expect(ctrl.getState().state).toBe('running');
     ctrl.destroy();
   });
 
-  it('a modal opening stops motion even with no pointer involved', () => {
+  it('a modal opening stops motion even with no pointer involved, and is waited for', () => {
     const { io, state } = makeIo();
     const ctrl = createAutoScroll(io);
     ctrl.start();
     runFrames(state, 10);
     state.modal = true;
     runFrames(state, 2);
+    expect(ctrl.getState()).toMatchObject({ state: 'paused', pauseReason: 'touch' });
+    runTimers(state, 5000);
     expect(ctrl.getState().state).toBe('paused');
-    expect(ctrl.getState().pauseReason).toBe('modal');
+    state.modal = false;
+    ctrl.look();
+    runTimers(state, 1200);
+    expect(ctrl.getState().state).toBe('running');
+    ctrl.stop();                                      // the pause button, and something comes up while the page glides to rest
+    runFrames(state, 1);
+    state.modal = true;
+    runFrames(state, 1);
+    expect(ctrl.getState()).toMatchObject({ state: 'paused', pauseReason: 'user' });
     ctrl.destroy();
   });
 
@@ -751,7 +775,14 @@ describe('W45: footnotes, an open menu, a second finger', () => {
     state[key] = true;                                                        // opened during the countdown
     runTimers(state, 6000);
     expect(state.advanced).toBe(0);
-    expect(ctrl.getState().state).toBe('paused');
+    expect(ctrl.getState()).toMatchObject({ state: 'paused', pauseReason: 'touch' });
+    state[key] = false;                                                       // gone: it dwells again, then turns
+    ctrl.look();
+    runTimers(state, 1200);
+    runFrames(state, 5, 50);
+    expect(ctrl.getState().state).toBe('enddwell');
+    runTimers(state, 6000);
+    expect(state.advanced).toBe(1);
     ctrl.destroy();
   });
 
@@ -759,6 +790,241 @@ describe('W45: footnotes, an open menu, a second finger', () => {
     expect(touchLiftEnds({ touches: [{}] })).toBe(false);
     expect(touchLiftEnds({ touches: [] })).toBe(true);
     expect(touchLiftEnds({})).toBe(true);                                     // mouseup
+  });
+});
+
+// ── What a touch on the page opened (a note, a verse's sheet, the words chosen): the run is owed, and goes on after it ──
+describe('the run a touch left owed', () => {
+  /** A run under way, paused by a tap that opened something. */
+  function opened() {
+    const { io, state } = makeIo();
+    const ctrl = createAutoScroll(io);
+    ctrl.start();
+    runFrames(state, 60);
+    ctrl.pointerDown(); ctrl.pointerUp();
+    state.modal = true; ctrl.look();
+    return { state, ctrl, at: state.el.scrollTop };
+  }
+  const close = (s) => { s.state.modal = false; s.ctrl.look(); };
+
+  it('goes on 1.2 s after a note is closed, from where the page stood, at the speed it had', () => {
+    const s = opened();
+    runTimers(s.state, 3000);
+    runFrames(s.state, 5);
+    expect(s.ctrl.getState()).toMatchObject({ state: 'paused', pauseReason: 'touch' });
+    expect(s.state.el.scrollTop).toBe(s.at);
+    close(s);
+    runTimers(s.state, 1199);
+    expect(s.ctrl.getState().state).toBe('paused');
+    runTimers(s.state, 1);
+    expect(s.ctrl.getState().state).toBe('running');
+    runFrames(s.state, 1);
+    expect(s.state.el.scrollTop - s.at).toBeLessThan(1);      // no jump
+    runFrames(s.state, 40);                                   // ramped in
+    const from = s.state.el.scrollTop;
+    runFrames(s.state, 125);
+    expect(s.state.el.scrollTop - from).toBeCloseTo(32, 0);   // 2 s at 16 px/s
+    s.ctrl.destroy();
+  });
+
+  it('is still owed after five minutes, and the screen is held awake only while it runs', () => {
+    const s = opened();
+    expect(s.state.keepScreenOn).toEqual([true, false]);
+    runTimers(s.state, 300000);
+    expect(s.state.keepScreenOn).toEqual([true, false]);
+    close(s);
+    runTimers(s.state, 1200);
+    expect(s.ctrl.getState().state).toBe('running');
+    expect(s.state.keepScreenOn).toEqual([true, false, true]);
+    s.ctrl.destroy();
+  });
+
+  it('a second note opened before the page goes on holds it again', () => {
+    const s = opened();
+    close(s);
+    runTimers(s.state, 1000);
+    s.ctrl.pointerDown(); s.ctrl.pointerUp();
+    s.state.modal = true; s.ctrl.look();
+    runTimers(s.state, 5000);
+    expect(s.ctrl.getState().state).toBe('paused');
+    close(s);
+    runTimers(s.state, 1200);
+    expect(s.ctrl.getState().state).toBe('running');
+    s.ctrl.destroy();
+  });
+
+  it('never goes on under a finger: what closes while it is down waits for the lift', () => {
+    const s = opened();
+    s.ctrl.pointerDown();                                     // the tap beside the note
+    close(s);
+    runTimers(s.state, 5000);
+    expect(s.ctrl.getState().state).toBe('paused');
+    s.ctrl.pointerUp();
+    runTimers(s.state, 1200);
+    expect(s.ctrl.getState().state).toBe('running');
+    s.ctrl.destroy();
+  });
+
+  it('a long press whose lift Android never told goes on when the words are let go', () => {
+    const { io, state } = makeIo();
+    const ctrl = createAutoScroll(io);
+    ctrl.start();
+    runFrames(state, 30);
+    ctrl.pointerDown();
+    state.selection = true; ctrl.look();
+    state.selection = false; ctrl.look();
+    runTimers(state, 1200);
+    expect(ctrl.getState().state).toBe('running');
+    ctrl.destroy();
+  });
+
+  it.each([
+    ['the pause button', (c) => { c.stop(); }],
+    ['another page', (c) => { c.externalNav(); }],
+    ['leaving the app', (c) => { c.hidden(); }],
+  ])('%s ends it: nothing that closes later starts it', (_label, end) => {
+    const s = opened();
+    end(s.ctrl);
+    close(s);
+    s.ctrl.pointerDown(); s.ctrl.pointerUp();
+    runTimers(s.state, 5000);
+    expect(s.ctrl.getState().state).toBe('paused');
+    s.ctrl.destroy();
+  });
+
+  it('a touch while the pause button brings the page to rest does not undo that button', () => {
+    const { io, state } = makeIo();
+    const ctrl = createAutoScroll(io);
+    ctrl.start();
+    runFrames(state, 60);
+    ctrl.stop();
+    runFrames(state, 2);
+    ctrl.pointerDown(); ctrl.pointerUp();
+    runTimers(state, 5000);
+    expect(ctrl.getState()).toMatchObject({ state: 'paused', pauseReason: 'user' });
+    ctrl.destroy();
+  });
+
+  it('a voice he starts meanwhile takes its place; one that was reading already does not', () => {
+    const s = opened();
+    s.state.voice = { key: 'john 3' };                        // "Listen from here"
+    close(s);
+    runTimers(s.state, 1200);
+    expect(s.ctrl.getState()).toMatchObject({ state: 'paused', pauseReason: 'voice' });
+    s.ctrl.start();                                           // his own word for both
+    expect(s.ctrl.getState().state).toBe('running');
+    s.ctrl.pointerDown(); s.ctrl.pointerUp();
+    runTimers(s.state, 1200);
+    expect(s.ctrl.getState().state).toBe('running');
+    s.ctrl.pointerDown(); s.ctrl.pointerUp();
+    s.state.voice = { key: 'a song' };                        // another in its place: chosen meanwhile
+    runTimers(s.state, 1200);
+    expect(s.ctrl.getState()).toMatchObject({ state: 'paused', pauseReason: 'voice' });
+    s.ctrl.destroy();
+  });
+
+  it('with the card beside the text: play runs at once, and the next touch on the page waits for the card', () => {
+    const s = opened();
+    s.state.beside = true;
+    s.ctrl.start();
+    runFrames(s.state, 60);
+    expect(s.ctrl.getState().state).toBe('running');
+    expect(s.state.el.scrollTop).toBeGreaterThan(s.at);
+    s.ctrl.pointerDown(); s.ctrl.pointerUp();
+    runTimers(s.state, 5000);
+    expect(s.ctrl.getState()).toMatchObject({ state: 'paused', pauseReason: 'touch' });
+    close(s);
+    runTimers(s.state, 1200);
+    expect(s.ctrl.getState().state).toBe('running');
+    s.ctrl.destroy();
+  });
+
+  describe('at the end of the text', () => {
+    /** At the end of the text, counting down, with a footnote list under it. */
+    function atEnd() {
+      const { io, state } = makeIo();
+      state.autoNext = true;
+      state.el = makeEl({ scrollHeight: 5000, clientHeight: 800, endTop: 900 });
+      const ctrl = createAutoScroll(io);
+      ctrl.start();
+      runFrames(state, 900, 50);
+      expect(ctrl.getState().state).toBe('enddwell');
+      return { state, ctrl, at: state.el.scrollTop };
+    }
+    /** A note there: its card lifts the page `by`, and is closed. */
+    const read = (s, by) => {
+      s.ctrl.pointerDown(); s.ctrl.pointerUp();
+      s.state.modal = true; s.ctrl.look();
+      s.state.el.scrollTop += by; s.state.lifted += by;
+      runTimers(s.state, 3000);
+      close(s);
+      runTimers(s.state, 1200);
+      runFrames(s.state, 3);
+    };
+
+    it('a note whose card lifted the page counts down again, not on through the footnotes; a second one too', () => {
+      const s = atEnd();
+      read(s, 90);
+      expect(s.ctrl.getState().state).toBe('enddwell');
+      read(s, 60);
+      expect(s.ctrl.getState().state).toBe('enddwell');
+      expect(s.state.el.scrollTop).toBe(s.at + 150);          // and never back up
+      runTimers(s.state, 6000);
+      expect(s.state.advanced).toBe(1);
+      s.ctrl.destroy();
+    });
+
+    it('he scrolled into the footnotes himself: it goes on through them', () => {
+      const s = atEnd();
+      s.ctrl.pointerDown();
+      s.state.el.scrollTop += 400;
+      s.ctrl.pointerUp();
+      runTimers(s.state, 1200);
+      expect(s.ctrl.getState().state).toBe('running');
+      runFrames(s.state, 60);
+      expect(s.state.el.scrollTop).toBeGreaterThan(s.at + 400);
+      s.ctrl.destroy();
+    });
+  });
+
+  it('the mouse holds it while its button is down, words chosen and drawn back or not', () => {
+    const { io, state } = makeIo();
+    const ctrl = createAutoScroll(io);
+    ctrl.start();
+    runFrames(state, 30);
+    ctrl.pointerDown('mouse');
+    state.selection = true; ctrl.look();
+    state.selection = false; ctrl.look();
+    runTimers(state, 5000);
+    expect(ctrl.getState().state).toBe('paused');
+    ctrl.pointerUp();
+    runTimers(state, 1200);
+    expect(ctrl.getState().state).toBe('running');
+    ctrl.destroy();
+  });
+
+  it('words chosen without a touch on the page stop it at once, until they are let go', () => {
+    const { io, state } = makeIo();
+    const ctrl = createAutoScroll(io);
+    ctrl.start();
+    runFrames(state, 30);
+    state.selection = true; ctrl.look();
+    expect(ctrl.getState().state).toBe('paused');
+    runTimers(state, 5000);
+    expect(ctrl.getState().state).toBe('paused');
+    state.selection = false; ctrl.look();
+    runTimers(state, 1200);
+    expect(ctrl.getState().state).toBe('running');
+    ctrl.destroy();
+  });
+
+  it('a look with nothing owed starts nothing', () => {
+    const { io, state } = makeIo();
+    const ctrl = createAutoScroll(io);
+    ctrl.look();
+    runTimers(state, 5000);
+    expect(ctrl.getState().state).toBe('idle');
+    ctrl.destroy();
   });
 });
 
@@ -825,7 +1091,7 @@ describe('tests-6 item 13a: controller branches', () => {
     return s;
   }
 
-  it('start() is a no-op when already running or destroyed, and blocked by a modal', () => {
+  it('start() is a no-op when already running or destroyed, and waits for a modal', () => {
     const { io, state } = makeIo();
     const ctrl = createAutoScroll(io);
     ctrl.start();
@@ -837,8 +1103,8 @@ describe('tests-6 item 13a: controller branches', () => {
     runFrames(state, 30, 50);
     expect(ctrl.getState().state).toBe('paused');
     const snaps2 = state.snaps.length;
-    ctrl.start();                                        // modal blocks the restart
-    expect(ctrl.getState()).toMatchObject({ state: 'paused', pauseReason: 'blocked' });
+    ctrl.start();                                        // the restart waits for the modal
+    expect(ctrl.getState()).toMatchObject({ state: 'paused', pauseReason: 'touch' });
     ctrl.start();                                        // same state + reason: setState early-returns
     expect(state.snaps.length).toBe(snaps2 + 1);
     ctrl.destroy();
@@ -892,15 +1158,18 @@ describe('tests-6 item 13a: controller branches', () => {
     expect(state.snaps.length).toBe(0);
   });
 
-  it('pointerUp after a blocked pause does not resume', () => {
+  it('play pressed with something open runs once that is gone, not before', () => {
     const { io, state } = makeIo();
     const ctrl = createAutoScroll(io);
     state.modal = true;
-    ctrl.start();                                        // blocked before it ever ran
-    expect(ctrl.getState()).toMatchObject({ state: 'paused', pauseReason: 'blocked' });
-    ctrl.pointerUp();                                    // reason is not 'touch'
+    ctrl.start();
+    ctrl.pointerUp();
     runTimers(state, 5000);
-    expect(ctrl.getState().state).toBe('paused');
+    expect(ctrl.getState()).toMatchObject({ state: 'paused', pauseReason: 'touch' });
+    state.modal = false;
+    ctrl.look();
+    runTimers(state, 1200);
+    expect(ctrl.getState().state).toBe('running');
     ctrl.destroy();
   });
 
@@ -1227,7 +1496,7 @@ describe('useAutoScroll hook', () => {
   function baseOpts(overrides = {}) {
     return {
       enabled: true, speedLpm: 40, autoNext: false, endDwellMs: 0,
-      keepScreenOnPref: false, placeKey: 'p1', turn: null, ...overrides,   // turn: what turnPage does; null = no page after this one
+      placeKey: 'p1', turn: null, ...overrides,   // turn: what turnPage does; null = no page after this one
     };
   }
 
@@ -1425,14 +1694,17 @@ describe('useAutoScroll hook', () => {
     hook.unmount();
   });
 
-  it('an open modal blocks start; a missing or throwing registry does not', () => {
+  it('an open modal holds start back; a missing or throwing registry does not', () => {
     const el = makeScrollEl();
-    vi.stubGlobal('modalRegistry', { isAnyOpen: () => true });
-    const blocked = mountHook(el, baseOpts());
-    act(() => { blocked.hook.result.current.start(); });
-    expect(blocked.hook.result.current.state).toBe('paused');
-    expect(blocked.hook.result.current.pauseReason).toBe('blocked');
-    blocked.hook.unmount();
+    modalRegistry.register({ id: 'note', dismiss: () => {} });
+    const held = mountHook(el, baseOpts());
+    act(() => { held.hook.result.current.start(); });
+    timers(5000);
+    expect(held.hook.result.current.state).toBe('paused');
+    act(() => { modalRegistry.unregister('note'); });
+    timers(1200);
+    expect(held.hook.result.current.state).toBe('running');
+    held.hook.unmount();
 
     vi.stubGlobal('modalRegistry', undefined);
     const missing = mountHook(el, baseOpts());
@@ -1440,24 +1712,26 @@ describe('useAutoScroll hook', () => {
     expect(missing.hook.result.current.state).toBe('running');
     missing.hook.unmount();
 
-    vi.stubGlobal('modalRegistry', { isAnyOpen: () => { throw new Error('registry down'); } });
+    vi.stubGlobal('modalRegistry', { isAnyOpen: () => { throw new Error('registry down'); }, openIds: () => [], subscribe: () => () => {} });
     const throwing = mountHook(el, baseOpts());
     act(() => { throwing.hook.result.current.start(); });
     expect(throwing.hook.result.current.state).toBe('running');
     throwing.hook.unmount();
   });
 
-  it('a live selection blocks start; a missing or throwing getSelection does not', () => {
+  it('a live selection holds start back; a missing or throwing getSelection does not', () => {
     const el = makeScrollEl();
     const sel = window.getSelection();
     sel.selectAllChildren(el);
     expect(String(window.getSelection())).not.toBe('');
-    const blocked = mountHook(el, baseOpts());
-    act(() => { blocked.hook.result.current.start(); });
-    expect(blocked.hook.result.current.state).toBe('paused');
-    expect(blocked.hook.result.current.pauseReason).toBe('blocked');
-    blocked.hook.unmount();
-    sel.removeAllRanges();
+    const held = mountHook(el, baseOpts());
+    act(() => { held.hook.result.current.start(); });
+    timers(5000);
+    expect(held.hook.result.current.state).toBe('paused');
+    act(() => { sel.removeAllRanges(); document.dispatchEvent(new Event('selectionchange')); });
+    timers(1200);
+    expect(held.hook.result.current.state).toBe('running');
+    held.hook.unmount();
 
     vi.stubGlobal('getSelection', undefined);
     const missing = mountHook(el, baseOpts());
@@ -1508,7 +1782,7 @@ describe('useAutoScroll hook', () => {
     const holdScreenOn = vi.fn();
     vi.stubGlobal('PlatformBridge', { setKeepScreenOn, holdScreenOn });
     const el = makeScrollEl();
-    const { hook } = mountHook(el, baseOpts({ keepScreenOnPref: false }));
+    const { hook } = mountHook(el, baseOpts());
     act(() => { hook.result.current.start(); });
     expect(holdScreenOn).toHaveBeenLastCalledWith(true);
     act(() => { hook.result.current.stop(); });
@@ -1518,34 +1792,12 @@ describe('useAutoScroll hook', () => {
     hook.unmount();
   });
 
-  it('keep-screen-on follows the run and re-asserts the saved preference on release', () => {
-    const setKeepScreenOn = vi.fn();
-    vi.stubGlobal('PlatformBridge', { setKeepScreenOn });
-    const el = makeScrollEl();
-    const { hook } = mountHook(el, baseOpts({ keepScreenOnPref: true }));
+  it('a throwing bridge never wedges the run', () => {
+    vi.stubGlobal('PlatformBridge', { holdScreenOn: () => { throw new Error('bridge down'); } });
+    const { hook } = mountHook(makeScrollEl(), baseOpts());
     act(() => { hook.result.current.start(); });
-    expect(setKeepScreenOn).toHaveBeenCalledWith(true);
-    act(() => { hook.result.current.stop(); });
-    timers(1000);
-    expect(hook.result.current.state).toBe('paused');
-    expect(setKeepScreenOn).toHaveBeenLastCalledWith(true);
+    expect(hook.result.current.state).toBe('running');
     hook.unmount();
-
-    setKeepScreenOn.mockClear();
-    const off = mountHook(el, baseOpts({ keepScreenOnPref: false }));
-    act(() => { off.hook.result.current.start(); });
-    expect(setKeepScreenOn).toHaveBeenCalledWith(true);
-    act(() => { off.hook.result.current.stop(); });
-    timers(1000);
-    expect(setKeepScreenOn).toHaveBeenLastCalledWith(false);
-    off.hook.unmount();
-
-    // A throwing bridge never wedges the run.
-    vi.stubGlobal('PlatformBridge', { setKeepScreenOn: () => { throw new Error('bridge down'); } });
-    const throwing = mountHook(el, baseOpts());
-    act(() => { throwing.hook.result.current.start(); });
-    expect(throwing.hook.result.current.state).toBe('running');
-    throwing.hook.unmount();
   });
 
   it('uses requestAnimationFrame when the platform provides it', () => {
@@ -1559,6 +1811,188 @@ describe('useAutoScroll hook', () => {
     expect(raf).toHaveBeenCalled();
     hook.unmount();
     expect(cancel).toHaveBeenCalled();
+  });
+
+  // The page inside its reader, the bar over it, the player and a sheet: with the app's own registry of what is open.
+  describe('what a touch opened', () => {
+    /** @type {HTMLElement} */ let page;
+    /** @type {any} */ let hook;
+    const st = () => hook.result.current.state;
+    const open = (id) => act(() => { modalRegistry.register({ id, dismiss: () => {} }); });
+    const shut = (id) => act(() => { modalRegistry.unregister(id); });
+    const tap = (el) => act(() => {
+      el.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+      el.dispatchEvent(new Event('touchstart', { bubbles: true }));
+      el.dispatchEvent(new Event('touchend', { bubbles: true }));
+      el.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    });
+    const part = (cls, into = document.body) => {
+      const el = document.createElement('button');
+      el.className = cls;
+      into.appendChild(el);
+      els.push(el);
+      return el;
+    };
+    /** A long page, running, in the reader's frame. */
+    function run(opts = {}) {
+      const reader = part('reader');
+      page = makeScrollEl({ scrollHeight: 90000, endTop: 80000 });
+      reader.appendChild(page);
+      hook = mountHook(page, baseOpts(opts)).hook;
+      act(() => { hook.result.current.start(); });
+      timers(1000);
+      expect(st()).toBe('running');
+      return reader;
+    }
+    beforeEach(() => { modalRegistry._reset(); });
+    afterEach(() => { if (hook) hook.unmount(); hook = null; modalRegistry._reset(); });
+
+    it('a note tapped, read and closed: the page goes on 1.2 s later from where it stood', () => {
+      run();
+      tap(page.querySelector('p'));
+      open('letter-note');
+      const at = page.scrollTop;
+      timers(10000);
+      expect(st()).toBe('paused');
+      expect(page.scrollTop).toBe(at);
+      tap(part('note-card-close'));
+      shut('letter-note');
+      timers(1199);
+      expect(st()).toBe('paused');
+      timers(1);
+      expect(st()).toBe('running');
+      expect(page.scrollTop - at).toBeLessThan(1);
+      timers(2000);
+      expect(page.scrollTop).toBeGreaterThan(at + 20);
+    });
+
+    it('a sheet opened out of a sheet, and two notes one after the other, do not start it in between', () => {
+      run();
+      tap(page.querySelector('p'));
+      open('verse-sheet'); timers(3000);
+      open('word-card'); timers(3000);
+      shut('word-card'); timers(3000);
+      expect(st()).toBe('paused');
+      shut('verse-sheet'); timers(800);
+      open('letter-note'); timers(3000);
+      expect(st()).toBe('paused');
+      shut('letter-note'); timers(1200);
+      expect(st()).toBe('running');
+    });
+
+    it.each([['the bar', 'nav-more', true], ['the player', 'audio-bar', false]])('what opens from %s ends the run, moving or owed', (_label, cls, inside) => {
+      const reader = run();
+      const button = part(cls, inside ? reader : document.body);
+      tap(button);
+      open('more-menu'); timers(100);
+      shut('more-menu'); timers(5000);
+      expect(st()).toBe('paused');
+      act(() => { hook.result.current.start(); });
+      tap(page.querySelector('p'));                          // owed, and the menu opened before it goes on
+      tap(button);
+      open('more-menu'); shut('more-menu'); timers(5000);
+      expect(st()).toBe('paused');
+      expect(hook.result.current.pauseReason).toBe('modal');
+    });
+
+    it('Find by its shortcut ends it too, wherever the focus is', () => {
+      run();
+      act(() => { page.querySelector('p').dispatchEvent(new KeyboardEvent('keydown', { key: 'f', ctrlKey: true, bubbles: true })); });
+      open('find'); shut('find'); timers(5000);
+      expect(st()).toBe('paused');
+    });
+
+    it.each([['a key', () => new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })], ['a click with no touch (TalkBack)', () => new MouseEvent('click', { bubbles: true })]])('a note opened with %s is waited for the same way', (_label, make) => {
+      run();
+      act(() => { page.querySelector('p').dispatchEvent(make()); });
+      expect(st()).toBe('paused');
+      open('letter-note'); timers(5000);
+      expect(st()).toBe('paused');
+      shut('letter-note'); timers(1200);
+      expect(st()).toBe('running');
+    });
+
+    it('left the app and came back, the note closed after: it stands', () => {
+      run();
+      tap(page.querySelector('p'));
+      open('letter-note');
+      Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true });
+      act(() => { document.dispatchEvent(new Event('visibilitychange')); });
+      Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true });
+      act(() => { document.dispatchEvent(new Event('visibilitychange')); });
+      shut('letter-note'); timers(5000);
+      expect(st()).toBe('paused');
+    });
+
+    it('a card beside the page: play runs with it there; a sheet over the page still stops it', () => {
+      run();
+      tap(page.querySelector('p'));
+      const card = part('note-card rail open');
+      open('letter-note'); timers(5000);
+      expect(st()).toBe('paused');
+      act(() => { hook.result.current.start(); });
+      timers(1000);
+      expect(st()).toBe('running');
+      const back = part('note-card-back', card);             // a reference opened in it: an entry of its own
+      open('note-card-inner'); timers(1000);
+      expect(st()).toBe('running');
+      card.className = 'note-card rail';                     // closed by its x: what it shows leaves a moment later
+      shut('letter-note'); timers(100);
+      expect(st()).toBe('running');
+      back.remove(); shut('note-card-inner');
+      open('some-sheet'); timers(100);
+      expect(st()).toBe('paused');
+      shut('some-sheet'); timers(1200);                      // it came up by itself: waited for
+      expect(st()).toBe('running');
+    });
+
+    it('a copy made as the words are chosen is no shortcut that opens something: the run is still owed', () => {
+      run();
+      act(() => { page.querySelector('p').dispatchEvent(new KeyboardEvent('keydown', { key: 'c', ctrlKey: true, bubbles: true })); });
+      open('selection-toolbar'); timers(2000);
+      shut('selection-toolbar'); timers(1200);
+      expect(st()).toBe('running');
+    });
+
+    it('chosen words dragged with the mouse: their drop is the lift', () => {
+      run();
+      act(() => { page.querySelector('p').dispatchEvent(new Event('mousedown', { bubbles: true })); });
+      timers(3000);
+      expect(st()).toBe('paused');
+      act(() => { page.querySelector('p').dispatchEvent(new Event('dragend', { bubbles: true })); });
+      timers(1200);
+      expect(st()).toBe('running');
+    });
+
+    it('while the phone\'s share sheet is up the page stands, and goes on once it is gone', async () => {
+      run();
+      tap(page.querySelector('p'));
+      /** @type {any} */ let done;
+      Object.defineProperty(navigator, 'share', { value: () => new Promise((yes) => { done = yes; }), configurable: true });
+      const shared = shareText('Peace');
+      timers(10000);
+      expect(st()).toBe('paused');
+      await act(async () => { done(); await shared; });
+      timers(1200);
+      expect(st()).toBe('running');
+      const again = shareText('Peace');                      // from the toast, with the page moving
+      timers(3000);
+      expect(st()).toBe('paused');
+      await act(async () => { done(); await again; });
+      timers(1200);
+      expect(st()).toBe('running');
+      delete /** @type {any} */ (navigator).share;
+    });
+
+    it('"Listen from here" chosen from the words takes the page over', () => {
+      run();
+      tap(page.querySelector('p'));
+      open('selection-toolbar');
+      const say = vi.spyOn(AudioPlayer, 'getState').mockReturnValue(/** @type {any} */ ({ status: 'loading', queue: [{ key: 'john 3' }] }));
+      shut('selection-toolbar'); timers(5000);
+      expect(st()).toBe('paused');
+      say.mockRestore();
+    });
   });
 
   it('unmount removes listeners and destroys the controller', () => {

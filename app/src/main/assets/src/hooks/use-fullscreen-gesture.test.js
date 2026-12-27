@@ -327,4 +327,17 @@ describe('isFullscreenGestureTarget', () => {
     expect(isFullscreenGestureTarget(h)).toBe(false);
     expect(isFullscreenGestureTarget(inner)).toBe(false);
   });
+
+  // A verse in Hebrew or Greek takes the keyboard (Enter opens its words, 12-26), and the double tap on it was gone.
+  it('a verse the keyboard can stand on is reading text, and a control in it is not', () => {
+    const verse = document.body.appendChild(document.createElement('span'));
+    verse.className = 'verse';
+    verse.tabIndex = 0;
+    const words = verse.appendChild(document.createElement('span'));
+    const link = verse.appendChild(document.createElement('span'));
+    link.setAttribute('role', 'button');
+    link.tabIndex = 0;
+    expect(isFullscreenGestureTarget(words)).toBe(true);
+    expect(isFullscreenGestureTarget(link)).toBe(false);
+  });
 });

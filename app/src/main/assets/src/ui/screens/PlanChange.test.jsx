@@ -1,0 +1,64 @@
+// @ts-nocheck
+/* "Change plan" counts the days left; the plan's own pace is a number of days for the whole of it. */
+import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
+import { cleanup, render, screen, fireEvent } from '@testing-library/react';
+import { PlanChange } from './PlanChange.jsx';
+import { startPlan } from '../../data/plan-catalog.js';
+import { dayItems, runStatus, tickItem, todayKey, totalDays } from '../../data/plan-engine.js';
+import { startAgain } from '../../utils/plan-runs.js';
+import { planLink } from '../../utils/plan-link.js';
+import { planNow } from '../../utils/plan-now.js';
+import { unmeteredNow } from '../../utils/auto-download.js';
+
+const NOW = new Date(2026, 11, 22, 9, 30);
+let run;
+beforeEach(() => { vi.useFakeTimers({ now: NOW, toFake: ['Date'] }); window.ReadingPlanStore = { get: () => run, put: (r) => { run = r; } }; });
+afterEach(() => { cleanup(); vi.useRealTimers(); delete window.ReadingPlanStore; });
+
+describe('the slider of a plan partly read', () => {
+  it('moved away and back, the plan is as long as it was, also from day 1 again and for a friend', () => {
+    const day = (n) => new Date(2026, 11, 20 + n, 9, 30);
+    run = startPlan('john', day(0));
+    for (let d = 0; d < 2; d++) for (const it of runStatus(run, day(d)).todayItems) run = tickItem(run, it.k, todayKey(day(d)), day(d).getTime());
+    const was = run, page = () => <PlanChange run={run} now={NOW} onContents={() => {}} onDone={() => {}} onStopped={() => {}} />;
+    const { rerender } = render(page());
+    const slide = (to) => { fireEvent.change(screen.getByRole('slider'), { target: { value: String(to) } }); rerender(page()); };
+    const begin = Number(screen.getByRole('slider').value);
+    slide(begin + 1);
+    expect(totalDays(run)).toBeLessThan(21);
+    slide(begin);
+    expect([totalDays(run), run.target, runStatus(run, NOW).day]).toEqual([21, was.target, 2]);
+    expect(totalDays(startAgain(run, NOW))).toBe(21);
+    expect(planLink(run)).toMatch(/\?plan=john:21$/);
+  });
+
+  it('today read and tomorrow begun, it finishes on the day the plan\'s page says, and by the date picked', () => {
+    run = startPlan('psalms', NOW);
+    for (const it of [...dayItems(run, 0), dayItems(run, 1)[0]]) run = tickItem(run, it.k, todayKey(NOW), NOW.getTime());
+    const page = () => <PlanChange run={run} now={NOW} onContents={() => {}} onDone={() => {}} onStopped={() => {}} />, ticks = run.ticks;
+    const { rerender } = render(page()), field = () => screen.getByLabelText(/^Finish date/);
+    expect(field().value).toBe(planNow(run, NOW).finish);
+    fireEvent.change(screen.getByRole('slider'), { target: { value: String(Number(screen.getByRole('slider').value) + 1) } }); rerender(page());
+    expect(field().value).toBe(planNow(run, NOW).finish);
+    fireEvent.change(field(), { target: { value: '2027-01-10' } }); rerender(page());
+    expect([field().value, planNow(run, NOW).finish, run.ticks]).toEqual(['2027-01-10', '2027-01-10', ticks]);
+    fireEvent.click(screen.getByRole('switch', { name: 'Saturday' })); rerender(page());
+    expect([field().value, planNow(run, NOW).finish, run.ticks]).toEqual(['2027-01-10', '2027-01-10', ticks]);
+  });
+});
+
+describe('the next week’s audio', () => {
+  const connection = (value) => Object.defineProperty(window.navigator, 'connection', { configurable: true, value });
+  afterEach(() => connection(undefined));
+
+  it('has its switch where the phone can tell it is on Wi-Fi, and nowhere else: nothing would come', () => {
+    run = startPlan('john', NOW);
+    const page = () => <PlanChange run={run} now={NOW} onContents={() => {}} onDone={() => {}} onStopped={() => {}} />, { rerender } = render(page());
+    const row = () => screen.queryByRole('switch', { name: /^Download the next week/ });
+    expect([unmeteredNow(), row()]).toEqual([false, null]);   // an iPhone's browser, a computer
+    connection({ type: 'cellular' }); rerender(page());
+    expect(row().getAttribute('aria-checked')).toBe('true');
+    fireEvent.click(row()); rerender(page());
+    expect([run.autoAudio, row().getAttribute('aria-checked')]).toEqual([false, 'false']);
+  });
+});

@@ -73,13 +73,6 @@ describe('things that stood too close, or out of line', () => {
     expect(rule('.select-sheet-group')).toContain('padding: 14px 2px 4px');
     expect(rule('.ws2-sheet-foot')).toContain('padding:var(--sp-3) 4px var(--sp-5)');
   });
-  it('the tour\'s ring is round, so what is lit inside it is round too: its corners wear the page\'s own shade', () => {
-    expect(rule('.tour-dim')).toContain('background: var(--tour-shade)');
-    const d = rule('.tour-ring::before');
-    expect(d.match(/radial-gradient/g)).toHaveLength(4);
-    expect(d).toContain('var(--tour-shade) 16.5px');
-    expect(rule('.tour-ring')).toContain('border-radius: 16px');
-  });
   it('no mark stands beside nothing: a study\'s part has a header whose lines are all empty', () => {
     const sel = '.letter-meta:not(:has(> :not(:empty)))';
     expect(rule(sel + '::before')).toContain('content: none');

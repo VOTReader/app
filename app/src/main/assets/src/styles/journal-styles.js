@@ -27,31 +27,8 @@
   R('.jrn-pins-all { align-self: flex-start; }');
   R('.jrn-card { position: relative; border: 1px solid var(--line); background: var(--surface-1); border-radius: var(--r-card); padding: 14px 48px 14px var(--card-pad); cursor: pointer; }');
   R('.jrn-card:active { background: var(--surface-2); }');
-  R('.jrn-card-open { outline-offset: 2px; }');
-  R('.jrn-card-title { margin: 0; font-family: var(--font-serif); font-size: var(--ts-headline); font-weight: 500; line-height: var(--lh-headline); color: var(--text-1); overflow-wrap: anywhere; }');
-  R('.jrn-card-title.untitled { font-style: italic; color: var(--text-2); }');
-  R('.jrn-card-preview { margin: var(--sp-1) 0 0; font-family: var(--font-serif); font-size: var(--ts-body); line-height: 1.45; color: var(--text-2); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }');
-  R('.jrn-card-snippet { -webkit-line-clamp: 3; }');
-  R('.jrn-card-hit-where { color: var(--text-2); font-style: italic; }');
-  R('.jrn-card-date { display: block; margin-top: 6px; font-family: var(--font-ui); font-size: var(--ts-meta); line-height: var(--lh-meta); color: var(--text-2); }');
-  R('.jrn-card-pin-inline { display: inline-block; width: 0.8rem; height: 0.8rem; vertical-align: -0.1rem; margin-right: 0.35rem; color: var(--accent); }');
-  R('.jrn-card-mood { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 0.45rem; vertical-align: 0.05rem; background: var(--accent); }');
-  R('.jrn-card-mood.silver { background: #b8b8b8; }');
-  R('.jrn-card-mood.deep { background: #a8543f; }');
-  R('.jrn-card-mood.quiet { background: #6b8593; }');
   R('.jrn-card-menu-btn { position: absolute; top: 6px; right: 4px; width: var(--tap); height: var(--tap); border: 0; border-radius: 50%; background: transparent; color: var(--text-2); display: flex; align-items: center; justify-content: center; cursor: pointer; }');
   R('.jrn-card-menu-btn:active { background: var(--surface-2); }');
-  R('.jrn-card-attachments > span { white-space: nowrap; }');
-  R('.jrn-tags { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 6px; }');
-  R('.jrn-tag { color: var(--accent); font-style: italic; font-family: var(--font-serif); font-size: var(--ts-value); }');
-  R('.jrn-empty { padding: 60px 30px; text-align: center; }');
-  R('.jrn-empty-title { font-family: var(--font-serif); color: var(--text-1); font-size: var(--ts-sheet); margin-bottom: 12px; }');
-  R('.jrn-empty-hint { font-family: var(--font-ui); color: var(--text-2); font-size: var(--ts-value); line-height: 1.5; max-width: 320px; margin: 0 auto; }');
-  // The delete sheet (l-jdel): a three-part step bar, the entry, the step's sentence.
-  R('.jrn-del-steps { display: flex; gap: 6px; margin: 2px 0 14px; }');
-  R('.jrn-del-steps i { flex: 1; height: 3px; border-radius: 2px; background: var(--surface-3); }');
-  R('.jrn-del-steps i.is-on { background: var(--tone-danger); }');
-  R('.jrn-del-sheet .jrn-tripledel-question { margin: 12px 2px 4px; font-family: var(--font-ui); font-size: var(--ts-meta); line-height: var(--lh-meta); color: var(--text-2); }');
 
   // Editor screen — single body surface, title-only header, no inline + icons
   R('.jrn-editor { display: flex; flex-direction: column; flex: 1; padding-bottom: calc(96px + env(safe-area-inset-bottom)); }');
@@ -152,6 +129,7 @@
   R('.jrn-aud-waveform { height: 28px; max-width: 360px; display: flex; align-items: center; justify-content: space-between; gap: 2px; overflow: hidden; }');   // the bars fill what a tap seeks over
   R('.jrn-aud-waveform .bar { width: 2px; background: var(--gold-dim); border-radius: 1px; flex-shrink: 0; transition: background 0.1s; }');
   R('.jrn-aud-waveform .bar.is-played { background: var(--gold); }');
+  R(':is(.jrn-aud-waveform, .jrn-rec-waveform) .bar.is-played ~ .bar:not(.is-played) { opacity: 0.4; }');
   R('.jrn-aud-meta { font-family: var(--font-ui); font-size: var(--ts-meta); color: var(--text-2); display: flex; justify-content: space-between; gap: 8px; }');
   R('.jrn-aud-delete { position: relative; background: none; border: none; color: var(--gold-dim); width: 32px; height: 32px; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; transition: background 0.12s, color 0.12s; }');
   // 44px effective tap target (WL4 pattern) without growing the 32px visual.
@@ -295,7 +273,8 @@
   R('.jrn-ebar .ui-btn { flex: 0 0 auto; gap: 6px; padding-inline: min(14px, 3.05vw); }');   // the four whole at 360 px
   R('.jrn-ebar-say { flex: 1; align-self: center; font-family: var(--font-ui); font-size: var(--ts-meta); line-height: var(--lh-meta); color: var(--text-2); }');
   // intuit-fix #68: at large text the bar still scrolls; its far edge fades so a cut button reads as more, not broken.
-  R('.vot-large-text .jrn-ebar { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); }');
+  // (Not the one for moving parts, which is no toolbar: it ends in Done.)
+  R('.vot-large-text .jrn-ebar[role="toolbar"] { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); }');
   // Insert: ten tiles in four groups, one view.
   R('.jrn-ins-groups { padding: 0 0 var(--sp-5); overflow-y: auto; }');
   // POL1: the mock's sheet: grabber on top, the gutter at the sides, tiles the sheet's full width.

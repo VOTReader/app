@@ -7,9 +7,9 @@
 import { useStoreVersion, useStoreVersionByName } from '../../hooks/use-store-version.js';
 import { isCountedMark } from '../../utils/mark-kinds.js';
 import { keyOrder } from '../../utils/made-place.js';
-import { studyTag } from '../../utils/bookmark-source.js';
+import { markSourceLabel } from '../../utils/note-source.js';
 import { dotLine } from '../../utils/dot-line.js';
-import { useCorporaVersion } from '../../hooks/use-store-version.js';
+import { useMarkedCorpora } from '../../hooks/use-journal-studies.js';
 import { foldLower } from '../../utils/fold-accents.js';
 import { Found, ListSearch, ListLine, ListNone, MADE_SORTS, MadeList, keepOrder, keptOrder, useListView, useMadeList } from '../components/LibraryList.jsx';
 import { Chip, EmptyState, Segmented, UiButton } from '../components/UiParts.jsx';
@@ -44,12 +44,12 @@ export function _collectMarks() {
       if (!g) {
         g = groups[gid] = {
           groupId: gid, kind: a.kind, color: a.color || 'yellow',
-          hlKey: hlKey, created: a.created || 0, updated: a.updated || a.created || 0,
+          created: a.created || 0, updated: a.updated || a.created || 0,
           segs: []
         };
       }
       g.segs.push({ key: hlKey, start: a.start || 0, text: a.text || '', created: a.created || 0 });
-      if ((a.created || 0) < g.created || g.created === 0) { g.created = a.created || 0; g.hlKey = hlKey; }
+      if ((a.created || 0) < g.created || g.created === 0) g.created = a.created || 0;
       if ((a.updated || a.created || 0) > g.updated) g.updated = a.updated || a.created || 0;
     }
   });
@@ -62,6 +62,7 @@ export function _collectMarks() {
       return (x.created - y.created) || (x.key === y.key ? x.start - y.start : keyOrder(x.key, y.key));
     });
     g.keys = g.segs.map(function(s) { return s.key; });
+    g.hlKey = g.keys[0];   // where its words begin: what a tap opens
     g.text = normalizeExcerptDisplay(g.segs.map(function(s) { return s.text; }).join(' ').replace(/\s+/g, ' ').trim());
     return g;
   });
@@ -80,8 +81,8 @@ export var KIND_NAME = { highlight: 'Highlighter', underline: 'Underline', squig
    underline or a squiggle under them), then "place · when". The whole row opens the place. */
 export function HighlightRow(props) {
   var m = props.mark;
-  var sourceLabel = props.source || ((typeof _bookmarkSourceLabel === 'function') ? _bookmarkSourceLabel(m.hlKey) + studyTag(m.hlKey) : m.hlKey);
-  var date = (typeof relativeDate === 'function') ? relativeDate(m.created || m.updated) : '';
+  var sourceLabel = props.source || markSourceLabel(m.keys || [m.hlKey], window._bookmarkSourceLabel);
+  var date = relativeDate(m.created || m.updated);
   var hex = _hlColorHex(m.color);
   // A line and a swatch read the theme's palette token (light: the hue at 3:1 on parchment), the hex its fallback.
   var line = _HL_COLOR_HEX[m.color] ? 'var(--hl-' + (m.color === 'cyan' ? 'teal' : m.color) + ', ' + hex + ')' : hex;
@@ -133,16 +134,16 @@ export function HighlightsScreen(props) {
   /* One walk of the store and one source label per mark per store version (sweep W69): a fresh
      _collectMarks() per render kept both memos below from ever holding, and the search and every
      row resolved each label again (a corpus or journal lookup). */
-  var corpora = useCorporaVersion();
+  var corpora = useMarkedCorpora();
   var marks = useMemo(_collectMarks, [annVer]);
   var sourceOf = useMemo(function() {
     var m = new Map();
     marks.forEach(function(mk) {
-      var t = (typeof _bookmarkSourceLabel === 'function') ? (_bookmarkSourceLabel(mk.hlKey) || '') + studyTag(mk.hlKey) : '';
+      var t = markSourceLabel(mk.keys, window._bookmarkSourceLabel);
       m.set(mk, { text: t, lower: foldLower(t + ' ' + (mk.text || '')) });
     });
     return m;
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- named again when the letters land (corpora)
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- named again when the letters or the studies land (corpora)
   }, [marks, corpora]);
 
   // Distinct colors present, in palette order — drives the filter dots.
@@ -167,7 +168,7 @@ export function HighlightsScreen(props) {
   var sorted = made.shown;
 
   function navigate(m) {
-    var ep = (typeof _bookmarkSourceEndpoint === 'function') ? _bookmarkSourceEndpoint(m.hlKey) : null;
+    var ep = _bookmarkSourceEndpoint(m.hlKey);
     if (ep && onNavigateToSource) onNavigateToSource(Object.assign({}, ep, { text: m.segs[0].text }), { sourceLetterTitle: 'Highlights' });
   }
 

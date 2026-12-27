@@ -39,12 +39,11 @@ import { canDrawInBackground } from './TabStage.jsx';
 import { TabsNavBtn } from './TabsNavBtn.jsx';
 import { UiButton } from './UiParts.jsx';
 import { UiIcon } from './UiIcon.jsx';
-import { appBars, drawPicture, readyPictures } from '../../utils/page-picture.js';
+import { appBars, countIn, drawPicture, readyPictures } from '../../utils/page-picture.js';
 import { createPressDrag, pickupBuzz } from '../../utils/press-drag.js';
-import { fits, loadPictures, pictureOf, sameStyles, subscribePictures, takeLive } from '../../utils/tab-pictures.js';
+import { fits, keepPicture, loadPictures, pictureOf, sameStyles, subscribePictures, takeLive } from '../../utils/tab-pictures.js';
 import { setTabsOpen, useTabsOpen } from '../../utils/tab-switcher-state.js';
 import { tabContentKey, tabLabel } from '../../utils/tabs.js';
-import { hideToast } from '../../utils/toast.js';
 import { byHand } from '../../utils/device-word.js';
 
 const EASE = 'cubic-bezier(0.22, 0.8, 0.24, 1)';
@@ -53,6 +52,8 @@ const OPEN_MS = 320; const GROW_MS = 270; const GLIDE_MS = 220; const GONE_MS = 
 export const HOLD_MS = 380;
 /** The longest a hero waits for the page beneath it. */
 const WAIT_MS = 4000;
+/** The window has its new size when it has kept it so long. */
+const TURN_MS = 150;
 /** A card's corner, in px (app.css .tab-tile-pic). */
 const CORNER = 14;
 
@@ -158,7 +159,11 @@ function Switcher({ tabs, activeTabIdx, look, actions }) {
         const box = pic(t.id); const host = /** @type {HTMLElement | null} */ (box && box.querySelector('.page-picture'));
         if (!box || !host) continue;
         // Undo brings a card back as a new one, still empty; and a card alone is wider than one of two.
-        if (had && had.p === want && had.host === host) { size(host, (box.clientWidth || 1) / want.w); continue; }
+        if (had && had.p === want && had.host === host) {
+          size(host, (box.clientWidth || 1) / want.w);
+          if (host.shadowRoot) countIn(host.shadowRoot, now.current.tabs.length);   // a tab closed since
+          continue;
+        }
         const mine = want ? { p: want, host } : null;
         drawn.set(t.id, mine);
         box.classList.toggle('has-picture', !!want);
@@ -195,7 +200,7 @@ function Switcher({ tabs, activeTabIdx, look, actions }) {
     });
   };
 
-  const gone = () => { hideToast('vot-toast-undo'); setTabsOpen(false); };
+  const gone = () => setTabsOpen(false);   // Undo of a closed tab stays its few seconds, on the page too
 
   /** Grow the card of tab `id` into the page and go there. @param {string} id @param {() => void} [change] what puts it on screen */
   const grow = (id, change) => {
@@ -270,9 +275,22 @@ function Switcher({ tabs, activeTabIdx, look, actions }) {
       stageLights(true, r);
       a.finished.then(() => afterPaint(() => { if (e.hero === h) { h.el.remove(); e.hero = null; } }), () => {});
     } else move(L, [{ opacity: 0 }, { opacity: 1 }], { duration: 160 }).finished.then(() => {}, () => {});
-    const size = () => { setGlass({ w: glassW(), h: glassH() }); e.drawn.clear(); requestAnimationFrame(e.paint); };
+    // The phone turned: the page lies anew, so it is taken again, and its new picture has TabStage draw the others anew.
+    // By the width alone: a keyboard up for a tab's name takes only height.
+    const again = () => { const { active: on, look: as } = now.current; const had = pictureOf(on); if (had && had.w !== glassW() && !e.busy) takeLive(on, as); };
+    /** @type {any} */ let turned = null;
+    // Turned back, every other card has its page as it lay before: TabStage draws one at a time, and among many tabs the last waits long.
+    /** @type {Map<string, any>} */ const lay = new Map();
+    const back = () => {
+      for (const t of now.current.tabs) {
+        const p = pictureOf(t); if (!p || p.w === glassW()) continue;
+        lay.set(p.w + t.id, p); const was = t === now.current.active ? null : lay.get(glassW() + t.id);
+        if (was && was.key === p.key) keepPicture(t, was, now.current.look);
+      }
+    };
+    const size = () => { setGlass({ w: glassW(), h: glassH() }); back(); e.drawn.clear(); requestAnimationFrame(e.paint); clearTimeout(turned); turned = setTimeout(() => whenPageStands(again), TURN_MS); };
     window.addEventListener('resize', size);
-    return () => { window.removeEventListener('resize', size); offPictures(); if (e.io) e.io.disconnect(); e.queue.clear(); press.current.destroy(); if (swipe.current) swipe.current.end(); };
+    return () => { clearTimeout(turned); window.removeEventListener('resize', size); offPictures(); if (e.io) e.io.disconnect(); e.queue.clear(); press.current.destroy(); if (swipe.current) swipe.current.end(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, as it opens; everything it reads is read through `now`
   }, []);
 
@@ -429,7 +447,7 @@ function Switcher({ tabs, activeTabIdx, look, actions }) {
 
   useModalRegistry({ id: 'tab-switcher', dismiss: leave, active: true });
 
-  const twice = tabs.length - new Set(tabs.map((t) => tabContentKey(t))).size;
+  const twice = tabs.length - new Set(tabs.map((t) => tabContentKey(t, true))).size;
   const loose = tabs.filter((t) => !t.pinned).length;
   const lone = tabs.length === 1;
   const blank = lone && (tabs[0].screen || 'home') === 'home' && !tabs[0].pinned && !tabs[0].customTitle;
@@ -441,7 +459,8 @@ function Switcher({ tabs, activeTabIdx, look, actions }) {
       <div className="top-nav top-nav-utility tab-switcher-bar">
         {utilityNav({ title: 'Tabs', titleId: 'tab-switcher-title', onBack: leave, backLabel: 'Back to ' + here })}
         <TabsNavBtn open onPress={leave} />
-        <BarMenu label="Tab options" onClick={() => setSheet({ kind: 'all' })} />
+        {blank ? <span className="bar-action" aria-hidden="true" style={{ visibility: 'hidden' }} />   /* the tabs button keeps its place */
+          : <BarMenu label="Tab options" onClick={() => setSheet({ kind: 'all' })} />}
       </div>
       <div className="tab-switcher-scroll" ref={scroller}>
         <ul className={'tab-grid' + (lone ? ' is-one' : '')} ref={grid}>
@@ -480,14 +499,15 @@ function Switcher({ tabs, activeTabIdx, look, actions }) {
       <div className="tab-switcher-foot">
         <UiButton kind="primary" icon="plus" className="tab-switcher-new" onClick={openNew}>New tab</UiButton>
       </div>
-      <Sheets sheet={sheet} setSheet={setSheet} tabs={tabs} actions={actions} twice={twice} loose={loose} close={close} note={note} />
+      <Sheets sheet={sheet} setSheet={setSheet} tabs={tabs} actions={actions} twice={twice} loose={loose} blank={blank} close={close} note={note} />
     </div>
   );
 }
 
 /** What the ⋯ of the bar and a held card offer.
- * @param {{ sheet: any, setSheet: (s: any) => void, tabs: any[], actions: any, twice: number, loose: number, close: (id: string) => void, note: () => void }} props */
-function Sheets({ sheet, setSheet, tabs, actions, twice, loose, close, note }) {
+ * @param {{ sheet: any, setSheet: (s: any) => void, tabs: any[], actions: any, twice: number, loose: number, blank: boolean, close: (id: string) => void, note: () => void }} props
+ *   blank  one tab, on Home, with neither pin nor name: closing it would put the same back */
+function Sheets({ sheet, setSheet, tabs, actions, twice, loose, blank, close, note }) {
   const [name, setName] = React.useState('');
   const i = sheet && sheet.id ? tabs.findIndex((t) => t.id === sheet.id) : -1;
   const t = i >= 0 ? tabs[i] : null;
@@ -509,7 +529,7 @@ function Sheets({ sheet, setSheet, tabs, actions, twice, loose, close, note }) {
     i > 0 && { id: 'up', icon: 'back', label: 'Move earlier', keepOpen: true, onSelect: () => shift(-1) },
     i >= 0 && i < tabs.length - 1 && { id: 'down', icon: 'chev', label: 'Move later', keepOpen: true, onSelect: () => shift(1) },
     others > 0 && { id: 'others', icon: 'x', label: others === 1 ? 'Close the other tab' : `Close the ${others} other tabs`, onSelect: () => { note(); actions.closeOtherTabs(i); } },
-    { id: 'close', icon: 'trash', label: 'Close this tab', onSelect: () => close(sheet.id) },
+    !blank && { id: 'close', icon: 'trash', label: 'Close this tab', onSelect: () => close(sheet.id) },
   ].filter(Boolean);
   return (
     <>

@@ -26,7 +26,7 @@
      when its number was selected;
    - a letter's paragraphs a blank line apart, a poem's lines (<div> or <br>)
      and a paragraph that is its page's next line (.is-tight) a line apart;
-     footnote digits and note / link / bookmark icons left out
+     footnote digits and note / link icons left out
      (ANNOTATION_CHROME, the one list the annotation recorder uses);
    - only the reading blocks, and the words with no key that stand before
      them (UNKEYED): the hero, headings, ornaments and nav cards a

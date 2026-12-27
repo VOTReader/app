@@ -59,4 +59,8 @@ describe('a phone on its side (lw-ui-17)', () => {
     // 800 px high upright phones, and the 760 px rule for short PC windows, keep the pinned dock
     expect(/max-height:\s*500px/.test('@media (max-height: 760px)')).toBe(false);
   });
+  it('a chart fits its viewer: the stage is one cell of its own size, so the picture\'s 100% has a height to be a part of', () => {
+    // 844x390: the stage was 189 px high and the chart 586, cut off, and at its whole size a chart does not move
+    expect(rule('.ans-zoom', RAW.slice(RAW.indexOf('.ans-sheet.is-viewer{')))).toMatch(/grid-template:\s*minmax\(0,\s*1fr\)\s*\/\s*minmax\(0,\s*1fr\)/);
+  });
 });

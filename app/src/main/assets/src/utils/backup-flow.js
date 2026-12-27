@@ -27,6 +27,7 @@ import { isSkippedWithSource } from './backup-related.js';
 import { mergeBackup, backupStoresOf } from './backup-merge.js';
 import { beginRestoreUndo, endRestoreUndo, MERGE_RESULT_KEY, MERGE_UNDO_DB, REPLACE_UNDO_LS_KEYS } from './merge-undo.js';
 import { deviceCopy } from './device-word.js';
+import { pagesMarked } from './hl-keys.js';
 import { RESTORE_INFLIGHT_KEY, newRestoreMarker } from './restore-marker.js';
 
 /** The reader's own calendar date, YYYY-MM-DD, for backup file names. toISOString
@@ -91,6 +92,10 @@ const IMPORT_TOO_LARGE_TEXT = 'That file is too large (over 50 MB). A VOTReader 
 // fresh download (it lands after the rename, later under load). The bytes are fine; reading
 // again works. Never call that file corrupt.
 const BACKUP_DAMAGED_TEXT = 'Couldn’t read this backup: the file is damaged or not complete. Try another copy.';
+const NOT_BACKUP_TEXT = 'This file isn’t a VOTReader backup. Pick another one.';
+/** A picked file no JSON came out of: a backup begins with "{", or with zeros where a copy failed. A photo, or the app's own
+ *  notes saved as text, is no backup, and "damaged" told its reader his backup was. @param {string} text @param {string} [name] */
+const unparsedText = (text, name) => (/^$|^\s*[{\0]/.test(text) || /\.votbak$/i.test(name || '') ? BACKUP_DAMAGED_TEXT : NOT_BACKUP_TEXT);
 const FILE_CHANGED_TEXT = 'Couldn’t read this file. It may have changed or moved. Pick it again.';
 /** @param {any} e  @param {string} fallback */
 const unreadableOr = (e, fallback) => (e && e.name === 'NotReadableError' ? FILE_CHANGED_TEXT : fallback);
@@ -345,7 +350,7 @@ export function createBackupFlow(ctx) {
   // bundle-b global (utils/import-validators.js).
   const _envelopeRefusal = (parsed) => ((typeof isNewerBackup === 'function' && isNewerBackup(parsed))
     ? 'This backup was made by a newer version of VOTReader. Update the app, then try again.'
-    : 'This file isn’t a VOTReader backup. Pick another one.');
+    : NOT_BACKUP_TEXT);
   // SEC1: route through textContent (opts.text), NOT innerHTML. Every caller here
   // passes a runtime-built status string (e.g. 'Import failed: ' + err.message,
   // 'could not read: ' + built.problems.join(', ')). None is trusted static markup,
@@ -774,7 +779,7 @@ export function createBackupFlow(ctx) {
           if (parsed.stores && typeof parsed.stores === 'object') {
             const annData = parsed.stores['vot-annotations'];
             const annKeys = annData && typeof annData === 'object' ? Object.keys(annData).length : 0;
-            const bkms = Array.isArray(parsed.stores['vot-bookmarks']) ? parsed.stores['vot-bookmarks'].length : 0;
+            const bkms = pagesMarked(parsed.stores['vot-bookmarks']).size;
             const jrn = parsed.stores['vot-journal'] && Array.isArray(parsed.stores['vot-journal'].list)
               ? parsed.stores['vot-journal'].list.length : 0;
             if (annKeys) summaryParts.push(`${annKeys} marked passages`);
@@ -1211,7 +1216,8 @@ export function createBackupFlow(ctx) {
       }), () => read.integrity, file);
     };
 
-    const _doImport = async (jsonText) => {
+    /** @param {string} jsonText @param {string} [name] */
+    const _doImport = async (jsonText, name) => {
       try {
         const parsed = JSON.parse(jsonText);
         const envelopeErrors = validateImportEnvelope(parsed, { json: true });
@@ -1237,7 +1243,7 @@ export function createBackupFlow(ctx) {
         // show the same generic message the other corrupt-file paths use.
         backupWarn('import failed', err);
         hideToast(_TOAST_ID);
-        _showToast(BACKUP_DAMAGED_TEXT);
+        _showToast(unparsedText(jsonText, name));
       }
     };
     // Android v3 streaming import via the native chunked bridge. Native sniffs
@@ -1283,7 +1289,7 @@ export function createBackupFlow(ctx) {
       }
       if (sniff.kind !== 'v3') {
         try { PlatformBridge.v3ImportClose(); } catch (_e) { /* best-effort */ }
-        _showToast('This file isn’t a VOTReader backup. Pick another one.');
+        _showToast(NOT_BACKUP_TEXT);
         return;
       }
       // 3. Parse + validate the v3 manifest.
@@ -1363,7 +1369,7 @@ export function createBackupFlow(ctx) {
             _showToast(IMPORT_TOO_LARGE_TEXT);
             return;
           }
-          await _doImport(await file.text());
+          await _doImport(await file.text(), /** @type {any} */ (file).name);
         }
       } catch (e) {
         // SEC2: log for diagnostics; show a generic message, never the raw
@@ -1432,12 +1438,12 @@ export function createBackupFlow(ctx) {
           if (sniff.kind === 'legacy') {
             let parsed;
             try { parsed = JSON.parse(sniff.json); }
-            catch (e) { backupWarn('verify legacy parse failed', e); _verifyFail(BACKUP_DAMAGED_TEXT); return; }
+            catch (e) { backupWarn('verify legacy parse failed', e); _verifyFail(unparsedText(sniff.json)); return; }
             if (!_checkEnvelope(parsed, true)) return;
             _report(parsed, 'absent', 'legacy');
             return;
           }
-          if (sniff.kind !== 'v3') { _verifyFail('This file isn’t a VOTReader backup. Pick another one.'); return; }
+          if (sniff.kind !== 'v3') { _verifyFail(NOT_BACKUP_TEXT); return; }
           let manifest;
           try { manifest = JSON.parse(sniff.manifestJson); }
           catch (e) { backupWarn('verify manifest parse failed', e); _verifyFail(BACKUP_DAMAGED_TEXT); return; }
@@ -1493,9 +1499,10 @@ export function createBackupFlow(ctx) {
           });
         } else {
           if (file.size > IMPORT_MAX_BYTES) { _verifyFail(VERIFY_TOO_LARGE_TEXT); return; }
+          const text = await file.text();
           let parsed;
-          try { parsed = JSON.parse(await file.text()); }
-          catch (e) { backupWarn('verify legacy parse failed', e); _verifyFail(unreadableOr(e, BACKUP_DAMAGED_TEXT)); return; }
+          try { parsed = JSON.parse(text); }
+          catch (e) { backupWarn('verify legacy parse failed', e); _verifyFail(unparsedText(text, /** @type {any} */ (file).name)); return; }
           if (!_checkEnvelope(parsed, true)) return;
           _report(parsed, 'absent', 'legacy');
         }

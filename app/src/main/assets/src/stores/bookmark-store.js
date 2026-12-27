@@ -1,60 +1,63 @@
 /* ═══════════════════════════════════════════════════════════════
-   BOOKMARK STORE — saved passage anchors
+   BOOKMARK STORE — the letters and chapters a reader marked
    ═══════════════════════════════════════════════════════════════
    Bundled into bundle-b via _entry-b.js.
    Depends on: CachedStore (defined earlier in the main script block).
 
+   A bookmark is a whole page: a letter, an entry, a chapter, a study
+   chapter, an answers page (Corbin 2026-12-26). It was a line or a
+   paragraph of one until then, and a page could hold several. What was
+   saved is not rewritten: another device may still run an older version,
+   and a journal card names a record by its id. The records stay as they
+   were made, and the store shows the ones of a page as one bookmark.
+
+     all, count, get, ofPage   the bookmarks, one for each page
+     own                       one record as it is stored, for a journal card
+     update, remove            a bookmark: every record of its page
+     records                   what is stored, for what carries or moves
+                               it (backup, a mark that follows its text);
+                               only this may go back in through replaceAll
+
    Data model:
      vot-bookmarks: Array<{
        id:      string,    // bkmId()
-       hlKey:   string,    // container hlKey, with optional ":start-end" suffix
-       label:   string,    // user-provided OR auto-derived from selection text
-       thought: string,    // optional free-text — the user's reason WHY they
-                           //   bookmarked this passage. Empty by default;
-                           //   editable from the BookmarkPopover and
-                           //   BookmarksScreen rows. Deliberately not called
-                           //   "note" — notes are a separate feature.
-       text?:   string,    // the words a ranged bookmark was made on, in
-                           //   hlDisplayText's form (W48, 2026-10-13; older
-                           //   records have none): its icon follows them
-                           //   when text in front of it is edited.
-                           //   A place (feat-audit 2, 11-28: the top bar's
-                           //   bookmark on a paragraph key) keeps its
-                           //   paragraph's opening words here: the
-                           //   "Opens at '...'" line. Read only for ranged
-                           //   keys by the icon re-finder.
+       hlKey:   string,    // the page's key ("letter:the-wide-path",
+                           //   "bible:genesis:1"); before 2026-12-26 also
+                           //   a block of it, with an optional range
+                           //   ("letter:the-wide-path:2:10-40")
+       label:   string,    // the page's title, or the name the reader gave it
+       named?:  true,      // he gave it since 2026-12-26: no guess is made whether it is a name (_bookmarkWords)
+       thought: string,    // what he wrote on it, until 2026-07-12
+       text?:   string,    // the words of the line or paragraph it was made on
+                           //   (2026-10-13 to 2026-12-26)
        created: number,    // Date.now() at creation
        updated: number     // Date.now() at last edit
      }>
-
-   Schema notes:
-     - hlKey follows the same convention as LinkStore endpoint keys:
-         "letter:the-wide-path:2"             (whole block)
-         "letter:the-wide-path:2:10-40"       (selection range within block)
-         "bible:genesis:1:3"                  (verse)
-         "wtlb:matters-of-the-heart:0:5-20"   (range within WTLB paragraph)
-     - Tags are deliberately out of scope for this version. The schema
-       is tag-free so tags can be added as an additive follow-up.
-     - label is required — on creation, auto-derive from snapped selection
-       text if the user doesn't provide one.
 ═══════════════════════════════════════════════════════════════ */
 
 import { CachedStore, extendStore } from './cached-store.js';
 import { mergeArrayStore } from './store-merge.js';
 import { recordsAtOrBelow } from './key-prefix-index.js';
+import { pageKeyOf, pagesMarked } from '../utils/hl-keys.js';
 
 /**
- * A bookmark record — see the file header schema for field semantics.
+ * A record as it is stored — see the file header.
  *
  * @typedef {{
  *   id: string,
  *   hlKey: string,
  *   label: string,
+ *   named?: boolean,
  *   thought?: string,
  *   text?: string,
  *   created: number,
  *   updated: number
  * }} Bookmark
+ *
+ * A page's bookmark: the newest record's id and dates, the page's key, the name to show, what the reader wrote, its records,
+ * and the places on the page they were made on (newest first; it opens at the first, so nobody loses where he was).
+ * @typedef {{ id: string, hlKey: string, label: string, thought: string, created: number, updated: number, ids: string[],
+ *   places: { key: string, text: string, name: string }[] }} PageBookmark
  */
 
 /**
@@ -67,85 +70,80 @@ import { recordsAtOrBelow } from './key-prefix-index.js';
 export function bkmId() { return 'bkm_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6); }
 
 /**
- * W10: what add() accepts (an id and a hlKey), with the hlKey a string the
- * lookups can split. An import arrived unchecked, and one null or hlKey-less
- * entry made getForKey throw while a letter, chapter, study or WTLB screen
- * rendered; the lookups step over any such entry an earlier import stored.
+ * The page a record is on. W10: an import arrived unchecked, and one null or
+ * hlKey-less entry made a lookup throw while a letter, chapter, study or WTLB
+ * screen rendered; such an entry is on no page, and the lookups step over it.
  * @param {any} b
- * @returns {boolean}
  */
-function _isBookmark(b) {
-  return !!b && typeof b === 'object' && !!b.id && typeof b.hlKey === 'string' && b.hlKey !== '';
+const _pageKeys = (b) => [...pagesMarked([b])];
+/** @param {any} b */
+const _stamp = (b) => b.updated || b.created || 0;
+
+/**
+ * The records of one page as its one bookmark. Its name and words are read out of them in bundle-d (utils/bookmark-source.js).
+ * @param {any[]} recs
+ * @returns {PageBookmark}
+ */
+function _asOne(recs) {
+  const by = recs.slice().sort((a, b) => _stamp(b) - _stamp(a)), last = by[0], hlKey = pageKeyOf(last.hlKey);
+  const said = typeof _bookmarkWords === 'function' ? _bookmarkWords(by, hlKey) : last;
+  return {
+    id: last.id, hlKey, label: said.label || 'Bookmark', thought: said.thought || '', places: said.places || [],
+    created: last.created, updated: last.updated, ids: recs.map((b) => b.id),
+  };
 }
 
-
-/** A bookmark's key; none for a malformed record (it never matches a prefix). @param {any} b */
-function _bookmarkKeys(b) { return _isBookmark(b) ? [b.hlKey] : []; }
 export const BookmarkStore = extendStore(
   CachedStore('vot-bookmarks', /** @type {Bookmark[]} */ ([]), { idb: true, crossTabMerge: mergeArrayStore }),
   {
     /**
-     * Look up a bookmark by id.
+     * What is stored, the live list (mutation through it persists on _save()).
+     * @returns {Bookmark[]}
+     */
+    records() { return this._load(); },
+
+    /**
+     * The page's bookmark, whatever on the page the key names. Answered from an index
+     * rebuilt once per store version (key-prefix-index.js).
+     * @param {string} key
+     * @returns {PageBookmark | null}
+     */
+    ofPage(key) {
+      const recs = recordsAtOrBelow(this, _pageKeys, pageKeyOf(key));
+      return recs.length ? _asOne(recs) : null;
+    },
+
+    /**
+     * The bookmark a record belongs to.
+     * @param {string} id
+     * @returns {PageBookmark | null}
+     */
+    get(id) {
+      const b = this._load().find((r) => r && r.id === id);
+      return b && b.hlKey ? this.ofPage(b.hlKey) : null;
+    },
+
+    /**
+     * One record as it is stored, not the page's others with it: a journal card names one, and reads as it was written.
      * @param {string} id
      * @returns {Bookmark | null}
      */
-    get(id) {
-      return this._load().find(function(b) { return !!b && b.id === id; }) || null;
-    },
+    own(id) { return this._load().find((r) => r && r.id === id) || null; },
 
     /**
-     * The full bookmark list (mutation through it persists on _save()).
-     * @returns {Bookmark[]}
+     * Every bookmark, one for each page, in the order the pages were first marked.
+     * @returns {PageBookmark[]}
      */
-    all() { return this._load(); },
+    all() { return [...pagesMarked(this._load())].map((k) => /** @type {PageBookmark} */ (this.ofPage(k))); },
 
     /**
-     * Total bookmark count.
+     * How many pages have a bookmark.
      * @returns {number}
      */
-    count() { return this._load().length; },
+    count() { return pagesMarked(this._load()).size; },
 
     /**
-     * Get all bookmarks whose hlKey exactly matches `key`, OR is `key`
-     * plus a `:start-end` selection range — that second branch lets a
-     * verse-level key match a bookmark stored on part of the verse. Only
-     * a range is stripped: a bare verse or paragraph key ("bible:genesis:1:3",
-     * stored when a selection spans two blocks) is NOT a match for its
-     * chapter key ("bible:genesis:1"), or the chapter header button
-     * (ChapterBookmarkBtn) lit up for it and opened its popover (sweep v101).
-     * @param {string} key
-     * @returns {Bookmark[]}
-     */
-    getForKey(key) {
-      return this._load().filter(function(b) {
-        if (!_isBookmark(b)) return false;
-        var k = b.hlKey;
-        return k === key || (k.indexOf(key + ':') === 0 && /^\d+-\d+$/.test(k.slice(key.length + 1)));
-      });
-    },
-
-    /**
-     * Get all bookmarks whose hlKey shares a block-level prefix with
-     * `prefix`, OR whose stored key is itself a prefix of `prefix`.
-     * Mirrors the LinkStore.getForKeyPrefix() convention used by inline
-     * icon scanners.
-     * @param {string} prefix
-     * @returns {Bookmark[]}
-     */
-    getForKeyPrefix(prefix) {
-      // Exact key or a DESCENDANT (finer) key only. The old reverse branch
-      // (stored key coarser than the query) made one chapter-level bookmark
-      // match every verse container beneath it, flooding the reading view
-      // with a flag icon per verse (owner report 2026-08-09). Coarse
-      // bookmarks surface at their own level: the chapter header button
-      // (getForKey) and the chapter index indicator. Answered from an index
-      // rebuilt once per store version (key-prefix-index.js): the reading
-      // view asks once per paragraph on every page turn (sweep W69).
-      return recordsAtOrBelow(this, _bookmarkKeys, prefix);
-    },
-
-    /**
-     * Append a bookmark. No-op when bookmark is null or missing id/hlKey.
+     * Append a record. No-op when bookmark is null or missing id/hlKey.
      * Stamps created/updated if absent.
      * @param {Bookmark | null | undefined} bookmark
      * @returns {void}
@@ -164,38 +162,62 @@ export const BookmarkStore = extendStore(
     },
 
     /**
-     * Patch an existing bookmark — typically used to update label/thought.
-     * No-op when id is unknown. A bookmark moved to another place is dated now; a new name or thought
-     * keeps its date and its place in the list (the stamp moves 1 ms, to win the save-time merge).
-     * @param {string} id
+     * Name a bookmark: every record of its page takes the patch, so an older version on another device shows it too.
+     * No-op when id is unknown. It keeps its date and its place in the list (the stamp moves 1 ms, to win the
+     * save-time merge).
+     * @param {string} id  any of its records'
      * @param {Partial<Bookmark>} patch
+     * @param {Map<string, Bookmark>} [was]  filled with the records as they were: in the queue too, whenever that is played
+     * @returns {() => void}  gives each record its own name back
+     */
+    update(id, patch, was = new Map()) {
+      const bkm = this._shouldDefer('update', id, patch, was) ? null : this.get(id);
+      if (bkm) {
+        this._cache = this._load().map((b) => {
+          if (!b || !bkm.ids.includes(b.id)) return b;
+          was.set(b.id, b);
+          return { ...b, ...patch, ...(patch.label && { named: true }), updated: _stamp(b) + 1 };
+        });
+        this._save();
+        this._bump();
+      }
+      return () => this.nameBack(was);
+    },
+
+    /**
+     * The names records had, given back: one typed into an open sheet is written while it is typed (use-kept-name.js).
+     * @param {Map<string, Bookmark>} was  the records as they were, by id
      * @returns {void}
      */
-    update(id, patch) {
-      if (this._shouldDefer('update', id, patch)) return;
-      var data = this._load();
-      var idx = data.findIndex(function(b) { return !!b && b.id === id; });
-      if (idx < 0) return;
-      var was = data[idx];
-      data[idx] = Object.assign({}, was, patch, { updated: patch && patch.hlKey ? Date.now() : (was.updated || was.created || 0) + 1 });
+    nameBack(was) {
+      if (this._shouldDefer('nameBack', was)) return;
+      this._cache = this._load().map((b) => {
+        const old = /** @type {any} */ (b && was.get(b.id));
+        if (!old) return b;
+        const rec = /** @type {any} */ ({ ...b, updated: _stamp(b) + 1 });
+        for (const k of ['label', 'named']) { if (k in old) rec[k] = old[k]; else delete rec[k]; }
+        return rec;
+      });
       this._save();
       this._bump();
     },
 
     /**
-     * Delete a bookmark by id. Idempotent.
-     * @param {string} id
+     * Delete a bookmark: every record of its page. Idempotent.
+     * @param {string} id  any of its records'
      * @returns {void}
      */
     remove(id) {
       if (this._shouldDefer('remove', id)) return;
-      this._cache = this._load().filter(function(b) { return !b || b.id !== id; });
+      const bkm = this.get(id);
+      if (!bkm) return;
+      this._cache = this._load().filter((b) => !b || !bkm.ids.includes(b.id));
       this._save();
       this._bump();
     },
 
     /**
-     * Put a deleted bookmark back, the same record at its old index (0610: Undo after a delete).
+     * Put a deleted record back at its old index (0610: Undo after a delete).
      * No-op when the record is invalid or its id is already in the list.
      * @param {Bookmark | null | undefined} bookmark
      * @param {number} index
@@ -213,13 +235,13 @@ export const BookmarkStore = extendStore(
     },
 
     /**
-     * Replace the entire bookmark list (W2.6 import path).
+     * Replace the stored records (W2.6 import path).
      * @param {Bookmark[] | null | undefined} data
      * @returns {void}
      */
     replaceAll(data) {
       if (this._shouldDefer('replaceAll', data)) return;
-      this._cache = Array.isArray(data) ? data.filter(_isBookmark) : [];
+      this._cache = Array.isArray(data) ? data.filter((b) => _pageKeys(b).length) : [];
       this._save();
       this._bump();
     }

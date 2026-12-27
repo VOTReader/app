@@ -45,13 +45,15 @@
 
 import { ConnectionRow } from './connection-row.jsx';
 import {
-  connectionTitle, connectionMeta, sheetEyebrow, plural, openInReaderLabel, endsOf, goToVerseLabel,
+  connectionTitle, connectionMeta, sheetEyebrow, plural, openInReaderLabel, goToVerseLabel,
 } from '../../utils/scripture-web/describe.js';
 import {
-  verseText, connectionModel, verseModel, threadsFrom, letterPassages, letterRows, myThreadModel, chapterCited,
+  passageText, connectionModel, verseModel, threadsFrom, letterPassages, letterRows, myThreadModel, chapterCited,
 } from '../../utils/scripture-web/panel-model.js';
 import { windowCorpus } from '../../utils/scripture-web/vot-citations.js';
 import { litKeyOf } from '../../utils/scripture-web/focus-state.js';
+import { useCutText } from '../../hooks/use-cut-text.js';
+import { threadsKept } from '../../utils/scripture-web/pick.js';
 import { scrollBehavior } from '../../utils/reduced-motion.js';
 import { visitedOf } from './use-journey.js';
 import { showsStop } from './use-web-selection.js';
@@ -253,26 +255,12 @@ function VerseCard({ block, onOpen, onGo, named = true }) {
 }
 
 /**
- * A citing passage's quote: two lines (r2-02), then "more" when the clamp cuts it. w4: "more" asked
- * the text's length (QUOTE_LONG) and not the clamp, so on a phone, where two lines hold about 100
- * characters, a 150-character quote was cut with no way to read the rest. Where there is layout
- * the clamp is measured (and again when the panel's width or the Text Size moves it); the length
- * stands in only where nothing is laid out.
+ * A citing passage's quote: two lines (r2-02), then "more" when the clamp cuts it (use-cut-text.js; w4: by its length alone a
+ * 150-character quote was cut on a phone with no way to read the rest).
  */
 function Quote({ text, title, children }) {
   const [open, setOpen] = useKept('quote ' + title, false);
-  const ref = React.useRef(/** @type {HTMLParagraphElement | null} */ (null));
-  const [cut, setCut] = React.useState(text.length > QUOTE_LONG);
-  React.useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el || open) return undefined;
-    const measure = () => { if (el.clientHeight > 0) setCut(el.scrollHeight > el.clientHeight + 1); };
-    measure();
-    if (typeof ResizeObserver !== 'function') return undefined;
-    const ro = new ResizeObserver(measure);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, [text, open]);
+  const [ref, cut] = useCutText(text, open, QUOTE_LONG);
   const long = cut || open;
   return (
     <React.Fragment>
@@ -361,17 +349,18 @@ function CitedSection({ g, cited, showCites, startOpen, onOpen, openPanel, onRet
  *   followRow: (row: any) => void, zoomTo: (chapterIndex: number) => void,
  *   onOpen: (endpoint: any) => void, lightThreads: (ids: ArrayLike<number> | null) => void,
  *   row?: number, onRow?: (index: number) => void, onHint?: (index: number) => void, onSeen?: (threads: number[]) => void,
- *   pathStop?: number, onStop?: (id: number) => void, onPath?: (id: number) => void,
+ *   pathStop?: number, onStop?: (id: number) => void, onPath?: (id: number) => void, masks?: any,
  * }} props
  *   way: the cards on the way here (cardOnWay), the screen's, since the panel goes while it crosses to the other web;
  *   row, onRow: the connected verse open under a list's head, by its thread (-1: none); onHint: the row
- *   the pointer is on; pathStop, onStop: the stop open in the path's list; onPath: take a path up again
+ *   the pointer is on; pathStop, onStop: the stop open in the path's list; onPath: take a path up again;
+ *   masks: the filters in force (web-filters.jsx), null for none
  */
 export function WebPanel(props) {
   const {
     graph: g, mode: webMode, density, translation, compact = false, listOpen, listItems, lensOn, detail, way,
     journey, onClose, onChoose, openPanel, followThread, followRow, zoomTo, onOpen, lightThreads,
-    row = -1, onRow = () => {}, onHint, onSeen, pathStop = -1, onStop = () => {}, onPath = () => {},
+    row = -1, onRow = () => {}, onHint, onSeen, pathStop = -1, onStop = () => {}, onPath = () => {}, masks = null,
   } = props;
   const mode = listOpen ? 'list' : modeOfDetail(detail);
   const key = subjectKey(mode, detail);
@@ -442,16 +431,16 @@ export function WebPanel(props) {
   // mode, so typed loosely here; panel-model.js types each)
   const model = /** @type {any} */ (React.useMemo(() => {
     if (!g || !detail || mode === 'list' || mode === 'path') return null;
-    const opts = { density, translation, corpus: corpusNow() };
+    const opts = { translation, corpus: corpusNow() };
     if (mode === 'connection') return connectionModel(g, detail, opts);
     if (mode === 'verse') return verseModel(g, detail.verse, Object.assign(opts, { verseEnd: detail.verseEnd }));
-    if (mode === 'group') return { threads: threadsFrom(g, detail.lo, detail.hi, density) };
+    if (mode === 'group') return { threads: threadsFrom(g, detail.lo, detail.hi) };
     if (mode === 'letter') return { rows: letterRows(g, detail.letterKey, translation) };
     if (mode === 'myweb') return myThreadModel(g, detail, opts);
     if (mode === 'shelf') return { cited: detail.chapterIndex >= 0 ? chapterCited(g, detail.shelf, opts.corpus) : [] };
     return null;
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the versions are the trigger: the model reads globals they fill
-  }, [g, detail, mode, density, translation, bibleV, votV, studiesV]));
+  }, [g, detail, mode, translation, bibleV, votV, studiesV]));
   const cited = model && model.cited ? model.cited : [];
   const wantStudies = cited.some((c) => c.collection === 'studies' && !c.excerpt);
   React.useEffect(() => {
@@ -467,12 +456,28 @@ export function WebPanel(props) {
   const retryStudies = studiesFailed && wantStudies
     ? () => { setStudiesFailed(false); setStudiesTry((n) => n + 1); } : null;
 
+  // of a verse's or a chapter's threads, those the filters leave, and always the one the reader came along;
+  // "Show all" lists the rest with them, until the filters change
+  const before = atHere && here.parent >= 0 ? journey.trail.stops.find((/** @type {any} */ x) => x.id === here.parent) : null;
+  const cameFrom = before ? before.verse : -1;
+  const under = density + (masks ? masks.serial : '');
+  const [, redraw] = React.useState(0);
+  const threads = model && model.threads;
+  const kept = React.useMemo(() => {
+    if (!threads) return null;
+    const ids = new Set(threadsKept(g, threads.ids, density, masks));
+    const rows = threads.rows.filter((/** @type {any} */ r) => ids.has(r.index) || r.otherVerse === cameFrom);
+    return rows.length < threads.rows.length ? { rows, ids: rows.map((/** @type {any} */ r) => r.index) } : threads;
+  }, [g, threads, density, masks, cameFrom]);
+  const shows = place.all === under ? threads : kept;
   // the lit set this mode keeps: every thread it lists, so what is written beside the web is what is
-  // gold on it
+  // gold on it. A prophecy's is its own line's id, for the thread between its verses may be filtered out
+  const lineOf = (/** @type {any} */ r) => (r.prophecyIndex >= 0 ? g.count + r.prophecyIndex : r.index);
   const listed = React.useMemo(() => {
-    return mode === 'list' && webMode !== 'personal' ? listItems.filter((r) => r.kind === 'arc' && r.index >= 0).map((r) => r.index) : null;
+    return mode === 'list' && webMode !== 'personal' ? listItems.filter((r) => r.kind === 'arc').map(lineOf) : null;
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- lineOf reads g alone, and listItems follow it
   }, [mode, listItems, webMode]);
-  const base = model && model.threads ? model.threads.ids : listed;
+  const base = shows ? shows.ids : listed;
   const light = React.useCallback((/** @type {ArrayLike<number> | null} */ ids) => {
     if (webMode === 'personal' || typeof lightThreads !== 'function') return;
     lightThreads(ids && ids.length ? ids : base);
@@ -484,8 +489,10 @@ export function WebPanel(props) {
   React.useEffect(() => {
     if ((mode !== 'verse' && mode !== 'group' && mode !== 'list') || webMode === 'personal' || typeof lightThreads !== 'function') return;
     lightThreads(base);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- baseKey is base's content: the trigger
-  }, [mode, baseKey, webMode, lightThreads]);
+    // the row that was open went with the filter
+    if (row >= 0 && shows && !shows.ids.includes(row)) onRow(-1);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- baseKey is base's content: the trigger, and a new choice, which lit its own
+  }, [mode, baseKey, webMode, lightThreads, detail]);
   // WA6 (w-list): My Web's list keeps the reader's links and Timothy's notes apart; it opens on Yours when there
   // are any (null: not chosen yet)
   const [mineSide, setMineSide] = React.useState(/** @type {string | null} */ (null));
@@ -497,12 +504,12 @@ export function WebPanel(props) {
 
   /** Whether a connected verse is one the reader has stood on: where they came from, or on their path. */
   const visited = webMode !== 'personal' && journey && journey.trail ? visitedOf(journey.trail) : null;
-  const before = atHere && here.parent >= 0 ? journey.trail.stops.find((/** @type {any} */ x) => x.id === here.parent) : null;
   const noteOf = (/** @type {any} */ r) => [r.prophecy ? 'prophecy fulfilled' : '',
-    before && before.verse === r.otherVerse ? 'you came from here' : visited && visited.has(r.otherVerse) ? 'on your path' : ''].filter(Boolean).join(' · ');
+    cameFrom === r.otherVerse ? 'you came from here' : visited && visited.has(r.otherVerse) ? 'on your path' : ''].filter(Boolean).join(' · ');
   const connected = (/** @type {boolean} */ from) => (
-    <VerseList key={key} g={g} rows={model.threads.rows} translation={translation} openRow={row} onRow={onRow} onGo={followRow}
-      onOpen={onOpen} onLight={onHint} onSeen={onSeen} noteOf={noteOf} from={from} empty="No connections here with these filters." />
+    <VerseList key={key} g={g} rows={shows.rows} of={threads.rows.length} translation={translation} openRow={row} onRow={onRow} onGo={followRow}
+      onOpen={onOpen} onLight={onHint} onSeen={onSeen} noteOf={noteOf} from={from}
+      onAll={kept === threads ? null : () => { place.all = place.all === under ? '' : under; redraw((n) => n + 1); }} />
   );
 
   // a thread's far end in its own words, so threads tell apart by more than a reference (ideas audit
@@ -510,9 +517,9 @@ export function WebPanel(props) {
   const quoteOf = (/** @type {any} */ c, /** @type {number} */ home) => {
     if (c.kind !== 'arc') return '';
     const near = (/** @type {number} */ v) => home >= 0 && g.chapterOfVerse[v] === home;
-    const end = near(c.from) && !near(c.to) ? c.b : near(c.to) && !near(c.from) ? c.a : endsOf(c)[1];
+    const far = near(c.from) && !near(c.to) ? c.to : near(c.to) && !near(c.from) ? c.from : Math.max(c.from, c.to);
     // WA5 (w-pick): the words alone, in italics; the row's title already names both ends
-    return verseText(end, translation) || '';
+    return passageText(g, far, (far === c.to ? c.b : c.a).end, translation);
   };
 
   // where lines crowd, the others the tap could have meant are under the one it opened, so no question
@@ -523,8 +530,8 @@ export function WebPanel(props) {
     <Section title={also.length === 1 ? '1 more thread here' : also.length + ' more threads here'} className="sw-sec-plain">
       <ul className="sw-rows sw-choice-list">
         {also.map((/** @type {any} */ c) => (
-          <ConnectionRow key={c.kind + c.index} title={connectionTitle(c)} quote={quoteOf(c, -1)} mainClass="sw-choice-row"
-            onMain={() => among(c)} onLight={(on) => light(on ? [c.index] : null)} />
+          <ConnectionRow key={c.kind + lineOf(c)} title={connectionTitle(c)} text={connectionMeta(c)} quote={quoteOf(c, -1)} mainClass="sw-choice-row"
+            onMain={() => among(c)} onLight={(on) => light(on ? [lineOf(c)] : null)} />
         ))}
       </ul>
     </Section>
@@ -576,7 +583,7 @@ export function WebPanel(props) {
                 {rest.map((item, i) => (
                   <ConnectionRow key={i} title={connectionTitle(item)} text={connectionMeta(item)} mainClass="sw-choice-row"
                     quote={quoteOf(item, chapter ? chapter.chapterIndex : -1)} onMain={() => onChoose(item)}
-                    onLight={item.kind === 'arc' ? (on) => light(on ? [item.index] : null) : undefined} />
+                    onLight={item.kind === 'arc' ? (on) => light(on ? [lineOf(item)] : null) : undefined} />
                 ))}
               </ul>
             ) : <div className="sw-list-empty">{(chapter || span).filtered ? 'Nothing in view passes your filters.' : 'No connections in view.'}</div>}
@@ -605,9 +612,8 @@ export function WebPanel(props) {
           {rows.length ? (
             <ul className="sw-rows sw-choice-list">
               {rows.map((item, i) => (
-                <ConnectionRow key={i} title={connectionTitle(item)}
-                  text={item.kind === 'underlay' ? item.volume || connectionMeta(item) : connectionMeta(item)}
-                  mainClass="sw-choice-row" onMain={() => onChoose(item)} />
+                <ConnectionRow key={i} title={connectionTitle(item)} text={connectionMeta(item)} mainClass="sw-choice-row"
+                  onMain={() => onChoose(item)} />
               ))}
             </ul>
           ) : <div className="sw-list-empty">You have no links on the web yet.</div>}
@@ -640,10 +646,10 @@ export function WebPanel(props) {
           <p className={'sw-verse-text' + (model.text ? '' : ' is-pending')}>{model.text || 'The verse is still loading.'}</p>
           <div className="sw-vr-acts">
             <button type="button" className="sw-act" onClick={() => onOpen(model.endpoint)}
-              aria-label={openInReaderLabel(model.ref.label)}>Open in reader</button>
+              aria-label={openInReaderLabel(detail.label || model.ref.label)}>Open in reader</button>
           </div>
         </div>
-        <CitedSection g={g} cited={cited} showCites={(c) => c.cites !== model.ref.label} startOpen={false}
+        <CitedSection g={g} cited={cited} showCites={(c) => c.cites !== (detail.label || model.ref.label)} startOpen={false}
           onOpen={onOpen} openPanel={openPanel} onRetry={retryStudies} />
         {connected(detail.verseEnd > detail.verse)}
       </React.Fragment>
@@ -675,7 +681,7 @@ export function WebPanel(props) {
         {detail.endpoint ? (
           <div className="sw-sec sw-verses">
             <button type="button" className="sw-act" onClick={() => onOpen(detail.endpoint)}
-              aria-label={'Open ' + detail.title}>Open letter</button>
+              aria-label={'Open ' + detail.title}>{detail.letterKey.startsWith('study:') ? 'Open study' : 'Open letter'}</button>
           </div>
         ) : null}
         {ownLinks}

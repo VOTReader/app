@@ -39,10 +39,10 @@
 
 import { zoomAbout, fitPPV, verseToX } from '../../utils/scripture-web/geometry.js';
 import {
-  pickThreads, pickChapter, pickVerse, chapterRange, nearbyChapter, viewSpan, nearbyThreads, threadsTouching, refOfVerse,
+  pickThreads, pickChapter, pickVerse, chapterRange, nearbyChapter, viewSpan, nearbyThreads, threadsTouching, threadsKept,
 } from '../../utils/scripture-web/pick.js';
 import {
-  letterPassages, connectionFrame, chapterFrame, frameHolds, landingOf,
+  letterPassages, connectionFrame, chapterFrame, frameHolds, landingOf, endRef,
 } from '../../utils/scripture-web/panel-model.js';
 import { maxZoomOf, flightCapOf } from '../../utils/scripture-web/web-frame.js';
 import { noteAt } from '../../utils/scripture-web/shelves.js';
@@ -178,13 +178,14 @@ export const NEAR_WITHIN = 8;
  *   (use-personal-web.js, optional): the chosen link found again after a rebuild; settledAt (the navigation stream, A6:
  *   use-web-camera.js's chapter at rest), which Nearby's list re-derives on; roomFor (optional,
  *   use-web-camera.js): the view once the panel a choice opens has its room, so what the
- *   choice will show is known before it has; masks (web-filters.jsx, null with nothing filtered):
+ *   choice will show is known before it has; holdView (optional, use-web-camera.js hold): the web as
+ *   it stands, to put back; masks (web-filters.jsx, null with nothing filtered):
  *   the threads the List may show
  */
 export function useWebSelection({
   graph, mode, density, showUnderlay, resumeRef, camRef, viewRef, focusRef, viewFor, yFrameFor, holdBook,
   personalRef, railOpts, elevatorRef, overlayFrameRef, flyTo, seekTo, isFramed, journey, schedule, setAnnounce, relink = null,
-  settledAt, roomFor, masks = null,
+  settledAt, roomFor, holdView, masks = null,
 }) {
   const [detail, setDetail] = React.useState(() => (resumeRef.current && resumeRef.current.detail) || null);      // the open sheet
   // My Web's rebuild found the chosen line again (use-personal-web's relink):
@@ -204,11 +205,8 @@ export function useWebSelection({
   detailRef.current = detail;
   // the connected verse open under the verse the reader stands on (its thread), -1 for none; and the
   // stop open in the path's list
-  const [row, setRow] = React.useState(() => {
-    const f = resumeRef.current && resumeRef.current.focus;
-    return f && f.scene === 'verse' && f.arc >= 0 ? (f.prophecy ? (graph ? graph.count + f.arc : -1) : f.arc) : -1;
-  });
-  const [pathStop, setPathStop] = React.useState(-1);
+  const [row, setRow] = React.useState(resumeRef.current ? resumeRef.current.row : -1);
+  const [pathStop, setPathStop] = React.useState(resumeRef.current ? resumeRef.current.pathStop : -1);
   const [listOpen, setListOpen] = React.useState(false); // accessible nearby list
   const [tip, setTip] = React.useState(null);            // hover chip
   // what is open, for the trail's question (use-journey.js isAt): does the panel show this stop? Away
@@ -223,6 +221,7 @@ export function useWebSelection({
         const o = openNowRef.current;
         return showsStop(stop, o.detail, o.listOpen);
       },
+      shown: () => openNowRef.current.listOpen || openNowRef.current.detail,
     });
   }, [connectTrail]);
 
@@ -339,17 +338,17 @@ export function useWebSelection({
       // the list reads what is in view: past the overview the chapter in the lens (landing 15), its
       // own sheet a row's tap away (every verse connected to it); at the overview the whole
       // view, the whole web at rest (it read the chapter at the exact middle there, Psalms 103).
-      // Then its threads, strongest first, the ones the filters keep
+      // Then its threads, strongest first, the ones the filters keep, as many as its card counts
       const cam = camRef.current, v = viewRef.current;
       if (!cam || !v.W) return [];
       const span = viewSpan(graph, cam, v.W);
       const chapterIndex = span ? -1 : nearbyChapter(graph, cam, v.W);
       if (!span && chapterIndex < 0) return [];
       const [lo, hi] = span || chapterRange(graph, chapterIndex);
-      const all = nearbyThreads(graph, lo, hi, density, 0).filter((i) => !masks || masks.threads[i] === 1);
+      const all = nearbyThreads(graph, lo, hi, density, masks);
       const head = span ? { kind: 'span', label: spanLabel(graph, span) } : describe({ kind: 'chapter', chapterIndex });
       if (!head) return [];
-      return [Object.assign({}, head, { listed: all.length, filtered: !!masks })].concat(all.slice(0, LIST_MOST).map((index) => describe({ kind: 'arc', hit: {
+      return [Object.assign({}, head, { listed: all.length, connections: all.length, filtered: !!masks })].concat(all.slice(0, LIST_MOST).map((index) => describe(index >= graph.count ? { kind: 'prophecy', prophecy: index - graph.count } : { kind: 'arc', hit: {
         index, from: graph.from[index], to: graph.to[index], votes: graph.votes[index],
       } })).filter(Boolean));
     }
@@ -437,7 +436,7 @@ export function useWebSelection({
     const g = graph;
     seenRef.current = null;
     const stands = mode !== 'personal' ? rangeOf(found) : null;
-    const own = stands && g ? threadsTouching(g, stands[0], stands[1], density) : null;
+    const own = stands && g ? threadsKept(g, threadsTouching(g, stands[0], stands[1], 'famous'), density) : null;
     focusRef.current = focusState(found.kind === 'arc'
       ? (found.index >= 0 ? { arc: found.index } : { arc: found.prophecyIndex, prophecy: true })
       : found.kind === 'link' || found.kind === 'underlay' ? { arc: found.index, underlay: found.kind === 'underlay' }
@@ -684,7 +683,9 @@ export function useWebSelection({
    * the card it opened, so a double-tap only zooms. */
   const snapshot = React.useCallback(() => {
     const was = { detail, listOpen, row, pathStop, focus: focusRef.current };
+    const back = [holdView && holdView(), journey && journey.hold()];
     return () => {
+      for (const put of back) if (put) put();
       setRow(was.row); setPathStop(was.pathStop);
       setDetail(was.detail); setListOpen(was.listOpen); setTip(null);
       focusRef.current = was.focus;
@@ -693,7 +694,7 @@ export function useWebSelection({
       setAnnounce('');
       schedule();
     };
-  }, [detail, listOpen, row, pathStop, focusRef, schedule, setAnnounce]);
+  }, [detail, listOpen, row, pathStop, focusRef, schedule, setAnnounce, journey, holdView]);
 
   // Publish the latest handlers for the (stable) gesture listeners to call.
   /** The mouse left the web, or is over the chrome: what it hovered goes (gestures.js). */
@@ -731,7 +732,7 @@ export function useWebSelection({
 
   /**
    * Arrive at a verse along a thread (2026-11-03, Corbin: "going from link to link to link"): the
-   * verse becomes a stop of the trail, set out from the thread's other end (use-journey.js push:
+   * verse (a prophecy's passage) becomes a stop of the trail, set out from the thread's other end (use-journey.js push:
    * that end is a stop of its own first when the reader stood somewhere else), and its panel opens
    * there in verse mode. The camera shows them both ends of the step (seekTo): the whole web does
    * already; a zoom of the reader's own is let out no more than that takes.
@@ -741,12 +742,13 @@ export function useWebSelection({
    */
   const arriveAt = React.useCallback((verse, fromVerse, via) => {
     const g = graph;
-    const found = g && camRef.current ? describe({ kind: 'verse', verse }) : null;
+    if (!g || !camRef.current) return;
+    const there = endRef(g, verse, fromVerse), from = endRef(g, fromVerse, verse);
+    const found = describe({ kind: 'verse', verse, verseEnd: there.end });
     if (!found) return;
-    const there = refOfVerse(g, verse), from = refOfVerse(g, fromVerse);
     if (journey) {
-      journey.push({ verse, label: there.label, open: { mode: 'verse', verse }, via },
-        { verse: fromVerse, label: from.label, open: { mode: 'verse', verse: fromVerse } });
+      journey.push({ verse, label: there.label, open: { mode: 'verse', verse, verseEnd: there.end }, via },
+        { verse: fromVerse, label: from.label, open: { mode: 'verse', verse: fromVerse, verseEnd: from.end } });
     }
     commitFound(found, { frame: false });
     if (typeof seekTo === 'function') seekTo(verse, fromVerse, { ms: FRAME_MS });

@@ -3,23 +3,24 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { splitIntoVerses } from '../../utils/scripture-parse.js';
-import { quotesKept } from './VerseLines.jsx';
+import { quotesKept, verseNamed } from './VerseLines.jsx';
 
 // Strip ALL Unicode superscript digits so a data regression (stray ¹ ² ³ in the middle of verse text) never renders as a
 // plain white character.
-const words = (/** @type {string} */ text) => quotesKept(text.replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]+/g, ''));
+const words = (/** @type {string} */ text, /** @type {string | undefined} */ place) => quotesKept(text.replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]+/g, ''), place);
 
-export function VerseWithNumbers({ text, refStr }) {
+/** @param {{ text: string, refStr: string, place?: string }} props  place: the keys of the verses (quotesKept) */
+export function VerseWithNumbers({ text, refStr, place = verseNamed(text) }) {
   const segments = splitIntoVerses(text, refStr);
   if (!segments) {
-    return <span>{words(text || '')}</span>;   // a single-verse ref
+    return <span>{words(text || '', place)}</span>;   // a single-verse ref
   }
   return (
     <span>
       {segments.map((seg, i) => (
         <span key={i}>
           <sup className="verse-sup">{seg.vNum}</sup>
-          {words(seg.text)}
+          {words(seg.text, place)}
           {i < segments.length - 1 ? " " : ""}
         </span>
       ))}

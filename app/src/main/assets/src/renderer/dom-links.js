@@ -25,7 +25,7 @@
 
 import { chromeAwareView, refindRange } from './anchor-view.js';
 import { makeIconButton } from './icon-button.js';
-import { insertIconAt, ICON_SKIP_RX } from './icon-placement.js';
+import { insertIconAt } from './icon-placement.js';
 
 /* Inject inline chain icons at the end of each linked text range inside
    [data-hl-dom] containers. Re-runs on store changes. Click → onLinkOpen(blockKey)
@@ -99,6 +99,7 @@ export function applyDOMLinks() {
       var srcKey = link.source && typeof link.source.key === 'string' ? link.source.key : null;
       var isSourceHere = srcKey && (srcKey === hlKey || srcKey.indexOf(keyPrefix) === 0);
 
+      var at = null;
       [link.source, link.target].forEach(function(ep) {
         if (!ep || typeof ep.key !== 'string' || !ep.key) return;
         if (ep.key !== hlKey && ep.key.indexOf(keyPrefix) !== 0) return;
@@ -119,6 +120,8 @@ export function applyDOMLinks() {
           var found = refindRange(view, startPos, endPos, ep.text);
           if (found) endPos = found.end;
         }
+        if (endPos === at) return;   // a passage linked to itself is one link
+        at = endPos;
         var prev = byEndPos[endPos] || { count: 0, anySource: false };
         byEndPos[endPos] = {
           count: prev.count + 1,
@@ -174,5 +177,5 @@ function _buildLinkIcon(hlKey, count, isSource) {
 
 function _insertLinkIconAt(container, hlKey, endPos, count, isSource) {
   // renderer/icon-placement.js: slide to the end of the phrase, past footnote bubbles and references (s06.2)
-  insertIconAt(container, endPos, ICON_SKIP_RX, _buildLinkIcon(hlKey, count, isSource));
+  insertIconAt(container, endPos, _buildLinkIcon(hlKey, count, isSource));
 }

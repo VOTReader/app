@@ -59,7 +59,8 @@ const CARD_PARTS = ['intro', 'ot', 'nt', 'vot'];
  * compare in reading order: [place] for a block, [group place, card, place in card] for a
  * prophecy card's paragraph (letter:<id>:<group>:<part>:<n>). The key's tail names an id
  * (blockId), which an edit can leave out of reading order; this finds the block. Null when the
- * entry is not at hand or no block carries the id (the caller falls back to the key itself).
+ * entry is not at hand or no block carries the id (the caller falls back to the key itself). A journal
+ * page's paragraph (journal:<page>:<block id>) the same: its id says when it was written, not where.
  *
  * @param {string} key
  * @param {(id: string, kind: string) => any} entryOf  the entry a key names (blocks or paragraphs)
@@ -67,12 +68,12 @@ const CARD_PARTS = ['intro', 'ot', 'nt', 'vot'];
  */
 export function keyReadingPlace(key, entryOf) {
   const parts = String(key || '').split(':');
-  if ((parts[0] !== 'letter' && parts[0] !== 'wtlb') || (parts.length !== 3 && parts.length !== 5)) return null;
+  if (!/^(letter|wtlb|journal)$/.test(parts[0]) || (parts.length !== 3 && parts.length !== 5)) return null;
   /** @type {any} */ let entry = null;
   try { entry = entryOf(parts[1], parts[0]); } catch (_e) { entry = null; }
   const list = entry ? (Array.isArray(entry.blocks) ? entry.blocks : entry.paragraphs) : null;
   const num = (/** @type {string} */ s) => (/^\d+$/.test(s) ? Number(s) : -1);
-  const g = blockIndexOf(list, num(parts[2]));
+  const g = parts[0] === 'journal' ? (list || []).findIndex((/** @type {any} */ b) => b.id === parts[2]) : blockIndexOf(list, num(parts[2]));
   if (g < 0) return null;
   if (parts.length === 3) return [g];
   const c = CARD_PARTS.indexOf(parts[3]);
@@ -186,6 +187,29 @@ export function entryHlBase(type, entryId, volKey) {
   return (type === 'holy-days' && HOLY_DAYS_LETTER_IDS.has(entryId) ? 'letter:' : 'wtlb:') + keyIdOf(entryId, volKey);
 }
 
+/**
+ * The page a key is on, by its own key: the chapter of a verse, the letter or entry of a paragraph, the journal entry of
+ * a block. A page's own key is itself. The Bible's 'matthew' is the study's, as use-navigate-to-link.js opens it.
+ *
+ * @param {string} key
+ * @returns {string}
+ */
+export function pageKeyOf(key) {
+  const [kind, id, n] = String(key || '').split(':');
+  if (kind === 'bible' && n) return id === 'matthew' ? 'study:matthew-' + n : kind + ':' + id + ':' + n;
+  return id ? kind + ':' + id : kind;
+}
+
+/**
+ * The pages a list of stored bookmarks marks: a bookmark is a whole page, and an older version could keep several on one
+ * (stores/bookmark-store.js). A malformed record marks none.
+ * @param {any} list
+ * @returns {Set<string>}
+ */
+export function pagesMarked(list) {
+  return new Set((Array.isArray(list) ? list : []).filter((b) => b && b.id && b.hlKey && typeof b.hlKey === 'string').map((b) => pageKeyOf(b.hlKey)));
+}
+
 /** A verse key's chapter part and verse number ("bible:john:3:16" -> ["bible:john:3", 16]); null for any other key. @param {string} key */
 export function verseKeyParts(key) {
   const m = /^((?:bible|study):[^:]+:\d+|study:[^:]+):(\d+)$/.exec(String(key || ''));
@@ -195,7 +219,7 @@ export function verseKeyParts(key) {
 /**
  * Whether an endpoint key belongs to a verse: the verse itself, part of it
  * ("...:16:12-40") or a span covering it ("...:15-17", "...:15-17:0-9").
- * Shared by LinkStore.getTouching and LinkCard's which-side test (mw17 s29.4).
+ * endTouchesVerse asks it for a link's end.
  * @param {string} key  an endpoint key
  * @param {string} hlKey  the verse ("bible:john:3:16")
  */
@@ -206,4 +230,16 @@ export function keyTouchesVerse(key, hlKey) {
   if (!vp || !key.startsWith(vp[0] + ':')) return false;
   const m = /^(\d+)-(\d+)(?::|$)/.exec(key.slice(vp[0].length + 1));
   return !!m && Number(m[1]) <= vp[1] && vp[1] <= Number(m[2]);
+}
+
+/**
+ * Whether a link's end stands at a verse, by its key or as a typed range: "Romans 8:1-4" is keyed at
+ * verse 1 and says its last verse beside it. Shared by LinkStore.getTouching and LinkCard's
+ * which-side test (mw17 s29.4), so every verse of a range bears the icon, however it was chosen.
+ * @param {{ key: string, verseEnd?: number }} end
+ * @param {string} hlKey  the verse
+ */
+export function endTouchesVerse(end, hlKey) {
+  const at = verseKeyParts(end.key), v = verseKeyParts(hlKey);
+  return keyTouchesVerse(end.key, hlKey) || !!(at && v && at[0] === v[0] && at[1] < v[1] && v[1] <= Number(end.verseEnd));
 }

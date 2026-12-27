@@ -14,6 +14,9 @@ import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { serveOwnTree } from './e2e-read-serve.mjs';
 import { installFailureReport, WalkFailure } from './e2e-walk-lib.mjs';
+import { loadCorpus } from './corpus-links.js';
+import { COLLECTIONS } from '../app/src/main/assets/src/data/scripture-resolution.js';
+import { keyIdOf } from '../app/src/main/assets/src/utils/hl-keys.js';
 import * as O from '../app/src/main/assets/src/utils/reading-order.js';
 import { pageEnds } from '../app/src/main/assets/src/ui/pager/page-ends.js';
 import { GARDEN_TOTAL } from '../app/src/main/assets/src/utils/garden.js';
@@ -30,13 +33,16 @@ function keyOf(p) {
   if (p.kind === 'bible') return `bible:${p.bookId}:${p.chapter}:`;
   if (p.kind === 'study') return p.studyId === O.MATTHEW_STUDY ? `study:matthew-${p.chapterId}:` : `letter:${p.chapterId}:`;
   if (p.kind !== 'letter') return null;
-  return `:${p.id}:`;   // letter:, wtlb:, blessed: or holy-days:, by collection and format
+  return `:${keyIdOf(p.id, p.col)}:`;   // letter:, wtlb:, blessed: or holy-days:, by collection and format
 }
+/** The heading of the letters whose page has another than the lists' title ("What's In a Name?"; since 9be5b075b), by placeKey. */
+const texts = loadCorpus({ indexHtml: '' }).globals;
+const HEADING = new Map(COLLECTIONS.flatMap((c) => [].concat(texts[c.globalName] || []).filter((l) => l.heading).map((l) => [c.readKey + ':' + l.id, l.heading])));
 /** What a page must show. @param {any} p */
 function wanted(p) {
   const ends = pageEnds({ place: p });
   const say = (/** @type {any} */ e) => (e ? { label: e.label, title: e.title } : null);
-  return { key: O.placeKey(p), title: O.placeName(p).title, hl: keyOf(p), prev: say(ends.prev), next: say(ends.next) };
+  return { key: O.placeKey(p), title: HEADING.get(O.placeKey(p)) || O.placeName(p).title, hl: keyOf(p), prev: say(ends.prev), next: say(ends.next) };
 }
 const want = order.map(wanted);
 

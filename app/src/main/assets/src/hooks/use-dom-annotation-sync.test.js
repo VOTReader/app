@@ -15,11 +15,11 @@ vi.mock('../stores/bookmark-store.js', async (importOriginal) => { const real = 
 vi.mock('../stores/corpus-mark-remap.js', () => ({ remapCorpusMarks: vi.fn() }));
 const remapCorpusMarks = vi.mocked(remapReal);
 
-const APPLY = ['applyDOMHighlights', 'applyDOMLinks', 'applyDOMBookmarks', 'applyNoteIcons', 'applyActiveNoteState'];
-// The four that only run inside the deferred setTimeout(0) pass. The fifth,
+const APPLY = ['applyDOMHighlights', 'applyDOMLinks', 'applyNoteIcons', 'applyActiveNoteState'];
+// The three that only run inside the deferred setTimeout(0) pass. The fourth,
 // applyActiveNoteState, is ALSO called synchronously by the active-note
 // effect on mount, so it's excluded from "not yet called" assertions.
-const DEFERRED_ONLY = ['applyDOMHighlights', 'applyDOMLinks', 'applyDOMBookmarks', 'applyNoteIcons'];
+const DEFERRED_ONLY = ['applyDOMHighlights', 'applyDOMLinks', 'applyNoteIcons'];
 
 const baseProps = (over) => ({
   screen: 'home', letterId: null, placeKey: 'home',
@@ -81,7 +81,7 @@ afterEach(() => {
 });
 
 describe('useDomAnnotationSync — apply pass', () => {
-  it('defers the apply* passes to a 0ms tick, then runs all five', () => {
+  it('defers the apply* passes to a 0ms tick, then runs all four', () => {
     renderHook(() => useDomAnnotationSync(baseProps()));
     DEFERRED_ONLY.forEach((n) => expect(window[n]).not.toHaveBeenCalled());
     act(() => { vi.advanceTimersByTime(0); });
@@ -93,7 +93,6 @@ describe('useDomAnnotationSync — apply pass', () => {
     const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
     renderHook(() => useDomAnnotationSync(baseProps()));
     act(() => { vi.advanceTimersByTime(0); });
-    expect(window.applyDOMBookmarks).toHaveBeenCalledTimes(1);
     expect(window.applyNoteIcons).toHaveBeenCalledTimes(1);
     expect(errSpy).toHaveBeenCalled();
     errSpy.mockRestore();
@@ -197,7 +196,6 @@ describe('useDomAnnotationSync — apply pass', () => {
     rerender({ ...props, placeKey: 'matthew-ch|matthew|2|||' });
     act(() => { vi.advanceTimersByTime(0); });
     expect(window.applyDOMHighlights).toHaveBeenCalledTimes(2);
-    expect(window.applyDOMBookmarks).toHaveBeenCalledTimes(2);
     expect(window.applyNoteIcons).toHaveBeenCalledTimes(2);
   });
 
@@ -224,6 +222,21 @@ describe('useDomAnnotationSync — apply pass', () => {
     act(() => { vi.advanceTimersByTime(70); });
     expect(el.scrollIntoView).toHaveBeenCalled();
     expect(navHandoff.peek('pendingScrollHlKey')).toBe(null); // consumed once it scrolled
+    document.body.removeChild(el);
+  });
+
+  it('a mark on a study note opens at the copy this view of the notes has (renderer/mark-keys.js)', () => {
+    const el = document.createElement('div');
+    el.setAttribute('data-hl-key', 'study:matthew-11:panel-s4');
+    el.setAttribute('data-hl-also', 'study:matthew-11:14-s1 study:matthew-11:15-s2');
+    el.scrollIntoView = vi.fn();
+    document.body.appendChild(el);
+    navHandoff.set('pendingScrollHlKey', 'study:matthew-11:14-s1');
+    renderHook(() => useDomAnnotationSync(baseProps()));
+    act(() => { vi.advanceTimersByTime(0); });
+    act(() => { vi.advanceTimersByTime(70); });
+    expect(el.scrollIntoView).toHaveBeenCalled();
+    expect(navHandoff.peek('pendingScrollHlKey')).toBe(null);
     document.body.removeChild(el);
   });
 
@@ -267,11 +280,15 @@ describe('useDomAnnotationSync — apply pass', () => {
       act(() => { vi.advanceTimersByTime(80); });
       unmount();
     };
+    const col = /** @type {HTMLElement} */ (sc.firstElementChild);
+    col.scrollTop = 900;                                                           // where he was in it last
     go('letter:mtm-ch2:0', 'home||||||');                                          // the page before it is still drawn
     go('letter:mtm-ch2:7', 'bible-study-chapter||||mtm|mtm-ch2');                  // a passage that is not here
     expect(landed).not.toHaveBeenCalled();
+    expect(col.scrollTop).toBe(900);
     go('letter:mtm-ch2:0', 'bible-study-chapter||||mtm|mtm-ch2');
     expect(landed).toHaveBeenCalledTimes(1);
+    expect(col.scrollTop, 'the top is what the link names').toBe(0);
     document.body.removeChild(sc);
   });
 

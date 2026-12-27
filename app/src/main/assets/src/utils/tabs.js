@@ -14,6 +14,8 @@ import { SONGS_SCREEN, decodeSongsRoute } from './songs-route.js';
 import { scrollKeyForTabWith } from './scroll-key.js';
 import { placesUnder } from './reading-list.js';
 import { chapterName } from './chapter-name.js';
+import { planPageOf } from './plan-nav.js';
+import { planStore } from './plan-mode.js';
 
 /**
  * The tab-state shape these helpers consume. Sourced from useTabs (P6k-A)
@@ -34,7 +36,9 @@ import { chapterName } from './chapter-name.js';
  *   searchQuery?: string | null,
  *   searchScope?: unknown,
  *   audioColKey?: string | null,
- *   journalEntryId?: string | null
+ *   journalEntryId?: string | null,
+ *   plansAt?: { stack?: any[] } | null,
+ *   views?: Record<string, Record<string, any>>
  * }} TabState
  */
 
@@ -118,7 +122,7 @@ export function describeTab(tab) {
   const _idxCol = COL_BY_INDEX_SC.get(s);
   if (_idxCol) return { title: _idxCol.label, subtitle: 'Contents', resolved: true };
   if (s === 'volumes-home') return { title: 'Volumes', subtitle: 'The Volumes of Truth', resolved: true };
-  if (s === 'audio-library') return { title: 'Listen', subtitle: 'What you saved and played last', resolved: true };   // the Listen tab's root (listen.html au-listen)
+  if (s === 'audio-library') return { title: 'Listen', subtitle: '', resolved: true };   // the Listen tab's root (listen.html au-listen)
   if (s === 'audio-library-volumes') return { title: 'Listen', subtitle: 'The Volumes of Truth', resolved: true };
   if (s === 'audio-library-collection') return { title: 'Listen', subtitle: 'The recordings', resolved: true };
   if (s === 'audio-library-saved') return { title: 'Listen', subtitle: 'Saved recordings', resolved: true };
@@ -127,7 +131,10 @@ export function describeTab(tab) {
   if (s === 'audio-library-offline') return { title: 'Listen', subtitle: 'Downloads', resolved: true };
   if (s === 'audio-library-songs') return { title: 'Songs of the Letters', subtitle: 'Made by the flock', resolved: true };
   if (s === 'reading-plans') return { title: 'Reading plans', subtitle: 'Your plans', resolved: true };
-  if (s === 'scripture-web') return { title: 'The Scripture Web', subtitle: 'How the verses connect', resolved: true };
+  // The page after a plan day's last reading ('plan-end:<run>:<day>'). Its plan's name stays out: the reader's own words, and
+  // "Send feedback" says this one (mailbox.js).
+  if (s === 'plan-end') return { title: 'Reading plan', subtitle: 'Day ' + (Number(String(tab.letterId).split(':').pop()) + 1 || 1).toLocaleString('en-US'), resolved: true };
+  if (s === 'scripture-web') return { title: 'The Scripture Web', subtitle: '', resolved: true };
 
   // Studies
   if (s === 'studies-home') return { title: 'Studies', subtitle: 'Bible/Letter Studies · Matthew Study Bible', resolved: true };
@@ -144,9 +151,9 @@ export function describeTab(tab) {
   // Meta
   if (s === 'garden-door') return { title: 'A Return to The Garden', subtitle: 'The Garden', resolved: true };
   if (s === 'garden-view') return { title: `The Garden · Page ${tab.gardenPage ?? 1}`, subtitle: 'A Return to The Garden', resolved: true };
-  if (s === 'search') return { title: tab.searchQuery ? `"${tab.searchQuery}"` : 'Search', subtitle: 'Every word of the library', resolved: true };
-  if (s === 'history') return { title: 'History', subtitle: 'What you opened last', resolved: true };
-  if (s === 'settings') return { title: 'Settings', subtitle: 'How the app looks and works', resolved: true };
+  if (s === 'search') return { title: tab.searchQuery ? `"${tab.searchQuery}"` : 'Search', subtitle: tab.searchQuery ? 'Search' : '', resolved: true };
+  if (s === 'history') return { title: 'History', subtitle: '', resolved: true };
+  if (s === 'settings') return { title: 'Settings', subtitle: '', resolved: true };
 
   // Personal content (P1-8). These used to fall through to the Home default —
   // AND because that default is resolved:true, useTabTitleMemo trusted the
@@ -160,12 +167,12 @@ export function describeTab(tab) {
   if (s === 'journal-home') return { title: 'Journal', subtitle: 'Your entries', resolved: true };
   if (s === 'journal-viewer') return { title: 'Journal entry', subtitle: 'Journal', resolved: true };
   if (s === 'journal-editor') return { title: 'Journal entry', subtitle: 'Editing · Journal', resolved: true };
-  if (s === 'notes-index') return { title: 'Notes', subtitle: 'What you wrote as you read', resolved: true };
-  if (s === 'links-index') return { title: 'Links', subtitle: 'Passages you joined', resolved: true };
-  if (s === 'bookmarks-index') return { title: 'Bookmarks', subtitle: 'Places you marked', resolved: true };
-  if (s === 'highlights-index') return { title: 'Highlights', subtitle: 'The words you marked', resolved: true };
-  if (s === 'library') return { title: 'Yours', subtitle: 'What you wrote and marked', resolved: true };
-  if (s === 'my-progress') return { title: 'Progress', subtitle: 'How far you are', resolved: true };
+  if (s === 'notes-index') return { title: 'Notes', subtitle: '', resolved: true };
+  if (s === 'links-index') return { title: 'Links', subtitle: '', resolved: true };
+  if (s === 'bookmarks-index') return { title: 'Bookmarks', subtitle: '', resolved: true };
+  if (s === 'highlights-index') return { title: 'Highlights', subtitle: '', resolved: true };
+  if (s === 'library') return { title: 'Yours', subtitle: '', resolved: true };
+  if (s === 'my-progress') return { title: 'Progress', subtitle: '', resolved: true };
   if (s === 'about') return { title: 'About', subtitle: 'VOTReader', resolved: true };
   if (s === 'write') return { title: 'Send feedback', subtitle: 'About this app', resolved: true };
 
@@ -176,7 +183,7 @@ export function describeTab(tab) {
 /**
  * What a few screens show that the fixed key fields do not hold: the search
  * words and scope, the collection or Songs page in audioColKey, the journal
- * entry. Read only on the screen that shows it, so a value left over from
+ * entry, the page of Reading plans. Read only on the screen that shows it, so a value left over from
  * another screen never splits a real duplicate; '' when there is nothing, so
  * those tabs keep the key (and the stored thumbnail) they always had.
  *
@@ -202,8 +209,21 @@ function screenContentPart(tab, screen) {
     return top.k === 'hub' && !top.q && !top.st ? '' : JSON.stringify(top);
   }
   if (screen === 'journal-viewer' || screen === 'journal-editor') return tab.journalEntryId || '';
+  if (screen === 'reading-plans') {   // one screen with pages of its own (plan-nav.js): two plans are two pages, the start page adds nothing
+    const at = tab.plansAt && tab.plansAt.stack, plans = planStore();
+    const top = planPageOf((Array.isArray(at) && at[at.length - 1]) || { v: 'home' }, plans ? plans.active() : []);
+    return top.v === 'start' ? '' : JSON.stringify(top);
+  }
   return '';
 }
+
+// The fixed fields a screen shows; a letter's screen shows its letterId, every other one none of them.
+const CHAPTER = ['bookId', 'chapterNum'];
+/** @type {Record<string, string[]>} */
+const SHOWS = {
+  'bible-ch': CHAPTER, 'matthew-ch': CHAPTER, 'bible-idx': ['bookId'], 'matthew-idx': ['bookId'], 'scripture-genre': ['genreId'], 'scriptures-home': ['genreId'],
+  'bible-study-index': ['studyId'], 'bible-study-chapter': ['studyId', 'studyChapterId'], 'answers-group': ['letterId'], 'answers-subject': ['letterId'], 'garden-view': ['gardenPage'],
+};
 
 /**
  * Build the dedup key for a tab — used by `deduplicateTabs` to fold tabs
@@ -212,15 +232,22 @@ function screenContentPart(tab, screen) {
  * Pipe-separated field concatenation; unset numerics serialize as empty
  * (`?? ''`), so chapter=0 ('0') and an unset chapter ('') stay distinct
  * (chapters are 1-indexed anyway). A screen whose content lives elsewhere appends it as a last
- * segment (screenContentPart), newlines folded to spaces.
+ * segment (screenContentPart), newlines folded to spaces. A field the screen does not show was left by the page
+ * before it (Home keeps the letter it was reached from) and stays out: two tabs on Home are the same page. Every tab
+ * has a Garden page from its start, the first; elsewhere the key goes on saying that one, so stored pictures match.
  *
  * @param {TabState} tab
+ * @param {boolean} [shown] with what the screen was showing there (tab-view.js: the open notebook, a list's words, the Testament), less
+ *   what is empty: a duplicate shows the same. A picture goes by the page alone; it is taken anew each time its tab is left.
  * @returns {string}
  */
-export function tabContentKey(tab) {
+export function tabContentKey(tab, shown = false) {
   const screen = tab.screen || 'home';
-  const base = `${screen}|${tab.bookId || ''}|${tab.chapterNum ?? ''}|${tab.letterId || ''}|${tab.studyId || ''}|${tab.studyChapterId || ''}|${tab.genreId || ''}|${tab.gardenPage ?? ''}`;
-  const part = screenContentPart(tab, screen).replace(/[\r\n]+/g, ' ') + (tab.listId ? tab.listId : '');
+  const shows = SHOWS[screen] || (typeof COL_BY_LETTER_SC !== 'undefined' && COL_BY_LETTER_SC.has(screen) ? ['letterId'] : []);
+  const of = (/** @type {string} */ f) => (shows.includes(f) ? /** @type {any} */ (tab)[f] ?? '' : f === 'gardenPage' && tab.gardenPage ? 1 : '');
+  const base = [screen, ...['bookId', 'chapterNum', 'letterId', 'studyId', 'studyChapterId', 'genreId', 'gardenPage'].map(of)].join('|');
+  const view = shown ? Object.entries((tab.views || {})[screen] || {}).filter(([, v]) => v && v.length !== 0) : [];
+  const part = screenContentPart(tab, screen).replace(/[\r\n]+/g, ' ') + (tab.listId ? tab.listId : '') + (view.length ? JSON.stringify(view) : '');
   return part ? `${base}|${part}` : base;
 }
 

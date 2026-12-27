@@ -102,7 +102,7 @@ describe('when it runs', () => {
   /** The four stores over `data`, and the letters' store. */
   function phone(data, loaded) {
     const w = { data, __votCorpus: { loaded, subs: new Set(), subscribe(f) { this.subs.add(f); return () => this.subs.delete(f); }, land() { this.loaded = true; this.subs.forEach((f) => f()); } } };
-    ['annotations', 'notes', 'bookmarks', 'links'].forEach((n, i) => { w[NAMES[i]] = { all: () => w.data[n], replaceAll: vi.fn((x) => { w.data[n] = x; }) }; });
+    ['annotations', 'notes', 'bookmarks', 'links'].forEach((n, i) => { w[NAMES[i]] = { [n === 'bookmarks' ? 'records' : 'all']: () => w.data[n], replaceAll: vi.fn((x) => { w.data[n] = x; }) }; });
     return w;
   }
   afterEach(() => vi.restoreAllMocks());

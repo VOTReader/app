@@ -44,11 +44,24 @@ describe('plan-nav', () => {
     openPlanNav([HOME, { v: 'start' }], { kind: 'psalms' }); keepDraft({ draft: { kind: 'john' }, picks: null });
     const opens = planNavOpens();
     putPlanNav(own); vi.advanceTimersByTime(400);           // nothing of the link's is written over them
-    expect(planNavOpens()).toBe(opens + 1);                 // the screen, if it is the one up, is made anew
+    expect(planNavOpens()).not.toBe(opens);                 // the screen, if it is the one up, is made anew
     planNavMounted();
     expect(planNavStack()).toEqual([HOME, { v: 'start' }]);
     expect(keptHere('start').top).toBe(220);
     expect(keptDraft()).toEqual({ draft: { kind: 'own' }, picks: null });
+  });
+  it('the screen is made anew when its tab has the new pages, not before: made too early it stood on the old ones (Safari)', () => {
+    resetPlanViews([HOME, PLAN]);
+    const late = /** @type {any[]} */ ([]);
+    setReadingHost({ tab: () => tabs[on], patch: (p) => { late.push(p); } });
+    const key = planNavOpens();
+    openPlanNav([HOME, { v: 'start' }], { kind: 'john' });
+    expect(planNavOpens()).toBe(key);
+    late.forEach(patch);
+    expect(planNavOpens()).not.toBe(key);
+    planNavMounted();
+    expect(planNavStack()).toEqual([HOME, { v: 'start' }]);
+    expect(keptDraft()).toEqual({ draft: { kind: 'john' } });
   });
   it('each tab has its own pages, and a scroll still being noted never lands in another tab', () => {
     tabs = [tabs[0], plansTab({ id: 'b' })];

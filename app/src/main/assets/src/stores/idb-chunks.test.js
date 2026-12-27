@@ -144,6 +144,24 @@ describe('writeValue / getValue', () => {
     expect(await read('v')).toEqual({ old: true });
   });
 
+  it('a write the database refuses fails by the name of its cause: Safari with its quota full gives it to the request alone', async () => {
+    await writeValue(db, 's', 'v', { old: true });
+    const orig = db.transaction.bind(db);
+    vi.spyOn(db, 'transaction').mockImplementation((stores, mode) => {
+      const tx = orig(stores, mode), open = tx.objectStore.bind(tx);
+      tx.objectStore = (name) => {
+        const os = open(name);
+        os.put = (value) => Object.defineProperty(os.add(value, 'v'), 'error', { get: () => new DOMException('full', 'QuotaExceededError'), set: () => {} });   // refused: the key is taken
+        return os;
+      };
+      return tx;
+    });
+    await expect(writeValue(db, 's', 'v', { a: 1 })).rejects.toMatchObject({ name: 'QuotaExceededError' });
+    await expect(writeValue(db, 's', 'v', history(4000))).rejects.toMatchObject({ name: 'QuotaExceededError' });
+    vi.restoreAllMocks();
+    expect(await read('v')).toEqual({ old: true });
+  });
+
   it('a value JSON would not carry exactly is stored as it is, even when big', async () => {
     const v = { big: 'x'.repeat(INLINE_MAX_CHARS * 2), when: new Date(5) };
     await writeValue(db, 's', 'v', v);

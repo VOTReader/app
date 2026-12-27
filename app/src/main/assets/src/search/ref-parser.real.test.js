@@ -32,8 +32,15 @@ describe('passage names as readers type them', () => {
     expect(at('the gerasene demoniac')).toBe('mark 5:1');
     expect(at('mordecai\u2019s decree')).toBe('esther 8');
     expect(at('daniel in the lion\u2019s den')).toBe('daniel 6');
-    expect(at('four horsemen of the apocalypse')).toBe('revelation 6');
+    expect(at('four horsemen of the apocalypse')).toBe('revelation 6:1');
     expect(at('whole armour of god')).toBe('ephesians 6:10');
+  });
+
+  it('a contraction, a round number and an old "ye" are read alike in the name and in what is typed', () => {
+    // the engine spells a typed one out before it looks: the names were not, and these five opened nothing
+    for (const q of ["don't go to bed angry", 'dont go to bed angry', 'do not go to bed angry']) expect(at(q)).toBe('ephesians 4:26');
+    for (const q of ["gideon's 300 men", 'gideon’s three hundred men']) expect(at(q)).toBe('judges 7');
+    expect(at('judge not that you be not judged')).toBe('matthew 7:1');
   });
 
   it('a chapter typed is that chapter, not the passage a key of the same words names', () => {

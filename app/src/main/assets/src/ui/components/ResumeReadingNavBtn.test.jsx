@@ -1,28 +1,16 @@
-/* ResumeReadingNavBtn tests — the resume-reading dot in the top nav.
-   ──────────────────────────────────────────────────────────────────
-   The dot moved from an App-level position:fixed float (drew over index-
-   screen content; had to be visibility-hidden during thumbnail captures →
-   the on-screen blink) into the top nav via ReadingDotContext. These pin:
-   the context gate, the screen-eligibility list (owned by the component),
-   and the tap → onGo wiring. LETTER_SCREEN_SET is a cross-bundle global in
-   production (scripture-resolution.js); stubbed here like use-android-back
-   .test.js does. React is a test global (vitest.setup.js).
-*/
+// @ts-nocheck
+/* ResumeReadingNavBtn tests: the Continue button of the top bar (Settings > Reading). The gate of its context, the pages it
+   stands on, where it stands in the bar, that no rule hides it, and the tap. React is a test global (vitest.setup.js). */
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { readFileSync } from 'fs';
+import { dirname, resolve } from 'path';
+import { fileURLToPath } from 'url';
 import { render, cleanup, fireEvent } from '@testing-library/react';
 import { ReadingDotContext, ResumeReadingNavBtn } from './ResumeReadingNavBtn.jsx';
+import { TopBar } from './TopBar.jsx';
 
-// The code under test imports these; the test stubs them as globals (bridge-imports, v15-code-health-04).
-vi.mock('../../data/scripture-resolution.js', async (importOriginal) => { const real = /** @type {any} */ (await importOriginal()); return { ...real, get LETTER_SCREEN_SET() { return /** @type {any} */ (globalThis).LETTER_SCREEN_SET; } }; });
-
-beforeEach(() => {
-  /** @type {any} */ (globalThis).LETTER_SCREEN_SET = new Set(['vot-letter', 'wtlb-entry']);
-});
-afterEach(() => {
-  cleanup();
-  delete (/** @type {any} */ (globalThis).LETTER_SCREEN_SET);
-});
+afterEach(cleanup);
 
 function renderDot(ctxValue) {
   return render(
@@ -43,36 +31,37 @@ describe('ResumeReadingNavBtn — nav-bar resume dot', () => {
     expect(container.querySelector('.reading-dot-nav')).toBe(null);
   });
 
-  it('renders its own glyph named "Reading Position Marker" on an eligible screen (home) — not a bare dot', () => {
-    const { container } = renderDot({ screen: 'home', enabled: true, onGo: vi.fn() });
-    const btn = container.querySelector('.reading-dot-nav');
-    expect(btn).not.toBe(null);
-    // Corbin (2026-09-10): "Change the icon for the reading resume dot to
-    // something that makes more sense, instead of just a dot". Lines of text
-    // with a pointer at one say "your place in the reading"; a dot said nothing
-    // (and the ribbon that followed it was the Bookmark button's icon —
-    // marker-glyph.test.jsx keeps the two apart). The name is the one the
-    // Settings row and the tour use for the same control (Orchestrator,
-    // 2026-09-10): one control, one name in every place it is spoken of.
-    // mw17 s15.1: the spoken name is the action; the hover title keeps the Settings name first.
+  it('is a plain bar button with a picture of its own', () => {
+    const btn = renderDot({ screen: 'volumes-home', enabled: true, onGo: vi.fn() }).container.querySelector('.reading-dot-nav');
+    expect(btn.classList.contains('bar-action')).toBe(true);
     expect(btn.getAttribute('aria-label')).toBe('Continue reading');
     expect(btn.getAttribute('title')).toBe('Continue reading');
-    const glyph = btn.querySelector('svg.rdg-glyph');
-    expect(glyph).not.toBe(null);
-    expect(glyph.getAttribute('aria-hidden')).toBe('true');
-    expect(glyph.querySelector('path')).not.toBe(null);
-    expect(btn.querySelector('.rdg-inner')).toBe(null);
+    expect(btn.querySelector('svg[aria-hidden="true"] path')).not.toBe(null);
+  });
+
+  // The contents pages' bar (utility) left it out, and app.css hid it in the other: the switch did nothing (12-26).
+  it('stands before Tabs in the bar of a contents page, and no rule hides it there', () => {
+    /** @type {any} */ (globalThis).TabsNavBtn = () => <button className="tabs-nav-btn" />;
+    try {
+      const { container } = render(
+        <ReadingDotContext.Provider value={{ screen: 'bible-idx', enabled: true, onGo: vi.fn() }}>
+          <TopBar utility={{ title: 'Genesis', onBack() {} }} />
+        </ReadingDotContext.Provider>
+      );
+      expect(container.querySelector('.reading-dot-nav').nextElementSibling.className).toBe('tabs-nav-btn');
+    } finally { delete (/** @type {any} */ (globalThis).TabsNavBtn); }
+    expect(readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), '../../../app.css'), 'utf8')).not.toContain('.reading-dot-nav');
   });
 
   it('hides on reading screens (you are already reading there)', () => {
-    for (const screen of ['bible-ch', 'matthew-ch', 'vot-letter', 'wtlb-entry']) {
+    for (const screen of ['bible-ch', 'matthew-ch', 'vot-letter', 'wtlb-one-entry']) {
       const { container, unmount } = renderDot({ screen, enabled: true, onGo: vi.fn() });
       expect(container.querySelector('.reading-dot-nav'), screen).toBe(null);
       unmount();
     }
   });
 
-  it('hides on utility screens (settings, journal, library indexes)', () => {
+  it('hides on the pages of the other tabs, and on Settings and About', () => {
     for (const screen of ['settings', 'journal-home', 'notes-index', 'about']) {
       const { container, unmount } = renderDot({ screen, enabled: true, onGo: vi.fn() });
       expect(container.querySelector('.reading-dot-nav'), screen).toBe(null);

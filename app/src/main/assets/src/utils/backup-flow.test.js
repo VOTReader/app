@@ -35,7 +35,7 @@ const STORE_NAMES = [
 const MANIFEST = {
   app: 'VOTReader', exportVersion: 3, exportDate: '2026-07-01T12:00:00.000Z',
   counts: { _media: 0, 'vot-notes': 1 },
-  data: {}, stores: { 'vot-notes': { n1: {} }, 'vot-bookmarks': [1, 2] }, media: [],
+  data: {}, stores: { 'vot-notes': { n1: {} }, 'vot-bookmarks': [{ id: 'b1', hlKey: 'letter:x' }, { id: 'b2', hlKey: 'letter:y:4' }] }, media: [],
 };
 const LEGACY = {
   app: 'VOTReader', exportVersion: 2, exportDate: '2026-07-01T12:00:00.000Z',
@@ -229,7 +229,7 @@ describe('Import: Merge', () => {
 describe('Import: Replace keeps Undo', () => {
   const PHONE = { 'vot-bookmarks': [{ id: 'bk1', hlKey: 'bible:john:3:16', label: 'J', created: 1, updated: 1 }], 'vot-welcomed': true };
   const FILE = { app: 'VOTReader', exportVersion: 2, exportDate: '2026-07-01T12:00:00.000Z', data: {},
-    stores: { 'vot-bookmarks': [{ id: 'bk2', hlKey: 'bible:ruth:1:1', label: 'R', created: 2, updated: 2 }, { id: 'bk3', hlKey: 'bible:ruth:1:2', label: 'R2', created: 2, updated: 2 }] }, media: {} };
+    stores: { 'vot-bookmarks': [{ id: 'bk2', hlKey: 'bible:ruth:1:1', label: 'R', created: 2, updated: 2 }, { id: 'bk3', hlKey: 'bible:ruth:2:2', label: 'R2', created: 2, updated: 2 }] }, media: {} };
   beforeEach(() => {
     put('IDBAdapter', { get: vi.fn(async (store, key) => (key === 'v' ? PHONE[store] : undefined)) });
     put('JournalMediaStore', { allIds: vi.fn(async () => ['m-phone']) });
@@ -678,6 +678,19 @@ describe('Import (web)', () => {
     bridge.pickImportFile.mockResolvedValue(await votbakFile({ hello: 1 }));
     await flow.importPersonalData(); await settle();
     expect(lastToast()).toBe('This file isn’t a VOTReader backup. Pick another one.');
+    // A photo, or the notes saved as text, is no damaged backup; a .votbak that lost its beginning still is one.
+    for (const [file, words] of /** @type {Array<[any, string]>} */ ([
+      [fileOf(['# My notes\n\nThank You, Lord'], 'votreader-notes.md'), 'This file isn’t a VOTReader backup. Pick another one.'],
+      [fileOf([new Uint8Array([0xff, 0xd8, 0xff, 0xe0])], 'photo.jpg'), 'This file isn’t a VOTReader backup. Pick another one.'],
+      [fileOf(['CK1 and the rest'], 'votreader-backup-2026-12-26.votbak'), 'Couldn’t read this backup: the file is damaged or not complete. Try another copy.'],
+      [fileOf([''], 'empty.txt'), 'Couldn’t read this backup: the file is damaged or not complete. Try another copy.'],
+    ])) {
+      bridge.pickImportFile.mockResolvedValue(file);
+      await flow.importPersonalData(); await settle();
+      expect(lastToast()).toBe(words);
+      await flow.verifyBackupFile();
+      expect(ctx.setVerifyReport.mock.calls.at(-1)[0].message).toBe(words);
+    }
     const whole = await votbakFile();
     bridge.pickImportFile.mockResolvedValue(fileOf([whole.slice(0, 12)]));   // the magic, then nothing
     await flow.importPersonalData(); await settle();
@@ -1358,7 +1371,7 @@ describe('data-2: before an import writes, the library is kept; the sheet shows 
   });
 
   it('the confirm details carry this phone counted like the file, photos and recordings included', async () => {
-    const disk = { 'vot-notes': { a: {}, b: {}, c: {} }, 'vot-bookmarks': [1] };
+    const disk = { 'vot-notes': { a: {}, b: {}, c: {} }, 'vot-bookmarks': [{ id: 'b1', hlKey: 'letter:x' }] };
     put('IDBAdapter', { get: async (name) => disk[name] });
     put('JournalMediaStore', { allIds: async () => ['m1', 'm2'] });
     bridge.pickImportFile.mockResolvedValue(fileOf([JSON.stringify(LEGACY)], 'old.json'));

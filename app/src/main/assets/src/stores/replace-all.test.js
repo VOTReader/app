@@ -419,25 +419,25 @@ describe('JournalIndexStore.replaceAll', () => {
     JournalIndexStore.replaceAll(payload);
     expect(JournalIndexStore.entriesReferencing('chapter:matthew:5').sort()).toEqual(['j_a', 'j_b']);
     expect(JournalIndexStore.entriesReferencing('bookmark:bkm_1')).toEqual(['j_c']);
-    expect(JournalIndexStore.hasReferences('letter:vol1/foo')).toBe(true);
+    expect(JournalIndexStore.entriesReferencing('letter:vol1/foo')).not.toEqual([]);
   });
 
   it('resets to empty map on null', () => {
     JournalIndexStore.replaceAll(payload);
     JournalIndexStore.replaceAll(null);
-    expect(JournalIndexStore.hasReferences('chapter:matthew:5')).toBe(false);
+    expect(JournalIndexStore.entriesReferencing('chapter:matthew:5')).toEqual([]);
   });
 
   it('resets to empty map on undefined', () => {
     JournalIndexStore.replaceAll(payload);
     JournalIndexStore.replaceAll(undefined);
-    expect(JournalIndexStore.hasReferences('chapter:matthew:5')).toBe(false);
+    expect(JournalIndexStore.entriesReferencing('chapter:matthew:5')).toEqual([]);
   });
 
   it('resets to empty map on wrong-shape array', () => {
     JournalIndexStore.replaceAll(payload);
     /** @type {any} */ (JournalIndexStore).replaceAll(['leak']);
-    expect(JournalIndexStore.hasReferences('chapter:matthew:5')).toBe(false);
+    expect(JournalIndexStore.entriesReferencing('chapter:matthew:5')).toEqual([]);
   });
 });
 
@@ -608,9 +608,10 @@ describe('ProphecyCardsStore.setAll', () => {
 
   it('replaces the full map with a valid payload (a collapsed card kept as false)', () => {
     ProphecyCardsStore.setAll(payload);
-    expect(ProphecyCardsStore.getOne('matthew-1:0:prophecy')).toBe(true);
-    expect(ProphecyCardsStore.getOne('matthew-2:3:fulfillment')).toBe(true);
-    expect(ProphecyCardsStore.getOne('matthew-5:1:fulfillment')).toBe(false);
+    const cards = ProphecyCardsStore.getAll();
+    expect(cards['matthew-1:0:prophecy']).toBe(true);
+    expect(cards['matthew-2:3:fulfillment']).toBe(true);
+    expect(cards['matthew-5:1:fulfillment']).toBeFalsy();
     expect(ProphecyCardsStore.getAll()).toEqual(payload);
   });
 
@@ -638,8 +639,8 @@ describe('ProphecyCardsStore.setAll', () => {
     // Both are non-crashing — we accept either.
     expect(typeof m).toBe('object');
     // Store stays usable.
-    ProphecyCardsStore.setOne('after-key', true);
-    expect(ProphecyCardsStore.getOne('after-key')).toBe(true);
+    ProphecyCardsStore.setAll({ 'after-key': true });
+    expect(ProphecyCardsStore.getAll()).toEqual({ 'after-key': true });
   });
 });
 

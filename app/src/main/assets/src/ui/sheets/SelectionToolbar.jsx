@@ -4,7 +4,7 @@
 
 import { normalizeExcerptDisplay } from '../../utils/excerpt-display.js';
 import { annAbove, annVisible, uncoveredLine } from '../../renderer/mark-overlap.js';
-import { copyNow, shareText, shareLinkSetting, LINK_NAME, offerOtherLink } from '../../utils/copy-share.js';
+import { copyNow, shareText, shareLinkSetting } from '../../utils/copy-share.js';
 import { CopyFallbackSheet } from './CopyFallbackSheet.jsx';
 import { AnswersCardSheet } from './AnswersCardSheet.jsx';
 import { VerseSheet } from './VerseSheet.jsx';
@@ -13,6 +13,7 @@ import { useLettersCiting } from '../../hooks/use-letters-citing.js';
 import { answersIsTopicKey, answersCardFor, answersCardWords } from '../../utils/answers-extras.js';
 import { answersIndexOf } from '../../utils/answers-search.js';
 import { _bookmarkSourceLabel } from '../../utils/bookmark-source.js';
+import { verseKeyParts } from '../../utils/hl-keys.js';
 import { isVerseKey, passageCopy, passageLabel, passageSourceFor, editionOf, plainText } from '../../utils/passage-copy.js';
 import { sharedText, canSwapLink, canCite } from '../../utils/share-ending.js';
 import { readingBlocksIn, readingRange } from '../../utils/reading-range.js';
@@ -49,11 +50,20 @@ function selectionPlace(info) {
 }
 // A mark records its words in the form applyDOMHighlights looks for them in (v05-02): one reading of the block for both.
 import { chromeAwareView, viewText } from '../../renderer/anchor-view.js';
+import { alsoKeys, marksAt } from '../../renderer/mark-keys.js';
 import { snapshotGroups, offerUndoRemoved, changeMarks, hideMarkToasts } from '../../utils/annotation-undo.js';
-import { byHand } from '../../utils/device-word.js';
+import { swallowFollowUpClicks } from '../../utils/tap-guard.js';
 
 /** The words chosen on the page are let go. */
 const dropSelection = () => { window.getSelection().removeAllRanges(); };
+
+/** The words are let go, then their marks change. Verses drawn anew before the page has shown the choice gone stay gray in
+ *  Safari on a Mac, as if still chosen: there the marks change a moment later (0 and 30 ms were too soon). Never with a
+ *  finger: an iPhone brings its keyboard only within the tap. @param {() => void} change */
+const dropThenMark = (change) => {
+  dropSelection();
+  if (/** @type {any} */ (window).GestureEvent && !navigator.maxTouchPoints) setTimeout(change, 100); else change();
+};
 
 /** Does the page show this verse in Hebrew or Greek? Its own lang says so: the Study Bible's Matthew, and a verse whose
  *  edition is still on its way, are in English under the same setting. @param {string} key */
@@ -71,6 +81,9 @@ function focusKeepingWords(el) {
   el.focus({ preventScroll: true });
   if (sel && was && was.a && was.f && (!sel.rangeCount || sel.isCollapsed)) sel.setBaseAndExtent(was.a, was.ao, was.f, was.fo);
 }
+
+/** The focus to one of the sheet's own buttons; not on an iPhone, where the words and their handles go with it (below). @param {any} el */
+const focusOff = (el) => { if (el && !appleTouch(window)) focusKeepingWords(el); };
 
 /** AOGCG O6: the Answers topic paragraph a selection starts in, or null off Answers.
     @param {any} selInfo
@@ -92,7 +105,7 @@ function answersCardOf(selInfo, words) {
   return answersCardFor(entry, item, k.index, words, meta && meta.sections);
 }
 
-/** Where a held Share's "With title and date" says the words are from: the selection's source, with the date an Answers
+/** Where Share's "With title and date" says the words are from: the selection's source, with the date an Answers
     passage's header gives (a letter's own is in its citation already). @param {any} selInfo */
 function datedSource(selInfo) {
   const src = selInfo && selInfo.share ? selInfo.share.source : null;
@@ -116,7 +129,7 @@ function versesOf(selInfo) {
 }
 
 /** The Scripture Web's door for a selection (the navigation stream, w3; the digest's A2): a Bible
-    verse opens the web on the selection's first verse (at the foot of its related verses, VerseSheet), a letter,
+    verse opens the web on the selection's verses (at the foot of its related verses, VerseSheet), a letter,
     entry or study chapter opens its scriptures (letter mode). The routes
     say whether the page has one (window.__openScriptureWeb's check, screen-routes.jsx); null when
     it has none, or nothing registered the bridge.
@@ -126,9 +139,8 @@ function webDoorOf(selInfo) {
   const open = typeof window !== 'undefined' ? /** @type {any} */ (window).__openScriptureWeb : null;
   if (!selInfo || typeof open !== 'function') return null;
   const key = selInfo.hlKey || (selInfo.multiSpans && selInfo.multiSpans[0] ? selInfo.multiSpans[0].key : '') || '';
-  const m = /^bible:([^:]+):(\d+):(\d+)$/.exec(key);
-  if (m) {
-    const start = { verse: { bookId: m[1], chapter: Number(m[2]), verse: Number(m[3]) } };
+  if (/^bible:[^:]+:\d+:\d+$/.test(key)) {
+    const start = { verse: /** @type {any} */ (versesOf(selInfo)).parts[0] };
     return open(start, { check: true }) ? { start, label: '' } : null;
   }
   if (/^(letter|wtlb):/.test(key)) {
@@ -137,6 +149,14 @@ function webDoorOf(selInfo) {
     return open('this-letter', { check: true }) ? { start: 'this-letter', label: 'Scriptures it quotes' } : null;
   }
   return null;
+}
+
+/** What the verses' sheet opens on for the word at a point in Hebrew or Greek: `run`, its element, says which verses it is from.
+    @param {any} run @param {number} x @param {number} y */
+function wordAbout(run, x, y) {
+  const keys = (run.dataset.ow || run.dataset.hlKey).split(' '), on = caretAt(document, x, y), web = webDoorOf({ hlKey: keys[0] });
+  return { tab: 'words', label: passageLabel(keys[0], keys[keys.length - 1]), parts: partsOf(keys), edition: 'orig', run: run.textContent,
+    offset: on ? offsetIn(run, on.node, on.offset) : 0, web: web && web.start };
 }
 
 /* The reference a shared passage carries (passageLabel: "John
@@ -208,9 +228,6 @@ const BESIDE_ID = 'audio-manager-sheet';
 const STILL_MS = 100;
 /** ...but never longer than this many waits (1.5 s): it always comes back. */
 const STILL_WAITS = 15;
-/** Holding Share this long offers the website link too (cp2), a little
-    sooner than Android's own long-press (about 500 ms). */
-const SHARE_HOLD_MS = 450;
 
 /** What the toolbar is called: the chosen words, then what it is. In its name, not its description: TalkBack on the S22
     leaves a description out. @param {string} words */
@@ -244,17 +261,22 @@ function PassageSteps({ info, at, words, said, more, onStep }) {
   );
 }
 
-/** What a held Share offers, above the actions: the app's link, the website's (cp2), and the letter's title and date
-    over the website's link. Each is null when this passage has no such choice. Escape and Android Back close it (the
-    registry).
+/** What Share offers, above the actions (Corbin 12-27: "they pop up when you tap share"): the link Settings > Sharing names,
+    the other one, and the letter's title and date over the website's link. A choice this passage does not have is null. The
+    keyboard and the voice go to the first. Escape and Android Back close it (the registry).
     @param {{ onApp: (() => void) | null, onSite: (() => void) | null, onCite: (() => void) | null, citeLabel: string, onCancel: () => void }} props */
 function ShareLinkChoice({ onApp, onSite, onCite, citeLabel, onCancel }) {
   const id = React.useId();
+  const row = React.useRef(/** @type {HTMLDivElement | null} */ (null));
   useModalRegistry({ id: 'share-link-choice:' + id, dismiss: onCancel });
+  React.useEffect(() => { focusOff(/** @type {HTMLDivElement} */ (row.current).firstElementChild); }, []);
+  const links = [
+    onApp ? <button key="app" type="button" className="sel-link-choice-btn" onClick={onApp}>App link</button> : null,
+    onSite ? <button key="site" type="button" className="sel-link-choice-btn" onClick={onSite}>Website link</button> : null,
+  ];
   return (
-    <div className="sel-toolbar-row sel-link-choice" role="group" aria-label="What to share with">
-      {onApp ? <button type="button" className="sel-link-choice-btn" onClick={onApp}>App link</button> : null}
-      {onSite ? <button type="button" className="sel-link-choice-btn" onClick={onSite}>Website link</button> : null}
+    <div ref={row} className="sel-toolbar-row sel-link-choice" role="group" aria-label="What to share with">
+      {shareLinkSetting() === 'site' ? links.reverse() : links}
       {onCite ? <button type="button" className="sel-link-choice-btn" onClick={onCite}>{citeLabel}</button> : null}
       <button type="button" className="sel-link-choice-cancel" onClick={onCancel} aria-label="Cancel">Cancel</button>
     </div>
@@ -281,12 +303,12 @@ function recolourExactGroups(planned, kind, color) {
   const same = (h, p) => (h.apart ? p.whole : (h.start === p.start || (p.whole && h.start < p.start)) && (h.end === p.end || h.end === p.bare));
   const stay = new Set();
   let restyled = false;
-  const here = planned.map((p) => marksOn(p.container, AnnotationStore.get(p.key)).filter((h) => !h.dotted && same(h, p)));
+  const here = planned.map((p) => marksOn(p.container, marksAt(p.container, p.key)).filter((h) => !h.dotted && same(h, p)));
   const fits = (/** @type {string} */ gid) => AnnotationStore.getByGroup(gid).length === planned.length && here.every((marks) => marks.some((h) => h.groupId === gid));
   const whole = new Set(here.flat().filter((h) => h.apart && fits(h.groupId)).map((h) => h.groupId));   // before any goes
   here.forEach((marks, i) => marks.forEach((h) => {
     if (whole.has(h.groupId) || NoteStore.get(h.groupId)) stay.add(h.groupId);
-    else AnnotationStore.remove(planned[i].key, h.id);
+    else [planned[i].key, ...alsoKeys(planned[i].container)].forEach((k) => AnnotationStore.remove(k, h.id));
   }));
   stay.forEach(function(gid) {
     if (!fits(gid)) return;
@@ -372,33 +394,48 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
   // AOGCG O6: the share card a passage of an Answers topic became, its sheet open once the toolbar has closed.
   const [card, setCard] = React.useState(/** @type {import('../../utils/answers-extras.js').AnswersCard | null} */ (null));
   // What stands around the verses that were chosen (VerseSheet), open once the toolbar has closed.
-  const [about, setAbout] = React.useState(/** @type {{ tab: string, label: string, parts: any[], edition: string, offset?: number, web: any } | null} */ (null));
+  const [about, setAbout] = React.useState(/** @type {{ tab: string, label: string, parts: any[], edition: string, run?: string, offset?: number, web: any } | null} */ (null));
   // Back from a verse or a letter opened in that sheet opens it again where it was left (reopenFrom, use-from-letter-stack.js).
   React.useEffect(() => {
     const again = (/** @type {any} */ e) => setAbout(e.detail);
     window.addEventListener('vot:verse-sheet', again);
     return () => window.removeEventListener('vot:verse-sheet', again);
   }, []);
+  // Hebrew or Greek wherever else it stands (VerseLines.jsx quotesKept), and with Enter in its chapter: the same card, over what is there.
+  // First of all listeners: a row or a card under the word keeps its own tap for the rest of it.
+  React.useEffect(() => {
+    let held = false;   // words were chosen as the finger came down: the tap lets them go
+    const chosen = () => { const s = window.getSelection(); return !!s && !s.isCollapsed; };
+    const onDown = () => { held = chosen(); };
+    const onWord = (/** @type {any} */ e) => {
+      const el = e.target instanceof Element ? e.target : null, tap = e.type === 'click';
+      if (!el || (tap ? held || chosen() : e.key !== 'Enter' && e.key !== ' ')) return;
+      const run = el.closest('[data-ow]') || (e.key === 'Enter' && el.matches('.verse[tabindex="0"]') ? el.querySelector('[data-hl-key]') : null);
+      if (!run) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const word = wordAbout(run, e.clientX, e.clientY);
+      setAbout((a) => (a ? { ...a, tab: 'words', run: word.run, offset: word.offset } : word));
+    };
+    document.addEventListener('pointerdown', onDown, true);
+    document.addEventListener('click', onWord, true);
+    document.addEventListener('keydown', onWord, true);
+    return () => {
+      document.removeEventListener('pointerdown', onDown, true);
+      document.removeEventListener('click', onWord, true);
+      document.removeEventListener('keydown', onWord, true);
+    };
+  }, []);
   const verses = React.useMemo(() => versesOf(selInfo), [selInfo]);
   const steps = React.useMemo(() => { try { return visible && selInfo ? passageSteps(selInfo) : null; } catch (_e) { return null; } }, [visible, selInfo]);
   const words = React.useMemo(() => (visible && selInfo ? passageWords(selInfo) : ''), [visible, selInfo]);
   React.useEffect(() => { onChosen(words); }, [words, onChosen]);
   const { letters: quoting } = useLettersCiting(visible && verses ? verses.parts : null);
-  // cp2: holding Share (or right-clicking it, or its context-menu key) offers
-  // the website link too; a tap sends the app's.
-  const [choosingLink, setChoosingLink] = React.useState(false);
-  const shareHoldRef = React.useRef(/** @type {ReturnType<typeof setTimeout> | null} */ (null));
-  const shareHeldRef = React.useRef(false);
-  // A new selection drops a pending Share hold too, so its row never opens over the next passage (cl1 review). So does a sheet
-  // that goes: a question before Remove left unanswered stood in the next one for a frame, and on an iPhone it took the words.
-  React.useEffect(() => {
-    setConfirmingRemove(false); setChoosingLink(false);
-    if (shareHoldRef.current) { clearTimeout(shareHoldRef.current); shareHoldRef.current = null; }
-    shareHeldRef.current = false;
-  }, [selInfo, visible]);
-  // The row closing forgets the hold: Android may send no click after a long-press, and a later
-  // keyboard or TalkBack Share (a click with no pointerdown) must not be swallowed (cl1 review).
-  React.useEffect(() => { if (!choosingLink) shareHeldRef.current = false; }, [choosingLink]);
+  const [choosingLink, setChoosingLink] = React.useState(false);   // Share's row of choices is open
+  const shareRef = React.useRef(/** @type {HTMLButtonElement | null} */ (null));
+  // A sheet that goes takes its questions along: one before Remove left unanswered stood in the next sheet for a frame, and on
+  // an iPhone it took the words.
+  React.useEffect(() => { setConfirmingRemove(false); setChoosingLink(false); }, [selInfo, visible]);
 
   // W1.5(a.2) — register with the central modal registry while the toolbar
   // is visible so Escape dismisses the selection (via __hideSelectionToolbar's
@@ -878,7 +915,7 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
         if (start >= end) { setVisible(false); return; }
         // By its words, as a mark is kept: a tap chooses the verse with its full stop, which is in no mark, so a
         // highlighted verse had no Remove and none of its colors lit.
-        const marks = marksOn(container, HighlightStore.get(hlKey)), words = marks.length ? wordsChosen(container, container.textContent, start, end) : null;
+        const marks = marksOn(container, marksAt(container, hlKey)), words = marks.length ? wordsChosen(container, container.textContent, start, end) : null;
         const over = words ? marks.filter(h => covers(h, words)) : [], seen = over.filter(h => !h.dotted && annVisible(h));
         // The one that shows (mark-overlap.js): a verse of a noted passage colored anew lies over the passage's color.
         const existing = seen.length ? seen.reduce((a, b) => (annAbove(b, a) ? b : a)) : over[0];
@@ -992,7 +1029,7 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
       // Note-ness is a NoteStore entry now, not the kind. A mark whose group
       // has a note opens the note sheet; a highlight/underline/squiggle WITHOUT
       // a note falls through to the action chip below.
-      const isNote = typeof NoteStore !== 'undefined' && !!NoteStore.get(groupId);
+      const isNote = !!NoteStore.get(groupId);
       if (isNote) {
         // Look for OTHER overlapping note marks at this exact point.
         const overlapGids = new Set([groupId]);
@@ -1049,11 +1086,12 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
       setVisible(false);
       try { const s = window.getSelection(); if (s) s.removeAllRanges(); } catch (_e) { /* nothing chosen */ }
     };
-    const otherSheetOpen = () => typeof modalRegistry !== 'undefined' && !!modalRegistry && modalRegistry.openIds().some((/** @type {string} */ id) => id !== 'selection-toolbar' && id !== BESIDE_ID);
+    const openIds = () => (typeof modalRegistry !== 'undefined' ? modalRegistry.openIds() : []);
+    const otherSheetOpen = () => openIds().some((/** @type {string} */ id) => id !== 'selection-toolbar' && id !== BESIDE_ID);
     /** A sheet that came up over this one (the Home Screen steps, asked for by a first mark): a press in it is its own.
         This one, lowered by it and raised again by the lift, would lie over it, and Back would close it first, unseen. */
     const sheetOverThis = () => {
-      const ids = typeof modalRegistry !== 'undefined' && modalRegistry ? modalRegistry.openIds() : [], mine = ids.indexOf('selection-toolbar');
+      const ids = openIds(), mine = ids.indexOf('selection-toolbar');
       return mine >= 0 && ids.slice(mine + 1).some((/** @type {string} */ id) => id !== BESIDE_ID && !id.startsWith('share-link-choice'));
     };
     const onVerseTap = (/** @type {EventTarget | null} */ target, /** @type {number} */ x, /** @type {number} */ y) => {
@@ -1064,8 +1102,7 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
       // clears the timer. A hold chooses words, as anywhere.
       const key = verse && !up ? verse.getAttribute('data-hl-key') || '' : '';
       if (key && isOriginal(key)) {
-        const on = caretAt(document, x, y), web = webDoorOf({ hlKey: key });
-        const word = { tab: 'words', label: passageLabel(key), parts: partsOf([key]), edition: 'orig', offset: on ? offsetIn(verse, on.node, on.offset) : 0, web: web && web.start };
+        const word = wordAbout(verse, x, y);
         wordTapAt = performance.now();
         if (stillTimer) clearTimeout(stillTimer);
         stillTimer = setTimeout(() => setAbout(word), 250);
@@ -1292,8 +1329,7 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
     // Only a mark on exactly these words is recoloured; one that overlaps them stays, so highlights, underlines and notes layer.
     const planned = marksFor(selInfo);
     // U06.2: a near miss on the wrong colour comes off in one tap, and the mark it replaced is back.
-    changeMarks(planned.map((p) => p.key), markedLabel(kind), () => (planned.length && !recolourExactGroups(planned, kind, color) ? addMarks(planned, kind, color) : ''));
-    dropSelection();
+    dropThenMark(() => changeMarks(planned.flatMap((p) => [p.key, ...alsoKeys(p.container)]), markedLabel(kind), () => (planned.length && !recolourExactGroups(planned, kind, color) ? addMarks(planned, kind, color) : '')));
     setVisible(false);
     setTimeout(() => { suppressRef.current = false; }, 300);
   }, [selInfo, activeStyle]);
@@ -1304,7 +1340,7 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
   // offsets measured when the toolbar rose (sweep v32): the confirm is a second
   // tap, and the live selection may be gone by then.
   const selectionGroups = React.useCallback(() => {
-    return new Set((selInfo ? marksFor(selInfo) : []).flatMap((p) => marksOn(p.container, AnnotationStore.get(p.key))
+    return new Set((selInfo ? marksFor(selInfo) : []).flatMap((p) => marksOn(p.container, marksAt(p.container, p.key))
       .filter((h) => h.start < p.end && h.end > p.start && (!h.dotted || p.whole)).map((h) => h.groupId)));
   }, [selInfo]);
 
@@ -1312,12 +1348,13 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
     if (!selInfo) return;
     suppressRef.current = true;
     const gone = snapshotGroups(selectionGroups());   // A06.6: a 5 s Undo puts it back, note and all
-    gone.forEach(function(s) {
-      AnnotationStore.removeGroup(s.gid);
-      NoteStore.remove(s.gid);   // ANN2: the confirm now discloses this note deletion
+    dropThenMark(() => {
+      gone.forEach(function(s) {
+        AnnotationStore.removeGroup(s.gid);
+        NoteStore.remove(s.gid);   // ANN2: the confirm now discloses this note deletion
+      });
+      offerUndoRemoved(gone, gone.some((s) => s.note) ? 'Highlight and note removed' : 'Highlight removed');
     });
-    offerUndoRemoved(gone, gone.some((s) => s.note) ? 'Highlight and note removed' : 'Highlight removed');
-    dropSelection();
     setVisible(false);
     setTimeout(() => { suppressRef.current = false; }, 300);
   }, [selInfo, selectionGroups]);
@@ -1349,17 +1386,19 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
     offerFocusReturn(selectionPlace(selInfo));
     dropSelection();
     setVisible(false);
-    // For multi-container selections anchor the link to the first hl-key container
-    var linkInfo = selInfo;
-    if (selInfo.multiVerse && selInfo.multiContainers && selInfo.multiContainers.length > 0) {
-      linkInfo = Object.assign({}, selInfo, { hlKey: selInfo.multiContainers[0].dataset.hlKey });
+    // Several verses are one passage, "John 3:16-18", keyed as the verse picker keys one. Several paragraphs have no
+    // key of their own: the link stands where they begin, and keeps their words with a space between two of them.
+    const spans = (selInfo.multiVerse && selInfo.multiSpans || []).filter((s) => s.start < s.end);
+    let linkInfo = selInfo;
+    if (spans.length) {
+      const { key, start, end } = spans[0], a = verseKeyParts(key), b = verseKeyParts(spans[spans.length - 1].key);
+      linkInfo = { ...selInfo, hlKey: a && b && b[0] === a[0] && b[1] > a[1] ? key + '-' + b[1] : key, start, end,
+        text: spans.map((s) => hlDisplayText(s.container, s.container.textContent, s.start, s.end).trim()).join(' ') };
     }
     onLinkRequest && onLinkRequest(linkInfo);
   }, [selInfo, onLinkRequest]);
 
-  const handleNote = React.useCallback(() => {
-    if (!selInfo) return;
-    if (typeof StorageHealth !== 'undefined' && StorageHealth.checkFirstDataCreation(() => handleNote()).shouldBlock) return;
+  const noteOnWords = React.useCallback(() => {
     // New notes use the last-used note default (style + color); the cold-start
     // default is a BLANK highlight (invisible mark + just the icon — a note
     // with no visual overhead). Note-ness is a NoteStore entry, NOT the kind,
@@ -1367,7 +1406,7 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
     // squiggle (or blank) that ALSO has a NoteStore record.
     const def = (typeof NoteDefaultStore !== 'undefined')
       ? NoteDefaultStore.get() : { style: 'highlight', color: 'blank' };
-    const _hasNote = (gid) => typeof NoteStore !== 'undefined' && !!NoteStore.get(gid);
+    const _hasNote = (gid) => !!NoteStore.get(gid);
     let groupId;
     // True when THIS flow creates the annotation group (vs attaching note-ness
     // to an existing mark). The NoteSheet needs it so discarding a never-saved
@@ -1380,7 +1419,7 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
     // highlight in the middle verse took the whole passage's note, and the
     // note's quote and keys were that word. Otherwise create a new group over
     // the selection at the default. A dotted line's words are not the verse's: a note for the verse is not on them.
-    const over = planned.map((p) => marksOn(p.container, AnnotationStore.get(p.key)).filter((h) => !h.dotted && covers(h, p)).map((h) => h.groupId));
+    const over = planned.map((p) => marksOn(p.container, marksAt(p.container, p.key)).filter((h) => !h.dotted && covers(h, p)).map((h) => h.groupId));
     groupId = over.length && over[0].find((gid) => !!gid && !_hasNote(gid) && over.every((gids) => gids.includes(gid)));
     if (!groupId) {
       groupId = addMarks(planned, def.style, def.color);
@@ -1389,11 +1428,7 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
     // Build/refresh the NoteStore record — but only if at least one
     // segment actually exists for this groupId.
     const segs = AnnotationStore.getByGroup(groupId);
-    if (segs.length === 0) {
-      dropSelection();
-      setVisible(false);
-      return;
-    }
+    if (segs.length === 0) return;
     // Normalize at WRITE time too: ann.text captured before the TreeWalker
     // poetry fix can carry collapsed line joins — don't bake them into a
     // fresh note record.
@@ -1406,20 +1441,25 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
       body: existingNote ? existingNote.body : ''
     });
     offerFocusReturn(selectionPlace(selInfo));
-    dropSelection();
-    setVisible(false);
     onNoteRequest && onNoteRequest(groupId, /*startInEditMode=*/true, /*freshGroup=*/createdGroup);
   }, [selInfo, onNoteRequest]);
 
-  const handleShare = React.useCallback((/** @type {'app' | 'site'} */ which, /** @type {boolean} */ offerOther = false, /** @type {any} */ cited = null) => {
+  const handleNote = React.useCallback((/** @type {any} */ e = null) => {
+    if (!selInfo) return;
+    swallowFollowUpClicks(undefined, undefined, e);   // a second tap would choose a color on the rising sheet, or close it
+    if (typeof StorageHealth !== 'undefined' && StorageHealth.checkFirstDataCreation(() => handleNote()).shouldBlock) return;
+    setVisible(false);
+    dropThenMark(noteOnWords);
+  }, [selInfo, noteOnWords]);
+
+  const handleShare = React.useCallback((/** @type {'app' | 'site'} */ which, /** @type {any} */ cited = null) => {
     if (!selInfo) return;
     // A8: the quote travels with a link that opens the passage
     // (utils/passage-link.js; since 2026-11-11 the link alone, no reference
     // line: "Append only the link itself"); a key that may not travel (the reader's
     // own journal) sends the words alone. A multi-verse selection links to
     // its first verse. cp2: that is the app's link (Corbin: "share just links
-    // to the app"); held and chosen, the website's instead, Copy's own text,
-    // for someone without the app.
+    // to the app"), or the website's, Copy's own text, for someone without the app.
     const share = selInfo.share;
     setChoosingLink(false);
     // SHARE1 (Corbin 2026-11-12): what follows the words is Settings > Sharing > When I share, for Scripture or the
@@ -1430,73 +1470,37 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
     const source = share && share.source ? share.source
       : key ? passageSourceFor(many && many.length > 1 ? [key, many[many.length - 1].dataset.hlKey] : [key]) : null;
     const words = share && share.body ? share.body : selInfo.shareText || selInfo.text;
-    // cited (held, "With title and date"): its citation over the link, whatever the setting adds.
-    const textFor = (/** @type {'app' | 'site'} */ w) => sharedText(words, cited || source, { action: 'share', target: w, ...(cited ? { choice: 'citation' } : {}) });
-    const text = textFor(which);
-    // FEAT1 (st-share, "Use the other link"): a plain tap on Share, for a passage with both links, is
-    // followed by a note naming the link it carries and offering the other one, when the share sheet was closed
-    // again or there was none (offerOtherLink), so the choice is in sight without a tap in front of the usual share. A choice made by holding Share
-    // needs no note. The other link's text is made now: the selection is gone by the time it is tapped.
-    const other = offerOther && canSwapLink(source, 'share') ? /** @type {'app' | 'site'} */ (which === 'site' ? 'app' : 'site') : null;
-    const otherText = other ? textFor(other) : '';
+    // cited ("With title and date"): its citation over the link, whatever the setting adds.
+    const text = sharedText(words, cited || source, { action: 'share', target: which, ...(cited ? { choice: 'citation' } : {}) });
     dropSelection();
     setVisible(false);
     // 'shared' and 'cancelled' stay quiet: the native sheet was the feedback,
     // and closing it on purpose is not an error.
     shareText(text).then((outcome) => {
       if (outcome === 'failed') { setCopyFallback({ text, verb: 'share' }); return; }
-      if (other && typeof showToast === 'function') {
-        offerOtherLink(which, outcome, () => shareText(otherText).then((again) => {
-          if (again === 'copied-instead') confirmCopied('Copied with the ' + LINK_NAME[other] + ' link. Paste it where you want to share it.');
-          else if (again === 'failed') setCopyFallback({ text: otherText, verb: 'share' });
-        }));
-        return;
-      }
       if (outcome === 'copied-instead') confirmCopied('Copied. Paste it where you want to share it.');
     });
   }, [selInfo, confirmCopied]);
 
-  // cp2: Share's two links. A tap shares with the one Settings › Copy & Share ›
-  // Share Includes names (the app's unless the reader chose the website's, cp3);
-  // a hold (about half a second), a right-click or the context-menu key offers
-  // both, in a row above the actions (the finger stays on Share, so lifting it
-  // never lands on a choice), when the passage has a page there. The click that
-  // ends a hold is not a share; the next press forgets the hold.
-  // The third choice, "With title and date": Settings › Sharing's full citation for this one share, with the website's
-  // link, so a passage sent to others can say where it is from and when it was given.
+  // Share's choices, in a row above the actions as it is tapped (until 12-27 only a hold showed them): the app's link and the
+  // website's, when the passage has both, and "With title and date", Settings > Sharing's full citation for this one share, with
+  // the website's link, so a passage sent to others can say where it is from and when it was given. With nothing to choose the
+  // tap shares.
   const shareSource = selInfo && selInfo.share ? selInfo.share.source : null;
   const canChooseLink = canSwapLink(shareSource, 'share');
   const canChooseCite = canCite(shareSource, 'share');
-  const canHoldShare = canChooseLink || canChooseCite;
-  const onShareTap = () => {
-    if (shareHeldRef.current) { shareHeldRef.current = false; return; }
-    handleShare(shareLinkSetting(), true);
-  };
-  const onShareRelease = () => { if (shareHoldRef.current) { clearTimeout(shareHoldRef.current); shareHoldRef.current = null; } };
-  const onSharePress = () => {
-    shareHeldRef.current = false;
-    onShareRelease();
-    if (!canHoldShare) return;
-    shareHoldRef.current = setTimeout(() => { shareHoldRef.current = null; shareHeldRef.current = true; setChoosingLink(true); }, SHARE_HOLD_MS);
-  };
-  const onShareMenu = (/** @type {any} */ e) => {
-    // Never the document's own contextmenu handler: it would raise the toolbar anew.
-    e.preventDefault();
-    e.stopPropagation();
-    onShareRelease();
-    if (canHoldShare) setChoosingLink(true);
-  };
-  React.useEffect(() => () => onShareRelease(), []);
+  const canChooseShare = canChooseLink || canChooseCite;
+  const onShareTap = () => { if (canChooseShare) setChoosingLink(!choosingLink); else handleShare(shareLinkSetting()); };
+  // Held out of habit: Android sends this and no click. Never the document's own handler, which would raise the sheet anew.
+  const onShareMenu = (/** @type {any} */ e) => { e.preventDefault(); e.stopPropagation(); if (canChooseShare) setChoosingLink(true); };
 
   // The Scripture Web's door: the web opens on the selection (webDoorOf, above); Back returns here.
   const webDoor = webDoorOf(selInfo);
-  const handleWeb = React.useCallback(() => {
-    const d = webDoorOf(selInfo);
-    if (!d) return;
+  const handleWeb = () => {
     dropSelection();
     setVisible(false);
-    /** @type {any} */ (window).__openScriptureWeb(d.start);
-  }, [selInfo]);
+    /** @type {any} */ (window).__openScriptureWeb(webDoor && webDoor.start);
+  };
 
   const closeSheet = () => { dropSelection(); setVisible(false); };
   const openAbout = (/** @type {string} */ tab) => {
@@ -1542,9 +1546,8 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
   }, [selInfo]);
 
 
-  // feat-audit 1 (hub ruling 11-28): no Bookmark here. A bookmark is a place, made from the top bar; marking a line
-  // is what a highlight is for and saying something about it is what a note is for. Old line bookmarks keep their
-  // margin icon, popover and list row (dom-bookmarks.js, BookmarksScreen).
+  // feat-audit 1 (hub ruling 11-28): no Bookmark here. A bookmark is the whole page, made from the top bar; marking a
+  // line is what a highlight is for and saying something about it is what a note is for.
 
   if (card) return <AnswersCardSheet card={card} onClose={() => setCard(null)} />;
   if (about) {
@@ -1594,9 +1597,9 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
       <ShareLinkChoice
         onApp={canChooseLink ? () => handleShare('app') : null}
         onSite={canChooseLink ? () => handleShare('site') : null}
-        onCite={cited ? () => handleShare('site', false, cited) : null}
+        onCite={cited ? () => handleShare('site', cited) : null}
         citeLabel={cited && cited.citation !== cited.place ? 'With title and date' : 'With title'}
-        onCancel={() => setChoosingLink(false)}
+        onCancel={() => { setChoosingLink(false); focusOff(shareRef.current); }}
       />
     );
   };
@@ -1692,7 +1695,7 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
           </div>
         </>
       )}
-      {choosingLink && canHoldShare && shareChoices()}
+      {choosingLink && canChooseShare && shareChoices()}
       {/* Note works for multi-verse / multi-paragraph selections too (handleNote's multiVerse branch). */}
       <Tiles className="sel-toolbar-actions">
         <button className="rd-tile sel-action-btn" onClick={handleNote} title="Note" aria-haspopup="dialog"><UiIcon name="note" /><span>Note</span></button>
@@ -1700,16 +1703,8 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
           <button className="rd-tile sel-action-btn" onClick={handleLink} title="Link" aria-haspopup="dialog"><UiIcon name="link" /><span>Link</span></button>
         )}
         <button className="rd-tile sel-action-btn" onClick={copyText} title="Copy"><UiIcon name="copy" /><span>Copy</span></button>
-        <button
-          className="rd-tile sel-action-btn"
-          onClick={onShareTap}
-          onPointerDown={onSharePress}
-          onPointerUp={onShareRelease}
-          onPointerLeave={onShareRelease}
-          onPointerCancel={onShareRelease}
-          onContextMenu={onShareMenu}
-          title={canHoldShare ? 'Share (' + byHand('press and hold', 'right-click') + ' for more choices)' : 'Share'}
-        ><UiIcon name="share" /><span>Share</span></button>
+        <button ref={shareRef} className="rd-tile sel-action-btn" onClick={onShareTap} onContextMenu={onShareMenu} title="Share"
+          aria-expanded={canChooseShare ? choosingLink : undefined}><UiIcon name="share" /><span>Share</span></button>
         {/* product-3: Search switched off (window.__searchOff, use-search.js) drops the Search tile. A whole verse is not
             searched for: its own words would find it; nor a Hebrew or Greek word, since Search reads English. */}
         {window.__searchOff !== true && !(verses && (verses.whole || isOriginal(verses.first))) ? <button className="rd-tile sel-action-btn" onClick={handleSearch} title="Search"><UiIcon name="search" /><span>Search</span></button> : null}
@@ -1744,7 +1739,7 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
               className="rd-pair-btn is-danger sel-color-clear"
               onClick={() => {
                 let n = 0;
-                selectionGroups().forEach((gid) => { if (typeof NoteStore !== 'undefined' && NoteStore.get(gid)) n += 1; });
+                selectionGroups().forEach((gid) => { if (NoteStore.get(gid)) n += 1; });
                 setRemoveNoteCount(n);
                 setConfirmingRemove(true);
               }}

@@ -137,7 +137,7 @@ export function ListGroup({ label, aside, onAside, asideLabel, inset = false, ch
  * @param {{ icon?: string, lead?: any, over?: any, title: any, meta?: any, value?: any,
  *   mark?: { label: string, icon?: string, tick?: boolean } | null, menu?: { label: string, onClick: () => void } | null,
  *   star?: { on: boolean, label: string, onClick: () => void } | null, remove?: { label: string, onClick: () => void } | null, switchOn?: boolean,
- *   onClick?: () => void, chevron?: boolean, one?: boolean, noLead?: boolean, ariaLabel?: string, className?: string,
+ *   onClick?: (e?: any) => void, chevron?: boolean, one?: boolean, noLead?: boolean, ariaLabel?: string, className?: string,
  *   current?: boolean, expanded?: boolean, num?: any, numLabel?: string, place?: string | null }} props  (expanded: the row shows or hides a list under it, aria-expanded)
  */
 export function ListRow({ icon, lead, over, title, meta, value, mark = null, menu = null, star = null, remove = null, switchOn, onClick, chevron,

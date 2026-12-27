@@ -21,9 +21,13 @@
 import { refOfVerse, threadsTouching, chapterRange } from './pick.js';
 import { threadEnds, strengthOf, prophecyIndexOf } from './focus-state.js';
 import { clampCamera, fitPPV, verseToX } from './geometry.js';
-import { citationsForVerse, letterCiteSites, endpointFor } from './vot-citations.js';
+import { citationsForVerse, letterCiteSites, letterKeyOf, endpointFor } from './vot-citations.js';
 import { verseEndpoint, rangeLabel, endpointLabel } from './places.js';
 import { psalmName } from '../chapter-name.js';
+import { isLentVerse } from '../../data/translations.js';
+
+/** Before words the NKJV lends a Bible that has no such verse (Acts 8:37 in the BSB): the reading page draws the same. */
+export const LENT = 'NKJV · ';
 
 /**
  * One verse's text in the reader's translation, or '' until the Bible corpus has landed (the
@@ -41,7 +45,8 @@ export function verseText(ref, translation) {
   } catch (_e) { return ''; }
   if (!base || !translation || translation === 'nkjv' || translation === 'orig' || typeof translateVerse !== 'function') return base;
   try {
-    return translateVerse(ref.bookId, ref.chapter, { n: ref.verse, text: base }, translation) || base;
+    const text = translateVerse(ref.bookId, ref.chapter, { n: ref.verse, text: base }, translation) || base;
+    return (text === base && isLentVerse(ref.bookId, ref.chapter, ref.verse, translation) ? LENT : '') + text;
   } catch (_e) { return base; }
 }
 
@@ -69,6 +74,18 @@ export function passageText(g, verse, verseEnd, translation) {
 export function passageLabel(g, v, ve) {
   const a = refOfVerse(g, v);
   return ve > v ? rangeLabel(a, refOfVerse(g, ve)) : a.label;
+}
+
+/**
+ * One end of a thread as it is named and read: its verse, and in a prophecy the whole passage its study cites there
+ * ("Matthew 1:22-23", `end` its last verse), for the data joins the passages' first verses alone.
+ * @param {any} g @param {number} verse @param {number} other  the thread's other end
+ * @returns {ReturnType<typeof refOfVerse> & { end?: number }}
+ */
+export function endRef(g, verse, other) {
+  const ref = refOfVerse(g, verse), k = prophecyIndexOf(g, verse, other), p = k < 0 ? null : g.prophecy[k];
+  const at = p && letterCiteSites(g, letterKeyOf(p)).find((s) => s.verse === verse && s.paragraph === p.p && s.sub);
+  return at && at.verseEnd > verse ? { ...ref, label: passageLabel(g, verse, at.verseEnd), end: at.verseEnd } : ref;
 }
 
 /**
@@ -100,24 +117,24 @@ export function citedRows(g, verses, corpus) {
 }
 
 /**
- * @typedef {{ index: number, here: ReturnType<typeof refOfVerse>, hereVerse: number,
- *   other: ReturnType<typeof refOfVerse>, otherVerse: number, votes: number, prophecy: boolean }} ThreadRow
+ * @typedef {{ index: number, here: ReturnType<typeof endRef>, hereVerse: number,
+ *   other: ReturnType<typeof endRef>, otherVerse: number, votes: number, prophecy: boolean }} ThreadRow
  */
 
 /**
- * The threads touching a verse range at the reader's density, each as the verse it goes to,
+ * The threads touching a verse range, each as the verse it goes to,
  * strongest first (focus-state.strengthOf; then the nearer, then canon order). A thread with both ends inside
  * the range is listed from its lower end. The ids are every row's thread, for the lit set.
  * @param {any} g @param {number} lo @param {number} hi  inclusive verse ids
- * @param {any} density  'famous' | 'essential'
+ * @param {any} [density]  every thread of the web, unless 'essential'
  * @returns {{ rows: ThreadRow[], ids: number[] }}
  */
-export function threadsFrom(g, lo, hi, density) {
+export function threadsFrom(g, lo, hi, density = 'famous') {
   const ids = threadsTouching(g, lo, hi, density);
   const rows = ids.map((i) => {
     const [a, b] = threadEnds(g, i), aIn = a >= lo && a <= hi;
     const here = aIn && (!(b >= lo && b <= hi) || a <= b) ? a : b, other = here === a ? b : a;
-    return { index: i, here: refOfVerse(g, here), hereVerse: here, other: refOfVerse(g, other), otherVerse: other, votes: strengthOf(g, i), prophecy: prophecyIndexOf(g, a, b) >= 0 };
+    return { index: i, here: endRef(g, here, other), hereVerse: here, other: endRef(g, other, here), otherVerse: other, votes: strengthOf(g, i), prophecy: prophecyIndexOf(g, a, b) >= 0 };
   });
   const span = (/** @type {ThreadRow} */ r) => Math.abs(r.otherVerse - r.hereVerse);
   rows.sort((x, y) => y.votes - x.votes || span(x) - span(y) || x.otherVerse - y.otherVerse);
@@ -132,11 +149,11 @@ export function chapterName(g, ci) {
 
 /**
  * One verse as the panel shows it: its reference, its full text now, and its reader endpoint.
- * @param {any} g @param {number} verse @param {string} [translation]
+ * @param {any} g @param {number} verse @param {string} [translation] @param {number} [other]  a thread's other end: this one as endRef has it
  */
-export function verseBlock(g, verse, translation) {
-  const ref = refOfVerse(g, verse);
-  return { verse, ref, text: verseText(ref, translation), endpoint: verseEndpoint(ref) };
+export function verseBlock(g, verse, translation, other = -1) {
+  const ref = endRef(g, verse, other);
+  return { verse, ref, text: passageText(g, verse, ref.end, translation), endpoint: verseEndpoint(ref, ref.end - verse) };
 }
 
 /**
@@ -144,15 +161,12 @@ export function verseBlock(g, verse, translation) {
  * citations of either (the first end's first).
  * @param {any} g
  * @param {any} info  describe.js's arc (from, to, index, votes, span, prophecy)
- * @param {{ density: any, translation?: string, corpus?: any }} opts
+ * @param {{ translation?: string, corpus?: any }} opts
  */
 export function connectionModel(g, info, { translation, corpus }) {
   const lo = Math.min(info.from, info.to), hi = Math.max(info.from, info.to);
-  const ends = [verseBlock(g, lo, translation), verseBlock(g, hi, translation)];
-  return {
-    ends,
-    cited: citedRows(g, [lo, hi], corpus),
-  };
+  const ends = [verseBlock(g, lo, translation, hi), verseBlock(g, hi, translation, lo)];
+  return { ends, cited: citedRows(g, ends.flatMap((e) => versesOf({ lo: e.verse, hi: e.ref.end || e.verse })), corpus) };
 }
 
 /**
@@ -184,19 +198,19 @@ export const chapterCited = (g, shelf, corpus) => citedRows(g, versesOf(shelf), 
 
 /**
  * Verse mode: the verse in full, its citations, and every verse its threads go to. The ids are its
- * lit set (verse mode lights its threads, CONTRACTS section 6).
+ * lit set (verse mode lights its threads, CONTRACTS section 6), less what the filters hide (pick.threadsKept).
  * @param {any} g @param {number} verse
- * @param {{ density: any, translation?: string, corpus?: any, verseEnd?: number }} opts
+ * @param {{ translation?: string, corpus?: any, verseEnd?: number }} opts
  *   verseEnd: a range's last verse (the go-to's range)
  */
-export function verseModel(g, verse, { density, translation, corpus, verseEnd }) {
+export function verseModel(g, verse, { translation, corpus, verseEnd }) {
   // a range (the go-to's "John 3:16-18"): the range's text, its citations and its threads
   const end = verseEnd > verse && verseEnd < g.total ? verseEnd : verse;
-  const block = Object.assign(verseBlock(g, verse, translation), end > verse ? { text: passageText(g, verse, end, translation) } : null);
+  const ref = refOfVerse(g, verse), endpoint = verseEndpoint(ref, end - verse), text = passageText(g, verse, end, translation);
   const verses = [];
   for (let v = verse; v <= end; v++) verses.push(v);
-  const threads = threadsFrom(g, verse, end, density);
-  return Object.assign(block, { cited: citedRows(g, verses, corpus), threads });
+  const threads = threadsFrom(g, verse, end);
+  return { verse, ref, text, endpoint, cited: citedRows(g, verses, corpus), threads };
 }
 
 /**
@@ -222,7 +236,7 @@ export function letterPassages(g, letterKey) {
 export function letterRows(g, letterKey, translation) {
   return letterPassages(g, letterKey).map(({ verse, verseEnd, note }) => ({ verse, verseEnd, note,
     label: passageLabel(g, verse, verseEnd), text: passageText(g, verse, verseEnd, translation),
-    endpoint: verseEndpoint(refOfVerse(g, verse)) }));
+    endpoint: verseEndpoint(refOfVerse(g, verse), verseEnd - verse) }));
 }
 
 /** And as the web marks them while the letter is open: a bead where each stands, no thread of its own
