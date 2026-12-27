@@ -22,12 +22,12 @@ import {
   readNoteDraft, writeNoteDraft, clearNoteDraft, noteDraftRecoverable, clearNoteDraftWhenSaved, NOTE_DRAFT_DELAY_MS,
 } from '../../utils/note-draft.js';
 
-/** [13] focus trap — Tab stays inside the sheet (mounted = open). The note deleted, and its sign with it: the focus goes to
- *  the verse it was on. A button that went with what it did (Save, Delete's question, a color) gives it to the question that
+/** [13] focus trap — Tab stays inside the sheet (mounted = open). The note deleted, and its sign with it, or opened from
+ *  the list, with the focus still at the page's head: it goes to the verse the note is on. A button that went with what it did (Save, Delete's question, a color) gives it to the question that
  *  came, or to the sheet's name: it fell on the page behind. @param {string} groupId @param {string} hlKey @param {string} view */
 function useNoteTrap(groupId, hlKey, view) {
   const on = React.useRef({ hlKey });
-  const ref = useFocusTrap(true, { returnFocus: () => (NoteStore.get(groupId) ? null : selectionPlace(on.current)) });
+  const ref = useFocusTrap(true, { returnFocus: (prev) => (NoteStore.get(groupId) && !prev?.matches('h1, body') ? null : selectionPlace(on.current)) });
   React.useEffect(() => {
     if (ref.current && document.activeElement === document.body) focusHeading(/** @type {HTMLElement} */ ([...ref.current.querySelectorAll('.ui-sheet-title, .ui-confirm-q')].pop()));
   }, [ref, view]);
@@ -63,6 +63,7 @@ export function NoteSheet({ groupId, startInEditMode, freshGroup, onClose, onOpe
   const [confirmingDiscard, setConfirmingDiscard] = React.useState(/** @type {null | 'cancel' | 'close'} */ (null));
   const textareaRef = React.useRef(/** @type {HTMLTextAreaElement | null} */ (null));
   const middleRef = React.useRef(/** @type {HTMLDivElement | null} */ (null));
+  const trapRef = useNoteTrap(groupId, segs[0]?.key, mode + confirmDelete + showColors);   // before the box takes the focus: it remembers what had it
 
   React.useEffect(() => {
     const ta = textareaRef.current, middle = middleRef.current;
@@ -130,7 +131,6 @@ export function NoteSheet({ groupId, startInEditMode, freshGroup, onClose, onOpe
     if (mode === 'edit' && !beatRef.current) beatRef.current = window.setTimeout(() => { beatRef.current = 0; keepDraft(); }, NOTE_DRAFT_DELAY_MS);
   }, [body, mode, keepDraft]);
   React.useEffect(() => () => { clearTimeout(beatRef.current); beatRef.current = 0; }, []);
-  const trapRef = useNoteTrap(groupId, segs[0]?.key, mode + confirmDelete + showColors);
 
   if (!note) return null;   // Note record went missing — close. One whose mark is gone (taken away in another window) still opens
   const color = note.color || 'yellow';

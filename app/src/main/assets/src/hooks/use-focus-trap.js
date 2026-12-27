@@ -78,11 +78,11 @@ function _edge(items, root, back) {
  *
  * @param {boolean} active - trap engaged while true (same flag that renders
  *   the dialog; the ref must be attached to the dialog's root element).
- * @param {{ modal?: boolean, returnFocus?: () => (HTMLElement | null | undefined) }} [opts] -
+ * @param {{ modal?: boolean, returnFocus?: (prev?: HTMLElement | null) => (HTMLElement | null | undefined) }} [opts] -
  *   `modal: false` (the companion rail's docked panels) neither takes focus nor contains
  *   Tab; it only returns focus on close (see _returnFocusOnClose). `returnFocus` (a modal
  *   trap's) is asked on close where focus goes in place of the element focused when the
- *   dialog opened; null or undefined keeps that element. Read at close, so it may change
+ *   dialog opened (it is given that one); null or undefined keeps that element. Read at close, so it may change
  *   from render to render. A non-modal panel's is asked only where the element it was opened from is gone.
  * @returns {{ current: HTMLDivElement | null }} ref to attach to the dialog root
  *   (every dialog root in the app is a <div>)
@@ -165,7 +165,7 @@ export function useFocusTrap(active, opts) {
       const next = cur && !root.contains(cur) ? cur.closest('[aria-modal="true"]') : null;
       // (A trap set on a wrapper has its dialog inside it. The tab page is a dialog itself, and the sheets inside it are others.)
       if (next && !_trapStack.some((r) => r === next || (r.contains(next) && !r.matches('[aria-modal="true"]')))) { offerFocusReturn(prev && prev !== document.body && prev.isConnected ? prev : offered); return; }
-      const to = (typeof ask === 'function' && ask()) || prev;
+      const to = (typeof ask === 'function' && ask(prev)) || prev;
       if (to && to !== document.body && document.contains(to)) {
         try { to.focus({ preventScroll: true }); } catch (_e) { /* best-effort */ }
         if (document.activeElement !== to) focusPlace(to);   // a verse takes the focus only as a place
