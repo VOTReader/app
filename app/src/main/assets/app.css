@@ -6194,7 +6194,7 @@
        so the control is never invisible-but-live. */
     /* cz7: the surface stays opaque; only its controls fade. */
     .ascroll-pill > * { transition: opacity 260ms ease; }
-    .ascroll-pill.is-dim:not(:has(:focus-visible)) > * { opacity: 0.35; }   /* a key on it: the ring stays to be seen */
+    .ascroll-pill.is-dim:not(:has(:focus-visible)) .ascroll-row { opacity: 0.35; }   /* a key on it: the ring stays to be seen */
     /* ── W2h readers (r-find): the find row (FindInUnit) in the bar's place at the foot of the reader: the field with
        its count, then up, down and Done in words. Opaque and full width, docked like the autoscroll pill (the page
        pads under it: --dock-find), one layer above it (196). Chrome, so its type names the --fsc-* px twins. ── */
