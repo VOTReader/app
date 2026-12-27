@@ -202,6 +202,15 @@ describe('journal drill — entry → block picker', () => {
     }
   });
 
+  it('a part says what it is once: a photo with its caption, a voice note with its length', () => {
+    setupJournal([{ ...source, blocks: /** @type {any} */ ([...source.blocks, { id: 'b5', type: 'image', mediaId: 'm8' }, { id: 'b6', type: 'audio', mediaId: 'm7', duration: 65, caption: 'At the river' }]) }]);
+    const { container } = mountSheet();
+    fireEvent.click(screen.getByText('Journal entry'));
+    fireEvent.click(screen.getByText('Morning Entry'));
+    const rows = [...container.querySelectorAll('.jrn-picker-item')].map((r) => [...r.querySelectorAll('.jrn-picker-label, .jrn-picker-cat')].map((e) => e.textContent).filter(Boolean).join(' | '));
+    expect(rows.slice(1)).toEqual(['Words | first paragraph', 'Words | \u201cquoted line\u201d', 'Photo | sunrise', 'Photo', 'Voice note | 1:05 \u00b7 At the river']);
+  });
+
   it('whole-entry option emits a journal-card', () => {
     setupJournal();
     const { onInsertBlock } = mountSheet();
@@ -230,7 +239,7 @@ describe('journal drill — entry → block picker', () => {
     fireEvent.click(screen.getByText('Journal entry'));
     fireEvent.click(screen.getByText('Morning Entry'));
     expect(Array.from(container.querySelectorAll('.jrn-picker-item')).map((n) => n.textContent)).toEqual(
-      ['The whole entryAdds a card that opens it', 'Wordsfirst paragraph', 'Words\u201cquoted line\u201d', 'Photo[Photo] \u2014 sunrise']);
+      ['The whole entryAdds a card that opens it', 'Wordsfirst paragraph', 'Words\u201cquoted line\u201d', 'Photosunrise']);
     cleanup();
     mountSheet();
     fireEvent.click(screen.getByText('Journal entry'));
@@ -258,7 +267,7 @@ describe('journal drill — entry → block picker', () => {
     const { onInsertBlock } = mountSheet();
     fireEvent.click(screen.getByText('Journal entry'));
     fireEvent.click(screen.getByText('Morning Entry'));
-    fireEvent.click(screen.getByText(/— sunrise/)); // describeBlock: "[Photo] — sunrise"
+    fireEvent.click(screen.getByText('sunrise'));
     const block = onInsertBlock.mock.calls[0][0];
     expect(block.type).toBe('image');
     expect(block.mediaId).toBe('m9');
