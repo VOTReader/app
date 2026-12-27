@@ -33,6 +33,18 @@ describe('scrollLandingIntoView: the words a link or a search hit points to', ()
     expect(sc.scrollTo).not.toHaveBeenCalled();
   });
 
+  // a link, or a mark from the Library, to words in a topic he keeps folded: the topic opened at its top, the words shut away
+  it('opens the folded section the words stand in, and only then goes to them', () => {
+    const { sc, el } = page(620, 300);
+    const fold = document.createElement('div'), order = [];
+    fold.setAttribute('hidden', 'until-found');
+    sc.append(fold); fold.append(el);
+    fold.addEventListener('beforematch', () => order.push('open'));
+    el.scrollIntoView = vi.fn(() => order.push(fold.hasAttribute('hidden') ? 'shut' : 'scroll'));
+    scrollLandingIntoView(el, null, 'instant');
+    expect(order).toEqual(['open', 'scroll']);
+  });
+
   it('a whole letter, kept by its first passage and no words of it, opens at its title though the passage runs past the screen', () => {
     const { sc, el } = page(520, 500);
     el.setAttribute('data-hl-key', 'letter:the-holy-spirit:0');

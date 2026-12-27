@@ -101,6 +101,9 @@ function focusLanding(el, range) {
  * @param {boolean} [whole] a link to a whole letter, kept by its first passage: at its title, when the passage begins under it
  */
 export function scrollLandingIntoView(el, range, behavior, whole) {
+  // In a section of an Answers topic he keeps folded: it opens, as for the browser's own find (AnswersTopic.jsx).
+  const shut = el.closest('[hidden="until-found"]');
+  if (shut) { shut.removeAttribute('hidden'); shut.dispatchEvent(new Event('beforematch')); }
   const sc = el.closest('.screen-scroll');
   announceLanding(el);
   whenOpened(() => focusLanding(el, range));
