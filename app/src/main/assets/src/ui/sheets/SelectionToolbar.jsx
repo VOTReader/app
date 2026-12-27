@@ -1092,11 +1092,11 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
 
     // A06.3: a tap routed on its lift (below) has opened a sheet or a chip under the finger, and the browser's click
     // for that same tap comes 5-20 ms later (S22 trace): on the backdrop of the sheet it had just opened, which closed
-    // it, so a note marker never showed its note on a phone. That click is spent: it reaches nothing.
+    // it, so a note marker never showed its note on a phone. That click is spent: it reaches nothing. Nor does the second
+    // tap of a double tap, which shut again what the first had opened.
     let spentClick = /** @type {{ at: number, x: number, y: number } | null} */ (null);
     const onSpentClick = (/** @type {MouseEvent} */ e) => {
       const s = spentClick;
-      spentClick = null;
       if (!s || performance.now() - s.at > 700) return;
       if (Math.abs((e.clientX || 0) - s.x) > 24 || Math.abs((e.clientY || 0) - s.y) > 24) return;
       e.preventDefault();

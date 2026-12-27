@@ -632,6 +632,7 @@ describe('what a tap already does stays as it was', () => {
     tap(dotted(/** @type {Element} */ (document.querySelector('[data-hl-key="letter:one:0"]')), 'g-letter'));
     expect(window.__showAnnChip).toHaveBeenCalledTimes(1);
     expect(/** @type {any} */ (window.__showAnnChip).mock.calls[0].slice(2)).toEqual(['letter:one:0', 'g-letter']);
+    act(() => { vi.advanceTimersByTime(1000); });
     tap(dotted(verse(2), 'g-verse'));
     expect(window.__showAnnChip, 'the verse, not the mark').toHaveBeenCalledTimes(1);
     expect(name()).toContain('John 3:2');

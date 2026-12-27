@@ -71,11 +71,14 @@ describe('SelectionToolbar — the click of a tap routed on its lift (A06.3)', (
     expect(window.__openNote).toHaveBeenCalledTimes(1);
   });
 
-  it('the reader\'s next click is their own: it closes the sheet', () => {
-    const overlay = tapNoteMarker();
-    act(() => { fire(overlay, 'click', { clientX: 51, clientY: 102 }); });
-    act(() => { fire(overlay, 'click', { clientX: 51, clientY: 102 }); });
-    expect(closed).toHaveBeenCalledTimes(1);
+  it('nor does the second tap of a double tap; the reader\'s next one is their own: it closes the sheet', () => {
+    const overlay = tapNoteMarker(), t = performance.now(), now = vi.spyOn(performance, 'now');
+    for (const [ms, times] of [[10, 0], [380, 0], [900, 1]]) {
+      now.mockReturnValue(t + ms);
+      act(() => { fire(overlay, 'click', { clientX: 51, clientY: 102 }); });
+      expect(closed, ms + ' ms').toHaveBeenCalledTimes(times);
+    }
+    now.mockRestore();
   });
 
   it('a click somewhere else is not the tap\'s own', () => {
