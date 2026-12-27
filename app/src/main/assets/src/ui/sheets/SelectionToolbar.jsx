@@ -1199,11 +1199,11 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
       if (e.target instanceof Element && e.target.closest('[role=dialog]') && sheetOverThis()) return;
       handRef.current = e.pointerType || '';
       pressedAtRef.current = performance.now();
+      mouseHeld = handRef.current === 'mouse';   // it stops no page: its click counts once the page stands
       const home = homeRef.current;   // a page the sheet itself has put there is not rolling
-      noTap = e.isPrimary === false || (Date.now() - lastScroll.at < ROLLING_MS && !(home && unmoved(home)));
+      noTap = e.isPrimary === false || (Date.now() - lastScroll.at < (mouseHeld ? STILL_MS : ROLLING_MS) && !(home && unmoved(home)));
       refusedRef.current = -Infinity;
       // While a verse is chosen by a tap the sheet stays: this is the next one it goes to, or the page being scrolled to it.
-      mouseHeld = handRef.current === 'mouse';
       mayChoose = choosing();
       if (mayChoose) return;
       const sel = window.getSelection(), held = !!sel && !sel.isCollapsed;

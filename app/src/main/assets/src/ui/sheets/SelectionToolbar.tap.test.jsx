@@ -120,6 +120,18 @@ describe('what is no tap on a verse', () => {
     expect(name()).toBe('John 3:2');
   });
 
+  // 2026-12-27: a click on a verse was lost for a third of a second after the wheel had stopped, as if a finger had stopped the page
+  it('a mouse on a page still moving; once it stands, right after the wheel, its click counts', () => {
+    render(<Reader />);
+    const page = /** @type {Element} */ (document.querySelector('.screen-scroll'));
+    act(() => { page.dispatchEvent(new Event('scroll')); vi.advanceTimersByTime(30); });
+    tap(verse(2), { kind: 'mouse' });
+    expect(sheet()).toBeNull();
+    act(() => { vi.advanceTimersByTime(1000); page.dispatchEvent(new Event('scroll')); vi.advanceTimersByTime(120); });
+    tap(verse(2), { kind: 'mouse', wait: 500 });
+    expect(name()).toBe('John 3:2');
+  });
+
   it('any, once the reader has turned it off: a held verse still opens, and a whole verse’s mark is a mark again', () => {
     g.StateStore = { get: () => ({ settings: { tapVerse: false } }) };
     render(<Reader />);
