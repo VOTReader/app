@@ -324,6 +324,8 @@ function Switcher({ tabs, activeTabIdx, look, actions }) {
     // The page of a tab that came on screen under the switcher (Home in place of the last tab, one brought back after the phone was turned) is there to be taken.
     const wants = () => { const p = pictureOf(active); return !p || p.w !== glassW(); };
     if (active && wants()) whenPageStands(() => { if (now.current.active && now.current.active.id === active.id && wants()) takeLive(active, now.current.look); });
+    // The button that closed the last tab is gone with it: the focus is on the card left, not on the page behind.
+    if (blank) afterPaint(() => { const b = grid.current && /** @type {HTMLElement | null} */ (grid.current.querySelector('.tab-tile-open')); if (b && !(trapRef.current && trapRef.current.contains(document.activeElement))) b.focus({ preventScroll: true }); });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the list and the tab on screen are what it follows
   }, [tabs, activeTabIdx]);
 

@@ -194,6 +194,17 @@ it('Undo of a closed tab is still there on the page he goes to, and leaves him o
   expect(app).toEqual({ tabs: 'abcde', on: 'd' });
 });
 
+it('"Close all tabs" leaves the focus on the card that is left, not on the page behind', async () => {
+  render(<><button type="button">The page behind</button><Tabs ids="ab" /></>); act(() => setTabsOpen(true)); await settled();
+  const more = screen.getByRole('button', { name: 'Tab options' });
+  more.focus(); fireEvent.click(more); await settled();
+  fireEvent.click(screen.getByText('Close all tabs')); await settled();
+  screen.getByText('The page behind').focus();   // as the Home that comes behind takes it (hooks/use-route-focus.js)
+  for (let i = 0; i < 6; i++) await frame(() => true);
+  expect(document.querySelectorAll('.tab-switcher .tab-tile').length).toBe(1);
+  expect(document.activeElement).toBe(document.querySelector('.tab-switcher .tab-tile-open'));
+});
+
 it('a lone Home offers nothing to close; with a name of its own, or beside another tab, it does', async () => {
   const offers = async (/** @type {any[]} */ list) => {
     const { unmount } = render(<Tabs list={list} />); act(() => setTabsOpen(true)); await settled();
