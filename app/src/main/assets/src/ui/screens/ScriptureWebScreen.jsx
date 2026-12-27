@@ -393,7 +393,7 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
   }, [shows, picture, graph, flyTo]);
 
   // the saved spot: the filters and the paths as the reader leaves (the screen goes, or the app
-  // is put away, which on a phone may be the last the page hears). Filters nobody touched on this visit are not written
+  // is put away, which on a phone may be the last the page hears), from My Web too. Filters nobody touched on this visit are not written
   // over those he had: a door at a verse opens without any.
   const spotRef = React.useRef(/** @type {any} */ (web.filters));
   const setHereRef = React.useRef(false);
@@ -403,12 +403,12 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
   snapRef.current = journey.snapshot;
   React.useEffect(() => {
     const keep = () => {
-      if (modeRef.current !== 'personal' && graph) saveSpot(setHereRef.current ? spotRef.current : (readSavedSpot() || {}).filters, snapRef.current());
+      if (graph) saveSpot(setHereRef.current ? spotRef.current : (readSavedSpot() || {}).filters, snapRef.current());
     };
     const hidden = () => { if (document.visibilityState === 'hidden') keep(); };
     document.addEventListener('visibilitychange', hidden);
     return () => { document.removeEventListener('visibilitychange', hidden); keep(); };
-  }, [graph, modeRef]);
+  }, [graph]);
 
   // a card or the list is open; beside the web (or at its foot) with Filters, which
   // takes the same place: the one thing that says how much of the root the web has
