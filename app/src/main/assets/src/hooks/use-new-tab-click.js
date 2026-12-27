@@ -14,6 +14,7 @@
      tabState     the whole return of useTabs
      switchToTab  from useTabActions, for the notice's "Go to it"
      cancelDwell  from useReadingDwell: this page is left when the new tab opens in front
+     withLivePlace  from useScrollMemory: Back in the new tab finds this page where it stands, not where it was last left
      max          the most tabs there can be; at it, the click goes where it goes in this tab
      on           Settings, Tabs
 
@@ -42,9 +43,9 @@ const controlOf = (e) => {
 /** What waits for the next page: the slots' own map (utils/nav-handoff.js). @returns {Map<string, any>} */
 const waiting = () => new Map(/** @type {any} */ (window).__navHandoffSlots || []);
 
-/** @param {{ tabState: any, switchToTab: (idx: number) => void, cancelDwell: () => void, max: number, on: boolean }} args */
-export function useNewTabClick({ tabState, switchToTab, cancelDwell, max, on }) {
-  const now = useRefMirror({ tabState, switchToTab, cancelDwell, max });
+/** @param {{ tabState: any, switchToTab: (idx: number) => void, cancelDwell: () => void, withLivePlace: (tab: any) => any, max: number, on: boolean }} args */
+export function useNewTabClick({ tabState, switchToTab, cancelDwell, withLivePlace, max, on }) {
+  const now = useRefMirror({ tabState, switchToTab, cancelDwell, withLivePlace, max });
   React.useEffect(() => {
     if (!on) return undefined;
     /** @param {MouseEvent} e */
@@ -54,7 +55,7 @@ export function useNewTabClick({ tabState, switchToTab, cancelDwell, max, on }) 
       if (!at) return;
       e.preventDefault(); e.stopImmediatePropagation();
       const { tabState: { tabs, activeTabIdx, setTabs, setActiveTabIdx } } = now.current;
-      const was = tabs[activeTabIdx];
+      const was = tabs[activeTabIdx], { scrollPositions } = now.current.withLivePlace(was);
       const id = 't' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
       /** @type {any} */ let opened = null;
       // The same click without the key: a handler sees nothing but a click, and this listener lets it pass.
@@ -68,6 +69,7 @@ export function useNewTabClick({ tabState, switchToTab, cancelDwell, max, on }) 
         const i = prev.findIndex((t) => t.id === was.id);
         if (i < 0 || prev.length !== tabs.length || prev.length >= now.current.max || tabContentKey({ ...prev[i], plansAt: was.plansAt }) === tabContentKey(was)) return prev;   // a page inside Reading plans is the screen's own (plan-nav.js)
         opened = { ...prev[i], id, pinned: false, customTitle: null };
+        if (prev[i].scrollPositions === was.scrollPositions) opened.scrollPositions = scrollPositions;   // else a turned page's own
         if (front) setActiveTabIdx(prev.length);
         return [...prev.map((t) => (t === prev[i] ? was : t)), opened];
       });
