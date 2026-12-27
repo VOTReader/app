@@ -366,6 +366,15 @@ describe('the trail: a tree of stops, where the reader is on it, and every way t
     expect(Math.max(...verses(t.stops).filter((v) => v < 1000)), 'the old branch lost its far end first').toBe(80);
   });
 
+  it('one long path with no way off it comes back whole, the reader at its end', () => {
+    let t = arrive(EMPTY_TRAIL, at(1));
+    for (let v = 2; v <= TRAIL_CAP + 40; v++) t = arrive(t, at(v, { via: { arc: v } }), at(v - 1));
+    expect(t.stops, 'none of it is a branch end').toHaveLength(TRAIL_CAP + 40);
+    const back = restoreTrail(JSON.parse(JSON.stringify(trailForStorage(t))), TOTAL);
+    expect(hereOf(back)?.verse).toBe(TRAIL_CAP + 40);
+    expect(verses(pathOf(back).stops)).toEqual(verses(t.stops));
+  });
+
   it('ignores what is not a place', () => {
     const t = walk(5, 100);
     expect(arrive(t, /** @type {any} */ (null))).toBe(t);
