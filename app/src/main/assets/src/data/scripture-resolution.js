@@ -94,7 +94,7 @@ export const LETTER_SCREEN_SET = new Set(COLLECTIONS.map(c => c.letterScreen).co
 
 /* ═══════════════════════════════════════════════════════════════
    SCRIPTURE REFERENCE PRIMITIVES
-   Shared by lookupVersesFromBooks and searchNavIndex.
+   Read by lookupVersesFromBooks.
 ═══════════════════════════════════════════════════════════════ */
 
 export function _allBooks() { return window.__ALL_BOOKS || (typeof BOOKS !== 'undefined' ? BOOKS : {}); }

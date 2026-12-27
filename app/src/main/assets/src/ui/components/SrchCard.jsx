@@ -198,7 +198,7 @@ export const lettersFor = (r, label, kinds = 'Letters') => kinds + (/^matthew/.t
 export function CitingLetters({ letters, onOpenCite }) {
   return <CitedByKind letters={letters} row={(l) => (
     <button key={l.letterKey} type="button" className="srch-card srch-cite"
-      onClick={() => { const to = endpointFor(l.first); if (to && onOpenCite) onOpenCite(to); }}>
+      onClick={() => { const to = endpointFor(l.first); if (to && onOpenCite) onOpenCite(to, l.first.excerpt); }}>
       <div className="srch-card-top"><span className="srch-card-ref">{l.title}</span></div>
       <div className="srch-card-loc">{l.collectionName + (l.places > 1 ? ' · ' + countOf(l.places, 'place') : '')}</div>
       <div className="srch-card-snippet">{l.first.excerpt || 'Paragraph ' + (l.first.paragraph + 1)}</div>
@@ -215,9 +215,10 @@ export const citedPlace = (r) => (r && r.kind === 'ref-bible' && r.bookId && r.c
    matched ("Nearest by meaning"), so no card repeats it; left out, a card the typed words did not find as typed says so
    (search200 ideas E/G).
    `place`: what the reader's place in the list is kept by (utils/scroll-place.js PLACES).
+   `pick`: a place typed by its name is taken with one tap, its whole card the button (the link sheet).
    `lite`: a card of the page's first few, with no list of the other places its text says the words in. `entry.known`:
    what the reader knows of it ("opened yesterday", SearchScreen). */
-export function SrchCard({ entry, terms, onSelect, isDirect, memo = '', where = '', place = undefined, stopTyped = undefined, also = undefined, why = undefined, listenRef = null, onOpenCite = null, lite = false }) {
+export function SrchCard({ entry, terms, onSelect, isDirect, memo = '', where = '', place = undefined, stopTyped = undefined, also = undefined, why = undefined, listenRef = null, onOpenCite = null, lite = false, pick = false }) {
   const doc = (!isDirect && entry && entry.doc) || null;
   // FEAT1 (s-ref): the letters citing this reference (a verse, a range in one chapter, or a whole chapter)
   const citing = useLettersCiting(citedPlace(isDirect && entry ? entry.ref : null));
@@ -295,20 +296,26 @@ export function SrchCard({ entry, terms, onSelect, isDirect, memo = '', where = 
       : r.kind === 'ref-book' ? { book: r.bookId }
       : r.kind !== 'ref-bible' || !r.chapter ? null
       : r.verseStart ? { verse: { bookId: r.bookId, chapter: r.chapter, verse: r.verseStart } } : { book: r.bookId, chapter: r.chapter };
-    const hasWeb = !!(webStart && openWeb(webStart, { check: true }));
+    const hasWeb = !pick && !!(webStart && openWeb(webStart, { check: true }));
     const cites = citedBy(citing.letters || []), nCites = cites.n;
     // "corinthians 13": the other of the two books (ref-edge.js numberless)
     const twin = r && r.twin ? { ...entry, __label: String(entry.__label).replace(r.bookTitle, r.twin.bookTitle), ref: { ...r, ...r.twin, twin: null } } : null;
     const study = r && r.bookId === 'matthew' ? { ...entry, ref: { ...r, edition: undefined, study: true } } : null;
+    const face = (
+      <>
+        <div className="srch-direct-k">{kindLabel}</div>
+        <div className="srch-card-top">
+          <span className="srch-card-ref">{entry.__label}</span>
+        </div>
+        {entry.__sub ? <div className={'srch-card-snippet' + (entry.__quote ? ' is-quote' : '')}>{entry.__sub}</div> : null}
+        {entry.__trans ? <div className="srch-card-loc">{entry.__trans}</div> : null}
+      </>
+    );
+    const open = pick ? undefined : 'Open';
     return (
       <>
-        <div className="srch-card card-direct">
-          <div className="srch-direct-k">{kindLabel}</div>
-          <div className="srch-card-top">
-            <span className="srch-card-ref">{entry.__label}</span>
-          </div>
-          {entry.__sub ? <div className={'srch-card-snippet' + (entry.__quote ? ' is-quote' : '')}>{entry.__sub}</div> : null}
-          {entry.__trans ? <div className="srch-card-loc">{entry.__trans}</div> : null}
+        {pick ? <button type="button" className="srch-card card-direct" onClick={() => onSelect(entry)}>{face}</button> : <div className="srch-card card-direct">
+          {face}
           <div className="srch-direct-acts">
             <button type="button" className="ui-btn is-primary is-small srch-direct-open" onClick={() => onSelect(entry)}>{openLabel}</button>
             {canListen ? (
@@ -318,11 +325,11 @@ export function SrchCard({ entry, terms, onSelect, isDirect, memo = '', where = 
               </button>
             ) : null}
           </div>
-        </div>
+        </div>}
         {twin || study || hasWeb || nCites ? (
           <ListGroup label="Also" className="srch-direct-also">
-            {twin ? <ListRow noLead one title={twin.__label} value="Open" onClick={() => onSelect(twin)} /> : null}
-            {study ? <ListRow noLead one title="Matthew Study Bible" value="Open" onClick={() => onSelect(study)} /> : null}
+            {twin ? <ListRow noLead one title={twin.__label} value={open} onClick={() => onSelect(twin)} /> : null}
+            {study ? <ListRow noLead one title="Matthew Study Bible" value={open} onClick={() => onSelect(study)} /> : null}
             {/* FEAT1 (s-ref): "Letters that cite John 3:16 · 9"; the list opens under the group, in the results' card
                 style, each card opening its letter at the citation (its first one, when it cites the passage twice). */}
             {nCites ? (

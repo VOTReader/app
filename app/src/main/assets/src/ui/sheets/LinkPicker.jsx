@@ -1,24 +1,12 @@
 /* ═══════════════════════════════════════════════════════════════════════
    LinkPicker — Cluster D (esbuild bundle-d.js)
    ═══════════════════════════════════════════════════════════════════════
-   The "pick a link target" sheet, in three modes (SESSION-2 overhaul,
-   UX-BATCH-2026-07-12):
+   Where a link goes, found in one of three ways:
 
-     Search — TWO SCOPES behind an explicit toggle (owner-requested):
-              "Titles & refs" = the original nav-index search (titles,
-              references, abbreviations — the default; refs like "Eph 6:5"
-              live here), and "Full text" = the MiniSearch engine over
-              every verse + letter body, so a remembered PHRASE finds its
-              place. A no-title-match empty state offers a one-tap jump to
-              Full text. Content docs map to nav items via
-              contentDocToNavItem.
-              Full text carries the CORPUS chips — All / Scriptures /
-              Volumes, SearchScreen's own control (.srch-corpus-row) and
-              vocabulary, riding the same engine `corpus` option. Without
-              them one query fought 31k verses and 350+ letters for 20
-              rendered rows, so a remembered verse could never be isolated.
-              'all' is the default (what the picker did before the chips
-              existed, and SearchScreen's default too).
+     Search — Search itself (screens/search-run.js, search-answer.jsx): one box for a title, a reference or a line from
+              the middle, with what the Search page would answer, in its cards, under the same All, Bible and Volumes.
+              The choice of side is the sheet's own. A verse tapped is linked; a letter opens at the passage found,
+              its sentence chosen (LetterExcerptPickerScreen.jsx).
      Browse — the app's own top-down hierarchy as a drill-down tree
               (Bible → book → chapter grid; each Volumes collection →
               entries; Studies → chapters; Matthew Study Bible → chapter
@@ -27,30 +15,30 @@
               From ⇄ To endpoint chips; tapping an endpoint reuses that
               exact (already-refined) place as the new target in one tap.
 
-   All three modes feed the same create/refine pipeline (createLinkTo /
+   All three feed the same create/refine pipeline (createLinkTo /
    reuseEndpoint), so journal card/excerpt modes get them for free.
+   While the words of a letter or a verse are chosen, the sheet stands under that screen (`covered`), so Back finds the
+   list as it was left.
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { SheetGrab } from '../components/SheetHandle.jsx';
 import { UiIcon } from '../components/UiIcon.jsx';
-import { navItemPreview, readLately } from '../../utils/nav-index.js';
+import { SrchSuggest } from '../components/SrchSuggest.jsx';
+import { cardTerms } from '../components/SrchCard.jsx';
+import { chars, pickEngine, useSearchRun, useSuggestions } from '../screens/search-run.js';
+import { cardsOf, PLACEHOLDER, SrchAnswer, SrchList, SrchTabs, useSearchAnswer } from '../screens/search-answer.jsx';
+import { navItemOf, navItemPreview, readLately, refToNavItem } from '../../utils/nav-index.js';
+import { foundPlace } from '../../utils/found-place.js';
+import { stepResult } from '../../utils/result-keys.js';
+import { oneTap } from '../../utils/tap-guard.js';
 import { isTextKind } from '../../utils/bookmark-source.js';
 import { psalmName } from '../../utils/chapter-name.js';
 import { cutAtWord } from '../../utils/cut-at-word.js';
 import { normalizeExcerptDisplay } from '../../utils/excerpt-display.js';
-import { readersBible } from '../../data/translations.js';
 
-/**
- * The three corpus scopes, in SearchScreen's order + vocabulary
- * (.srch-corpus-row). `id` is the engine's own `corpus` option value, so the
- * chips are a straight pass-through — no picker-local mapping to drift.
- * @type {Array<{id:string, label:string}>}
- */
-const NAVPICK_CORPUS_SCOPES = [
-  { id: 'all', label: 'All' },
-  { id: 'scriptures', label: 'Bible' },
-  { id: 'volumes', label: 'Volumes' },
-];
+/** @type {any[]} the app's own pages are no place a link goes to */
+const NO_PAGES = [];
+const SIDES = [['all', 'All'], ['scriptures', 'Bible'], ['volumes', 'Volumes']];
 
 /**
  * U03.2: a verse row shows the verse's words ("He who has the bride…"), not only "John 3:29 · New Testament", so
@@ -64,28 +52,23 @@ function verseWords(item) {
   return t.length > 70 ? cutAtWord(t, 70) + '…' : t;
 }
 
-export function LinkPicker({ sourceKey, sourceLabel, sourceStart, sourceEnd, sourceText, onClose, onRequestRefine, lastCreatedLink, onLinkCreated, mode, onPickTarget }) {
+export function LinkPicker({ sourceKey, sourceLabel, sourceStart, sourceEnd, sourceText, onClose, onRequestRefine, lastCreatedLink, onLinkCreated, mode, onPickTarget, covered = false }) {
   const [input, setInput] = React.useState('');
   const [view, setView] = React.useState('search'); // 'search' | 'browse' | 'recent'
-  // Search scope — 'titles' (nav index: titles/refs/abbreviations, the fast
-  // default) vs 'text' (MiniSearch full-text over verses + letter bodies).
-  const [searchScope, setSearchScope] = React.useState('titles');
-  // Corpus scope for the full-text search — 'all' | 'scriptures' | 'volumes',
-  // handed straight to the engine. Sheet-local (like searchScope above), NOT
-  // the persisted settings.searchCorpus the Search SCREEN owns: the picker's
-  // search state is per-open by design, and narrowing a link hunt must not
-  // silently re-scope the main Search screen (or vice versa).
-  const [corpusScope, setCorpusScope] = React.useState('all');
+  const [tab, setTab] = React.useState('all');
   const [browsePath, setBrowsePath] = React.useState(/** @type {any[]} */ ([]));
-  // Full-text results: null = idle (no query / too short), 'building' =
-  // engine still preparing its index, [] / [...] = resolved rows.
-  const [contentHits, setContentHits] = React.useState(/** @type {any} */ (null));
   const inputRef = React.useRef(null);
+  const bodyRef = React.useRef(/** @type {HTMLDivElement | null} */ (null));
+  const headRef = React.useRef(/** @type {HTMLHeadingElement | null} */ (null));
+  /* The row tapped last, and where the focus goes when the card "Linked to" is left. */
+  const rowRef = React.useRef(/** @type {HTMLElement | null} */ (null));
+  const backTo = React.useRef(/** @type {HTMLElement | null} */ (null));
   // The corpora the picker warms (the effect below), and whether it is still open: a pick that
   // needs a corpus not yet landed waits for them (createLinkTo).
   const corporaRef = React.useRef(/** @type {Promise<any> | null} */ (null));
   const aliveRef = React.useRef(true);
-  const createLinkToRef = React.useRef(/** @type {(item: any, afterLoad?: boolean) => void} */ (() => {}));
+  const [opened] = React.useState(() => Date.now());
+  const createLinkToRef = React.useRef(/** @type {(item: any, place?: any, afterLoad?: boolean) => void} */ (() => {}));
   const trapRef = useFocusTrap(true);
   // Re-read RecentNavStore every render so newly-added picks float to the top
   // without remounting the picker. Cheap localStorage read; runs at most once
@@ -93,107 +76,50 @@ export function LinkPicker({ sourceKey, sourceLabel, sourceStart, sourceEnd, sou
   const [, setRecentTick] = React.useState(0);
   const bumpRecent = React.useCallback(() => setRecentTick(t => t + 1), []);
   // For a journal entry: first what was just read, which is mostly what goes into it, then what was put in before.
-  const read = mode && typeof HistoryStore !== 'undefined' && StateStore.get().settings?.historyEnabled !== false ? readLately(HistoryStore.list()) : [];
+  const settings = StateStore.get().settings || {};
+  const read = mode && typeof HistoryStore !== 'undefined' && settings.historyEnabled !== false ? readLately(HistoryStore.list()) : [];
   const recent = [...read, ...RecentNavStore.list().filter((x) => !read.some((r) => r.label === x.label && r.kind === x.kind && r.collection === x.collection))];
   React.useEffect(() => {
     // In the tap that opened it, not after a wait: an iPhone brings its keyboard up for no later focus.
     if (inputRef.current) inputRef.current.focus();
   }, []);
 
-  // Warm everything the picker's three modes depend on. The corpora loaders
-  // are idempotent + async-notify-only (Q8 contract); buildNavIndex re-derives
-  // when they land (signature memo), so Browse/Search fill in as data arrives.
-  // A deferred MiniSearch index init keeps the "In the text" group warm by the
-  // time the user has typed.
+  // Browse, Recent and a pick need the corpora on the page (the index can come out of the cache without them). The
+  // loaders are idempotent + async-notify-only (Q8 contract); buildNavIndex re-derives when they land (signature
+  // memo), so Browse fills in as data arrives.
   React.useEffect(() => {
     let cancelled = false;
-    // AWAIT the corpora before init(): the engine indexes whatever is loaded
-    // at build time and then CACHES that index (search/cache.js), so a build
-    // kicked before the 5 MB Bible lands produces — and persists — a
-    // scripture-less index. The Scriptures corpus scope would be honestly,
-    // silently empty. SearchScreen has always awaited them; so does this now.
     const loaders = ['__loadBibleCorpus', '__loadVotCorpus', '__loadMatthewCorpus', '__loadAnswersCorpus'].map((f) => {
       const fn = (/** @type {any} */ (window))[f];
       return (typeof fn === 'function') ? Promise.resolve(fn()).catch(() => {}) : Promise.resolve();
     });
-    // Awaited with the corpora (v09-perf-01): an index built without the studies
-    // is cached under a different key than one built with them.
     try { if (typeof loadBibleStudies === 'function') loaders.push(Promise.resolve(loadBibleStudies()).catch(() => {})); } catch (_e) { /* best-effort */ }
     corporaRef.current = Promise.all(loaders);
     void corporaRef.current.then(() => { if (!cancelled) bumpRecent(); });   // what was read lately has its rows now
-    // The 400ms floor stays: it keeps a cold ~10s index build off the picker's
-    // own first paint. The corpora simply have to be in as WELL.
-    const t = setTimeout(() => {
-      Promise.all(loaders).then(() => {
-        if (cancelled) return;
-        const eng = (/** @type {any} */ (window)).VotSearchMini;
-        if (eng && typeof eng.init === 'function') eng.init({ translation: readersBible() }).catch(() => {});
-      });
-    }, 400);
-    return () => { cancelled = true; aliveRef.current = false; clearTimeout(t); };
+    return () => { cancelled = true; aliveRef.current = false; };
   }, [bumpRecent]);
 
-  // Android back button closes the picker (same save/restore pattern as every
+  // A place that is whole: handed back, or linked. The sheet stays open, for Undo and Link another.
+  const linkTo = (/** @type {any} */ target, /** @type {any} */ item) => {
+    if (mode) { onPickTarget && onPickTarget(target, item); return; }
+    if (!sourceKey) return;
+    const newLink = persistLink(buildSourceEndpoint(sourceKey, sourceLabel, sourceStart, sourceEnd, sourceText), target);
+    if (newLink) {
+      bumpRecent();
+      onLinkCreated(newLink);
+    }
+  };
 
-  // Compute nav-index search results (or empty when input is empty)
-  const results = React.useMemo(() => {
-    if (!input.trim()) return [];
-    return searchNavIndex(input.trim(), 30).map(s => s.item);
-  }, [input]);
-
-  // Identity key for de-duplicating full-text hits that resolve to the same
-  // destination (a phrase can match several docs folding to one letter).
-  const rowKey = (it) => it.kind + '|' + (it.bookId || '') + '|' + (it.chapter || '') + '|' + (it.verse || '')
-    + '|' + (it.letterId || it.entryId || '') + '|' + (it.studyChapterId || '');
-
-  // Full-text search — debounced; rides the MiniSearch engine.
-  // Runs ONLY in the 'text' scope (the toggle keeps the two searches
-  // predictable and separate). Structured/reference queries return no text
-  // results by design — the empty state points back to Titles & refs.
-  // `corpusScope` is a search INPUT, so changing a chip re-runs the query.
-  React.useEffect(() => {
-    if (view !== 'search' || searchScope !== 'text') return undefined;
-    const q = input.trim();
-    if (q.length < 3) { setContentHits(null); return undefined; }
-    let cancelled = false;
-    const t = setTimeout(async () => {
-      const eng = (/** @type {any} */ (window)).VotSearchMini;
-      if (!eng) { setContentHits(null); return; }
-      try {
-        if (!eng.getState().ready) setContentHits('building');
-        const res = await eng.search(q, { limit: 60, corpus: corpusScope, translation: readersBible() });
-        if (cancelled) return;
-        const seen = new Set();
-        const rows = [];
-        const terms = (res.parsedTerms && res.parsedTerms.length) ? res.parsedTerms : q.split(/\s+/);
-        for (const r of (res && res.results) || []) {
-          const item = contentDocToNavItem(r.doc);
-          if (!item) continue;
-          const k = rowKey(item);
-          if (seen.has(k)) continue;
-          seen.add(k);
-          rows.push({ item, snippet: eng.snippet(r.doc.text || '', terms, 110) });
-          if (rows.length >= 20) break;
-        }
-        setContentHits(rows);
-      } catch (_e) {
-        if (!cancelled) setContentHits([]); // engine failed — honest empty state
-      }
-    }, 250);
-    return () => { cancelled = true; clearTimeout(t); };
-  }, [input, view, searchScope, corpusScope]);
-
-  const createLinkTo = React.useCallback((/** @type {any} */ item, /** @type {boolean} */ afterLoad = false) => {
-    if (!item) return;
-    const target = navItemToEndpoint(item);
+  /** @param {any} what a nav item, or what makes it @param {any} [place] the words of it that were found, for the screen that chooses words */
+  const createLinkTo = (/** @type {any} */ what, /** @type {any} */ place = null, afterLoad = false) => {
+    const item = typeof what === 'function' ? what() : what;
+    const target = item && navItemToEndpoint(item);
     if (!target) {
       // A letter, entry or study chapter is keyed at its first block's id (address stage), which
-      // needs its corpus: a Recent item can name one not on the page yet. Pick it again once the
-      // corpora are in, never with a key guessed from a place; still missing then, it is gone.
+      // needs its corpus: a Recent item, or a result of an index out of the cache, can name one not on the page yet. Pick it
+      // again once the corpora are in, never with a key guessed from a place; still missing then, it is gone.
       const p = corporaRef.current;
-      if (!afterLoad && p && item.kind !== 'bible-chapter' && item.kind !== 'study-chapter') {
-        p.then(() => { if (aliveRef.current) createLinkToRef.current(item, true); });
-      }
+      if (!afterLoad && p) p.then(() => { if (aliveRef.current) createLinkToRef.current(what, place, true); });
       return;
     }
     RecentNavStore.add(item);
@@ -220,46 +146,20 @@ export function LinkPicker({ sourceKey, sourceLabel, sourceStart, sourceEnd, sou
     if (needsVersePicker || needsExcerptPicker) {
       onRequestRefine && onRequestRefine({
         kind: needsVersePicker ? 'verse' : 'excerpt',
-        target, item
+        target, item, place
       });
       return; // refinement screen takes over (it leaves us back here on confirm)
     }
 
-    // Source-less mode without refinement (rare — only Bible refs with both
-    // book and verse pre-supplied AND not in excerpt mode). In picker mode,
-    // hand the target back; in link mode, require a source to persist.
-    if (mode === 'card' || mode === 'excerpt') {
-      onPickTarget && onPickTarget(target, item);
-      return;
-    }
-    if (!sourceKey) return;
-    // Direct create: stay open so user can confirm (✓) or undo (×).
-    const sourceEndpoint = buildSourceEndpoint(sourceKey, sourceLabel, sourceStart, sourceEnd, sourceText);
-    const newLink = persistLink(sourceEndpoint, target);
-    if (newLink) {
-      bumpRecent();
-      onLinkCreated(newLink);
-    }
-  }, [sourceKey, sourceLabel, sourceStart, sourceEnd, sourceText, bumpRecent, onLinkCreated, mode, onPickTarget, onRequestRefine]);
+    linkTo(target, item);
+  };
   createLinkToRef.current = createLinkTo;
 
   // Reuse a stored link endpoint as the new target, verbatim — it is already
   // refined (verse span / excerpt range included), so no refinement step.
-  const reuseEndpoint = React.useCallback((ep) => {
-    if (!ep || !ep.key) return;
-    const target = { ...ep };
-    if (mode === 'card' || mode === 'excerpt') {
-      onPickTarget && onPickTarget(target, { label: target.label || '', collection: target.collection || '' });
-      return;
-    }
-    if (!sourceKey) return;
-    const sourceEndpoint = buildSourceEndpoint(sourceKey, sourceLabel, sourceStart, sourceEnd, sourceText);
-    const newLink = persistLink(sourceEndpoint, target);
-    if (newLink) {
-      bumpRecent();
-      onLinkCreated(newLink);
-    }
-  }, [mode, onPickTarget, sourceKey, sourceLabel, sourceStart, sourceEnd, sourceText, bumpRecent, onLinkCreated]);
+  const reuseEndpoint = (/** @type {any} */ ep) => {
+    if (ep && ep.key) linkTo({ ...ep }, { label: ep.label || '', collection: ep.collection || '' });
+  };
 
   // Undo the most-recently-created link WITHOUT closing the picker, so the
   // user can immediately re-pick the correct target. Closing (× / hardware
@@ -267,13 +167,56 @@ export function LinkPicker({ sourceKey, sourceLabel, sourceStart, sourceEnd, sou
   // in the app where × is a neutral dismiss, not a discard. (The old header
   // red-× that silently removed the link on close was the app's only sheet
   // where dismiss meant destroy; Undo now owns that, clearly labelled.)
-  const undoLastLink = React.useCallback(() => {
+  const undoLastLink = () => {
     if (!lastCreatedLink) return;
-    LinkStore.remove(lastCreatedLink.id);
+    // a pair that was linked before this sheet opened was not made here: it stays
+    if (lastCreatedLink.created >= opened) LinkStore.remove(lastCreatedLink.id);
+    backTo.current = rowRef.current || inputRef.current;
     onLinkCreated(null);
-    // Return focus to the search field so re-picking is one action away.
-    if (inputRef.current) inputRef.current.focus();
-  }, [lastCreatedLink, onLinkCreated]);
+  };
+  const linkAnother = () => { backTo.current = inputRef.current; onLinkCreated(null); };
+
+  /* ── Search ──────────────────────────────────────────────────────────── */
+  // A "/" shortcut is the Search page's: here it is no more than the words after it.
+  const q = input.trim().replace(/^\/+\s*/, '');
+  const [box] = React.useState(() => ({ last: null }));
+  const run = useSearchRun({ q, settings, box });
+  const side = /** @type {''|'scriptures'|'volumes'} */ (tab === 'all' ? '' : tab);
+  const { suggestions, suggestOpen, activeSug, closeSuggest, reopen, settle, boxProps } = useSuggestions(run, { query: input, side, places: NO_PAGES, inputRef, still: true, root: bodyRef, onPick: (s) => pickSuggestion(s) });
+  const searchFor = (/** @type {string} */ text) => { setInput(text); settle(text); };
+  const a = useSearchAnswer(run, { tab, side, suggestOpen, closeSuggest, searchFor });
+  const { state } = run;
+  // Another list begins at its top (the Search page's own rule); the same one ranked again keeps its place. Where what
+  // was pressed went with the old one, the keyboard goes on from the side or the level it opened.
+  React.useLayoutEffect(() => {
+    const body = bodyRef.current;
+    if (body) body.scrollTop = 0;
+    if (document.activeElement !== document.body || !trapRef.current) return;
+    const el = /** @type {HTMLElement | null} */ (trapRef.current.querySelector(view === 'browse' ? '.navpick-crumb-back, .navpick-row' : '.srch-corpus-btn.active'));
+    if (el) el.focus({ preventScroll: true });
+  }, [state.memo, tab, view, browsePath, trapRef]);
+
+  /** What was tapped: a card of the answer (`__direct`: a place typed by its name), a passage of one, a text offered as it is typed. */
+  const pick = (/** @type {any} */ entry) => {
+    const r = entry.__direct ? entry.ref : null;
+    if (r && r.kind === 'ref-book') {
+      const id = /^matthew/.test(r.bookId) ? 'matthew-plain' : r.bookId;
+      const book = buildNavTree().bibleBooks.find((b) => b.bookId === id);
+      if (book) { setView('browse'); setBrowsePath([{ type: 'bible', label: 'The Bible' }, bookNode(book)]); }
+      return;
+    }
+    if (r) { createLinkTo(() => refToNavItem(r, !mode)); return; }
+    const found = foundPlace(entry.doc, entry.terms ? state.terms : [], entry);
+    createLinkTo(() => contentDocToNavItem(entry.doc), found && !found.top
+      ? { text: found.text, terms: cardTerms(entry, state.terms, state.stopTyped), query: state.asked ? state.asked.topic : run.answered } : null);
+  };
+  const pickSuggestion = (/** @type {any} */ s) => {
+    if (s.kind === 'word') { searchFor(s.query); return; }
+    settle(input);
+    pick(s.doc ? { doc: s.doc } : { __direct: true, ref: pickEngine().parse(s.query, { corpus: 'all' }) });
+  };
+  /** A letter that cites the verse typed: at the citation. @param {any} to @param {string} [said] the sentence that cites it */
+  const pickCite = (to, said) => createLinkTo(() => navItemOf(to.volKey, to.studyChapterId || to.letterId || to.entryId), said ? { text: said.replace(/^…|…$/g, ''), terms: [], query: '' } : null);
 
   // One row of every list here: its name, where it stands or how much it holds, and words of its text.
   const renderRow = (key, label, line, onOpen, words) => (
@@ -286,20 +229,22 @@ export function LinkPicker({ sourceKey, sourceLabel, sourceStart, sourceEnd, sou
       <UiIcon name="chev" className="ui-row-chev" />
     </button>
   );
-  // A nav item's row; `extra` is a text hit's snippet. The place is left out where the name says it: a verse, and a row
+  // A nav item's row. The place is left out where the name says it: a verse, and a row
   // of a collection open in Browse. Two studies share chapter names, so a study's chapter names its study.
-  const renderItemRow = (item, key, extra) => {
-    const words = extra || verseWords(item);
+  const renderItemRow = (item, key) => {
+    const words = verseWords(item);
     return renderRow(key, item.label, view === 'browse' || (item.verse && words) ? '' : item.studyId ? studyShortTitle(item.collection) : item.category,
       () => createLinkTo(item), words);
   };
+
+  const renderEmpty = (/** @type {string} */ text) => <div className="navpick-empty"><div className="navpick-empty-title">{text}</div></div>;
 
   /* ── Browse tree rendering ───────────────────────────────────────────── */
   const tree = view === 'browse' ? buildNavTree() : null;
   const browseTop = browsePath.length ? browsePath[browsePath.length - 1] : null;
   const pushBrowse = (node) => setBrowsePath((p) => [...p, node]);
   const popBrowse = () => setBrowsePath((p) => p.slice(0, -1));
-
+  const bookNode = (b) => ({ type: 'chapters', label: b.title, chapters: b.chapters });
 
   const renderBrowse = () => {
     if (!tree) return null;
@@ -312,20 +257,13 @@ export function LinkPicker({ sourceKey, sourceLabel, sourceStart, sourceEnd, sou
       }
       tree.collections.forEach((c) => rows.push(renderRow('col:' + c.label, c.label, '', () => pushBrowse({ type: 'entries', label: c.label, entries: c.entries }))));
       tree.studies.forEach((s) => rows.push(renderRow('study:' + s.label, s.label, '', () => pushBrowse({ type: 'entries', label: s.label, entries: s.chapters }))));
-      if (!rows.length) {
-        return (
-          <div className="navpick-empty">
-            <div className="navpick-empty-title">Loading…</div>
-          </div>
-        );
-      }
-      return <div className="ui-group">{rows}</div>;
+      return rows.length ? <div className="ui-group">{rows}</div> : renderEmpty('Loading…');
     }
     // Level 1 under The Bible: its books.
     if (browseTop.type === 'bible') {
       return (
         <div className="ui-group">
-          {tree.bibleBooks.map((b) => renderRow(b.bookId, b.title, '', () => pushBrowse({ type: 'chapters', label: b.title, chapters: b.chapters })))}
+          {tree.bibleBooks.map((b) => renderRow(b.bookId, b.title, '', () => pushBrowse(bookNode(b))))}
         </div>
       );
     }
@@ -351,39 +289,35 @@ export function LinkPicker({ sourceKey, sourceLabel, sourceStart, sourceEnd, sou
     ? ((typeof LinkStore !== 'undefined' && LinkStore.all) ? LinkStore.all().slice().sort((a, b) => (b.created || 0) - (a.created || 0)).slice(0, 25) : [])
     : [];
 
+  const renderEnd = (/** @type {string} */ eyebrow, /** @type {any} */ ep) => (
+    <button className="navpick-link-endpoint" onClick={() => reuseEndpoint(ep)}>
+      <span className="navpick-link-ep-eyebrow">{eyebrow}</span>
+      <span className="navpick-link-ep-label">{psalmName(ep && ep.label) || '—'}</span>
+    </button>
+  );
   const renderRecentLinks = () => {
-    if (!recentLinks.length) {
-      return (
-        <div className="navpick-empty">
-          <div className="navpick-empty-title">Nothing here yet</div>
-        </div>
-      );
-    }
+    if (!recentLinks.length) return renderEmpty('Nothing here yet');
     return (
       <>
         <div className="navpick-hintline">Tap either end to use it again.</div>
         {recentLinks.map((l) => (
           <div key={l.id} className="navpick-link-row">
-            <button className="navpick-link-endpoint" onClick={() => reuseEndpoint(l.source)}>
-              <span className="navpick-link-ep-eyebrow">From</span>
-              <span className="navpick-link-ep-label">{psalmName(l.source && l.source.label) || '—'}</span>
-            </button>
+            {renderEnd('From', l.source)}
             <span className="navpick-link-arrow" aria-hidden="true">{"⇄"}</span>
-            <button className="navpick-link-endpoint" onClick={() => reuseEndpoint(l.target)}>
-              <span className="navpick-link-ep-eyebrow">To</span>
-              <span className="navpick-link-ep-label">{psalmName(l.target && l.target.label) || '—'}</span>
-            </button>
+            {renderEnd('To', l.target)}
           </div>
         ))}
       </>
     );
   };
 
-  const isEmptyQuery = !input.trim();
-  // For a screen reader: the rows come in under the field while the focus stays in it, so the first of them is said.
-  const found = view !== 'search' || isEmptyQuery ? [] : searchScope === 'titles' ? results : Array.isArray(contentHits) ? contentHits.map((h) => h.item) : [];
-  const said = found.length ? (searchScope === 'titles' ? 'Titles and places' : 'In the text') + ': ' + found[0].label : '';
-  const corpusScopeLabel = (NAVPICK_CORPUS_SCOPES.find((c) => c.id === corpusScope) || NAVPICK_CORPUS_SCOPES[0]).label;
+  const recentRows = recent.length ? (
+    <>
+      <div className="navpick-section-label">Recent</div>
+      <div className="ui-group">{recent.map((item, i) => renderItemRow(item, 'r' + i))}</div>
+    </>
+  ) : null;
+  const card = cardsOf(a, pick);
   const VIEW_TABS = [
     { id: 'search', label: 'Search' },
     { id: 'browse', label: 'Browse' },
@@ -394,32 +328,40 @@ export function LinkPicker({ sourceKey, sourceLabel, sourceStart, sourceEnd, sou
   // r-link3 (the UI pass, mock v2 readers): once a link is made the sheet says so in one card,
   // "Linked to John 15:5", with Undo, Link another and Done in words.
   const showDone = !mode && !!lastCreatedLink;
+  React.useLayoutEffect(() => {
+    if (showDone && !covered) { if (headRef.current) headRef.current.focus(); return; }
+    const el = backTo.current && backTo.current.isConnected ? backTo.current : inputRef.current;
+    if (backTo.current && el) { el.focus({ preventScroll: true }); if (el === inputRef.current) inputRef.current.select(); }
+    backTo.current = null;
+  }, [showDone, covered]);
   const linkedTo = psalmName(lastCreatedLink && lastCreatedLink.target && lastCreatedLink.target.label) || 'the place you chose';
   const chosen = normalizeExcerptDisplay(sourceText), shortSource = chosen.length > 40 ? cutAtWord(chosen, 40) + '…' : chosen;
 
   return (
-    <div className="link-picker-overlay" onClick={onClose}>
-      <div className="link-picker-sheet navpick-sheet rd-form-sheet rd-link-sheet" ref={trapRef} role="dialog" aria-modal="true" aria-labelledby="link-picker-title" onClick={e => e.stopPropagation()}>
+    <div className="link-picker-overlay" style={covered ? { visibility: 'hidden' } : undefined} onClick={onClose}>
+      <div className={'link-picker-sheet navpick-sheet rd-form-sheet rd-link-sheet' + (showDone ? '' : ' is-finding')} ref={trapRef} role="dialog" aria-modal="true" aria-labelledby={showDone ? 'link-picker-done' : 'link-picker-title'}
+        onClick={e => e.stopPropagation()}>
         <SheetGrab onClose={onClose} />
         {showDone ? (
           <div className="navpick-success" role="status">
             <div className="rd-link-done-head">
               <span className="rd-link-done-tick" aria-hidden="true"><UiIcon name="check" size="sm" /></span>
-              <h2 className="ui-sheet-title" id="link-picker-title">Linked to {linkedTo}</h2>
+              <h2 className="ui-sheet-title" id="link-picker-done" ref={headRef} tabIndex={-1}>Linked to {linkedTo}</h2>
             </div>
             <p className="rd-note navpick-success-text">
               {(shortSource ? 'From “' + shortSource + '”' : 'From these words') + (sourceLabel ? ' in ' + sourceLabel : '') + '.'}
             </p>
-            <div className="rd-link-done-foot">
+            <div className="rd-link-done-foot" onClickCapture={oneTap}>
               <button type="button" className="ui-btn is-text navpick-undo" onClick={undoLastLink} aria-label="Undo this link">Undo</button>
-              <button type="button" className="ui-btn rd-link-another" onClick={() => onLinkCreated(null)}>Link another</button>
+              <button type="button" className="ui-btn rd-link-another" onClick={linkAnother}>Link another</button>
               <button type="button" className="ui-btn is-primary navpick-close" onClick={onClose}>Done</button>
             </div>
           </div>
-        ) : (
-        <>
+        ) : null}
         {/* r-link1 (the UI pass, mock v2 readers): "Link to…", where from, then Search | Browse | Recent, the
-            field, and the two scopes as chips. The close keeps nothing half-made: no link exists yet. */}
+            field and its sides. The close keeps nothing half-made: no link exists yet. Under the card "Linked to" the
+            list waits as it was, for Undo and Link another. */}
+        <div className="navpick-find" hidden={showDone}>
         <div className="navpick-header">
           <h2 className="ui-sheet-title navpick-title" id="link-picker-title">{dialogTitle}</h2>
           <button type="button" className="rd-field-clear navpick-x navpick-close" onClick={onClose} aria-label="Close"><UiIcon name="x" /></button>
@@ -449,47 +391,19 @@ export function LinkPicker({ sourceKey, sourceLabel, sourceStart, sourceEnd, sou
             <div className="ui-field rd-field navpick-search-wrap">
               <UiIcon name="search" size="sm" />
               <input
-                ref={inputRef}
-                className="navpick-search-input" type="search"
-                placeholder={searchScope === 'text' ? "Search the text…" : "Search titles…"}
-                aria-label={searchScope === 'text' ? "Search any phrase in the text" : "Search titles and references"}
+                {...boxProps}
+                className="navpick-search-input"
+                aria-label="Search"
+                placeholder={PLACEHOLDER[tab]}
                 value={input}
-                onChange={e => setInput(e.target.value)}
-                enterKeyHint="search"
-                /* A06.7: Enter shows the results and makes no link. It linked the top hit, a link the
-                   reader never saw (the keyboard covered the list, and the text search lags the box):
-                   a link is made by a tap on the row it names. Enter puts the keyboard away. */
-                onKeyDown={e => {
-                  if (e.key !== 'Enter') return;
-                  e.preventDefault();
-                  e.currentTarget.blur();
-                }}
+                onChange={(e) => { reopen(); setInput(e.target.value); }}
               />
               {input && (
                 <button type="button" className="rd-field-clear" aria-label="Clear the search"
                   onClick={() => { setInput(''); if (inputRef.current) inputRef.current.focus(); }}><UiIcon name="x" size="sm" /></button>
               )}
             </div>
-            {/* Scope: the titles index vs the full text, kept apart (owner-requested) so each stays predictable. */}
-            <div className="ui-chips navpick-scope" role="radiogroup" aria-label="What to search">
-              <button type="button" role="radio" aria-checked={searchScope === 'titles'}
-                className={'ui-chip navpick-scope-btn' + (searchScope === 'titles' ? ' is-on' : '')} onClick={() => setSearchScope('titles')}>Titles and references</button>
-              <button type="button" role="radio" aria-checked={searchScope === 'text'}
-                className={'ui-chip navpick-scope-btn' + (searchScope === 'text' ? ' is-on' : '')} onClick={() => setSearchScope('text')}>Inside the text</button>
-            </div>
-            {/* Corpus chips — SearchScreen's All / Scriptures / Volumes control, only in the full-text scope. */}
-            {searchScope === 'text' && (
-              <div className="ui-chips navpick-corpus" role="radiogroup" aria-label="Where to search">
-                {NAVPICK_CORPUS_SCOPES.map((c) => (
-                  <button
-                    key={c.id}
-                    type="button" role="radio" aria-checked={corpusScope === c.id}
-                    className={'ui-chip navpick-corpus-btn' + (corpusScope === c.id ? ' is-on' : '')}
-                    onClick={() => setCorpusScope(c.id)}
-                  >{c.label}</button>
-                ))}
-              </div>
-            )}
+            <SrchTabs a={a} tabs={SIDES} onPick={setTab} />
           </>
         )}
         {/* Browse breadcrumb — back one level + where you are */}
@@ -500,65 +414,27 @@ export function LinkPicker({ sourceKey, sourceLabel, sourceStart, sourceEnd, sou
           </div>
         )}
         {/* Body */}
-        <span className="sr-only" role="status">{said}</span>
-        <div className="navpick-body">
+        <span className="sr-only" role="status">{view === 'search' ? a.live() : ''}</span>
+        <div className="navpick-body" ref={bodyRef} onKeyDown={(e) => { if (stepResult(e, bodyRef.current, inputRef.current)) e.preventDefault(); }}
+          onClickCapture={(e) => {
+            oneTap(e);
+            // the row has the focus, on an iPhone too, which leaves it in the box: Back comes to the row, and no keyboard with it
+            const row = rowRef.current = /** @type {HTMLElement | null} */ (/** @type {Element} */ (e.target).closest('button:not([role="option"])'));
+            if (row) row.focus({ preventScroll: true });
+          }}>
           {view === 'browse' ? renderBrowse() :
           view === 'recent' ? renderRecentLinks() :
-          isEmptyQuery ? (
-            recent.length > 0 ? (
-              <>
-                <div className="navpick-section-label">Recent</div>
-                <div className="ui-group">{recent.map((item, i) => renderItemRow(item, 'r' + i))}</div>
-              </>
-            ) : (
-              <div className="navpick-empty">
-                <div className="navpick-empty-hint">A title, or a reference like “Eph 6:5”</div>
-              </div>
-            )
-          ) : searchScope === 'titles' ? (
-            results.length > 0 ? (
-              <>
-                <div className="navpick-section-label">Titles and places</div>
-                <div className="ui-group">{results.map((item, i) => renderItemRow(item, 's' + i))}</div>
-              </>
-            ) : (
-              <div className="navpick-empty" role="status">
-                <div className="navpick-empty-title">No titles match</div>
-                <div className="navpick-empty-hint">Try “Genesis 1”, “Eph 6:5” or “The Wide Path”.</div>
-                <button type="button" className="navpick-scope-jump" onClick={() => setSearchScope('text')}>Search inside the text</button>
-              </div>
-            )
-          ) : (
-            <>
-              {contentHits === 'building' && (
-                <div className="navpick-hintline">Getting the search ready…</div>
-              )}
-              {contentHits === null && (
-                <div className="navpick-hintline">Type at least three letters.</div>
-              )}
-              {Array.isArray(contentHits) && contentHits.length > 0 && (
-                <>
-                  <div className="navpick-section-label">In the text</div>
-                  <div className="ui-group">{contentHits.map((h, i) => renderItemRow(h.item, 'c' + i, h.snippet ? '“' + h.snippet + '”' : null))}</div>
-                </>
-              )}
-              {Array.isArray(contentHits) && contentHits.length === 0 && (
-                <div className="navpick-empty" role="status">
-                  {/* Name the CORPUS that came up empty — otherwise a narrowed
-                      scope reads as "the phrase isn't in the app at all". */}
-                  <div className="navpick-empty-title">
-                    {corpusScope === 'all' ? 'Nothing in the text matches' : 'Nothing in the ' + corpusScopeLabel + ' matches'}
-                  </div>
-                  {corpusScope !== 'all' && (
-                    <button type="button" className="navpick-scope-jump" onClick={() => setCorpusScope('all')}>Search everywhere</button>
-                  )}
-                </div>
-              )}
-            </>
+          !q ? recentRows : (
+            <div className="search-screen">
+              <SrchAnswer a={a} card={card} direct={{ pick: true }} more onSelect={pick} onOpenCite={pickCite} onTab={setTab}
+                suggest={suggestOpen ? <SrchSuggest rows={suggestions} active={activeSug} onPick={pickSuggestion} /> : null}
+                start={chars(q) < 2 && !suggestOpen ? recentRows : null}>
+                {side && a.list.length ? <SrchList a={a} card={card} /> : null}
+              </SrchAnswer>
+            </div>
           )}
         </div>
-        </>
-        )}
+        </div>
       </div>
     </div>
   );

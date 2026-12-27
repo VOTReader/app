@@ -22,7 +22,7 @@ import { describeTab, tabContentKey, tabLabel } from '../utils/tabs.js';
 import { lastPlace, withPlacesOf } from '../utils/tab-places.js';
 import { createPressDrag } from '../utils/press-drag.js';
 import {
-  searchNavIndex, navItemToEndpoint, buildSourceEndpoint,
+  navItemToEndpoint, buildSourceEndpoint,
   contentDocToNavItem, buildNavTree,
 } from '../utils/nav-index.js';
 import { noteSourceLabel, noteSourceNav, noteSourceSegments } from '../utils/note-source.js';
@@ -224,7 +224,7 @@ Object.assign(window, {
   gardenUrl, gardenCacheKey, gardenPreload, gardenIsCached, gardenTierLimits, gardenClearCache,
   describeTab, tabContentKey, tabLabel, lastPlace, withPlacesOf,
   createPressDrag,
-  searchNavIndex, navItemToEndpoint, buildSourceEndpoint,
+  navItemToEndpoint, buildSourceEndpoint,
   contentDocToNavItem, buildNavTree,
   _bookTitle, noteSourceLabel, noteSourceNav, noteSourceSegments,
   READ_VERSION_ID, buildProgressGroups,

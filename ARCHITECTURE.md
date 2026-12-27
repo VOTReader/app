@@ -243,35 +243,20 @@ The picker is a full-height bottom sheet that handles ALL nav targets across the
   - Words To Live By Part One / Part Two entries
   - The Blessed sections, Holy Days entries
   - Matthew Study Bible chapters
-  - Each item has: `kind`, `label`, `category`, plus `aliases[]` — alternate strings users might type. Bible has built-in 3-letter abbreviations (`gen`, `eph`, `mt`, `1cor`, etc).
+  - Each item has: `kind`, `label`, `category`
 
-- **`searchNavIndex(query, limit)`** — ranked candidate matcher:
-  1. Tries Bible reference parser first — handles `Eph 6:5`, `Genesis 1:1-3`, `1 Cor 7:32-35`. Bible refs score 1000 (always top).
-  2. For everything else, scores aliases: exact 900; starts-with 700 − len-diff; contains 400 − position; title-contains 200.
-
+- **`refToNavItem(ref, whole)`** and **`contentDocToNavItem(doc)`** — what a tap on a search result becomes: a place typed by its name (a verse, a range, a chapter, a letter), or a document of the index.
 - **`navItemToEndpoint(item)`** — converts a nav-index item into a link-store endpoint object.
 - **`navItemPreview(item)`** — fetches verse text for Bible/study chapter previews.
 
-**Smart-input examples that work:**
-
-| Input | Result |
-|---|---|
-| `Eph 6` | Ephesians 6 |
-| `Eph 6:5` | Ephesians 6:5 |
-| `1 Cor 7:32-35` | 1 Corinthians 7:32-35 |
-| `Matt 22` | Matthew 22 |
-| `v1l2` | Honor Not the Day of the Dead... Honor God (V1 L2) |
-| `Vol 2 Letter 5` | The Holy Spirit |
-| `WTLB1 33` | Trust, Obey and Love |
-| `The Wide Path` | The Wide Path (direct title) |
-| `wisdom` | Multiple "wisdom" letters across collections |
+**Its search is Search's own** (18.13): "Eph 6:5", "v2 l5", "love chapter" and a line from the middle of a letter all answer as on the Search page, in the same cards.
 
 **`RecentNavStore`** — localStorage-backed `vot-recent-nav`. Caps at 30 entries, dedupes by kind+id, sorted newest-first. The picker shows the top 20 in its "Recent" section when the search input is empty.
 
 **LinkPicker refinement flow:**
-1. User picks a target from search results → `createLinkTo(item)`
+1. User picks a target from search results, Browse or Recent → `createLinkTo(item, place)`; `place` is the words the search found it by (`utils/found-place.js`)
 2. If target is a Bible/study chapter without a specific verse → opens `VersePickerScreen` (tap verse to select, tap again to extend range)
-3. If target is a letter/WTLB/Blessed/Holy Days entry → opens `LetterExcerptPickerScreen` (renders entry body as plain text blocks; user selects a text range)
+3. If target is a letter/WTLB/Blessed/Holy Days entry → opens `LetterExcerptPickerScreen` (renders entry body as plain text blocks; opens at `place` with its sentence chosen, `utils/excerpt-choice.js`; the user links it, or selects other words). LinkPicker stays mounted under both screens (`covered`), so Back finds the results as they were
 4. On confirm, `persistLink()` creates a `LinkStore` entry with both endpoints and deduplicates
 
 ### 17.7c Highlight color palette
@@ -638,7 +623,7 @@ Five shared functions replace duplicate ref-parsing codepaths:
 - **`parseRefStr(str)`** — parses "Book Chapter:Verse-End (Tag)" into `{rawBook, chapter, verse, verseEnd, tag}`.
 - **`findBook(rawName)`** — case-insensitive book-name-to-id resolver with plural tolerance ("Psalm" → "psalms"), abbreviation matching ("Eph" → "ephesians"), and id matching.
 
-Used by: `parseScriptureRef`, `lookupVersesFromBooks`, `searchNavIndex`, `resolveVerseText`, `buildNavIndex`, `navItemPreview`, `findEntryContext`, `VOT_LETTER_REGISTRY`, `MATTHEW_CHAIN_ENTRY`.
+Used by: `parseScriptureRef`, `lookupVersesFromBooks`, `resolveVerseText`, `buildNavIndex`, `navItemPreview`, `findEntryContext`, `VOT_LETTER_REGISTRY`, `MATTHEW_CHAIN_ENTRY`.
 
 **`splitCompoundRef(refStr)` (added 2026-07-30)** — THE shared splitter for compound references. `parseRefStr` handles ONE reference; a great many cites in the corpus are compounds, and before this they rendered as a single tap target that navigated to the first passage (or, for `the-blessed.js`'s `{{ref:}}` chips, to nothing at all — silent dead taps). Returns `{ref, index, parsed}[]`, where `ref` is a canonical self-contained string and `index` is the part's ordinal among the source's `;`/`,`-delimited chunks.
 
@@ -772,20 +757,12 @@ Two helpers defined inside `App()` that derive read-tracking and navigation prop
 
 ### 18.13 LinkPicker / navigation search architecture
 
-**Two search engines — intentionally different:**
+**One search, two boxes.** `VotSearchMini` (MiniSearch, bundle-d `src/search/`) answers the Search page and the link sheet alike, through the same modules: `ui/screens/search-run.js` asks (the options, the wait for the index, what is offered while one types), `ui/screens/search-answer.jsx` makes the answer into cards. SearchScreen adds what only a page of its own has (songs, the reader's own notes, commands, kinds and orders); LinkPicker adds what a tap becomes. Until 2026-12-27 the picker matched titles and references by a second engine of its own (`searchNavIndex`), and found less.
 
-| Engine | Used by | Indexes | Purpose |
-|---|---|---|---|
-| `searchNavIndex()` + `buildNavIndex()` | LinkPicker, RecentNavStore | ~2000 navigable destination titles + aliases | "Navigate to Proverbs 2:6" — alias-based fuzzy match |
-| `VotSearchMini` (MiniSearch, bundle-d `src/search/`) | SearchScreen | every verse/letter/entry/study segment | "Find verses about mercy" — BM25 + fuzzy full-text match |
-
-These solve different UX problems: content search vs. destination lookup. Using the full-text engine for the nav picker would be over-engineering; using alias matching for content search would be inadequate. (Classic/FlexSearch retired 2026-07-02 — MiniSearch is THE content engine.)
-
-**buildNavIndex derives from COLLECTIONS**: loops `COLLECTIONS` with per-kind alias generation via `NAV_ALIAS_BASES` lookup. Bible chapters, Bible Studies, and Matthew Study remain as separate loops (not in COLLECTIONS).
+**buildNavIndex derives from COLLECTIONS**. Bible chapters, Bible Studies, and Matthew Study remain as separate loops (not in COLLECTIONS).
 
 **Key functions:**
 - `buildNavIndex()`: builds flat navigable-item list, cached on `window.__NAV_INDEX`
-- `searchNavIndex(query, limit)`: scored alias matching + Bible ref parsing
 - `navItemToEndpoint(item)`: converts nav item → link endpoint object
 - `buildSourceEndpoint(sourceKey, ...)`: converts hlKey → link source endpoint
 - `persistLink(source, target)`: dedup + store
@@ -1287,7 +1264,7 @@ New `_validateTabState(s)` function runs on both `s` (legacy) and each `s.tabs[i
 
 ### 19.4 Key architectural insights from the audit
 
-**Two search engines are intentional:** `searchNavIndex()` (alias-based, ~2000 items) is for destination lookup in LinkPicker. `VotSearchMini` (MiniSearch, bundle-d) is for content search in SearchScreen, its suggestions while typing with it (`search/suggest.js`, the names in the same index). Different UX problems, different engines. Do NOT merge.
+**One search engine:** `VotSearchMini` (MiniSearch, bundle-d) answers the Search page and the link sheet (18.13), its suggestions while typing with it (`search/suggest.js`, the names in the same index).
 
 **`navigateToLink` vs `openInAppLetter`:** Both navigate to letters, but from different UX flows. `openInAppLetter` handles footnote tap-throughs (knows the source letter title for back-pill label). `navigateToLink` handles cross-reference link card taps (source may be Bible, study, or letter — no guaranteed source title). Both now push onto `fromLetterStack`.
 

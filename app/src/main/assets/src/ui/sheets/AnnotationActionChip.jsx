@@ -11,7 +11,7 @@ import { snapshotGroups, offerUndoRemoved, changeMarks, hideMarkToasts } from '.
 import { copyText as copyToClipboard, shareText } from '../../utils/copy-share.js';
 import { markedWords, mendedWords, passageSourceFor } from '../../utils/passage-copy.js';
 import { sharedText } from '../../utils/share-ending.js';
-import { swallowFollowUpClicks } from '../../utils/tap-guard.js';
+import { oneTap } from '../../utils/tap-guard.js';
 import { SheetGrab } from '../components/SheetHandle.jsx';
 import { UiIcon } from '../components/UiIcon.jsx';
 import { Tiles } from '../components/Tiles.jsx';
@@ -65,7 +65,7 @@ export function AnnotationActionChip({ chip, onClose, onNoteRequest }) {
 
   const markKeys = [...new Set(segs.length ? segs.map((s) => s.key) : [hlKey])];
   const recolor = (color, e) => {
-    swallowFollowUpClicks(undefined, undefined, e);   // the mark lies under this sheet: a second tap would open it again
+    oneTap(e);   // the mark lies under this sheet: a second tap would open it again
     changeMarks(markKeys, 'Color changed', () => {
       AnnotationStore.recolorGroup(groupId, color);
       if (isNote) NoteStore.update(groupId, { color });
@@ -74,7 +74,7 @@ export function AnnotationActionChip({ chip, onClose, onNoteRequest }) {
   };
 
   const restyle = (newKind, e) => {
-    swallowFollowUpClicks(undefined, undefined, e);
+    oneTap(e);
     // Change the VISUAL style of an existing annotation. Note-ness is unchanged.
     changeMarks(markKeys, 'Style changed', () => AnnotationStore.convertGroup(groupId, newKind));
     // Mirror the NoteSheet: restyling a note updates the last-used note default.
@@ -93,7 +93,7 @@ export function AnnotationActionChip({ chip, onClose, onNoteRequest }) {
   const share = () => { onClose(); shareText(textFor('share')).then((r) => { if (r === 'copied-instead') toast('Copied'); else if (r === 'failed') toast('Couldn’t share'); }); };
 
   const convertToNote = (/** @type {any} */ e) => {
-    swallowFollowUpClicks(undefined, undefined, e);   // as the selection's Note does
+    oneTap(e);   // as the selection's Note does
     hideMarkToasts();   // an Undo of the mark would leave the note without its words
     // Attach a note to this mark, keeping its style + colour. Saved, it is the next note's default (NoteSheet).
     const keys = [...new Set(segs.map(s => s.key))];

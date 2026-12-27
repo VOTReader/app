@@ -3,7 +3,7 @@
    heading with its first click and selected a word of the verse that slid up
    with its second; a drag over a heading's words hid them. */
 import { describe, it, expect, afterEach, vi } from 'vitest';
-import { clickEndedSelection, swallowFollowUpClicks, tapToggle } from './tap-guard.js';
+import { clickEndedSelection, oneTap, swallowFollowUpClicks, tapToggle } from './tap-guard.js';
 
 const origGetSelection = window.getSelection;
 afterEach(() => {
@@ -120,5 +120,30 @@ describe('tapToggle', () => {
     stubSelection(r);
     tapToggle(act)({ currentTarget: h });
     expect(act).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('oneTap', () => {
+  const at = (/** @type {number} */ x, /** @type {number} */ y, detail = 1) => new MouseEvent('click', { bubbles: true, cancelable: true, detail, clientX: x, clientY: y });
+  it('one more press on the same spot is the rest of the first; one elsewhere, by a key, or later is its own', () => {
+    vi.useFakeTimers();
+    const seen = vi.fn(), page = document.body;
+    document.addEventListener('click', seen);
+    try {
+      oneTap(/** @type {any} */ (at(100, 700)));
+      page.dispatchEvent(at(104, 696));
+      expect(seen).not.toHaveBeenCalled();
+      page.dispatchEvent(at(100, 300));
+      page.dispatchEvent(at(0, 0, 0));
+      expect(seen).toHaveBeenCalledTimes(2);
+      vi.advanceTimersByTime(600);
+      page.dispatchEvent(at(100, 700));
+      expect(seen).toHaveBeenCalledTimes(3);
+    } finally { document.removeEventListener('click', seen); }
+  });
+  it('a key press (no place on the screen) guards nothing', () => {
+    const seen = vi.fn();
+    document.addEventListener('click', seen);
+    try { oneTap(/** @type {any} */ (at(0, 0, 0))); document.body.dispatchEvent(at(0, 0)); expect(seen).toHaveBeenCalledTimes(1); } finally { document.removeEventListener('click', seen); }
   });
 });

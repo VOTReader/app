@@ -49,7 +49,8 @@ export function clickEndedSelection(el) {
  * @param {number} [ms]
  * @param {Document | null} [doc] the page it stands on; its timer takes off there what it put there, and never asks for
  *   `document` again (12-24: a test's page was gone by then, and a slow CI run went red)
- * @param {{ clientX: number, clientY: number, detail: number } | null} [at] the first press's click
+ * @param {{ clientX: number, clientY: number } | null} [at]  where the first press was: one more there is the rest of it on a
+ *   browser that counts every tap as a first one
  */
 export function swallowFollowUpClicks(ms = FOLLOW_UP_MS, doc = typeof document === 'undefined' ? null : document, at = null) {
   if (!doc) return;
@@ -58,8 +59,8 @@ export function swallowFollowUpClicks(ms = FOLLOW_UP_MS, doc = typeof document =
   /** @param {Event} ev */
   const eat = (ev) => {
     if (Date.now() > until) { off(); return; }
-    const m = /** @type {MouseEvent} */ (ev);
-    if (m.detail > 1 || (at && at.detail && Math.hypot(m.clientX - at.clientX, m.clientY - at.clientY) <= MAX_TAP_DISTANCE_PX)) { ev.preventDefault(); ev.stopPropagation(); }
+    const { detail, clientX, clientY } = /** @type {MouseEvent} */ (ev);
+    if (detail > 1 || (at && Math.hypot(clientX - at.clientX, clientY - at.clientY) <= MAX_TAP_DISTANCE_PX)) { ev.preventDefault(); ev.stopPropagation(); }
   };
   const off = () => types.forEach((t) => doc.removeEventListener(t, eat, true));
   types.forEach((t) => doc.addEventListener(t, eat, true));
@@ -80,4 +81,13 @@ export function tapToggle(act) {
     if (act) act();
     swallowFollowUpClicks();
   };
+}
+
+/**
+ * For a press that another screen, or another face of the sheet, takes the place of: a double tap on a verse made the
+ * link and then undid it, by the button that stood there next.
+ * @param {{ detail: number, clientX: number, clientY: number }} [e]  none: no finger pressed it
+ */
+export function oneTap(e) {
+  if (e && e.detail) swallowFollowUpClicks(undefined, undefined, { clientX: e.clientX, clientY: e.clientY });
 }

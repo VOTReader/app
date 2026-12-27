@@ -51,7 +51,7 @@ function selectionPlace(info) {
 // A mark records its words in the form applyDOMHighlights looks for them in (v05-02): one reading of the block for both.
 import { chromeAwareView, viewText } from '../../renderer/anchor-view.js';
 import { snapshotGroups, offerUndoRemoved, changeMarks, hideMarkToasts } from '../../utils/annotation-undo.js';
-import { swallowFollowUpClicks } from '../../utils/tap-guard.js';
+import { oneTap } from '../../utils/tap-guard.js';
 
 /** The words chosen on the page are let go. */
 const dropSelection = () => { window.getSelection().removeAllRanges(); };
@@ -1315,7 +1315,7 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
   const applyHighlight = React.useCallback((color, e) => {
     if (!selInfo) return;
     if (typeof StorageHealth !== 'undefined' && StorageHealth.checkFirstDataCreation(() => applyHighlight(color, null)).shouldBlock) return;
-    swallowFollowUpClicks(undefined, undefined, e);   // a second tap would open the mark it made, which may lie under the sheet
+    oneTap(e);   // a second tap would open the mark it made, which may lie under the sheet
     suppressRef.current = true;
     const kind = activeStyle === 'underline' ? 'underline'
       : activeStyle === 'squiggle' ? 'squiggle' : 'highlight';
@@ -1439,7 +1439,7 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
 
   const handleNote = React.useCallback((/** @type {any} */ e = null) => {
     if (!selInfo) return;
-    swallowFollowUpClicks(undefined, undefined, e);   // a second tap would choose a color on the rising sheet, or close it
+    oneTap(e);   // a second tap would choose a color on the rising sheet, or close it
     if (typeof StorageHealth !== 'undefined' && StorageHealth.checkFirstDataCreation(() => handleNote()).shouldBlock) return;
     setVisible(false);
     dropThenMark(noteOnWords);
