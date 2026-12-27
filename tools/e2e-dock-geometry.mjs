@@ -26,7 +26,8 @@
  *       scroller's end padding is the dock's live height; toasts come and go);
  *   G3  every control the case expects is visible (a stopped auto-scroll pill and the tour prompt step aside
  *       while find is open). The Study Notes toggle and the prophecy Expand FAB left the dock (POL1/POL2, 2026-11-11):
- *       both are in the page now.
+ *       both are in the page now;
+ *   G5  on the narrowest phones the auto-scroll pill holds its own buttons and words.
  * It cannot see a control whose size grows past its stand-in: the sizes are the measured ones, and a
  * redesign that changes them must change them here.
  *
@@ -45,6 +46,7 @@ const DOCK_FIXES = {
   G2: (f) => `a docked part sits off screen (${f}): its bottom must sit above the system inset (--inset-bottom) and below the top bar`,
   G3: (f) => `a docked part is shown or hidden against the rule (${f}): check its display rule for that combination in app.css; if a part was renamed, update PARTS in tools/e2e-dock-geometry.mjs`,
   G4: (f) => `a docked part covers the reading's last line (${f}): the scroller's bottom padding must add that part's height`,
+  G5: (f) => `the auto-scroll pill is too narrow for its row (${f}): its words must break into two lines (.ascroll-readout in app.css)`,
 };
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -95,13 +97,17 @@ const fails = [];
 let checked = 0;
 try {
   const page = await browser.newPage();
-  for (const [w, h] of VIEWPORTS) {
+  const blank = async (/** @type {number} */ w, /** @type {number} */ h) => {
     await page.setViewport({ width: w, height: h, deviceScaleFactor: 1, isMobile: w < 700, hasTouch: true });
+    // The viewport tag as index.html has it: without one a phone's page is laid out 980 px wide.
+    await page.setContent('<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"></head><body class="history-in-nav"></body></html>');
+    await page.addStyleTag({ content: CSS });
+    // Docked things slide in as they enter; measure where they rest.
+    await page.addStyleTag({ content: '*, *::before, *::after { animation: none !important; transition: none !important; }' });
+  };
+  for (const [w, h] of VIEWPORTS) {
     for (const ins of insetsFor(w, h)) {
-      await page.setContent('<!doctype html><html><head></head><body class="history-in-nav"></body></html>');
-      await page.addStyleTag({ content: CSS });
-      // Docked things slide in as they enter; measure where they rest.
-      await page.addStyleTag({ content: '*, *::before, *::after { animation: none !important; transition: none !important; }' });
+      await blank(w, h);
       await page.addScriptTag({ content: JOURNAL });
       if (ins) await page.evaluate(([t, b]) => {
         document.documentElement.style.setProperty('--inset-top', t + 'px');
@@ -166,11 +172,22 @@ try {
       }
     }
   }
+  for (const w of [320, 344]) {
+    await blank(w, 640);
+    const out = await page.evaluate(() => {
+      document.body.innerHTML = '<div class="ascroll-pill"><div class="ascroll-row">' + ['step', 'toggle', 'step', 'step'].map((k) => `<button class="ascroll-btn ascroll-${k}"></button>`).join('')
+        + '<span class="ascroll-readout">About 113 words a minute</span></div></div>';
+      const pill = document.querySelector('.ascroll-pill').getBoundingClientRect();
+      return [...document.querySelectorAll('.ascroll-row > *')].filter((el) => { const q = el.getBoundingClientRect(); return q.left < pill.left || q.right > pill.right || q.top < pill.top || q.bottom > pill.bottom; }).map((el) => el.className);
+    });
+    checked++;
+    for (const x of out) fails.push(`G5 ${w}x640: ${x} stands out of the pill`);
+  }
 } finally {
   await browser.close();
 }
 if (!checked) { console.error('e2e-dock-geometry: NOTHING CHECKED'); process.exit(1); }
 for (const f of fails) console.error(f);
 for (const k of Object.keys(DOCK_FIXES)) { const f = fails.find((x) => x.startsWith(k + ' ')); if (f) console.error(fixLine(DOCK_FIXES[k](f.slice(0, 120)))); }
-console.log(`e2e-dock-geometry: ${checked} layouts (${CASES.length} combinations x ${VIEWPORTS.length} viewports x with/without insets), ${fails.length} failures`);
+console.log(`e2e-dock-geometry: ${checked} layouts (${CASES.length} combinations x ${VIEWPORTS.length} viewports x with/without insets, and the auto-scroll pill at 320 and 344), ${fails.length} failures`);
 process.exit(fails.length ? 1 : 0);
