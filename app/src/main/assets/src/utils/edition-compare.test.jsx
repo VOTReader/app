@@ -13,7 +13,8 @@ import { passageCopy } from './passage-copy.js';
 import { bibleReady, compareParts, compareText, compareEditions, readCompare, parseEditionFile, _resetCompareForTests } from './edition-compare.js';
 import { OfflineEditions, editionUrl } from './offline-editions.js';
 import { EditionCompare } from '../ui/components/EditionCompare.jsx';
-import { booksOf, translationLines, wholeBibles } from '../../../../../../tools/translation-lines.js';
+import { booksOf } from '../../../../../../tools/translation-books.js';
+import { translationLines, wholeBibles } from '../../../../../../tools/translation-lines.js';
 
 const ASSETS = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const OPTIONS = [
