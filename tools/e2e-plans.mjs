@@ -92,7 +92,7 @@ const listed = () => d.page.evaluate(() => [...document.querySelectorAll('.plans
 /** A finger that taps the same place twice. @param {string} t @param {string} sel */
 const twice = async (t, sel) => { const p = await d.find(t, sel); for (let i = 0; i < 2; i++) { await d.page.touchscreen.tap(p.x, p.y); await sleep(120); } await sleep(700); };
 
-/** What runs off the screen, or lies cut in a box that hides it. Runs in the page. */
+/** What runs off the screen, lies cut in a box that hides it, or (in a sheet, on a button) is a word broken in two. Runs in the page. */
 function cuts() {
   const w = innerWidth, bad = [];
   for (const e of /** @type {any} */ (document.querySelectorAll('.screen-layout *, [role=dialog] *'))) {
@@ -101,6 +101,10 @@ function cuts() {
     const s = getComputedStyle(e);
     if (r.right > w + 1 || r.left < -1) bad.push('off ' + (typeof e.className === 'string' ? e.className : e.tagName) + ' ' + Math.round(r.left) + ' to ' + Math.round(r.right));
     if (!e.children.length && s.textOverflow !== 'ellipsis' && /hidden|clip/.test(s.overflowX) && (e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 3)) bad.push('cut "' + e.textContent.slice(0, 40) + '"');
+    if (e.closest('[role=dialog], button')) for (const t of e.childNodes) if (t.nodeType === 3) for (const m of t.data.matchAll(/[\p{L}\p{N}]+/gu)) {
+      const g = document.createRange(); g.setStart(t, m.index); g.setEnd(t, m.index + m[0].length);
+      if (new Set([...g.getClientRects()].map((q) => Math.round(q.top))).size > 1) bad.push('broken "' + m[0] + '"');
+    }
   }
   if (document.documentElement.scrollWidth > w) bad.push('the page is wider than the screen');
   return [...new Set(bad)].slice(0, 5);
@@ -372,6 +376,7 @@ const CASES = {
       await d.tap('', '.pm-day'); await f('list'); await d.back(); await d.read(); await f('end');
       for (let i = 0; i < 6 && (await d.where()).screen !== 'plan-end'; i++) { await d.read(300); if (o.desktop) { await d.page.keyboard.press('ArrowRight'); await sleep(900); } else await d.swipe('next'); }
       await f('day end'); await ownStays(tag);
+      await reader({ ...o, runs: [planOf([{ t: 'b', id: 'deuteronomy', some: null }], { mode: 'items', n: 1 })] }); await d.plans(); await go(); await d.tap('', '.pm-day'); await f('list of a long name');
       await reader({ ...o }); await d.plans(); await f('start'); await d.tap('The Volumes of Truth'); await f('begin'); await d.back(); await d.tap('Choose for yourself'); await f('choose');
     }
   },
