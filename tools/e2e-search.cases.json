@@ -9,7 +9,7 @@
     { "q": "I am the way, the truth, and the life", "top": 3, "ref": "John 14:6", "why": "search audit: a long topic holding every word outranked it (#113) under MiniSearch's BM25+ floor" },
     { "q": "a virgin shall conceive", "top": 3, "ref": "Isaiah 7:14", "why": "search audit: \"a\" reached every word beginning with a (#45)" },
     { "q": "the word became flesh", "top": 3, "ref": "John 1:14", "why": "search audit: stop words reached forward as prefixes (#15)" },
-    { "q": "lord's supper", "top": 5, "ref": "1 Corinthians 11:20", "why": "search audit: a possessive's s reached every word beginning with s" },
+    { "q": "lord's supper", "parse": { "kind": "named-passage", "bookId": "1corinthians", "chapter": 11, "verseStart": 20 }, "top": 5, "ref": "1 Corinthians 11:25", "why": "search audit: a possessive's s reached every word beginning with s. 11:20, which alone says the name, is the card's own verse since 12-27 (stage-passage.js); under it 11:25 says supper" },
     { "q": "Thou wilt keep him in perfect peace, whose mind is stayed on thee", "top": 5, "ref": "Isaiah 26:3", "why": "search audit: KJV wording against the NKJV text" },
     { "q": "for all have sinned and fall short of the glory of God", "top": 3, "ref": "Romans 3:23", "why": "search audit: a verse quoted whole" },
     { "q": "trust in the lord with all your heart", "top": 3, "ref": "Proverbs 3:5", "why": "search audit: a verse quoted in part" },
