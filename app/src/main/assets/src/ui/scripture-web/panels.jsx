@@ -18,6 +18,7 @@ import { endpointLabel } from '../../utils/scripture-web/places.js';
 import { LINK_KIND_NAMES } from '../../utils/scripture-web/palette.js';
 import { ink } from '../../utils/scripture-web/sw-ink.js';
 import { UiIcon } from '../components/UiIcon.jsx';
+import { Glyph } from './Glyph.jsx';
 import { chapterName } from '../../utils/chapter-name.js';
 
 /** What the chip says of a thing, in the panel's words (spec 4.6): what it is, its name, the other end of a
@@ -66,7 +67,7 @@ export function FirstLine({ onMore, onClose, mine = false }) {
         : 'Each thread joins two verses. Tap one to read them.'}</span>
       <button type="button" className="sw-first-more" onClick={onMore} aria-label="More on how to read this web">More</button>
       <button type="button" className="sw-first-close" onClick={onClose} aria-label="Close this hint">
-        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+        <Glyph size={16} d="M6 6l12 12M18 6L6 18" />
       </button>
     </div>
   );
