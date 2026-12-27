@@ -419,6 +419,15 @@ describe('what a tap already does stays as it was', () => {
     expect(name()).toBe('John 3:2');
   });
 
+  it('a press between the buttons of the sheet leaves the focus where it is: Safari let go of the words as the sheet took it', () => {
+    render(<Reader />);
+    tap(verse(2), { kind: 'mouse' });
+    const s = /** @type {HTMLElement} */ (sheet());
+    expect(fireEvent.mouseDown(s)).toBe(false);   // its default, the focus, is taken from it
+    expect(fireEvent.mouseDown(/** @type {Element} */ (s.querySelector('.sel-head-ref')))).toBe(false);
+    expect(fireEvent.mouseDown(/** @type {Element} */ (within(s).getByRole('button', { name: 'Copy' }).firstChild))).toBe(true);
+  });
+
   it('with Find in this chapter open the verse found is taken; a finger first puts away the keyboard its field has up', () => {
     render(<Reader />);
     g.modalRegistry = { openIds: () => ['find-in-unit'] };
