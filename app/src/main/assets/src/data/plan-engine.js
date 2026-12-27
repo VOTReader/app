@@ -963,7 +963,7 @@ export function untickItem(run, k, now) {
   const was = ticks[k];
   delete ticks[k];
   const next = { ...run, ticks, updated: now.getTime() };
-  if (next.status === 'finished') { next.status = next.stopped ? 'stopped' : 'running'; delete next.finished; }
+  if (next.status === 'finished') { next.status = next.stopped ? 'stopped' : next.paused ? 'paused' : 'running'; delete next.finished; }
   return unpinFrom(next, [was]);
 }
 

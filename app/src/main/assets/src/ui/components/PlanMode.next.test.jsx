@@ -2,10 +2,10 @@
 /* The last page of a plan's day names what is read next, and "Keep reading" opens that. A day read once more named the day
    after today's, today's reading still open, and its button turned on into the next day of long ago. */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { render, cleanup, fireEvent } from '@testing-library/react';
+import { render, cleanup, fireEvent, act } from '@testing-library/react';
 import { ReadingPlanStore } from '../../stores/reading-plan-store.js';
 import { startPlan } from '../../data/plan-catalog.js';
-import { markDay, pauseRun } from '../../data/plan-engine.js';
+import { markDay, pauseRun, dayItems } from '../../data/plan-engine.js';
 import { turnPage } from '../../utils/page-turn.js';
 import { openReading, _resetPlanModeForTests } from '../../utils/plan-mode.js';
 import { PlanDayPage } from './PlanMode.jsx';
@@ -68,5 +68,15 @@ describe('what comes after a day of a plan', () => {
     expect(now.textContent).toContain('Start another plan');
     expect(ReadingPlanStore.get(run.id).seen).toBe(true);
     expect(draw(4).querySelector('h1').textContent).toBe('Day 5 is done');   // once told, an old day is only that
+  });
+  it('"I have read them", tapped by mistake on the last day, can be taken back', () => {
+    const run = startPlan('john', on(20), { pace: { mode: 'days', n: 2 } }), last = dayItems(run, 1).map((it) => it.k);
+    ReadingPlanStore.replaceAll([markDay(run, 0, true, on(21))]);
+    const { container, getByText } = render(<PlanDayPage place={{ kind: 'plan-end', runId: run.id, day: 1 }} active />);
+    fireEvent.click(getByText('I have read them'));
+    expect(container.querySelector('h1').textContent).toBe('You finished it');
+    act(() => document.querySelector('.vot-toast.show button').click());
+    expect(container.querySelector('h1').textContent).toBe('The end of day 2');
+    expect(last.filter((k) => k in ReadingPlanStore.get(run.id).ticks)).toEqual([]);
   });
 });

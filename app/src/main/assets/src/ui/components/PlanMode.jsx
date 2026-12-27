@@ -29,7 +29,7 @@ import { DayStrip } from './DayStrip.jsx';
 import { MoreMenuBtn } from './MoreMenu.jsx';
 import { useChapterBookmark } from './ChapterBookmarkBtn.jsx';
 import { planNow, dayOf, finishedFacts, planDaysView } from '../../utils/plan-now.js';
-import { planHost, planStore, planOnScreen, planOfList, planListId, planDayList, toggleCheck, openReading, checkOff, canListenInPlan, listenInPlan } from '../../utils/plan-mode.js';
+import { planHost, planStore, planOnScreen, planOfList, planListId, planDayList, toggleCheck, checkByHand, openReading, canListenInPlan, listenInPlan } from '../../utils/plan-mode.js';
 import { useNow, usePlanVersion, usePlanLine, saveRun } from '../../utils/plan-runs.js';
 import { usePageMenu } from '../../utils/page-menu.js';
 import { startListenFrom } from '../../utils/listen-from.js';
@@ -153,7 +153,7 @@ export function PlanDayPage({ place, active }) {
         {left.length ? (<>
           <p className="pm-facts">{left.length === 1 ? left[0].name + ' is not read yet.' : left.length + ' of these are not read yet.'}</p>
           <button type="button" className="ui-btn is-primary is-go" onClick={() => openReading(run.id, place.day, left[0].k)}>{left[0].name.length <= 26 ? 'Read ' + left[0].name : 'Read it'}<UiIcon name="go" /></button>
-          <button type="button" className="ui-link pm-under" onClick={() => left.forEach((r) => checkOff(run.id, r.k))}>{left.length === 1 ? 'I have read it' : 'I have read them'}</button>
+          <button type="button" className="ui-link pm-under" onClick={() => checkByHand(run.id, left.map((r) => r.k))}>{left.length === 1 ? 'I have read it' : 'I have read them'}</button>
         </>) : (<>
           {other && other.read ? <ListGroup label="Also today"><ListRow noLead title={whole(other.title)} meta={other.sub} onClick={other.read} /></ListGroup> : null}
           <button type="button" className="ui-btn is-primary is-wide" onClick={leavePlan}>Done</button>
