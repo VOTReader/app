@@ -6,7 +6,7 @@
 
 import { h, Fragment } from '../jsx-h.js';
 import { splitFormatBInline } from '../../utils/format-b-inline.js';
-import { formatBOffsetMap, formatBRefScan, NOTE_RE } from '../../utils/format-b-dom-text.js';
+import { defaultBookTitle, formatBOffsetMap, formatBRefScan, NOTE_RE } from '../../utils/format-b-dom-text.js';
 import { AudioPlayer } from '../../utils/audio-player.js';
 import { excerptLanding } from '../../utils/excerpt-landing.js';
 import { landingRange, scrollLandingIntoView, markLanding, clearLanding } from '../../utils/landing-mark.js';
@@ -44,13 +44,6 @@ import { JournalHere, JournalHereMenu } from '../components/JournalHere.jsx';
  * @param {string} keyId the entry's (keyIdOf) @param {any[] | undefined} paragraphs @param {number} index */
 function paraKey(keyId, paragraphs, index) {
   return wtlbHlKey(keyId, blockId((paragraphs || [])[index], index));
-}
-
-/** Readable fallback for a {{nav:bookId:ch}} target before the lazy Bible
-    corpus loads — "esther" → "Esther". BOOKS[id].title is preferred when
-    available; this only keeps the inline link from showing a raw lowercase id. */
-function _prettyBookId(id) {
-  return String(id).split('-').map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
 }
 
 export function WtlbEntryView(props) {
@@ -414,15 +407,9 @@ export function WtlbEntryView(props) {
       const navMatch = seg.match(/^\{\{nav:([^:]+):(\d+)\}\}$/);
       if (navMatch) {
         const bookId = navMatch[1], ch = parseInt(navMatch[2], 10);
-        // BOOKS is the LAZY Bible corpus (var in bundle-a-bible.js), undeclared
-        // until __loadBibleCorpus resolves. A bare BOOKS[bookId] throws a
-        // ReferenceError here on a cold-boot WTLB read (VolumesHome pre-fires
-        // only the VOT corpus) — the `?.` does NOT guard the base identifier.
-        // Guard with typeof; fall back to a readable book name until it loads.
-        const bookTitle = (typeof BOOKS !== 'undefined' && BOOKS[bookId]?.title) || _prettyBookId(bookId);
         return (
           <a key={si} className="fn-link" href="#" onClick={(e) => { e.preventDefault(); onNavToChapter(bookId, ch, entry.title); }}>
-            [{bookTitle} {ch}]
+            [{defaultBookTitle(bookId)} {ch}]
           </a>
         );
       }
