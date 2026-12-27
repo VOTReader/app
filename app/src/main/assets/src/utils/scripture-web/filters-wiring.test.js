@@ -3,7 +3,7 @@
    picker, the label feed and the top pass skip what they ghost, and a cleared filter brings it
    all back. The graph is pick-prophecy.test.js's: three arcs and two prophecy pairs. */
 import { describe, it, expect, afterEach } from 'vitest';
-import { pickProphecy, pickArcs, labelFeed, visibleArcs } from './pick.js';
+import { pickProphecy, pickArcs, labelFeed, visibleArcs, threadsTouching, threadsKept } from './pick.js';
 import { prophecySet, topSet } from './frame-set.js';
 import * as geo from './geometry.js';
 import { setFilterMasks } from './filters.js';
@@ -57,7 +57,7 @@ describe('filters: a ghost is not there to tap, label or draw gold', () => {
     expect(visibleArcs(g, cam, view, 10)).not.toContain(2);
   });
 
-  it('the top pass draws only the kept pairs and lit arcs, and a change of masks rebuilds it', () => {
+  it('the top pass draws only the kept pairs, and whatever is lit; a change of masks rebuilds it', () => {
     const ask = { lit: [0, 2], litKey: 'k' };
     const open = topSet(g, ask, null);
     const prophecy = (s) => s.ranges.find((r) => r.kind === 'prophecy').count;
@@ -68,8 +68,41 @@ describe('filters: a ghost is not there to tap, label or draw gold', () => {
     const kept = topSet(g, ask, open);
     expect(kept).not.toBe(open);
     expect(prophecy(kept)).toBe(1);
-    expect(lit(kept)).toBe(1);
+    expect(lit(kept), 'what is lit was chosen past the filters (threadsKept, or "Show all")').toBe(2);
     expect(kept.from[0]).toBe(20);
     expect(topSet(g, ask, kept)).toBe(kept);
+  });
+
+  it('a lit ghost is there to tap and to name, as it is drawn: "Show all" lit it', () => {
+    setFilterMasks(g, masks([0, 1, 1], [1, 0]));
+    const [px, py] = apexOf(0), [qx, qy] = apexOfPair(1);
+    const lit = { ...view, lit: Int32Array.from([0, 4]) };
+    expect(pickArcs(g, cam, lit, px, py, 14).map((h) => h.index)).toContain(0);
+    expect(pickProphecy(g, cam, lit, qx, qy, 14)).toHaveLength(1);
+    expect(labelFeed(g, cam, view, { only: new Set([0]) }).map((t) => t.i)).toEqual([0]);
+    // and one the strength leaves out of the web
+    setFilterMasks(g, null);
+    const strong = { ...g, buckets: [{ ...g.buckets[0], off20: 0 }] }, at = { ...view, density: 'essential' };
+    expect(pickArcs(strong, cam, at, px, py, 14)).toEqual([]);
+    expect(pickArcs(strong, cam, { ...at, lit: lit.lit }, px, py, 14).map((h) => h.index)).toEqual([0]);
+    expect(labelFeed(strong, cam, at, { only: new Set([0]) }).map((t) => t.i)).toEqual([0]);
+  });
+
+  it('of a verse\'s threads, those the filters and the strength leave; a prophecy that is a thread too stays by either', () => {
+    // 1 is the first prophecy as well; 4 (count + 1) is the prophecy that is no thread
+    const all = threadsTouching(g, 0, 199, 'famous');
+    expect(all).toEqual([0, 1, 2, 4]);
+    expect(threadsKept(g, all, 'famous'), 'nothing filtered').toBe(all);
+    const left = (threads, pairs, density = 'famous', graph = g) => threadsKept(graph, all, density, masks(threads, pairs));
+    expect(left([0, 0, 1], [0, 1])).toEqual([2, 4]);
+    expect(left([0, 0, 0], [1, 0]), 'the prophecy filter: no thread, that pair').toEqual([1]);
+    expect(left([0, 1, 0], [0, 0])).toEqual([1]);
+    expect(left([1, 1, 1], [1, 1])).toBe(all);
+    const strong = { ...g, buckets: [{ ...g.buckets[0], off20: 1 }] };
+    expect(threadsKept(strong, all, 'essential'), 'its prophecies are drawn at every strength').toEqual([0, 1, 4]);
+    expect(left([1, 1, 1], [0, 1], 'essential', strong)).toEqual([0, 4]);
+    setFilterMasks(g, masks([0, 0, 1], [0, 0]));
+    expect(threadsKept(g, all, 'famous'), 'the filters in force, unless others are given').toEqual([2]);
+    expect(threadsKept(g, all, 'famous', null)).toBe(all);
   });
 });

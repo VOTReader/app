@@ -146,11 +146,13 @@ function useSeen(ref, onSeen, rows, upTo) {
  * The verses joined to where the reader is, strongest first: a verse's own, a chapter's.
  * @param {{ g: any, rows: import('../../utils/scripture-web/panel-model.js').ThreadRow[], translation?: string,
  *   openRow: number, onRow: (index: number) => void, onGo: (row: any) => void, onOpen: (endpoint: any) => void,
- *   onLight?: (index: number) => void, onSeen?: (threads: number[]) => void, noteOf?: (row: any) => string, from?: boolean, empty: string }} p
+ *   onLight?: (index: number) => void, onSeen?: (threads: number[]) => void, noteOf?: (row: any) => string, from?: boolean,
+ *   of: number, onAll?: (() => void) | null }} p
  *   openRow: the thread of the row that is open, -1 for none; from: the rows leave from more than one
- *   verse, so each says its own, and an open row reads both
+ *   verse, so each says its own, and an open row reads both; of: how many there are with those the filters
+ *   hide; onAll: show those too, or no longer
  */
-export function VerseList({ g, rows, translation, openRow, onRow, onGo, onOpen, onLight, onSeen, noteOf, from = false, empty }) {
+export function VerseList({ g, rows, translation, openRow, onRow, onGo, onOpen, onLight, onSeen, noteOf, from = false, of, onAll = null }) {
   const [inOrder, setInOrder] = useKept('inOrder', false);
   const [shown, setShown] = useKept('shown', ROWS_SHOWN);
   const list = React.useMemo(() => (inOrder
@@ -163,7 +165,7 @@ export function VerseList({ g, rows, translation, openRow, onRow, onGo, onOpen, 
   return (
     <section className="sw-sec sw-vlist">
       <div className="sw-vlist-head">
-        <h3 className="sw-vlist-title">{connectedWords(rows.length)}</h3>
+        <h3 className="sw-vlist-title">{connectedWords(rows.length, of)}</h3>
         {rows.length >= ORDER_FROM ? (
           <button type="button" className="sw-vlist-order" onClick={() => setInOrder(!inOrder)}
             aria-label={(inOrder ? 'Bible order' : 'Strongest first') + ', change the order'}>
@@ -172,6 +174,8 @@ export function VerseList({ g, rows, translation, openRow, onRow, onGo, onOpen, 
           </button>
         ) : null}
       </div>
+      {rows.length ? null : <p className="sw-panel-empty">{of ? 'No connections here with these filters.' : 'No connections here.'}</p>}
+      {onAll ? <button type="button" className="sw-more" onClick={onAll}>{rows.length < of ? 'Show all' : 'Show fewer'}</button> : null}
       {rows.length ? (
         <ul className="sw-vrs" ref={ref}>
           {list.slice(0, upTo).map((r) => {
@@ -186,7 +190,7 @@ export function VerseList({ g, rows, translation, openRow, onRow, onGo, onOpen, 
             );
           })}
         </ul>
-      ) : <p className="sw-panel-empty">{empty}</p>}
+      ) : null}
       {rows.length > upTo ? (
         <button type="button" className="sw-more" onClick={() => setShown(upTo + ROWS_SHOWN)}>
           Show {Math.min(ROWS_SHOWN, rows.length - upTo).toLocaleString()} more

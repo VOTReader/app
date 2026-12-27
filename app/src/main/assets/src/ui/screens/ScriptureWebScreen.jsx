@@ -880,7 +880,7 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
       {panelOpen && graph ? (
         <WebPanel graph={graph} mode={mode} density={density} translation={translation}
           compact={!!(layout && layout.compact)} way={wayRef.current}
-          listOpen={listOpen} listItems={listItems}
+          listOpen={listOpen} listItems={listItems} masks={web.on ? web.masks : null}
           detail={detail} journey={journey}
           row={row} onRow={openRow} onHint={hintRow} onSeen={seeRows} pathStop={pathStop} onStop={openStop} onPath={takePath}
           lensOn={mode !== 'personal' && !!(camRef.current && viewRef.current.W && lensRange(graph, camRef.current, viewRef.current.W))}

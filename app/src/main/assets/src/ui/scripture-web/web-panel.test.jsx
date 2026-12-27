@@ -16,6 +16,8 @@ import { resolve, dirname } from 'node:path';
 import { decodeGraph } from '../../utils/scripture-web/decode.js';
 import * as ds from '../../utils/scripture-web/describe.js';
 import * as pm from '../../utils/scripture-web/panel-model.js';
+import { NO_FILTERS, filterMasks, newTestamentStart } from '../../utils/scripture-web/filters.js';
+import { prophecySet } from '../../utils/scripture-web/frame-set.js';
 import { WebPanel, cardOnWay, modeOfDetail, subjectKey, CITED_SHOWN } from './web-panel.jsx';
 import { PathPill, pathBarOver, pathText } from './path-view.jsx';
 import { ORDER_FROM, ROWS_SHOWN } from './verse-rows.jsx';
@@ -496,6 +498,79 @@ describe('verse mode: John 3:16', () => {
     while (!threads(weak, 'famous') || threads(weak, 'essential')) weak++;
     const cut = mount({ detail: { kind: 'verse', verse: weak }, density: 'essential' });
     expect(cut.panel.textContent).toContain('No connections here with these filters.');
+  });
+
+  /* With Old to Old on, John 3:16's card listed its 48 verses beside a web that lit none of them. */
+  describe('with filters on', () => {
+    const masksOf = (/** @type {any} */ f) => filterMasks(g, { ...NO_FILTERS, ...f }, prophecySet(g));
+    const count = (panel) => panel.querySelector('.sw-vlist-title').textContent.split(' · ')[1];
+    const rows = pm.threadsFrom(g, JOHN_3_16, JOHN_3_16).rows;
+    const button = (panel) => [...panel.querySelectorAll('.sw-vlist > .sw-more')].map((b) => b.textContent);
+
+    it('it lists what they leave, says of how many, lights those, and shows the rest at a tap', () => {
+      const masks = masksOf({ testament: 'on' }), nt = newTestamentStart(g);
+      const old = rows.filter((r) => r.otherVerse < nt);
+      const { panel, props } = verses({ masks });
+      expect(old.length).toBeGreaterThan(0);
+      expect(old.length).toBeLessThan(48);
+      expect(count(panel)).toBe(old.length + ' of 48');
+      expect(heads(panel).map((h) => h.querySelector('.sw-vr-ref').textContent)).toEqual(old.map((r) => r.other.label));
+      expect(props.lightThreads.mock.calls.at(-1)[0]).toEqual(old.map((r) => r.index));
+      expect(button(panel)).toEqual(['Show all']);
+      fireEvent.click(panel.querySelector('.sw-vlist > .sw-more'));
+      expect(count(panel)).toBe('48');
+      expect(heads(panel)).toHaveLength(48);
+      expect(props.lightThreads.mock.calls.at(-1)[0]).toHaveLength(48);
+      expect(button(panel)).toEqual(['Show fewer']);
+      fireEvent.click(panel.querySelector('.sw-vlist > .sw-more'));
+      expect(count(panel)).toBe(old.length + ' of 48');
+    });
+
+    it('none left: it says so, with the way to them; a new filter is followed, "Show all" or not', () => {
+      const { panel, props, rerender } = verses({ masks: masksOf({ testament: 'oo' }) });
+      expect(count(panel)).toBe('0 of 48');
+      expect(panel.textContent).toContain('No connections here with these filters.');
+      fireEvent.click(panel.querySelector('.sw-vlist > .sw-more'));
+      expect(heads(panel)).toHaveLength(48);
+      rerender(<WebPanel {...props} masks={masksOf({ testament: 'nn' })} />);
+      expect(count(panel)).toMatch(/^\d+ of 48$/);
+      rerender(<WebPanel {...props} masks={null} />);
+      expect(count(panel)).toBe('48');
+      expect(button(panel), 'nothing hidden: nothing to show').toEqual([]);
+    });
+
+    it('the Filters sheet\'s Strength hides as its filters do', () => {
+      const { panel } = verses({ density: 'essential' });
+      expect(count(panel)).toBe(pm.threadsFrom(g, JOHN_3_16, JOHN_3_16, 'essential').rows.length + ' of 48');
+      expect(button(panel)).toEqual(['Show all']);
+    });
+
+    it('the verse the reader came from is listed whatever they hide', () => {
+      const from = rows[1];
+      const t = walked([from.otherVerse, from.other.label], [JOHN_3_16, 'John 3:16', from.index]);
+      const { panel, props } = verses({ masks: masksOf({ testament: 'oo' }), journey: journeyOf(t) });
+      expect(count(panel)).toBe('1 of 48');
+      expect(heads(panel)[0].querySelector('.sw-vr-note').textContent).toBe('you came from here');
+      expect(props.lightThreads.mock.calls.at(-1)[0]).toEqual([from.index]);
+    });
+
+    it('a filter closes the row it hides, and leaves one it keeps', () => {
+      const nt = newTestamentStart(g), weak = rows.find((r) => r.otherVerse < nt), near = rows.find((r) => r.otherVerse >= nt);
+      const masks = masksOf({ testament: 'on' });
+      const { props, rerender } = verses({ row: weak.index });
+      rerender(<WebPanel {...props} row={weak.index} masks={masks} />);
+      expect(props.onRow).not.toHaveBeenCalled();
+      cleanup();
+      const two = verses({ row: near.index });
+      two.rerender(<WebPanel {...two.props} row={near.index} masks={masks} />);
+      expect(two.props.onRow).toHaveBeenLastCalledWith(-1);
+    });
+
+    it('a prophecy that is a thread too is listed under "Prophecy fulfilled", which keeps no thread', () => {
+      const { panel } = mount({ detail: found({ kind: 'verse', verse: ISA_7_14 }), masks: masksOf({ prophecy: true }) });
+      // Isaiah 7:14's three prophecies: two are no thread, John 1:14 is one
+      expect(heads(panel).map((h) => h.querySelector('.sw-vr-ref').textContent).sort()).toEqual(['John 1:14', 'Matthew 1:18', 'Matthew 1:22']);
+    });
   });
 
   it('on My Web a change of density lights nothing (no lit set there)', () => {
