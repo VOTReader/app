@@ -92,6 +92,7 @@ async function _read() {
 async function _bring(code) {
   try {
     for (const url of editionFiles(code)) {
+      if (!editionCodes().includes(code)) return false;   // put away meanwhile
       if (await caches.match(url)) continue;
       const res = await fetch(url);
       if (res.body && typeof res.body.cancel === 'function') { try { await res.body.cancel(); } catch (_e) { /* done with it */ } }
@@ -101,8 +102,8 @@ async function _bring(code) {
   } catch (_e) { return false; }
 }
 
-/** The Hebrew and Greek's words are here, or on their way. */
-let _asked = false;
+/** The Hebrew and Greek's words are here, or on their way: whether all came. @type {Promise<boolean> | null} */
+let _asked = null;
 
 export const OfflineEditions = {
   /** @param {() => void} cb */
@@ -144,14 +145,16 @@ export const OfflineEditions = {
   /**
    * What the reader put away leaves the phone: its files go out of every bucket the worker keeps (an older corpus's too, or its
    * repair would bring them back), but none that one in his list needs. The meaning of the Hebrew and Greek's words without
-   * their text is the verse sheet's, and stays. After a download that is running: it might be bringing one of them.
+   * their text is the verse sheet's, and stays. After what is on its way: that might be one of them.
    * @param {string[]} [keep] more that he needs, though they are in no list of his
    */
   async tidy(keep = []) {
     await _running;
+    await _asked;
     if (!_supported()) return;
     const needed = new Set(shownTranslations().concat(keep).flatMap(editionFiles));
     const gone = translationOptions().map((o) => o.id).filter((id) => id !== 'nkjv' && !needed.has(editionUrl(id)));
+    if (gone.includes('orig')) _asked = null;
     for (const name of gone.length ? await caches.keys() : []) {
       if (!name.startsWith('vot-corpus-')) continue;
       const bucket = await caches.open(name);
@@ -174,14 +177,13 @@ export const OfflineEditions = {
    *  only their text. Quietly; where the connection goes, the next chapter goes on with it. */
   async bringWords() {
     if (_asked || !_supported() || _running) return;
-    _asked = true;
-    if (await _cached('orig')) return;
-    _asked = await _bring('orig');
+    _asked = _bring('orig');
+    if (!(await _asked)) _asked = null;
     await OfflineEditions.check();
   },
 
   /** Tests only. */
-  _reset() { _state = { phase: 'unknown', have: [], missing: [], done: 0, total: 0 }; _running = null; _asked = false; _version += 1; },
+  _reset() { _state = { phase: 'unknown', have: [], missing: [], done: 0, total: 0 }; _running = _asked = null; _version += 1; },
 };
 
 /* ── The picked edition as the reader sees it (U09.2 / s05.1, id-myweb B 2026-10-23) ──────────────────────────────
