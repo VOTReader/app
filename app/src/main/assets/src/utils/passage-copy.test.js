@@ -246,6 +246,23 @@ describe('passageCopy — letters and poems', () => {
     expect(markedWords('g2', kept)).toBe(kept);
   });
 
+  it('a mark on a study note goes out as one copy of the note has it, however many stand on the page', () => {
+    // a note at its verse, at a verse it is on as well, and after the chapter: each names the others, and has the mark
+    const note = (/** @type {string} */ at, /** @type {string[]} */ also, /** @type {string} */ ref, /** @type {string} */ words) => '<div data-hl-key="study:matthew-16:' + at + '" data-hl-also="'
+      + also.map((k) => 'study:matthew-16:' + k).join(' ') + '" data-hl-dom="true"><span class="scripture-ref-tag"><mark data-group-id="g1">' + ref + '</mark></span><span class="scripture-ref-text"><mark data-group-id="g1">' + words + '</mark></span></div>';
+    const verse = (/** @type {number} */ n) => '<p data-hl-key="study:matthew-16:' + n + '">The words of verse ' + n + '.</p>';
+    const page = (/** @type {string[]} */ ...rows) => { document.body.innerHTML = '<div data-copy-key="study:matthew-16">' + rows.join('') + '</div>'; };
+    const church = (/** @type {string} */ at) => note(at, ['panel-s0', '18-s0', '19-s0'].filter((k) => k !== at), '16:18', 'The word church');
+    const rock = (/** @type {string} */ at) => note(at, ['panel-s1', '18-s1'].filter((k) => k !== at), '16:18', 'The Rock');
+    page(verse(18), church('18-s0'), verse(19), church('panel-s0'));
+    expect(markedWords('g1', '16:18The word church')).toBe('16:18\nThe word church');
+    const both = '16:18The word church … 16:18The Rock', said = '16:18\nThe word church\n\n16:18\nThe Rock';
+    page(verse(18), church('18-s0'), verse(19), church('panel-s0'), rock('panel-s1'));
+    expect(markedWords('g1', both), 'one of two notes open at its verse').toBe(said);
+    page(verse(18), church('18-s0'), rock('18-s1'), verse(19), church('19-s0'), verse(20));
+    expect(markedWords('g1', both), 'one of two notes at a second verse too').toBe(said);
+  });
+
   it('a mark on a verse that opens with a quotation mark, which no mark takes in: its number stands with the others', () => {
     const mark = (/** @type {string} */ s) => '<mark data-group-id="g1">' + s + '</mark>';
     bibleChapter([[1, '“' + mark('Let not your heart be troubled;')], [2, mark('In My Father’s house are many mansions;')]], 'john:14');
