@@ -72,4 +72,13 @@ describe('journal marks are keyed by block id, not position', () => {
       saved.forEach(([k, v]) => { if (v === undefined) delete G[k]; else G[k] = v; });
     }
   });
+
+  it('marks inside marks are drawn too, and no sign of them is left in the words', () => {
+    const block = { id: 'b_n', type: 'p', text: '**Grace _alone_** and _**peace**_, **{{ref:John 3:16}}** and _{{ref:John 3:17}}_.' };
+    const { container } = render(<JournalBlockView block={block} callbacks={{}} entryId="j_1" blockIndex={0} />);
+    expect(container.textContent).toBe('Grace alone and peace, John 3:16 and John 3:17.');
+    expect([...container.querySelectorAll('strong em, em strong')].map((e) => e.textContent)).toEqual(['alone', 'peace']);
+    expect([...container.querySelectorAll('strong .jrn-inline-ref, em .jrn-inline-ref')].map((e) => e.textContent)).toEqual(['John 3:16', 'John 3:17']);
+    expect(blockPlainText(block, inlineLinkLabel)).toBe(container.textContent);
+  });
 });
