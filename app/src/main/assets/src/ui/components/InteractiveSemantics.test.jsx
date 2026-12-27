@@ -76,4 +76,13 @@ describe('LinkCard controls', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Delete link' }));
     expect(screen.getByText('Delete this link?')).toBeTruthy();
   });
+
+  it('Greek a link was made from opens its words, as it does on every other card (12-26)', () => {
+    const source = { type: 'bible', key: 'bible:john:3:18', bookId: 'john', chapter: 3, verse: 18, label: 'John 3:18', text: 'ὁ πιστεύων' };
+    const target = { type: 'letter', key: 'letter:the-wide-path:3', letterId: 'the-wide-path', label: 'The Wide Path' };
+    const words = (/** @type {string} */ hlKey) => [...render(<LinkCard lnk={{ id: 'g', source, target }} hlKey={hlKey} onNavigate={() => {}} />)
+      .container.querySelectorAll('.link-card-preview [data-ow]')].map((e) => [e.textContent, e.getAttribute('data-ow'), e.getAttribute('role')]);
+    expect(words(target.key)).toEqual([['ὁ πιστεύων', 'bible:john:3:18', 'button']]);   // From John 3:18
+    expect(words(source.key)).toEqual([['ὁ πιστεύων', 'bible:john:3:18', 'button']]);   // no words at the other end: this one's stand in
+  });
 });
