@@ -24,6 +24,7 @@ import { UiIcon } from '../components/UiIcon.jsx';
 import { HeroPlace } from '../components/HeroPlace.jsx';
 import { citedLabel } from '../../utils/passage-copy.js';
 import { tongueAt } from '../../utils/book-category.js';
+import { OriginalText } from '../../utils/original-words.js';
 import { useChapterPicker } from '../components/ChapterPicker.jsx';
 import { linesBeside, linesKept, linesOf, titleOf, useChapterLines, wantLines } from '../components/VerseLines.jsx';
 import { keepReadersLine } from '../../utils/keep-line.js';
