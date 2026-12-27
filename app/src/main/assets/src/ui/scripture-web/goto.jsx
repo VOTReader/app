@@ -44,7 +44,7 @@ import { threadsTouching, threadsKept, refOfVerse, xToVerse } from '../../utils/
 import { connectionsText } from '../../utils/scripture-web/describe.js';
 import { connectionFrame, threadsFrom } from '../../utils/scripture-web/panel-model.js';
 import { threadEnds, threadFocus, strengthOf } from '../../utils/scripture-web/focus-state.js';
-import { isChromeTarget } from './gestures.js';
+import { spendPress } from './gestures.js';
 
 /**
  * @typedef {{ button: any, box: any, isOpen: boolean, open: (query?: string) => void, close: () => void,
@@ -243,7 +243,7 @@ export function useGoTo(web) {
       if (t && typeof t.closest === 'function' && t.closest('[data-sw-goto-back]')) return;
       setOpen(false);
       openerRef.current = null;
-      if (rootRef && rootRef.current && rootRef.current.contains(t) && !isChromeTarget(t)) e.stopPropagation();
+      spendPress(e, rootRef && rootRef.current);
     };
     document.addEventListener('pointerdown', onDown, true);
     return () => document.removeEventListener('pointerdown', onDown, true);

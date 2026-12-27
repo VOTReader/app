@@ -66,7 +66,7 @@ import { PathPill, parentOf, pathBarOver } from '../scripture-web/path-view.jsx'
 import { useGoTo } from '../scripture-web/goto.jsx';
 import { focusState } from '../../utils/scripture-web/focus-state.js';
 /** @typedef {import('../../utils/scripture-web/decode.js').Density} Density */
-import { attachWebGestures } from '../scripture-web/gestures.js';
+import { attachWebGestures, spendPress } from '../scripture-web/gestures.js';
 import { WebFallbackList } from '../scripture-web/WebFallbackList.jsx';
 import { TipChip, FirstLine, HowToReadGuide, loadErrorPanel, legendFor } from '../scripture-web/panels.jsx';
 import { useWebFilters, legendChips, FilterPill, FilterSheet } from '../scripture-web/web-filters.jsx';
@@ -446,10 +446,12 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
   React.useEffect(() => { if (!collapse) setMenuOpen(false); }, [collapse]);
   React.useEffect(() => {
     if (!menuOpen) return undefined;
-    // a press anywhere outside the controls closes the menu
+    // a press anywhere outside the controls closes the menu, and on the web does nothing more
     const onDown = (/** @type {Event} */ e) => {
       const el = controlsRef.current;
-      if (el && e.target instanceof Node && !el.contains(e.target)) setMenuOpen(false);
+      if (!el || !(e.target instanceof Node) || el.contains(e.target)) return;
+      setMenuOpen(false);
+      spendPress(e, wrapRef.current);
     };
     document.addEventListener('pointerdown', onDown, true);
     return () => document.removeEventListener('pointerdown', onDown, true);
