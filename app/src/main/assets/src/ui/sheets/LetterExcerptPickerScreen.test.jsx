@@ -285,10 +285,10 @@ describe('LetterExcerptPickerScreen draws the reader\'s own text', () => {
 describe('LetterExcerptPickerScreen: back to the whole letter (W50)', () => {
   /** A live stand-in for window.getSelection the test can collapse. */
   function liveSelection(textNode) {
-    const state = { collapsed: false, anchor: textNode };
+    const state = { collapsed: false, none: false, anchor: textNode };
     window.getSelection = /** @type {any} */ (() => ({
       get isCollapsed() { return state.collapsed; },
-      get rangeCount() { return 1; },
+      get rangeCount() { return state.none ? 0 : 1; },
       get anchorNode() { return state.anchor; },
       getRangeAt: () => (state.collapsed
         ? { startContainer: state.anchor, startOffset: 0, toString: () => '' }
@@ -336,6 +336,16 @@ describe('LetterExcerptPickerScreen: back to the whole letter (W50)', () => {
     const target = window.persistLink.mock.calls[0][1];
     expect(target.partial).toBe(true);
     expect(target.text).toBe('of the earth');
+  });
+
+  it('a selection that goes as the focus comes to a button (Safari, by Tab) keeps the excerpt', () => {
+    const { container } = render(<LetterExcerptPickerScreen {...baseProps} />);
+    const sel = liveSelection(container.querySelector('[data-block-key]').firstChild);
+    settle();
+    act(() => { footer(container).focus(); });
+    Object.assign(sel, { collapsed: true, none: true });
+    settle();
+    expect(footer(container).textContent).toBe('Link these words');
   });
 
   it('typing in Find (the selection moves out of the letter) keeps the excerpt', () => {

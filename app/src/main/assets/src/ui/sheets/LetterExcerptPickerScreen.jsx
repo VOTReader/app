@@ -14,6 +14,7 @@ import { landingOf, placesOf, readPlaces, sentenceMeant, sentencesOf } from '../
 import { markLanding, clearLanding } from '../../utils/landing-mark.js';
 import { rangeIn } from '../components/ReadAlongHighlight.jsx';
 import { chosenWords } from './selection-word.js';
+import { useChosenByHand } from './chosen-by-hand.js';
 import { canHighlight } from '../../utils/css-highlight.js';
 
 /** @typedef {import('../../utils/excerpt-choice.js').Place} Place */
@@ -78,94 +79,13 @@ export function LetterExcerptPickerScreen({ refineRequest, sourceKey, sourceLabe
     if (end <= start || !text.trim()) return null;
     return { blockKey, start, end, text };
   }, [blocks]);
-  // Capture native selection. Two paths:
-  //   captureSelectionSync — runs immediately, returns selInfo or null.
-  //     Asked again as the link is made, so a fast user (select →
-  //     tap within 150 ms) doesn't lose their excerpt to the race
-  //     between the touchend timeout and React's state commit.
-  //   captureSelection — deferred 150 ms, calls the sync fn then commits
-  //     to state for UI (selection-hint quote). The delay is preserved
-  //     because on Android the native selection occasionally isn't
-  //     finalized immediately on touchend.
+  // Asked again as the link is made, too: a fast reader's tap comes before the choice does (chosen-by-hand.js waits for it).
   const captureSelectionSync = React.useCallback(() => {
     const sel = window.getSelection();
     const info = !sel || sel.isCollapsed || sel.rangeCount === 0 ? null : infoOf(sel.getRangeAt(0));
     return info && { ...info, byHand: true, his: true };
   }, [infoOf]);
-  // Deferred-capture timer is cleared on unmount — closing the picker within
-  // 150ms of a lift must not commit selection state into a dead component
-  // (the sibling selectionchange effect below already clears its own timer).
-  const captureTimerRef = React.useRef(/** @type {any} */ (null));
-  React.useEffect(() => () => { if (captureTimerRef.current) clearTimeout(captureTimerRef.current); }, []);
-  const captureSelection = React.useCallback(() => {
-    if (captureTimerRef.current) clearTimeout(captureTimerRef.current);
-    captureTimerRef.current = setTimeout(function() {
-      captureTimerRef.current = null;
-      const info = captureSelectionSync();
-      if (info) setSelInfo(info);
-    }, 150);
-  }, [captureSelectionSync]);
-
-  // The mouseup/touchend fast path NEVER fires for the two ways a real
-  // Android selection is actually made: the WebView's native text-selection
-  // machinery delivers the long-press gesture's touchend NON-BUBBLING (the
-  // same device behavior behind the 2026-07-03 tab-drag lockup), and
-  // dragging the selection HANDLES dispatches no page touch events at all.
-  // Owner-reported symptom: select text → the footer never offers the
-  // excerpt — until some later unrelated gesture (a scroll's touchend)
-  // finally runs a capture. document 'selectionchange' fires for EVERY
-  // selection path (long-press, handle drags, mouse, keyboard), so it
-  // drives the state commit; debounced because handle drags fire it
-  // continuously. The touch/mouse handlers stay as a faster path.
-  // W50: a selection the reader clears (a tap in the letter collapses it)
-  // gives "Link the whole letter" back, and the stale excerpt is no longer
-  // what gets linked. Not while the footer is pressed: some WebViews end the
-  // selection on that very tap, before its click lands. A selection that
-  // moved out of the letter (into Find) leaves the excerpt alone, and so does
-  // one that was never native: what was chosen for him, or by a tap.
-  const footerPressRef = React.useRef(false);
-  const footerReleaseRef = React.useRef(/** @type {any} */ (null));
-  const clearIfCleared = React.useCallback(() => {
-    if (footerPressRef.current) return;
-    const sel = window.getSelection();
-    if (!sel) return;
-    const body = bodyRef.current;
-    const gone = !sel.rangeCount;
-    if (gone || (sel.isCollapsed && body && sel.anchorNode && body.contains(sel.anchorNode))) setSelInfo((/** @type {any} */ i) => (i && i.byHand ? null : i));
-  }, []);
-  const pressFooter = () => {
-    if (footerReleaseRef.current) { clearTimeout(footerReleaseRef.current); footerReleaseRef.current = null; }
-    footerPressRef.current = true;
-  };
-  // Released without a click (a drag off it): look again once the debounced
-  // selection check has had its turn.
-  const releaseFooter = () => {
-    if (footerReleaseRef.current) clearTimeout(footerReleaseRef.current);
-    footerReleaseRef.current = setTimeout(() => {
-      footerReleaseRef.current = null;
-      footerPressRef.current = false;
-      clearIfCleared();
-    }, 200);
-  };
-  React.useEffect(() => () => { if (footerReleaseRef.current) clearTimeout(footerReleaseRef.current); }, []);
-
-  React.useEffect(() => {
-    let t = null;
-    const onSelectionChange = () => {
-      if (t) clearTimeout(t);
-      t = setTimeout(() => {
-        t = null;
-        const info = captureSelectionSync();
-        if (info) setSelInfo(info);
-        else clearIfCleared();
-      }, 150);
-    };
-    document.addEventListener('selectionchange', onSelectionChange);
-    return () => {
-      document.removeEventListener('selectionchange', onSelectionChange);
-      if (t) clearTimeout(t);
-    };
-  }, [captureSelectionSync, clearIfCleared]);
+  const hand = useChosenByHand(bodyRef, captureSelectionSync, setSelInfo);
 
   const blockEl = (/** @type {number} */ i) => /** @type {any} */ (bodyRef.current).querySelectorAll('[data-block-key]')[i];
   const rangeOf = (/** @type {Place} */ p) => rangeIn(blockEl(p.i), reads[p.i].to[p.from], reads[p.i].to[p.to - 1] + 1);
@@ -240,11 +160,9 @@ export function LetterExcerptPickerScreen({ refineRequest, sourceKey, sourceLabe
   }, [selInfo]);
 
   // A tap on a paragraph chooses it: not the tap that ends a selection, nor one in the paragraph that holds the words chosen.
-  const heldRef = React.useRef(false);
-  const held = () => { const sel = window.getSelection(); return !!sel && !sel.isCollapsed; };
   const tapBlock = (/** @type {any} */ e) => {
     const el = e.target.closest('[data-block-key]');
-    if (!el || heldRef.current || held() || (selInfo && selInfo.blockKey === el.dataset.blockKey)) return;
+    if (!el || hand.selecting() || (selInfo && selInfo.blockKey === el.dataset.blockKey)) return;
     const all = document.createRange();
     all.selectNodeContents(el);
     const info = infoOf(all);
@@ -337,9 +255,7 @@ export function LetterExcerptPickerScreen({ refineRequest, sourceKey, sourceLabe
       <div
         className="picker-body picker-body-letter"
         ref={bodyRef}
-        onMouseUp={captureSelection}
-        onTouchEnd={captureSelection}
-        onPointerDown={() => { heldRef.current = held(); }}
+        {...hand.page}
         onClick={tapBlock}
       >
         {subtitleText && <div className="picker-letter-subtitle">{subtitleText}</div>}
@@ -354,12 +270,7 @@ export function LetterExcerptPickerScreen({ refineRequest, sourceKey, sourceLabe
             : <React.Fragment key={i}>{p.text}</React.Fragment>))}</p>
         )))}
       </div>
-      <div className="picker-footer"
-        onPointerDown={pressFooter}
-        onPointerUp={releaseFooter}
-        onPointerCancel={releaseFooter}
-        onPointerLeave={releaseFooter}
-      >
+      <div className="picker-footer" {...hand.foot}>
         <button type="button" className="ui-btn is-primary picker-footer-btn" data-autofocus={landed ? '' : undefined}
           aria-describedby={hasSelection ? 'picker-chosen' : undefined}
           onClick={() => confirmLink(captureSelectionSync() || selInfo)}>{hasSelection ? verb + 'these words' : whole}</button>

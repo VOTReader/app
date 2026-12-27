@@ -9,6 +9,9 @@ import { chapterName } from '../../utils/chapter-name.js';
 import { foldLower } from '../../utils/fold-accents.js';
 import { verseBegins } from '../../utils/passage-verses.js';
 import { bibleFor, elseWhere, gapSpan, gapsIn, inReadersBible, isTranslationLoaded, readersBible, translationLang } from '../../data/translations.js';
+import { markLanding, clearLanding } from '../../utils/landing-mark.js';
+import { rangeIn } from '../components/ReadAlongHighlight.jsx';
+import { useChosenByHand } from './chosen-by-hand.js';
 
 export function VersePickerScreen({ refineRequest, sourceKey, sourceLabel, sourceStart, sourceEnd, sourceText, onClose, returnTargetInsteadOfLink }) {
   const target = refineRequest.target;
@@ -40,7 +43,7 @@ export function VersePickerScreen({ refineRequest, sourceKey, sourceLabel, sourc
   const gaps = gapsIn(target.bookId, target.chapter, rows.map(v => v.n), code);
 
   // Whole verses, first to last. `whole` marks the rows (.is-selected): with no native selection they would show
-  // nothing at all. A drag selection replaces selInfo without this flag, so its own highlight is the mark.
+  // nothing at all. A drag selection replaces selInfo without this flag: its words are marked, below.
   const wholeVerses = React.useCallback((lo, hi) => {
     const span = verses.filter(v => v.n >= lo && v.n <= hi);
     return span.length ? {
@@ -193,53 +196,26 @@ export function VersePickerScreen({ refineRequest, sourceKey, sourceLabel, sourc
       verseEnd: endVerse,
       charStart: charStart,
       charEnd: charEnd,
-      text: text
+      text: text,
+      byHand: true
     };
   }, [verses, shownVerses]);
 
-  // Deferred-capture timer is cleared on unmount — closing the picker within
-  // 150ms of a lift must not commit selection state into a dead component
-  // (the sibling selectionchange effect below already clears its own timer).
-  const captureTimerRef = React.useRef(/** @type {any} */ (null));
-  React.useEffect(() => () => { if (captureTimerRef.current) clearTimeout(captureTimerRef.current); }, []);
-  const captureSelection = React.useCallback(() => {
-    if (captureTimerRef.current) clearTimeout(captureTimerRef.current);
-    captureTimerRef.current = setTimeout(function() {
-      captureTimerRef.current = null;
-      const info = captureSelectionSync();
-      if (info) setSelInfo(info);
-    }, 150);
-  }, [captureSelectionSync]);
-
-  // Same Android reality as the excerpt picker (owner-reported there): the
-  // WebView delivers a long-press selection's touchend NON-BUBBLING and
-  // selection-HANDLE drags fire no page touch events at all, so the
-  // touchend fast path above never runs for a real drag-selection.
-  // document 'selectionchange' fires for EVERY selection path; debounced
-  // because handle drags fire it continuously.
+  const hand = useChosenByHand(bodyRef, captureSelectionSync, setSelInfo);
+  // Words of his own are marked too, not whole verses alone: the selection that chose them can go before the link is made.
   React.useEffect(() => {
-    let t = null;
-    const onSelectionChange = () => {
-      if (t) clearTimeout(t);
-      t = setTimeout(() => {
-        t = null;
-        const info = captureSelectionSync();
-        if (info) setSelInfo(info);
-      }, 150);
-    };
-    document.addEventListener('selectionchange', onSelectionChange);
-    return () => {
-      document.removeEventListener('selectionchange', onSelectionChange);
-      if (t) clearTimeout(t);
-    };
-  }, [captureSelectionSync]);
+    if (!selInfo || selInfo.whole) return undefined;
+    markLanding(...shownVerses.filter(v => v.n >= selInfo.verseStart && v.n <= selInfo.verseEnd).map(v => rangeIn(
+      bodyRef.current.querySelector('[data-verse="' + v.n + '"] .picker-verse-text'),
+      v.n === selInfo.verseStart ? selInfo.charStart : 0, v.n === selInfo.verseEnd ? selInfo.charEnd : (v.text || '').length)));
+    return () => clearLanding();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- a filter that hides one of them drops the choice, above
+  }, [selInfo]);
 
   const handleVerseTap = React.useCallback((vn) => {
-    // Tap a verse number to quick-select the whole verse. Sets a synthetic
-    // selInfo and visually selects the verse in the DOM so the user gets a
-    // single-tap path that doesn't require drag-selection on mobile.
-    // n172: with one whole verse already picked by its number (the anchor), a
-    // tap on another number extends the pick to the range between them, either
+    // A tap on a verse chooses it whole: no selection to drag on a phone.
+    // n172: with one whole verse already picked by a tap (the anchor), a
+    // tap on another extends the pick to the range between them, either
     // way; a tap once a range is picked starts over on that verse alone. A range
     // that would take in verses the filter hides starts over too (s29.3 would
     // drop it at once). A drag selection is never an anchor.
@@ -259,6 +235,12 @@ export function VersePickerScreen({ refineRequest, sourceKey, sourceLabel, sourc
       sel && sel.removeAllRanges && sel.removeAllRanges();
     } catch (_e) { /* DOM access — element may not exist or API unsupported */ }
   }, [verses, shownVerses, wholeVerses]);
+
+  /** A tap anywhere on a verse is one on its number; not the tap that ends a selection. @param {any} e */
+  const tapVerse = (e) => {
+    const row = e.target.closest('[data-verse]');
+    if (row && !hand.selecting()) handleVerseTap(Number(row.dataset.verse));
+  };
 
   const confirmLink = React.useCallback(() => {
     const refinedTarget = { ...target };
@@ -332,7 +314,7 @@ export function VersePickerScreen({ refineRequest, sourceKey, sourceLabel, sourc
   // source passage.)
   const contextLine = returnTargetInsteadOfLink
     ? 'Choose verses to add'
-    : (sourceLabel ? 'Linking from ' + sourceLabel + '. Tap a verse number, or select words.' : 'Choose verses to link');
+    : (sourceLabel ? 'Linking from ' + sourceLabel + '. Tap a verse, or select words.' : 'Choose verses to link');
   // Footer primary — a scripture link always targets a specific verse/passage,
   // so it stays disabled until the user selects one (removes the old silent
   // dead-end where an empty header ✓ just cancelled).
@@ -353,8 +335,7 @@ export function VersePickerScreen({ refineRequest, sourceKey, sourceLabel, sourc
       <div className="picker-breadcrumb">{contextLine}</div>
       <div
         className="picker-body picker-body-letter"
-        onTouchEnd={captureSelection}
-        onMouseUp={captureSelection}
+        {...hand.page}
       >
         <div className="ui-field rd-field picker-find">
           <UiIcon name="search" size="sm" />
@@ -374,7 +355,7 @@ export function VersePickerScreen({ refineRequest, sourceKey, sourceLabel, sourc
         </div>
         {/* The chosen words show in the text itself (washed gold); the line under the bar says how to choose. */}
         <div className="rd-sr-only picker-selection-hint" aria-live="polite">{hasSelection ? previewText : ''}</div>
-        <div ref={bodyRef} className="picker-verses">
+        <div ref={bodyRef} className="picker-verses" onClick={tapVerse}>
           {filterQ && shownVerses.length === 0 && (
             <div className="picker-find-none">No verse in this chapter contains “{verseFilter.trim()}”.</div>
           )}
@@ -406,7 +387,7 @@ export function VersePickerScreen({ refineRequest, sourceKey, sourceLabel, sourc
           })}
         </div>
       </div>
-      <div className="picker-footer">
+      <div className="picker-footer" {...hand.foot}>
         {/* Opened on the verse he asked for, it is ready to add: a voice and a keyboard begin here, not at Back with the chapter to cross. */}
         <button
           type="button"
