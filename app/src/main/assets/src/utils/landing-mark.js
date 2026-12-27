@@ -93,6 +93,23 @@ function focusLanding(el, range) {
 }
 
 /**
+ * Words in a prophecy card the reader has folded (ProphecyCard.jsx) are not drawn, so they can be neither scrolled to
+ * nor seen: the card opens for them, as by a tap on its name.
+ * @param {Element | null | undefined} at
+ * @returns {Element | false} the card's words, where it was folded
+ */
+export function openCardOf(at) {
+  const shut = at && at.closest('.prophecy-card-body.collapsed');
+  return !!shut && turnCard(shut);
+}
+/** Fold a card, or open it. @param {Element} words */
+export function turnCard(words) {
+  words.classList.toggle('collapsed');   // now: who asks measures it next, and React draws a moment later
+  /** @type {HTMLElement} */ (words.previousElementSibling).click();
+  return words;
+}
+
+/**
  * Bring a landed block into view: a block taller than most of the screen is
  * centred on the landed words, any other block on itself. The one-shot landing
  * scroll the views always made, aimed at the words. Words that show whole with the
@@ -101,6 +118,7 @@ function focusLanding(el, range) {
  * @param {Element} el @param {Range | null} range @param {ScrollBehavior} [behavior]
  */
 export function scrollLandingIntoView(el, range, behavior) {
+  openCardOf(el);
   const sc = el.closest('.screen-scroll');
   announceLanding(el);
   whenOpened(() => focusLanding(el, range));
@@ -110,15 +128,15 @@ export function scrollLandingIntoView(el, range, behavior) {
   const words = r && r.height ? r : box;
   if (sc && words.height && typeof sc.scrollTo === 'function'
     && sc.scrollTop + words.bottom - sc.getBoundingClientRect().top <= sc.clientHeight - FOOT) { sc.scrollTo({ top: 0, behavior }); return; }
-  const over = /** @type {HTMLElement | null} */ (sc && sc.querySelector('.mini-title'));
+  // (an Answers topic's running head, where it hangs under the bar, covers as much: a landed paragraph began behind it)
+  const over = /** @type {HTMLElement | null} */ (sc && (sc.querySelector('.mini-title') || document.querySelector('.ans-runhead.is-under')));
   // Centred, a block all but as tall as the page has its first line under the band.
   const covered = !!sc && !!over && box.height > sc.clientHeight - 2 * over.offsetHeight;
   if (sc && !r && (covered || fillsPage(el)) && typeof sc.scrollTo === 'function') {
     // A whole Blessed entry is one block, many screens tall: a link to it opened in its middle. Its beginning, under
     // the page's title, or the page itself where it begins on the first screen.
     const from = sc.scrollTop + box.top - sc.getBoundingClientRect().top;
-    const band = /** @type {HTMLElement | null} */ (sc.querySelector('.mini-title'));
-    sc.scrollTo({ top: from < sc.clientHeight / 2 ? 0 : from - (band ? band.offsetHeight : 0) - 16, behavior });
+    sc.scrollTo({ top: from < sc.clientHeight / 2 ? 0 : from - (over ? over.offsetHeight : 0) - 16, behavior });
     return;
   }
   if (!sc || !r || !r.height) { el.scrollIntoView({ behavior, block: 'center' }); return; }

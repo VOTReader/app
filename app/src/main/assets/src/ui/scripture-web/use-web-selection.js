@@ -39,10 +39,10 @@
 
 import { zoomAbout, fitPPV, verseToX } from '../../utils/scripture-web/geometry.js';
 import {
-  pickThreads, pickChapter, pickVerse, chapterRange, nearbyChapter, viewSpan, nearbyThreads, threadsTouching, refOfVerse,
+  pickThreads, pickChapter, pickVerse, chapterRange, nearbyChapter, viewSpan, nearbyThreads, threadsTouching, threadsKept,
 } from '../../utils/scripture-web/pick.js';
 import {
-  letterPassages, connectionFrame, chapterFrame, frameHolds, landingOf,
+  letterPassages, connectionFrame, chapterFrame, frameHolds, landingOf, endRef,
 } from '../../utils/scripture-web/panel-model.js';
 import { maxZoomOf, flightCapOf } from '../../utils/scripture-web/web-frame.js';
 import { noteAt } from '../../utils/scripture-web/shelves.js';
@@ -339,17 +339,17 @@ export function useWebSelection({
       // the list reads what is in view: past the overview the chapter in the lens (landing 15), its
       // own sheet a row's tap away (every verse connected to it); at the overview the whole
       // view, the whole web at rest (it read the chapter at the exact middle there, Psalms 103).
-      // Then its threads, strongest first, the ones the filters keep
+      // Then its threads, strongest first, the ones the filters keep, as many as its card counts
       const cam = camRef.current, v = viewRef.current;
       if (!cam || !v.W) return [];
       const span = viewSpan(graph, cam, v.W);
       const chapterIndex = span ? -1 : nearbyChapter(graph, cam, v.W);
       if (!span && chapterIndex < 0) return [];
       const [lo, hi] = span || chapterRange(graph, chapterIndex);
-      const all = nearbyThreads(graph, lo, hi, density, 0).filter((i) => !masks || masks.threads[i] === 1);
+      const all = nearbyThreads(graph, lo, hi, density, masks);
       const head = span ? { kind: 'span', label: spanLabel(graph, span) } : describe({ kind: 'chapter', chapterIndex });
       if (!head) return [];
-      return [Object.assign({}, head, { listed: all.length, filtered: !!masks })].concat(all.slice(0, LIST_MOST).map((index) => describe({ kind: 'arc', hit: {
+      return [Object.assign({}, head, { listed: all.length, connections: all.length, filtered: !!masks })].concat(all.slice(0, LIST_MOST).map((index) => describe(index >= graph.count ? { kind: 'prophecy', prophecy: index - graph.count } : { kind: 'arc', hit: {
         index, from: graph.from[index], to: graph.to[index], votes: graph.votes[index],
       } })).filter(Boolean));
     }
@@ -437,7 +437,7 @@ export function useWebSelection({
     const g = graph;
     seenRef.current = null;
     const stands = mode !== 'personal' ? rangeOf(found) : null;
-    const own = stands && g ? threadsTouching(g, stands[0], stands[1], density) : null;
+    const own = stands && g ? threadsKept(g, threadsTouching(g, stands[0], stands[1], 'famous'), density) : null;
     focusRef.current = focusState(found.kind === 'arc'
       ? (found.index >= 0 ? { arc: found.index } : { arc: found.prophecyIndex, prophecy: true })
       : found.kind === 'link' || found.kind === 'underlay' ? { arc: found.index, underlay: found.kind === 'underlay' }
@@ -731,7 +731,7 @@ export function useWebSelection({
 
   /**
    * Arrive at a verse along a thread (2026-11-03, Corbin: "going from link to link to link"): the
-   * verse becomes a stop of the trail, set out from the thread's other end (use-journey.js push:
+   * verse (a prophecy's passage) becomes a stop of the trail, set out from the thread's other end (use-journey.js push:
    * that end is a stop of its own first when the reader stood somewhere else), and its panel opens
    * there in verse mode. The camera shows them both ends of the step (seekTo): the whole web does
    * already; a zoom of the reader's own is let out no more than that takes.
@@ -741,12 +741,13 @@ export function useWebSelection({
    */
   const arriveAt = React.useCallback((verse, fromVerse, via) => {
     const g = graph;
-    const found = g && camRef.current ? describe({ kind: 'verse', verse }) : null;
+    if (!g || !camRef.current) return;
+    const there = endRef(g, verse, fromVerse), from = endRef(g, fromVerse, verse);
+    const found = describe({ kind: 'verse', verse, verseEnd: there.end });
     if (!found) return;
-    const there = refOfVerse(g, verse), from = refOfVerse(g, fromVerse);
     if (journey) {
-      journey.push({ verse, label: there.label, open: { mode: 'verse', verse }, via },
-        { verse: fromVerse, label: from.label, open: { mode: 'verse', verse: fromVerse } });
+      journey.push({ verse, label: there.label, open: { mode: 'verse', verse, verseEnd: there.end }, via },
+        { verse: fromVerse, label: from.label, open: { mode: 'verse', verse: fromVerse, verseEnd: from.end } });
     }
     commitFound(found, { frame: false });
     if (typeof seekTo === 'function') seekTo(verse, fromVerse, { ms: FRAME_MS });

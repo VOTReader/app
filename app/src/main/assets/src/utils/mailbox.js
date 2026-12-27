@@ -12,9 +12,11 @@
      204 it has it · 400, 413, 415 never as it is · 410 he closed it · else later.
 
    Anonymous: `id` is made anew for each message, so that one sent twice is one;
-   it says nothing about who or which phone. What the page shows under "Want to
-   add…" (facts) goes beside the words, and each line can be left out; what the
-   problem log holds goes by itself (problems), without a word of the reader's.
+   it says nothing about who or which phone. The page he was on, the version and
+   the kind of device (facts) and what the problem log holds (problems) go beside
+   the words by themselves, without a word of the reader's. `answer`, the way to
+   reach him, was asked for until 2026-12-26 and still goes with a message kept
+   from then.
    A picture is drawn again (redraw), so what a camera writes into a file (the
    place, the phone) stays here.
 
@@ -44,18 +46,20 @@ export const MAIL_PICTURES_MAX = 4;
 const PICTURE_BYTES = 880 * 1024;
 const SEND_TIMEOUT_MS = 90000;
 const STORE = 'box';
-/** The Worker takes 6 lines of 300 letters beside the words, and his channel shows 900 letters of them, the way to answer last. */
+/** The Worker takes 6 lines of 300 letters beside the words, and his channel shows 900 letters of them. */
 const LINE_MAX = 300, LINES_SHOWN = 860, LOG_LINES = 2;
 /** Left by the crash panel's Send feedback (ErrorBoundary.jsx): what went wrong. */
 export const MAIL_CRASH_KEY = 'vot-mail-crash';
 
-/** @typedef {{ words: string, answer: string, off: string[], from?: string[] }} MailDraft  off: the lines switched off under
- *  "Want to add…"; from: the place it was begun at and its name, for a start of the app that has not loaded that text */
+/** @typedef {{ words: string, from?: string[] }} MailDraft  from: the place it was begun at and its name, for a start of the app
+ *  that has not loaded that text */
 /** @typedef {'waiting' | 'closed' | 'refused' | 'sent'} MailState */
 /** @typedef {{ id: string, words: string, helps: [string, string][], answer: string, pics: Blob[], at: number, state: MailState, trying?: boolean }} MailItem */
 
 /** @returns {MailDraft} */
-const empty = () => ({ words: '', answer: '', off: [] });
+const empty = () => ({ words: '' });
+/** Words of several places as one text. @param {(string | undefined)[]} parts */
+const _join = (...parts) => parts.filter(Boolean).join('\n\n').slice(0, MAIL_WORDS_MAX);
 /** @type {MailDraft} */
 let _draft = empty();
 /** @type {Blob[]} */
@@ -130,7 +134,7 @@ function load() {
     };
   }).then((got) => {
     if (!got) return;
-    if (!_touched) { _draft = { ...empty(), ...got.draft }; _pics = got.pics || []; }
+    if (!_touched) { const { words, answer, from } = got.draft || {}; _draft = { words: _join(words, answer), from }; _pics = got.pics || []; }
     _out = got.out.sort((/** @type {MailItem} */ a, /** @type {MailItem} */ b) => a.at - b.at).concat(_out);
     _bump();
   }).catch(() => { _keeps = false; _bump(); });
@@ -262,15 +266,14 @@ function problems(room) {
 
 /**
  * The draft becomes a message on its way, in one step, and is sent now if it can be.
- * @param {[string, string][]} helps the lines left on @returns {Promise<MailItem>} it, and how it went
+ * @param {[string, string][]} helps what goes beside the words (facts) @returns {Promise<MailItem>} it, and how it went
  */
 async function send(helps) {
-  const answer = _draft.answer.trim();
-  const log = problems(LINES_SHOWN - answer.length - helps.reduce((n, h) => n + h[0].length + h[1].length + 6, 0));
+  const log = problems(LINES_SHOWN - helps.reduce((n, h) => n + h[0].length + h[1].length + 6, 0));
   /** @type {MailItem} */
-  const item = { id: _newId(), words: _draft.words.trim(), helps: helps.concat(log), answer, pics: _pics, at: Date.now(), state: 'waiting' };
+  const item = { id: _newId(), words: _draft.words.trim(), helps: helps.concat(log), answer: '', pics: _pics, at: Date.now(), state: 'waiting' };
   _out = _out.concat(item);
-  _draft = { ...empty(), off: _draft.off };
+  _draft = empty();
   _pics = [];
   _touched = true;
   _bump();
@@ -289,7 +292,7 @@ async function takeBack(id) {
   if (!item) return;
   _out = _out.filter((m) => m !== item);
   _touched = true;
-  _draft = { ..._draft, words: [_draft.words, item.words].filter(Boolean).join('\n\n').slice(0, MAIL_WORDS_MAX), answer: _draft.answer || item.answer };
+  _draft = { ..._draft, words: _join(_draft.words, item.words, item.answer) };
   _pics = _pics.concat(item.pics).slice(0, MAIL_PICTURES_MAX);
   _bump();
   const d = _draft, p = _pics;
@@ -336,7 +339,7 @@ export function browserWords(ua, ipad = isIpad()) {
 }
 
 /**
- * What can go beside the words, as the page shows it and as he reads it. @param {any} origin where Back leads @param {any} settings
+ * What goes beside the words, as he reads it. @param {any} origin where Back leads @param {any} settings
  * @param {string} [last] the text opened last, by name
  * @returns {Promise<{ key: string, label: string, value: string }[]>}
  */
@@ -349,7 +352,7 @@ async function facts(origin, settings, last) {
   let crash = '';
   try { crash = sessionStorage.getItem(MAIL_CRASH_KEY) || ''; } catch (_e) { /* no storage */ }
   return [
-    { key: 'crash', label: 'What went wrong', value: crash },
+    { key: 'crash', label: 'What went wrong', value: _bare(crash) },
     { key: 'page', label: 'Page you were on', value: _place(origin, s, last) },
     { key: 'app', label: 'App version', value: build ? [build.cacheVersion, build.corpusVersion].filter(Boolean).join(' · ') : '' },
     { key: 'device', label: 'Device type', value: `${browserWords(navigator.userAgent)}${installed} · ${window.innerWidth} × ${window.innerHeight} · text ${scale}% · ${theme}` },

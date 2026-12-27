@@ -197,10 +197,12 @@ export function MergeResultSheet() {
     } catch (_e) { /* no storage */ }
     // lw-data-17: any boot drops copies past their day (a cheap read, no lock wait): a failed try kept by 'Keep as it
     // is' holds several MB, and nothing else would drop it until the next restore.
-    if (!result && !inflight) { void dropOldUndo(); return; }
+    // The marker may never have reached the disk: Chrome writes localStorage seconds after it was set, and the phone
+    // died before that. The copy did, and says its try was running.
     let live = true;
     const giveUp = setTimeout(() => { if (live) setChecked(true); }, SHEET_CHECK_MS);
     (async () => {
+      if (!result && !inflight && !(await dropOldUndo())) return;
       // A try that died holds no lock: settle it to failed (under the lock, so never one that runs) and show it.
       /** @type {any[]} */ let settled = [];
       await withBackupLockIfFree(async () => { settled = await settleDeadTries(inflight); }).catch(() => false);

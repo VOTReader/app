@@ -2,7 +2,7 @@
    The cut sliced UTF-16 code units, so a threshold landing inside an emoji left half of it (a lone
    surrogate, drawn as a replacement glyph) before the ellipsis. */
 
-import { describe, it, expect, afterEach } from 'vitest';
+import { describe, it, expect, afterEach, vi } from 'vitest';
 import { render, cleanup, fireEvent } from '@testing-library/react';
 import { ExpandableText } from './ExpandableText.jsx';
 
@@ -67,5 +67,12 @@ describe('ExpandableText — its one control', () => {
     expect(btn.getAttribute('aria-expanded')).toBe('true');
     fireEvent.click(wrap);
     expect(btn.getAttribute('aria-expanded')).toBe('true');
+  });
+
+  it('its words can be drawn by the page, short and whole', () => {
+    const draw = vi.fn((/** @type {string} */ t) => <i>{t}</i>), { container } = render(<ExpandableText text={'word '.repeat(80)} threshold={40} draw={draw} />);
+    expect(container.querySelector('i').textContent.length).toBeLessThan(60);
+    fireEvent.click(container.querySelector('button'));
+    expect(container.querySelector('i').textContent.length).toBeGreaterThan(390);
   });
 });

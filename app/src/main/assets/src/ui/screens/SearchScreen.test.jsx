@@ -436,6 +436,25 @@ describe('All', () => {
     expect([document.querySelector('.srch-songs'), texts('.srch-group-name')], 'and so is the volume he came from').toEqual([null, []]);
   });
 
+  it('the songs are asked for when a search under All has answered, and their row comes with them', async () => {
+    let ver = 0, tell = () => {};
+    const songs = { loaded: false, error: false, getVersion: () => ver, subscribe: (f) => { tell = f; return () => {}; }, load: vi.fn(() => Promise.resolve(true)) };
+    window.SongCatalog = songs;
+    window.findSongFamilies = () => (songs.loaded ? [1] : []);
+    try {
+      finds({ results: letters('v1', 1) });
+      const p = props({ onOpenSongs: vi.fn(), settings: { searchCorpus: 'scriptures' } });
+      const r = await typeIn(p, 'the wide path');
+      expect(songs.load, 'the Bible alone needs no songs').not.toHaveBeenCalled();
+      r.rerender(<SearchScreen {...p} settings={{}} query="the wide path" />);
+      await settle();
+      expect(songs.load).toHaveBeenCalledTimes(1);
+      expect(document.querySelector('.srch-songs')).toBeNull();
+      act(() => { songs.loaded = true; ver++; tell(); });
+      expect(document.querySelector('.srch-songs').textContent).toBe('1 song matches “the wide path”');
+    } finally { delete window.SongCatalog; }
+  });
+
   it('a reference has no notes and headings; words no text holds still show those that hold them', async () => {
     const notes = [{ score: 1, doc: { kind: 'heading', volumeId: 'bible', ref: 'Genesis 1:1', title: 'The Creation Week', text: 'x' } }];
     engine().searchNotes = vi.fn(() => Promise.resolve(notes));

@@ -228,7 +228,7 @@ describe('StorageHealthBanner — scenario 6 (warning)', () => {
   it('shows amber banner with remaining space', () => {
     const { container } = renderBanner({
       tier: StorageHealth.TIER.WARNING,
-      remaining: 50 * 1024 * 1024,
+      remaining: 50e6,
     });
     const banner = container.querySelector('.sh-banner');
     expect(banner.className).toContain('sh-banner-amber');
@@ -291,7 +291,7 @@ describe('StorageHealthBanner — scenario 7 (critical)', () => {
   it('shows danger banner for critical quota', () => {
     const { container } = renderBanner({
       tier: StorageHealth.TIER.CRITICAL,
-      remaining: 10 * 1024 * 1024,
+      remaining: 10e6,
     });
     const banner = container.querySelector('.sh-banner');
     expect(banner.className).toContain('sh-banner-danger');
@@ -497,6 +497,11 @@ describe('StorageHealthBanner — data-missing (automatic snapshot)', () => {
     then: { highlights: 55, notes: 6, links: 3, bookmarks: 0, journal: 0, notebooks: 1, readMarks: 627, history: 1755 },
     now: { highlights: 0, notes: 0, links: 0, bookmarks: 0, journal: 0, notebooks: 0, readMarks: 96, history: 172 },
   };
+
+  it('a change that is not being saved comes first: nothing else says it, and a restore could not be saved either', () => {
+    const { container } = renderBanner({ tier: StorageHealth.TIER.READONLY, writeFailedThisSession: true, writeFailKind: 'closed', dataMissing: finding });
+    expect(container.querySelector('.sh-banner').textContent).toContain('Your last change wasn’t saved');
+  });
 
   it('says what was there, what is there now, and offers a merge Restore', () => {
     const restoreMissing = vi.fn();

@@ -12,8 +12,7 @@
             the Scripture Web, the journal's viewer and editor)
 
    The bar also steps aside, whatever the screen, on the first-run About,
-   over the tabs overview, while the tour runs, and while the on-screen
-   keyboard is up (barShown).
+   over the tabs overview, and while the on-screen keyboard is up (barShown).
 
    Tapping a tab opens its root (TAB_ROOTS); tapping the lit tab on its root
    scrolls that page to the top (tabTap). There are no per-tab history
@@ -89,11 +88,11 @@ export function litTab(screen, previous = null) {
 
 /**
  * Whether the bar shows right now.
- * @param {{ screen: string, firstRunAbout?: boolean, tourOn?: boolean, keyboardUp?: boolean }} s
+ * @param {{ screen: string, firstRunAbout?: boolean, keyboardUp?: boolean }} s
  * @returns {boolean}
  */
-export function barShown({ screen, firstRunAbout = false, tourOn = false, keyboardUp = false }) {
-  if (firstRunAbout || tourOn || keyboardUp) return false;
+export function barShown({ screen, firstRunAbout = false, keyboardUp = false }) {
+  if (firstRunAbout || keyboardUp) return false;
   return sectionOf(screen).bar;
 }
 

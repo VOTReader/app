@@ -361,6 +361,25 @@ describe('heart-3 review: the place reaches the disk between commit points, and 
     expect(tabsArr[0].scrollPositions['letter-zeta'], 'a switch: the Home\'s place is not filed into it').toBeUndefined();
   });
 
+  it('a page scrolled by the tour, then forgotten: the tab put back gains no place from it', () => {
+    const X = { id: 'x', letterId: 'alpha', scrollPositions: { 'letter-beta': { y: 900 } } };
+    tabsArr = [X];
+    const setTabs = vi.fn((fn) => { tabsArr = fn(tabsArr); });
+    const props = (/** @type {any} */ t) => baseProps({ setTabs, tabs: tabsArr, activeTab: t, activeTabIdx: 0, letterId: t.letterId });
+    activeIdxForUpdater = 0;
+    const { rerender, result } = renderHook((p) => useScrollMemory(p), { initialProps: props(X) });
+    settleRestoreRaf();
+    act(() => { scrollTo(273); });
+    act(() => { result.current.forgetLivePlace(); });
+    const back = { ...X, letterId: 'beta' };
+    tabsArr = [back];
+    rerender(props(back));
+    settleRestoreRaf();
+    expect(tabsArr[0].scrollPositions['letter-alpha'], 'the tour\'s scroll').toBeUndefined();
+    expect(tabsArr[0].scrollPositions['letter-beta'], 'his own place').toMatchObject({ y: 900 });
+    expect(el.scrollTop).toBe(900);
+  });
+
   // lw-check-fix-11 (review 12-06 MED 1): the tests above use a different letter per tab, so the key changed with the
   // tab and the restore ran. Two tabs on the SAME letter keep the key and the index across a close: the restore has to
   // follow the tab itself, or the tab that slides in shows (and then writes over its own) the closed tab's place.
@@ -417,6 +436,21 @@ describe('heart-3 review: the place reaches the disk between commit points, and 
     rerender(props(X2, tabsArr));
     settleRestoreRaf();
     expect(el.scrollTop).toBe(650);                    // the reader's place, not yanked to the record
+  });
+
+  it('the shown tab moved in the row (an earlier one closed, a drag, a pin) stays where the reader is', () => {
+    const A = { id: 'a', letterId: 'zeta', scrollPositions: {} };
+    const X = { id: 'x', letterId: 'alpha', scrollPositions: { 'letter-alpha': { y: 200 } } };
+    const props = (/** @type {any[]} */ all) => baseProps({ setTabs: vi.fn(), tabs: all, activeTab: X, activeTabIdx: all.indexOf(X), letterId: X.letterId });
+    const { rerender } = renderHook((p) => useScrollMemory(p), { initialProps: props([A, X]) });
+    settleRestoreRaf();
+    act(() => { scrollTo(650); vi.advanceTimersByTime(150); });
+    rerender(props([X]));                              // A closed from the overview: X is first now
+    settleRestoreRaf();
+    expect(el.scrollTop).toBe(650);                    // pre-fix: 200, where he was the last time the place was saved
+    rerender(props([A, X]));                           // Undo
+    settleRestoreRaf();
+    expect(el.scrollTop).toBe(650);
   });
 
 });
@@ -581,6 +615,29 @@ describe('useScrollMemory — restore', () => {
     expect(document.body.classList.contains('scroll-restoring')).toBe(false); // force released
   });
 
+  it('a page shorter now than the place is deep moves under his finger at once', () => {
+    let _top = 0;
+    Object.defineProperty(el, 'scrollTop', { configurable: true, get() { return _top; }, set(v) { _top = Math.min(v, Math.max(0, el.scrollHeight - el.clientHeight)); } });
+    tab.scrollPositions['letter-beta'] = { y: 1460, pct: 1, anchorKey: null, anchorOff: 0 };   // the page ends at 1400
+    const { rerender } = renderHook((p) => useScrollMemory(p), { initialProps: baseProps() });
+    settleRestoreRaf();
+    rerender(baseProps({ letterId: 'beta' }));
+    expect(el.scrollTop).toBe(1400);
+    act(() => { el.dispatchEvent(new Event('touchmove', { bubbles: true })); scrollTo(1300); vi.advanceTimersByTime(200); });
+    expect(el.scrollTop).toBe(1300);
+    expect(document.body.classList.contains('scroll-restoring')).toBe(false);
+  });
+
+  it('a finger on a page whose words are not drawn yet does not lose the place', () => {
+    tab.scrollPositions['letter-beta'] = { y: 1234, pct: 0.5, anchorKey: 'beta:9', anchorOff: 0 };
+    const { rerender } = renderHook((p) => useScrollMemory(p), { initialProps: baseProps() });
+    settleRestoreRaf();
+    rerender(baseProps({ letterId: 'beta' }));
+    act(() => { el.dispatchEvent(new Event('touchmove', { bubbles: true })); vi.advanceTimersByTime(100); });
+    expect(document.body.classList.contains('scroll-restoring')).toBe(true);   // still looking for it
+    expect(el.scrollTop).toBe(1234);
+  });
+
   it('retries the restore until the scroll container mounts (cold-boot: __scrollEl null)', () => {
     // The real cold-boot failure: the restore runs while the lazy-corpus loading
     // view is up, so the chapter's scroll container (__scrollEl) hasn't mounted
@@ -599,6 +656,48 @@ describe('useScrollMemory — restore', () => {
     act(() => { vi.advanceTimersByTime(100); });
     expect(el.scrollTop).toBe(1234);            // retry lands it once the container appears
     expect(document.body.classList.contains('scroll-restoring')).toBe(false); // released
+  });
+
+  describe('a link lands on the page while its old place is still being put back (Safari draws its first frames late)', () => {
+    /** The landing: announced on the column, then the scroll (utils/landing-mark.js). */
+    const landAt = (/** @type {number} */ y, on = el) => { on.dispatchEvent(new Event('vot:landing')); el.scrollTop = y; };
+    const reopen = () => {
+      tab.scrollPositions['letter-beta'] = { y: 1234, pct: 0.5 };
+      const { rerender, unmount } = renderHook((p) => useScrollMemory(p), { initialProps: baseProps() });
+      settleRestoreRaf();
+      rerender(baseProps({ letterId: 'beta' }));
+      return unmount;
+    };
+
+    it('the page stays where the link landed, and the restore still lets go of it', () => {
+      reopen();
+      expect(el.scrollTop).toBe(1234);
+      landAt(300);   // before the frame that puts the place back once more
+      settleRestoreRaf(); settleRestoreRaf();
+      expect(el.scrollTop).toBe(300);
+      expect(document.body.classList.contains('scroll-restoring')).toBe(false);
+      expect(el.style.overflowAnchor).toBe('');
+    });
+
+    it('also while the restore still waits for the page to be tall enough', () => {
+      Object.defineProperty(el, 'scrollHeight', { value: 700, configurable: true });
+      reopen();
+      settleRestoreRaf();
+      Object.defineProperty(el, 'scrollHeight', { value: 2000, configurable: true });
+      landAt(300);
+      act(() => { vi.advanceTimersByTime(200); });
+      expect(el.scrollTop).toBe(300);
+      expect(document.body.classList.contains('scroll-restoring')).toBe(false);
+    });
+
+    it('a landing in another column (a page beside, a sheet) leaves his place alone', () => {
+      reopen();
+      const beside = makeScrollEl();
+      el.scrollTop = 0;   // the content swapped under it
+      beside.dispatchEvent(new Event('vot:landing'));
+      settleRestoreRaf(); settleRestoreRaf();
+      expect(el.scrollTop).toBe(1234);
+    });
   });
 
   it('does not force real geometry for a to-top restore (no saved position)', () => {
@@ -1114,6 +1213,44 @@ describe('useScrollMemory — one journal entry, read and written', () => {
     rerender(at('journal-editor', 'e1'));   // it was left at 120 when it was last written
     settleRestoreRaf();
     expect(el.scrollTop).toBe(700);
+  });
+  it('from the line he is at now, not the one the tab was told of last', () => {
+    // As App draws it: the tab in hand is the one from before the turn, without the scrolling since.
+    const drawn = (screen) => ({ ...at(screen, 'e1'), activeTab: { ...tab } });
+    tab.scrollPositions = { 'journal-viewer-e1': { y: 40, pct: 0, anchorKey: null, anchorOff: 0 }, 'journal-editor-e1': { y: 990, pct: 0, anchorKey: null, anchorOff: 0 } };
+    const { rerender } = renderHook((p) => useScrollMemory(p), { initialProps: drawn('journal-viewer') });
+    settleRestoreRaf();
+    act(() => { scrollTo(500); vi.advanceTimersByTime(150); });
+    rerender(drawn('journal-editor'));
+    settleRestoreRaf();
+    expect(el.scrollTop).toBe(500);
+    act(() => { scrollTo(300); vi.advanceTimersByTime(150); });
+    rerender(drawn('journal-viewer'));
+    settleRestoreRaf();
+    expect(el.scrollTop).toBe(300);
+  });
+  it('at once: the fields he writes in do not carry the name of the words he was at, and nothing looks for it', () => {
+    const box = (/** @type {any} */ e, /** @type {() => number} */ top, /** @type {number} */ height) => Object.defineProperty(e, 'getBoundingClientRect', { configurable: true, value: () => ({ top: top(), left: 0, width: 400, height, bottom: top() + height, right: 400 }) });
+    const p1 = document.createElement('p'); p1.setAttribute('data-hl-key', 'journal:e1:b'); el.appendChild(p1);
+    box(el, () => 0, 600); box(p1, () => 80 - el.scrollTop, 1900);
+    const { rerender } = renderHook((p) => useScrollMemory(p), { initialProps: at('journal-viewer', 'e1') });
+    settleRestoreRaf();
+    act(() => { scrollTo(500); vi.advanceTimersByTime(150); });
+    p1.remove();
+    rerender(at('journal-editor', 'e1'));
+    act(() => { vi.advanceTimersByTime(100); });
+    expect(el.scrollTop).toBe(500);
+    expect(document.body.classList.contains('scroll-restoring')).toBe(false);
+  });
+  it('at once too where he has not moved since the app was opened again', () => {
+    tab.scrollPositions = { 'journal-viewer-e1': { y: 500, pct: 0, anchorKey: 'journal:e1:b', anchorOff: 420 } };
+    const { rerender } = renderHook((p) => useScrollMemory(p), { initialProps: { ...at('journal-viewer', 'e1') } });
+    settleRestoreRaf();
+    act(() => { vi.advanceTimersByTime(3000); });
+    rerender(at('journal-editor', 'e1'));
+    act(() => { vi.advanceTimersByTime(100); });
+    expect(el.scrollTop).toBe(500);
+    expect(document.body.classList.contains('scroll-restoring')).toBe(false);
   });
   it('another entry still opens at its own place', () => {
     const { rerender } = renderHook((p) => useScrollMemory(p), { initialProps: at('journal-viewer', 'e1') });

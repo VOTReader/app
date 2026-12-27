@@ -102,6 +102,7 @@ import { DOUBLE_TAP_MS, MAX_TAP_DISTANCE_PX, FULLSCREEN_GESTURE_EVENT } from '..
 import { useStoreVersion } from '../../hooks/use-store-version.js';
 import { canHighlight } from '../../utils/css-highlight.js';
 import { verseAt } from '../sheets/verse-tap.js';
+import { caretAt } from '../sheets/selection-drag.js';
 import { listenInPlan } from '../../utils/plan-mode.js';
 
 const HL_NAME = 'vot-reading';
@@ -403,32 +404,6 @@ export function offsetIn(el, node, nodeOffset) {
     pos += n.nodeValue.length;
   }
   return -1;
-}
-
-/**
- * The caret (text node + offset) under a viewport point, across both spellings
- * of the API. `caretPositionFromPoint` is the standard; Blink shipped
- * `caretRangeFromPoint` first and it is what the WebView floor (chrome108)
- * actually has, so neither may be assumed (Permanent Rule 6 — feature-detect,
- * never a target bump).
- *
- * @param {any} doc
- * @param {number} x
- * @param {number} y
- * @returns {{ node: any, offset: number } | null}
- */
-function caretAt(doc, x, y) {
-  try {
-    if (typeof doc.caretPositionFromPoint === 'function') {
-      const p = doc.caretPositionFromPoint(x, y);
-      return p && p.offsetNode ? { node: p.offsetNode, offset: p.offset } : null;
-    }
-    if (typeof doc.caretRangeFromPoint === 'function') {
-      const r = doc.caretRangeFromPoint(x, y);
-      return r ? { node: r.startContainer, offset: r.startOffset } : null;
-    }
-  } catch (_e) { /* detached document / hostile embed */ }
-  return null;
 }
 
 /**
@@ -1243,8 +1218,8 @@ export function ReadAlongHighlight({ volKey, letterId, mainRef, hlKeyFn, readAlo
       if (sw && now <= sw.until && Math.hypot(e.clientX - sw.x, e.clientY - sw.y) <= MAX_TAP_DISTANCE_PX) return;   // the double-tap's second click
       if (downHadSelection || selectionLive()) return;           // selecting, or dismissing one
       if (Math.abs(e.clientX - downX) > 10 || Math.abs(e.clientY - downY) > 10) return;   // drag/scroll
-      // The three icon classes are NOT decoration. LinkIcon, BookmarkIcon and
-      // the annotation engine's note icon each render a bare <span onClick>
+      // The icon classes are NOT decoration. LinkIcon and the
+      // annotation engine's note icon each render a bare <span onClick>
       // with no role, and their stopPropagation runs on the REACT synthetic
       // event — dispatched from React's root container, long after the native
       // click has bubbled past this listener. So the seek fires first and
@@ -1254,7 +1229,7 @@ export function ReadAlongHighlight({ volKey, letterId, mainRef, hlKeyFn, readAlo
       // SelectionToolbar's routeAnnotationTap on the document, after this
       // listener. `mark.hl-mark` is the selector that router matches.
       if (e.target && e.target.closest
-          && e.target.closest('a, button, [role="button"], [role="link"], .fn-ref, .letter-link-ref, .inline-scrip-ref, .verse-link-icon, .inline-bookmark-icon, .hl-note-icon, mark.hl-mark:not(.hl-approx)')) return;
+          && e.target.closest('a, button, [role="button"], [role="link"], .fn-ref, .letter-link-ref, .inline-scrip-ref, .verse-link-icon, .hl-note-icon, mark.hl-mark:not(.hl-approx)')) return;
       // Paused, the voice reads nothing: a tap on a verse chooses it (verse-tap.js), and Listen from here is on its sheet.
       if (AudioPlayer.getState().status === 'paused' && verseAt(e.target, e.clientX, e.clientY)) return;
       const i = fragmentAtPoint(frags, el, letterId, hlKeyFn, e.clientX, e.clientY, offsetMapFn);

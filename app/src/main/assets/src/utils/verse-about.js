@@ -24,13 +24,13 @@ import { chapterName } from './chapter-name.js';
 /** The most a passage of several verses lists: the first few of each. */
 export const RELATED_SHOWN = 12;
 
-/** The parts a run of verse keys makes ("bible:john:3:16", "study:matthew-5:3"), in the page's order.
+/** The parts a run of verse keys makes ("bible:john:3:16", "study:matthew-5:3", with a mark's range or without), in the page's order.
  *  @param {string[]} keys @returns {VersePart[]} */
 export function partsOf(keys) {
   /** @type {VersePart[]} */
   const parts = [];
   for (const key of keys) {
-    const m = /^(?:bible:([^:]+):|study:(.+)-)(\d+):(\d+)$/.exec(key);
+    const m = /^(?:bible:([^:]+):|study:(.+)-)(\d+):(\d+)(?::|$)/.exec(key);
     if (!m) continue;
     const at = { bookId: m[1] || m[2], chapter: Number(m[3]), verse: Number(m[4]) };
     const last = parts[parts.length - 1];

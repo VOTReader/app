@@ -14,6 +14,7 @@
 import { h, Fragment } from '../jsx-h.js';
 import { answersLeadSplit } from '../../utils/answers-browse.js';
 import { loadAnswersMeta } from '../../utils/sync-loaders.js';
+import { keepReadersLine } from '../../utils/keep-line.js';
 import { answersSaved } from '../../utils/answers-extras.js';
 
 /** 24 × 24 outline paths (§2.4). */
@@ -124,7 +125,8 @@ export function useAnswersMetaState(enabled = true) {
     let live = true, t = /** @type {any} */ (0);
     loadAnswersMeta().then(() => {
       if (!live) return;
-      if (read()) setMeta(read());
+      // the topic was being read without them, and every section grows or shrinks as they come in: his line stays where it is
+      if (read()) keepReadersLine(() => ReactDOM.flushSync(() => setMeta(read())));
       else if (tries) setTries(2);
       else t = setTimeout(() => setTries(1), 3000);
     });
@@ -157,7 +159,7 @@ export function useAnswersSaved(entries) {
 
 /**
  * intuit-fix #27: the Answers topics the reader bookmarked (the topic page's bar bookmark keeps 'wtlb:<topic id>'),
- * newest first, one row per topic, live from BookmarkStore. Only ids in `entries` count, so a Words to Live By
+ * newest first, live from BookmarkStore. Only ids in `entries` count, so a Words to Live By
  * letter's bookmark (the same key shape) is never taken for an answer.
  * @param {any[] | null} entries
  * @returns {{ entry: any, created: number }[]}
@@ -169,14 +171,8 @@ export function useAnswersBookmarks(entries) {
   return React.useMemo(() => {
     if (!has || !entries) return [];
     const byId = new Map(entries.map((e) => [e.id, e]));
-    /** @type {Map<string, number>} */
-    const at = new Map();
-    for (const b of BookmarkStore.all() || []) {
-      const m = /^wtlb:([^:]+)/.exec((b && b.hlKey) || '');
-      if (!m || !byId.has(m[1])) continue;
-      at.set(m[1], Math.max(at.get(m[1]) || 0, b.created || 0));
-    }
-    return [...at].sort((a, b) => b[1] - a[1]).map(([id, created]) => ({ entry: byId.get(id), created }));
+    return BookmarkStore.all().map((b) => ({ entry: b.hlKey.startsWith('wtlb:') ? byId.get(b.hlKey.slice(5)) : null, created: b.created || 0 }))
+      .filter((r) => r.entry).sort((a, b) => b.created - a.created);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- ver is the store's version: a new one means new bookmarks
   }, [entries, ver, has]);
 }

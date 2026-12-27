@@ -13,6 +13,7 @@ import { inQuotes } from '../utils/share-ending.js';
 // The code under test imports these; the test stubs them as globals (bridge-imports, v15-code-health-04).
 vi.mock('./scripture-resolution.js', async (importOriginal) => { const real = /** @type {any} */ (await importOriginal()); return { ...real, get COL_BY_KEY() { return /** @type {any} */ (globalThis).COL_BY_KEY; }, get findEntryContext() { return /** @type {any} */ (globalThis).findEntryContext; } }; });
 vi.mock('../stores/note-store.js', async (importOriginal) => { const real = /** @type {any} */ (await importOriginal()); return { ...real, get NoteStore() { return /** @type {any} */ (globalThis).NoteStore; } }; });
+vi.mock('../stores/bookmark-store.js', async (importOriginal) => { const real = /** @type {any} */ (await importOriginal()); return { ...real, get BookmarkStore() { return /** @type {any} */ (globalThis).BookmarkStore; } }; });
 
 const g = /** @type {any} */ (globalThis);
 
@@ -71,7 +72,7 @@ describe('resolveNoteCard — titles by annotation source', () => {
   it('the card title names the annotation source, not a generic "Note"', () => {
     const nc = JournalHelpers.resolveNoteCard('n1');
     expect(nc.title).toBe('Genesis 1:1');
-    expect(nc.eyebrow).toBe('My Note');
+    expect(nc.eyebrow).toBe('Note');   // no "My" (docs/WORDS.md)
     expect(nc.body).toBe('my reflection');
   });
 
@@ -155,6 +156,29 @@ describe('search ignores accents (i18n-text-n4)', () => {
   });
 });
 
+describe('the search looks through all an entry shows', () => {
+  beforeEach(() => {
+    g.COL_BY_KEY = new Map([['two', { label: 'Volume Two', kind: 'letter' }]]);
+    g.findEntryContext = (/** @type {string} */ id) => (id === 'the-wide-path' ? { title: 'The Wide Path', entry: { title: 'The Wide Path' } } : null);
+  });
+  afterEach(() => { delete g.COL_BY_KEY; delete g.findEntryContext; });
+  const card = { type: 'letter-card', volKey: 'two', letterId: 'the-wide-path' };
+  const words = 'behold, you have reached the point of no return';
+  it('the words of a passage taken from a letter, which say that they are an excerpt', () => {
+    const entry = { title: 'Tonight', blocks: [{ type: 'p', text: 'I read.' }, { ...card, excerpt: words, blockKey: '1', start: 0, end: words.length }] };
+    expect(JournalHelpers.searchText(entry)).toContain('point of no return');
+    expect(JournalHelpers.searchSnippet(entry, 'no return')).toMatchObject({ hit: 'no return', where: 'excerpt' });
+  });
+  it('a letter and a chapter by the name on their card', () => {
+    const entry = { title: 'Tonight', blocks: [card] };
+    expect(JournalHelpers.searchText(entry)).toContain('the wide path');
+    expect(JournalHelpers.searchSnippet(entry, 'wide path')).toMatchObject({ hit: 'Wide Path', where: '' });
+  });
+  it('a title as it was typed', () => {
+    expect(JournalHelpers.searchText({ title: 'Songs_for_May_1', blocks: [] })).toContain('songs_for_may_1');
+  });
+});
+
 // product-8 (audit 11-23): a saved notebook card for the unfiled bucket said "Uncategorized" while the
 // Notes screen calls it "Not in a notebook". One name now; the stored id stays 'uncategorized'.
 describe('resolveNotebookCard — the unfiled bucket', () => {
@@ -220,5 +244,39 @@ describe('entryAsText', () => {
     const cards = { title: '', created: entry.created, blocks: [{ type: 'letter-card', volKey: 'two', letterId: 'x' }, { type: 'bookmark-card', bookmarkId: 'gone' }] };
     expect(JournalHelpers.entryAsText(cards, (b) => (b.type === 'letter-card' ? 'The Letter\nhttps://a.b/c' : ''))).toBe('January 3, 2026\n\nThe Letter\nhttps://a.b/c\n\n[Bookmark]');   // a card in its caller's words, else its label
     expect(JournalHelpers.entryAsText(list)).toBe('January 3, 2026\n\nPraying for\nMom\nthe new house');   // written as lines, copied as lines
+  });
+  it('a card for another entry says its name, as it does in the entry; a deleted one says what it was', () => {
+    const had = g.JournalStore;
+    g.JournalStore = { get: (/** @type {string} */ id) => (id === 'j1' ? { title: 'The trip', blocks: [] } : id === 'j2' ? { title: '', blocks: [] } : null) };
+    try {
+      const blocks = ['j1', 'j2', 'gone'].map((entryId) => ({ type: 'journal-card', entryId }));
+      expect(JournalHelpers.entryAsText({ title: 'T', blocks }, null, inQuotes)).toBe(['T', '[Journal entry: The trip]', '[Journal entry: Untitled]', '[Journal entry]'].join('\n\n'));
+    } finally { g.JournalStore = had; }
+  });
+  it('the words are the ones the entry shows: an address keeps its _, a mark over two lines and a part of another entry lose their signs, a link says its title', () => {
+    g.findEntryContext = (/** @type {string} */ id) => (id === 'the-wide-path' ? { title: 'The Wide Path' } : null);
+    try {
+      const address = 'https://www.thevolumesoftruth.com/The_Wide_Path';
+      const part = { type: 'journal-excerpt', text: 'Lord, **hear** me;\nI read {{ref:John 3:16}} and _wept_.', cite: 'a prayer', sourceJournalTitle: 'May' };
+      const blocks = [{ type: 'p', text: 'From ' + address + ' _again_' }, { type: 'p', text: '**one\ntwo** three' }, { type: 'p', text: 'See [[letter:two/the-wide-path]] here.' }, part];
+      expect(JournalHelpers.entryAsText({ title: 'T', blocks }, null, inQuotes)).toBe(['T', 'From ' + address + ' again', 'one\ntwo three', 'See The Wide Path here.',
+        '\u201cLord, hear me;\nI read John 3:16 and wept.\u201d \u2014 a prayer \u00b7 May'].join('\n\n'));
+      expect(JournalHelpers.previewText({ blocks: [blocks[0]] })).toBe('From ' + address + ' again');
+      expect(JournalHelpers.previewText({ blocks: [part] })).toBe('Lord, hear me; I read John 3:16 and wept.');
+      expect(JournalHelpers.describeBlock(part)).toBe('Lord, hear me; I read John 3:16 and wept.');
+      expect(JournalHelpers.describeBlock({ type: 'quote', text: '**Be** still' })).toBe('\u201cBe still\u201d');
+    } finally { delete g.findEntryContext; }
+  });
+});
+
+/* Corbin 12-26: one bookmark is shown for a page, and a card names a record by its id: made on a line before then, it opens there. */
+describe('refKeyToEndpoint: a bookmark\'s card', () => {
+  afterEach(() => { delete g.BookmarkStore; delete g._bookmarkSourceEndpoint; });
+  it('opens at the record the card names, not at another of the page', () => {
+    g._bookmarkSourceEndpoint = (/** @type {string} */ key) => ({ type: 'letter', key });
+    g.BookmarkStore = { records: () => [null, { id: 'b1', hlKey: 'letter:x:4', text: 'Walk in My ways' }, { id: 'b2', hlKey: 'letter:x' }] };
+    expect(JournalHelpers.refKeyToEndpoint('bookmark:b1')).toEqual({ type: 'letter', key: 'letter:x:4', text: 'Walk in My ways' });
+    expect(JournalHelpers.refKeyToEndpoint('bookmark:b2')).toEqual({ type: 'letter', key: 'letter:x' });
+    expect(JournalHelpers.refKeyToEndpoint('bookmark:gone')).toBeNull();
   });
 });

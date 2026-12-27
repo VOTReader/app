@@ -65,6 +65,7 @@
 ═══════════════════════════════════════════════════════════════ */
 
 import { commitNow, writeQueue } from './idb-chunks.js';
+import { newDoor, onLive } from './storage-door.js';
 
 /**
  * @typedef {{
@@ -197,6 +198,11 @@ export var JournalMediaStore = (function() {
   var IMPORT_STORE = 'import-staging';
   /** @type {Promise<IDBDatabase> | null} */
   var _dbPromise = null;
+  /** The open connection and the way it came in. @type {IDBDatabase | null} */
+  var _db = null;
+  var _ended = false;
+  /** @type {IDBFactory} */
+  var _from;
   // PERF2: an LRU of live object URLs (id -> blob: URL). Each entry pins its blob in
   // heap until revoked, so this was an UNBOUNDED leak — browsing years of photos /
   // voice-memos accreted hundreds of MB of decoded blobs (only an explicit delete()
@@ -275,7 +281,7 @@ export var JournalMediaStore = (function() {
    * @returns {MediaRecord | null}
    */
   function typed(rec) {
-    if (rec && rec.blob && !rec.blob.type && rec.blob.slice) rec.blob = rec.blob.slice(0, rec.blob.size, rec.mime);
+    if (rec && rec.blob && !rec.blob.type) rec.blob = new Blob([rec.blob], { type: rec.mime });
     return rec;
   }
   /**
@@ -331,9 +337,10 @@ export var JournalMediaStore = (function() {
         reject(new Error('IndexedDB not available'));
         return;
       }
-      var req = indexedDB.open(DB_NAME, DB_VERSION);
+      var req = (_from = indexedDB).open(DB_NAME, DB_VERSION);
       req.onupgradeneeded = function(e) {
         var db = /** @type {IDBOpenDBRequest} */ (e.target).result;
+        if (_ended) { /** @type {IDBTransaction} */ (req.transaction).abort(); return; }   // a new, empty one: not the one this page had
         if (!db.objectStoreNames.contains(STORE)) {
           db.createObjectStore(STORE, { keyPath: 'id' });
         }
@@ -343,9 +350,12 @@ export var JournalMediaStore = (function() {
       };
       req.onsuccess = function(e) {
         var db = /** @type {IDBOpenDBRequest} */ (e.target).result;
+        _db = db;
+        db.onclose = function() { _onEnded(db); };
         db.onversionchange = function() {
           try { db.close(); } catch (_e) { /* best-effort close */ }
           if (_dbPromise === p) _dbPromise = null;
+          _ended = false;                                        // deleted on purpose: the next one is new by right
           // Clear All deletes this database under us. The cached URLs go with it:
           // each pins a blob that no longer exists and objectUrl() would keep
           // handing it out for an id that is gone. An upgrade loses nothing by
@@ -363,12 +373,28 @@ export var JournalMediaStore = (function() {
   }
 
   /**
+   * The browser ended the connection (storage-door.js), and every blob address with it: the next use opens it again, and
+   * what shows a photo or plays a memo fetches a fresh address.
+   * @param {IDBDatabase} db
+   */
+  function _onEnded(db) {
+    if (_db !== db) return;
+    _ended = true;
+    _db = _dbPromise = null;
+    newDoor(db, _from);
+    _dropUrls();
+  }
+
+  /** @template T @param {(db: IDBDatabase) => T | Promise<T>} run @returns {Promise<T>} */
+  function _live(run) { return onLive(openDb, _onEnded, run); }
+
+  /**
    * Resolve to the IDB object store at the requested mode.
    * @param {IDBTransactionMode} mode
    * @returns {Promise<IDBObjectStore>}
    */
   function tx(mode) {
-    return openDb().then(function(db) {
+    return _live(function(db) {
       return db.transaction([STORE], mode).objectStore(STORE);
     });
   }
@@ -413,7 +439,7 @@ export var JournalMediaStore = (function() {
    * @returns {Promise<{ mode: 'replace' | 'merge', landed: number }>}
    */
   function commitStaged(clearLive, expected) {
-    return _writeQ(function() { return openDb().then(function(db) {
+    return _writeQ(function() { return _live(function(db) {
       return new Promise(function(resolve, reject) {
         var transaction = db.transaction([STORE, IMPORT_STORE], 'readwrite');
         var live = transaction.objectStore(STORE);
@@ -465,7 +491,7 @@ export var JournalMediaStore = (function() {
    * @returns {Promise<void>}
    */
   function clearStore(storeName) {
-    return _writeQ(function() { return openDb().then(function(db) {
+    return _writeQ(function() { return _live(function(db) {
       return new Promise(function(resolve, reject) {
         var transaction = db.transaction([storeName], 'readwrite');
         var store = transaction.objectStore(storeName);
@@ -498,7 +524,7 @@ export var JournalMediaStore = (function() {
       if (!record || !record.id || !record.blob || !record.type) {
         return Promise.reject(new Error('Invalid staged media record'));
       }
-      return _writeQ(function() { return openDb().then(function(db) {
+      return _writeQ(function() { return _live(function(db) {
         return new Promise(function(resolve, reject) {
           var transaction = db.transaction([IMPORT_STORE], 'readwrite');
           var store = transaction.objectStore(IMPORT_STORE);

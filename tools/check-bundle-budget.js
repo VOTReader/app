@@ -48,7 +48,7 @@ export const BUDGETS = [
   // ── cold-boot blocking path (parsed before first paint, every launch) ──
   { file: 'bundle-a.js', measured: 155404, max: 160066 },   // react + react-dom + bible-audio-manifest
   { file: 'bundle-b.js', measured: 406771, max: 411600 },   // stores/hooks/journal machinery/bridge
-  { file: 'bundle-c.js', measured: 22103, max: 22766 },   // renderer
+  { file: 'bundle-c.js', measured: 20074, max: 20676 },   // renderer
   { file: 'bundle-d.js', measured: 2126839, max: 2190644 },   // every screen/sheet/util (bundles e-h folded in by lz1)
   { file: 'app.min.css', measured: 498764, max: 513727 },   // render-blocking <link> in index.html
   { file: 'cold-boot total', parts: ['bundle-a.js', 'bundle-b.js', 'bundle-c.js', 'bundle-d.js', 'app.min.css'], measured: 3238570, max: 3335727 },

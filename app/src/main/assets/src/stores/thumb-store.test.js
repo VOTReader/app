@@ -177,6 +177,16 @@ describe('ThumbStore — storage-backup-4: Clear All My Data must actually delet
   });
 });
 
+describe('ThumbStore — a connection the browser ended (storage-door.js)', () => {
+  it('the next picture opens it again', async () => {
+    const db = await openThumbDB();
+    db.close();
+    db.onclose(new Event('close'));
+    await idbPut('later', 'kept');
+    expect((await idbReadAll()).later).toBe('kept');
+  });
+});
+
 describe('ThumbStore — idbAllKeys (the GC sweep names what is ON DISK)', () => {
   it('lists every stored key as a string, without needing the values', async () => {
     await idbPut('tab:a', 'x');

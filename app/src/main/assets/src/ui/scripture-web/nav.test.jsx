@@ -354,6 +354,17 @@ describe('the trail: a tree of stops, where the reader is on it, and every way t
     expect(verses(chainTo(arrive(t, at(900), at(800)), 2))).toEqual([5, 100, 900]);
   });
 
+  // On John 3:16-18, a line of verse 17: "John 3:17" stood in the path as a stop of its own, and Back opened that card,
+  // which the reader had never seen, before the passage they set out from.
+  it('a thread of any verse of the passage the reader is on sets out from the passage', () => {
+    const on = at(100, { label: 'the passage', open: { mode: 'verse', verse: 100, verseEnd: 102 } });
+    const t = arrive(arrive(EMPTY_TRAIL, on), at(900, { via: { arc: 7 } }), at(102));
+    expect(verses(chainTo(t, t.at))).toEqual([100, 900]);
+    expect(t.stops[0]).toMatchObject({ label: 'the passage', open: { verse: 100, verseEnd: 102 } });
+    const past = arrive(arrive(EMPTY_TRAIL, on), at(900, { via: { arc: 7 } }), at(103));
+    expect(verses(chainTo(past, past.at)), 'the verse after it is another place').toEqual([100, 103, 900]);
+  });
+
   it(`keeps at most ${TRAIL_CAP} stops: the oldest branch ends go first, never the way to where the reader is`, () => {
     let t = arrive(EMPTY_TRAIL, at(2, { via: { arc: 1 } }), at(1));
     for (let v = 3; v <= 100; v++) t = arrive(t, at(v, { via: { arc: v } }), at(v - 1));
@@ -364,6 +375,26 @@ describe('the trail: a tree of stops, where the reader is on it, and every way t
     expect(path.slice(0, 50)).toEqual(Array.from({ length: 50 }, (_, k) => k + 1));
     expect(path.slice(50)).toEqual(Array.from({ length: 80 }, (_, k) => k + 1001));
     expect(Math.max(...verses(t.stops).filter((v) => v < 1000)), 'the old branch lost its far end first').toBe(80);
+  });
+
+  it('one long path with no way off it comes back whole, the reader at its end', () => {
+    let t = arrive(EMPTY_TRAIL, at(1));
+    for (let v = 2; v <= TRAIL_CAP + 40; v++) t = arrive(t, at(v, { via: { arc: v } }), at(v - 1));
+    expect(t.stops, 'none of it is a branch end').toHaveLength(TRAIL_CAP + 40);
+    const back = restoreTrail(JSON.parse(JSON.stringify(trailForStorage(t))), TOTAL);
+    expect(hereOf(back)?.verse).toBe(TRAIL_CAP + 40);
+    expect(verses(pathOf(back).stops)).toEqual(verses(t.stops));
+  });
+
+  it('the verses on the path are its own and its side paths\', never an earlier path\'s', () => {
+    let t = walk(5, 100, 300);
+    t = moveTo(t, stopAt(t, 100).id);
+    t = arrive(t, at(700, { via: { arc: 9 } }), at(100));
+    t = arrive(Object.assign({}, t, { at: -1 }), at(2000, { via: { arc: 6 } }), at(1990));
+    expect([...visitedOf(t)].sort((x, y) => x - y)).toEqual([1990, 2000]);
+    t = moveTo(t, stopAt(t, 5).id);
+    expect([...visitedOf(t)].sort((x, y) => x - y)).toEqual([5, 100, 300, 700]);
+    expect([...visitedOf(Object.assign({}, t, { at: -1 }))], 'on no path').toEqual([]);
   });
 
   it('ignores what is not a place', () => {

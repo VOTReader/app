@@ -7,6 +7,7 @@ import { ActionSheet } from './SelectField.jsx';
 import { Segmented } from './UiParts.jsx';
 import { UiIcon } from './UiIcon.jsx';
 import { bookTitle, chapterCount } from '../../data/plan-catalog.js';
+import { editionBookId } from '../../data/translations.js';
 import { chapterName } from '../../utils/chapter-name.js';
 import { readingHost, readingOf } from '../../utils/reading-list.js';
 import { tapToggle } from '../../utils/tap-guard.js';
@@ -22,8 +23,8 @@ const shownGroups = (groups) => groups.reduce((out, g) => {
   return out;
 }, /** @type {any[]} */ ([]));
 
-/** The testament a book is in. @param {any} bookId @returns {Half} */
-export const testamentOf = (bookId) => (SCRIPTURE_GENRES.nt.some((g) => g.books.some((b) => b.id === bookId)) ? 'nt' : 'ot');
+/** The testament a book is in; the Matthew Study Bible's is Matthew's. @param {any} bookId @returns {Half} */
+export const testamentOf = (bookId) => (SCRIPTURE_GENRES.nt.some((g) => g.books.some((b) => b.id === editionBookId(bookId))) ? 'nt' : 'ot');
 
 /** One testament's books under their groups' names, each a card. @param {{ half: Half, onPick: (bookId: string) => void, at?: string }} props at: the book he is in */
 export function BookGroups({ half, onPick, at = '' }) {

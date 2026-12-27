@@ -65,6 +65,7 @@ import { usePageMenu } from '../../utils/page-menu.js';
 import { markStopWords } from '../screens/search-model.js';
 import { UiIcon } from './UiIcon.jsx';
 import { canHighlight } from '../../utils/css-highlight.js';
+import { openCardOf, turnCard } from '../../utils/landing-mark.js';
 import { focusPlace, pageHeading, focusHeading } from '../../utils/focus-return.js';
 
 const HL_ALL = 'vot-find';
@@ -77,6 +78,10 @@ const HL_PASSAGE = 'vot-find-passage';
 const SKIP = '.fn-ref, sup, button, svg, [aria-hidden="true"], script, style';
 /** A study's headings and its cards' names: words of the unit, though no highlight can be put on them. */
 const NAMES = '.study-heading, .prophecy-group-label, .prophecy-card-sublabel';
+/** A folded section of an Answers topic. */
+const FOLD = '[hidden="until-found"]';
+/** What the reader has folded, a prophecy card too: its words are the page's, and a step to them opens it (reveal). */
+const FOLDED = '.prophecy-card-body.collapsed, ' + FOLD;
 const PLACE_LEN = 120;
 const LETTER = /\p{L}/u;
 
@@ -85,7 +90,7 @@ const LETTER = /\p{L}/u;
  * `flat` joins the text nodes in document order (a block element, a line
  * break and a hidden run break it with one space), `segs` maps flat offsets
  * back to text nodes. With `keyPrefix`, only the blocks whose data-hl-key
- * starts with it are read (the outermost ones; a hidden one is skipped), and NAMES.
+ * starts with it are read (the outermost ones; a hidden one is skipped, but not one in a folded card), and NAMES.
  * @param {Element | null} root
  * @param {string} [keyPrefix]
  * @param {Element | null} [before]  what stands before the unit's blocks and is read with them (a letter's introduction)
@@ -113,7 +118,7 @@ export function readUnitText(root, keyPrefix, before) {
       if (e.tagName === 'BR') { sep(); continue; }
       if (e.matches(SKIP)) continue;
       const display = view ? view.getComputedStyle(e).display : 'inline';
-      if (display === 'none') continue;
+      if (display === 'none' && !e.matches(FOLDED)) continue;
       const block = display !== 'contents' && !display.startsWith('inline');
       if (block) sep();
       walk(e);
@@ -124,7 +129,7 @@ export function readUnitText(root, keyPrefix, before) {
   /** @param {Element} el */
   const hidden = (el) => {
     for (let n = /** @type {Element | null} */ (el); n && n !== root; n = n.parentElement) {
-      if (view && view.getComputedStyle(n).display === 'none') return true;
+      if (view && view.getComputedStyle(n).display === 'none' && !n.matches(FOLDED)) return true;
     }
     return false;
   };
@@ -388,14 +393,28 @@ function viewOf(root, sc) {
   return { sr, top, bottom: Math.max(top, bottom) };
 }
 
+/** The folded card opened for the place before: folded again when the find goes on from it ("beth" on the way to "bethlehem"),
+ *  so the reader's folds stay as he left them but for the card he ends at. */
+let lent = /** @type {Element | false} */ (false);
+
 /**
  * Scroll a place 40% down the reading view (one reader-initiated write).
  * @param {Element} root
- * @param {{ ranges: Range[] }} place
+ * @param {{ ranges: Range[] }} place  none: the words typed are not here
+ * @param {boolean} [far]  only when it is out of the comfortable view
+ * @param {number} [tries]  the frames a topic's folded section has to open in
  */
-function reveal(root, place) {
-  const sc = root.closest('.screen-scroll');
-  if (!sc || !place || !place.ranges.length) return;
+function reveal(root, place, far, tries = 30) {
+  const sc = root.closest('.screen-scroll'), el = place && place.ranges.length ? place.ranges[0].startContainer.parentElement : null;
+  if (lent && !lent.contains(el)) { if (!lent.classList.contains('collapsed')) turnCard(lent); lent = false; }
+  lent = openCardOf(el) || lent;
+  const fold = el && el.closest(FOLD);
+  if (fold && tries) {   // it opens as it does for the browser's own find, and the page goes there once it stands open
+    if (tries === 30) fold.dispatchEvent(new Event('beforematch'));
+    requestAnimationFrame(() => reveal(root, place, far, tries - 1));
+    return;
+  }
+  if (!sc || !el || (far && inView(root, place))) return;
   const r = rectOf(place.ranges[0]);
   if (!r || (r.top === 0 && r.bottom === 0)) return;
   const v = viewOf(root, sc);
@@ -483,6 +502,7 @@ export function FindInUnit({ anchor, unitId, mainRef, beforeRef, noun = 'letter'
     setQ('');
     setTyped(null);
     setAsking(true);
+    lent = false;
   };
   const openAskRef = React.useRef(openAsk);
   openAskRef.current = openAsk;
@@ -520,6 +540,7 @@ export function FindInUnit({ anchor, unitId, mainRef, beforeRef, noun = 'letter'
     const sm = /** @type {any} */ (window).VotSearchMini;
     if (!root || !sm || typeof sm.findPlaces !== 'function') return undefined;
     let first = true;
+    if (fromSearch) lent = false;
     steppedRef.current = false;
     // a landing whose excerpt this text does not hold: where the page came to rest says which place it is on (below)
     let unplaced = false;
@@ -548,7 +569,7 @@ export function FindInUnit({ anchor, unitId, mainRef, beforeRef, noun = 'letter'
         first = false;
         const at = places.findIndex((p) => p.start + p.span >= fromRef.current);
         curRef.current = places.length ? Math.max(0, at) : 0;
-        show = places.length > 0;
+        show = true;
       } else if (first) {
         // A landing at the unit's top (a title named, search200 B5) is on no place: none is current until a step.
         // Nor is one on a passage holding none of the words: it was found by its meaning, and the page stays on it.
@@ -563,7 +584,7 @@ export function FindInUnit({ anchor, unitId, mainRef, beforeRef, noun = 'letter'
       passageRef.current = passage >= 0 ? passageAt(flat, segs, passage) : null;
       mark(places, curRef.current, asideRef.current, passageRef.current);
       // the reader's own typing: one write, and only when the place is out of the comfortable view
-      if (show && !inView(root, places[curRef.current])) reveal(root, places[curRef.current]);
+      if (show) reveal(root, places[curRef.current], true);
     };
     build();
 
@@ -601,7 +622,7 @@ export function FindInUnit({ anchor, unitId, mainRef, beforeRef, noun = 'letter'
         }
         // (or the passage it was found by, where the page has not landed on it itself: a card of a study)
         const place = placesRef.current[curRef.current] || (passageRef.current && { ranges: [passageRef.current] });
-        if (place && !inView(root, place)) reveal(root, place);
+        if (place) reveal(root, place, true);
       } else if (tries > 40) {
         clearInterval(settle);   // it never came to rest: leave it where it is
       }

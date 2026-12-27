@@ -139,6 +139,19 @@ describe('STORE-1 protected (crossTabMerge) — committed data survives', () => 
     expect(idsIn('vot-test-merge-race')).toEqual(['A1', 'B1']);
   });
 
+  it('the record on the disk cannot be read any more (its pieces are gone): what this tab holds is written, whole', async () => {
+    const store = 'vot-test-merge-pieces-gone';
+    const { a } = await twoTabs(store, mergeListStore);
+    a.add(entry('X'));
+    a.add(entry('Y'));
+    await a.whenSaved();
+    /** @type {any} */ (IDBAdapter.get).mockImplementationOnce(() => Promise.reject(Object.assign(new Error('chunked value v: 0 of 2 pieces'), { name: 'DataError' })));
+    a.remove('X');
+    a.add(entry('Z'));
+    expect(await a.whenSaved()).toBe(true);
+    expect(idsIn(store)).toEqual(['Y', 'Z']);
+  });
+
   /* n4-05 refuter R2-2 / R3-1: the ancestor moves only when the put lands, and a
      failed put leaves the disk at exactly what the merge read (`theirs`). */
   it('after a failed put: this tab\'s own add survives, and a record the sibling deletes next stays deleted', async () => {

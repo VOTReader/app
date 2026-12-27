@@ -23,6 +23,7 @@ import * as routes from '../screen-routes.jsx';
 import { countItemWords, readingMinutes } from '../../utils/word-count.js';
 import { _forgetViewsForTests } from '../../utils/tab-view.js';
 import { setReadingHost } from '../../utils/reading-list.js';
+import { BookmarkStore } from '../../stores/bookmark-store.js';
 
 const GLOBALS = ['ScreenLayout', 'HomeBtn', 'NavButtons', 'LibraryNav',
   'countItemWords', 'readingMinutes', 'ReadingStatsStore'];
@@ -327,5 +328,24 @@ describe('ChapterIndex — a psalm by its number (12-23)', () => {
   it('a shorter book has its rows alone', () => {
     setupGlobals();
     expect(renderIndex().queryByRole('button', { name: 'Go to a psalm' })).toBeNull();
+  });
+});
+
+/* Corbin 12-26: a bookmark is a whole chapter. The study's contents asked for the Bible's key and never lit its own chapters. */
+describe('ChapterIndex: the ribbon on a bookmarked chapter', () => {
+  afterEach(() => { delete globalThis.BookmarkStore; });
+  it.each([
+    ['the chapter', 'bible:psalms:2', (n) => 'bible:psalms:' + n],
+    ['a verse of it, by an earlier version', 'bible:psalms:2:7', (n) => 'bible:psalms:' + n],
+    ['a chapter of the Matthew study', 'study:matthew-2', (n) => 'study:matthew-' + n],
+  ])('%s', (_what, hlKey, bookmarkKeyFor) => {
+    setupGlobals();
+    localStorage.clear();
+    BookmarkStore._resetForTests({ forceLoaded: true });
+    globalThis.BookmarkStore = BookmarkStore;
+    BookmarkStore.replaceAll([{ id: 'b', hlKey, label: 'x', created: 1, updated: 1 }]);
+    const { container } = renderIndex({ bookmarkKeyFor });
+    expect(container.querySelectorAll('.sty-bm')).toHaveLength(1);
+    expect(container.querySelector('.sty-bm').closest('.ui-row, button').textContent).toContain('The Reign of the Anointed');
   });
 });

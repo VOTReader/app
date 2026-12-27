@@ -72,7 +72,7 @@ import { TipChip, FirstLine, HowToReadGuide, loadErrorPanel, legendFor } from '.
 import { useWebFilters, legendChips, FilterPill, FilterSheet } from '../scripture-web/web-filters.jsx';
 import { startChapter, webChapter } from '../../utils/scripture-web/chapter-connections.js';
 import { graphStats, densityLine, myWebHeadline, myWebSkippedLine, creditLine } from '../../utils/scripture-web/describe.js';
-import { letterPicture, verseText } from '../../utils/scripture-web/panel-model.js';
+import { letterPicture, verseText, passageText } from '../../utils/scripture-web/panel-model.js';
 import { ensureScriptureWebData } from '../../utils/scripture-web/web-data.js';
 import { webPlace, webLink } from '../../utils/scripture-web/web-link.js';
 import { shareAndSay } from '../../utils/copy-share.js';
@@ -393,22 +393,30 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
   }, [shows, picture, graph, flyTo]);
 
   // the saved spot: the filters and the paths as the reader leaves (the screen goes, or the app
-  // is put away, which on a phone may be the last the page hears). Filters nobody touched on this visit are not written
-  // over those he had: a door at a verse opens without any.
+  // is put away, which on a phone may be the last the page hears), from My Web too. Filters nobody touched since
+  // the last time are not written over those he had: a door at a verse opens without any. Nor is a path nobody walked
+  // on: another window may have, since.
   const spotRef = React.useRef(/** @type {any} */ (web.filters));
   const setHereRef = React.useRef(false);
   if (spotRef.current !== web.filters) setHereRef.current = true;
   spotRef.current = web.filters;
+  const trailWasRef = React.useRef(journey.trail);
+  const walkedRef = React.useRef(false);
+  if (trailWasRef.current !== journey.trail) walkedRef.current = true;
+  trailWasRef.current = journey.trail;
   const snapRef = React.useRef(journey.snapshot);
   snapRef.current = journey.snapshot;
   React.useEffect(() => {
     const keep = () => {
-      if (modeRef.current !== 'personal' && graph) saveSpot(setHereRef.current ? spotRef.current : (readSavedSpot() || {}).filters, snapRef.current());
+      if (!graph) return;
+      const was = readSavedSpot() || { filters: null, trail: null };
+      saveSpot(setHereRef.current ? spotRef.current : was.filters, walkedRef.current ? snapRef.current() : was.trail);
+      setHereRef.current = walkedRef.current = false;
     };
     const hidden = () => { if (document.visibilityState === 'hidden') keep(); };
     document.addEventListener('visibilitychange', hidden);
     return () => { document.removeEventListener('visibilitychange', hidden); keep(); };
-  }, [graph, modeRef]);
+  }, [graph]);
 
   // a card or the list is open; beside the web (or at its foot) with Filters, which
   // takes the same place: the one thing that says how much of the root the web has
@@ -455,7 +463,7 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
   // the go-to (goto.jsx): its header slot (goTo.button, first in the control
   // row) and what it puts over the canvas (goTo.box: the box, and the names at the web's edges)
   const goTo = useGoTo({ graph, flyTo, seekTo, openPanel, journey, lightThreads, setAnnounce, start,
-    closePanel: closeCards, openRow, density, mode, camRef, viewRef, focusRef, onFrame, rootRef: wrapRef });
+    closePanel: closeCards, openRow, density, translation, mode, camRef, viewRef, focusRef, onFrame, rootRef: wrapRef });
 
   // ── gestures — imperative, never React state per frame ──────────────────
   // Wiring itself lives in gestures.js (attachWebGestures) — a pure move, so
@@ -606,7 +614,7 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
   const { onKeyDown, goBack } = useWebKeys({
     filtersOpen: web.canon && web.sheetOpen, closeFilters, trailBack,
     graph, guideOpen: guideShown, emptyShown: emptyUp, listOpen, detail, tip, closeGuide, dismissEmpty, closeCards,
-    camRef, camVRef, lastRailRef, viewRef, modeRef, personalRef, zoomCapFor, yFrameFor,
+    camRef, camVRef, lastRailRef, viewRef, focusRef, modeRef, personalRef, zoomCapFor, yFrameFor,
     resetView, onBack, dropHover, setAnnounce, schedule, cancelFly, goTo,
   });
   backRef.current = goBack;
@@ -659,7 +667,7 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
         onOpen={(ref) => navigateToLink && navigateToLink({ type: 'bible', bookId: ref.bookId, chapter: ref.chapter, verse: ref.verse },
           { sourceLetterTitle: 'The Scripture Web' })}
         onRetry={retryGL} onMyWeb={() => switchMode('personal')}
-        onBack={onBack} verseText={(ref) => verseText(ref, translation)} />
+        onBack={onBack} verseText={(ref) => passageText(graph, graph.chapters[ref.chapterIndex][2] + ref.verse - 1, ref.end, translation)} />
     );
   }
   // (noWebGL is only ever set by the renderer effect, which needs the graph,
@@ -872,7 +880,7 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
       {panelOpen && graph ? (
         <WebPanel graph={graph} mode={mode} density={density} translation={translation}
           compact={!!(layout && layout.compact)} way={wayRef.current}
-          listOpen={listOpen} listItems={listItems}
+          listOpen={listOpen} listItems={listItems} masks={web.on ? web.masks : null}
           detail={detail} journey={journey}
           row={row} onRow={openRow} onHint={hintRow} onSeen={seeRows} pathStop={pathStop} onStop={openStop} onPath={takePath}
           lensOn={mode !== 'personal' && !!(camRef.current && viewRef.current.W && lensRange(graph, camRef.current, viewRef.current.W))}

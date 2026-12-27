@@ -161,6 +161,11 @@ describe('the docked panel (spec section 3)', () => {
     expect(r).toMatch(/border-top:\s*1px solid var\(--sw-panel-edge\)/);
   });
 
+  /* Filters lies over an open card in the same box: Tab went through every row of the card nobody saw */
+  it('a card under Filters is out of sight for the keyboard and a screen reader too, and keeps its place', () => {
+    expect(rule('.sw-panel:has(~ .sw-filter-sheet)')).toMatch(/visibility:\s*hidden/);
+  });
+
   /* Everything of the page that lies over the web stands in its own box, which is what the panel
      leaves; no rule steps a control aside for a panel by hand any more. */
   it('the web\'s chrome has a box of its own, and nothing in it is placed by the panel\'s size', () => {
@@ -169,6 +174,11 @@ describe('the docked panel (spec section 3)', () => {
     expect(area, 'no layer of its own: the go-to box still stands over the panel').not.toMatch(/z-index|transform|isolation|will-change/);
     const users = [...BARE.matchAll(/([^{}]+)\{([^{}]*var\(--sw-(?:panel-w|sheet-h)[^{}]*)\}/g)].map((m) => m[1].trim());
     expect(users.sort()).toEqual(['.sw-filter-sheet', '.sw-panel, .sw-sheet, .sw-list', '.sw-root[data-panel="sheet"] :is(.sw-panel, .sw-filter-sheet)']);
+  });
+
+  // beside Whole web on an iPhone on its side (844 and 852 px) it read "OpenBible.info (CC-" / "BY)"
+  it('the credit short of room breaks at its space, not at the hyphen in CC-BY', () => {
+    expect(rule('.sw-root .sw-wbot .sw-legend-sub .sw-credit')).toMatch(/white-space:\s*normal;\s*text-wrap:\s*balance/);
   });
 
   /* the CC-BY credit stays on screen, a licence obligation (ink F8): with a panel open the bar's key
@@ -446,5 +456,17 @@ describe('Text size (access, 12-23): Go to and Filters grow with it, as the pane
   it('at large text a pair of verses wraps, never "Isaiah 55:8 ↔ Jerem…", and the head of Filters keeps its height', () => {
     expect(rule('.vot-large-text .sw-row-ref, .vot-large-text .sw-goto-ref')).toMatch(/white-space:\s*normal/);
     expect(rule('.vot-large-text .sw-filter-head')).toMatch(/flex:\s*none;\s*flex-wrap:\s*wrap/);
+  });
+});
+
+/* In high contrast (Windows) the browser puts its own colors in place of the page's: Filters said "1 on" and none of
+   its choices looked chosen, the key had no colors, and the cream + and - stood on white */
+describe('high contrast', () => {
+  const block = /@media \(forced-colors: active\) \{([^@]*?\.sw-root[^@]*?)\n {4}\}/.exec(BARE);
+  it('the colors that say something stay, what is chosen takes the system\'s chosen pair, and a line icon its button\'s', () => {
+    expect(block, 'the web\'s own block').toBeTruthy();
+    expect(block[1]).toMatch(/:is\(\.sw-key-gradient, \.sw-key-tick, \.sw-key-arc, \.sw-key-line, \.sw-filter-dot\) \{ forced-color-adjust: none; \}/);
+    expect(block[1]).toMatch(/\.is-on:is\(\.sw-btn, \.sw-seg-btn, \.sw-toggle, \.sw-chip\) \{ forced-color-adjust: none; background: Highlight !important; color: HighlightText !important; \}/);
+    expect(block[1]).toMatch(/\.sw-btn svg \{ color: inherit !important; \}/);
   });
 });

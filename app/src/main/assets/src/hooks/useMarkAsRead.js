@@ -73,8 +73,8 @@ export function useMarkAsRead(enabled, onMarkRead, trackKey) {
     // Identity for the read tracker's frontier reporting: the SAME key
     // useReadProgress writes (routes build it with getReadKey), so a
     // completion's ReadingStatsStore record clears exactly the frontier
-    // this visit accumulated.
-    window.__readTrackerMeta = trackKey ? { key: trackKey } : null;
+    // this visit accumulated. And whether the page is one he has read.
+    window.__readTrackerMeta = trackKey ? { key: trackKey, read: !!StateStore.get().readItems?.[trackKey] } : null;
     return () => { window.__onReadingComplete = null; window.__readTrackerMeta = null; };
   }, [enabled, onMarkRead, trackKey]);
 }
@@ -125,6 +125,7 @@ import { ReadingStreakStore } from '../stores/reading-streak-store.js';
 import { allowProgressClear } from '../stores/store-merge.js';
 import { ReadingPlanStore } from '../stores/reading-plan-store.js';
 import { HistoryStore } from '../stores/history-store.js';
+import { StateStore } from '../stores/state-store.js';
 
 /**
  * A read, a full listen or a manual mark is told to the reading plans, whatever the Mark-as-read switch says: a plan
@@ -138,6 +139,13 @@ function notePlans(bid, cid, run) {
   try { ReadingPlanStore.noteRead(bid, cid, undefined, { run }); }
   catch (e) { console.warn('reading-plan tick failed', e); }
   HistoryStore.finish(bid, cid);
+}
+
+/** A finished or unmarked item keeps no partial-read frontier. Never throws into the read path. @param {string} key */
+function dropFrontier(key) {
+  if (typeof ReadingStatsStore === 'undefined' || !ReadingStatsStore) return;
+  try { ReadingStatsStore.clearProgress(key); }
+  catch (e) { console.warn('reading-stats frontier clear failed', e); }
 }
 
 /**
@@ -219,13 +227,11 @@ export function useReadProgress({ savedReadItems, markAsReadEnabled }) {
       catch (e) { console.warn('reading-streak record failed', e); }
     } else if (!prev) {
       claimedRef.current.add(key);
+      window.__readClaimed = key;   // the read tracker writes no frontier over it on this visit
       setReadItems((p) => ({ ...p, [key]: 1 }));
       // A manual "read" claim supersedes any partial-read resume marker.
       // Without this, the index could show both a check and "60% left".
-      if (typeof ReadingStatsStore !== 'undefined' && ReadingStatsStore) {
-        try { ReadingStatsStore.clearProgress(key); }
-        catch (e) { console.warn('reading-stats frontier clear failed', e); }
-      }
+      dropFrontier(key);
     }
   };
 
@@ -247,14 +253,13 @@ export function useReadProgress({ savedReadItems, markAsReadEnabled }) {
   React.useEffect(() => {
     const credit = (key) => {
       claimedRef.current.delete(key);
+      // Only the page on the screen: a recording of something else ending took the claim from a page marked by hand.
+      if (window.__readTrackerMeta && window.__readTrackerMeta.key === key) window.__readClaimed = key;
       setReadItems((p) => ({ ...p, [key]: (Number(p[key]) || 0) + 1 }));
       // A full listen finishes the item, so a partial-read frontier left from an
       // earlier visit is stale: without this the index and History kept
       // showing "93% read" beside a check (n359).
-      if (typeof ReadingStatsStore !== 'undefined' && ReadingStatsStore) {
-        try { ReadingStatsStore.clearProgress(key); }
-        catch (e) { console.warn('reading-stats frontier clear failed', e); }
-      }
+      dropFrontier(key);
       // A full listen is as strong a "was here today" signal as a
       // completed read — keep the streak coherent with it.
       try { ReadingStreakStore.recordReadingDay(Date.now()); }
@@ -297,16 +302,15 @@ export function useReadProgress({ savedReadItems, markAsReadEnabled }) {
   const unmarkRead = (bid, cid) => {
     const key = getReadKey(bid, cid);
     claimedRef.current.delete(key);
+    window.__readClaimed = null;
+    HistoryStore.finish(bid, cid, false);   // and Continue stays on the page
     setReadItems((prev) => { const next = { ...prev }; delete next[key]; return next; });
     // Symmetric with markRead's manual claim, which clears the frontier:
     // "I haven't read this" must not leave a stale partial-read record
     // behind for the same key. Every other reset path (clearAllProgress,
     // clearReadForBook, a verified completion) already clears one; this
     // was the single hole.
-    if (typeof ReadingStatsStore !== 'undefined' && ReadingStatsStore) {
-      try { ReadingStatsStore.clearProgress(key); }
-      catch (e) { console.warn('reading-stats frontier clear failed', e); }
-    }
+    dropFrontier(key);
   };
 
   // Both clears arm StateStore's progress-wipe guard first (store-merge.js):

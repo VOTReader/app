@@ -58,11 +58,13 @@ describe('openSharedPassage', () => {
     expect(web).toHaveBeenLastCalledWith({ verse: { bookId: 'john', chapter: 3, verse: 16 } });
     await go('&web=chapter&fbclid=x', { __openScriptureWeb: web });
     expect(web).toHaveBeenLastCalledWith({ book: 'john', chapter: 3 });
+    await go('&web=verses:3', { __openScriptureWeb: web });
+    expect(web, 'a passage: from that verse on').toHaveBeenLastCalledWith({ verse: { bookId: 'john', chapter: 3, verse: 16, verseEnd: 18 } });
     expect(nav).not.toHaveBeenCalled();
     await go('&web=verse', {});
     await go('', { __openScriptureWeb: web });
     expect(nav).toHaveBeenCalledTimes(2);
-    expect(web).toHaveBeenCalledTimes(2);
+    expect(web).toHaveBeenCalledTimes(3);
   });
 
   it('ignores a verse in a book or chapter the Bible does not have', async () => {
@@ -171,6 +173,35 @@ describe('openSharedPassage', () => {
     await flush();
     expect(nav).not.toHaveBeenCalled();
     expect(toasts[1]).toMatch(/^Couldn’t load these words\./);
+  });
+
+  it('and so when it is the studies that did not come: the link may well be whole, and Try again opens it', async () => {
+    const nav = vi.fn(), o = cover();
+    let comes = false;
+    /** @type {any} */ (globalThis).findEntryContext = (id) => (comes && id === 'lamb-of-god-ch1'
+      ? { kind: 'study-letter', screen: 'bible-study-chapter', collection: 'The Lamb of God', title: 'One', studyId: 'lamb-of-god', studyChapterId: id } : null);
+    const { win } = winOf('?p=letter%3Alamb-of-god-ch1%3A3', null, { __votOpening: o, __loadVotCorpus: () => Promise.resolve(), loadBibleStudies: () => Promise.resolve(comes) });
+    openSharedPassage(win, nav);
+    await flush();
+    expect(o.el.textContent).toBe('Couldn’t load these words. Check your connection.Try again');
+    comes = true;
+    o.el.querySelector('button').click();
+    await flush();
+    expect(nav).toHaveBeenCalledTimes(1);
+    expect(nav.mock.calls[0][0]).toMatchObject({ screen: 'bible-study-chapter', key: 'letter:lamb-of-god-ch1:3' });
+  });
+
+  it('and where they do not come the second time either, the page has a way into the app', async () => {
+    const nav = vi.fn(), o = cover();
+    /** @type {any} */ (globalThis).findEntryContext = () => null;
+    const { win } = winOf('?p=letter%3Alamb-of-god-ch1%3A3', null, { __votOpening: o, __loadVotCorpus: () => Promise.resolve(), loadBibleStudies: () => Promise.resolve(false) });
+    openSharedPassage(win, nav);
+    await flush();
+    o.el.querySelector('button').click();
+    await flush();
+    expect(o.el.textContent).toBe('Couldn’t load these words. Check your connection.Open VOTReader');
+    o.el.querySelector('button').click();
+    expect([o.el, nav.mock.calls.length]).toEqual([null, 0]);
   });
 
   /* The page index.html lays over the app for a link (utils/opening.js). */

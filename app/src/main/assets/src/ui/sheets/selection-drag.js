@@ -285,6 +285,12 @@ let _shifted = null;
     the finger may still be on the handle: see onSelectionChange. @param {Element} col @param {number} by */
 export function columnShifted(col, by) { if (_shifted) _shifted(col, by); }
 
+/** @type {(() => void) | null} */
+let _chosen = null;
+/** The page itself just set the selection, with one end left where it was (the sheet's + adds a verse): no handle was
+    dragged. Taken for a drag, it left the sheet deaf to a second press for LEASE_MS. */
+export function chosenByPage() { if (_chosen) _chosen(); }
+
 /**
  * Start the selection drag guard on `doc`. Returns stop().
  * @param {{ doc?: Document, now?: () => number, frame?: (cb: FrameRequestCallback) => number, cancelFrame?: (id: number) => void, apple?: boolean }} [deps]
@@ -679,6 +685,11 @@ export function startSelectionDrag(deps = {}) {
   const onKey = () => { keyAt = now(); };
   _shifted = (c, by) => { shift = apple && pointer !== 'mouse' && finger.at > -Infinity ? { col: c, by, y: finger.y } : null; };
 
+  _chosen = () => {
+    const sel = win.getSelection();
+    if (sel && sel.anchorNode && sel.focusNode) mine = { a: { node: sel.anchorNode, offset: sel.anchorOffset }, f: { node: sel.focusNode, offset: sel.focusOffset } };
+  };
+
   doc.addEventListener('selectionchange', onSelectionChange);
   doc.addEventListener('scroll', onScroll, { capture: true, passive: true });
   doc.addEventListener('contextmenu', onContextMenu, true);
@@ -692,6 +703,7 @@ export function startSelectionDrag(deps = {}) {
   return () => {
     endDrag();
     _shifted = null;
+    _chosen = null;
     doc.removeEventListener('selectionchange', onSelectionChange);
     doc.removeEventListener('scroll', onScroll, true);
     doc.removeEventListener('contextmenu', onContextMenu, true);

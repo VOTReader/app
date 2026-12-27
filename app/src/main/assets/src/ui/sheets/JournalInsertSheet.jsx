@@ -198,7 +198,7 @@ export function JournalInsertSheet(props) {
     var entries = JournalStore.all().filter(function(e) { return e.id !== excludeJournalId; });
     var name = function(e) { return said(function() { return JournalHelpers.entryDisplayTitle(e); }); };
     var preview = function(e, most) { return said(function() { return JournalHelpers.previewText(e, most); }); };
-    return found(filterByText(entries, function(e) { return name(e) + ' ' + preview(e, 400) + ' ' + (e.tags || []).join(' '); }).map(function(e) {
+    return found(filterByText(entries, function(e) { return name(e) + ' ' + said(function() { return JournalHelpers.searchText(e); }); }).map(function(e) {
       var words = preview(e, 80);
       return pick(e.id, name(e) || 'Untitled', said(function() { return JournalHelpers.shortDate(e.created); }) + (words ? ' · ' + words : ''), function() { chooseJournal(e); });
     }), entries.length, 'No other journal entries yet.');
@@ -221,7 +221,9 @@ export function JournalInsertSheet(props) {
         </div>
         <div className="jrn-ins-label">Or one part of it</div>
         {picks((fresh.blocks || []).filter(JournalHelpers.isEmbeddableBlock).map(function(b) {
-          return pick(b.id, b.type === 'image' ? 'Photo' : b.type === 'audio' ? 'Voice note' : 'Words', JournalHelpers.describeBlock(b), function() { chooseEntryBlock(fresh, b); });
+          var what = b.type === 'image' ? 'Photo' : b.type === 'audio' ? 'Voice note' : '';
+          var more = what ? [b.duration && JournalHelpers.formatDuration(b.duration), b.caption].filter(Boolean).join(' \xB7 ') : JournalHelpers.describeBlock(b);
+          return pick(b.id, what || 'Words', more, function() { chooseEntryBlock(fresh, b); });
         }), 'This entry has nothing in it yet.')}
       </>
     );

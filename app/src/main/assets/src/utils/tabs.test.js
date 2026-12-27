@@ -64,6 +64,20 @@ describe('tabContentKey', () => {
       expect(tabContentKey({ screen: 'bible-ch', bookId: 'john', chapterNum: 1, searchQuery: 'grace', audioColKey: 'v2', journalEntryId: 'j1' })).toBe(plain);
       expect(plain).toBe('bible-ch|john|1|||||');
     });
+    it('nor does the page the tab was on before: Home from a letter, a study or the Garden is Home', () => {
+      const home = tabContentKey({ screen: 'home', gardenPage: 1 });
+      expect(home).toBe('home|||||||1');               // as its picture was kept until now
+      expect(tabContentKey({ screen: 'home', letterId: 'chosen-by-god', studyId: 'purity', studyChapterId: 'ch1', genreId: 'law', bookId: 'john', chapterNum: 3, gardenPage: 9 })).toBe(home);
+      const letter = tabContentKey({ screen: 'vot-letter', letterId: 'the-wide-path' });
+      expect(tabContentKey({ screen: 'vot-letter', letterId: 'the-wide-path', bookId: 'john', chapterNum: 3 })).toBe(letter);
+      expect(letter).not.toBe(tabContentKey({ screen: 'vot-letter', letterId: 'chosen-by-god' }));
+    });
+    it('and each page keyed by a field of its own stays apart by it', () => {
+      for (const [screen, field, a, b] of /** @type {[string, string, any, any][]} */ ([
+        ['bible-idx', 'bookId', 'john', 'mark'], ['matthew-ch', 'chapterNum', 5, 6], ['bible-study-index', 'studyId', 'purity', 'matthew-5'],
+        ['bible-study-chapter', 'studyChapterId', 'b1', 'b2'], ['answers-group', 'letterId', '1', '2'], ['garden-view', 'gardenPage', 8, 9],
+      ])) expect(tabContentKey({ screen, [field]: a }), screen).not.toBe(tabContentKey({ screen, [field]: b }));
+    });
     it('collection tabs on different collections stay apart', () => {
       expect(tabContentKey({ screen: 'audio-library-collection', audioColKey: 'v2' }))
         .not.toBe(tabContentKey({ screen: 'audio-library-collection', audioColKey: 'study:matthew' }));
@@ -85,6 +99,29 @@ describe('tabContentKey', () => {
     it('journal tabs on different entries stay apart', () => {
       expect(tabContentKey({ screen: 'journal-viewer', journalEntryId: 'j1' }))
         .not.toBe(tabContentKey({ screen: 'journal-viewer', journalEntryId: 'j2' }));
+    });
+    it('the Bible\'s first page in a tab from before 12-22, opened at one Testament, is another page than the other\'s', () => {
+      const at = (/** @type {any} */ genreId) => tabContentKey({ screen: 'scriptures-home', genreId });
+      expect(at('gospels')).not.toBe(at('law'));
+      expect(at(null)).toBe('scriptures-home|||||||');
+    });
+    it('Reading plans: two plans stay apart, and its first page keys as before', () => {
+      const at = (/** @type {any[]} */ ...stack) => tabContentKey({ screen: 'reading-plans', plansAt: { stack: [{ v: 'home' }, ...stack] } });
+      expect(at({ v: 'plan', id: 'r1' })).not.toBe(at({ v: 'plan', id: 'r2' }));
+      expect(at({ v: 'plan', id: 'r1' })).toBe(at({ v: 'list' }, { v: 'plan', id: 'r1' }));
+      expect(at()).toBe('reading-plans|||||||');
+    });
+    it('Reading plans: its first page is the one plan running, as the screen shows it', () => {
+      const at = (/** @type {any[]} */ ...stack) => tabContentKey({ screen: 'reading-plans', plansAt: { stack: [{ v: 'home' }, ...stack] } });
+      const g = /** @type {any} */ (globalThis), was = g.ReadingPlanStore; let runs = [{ id: 'r1' }];
+      g.ReadingPlanStore = { get: () => null, active: () => runs };
+      try {
+        expect(at()).toBe(at({ v: 'plan', id: 'r1' }));
+        expect(tabContentKey({ screen: 'reading-plans' })).toBe(at());
+        runs = [{ id: 'r1' }, { id: 'r2' }];
+        expect(at()).toBe(at({ v: 'list' }));
+        expect(at()).not.toBe(at({ v: 'plan', id: 'r1' }));
+      } finally { g.ReadingPlanStore = was; }
     });
     it('never holds a newline (use-thumbnails joins the live keys with one)', () => {
       expect(tabContentKey({ screen: 'search', searchQuery: 'grace\nmercy' })).not.toMatch(/[\r\n]/);
@@ -190,7 +227,7 @@ describe('describeTab', () => {
       expect(describeTab({ screen: 'journal-editor' })).toEqual({ title: 'Journal entry', subtitle: 'Editing · Journal', resolved: true });
       expect(describeTab({ screen: 'notes-index' })).toEqual({ title: 'Notes', subtitle: 'What you wrote as you read', resolved: true });
       expect(describeTab({ screen: 'links-index' })).toEqual({ title: 'Links', subtitle: 'Passages you joined', resolved: true });
-      expect(describeTab({ screen: 'bookmarks-index' })).toEqual({ title: 'Bookmarks', subtitle: 'Places you marked', resolved: true });
+      expect(describeTab({ screen: 'bookmarks-index' })).toEqual({ title: 'Bookmarks', subtitle: 'Letters and chapters you marked', resolved: true });
       expect(describeTab({ screen: 'highlights-index' })).toEqual({ title: 'Highlights', subtitle: 'The words you marked', resolved: true });
       expect(describeTab({ screen: 'library' })).toEqual({ title: 'Yours', subtitle: 'What you wrote and marked', resolved: true });
       expect(describeTab({ screen: 'my-progress' })).toEqual({ title: 'Progress', subtitle: 'How far you are', resolved: true });

@@ -72,6 +72,8 @@ function _of(tab) {
   const kept = (Array.isArray(at.kept) ? at.kept : []).map((/** @type {any} */ k) => ({ key: String((k && k.key) || ''), top: Number(k && k.top) || 0, open: { ...(k && k.open) } }));
   return { stack: at.stack.slice(), kept, draft: at.draft || null, visit: Number(at.visit) || 0 };
 }
+/** The page a view stands for: the bottom one is whatever helps most (the header). @param {any} view @param {{ id: string }[]} running @returns {any} */
+export const planPageOf = (view, running) => (view.v !== 'home' ? view : running.length === 1 ? { v: 'plan', id: running[0].id } : { v: running.length ? 'list' : 'start' });
 /** Has the reader left Reading plans for good: does no Back of this tab lead there any more? Opened from a screen a visit
  *  starts from it begins at the bottom, whatever led there before. @param {any} tab */
 export function plansLeft(tab) {

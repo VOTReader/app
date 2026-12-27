@@ -334,17 +334,11 @@ async function runTheme(theme) {
   if (want('tour')) await step('tour', async () => {
     await tab('Read'); await tap('^quick settings$'); await tap('^settings$');   // GEAR1: the gear opens Quick settings
     await tap('^show me around'); await sleep(1200); await stop('tour');
-    // the stops after the first card (LIGHT2): the primary button walks on; a stop that waits on its target is pressed for it
-    const primary = () => ev(() => { const b = document.querySelector('.tour-card .tour-btn.primary'); if (!b) return null; const t = b.textContent.trim(); b.click(); return t; });
+    // the stops after the first card (LIGHT2)
     for (let k = 2; k <= 16; k++) {
-      const before = await ev(() => { const e = document.querySelector('.tour-card'); return e ? e.textContent.slice(0, 80) : null; });
-      if (!before) break;
-      const pressed = await primary(); await sleep(1200);
-      let after = await ev(() => { const e = document.querySelector('.tour-card'); return e ? e.textContent.slice(0, 80) : null; });
-      if (after && after === before) { await ev(() => { try { window.TourController && window.TourController.targetPressed(); } catch (_e) { /* */ } }); await sleep(1200); after = await ev(() => { const e = document.querySelector('.tour-card'); return e ? e.textContent.slice(0, 80) : null; }); }
-      if (!after) break;
+      await ev(() => { const b = document.querySelector('.tour-card .tour-btn.primary'); if (b) b.click(); }); await sleep(1200);
+      if (!await ev(() => !!document.querySelector('.tour-card'))) break;
       await stop(`tour-${k}`);
-      if (pressed && /^(done|finish|end)/i.test(pressed)) break;
     }
     await esc(2); await ev(() => { const b = [...document.querySelectorAll('button')].find((x) => /^(end|stop|close|skip|done)/i.test((x.getAttribute('aria-label') || x.textContent).trim())); if (b) b.click(); });
   });
@@ -487,7 +481,7 @@ async function runTheme(theme) {
       await typeIn('input[type="search"], input', 'John 15'); await sleep(2000); await tap('john 15new testament'); await sleep(1500);
       await tap('^select verse 5$'); await tap('^link to john 15'); await sleep(900); await tap('^done$');
     });
-    await soft('bookmark', async () => { await ev(() => { if (window.__hideSelectionToolbar) window.__hideSelectionToolbar(); getSelection().removeAllRanges(); }); await tap('^bookmark this place'); await sleep(900); /* bookmarks 2 (bc436b8b9): the top-bar bookmark saves on the tap, no sheet */ });
+    await soft('bookmark', async () => { await ev(() => { if (window.__hideSelectionToolbar) window.__hideSelectionToolbar(); getSelection().removeAllRanges(); }); await tap('^bookmark$'); await sleep(900); /* bookmarks 2 (bc436b8b9): the top-bar bookmark saves on the tap, no sheet */ });
     // every colour in every mark style, as rows the Highlights list draws (copies of the real highlight's place)
     await ev(() => {
       const AS = window.AnnotationStore; if (!AS) return;

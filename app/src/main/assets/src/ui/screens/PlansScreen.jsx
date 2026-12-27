@@ -17,7 +17,7 @@ import { changeContents } from '../../utils/plan-edit.js';
 import { usePlans, useNow, saveRun } from '../../utils/plan-runs.js';
 import { planStore } from '../../utils/plan-mode.js';
 import { useRouteSubpage } from '../../hooks/use-route-focus.js';
-import { usePlanNav, planNavMounted, pushPlanView, popPlanView, resetPlanViews, planNavGone, keptHere, keepTop, keptDraft, keepDraft } from '../../utils/plan-nav.js';
+import { usePlanNav, planNavMounted, planPageOf, pushPlanView, popPlanView, resetPlanViews, planNavGone, keptHere, keepTop, keptDraft, keepDraft } from '../../utils/plan-nav.js';
 import { announcePlaced } from '../../utils/scroll-place.js';
 import { picksOfRun, picksName, picksTracks, picksWhole } from '../../data/plan-builder.js';
 import { runName } from '../../data/plan-catalog.js';
@@ -51,7 +51,7 @@ export function PlansScreen({ onBack, backLabel = 'Yours', isRead, over = false 
   const [asked] = React.useState({ draft, picks });
   React.useEffect(() => { if (draft !== asked.draft || picks !== asked.picks) keepDraft({ draft, picks }); }, [draft, picks, asked]);
   const store = planStore();
-  const shown = (/** @type {any} */ x) => (x.v !== 'home' ? x : running.length === 1 ? { v: 'plan', id: running[0].id } : running.length ? { v: 'list' } : { v: 'start' });
+  const shown = (/** @type {any} */ x) => planPageOf(x, running);
   let view = /** @type {any} */ (shown(stack[stack.length - 1]));
   const run = /** @type {PlanRun | null} */ (view.id && store ? store.get(view.id) : null);
   if (view.id && !run) view = { v: 'list' };   // a plan removed meanwhile (another tab, a restore)

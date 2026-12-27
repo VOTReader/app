@@ -23,7 +23,7 @@ const NB = (s) => s.replace(/\u00a0/g, ' ');
 /* AnnotationStore / NoteStore as the screens read them: all(), get(), subscribe(), getVersion(). */
 function stores(marks, notes = {}) {
   let v = 1; const subs = new Set();
-  const ann = { all: () => marks, subscribe: (cb) => { subs.add(cb); return () => subs.delete(cb); }, getVersion: () => v };
+  const ann = { all: () => marks, getByGroup: (g) => Object.keys(marks).flatMap((key) => marks[key].filter((a) => a.groupId === g).map((a) => ({ key, ann: a }))), subscribe: (cb) => { subs.add(cb); return () => subs.delete(cb); }, getVersion: () => v };
   const ns = { get: (g) => (notes[g] ? { body: notes[g] } : null), subscribe: (cb) => { subs.add(cb); return () => subs.delete(cb); }, getVersion: () => v };
   window.AnnotationStore = ann; window.NoteStore = ns;
   return { set(next) { marks = next; v++; subs.forEach((cb) => cb()); } };
@@ -64,12 +64,22 @@ describe('Saved answers (O5)', () => {
     expect(NB(hits[1].querySelector('.ans-hit-src:last-child').textContent)).toBe('“You Shall Not Desecrate the Sabbath” · Volume 3 · 3/29/06');
     expect(document.body.textContent).not.toContain('a letter, not Answers');
     fireEvent.click(hits[1]);
-    const sabbath = ANSWERS.find((e) => e.id === 'god-speaks-about-the-sabbath');
-    expect(onOpenTopic).toHaveBeenCalledWith('god-speaks-about-the-sabbath', sabbath.paragraphs[2].text, 'Saved answers', null, null, 2);
+    // the marked words themselves: a paragraph can be taller than the screen, and the mark is what he came for
+    expect(onOpenTopic).toHaveBeenCalledWith('god-speaks-about-the-sabbath', '“Thus says The Lord', 'Saved answers', null, null, 2, 'g1');
+    // a mark that runs on into the next paragraph: its words in the first, the only ones the landing finds there
+    cleanup();
+    stores({ 'wtlb:there-is-no-other:5': [mark('g3', 40, 'at the end.')], 'wtlb:there-is-no-other:6': [mark('g3', 0, 'And so on')] });
+    render(<AnswersSaved {...nav} entries={ANSWERS} onOpenTopic={onOpenTopic} />);
+    expect(document.querySelector('.ans-hit-snip').textContent).toBe('“at the end. And so on”');
+    fireEvent.click(document.querySelector('.ans-hit'));
+    expect(onOpenTopic).toHaveBeenLastCalledWith('there-is-no-other', 'at the end.', 'Saved answers', null, null, 5, 'g3');
+    cleanup();
+    stores(MARKS, { n1: 'Read this again on the Sabbath.' });
+    render(<AnswersSaved {...nav} entries={ANSWERS} onOpenTopic={onOpenTopic} />);
     // WA2 (a-saved): each row has a menu that opens the same place
     fireEvent.click(screen.getAllByRole('button', { name: /^Highlight options/ })[2]);
     fireEvent.click(screen.getByText('Open in the answer'));
-    expect(onOpenTopic).toHaveBeenLastCalledWith('god-speaks-about-the-sabbath', expect.anything(), 'Saved answers', null, null, expect.any(Number));
+    expect(onOpenTopic).toHaveBeenLastCalledWith('god-speaks-about-the-sabbath', expect.anything(), 'Saved answers', null, null, expect.any(Number), expect.any(String));
   });
 
   /* REFUTE 3 (ruling 2026-12-15: nothing a reader made is hidden by the address stage). A mark whose key names a
@@ -99,13 +109,32 @@ describe('Saved answers (O5)', () => {
     expect(hits.map((h) => h.querySelector('.ans-hit-snip').textContent))
       .toEqual(['“the first kept words”', '“there is no other”', '“an older paragraph”', '“words of a paragraph since cut”']);
     fireEvent.click(hits[1]);
-    expect(onOpenTopic).toHaveBeenLastCalledWith('there-is-no-other', real.paragraphs[5].text, 'Saved answers', null, null, 6);
+    expect(onOpenTopic).toHaveBeenLastCalledWith('there-is-no-other', 'there is no other', 'Saved answers', null, null, 6, 'kept5');
     fireEvent.click(hits[2]);
-    expect(onOpenTopic).toHaveBeenLastCalledWith('there-is-no-other', null, 'Saved answers', null, null, expect.any(Number));
+    expect(onOpenTopic).toHaveBeenLastCalledWith('there-is-no-other', null, 'Saved answers', null, null, expect.any(Number), expect.any(String));
     fireEvent.click(screen.getAllByRole('button', { name: /^Highlight options/ })[3]);
     fireEvent.click(screen.getByText('Remove'));
     fireEvent.click(within(screen.getByText('Remove this highlight?').closest('[role="dialog"]') || document.body).getAllByRole('button', { name: 'Remove' }).pop());
     expect(removeGroup).toHaveBeenCalledWith('gone2');
+  });
+
+  it('knows a note by its words, not by its mark\'s kind: shows it, says it goes too, and Undo brings both back', () => {
+    // a note rides on a plain highlight now (SelectionToolbar): it was listed without its words, and Remove left it without its place
+    const marks = { 'wtlb:there-is-no-other:5': [mark('g2', 0, 'there is no other')] };
+    const s = stores(marks, { g2: 'My own thought.' });
+    window.NoteStore.remove = vi.fn(); window.NoteStore.restore = vi.fn(); window.AnnotationStore.add = vi.fn();
+    window.AnnotationStore.removeGroup = vi.fn(() => s.set({}));
+    render(<AnswersSaved {...nav} entries={ANSWERS} onOpenTopic={noop} />);
+    expect(NB(document.querySelector('.ans-saved-note').textContent)).toMatch(/^1 note in 1 topic/);
+    expect(document.querySelector('.ans-hit-note').textContent).toBe('My own thought.');
+    fireEvent.click(screen.getByRole('button', { name: /^Highlight options/ }));
+    fireEvent.click(screen.getByText('Remove'));
+    expect(document.body.textContent).toContain('Its note is deleted too.');
+    fireEvent.click(screen.getAllByRole('button', { name: 'Remove' }).pop());
+    expect(window.NoteStore.remove).toHaveBeenCalledWith('g2');
+    fireEvent.click(document.querySelector('#vot-toast-mark-removed button'));
+    expect(window.AnnotationStore.add).toHaveBeenCalledWith('wtlb:there-is-no-other:5', marks['wtlb:there-is-no-other:5'][0]);
+    expect(window.NoteStore.restore).toHaveBeenCalledWith('g2', { body: 'My own thought.' });
   });
 
   /* Fix list 7: Copy the words dropped the copy's answer (no 'Copied') and wrapped words that already open on a

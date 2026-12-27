@@ -48,7 +48,7 @@ export function latestMade() {
   return {
     notes: note ? said(named(noteSourceLabel(note), (note.keys || [])[0]), stamp(note)) : null,
     highlights: mark ? said(named(_bookmarkSourceLabel(markKey) + studyTag(markKey), markKey), made(mark)) : null,
-    bookmarks: bkm ? said(psalmName(bkm.label).trim() || named(_bookmarkSourceLabel(bkm.hlKey), bkm.hlKey), stamp(bkm)) : null,
+    bookmarks: bkm ? said(psalmName(bkm.label), stamp(bkm)) : null,
     journal: entry ? said(entryTitle || 'Untitled', made(entry)) : null,
     links: link && ends[0] && ends[1] ? said(ends.join(' and '), stamp(link)) : null,
   };

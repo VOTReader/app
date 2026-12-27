@@ -14,6 +14,8 @@ import { SONGS_SCREEN, decodeSongsRoute } from './songs-route.js';
 import { scrollKeyForTabWith } from './scroll-key.js';
 import { placesUnder } from './reading-list.js';
 import { chapterName } from './chapter-name.js';
+import { planPageOf } from './plan-nav.js';
+import { planStore } from './plan-mode.js';
 
 /**
  * The tab-state shape these helpers consume. Sourced from useTabs (P6k-A)
@@ -34,7 +36,8 @@ import { chapterName } from './chapter-name.js';
  *   searchQuery?: string | null,
  *   searchScope?: unknown,
  *   audioColKey?: string | null,
- *   journalEntryId?: string | null
+ *   journalEntryId?: string | null,
+ *   plansAt?: { stack?: any[] } | null
  * }} TabState
  */
 
@@ -162,7 +165,7 @@ export function describeTab(tab) {
   if (s === 'journal-editor') return { title: 'Journal entry', subtitle: 'Editing · Journal', resolved: true };
   if (s === 'notes-index') return { title: 'Notes', subtitle: 'What you wrote as you read', resolved: true };
   if (s === 'links-index') return { title: 'Links', subtitle: 'Passages you joined', resolved: true };
-  if (s === 'bookmarks-index') return { title: 'Bookmarks', subtitle: 'Places you marked', resolved: true };
+  if (s === 'bookmarks-index') return { title: 'Bookmarks', subtitle: 'Letters and chapters you marked', resolved: true };
   if (s === 'highlights-index') return { title: 'Highlights', subtitle: 'The words you marked', resolved: true };
   if (s === 'library') return { title: 'Yours', subtitle: 'What you wrote and marked', resolved: true };
   if (s === 'my-progress') return { title: 'Progress', subtitle: 'How far you are', resolved: true };
@@ -176,7 +179,7 @@ export function describeTab(tab) {
 /**
  * What a few screens show that the fixed key fields do not hold: the search
  * words and scope, the collection or Songs page in audioColKey, the journal
- * entry. Read only on the screen that shows it, so a value left over from
+ * entry, the page of Reading plans. Read only on the screen that shows it, so a value left over from
  * another screen never splits a real duplicate; '' when there is nothing, so
  * those tabs keep the key (and the stored thumbnail) they always had.
  *
@@ -202,8 +205,21 @@ function screenContentPart(tab, screen) {
     return top.k === 'hub' && !top.q && !top.st ? '' : JSON.stringify(top);
   }
   if (screen === 'journal-viewer' || screen === 'journal-editor') return tab.journalEntryId || '';
+  if (screen === 'reading-plans') {   // one screen with pages of its own (plan-nav.js): two plans are two pages, the start page adds nothing
+    const at = tab.plansAt && tab.plansAt.stack, plans = planStore();
+    const top = planPageOf((Array.isArray(at) && at[at.length - 1]) || { v: 'home' }, plans ? plans.active() : []);
+    return top.v === 'start' ? '' : JSON.stringify(top);
+  }
   return '';
 }
+
+// The fixed fields a screen shows; a letter's screen shows its letterId, every other one none of them.
+const CHAPTER = ['bookId', 'chapterNum'];
+/** @type {Record<string, string[]>} */
+const SHOWS = {
+  'bible-ch': CHAPTER, 'matthew-ch': CHAPTER, 'bible-idx': ['bookId'], 'matthew-idx': ['bookId'], 'scripture-genre': ['genreId'], 'scriptures-home': ['genreId'],
+  'bible-study-index': ['studyId'], 'bible-study-chapter': ['studyId', 'studyChapterId'], 'answers-group': ['letterId'], 'answers-subject': ['letterId'], 'garden-view': ['gardenPage'],
+};
 
 /**
  * Build the dedup key for a tab — used by `deduplicateTabs` to fold tabs
@@ -212,14 +228,18 @@ function screenContentPart(tab, screen) {
  * Pipe-separated field concatenation; unset numerics serialize as empty
  * (`?? ''`), so chapter=0 ('0') and an unset chapter ('') stay distinct
  * (chapters are 1-indexed anyway). A screen whose content lives elsewhere appends it as a last
- * segment (screenContentPart), newlines folded to spaces.
+ * segment (screenContentPart), newlines folded to spaces. A field the screen does not show was left by the page
+ * before it (Home keeps the letter it was reached from) and stays out: two tabs on Home are the same page. Every tab
+ * has a Garden page from its start, the first; elsewhere the key goes on saying that one, so stored pictures match.
  *
  * @param {TabState} tab
  * @returns {string}
  */
 export function tabContentKey(tab) {
   const screen = tab.screen || 'home';
-  const base = `${screen}|${tab.bookId || ''}|${tab.chapterNum ?? ''}|${tab.letterId || ''}|${tab.studyId || ''}|${tab.studyChapterId || ''}|${tab.genreId || ''}|${tab.gardenPage ?? ''}`;
+  const shows = SHOWS[screen] || (typeof COL_BY_LETTER_SC !== 'undefined' && COL_BY_LETTER_SC.has(screen) ? ['letterId'] : []);
+  const of = (/** @type {string} */ f) => (shows.includes(f) ? /** @type {any} */ (tab)[f] ?? '' : f === 'gardenPage' && tab.gardenPage ? 1 : '');
+  const base = [screen, ...['bookId', 'chapterNum', 'letterId', 'studyId', 'studyChapterId', 'genreId', 'gardenPage'].map(of)].join('|');
   const part = screenContentPart(tab, screen).replace(/[\r\n]+/g, ' ') + (tab.listId ? tab.listId : '');
   return part ? `${base}|${part}` : base;
 }

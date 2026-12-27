@@ -123,7 +123,7 @@ export function NoteSheet({ groupId, startInEditMode, freshGroup, onClose, onOpe
   }
   const color = note.color || 'yellow';
   const anchor = noteAnchor(note, segs);
-  const truncatedAnchor = quotesKept(anchor.length > 220 ? cutAtWord(anchor, 220) + '…' : anchor);
+  const truncatedAnchor = quotesKept(anchor.length > 220 ? cutAtWord(anchor, 220) + '…' : anchor, segs.map((s) => s.key).join(' '));
 
   // A "fresh" note = opened straight into edit mode with no saved body yet.
   // Discarding one removes the NoteStore record; if this flow also CREATED
@@ -187,7 +187,7 @@ export function NoteSheet({ groupId, startInEditMode, freshGroup, onClose, onOpe
     AnnotationStore.recolorGroup(groupId, c);
     NoteStore.update(groupId, { color: c });
     // Whatever you last set a note to becomes the default for the next note.
-    if (typeof NoteDefaultStore !== 'undefined') NoteDefaultStore.set(curStyle, c);
+    NoteDefaultStore.set(curStyle, c);
     setShowColors(false);
   };
 
@@ -201,7 +201,7 @@ export function NoteSheet({ groupId, startInEditMode, freshGroup, onClose, onOpe
       AnnotationStore.recolorGroup(groupId, c);
       NoteStore.update(groupId, { color: c });
     }
-    if (typeof NoteDefaultStore !== 'undefined') NoteDefaultStore.set(style, c);
+    NoteDefaultStore.set(style, c);
   };
 
   // held4 #32 (Corbin 11-28, the hub's ruling): the delete offers the note alone (gold; its words stay highlighted)

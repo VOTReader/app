@@ -5,11 +5,15 @@ import ReactDOM from 'react-dom';
 import { HOLD_MS, TabSwitcher } from './TabSwitcher.jsx';
 import { useTabActions } from '../../hooks/use-tab-actions.js';
 import { setTabsOpen } from '../../utils/tab-switcher-state.js';
-import { keepPicture } from '../../utils/tab-pictures.js';
+import { keepPicture, pictureOf } from '../../utils/tab-pictures.js';
 import { _resetToasts } from '../../utils/toast.js';
 
 // The switcher reads its tabs' names from utils/tabs.js, whose real one needs the app's collections.
 vi.mock('../../utils/tabs.js', async (real) => ({ .../** @type {any} */ (await real()), tabContentKey: (/** @type {any} */ t) => t.id, tabLabel: (/** @type {any} */ t) => ({ title: 'Page ' + t.id.toLowerCase(), subtitle: '' }) }));
+
+/** The copy of the page on screen: none, or a test's own. */
+const live = vi.hoisted(() => ({ take: /** @type {() => any} */ (() => null) }));
+vi.mock('../../utils/page-picture.js', async (real) => ({ .../** @type {any} */ (await real()), takePicture: () => live.take() }));
 
 /** What is moving, ended by hand. @type {Array<{ el: Element, ms: number, end: () => void }>} */
 let moving = [];
@@ -50,7 +54,7 @@ beforeEach(() => {
 afterEach(() => {
   act(() => setTabsOpen(false)); cleanup(); _resetToasts();
   delete (/** @type {any} */ (Element.prototype).animate);
-  moving = []; frames = []; app = null; vi.unstubAllGlobals();
+  moving = []; frames = []; app = null; live.take = () => null; vi.unstubAllGlobals();
 });
 
 it('a card that leaves the screen keeps its picture; past a dozen of them the one drawn first gives it up', async () => {
@@ -69,23 +73,38 @@ it('a card that leaves the screen keeps its picture; past a dozen of them the on
   on('abcd'); expect(drawn()).toBe(ids);
 });
 
-it('a closed card that Undo brings back has its picture, and the pictures follow the width of their cards', async () => {
-  ['y', 'z'].forEach((id) => keepPicture({ id, screen: 'letter', letterId: id }, { w: 400, h: 900, html: '<p>words</p>' }, ''));
+it('a closed card that Undo brings back has its picture, and the pictures follow the number of tabs and the width of their cards', async () => {
+  ['y', 'z'].forEach((id) => keepPicture({ id, screen: 'letter', letterId: id }, { w: 400, h: 900, html: '<p>words <b class="tabs-nav-btn-count">7</b></p>' }, ''));
   /** @type {any} */ (ShadowRoot.prototype).adoptedStyleSheets = [{}];   // jsdom has none
   const wide = vi.spyOn(Element.prototype, 'clientWidth', 'get').mockImplementation(() => (document.querySelector('.tab-grid.is-one') ? 200 : 100));
   const shows = () => [...document.querySelectorAll('.tab-tile')].map((c) => {
     const host = /** @type {HTMLElement} */ (c.querySelector('.page-picture'));
-    return [/** @type {HTMLElement} */ (c).dataset.tab, !!(host.shadowRoot && host.shadowRoot.textContent), host.style.getPropertyValue('--pic-scale')].join(' ');
+    return [/** @type {HTMLElement} */ (c).dataset.tab, String(host.shadowRoot && host.shadowRoot.querySelector('.tabs-nav-btn-count')?.textContent), host.style.getPropertyValue('--pic-scale')].join(' ');
   });
   try {
     render(<Tabs ids="yz" />); act(() => setTabsOpen(true)); await settled(); await frame(); await frame();
-    expect(shows()).toEqual(['y true 0.25', 'z true 0.25']);
+    expect(shows()).toEqual(['y 2 0.25', 'z 2 0.25']);
     fireEvent.click(screen.getByRole('button', { name: 'Close Page z' }));
     await frame(goes); await frame(); await frame();
-    expect(shows()).toEqual(['y true 0.5']);
+    expect(shows()).toEqual(['y 1 0.5']);
     fireEvent.click(screen.getByText('Undo')); await frame(); await frame();
-    expect(shows()).toEqual(['y true 0.25', 'z true 0.25']);
+    expect(shows()).toEqual(['y 2 0.25', 'z 2 0.25']);
   } finally { wide.mockRestore(); delete (/** @type {any} */ (ShadowRoot.prototype)).adoptedStyleSheets; }
+});
+
+it('the phone turned with the tabs open: the page on screen is taken again at its new width, and not for a keyboard', async () => {
+  let wide = 390; let taken = 0;
+  const width = vi.spyOn(document.documentElement, 'clientWidth', 'get').mockImplementation(() => wide);
+  live.take = () => { taken++; return { w: wide, h: 800, html: '' }; };
+  const resized = async () => { act(() => { window.dispatchEvent(new Event('resize')); }); await act(async () => { await new Promise((r) => { setTimeout(r, 200); }); }); for (let i = 0; i < 4; i++) await frame(); };
+  try {
+    render(<Tabs ids="uv" />); act(() => setTabsOpen(true)); await settled();
+    const u = { id: 'u', screen: 'letter', letterId: 'u' };
+    expect(pictureOf(u).w).toBe(390);
+    await resized(); expect(taken).toBe(1);   // the same width: only its height changed
+    wide = 844; await resized();
+    expect(pictureOf(u).w).toBe(844);
+  } finally { width.mockRestore(); }
 });
 
 it('two tabs on the same page: their buttons say which', async () => {

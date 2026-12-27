@@ -13,13 +13,14 @@
    - isTextKind
    - _bookmarkSourceLabel
    - _bookmarkSourceEndpoint
+   - _bookmarkWords (the name and the words of a page's bookmark, for BookmarkStore)
    - _bookmarkSourcePlace (W2, the UI pass: where it is, for a row's meta line)
    =================================================================== */
 
 import { itemNumber } from './item-noun.js';
 import { chapterName } from './chapter-name.js';
 import { placeName } from './reading-order.js';
-import { sharedIdOf } from './hl-keys.js';
+import { pageKeyOf, sharedIdOf } from './hl-keys.js';
 import { BIBLE_BOOKS } from '../data/canon-books.js';
 
 /**
@@ -41,9 +42,9 @@ export const isTextKind = (kind) => /^(letter|wtlb|blessed|holy-days)$/.test(kin
 /** 'the-wide-path' → 'The Wide Path': an id of no book or letter the app holds, for a reader. @param {string} id */
 const _named = (id) => id.split('-').map((s) => s.charAt(0).toUpperCase() + s.slice(1)).join(' ');
 
-/** What the reader's own lists put behind a verse of the study Bible, whose words are not the Bible page's: "Matthew 5:8
+/** What the reader's own lists put behind a verse or a chapter of the study Bible, whose words are not the Bible page's: "Matthew 5:8
  *  (Study Bible)". No part of the label below: Copy and Share add the edition themselves (passage-copy.js). @param {string} hlKey */
-export const studyTag = (hlKey) => (/^study:[^:]+:\d+$/.test(hlKey) ? ' (Study Bible)' : '');
+export const studyTag = (hlKey) => (/^study:[^:]+(:\d+)?$/.test(hlKey) ? ' (Study Bible)' : '');
 
 /* ── Source label for a bookmark ─────────────────────────────── */
 export function _bookmarkSourceLabel(hlKey) {
@@ -65,7 +66,7 @@ export function _bookmarkSourceLabel(hlKey) {
     var bookName = m ? (m[1].charAt(0).toUpperCase() + m[1].slice(1)) : raw;
     var chapNum = m ? m[2] : '';
     var vs = parts[2] || '';
-    if (!vs) return bookName;
+    if (!vs) return m ? chapterName(bookName, chapNum) : bookName;
     // n6-11: a study note's key carries a suffix ("12-s0", "panel-s0");
     // the label names the verse (or the chapter) and says what it is.
     var vm = vs.match(/^(\d+)(.*)$/);
@@ -94,6 +95,49 @@ export function _bookmarkSourceLabel(hlKey) {
   }
 
   return hlKey;
+}
+
+/** @param {any} s */
+const _line = (s) => String(s || '').replace(/\s+/g, ' ').trim();
+
+/**
+ * What a record's label says beyond its page: a name, or words that may be the text's own. The app wrote a label itself:
+ * the page's title, or the words of the line the bookmark was made on (117 of them and '...' at most), and the reader
+ * could change it. Its words are no name and are left out. Where it cannot be told (the line was not kept before
+ * 2026-10-13, and one or two words brought their sentence along) they are shown, beneath the title.
+ * @param {any} b @param {string} title
+ * @returns {{ name?: string, words?: string }}
+ */
+function _said(b, title) {
+  const label = _line(b.label), text = _line(b.text), range = /:(\d+)-(\d+)$/.exec(b.hlKey), size = label.length;
+  if (!label || (size === 120 && label.endsWith('...')) || (range && label === text)) return {};
+  const own = title.toLowerCase();
+  if ([own, own.replace('psalm ', 'psalms '), own + ' (study)', 'bookmark', 'chapter bookmark', 'letter bookmark', 'bookmark in ' + own].includes(label.toLowerCase())) return {};
+  const spare = range ? Number(range[2]) - Number(range[1]) - size : 0;
+  const quoted = text ? range && text.split(' ').length < 3 && label.includes(text)
+    : range ? size > 20 && spare >= 0 && spare < 8 : size > 60 && b.hlKey !== pageKeyOf(b.hlKey);
+  return quoted ? { words: label } : { name: label };
+}
+
+/**
+ * A page's bookmark in words, from every record an older version may have kept on the page (stores/bookmark-store.js): the
+ * names the reader gave them, or the page's title; what he wrote on them; and the lines and paragraphs they were made on,
+ * for opening the page there. Two in one paragraph are one place.
+ * @param {any[]} recs newest first @param {string} hlKey the page's
+ * @returns {{ label: string, thought: string, places: { key: string, text: string, name: string }[] }}
+ */
+export function _bookmarkWords(recs, hlKey) {
+  const title = _bookmarkSourceLabel(hlKey), said = recs.map((b) => _said(b, title));
+  /** @param {any[]} a @param {string} sep */
+  const once = (a, sep) => [...new Set(a.map((s) => String(s || '').trim()).filter(Boolean))].join(sep);
+  /** @type {Map<string, any>} */ const places = new Map();
+  recs.forEach((b, i) => {
+    const parts = b.hlKey.replace(/:\d+-\d+$/, '').split(':'), at = parts.join(':'), verse = /^(bible|study)$/.test(parts[0]) && parseInt(parts[parts[0] === 'bible' ? 3 : 2], 10);
+    if (parts.length < (parts[0] === 'bible' ? 4 : 3) || places.has(at)) return;
+    const words = _line(b.text || said[i].words || said[i].name).split(' ').slice(0, 8).join(' '), name = verse ? 'verse ' + verse : words && '“' + words + '”';
+    places.set(at, { key: b.hlKey, text: b.text || '', name: name && ![...places.values()].some((p) => p.name === name) ? name : 'place ' + (places.size + 1) });
+  });
+  return { label: once(said.map((s) => s.name), '\u00a0· ') || title, thought: once(said.map((s) => s.words).concat(recs.map((b) => b.thought)), '\n'), places: [...places.values()] };
 }
 
 /* ── Where a bookmark (or any hlKey) is, beyond its own name ─────────
@@ -137,7 +181,7 @@ export function _bookmarkSourceEndpoint(hlKey) {
   var kind = parts[0];
 
   if (kind === 'bible') {
-    return { type: 'bible', key: hlKey, bookId: parts[1], chapter: parseInt(parts[2] || '0', 10), verse: parseInt(parts[3] || '0', 10) };
+    return { type: 'bible', key: hlKey, bookId: parts[1], chapter: parseInt(parts[2] || '0', 10), verse: parts[3] ? parseInt(parts[3], 10) : null };
   }
   if (kind === 'study') {
     var m = (parts[1] || '').match(/^(.+)-(\d+)$/);

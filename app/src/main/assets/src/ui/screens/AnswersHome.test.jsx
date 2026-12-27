@@ -421,9 +421,20 @@ describe('AnswersHome — search (f06)', () => {
       fireEvent.change(field(), { target: { value: 'sabbath' } });
       expect(search).not.toHaveBeenCalled();
       expect(texts('.ans-results .ans-row-title')[0]).toBe('God Speaks About The Sabbath');
-      // ready: the title matches while the engine answers, then the engine's order
+      // ready now: the list he is about to tap stays as it is, though the field's blur draws the page again
       current = true;
+      const row = document.querySelector('.ans-results .ans-res');
+      fireEvent.focus(field());
+      fireEvent.blur(field());
       view.rerender(<AnswersHome {...base} />);
+      expect(search).not.toHaveBeenCalled();
+      expect(document.querySelector('.ans-results .ans-res')).toBe(row);
+      // Enter asks again: nothing is under his finger then
+      fireEvent.keyDown(field(), { key: 'Enter' });
+      expect(search.mock.calls.map((c) => c[0])).toEqual(['sabbath']);
+      search.mockClear();
+      // the next words: the title matches while the engine answers, then the engine's order
+      fireEvent.change(field(), { target: { value: 'is sunday' } });
       expect(search).toHaveBeenCalledTimes(1);
       fireEvent.change(field(), { target: { value: 'is sunday the sabbath' } });
       expect(search).toHaveBeenCalledTimes(2);
@@ -498,6 +509,21 @@ describe('AnswersHome — search (f06)', () => {
     expect(texts('.ans-recent .ans-row-title')).toEqual(['sabbath', 'holy days']);
     fireEvent.click(screen.getByText('Clear'));
     expect(localStorage.getItem('vot-answers-recent')).toBeNull();
+  });
+
+  it('×, Clear and a recent search keep the keyboard up without calling the finger off: Safari then sends no click', () => {
+    localStorage.setItem('vot-answers-recent', JSON.stringify(['sabbath']));
+    render(<AnswersHome {...base} />);
+    fireEvent.focus(field());
+    const held = (/** @type {Element} */ el) => {
+      expect(fireEvent.pointerDown(el)).toBe(true);
+      expect(fireEvent.mouseDown(el)).toBe(false);
+    };
+    held(screen.getByText('Clear'));
+    held(document.querySelector('.ans-recent .ans-row'));
+    fireEvent.click(document.querySelector('.ans-recent .ans-row'));
+    expect(field().value).toBe('sabbath');
+    held(screen.getByRole('button', { name: 'Clear search' }));
   });
 });
 
@@ -634,7 +660,7 @@ describe('AnswersShelf — a group of the site (f04, f04b)', () => {
     render(<AnswersShelf {...base} groupKey="other" />);
     expect(document.querySelector('.sty-hero .ui-eyebrow').textContent).toBe('Topics & Doctrines');
     expect(document.querySelector('h1').textContent).toBe('The Lord and His Word');
-    const rows = document.querySelectorAll('.ans-row');
+    const rows = document.querySelectorAll('.ans-box > .ans-row');   // each a card of its own, as in every list of Answers
     expect(rows.length).toBe(16);
     expect(rows[15].textContent).toContain('Not in the site’s menu');
   });
@@ -691,6 +717,29 @@ describe('AnswersMedia — Charts & videos (f13)', () => {
     expect(img.style.transform).toBe('');
     fireEvent.wheel(stage, { deltaY: -400, clientX: 0, clientY: 0 });
     expect(img.style.transform).toMatch(/scale\(2\.71/);
+  });
+  it('the chart follows the finger left of a pinch, and two quick drags are no double tap', () => {
+    render(<AnswersMedia {...base} />);
+    fireEvent.click(document.querySelector('.ans-thumb'));
+    const stage = screen.getByRole('dialog').querySelector('.ans-zoom');
+    const img = stage.querySelector('img');
+    for (const [k, v] of [['offsetWidth', 400], ['offsetHeight', 400]]) Object.defineProperty(img, k, { value: v, configurable: true });
+    const put = (type, id, x) => fireEvent[type](stage, { pointerId: id, clientX: x, clientY: 0 });
+    put('pointerDown', 1, 100); put('pointerDown', 2, 200);
+    put('pointerMove', 2, 300);
+    expect(img.style.transform).toContain('scale(2)');
+    put('pointerUp', 2, 300);
+    const x = () => Number(/translate\((-?[\d.]+)px/.exec(img.style.transform)[1]);
+    const from = x();
+    put('pointerMove', 1, 60);
+    expect(x()).toBe(from - 40);
+    put('pointerUp', 1, 60);
+    for (let k = 0; k < 2; k++) { put('pointerDown', 1, 100); put('pointerMove', 1, 60); put('pointerUp', 1, 60); }
+    expect(img.style.transform).toContain('scale(2)');
+    expect(x()).toBe(from - 120);
+    Object.defineProperty(img, 'offsetWidth', { value: 100 });   // the phone turned: the chart is smaller now
+    fireEvent(window, new Event('resize'));
+    expect(x()).toBe(-200);
   });
 });
 

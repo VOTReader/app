@@ -200,6 +200,7 @@ export function AboutSheet({ site, onOpenTopic, onClose }) {
 
 const MAX_ZOOM = 5;
 const DOUBLE_TAP_ZOOM = 2.5;
+const TAP_SLOP = 8;
 
 /**
  * O4: a chart in a tall sheet. Pinch and pan live on the stage only (the page's own pinch stays
@@ -240,13 +241,15 @@ export function ChartViewer({ chart, onClose }) {
       apply();
       if (ns > 1) setZoomed(true);
     };
+    /** A finger that moves the chart from here. @param {{ x: number, y: number }} p */
+    const panFrom = (p) => { pan = { x: p.x, y: p.y, vx: view.current.x, vy: view.current.y }; };
     const onDown = (/** @type {PointerEvent} */ e) => {
       try { stage.setPointerCapture(e.pointerId); } catch (_e) { /* best-effort */ }
       pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
       if (pts.size === 2) {
         const [a, b] = [...pts.values()];
         pinch = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, s: view.current.s };
-        pan = null;
+        pan = null; lastTap = 0;
       } else if (pts.size === 1) {
         const now = Date.now();
         if (now - lastTap < 300) {
@@ -255,7 +258,7 @@ export function ChartViewer({ chart, onClose }) {
           return;
         }
         lastTap = now;
-        pan = { x: e.clientX, y: e.clientY, vx: view.current.x, vy: view.current.y };
+        panFrom({ x: e.clientX, y: e.clientY });
       }
     };
     const onMove = (/** @type {PointerEvent} */ e) => {
@@ -266,6 +269,7 @@ export function ChartViewer({ chart, onClose }) {
         const d = Math.hypot(a.x - b.x, a.y - b.y) || 1;
         zoomAt(pinch.s * (d / pinch.d), local({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }));
       } else if (pan && view.current.s > 1) {
+        if (Math.hypot(e.clientX - pan.x, e.clientY - pan.y) > TAP_SLOP) lastTap = 0;   // a finger that moved the chart did not tap it
         view.current.x = pan.vx + (e.clientX - pan.x);
         view.current.y = pan.vy + (e.clientY - pan.y);
         apply();
@@ -275,6 +279,7 @@ export function ChartViewer({ chart, onClose }) {
       pts.delete(e.pointerId);
       if (pts.size < 2) pinch = null;
       if (!pts.size) pan = null;
+      else if (pts.size === 1) panFrom([...pts.values()][0]);   // one finger of a pinch lifted: the other moves the chart on
     };
     // a mouse wheel zooms at the cursor; the keys zoom at the middle (+ - 0) and pan (arrows)
     const onWheel = (/** @type {WheelEvent} */ e) => {
@@ -301,7 +306,9 @@ export function ChartViewer({ chart, onClose }) {
     stage.addEventListener('pointercancel', onUp);
     stage.addEventListener('wheel', onWheel, { passive: false });
     stage.addEventListener('keydown', onKey);
+    window.addEventListener('resize', apply);   // the phone turned: a chart zoomed in stays over the stage
     return () => {
+      window.removeEventListener('resize', apply);
       stage.removeEventListener('wheel', onWheel);
       stage.removeEventListener('keydown', onKey);
       stage.removeEventListener('pointerdown', onDown);

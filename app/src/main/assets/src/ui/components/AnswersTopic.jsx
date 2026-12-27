@@ -31,6 +31,7 @@ import { SEP, pl, answersCopiedOn, answersRowSub, answersLeadSplit, answersTopSe
 import { ANSWERS_MAIN_PAGE_ID, afterDateHead, answersShortTitle, answersPassageCount } from '../../utils/answers-shelves.js';
 import { ANSWERS_FD_INDEX_ID, answersSiteNav, answersSiteShelfOf } from '../../utils/answers-site.js';
 import { HeroPlace } from './HeroPlace.jsx';
+import { quotesKept, verseNamed } from './VerseLines.jsx';
 import { usePageEnds } from './EndNav.jsx';
 import { READ_DOWN, LOOK_BACK, LANDED, HAND } from './MiniTitleBand.jsx';
 import {
@@ -41,6 +42,7 @@ import {
 } from '../../utils/answers-topic.js';
 import { answersFragmentStart } from '../../utils/answers-links.js';
 import { wtlbHlKey, blockId } from '../../utils/hl-keys.js';
+import { markedWordsDrawn } from '../../renderer/mark-keys.js';
 import { endsOnClosing } from '../../utils/closing-breaks.js';
 import { usePageMenu } from '../../utils/page-menu.js';
 import { answersIndexOf } from '../../utils/answers-search.js';
@@ -49,16 +51,6 @@ import { AnswersCardSheet } from '../sheets/AnswersCardSheet.jsx';
 
 /** The pictures' own sizes, so a figure holds its place before it decodes. */
 const IMG_WH = { 'answers-chart-chronology.jpg': [2000, 1545], 'answers-holidays-vs-holy-days.jpg': [1440, 1376], 'answers-banner.jpg': [1200, 304] };
-
-/**
- * The page's keyed paragraphs were mounted anew (the body painted, decorated, folded or unfolded):
- * the annotation pass runs again over them (use-dom-annotation-sync), so the reader's marks are on them.
- */
-export function answersHlDomChanged() {
-  const w = /** @type {any} */ (window);
-  w.__hlDomV = (w.__hlDomV || 0) + 1;
-  window.dispatchEvent(new Event('vot-hl-dom'));
-}
 
 /** Between the bar's buttons (px): with less, the running head hangs under the bar, a strip across the page; with it, it is a button in the bar. */
 const HEAD_ROOM = 120;
@@ -87,13 +79,14 @@ function bareName(X) {
  * @param {import('../../utils/answers-topic.js').AnsNode[]} nodes
  * @param {number} pi the paragraph
  * @param {string} kb key base
+ * @param {string} [place] the verse its Hebrew word is from
  * @returns {any[]}
  */
-function renderNodes(nodes, pi, kb) {
+function renderNodes(nodes, pi, kb, place) {
   return nodes.map((n, j) => {
-    if (typeof n === 'string') return slashBreaks(n);
+    if (typeof n === 'string') return place ? quotesKept(n, place) : slashBreaks(n);
     const key = kb + j;
-    const kids = n.k ? renderNodes(n.k, pi, key + '.') : null;
+    const kids = n.k ? renderNodes(n.k, pi, key + '.', place) : null;
     const d = n.d || {};
     const tag = TAGS[n.t];
     if (tag) return h(tag[0], { key, className: tag[1] }, kids);
@@ -182,7 +175,7 @@ const Para = React.memo(/**
   const pm = answersParaMeta(meta, i);
   const hl = { 'data-hl-key': wtlbHlKey(entry.id, blockId(p, i)), 'data-hl-dom': true };
   const pulse = landed ? ' pulse' : '';
-  const nodes = (o) => renderNodes(answersInline(raw, pm, o), i, 'n');
+  const nodes = (o) => renderNodes(answersInline(raw, pm, o), i, 'n', verseNamed(raw));
   const S = (c) => <StaticSubtree>{c}</StaticSubtree>;
   switch (plan.kind) {
     case 'src': {
@@ -346,16 +339,18 @@ function Hero({ entry, entries, meta, pending, heroRef, onEyebrow, onContents, h
 /* ── The page ──────────────────────────────────────────────────────── */
 
 const FOLD_KEY = 'vot-answers-fold';
+/** A folded topic's open sections, or null when it is not folded (1: folded before they were kept). @returns {Set<number> | null} */
 function readFold(id) {
-  try { return !!JSON.parse(localStorage.getItem(FOLD_KEY) || '{}')[id]; } catch (_e) { return false; }
+  try { const v = JSON.parse(localStorage.getItem(FOLD_KEY) || '{}')[id]; return v ? new Set(Array.isArray(v) ? v : []) : null; } catch (_e) { return null; }
 }
-function writeFold(id, on) {
+function writeFold(id, /** @type {Set<number> | null} */ open) {
   try {
     const all = JSON.parse(localStorage.getItem(FOLD_KEY) || '{}');
-    if (on) all[id] = 1; else delete all[id];
+    if (open) all[id] = [...open]; else delete all[id];
     localStorage.setItem(FOLD_KEY, JSON.stringify(all));
   } catch (_e) { /* private mode: not kept */ }
 }
+const NONE_OPEN = /** @type {Set<number>} */ (new Set());
 
 /**
  * @typedef {object} AnswersTopicActions
@@ -378,8 +373,10 @@ export function AnswersTopic({ entry, entries, meta, metaAll, metaFailed, site, 
   const [sheet, setSheet] = React.useState(/** @type {any} */ (null));
   const [cur, setCur] = React.useState(0);
   const [shown, setShown] = React.useState(false);
-  const [foldOn, setFoldOn] = React.useState(() => readFold(entry.id));
-  const [openSecs, setOpenSecs] = React.useState(/** @type {Set<number>} */ (new Set()));
+  // null: every section stands open; else the ones he opened in the folded page, kept with it: Back from a letter closed
+  // the section he had been reading, and the place he left with it.
+  const [fold, putFold] = React.useState(() => readFold(entry.id));
+  const foldOn = !!fold, openSecs = fold || NONE_OPEN;
   const barRef = React.useRef(/** @type {HTMLElement | null} */ (null));
   const railBarRef = React.useRef(/** @type {HTMLElement | null} */ (null));
   const pinRef = React.useRef(0);
@@ -395,7 +392,7 @@ export function AnswersTopic({ entry, entries, meta, metaAll, metaFailed, site, 
   const underRef = React.useRef(false);   // the running head hangs under the bar (a phone), not in it
   const runNameRef = React.useRef(/** @type {HTMLElement | null} */ (null));   // the running head's visible name (fitted below)
 
-  React.useEffect(() => { setSheet(null); setCur(0); setShown(false); setFoldOn(readFold(entry.id)); setOpenSecs(new Set()); }, [entry.id]);
+  React.useEffect(() => { setSheet(null); setCur(0); setShown(false); putFold(readFold(entry.id)); }, [entry.id]);
 
   const byId = React.useMemo(() => {
     const m = new Map();
@@ -405,7 +402,7 @@ export function AnswersTopic({ entry, entries, meta, metaAll, metaFailed, site, 
   const rows = React.useMemo(() => (meta ? answersTocRows(entry, meta) : []), [entry, meta]);
   const counted = rows.filter((r) => !r.trumpet);
   const foldable = answersFoldable(meta);
-  const folded = !!foldOn && foldable && !findOn;
+  const folded = foldOn && foldable && !findOn;
   const main = entry.id === ANSWERS_MAIN_PAGE_ID;
   const tcRow = rows.find((r) => r.trumpet);
   const tcAt = tcRow ? tcRow.at : entry.paragraphs.length;
@@ -446,7 +443,7 @@ export function AnswersTopic({ entry, entries, meta, metaAll, metaFailed, site, 
   React.useEffect(() => {
     if (foldedRef.current === folded) return;
     foldedRef.current = folded;
-    if (!inert && ready) answersHlDomChanged();
+    if (!inert && ready) markedWordsDrawn();
   }, [folded, inert, ready]);
 
   /* The running head: shown once the hero has gone; its section and bar follow the page. Under the bar it covers a line or
@@ -526,13 +523,25 @@ export function AnswersTopic({ entry, entries, meta, metaAll, metaFailed, site, 
     // eslint-disable-next-line react-hooks/exhaustive-deps -- mainRef is a stable ref; the body's shape (meta, fold) re-observes
   }, [entry.id, ready, inert, meta, folded, openSecs]);
 
+  const setFold = (/** @type {boolean} */ on) => { const now = on ? new Set() : null; writeFold(entry.id, now); putFold(now); };
+  const toggleSec = (/** @type {number} */ k, /** @type {boolean} */ on) => putFold((was) => {
+    const now = new Set(was);
+    if (on) now.add(k); else now.delete(k);
+    writeFold(entry.id, now);
+    return now;
+  });
   /** Fold: open the section an index sits in before anything lands there. */
   const unfoldFor = (/** @type {number} */ at) => {
     if (!folded) return;
     let k = -1;
     rows.forEach((r, j) => { if (r.at <= at) k = j; });
-    if (k >= 0 && !openSecs.has(k)) setOpenSecs((s) => new Set(s).add(k));
+    if (k >= 0 && !openSecs.has(k)) toggleSec(k, true);
   };
+  // a saved mark, a shared passage or a link to a section lands in it as well: folded away, the page stayed at its top
+  React.useLayoutEffect(() => {
+    if (landedPara >= 0) unfoldFor(landedPara);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once a landing (the sidecar may fold the page after it); he can close the section again
+  }, [landedPara, folded]);
   /** After the sheet has closed (and given focus back without scrolling): land under the head. */
   const landAfterClose = (/** @type {() => void} */ go) => {
     setSheet(null);
@@ -619,9 +628,6 @@ export function AnswersTopic({ entry, entries, meta, metaAll, metaFailed, site, 
     } else if (kind === 'fig') setSheet({ kind: 'chart', chart: { src: el.getAttribute('data-src'), title: el.getAttribute('data-title') }, from: el });
   };
 
-  const setFold = (on) => { setFoldOn(on); writeFold(entry.id, on); setOpenSecs(new Set()); };
-  const toggleSec = (k) => setOpenSecs((x) => { const y = new Set(x); if (y.has(k)) y.delete(k); else y.add(k); return y; });
-
   /* The body: plain first, decorated once the sidecar is in. Memoised: the head's state never re-renders it. */
   const body = React.useMemo(() => {
     if (!ready) return null;
@@ -643,10 +649,10 @@ export function AnswersTopic({ entry, entries, meta, metaAll, metaFailed, site, 
       const g = group;
       // hidden="until-found": the browser's find opens it (beforematch); React knows only boolean hidden
       out.push(
-        <div key={'fold' + g.k} className="ans-fold" ref={(el) => {
+        <div key={entry.id + ':fold' + g.k} className="ans-fold" ref={(el) => {
           if (!el) return;
           if (openSecs.has(g.k)) el.removeAttribute('hidden'); else el.setAttribute('hidden', 'until-found');
-          if (!el.dataset.bm) { el.dataset.bm = '1'; el.addEventListener('beforematch', () => setOpenSecs((s) => new Set(s).add(g.k))); }
+          if (!el.dataset.bm) { el.dataset.bm = '1'; el.addEventListener('beforematch', () => toggleSec(g.k, true)); }
         }}>{g.items}</div>,
       );
       group = null;
@@ -669,7 +675,7 @@ export function AnswersTopic({ entry, entries, meta, metaAll, metaFailed, site, 
       );
       if (folded && k != null) {
         const r = rows[k];
-        const btn = <FoldBtn key={'fb' + k} n={r.ex.length} open={openSecs.has(k)} onClick={() => toggleSec(k)} />;
+        const btn = <FoldBtn key={'fb' + k} n={r.ex.length} open={openSecs.has(k)} onClick={() => toggleSec(k, !openSecs.has(k))} />;
         if (s) { out.push(head, btn); group = { k, items: [para] }; } else { out.push(para, btn); group = { k, items: [] }; }
         continue;
       }
@@ -757,7 +763,8 @@ export function AnswersTopic({ entry, entries, meta, metaAll, metaFailed, site, 
     if (!rh || !el) return undefined;
     const fitName = () => {
       const box = /** @type {HTMLElement} */ (el.closest('.ans-runhead-s') || el);   // the block that wraps (the name span is inline)
-      const over = () => box.scrollHeight > box.clientHeight + 1 || box.scrollWidth > box.clientWidth + 1;
+      // (a line's letters reach below its 17 px: by 1 px in Chrome, 2 in Safari, where every long name was cut to 'The…')
+      const over = () => box.scrollHeight > box.clientHeight + 6 || box.scrollWidth > box.clientWidth + 1;
       rh.classList.remove('is-two', 'is-small');
       el.textContent = runName;
       if (!over()) return;
@@ -786,7 +793,7 @@ export function AnswersTopic({ entry, entries, meta, metaAll, metaFailed, site, 
         {!inert && rows.length ? (
           <nav className="ans-rail" aria-label="Contents">
             <p className="ans-label">Contents</p>
-            {foldable ? <FoldRow on={!!foldOn} onChange={setFold} /> : null}
+            {foldable ? <FoldRow on={foldOn} onChange={setFold} /> : null}
             <div className="ans-rail-track"><span className="ans-runhead-bar" ref={railBarRef} /></div>
             <TocRows rows={rows} cur={curK} withEx={false} onSection={jumpRow} onExcerpt={jumpExcerpt} />
           </nav>
@@ -811,7 +818,7 @@ export function AnswersTopic({ entry, entries, meta, metaAll, metaFailed, site, 
       </div>
       {runhead}
       {sheet && sheet.kind === 'contents' ? (
-        <AnswersContentsSheet title={entry.title} rows={rows} cur={curK} meta={sheetMeta} foldable={foldable} foldOn={!!foldOn} ts2={ts2}
+        <AnswersContentsSheet title={entry.title} rows={rows} cur={curK} meta={sheetMeta} foldable={foldable} foldOn={foldOn} ts2={ts2}
           onFold={setFold} onSection={jumpRow} onExcerpt={jumpExcerpt} onClose={() => setSheet(null)} />
       ) : null}
       {sheet && sheet.kind === 'cmd' && entries ? (
@@ -853,7 +860,7 @@ function NoteSheet({ entry, meta, state, onTap, onClose, onBack, onShow }) {
     <AnsSheet label={label} onClose={onClose} head={<h2 className="ans-sh-t">{label}</h2>}>
       <div className="ans-note-sheet" onClick={(e) => onTap(e, N.note)} onKeyDown={(e) => onTap(e, N.note)}>
         {state.back ? <button type="button" className="ui-link ans-textbtn ans-note-back" onClick={onBack}><Chev dir="left" />{'Back to ' + answersNoteLabel(state.back.N.marker).toLowerCase()}</button> : null}
-        <p className="ans-quote ans-note-text">{renderNodes(nodes, N.note, 's')}</p>
+        <p className="ans-quote ans-note-text">{renderNodes(nodes, N.note, 's', verseNamed(raw))}</p>
         <button type="button" className="ui-link ans-textbtn" onClick={() => onShow(N.note)}>Show in the page<Chev /></button>
       </div>
     </AnsSheet>

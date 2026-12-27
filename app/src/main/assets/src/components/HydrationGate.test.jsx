@@ -109,6 +109,28 @@ describe('HydrationGate', () => {
     expect(SAFETY_DELAY_MS).toBeGreaterThan(1000);
   });
 
+  // 12-26: Safari can cut a save off and leave a part with none of its pieces.
+  it('a part whose pieces are gone is brought back before the app mounts; a storage that never answers holds it up five seconds at most', async () => {
+    const bring = vi.spyOn(DataSafety, 'bringBack').mockResolvedValue(undefined);
+    render(<HydrationGate><div data-testid="child">app content</div></HydrationGate>);
+    await waitFor(() => expect(screen.getByTestId('child')).toBeDefined());
+    expect(bring).not.toHaveBeenCalled();
+    cleanup();
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    vi.spyOn(IDBAdapter, 'get').mockRejectedValue(Object.assign(new Error('0 of 2 pieces'), { name: 'DataError' }));
+    CachedStore('vot-history', [], { idb: true })._backgroundRetryDelays = [];
+    vi.useFakeTimers();
+    try {
+      bring.mockReturnValue(new Promise(() => {}));
+      render(<HydrationGate><div data-testid="child">app content</div></HydrationGate>);
+      await vi.advanceTimersByTimeAsync(4900);
+      expect(bring).toHaveBeenCalledTimes(1);
+      expect(screen.queryByTestId('child')).toBeNull();
+      await vi.advanceTimersByTimeAsync(200);
+    } finally { vi.useRealTimers(); }
+    await waitFor(() => expect(screen.getByTestId('child')).toBeDefined());
+  });
+
   it('has role=status on the splash for screen readers', async () => {
     vi.spyOn(IDBAdapter, 'get').mockReturnValue(new Promise(() => {}));
     CachedStore('vot-test-gate-a11y', [], { idb: true });

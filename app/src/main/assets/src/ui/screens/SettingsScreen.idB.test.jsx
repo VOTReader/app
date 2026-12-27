@@ -65,7 +65,7 @@ describe('Your data > Growth', () => {
   it('is drawn from two measurements on', async () => {
     await withSamples([{ d: '2026-11-09', b: 2e6 }, { d: '2026-11-10', b: 2.5e6 }]);
     expect(row('Growth')).toBeTruthy();
-    expect(row('Growth').textContent).toMatch(/grown by .* since /i);
+    expect(row('Growth').textContent).toMatch(/Grown by .* since November 9, 2026\./);   // it said "2026-11-09"
   });
 });
 

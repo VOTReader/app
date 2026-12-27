@@ -387,6 +387,29 @@ describe('song-keep on the web — the offline-songs store', () => {
   });
 });
 
+/* Safari's storage process ended in the background, and every song read into memory with it (stores/storage-door.js): the player was
+   handed a dead address until the app was opened again. */
+describe('song-keep on the web — the storage was opened anew', () => {
+  it('the kept songs are read again, and the player gets a new address of the new bytes', async () => {
+    store.map.set(A1, { id: A1, blob: new Blob([bytes(100)]), bytes: 100, keptAt: 1 });
+    await load();
+    await SongKeep.ready();
+    const given = vi.spyOn(URL, 'createObjectURL').mockImplementation(() => 'blob:' + given.mock.calls.length);
+    const before = SongKeep.objectUrlFor(A1);
+    const fresh = new Blob([bytes(100, 3)]);
+    store.map.set(A1, { id: A1, blob: fresh, bytes: 100, keptAt: 1 });
+    window.dispatchEvent(new Event('vot-new-door'));
+    await new Promise((r) => setTimeout(r, 0));
+    expect(SongKeep.objectUrlFor(A1)).not.toBe(before);
+    expect(given.mock.calls.at(-1)[0]).toBe(fresh);
+    store.all.mockRejectedValueOnce(new Error('not opened again'));
+    window.dispatchEvent(new Event('vot-new-door'));
+    await new Promise((r) => setTimeout(r, 0));
+    expect(SongKeep.isKept(A1)).toBe(true);
+    given.mockRestore();
+  });
+});
+
 describe('song-keep in the phone app — the native store', () => {
   let native;
   function bridge() {

@@ -8,6 +8,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, cleanup, fireEvent, act } from '@testing-library/react';
 import { useAnswersMetaState } from './AnswersParts.jsx';
+import * as loaders from '../../utils/sync-loaders.js';
 import * as ReactDOM from 'react-dom';
 import { readFileSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
@@ -154,8 +155,8 @@ describe('AnswersTopic — a mark survives Fold and find', () => {
   });
   afterEach(() => { window.removeEventListener('vot-hl-dom', onDom); try { localStorage.removeItem('vot-answers-fold'); } catch (_e) { /* none */ } });
 
-  const page = (findOn) => (
-    <AnswersTopic entry={FE} entries={A} meta={M[FE.id]} metaAll={M} site={null} ready={true} ts2={false} landedPara={-1}
+  const page = (findOn, landedPara = -1) => (
+    <AnswersTopic entry={FE} entries={A} meta={M[FE.id]} metaAll={M} site={null} ready={true} ts2={false} landedPara={landedPara}
       mainRef={{ current: null }} isRead={() => false} pathOn={false} findOn={findOn} act={{ cite() {}, jump() {}, source() {}, letter() {} }} nav={{}} />
   );
   const el = () => document.querySelector('[data-hl-key="' + key + '"]');
@@ -181,6 +182,35 @@ describe('AnswersTopic — a mark survives Fold and find', () => {
 
     fireEvent.click(document.querySelector('.ans-rail input[role="switch"]')); // Fold off under find: nothing moves
     expect(seen).toBe(2);
+  });
+
+  const shut = () => { const f = el().closest('.ans-fold'); return !!f && f.hasAttribute('hidden'); };
+
+  it('a landing in a folded section opens it: a saved mark, a shared passage', () => {
+    localStorage.setItem('vot-answers-fold', JSON.stringify({ [FE.id]: 1 }));   // as it was kept before the open sections were
+    const r = render(page(false));
+    expect(shut()).toBe(true);
+    r.rerender(page(false, at));
+    expect(shut()).toBe(false);
+    r.rerender(page(false));                       // the pulse has faded
+    expect(shut()).toBe(false);
+  });
+
+  it('a section he opened is open when he comes back, one he closed is not; Fold off keeps nothing', () => {
+    localStorage.setItem('vot-answers-fold', JSON.stringify({ [FE.id]: 1, other: 1 }));
+    const button = (words) => [...document.querySelectorAll('.ans-reading button[aria-expanded]')].filter((x) => x.textContent.startsWith(words));
+    render(page(false));
+    fireEvent.click(button('Show')[1]);
+    expect(shut()).toBe(false);
+    cleanup();                                     // a source tapped, its letter read
+    render(page(false));
+    expect(shut()).toBe(false);
+    fireEvent.click(button('Show fewer')[0]);
+    cleanup();
+    render(page(false));
+    expect(shut()).toBe(true);
+    fireEvent.click(document.querySelector('.ans-rail input[role="switch"]'));
+    expect(JSON.parse(localStorage.getItem('vot-answers-fold'))).toEqual({ other: 1 });
   });
 });
 
@@ -225,6 +255,36 @@ describe('AnswersTopic — the hero\'s "Loading the contents…" ends', () => {
   });
 });
 
+/* A first visit over a phone's line: the topic's text is in and being read, its sidecar a second later. Every paragraph is
+   drawn anew with it and the page above him changes its height, so a shared passage slid away under its reader. */
+describe('AnswersTopic — the sidecar comes in while the topic is being read', () => {
+  it('the paragraph he is at stays where it is', async () => {
+    delete window.ANSWERS_META;
+    let landed = () => {};
+    const sidecar = new Promise((r) => { landed = r; });
+    const load = vi.spyOn(loaders, 'loadAnswersMeta').mockImplementation(() => sidecar);
+    function Page() {
+      const [meta] = useAnswersMetaState(true);
+      return <div className="screen-scroll">{['a', 'b', 'c'].map((k, i) => <p key={k + (meta ? ':m' : ':p')} data-hl-key={k} data-top={i * (meta ? 100 : 400)} />)}</div>;
+    }
+    const box = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function rect() {
+      if (!this.hasAttribute('data-top')) return { top: 0, bottom: 800, height: 800 };
+      const top = Number(this.getAttribute('data-top')) - this.parentElement.scrollTop;
+      return { top, bottom: top + 100, height: 100 };
+    });
+    try {
+      render(<Page />);
+      const col = document.querySelector('.screen-scroll');
+      const at = () => col.querySelector('[data-hl-key="c"]').getBoundingClientRect().top;
+      col.scrollTop = 770;
+      expect(at()).toBe(30);
+      await act(async () => { window.ANSWERS_META = M; landed(); await Promise.resolve(); });
+      expect(col.querySelector('[data-hl-key="c"]').getAttribute('data-top')).toBe('200');
+      expect(at()).toBe(30);
+    } finally { box.mockRestore(); load.mockRestore(); delete window.ANSWERS_META; }
+  });
+});
+
 /** What the Trinity page is, a page of links: counted from its own links, so the site may add one. */
 const TRINITY = (() => {
   const links = Object.values(M['regarding-the-trinity'].links).flat();
@@ -244,7 +304,7 @@ describe('AnswersTopic — hero words (f07)', () => {
 
 /* studies (12-22): a phone's bar gained Home, and between the buttons the running head read "Bap ⌄". */
 describe('AnswersTopic — the running head has room for its words', () => {
-  const FD = A.find((e) => e.id === 'false-doctrines-within-the-churches-of-men-regarding');
+  const FALSE_DOCTRINES = A.find((e) => e.id === 'false-doctrines-within-the-churches-of-men-regarding');
   const realBox = Element.prototype.getBoundingClientRect;
   let seen;
   beforeEach(() => {
@@ -253,7 +313,7 @@ describe('AnswersTopic — the running head has room for its words', () => {
   });
   afterEach(() => { Element.prototype.getBoundingClientRect = realBox; delete globalThis.IntersectionObserver; vi.restoreAllMocks(); });
   const box = (left, right) => ({ left, right, width: right - left, top: 0, bottom: 56, height: 56 });
-  function open(width) {
+  function open(width, FD = FALSE_DOCTRINES) {
     const at = { layout: [0, width], back: [0, 48], home: [48, 96], search: [width - 200, width - 152], more: [width - 48, width] };
     Element.prototype.getBoundingClientRect = function () { return box(...(at[this.dataset && this.dataset.at] || [0, 0])); };
     render(
@@ -279,6 +339,24 @@ describe('AnswersTopic — the running head has room for its words', () => {
     scrollTo(260);
     expect(rh.classList.contains('is-hidden')).toBe(false);
     expect(rh.classList.contains('is-under')).toBe(true);
+  });
+  it('keeps the whole of a section\'s name that fits its two lines, where the letters reach 2 px below them (Safari)', () => {
+    // (nothing has a place in jsdom: the head names the last section)
+    const last = (/** @type {any} */ e) => (((M[e.id] || {}).sections || []).filter((s) => s.level === 1 && !/trumpet/i.test(s.title)).slice(1).pop() || { title: '' }).title;
+    const long = A.find((e) => last(e).length > 44 && last(e).length < 72);
+    const words = last(long);
+    const lines = (/** @type {Element} */ el) => Math.ceil(el.textContent.length / 40);
+    const two = (/** @type {Element} */ el) => !!el.closest('.is-two');
+    const size = (name, get) => { const was = Object.getOwnPropertyDescriptor(Element.prototype, name); Object.defineProperty(Element.prototype, name, { configurable: true, get }); return () => Object.defineProperty(Element.prototype, name, was); };
+    const undo = [
+      size('clientHeight', function () { return this.closest('.ans-runhead') ? (two(this) ? Math.min(2, lines(this)) * 17 : 22) : 0; }),
+      size('scrollHeight', function () { return this.closest('.ans-runhead') ? (two(this) ? lines(this) * 17 + 2 : lines(this) * 22) : 0; }),
+    ];
+    try {
+      const rh = open(360, long);
+      expect(rh.classList.contains('is-two')).toBe(true);
+      expect(rh.querySelector('.ans-runhead-sec').textContent).toBe(words);
+    } finally { undo.forEach((f) => f()); }
   });
   it('and for a reader who goes back in short drags, whose finger slips the other way as it lifts', () => {
     const rh = open(360);

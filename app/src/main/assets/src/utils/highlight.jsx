@@ -8,7 +8,7 @@
    - splitWithHighlight  (returns JSX)
    - highlightExcerptInDom (finds the paragraphs, marks their place)
    ═══════════════════════════════════════════════════════════════════════ */
-import { markPlace } from './landing-mark.js';
+import { landingRange, markPlace, scrollLandingIntoView } from './landing-mark.js';
 
 /**
  * Normalize text for highlight-matching: smart quotes → ASCII, en/em dash
@@ -60,14 +60,14 @@ export function splitWithHighlight(text, needle, keyPrefix) {
 /**
  * Imperatively highlight an excerpt inside a rendered letter/body DOM tree.
  * Run AFTER React paints. Tokenizes paragraphs, finds an anchor (longest-
- * prefix match falling back from 8 → 6 → 4 tokens), walks forward through
+ * prefix match falling back from 24 → 8 → 6 → 4 tokens), walks forward through
  * the excerpt with limited drift tolerance, then stands the landing's line
  * beside the paragraphs it reached (landing-mark.js markPlace).
+ * The page goes to the words themselves: a letter's paragraph can be five screens tall.
  *
  * Returns those paragraph elements (for scrollIntoView
- * inspection in callers). Returns [] when the anchor isn't found or the
- * match was too broad (≥85% of paragraphs would be marked — likely a bad
- * normalization, not a real excerpt match).
+ * inspection in callers). Returns [] when the anchor isn't found, and marks
+ * nothing when it reached ≥85% of the paragraphs: a line down a whole letter says nothing.
  *
  * @param {HTMLElement | null | undefined} mainEl
  * @param {string | null | undefined} excerpt
@@ -116,7 +116,8 @@ export function highlightExcerptInDom(mainEl, excerpt) {
   let anchor = -1;
   let from = 0;
   for (; from <= maxSkip; from++) {
-    anchor = findAnchor(from, 8);
+    anchor = findAnchor(from, 24);   // a letter can open several passages with the same eight words
+    if (anchor === -1) anchor = findAnchor(from, 8);
     if (anchor === -1) anchor = findAnchor(from, 6);
     if (anchor === -1) anchor = findAnchor(from, 4);
     if (anchor !== -1) break;
@@ -154,10 +155,12 @@ export function highlightExcerptInDom(mainEl, excerpt) {
 
   const hits = ranges.filter((r) => r.start <= lastMatchedStreamIdx && r.end > anchor);
   if (hits.length === 0) return [];
-  if (hits.length >= ranges.length || hits.length / ranges.length >= 0.85) return [];
 
   const els = hits.map((r) => r.el);
-  els[0].scrollIntoView({ block: "center" });
+  const said = stripFnRefs(els[0]);
+  const at = [...normalizeForHighlight(said).matchAll(/[a-z0-9']+/g)][Math.max(0, anchor - hits[0].start)].index;
+  scrollLandingIntoView(els[0], landingRange(els[0], said.slice(at, at + 60)));
+  if (hits.length / ranges.length >= 0.85) return [];
   markPlace(els);
   return els;
 }

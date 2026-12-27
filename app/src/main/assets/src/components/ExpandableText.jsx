@@ -10,7 +10,7 @@
    (a line clamp), so Show more / Show less never rewrites text the annotation
    layer has split into marks, and a highlight's offsets read the same text
    either way. The toggle shows only when the clamp actually hides something.
-   Without either prop the component cuts the plain string, as before. */
+   Without either prop the component cuts the plain string, as before; `draw(string) → nodes` draws what is left of it. */
 
 import { cutAtWord } from '../utils/cut-at-word.js';
 
@@ -20,6 +20,7 @@ export function ExpandableText(props) {
   var threshold = props.threshold || 240;
   var className = props.className || '';
   var renderText = props.renderText;
+  var draw = props.draw || function(/** @type {string} */ t) { return t; };
   var bodyProps = props.bodyProps;
   var whole = !!(renderText || bodyProps);
   var isLong = !!text && text.length > threshold;
@@ -52,7 +53,7 @@ export function ExpandableText(props) {
   if (!isLong) {
     // Nothing to collapse — render plain so taps reach the parent card.
     if (whole) return <div className={className} {...bodyProps}>{renderText ? renderText(text) : text}</div>;
-    return <div className={className}>{text}</div>;
+    return <div className={className}>{draw(text)}</div>;
   }
   var divProps = { className: className + (expanded ? ' is-expanded' : ' is-collapsed') };
   var toggleBtn = (
@@ -74,7 +75,7 @@ export function ExpandableText(props) {
   var head = cutAtWord(text, threshold).trim();
   return (
     <div {...divProps}>
-      {expanded ? text : head + '…'}
+      {draw(expanded ? text : head + '…')}
       {' '}
       {toggleBtn}
     </div>

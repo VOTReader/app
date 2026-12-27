@@ -9,7 +9,7 @@
      - noteSheetTarget state     { groupId, startInEditMode } | null
      - notebookPickerTarget state  groupId | null
      - multiNotePayload state    { groupIds, x, y } | null
-     - bookmarkPopoverPayload state  { bkmIds, x, y, hlKey, here } | null (here: the top bar's place in view, feat-audit 2)
+     - bookmarkPopoverPayload state  the page's bookmark's id | null
      - bookmarkCreatePending state   { editId, hlKey, sourceLabel,
                                        currentLabel, ... } | null
      - openNoteSheet / closeNoteSheet           (useCallback)
@@ -70,7 +70,6 @@
 
 import { useLinkPickerOrchestration } from './use-link-picker-orchestration.js';
 import { BookmarkStore } from '../stores/bookmark-store.js';
-import { opensAtLine } from '../ui/components/bookmark-place.js';
 
 /** The box being written in keeps its caret: what this returns puts it back. @returns {() => void} */
 function caretKeeper() {
@@ -114,7 +113,7 @@ export function useSheetOrchestration({
   const [noteSheetTarget, setNoteSheetTarget] = React.useState(null);  // { groupId, startInEditMode, freshGroup } or null
   const [notebookPickerTarget, setNotebookPickerTarget] = React.useState(null); // groupId or null
   const [multiNotePayload, setMultiNotePayload] = React.useState(null); // { groupIds, x, y } or null
-  const [bookmarkPopoverPayload, setBookmarkPopoverPayload] = React.useState(null); // { bkmIds, x, y, hlKey } or null
+  const [bookmarkPopoverPayload, setBookmarkPopoverPayload] = React.useState(null); // the bookmark's id or null
   const [bookmarkCreatePending, setBookmarkCreatePending] = React.useState(null);   // { editId, hlKey, sourceLabel, currentLabel, … } or null
 
   // ── Opener / closer useCallbacks ───────────────────────────────────────
@@ -135,10 +134,9 @@ export function useSheetOrchestration({
   React.useEffect(() => { window.__openNote = openNoteSheet; return () => { delete window.__openNote; }; }, [openNoteSheet]);
   React.useEffect(() => { window.__showAnnChip = (x, y, hlKey, groupId) => setAnnChip({ x, y, hlKey, groupId }); return () => { delete window.__showAnnChip; }; }, []);
   React.useEffect(() => { window.__showMultiNote = (groupIds, x, y) => setMultiNotePayload({ groupIds, x, y }); return () => { delete window.__showMultiNote; }; }, []);
-  React.useEffect(() => { window.__openBookmarkPopover = (bkmIds, x, y, hlKey, here) => setBookmarkPopoverPayload({ bkmIds, x, y, hlKey, here: here || null }); return () => { delete window.__openBookmarkPopover; }; }, []);
-  // Bridge for the inline bookmark icon (single-bookmark tap) and the
-  // bookmark menu's Edit to open BookmarkCreateSheet. Looks up the existing record and
-  // builds the `pending` shape with editId + currentLabel/currentThought
+  React.useEffect(() => { window.__openBookmarkPopover = (id) => setBookmarkPopoverPayload(id); return () => { delete window.__openBookmarkPopover; }; }, []);
+  // Bridge for the bookmark menu's Edit to open BookmarkCreateSheet. Looks up
+  // the bookmark and builds the `pending` shape with editId + currentLabel
   // populated so the sheet renders preloaded.
   React.useEffect(() => {
     window.__bookmarkEdit = (bkmId) => {
@@ -153,10 +151,7 @@ export function useSheetOrchestration({
         editId: bkm.id,
         hlKey: bkm.hlKey,
         sourceLabel: sourceLabel,
-        currentLabel: bkm.label || '',
-        currentThought: bkm.thought || '',
-        // feat-audit 2: where a bookmark below a page's top opens, shown under its place in the rename sheet
-        opensAt: opensAtLine(bkm)
+        currentLabel: bkm.label || ''
       });
     };
     return () => { delete window.__bookmarkEdit; };

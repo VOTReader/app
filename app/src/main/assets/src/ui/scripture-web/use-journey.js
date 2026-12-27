@@ -199,6 +199,9 @@ export const NO_PATH = Object.freeze({ ids: null, side: null, key: '', stops: nu
  * @param {Stop} s */
 export const isVerseStop = (s) => !!s.via || !!(s.open && s.open.mode === 'verse');
 
+/** The last verse of a stop: a passage ("Matthew 5:34-35") is read, sent and set out from whole. @param {any} s */
+export const endOf = (s) => (s.open && s.open.verseEnd) || s.verse;
+
 /** A stop's thread as the top pass takes it: an OpenBible arc's id, or a prophecy pair k as -1 - k. */
 const threadOf = (/** @type {Stop} */ s) => (s.via && s.via.arc >= 0 ? (s.via.prophecy ? -1 - s.via.arc : s.via.arc) : null);
 
@@ -248,14 +251,18 @@ export function pathPicture(t) {
   return { ids: Int32Array.from(ids), side: Int32Array.from(side), key: ids.join(',') + '/' + side.join(','), stops };
 }
 
-/** The verses the trail has stood at, once per trail. @type {WeakMap<Stop[], Set<number>>} */
+/** The verses of the path the reader is on, its side paths with it, once per trail: an earlier path is
+ * another one, and on none of them there are none. @type {WeakMap<Trail, Set<number>>} */
 const VISITED = new WeakMap();
 /** @param {Trail} t @returns {Set<number>} */
 export function visitedOf(t) {
-  let s = VISITED.get(t.stops);
+  let s = VISITED.get(t);
   if (!s) {
-    s = new Set(t.stops.map((x) => x.verse));
-    VISITED.set(t.stops, s);
+    s = new Set();
+    // from its first stop: a stop's parent always stands before it in the list
+    const own = new Set(chainTo(t, t.at).slice(0, 1).map((x) => x.id));
+    for (const x of t.stops) if (own.has(x.id) || own.has(x.parent)) { own.add(x.id); s.add(x.verse); }
+    VISITED.set(t, s);
   }
   return s;
 }
@@ -371,7 +378,7 @@ export function arrive(t, entry, origin) {
     d.at = d.add(entry, root);
     return d.done();
   }
-  if (entry.via && valid(origin) && origin.verse !== from.verse) {
+  if (entry.via && valid(origin) && (origin.verse < from.verse || origin.verse > endOf(from))) {
     // a thread that sets out from somewhere other than where the reader is: its near end first,
     // so the stop before the arrival is the verse its thread came from
     const there = kidAt(d, from, /** @type {JourneyEntry} */ (origin).verse);
@@ -473,7 +480,8 @@ export function restoreTrail(raw, total) {
     s.last = s.kids.indexOf(l) >= 0 ? l : (s.kids.length ? s.kids[s.kids.length - 1] : -1);
   }
   const at = byId.has(raw.at) ? raw.at : stops[stops.length - 1].id;
-  return { stops: stops.slice(0, TRAIL_CAP), at, next: Math.max(...ids) + 1 };
+  // whole, past the cap too: a path with no way off it keeps every stop (prune), and the reader stands at its end
+  return { stops, at, next: Math.max(...ids) + 1 };
 }
 
 /**

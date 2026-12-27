@@ -7,7 +7,7 @@
 */
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { StorageHealth, SAFARI_ANSWER_KEY, SAFARI_REST_DAYS, WRITE_FAIL_TOAST_TEXT, WRITE_FAIL_CLOSED_TOAST_TEXT, WRITE_FAIL_OTHER_TOAST_TEXT } from './storage-health.js';
+import { StorageHealth, SAFARI_ANSWER_KEY, SAFARI_REST_DAYS } from './storage-health.js';
 import { PlatformBridge } from './platform-bridge.js';
 // D5: spy on the toast primitive so onWriteFailure tests don't touch real DOM
 // and the dedup behavior is assertable.
@@ -695,72 +695,41 @@ describe('write-path integration', () => {
     expect(writeFailedCount).toBe(1);
   });
 
-  /* D5 — per-action write-failure toast (cooldown-deduped). */
-  it('onWriteFailure shows a write-fail toast, deduped within the cooldown', () => {
-    StorageHealth._resetForTests({ platform: PLATFORM.CHROME, storageApi: mockStorage() });
-    StorageHealth.onWriteFailure(new Error('quota'));
-    StorageHealth.onWriteFailure(new Error('quota')); // same instant → suppressed
-    StorageHealth.onWriteFailure(new Error('quota'));
-    expect(showToast).toHaveBeenCalledTimes(1);
-    expect(vi.mocked(showToast).mock.calls[0][0].id).toBe('vot-toast-writefail');
-    expect(vi.mocked(showToast).mock.calls[0][0].ariaLive).toBe('assertive');
-  });
-
-  it('a writer that says it itself (the recorder) gets no toast over its words; the state is the same', async () => {
+  /* The strip under the bar says "Your last change wasn't saved" on every page until a save lands. A toast said the same words over
+     the text, again every eight seconds, for as long as the reader read on (a place is saved every few seconds). */
+  it('a failed write is said once, by the strip: no toast over the text, however often it fails', async () => {
     StorageHealth._resetForTests({ platform: PLATFORM.CHROME, storageApi: mockStorage() });
     await StorageHealth.assess();
-    StorageHealth.onWriteFailure(new DOMException('full', 'QuotaExceededError'), '', true);
+    for (let i = 0; i < 3; i++) { StorageHealth.onWriteFailure(new DOMException('full', 'QuotaExceededError'), 'vot-notes'); vi.advanceTimersByTime(9000); }
     expect(showToast).not.toHaveBeenCalled();
-    expect(StorageHealth.getReport().writeFailKind).toBe('full');
-    StorageHealth.onWriteFailure(new DOMException('full', 'QuotaExceededError'), 'vot-notes');   // another change lost meanwhile is said
-    expect(showToast).toHaveBeenCalledTimes(1);
+    expect(StorageHealth.getReport()).toMatchObject({ tier: StorageHealth.TIER.READONLY, writeFailedThisSession: true, writeFailKind: 'full' });
   });
 
-  /* id-datasafe2 171 — the toast opens Your Data in one tap. */
-  it('the write-fail toast carries an Open Your data button that asks for Your Data', () => {
-    vi.mocked(showToast).mockImplementationOnce((opts) => {
-      const el = document.createElement('div');
-      el.id = opts.id; el.className = 'vot-toast'; el.textContent = opts.text;
-      document.body.appendChild(el);
-    });
-    const heard = vi.fn();
-    window.addEventListener('vot-open-your-data', heard);
-    try {
-      StorageHealth._resetForTests({ platform: PLATFORM.CHROME, storageApi: mockStorage() });
-      StorageHealth.onWriteFailure(new Error('quota'));
-      const el = /** @type {HTMLElement} */ (document.getElementById('vot-toast-writefail'));
-      expect(el.classList.contains('vot-toast-action')).toBe(true);
-      const btn = /** @type {HTMLButtonElement} */ (el.querySelector('button.vot-toast-link'));
-      expect(btn.textContent).toBe('Open Your data');
-      btn.click();
-      expect(hideToast).toHaveBeenCalledWith('vot-toast-writefail');
-      expect(heard).toHaveBeenCalledTimes(1);
-      expect(/** @type {any} */ (window).__votOpenYourData).toBe(true);
-    } finally {
-      window.removeEventListener('vot-open-your-data', heard);
-      document.getElementById('vot-toast-writefail')?.remove();
-      delete (/** @type {any} */ (window)).__votOpenYourData;
-    }
-  });
-
-  it('re-shows the write-fail toast once the cooldown elapses', () => {
-    StorageHealth._resetForTests({ platform: PLATFORM.CHROME, storageApi: mockStorage() });
-    StorageHealth.onWriteFailure(new Error('quota'));
-    expect(showToast).toHaveBeenCalledTimes(1);
-    vi.advanceTimersByTime(8001); // past WRITE_FAIL_TOAST_COOLDOWN_MS (8000)
-    StorageHealth.onWriteFailure(new Error('quota'));
-    expect(showToast).toHaveBeenCalledTimes(2);
-  });
-
-  it('onWriteSuccess hides the toast + resets cooldown so the next failure toasts immediately', async () => {
+  it('over an open sheet, which dims the strip, a toast says it: once until a save lands, and not where the sheet says it itself', async () => {
     StorageHealth._resetForTests({ platform: PLATFORM.CHROME, storageApi: mockStorage() });
     await StorageHealth.assess();
-    StorageHealth.onWriteFailure(new Error('quota'));
+    const sheet = document.body.appendChild(document.createElement('div'));
+    sheet.setAttribute('aria-modal', 'true');
+    StorageHealth.onWriteFailure(new Error('x'));                              // no writer: the recorder, in its own words
+    expect(showToast).not.toHaveBeenCalled();
+    for (let i = 0; i < 3; i++) StorageHealth.onWriteFailure(new Error('x'), 'vot-notes');
     expect(showToast).toHaveBeenCalledTimes(1);
-    await StorageHealth.onWriteSuccess();
-    expect(hideToast).toHaveBeenCalledWith('vot-toast-writefail');
-    StorageHealth.onWriteFailure(new Error('quota')); // cooldown reset → immediate
+    expect(showToast).toHaveBeenCalledWith(expect.objectContaining({ text: 'Your last change wasn’t saved.', ariaLive: 'assertive' }));
+    await StorageHealth.onWriteSuccess('vot-notes');
+    StorageHealth.onWriteFailure(new Error('x'), 'vot-notes');
     expect(showToast).toHaveBeenCalledTimes(2);
+    sheet.remove();
+  });
+
+  it('a save that lands says the database is open: a later failure is not called "closed"', async () => {
+    StorageHealth._resetForTests({ platform: PLATFORM.CHROME, storageApi: mockStorage() });
+    await StorageHealth.assess();
+    StorageHealth.setDatabaseClosed();
+    StorageHealth.onWriteFailure(new Error('x'), 'vot-notes');
+    expect(StorageHealth.getReport().writeFailKind).toBe('closed');
+    await StorageHealth.onWriteSuccess('vot-notes');
+    StorageHealth.onWriteFailure(new Error('x'), 'vot-notes');
+    expect(StorageHealth.getReport().writeFailKind).toBe('other');
   });
 
   it('onWriteSuccess clears READONLY and re-assesses', async () => {
@@ -868,16 +837,10 @@ describe('a database saved by a newer VOTReader (v04-03)', () => {
     expect(StorageHealth.getReport().versionTooNew, 'the rebuilt report must carry the flag').toBe(true);
   });
 
-  it('a write that fails on a newer database does not tell the reader their storage may be full', () => {
+  it('a write that fails on a newer database does not tell the reader their storage is full', () => {
     StorageHealth._resetForTests({ platform: PLATFORM.CHROME, storageApi: mockStorage() });
     StorageHealth.onWriteFailure(versionError());
-    expect(showToast).not.toHaveBeenCalled();
-  });
-
-  it('CONTROL: any other write failure still raises the write-fail toast', () => {
-    StorageHealth._resetForTests({ platform: PLATFORM.CHROME, storageApi: mockStorage() });
-    StorageHealth.onWriteFailure(new Error('quota'));
-    expect(showToast).toHaveBeenCalledTimes(1);
+    expect(StorageHealth.getReport().writeFailKind).not.toBe('full');
   });
 });
 
@@ -1349,24 +1312,19 @@ describe('lw-data-9: a refused write is worded by its cause', () => {
   const fail = async (err) => {
     StorageHealth._resetForTests({ platform: PLATFORM.CHROME, storageApi: mockStorage() });
     await StorageHealth.assess();
-    vi.mocked(showToast).mockClear();
     StorageHealth.onWriteFailure(err, 'vot-notes');
-    return { kind: StorageHealth.getReport().writeFailKind, text: vi.mocked(showToast).mock.calls[0][0].text };
+    return StorageHealth.getReport().writeFailKind;
   };
   const named = (name) => Object.assign(new Error('x'), { name });
-  it('quota: full, the free-space words', async () => {
-    expect(await fail(named('QuotaExceededError'))).toEqual({ kind: 'full', text: WRITE_FAIL_TOAST_TEXT });
+  it('quota: full', async () => {
+    expect(await fail(named('QuotaExceededError'))).toBe('full');
   });
-  it('a transaction on a closed connection: closed, back-up-then-reopen words, and the Your data button (lw-engine-17)', async () => {
-    expect(await fail(named('InvalidStateError'))).toEqual({ kind: 'closed', text: WRITE_FAIL_CLOSED_TOAST_TEXT });
-    expect(WRITE_FAIL_CLOSED_TOAST_TEXT).toMatch(/Back up now/);
-    const el = document.getElementById(vi.mocked(showToast).mock.calls[0][0].id);
-    if (el) expect(el.querySelector('button.vot-toast-link')).not.toBeNull();
+  it('a transaction on a closed connection: closed', async () => {
+    expect(await fail(named('InvalidStateError'))).toBe('closed');
+    expect(await fail(Object.assign(new Error('Connection to Indexed Database server lost. Refresh the page to try again'), { name: 'UnknownError' }))).toBe('closed');
   });
-  it('anything else: other, without blaming a full disk', async () => {
-    const r = await fail(named('UnknownError'));
-    expect(r).toEqual({ kind: 'other', text: WRITE_FAIL_OTHER_TOAST_TEXT });
-    expect(r.text).not.toMatch(/full/);
+  it('anything else: other', async () => {
+    expect(await fail(named('UnknownError'))).toBe('other');
   });
   it('the browser closing the database makes the next failure, and one already shown, "closed"', async () => {
     await fail(named('UnknownError'));
@@ -1386,7 +1344,7 @@ describe('lw-data-9: a refused write is worded by its cause', () => {
     beforeEach(() => { free = 10 * 1024 * 1024; globalThis.AndroidBridge = {}; /** @type {any} */ (globalThis).OfflineAudio = { refresh: vi.fn(), freeBytes: () => free }; });
     afterEach(() => { delete globalThis.AndroidBridge; delete /** @type {any} */ (globalThis).OfflineAudio; });
     it('an UnknownError with almost no space left is a full disk, and the close after it stays one', async () => {
-      expect(await fail(named('UnknownError'))).toEqual({ kind: 'full', text: WRITE_FAIL_TOAST_TEXT });
+      expect(await fail(named('UnknownError'))).toBe('full');
       StorageHealth.setDatabaseClosed();
       expect(StorageHealth.getReport().writeFailKind).toBe('full');
     });
@@ -1410,7 +1368,7 @@ describe('lw-data-9: a refused write is worded by its cause', () => {
       delete globalThis.AndroidBridge;
       free = 1e6;
       expect(StorageHealth.diskNearlyFull()).toBe(false);
-      expect(await fail(named('UnknownError'))).toEqual({ kind: 'other', text: WRITE_FAIL_OTHER_TOAST_TEXT });
+      expect(await fail(named('UnknownError'))).toBe('other');
     });
   });
   /* lw-engine-20 (review LOW 3): in Chrome a real full disk fails a write as UnknownError (then the browser closes the

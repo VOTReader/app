@@ -30,7 +30,7 @@ beforeEach(() => {
     _bookmarkSourceLabel: window._bookmarkSourceLabel,
     hideSelectionToolbar: window.__hideSelectionToolbar,
   };
-  window.BookmarkStore = { get: vi.fn((id) => (id === 'bk1' ? { id: 'bk1', hlKey: 'bible:genesis:1:1', label: 'L', thought: 'T' } : id === 'bk2' ? { id: 'bk2', hlKey: 'bible:exodus:2:2' } : id === 'bk3' ? { id: 'bk3', hlKey: 'letter:x:4', label: 'X', text: 'In the beginning God' } : null)) };
+  window.BookmarkStore = { get: vi.fn((id) => (id === 'bk1' ? { id: 'bk1', hlKey: 'bible:genesis:1:1', label: 'L', thought: 'T' } : id === 'bk2' ? { id: 'bk2', hlKey: 'bible:exodus:2:2' } : null)) };
   window._bookmarkSourceLabel = () => 'Genesis 1:1';
   window.__hideSelectionToolbar = vi.fn();
 });
@@ -75,25 +75,16 @@ describe('window bridges', () => {
     const { result } = setup();
     act(() => window.__showMultiNote(['g1', 'g2'], 1, 2));
     expect(result.current.multiNotePayload).toEqual({ groupIds: ['g1', 'g2'], x: 1, y: 2 });
-    act(() => window.__openBookmarkPopover(['b1'], 3, 4, 'k'));
-    expect(result.current.bookmarkPopoverPayload).toEqual({ bkmIds: ['b1'], x: 3, y: 4, hlKey: 'k', here: null });
-    // feat-audit 2: the top bar hands over the place in view, for Move here
-    act(() => window.__openBookmarkPopover(['b1'], 3, 4, 'k', { key: 'k:2', words: 'W' }));
-    expect(result.current.bookmarkPopoverPayload.here).toEqual({ key: 'k:2', words: 'W' });
+    act(() => window.__openBookmarkPopover('b1'));
+    expect(result.current.bookmarkPopoverPayload).toBe('b1');
   });
 
   it('__bookmarkEdit looks up the record and builds the edit-mode pending shape', () => {
     const { result } = setup();
     act(() => window.__bookmarkEdit('bk1'));
     expect(result.current.bookmarkCreatePending).toMatchObject({
-      editId: 'bk1', hlKey: 'bible:genesis:1:1', currentLabel: 'L', currentThought: 'T', opensAt: '',
+      editId: 'bk1', hlKey: 'bible:genesis:1:1', currentLabel: 'L',
     });
-  });
-
-  it('__bookmarkEdit tells the rename sheet where a bookmark below the top opens (feat-audit 2)', () => {
-    const { result } = setup();
-    act(() => window.__bookmarkEdit('bk3'));
-    expect(result.current.bookmarkCreatePending.opensAt).toBe('Opens at “In the beginning God…”');
   });
 });
 
@@ -102,7 +93,7 @@ describe('auto-dismiss on navigation', () => {
     const { result, rerender } = setup();
     // Open several overlays. openNoteSheet FIRST — it clears annChip, so set
     // the chip after it (otherwise the chip we open would be cleared again).
-    act(() => { result.current.openNoteSheet('g'); window.__showAnnChip(1, 1, 'k', 'g'); window.__showMultiNote(['g'], 1, 1); window.__openBookmarkPopover(['b'], 1, 1, 'k'); });
+    act(() => { result.current.openNoteSheet('g'); window.__showAnnChip(1, 1, 'k', 'g'); window.__showMultiNote(['g'], 1, 1); window.__openBookmarkPopover('b'); });
     expect(result.current.annChip).not.toBeNull();
     expect(result.current.noteSheetTarget).not.toBeNull();
     window.__hideSelectionToolbar.mockClear();
@@ -160,12 +151,12 @@ describe('falsy / missing-value branches', () => {
     });
   });
 
-  it('__bookmarkEdit with a label-less, thought-less record defaults both to empty strings', () => {
+  it('__bookmarkEdit with a label-less record gives an empty name', () => {
     const { result } = setup();
     act(() => window.__bookmarkEdit('bk2'));
     expect(result.current.bookmarkCreatePending).toMatchObject({
       editId: 'bk2', hlKey: 'bible:exodus:2:2',
-      currentLabel: '', currentThought: '',
+      currentLabel: '',
     });
   });
 });

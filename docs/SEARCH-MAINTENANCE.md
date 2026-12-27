@@ -115,7 +115,8 @@ The weights are 0.85 of the way from the model as published to the taught one, w
     of exceptions; a wrong pair is put right in the rules.
 - Which verses matter most, and each topic's verses (`search-worth.json`): `node tools/build-search-worth.mjs`
   (`--check` says whether it is current). It reads the letters' cites, the Scripture Web's cross references and
-  `tools/vendor/openbible-topic-votes/`.
+  `tools/vendor/openbible-topic-votes/`. Then `node tools/build-kjv-twin.mjs`, always after it: the twin takes its
+  modern verses from this file.
 - The letters' subjects and what readers say of themselves: `tools/letter-topics` (README there), into `search-worth.json` by the same tool. It
   stops when a letter no longer holds the words its passage opens on. **A remembered line is never answered with a subject**: search a sentence
   before adding it, and leave it out if a text says it or nearly. A new letter is in no subject until somebody adds it.
@@ -171,7 +172,8 @@ among the first three verses.
 - A phrase of `search-words.json` counts as a neighbour that fits, whatever the texts say: "holy goast" is the ghost. And a
   whole line one slip from a name there is that name, though every word of it is one ("last super", "loins den":
   `engine.js` `nameSlip`), unless a text says the line. Of 931 such names with one word misspelt 923 are read right, 822
-  before; no open search changed.
+  before; no open search changed. A comma, a colon or a quote in the line is no slip (`asName`), and a line is put right
+  once: "Once saved, always saved" was read as a slip of itself and searched for ever (12-25 to 12-26).
 - A real word heard for another ("false profits", "alter of incense", "pontius pilot") is no slip by itself, so the pairs are a list,
   `alike` in `search-words.json` (`engine.js` `heardSlip`). One is read for the other only where that makes a line some text says, no
   text has the word as typed beside its neighbour, and no title holds the words typed. Of 2,962 bench searches it touches four, all rightly.

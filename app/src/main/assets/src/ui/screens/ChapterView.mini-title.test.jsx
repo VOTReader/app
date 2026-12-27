@@ -7,7 +7,7 @@ import { render, cleanup, act } from '@testing-library/react';
 import { ChapterView } from './ChapterView.jsx';
 
 const STUBBED = [
-  'ScreenLayout', 'StickyChapterNav', 'LibraryNav', 'HighlightableText', 'LinkIcon', 'BookmarkIcon', 'InlineEcho',
+  'ScreenLayout', 'StickyChapterNav', 'LibraryNav', 'HighlightableText', 'LinkIcon', 'InlineEcho',
   'InlineNotes', 'StudyPanels', 'studyHlKey', 'useMarkAsRead', 'useModalRegistry',
 ];
 let priorIO;
@@ -30,7 +30,6 @@ beforeEach(() => {
   globalThis.LibraryNav = () => null;
   globalThis.HighlightableText = ({ text }) => <span>{text}</span>;
   globalThis.LinkIcon = () => null;
-  globalThis.BookmarkIcon = () => null;
   globalThis.InlineEcho = () => null;
   globalThis.InlineNotes = () => null;
   globalThis.StudyPanels = () => null;

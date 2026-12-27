@@ -57,7 +57,7 @@ beforeEach(() => {
   g.HighlightStore = { get: () => [] };
   g.snapSelectionRange = snapSelectionRange;
   g.ConfirmStrip = ConfirmStrip;
-  g.AnnotationStore = { get: () => [], getByGroup: () => [], subscribe: () => () => {} };
+  g.AnnotationStore = { get: (/** @type {string} */ k) => g.HighlightStore.get(k), getByGroup: () => [], subscribe: () => () => {} };
   g.NoteStore = { get: () => null };
   window.__showAnnChip = vi.fn();
   vi.spyOn(HTMLElement.prototype, 'focus').mockImplementation(() => {});   // jsdom drops the selection as focus moves; Chrome does not
@@ -274,6 +274,67 @@ describe('a tap on a verse', () => {
     expect(words()).toBe('');
   });
 
+  // Corbin 12-27: "add the + to the verse sheet"
+  it('the + takes the next verse as well; the sheet stays a tap\u2019s, and the steps for the voice stay folded', () => {
+    render(<Reader />);
+    tap(verse(2));
+    const more = () => within(/** @type {HTMLElement} */ (sheet())).getByRole('button', { name: 'Add the next verse' });
+    const press = () => { act(() => { pointer(more(), 'pointerdown', 'touch'); pointer(more(), 'pointerup', 'touch'); fireEvent.click(more()); }); act(() => { vi.advanceTimersByTime(400); }); };
+    expect(more().closest('.sel-head'), 'where a finger sees it').toBeTruthy();
+    press();
+    expect(name()).toBe('John 3:2-3');
+    expect(words()).toContain(V[1]);
+    expect(words()).toContain(V[2]);
+    const steps = /** @type {Element} */ (/** @type {HTMLElement} */ (sheet()).querySelector('.sel-steps'));
+    expect(steps.className).toBe('sel-steps');
+    expect(/** @type {Element} */ (steps.querySelector('[aria-live]')).textContent, 'and the voice hears what is chosen now').toMatch(/^John 3:2-3: /);
+    press();
+    expect(name()).toBe('John 3:2-4');
+    expect(more().getAttribute('aria-disabled'), 'the last verse of the chapter').toBe('true');
+    press();
+    expect(name()).toBe('John 3:2-4');
+    tap(verse(1));
+    expect(name(), 'a tap goes to that verse alone, as before').toBe('John 3:1');
+    expect(words()).toBe(V[0]);
+    expect(more().getAttribute('aria-disabled')).toBeNull();
+  });
+
+  // Corbin 12-27: "what about a - to the verse sheet"
+  it('the - lets the last verse go again, and is there only while there is more than one', () => {
+    render(<Reader />);
+    tap(verse(2));
+    const button = (/** @type {string} */ n) => within(/** @type {HTMLElement} */ (sheet())).getByRole('button', { name: n });
+    const press = (/** @type {string} */ n) => { act(() => { fireEvent.click(button(n)); }); act(() => { vi.advanceTimersByTime(400); }); };
+    expect(has('Leave out the last verse')).toBe(false);
+    press('Add the next verse');
+    press('Add the next verse');
+    expect(name()).toBe('John 3:2-4');
+    press('Leave out the last verse');
+    expect(name()).toBe('John 3:2-3');
+    expect(words()).not.toContain(V[3]);
+    press('Leave out the last verse');
+    expect(name()).toBe('John 3:2');
+    expect(words()).toBe(V[1]);
+    expect(has('Leave out the last verse')).toBe(false);
+    tap(verse(4));
+    expect(name(), 'and a tap still moves the sheet').toBe('John 3:4');
+  });
+
+  it('the + goes past a study note between two verses, and has nothing to add where only notes follow', () => {
+    render(<><div className="screen-scroll">
+      <p data-hl-key="study:matthew-5:22">But I say to you.</p><p data-hl-key="study:matthew-5:22-s1">A note.</p>
+      <p data-hl-key="study:matthew-5:23">Therefore if you bring your gift.</p><p data-hl-key="study:matthew-5:panel-s1">Another note.</p>
+    </div><SelectionToolbar onLinkRequest={() => {}} onNoteRequest={() => {}} /></>);
+    tap(/** @type {Element} */ (document.querySelector('[data-hl-key="study:matthew-5:22"]')));
+    const more = () => within(/** @type {HTMLElement} */ (sheet())).getByRole('button', { name: 'Add the next verse' });
+    act(() => { fireEvent.click(more()); });
+    expect(name()).toBe('Matthew 5:22-23');
+    expect(more().getAttribute('aria-disabled')).toBe('true');
+    act(() => { fireEvent.click(within(/** @type {HTMLElement} */ (sheet())).getByRole('button', { name: 'Leave out the last verse' })); });
+    expect(name(), 'and the - past it on the way back').toBe('Matthew 5:22');
+    expect(words()).toBe('But I say to you.');
+  });
+
   it('a tap beside the verses puts the sheet away; the page can be scrolled under it', () => {
     render(<Reader />);
     tap(verse(2));
@@ -407,7 +468,7 @@ describe('what a tap already does stays as it was', () => {
 
   it.each([
     ['a footnote’s number', 'fn-ref', true], ['a note’s icon', 'hl-note-icon', true], ['a cite', 'inline-scrip-ref', true],
-    ['a link’s icon', 'verse-link-icon', false], ['a bookmark’s icon', 'inline-bookmark-icon', false],
+    ['a link’s icon', 'verse-link-icon', false],
   ])('a hold that began on %s keeps the word it chose when the finger lifts, other words chosen before it or none', (_what, cls, inBlock) => {
     const icon = <span className={cls} role="button" tabIndex={0} aria-label="It" />;
     render(<><Reader /><div className="screen-scroll"><span className="verse"><span data-hl-key="letter:a:1">Hold fast{inBlock ? icon : null}</span>{inBlock ? null : icon}</span></div></>);

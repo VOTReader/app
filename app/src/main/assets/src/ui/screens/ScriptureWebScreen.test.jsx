@@ -609,6 +609,58 @@ describe('Z1/A1 — the zoom ceiling is the 44 px tap rule, not MAX_ZOOM = 4000'
         expect(again.container.querySelector('.sw-path-pill')).toBeNull();
       });
 
+      it('left from My Web, the path walked before it is kept all the same', async () => {
+        await gone();
+        fireEvent.click(screen.getByRole('radio', { name: 'My Web' }));
+        await wait(40);
+        cleanup();
+        const kept = JSON.parse(localStorage.getItem('vot-sw-spot'));
+        expect(kept && kept.trail && kept.trail.stops.map((x) => x.verse)).toEqual([15551, 20100]);
+        await mount({}, threaded);
+        expect(screen.getByRole('button', { name: /^Where you left off: ?Genesis 2:5101$/ })).toBeTruthy();
+      });
+
+      it('a second window that went nowhere leaves the path the first one walked', async () => {
+        await mount({}, threaded);   // opened with nothing kept yet
+        const trail = { v: 1, at: 1, stops: [
+          { id: 0, verse: 15551, label: 'Genesis 2:552', parent: -1, last: 1, open: { mode: 'verse', verse: 15551 } },
+          { id: 1, verse: 20100, label: 'Genesis 2:5101', parent: 0, last: -1, open: { mode: 'verse', verse: 20100 }, via: { arc: 0 } },
+        ] };
+        localStorage.setItem('vot-sw-spot', JSON.stringify({ filters: null, trail }));   // the first window's, meanwhile
+        cleanup();
+        expect(JSON.parse(localStorage.getItem('vot-sw-spot')).trail).toEqual(trail);
+      });
+
+      it('nor does one that walked, was put away, and is only looked at again', async () => {
+        await gone();
+        const put = () => {
+          Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' });
+          try { document.dispatchEvent(new Event('visibilitychange')); } finally { delete document.visibilityState; }
+        };
+        put();
+        const own = JSON.parse(localStorage.getItem('vot-sw-spot')).trail;
+        expect(own.stops.map((s) => s.verse), 'its own walk is kept').toEqual([15551, 20100]);
+        const further = { ...own, stops: [...own.stops, { id: 2, verse: 300, label: 'Genesis 1:301', parent: 1, last: -1, open: { mode: 'verse', verse: 300 } }], at: 2 };
+        localStorage.setItem('vot-sw-spot', JSON.stringify({ filters: null, trail: further }));   // another window walked on
+        fireEvent.click(screen.getByRole('button', { name: 'List' }));   // looked at: the screen draws again
+        await wait(40);
+        put();
+        cleanup();
+        expect(JSON.parse(localStorage.getItem('vot-sw-spot')).trail).toEqual(further);
+      });
+
+      it('"Clear every path" is kept as well: nothing comes back the next time', async () => {
+        await gone();
+        fireEvent.click(screen.getByRole('button', { name: 'Your path, 2 verses' }));
+        await wait(40);
+        fireEvent.click(screen.getByRole('button', { name: /^Clear/ }));
+        await wait(20);
+        fireEvent.click(screen.getByRole('button', { name: /again/ }));
+        await wait(40);
+        cleanup();
+        expect(JSON.parse(localStorage.getItem('vot-sw-spot')).trail).toBeNull();
+      });
+
       it('opened at a verse (a friend\'s link, a door in the reader), the filters he had set are his next visit\'s still', async () => {
         const filters = { kinds: ['quote'], cited: false, prophecy: false, books: [] };
         localStorage.setItem('vot-sw-spot', JSON.stringify({ filters, trail: null }));
@@ -1427,13 +1479,13 @@ describe('the Nearby list reads the lens (landing 15)', () => {
     from: new Uint16Array([100, 200]), to: new Uint16Array([20100, 300]), votes: new Int16Array([7, 30]),
     votEdges: [], prophecy: [], votLinks: [], chunkSize: 256,
   });
-  const mountList = async () => {
+  const mountList = async (prophecy = []) => {
     for (const [prop, px] of [['clientWidth', 800], ['clientHeight', 360]]) {
       Object.defineProperty(HTMLCanvasElement.prototype, prop, { configurable: true, get() { return px; } });
     }
     window.SCRIPTURE_WEB_DATA = { ok: true, count: 2 };
     if (!prevDecode) prevDecode = vi.mocked(decodeGraph).getMockImplementation();
-    vi.mocked(decodeGraph).mockImplementation(() => two());
+    vi.mocked(decodeGraph).mockImplementation(() => Object.assign(two(), { prophecy }));
     const view = render(<ScriptureWebScreen {...baseProps()} />);
     await act(async () => { await pause(60); });
     return view;
@@ -1491,6 +1543,23 @@ describe('the Nearby list reads the lens (landing 15)', () => {
     expect(rows).toHaveLength(1);
     expect(rows[0].textContent, 'the far thread').toMatch(/Genesis 1:20101/);
     expect(list.textContent).toMatch(/1 connection(?!s)/);
+  });
+
+  it('with the prophecies alone on show, it lists and lights them, one of them a thread as well', async () => {
+    // the first joins the verses of the far thread, the second is a line of its own; the third is the first again
+    const { container } = await mountList([{ a: 100, b: 20100 }, { a: 400, b: 9000 }, { a: 20100, b: 100 }]);
+    fireEvent.click(screen.getByRole('switch', { name: 'Show only prophecy fulfilled' }));
+    await act(async () => { await pause(20); });
+    fireEvent.click(screen.getByRole('button', { name: 'List' }));
+    await act(async () => { await pause(40); });
+    const list = container.querySelector('.sw-list');
+    expect(list.textContent, 'not "Nothing in view passes your filters."').toMatch(/2 connections/);
+    expect([...list.querySelectorAll('.sw-choice-row .sw-row-ref')].map((r) => r.textContent))
+      .toEqual(['Genesis 1:401 ↔ Genesis 1:9001', 'Genesis 1:101 ↔ Genesis 1:20101']);
+    expect([...DRAWN.filter((d) => !d.clear).pop().lit], 'their own lines, not the thread the filter hides').toEqual([3, 2]);
+    fireEvent.click(list.querySelector('.sw-choice-row'));
+    await act(async () => { await pause(40); });
+    expect(container.querySelector('.sw-sheet').textContent).toMatch(/Prophecy fulfilled/i);
   });
 
   // "Under the lens" retired (digest item 22: "Nearby" means one thing); the header still names the
@@ -2094,6 +2163,22 @@ describe('the docked panel in the web (w3, spec section 3)', () => {
     await wait(30);
     expect(root.querySelector('.sw-filter-sheet'), 'Back closes the sheet on top').toBeNull();
     expect(root.querySelector('.sw-panel'), 'and the list under it shows').toBeTruthy();
+  });
+
+  /* The keyboard stayed on the Filters button: the choices were past List, the zoom pair and every row
+     of a card the sheet covers. It goes in, as it does to a card and the list, and back as it closes */
+  it('Filters takes the keyboard as it opens, and gives it back to its button as it closes', async () => {
+    const { root } = await mountAt(1600, 900);
+    const button = screen.getByRole('button', { name: 'Filters' });
+    button.focus();
+    fireEvent.click(button);
+    await wait(30);
+    const sheet = root.querySelector('.sw-filter-sheet');
+    expect(document.activeElement).toBe(sheet);
+    fireEvent.keyDown(sheet, { key: 'Escape' });
+    await wait(30);
+    expect(root.querySelector('.sw-filter-sheet'), 'Escape closes it').toBeNull();
+    expect(document.activeElement).toBe(button);
   });
 
   /* a tablet held up has no width to share: docked, its panel left the web 348 px of 768 */

@@ -32,7 +32,7 @@ const v3Manifest = {
 // The stores its counts describe: the restore writes `stores`, never `counts`, so a v3 summary counts these.
 {
   const objOf = (n, f) => Object.fromEntries(Array.from({ length: n }, (_, i) => ['k' + i, f(i)]));
-  const listOf = (n) => Array.from({ length: n }, (_, i) => ({ id: 'x' + i }));
+  const listOf = (n) => Array.from({ length: n }, (_, i) => ({ id: 'x' + i, hlKey: 'letter:l' + i }));
   v3Manifest.stores = {
     'vot-notes': objOf(12, () => ({})), 'vot-annotations': objOf(40, (i) => [{ id: 'm' + i, kind: 'highlight' }]),
     'vot-journal': { list: listOf(5) }, 'vot-bookmarks': listOf(3), 'vot-links': listOf(7),
@@ -488,7 +488,7 @@ describe('summarizeBackupManifest: a v1 backup counted from its data block', () 
     exportDate: '2025-03-01T12:00:00.000Z',
     data: {
       'vot-notes': JSON.stringify({ g1: { groupId: 'g1' }, g2: { groupId: 'g2' } }),
-      'vot-bookmarks': JSON.stringify([{ id: 'b1' }]),
+      'vot-bookmarks': JSON.stringify([{ id: 'b1', hlKey: 'bible:john:3:16' }, { id: 'b2', hlKey: 'bible:john:3:3' }]),   // one chapter: one bookmark, as the list shows it
       'vot-links': JSON.stringify([{ id: 'l1' }, { id: 'l2' }, { id: 'l3' }]),
       'vot-state': JSON.stringify({ readItems: { 'v1:genesis:1': 1, 'v1:john:3': 1 }, settings: {} }),
       'vot-welcomed': '1',
@@ -501,7 +501,7 @@ describe('summarizeBackupManifest: a v1 backup counted from its data block', () 
     const s = summarizeBackupManifest(v1);
     expect([s.notes, s.bookmarks, s.links, s.readMarks]).toEqual([2, 1, 3, 2]);
     expect(s.storeCount).toBe(4);   // notes, bookmarks, links, state; the flag, the broken string and the other key are not stores
-    expect(s.records).toBe(2 + 1 + 3 + 2);
+    expect(s.records).toBe(2 + 2 + 3 + 2);   // every stored record
     expect(formatVerifyReport(s, 'absent', 'legacy').message).toContain(': 2 notes, 1 bookmark, 3 links, 2 places marked read. ');
   });
 

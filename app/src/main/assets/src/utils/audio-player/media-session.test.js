@@ -182,38 +182,7 @@ afterEach(() => {
 });
 
 describe('audio-player media-session', () => {
-  describe('syncKeepAlive and _raiseKeepAlive', () => {
-    it('raises the keep-alive while playing', () => {
-      playingState(letterTrack());
-      M.syncKeepAlive();
-      expect(h.bridge.setAudioActive).toHaveBeenCalledTimes(1);
-      expect(h.bridge.setAudioActive).toHaveBeenCalledWith(true);
-    });
-
-    it('does nothing while loading, paused or idle', () => {
-      for (const status of ['loading', 'paused', 'idle']) {
-        h.state = { ...h.state, status, queue: [letterTrack()], qi: 0 };
-        M.syncKeepAlive();
-      }
-      expect(h.bridge.setAudioActive).not.toHaveBeenCalled();
-    });
-
-    it('the tour holds the keep-alive back', () => {
-      vi.stubGlobal('TourController', { getState: () => ({ active: true }) });
-      playingState(letterTrack());
-      M._raiseKeepAlive();
-      expect(h.bridge.setAudioActive).not.toHaveBeenCalled();
-      vi.advanceTimersByTime(0);
-      expect(h.late.pauseIfPlaying).not.toHaveBeenCalled();
-    });
-
-    it('a throwing tour check reads as no tour', () => {
-      vi.stubGlobal('TourController', { getState: () => { throw new Error('tour gone'); } });
-      playingState(letterTrack());
-      M._raiseKeepAlive();
-      expect(h.bridge.setAudioActive).toHaveBeenCalledWith(true);
-    });
-
+  describe('_raiseKeepAlive', () => {
     it('a refusal while hidden pauses once the start settles', () => {
       h.bridge.setAudioActive.mockReturnValue(false);
       setHidden(true);

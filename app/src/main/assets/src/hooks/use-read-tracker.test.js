@@ -80,6 +80,7 @@ afterEach(() => {
   vi.useRealTimers();
   window.__onReadingComplete = null;
   window.__readTrackerMeta = null;
+  /** @type {any} */ (window).__readClaimed = null;
   delete /** @type {any} */ (globalThis).ReadingStatsStore;
   document.body.classList.remove('scroll-restoring');
   if (root) { root.remove(); root = null; }
@@ -261,6 +262,79 @@ describe('useReadTracker — frontier + pace plumbing', () => {
     vi.advanceTimersByTime(7000);          // 60 words' time: the first paragraph
     h.unmount();
     expect(recordProgress.mock.calls).toEqual([['v1:test:item', 3, [0], [50, 50, 50]]]);
+  });
+
+  /* 2026-12-27: Mark as read clears the frontier (useReadProgress), and the way out of the page wrote it again: the
+     contents page said "48% read · 1 min left" of a letter just marked as read. */
+  it('a letter marked as read by hand on this visit keeps no frontier on the way out; the next visit keeps its own', () => {
+    const recordProgress = vi.fn();
+    /** @type {any} */ (globalThis).ReadingStatsStore = { recordProgress };
+    root = buildContent(6, 50);
+    paras(root).slice(2).forEach(hide);
+    let h = mount(root);
+    vi.advanceTimersByTime(3000);
+    /** @type {any} */ (window).__readClaimed = 'v1:test:item';   // Mark as read, pressed
+    vi.advanceTimersByTime(12000);         // still on the page: the timed flush
+    h.unmount();
+    expect(recordProgress).not.toHaveBeenCalled();
+    expect(/** @type {any} */ (window).__readClaimed).toBeNull();
+    h = mount(root);
+    vi.advanceTimersByTime(12000);
+    h.unmount();
+    expect(recordProgress).toHaveBeenCalledWith('v1:test:item', 6, [0, 1], [50, 50, 50, 50, 50, 50]);
+  });
+
+  it('a claim on another page (a recording heard to its end elsewhere) holds nothing back here', () => {
+    const recordProgress = vi.fn();
+    /** @type {any} */ (globalThis).ReadingStatsStore = { recordProgress };
+    root = buildContent(6, 50);
+    paras(root).slice(2).forEach(hide);
+    const h = mount(root);
+    /** @type {any} */ (window).__readClaimed = 'v1:test:other';
+    vi.advanceTimersByTime(12000);
+    h.unmount();
+    expect(recordProgress).toHaveBeenCalledWith('v1:test:item', 6, [0, 1], [50, 50, 50, 50, 50, 50]);
+  });
+
+  /* 2026-12-27: the app opened again on a letter he had read, or Back to it from a note, and a few seconds there: its
+     contents page and Home's Continue said "5% read · 4 min left". */
+  describe('a page read before that opens with its end on the screen: he has come back to it', () => {
+    const recordProgress = vi.fn(), getProgress = vi.fn();
+    /** Does a visit keep a frontier? endsAt: where in the page its text ends; places: how far it is scrolled, from its opening on.
+     *  @param {boolean} read @param {number} endsAt @param {number[]} places */
+    const keeps = (read, endsAt, ...places) => {
+      /** @type {any} */ (globalThis).ReadingStatsStore = { recordProgress, getProgress };
+      window.__readTrackerMeta = { key: 'v1:test:item', read };
+      recordProgress.mockClear();
+      root = buildContent(6, 50);
+      paras(root).slice(2).forEach(hide);
+      const end = root.appendChild(document.createElement('div'));
+      end.className = 'reading-end';
+      const to = (/** @type {number} */ y) => { root.scrollTop = y; setRect(end, endsAt - y, 1); };
+      to(places[0]);
+      const h = mount(root);
+      for (const y of places) { to(y); vi.advanceTimersByTime(6000); }
+      h.unmount(); root.remove();
+      return recordProgress.mock.calls.length > 0;
+    };
+    afterEach(() => { getProgress.mockReset(); });
+
+    it('no frontier is kept, there or a few lines up from it, nor on one that stands whole on the screen', () => {
+      expect(keeps(true, 3900, 3200)).toBe(false);
+      expect(keeps(true, 3900, 3200, 3000)).toBe(false);
+      expect(keeps(true, 700, 0)).toBe(false);
+    });
+
+    it('gone back up to its first screen he reads it again, and it is', () => {
+      expect(keeps(true, 3900, 3200, 200)).toBe(true);
+    });
+
+    it('it is on a page not read before, one opened above its end, and one partly read once more', () => {
+      expect(keeps(false, 3900, 3200)).toBe(true);
+      expect(keeps(true, 3900, 0)).toBe(true);
+      getProgress.mockReturnValue({ b: 6, c: [2, 3, 4], t: 1 });   // closed on its last screen in the middle of a second reading
+      expect(keeps(true, 3900, 3200)).toBe(true);
+    });
   });
 
   it('reports the end-of-visit pace sample for a COMPLETED read — not the completion instant', () => {

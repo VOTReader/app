@@ -943,13 +943,13 @@ describe('PlatformBridge — Web recording (MediaRecorder + AnalyserNode)', () =
     expect(cb).toHaveBeenCalledWith(true);
   });
 
-  it('requestMicPermission fires __onMicPermissionResult(false) on getUserMedia rejection', async () => {
-    mockGetUserMedia.mockImplementation(() => Promise.reject(new Error('NotAllowedError')));
+  it.each(['NotAllowedError', 'NotFoundError', 'NotReadableError'])('requestMicPermission fires __onMicPermissionResult(false, %s) on getUserMedia rejection', async (name) => {
+    mockGetUserMedia.mockImplementation(() => Promise.reject(Object.assign(new Error('no'), { name })));
     const cb = vi.fn();
     /** @type {any} */ (globalThis.window).__onMicPermissionResult = cb;
     bridge.requestMicPermission();
     await new Promise((r) => setTimeout(r, 0));
-    expect(cb).toHaveBeenCalledWith(false);
+    expect(cb).toHaveBeenCalledWith(false, name);
   });
 
   // W15 (sweep 2026-10-13): closing the recording sheet while the browser's mic prompt is up, then
@@ -1242,6 +1242,19 @@ describe('PlatformBridge — Web recording (MediaRecorder + AnalyserNode)', () =
     await vi.waitFor(() => expect(completeCb).toHaveBeenCalledTimes(1), { timeout: 1000 });
     expect(completeCb.mock.calls[0][3].size).toBe(13);
     expect(bridge.nativeRecordSnapshot()).toBeNull();
+  });
+
+  /* When iOS ends its storage process every Blob in the page is dead, and new Blob() leaves dead pieces out without a word: a
+     take of 26,000 bytes was saved as 40. */
+  it('the pieces are kept as bytes, so a take outlives the Blobs it came in', async () => {
+    bridge.requestMicPermission();
+    await new Promise((r) => setTimeout(r, 0));
+    bridge.nativeRecordStart();
+    const piece = (/** @type {number} */ n) => ({ size: n, arrayBuffer: async () => new Uint8Array(n).buffer, toString: () => '' });   // '': what new Blob() makes of a dead one
+    recOnDataAvailable({ data: piece(5) });
+    recOnDataAvailable({ data: piece(7) });
+    await new Promise((r) => setTimeout(r, 0));
+    expect(bridge.nativeRecordSnapshot().blob.size).toBe(12);
   });
 });
 

@@ -479,6 +479,50 @@ describe('JournalRecordingSheet audio-session lifecycle', () => {
     ask.mockRestore();
     expect(screen.queryByText('Try again')).toBeNull();   // granted this time: recording
   });
+
+  // Each of these said "Try again" and had only Close under it.
+  it.each([
+    ['the microphone\u2019s question is never answered', /No answer about the microphone/, () => vi.spyOn(MockBridge, 'requestMicPermission').mockImplementationOnce(() => {})],
+    ['it cannot be asked for', /Couldn\u2019t ask for the microphone/, () => vi.spyOn(MockBridge, 'requestMicPermission').mockImplementationOnce(() => { throw new Error('gone'); })],
+    ['it does not start', /Couldn\u2019t start recording/, () => { MockBridge.nativeRecordStart.mockReturnValueOnce('error:exception'); return null; }],
+  ])('%s: Try again asks once more and records', (_when, says, fail) => {
+    const ask = fail();
+    render(<JournalRecordingSheet onSave={() => {}} onClose={() => {}} />);
+    act(() => { vi.advanceTimersByTime(20000); });
+    expect(screen.getByText(says)).toBeTruthy();
+    MockBridge.nativeRecordStart.mockClear();
+    fireEvent.click(screen.getByText('Try again'));
+    act(() => { vi.advanceTimersByTime(10); });
+    expect(MockBridge.nativeRecordStart).toHaveBeenCalledTimes(1);
+    expect(screen.getByText('Recording')).toBeTruthy();
+    if (ask) ask.mockRestore();
+  });
+
+  // A PC without a microphone, or one that a call or another app holds, was told the site isn\u2019t allowed to use it.
+  it.each([
+    ['refused', 'NotAllowedError', /isn\u2019t allowed to use the microphone/],
+    ['refused on Android, whose bridge gives no reason', undefined, /isn\u2019t allowed to use the microphone/],
+    ['not there', 'NotFoundError', /No microphone was found/],
+    ['held by another app', 'NotReadableError', /Couldn\u2019t start recording/],
+  ])('a microphone %s: the sheet says so, and Try again asks once more', (_how, why, says) => {
+    const ask = vi.spyOn(MockBridge, 'requestMicPermission').mockImplementationOnce(() => { /** @type {any} */ (window).__onMicPermissionResult(false, why); });
+    render(<JournalRecordingSheet onSave={() => {}} onClose={() => {}} />);
+    act(() => { vi.advanceTimersByTime(10); });
+    expect(screen.getByText(says)).toBeTruthy();
+    fireEvent.click(screen.getByText('Try again'));
+    act(() => { vi.advanceTimersByTime(10); });
+    expect(ask).toHaveBeenCalledTimes(2);
+    expect(screen.getByText('Recording')).toBeTruthy();
+    ask.mockRestore();
+  });
+
+  it.each(['error:unsupported-codec', 'error:no-MediaRecorder'])('a browser that cannot record at all (%s) says so and offers no Try again', (res) => {
+    MockBridge.nativeRecordStart.mockReturnValueOnce(res);
+    render(<JournalRecordingSheet onSave={() => {}} onClose={() => {}} />);
+    act(() => { vi.advanceTimersByTime(10); });
+    expect(screen.getByText(/This browser can\u2019t record/)).toBeTruthy();
+    expect(screen.queryByText('Try again')).toBeNull();
+  });
 });
 
 /* P1-6 — Escape / Android-back must route through the discard confirm.
@@ -1148,6 +1192,7 @@ describe('JournalRecordingSheet W15: honest stages, copy and scrubber', () => {
       await vi.advanceTimersByTimeAsync(10);
     });
     const slider = screen.getByRole('slider', { name: 'Place in the recording' });
+    expect(slider.querySelectorAll('.bar.is-played')).toHaveLength(0);   // not begun: the whole wave stands
     expect(slider.getAttribute('tabindex')).toBe('0');
     expect(slider.getAttribute('aria-valuemin')).toBe('0');
     expect(slider.getAttribute('aria-valuemax')).toBe('65');
@@ -1364,7 +1409,7 @@ describe('JournalRecordingSheet keeps a take still recording (lw-data-13)', () =
     expect(recs.size).toBe(0);
   });
 
-  it('Finish finds no room: the recorder says the take is still here, and nothing else speaks over it', async () => {
+  it('Finish finds no room: the recorder says the take is still here', async () => {
     const g = /** @type {any} */ (globalThis), was = g.StorageHealth;
     g.StorageHealth = { checkBeforeWrite: () => ({ ok: true }), onWriteFailure: vi.fn(), getReport: () => ({ writeFailKind: 'full' }) };
     try {
@@ -1375,7 +1420,7 @@ describe('JournalRecordingSheet keeps a take still recording (lw-data-13)', () =
       fireEvent.click(screen.getByRole('button', { name: 'Finish' }));
       await act(async () => { window.__onNativeRecordingComplete(null, 6000, 'audio/webm', new Blob([new Uint8Array(9)], { type: 'audio/webm' })); await vi.advanceTimersByTimeAsync(0); });
       expect(screen.getByText('Your voice note is still here. Free some space, then try again.')).toBeTruthy();
-      expect(g.StorageHealth.onWriteFailure).toHaveBeenLastCalledWith(expect.objectContaining({ name: 'QuotaExceededError' }), '', true);
+      expect(g.StorageHealth.onWriteFailure).toHaveBeenLastCalledWith(expect.objectContaining({ name: 'QuotaExceededError' }));
     } finally { if (was) g.StorageHealth = was; else delete g.StorageHealth; }
   });
 

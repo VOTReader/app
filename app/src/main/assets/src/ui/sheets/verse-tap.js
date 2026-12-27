@@ -23,7 +23,7 @@ import { caretAt } from './selection-drag.js';
 import { nearestWordRange } from './selection-word.js';
 
 /** What answers a tap itself. */
-const OWN_TAP = 'a, button, input, textarea, select, summary, label, [role="button"], [role="link"], [role="dialog"], .fn-ref, .letter-link-ref, .inline-scrip-ref, .scripture-ref, .verse-link-icon, .inline-bookmark-icon, .hl-note-icon';
+const OWN_TAP = 'a, button, input, textarea, select, summary, label, [role="button"], [role="link"], [role="dialog"], .fn-ref, .letter-link-ref, .inline-scrip-ref, .scripture-ref, .verse-link-icon, .hl-note-icon';
 /** The words of a verse stand in one of these, with its number beside them (BibleChapterView, ChapterView). */
 const VERSE = '.verse';
 const VERSES = '.verses-block';

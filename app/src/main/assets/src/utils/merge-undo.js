@@ -280,19 +280,21 @@ async function _readLive() {
 }
 
 /** Any boot (lw-data-17): drop the copies past their day. A cheap read with no lock wait; a phone that never kept a
- *  copy is not given an empty database. */
+ *  copy is not given an empty database. True when a copy says its try still runs (another tab's, or one that died).
+ *  @returns {Promise<boolean>} */
 export async function dropOldUndo() {
   try {
     const idb = /** @type {any} */ (globalThis).indexedDB;
     if (idb && typeof idb.databases === 'function') {
       const dbs = await idb.databases();
-      if (!dbs.some((/** @type {{ name?: string }} */ d) => d.name === MERGE_UNDO_DB)) return;
+      if (!dbs.some((/** @type {{ name?: string }} */ d) => d.name === MERGE_UNDO_DB)) return false;
     }
-    const { orphans } = await _readLive();
+    const { recs, orphans } = await _readLive();
     // refute-undo-1: pieces of a copy that never got its head (a kill, or a full disk before its take-back ran) are
     // swept only while no restore holds the lock (one that runs is writing exactly such pieces).
     if (orphans.length) await withBackupLockIfFree(_sweepOrphans);
-  } catch (_e) { /* kept until a later boot */ }
+    return recs.some((r) => r.status === 'running');
+  } catch (_e) { return false; /* kept until a later boot */ }
 }
 
 /** The newest record (the only one Undo may act on). @param {UndoRecord[]} recs */
@@ -440,17 +442,23 @@ export async function dropMergeUndo() {
  * @returns {Promise<void>}
  */
 export async function applyMergeUndo(copy, env) {
+  // The added photos go first: on a phone they have filled, no other write is let in until they are gone.
+  // One that will not go does not hold up the rest; it fails the Undo at the end.
+  const before = new Set(copy.mediaBefore);
+  /** @type {any} */ let stuck = null;
+  try {
+    for (const id of await env.mediaStore.allIds()) if (!before.has(id)) { await env.mediaStore.delete(id); if (env.onWrite) env.onWrite(); }
+  } catch (e) { stuck = e; }
   for (const name of copy.names) {
     const v = copy.pre[name];
     if (v === null || v === undefined) await env.idb.delete(name, 'v');
     else await env.idb.put(name, 'v', v);
     if (env.onWrite) env.onWrite();   // after it: a refused write (a full disk) changed nothing
   }
-  const before = new Set(copy.mediaBefore);
-  for (const id of await env.mediaStore.allIds()) if (!before.has(id)) { await env.mediaStore.delete(id); if (env.onWrite) env.onWrite(); }
   if (copy.votes === null || copy.votes === undefined) await env.idb.delete('meta', VOTES_META);
   else await env.idb.put('meta', VOTES_META, copy.votes);
   if (env.onWrite) env.onWrite();
+  if (stuck) throw stuck;
   if (copy.ls && typeof copy.ls === 'object') writeLsKeys(copy.ls);
 }
 

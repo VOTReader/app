@@ -21,6 +21,7 @@ import { UiIcon } from '../components/UiIcon.jsx';
 import { ActionSheet } from '../components/SelectField.jsx';
 import { copyNow } from '../../utils/copy-share.js';
 import { inQuotes } from '../../utils/share-ending.js';
+import { snapshotGroups, offerUndoRemoved } from '../../utils/annotation-undo.js';
 import { relativeDate } from '../../utils/dates.js';
 import { ANSWERS_MAIN_PAGE_ID } from '../../utils/answers-shelves.js';
 import { BarAction } from '../components/RootNav.jsx';
@@ -51,10 +52,12 @@ export function AnswersSaved({ entries, fontScale, onBack, onSearch, onOpenTopic
   const closeMenu = React.useCallback(() => setMenu(null), []);
   const [toRemove, setToRemove] = React.useState(/** @type {any} */ (null));
   const closeRemove = React.useCallback(() => setToRemove(null), []);
-  // FA (a-saved): Remove, as the Library's lists do it: a confirm, then the mark goes (and its note with it)
+  // FA (a-saved): Remove, as the Library's lists do it: a confirm, then the mark goes (and its note with it), and an Undo
   const remove = (/** @type {any} */ it) => {
-    if (typeof AnnotationStore !== 'undefined') AnnotationStore.removeGroup(it.gid);
-    if (it.note && typeof NoteStore !== 'undefined') NoteStore.remove(it.gid);
+    const snaps = snapshotGroups([it.gid]);
+    AnnotationStore.removeGroup(it.gid);
+    if (snaps[0].note) NoteStore.remove(it.gid);
+    offerUndoRemoved(snaps, it.note ? 'Note and highlight deleted' : undefined);
   };
   // FA (a-saved0): the mock's second door, a random passage (the landing's Surprise me)
   const surprise = () => {
@@ -67,7 +70,8 @@ export function AnswersSaved({ entries, fontScale, onBack, onSearch, onOpenTopic
   const open = (id, it) => {
     const t = entries.find((e) => e.id === id);
     const p = t && t.paragraphs[it.index];
-    onOpenTopic(id, p ? p.text : null, 'Saved answers', null, null, it.index);
+    // the marked words in it, not the paragraph's: one can be five screens tall, and it opened at its first line
+    onOpenTopic(id, p ? it.words || p.text : null, 'Saved answers', null, null, it.index, it.gid);
   };
   return (
     <ScreenLayout className={answersLayoutClass(fontScale, false)}

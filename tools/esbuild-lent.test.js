@@ -64,7 +64,7 @@ describe('modules bundle-d takes from bundle-b', () => {
     for (const mark of ['searchVolId:', '__votChunks']) expect([mark, b.includes(mark), d.includes(mark)]).toEqual([mark, true, false]);
   });
 
-  it('the Scripture Web\'s graphics programs lose their comments and nothing else', () => {
+  it('the Scripture Web\'s graphics programs lose their comments and the spaces they do not need, and nothing else', () => {
     const script = `
       import { build } from 'esbuild';
       import { programs } from './tools/esbuild-lent.mjs';
@@ -75,14 +75,27 @@ describe('modules bundle-d takes from bundle-b', () => {
       };
       console.log(JSON.stringify([await load([]), await load([programs()])]));`;
     const [was, is] = JSON.parse(String(execFileSync(process.execPath, ['--input-type=module', '-e', script], { cwd: resolve(ASSETS, '../../../..'), encoding: 'utf8' })));
-    const lines = (/** @type {string} */ s) => s.split('\n').map((l) => l.split('//')[0].trimEnd()).filter(Boolean);
+    // what a program says is its words, numbers and signs, a sign of two characters being one ("a - -b" is not "a--b")
+    const words = (/** @type {string} */ s) => s.replace(/\/\/[^\n]*/g, '').match(/[A-Za-z_]\w*|[\d.]+(?:e[-+]?\d+)?|<<|>>|\+\+|--|&&|\|\||[-+*/<>=!]=|\S/g);
     expect(is.names).toEqual(was.names);
-    expect(is.all.map(lines)).toEqual(was.all.map(lines));
+    expect(is.all.map(words)).toEqual(was.all.map(words));
     for (const program of is.all) {
-      expect(program.startsWith('#version 300 es')).toBe(true);
+      expect(program.startsWith('#version 300 es\n'), 'the one line break it needs').toBe(true);
       expect(program).not.toContain('//');
+      expect(program.slice(16)).not.toMatch(/\n| {2}| [;,(){}=]|[;,(){}=] /);
     }
     expect(read('dist/bundle-d.js')).not.toMatch(/\n[ \t]*\/\/ /);
+  });
+
+  it('the journal\'s styles go in as one small sheet, and every rule is in it', () => {
+    let sheet = '';
+    new Function('document', read('src/styles/journal-styles.js'))({ getElementById: () => null, createElement: () => ({ set textContent(/** @type {string} */ v) { sheet = v; } }), head: { appendChild() {} } });
+    const built = read('dist/bundle-b.js'), from = built.indexOf('.jrn-hub{'), small = built.slice(from, built.indexOf('document.head.appendChild', from));
+    expect(from).toBeGreaterThan(0);
+    const words = (/** @type {string} */ css, /** @type {RegExp} */ of) => [...new Set(css.match(of))].sort();
+    for (const of of [/\.[a-zA-Z][\w-]+/g, /var\(--[\w-]+/g, /@[a-z-]+/g]) expect(words(small, of)).toEqual(expect.arrayContaining(words(sheet, of)));
+    expect(small.split('{').length).toBeGreaterThan(sheet.split('{').length * 0.95);
+    expect(small).not.toMatch(/\bR\('|;\s*}/);
   });
 
   it('what every browser has is no longer asked for, and nothing else is answered', () => {

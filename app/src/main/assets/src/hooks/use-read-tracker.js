@@ -83,6 +83,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { countTextWords } from '../utils/word-count.js';
+import { atTextEnd } from '../utils/scroll-place.js';
 
 // Tunables — one place, documented above.
 var SEGMENT_CREDIT_MS = 800;      // continuous meaningful visibility to credit
@@ -102,17 +103,11 @@ var TALL_FILL_RATIO = 0.6;
  * @typedef {{ words: number, visibleSince: number | null, credited: boolean }} SegState
  */
 
-/** Bare-global, typeof-guarded store calls (cluster-B idiom). */
-function _reportProgress(key, blocks, credited, segmentWords) {
+/** A bare-global, typeof-guarded store call (cluster-B idiom). @param {'recordProgress' | 'recordPaceSample'} what @param {any[]} args */
+function _report(what, ...args) {
   if (typeof ReadingStatsStore !== 'undefined' && ReadingStatsStore) {
-    try { ReadingStatsStore.recordProgress(key, blocks, credited, segmentWords); }
-    catch (e) { console.warn('read-tracker progress report failed', e); }
-  }
-}
-function _reportPace(words, activeMs, requiredMs) {
-  if (typeof ReadingStatsStore !== 'undefined' && ReadingStatsStore) {
-    try { ReadingStatsStore.recordPaceSample({ words: words, activeMs: activeMs, requiredMs: requiredMs }); }
-    catch (e) { console.warn('read-tracker pace report failed', e); }
+    try { /** @type {any} */ (ReadingStatsStore)[what](...args); }
+    catch (e) { console.warn('read-tracker ' + what + ' failed', e); }
   }
 }
 
@@ -141,7 +136,11 @@ export function useReadTracker(scrollRef, inert, placeKey) {
     var lastReportAt = 0;
     var reportedCount = 0;
     var restoreSettled = false;
+    // Opened with its end on the screen (Back to it, the app opened again on it) a page he had read is one he has come back to,
+    // until he goes up to its first screen and begins it again.
+    var begun = false;
     var trackKeySnapshot = /** @type {string | null} */ (null);
+    var readBefore = false;   // when the visit began
 
     // Current candidates in document order, excluding [inert] subtrees
     // (portaled peek clones must never contribute). Falls back to the
@@ -164,7 +163,7 @@ export function useReadTracker(scrollRef, inert, placeKey) {
       var out = [];
       for (var i = 0; i < nodes.length; i++) {
         if (nodes[i].closest && nodes[i].closest('[inert]')) continue;
-        // Annotation/bookmark icons can repeat their owner's data-hl-key.
+        // Annotation icons can repeat their owner's data-hl-key.
         // Only the outermost key-bearing node is reading content; nested
         // chrome would otherwise change block indices as marks come and go.
         var parent = nodes[i].parentElement && nodes[i].parentElement.closest(SEG_SEL);
@@ -181,7 +180,12 @@ export function useReadTracker(scrollRef, inert, placeKey) {
     };
 
     var flushProgress = function(force, cands) {
-      if (!trackKeySnapshot || completedFired || byKey.size === 0) return;
+      // Marked as read by hand, or heard to its end, on this visit (useReadProgress): the visit's frontier is not written
+      // over that. It was, on the way out, and the contents page said "48% read" of a letter just marked as read.
+      if (!trackKeySnapshot || completedFired || byKey.size === 0 || window.__readClaimed === trackKeySnapshot) return;
+      // Nor for the lines that stand at the end of a page he only came back to: a few seconds more at the end of a letter just
+      // read, and its contents page said "5% read".
+      if (readBefore && !begun && !ReadingStatsStore.getProgress(trackKeySnapshot)) return;
       /** @type {number[]} */
       var credited = [];
       // No more words than the time on the page allows: a short letter stands whole on the screen, and a second's
@@ -200,7 +204,7 @@ export function useReadTracker(scrollRef, inert, placeKey) {
         var state = byKey.get(cand.key);
         return state ? state.words : countTextWords(cand.el.textContent);
       });
-      _reportProgress(trackKeySnapshot, cands.length, credited, weights);
+      _report('recordProgress', trackKeySnapshot, cands.length, credited, weights);
     };
 
     var lastCands = /** @type {Block[]} */ ([]);
@@ -232,7 +236,7 @@ export function useReadTracker(scrollRef, inert, placeKey) {
       var root = scrollRef && scrollRef.current;
       if (!root) return;
       var meta = window.__readTrackerMeta;
-      if (!trackKeySnapshot && meta && meta.key) trackKeySnapshot = String(meta.key);
+      if (!trackKeySnapshot && meta && meta.key) { trackKeySnapshot = String(meta.key); readBefore = !!meta.read; }
 
       // Found again whenever the page's nodes changed: keys are stable across
       // re-renders, so a headings toggle or late corpus settle keeps credit and
@@ -257,6 +261,7 @@ export function useReadTracker(scrollRef, inert, placeKey) {
         if (document.body && document.body.classList.contains('scroll-restoring')) { lastTick = null; return; }
         restoreSettled = true;
         lastTick = null;
+        begun = !atTextEnd(root, root.scrollTop);
         return;
       }
       var now = performance.now();
@@ -269,6 +274,7 @@ export function useReadTracker(scrollRef, inert, placeKey) {
       var rootRect = root.getBoundingClientRect();
       var rootH = rootRect.height || root.clientHeight || 0;
       var at = root.scrollTop;
+      if (!begun && at < rootH) begun = !atTextEnd(root, at);
       var size = rootRect.width + ' ' + rootH + ' ' + root.scrollHeight;
       var measure = size !== measuredAt;
       measuredAt = size;
@@ -324,10 +330,11 @@ export function useReadTracker(scrollRef, inert, placeKey) {
       // visit). (trackKeySnapshot, not the live meta — the view's own
       // cleanup may have nulled the global first.)
       flushProgress(true, lastCands);
+      window.__readClaimed = null;   // the claim was this visit's
       // A COMPLETED read reports its true end-of-visit pace here — see the
       // header's pace-sampling note.
       if (completedFired && totalWords > 0) {
-        _reportPace(totalWords, Math.round(activeMs), requiredMs);
+        _report('recordPaceSample', { words: totalWords, activeMs: Math.round(activeMs), requiredMs: requiredMs });
       }
     };
     // placeKey identifies the VISIT: navigation to another chapter remounts

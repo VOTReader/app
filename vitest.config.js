@@ -325,11 +325,11 @@ const config = defineConfig({
         // Per-file floors are safe to set tight: an unrelated commit doesn't touch
         // these files, so their coverage can't drift the way the aggregate mean can.
         // Current: journal-store 51.82/42.48/62/56.12 · dom-links 99.29/97.75/100/
-        // 99.15 · dom-bookmarks 97.67/90.38/100/99.29. T4 raised the two overlays
-        // from ~60/63% with slide-off placement suites (mid-word / closing-punct /
+        // 99.15. T4 raised it from ~60%
+        // with slide-off placement suites (mid-word / closing-punct /
         // skip-element / cross-<em> / block-stop / end-of-block fallbacks / under-
         // <mark> removal); the only lines left uncovered are the unreachable
-        // hasBlockBetween defensive `return true` (dom-links:251, dom-bookmarks:225).
+        // hasBlockBetween defensive `return true` (dom-links:251).
         'app/src/main/assets/src/stores/journal-store.js': {
           // TEST-5 added the search / collectAllMediaIds / isMediaReferencedElsewhere /
           // allByCreated query-path tests, lifting this from ~51/42/62/56. Ratcheted
@@ -340,9 +340,6 @@ const config = defineConfig({
         },
         'app/src/main/assets/src/renderer/dom-links.js': {
           statements: 98, branches: 96, functions: 100, lines: 98,
-        },
-        'app/src/main/assets/src/renderer/dom-bookmarks.js': {
-          statements: 96, branches: 88, functions: 100, lines: 98,
         },
         // SEARCH (MiniSearch engine) — per-file floors on the substantive logic
         // modules (the pure helpers are ~100% and ride the aggregate they lift).

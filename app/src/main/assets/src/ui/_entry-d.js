@@ -106,7 +106,6 @@ import { HistoryEntryCard } from './components/HistoryEntryCard.jsx';
 import { NoteRow } from './components/NoteRow.jsx';
 import { LinkCard } from './components/LinkCard.jsx';
 import { LinkIcon } from './components/LinkIcon.jsx';
-import { BookmarkIcon } from './components/BookmarkIcon.jsx';
 import { AudioPlayerBar } from './components/AudioPlayerBar.jsx';
 import { TabBar } from './components/TabBar.jsx';
 import { StorageHealthBanner } from './components/StorageHealthBanner.jsx';
@@ -130,7 +129,7 @@ import { ChapterIndex } from './screens/ChapterIndex.jsx';
 import { ScripturesHome } from './screens/ScripturesHome.jsx';
 // What the always-present app shell mounts (BookmarksScreen is imported below
 // with the other screens you go to).
-import { _bookTitle, _bookmarkSourceLabel, _bookmarkSourceEndpoint } from '../utils/bookmark-source.js';
+import { _bookTitle, _bookmarkSourceLabel, _bookmarkSourceEndpoint, _bookmarkWords } from '../utils/bookmark-source.js';
 import { BookmarkPopover } from './sheets/BookmarkPopover.jsx';
 
 // ── Sheets ──────────────────────────────────────────────────────────────
@@ -184,6 +183,7 @@ import { JournalInsertSheet } from './sheets/JournalInsertSheet.jsx';
 import { JournalRecordingSheet } from './sheets/JournalRecordingSheet.jsx';
 import { StudiesHome } from './screens/StudiesHome.jsx';
 import { Mailbox } from '../utils/mailbox.js';
+import { startMediaHeal } from '../utils/media-heal.js';
 import { BibleStudyIndex } from './screens/BibleStudyIndex.jsx';
 import { BibleStudyChapterView } from './screens/BibleStudyChapterView.jsx';
 import { MatthewChapterView } from './screens/MatthewChapterView.jsx';
@@ -271,7 +271,7 @@ Object.assign(window, {
   ConfirmStrip,
   SrchCard, SrchSnippet, SrchGroup,
   SettingsRow, SelectField, FontPickerRow, VolumeLetterIndex, HistoryEntryCard,
-  NoteRow, LinkCard, LinkIcon, BookmarkIcon,
+  NoteRow, LinkCard, LinkIcon,
   AudioPlayerBar, TabBar,
   StorageHealthBanner, Safari7DayModal, IosPwaWelcomeCard,
   AppShellOverlays, AppShellSheets, AnnotationDomSync,
@@ -282,7 +282,7 @@ Object.assign(window, {
   HomeScreen,
   ChapterIndex,
   ScripturesHome,
-  _bookmarkSourceLabel, _bookmarkSourceEndpoint, BookmarkPopover,
+  _bookmarkSourceLabel, _bookmarkSourceEndpoint, _bookmarkWords, BookmarkPopover,
   // Sheets
   MultiNotePopover,
   NotebookPickerSheet, NoteSheet,
@@ -316,6 +316,8 @@ Object.assign(window, {
 Mailbox.start();
 // Marks of three Introductions that shared a key go each to its own book as the letters land.
 moveIntroductionMarks();
+// Photos and voice notes that a restore broke in Safari before 2026-12-26.
+startMediaHeal();
 
 // The three journal screens, spread whole: the wildcard keeps every export,
 // including the internal helpers the other two screens reach by bare name.
