@@ -747,6 +747,20 @@ describe('the path: its bar, its list, the way back to it', () => {
     expect(pathText(g, pathTree(t), 'nkjv', 'share').split('\n\n')[0]).toBe('Isaiah 7:14-15\n' + whole);
   });
 
+  // The web reads the Hebrew and Greek's readers the NKJV (panel-model.js verseText): a path came out as "John 3:16 (Greek)" over English
+  it('a path is sent under the name of the words it holds', () => {
+    const said = (/** @type {string} */ translation) => {
+      globalThis.StateStore = { get: () => ({ settings: { copyScripture: 'translation', shareScripture: 'translation', translation } }) };
+      return pathText(g, pathTree(walked([ISA_7_14, 'Isaiah 7:14'], [JOHN_3_16, 'John 3:16', ARC])), translation, 'copy').split('\n').filter((l) => /\(/.test(l));
+    };
+    globalThis._bookTitle = (/** @type {string} */ id) => g.books.find((b) => b.id === id).title;
+    globalThis.TRANSLATION_OPTIONS = [{ id: 'nkjv', label: 'NKJV' }, { id: 'kjv', label: 'KJV' }, { id: 'orig', label: 'Hebrew & Greek' }];
+    try {
+      expect(said('orig')).toEqual(['Isaiah 7:14 (NKJV)', 'John 3:16 (NKJV)']);
+      expect(said('kjv')).toEqual(['Isaiah 7:14 (KJV)', 'John 3:16 (KJV)']);
+    } finally { delete globalThis.StateStore; delete globalThis._bookTitle; delete globalThis.TRANSLATION_OPTIONS; }
+  });
+
   it('a path kept by an earlier version, a book and the whole web among its stops, is listed as it was', () => {
     let t = arrive(EMPTY_TRAIL, { verse: 0, label: 'Romans', open: null, span: [0, 100] }, { verse: 15551, label: 'the whole web', open: null, span: [0, g.total] });
     t = arrive(t, { verse: ISA_7_14, label: 'Isaiah 7:14', open: { mode: 'verse', verse: ISA_7_14 } });
