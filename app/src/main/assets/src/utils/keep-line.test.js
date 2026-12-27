@@ -126,6 +126,17 @@ describe('keepReadersLine', () => {
     expect(scroller.querySelector('[data-hl-key="b"]').getBoundingClientRect().top).toBe(100);
   });
 
+  it('what stands in a closed section of a topic is no place, though it has a box as if it were open', () => {
+    const { scroller } = page();
+    redraw(scroller, 0);
+    const c = scroller.querySelector('[data-hl-key="c"]');
+    c.insertAdjacentHTML('beforebegin', '<div hidden="until-found"><p data-hl-key="shut"></p></div>');
+    scroller.querySelector('[data-hl-key="shut"]').getBoundingClientRect = () => c.getBoundingClientRect();   // on top of what comes after it
+    scroller.scrollTop = 850;                       // 50 px into c
+    keepReadersLine(() => redraw(scroller, 0, ['a', 'b', 'shut', 'c']));   // every section open
+    expect(scroller.querySelector('[data-hl-key="c"]').getBoundingClientRect().top).toBe(50);
+  });
+
   it('on the strip it is the page being read that keeps its line, not the one before it', () => {
     const { scroller, grow } = page();
     scroller.insertAdjacentHTML('beforebegin', '<div class="screen-scroll"><p data-hl-key="z"></p></div>');
