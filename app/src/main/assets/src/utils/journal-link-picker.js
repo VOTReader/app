@@ -52,15 +52,10 @@ export function targetToJournalBlock(target, item, asExcerpt) {
   if (isTextKind(t) || t === 'study-letter') {
     var letterId = target.letterId || target.entryId || target.studyChapterId;
     var volKey = t === 'study-letter' ? 'study' : target.volKey;   // a Bible study is no collection: its chapter goes by its own id
-    if (!volKey && target.collection && typeof COLLECTIONS !== 'undefined') {
-      for (var i = 0; i < COLLECTIONS.length; i++) {
-        if (COLLECTIONS[i].label === target.collection) { volKey = COLLECTIONS[i].volKey; break; }
-      }
-    }
-    if (!volKey && item && item.collection && typeof COLLECTIONS !== 'undefined') {
-      for (var j = 0; j < COLLECTIONS.length; j++) {
-        if (COLLECTIONS[j].label === item.collection) { volKey = COLLECTIONS[j].volKey; break; }
-      }
+    if (!volKey && typeof COLLECTIONS !== 'undefined') {
+      const named = (/** @type {string | undefined} */ label) => (label ? COLLECTIONS.find((c) => c.label === label) : undefined);
+      const col = named(target.collection) || named(item && item.collection);
+      if (col) volKey = col.volKey;
     }
     var extra = { volKey: volKey, letterId: letterId };
     if (t === 'study-letter') {
