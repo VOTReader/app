@@ -68,7 +68,7 @@ import { LinkStore } from '../stores/link-store.js';
 import { NoteStore } from '../stores/note-store.js';
 import { NotebookStore } from '../stores/notebook-store.js';
 import { useStoreVersion, useStoreVersionByName } from './use-store-version.js';
-import { landingRange, scrollLandingIntoView, fillsPage, markPlace } from '../utils/landing-mark.js';
+import { clearLanding, landingRange, scrollLandingIntoView, fillsPage, markLanding, markPlace } from '../utils/landing-mark.js';
 import { announceLanding } from '../utils/scroll-place.js';
 
 /** What a jump has left for the page it opens (utils/nav-handoff.js), and the slot with the key it goes to. */
@@ -150,11 +150,13 @@ function scrollToPendingMark(sk, placeRef, missRef, loaded) {
     el = document.querySelector('[data-hl-key="' + sk.replace(/"/g, '\\"') + '"]');
   } catch (_e) { /* DOM access — selector unsupported */ }
   if (el) {
+    const lit = left().peek('pendingScrollFlash') === sk, at = lit && left().take('pendingScrollAt');
+    const words = landingRange(el, left().peek('pendingScrollText'), at || 0);
     if (!waiting || loaded) {
       // A whole Blessed or WTLB entry is one block, many screens tall: its middle is not the mark.
-      try { scrollLandingIntoView(el, landingRange(el, left().peek('pendingScrollText'))); } catch (_e) { /* scrollIntoView unsupported */ }
+      try { scrollLandingIntoView(el, words, undefined, at === -1); } catch (_e) { /* scrollIntoView unsupported */ }
     }
-    if (left().peek('pendingScrollFlash') === sk) { left().clear('pendingScrollFlash'); flashBlock(el); }
+    if (lit) { left().clear('pendingScrollFlash'); flashBlock(el, words); }
     endScrollWait(sk, missRef);
   } else if (!waiting) {
     if (miss) miss.stop();
@@ -170,9 +172,13 @@ function scrollToPendingMark(sk, placeRef, missRef, loaded) {
   }
 }
 
-/** The line beside a passage somebody was sent (U07.6; landing-mark.js markPlace). @param {Element} el */
-function flashBlock(el) {
-  try { if (!fillsPage(el)) markPlace([el]); } catch (_e) { /* the jump itself already happened */ }
+/** The line beside a passage somebody was sent (U07.6; landing-mark.js markPlace) or a link's end, and that end's own words
+ *  as a landing shows them. @param {Element} el @param {Range | null} words */
+function flashBlock(el, words) {
+  try {
+    if (!fillsPage(el)) markPlace([el]);
+    if (words) { markLanding(words); setTimeout(() => clearLanding(words), 4000); }
+  } catch (_e) { /* the jump itself already happened */ }
 }
 
 /**
@@ -225,7 +231,8 @@ export function useDomAnnotationSync({ screen, letterId, placeKey, studiesLoadin
   // A reading view whose keyed paragraphs mount after the screen did, or are replaced, says so
   // (window.__hlDomV + a 'vot-hl-dom' event): an Answers topic paints its body once its sidecar is
   // in (or 300 ms on, plain) and again decorated when it lands (AOGCG Topic stage). The pass re-runs
-  // over the new paragraphs, so the reader's marks are on them.
+  // over the new paragraphs, so the reader's marks are on them. A link to another place of the page
+  // he is on says so too (use-navigate-to-link): nothing else here changes with it.
   const hlDomV = React.useSyncExternalStore(
     React.useCallback((cb) => { window.addEventListener('vot-hl-dom', cb); return () => window.removeEventListener('vot-hl-dom', cb); }, []),
     () => /** @type {any} */ (window).__hlDomV || 0

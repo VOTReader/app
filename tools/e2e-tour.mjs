@@ -137,16 +137,20 @@ const look = (page) => page.evaluate(() => {
     focus: c.contains(document.activeElement),
   };
 });
-/** Is each ring around one of the things the stop names, and is that what the page shows there? */
-const ringed = (page, parts) => page.evaluate((ps) => [...document.querySelectorAll('.tour-ring')].every((ring) => {
-  const r = ring.getBoundingClientRect();
-  return ps.some(([sel, text]) => [...document.querySelectorAll(sel)].some((e) => {
+/** Is each ring around one of the things the stop names, or around all of them, and is that what the page shows there? */
+const ringed = (page, parts) => page.evaluate((ps) => {
+  const things = ps.flatMap(([sel, text]) => [...document.querySelectorAll(sel)].filter((e) => {
     if (text && !e.textContent.includes(text)) return false;
     const b = e.getBoundingClientRect(), x = b.left + b.width / 2, y = b.top + b.height / 2;
-    return b.width > 0 && Math.abs((r.left + r.right) / 2 - x) < 8 && Math.abs((r.top + r.bottom) / 2 - y) < 8 && r.width >= Math.min(b.width, innerWidth - 8) - 1
-      && document.elementsFromPoint(x, y).some((q) => e.contains(q) || q.contains(e) && q !== document.documentElement && q !== document.body);
-  }));
-}), parts);
+    return b.width > 0 && document.elementsFromPoint(x, y).some((q) => e.contains(q) || q.contains(e) && q !== document.documentElement && q !== document.body);
+  })).map((e) => e.getBoundingClientRect());
+  const all = { left: Math.min(...things.map((b) => b.left)), right: Math.max(...things.map((b) => b.right)), top: Math.min(...things.map((b) => b.top)), bottom: Math.max(...things.map((b) => b.bottom)) };
+  return [...document.querySelectorAll('.tour-ring')].every((ring) => {
+    const r = ring.getBoundingClientRect();
+    return [...things, all].some((b) => Math.abs(r.left + r.right - b.left - b.right) < 16 && Math.abs(r.top + r.bottom - b.top - b.bottom) < 16
+      && r.right - r.left >= Math.min(b.right - b.left, innerWidth - 8) - 1 && r.bottom - r.top >= Math.min(b.bottom - b.top, innerHeight - 8) - 1);
+  });
+}, parts);
 
 const over = (a, b) => a.l < b.r && a.r > b.l && a.t < b.b && a.b > b.t;
 /** @param {any} hand @param {number | (typeof TOUR_TASKS)[number]} at the stop's number, or a task */

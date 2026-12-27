@@ -8,7 +8,6 @@
     "buildSourceEndpoint": "LinkPicker / VersePicker / excerpt-picker tests stub nav-index",
     "contentDocToNavItem": "LinkPicker tests stub nav-index",
     "navItemToEndpoint": "LinkPicker tests stub nav-index",
-    "searchNavIndex": "LinkPicker tests stub nav-index",
     "countItemWords": "ReadingMinChip / index / History / progress-stats tests cover the counters-absent branch",
     "readingMinutes": "ReadingMinChip / index tests cover the counters-absent branch",
     "noteSourceLabel": "NoteRow tests stub it",

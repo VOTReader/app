@@ -127,6 +127,13 @@ export function useSheetOrchestration({
     setAnnChip(null);
   }, []);
   const closeNoteSheet = React.useCallback(() => setNoteSheetTarget(null), []);
+  // What floats over the page: put away as another opens (below).
+  const closeSheets = React.useCallback(() => {
+    setNoteSheetTarget(null);
+    setAnnChip(null);
+    setMultiNotePayload(null);
+    setBookmarkPopoverPayload(null);
+  }, []);
 
   // ── Window-bridge effects ──────────────────────────────────────────────
   // (The link-picker / link-sidebar bridges, __openLinkPickerForTarget and
@@ -172,15 +179,15 @@ export function useSheetOrchestration({
     const keepCaret = caretKeeper();
     if (typeof window.__hideSelectionToolbar === 'function') window.__hideSelectionToolbar();
     keepCaret();
-    setNoteSheetTarget(null);
-    setAnnChip(null);
-    setMultiNotePayload(null);
-    setBookmarkPopoverPayload(null);
-  }, [screen, letterId, bookId, chapterNum, studyId, studyChapterId]);
+    closeSheets();
+  }, [closeSheets, screen, letterId, bookId, chapterNum, studyId, studyChapterId]);
+
+  // And as a link is followed (navigateToLink), which may lead to a place on this page.
+  const closeForLink = () => { linkPicker.closeLinkSidebar(); closeSheets(); };
 
   // ── Return ─────────────────────────────────────────────────────────────
   return {
-    annChip, setAnnChip,
+    annChip, setAnnChip, closeForLink,
     ...linkPicker, // linkSidebarKey/openLinkSidebar/linkPickerSource/openLinkPicker/… (use-link-picker-orchestration.js)
     noteSheetTarget, setNoteSheetTarget, openNoteSheet, closeNoteSheet,
     notebookPickerTarget, setNotebookPickerTarget,

@@ -6,15 +6,15 @@ import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { render, cleanup } from '@testing-library/react';
 import * as ReactDOM from 'react-dom';
 import { LinkRow, LinkRowActionSheet } from './LinksScreen.jsx';
+import { LinkCard } from '../components/LinkCard.jsx';
 
 const LNK = { id: 'l1', created: 1, source: { label: 'John 3:16', text: 'For God so loved the world' }, target: { label: 'Romans 5:8', text: 'while we were still sinners' } };
 
 beforeEach(() => {
   globalThis.ReactDOM = ReactDOM;
-  globalThis._linkEndpointCategory = () => '';
   globalThis.relativeDate = () => 'Today';
 });
-afterEach(() => { cleanup(); delete globalThis.ReactDOM; delete globalThis._linkEndpointCategory; delete globalThis.relativeDate; });
+afterEach(() => { cleanup(); delete globalThis.ReactDOM; delete globalThis.relativeDate; });
 
 describe('LinkRow (intuit-fix #26)', () => {
   it('shows both ends with their words, and no My Web door on the card', () => {
@@ -22,6 +22,19 @@ describe('LinkRow (intuit-fix #26)', () => {
     expect([...container.querySelectorAll('.link-half-quote')].map((q) => q.textContent)).toEqual(['For God so loved the world', 'while we were still sinners']);
     expect(container.textContent).not.toMatch(/My Web/);
     expect(container.querySelector('[aria-label^="Link options: "]')).not.toBeNull();
+  });
+
+  // The verse stood there in the NKJV beside a page of the KJV: the words kept with the link, whatever Bible is read.
+  it('quotes a verse in the reader\u2019s own Bible, as the card in "Links here" does', () => {
+    const said = 'to those who love God', own = 'to them that love God', key = 'bible:romans:8:28';
+    window.__ALL_BOOKS = { romans: { id: 'romans', chapters: [{ num: 8, sections: [{ verses: [{ n: 28, text: said }] }] }] } };
+    window.BIBLE_KJV = { romans: { 8: [{ n: 28, text: own }] } };
+    globalThis.StateStore = { get: () => ({ settings: { translation: 'kjv' } }) };
+    const lnk = { ...LNK, source: { type: 'letter', key: 'letter:the-wide-path:4', label: 'The Wide Path' }, target: { type: 'bible', key, bookId: 'romans', chapter: 8, verse: 28, label: 'Romans 8:28', preview: said } };
+    try {
+      expect(render(<LinkRow lnk={lnk} />).container.querySelector('.link-half-quote').textContent).toBe(own);
+      expect(render(<LinkCard lnk={lnk} hlKey="letter:the-wide-path:4" />).container.querySelector('.link-card-preview').textContent).toBe(own);
+    } finally { delete window.__ALL_BOOKS; delete window.BIBLE_KJV; delete globalThis.StateStore; }
   });
 
   // The app's own word for the kind of an end stood there, "journal", beside "Journal · A quiet morning".

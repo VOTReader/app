@@ -57,6 +57,11 @@ export function pageCovered() {
   return modalRegistry.openIds().length > document.querySelectorAll('.note-card.rail.open, .note-card.rail .note-card-back').length;
 }
 
+/** @type {(() => any) | undefined} */
+let _leave;
+/** A page is opened from a sheet over the card (a word in it, tapped): the card goes, and what it showed is told, for Back to open again. */
+export const leaveNote = () => _leave && _leave();
+
 let _lifted = 0;
 /** How far cards have lifted the page to keep the lit words in sight, all together (CSS px). */
 export function pageLifted() { return _lifted; }
@@ -86,15 +91,21 @@ function refInText(ref) {
 
 /**
  * Back from a page opened out of a note's card: that card is open again (navHandoff 'reopenFootnote', written by both
- * ways back). Called after the page's own effect that shuts the note of the page before.
+ * ways back). Called after the page's own effect that shuts the note of the page before; a link inside the page changed
+ * no page, and Back says so ('vot:note-back').
  * @param {string} page @param {boolean} inert @param {(note: import('../ui/components/NoteCard.jsx').NoteItem) => void} setNote
  */
 export function useNoteReopen(page, inert, setNote) {
   React.useEffect(() => {
-    const back = inert ? null : navHandoff.peek('reopenFootnote');
-    if (!back || back.page !== page) return;
-    navHandoff.clear('reopenFootnote');
-    setNote({ ...back.note });
+    const look = () => {
+      const back = inert ? null : navHandoff.peek('reopenFootnote');
+      if (!back || back.page !== page) return;
+      navHandoff.clear('reopenFootnote');
+      setNote({ ...back.note });
+    };
+    look();
+    window.addEventListener('vot:note-back', look);
+    return () => window.removeEventListener('vot:note-back', look);
   }, [page, inert, setNote]);
 }
 
@@ -132,10 +143,12 @@ export function useNotePlace({ item, cardRef, rail, onClose }) {
   const closeRef = React.useRef(onClose);
   closeRef.current = onClose;
 
+  const sentRef = React.useRef(0);   // where this card has sent the page
   const light = React.useCallback((/** @type {HTMLElement | null} */ el) => {
     if (anchorRef.current) anchorRef.current.removeAttribute('data-note-open');
     anchorRef.current = el;
     byHandRef.current = false;
+    sentRef.current = 0;
     if (el) el.setAttribute('data-note-open', '');
   }, []);
 
@@ -150,7 +163,9 @@ export function useNotePlace({ item, cardRef, rail, onClose }) {
     const room = at.top - page.getBoundingClientRect().top - UNDER_BAR;
     if (under <= 0 || room <= 0) return;
     const by = Math.min(under, room);
-    _lifted += by;
+    const to = page.scrollTop + by;
+    _lifted += to - Math.max(page.scrollTop, sentRef.current);   // asked again while the page still glides there: one lift, not two
+    sentRef.current = to;
     page.scrollBy({ top: by, behavior: scrollBehavior() });
   }, [cardRef]);
 
@@ -178,13 +193,14 @@ export function useNotePlace({ item, cardRef, rail, onClose }) {
 
   React.useLayoutEffect(() => {
     if (!item) return undefined;
+    _leave = () => { closeRef.current(); return item; };
     const tap = tapRef.current;
     const fresh = tap && tap.el.isConnected && performance.now() - tap.at < TAP_MS ? tap.el : null;
     light(fresh || (item.num != null ? numberInText(item.num) : refInText(item.ref)));
     if (item.from === 'list') bringToMiddle(anchorRef.current, rail || !cardRef.current ? undefined : cardRef.current.offsetTop);
     else if (!rail) keepClear();
     if (rail && anchorRef.current) { levelRef.current = item.from === 'list' ? window.innerHeight / 2 : anchorRef.current.getBoundingClientRect().top; standLevel(); }
-    return () => light(null);
+    return () => { _leave = undefined; light(null); };
   }, [item, rail, cardRef, light, keepClear, standLevel]);
 
   const open = !!item;

@@ -11,7 +11,6 @@ import { snapshotGroups, offerUndoRemoved, changeMarks, hideMarkToasts } from '.
 import { copyText as copyToClipboard, shareText } from '../../utils/copy-share.js';
 import { markedWords, mendedWords, passageSourceFor } from '../../utils/passage-copy.js';
 import { sharedText } from '../../utils/share-ending.js';
-import { swallowFollowUpClicks } from '../../utils/tap-guard.js';
 import { SheetGrab } from '../components/SheetHandle.jsx';
 import { UiIcon } from '../components/UiIcon.jsx';
 import { Tiles } from '../components/Tiles.jsx';
@@ -64,8 +63,7 @@ export function AnnotationActionChip({ chip, onClose, onNoteRequest }) {
   };
 
   const markKeys = [...new Set(segs.length ? segs.map((s) => s.key) : [hlKey])];
-  const recolor = (color, e) => {
-    swallowFollowUpClicks(undefined, undefined, e);   // the mark lies under this sheet: a second tap would open it again
+  const recolor = (color) => {
     changeMarks(markKeys, 'Color changed', () => {
       AnnotationStore.recolorGroup(groupId, color);
       if (isNote) NoteStore.update(groupId, { color });
@@ -73,8 +71,7 @@ export function AnnotationActionChip({ chip, onClose, onNoteRequest }) {
     onClose();
   };
 
-  const restyle = (newKind, e) => {
-    swallowFollowUpClicks(undefined, undefined, e);
+  const restyle = (newKind) => {
     // Change the VISUAL style of an existing annotation. Note-ness is unchanged.
     changeMarks(markKeys, 'Style changed', () => AnnotationStore.convertGroup(groupId, newKind));
     // Mirror the NoteSheet: restyling a note updates the last-used note default.
@@ -92,8 +89,7 @@ export function AnnotationActionChip({ chip, onClose, onNoteRequest }) {
   const copy = () => { onClose(); copyToClipboard(textFor('copy')).then((r) => toast(r === 'copied' ? 'Copied' : 'Couldn’t copy')); };
   const share = () => { onClose(); shareText(textFor('share')).then((r) => { if (r === 'copied-instead') toast('Copied'); else if (r === 'failed') toast('Couldn’t share'); }); };
 
-  const convertToNote = (/** @type {any} */ e) => {
-    swallowFollowUpClicks(undefined, undefined, e);   // as the selection's Note does
+  const convertToNote = () => {
     hideMarkToasts();   // an Undo of the mark would leave the note without its words
     // Attach a note to this mark, keeping its style + colour. Saved, it is the next note's default (NoteSheet).
     const keys = [...new Set(segs.map(s => s.key))];
@@ -135,13 +131,13 @@ export function AnnotationActionChip({ chip, onClose, onNoteRequest }) {
             <div className="ui-seg rd-seg" role="radiogroup" aria-label="Style">
               {STYLES.map(([id, label, word]) => (
                 <button key={id} type="button" className={'ui-seg-item sel-style-btn' + (id === 'highlight' ? '' : ' sel-style-btn-' + id) + (kind === id || (id === 'highlight' && kind === 'note') ? ' active' : '')}
-                  onClick={(e) => restyle(id, e)} title={label} aria-label={label} role="radio" aria-checked={kind === id || (id === 'highlight' && kind === 'note')}>{word}</button>
+                  onClick={() => restyle(id)} title={label} aria-label={label} role="radio" aria-checked={kind === id || (id === 'highlight' && kind === 'note')}>{word}</button>
               ))}
             </div>
             <div className="rd-colors" role="radiogroup" aria-label="Color">
               {HL_COLORS.map(c => (
                 <button key={c} type="button" className={'sel-color-btn' + (ann.color === c ? ' active' : '')} data-color={c}
-                  onClick={(e) => recolor(c, e)} title={c} aria-label={c} role="radio" aria-checked={ann.color === c} />
+                  onClick={() => recolor(c)} title={c} aria-label={c} role="radio" aria-checked={ann.color === c} />
               ))}
             </div>
             {/* Destructive action LAST, in red, so a tap aimed at the common actions can't land on it. */}

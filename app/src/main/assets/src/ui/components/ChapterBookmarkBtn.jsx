@@ -27,7 +27,7 @@ export function useChapterBookmark(chapterBookmark) {
   const create = () => {
     const id = (typeof bkmId === 'function') ? bkmId() : ('bkm_' + Date.now());
     BookmarkStore.add({ id, hlKey, label: chapterBookmark.label || 'Bookmark', thought: '', created: Date.now(), updated: Date.now() });
-    showUndoToast('vot-toast-bookmark-added', 'Bookmarked. In Yours, under Bookmarks.', () => BookmarkStore.remove(id));
+    showUndoToast('vot-toast-bookmark-added', 'Bookmarked. In Yours, under Bookmarks.', () => BookmarkStore.remove(id, true));
   };
   const press = () => {
     if (bkm) { if (window.__openBookmarkPopover) window.__openBookmarkPopover(bkm.id); return; }

@@ -18,4 +18,9 @@ describe('App() useNav wiring (v093)', () => {
       expect(passed, setter).toContain(setter);
     }
   });
+
+  it('a link followed puts away every sheet over the page, also when it stays on the page (use-sheet-orchestration.js)', () => {
+    const src = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), '../app.jsx'), 'utf8');
+    expect(/\buseNavigateToLink\(\{([\s\S]*?)\}\);/.exec(src)[1]).toContain('closeLinkSidebar: closeForLink');
+  });
 });

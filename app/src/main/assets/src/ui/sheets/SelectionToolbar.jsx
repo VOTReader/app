@@ -51,7 +51,6 @@ function selectionPlace(info) {
 // A mark records its words in the form applyDOMHighlights looks for them in (v05-02): one reading of the block for both.
 import { chromeAwareView, viewText } from '../../renderer/anchor-view.js';
 import { snapshotGroups, offerUndoRemoved, changeMarks, hideMarkToasts } from '../../utils/annotation-undo.js';
-import { swallowFollowUpClicks } from '../../utils/tap-guard.js';
 
 /** The words chosen on the page are let go. */
 const dropSelection = () => { window.getSelection().removeAllRanges(); };
@@ -156,7 +155,7 @@ function webDoorOf(selInfo) {
 function wordAbout(run, x, y) {
   const keys = (run.dataset.ow || run.dataset.hlKey).split(' '), on = caretAt(document, x, y), web = webDoorOf({ hlKey: keys[0] });
   return { tab: 'words', label: passageLabel(keys[0], keys[keys.length - 1]), parts: partsOf(keys), edition: 'orig', run: run.textContent,
-    offset: on ? offsetIn(run, on.node, on.offset) : 0, web: web && web.start };
+    offset: Math.max(0, on ? offsetIn(run, on.node, on.offset) : 0), web: web && web.start };
 }
 
 /* The reference a shared passage carries (passageLabel: "John
@@ -404,29 +403,37 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
     window.addEventListener('vot:verse-sheet', again);
     return () => window.removeEventListener('vot:verse-sheet', again);
   }, []);
+  // A touch that is no tap (it stopped a rolling page, was a second finger, or rested) was lifted then. Its click comes just after.
+  const refusedRef = React.useRef(-Infinity);
   // Hebrew or Greek wherever else it stands (VerseLines.jsx quotesKept), and with Enter in its chapter: the same card, over what is there.
   // First of all listeners: a row or a card under the word keeps its own tap for the rest of it.
   React.useEffect(() => {
-    let held = false;   // words were chosen as the finger came down: the tap lets them go
+    let held = -Infinity;   // when a finger last came down with words chosen (its tap lets them go), or a double tap went full screen
+    let later = /** @type {any} */ (0);
     const chosen = () => { const s = window.getSelection(); return !!s && !s.isCollapsed; };
-    const onDown = () => { held = chosen(); };
+    const spend = () => { held = performance.now(); };
+    const onDown = () => { clearTimeout(later); held = chosen() ? performance.now() : -Infinity; };
     const onWord = (/** @type {any} */ e) => {
       const el = e.target instanceof Element ? e.target : null, tap = e.type === 'click';
-      if (!el || (tap ? held || chosen() : e.key !== 'Enter' && e.key !== ' ')) return;
+      if (!el || (tap ? chosen() || performance.now() - Math.max(held, refusedRef.current) < 700 : e.key !== 'Enter' && e.key !== ' ')) return;
       const run = el.closest('[data-ow]') || (e.key === 'Enter' && el.matches('.verse[tabindex="0"]') ? el.querySelector('[data-hl-key]') : null);
       const word = run && wordAbout(run, e.clientX, e.clientY);
       if (!word || !word.parts.length) return;
       e.preventDefault();
       e.stopPropagation();
-      setAbout((a) => (a ? { ...a, tab: 'words', run: word.run, offset: word.offset } : word));
+      const show = () => setAbout((a) => (a ? { ...a, tab: 'words', run: word.run, offset: word.offset } : word));
+      // On a page, not in a sheet over it, once no second tap (full screen) has come, as in its chapter.
+      if (tap && el.closest('.screen-scroll')) later = setTimeout(show, 250); else show();
     };
     document.addEventListener('pointerdown', onDown, true);
     document.addEventListener('click', onWord, true);
     document.addEventListener('keydown', onWord, true);
+    document.addEventListener(FULLSCREEN_GESTURE_EVENT, spend);
     return () => {
       document.removeEventListener('pointerdown', onDown, true);
       document.removeEventListener('click', onWord, true);
       document.removeEventListener('keydown', onWord, true);
+      document.removeEventListener(FULLSCREEN_GESTURE_EVENT, spend);
     };
   }, []);
   const verses = React.useMemo(() => versesOf(selInfo), [selInfo]);
@@ -512,19 +519,23 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
     if (raiseRef.current) raiseRef.current();
   };
   /** The + beside the verses' name (Corbin 12-27): the next verse as well; the - (the same day): the last one let go. What
-   *  they chose is as a tap's: the sheet stays, the page brings the last verse clear of it, and a tap on any verse goes to
-   *  that one alone. @param {'more' | 'less'} step @param {HTMLElement} button */
+   *  they chose is as a tap's: the sheet stays where it is (`held`, by the words too: a second press finds the same button),
+   *  the page brings the last verse clear of it, and a tap on any verse goes to that one alone.
+   *  @param {'more' | 'less'} step @param {HTMLElement} button */
   const resize = (step, button) => {
-    if (!stepPassage(step, selInfo, hasRoom())) return;
+    if (!stepPassage(step, selInfo, false)) return;
     const r = /** @type {Selection} */ (window.getSelection()).getRangeAt(0), on = findHlContainer(r.endContainer);
     // At one verse the - goes: the focus it had goes to the + beside it.
     if (step === 'less' && document.activeElement === button && on && on.contains(r.startContainer)) focusKeepingWords(/** @type {HTMLElement} */ (button.nextElementSibling));
     chosenByPage();
-    pickRef.current = { on, first: r.startContainer, words: String(window.getSelection()), at: performance.now() - DOUBLE_TAP_MS };   // no second tap to wait for
+    pickRef.current = { on, first: r.startContainer, words: String(window.getSelection()), at: performance.now() - DOUBLE_TAP_MS, held: true };   // no second tap to wait for
     setSaid((s) => s || 'words');
     suppressRef.current = false;
     if (raiseRef.current) raiseRef.current();
   };
+  const sizer = (/** @type {'more' | 'less'} */ step, /** @type {boolean} */ can, /** @type {string} */ label, /** @type {string} */ icon) => (
+    <button type="button" className="sel-head-x is-more" onClick={can ? (e) => resize(step, e.currentTarget) : undefined} aria-disabled={!can || undefined} aria-label={label}><UiIcon name={icon} /></button>
+  );
   // The toast lane sits just above this sheet while it is up (app.css body:has(.sel-toolbar)): --sel-sheet-h is how far
   // its top edge is from the bottom of the window (hub 11-16, sweep item 4 follow-up). No effect deps: the sheet mounts
   // and unmounts with the selection.
@@ -541,9 +552,9 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
   // just chosen are, with their handles (seen on a phone, 12-23): it goes when the next words are chosen.
   React.useEffect(() => { if (visible) hideMarkToasts(); }, [visible]);
   const suppressRef = React.useRef(false);
-  // What a tap chose (verse-tap.js): its verse, its words, and when; `on`: the verse tapped in a mark over several. While that sheet is up a tap on another verse moves it there, and
+  // What a tap chose (verse-tap.js): its verse, its words, and when; `on`: the verse tapped in a mark over several; `held`: by the + or the -, and where the page was put for it. While that sheet is up a tap on another verse moves it there, and
   // the page scrolls under the sheet. Any other selection ends it (computeAndShow).
-  const pickRef = React.useRef(/** @type {{ on?: HTMLElement | null, first: Node, words: string, at: number } | null} */ (null));
+  const pickRef = React.useRef(/** @type {{ on?: HTMLElement | null, first: Node, words: string, at: number, held?: true | { col: HTMLElement, from: number, at: number, t: number } } | null} */ (null));
   const steppedRef = React.useRef('');   // the words of the passage a step chose: whole ones, as a tap's are
   const pressedAtRef = React.useRef(0);
   const selInfoRef = React.useRef(/** @type {any} */ (null));
@@ -686,22 +697,30 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
       const words = String(sel), home = homeRef.current, stays = !!home && home.col === col && unmoved(home);
       if (home && stays && home.words === words) return;   // the page moves once for them
       const rect = (pick && pick.on || range).getBoundingClientRect();   // a mark can be screens long: the verse he tapped stays in sight, not its first
-      const room = hasRoom();
-      if (!rect || (!rect.width && !rect.height) || (room && standsClear(rect, h))) return;
+      const room = hasRoom(), held = room && pick?.held;
+      if (!rect || (!rect.width && !rect.height) || (room && !held && standsClear(rect, h))) return;
       const vh = window.innerHeight;
       const block = findHlContainer(range.endContainer);
       const lh = block ? parseFloat(getComputedStyle(block).lineHeight) : NaN;
       const whole = !!pick || words === steppedRef.current;
       const keep = whole ? 'whole' : sel.focusNode === range.startContainer && sel.focusOffset === range.startOffset ? 'start' : 'end';
       const { top } = readingEdges(col), bands = col.getBoundingClientRect().top + stickyCover(col) + AIR, title = col.querySelector('.mini-title');
-      const clear = (/** @type {number} */ cover) => selectionClearance({
-        selTop: rect.top, selBottom: rect.bottom, sheetTop: vh - h - (room ? 24 : 0), viewportH: vh,
+      const seat = held && /** @type {HTMLElement} */ (el).getBoundingClientRect();
+      const clear = (/** @type {number} */ cover, under = false) => selectionClearance({
+        selTop: rect.top, selBottom: rect.bottom, sheetTop: under ? vh : seat ? seat.top : vh - h - (room ? 24 : 0), viewportH: vh,
         lineH: lh > 0 && isFinite(lh) ? lh : 28, maxScrollDown: col.scrollHeight - col.clientHeight - col.scrollTop,
-        maxScrollUp: col.scrollTop, keep, top, cover,
+        maxScrollUp: col.scrollTop, keep, top: under ? cover : top, cover,
       });
       // The page's name steps aside as the page is read down (MiniTitleBand): there, its room is the words'.
       const down = clear(bands - (title ? title.getBoundingClientRect().height : 0));
-      const { scroll, pad } = down.scroll > READ_DOWN ? down : clear(bands);
+      let to = down.scroll > READ_DOWN ? down : clear(bands);
+      // Held, the sheet can have its room under it: there, where the verse has it whole and over it has not, or is there sooner.
+      if (seat) {
+        const foot = seat.bottom + AIR, under = clear(foot, true), over = seat.top - bands - rect.height, left = rect.top - under.scroll < foot ? -vh : vh - foot - rect.height;
+        if (left >= 0 && over >= 0 ? Math.abs(under.scroll) < Math.abs(to.scroll) : left > over) to = under;
+      }
+      const { scroll, pad } = to, was = col.scrollTop, moved = { col, from: was, at: was + scroll, t: performance.now() };
+      if (held) pick.held = moved;
       if (!scroll) return;
       if (pad) {
         if (!padRef.current || padRef.current.col !== col) {
@@ -712,12 +731,11 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
         p.extra += pad;
         col.style.paddingBottom = (p.base + p.extra) + 'px';
       }
-      const was = col.scrollTop;
       lendPlace(col, was + scroll);
       // On an iPhone a finger may still hold a handle, unheard: there the page is moved at once and the drag told of it.
       if (!whole && appleTouch(window)) { col.scrollTop += scroll; columnShifted(col, col.scrollTop - was); }
       else glide(col, was + scroll);
-      if (block) homeRef.current = { col, block, key: block.getAttribute('data-hl-key'), words, top: home && stays ? home.top : was, from: was, at: was + scroll, t: performance.now() };
+      if (block) homeRef.current = { ...moved, block, key: block.getAttribute('data-hl-key'), words, top: home && stays ? home.top : was };
     } catch (_e) { /* the selection went mid-frame: nothing to clear */ }
   }, [findHlContainer, unpad]);
   React.useLayoutEffect(() => {
@@ -763,7 +781,7 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
     const sel = window.getSelection();
     const r = sel && !sel.isCollapsed && sel.rangeCount ? sel.getRangeAt(0).getBoundingClientRect() : null;
     return r && (r.width || r.height) ? r : null;
-  });
+  }, () => { const h = pickRef.current?.held; return h === true || (!!h && unmoved(h)); });
 
 
   // EDGE AUTO-SCROLL and the drag guard (rs1, 2026-10-22): selection-drag.js keeps a dragged end in the
@@ -811,6 +829,7 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
         try {
           const frag = range.cloneContents();
           frag.querySelectorAll('.fn-ref, .hl-note-icon, .verse-num').forEach(function(el) { el.remove(); });
+          frag.querySelectorAll('br, div, p').forEach(function(el) { el.before(' '); });   // a poem's next line begins a word: not "willIndeed"
           return frag.textContent.trim();
         } catch (_e) {
           return sel.toString().trim();
@@ -1062,8 +1081,7 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
     // A TAP ON A VERSE (verse-tap.js) chooses it whole. `mayChoose`: settled as the finger lands. A tap that puts
     // something away (a menu, a hold's selection) chooses nothing.
     let mayChoose = true;
-    // A touch that is no tap: it stopped a rolling page, was a second finger, or rested. Its click comes just after the lift.
-    let noTap = false, refusedAt = -Infinity;
+    let noTap = false;   // see refusedRef
     let offWords = false;   // the press is on a button of the page, and words stood chosen before it
     let mouseHeld = false;   // a mouse dragging over words while the sheet stays up: it comes back once let go
     let lastClick = -Infinity;
@@ -1088,7 +1106,7 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
     };
     const onVerseTap = (/** @type {EventTarget | null} */ target, /** @type {number} */ x, /** @type {number} */ y) => {
       const up = choosing();
-      if (window.__scrollLiftPending || performance.now() - refusedAt < 700 || !(up || (mayChoose && tapOpensVerse()))) return;
+      if (window.__scrollLiftPending || performance.now() - refusedRef.current < 700 || !(up || (mayChoose && tapOpensVerse()))) return;
       const verse = verseAt(target, x, y);
       // In the Hebrew and Greek a tap opens the word it is on, once no second tap (full screen) has come: a press
       // clears the timer. A hold chooses words, as anywhere.
@@ -1112,12 +1130,11 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
       if (up) computeAndShow();
       else stillTimer = setTimeout(() => showWhenStill(STILL_WAITS), 150);
     };
-    // The tap was the first of two: full screen, and nothing is chosen.
+    // The tap was the first of two: full screen, and nothing is chosen. Nor by the second one, whoever had the first (the voice jumped there, or it stopped a rolling page).
     const onFullscreenGesture = (/** @type {any} */ e) => {
-      const p = pickRef.current;
-      if (performance.now() - (p ? p.at : wordTapAt) > DOUBLE_TAP_MS + 80) return;
-      const d = e.detail || {};
+      const p = pickRef.current, d = e.detail || {};
       spentTap = { until: performance.now() + DOUBLE_TAP_MS, x: Number(d.x) || 0, y: Number(d.y) || 0 };
+      if (performance.now() - (p ? p.at : wordTapAt) > DOUBLE_TAP_MS + 80) return;
       if (!p) return;
       putAway(); visibleRef.current = false; goHome(true);   // at once: the page laid out anew would cut a glide short, and he would stay where the sheet had put him
     };
@@ -1130,7 +1147,7 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
       handRef.current = e.pointerType || '';
       pressedAtRef.current = performance.now();
       noTap = e.isPrimary === false || Date.now() - lastScroll.at < ROLLING_MS;
-      refusedAt = -Infinity;
+      refusedRef.current = -Infinity;
       // While a verse is chosen by a tap the sheet stays: this is the next one it goes to, or the page being scrolled to it.
       mouseHeld = handRef.current === 'mouse';
       mayChoose = choosing();
@@ -1150,7 +1167,7 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
     };
     const onPointerUp = (e) => {
       mouseHeld = false;
-      if (noTap || (handRef.current !== 'mouse' && performance.now() - pressedAtRef.current >= TAP_MS)) refusedAt = performance.now();
+      if (noTap || (handRef.current !== 'mouse' && performance.now() - pressedAtRef.current >= TAP_MS)) refusedRef.current = performance.now();
       if (!dragRef.current) return;
       dragRef.current = false;
       const sel = window.getSelection();
@@ -1195,7 +1212,8 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
     const onClick = (e) => {
       lastClick = performance.now();
       const x = e.clientX || 0, y = e.clientY || 0;
-      if (toolbarRef.current && toolbarRef.current.contains(e.target)) return;
+      // By the way it came: React has drawn what the press did, and a button that goes with it (Remove) is in the sheet no more.
+      if (e.composedPath().includes(toolbarRef.current)) return;
       const spent = spentTap;
       spentTap = null;
       if (spent && lastClick <= spent.until && Math.hypot(x - spent.x, y - spent.y) <= MAX_TAP_DISTANCE_PX) return;
@@ -1312,10 +1330,9 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
     };
   }, [computeOffset, findHlContainer, goHome]);
 
-  const applyHighlight = React.useCallback((color, e) => {
+  const applyHighlight = React.useCallback((color) => {
     if (!selInfo) return;
-    if (typeof StorageHealth !== 'undefined' && StorageHealth.checkFirstDataCreation(() => applyHighlight(color, null)).shouldBlock) return;
-    swallowFollowUpClicks(undefined, undefined, e);   // a second tap would open the mark it made, which may lie under the sheet
+    if (typeof StorageHealth !== 'undefined' && StorageHealth.checkFirstDataCreation(() => applyHighlight(color)).shouldBlock) return;
     suppressRef.current = true;
     const kind = activeStyle === 'underline' ? 'underline'
       : activeStyle === 'squiggle' ? 'squiggle' : 'highlight';
@@ -1437,9 +1454,8 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
     onNoteRequest && onNoteRequest(groupId, /*startInEditMode=*/true, /*freshGroup=*/createdGroup);
   }, [selInfo, onNoteRequest]);
 
-  const handleNote = React.useCallback((/** @type {any} */ e = null) => {
+  const handleNote = React.useCallback(() => {
     if (!selInfo) return;
-    swallowFollowUpClicks(undefined, undefined, e);   // a second tap would choose a color on the rising sheet, or close it
     if (typeof StorageHealth !== 'undefined' && StorageHealth.checkFirstDataCreation(() => handleNote()).shouldBlock) return;
     setVisible(false);
     dropThenMark(noteOnWords);
@@ -1656,8 +1672,8 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
       {verses && (
         <div className="sel-head">
           <span className="sel-head-ref">{verses.label.replace(/\S+$/, '')}<span>{verses.label.split(' ').pop()}</span>{selInfo.existingHl && selInfo.existingHl.dotted && <small>“{selInfo.existingHl.text}”</small>}</span>
-          {steps && steps.less && <button type="button" className="sel-head-x is-more" onClick={(e) => resize('less', e.currentTarget)} aria-label="Leave out the last verse"><UiIcon name="minus" /></button>}
-          {steps && <button type="button" className="sel-head-x is-more" onClick={steps.more ? (e) => resize('more', e.currentTarget) : undefined} aria-disabled={!steps.more || undefined} aria-label="Add the next verse"><UiIcon name="plus" /></button>}
+          {steps && steps.less && sizer('less', true, 'Leave out the last verse', 'minus')}
+          {steps && sizer('more', steps.more, 'Add the next verse', 'plus')}
           <button type="button" className="sel-head-x" onClick={closeSheet} aria-label="Close"><UiIcon name="x" /></button>
         </div>
       )}
@@ -1680,7 +1696,7 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
                   type="button"
                   className={"sel-color-btn sel-color-" + activeStyle + (isCurrent ? ' active' : '')}
                   data-color={c}
-                  onClick={(e) => applyHighlight(c, e)}
+                  onClick={() => applyHighlight(c)}
                   title={c}
                   aria-label={c + ' ' + activeStyle}
                   role="radio"

@@ -106,6 +106,14 @@ describe('auto-dismiss on navigation', () => {
     expect(window.__hideSelectionToolbar).toHaveBeenCalled();
   });
 
+  // A Greek or Hebrew word in a note's quote led to a verse of the chapter he was in: no page changed, and his note lay over the verse.
+  it('a link to a place on the same page puts the same away', () => {
+    const { result } = setup({ screen: 'bible-ch', bookId: 'genesis', chapterNum: 1 });
+    act(() => { result.current.openNoteSheet('g'); window.__showAnnChip(1, 1, 'k', 'g'); window.__showMultiNote(['g'], 1, 1); window.__openBookmarkPopover('b'); window.__openLinkSidebar('k'); });
+    act(() => { result.current.closeForLink(); });
+    expect([result.current.noteSheetTarget, result.current.annChip, result.current.multiNotePayload, result.current.bookmarkPopoverPayload, result.current.linkSidebarKey]).toEqual([null, null, null, null, null]);
+  });
+
   it('leaves the caret in the box a new page opened with (Safari: without it Backspace did nothing)', () => {
     const { rerender } = setup();
     const box = document.createElement('textarea');

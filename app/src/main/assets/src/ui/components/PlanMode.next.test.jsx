@@ -8,7 +8,8 @@ import { startPlan } from '../../data/plan-catalog.js';
 import { markDay, pauseRun } from '../../data/plan-engine.js';
 import { turnPage } from '../../utils/page-turn.js';
 import { openReading, _resetPlanModeForTests } from '../../utils/plan-mode.js';
-import { PlanDayPage } from './PlanMode.jsx';
+import { PlanDayPage, bookmarkOf } from './PlanMode.jsx';
+import { HOLY_DAYS_LETTER_IDS } from '../../utils/hl-keys.js';
 
 vi.mock('../../utils/page-turn.js', async (real) => ({ ...(await real()), turnPage: vi.fn() }));
 vi.mock('../../utils/plan-mode.js', async (real) => ({ ...(await real()), openReading: vi.fn() }));
@@ -56,5 +57,15 @@ describe('what comes after a day of a plan', () => {
     const run = pauseRun(john([[0, 20], [1, 21]]), on(22)), p = page(run, 0);
     expect(p.next).toBe('Day 3John 3');
     p.keep(); expect(openReading).toHaveBeenCalledWith(run.id, 2, 'john:3');
+  });
+});
+
+describe('the ribbon of a plan\'s page', () => {
+  // "The Holy Days" was kept under letter: and its own page asks for wtlb: the ribbon stayed dark, and a second tap made a second bookmark.
+  it('keeps the page under the key its own view asks for', () => {
+    const key = (/** @type {string} */ col, /** @type {string} */ id) => bookmarkOf(/** @type {any} */ ({ kind: 'letter', col, id }))?.hlKey;
+    expect(key('holydays', 'the-holy-days')).toBe('wtlb:the-holy-days');
+    for (const id of HOLY_DAYS_LETTER_IDS) expect(key('holydays', id)).toBe('letter:' + id);
+    expect([key('wtlb1', 'devotion'), key('blessed', 'introduction'), key('two', 'the-wide-path')]).toEqual(['wtlb:devotion', 'wtlb:blessed-introduction', 'letter:the-wide-path']);
   });
 });

@@ -22,6 +22,16 @@ let mod;
 beforeEach(async () => { vi.resetModules(); globalThis.ReactDOM = ReactDOM; globalThis.AnnotationStore = AnnotationStore; globalThis.NoteStore = NoteStore; AnnotationStore.replaceAll({}); mod = await import('./VerseLines.jsx'); });
 afterEach(() => { cleanup(); delete globalThis.fetch; });
 
+/* Safari finds the word under a finger by the direction of the box its line stands in: at the ends of a Hebrew line in a box from
+   the left it named the word at the other end (app.css; jsdom lays nothing out). */
+it('a verse in Hebrew stands in a box from the right, and one in Greek does not', () => {
+  const css = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), '../../../app.css'), 'utf8');
+  const [, box] = /** @type {RegExpExecArray} */ (/^ *(\.rd-quote:has\(.*\[data-ow\].*\)) \{ direction:rtl; \}/m.exec(css) || ['', 'none']);
+  const stands = (/** @type {string} */ words, /** @type {string} */ cls) => render(<div className={cls}>{mod.quotesKept(words, 'bible:genesis:1:5')}</div>).container.querySelector(box) !== null;
+  expect(['rd-quote', 'rd-quote note-sheet-anchor', 'jrn-passage-text', 'note-row-anchor'].map((cls) => stands('לָאוֹר יוֹם', cls))).toEqual([true, true, true, true]);
+  expect(stands('Ἐν ἀρχῇ', 'rd-quote')).toBe(false);
+});
+
 describe('the lines of a verse', () => {
   it('leave its characters as they are, with and without marks', () => {
     const lines = mod.linesFrom(CODE, 1, TEXT);
@@ -334,9 +344,7 @@ describe('quotation marks that close one inside the other', () => {
   });
 
   it('and so wherever a verse is drawn as it stands: the Scripture Web\'s rows, a link\'s card, the lists of marks', () => {
-    globalThis.resolveVerseText = () => SAID;
-    globalThis.bookCategory = () => 'Gospel';
-    const end = (verse) => ({ type: 'bible', key: 'bible:luke:4:' + verse, label: 'Luke 4:' + verse, bookId: 'luke', chapter: 4, verse });
+    const end = (verse) => ({ type: 'bible', key: 'bible:luke:4:' + verse, label: 'Luke 4:' + verse, bookId: 'luke', chapter: 4, verse, preview: SAID });
     const { container } = render(<>
       <ul className="a"><VerseRow title="Luke 4:11" text={SAID} open={false} onToggle={() => {}} /></ul>
       <ul className="b"><VerseRow title="Luke 4:11" text={SAID} open onToggle={() => {}} /></ul>
@@ -348,7 +356,6 @@ describe('quotation marks that close one inside the other', () => {
       expect(together(container.querySelector(at)), at).toHaveLength(3);
       expect(container.querySelector(at).textContent, at).toBe(SAID);
     }
-    delete globalThis.resolveVerseText; delete globalThis.bookCategory;
   });
 
   it('and so in a poem\'s lines, whose places stay', () => {

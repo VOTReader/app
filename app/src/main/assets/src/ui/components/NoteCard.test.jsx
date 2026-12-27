@@ -9,7 +9,9 @@ import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { NoteCard } from './NoteCard.jsx';
 import { setReadingHost } from '../../utils/reading-list.js';
-import { pageLifted } from '../../hooks/use-note-place.js';
+import { pageLifted, leaveNote, useNoteReopen } from '../../hooks/use-note-place.js';
+import { reopenFrom } from '../../hooks/use-from-letter-stack.js';
+import { navHandoff } from '../../utils/nav-handoff.js';
 import { modalRegistry, useModalRegistry } from '../../hooks/use-modal-registry.js';
 import { splitCompoundRef } from '../../data/scripture-resolution.js';
 
@@ -74,6 +76,41 @@ function Page({ onInAppLink = () => {}, onGoToRef = () => {}, start = null, onLi
     </div>
   );
 }
+
+/** A letter whose note was left for a page: its card is open again on Back. */
+function Letter({ seen }) {
+  const [item, setItem] = React.useState({ num: '1' });
+  useNoteReopen('a-letter', false, setItem);
+  seen(item);
+  return <div className="screen-scroll"><p><span className="fn-ref" data-fn-num="1">1</span></p><NoteCard id="t-note" item={item} footnotes={NOTES} lookup={(r) => VERSES[r] || null} onClose={() => setItem(null)} /></div>;
+}
+
+describe('a page opened from a sheet over the card (a word in it, tapped)', () => {
+  afterEach(() => { vi.useRealTimers(); navHandoff.clear('reopenFootnote'); });
+
+  // "Letters" of the word's verse led to the letter he was in: the footnote stood on top of the passage he had chosen.
+  it('puts the card away and is told what it showed; with no card open there is nothing to tell', () => {
+    const seen = vi.fn();
+    render(<Letter seen={seen} />);
+    let was;
+    act(() => { was = leaveNote(); });
+    expect(was).toEqual({ num: '1' });
+    expect(card()).toBeNull();
+    expect(leaveNote()).toBeFalsy();
+  });
+
+  // No page changed, so the letter never looked: the card stayed shut, and opened by itself the next time the letter was read.
+  it('a link inside one page: Back opens the card again, and leaves nothing behind for later', () => {
+    vi.useFakeTimers();
+    window.navHandoff = navHandoff;
+    render(<Letter seen={() => {}} />);
+    act(() => { leaveNote(); });
+    act(() => { reopenFrom({ sourceScreen: 'vot-one-letter', sourceLetterId: 'a-letter', sourceNote: { num: '1' } }); vi.advanceTimersByTime(1); });
+    expect(card()).not.toBeNull();
+    expect(navHandoff.peek('reopenFootnote')).toBeNull();
+  });
+});
+
 const $ = (sel) => document.querySelector(sel);
 const num = (n) => $('.fn-ref[data-fn-num="' + n + '"]');
 const card = () => $('.note-card.open');
@@ -324,17 +361,26 @@ describe('the card and the page', () => {
     over.remove();
   });
   it('a number the card would cover is lifted clear of it, and pageLifted() says how far (autoscroll asks)', () => {
-    vi.spyOn(HTMLElement.prototype, 'offsetTop', 'get').mockReturnValue(600);   // the card's resting place
+    const rest = vi.spyOn(HTMLElement.prototype, 'offsetTop', 'get').mockReturnValue(600);   // the card's resting place
+    let up = 0, grown = () => {};
     vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function () {
-      return /** @type {any} */ (this.className === 'fn-ref' ? { top: 690, bottom: 710 } : { top: 0, bottom: 800 });
+      return /** @type {any} */ (this.className === 'fn-ref' ? { top: 690 - up, bottom: 710 - up } : { top: 0, bottom: 800 });
     });
+    vi.stubGlobal('ResizeObserver', class { constructor(f) { grown = f; } observe() { grown(); } disconnect() {} });   // as a browser's: heard once at once
     const before = pageLifted();
     render(<Page />);
     const page = $('.screen-scroll');
     page.scrollBy = vi.fn();
     fireEvent.click(num(1));
     expect(page.scrollBy).toHaveBeenCalledWith(expect.objectContaining({ top: 128 }));
-    expect(pageLifted() - before).toBe(128);
+    expect(pageLifted() - before).toBe(128);                                                  // asked twice before the glide began: one lift
+    page.scrollTop = up = 100; rest.mockReturnValue(560);                                     // "Compare" opens in it while the page still glides
+    grown();
+    expect(pageLifted() - before).toBe(168);
+    page.scrollTop = up = 168; rest.mockReturnValue(540);
+    grown();
+    expect(pageLifted() - before).toBe(188);
+    vi.unstubAllGlobals();
     vi.restoreAllMocks();
   });
   it('a tap that only lifted the page changes nothing', () => {

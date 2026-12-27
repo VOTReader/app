@@ -68,19 +68,21 @@ export function installFlow(ua, env) {
     return ios ? 'in-app-ios' : 'in-app-android';
   }
   if (env.hasPrompt) return 'prompt';
+  // Browsers that say Safari as well, by the names they had and have now, and are not known to put a page on the home screen.
+  const other = /OPiOS|OPT\/|DuckDuckGo|Ddg|Brave|Ecosia|YaBrowser/.test(ua);
   if (/SamsungBrowser\//.test(ua)) return 'samsung';
   if (ios) {
     if (!/AppleWebKit/.test(ua) || !/Safari/.test(ua)) return null;
     // Real Safari carries no other browser's token. Chrome, Firefox and Edge on an iPhone have had Add to Home
     // Screen in their own Share menu since iOS 16.4; the rest are not known to.
     if (/CriOS|FxiOS|EdgiOS/.test(ua)) return 'ios-other';
-    return /OPiOS|DuckDuckGo|YaBrowser/.test(ua) ? null : 'ios-safari';
+    return other ? null : 'ios-safari';
   }
   const chromium = /Chrome\//.test(ua) && !/OPR\/|YaBrowser/.test(ua);
   if (/Android/.test(ua)) return chromium ? 'android-chrome' : /Firefox\//.test(ua) ? 'firefox-android' : null;
   if (chromium) return 'desktop';   // Chrome / Edge on a computer
   // Safari on a Mac has File > Add to Dock since Safari 17. Firefox on a computer has no install.
-  const safari = /Macintosh/.test(ua) && /Safari\//.test(ua) && /Version\/(\d+)/.exec(ua);
+  const safari = !other && /Macintosh/.test(ua) && /Safari\//.test(ua) && /Version\/(\d+)/.exec(ua);
   return safari && Number(safari[1]) >= 17 ? 'mac-safari' : null;
 }
 

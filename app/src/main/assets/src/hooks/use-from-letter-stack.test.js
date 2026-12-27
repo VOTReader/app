@@ -37,9 +37,9 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { useFromLetterStack, reopenFootnoteOf } from './use-from-letter-stack.js';
+import { clearSuppressNextHistoryPush, isHistoryPushSuppressed } from './use-history-sync.js';
 import { anchorAfterBack } from '../utils/scroll-key.js';
 import { navHandoff } from '../utils/nav-handoff.js';
-import { _resetHistoryEntries } from './use-history-sync.js';
 
 let _prevHandoff;
 beforeEach(() => {
@@ -48,6 +48,7 @@ beforeEach(() => {
   _prevHandoff = window.navHandoff;
   window.navHandoff = navHandoff;
   navHandoff._resetForTests();
+  clearSuppressNextHistoryPush();
 });
 afterEach(() => {
   window.navHandoff = _prevHandoff;
@@ -127,21 +128,6 @@ describe('useFromLetterStack — a link to a passage of the same page', () => {
     expect(heard).toHaveBeenCalledTimes(1);
   });
 
-  // The browser's Back reaches the app only while the page has an entry of its own left. A page a friend's link opened has
-  // none (Back goes to the chat), and a link inside it opened no page that would push one: Back left the app at once.
-  it('leaves the browser’s Back an entry where there is none; a page that opens pushes its own', () => {
-    _resetHistoryEntries();
-    const push = vi.spyOn(window.history, 'pushState').mockImplementation(() => {});
-    try {
-      follow(john, { ...john, chapterNum: 4 });
-      expect(push).toHaveBeenCalledTimes(0);
-      follow(john, john);
-      expect(push).toHaveBeenCalledTimes(1);
-      follow(john, john);
-      expect(push).toHaveBeenCalledTimes(1);
-    } finally { push.mockRestore(); _resetHistoryEntries(); }
-  });
-
   // The page never changed, so no restore ran: "Back to John 3:16" took its line away and left him at verse 36.
   describe('Back', () => {
     const col = document.createElement('div');
@@ -172,7 +158,21 @@ describe('useFromLetterStack — a link to a passage of the same page', () => {
     it('leaves a page that opened to its own restore, and a verse’s sheet to its own way back', () => {
       expect(back({ ...john, chapterNum: 4 })).toBe(2400);
       expect(back(john, { sourceSheet: { parts: [{ verse: 16 }] } })).toBe(2400);
-      expect(back(john, { turned: 1 })).toBe(2400);
+    });
+
+    // "Letters" of a word in a footnote's card led to the letter he was in: Back left him at the passage.
+    it('a sheet over a letter keeps no verse of that page: back where it was', () => {
+      const letter = { screen: 'vot-one-letter', letterId: 'a', bookId: null, chapterNum: null };
+      expect(back(letter, { sourceScreen: 'vot-one-letter', sourceLetterId: 'a', sourceBookId: null, sourceChapterNum: null, sourceSheet: { parts: [{ verse: 16 }] } }, letter)).toBe(700);
+    });
+
+    // He read on to the next chapter, so this page was left at its end: "Back to John 3:16" opened it at verse 36.
+    it('does so from a page turned to since, and ends the page’s own restore first', () => {
+      const at = /** @type {number[]} */ ([]);
+      col.className = 'screen-scroll';
+      col.addEventListener('vot:landing', () => at.push(col.scrollTop), { once: true });
+      expect(back(john, { turned: 1 })).toBe(700);
+      expect(at).toEqual([2400]);
     });
   });
 });
@@ -249,6 +249,23 @@ describe('useFromLetterStack — a link followed from the middle of a page', () 
   });
 });
 
+describe('useFromLetterStack — a link to another place of the same page', () => {
+  it('is a step of its own (use-history-sync), as often as one is followed; a page opened is none', () => {
+    const psalm = { screen: 'bible-ch', bookId: 'psalms', chapterNum: 119, letterId: null }, letter = { screen: 'vot-letter', letterId: 'the-wide-path' };
+    const h = setup(psalm);
+    const follow = (/** @type {any} */ destSnapshot) => act(() => { h.result.current.pushFromLetter(entry({ sourceScreen: 'bible-ch', sourceBookId: 'psalms', sourceChapterNum: 119, destSnapshot })); });
+    expect(h.result.current.inPage).toBe(0);
+    follow(psalm);
+    expect(h.result.current.inPage).toBe(1);
+    follow(psalm);
+    expect(h.result.current.inPage).toBe(2);
+    act(() => { h.result.current.tapThroughBack(); });
+    expect(h.result.current.inPage).toBe(1);
+    act(() => { h.result.current.pushFromLetter(entry({ sourceScreen: 'bible-ch', sourceBookId: 'psalms', sourceChapterNum: 119, destSnapshot: letter })); h.rerender(letter); });
+    expect(h.result.current.inPage).toBe(0);
+  });
+});
+
 describe('useFromLetterStack — pushFromLetter', () => {
   it('caps the stack at 50, keeping the MOST RECENT entries', () => {
     const { result } = setup();
@@ -294,6 +311,15 @@ describe('useFromLetterStack — tapThroughBack', () => {
     expect(setters.setJournalEntryId).toHaveBeenCalledWith('e7');
     expect(setters.setScreen).toHaveBeenCalledWith('bible-study-chapter');
     expect(result.current.fromLetterStack).toHaveLength(0);
+  });
+
+  it("is a Back: the page it returns to adds no entry for the browser's", () => {
+    const { result } = setup();
+    act(() => { result.current.tapThroughBack(); });
+    expect(isHistoryPushSuppressed(), 'nothing to go back to').toBe(false);
+    act(() => { result.current.pushFromLetter(entry()); });
+    act(() => { result.current.tapThroughBack(); });
+    expect(isHistoryPushSuppressed()).toBe(true);
   });
 
   it('the verse a link landed on goes with its page: Back opens the chapter where it was left', () => {

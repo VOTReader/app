@@ -1,9 +1,10 @@
 /* tap-guard (cp1 sweep) — the reading screens' tap-to-hide headings, title
    and summary are words AND controls. A double-click on a heading hid every
    heading with its first click and selected a word of the verse that slid up
-   with its second; a drag over a heading's words hid them. */
-import { describe, it, expect, afterEach, vi } from 'vitest';
-import { clickEndedSelection, swallowFollowUpClicks, tapToggle } from './tap-guard.js';
+   with its second; a drag over a heading's words hid them. The same second
+   press opened a chapter where Genesis had stood. */
+import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
+import { clickEndedSelection, guardDoubleTaps, tapToggle } from './tap-guard.js';
 
 const origGetSelection = window.getSelection;
 afterEach(() => {
@@ -18,12 +19,6 @@ function stubSelection(range) {
     isCollapsed: !range, rangeCount: range ? 1 : 0,
     getRangeAt: () => range, toString: () => (range ? range.toString() : ''),
   });
-}
-/** @param {EventTarget} target @param {string} type @param {number} detail */
-function press(target, type, detail) {
-  const ev = new MouseEvent(type, { bubbles: true, cancelable: true, detail });
-  target.dispatchEvent(ev);
-  return ev;
 }
 function heading() {
   const h = document.createElement('div');
@@ -57,57 +52,6 @@ describe('clickEndedSelection', () => {
   });
 });
 
-describe('swallowFollowUpClicks', () => {
-  it('eats the rest of a double-click wherever it lands, and lets single presses through', () => {
-    const verse = document.createElement('span');
-    verse.textContent = 'He who believes';
-    document.body.appendChild(verse);
-    const seen = vi.fn();
-    document.addEventListener('click', seen);
-    try {
-      swallowFollowUpClicks();
-      const down2 = press(verse, 'mousedown', 2);
-      press(verse, 'click', 2);
-      press(verse, 'dblclick', 2);
-      expect(down2.defaultPrevented, 'no word selected by the second press').toBe(true);
-      expect(seen).not.toHaveBeenCalled();
-      press(verse, 'click', 1);
-      expect(seen).toHaveBeenCalledTimes(1);
-    } finally { document.removeEventListener('click', seen); }
-  });
-
-  it('eats a second tap at the first one\u2019s place, which an iPhone counts as a single press; a tap elsewhere acts', () => {
-    const color = document.createElement('button');
-    document.body.appendChild(color);
-    const seen = vi.fn();
-    color.addEventListener('click', seen);
-    const tap = (/** @type {number} */ x, /** @type {number} */ y) => color.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1, clientX: x, clientY: y }));
-    swallowFollowUpClicks(500, document, new MouseEvent('click', { detail: 1, clientX: 60, clientY: 700 }));
-    tap(64, 690);
-    expect(seen).not.toHaveBeenCalled();
-    tap(200, 700);
-    expect(seen).toHaveBeenCalledTimes(1);
-  });
-
-  it('stands down after a moment: a later double-click selects as usual', () => {
-    vi.useFakeTimers();
-    const verse = document.createElement('span');
-    document.body.appendChild(verse);
-    swallowFollowUpClicks(500);
-    vi.advanceTimersByTime(600);
-    expect(press(verse, 'mousedown', 2).defaultPrevented).toBe(false);
-  });
-
-  it('its timer takes off the very page it was put on, and asks for no other (12-24: "document is not defined" in CI)', () => {
-    vi.useFakeTimers();
-    const page = /** @type {any} */ ({ addEventListener: vi.fn(), removeEventListener: vi.fn() });
-    swallowFollowUpClicks(300, page);
-    vi.advanceTimersByTime(400);
-    expect(page.addEventListener).toHaveBeenCalledTimes(6);
-    expect(page.removeEventListener.mock.calls).toEqual(page.addEventListener.mock.calls);
-  });
-});
-
 describe('tapToggle', () => {
   it('a tap acts; the end of a selection over the control does not', () => {
     const h = heading();
@@ -120,5 +64,113 @@ describe('tapToggle', () => {
     stubSelection(r);
     tapToggle(act)({ currentTarget: h });
     expect(act).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('guardDoubleTaps', () => {
+  /** @type {() => void} */ let off;
+  /** @type {any} */ let there;   // what lies under the first press by now
+  const acts = vi.fn();
+  beforeEach(() => {
+    vi.useFakeTimers();
+    acts.mockClear();
+    off = guardDoubleTaps();
+    document.elementFromPoint = () => there;
+  });
+  afterEach(() => { off(); delete /** @type {any} */ (document).elementFromPoint; });
+
+  const HEARD = ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click'];
+  /** @param {string} html @returns {any} a control on the page, now under the finger */
+  const put = (html) => {
+    document.body.insertAdjacentHTML('beforeend', html);
+    there = document.body.lastElementChild;
+    HEARD.forEach((type) => there.addEventListener(type, (/** @type {any} */ e) => acts(type, e.currentTarget)));
+    return there;
+  };
+  /** The browser says when the finger did it, however late the page is told. */
+  const press = (/** @type {any} */ el, x = 100, y = 700, detail = 1, when = performance.now()) => HEARD.forEach((type) => {
+    const e = new MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y, detail: type === 'click' ? detail : 0 });
+    Object.defineProperty(e, 'timeStamp', { value: when });
+    el.dispatchEvent(e);
+  });
+  const clicks = () => acts.mock.calls.filter(([type]) => type === 'click').length;
+
+  it.each([
+    ['another page\u2019s row', '<button class="book">Genesis</button>', '<button class="chapter">Genesis 2</button>'],
+    ['the next of a list of the same kind', '<button class="row">Psalm 117</button>', '<button class="row">Psalm 118</button>'],
+    ['the answer to its own question', '<button class="is-small" aria-label="Delete link">Delete</button>', '<button class="is-danger">Yes, delete</button>'],
+    ['the words under a sheet that closed', '<button aria-label="yellow"></button>', '<p>For God so <mark>loved</mark> the world</p>'],
+    ['the verse that slid up where a heading was', '<div role="heading">The New Birth</div>', '<p>There was a man of the Pharisees</p>'],
+  ])('a second press on %s does nothing, from its first event on', (_what, was, now) => {
+    const first = put(was);
+    press(first);
+    first.remove();
+    const next = put(now);
+    acts.mockClear();
+    vi.advanceTimersByTime(180);
+    press(next, 104, 690);
+    expect(acts).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['the same button', '<button>+</button>', null],
+    ['the bar\u2019s arrow, drawn anew', '<button class="arrow" aria-label="Next chapter"></button>', '<button class="arrow" aria-label="Next chapter"></button>'],
+    ['Back, on the page behind', '<button class="pill" aria-label="Back to Psalm 3"></button>', '<button class="bar" aria-label="Back"></button>'],
+  ])('%s may be pressed as fast as one likes', (_what, was, now) => {
+    const first = put(was);
+    press(first);
+    const next = now ? put(now) : first;
+    for (let i = 0; i < 3; i++) { vi.advanceTimersByTime(90); press(next); }
+    expect(clicks()).toBe(4);
+  });
+
+  it('a card that slides away with its page is pressed once; a button that a growing sheet lifts, as often as it is hit', () => {
+    const card = put('<button>Next chapter</button>');
+    let left = 0, top = 640;
+    card.getBoundingClientRect = () => /** @type {any} */ ({ left, top });
+    press(card);
+    top = 620; press(card);
+    expect(clicks()).toBe(2);
+    left = -40; press(card);
+    expect(clicks()).toBe(2);
+  });
+
+  it('a press made while a slow phone still draws the page is no press on that page, however late it is told', () => {
+    const first = put('<button>Read John 1</button>');
+    press(first);
+    first.remove();
+    const listen = put('<button>Listen</button>'), made = performance.now() + 600;
+    acts.mockClear();
+    vi.setSystemTime(Date.now() + 900);   // no timer has run: the page is only now drawn
+    press(listen, 100, 700, 1, made);
+    expect(acts).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(421);
+    press(listen);
+    expect(clicks()).toBe(1);
+  });
+
+  it('a press elsewhere, later, by a key, or beside a button that still stands is its own', () => {
+    const first = put('<button>Genesis</button>');
+    press(first);
+    vi.advanceTimersByTime(1);
+    const next = put('<button>Genesis 2</button>');
+    press(next, 100, 300);
+    expect(clicks(), 'elsewhere').toBe(2);
+    there = first; press(first);
+    there = first; press(next, 110, 700);
+    expect(clicks(), 'its neighbor').toBe(4);
+    there = next; press(next, 100, 700, 0);
+    expect(clicks(), 'a key').toBe(5);
+    vi.advanceTimersByTime(422);
+    there = null; press(next);
+    expect(clicks(), 'later').toBe(6);
+  });
+
+  it('the first press on the words and no control: the second is heard (two taps are full screen)', () => {
+    const words = put('<p>In the beginning</p>');
+    press(words);
+    const sheet = put('<button>Highlight</button>');
+    press(sheet);
+    expect(clicks()).toBe(2);
   });
 });

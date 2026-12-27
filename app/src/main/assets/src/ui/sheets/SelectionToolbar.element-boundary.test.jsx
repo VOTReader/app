@@ -168,6 +168,22 @@ describe('sweep v49: an element boundary before a text-less child', () => {
     expect(req).toEqual(expect.objectContaining({ start: 'Wait on the Lord'.length, end: p.textContent.length }));
   });
 
+  it('keeps the words of two lines apart in the link it makes: "will Indeed", "Lord and" (they read "willIndeed", "Lordand")', () => {
+    for (const [html, said] of [
+      ['<div class="poetry-line">Those who die in Messiah will</div><div class="poetry-line">Indeed look on</div>', 'Those who die in Messiah will Indeed look on'],
+      ['Wait on the Lord<br>and be of good courage', 'Wait on the Lord and be of good courage'],
+    ]) {
+      const block = document.createElement('div');
+      block.dataset.hlKey = 'letter:poem:1';
+      block.innerHTML = html;
+      document.body.appendChild(block);
+      const range = document.createRange();
+      range.selectNodeContents(block);
+      expect(linkFor(block, range).text).toBe(said);
+      cleanup();
+    }
+  });
+
   it('a selection ending just before an inline link icon (an SVG-only span) ends there', () => {
     const p = document.createElement('p');
     p.dataset.hlKey = 'vol2:letter:3';

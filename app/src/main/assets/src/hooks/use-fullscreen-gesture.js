@@ -14,7 +14,7 @@
 
 import { PlatformBridge } from '../utils/platform-bridge.js';
 import { showToast } from '../utils/toast.js';
-import { DOUBLE_TAP_MS, MAX_TAP_DISTANCE_PX, FULLSCREEN_GESTURE_EVENT } from '../utils/fullscreen-gesture-event.js';
+import { DOUBLE_TAP_MS, MAX_TAP_DISTANCE_PX, FULLSCREEN_GESTURE_EVENT, canFullScreen } from '../utils/fullscreen-gesture-event.js';
 import { byHand } from '../utils/device-word.js';
 import { useRefMirror } from './use-ref-mirror.js';
 import { sectionOf } from '../utils/app-sections.js';
@@ -27,10 +27,10 @@ const FULLSCREEN_HINT_LIMIT = 3;
 const INTERACTIVE_SELECTOR = [
   'a', 'button', 'input', 'select', 'textarea', 'summary', 'label', 'option',
   'video', 'audio', 'iframe', '[contenteditable]', '[aria-haspopup="true"]',
-  '[role="button"]', '[role="link"]', '[role="checkbox"]', '[role="switch"]',
+  '[role="button"]:not([data-ow])', '[role="link"]', '[role="checkbox"]', '[role="switch"]',
   '[role="tab"]', '[role="menuitem"]', '[role="option"]', '[role="slider"]',
   '[role="textbox"]', '[role="combobox"]', '[role="dialog"]', '[role="alertdialog"]',
-  '[tabindex]:not([tabindex="-1"], .verse)', '[data-fullscreen-gesture-ignore]',   // a Hebrew or Greek verse takes the keyboard, and is text
+  '[tabindex]:not([tabindex="-1"], .verse, [data-ow])', '[data-fullscreen-gesture-ignore]',   // Hebrew and Greek take the keyboard, and are text
   '[class*="-btn"]', '[class*="-button"]', '[class*="-toggle"]', '[class*="-control"]',
   '[class*="-input"]', '[class*="-slider"]', '[class*="-nav"]', '[class*="-card"]',
   '[class*="-row"]', '[class*="-sheet"]', '[class*="-modal"]', '[class*="-overlay"]',
@@ -66,6 +66,14 @@ function isTextPick(event) {
   return false;
 }
 
+/** Into full screen or out of it. Android's bridge cannot be asked which: `held` keeps it. @param {{ current: boolean }} held */
+function toggle(held) {
+  const entering = PlatformBridge.isAndroid ? !held.current : !document.fullscreenElement;
+  PlatformBridge.setImmersiveMode(entering);
+  if (PlatformBridge.isAndroid) held.current = entering;
+  return entering;
+}
+
 /** Returns true only for an open, non-control part of the current screen. */
 export function isFullscreenGestureTarget(target) {
   if (!target || typeof /** @type {any} */ (target).closest !== 'function') return false;
@@ -83,7 +91,7 @@ export function isFullscreenGestureTarget(target) {
  * @param {{ enabled: boolean, paused?: boolean, screen?: string, hintCount: unknown, onHintShown: (count: number) => void }} args
  */
 export function useFullscreenGesture({ enabled, paused = false, screen, hintCount, onHintShown }) {
-  const active = !!enabled && !paused;
+  const active = !!enabled && !paused && canFullScreen();
   const previousTapRef = React.useRef(null);
   const pointerDownRef = React.useRef(null);
   // Android's bridge has no readback API. This ref stays correct because this
@@ -104,11 +112,7 @@ export function useFullscreenGesture({ enabled, paused = false, screen, hintCoun
   // tap does, through the same Android ref, and works with the double-tap setting off.
   React.useEffect(() => {
     if (paused) return undefined;
-    const onToggle = () => {
-      const entering = PlatformBridge.isAndroid ? !androidFullscreenRef.current : !document.fullscreenElement;
-      PlatformBridge.setImmersiveMode(entering);
-      if (PlatformBridge.isAndroid) androidFullscreenRef.current = entering;
-    };
+    const onToggle = () => { toggle(androidFullscreenRef); };
     document.addEventListener('vot:fullscreen-toggle', onToggle);
     return () => document.removeEventListener('vot:fullscreen-toggle', onToggle);
   }, [paused]);
@@ -179,14 +183,11 @@ export function useFullscreenGesture({ enabled, paused = false, screen, hintCoun
       }
 
       previousTapRef.current = null;
+      if (event.pointerType !== 'touch') window.getSelection()?.removeAllRanges();   // the word isTextPick found elsewhere: its menu would rise over the page
       // The first tap may have jumped the audio (tap-to-seek seeks at once);
       // the read-along undoes that jump when it hears this (ra3).
       document.dispatchEvent(new CustomEvent(FULLSCREEN_GESTURE_EVENT, { detail: point }));
-      const entering = PlatformBridge.isAndroid
-        ? !androidFullscreenRef.current
-        : !document.fullscreenElement;
-      PlatformBridge.setImmersiveMode(entering);
-      if (PlatformBridge.isAndroid) androidFullscreenRef.current = entering;
+      const entering = toggle(androidFullscreenRef);
 
       const count = hintCountRef.current;
       if (entering && count < FULLSCREEN_HINT_LIMIT) {

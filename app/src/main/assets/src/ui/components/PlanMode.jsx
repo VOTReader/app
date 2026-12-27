@@ -38,20 +38,20 @@ import { registerPageKind, turnPage } from '../../utils/page-turn.js';
 import { openPlanNav, planNavKept } from '../../utils/plan-nav.js';
 import { placeKey, placeName, MATTHEW_STUDY } from '../../utils/reading-order.js';
 import { COL_BY_KEY } from '../../data/scripture-resolution.js';
-import { keyIdOf } from '../../utils/hl-keys.js';
+import { entryHlBase } from '../../utils/hl-keys.js';
 import { runName } from '../../data/plan-catalog.js';
 import { minutesFor, itemsWords, dayItems, totalDays } from '../../data/plan-engine.js';
 
 /** @typedef {import('../../utils/reading-order.js').Place} Place */
 
 /** What the bookmark of a page is kept under, the reader views' own keys. @param {Place} place */
-function bookmarkOf(place) {
+export function bookmarkOf(place) {
   const name = placeName(place), title = name.title || name.collection;
   if (place.kind === 'bible') return { hlKey: 'bible:' + place.bookId + ':' + place.chapter, label: title };
   if (place.kind === 'study') return place.studyId === MATTHEW_STUDY ? { hlKey: 'study:matthew-' + place.chapterId, label: title + ' (Study)' } : { hlKey: 'letter:' + place.chapterId, label: title };
   if (place.kind !== 'letter') return null;
   const col = COL_BY_KEY.get(place.col);
-  return { hlKey: (col && (col.kind === 'wtlb' || col.kind === 'blessed') ? 'wtlb:' : 'letter:') + keyIdOf(place.id, place.col), label: title };
+  return { hlKey: col && col.kind !== 'letter' ? entryHlBase(col.kind, place.id, place.col) : 'letter:' + place.id, label: title };
 }
 
 /** Leave the plan: back where the reader came from, which is this plan's page unless something else opened the reading. */

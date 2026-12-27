@@ -142,9 +142,7 @@ export function AudioSavedScreen({ onBack, backLabel = 'Back to Listen', onOpenT
       {menuTrack ? (
         <ActionSheet open onClose={() => setMenuFor(null)} title={trackName(menuTrack)} sub={trackMeta(menuTrack)}
           actions={[
-            ...queueMenuItems({ tracks: [menuTrack], name: trackName(menuTrack) }).map((m) => ({
-              id: m.id, icon: m.id === 'next' ? 'next' : 'plus', label: m.id === 'queue' ? 'Add to Up next' : m.text, onSelect: m.onSelect,
-            })),
+            ...queueMenuItems({ tracks: [menuTrack], name: trackName(menuTrack) }),
             ...(hasTextDestination(menuTrack) ? [{ id: 'open', icon: 'book', label: 'Open the ' + pageWord(textKeyOf(menuTrack) || ''), onSelect: () => onOpenTrack(menuTrack) }] : []),
           ]} />
       ) : null}

@@ -2668,6 +2668,7 @@
     [data-ow] { cursor:pointer; }
     :is(.verse, [data-ow]):focus-visible { outline:2px solid var(--accent); outline-offset:3px; border-radius:8px; }
     .rd-quote, .jrn-passage-text, .note-row-anchor, .hlx-text { unicode-bidi:plaintext; text-align:start; }   /* Hebrew by itself stands on the right, as in its chapter */
+    .rd-quote:has(> [data-ow][lang="he"]:only-child), .jrn-passage-text:has(> [data-ow][lang="he"]:only-child), .note-row-anchor:has(> [data-ow][lang="he"]:only-child) { direction:rtl; }   /* Safari finds the word under a finger by this at a line's two ends */
     /* No reading font here has Greek, so its letters are the phone's: its stops and commas too, or they stand heavy beside them. The two sans fonts keep theirs. */
     html:not([style*="sans-serif"]) [lang="el"] { font-family:serif; }
     .ow-word[aria-checked="true"] { color:var(--accent); box-shadow:0 2px 0 var(--accent); }
@@ -4047,13 +4048,12 @@
     .srch-place-go { flex-shrink:0; color:var(--gold-dim); font-size:var(--fs-15); }
     .srch-more-link { background:none; border:none; padding:0.6rem 0.15rem; margin:-0.6rem -0.15rem; color:var(--gold-bright); font:inherit; cursor:pointer; text-decoration:underline; text-underline-offset:0.15em; }
     .srch-error { padding:1rem 1.2rem; color:#d98888; font-family:var(--font-ui); font-size:var(--fs-14); background:rgba(217,136,136,0.06); border-bottom:1px solid rgba(217,136,136,0.3); }
-    .srch-progress { padding:0.5rem 1rem; background:var(--bg2); color: var(--label); font-family: var(--font-ui); font-size: var(--ts-label); letter-spacing: var(--track-label); text-transform:uppercase; }
+    .srch-progress { margin:18px calc(var(--gutter) + 2px) 0; color: var(--label); font-family: var(--font-ui); font-size: var(--ts-label); letter-spacing: var(--track-label); text-transform:uppercase; }
     .srch-progress-bar { height:2px; background:var(--gold-border); margin-top:0.35rem; border-radius:1px; overflow:hidden; }
     .srch-progress-bar-fill { height:100%; background:var(--gold); transition:width 0.2s; }
     /* a search under way: a line along the foot of the tabs, so nothing moves for it */
     .srch-busy { position:absolute; left:var(--r-field); right:var(--r-field); bottom:-1px; height:2px; overflow:hidden; pointer-events:none; }
     .srch-busy::after { content:""; display:block; width:38%; height:100%; background:var(--gold); animation:srch-indet 1.2s ease-in-out infinite; }
-    .srch-progress-bar-fill.srch-indeterminate { width:38%; animation:srch-indet 1.2s ease-in-out infinite; }
     @keyframes srch-indet { 0% { transform:translateX(-110%); } 100% { transform:translateX(270%); } }
     /* ── WA3 search (v2 search.html, sheets v2-search-1..3): the box a pill, the tabs a segmented control, rows and
        cards on the surfaces, labels in sentence case but the 12px section label. Tokens carry the light theme. ── */
@@ -4893,24 +4893,6 @@
       font-family: var(--font-ui); font-size: var(--fs-15);
       color: var(--cream-dim); margin-bottom: 8px;
     }
-    .navpick-empty-hint {
-      font-family: var(--font-ui); font-size: var(--fs-15);
-      color: var(--cream-muted); line-height: 1.5;
-    }
-    /* ── LinkPicker mode tabs (Search / Browse / Recent) ── */
-    /* ── Search scope toggle (Titles & refs / Full text) ── */
-    /* ── Corpus chips (All / Scriptures / Volumes) — SearchScreen's
-       .srch-corpus-row control wearing the picker's sheet chrome. Full 44px
-       tap height (the underlined scope row above is a text toggle; these are
-       standalone pills the finger aims at). ── */
-    .navpick-scope-jump {
-      margin-top: 16px; padding: 10px 22px; min-height: 44px;
-      background: none; border: 1px solid var(--btn-line);
-      border-radius: var(--r-pill); color: var(--btn-text);
-      font-family: var(--font-ui); font-size: var(--ts-value); font-weight: 500; cursor: pointer;
-      -webkit-tap-highlight-color: transparent;
-    }
-    .navpick-scope-jump:active { background: var(--accent-soft); }
     /* ── Browse breadcrumb (back one level + current group) ── */
     .navpick-crumb {
       display: flex; align-items: center; gap: 2px;
@@ -5567,14 +5549,24 @@
     .navpick-tabs { margin-top: 12px; }
     .navpick-tabs + .navpick-body { margin-top: 12px; }
     .rd-link-sheet .navpick-search-wrap { flex: none; margin-top: 12px; }
-    .navpick-scope, .navpick-corpus { margin-top: 10px; }
-    .vot-large-text .navpick-scope-btn { max-width: 100%; height: auto; white-space: normal; }
+    /* What is found is Search's own (screens/search-answer.jsx), without that page's side margins: the sheet has its own.
+       The sheet keeps one height, whatever is found, so the box stays under the finger. */
+    .rd-link-sheet.is-finding { height: 100%; padding-bottom: 0; }
+    .navpick-find { flex: 1; min-height: 0; display: flex; flex-direction: column; --gutter: 0px; }
+    .navpick-find[hidden] { display: none; }
+    .navpick-find > * { flex: none; }
+    .navpick-find > .navpick-body { flex: 1; min-height: 0; }
+    .navpick-find > .srch-corpus-row { margin-top: 10px; }
+    .navpick-find .srch-line + .srch-cards { margin-top: 14px; }
+    .navpick-search-input:focus-visible { outline: none; }   /* the box is the field: its own line is the ring */
     .rd-link-sheet .rd-note { margin: 12px 2px 0; }
     .rd-link-done-head { display: flex; align-items: center; gap: 10px; }
     .rd-link-done-head .ui-sheet-title { margin: 0; }
     .rd-link-done-tick { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: var(--r-pill); background: var(--accent-soft); color: var(--accent); }
     .navpick-success .rd-note { margin: 10px 2px 16px; }
     .rd-link-done-foot { display: grid; grid-template-columns: auto 1fr 1fr; gap: 10px; }
+    .vot-large-text .rd-link-done-foot { display: flex; flex-wrap: wrap; }
+    .vot-large-text .rd-link-done-foot > .ui-btn { flex: 1 1 auto; }
     .rd-link-another { background: var(--surface-2); }
     .picker-header.rd-vpick-bar { gap: 4px; min-height: var(--bar-h); padding: calc(var(--inset-top, 0px) + 4px) 8px 4px; border-bottom: 0; }
     .rd-vpick-bar .picker-title { font-family: var(--font-serif); font-size: var(--ts-headline); font-weight: 500; color: var(--text-1); letter-spacing: 0; }
@@ -6086,11 +6078,20 @@
     }
     .picker-footer {
       flex-shrink: 0;
+      display: flex; flex-flow: row-reverse wrap; gap: 10px;
       padding: 12px 18px calc(var(--dock-sys) + 14px);
       border-top: 1px solid rgba(110,98,76,0.18);
       background: var(--bg);
     }
     body.light .picker-footer { background: var(--bg); }
+    .picker-footer > .ui-btn { flex: 1 1 auto; padding: 0 12px; }
+    .picker-footer > .picker-footer-whole { padding: 0 10px; font-size: var(--ts-value); }
+    /* On a wide screen the words keep a page's measure, and the bar and the buttons stand over them. */
+    @media (min-width: 768px) {
+      .picker-screen { --gutter: max(20px, calc((100% - 40rem) / 2)); }
+      .picker-header.rd-vpick-bar { padding-inline: calc(var(--gutter) - 12px); }
+      .picker-footer { padding-inline: var(--gutter); }
+    }
 
     /* ── AUTO-SCROLL transport pill (AutoScrollControl) ──
        Portaled to <body>, so the strip of pages never carries it off. width:max-content defeats the left:50% shrink-to-fit

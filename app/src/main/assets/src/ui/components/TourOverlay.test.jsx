@@ -9,7 +9,7 @@ import { TourDoneFlagStore } from '../../stores/app-flag-stores.js';
 import { modalRegistry } from '../../hooks/use-modal-registry.js';
 
 const HOME = '<div class="top-nav" data-box="0 0 360 60"><button class="nav-search-btn" aria-label="Search" data-box="250 8 40 40">s</button><button class="root-gear-btn" data-box="310 8 40 40">g</button></div>'
-  + '<button class="home-tile" data-box="20 100 320 80">The Volumes of Truth</button><button class="home-tile" data-box="20 200 320 80">The Bible</button><nav class="tabbar" data-box="0 580 360 60">tabs</nav>';
+  + '<button class="home-tile home-volumes" data-box="20 100 320 80">The Volumes of Truth</button><button class="home-tile home-scriptures" data-box="20 200 320 80">The Bible</button><nav class="tabbar" data-box="0 580 360 60">tabs</nav>';
 const LETTER = '<div class="top-nav" data-box="0 0 360 60"><button class="nav-more-btn" data-box="310 8 40 40">m</button></div><button class="hero-play-pill" data-box="100 120 160 40">Listen</button>'
   + '<p class="letter-para"><span class="bold-italic" data-box="20 220 300 30">Thus says The Lord</span></p>';
 /** @type {HTMLElement} */ let page;
@@ -51,7 +51,7 @@ describe('TourOverlay', () => {
 
   it('a dialog with its count, title and words, Next in focus; Back only after the first stop, Done at the last', () => {
     begin();
-    const card = screen.getByRole('dialog', { name: 'Read' });
+    const card = screen.getByRole('dialog', { name: 'Read', description: 'Tap a book to open it.' });
     expect(card.textContent).toBe('1 of 6SkipReadTap a book to open it.Next');
     expect(document.activeElement?.textContent).toBe('Next');
     expect(screen.queryByRole('button', { name: 'Back' })).toBeNull();
@@ -67,6 +67,25 @@ describe('TourOverlay', () => {
     expect(document.querySelector('.tour-dim')?.getAttribute('d')?.match(/z/g)).toHaveLength(3);
     press('Next');
     expect(rings()).toEqual(['304 2 52 52']);
+  });
+
+  // "Continue reading · John 3" tells a screen reader that John 3 is in The Bible: moved above the books, it was ringed as one of them.
+  it('the books are ringed wherever they stand, and no other card that names one', () => {
+    show(HOME.replace('<button class="home-tile home-volumes"', '<div class="home-tile home-resume" data-box="20 60 320 30">Continue reading John 3 The Bible</div>$&'));
+    TourController.attachNav({});
+    begin();
+    expect(rings()).toEqual(['14 94 332 92', '14 194 332 92']);
+  });
+
+  it('two things so near that their lines would cross have one line around both; two in one row, apart, have two', () => {
+    show(HOME.replace('20 200 320 80', '20 190 320 80'));
+    TourController.attachNav({});
+    begin();
+    expect(rings()).toEqual(['14 94 332 182']);
+    TourController.attachNav({ home: () => show(HOME) });
+    for (let i = 0; i < 5; i++) press('Next');
+    expect(title()).toBe('Search and Settings');
+    expect(rings()).toHaveLength(2);
   });
 
   it('a tap in the ring is Next; a tap or a long press beside it is nothing; the page behind hears neither', () => {
@@ -153,6 +172,28 @@ describe('TourOverlay', () => {
     expect(door.style.scrollMarginTop).not.toBe('');
     press('Skip');
     expect(door.style.scrollMarginTop).toBe('');
+  });
+
+  // The page's own restore puts a page that has just opened at its top, a moment after the tour brought the thing into sight:
+  // for 0.3 s the ring stood on another card, and the tour's own went off the screen.
+  it('a thing put back out of sight is brought in again in the next frame', () => {
+    const moved = /** @type {any} */ (Element.prototype.scrollIntoView), tiles = [...page.querySelectorAll('.home-tile')];
+    const at = (/** @type {number} */ y) => tiles.forEach((el, i) => { const top = y + 100 * i; el.getBoundingClientRect = () => /** @type {any} */ ({ left: 20, top, right: 340, bottom: top + 80, width: 320, height: 80 }); });
+    at(900);
+    TourController.attachNav({});
+    moved.mockImplementation(() => at(100));
+    render(<TourOverlay />);
+    act(() => TourController.start());
+    expect(moved).toHaveBeenCalledTimes(1);
+    at(900);
+    wait(40);
+    expect(rings()).toEqual(['14 94 332 92', '14 194 332 92']);
+    expect(moved).toHaveBeenCalledTimes(2);
+    // and where the page cannot bring it, it is not asked for in every frame
+    moved.mockImplementation(() => {});
+    at(900);
+    wait(200);
+    expect(moved).toHaveBeenCalledTimes(3);
   });
 
   describe('a task', () => {

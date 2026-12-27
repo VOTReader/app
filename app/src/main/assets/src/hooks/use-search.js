@@ -191,6 +191,7 @@ import { useRefMirror } from './use-ref-mirror.js';
 import { COL_BY_INDEX_SC, COL_BY_LETTER_SC, COL_BY_SEARCH_ID, colLetterArr, colPreface } from '../data/scripture-resolution.js';
 import { readingPlaceKey } from '../utils/search-visit.js';
 import { formsToMark } from '../utils/marked-forms.js';
+import { foundPlace } from '../utils/found-place.js';
 import { kjvVisitEdition } from '../utils/kjv-visit.js';
 import { warmSearchAtLaunch } from '../search/warm-at-launch.js';
 import { noteGaveUp } from '../utils/wait-notice.js';
@@ -470,27 +471,8 @@ export function useSearch({
     const marked = own.concat(formsToMark(hit, own, Array.isArray(stopTyped) ? stopTyped : []));
     // `typed`: the words the reader typed (and their synonyms), so the pill tells them from the rest (search200 ideas D)
     const find = marked.length ? { terms: marked, label: String(query || '').trim() || marked[0], typed: own } : null;
-    // A tapped PLACE (SrchCard's "more places" list) names where in the text it
-    // starts, a word start: the landing reads the same 48 chars matchExcerpt cuts.
-    // A landing at the text's very start is the engine saying a TITLE was named
-    // (search200 B5, the S22 look): `top` opens the unit at its top, where the
-    // title is, and the find pill counts the places without landing on one.
-    if (entry && typeof entry.placeStart === 'number' && doc && doc.text && entry.placeStart >= 0 && entry.placeStart < doc.text.length) {
-      const a = { type: 'excerpt', text: doc.text.slice(entry.placeStart, entry.placeStart + 48), letterId: letterId || null, find };
-      return entry.placeStart === 0 ? { ...a, top: true } : a;
-    }
-    const sm = /** @type {any} */ (window).VotSearchMini;
-    if (!sm || typeof sm.matchExcerpt !== 'function' || !doc || !doc.text) return null;
-    // The query's OWN words cut the excerpt. The engine's per-hit terms are
-    // prefix expansions ('in' -> into, indeed; 'the' -> these, them, they...),
-    // and matchExcerpt scores a window by DISTINCT terms, so merged in as equals
-    // a stretch dense in "them / they / there" outscored the phrase the reader
-    // typed and the landing missed its block (study find, 2026-09-22). They
-    // stay as the fallback for a hit the typed words cannot find at all — a
-    // typo the engine corrected — and count with them where one is another form
-    // of a typed word ("keep" for a typed "keeping", matchExcerpt).
-    const text = (own.length ? sm.matchExcerpt(doc.text, own, undefined, hit) : '') || (hit.length ? sm.matchExcerpt(doc.text, own.concat(hit)) : '');
-    return text ? { type: 'excerpt', text, letterId: letterId || null, find } : null;
+    const found = foundPlace(doc, own, entry);
+    return found && { type: 'excerpt', ...found, letterId: letterId || null, find };
   };
 
   /** @param {any} entry @param {string[]} [terms] the query terms (SearchScreen state.terms) @param {string} [query] the query as typed

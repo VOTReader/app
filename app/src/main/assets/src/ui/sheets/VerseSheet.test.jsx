@@ -13,7 +13,9 @@ import { OriginalText } from '../../utils/original-words.js';
 import { OriginalWords } from '../components/OriginalWords.jsx';
 import { quotesKept } from '../components/VerseLines.jsx';
 import { reopenFrom } from '../../hooks/use-from-letter-stack.js';
+import { useNotePlace } from '../../hooks/use-note-place.js';
 import { FULLSCREEN_GESTURE_EVENT } from '../../utils/fullscreen-gesture-event.js';
+import { isFullscreenGestureTarget } from '../../hooks/use-fullscreen-gesture.js';
 
 const DATA = resolve(dirname(fileURLToPath(import.meta.url)), '../../data');
 const fileGlobal = (/** @type {string} */ name, /** @type {string} */ id) => new Function(readFileSync(DATA + '/' + name, 'utf8') + '; return ' + id + ';')();
@@ -290,6 +292,23 @@ describe('the lists around a verse', () => {
       expect(screen.queryByRole('dialog'), 'words that name no verse open nothing').toBeNull();
     });
 
+    it('in a footnote’s card: a page opened from it puts the footnote away, and Back has both again', async () => {
+      const text = 'μονογενῆ', put = vi.fn();
+      const Page = () => {
+        const [item, setItem] = React.useState(/** @type {any} */ ({ ref: 'John 3:16' })), cardRef = React.useRef(null);
+        useNotePlace({ item, cardRef, rail: false, onClose: () => { put(); setItem(null); } });
+        return <div ref={cardRef}>{quotesKept(text, 'bible:john:3:16')}</div>;
+      };
+      render(<><Page /><SelectionToolbar onLinkRequest={() => {}} onNoteRequest={() => {}} onNavigate={onNavigate} /></>);
+      fireEvent.click(/** @type {HTMLElement} */ (document.querySelector('[data-ow]')));
+      await settled();
+      expect(put).not.toHaveBeenCalled();
+      fireEvent.click(screen.getByRole('radio', { name: 'Related verses' }));
+      fireEvent.click(/** @type {HTMLElement} */ (document.querySelector('.verse-sheet-row')));
+      expect(put).toHaveBeenCalledTimes(1);
+      expect(onNavigate.mock.calls[0][1]).toMatchObject({ sourceNote: { ref: 'John 3:16' }, sourceSheet: { tab: 'related' } });
+    });
+
     it('Enter and Space open its first word; another key is not taken', async () => {
       const { row, run } = elsewhere('οὕτως');
       expect([run.getAttribute('role'), run.tabIndex, run.lang]).toEqual(['button', 0, 'el']);
@@ -312,6 +331,65 @@ describe('the lists around a verse', () => {
       fireEvent.pointerDown(run); fireEvent.click(run);
       await settled();
       expect(onWord()).toBe('κόσμον, world,');
+    });
+
+    it('a word far down a long passage stands under the whole of it, which its words are', async () => {
+      Object.assign(g, shipped('words-john', 'strongs-greek'));
+      const text = OriginalText.verses({ bookId: 'john', chapter: 3, verse: 1, verseEnd: 36 }).flatMap((v) => v.words).map((x) => x.text).join(' ');
+      render(<><div>{quotesKept(text, 'bible:john:3:1-36')}</div><SelectionToolbar onLinkRequest={() => {}} onNoteRequest={() => {}} onNavigate={onNavigate} /></>);
+      const run = /** @type {HTMLElement} */ (document.querySelector('[data-ow]')), title = () => document.querySelector('.verse-sheet h2')?.textContent;
+      /** @type {any} */ (document).caretPositionFromPoint = () => ({ offsetNode: run.firstChild, offset: text.lastIndexOf('ζωήν') + 1 });
+      fireEvent.click(run);
+      await settled();
+      expect(onWord()).toMatch(/^ζωήν/);
+      expect(title()).toBe('John 3:1-36');
+      fireEvent.click(screen.getByRole('radio', { name: 'Compare' }));
+      expect(title(), 'the first twelve are compared').toBe('John 3:1-12');
+    });
+
+    it('a finger that stops a rolling page, or rests on it, opens nothing, as in a chapter; the next tap does', async () => {
+      const { run } = elsewhere('κόσμον');
+      const press = (rest = 60) => {
+        const send = (/** @type {string} */ type) => run.dispatchEvent(Object.assign(new MouseEvent(type, { bubbles: true, cancelable: true }), { pointerType: 'touch' }));
+        act(() => { send('pointerdown'); vi.advanceTimersByTime(rest); send('pointerup'); send('click'); });
+        return settled();
+      };
+      fireEvent.scroll(document.querySelector('.there'));
+      await press();
+      expect(document.querySelector('.verse-sheet'), 'it stopped the page').toBeNull();
+      await act(async () => { await vi.advanceTimersByTimeAsync(1000); });
+      await press(420);
+      expect(document.querySelector('.verse-sheet'), 'it rested').toBeNull();
+      await press();
+      expect(onWord()).toBe('κόσμον, world,');
+    });
+
+    it('a screen reader’s click, which no finger comes before, opens the word though words were chosen a while ago', async () => {
+      const { run } = elsewhere('κόσμον');
+      window.getSelection().selectAllChildren(run);
+      fireEvent.pointerDown(run);
+      window.getSelection().removeAllRanges();
+      await act(async () => { await vi.advanceTimersByTimeAsync(1000); });
+      fireEvent.click(run);
+      await settled();
+      expect(onWord()).toBe('κόσμον, world,');
+    });
+
+    it('on a page of its own (a journal entry) two taps are full screen, and open nothing', async () => {
+      Object.assign(g, shipped('words-john', 'strongs-greek'));
+      render(<><div className="screen-scroll">{quotesKept(john(), 'bible:john:3:16')}</div><SelectionToolbar onLinkRequest={() => {}} onNoteRequest={() => {}} onNavigate={onNavigate} /></>);
+      const run = document.querySelector('[data-ow]'), wait = (/** @type {number} */ ms) => act(async () => { await vi.advanceTimersByTimeAsync(ms); });
+      expect(isFullscreenGestureTarget(run)).toBe(true);
+      fireEvent.pointerDown(run); fireEvent.click(run);
+      await wait(150);
+      fireEvent.pointerDown(run);
+      document.dispatchEvent(new CustomEvent(FULLSCREEN_GESTURE_EVENT, { detail: { x: 0, y: 0 } }));
+      fireEvent.click(run);
+      await wait(1000);
+      expect(document.querySelector('.verse-sheet')).toBeNull();
+      fireEvent.pointerDown(run); fireEvent.click(run);
+      await wait(300);
+      expect(onWord()).toBe('οὕτως Thus');
     });
 
     it('in its chapter a verse opens with Enter; Space goes on paging', async () => {
@@ -340,6 +418,17 @@ describe('the lists around a verse', () => {
       expect(card().textContent).toContain('Strong’s G25, ἀγαπάω');
       expect(within(card()).queryByRole('button', { name: /^Back to/ })).toBeNull();
     });
+  });
+
+  it('a tap on the verse’s number opens its first word', async () => {
+    Object.assign(g, shipped('words-john', 'strongs-greek'));
+    render(<><div className="screen-scroll"><div className="verses-block"><span className="verse" lang="el"><sup className="verse-num">16</sup><span data-hl-key="bible:john:3:16">οὕτως γὰρ ἠγάπησεν ὁ θεὸς τὸν κόσμον</span></span></div></div>
+      <SelectionToolbar onLinkRequest={() => {}} onNoteRequest={() => {}} onNavigate={onNavigate} /></>);
+    /** @type {any} */ (document).caretPositionFromPoint = () => ({ offsetNode: document.querySelector('sup')?.firstChild, offset: 1 });
+    fireEvent.click(document.querySelector('sup'));
+    await act(async () => { await vi.advanceTimersByTimeAsync(300); });
+    delete (/** @type {any} */ (document)).caretPositionFromPoint;
+    expect(document.querySelector('.ow-word[aria-checked="true"]')?.textContent).toBe('οὕτως Thus');
   });
 
   it('words still in English under that setting (the Study Bible, an edition on its way) have the menu', () => {
