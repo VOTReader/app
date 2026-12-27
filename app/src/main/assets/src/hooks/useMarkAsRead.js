@@ -252,7 +252,8 @@ export function useReadProgress({ savedReadItems, markAsReadEnabled }) {
   React.useEffect(() => {
     const credit = (key) => {
       claimedRef.current.delete(key);
-      window.__readClaimed = key;
+      // Only the page on the screen: a recording of something else ending took the claim from a page marked by hand.
+      if (window.__readTrackerMeta && window.__readTrackerMeta.key === key) window.__readClaimed = key;
       setReadItems((p) => ({ ...p, [key]: (Number(p[key]) || 0) + 1 }));
       // A full listen finishes the item, so a partial-read frontier left from an
       // earlier visit is stale: without this the index and History kept
