@@ -225,3 +225,46 @@ describe('SelectionToolbar — a multi-verse note lands on the whole selection (
     expect([...new Set(AnnotationStore.get(K15).map((h) => h.groupId))]).toEqual(['g_wide']);
   });
 });
+
+/* lane marks 12-27: Safari on a Mac left the verses in the middle of a long choice gray after Highlight, Note and Remove,
+   as if still chosen: they were drawn anew before the page had shown the choice gone. */
+describe('SelectionToolbar — Safari on a Mac: the choice goes first, then the marks change', () => {
+  const raise = () => {
+    selectAndRaise(K15, 5, K17, 7);
+    const sel = window.getSelection();
+    const dropped = vi.fn();
+    window.getSelection = () => /** @type {any} */ ({ ...sel, removeAllRanges: dropped });
+    return dropped;
+  };
+  const marked = () => AnnotationStore.get(K16).length;
+  beforeEach(() => { vi.useFakeTimers(); /** @type {any} */ (window).GestureEvent = function () {}; });
+  afterEach(() => { vi.useRealTimers(); delete /** @type {any} */ (window).GestureEvent; delete /** @type {any} */ (navigator).maxTouchPoints; });
+
+  it('Highlight, Note and Remove let the words go and mark a moment later', () => {
+    let dropped = raise();
+    tap(document.querySelector('.sel-color-btn[data-color="yellow"]'));
+    expect([dropped.mock.calls.length, marked()]).toEqual([1, 0]);
+    act(() => { vi.advanceTimersByTime(400); });
+    expect(marked()).toBe(1);
+
+    dropped = raise();
+    tap(document.querySelector('.sel-color-clear'));
+    tap(button('Yes, remove'));
+    expect([dropped.mock.calls.length, marked()]).toEqual([1, 1]);
+    act(() => { vi.advanceTimersByTime(400); });
+    expect(marked()).toBe(0);
+
+    dropped = raise();
+    tap(button('Note'));
+    expect([dropped.mock.calls.length, marked(), document.querySelector('.sel-toolbar')]).toEqual([1, 0, null]);   // a second click finds no button
+    act(() => { vi.advanceTimersByTime(400); });
+    expect([marked(), onNoteRequest.mock.calls.length]).toEqual([1, 1]);
+  });
+
+  it('under a finger the mark and the note sheet come within the tap, for the iPhone\u2019s keyboard', () => {
+    Object.defineProperty(navigator, 'maxTouchPoints', { configurable: true, value: 5 });
+    raise();
+    tap(button('Note'));
+    expect([marked(), onNoteRequest.mock.calls.length]).toEqual([1, 1]);
+  });
+});

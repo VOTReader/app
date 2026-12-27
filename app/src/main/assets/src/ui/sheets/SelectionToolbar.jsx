@@ -56,6 +56,14 @@ import { byHand } from '../../utils/device-word.js';
 /** The words chosen on the page are let go. */
 const dropSelection = () => { window.getSelection().removeAllRanges(); };
 
+/** The words are let go, then their marks change. Verses drawn anew before the page has shown the choice gone stay gray in
+ *  Safari on a Mac, as if still chosen: there the marks change a moment later (0 and 30 ms were too soon). Never with a
+ *  finger: an iPhone brings its keyboard only within the tap. @param {() => void} change */
+const dropThenMark = (change) => {
+  dropSelection();
+  if (/** @type {any} */ (window).GestureEvent && !navigator.maxTouchPoints) setTimeout(change, 100); else change();
+};
+
 /** Does the page show this verse in Hebrew or Greek? Its own lang says so: the Study Bible's Matthew, and a verse whose
  *  edition is still on its way, are in English under the same setting. @param {string} key */
 const isOriginal = (key) => !!document.querySelector(['he', 'el'].map((l) => '[lang=' + l + '] [data-hl-key="' + key + '"]').join());
@@ -1315,8 +1323,7 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
     // Only a mark on exactly these words is recoloured; one that overlaps them stays, so highlights, underlines and notes layer.
     const planned = marksFor(selInfo);
     // U06.2: a near miss on the wrong colour comes off in one tap, and the mark it replaced is back.
-    changeMarks(planned.map((p) => p.key), markedLabel(kind), () => (planned.length && !recolourExactGroups(planned, kind, color) ? addMarks(planned, kind, color) : ''));
-    dropSelection();
+    dropThenMark(() => changeMarks(planned.map((p) => p.key), markedLabel(kind), () => (planned.length && !recolourExactGroups(planned, kind, color) ? addMarks(planned, kind, color) : '')));
     setVisible(false);
     setTimeout(() => { suppressRef.current = false; }, 300);
   }, [selInfo, activeStyle]);
@@ -1335,12 +1342,13 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
     if (!selInfo) return;
     suppressRef.current = true;
     const gone = snapshotGroups(selectionGroups());   // A06.6: a 5 s Undo puts it back, note and all
-    gone.forEach(function(s) {
-      AnnotationStore.removeGroup(s.gid);
-      NoteStore.remove(s.gid);   // ANN2: the confirm now discloses this note deletion
+    dropThenMark(() => {
+      gone.forEach(function(s) {
+        AnnotationStore.removeGroup(s.gid);
+        NoteStore.remove(s.gid);   // ANN2: the confirm now discloses this note deletion
+      });
+      offerUndoRemoved(gone, gone.some((s) => s.note) ? 'Highlight and note removed' : 'Highlight removed');
     });
-    offerUndoRemoved(gone, gone.some((s) => s.note) ? 'Highlight and note removed' : 'Highlight removed');
-    dropSelection();
     setVisible(false);
     setTimeout(() => { suppressRef.current = false; }, 300);
   }, [selInfo, selectionGroups]);
@@ -1384,9 +1392,7 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
     onLinkRequest && onLinkRequest(linkInfo);
   }, [selInfo, onLinkRequest]);
 
-  const handleNote = React.useCallback(() => {
-    if (!selInfo) return;
-    if (typeof StorageHealth !== 'undefined' && StorageHealth.checkFirstDataCreation(() => handleNote()).shouldBlock) return;
+  const noteOnWords = React.useCallback(() => {
     // New notes use the last-used note default (style + color); the cold-start
     // default is a BLANK highlight (invisible mark + just the icon — a note
     // with no visual overhead). Note-ness is a NoteStore entry, NOT the kind,
@@ -1416,11 +1422,7 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
     // Build/refresh the NoteStore record — but only if at least one
     // segment actually exists for this groupId.
     const segs = AnnotationStore.getByGroup(groupId);
-    if (segs.length === 0) {
-      dropSelection();
-      setVisible(false);
-      return;
-    }
+    if (segs.length === 0) return;
     // Normalize at WRITE time too: ann.text captured before the TreeWalker
     // poetry fix can carry collapsed line joins — don't bake them into a
     // fresh note record.
@@ -1433,10 +1435,15 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
       body: existingNote ? existingNote.body : ''
     });
     offerFocusReturn(selectionPlace(selInfo));
-    dropSelection();
-    setVisible(false);
     onNoteRequest && onNoteRequest(groupId, /*startInEditMode=*/true, /*freshGroup=*/createdGroup);
   }, [selInfo, onNoteRequest]);
+
+  const handleNote = React.useCallback(() => {
+    if (!selInfo) return;
+    if (typeof StorageHealth !== 'undefined' && StorageHealth.checkFirstDataCreation(() => handleNote()).shouldBlock) return;
+    setVisible(false);
+    dropThenMark(noteOnWords);
+  }, [selInfo, noteOnWords]);
 
   const handleShare = React.useCallback((/** @type {'app' | 'site'} */ which, /** @type {boolean} */ offerOther = false, /** @type {any} */ cited = null) => {
     if (!selInfo) return;
