@@ -1,0 +1,16 @@
+// a double click on New entry at 1280, then typing at once; and words selected with a mouse let go over the paper. env V E W H
+const k = require('./kit.cjs'), sd = require('./seed.cjs'), A = require('./acts.cjs'), fs = require('fs');
+const env = process.env, E = env.E || 'chromium', V = env.V || 'new', W = +(env.W || 1280), H = +(env.H || 800), tag = ['bp2', V, E, W].join('-');
+(async () => {
+  const s = await k.open({ version: V, engine: E, width: W, height: H, mobile: false, theme: env.T || 'dark' }); const p = s.page; await k.go(s); await A.seed(s, { 'vot-journal': { list: [sd.entry('j_seed_1', 'Seeded', ['Alpha one two three.', 'Beta four five six.', 'Gamma seven eight.'])] } });
+  await k.press(p, 'Yours', { quiet: true, optional: true, ms: 1500 }); await k.press(p, /^Journal/, { quiet: true }); await k.sleep(500);
+  const now = () => p.evaluate(() => { const a = document.activeElement; return (a.value !== undefined ? JSON.stringify(a.value) + ' ' + a.selectionStart + '-' + a.selectionEnd : a.tagName) + ' bar: ' + [...document.querySelectorAll('.jrn-ebar button')].map((b) => b.textContent || b.getAttribute('aria-label')).join(','); });
+  const b = await p.getByRole('button', { name: 'New entry' }).first().boundingBox(); await p.mouse.dblclick(b.x + b.width / 2, b.y + b.height / 2, { delay: 20 }); await p.keyboard.type('Typed at once after a double click.', { delay: 12 }); await k.sleep(400); k.log(E, V, W, 'after the double click', await now()); await k.shot(p, tag + '-new');
+  await k.press(p, 'Done', { exact: true, quiet: true }); await k.sleep(900); await k.press(p, /^Back/, { quiet: true, optional: true, ms: 1500 }); await k.sleep(600); let j = await p.evaluate(() => window.IDBAdapter.get('vot-journal', 'v')); k.log('entries', JSON.stringify(j.list.map((e) => [e.title, e.blocks.map((x) => x.text)])));
+  if (!(await k.names(p)).some((n) => /^Entry options: Seeded/.test(n))) await k.press(p, /^Journal/, { quiet: true }); await k.sleep(400);
+  await k.press(p, /^Entry options: Seeded/, { quiet: true }); await k.press(p, 'Edit', { exact: true, quiet: true }); await p.waitForSelector('textarea.jrn-block-textarea'); await k.sleep(400);
+  const r = await p.evaluate(() => { const t = document.querySelectorAll('textarea.jrn-block-textarea')[1].getBoundingClientRect(); return { l: t.left, t: t.top, b: t.bottom }; });
+  await p.mouse.move(r.l + 45, r.t + 14); await p.mouse.down(); await p.mouse.move(r.l + 100, r.t + 18, { steps: 5 }); await p.mouse.move(r.l + 120, r.b + 6, { steps: 5 }); await p.mouse.up(); await k.sleep(350); k.log('selected with the mouse, let go under the line:', await now()); await k.shot(p, tag + '-sel');
+  const bar = await p.evaluate(() => { const r = document.querySelector('.jrn-ebar').getBoundingClientRect(); return { t: r.top, b: r.bottom, r: r.right, l: r.left }; }); await p.mouse.click(bar.r - 30, (bar.t + bar.b) / 2); await k.sleep(300); k.log('pressed beside B and I:', await now()); await k.press(p, 'Bold', { quiet: true, optional: true }); await k.sleep(300); k.log('Bold:', JSON.stringify(await A.vals(p)));
+  if (s.errors.length) k.log('errors', [...new Set(s.errors)].slice(0, 3)); await s.close();
+})().catch((e) => { console.error('FAILED', tag, e.message.slice(0, 600)); process.exit(1); });

@@ -1,0 +1,14 @@
+// the app's own tabs: an entry being written in one, another in a second; the words of each stay its own. env V E W T
+const k = require('./kit.cjs'), sd = require('./seed.cjs'), A = require('./acts.cjs'), fs = require('fs'); const env = process.env, E = env.E || 'chromium', V = env.V || 'new';
+(async () => {
+  const dir = k.tmp('tb'), s = await k.open({ engine: E, version: V, dir, width: +(env.W || 390), theme: env.T || 'dark' }); const p = s.page;
+  await A.seed(s, { 'vot-journal': { list: [sd.entry('j_a', 'Entry A', ['a one', 'a two']), sd.entry('j_b', 'Entry B', ['b one', 'b two'])] } });
+  const disk = async (n) => { const j = await p.evaluate(() => window.IDBAdapter.get('vot-journal', 'v')); k.log(n, JSON.stringify(j.list.map((e) => [e.id, e.title, e.blocks.map((b) => b.text)]))); };
+  await A.toEditor(p, 'Entry A'); await A.end(p, 0); await p.keyboard.type(' TYPED IN A', { delay: 5 });
+  k.log('names', (await k.names(p)).slice(0, 8).join(' | ')); await k.press(p, 'Done', { exact: true, quiet: true }); await k.sleep(300);
+  await k.press(p, /^Open tabs/, { quiet: true }); await k.sleep(700); k.log('tabs', (await k.names(p)).join(' | ').slice(0, 500)); await k.press(p, /^(New tab|Open a new tab|\+)/, { quiet: true }); await k.sleep(900); k.log('new tab', (await k.names(p)).join(' | ').slice(0, 300));
+  await k.press(p, 'Yours', { quiet: true, optional: true, ms: 2500 }); await k.press(p, /^Journal/, { quiet: true, optional: true, ms: 2500 }); await k.press(p, /^Entry options: Entry B/, { quiet: true }); await k.press(p, 'Edit', { exact: true, quiet: true }); await p.waitForSelector('textarea.jrn-block-textarea'); await A.end(p, 0); await p.keyboard.type(' TYPED IN B', { delay: 5 }); k.log('in B', JSON.stringify(await A.vals(p)));
+  await p.evaluate(() => history.length); await k.press(p, 'Done', { exact: true, quiet: true }); await k.sleep(300); await k.press(p, 'Edit', { exact: true, quiet: true }); await k.sleep(500); await A.end(p, 1); await p.keyboard.type(' MORE B', { delay: 5 });
+  await k.press(p, 'Done', { exact: true, quiet: true }); await k.press(p, /^Open tabs/, { quiet: true }); await k.sleep(700); k.log('tabs', (await k.names(p)).join(' | ').slice(0, 400)); await k.press(p, /Entry A/, { quiet: true }); await k.sleep(900); await k.press(p, 'Edit', { exact: true, quiet: true, optional: true, ms: 2500 }); await k.sleep(600); k.log('back in A', JSON.stringify(await A.vals(p))); await A.end(p, 1); await p.keyboard.type(' MORE A', { delay: 5 }); await k.sleep(2600); await disk('disk');
+  await p.reload(); await k.up(p); await k.sleep(1500); await disk('after a start'); if (s.errors.length) k.log('errors', [...new Set(s.errors)].slice(0, 3)); await s.close(); fs.rmSync(dir, { recursive: true, force: true });
+})().catch((e) => { console.error('FAILED', e.message.slice(0, 700)); process.exit(1); });

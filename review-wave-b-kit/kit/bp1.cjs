@@ -1,0 +1,23 @@
+// taps on blank paper in the editor, and a press beside the bar. env V E W H S T
+const k = require('./kit.cjs'), sd = require('./seed.cjs'), A = require('./acts.cjs'), L = require('./lib.cjs'), fs = require('fs');
+const env = process.env, E = env.E || 'chromium', V = env.V || 'new', W = +(env.W || 390), H = +(env.H || 844), tag = ['bp1', V, E, W, env.S || '', env.T || 'dark'].join('-');
+(async () => {
+  const dir = E === 'webkit' ? k.tmp('bp') : undefined, s = await k.open({ version: V, engine: E, dir, width: W, height: H, scale: env.S, theme: env.T || 'dark', mobile: W < 800 }); const p = s.page; await k.go(s);
+  await L.make(p, 'gail');
+  await p.evaluate(async () => { const g = window.JournalStore.list ? window.JournalStore.list() : null; const all = (g || (await window.IDBAdapter.get('vot-journal', 'v')).list), im = all.flatMap((e) => e.blocks).find((b) => b.type === 'image'), au = all.flatMap((e) => e.blocks).find((b) => b.type === 'audio'); const H = window.JournalHelpers, P = (t) => H.newBlock('p', { text: t });
+    window.JournalStore.add({ id: 'j_seed_1', title: 'Seeded', created: Date.now() - 5e6, updated: Date.now() - 5e6, blocks: [P('Alpha one.'), P('Beta two.'), H.newBlock('image', { mediaId: im.mediaId }), P('Gamma three.'), H.newBlock('divider'), H.newBlock('quote', { text: 'Delta quote.' }), H.newBlock('audio', { mediaId: au.mediaId }), P('Epsilon five.'), H.newBlock('letter-card', { volKey: 'two', letterId: 'the-wide-path' })] }); await window.JournalStore.whenSaved(); });
+  await p.reload(); await k.up(p); await A.toEditor(p, 'Seeded');
+  const box = (sel, i) => p.evaluate(([sel, i]) => { const e = [...document.querySelectorAll(sel)].at(i); if (!e) return null; e.scrollIntoView({ block: 'center' }); const r = e.getBoundingClientRect(); return { t: r.top, b: r.bottom, l: r.left, r: r.right }; }, [sel, i]);
+  const now = () => p.evaluate(() => { const a = document.activeElement, sc = document.querySelector('.pager-page.is-active .screen-scroll, .screen-scroll'); return { on: a.tagName === 'TEXTAREA' || a.tagName === 'INPUT' ? JSON.stringify(a.value) + ' ' + a.selectionStart + (a.selectionEnd !== a.selectionStart ? '-' + a.selectionEnd : '') + (a.getAttribute('aria-label') ? ' (' + a.getAttribute('aria-label') + ')' : '') : a.tagName, top: Math.round(sc ? sc.scrollTop : -1), parts: document.querySelectorAll('.jrn-block').length }; });
+  const tap = async (name, x, y) => { const at = await p.evaluate(([x, y]) => { const e = document.elementFromPoint(x, y); return e ? e.tagName + '.' + String(e.className).slice(0, 40) : 'none'; }, [x, y]); if (W < 800 && E === 'chromium') await p.touchscreen.tap(x, y); else await p.mouse.click(x, y); await k.sleep(350); k.log(name.padEnd(34), 'on', at.padEnd(38), JSON.stringify(await now())); };
+  const T = '.jrn-blocks .jrn-block';
+  let b = await box(T, 0); await tap('between part 1 and 2', b.l + 60, b.b + 3); await tap('in the left margin of part 1', Math.max(3, b.l - 8), (b.t + b.b) / 2);
+  b = await box(T, 2); await tap('just over the photo', b.l + 90, b.t - 4); b = await box(T, 2); await tap('just under the photo', b.l + 90, b.b + 4);
+  b = await box(T, 4); await tap('just under the divider', b.l + 90, b.b + 4); b = await box(T, 5); await tap('under the quote', b.l + 90, b.b + 4);
+  b = await box(T, 6); await tap('under the voice note', b.l + 90, b.b + 4); b = await box(T, 8); await tap('under the last card', b.l + 90, b.b + 60);
+  await k.sleep(300); await p.keyboard.type('Words under the card.'); await k.sleep(300); k.log('typed', JSON.stringify(await now()));
+  await p.evaluate(() => { const sc = [...document.querySelectorAll('.screen-scroll')].at(-1); sc.scrollTop = sc.scrollHeight; }); await k.sleep(300); const bar = await p.evaluate(() => { const r = document.querySelector('.jrn-ebar').getBoundingClientRect(); return { t: r.top, b: r.bottom, r: r.right }; }); await tap('the paper at the very bottom', W / 2, bar.t - 8);
+  await tap('beside the buttons of the bar', bar.r - 3, (bar.t + bar.b) / 2); await p.keyboard.type('Z'); k.log('typed Z', JSON.stringify(await now()));
+  await k.shot(p, tag); await k.sleep(1500); const j = await p.evaluate(() => window.IDBAdapter.get('vot-journal', 'v')); k.log('DISK', JSON.stringify(j.list.find((e) => e.id === 'j_seed_1').blocks.map((x) => x.text != null ? x.text : '<' + x.type + '>')));
+  if (s.errors.length) k.log('errors', [...new Set(s.errors)].slice(0, 3)); await s.close(); if (dir) fs.rmSync(dir, { recursive: true, force: true });
+})().catch((e) => { console.error('FAILED', tag, e.message.slice(0, 600)); process.exit(1); });

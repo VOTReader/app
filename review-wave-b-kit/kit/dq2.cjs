@@ -1,0 +1,16 @@
+// a Matthew card's letter -> its related Answers topic -> a study named there -> Back all the way; env E V HOW(<app|<web)
+const k = require('./kit.cjs'), { where, step } = require('./d1.cjs');
+(async () => {
+  const s = await k.open({ engine: process.env.E || 'chromium', version: process.env.V || 'new', width: 390, height: 844 }); const p = s.page; p.setDefaultTimeout(6000); await k.go(s, '?p=study:matthew-5:b1'); await k.sleep(900); const out = []; const show = () => k.log((process.env.E || 'chromium') + ' ' + (process.env.V || 'new') + '\n   ' + out.join('\n   '));
+  await step(s, /Volume Five, I AM/, out); const line0 = await p.evaluate(() => { const r = document.caretRangeFromPoint(120, 150); return r ? r.startContainer.textContent.slice(0, 40) : ''; }); void line0; await step(s, 'Read letter', out);
+  const line = () => p.evaluate(() => { for (let y = 150; y < 420; y += 12) { const r = document.caretRangeFromPoint(120, y); const t = r && r.startContainer.nodeType === 3 && r.startContainer.parentElement.closest('.screen-scroll') ? r.startContainer.textContent.slice(Math.max(0, r.startOffset - 6), r.startOffset + 34).trim() : ''; if (t) return '"' + t + '" at ' + y + '  top ' + Math.round(__scrollEl.scrollTop) + ' of ' + (__scrollEl.scrollHeight - __scrollEl.clientHeight) + ' related@' + (document.querySelector('.related-link') ? Math.round(document.querySelector('.related-link').getBoundingClientRect().top) : '-'); } return '-'; });
+  // to the row with the wheel, as a hand does, then a pause, then the tap
+  await p.mouse.move(195, 500); for (let i = 0; i < 60; i++) { const y = await p.evaluate(() => document.querySelector('.related-link').getBoundingClientRect().top); if (y < 520) break; await p.mouse.wheel(0, Math.min(700, y - 480)); await k.sleep(60); } await k.sleep(700); out.push('  letter left at ' + await line()); if (process.env.SHOT) await k.shot(p, 'dq2-left-' + (process.env.V || 'new'));
+  await p.locator('.related-link').first().click(); await k.sleep(1500); out.push('topic The Messiah'.padEnd(47) + '-> ' + await where(p));
+  await p.evaluate(() => [...document.querySelectorAll('a')].find((a) => /Extensive_Bible/.test(a.getAttribute('href') || '')).click()); await k.sleep(1200);
+  const all = await p.evaluate(() => [...document.querySelectorAll('.screen-scroll a')].map((a, i) => ({ i, t: a.textContent.trim().slice(0, 50), h: a.getAttribute('href') || '', y: Math.round(a.getBoundingClientRect().top) })).filter((a) => a.y > 40 && a.y < 1600));
+  k.log('links here:', all.map((a) => a.i + ' ' + a.t + ' ' + a.h.slice(0, 70) + ' @' + a.y).join('\n      ')); if (process.env.SHOT) await k.shot(p, 'dq2');
+  const hit = all.find((a) => new RegExp(process.env.STUDY || 'stud', 'i').test(a.t + a.h)); if (!hit) { show(); return s.close(); }
+  await p.evaluate((i) => document.querySelectorAll('.screen-scroll a')[i].click(), hit.i); await k.sleep(1500); out.push(('study link ' + hit.t).slice(0, 46).padEnd(47) + '-> ' + await where(p));
+  for (let j = 0; j < 3; j++) { await step(s, process.env.HOW || '<web', out); out.push('  stands at ' + await line()); if (process.env.SHOT) await k.shot(p, 'dq2-back' + j + '-' + (process.env.V || 'new')); } show(); await s.close();
+})().catch((e) => { console.error('FAILED', e.message.slice(0, 500)); process.exit(1); });

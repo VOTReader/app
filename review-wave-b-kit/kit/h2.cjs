@@ -1,0 +1,25 @@
+// what the bar over chosen journal words offers, and what a note, a bookmark and a link made there become in the new version. env FROM TO E
+const k = require('./kit.cjs'), sd = require('./seed.cjs'), L = require('./lib.cjs'), fs = require('fs'), http = require('http');
+const E = process.env.E || 'chromium', FROM = process.env.FROM || 'old', TO = process.env.TO || 'new';
+const use = (v) => new Promise((r) => http.get('http://127.0.0.1:8103/__use/' + v, (x) => { x.resume(); x.on('end', r); }));
+const T = ['**bold with _italic_ in it** and NOTED after', '_italic with **bold** in it_ and MARKED after', 'mail anna_b@site.org or @anna_b_c now LINKED here', 'last paragraph'];
+(async () => {
+  const dir = k.tmp('h2'); await use(FROM); const s = await k.open({ version: 'sw', engine: E, dir }); const p = s.page; await k.go(s);
+  await sd.put(p, { 'vot-journal': { list: [sd.entry('j_h', 'Marked', T.map((t, i) => ({ id: 'b' + i, type: 'p', text: t }))), sd.entry('j_i', 'Other one', ['other words here'])] } }); await p.reload(); await k.up(p);
+  const open = async () => { await k.press(p, 'Yours', { quiet: true, optional: true, ms: 2500 }); await k.press(p, /^Journal/, { quiet: true, optional: true, ms: 2500 }); await k.press(p, /^Marked/, { quiet: true, optional: true, ms: 2500 }); await k.sleep(700); };
+  await open();
+  const select = (key, word) => p.evaluate(({ key, word }) => { const root = document.querySelector('[data-hl-key="' + key + '"]'); const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())) { const at = n.data.indexOf(word); if (at >= 0) { root.scrollIntoView({ block: 'center' }); const r = document.createRange(); r.setStart(n, at); r.setEnd(n, at + word.length); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); return sel.toString(); } } return null; }, { key, word });
+  const bar = () => p.evaluate(() => [...document.querySelectorAll('.sel-toolbar button, .sel-toolbar [role=menuitem]')].filter((b) => b.offsetParent).map((b) => (b.getAttribute('aria-label') || b.textContent).trim()));
+  await select('journal:j_h:b0', 'NOTED'); await k.sleep(500); k.log('bar', JSON.stringify(await bar()));
+  await k.press(p, /^(Add a note|Note)$/, { quiet: true }); await k.sleep(700); k.log('note sheet', (await k.names(p)).slice(-12).join(' | ')); await p.keyboard.type('my note on it', { delay: 20 }); await k.sleep(300); await k.press(p, /^(Save|Done)$/, { quiet: true, optional: true, ms: 1500 }); await k.sleep(900);
+  await k.shot(p, 'h2-note'); await p.evaluate(() => getSelection().removeAllRanges()); await k.sleep(300);
+  await select('journal:j_h:b1', 'MARKED'); await k.sleep(500); await k.press(p, 'Wavy underline', { quiet: true, optional: true, ms: 1500 }); await k.sleep(500); await p.evaluate(() => getSelection().removeAllRanges()); await k.sleep(300);
+  await select('journal:j_h:b2', 'LINKED'); await k.sleep(500); await k.press(p, /^Link/, { quiet: true, optional: true, ms: 1500 }); await k.sleep(900);
+  await p.locator('input[aria-label="Search titles and references"], input[placeholder]').last().fill('John 3:16'); await k.sleep(1200); const hits = (await k.names(p)).filter((n) => /^John 3/.test(n)); k.log('hits', hits.slice(0, 4)); await k.press(p, /^John 3:16For God/, { quiet: true }); await k.sleep(900); k.log('then', (await k.names(p)).slice(-10).join(' | ').slice(0, 300)); await k.press(p, /^(Link|Save|Make the link|Link to)/, { quiet: true, optional: true, ms: 1500 }); await k.sleep(900);
+  const l = await L.all(p); k.log('made', JSON.stringify({ ann: Object.values(l['vot-annotations'] || {}).flat().map((x) => [x.kind, x.text, x.start, x.end]), links: (l['vot-links'] || []).map((x) => [x.source, x.target].map((y) => [y.key, y.text, y.start, y.end])) }).slice(0, 700));
+  const marks = () => p.evaluate(() => [...document.querySelectorAll('[data-hl-key^="journal:j_h"]')].map((b) => [b.getAttribute('data-hl-key').split(':').pop(), b.textContent.slice(0, 50), [...b.querySelectorAll('[data-group-id], [data-link-id], .hl-link, .link-mark, [data-note-group], [class*="note"], [class*="link"]')].map((m) => m.textContent.slice(0, 30) + ' <' + m.className.toString().slice(0, 40) + '>')]));
+  k.log(FROM, JSON.stringify(await marks())); await k.shot(p, 'h2-' + E + '-a'); await k.sleep(1500);
+  await use(TO); await p.reload(); await k.up(p); await k.sleep(1200); await open(); await k.sleep(800); k.log(TO, JSON.stringify(await marks())); await k.shot(p, 'h2-' + E + '-b');
+  const m = await L.all(p); k.log('kept', JSON.stringify({ ann: Object.values(m['vot-annotations'] || {}).flat().map((x) => [x.kind, x.text, x.start, x.end]), links: (m['vot-links'] || []).map((x) => [x.source, x.target].map((y) => [y.key, y.text, y.start, y.end])), notes: Object.values(m['vot-notes'] || {}).map((x) => x.body) }).slice(0, 700));
+  await s.close(); fs.rmSync(dir, { recursive: true, force: true });
+})().catch((e) => { console.error('FAILED', e.message.slice(0, 700)); process.exit(1); });

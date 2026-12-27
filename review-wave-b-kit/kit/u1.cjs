@@ -1,0 +1,16 @@
+// an update that takes over and reloads by itself while a link's page is open: where he stands, then Back. env FROM TO E W T ; arg: letter|bible|songs|garden|plan|twice
+const k = require('./kit.cjs'), { where } = require('./d1.cjs'), fs = require('fs'); const env = process.env, E = env.E || 'chromium', FROM = env.FROM || 'old', TO = env.TO || 'fix', port = env.PORT || 8104;
+const LINK = { letter: '?p=letter:the-wide-path:3', bible: '?p=bible:john:3:16', songs: '?songs=col:one', garden: '?garden=12', plan: '?plan=psalms:60', twice: '?p=letter:the-wide-path:3' };
+(async () => { for (const what of process.argv.slice(2)) {
+  const base = 'http://127.0.0.1:' + port + '/'; await fetch(base + '__use/' + FROM); const dir = k.tmp('u1'), s = await k.open({ engine: E, version: port === 8106 || port === '8106' ? 'walk' : 'sw2', dir, sw: true, width: +(env.W || 390), theme: env.T || 'dark' }); const p = s.page, out = [];
+  const say = async (n) => out.push(n.padEnd(38) + '-> ' + await where(p) + '  ' + await p.evaluate(() => location.search + ' ' + JSON.stringify(history.state)));
+  try {
+    await k.go(s); await p.waitForFunction(() => navigator.serviceWorker && navigator.serviceWorker.controller || navigator.serviceWorker.ready, null, { timeout: 30000 }); await k.sleep(1500); await p.reload(); await k.up(p); await k.sleep(500); const ctl = await p.evaluate(() => !!navigator.serviceWorker.controller);
+    await k.press(p, /^Holy Scripture/, { quiet: true }); await k.press(p, /^Genesis/, { quiet: true }); await k.press(p, /^Chapter 3The/, { quiet: true }); await k.sleep(600); await p.evaluate(() => { document.dispatchEvent(new Event('wheel')); __scrollEl.scrollTop = 900; }); await k.sleep(500); await say('Genesis 3, scrolled (controlled ' + ctl + ')');
+    await p.goto(base + LINK[what]); await k.up(p); await k.sleep(1200); await say('the link opened'); if (what === 'letter' || what === 'bible' || what === 'twice') { await p.evaluate(() => { document.dispatchEvent(new Event('wheel')); __scrollEl.scrollTop += 700; }); await k.sleep(600); await say('read on'); }
+    if (what === 'twice') { await p.goto(base + LINK[what]); await k.up(p); await k.sleep(1200); await say('the same link again'); }
+    await fetch(base + '__use/' + TO); const t0 = Date.now(), nav = p.waitForNavigation({ timeout: 40000 }).then(() => true, () => false); await p.evaluate(() => { navigator.serviceWorker.getRegistration().then((r) => { r && r.update(); }); }); const did = await nav; await k.up(p); await k.sleep(2500); await say('updated by itself ' + did + ' ' + (Date.now() - t0) + ' ms'); out.push('   toast: ' + await p.evaluate(() => [...document.querySelectorAll('.vot-toast')].map((e) => e.innerText).join(' | ')));
+    for (let i = 0; i < 3; i++) { await p.goBack({ waitUntil: 'commit', timeout: 5000 }).catch(() => null); await k.sleep(400); await k.up(p).catch(() => {}); await k.sleep(500); if (!/^http/.test(p.url())) { out.push('browser Back -> out of the app'); break; } await say('browser Back'); }
+  } catch (e) { out.push('FAILED ' + e.message.slice(0, 300)); }
+  k.log(`== ${what} ${E} ${FROM}->${TO}\n   ` + out.join('\n   ')); if (s.errors.length) k.log('   errors', [...new Set(s.errors)].slice(0, 2)); await s.close(); fs.rmSync(dir, { recursive: true, force: true });
+} })();

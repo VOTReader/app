@@ -1,0 +1,16 @@
+// paste into the editor: long text, several paragraphs, html, a picture; undo of a paste; words kept after a start. env E V
+const k = require('./kit.cjs'), sd = require('./seed.cjs'), A = require('./acts.cjs'), fs = require('fs');
+const E = process.env.E || 'chromium', V = process.env.V || 'new';
+(async () => {
+  const dir = E === 'webkit' ? k.tmp('p2') : undefined; const s = await k.open({ engine: E, version: V, dir }); const p = s.page;
+  await A.seed(s, { 'vot-journal': { list: [sd.entry('j_seed_1', 'Seeded', ['Alpha one.', 'Beta two.'])] } }); await A.toEditor(p, 'Seeded');
+  const paste = (i, data) => A.area(p, i).evaluate(async (t, data) => { t.focus(); const dt = new DataTransfer(); for (const [m, v] of Object.entries(data)) { if (m === 'file') { const c = document.createElement('canvas'); c.width = 300; c.height = 200; c.getContext('2d').fillRect(0, 0, 300, 200); const b = await new Promise((r) => c.toBlob(r, 'image/png')); dt.items.add(new File([b], 'p.png', { type: 'image/png' })); } else dt.setData(m, v); } const ev = new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }); const went = t.dispatchEvent(ev); if (went && data['text/plain']) document.execCommand('insertText', false, data['text/plain']); return went ? 'the browser pasted' : 'the app pasted'; }, data);
+  const vals = async (n) => { const v = await A.vals(p); k.log(n, '->', JSON.stringify(v.map((x) => x.length > 60 ? x.slice(0, 40) + '…' + x.slice(-12) + ' (' + x.length + ')' : x))); };
+  await A.end(p, 0); k.log(await paste(0, { 'text/plain': ' pasted words' })); await k.sleep(300); await vals('short');
+  await A.end(p, 0); k.log(await paste(0, { 'text/plain': ' one\n\ntwo\n\nthree', 'text/html': '<p> one</p><p>two</p><p>three</p>' })); await k.sleep(400); await vals('three paragraphs');
+  await k.press(p, 'Undo', { exact: true }); await k.sleep(400); await vals('Undo'); await k.press(p, 'Redo', { exact: true, optional: true, ms: 1200 }); await k.sleep(400); await vals('Redo');
+  const LONG = Array.from({ length: 4000 }, (_, i) => 'word' + i).join(' '); let t0 = Date.now(); await A.end(p, 1); k.log(await paste(1, { 'text/plain': LONG })); await k.sleep(100); k.log('long text', LONG.length, 'took', Date.now() - t0 - 100, 'ms'); await k.sleep(1500); await vals('long');
+  t0 = Date.now(); await A.end(p, 1); await p.keyboard.type('xyz', { delay: 0 }); k.log('three keys in it took', Date.now() - t0, 'ms');
+  await A.end(p, 0); k.log('picture:', await paste(0, { file: 1 })); await k.sleep(1500); k.log('pictures shown', await p.evaluate(() => [...document.querySelectorAll('.screen-scroll img')].filter((i) => i.naturalWidth > 1).length));
+  await k.sleep(2200); const rd = () => p.evaluate(() => window.IDBAdapter.get('vot-journal', 'v')); const before = await rd(); await p.reload(); await k.up(p); await k.sleep(1500); const after = await rd(); const w = (j) => JSON.stringify(j.list[0].blocks.map((b) => (b.text || '<' + b.type + '>').length)); k.log('on disk before and after a start', w(before), w(after)); if (s.errors.length) k.log([...new Set(s.errors)].slice(0, 4)); await s.close(); if (dir) fs.rmSync(dir, { recursive: true, force: true });
+})().catch((e) => { console.error('FAILED', e.message.slice(0, 500)); process.exit(1); });
