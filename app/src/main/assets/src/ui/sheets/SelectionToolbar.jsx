@@ -35,6 +35,7 @@ import { allWords, marksDrawn, verseAt, versesOfMark, wordHeld, holdBetweenLines
 import { DOUBLE_TAP_MS, MAX_TAP_DISTANCE_PX, FULLSCREEN_GESTURE_EVENT } from '../../utils/fullscreen-gesture-event.js';
 import { scrollBehavior } from '../../utils/reduced-motion.js';
 import { citedBy } from '../../utils/scripture-web/verse-cites.js';
+import { countOf } from '../../utils/download-tree.js';
 import { tabsOpen, subscribeTabsOpen } from '../../utils/tab-switcher-state.js';
 import { tongueAt } from '../../utils/book-category.js';
 import { offsetIn } from '../components/ReadAlongHighlight.jsx';
@@ -46,13 +47,13 @@ function selectionPlace(info) {
   if (!info || typeof document === 'undefined') return null;
   const c = info.hlKey
     ? keyedBlock(document, info.hlKey)
-    : (info.multiContainers && info.multiContainers[0]) || null;
+    : info.multiSpans && info.multiSpans[0].container;
   return c ? /** @type {HTMLElement} */ (c.closest('.verse') || c) : null;
 }
 // A mark records its words in the form applyDOMHighlights looks for them in (v05-02): one reading of the block for both.
 import { chromeAwareView, viewText } from '../../renderer/anchor-view.js';
 import { alsoKeys, keyedBlock } from '../../renderer/mark-keys.js';
-import { removeGroupsWithUndo, changeMarks, hideMarkToasts } from '../../utils/annotation-undo.js';
+import { snapshotGroups, offerUndoRemoved, changeMarks, hideMarkToasts } from '../../utils/annotation-undo.js';
 
 /** The words chosen on the page are let go. */
 const dropSelection = () => { const s = window.getSelection(); if (s) s.removeAllRanges(); };
@@ -316,7 +317,7 @@ function recolourExactGroups(planned, kind, color) {
   const whole = new Set(here.flat().filter((h) => h.apart && fits(h.groupId)).map((h) => h.groupId));   // before any goes
   here.forEach((marks, i) => marks.forEach((h) => {
     if (whole.has(h.groupId) || NoteStore.get(h.groupId)) stay.add(h.groupId);
-    else [planned[i].key, ...alsoKeys(planned[i].container)].forEach((k) => AnnotationStore.remove(k, h.id));
+    else keysOf([planned[i]]).forEach((k) => AnnotationStore.remove(k, h.id));
   }));
   stay.forEach(function(gid) {
     if (!fits(gid)) return;
@@ -363,6 +364,9 @@ function marksFor(selInfo) {
   }).filter((/** @type {any} */ p) => p.start < p.end);
 }
 
+/** The keys these words' marks are kept under. @param {any[]} planned @returns {string[]} */
+const keysOf = (planned) => planned.flatMap((p) => [p.key, ...alsoKeys(p.container)]);
+
 /** Keep them as one mark. @param {any[]} planned @param {'highlight' | 'underline' | 'squiggle' | 'note'} kind @param {string} color
     @returns {string} its groupId */
 function addMarks(planned, kind, color) {
@@ -371,6 +375,35 @@ function addMarks(planned, kind, color) {
   const edition = (/** @type {Element | null} */ el) => { const page = el && el.closest('[data-translation]'); return (page && page.getAttribute('data-translation')) || 1; };
   planned.forEach(({ key, container, start, end, text, whole }) => AnnotationStore.add(key, { id: hlId(), groupId, kind, start, end, color, text, created: Date.now(), ...(whole && isVerseKey(key) && { whole: edition(container) }) }));
   return groupId;
+}
+
+/** What Remove takes, and its question names (ANN2). In one block the mark the sheet shows, for one under it shows again (with
+    it an unnoted one on exactly its words, left there by an older version); over several, every mark the chosen words touch. Of
+    a passage's mark, on verses chosen whole, only what is on them, as a color given to one of its verses is that verse's
+    (12-27: "John 3:17" took 16 and 18 along); with a note on it, all of it. By the offsets measured when the toolbar rose
+    (sweep v32): the live selection may be gone by the second tap. @param {any} info selInfo */
+function marksToRemove(info) {
+  const shown = !info.multiVerse && info.existingHl, planned = marksFor(info), keys = keysOf(planned);
+  const part = planned.every((p) => p.whole && isVerseKey(p.key));
+  return snapshotGroups(new Set(planned.flatMap((p) => marksDrawn(p.container, p.key)
+    .filter((h) => (shown ? h.id === shown.id || (h.start === shown.start && h.end === shown.end && !NoteStore.get(h.groupId))
+      : h.start < p.end && h.end > p.start && (!h.dotted || p.whole))).map((h) => h.groupId))))
+    .map((s) => (part && !s.note ? { ...s, segs: s.segs.filter(({ key }) => keys.includes(key)) } : s));
+}
+
+/** "3 highlights and 1 note": several marks that go. A note with no color is a note, not a highlight. '' for one mark.
+    @param {any} info selInfo @param {ReturnType<typeof snapshotGroups>} gone */
+const howMany = (info, gone) => (info.multiVerse && gone.length > 1
+  ? [[gone.filter((s) => annVisible(s.segs[0].ann)), 'highlight'], [gone.filter((s) => s.note), 'note']].filter(([of]) => of.length)
+    .map(([of, noun]) => countOf(of.length, /** @type {string} */ (noun))).join(' and ') : '');
+
+/** What is asked before Remove: how many marks go, whether what the reader wrote goes with them, and which older mark shows
+    again (RC.11). @param {any} info selInfo @param {ReturnType<typeof snapshotGroups>} gone */
+function removeQuestion(info, gone) {
+  const noted = gone.some((s) => s.note);
+  return ['Remove ' + (howMany(info, gone) || 'this highlight' + (noted ? ' and its note' : '')) + '?', noted && 'What you wrote is deleted too.',
+    uncoveredLine(gone.map((s) => s.gid), { get: (/** @type {string} */ key) => AnnotationStore.get(key), getByGroup: (/** @type {string} */ gid) => /** @type {any} */ (gone.find((s) => s.gid === gid)).segs }),
+  ].filter(Boolean).join(' ');
 }
 
 /** The toolbar, and on an iPhone the line that says what was just chosen: the focus stays on the page there (below), and
@@ -406,10 +439,6 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
   // selection changes so a fresh selection always lands on the normal
   // toolbar (not an inherited mid-confirm state from a prior selection).
   const [confirmingRemove, setConfirmingRemove] = React.useState(false);
-  // ANN2: how many of the overlapping highlights carry a NoteStore body — computed
-  // when the ✕ is pressed — so the confirm can disclose that removing also deletes
-  // the note text (removeHighlight calls NoteStore.remove per group).
-  const [removeNoteCount, setRemoveNoteCount] = React.useState(0);
   // A15: the passage a Copy / Share could not deliver ({ text, verb }), kept
   // on screen by CopyFallbackSheet after the toolbar itself has closed.
   const [copyFallback, setCopyFallback] = React.useState(/** @type {{ text: string, verb: 'copy' | 'share' } | null} */ (null));
@@ -930,7 +959,7 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
           start: c.contains(range.startContainer) ? computeOffset(c, range.startContainer, range.startOffset) : 0,
           end: c.contains(range.endContainer) ? computeOffset(c, range.endContainer, range.endOffset) : c.textContent.length,
         }));
-        chosen = { hlKey: null, start: 0, end: 0, existingHl: markOver(multiSpans.filter((s) => s.start < s.end)), multiVerse: true, multiContainers: allHlContainers, multiSpans };
+        chosen = { hlKey: null, start: 0, end: 0, existingHl: markOver(multiSpans.filter((s) => s.start < s.end)), multiVerse: true, multiSpans };
       } else {
         const hlKey = container.dataset.hlKey;
         const start = computeOffset(container, range.startContainer, range.startOffset);
@@ -1365,29 +1394,25 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
     // Only a mark on exactly these words is recoloured; one that overlaps them stays, so highlights, underlines and notes layer.
     const planned = marksFor(selInfo);
     // U06.2: a near miss on the wrong colour comes off in one tap, and the mark it replaced is back.
-    dropThenMark(() => changeMarks(planned.flatMap((p) => [p.key, ...alsoKeys(p.container)]), markedLabel(kind), () => (planned.length && !recolourExactGroups(planned, kind, color) ? addMarks(planned, kind, color) : '')));
+    dropThenMark(() => changeMarks(keysOf(planned), markedLabel(kind), () => (planned.length && !recolourExactGroups(planned, kind, color) ? addMarks(planned, kind, color) : '')));
     setVisible(false);
     setTimeout(() => { suppressRef.current = false; }, 300);
   }, [selInfo, activeStyle]);
 
-  // The groupIds whose annotation overlaps the current selection, across every
-  // touched container. Shared by removeHighlight (what to delete) and the remove
-  // confirm's note-count (ANN2 disclosure) so the two can't drift. Both read the
-  // offsets measured when the toolbar rose (sweep v32): the confirm is a second
-  // tap, and the live selection may be gone by then.
-  const selectionGroups = React.useCallback(() => {
-    return new Set((selInfo ? marksFor(selInfo) : []).flatMap((p) => marksDrawn(p.container, p.key)
-      .filter((h) => h.start < p.end && h.end > p.start && (!h.dotted || p.whole)).map((h) => h.groupId)));
-  }, [selInfo]);
-
   const removeHighlight = React.useCallback(() => {
     if (!selInfo) return;
     suppressRef.current = true;
-    const gone = [...selectionGroups()];   // A06.6: a 5 s Undo puts it back, note and all (ANN2: the confirm says how many notes go)
-    dropThenMark(() => removeGroupsWithUndo(gone, gone.some((gid) => NoteStore.get(gid)) ? 'Highlight and note removed' : 'Highlight removed'));
+    const gone = marksToRemove(selInfo);   // A06.6: a 5 s Undo puts it back, note and all
+    dropThenMark(() => {
+      gone.forEach(({ gid, segs }) => {
+        segs.forEach(({ key, ann }) => AnnotationStore.remove(key, ann.id));
+        NoteStore.remove(gid);
+      });
+      offerUndoRemoved(gone, (howMany(selInfo, gone) || (gone.some((s) => s.note) ? 'Highlight and note' : 'Highlight')) + ' removed');
+    });
     setVisible(false);
     setTimeout(() => { suppressRef.current = false; }, 300);
-  }, [selInfo, selectionGroups]);
+  }, [selInfo]);
 
   // A15: a Copy / Share outcome is always reported. showToast is bundle-b's,
   // resolved from window at call time (the AppShellSheets pattern).
@@ -1491,11 +1516,8 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
     setChoosingLink(false);
     // SHARE1 (Corbin 2026-11-12): what follows the words is Settings > Sharing > When I share, for Scripture or the
     // letters (utils/share-ending.js), with the link `w`. A selection passageCopy could not read is named by its blocks.
-    const key = selInfo.hlKey || (selInfo.multiContainers && selInfo.multiContainers[0]
-      ? selInfo.multiContainers[0].dataset.hlKey : null);
-    const many = selInfo.hlKey ? null : selInfo.multiContainers;
-    const source = share && share.source ? share.source
-      : key ? passageSourceFor(many && many.length > 1 ? [key, many[many.length - 1].dataset.hlKey] : [key]) : null;
+    const keys = selInfo.multiVerse ? selInfo.multiSpans.map((/** @type {any} */ s) => s.key) : [selInfo.hlKey];
+    const source = share && share.source ? share.source : passageSourceFor(keys.length > 1 ? [keys[0], keys[keys.length - 1]] : keys);
     const words = share && share.body ? share.body : selInfo.shareText || selInfo.text;
     // cited ("With title and date"): its citation over the link, whatever the setting adds.
     const text = sharedText(words, cited || source, { action: 'share', target: which, ...(cited ? { choice: 'citation' } : {}) });
@@ -1591,12 +1613,8 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
 
   // (Pre-Q3.3f-dead a styleAClass(color) helper lived here; no caller.)
 
-  var mv = selInfo.multiVerse;
-  // Show color row for multi-verse too, as long as there are hl-key containers affected
-  var mvCanHighlight = mv && selInfo.multiContainers && selInfo.multiContainers.length > 0;
-  var showColors = !mv || mvCanHighlight;
-  // Over several verses Remove shows where it has something to remove: a mark the chosen words touch, not any in those verses.
-  var mvHasExisting = mvCanHighlight && selectionGroups().size > 0;
+  // Remove shows where it has something to remove: a mark the chosen words touch, not any in those verses.
+  const gone = selInfo.existingHl || selInfo.multiVerse ? marksToRemove(selInfo) : [], marked = gone.length > 0;
 
   // r-sel (the UI pass, mock v2 readers): one bottom sheet docked at the foot of the screen; the page scrolls the
   // words clear of it as it rises (selectionClearance, FIXC). Style switch, ten colours in a row,
@@ -1625,7 +1643,7 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
       />
     );
   };
-  const hasPair = selInfo.listen || (webDoor && !verses) || cardKey || selInfo.existingHl || mvHasExisting;
+  const hasPair = selInfo.listen || (webDoor && !verses) || cardKey || marked;
   return (
     <div
       ref={toolbarRef}
@@ -1668,11 +1686,7 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
           ConfirmStrip so the user is focused on the single decision. */}
       {confirmingRemove ? (
         <ConfirmStrip
-          question={[removeNoteCount > 0
-            ? `Remove this highlight and ${removeNoteCount === 1 ? 'its note' : removeNoteCount + ' notes'}? What you wrote is deleted too.`
-            : 'Remove this highlight?',
-          // RC.11: a mark the removed ones covered comes back.
-          uncoveredLine([...selectionGroups()], AnnotationStore)].filter(Boolean).join(' ')}
+          question={removeQuestion(selInfo, gone)}
           yesLabel="Yes, remove"
           onCancel={() => setConfirmingRemove(false)}
           onConfirm={() => { removeHighlight(); setConfirmingRemove(false); }}
@@ -1682,7 +1696,7 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
       <PassageSteps info={selInfo} at={steps} words={words} said={said} more={!verses} onStep={takeStep} />
       {verses && (
         <div className="sel-head">
-          <span className="sel-head-ref">{verses.label.replace(/\S+$/, '')}<span>{verses.label.split(' ').pop()}</span>{!mv && selInfo.existingHl && selInfo.existingHl.dotted && <small>“{selInfo.existingHl.text}”</small>}</span>
+          <span className="sel-head-ref">{verses.label.replace(/\S+$/, '')}<span>{verses.label.split(' ').pop()}</span>{!selInfo.multiVerse && selInfo.existingHl && selInfo.existingHl.dotted && <small>“{selInfo.existingHl.text}”</small>}</span>
           {steps && steps.less && sizer('less', true, 'Leave out the last verse', 'minus')}
           {steps && sizer('more', steps.more, 'Add the next verse', 'plus')}
           <button type="button" className="sel-head-x" onClick={closeSheet} aria-label="Close"><UiIcon name="x" /></button>
@@ -1690,41 +1704,35 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
       )}
       {/* Every control carries an accessible name (P1-11a); aria-checked tracks the
           active style and the current colour; swatches announce "<colour> <style>". */}
-      {showColors && (
-        <>
-          <div className="ui-seg rd-seg sel-toolbar-styles" role="radiogroup" aria-label="Style">
-            {styleBtn('highlight', 'Highlight', 'Highlighter')}
-            {styleBtn('underline', 'Underline', 'Underline')}
-            {styleBtn('squiggle', 'Wavy underline', 'Wavy')}
-          </div>
-          <div className="rd-colors sel-toolbar-colors" role="radiogroup" aria-label="Color">
-            {HL_COLORS.map(c => {
-              const isCurrent = !!(selInfo.existingHl && selInfo.existingHl.color === c
-                && (selInfo.existingHl.kind || 'highlight') === activeStyle);
-              return (
-                <button
-                  key={c}
-                  type="button"
-                  className={"sel-color-btn sel-color-" + activeStyle + (isCurrent ? ' active' : '')}
-                  data-color={c}
-                  onClick={() => applyHighlight(c)}
-                  title={c}
-                  aria-label={c + ' ' + activeStyle}
-                  role="radio"
-                  aria-checked={isCurrent}
-                />
-              );
-            })}
-          </div>
-        </>
-      )}
+      <div className="ui-seg rd-seg sel-toolbar-styles" role="radiogroup" aria-label="Style">
+        {styleBtn('highlight', 'Highlight', 'Highlighter')}
+        {styleBtn('underline', 'Underline', 'Underline')}
+        {styleBtn('squiggle', 'Wavy underline', 'Wavy')}
+      </div>
+      <div className="rd-colors sel-toolbar-colors" role="radiogroup" aria-label="Color">
+        {HL_COLORS.map(c => {
+          const isCurrent = !!(selInfo.existingHl && selInfo.existingHl.color === c
+            && (selInfo.existingHl.kind || 'highlight') === activeStyle);
+          return (
+            <button
+              key={c}
+              type="button"
+              className={"sel-color-btn sel-color-" + activeStyle + (isCurrent ? ' active' : '')}
+              data-color={c}
+              onClick={() => applyHighlight(c)}
+              title={c}
+              aria-label={c + ' ' + activeStyle}
+              role="radio"
+              aria-checked={isCurrent}
+            />
+          );
+        })}
+      </div>
       {choosingLink && canChooseShare && shareChoices()}
       {/* Note works for multi-verse / multi-paragraph selections too (handleNote's multiVerse branch). */}
       <Tiles className="sel-toolbar-actions">
         <button className="rd-tile sel-action-btn" onClick={handleNote} title="Note" aria-haspopup="dialog"><UiIcon name="note" /><span>Note</span></button>
-        {showColors && (
-          <button className="rd-tile sel-action-btn" onClick={handleLink} title="Link" aria-haspopup="dialog"><UiIcon name="link" /><span>Link</span></button>
-        )}
+        <button className="rd-tile sel-action-btn" onClick={handleLink} title="Link" aria-haspopup="dialog"><UiIcon name="link" /><span>Link</span></button>
         <button className="rd-tile sel-action-btn" onClick={copyText} title="Copy"><UiIcon name="copy" /><span>Copy</span></button>
         <button ref={shareRef} className="rd-tile sel-action-btn" onClick={onShareTap} onContextMenu={onShareMenu} title="Share"
           aria-expanded={canChooseShare ? choosingLink : undefined}><UiIcon name="share" /><span>Share</span></button>
@@ -1756,16 +1764,11 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
           {cardKey && (
             <button type="button" className="rd-pair-btn sel-web-btn" data-door="card" aria-haspopup="dialog" onClick={handleCard}><UiIcon name="share" /><span>Share as a card</span></button>
           )}
-          {(selInfo.existingHl || mvHasExisting) && (
+          {marked && (
             <button
               type="button"
               className="rd-pair-btn is-danger sel-color-clear"
-              onClick={() => {
-                let n = 0;
-                selectionGroups().forEach((gid) => { if (NoteStore.get(gid)) n += 1; });
-                setRemoveNoteCount(n);
-                setConfirmingRemove(true);
-              }}
+              onClick={() => setConfirmingRemove(true)}
               title="Remove highlight"
               aria-label="Remove highlight"
             ><UiIcon name="trash" /><span>Remove</span></button>

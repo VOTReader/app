@@ -252,6 +252,73 @@ describe('SelectionToolbar: Undo after a new color gives the old one back', () =
   });
 });
 
+// 12-27: "John 3:17" of a passage took the colors of 16 and 18 along, and a color over a verse the note on some of its words.
+describe('SelectionToolbar: Remove takes what the sheet shows, and says how much', () => {
+  const mark = (/** @type {string} */ gid, /** @type {string} */ color, /** @type {[string, number, number][]} */ on, created = 1000) => on.forEach(([key, start, end], i) => AnnotationStore.add(key, {
+    id: gid + i, groupId: gid, kind: 'highlight', color, start, end, text: textOf(block(key)).data.slice(start, end), created }));
+  const colors = () => [K15, K16, K17].map((k) => AnnotationStore.get(k).map((h) => h.color).join());
+  /** Choose, tap Remove, and what it asks; then yes. */
+  const remove = async (/** @type {string} */ from, /** @type {string} */ to, /** @type {[number, number]} */ words = [0, 0]) => {
+    const r = selectBlocks(from, to);
+    if (words[1]) { r.setStart(textOf(block(from)), words[0]); r.setEnd(textOf(block(to)), words[1]); }
+    await tapColour(null);
+    let asked = '';
+    g.ConfirmStrip = (/** @type {any} */ { question, onConfirm }) => { asked = question; return <button className="yes" onClick={onConfirm} />; };
+    for (const b of ['.sel-color-clear', '.yes']) act(() => { /** @type {HTMLElement} */ (document.querySelector(b)).click(); });
+    delete g.ConfirmStrip;
+    return asked;
+  };
+  const undo = () => act(() => { /** @type {HTMLElement} */ (document.querySelector('#vot-toast-mark-removed .vot-undo-btn')).click(); });
+
+  it('the color over a verse goes, and the marks and the note under it are there again', async () => {
+    mark('g_words', 'blue', [[K16, 0, 24]], 900);
+    noteOn('g_note', [[K16, 26, V16.length, V16.slice(26)]], 'mine', { color: 'green' });
+    mark('g_verse', 'yellow', [[K16, 0, V16.length]], 2000);
+    expect(await remove(K16, K16)).toBe('Remove this highlight? The highlights under it show again.');
+    expect(colors()).toEqual(['', 'blue,green', '']);
+    expect(NoteStore.get('g_note').body).toBe('mine');
+    undo();
+    expect(colors()).toEqual(['', 'blue,green,yellow', '']);
+  });
+
+  it('one verse of a passage: its color goes, not its neighbors’, and Undo makes it one mark again', async () => {
+    mark('g_three', 'green', [[K15, 0, V15.length], [K16, 0, V16.length], [K17, 0, V17.length]]);
+    mark('g_under', 'pink', [[K15, 0, V15.length]], 900);
+    expect(await remove(K16, K16)).toBe('Remove this highlight?');
+    expect(colors()).toEqual(['green,pink', '', 'green']);
+    undo();
+    expect(AnnotationStore.getByGroup('g_three').map((s) => s.key)).toEqual([K15, K16, K17]);
+  });
+
+  it('a few words of a passage’s mark, or a verse of a noted one: the whole mark', async () => {
+    mark('g_two', 'green', [[K15, 0, V15.length], [K16, 0, V16.length]]);
+    expect(await remove(K16, K16, [0, 24])).toBe('Remove this highlight?');
+    expect(colors()).toEqual(['', '', '']);
+    await act(async () => { await new Promise((r) => setTimeout(r, 320)); });   // the toolbar rests 300 ms
+    noteOn('g_note', [[K16, 0, V16.length, V16], [K17, 0, V17.length, V17]], 'mine', { color: 'pink' });
+    expect(await remove(K17, K17)).toBe('Remove this highlight and its note? What you wrote is deleted too.');
+    expect([colors(), NoteStore.get('g_note')]).toEqual([['', '', ''], null]);
+  });
+
+  it.each([[K16, 'green', '2 highlights', ['', '', 'green']], [K17, 'green', '3 highlights and 1 note', ['', '', '']], [K17, 'blank', '2 highlights and 1 note', ['', '', '']]])('several verses, each with its own, to %s (its note %s): %s', async (to, color, what, left) => {
+    mark('g15', 'yellow', [[K15, 0, V15.length]]);
+    mark('g16', 'pink', [[K16, 0, V16.length]]);
+    noteOn('g17', [[K17, 0, 20, V17.slice(0, 20)]], 'mine', { color });
+    expect(await remove(K15, to)).toBe('Remove ' + what + '?' + (to === K17 ? ' What you wrote is deleted too.' : ''));
+    expect(colors()).toEqual(left);
+    expect(document.getElementById('vot-toast-mark-removed').textContent).toBe(what + ' removedUndo');
+    undo();
+    expect([colors(), NoteStore.get('g17').body]).toEqual([['yellow', 'pink', color], 'mine']);
+  });
+
+  it('a second one an older version left on the same words goes with it', async () => {
+    mark('g_a', 'yellow', [[K16, 0, V16.length]], 900);
+    mark('g_b', 'green', [[K16, 0, V16.length]], 1000);
+    expect(await remove(K16, K16)).toBe('Remove this highlight?');
+    expect(colors()).toEqual(['', '', '']);
+  });
+});
+
 describe('SelectionToolbar: "Highlighted · Undo" and the next words', () => {
   const said = () => { const t = document.getElementById('vot-toast-mark-added'); return !!t && t.classList.contains('show'); };
   it('stands after each mark, and goes each time other words are chosen, not only the first time', async () => {
