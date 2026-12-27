@@ -45,11 +45,6 @@ export function sizeWords(col, n, totalSec) {
  *   onOpenCollection: (volKey: string) => void,
  *   letterReader?: string,
  *   onSetLetterReader?: (code: string) => void,
- *   onSearch: () => void,
- *   onHistory: () => void,
- *   onSettings: () => void,
- *   theme: any,
- *   onThemeChange: (theme: any) => void,
  * }} props
  */
 export function AudioVolumesScreen({ onBack, backLabel = 'Back to Listen', onOpenCollection, letterReader, onSetLetterReader }) {
