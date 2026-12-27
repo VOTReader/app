@@ -9,7 +9,7 @@
 import { kjvEncode } from '../../search/tokenize.js';
 import { applyCorrections } from '../../search/query-parse.js';
 import { verseText, LENT } from '../../utils/scripture-web/panel-model.js';
-import { editionBookId, translationLabel, wordsOf } from '../../data/translations.js';
+import { editionBookId, isTranslationLoaded, translationLabel, wordsOf } from '../../data/translations.js';
 import { sideOf, withPassage } from '../../search/page-order.js';
 import { countOf } from '../../utils/download-tree.js';
 import { chapterName } from '../../utils/chapter-name.js';
@@ -24,8 +24,8 @@ function lastQuoted(p) {
   const most = p.kind === 'named-passage' && p.verseEnd - p.verseStart >= REF_QUOTE_VERSES ? 1 : REF_QUOTE_VERSES;
   return Math.min(p.verseEnd || p.verseStart, p.verseStart + most - 1);
 }
-/** Whose words they are: the edition, or the NKJV where it has no such verse. @param {any} p @param {string} translation */
-export const refWords = (p, translation) => wordsOf(translationLabel(translation), editionBookId(p.bookId), p.chapter, p.verseStart, lastQuoted(p), translation);
+/** Whose words they are: the edition, or the NKJV where it has no such verse, and until its file has come. @param {any} p @param {string} translation */
+export const refWords = (p, translation) => (isTranslationLoaded(translation) ? wordsOf(translationLabel(translation), editionBookId(p.bookId), p.chapter, p.verseStart, lastQuoted(p), translation) : 'NKJV');
 /**
  * The words a Bible reference card quotes (search200 bugcheck #2): the verse, or a range's first verses, in the
  * reader's edition; '' for a chapter, a range across chapters, or a Bible not yet loaded.
