@@ -114,6 +114,16 @@ describe('bookmark drill', () => {
     expect(onInsertBlock.mock.calls[0][0].bookmarkId).toBe('old');
   });
 
+  // Named anew, all of a page's records are called the same: the card then opened at the oldest one's line (John 3:3 for a row that opens at 3:30).
+  it('of several with the name the row shows, the card names the one the row opens at', () => {
+    const at = { v3: 'bible:john:3:3', v30: 'bible:john:3:30', page: 'bible:john:3' };
+    window.BookmarkStore = { all: () => [{ id: 'page', ids: ['v3', 'v30', 'page'], label: 'Anna', updated: 5, places: [{ key: at.v30 }, { key: at.v3 }] }], own: (id) => ({ id, label: 'Anna', hlKey: at[id] }) };
+    const { onInsertBlock } = mountSheet();
+    fireEvent.click(screen.getByText('Bookmark'));
+    fireEvent.click(screen.getByText('Anna'));
+    expect(onInsertBlock.mock.calls[0][0].bookmarkId).toBe('v30');
+  });
+
   it('search filters rows', () => {
     window.BookmarkStore = { all: () => [
       { id: 'a', label: 'Psalm 23' }, { id: 'b', label: 'Isaiah 40' },
