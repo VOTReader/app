@@ -31,7 +31,7 @@ describe('on paper', () => {
     expect(rule('.ans-hero::before')).toContain('content: "Answers Only God Can Give"');
     expect(hidden).toContain('.ans-hero :is(.hero-eyebrow, .ans-meta)');
     expect(rule('[data-copy-key="wtlb:answers-main-page"] .ans-hero::before'), 'the page of that name says it once').toContain('display: none');
-    expect(hidden, 'an icon and the ring round it').toContain('.ans-topic :is(.ans-chev, .ans-disc, .ans-ico, .ans-bare, .ui-inline-chev)');
+    expect(hidden, 'an icon, the ring round it, and "Tap to zoom"').toContain('.ans-topic :is(.ans-chev, .ans-disc, .ans-ico, .ans-bare, .ans-figcap, .ui-inline-chev)');
   });
   it('the dot between two headings is written', () => {
     expect(rule('.heading-dot')).toMatch(/background: none/);
