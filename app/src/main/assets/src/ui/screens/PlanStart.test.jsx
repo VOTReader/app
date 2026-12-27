@@ -22,6 +22,14 @@ describe('runOfDraft', () => {
     expect([totalDays(run), run.target]).toEqual([31, '2027-01-27']);
     expect(totalDays(runOfDraft({ ...newDraft(), kind: 'john', pace: { mode: 'minutes', n: 1 } }, now, () => false))).toBe(21);
   });
+
+  it('a plan of the Volumes begins at the first letter, whatever has been read before; "From where I am" only when it is chosen', () => {
+    const letters = collectionItems('one').map((it) => it.k), read = new Set(letters.slice(0, 9));
+    const isRead = (bid, cid) => read.has(bid + ':' + cid);
+    const first = (draft) => runOfDraft({ ...newDraft(), kind: 'volumes', ...draft }, new Date(2026, 11, 27), isRead).tracks[0].items[0].k;
+    expect(first({})).toBe(letters[0]);
+    expect(first({ first: false })).toBe(letters[9]);
+  });
 });
 
 describe('PlanChoose counts as the pages do', () => {

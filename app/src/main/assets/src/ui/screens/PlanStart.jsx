@@ -2,8 +2,9 @@
    PlanStart — "A reading plan": what, what counts, how much a day, Start
    ═══════════════════════════════════════════════════════════════════════
    One page, every choice already made: The Bible, only what is read in the
-   plan, a year. A reader who presses Start without touching anything has a
-   good plan; everything can be changed later on the plan's page.
+   plan, a year; the letters from their first one. A reader who presses Start
+   without touching anything has a good plan; everything can be changed later
+   on the plan's page.
    PlanChoose is the page behind "Choose for yourself" (and behind "What you
    read" on a running plan): the app's own lists with a box on each line.
    ═══════════════════════════════════════════════════════════════════════ */
@@ -27,8 +28,9 @@ import { studyUnit } from '../../utils/reading-order.js';
  * @typedef {{ kind: string, picks: Pick[], anywhere: boolean, pace: import('../../data/plan-engine.js').PlanPace | null, first: boolean, serial: boolean }} PlanDraft
  *   kind a ready-made plan's id, or 'own'; pace null = the one the choice begins with; first: from the first letter, not from where I am
  */
-/** @returns {PlanDraft} */
-export const newDraft = () => ({ kind: 'bible', picks: [], anywhere: false, pace: null, first: false, serial: false });
+/** A new plan begins at its beginning (Corbin 12-27: his began far in, at the first letter he had not read, and surprised him).
+ *  @returns {PlanDraft} */
+export const newDraft = () => ({ kind: 'bible', picks: [], anywhere: false, pace: null, first: true, serial: false });
 
 const EVERY_DAY = { weekdays: [true, true, true, true, true, true, true] };
 
