@@ -315,6 +315,26 @@ describe('the go-to box (spec 4.5)', () => {
     expect(box(container)).toBeNull();
   });
 
+  it('the press on the web that closes the box is not taken by the web; one on a control still is', () => {
+    const { container, get, getByRole } = mountWeb();
+    const root = container.querySelector('.sw-root');
+    const web = root.appendChild(document.createElement('canvas'));
+    const pressed = vi.fn();
+    root.addEventListener('pointerdown', pressed);
+    act(() => { get().goTo.open(); });
+    fireEvent.pointerDown(web);
+    expect(box(container)).toBeNull();
+    expect(pressed, 'the gestures never saw it: no thread opens').not.toHaveBeenCalled();
+    fireEvent.pointerDown(web);
+    expect(pressed, 'the next press is the web\'s own').toHaveBeenCalledTimes(1);
+    act(() => { get().goTo.open(); });
+    const other = container.querySelector('.sw-controls').appendChild(document.createElement('button'));
+    fireEvent.pointerDown(other);
+    expect(box(container)).toBeNull();
+    expect(pressed).toHaveBeenCalledTimes(2);
+    expect(getByRole('button', { name: /go to a book, chapter or verse/i })).toBeTruthy();
+  });
+
   it('a dialog that keeps the keyboard (dialog-focus-contract): Tab stays in the box, and focus goes home on close', () => {
     const { container, get, getByRole } = mountWeb();
     const button = getByRole('button', { name: /go to a book, chapter or verse/i });
