@@ -1348,7 +1348,7 @@ export function buildScreenRoutes({
         /* WS4 settings (fr-2): "Show me around first" ends the welcome and starts the tour, whose first stop opens
            its own place (as the Read tab's offer does). */
         onTour={() => { AboutSeenFlagStore.set(); goHome(); TourController.start('prompt'); }}
-        onYourData={() => { openYourData(); goSettings(); }}
+        onYourData={() => openYourData()}   /* it goes to Settings itself (AppShellOverlays.jsx) */
         /* "I have used VOTReader before": Settings, Your data with the steps of moving open; Back is the Read tab. */
         onMove={() => { AboutSeenFlagStore.set(); goHome(); openYourData('move'); setNavOrigin({ screen: 'home', returnOrigin: null }); setScreen('settings'); }}
       />
