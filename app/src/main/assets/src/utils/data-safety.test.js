@@ -1438,7 +1438,7 @@ describe('data-3: one unreadable store does not stop the snapshots', () => {
     /** The history's record as Safari leaves it: the key points at pieces that are gone. */
     const breakIt = async (left) => {
       await IDBAdapter.put('vot-history', 'v', BROKEN);
-      if (left) await IDBAdapter.put('vot-history', 'v#chunk:auditgone:00000', 'x'.repeat(100));
+      if (left) await IDBAdapter.put('vot-history', 'v#chunk:' + left + ':00000', 'x'.repeat(100));
       stores[4]._resetForTests();
       await stores[4]._hydrate();
       expect(stores[4].isUnreadable()).toBe(true);
@@ -1472,10 +1472,13 @@ describe('data-3: one unreadable store does not stop the snapshots', () => {
     });
 
     it('left as it is: some of its pieces are there and no copy is, or a copy cannot be read just now', async () => {
-      await breakIt(true);
-      await DataSafety.bringBack({ sink: memorySink() });
-      await expect(IDBAdapter.get('vot-history', 'v')).rejects.toMatchObject({ name: 'DataError' });
-      await IDBAdapter.delete('vot-history', 'v');
+      // Its own, or a newer save's that was cut short before the key pointed at it.
+      for (const gen of ['auditgone', 'newer']) {
+        await breakIt(gen);
+        await DataSafety.bringBack({ sink: memorySink() });
+        await expect(IDBAdapter.get('vot-history', 'v')).rejects.toMatchObject({ name: 'DataError', left: 1 });
+        await IDBAdapter.delete('vot-history', 'v');
+      }
       await breakIt();
       const sink = memorySink();
       sink.files.set(...copy('snap-20261226-191400.json', { 'vot-history': HIST }));

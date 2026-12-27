@@ -234,7 +234,7 @@ const _bare = new Set();
 /**
  * The value stands: the pieces of those before it go. Never in the transaction that writes it: when a page goes away in the middle of a
  * committed write, Safari's storage can carry out the deletes and drop the puts, and then neither the old value nor the new one is there
- * (WebKit 26.6, a save begun as the page is loaded anew: 33 of 33 lost; 2026-12-26). By name and in batches, so no transaction passes the
+ * (WebKit 26.6, a save begun as the page is loaded anew: 33 of 33 lost; 2026-12-26). In batches, so no transaction passes the
  * line (header, 2). When the key points at another value than the one just written (another tab's), nothing goes: that write sweeps for
  * itself. A sweep that fails is no failed save: the next write sweeps again.
  * @param {IDBDatabase} db @param {string} storeName @param {string} k @param {string | null} gen  null: the value lies whole at its key
@@ -256,7 +256,14 @@ async function sweep(db, storeName, k, gen) {
         const os = tx.objectStore(storeName), rq = os.get(k);
         rq.onsuccess = () => {
           const v = rq.result;
-          if ((isManifest(v) ? v.gen : null) === gen) for (const key of old.slice(i, i + PIECES_PER_TX)) os.delete(key);
+          if ((isManifest(v) ? v.gen : null) === gen) {
+            // One request for a generation's run of pieces: one for each made a save of 400 KB take twice as long (WebKit).
+            const part = old.slice(i, i + PIECES_PER_TX);
+            for (const g of new Set(part.map(chunkGen))) {
+              const its = part.filter((key) => chunkGen(key) === g);
+              os.delete(IDBKeyRange.bound(its[0], its[its.length - 1]));
+            }
+          }
           commitNow(tx);
         };
         return true;
@@ -337,11 +344,10 @@ export function deleteValue(db, storeName, key) {
   });
 }
 
-/** @param {string} msg @param {number} left how many of its pieces are there: with none, nothing of the value is */
-function chunkError(msg, left) {
-  const e = /** @type {Error & { left: number }} */ (new Error(msg));
+/** @param {string} msg */
+function chunkError(msg) {
+  const e = new Error(msg);
   e.name = 'DataError';
-  e.left = left;
   return e;
 }
 
@@ -352,16 +358,19 @@ function chunkError(msg, left) {
  */
 export function assemble(key, manifest, parts) {
   if (parts.length !== manifest.n || !parts.every((p) => typeof p === 'string')) {
-    throw chunkError('chunked value ' + key + ': ' + parts.length + ' of ' + manifest.n + ' pieces', parts.length);
+    throw chunkError('chunked value ' + key + ': ' + parts.length + ' of ' + manifest.n + ' pieces');
   }
   const text = parts.join('');
-  if (text.length !== manifest.len) throw chunkError('chunked value ' + key + ': ' + text.length + ' of ' + manifest.len + ' characters', parts.length);
+  if (text.length !== manifest.len) throw chunkError('chunked value ' + key + ': ' + text.length + ' of ' + manifest.len + ' characters');
   return JSON.parse(text);
 }
 
 /**
  * Read `key` through an object store (any transaction mode): its value, put
- * back together when it was stored in pieces; undefined when absent.
+ * back together when it was stored in pieces; undefined when absent. An error
+ * over its pieces says in `left` how many lie under the key, of any
+ * generation: a newer save may have come so far and never have had the key
+ * point at it. With none, nothing of the value is there.
  * @param {IDBObjectStore} os @param {IDBValidKey} key
  * @returns {Promise<any>}
  */
@@ -377,7 +386,11 @@ export function getValue(os, key) {
       const all = os.getAll(genPieces(key, v.gen));
       all.onerror = () => reject(all.error || new Error('IDB getAll failed'));
       all.onsuccess = () => {
-        try { resolve(assemble(key, v, all.result || [])); } catch (e) { reject(e); }
+        try { resolve(assemble(key, v, all.result || [])); } catch (e) {
+          const count = os.count(allPieces(key));
+          count.onsuccess = () => reject(Object.assign(/** @type {Error} */ (e), { left: count.result }));
+          count.onerror = () => reject(Object.assign(/** @type {Error} */ (e), { left: 1 }));
+        }
       };
     };
   });
