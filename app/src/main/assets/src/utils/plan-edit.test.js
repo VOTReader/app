@@ -4,7 +4,7 @@ import { describe, it, expect } from 'vitest';
 import FIX from '../stores/plan-runs-31a76523e.fixture.json';
 import { changeContents, withNewLetters, withTail } from './plan-edit.js';
 import { planNow, settle } from './plan-now.js';
-import { dayItems, runStatus, totalDays, planDays, pauseRun, newRun, markDay, againPace, dayNum, dateOf, todayKey } from '../data/plan-engine.js';
+import { dayItems, runStatus, totalDays, planDays, pauseRun, newRun, markDay, againPace, dayNum, dateOf, todayKey, tickItem } from '../data/plan-engine.js';
 import { bibleItems, collectionItems, startPlan, wholeCollections } from '../data/plan-catalog.js';
 import { picksOfRun, picksTracks, picksWhole, picksName } from '../data/plan-builder.js';
 
@@ -75,12 +75,25 @@ describe('a new letter joins the plans that read its collection whole', () => {
     expect(R.volumes.ticks).toEqual(KEPT.volumes.ticks);
   });
 
-  it('one gone from today\'s readings asks for nothing twice: the app saves until nothing changes', () => {
-    const run = clone(R.timothy), k = dayItems(run, runStatus(run, NOW).day)[0].k;
+  it('one gone from today\'s readings leaves them, the rest of today as it was; and nothing is asked for twice: the app saves until nothing changes', () => {
+    const run = clone(R.timothy), day = runStatus(run, NOW).day, k = dayItems(run, day)[0].k;
     for (const t of run.tracks) t.items = t.items.map((it) => (it.k === k ? { ...it, k: 'letters-timothy:no-such-letter' } : it));
     const now = withNewLetters(run, NOW);
+    expect(all(now)).not.toContain('letters-timothy:no-such-letter');
     expect(all(now)).toContain(k);   // the letter in its place is new to the plan
     expect(withNewLetters(now, NOW)).toBe(now);
+  });
+
+  it('chosen one by one too: alone on its day it makes room for the next, last it lets the plan end', () => {
+    const [a, b, c] = collectionItems('timothy'), gone = { ...b, k: 'letters-timothy:no-such-letter' };
+    const plan = (items, n) => newRun({ plan: 'custom', tracks: [{ kind: 'letters', by: 'words', items }], pace: { mode: 'items', n } }, NOW);
+    const days = (r) => keys(r, 0, totalDays(r)), saved = (r) => { const out = withNewLetters(r, NOW); expect(withNewLetters(out, NOW)).toBe(out); return settle(out, NOW); };
+    expect(days(saved(plan([a, gone, c], 3)))).toEqual([[a.k, c.k]]);
+    expect(days(saved(plan([gone, a, c], 1)))).toEqual([[a.k], [c.k]]);
+    const last = saved(tickItem(plan([a, gone], 2), a.k, todayKey(NOW), 1));
+    expect([last.status, last.finished, days(last)]).toEqual(['finished', todayKey(NOW), [[a.k]]]);
+    const only = plan([gone], 1);
+    expect(withNewLetters(only, NOW)).toBe(only);
   });
 });
 
