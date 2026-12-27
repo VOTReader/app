@@ -425,7 +425,7 @@ export function WebPanel(props) {
   const before = atHere && here.parent >= 0 ? journey.trail.stops.find((/** @type {any} */ x) => x.id === here.parent) : null;
   // a passage they came from is any of its verses: a line of its second one brought them here just as well
   const cameLo = before ? before.verse : -1, cameHi = before ? endOf(before) : -1;
-  const under = density + (masks ? masks.serial : '');
+  const under = density + (masks ? masks.key : '');
   const [, redraw] = React.useState(0);
   const threads = model && model.threads;
   const kept = React.useMemo(() => {
@@ -474,7 +474,7 @@ export function WebPanel(props) {
   const connected = (/** @type {boolean} */ from) => (
     <VerseList key={key} g={g} rows={shows.rows} of={threads.rows.length} translation={translation} openRow={row} onRow={onRow} onGo={followRow}
       onOpen={onOpen} onLight={onHint} onSeen={onSeen} noteOf={noteOf} from={from}
-      onAll={kept === threads ? null : () => { place.listed = place.listed === under ? '' : under; redraw((n) => n + 1); }} />
+      onAll={kept === threads ? null : () => { place.listed = place.listed ? '' : under; redraw((n) => n + 1); }} />
   );
 
   // a thread's far end in its own words, so threads tell apart by more than a reference (ideas audit
