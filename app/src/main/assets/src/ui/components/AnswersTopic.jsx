@@ -346,16 +346,18 @@ function Hero({ entry, entries, meta, pending, heroRef, onEyebrow, onContents, h
 /* ── The page ──────────────────────────────────────────────────────── */
 
 const FOLD_KEY = 'vot-answers-fold';
+/** A folded topic's open sections, or null when it is not folded (1: folded before they were kept). @returns {Set<number> | null} */
 function readFold(id) {
-  try { return !!JSON.parse(localStorage.getItem(FOLD_KEY) || '{}')[id]; } catch (_e) { return false; }
+  try { const v = JSON.parse(localStorage.getItem(FOLD_KEY) || '{}')[id]; return v ? new Set(Array.isArray(v) ? v : []) : null; } catch (_e) { return null; }
 }
-function writeFold(id, on) {
+function writeFold(id, /** @type {Set<number> | null} */ open) {
   try {
     const all = JSON.parse(localStorage.getItem(FOLD_KEY) || '{}');
-    if (on) all[id] = 1; else delete all[id];
+    if (open) all[id] = [...open]; else delete all[id];
     localStorage.setItem(FOLD_KEY, JSON.stringify(all));
   } catch (_e) { /* private mode: not kept */ }
 }
+const NONE_OPEN = /** @type {Set<number>} */ (new Set());
 
 /**
  * @typedef {object} AnswersTopicActions
@@ -378,8 +380,10 @@ export function AnswersTopic({ entry, entries, meta, metaAll, metaFailed, site, 
   const [sheet, setSheet] = React.useState(/** @type {any} */ (null));
   const [cur, setCur] = React.useState(0);
   const [shown, setShown] = React.useState(false);
-  const [foldOn, setFoldOn] = React.useState(() => readFold(entry.id));
-  const [openSecs, setOpenSecs] = React.useState(/** @type {Set<number>} */ (new Set()));
+  // null: every section stands open; else the ones he opened in the folded page, kept with it: Back from a letter closed
+  // the section he had been reading, and the place he left with it.
+  const [fold, putFold] = React.useState(() => readFold(entry.id));
+  const foldOn = !!fold, openSecs = fold || NONE_OPEN;
   const barRef = React.useRef(/** @type {HTMLElement | null} */ (null));
   const railBarRef = React.useRef(/** @type {HTMLElement | null} */ (null));
   const pinRef = React.useRef(0);
@@ -395,7 +399,7 @@ export function AnswersTopic({ entry, entries, meta, metaAll, metaFailed, site, 
   const underRef = React.useRef(false);   // the running head hangs under the bar (a phone), not in it
   const runNameRef = React.useRef(/** @type {HTMLElement | null} */ (null));   // the running head's visible name (fitted below)
 
-  React.useEffect(() => { setSheet(null); setCur(0); setShown(false); setFoldOn(readFold(entry.id)); setOpenSecs(new Set()); }, [entry.id]);
+  React.useEffect(() => { setSheet(null); setCur(0); setShown(false); putFold(readFold(entry.id)); }, [entry.id]);
 
   const byId = React.useMemo(() => {
     const m = new Map();
@@ -405,7 +409,7 @@ export function AnswersTopic({ entry, entries, meta, metaAll, metaFailed, site, 
   const rows = React.useMemo(() => (meta ? answersTocRows(entry, meta) : []), [entry, meta]);
   const counted = rows.filter((r) => !r.trumpet);
   const foldable = answersFoldable(meta);
-  const folded = !!foldOn && foldable && !findOn;
+  const folded = foldOn && foldable && !findOn;
   const main = entry.id === ANSWERS_MAIN_PAGE_ID;
   const tcRow = rows.find((r) => r.trumpet);
   const tcAt = tcRow ? tcRow.at : entry.paragraphs.length;
@@ -526,13 +530,25 @@ export function AnswersTopic({ entry, entries, meta, metaAll, metaFailed, site, 
     // eslint-disable-next-line react-hooks/exhaustive-deps -- mainRef is a stable ref; the body's shape (meta, fold) re-observes
   }, [entry.id, ready, inert, meta, folded, openSecs]);
 
+  const setFold = (/** @type {boolean} */ on) => { const now = on ? new Set() : null; writeFold(entry.id, now); putFold(now); };
+  const toggleSec = (/** @type {number} */ k, /** @type {boolean} */ on) => putFold((was) => {
+    const now = new Set(was);
+    if (on) now.add(k); else now.delete(k);
+    writeFold(entry.id, now);
+    return now;
+  });
   /** Fold: open the section an index sits in before anything lands there. */
   const unfoldFor = (/** @type {number} */ at) => {
     if (!folded) return;
     let k = -1;
     rows.forEach((r, j) => { if (r.at <= at) k = j; });
-    if (k >= 0 && !openSecs.has(k)) setOpenSecs((s) => new Set(s).add(k));
+    if (k >= 0 && !openSecs.has(k)) toggleSec(k, true);
   };
+  // a saved mark, a shared passage or a link to a section lands in it as well: folded away, the page stayed at its top
+  React.useLayoutEffect(() => {
+    if (landedPara >= 0) unfoldFor(landedPara);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once a landing (the sidecar may fold the page after it); he can close the section again
+  }, [landedPara, folded]);
   /** After the sheet has closed (and given focus back without scrolling): land under the head. */
   const landAfterClose = (/** @type {() => void} */ go) => {
     setSheet(null);
@@ -619,9 +635,6 @@ export function AnswersTopic({ entry, entries, meta, metaAll, metaFailed, site, 
     } else if (kind === 'fig') setSheet({ kind: 'chart', chart: { src: el.getAttribute('data-src'), title: el.getAttribute('data-title') }, from: el });
   };
 
-  const setFold = (on) => { setFoldOn(on); writeFold(entry.id, on); setOpenSecs(new Set()); };
-  const toggleSec = (k) => setOpenSecs((x) => { const y = new Set(x); if (y.has(k)) y.delete(k); else y.add(k); return y; });
-
   /* The body: plain first, decorated once the sidecar is in. Memoised: the head's state never re-renders it. */
   const body = React.useMemo(() => {
     if (!ready) return null;
@@ -643,10 +656,10 @@ export function AnswersTopic({ entry, entries, meta, metaAll, metaFailed, site, 
       const g = group;
       // hidden="until-found": the browser's find opens it (beforematch); React knows only boolean hidden
       out.push(
-        <div key={'fold' + g.k} className="ans-fold" ref={(el) => {
+        <div key={entry.id + ':fold' + g.k} className="ans-fold" ref={(el) => {
           if (!el) return;
           if (openSecs.has(g.k)) el.removeAttribute('hidden'); else el.setAttribute('hidden', 'until-found');
-          if (!el.dataset.bm) { el.dataset.bm = '1'; el.addEventListener('beforematch', () => setOpenSecs((s) => new Set(s).add(g.k))); }
+          if (!el.dataset.bm) { el.dataset.bm = '1'; el.addEventListener('beforematch', () => toggleSec(g.k, true)); }
         }}>{g.items}</div>,
       );
       group = null;
@@ -669,7 +682,7 @@ export function AnswersTopic({ entry, entries, meta, metaAll, metaFailed, site, 
       );
       if (folded && k != null) {
         const r = rows[k];
-        const btn = <FoldBtn key={'fb' + k} n={r.ex.length} open={openSecs.has(k)} onClick={() => toggleSec(k)} />;
+        const btn = <FoldBtn key={'fb' + k} n={r.ex.length} open={openSecs.has(k)} onClick={() => toggleSec(k, !openSecs.has(k))} />;
         if (s) { out.push(head, btn); group = { k, items: [para] }; } else { out.push(para, btn); group = { k, items: [] }; }
         continue;
       }
@@ -786,7 +799,7 @@ export function AnswersTopic({ entry, entries, meta, metaAll, metaFailed, site, 
         {!inert && rows.length ? (
           <nav className="ans-rail" aria-label="Contents">
             <p className="ans-label">Contents</p>
-            {foldable ? <FoldRow on={!!foldOn} onChange={setFold} /> : null}
+            {foldable ? <FoldRow on={foldOn} onChange={setFold} /> : null}
             <div className="ans-rail-track"><span className="ans-runhead-bar" ref={railBarRef} /></div>
             <TocRows rows={rows} cur={curK} withEx={false} onSection={jumpRow} onExcerpt={jumpExcerpt} />
           </nav>
@@ -811,7 +824,7 @@ export function AnswersTopic({ entry, entries, meta, metaAll, metaFailed, site, 
       </div>
       {runhead}
       {sheet && sheet.kind === 'contents' ? (
-        <AnswersContentsSheet title={entry.title} rows={rows} cur={curK} meta={sheetMeta} foldable={foldable} foldOn={!!foldOn} ts2={ts2}
+        <AnswersContentsSheet title={entry.title} rows={rows} cur={curK} meta={sheetMeta} foldable={foldable} foldOn={foldOn} ts2={ts2}
           onFold={setFold} onSection={jumpRow} onExcerpt={jumpExcerpt} onClose={() => setSheet(null)} />
       ) : null}
       {sheet && sheet.kind === 'cmd' && entries ? (
