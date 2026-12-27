@@ -2254,6 +2254,32 @@ describe('the docked panel in the web (w3, spec section 3)', () => {
     expect(document.activeElement).toBe(root);
   });
 
+  /* Stronger and Strongest stand on the strong connections alone (the setting webDensity): their pill's x took only the
+     votes away, said "Filters cleared", and three quarters of the lines stayed out, at every later visit too */
+  it('the pill’s x takes the whole of a strength away; Strong chosen by itself stays', async () => {
+    const { root } = await mountAt(1600, 900);
+    const row = () => [...root.querySelectorAll('.sw-filter-sheet [role="radiogroup"]')].find((g) => g.getAttribute('aria-labelledby') === 'sw-filter-Strength');
+    const at = () => row().querySelector('[aria-checked="true"]').textContent;
+    const choose = async (/** @type {string[]} */ ...names) => {
+      fireEvent.click(screen.getByRole('button', { name: 'Filters' }));
+      await wait(30);
+      for (const n of names) fireEvent.click([...root.querySelectorAll('.sw-filter-sheet .sw-seg-btn')].find((b) => b.textContent === n));
+      const said = at();
+      fireEvent.click(screen.getByRole('button', { name: 'Close the filters' }));
+      await wait(30);
+      return said;
+    };
+    expect(await choose('Strongest')).toBe('Strongest');
+    fireEvent.click(screen.getByRole('button', { name: 'Clear the filters' }));
+    await wait(30);
+    expect(root.getAttribute('data-density')).toBe('famous');
+    expect(await choose()).toBe('All');
+    expect(await choose('Strong', 'Far')).toBe('Strong');
+    fireEvent.click(screen.getByRole('button', { name: 'Clear the filters' }));
+    await wait(30);
+    expect(await choose(), 'the pill named Far alone').toBe('Strong');
+  });
+
   /* a tablet held up has no width to share: docked, its panel left the web 348 px of 768 */
   it('a tablet 768x1024: the panel is a sheet at the foot, half the height, under the whole width of the web', async () => {
     const { root } = await mountAt(768, 1024);

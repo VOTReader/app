@@ -824,7 +824,7 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
         <FirstLine onMore={() => setGuideOpen(true)} onClose={closeGuide} />
       ) : null}
       {/* the pill names what is on; with the sheet open the sheet's own count does */}
-      {web.canon && graph && !web.sheetOpen ? <FilterPill web={web} /> : null}
+      {web.canon && graph && !web.sheetOpen ? <FilterPill web={web} chooseDensity={chooseDensity} /> : null}
       {emptyUp ? <FirstLine mine onMore={() => setGuideOpen(true)} onClose={dismissEmpty} /> : null}
       {tip && <TipChip info={tip} viewport={viewRef.current} />}
       {/* THE BOTTOM BAR (WA4, w-main): Go to, Filters (a count when any is on), List (was Nearby); the key
