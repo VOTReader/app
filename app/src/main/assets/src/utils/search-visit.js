@@ -33,11 +33,10 @@
       A tap in and out still records nothing.
    ═══════════════════════════════════════════════════════════════════════ */
 
-import { COL_BY_LETTER_SC, LETTER_SCREEN_SET } from '../data/scripture-resolution.js';
+import { COL_BY_LETTER_SC } from '../data/scripture-resolution.js';
 
-/** Registry lookups that read "no" rather than throw before the registry exists (tests stub it per case). */
+/** A registry lookup that reads "no" rather than throws before the registry exists (tests stub it per case). */
 const isLetterScreen = (screen) => !!COL_BY_LETTER_SC && COL_BY_LETTER_SC.has(screen);
-const isLetterShaped = (screen) => !!LETTER_SCREEN_SET && LETTER_SCREEN_SET.has(screen);
 
 /** The destination's name: the ‹ reads "Back to results" (LibraryNav adds "Back to"). */
 export const RESULTS_LABEL = 'results';
@@ -85,15 +84,12 @@ export function isSearchLook({ fromSearch, searchLanding, ...place }) {
  * A chapter picked from the index a book-level hit opened (fromSearchIndex,
  * Track D) backs to that index first, whose own back is the results.
  * @param {{ screen: string | null, fromSearch: boolean, fromSurprise?: boolean, fromWtlb?: string | null,
- *   fromMatthewCh?: any, stackLength?: number, backActive?: boolean, fromSearchIndex?: boolean }} s
+ *   fromMatthewCh?: any, backActive?: boolean, fromSearchIndex?: boolean }} s
  * @returns {boolean}
  */
-export function searchBackActive({ screen, fromSearch, fromSurprise, fromWtlb, fromMatthewCh, stackLength, backActive, fromSearchIndex }) {
-  if (!fromSearch || fromSurprise || !screen) return false;
-  // A live tap-through top pops first on every letter-shaped screen (study chapters too).
-  if (isLetterShaped(screen) && (stackLength || 0) > 0 && backActive) return false;
+export function searchBackActive({ screen, fromSearch, fromSurprise, fromWtlb, fromMatthewCh, backActive, fromSearchIndex }) {
+  if (!fromSearch || fromSurprise || backActive || !screen) return false;   // a live step of the way back goes first
   if (screen === 'bible-ch' || screen === 'matthew-ch') {
-    if (backActive) return false;                       // a live tap-through pill wins
     if (fromSearchIndex) return false;                  // picked from the hit's index: back to that index
     return !(screen === 'bible-ch' && fromWtlb);        // a WTLB {{nav}} hop returns to its entry
   }

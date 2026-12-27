@@ -43,11 +43,10 @@ function baseProps(overrides) {
   return {
     screen: 'home', bookId: null, genreId: null,
     fromSearch: false, fromStudies: false, fromMatthewCh: null, studyId: null, fromWtlb: null, fromSurprise: false,
-    journalEntryId: null, fromLetterRef: { current: [] },
+    journalEntryId: null,
     tapThroughBack: vi.fn(), backActive: false,
-    setScreen: vi.fn(), setBookId: vi.fn(), setChapterNum: vi.fn(), setLetterId: vi.fn(),
-    setStudyId: vi.fn(), setStudyChapterId: vi.fn(), setJournalEntryId: vi.fn(),
-    setFromLetterStack: vi.fn(), setFromSearch: vi.fn(), setFromStudies: vi.fn(),
+    setScreen: vi.fn(), setChapterNum: vi.fn(), setStudyChapterId: vi.fn(),
+    setFromSearch: vi.fn(), setFromStudies: vi.fn(),
     setFromWtlb: vi.fn(), setFromMatthewCh: vi.fn(), setFromSurprise: vi.fn(),
     setSurpriseAnchor: vi.fn(),
     cancelDwell: vi.fn(), goNavOrigin: vi.fn(), goHome: vi.fn(), goSearchOrigin: vi.fn(),
@@ -175,19 +174,18 @@ describe('useAndroidBack — UX3 index-screen origin + safe fallthrough', () => 
 });
 
 describe('useAndroidBack — "Back to …" pill parity on chapter tap-throughs', () => {
-  // Library/deep-link tap-throughs land on bible-ch / matthew-ch (NOT in
-  // LETTER_SCREEN_SET) and show the cross-screen back-pill. Hardware-back must
+  // Library/deep-link tap-throughs land on bible-ch / matthew-ch and show the
+  // cross-screen back-pill. Hardware-back must
   // match the pill: call tapThroughBack (the pill's own handler), not the
   // chapter-index route.
   // The gate is `backActive`, not `backHint` — a History-pushed entry is
   // `silent` (no pill) but is still a live back target, and back from a
   // History-entered chapter must still return to History.
-  const pillStack = [{ sourceScreen: 'notes-index', sourceLetterTitle: 'Notes' }];
 
   it('bible-ch with the pill showing pops the tap-through stack (not bible-idx)', () => {
     const props = baseProps({
       screen: 'bible-ch', bookId: 'genesis',
-      fromLetterRef: { current: pillStack }, backActive: true,
+      backActive: true,
     });
     renderHook(() => useAndroidBack(props));
     const res = window.handleAndroidBack();
@@ -200,7 +198,7 @@ describe('useAndroidBack — "Back to …" pill parity on chapter tap-throughs',
   it('matthew-ch with the pill showing pops the tap-through stack (not matthew-idx)', () => {
     const props = baseProps({
       screen: 'matthew-ch',
-      fromLetterRef: { current: pillStack }, backActive: true,
+      backActive: true,
     });
     renderHook(() => useAndroidBack(props));
     const res = window.handleAndroidBack();
@@ -222,7 +220,7 @@ describe('useAndroidBack — "Back to …" pill parity on chapter tap-throughs',
   it('bible-study-index with the pill showing pops the tap-through stack (not the Studies home)', () => {
     const props = baseProps({
       screen: 'bible-study-index', studyId: 'grace-and-law',
-      fromLetterRef: { current: [{ sourceScreen: 'audio-library-studies', sourceLetterTitle: 'Studies' }] }, backActive: true,
+      backActive: true,
     });
     renderHook(() => useAndroidBack(props));
     const res = window.handleAndroidBack();
@@ -233,7 +231,7 @@ describe('useAndroidBack — "Back to …" pill parity on chapter tap-throughs',
 
   it.each(['studies-home', 'blessed-index', 'vot-one-index'])('%s opened from the Matthew study, or by its name in Search, backs to where it was opened from', (screen) => {
     /** @type {any} */ (globalThis).COL_BY_INDEX_SC = new Map([['blessed-index', {}], ['vot-one-index', {}]]);
-    const props = baseProps({ screen, fromLetterRef: { current: [{ sourceScreen: 'matthew-ch', sourceLetterTitle: 'Matthew 5' }] }, backActive: true });
+    const props = baseProps({ screen, backActive: true });
     renderHook(() => useAndroidBack(props));
     expect(window.handleAndroidBack()).toBe('true');
     expect(props.tapThroughBack).toHaveBeenCalledTimes(1);
@@ -251,7 +249,7 @@ describe('useAndroidBack — "Back to …" pill parity on chapter tap-throughs',
   it('the pill wins over a stale fromSearch on bible-ch (pill is the user intent)', () => {
     const props = baseProps({
       screen: 'bible-ch', fromSearch: true,
-      fromLetterRef: { current: pillStack }, backActive: true,
+      backActive: true,
     });
     renderHook(() => useAndroidBack(props));
     window.handleAndroidBack();
@@ -336,52 +334,23 @@ describe('useAndroidBack — P1-12 History tap-through return path', () => {
   // History onSelect routes through navigateToLink, which pushes a
   // { sourceScreen: 'history' } entry onto the fromLetter stack. Back from
   // the destination must unwind it — the same machinery the Library index
-  // screens already use (step 3 for letters, step 3b for chapters).
-  it('back from a letter entered via History pops the stack and returns to history', () => {
-    const stack = [{ sourceScreen: 'history', sourceLetterTitle: 'History', sourceBookId: 'john', sourceChapterNum: 3 }];
-    const props = baseProps({ backActive: true, screen: 'vot-one-letter', fromLetterRef: { current: stack } });
+  // screens already use (what the pop restores: use-from-letter-stack.test.js).
+  it('back from a letter entered via History pops the stack, not to the letter\'s list', () => {
+    const props = baseProps({ backActive: true, screen: 'vot-one-letter' });
     renderHook(() => useAndroidBack(props));
-    const res = window.handleAndroidBack();
-    expect(res).toBe('true');
-    expect(props.setFromLetterStack).toHaveBeenCalled();
-    expect(props.setScreen).toHaveBeenCalledWith('history');
-  });
-
-  // journalEntryId is the 7th tracked field — step 3's source-restore must
-  // put it back, or a letter reached FROM a journal entry backs into the
-  // viewer with the wrong entry loaded.
-  it('step 3 restores a captured sourceJournalEntryId', () => {
-    const stack = [{ sourceScreen: 'journal-viewer', sourceJournalEntryId: 'e7' }];
-    const props = baseProps({ backActive: true, screen: 'vot-one-letter', fromLetterRef: { current: stack } });
-    renderHook(() => useAndroidBack(props));
-    window.handleAndroidBack();
-    expect(props.setJournalEntryId).toHaveBeenCalledWith('e7');
-    expect(props.setScreen).toHaveBeenCalledWith('journal-viewer');
+    expect(window.handleAndroidBack()).toBe('true');
+    expect(props.tapThroughBack).toHaveBeenCalledTimes(1);
+    expect(props.setScreen).not.toHaveBeenCalled();
   });
 
   // PR #70 review, found 1: Home > Continue reading (a silent entry the F5 detour rule keeps while the reader is
   // away) > Search > a hit > Back went to Home. An entry that is not live (backActive false) is not Back's to pop.
-  it('step 3 leaves a kept, not-live entry alone: Back from a search hit goes to the results', () => {
-    const stack = [{ sourceScreen: 'home', silent: true, destSnapshot: { screen: 'vot-one-letter', letterId: 'other' } }];
-    const props = baseProps({ screen: 'vot-one-letter', fromSearch: true, fromLetterRef: { current: stack }, backActive: false });
+  it('a kept, not-live entry is left alone: Back from a search hit goes to the results', () => {
+    const props = baseProps({ screen: 'vot-one-letter', fromSearch: true, backActive: false });
     renderHook(() => useAndroidBack(props));
     window.handleAndroidBack();
-    expect(props.setFromLetterStack).not.toHaveBeenCalled();
-    expect(props.setScreen).not.toHaveBeenCalledWith('home');
+    expect(props.tapThroughBack).not.toHaveBeenCalled();
     expect(props.setScreen).toHaveBeenCalledWith('search');
-  });
-
-  // share-fn on a Bible study (reading-flow hunt 2026-11-04): the footnote lives on the study
-  // chapter's page, so Back hands IT the footnote, not the letter the app last had open.
-  it('step 3 hands a Bible study chapter back its own footnote', () => {
-    /** @type {any} */ (window).navHandoff = { clear: vi.fn(), set: vi.fn() };
-    const stack = [{ sourceScreen: 'bible-study-chapter', sourceLetterId: 'keep-the-passover', sourceStudyId: 'grace-and-the-law', sourceStudyChapterId: 'grace-and-the-law-ch7', sourceFootnote: '8' }];
-    const props = baseProps({ screen: 'vot-one-letter', fromLetterRef: { current: stack }, backActive: true });
-    renderHook(() => useAndroidBack(props));
-    window.handleAndroidBack();
-    expect(window.navHandoff.set).toHaveBeenCalledWith('reopenFootnote', { page: 'grace-and-the-law-ch7', note: { num: '8' } });
-    expect(props.setStudyChapterId).toHaveBeenCalledWith('grace-and-the-law-ch7');
-    expect(props.setScreen).toHaveBeenCalledWith('bible-study-chapter');
   });
 
   // Phase 3: History entries are now `silent` (no pill), so backHint is null
@@ -389,7 +358,6 @@ describe('useAndroidBack — P1-12 History tap-through return path', () => {
   it('back from a chapter entered via History defers to the back-pill handler (tapThroughBack)', () => {
     const props = baseProps({
       screen: 'bible-ch', bookId: 'john',
-      fromLetterRef: { current: [{ sourceScreen: 'history', sourceLetterTitle: 'History', silent: true }] },
       backActive: true,
     });
     renderHook(() => useAndroidBack(props));
@@ -457,7 +425,7 @@ describe('useAndroidBack — history-push suppress flag (navigation-tabs-2)', ()
   // handleAndroidBack has several branches that consume the press (return
   // "true") without touching any of the 8 fields useHistorySync watches:
   // the modal-registry dismiss, the tabs-overview
-  // close, and window.__screenBack. Escape/popstate (W1.5(c)/(d)) arm suppressNextHistoryPush()
+  // close and window.__screenBack. Escape/popstate (W1.5(c)/(d)) arm suppressNextHistoryPush()
   // BEFORE calling handleAndroidBack, expecting useHistorySync's effect to
   // consume it — but that effect is gated on the nav-key dependency array,
   // so it never runs when the key doesn't move, and the flag strands onto
@@ -551,14 +519,10 @@ describe('useAndroidBack — Answers Only God Can Give', () => {
 
   it('a topic opened from a list unwinds to that list by the tap-through stack', () => {
     /** @type {any} */ (globalThis).LETTER_SCREEN_SET = new Set(['answers-entry']);
-    const props = baseProps({ backActive: true, // its top is live in the app (PR #70 review: step 3 pops only a live top)
-      screen: 'answers-entry',
-      fromLetterRef: { current: [{ sourceScreen: 'answers-group', sourceLetterId: '10' }] },
-    });
+    const props = baseProps({ backActive: true, screen: 'answers-entry' });
     renderHook(() => useAndroidBack(props));
     expect(window.handleAndroidBack()).toBe('true');
-    expect(props.setLetterId).toHaveBeenCalledWith('10');
-    expect(props.setScreen).toHaveBeenCalledWith('answers-group');
+    expect(props.tapThroughBack).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -581,34 +545,11 @@ describe('useAndroidBack — the dismiss-first gates', () => {
     expect(props.cancelDwell).toHaveBeenCalledTimes(1);
   });
 
-  it('the tap-through pop restores every captured source field', () => {
-    const props = baseProps({ backActive: true, // its top is live in the app (PR #70 review: step 3 pops only a live top)
-      screen: 'vot-letter',
-      fromLetterRef: { current: [
-        { sourceScreen: 'old', sourceLetterId: 'nope' },
-        { sourceScreen: 'bible-study-chapter', sourceBookId: 'b', sourceChapterNum: 3, sourceLetterId: null, sourceStudyId: 'st', sourceStudyChapterId: 'sc' },
-      ] },
-    });
-    renderHook(() => useAndroidBack(props));
-    expect(window.handleAndroidBack()).toBe('true');
-    // pops only the TOP entry
-    const updater = props.setFromLetterStack.mock.calls[0][0];
-    expect(updater([1, 2, 3])).toEqual([1, 2]);
-    expect(window.navHandoff.clear).toHaveBeenCalledWith('pendingHighlight');
-    expect(props.setBookId).toHaveBeenCalledWith('b');
-    expect(props.setChapterNum).toHaveBeenCalledWith(3);
-    expect(props.setLetterId).toHaveBeenCalledWith(null);
-    expect(props.setStudyId).toHaveBeenCalledWith('st');
-    expect(props.setStudyChapterId).toHaveBeenCalledWith('sc');
-    expect(props.setJournalEntryId).not.toHaveBeenCalled(); // not captured → untouched
-    expect(props.setScreen).toHaveBeenCalledWith('bible-study-chapter');
-  });
-
   it('a letter screen with an empty tap-through stack falls to the collection route', () => {
-    const props = baseProps({ screen: 'vot-one-letter', fromLetterRef: { current: [] } });
+    const props = baseProps({ screen: 'vot-one-letter' });
     renderHook(() => useAndroidBack(props));
     window.handleAndroidBack();
-    expect(props.setFromLetterStack).not.toHaveBeenCalled();
+    expect(props.tapThroughBack).not.toHaveBeenCalled();
     expect(props.setScreen).toHaveBeenCalledWith('vot-one-index');
   });
 });
@@ -1330,5 +1271,68 @@ describe('useAndroidBack + useHistorySync — W38 browser Back never runs out on
     expect(pushes).toBe(2); // one entry still left: nothing added, and the flag was consumed
     sync.rerender({ k: navKey('settings') });
     expect(pushes).toBe(3);
+  });
+
+  // A step of the way back that opens no page: a link to a verse further down the chapter. It had no entry of its own, so its
+  // Back used the page's; and the flag armed for a page that never moved took the next page's entry too. Opened on John 3,
+  // the app was gone at the second Back, with "Back to John" over the chapter.
+  describe('with the way back of the links', () => {
+    const at = (screen, over = {}) => ({ screen, bookId: null, chapterNum: null, letterId: null, studyId: null, studyChapterId: null, journalEntryId: null, ...over });
+    /** The three hooks as the app joins them, the place and the way back being the tab's. */
+    const app = (start, way = []) => renderHook(() => {
+      const [nav, go] = React.useState(start);
+      const [stack, setStack] = React.useState(way);
+      const set = (k) => (v) => go((n) => ({ ...n, [k]: v }));
+      const setters = { setScreen: set('screen'), setBookId: set('bookId'), setChapterNum: set('chapterNum'), setLetterId: set('letterId'), setStudyId: set('studyId'), setStudyChapterId: set('studyChapterId'), setJournalEntryId: set('journalEntryId') };
+      const links = useFromLetterStack({ tabField: (key) => (key === 'fromLetterStack' ? [stack, setStack] : [null, () => {}]), ...nav, ...setters });
+      useHistorySync({ ...nav, genreId: null, gardenPage: null, inPage: links.inPage });
+      useAndroidBack({ ...baseProps(), ...nav, ...links, ...setters });
+      return { nav, go: (to) => act(() => go(to)), links };
+    }).result;
+    const john3 = at('bible-ch', { bookId: 'john', chapterNum: 3 });
+    const inJohn3 = { sourceScreen: 'bible-ch', sourceBookId: 'john', sourceChapterNum: 3, sourceLetterTitle: 'John 3:2', destSnapshot: { screen: 'bible-ch', bookId: 'john', chapterNum: 3 } };
+
+    it('a link inside one page is a step of its own: its Back leaves the pages their entries', () => {
+      const r = app(at('home'));
+      r.current.go(at('bible-idx', { bookId: 'john' }));
+      r.current.go(john3);
+      expect(pushes).toBe(2);
+      act(() => r.current.links.pushFromLetter(inJohn3));
+      expect(pushes).toBe(3);
+      act(() => pop());
+      expect(r.current.links.backActive).toBe(false);
+      expect(r.current.nav).toEqual(john3);
+      act(() => pop());
+      expect(r.current.nav.screen).toBe('bible-idx');
+      expect(pushes, 'nothing was added on the way').toBe(3);
+      r.current.go(at('settings'));
+      expect(pushes, 'and the next page he opens has its entry').toBe(4);
+    });
+
+    it('opened again on that page, both Backs stay in the app', () => {
+      const r = app(john3, [inJohn3]);
+      expect(pushes).toBe(1);
+      act(() => pop());
+      expect(r.current.links.backActive).toBe(false);
+      expect(pushes, 'the page he is still on has an entry for its Back').toBe(2);
+      act(() => pop());
+      expect(r.current.nav.screen).toBe('bible-idx');
+    });
+
+    // The entry is part of what the browser is told (use-history-sync), so this is a page like any other. The flag was
+    // cleared for it all the same, and Back added an entry no touch had made: Chrome on a computer passes over those,
+    // so the next Back left the app.
+    it('from one journal entry back to the one it was opened from adds nothing', () => {
+      const r = app(at('journal-home'));
+      r.current.go(at('journal-viewer', { journalEntryId: 'a' }));
+      act(() => {
+        r.current.links.pushFromLetter({ sourceScreen: 'journal-viewer', sourceJournalEntryId: 'a', sourceLetterTitle: 'A', destSnapshot: { screen: 'journal-viewer', journalEntryId: 'b' } });
+        r.current.go(at('journal-viewer', { journalEntryId: 'b' }));
+      });
+      const before = pushes;
+      act(() => pop());
+      expect(r.current.nav.journalEntryId).toBe('a');
+      expect(pushes).toBe(before);
+    });
   });
 });
