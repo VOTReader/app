@@ -153,12 +153,6 @@ describe('writeValue / getValue', () => {
     expect(back.big.length).toBe(INLINE_MAX_CHARS * 2);
   });
 
-  it('extra writes ride the transaction that makes the value current', async () => {
-    await writeValue(db, 's', 'v', history(4000), { extraStores: ['meta'], inFinal: (tx) => tx.objectStore('meta').put(7, 'schema:s') });
-    expect(await read('schema:s', 'meta')).toBe(7);
-    expect(await read('v')).toEqual(history(4000));
-  });
-
   it('every readwrite transaction is committed explicitly when the host can', async () => {
     const proto = Object.getPrototypeOf(db.transaction('s', 'readonly'));
     if (typeof proto.commit !== 'function') return;                 // this IndexedDB has no commit(): auto-commit only

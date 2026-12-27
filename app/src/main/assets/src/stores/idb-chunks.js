@@ -265,16 +265,11 @@ async function sweep(db, storeName, k, gen) {
 }
 
 /**
- * Store `value` under `key` (header). `opts.extraStores` and `opts.inFinal`
- * add writes to the transaction that makes the value current (the schema
- * version a migration commits with its data). Resolves once committed.
+ * Store `value` under `key` (header). Resolves once committed.
  * @param {IDBDatabase} db @param {string} storeName @param {IDBValidKey} key @param {any} value
- * @param {{ extraStores?: string[], inFinal?: (tx: IDBTransaction) => void }} [opts]
  * @returns {Promise<void>}
  */
-export async function writeValue(db, storeName, key, value, opts) {
-  const stores = [storeName].concat((opts && opts.extraStores) || []);
-  const inFinal = (opts && opts.inFinal) || (() => {});
+export async function writeValue(db, storeName, key, value) {
   const p = typeof key === 'string' ? plan(value) : { text: null, inexact: false };
   const text = p.text;
   if (p.inexact && !_toldInexact.has(storeName + '/' + String(key))) {
@@ -282,10 +277,7 @@ export async function writeValue(db, storeName, key, value, opts) {
     try { DiagnosticLog.warn('store', storeName + '/' + String(key) + ' is too big to keep inline but is not plain JSON: stored whole'); } catch (_e) { /* logging never breaks a write */ }
   }
   if (text === null) {
-    await runTx(db, stores, (tx) => {
-      tx.objectStore(storeName).put(value, key);
-      inFinal(tx);
-    });
+    await runTx(db, [storeName], (tx) => { tx.objectStore(storeName).put(value, key); });
     if (typeof key === 'string') await sweep(db, storeName, key, null);
     return;
   }
@@ -304,15 +296,14 @@ export async function writeValue(db, storeName, key, value, opts) {
       });
     }
     const last = i;
-    /** This generation's last pieces, the key pointed at it. @param {IDBObjectStore} os @param {IDBTransaction} tx */
-    const finish = (os, tx) => {
+    /** This generation's last pieces, the key pointed at it. @param {IDBObjectStore} os */
+    const finish = (os) => {
       for (let j = last; j < n; j++) os.put(piece(j), chunkKey(k, gen, j));
       os.put({ [MARK]: 1, gen, n, len: text.length }, k);
-      inFinal(tx);
     };
-    await runTx(db, stores, (tx) => {
+    await runTx(db, [storeName], (tx) => {
       const os = tx.objectStore(storeName);
-      if (last === 0) { finish(os, tx); return false; }   // every piece is in this transaction
+      if (last === 0) { finish(os); return false; }   // every piece is in this transaction
       // Earlier transactions wrote the rest: point the key at this generation only if
       // they are all still there (another tab's write of this key would have swept them).
       // The check runs FIRST and every write follows it in one go, then the commit: no
@@ -320,7 +311,7 @@ export async function writeValue(db, storeName, key, value, opts) {
       const count = os.count(genPieces(k, gen));
       count.onsuccess = () => {
         if (count.result !== last) { try { tx.abort(); } catch (_e) { /* settling */ } return; }
-        finish(os, tx);
+        finish(os);
         commitNow(tx);
       };
       return true;

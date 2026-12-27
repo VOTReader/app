@@ -2149,10 +2149,9 @@ describe('export → wipe → import → reload round-trip (real stores + fake I
       await new Promise((r) => setTimeout(r, 50));
       expect(localStorage.getItem('vot-state'), 'no boot shim written back').toBeNull();
       // The writers that call the adapter directly (the rs23 refutation's MED finding: the
-      // Settings storage-size sample; also the audio snapshot, a migration commit).
+      // Settings storage-size sample; also the audio snapshot).
       await IDBAdapter.put('meta', 'user-data-samples', [{ d: '2026-09-24', b: 12345 }]);
       await IDBAdapter.delete('meta', 'audio-snapshot');
-      await IDBAdapter.commitMigration('vot-notes', {}, 2);
       expect((await indexedDB.databases()).some((d) => d.name === 'votreader'),
         'no writer recreated the wiped database').toBe(false);
       expect(await IDBAdapter.get('vot-state', 'v'), 'the wiped database stays empty').toBeUndefined();

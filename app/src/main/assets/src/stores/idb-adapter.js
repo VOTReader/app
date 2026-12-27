@@ -15,7 +15,6 @@
      IDBAdapter.put(storeName, key, value)      → Promise<void>
      IDBAdapter.delete(storeName, key)          → Promise<void>
      IDBAdapter.getAll(storeName)               → Promise<Record<string, any>>
-     IDBAdapter.commitMigration(store,data,ver) → Promise<void>  (W7.1b, atomic)
      IDBAdapter.setWriteFence(on)               → void  (v04-02: Clear All; via setStoreWriteFence)
      IDBAdapter.setHoldCheck(fn)                → void  (W8: another tab's change; writes refused while fn() is true)
      IDBAdapter.isQuotaError(err)               → boolean
@@ -184,9 +183,9 @@ export const IDBAdapter = (function () {
   /* v04-02 (2026-09-24, the rs23 refutation): Clear All's write fence, at the one door every
      'votreader' write goes through. CachedStore's fence skips a store's whole save; this one also
      stops the writers that call the adapter directly - the Settings storage-size sample, the audio
-     player's boot snapshot, a migration commit - any of which reopened the database Clear All had
-     just deleted, recreated every store and put its value back. While it is up, put / delete /
-     commitMigration resolve without opening anything. Raised and lowered only through
+     player's boot snapshot - any of which reopened the database Clear All had
+     just deleted, recreated every store and put its value back. While it is up, put and delete
+     resolve without opening anything. Raised and lowered only through
      CachedStore's setStoreWriteFence, so the two can never disagree. */
   let _writeFence = false;
 
@@ -542,41 +541,6 @@ export const IDBAdapter = (function () {
   }
 
   /**
-   * Atomically write a store's migrated data blob AND its new schema version
-   * in ONE transaction spanning the data store + the `meta` store. Either both
-   * commit or neither — so a crash mid-commit can never leave data advanced
-   * past its recorded version (which would re-run a non-idempotent migration
-   * on already-migrated data) nor the inverse (version advanced past stale
-   * data). The data blob lives under key 'v'; the version under meta key
-   * 'schema:<storeName>'. Used by CachedStore's versioned-migration framework
-   * (W7.1b).
-   *
-   * @param {StoreName} storeName
-   * @param {any} dataValue   the migrated data blob
-   * @param {number} version  the new schema version
-   * @returns {Promise<void>}
-   */
-  function commitMigration(storeName, dataValue, version) {
-    if (!STORE_SET.has(storeName)) {
-      return Promise.reject(new Error('Unknown IDB store: ' + storeName));
-    }
-    if (_writeFence) return Promise.resolve();   // v04-02: nothing reopens a wiped database
-    if (_held()) return Promise.reject(_fencedError());   // W8
-    return _queue(function () {
-      if (_blocked()) return Promise.reject(_fencedError());
-      return _live(function (db) {
-        if (_blocked()) throw _fencedError();
-        // The schema version rides the transaction that makes the data current:
-        // with a big value in pieces, the last of its transactions.
-        return writeValue(db, storeName, 'v', dataValue, {
-          extraStores: ['meta'],
-          inFinal: function (tx) { tx.objectStore('meta').put(version, 'schema:' + storeName); },
-        });
-      });
-    });
-  }
-
-  /**
    * True iff the error is IndexedDB's VersionError: the database on disk was
    * upgraded by a NEWER VOTReader (DB_VERSION is lower than its version), so this
    * build can never open it - retrying cannot help (v04-03). The open request's
@@ -636,7 +600,6 @@ export const IDBAdapter = (function () {
     put: put,
     delete: del,
     getAll: getAll,
-    commitMigration: commitMigration,
     setWriteFence: setWriteFence,
     setHoldCheck: setHoldCheck,
     isQuotaError: isQuotaError,
