@@ -2668,6 +2668,7 @@
     [data-ow] { cursor:pointer; }
     :is(.verse, [data-ow]):focus-visible { outline:2px solid var(--accent); outline-offset:3px; border-radius:8px; }
     .rd-quote, .jrn-passage-text, .note-row-anchor, .hlx-text { unicode-bidi:plaintext; text-align:start; }   /* Hebrew by itself stands on the right, as in its chapter */
+    .rd-quote:has(> [data-ow][lang="he"]:only-child), .jrn-passage-text:has(> [data-ow][lang="he"]:only-child), .note-row-anchor:has(> [data-ow][lang="he"]:only-child) { direction:rtl; }   /* Safari finds the word under a finger by this at a line's two ends */
     /* No reading font here has Greek, so its letters are the phone's: its stops and commas too, or they stand heavy beside them. The two sans fonts keep theirs. */
     html:not([style*="sans-serif"]) [lang="el"] { font-family:serif; }
     .ow-word[aria-checked="true"] { color:var(--accent); box-shadow:0 2px 0 var(--accent); }
