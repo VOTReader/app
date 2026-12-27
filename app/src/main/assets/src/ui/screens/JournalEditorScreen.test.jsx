@@ -235,10 +235,10 @@ describe('JournalEditorScreen — in a tab held from its start', () => {
   const entry = (...blocks) => ({ id: 'j_1', title: 'A', blocks, mood: null, created: 1, updated: 2 });
   const words = () => (JournalStore.get('j_1') || { blocks: [] }).blocks.map((b) => b.text);
   /** This tab loaded, with these entries on the disk. */
-  const load = async (list) => {
+  const load = async (list, gone) => {
     setRemoteWriteFence(false);
     await JournalStore.whenSaved();   // an earlier test's save
-    await IDBAdapter.put('vot-journal', 'v', { list });
+    await IDBAdapter.put('vot-journal', 'v', { list, gone });
     JournalStore._resetForTests();
     await JournalStore._hydrate();
   };
@@ -275,6 +275,159 @@ describe('JournalEditorScreen — in a tab held from its start', () => {
     await held(['a body, and more', 'a body'], [entry(part('b_1', 'a body, and there'))]);
     expect(words()).toEqual(['a body, and there']);
     expect(JournalStore.get('j_1').updated).toBe(2);
+  });
+
+  // The second refuter, 2026-12-27: the other tab's start puts the draft of the held one into the library. What was
+  // corrected in either after that stood there twice, and what was deleted in the other one came back.
+  describe('once the other tab\'s start has put its words into the library', () => {
+    let library, page;
+    const type = (value) => fireEvent.change(document.querySelector('.jrn-block-textarea'), { target: { value } });
+    const hide = () => act(async () => { window.dispatchEvent(new Event('pagehide')); await JournalStore.whenSaved(); });
+    const write = async (value) => { type(value); await hide(); };
+    const heard = () => act(async () => { window.dispatchEvent(new StorageEvent('storage', { key: 'vot-journal-draft', newValue: localStorage.getItem('vot-journal-draft') })); });
+    /** The entry stands open in the held tab. */
+    const open = async (list = [entry(part('b_1', 'a body'))]) => {
+      localStorage.clear();   // a page of its own
+      await load(list);
+      if (!list.length) JournalStore.add(entry(part('b_1', '')));   // begun there: on no disk
+      setRemoteWriteFence(true);
+      page = render(<JournalEditorScreen entryId="j_1" onBack={() => {}} />);
+      library = { list };
+    };
+    /** What `run` does in the other tab, whose journal is the library as it stands on the disk. */
+    const there = async (run) => {
+      const held = JournalStore, store = { isReady: () => true, _lastWrite: 1, whenSaved: async () => true, deletedAt: () => 0, cameIn: held.cameIn,
+        get: (id) => library.list.find((e) => e.id === id) || null,
+        add: (e) => { library.list = [...library.list, { ...e, updated: Date.now() }]; },
+        update: (id, words) => { library.list = library.list.map((e) => (e.id === id ? { ...e, ...words, updated: Date.now() } : e)); } };
+      const other = () => { globalThis.JournalStore = store; globalThis.isStoreWriteFenced = () => false; };
+      const here = () => { globalThis.JournalStore = held; globalThis.isStoreWriteFenced = isStoreWriteFenced; };
+      other();
+      try { await run({ other, here, store }); await act(async () => { await Promise.resolve(); }); } finally { here(); }
+      await heard();
+    };
+    const taken = (meanwhile) => there(async ({ other, here, store }) => {
+      let saved;
+      store.whenSaved = () => new Promise((res) => { saved = res; });
+      restoreJournalDrafts();
+      if (meanwhile) { here(); await meanwhile(); other(); }
+      await act(async () => { saved(true); });
+    });
+    const corrected = (from, to) => there(async ({ store }) => { store.update('j_1', { blocks: store.get('j_1').blocks.map((b) => ({ ...b, text: b.text.replace(from, to) })) }); });
+    const deleted = () => there(async () => { library = { list: [], gone: { j_1: Date.now() } }; localStorage.removeItem('vot-journal-draft'); });
+    /** The held tab is loaded again, as its banner asks. @returns the entry's words then */
+    const again = async () => {
+      await hide();
+      page.unmount();
+      await load(library.list, library.gone);
+      restoreJournalDrafts();
+      await JournalStore.whenSaved();
+      return words();
+    };
+
+    for (const [entryIs, list, was] of [['an entry of the library', undefined, 'a body, '], ['a new one', [], '']]) {
+      it(`${entryIs}: a word corrected in the held tab stands there once`, async () => {
+        await open(list);
+        await write(was + 'by the river');
+        await taken();
+        await write(was + 'by the sea');
+        expect(await again()).toEqual([was + 'by the sea']);
+      });
+
+      it(`${entryIs}: a word corrected in the other tab stands there once, and so does one written on in the held one`, async () => {
+        await open(list);
+        await write(was + 'by the river');
+        await taken();
+        await corrected('river', 'sea');
+        expect(await again()).toEqual([was + 'by the sea']);
+        await open(list);
+        await write(was + 'by the river');
+        await taken();
+        await corrected('by', 'near');
+        await write(was + 'by the river in May');
+        expect(await again()).toEqual([was + 'near the river in May']);
+      });
+
+      it(`${entryIs}: written on in the held tab while the other one saved it: corrected words stand there once`, async () => {
+        await open(list);
+        await write(was + 'by the rivver');
+        await taken(() => write(was + 'by the river, and'));
+        await write(was + 'by the river, and we sang');
+        expect(await again()).toEqual([was + 'by the river, and we sang']);
+      });
+
+      it(`${entryIs}: deleted in the other tab it stays deleted; written on in the held one after that, it is there`, async () => {
+        await open(list);
+        await write(was + 'by the river');
+        await taken();
+        await deleted();
+        expect(await again()).toEqual([]);
+        await open(list);
+        await write(was + 'by the river');
+        await taken();
+        await write(was + 'by the river, and more');   // and that the other tab did not show when it was deleted there
+        await deleted();
+        expect(await again()).toEqual([]);
+        await open(list);
+        await write(was + 'by the river');
+        await taken();
+        await deleted();
+        await new Promise((r) => { setTimeout(r, 5); });
+        await write(was + 'by the river, and more');
+        expect(await again()).toEqual([was + 'by the river, and more']);
+      });
+    }
+
+    it('the other tab writes in another entry then, which drops the draft of this one: a corrected word stands there once', async () => {
+      await open();
+      await write('a body, by the river');
+      await taken();
+      await there(async () => { localStorage.removeItem('vot-journal-draft'); });
+      await write('a body, by the sea');
+      expect(await again()).toEqual(['a body, by the sea']);
+    });
+
+    it('closed there with Done and opened again, a corrected word stands there once', async () => {
+      await open();
+      await write('a body, by the river');
+      page.unmount();
+      await taken();
+      page = render(<JournalEditorScreen entryId="j_1" onBack={() => {}} />);
+      await write('a body, by the sea');
+      expect(await again()).toEqual(['a body, by the sea']);
+    });
+
+    it('taken in before the hold began, and saved here since: it goes on from what was saved', async () => {
+      await open();
+      setRemoteWriteFence(false);
+      type('a body, by the river');
+      await act(async () => { await new Promise((r) => { setTimeout(r, 300); }); });   // in the draft, not saved yet
+      await taken();
+      await write('a body, by the river, and we sang');
+      library = { list: [entry(part('b_1', 'a body, by the river, and we sang'))] };
+      setRemoteWriteFence(true);
+      await write('a body, by the river, and we prayed');
+      expect(await again()).toEqual(['a body, by the river, and we prayed']);
+    });
+
+    it('a start whose save failed has put nothing in: every word of the held tab is there', async () => {
+      await open();
+      await write('a body, by the river');
+      await there(async ({ store }) => { const before = library; store.whenSaved = async () => false; restoreJournalDrafts(); library = before; });
+      library = { list: [entry(part('b_1', 'a body'))] };
+      await write('a body, by the river, and more');
+      expect(await again()).toEqual(['a body, by the river, and more']);
+    });
+
+    it('an entry changed in the other tab after the draft was written keeps both: that draft was not put in', async () => {
+      await open();
+      await write('a body, by the river');
+      library = { list: [{ ...entry(part('b_1', 'a body'), part('b_2', 'Written there.')), updated: Date.now() + 1000 }] };
+      await there(async () => { restoreJournalDrafts(); });
+      expect(library.list[0].blocks.map((b) => b.text)).toEqual(['a body', 'Written there.']);
+      library.list[0].updated = 3;
+      expect(await again()).toEqual(['a body, by the river', 'Written there.']);
+    });
   });
 
   it('new words there are joined to those written in the other tab', async () => {
