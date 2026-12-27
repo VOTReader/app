@@ -39,7 +39,7 @@ export function isGone(e) {
  * A page as a History row would hold it. null for a page in no order, and for one that is not to be read (the Garden's door).
  * @param {import('./reading-order.js').Place | null} place @returns {any}
  */
-function visitOf(place) {
+export function visitOf(place) {
   const shelf = sectionOf(place);
   if (!place || !shelf) return null;
   const { title } = placeName(place);

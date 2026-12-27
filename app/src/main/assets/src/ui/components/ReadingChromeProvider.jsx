@@ -19,13 +19,21 @@ import { clampLpm, clampEndDwell } from '../../hooks/use-autoscroll.js';
 import { usePlanReminders, usePlanKeeper } from '../../utils/plan-runs.js';
 import { tellShown } from '../../data/translations.js';
 import { OfflineEditions } from '../../utils/offline-editions.js';
+import { continueEntry, continueLabel } from '../screens/HomeScreen.jsx';
+import { visitOf } from '../../utils/next-visit.js';
+import { placeOfNav } from '../../utils/reading-order.js';
 
 // The dwell clamp moved next to clampLpm in the transport module (the pill's
 // own stepper needs it, and importing this file from there would be a cycle).
 // Re-exported here because this is the seam everything else already imports.
 export { clampEndDwell };
 
-export function ReadingChromeProvider({ screen, dotEnabled, onGo, dotPlace = null, settings, updateSetting, nav, children }) {
+/**
+ * @param {{ screen: string, history?: any[], lastRead?: () => any, onContinue?: (entry: any) => void, settings: any,
+ *   updateSetting?: (key: string, value: any) => void, nav?: any, children?: any }} props  lastRead: the page read last,
+ *   whatever the History keeps (use-reading-position-nav lastReadPlace); onContinue opens a row (utils/open-history-entry.js)
+ */
+export function ReadingChromeProvider({ screen, history = [], lastRead = () => null, onContinue = () => {}, settings, updateSetting, nav, children }) {
   const s = settings || {};
   // The translations he chose for his lists, for whatever is drawn under here (data/translations.js).
   tellShown(s.shownTranslations, s.translation, (ids) => { if (updateSetting) updateSetting('shownTranslations', ids); });
@@ -33,9 +41,12 @@ export function ReadingChromeProvider({ screen, dotEnabled, onGo, dotPlace = nul
     const t = setTimeout(OfflineEditions.tidyAtStart, 5000, s.shownTranslations);
     return () => clearTimeout(t);
   }, []);   // eslint-disable-line react-hooks/exhaustive-deps -- once, with the list the app opened on
-  // Deliberately un-memoized (carried over from app.jsx): goToLastRead reads
+  // The Continue button goes on with what every Continue does (HomeScreen); with History off, with the page read last.
+  const visits = !s.showReadingDot ? [] : s.historyEnabled !== false ? history : [visitOf(placeOfNav(lastRead()))];
+  const onward = continueEntry(visits), label = continueLabel(onward);
+  // Deliberately un-memoized (carried over from app.jsx): onContinue reads
   // live nav state from its closure, and the sole consumer is one tiny button.
-  const dotValue = { screen, enabled: !!dotEnabled, onGo, place: dotPlace };
+  const dotValue = { screen, enabled: !!label, name: label ? label.title : '', onGo: () => onContinue(onward) };
   const autoValue = React.useMemo(() => ({
     enabled: !!s.autoScroll,
     speedLpm: clampLpm(s.autoScrollLpm),

@@ -7,12 +7,13 @@
    build's preset, a stray string) can never reach the transport. */
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, cleanup } from '@testing-library/react';
+import { render, cleanup, fireEvent } from '@testing-library/react';
 import { ReadingChromeProvider, clampEndDwell } from './ReadingChromeProvider.jsx';
 import { AutoScrollContext } from './AutoScrollControl.jsx';
 import { OfflineEditions } from '../../utils/offline-editions.js';
 import { saveShown, shownTranslations, tellShown } from '../../data/translations.js';
 import { translationLines } from '../../../../../../../tools/translation-lines.js';
+import { ResumeReadingNavBtn } from './ResumeReadingNavBtn.jsx';
 
 let seen;
 const Probe = () => { seen = React.useContext(AutoScrollContext); return null; };
@@ -21,10 +22,51 @@ beforeEach(() => { seen = null; });
 afterEach(() => cleanup());
 
 const provide = (settings, updateSetting = () => {}) => render(
-  <ReadingChromeProvider screen="bible-ch" dotEnabled={false} onGo={() => {}} settings={settings} updateSetting={updateSetting}>
+  <ReadingChromeProvider screen="bible-ch" settings={settings} updateSetting={updateSetting}>
     <Probe />
   </ReadingChromeProvider>
 );
+
+// 2026-12-27: the button went by the page read last, the cards by the History. After a letter read to its end the card in
+// Volumes said "The Seventh Day" and the button over it "The Wide Path"; on a study's contents page it named that page itself.
+describe('the Continue button of the top bar goes on with what every Continue does', () => {
+  const wide = { type: 'letter', letterId: 'the-wide-path', letterTitle: 'The Wide Path', volumeScreen: 'vot-index' };
+  const mount = (/** @type {any} */ props) => render(
+    <ReadingChromeProvider screen="vot-index" settings={{ showReadingDot: true }} {...props}><ResumeReadingNavBtn /></ReadingChromeProvider>
+  ).container.querySelector('.reading-dot-nav');
+
+  it('names the page he is in, and opens its row', () => {
+    const onContinue = vi.fn();
+    const btn = mount({ history: [wide], onContinue });
+    expect(btn.getAttribute('aria-label')).toBe('Continue reading: The Wide Path');
+    fireEvent.click(btn);
+    expect(onContinue).toHaveBeenCalledWith(wide);
+  });
+
+  it('the page after it, once he has read it to its end', () => {
+    const onContinue = vi.fn();
+    const btn = mount({ history: [{ ...wide, done: true }], onContinue });
+    expect(btn.getAttribute('aria-label')).toBe('Continue reading: The Seventh Day');
+    fireEvent.click(btn);
+    expect(onContinue).toHaveBeenCalledWith(expect.objectContaining({ type: 'letter', letterId: 'the-seventh-day', volumeScreen: 'vot-index' }));
+  });
+
+  it('with History off, the page he read last', () => {
+    const onContinue = vi.fn();
+    const btn = mount({ settings: { showReadingDot: true, historyEnabled: false }, history: [wide], onContinue, lastRead: () => ({ screen: 'bible-ch', bookId: 'genesis', chapterNum: 3 }) });
+    expect(btn.getAttribute('aria-label')).toBe('Continue reading: Genesis 3');
+    fireEvent.click(btn);
+    expect(onContinue).toHaveBeenCalledWith(expect.objectContaining({ type: 'chapter', bookId: 'genesis', chapterNum: 3 }));
+  });
+
+  it('is not there with the switch off, or with nothing read', () => {
+    expect(mount({ settings: {}, history: [wide] })).toBeNull();
+    cleanup();
+    expect(mount({ history: [] })).toBeNull();
+    cleanup();
+    expect(mount({ settings: { showReadingDot: true, historyEnabled: false }, lastRead: () => null })).toBeNull();
+  });
+});
 
 describe('clampEndDwell', () => {
   it('accepts the whole slider range, including no pause at all', () => {
