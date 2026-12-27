@@ -267,7 +267,7 @@ describe('useReadTracker — frontier + pace plumbing', () => {
     vi.advanceTimersByTime(12000);         // both credit, and 100 words have had their time
     window.__readTrackerMeta = null;       // the view's cleanup ran first (review lock #6)
     h.unmount();
-    expect(recordProgress).toHaveBeenCalledWith('v1:test:item', 6, [0, 1], [50, 50, 50, 50, 50, 50]);
+    expect(recordProgress).toHaveBeenCalledWith('v1:test:item', 6, [0, 1], [50, 50, 50, 50, 50, 50], expect.any(Number));
   });
 
   it('excludes nested annotation chrome from frontier indices and word weights', () => {
@@ -282,7 +282,7 @@ describe('useReadTracker — frontier + pace plumbing', () => {
     const h = mount(root);
     vi.advanceTimersByTime(7000);
     h.unmount();
-    expect(recordProgress).toHaveBeenCalledWith('v1:test:item', 2, [0], [50, 50]);
+    expect(recordProgress).toHaveBeenCalledWith('v1:test:item', 2, [0], [50, 50], expect.any(Number));
   });
 
   it('A GLANCE at a short letter that stands whole on the screen keeps nothing; a while keeps what the while allows', () => {
@@ -296,7 +296,7 @@ describe('useReadTracker — frontier + pace plumbing', () => {
     h = mount(root);
     vi.advanceTimersByTime(7000);          // 60 words' time: the first paragraph
     h.unmount();
-    expect(recordProgress.mock.calls).toEqual([['v1:test:item', 3, [0], [50, 50, 50]]]);
+    expect(recordProgress.mock.lastCall).toEqual(['v1:test:item', 3, [0], [50, 50, 50], 6000]);   // its first second is the page settling
   });
 
   it('a letter marked as read by hand on this visit keeps no frontier on the way out; the next visit keeps its own', () => {
@@ -314,7 +314,7 @@ describe('useReadTracker — frontier + pace plumbing', () => {
     h = mount(root);
     vi.advanceTimersByTime(12000);
     h.unmount();
-    expect(recordProgress).toHaveBeenCalledWith('v1:test:item', 6, [0, 1], [50, 50, 50, 50, 50, 50]);
+    expect(recordProgress).toHaveBeenCalledWith('v1:test:item', 6, [0, 1], [50, 50, 50, 50, 50, 50], expect.any(Number));
   });
 
   it('a claim on another page (a recording heard to its end elsewhere) holds nothing back here', () => {
@@ -326,7 +326,7 @@ describe('useReadTracker — frontier + pace plumbing', () => {
     /** @type {any} */ (window).__readClaimed = 'v1:test:other';
     vi.advanceTimersByTime(12000);
     h.unmount();
-    expect(recordProgress).toHaveBeenCalledWith('v1:test:item', 6, [0, 1], [50, 50, 50, 50, 50, 50]);
+    expect(recordProgress).toHaveBeenCalledWith('v1:test:item', 6, [0, 1], [50, 50, 50, 50, 50, 50], expect.any(Number));
   });
 
   /* 2026-12-27: the app opened again on a letter he had read, or Back to it from a note, and a few seconds there: its
@@ -380,7 +380,7 @@ describe('useReadTracker — frontier + pace plumbing', () => {
   describe('a letter read in more than one sitting', () => {
     /** The store as far as the tracker uses it. */
     const store = (rec) => {
-      const kept = { getProgress: vi.fn(() => rec), recordPaceSample: vi.fn(), recordProgress: vi.fn((_key, b, c, words) => { rec = { b, c, tw: words.reduce((n, w) => n + w, 0) }; }) };
+      const kept = { getProgress: vi.fn(() => rec), recordPaceSample: vi.fn(), recordProgress: vi.fn((_key, b, c, words, ms) => { rec = { b, c, tw: words.reduce((n, w) => n + w, 0), ms }; }) };
       /** @type {any} */ (globalThis).ReadingStatsStore = kept;
       return kept;
     };
@@ -395,9 +395,9 @@ describe('useReadTracker — frontier + pace plumbing', () => {
     it('counts as read when the rest of it is read another day, and only that day\'s words say how fast', () => {
       const kept = store(null);
       root = buildContent(10, 100);
-      sit(0, 6, 90000);
+      sit(0, 6, 61000);
       expect(complete).not.toHaveBeenCalled();
-      sit(6, 9, 28000);                       // 300 words more: nine tenths, but not their time yet
+      sit(6, 9, 28000);                       // 300 words more: nine tenths, but not the time of 1,000 yet
       expect(complete).not.toHaveBeenCalled();
       sit(8, 10, 45000);
       expect(complete).toHaveBeenCalledTimes(1);
@@ -408,11 +408,11 @@ describe('useReadTracker — frontier + pace plumbing', () => {
     it('a record made of whole blocks (kept until 2026-12-27) goes on counting; one of other words does not', () => {
       store({ b: 10, c: [0, 1, 2, 3, 4, 5], tw: 1000 });
       root = buildContent(10, 100);
-      sit(6, 10, 60000);
+      sit(6, 10, 102000);
       expect(complete).toHaveBeenCalledTimes(1);
       complete.mockClear();
       store({ b: 10, c: [0, 1, 2, 3, 4, 5], tw: 970 });   // the same verses in another translation
-      sit(6, 10, 60000);
+      sit(6, 10, 102000);
       expect(complete).not.toHaveBeenCalled();
     });
 
@@ -422,7 +422,7 @@ describe('useReadTracker — frontier + pace plumbing', () => {
       root = buildContent(0, 0);
       [30, 70, 90].forEach((words, i) => root.appendChild(makePara('bible:exodus:3:' + (i + 1), words)));
       sit(0, 2, 30000);
-      expect(kept.recordProgress).toHaveBeenLastCalledWith('v1:test:item', 3, [0, 1], [30, 70, 90]);
+      expect(kept.recordProgress).toHaveBeenLastCalledWith('v1:test:item', 3, [0, 1], [30, 70, 90], expect.any(Number));
     });
   });
 
@@ -525,6 +525,35 @@ describe('useReadTracker — a page read in two goes (2026-12-27)', () => {
     expect(complete).toHaveBeenCalledTimes(1);
   });
 
+  /* Until 25 December all that stood on the screen was kept, however short the look: such a letter was marked as read eight
+     seconds after it was opened again (2026-12-27). */
+  it('a look an older version kept of it, all of it and no word of the time, is no reading; the time it gets from now on adds up', () => {
+    realStats.recordProgress(KEY, 6, [0, 1, 2, 3, 4, 5], [50, 50, 50, 50, 50, 50]);
+    visit([4, 5], 25);
+    expect(complete).not.toHaveBeenCalled();
+    visit([4, 5], 6);
+    expect(complete).toHaveBeenCalledTimes(1);
+  });
+
+  it('what a visit keeps of itself is not an earlier one: its time is counted once', () => {
+    visit([0, 1, 2, 3, 4, 5], 27);
+    expect(complete).not.toHaveBeenCalled();
+    expect(kept()).toEqual([0, 1, 2, 3, 4]);
+    expect(realStats.getProgress(KEY).ms).toBe(27000);
+  });
+
+  it('put away by the phone and never brought back, it has kept what was read', () => {
+    paras(root).slice(3).forEach(hide);
+    const h = mount(root);
+    vi.advanceTimersByTime(20000);
+    Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'hidden' });
+    document.dispatchEvent(new Event('visibilitychange'));
+    const had = realStats.getProgress(KEY);
+    delete /** @type {any} */ (document).visibilityState;
+    h.unmount();
+    expect(had).toMatchObject({ c: [0, 1, 2], ms: 19000 });
+  });
+
   it('a record that comes after the page (a slow phone) still counts', () => {
     visit([0, 1, 2], 20);
     const late = realStats.getProgress(KEY);
@@ -533,7 +562,7 @@ describe('useReadTracker — a page read in two goes (2026-12-27)', () => {
     [3, 4, 5].forEach((i) => show(paras(root)[i]));
     const h = mount(root);
     vi.advanceTimersByTime(4000);
-    realStats.recordProgress(KEY, late.b, late.c, [50, 50, 50, 50, 50, 50]);
+    realStats.recordProgress(KEY, late.b, late.c, [50, 50, 50, 50, 50, 50], late.ms);
     vi.advanceTimersByTime(13000);
     expect(complete).toHaveBeenCalledTimes(1);
     h.unmount();

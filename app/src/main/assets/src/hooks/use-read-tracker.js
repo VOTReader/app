@@ -25,7 +25,7 @@
         a segment credits nothing. Content that fits the viewport starts
         at 100% coverage by itself — exactly right; time alone gates it.
         What an earlier sitting read of the same text counts with this
-        one (its record, below), and needs no second time.
+        one, and so does the time it took (its record, below).
      2. ACTIVE TIME — visibility-honest wall time on the screen. The
         sweep only accrues while the document is visible, and a tick
         delta is capped so a throttled background timer can't bank hours.
@@ -76,7 +76,7 @@
    ReadingStatsStore.recordProgress under window.__readTrackerMeta.key
    (set by useMarkAsRead; snapshotted locally so cleanup ordering can't
    lose the final flush), as many as the active time allows at the same
-   600 wpm. That data feeds the reading record (and, later,
+   600 wpm, with the time they took. That data feeds the reading record (and, later,
    the held per-letter skim indicator), and a later sitting begins with
    it. It does NOT move the viewport:
    resume is use-scroll-memory's saved position, full stop — the
@@ -110,6 +110,9 @@ var TALL_FILL_RATIO = 0.6;
 var READ = -1;
 var EARLIER = -2;
 
+/** The least time so many words take. @param {number} words */
+var leastMs = (words) => Math.min(Math.max(words * MS_PER_WORD, REQUIRED_FLOOR_MS), REQUIRED_CAP_MS);
+
 /** @typedef {{ words: number, since: number }} Piece  since: when it came on the screen, 0 while it is not on it; then READ or EARLIER */
 
 /** Ask the reading record: a bare global, typeof-guarded (cluster-B idiom). @param {string} what @param {...any} args */
@@ -138,6 +141,8 @@ export function useReadTracker(scrollRef, inert, placeKey) {
     var totalWords = 0;       // sum over every key ever seen this visit
     var creditedWords = 0;
     var earlierWords = 0;     // of those, the ones an earlier sitting read
+    var earlierMs = 0;        // ... and the time it had for them
+    var keptMs = 0;           // the time the record was last kept with
     var completedFired = false;
     var activeMs = 0;
     var lastTick = /** @type {number | null} */ (null);
@@ -184,9 +189,6 @@ export function useReadTracker(scrollRef, inert, placeKey) {
       return out;
     };
 
-    /** The time this visit's own words take at the reading ceiling. */
-    var requiredMs = () => Math.min(Math.max((totalWords - earlierWords) * MS_PER_WORD, REQUIRED_FLOOR_MS), REQUIRED_CAP_MS);
-
     var flushProgress = (force) => {
       // Marked as read by hand, or heard to its end, on this visit (useReadProgress): the visit's frontier is not written
       // over that. It was, on the way out, and the contents page said "48% read" of a letter just marked as read.
@@ -198,12 +200,13 @@ export function useReadTracker(scrollRef, inert, placeKey) {
       // look at it was kept as all of it read (Home then went on with the letter after it).
       var room = activeMs / MS_PER_WORD;
       var credited = pieces.flatMap((p, i) => (p.since === EARLIER || (p.since === READ && (room -= p.words) >= 0) ? [i] : []));
-      if (credited.length === reportedCount) return;
+      if (credited.length === reportedCount && !(force && credited.length)) return;   // left, it keeps the time at least
       var now = Date.now();
       if (!force && now - lastReportAt < PROGRESS_REPORT_MS) return;
       lastReportAt = now;
       reportedCount = credited.length;
-      _record('recordProgress', trackKeySnapshot, pieces.length, credited, pieces.map((p) => p.words));
+      keptMs = Math.round(earlierMs + activeMs);
+      _record('recordProgress', trackKeySnapshot, pieces.length, credited, pieces.map((p) => p.words), keptMs);
     };
 
     /** It counts from now on. @param {Piece} p @param {number} as READ or EARLIER */
@@ -222,6 +225,8 @@ export function useReadTracker(scrollRef, inert, placeKey) {
       var units = rec.b === pieces.length ? pieces.map((p) => [p]) : rec.b === cands.length ? cands.map((b) => byKey.get(b.key) || []) : null;
       if (!units) return;
       resumed = true;
+      // Until 25 December all that stood on the screen was kept, however short the look: a record without a time has none.
+      if (rec.ms > keptMs) earlierMs = rec.ms;
       units.forEach((own, i) => { if (rec.c.includes(i)) own.forEach((p) => { if (p.since >= 0) credit(p, EARLIER); }); });
     };
 
@@ -325,9 +330,10 @@ export function useReadTracker(scrollRef, inert, placeKey) {
       }
 
       var coverage = creditedWords / totalWords;
-      if (!completedFired && coverage >= COVERAGE_REQUIRED && activeMs >= requiredMs()) {
+      var ms = earlierMs + activeMs;
+      if (!completedFired && coverage >= COVERAGE_REQUIRED && ms >= leastMs(totalWords)) {
         completedFired = true;
-        try { window.__onReadingComplete({ words: totalWords, activeMs: Math.round(activeMs), coverage }); }
+        try { window.__onReadingComplete({ words: totalWords, activeMs: Math.round(ms), coverage }); }
         catch (e) { console.warn('read completion handler failed', e); }
         _record('clearProgress', trackKeySnapshot);   // with Mark as read off too, where only a plan hears of it
       }
@@ -335,8 +341,9 @@ export function useReadTracker(scrollRef, inert, placeKey) {
     };
 
     var interval = setInterval(sweep, SWEEP_MS);
-    // Backgrounding pauses the active clock; returning restarts it cleanly.
-    var onVis = () => { if (document.visibilityState === 'hidden') lastTick = null; };
+    // Backgrounding pauses the active clock; returning restarts it cleanly. A phone may never bring the page back: what was
+    // read is kept.
+    var onVis = () => { if (document.visibilityState === 'hidden') { lastTick = null; flushProgress(true); } };
     document.addEventListener('visibilitychange', onVis);
 
     return () => {
@@ -351,7 +358,8 @@ export function useReadTracker(scrollRef, inert, placeKey) {
       // A COMPLETED read reports its true end-of-visit pace here — see the
       // header's pace-sampling note.
       if (completedFired) {
-        _record('recordPaceSample', { words: totalWords - earlierWords, activeMs: Math.round(activeMs), requiredMs: requiredMs() });
+        var own = totalWords - earlierWords;
+        _record('recordPaceSample', { words: own, activeMs: Math.round(activeMs), requiredMs: leastMs(own) });
       }
     };
     // placeKey identifies the VISIT: navigation to another chapter remounts

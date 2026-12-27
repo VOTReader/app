@@ -230,6 +230,18 @@ describe('progress frontiers', () => {
     });
   });
 
+  it('keeps the time they took, through a backup too, and makes none up for a record without it', () => {
+    ReadingStatsStore.recordProgress('timed', 2, [0], [10, 10], 5000);
+    ReadingStatsStore.recordProgress('older', 2, [0], [10, 10]);
+    ReadingStatsStore.replaceAll(JSON.parse(JSON.stringify(ReadingStatsStore.get())));
+    expect(ReadingStatsStore.getProgress('timed').ms).toBe(5000);
+    expect(ReadingStatsStore.getProgress('older')).not.toHaveProperty('ms');
+    ReadingStatsStore.recordProgress('timed', 2, [1], [10, 10], 1000);   // written before the record had come: no time is lost
+    expect(ReadingStatsStore.getProgress('timed').ms).toBe(5000);
+    ReadingStatsStore.recordProgress('timed', 3, [1], [10, 10, 10], 1000);
+    expect(ReadingStatsStore.getProgress('timed').ms, 'another text: its own').toBe(1000);
+  });
+
   it('clears frontiers by precise prefix without touching the lifetime ledger', () => {
     ReadingStatsStore.recordCompletion({ key: 'done', words: 500, activeMs: 60000 });
     ReadingStatsStore.recordProgress('v1:matthew:1', 3, [0]);
