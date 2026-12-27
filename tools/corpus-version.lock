@@ -1,13 +1,13 @@
 {
   "version": "c92",
-  "hash": "62fd4903a76752fe",
+  "hash": "d8f45382bd879015",
   "files": {
     "dist/bundle-a-bible.js": "2594d7ba93b9f837",
     "dist/bundle-a-matthew.js": "4f43a45255814e7e",
     "dist/bundle-a-vot.js": "d3cf74fd2c2efbe5",
     "src/data/answers-meta.js": "9b605f86a0cc4c90",
     "src/data/answers.js": "b8c39a706612eac8",
-    "src/data/audio-lengths.js": "b121ebc0c581b12a",
+    "src/data/audio-lengths.js": "747c34fbb80395f3",
     "src/data/audio-sync-sections.js": "af78a66ede124760",
     "src/data/audio-sync.js": "918f4ba86b053467",
     "src/data/bible-asv.js": "cc7a4c8b406e7527",
@@ -17,6 +17,7 @@
     "src/data/bible-hnv.js": "9760955d6f6cd5ac",
     "src/data/bible-kjv.js": "f138a1ab07e2da9a",
     "src/data/bible-lsv.js": "64008d435d76b4ce",
+    "src/data/bible-lxx.js": "d8a907951fad6459",
     "src/data/bible-net.js": "8190a6efd269dcf3",
     "src/data/bible-orig.js": "e8fa3cc5bcb4d1f0",
     "src/data/bible-rkjv.js": "8aff1bbb50beaee6",
@@ -157,7 +158,6 @@
     "fonts/reading/spectral-latin-400-normal.woff2": "7c683b1f910d159f",
     "fonts/reading/spectral-latin-600-normal.woff2": "a07d6ee59b6000b0",
     "fonts/reading/vollkorn-latin-wght-italic.woff2": "9994058df2f712d8",
-    "fonts/reading/vollkorn-latin-wght-normal.woff2": "40a805a97fee6022",
-    "src/data/bible-lxx.js": "d8a907951fad6459"
+    "fonts/reading/vollkorn-latin-wght-normal.woff2": "40a805a97fee6022"
   }
 }
