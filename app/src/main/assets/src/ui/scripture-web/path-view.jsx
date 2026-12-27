@@ -139,7 +139,7 @@ export function PathPill({ journey, put, onPut, onPath }) {
 export function pathText(g, tree, translation, action) {
   return tree.rows.map((/** @type {any} */ r) => r.stop).filter((/** @type {any} */ s) => s.open || s.via).map((/** @type {any} */ s) => {
     if (!isVerseStop(s) || !(s.verse >= 0 && s.verse < g.total)) return stopName(s);
-    const words = passageText(g, s.verse, endOf(s), translation);
+    const words = passageText(g, s.verse, endOf(s), translation, true);
     const src = passageSourceFor([s.verse, endOf(s)].map((v) => verseEndpoint(refOfVerse(g, v)).key));
     if (src && translation === 'orig') src.translation = 'NKJV';   // whose words these are (panel-model.js verseText)
     return src ? namedPassage(src, action, [words]) : stopName(s) + '\n' + words;

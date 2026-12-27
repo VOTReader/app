@@ -19,6 +19,8 @@ import { resolve, dirname } from 'node:path';
 import { decodeGraph } from './decode.js';
 import { nearbyThreads, threadsTouching, threadsKept, chapterRange } from './pick.js';
 import { windowCorpus, endpointFor, letterKeyOf } from './vot-citations.js';
+import { rowOf } from './ref-parse.js';
+import { translateVerse } from '../../data/translations.js';
 import * as pm from './panel-model.js';
 import * as ds from './describe.js';
 import { verseToX, fitPPV, maxZoomFor, END_GUTTER } from './geometry.js';
@@ -314,6 +316,19 @@ describe('shared pieces', () => {
     expect(pm.verseText(ref, 'nkjv')).toBe('TEXT john 3:16');
     globalThis.translateVerse = () => 'οὕτως γὰρ ἠγάπησεν';
     expect(pm.verseText(ref, 'orig'), 'beside the Hebrew and Greek the web stays in English').toBe('TEXT john 3:16');
+  });
+
+  it('a verse his Bible leaves out says whose words it has, on the card and in Go to; what is sent has the words alone', () => {
+    globalThis.translateVerse = translateVerse;
+    globalThis.BIBLE_BSB = { mark: { 9: [43, 45].map((n) => ({ n, text: 'BSB ' + n })) } };
+    const at = vid('mark', 9, 43);
+    try {
+      expect(pm.passageText(g, at + 1, undefined, 'bsb')).toBe('(NKJV) TEXT mark 9:44');
+      expect(pm.passageText(g, at, at + 2, 'bsb')).toBe('43 BSB 43 44 (NKJV) TEXT mark 9:44 45 BSB 45');
+      expect(rowOf(g, { kind: 'verse', lo: at + 1, hi: at + 1, label: 'Mark 9:44' }, 'bsb').text).toBe('(NKJV) TEXT mark 9:44');
+      expect(pm.passageText(g, at, at + 2, 'bsb', true)).toBe('43 BSB 43 44 TEXT mark 9:44 45 BSB 45');
+      expect(pm.passageText(g, at + 1), 'no Bible chosen').toBe('TEXT mark 9:44');
+    } finally { delete globalThis.BIBLE_BSB; }
   });
 });
 

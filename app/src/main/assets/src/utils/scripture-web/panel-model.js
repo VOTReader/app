@@ -24,6 +24,7 @@ import { clampCamera, fitPPV, verseToX } from './geometry.js';
 import { citationsForVerse, letterCiteSites, letterKeyOf, endpointFor } from './vot-citations.js';
 import { verseEndpoint, rangeLabel, endpointLabel } from './places.js';
 import { psalmName } from '../chapter-name.js';
+import { isLentVerse } from '../../data/translations.js';
 
 /**
  * One verse's text in the reader's translation, or '' until the Bible corpus has landed (the
@@ -46,17 +47,17 @@ export function verseText(ref, translation) {
 }
 
 /**
- * A passage in full: a verse's own words, or each verse of a range ("16 For God so loved ... 17 For
- * God did not send ...").
+ * A passage in full, as the web shows it: a verse's own words, or each verse of a range ("16 For God so loved ... 17 For
+ * God did not send ..."); one his Bible leaves out says whose they are ("44 (NKJV) where Their worm ...").
  * @param {any} g @param {number} verse @param {number} [verseEnd] @param {string} [translation]
+ * @param {boolean} [bare]  without that, for what names them itself
  */
-export function passageText(g, verse, verseEnd, translation) {
+export function passageText(g, verse, verseEnd, translation, bare) {
   const last = Math.min(g.total - 1, Number(verseEnd) > verse ? Number(verseEnd) : verse);
-  if (last === verse) return verseText(refOfVerse(g, verse), translation);
   const parts = [];
   for (let v = verse; v <= last; v++) {
     const r = refOfVerse(g, v), text = verseText(r, translation);
-    if (text) parts.push(r.verse + ' ' + text);
+    if (text) parts.push((last > verse ? r.verse + ' ' : '') + (translation && !bare && isLentVerse(r.bookId, r.chapter, r.verse, translation) ? '(NKJV) ' : '') + text);
   }
   return parts.join(' ');
 }
