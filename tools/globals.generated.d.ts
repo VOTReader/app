@@ -8,7 +8,7 @@
 // known bare-name global as `any`, and on Window every property the
 // page, the Kotlin host or a tool sets. NOT proper types — that's a
 // separate project.
-// Total: 480 distinct identifiers.
+// Total: 479 distinct identifiers.
 
 // Cross-bundle bare-name globals — `any` by design, except React and
 // ReactDOM, typed from @types/react 18 (TYPED_GLOBALS in the generator).
@@ -130,7 +130,6 @@ declare const IDBAdapter: any;
 declare const InlineEcho: any;
 declare const InlineNotes: any;
 declare const IosPwaWelcomeCard: any;
-declare const JRN_MARKS: any;
 declare const JournalAudioBlock: any;
 declare const JournalBlockView: any;
 declare const JournalCardMenu: any;
@@ -570,7 +569,6 @@ interface Window {
   InlineEcho: any;
   InlineNotes: any;
   IosPwaWelcomeCard: any;
-  JRN_MARKS: any;
   JournalAudioBlock: any;
   JournalBlockView: any;
   JournalCardMenu: any;
