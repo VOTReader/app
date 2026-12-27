@@ -96,6 +96,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { AudioPlayer } from '../utils/audio-player.js';
+import { isSongKey } from '../utils/audio-track.js';
 import { watchShareSheet } from '../utils/copy-share.js';
 import { listensFrom } from '../utils/listen-from.js';
 import { turnPage } from '../utils/page-turn.js';
@@ -810,8 +811,8 @@ export function useAutoScroll(scrollRef, viewRef, opts) {
       // What is being read aloud, or null: the first of what is queued, which stays while one recording follows another, and
       // the place he last sent it to. A song moves no page.
       voice: () => {
-        const { status, queue, sourceMode } = AudioPlayer.getState();
-        return (status === 'playing' || status === 'loading') && sourceMode !== 'songs' ? listensFrom + queue[0].url : null;
+        const { status, queue, qi } = AudioPlayer.getState();
+        return (status === 'playing' || status === 'loading') && !isSongKey(queue[qi].key) ? listensFrom + queue[0].url : null;
       },
       lifted: pageLifted,
       reducedMotion: () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches,
