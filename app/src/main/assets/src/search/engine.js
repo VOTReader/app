@@ -2980,9 +2980,10 @@ async function searchWords(query, options) {
   };
 
   /* A TEXT HOLDING ONLY THE SMALL WORDS ANSWERS NOTHING (2026-12-23): "rapture of the church" listed 1,726, most of them
-     for "of the". Kept: the typed words in a row or nearly, and a topic's own verses (worth.js), which need hold none. */
+     for "of the", and "the nephilim", a word in none, 373 letters for "the". Kept: the typed words in a row or nearly, a
+     word in none by its other forms ("yahusha"), and a topic's own verses (worth.js), which need hold none. */
   const { termMask, kjvMask, saidIn, runAt, nearOf } = ctx;
-  const told = contentBits(units) & (saidIn.scriptures | saidIn.volumes);
+  const content = contentBits(units), told = content & (saidIn.scriptures | saidIn.volumes) || content;
   const small = (/** @type {string} */ id) => !!told && id in termMask && !((termMask[id] | (kjvMask[id] || 0)) & told) && !(id in runAt) && !((nearOf[id] || 0) >= NEAR_PHRASE_MIN);
 
   let h = 0;
