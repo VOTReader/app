@@ -162,8 +162,8 @@ export var JournalHelpers = (function() {
     // No prose blocks: the first embed's own name, for this is also the title of an entry without one
     for (var j = 0; j < blocks.length; j++) {
       var b2 = blocks[j];
-      if (b2.type === 'image') return 'Photo';   // intuit-fix #70: photo and voice note, everywhere
-      if (b2.type === 'audio') return 'Voice note';
+      // By its caption, drawn as typed, or as what it is (intuit-fix #70: photo and voice note, everywhere)
+      if (b2.type === 'image' || b2.type === 'audio') return cutAtWord((b2.caption || '').replace(/\s+/g, ' ').trim(), maxLen) || (b2.type === 'image' ? 'Photo' : 'Voice note');
       if (b2.type === 'letter-card') {
         var card = resolveLetterCard(b2.volKey, b2.letterId);
         return (card && card.title) || 'Letter';
