@@ -244,6 +244,24 @@ describe('SelectionToolbar — words chosen behind an open sheet', () => {
   it('raise it beside the computer\'s player', async () => { expect(await chosen({ el: sheet('audio-manager-sheet') })).toBe(true); });
 });
 
+/* 2026-12-27: pressed on the chosen words and dragged, the browser takes the words along and tells no lift: the sheet had gone
+   down for the press and never came back, the words gray, and Escape then left the page. */
+describe('SelectionToolbar — the chosen words dragged with the mouse', () => {
+  it('brings the sheet back as they are let go', async () => {
+    const c = readingContainer('bible:test:1:1', 'The Revelation of the Lord');
+    mount();
+    stubSelection(rangeOver(c, 0, 14));
+    const up = () => !!document.querySelector('.sel-color-btn');
+    act(() => { fire(c, 'pointerdown', { clientX: 5, clientY: 5 }); });
+    await act(async () => { fire(c, 'pointerup', { clientX: 80, clientY: 5 }); await vi.advanceTimersByTimeAsync(250); });
+    expect(up()).toBe(true);
+    act(() => { fire(c, 'pointerdown', { clientX: 40, clientY: 5 }); fire(c, 'dragstart', { clientX: 44, clientY: 5 }); fire(c, 'pointercancel', {}); });
+    expect(up()).toBe(false);
+    await act(async () => { fire(c, 'dragend', { clientX: 200, clientY: 40 }); await vi.advanceTimersByTimeAsync(250); });
+    expect(up()).toBe(true);
+  });
+});
+
 /* 2026-12-27: the words of a note chosen with a drag that ended beside its sheet asked "Discard this note?". */
 describe('SelectionToolbar — a drag that began in an open sheet', () => {
   it('is no tap beside it; a tap beside it still is, and so is one after it', () => {

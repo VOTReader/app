@@ -1331,9 +1331,10 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
       e.preventDefault();
     };
 
+    // A mouse pressed on words already chosen drags them (the browser's own, into another window), and no lift is told: its end is the lift.
     const heard = Object.entries(/** @type {Record<string, any>} */ ({
       selectionchange: onSelectionChange, pointerdown: onPointerDown, pointerup: onPointerUp, touchend: onPointerUp, touchcancel: onTouchCancel,
-      click: onClick, contextmenu: onContextMenu, copy: onCopy, [FULLSCREEN_GESTURE_EVENT]: onFullscreenGesture,
+      click: onClick, contextmenu: onContextMenu, copy: onCopy, dragend: onPointerUp, [FULLSCREEN_GESTURE_EVENT]: onFullscreenGesture,
     }));
     heard.forEach(([type, on]) => document.addEventListener(type, on));
     window.addEventListener('click', onSpentClick, true);   // first of all: before any sheet's own listener
