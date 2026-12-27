@@ -156,7 +156,7 @@ export function useGoTo(web) {
   const buttonRef = React.useRef(null);
   const openerRef = React.useRef(null);
   const edgeKeyRef = React.useRef('|');
-  const stepRef = React.useRef({ verse: -1, all: /** @type {number[]} */ ([]) });
+  const stepRef = React.useRef({ verse: -1, end: -1, all: /** @type {number[]} */ ([]) });
   const startedRef = React.useRef(false);
 
   const say = React.useCallback((s) => { if (typeof setAnnounce === 'function') setAnnounce(s); }, [setAnnounce]);
@@ -344,36 +344,37 @@ export function useGoTo(web) {
     return !!openPanel(Object.assign({ mode: 'connection' }, threadFocus(graph, best)));
   }, [graph, live, camRef, viewRef, mode, centreVerse, density, say, openPanel]);
 
-  /** [ and ]: the next or the previous line at the chosen verse (a verse open, or the end of the
-   * chosen line nearer the centre, or else the centre verse), the strongest first. */
+  /** [ and ]: the next or the previous line of the open card (a verse, a passage, a chapter), or at the
+   * end of the chosen line nearer the centre, or else at the centre verse, the strongest first. */
   const step = React.useCallback((dir) => {
     if (!graph || !live || !camRef.current || !viewRef.current.W || mode === 'personal') return false;
     const f = focusRef.current;
     const s = stepRef.current;
-    let verse;
+    const stands = f.scene === 'verse' && typeof openRow === 'function';
+    let verse, end;
     const chosen = f.prophecy ? graph.count + f.arc : f.arc;
-    if (chosen >= 0 && s.verse >= 0 && s.all.indexOf(chosen) >= 0) verse = s.verse;
+    if (stands) [verse, end] = f.range;
+    else if (chosen >= 0 && s.verse >= 0 && s.all.indexOf(chosen) >= 0) verse = s.verse;
     else if (f.arc >= 0) {
       const c = centreVerse(), [a, b] = threadEnds(graph, chosen);
       verse = Math.abs(a - c) <= Math.abs(b - c) ? a : b;
-    } else if (f.range && f.range[0] === f.range[1]) verse = f.range[0];
-    else verse = centreVerse();
-    const all = s.verse === verse && s.all.length ? s.all : threadsFrom(graph, verse, verse).rows.map((r) => r.index);
-    stepRef.current = { verse, all };
-    // of all the verse's lines, those its card lists, which are the lit ones; with no card, those the
+    } else verse = centreVerse();
+    if (!stands) end = verse;
+    const all = s.verse === verse && s.end === end && s.all.length ? s.all : threadsFrom(graph, verse, end).rows.map((r) => r.index);
+    stepRef.current = { verse, end, all };
+    // of all its lines, those the card lists, which are the lit ones; with no card, those the
     // Filters sheet leaves (s24.5: [ and ] walked lines no longer drawn)
-    const stands = f.scene === 'verse' && typeof openRow === 'function';
     const own = new Set(stands && f.lit ? f.lit : threadsKept(graph, all, density));
     const list = all.filter((i) => own.has(i));
     if (!list.length) { say(all.length ? 'No connections here with these filters.' : 'No threads at ' + refOfVerse(graph, verse).label); return false; }
     const at = list.indexOf(chosen);
     const next = at < 0 ? (dir > 0 ? 0 : list.length - 1) : (at + (dir > 0 ? 1 : list.length - 1)) % list.length;
-    // at the verse the reader stands on, its row opens: they stay there
+    // on an open card its row opens: they stay there
     if (stands) {
       const i = list[next];
       openRow(i);
       const [a, b] = threadEnds(graph, i);
-      say(refOfVerse(graph, a === verse ? b : a).label);
+      say(refOfVerse(graph, a >= verse && a <= end ? b : a).label);
       return true;
     }
     return !!openPanel(Object.assign({ mode: 'connection' }, threadFocus(graph, list[next])));
