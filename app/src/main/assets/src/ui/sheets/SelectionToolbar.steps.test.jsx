@@ -7,6 +7,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, cleanup, act, screen, fireEvent, within } from '@testing-library/react';
 import { SelectionToolbar } from './SelectionToolbar.jsx';
 import { PassageDoor } from '../components/PassageDoor.jsx';
+import { ConfirmStrip } from '../components/ConfirmStrip.jsx';
 import { openPassage } from '../../utils/passage-pick.js';
 import { modalRegistry } from '../../hooks/use-modal-registry.js';
 import { snapSelectionRange } from '../../renderer/annotation-engine.jsx';
@@ -45,11 +46,12 @@ beforeEach(() => {
   g.snapSelectionRange = snapSelectionRange;
   g.AnnotationStore = { get: () => [], getByGroup: () => [], subscribe: () => () => {} };
   g.NoteStore = { get: () => null };
+  g.ConfirmStrip = ConfirmStrip;
 });
 afterEach(() => {
   cleanup();
   const s = window.getSelection(); if (s) s.removeAllRanges();
-  for (const k of ['HL_COLORS', 'HighlightStore', 'AnnotationStore', 'NoteStore', 'snapSelectionRange']) delete g[k];
+  for (const k of ['HL_COLORS', 'HighlightStore', 'AnnotationStore', 'NoteStore', 'ConfirmStrip', 'snapSelectionRange']) delete g[k];
   vi.useRealTimers();
 });
 
@@ -92,17 +94,28 @@ describe('a verse chosen by keyboard', () => {
     expect(document.activeElement).toBe(step('Add the next verse'));
   });
 
-  // 2026-12-27: Safari let go of the words at the first Tab, and the sheet shut before one of its buttons could be reached
-  it('Tab goes on to the next button and the words stay chosen; a focus of any other kind lets them go as ever', async () => {
+  /* lane link-search 12-27: Safari, and jsdom as it does, lets go of the words at each move of the focus, and 150 ms later
+     the toolbar was gone. */
+  it('Tab goes on from button to button: the words stay chosen and the toolbar up', async () => {
     render(<Reader />);
     openDoor();
-    fireEvent.keyDown(step('Next verse'), { key: 'Tab' });
-    act(() => { step('Add the next verse').focus(); });
-    expect(words()).toBe(V[0]);
-    await act(async () => { await new Promise((r) => setTimeout(r, 200)); });
+    for (const b of within(/** @type {HTMLElement} */ (toolbar())).getAllByRole('button')) {
+      act(() => b.focus());
+      expect(words(), b.textContent || '').toBe(V[0]);
+    }
+    await act(async () => { await new Promise((r) => setTimeout(r, 250)); });
     expect(toolbar()).not.toBeNull();
-    act(() => { step('Next verse').focus(); });
-    expect(words()).toBe('');
+  });
+
+  it('and what it asks before Remove waits for an answer', async () => {
+    const mark = { id: 'm', groupId: 'g', kind: 'highlight', color: 'yellow', start: 0, end: V[0].length };
+    g.HighlightStore.get = g.AnnotationStore.get = (/** @type {string} */ k) => (k === KEY(1) ? [mark] : []);
+    render(<Reader />);
+    openDoor();
+    fireEvent.click(step('Remove highlight'));
+    await act(async () => { await new Promise((r) => setTimeout(r, 500)); });
+    expect(step('Yes, remove')).toBeTruthy();
+    expect(words()).toBe(V[0]);
   });
 
   // lane marks 12-27: at the foot of a letter the door chose its first paragraph, off the glass, and marked it unseen
