@@ -6,7 +6,7 @@
    placed by the share of it heard, a little early. The same timings say where the verse or the clause being read began,
    which is where Play picks a reading up again. */
 
-import { bibleSyncGlobalFor } from '../audio-track.js';
+import { assetIdOf, bibleSyncGlobalFor } from '../audio-track.js';
 import { lengthsReady, secondsOf } from '../audio-lengths.js';
 import { onIdle } from '../on-idle.js';
 import { whenLineFree } from '../opening.js';
@@ -23,16 +23,10 @@ const EARLY_SEC = 10;
 /** The furthest a verse or clause may have begun before the place Play picks up at. */
 const SAYING_SEC = 20;
 
-/** @param {Track} track @returns {string} */
-function _asset(track) {
-  const tail = String((track && track.url) || '').split('/').pop() || '';
-  return tail.slice(-4) === '.mp3' ? tail.slice(0, -4) : '';
-}
-
 /** A recording's clauses, [second, block, character, ...] in reading order; null without timings. @param {Track} track */
 function _clauses(track) {
   const g = _g();
-  const asset = _asset(track);
+  const asset = assetIdOf(track.url);
   const own = g.AUDIO_SYNC_ALT && g.AUDIO_SYNC_ALT[asset];
   if (own) return own;
   const key = track.key || '';
