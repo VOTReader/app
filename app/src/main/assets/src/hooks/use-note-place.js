@@ -64,6 +64,13 @@ let _lifted = 0;
 /** How far cards have lifted the page to keep the lit words in sight, all together (CSS px). */
 export function pageLifted() { return _lifted; }
 
+/** Where the page's words come out from under the top bar, and from under what hangs from it there: the "Back to" row, or
+ *  (going up the page) its small title. @param {Element} page @param {string} hung */
+function headOf(page, hung) {
+  const row = page.querySelector(hung);
+  return row ? row.getBoundingClientRect().bottom : page.getBoundingClientRect().top;
+}
+
 /** A footnote's number in the page being read, or null. @param {string | number | null | undefined} num @returns {HTMLElement | null} */
 export function numberInText(num) {
   if (num == null) return null;
@@ -115,9 +122,10 @@ export function rowOfNote(num) {
 export function bringToMiddle(el, foot = window.innerHeight) {
   const page = el ? el.closest('.screen-scroll') : null;
   if (!el || !page) return;
-  const top = page.getBoundingClientRect().top + UNDER_BAR;
+  const under = page.getBoundingClientRect().top + UNDER_BAR;
+  const top = under + 48 < foot ? under : headOf(page, '.mini-title');   // a phone on its side has no such air
   const at = el.getBoundingClientRect();
-  page.scrollBy({ top: (at.top + at.bottom) / 2 - Math.max(top + 24, (top + foot) / 2), behavior: scrollBehavior() });
+  page.scrollBy({ top: (at.top + at.bottom - top - foot) / 2, behavior: scrollBehavior() });
 }
 
 /**
@@ -153,7 +161,8 @@ export function useNotePlace({ item, cardRef, rail, onClose }) {
     if (!el || !card || !page || byHandRef.current) return;
     const at = el.getBoundingClientRect();
     const under = at.bottom + CLEAR - card.offsetTop;
-    const room = at.top - page.getBoundingClientRect().top - UNDER_BAR;
+    // a phone on its side has no such air under the bar: the middle of what the card leaves
+    const room = at.top - Math.min(page.getBoundingClientRect().top + UNDER_BAR, (headOf(page, '.back-hint-row:not(.at-head)') + card.offsetTop - at.height) / 2);
     if (under <= 0 || room <= 0) return;
     const by = Math.min(under, room);
     const to = page.scrollTop + by;

@@ -380,6 +380,34 @@ describe('the card and the page', () => {
     expect(card()).not.toBeNull();
     delete window.__scrollLiftPending;
   });
+  /* A phone on its side: the bar ends at 66, the card begins at 135, and a number could not rise above 138: it lay under its own
+     card, at 180 % nearly every one (both engines, 2026-12-27). */
+  it('little room between the bar and the card: the number stands in it, under the "Back to" row where one hangs there', () => {
+    const box = (top, bottom) => () => ({ top, bottom, left: 0, right: 9, width: 9, height: bottom - top });
+    const lift = (row, tapped) => {
+      const { unmount } = render(<Page />);
+      const page = $('.screen-scroll');
+      page.scrollBy = vi.fn();
+      page.getBoundingClientRect = box(66, 340);
+      const hung = document.createElement('div');
+      hung.className = row;
+      hung.getBoundingClientRect = box(66, 110);
+      page.prepend(hung);
+      const rest = vi.spyOn(HTMLElement.prototype, 'offsetTop', 'get').mockReturnValue(135);
+      num(1).getBoundingClientRect = box(200, 218);
+      fireEvent.click(tapped());
+      const by = page.scrollBy.mock.calls.map(([c]) => c.top);
+      unmount();
+      rest.mockRestore();
+      return by;
+    };
+    const number = () => num(1), inTheText = () => $('.footnote-list-item button');
+    expect(lift('', number)).toEqual([101]);                          // to 99-117: its usual air over the card
+    expect(lift('back-hint-row at-head', number)).toEqual([101]);     // that row goes up with the page
+    expect(lift('back-hint-row', number)).toEqual([86.5]);            // to 113.5-131.5, in the middle of 110 to 135
+    expect(lift('', inTheText)).toEqual([108.5]);                     // its middle, 209, to that of 66 to 135
+    expect(lift('mini-title', inTheText)).toEqual([86.5]);            // going up, the page's small title comes back
+  });
   /* Safari's engine gives the card its new size first and says "resize" after, in which the page goes back to its place: the
      number was under the card there at every place tried (2026-12-27). */
   it('the phone turned: once the page is at its place again, the number is lifted clear of the card', () => {
