@@ -151,6 +151,16 @@ describe('AnnotationActionChip style switcher', () => {
     expect(screen.getByText('Yes, remove')).toBeTruthy();
   });
 
+  it('Remove tapped twice: the second tap does not answer "Yes, remove", which rises where Remove stood', () => {
+    setupStores({ id: 'g1', groupId: 'g1', kind: 'highlight', color: 'yellow', text: 'hi' });
+    render(<AnnotationActionChip chip={chipProps} onClose={() => {}} onNoteRequest={() => {}} />);
+    fireEvent.click(screen.getByTitle('Remove'), { detail: 1, clientX: 330, clientY: 720 });
+    fireEvent.click(screen.getByText('Yes, remove'), { detail: 1, clientX: 332, clientY: 721 });
+    expect(window.AnnotationStore.removeGroup).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByText('Yes, remove'), { detail: 1, clientX: 290, clientY: 760 });
+    expect(window.AnnotationStore.removeGroup).toHaveBeenCalledTimes(1);
+  });
+
   // RC.11 (UX sweep 2026-10-22): removing a mark that sits over an older one brings the older one back.
   it('the confirm says when an older mark under it shows again', () => {
     const green = { id: 'g1', groupId: 'g1', kind: 'highlight', color: 'green', text: 'draw short, Timothy', start: 0, end: 19, created: 2 };

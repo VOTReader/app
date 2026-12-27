@@ -149,7 +149,7 @@ export function AnnotationActionChip({ chip, onClose, onNoteRequest }) {
               {!isNote && <button type="button" className="rd-tile ann-chip-btn" onClick={convertToNote} title="Add a note" aria-haspopup="dialog"><UiIcon name="note" /><span>Add note</span></button>}
               <button type="button" className="rd-tile ann-chip-btn" onClick={copy} title="Copy"><UiIcon name="copy" /><span>Copy</span></button>
               <button type="button" className="rd-tile ann-chip-btn" onClick={share} title="Share"><UiIcon name="share" /><span>Share</span></button>
-              <button type="button" className="rd-tile ann-chip-btn is-danger" onClick={() => setConfirming(true)} title="Remove"><UiIcon name="trash" /><span>Remove</span></button>
+              <button type="button" className="rd-tile ann-chip-btn is-danger" onClick={(e) => { swallowFollowUpClicks(undefined, undefined, e); setConfirming(true); }} title="Remove"><UiIcon name="trash" /><span>Remove</span></button>
             </Tiles>
           </>
         )}
