@@ -53,6 +53,8 @@ const OPEN_MS = 320; const GROW_MS = 270; const GLIDE_MS = 220; const GONE_MS = 
 export const HOLD_MS = 380;
 /** The longest a hero waits for the page beneath it. */
 const WAIT_MS = 4000;
+/** The window has its new size when it has kept it so long. */
+const TURN_MS = 150;
 /** A card's corner, in px (app.css .tab-tile-pic). */
 const CORNER = 14;
 
@@ -270,9 +272,13 @@ function Switcher({ tabs, activeTabIdx, look, actions }) {
       stageLights(true, r);
       a.finished.then(() => afterPaint(() => { if (e.hero === h) { h.el.remove(); e.hero = null; } }), () => {});
     } else move(L, [{ opacity: 0 }, { opacity: 1 }], { duration: 160 }).finished.then(() => {}, () => {});
-    const size = () => { setGlass({ w: glassW(), h: glassH() }); e.drawn.clear(); requestAnimationFrame(e.paint); };
+    // The phone turned: the page lies anew, so it is taken again, and its new picture has TabStage draw the others anew.
+    // By the width alone: a keyboard up for a tab's name takes only height.
+    const again = () => { const { active: on, look: as } = now.current; const had = pictureOf(on); if (had && had.w !== glassW() && !e.busy) takeLive(on, as); };
+    /** @type {any} */ let turned = null;
+    const size = () => { setGlass({ w: glassW(), h: glassH() }); e.drawn.clear(); requestAnimationFrame(e.paint); clearTimeout(turned); turned = setTimeout(() => whenPageStands(again), TURN_MS); };
     window.addEventListener('resize', size);
-    return () => { window.removeEventListener('resize', size); offPictures(); if (e.io) e.io.disconnect(); e.queue.clear(); press.current.destroy(); if (swipe.current) swipe.current.end(); };
+    return () => { clearTimeout(turned); window.removeEventListener('resize', size); offPictures(); if (e.io) e.io.disconnect(); e.queue.clear(); press.current.destroy(); if (swipe.current) swipe.current.end(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, as it opens; everything it reads is read through `now`
   }, []);
 
