@@ -39,6 +39,7 @@ import { useGroupWordStats } from '../../hooks/use-group-word-stats.js';
 import { fillPct, groupBooks, tallyGroup } from '../../utils/progress-stats.js';
 import { twinRead } from '../../hooks/use-one-read-mark.js';
 import { countOf } from '../../utils/download-tree.js';
+import { phoneSize } from '../../utils/format-bytes.js';
 import { describeMissingMedia, SESSION_ONLY_LINE } from '../../utils/backup-verify.js';
 import { canHighlight } from '../../utils/css-highlight.js';
 import { useRouteSubpage } from '../../hooks/use-route-focus.js';
@@ -440,8 +441,7 @@ function DownloadsStorageRow() {
   const n = off.items().length;
   const used = off.totalBytes();
   const free = off.freeBytes();
-  const fmt = (/** @type {number} */ b) => (b >= 1e9 ? (b / 1e9).toFixed(1).replace(/\.0$/, '') + ' GB' : Math.max(1, Math.round(b / 1e6)) + ' MB');
-  const value = [n ? (n === 1 ? '1 recording' : n + ' recordings') + ' · ' + fmt(used) : 'None yet', free >= 0 ? fmt(free) + ' free' : ''].filter(Boolean).join(' · ');
+  const value = [n ? (n === 1 ? '1 recording' : n + ' recordings') + ' · ' + phoneSize(used) : 'None yet', free >= 0 ? (phoneSize(free) || '0 MB') + ' free' : ''].filter(Boolean).join(' · ');
   // WS2 settings (st-listen): one Downloads row, its line what is on the phone, opening Downloads' On this phone tab.
   // Its switches' words (Wi-Fi, keep ready) find it only where Downloads draws them: canTell, as By themselves (hub 09:56).
   const find = 'storage audio offline recordings space free' + (canTell() ? ' wifi wireless mobile data cellular ready ahead keep' : '');
