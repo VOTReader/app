@@ -438,7 +438,7 @@ function Switcher({ tabs, activeTabIdx, look, actions }) {
 
   useModalRegistry({ id: 'tab-switcher', dismiss: leave, active: true });
 
-  const twice = tabs.length - new Set(tabs.map((t) => tabContentKey(t))).size;
+  const twice = tabs.length - new Set(tabs.map((t) => tabContentKey(t, true))).size;
   const loose = tabs.filter((t) => !t.pinned).length;
   const lone = tabs.length === 1;
   const blank = lone && (tabs[0].screen || 'home') === 'home' && !tabs[0].pinned && !tabs[0].customTitle;

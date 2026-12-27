@@ -37,7 +37,8 @@ import { planStore } from './plan-mode.js';
  *   searchScope?: unknown,
  *   audioColKey?: string | null,
  *   journalEntryId?: string | null,
- *   plansAt?: { stack?: any[] } | null
+ *   plansAt?: { stack?: any[] } | null,
+ *   views?: Record<string, Record<string, any>>
  * }} TabState
  */
 
@@ -233,14 +234,17 @@ const SHOWS = {
  * has a Garden page from its start, the first; elsewhere the key goes on saying that one, so stored pictures match.
  *
  * @param {TabState} tab
+ * @param {boolean} [shown] with what the screen was showing there (tab-view.js: the open notebook, a list's words, the Testament), less
+ *   what is empty: a duplicate shows the same. A picture goes by the page alone; it is taken anew each time its tab is left.
  * @returns {string}
  */
-export function tabContentKey(tab) {
+export function tabContentKey(tab, shown = false) {
   const screen = tab.screen || 'home';
   const shows = SHOWS[screen] || (typeof COL_BY_LETTER_SC !== 'undefined' && COL_BY_LETTER_SC.has(screen) ? ['letterId'] : []);
   const of = (/** @type {string} */ f) => (shows.includes(f) ? /** @type {any} */ (tab)[f] ?? '' : f === 'gardenPage' && tab.gardenPage ? 1 : '');
   const base = [screen, ...['bookId', 'chapterNum', 'letterId', 'studyId', 'studyChapterId', 'genreId', 'gardenPage'].map(of)].join('|');
-  const part = screenContentPart(tab, screen).replace(/[\r\n]+/g, ' ') + (tab.listId ? tab.listId : '');
+  const view = shown ? Object.entries((tab.views || {})[screen] || {}).filter(([, v]) => v && v.length !== 0) : [];
+  const part = screenContentPart(tab, screen).replace(/[\r\n]+/g, ' ') + (tab.listId ? tab.listId : '') + (view.length ? JSON.stringify(view) : '');
   return part ? `${base}|${part}` : base;
 }
 

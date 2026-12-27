@@ -123,6 +123,16 @@ describe('tabContentKey', () => {
         expect(at()).not.toBe(at({ v: 'plan', id: 'r1' }));
       } finally { g.ReadingPlanStore = was; }
     });
+    it('of two tabs on one screen that were showing different things, neither is the other\'s duplicate; their pictures stay', () => {
+      const at = (/** @type {any} */ view, /** @type {any} */ over = {}) => tabContentKey({ screen: 'notes-index', views: { 'notes-index': view, history: { query: 'x' } }, ...over }, true);
+      const plain = { drilledNbId: null, searchQuery: '', shelf: '' };
+      expect(at({ ...plain, drilledNbId: 'devotional' })).not.toBe(at(plain));
+      expect(at({ ...plain, searchQuery: 'grace' })).not.toBe(at({ ...plain, searchQuery: 'mercy' }));
+      expect(at({ ...plain, drilledNbId: 'devotional' })).toBe(at({ ...plain, drilledNbId: 'devotional' }, { letterId: 'the-wide-path' }));
+      expect(at(plain)).toBe(tabContentKey({ screen: 'notes-index' }, true));   // opened and put back: as if never touched
+      expect(at({ open: [], find: '' })).toBe(tabContentKey({ screen: 'notes-index' }, true));
+      expect(tabContentKey({ screen: 'notes-index', views: { 'notes-index': { drilledNbId: 'devotional' } } })).toBe(tabContentKey({ screen: 'notes-index' }));
+    });
     it('never holds a newline (use-thumbnails joins the live keys with one)', () => {
       expect(tabContentKey({ screen: 'search', searchQuery: 'grace\nmercy' })).not.toMatch(/[\r\n]/);
     });
