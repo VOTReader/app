@@ -147,6 +147,16 @@ describe('measured reading rate', () => {
     expect(measureWordsPerLine(el)).toBe(1.5); // 6 words / 4 lines
   });
 
+  it('counts a verse\'s notes whole, opened under it: most of their words have no key', () => {
+    const el = document.createElement('div');
+    paintSpans(el, [['one two three four', 2], ['x', 1], ['five six', 1]]);
+    const notes = /** @type {any} */ (el.children[1]);
+    notes.className = 'inline-notes';
+    notes.removeAttribute('data-hl-key');
+    notes.innerHTML = '<div data-hl-key="v0">a keyed note</div> <button>and one to tap</button>';
+    expect(measureWordsPerLine(el)).toBe(13 / 4);
+  });
+
   it('ignores the note icon and anything the page has not laid out', () => {
     const el = document.createElement('div');
     paintSpans(el, [

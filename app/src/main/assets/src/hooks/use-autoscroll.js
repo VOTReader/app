@@ -170,12 +170,12 @@ export const clampEndDwell = (v) => within(v, 0, 15000, 2500);
  * text on all four reading screens (verses, letter paragraphs, poetry
  * lines, WTLB entries) — so this is screen-agnostic. The longest of the first
  * twenty, not the first: a letter's header, or the question over an answer,
- * stands there in small lines of its own.
+ * stands there in small lines of its own. So do a verse's notes, opened under it.
  */
 export function measureLineHeight(el) {
   if (!el || typeof el.querySelectorAll !== 'function') return null;
   /** @type {Element | null} */ let text = null;
-  for (const node of [...el.querySelectorAll('[data-hl-key]')].slice(0, 20)) {
+  for (const node of [...el.querySelectorAll('[data-hl-key]:not(.inline-notes *)')].slice(0, 20)) {
     if (!text || node.textContent.length > text.textContent.length) text = node;
   }
   return lineHeightOf(text);
