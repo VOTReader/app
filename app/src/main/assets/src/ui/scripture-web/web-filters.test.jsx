@@ -3,10 +3,17 @@
    saved spot keeps the filters and the reader's paths for the next visit, checked as they come back. */
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import { renderHook, render, fireEvent, cleanup, act } from '@testing-library/react';
-import { useWebFilters, validFilters, FilterPill } from './web-filters.jsx';
+import { readFileSync } from 'node:fs';
+import { runInNewContext } from 'node:vm';
+import { fileURLToPath } from 'node:url';
+import { resolve, dirname } from 'node:path';
+import { useWebFilters, validFilters, FilterPill, linesShown } from './web-filters.jsx';
 import { readSavedSpot, saveSpot, _resetWebPlace } from '../screens/ScriptureWebScreen.jsx';
 import { arrive, EMPTY_TRAIL, restoreTrail, trailForStorage } from './use-journey.js';
-import { NO_FILTERS } from '../../utils/scripture-web/filters.js';
+import { NO_FILTERS, filterMasks } from '../../utils/scripture-web/filters.js';
+import { prophecySet } from '../../utils/scripture-web/frame-set.js';
+import { nearbyThreads } from '../../utils/scripture-web/pick.js';
+import { decodeGraph } from '../../utils/scripture-web/decode.js';
 
 afterEach(() => { cleanup(); _resetWebPlace(); });
 
@@ -41,6 +48,21 @@ describe('the x on the pill', () => {
   });
   it('and leaves Strong alone, which the pill never named', () => {
     expect(pill({ distance: 'far' })).toEqual([]);
+  });
+});
+
+/* The List counts the prophecies that are no OpenBible thread since b3f75b680; the pill, the sheet and the line under the
+   key still said 108 fewer beside it ("36 of 15,744" under a pill of 15,636). */
+describe('how many lines the web shows', () => {
+  const g = decodeGraph(runInNewContext(readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), '../../data/scripture-web-data.js'), 'utf8') + ';SCRIPTURE_WEB_DATA', {}));
+  it('is what the List counts, under any filter and at either strength', () => {
+    for (const f of [{}, { testament: 'on' }, { distance: 'far' }, { distance: 'near' }, { cited: true }, { prophecy: true }, { strength: 'strong' },
+      { strength: 'strongest', distance: 'far' }, { fromBook: 3, toBook: 39 }, { fromBook: 0, toBook: 0 }]) {
+      const masks = filterMasks(g, { ...NO_FILTERS, ...f }, prophecySet(g));
+      for (const density of ['famous', 'essential']) {
+        expect(linesShown(g, density, masks), JSON.stringify(f) + density).toBe(nearbyThreads(g, 0, g.total - 1, density, masks).length);
+      }
+    }
   });
 });
 

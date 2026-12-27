@@ -1664,6 +1664,19 @@ describe('the Nearby list reads the lens (landing 15)', () => {
     expect(list.textContent).toMatch(/1 connection(?!s)/);
   });
 
+  it('the count under the key, on the pill and at the List\'s head is one: a prophecy that is no thread is a line too', async () => {
+    const { container } = await mountList([{ a: 100, b: 20100 }, { a: 400, b: 9000 }, { a: 20100, b: 100 }]);
+    const under = () => container.querySelector('.sw-legend-count').textContent;
+    fireEvent.click(screen.getByRole('button', { name: 'List' }));
+    await act(async () => { await pause(40); });
+    const head = () => container.querySelector('.sw-list').textContent;
+    expect([under(), head()]).toEqual([expect.stringMatching(/^3 connections/), expect.stringMatching(/3 connections/)]);
+    fireEvent.click(screen.getByRole('switch', { name: 'Show only far connections' }));
+    await act(async () => { await pause(40); });
+    expect([under(), container.querySelector('.sw-filter-pill-count').textContent, head()])
+      .toEqual([expect.stringMatching(/^2 shown/), '2', expect.stringMatching(/2 connections/)]);
+  });
+
   it('with the prophecies alone on show, it lists and lights them, one of them a thread as well', async () => {
     // the first joins the verses of the far thread, the second is a line of its own; the third is the first again
     const { container } = await mountList([{ a: 100, b: 20100 }, { a: 400, b: 9000 }, { a: 20100, b: 100 }]);
