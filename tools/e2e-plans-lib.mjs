@@ -136,14 +136,17 @@ export async function openReader(o = {}) {
       await at('touchStart', a); for (let i = 1; i <= 8; i++) { await at('touchMove', a + (b - a) * i / 8); await sleep(ms / 8); } await at('touchEnd', null);
       await c.detach(); await sleep(wait);
     },
-    /** Read the page down to its end and stay there a moment. @param {number} [stay] */
+    /** Read the page down to its end and stay there a moment; one that stands whole on the screen, as long as its words take
+        (ui/pager/use-page-end.js leastLook). @param {number} [stay] */
     async read(stay = 1250) {
-      await d.page.evaluate(async () => {
+      const least = await d.page.evaluate(async () => {
         const col = () => /** @type {any} */ (document.querySelector('.pager-page.is-active .screen-scroll') || document.querySelector('.screen-scroll'));
         for (let i = 0; i < 40 && !(col() && col().querySelector('.reading-end, .bottom-nav, .pm-title')); i++) await new Promise((r) => setTimeout(r, 100));
         for (let i = 0; i < 80 && col().scrollTop + col().clientHeight < col().scrollHeight - 2; i++) { col().scrollTop += col().clientHeight * 0.9; await new Promise((r) => setTimeout(r, 16)); }
+        const words = [...col().querySelectorAll('[data-hl-key]')].reduce((n, el) => n + (el.textContent.match(/\S+/g) || []).length, 0);
+        return col().scrollTop > 8 ? 0 : words * 100 + 250;
       });
-      await sleep(stay);
+      await sleep(Math.max(stay, least));
     },
     /** The amount a day, dragged there: a finger on the slider, then a step at a time until its words fit. @param {RegExp} words what its value reads */
     async amount(words) {
