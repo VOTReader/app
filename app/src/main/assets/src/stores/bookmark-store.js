@@ -56,8 +56,8 @@ import { pageKeyOf, pagesMarked } from '../utils/hl-keys.js';
  *
  * A page's bookmark: the newest record's id and dates, the page's key, the name to show, what the reader wrote, its records,
  * and the places on the page they were made on (newest first; it opens at the first, so nobody loses where he was), with what
- * he said of each.
- * @typedef {{ id: string, hlKey: string, label: string, thought: string, created: number, updated: number, ids: string[],
+ * he said of each; `whole` is what he said of the page itself.
+ * @typedef {{ id: string, hlKey: string, label: string, thought: string, whole?: string, created: number, updated: number, ids: string[],
  *   places: { key: string, text: string, name: string, said: string }[] }} PageBookmark
  */
 
@@ -89,7 +89,7 @@ function _asOne(recs) {
   const by = recs.slice().sort((a, b) => _stamp(b) - _stamp(a)), last = by[0], hlKey = pageKeyOf(last.hlKey);
   const said = typeof _bookmarkWords === 'function' ? _bookmarkWords(by, hlKey) : last;
   return {
-    id: last.id, hlKey, label: said.label || 'Bookmark', thought: said.thought || '', places: said.places || [],
+    id: last.id, hlKey, label: said.label || 'Bookmark', thought: said.thought || '', whole: said.whole, places: said.places || [],
     created: last.created, updated: last.updated, ids: recs.map((b) => b.id),
   };
 }
