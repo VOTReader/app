@@ -4,11 +4,13 @@
 import { describe, it, expect } from 'vitest';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
+import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { inTheApp, translationLines, wholeBibles } from './translation-lines.js';
 import { versesOf } from './bible-mends.mjs';
 import { editionFiles } from '../app/src/main/assets/src/utils/offline-editions.js';
 import { numberIn } from '../app/src/main/assets/src/data/translations.js';
+import { marksWholeVerse } from '../app/src/main/assets/src/utils/whole-verse.js';
 import { BIBLE_AUDIO_EDITIONS } from '../app/src/main/assets/src/utils/audio-track.js';
 
 const TOOLS = dirname(fileURLToPath(import.meta.url));
@@ -34,8 +36,10 @@ function turned(id) {
   return KNOWN.get(id);
 }
 
+const twinStale = spawnSync(process.execPath, [resolve(TOOLS, 'build-kjv-twin.mjs'), '--check']).status !== 0;
+
 /** What stands between this list and an app that is right, each in a line that says what to do. */
-function missing(lines) {
+function missing(lines, turnedIn = turned) {
   const said = [], ids = lines.map((o) => o.id), worker = read('service-worker.js');
   for (const o of lines) {
     const say = (what) => said.push(`${o.label || '?'} (${o.id}): ${what}`);
@@ -52,9 +56,10 @@ function missing(lines) {
         if (!(Math.abs(o.mb - mb) / mb < 0.03)) say(`its size is mb: ${mb.toFixed(2)}`);
         if (!read(files[0]).includes(`var BIBLE_${o.id.toUpperCase()} = `)) say(`${files[0]} does not set BIBLE_${o.id.toUpperCase()}`);
         if (!worker.includes(`'${files[0]}': '`)) say('the service worker does not know its text yet: npm run build');
-        for (const at of turned(o.id)) {
-          const [, book, chapter, n] = /^(\S+) (\d+):(\d+)$/.exec(at);
-          if (numberIn(book, +chapter, +n, 'nkjv', o.id) !== +n + 1) say(`prints ${at} and ${+n + 1} the other way round than the NKJV, which _TURNED in src/data/translations.js has to say`);
+        for (const at of turnedIn(o.id)) {
+          const [, book, chapter, n] = /^(\S+) (\d+):(\d+)$/.exec(at), so = `prints ${at} and ${+n + 1} the other way round than the NKJV, which `;
+          if (numberIn(book, +chapter, +n, 'nkjv', o.id) !== +n + 1) say(so + '_TURNED in src/data/translations.js has to say');
+          if ([+n, +n + 1].some((v) => marksWholeVerse(`bible:${book}:${chapter}:${v}`, { start: 0, whole: 'nkjv' }, o.id))) say(so + 'MOVED in src/utils/whole-verse.js has to say');
         }
       }
     }
@@ -75,7 +80,10 @@ function missing(lines) {
     ...left(ASSETS, /^lines-([a-z]+)\.json$/).map((f) => 'app/src/main/assets/' + f),
     ...left(resolve(TOOLS, 'bible-mends'), /^([a-z]+)\.tsv$/).map((f) => 'tools/bible-mends/' + f),
   ];
-  if (files.length) said.push(`in no line any more, so they only weigh on the app: git rm ${files.join(' ')}`);
+  const of = (f) => /([a-z]+)\.\w+$/.exec(f)[1];
+  for (const id of new Set(files.map(of))) said.push(`${id} is in no line any more: git rm ${files.filter((f) => of(f) === id).join(' ')}`);
+  // The search reads the verses in the words of the KJV, the most read ones in the BSB's too.
+  if (twinStale) said.push('search-kjv-twin.json was made from other texts: node tools/build-kjv-twin.mjs');
   const sums = Object.keys(SUMS).filter((id) => !ids.includes(id));
   if (sums.length) said.push(`tools/bible-sums.json still has ${sums.join(', ')}: node tools/bible-mends.mjs --sums`);
   return said;
@@ -95,6 +103,12 @@ describe('the one list of translations (TRANSLATION_OPTIONS, index.html)', () =>
       'XYZ (xyz): no lines-xyz.json: node tools/gen-verse-lines.mjs --rows',
       'XYZ (xyz): no sums of its text: node tools/bible-mends.mjs --sums',
     ]);
+  });
+
+  it('a line more: two verses that its Bible prints the other way round have to be in both tables', () => {
+    const one = lines.find((o) => o.id !== 'nkjv' && !turned(o.id).length);
+    expect(missing(lines, (id) => (id === one.id ? ['john 3:16'] : turned(id))).filter((s) => s.startsWith(`${one.label} (${one.id}): prints john 3:16 and 17`)).map((s) => s.split('NKJV, which ')[1])).toEqual([
+      '_TURNED in src/data/translations.js has to say', 'MOVED in src/utils/whole-verse.js has to say']);
   });
 
   it('a line less: everything left of it is named, and what leans on it', () => {
