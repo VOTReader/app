@@ -1167,7 +1167,8 @@ export function buildScreenRoutes({
       entries={entries}
       site={entries ? _answersSite() : null}
       pathLast={_answersPathOn ? readAnswersPath() : null}
-      onBack={() => { if (answersFromSearch() !== null) setScreen('search'); else goHome(); }}
+      onBack={() => { if (answersFromSearch() !== null) setScreen('search'); else if (backActive) tapThroughBack(); else goHome(); }}
+      backLabel={backHint ? backHint.title : undefined}
       onOpenMedia={() => setScreen('answers-media')}
       onOpenSaved={() => setScreen('answers-saved')}
       /* Search switched off hides every door into Search (Settings: "Off hides the search button everywhere"),
@@ -1215,7 +1216,12 @@ export function buildScreenRoutes({
     // Next / Previous in the site's order read on, as the arrows do (no new Back step)
     go: (id) => { setSurpriseAnchor(null); go(id); },
     openGroup: _openAnswersGroup,
-    openLanding: () => { resetAnswersLanding(); setScreen('answers-home'); },
+    // Opened from a topic read in a plan, every topic is a side trip as any other link's page is: Back is the reading.
+    openLanding: () => {
+      const host = readingHost();
+      if (host && readingOf(host.tab()).bar) pushFromLetter({ sourceScreen: screen, sourceLetterId: letterId, sourceLetterTitle: fromTitle || 'Answers', destSnapshot: { screen: 'answers-home' } });
+      resetAnswersLanding(); setScreen('answers-home');
+    },
     // A study link is a tap-through like a topic link (reading2-1): it records the way back to this topic, so the
     // pill shows and Back returns here instead of to Studies. The entry's destination is where selectStudy lands:
     // the one page of a single-page study, or the study's index (which draws the pill and honours Back too).

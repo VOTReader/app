@@ -6,6 +6,8 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { buildScreenRoutes } from './screen-routes.jsx';
 import { COL_BY_KEY, COLLECTIONS } from '../data/scripture-resolution.js';
+import { registerReadingList, setReadingHost, tabNavOf } from '../utils/reading-list.js';
+import { placeOfKey } from '../utils/reading-order.js';
 
 const STUDIES = {
   'in-parts': { id: 'in-parts', slug: 'in-parts', title: 'A Study In Parts', chapters: [{ id: 'p1' }, { id: 'p2' }] },
@@ -41,8 +43,8 @@ function topicNav(over = {}) {
     surpriseAnchor: null,
     ...over,
   };
-  const el = buildScreenRoutes(props)['answers-entry']();
-  return { props, nav: el.props.answers, link: el.props.onInAppLink };
+  const routes = buildScreenRoutes(props), el = routes['answers-entry']();
+  return { props, routes, nav: el.props.answers, link: el.props.onInAppLink };
 }
 
 beforeEach(() => {
@@ -139,6 +141,33 @@ describe('a link that names a part of a study', () => {
     await vi.waitFor(() => expect(document.body.textContent).toContain('Couldn’t load the study.'));
     expect(open).not.toHaveBeenCalled();
     expect(props.pushFromLetter).toHaveBeenCalledTimes(1);
+  });
+});
+
+/* plans: the Introduction's "Browse all topics" went out of a reading plan, and Back from there was Home. */
+describe('a topic\'s link to every topic', () => {
+  const read = (over) => {
+    const tab = { id: 'a', ...tabNavOf(placeOfKey('answers:the-topic')), listId: 'plan:p1:0', listAt: 'answers:the-topic', fromLetterStack: [], ...over };
+    setReadingHost({ tab: () => tab, patch: () => {} });
+    const { props, nav } = topicNav();
+    nav.openLanding();
+    expect(props.setScreen).toHaveBeenCalledWith('answers-home');
+    return props;
+  };
+  beforeEach(() => { registerReadingList('plan', (id) => ({ id, next: () => null, prev: () => null, Bar: () => null })); });
+  afterEach(() => { setReadingHost(null); registerReadingList('plan', () => null); });
+
+  it('in a plan it is a side trip: Back, the page\'s own and the phone\'s, is the reading', () => {
+    expect(read().pushFromLetter.mock.calls[0][0]).toEqual({ sourceScreen: 'answers-entry', sourceLetterId: 'the-topic', sourceLetterTitle: 'Who Is The Holy Spirit?', destSnapshot: { screen: 'answers-home' } });
+    const tapThroughBack = vi.fn(), goHome = vi.fn();
+    const draw = (over) => { let el = null; const find = (n) => { if (!n || typeof n !== 'object') return; if (n.type && n.type.name === 'AnswersHome') el = n; else [].concat((n.props && n.props.children) || []).forEach(find); }; find(topicNav({ screen: 'answers-home', tapThroughBack, goHome, ...over }).routes['answers-home']()); return el.props; };
+    const home = draw({ backActive: true, backHint: { title: 'Who Is The Holy Spirit?' } });
+    expect(home.backLabel).toBe('Who Is The Holy Spirit?');
+    home.onBack(); expect(tapThroughBack).toHaveBeenCalled(); expect(goHome).not.toHaveBeenCalled();
+    draw({}).onBack(); expect(goHome).toHaveBeenCalled();
+  });
+  it('outside one it is Answers\' own first page, as before', () => {
+    expect(read({ listId: null, listAt: null }).pushFromLetter).not.toHaveBeenCalled();
   });
 });
 
