@@ -62,6 +62,14 @@ describe("a Bible study's chapter on a card (volKey 'study')", () => {
     expect(JournalHelpers.entryDisplayTitle({ title: '', blocks: [{ type: 'letter-card', volKey: 'study', letterId: 'purity-ch1' }] })).toBe('Part One');
     expect(JournalHelpers.refKeyToEndpoint('letter:study/gone')).toBeNull();
   });
+
+  it('a page named before its text is loaded (an answer, right after the app opened) keeps its name and the words kept of it', () => {
+    globalThis.COL_BY_KEY = new Map([['answers', { key: 'answers', kind: 'wtlb', label: 'Answers Only God Can Give' }]]);
+    globalThis.findEntryContext = () => ({ title: 'Regarding Pride', entry: null });
+    expect(JournalHelpers.resolveLetterCard('answers', 'regarding-pride', 'the chosen words'))
+      .toEqual({ title: 'Regarding Pride', eyebrow: 'Answers Only God Can Give', body: 'the chosen words', date: '', isExcerpt: true });
+    expect(JournalHelpers.previewText({ blocks: [{ type: 'letter-card', volKey: 'answers', letterId: 'regarding-pride' }] })).toBe('Regarding Pride');
+  });
 });
 
 describe('resolveNoteCard — titles by annotation source', () => {
