@@ -29,8 +29,9 @@ function _books() {
   return w.__ALL_BOOKS || (typeof BOOKS !== 'undefined' ? BOOKS : null);
 }
 
-/** True once the NKJV Bible is on the page (findBook and the NKJV verses need it). */
-export function bibleReady() { return !!_books(); }
+/** True once the NKJV Bible is on the page (findBook and the NKJV verses need it). App hangs __ALL_BOOKS up in its first
+    render: empty, or with the study's Matthew alone, while the Bible is on its way. */
+export function bibleReady() { return Object.keys(_books() || {}).some((id) => id !== 'matthew'); }
 
 /**
  * The verse parts of a cite: "Daniel 7:9; Revelation 1:14-16" → two parts. Chapter-only parts and unknown
