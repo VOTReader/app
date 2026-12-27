@@ -29,6 +29,9 @@ describe('the section name of an Answers page stands in the bar', () => {
     expect(CSS, 'under the bar (no room in it) it goes across the page, never a box over some of the words').toMatch(/\.ans-runhead\.is-under\{top:[^}]*left:0;right:0;width:auto;max-width:none;margin:0;border:0;border-radius:0;[^}]*border-bottom:1px solid/);
     expect(CSS).toMatch(/\n\.ans-runhead\{top:[^}]*border:1px solid var\(--btn-line\);border-radius:var\(--r-pill\)/);
   });
+  it('the auto-scroll button on the page takes nothing from it: it is the way into the Contents', () => {
+    expect(CSS).not.toMatch(/autoscroll-\w+[^{}]*\.ans-runhead/);
+  });
 });
 
 /* Corbin 12-23: "polish the look of that and similar small, hard to find/anticipate elements". Gold words are what a label looks like too. */

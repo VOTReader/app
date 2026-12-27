@@ -8202,10 +8202,6 @@ a[target="_blank"]:has(svg.ans-ico,svg.ans-ext)::after,:is(.ans-linkrow,.ans-als
 
 /* T1 (build, Topic stage). An external bare-link glyph is the SVG; main's text ↗ (app.css:2965) stands down for it too */
 .ans-bare[target="_blank"]::after{content:none}
-/* T2. The running head steps aside while auto-scroll runs (not for find: its bar is at the foot now, and a search hit
-   opens it, so a landing would name no topic); while it shows, a toast that drops in under the nav
-   sits under it instead (the dock lane, cz1); a sheet keeps its own height */
-body.autoscroll-on .ans-runhead{visibility:hidden}
 
 /* ── WA1 answers (AnswersHome.jsx: a-land, a-contents, a-az; mock v2 answers.html, WA1-answers 2026-11-11) ──
    The landing as cards on the UI pass tokens; Contents | A-Z and its strip pinned under the bar while the page scrolls. */
