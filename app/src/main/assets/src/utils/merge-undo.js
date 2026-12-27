@@ -266,9 +266,11 @@ function _writePart(key, name, v) {
    after its last), by Undo under the lock, and by settleDeadTries under the lock. A retry of the SAME file while the
    top record is unfinished IS that restore: same id, same before-state. Dropped only by: a finished Undo (its own),
    a landed restore the reader closed (its own and every older one: confirmRestoreUndo), or age. Sheets only read.
+   An Undo that runs is 'undoing', one that died 'cut': no restore to go on with. Its sheet comes at every boot until it
+   is answered; closed, the library is the reader's as it stands, and the copy goes as a landed one's does.
    The old single record (key 'pre', builds before lw-data-16) reads as a landed record with its token as id. */
 
-/** @typedef {MergeUndoCopy & { id: string, seq: number, file?: string | null, status: 'running' | 'failed' | 'landed', tries: number, note?: any }} UndoRecord */
+/** @typedef {MergeUndoCopy & { id: string, seq: number, file?: string | null, status: 'running' | 'failed' | 'landed' | 'undoing' | 'cut', tries: number, note?: any }} UndoRecord */
 
 /** @param {UndoRecord | null | undefined} r */
 export const isFreshUndo = (r) => !!r && Date.now() - (+r.at || 0) < MERGE_UNDO_KEEP_MS;
@@ -287,8 +289,8 @@ async function _readLive() {
 }
 
 /** Any boot (lw-data-17): drop the copies past their day. A cheap read with no lock wait; a phone that never kept a
- *  copy is not given an empty database. True when a copy says its try still runs (another tab's, or one that died), or
- *  the newest holds the words of a landed restore nobody has closed.
+ *  copy is not given an empty database. True when a copy says its try or its Undo still runs (another tab's, or one that
+ *  died), or the newest holds the words of a landed restore nobody has closed.
  *  @returns {Promise<boolean>} */
 export async function dropOldUndo() {
   try {
@@ -301,7 +303,7 @@ export async function dropOldUndo() {
     // refute-undo-1: pieces of a copy that never got its head (a kill, or a full disk before its take-back ran) are
     // swept only while no restore holds the lock (one that runs is writing exactly such pieces).
     if (orphans.length) await withBackupLockIfFree(_sweepOrphans);
-    return recs.some((r) => r.status === 'running') || !!(topUndo(recs) || {}).note;
+    return recs.some((r) => /^(running|undoing|cut)$/.test(r.status)) || !!(topUndo(recs) || {}).note;
   } catch (_e) { return false; /* kept until a later boot */ }
 }
 
@@ -382,7 +384,7 @@ export async function beginRestoreUndo(names, env, now, opts = {}) {
   const topEntry = entries.length ? entries[entries.length - 1] : null;
   const top = topEntry ? topEntry.rec : null;
   const file = opts.file || null;
-  if (topEntry && top && top.status !== 'landed' && ((file && top.file === file) || top.file === ANY_FILE)) {
+  if (topEntry && top && (top.status === 'running' || top.status === 'failed') && ((file && top.file === file) || top.file === ANY_FILE)) {
     // The lock is ours, so a 'running' top is a try that died: this is its retry. Only what it lacked is written.
     const pre = top.pre;
     const all = top.names.slice();
@@ -419,7 +421,7 @@ export async function beginRestoreUndo(names, env, now, opts = {}) {
   return rec;
 }
 
-/** The restore's last step, under the same lock: landed or failed. An Undo's first: running, so the next boot finds one
+/** The restore's last step, under the same lock: landed or failed. An Undo's first: undoing, so the next boot finds one
  *  the phone died in. `note`: what the sheet says of a landed one, kept here too, for the phone that dies before
  *  localStorage is on its disk. @param {string} id @param {UndoRecord['status']} status @param {any} [note] */
 export async function endRestoreUndo(id, status, note) {
@@ -433,11 +435,11 @@ export async function dropRestoreUndo(id) {
   try { await _dropWhere((r) => r.id === id); } catch (_e) { /* nothing kept */ }
 }
 
-/** A landed restore the reader closed: its record and every older one go (the reader kept a newer library). @param {string} id */
+/** A landed restore, or a cut Undo, the reader closed: its record and every older one go (the reader kept a newer library). @param {string} id */
 export async function confirmRestoreUndo(id) {
   try {
     const me = (await _all()).find((x) => x.rec.id === id);
-    if (!me || me.rec.status !== 'landed') return;
+    if (!me || (me.rec.status !== 'landed' && me.rec.status !== 'cut')) return;
     await _dropWhere((r) => r.seq <= me.rec.seq);
   } catch (_e) { /* the copy stays until it is too old */ }
 }
@@ -445,7 +447,8 @@ export async function confirmRestoreUndo(id) {
 /** An old build's copy of a try that did not finish names no file: a retry of any file continues it (refuter r1). */
 const ANY_FILE = '*';
 
-/** Under the backup lock (nobody is restoring): a 'running' record is a try that died. Marks them failed; returns them.
+/** Under the backup lock (nobody is restoring): a 'running' record is a try that died, an 'undoing' one an Undo that did.
+ *  Marks them failed and cut; returns them. One whose note says it landed did: only its last word here was refused.
  *  Also an old build's single copy (key 'pre') of a try that did not finish becomes a failed record of its own, so
  *  'Keep as it is' (which removes the note) cannot turn it back into a landed one: (1) its result note says failed;
  *  (2) refuter r2: it was killed mid-write, so no note of its own, but the restore marker it set just after taking
@@ -471,9 +474,12 @@ export async function settleDeadTries(bootMarker) {
     if (legacy && ((ownNote && note.failed) || killed)) {
       await _writeSt(KEY, { status: killed ? 'running' : 'failed', seq: legacy.rec.seq, tries: 1, file: ANY_FILE });
     }
-    const dead = (await _all()).filter((x) => x.rec.status === 'running' && isFreshUndo(x.rec));
-    for (const x of dead) await endRestoreUndo(x.rec.id, 'failed').catch(() => { /* a full disk: offered all the same */ });
-    return dead.map((x) => ({ ...x.rec, status: /** @type {'failed'} */ ('failed') }));
+    const dead = (await _all()).map((x) => x.rec).filter((r) => (r.status === 'running' || r.status === 'undoing') && isFreshUndo(r));
+    for (const r of dead) {
+      r.status = r.status === 'undoing' ? 'cut' : note && note.token === r.id && !note.failed ? 'landed' : 'failed';
+      await endRestoreUndo(r.id, r.status).catch(() => { /* a full disk: offered all the same */ });
+    }
+    return dead;
   } catch (_e) { return []; }
 }
 
