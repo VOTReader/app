@@ -13,7 +13,7 @@ import { EndNav, usePageEnds } from '../components/EndNav.jsx';
 import { ChapterLetters } from '../components/ChapterLetters.jsx';
 import { tapToggle } from '../../utils/tap-guard.js';
 import { bibleHlKey } from '../../utils/hl-keys.js';
-import { translateVerse, loadTranslation, translationLabel, translationLang, holdTranslation, isTranslationLoaded, isLentVerse } from '../../data/translations.js';
+import { translateVerse, loadTranslation, translationLabel, translationLang, holdTranslation, isTranslationLoaded, whoseWords } from '../../data/translations.js';
 import { recordingTranslationFor, textForRecording } from '../../utils/audio-text-edition.js';
 import { BackHintPill } from '../components/BackHintPill.jsx';
 import { MiniTitleBand } from '../components/MiniTitleBand.jsx';
@@ -318,7 +318,7 @@ export function BibleChapterView(props) {
               const vText = translateVerse(book.id, chapter.num, v, translation);
               // A Spanish, Hebrew or Greek verse says so once its text is on the page (until then translateVerse
               // answers with the English NKJV).
-              const lent = vText === v.text && isLentVerse(book.id, chapter.num, v.n, translation);
+              const lent = translation !== 'nkjv' && whoseWords(book.id, chapter.num, v.n, translation) === 'nkjv';
               const verseLang = translationLang(lent ? 'nkjv' : shownTranslation, vText);
               const lines = linesAt(v, vText);
               const verse = (

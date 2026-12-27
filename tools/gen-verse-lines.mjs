@@ -57,7 +57,7 @@ const RVR = 'rvr1960';
 /** Where the page names who speaks in the Song of Solomon: five of the HNV's names stood inside its verses until c86. */
 const SAID = ['hnv'];
 /** Those whose rows are told by tools/bible-rows.tsv. */
-const ROWS = ['ylt', 'gnv', 'ebr', 'lsv', 'rvr', 'kjv', 'rkjv'];
+const ROWS = ['ylt', 'gnv', 'ebr', 'lsv', 'rvr', 'kjv', 'rkjv', 'lxx'];
 export const EDITIONS = ['nkjv', 'rnkjv', ...Object.keys(SOURCES), ...ROWS];
 /** The NKJV's file holds the restored-name NKJV's lines too: `restored`, the verses where they begin elsewhere. The KJV's likewise. */
 const RESTORED = { rnkjv: 'nkjv', rkjv: 'kjv' };

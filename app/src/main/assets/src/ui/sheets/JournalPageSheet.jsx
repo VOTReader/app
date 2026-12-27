@@ -11,7 +11,7 @@ import { unitOfKey, unitParas } from '../components/PlayerWords.jsx';
 import { prophecyCardsOf } from '../components/ProphecyGroup.jsx';
 import { quotesKept } from '../components/VerseLines.jsx';
 import { letterKeys, useVerses } from '../screens/JournalViewerScreen.jsx';
-import { isLentVerse, readersBible, translateVerse, translationLang } from '../../data/translations.js';
+import { readersBible, translateVerse, translationLang, whoseWords } from '../../data/translations.js';
 import { blockId } from '../../utils/hl-keys.js';
 import { placeTarget } from '../../utils/scroll-place.js';
 
@@ -53,7 +53,7 @@ export function JournalPageSheet({ card, left, onClose }) {
         {unit ? parasOf(unit, page).map((p, i) => <p key={i} className={p.kind === 'title' ? 'jrn-h2' : p.tight ? 'jrn-p is-tight' : 'jrn-p'} data-place={p.key}>{p.pieces.map((x) => x.t).join('')}</p>)
           : waits ? <p className="jrn-p">{waits}</p> : verses.map((v) => {
             const text = isStudy ? v.text : translateVerse(bookId, chapter, v, code);
-            return <p key={v.n} className="jrn-p" data-place={page + v.n} data-copy-key={page + v.n} dir="auto" lang={isStudy ? undefined : translationLang(code, text)}><sup className="verse-sup">{v.n}{!isStudy && isLentVerse(bookId, chapter, v.n, code) ? ' NKJV' : ''}</sup>{quotesKept(text, page + v.n)}</p>;
+            return <p key={v.n} className="jrn-p" data-place={page + v.n} data-copy-key={page + v.n} dir="auto" lang={isStudy ? undefined : translationLang(code, text)}><sup className="verse-sup">{v.n}{!isStudy && code !== 'nkjv' && whoseWords(bookId, chapter, v.n, code) === 'nkjv' ? ' NKJV' : ''}</sup>{quotesKept(text, page + v.n)}</p>;
           })}
       </div>
     </ActionSheet>

@@ -38,6 +38,7 @@ export const EDITION_BYTES = {
   net: 4714268,
   gnv: 4743673,
   ebr: 4976176,
+  lxx: 3591008,
   orig: 20309268,
 };
 
