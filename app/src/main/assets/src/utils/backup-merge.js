@@ -19,8 +19,9 @@
       twin that holds a note (or a bookmark thought) the phone's copy does not hold word for word is kept.
    5. Read marks: read on either side is read, at the higher count. Plan ticks: joined. The reading streak and
       stats never end lower than either side (the later run; totals and days at the larger).
-   6. The same plan on both sides (one id, or one plan running on each under two ids): one run, its ticks joined, its
-      dates and settings from the side further along (more ticks; a tie is the phone's), the phone's id kept.
+   6. The same plan on both sides (one id, or one plan running on each under two ids; one he put together himself is the
+      same when it reads the same): one run, its ticks joined, its dates and settings from the side further along (more
+      ticks; a tie is the phone's), the phone's id kept.
    7. History and the link picker's recent places: joined by time, newest first, cut at the app's own caps. The
       places to continue from (lastReadChapters, lastReadLetterMap) stay the phone's; the file adds only books the
       phone has none for.
@@ -216,6 +217,10 @@ const liveRun = (p) => !!p && (p.status === 'running' || p.status === 'paused');
 const joinTicks = (chosen, other) => Object.assign({}, obj(other && other.ticks), obj(chosen && chosen.ticks));
 /** @param {any} p */
 const tickCount = (p) => Object.keys(obj(p && p.ticks)).length;
+/** What a run reads. @param {any} p */
+const readsOf = (p) => arr(p.tracks).flatMap((t) => arr(obj(t).items).map((it) => obj(it).k)).sort().join(' ');
+/** Every plan he put together himself is called 'custom'. @param {any} p @param {any} r */
+const samePlan = (p, r) => p.plan === r.plan && (p.plan !== 'custom' || readsOf(p) === readsOf(r));
 /**
  * @param {any[]} phone @param {any[]} file @param {MergeCounts} counts
  * @returns {any[]}
@@ -227,7 +232,7 @@ function mergePlans(phone, file, counts) {
     if (!r || typeof r !== 'object') continue;
     let i = out.findIndex((p) => p.id === r.id);
     const sameId = i >= 0;
-    if (!sameId && liveRun(r)) i = out.findIndex((p, j) => j < phoneRuns && liveRun(p) && p.plan === r.plan);
+    if (!sameId && liveRun(r)) i = out.findIndex((p, j) => j < phoneRuns && liveRun(p) && samePlan(p, r));
     if (i < 0) { out.push(copy(r)); counts.added.plans++; continue; }
     const p = out[i];
     const chosen = sameId ? later(p, r) : (tickCount(r) > tickCount(p) ? r : p);
