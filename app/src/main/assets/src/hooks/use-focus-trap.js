@@ -187,7 +187,7 @@ export function useFocusTrap(active, opts) {
    nothing, but closing it makes it inert, and focus inside an inert panel falls to <body>: the reader
    loses their place in the Tab order. So when it closes with focus inside it (or lost from inside it),
    focus goes back to where it was when the panel opened (the marker that opened it). Focus the reader
-   moved elsewhere is left alone.
+   moved elsewhere is left alone; so are words chosen in the page.
    @param {HTMLElement} root @param {HTMLElement | null} prev @returns {() => void} */
 function _returnFocusOnClose(root, prev) {
   let inside = root.contains(document.activeElement);
@@ -199,6 +199,9 @@ function _returnFocusOnClose(root, prev) {
   return () => {
     root.removeEventListener('focusin', onIn);
     root.removeEventListener('focusout', onOut);
+    // Words being chosen in the page put the note card away (use-note-place.js): a focus that moves now lets go of them.
+    const chosen = document.getSelection();
+    if (chosen && !chosen.isCollapsed && !root.contains(chosen.anchorNode)) return;
     const cur = document.activeElement;
     const lost = !cur || cur === document.body || root.contains(cur);
     if (inside && lost && prev && prev !== document.body && prev.isConnected && !root.contains(prev)) {

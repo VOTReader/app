@@ -252,6 +252,19 @@ describe('the card and the page', () => {
     expect($('[data-note-open]')).toBeNull();
     expect(document.activeElement).toBe(num(1));
   });
+  /* The card had the focus and gave it back to its number as it went: Safari lets go of chosen words then, and a mouse's drag
+     lost all but its last letters (both engines, 2026-12-27). */
+  it('words chosen in the page put it away and stay chosen', () => {
+    render(<Page />);
+    num(1).focus();
+    fireEvent.click(num(1));
+    expect(document.activeElement).toBe(card());
+    window.getSelection().selectAllChildren($('.a-link'));
+    act(() => { document.dispatchEvent(new Event('selectionchange')); });
+    expect(card()).toBeNull();
+    expect(String(window.getSelection())).toBe('a link');
+    window.getSelection().removeAllRanges();
+  });
 
   it('Tab past its last button, and Shift+Tab before its first, go to the number: the card stands after the whole page', () => {
     render(<Page />);
