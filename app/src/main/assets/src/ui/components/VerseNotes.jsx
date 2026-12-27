@@ -18,8 +18,9 @@ const KEPT = 'vot-study-notes-open';
 const readKept = () => { try { return JSON.parse(sessionStorage.getItem(KEPT) || '{}') || {}; } catch (_e) { return {}; } };
 
 /** The verses of a chapter whose notes are open, and the way to open or close one's. @param {string} pageKey "matthew-5"
+    @param {number} [found] the verse of a note that search found: its notes are open then
     @returns {[number[], (verse: number) => void]} */
-export function useOpenVerseNotes(pageKey) {
+export function useOpenVerseNotes(pageKey, found) {
   const [all, setAll] = React.useState(readKept);
   const open = Array.isArray(all[pageKey]) ? all[pageKey] : [];
   const toggle = (/** @type {number} */ n) => {
@@ -29,6 +30,7 @@ export function useOpenVerseNotes(pageKey) {
     try { sessionStorage.setItem(KEPT, JSON.stringify(next)); } catch (_e) { /* open for this page only */ }
     setAll(next);
   };
+  React.useEffect(() => { if (found && !open.includes(found)) toggle(found); }, [found]); // eslint-disable-line react-hooks/exhaustive-deps -- once, as the reader comes to it
   return [open, toggle];
 }
 
