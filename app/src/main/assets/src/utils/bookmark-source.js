@@ -151,7 +151,7 @@ export function _bookmarkSourcePlace(hlKey) {
   var kind = parts[0];
   if (isTextKind(kind)) {
     var ctx = (typeof findEntryContext === 'function') ? findEntryContext(parts[1], kind) : null;
-    return ctx && ctx.collection ? ctx.collection : '';
+    return ctx && ctx.collection ? (ctx.studyId ? studyShortTitle(ctx.collection) : ctx.collection) : '';
   }
   if (kind === 'bible') {
     return (typeof bookCategory === 'function') ? bookCategory(parts[1]) : '';
