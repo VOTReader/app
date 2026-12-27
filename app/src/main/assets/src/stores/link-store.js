@@ -171,16 +171,6 @@ export const LinkStore = extendStore(
     },
 
     /**
-     * All links touching `key` on either endpoint.
-     * @param {string} key
-     * @returns {Link[]}
-     */
-    getForKey(key) {
-      return this._load().filter(lnk =>
-        (lnk.source && lnk.source.key === key) || (lnk.target && lnk.target.key === key));
-    },
-
-    /**
      * All links touching `prefix` (or having `prefix` as a key prefix)
      * on either endpoint. Bidirectional prefix-match — useful for the
      * inline link icon scan in LetterView/WtlbEntryView where block-
@@ -328,28 +318,29 @@ function rekeyHolyDaysEndpoint(ep) {
   return { ...ep, key: 'letter:' + ep.key.slice('wtlb:'.length) };
 }
 
+/** The two places a link joins, in one order: a place is its key, less the range a target's carries in it, and the range. @param {Link} l */
+const pairOf = (l) => [l.source, l.target].map((ep) => [ep.key.replace(`:${ep.start}-${ep.end}`, ''), ep.start, ep.end, ep.verseEnd] + '').sort() + '';
+
 /**
- * Persist a link, dedup'ing if the exact pair already exists. Returns
- * the link object on success OR when the link already exists (so callers
- * can show the green ✓ either way). Returns null only when
- * sourceEndpoint.key is missing.
+ * Persist a link, once per pair of places, whichever side was "source" the
+ * first time. A place is its words, not its paragraph: other words of one
+ * paragraph make a link of their own.
  *
- * Dedup logic: a link counts as a duplicate when either endpoint on any
- * existing record involving the source key touches the desired target
- * key — so we don't create duplicate pairs regardless of which side was
- * "source" the first time around.
+ * Returns the new link. For a pair that is linked already, the same ends with
+ * no id: the sheet says what is linked, and its Undo finds nothing to remove,
+ * so the reader's older link stays. Null only when sourceEndpoint.key is missing.
  *
- * @param {LinkEndpoint | null | undefined} sourceEndpoint
- * @param {LinkEndpoint} targetEndpoint
+ * @param {LinkEndpoint | null | undefined} source
+ * @param {LinkEndpoint} target
  * @returns {Link | null}
  */
-export function persistLink(sourceEndpoint, targetEndpoint) {
-  if (!sourceEndpoint || !sourceEndpoint.key) return null;
-  const existing = LinkStore.getForKey(sourceEndpoint.key);
-  const dup = existing.find(l => l.source.key === targetEndpoint.key || l.target.key === targetEndpoint.key);
-  if (dup) return dup; // already exists — return it so the green ✓ still shows
+export function persistLink(source, target) {
+  if (!source || !source.key) return null;
   /** @type {Link} */
-  const link = { id: lnkId(), source: sourceEndpoint, target: targetEndpoint, created: Date.now() };
+  const link = { id: '', source, target, created: Date.now() };
+  const pair = pairOf(link);
+  if (LinkStore.all().some((l) => pairOf(l) === pair)) return link;
+  link.id = lnkId();
   LinkStore.add(link);
   StorageHealth.checkFirstDataCreation();   // a tab in Safari: after a week away it is gone
   return link;
