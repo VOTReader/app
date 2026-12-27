@@ -113,7 +113,8 @@ fixed in the data, never in the renderer.
   depended on it since 2026-09-26, so a migration must be additive. A database already upgraded by a newer build
   is detected with `IDBAdapter.isVersionError`.
 - Separate databases hold data that is binary or disposable: `vot-journal-media` (`src/stores/journal-media-store.js`,
-  journal voice memos and images), `vot-thumbs` (`src/stores/thumb-store.js`, tab thumbnails) and
+  journal voice memos and images; in Chrome also one of the same name in the storage bucket `vot-copies`, where new ones go and
+  the older ones are moved by `src/utils/media-move.js`), `vot-thumbs` (`src/stores/thumb-store.js`, tab thumbnails) and
   `vot-minisearch-cache` (`src/search/cache.js`).
 - **Backup** is `src/utils/backup.js` plus the streaming `VOTBACK1` container (`src/utils/backup-container.js`,
   `src/utils/backup-android.js`, Kotlin `StorageManager.kt`), with a read-only verify in
