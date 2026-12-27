@@ -10,6 +10,8 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, cleanup } from '@testing-library/react';
 import { ReadingChromeProvider, clampEndDwell } from './ReadingChromeProvider.jsx';
 import { AutoScrollContext } from './AutoScrollControl.jsx';
+import { saveShown, shownTranslations, tellShown } from '../../data/translations.js';
+import { translationLines } from '../../../../../../../tools/translation-lines.js';
 
 let seen;
 const Probe = () => { seen = React.useContext(AutoScrollContext); return null; };
@@ -43,6 +45,23 @@ describe('clampEndDwell', () => {
     expect(clampEndDwell(999999)).toBe(15000);
     expect(clampEndDwell('abc')).toBe(2500);
     expect(clampEndDwell(undefined)).toBe(2500);
+  });
+});
+
+describe('the translations in the reader’s lists', () => {
+  beforeEach(() => { vi.stubGlobal('TRANSLATION_OPTIONS', translationLines()); });
+  afterEach(() => { tellShown(); vi.unstubAllGlobals(); vi.useRealTimers(); vi.restoreAllMocks(); });
+
+  it('are his before anything under here is drawn, follow him, and are saved as a setting', () => {
+    const updateSetting = vi.fn(), drawn = [];
+    const List = () => { drawn.push(shownTranslations().join()); return null; };
+    const at = (settings) => <ReadingChromeProvider screen="home" onGo={() => {}} settings={settings} updateSetting={updateSetting}><List /></ReadingChromeProvider>;
+    const { rerender } = render(at({ translation: 'nkjv', shownTranslations: ['kjv'] }));
+    rerender(at({ translation: 'kjv', shownTranslations: ['kjv'] }));
+    rerender(at({ translation: 'nkjv' }));
+    expect(drawn).toEqual(['nkjv,kjv', 'kjv', translationLines().map((o) => o.id).join()]);
+    saveShown(['nkjv', 'kjv']);
+    expect(updateSetting.mock.calls).toEqual([['shownTranslations', ['nkjv', 'kjv']]]);
   });
 });
 

@@ -62,6 +62,7 @@ export const LENT = [
   'utils/phone-text-scale.js',
   'utils/platform-bridge.js',
   'utils/reader-hand.js',
+  'utils/recommended-translations.js',
   'utils/scroll-key.js',
   'utils/scroll-place.js',
   'utils/search-visit.js',

@@ -20,8 +20,8 @@ const REAL_EDITIONS = {
   'tsot-matthew': { label: 'TSOT · The Scriptures of Truth (read by Benjamin)', short: 'Matthew · TSOT', translation: 'vot-matthew', volKey: 'bible-tsot-matthew', books: ['matthew'], description: 'Corrected Version by Timothy, with The Lord' },
 };
 
-function mount(editions) {
-  setupSettingsGlobals({ BIBLE_AUDIO_EDITIONS: editions });
+function mount(editions, more = {}) {
+  setupSettingsGlobals({ BIBLE_AUDIO_EDITIONS: editions, ...more });
   renderSettings({ bibleAudio: 'brm-kjv' });
 }
 
@@ -83,8 +83,8 @@ describe('the Bible translation list says what is true of each edition', () => {
     expect(real.filter((o) => o.desc.includes("'")).map((o) => o.id)).toEqual([]);
   });
 
-  it('the page about the Restored editions keeps its verb to the number of what it names', async () => {
-    mount(REAL_EDITIONS);
+  it.skipIf(!inTheApp('rnkjv'))('the page about the Restored editions keeps its verb to the number of what it names', async () => {
+    mount(REAL_EDITIONS, { TRANSLATION_OPTIONS: real });
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: /^Bible translation: / })); });
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'About the Restored Name editions' })); });
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Three more rules' })); });

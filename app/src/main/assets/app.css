@@ -5345,8 +5345,8 @@
     /* MERGE5: the radio sits on the row's centre (the mocks' .rad), not on the label's line, so a row with a line under
        its name (desc, sample) carries it in the middle; the row keeps its right side clear for it. */
     .select-sheet-options[role="radiogroup"] > .select-sheet-option,
-    .select-sheet-option:has(.select-sheet-option-check) { padding-right: calc(var(--card-pad) + 22px + var(--sp-3)); }
-    .select-sheet-option-check,
+    .select-sheet-option:has(.select-sheet-option-check, .ui-row-mark) { padding-right: calc(var(--card-pad) + 22px + var(--sp-3)); }
+    .select-sheet-option-check, .select-sheet-option .ui-row-mark,
     .select-sheet-options[role="radiogroup"] > .select-sheet-option:not(.selected) .select-sheet-option-main::after { position: absolute; top: 50%; right: var(--card-pad); margin-top: -11px; }
     .select-sheet-option-meta { flex-shrink: 0; color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-meta); letter-spacing: 0; text-transform: none; white-space: nowrap; }
     .select-sheet-option-desc { margin-top: 2px; color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-meta); font-style: normal; line-height: 1.45; }
@@ -5529,7 +5529,7 @@
     .nb-picker-list .ui-row-title { flex: 1; min-width: 0; text-align: left; }
     .nb-picker-row-delete:active { color: var(--tone-danger); }
     /* intuit-fix #31: an unpicked choice wears an empty ring the tick's size, so each row says it can be picked */
-    .nb-picker-list .ui-row-mark.is-off { box-sizing: border-box; border: 1.5px solid var(--text-3); background: transparent; }
+    :is(.nb-picker-list, .select-sheet-options) .ui-row-mark.is-off { box-sizing: border-box; border: 1.5px solid var(--text-3); background: transparent; }
     .nb-picker-new { display: flex; flex-wrap: wrap; gap: 8px; }   /* intuit-fix-180: Create ran off the sheet at 180% */
     .nb-picker-new .ui-field { flex: 1 1 10em; min-width: 0; }
     .nb-picker-new-btn { flex: none; border-radius: var(--r-field); background: var(--surface-2); }
@@ -6230,6 +6230,13 @@
        above it trimmed; the index rows are ListRow one (54 px, the mock's .row.one); translation rows 60 px as the
        mock draws; a Bible group (Gospels...) is the index's rows. ── */
     .select-sheet-option.has-code { min-height: 60px; padding-top: 8px; padding-bottom: 8px; }
+    /* which translations the list holds, and Edit at its right (TranslationSheet.jsx), stay with the sheet's name while the rows go by */
+    .trans-lists { position: sticky; top: calc(28px + 1.25 * var(--ts-sheet)); z-index: 1; align-items: center; margin: -6px calc(-1 * var(--gutter)) 6px; padding: 6px var(--gutter) 8px; background: var(--sheet); }
+    .trans-lists > .ui-link { min-height: var(--chip-h); margin-left: auto; }
+    .vot-large-text .trans-lists { position: static; margin-right: 0; margin-left: 0; padding-right: 0; padding-left: 0; }
+    .select-sheet-option .ui-row-mark.is-tick:not(.is-off) { box-shadow: inset 0 0 0 1px var(--accent-ring); }
+    .select-sheet-option[aria-disabled] { cursor: default; }
+    .select-sheet-option[aria-disabled] .ui-row-mark.is-tick { box-shadow: none; background: none; color: var(--text-2); }
     /* a book name never gives way to its chapter count: the count wraps instead (textzoom: "Matthew" crushed at 2).
        POL3: the Bible's group rows too ("Poetry & Wisdom" lost to "5 books · 243 chapters" at 360 px), and the
        Library's rows at large text ("Highlights" lost to "None yet", which ran off the card at 2). */

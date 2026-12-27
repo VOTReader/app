@@ -6,6 +6,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, screen, fireEvent, act } from '@testing-library/react';
 import { OfflineEditions, editionCodes, editionsSize, editionUrl, editionShownLabel } from './offline-editions.js';
 import { OfflineEditionsRow } from '../ui/components/OfflineEditionsRow.jsx';
+import { tellShown } from '../data/translations.js';
 
 const OPTIONS = [
   { id: 'nkjv', label: 'NKJV' }, { id: 'web', label: 'WEB', mb: 4.59 }, { id: 'kjv', label: 'KJV', mb: 4.7 }, { id: 'rkjv', label: 'KJV-R', mb: 0.18, base: 'kjv' },
@@ -34,6 +35,7 @@ beforeEach(() => {
   OfflineEditions._reset();
 });
 afterEach(() => {
+  tellShown();
   vi.unstubAllGlobals();
   if (swDescriptor) Object.defineProperty(navigator, 'serviceWorker', swDescriptor);
   else delete /** @type {any} */ (navigator).serviceWorker;
@@ -78,6 +80,46 @@ describe('OfflineEditions.check', () => {
   });
 });
 
+describe('a translation the reader put away', () => {
+  const [WEB, KJV, RKJV] = ['web', 'kjv', 'rkjv'].map(editionUrl);
+
+  it('is not looked for, counted or downloaded; the row in Settings speaks of those in his list', async () => {
+    const w = stubWorld({ held: ['web'] });
+    tellShown(['nkjv', 'web', 'kjv'], 'nkjv');
+    expect(editionCodes()).toEqual(['web', 'kjv']);
+    await act(async () => { render(<OfflineEditionsRow translation="nkjv" />); });
+    expect(screen.getByRole('status').textContent).toBe('1 of 2. The others download when you pick them.');
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Download all translations, 5 MB' })); });
+    expect(screen.getByRole('status').textContent).toBe('All 2 open offline.');
+    expect(w.fetched).toEqual([KJV]);
+  });
+
+  it('with the NKJV alone in his list the row has nothing to say', async () => {
+    stubWorld();
+    tellShown(['nkjv'], 'nkjv');
+    await act(async () => { render(<OfflineEditionsRow translation="nkjv" />); });
+    expect(document.body.textContent).toBe('');
+  });
+
+  it('is still needed by one written over it: the KJV-R brings the KJV, and the size says so', async () => {
+    const w = stubWorld();
+    tellShown(['nkjv', 'rkjv'], 'nkjv');
+    await OfflineEditions.check();
+    expect(editionsSize(OfflineEditions.getState().missing)).toBe('5 MB');
+    expect(await OfflineEditions.downloadAll()).toBe('complete');
+    expect(w.fetched).toEqual([KJV, RKJV]);
+  });
+
+  it('is left out by a download that was on its way to it', async () => {
+    const w = stubWorld();
+    vi.mocked(globalThis.fetch).mockImplementation(async (url) => { w.fetched.push(url); tellShown(['nkjv', 'web', 'rkjv'], 'nkjv'); w.cached.add(url); return /** @type {any} */ ({ ok: true }); });
+    vi.stubGlobal('TRANSLATION_OPTIONS', [...OPTIONS, { id: 'ylt', label: 'YLT' }]);
+    expect(await OfflineEditions.downloadAll()).toBe('complete');
+    expect(w.fetched).toEqual([WEB, KJV, RKJV]);
+  });
+
+});
+
 describe('OfflineEditions.downloadAll', () => {
   it('fetches only the missing editions, one at a time, and ends complete', async () => {
     const w = stubWorld({ held: ['kjv'] });
@@ -112,7 +154,8 @@ describe('OfflineEditions.downloadAll', () => {
     expect(OfflineEditions.getState().missing).toEqual(['orig']);
     expect(editionShownLabel('orig'), 'its text may be here').toBe('HEB/GK');
     expect(await OfflineEditions.downloadAll()).toBe('complete');
-    expect(w.fetched).toHaveLength(69);
+    expect(w.fetched).toHaveLength(68);
+    expect(w.fetched, 'its text was here').not.toContain(editionUrl('orig'));
     expect(w.fetched).toContain('./src/data/strongs-greek.js');
     expect(w.fetched).toContain('./src/data/words-3john.js');
   });
