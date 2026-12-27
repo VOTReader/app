@@ -264,9 +264,19 @@ export function useDomAnnotationSync({ screen, letterId, placeKey, studiesLoadin
     followUpsRef.current.add(t);
   };
 
+  const marks = annV + noteV + linkV + nbV + placeKey, drawnRef = React.useRef('');
   React.useEffect(() => {
     placeRef.current = placeKey;
-    const t = setTimeout(() => {
+    const pass = () => {
+      // Another text has loaded and nothing here has changed: the words he is choosing come first. An icon drawn anew under
+      // them lets go of all that come after it (Safari). The pass runs once he has let go of them himself.
+      const chosen = window.getSelection();
+      if (marks === drawnRef.current && chosen && !chosen.isCollapsed && !left().peek(TO)) {
+        document.addEventListener('selectionchange', pass);
+        return;
+      }
+      document.removeEventListener('selectionchange', pass);
+      drawnRef.current = marks;
       const loaded = passLoadSigRef.current !== loadSig;
       passLoadSigRef.current = loadSig;
       // Each annotation layer is isolated: this pipeline mutates the DOM
@@ -305,8 +315,9 @@ export function useDomAnnotationSync({ screen, letterId, placeKey, studiesLoadin
         scrollMissRef.current = null;
         if (w) w.stop();
       }
-    }, 0);
-    return () => clearTimeout(t);
+    };
+    const t = setTimeout(pass, 0);
+    return () => { clearTimeout(t); document.removeEventListener('selectionchange', pass); };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- setNoteSheetTarget is a useState setter passed in as a param (identity-stable per React invariant; eslint can't trace it through the destructured hook-return at the call site).
   }, [annV, noteV, linkV, nbV, screen, letterId, placeKey, loadSig]);
 
