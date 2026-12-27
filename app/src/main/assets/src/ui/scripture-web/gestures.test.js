@@ -738,6 +738,18 @@ describe('a long press is handlers().hold, and a taken one is no tap', () => {
     expect(menu()).toBe(false);
   });
 
+  it('the wheel\'s button drags the web, as it always has, and its click is no tap', () => {
+    const { root } = makeDom();
+    root.setPointerCapture = vi.fn();
+    const { cam } = attach(root, { handlers: () => handlersWith(() => true) });
+    const x = cam.x, send = (/** @type {string} */ type, /** @type {number} */ clientX) => root.dispatchEvent(pointerEvent(type, { pointerType: 'mouse', button: 1, clientX, clientY: 500 }));
+    send('pointerdown', 300); send('pointerup', 300);
+    expect(cam.x).toBe(x);
+    send('pointerdown', 300); send('pointermove', 240); send('pointerup', 240);
+    expect(cam.x).toBeGreaterThan(x);
+    expect(TAPS.tap).not.toHaveBeenCalled();
+  });
+
   // it was a tap as well: a right click on a book's name flew into the book, with its filter on besides, or (where the menu
   // event comes before the button is up) with no filter and no menu
   it('a right click is no tap, in either order browsers send it', () => {
