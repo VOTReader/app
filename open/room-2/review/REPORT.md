@@ -2,7 +2,7 @@
 
 State of 2026-12-27, 14:50 UTC; the work stopped here before its end (section 4 says what has not run).
 Covered: the 64 commits up to a51dab369 and the five after it (2728df206, b6468454a, 01dd4f569, 0000c67fe, a5dbb78aa; the last one only read).
-`review/` below is /tmp/claude-0/s/624242455109/scratchpad/review. BASE is wt-base, LANE is wt-lane beside it, NOW is `review/wt-now` (0000c67fe, built by me). Every walk runs one script on both built copies and compares what the page shows and is named (DOM, roles, names, states), what is told, where the focus is and what is stored. A difference was run again, with BASE against BASE as a control, before I judged it.
+`review/` below is /tmp/claude-0/s/624242455109/scratchpad/review. BASE is wt-base, LANE is wt-lane beside it, NOW is `review/wt-now` (0000c67fe, built by me). Every walk runs one script on both built copies and compares what the page shows and is named (DOM, roles, names, states), what is told, where the focus is and what is stored. Most differences were run again; not all of them, and not all with BASE against BASE as a control. Where I judged from the stored values, from what differs or from the code alone, the line in 1b says so.
 
 ## 1. Findings, worst first
 
@@ -49,7 +49,7 @@ From "backups" on, my walks compare BASE with 0000c67fe; the ones before it with
 **The reader's own data**
 
 - backup export: Your data, what Back up now writes: name, kind, every part, store, photo and memo. Runs: 1. S. The two files differ in 12 values that are the clock (export date, diagnostic times, one opening in the history, two places) and in the check sum of 4 bytes after them.
-- backups (new since 14:42): each copy's own export added and put in place, with Undo; the oldest backup (v1) added. Runs: 1. S for 3 of the 4 own ones. "own export of LANE, added" and "v1, added" differ in the order of two rows of the history (Genesis 1 and a letter), once this way and once the other: CHANCE, run down: my kept library has a row stamped 619 ms after the moment my walks start their clock at, and opening the page writes a row at 600 to 641 ms. `joinByTime`, the merge and history-store.js are the same in both.
+- backups (new since 14:42): each copy's own export added and put in place, with Undo; the oldest backup (v1) added. Runs: 1. S for 3 of the 4 own ones. "own export of LANE, added" and "v1, added" differ in the order of two rows of the history (Genesis 1 and a letter), once this way and once the other: CHANCE, run down: my kept library has a row stamped 619 ms after the moment my walks start their clock at, and opening the page writes a row at 600 to 641 ms. `joinByTime`, the merge and history-store.js are the same in both. Judged from the stored times and the code; the repeat with a control has not run.
 - odd records (new since 14:42): a field gone, empty, of another kind, far too big, or a record twice, in 12 of the reader's stores; 48 pages that read them. Runs: 1. S: page, console and what is stored afterwards.
 - baddate: one journal entry whose date is no date, 3 states. Runs: 1. LOSS in 2 of 3: finding 1, mended since.
 - old states ls, db1, db9, broken: localStorage only (before the database), database versions 1 and 9, broken records: 12 pages each. Runs: 1. S page by page. One line differed: my copies told their build number: WALK'S OWN, mended; the run after the mend has not come yet.
@@ -60,15 +60,15 @@ From "backups" on, my walks compare BASE with 0000c67fe; the ones before it with
 
 **What a reader does**
 
-- undo card, bar, lists, saved: marks, colors, notes, links, bookmarks taken away and brought back, what is said, how long it stands. Runs: 1. S but for the bar: `--sel-sheet-h` a few px: CHANCE (the bar is measured while it comes in). card and lists stopped once in both: WALK'S OWN, mended, to be run again.
-- said: what a screen reader is told: play refused, bookmark, mark, copy; and 7 more. Runs: 1. S for these 4; the other 7 stopped in both copies: WALK'S OWN, mended, to be run again.
+- undo card, bar, lists, saved: marks, colors, notes, links, bookmarks taken away and brought back, what is said, how long it stands. Runs: 1. S but for the bar: `--sel-sheet-h` a few px: CHANCE (the bar is measured while it comes in; judged from what differs, not run again). card and lists stopped once in both: WALK'S OWN, mended, to be run again.
+- said: what a screen reader is told: play refused, bookmark, mark, copy; and 7 more. Runs: 1. S for these 4; of the other 7, 5 stopped in both copies and 2 (a mark taken away, and its Undo) recorded next to nothing: WALK'S OWN, mended, to be run again.
 - menus: the page menu, the gear, the pickers on home, letter, chapter, answers, journal; keys, press beside, focus back; phone and wide. Runs: 1. S but for one line of wide answers, once. NOT JUDGED YET: its repeat has not run.
 - gestures: real touches: sheets pulled, swipes between pages, full screen, auto-scroll, tabs, home's order, holding, pinching, the queue. Runs: 1. S, all 10 parts. Differences in the first tries came from my script (a menu left open, a wrong page name): WALK'S OWN.
 - search: recents, editions, orders, none, suggest, yours, open, fails, place. Runs: 1. S.
 - record: a memo kept, thrown away, the microphone refused. Runs: 1. S.
 - downloads: choose, a queue of 59, 29 failed, saved, everything, a collection. Runs: 2. S but for saved and everything: how many "Downloading N of M" lines fell into the time: CHANCE.
 - songs: list, play, yours, people, search, letter, music. Runs: 2. letter once and play once, each S in the other run: the shuffle's order and the playing clock: CHANCE.
-- studies, My Web, progress, marks, lib: reading, listening, links; the web's own list; marks also in WebKit. Runs: 1 to 2. S; in WebKit one line, the word bar's fade: CHANCE.
+- studies, My Web, progress, marks, lib: reading, listening, links; the web's own list; marks also in WebKit. Runs: 1 to 2. S; in WebKit one line, the word bar's opacity in its fade: CHANCE (judged from what differs, not run again).
 
 **Rare moments**
 
@@ -93,7 +93,7 @@ From "backups" on, my walks compare BASE with 0000c67fe; the ones before it with
 04 c780864  arguments nobody gives: HOLDS. No shortened function is called with, or handed on as a callback that gets, the dropped argument.
 05 79defad  ⋯ menu and gear's sheet in one place: HOLDS. Menus walk on phone and wide (home, letter, chapter, answers, journal): opened, arrows, Tab, Escape, press beside, focus return. One line of wide answers differed once; its repeat has not run.
 06 b3024e6  one way to ask for letters/Bible/studies: HOLDS. Same loaders, same moments; finding 5 (theoretical).
-07 6b84bb3  one Undo toast: HOLDS. All callers read (words, id, how long it stands, what Undo does, what happens when it goes); undo walk; said walk for 4 of its 11 parts (the other 7 have not run); finding 12 (theoretical).
+07 6b84bb3  one Undo toast: HOLDS. All callers read (words, id, how long it stands, what Undo does, what happens when it goes); undo walk; said walk for 4 of its 11 parts (the other 7 are to be run again); finding 12 (theoretical).
 08 b28a92c  Play next / Add to Up next rows: HOLDS. Read; songs and queue menus in the walks.
 09 9fcc225  an iPhone's Safari tab: HOLDS. Equal in every branch by reading.
 10 c84dcf1  the recording a URL names: HOLDS. Asked; no letter-case difference.
@@ -168,7 +168,7 @@ From "backups" on, my walks compare BASE with 0000c67fe; the ones before it with
 - Speed: only on this machine, with other work running on it. How fast the first page stands has not been measured in turns yet; the bytes asked for at a cold start went from 996,197 to 986,574 (gzip).
 - Of 441 changed functions, 129 have not been run by any walk of mine yet (`node tools/uncovered.mjs`, list in logs/uncovered.txt); those I know by reading only.
 
-## 4. What is left (none of it has run; in my order)
+## 4. What is left (queued runs that have not run, in my order)
 
 1. The reader's own data: the other old backups, added and put in place (`backups.mjs` v1 replace; v2, songs, weekly; cut, junk, newer, empty; first, nocrc, crc, counts); more odd records (`mangle.mjs 12-160`); an update of the installed app, also with a note half written, and back (`update.mjs`); the old states once more (`oldstates.mjs`); a second tab, a restore and an erase in it (`second.mjs`); 15 browser APIs taken away one by one (`without.mjs`); the install offer (`install.mjs`).
 2. What a reader does: `player.mjs`, `journal.mjs`, `undo.mjs card,lists`, `words.mjs`, the 7 parts of `said.mjs`, `web.mjs` on phone and wide, `rotate.mjs`, `menus.mjs --wide --only=answers` twice (the one difference not judged yet), `firstrun.mjs` with the tour, `hosts.mjs`.
