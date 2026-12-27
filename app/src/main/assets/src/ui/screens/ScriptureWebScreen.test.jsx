@@ -890,7 +890,7 @@ describe('Z1/A1 — the zoom ceiling is the 44 px tap rule, not MAX_ZOOM = 4000'
       const Tabs = () => {
         const [all, setTabs] = React.useState(/** @type {any[]} */ ([{ id: 'one', screen: 'scripture-web' }]));
         tabs = all;
-        useNewTabClick({ tabState: { tabs: all, activeTabIdx: 0, setTabs, setActiveTabIdx: () => {} }, switchToTab: () => {}, cancelDwell: () => {}, max: 9, on: true });
+        useNewTabClick({ tabState: { tabs: all, activeTabIdx: 0, setTabs, setActiveTabIdx: () => {} }, switchToTab: () => {}, cancelDwell: () => {}, withLivePlace: (t) => t, max: 9, on: true });
         go = () => setTabs((p) => p.map((t) => ({ ...t, screen: 'bible-ch' })));
         return null;
       };
