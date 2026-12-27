@@ -362,13 +362,13 @@ const NONE_OPEN = /** @type {Set<number>} */ (new Set());
 
 /**
  * @param {{ entry: any, entries: any[] | null, meta: any, metaAll: any, metaFailed?: boolean, site: any, ready: boolean, inert?: boolean,
- *   ts2: boolean, landedPara: number, mainRef: any, findOn: boolean,
+ *   ts2: boolean, landedPara: number, mainRef: any,
  *   act: AnswersTopicActions, nav: any, journal?: any }} props
  *   journal: his entries about the topic (JournalHere), under its text
  *   nav, the route's hand-offs: { openTopic(id, anchor), openGroup(key), openLanding(), openStudy(id, url),
  *   searchLibrary(q), goToRef(ref) }
  */
-export function AnswersTopic({ entry, entries, meta, metaAll, metaFailed, site, ready, inert, ts2, landedPara, mainRef, findOn, act, nav, journal = null }) {
+export function AnswersTopic({ entry, entries, meta, metaAll, metaFailed, site, ready, inert, ts2, landedPara, mainRef, act, nav, journal = null }) {
   const heroRef = React.useRef(/** @type {HTMLElement | null} */ (null));
   const [sheet, setSheet] = React.useState(/** @type {any} */ (null));
   const [cur, setCur] = React.useState(0);
@@ -402,7 +402,7 @@ export function AnswersTopic({ entry, entries, meta, metaAll, metaFailed, site, 
   const rows = React.useMemo(() => (meta ? answersTocRows(entry, meta) : []), [entry, meta]);
   const counted = rows.filter((r) => !r.trumpet);
   const foldable = answersFoldable(meta);
-  const folded = foldOn && foldable && !findOn;
+  const folded = foldOn && foldable;
   const main = entry.id === ANSWERS_MAIN_PAGE_ID;
   const tcRow = rows.find((r) => r.trumpet);
   const tcAt = tcRow ? tcRow.at : entry.paragraphs.length;
