@@ -350,6 +350,21 @@ describe('useReadingPositionNav — lastReadPlace names where goToLastRead goes'
 // ── goToLastRead ────────────────────────────────────────────────────────
 
 describe('useReadingPositionNav — goToLastRead (branch dispatch)', () => {
+  /* 2026-12-27: Continue pressed on Volume Three's list opened a letter of Volume Two, and Back went to Volume Two's list. */
+  it('as every Continue, its way back is the page it was pressed on', () => {
+    const pushFromLetter = vi.fn();
+    const press = (over) => {
+      const { result } = setup({ screen: 'vot-three-index', pushFromLetter, ...over });
+      act(() => { result.current.goToLastRead(); });
+    };
+    press({ activeReadKey: 'vol:two', lastReadLetterMap: { two: 'grafted-in' } });
+    expect(pushFromLetter).toHaveBeenLastCalledWith(expect.objectContaining({ sourceScreen: 'vot-three-index', silent: true, destSnapshot: { screen: 'vot-letter', letterId: 'grafted-in' } }));
+    press({ screen: 'bible-idx', bookId: 'genesis', activeReadKey: 'isaiah', lastReadChapters: { isaiah: 53 } });
+    expect(pushFromLetter).toHaveBeenLastCalledWith(expect.objectContaining({ sourceScreen: 'bible-idx', sourceBookId: 'genesis', destSnapshot: { screen: 'bible-ch', bookId: 'isaiah', chapterNum: 53 } }));
+    press({ activeReadKey: 'vol:two' });
+    expect(pushFromLetter, 'nowhere to go: nothing to come back from').toHaveBeenCalledTimes(2);
+  });
+
   it('null/falsy activeReadKey → no-op (early return guard)', () => {
     const { result, props } = setup({ activeReadKey: null });
     act(() => { result.current.goToLastRead(); });
