@@ -13,6 +13,7 @@ import { OriginalText } from '../../utils/original-words.js';
 import { OriginalWords } from '../components/OriginalWords.jsx';
 import { quotesKept } from '../components/VerseLines.jsx';
 import { reopenFrom } from '../../hooks/use-from-letter-stack.js';
+import { useNotePlace } from '../../hooks/use-note-place.js';
 import { FULLSCREEN_GESTURE_EVENT } from '../../utils/fullscreen-gesture-event.js';
 import { isFullscreenGestureTarget } from '../../hooks/use-fullscreen-gesture.js';
 
@@ -289,6 +290,23 @@ describe('the lists around a verse', () => {
       fireEvent.click(/** @type {HTMLElement} */ (document.querySelector('[data-ow]')));
       await settled();
       expect(screen.queryByRole('dialog'), 'words that name no verse open nothing').toBeNull();
+    });
+
+    it('in a footnote’s card: a page opened from it puts the footnote away, and Back has both again', async () => {
+      const text = 'μονογενῆ', put = vi.fn();
+      const Page = () => {
+        const [item, setItem] = React.useState(/** @type {any} */ ({ ref: 'John 3:16' })), cardRef = React.useRef(null);
+        useNotePlace({ item, cardRef, rail: false, onClose: () => { put(); setItem(null); } });
+        return <div ref={cardRef}>{quotesKept(text, 'bible:john:3:16')}</div>;
+      };
+      render(<><Page /><SelectionToolbar onLinkRequest={() => {}} onNoteRequest={() => {}} onNavigate={onNavigate} /></>);
+      fireEvent.click(/** @type {HTMLElement} */ (document.querySelector('[data-ow]')));
+      await settled();
+      expect(put).not.toHaveBeenCalled();
+      fireEvent.click(screen.getByRole('radio', { name: 'Related verses' }));
+      fireEvent.click(/** @type {HTMLElement} */ (document.querySelector('.verse-sheet-row')));
+      expect(put).toHaveBeenCalledTimes(1);
+      expect(onNavigate.mock.calls[0][1]).toMatchObject({ sourceNote: { ref: 'John 3:16' }, sourceSheet: { tab: 'related' } });
     });
 
     it('Enter and Space open its first word; another key is not taken', async () => {

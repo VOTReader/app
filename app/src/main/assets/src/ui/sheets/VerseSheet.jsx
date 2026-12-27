@@ -24,6 +24,7 @@ import { useStoreVersionByName } from '../../hooks/use-store-version.js';
 import { countOf } from '../../utils/download-tree.js';
 import { tongueAt } from '../../utils/book-category.js';
 import { pageOnScreen } from '../../utils/passage-copy.js';
+import { leaveNote } from '../../hooks/use-note-place.js';
 
 /** A related passage longer than this is written out this far, then "…". */
 const VERSES_SHOWN = 4;
@@ -91,7 +92,7 @@ export function VerseSheet({ tab, label, parts, edition, run, offset, web, top =
     const sourceSheet = { tab, label, parts, edition, run, offset, web, but, top: listRef.current ? listRef.current.scrollTop : 0 };
     onClose();
     const page = but ? pageOnScreen() : null;   // from a footnote he goes back to the letter it stands in
-    onNavigate(endpoint, { sourceLetterTitle: (page && page.source && page.source.title) || label, sourceSheet });
+    onNavigate(endpoint, { sourceLetterTitle: (page && page.source && page.source.title) || label, sourceSheet, sourceNote: leaveNote() });
   };
   // A long passage is compared, and read in Hebrew or Greek, by its first verses, and says which.
   const first = React.useMemo(() => parts.map((p) => ({ ...p, verseEnd: Math.min(p.verseEnd, p.verse + MAX_VERSES - 1) })), [parts]);

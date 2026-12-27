@@ -145,6 +145,7 @@ export function reopenFrom(entry) {
     el.scrollTop = placeTarget(el, entry.sourcePlace).y;
     announcePlaced(el);
   }, 0);
+  if (note) setTimeout(() => window.dispatchEvent(new Event('vot:note-back')), 0);
 }
 
 /**
@@ -208,7 +209,7 @@ export function useFromLetterStack({
       const el = column();
       // The app opened by a link to the page he had open: that page is not back at his line yet, which the tab has kept.
       if (openingUp()) entry.sourcePlace = places && places[getScrollKey(screen, bookId, chapterNum, letterId, studyId, studyChapterId, journalEntryId, null, COL_BY_LETTER_SC)];
-      else if (el && !pushed.sourceSheet) entry.sourcePlace = { y: el.scrollTop, ...captureAnchor(el) };
+      else if (el && !(pushed.sourceSheet && pushed.destSnapshot.chapterNum)) entry.sourcePlace = { y: el.scrollTop, ...captureAnchor(el) };
       hlDomChanged();
     }
     setFromLetterStack((prev) => { var next = [...prev, entry]; return next.length > 50 ? next.slice(-50) : next; });
