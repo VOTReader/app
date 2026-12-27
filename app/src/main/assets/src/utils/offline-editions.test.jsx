@@ -246,6 +246,40 @@ describe('OfflineEditions.downloadAll', () => {
     expect(w.fetched).toEqual([editionUrl('kjv'), editionUrl('rkjv')]);
   });
 
+  it('goes on to a translation that he adds, and past one that he puts away, while it runs', async () => {
+    const { fetched } = stubWorld();
+    tellShown(['nkjv', 'web', 'kjv']);
+    const go = fetch;
+    vi.stubGlobal('fetch', vi.fn(async (url) => {
+      if (url === editionUrl('web')) tellShown(['nkjv', 'web', 'rkjv', 'kjv']);
+      if (url === editionUrl('kjv')) tellShown(['nkjv', 'web', 'rkjv']);
+      return go(url);
+    }));
+    expect(await OfflineEditions.downloadAll()).toBe('complete');
+    expect([fetched, OfflineEditions.getState().have, OfflineEditions.getState().missing]).toEqual([['web', 'kjv', 'rkjv'].map(editionUrl), ['web', 'rkjv'], []]);
+  });
+
+  it('fetches none twice: a phone short of room, that throws one out as the next comes in, ends the run', async () => {
+    const { cached, fetched } = stubWorld();
+    tellShown(['nkjv', 'web', 'kjv']);
+    const go = fetch;
+    vi.stubGlobal('fetch', vi.fn(async (url) => { if (fetched.length > 9) throw new Error('without end'); cached.clear(); return go(url); }));
+    expect(await OfflineEditions.downloadAll()).toBe('stopped');
+    expect([fetched, OfflineEditions.getState().missing]).toEqual([['web', 'kjv'].map(editionUrl), ['web']]);
+  });
+
+  it('one that fails after he put it away stops nothing', async () => {
+    stubWorld();
+    tellShown(['nkjv', 'web', 'kjv']);
+    const go = fetch;
+    vi.stubGlobal('fetch', vi.fn(async (url) => {
+      if (url === editionUrl('web')) { tellShown(['nkjv', 'kjv']); throw new TypeError('Failed to fetch'); }
+      return go(url);
+    }));
+    expect(await OfflineEditions.downloadAll()).toBe('complete');
+    expect(OfflineEditions.getState().have).toEqual(['kjv']);
+  });
+
   it('a fetch that answers but leaves nothing in the cache (another build\'s copy) is not counted', async () => {
     stubWorld();
     vi.mocked(globalThis.fetch).mockImplementation(async () => /** @type {any} */ ({ ok: true }));
