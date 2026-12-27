@@ -28,6 +28,7 @@ import { backupWarn } from './backup-warn.js';
 import { BACKUP_LOCK, backupLockBusy, canQueryBackupLock } from './backup-lock.js';
 import { storesSkippedWith } from './backup-related.js';
 import { deviceCopy } from './device-word.js';
+import { copyNoteDrafts } from './note-draft.js';
 
 /** lw-data-9: a write refused because the disk (the origin's quota) is full. @param {any} e @returns {boolean} */
 function _isQuotaError(e) {
@@ -639,16 +640,19 @@ async function _applyMeta(meta, idbAdapter) {
  * IDB before returning (the caller reloads right after, and `_save` is
  * fire-and-forget — returning early would drop the just-imported data). Media is
  * already durable (its put() is awaited by the caller). whenSaved never rejects;
- * `false` means that store's write failed.
+ * `false` means that store's write failed. The note drafts' copy follows the key
+ * _dropDraftsOf took away, or the next start would bring them back (note-draft.js).
  * @param {StoresMap} storesMap
  * @param {FlagMap} flagMap
+ * @param {boolean} keepDrafts a merge: it took none away
  * @returns {Promise<number>} writeFailures
  */
-async function _awaitDurability(storesMap, flagMap) {
+async function _awaitDurability(storesMap, flagMap, keepDrafts) {
   const saveResults = await Promise.all(
     Object.values(storesMap).map(({ store }) => _whenSaved(store))
       .concat(Object.values(flagMap).map((s) => _whenSaved(s)))
   );
+  if (!keepDrafts) await copyNoteDrafts();
   return saveResults.filter((ok) => !ok).length;
 }
 
@@ -911,7 +915,7 @@ async function _applyImportPayloadUnlocked(parsed, ctx) {
 
   // (4) U1 DURABILITY BARRIER — wait for every imported store's IDB write to land
   // before returning (the caller reloads right after; media is already durable).
-  const writeFailures = await _awaitDurability(storesMap, flagMap);
+  const writeFailures = await _awaitDurability(storesMap, flagMap, !!merge);
 
   // A merge's payload carries the merged stores, not the file's counts: its own report says what landed.
   return { importFailures, writeFailures, skippedStores, countMismatches: merge ? [] : verifyImportCounts(parsed, mediaApplied), ...(mediaFailed ? { mediaFailed, mediaNoRoom } : {}) };
@@ -1164,11 +1168,7 @@ async function _applyV3Unlocked(manifest, entries, ctx) {
 
   // (4) U1 DURABILITY BARRIER — media already durable (JournalMediaStore.put is
   // awaited above), stores' _save fired synchronously in (3). whenSaved never rejects.
-  const saveResults = await Promise.all(
-    Object.values(storesMap).map(({ store }) => _whenSaved(store))
-      .concat(Object.values(flagMap).map((s) => _whenSaved(s)))
-  );
-  const writeFailures = saveResults.filter((ok) => !ok).length;
+  const writeFailures = await _awaitDurability(storesMap, flagMap, !!merge);
 
   const countMismatches = merge ? [] : verifyImportCounts(manifest, mediaApplied);
   // W7 round 3: a manifest without a counts block still names the media that left staging.

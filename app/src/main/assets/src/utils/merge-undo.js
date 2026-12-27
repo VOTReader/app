@@ -21,6 +21,7 @@ import { readLsKeys, writeLsKeys } from './ls-keys-copy.js';
 import { writeValue, foldRows, commitNow, PIECES_PER_TX } from '../stores/idb-chunks.js';
 import { RESTORE_INFLIGHT_KEY, parseRestoreMarker } from './restore-marker.js';
 import { withBackupLockIfFree } from './backup-lock.js';
+import { copyNoteDrafts } from './note-draft.js';
 
 export const MERGE_UNDO_DB = 'vot-merge-undo';
 const STORE = 'v';
@@ -451,7 +452,7 @@ export async function applyMergeUndo(copy, env) {
   if (copy.votes === null || copy.votes === undefined) await env.idb.delete('meta', VOTES_META);
   else await env.idb.put('meta', VOTES_META, copy.votes);
   if (env.onWrite) env.onWrite();
-  if (copy.ls && typeof copy.ls === 'object') writeLsKeys(copy.ls);
+  if (copy.ls && typeof copy.ls === 'object') { writeLsKeys(copy.ls); await copyNoteDrafts(); }
 }
 
 /**
