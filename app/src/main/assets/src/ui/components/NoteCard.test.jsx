@@ -12,6 +12,8 @@ import { setReadingHost } from '../../utils/reading-list.js';
 import { pageLifted } from '../../hooks/use-note-place.js';
 import { modalRegistry, useModalRegistry } from '../../hooks/use-modal-registry.js';
 import { splitCompoundRef } from '../../data/scripture-resolution.js';
+import { tellShown } from '../../data/translations.js';
+import { translationLines } from '../../../../../../../tools/translation-lines.js';
 
 const VERSES = {
   'John 14:15-17': '15. If you love Me, 16. keep 17. it.',
@@ -39,12 +41,13 @@ const NOTES = {
   13: { type: 'link', text: 'See: "A Bruised Reed"', link: { collection: 'Volume Five', letterTitle: 'A Bruised Reed', excerpt: 'I shall not break it' } },
 };
 const CITES = new Function(readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), '../../data/verse-cites.js'), 'utf8') + ';return VERSE_CITES;')();
-const STUBS = { ReactDOM, useModalRegistry, splitCompoundRef, COLLECTIONS: [{ key: 'five', kind: 'letter', label: 'Volume Five', registryLabel: 'Volume Five' }], findBook: (b) => String(b).toLowerCase() };
+const STUBS = { ReactDOM, useModalRegistry, splitCompoundRef, TRANSLATION_OPTIONS: translationLines(), COLLECTIONS: [{ key: 'five', kind: 'letter', label: 'Volume Five', registryLabel: 'Volume Five' }], findBook: (b) => String(b).toLowerCase() };
 let before, prevData;
 beforeAll(async () => { prevData = window.VotSearchData; await import('../../../search-data.js'); });   // a classic script: the reference parser's book names
 afterAll(() => { window.VotSearchData = prevData; });
 beforeEach(() => {
   modalRegistry._reset();
+  tellShown();
   before = Object.fromEntries(Object.keys(STUBS).map((k) => [k, Object.getOwnPropertyDescriptor(globalThis, k)]));
   Object.assign(globalThis, STUBS);
   Element.prototype.scrollBy = vi.fn();
@@ -133,7 +136,6 @@ describe('what the card shows', () => {
   it('its Compare has the NKJV too, which the card itself does not show; a card in the NKJV does not repeat it (notes-15)', async () => {
     window.__ALL_BOOKS = { 'matthew-plain': { id: 'matthew-plain', title: 'Matthew', chapters: [
       { num: 6, sections: [{ verses: [{ n: 12, text: 'And forgive us our debts.' }] }] }, { num: 24, sections: [{ verses: [{ n: 30, text: 'The NKJV again.' }] }] }] } };
-    vi.stubGlobal('TRANSLATION_OPTIONS', [{ id: 'nkjv', label: 'NKJV', desc: 'New King James Version' }]);
     Element.prototype.scrollTo = vi.fn();
     try {
       open(9); press('Compare');
@@ -143,7 +145,19 @@ describe('what the card shows', () => {
       open(7); press('Compare');
       await act(async () => { await new Promise((r) => { setTimeout(r, 20); }); });
       expect(card().textContent).not.toContain('The NKJV again.');
-    } finally { delete window.__ALL_BOOKS; delete Element.prototype.scrollTo; vi.unstubAllGlobals(); }
+    } finally { delete window.__ALL_BOOKS; delete Element.prototype.scrollTo; }
+  });
+  it('a reader whose list is the NKJV alone finds nothing to compare it with, but what is in the study\'s own words', () => {
+    tellShown(['nkjv'], 'nkjv');
+    open(7);
+    expect(acts()).toEqual(['Read chapter']);
+    cleanup();
+    open(9);
+    expect(acts()).toEqual(['Read chapter', 'Compare']);
+    cleanup();
+    tellShown(['nkjv', 'kjv'], 'nkjv');
+    open(7);
+    expect(acts()).toEqual(['Read chapter', 'Compare']);
   });
   it('the other letters that quote the verse, where the file is here as the card opens', async () => {
     const asked = vi.fn();
@@ -252,6 +266,19 @@ describe('the card and the page', () => {
     expect($('[data-note-open]')).toBeNull();
     expect(document.activeElement).toBe(num(1));
   });
+  /* The card had the focus and gave it back to its number as it went: Safari lets go of chosen words then, and a mouse's drag
+     lost all but its last letters (both engines, 2026-12-27). */
+  it('words chosen in the page put it away and stay chosen', () => {
+    render(<Page />);
+    num(1).focus();
+    fireEvent.click(num(1));
+    expect(document.activeElement).toBe(card());
+    window.getSelection().selectAllChildren($('.a-link'));
+    act(() => { document.dispatchEvent(new Event('selectionchange')); });
+    expect(card()).toBeNull();
+    expect(String(window.getSelection())).toBe('a link');
+    window.getSelection().removeAllRanges();
+  });
 
   it('Tab past its last button, and Shift+Tab before its first, go to the number: the card stands after the whole page', () => {
     render(<Page />);
@@ -338,17 +365,26 @@ describe('the card and the page', () => {
     over.remove();
   });
   it('a number the card would cover is lifted clear of it, and pageLifted() says how far (autoscroll asks)', () => {
-    vi.spyOn(HTMLElement.prototype, 'offsetTop', 'get').mockReturnValue(600);   // the card's resting place
+    const rest = vi.spyOn(HTMLElement.prototype, 'offsetTop', 'get').mockReturnValue(600);   // the card's resting place
+    let up = 0, grown = () => {};
     vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function () {
-      return /** @type {any} */ (this.className === 'fn-ref' ? { top: 690, bottom: 710 } : { top: 0, bottom: 800 });
+      return /** @type {any} */ (this.className === 'fn-ref' ? { top: 690 - up, bottom: 710 - up } : { top: 0, bottom: 800 });
     });
+    vi.stubGlobal('ResizeObserver', class { constructor(f) { grown = f; } observe() { grown(); } disconnect() {} });   // as a browser's: heard once at once
     const before = pageLifted();
     render(<Page />);
     const page = $('.screen-scroll');
     page.scrollBy = vi.fn();
     fireEvent.click(num(1));
     expect(page.scrollBy).toHaveBeenCalledWith(expect.objectContaining({ top: 128 }));
-    expect(pageLifted() - before).toBe(128);
+    expect(pageLifted() - before).toBe(128);                                                  // asked twice before the glide began: one lift
+    page.scrollTop = up = 100; rest.mockReturnValue(560);                                     // "Compare" opens in it while the page still glides
+    grown();
+    expect(pageLifted() - before).toBe(168);
+    page.scrollTop = up = 168; rest.mockReturnValue(540);
+    grown();
+    expect(pageLifted() - before).toBe(188);
+    vi.unstubAllGlobals();
     vi.restoreAllMocks();
   });
   it('a tap that only lifted the page changes nothing', () => {
@@ -357,6 +393,49 @@ describe('the card and the page', () => {
     fireEvent.click($('p'));
     expect(card()).not.toBeNull();
     delete window.__scrollLiftPending;
+  });
+  /* A phone on its side: the bar ends at 66, the card begins at 135, and a number could not rise above 138: it lay under its own
+     card, at 180 % nearly every one (both engines, 2026-12-27). */
+  it('little room between the bar and the card: the number stands in it, under the "Back to" row where one hangs there', () => {
+    const box = (top, bottom) => () => ({ top, bottom, left: 0, right: 9, width: 9, height: bottom - top });
+    const lift = (row, tapped) => {
+      const { unmount } = render(<Page />);
+      const page = $('.screen-scroll');
+      page.scrollBy = vi.fn();
+      page.getBoundingClientRect = box(66, 340);
+      const hung = document.createElement('div');
+      hung.className = row;
+      hung.getBoundingClientRect = box(66, 110);
+      page.prepend(hung);
+      const rest = vi.spyOn(HTMLElement.prototype, 'offsetTop', 'get').mockReturnValue(135);
+      num(1).getBoundingClientRect = box(200, 218);
+      fireEvent.click(tapped());
+      const by = page.scrollBy.mock.calls.map(([c]) => c.top);
+      unmount();
+      rest.mockRestore();
+      return by;
+    };
+    const number = () => num(1), inTheText = () => $('.footnote-list-item button');
+    expect(lift('', number)).toEqual([101]);                          // to 99-117: its usual air over the card
+    expect(lift('back-hint-row at-head', number)).toEqual([101]);     // that row goes up with the page
+    expect(lift('back-hint-row', number)).toEqual([86.5]);            // to 113.5-131.5, in the middle of 110 to 135
+    expect(lift('', inTheText)).toEqual([108.5]);                     // its middle, 209, to that of 66 to 135
+    expect(lift('mini-title', inTheText)).toEqual([86.5]);            // going up, the page's small title comes back
+  });
+  /* Safari's engine gives the card its new size first and says "resize" after, in which the page goes back to its place: the
+     number was under the card there at every place tried (2026-12-27). */
+  it('the phone turned: once the page is at its place again, the number is lifted clear of the card', () => {
+    open(1);
+    const page = $('.screen-scroll');
+    page.scrollBy = vi.fn();
+    Object.defineProperty($('.note-card'), 'offsetTop', { configurable: true, value: 186 });
+    num(1).getBoundingClientRect = () => ({ top: 186, bottom: 204, left: 0, right: 9, width: 9, height: 18 });
+    fireEvent(window, new Event('resize'));
+    expect(page.scrollBy).toHaveBeenCalledWith(expect.objectContaining({ top: 36 }));   // 204 + 18 - 186
+    fireEvent.click($('.note-card-x'));
+    page.scrollBy.mockClear();
+    fireEvent(window, new Event('resize'));
+    expect(page.scrollBy).not.toHaveBeenCalled();
   });
   it('"In the text", from the list, brings the number into view with its note, and "Back to the list" returns', () => {
     render(<Page />);
@@ -399,6 +478,20 @@ describe('in the companion rail', () => {
     expect(card()).not.toBeNull();
     later(() => fireEvent.click(num(1)));
     expect(card()).toBeNull();
+  });
+  /* It stands at the end of the document: "Read chapter" was 44 Tabs from its number, the page carried along (2026-12-27). */
+  it('Tab from its number goes into it, and past its last button on in the page', () => {
+    render(<Page />);
+    num(1).focus();
+    fireEvent.click(num(1));
+    const stops = [...card().querySelectorAll('button')];
+    expect(fireEvent.keyDown(num(2), { key: 'Tab' })).toBe(true);                      // from anywhere else the page's own way
+    expect(fireEvent.keyDown(num(1), { key: 'Tab', shiftKey: true })).toBe(true);
+    expect(fireEvent.keyDown(num(1), { key: 'Tab' })).toBe(false);
+    expect(document.activeElement).toBe(stops[0]);
+    stops[stops.length - 1].focus();
+    expect(fireEvent.keyDown(stops[stops.length - 1], { key: 'Tab' })).toBe(true);
+    expect(document.activeElement).toBe(num(1));
   });
   it('stands level with the number it was opened from, higher only where it would run off the foot', () => {
     render(<Page />);

@@ -263,6 +263,13 @@ describe('mergeBackup: the laws (generated libraries)', () => {
     expect('vot-journal' in mergeBackup(M, B).stores).toBe(false);
   });
 
+  it('a link to one verse and one from the same words to several, from that verse on, are two', () => {
+    const link = (/** @type {string} */ id, /** @type {any} */ over) => ({ id, created: T0, source: { type: 'letter', key: 'letter:x:1', start: 0, end: 4 },
+      target: { type: 'bible', key: 'bible:john:3:16', verse: 16, ...over } });
+    const phone = { 'vot-links': [link('l1', {})] }, file = { 'vot-links': [link('l2', { verseEnd: 18 }), link('l3', {})] };
+    expect(mergeBackup(phone, file).stores['vot-links'].map((/** @type {any} */ l) => l.id)).toEqual(['l1', 'l2']);
+  });
+
   it('two plans put together by hand are two, whatever they are called inside; the same one twice is one', () => {
     const own = (/** @type {string} */ id, /** @type {string} */ book, /** @type {number} */ n, /** @type {number} */ read) => ({ id, plan: 'custom', name: book, start: isoDay(T0), status: 'running', created: T0, updated: T0,
       tracks: [{ kind: 'bible', by: 'words', items: Array.from({ length: n }, (_, i) => ({ k: book + ':' + (i + 1), w: 600 })) }], segs: [], weekdays: Array(7).fill(true),

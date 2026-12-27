@@ -3,8 +3,8 @@
 import { describe, it, expect } from 'vitest';
 import FIX from '../stores/plan-runs-31a76523e.fixture.json';
 import { changeContents, withNewLetters, withTail } from './plan-edit.js';
-import { planNow, settle } from './plan-now.js';
-import { dayItems, runStatus, totalDays, planDays, pauseRun, newRun, markDay, againPace, dayNum, dateOf, todayKey, tickItem } from '../data/plan-engine.js';
+import { missedNote, planNow, settle } from './plan-now.js';
+import { dayItems, runStatus, totalDays, planDays, pauseRun, newRun, markDay, againPace, changePace, hasEmptyDays, dayNum, dateOf, todayKey, tickItem } from '../data/plan-engine.js';
 import { bibleItems, collectionItems, startPlan, wholeCollections } from '../data/plan-catalog.js';
 import { picksOfRun, picksTracks, picksWhole, picksName } from '../data/plan-builder.js';
 
@@ -139,6 +139,47 @@ describe('What you read, changed on a running plan', () => {
     const ruth = change(run, () => [{ t: 'b', id: 'ruth', some: null }]);
     expect(keys(ruth, 0, totalDays(ruth))).toEqual([1, 2, 3, 4].map((n) => ['ruth:' + n]));
     expect(ruth.pace).toEqual({ mode: 'by', date });
+  });
+
+  it('a finish date further off than one reading a day: one a day and done before it, and the date stands for what comes later', () => {
+    const picks = (/** @type {string[]} */ ...ids) => () => ids.map((id) => ({ t: 'b', id, some: null })), later = (n) => new Date(NOW.getTime() + n * 86400000);
+    const less = change(changePace(startPlan('psalms', NOW), { mode: 'by', date: '2027-04-30' }, NOW), picks('ruth', 'jude'));
+    expect([totalDays(less), hasEmptyDays(less), runStatus(less, NOW).projected, less.pace.date]).toEqual([5, false, '2026-12-26', '2027-04-30']);
+    expect(settle(less, NOW)).toBe(less);
+    // Two days missed: it finishes two days later, which is before the date still, and asks for no more a day.
+    const read = markDay(less, 0, true, NOW), back = settle(read, later(3));
+    expect(back).toBe(read);
+    expect(missedNote(back, later(3)).text).toBe('You missed 2 days, so it finishes 2 days later.');
+    const more = change(less, picks('ruth', 'jude', 'psalms'));
+    expect([runStatus(more, NOW).projected, planDays(more).every((d) => d.parts.length > 0)]).toEqual(['2027-04-30', true]);
+  });
+
+  it('today read in part: no day ahead is left without a reading', () => {
+    const picks = (...ids) => ids.map((id) => ({ t: id === 'answers' ? 'l' : 'b', id, some: null })), next = (n) => new Date(NOW.getTime() + n * 86400000);
+    for (const more of [['ruth', 'mark', 'answers'], ['ruth', 'mark', 'genesis'], ['mark']]) for (const days of [6, 10, 13]) {
+      let run = newRun({ plan: 'custom', name: 'Ruth and Mark', tracks: picksTracks(picks('ruth', 'mark')), share: 'side', pace: { mode: 'days', n: days } }, NOW);
+      run = markDay(markDay(run, 0, true, NOW), 1, true, next(1));
+      const st = runStatus(run, next(2)), to = picks(...more);
+      run = tickItem(run, st.todayItems[0].k, todayKey(next(2)), 1);
+      const now = changeContents(run, { name: 'x', tracks: picksTracks(to), share: 'side', whole: [] }, next(2));
+      expect(planDays(now).map((d, i) => (d.parts.length ? null : i)).filter((i) => i != null), more + ' in ' + days).toEqual([]);
+      expect(hasEmptyDays(now), more + ' in ' + days).toBe(false);
+    }
+  });
+
+  it('so many minutes a day are so many still: long readings put in and taken out again leave the plan as it was', () => {
+    const mark = newRun({ plan: 'mark', name: 'Mark', tracks: picksTracks([{ t: 'b', id: 'mark', some: null }]), share: 'side', pace: { mode: 'minutes', n: 8 } }, NOW);
+    const run = markDay(mark, 0, true, NOW), more = change(run, (p) => p.concat({ t: 'l', id: 'answers', some: null })), back = change(more, (p) => p.slice(0, 1));
+    expect(totalDays(more)).toBeGreaterThan(100);
+    expect([totalDays(back), back.pace]).toEqual([totalDays(run), { mode: 'minutes', n: 8 }]);
+  });
+
+  it('a short book put in and taken out again leaves the finish where it was, at so many minutes a day too', () => {
+    for (const n of [6, 8, 12]) {
+      const john = newRun({ plan: 'john', name: 'John', tracks: picksTracks([{ t: 'b', id: 'john', some: null }]), share: 'side', pace: { mode: 'minutes', n } }, NOW);
+      const run = markDay(john, 0, true, NOW), back = change(change(run, (p) => p.concat({ t: 'b', id: 'jonah', some: null })), (p) => p.filter((x) => x.id !== 'jonah'));
+      expect(runStatus(back, NOW).projected, n + ' minutes').toBe(runStatus(run, NOW).projected);
+    }
   });
 
   it('is as long from day 1 again as it is now', () => {

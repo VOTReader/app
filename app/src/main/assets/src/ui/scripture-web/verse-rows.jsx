@@ -20,6 +20,7 @@ import { connectedWords, goToVerseLabel, openInReaderLabel } from '../../utils/s
 import { verseEndpoint } from '../../utils/scripture-web/places.js';
 import { scrollBehavior } from '../../utils/reduced-motion.js';
 import { quotesKept } from '../components/VerseLines.jsx';
+import { Glyph } from './Glyph.jsx';
 
 /** A list longer than this can be put in the Bible's order; a shorter one is seen whole. */
 export const ORDER_FROM = 9;
@@ -41,12 +42,7 @@ export function useKept(name, first) {
 
 /** The mark of a row that opens in place: down, and up when it is open. */
 export function RowChevron({ open }) {
-  return (
-    <svg className={'sw-vr-chev' + (open ? ' is-open' : '')} viewBox="0 0 24 24" width="18" height="18" fill="none"
-      stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M6 9l6 6 6-6" />
-    </svg>
-  );
+  return <Glyph className={'sw-vr-chev' + (open ? ' is-open' : '')} d="M6 9l6 6 6-6" />;
 }
 
 /** What a pointer that can hover, or the keyboard, does to a row's thread on the web: it shows which
@@ -104,15 +100,19 @@ export function VerseRow({ title, note = '', text, open, onToggle, onLight, mark
   );
 }
 
+/** The door to the reader. @param {{ label: string, onOpen: () => void }} p  label: the place it opens */
+export const OpenInReader = ({ label, onOpen }) => <button type="button" className="sw-act" onClick={onOpen} aria-label={openInReaderLabel(label)}>Open in reader</button>;
+
 /** The two things to do with a verse that is open: go there on the web, or read on in the reader.
- * @param {{ label: string, words?: string, onGo?: (() => void) | null, onOpen?: (() => void) | null }} p
- *   words: the way there in words ("Go to this verse") */
-export function VerseActs({ label, words = 'Go to this verse', onGo = null, onOpen = null }) {
+ * @param {{ label: string, words?: string, onGo?: (() => void) | null, onOpen?: (() => void) | null, children?: any }} p
+ *   words: the way there in words ("Go to this verse"); children: what else its card can do */
+export function VerseActs({ label, words = 'Go to this verse', onGo = null, onOpen = null, children = null }) {
   if (!onGo && !onOpen) return null;
   return (
     <div className="sw-vr-acts">
       {onGo ? <button type="button" className="sw-act sw-vr-go" onClick={onGo} aria-label={goToVerseLabel(words, label)}>{words}</button> : null}
-      {onOpen ? <button type="button" className="sw-act" onClick={onOpen} aria-label={openInReaderLabel(label)}>Open in reader</button> : null}
+      {onOpen ? <OpenInReader label={label} onOpen={onOpen} /> : null}
+      {children}
     </div>
   );
 }
@@ -169,7 +169,7 @@ export function VerseList({ g, rows, translation, openRow, onRow, onGo, onOpen, 
           <button type="button" className="sw-vlist-order" onClick={() => setInOrder(!inOrder)}
             aria-label={(inOrder ? 'Bible order' : 'Strongest first') + ', change the order'}>
             {inOrder ? 'Bible order' : 'Strongest first'}
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M8 5v14M8 19l-3-3M8 19l3-3M16 19V5M16 5l-3 3M16 5l3 3" /></svg>
+            <Glyph size={16} d="M8 5v14M8 19l-3-3M8 19l3-3M16 19V5M16 5l-3 3M16 5l3 3" />
           </button>
         ) : null}
       </div>

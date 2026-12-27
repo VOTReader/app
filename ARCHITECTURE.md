@@ -13,7 +13,7 @@ The sections below this one predate several landed systems. This addendum is the
 - **Backup v3 streaming container** (`VOTBACK1`, `utils/backup-container.js` + `utils/backup-android.js` + Kotlin `StorageManager`): manifest frame + per-media frames + trailing manifest CRC-32; GB-scale bounded memory on both platforms. Read-only **Verify a Backup** in Settings runs the whole read path without applying ([15]).
 - **Modal registry + focus traps** (`hooks/use-modal-registry.js`, `hooks/use-focus-trap.js`): Escape is dispatched ONLY by the app-level W1.5(c) dispatcher via the registry's z-ordered stack; Tab is contained per-dialog by useFocusTrap (topmost-trap-wins stack, focus restore on close) ([13]).
 - **The reader is one strip of real pages** (`ui/pager/`, §18.19): the page before and the page after are the app's own screens, mounted inert beside the page being read, and the page that slides in is the page landed on. What stands beside a page gates on entry SHAPE, not resolution (the Holy Days mixed-format lesson).
-- **Tab pictures** (`hooks/use-thumbnails.js`, `utils/tab-snap.js`): a card is a snapshot of the tab's own page (the live reading area's markup, trimmed to one screen, laid out again by the app's stylesheet and scaled down), taken synchronously: by goTabs just before the Tabs screen mounts, 600 ms after a screen or tab change, 1 s after a scroll stops, and when the page hides. It has no theme of its own, is a few KB in IndexedDB under the tab's content key, and a tab with none is drawn off screen while the Tabs screen is open (`ui/components/TabSnapDrawer.jsx`). The html2canvas JPEG capture it replaced is gone (2026-11-12), with the `takeScreenshot` bridge method. Tabs also carry `customTitle` + `pinned` ([7]; pinned survive bulk closes).
+- **Tab pictures** (`utils/page-picture.js`, `utils/tab-pictures.js`, `ui/components/TabStage.jsx`): a card shows the whole screen its tab was left on, bars included. It is the page's own markup, cut to what stood on the glass, laid out again by the app's stylesheet inside a document of its own (a shadow root) and scaled down. It is taken as the Tabs overview opens and kept under the tab's id (IndexedDB `vot-thumbs`, 2-30 KB each); theme, text size and font are read when it is drawn. TabStage draws the page of a tab whose picture is missing or no longer fits off screen, all but the pages `canDrawInBackground` leaves out. Tabs also carry `customTitle` + `pinned` ([7]; pinned survive bulk closes).
 - **Android frame pacing**: MainActivity votes the WebView at panel peak refresh (View + window votes, API 35+); Battery Saver's system 60 Hz cap outranks them by design. `backdrop-filter` is banned on chrome that overlays live scrolling content (alpha-bumped instead).
 - **Theme**: dark-first `:root` tokens, `body.light` full swap, `body.amoled` True-Black surface modifier on dark ([10], `settings.trueBlack`, boot pre-paint applies all classes).
 - **Auto-scroll reading transport** (`hooks/use-autoscroll.js` + `ui/components/AutoScrollControl.jsx`): lines/min over a MEASURED line height, the scrollTop lease, `.reading-end` reading-zone stop, dwell + auto-advance via the pager's own boundary policy. Full map in **§20**.
@@ -61,7 +61,7 @@ This is the canonical workflow for any future App() decomposition or hook extrac
 
 1. **Recon** — (a) map the target's lines; (b) classify every `useEffect` single-vs-mixed concern; (c) **for any function/callback threaded as a hook param, verify it is a `useCallback` (stable identity), not a plain function recreated each render** — a plain function as a param re-fires the consuming hook's effects every render; check stability, not just presence; (d) **assess SPLIT feasibility — explicitly answer "can this extraction be two smaller commits? If yes, name the two clusters and their boundary. If no, explain why not." Force the decision; don't let a wide diff slide as one commit by default**; (e) if the target carries `window.__*` bridges, enumerate EVERY bridge by name.
 
-2. **Brief** — write the HARD hook signature (input/output type sigs, not just line ranges) + DO NOT MOVE callsite list + invariants. Tell the coding agent: *"Follow the structure of `src/hooks/use-thumbnails.js` — named `export function`, destructured params object, no default export, `React.*`-prefixed hooks, header comment with OWNS/DOES NOT OWN/PARAMS/RETURNS/STORAGE."* **TWO MANDATORY brief contents added after P6g retro:** (i) **The targeted test scenario is WRITTEN INTO THE BRIEF here — before the agent codes — not discovered after smoke.** A specific scenario ("open X → trigger Y → navigate away → confirm Z"), not a vague intent. (ii) If the hook carries `window.__*` bridges, the brief contains the **exhaustive named checklist** with each bridge's **expected cleanup form spelled out literally** — e.g. `window.__openNote = null`, not just "`__openNote` has a cleanup" — so the Step 4 diff review is a mechanical name-by-name match.
+2. **Brief** — write the HARD hook signature (input/output type sigs, not just line ranges) + DO NOT MOVE callsite list + invariants. Tell the coding agent: *"Follow the structure of `src/hooks/use-nav-history-tracking.js` — named `export function`, destructured params object, no default export, `React.*`-prefixed hooks, header comment with OWNS/DOES NOT OWN/PARAMS/RETURNS/STORAGE."* **TWO MANDATORY brief contents added after P6g retro:** (i) **The targeted test scenario is WRITTEN INTO THE BRIEF here — before the agent codes — not discovered after smoke.** A specific scenario ("open X → trigger Y → navigate away → confirm Z"), not a vague intent. (ii) If the hook carries `window.__*` bridges, the brief contains the **exhaustive named checklist** with each bridge's **expected cleanup form spelled out literally** — e.g. `window.__openNote = null`, not just "`__openNote` has a cleanup" — so the Step 4 diff review is a mechanical name-by-name match.
 
 3. **Code** — coding agent (or direct) writes the hook + edits App().
 
@@ -243,35 +243,20 @@ The picker is a full-height bottom sheet that handles ALL nav targets across the
   - Words To Live By Part One / Part Two entries
   - The Blessed sections, Holy Days entries
   - Matthew Study Bible chapters
-  - Each item has: `kind`, `label`, `category`, plus `aliases[]` — alternate strings users might type. Bible has built-in 3-letter abbreviations (`gen`, `eph`, `mt`, `1cor`, etc).
+  - Each item has: `kind`, `label`, `category`
 
-- **`searchNavIndex(query, limit)`** — ranked candidate matcher:
-  1. Tries Bible reference parser first — handles `Eph 6:5`, `Genesis 1:1-3`, `1 Cor 7:32-35`. Bible refs score 1000 (always top).
-  2. For everything else, scores aliases: exact 900; starts-with 700 − len-diff; contains 400 − position; title-contains 200.
-
+- **`refToNavItem(ref, whole)`** and **`contentDocToNavItem(doc)`** — what a tap on a search result becomes: a place typed by its name (a verse, a range, a chapter, a letter), or a document of the index.
 - **`navItemToEndpoint(item)`** — converts a nav-index item into a link-store endpoint object.
 - **`navItemPreview(item)`** — fetches verse text for Bible/study chapter previews.
 
-**Smart-input examples that work:**
-
-| Input | Result |
-|---|---|
-| `Eph 6` | Ephesians 6 |
-| `Eph 6:5` | Ephesians 6:5 |
-| `1 Cor 7:32-35` | 1 Corinthians 7:32-35 |
-| `Matt 22` | Matthew 22 |
-| `v1l2` | Honor Not the Day of the Dead... Honor God (V1 L2) |
-| `Vol 2 Letter 5` | The Holy Spirit |
-| `WTLB1 33` | Trust, Obey and Love |
-| `The Wide Path` | The Wide Path (direct title) |
-| `wisdom` | Multiple "wisdom" letters across collections |
+**Its search is Search's own** (18.13): "Eph 6:5", "v2 l5", "love chapter" and a line from the middle of a letter all answer as on the Search page, in the same cards.
 
 **`RecentNavStore`** — localStorage-backed `vot-recent-nav`. Caps at 30 entries, dedupes by kind+id, sorted newest-first. The picker shows the top 20 in its "Recent" section when the search input is empty.
 
 **LinkPicker refinement flow:**
-1. User picks a target from search results → `createLinkTo(item)`
+1. User picks a target from search results, Browse or Recent → `createLinkTo(item, place)`; `place` is the words the search found it by (`utils/found-place.js`)
 2. If target is a Bible/study chapter without a specific verse → opens `VersePickerScreen` (tap verse to select, tap again to extend range)
-3. If target is a letter/WTLB/Blessed/Holy Days entry → opens `LetterExcerptPickerScreen` (renders entry body as plain text blocks; user selects a text range)
+3. If target is a letter/WTLB/Blessed/Holy Days entry → opens `LetterExcerptPickerScreen` (renders entry body as plain text blocks; opens at `place` with its sentence chosen, `utils/excerpt-choice.js`; the user links it, or selects other words). LinkPicker stays mounted under both screens (`covered`), so Back finds the results as they were
 4. On confirm, `persistLink()` creates a `LinkStore` entry with both endpoints and deduplicates
 
 ### 17.7c Highlight color palette
@@ -638,7 +623,7 @@ Five shared functions replace duplicate ref-parsing codepaths:
 - **`parseRefStr(str)`** — parses "Book Chapter:Verse-End (Tag)" into `{rawBook, chapter, verse, verseEnd, tag}`.
 - **`findBook(rawName)`** — case-insensitive book-name-to-id resolver with plural tolerance ("Psalm" → "psalms"), abbreviation matching ("Eph" → "ephesians"), and id matching.
 
-Used by: `parseScriptureRef`, `lookupVersesFromBooks`, `searchNavIndex`, `resolveVerseText`, `buildNavIndex`, `navItemPreview`, `findEntryContext`, `VOT_LETTER_REGISTRY`, `MATTHEW_CHAIN_ENTRY`.
+Used by: `parseScriptureRef`, `lookupVersesFromBooks`, `resolveVerseText`, `buildNavIndex`, `navItemPreview`, `findEntryContext`, `VOT_LETTER_REGISTRY`, `MATTHEW_CHAIN_ENTRY`.
 
 **`splitCompoundRef(refStr)` (added 2026-07-30)** — THE shared splitter for compound references. `parseRefStr` handles ONE reference; a great many cites in the corpus are compounds, and before this they rendered as a single tap target that navigated to the first passage (or, for `the-blessed.js`'s `{{ref:}}` chips, to nothing at all — silent dead taps). Returns `{ref, index, parsed}[]`, where `ref` is a canonical self-contained string and `index` is the part's ordinal among the source's `;`/`,`-delimited chunks.
 
@@ -746,8 +731,8 @@ Extracted presentational component (`src/ui/components/NavButtons.jsx`) renderin
 - **`HomeBtn`'s `title="Home"` is a selector**, not a tooltip — app.css:318 anchors the right cluster off `[title="Home"]`.
 - **NavButtons' title strings** `"Settings"` / `"History"` / `"Search"` are what the Settings visibility toggles select on (`body.no-search` / `body.no-history` / `body:not(.history-in-nav)`, app.css:320-338). Renaming a title silently breaks a user setting.
 - The **chrome-pin block** at the end of app.css restates `.nav-home` and `.nav-back-icon` sizes in **px** so nav chrome does not scale with `--font-scale`. Any new nav size must be restated there or it will grow with the text slider.
-- **A tab picture holds the reading area only** (`utils/tab-snap.js`): the top nav is not in it. Anything moved INTO the nav disappears from the cards; anything moved OUT of it starts appearing in them.
-- **`.top-nav`'s height is measured at runtime** by `ui/sheets/SelectionToolbar.jsx` (placement) and `hooks/use-thumbnails.js` (`navHeightDp` for the native crop). Changing the nav's height silently changes both.
+- **A tab picture holds the bars too** (`utils/page-picture.js`): the cards show this nav as it stood when the tab was left. Two body classes that style it, `nav-tabbed` and `tabbar-on`, are kept with the picture by name (`PAGE_CLASSES`): a new class of that kind belongs there, or the cards draw the nav without it.
+- **`.top-nav`'s height is measured at runtime** by `ui/components/near.js` (`barFoot`: where a card beside the chosen words may stand) and `utils/passage-pick.js` (which verse is the first in sight). Changing the nav's height silently changes both.
 - `ScreenLayout` appends `ResumeReadingNavBtn` + `TabsNavBtn` itself — **LibraryNav must never render either**, or every screen gets duplicates.
 
 ### 18.11 colReadNavProps + colIdxProps
@@ -772,20 +757,12 @@ Two helpers defined inside `App()` that derive read-tracking and navigation prop
 
 ### 18.13 LinkPicker / navigation search architecture
 
-**Two search engines — intentionally different:**
+**One search, two boxes.** `VotSearchMini` (MiniSearch, bundle-d `src/search/`) answers the Search page and the link sheet alike, through the same modules: `ui/screens/search-run.js` asks (the options, the wait for the index, what is offered while one types), `ui/screens/search-answer.jsx` makes the answer into cards. SearchScreen adds what only a page of its own has (songs, the reader's own notes, commands, kinds and orders); LinkPicker adds what a tap becomes. Until 2026-12-27 the picker matched titles and references by a second engine of its own (`searchNavIndex`), and found less.
 
-| Engine | Used by | Indexes | Purpose |
-|---|---|---|---|
-| `searchNavIndex()` + `buildNavIndex()` | LinkPicker, RecentNavStore | ~2000 navigable destination titles + aliases | "Navigate to Proverbs 2:6" — alias-based fuzzy match |
-| `VotSearchMini` (MiniSearch, bundle-d `src/search/`) | SearchScreen | every verse/letter/entry/study segment | "Find verses about mercy" — BM25 + fuzzy full-text match |
-
-These solve different UX problems: content search vs. destination lookup. Using the full-text engine for the nav picker would be over-engineering; using alias matching for content search would be inadequate. (Classic/FlexSearch retired 2026-07-02 — MiniSearch is THE content engine.)
-
-**buildNavIndex derives from COLLECTIONS**: loops `COLLECTIONS` with per-kind alias generation via `NAV_ALIAS_BASES` lookup. Bible chapters, Bible Studies, and Matthew Study remain as separate loops (not in COLLECTIONS).
+**buildNavIndex derives from COLLECTIONS**. Bible chapters, Bible Studies, and Matthew Study remain as separate loops (not in COLLECTIONS).
 
 **Key functions:**
 - `buildNavIndex()`: builds flat navigable-item list, cached on `window.__NAV_INDEX`
-- `searchNavIndex(query, limit)`: scored alias matching + Bible ref parsing
 - `navItemToEndpoint(item)`: converts nav item → link endpoint object
 - `buildSourceEndpoint(sourceKey, ...)`: converts hlKey → link source endpoint
 - `persistLink(source, target)`: dedup + store
@@ -876,7 +853,7 @@ Corbin: a swipe and Next "use two different images ... It's like a different eng
   that slid in are the nodes that stay; nothing is drawn a second time. A change that did not come from a turn (a link, Back, a tab)
   starts a new strip.
 - **Where a page opens**: turned to, at its top, unless the reader was on it earlier in this sitting, then where he left it. A sitting is 12 hours, told by `at` on the saved place (every write of `mergeScrollPosition` stamps it), so it outlives the app being closed. Picked from its contents or a search, or opened by a link in another page, where he left it. In all of these a page he had read to its end (`atTextEnd`: its last line was on screen) opens at its top; the page just turned from still stands on the strip as he left it. Back, another tab, the app opened again, Continue reading, History and Yours return to a page: always exactly where he left it. A tab closed takes the place it stands at with it (`withLivePlace`, asked by every close in `use-tab-actions.js`), so Undo opens it there: scrolling reaches the tab only as he leaves the page. What was read in a closed tab stays known: its places go to a tab that stays (`withPlacesOf`, the tab's `placesLeft`), and a page that is read, opened any way but Back, another tab or the app opened again, opens where he was in it last in whichever tab (`lastPlace`). A tab with another id on screen is a switch, never a page turned within one (`tabSwitched`).
-- **A link followed from the middle of a page is an aside**: the way back is pushed `midway` unless the page's last line has been on the screen, and until he turns a page from there the page it opened leaves "Continue reading" (Home, the places' own, the nav's reading marker) on the page he was reading (`aside`: `hooks/use-from-letter-stack.js`, `continueEntry` in `HomeScreen.jsx`). Three minutes on it and it is the page he is on; once he has read it, Continue (Home, the places' own) is back on the page he left, while the nav's marker stays: it names the last page he was on, read or not. It has its History row like any visit.
+- **A link followed from the middle of a page is an aside**: the way back is pushed `midway` unless the page's last line has been on the screen, and until he turns a page from there the page it opened leaves "Continue reading" (Home, the places' own, the nav's reading marker) on the page he was reading (`aside`: `hooks/use-from-letter-stack.js`, `continueEntry` in `HomeScreen.jsx`). Three minutes on it and it is the page he is on; once he has read it, Continue (Home, the places' own) is back on the page he left, while the nav's marker stays: it names the last page he was on, read or not. It has its History row like any visit. A hit of Search is an aside too until he scrolls on it or stays eight seconds (`searchLook`, `hooks/use-reading-position-nav.js`); a look that became reading writes over its own row.
 - **The focus goes along**: when the page left behind held it, the new page's heading takes it once the strip rests.
 - **The strip asks for `will-change` only while it moves.** Kept at rest, it froze text that Chrome had drawn part-way through a
   slide, a fraction of a pixel off, and the page stayed soft to read.
@@ -936,7 +913,7 @@ Structure mirrors the page engine (§18.19): a **pure controller factory** (`cre
 
 **THE SCROLLTOP LEASE.** Five writers touch this container's `scrollTop`: the user's finger, `use-scroll-memory`'s `startRestore` (up to 90 rAF attempts, flagged by `body.scroll-restoring`), the reader placing a page beside before it can be seen (never the page being read), and this controller; read-along's follow is the fifth (§23.11). **At most one may write at a time.** Every pause rule is that one invariant applied to a different revoker — which is why the restore interlock, the pointer yield and the external-nav stop are the same mechanism rather than three special cases.
 
-**Speed is stored in LINES per minute, never px/second.** The app has a continuous 80–160% text-size slider; a px/s speed would silently change reading pace by up to 2× when the reader resizes text. `measureLineHeight(el)` probes `[data-hl-key]` — the annotation engine's marker, carried by body text on all four reading screens — and `lineHeightOf(node)` resolves one node's px line height (with a font-size fallback, because `getComputedStyle` can return the keyword `normal`). Range `MIN_LPM 4` … `MAX_LPM 40`, default 16, via `clampLpm`.
+**Speed is stored in LINES per minute, never px/second.** The app has a continuous 80–300% text-size slider; a px/s speed would silently change reading pace by up to 3.75× when the reader resizes text. `measureLineHeight(el)` probes `[data-hl-key]` — the annotation engine's marker, carried by body text on all four reading screens — and takes the longest of the page's first twenty blocks, not the first: a letter's header, or the question over an answer, stands there in small lines of its own. Where `getComputedStyle` says `normal` (a poem's block has no line height, its lines have) the block's first line is asked, and the font size is the last resort. Range `MIN_LPM 4` … `MAX_LPM 40`, default 16, via `clampLpm`.
 
 **Motion model:** rAF + a float position accumulator written straight to `scrollTop` (`scrollTo({behavior:'smooth'})` is browser-owned and uninterruptible; `scrollBy()` on an interval quantizes and visibly steps). **Read-first, then write** — reading `scrollTop` back after writing is a forced sync layout 60×/s on the same thread that owns the scroll. `dt` is clamped (`MAX_DT`): a dropped frame must LOSE motion, never bank it. Constant velocity in the steady state; easing lives only in the ramps and the end brake.
 
@@ -944,35 +921,31 @@ Structure mirrors the page engine (§18.19): a **pure controller factory** (`cre
 
 **End of page = the `.reading-end` sentinel, not `scrollHeight`.** The sentinel sits at the end of BODY text, before the footnote list, the ornament divider and the chain-nav cards — scrolling to `scrollHeight` would grind through a Format A letter's whole footnote apparatus before advancing. `computeEndTarget` rests it at `END_STOP_FRACTION` (2/3) down the viewport, because people read around the MIDDLE of the screen; clamped to the true scroll max, so a short page just bottoms out.
 
-**Auto-advance turns the page as a swipe does** (`turnPage('next')`, `utils/page-turn.js`): the same slide, onto the page already waiting beside, in the same order, over a book's or a volume's edge too (Corbin 2026-09-24). `canTurn` is false only at the end of the list being read. After an advance the controller waits until the strip is at rest (`.pager-viewport.is-moving`) and `body.scroll-restoring` is off, then resyncs from wherever the page stands.
+**Auto-advance turns the page as a swipe does** (`turnPage('next')`, `utils/page-turn.js`): the same slide, onto the page already waiting beside, in the same order, over a book's or a volume's edge too (Corbin 2026-09-24). `canTurn` is false at the end of the list being read, and on the last page of a plan's day (`plan-end`): the run stops there, as listening does, and tomorrow is the reader's own turn. After an advance the controller waits until the strip is at rest (`.pager-viewport.is-moving`) and `body.scroll-restoring` is off, then resyncs from wherever the page stands.
 
 **Dwell + `rearmDwell()` (07-30).** `armDwell()` sets `advanceAt = dwellStartedAt + max(configured, remaining MIN_PAGE_MS)` — measured from **`dwellStartedAt`, not from now**, which is what makes a mid-countdown edit land on the deadline the new setting describes instead of double-counting time already sat. `rearmDwell()` is the entry point the pill's ± stepper drives (a no-op unless `state === 'enddwell'`); without it, `reachedEnd` had already baked the old value into a timer and the edit would silently apply only to the NEXT page. `clampEndDwell` (0–15s) lives in this module rather than with the provider that used to own it, so the pill can clamp its own stepper without importing its parent (a cycle).
 
 **Runaway guards** (a phone in a pocket must not read the whole Bible): `MIN_PAGE_MS` (4s) floors time-on-page so a run of short WTLB entries cannot chain at timer speed; `MAX_CHAIN` (20) caps consecutive advances with zero user interaction, and any real interaction resets the chain.
 
-**A touch on the page leaves the run owed.** Any touch, click, key or wheel inside `viewRef` pauses it as `'touch'`, and it goes on `RESUME_IDLE_MS` (1.2 s) after the last of what the touch began: the lift, and the end of whatever it opened (a note, a verse's sheet, the words chosen and their toolbar), however long that took. `look()` asks again whenever `modalRegistry`, the selection or the phone's share sheet (`watchShareSheet`, `utils/copy-share.js`) changes. Where the touch was is what tells, so there is no list of sheets: what opens after a press on the bar, the page arrows or the player, or by a shortcut, ends the run (`'modal'`). So do the pause button (`'user'`), another page (`'nav'`), leaving the app (`'hidden'`), and a voice started meanwhile (`'voice'`: read-along's own follow gives way to `body.autoscroll-running`). What comes over a running page by itself, and words chosen without touching it, are waited for as a touch is. A note's card may lift the page past the end of the text (`pageLifted()`, `hooks/use-note-place.js`): that counts as the end, not as a wish to read the footnotes. The note card beside the page on a wide window is open but covers nothing (`pageCovered()`, same file, which the desktop keys ask too): play runs with it standing there, until the next touch on the page.
+**A touch on the page leaves the run owed.** Any touch, click, key or wheel inside `viewRef` pauses it as `'touch'`, and it goes on `RESUME_IDLE_MS` (1.2 s) after the last of what the touch began: the lift, the glide of a flick (`moved()`: every scroll of an owed page), and the end of whatever it opened (a note, a verse's sheet, the words chosen and their toolbar), however long that took. `look()` asks again whenever `modalRegistry`, the selection or the phone's share sheet (`watchShareSheet`, `utils/copy-share.js`) changes. There is no list of sheets: a menu or a sheet opened from the bar or the player is waited for the same way. Only Find, which moves the page itself, ends the run (`'modal'`). So do the pause button (`'user'`), another page (`'nav'`), leaving the app (`'hidden'`), and a voice started meanwhile (`'voice'`: read-along's own follow gives way to `body.autoscroll-running`). What comes over a running page by itself, and words chosen without touching it, are waited for as a touch is. A note's card may lift the page past the end of the text (`pageLifted()`, `hooks/use-note-place.js`): that counts as the end, not as a wish to read the footnotes. The note card beside the page on a wide window is open but covers nothing (`pageCovered()`, same file, which the desktop keys ask too): play runs with it standing there, until a tap, which may open something else (the wheel, the keys that scroll and the page's own scrollbar open nothing). A key that scrolls, pressed with the focus still on the pill, reaches the run through the focus `use-desktop-keyboard.js` hands the page.
 
-States: `idle | running | paused | enddwell | ended | advancing`. Side effects on the active states: `body.autoscroll-running` and the native keep-screen-on flag (released back to the user's own `keepScreenOn` preference, never blindly to false).
+States: `idle | running | paused | enddwell | ended | advancing`. Side effects on the active states: `body.autoscroll-running` and `PlatformBridge.holdScreenOn`, which adds its hold to the reader's own `keepScreenOn` setting, so neither drops the other.
 
 ### 20.2 The pill (`ui/components/AutoScrollControl.jsx`)
 
-Rendered once by `ReaderPager`, for whichever page is being read. **Portaled to `<body>`**, because a `position: fixed` element inside a page of the strip would stop at that page and move with it (same fix as the note card). `body.autoscroll-on` marks the app as carrying the pill so colliding bottom-centre chrome can stand down; distinct from `body.autoscroll-running`.
+Rendered once by `ReaderPager`, for whichever page is being read. **Portaled to `<body>`**, because a `position: fixed` element inside a page of the strip would stop at that page and move with it (same fix as the note card). `body.autoscroll-on` marks the app as carrying the pill: its lane in the bottom dock is open (`--dock-transport`, app.css), and what stands above it (find, "Back to the voice", a toast) rises by it; distinct from `body.autoscroll-running`, which says that the page moves.
 
-**Controls:** speed − / play-pause / + / (when auto-continue is on) a timer button that toggles the **dwell row**, plus a readout. During `enddwell` the whole row is replaced by ± around the live countdown plus Cancel — so the dwell row is suppressed then (`showDwellRow` requires `state !== 'enddwell'`), otherwise the ± would be duplicated along with their accessible names. Dwell step is 500ms, the same grain the Settings slider offers, so the two writers agree on which values exist. **Idle fade**: after ~3s of uninterrupted motion the pill drops to a whisper; any touch restores it.
+**Controls:** speed − / play-pause / + / (when auto-continue is on) a timer button that toggles the **dwell row**, plus a readout. During `enddwell` the whole row is replaced by ± around the live countdown plus Cancel — so the dwell row is suppressed then (`showDwellRow` requires `state !== 'enddwell'`), otherwise the ± would be duplicated along with their accessible names. Dwell step is 500ms, the same grain the Settings slider offers, so the two writers agree on which values exist. **Idle fade**: after ~3s of uninterrupted motion the pill drops to a whisper; any touch or key restores it for as long again.
 
-**MEASURED words/min — `measureWordsPerLine(el)`, and the trap in it.** The Settings screen used to show `lpm × 9` as an estimated wpm. That guess is **deleted**. The pill now shows `lines/min × measured words-per-line`, and shows **nothing** when the page yields no measurement — a made-up rate is worse than none.
+**MEASURED words/min — `measureWordsPerLine(el)`.** The Settings screen used to show `lpm × 9` as an estimated wpm. That guess is **deleted**. The pill shows `lines/min × measured words per line`, and the lines a minute alone while the page yields no measurement — a made-up rate is worse than none.
 
-Counting the LINES is the subtle part, because `data-hl-key` is not always on the same kind of box:
-- On the verse screens it lands on **inline spans**, where `getClientRects()` is one rect per visual line, and `height / line-height` is a line short (an inline's box spans font boxes, not full line boxes).
-- On LetterView it is on the **`<p class="letter-para">` itself — a BLOCK**, whose `getClientRects()` is a single border box no matter how many lines it wraps to.
+It is the words per line of the WAY the page goes: the words of every keyed block, times the line height the speed is reckoned with, over the distance from the top of the first block to the foot of the last. The room between paragraphs, stanzas and verses counts, as it does in the time the page takes, and no line has to be counted (a letter's block reports one box however many lines it wraps to, a verse's inline span one per line). Two things are skipped: the note **icon**, which the annotation engine also gives a `data-hl-key` (no words), and what is not laid out (no height, yet all of its text).
 
-**The naive per-line map assumed the inline case and would have shipped ~2000 wpm on letters.** Taking `max(getClientRects().length, round(height / lineHeightOf(node)))` is exact in both regimes and needs no display sniffing. Two things must be skipped: the annotation engine also hangs `data-hl-key` on the note **icon** (zero words — drags the average down), and `.letter-para` carries `content-visibility: auto`, so a scrolled-past paragraph is **not laid out** and reports zero height while still returning all its text. **A zero-height box means "no measurement here", never "one line".**
-
-**It forces synchronous layout, so it must never run on the frame path** (the 2026-07-28 responsiveness lesson). Once per page, in `requestIdleCallback` (timeout 1500, `setTimeout(0)` fallback) — which also keeps the forced layout clear of the post-advance scroll restore's own ~1.5s frame loop.
+**It forces synchronous layout, so it must never run on the frame path** (the 2026-07-28 responsiveness lesson). Once per page, again as a run starts and stops (a page's text may come after the pill), and when the lines break anew (the phone turned, another text size or font), in `requestIdleCallback` (timeout 1500, `setTimeout(0)` fallback) — which also keeps the forced layout clear of the post-advance scroll restore's own ~1.5s frame loop — and only while the button is on.
 
 ### 20.3 Settings keys
 
-Read in `ui/components/ReadingChromeProvider.jsx`, which builds the `AutoScrollContext` value: `autoScroll` (master enable) · `autoScrollLpm` (speed, clamped by `clampLpm`) · `autoScrollNext` (auto-continue; also gates whether the dwell knob exists at all) · `autoScrollEndMs` (dwell, clamped by `clampEndDwell`) · `keepScreenOn` (the user's global preference the controller must restore to, not override). Config is app-wide and arrives via context; per-screen wiring (the scroll container ref, the pager) arrives as props.
+Read in `ui/components/ReadingChromeProvider.jsx`, which builds the `AutoScrollContext` value: `autoScroll` (master enable) · `autoScrollLpm` (speed, clamped by `clampLpm`) · `autoScrollNext` (auto-continue; also gates whether the dwell knob exists at all) · `autoScrollEndMs` (dwell, clamped by `clampEndDwell`). Config is app-wide and arrives via context; per-screen wiring (the scroll container ref, the pager) arrives as props.
 
 ---
 
@@ -992,7 +965,11 @@ before editing — this section is the map, not the contract):
   **READ ⇔ coverage ≥90% by words AND visibility-honest activeMs ≥
   clamp(words×100ms, 8s, 300s).** Segments are the `[data-hl-key]` blocks every
   reading view already stamps (the same attribute the annotation engine §17 and
-  `measureWordsPerLine` trust); credit = 800ms continuous meaningful visibility.
+  `measureWordsPerLine` trust), counted in pieces of about 40 words: a paragraph
+  taller than the screen counts only as far as it was scrolled through (Corbin
+  2026-12-27). Credit = 800ms continuous meaningful visibility. What an earlier
+  sitting read counts too: the visit begins with the item's stored frontier, and
+  only the rest has to be read, and its time spent.
   ┌─ WHY A GEOMETRY SWEEP, NOT IntersectionObserver ─────────────────────┐
   │ IO with practical thresholds structurally cannot credit a block      │
   │ taller than ~2 viewports (long poetry; ALL of Text Size 300%), and   │
@@ -1061,7 +1038,7 @@ Poetry blocks need `lineBounds`: consecutive lines are separate `<div>`s whose `
 
 **It is the FIFTH scrollTop writer**, and §20.1's lease is the reason most of the file exists:
 - **Stands down while another writer is flagged** — `body.autoscroll-running` or `body.scroll-restoring`. Checked before starting, and again on every frame of an in-flight glide.
-- **User intent revokes it** — a `wheel` / `touchmove` / `pointerdown` on `.screen-scroll` (capture + passive, same as the transport's own yield listeners) suspends follow-scroll for 4s and cancels any glide. Recorded as a **ref timestamp**: a yield must never re-render the reading screen mid-playback.
+- **User intent revokes it** — a `wheel` / `touchmove` / `pointerdown` on `.screen-scroll` (capture + passive, same as the transport's own yield listeners) suspends follow-scroll for 4s and cancels any glide. Recorded as a **ref timestamp**: a yield must never re-render the reading screen mid-playback. Once the lit line is off the screen by his own hand the follow is held until he brings it back or taps "Back to the voice". A run of auto-scroll is his own scrolling too: where he stops it is his place, and so is where he goes before the first line is lit.
 - **The motion is ours.** It originally shipped `scrollBy({behavior:'smooth'})` — the exact thing use-autoscroll's header rejects by name, because browser-owned smooth scrolling is uninterruptible and the lease can never be handed back. It is now a short (260 ms) rAF glide, every frame a plain `scrollTop =` assignment, read-first against the last value we WROTE (`DRIFT_PX 1.5`, same device-pixel reasoning), aborting on any other writer. `prefers-reduced-motion` collapses it to one assignment. The target keeps the spoken sentence inside the 25%–60% band, aimed at 35% down the container.
 - The container is resolved with `closest('.screen-scroll')` from the body ref, never a document query, so a peek's cloned container can't be mistaken for the live one.
 
@@ -1152,7 +1129,7 @@ Ordering matters and is deliberate: `playBibleBook` arms the resume seek first (
 
 **Migration**: `_migrateWholeBookResume()` (`:1381`) converts a pre-switch whole-book snapshot — an `audio-bible-v1` URL with a clock measured against the WHOLE BOOK — into the right chapter track plus an offset inside it, using `BIBLE_AUDIO_CHAPTERS`.
 
-**The seven registration legs** every user-data store must land together (`user-data-parity.test.js` is the canary that makes a miss go RED): `STORE_NAMES` and the `DB_VERSION` bump in `stores/idb-adapter.js`; `idb-adapter.test.js`; the `_entry-b.js` import + window map; `STORE_SHAPES` in `utils/import-validators.js`; SettingsScreen's export entry (`method: 'replaceAll'` unless the store's own writer takes a different shape); and `USER_DATA_STORES` in `utils/user-data-size.js`. The parity test exists because `vot-audio-library` (v9) shipped with leg 6 missing for a release.
+**The seven registration legs** every user-data store must land together (`user-data-parity.test.js` is the canary that makes a miss go RED): `STORE_NAMES` and the `DB_VERSION` bump in `stores/idb-adapter.js`; `idb-adapter.test.js`; the `_entry-b.js` import + window map; `STORE_SHAPES` in `utils/import-validators.js`; SettingsScreen's export entry (`method: 'replaceAll'` unless the store's own writer takes a different shape); and `USER_DATA_STORES` in `utils/user-data-size.js`, which is the restore's own list since 2026-12-27 (`BACKUP_PARTS` in `utils/import-validators.js`: every shape, and the flag stores in `FLAG_PARTS`), so a store that is given its shape there counts in the size too. The parity test exists because `vot-audio-library` (v9) shipped with leg 6 missing for a release.
 
 **The parity test is FOUR-way since C2-D [D2]** (2026-08-10). Its first three legs read each other — the export map, the "Your Data" list, and the import shapes — which means a store *all three* never heard of stays invisible in a fully green suite. That is not hypothetical: `vot-library-order` (v4), `vot-note-default` (v3) and `vot-ann-hint-dismissed` (v7) had been in the schema for months, in the app's write path the whole time, and in no backup list at all — the reader's Library tile arrangement, the note style+colour every new note inherits, and a dismissed coach-mark simply died with the device. Leg 4 starts from `IDBAdapter.STORE_NAMES` and asserts both directions against what the backup touches, with **`meta` the single exempt name, pinned by exact match** (it holds migration bookkeeping, the storage-growth series, the song votes and a copy of the note drafts, and is deliberately outside `USER_DATA_STORES` so the series cannot inflate the number it trends). The burden is now the right way round: a new store is the reader's to keep unless its author says, in that test, why it is not.
 
@@ -1283,7 +1260,7 @@ New `_validateTabState(s)` function runs on both `s` (legacy) and each `s.tabs[i
 
 ### 19.4 Key architectural insights from the audit
 
-**Two search engines are intentional:** `searchNavIndex()` (alias-based, ~2000 items) is for destination lookup in LinkPicker. `VotSearchMini` (MiniSearch, bundle-d) is for content search in SearchScreen, its suggestions while typing with it (`search/suggest.js`, the names in the same index). Different UX problems, different engines. Do NOT merge.
+**One search engine:** `VotSearchMini` (MiniSearch, bundle-d) answers the Search page and the link sheet (18.13), its suggestions while typing with it (`search/suggest.js`, the names in the same index).
 
 **`navigateToLink` vs `openInAppLetter`:** Both navigate to letters, but from different UX flows. `openInAppLetter` handles footnote tap-throughs (knows the source letter title for back-pill label). `navigateToLink` handles cross-reference link card taps (source may be Bible, study, or letter — no guaranteed source title). Both now push onto `fromLetterStack`.
 

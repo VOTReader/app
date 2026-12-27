@@ -14,7 +14,7 @@
    Pure. Bundle-d.
    ═══════════════════════════════════════════════════════════════════════ */
 
-import { runStatus, planDays, dayItems, remainingFrom, itemsWords, changePace, finishIfDone } from '../data/plan-engine.js';
+import { WORDS_PER_MIN, runStatus, planDays, dayItems, totalDays, remainingFrom, itemsWords, changePace, changeWeekdays, todayKey, finishIfDone } from '../data/plan-engine.js';
 import { collectionItems, wholeCollections, testaments } from '../data/plan-catalog.js';
 import { indexOfPlace, placeOfKey } from './reading-order.js';
 
@@ -51,7 +51,7 @@ export function withTail(run, day, tail, days, now, keep = () => true) {
 }
 
 /**
- * The plan with other contents from the first unread day on, at the pace it has: a finish date stays, any other pace
+ * The plan with other contents from the first unread day on, at the pace it has: a finish date stays (oneEachDay), any other pace
  * keeps its words a day. What it has read is never asked for again; a check outside the new contents is kept in the run
  * (the reader's record), it just belongs to no day.
  * @param {PlanRun} run @param {{ name?: string, tracks: PlanTrack[], share?: 'side' | 'serial', whole?: string[] }} spec @param {Date} now @returns {PlanRun}
@@ -66,11 +66,16 @@ export function changeContents(run, spec, now) {
   if (spec.share === 'serial' && tail.length > 1) tail = [{ kind: 'mixed', by: 'words', items: tail.flatMap((t) => t.items) }];
   if (tail.length > 1 && tail.some((t) => !t.items.length)) tail = tail.filter((t) => t.items.length);
   if (!tail.length) tail = [{ kind: 'mixed', by: 'words', items: [] }];
-  const words = wordsADay(run, st.day), left = itemsWords(tail.flatMap((t) => t.items)), n = tail.reduce((a, t) => a + t.items.length, 0);
-  const days = Math.min(Math.max(1, Math.round(left / words)), Math.max(1, n));
+  // So many minutes a day are what he set, whatever the days come to now (one long reading is a day of its own).
+  const set = run.pace && run.pace.mode === 'minutes' ? Number(run.pace.n) * WORDS_PER_MIN : 0;
+  const left = itemsWords(tail.flatMap((t) => t.items)), n = tail.reduce((a, t) => a + t.items.length, 0);
+  // Rounded, the two are often a day apart: then what it has stays, or a book put in and taken out again would move its finish.
+  const own = Math.round(left / wordsADay(run, st.day)), asked = set ? Math.ceil(left / set) : own;
+  const days = Math.min(Math.max(1, Math.abs(asked - own) > 1 ? asked : own), Math.max(1, n));
   const next = { ...withTail(run, day, tail, days, now), share: spec.share || 'side', plan: 'custom', whole: spec.whole || [], ...(spec.name ? { name: spec.name } : {}) };
   if (!n) return finishIfDone(next, run.start);   // every reading left was already read
-  return repace(next, days, now);
+  // Today's readings that are read already may be a day by themselves: it is behind him, and no day of what is left.
+  return repace(next, Math.max(1, totalDays(next) - runStatus(next, now).day), now);
 }
 
 /** The words a day the plan has now, over what is left (over all of it once nothing is). @param {PlanRun} run @param {number} day */
@@ -82,8 +87,27 @@ function wordsADay(run, day) {
 /** The planned finish worked out again: a finish date is kept, any other pace keeps the days it was given. @param {PlanRun} run @param {number} days @param {Date} now */
 function repace(run, days, now) {
   const pace = run.pace || { mode: /** @type {'days'} */ ('days'), n: days };
-  const by = pace.mode === 'by' ? changePace(run, pace, now) : run;
+  const by = pace.mode === 'by' ? oneEachDay(changePace(run, pace, now), now) : run;
   return by !== run ? by : changePace(run, pace.mode === 'by' ? { mode: 'days', n: days } : pace, now, days);
+}
+
+/**
+ * A plan with a finish date further off than one reading a day: one a day, and done before it. The date stays in the plan, which goes by it again
+ * when there is more to read or fewer days to read on. @param {PlanRun} run @param {Date} now
+ */
+function oneEachDay(run, now) {
+  const st = runStatus(run, now);
+  let left = 0;
+  for (let d = st.day; d < st.total; d++) left += dayItems(run, d).length;
+  return run.pace && run.pace.mode === 'by' && left && st.total - st.day > left ? changePace(run, run.pace, now, left) : run;
+}
+
+/**
+ * Other days of the week to read on. A day gone by stays what it was: with Saturdays on from now, the ones that were off were not missed. The engine
+ * keeps that for a plan with a record of its days off (`rested`), and here every plan gets one. @param {PlanRun} run @param {boolean[]} weekdays @param {Date} now
+ */
+export function changeDays(run, weekdays, now) {
+  return oneEachDay(changeWeekdays(run.rested || run.start >= todayKey(now) ? run : { ...run, rested: { until: run.start, ranges: [] } }, weekdays, now), now);
 }
 
 /**

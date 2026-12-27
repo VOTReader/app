@@ -13,8 +13,8 @@
      the fiddliest interaction here; discrete taps buy the same
      never-leave-the-page property at a fraction of the risk.)
    - IDLE FADE. After ~3s of uninterrupted motion the pill drops to a
-     whisper; any touch restores it. Reading text is the product, and
-     chrome that stays bright competes with it.
+     whisper; any touch or key restores it for as long again. Reading text
+     is the product, and chrome that stays bright competes with it.
    - MOTION HONESTY. The page never moves without a visible reason: text
      stops, the countdown appears, then the page changes. An unannounced
      jump is the single thing most likely to make this feel broken.
@@ -28,8 +28,10 @@
      worse than none.
    ═══════════════════════════════════════════════════════════════════════ */
 
-import { useAutoScroll, clampLpm, clampEndDwell, lineHeightOf } from '../../hooks/use-autoscroll.js';
+import { useAutoScroll, clampLpm, clampEndDwell, measureLineHeight } from '../../hooks/use-autoscroll.js';
 import { onIdle } from '../../utils/on-idle.js';
+import { hearAll } from '../../utils/reader-hand.js';
+import { IconFrame } from './UiIcon.jsx';
 
 /**
  * Reading-transport configuration, provided by App (ReadingChromeProvider).
@@ -58,54 +60,35 @@ function fmtDwell(ms) {
 }
 
 /**
- * Words per LAID-OUT LINE on the page currently in front of the reader.
+ * Words per line of the WAY the page goes: from the top of its text to the
+ * end of it, the room between paragraphs, stanzas and verses included.
  *
  * The point of this is honesty. Speed is stored in lines/minute; turning it
- * into words/minute needs the one number nothing else in the app knows —
- * how many words a line actually holds. That varies enormously (poetry
- * lines are short and `white-space:nowrap`, verse text is dense, letter
+ * into words/minute needs the one number nothing else in the app knows. That
+ * varies enormously (a poem's lines are short, verse text is dense, letter
  * prose sits in between), so it is MEASURED per page rather than assumed.
  *
- * COUNTING THE LINES is the only subtle part, because `data-hl-key` is not
- * always on the same kind of box. On a letter it is on the `<p class=
- * "letter-para">` itself — a BLOCK, whose getClientRects() is a single
- * border box no matter how many lines it wraps to. On the verse screens it
- * lands on inline spans, where getClientRects() IS one rect per visual line
- * and height/line-height is a line short (an inline's box spans font boxes,
- * not full line boxes). Taking the LARGER of the two is exact in both
- * regimes and needs no display sniffing.
- *
- * Two things must be skipped. The annotation engine also hangs data-hl-key
- * on the note ICON (zero words — it would drag the average down), and
- * `.letter-para` carries `content-visibility:auto`, so a paragraph the
- * reader has scrolled past is not laid out and collapses to zero height
- * while still reporting all of its text. A zero-height box therefore means
- * "no measurement here", never "one line".
+ * Two things are skipped: the note ICON, which the annotation engine also
+ * gives a data-hl-key (no words), and what is not laid out (no height).
  *
  * COST: this forces synchronous layout. It must never run on the frame path
- * — see the 07-28 responsiveness session. Once per page, in idle time.
+ * — see the 07-28 responsiveness session. Only in idle time.
  *
  * @returns {number} words per line, or 0 when nothing measurable is on screen
  */
 export function measureWordsPerLine(el) {
-  if (!el || typeof el.querySelectorAll !== 'function') return 0;
   let words = 0;
-  let lines = 0;
-  const nodes = el.querySelectorAll('[data-hl-key]');
-  for (let i = 0; i < nodes.length; i += 1) {
-    const node = nodes[i];
-    const w = String((node && node.textContent) || '').trim().split(/\s+/).filter(Boolean).length;
-    if (!w) continue;
-    const h = node.getBoundingClientRect ? node.getBoundingClientRect().height : 0;
-    if (!(h > 0)) continue;
-    const lh = lineHeightOf(node);
-    const rects = node.getClientRects ? node.getClientRects().length : 0;
-    const n = Math.max(rects, lh > 0 ? Math.round(h / lh) : 0);
-    if (!n) continue;
-    words += w;
-    lines += n;
+  let top = Infinity;
+  let bottom = -Infinity;
+  for (const node of el ? el.querySelectorAll('[data-hl-key]') : []) {
+    const n = node.textContent.trim().split(/\s+/).filter(Boolean).length;
+    const box = node.getBoundingClientRect();
+    if (!n || !box.height) continue;
+    words += n;
+    top = Math.min(top, box.top);
+    bottom = Math.max(bottom, box.bottom);
   }
-  return lines > 0 ? words / lines : 0;
+  return words ? words * (measureLineHeight(el) || 0) / (bottom - top) : 0;
 }
 
 /** @param {{ scrollRef: { current: any }, viewRef: { current: any }, canTurn: boolean, placeKey: string }} props  the page being read (its column), the box the pages turn in, whether there is a next page */
@@ -137,17 +120,13 @@ export function AutoScrollControl({ scrollRef, viewRef, canTurn, placeKey }) {
   // ── Idle fade ────────────────────────────────────────────────────────
   const [dim, setDim] = React.useState(false);
   React.useEffect(() => {
-    if (!running) { setDim(false); return undefined; }
     setDim(false);
-    const t = setTimeout(() => setDim(true), DIM_AFTER_MS);
-    const wake = () => { setDim(false); clearTimeout(t); };
-    document.addEventListener('touchstart', wake, { capture: true, passive: true });
-    document.addEventListener('pointerdown', wake, { capture: true, passive: true });
-    return () => {
-      clearTimeout(t);
-      document.removeEventListener('touchstart', wake, true);
-      document.removeEventListener('pointerdown', wake, true);
-    };
+    if (!running) return undefined;
+    /** @type {any} */ let t = 0;
+    const wake = () => { setDim(false); clearTimeout(t); t = setTimeout(() => setDim(true), DIM_AFTER_MS); };
+    wake();
+    const noHand = hearAll(document, ['pointerdown', 'keydown'], wake);
+    return () => { clearTimeout(t); noHand(); };
   }, [running, state]);
 
   // ── Readouts ─────────────────────────────────────────────────────────
@@ -173,19 +152,27 @@ export function AutoScrollControl({ scrollRef, viewRef, canTurn, placeKey }) {
   }, [state, advanceAt]);
 
   // ── Measured words/line ──────────────────────────────────────────────
-  // ONCE per page, after paint, off the frame path. requestIdleCallback also
-  // keeps the forced layout clear of the post-advance scroll restore, which
-  // runs its own frame loop for up to ~1.5s.
+  // Once per page, again as it starts and stops (its text may come late), and
+  // when its lines break anew (the phone turned, another text size or font),
+  // after paint, off the frame path.
+  // requestIdleCallback also keeps the forced layout clear of the post-advance
+  // scroll restore, which runs its own frame loop for up to ~1.5s.
   const [wordsPerLine, setWordsPerLine] = React.useState(0);
+  const type = cfg && cfg.type;
   React.useEffect(() => {
-    setWordsPerLine(0);
     const el = scrollRef && scrollRef.current;
-    if (!el) return undefined;
-    const read = () => setWordsPerLine(measureWordsPerLine(el));
-    // onIdle, not a bare requestIdleCallback: WebKit has never shipped that
-    // API, so every iOS reader takes the timer path. utils/on-idle.js.
-    return onIdle(read, { timeout: 1500, fallbackDelay: 0 });
-  }, [scrollRef, placeKey]);
+    if (!enabled || !el) return undefined;
+    let off = () => {};
+    const read = () => {
+      off();
+      // onIdle, not a bare requestIdleCallback: WebKit has never shipped that
+      // API, so every iOS reader takes the timer path. utils/on-idle.js.
+      off = onIdle(() => setWordsPerLine(measureWordsPerLine(el)), { timeout: 1500, fallbackDelay: 0 });
+    };
+    read();
+    window.addEventListener('resize', read);
+    return () => { off(); window.removeEventListener('resize', read); };
+  }, [scrollRef, placeKey, type, enabled, running]);
 
   // ── Dwell row ────────────────────────────────────────────────────────
   const [dwellOpen, setDwellOpen] = React.useState(false);
@@ -200,7 +187,7 @@ export function AutoScrollControl({ scrollRef, viewRef, canTurn, placeKey }) {
 
   // MEASURED words/min. lines/min × words-per-line, both real numbers; shown
   // only when the page yielded a measurement.
-  const wpm = wordsPerLine > 0 ? Math.round(wordsPerLine * speed) : 0;
+  const wpm = Math.round(wordsPerLine * speed);
 
   // The dwell knob only exists when there is a dwell: with auto-continue off
   // nothing ever waits, so the button would open a row that controls nothing.
@@ -255,9 +242,9 @@ export function AutoScrollControl({ scrollRef, viewRef, canTurn, placeKey }) {
           aria-label={running ? 'Pause auto-scroll' : 'Start auto-scroll'}
         >
           {running ? (
-            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="5" width="3.5" height="14" rx="1" fill="currentColor" /><rect x="13.5" y="5" width="3.5" height="14" rx="1" fill="currentColor" /></svg>
+            <IconFrame><rect x="7" y="5" width="3.5" height="14" rx="1" fill="currentColor" /><rect x="13.5" y="5" width="3.5" height="14" rx="1" fill="currentColor" /></IconFrame>
           ) : (
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor" /></svg>
+            <IconFrame><path d="M8 5.5v13l11-6.5z" fill="currentColor" /></IconFrame>
           )}
         </button>
         <button
@@ -275,10 +262,10 @@ export function AutoScrollControl({ scrollRef, viewRef, canTurn, placeKey }) {
             aria-expanded={dwellOpen}
             aria-label="Adjust the pause before the next page"
           >
-            <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+            <IconFrame w="1.7" round>
               <circle cx="12" cy="13" r="8" />
               <path d="M12 9v4l2.8 1.7M9 2.6h6" />
-            </svg>
+            </IconFrame>
           </button>
         ) : null}
         {/* The running countdown ('N min left') changes every minute, then every 5 s: it stays out of

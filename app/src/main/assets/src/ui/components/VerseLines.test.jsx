@@ -15,6 +15,7 @@ import { LinkCard } from './LinkCard.jsx';
 import { Found } from './LibraryList.jsx';
 import { VerseRow } from '../scripture-web/verse-rows.jsx';
 import { ConnectionRow } from '../scripture-web/connection-row.jsx';
+import { translationLines, wholeBibles } from '../../../../../../../tools/translation-lines.js';
 
 const TEXT = 'A Psalm of David. The LORD is my shepherd; I shall not want.', KEY = 'bible:psalms:23:1', CODE = 'TA18A25';
 const mark = (words, over = {}) => { const start = TEXT.indexOf(words); AnnotationStore.add(KEY, { id: words, groupId: words, kind: 'highlight', color: 'gold', start, end: start + words.length, text: words, created: 1, ...over }); };
@@ -254,16 +255,16 @@ describe('the lines of a chapter', () => {
     globalThis.fetch = vi.fn(async () => ({ ok: false }));
     renderHook(() => mod.useChapterLines('orig', 'psalms', 23));
     expect(fetch).not.toHaveBeenCalled();
-    const assets = resolve(dirname(fileURLToPath(import.meta.url)), '../../..'), options = readFileSync(resolve(assets, 'index.html'), 'utf8').split('TRANSLATION_OPTIONS = ')[1].split('];')[0];
-    const codes = [...options.matchAll(/\{ id: '(\w+)'/g)].map((m) => m[1]).filter((c) => c !== 'orig');
-    expect(codes.length).toBe(14);
-    for (const code of codes) mod.wantLines(code);
+    const assets = resolve(dirname(fileURLToPath(import.meta.url)), '../../..'), lines = translationLines();
+    vi.stubGlobal('TRANSLATION_OPTIONS', lines);
+    for (const { id } of lines) mod.wantLines(id);
     const asked = fetch.mock.calls.map((c) => c[0]);
-    expect(asked).toEqual(expect.arrayContaining(['lines-nkjv.json', 'lines-kjv.json', 'lines-ylt.json']));
+    expect(asked).toEqual(['nkjv', ...wholeBibles(lines)].filter((id) => id !== 'orig').map((id) => `lines-${id}.json`));
     for (const file of asked) expect(existsSync(resolve(assets, file)), file).toBe(true);
   });
 
   it('are a restored-name edition\'s own where its words are longer (KJV-R, the note at the end of Romans)', async () => {
+    vi.stubGlobal('TRANSLATION_OPTIONS', [{ id: 'kjv' }, { id: 'rkjv', base: 'kjv' }]);
     globalThis.fetch = vi.fn(async () => ({ ok: true, json: async () => ({ books: { romans: ['2PT5;3PT7'] }, restored: { romans: ['2PT9'] } }) }));
     const page = renderHook(({ code }) => mod.useChapterLines(code, 'romans', 1), { initialProps: { code: 'kjv' } });
     await settle();
@@ -334,9 +335,7 @@ describe('quotation marks that close one inside the other', () => {
   });
 
   it('and so wherever a verse is drawn as it stands: the Scripture Web\'s rows, a link\'s card, the lists of marks', () => {
-    globalThis.resolveVerseText = () => SAID;
-    globalThis.bookCategory = () => 'Gospel';
-    const end = (verse) => ({ type: 'bible', key: 'bible:luke:4:' + verse, label: 'Luke 4:' + verse, bookId: 'luke', chapter: 4, verse });
+    const end = (verse) => ({ type: 'bible', key: 'bible:luke:4:' + verse, label: 'Luke 4:' + verse, bookId: 'luke', chapter: 4, verse, preview: SAID });
     const { container } = render(<>
       <ul className="a"><VerseRow title="Luke 4:11" text={SAID} open={false} onToggle={() => {}} /></ul>
       <ul className="b"><VerseRow title="Luke 4:11" text={SAID} open onToggle={() => {}} /></ul>
@@ -348,7 +347,6 @@ describe('quotation marks that close one inside the other', () => {
       expect(together(container.querySelector(at)), at).toHaveLength(3);
       expect(container.querySelector(at).textContent, at).toBe(SAID);
     }
-    delete globalThis.resolveVerseText; delete globalThis.bookCategory;
   });
 
   it('and so in a poem\'s lines, whose places stay', () => {
@@ -377,7 +375,7 @@ describe('quotation marks that close one inside the other', () => {
     const runs = (/** @type {Element} */ el) => [...el.querySelectorAll('[lang]')].map((r) => [r.getAttribute('lang'), r.textContent, r.getAttribute('data-ow'), r.getAttribute('role'), r.getAttribute('dir')]);
     expect(box.textContent).toBe(MIXED);
     expect(runs(box)).toEqual([['he', 'יהושע', 'bible:zechariah:6:11', 'button', null], ['el', 'ἐγώ εἰμι', 'bible:zechariah:6:11', 'button', null]]);
-    for (const at of [undefined, '', 'letter:the-wide-path:3']) expect(runs(render(<p>{mod.quotesKept(MIXED, at)}</p>).container), String(at)).toEqual([['he', 'יהושע', null, null, null], ['el', 'ἐγώ εἰμι', null, null, null]]);
+    for (const at of [undefined, '', 'letter:the-wide-path:3', 'bible:zechariah:6', 'bible:zechariah:6:11-12']) expect(runs(render(<p>{mod.quotesKept(MIXED, at)}</p>).container), String(at)).toEqual([['he', 'יהושע', null, null, null], ['el', 'ἐγώ εἰμι', null, null, null]]);
   });
 
   it('the one Hebrew name the letters quote is known by the note it stands in, and by nothing less', () => {

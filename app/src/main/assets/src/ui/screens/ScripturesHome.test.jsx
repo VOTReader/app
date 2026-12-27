@@ -59,9 +59,13 @@ describe('ScripturesHome — every book of a testament, one tap away', () => {
     expect(books(renderAt({ history: [JOHN] }).container)).toEqual(['Genesis', 'Exodus']);
   });
 
-  it('a chapter of the Matthew Study Bible is of the New Testament too', () => {
-    const { container } = renderAt({ history: [{ type: 'chapter', bookId: 'matthew', bookTitle: 'Matthew', chapterNum: 5, ts: 1 }, { ...JOHN, bookId: 'genesis' }] });
-    expect(books(container)).toEqual(['Matthew', 'John', 'Acts']);
+  it('after the Matthew Study Bible it is still the testament of the Bible chapter Continue names; with none, the New', () => {
+    const study = { type: 'chapter', bookId: 'matthew', bookTitle: 'Matthew', chapterNum: 5, ts: 2 };
+    const { container } = renderAt({ history: [study, { ...JOHN, bookId: 'genesis', bookTitle: 'Genesis' }], onContinue: () => {} });
+    expect(container.querySelector('.sty-next .ui-row-title').textContent).toBe('Genesis 3');
+    expect(books(container)).toEqual(['Genesis', 'Exodus']);
+    cleanup();
+    expect(books(renderAt({ history: [study] }).container)).toEqual(['Matthew', 'John', 'Acts']);
   });
 
   it('a reload keeps the testament he picked, in this tab', async () => {
@@ -90,13 +94,20 @@ describe('ScripturesHome — every book of a testament, one tap away', () => {
     } finally { setReadingHost(null); _forgetViewsForTests(); }
   });
 
-  it('a tab left on a group, from before the groups moved in here, opens on that group\'s testament', () => {
-    expect(books(renderAt({ group: 'gospels' }).container)).toEqual(['Matthew', 'John', 'Acts']);
+  it('a tab left on a group, from before the groups moved in here, opens on that group\'s testament, until he picks the other', () => {
+    setReadingHost({ tab: () => ({ id: 't1', screen: 'scriptures-home', genreId: 'gospels' }), patch: () => {} });
+    try {
+      const page = renderAt({ group: 'gospels' });
+      expect(books(page.container)).toEqual(['Matthew', 'John', 'Acts']);
+      act(() => { fireEvent.click(page.getByRole('radio', { name: 'Old Testament' })); });
+      cleanup();   // to another tab and back
+      expect(books(renderAt({ group: 'gospels' }).container)).toEqual(['Genesis', 'Exodus']);
+    } finally { setReadingHost(null); _forgetViewsForTests(); }
   });
 
-  it('Continue is the newest Bible chapter, whatever was read since; none without History', () => {
+  it('Continue is the newest Bible chapter, whatever was read since (a study, the Matthew Study Bible); none without History', () => {
     const onContinue = vi.fn();
-    const { container } = renderAt({ history: [{ type: 'study-chapter', studyTitle: 'Purity', chapterNum: 1 }, JOHN], onContinue });
+    const { container } = renderAt({ history: [{ type: 'study-chapter', studyTitle: 'Purity', chapterNum: 1 }, { type: 'chapter', bookId: 'matthew', bookTitle: 'Matthew', chapterNum: 5 }, JOHN], onContinue });
     const card = container.querySelector('.sty-next');
     expect(card.querySelector('.ui-row-title').textContent).toBe('John 3');
     act(() => { fireEvent.click(card); });

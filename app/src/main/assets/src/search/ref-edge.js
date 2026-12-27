@@ -18,12 +18,12 @@
    longer query makes its card when the rest says the same passage (passageInside).
    ═══════════════════════════════════════════════════════════════════════ */
 
-import { parseReference, passageKey, resolveBookToken } from './ref-parser.js';
+import { parseReference, passageKey, refShape, resolveBookToken } from './ref-parser.js';
 import { placeWorth } from './worth.js';
 import { lemma } from './passage.js';
 import { searchData } from './search-data.js';
 import { kjvEncode } from './tokenize.js';
-import { CARDINALS, TENS, numbered } from './number-words.js';
+import { CARDINALS, ORDINALS, TENS, numbered } from './number-words.js';
 
 /**
  * What a reading is checked against: the index in use (engine.js refFacts). verseWords is a verse's words
@@ -67,12 +67,14 @@ const ONES = Object.fromEntries(numbered(CARDINALS, 1, 10));
 const TEENS = Object.fromEntries(numbered(CARDINALS, 10, 20));
 const TY = Object.fromEntries(numbered(TENS, 2, 10, 10));
 const own = (/** @type {object} */ o, /** @type {string} */ k) => Object.prototype.hasOwnProperty.call(o, k);
+/** An order word's number word: "third" three, "twentieth" twenty. */
+const NTH = /** @type {Record<string, string>} */ (Object.fromEntries([...numbered(ORDINALS, 1, 21).map(([w, n]) => [w, CARDINALS[n]]), ...TENS.slice(2).map((w) => [w.slice(0, -1) + 'ieth', w]), ['hundredth', 'hundred']]));
 const isNumWord = (/** @type {string} */ t) => own(ONES, t) || own(TEENS, t) || own(TY, t) || t === 'hundred';
 /* ...but only a whole query says its numbers in words (the settle, the red team's rt1-rules). Beside other words a
    number word is prose's: "job seven sons and three daughters", "daniel three times a day", "judas one of the
    twelve", "for the father judges no one" made a chapter of a book's name at the query's edge ("job 7", "jude 1"),
    and its card led the verse the words are. */
-const saysNumberWords = (/** @type {string} */ refPart) => refPart.toLowerCase().split(/[\s-]+/).some(isNumWord);
+const saysNumberWords = (/** @type {string} */ refPart) => refShape(refPart.toLowerCase()).split(/[\s-]+/).some((t) => isNumWord(t) || own(NTH, t));
 
 /**
  * Number words as digits, each number its own token: "twenty three" 23, "one hundred and nineteen" 119, "three
@@ -94,8 +96,30 @@ export function foldNumberWords(toks) {
   return out;
 }
 
+/**
+ * A psalm, a chapter or a verse said by its place, with its number after it: "the twenty-third psalm" psalm 23, "john 3rd chapter"
+ * john chapter 3.
+ * @param {string} s
+ */
+function byPlace(s) {
+  const toks = s.split(/\s+/).flatMap((t) => (/^[a-z]+-[a-z]+$/.test(t) && own(TY, t.split('-')[0]) && own(NTH, t.split('-')[1]) ? t.split('-') : [t]));
+  for (let i = 1; i < toks.length; i++) {
+    const last = toks[i - 1];
+    const n = !/^(?:psalm|chapter|verse)$/.test(toks[i]) ? '' : own(NTH, last) ? NTH[last] : (/^(\d+)(?:st|nd|rd|th)$/.exec(last) || [])[1];
+    if (!n) continue;
+    let a = i - 1;
+    while (isNumWord(toks[a - 1] || '') || (toks[a - 1] === 'and' && isNumWord(toks[a - 2] || ''))) a--;
+    const num = foldNumberWords([...toks.slice(a, i - 1), n]);
+    if (num.length > 1) continue;
+    if (toks[a - 1] === 'the') a--;
+    toks.splice(a, i + 1 - a, toks[i], num[0]);
+    i = a + 1;
+  }
+  return toks.join(' ').replace(/^(psalm \d+) of david\b/, '$1');
+}
+
 const VERSION_TAIL = /\s+\(?(?:the\s+)?(?:new\s+king\s+james|king\s+james|authori[sz]ed|new\s+international|english\s+standard|new\s+american\s+standard|new\s+living|revised\s+standard|new\s+revised\s+standard|american\s+standard|(?:holman\s+)?christian\s+standard|world\s+english|young'?s\s+literal|amplified|the\s+message)(?:\s+(?:version|bible|translation))?\)?$/;
-const FRAME_HEAD = /^(?:the\s+)?(?:(?:holy\s+)?(?:book|gospel|epistle|letter|epistles|letters)\s+(?:of|to|according\s+to)\s+(?:the\s+)?(?:(?:saint|st)\.?\s+)?|(?:(?:paul|peter|john|james|jude)'?s\s+)?(?:(first|second|third|1st|2nd|3rd)\s+)?(?:letter|epistle)\s+to\s+the\s+)/;
+const FRAME_HEAD = /^(?:the\s+)?(?:(?:holy\s+)?(?:book|gospel|epistle|letter|epistles|letters)\s+(?:of|to|according\s+to)\s+(?:the\s+)?(?:(?:saint|st)\.?\s+)?|(?:(?:paul|peter|john|james|jude)'?s\s+)?(?:(first|second|third|1st|2nd|3rd)\s+)?(?:letter|epistle|book)\s+(?:to|of)\s+(?:the\s+)?(?:(?:saint|st)\.?\s+)?)/;
 const ORDINAL = /** @type {Record<string, string>} */ ({ first: '1', '1st': '1', second: '2', '2nd': '2', third: '3', '3rd': '3' });
 
 /** The book a token run starts with, and how many tokens name it; null when none does. @param {string[]} toks */
@@ -114,7 +138,7 @@ function bookAt(toks) {
  */
 export function refInWords(lower) {
   let s = ' ' + lower.replace(/[\u2018\u2019]/g, "'").replace(/[\u2010-\u2015\u2212]/g, '-').replace(/[\u201C\u201D"]/g, ' ').trim();
-  s = s.replace(VERSION_TAIL, '').trim();
+  s = byPlace(s.replace(VERSION_TAIL, '').trim());
   const fm = s.match(FRAME_HEAD);
   if (fm) {
     // "paul's first letter to the corinthians": the ordinal goes before the book
@@ -126,11 +150,12 @@ export function refInWords(lower) {
     const b = bookAt(rest.split(/\s+/));
     if (b && b.n >= 2) s = rest;
   }
-  // "chapter 3 of john verse 16" -> "john 3:16"
-  const inv = s.match(/^(?:chapter|ch)\s+(\S+)\s+(?:of|in)\s+(?:the\s+book\s+of\s+|the\s+gospel\s+of\s+)?(.+?)(?:\s*,?\s+(?:verses?|v|vs)\s+(.+))?$/);
+  // "chapter 3 of john verse 16" -> "john 3 verse 16"
+  const inv = s.match(/^(?:chapter|ch)\.?\s+(\S+(?:\s+\S+){0,3}?)\s+(?:of|in)\s+(?:the\s+book\s+of\s+|the\s+gospel\s+of\s+)?(.+?)(?:\s*,?\s+(?:verses?|v|vs)\s+(.+))?$/)
+    || s.match(/^(?:chapter|ch)\.?\s+(\d+)\s+(.+?)(?:\s*,?\s+(?:verses?|v|vs)\s+(.+))?$/);
   if (inv) {
     const b = bookAt(inv[2].split(/\s+/));
-    if (b && b.n === inv[2].split(/\s+/).length) s = inv[2] + ' ' + inv[1] + (inv[3] ? ':' + inv[3] : '');
+    if (b && b.n === inv[2].split(/\s+/).length) s = inv[2] + ' ' + inv[1] + (inv[3] ? ' verse ' + inv[3] : '');
   }
   const toks = s.split(/\s+/).filter(Boolean);
   if (own(ORDINAL, toks[0] || '')) toks[0] = ORDINAL[toks[0]];
@@ -213,6 +238,23 @@ const Q_HEAD = /^(?:what\s+(?:does|do|is|did)\s+|what'?s\s+|whats\s+|the\s+meani
 const Q_TAIL = /\s+(?:say|says|mean|means|teach|teaches|about|saying)\??$/;
 const Q_BIBLE = /^(?:what\s+(?:does|do)\s+the\s+(?:bible|scriptures?)\s+say\s+(?:in|about|at|of)\s+)/;
 
+/* A TRANSLATION'S NAME AFTER THE REFERENCE, as the app's own list has it: its id, its label or its whole name ("romans 14:24 hnv", "john 3:16 kjv-r",
+   "psalm 23 in the literal standard version"). One word of a name may be a word looked for there ("acts 17 berean"). */
+const flat = (/** @type {string} */ s) => s.toLowerCase().replace(/['\u2019]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+const nameOf = (/** @type {string} */ s) => flat(s).replace(/(?: (?:version|bible|translation))?(?: \d{4})?$/, '');
+/** The query without it. @param {string} query */
+function withoutEdition(query) {
+  const list = typeof TRANSLATION_OPTIONS !== 'undefined' ? TRANSLATION_OPTIONS : [], toks = query.trim().split(/\s+/);
+  for (let k = Math.min(6, toks.length - 1); k > 0; k--) {
+    const ref = toks.slice(0, -k).join(' '), typed = flat(toks.slice(-k).join(' ')).replace(/^(?:in )?(?:the )?/, ''), said = nameOf(typed);
+    if (/\d$/.test(ref) && list.some((/** @type {any} */ { id, label, desc }) => {
+      const name = desc.split(' \u2014 ')[0];
+      return id !== 'orig' && ([flat(label), flat(name)].includes(typed) || said === id || (/ /.test(said) && said === nameOf(name)));
+    })) return ref;
+  }
+  return query;
+}
+
 /**
  * parseReference, and the whole references it does not read: in another shape (refInWords), a book in its frame
  * ("the book of ruth"), a reference inside a question. It needs no index, as parseReference does not.
@@ -221,6 +263,8 @@ const Q_BIBLE = /^(?:what\s+(?:does|do)\s+the\s+(?:bible|scriptures?)\s+say\s+(?
  * @returns {any}
  */
 export function readReference(query, opts) {
+  const ref = withoutEdition(String(query)), of = ref !== String(query) && parseReference(ref, opts);
+  if (of && of.kind === 'ref-bible') return of;
   const base = parseReference(query, opts);
   if (!base || base.kind !== 'text') return base;
   const lower = String(query).trim().toLowerCase();

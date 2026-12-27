@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════════════
-   OriginalWords — a passage in Hebrew or Greek, word by word (bundle-b, for its room; VerseSheet draws it)
+   OriginalWords — a passage in Hebrew or Greek, word by word (VerseSheet draws it)
    ═══════════════════════════════════════════════════════════════════════
    Each word stands over its English, in the order the verse has them, Hebrew
    from right to left. The one tapped has its card at the foot of the sheet:
@@ -9,6 +9,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { OriginalText } from '../../utils/original-words.js';
+import { EmptyState } from './UiParts.jsx';
 
 /** Inside Strong's English: a number with the word it stands for and the stops round it ("G5368 (φιλέω)).", "(H5689);"), or Hebrew or Greek alone. */
 const IN_ENGLISH = /(\(?\b[HG]\d+(?: \([\u0370-\u1fff ]+\))?[),.;:]*|[\u0370-\u1fff]+(?: [\u0370-\u1fff]+)*)/;
@@ -17,9 +18,9 @@ const NUMBERED = /^(\(?)([HG]\d+)(?: \((.+?)\))?(.*)/;
 /** A word without the hyphen or stop that ends it. @param {any} word */
 const bare = (word) => word.text.replace(/[\u05be\u05c3,.;·]+$/, '');
 
-/** @param {{ parts: import('../../utils/verse-about.js').VersePart[], tongue: string, run?: string, offset?: number, Empty: any }} props  run: the
- *   words that were tapped on the page, offset: the place in them. tongue: the language's name. Empty: UiParts' EmptyState, bundle-d's */
-export function OriginalWords({ parts, tongue, run, offset = 0, Empty }) {
+/** @param {{ parts: import('../../utils/verse-about.js').VersePart[], tongue: string, run?: string, offset?: number }} props  run: the
+ *   words that were tapped on the page, offset: the place in them. tongue: the language's name */
+export function OriginalWords({ parts, tongue, run, offset = 0 }) {
   const [state, setState] = React.useState('');
   const [picked, pick] = React.useState(-1);
   const [trail, setTrail] = React.useState(/** @type {string[]} */ ([]));   // the numbers gone to from the word's card, one from the other
@@ -66,7 +67,7 @@ export function OriginalWords({ parts, tongue, run, offset = 0, Empty }) {
   return (
     <>
       <div className="verse-sheet-list" ref={listRef}>
-        {state === 'failed' && <Empty title={'Couldn’t load the ' + tongue} text="Check your connection, then try again." action={{ label: 'Try again', onClick: load }} />}
+        {state === 'failed' && <EmptyState title={'Couldn’t load the ' + tongue} text="Check your connection, then try again." action={{ label: 'Try again', onClick: load }} />}
         {!state && <p className="sc-compare-note">Loading…</p>}
         <div role="radiogroup" aria-label={tongue}>
           {verses.map((v, k) => (

@@ -34,7 +34,7 @@ beforeEach(() => {
   globalThis.LinkIcon = () => null;
   globalThis.TRANSLATION_OPTIONS = [
     { id: 'nkjv', label: 'NKJV', desc: 'x' },
-    { id: 'rnkjv', label: 'NKJV-R', desc: 'x' },
+    { id: 'rnkjv', label: 'NKJV-R', desc: 'x', base: 'nkjv' },
     { id: 'kjv', label: 'KJV', desc: 'x' },
   ];
   globalThis.BIBLE_KJV = { exodus: { 20: [{ n: 13, text: 'Thou shalt not kill.' }, { n: 14, text: 'Thou shalt not commit adultery.' }] } };
@@ -120,8 +120,8 @@ describe('BibleChapterView — the KJV for this visit (idea A)', () => {
     expect(calls.length).toBe(landed + 1);
   });
 
-  // The app opened again, or another tab and back: he was thrown back to the verse the search had found (12-27).
-  it.each([['at once', false], ['late', true]])('a landing made before is not made again when the KJV comes %s', (_when, late) => {
+  // Read on from the verse, then Back from Settings, another tab and back, or the app opened again: the visit's words threw the page back to the verse.
+  it.each([['at once', false], ['late', true]])('a chapter that comes back where it was read to is shown in the KJV, and stays there: its words come %s', (_when, late) => {
     const calls = [], kjv = globalThis.BIBLE_KJV;
     Element.prototype.scrollIntoView = function () { calls.push(this.id); };
     const anchor = { type: 'verse', verses: [13], edition: 'kjv', landed: true };
@@ -130,8 +130,9 @@ describe('BibleChapterView — the KJV for this visit (idea A)', () => {
     act(() => { vi.advanceTimersByTime(200); });
     globalThis.BIBLE_KJV = kjv;
     rerender(at(20, anchor));
-    act(() => { vi.advanceTimersByTime(200); });
-    expect(verse(13)).toContain('Thou shalt not kill.');   // still the edition it was found in
+    act(() => { vi.advanceTimersByTime(4500); });
+    expect(verse(13)).toContain('Thou shalt not kill.');
+    expect(row().textContent).toContain('Shown in KJV, as you searched');
     expect(calls).toEqual([]);
   });
 
@@ -157,5 +158,26 @@ describe('BibleChapterView — a translation picked during the visit shows at on
     render(at(20, { type: 'verse', verses: [13], edition: 'kjv' }));
     act(() => { document.dispatchEvent(new CustomEvent('vot:translation-pick')); });
     expect(verse(13)).toContain('You shall not murder.');
+  });
+
+  // Settings and Back draw the chapter anew, and it was in the KJV again.
+  it('left for the reader’s own edition, by the row or by the menu, it stays left; found again, it opens in the KJV', () => {
+    const byRow = () => fireEvent.click(row().querySelector('button'));
+    const byMenu = () => act(() => { document.dispatchEvent(new CustomEvent('vot:translation-pick')); });
+    for (const leave of [byRow, byMenu]) {
+      const anchor = { type: 'verse', verses: [13], edition: 'kjv' };
+      render(at(20, anchor)).unmount();
+      const page = render(at(20, { ...anchor, landed: true }));
+      expect(verse(13), 'only looked away').toContain('Thou shalt not kill.');
+      leave();
+      page.unmount();
+      const again = render(at(20, { ...anchor, landed: true }));
+      expect(row()).toBeNull();
+      expect(verse(13)).toContain('You shall not murder.');
+      again.unmount();
+      const found = render(at(20, { type: 'verse', verses: [13], edition: 'kjv', landed: true }));
+      expect(verse(13)).toContain('Thou shalt not kill.');
+      found.unmount();
+    }
   });
 });

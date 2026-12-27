@@ -278,13 +278,10 @@ export function useReadProgress({ savedReadItems, markAsReadEnabled }) {
           // Listening Library, but no chapter is claimed read.
           const chapter = Math.floor(Number(chapterNum) || 0);
           if (chapter > 0) {
-            notePlans(itemId, chapter, planRun);
-            if (enabledRef.current !== false) {
-              credit(getReadKey(itemId, chapter));
-              // The recordings have one Matthew and the app two pages of it; the Bible's is read to any but The Scriptures of Truth.
-              if (itemId === 'matthew' && volKey !== 'bible-tsot-matthew') credit(getReadKey('matthew-plain', chapter));
-            }
-            if (itemId === 'matthew') HistoryStore.finish('matthew-plain', chapter);
+            // The recordings have one Matthew and the app two pages of it: The Scriptures of Truth reads the Study Bible's, any other the Bible's.
+            const bid = itemId === 'matthew' && volKey !== 'bible-tsot-matthew' ? 'matthew-plain' : itemId;
+            notePlans(bid, chapter, planRun);
+            if (enabledRef.current !== false) credit(getReadKey(bid, chapter));
           }
           return;
         }

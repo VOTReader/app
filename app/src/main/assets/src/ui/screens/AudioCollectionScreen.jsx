@@ -32,12 +32,14 @@ import { formatClock } from '../components/AudioSeekSlider.jsx';
 import { queueTime } from '../components/PlayerSheets.jsx';
 import { WAITING_LINE } from '../components/player-open.js';
 import { secondsOf, lengthsReady, lengthsStore } from '../../utils/audio-lengths.js';
-import { useStoreVersionByName, useStoreVersion, usePlayerShape } from '../../hooks/use-store-version.js';
+import { useStoreVersion, usePlayerShape } from '../../hooks/use-store-version.js';
+import { useLazyCorpus, useStudies } from '../../hooks/use-lazy-corpus.js';
 import { itemNoun, itemNumber } from '../../utils/item-noun.js';
 import { studyUnit } from '../../utils/reading-order.js';
 import { useSyncedSections } from '../components/AudioPlayButton.jsx';
 import { deviceCopy } from '../../utils/device-word.js';
 import { chapterName } from '../../utils/chapter-name.js';
+import { collectionOf, openingOf, pagesIn } from '../../utils/collection-pages.js';
 
 /* AudioPlayer, the AudioShelf rows and position hook, CoverageBadge and the audio tables are read as free
    globals at call time (tests put stand-ins there): one player, one shelf, one copy of each table. */
@@ -92,11 +94,9 @@ function resolveSource(volKey) {
       .filter((book) => !!(manifest && manifest[volKey + ':' + book.id]));
     return { label: edition ? edition.label : '', items, col: null };
   }
-  const col = typeof COL_BY_KEY !== 'undefined' && volKey ? COL_BY_KEY.get(volKey) : null;
+  const col = collectionOf(volKey);
   if (!col) return { label: '', items: [], col: null };
-  const preface = typeof colPreface === 'function' ? colPreface(col) : null;
-  const letters = typeof colLetterArr === 'function' ? (colLetterArr(col) || []) : [];
-  return { label: col.label || '', items: preface ? [preface, ...letters] : letters, col, preface };
+  return { label: col.label || '', items: pagesIn(col), col, preface: openingOf(col) };
 }
 
 /** Letters, a study's chapters or parts, or entries (utils/item-noun.js, shared with History and Continue). */
@@ -116,11 +116,6 @@ export function tracksSeconds(tracks) {
  *   onBack: () => void,
  *   backLabel?: string,
  *   onOpenText: (track: any) => void,
- *   onSearch: () => void,
- *   onHistory: () => void,
- *   onSettings: () => void,
- *   theme: any,
- *   onThemeChange: (theme: any) => void,
  *   isItemRead?: ((itemId: string, chapterNum?: number) => boolean) | null,
  * }} props isItemRead: read, or heard to the end (one mark for both, not shown while a hearing is begun); null while the reader keeps no marks
  */
@@ -139,19 +134,9 @@ export function AudioCollectionScreen({ volKey, onBack, backLabel = 'Back to Lis
   const srcKey = study ? 'study' : volKey;
   // Letter audio needs the lazy VOT corpus (registry + manifest); the Bible
   // editions ride bundle-a and must never wait on it.
-  React.useEffect(() => {
-    if (!bible && typeof window.__loadVotCorpus === 'function') void window.__loadVotCorpus();
-  }, [bible]);
+  useLazyCorpus('vot', !bible);
   // A study also needs its own lazy file, the studies registry.
-  const [, setStudiesLanded] = React.useState(0);
-  React.useEffect(() => {
-    if (!study) return undefined;
-    let live = true;
-    const load = /** @type {any} */ (window).loadBibleStudies;
-    if (typeof load === 'function') Promise.resolve(load()).then(() => { if (live) setStudiesLanded((n) => n + 1); }, () => {});
-    return () => { live = false; };
-  }, [study]);
-  useStoreVersionByName('__votCorpus');
+  useStudies(!!study);
 
   // The row whose menu sheet is open (listen.html au-rowmenu), by item id.
   const [menuFor, setMenuFor] = React.useState(/** @type {string | null} */ (null));
@@ -414,7 +399,7 @@ export function AudioCollectionScreen({ volKey, onBack, backLabel = 'Back to Lis
                   ...(offline && !bible && !(held && held.state === 'saved') && typeof window.__openDownloads === 'function'
                     ? [{ id: 'download', icon: 'dl', label: 'Download this ' + noun + '…',
                       onSelect: () => window.__openDownloads({ tab: 'choose', focus: volKey, pick: volKey + ':' + item.id }, label) }] : []),
-                  ...queued.map((q) => ({ id: q.id, icon: q.id === 'next' ? 'next' : 'plus', label: q.id === 'queue' ? 'Add to Up next' : q.text, onSelect: q.onSelect })),
+                  ...queued,
                   // A row with its star saves from the star; only a row with none (a Bible book) says Save here (listen item 3).
                   ...(starTrack && bible ? [{ id: 'save', icon: 'star', label: starred ? 'Remove from Saved' : 'Save', onSelect: toggleStar }] : []),
                   ...renditions.filter((/** @type {any} */ r) => r !== reading).map((/** @type {any} */ r) => ({

@@ -217,6 +217,10 @@ let _host = null;
 export function setReadingHost(host) { _host = host; }
 /** @returns {Host | null} */
 export function readingHost() { return _host; }
+/** The tab on screen, or null before App has handed it over. @returns {any} */
+export const tabNow = () => (_host && _host.tab()) || null;
+/** Is it reading in a list of its own (a plan's day), or on a side trip from one? The way on is then that list's bar. */
+export const inListNow = () => !!readingOf(tabNow()).bar;
 
 /** Read `place` in the list `id`: it opens there, and Back returns to this screen. @param {string} id @param {Place} place @param {string} [title] */
 export function openReadingList(id, place, title) { if (_host) _host.patch((/** @type {any} */ t) => openPatch(t, id, place, title)); }

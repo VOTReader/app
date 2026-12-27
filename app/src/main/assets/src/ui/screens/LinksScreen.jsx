@@ -2,34 +2,21 @@
    LinksScreen — Cluster D (esbuild bundle-d.js)
    ═══════════════════════════════════════════════════════════════════════ */
 
-/* ── Helpers ─────────────────────────────────────────────────────── */
-
-/* Human-readable category label for a link endpoint.
-   Mirrors the logic in LinkCard inside index.html so the two surfaces
-   stay in sync. */
-import { useStoreVersion } from '../../hooks/use-store-version.js';
+import { useCorporaVersion, useStoreVersion } from '../../hooks/use-store-version.js';
+import { useStudies } from '../../hooks/use-lazy-corpus.js';
 import { UiIcon } from '../components/UiIcon.jsx';
 import { ActionSheet } from '../components/SelectField.jsx';
 import { EmptyState, Notice, UiButton } from '../components/UiParts.jsx';
 import { foldLower } from '../../utils/fold-accents.js';
+import { nearFound } from '../../utils/list-find.js';
 import { Found, ListLine, ListNone, ListSearch, MADE_SORTS, MadeList, keepOrder, keptOrder, useListView, useMadeList } from '../components/LibraryList.jsx';
 import { removeLinkWithUndo } from '../../utils/annotation-undo.js';
 import { sayPlaceGone } from '../../utils/place-gone.js';
-import { psalmName } from '../../utils/chapter-name.js';
-import { normalizeExcerptDisplay } from '../../utils/excerpt-display.js';
+import { endName, endPlace, endWords } from '../../utils/link-end.js';
 import { verseKeyParts } from '../../utils/hl-keys.js';
+import { isTranslationLoaded, readersBible } from '../../data/translations.js';
 
-export function _linkEndpointCategory(ep) {
-  if (!ep) return '';
-  if (ep.type === 'bible') return (typeof bookCategory === 'function') ? bookCategory(ep.bookId) : 'Bible';
-  if (ep.type === 'study') return 'Matthew Study Bible';
-  if (ep.type === 'study-letter') return ep.collection || 'Bible Study';
-  if (ep.type === 'letter') return ep.collection || 'Letter';
-  if (ep.type === 'wtlb') return ep.collection || 'Words To Live By';
-  if (ep.type === 'blessed') return 'The Blessed';
-  if (ep.type === 'holy-days') return 'Holy Days';
-  return '';   // a journal entry's name says it
-}
+/* ── Helpers ─────────────────────────────────────────────────────── */
 
 /* W49: the Bible, the VOT letters and the Bible Studies load lazily. Until the
    corpus an endpoint lives in has landed it cannot be checked, and an
@@ -91,28 +78,11 @@ function _endpointResolvesLoaded(/** @type {any} */ ep) {
   return true;
 }
 
-/* Re-render the moment a lazy corpus lands (index.html's __makeLazyLoader
-   objects), so an "unknown" endpoint is checked for real (W49). */
-var LAZY_CORPORA = ['__bibleCorpus', '__matthewCorpus', '__votCorpus'];
-function _subscribeCorpora(/** @type {() => void} */ cb) {
-  var offs = LAZY_CORPORA.map(function(name) {
-    var c = /** @type {any} */ (window)[name];
-    return c && typeof c.subscribe === 'function' ? c.subscribe(cb) : null;
-  });
-  return function() { offs.forEach(function(off) { if (typeof off === 'function') off(); }); };
-}
-function _corpusSignature() {
-  return [_bibleLoaded(null), _bibleLoaded('matthew'), _votLoaded(), _studiesLoaded()].join('|');
-}
-
 /* Build a text string for the search index from an endpoint. */
 export function _epSearchText(ep) {
   if (!ep) return '';
-  return foldLower([ep.label || '', _linkEndpointCategory(ep), ep.text || '', ep.preview || ''].join(' '));
+  return foldLower([endName(ep), endPlace(ep), endWords(ep), ep.text || '', ep.preview || ''].join(' '));
 }
-
-/** An end's name as its row says it. @param {any} ep */
-const endName = (ep) => psalmName(ep && ep.label) || '(no longer here)';
 
 /* ── LinkRow (mock v2 l-links): From and To, each opening its own end; a door to My Web; ONE menu ── */
 /**
@@ -124,8 +94,8 @@ export function LinkRow({ lnk, typed = '', onNavigateSource, onNavigateTarget, o
   var date = (typeof relativeDate === 'function') ? relativeDate(lnk.created) : '';
   var half = function(ep, word, open) {
     var label = endName(ep);
-    var cat = _linkEndpointCategory(ep);
-    var preview = normalizeExcerptDisplay(ep && (ep.text || ep.preview));
+    var cat = endPlace(ep);
+    var preview = endWords(ep);
     return (
       <button type="button" className="link-half" onClick={function() { if (open) open(lnk); }} aria-label={word + ': ' + label + ', open it'}>
         <span className="link-half-word"><span>{word}</span>{cat && <span className="link-half-cat">{cat}</span>}</span>
@@ -202,12 +172,8 @@ export function LinksScreen(props) {
   var allLinks = useMemo(function() { return LinkStore.all().slice(); }, [linkVer]);
 
   // W49: an end whose corpus has not landed is unknown, never broken; the
-  // check re-runs when a corpus lands (the signature) or the studies load.
-  var corpusSig = React.useSyncExternalStore(_subscribeCorpora, _corpusSignature);
-  var _st = useState(0);
-  var studiesTick = _st[0];
-  var setStudiesTick = _st[1];
-  var checkKey = corpusSig + '|' + studiesTick;
+  // check re-runs when a corpus lands or the studies load.
+  var corpora = useCorporaVersion() + _studiesLoaded();
   var brokenCheck = useMemo(function() {
     var broken = [], needsStudies = false;
     allLinks.forEach(function(lnk) {
@@ -215,42 +181,27 @@ export function LinksScreen(props) {
       if (s === 'broken' || t === 'broken') broken.push(lnk);
       else if (s === STUDIES_PENDING || t === STUDIES_PENDING) needsStudies = true;
     });
-    return { broken: broken, needsStudies: needsStudies, checkedAt: checkKey };
-  }, [allLinks, checkKey]);
+    return { broken: broken, needsStudies: needsStudies, checkedAt: corpora };
+  }, [allLinks, corpora]);
   var brokenLinks = brokenCheck.broken;
-  var needsStudies = brokenCheck.needsStudies;
+  // Only the Bible Studies can say whether these study links still lead somewhere: load them, and check again.
+  // s21.5: a failed load (offline, a bad fetch) leaves the links as "unknown, assume OK".
+  useStudies(brokenCheck.needsStudies);
   // The notice's own: only the links it speaks of, which stand anywhere in a long list.
   var goneOnly = _v[0].gone && !searchQuery && brokenLinks.length > 0;
   var made = useMadeList({
     rows: allLinks, typed: searchQuery, sort: sortMode, shelf: _v[0].shelf, ends: 2, keysOf: linkKeys,
     timeOf: function(lnk) { return lnk.created || 0; }, textOf: function(lnk) { return _epSearchText(lnk.source) + '\n' + _epSearchText(lnk.target); },
-    only: goneOnly ? function(lnk) { return brokenLinks.includes(lnk); } : null, deps: [goneOnly && brokenLinks],
+    only: goneOnly ? function(lnk) { return brokenLinks.includes(lnk); } : null, deps: [goneOnly && brokenLinks, corpora, isTranslationLoaded(readersBible())],
   });
   var displayLinks = made.shown;
-
-  // Only the Bible Studies can say whether these study links still lead
-  // somewhere: load them (once per need) and check again.
-  React.useEffect(function() {
-    if (!needsStudies) return undefined;
-    var w = /** @type {any} */ (window);
-    var load = typeof w.loadBibleStudies === 'function' ? w.loadBibleStudies : null;
-    if (!load) return undefined;
-    var live = true;
-    // s21.5: a failed load (offline, a bad fetch) leaves the links as
-    // "unknown, assume OK" instead of an unhandled rejection.
-    var loading;
-    try { loading = Promise.resolve(load()); } catch (err) { loading = Promise.reject(err); }
-    loading.then(function() { if (live) setStudiesTick(function(n) { return n + 1; }); })
-      .catch(function() { /* studies unavailable: nothing is called broken */ });
-    return function() { live = false; };
-  }, [needsStudies, setStudiesTick]);
 
   // (Pre-Q3.3f-dead: var sortLabels = {...} — defined but never referenced.)
 
   var navigateToEndpoint = function(endpoint, label) {
     if (!endpoint) { sayPlaceGone(); return; }
     if (typeof onNavigateToSource === 'function') {
-      onNavigateToSource(endpoint, { sourceLetterTitle: label || 'Links' });
+      onNavigateToSource(endpoint, { sourceLetterTitle: label || 'Links', lit: true });
     }
   };
 
@@ -261,7 +212,7 @@ export function LinksScreen(props) {
   var onNavigateTarget = function(lnk) {
     if (!lnk.target) { sayPlaceGone(); return; }
     if (typeof onNavigateToTarget === 'function') {
-      onNavigateToTarget(lnk.target, { sourceLetterTitle: 'Links' });
+      onNavigateToTarget(lnk.target, { sourceLetterTitle: 'Links', lit: true });
     } else {
       navigateToEndpoint(lnk.target, 'Links');
     }

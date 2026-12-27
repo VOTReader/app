@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════════════
-   scripture-web/rail-renderer — Cluster F (bundle-d since lz1; lazy bundle-f before)
+   scripture-web/rail-renderer — Cluster F (bundle-d)
 
    "My web" — the reader's own links, drawn as a dual rail.
 
@@ -931,44 +931,16 @@ export function nearestUnderlay(underlay, opts, limit) {
 }
 
 /**
- * The My Web ink law (design-perf, 2026-09-10; the note is
- * sessions/2026-09-10-orchestrator/myweb-visual-design.md, every number in it
- * measured). z = the corpus's on-screen width / the screen width: 1 at
- * overview, 1.8^n after n zoom steps.
+ * The My Web ink law. z = the corpus's on-screen width / the screen width: 1 at the overview, 1.8^n after n steps.
  *
- * Context (the Volumes' own citations) is faint per edge at overview so
- * corridors glow where citations pile and a lone thread whispers, and rises
- * with zoom only until a PLATEAU: from there to the ceiling the picture only
- * thins and widens, it never brightens. The reader's links are the only
- * saturated ink: one warm gold (sw-ink myWebReader, 1.5 px at the overview,
- * thickening with depth like a canon ribbon to 2.3 px at 40x), haloed, pinned
- * at both ends by shape. The unit test reads this export; the walk reads the
- * pixels it makes.
+ * Context (the Volumes' own citations) is faint per thread at the overview, so corridors glow where citations pile up
+ * and a lone thread whispers. It rises with zoom only until a PLATEAU: past that depth is carried by width (0.8 to
+ * 1.6 px at 40x) and nothing brightens (Corbin, 2026-09-12: colors that get brighter and brighter on zooming in are
+ * "odd and feels confusing"). Each thread with a foot on screen carries a soft glow, stroked once a source so that it
+ * does not pile up. A higher CONTEXT_FLOOR flattens the corridors the walk measures (tools/e2e-myweb.mjs R1a).
  *
- * Call 07 (Corbin, 2026-09-12): "zooming (on either side, top or bottom)
- * makes the colors get brighter and brighter. Not necessarily bad, the normal
- * is probably too faint, but it's odd and feels confusing ... a little clearer
- * lines as you zoom in is fine." So: the floor rose 0.04 -> 0.06, the ramp
- * keeps its shape at 1.5x and STOPS at 0.30 (reached at 8.6x), and depth is
- * carried by width (0.8 -> 1.6 px at 40x), not alpha. The lone-thread 3:1 that
- * put the ceiling at 0.70 is given up on his word (palette-myweb-colour.test.js
- * records it); 0.70 stays as the hard BOUND the walk's knob may raise the
- * plateau to for a corridor comparison.
- *
- * w4 (r2-05, "the normal is probably too faint"): at 0.06 the overview read as
- * a haze where r2-05 shows Timothy's teal plainly, with a glow. The floor is
- * CONTEXT_FLOOR 0.08 and each thread with a foot on screen carries a soft glow,
- * CONTEXT_GLOW_WIDTH past its core at CONTEXT_GLOW_SHARE of its alpha, stroked
- * once a source so it does not pile up; a fly-over has none, a leg's fades with
- * its far foot (GLOW_LEVELS), and a live frame keeps it (w4 review). The ramp keeps its
- * shape and still STOPS at the 0.30 plateau (C14: nothing brightens past it),
- * now reached at 5.8x. A floor of 0.14 matched r2-05's brightness better but
- * flattened the structure the walk measures (tools/e2e-myweb.mjs R1a, p95/p50
- * 2.5-2.7 < 3 on its three frames: corridors saturate while lone threads
- * brighten); 0.08 with the glow keeps it (3.1-3.3) and the zoom reward (R1b
- * 2.0x at 800x360, where 0.06 without the glow read 1.75x). The link thickens
- * to 2.3 px at 40x (through w3 2.1) so its core alone still holds 5x a thread
- * to 5.8x, where the thread now reaches its plateau.
+ * The reader's own links are the only saturated ink: one warm gold (sw-ink myWebReader), 1.5 px at the overview to
+ * 2.3 px at 40x, so that a link's core still holds 5x a thread where the thread reaches its plateau.
  */
 /** Where the context's zoom ramp stops (call 07; C14); the default look past 5.8x (w4). */
 export const CONTEXT_PLATEAU = 0.30;

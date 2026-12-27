@@ -17,7 +17,7 @@
    Bundle-d only. With no tab (a test of one screen) nothing is kept.
    ═══════════════════════════════════════════════════════════════════════ */
 
-import { readingHost } from './reading-list.js';
+import { readingHost, tabNow } from './reading-list.js';
 
 /** What the screens of each tab show, by the tab's id. @type {Map<string, Record<string, any>>} */
 const live = new Map();
@@ -28,7 +28,6 @@ let soon = 0;
 
 const REST_MS = 300;
 const isRecord = (/** @type {any} */ v) => !!v && typeof v === 'object' && !Array.isArray(v);
-const tabNow = () => { const h = readingHost(); return (h && h.tab()) || null; };
 /** The tab on screen, by its id; '' with none. @returns {string} */
 export const tabOnScreen = () => { const t = tabNow(); return (t && t.id) || ''; };
 
@@ -88,14 +87,15 @@ export function leadsBackTo(tab, screen) {
 export const FRESH = new Set(['home', 'library']);
 /**
  * The records the reader is done with, by name: Settings and About open on their first page unless he comes back to them;
- * the Bible on the testament of his last chapter, and Answers on its first page, once he has been Home. @param {any} tab @returns {string}
+ * the Bible on the testament of his last chapter, Answers on its first page, and a contents list on the row he is in, once he has been Home.
+ * @param {any} tab @returns {string}
  */
 export function viewsOver(tab) {
   const v = tab && tab.views;
   if (!isRecord(v)) return '';
   const over = [];
   for (const s of ['settings', 'about']) if (v[s] && tab.screen !== s && (FRESH.has(tab.screen) || !leadsBackTo(tab, s))) over.push(s);
-  if (FRESH.has(tab.screen)) for (const s of ['scriptures-home', 'answers-home']) if (v[s]) over.push(s);
+  if (FRESH.has(tab.screen)) for (const s of ['scriptures-home', 'answers-home', 'contents']) if (v[s]) over.push(s);
   return over.join(' ');
 }
 

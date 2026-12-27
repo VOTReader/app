@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════════════
-   scripture-web/personal-graph — Cluster F (bundle-d since lz1; lazy bundle-f before)
+   scripture-web/personal-graph — Cluster F (bundle-d)
 
    Turns the reader's own links into the dual-rail web.
 
@@ -336,14 +336,13 @@ export function unplacedReason(ep, ctx) {
  * @returns {{
  *   count:number, aRail:Uint8Array, bRail:Uint8Array,
  *   aPos:Float32Array, bPos:Float32Array, kind:Uint8Array,
- *   records:Array<object>, skipped:number, pending:number, degree:Map<string, number>
+ *   records:Array<object>, skipped:number, pending:number
  * }}
  *   skipped: the links not placed; pending: those of them waiting for a
  *   corpus to land (unplacedReason), the rest name what the web has no place for
  */
 export function buildPersonalGraph(links, ctx) {
   const rows = [];
-  const degree = new Map();
   const seen = new Set();
   let skipped = 0, pending = 0;
   for (const link of links || []) {
@@ -360,10 +359,6 @@ export function buildPersonalGraph(links, ctx) {
       continue;
     }
     rows.push({ link, a, b });
-    for (const side of [a, b]) {
-      const k = side.rail + ':' + side.pos;
-      degree.set(k, (degree.get(k) || 0) + 1);
-    }
   }
   const n = rows.length;
   const out = {
@@ -376,7 +371,6 @@ export function buildPersonalGraph(links, ctx) {
     records: rows.map((r) => r.link),
     skipped,
     pending,
-    degree,
     /** link id -> index, so a chosen link is found again by WHAT it is (item 30) */
     byId: new Map(),
   };

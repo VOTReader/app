@@ -20,7 +20,6 @@ import { NO_FILTERS, filterMasks, newTestamentStart } from '../../utils/scriptur
 import { prophecySet } from '../../utils/scripture-web/frame-set.js';
 import { WebPanel, cardOnWay, modeOfDetail, subjectKey, CITED_SHOWN } from './web-panel.jsx';
 import { PathPill, pathBarOver, pathText } from './path-view.jsx';
-import { translateVerse } from '../../data/translations.js';
 import { ORDER_FROM, ROWS_SHOWN } from './verse-rows.jsx';
 import { arrive, moveTo, stopOf, chainTo, pathTree, EMPTY_TRAIL } from './use-journey.js';
 
@@ -229,6 +228,18 @@ describe('connection mode: Isaiah 7:14 <-> Matthew 1:23', () => {
     expect(props.onOpen.mock.calls[0][0]).toBeTruthy();
   });
 
+  // they were named "Open <title> where it cites …" and "The verses of <title>": "tap Open letter" found nothing for a voice
+  it('each button of a letter is named beginning with the words it shows', () => {
+    const { panel, rerender, props } = mount({ detail: detail() });
+    const check = () => [...panel.querySelectorAll('.sw-act[aria-label]')].map((b) => {
+      expect(b.getAttribute('aria-label').startsWith(b.textContent), b.getAttribute('aria-label') + ' / ' + b.textContent).toBe(true);
+      return b.textContent;
+    });
+    expect(new Set(check())).toEqual(new Set(['Open in reader', 'Go to this verse', 'Open letter', 'Open study', 'Verses it cites', 'Its verses']));
+    rerender(<WebPanel {...props} detail={found({ kind: 'letter', letterKey: 'two/the-lord-comes-nigh' })} />);
+    expect(check()).toContain('Open letter');
+  });
+
   // On the card of John 3:16-18 a letter that cites verse 16 alone said nothing, and the one that cites all three said so
   it('on a passage a letter says what it cites, unless it is that very passage', () => {
     const { panel } = mount({ detail: found({ kind: 'verse', verse: JOHN_3_16, verseEnd: JOHN_3_16 + 2 }) });
@@ -420,6 +431,21 @@ describe('verse mode: John 3:16', () => {
 
   /* Corbin, 2026-12-23: "read the verses that are connected to it by hitting a collapsible, expandable
      thing and reading the entire verse (if I want to), without actually having to navigate to that verse" */
+  // the app draws again as the chosen Bible lands: the list turned to it, and the verse over it stayed the NKJV's as long as the card was up
+  it('when the chosen Bible lands, the verse turns to it with its list', () => {
+    const W = /** @type {any} */ (window);
+    globalThis.translateVerse = (b, ch, v, code) => (code === 'kjv' && W.BIBLE_KJV ? 'KJV ' + b + ' ' + ch + ':' + v.n : v.text);
+    const { props, panel, rerender } = mount({ detail: found({ kind: 'verse', verse: JOHN_3_16 }), translation: 'kjv' });
+    const words = () => [panel.querySelector('.sw-verse-text').textContent, panel.querySelector('.sw-vr-text').textContent.slice(0, 4)];
+    expect(words(), 'PRECONDITION: its file is on the way').toEqual(['TEXT john 3:16', 'TEXT']);
+    try {
+      const verses = Array.from({ length: 180 }, (_, i) => ({ n: i + 1, text: 'KJV' }));   // the whole of it: every verse of every chapter
+      W.BIBLE_KJV = new Proxy({}, { get: () => new Proxy({}, { get: () => verses }) });
+      rerender(<WebPanel {...props} />);
+      expect(words()).toEqual(['KJV john 3:16', 'KJV ']);
+    } finally { delete W.BIBLE_KJV; }
+  });
+
   it('a connected verse is read in place: a tap opens it, another closes it, and only its button goes there', () => {
     const { panel, props, rerender } = verses();
     const first = pm.threadsFrom(g, JOHN_3_16, JOHN_3_16, 'famous').rows[0];
@@ -538,6 +564,18 @@ describe('verse mode: John 3:16', () => {
       expect(count(panel)).toBe(old.length + ' of 48');
     });
 
+    it('"Show all" stands when more of its citations are shown too', () => {
+      const masks = masksOf({ testament: 'on' }), weak = rows.find((r) => r.otherVerse >= newTestamentStart(g));
+      const { panel, props, rerender } = verses({ masks });
+      fireEvent.click(panel.querySelector('.sw-vlist > .sw-more'));
+      expect(count(panel)).toBe('48');
+      if (!panel.querySelector('.sw-sec-cited .sw-more')) fireEvent.click(panel.querySelector('.sw-sec-cited .sw-sec-toggle'));
+      fireEvent.click(panel.querySelector('.sw-sec-cited .sw-more'));
+      rerender(<WebPanel {...props} row={weak.index} />);   // a row the filter hides is opened
+      expect(count(panel)).toBe('48');
+      expect(props.onRow).not.toHaveBeenCalled();
+    });
+
     it('none left: it says so, with the way to them; a new filter is followed, "Show all" or not', () => {
       const { panel, props, rerender } = verses({ masks: masksOf({ testament: 'oo' }) });
       expect(count(panel)).toBe('0 of 48');
@@ -555,6 +593,18 @@ describe('verse mode: John 3:16', () => {
       const { panel } = verses({ density: 'essential' });
       expect(count(panel)).toBe(pm.threadsFrom(g, JOHN_3_16, JOHN_3_16, 'essential').rows.length + ' of 48');
       expect(button(panel)).toEqual(['Show all']);
+    });
+
+    it('come from a passage, a line of any of its verses says so, filtered or not', () => {
+      const rows = pm.threadsFrom(g, JOHN_3_16, JOHN_3_16, 'famous').rows, from = rows[1].otherVerse;
+      const t = arrive(arrive(EMPTY_TRAIL, { verse: from - 1, label: 'a passage', open: { mode: 'verse', verse: from - 1, verseEnd: from + 1 } }),
+        { verse: JOHN_3_16, label: 'John 3:16', open: { mode: 'verse', verse: JOHN_3_16 }, via: { arc: rows[1].index } }, { verse: from, label: '' });
+      const notes = (/** @type {any} */ p) => heads(p).map((h) => (h.querySelector('.sw-vr-note') || { textContent: '' }).textContent);
+      expect(notes(verses({ journey: journeyOf(t) }).panel)[1]).toBe('you came from here');
+      cleanup();
+      const { panel } = verses({ masks: masksOf({ testament: 'oo' }), journey: journeyOf(t) });
+      expect(heads(panel).map((h) => h.querySelector('.sw-vr-ref').textContent)).toContain(rows[1].other.label);
+      expect(new Set(notes(panel))).toEqual(new Set(['you came from here']));
     });
 
     it('the verse the reader came from is listed whatever they hide', () => {
@@ -754,19 +804,17 @@ describe('the path: its bar, its list, the way back to it', () => {
       globalThis.StateStore = { get: () => ({ settings: { copyScripture: 'translation', shareScripture: 'translation', translation } }) };
       return pathText(g, pathTree(walked([ISA_7_14, 'Isaiah 7:14'], [JOHN_3_16, 'John 3:16', ARC])), translation, 'copy').split('\n').filter((l) => /\(/.test(l));
     };
+    globalThis.BIBLE_BSB = { isaiah: { 7: [{ n: 14, text: 'BSB' }] } };   // no John 3:16 in it, say
+    globalThis.BIBLE_KJV = { isaiah: { 7: [{ n: 14, text: 'KJV' }] }, john: { 3: [{ n: 16, text: 'KJV' }] } };
     globalThis._bookTitle = (/** @type {string} */ id) => g.books.find((b) => b.id === id).title;
-    globalThis.TRANSLATION_OPTIONS = [{ id: 'nkjv', label: 'NKJV' }, { id: 'kjv', label: 'KJV' }, { id: 'orig', label: 'Hebrew & Greek' }];
+    globalThis.TRANSLATION_OPTIONS = [{ id: 'nkjv', label: 'NKJV' }, { id: 'kjv', label: 'KJV' }, { id: 'bsb', label: 'BSB' }, { id: 'orig', label: 'Hebrew & Greek' }];
     try {
       expect(said('orig')).toEqual(['Isaiah 7:14 (NKJV)', 'John 3:16 (NKJV)']);
       expect(said('kjv')).toEqual(['Isaiah 7:14 (KJV)', 'John 3:16 (KJV)']);
-      // a verse the BSB does not have is the NKJV's; its name says so, and once is enough
-      globalThis.BIBLE_BSB = { john: { 3: [{ n: 16, text: 'For God so loved' }] } };
-      globalThis.translateVerse = translateVerse;
-      globalThis.TRANSLATION_OPTIONS.push({ id: 'bsb', label: 'BSB' });
-      expect(pathText(g, pathTree(walked([ISA_7_14, 'Isaiah 7:14'], [JOHN_3_16, 'John 3:16', ARC])), (said('bsb'), 'bsb'), 'copy'))
-        .toBe('Isaiah 7:14 (NKJV)\nTEXT isaiah 7:14\n\nJohn 3:16 (BSB)\nFor God so loved');
-      delete globalThis.BIBLE_BSB;
-    } finally { delete globalThis.StateStore; delete globalThis._bookTitle; delete globalThis.TRANSLATION_OPTIONS; }
+      expect(said('bsb'), 'the name once, over the words').toEqual(['Isaiah 7:14 (BSB)', 'John 3:16 (NKJV)']);
+      delete globalThis.BIBLE_KJV;
+      expect(said('kjv'), 'his Bible could not be loaded: the web reads him the NKJV').toEqual(['Isaiah 7:14 (NKJV)', 'John 3:16 (NKJV)']);
+    } finally { delete globalThis.StateStore; delete globalThis._bookTitle; delete globalThis.TRANSLATION_OPTIONS; delete globalThis.BIBLE_BSB; }
   });
 
   it('a path kept by an earlier version, a book and the whole web among its stops, is listed as it was', () => {
@@ -871,6 +919,20 @@ describe('group mode: a chapter', () => {
     expect(byText(/^Zoom in$/), 'close in already').toHaveLength(0);
   });
 
+  // "isaiah 53" was silent on the Volumes, where the same verses typed as "isaiah 53:1-12" had their 30 places
+  it('and where the Volumes cite it, closed until it is asked for, as on a verse; nothing where they do not', () => {
+    const { panel } = mount({ detail: found({ kind: 'chapter', chapterIndex: g.chapterOfVerse[vid('isaiah', 53, 1)] }) });
+    const cited = () => [...panel.querySelectorAll('.sw-sec-cited .sw-cite')];
+    expect(panel.querySelector('.sw-sec-cited').textContent).toMatch(/^Cited in the Volumes\d\d places$/);
+    expect(cited()).toHaveLength(0);
+    fireEvent.click(panel.querySelector('.sw-sec-cited button'));
+    expect(cited().length).toBeGreaterThan(0);
+    for (const x of cited()) expect(x.querySelector('.sw-cite-source').textContent).toMatch(/(cites|study note on) Isaiah 53:\d+/);
+    cleanup();
+    const none = g.chapters.findIndex((c) => !pm.chapterCited(g, { lo: c[2], hi: c[2] + c[3] - 1 }, undefined).length);
+    expect(mount({ detail: found({ kind: 'chapter', chapterIndex: none }) }).panel.querySelector('.sw-sec-cited')).toBeNull();
+  });
+
   it('a long list is drawn sixty at a time, and always as far as the row that is open', () => {
     const ci = g.chapterOfVerse[vid('isaiah', 53, 1)];
     const d = found({ kind: 'chapter', chapterIndex: ci });
@@ -961,6 +1023,11 @@ describe("My Web's cards: a shelf, one of Timothy's threads, the reader's own li
     expect(words('.sw-list .sw-choice-row')).toEqual(['The Holy Days', 'Matthew']);
   });
 
+  it('the list counts them as the line over the web does', () => {
+    const { panel } = mount({ detail: null, listOpen: true, listItems: Array.from({ length: 1000 }, (_, index) => ({ ...link(), index })), mode: 'personal' });
+    expect(panel.querySelector('.sw-list-tabs').textContent).toBe('Yours · 1,000');
+  });
+
   it("a letter or a chapter names the reader's own links on it", () => {
     const { panel, props } = mount({ detail: at(1, 5, 5, { title: 'A Letter', links: [link()] }), mode: 'personal' });
     const sec = panel.querySelector('.sw-sec-plain');
@@ -1010,6 +1077,23 @@ describe('letter mode', () => {
 });
 
 describe('Nearby (list mode) and the focus law', () => {
+  // A link's card came up while the opening page still lay over the app, which is inert under it: the focus was refused, and the web's keys answered nobody.
+  it('a card a link opened takes the focus once the opening page has gone, unless the reader has put it elsewhere', () => {
+    const opening = /** @type {any} */ (window).__votOpening = { el: document.body, after: /** @type {(() => void)[]} */ ([]) };
+    const { panel, unmount } = mount({ detail: found({ kind: 'verse', verse: JOHN_3_16 }) });
+    expect(document.activeElement).toBe(document.body);
+    opening.after.forEach((f) => f());
+    expect(document.activeElement).toBe(panel);
+    unmount();
+    const own = document.body.appendChild(document.createElement('button'));
+    mount({ detail: found({ kind: 'verse', verse: JOHN_3_16 }) });
+    own.focus();
+    opening.after.slice(1).forEach((f) => f());
+    expect(document.activeElement).toBe(own);
+    own.remove();
+    delete (/** @type {any} */ (window).__votOpening);
+  });
+
   it('the list keeps its hooks, and the panel takes focus without trapping it', () => {
     const before = document.createElement('button');
     document.body.appendChild(before);

@@ -26,10 +26,12 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { keepReadersLine } from '../../utils/keep-line.js';
+import { hearAll, HAND_DOWN } from '../../utils/reader-hand.js';
 import { nowrap } from './UiParts.jsx';
+import { baseOf } from '../../data/translations.js';
 
-/** An edition's file: a restored-name one reads its own Bible's, the Hebrew and Greek have none. @param {string} edition */
-const fileOf = (edition) => (edition && edition !== 'orig' ? `lines-${edition.replace(/^r(?=n?kjv)/, '')}.json` : '');
+/** An edition's file: one written over another reads that one's, the Hebrew and Greek have none. @param {string} edition */
+const fileOf = (edition) => (edition && edition !== 'orig' ? `lines-${baseOf(edition) || edition}.json` : '');
 /** @typedef {{ books: Record<string, string[]>, restored?: Record<string, string[]>, titles?: Record<string, string[]> }} LinesFile */
 /** @type {Map<string, LinesFile>} */ const files = new Map();
 /** @type {Map<string, Promise<void>>} */ const asked = new Map();
@@ -87,7 +89,7 @@ function chapterLines(edition, bookId, chapter) {
   let verses = chapters.get(key);
   if (!verses) {
     verses = read((file.books[bookId] || [])[chapter - 1], new Map());
-    if (edition[0] === 'r' && file.restored) read((file.restored[bookId] || [])[chapter - 1], verses);
+    if (file.restored && baseOf(edition)) read((file.restored[bookId] || [])[chapter - 1], verses);
     if (file.titles) verses.set(0, (file.titles[bookId] || [])[chapter - 1]);
     chapters.set(key, verses);
   }
@@ -96,7 +98,6 @@ function chapterLines(edition, bookId, chapter) {
 
 /** So long after a chapter was drawn, a reader who has touched nothing has not begun to read (ms). */
 const UNREAD = 1500;
-const TOUCHES = ['pointerdown', 'wheel', 'keydown'];
 const keepLine = (/** @type {() => void} */ change) => keepReadersLine(change);
 
 /**
@@ -118,7 +119,6 @@ export function useChapterLines(edition, bookId, chapter, active = true, lay = k
     if (drawn.current.lines || !fileOf(edition)) return undefined;
     const from = performance.now();
     let read = false, live = true;
-    const touched = () => { read = true; };
     const late = () => {
       const lines = live && !drawn.current.lines && chapterLines(edition, bookId, chapter);
       if (!lines || (active && !document.hidden && (read || performance.now() - from > UNREAD))) return;
@@ -126,12 +126,12 @@ export function useChapterLines(edition, bookId, chapter, active = true, lay = k
     };
     const ask = () => { wantLines(edition).then(late); };
     ask();
-    for (const t of TOUCHES) window.addEventListener(t, touched, { capture: true, passive: true });
+    const noHand = hearAll(window, HAND_DOWN, () => { read = true; });
     document.addEventListener('visibilitychange', ask);
     window.addEventListener('online', ask);
     return () => {
       live = false;
-      for (const t of TOUCHES) window.removeEventListener(t, touched, { capture: true });
+      noHand();
       document.removeEventListener('visibilitychange', ask);
       window.removeEventListener('online', ask);
     };
@@ -203,6 +203,8 @@ export function linesFrom(code, n, text, poem = true) {
 const PAIR = /([.,;:!?…)]*[’”](?: [’”])+|[“‘](?: [“‘])+)/;
 /** Hebrew or Greek in a run of words, its spaces and stops with it. */
 const ORIGINAL = /([\u0370-\u03ff\u1f00-\u1fff\u0590-\u05ff]+(?:[^\w\u0370-\u03ff\u1f00-\u1fff\u0590-\u05ff]{1,3}[\u0370-\u03ff\u1f00-\u1fff\u0590-\u05ff]+)*)/;
+/** The key of one verse, or of several, a space between. */
+const VERSES = /^(?:bible:[^: ]+:\d+:\d+(?::\S+)?(?: |$))+$/;
 /**
  * Words with such marks kept together, and Hebrew or Greek in its own tongue: the same characters, so they copy and are found as they
  * stand. `place`: the keys of the verses they are from ("bible:john:3:16"), a space between; a letter's keys do nothing. With it a tap on
@@ -211,7 +213,7 @@ const ORIGINAL = /([\u0370-\u03ff\u1f00-\u1fff\u0590-\u05ff]+(?:[^\w\u0370-\u03f
  * @param {string} text @param {string} [place]
  */
 export const quotesKept = (text, place) => (!ORIGINAL.test(text) ? nowrap(text, PAIR) : text.split(ORIGINAL).map((t, i) => (i % 2
-  ? <span key={i} {...(/^bible:/.test(place || '') && { 'data-ow': place, role: 'button', tabIndex: 0 })} {...(t < '\u0590' || t > '\u0600' ? { lang: 'el' } : { lang: 'he' })}>{t}</span>
+  ? <span key={i} {...(VERSES.test(place || '') && { 'data-ow': place, role: 'button', tabIndex: 0 })} {...(t < '\u0590' || t > '\u0600' ? { lang: 'el' } : { lang: 'he' })}>{t}</span>
   : <React.Fragment key={i}>{nowrap(t, PAIR)}</React.Fragment>)));
 
 /** The verse of the one Hebrew word the letters and studies quote (the name in Zechariah 6:11): the note it stands in says it. @param {string} note */

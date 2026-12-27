@@ -23,8 +23,8 @@ import { openYourData } from '../utils/your-data-link.js';
 /** The tour is showing: the page behind it is its own, not one the reader opened. */
 export const touring = () => TourController.getState().active;
 
-/** @param {{ goHome: () => void, goScripturesHome: () => void, goJournalHub: () => void, goSettings: () => void, setScreen: (s: string) => void, setLetterId: (id: string) => void, tabState: any, withLivePlace: (tab: any) => any, forgetLivePlace: () => void }} args */
-export function useTour({ goHome, goScripturesHome, goJournalHub, goSettings, setScreen, setLetterId, tabState, withLivePlace, forgetLivePlace }) {
+/** @param {{ goHome: () => void, goScripturesHome: () => void, goJournalHub: () => void, setScreen: (s: string) => void, setLetterId: (id: string) => void, pushFromLetter: (entry: any) => void, tabState: any, withLivePlace: (tab: any) => any, forgetLivePlace: () => void }} args */
+export function useTour({ goHome, goScripturesHome, goJournalHub, setScreen, setLetterId, pushFromLetter, tabState, withLivePlace, forgetLivePlace }) {
   const [, redraw] = React.useReducer((/** @type {number} */ n) => n + 1, 0);
   React.useEffect(() => {
     TourController.attachNav({
@@ -34,7 +34,7 @@ export function useTour({ goHome, goScripturesHome, goJournalHub, goSettings, se
       listen: () => { goHome(); setScreen('audio-library'); },
       yours: () => { goHome(); setScreen('library'); },
       journal: goJournalHub,
-      data: () => { openYourData(); goSettings(); },
+      data: () => openYourData(),   // the shell hears it and goes to Settings (AppShellOverlays.jsx)
       hold: () => {
         const { tabs, activeTabIdx, setTabs, setActiveTabIdx } = tabState;
         const kept = tabs.map(withLivePlace), showViews = holdViews();
@@ -42,8 +42,16 @@ export function useTour({ goHome, goScripturesHome, goJournalHub, goSettings, se
         if (w.__flushPersistState) w.__flushPersistState((/** @type {any} */ u) => u);
         if (w.__freezePersistState) w.__freezePersistState(true);
         return (/** @type {boolean} */ stay) => {
-          if (stay) redraw();   // what stood still while touring() goes on
-          else { forgetLivePlace(); showViews(); setTabs(kept); setActiveTabIdx(activeTabIdx); }
+          if (stay) {
+            // On the sample letter he only looks at how it is done: Back is the list he came from, Continue his own letter.
+            if (TourController.getState().task?.go === 'letter') {
+              const { screen, letterId, views } = kept[activeTabIdx];
+              showViews();
+              tabState.updateActiveTab(() => ({ views }));
+              pushFromLetter({ sourceScreen: screen, sourceLetterId: letterId, destSnapshot: { screen: FIRST_LETTER.screen, letterId: FIRST_LETTER.id }, midway: true, silent: true });
+            }
+            redraw();   // what stood still while touring() goes on
+          } else { forgetLivePlace(); showViews(); setTabs(kept); setActiveTabIdx(activeTabIdx); }
           if (w.__freezePersistState) w.__freezePersistState(false);
         };
       },

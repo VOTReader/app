@@ -70,11 +70,17 @@ describe('PaceCard', () => {
     const type = (key, value) => { fireEvent.keyDown(field, { key }); set(value); fireEvent.keyUp(field, { key }); };
     type('0', ''); set('2027-01-26'); fireEvent.blur(field);
     type('0', ''); fireEvent.keyDown(field, { key: 'Escape' }); set('2027-01-26'); fireEvent.blur(field);
+    type('0', ''); type('ArrowRight', '2027-01-26'); fireEvent.blur(field);   // or as its month is left for the day
     expect([onChange.mock.calls, field.value]).toEqual([[], '2027-05-26']);
     type('0', ''); type('1', '2027-01-26');
     expect(onChange.mock.calls).toEqual([[{ mode: 'by', date: '2027-01-26' }]]);
     // A phone's picker emptied ("Reset") and set again without a key.
     onChange.mockClear(); set(''); set('2027-02-03');
     expect(onChange.mock.calls).toEqual([[{ mode: 'by', date: '2027-02-03' }]]);
+    // The month cleared, then on to the calendar and a day picked in it, which has the keys while it is open.
+    onChange.mockClear(); type('Backspace', '');
+    for (let i = 0; i < 3; i++) { fireEvent.keyDown(field, { key: 'Tab' }); fireEvent.keyUp(field, { key: 'Tab' }); }
+    fireEvent.keyDown(field, { key: 'Enter' }); set('2027-03-04');
+    expect(onChange.mock.calls).toEqual([[{ mode: 'by', date: '2027-03-04' }]]);
   });
 });

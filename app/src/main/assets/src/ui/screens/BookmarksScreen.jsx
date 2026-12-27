@@ -11,7 +11,7 @@
 import { useStoreVersion } from '../../hooks/use-store-version.js';
 import { useKeptName } from '../../hooks/use-kept-name.js';
 import { ActionSheet } from '../components/SelectField.jsx';
-import { _bookmarkSourceNumber, _bookmarkSourcePlace as srcPlace, bookmarkEndpoint } from '../../utils/bookmark-source.js';
+import { _bookmarkSourceNumber, _bookmarkSourcePlace as srcPlace, bookmarkEndpoint, bookmarkPlace, saidAt } from '../../utils/bookmark-source.js';
 import { ListRow, EmptyState } from '../components/UiParts.jsx';
 import { Found, ListLine, ListNone, ListSearch, MADE_SORTS, MadeList, keepOrder, keptOrder, useListView, useMadeList } from '../components/LibraryList.jsx';
 import { removeBookmarkWithUndo } from '../../utils/annotation-undo.js';
@@ -114,7 +114,7 @@ export function BookmarksScreen(props) {
   var allBookmarks = useMemo(function() { return BookmarkStore.all(); }, [bkmVer, corpora]);
   var sourceOf = useMemo(function() {
     var m = new Map();
-    allBookmarks.forEach(function(bkm) { var t = _bookmarkSourceLabel(bkm.hlKey); m.set(bkm, { text: t, find: foldLower([bkm.label, t, bkm.thought].filter(Boolean).join('\n')) });   /* n163: the reader's own thought too */ });
+    allBookmarks.forEach(function(bkm) { var t = _bookmarkSourceLabel(bkm.hlKey); m.set(bkm, { text: t, find: foldLower([bkm.label, t, bkm.thought, ...(bkm.places || []).map(saidAt)].filter(Boolean).join('\n')) });   /* n163: the reader's own thought too */ });
     return m;
   }, [allBookmarks]);
 
@@ -127,9 +127,9 @@ export function BookmarksScreen(props) {
   });
   var displayBookmarks = made.shown;
 
-  /* It opens as the letter does from anywhere, where he left off; one made on a line, before 12-26, at that line. */
+  /* It opens as the letter does from anywhere, where he left off; one made on a line, before 12-26, at that line (found by its words or its verse, there). */
   var navigateToBookmark = function(bkm, place) {
-    var endpoint = bookmarkEndpoint(bkm, place);
+    var endpoint = bookmarkEndpoint(bkm, place || bookmarkPlace(bkm, searchQuery));
     if (!endpoint) { sayPlaceGone(); return; }
     if (typeof onNavigateToSource === 'function') {
       onNavigateToSource(endpoint, { sourceLetterTitle: 'Bookmarks' });

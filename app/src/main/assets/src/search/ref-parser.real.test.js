@@ -2,6 +2,7 @@
    tables (search-data.js), from the search audit's query sets (2026-09-27). */
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { parseReference } from './ref-parser.js';
+import { readReference } from './ref-edge.js';
 
 let prev;
 beforeAll(async () => {
@@ -276,5 +277,59 @@ describe('a book named with its saint (reading2-3)', () => {
     expect(at('1 John 3:16')).toBe('1john 3:16');
     expect(at('1st John 3:16')).toBe('1john 3:16');
     expect(at('St. John')).toBe('text');
+  });
+});
+
+// "The 23rd psalm" searched its words, and 1 Chronicles 24:18 ("the twenty-third to Delaiah") led.
+describe('a psalm, a chapter or a numbered book said by its place', () => {
+  const said = (/** @type {string} */ q) => { const r = /** @type {any} */ (readReference(q, { corpus: 'all' })); return r.chapter ? r.bookId + ' ' + r.chapter + (r.verseStart ? ':' + r.verseStart : '') : r.bookId || r.kind; };
+  it('is that psalm, chapter or book', () => {
+    for (const q of ['23rd psalm', 'the 23rd psalm', 'twenty third psalm', 'The Twenty-Third Psalm', 'the 23rd psalm of david', 'what does the 23rd psalm say']) expect([q, said(q)]).toEqual([q, 'psalms 23']);
+    expect(said('one hundred nineteenth psalm')).toBe('psalms 119');
+    expect(said('the hundred and third psalm')).toBe('psalms 103');
+    expect(said('the hundredth psalm')).toBe('psalms 100');
+    expect(said('fiftieth psalm')).toBe('psalms 50');
+    expect(said('53rd chapter of isaiah')).toBe('isaiah 53');
+    expect(said('chapter fifty three of isaiah')).toBe('isaiah 53');
+    expect(said('thirteenth chapter of first corinthians')).toBe('1corinthians 13');
+    expect(said('third chapter of john 16th verse')).toBe('john 3:16');
+    expect(said('the second book of samuel')).toBe('2samuel');
+    expect(said('first letter of john chapter 4')).toBe('1john 4');
+  });
+  it('and other words with an order word in them stay words', () => {
+    for (const q of ['the second coming', 'the third day', 'first fruits', 'second chapter', 'the first and the last', 'seventh day sabbath', 'first letter', 'the second death']) expect([q, said(q)]).toEqual([q, 'text']);
+  });
+});
+
+// "One Corinthians 13:4" said aloud opened 2 Corinthians 13:4 (a slip's nearest name), and "two ..." and "three ..." found nothing.
+describe('the books as readers shorten or say them', () => {
+  const opens = (/** @type {string} */ q) => { const r = /** @type {any} */ (readReference(q, { corpus: 'all' })); return r.chapter ? r.bookId + ' ' + r.chapter + (r.verseStart ? ':' + r.verseStart : '') : r.bookId || r.kind; };
+  it('a numbered book with its number in words', () => {
+    for (const [q, id] of [['one', '1'], ['two', '2']]) for (const b of ['Samuel', 'Kings', 'Chronicles', 'Corinthians', 'Thessalonians', 'Timothy', 'Peter', 'John']) expect([q, b, opens(q + ' ' + b + ' 1:3')]).toEqual([q, b, id + b.toLowerCase() + ' 1:3']);
+    expect(opens('three john 1:3')).toBe('3john 1:3');
+    expect(opens('two cor 5 17')).toBe('2corinthians 5:17');
+    expect(opens('One Peter')).toBe('1peter');
+    for (const q of ['one thing', 'two or three', 'three days', 'one flesh']) expect([q, opens(q)]).toEqual([q, 'text']);
+  });
+  it('the short forms of the study Bibles', () => {
+    const forms = { 'Jgs 4:4': 'judges 4:4', '1 Sm 16:7': '1samuel 16:7', '2Sm 7:12': '2samuel 7:12', '1 Ch 29:11': '1chronicles 29:11', '2 ch 7 14': '2chronicles 7:14', 'Pslm 23:1': 'psalms 23:1', 'Philem': 'philemon', 'Philem 1:6': 'philemon 1:6', '1 Thes 5:17': '1thessalonians 5:17', '1 Jhn 4:8': '1john 4:8',
+      'Acts of the Apostles 2:38': 'acts 2:38', 'The Acts of the Apostles': 'acts', 'The Revelation 1:3': 'revelation 1:3', 'Eccles': 'ecclesiastes' };
+    for (const [q, at] of Object.entries(forms)) expect([q, opens(q)]).toEqual([q, at]);
+  });
+  it('"ch" is a chapter after a book\u2019s name only', () => {
+    expect(opens('John ch 3')).toBe('john 3');
+    expect(opens('1 john ch. 3')).toBe('1john 3');
+    expect(opens('ch 3 john')).toBe('john 3');   // it was 3 John
+    expect(opens('chapter 13 1 corinthians')).toBe('1corinthians 13');
+  });
+  it('any of the app\u2019s own editions named after the verse', () => {
+    for (const e of ['NKJV', 'KJV', 'BSB', 'WEB', 'NET', 'HNV', 'GNV', 'ASV', 'LSV', 'YLT', 'EBR', 'RVR', 'NKJV-R', '(KJV-R)']) expect([e, opens('John 3:16 ' + e)]).toEqual([e, 'john 3:16']);
+  });
+  it('a short form is no name to sound like: "volume 3" is no Philemon', () => {
+    for (const q of ['volume 3', 'filem 3']) expect([q, parseReference(q, { corpus: 'scriptures' }).kind]).toEqual([q, 'text']);
+    for (const [q, at] of [['filipians 4 13', 'philippians 4:13'], ['collosions 3:2', 'colossians 3:2'], ['ezekial 37', 'ezekiel 37'], ['hoseah 2', 'hosea 2']]) expect([q, opens(q)]).toEqual([q, at]);
+  });
+  it('and a slip of a name still finds its own book', () => {
+    for (const [q, at] of [['philip 4:13', 'philippians 4:13'], ['philipians 4:13', 'philippians 4:13'], ['phillipians 4:13', 'philippians 4:13'], ['1 cron 16:11', '1chronicles 16:11'], ['eclesiastes 3:1', 'ecclesiastes 3:1'], ['thesalonians', 'text']]) expect([q, opens(q)]).toEqual([q, at]);
   });
 });

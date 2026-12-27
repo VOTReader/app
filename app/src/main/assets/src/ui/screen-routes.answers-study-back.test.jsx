@@ -6,8 +6,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { buildScreenRoutes } from './screen-routes.jsx';
 import { COL_BY_KEY, COLLECTIONS } from '../data/scripture-resolution.js';
-import { registerReadingList, setReadingHost, tabNavOf } from '../utils/reading-list.js';
-import { placeOfKey } from '../utils/reading-order.js';
+import { setReadingHost, readingHost, registerReadingList } from '../utils/reading-list.js';
 
 const STUDIES = {
   'in-parts': { id: 'in-parts', slug: 'in-parts', title: 'A Study In Parts', chapters: [{ id: 'p1' }, { id: 'p2' }] },
@@ -43,8 +42,8 @@ function topicNav(over = {}) {
     surpriseAnchor: null,
     ...over,
   };
-  const routes = buildScreenRoutes(props), el = routes['answers-entry']();
-  return { props, routes, nav: el.props.answers, link: el.props.onInAppLink };
+  const el = buildScreenRoutes(props)['answers-entry']();
+  return { props, nav: el.props.answers, link: el.props.onInAppLink, done: el.props.onMarkRead };
 }
 
 beforeEach(() => {
@@ -62,6 +61,12 @@ afterEach(() => {
 });
 
 describe('reading2-1: a study link in an Answers topic keeps the way back', () => {
+  it("the commandment's sheet: the chapter it opens names the topic as its way back, not the Answers page", () => {
+    const { props, nav } = topicNav();
+    nav.goToRef('Exodus 20:8');
+    expect(props.navigateToLink).toHaveBeenCalledWith({ type: 'bible', bookId: 'exodus', chapter: 20, verse: 8 }, { sourceLetterTitle: 'Who Is The Holy Spirit?' });
+  });
+
   it('a study in parts: the entry names the topic and waits on the study index', () => {
     const { props, nav } = topicNav();
     nav.openStudy('in-parts', 'https://example.invalid/study');
@@ -144,33 +149,6 @@ describe('a link that names a part of a study', () => {
   });
 });
 
-/* plans: the Introduction's "Browse all topics" went out of a reading plan, and Back from there was Home. */
-describe('a topic\'s link to every topic', () => {
-  const read = (over) => {
-    const tab = { id: 'a', ...tabNavOf(placeOfKey('answers:the-topic')), listId: 'plan:p1:0', listAt: 'answers:the-topic', fromLetterStack: [], ...over };
-    setReadingHost({ tab: () => tab, patch: () => {} });
-    const { props, nav } = topicNav();
-    nav.openLanding();
-    expect(props.setScreen).toHaveBeenCalledWith('answers-home');
-    return props;
-  };
-  beforeEach(() => { registerReadingList('plan', (id) => ({ id, next: () => null, prev: () => null, Bar: () => null })); });
-  afterEach(() => { setReadingHost(null); registerReadingList('plan', () => null); });
-
-  it('in a plan it is a side trip: Back, the page\'s own and the phone\'s, is the reading', () => {
-    expect(read().pushFromLetter.mock.calls[0][0]).toEqual({ sourceScreen: 'answers-entry', sourceLetterId: 'the-topic', sourceLetterTitle: 'Who Is The Holy Spirit?', destSnapshot: { screen: 'answers-home' } });
-    const tapThroughBack = vi.fn(), goHome = vi.fn();
-    const draw = (over) => { let el = null; const find = (n) => { if (!n || typeof n !== 'object') return; if (n.type && n.type.name === 'AnswersHome') el = n; else [].concat((n.props && n.props.children) || []).forEach(find); }; find(topicNav({ screen: 'answers-home', tapThroughBack, goHome, ...over }).routes['answers-home']()); return el.props; };
-    const home = draw({ backActive: true, backHint: { title: 'Who Is The Holy Spirit?' } });
-    expect(home.backLabel).toBe('Who Is The Holy Spirit?');
-    home.onBack(); expect(tapThroughBack).toHaveBeenCalled(); expect(goHome).not.toHaveBeenCalled();
-    draw({}).onBack(); expect(goHome).toHaveBeenCalled();
-  });
-  it('outside one it is Answers\' own first page, as before', () => {
-    expect(read({ listId: null, listAt: null }).pushFromLetter).not.toHaveBeenCalled();
-  });
-});
-
 /* notes-16: "Regarding The Holy Days" names a page that lists letters; the link opened its first letter, or the web. */
 describe('a link to a whole collection', () => {
   it('opens the collection\'s own list', () => {
@@ -179,5 +157,63 @@ describe('a link to a whole collection', () => {
     expect(props.navigateToLink.mock.calls[0][0]).toEqual({ screen: 'vot-seven-index' });
     link({ collection: 'Regarding The Holy Days' });
     expect(props.navigateToLink.mock.calls[1][0]).toEqual({ screen: COL_BY_KEY.get('holydays').indexScreen });
+  });
+});
+
+/* 12-27: "Browse all topics" in a plan's topic opened the landing with no way back: Back went Home, and the plan was left. */
+describe('the landing, from a topic', () => {
+  const prior = readingHost();
+  afterEach(() => { setReadingHost(prior); });
+  const leave = (tab, open) => {
+    setReadingHost({ tab: () => ({ screen: 'answers-entry', letterId: 'the-topic', ...tab }) });
+    const { props, nav } = topicNav({ settings: { searchEnabled: false } });
+    open(nav);
+    return [props.navigateToLink.mock.calls, props.setScreen.mock.calls];
+  };
+
+  it('in a plan it is a side trip, as what any link there opens is; in his own reading it is the way up', () => {
+    registerReadingList('pathplan', (id) => ({ id, next: () => null, prev: () => null, Bar: () => null }));
+    const side = [[{ screen: 'answers-home' }, { sourceLetterTitle: 'Who Is The Holy Spirit?' }]];
+    for (const open of [(n) => n.openLanding(), (n) => n.searchLibrary('new moon')]) {   // Search switched off: the landing's own finder
+      expect(leave({ listId: 'pathplan:1', listAt: 'answers:the-topic' }, open)).toEqual([side, []]);
+      expect(leave({}, open)).toEqual([[], [['answers-home']]]);
+    }
+  });
+
+  it('its Back returns there', () => {
+    const back = (over) => {
+      const { props } = topicNav({ screen: 'answers-home', letterId: null, tapThroughBack: vi.fn(), ...over });
+      const el = buildScreenRoutes(props)['answers-home']();
+      el.props.onBack();
+      return [el.props.backTo, props.tapThroughBack.mock.calls.length, props.goHome.mock.calls.length];
+    };
+    expect(back({ backHint: { title: 'Who Is The Holy Spirit?', volumeLabel: null } })).toEqual(['Who Is The Holy Spirit?', 1, 0]);
+    expect(back({ backHint: null })).toEqual([undefined, 0, 1]);
+  });
+});
+
+/* 12-27: a plan's topic, read to its end, moved the Answers page's "Continue" from the reader's own place to the topic
+   after the plan's. A plan never moves the reader's own reading (utils/plan-mode.js). */
+describe('a topic read to its end', () => {
+  const prior = readingHost();
+  afterEach(() => { setReadingHost(prior); localStorage.removeItem('vot-answers-path'); });
+  const read = (tab) => {
+    setReadingHost({ tab: () => ({ screen: 'answers-entry', letterId: 'the-topic', ...tab }) });
+    const { props, done } = topicNav();
+    done();
+    return [props.markRead.mock.calls.length, localStorage.getItem('vot-answers-path')];
+  };
+
+  it('is the reader\'s new place in Answers; read for a plan it is read, and his place stays', () => {
+    registerReadingList('pathplan', (id) => ({ id, next: () => null, prev: () => null, Bar: () => null }));
+    localStorage.setItem('vot-answers-path', 'his-own');
+    expect(read({ listId: 'pathplan:1', listAt: 'answers:the-topic' })).toEqual([1, 'his-own']);
+    // and so for a topic a link of the plan's page led to, while Back still leads into the plan
+    const plan = { listId: 'pathplan:1', listAt: 'answers:regarding-pride' };
+    expect(read({ ...plan, fromLetterStack: [{ sourceScreen: 'answers-entry', sourceLetterId: 'regarding-pride', sourceLetterTitle: 'Regarding Pride' }] })).toEqual([1, 'his-own']);
+    // no way back to the plan left: he reads for himself again
+    expect(read(plan)).toEqual([1, 'the-topic']);
+    localStorage.setItem('vot-answers-path', 'his-own');
+    expect(read()).toEqual([1, 'the-topic']);
   });
 });

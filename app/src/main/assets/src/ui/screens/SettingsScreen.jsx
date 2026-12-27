@@ -25,6 +25,7 @@ import { AudioPlayer } from '../../utils/audio-player.js';
 import { UiIcon } from '../components/UiIcon.jsx';
 import { ListRow, Segmented, SectionLabel, UiButton, whole } from '../components/UiParts.jsx';
 import { ActionSheet, SelectSheet } from '../components/SelectField.jsx';
+import { TranslationSheet } from '../components/TranslationSheet.jsx';
 import { SettingsNavRow, SettingsStepRow, SetRowText, DataRow, RadioRows, Toggle } from '../components/SettingsRow.jsx';
 import { settingsFindContext, SettingsSection, Findable, findMatches, typedWords, useSettingsFind } from '../components/settings-find.jsx';
 import { InstallRow, InstallSteps, installFlowNow } from '../components/InstallCard.jsx';
@@ -33,6 +34,7 @@ import { phoneIsEmpty } from '../../utils/phone-empty.js';
 import { ReadProgressItems } from '../components/ReadProgressItems.jsx';
 import { phoneTextScale, seedTextScale } from '../../utils/phone-text-scale.js';
 import { useStoreVersionByName, useStoreVersion } from '../../hooks/use-store-version.js';
+import { useLazyCorpus, useStudies } from '../../hooks/use-lazy-corpus.js';
 import { byHand, deviceCopy, deviceWord } from '../../utils/device-word.js';
 import { openWrite } from '../../utils/write-door.js';
 import { useGroupWordStats } from '../../hooks/use-group-word-stats.js';
@@ -868,20 +870,15 @@ const ELSEWHERE = [
   { title: 'Reading plans', where: 'In the Yours tab', opens: 'onOpenPlans', find: 'reading plans library yours plan schedule daily year reminder remind notification notifications alarm' },
   { title: 'History', where: 'What you have opened', opens: 'onHistory', find: 'see history recent recently read opened last visited' },
   { title: 'Sleep timer', where: 'In the player, while something plays', opens: null, find: 'sleep timer stop playing bedtime night' },
-  { title: 'The order of the cards', where: 'At the foot of the Read tab', opens: null, find: 'home screen read tab reorder rearrange move sort arrange cards tiles first page' },
+  { title: 'The order of the cards', where: byHand('Press and hold a card', 'Drag a card') + ' on the Read tab', opens: null, find: 'home screen read tab reorder rearrange move sort arrange cards tiles first page' },
   { title: 'Notes, highlights and journal', where: 'In the Yours tab', opens: null, find: 'see find list all bookmarks notebooks diary entries saved' },
   { title: 'Highlight colors', where: byHand('Press and hold', 'Drag across') + ' words on a page', opens: null, find: 'highlight highlighter highlighting underline color colors colour colours marker pen' },
 ];
 
 export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabel, onHistory = null, theme, onThemeChange, readItems, onClearBook, onClearAll, onClearHistory, historyCount, onAbout = null, onTasks = null, initialGroups = null, onSearchLibrary = null, onOpenPlans = null, onOpenGarden = null, onOpenProgress = null, history = null, onMarkItem = null, onUnmarkItem = null }) {
-  const bibleVer = useStoreVersionByName('__bibleCorpus');
-  const votVer = useStoreVersionByName('__votCorpus');
-  // The Studies rows count Matthew and the Bible studies (mw17 A09.3).
-  const matthewVer = useStoreVersionByName('__matthewCorpus');
   // U09.2: the Bible Translation value says "· NKJV until it downloads" while that is what the Bible shows. The
   // Editions row beside it reads the caches; this only re-renders when it does.
   useStoreVersion(OfflineEditions);
-  const [studiesTick, setStudiesTick] = React.useState(0);
   useStoreVersionByName('ReadingStatsStore');
   const [openSections, setOpenSections] = React.useState(new Set());
   // Accordion state for the top-level setting GROUPS (redesign 2026-07-31).
@@ -949,19 +946,10 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
   // a backup must not parse the whole library as a side effect.
   // The Studies rows need Matthew and the Bible studies too: without them the
   // table read Studies 0 / 0 on a first open (mw17 A09.3, as My Progress loads them).
-  React.useEffect(() => {
-    if (!progressOpen) return undefined;
-    for (const load of [window.__loadBibleCorpus, window.__loadVotCorpus, window.__loadMatthewCorpus]) {
-      if (typeof load === 'function') load().catch((e) => console.warn('Progress corpus load failed', e));
-    }
-    let alive = true;
-    if (typeof loadBibleStudies === 'function') {
-      Promise.resolve(loadBibleStudies())
-        .then(() => { if (alive) setStudiesTick((t) => t + 1); })
-        .catch((e) => console.warn('Progress studies load failed', e));
-    }
-    return () => { alive = false; };
-  }, [progressOpen]);
+  const bibleVer = useLazyCorpus('bible', progressOpen);
+  const votVer = useLazyCorpus('vot', progressOpen);
+  const matthewVer = useLazyCorpus('matthew', progressOpen);
+  useStudies(progressOpen);
   const startTour = () => TourController.start();
   // "Move to a new phone": its steps, from its row or from the welcome page.
   const [moving, setMoving] = React.useState(false);
@@ -1124,10 +1112,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
   const closeWipe = () => { setWipeConfirm(false); setWipeText(''); setWipeAudio(true); };
   // held4: the wipe dialog's downloaded-audio switch (on by default) and what it covers, read live while it is open
   const [wipeAudio, setWipeAudio] = React.useState(true);
-  React.useSyncExternalStore(
-    React.useCallback((cb) => (wipeConfirm ? OfflineAudio.subscribe(cb) : () => {}), [wipeConfirm]),
-    () => (wipeConfirm ? OfflineAudio.getVersion() : 0)
-  );
+  useStoreVersion(wipeConfirm ? OfflineAudio : null);
   const wipeAudioSum = wipeConfirm ? downloadedAudioSummary() : null;
   const wipeAudioWords = wipeAudioSum ? downloadedAudioWords(wipeAudioSum) : null;
   const wipeAll = () => clearAllPersonalData(wipeAudioWords && wipeAudio ? { removeAudio: clearDownloadedAudio } : {});
@@ -1224,7 +1209,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
   const _studiesNow = typeof BIBLE_STUDIES !== 'undefined' ? BIBLE_STUDIES : null;
   const PROGRESS_GROUPS = React.useMemo(() => buildProgressGroups(),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- buildProgressGroups reads the lazy corpora as globals; these keys say when they changed
-    [bibleVer, votVer, matthewVer, studiesTick, _matthewNow, _studiesNow]);
+    [bibleVer, votVer, matthewVer, _matthewNow, _studiesNow]);
   const countFor = (bid) => countReadFor(readItems, bid);
   const wordStats = useGroupWordStats(PROGRESS_GROUPS, readItems);
   const frontierData = (typeof ReadingStatsStore !== 'undefined' && typeof ReadingStatsStore.get === 'function')
@@ -1346,10 +1331,11 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
               about={<TranslationInfoDesc />}
               aboutTitle="The Restored Name editions"
               aboutSub="NKJV-R · KJV-R"
-              find={'words version edition restored name yahushua language spanish español king james new ' + TRANSLATION_OPTIONS.map((/** @type {any} */ o) => o.label).join(' ')}
+              find={'words version edition restored name yahushua language spanish español king james new hide remove fewer recommended list ' + TRANSLATION_OPTIONS.map((/** @type {any} */ o) => o.label).join(' ')}
               value={settings.translation || "nkjv"}
               valueLabel={editionShownLabel(settings.translation || "nkjv")}
               options={translationSheetOptions()}
+              sheetAs={TranslationSheet}
               onChange={(v) => onSetting("translation", v)}
             />
             <OfflineEditionsRow translation={settings.translation || "nkjv"} />
@@ -1445,10 +1431,10 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
               checked={settings.showReadingDot}
               onToggle={() => onToggle("showReadingDot")}
             />
-            {/* AOGCG (2026-10-22): off hides the path's ticks, counts and Continue and keeps what is stored (U16). */}
+            {/* AOGCG (2026-10-22): off hides the path's Continue and keeps what is stored (U16). */}
             <SettingsRow
               label="Answers progress"
-              desc="Check marks and Continue in Answers"
+              desc="Continue in Answers"
               find="answers screen reading path progress"
               checked={settings.answersReadingPath !== false}
               onToggle={() => onToggle("answersReadingPath")}

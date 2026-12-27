@@ -454,7 +454,7 @@ describe('the boot copy written before the merge', () => {
   });
 });
 
-/* STOR5 — navigator.locks unavailable (a sub-floor host below chrome108): the
+/* STOR5 — no navigator.locks (a sub-floor host below chrome108): the
    merge store must DEGRADE to the pre-STORE-1 blind blob write (data still
    persists, last-writer-wins) and trace the degrade exactly ONCE per store via
    DiagnosticLog. The shim (vitest.setup.js) makes every other test take the
@@ -575,6 +575,19 @@ describe('one journal entry written in two windows', () => {
     expect(words(idb['vot-journal'].v.list[0].blocks)).toEqual(['From A.', 'Two.', 'From B.']);
     await put(B, [...base, p('n', 'From B, more.')], 40);
     expect(words(idb['vot-journal'].v.list[0].blocks)).toEqual(['From A.', 'Two.', 'From B, more.']);
+  });
+});
+
+describe('what was deleted from the journal is remembered, and when', () => {
+  const e = (id) => ({ id, title: id, blocks: [], created: 1, updated: 1 });
+  it('by both windows, the last fifty; a journal nothing was deleted from is as it was', () => {
+    const base = { list: [e('a'), e('b')] };
+    expect(mergeJournalStore(base, base, base)).toEqual(base);
+    expect(mergeJournalStore(base, { list: [e('b')], gone: { a: 5 } }, { list: [e('a')], gone: { b: 7 } })).toEqual({ list: [], gone: { a: 5, b: 7 } });
+    const many = Object.fromEntries(Array.from({ length: 80 }, (_, i) => ['g' + i, i + 1]));
+    const kept = mergeJournalStore(base, { ...base, gone: { late: 99 } }, { ...base, gone: many }).gone;
+    expect(Object.keys(kept)).toHaveLength(50);
+    expect(kept).toMatchObject({ late: 99, g79: 80 });
   });
 });
 

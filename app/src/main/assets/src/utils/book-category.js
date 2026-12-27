@@ -1,7 +1,6 @@
 /* ===================================================================
    bookCategory — classifies a bookId into OT/NT/Other (Matthew study) categories
    ===================================================================
-   Bundled into bundle-b via _entry-b.js.
    Bundled helpers (P5e):
    - bookCategory
    - tongueOf, tongueAt

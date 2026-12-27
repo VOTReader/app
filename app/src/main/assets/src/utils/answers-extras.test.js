@@ -11,6 +11,7 @@ import {
 } from './answers-extras.js';
 import { answersIndexOf, answersSearch } from './answers-search.js';
 import { answersSiteOrder } from './answers-site.js';
+import { answersHitSource } from './answers-browse.js';
 
 const DATA = resolve(dirname(fileURLToPath(import.meta.url)), '..', 'data');
 const ctx = {};
@@ -100,6 +101,18 @@ describe('Share as a card (O6)', () => {
     expect(card.date).toBe('');
   });
 
+  it('gives no letter\'s name to a verse the site quotes, or to words of its own, between two letters', () => {
+    const of = (id, says) => {
+      const e = byId(id), at = e.paragraphs.findIndex((p) => p.text.includes(says)), item = itemOf(e), sections = META[id].sections;
+      const { cite, date } = answersCardFor(e, item, at, 'x', sections);
+      return [cite, date, answersHitSource(e, answersParaSource(item, at, sections), (t) => t)];   // the card, its date, the line in Saved answers
+    };
+    expect(of('regarding-spiritual-gifts', 'For as in one body we have many members')).toEqual(['Romans 12:4-8 · Regarding Spiritual Gifts', '', 'Romans 12:4-8']);
+    expect(of('the-name-of-the-lord', '** means:')).toEqual(['YahuShua · The Name of The Lord', '', 'YahuShua']);
+    expect(of('regarding-what-is-an-abomination-to-the-lord', 'Study to show yourself approved')[0]).not.toMatch(/Volume/);
+    expect(of('regarding-spiritual-gifts', 'And what is a prophet? Is he not a man')[0]).toBe('“Gnashing Children” · The Lord\'s Rebuke');   // the letter's own words keep it
+  });
+
   it('shows a paragraph as the page draws it: marks out, a cite as (X), its breaks kept', () => {
     expect(answersShownText('**Thus says** _The Lord_ {{ref:John 3:16}}\nsecond line')).toBe('Thus says The Lord (John 3:16)\nsecond line');
     expect(answersShownText('A _wall_{{ref:John 3:16}}, a door,{{ref:John 10:9}} {{ref:John 1:1}}')).toBe('A wall (John 3:16), a door, (John 10:9) (John 1:1)');
@@ -184,6 +197,19 @@ describe('tests-9 item 12 — uncovered branches', () => {
       ['wtlb:' + other.id + ':1']: [mark('o', 0, 'other')],
     });
     expect(s.topics.map((t) => t.entry.id)).toEqual([first.id, other.id]);
+  });
+
+  it('a card whose words run on past the source line is signed with the topic; up to it, or with it, with the letter', () => {
+    const e = byId('there-is-no-other'), item = idx.find((t) => t.entry === e), sec = META[e.id].sections;
+    expect(answersCardFor(e, item, 1, 'words', sec, 2)).toMatchObject({ cite: '“The Alarm of War” · Volume 7', date: '7/5/10' });
+    expect(answersCardFor(e, item, 1, 'words', sec, 5)).toMatchObject({ cite: 'THERE IS NO OTHER', date: '' });
+  });
+
+  it('the dated line over a passage is of its letter too: the card and the mark that begin there say so', () => {
+    const e = byId('there-is-no-other'), item = idx.find((t) => t.entry === e);
+    expect(e.paragraphs[0].text).toContain('From The Lord, Our God and Savior');
+    expect(answersCardFor(e, item, 0, 'words', META[e.id].sections)).toMatchObject({ cite: '“The Alarm of War” · Volume 7', date: '7/5/10' });
+    expect(answersParaSource(item, 0, null)).toEqual({ index: 0, src: 2, date: '7/5/10', sec: '' });
   });
 
   it('a paragraph source with no matching passage, a direct src match, and the section fallbacks', () => {

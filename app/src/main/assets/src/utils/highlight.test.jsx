@@ -128,6 +128,27 @@ describe('highlightExcerptInDom — the anchor, the drift walk and the guards', 
       'one two three four five six seven eight nine Come forth O acolytes of satan')).toEqual([]);
   });
 
+  it('a passage put together from several letters: this letter\'s part of it, further in, by many words in a row', () => {
+    const part = 'Behold, He is coming again, and He have I poured out on every nation, yet you are offended in Him. Blessed are the thirsty, who have drunk deeply from His cup.';
+    const others = 'More Declarations of Blessedness From The Lord, Our God and Savior. Blessed are all those with Their heads raised toward Heaven. ';
+    const root = letter('<p>Blessed are all those who choose Him.</p><p>' + part + '</p><p>One more.</p>');
+    expect(highlightExcerptInDom(root, others + part).map((e) => e.textContent)).toEqual([part]);
+    // a few words there may stand anywhere: they say nothing
+    expect(highlightExcerptInDom(letter('<p>Blessed are all those who choose Him.</p>'), others + part)).toEqual([]);
+  });
+
+  it('goes by the passage\'s own words, not by the lead-in\'s, where those stand in the letter as well, earlier', () => {
+    const root = letter('<p>Thus says The Lord to the nations of old.</p>', '<p>Hear, all of you.</p>', '<p>Come forth, O acolytes of satan, all you wicked vipers who shake your fists!</p>');
+    highlightExcerptInDom(root, 'Thus says The Lord: Come forth, O acolytes of satan, all you wicked vipers');
+    expect(marked(root)).toBe('Come forth, O acolytes of satan, all you wicked vipers who shake your fists!');
+  });
+
+  it('and not by the few words an excerpt ends on, where its longer runs stand elsewhere', () => {
+    const root = letter('<p>And they shall know that I am The Lord.</p>', '<p>Hear, all of you.</p>', '<p>I will gather My people from the north, says your God.</p>');
+    highlightExcerptInDom(root, 'I will gather My people from the north, know that I am The Lord');
+    expect(marked(root)).toMatch(/^I will gather My people/);
+  });
+
   it('a short excerpt (under 4 tokens) still anchors on what it has', () => {
     const root = letter('<p>Be still and know.</p>');
     expect(highlightExcerptInDom(root, 'Be still')).toHaveLength(1);

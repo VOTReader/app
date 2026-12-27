@@ -13,8 +13,10 @@ import {
   useAutoScroll,
 } from './use-autoscroll.js';
 import { modalRegistry } from './use-modal-registry.js';
+import { useDesktopKeyboard } from './use-desktop-keyboard.js';
 import { AudioPlayer } from '../utils/audio-player.js';
 import { shareText } from '../utils/copy-share.js';
+import { startListenFrom } from '../utils/listen-from.js';
 
 // The hook hands the page turn to the page-turn engine; the nav itself is
 // another module's contract, so the hook tests drive it through a passthrough.
@@ -22,22 +24,19 @@ const turner = vi.hoisted(() => ({ go: /** @type {null | (() => void)} */ (null)
 vi.mock('../utils/page-turn.js', () => ({ turnPage: () => { if (!turner.go) return false; turner.go(); return true; } }));
 
 // ── Harness ────────────────────────────────────────────────────────────
+/** A block of the page's text: what a getComputedStyle stub reads its line height off. */
+const block = (lh, textContent = 'words') => ({ textContent, __lh: lh });
 function makeEl({ scrollHeight = 5000, clientHeight = 800, endTop = null, lineHeight = 24 } = {}) {
   const el = {
     scrollTop: 0,
     scrollHeight,
     clientHeight,
     getBoundingClientRect: () => ({ top: 0 }),
-    /** Serves both probes the controller uses: the end-of-text sentinel and
-     *  the body-text element it measures the line height from. */
-    querySelector: (sel) => {
-      if (sel === '.reading-end') {
-        if (endTop == null) return null;
-        return { getBoundingClientRect: () => ({ top: endTop - el.scrollTop }), __lh: 0 };
-      }
-      if (sel === '[data-hl-key]') return { getBoundingClientRect: () => ({ top: 0 }), __lh: lineHeight };
-      return null;
-    },
+    /** The two probes the controller uses: the end-of-text sentinel and
+     *  the body text it measures the line height from. */
+    querySelector: (sel) => (sel === '.reading-end' && endTop != null
+      ? { getBoundingClientRect: () => ({ top: endTop - el.scrollTop }), __lh: 0 } : null),
+    querySelectorAll: () => [block(lineHeight)],
   };
   return el;
 }
@@ -136,18 +135,25 @@ describe('speed unit', () => {
     // The whole reason speed is stored in lines rather than pixels. Doubling
     // the line height must double the pixel velocity for the same setting, so
     // the reader's pace in LINES is unchanged by the text-size slider.
-    const small = { __lh: 20 };
-    const large = { __lh: 40 };
-    globalThis.getComputedStyle = /** @type {any} */ ((n) => ({ lineHeight: n.__lh + 'px', fontSize: '16px' }));
-    const mk = (probe) => ({ querySelector: () => probe });
-    expect(measureLineHeight(/** @type {any} */ (mk(small)))).toBe(20);
-    expect(measureLineHeight(/** @type {any} */ (mk(large)))).toBe(40);
+    expect(measureLineHeight(makeEl({ lineHeight: 20 }))).toBe(20);
+    expect(measureLineHeight(makeEl({ lineHeight: 40 }))).toBe(40);
+  });
+
+  it('the text sets the pace, not the small lines that stand over it', () => {
+    // A Letter from Timothy opens with its header, an answer with the question it answers.
+    const page = [block(21, 'From The Lord, Our God and Savior'), block(32.4, 'Thus says The Lord. '.repeat(9)), block(30.4, 'a short poem'), block(21, 'more of it')];
+    expect(measureLineHeight({ querySelectorAll: () => page })).toBe(32.4);
   });
 
   it('falls back to font-size when line-height computes to "normal"', () => {
     globalThis.getComputedStyle = /** @type {any} */ (() => ({ lineHeight: 'normal', fontSize: '18px' }));
-    const el = /** @type {any} */ ({ querySelector: () => ({}) });
-    expect(measureLineHeight(el)).toBe(27);
+    expect(measureLineHeight(makeEl())).toBe(27);
+  });
+
+  it('a poem\'s block has no line height of its own: its lines have', () => {
+    globalThis.getComputedStyle = /** @type {any} */ ((n) => ({ lineHeight: n.__lh ? n.__lh + 'px' : 'normal', fontSize: '16px' }));
+    const poem = { ...block(0), firstElementChild: { __lh: 30.4 } };
+    expect(measureLineHeight({ querySelectorAll: () => [poem] })).toBe(30.4);
   });
 });
 
@@ -939,6 +945,22 @@ describe('the run a touch left owed', () => {
     s.ctrl.destroy();
   });
 
+  it('the wheel only moves the page: a run with the card beside the text goes on after it, unless a tap came between', () => {
+    const s = opened();
+    const wheel = () => { s.ctrl.pointerDown('', false); s.ctrl.look(); };
+    s.state.beside = true;
+    s.ctrl.start();
+    runFrames(s.state, 60);
+    wheel(); runTimers(s.state, 500); wheel();
+    runTimers(s.state, 1200);
+    expect(s.ctrl.getState().state).toBe('running');
+    wheel(); s.ctrl.pointerDown(); s.ctrl.pointerUp();       // another number: he reads that note
+    wheel();
+    runTimers(s.state, 5000);
+    expect(s.ctrl.getState().state).toBe('paused');
+    s.ctrl.destroy();
+  });
+
   describe('at the end of the text', () => {
     /** At the end of the text, counting down, with a footnote list under it. */
     function atEnd() {
@@ -1045,7 +1067,7 @@ describe('tests-6 item 13a: helper branches', () => {
   it('measureLineHeight returns null without a container or a probe', () => {
     expect(measureLineHeight(null)).toBeNull();
     expect(measureLineHeight({})).toBeNull();
-    expect(measureLineHeight({ querySelector: () => null })).toBeNull();
+    expect(measureLineHeight({ querySelectorAll: () => [] })).toBeNull();
   });
 
   it('lineHeightOf survives a hostile getComputedStyle', () => {
@@ -1281,7 +1303,7 @@ describe('tests-6 item 13a: controller branches', () => {
 
   it('a missing line-height probe falls back to 24px and still scrolls', () => {
     const { io, state } = makeIo();
-    state.el.querySelector = (sel) => (sel === '.reading-end' ? null : null);
+    state.el.querySelectorAll = () => [];
     const ctrl = createAutoScroll(io);
     ctrl.start();
     expect(ctrl._internals().lineHeight).toBe(0);
@@ -1880,26 +1902,39 @@ describe('useAutoScroll hook', () => {
       expect(st()).toBe('running');
     });
 
-    it.each([['the bar', 'nav-more', true], ['the player', 'audio-bar', false]])('what opens from %s ends the run, moving or owed', (_label, cls, inside) => {
+    it.each([['the bar', 'nav-more', true], ['the player', 'audio-bar', false]])('a menu opened from %s is waited for as a note is', (_label, cls, inside) => {
       const reader = run();
       const button = part(cls, inside ? reader : document.body);
+      const at = () => page.scrollTop;
       tap(button);
       open('more-menu'); timers(100);
-      shut('more-menu'); timers(5000);
-      expect(st()).toBe('paused');
-      act(() => { hook.result.current.start(); });
+      const held = at();
+      timers(3000);
+      expect(at()).toBe(held);
+      shut('more-menu'); timers(1200);
+      expect(st()).toBe('running');
       tap(page.querySelector('p'));                          // owed, and the menu opened before it goes on
+      tap(button);
+      open('more-menu'); timers(3000);
+      expect(st()).toBe('paused');
+      shut('more-menu'); timers(1200);
+      expect(st()).toBe('running');
+      act(() => { hook.result.current.stop(); });            // paused by his own hand, it stays so
+      timers(1000);
       tap(button);
       open('more-menu'); shut('more-menu'); timers(5000);
       expect(st()).toBe('paused');
-      expect(hook.result.current.pauseReason).toBe('modal');
     });
 
-    it('Find by its shortcut ends it too, wherever the focus is', () => {
+    it('Find moves the page itself, so it ends the run, moving or owed', () => {
       run();
-      act(() => { page.querySelector('p').dispatchEvent(new KeyboardEvent('keydown', { key: 'f', ctrlKey: true, bubbles: true })); });
-      open('find'); shut('find'); timers(5000);
+      open('find-in-unit'); shut('find-in-unit'); timers(5000);
       expect(st()).toBe('paused');
+      act(() => { hook.result.current.start(); });
+      tap(page.querySelector('p'));
+      open('find-in-unit'); shut('find-in-unit'); timers(5000);
+      expect(st()).toBe('paused');
+      expect(hook.result.current.pauseReason).toBe('modal');
     });
 
     it.each([['a key', () => new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })], ['a click with no touch (TalkBack)', () => new MouseEvent('click', { bubbles: true })]])('a note opened with %s is waited for the same way', (_label, make) => {
@@ -1946,11 +1981,115 @@ describe('useAutoScroll hook', () => {
       expect(st()).toBe('running');
     });
 
+    const key = (k) => (el) => el.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true }));
+    const press = (el) => { el.dispatchEvent(new MouseEvent('mousedown', { bubbles: true })); document.dispatchEvent(new MouseEvent('mouseup')); };
+    /** Play pressed with the card beside the text, then `hand` on the page. */
+    const beside = (hand) => {
+      run();
+      act(() => { hook.result.current.stop(); });
+      timers(1000);
+      part('note-card rail open'); open('letter-note');
+      act(() => { hook.result.current.start(); });
+      timers(1000);
+      expect(st()).toBe('running');
+      act(() => { hand(page); });
+      expect(st()).toBe('paused');
+      timers(1200);
+    };
+    it.each([
+      ['the wheel', (el) => el.firstChild.dispatchEvent(new Event('wheel', { bubbles: true }))],
+      ['a key that scrolls', (el) => key('PageDown')(el.firstChild)],
+      ['Space on the page itself', key(' ')],
+      ['a press on its scrollbar', press],
+      ['a finger that scrolls', (el) => ['touchstart', 'touchmove', 'touchend'].forEach((t) => el.firstChild.dispatchEvent(new Event(t, { bubbles: true })))],
+    ])('beside a card, %s opens nothing: the run goes on with the card there', (_label, hand) => {
+      beside(hand);
+      expect(st()).toBe('running');
+    });
+    it.each([
+      ['a click', (el) => { press(el.firstChild); el.firstChild.dispatchEvent(new MouseEvent('click', { bubbles: true })); }],
+      ['a tap', (el) => tap(el.firstChild)],
+      ['Space', (el) => key(' ')(el.firstChild)],
+    ])('beside a card, %s on another number: he reads that note first', (_label, hand) => {
+      beside(hand);
+      timers(5000);
+      expect(st()).toBe('paused');
+      shut('letter-note'); timers(1200);
+      expect(st()).toBe('running');
+    });
+
+    it('two fingers down and one lifted is no lift; a touch the browser takes over is one', () => {
+      run();
+      const touch = (type, left) => act(() => { page.firstChild.dispatchEvent(Object.assign(new Event(type, { bubbles: true }), { touches: Array(left) })); });
+      touch('touchstart', 1); touch('touchstart', 2); touch('touchend', 1);
+      timers(5000);
+      expect(st()).toBe('paused');
+      touch('touchcancel', 0);
+      timers(1200);
+      expect(st()).toBe('running');
+    });
+
+    it('a mouse button held is held whatever the wheel does; a Mac tells its lift to its own menu, not to the page', () => {
+      run();
+      act(() => { page.firstChild.dispatchEvent(new MouseEvent('mousedown', { bubbles: true })); page.dispatchEvent(new Event('wheel')); });
+      timers(5000);
+      expect(st()).toBe('paused');
+      act(() => { page.firstChild.dispatchEvent(new Event('contextmenu', { bubbles: true })); });
+      timers(1200);
+      expect(st()).toBe('running');
+      act(() => { for (const type of ['touchstart', 'contextmenu']) page.firstChild.dispatchEvent(new Event(type, { bubbles: true })); });   // a long press
+      timers(5000);
+      expect(st()).toBe('paused');
+      act(() => { page.firstChild.dispatchEvent(new Event('touchend', { bubbles: true })); });
+      timers(1200);
+      expect(st()).toBe('running');
+    });
+
     it('a copy made as the words are chosen is no shortcut that opens something: the run is still owed', () => {
       run();
       act(() => { page.querySelector('p').dispatchEvent(new KeyboardEvent('keydown', { key: 'c', ctrlKey: true, bubbles: true })); });
       open('selection-toolbar'); timers(2000);
       shut('selection-toolbar'); timers(1200);
+      expect(st()).toBe('running');
+    });
+
+    it('a flick still gliding is not stillness yet: it goes on 1.2 s after the page has come to rest', () => {
+      run();
+      tap(page.querySelector('p'));
+      const glides = () => act(() => { page.dispatchEvent(new Event('scroll')); });
+      timers(700); glides(); timers(700); glides(); timers(1199);
+      expect(st()).toBe('paused');
+      timers(1);
+      expect(st()).toBe('running');
+      glides(); timers(100);                                  // its own motion is heard too, and is no hand
+      expect(st()).toBe('running');
+    });
+
+    it('a key that scrolls, pressed with the focus still on the pill, is heard on the page it is handed to', () => {
+      run();
+      page.setAttribute('role', 'main');
+      page.getClientRects = () => /** @type {any} */ ([{}]);
+      const keys = renderHook(() => useDesktopKeyboard());
+      act(() => { part('ascroll-toggle').dispatchEvent(new KeyboardEvent('keydown', { key: 'PageDown', bubbles: true })); });
+      expect(document.activeElement).toBe(page);
+      expect(st()).toBe('paused');
+      timers(1200);
+      expect(st()).toBe('running');
+      const words = page.querySelector('p');
+      words.tabIndex = 0;
+      act(() => { words.focus(); });                          // a number reached with Tab is no hand
+      expect(st()).toBe('running');
+      keys.unmount();
+    });
+
+    it('the mouse that gives the page the focus as it is pressed holds it still', () => {
+      run();
+      page.tabIndex = -1;
+      act(() => { page.dispatchEvent(new Event('mousedown')); page.focus(); });
+      timers(5000);
+      expect(st()).toBe('paused');
+      act(() => { document.dispatchEvent(new Event('mouseup')); });
+      timers(1200);
       expect(st()).toBe('running');
     });
 
@@ -1984,14 +2123,40 @@ describe('useAutoScroll hook', () => {
       delete /** @type {any} */ (navigator).share;
     });
 
-    it('"Listen from here" chosen from the words takes the page over', () => {
-      run();
-      tap(page.querySelector('p'));
-      open('selection-toolbar');
-      const say = vi.spyOn(AudioPlayer, 'getState').mockReturnValue(/** @type {any} */ ({ status: 'loading', queue: [{ key: 'john 3' }] }));
-      shut('selection-toolbar'); timers(5000);
-      expect(st()).toBe('paused');
-      say.mockRestore();
+    describe('with a voice', () => {
+      const reads = (url, more) => vi.spyOn(AudioPlayer, 'getState').mockReturnValue(/** @type {any} */ ({ status: 'playing', queue: [{ url }], ...more }));
+      /** Words chosen while the page runs, `then` what he does with them. */
+      const words = (then) => {
+        run();
+        tap(page.querySelector('p'));
+        open('selection-toolbar');
+        then();
+        shut('selection-toolbar'); timers(5000);
+      };
+      beforeEach(() => { vi.stubGlobal('__votListenFrom', { has: () => true, start: () => true }); });
+      afterEach(() => { vi.restoreAllMocks(); });
+
+      it('"Listen from here" chosen from the words takes the page over', () => {
+        words(() => { startListenFrom({ hlKey: 'x', offset: 0 }); reads('john-3.mp3', { status: 'loading' }); });
+        expect(st()).toBe('paused');
+      });
+      it('and so it does in the recording that reads already, at another place', () => {
+        reads('john-3.mp3');
+        words(() => startListenFrom({ hlKey: 'x', offset: 0 }));
+        expect(st()).toBe('paused');
+        act(() => { hook.result.current.start(); });          // his own word for both
+        tap(page.querySelector('p')); timers(1200);
+        expect(st()).toBe('running');
+      });
+      it('a voice that reads on as before does not', () => {
+        reads('john-3.mp3');
+        words(() => {});
+        expect(st()).toBe('running');
+      });
+      it('nor does a song started meanwhile: it moves no page', () => {
+        words(() => reads('song.mp3', { sourceMode: 'songs' }));
+        expect(st()).toBe('running');
+      });
     });
   });
 

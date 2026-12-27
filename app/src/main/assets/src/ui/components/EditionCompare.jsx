@@ -15,7 +15,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { translationLabel, translationName, translationLang } from '../../data/translations.js';
-import { OfflineEditions, editionBytes, formatEditionBytes } from '../../utils/offline-editions.js';
+import { OfflineEditions, editionCodes, editionsSize } from '../../utils/offline-editions.js';
 import { useStoreVersion } from '../../hooks/use-store-version.js';
 import { focusPlace } from '../../utils/focus-return.js';
 import { citedLabel } from '../../utils/passage-copy.js';
@@ -24,18 +24,20 @@ import { bibleReady, compareEditions, compareParts, readCompare } from '../../ut
 
 /** @typedef {import('../../utils/edition-compare.js').CompareText} CompareText */
 
-/** Verses one after another, numbered when the passage has more than one.
+/** Verses one after another, numbered when the passage has more than one; one the edition leaves out says so in its place, which no copy takes (passage-copy.js).
  *  @param {{ verses: { n: number, text: string | null }[], place?: string }} props  place: what their keys begin with (VerseLines.jsx quotesKept) */
 export function VerseWords({ verses, place }) {
   return (
     <>
-      {verses.filter((v) => v.text).map((v, i) => (
-        <React.Fragment key={v.n}>
-          {i ? ' ' : null}
-          {verses.length > 1 ? <sup className="sc-compare-vn">{v.n}</sup> : null}
-          {quotesKept(/** @type {string} */ (v.text), place && place + v.n)}
-        </React.Fragment>
-      ))}
+      {verses.map((v, i) => {
+        const n = verses.length > 1 ? <sup className="sc-compare-vn">{v.n}</sup> : null;
+        return (
+          <React.Fragment key={v.n}>
+            {i ? ' ' : null}
+            {v.text ? <>{n}{quotesKept(v.text, place && place + v.n)}</> : <span className="sc-compare-none">{n}Not in this translation</span>}
+          </React.Fragment>
+        );
+      })}
     </>
   );
 }
@@ -49,7 +51,7 @@ function CompareVerses({ code, text }) {
       {text.map((part) => (
         <p key={part.label} className="sc-compare-text" data-copy-ref={part.label + ' (' + citedLabel(translationLabel(code)) + ')'} dir="auto" lang={translationLang(code, part.verses.map((v) => v.text).join())}>
           {many ? <span className="sc-compare-part">{part.label + ' '}</span> : null}
-          {part.verses.some((v) => v.text) ? <VerseWords verses={part.verses} place={placeOf(part.label)} /> : <span className="sc-compare-none">Not in this translation</span>}
+          <VerseWords verses={part.verses} place={placeOf(part.label)} />
         </p>
       ))}
     </>
@@ -74,16 +76,22 @@ function CompareAll({ missing }) {
     <p className="sc-compare-note">
       {phase === 'stopped' ? 'The download stopped. Check your connection, then try again. ' : null}
       <button type="button" className="note-card-link" onClick={() => { void OfflineEditions.downloadAll(); }}>
-        {(phase === 'stopped' ? 'Try again' : 'Download all') + ' (' + formatEditionBytes(editionBytes(missing)) + ')'}
+        {(phase === 'stopped' ? 'Try again' : 'Download all') + ' (' + editionsSize(missing) + ')'}
       </button>
     </p>
   );
 }
 
-/** @param {{ cite: string | null | undefined, nkjv?: boolean }} props */
-export function EditionCompare({ cite, nkjv = false }) {
-  const [seen, setSeen] = React.useState(NOTHING);
+/** The translations are those in the reader's list; one that changed meanwhile is a comparison begun anew.
+ *  @param {{ cite: string | null | undefined, nkjv?: boolean }} props */
+export function EditionCompare(props) {
   useStoreVersion(OfflineEditions);
+  return <Compared key={editionCodes().join()} {...props} />;
+}
+
+/** @param {Parameters<typeof EditionCompare>[0]} props */
+function Compared({ cite, nkjv = false }) {
+  const [seen, setSeen] = React.useState(NOTHING);
   const held = OfflineEditions.getState().have.length;   // one more on the device: read again, keeping what is shown
   const now = React.useRef(cite);
   now.current = cite;

@@ -10,7 +10,7 @@
         with zero scroll events.
    The adversarial-review locks (2026-08-03, 12 confirmed findings):
      3. TALL blocks (> 2 viewports — long poetry, Text Size 300%) credit
-        via the fill-the-viewport rule (IO thresholds structurally
+        as far as they were on screen (IO thresholds structurally
         could not deliver this — the reason the design is a geometry
         sweep, not IntersectionObserver).
      4. A mid-visit DOM swap under the same placeKey (the headings
@@ -27,9 +27,11 @@
    measure again. A scroll only moves scrollTop.
 */
 
+import 'fake-indexeddb/auto'; // the real store below writes
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { renderHook } from '@testing-library/react';
 import { useReadTracker } from './use-read-tracker.js';
+import { ReadingStatsStore as realStats } from '../stores/reading-stats-store.js';
 
 let layouts = 0;      // every change of a rect is a new layout: another scrollHeight
 let measured = 0;     // blocks measured
@@ -136,18 +138,29 @@ describe('useReadTracker — vectors', () => {
     expect(complete).toHaveBeenCalledTimes(1);
   });
 
-  it('TALL segments (poetry blocks, 300% text size) credit via the fill-the-viewport rule', () => {
-    // Review 2026-08-03 (3 independent lenses): IO thresholds could never
-    // deliver this — a 3000px block never reaches ratio 0.5. Geometry can:
-    // it fills 600 of the 800px viewport (>= 60%), so it credits.
-    root = buildContent(2, 100);           // 200 words → required 20s
-    const els = paras(root);
-    setRect(els[0], -2000, 3000);          // tall block scrolled mid-way through
-    show(els[1]);
+  it('A TALL block counts as far as it was scrolled through, not whole once it fills the screen', () => {
+    // Corbin 2026-12-27: a long letter is read at "like 90% scrolled through". A paragraph of four screens in the
+    // middle of one counted whole at its first lines, and the letter was read with half of it still below.
+    root = buildContent(1, 400);           // 3200px of text in an 800px view → required 40s
+    const [p] = paras(root);
+    const at = (y) => setRect(p, -y, 3200);
+    at(0);
     mount(root);
-    vi.advanceTimersByTime(21000);
+    vi.advanceTimersByTime(60000);
+    at(800); vi.advanceTimersByTime(2000);
+    at(1600); vi.advanceTimersByTime(2000);
+    expect(complete).not.toHaveBeenCalled();   // three screens of four
+    at(2100); vi.advanceTimersByTime(2000);    // 2900 of 3200: nine tenths
     expect(complete).toHaveBeenCalledTimes(1);
-    expect(complete.mock.calls[0][0].words).toBe(200);
+    expect(complete.mock.calls[0][0].words).toBe(400);
+  });
+
+  it('a piece taller than the view (Text Size 300%) counts once it fills most of it', () => {
+    root = buildContent(1, 40);
+    setRect(paras(root)[0], -900, 2600);   // never half of it at once
+    mount(root);
+    vi.advanceTimersByTime(12000);
+    expect(complete).toHaveBeenCalledTimes(1);
   });
 
   it('a hidden document accrues no reading time', () => {
@@ -176,6 +189,47 @@ describe('useReadTracker — vectors', () => {
     expect(complete).not.toHaveBeenCalled();
     vi.advanceTimersByTime(5000);          // 90 words needs ~9s after content appears
     expect(complete).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('useReadTracker — words folded shut', () => {
+  /* "Collapse all cards" in More Than a Man: its text read to the end, the part was never read, and its row said "5% read"
+     for good, the 2,192 words in the shut cards being held against it (both engines, 2026-12-27). */
+  it('are not there to be read, and count again once they are opened', () => {
+    const recordProgress = vi.fn();
+    /** @type {any} */ (globalThis).ReadingStatsStore = { recordProgress };
+    root = buildContent(6, 50);
+    const card = paras(root)[5];
+    setRect(card, 0, 0);
+    const first = mount(root);
+    vi.advanceTimersByTime(24000);
+    expect(complete).not.toHaveBeenCalled();
+    show(card);                             // opened: 50 words more, and five seconds
+    vi.advanceTimersByTime(3000);
+    expect(complete).not.toHaveBeenCalled();
+    first.unmount();
+    paras(root).slice(3).forEach((p) => setRect(p, 0, 0));
+    const next = mount(root);
+    vi.advanceTimersByTime(12000);
+    next.unmount();
+    expect(recordProgress.mock.lastCall[3]).toEqual([50, 50, 50, 0, 0, 0]);
+    paras(root).slice(0, 5).forEach(show);
+    mount(root);
+    vi.advanceTimersByTime(27000);
+    expect(complete).toHaveBeenCalledTimes(1);
+    expect(complete.mock.calls[0][0].words).toBe(250);
+  });
+
+  it('a page that is itself not drawn has none of its words folded', () => {
+    root = buildContent(4, 50);
+    paras(root).slice(1).forEach(hide);
+    const h = mount(root);
+    vi.advanceTimersByTime(3000);
+    setRect(root, 0, 0);                    // the Tabs overview stands over it
+    paras(root).forEach((p) => setRect(p, 0, 0));
+    vi.advanceTimersByTime(60000);
+    h.unmount();
+    expect(complete).not.toHaveBeenCalled();
   });
 });
 
@@ -221,6 +275,28 @@ describe('useReadTracker — DOM churn resilience (review locks)', () => {
   });
 });
 
+// Opened straight into a letter on a slower phone, the page stood under the start's cover (inert) for a sweep or two: with
+// no paragraph to count, all its text, the cards around the letter too, went into the total, and nine tenths never came.
+describe('useReadTracker — a page still under the start’s cover', () => {
+  it('counts nothing until it is uncovered, and is read at its own words', () => {
+    root = buildContent(2, 50);            // 100 words
+    const around = document.createElement('div');
+    around.textContent = Array.from({ length: 150 }, () => 'around').join(' ');
+    root.appendChild(around);
+    const app = document.createElement('div');
+    app.setAttribute('inert', '');
+    document.body.appendChild(app);
+    app.appendChild(root);
+    mount(root);
+    vi.advanceTimersByTime(1600);
+    app.removeAttribute('inert');
+    vi.advanceTimersByTime(11000);         // 100 words → 10s required
+    expect(complete).toHaveBeenCalledTimes(1);
+    expect(complete.mock.calls[0][0].words).toBe(100);
+    app.remove();
+  });
+});
+
 describe('useReadTracker — frontier + pace plumbing', () => {
   it('reports the partial-read frontier on unmount EVEN IF the meta global was nulled first', () => {
     const recordProgress = vi.fn();
@@ -232,7 +308,7 @@ describe('useReadTracker — frontier + pace plumbing', () => {
     vi.advanceTimersByTime(12000);         // both credit, and 100 words have had their time
     window.__readTrackerMeta = null;       // the view's cleanup ran first (review lock #6)
     h.unmount();
-    expect(recordProgress).toHaveBeenCalledWith('v1:test:item', 6, [0, 1], [50, 50, 50, 50, 50, 50]);
+    expect(recordProgress).toHaveBeenCalledWith('v1:test:item', 6, [0, 1], [50, 50, 50, 50, 50, 50], expect.any(Number));
   });
 
   it('excludes nested annotation chrome from frontier indices and word weights', () => {
@@ -247,7 +323,7 @@ describe('useReadTracker — frontier + pace plumbing', () => {
     const h = mount(root);
     vi.advanceTimersByTime(7000);
     h.unmount();
-    expect(recordProgress).toHaveBeenCalledWith('v1:test:item', 2, [0], [50, 50]);
+    expect(recordProgress).toHaveBeenCalledWith('v1:test:item', 2, [0], [50, 50], expect.any(Number));
   });
 
   it('A GLANCE at a short letter that stands whole on the screen keeps nothing; a while keeps what the while allows', () => {
@@ -261,14 +337,12 @@ describe('useReadTracker — frontier + pace plumbing', () => {
     h = mount(root);
     vi.advanceTimersByTime(7000);          // 60 words' time: the first paragraph
     h.unmount();
-    expect(recordProgress.mock.calls).toEqual([['v1:test:item', 3, [0], [50, 50, 50]]]);
+    expect(recordProgress.mock.lastCall).toEqual(['v1:test:item', 3, [0], [50, 50, 50], 6000]);   // its first second is the page settling
   });
 
-  /* 2026-12-27: Mark as read clears the frontier (useReadProgress), and the way out of the page wrote it again: the
-     contents page said "48% read · 1 min left" of a letter just marked as read. */
   it('a letter marked as read by hand on this visit keeps no frontier on the way out; the next visit keeps its own', () => {
     const recordProgress = vi.fn();
-    /** @type {any} */ (globalThis).ReadingStatsStore = { recordProgress };
+    /** @type {any} */ (globalThis).ReadingStatsStore = { recordProgress, getProgress: () => null };
     root = buildContent(6, 50);
     paras(root).slice(2).forEach(hide);
     let h = mount(root);
@@ -281,19 +355,19 @@ describe('useReadTracker — frontier + pace plumbing', () => {
     h = mount(root);
     vi.advanceTimersByTime(12000);
     h.unmount();
-    expect(recordProgress).toHaveBeenCalledWith('v1:test:item', 6, [0, 1], [50, 50, 50, 50, 50, 50]);
+    expect(recordProgress).toHaveBeenCalledWith('v1:test:item', 6, [0, 1], [50, 50, 50, 50, 50, 50], expect.any(Number));
   });
 
   it('a claim on another page (a recording heard to its end elsewhere) holds nothing back here', () => {
     const recordProgress = vi.fn();
-    /** @type {any} */ (globalThis).ReadingStatsStore = { recordProgress };
+    /** @type {any} */ (globalThis).ReadingStatsStore = { recordProgress, getProgress: () => null };
     root = buildContent(6, 50);
     paras(root).slice(2).forEach(hide);
     const h = mount(root);
     /** @type {any} */ (window).__readClaimed = 'v1:test:other';
     vi.advanceTimersByTime(12000);
     h.unmount();
-    expect(recordProgress).toHaveBeenCalledWith('v1:test:item', 6, [0, 1], [50, 50, 50, 50, 50, 50]);
+    expect(recordProgress).toHaveBeenCalledWith('v1:test:item', 6, [0, 1], [50, 50, 50, 50, 50, 50], expect.any(Number));
   });
 
   /* 2026-12-27: the app opened again on a letter he had read, or Back to it from a note, and a few seconds there: its
@@ -310,7 +384,7 @@ describe('useReadTracker — frontier + pace plumbing', () => {
       paras(root).slice(2).forEach(hide);
       const end = root.appendChild(document.createElement('div'));
       end.className = 'reading-end';
-      const to = (/** @type {number} */ y) => { root.scrollTop = y; setRect(end, endsAt - y, 1); };
+      const to = (/** @type {number} */ y) => { root.scrollTop = y; setRect(end, endsAt - y, 1); setRect(paras(root)[0], 294 - y, 50); };   // the text begins under the page's head
       to(places[0]);
       const h = mount(root);
       for (const y of places) { to(y); vi.advanceTimersByTime(6000); }
@@ -325,15 +399,90 @@ describe('useReadTracker — frontier + pace plumbing', () => {
       expect(keeps(true, 700, 0)).toBe(false);
     });
 
-    it('gone back up to its first screen he reads it again, and it is', () => {
-      expect(keeps(true, 3900, 3200, 200)).toBe(true);
+    it('gone back up to its top he reads it again, and it is', () => {
+      expect(keeps(true, 3900, 3200, 40)).toBe(true);
     });
 
-    it('it is on a page not read before, one opened above its end, and one partly read once more', () => {
+    /* "Watch" begins 294 px down: gone up as far as its first line, and read half again, nothing was kept (2026-12-27). */
+    it('gone back up as far as its first line, too, but not where it only opens there', () => {
+      expect(keeps(true, 3900, 3200, 150)).toBe(true);
+      expect(keeps(true, 3900, 3200, 330)).toBe(false);
+      expect(keeps(true, 3900, 150)).toBe(false);        // Back to a note in its first lines
+      expect(keeps(true, 3900, 150, 250)).toBe(false);
+    });
+
+    it('nor on one that opens in its middle: Back from the chapter of a note, a link into it, the app opened again', () => {
+      expect(keeps(true, 3900, 1500)).toBe(false);
+      expect(keeps(true, 3900, 1500, 2300)).toBe(false);
+      expect(keeps(true, 1500, 400)).toBe(false);   // two screens long: its middle is on the first
+    });
+
+    it('it is on a page not read before, one opened at its top, and one partly read once more', () => {
       expect(keeps(false, 3900, 3200)).toBe(true);
+      expect(keeps(false, 3900, 1500)).toBe(true);
       expect(keeps(true, 3900, 0)).toBe(true);
       getProgress.mockReturnValue({ b: 6, c: [2, 3, 4], t: 1 });   // closed on its last screen in the middle of a second reading
       expect(keeps(true, 3900, 3200)).toBe(true);
+    });
+  });
+
+  describe('a letter read in more than one sitting', () => {
+    /** The store as far as the tracker uses it. */
+    const store = (rec) => {
+      const kept = { getProgress: vi.fn(() => rec), recordPaceSample: vi.fn(), recordProgress: vi.fn((_key, b, c, words, ms) => { rec = { b, c, tw: words.reduce((n, w) => n + w, 0), ms }; }) };
+      /** @type {any} */ (globalThis).ReadingStatsStore = kept;
+      return kept;
+    };
+    /** Open the page at blocks `from`..`to`, stay `ms`, leave. */
+    const sit = (from, to, ms) => {
+      paras(root).forEach((el, i) => (i >= from && i < to ? show(el) : hide(el)));
+      const h = mount(root);
+      vi.advanceTimersByTime(ms);
+      h.unmount();
+    };
+
+    it('counts as read when the rest of it is read another day', () => {
+      store(null);
+      root = buildContent(10, 100);
+      sit(0, 6, 61000);
+      expect(complete).not.toHaveBeenCalled();
+      sit(6, 9, 28000);                       // 300 words more: nine tenths, but not the time of 1,000 yet
+      expect(complete).not.toHaveBeenCalled();
+      sit(8, 10, 45000);
+      expect(complete).toHaveBeenCalledTimes(1);
+      expect(complete.mock.calls[0][0].words).toBe(1000);
+    });
+
+    it('a record made of whole blocks (kept until 2026-12-27) goes on counting', () => {
+      store({ b: 10, c: [0, 1, 2, 3, 4, 5], tw: 1000 });
+      root = buildContent(10, 100);
+      sit(6, 10, 102000);
+      expect(complete).toHaveBeenCalledTimes(1);
+    });
+
+    // Its record went on to "100% read" (the store keeps verses by their number), and it was never read.
+    it('a chapter begun in one translation and finished in another is read', () => {
+      const chapter = (/** @type {number} */ words) => {
+        root?.remove();
+        root = buildContent(0, 0);
+        for (let i = 1; i <= 10; i++) root.appendChild(makePara('bible:john:3:' + i, words));
+      };
+      store(null);
+      chapter(30);
+      sit(0, 6, 40000);
+      chapter(28);
+      sit(6, 10, 14000);
+      expect(complete).toHaveBeenCalledTimes(1);
+      expect(complete.mock.calls[0][0].words).toBe(280);
+    });
+
+    // Exodus 3 has 22 verses in every translation, and 24 pieces of 40 words in the KJV: "59% read" fell to 5% there.
+    it('a verse is one piece whatever its length: the chapter\'s record has as many in every translation', () => {
+      const kept = store(null);
+      root = buildContent(0, 0);
+      [30, 70, 90].forEach((words, i) => root.appendChild(makePara('bible:exodus:3:' + (i + 1), words)));
+      sit(0, 2, 30000);
+      expect(kept.recordProgress).toHaveBeenLastCalledWith('v1:test:item', 3, [0, 1], [30, 70, 90], expect.any(Number));
     });
   });
 
@@ -352,6 +501,30 @@ describe('useReadTracker — frontier + pace plumbing', () => {
     expect(s.words).toBe(90);
     expect(s.requiredMs).toBe(9000);
     expect(s.activeMs).toBeGreaterThan(25000);   // FINAL time, not the ~9s completion instant
+  });
+
+  /* A short entry is read, for the marks, as soon as its words could have been: 90 of them in nine seconds. "Time spent
+     reading" counted those nine, so five entries read in four minutes came to less than one (2026-12-27). */
+  it('the time spent reading is the time on the page, within what a slow reader needs, and of pages that count', () => {
+    /** Seconds counted of a visit; `counts`: Mark as read is on; `half`: its second half comes on the screen after that long. */
+    const spent = (/** @type {number} */ ms, counts = true, half = 0) => {
+      realStats._resetForTests({ forceLoaded: true });
+      /** @type {any} */ (globalThis).ReadingStatsStore = realStats;
+      window.__onReadingComplete = (/** @type {any} */ p) => { if (counts) realStats.recordCompletion({ key: 'v1:test:item', ...p }); };
+      root = buildContent(2, 45);
+      if (half) hide(paras(root)[1]);
+      const h = mount(root);
+      vi.advanceTimersByTime(half);
+      show(paras(root)[1]);
+      vi.advanceTimersByTime(ms - half);
+      h.unmount();
+      root.remove();
+      return Math.round(realStats.get().totalActiveMs / 1000);
+    };
+    expect(spent(41000)).toBe(40);            // the first second is the page settling
+    expect(spent(3600000)).toBe(84);          // left open: 90 words at 100 a minute, and half a minute
+    expect(spent(3600000, true, 3500000)).toBe(84);   // left open in the middle of it
+    expect(spent(41000, false)).toBe(0);      // Mark as read is off
   });
 
   it('NEVER moves the viewport — the saved scroll position owns resume (frontier jump retired)', () => {
@@ -399,6 +572,106 @@ describe('useReadTracker — frontier + pace plumbing', () => {
     mount(root);
     vi.advanceTimersByTime(60000);
     expect(complete).not.toHaveBeenCalled();
+  });
+});
+
+describe('useReadTracker — a page read in two goes (2026-12-27)', () => {
+  /* A visit ends with every look at another tab, every footnote followed, every time the phone lets the app go, and each
+     one began to count from nothing: a letter read to its end with a break in it was never read, and its contents page
+     went on saying "65% read". Held here to the store it keeps its record in. */
+  const KEY = 'v1:test:item';
+  const kept = () => (realStats.getProgress(KEY) || { c: [] }).c;
+  beforeEach(() => {
+    realStats._resetForTests({ forceLoaded: true });
+    /** @type {any} */ (globalThis).ReadingStatsStore = realStats;
+    root = buildContent(6, 50);            // 300 words: 30 s
+  });
+  /** One visit: the blocks that stand on the screen, and for how long (its first second counts for nothing).
+   *  @param {number[]} on @param {number} seconds */
+  const visit = (on, seconds) => {
+    paras(root).forEach((p, i) => (on.includes(i) ? show : hide)(p));
+    const h = mount(root);
+    vi.advanceTimersByTime(seconds * 1000 + 1000);
+    h.unmount();
+  };
+
+  it('is read once the rest of it is, and nothing is left to begin the next visit with', () => {
+    visit([0, 1, 2], 20);
+    expect(kept()).toEqual([0, 1, 2]);
+    visit([3, 4, 5], 6);                   // time for one paragraph more
+    expect(kept()).toEqual([0, 1, 2, 3]);
+    expect(complete).not.toHaveBeenCalled();
+    visit([3, 4, 5], 11);
+    expect(complete).toHaveBeenCalledTimes(1);
+    expect(complete.mock.calls[0][0]).toMatchObject({ words: 300, coverage: 1 });
+    expect(realStats.getProgress(KEY)).toBeNull();
+    visit([5], 60);                        // back on its last lines
+    expect(complete).toHaveBeenCalledTimes(1);
+  });
+
+  /* Half of Matthew 5, a study note opened at a verse, the other half later: the note was one block more, and the first half
+     was forgotten (both engines, 2026-12-27). word-count.js counts a chapter's notes no more than this does. */
+  it('a study note opened at a verse is no part of the chapter, and what was read before stays read', () => {
+    visit([0, 1, 2], 20);
+    const notes = document.createElement('div');
+    notes.className = 'inline-notes';
+    notes.appendChild(makePara('seg3-s0', 40));
+    root.insertBefore(notes, paras(root)[4]);
+    visit([3, 5, 6], 17);                  // the note stands off the screen
+    expect(complete).toHaveBeenCalledTimes(1);
+    expect(complete.mock.calls[0][0].words).toBe(300);
+  });
+
+  it('it says nothing of the pace, nobody knows how much of what was read before was read again; in one go it does', () => {
+    visit([0, 1, 2], 20);
+    visit([0, 1, 2, 3, 4, 5], 120);
+    expect(complete).toHaveBeenCalledTimes(1);
+    expect(realStats.get().wpmSamples).toHaveLength(0);
+    visit([0, 1, 2, 3, 4, 5], 120);
+    expect(realStats.get().wpmSamples).toEqual([{ w: 300, ms: 120000 }]);
+  });
+
+  /* Until 25 December all that stood on the screen was kept, however short the look: such a letter was marked as read eight
+     seconds after it was opened again (2026-12-27). */
+  it('a look an older version kept of it, all of it and no word of the time, is no reading; the time it gets from now on adds up', () => {
+    realStats.recordProgress(KEY, 6, [0, 1, 2, 3, 4, 5], [50, 50, 50, 50, 50, 50]);
+    visit([4, 5], 25);
+    expect(complete).not.toHaveBeenCalled();
+    visit([4, 5], 6);
+    expect(complete).toHaveBeenCalledTimes(1);
+  });
+
+  it('what a visit keeps of itself is not an earlier one: its time is counted once', () => {
+    visit([0, 1, 2, 3, 4, 5], 27);
+    expect(complete).not.toHaveBeenCalled();
+    expect(kept()).toEqual([0, 1, 2, 3, 4]);
+    expect(realStats.getProgress(KEY).ms).toBe(27000);
+  });
+
+  it('put away by the phone and never brought back, it has kept what was read', () => {
+    paras(root).slice(3).forEach(hide);
+    const h = mount(root);
+    vi.advanceTimersByTime(20000);
+    Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'hidden' });
+    document.dispatchEvent(new Event('visibilitychange'));
+    const had = realStats.getProgress(KEY);
+    delete /** @type {any} */ (document).visibilityState;
+    h.unmount();
+    expect(had).toMatchObject({ c: [0, 1, 2], ms: 19000 });
+  });
+
+  it('a record that comes after the page (a slow phone) still counts', () => {
+    visit([0, 1, 2], 20);
+    const late = realStats.getProgress(KEY);
+    realStats._resetForTests({ forceLoaded: true });
+    [0, 1, 2].forEach((i) => hide(paras(root)[i]));
+    [3, 4, 5].forEach((i) => show(paras(root)[i]));
+    const h = mount(root);
+    vi.advanceTimersByTime(4000);
+    realStats.recordProgress(KEY, late.b, late.c, [50, 50, 50, 50, 50, 50], late.ms);
+    vi.advanceTimersByTime(13000);
+    expect(complete).toHaveBeenCalledTimes(1);
+    h.unmount();
   });
 });
 

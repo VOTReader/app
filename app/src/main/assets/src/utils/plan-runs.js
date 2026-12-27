@@ -18,6 +18,7 @@ import { withNewLetters } from './plan-edit.js';
 import { supported as reminderSupported, syncPlanReminders, onReminderOpen } from './plan-reminder.js';
 import { openPlanNav, keptHere } from './plan-nav.js';
 import { showUndoToast } from './toast.js';
+import { useStoreVersion } from '../hooks/use-store-version.js';
 import { planHost, planStore, openReading } from './plan-mode.js';
 
 /** @typedef {import('../data/plan-engine.js').PlanRun} PlanRun */
@@ -42,13 +43,7 @@ export function useNow() {
 }
 
 /** The store's version: a component that reads plans renders again on every change. */
-export function usePlanVersion() {
-  const store = planStore();
-  return React.useSyncExternalStore(
-    React.useCallback((/** @type {() => void} */ cb) => (store && typeof store.subscribe === 'function' ? store.subscribe(cb) : () => {}), [store]),
-    () => (store && typeof store.getVersion === 'function' ? store.getVersion() : 0),
-  );
-}
+export const usePlanVersion = () => useStoreVersion(planStore());
 
 /** Every stored plan. @returns {PlanRun[]} */
 const all = () => { const s = planStore(); return s && typeof s.all === 'function' ? s.all() : []; };

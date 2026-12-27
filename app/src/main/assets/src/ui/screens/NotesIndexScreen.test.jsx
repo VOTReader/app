@@ -17,6 +17,7 @@ import * as ReactDOM from 'react-dom';
 import { NotesIndexScreen, noteText } from './NotesIndexScreen.jsx';
 import { NoteRow } from '../components/NoteRow.jsx';
 import { navHandoff } from '../../utils/nav-handoff.js';
+import { findInList } from '../../utils/list-find.js';
 import { noteSourceSegments } from '../../utils/note-source.js';
 import { _resetToasts } from '../../utils/toast.js';
 
@@ -51,6 +52,7 @@ function setupGlobals() {
     getVersion: () => 1,
     list: () => NBS,
     get: (id) => NBS.find(nb => nb.id === id) || null,
+    named: (name) => NBS.find(nb => nb.name.toLowerCase() === name.toLowerCase()) || null,
   };
   // The utility bar's title and menu, as the real bar draws them (title text, the menu button).
   window.ScreenLayout = ({ children, utility }) => (

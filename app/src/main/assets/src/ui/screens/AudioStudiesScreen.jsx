@@ -15,7 +15,8 @@
 
 import { EmptyState, ListGroup, ListRow, RowPlay } from '../components/UiParts.jsx';
 import { studyTitleParts } from '../../utils/study-titles.js';
-import { useStoreVersionByName, usePlayerShape } from '../../hooks/use-store-version.js';
+import { usePlayerShape } from '../../hooks/use-store-version.js';
+import { useLazyCorpus, useStudies } from '../../hooks/use-lazy-corpus.js';
 import { inReadingOrder, MATTHEW_STUDY, readingSections, studyUnit } from '../../utils/reading-order.js';
 import { STUDY_BIBLE_VOL } from '../../utils/audio-track.js';
 import { countOf } from '../../utils/download-tree.js';
@@ -88,27 +89,10 @@ export function AudioStudiesScreen({ onBack, backLabel = 'Back to Listen', onOpe
   usePlayerShape();
   // The recordings ride the lazy VOT corpus (the manifest) and the studies are
   // their own lazy file: warm both, and re-render as each lands.
-  React.useEffect(() => {
-    if (typeof window.__loadVotCorpus === 'function') void window.__loadVotCorpus();
-  }, []);
-  useStoreVersionByName('__votCorpus');
-  const [, setStudiesLanded] = React.useState(0);
-  // n6-09: loadBibleStudies resolves false when the fetch failed; say so, and
-  // let the reader try again (as StudiesHome does), not "Loading..." for good.
-  const [studiesFailed, setStudiesFailed] = React.useState(false);
-  const [attempt, setAttempt] = React.useState(0);
-  React.useEffect(() => {
-    let live = true;
-    const load = /** @type {any} */ (window).loadBibleStudies;
-    if (typeof load === 'function') {
-      Promise.resolve(load()).then((ok) => {
-        if (!live) return;
-        setStudiesFailed(ok === false);
-        setStudiesLanded((n) => n + 1);
-      }, () => { if (live) setStudiesFailed(true); });
-    }
-    return () => { live = false; };
-  }, [attempt]);
+  useLazyCorpus('vot');
+  // n6-09: where they did not load, say so, and let the reader try again
+  // (as StudiesHome does), not "Loading..." for good.
+  const { failed: studiesFailed, retry } = useStudies();
 
   const studies = studiesList();
   const heard = studies.filter((study) => studyRecordedCount(study) > 0);
@@ -153,7 +137,7 @@ export function AudioStudiesScreen({ onBack, backLabel = 'Back to Listen', onOpe
         {!studies.length ? (
           studiesFailed ? (
             <EmptyState icon="info" title="Couldn’t load the studies" text="They come with the app. Try again."
-              action={{ label: 'Try again', onClick: () => { setStudiesFailed(false); setAttempt((n) => n + 1); } }} />
+              action={{ label: 'Try again', onClick: retry }} />
           ) : <p className="listen-saved-note">Loading the studies…</p>
         ) : null}
       </div>

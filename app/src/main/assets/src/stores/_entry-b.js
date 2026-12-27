@@ -54,18 +54,9 @@ import { JournalIndexStore } from './journal-index-store.js';
 import { JournalStore, JournalNotebookStore } from './journal-store.js';
 
 // ── Components ──────────────────────────────────────────────────────────
-import { JrnExpandable } from '../components/ExpandableText.jsx';
-// The list behind Highlights, Notes, Bookmarks, Links and the Journal, and what a search over them finds: the screens are
-// in bundle-d and read both as globals (bundle-d's ceiling is frozen, and neither file imports anything d has).
-import { LongList } from '../ui/components/LongList.jsx';
-import { findInList, foundSpans, nearFound, typedWords } from '../utils/list-find.js';
-import { WrittenRefs } from '../ui/components/WrittenRefs.jsx';
-import { EntryDate } from '../ui/components/EntryDate.jsx';
 import { ErrorBoundary } from '../components/ErrorBoundary.jsx';
 import { HydrationGate } from '../components/HydrationGate.jsx';
-import { OriginalWords } from '../ui/components/OriginalWords.jsx';
 import { DataSafety } from '../utils/data-safety.js';
-import { OriginalText } from '../utils/original-words.js';
 import { announceLibraryChange, heldByOtherTab } from '../utils/other-tabs.js';
 
 // ── Platform bridge (W1.1) ──────────────────────────────────────────────
@@ -118,13 +109,9 @@ import { useTabTitleMemo } from '../hooks/use-tab-title-memo.js';
 import { useLazyBundles } from '../hooks/use-lazy-bundles.js';
 import { useSharedPassageLink } from '../hooks/use-shared-passage-link.js';
 import { useSharedSongsLink } from '../hooks/use-shared-songs-link.js';
-import { useStorageInfo } from '../hooks/use-storage-info.js';
-import { formatBytes } from '../utils/format-bytes.js';
 import { recoverNativeMemos } from '../utils/native-memo-recovery.js';
 import { StorageHealth } from '../utils/storage-health.js';
-import { measureUserData, recordUserDataSample } from '../utils/user-data-size.js';
 import { DiagnosticLog } from '../utils/diagnostic-log.js';
-import { validateStorePayload, validateImportEnvelope, validateMediaRecord, isNewerBackup } from '../utils/import-validators.js';
 import { marksWholeVerse } from '../utils/whole-verse.js';
 import { registerServiceWorker } from '../utils/sw-register.js';
 import { attachInstallCapture } from '../utils/install-offer.js';
@@ -163,8 +150,6 @@ Object.assign(window, {
   isStoreWriteFenced,
   // datasafe 10-05: the banner's Restore, Clear All and Import (bundle-d) reach it here.
   DataSafety,
-  // The Hebrew and Greek under a verse, for VerseSheet and the chapter page (bundle-d).
-  OriginalText, OriginalWords,
   // W8: Clear All and Import (bundle-d) tell the other open tabs, and an Import in a tab
   // whose library another tab changed is refused (utils/other-tabs.js).
   announceLibraryChange, heldByOtherTab,
@@ -194,8 +179,6 @@ Object.assign(window, {
   JournalIndexStore,
   JournalStore, JournalNotebookStore,
   // Components
-  JrnExpandable,
-  LongList, findInList, foundSpans, nearFound, typedWords, WrittenRefs, EntryDate,
   ErrorBoundary,
   HydrationGate,
   // Hooks
@@ -243,15 +226,11 @@ Object.assign(window, {
   useLazyBundles,
   useSharedPassageLink,
   useSharedSongsLink,
-  useStorageInfo,
-  formatBytes,
   // The recording sheet (bundle-d) asks for the same recovery the boot runs.
   recoverNativeMemos,
   StorageHealth,
-  measureUserData, recordUserDataSample,
   DiagnosticLog,
   marksWholeVerse,
-  validateStorePayload, validateImportEnvelope, validateMediaRecord, isNewerBackup,
   // Data
   JournalHelpers,
   COLLECTIONS, COL_BY_KEY, COL_BY_CARD, COL_BY_LETTER_SC, COL_BY_INDEX_SC,
@@ -277,21 +256,9 @@ announceUpdateIfAny();
 if (typeof window !== 'undefined' && !(PlatformBridge && PlatformBridge.isAndroid)) attachInstallCapture(window);
 
 // ── Memory-pressure trim signal (Android onTrimMemory → JS) ─────────────
-// MainActivity.onTrimMemory calls window.__onTrimMemory on a moderate+ memory-
-// pressure signal (background LRU states; BACKGROUND on Android 14+). The biggest in-heap wins live on the
-// JS side, not in the native WebView resource cache — so purge the regenerable
-// caches here: the journal media object-URL LRU, where each entry pins a decoded
-// blob in heap, AND the Garden decoded-image cache (gap-garden-viewer-and-image-
-// cache-4) — the app's single largest heap consumer (an Ultra-tier page is ~112
-// MB), previously untouched by this signal. Garden lives in bundle-d, a separate
-// esbuild entry from this bundle-b file, so it's reached via the window global
-// _entry-d.js already publishes rather than a direct import (a direct import
-// would bundle a SECOND copy of utils/garden.js with its own private cache
-// state — not the one GardenView actually populated). Both purges are safe by
-// construction (objectUrl re-creates from IDB on the next miss; a Garden page
-// re-decodes from the HTTP/native disk cache — a cache drop, not data loss, in
-// either case). Guarded so a purge error can never crash the app; a no-op on
-// web/PWA (nothing calls it there) and a no-op if bundle-d was never loaded.
+// Called by MainActivity on a moderate or stronger memory signal. What fills the heap can be made again: the journal's
+// object URLs (each keeps a blob) and the Garden's decoded pages (up to about 112 MB each). The Garden is bundle-d's, so
+// it is reached by its window name: an import here would clear a second, empty cache.
 window.__onTrimMemory = function() {
   try { JournalMediaStore.releaseObjectUrls(); } catch (_e) { /* best-effort */ }
   try { if (typeof gardenClearCache !== 'undefined') gardenClearCache(); } catch (_e) { /* best-effort */ }

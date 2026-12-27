@@ -18,19 +18,22 @@
    oldest first, the entry on screen last. */
 import { pickupBuzz } from '../../utils/press-drag.js';
 import { BarTextAction, BarMenu } from '../components/RootNav.jsx';
-import { UiIcon } from '../components/UiIcon.jsx';
+import { IconFrame, UiIcon } from '../components/UiIcon.jsx';
 import { ActionSheet } from '../components/SelectField.jsx';
+import { EntryDate } from '../components/EntryDate.jsx';
 import { NOTE_DRAFT_DELAY_MS } from '../../utils/note-draft.js';
 import { newHistory, recordEdit, stepEdit, placeOfStep, noteCutParts } from '../../utils/edit-history.js';
 import { MEMOS_RECOVERED_EVENT } from '../../utils/native-memo-recovery.js';
 import { takeInHand } from '../../utils/memo-draft.js';
 import { openJournalLinkPicker } from '../../utils/journal-link-picker.js';
 import { useJournalStudies } from '../../hooks/use-journal-studies.js';
+import { usePressOutside } from '../../hooks/use-press-outside.js';
 import { JournalPageSheet } from '../sheets/JournalPageSheet.jsx';
 import { unitOfKey } from '../components/PlayerWords.jsx';
 import { JRN_MARKS } from '../../stores/journal-mark-rekey.js';
 import { jrnRawCaret, jrnRenderInline } from './JournalViewerScreen.jsx';
 import { readJournalDrafts, storeJournalDrafts, clearJournalDraft } from '../../utils/journal-drafts.js';
+import { isQuotaError } from '../../utils/disk-full.js';
 
 /** The entry being written now: { eid, put(change of its blocks) }. A delete's Undo may come from an editor that has
  *  closed, over the same entry opened again. */
@@ -125,15 +128,21 @@ function _markJournalDraftDurableWhenSaved(eid, n) {
 }
 /** At start (AppShellOverlays), what the editor does when an entry is opened, for every draft whose words are not in
  *  the store: they go into their entry, and an entry begun while nothing could be stored (a full phone, 2026-12-23),
- *  which no list could show, is there again. One that was on disk and is gone was deleted: its draft is `durable`. */
+ *  which no list could show, is there again. One that was on disk and is gone was deleted: its draft is `durable`, or the
+ *  phone died before the disk had that, and the deletion is the later of the two. "Delete all my data" takes the journal's
+ *  record too, so the start after it, with no draft left, writes it down anew (data-safety.js takes the word away next). */
 export function restoreJournalDrafts() {
-  var drafts = readJournalDrafts();
-  Object.keys(drafts).forEach(function(id) { try {
+  var drafts = readJournalDrafts(), ids = Object.keys(drafts);
+  try { if (!ids.length && localStorage.getItem('vot-health-skip') === 'clear-all') JournalStore.allGone(); } catch (_e) { /* no storage */ }
+  ids.forEach(function(id) { try {
     if (!_journalStoreSettled()) return;
     var d = drafts[id], entry = JournalStore.get(id);
     if (d.durable || !d.n || !Array.isArray(d.blocks)) return;
+    // Nothing new over what was on the disk: whatever became of the entry since is the later word.
+    if (d.was && _journalSig(d) === _journalSig({ title: d.was.title, blocks: d.was.blocks, mood: d.mood })) { clearJournalDraft(id); return; }
     var words = _draftWords(id, d);
     if (_journalDraftRecoverable(d, entry)) JournalStore.update(id, words);
+    else if (!entry && JournalStore.deletedAt(id) >= d.ts) { clearJournalDraft(id); return; }
     else if (!entry && (d.title || _blocksHaveContent(d.blocks))) {
       JournalStore.add(Object.assign(words, { id: id, created: d.ts }));
       if (localStorage.getItem(JRN_NEW_ENTRY_STATS_KEY) === id) { localStorage.removeItem(JRN_NEW_ENTRY_STATS_KEY); JournalStatsStore.recordNewEntry(d.ts); }
@@ -438,21 +447,8 @@ export function JournalEditorScreen(props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- mount-only teardown: commitSave reads always-fresh refs (titleRef/blocksRef/entryIdRef), so the unmount flush is never stale; re-running per commitSave identity would re-bind every render for zero gain.
   }, []);
 
-  // Tap anywhere outside the ConfirmStrip fully cancels it. Capture phase
-  // so the gesture is seen even if a child stops propagation; taps inside
-  // .jrn-block-confirm (the strip itself) are ignored here. The opening
-  // tap has finished propagating by the time this effect attaches, so it
-  // never self-cancels.
-  useEffect(function() {
-    if (confirmDelIdx === null) return;
-    function onDocDown(e) {
-      var t = e.target;
-      if (t && t.closest && t.closest('.jrn-block-confirm')) return;
-      setConfirmDelIdx(null);
-    }
-    document.addEventListener('pointerdown', onDocDown, true);
-    return function() { document.removeEventListener('pointerdown', onDocDown, true); };
-  }, [confirmDelIdx]);
+  // Tap anywhere outside the ConfirmStrip fully cancels it.
+  usePressOutside(confirmDelIdx !== null, ['.jrn-block-confirm'], function() { setConfirmDelIdx(null); });
 
   var fileInputRef = useRef(null);
   // activeTextareaRef tracks { idx, el, caret } so insertion knows where to
@@ -469,6 +465,7 @@ export function JournalEditorScreen(props) {
   // onFileChosen / onRecordingSaved.
   var immediateSaveRef = useRef(false);
   var beatRef = useRef(0);             // the next draft of the words not saved yet (writeDown)
+  var draftRef = useRef('');           // the last one it wrote (its token)
   var behindRef = useRef(0);           // the save that comes though he writes on (saveNow)
   // New photos and recordings keep their `unlinked` marker until the entry that holds them is on disk (review 11-26).
   var pendingLinkRef = useRef(/** @type {Set<string>} */ (new Set()));
@@ -605,8 +602,9 @@ export function JournalEditorScreen(props) {
       noteCutParts(eid, _partsNotIn(blocksRef.current || [], cutPartsRef.current));
       // Words the disk holds need no draft. And where he has deleted or replaced everything in another tab, this one saves nothing any more
       // (utils/other-tabs.js): the draft of an entry that was only open here was never known to be on the disk, and the next start put it back.
-      var kept = keptRef.current;
-      if (kept && _journalSig(kept) === _journalSig({ title: titleRef.current, blocks: blocksRef.current, mood: moodRef.current })) return;
+      var kept = goneOnFrom(), last = _readJournalDraft(eid);
+      if (kept && _journalSig(kept) === _journalSig({ title: titleRef.current, blocks: blocksRef.current, mood: moodRef.current })
+        && (_journalStoreSettled() || !last || last.n !== draftRef.current)) return;   // a held tab's draft of words taken back since is written over
       var n = writeDown();
       if (n) _markJournalDraftDurableWhenSaved(eid, n);
     }
@@ -681,10 +679,18 @@ export function JournalEditorScreen(props) {
     keepSeen();
   }
 
+  /** What the words on the page go on from, when that is known to be on the disk. A tab another one's restore holds saves
+   *  nothing and takes nothing in: there it is what its store last read from the disk, or wrote there, and no words at all
+   *  for an entry the disk never had. */
+  function goneOnFrom() {
+    var base = /** @type {any} */ (JournalStore)._base;
+    if (!base || _journalStoreSettled()) return keptRef.current === seenRef.current ? keptRef.current : null;
+    return (base.list || []).find(function(e) { return e.id === entryIdRef.current; }) || keptRef.current || { title: '', blocks: [] };
+  }
   /** The words on the page into this entry's draft, now. @returns {string} its token */
   function writeDown() {
     clearTimeout(beatRef.current); beatRef.current = 0;
-    return _writeJournalDraft(entryIdRef.current, titleRef.current, blocksRef.current, moodRef.current, keptRef.current === seenRef.current ? seenRef.current : null);
+    return (draftRef.current = _writeJournalDraft(entryIdRef.current, titleRef.current, blocksRef.current, moodRef.current, goneOnFrom()));
   }
 
   function commitSave() {
@@ -1388,8 +1394,7 @@ export function JournalEditorScreen(props) {
       // Wave-0: only QUOTA-shaped failures belong to StorageHealth — this
       // catch also covers decode/resize failures, and reporting those flipped
       // the app to READONLY with the misleading "storage may be full" toast.
-      var quota = !!(err && (err.name === 'QuotaExceededError' || /quota/i.test(String(err.message || err))));
-      if (quota && typeof StorageHealth !== 'undefined') StorageHealth.onWriteFailure(err);
+      if (isQuotaError(err) && typeof StorageHealth !== 'undefined') StorageHealth.onWriteFailure(err);
       // Wave-0: was showToast('…') — a bare string; showToast requires opts.id
       // and the call silently no-oped, so the user saw nothing at all.
       showToast({ id: 'vot-toast-journal-image-save', className: 'vot-toast', text: 'Couldn’t save that photo. Try again.', ariaLive: 'assertive' });
@@ -1609,10 +1614,10 @@ export function JournalEditorScreen(props) {
         title="Delete this part"
         aria-label="Delete this part"
       >
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+        <IconFrame w="2" cap>
           <line x1="18" y1="6" x2="6" y2="18" />
           <line x1="6" y1="6" x2="18" y2="18" />
-        </svg>
+        </IconFrame>
       </button>
     );
   }
@@ -1657,11 +1662,11 @@ export function JournalEditorScreen(props) {
         aria-label="Drag to reorder"
         aria-keyshortcuts="ArrowUp ArrowDown"
       >
-        <svg viewBox="0 0 24 24" fill="currentColor" stroke="none">
+        <IconFrame solid stroke="none">
           <circle cx="9" cy="6" r="1.7" /><circle cx="15" cy="6" r="1.7" />
           <circle cx="9" cy="12" r="1.7" /><circle cx="15" cy="12" r="1.7" />
           <circle cx="9" cy="18" r="1.7" /><circle cx="15" cy="18" r="1.7" />
-        </svg>
+        </IconFrame>
       </button>
     );
   }

@@ -147,15 +147,21 @@ export function parseRefRange(ref) {
 }
 
 /**
+ * The words after each of the first n markers, up to the next one.
+ * @param {string} text @param {{ vNum: number, start: number, markerEnd: number }[]} markers @param {number} n
+ */
+function _cutAt(text, markers, n) {
+  return markers.slice(0, n).map((m, i) => (
+    { vNum: m.vNum, text: text.slice(m.markerEnd, i + 1 < n ? markers[i + 1].start : text.length).trim() }));
+}
+
+/**
  * Split a verse-text block into per-verse segments from its EXPLICIT markers:
  *   - Strategy 0: explicit "N. text" markers (accept the longest valid prefix)
  *   - Strategy 0b: Unicode superscript markers (e.g. "²when ³if")
  * Returns null when the ref has no parsable range OR the range has only one
  * verse. A multi-verse value with NO markers returns a single-element fallback
- * tagged with the start verse — degraded only: all footnote data is required to
- * carry markers (validateFootnoteMarkers in tools/validate-schemas.js gates it),
- * so the old marker-less guessing heuristics (sentence-split / genealogy-comma)
- * are deleted.
+ * tagged with the start verse (see the end of the function).
  *
  * @param {string} text
  * @param {string} ref
@@ -209,14 +215,7 @@ export function splitIntoVerses(text, ref) {
     prefixLen++;
   }
   if (prefixLen > 0) {
-    const segments = [];
-    for (let i = 0; i < prefixLen; i++) {
-      const textStart = markers[i].markerEnd;
-      const textEnd = i + 1 < prefixLen ? markers[i + 1].start : text.length;
-      const verseText = text.slice(textStart, textEnd).trim();
-      segments.push({ vNum: markers[i].vNum, text: verseText });
-    }
-    return segments;
+    return _cutAt(text, markers, prefixLen);
   }
 
   // Strategy 0b — Unicode superscript verse numbers (e.g. "text ²when ³if ⁴then").
@@ -245,25 +244,15 @@ export function splitIntoVerses(text, ref) {
     for (let i = 0; i < count; i++) {
       if (superMarkers[i].vNum !== verseNums[i]) {superExact = false;break;}
     }
-    if (superExact) {
-      const segs = [];
-      for (let i = 0; i < count; i++) {
-        const tStart = superMarkers[i].markerEnd;
-        const tEnd = i + 1 < count ? superMarkers[i + 1].start : text.length;
-        segs.push({ vNum: superMarkers[i].vNum, text: text.slice(tStart, tEnd).trim() });
-      }
-      return segs;
-    }
+    if (superExact) return _cutAt(text, superMarkers, count);
   }
 
   // No explicit markers found. Footnote scripture values are REQUIRED to carry
   // verse markers ("N. " decimals or Unicode superscripts) — enforced by the
   // validateFootnoteMarkers gate in tools/validate-schemas.js, so a marker-less
-  // multi-verse value can't ship. If one ever slips through, degrade gracefully
-  // by labeling the whole block with its start verse rather than GUESSING at
-  // boundaries. (The old sentence-split + genealogy-comma heuristics + their
-  // chunk-distribution were deleted — that guessing produced the white /
-  // duplicated / mis-numbered footnote renders the data normalization replaced.)
+  // multi-verse value can't ship. If one ever slips through, label the whole block
+  // with its start verse rather than GUESSING at boundaries: guessing produced
+  // white, duplicated and mis-numbered footnotes.
   return [{ vNum: range.start, text }];
 }
 
@@ -289,12 +278,6 @@ function _splitChapterRun(text) {
   let runLen = 1;
   while (runLen < markers.length && markers[runLen].vNum === markers[runLen - 1].vNum + 1) runLen++;
   if (runLen < 2) return null;
-  const segs = [];
-  for (let i = 0; i < runLen; i++) {
-    const tStart = markers[i].markerEnd;
-    const tEnd = i + 1 < runLen ? markers[i + 1].start : s.length;
-    segs.push({ vNum: markers[i].vNum, text: s.slice(tStart, tEnd).trim() });
-  }
-  return segs;
+  return _cutAt(s, markers, runLen);
 }
 

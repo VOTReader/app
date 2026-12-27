@@ -25,7 +25,7 @@ import { byHand } from './device-word.js';
  * @typedef {{ selector: string, text?: string, words?: string }} TourPart
  * @typedef {{ id: string, go: 'home' | 'letter', parts: TourPart[], title: string, text?: string, mark?: boolean }} TourStep
  *   mark: the ringed line wears a highlight's color while the stop shows (TourOverlay; nothing is saved)
- * @typedef {{ id: string, group: string, go: string, parts: TourPart[], title: string, text: string, mark?: boolean, needs?: 'search' | 'continue', meta?: string }} TourTask
+ * @typedef {{ id: string, group: string, go: string, parts: TourPart[], title: string, text: string, mark?: boolean, needs?: 'search' | 'continue' | 'bookmark', meta?: string }} TourTask
  *   title: the row in the list and the card's heading; needs: what may be switched off, or not there yet; meta: a line under the row
  */
 
@@ -90,7 +90,7 @@ export const TOUR_TASKS = Object.freeze([
     title: 'Find a word or a verse', text: 'Tap here, then type a word, or a verse like John 3:16.' },
   { id: 'translation', group: 'Reading', go: 'scriptures', parts: [{ selector: '.rd-trans-pill' }],
     title: 'Read in another translation', text: 'Tap here, then tap the one you want.' },
-  { id: 'bookmark', group: 'Reading', go: 'letter', parts: [{ selector: '.nav-bookmark-btn' }],
+  { id: 'bookmark', group: 'Reading', go: 'letter', needs: 'bookmark', parts: [{ selector: '.nav-bookmark-btn' }],
     title: 'Bookmark a page', text: 'Tap the ribbon. You find the page again in Yours, under Bookmarks.' },
   { id: 'plan', group: 'Reading', go: 'yours', parts: [{ selector: '.root-screen .ui-row, .root-screen .ui-door', text: 'Reading plans' }],
     title: 'Read a little each day', text: 'Tap here and choose a plan. It shows what to read each day.' },

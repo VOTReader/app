@@ -53,10 +53,10 @@ export function _localStamp(d) {
 function _underImportLock(names, opts, onCopy, apply) {
   let copyFailed = false;
   const g = /** @type {any} */ (globalThis);
-  const lock = typeof g.withImportLock === 'function' ? g.withImportLock : (/** @type {() => Promise<any>} */ op) => op();
+  const lock = typeof withImportLock === 'function' ? withImportLock : (/** @type {() => Promise<any>} */ op) => op();
   const result = lock(async () => {
     let rec;
-    try { rec = await beginRestoreUndo(names, { idb: g.IDBAdapter, mediaStore: g.JournalMediaStore }, Date.now(), opts); }
+    try { rec = await beginRestoreUndo(names, { idb: g.IDBAdapter, mediaStore: g.JournalMediaStore, join: g.DataSafety && g.DataSafety.mergeForRestore }, Date.now(), opts); }
     catch (e) { copyFailed = true; throw e; }
     onCopy(rec);
     let out;
@@ -346,8 +346,7 @@ export function createBackupFlow(ctx) {
   // offer overwrite whatever the export was telling the reader.
   const _ESCAPE_TOAST_ID = 'vot-toast-export-escape';
   // W10: a backup from a newer build was called "not a VOTReader backup", which
-  // tells a reader holding a good backup to throw it away. isNewerBackup is a
-  // bundle-b global (utils/import-validators.js).
+  // tells a reader holding a good backup to throw it away.
   const _envelopeRefusal = (parsed) => ((typeof isNewerBackup === 'function' && isNewerBackup(parsed))
     ? 'This backup was made by a newer version of VOTReader. Update the app, then try again.'
     : NOT_BACKUP_TEXT);
@@ -900,9 +899,9 @@ export function createBackupFlow(ctx) {
       }
       /** @param {boolean} failed @param {Record<string, any>} [extra] */
       const _leaveResult = (failed, extra) => {
-        try {
-          localStorage.setItem(MERGE_RESULT_KEY, JSON.stringify({ kind: 'replace', token: undoToken, at: Date.now(), failed: !!failed, was: wasKinds, ...(extra || {}) }));
-        } catch (_e) { /* no sheet: the restore stands */ }
+        const note = { kind: 'replace', token: undoToken, at: Date.now(), failed: !!failed, was: wasKinds, ...(extra || {}) };
+        try { localStorage.setItem(MERGE_RESULT_KEY, JSON.stringify(note)); } catch (_e) { /* no sheet: the restore stands */ }
+        if (!failed) void endRestoreUndo(undoToken, 'landed', note).catch(() => { /* the note alone */ });
       };
 
       let kept = false;
@@ -1160,11 +1159,9 @@ export function createBackupFlow(ctx) {
       try {
         if (!restoreMarker || localStorage.getItem(RESTORE_INFLIGHT_KEY) === restoreMarker.token) localStorage.removeItem(RESTORE_INFLIGHT_KEY);
       } catch (_e) { /* best-effort */ }
-      try {
-        localStorage.setItem(MERGE_RESULT_KEY, JSON.stringify({
-          token: undoToken, at: Date.now(), counts: res.counts, newMedia: Math.max(0, newMedia.length - mediaFailed), missingMedia: res.missingMedia.length, problems,
-        }));
-      } catch (_e) { /* no sheet: the merge still landed */ }
+      const note = { token: undoToken, at: Date.now(), counts: res.counts, newMedia: Math.max(0, newMedia.length - mediaFailed), missingMedia: res.missingMedia.length, problems };
+      try { localStorage.setItem(MERGE_RESULT_KEY, JSON.stringify(note)); } catch (_e) { /* no sheet: the merge still landed */ }
+      void endRestoreUndo(undoToken, 'landed', note).catch(() => { /* the note alone */ });
       _showToast('Backup added. Reloading…', 0);
       _scheduleBackupReload(600);
     };

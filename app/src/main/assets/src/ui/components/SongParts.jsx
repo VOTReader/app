@@ -23,8 +23,9 @@ import { useSongVote } from './SongVoteParts.jsx';
 import { SongVotes } from '../../utils/song-votes.js';
 import { queueMenuItems } from './queue-menu.js';
 import { ActionSheet } from './SelectField.jsx';
-import { UiIcon } from './UiIcon.jsx';
+import { IconFrame, UiIcon } from './UiIcon.jsx';
 import { useStoreVersion } from '../../hooks/use-store-version.js';
+import { collectionOf, lettersOfKey } from '../../utils/collection-pages.js';
 
 /**
  * A length in seconds as the pictures print it: 4:12 (1:02:05 past an hour).
@@ -80,11 +81,7 @@ export function songLetterOf(item, take) {
   if (at < 1) return null;
   const volKey = src.id.slice(0, at);
   const id = src.id.slice(at + 1);
-  const reg = /** @type {any} */ (globalThis).COL_BY_KEY;
-  const col = reg && typeof reg.get === 'function' ? reg.get(volKey) : null;
-  const arrFn = /** @type {any} */ (globalThis).colLetterArr;
-  const letters = col && typeof arrFn === 'function' ? arrFn(col) : [];
-  const letter = Array.isArray(letters) ? letters.find((l) => l && l.id === id) : null;
+  const col = collectionOf(volKey), letter = (lettersOfKey(volKey) || []).find((l) => l && l.id === id);
   if (take) take(letter);
   return { key: src.id, title: (letter && letter.title) || '', colLabel: (col && col.label) || '' };
 }
@@ -92,10 +89,10 @@ export function songLetterOf(item, take) {
 /**
  * A song's cover: the publisher's square thumb, over a ♪ tile that shows while
  * it loads, when it fails, and offline. Decorative (the row names the song).
- * @param {{ song: any, large?: boolean, className?: string }} props
+ * @param {{ song: any, className?: string }} props
  */
-export function SongCover({ song, large = false, className = '' }) {
-  const url = song ? songThumbUrl(song, large ? 512 : 256) : '';
+export function SongCover({ song, className = '' }) {
+  const url = song ? songThumbUrl(song, 256) : '';
   const [failed, setFailed] = React.useState('');
   return (
     <span className={'song-cover' + (className ? ' ' + className : '')} aria-hidden="true">
@@ -145,9 +142,9 @@ export function songwriterOf(track) {
  * star, not a menu line (listen item 3).
  * `by`: the songwriter whose page it opens over: that page is not offered again. `save`: Saved is a line of its own (a
  * list's rows wear no star).
- * @param {{ song: any, title: string, by?: string, line?: string, save?: boolean, onClose: () => void }} props
+ * @param {{ song: any, title: string, by?: string, save?: boolean, onClose: () => void }} props
  */
-export function SongMenuSheet({ song, title, by = '', line = '', save = false, onClose }) {
+export function SongMenuSheet({ song, title, by = '', save = false, onClose }) {
   const id = String(song.id);
   useStoreVersion(SongKeep);
   // With no signal a song that is not on the phone cannot play: it is not lined up either (its row's play is off).
@@ -158,14 +155,12 @@ export function SongMenuSheet({ song, title, by = '', line = '', save = false, o
   const writer = song.cr !== by && SongCatalog.songMakers().some((m) => m.name === song.cr && m.n > 1) ? song.cr : '';
   // The song's collection, not the row's line (a style list's row names its maker): "Letters from Timothy · 2:53".
   // Its shelf by its sorted basis; a song not sorted yet names none (hub 11-28).
-  const sub = [SongCatalog.songShelfLabel(song) || (song.bs === 'unsorted' ? '' : line), songClock(song.d)].filter(Boolean).join(' · ');
+  const sub = [SongCatalog.songShelfLabel(song), songClock(song.d)].filter(Boolean).join(' · ');
   const library = save ? audioLibraryStore() : null;
   const saved = !!library && library.isSongSaved(id);
   const actions = [
     ...(library ? [{ id: 'save', icon: saved ? 'x' : 'star', label: saved ? 'Remove from Saved' : 'Save', onSelect: () => { library.toggleSongSaved(id); } }] : []),
-    ...(canPlay ? queueMenuItems({ tracks: [songTrack(song)], name: title }) : []).map((m) => ({
-      id: m.id, icon: m.id === 'next' ? 'next' : 'plus', label: m.id === 'queue' ? 'Add to Up next' : m.text, onSelect: m.onSelect,
-    })),
+    ...(canPlay ? queueMenuItems({ tracks: [songTrack(song)], name: title }) : []),
     ...(letter && typeof window.__openAudioText === 'function'
       ? [{ id: 'letter', icon: 'book', label: 'Open the letter', sub: letter.title, onSelect: () => window.__openAudioText({ key: letter.key, title: letter.title }) }] : []),
     ...(writer && typeof window.__openSongs === 'function'
@@ -189,24 +184,21 @@ export function SongMenuSheet({ song, title, by = '', line = '', save = false, o
   );
 }
 
-/** @type {import('react').SVGProps<SVGSVGElement>} */
-const ICON = { viewBox: '0 0 24 24', 'aria-hidden': true, fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round', strokeLinejoin: 'round' };
-
 export function ShuffleIcon() {
-  return <svg {...ICON}><path d="M3.5 7h3.2c2.2 0 3.6 1 4.9 3l1.8 3c1.2 2 2.7 3 4.9 3h2.2M3.5 17h3.2c1.6 0 2.8-.5 3.8-1.6M14 8.6c1-1.1 2.2-1.6 3.8-1.6h2.7" /><path d="M18 4.5l2.5 2.5L18 9.5M18 14.5l2.5 2.5-2.5 2.5" /></svg>;
+  return <IconFrame w="1.8" round><path d="M3.5 7h3.2c2.2 0 3.6 1 4.9 3l1.8 3c1.2 2 2.7 3 4.9 3h2.2M3.5 17h3.2c1.6 0 2.8-.5 3.8-1.6M14 8.6c1-1.1 2.2-1.6 3.8-1.6h2.7" /><path d="M18 4.5l2.5 2.5L18 9.5M18 14.5l2.5 2.5-2.5 2.5" /></IconFrame>;
 }
 
 /** @param {{ one?: boolean }} props */
 export function RepeatIcon({ one = false }) {
-  return <svg {...ICON}><path d="M5 11V9.5A2.5 2.5 0 0 1 7.5 7H19M16.5 4.5L19 7l-2.5 2.5M19 13v1.5a2.5 2.5 0 0 1-2.5 2.5H5M7.5 19.5L5 17l2.5-2.5" />{one ? <path d="M11.3 10.8l1.2-.8v4" strokeWidth="1.6" /> : null}</svg>;
+  return <IconFrame w="1.8" round><path d="M5 11V9.5A2.5 2.5 0 0 1 7.5 7H19M16.5 4.5L19 7l-2.5 2.5M19 13v1.5a2.5 2.5 0 0 1-2.5 2.5H5M7.5 19.5L5 17l2.5-2.5" />{one ? <path d="M11.3 10.8l1.2-.8v4" strokeWidth="1.6" /> : null}</IconFrame>;
 }
 
 export function NextIcon() {
-  return <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M6 5.2v13.6L15.6 12 6 5.2z" /><path d="M16.4 5.2h2.2v13.6h-2.2z" /></svg>;
+  return <IconFrame solid><path d="M6 5.2v13.6L15.6 12 6 5.2z" /><path d="M16.4 5.2h2.2v13.6h-2.2z" /></IconFrame>;
 }
 
 export function PrevIcon() {
-  return <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M18 5.2v13.6L8.4 12 18 5.2z" /><path d="M5.4 5.2h2.2v13.6H5.4z" /></svg>;
+  return <IconFrame solid><path d="M18 5.2v13.6L8.4 12 18 5.2z" /><path d="M5.4 5.2h2.2v13.6H5.4z" /></IconFrame>;
 }
 
 /* ── lyrics (catalog-schema.md: lyrics/<id>.json, only when lyr > 0) ─────── */

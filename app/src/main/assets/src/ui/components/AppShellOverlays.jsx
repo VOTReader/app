@@ -44,7 +44,7 @@ export function AppShellOverlays({
     // overlay also took the storage warning away until a restart.
     <ErrorBoundary fallback={null} resetKey={screen}>
     <>
-      <StorageHealthBanner onNavigateSettings={() => toSettingsRef.current()} />
+      <StorageHealthBanner />
       <Safari7DayModal />
       <IosPwaWelcomeCard onBringOver={() => openYourData()} />
       {/* The install popup comes up by itself on Home when the browser can install the app (Corbin 2026-11-20). */}

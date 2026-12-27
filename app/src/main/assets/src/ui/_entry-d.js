@@ -22,7 +22,7 @@ import { describeTab, tabContentKey, tabLabel } from '../utils/tabs.js';
 import { lastPlace, withPlacesOf } from '../utils/tab-places.js';
 import { createPressDrag } from '../utils/press-drag.js';
 import {
-  searchNavIndex, navItemToEndpoint, buildSourceEndpoint,
+  navItemToEndpoint, buildSourceEndpoint,
   contentDocToNavItem, buildNavTree,
 } from '../utils/nav-index.js';
 import { noteSourceLabel, noteSourceNav, noteSourceSegments } from '../utils/note-source.js';
@@ -35,6 +35,11 @@ import { segmentsDomText } from '../utils/segment-dom-text.js';
 import { formatBDomText, formatBOffsetMap } from '../utils/format-b-dom-text.js';
 import { srchGroupKey, srchSortCanonical, SRCH_CANONICAL_BOOK_INDEX } from '../utils/search.js';
 import { applyImportPayload, buildV3Manifest, applyV3, formatImportSpaceWarning, withBackupLock, withImportLock } from '../utils/backup.js';
+import { validateStorePayload, validateImportEnvelope, validateMediaRecord, isNewerBackup } from '../utils/import-validators.js';
+// What the page of the reader's data measures; Settings reads it as globals.
+import { useStorageInfo } from '../hooks/use-storage-info.js';
+import { measureUserData, recordUserDataSample } from '../utils/user-data-size.js';
+import { formatBytes } from '../utils/format-bytes.js';
 import { countTextWords, countItemWords, readingMinutes } from '../utils/word-count.js';
 import { writeContainer, readContainer, isContainerMagic } from '../utils/backup-container.js';
 import { runV3AndroidExport, classifyV3ImportBegin, v3AndroidImportEntries } from '../utils/backup-android.js';
@@ -169,12 +174,9 @@ import { HistoryScreen } from './screens/HistoryScreen.jsx';
 import { NotesIndexScreen } from './screens/NotesIndexScreen.jsx';
 import { LinksScreen } from './screens/LinksScreen.jsx';
 import { HighlightsScreen } from './screens/HighlightsScreen.jsx';
-// The wildcard imports carry each journal screen's private helpers (JournalCardMenu,
-// jrnRenderInline, JournalBlockView, the image and audio blocks, jrnPinIcon), which the
-// other two screens reach by bare name.
-import * as JournalHub from './screens/JournalHubScreen.jsx';
-import * as JournalViewer from './screens/JournalViewerScreen.jsx';
-import * as JournalEditor from './screens/JournalEditorScreen.jsx';
+import { JournalHubScreen } from './screens/JournalHubScreen.jsx';
+import { JournalViewerScreen, JournalBlockView, JournalImageBlock, JournalAudioBlock } from './screens/JournalViewerScreen.jsx';
+import { JournalEditorScreen } from './screens/JournalEditorScreen.jsx';
 import { JournalInsertSheet } from './sheets/JournalInsertSheet.jsx';
 import { JournalRecordingSheet } from './sheets/JournalRecordingSheet.jsx';
 import { StudiesHome } from './screens/StudiesHome.jsx';
@@ -198,6 +200,7 @@ import { AudioSongsScreen, songsFrameTitle } from './screens/AudioSongsScreen.js
 // bundle-d because that's where its dominant consumers (screens/sheets/
 // components) already live — adds no new bundle, no new script tag.
 import { placeInMended } from '../utils/verse-was.js';
+import * as twinLetters from '../utils/twin-letters.js';
 import { App } from '../app.jsx';
 
 // The search's substitution lexicon (search200 B7, engine.js): fetched beside the index on its first build,
@@ -218,13 +221,15 @@ const loadTranslation = (/** @type {string} */ code) => { wantLines(code); retur
 Object.assign(window, {
   // A mark on a verse whose words were mended, for the engine (bundle-c), which draws nothing before App does.
   placeInMended,
+  // A letter's marks and links kept under its other name, for the engine too.
+  twinLetters,
   // Utilities
   relativeDate, onIdle, normalizeExcerptDisplay,
   GARDEN_TOTAL, GARDEN_TIERS, GARDEN_DEFAULT_TIER, gardenImageCache, gardenCrawled,
   gardenUrl, gardenCacheKey, gardenPreload, gardenIsCached, gardenTierLimits, gardenClearCache,
   describeTab, tabContentKey, tabLabel, lastPlace, withPlacesOf,
   createPressDrag,
-  searchNavIndex, navItemToEndpoint, buildSourceEndpoint,
+  navItemToEndpoint, buildSourceEndpoint,
   contentDocToNavItem, buildNavTree,
   _bookTitle, noteSourceLabel, noteSourceNav, noteSourceSegments,
   READ_VERSION_ID, buildProgressGroups,
@@ -236,6 +241,8 @@ Object.assign(window, {
   srchGroupKey, srchSortCanonical,
   SRCH_CANONICAL_BOOK_INDEX,
   applyImportPayload, buildV3Manifest, applyV3, formatImportSpaceWarning, withBackupLock, withImportLock,
+  validateStorePayload, validateImportEnvelope, validateMediaRecord, isNewerBackup,
+  useStorageInfo, measureUserData, recordUserDataSample, formatBytes,
   countTextWords, countItemWords, readingMinutes,
   writeContainer, readContainer, isContainerMagic,
   runV3AndroidExport, classifyV3ImportBegin, v3AndroidImportEntries,
@@ -300,6 +307,8 @@ Object.assign(window, {
   NotesIndexScreen,
   LinksScreen,
   HighlightsScreen,
+  // The journal's screens, and the parts of an entry two of them draw
+  JournalHubScreen, JournalViewerScreen, JournalBlockView, JournalImageBlock, JournalAudioBlock, JournalEditorScreen,
   JournalInsertSheet, JournalRecordingSheet,
   StudiesHome, BibleStudyIndex, BibleStudyChapterView, MatthewChapterView,
   AudioLibraryScreen, AudioVolumesScreen, AudioCollectionScreen, AudioSavedScreen, AudioStudiesScreen, AudioBibleScreen, AudioOfflineScreen, AudioSongsScreen,
@@ -314,7 +323,3 @@ Mailbox.start();
 moveIntroductionMarks();
 // Photos and voice notes that a restore broke in Safari before 2026-12-26.
 startMediaHeal();
-
-// The three journal screens, spread whole: the wildcard keeps every export,
-// including the internal helpers the other two screens reach by bare name.
-Object.assign(window, JournalHub, JournalViewer, JournalEditor);

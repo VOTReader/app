@@ -79,4 +79,12 @@ describe('what comes after a day of a plan', () => {
     expect(container.querySelector('h1').textContent).toBe('The end of day 2');
     expect(last.filter((k) => k in ReadingPlanStore.get(run.id).ticks)).toEqual([]);
   });
+
+  it('the day whose reading ended the plan says so, the last day read before it; an older day does not', () => {
+    const run = john([...Array.from({ length: 19 }, (_, d) => [d, 20]), [20, 21], [19, 22]]);
+    expect([run.status, run.finished]).toEqual(['finished', '2026-12-22']);
+    ReadingPlanStore.replaceAll([run]);
+    const said = (day) => { const { container, unmount } = render(<PlanDayPage place={{ kind: 'plan-end', runId: run.id, day }} active />), t = container.querySelector('h1').textContent; unmount(); return t; };
+    expect([said(19), said(20), said(4)]).toEqual(['You finished it', 'You finished it', 'Day 5 is done']);
+  });
 });

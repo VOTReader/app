@@ -19,6 +19,7 @@ import { resolve, dirname } from 'node:path';
 import { decodeGraph } from './decode.js';
 import { nearbyThreads, threadsTouching, threadsKept, chapterRange } from './pick.js';
 import { windowCorpus, endpointFor, letterKeyOf } from './vot-citations.js';
+import { rowOf } from './ref-parse.js';
 import * as pm from './panel-model.js';
 import { translateVerse } from '../../data/translations.js';
 import * as ds from './describe.js';
@@ -296,6 +297,32 @@ describe('a corpus thread opens its letter AT the citing paragraph (B4, item 15)
   });
 });
 
+/* 1,101 of My Web's 2,710 threads go to a passage of several verses, and each was named, read and opened by its first
+   verse alone: Matthew 5:23 over a letter that "cites Matthew 5:23-24". */
+describe("one of Timothy's notes on My Web goes to the whole passage its letter cites", () => {
+  const note = (/** @type {any} */ e) => ds.describeFound({ kind: 'underlay', index: 0 }, { g, density: 'famous', personal: {
+    underlay: { records: [e], versePos: [e.v], votPos: [0] }, votRail: { nodes: [{ title: e.title }], segments: [], total: 1 } } });
+  it('its name, its words, the reader and the way to it', () => {
+    const e = g.votEdges.find((/** @type {any} */ x) => x.v === vid('matthew-plain', 5, 23) && x.at[0].ve === x.v + 1);
+    const d = note(e), { ends: [end], cited } = pm.myThreadModel(g, d, { corpus });
+    expect([ds.connectionTitle(d), d.source.label]).toEqual(['Matthew 5:23-24 ↔ ' + e.title, 'Matthew 5:23-24']);
+    expect(end).toMatchObject({ verse: e.v, verseEnd: e.v + 1, ref: { label: 'Matthew 5:23-24' }, endpoint: { verse: 23, verseEnd: 24 } });
+    expect(end.text).toBe('23 TEXT matthew-plain 5:23 24 TEXT matthew-plain 5:24');
+    expect(cited[0]).toMatchObject({ letterKey: letterKeyOf(e), cites: 'Matthew 5:23-24' });
+  });
+  // the Holy Days hold letters of the Volumes, and the verse's places name such a letter by its Volume
+  it('and to its letter first, also where the thread goes to that letter among the Holy Days', () => {
+    for (const [book, ch, v] of /** @type {[string, number, number][]} */ ([['isaiah', 58, 13], ['matthew-plain', 16, 6], ['romans', 6, 23]])) {
+      const e = g.votEdges.find((/** @type {any} */ x) => x.v === vid(book, ch, v) && letterKeyOf(x).startsWith('holydays/'));
+      expect(pm.myThreadModel(g, note(e), { corpus }).cited[0].title).toBe(e.title);
+    }
+  });
+  it('of one verse, that verse', () => {
+    const e = g.votEdges.find((/** @type {any} */ x) => x.v === JOHN_3_16 && !(x.at[0].ve > x.v));
+    expect(pm.myThreadModel(g, note(e), { corpus }).ends[0]).toMatchObject({ verseEnd: undefined, text: 'TEXT john 3:16', endpoint: { verse: 16, verseEnd: undefined } });
+  });
+});
+
 describe('shared pieces', () => {
   it('passage labels take an ASCII hyphen', () => {
     expect(pm.passageLabel(g, JOHN_3_16, JOHN_3_16 + 2)).toBe('John 3:16-18');
@@ -317,18 +344,16 @@ describe('shared pieces', () => {
     expect(pm.verseText(ref, 'orig'), 'beside the Hebrew and Greek the web stays in English').toBe('TEXT john 3:16');
   });
 
-  // The BSB has no Acts 8:37: the reading page draws "NKJV" before the words lent to it, and the web gave them out as the BSB's
-  it('a verse the chosen Bible does not have says whose words stand there', () => {
+  it('a verse his Bible leaves out says whose words it has, on the card and in Go to; what is sent has the words alone', () => {
     globalThis.translateVerse = translateVerse;
-    globalThis.BIBLE_BSB = { acts: { 8: [{ n: 36, text: 'As they traveled along the road' }, { n: 38, text: 'And he gave orders' }] } };
+    globalThis.BIBLE_BSB = { mark: { 9: [43, 45].map((n) => ({ n, text: 'BSB ' + n })) } };
+    const at = vid('mark', 9, 43);
     try {
-      const at = (/** @type {number} */ n) => pm.verseText({ bookId: 'acts', chapter: 8, verse: n }, 'bsb');
-      expect(at(36)).toBe('As they traveled along the road');
-      expect(at(37)).toBe('NKJV · TEXT acts 8:37');
-      const v = vid('acts', 8, 36);
-      expect(pm.passageText(g, v, v + 1, 'bsb')).toBe('36 As they traveled along the road 37 NKJV · TEXT acts 8:37');
-      expect(pm.verseText({ bookId: 'acts', chapter: 8, verse: 37 }, 'nkjv'), 'the NKJV has it').toBe('TEXT acts 8:37');
-      expect(pm.verseText({ bookId: 'acts', chapter: 8, verse: 37 }, 'net'), 'an edition not in memory yet makes no claim').toBe('TEXT acts 8:37');
+      expect(pm.passageText(g, at + 1, undefined, 'bsb')).toBe('(NKJV) TEXT mark 9:44');
+      expect(pm.passageText(g, at, at + 2, 'bsb')).toBe('43 BSB 43 44 (NKJV) TEXT mark 9:44 45 BSB 45');
+      expect(rowOf(g, { kind: 'verse', lo: at + 1, hi: at + 1, label: 'Mark 9:44' }, 'bsb').text).toBe('(NKJV) TEXT mark 9:44');
+      expect(pm.passageText(g, at, at + 2, 'bsb', true)).toBe('43 BSB 43 44 TEXT mark 9:44 45 BSB 45');
+      expect(pm.passageText(g, at + 1), 'no Bible chosen').toBe('TEXT mark 9:44');
     } finally { delete globalThis.BIBLE_BSB; }
   });
 });

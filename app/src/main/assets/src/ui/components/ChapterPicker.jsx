@@ -9,7 +9,7 @@ import { UiIcon } from './UiIcon.jsx';
 import { bookTitle, chapterCount } from '../../data/plan-catalog.js';
 import { editionBookId } from '../../data/translations.js';
 import { chapterName } from '../../utils/chapter-name.js';
-import { readingHost, readingOf } from '../../utils/reading-list.js';
+import { inListNow } from '../../utils/reading-list.js';
 import { tapToggle } from '../../utils/tap-guard.js';
 
 /** @typedef {'ot' | 'nt'} Half */
@@ -87,8 +87,7 @@ export function ChapterSheet({ bookId, chapter, onPick, onClose, onBook = null, 
  */
 export function useChapterPicker({ name, bookId, chapter, onPick = null, onBook = null }) {
   const [on, setOn] = React.useState(false);
-  const host = readingHost(), inPlan = !!host && !!readingOf(host.tab()).bar;
-  if (!onPick || inPlan) return { title: name, open: null, sheet: null };
+  if (!onPick || inListNow()) return { title: name, open: null, sheet: null };
   const open = () => setOn(true), last = name.lastIndexOf(' ') + 1;   // the mark never stands on a line of its own
   return {
     title: <button type="button" className="hero-title-pick" aria-haspopup="dialog" title="Go to another chapter" onClick={tapToggle(open)}>{name.slice(0, last)}<span>{name.slice(last)}<UiIcon name="down" size="sm" /></span></button>,

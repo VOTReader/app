@@ -1,6 +1,6 @@
 // @ts-check
 /* ═══════════════════════════════════════════════════════════════════════
-   original-words — the Hebrew or Greek of a passage, word by word (bundle-b)
+   original-words — the Hebrew or Greek of a passage, word by word
    ═══════════════════════════════════════════════════════════════════════
    tools/gen-original-words.py writes a file of words for each book of the
    Bible (src/data/words-<book>.js) and Strong's dictionary for each tongue
@@ -8,8 +8,7 @@
    dictionary are put on the page the first time somebody asks for a verse of
    that book. Verses have the KJV's numbers, like every edition here.
 
-   In bundle-b for its room (_entry-b.js puts it on window as OriginalText);
-   what draws it is ui/components/OriginalWords.jsx.
+   What draws it is ui/components/OriginalWords.jsx.
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { addScript } from './add-script.js';

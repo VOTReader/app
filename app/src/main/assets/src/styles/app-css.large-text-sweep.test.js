@@ -158,3 +158,19 @@ describe('Image quality (Garden): a size never splits from its unit', () => {
     for (const l of labels) expect(l).toMatch(/^\S+\u00a0· about [\d.,]+\u00a0[MG]B$/);
   });
 });
+
+describe('Install steps: "Watch how on YouTube" stays on one line', () => {
+  // at 1.8 / 360 px the arrow every outside link ends with stood alone on a second line (12-27)
+  it('the line stops growing where it still fits a small phone', () => {
+    expect(ruleBlock(CSS, '.install-steps-watch {')).toMatch(/font-size:\s*min\(var\(--fs-16\), 24px\)/);
+  });
+});
+
+describe('A plan\'s day: a reading keeps the row\'s width', () => {
+  // 1.8 / 360 px: "God Is The Fostere-r and Protect-or" in 126 px, a row 642 high, beside "you are here"; Psalm 15 the same beside "Count it"
+  it('"you are here" and "Count it" stand under it', () => {
+    expect(ruleBlock(CSS, '.vot-large-text .pl-read:has(> .pl-count) > .pl-read-open {')).toMatch(/flex-basis:\s*calc\(100% - 44px\)/);
+    expect(ruleBlock(CSS, '.vot-large-text .pl-read-open:has(> .pl-here) {')).toMatch(/flex-wrap:\s*wrap/);
+    expect(ruleBlock(CSS, '.vot-large-text .pl-read-text:has(+ .pl-here) {')).toMatch(/flex-basis:\s*100%/);
+  });
+});

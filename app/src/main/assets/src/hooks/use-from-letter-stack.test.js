@@ -37,6 +37,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { useFromLetterStack, reopenFootnoteOf } from './use-from-letter-stack.js';
+import { clearSuppressNextHistoryPush, isHistoryPushSuppressed } from './use-history-sync.js';
 import { anchorAfterBack } from '../utils/scroll-key.js';
 import { navHandoff } from '../utils/nav-handoff.js';
 
@@ -47,6 +48,7 @@ beforeEach(() => {
   _prevHandoff = window.navHandoff;
   window.navHandoff = navHandoff;
   navHandoff._resetForTests();
+  clearSuppressNextHistoryPush();
 });
 afterEach(() => {
   window.navHandoff = _prevHandoff;
@@ -77,11 +79,12 @@ function setup(nav = {}) {
       // searchOrigin (useSearch's) and navOrigin (App's) are tabFields, read-only
       // here: a rerender's `searchOrigin` / `navOrigin` stands for them (null
       // when no detour is open).
-      const { searchOrigin = null, navOrigin = null, ...nav } = navProps;
+      const { searchOrigin = null, navOrigin = null, scrollPositions, ...nav } = navProps;
       const tabField = (key) => {
         if (key === 'searchOrigin') return [searchOrigin, () => {}];
         if (key === 'navOrigin') return [navOrigin, () => {}];
         if (key === 'surpriseAnchor') return [null, setters.setSurpriseAnchor];
+        if (key === 'scrollPositions') return [scrollPositions, () => {}];
         if (key !== 'fromLetterStack') throw new Error('unexpected tabField: ' + key);
         return [stack, setStack];
       };
@@ -130,9 +133,9 @@ describe('useFromLetterStack — a link to a passage of the same page', () => {
     const col = document.createElement('div');
     beforeEach(() => { vi.useFakeTimers(); col.scrollTop = 700; /** @type {any} */ (globalThis).__scrollEl = col; });
     afterEach(() => { vi.useRealTimers(); delete (/** @type {any} */ (globalThis).__scrollEl); });
-    /** Follow a link, land at 2400, go Back: where the page stands. @param {any} dest @param {any} [over] */
-    const back = (dest, over) => {
-      const h = setup(john);
+    /** Follow a link, land at 2400, go Back: where the page stands. @param {any} dest @param {any} [over] @param {any} [tab] */
+    const back = (dest, over, tab) => {
+      const h = setup({ ...john, ...tab });
       act(() => { h.result.current.pushFromLetter(entry({ sourceScreen: 'bible-ch', sourceBookId: 'john', sourceChapterNum: 3, destSnapshot: dest, ...over })); });
       col.scrollTop = 2400;
       act(() => { h.result.current.tapThroughBack(); vi.runAllTimers(); });
@@ -143,10 +146,27 @@ describe('useFromLetterStack — a link to a passage of the same page', () => {
       expect(back(john)).toBe(700);
     });
 
+    // A friend's link to the chapter he had open: the app opens under one page (utils/opening.js) and takes the link before
+    // the chapter is back at his line, so the place read was the top, and Back threw him there.
+    it('the app opened by such a link: back to the line the tab has kept', () => {
+      const w = /** @type {any} */ (window);
+      w.__votOpening = { el: document.createElement('div') };
+      col.scrollTop = 0;
+      try { expect(back(john, null, { scrollPositions: { 'john-3': { y: 900 } } })).toBe(900); } finally { delete w.__votOpening; }
+    });
+
     it('leaves a page that opened to its own restore, and a verse’s sheet to its own way back', () => {
       expect(back({ ...john, chapterNum: 4 })).toBe(2400);
       expect(back(john, { sourceSheet: { parts: [{ verse: 16 }] } })).toBe(2400);
-      expect(back(john, { turned: 1 })).toBe(2400);
+    });
+
+    // He read on to the next chapter, so this page was left at its end: "Back to John 3:16" opened it at verse 36.
+    it('does so from a page turned to since, and ends the page’s own restore first', () => {
+      const at = /** @type {number[]} */ ([]);
+      col.className = 'screen-scroll';
+      col.addEventListener('vot:landing', () => at.push(col.scrollTop), { once: true });
+      expect(back(john, { turned: 1 })).toBe(700);
+      expect(at).toEqual([2400]);
     });
   });
 });
@@ -223,6 +243,23 @@ describe('useFromLetterStack — a link followed from the middle of a page', () 
   });
 });
 
+describe('useFromLetterStack — a link to another place of the same page', () => {
+  it('is a step of its own (use-history-sync), as often as one is followed; a page opened is none', () => {
+    const psalm = { screen: 'bible-ch', bookId: 'psalms', chapterNum: 119, letterId: null }, letter = { screen: 'vot-letter', letterId: 'the-wide-path' };
+    const h = setup(psalm);
+    const follow = (/** @type {any} */ destSnapshot) => act(() => { h.result.current.pushFromLetter(entry({ sourceScreen: 'bible-ch', sourceBookId: 'psalms', sourceChapterNum: 119, destSnapshot })); });
+    expect(h.result.current.inPage).toBe(0);
+    follow(psalm);
+    expect(h.result.current.inPage).toBe(1);
+    follow(psalm);
+    expect(h.result.current.inPage).toBe(2);
+    act(() => { h.result.current.tapThroughBack(); });
+    expect(h.result.current.inPage).toBe(1);
+    act(() => { h.result.current.pushFromLetter(entry({ sourceScreen: 'bible-ch', sourceBookId: 'psalms', sourceChapterNum: 119, destSnapshot: letter })); h.rerender(letter); });
+    expect(h.result.current.inPage).toBe(0);
+  });
+});
+
 describe('useFromLetterStack — pushFromLetter', () => {
   it('caps the stack at 50, keeping the MOST RECENT entries', () => {
     const { result } = setup();
@@ -268,6 +305,15 @@ describe('useFromLetterStack — tapThroughBack', () => {
     expect(setters.setJournalEntryId).toHaveBeenCalledWith('e7');
     expect(setters.setScreen).toHaveBeenCalledWith('bible-study-chapter');
     expect(result.current.fromLetterStack).toHaveLength(0);
+  });
+
+  it("is a Back: the page it returns to adds no entry for the browser's", () => {
+    const { result } = setup();
+    act(() => { result.current.tapThroughBack(); });
+    expect(isHistoryPushSuppressed(), 'nothing to go back to').toBe(false);
+    act(() => { result.current.pushFromLetter(entry()); });
+    act(() => { result.current.tapThroughBack(); });
+    expect(isHistoryPushSuppressed()).toBe(true);
   });
 
   it('the verse a link landed on goes with its page: Back opens the chapter where it was left', () => {
@@ -473,6 +519,49 @@ describe('useFromLetterStack — prune effect', () => {
     expect(result.current.backHint).toMatchObject({ title: 'Search' });
     rerender({ screen: 'vot-four-letter', letterId: 'b' });
     expect(result.current.fromLetterStack, 'a letter of another volume').toHaveLength(0);
+  });
+
+  /* A topic of Answers sends him to a study of several parts: he can read nothing of it without opening one, and that lost the way
+     back to the topic ("Back to Studies"). */
+  it('a study a link opened keeps its way back under its parts, one after the other, and not under another study\'s', () => {
+    const contents = { screen: 'bible-study-index', studyId: 's' }, part = (/** @type {string} */ id, studyId = 's') => ({ screen: 'bible-study-chapter', studyId, studyChapterId: id });
+    const { result, rerender } = setup(contents);
+    act(() => { result.current.pushFromLetter(entry({ sourceLetterTitle: 'Regarding The Trinity', destSnapshot: { ...contents, bookId: null, chapterNum: null, letterId: null, studyChapterId: null } })); });
+    for (const at of [part('1'), part('2')]) {
+      rerender(at);
+      expect([result.current.fromLetterStack.length, result.current.backActive], at.studyChapterId).toEqual([1, false]);
+    }
+    rerender(contents);
+    expect(result.current.backHint).toMatchObject({ title: 'Regarding The Trinity' });
+    rerender(part('1', 'another'));
+    expect(result.current.fromLetterStack).toHaveLength(0);
+  });
+
+  /* 2026-12-27: with a part of that study open, Settings (Search, History, Highlights) looked for the study's own page among the
+     places its Back goes to, found the part, and the way back to the topic was gone. */
+  it.each([
+    ['a study\'s part', { screen: 'bible-study-index', studyId: 's' }, { screen: 'bible-study-chapter', studyId: 's', studyChapterId: 'c' }],
+    ['a study from the list of studies', { screen: 'studies-home' }, { screen: 'bible-study-index', studyId: 's' }],
+    ['a volume\'s letter', { screen: 'vot-three-index' }, { screen: 'vot-three-letter', letterId: 'a' }],
+    ['a journal entry being written', { screen: 'journal-viewer', journalEntryId: 'j' }, { screen: 'journal-editor', journalEntryId: 'j' }],
+  ])('what is opened over %s keeps the way back of the page it was opened from', (_name, contents, at) => {
+    const { result, rerender } = setup(contents);
+    act(() => { result.current.pushFromLetter(entry({ sourceLetterTitle: 'Regarding The Trinity', destSnapshot: contents })); });
+    rerender(at);
+    for (const over of [
+      { screen: 'settings', navOrigin: at },
+      { screen: 'my-progress', navOrigin: { screen: 'settings', returnOrigin: at } },
+      { screen: 'search', searchOrigin: at },
+      { screen: 'vot-four-letter', letterId: 'a-hit', searchOrigin: at },
+    ]) {
+      rerender(over);
+      expect([result.current.fromLetterStack.length, result.current.backActive], over.screen).toEqual([1, false]);
+      rerender(at);
+    }
+    rerender(contents);
+    expect(result.current.backHint).toMatchObject({ title: 'Regarding The Trinity' });
+    rerender({ screen: 'settings', navOrigin: { screen: 'vot-four-letter', letterId: 'b', studyId: 's' } });
+    expect(result.current.fromLetterStack, 'opened over a letter of another volume').toHaveLength(0);
   });
 
   it('a search opened somewhere else does not hold the entry', () => {

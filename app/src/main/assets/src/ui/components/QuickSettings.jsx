@@ -31,6 +31,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { UiIcon } from './UiIcon.jsx';
+import { MenuRow } from './MenuRow.jsx';
 import { openWrite } from '../../utils/write-door.js';
 
 /** The Settings slider's range and the block's step (SettingsScreen's TextSizeSliderRow: 0.8-3). */
@@ -106,26 +107,10 @@ export function QuickSettingsRows({ ctx, go, lookLead = null, onSettings = null,
         </div>
       </div>
       <div className="rd-menu-group" role="group" aria-label="More places">
-        {ctx.historyEnabled && here !== 'history' ? (
-          <button type="button" role="menuitem" className="more-menu-item" onClick={go(ctx.onHistory)}>
-            <UiIcon name="clock" /><span>History</span><UiIcon name="chev" size="sm" />
-          </button>
-        ) : null}
-        {ctx.onPlans && here !== 'plans' ? (
-          <button type="button" role="menuitem" className="more-menu-item" onClick={go(ctx.onPlans)}>
-            <UiIcon name="cal" /><span>Reading plans</span><UiIcon name="chev" size="sm" />
-          </button>
-        ) : null}
-        {here !== 'settings' ? (
-          <button type="button" role="menuitem" className="more-menu-item" onClick={go(toSettings)}>
-            <UiIcon name="gear" /><span>Settings</span><UiIcon name="chev" size="sm" />
-          </button>
-        ) : null}
-        {ctx.screen !== 'write' ? (
-          <button type="button" role="menuitem" className="more-menu-item" onClick={go(openWrite)}>
-            <UiIcon name="mail" /><span>Send feedback</span><UiIcon name="chev" size="sm" />
-          </button>
-        ) : null}
+        {ctx.historyEnabled && here !== 'history' ? <MenuRow icon="clock" label="History" door onClick={go(ctx.onHistory)} /> : null}
+        {ctx.onPlans && here !== 'plans' ? <MenuRow icon="cal" label="Reading plans" door onClick={go(ctx.onPlans)} /> : null}
+        {here !== 'settings' ? <MenuRow icon="gear" label="Settings" door onClick={go(toSettings)} /> : null}
+        {ctx.screen !== 'write' ? <MenuRow icon="mail" label="Send feedback" door onClick={go(openWrite)} /> : null}
       </div>
     </>
   );

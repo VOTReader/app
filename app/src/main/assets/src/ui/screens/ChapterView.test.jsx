@@ -216,6 +216,23 @@ describe('ChapterView: at the end, a verse with notes opens them in place', () =
     expect(renderCh({ showStudy: true }, 1, other).container.querySelector('[data-testid="notes"]')).toBeNull();
   });
 
+  it('a note that search found is open under its verse and is the place, and its mark closes it', () => {
+    vi.useFakeTimers();
+    const found = { type: 'verse', verses: [4], note: 'A letter' };
+    const { container } = renderCh({ showStudy: true, surpriseAnchor: found }, 2, noted());
+    const notes = container.querySelector('#v-4').nextElementSibling;
+    expect(notes.textContent).toBe('A letter');
+    act(() => { vi.advanceTimersByTime(200); });
+    expect(Element.prototype.scrollIntoView.mock.instances).toEqual([notes]);
+    expect([...container.querySelectorAll('[data-led-to]')]).toEqual([notes]);
+    fireEvent.click(marks(container)[2]);
+    expect(container.querySelector('[data-testid="notes"]')).toBeNull();
+    cleanup();
+    expect(renderCh({ showStudy: true, surpriseAnchor: { ...found, landed: true } }, 2, noted()).container.querySelector('[data-testid="notes"]')).toBeNull();
+    cleanup();
+    expect(renderCh({ showStudy: true, surpriseAnchor: { type: 'verse', verses: [4] } }, 2, noted()).container.querySelector('[data-testid="notes"]')).toBeNull();
+  });
+
   it('with the notes off the verses carry no mark', () => {
     expect(marks(renderCh({ showStudy: false }, 2, noted()).container)).toEqual([]);
   });

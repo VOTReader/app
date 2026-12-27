@@ -33,7 +33,7 @@
 
 import { dayItems, totalDays, isDayDone, tickItem, untickItem, dayNum, todayKey, runStatus } from '../data/plan-engine.js';
 import { placeKey, placeOfKey } from './reading-order.js';
-import { readingHost, readingOf, openReadingList, turnPatch } from './reading-list.js';
+import { readingHost, readingOf, tabNow, openReadingList, turnPatch } from './reading-list.js';
 import { keepPlanNav, openPlanNav, planNavKept } from './plan-nav.js';
 import { readingName } from './plan-now.js';
 import { runName } from '../data/plan-catalog.js';
@@ -289,7 +289,7 @@ export function notePlanPage(listId) {
 
 /** The plan day the page on screen is read in (a side trip from one too), or null. */
 export function planOnScreen() {
-  const host = readingHost(), tab = host ? host.tab() : null, at = tab ? readingOf(tab) : null, of = at && (at.inList || at.sideTrip) ? planOfList(tab.listId) : null;
+  const tab = tabNow(), at = readingOf(tab), of = at.inList || at.sideTrip ? planOfList(tab.listId) : null;
   return of && String(tab.listId).startsWith('plan:') ? { ...of, place: at.place, sideTrip: at.sideTrip } : null;
 }
 

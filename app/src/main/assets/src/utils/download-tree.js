@@ -335,19 +335,18 @@ export function selectRange(units, fromId, toId, wanted) {
 /**
  * What Apply would do, reading by reading: the readings to add (wanted, not all on the phone or on its way) and to
  * remove (held, not wanted: saved parts are removed and the ones on their way cancelled), with the bytes to download
- * (parts already held left out), the seconds added and the bytes freed. Each entry is its unit with that reading's
+ * (parts already held left out) and the bytes freed. Each entry is its unit with that reading's
  * `tracks` and `reader` (`fallback`: the chosen voice did not read it). `addBytes` is null while any size is unknown
  * (`addKnown` then holds what is known).
  * @param {any} off the store
  * @param {Unit[]} units every unit of the tree
  * @param {Set<string>} wanted
- * @param {(url: string) => number | null} [secondsOf]
  * @param {string} [voice] the chosen voice: an entry in another reading is marked `fallback`
  */
-export function planOf(off, units, wanted, secondsOf, voice = '') {
+export function planOf(off, units, wanted, voice = '') {
   /** @type {Unit[]} */ const add = [];
   /** @type {Unit[]} */ const remove = [];
-  let addKnown = 0; let unknown = false; let seconds = 0; let timed = true; let removeBytes = 0;
+  let addKnown = 0; let unknown = false; let removeBytes = 0;
   for (const u of units) {
     const target = _target(u, wanted);
     for (const r of readingsOf(u)) {
@@ -358,8 +357,6 @@ export function planOf(off, units, wanted, secondsOf, voice = '') {
       if (want && !here) {
         add.push(entry);
         for (const t of r.tracks) {
-          const sec = secondsOf ? secondsOf(t.url) : null;
-          if (sec == null) timed = false; else seconds += sec;
           if (_held(off, t.url)) continue;
           const size = off.sizeOf(t.url);
           if (size) addKnown += size; else unknown = true;
@@ -373,7 +370,6 @@ export function planOf(off, units, wanted, secondsOf, voice = '') {
   return {
     add, remove, addKnown, removeBytes,
     addBytes: unknown ? null : addKnown,
-    addSeconds: add.length && timed ? seconds : null,
   };
 }
 

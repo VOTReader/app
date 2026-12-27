@@ -6,7 +6,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { translateVerse, releaseTranslationsExcept, holdTranslation, isTranslationLoaded, translationLang, _translationLoaded, _translationPromises } from './translations.js';
+import { translateVerse, releaseTranslationsExcept, holdTranslation, isTranslationLoaded, translationLang, tellShown, shownTranslations, saveShown, _translationLoaded, _translationPromises, numberIn, pageRef } from './translations.js';
 
 beforeEach(() => {
   globalThis.BIBLE_KJV = {
@@ -63,7 +63,7 @@ describe('translateVerse — sparse overlay base chain', () => {
   beforeEach(() => {
     globalThis.TRANSLATION_OPTIONS = [
       { id: 'nkjv', label: 'NKJV', desc: 'x' },
-      { id: 'rnkjv', label: 'NKJV-R', desc: 'x' },
+      { id: 'rnkjv', label: 'NKJV-R', desc: 'x', base: 'nkjv' },
       { id: 'kjv', label: 'KJV', desc: 'x' },
       { id: 'rkjv', label: 'KJV-R', desc: 'x', base: 'kjv' },
     ];
@@ -112,6 +112,30 @@ describe('translateVerse — sparse overlay base chain', () => {
       // a verse outside the alias still falls back cleanly
       expect(translateVerse('romans', 16, { n: 28, text: 'nkjv28' }, 'web')).toBe('nkjv28');
     } finally { globalThis.BIBLE_WEB = saved; }
+  });
+
+  it('a reference typed by the number the WEB and the HNV print is where the page has the verse', () => {
+    const at = (/** @type {any} */ p, /** @type {string} */ code) => { const r = pageRef({ kind: 'ref-bible', bookId: 'romans', ...p }, code); return r.chapter + ':' + r.verseStart + '-' + r.verseEnd; };
+    expect(at({ chapter: 14, verseStart: 24 }, 'web')).toBe('16:25-undefined');
+    expect(at({ chapter: 14, verseStart: 24, verseEnd: 26 }, 'hnv')).toBe('16:25-27');
+    expect(at({ chapter: 14, verseStart: 25, verseEnd: 26 }, 'web')).toBe('16:26-27');
+    for (const [p, code] of [[{ chapter: 14, verseStart: 24 }, 'bsb'], [{ chapter: 14, verseStart: 24 }, 'nkjv'], [{ chapter: 14, verseStart: 23 }, 'web'], [{ chapter: 14 }, 'web'],
+      [{ chapter: 16, verseStart: 25 }, 'web'], [{ chapter: 14, verseStart: 24, chapterEnd: 15, verseEnd: 2 }, 'web'], [{ bookId: 'mark', chapter: 14, verseStart: 24 }, 'web']]) {
+      const r = { kind: 'ref-bible', bookId: 'romans', ...p };
+      expect(pageRef(r, code), JSON.stringify(p) + ' ' + code).toBe(r);
+    }
+    expect(pageRef(null, 'web')).toBeNull();
+  });
+
+  it('two verses that some Bibles print the other way round: each under the number it has there, and no other verse moves', () => {
+    const at = (/** @type {string} */ from, /** @type {string} */ to, book = 'philippians', ch = 1) => [15, 16, 17, 18].map((n) => numberIn(book, ch, n, from, to));
+    expect(at('kjv', 'bsb')).toEqual([15, 17, 16, 18]);
+    expect(at('net', 'nkjv')).toEqual([15, 17, 16, 18]);
+    for (const [from, to] of [['asv', 'ebr'], ['web', 'kjv'], ['bsb', 'bsb']]) expect(at(from, to), from + ' ' + to).toEqual([15, 16, 17, 18]);
+    expect(at('kjv', 'bsb', 'philippians', 2)).toEqual([15, 16, 17, 18]);
+    // Matthew by either of its names: the page's, and a recording's.
+    for (const book of ['matthew-plain', 'matthew']) expect([12, 13, 14, 15].map((n) => numberIn(book, 23, n, 'web', 'kjv')), book).toEqual([12, 14, 13, 15]);
+    expect(numberIn('matthew', 23, 13, 'vot-matthew', '')).toBe(13);
   });
 
   it('hnv: an EMPTY shipped verse is a miss, so 16:25 takes the alias, not the blank', () => {
@@ -189,7 +213,7 @@ describe('translateVerse — sparse overlay base chain', () => {
    THE THREE THINGS AN EVICTION MUST NOT TAKE, and only the first is obvious:
 
      1. the reader's SELECTION                       translations.js translateVerse
-     2. its registry BASE                            _baseOf: KJV-R falls back to KJV,
+     2. its registry BASE                            baseOf: KJV-R falls back to KJV,
                                                      so evicting KJV while KJV-R is
                                                      selected reads undefined and every
                                                      overlay miss silently becomes NKJV
@@ -384,6 +408,35 @@ describe('App() calls the translation loader (boot-performance-4 / w-evict-hook,
    is not English. Its registry row says so (lang: 'es') and the reader puts that
    on each verse, so a screen reader speaks it in Spanish; English editions name
    no language and their verses inherit the page's lang="en". */
+describe('the translations in a reader’s lists', () => {
+  const save = vi.fn();
+  beforeEach(() => { save.mockClear(); vi.stubGlobal('TRANSLATION_OPTIONS', ['nkjv', 'web', 'kjv', 'ylt'].map((id) => ({ id }))); });
+  afterEach(() => { tellShown(); vi.unstubAllGlobals(); });
+
+  it('are all of them until he chose: every library from before says nothing', () => {
+    for (const said of [undefined, null, 'all', 7, { web: true }]) {
+      tellShown(said, 'kjv', save);
+      expect(shownTranslations(), String(said)).toEqual(['nkjv', 'web', 'kjv', 'ylt']);
+    }
+  });
+
+  it('are those he chose, in the list’s order, and always the one he reads; one that is in no line is passed over', () => {
+    tellShown(['ylt', 'gone', 'nkjv'], 'nkjv', save);
+    expect(shownTranslations()).toEqual(['nkjv', 'ylt']);
+    tellShown(['ylt', 'nkjv'], 'kjv', save);
+    expect(shownTranslations()).toEqual(['nkjv', 'kjv', 'ylt']);
+    tellShown([], undefined, save);
+    expect(shownTranslations()).toEqual(['nkjv']);
+  });
+
+  it('are saved by their ids, and all of them as “all”: one that comes later is in his list then too', () => {
+    tellShown(undefined, 'nkjv', save);
+    saveShown(['nkjv', 'ylt']);
+    saveShown(['nkjv', 'web', 'kjv', 'ylt']);
+    expect(save.mock.calls).toEqual([[['nkjv', 'ylt']], ['all']]);
+  });
+});
+
 describe('translationLang (es1)', () => {
   afterEach(() => { delete globalThis.TRANSLATION_OPTIONS; });
   it("names a non-English edition's language from the registry, and nothing for an English one", () => {

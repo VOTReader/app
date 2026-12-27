@@ -15,6 +15,8 @@
    cluster.
    ═══════════════════════════════════════════════════════════════════════ */
 
+import { useLazyCorpus } from '../../hooks/use-lazy-corpus.js';
+
 export function BibleStudyChapterView({
   // Identity
   studyId, studyChapterId,
@@ -40,19 +42,9 @@ export function BibleStudyChapterView({
   // Common LetterView bundle (theme/search/history/settings/link/etc.)
   sharedViewProps,
 }) {
-  // The study's recordings are in AUDIO_MANIFEST, which rides bundle-a-vot — the
-  // LAZY letter corpus — so a study reached cold (Home > Studies > here) has no
-  // manifest and LetterView's hasAudio reads "no recording" for six that ship
-  // (ruling (4), 2026-09-11; caught by e2e-study-audio's first outing). Warm it
-  // the way the Listening Library does; App's useLazyBundles re-renders this
-  // route when it lands, so the pill appears without a subscription here. On an
-  // installed profile the bundle is precached (CORPUS_PRECACHE) — a cache read
-  // and a parse, no network. A study's letter links kick the same corpus anyway.
-  // First statement of the component: the early returns below must not skip it
-  // (rules-of-hooks), and a study still loading may as well warm the corpus too.
-  React.useEffect(() => {
-    if (typeof window.__loadVotCorpus === 'function') void window.__loadVotCorpus();
-  }, []);
+  // The study's recordings are listed with the letters, a lazy file: reached cold, without it, LetterView would say
+  // "no recording" for the ones that ship. Above the early returns: they must not skip it.
+  useLazyCorpus('vot');
   if (!studyId || !studyChapterId) return null;
   const study = getStudyById(studyId);
   const ch = getStudyChapter(study, studyChapterId);

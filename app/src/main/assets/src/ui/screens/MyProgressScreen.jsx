@@ -35,6 +35,7 @@ import { planNow, finishedFacts, amountOf } from '../../utils/plan-now.js';
 import { runName } from '../../data/plan-catalog.js';
 import { twinKeys } from '../../utils/reading-order.js';
 import { useStoreVersionByName } from '../../hooks/use-store-version.js';
+import { useLazyCorpus, useStudies } from '../../hooks/use-lazy-corpus.js';
 import { useGroupWordStats } from '../../hooks/use-group-word-stats.js';
 import { fillPct } from '../../utils/progress-stats.js';
 
@@ -73,39 +74,12 @@ export function _articleFor(n) {
 export function MyProgressScreen({ onBack, backLabel = 'Yours', onSearch, onHistory, settings, readItems, historyCount, historyEnabled, onStartReading,
   onEnableMarkAsRead, onOpenNotes, onOpenHighlights, onOpenBookmarks, onOpenLinks, onOpenSource }) {
   const openList = useOpenList();
-  // The reading table + most-annotated titles read the lazy corpora
-  // (BOOKS for NT/OT totals, VOT for volume totals + letter titles,
-  // MATTHEW + BIBLE_STUDIES for the Studies group). Pre-fire every
-  // loader on mount and subscribe so rows fill in as each corpus lands
-  // (same contract as SettingsScreen's Mark-as-Read table).
-  React.useEffect(() => {
-    if (typeof window.__loadBibleCorpus === 'function') {
-      window.__loadBibleCorpus().catch((e) => console.warn('Bible corpus pre-load failed', e));
-    }
-    if (typeof window.__loadVotCorpus === 'function') {
-      window.__loadVotCorpus().catch((e) => console.warn('VOT corpus pre-load failed', e));
-    }
-    if (typeof window.__loadMatthewCorpus === 'function') {
-      window.__loadMatthewCorpus().catch((e) => console.warn('Matthew corpus pre-load failed', e));
-    }
-    // "Most annotated" counts an Answers topic's words from its entry.
-    if (typeof window.__loadAnswersCorpus === 'function') {
-      window.__loadAnswersCorpus().catch((e) => console.warn('Answers corpus pre-load failed', e));
-    }
-  }, []);
-  const [, setStudiesTick] = React.useState(0);
-  React.useEffect(() => {
-    let alive = true;
-    if (typeof loadBibleStudies === 'function') {
-      Promise.resolve(loadBibleStudies())
-        .then(() => { if (alive) setStudiesTick((t) => t + 1); })
-        .catch((e) => console.warn('Bible studies pre-load failed', e));
-    }
-    return () => { alive = false; };
-  }, []);
-  useStoreVersionByName('__bibleCorpus');
-  useStoreVersionByName('__votCorpus');
-  useStoreVersionByName('__matthewCorpus');
+  // The reading table and the most-annotated titles read every lazy file: rows fill in as each lands.
+  useLazyCorpus('bible');
+  useLazyCorpus('vot');
+  useLazyCorpus('matthew');
+  useLazyCorpus('answers');   // "Most annotated" counts an Answers topic's words from its entry
+  useStudies();
 
   // Store subscriptions — counts re-render live on any mutation.
   useStoreVersionByName('NoteStore');

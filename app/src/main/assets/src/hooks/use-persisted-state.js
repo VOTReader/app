@@ -412,8 +412,8 @@ export function usePersistedState({
   React.useEffect(() => {
     if (unloadedRef.current) {
       DiagnosticLog.warn('state-guard', readFailedRef.current
-        ? 'vot-state could not be read: this session shows defaults and writes nothing over the stored record'
-        : 'App mounted before vot-state loaded: its writes are held until the remount');
+        ? 'vot-state unreadable: defaults shown, nothing written over it'
+        : 'App before vot-state: writes held until the remount');
     }
     /* `patch` is the update reload's door (sw-register's `vot:before-update-reload`):
        a function applied to the LATEST union — pending or already written — and

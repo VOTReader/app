@@ -25,14 +25,13 @@ import { HighlightsScreen } from './HighlightsScreen.jsx';
 import { LinksScreen } from './LinksScreen.jsx';
 import { MyProgressScreen } from './MyProgressScreen.jsx';
 import { HistoryScreen } from './HistoryScreen.jsx';
-import { JournalHubScreen, JournalCardMenu } from './JournalHubScreen.jsx';
+import { JournalHubScreen } from './JournalHubScreen.jsx';
 import { JournalEditorScreen } from './JournalEditorScreen.jsx';
 import { JournalViewerScreen, JournalBlockView, JournalImageBlock, JournalAudioBlock } from './JournalViewerScreen.jsx';
 import { NoteRow } from '../components/NoteRow.jsx';
 import { HistoryEntryCard } from '../components/HistoryEntryCard.jsx';
 import { LinkCard } from '../components/LinkCard.jsx';
 import { ConfirmStrip } from '../components/ConfirmStrip.jsx';
-import { ExpandableText } from '../../components/ExpandableText.jsx';
 import { NotebookPickerSheet } from '../sheets/NotebookPickerSheet.jsx';
 import { JournalInsertSheet } from '../sheets/JournalInsertSheet.jsx';
 import { JournalRecordingSheet } from '../sheets/JournalRecordingSheet.jsx';
@@ -63,9 +62,6 @@ vi.mock('../../utils/storage-health.js', async (importOriginal) => { const real 
 /* ── one ledger of installed globals, cleared after every test ───────── */
 const installed = new Set();
 const put = (k, v) => { installed.add(k); globalThis[k] = v; };
-// ExpandableText's module installs these on import; the tests own them from here.
-delete window.JrnExpandable;
-delete window.ExpandableText;
 
 beforeEach(() => {
   modalRegistry._reset();
@@ -76,7 +72,6 @@ beforeEach(() => {
   put('ReactDOM', ReactDOM);   // the sheets portal to <body>
   put('LibraryNav', (opts) => <>{(opts && opts.leftExtras) || null}{(opts && opts.rightExtras) || null}</>);
   put('ConfirmStrip', ConfirmStrip);
-  put('JrnExpandable', ExpandableText);
   put('relativeDate', () => '2d ago');
 });
 
@@ -442,7 +437,7 @@ function journalGlobals(entries = ENTRIES) {
     all: () => entries.slice(),
     togglePin: vi.fn(), remove: vi.fn(),
     associatedDataSummary: () => null,
-    collectAllMediaIds: () => [],
+    collectAllMediaIds: () => [], mediaIdsOnDisk: () => Promise.resolve([]),
     isReady: () => true,
   }));
   put('JournalHelpers', {
@@ -450,7 +445,6 @@ function journalGlobals(entries = ENTRIES) {
     resolveChapterCard: () => ({ eyebrow: 'Bible', title: 'Psalms 23' }),
     resolveNotebookCard: () => ({ eyebrow: 'Notebook', title: 'Faith' }),
   });
-  put('JournalCardMenu', JournalCardMenu);
   put('JournalBlockView', JournalBlockView);
   put('JournalImageBlock', JournalImageBlock);
   put('JournalAudioBlock', JournalAudioBlock);

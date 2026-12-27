@@ -25,6 +25,7 @@ import { applyImportPayload } from '../../utils/backup.js';
 import { validateStorePayload, validateMediaRecord } from '../../utils/import-validators.js';
 import { JOURNAL_DRAFT_KEY } from '../../utils/journal-drafts.js';
 import { NOTE_DRAFT_KEY } from '../../utils/note-draft.js';
+import { RESTORE_INFLIGHT_KEY, newRestoreMarker } from '../../utils/restore-marker.js';
 
 vi.mock('../../data/journal-helpers.js', async (importOriginal) => { const real = /** @type {any} */ (await importOriginal()); return { ...real, get JournalHelpers() { return 'JournalHelpers' in globalThis ? /** @type {any} */ (globalThis).JournalHelpers : real.JournalHelpers; } }; });
 vi.mock('../../stores/journal-stats-store.js', async (importOriginal) => { const real = /** @type {any} */ (await importOriginal()); return { ...real, get JournalStatsStore() { return /** @type {any} */ (globalThis).JournalStatsStore; } }; });
@@ -88,6 +89,21 @@ describe('dl5 — an import restores what the editor then opens', () => {
     });
     expect(localStorage.getItem('vot-journal-draft')).toBe(draft);
     expect(localStorage.getItem(NOTE_DRAFT_KEY)).not.toContain('device words');
+  });
+
+  // Another tab saves nothing while the import runs (utils/other-tabs.js): an entry written there, and closed with Done, is
+  // in its draft alone, and the import's end dropped that with the rest.
+  it('what was written since the import began stays in its draft', async () => {
+    const draft = (text, ts) => ({ title: '', blocks: [{ id: 'b_' + ts, type: 'p', text }], mood: null, ts, n: 'n' + ts });
+    localStorage.setItem(RESTORE_INFLIGHT_KEY, newRestoreMarker('restore', 5000));
+    localStorage.setItem('vot-journal-draft', JSON.stringify({ v: 2, drafts: { j1: draft('device words', 4999), j2: draft('written meanwhile', 5001) } }));
+    const backup = { app: 'VOTReader', exportVersion: 2, data: {}, stores: { 'vot-journal': { list: [entry('Backup title', 'backup words', 100)] } }, media: {} };
+    await applyImportPayload(backup, {
+      storesMap: { 'vot-journal': { store: JournalStore, method: 'replaceAll' } }, flagMap: {},
+      mediaStore, validateStorePayload, validateMediaRecord,
+    });
+    restoreJournalDrafts();   // the next start
+    expect(JournalStore.all().map((e) => e.blocks[0].text).sort()).toEqual(['backup words', 'written meanwhile']);
   });
 
   it('the keys the import drops are the ones the editor writes (source pinned)', () => {

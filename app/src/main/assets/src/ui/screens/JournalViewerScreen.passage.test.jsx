@@ -4,7 +4,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, fireEvent, cleanup, act } from '@testing-library/react';
 import { JournalBlockView } from './JournalViewerScreen.jsx';
-import '../../components/ExpandableText.jsx';   // installs window.JrnExpandable, as bundle-b does
+import { verseBegins } from '../../utils/passage-verses.js';
 
 const g = /** @type {any} */ (globalThis);
 const V4 = 'Abide in Me, and I in you.', V5 = 'I am the vine, you are the branches.';
@@ -42,6 +42,11 @@ describe('a passage of Scripture in an entry', () => {
     expect(c.textContent).not.toContain('Excerpt');
     fireEvent.click(c.querySelector('button.jrn-source'));
     expect(onChapterCard).toHaveBeenCalledWith('john', 15, undefined, 4, 5);
+  });
+  it('taken in another Bible than the one read now, they keep their numbers', () => {
+    const E4 = 'Permaneced en m\u00ed, y yo en vosotros.', E5 = 'Yo soy la vid, vosotros los p\u00e1mpanos.';
+    const c = show({ type: 'verse-block', ref: 'John 15:4-5', text: E4 + ' ' + E5, begins: verseBegins(E4 + ' ' + E5, [{ n: 4, text: E4 }, { n: 5, text: E5 }]), ...at });
+    expect(c.querySelector('.jrn-passage-text').textContent).toBe('4' + E4 + ' 5' + E5);
   });
   it('an old block that kept only its place gets its words from the Bible', () => {
     const onScriptureRef = vi.fn();
@@ -108,6 +113,12 @@ describe('what an entry links to', () => {
       expect(c.querySelector('.jrn-embed[role="button"]').textContent).toBe(words);
       cleanup();
     }
+  });
+  // 2026-12-27: the app has two Matthews, and the cards of both said "Matthew 5"
+  it('a chapter of the Study Bible says so under its name, as a letter says its volume; the Bible\'s own has nothing there', () => {
+    g.JournalHelpers.resolveChapterCard = () => ({ title: 'Matthew 5', eyebrow: 'Bible Chapter' });
+    expect(show({ type: 'chapter-card', bookId: 'matthew', chapter: 5, isStudy: true }).textContent).toBe('Matthew 5Study Bible');
+    expect(show({ type: 'chapter-card', bookId: 'matthew-plain', chapter: 5 }).textContent).toBe('Matthew 5');
   });
   it('a note that is gone says so and opens nothing', () => {
     const c = show({ type: 'note-card', noteGroupId: 'gone' }, { onNoteCard() {} });

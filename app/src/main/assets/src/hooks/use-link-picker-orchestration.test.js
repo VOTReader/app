@@ -5,32 +5,33 @@
    (bible / study / letter / journal hlKey → human label) was never
    unit-tested while it lived in the parent hook; this is its first cover.
 
-   The hook reads bare-name cross-bundle globals (_allBooks /
-   findEntryContext / JournalStore / JournalHelpers) — stubbed on globalThis
-   in beforeEach, mirroring the other hook tests.
+   The names are utils/bookmark-source.js's own (the app has it on window); what
+   it reads (findEntryContext / JournalStore / JournalHelpers) is stubbed on
+   globalThis in beforeEach, mirroring the other hook tests.
 */
 
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { useLinkPickerOrchestration } from './use-link-picker-orchestration.js';
+import { _bookmarkSourceLabel } from '../utils/bookmark-source.js';
 
 let _prev;
 
 beforeEach(() => {
   _prev = {
-    allBooks: window._allBooks,
+    label: window._bookmarkSourceLabel,
     findEntryContext: window.findEntryContext,
     JournalStore: window.JournalStore,
     JournalHelpers: window.JournalHelpers,
   };
-  window._allBooks = () => ({ genesis: { title: 'Genesis' }, psalms: { title: 'Psalms' } });
+  window._bookmarkSourceLabel = _bookmarkSourceLabel;
   window.findEntryContext = () => ({ title: 'The Wide Path' });
   window.JournalStore = { get: (id) => (id ? { id } : null) };
   window.JournalHelpers = { entryDisplayTitle: () => 'My Memo' };
 });
 
 afterEach(() => {
-  window._allBooks = _prev.allBooks;
+  window._bookmarkSourceLabel = _prev.label;
   window.findEntryContext = _prev.findEntryContext;
   window.JournalStore = _prev.JournalStore;
   window.JournalHelpers = _prev.JournalHelpers;
@@ -50,13 +51,22 @@ describe('openLinkPicker — label resolution', () => {
     expect(result.current.linkPickerSource.label).toBe('Psalm 119:25');   // "Psalms 119:25" stood in the sheet
   });
 
-  it('study key → "Book chap:verse" (verse omitted when 0)', () => {
+  it('study key → "Book chap:verse"; a note beside it says it is a study note, not the id of its block', () => {
     const { result } = setup();
-    act(() => result.current.openLinkPicker('study:matthew-4:7'));
-    expect(result.current.linkPickerSource.label).toBe('Matthew 4:7');
+    const from = (hlKey) => { act(() => result.current.openLinkPicker(hlKey)); return result.current.linkPickerSource.label; };
+    expect(from('study:matthew-4:7')).toBe('Matthew 4:7');
+    expect(from('study:matthew-5:3-5')).toBe('Matthew 5:3-5');
+    expect(from('study:matthew-5:22-s1')).toBe('Matthew 5:22 (study note)');   // "Matthew 5:22-s1" stood in the sheet, on the card and in Yours
+    expect(from('study:matthew-5:panel-s15')).toBe('Matthew 5 (study notes)');
+  });
+
+  it('a study note is named by its verse or its chapter, as the other lists name it, never by its key', () => {
+    const { result } = setup();
+    act(() => result.current.openLinkPicker({ hlKey: 'study:matthew-16:18-s0', start: 5, end: 13, text: 'The word' }));
+    expect(result.current.linkPickerSource).toMatchObject({ key: 'study:matthew-16:18-s0', label: 'Matthew 16:18 (study note)' });
     act(() => result.current.closeLinkPicker());
-    act(() => result.current.openLinkPicker('study:matthew-4:0'));
-    expect(result.current.linkPickerSource.label).toBe('Matthew 4');
+    act(() => result.current.openLinkPicker('study:matthew-16:panel-s0'));
+    expect(result.current.linkPickerSource.label).toBe('Matthew 16 (study notes)');
   });
 
   it('letter key → findEntryContext title', () => {
@@ -131,23 +141,11 @@ describe('window bridges', () => {
 });
 
 describe('openLinkPicker — label fallbacks', () => {
-  it('bible key with an unknown book falls back to the book id', () => {
-    const { result } = setup();
-    act(() => result.current.openLinkPicker('bible:unknownbook:2:3'));
-    expect(result.current.linkPickerSource.label).toBe('unknownbook 2:3');
-  });
-
-  it('study key with no chapter suffix keeps the raw key as label', () => {
-    const { result } = setup();
-    act(() => result.current.openLinkPicker('study:matthew:7'));
-    expect(result.current.linkPickerSource.label).toBe('study:matthew:7');
-  });
-
-  it('letter key with no entry context keeps the raw key as label', () => {
+  it('a letter that is not there is named by its id, in words', () => {
     window.findEntryContext = () => null;
     const { result } = setup();
-    act(() => result.current.openLinkPicker('letter:nowhere:0'));
-    expect(result.current.linkPickerSource.label).toBe('letter:nowhere:0');
+    act(() => result.current.openLinkPicker('letter:not-here:0'));
+    expect(result.current.linkPickerSource.label).toBe('Not Here');
   });
 
   it('an unknown prefix keeps the raw key as label', () => {
@@ -156,25 +154,11 @@ describe('openLinkPicker — label fallbacks', () => {
     expect(result.current.linkPickerSource.label).toBe('bookmark:somewhere:0');
   });
 
-  it('journal key without JournalStore keeps the raw key as label', () => {
-    window.JournalStore = undefined;
-    const { result } = setup();
-    act(() => result.current.openLinkPicker('journal:j_1:0'));
-    expect(result.current.linkPickerSource.label).toBe('journal:j_1:0');
-  });
-
-  it('journal key for a missing entry keeps the raw key as label', () => {
+  it('an entry that is not there is a journal entry', () => {
     window.JournalStore = { get: () => null };
     const { result } = setup();
     act(() => result.current.openLinkPicker('journal:j_gone:0'));
-    expect(result.current.linkPickerSource.label).toBe('journal:j_gone:0');
-  });
-
-  it('journal key without JournalHelpers keeps the raw key as label', () => {
-    window.JournalHelpers = undefined;
-    const { result } = setup();
-    act(() => result.current.openLinkPicker('journal:j_1:0'));
-    expect(result.current.linkPickerSource.label).toBe('journal:j_1:0');
+    expect(result.current.linkPickerSource.label).toBe('Journal Entry');
   });
 
   it('journal entry with no display title falls back to Untitled', () => {

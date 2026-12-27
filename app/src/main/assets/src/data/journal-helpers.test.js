@@ -6,9 +6,11 @@
    owner-reported "lying show more". Embedding body text is the Excerpt flow.
    Note cards now title themselves by their annotation source. */
 
+import 'fake-indexeddb/auto'; // the stores' real IDB write path, so no 'IndexedDB is not available' write failures (console-clean)
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { JournalHelpers } from './journal-helpers.js';
 import { inQuotes } from '../utils/share-ending.js';
+import { NotebookStore } from '../stores/notebook-store.js';
 
 // The code under test imports these; the test stubs them as globals (bridge-imports, v15-code-health-04).
 vi.mock('./scripture-resolution.js', async (importOriginal) => { const real = /** @type {any} */ (await importOriginal()); return { ...real, get COL_BY_KEY() { return /** @type {any} */ (globalThis).COL_BY_KEY; }, get findEntryContext() { return /** @type {any} */ (globalThis).findEntryContext; } }; });
@@ -59,6 +61,14 @@ describe("a Bible study's chapter on a card (volKey 'study')", () => {
     expect(JournalHelpers.refKeyToEndpoint('letter:study/purity-ch1')).toMatchObject({ type: 'study-letter', studyId: 'purity', studyChapterId: 'purity-ch1' });
     expect(JournalHelpers.entryDisplayTitle({ title: '', blocks: [{ type: 'letter-card', volKey: 'study', letterId: 'purity-ch1' }] })).toBe('Part One');
     expect(JournalHelpers.refKeyToEndpoint('letter:study/gone')).toBeNull();
+  });
+
+  it('a page named before its text is loaded (an answer, right after the app opened) keeps its name and the words kept of it', () => {
+    globalThis.COL_BY_KEY = new Map([['answers', { key: 'answers', kind: 'wtlb', label: 'Answers Only God Can Give' }]]);
+    globalThis.findEntryContext = () => ({ title: 'Regarding Pride', entry: null });
+    expect(JournalHelpers.resolveLetterCard('answers', 'regarding-pride', 'the chosen words'))
+      .toEqual({ title: 'Regarding Pride', eyebrow: 'Answers Only God Can Give', body: 'the chosen words', date: '', isExcerpt: true });
+    expect(JournalHelpers.previewText({ blocks: [{ type: 'letter-card', volKey: 'answers', letterId: 'regarding-pride' }] })).toBe('Regarding Pride');
   });
 });
 
@@ -160,6 +170,15 @@ describe('formatSelection — B / I / Scripture marks', () => {
     expect(f('_one_\ntwo', 0, 9, 'italic').text).toBe('_one_\n_two_');
     expect(f('**one**\n_**two**_', 0, 17, 'italic').text).toBe('_**one**_\n_**two**_');
   });
+  it('a selection that takes in the marks, as "Select all" does, is one over the words within them', () => {
+    expect(f('**_two_**', 0, 9, 'italic')).toEqual({ text: '**two**', start: 2, end: 5 });
+    expect(f('**_two_**', 0, 9, 'bold')).toEqual({ text: '_two_', start: 1, end: 4 });
+    expect(f('_**two**_', 0, 9, 'bold')).toEqual({ text: '_two_', start: 1, end: 4 });
+    expect(f('**one\ntwo**', 0, 11, 'italic').text).toBe('**_one_\n_two_**');
+    // two marked words: no mark stands around them both
+    expect(f('**one** and **two**', 0, 19, 'italic').text).toBe('_**one** and **two**_');
+    expect(f('**one** **two**', 5, 10, 'italic').text).toBe('**one_** **_two**');   // no words between the two: as it was
+  });
 });
 
 describe('search ignores accents (i18n-text-n4)', () => {
@@ -192,8 +211,76 @@ describe('the search looks through all an entry shows', () => {
     expect(JournalHelpers.searchText(entry)).toContain('the wide path');
     expect(JournalHelpers.searchSnippet(entry, 'wide path')).toMatchObject({ hit: 'Wide Path', where: '' });
   });
-  it('a title as it was typed', () => {
-    expect(JournalHelpers.searchText({ title: 'Songs_for_May_1', blocks: [] })).toContain('songs_for_may_1');
+  it('an entry without a title by the name the lists give it', () => {
+    for (const [type, name] of [['image', 'Photo'], ['audio', 'Voice note'], ['bookmark-card', 'Bookmark']]) {
+      const entry = { title: '', blocks: [{ type }] };
+      expect(JournalHelpers.entryDisplayTitle(entry)).toBe(name);
+      expect(JournalHelpers.searchText(entry)).toContain(name.toLowerCase());
+      expect(JournalHelpers.searchText({ ...entry, title: 'Tonight' })).not.toContain(name.toLowerCase());
+    }
+  });
+  it('a title, a caption, a cite and a tag as they were typed', () => {
+    const entry = { title: 'Songs_for_May_1', blocks: [{ type: 'image', caption: 'lake_2_dawn' }, { type: 'quote', text: 'Be still', cite: 'old_2_friend' }], tags: ['prayer_list', 'new_year'] };
+    for (const typed of ['songs_for_may_1', 'lake_2_dawn', 'old_2_friend', 'prayer_list']) expect(JournalHelpers.searchText(entry)).toContain(typed);
+  });
+
+  /* A letter's and a chapter's card were known by name, his own things not: an entry with his note on John 3:17 in it, or
+     his bookmark, his notebook, another entry, was not found by any word that card shows. */
+  describe('his own things by what their card says', () => {
+    let notebook = '';
+    beforeEach(async () => {
+      const { BookmarkStore } = /** @type {any} */ (await vi.importActual('../stores/bookmark-store.js'));   // the real one, also where the page's is a stand-in
+      g.BookmarkStore = BookmarkStore;
+      BookmarkStore._resetForTests({ forceLoaded: true });
+      NotebookStore._resetForTests({ forceLoaded: true });
+      BookmarkStore.add({ id: 'b1', hlKey: 'bible:psalms:23', label: 'Psalms 23', thought: 'for the hard days' });
+      BookmarkStore.add({ id: 'b2', hlKey: 'bible:john:3', label: 'plan_2_read' });
+      notebook = /** @type {any} */ (NotebookStore.add('Wednesday group')).id;
+      const notes = /** @type {any} */ ({
+        n1: { groupId: 'n1', body: 'Mercy before\njudgment, always.', fullText: 'For God did not send His Son', keys: ['bible:john:3:17'] },
+        n2: { groupId: 'n2', body: '', fullText: 'He must increase, but I must decrease.', keys: ['bible:john:3:30'] },
+      });
+      const entries = /** @type {any} */ ({
+        j1: { id: 'j1', title: 'Letter_to_my_grandson', blocks: [{ type: 'p', text: 'Dear boy, keep the lamp lit.' }] },
+        j2: { id: 'j2', title: '', blocks: [{ type: 'p', text: 'Rain on the **roof** all night.' }] },
+        j3: { id: 'j3', title: '', blocks: [{ type: 'p', text: 'I answer [[journal:j4]]' }] },
+        j4: { id: 'j4', title: '', blocks: [{ type: 'p', text: 'I asked [[journal:j3]] about it' }] },
+      });
+      g.NoteStore = { get: (/** @type {string} */ id) => notes[id] || null };
+      g.noteSourceLabel = (/** @type {any} */ n) => 'John ' + n.keys[0].split(':').slice(2).join(':');
+      g.JournalStore = { get: (/** @type {string} */ id) => entries[id] || null };
+      g.JournalHelpers = JournalHelpers;
+    });
+    afterEach(() => { for (const k of ['BookmarkStore', 'NoteStore', 'noteSourceLabel', 'JournalStore', 'JournalHelpers']) delete g[k]; });
+
+    it.each(/** @type {[string, any, string][]} */ ([
+      ['a note by its place', { type: 'note-card', noteGroupId: 'n1' }, 'John 3:17'],
+      ['a note by his words, over two lines', { type: 'note-card', noteGroupId: 'n1' }, 'before judgment'],
+      ['a note without words by the passage it stands on', { type: 'note-card', noteGroupId: 'n2' }, 'must increase'],
+      ['a bookmark by its name', { type: 'bookmark-card', bookmarkId: 'b1' }, 'Psalm 23'],
+      ['a bookmark by a name as it was typed', { type: 'bookmark-card', bookmarkId: 'b2' }, 'plan_2_read'],
+      ['a bookmark by his words on it', { type: 'bookmark-card', bookmarkId: 'b1' }, 'hard days'],
+      ['a notebook', { type: 'notebook-card', notebookId: '' }, 'Wednesday'],
+      ['another entry by its title, as it was typed', { type: 'journal-card', entryId: 'j1' }, 'to_my_grandson'],
+      ['another entry without a title by its first words', { type: 'journal-card', entryId: 'j2' }, 'the roof all'],
+      ['a part of another entry by where it is from', { type: 'journal-excerpt', text: 'Dear boy', sourceJournalId: 'j1', sourceJournalTitle: 'Before' }, 'grandson'],
+      ['a photo of an entry deleted since by where it was from', { type: 'image', mediaId: 'm1', sourceJournalId: 'gone', sourceJournalTitle: 'The trip' }, 'The trip'],
+      ['a link in his words by its name', { type: 'p', text: 'See [[letter:two/the-wide-path]] and [[journal:j1]].' }, 'Wide Path and Letter_to_my'],
+    ]))('%s', (_, block, words) => {
+      const entry = { title: 'Tonight', blocks: [block.type === 'notebook-card' ? { ...block, notebookId: notebook } : block] };
+      expect(JournalHelpers.searchText(entry)).toContain(words.toLowerCase());
+      expect(JournalHelpers.searchSnippet(entry, words.toLowerCase())).toMatchObject({ hit: words, where: '' });
+    });
+
+    it('what is deleted has no name to be found by', () => {
+      const blocks = [{ type: 'note-card', noteGroupId: 'gone' }, { type: 'bookmark-card', bookmarkId: 'gone' }, { type: 'notebook-card', notebookId: 'gone' }, { type: 'journal-card', entryId: 'gone' }];
+      expect(JournalHelpers.searchText({ title: 'Tonight', blocks })).toBe('tonight\ntonight');
+    });
+
+    it('two entries that name each other come to an end', () => {
+      expect(JournalHelpers.searchText(g.JournalStore.get('j3'))).toContain('i answer i asked about it');
+      expect(JournalHelpers.searchText(g.JournalStore.get('j4'))).toContain('i asked i answer about it');
+    });
   });
 });
 

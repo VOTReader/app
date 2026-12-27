@@ -98,8 +98,6 @@ export function highlightExcerptInDom(mainEl, excerpt) {
 
   // Find anchor by scanning for the longest consecutive prefix match.
   const findAnchor = (from, anchorLen) => {
-    if (from + anchorLen > exTokens.length) anchorLen = exTokens.length - from;
-    if (anchorLen < 1) return -1;
     const need = exTokens.slice(from, from + anchorLen);
     const first = need[0];
     outer: for (let i = 0; i <= stream.length - need.length; i++) {
@@ -111,17 +109,19 @@ export function highlightExcerptInDom(mainEl, excerpt) {
   };
   // An excerpt can open with words its letter does not have there (an Answers passage's
   // "Thus says The Lord:" line, the S22 seam walk 10-22 F2): with no anchor at its start,
-  // try up to 8 words in, always keeping 4 to anchor on.
-  const maxSkip = Math.max(0, Math.min(8, exTokens.length - 4));
+  // try up to 8 words in, and only then a shorter one: that line's own four words can stand
+  // earlier in the letter, and it can open several passages with the same eight.
   let anchor = -1;
   let from = 0;
-  for (; from <= maxSkip; from++) {
-    anchor = findAnchor(from, 24);   // a letter can open several passages with the same eight words
-    if (anchor === -1) anchor = findAnchor(from, 8);
-    if (anchor === -1) anchor = findAnchor(from, 6);
-    if (anchor === -1) anchor = findAnchor(from, 4);
-    if (anchor !== -1) break;
+  search: for (const words of [24, 8, 6, 4]) {
+    const len = Math.min(words, exTokens.length);
+    for (from = 0; from <= 8 && from + len <= exTokens.length; from++) {
+      anchor = findAnchor(from, len);
+      if (anchor !== -1) break search;
+    }
   }
+  // An answer can quote several letters as one passage, and this letter's part begins further in: many words in a row say where.
+  while (anchor === -1 && from + 24 <= exTokens.length) { anchor = findAnchor(from, 24); if (anchor === -1) from++; }
   if (anchor === -1) return [];
 
   let exIdx = from;

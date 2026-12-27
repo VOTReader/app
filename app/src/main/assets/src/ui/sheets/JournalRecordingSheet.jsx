@@ -36,6 +36,7 @@ const SCRUB_STEP_SECONDS = 5;
 import { createMemoDraft, holdTake, letTakeGo, saveWhenRoom } from '../../utils/memo-draft.js';
 // recoverNativeMemos is read as the bare global bundle-b sets: the boot runs it there, and one copy is enough.
 import { claimServedMemo } from '../../utils/native-memo-recovery.js';
+import { IconFrame } from '../components/UiIcon.jsx';
 
 const NOTHING_RECORDED = 'Nothing was recorded. Record again, and speak once the timer starts.';
 
@@ -1067,11 +1068,11 @@ export function JournalRecordingSheet({ onSave, onClose, draftFor, returnFocus }
             {/* mock v2 l-jrec: three worded buttons, Finish the one gold fill */}
             <button type="button" className="ui-btn jrn-rec-cancel" onClick={requestDiscard}>Cancel</button>
             {isPaused ? (
-              <button type="button" className="ui-btn jrn-rec-pause-btn" onClick={resumeRecording}><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4v16l13-8z" /></svg>Continue</button>
+              <button type="button" className="ui-btn jrn-rec-pause-btn" onClick={resumeRecording}><IconFrame solid><path d="M7 4v16l13-8z" /></IconFrame>Continue</button>
             ) : (
-              <button type="button" className="ui-btn jrn-rec-pause-btn" onClick={pauseRecording}><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 5h3v14H7zM14 5h3v14h-3z" /></svg>Pause</button>
+              <button type="button" className="ui-btn jrn-rec-pause-btn" onClick={pauseRecording}><IconFrame solid><path d="M7 5h3v14H7zM14 5h3v14h-3z" /></IconFrame>Pause</button>
             )}
-            <button type="button" className="ui-btn is-primary jrn-rec-stop-btn" onClick={stopRecording}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12" /></svg>Finish</button>
+            <button type="button" className="ui-btn is-primary jrn-rec-stop-btn" onClick={stopRecording}><IconFrame w="2" round><polyline points="20 6 9 17 4 12" /></IconFrame>Finish</button>
           </div>
           )}
         </div>
@@ -1089,17 +1090,17 @@ export function JournalRecordingSheet({ onSave, onClose, draftFor, returnFocus }
         {renderScrubWave(waveFinal, progress)}
         <div className="jrn-rec-preview-actions">
           <button className="jrn-rec-pp" onClick={togglePreviewPlay} aria-label={previewPlaying ? 'Pause' : 'Play'} title={previewPlaying ? 'Pause' : 'Play'}>
-            <svg viewBox="0 0 24 24" fill="currentColor">
+            <IconFrame solid>
               {previewPlaying
                 ? <path d="M6 4h4v16H6zM14 4h4v16h-4z" />
                 : <path d="M6 3v18l16-9z" />}
-            </svg>
+            </IconFrame>
           </button>
         </div>
         {confirmingDiscard ? discardStrip : (
         <div className="jrn-rec-actions jrn-rec-review-actions">
           <button type="button" className="ui-btn jrn-rec-discard-btn" onClick={requestDiscard}>Discard</button>
-          <button type="button" className="ui-btn is-primary jrn-rec-confirm-btn" onClick={save}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12" /></svg>Save</button>
+          <button type="button" className="ui-btn is-primary jrn-rec-confirm-btn" onClick={save}><IconFrame w="2" round><polyline points="20 6 9 17 4 12" /></IconFrame>Save</button>
         </div>
         )}
         {previewUrlRef.current && (

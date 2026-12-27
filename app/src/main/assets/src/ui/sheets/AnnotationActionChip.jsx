@@ -7,11 +7,10 @@
 
 import { normalizeExcerptDisplay } from '../../utils/excerpt-display.js';
 import { uncoveredLine } from '../../renderer/mark-overlap.js';
-import { snapshotGroups, offerUndoRemoved, changeMarks } from '../../utils/annotation-undo.js';
+import { removeGroupsWithUndo, changeMarks, hideMarkToasts } from '../../utils/annotation-undo.js';
 import { copyText as copyToClipboard, shareText } from '../../utils/copy-share.js';
-import { markedWords, mendedWords, passageSourceFor } from '../../utils/passage-copy.js';
+import { markPieces, markedWords, markSource, mendedWords } from '../../utils/passage-copy.js';
 import { sharedText } from '../../utils/share-ending.js';
-import { swallowFollowUpClicks } from '../../utils/tap-guard.js';
 import { SheetGrab } from '../components/SheetHandle.jsx';
 import { UiIcon } from '../components/UiIcon.jsx';
 import { Tiles } from '../components/Tiles.jsx';
@@ -22,7 +21,7 @@ import { quotesKept } from '../components/VerseLines.jsx';
 function markBox(chip) {
   // of a study note that stands twice on the page, the copy tapped (renderer/mark-keys.js)
   const here = (/** @type {Element} */ m) => { const copy = m.closest('[data-hl-also]'); return !copy || copy.getAttribute('data-hl-key') === chip.hlKey; };
-  const marks = [...document.querySelectorAll('mark[data-group-id="' + CSS.escape(chip.groupId) + '"]')].filter(here).map((m) => m.getBoundingClientRect()).filter((r) => r.width);
+  const marks = markPieces(chip.groupId).filter(here).map((m) => m.getBoundingClientRect()).filter((r) => r.width);
   if (!marks.length) return { top: chip.y, bottom: chip.y, left: chip.x, right: chip.x };
   return { top: Math.min(...marks.map((r) => r.top)), bottom: Math.max(...marks.map((r) => r.bottom)),
     left: Math.min(...marks.map((r) => r.left)), right: Math.max(...marks.map((r) => r.right)) };
@@ -59,11 +58,8 @@ export function AnnotationActionChip({ chip, onClose, onNoteRequest }) {
   const words = mendedWords(groupId, normalizeExcerptDisplay((segs.length ? segs.map(s => s.ann.text || '') : [ann.text || '']).join(' … ')));
 
   const remove = () => {
-    const gone = snapshotGroups([groupId]);   // A06.6
-    AnnotationStore.removeGroup(groupId);
-    NoteStore.remove(groupId);
     onClose();
-    offerUndoRemoved(gone, isNote ? 'Note removed' : kindLabel.charAt(0).toUpperCase() + kindLabel.slice(1) + ' removed');
+    removeGroupsWithUndo([groupId], isNote ? 'Note removed' : kindLabel.charAt(0).toUpperCase() + kindLabel.slice(1) + ' removed');
   };
 
   const markKeys = [...new Set(segs.length ? segs.map((s) => s.key) : [hlKey])];
@@ -88,17 +84,15 @@ export function AnnotationActionChip({ chip, onClose, onNoteRequest }) {
   const toast = (/** @type {string} */ m) => { /** @type {any} */ (globalThis).showToast({ id: 'vot-toast-copy', className: 'vot-toast', text: m }); };
   // SHARE1 (Corbin 2026-11-12): a mark's Copy and Share add what Settings > Sharing says, as the selection's do.
   /** @param {'copy' | 'share'} action */
-  const textFor = (action) => sharedText(markedWords(groupId, words), passageSourceFor(markKeys.length > 1 ? [markKeys[0], markKeys[markKeys.length - 1]] : markKeys,
-    words.split(' … ').map((l) => l.split(/\s+/))), { action });
+  const textFor = (action) => sharedText(markedWords(groupId, words), markSource(markKeys, words), { action });
   const copy = () => { onClose(); copyToClipboard(textFor('copy')).then((r) => toast(r === 'copied' ? 'Copied' : 'Couldn’t copy')); };
   const share = () => { onClose(); shareText(textFor('share')).then((r) => { if (r === 'copied-instead') toast('Copied'); else if (r === 'failed') toast('Couldn’t share'); }); };
 
-  const convertToNote = (/** @type {any} */ e) => {
-    swallowFollowUpClicks(undefined, undefined, e);   // as the selection's Note does
-    // Attach a note to this mark, keeping its style + colour; record it as the next note's default.
+  const convertToNote = () => {
+    hideMarkToasts();   // an Undo of the mark would leave the note without its words
+    // Attach a note to this mark, keeping its style + colour. Saved, it is the next note's default (NoteSheet).
     const keys = [...new Set(segs.map(s => s.key))];
     NoteStore.set(groupId, { color: ann.color, fullText: words, keys, body: '' });
-    NoteDefaultStore.set(kind === 'note' ? 'highlight' : kind, ann.color);
     onClose();
     // freshGroup=false — the mark existed BEFORE the note; discarding the
     // never-saved note must remove only the NoteStore record, not the mark.

@@ -396,6 +396,22 @@ describe('SelectionToolbar — annotation tap and click routing', () => {
   // `click` in the WebView, so MainActivity's GestureDetector hit-tests the tap
   // point through window.__nativeTapAnnotation(cssX, cssY). elementFromPoint is
   // stubbed because jsdom has no layout engine.
+  it('a reference inside marked words keeps its own tap; a mark on the reference alone opens its menu', () => {
+    mount();
+    const p = document.createElement('p');
+    p.setAttribute('data-hl-key', 'wtlb:regarding-marriage:13');
+    p.innerHTML = '<mark class="hl-mark" data-group-id="g1">two of one flesh </mark><a href="#" class="wtlb-cite"><mark class="hl-mark" data-group-id="g1">(Genesis 2:21-24)</mark></a> '
+      + '<a href="#" class="wtlb-cite"><mark class="hl-mark" data-group-id="g2">(Mark 10:8)</mark></a>';
+    document.body.appendChild(p);
+    const [words, first, alone] = p.querySelectorAll('mark');
+    act(() => { fire(first, 'click', { clientX: 40, clientY: 60 }); });
+    expect(window.__showAnnChip).not.toHaveBeenCalled();
+    act(() => { fire(words, 'click', { clientX: 10, clientY: 60 }); });
+    expect(window.__showAnnChip).toHaveBeenLastCalledWith(10, 60, 'wtlb:regarding-marriage:13', 'g1');
+    act(() => { fire(alone, 'click', { clientX: 90, clientY: 60 }); });
+    expect(window.__showAnnChip).toHaveBeenLastCalledWith(90, 60, 'wtlb:regarding-marriage:13', 'g2');
+  });
+
   it('routes a native tap (__nativeTapAnnotation) on a highlight mark to __showAnnChip', () => {
     const c = readingContainer(
       'bible:test:1:2',
@@ -838,6 +854,44 @@ describe('SelectionToolbar — the raised sheet never sits on the selected words
     block.setAttribute('data-hl-key', 'bible:matthew:6:5');
     close();
     expect(col.scrollTop).toBe(1650);
+  });
+
+  /** A finger that scrolls the page to y, and lifts. */
+  const scrollTo = (/** @type {HTMLElement} */ block, /** @type {HTMLElement} */ col, /** @type {number} */ y) => {
+    act(() => { fire(block, 'pointerdown', { clientX: 60, clientY: 300 }); });
+    vi.advanceTimersByTime(800);
+    col.scrollTop = y;
+    act(() => { fire(block, 'touchend'); vi.advanceTimersByTime(300); });
+    expect(document.querySelector('.sel-toolbar')).not.toBeNull();
+  };
+
+  it('words held: the page moves once for them, and is not pulled back to them as he scrolls up from there', () => {
+    const { col, block } = column(1000);
+    mount();
+    selectAt(block, 710, 763);
+    expect(col.scrollTop).toBe(1200);
+    for (const y of [900, 600]) { scrollTo(block, col, y); expect(col.scrollTop).toBe(y); }
+    act(() => { stubSelection(null); window.__hideSelectionToolbar && window.__hideSelectionToolbar(); });
+    expect(col.scrollTop).toBe(600);
+    selectAt(block, 710, 763);               // held anew: once more
+    expect(col.scrollTop).toBe(800);
+  });
+
+  it('the phone turned: the page is put back at his place, and the words are brought clear of the sheet again', () => {
+    const { col, block } = column(1000), wide = window.innerWidth;
+    const turn = (/** @type {number} */ width, /** @type {number} */ y) => act(() => {
+      window.innerWidth = width; col.scrollTop = y;   // use-scroll-memory.js
+      window.dispatchEvent(new Event('resize')); vi.advanceTimersByTime(1);
+    });
+    mount();
+    try {
+      selectAt(block, 710, 763);
+      turn(844, 500); expect(col.scrollTop).toBe(700);
+      turn(390, 1000); expect(col.scrollTop).toBe(1200);
+      turn(390, 1190); expect(col.scrollTop, 'the address bar came or went').toBe(1190);
+      scrollTo(block, col, 600);
+      turn(844, 300); expect(col.scrollTop, 'he had gone on from them').toBe(300);
+    } finally { window.innerWidth = wide; }
   });
 
   it('keeps the words off the player too: the sheet covers the bar, and the words clear the sheet', () => {
@@ -1397,7 +1451,7 @@ describe('SelectionToolbar — a copied passage names itself (cp1)', () => {
     origClipboard = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
     g._bookTitle = (/** @type {string} */ id) => (id === 'john' ? 'John' : id);
     g.StateStore = { get: () => ({ settings: { translation: 'rnkjv' } }) };
-    g.TRANSLATION_OPTIONS = [{ id: 'nkjv', label: 'NKJV' }, { id: 'rnkjv', label: 'NKJV-R' }];
+    g.TRANSLATION_OPTIONS = [{ id: 'nkjv', label: 'NKJV' }, { id: 'rnkjv', label: 'NKJV-R', base: 'nkjv' }];
   });
   afterEach(() => {
     if (origClipboard) Object.defineProperty(navigator, 'clipboard', origClipboard);
@@ -1813,6 +1867,16 @@ describe('SelectionToolbar — a tap on Share shows what can go along', () => {
     }
   });
 
+  it('with Sharing on "Nothing" the words alone can go, as they did', async () => {
+    g.StateStore = { get: () => ({ settings: { shareLetters: 'none' } }) };
+    raise('letter:the-wide-path:1', WORDS);
+    tapShare();
+    expect(choices()).toEqual(['Only the words', 'With title', 'Cancel']);
+    act(() => { fire(choice('Only the words'), 'click'); });
+    await settle();
+    expect(sent.map((d) => d.text)).toEqual([WORDS]);
+  });
+
   it('a writing with no date offers "With title"; when the setting already adds the citation there is no third choice', async () => {
     raise('letter:the-wide-path:1', WORDS);
     tapShare();
@@ -2068,7 +2132,7 @@ describe('SelectionToolbar — Share as a card (Answers)', () => {
     } finally { delete /** @type {any} */ (window).__openScriptureWeb; }
   });
 
-  it('a selection across two passages is cited by the passage it starts in', async () => {
+  it('a selection across two passages is signed with the topic, as its copy is: its words are of two letters', async () => {
     const w = /** @type {any} */ (window);
     w.ANSWERS = [{ id: 'there-is-no-other', title: 'THERE IS NO OTHER', paragraphs: [
       { text: 'For I am a Great King! Says The Lord.' }, { text: '~ [From “The Alarm of War” ~ Volume 7]' },
@@ -2086,8 +2150,7 @@ describe('SelectionToolbar — Share as a card (Answers)', () => {
     act(() => { /** @type {HTMLElement} */ (door(/** @type {HTMLElement} */ (document.querySelector('.sel-toolbar')))).click(); });
     const label = document.querySelector('[role="dialog"][aria-label="Share as a card"] canvas').getAttribute('aria-label');
     expect(label.startsWith('I am a Great King!')).toBe(true);
-    expect(label.endsWith('“The Alarm of War” · Volume 7')).toBe(true);
-    expect(label).not.toContain('A Second Letter');
+    expect(label).toMatch(/\n\nBe still\W*THERE IS NO OTHER$/);
   });
 
   it('not on a selection with no words in it (nothing to set on a card)', async () => {

@@ -26,6 +26,8 @@
 
 import { _bookmarkSourceEndpoint, _bookmarkSourceLabel } from '../../utils/bookmark-source.js';
 import { WhatsNewSheet } from './WhatsNewSheet.jsx';
+import { VersePickerScreen } from '../sheets/VersePickerScreen.jsx';
+import { LetterExcerptPickerScreen } from '../sheets/LetterExcerptPickerScreen.jsx';
 import { removeBookmarkWithUndo } from '../../utils/annotation-undo.js';
 
 export function AppShellSheets({
@@ -64,9 +66,8 @@ export function AppShellSheets({
   useModalRegistry({
     id: 'link-picker',
     dismiss: closeLinkPicker,
-    // LinkPicker renders only when `linkPickerSource && !linkRefineRequest`.
-    // Same gate here so the refine screens take dispatch precedence when
-    // they're showing on top.
+    // While a refine screen is showing, the picker waits under it (`covered`):
+    // Escape and Back are that screen's.
     active: !!(linkPickerSource && !linkRefineRequest),
   });
   useModalRegistry({
@@ -126,6 +127,9 @@ export function AppShellSheets({
     setSheetsEpoch(function(n) { return n + 1; });
   };
 
+  const refine = linkRefineRequest ? linkRefineRequest.kind : null;
+  const RefinePicker = refine === 'verse' ? VersePickerScreen : refine === 'excerpt' ? LetterExcerptPickerScreen : null;
+
   return (
     // ERR3: a crash in any sheet/popover is caught HERE (fallback={null} → it
     // vanishes + logs) instead of escaping to the root boundary and nuking the
@@ -174,12 +178,13 @@ export function AppShellSheets({
           // resolver (bare-name bundle-d global, typeof-guarded like every
           // other use of it here).
           onNavigate={(endpoint, meta) => navigateToLink(endpoint, meta || {
-            sourceLetterTitle: _bookmarkSourceLabel(linkSidebarKey),
+            sourceLetterTitle: _bookmarkSourceLabel(linkSidebarKey), lit: true,
           })}
         />
       )}
-      {linkPickerSource && !linkRefineRequest && (
+      {linkPickerSource && (
         <LinkPicker
+          covered={!!linkRefineRequest}
           sourceKey={linkPickerSource.key} sourceLabel={linkPickerSource.label}
           sourceStart={linkPickerSource.start} sourceEnd={linkPickerSource.end}
           sourceText={linkPickerSource.text}
@@ -196,8 +201,8 @@ export function AppShellSheets({
           } : null}
         />
       )}
-      {linkRefineRequest && linkRefineRequest.kind === 'verse' && linkPickerSource && (
-        <VersePickerScreen
+      {RefinePicker && linkPickerSource && (
+        <RefinePicker
           refineRequest={linkRefineRequest}
           sourceKey={linkPickerSource.key} sourceLabel={linkPickerSource.label}
           sourceStart={linkPickerSource.start} sourceEnd={linkPickerSource.end}
@@ -205,24 +210,6 @@ export function AppShellSheets({
           returnTargetInsteadOfLink={!!linkPickerMode}
           // Link mode: confirm passes new link object; back passes null.
           // Picker mode: confirm passes refined target → hand to onPick + close.
-          onClose={(result) => {
-            if (linkPickerMode) {
-              if (result && linkPickerOnPickRef.current) linkPickerOnPickRef.current(result);
-              if (result) { closeLinkPicker(); } else { setLinkRefineRequest(null); }
-              return;
-            }
-            setLinkRefineRequest(null);
-            if (result) setLastLinkCreated(result);
-          }}
-        />
-      )}
-      {linkRefineRequest && linkRefineRequest.kind === 'excerpt' && linkPickerSource && (
-        <LetterExcerptPickerScreen
-          refineRequest={linkRefineRequest}
-          sourceKey={linkPickerSource.key} sourceLabel={linkPickerSource.label}
-          sourceStart={linkPickerSource.start} sourceEnd={linkPickerSource.end}
-          sourceText={linkPickerSource.text}
-          returnTargetInsteadOfLink={!!linkPickerMode}
           onClose={(result) => {
             if (linkPickerMode) {
               if (result && linkPickerOnPickRef.current) linkPickerOnPickRef.current(result);

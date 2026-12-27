@@ -1,5 +1,3 @@
-/** @jsx h */
-/** @jsxFrag Fragment */
 /* ═══════════════════════════════════════════════════════════════════════
    AnswersHome — Cluster D (esbuild bundle-d.js)
    ═══════════════════════════════════════════════════════════════════════
@@ -29,7 +27,6 @@
    landed, null before: the head, title and ask paint at once.
    ═══════════════════════════════════════════════════════════════════════ */
 
-import { h, Fragment } from '../jsx-h.js';
 import { ANSWERS_COMMANDMENTS, ANSWERS_MAIN_PAGE_ID, answersShortTitle } from '../../utils/answers-shelves.js';
 import { ANSWERS_SIDEBAR, ANSWERS_FD_INDEX_ID, ANSWERS_FD_INDEX_TEXT, answersSiteOrder } from '../../utils/answers-site.js';
 import {
@@ -39,7 +36,9 @@ import {
 } from '../../utils/answers-browse.js';
 import { answersFold, answersIndexOf, answersSearch, answersTitleMatches, answersSnippet, answersPlainText, answersPlainLines } from '../../utils/answers-search.js';
 import { answersEngineReady, answersRankedSearch } from '../../utils/answers-ranked.js';
+import { readersBible } from '../../data/translations.js';
 import { scrollBehavior } from '../../utils/reduced-motion.js';
+import { hearAll, HAND_DOWN } from '../../utils/reader-hand.js';
 import { ContentsHero } from '../components/UiParts.jsx';
 import { BarAction } from '../components/RootNav.jsx';
 import { AnsIcon, AnsRow, Chev, LeadTitle, useAnswersMeta, useAnswersSaved, useAnswersBookmarks, answersLayoutClass } from '../components/AnswersParts.jsx';
@@ -54,8 +53,9 @@ import { keepView, tabOnScreen, viewOf } from '../../utils/tab-view.js';
 
 /* 0125: what the landing shows (the question, A–Z, the open group, a sheet; azFrom: the scroll A–Z was entered from), so
    Back from a topic finds it as it was left. It is the tab's (utils/tab-view.js): a reload and another tab find it too.
-   carried: the words Search handed over, null when it was not opened from there. */
-const PLAIN = { query: '', tab: 'contents', sheet: /** @type {AnswersSheetState} */ (null), all: false, open: /** @type {string | null} */ (null), azFrom: 0, carried: /** @type {string | null} */ (null) };
+   carried: the words Search handed over, null when it was not opened from there. byBox: the words the box answered by
+   itself, the engine not ready yet. */
+const PLAIN = { query: '', tab: 'contents', sheet: /** @type {AnswersSheetState} */ (null), all: false, open: /** @type {string | null} */ (null), azFrom: 0, carried: /** @type {string | null} */ (null), byBox: '' };
 /** @returns {typeof PLAIN} */
 const landing = () => ({ ...PLAIN, ...viewOf('answers-home') });
 /** @param {Partial<typeof PLAIN>} patch */
@@ -77,9 +77,14 @@ export function openAnswersLandingWith(q) {
   keepLanding({ query: q || '' });
 }
 
-/* Recent searches: on this device only (f06c), the last five a reader went on to open. */
+/** Is this one of the settings of Search (and of its recent searches) switched off? They hold for this box as well. */
+const isOff = (/** @type {string} */ key) => typeof StateStore !== 'undefined' && StateStore.get().settings?.[key] === false;
+
+/* Recent searches: on this device only (f06c), the last five a reader went on to open. History off keeps and shows none
+   (Settings › History), as in Search. */
 const RECENT_KEY = 'vot-answers-recent';
 function readRecent() {
+  if (isOff('historyEnabled')) return [];
   try { const v = JSON.parse(localStorage.getItem(RECENT_KEY) || '[]'); return Array.isArray(v) ? v.filter((x) => typeof x === 'string').slice(0, 5) : []; } catch (_e) { return []; }
 }
 function writeRecent(list) {
@@ -87,7 +92,7 @@ function writeRecent(list) {
 }
 function rememberQuery(q) {
   const t = String(q || '').trim();
-  if (t.length < 2) return;
+  if (t.length < 2 || isOff('historyEnabled')) return;
   writeRecent([t].concat(readRecent().filter((x) => x.toLowerCase() !== t.toLowerCase())).slice(0, 5));
 }
 
@@ -110,7 +115,8 @@ function usePlaceholder(inputRef) {
       try { ps = getComputedStyle(el, '::placeholder'); } catch (_e) { ps = null; }
       const f = ps && ps.fontFamily ? ps : cs;
       ctx.font = [f.fontStyle || 'normal', f.fontWeight || '400', f.fontSize || cs.fontSize, f.fontFamily || cs.fontFamily].join(' ');
-      const room = el.clientWidth - parseFloat(cs.paddingLeft || '0') - parseFloat(cs.paddingRight || '0');
+      // the whole box less its two lines: Chrome leaves an input's padding out of clientWidth, Safari does not
+      const room = el.offsetWidth - 2 - parseFloat(cs.paddingLeft || '0') - parseFloat(cs.paddingRight || '0');
       // 0125: at text 2.0 on 360 px even "Search Answers…" was cut ("Search Answer…"): the last step is "Search…"
       const ls = parseFloat(f.letterSpacing) || 0;   // 1 px at 30 px text: 15 more px than the canvas says
       if (room > 0) setPh([ANSWERS_ASK_LEAD, 'Search Answers…'].find((t) => ctx.measureText(t).width + ls * t.length <= room) || 'Search…');
@@ -151,13 +157,11 @@ function useJumpStrip(rootRef, stripRef, attr, first) {
       if (now) setCur(now);
     };
     const onScroll = () => { if (!raf) raf = requestAnimationFrame(read); };
-    const unpin = () => { pin.current = null; };
-    const MOVES = ['touchstart', 'wheel', 'pointerdown', 'keydown'];
     scroller.addEventListener('scroll', onScroll, { passive: true });
-    for (const t of MOVES) scroller.addEventListener(t, unpin, { passive: true });
+    const noHand = hearAll(scroller, HAND_DOWN, () => { pin.current = null; }, false);
     return () => {
       scroller.removeEventListener('scroll', onScroll);
-      for (const t of MOVES) scroller.removeEventListener(t, unpin);
+      noHand();
       if (raf) cancelAnimationFrame(raf);
     };
   }, [rootRef, stripRef, attr]);
@@ -399,10 +403,10 @@ const Browse = React.memo(/** @param {any} props */ function Browse(props) {
 
 /**
  * @param {{ entries: any[] | null, site?: any, isRead?: (id: string) => boolean, pathOn?: boolean, pathLast?: string | null,
- *   fontScale?: any, onBack: () => void, backLabel?: string, onSearch?: any, onOpenTopic: Function, onOpenMedia?: () => void,
+ *   fontScale?: any, onBack: () => void, backTo?: string, onSearch?: any, onOpenTopic: Function, onOpenMedia?: () => void,
  *   onOpenSaved?: () => void, onSearchLibrary?: (q: string) => void, onGoToRef?: (ref: string) => void }} props
  */
-export function AnswersHome({ entries, site, isRead: isReadRaw, pathOn = true, pathLast = null, fontScale, onBack, backLabel = 'Read', onSearch,
+export function AnswersHome({ entries, site, isRead: isReadRaw, pathOn = true, pathLast = null, fontScale, onBack, backTo, onSearch,
   onOpenTopic, onOpenMedia, onOpenSaved, onSearchLibrary, onGoToRef }) {
   const meta = useAnswersMeta();
   const loaded = Array.isArray(entries) && entries.length > 0;
@@ -438,23 +442,38 @@ export function AnswersHome({ entries, site, isRead: isReadRaw, pathOn = true, p
      topics (utils/answers-ranked.js); the box's own groups stand in while it builds, or when a search fails.
      While the engine answers, the title matches show as they do while typing ("Searching…").
      Asked once for the words typed, and again at Enter: an index ready a moment later changed the list as he
-     tapped it (the field's blur draws the page again), and the tap opened nothing. */
+     tapped it (the field's blur draws the page again), and the tap opened nothing. Nor is it asked at Back from a
+     topic: the list he opened it from is the box's, and the row he tapped stands where it stood. */
   const dq = deferred.trim();
   const [entered, setEntered] = React.useState(0);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- `entered` is the asking again, not a value read
-  const engineOn = React.useMemo(() => loaded && dq.length >= 2 && answersEngineReady(/** @type {any} */ (window).VotSearchMini), [loaded, dq, entered]);
+  const engineOn = React.useMemo(() => loaded && dq.length >= 2 && (dq !== was.byBox || entered > 0) && answersEngineReady(/** @type {any} */ (window).VotSearchMini), [loaded, dq, entered]);
+  React.useEffect(() => { if (loaded && dq.length >= 2) keepLanding({ byBox: engineOn ? '' : dq }); }, [loaded, dq, engineOn]);
+  /* The box's own "nothing" is no answer while that index is on its way (some seconds after the app opens): he waits, and
+     the engine is asked as soon as it can say. If it cannot be made, the box's word stands. */
+  const E = /** @type {any} */ (window).VotSearchMini;
+  const [alone, setAlone] = React.useState(false);
+  const waits = !engineOn && !alone && !!boxResults && !boxResults.groups.length && !!E && !!E.init;
+  React.useEffect(() => {
+    if (!waits) return undefined;
+    let live = true;
+    const end = () => { if (live) { if (answersEngineReady(E)) setEntered((n) => n + 1); else setAlone(true); } };
+    E.init({ translation: readersBible() }).then(end, end);
+    return () => { live = false; };
+  }, [waits, E]);
   const [ranked, setRanked] = React.useState(/** @type {{ q: string, r: any } | null} */ (null));
   React.useEffect(() => {
     if (!engineOn) return undefined;
     let live = true;
     const ctl = typeof AbortController === 'function' ? new AbortController() : null;
-    answersRankedSearch(/** @type {any} */ (window).VotSearchMini, index, dq, { ...opts, signal: ctl ? ctl.signal : undefined })
+    answersRankedSearch(/** @type {any} */ (window).VotSearchMini, index, dq,
+      { ...opts, synonyms: !isOff('searchSynonyms'), useStopWords: !isOff('searchUseStopWords'), signal: ctl ? ctl.signal : undefined })
       .then((r) => { if (live) setRanked({ q: dq, r }); }, () => { if (live) setRanked({ q: dq, r: null }); });
     return () => { live = false; if (ctl) ctl.abort(); };
   }, [engineOn, index, dq, opts]);
   const rankedNow = engineOn && ranked && ranked.q === dq ? ranked : null;
   const results = rankedNow && rankedNow.r ? rankedNow.r : boxResults;
-  const pending = isQuery && (dq !== q || (engineOn && !rankedNow));
+  const pending = isQuery && (dq !== q || waits || (engineOn && !rankedNow));
   const titleOnly = React.useMemo(() => (pending && loaded ? answersTitleMatches(index, query, opts) : null), [pending, loaded, index, query, opts]);
   const recentMode = focused && !q && recent.length > 0;
   const media = React.useMemo(() => (loaded && meta ? answersMediaIndex(list, meta) : null), [loaded, list, meta]);
@@ -575,7 +594,7 @@ export function AnswersHome({ entries, site, isRead: isReadRaw, pathOn = true, p
 
   return (
     <ScreenLayout className={answersLayoutClass(fontScale, true)}
-      utility={{ title: '', heroTitle: 'Answers', onBack: handleNavBack, backLabel: backClears ? 'Answers' : carried !== null ? 'Search' : backLabel,
+      utility={{ title: '', heroTitle: 'Answers', onBack: handleNavBack, backLabel: backClears || azBack ? 'Answers' : carried !== null ? 'Search' : backTo || 'Read',
         field: asking ? field : null,
         actions: [onSearch && !asking ? <BarAction key="s" icon="search" label="Search" onClick={onSearch} /> : null] }}>
       <div className={'ans-page ans-landing' + (isQuery || recentMode ? ' is-query' : '') + (asking ? ' is-asking' : '')} ref={pageRef}>
@@ -609,11 +628,13 @@ export function AnswersHome({ entries, site, isRead: isReadRaw, pathOn = true, p
                 <p className="ans-label">Recent searches</p>
                 <button type="button" className="ui-link ans-textbtn" onMouseDown={(e) => e.preventDefault()} onClick={() => { writeRecent([]); setRecent([]); }}>Clear</button>
               </div>
-              {recent.map((r) => (
-                <button key={r} type="button" className="ans-row" onMouseDown={(e) => e.preventDefault()} onClick={() => setQuery(r)}>
-                  <AnsIcon name="search" /><span className="ans-row-body"><span className="ans-row-title">{r}</span></span>
-                </button>
-              ))}
+              <div className="ans-box">
+                {recent.map((r) => (
+                  <button key={r} type="button" className="ans-row" onMouseDown={(e) => e.preventDefault()} onClick={() => setQuery(r)}>
+                    <AnsIcon name="search" /><span className="ans-row-body"><span className="ans-row-title">{r}</span></span>
+                  </button>
+                ))}
+              </div>
             </div>
           ) : null}
         </div>

@@ -1,4 +1,5 @@
 {
+  "1c8e2e3ff254": {"w":"only","k":"letter","sure":1,"why":"no words file; heard, it sings the last 169 of the 1,030 words of seven:the-alarm-of-war, twice","pt":[16,76]},
   "9788c92cf618": {"w":"only","k":"letter","sure":1,"why":"a translation of wtlb2:the-lord-s-day, compared line by line","from":"wtlb2:the-lord-s-day"},
   "d53d5c4a33cf": {"w":"only","k":"letter","sure":1,"why":"a translation of wtlb2:a-continual-washing, compared line by line","from":"wtlb2:a-continual-washing"},
   "ffec1894c222": {"w":"only","k":"letter","sure":1,"why":"a translation of wtlb2:in-the-arms-of-the-king, compared line by line","from":"wtlb2:in-the-arms-of-the-king"},
@@ -18,10 +19,10 @@
   "2c3912b3eead": {"w":"only","k":"bible","sure":1,"why":"Scripture in a translation the app does not have: James 1, NIV"},
   "77bf1b6faa17": {"w":"only","k":"bible","sure":1,"why":"Scripture in a translation the app does not have: James 1, NIV"},
   "54e3438017f7": {"w":"only","k":"bible","sure":1,"why":"Scripture in a translation the app does not have: Psalm 146, NIV"},
-  "42c2249db5d5": {"w":"only","k":"bible","sure":1,"why":"Scripture in a translation the app does not have: Psalm 146, NIV"},
+  "42c2249db5d5": {"w":"only","k":"bible","sure":1,"why":"Scripture in a translation the app does not have: Psalm 146, NIV","pt":0},
   "0f609ad04bae": {"w":"only","k":"bible","sure":1,"why":"Scripture in a translation the app does not have: Psalm 145, NIV"},
   "e70bd782b373": {"w":"only","k":"bible","sure":1,"why":"Scripture in a translation the app does not have: Joshua 1:9, NIV"},
-  "edac6821343f": {"w":"only","k":"bible","sure":1,"why":"Scripture in a translation the app does not have: Psalm 102, NLT"},
+  "edac6821343f": {"w":"only","k":"bible","sure":1,"why":"Scripture in a translation the app does not have: Psalm 102, NLT","pt":[62,0]},
   "2581e59eb6f6": {"w":"only","k":"bible","sure":1,"why":"Scripture in a translation the app does not have: 1 Samuel 2, Good News"},
   "ba5325fb80ab": {"w":"only","k":"bible","sure":1,"why":"Revelation 4, words spelled for the voice (\"wuz\", \"glorey\")"}
 }

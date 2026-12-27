@@ -5,7 +5,7 @@
 import { describe, it, expect } from 'vitest';
 import FIX from '../stores/plan-runs-31a76523e.fixture.json';
 import { settle, planNow, planDaysView, missedNote, answered, readingsLabel, amountOf, perDay, dayWord, longDate, nearDate, countsText, dayOf, finishedFacts, lastRead, lengthText } from './plan-now.js';
-import { newRun, runStatus, tickItem, dayItems, todayKey, totalDays, markDay, planDays, changeWeekdays, changePace, pauseRun, resumeRun, missedDates } from '../data/plan-engine.js';
+import { newRun, runStatus, tickItem, dayItems, dayNum, todayKey, totalDays, markDay, planDays, changeWeekdays, changePace, pauseRun, resumeRun, missedDates } from '../data/plan-engine.js';
 import { bibleItems, startPlan, collectionItems } from '../data/plan-catalog.js';
 
 const NOW = new Date(FIX.now);
@@ -82,6 +82,40 @@ describe('a missed day: what you set stays, the other gives way', () => {
     expect(missedNote(settle(one, at(4)), at(4))).toBe(null);
   });
 
+  it('fewer minutes are offered only where they finish later: a plan with a day to spare for every reading has nothing to give', () => {
+    const john = (days) => { let r = newRun({ plan: 'john', name: 'John', tracks: [{ kind: 'bible', by: 'words', items: bibleItems('john') }], pace: { mode: 'by', date: key(days) } }, at(-5)); for (let d = -5; d < 0; d++) r = read(r, d); return settle(r, at(3)); };
+    for (const days of [10, 14, 18, 22, 26, 30]) {
+      const run = john(days), note = missedNote(run, at(3));
+      if (note && note.other) expect(runStatus(note.other.change(run, at(3)), at(3)).projected > runStatus(run, at(3)).projected, days + ' days: ' + note.text + ' ' + note.other.text).toBe(true);
+    }
+    expect(missedNote(john(10), at(3)).other.text).toMatch(/^Stay at /);
+  });
+
+  it('what it says is measured from the finish he was last told: a day read in part, a plan changed or gone on with, a finish date given up', () => {
+    const says = (run, n) => { const v = planNow(settle(run, at(n)), at(n)); return [v.missed && v.missed.text, v.finish, v.missed && v.missed.other && v.missed.other.text]; };
+    const plus = (day, n) => { const [y, m, d] = day.split('-').map(Number); return todayKey(new Date(y, m - 1, d + n)); };
+    const run = luke({ mode: 'minutes', n: 10 }, 5), told = (r, n) => planNow(settle(r, at(n)), at(n)).finish, on = (day) => nearDate(day, NOW);
+    // One of today's readings, and then a day away: that day is still to be read, and the one after it was missed.
+    const long = luke({ mode: 'minutes', n: 20 }, 5), part = tickItem(long, runStatus(long, at(0)).todayItems[0].k, key(0), 1), was = told(part, 0);
+    expect(runStatus(long, at(0)).todayItems.length).toBeGreaterThan(1);
+    expect(says(part, 2)).toEqual(['You missed a day, so it finishes ' + on(plus(was, 2)) + ' now.', plus(was, 2), 'Finish ' + on(was) + ' instead']);
+    // The whole of it: a day.
+    expect(says(read(run, 0), 2)).toEqual(['You missed a day, so it finishes a day later.', plus(told(read(run, 0), 0), 1), 'Finish ' + on(told(read(run, 0), 0)) + ' instead']);
+    // Three days missed, then the pace changed: the finish he is told now is the one he set, and nothing was missed since.
+    const shorter = answered(changePace(settle(run, at(3)), { mode: 'days', n: 12 }, at(3)), at(3)), then = told(shorter, 3);
+    expect(says(shorter, 3)[0]).toBe(null);
+    expect(says(shorter, 5)).toEqual(['You missed 2 days, so it finishes 2 days later.', plus(then, 2), 'Finish ' + on(then) + ' instead']);
+    // Gone on with after a pause, and not read that day.
+    const back = resumeRun(pauseRun(run, at(0)), at(4));
+    expect(says(back, 5)).toEqual(['You missed a day, so it finishes a day later.', plus(told(back, 4), 1), 'Finish ' + on(told(back, 4)) + ' instead']);
+    // A finish date past keeping: later than that date, not than the days the plan had left.
+    for (const n of [14, 16, 18, 22, 30]) {
+      const date = key(20), far = settle(luke({ mode: 'by', date }, 5), at(n)), v = planNow(far, at(n)), later = dayNum(v.finish) - dayNum(date);
+      expect(far.pace.mode).toBe('minutes');
+      expect(v.missed.text).toBe('You missed ' + n + ' days, so it finishes ' + (later === n ? n + ' days later.' : nearDate(v.finish, at(n)) + ' now.'));
+    }
+  });
+
   it('the other way keeps the date, and that way leads back', () => {
     const run = settle(luke({ mode: 'minutes', n: 10 }, 5), at(3)), days = totalDays(run);
     const kept = missedNote(run, at(3)).other.change(run, at(3));
@@ -121,6 +155,13 @@ describe('a missed day: what you set stays, the other gives way', () => {
     expect(v.missed.text).toBe('You missed 14 days, so it finishes 14 days later.');
     const near = settle(run, at(6)), stay = missedNote(near, at(6)).other.change(near, at(6));
     expect(totalDays(stay)).toBe(21);
+  });
+  it('fewer chapters than days until its date: days missed ask for no more a day, and it offers no less for an earlier end', () => {
+    // As a plan was cut until 12-27, over more days than it has chapters. What is left of it is read one a day then, and done before its date.
+    const made = newRun({ plan: 'john', tracks: [{ kind: 'bible', by: 'count', items: bibleItems('john') }], pace: { mode: 'days', n: 46 } }, at(-5));
+    const run = read({ ...made, pace: { mode: 'by', date: key(40) } }, -5), back = settle(run, at(9));
+    expect([totalDays(run), totalDays(back)]).toEqual([46, 23]);
+    expect(missedNote(back, at(9))).toMatchObject({ text: 'You missed 12 days. It finishes ' + nearDate(key(28), at(9)) + '.', other: null });
   });
 
   it('a day off is not a missed day once its weekday is read on again; a day missed after that is', () => {

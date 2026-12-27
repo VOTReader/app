@@ -25,7 +25,9 @@ import {
   ANSWERS_COMMANDMENTS, ANSWERS_MAIN_PAGE_ID, answersPassageCount, answersTopicEntries,
   answersSortKey, answersIndexLetter, isAttribution, isDateHead, isTrumpetSection,
 } from './answers-shelves.js';
+import { MONTHS } from './dates.js';
 import { ANSWERS_FD_INDEX_ID, ANSWERS_OTHER_LABEL, answersSiteShelves, answersSiteShelfOf, answersSiteOrder, answersSiteNav } from './answers-site.js';
+import { sourceCloses } from './answers-contents.js';
 
 export const NBSP = '\u00a0';
 /** The separator between the parts of a sub line, bound to the word before it (A29). */
@@ -435,12 +437,11 @@ export function answersMediaPlace(entries, id, shortTitle) {
 /** A web address's host without "www.": "https://www.youtube.com/x" → "youtube.com". */
 /** intuit-fix #67: the day the site's words were copied, as a reader writes it ("2026-10-19" -> "Oct 19, 2026").
  *  Anything that is not a plain ISO day passes through unchanged; nothing stays nothing. */
-const COPIED_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 export function answersCopiedOn(iso) {
   const s = String(iso || '');
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
   if (!m || +m[2] < 1 || +m[2] > 12) return s;
-  return COPIED_MONTHS[+m[2] - 1] + ' ' + (+m[3]) + ', ' + m[1];
+  return MONTHS[+m[2] - 1].slice(0, 3) + ' ' + (+m[3]) + ', ' + m[1];
 }
 
 export function answersDomain(url) {
@@ -559,9 +560,9 @@ export function answersSearchSub(entries, g) {
 
 /**
  * The source line under a hit: "“Pentecost” · Volume 6 · 3/29/06", a category's name on a page of
- * prose, or the passage's own closing line ("From: Poured Out").
+ * prose, or the passage's own closing line ("From: Poured Out"); '' for words between two passages, which are no letter's.
  * @param {any} entry
- * @param {{ src: number, date: string, sec: string } | null} first
+ * @param {{ index?: number, src: number, date: string, sec: string } | null} first
  * @param {(t: string) => string} plain
  */
 export function answersHitSource(entry, first, plain) {
@@ -569,6 +570,7 @@ export function answersHitSource(entry, first, plain) {
   if (first.sec) return first.sec;
   const p = first.src >= 0 && entry && entry.paragraphs ? entry.paragraphs[first.src] : null;
   if (!p) return first.date || '';
+  if (/** @type {number} */ (first.index) >= 0 && !sourceCloses(entry.paragraphs, /** @type {number} */ (first.index), first.src)) return '';
   const sp = answersSourceNamed(p);
   return (sp ? [sp.title, sp.collection, first.date] : [plain(p.text), first.date]).filter(Boolean).join(SEP);
 }
@@ -594,15 +596,14 @@ function trigrams(s) {
 }
 
 /**
- * Up to `max` topics whose short title holds a word spelled much like one of a query that found nothing (a typo:
+ * Up to three topics whose short title holds a word spelled much like one of a query that found nothing (a typo:
  * "sabath" → The Sabbath), best first; none when nothing is close. Word against word: measured on the whole title,
  * a long one shared enough runs with anything ("depression" → "The Ascension of The Messiah").
  * @param {any[]} entries ANSWERS
  * @param {string} query
  * @param {(t: string) => string} shortTitle
- * @param {number} [max]
  */
-export function answersClosest(entries, query, shortTitle, max = 3) {
+export function answersClosest(entries, query, shortTitle) {
   const words = (/** @type {string} */ s) => String(s || '').toLowerCase().split('').map((c) => (c >= 'a' && c <= 'z' ? c : ' ')).join('').split(' ').filter((w) => w.length > 3).map(trigrams);
   const asked = words(query);
   const scored = [];
@@ -615,5 +616,5 @@ export function answersClosest(entries, query, shortTitle, max = 3) {
     }
     if (score >= 0.6) scored.push({ e, score });
   }
-  return scored.sort((a, b) => b.score - a.score).slice(0, max).map((x) => x.e);
+  return scored.sort((a, b) => b.score - a.score).slice(0, 3).map((x) => x.e);
 }

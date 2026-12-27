@@ -28,7 +28,7 @@ const val = (f) => { const i = argv.indexOf(f); return i >= 0 ? argv[i + 1] : nu
 const mod = (p) => import(pathToFileURL(path.join(ASSETS, 'src/search', p)).href);
 const { kjvEncode } = await mod('tokenize.js');
 const { joinApostropheS } = await mod('ranking.js');
-const { expandContractions } = await mod('engine.js');
+const { expandContractions } = await mod('tokenize.js');
 const { alignScore, alignClasses, alignWeights, ALIGN } = await mod('align.js');
 
 // the open cases, and nothing else is kept

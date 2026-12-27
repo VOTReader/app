@@ -166,6 +166,18 @@ describe('blockBoundaryOffsets + snapSelectionRange (poetry / <br> line-break se
     expect(snapRangeToWords(text, 0, 31).end).toBe(35); // the unguarded snap still leaks
   });
 
+  it('the verses a study note is on are no part of a mark on its words', () => {
+    for (const [tag, words] of [['scripture-ref-tag', 'scripture-ref-text'], ['inline-note-tag', 'inline-note-cite'], ['vot-note-ref', 'vot-note-vol'], ['inline-vot-ref', 'inline-vot-vol']]) {
+      document.body.innerHTML = '<div data-hl-key="k" data-hl-dom><span class="' + tag + '">16:18</span><span class="' + words + '">The word is a translation</span></div>';
+      const c = document.querySelector('[data-hl-key="k"]'), text = c.textContent;   // "16:18The word"
+      const marked = (start, end) => { const r = snapSelectionRange(c, text, start, end); return text.slice(r.start, r.end); };
+      expect(marked(5, 13), tag + ', its first words').toBe('The word');
+      expect(marked(7, 13), tag + ', from the middle of its first word').toBe('The word');
+      expect(marked(0, text.length), tag + ', the whole note').toBe('The word is a translation');
+      expect(marked(0, 5), tag + ' alone').toBe('16:18');
+    }
+  });
+
   it('snapSelectionRange degrades to the plain snap when the container is null', () => {
     expect(snapSelectionRange(null, 'hello world', 0, 8).end).toBe(11);
   });
@@ -883,7 +895,7 @@ describe('noteNotebookColor + icon tinting [11b]', () => {
     applyNoteIcons();
     const svg = /** @type {SVGElement} */ (c.querySelector('.hl-note-icon svg'));
     expect(svg).not.toBeNull();
-    expect(svg.style.stroke).toBe('var(--hl-purple)');
+    expect(svg.style.stroke, 'the color the notebook has in a chapter and in Notes').toBe('var(--nb-purple, var(--hl-purple))');
   });
 
   it('imperative path: NO notebook color leaves the svg stroke untinted (class-driven as before)', () => {
@@ -1333,6 +1345,8 @@ describe('annotation-engine branch edges (tests-7 item 11)', () => {
     expect(past(line('.<sup class="fn-ref">3</sup> Then'))).toBe('.');
     expect(past(line('<br>Then'))).toBe('');
     expect(past('<div data-hl-key="k"><div><mark id="m">captive</mark></div><div>That day</div></div>')).toBe('');
+    expect(past(line(',<br>Has touched'))).toBe(',');                    // the line ends behind the comma, not at the mark
+    expect(past('<div data-hl-key="k"><div><mark id="m">My chest</mark><em>,</em></div><div>Has touched</div></div>')).toBe(',');
   });
 
   it('applyNoteIcons: two groups ending together badge into one icon that opens the multi sheet', () => {
@@ -1377,6 +1391,19 @@ describe('annotation-engine branch edges (tests-7 item 11)', () => {
     applyNoteIcons();
     expect(c.querySelector('.hl-note-icon')).not.toBeNull();
     expect(c.querySelector('.hl-keep')).toBeNull();
+  });
+
+  // 2026-12-27: the lines of a poem meet with nothing between them, and the word was looked for over the seam: a note on
+  // "And" took "closely" out of the line above, and the two lines stood as five.
+  it('applyNoteIcons: the first word of a line is kept with its icon in its own line', () => {
+    document.body.innerHTML =
+      '<div data-hl-dom data-hl-key="letter:x:0"><div class="poetry-line">Listen closely</div>' +
+      '<div class="poetry-line"><mark class="hl-mark hl-note hl-yellow" data-group-id="g1">And</mark> take My words to heart,</div></div>' +
+      '<p data-hl-dom data-hl-key="wtlb:x:1">Listen closely<br><mark class="hl-mark hl-note hl-yellow" data-group-id="g2">And</mark> take</p>';
+    applyNoteIcons();
+    expect([...document.querySelectorAll('.poetry-line')].map((l) => l.textContent)).toEqual(['Listen closely', 'And take My words to heart,']);
+    expect([...document.querySelectorAll('.hl-keep')].map((k) => k.textContent)).toEqual(['And', 'And']);
+    expect(document.querySelectorAll('.hl-keep .hl-note-icon')).toHaveLength(2);
   });
 
   it('applyNoteIcons: works in a data-hl-dom container with no data-hl-key', () => {

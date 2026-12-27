@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { textForRecording, recordingTranslationFor } from './audio-text-edition.js';
 
 const OPTIONS = [
-  { id: 'nkjv' }, { id: 'rnkjv' }, { id: 'web' }, { id: 'kjv' }, { id: 'rkjv', base: 'kjv' },
+  { id: 'nkjv' }, { id: 'rnkjv', base: 'nkjv' }, { id: 'web' }, { id: 'kjv' }, { id: 'rkjv', base: 'kjv' },
 ];
 
 describe('textForRecording: the words on screen match the voice', () => {

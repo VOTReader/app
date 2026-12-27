@@ -6,17 +6,20 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { render, screen, fireEvent, cleanup, waitFor } from '@testing-library/react';
-import { editionVerse } from '../data/translations.js';
+import { render, screen, fireEvent, cleanup, waitFor, act } from '@testing-library/react';
+import { editionVerse, tellShown } from '../data/translations.js';
 import { editionBookId } from '../data/scripture-resolution.js';
+import { passageCopy } from './passage-copy.js';
 import { bibleReady, compareParts, compareText, compareEditions, readCompare, parseEditionFile, _resetCompareForTests } from './edition-compare.js';
 import { OfflineEditions, editionUrl } from './offline-editions.js';
 import { EditionCompare } from '../ui/components/EditionCompare.jsx';
+import { booksOf } from '../../../../../../tools/translation-books.js';
+import { translationLines, wholeBibles } from '../../../../../../tools/translation-lines.js';
 
 const ASSETS = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const OPTIONS = [
   { id: 'nkjv', label: 'NKJV', desc: 'New King James Version — default' },
-  { id: 'rnkjv', label: 'NKJV-R', desc: 'NKJV Restored Name — x' },
+  { id: 'rnkjv', label: 'NKJV-R', desc: 'NKJV Restored Name — x', base: 'nkjv' },
   { id: 'web', label: 'WEB', desc: 'World English Bible — x' },
   { id: 'hnv', label: 'HNV', desc: 'Hebrew Names Version — x' },
   { id: 'kjv', label: 'KJV', desc: 'King James Version 1769 — x' },
@@ -49,8 +52,8 @@ beforeEach(() => {
   vi.stubGlobal('TRANSLATION_OPTIONS', OPTIONS);
   window.__ALL_BOOKS = BOOKS_STUB;
   window.BIBLE_KJV = { daniel: { 7: [{ n: 13, text: 'KJV 7:13' }, { n: 14, text: 'KJV 7:14' }] } };
-  // On the device: web, rkjv, rnkjv (kjv is in memory, hnv was never downloaded).
-  const held = new Set(['web', 'rkjv', 'rnkjv'].map(editionUrl));
+  // On the device: web, kjv, rkjv, rnkjv (kjv is in memory too, hnv was never downloaded).
+  const held = new Set(['web', 'kjv', 'rkjv', 'rnkjv'].map(editionUrl));
   vi.stubGlobal('caches', { match: vi.fn(async (url) => (held.has(url) ? {} : undefined)) });
   vi.stubGlobal('fetch', vi.fn(async (url) => {
     fetched.push(url);
@@ -61,6 +64,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
+  tellShown();
   vi.unstubAllGlobals();
   if (swDescriptor) Object.defineProperty(navigator, 'serviceWorker', swDescriptor);
   else delete navigator.serviceWorker;
@@ -195,6 +199,22 @@ describe('EditionCompare', () => {
     expect([...webRow().querySelectorAll('sup')].map((s) => s.textContent)).toEqual(['13', '14']);
     expect(webRow().textContent).toBe('13WEB 7:13 14WEB 7:14');
   });
+
+  it('says at its number which verse of a range a translation leaves out', async () => {
+    FILES.web = FILES.web.replace(',{"n":14,"text":"WEB 7:14"}', '');
+    render(<EditionCompare cite="Daniel 7:13-14" />);
+    await waitFor(() => expect(document.querySelector('[data-ed="web"] .sc-compare-text')?.textContent).toBe('13WEB 7:13 14Not in this translation'));
+  });
+
+  it('a row copied is the words that translation has: "Not in this translation" and its number are the app’s', async () => {
+    FILES.web = FILES.web.replace('{"n":13,"text":"WEB 7:13"},', '').replace(']},"matthew', ',{"n":15,"text":"WEB 7:15"}]},"matthew');
+    render(<EditionCompare cite="Daniel 7:13-15" />);
+    const row = () => document.querySelector('[data-ed="web"] .sc-compare-text');
+    await waitFor(() => expect(row()?.textContent).toBe('13Not in this translation 14WEB 7:14 15WEB 7:15'));
+    const all = document.createRange();
+    all.selectNodeContents(row());
+    expect(passageCopy(all).body).toBe('14 WEB 7:14 15 WEB 7:15');
+  });
 });
 
 describe('bibleReady', () => {
@@ -208,6 +228,26 @@ describe('bibleReady', () => {
     expect(bibleReady()).toBe(true);
     vi.unstubAllGlobals();
     expect(bibleReady()).toBe(false);
+  });
+
+  it('is false while App has only hung up its shelf: empty, or with the study\'s Matthew alone', () => {
+    window.__ALL_BOOKS = {};
+    expect(bibleReady()).toBe(false);
+    window.__ALL_BOOKS = { matthew: BOOKS_STUB.matthew };
+    expect(bibleReady()).toBe(false);
+  });
+
+  it('Compare pressed before the Bible has landed waits for it, and does not say that the verse can\'t be compared', async () => {
+    window.__ALL_BOOKS = {};
+    /** @type {() => void} */ let landed = () => {};
+    window.__loadBibleCorpus = vi.fn(() => new Promise((done) => { landed = () => { window.__ALL_BOOKS = BOOKS_STUB; done(); }; }));
+    render(<EditionCompare cite="Daniel 7:13" />);
+    await waitFor(() => expect(window.__loadBibleCorpus).toHaveBeenCalled());
+    expect(screen.getByText('Loading…')).toBeTruthy();
+    landed();
+    await waitFor(() => expect(screen.queryByText('Loading…')).toBeNull());
+    expect(screen.queryByText(/can.t be compared/)).toBeNull();
+    delete window.__loadBibleCorpus;
   });
 });
 
@@ -327,6 +367,24 @@ describe('compareEditions', () => {
     expect(compareEditions()).toEqual({ shown: ['rnkjv', 'web', 'kjv', 'rkjv'], missing: ['hnv'] });
   });
 
+  it('is of the translations in the reader’s list, and one written over another he put away still reads it', async () => {
+    await OfflineEditions.check();
+    tellShown(['nkjv', 'web', 'hnv', 'rkjv'], 'nkjv');
+    await OfflineEditions.check();
+    expect(compareEditions(true)).toEqual({ shown: ['nkjv', 'web', 'rkjv'], missing: ['hnv'] });
+    tellShown(['web'], 'web');
+    expect(compareEditions(true), 'the NKJV can be put away as any other').toEqual({ shown: ['web'], missing: [] });
+  });
+
+  it('an open comparison follows the list', async () => {
+    await OfflineEditions.check();
+    render(<EditionCompare cite="Daniel 7:13" />);
+    await waitFor(() => expect(document.querySelector('[data-ed="web"] .sc-compare-text')).not.toBeNull());
+    tellShown(['nkjv', 'kjv'], 'nkjv');
+    await act(async () => { await OfflineEditions.check(); });
+    await waitFor(() => expect([...document.querySelectorAll('[data-ed]')].map((r) => /** @type {any} */ (r).dataset.ed)).toEqual(['kjv']));
+  });
+
   it('shows everything on Android, where every edition is packaged', async () => {
     await OfflineEditions.check();
     vi.stubGlobal('PlatformBridge', { isAndroid: true });
@@ -341,15 +399,13 @@ describe('compareEditions', () => {
     expect(compareEditions().shown).toEqual(['rnkjv', 'web', 'kjv', 'rkjv']);
   });
 
-  it('names an edition missing by its base, and leaves one with no base and no record unnamed', async () => {
+  it('one written over another is missing while either of them is, and one there is no record of is not named', async () => {
+    vi.stubGlobal('TRANSLATION_OPTIONS', [...OPTIONS, { id: 'zzmb', label: 'ZZ-MB', desc: 'x', base: 'web' }, { id: 'zzhb', label: 'ZZ-HB', desc: 'x', base: 'hnv' }]);
+    const match = caches.match;
+    vi.stubGlobal('caches', { match: async (url) => (/bible-zz/.test(url) ? {} : match(url)) });
     await OfflineEditions.check();
-    vi.stubGlobal('TRANSLATION_OPTIONS', [
-      ...OPTIONS,
-      { id: 'zzmb', label: 'ZZ-MB', desc: 'x', base: 'kjv' },
-      { id: 'zzhb', label: 'ZZ-HB', desc: 'x', base: 'web' },
-      { id: 'zzno', label: 'ZZ-NO', desc: 'x' },
-    ]);
-    expect(compareEditions()).toEqual({ shown: ['rnkjv', 'web', 'kjv', 'rkjv'], missing: ['hnv', 'zzmb'] });
+    vi.stubGlobal('TRANSLATION_OPTIONS', [...TRANSLATION_OPTIONS, { id: 'zzno', label: 'ZZ-NO', desc: 'x' }]);
+    expect(compareEditions()).toEqual({ shown: ['rnkjv', 'web', 'kjv', 'rkjv', 'zzmb'], missing: ['hnv', 'zzhb'] });
   });
 });
 
@@ -422,10 +478,7 @@ describe('parseEditionFile', () => {
   });
 
   it('reads every shipped edition file to the object its script defines', () => {
-    const html = readFileSync(resolve(ASSETS, 'index.html'), 'utf8');
-    const block = /const TRANSLATION_OPTIONS = \[([\s\S]*?)\];/.exec(html)[1];
-    const ids = [...block.matchAll(/id: '([a-z]+)'/g)].map((m) => m[1]).filter((id) => id !== 'nkjv');
-    for (const id of ids) {
+    for (const { id } of translationLines().filter((o) => o.id !== 'nkjv')) {
       const data = parseEditionFile(readFileSync(resolve(ASSETS, 'src/data/bible-' + id + '.js'), 'utf8'));
       const first = data.genesis || data['matthew-plain'];
       expect(first, id).toBeTruthy();
@@ -437,9 +490,9 @@ describe('parseEditionFile', () => {
     const books = readFileSync(resolve(ASSETS, 'src/data/books.js'), 'utf8');
     const ids = ['matthew', ...[...books.matchAll(/^ {2}"?([a-z0-9]+)"?: \{$/gm)].map((m) => m[1])];
     expect(ids.length).toBe(66);
-    for (const code of ['web', 'bsb', 'hnv', 'kjv', 'asv', 'lsv', 'ylt', 'rvr']) {
-      const data = parseEditionFile(readFileSync(resolve(ASSETS, 'src/data/bible-' + code + '.js'), 'utf8'));
-      expect(ids.filter((b) => !data[editionBookId(b)]), code).toEqual([]);
+    for (const line of translationLines().filter((o) => wholeBibles().includes(o.id))) {
+      const data = parseEditionFile(readFileSync(resolve(ASSETS, 'src/data/bible-' + line.id + '.js'), 'utf8')), books = booksOf(line);
+      expect(ids.map(editionBookId).filter((b) => books.includes(b) !== !!data[b]), line.id).toEqual([]);
     }
   });
 });

@@ -11,13 +11,15 @@
  * IS the product, so this must be impossible, not tribal knowledge.
  *
  * This gate pins the corpus-bundle hash in a committed lock file
- * (tools/corpus-version.lock = { version, hash }) and FAILS the commit/CI when
- * the corpus bytes changed but CORPUS_VERSION did not.
+ * (tools/corpus-version.lock = { version, hash, files }) and FAILS the commit/CI
+ * when the corpus bytes changed but CORPUS_VERSION did not. `files` is each file's
+ * own hash: a file that only came or went (a translation more or less, docs/
+ * DATA-FORMATS.md) is no reason for every client to download the corpus again.
  *
  * Usage:
  *   node tools/check-corpus-version.js          (pre-commit) check + AUTO-UPDATE
- *       the lock when CORPUS_VERSION was bumped; FAIL if corpus changed with no
- *       bump. Writes/stages tools/corpus-version.lock.
+ *       the lock when CORPUS_VERSION was bumped, or when files only came or went;
+ *       FAIL if a file changed with no bump. Writes/stages tools/corpus-version.lock.
  *   node tools/check-corpus-version.js --check   (CI) check ONLY, never writes.
  *       PASS iff the corpus bundles match the committed lock hash.
  *
@@ -139,18 +141,22 @@ if (!READING_FONTS.length) {
   );
 }
 
-// Hash the corpus bundles (CRLF-stripped → deterministic cross-platform).
+// Hash the corpus bundles (CRLF-stripped → deterministic cross-platform): all of them together, and each by itself.
 const hash = createHash('sha256');
+/** @type {Record<string, string>} */
+const files = {};
+function take(name, fp) {
+  const bytes = readFileSync(fp).filter((b) => b !== 0x0d);
+  hash.update(name);
+  hash.update(bytes);
+  files[fp.slice(assetsDir.length + 1).replaceAll('\\', '/')] = createHash('sha256').update(bytes).digest('hex').slice(0, 16);
+}
 for (const name of CORPUS_BUNDLES) {
   const fp = resolve(distDir, name);
   if (!existsSync(fp)) fail('Missing corpus bundle: ' + name + ' (run `npm run build` first).');
-  hash.update(name);
-  hash.update(readFileSync(fp).filter((b) => b !== 0x0d));
+  take(name, fp);
 }
-for (const name of DATA_CORPUS) {
-  hash.update(name);
-  hash.update(readFileSync(resolve(dataDir, name)).filter((b) => b !== 0x0d));
-}
+for (const name of DATA_CORPUS) take(name, resolve(dataDir, name));
 for (const rel of READING_FONTS) {
   const fp = resolve(assetsDir, rel);
   if (!existsSync(fp)) {
@@ -160,8 +166,7 @@ for (const rel of READING_FONTS) {
       '    (tools/gen-reading-fonts.mjs prints the canonical list.)'
     );
   }
-  hash.update(rel);
-  hash.update(readFileSync(fp).filter((b) => b !== 0x0d));
+  take(rel, fp);
 }
 const digest = hash.digest('hex').slice(0, 16);
 
@@ -176,8 +181,11 @@ function nextVersion(v) {
   return m ? 'c' + (parseInt(m[1], 10) + 1) : v + '+1';
 }
 
-function writeLock() {
-  writeFileSync(lockPath, JSON.stringify({ version: corpusVersion, hash: digest }, null, 2) + '\n');
+/** The files this CORPUS_VERSION has ever had, as far as the lock knows. */
+const known = (lock && lock.version === corpusVersion && lock.files) || {};
+/** One that went keeps its hash while the version stands: back with other bytes, a client may still hold the old ones. */
+function writeLock(had = known) {
+  writeFileSync(lockPath, JSON.stringify({ version: corpusVersion, hash: digest, files: { ...had, ...files } }, null, 2) + '\n');
 }
 
 // ── Corpus bundles match the locked hash → in sync. ──
@@ -200,6 +208,7 @@ if (lock && lock.hash === digest) {
     writeLock();
     console.log(`[corpus-version] CORPUS_VERSION=${corpusVersion} (corpus unchanged) — lock version synced.`);
   } else {
+    if (!lock.files && !checkOnly) writeLock();   // a lock from before it knew each file by itself
     console.log(`[corpus-version] corpus unchanged (CORPUS_VERSION=${corpusVersion}) — OK.`);
   }
   process.exit(0);
@@ -210,6 +219,20 @@ if (!lock) {
   if (checkOnly) fail('No tools/corpus-version.lock yet. Run `node tools/check-corpus-version.js` locally and commit the lock.');
   writeLock();
   console.log(`[corpus-version] initialized lock at CORPUS_VERSION=${corpusVersion}.`);
+  process.exit(0);
+}
+
+// ── Files came or went, and none that stayed changed: no client can hold other bytes than these under any name here. ──
+const cameOrWent = lock.version === corpusVersion && lock.files && Object.keys(files).every((f) => !known[f] || known[f] === files[f]);
+if (cameOrWent && !args.includes('--rebaseline')) {
+  const what = [...Object.keys(files).filter((f) => !known[f]).map((f) => 'new: ' + f), ...Object.keys(known).filter((f) => !files[f]).map((f) => 'gone: ' + f)].join(', ') || 'back: as it was';
+  if (checkOnly) {
+    fail(`tools/corpus-version.lock does not know which corpus files there are now (${what}).
+    None that stayed has changed, so CORPUS_VERSION stays ${corpusVersion}. Run \`node tools/check-corpus-version.js\` and
+    commit tools/corpus-version.lock.`);
+  }
+  writeLock();
+  console.log(`[corpus-version] ${what}; no other file changed — CORPUS_VERSION stays ${corpusVersion}, lock updated.`);
   process.exit(0);
 }
 
@@ -227,7 +250,7 @@ if (!lock) {
 if (args.includes('--rebaseline')) {
   if (checkOnly) fail('--rebaseline cannot be combined with --check.');
   const prev = lock.hash;
-  writeLock();
+  writeLock({});
   console.log(
     `[corpus-version] RE-BASELINED at CORPUS_VERSION=${corpusVersion} (NOT bumped).\n` +
     `    fingerprint ${prev} -> ${digest}\n` +

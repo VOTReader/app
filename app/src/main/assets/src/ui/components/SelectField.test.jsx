@@ -3,7 +3,7 @@
 
 import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
 import { render, screen, fireEvent, cleanup } from '@testing-library/react';
-import { SelectField } from './SelectField.jsx';
+import { SelectField, SelectSheet } from './SelectField.jsx';
 
 beforeEach(() => modalRegistry._reset());
 afterEach(() => { cleanup(); modalRegistry._reset(); });
@@ -111,5 +111,25 @@ describe('SelectField radio group keys and links (s15.4, s15.9)', () => {
     fireEvent.click(trigger);
     expect(screen.getAllByRole('radio')[0].textContent).toContain('Alpha');
     expect(screen.getAllByRole('radio')[0].textContent).not.toContain('later');
+  });
+});
+
+describe('where a long list opens', () => {
+  const seen = (/** @type {any} */ props, large = false) => {
+    const into = vi.fn(), rect = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function () {
+      return /** @type {any} */ ({ bottom: /** @type {Element} */ (this).getAttribute('role') === 'radio' ? 900 : 700 });
+    });
+    const was = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = into;
+    document.documentElement.classList.toggle('vot-large-text', large);
+    try {
+      render(<SelectSheet open title="Month" value="b" options={[{ id: 'a', label: 'A' }, { id: 'b', label: 'B' }]} onChange={() => {}} onClose={() => {}} {...props} />).unmount();
+      return into.mock.calls.length;
+    } finally { rect.mockRestore(); Element.prototype.scrollIntoView = was; document.documentElement.classList.remove('vot-large-text'); }
+  };
+
+  it('at what is picked; with large text at its buttons over the rows, which do not stay in sight there', () => {
+    expect([seen({}), seen({}, true), seen({ top: <button type="button">Edit</button> })]).toEqual([1, 1, 1]);
+    expect(seen({ top: <button type="button">Edit</button> }, true)).toBe(0);
   });
 });

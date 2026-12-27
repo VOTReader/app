@@ -47,8 +47,15 @@ describe('EntryDate', () => {
   it('a day to come, typed by way of one that is past, leaves the day it was', () => {
     const { pick, field } = draw();
     fireEvent.focus(field);
-    for (const value of ['2026-12-03', '2026-12-30']) fireEvent.change(field, { target: { value } });
+    for (const [key, value] of [['3', '2026-12-03'], ['0', '2026-12-30']]) { fireEvent.keyDown(field, { key }); fireEvent.change(field, { target: { value } }); fireEvent.keyUp(field, { key }); }
     fireEvent.blur(field);
     expect([pick.mock.calls.pop(), field.value]).toEqual([[at(11, 20)], '2026-12-20']);
+  });
+  it('a day picked, and then one to come: the picked day stays', () => {
+    const { pick, field } = draw();
+    fireEvent.focus(field);
+    for (const value of ['2026-12-10', '2026-12-30']) fireEvent.change(field, { target: { value } });   // no key: a phone's picker
+    fireEvent.blur(field);
+    expect([pick.mock.calls.pop(), field.value]).toEqual([[at(11, 10)], '2026-12-10']);
   });
 });

@@ -83,6 +83,7 @@
 
 import { _bookmarkSourceLabel } from './bookmark-source.js';
 import { ANNOTATION_CHROME } from '../renderer/anchor-view.js';
+import { NOTE_NUMBER, alsoKeys, keyedBlock } from '../renderer/mark-keys.js';
 import { siteTarget, sourceTarget, pageTarget, siteUrl, collectionName, MATTHEW_STUDY_PAGE } from './site-link.js';
 import { passageSource, isQuotedWords } from './answers-contents.js';
 import { blockId, blockIndexOf } from './hl-keys.js';
@@ -92,7 +93,8 @@ import { liveSettings, quotedPassage, sharedText } from './share-ending.js';
 // Which blocks a range covers, and where its ends sit on a verse number (rs1): one definition with the toolbar's.
 import { OFF_PAGE, VERSE_NUMBER, readingBlocksIn, clipTo, readingRange, fromFirstWord, toWholeWords } from './reading-range.js';
 import { tongueAt } from './book-category.js';
-import { isLentVerse, readersBible, translationOptions, wordsOf } from '../data/translations.js';
+import { isTranslationLoaded, readersBible, translateVerse, translationOptions, wordsOf } from '../data/translations.js';
+import { verseText } from './scripture-web/panel-model.js';
 import { placeInMended } from './verse-was.js';
 import { normalizeExcerptDisplay } from './excerpt-display.js';
 
@@ -144,19 +146,13 @@ export function translationTag(key, lastKey = key) {
   return ' (' + wordsOf(name, p[1], p[2], Number(p[3]), last[2] === p[2] ? Number(last[3]) : 0, code) + ')';
 }
 
-/** The edition a verse's words are from: the page's, or the NKJV where that one has no such verse. @param {string} key */
-export function editionOf(key) {
-  const code = pageEdition(key), p = String(key).split(':');
-  return isLentVerse(p[1], p[2], Number(p[3]), code) ? 'nkjv' : code;
-}
-
 /** The edition the page a verse stands on is shown in ('kjv'), else the reader's own from Settings. @param {string} key */
-function pageEdition(key) {
+export function pageEdition(key) {
   let code = readersBible();
   // rs1: the words copied are the ones on the page. While a recording plays, the chapter shows the recording's
   // edition ("KJV text, to match the recording"), and BibleChapterView names it on the chapter body.
   try {
-    const el = typeof document !== 'undefined' ? document.querySelector(`[data-hl-key="${String(key).replace(/"/g, '')}"]`) : null;
+    const el = keyedBlock(document, key);
     const shown = el && el.closest('[data-translation]');
     if (shown) code = shown.getAttribute('data-translation') || code;
   } catch (_e) { /* the page's edition unknown: the reader's */ }
@@ -364,7 +360,7 @@ function hostKey(range) {
  * that is not a selection on screen: a note's, a mark's. null for words no reader can open (the journal).
  * @param {string[]} keys  the blocks' keys, in reading order
  * @param {string[][]} [quote]  the words, block by block: for a website link's text fragment (Highlight the passage), and a
- *   mark's or a note's may be another Bible's than the page's, which is then not named
+ *   mark's or a note's may be another Bible's than the page's, which is named only when all of them are its own
  * @returns {import('./share-ending.js').PassageSource | null}
  */
 export function passageSourceFor(keys, quote) {
@@ -373,11 +369,23 @@ export function passageSourceFor(keys, quote) {
   const origin = passageOrigin(list);
   const site = siteUrl(origin.target, quote && highlightLinks() ? quote : undefined);
   const source = sourceOf(origin, site, list[0]);
-  const verse = quote && list[0].startsWith('bible:') ? document.querySelector('[data-hl-key="' + CSS.escape(list[0]) + '"]') : null;
-  const bare = (/** @type {string | null} */ s) => String(s).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
-  if (source && quote && verse && !bare(verse.textContent).includes(bare(quote[0].join('')))) source.translation = '';
+  if (!source || !quote || !isVerseKey(list[0]) || !list[0].startsWith('bible:')) return source;
+  const own = readersBible(), bare = (/** @type {string | null | undefined} */ s) => (s || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
+  let lent = false;   // his Bible is not at hand, and the NKJV's words stand for it
+  // the verses as the page shows them, or, shared from a list, as the reader's own Bible has them
+  const has = list.map((key) => {
+    const [, bookId, ch, v] = key.split(':'), chapter = Number(ch), verse = Number(v), el = keyedBlock(document, key);
+    if (!el && !isTranslationLoaded(own)) lent = true;
+    return bare(el ? el.textContent : translateVerse(bookId, chapter, { n: verse, text: verseText({ bookId, chapter, verse }) }, own));
+  }).join('');
+  if (!quote.every((words) => has.includes(bare(words.join(''))))) source.translation = '';
+  else if (lent) source.translation = 'NKJV';
   return source;
 }
+
+/** The same for a mark or a note: from its first block to its last, with the words it was made on, as they are kept (' … ' between blocks).
+ *  @param {string[]} keys @param {string} [words] */
+export const markSource = (keys, words) => passageSourceFor(keys, words ? words.split(' … ').map((l) => l.split(/\s+/)) : undefined);
 
 /** The reading page on screen, for the ⋯ menu: its name, its place on the site (a letter's page, a compilation
     entry's section, an Answers topic's own page; '' where the site has none, as for the Bible), which "Copy website
@@ -443,9 +451,9 @@ const CITE = '.wtlb-cite, .inline-scrip-ref';
 /** The question a letter answers, the passage over a text (LetterView) and the KJV's title over a psalm: no mark is made on
     them, so they have no key, but what is chosen from them into the text goes out over it. */
 const UNKEYED = '.is-question, .section-intro-quote p, .psalm-title';
-/** The verses a study note is on ("5:22, 29, 30"), and a passage's name in a footnote of several, on a line of their own over
-    the words (StudyPanels, InlineNotes, NoteParts). */
-const NOTE_REF = '.scripture-ref-tag, .inline-note-tag, .vot-note-ref, .inline-vot-ref, .note-card-passage';
+/** The verses a study note is on ("5:22, 29, 30"), and a passage's name in a footnote of several (NoteParts), on a line of
+    their own over the words; a false doctrine, its truth and "Also See", a line each, and a video's name (AnswersTopic). */
+const NOTE_REF = NOTE_NUMBER + ', .note-card-passage, .ans-fd-line, .ans-fd-truth, .ans-media .ans-row-title';
 
 /** Plain text of a cloned block: whitespace collapsed as the page shows it,
     a line per line break of the text, per <br>, per block element and per line of a poem (.vl-next, VerseLines.jsx), chrome left out, a verse number
@@ -460,7 +468,7 @@ export function plainText(frag, numbers = true) {
     if (node.nodeType !== 1 && node.nodeType !== 11) return;
     const el = node.nodeType === 1 ? /** @type {Element} */ (node) : null;
     if (el) {
-      if (el.matches(ANNOTATION_CHROME)) return;
+      if (el.matches(ANNOTATION_CHROME + ', .sc-compare-none')) return;
       if (el.tagName === 'BR') { out += '\n'; return; }
       if (el.classList.contains('vl-next')) { newline(); return; }
       if (el.tagName === 'BUTTON') return;   // a control's label ("Go to John 3:16") is not the passage
@@ -524,7 +532,7 @@ export function passageCopy(selected, { numbers = true, quote = highlightLinks()
   const wide = selected.cloneRange();
   toWholeWords(wide);
   document.querySelectorAll(UNKEYED).forEach(add(wide));
-  readingBlocksIn(range).forEach(add(range));
+  (covered ? covered.blocks : readingBlocksIn(range)).forEach(add(range));
   // share-link (Corbin 2026-11-11, "Append only the link itself"): a named passage with a link is the quoted words,
   // a blank line, then the link alone; with no link the reference stays under the quote.
   // SHARE1 (Corbin 2026-11-12, "make it controllable"): what follows the words is the reader's Copy setting for
@@ -565,6 +573,23 @@ export function passageCopy(selected, { numbers = true, quote = highlightLinks()
   return done(text, origin, parts.filter((p) => !quoted || quoted.has(p.key)).map((p) => p.clip), keys[0], keys, isPublic);
 }
 
+/** The pieces a mark is painted in, down the page or a block of it. @param {string | undefined} groupId @param {ParentNode} [root] */
+export const markPieces = (groupId, root = document) => [...root.querySelectorAll('mark[data-group-id]')].filter((m) => m.getAttribute('data-group-id') === groupId);
+
+/** The Range from the first of some pieces to the last. @param {Element[]} on @returns {Range} */
+function rangeOver(on) {
+  const r = document.createRange();
+  r.setStartBefore(on[0]);
+  r.setEndAfter(on[on.length - 1]);
+  return r;
+}
+
+/** The Range over all of them; null where the mark is not painted. @param {string | undefined} groupId @param {ParentNode} [root] @returns {Range | null} */
+export function markRange(groupId, root) {
+  const on = markPieces(groupId, root);
+  return on.length ? rangeOver(on) : null;
+}
+
 /**
  * A mark's kept words as its verse has them now, where a wrong one of ours was mended since (utils/verse-was.js): "make they
  * name great" is copied, shared and noted as "make thy name great". Read off the page; what is kept stays as it is.
@@ -572,7 +597,7 @@ export function passageCopy(selected, { numbers = true, quote = highlightLinks()
  * @returns {string}
  */
 export function mendedWords(groupId, words) {
-  const hosts = new Set([...document.querySelectorAll('mark[data-group-id]')].filter((m) => m.getAttribute('data-group-id') === groupId).map((m) => m.closest('[data-hl-key]')));
+  const hosts = new Set(markPieces(groupId).map((m) => m.closest('[data-hl-key]')));
   for (const host of hosts) {
     const key = host && host.getAttribute('data-hl-key'), text = host && host.textContent;
     if (!key || !text) continue;
@@ -584,6 +609,22 @@ export function mendedWords(groupId, words) {
   return words;
 }
 
+/** A mark's pieces in runs that hold no words twice: a study note in Matthew can stand on its page more than once, and each
+ *  copy has the mark (renderer/mark-keys.js). @param {Element[]} marks @returns {Element[][]} */
+function runsOf(marks) {
+  /** @type {Element[][]} */
+  const runs = [[]];
+  /** @type {string[]} */
+  let others = [];   // the other copies of the notes in this run
+  for (const m of marks) {
+    const copy = m.closest('[data-hl-also]');
+    if (copy && others.includes(copy.getAttribute('data-hl-key') || '')) { runs.push([]); others = []; }
+    runs[runs.length - 1].push(m);
+    others.push(...alsoKeys(copy));
+  }
+  return runs;
+}
+
 /**
  * A mark's words as its Copy and Share send them, the way a selection of them goes out: a psalm and a poem in their
  * lines, each verse on its own. That is read off the page, so only while the mark is on it and still stands on the
@@ -592,13 +633,13 @@ export function mendedWords(groupId, words) {
  * @returns {string}
  */
 export function markedWords(groupId, words) {
-  const marks = [...document.querySelectorAll('mark[data-group-id]')].filter((m) => m.getAttribute('data-group-id') === groupId);
+  const marks = markPieces(groupId);
   if (!marks.length) return words;
-  const range = document.createRange();
-  range.setStartBefore(marks[0]);
-  range.setEndAfter(marks[marks.length - 1]);
   const bare = (/** @type {string} */ s) => s.replace(/[^\p{L}\p{N}]+/gu, '');
-  const plain = passageCopy(range, { numbers: false, quote: false });
-  if (!plain || bare(plain.body) !== bare(words)) return words;
-  return /** @type {{ body: string }} */ (passageCopy(range, { quote: false })).body;
+  for (const run of runsOf(marks)) {
+    const range = rangeOver(run);
+    const plain = passageCopy(range, { numbers: false, quote: false });
+    if (plain && bare(plain.body) === bare(words)) return /** @type {{ body: string }} */ (passageCopy(range, { quote: false })).body;
+  }
+  return words;
 }

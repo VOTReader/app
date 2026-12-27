@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════════════
-   scripture-web/web-renderer — Cluster F (bundle-d since lz1; lazy bundle-f before)
+   scripture-web/web-renderer — Cluster F (bundle-d)
 
    The GPU side of The Scripture Web.
 

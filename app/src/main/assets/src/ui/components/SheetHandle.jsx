@@ -12,6 +12,8 @@
    app's Back, so one glyph meant two things; now ‹ means only Back, ×
    closes a sheet and ⌄ puts the full player away. */
 
+import { IconFrame } from './UiIcon.jsx';
+
 /** U06.8: a downward drag this far closes the sheet, or a quicker flick (px per ms) of any length past a few px. */
 export const DRAG_CLOSE_PX = 64;
 export const FLING_PX_PER_MS = 0.5;
@@ -66,9 +68,9 @@ export function SheetGrab({ onClose }) {
 /** The default close glyph: the same 24-unit × path the Answers sheets draw (AnswersParts ANS_ICONS.close). */
 function CloseX() {
   return (
-    <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+    <IconFrame w="1.8" cap size="22">
       <path d="M6 6l12 12M18 6L6 18" />
-    </svg>
+    </IconFrame>
   );
 }
 

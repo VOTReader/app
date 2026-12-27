@@ -5,15 +5,16 @@
 import { normalizeExcerptDisplay } from '../../utils/excerpt-display.js';
 import { foldLower } from '../../utils/fold-accents.js';
 import { findInList } from '../../utils/list-find.js';
-import { psalmName } from '../../utils/chapter-name.js';
 import { UiIcon } from '../components/UiIcon.jsx';
 import { ListSearch } from '../components/LibraryList.jsx';
 import { SheetHandle } from '../components/SheetHandle.jsx';
+import { bookmarkWords } from '../screens/BookmarksScreen.jsx';
 import { openJournalLinkPicker } from '../../utils/journal-link-picker.js';
 import { NOT_IN_A_NOTEBOOK } from '../../data/notebook-label.js';
 import { countOf } from '../../utils/download-tree.js';
 import { noteSourceLabel } from '../../utils/note-source.js';
-import { _bookmarkSourceLabel } from '../../utils/bookmark-source.js';
+import { _bookmarkSourceLabel, bookmarkPlace, saidAt } from '../../utils/bookmark-source.js';
+import { useMarkedCorpora } from '../../hooks/use-journal-studies.js';
 
 /** The note picker lists the newest this many (a long list is slow to draw). */
 var NOTE_PICKER_CAP = 200;
@@ -37,6 +38,7 @@ export function JournalInsertSheet(props) {
   var _drilled = useState(null);
   var drilledEntry = _drilled[0]; var setDrilledEntry = _drilled[1];
   var trapRef = useFocusTrap(true);
+  useMarkedCorpora();   // a mark made in a Bible study has its part's name in the lists below
 
   function close() { try { onClose && onClose(); } catch (_e) { /* helper may throw on malformed data; treat as missing */ } }
 
@@ -70,9 +72,16 @@ export function JournalInsertSheet(props) {
 
   function chooseBookmark(b) {
     if (!b || !b.id) { close(); return; }
-    // A card names one record, and a page can hold several of an older version's: the one the row is called by (it shows two spaces as one).
-    const named = (b.ids || []).find((id) => String(BookmarkStore.own(id).label).replace(/\s+/g, ' ').trim() === b.label);
-    emitBlock(JournalHelpers.newBlock('bookmark-card', { bookmarkId: named || b.id }));
+    // A card names one record, and a page can hold several of an older version's: one he searched for (by its words, else its
+    // verse; the page's own name is every one's), else one the row is called by (it shows two spaces as one), and of those the
+    // one the list opens at.
+    const recs = (b.ids || []).map((id) => BookmarkStore.own(id)).filter(Boolean);
+    const its = query && !filterByText([b], (r) => _bookmarkSourceLabel(r.hlKey)).length;
+    const found = its ? filterByText(recs, (r) => [r.label, r.thought, r.text].filter(Boolean).join('\n')) : [];
+    const verse = its && !found.length && recs.find((r) => r.hlKey === (bookmarkPlace(b, query) || {}).key);
+    const some = found.length ? found : recs.filter((r) => String(r.label).replace(/\s+/g, ' ').trim() === b.label);
+    const first = verse || (b.places || []).map((p) => some.find((r) => r.hlKey === p.key)).find(Boolean) || some.find((r) => r.id === b.id) || some[0] || b;
+    emitBlock(JournalHelpers.newBlock('bookmark-card', { bookmarkId: first.id }));
   }
   function chooseNote(n) {
     if (!n || !n.groupId) { close(); return; }
@@ -176,9 +185,10 @@ export function JournalInsertSheet(props) {
     // A copy: all() is the store's live cache, and its next save would persist this order.
     var bms = BookmarkStore.all().slice().sort(newestFirst);
     return found(filterByText(bms, function(b) {
-      return (b.label || '') + ' ' + (b.thought || '') + ' ' + _bookmarkSourceLabel(b.hlKey);
+      return [b.label, b.thought, _bookmarkSourceLabel(b.hlKey)].concat((b.places || []).map(saidAt)).filter(Boolean).join('\n');
     }).map(function(b) {
-      return pick(b.id, psalmName(b.label) || 'Bookmark', _bookmarkSourceLabel(b.hlKey), function() { chooseBookmark(b); });
+      var words = bookmarkWords(b, _bookmarkSourceLabel(b.hlKey));
+      return pick(b.id, words.name, words.where, function() { chooseBookmark(b); });
     }), bms.length, 'No bookmarks yet.');
   }
 
@@ -200,7 +210,7 @@ export function JournalInsertSheet(props) {
     var entries = JournalStore.all().filter(function(e) { return e.id !== excludeJournalId; });
     var name = function(e) { return said(function() { return JournalHelpers.entryDisplayTitle(e); }); };
     var preview = function(e, most) { return said(function() { return JournalHelpers.previewText(e, most); }); };
-    return found(filterByText(entries, function(e) { return name(e) + ' ' + said(function() { return JournalHelpers.searchText(e); }); }).map(function(e) {
+    return found(filterByText(entries, function(e) { return said(function() { return JournalHelpers.searchText(e); }) || name(e); }).map(function(e) {
       var words = preview(e, 80);
       return pick(e.id, name(e) || 'Untitled', said(function() { return JournalHelpers.shortDate(e.created); }) + (words ? ' · ' + words : ''), function() { chooseJournal(e); });
     }), entries.length, 'No other journal entries yet.');

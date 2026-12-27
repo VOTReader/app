@@ -38,6 +38,9 @@
         writer: use-navigate-to-link, beside pendingScrollHlKey
         reader: use-dom-annotation-sync (a block taller than the screen lands on these words)
         cleared by: with pendingScrollHlKey
+     pendingScrollAt    number | null
+        writer: use-navigate-to-link, for a link's end: where in its passage the words begin; -1 for the whole of it
+        reader: use-dom-annotation-sync (take, with pendingScrollFlash)
      pendingSearchQuery string | null
         writer: SelectionToolbar (Search action on a selection)
         reader: use-search (take → pre-fill the search box once)
@@ -50,10 +53,11 @@
      webStart           the Scripture Web's start ({verse} | {book, chapter?} | {letterKey}) | null
         writer: screen-routes window.__openScriptureWeb (a door from the reader)
         reader: screen-routes' scripture-web route (peek on render: the screen's start prop)
-        cleared by: screen-routes, on every build while another screen is up
+        cleared by: the screen once it has it, so that the web in another tab does not; screen-routes, on every
+                build while another screen is up
      pendingScrollFlash string (the pendingScrollHlKey to flash) | null
-        writer: use-shared-passage-link (a shared letter passage, U07.6)
-        reader: use-dom-annotation-sync (take when the scroll finds the block: one pulse)
+        writer: use-shared-passage-link (a shared letter passage, U07.6); use-navigate-to-link (a link's end, meta.lit)
+        reader: use-dom-annotation-sync (take when the scroll finds the block: the line beside it, and the words of pendingScrollText)
      reopenFootnote     {page, note} | null
         writer: use-from-letter-stack / use-android-back (Back from a page opened
                 out of a note's card: its push carried sourceNote, share-fn).

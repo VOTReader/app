@@ -11,7 +11,7 @@
    stores are stubbed as the bare globals the sheet reads. */
 
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render, screen, fireEvent, cleanup } from '@testing-library/react';
+import { render, screen, fireEvent, cleanup, act } from '@testing-library/react';
 import { JournalHelpers } from '../../data/journal-helpers.js';
 import { JournalInsertSheet } from './JournalInsertSheet.jsx';
 
@@ -19,6 +19,9 @@ import { JournalInsertSheet } from './JournalInsertSheet.jsx';
 vi.mock('../../stores/bookmark-store.js', async (importOriginal) => { const real = /** @type {any} */ (await importOriginal()); return { ...real, get BookmarkStore() { return /** @type {any} */ (globalThis).BookmarkStore; } }; });
 vi.mock('../../stores/note-store.js', async (importOriginal) => { const real = /** @type {any} */ (await importOriginal()); return { ...real, get NoteStore() { return /** @type {any} */ (globalThis).NoteStore; } }; });
 vi.mock('../../stores/notebook-store.js', async (importOriginal) => { const real = /** @type {any} */ (await importOriginal()); return { ...real, get NotebookStore() { return /** @type {any} */ (globalThis).NotebookStore; } }; });
+
+const { studies } = vi.hoisted(() => ({ studies: vi.fn() }));
+vi.mock('../../data/translations.js', () => ({ loadBibleStudies: studies }));
 
 /** @type {any} */ (globalThis).JournalHelpers = JournalHelpers;
 
@@ -114,6 +117,52 @@ describe('bookmark drill', () => {
     expect(onInsertBlock.mock.calls[0][0].bookmarkId).toBe('old');
   });
 
+  // Named anew, all of a page's records are called the same: the card then opened at the oldest one's line (John 3:3 for a row that opens at 3:30).
+  it('of several with the name the row shows, the card names the one the row opens at', () => {
+    const at = { v3: 'bible:john:3:3', v30: 'bible:john:3:30', page: 'bible:john:3' };
+    window.BookmarkStore = { all: () => [{ id: 'page', ids: ['v3', 'v30', 'page'], label: 'Anna', updated: 5, places: [{ key: at.v30 }, { key: at.v3 }] }], own: (id) => ({ id, label: 'Anna', hlKey: at[id] }) };
+    const { onInsertBlock } = mountSheet();
+    fireEvent.click(screen.getByText('Bookmark'));
+    fireEvent.click(screen.getByText('Anna'));
+    expect(onInsertBlock.mock.calls[0][0].bookmarkId).toBe('v30');
+  });
+
+  it('of a page marked more than once, the card names the one that was searched for', () => {
+    const was = { z: { hlKey: 'bible:john:3:3', label: 'Zebra' }, l: { hlKey: 'bible:john:3:16', label: 'Love', thought: 'For Anna' }, o: { hlKey: 'bible:john:3:30', label: 'Otter' } };
+    const places = [{ key: 'bible:john:3:30' }, { key: 'bible:john:3:16' }, { key: 'bible:john:3:3' }];
+    window.BookmarkStore = { all: () => [{ id: 'o', ids: ['z', 'l', 'o'], label: 'Otter · Love · Zebra', thought: 'For Anna', places }], own: (id) => ({ id, ...was[id] }) };
+    const put = (typed) => {
+      const { onInsertBlock } = mountSheet();
+      fireEvent.click(screen.getByText('Bookmark'));
+      fireEvent.change(screen.getByPlaceholderText('Search bookmarks'), { target: { value: typed } });
+      fireEvent.click(screen.getByText('Otter · Love · Zebra'));
+      cleanup();
+      return onInsertBlock.mock.calls[0][0].bookmarkId;
+    };
+    expect(['zebra', 'anna', 'otter', 'zebra love', ''].map(put)).toEqual(['z', 'l', 'o', 'o', 'o']);
+  });
+
+  it('finds one from an older version by its line, by its thought and by its verse, and puts that one in', () => {
+    const was = {
+      a: { hlKey: 'bible:john:3:3', label: 'John 3', text: 'Jesus answered and said to him' }, w: { hlKey: 'bible:john:3:16:0-26', label: 'For God so loved the world', text: 'For God so loved the world' },
+      o: { hlKey: 'bible:john:3:30', label: 'Otter by the river', thought: 'For Anna' }, n: { hlKey: 'bible:john:3:36', label: 'John 3' },
+    };
+    const said = { a: 'Jesus answered and said to him', w: 'For God so loved the world', o: 'Otter by the river\nFor Anna', n: '' };
+    const places = ['n', 'o', 'w', 'a'].map((id) => ({ key: was[id].hlKey, said: said[id] }));
+    window.BookmarkStore = { all: () => [{ id: 'n', ids: ['a', 'w', 'o', 'n'], hlKey: 'bible:john:3', label: 'Otter by the river', thought: 'For Anna', places }], own: (id) => ({ id, ...was[id] }) };
+    const put = (typed) => {
+      const { onInsertBlock } = mountSheet();
+      fireEvent.click(screen.getByText('Bookmark'));
+      fireEvent.change(screen.getByPlaceholderText('Search bookmarks'), { target: { value: typed } });
+      const row = screen.queryByText('Otter by the river');
+      if (row) fireEvent.click(row);
+      cleanup();
+      return row ? onInsertBlock.mock.calls[0][0].bookmarkId : 'No matches.';
+    };
+    expect(['for god so loved', 'said to him', 'for anna', 'john 3:16', 'john 3:3', 'john 3', ''].map((t) => t + ': ' + put(t)))
+      .toEqual(['for god so loved: w', 'said to him: a', 'for anna: o', 'john 3:16: w', 'john 3:3: a', 'john 3: o', ': o']);
+  });
+
   it('search filters rows', () => {
     window.BookmarkStore = { all: () => [
       { id: 'a', label: 'Psalm 23' }, { id: 'b', label: 'Isaiah 40' },
@@ -175,6 +224,38 @@ describe('note drill', () => {
   });
 });
 
+/* 12-27: a bookmark is called by its page unless he names it, and the row said that name twice, the page's book never. */
+it('a bookmark called by its page says the name once, then where it is, as the list of bookmarks does', () => {
+  const had = g.findEntryContext;
+  g.findEntryContext = () => ({ kind: 'letter', title: 'The Wide Path', collection: 'Volume One', entry: { num: 1 } });
+  window.BookmarkStore = { all: () => [{ id: 'b1', hlKey: 'letter:the-wide-path:3', label: 'The Wide Path', updated: 5 }, { id: 'b2', hlKey: 'letter:the-wide-path:4', label: 'My place', updated: 4 }] };
+  try {
+    mountSheet();
+    fireEvent.click(screen.getByText('Bookmark'));
+    expect([...document.querySelectorAll('.jrn-picker-text')].map((row) => [...row.children].map((e) => e.textContent.replace(/\u00a0/g, ' ')))).toEqual([
+      ['The Wide Path', 'Volume One · Letter 1'], ['My place', 'The Wide Path · Volume One · Letter 1']]);
+  } finally { g.findEntryContext = had; }
+});
+
+/* 12-27: in an entry with nothing of a study in it, the studies were never asked for, and a note or a bookmark made in one
+   was offered as "Lamb Of God Ch1" for as long as the sheet was open. */
+it.each(['Note', 'Bookmark'])("%s: one made in a study's part has the part's name", async (tile) => {
+  const key = 'letter:lamb-of-god-ch1:3';
+  const had = [g.AnnotationStore, g.__votCorpus, g.findEntryContext, g.BIBLE_STUDIES, g.loadBibleStudies];
+  g.AnnotationStore = { all: () => ({ [key]: [{}] }) };
+  g.__votCorpus = { loaded: true, getVersion: () => 1, subscribe: () => () => {} };
+  g.findEntryContext = () => (g.BIBLE_STUDIES ? { title: 'I Am The Passover' } : null);
+  delete g.BIBLE_STUDIES;
+  g.loadBibleStudies = studies.mockReset().mockImplementation(async () => { g.BIBLE_STUDIES = []; return true; });
+  window.BookmarkStore = { all: () => [{ id: 'b1', hlKey: key, label: 'My place', updated: 5 }] };
+  window.NoteStore = { list: () => [{ groupId: 'n1', keys: [key], body: 'My note', updated: 5 }] };
+  try {
+    mountSheet();
+    await act(async () => { fireEvent.click(screen.getByText(tile)); });
+    expect(document.querySelector('.jrn-picker-cat').textContent).toBe('I Am The Passover');
+  } finally { [g.AnnotationStore, g.__votCorpus, g.findEntryContext, g.BIBLE_STUDIES, g.loadBibleStudies] = had; }
+});
+
 describe('journal drill — entry → block picker', () => {
   const source = {
     id: 'je1', title: 'Morning Entry', created: 1700000000000,
@@ -202,12 +283,14 @@ describe('journal drill — entry → block picker', () => {
   });
 
   it('the search reads the whole entry, as the Journal\u2019s own does', () => {
-    setupJournal([source, { id: 'je2', title: 'Evening Entry', created: 1700000000001, blocks: [{ id: 'c1', type: 'p', text: 'other words' }] }]);
+    setupJournal([source, { id: 'je2', title: 'Evening Entry', created: 1700000000001, blocks: [{ id: 'c1', type: 'p', text: 'other words' }] },
+      { id: 'je3', title: '', created: 1700000000002, blocks: [{ id: 'd1', type: 'audio', mediaId: 'm9' }] },
+      { id: 'je4', title: 'Not to be read', created: 1700000000003, blocks: /** @type {any} */ ([{ id: 'e1', type: 'p', text: 5 }]) }]);
     const { container } = mountSheet();
     fireEvent.click(screen.getByText('Journal entry'));
-    for (const word of ['quoted', 'someone', 'sunrise']) {
+    for (const [word, name] of [['quoted', 'Morning Entry'], ['someone', 'Morning Entry'], ['sunrise', 'Morning Entry'], ['voice', 'Voice note'], ['be read', 'Not to be read']]) {
       fireEvent.change(container.querySelector('input'), { target: { value: word } });
-      expect(Array.from(container.querySelectorAll('.jrn-picker-label')).map((n) => n.textContent), word).toEqual(['Morning Entry']);
+      expect(Array.from(container.querySelectorAll('.jrn-picker-label')).map((n) => n.textContent), word).toEqual([name]);
     }
   });
 

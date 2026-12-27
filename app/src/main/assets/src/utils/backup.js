@@ -29,11 +29,9 @@ import { BACKUP_LOCK, backupLockBusy, canQueryBackupLock } from './backup-lock.j
 import { storesSkippedWith } from './backup-related.js';
 import { deviceCopy } from './device-word.js';
 import { copyNoteDrafts } from './note-draft.js';
-
-/** lw-data-9: a write refused because the disk (the origin's quota) is full. @param {any} e @returns {boolean} */
-function _isQuotaError(e) {
-  return !!e && (e.name === 'QuotaExceededError' || e.code === 22 || /quota/i.test(String(e.message || '')));
-}
+import { JOURNAL_DRAFT_KEY, journalDraftsSince, storeJournalDrafts } from './journal-drafts.js';
+import { RESTORE_INFLIGHT_KEY, parseRestoreMarker } from './restore-marker.js';
+import { isQuotaError } from './disk-full.js';
 
 /**
  * @typedef {{ store: any, method: string }} ExportableEntry
@@ -535,7 +533,8 @@ function _restoreStore(store, method, data) {
  * restore; a note draft (utils/note-draft.js) was offered over the restored note the
  * same way; the New-Entry marker counted a restored entry a second time on its next
  * save. Dropped only for a store this backup restored: a store it does not carry is
- * left as it is, its drafts with it. Keys: JournalEditorScreen.jsx JOURNAL_DRAFT_KEY
+ * left as it is, its drafts with it. What another tab wrote down since this restore began
+ * (its marker) stays. Keys: JournalEditorScreen.jsx JOURNAL_DRAFT_KEY
  * and JRN_NEW_ENTRY_STATS_KEY, note-draft.js NOTE_DRAFT_KEY
  * (ui/screens/JournalEditorScreen.restore.test.jsx pins the spellings together).
  * @type {Record<string, string[]>}
@@ -551,7 +550,10 @@ export const RESTORE_LS_KEYS_TOUCHED = DEFAULT_DATA_LS_KEYS.concat(['vot.journal
 /** @param {string} name a store the import just restored */
 function _dropDraftsOf(name) {
   for (const k of DRAFTS_OF_STORE[name] || []) {
-    try { localStorage.removeItem(k); } catch (_e) { /* non-fatal */ }
+    try {
+      const began = k === JOURNAL_DRAFT_KEY && parseRestoreMarker(localStorage.getItem(RESTORE_INFLIGHT_KEY));
+      if (began) storeJournalDrafts(journalDraftsSince(began.at)); else localStorage.removeItem(k);
+    } catch (_e) { /* non-fatal */ }
   }
 }
 
@@ -883,7 +885,7 @@ async function _applyImportPayloadUnlocked(parsed, ctx) {
       } catch (e) {
         importFailures += 1;
         mediaFailed += 1;
-        if (_isQuotaError(e)) mediaNoRoom = true;
+        if (isQuotaError(e)) mediaNoRoom = true;
         backupWarn('media import failed for', id, e);
       }
     }
@@ -1119,7 +1121,7 @@ async function _applyV3Unlocked(manifest, entries, ctx) {
       } catch (e) {
         importFailures += 1;
         mediaFailed += 1;
-        if (_isQuotaError(e)) mediaNoRoom = true;
+        if (isQuotaError(e)) mediaNoRoom = true;
         backupWarn('media staging failed for', entry.id, e);
       }
     }

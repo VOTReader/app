@@ -1,28 +1,23 @@
 #!/usr/bin/env python3
-"""Builds three alternate translations for the reader (2026-12-23):
+"""Builds two alternate translations for the reader (2026-12-23; the NET has its own, tools/regen-bsb-web-net.mjs):
 
-  src/data/bible-net.js  BIBLE_NET  the NET Bible (New English Translation), verse text without its notes
   src/data/bible-ebr.js  BIBLE_EBR  Rotherham's Emphasized Bible, 1902
   src/data/bible-gnv.js  BIBLE_GNV  the Geneva Bible, 1599
 
 Sources, kept in tools/_bibles-cache (git-ignored) once fetched:
-  NET  MySword's net2 module (SQLite). Copyright Biblical Studies Press; the verse text may be used in free,
-       non-commercial work with its credit line, and an app with internet links "NET" to netbible.org
-       (netbible.com/copyright). The credit is on the Credits page (AboutScreen.jsx).
   EBR  MySword's ebr module 1.2.1 (SQLite), public domain. The SWORD project's Rotherham was tried first and has
        some 400 slips this one does not ("his way., or not.", "Yahweh:A calamity", "Light, be, And light was").
        Rotherham's emphasis marks are printed as commas in every electronic copy; they are his, not slips.
   GNV  eBible.org's enggnv (USFM), public domain, in the 1599 spelling.
 
-Writes the shape every edition has (as regen-rvr.js):  var BIBLE_NET = {"genesis":{"1":[{"n":1,"text":"..."}]}};
-Verse numbers follow the KJV reference (bible-kjv.js). Geneva and the NET divide some chapters elsewhere: LAYOUT says
+Writes the shape every edition has (as regen-rvr.js):  var BIBLE_EBR = {"genesis":{"1":[{"n":1,"text":"..."}]}};
+Verse numbers follow the KJV reference (bible-kjv.js). Geneva divides some chapters elsewhere: LAYOUT says
 where, one line each. A chapter whose verse count still differs from the KJV's stops the run, except for the verses
-the Received Text has and the older manuscripts lack (the NET and Rotherham leave those out, as the ASV and BSB do).
+the Received Text has and the older manuscripts lack (Rotherham leaves those out, as the ASV and BSB do).
 
-Usage: python tools/regen-net-ebr-gnv.py [--cache DIR]
+Usage: python tools/regen-ebr-gnv.py [--cache DIR]
 """
 import argparse
-import io
 import json
 import os
 import re
@@ -33,7 +28,6 @@ import zipfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 DATA = os.path.join(HERE, '..', 'app', 'src', 'main', 'assets', 'src', 'data')
 SOURCES = {
-    'net2.bbl.mybible': 'https://mysword-bible.info/download/getfile.php?file=net2.bbl.mybible.zip',
     'ebr.bbl.mybible': 'https://mysword-bible.info/download/getfile.php?file=ebr.bbl.mybible.gz',
     'enggnv_usfm.zip': 'https://ebible.org/Scriptures/enggnv_usfm.zip',
 }
@@ -46,11 +40,6 @@ USFM = ('GEN EXO LEV NUM DEU JOS JDG RUT 1SA 2SA 1KI 2KI 1CH 2CH EZR NEH EST JOB
 #   ('split', 'words')  a new verse begins at these words      ('join', 'words')  the verse beginning so joins the one before
 #   ('start', 'words')  as join, but it opens the verse after
 LAYOUT = {
-    'net': {
-        ('2corinthians', 13, 13): [('split', 'All the saints greet you.')],
-        ('3john', 1, 1): [('join', 'Peace be with you.')],
-        ('revelation', 12, 13): [('start', 'And the dragon stood on the sand')],
-    },
     'gnv': {
         ('numbers', 12, 13): [], ('numbers', 29, 30): [], ('1samuel', 23, 24): [], ('job', 38, 41): [],
         ('ecclesiastes', 4, 7): [], ('songofsolomon', 5, 6): [], ('daniel', 3, 4): [], ('hosea', 13, 14): [], ('haggai', 1, 2): [],
@@ -89,8 +78,6 @@ def source(cache, name):
         print('  fetching', SOURCES[name])
         req = urllib.request.Request(SOURCES[name], headers={'User-Agent': 'Mozilla/5.0'})
         body = urllib.request.urlopen(req, timeout=120).read()
-        if SOURCES[name].endswith('.zip') and not name.endswith('.zip'):
-            body = zipfile.ZipFile(io.BytesIO(body)).read(name)
         with open(path, 'wb') as f:
             f.write(body)
     return path
@@ -108,16 +95,6 @@ def module(path):
     db = sqlite3.connect(path)
     for b, c, v, s in db.execute('select Book, Chapter, Verse, Scripture from Bible order by Book, Chapter, Verse'):
         yield USFM[b - 1], c, v, s or ''
-
-
-def net(cache):
-    for b, c, v, s in module(source(cache, 'net2.bbl.mybible')):
-        s = re.sub(r'<TS>.*?<Ts>', ' ', s, flags=re.S)               # section headings
-        s = re.sub(r'<(?:P[FI]\d|br)\s*/?>', ' ', s)                 # paragraphs, poetry lines, the end of a Psalm's title
-        s = re.sub(r'<[^>]*>', '', s)
-        s = re.sub(r'\(\s*\d+:\d+\s*\)', ' ', s)                           # the Hebrew number, where it differs
-        s = re.sub(r'\s*–\s*', '—', s).replace('Α wicked', 'A wicked')  # Proverbs 28:1 opens with a Greek capital alpha
-        yield b, c, v, clean(s)
 
 
 def ebr(cache):
@@ -199,7 +176,7 @@ def build(code, rows, reference):
 
 
 if __name__ == '__main__':
-    ap = argparse.ArgumentParser(description='Build bible-net.js, bible-ebr.js and bible-gnv.js.')
+    ap = argparse.ArgumentParser(description='Build bible-ebr.js and bible-gnv.js.')
     ap.add_argument('--cache', default=os.path.join(HERE, '_bibles-cache'))
     args = ap.parse_args()
     with open(os.path.join(DATA, 'bible-kjv.js'), encoding='utf-8') as f:
@@ -207,5 +184,5 @@ if __name__ == '__main__':
     ref = json.JSONDecoder().raw_decode(src, src.index('{'))[0]
     BOOK_IDS = list(ref)
     assert len(BOOK_IDS) == 66 and BOOK_IDS[0] == 'genesis' and BOOK_IDS[39] == 'matthew-plain' and BOOK_IDS[65] == 'revelation'
-    for edition in (net, ebr, gnv):
+    for edition in (ebr, gnv):
         build(edition.__name__, edition(args.cache), ref)

@@ -4,12 +4,12 @@
 import { SectionLabel, ListGroup, ListRow } from '../components/UiParts.jsx';
 import { PaceCard, WeekDays, WhatCounts } from '../components/PlanParts.jsx';
 import { setCounts } from './PlanPage.jsx';
-import { changePace, changeWeekdays, pauseRun, resumeRun, countsAnywhere, runStatus, dayItems, dayNum, firstRecutDate } from '../../data/plan-engine.js';
+import { changePace, pauseRun, resumeRun, countsAnywhere, runStatus, dayItems, dayNum, firstRecutDate, readingDaysBetween } from '../../data/plan-engine.js';
 import { picksName, picksOfRun } from '../../data/plan-builder.js';
 import { saveRun, changeRun, stopped } from '../../utils/plan-runs.js';
+import { changeDays } from '../../utils/plan-edit.js';
 import { told } from '../../utils/plan-now.js';
 import { supported as canRemind } from '../../utils/plan-reminder.js';
-import { swallowFollowUpClicks } from '../../utils/tap-guard.js';
 import { canTell } from '../../utils/download-gate.js';
 
 /** What the plan has left to read, and over how many days. @param {import('../../data/plan-engine.js').PlanRun} run @param {Date} now */
@@ -28,7 +28,10 @@ export function PlanChange({ run, now, onContents, onDone, onStopped }) {
   const days = Array.isArray(run.weekdays) && run.weekdays.length === 7 && run.weekdays.some(Boolean) ? run.weekdays : [true, true, true, true, true, true, true];
   const paused = run.status === 'paused' || !!run.paused;
   const start = /** @type {number} */ (dayNum(firstRecutDate(told(run, now), now)));
-  const pace = run.pace && run.pace.mode === 'by' && run.pace.date ? run.pace : { mode: /** @type {'days'} */ ('days'), n: leftOf(run, now).days };
+  // It goes by its finish date until that is past, and while it takes the days until it; at one reading a day it can be done before (utils/plan-edit.js oneEachDay).
+  const own = leftOf(run, now), end = run.pace && run.pace.mode === 'by' ? dayNum(run.pace.date || '') : null;
+  const byDate = end != null && end >= start && own.days <= own.items.length && readingDaysBetween(run, start, end) <= own.days;
+  const pace = byDate && run.pace ? run.pace : { mode: /** @type {'days'} */ ('days'), n: own.days };
   const setPace = (/** @type {import('../../data/plan-engine.js').PlanPace} */ p) => changeRun(run, (as, at) => {
     if (p.mode === 'by') return changePace(as, { mode: 'by', date: p.date }, at);
     // A number of days here is days left; the plan keeps the whole's, for Start again and Share.
@@ -36,13 +39,13 @@ export function PlanChange({ run, now, onContents, onDone, onStopped }) {
     return changePace(as, n ? { mode: 'days', n: runStatus(as, at).day + n } : p, at, n || undefined);
   });
   // Pause and Stop lead to the plan's page, whose own button ("Continue", "Start again from day 1") stands where the finger is.
-  const leave = (/** @type {any} */ e, /** @type {typeof run} */ next, /** @type {() => void} */ to) => { swallowFollowUpClicks(undefined, undefined, e); saveRun(next); to(); };
+  const leave = (/** @type {typeof run} */ next, /** @type {() => void} */ to) => { saveRun(next); to(); };
   return (
     <div className="root-screen pl-page">
       <SectionLabel>How much a day</SectionLabel>
       <PaceCard items={left.items} run={/** @type {any} */ ({ ...run, weekdays: days, paused: undefined })} start={start} pace={pace} own={begin.current} now={now} onChange={setPace} />
       <SectionLabel>Days</SectionLabel>
-      <WeekDays value={days} onChange={(next) => changeRun(run, (as, at) => changeWeekdays(as, next, at))} />
+      <WeekDays value={days} onChange={(next) => changeRun(run, (as, at) => changeDays(as, next, at))} />
       <SectionLabel>What counts</SectionLabel>
       <WhatCounts anywhere={countsAnywhere(run)} onChange={(v) => setCounts(run, v)} />
       <ListGroup className="pl-rows">
@@ -53,8 +56,8 @@ export function PlanChange({ run, now, onContents, onDone, onStopped }) {
       </ListGroup>
       <ListGroup className="pl-rows">
         <ListRow noLead title={paused ? 'Continue' : 'Pause'} chevron={false} meta={paused ? 'The days away don’t count as missed' : 'No day counts as missed'}
-          onClick={(e) => leave(e, paused ? resumeRun(run, new Date()) : pauseRun(run, new Date()), onDone)} />
-        <ListRow noLead chevron={false} title="Stop this plan" meta="It stays under Earlier" onClick={(e) => leave(e, stopped(run, new Date()), onStopped)} />
+          onClick={() => leave(paused ? resumeRun(run, new Date()) : pauseRun(run, new Date()), onDone)} />
+        <ListRow noLead chevron={false} title="Stop this plan" meta="It stays under Earlier" onClick={() => leave(stopped(run, new Date()), onStopped)} />
       </ListGroup>
     </div>
   );

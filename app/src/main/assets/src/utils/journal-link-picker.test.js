@@ -48,10 +48,11 @@ describe('targetToJournalBlock', () => {
 
   it('bible excerpt without a label builds the ref from book, chapter and verse range', () => {
     targetToJournalBlock(
-      { type: 'bible', text: 't', bookId: 'gen', chapter: 1, verse: 3, verseEnd: 5 },
+      { type: 'bible', text: 't', begins: [[3, 0], [4, 9], [5, 30]], bookId: 'gen', chapter: 1, verse: 3, verseEnd: 5 },
       null, true,
     );
     expect(newBlockArgs()[1].ref).toBe('gen 1:3-5');
+    expect(newBlockArgs()[1].begins).toEqual([[3, 0], [4, 9], [5, 30]]);
     expect(newBlockArgs()[1].isStudy).toBe(false);
   });
 

@@ -35,7 +35,7 @@ export function useDocumentTitle({ activeTab }) {
     const at = d && !d.resolved && activeTab && activeTab.title ? activeTab : d;
     let label = own || (at && at.title);
     // A preface says whose it is ("The Blessed: Introduction").
-    if (!own && at && at.subtitle && /^(Preface|Introduction)$/.test(label)) label = (activeTab.studyId ? studyShortTitle(at.subtitle) : at.subtitle) + ': ' + label;
+    if (!own && at && at.subtitle && /^(Preface|Introduction)$/.test(label)) label = at.subtitle + ': ' + label;
     // describeTab's Read (default) label → just the app name; otherwise prefix it.
     if (label && label !== 'Read') title = `${label} — ${APP_NAME}`;
   } catch (_e) { /* describeTab reads lazy corpus globals; fall back to app name */ }

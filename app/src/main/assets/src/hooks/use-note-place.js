@@ -8,7 +8,7 @@
      - the number or reference the card was opened from is lit
        (data-note-open, an attribute React does not own) while it is open;
      - it is never under the card: the page glides just enough to lift it
-       clear, again when the card grows;
+       clear, again when the card grows or the phone is turned;
      - a tap on the page's words puts the card away and does nothing else; a
        tap on another number or reference shows that one; a tap on the lit
        one puts it away, unless it is the second of a double tap; a link or
@@ -30,6 +30,7 @@
 
 import { scrollBehavior } from '../utils/reduced-motion.js';
 import { navHandoff } from '../utils/nav-handoff.js';
+import { hearAll, PAGE_MOVED } from '../utils/reader-hand.js';
 import { STUDY_TEXT } from '../utils/note-view.js';
 
 /** What opens a note. */
@@ -63,6 +64,13 @@ export function pageCovered() {
 let _lifted = 0;
 /** How far cards have lifted the page to keep the lit words in sight, all together (CSS px). */
 export function pageLifted() { return _lifted; }
+
+/** Where the page's words come out from under the top bar, and from under what hangs from it there: the "Back to" row, or
+ *  (going up the page) its small title. @param {Element} page @param {string} hung */
+function headOf(page, hung) {
+  const row = page.querySelector(hung);
+  return row ? row.getBoundingClientRect().bottom : page.getBoundingClientRect().top;
+}
 
 /** A footnote's number in the page being read, or null. @param {string | number | null | undefined} num @returns {HTMLElement | null} */
 export function numberInText(num) {
@@ -115,9 +123,10 @@ export function rowOfNote(num) {
 export function bringToMiddle(el, foot = window.innerHeight) {
   const page = el ? el.closest('.screen-scroll') : null;
   if (!el || !page) return;
-  const top = page.getBoundingClientRect().top + UNDER_BAR;
+  const under = page.getBoundingClientRect().top + UNDER_BAR;
+  const top = under + 48 < foot ? under : headOf(page, '.mini-title');   // a phone on its side has no such air
   const at = el.getBoundingClientRect();
-  page.scrollBy({ top: (at.top + at.bottom) / 2 - Math.max(top + 24, (top + foot) / 2), behavior: scrollBehavior() });
+  page.scrollBy({ top: (at.top + at.bottom - top - foot) / 2, behavior: scrollBehavior() });
 }
 
 /**
@@ -136,10 +145,12 @@ export function useNotePlace({ item, cardRef, rail, onClose }) {
   const closeRef = React.useRef(onClose);
   closeRef.current = onClose;
 
+  const sentRef = React.useRef(0);   // where this card has sent the page
   const light = React.useCallback((/** @type {HTMLElement | null} */ el) => {
     if (anchorRef.current) anchorRef.current.removeAttribute('data-note-open');
     anchorRef.current = el;
     byHandRef.current = false;
+    sentRef.current = 0;
     if (el) el.setAttribute('data-note-open', '');
   }, []);
 
@@ -151,10 +162,13 @@ export function useNotePlace({ item, cardRef, rail, onClose }) {
     if (!el || !card || !page || byHandRef.current) return;
     const at = el.getBoundingClientRect();
     const under = at.bottom + CLEAR - card.offsetTop;
-    const room = at.top - page.getBoundingClientRect().top - UNDER_BAR;
+    // a phone on its side has no such air under the bar: the middle of what the card leaves
+    const room = at.top - Math.min(page.getBoundingClientRect().top + UNDER_BAR, (headOf(page, '.back-hint-row:not(.at-head)') + card.offsetTop - at.bottom + at.top) / 2);
     if (under <= 0 || room <= 0) return;
     const by = Math.min(under, room);
-    _lifted += by;
+    const to = page.scrollTop + by;
+    _lifted += to - Math.max(page.scrollTop, sentRef.current);   // asked again while the page still glides there: one lift, not two
+    sentRef.current = to;
     page.scrollBy({ top: by, behavior: scrollBehavior() });
   }, [cardRef]);
 
@@ -225,17 +239,19 @@ export function useNotePlace({ item, cardRef, rail, onClose }) {
       if (at.bottom < e.target.getBoundingClientRect().top + UNDER_BAR / 2 || at.top > window.innerHeight) closeRef.current();
     };
     document.addEventListener('selectionchange', onSelect);
-    document.addEventListener('touchmove', byHand, { passive: true, capture: true });
-    document.addEventListener('wheel', byHand, { passive: true, capture: true });
+    const noHand = hearAll(document, PAGE_MOVED, byHand);
     document.addEventListener('scroll', onScroll, { passive: true, capture: true });
     const grown = typeof ResizeObserver === 'function' ? new ResizeObserver(keepClear) : null;
     if (grown) grown.observe(card);
+    // The phone turned: the page is put back at its place in the resize (use-scroll-memory.js), and Safari's engine has told the
+    // card its new size before that.
+    window.addEventListener('resize', keepClear);
     return () => {
       document.removeEventListener('click', onTap, true);
       document.removeEventListener('selectionchange', onSelect);
-      document.removeEventListener('touchmove', byHand, true);
-      document.removeEventListener('wheel', byHand, true);
+      noHand();
       document.removeEventListener('scroll', onScroll, true);
+      window.removeEventListener('resize', keepClear);
       if (grown) grown.disconnect();
     };
   }, [open, rail, cardRef, keepClear, standLevel]);

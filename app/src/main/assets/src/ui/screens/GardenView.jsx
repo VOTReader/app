@@ -12,6 +12,7 @@ import { prefersReducedMotion } from '../../utils/reduced-motion.js';
 import { shareAndSay } from '../../utils/copy-share.js';
 import { PUBLIC_APP_URL } from '../../utils/passage-link.js';
 import { useFullscreenExit } from '../../hooks/use-fullscreen-exit.js';
+import { useInnerBack } from '../../hooks/use-inner-back.js';
 import { COL_BY_KEY } from '../../data/scripture-resolution.js';
 import { gardenLetterAt, gardenLetters, gardenMayCrawl, gardenSizes, gardenSizesNote, gardenSmall, getGardenTier } from '../../utils/garden.js';
 
@@ -90,7 +91,7 @@ const GardenSlide = React.memo(function GardenSlide(/** @type {any} */ { page, t
       <div className={'garden-spread' + (pages.length > 1 ? ' is-two' : '')} ref={on ? imgRef : null}>
         {pages.map((p, i) => (
           <div key={p} className="garden-pic">
-            {state[i] === 'shown' ? null : <div className={'garden-small' + (state[i] === 'failed' ? ' is-dim' : '')} style={gardenSmall(p)} />}
+            <div className={'garden-small' + ({ failed: ' is-dim', shown: ' is-done' }[state[i]] || '')} style={gardenSmall(p)} />
             <img key={ticks[i]} src={on || !wait || state[i] !== 'loading' ? gardenUrl(p, tier) : undefined} alt={`Garden page ${p}` + wordsOn(letters, p)} className="garden-page-img"
               style={{ opacity: state[i] === 'shown' ? 1 : 0, transition: "opacity 0.3s" }}
               onLoad={() => mark(i, 'shown')} onError={() => mark(i, 'failed')} />
@@ -249,6 +250,7 @@ export function GardenView({ page, onPageChange, onBack, tier, onTier, onRead, a
       z.tx = Math.max(-maxTx, Math.min(maxTx, z.tx));
       z.ty = Math.max(-maxTy, Math.min(maxTy, z.ty));
     }
+    if (area) area.style.cursor = z.scale > 1 ? 'grab' : '';
     if (!el) return;
     el.style.willChange = z.scale > 1 ? 'transform' : '';
     el.style.transform = z.scale > 1 ? `translate(${z.tx}px, ${z.ty}px) scale(${z.scale})` : '';
@@ -259,7 +261,7 @@ export function GardenView({ page, onPageChange, onBack, tier, onTier, onRead, a
     const z = zoomState.current, scale = Math.max(1, Math.min(MAX_ZOOM, to));
     z.tx = x - (x - z.tx) * (scale / z.scale);
     z.ty = y - (y - z.ty) * (scale / z.scale);
-    z.scale = scale < 1.02 ? 1 : scale;
+    z.scale = to < z.scale && scale < 1.02 ? 1 : scale;
     applyZoom();
   }, [applyZoom]);
 
@@ -403,6 +405,8 @@ export function GardenView({ page, onPageChange, onBack, tier, onTier, onRead, a
     const top = typeof modalRegistry !== 'undefined' && modalRegistry.isAnyOpen() ? modalRegistry.peek() : null;
     if (top) top.dismiss('back'); else if (bare) setBare(false); else onBack();
   });
+  // Every other Back, and Escape, went out from under the hidden bars: they bring them back first too.
+  useInnerBack(bare ? () => setBare(false) : null);
 
   // A turned page is said ("Page 8 of 209, I AM GOD": the letter its words are from is all of it a voice can tell), a beat
   // after the press, when the voice has done with the button, and gone again so it is no stop of its own. Not while the
@@ -552,9 +556,21 @@ export function GardenView({ page, onPageChange, onBack, tier, onTier, onRead, a
       g.wasMultiTouch = false;
     };
 
-    const onWheel = (e) => {
+    // 15 % a notch, and by its part of one: a touch pad sends dozens of small turns (a pinch there comes as a wheel with Ctrl).
+    const onWheel = (/** @type {WheelEvent} */ e) => {
       e.preventDefault();
-      zoomTo(zoomState.current.scale * (e.deltaY < 0 ? 1.15 : 1 / 1.15), ...fromMiddle(e));
+      zoomTo(zoomState.current.scale * 1.15 ** (e.deltaY * (e.deltaMode ? 33 : 1) / (e.ctrlKey ? -10 : -100)), ...fromMiddle(e));
+    };
+
+    // A mouse moves an enlarged picture as a finger does.
+    let was = /** @type {MouseEvent | null} */ (null);
+    const onMouse = (/** @type {MouseEvent} */ e) => {
+      const z = zoomState.current;
+      if (z.scale > 1 && e.buttons === 1) {
+        e.preventDefault();   // the browser's own drag of a picture
+        if (was && e.type === 'mousemove') { z.tx += e.clientX - was.clientX; z.ty += e.clientY - was.clientY; applyZoom(); }
+      }
+      was = e;
     };
 
     area.addEventListener('touchstart', onTouchStart, { passive: false });
@@ -562,6 +578,8 @@ export function GardenView({ page, onPageChange, onBack, tier, onTier, onRead, a
     area.addEventListener('touchend', onTouchEnd);
     area.addEventListener('touchcancel', onTouchCancel);
     area.addEventListener('wheel', onWheel, { passive: false });
+    area.addEventListener('mousedown', onMouse);
+    area.addEventListener('mousemove', onMouse);
 
     return () => {
       clearTimeout(tapped);
@@ -570,6 +588,8 @@ export function GardenView({ page, onPageChange, onBack, tier, onTier, onRead, a
       area.removeEventListener('touchend', onTouchEnd);
       area.removeEventListener('touchcancel', onTouchCancel);
       area.removeEventListener('wheel', onWheel);
+      area.removeEventListener('mousedown', onMouse);
+      area.removeEventListener('mousemove', onMouse);
     };
   }, [applyZoom, zoomTo, engine]);
 

@@ -7,8 +7,8 @@
    lw-data-1 (audit data-2): a Replace leaves its result here too (`kind: 'replace'`): "Backup restored", what the phone
    now has and what it had before, Done / Undo, from the same copy.
    lw-data-16: the copies are merge-undo.js's records, one per restore id; this sheet only reads them. A 'did not
-   finish' sheet closed any way leaves its copy (a retry of the same file keeps it); a landed one closed confirms it
-   (its record and older ones go, under the lock). Undo acts only on the newest record, re-checked under the lock. */
+   finish' sheet closed any way leaves its copy (a retry of the same file keeps it); a landed one, or a cut Undo's,
+   closed confirms it (its record and older ones go, under the lock). Undo acts only on the newest record, re-checked under the lock. */
 import { ActionSheet } from './SelectField.jsx';
 import { UiButton } from './UiParts.jsx';
 import { MERGE_RESULT_KEY, MERGE_UNDONE_KEY, readUndoRecords, dropOldUndo, topUndo, endRestoreUndo, dropRestoreUndo, confirmRestoreUndo, settleDeadTries, applyMergeUndo } from '../../utils/merge-undo.js';
@@ -41,6 +41,7 @@ const list = (xs) => (xs.length < 2 ? xs.join('') : xs.slice(0, -1).join(', ') +
  * @returns {{ title: string, lines: string[] }}
  */
 export function mergeResultWords(r) {
+  if (r && r.undo) return { title: 'Undo didn’t finish', lines: [deviceCopy('Some of the backup may still be here. Undo puts this phone back as it was before.')] };
   if (r && r.kind === 'replace') return replaceResultWords(r);
   if (!r || r.failed) {
     return { title: 'Not all of the backup was added', lines: [deviceCopy('Some of it may be here now. Undo puts this phone back as it was before.')] };
@@ -97,6 +98,10 @@ export function replaceResultWords(r) {
   return { title: 'Backup restored', lines };
 }
 
+/** What the sheet is told of a restore, or an Undo, that was cut short. @param {any} rec */
+const cutNote = (rec) => ({ ...(rec.kind === 'replace' ? { kind: 'replace' } : {}), token: rec.id, at: Date.now(), failed: true,
+  ...(rec.status === 'cut' || rec.status === 'undoing' ? { undo: true } : {}) });
+
 /** @returns {any} */
 function readResult() {
   try { const raw = localStorage.getItem(MERGE_RESULT_KEY); return raw ? JSON.parse(raw) : null; } catch (_e) { return null; }
@@ -122,56 +127,56 @@ export async function runMergeUndo(copy, { waitMs = UNDO_WAIT_MS } = {}) {
     copy = top;
     if (typeof g.__flushPersistState === 'function') g.__flushPersistState();
     if (typeof g.__freezePersistState === 'function') g.__freezePersistState(true);
-    if (typeof g.setStoreWriteFence === 'function') g.setStoreWriteFence(true, { storesOnly: true });
-    const op = typeof g.announceLibraryChange === 'function' ? g.announceLibraryChange('changing') : null;
+    if (typeof setStoreWriteFence === 'function') setStoreWriteFence(true, { storesOnly: true });
+    const op = typeof announceLibraryChange === 'function' ? announceLibraryChange('changing') : null;
     let wrote = false;
     try {
       await Promise.all(STORE_GLOBALS.map((k) => (g[k] && typeof g[k].whenSaved === 'function' ? g[k].whenSaved() : true)));
       // The copy says it too: a phone that dies in the next seconds has the marker nowhere (see the boot below).
-      await endRestoreUndo(copy.token, 'running').catch(() => { /* no room for it: the marker alone */ });
+      await endRestoreUndo(copy.token, 'undoing').catch(() => { /* no room for it: the marker alone */ });
       try { localStorage.setItem(RESTORE_INFLIGHT_KEY, newRestoreMarker('undo')); } catch (_e) { /* no marker */ }
-      await applyMergeUndo(copy, { idb: g.IDBAdapter, mediaStore: g.JournalMediaStore, onWrite: () => { wrote = true; } });
+      await applyMergeUndo(copy, { idb: g.IDBAdapter, mediaStore: g.JournalMediaStore, join: g.DataSafety && g.DataSafety.mergeForRestore, onWrite: () => { wrote = true; } });
       await dropRestoreUndo(copy.token);
       // The record under it, a try that did not finish, gets its own sheet after the reload.
       const next = topUndo(recs.filter((r) => r.id !== copy.token));
       try {
         localStorage.removeItem(MERGE_RESULT_KEY);
-        if (next && next.status !== 'landed') localStorage.setItem(MERGE_RESULT_KEY, JSON.stringify({ ...(next.kind === 'replace' ? { kind: 'replace' } : {}), token: next.id, at: Date.now(), failed: true }));
+        if (next && next.status !== 'landed') localStorage.setItem(MERGE_RESULT_KEY, JSON.stringify(cutNote(next)));
         localStorage.setItem(MERGE_UNDONE_KEY, copy && copy.kind === 'replace' ? 'replace' : '1');
         localStorage.setItem('vot-health-skip', '1');   // the smaller library is the reader's choice (data-safety.js)
         localStorage.removeItem(RESTORE_INFLIGHT_KEY);
       } catch (_e) { /* best-effort */ }
-      if (typeof g.announceLibraryChange === 'function') g.announceLibraryChange('changed', op);
+      if (typeof announceLibraryChange === 'function') announceLibraryChange('changed', op);
       ok = true;
     } catch (e) {
       // Part of it landed: the stores stay fenced (what this page holds in memory must not go over the parts put back)
       // and the page reloads below; the copy and the marker stay, so the next boot offers Undo again.
       if (!wrote) {
         await endRestoreUndo(copy.token, copy.status || 'landed').catch(() => { /* settled at the next boot */ });
-        if (typeof g.setStoreWriteFence === 'function') g.setStoreWriteFence(false);
+        if (typeof setStoreWriteFence === 'function') setStoreWriteFence(false);
         if (typeof g.__freezePersistState === 'function') g.__freezePersistState(false);
-        if (typeof g.announceLibraryChange === 'function') g.announceLibraryChange('unchanged', op);
+        if (typeof announceLibraryChange === 'function') announceLibraryChange('unchanged', op);
       } else {
-        if (typeof g.announceLibraryChange === 'function') g.announceLibraryChange('changed', op);
+        if (typeof announceLibraryChange === 'function') announceLibraryChange('changed', op);
       }
       partialWrite = wrote;
       console.warn('[merge] undo failed', e);
     }
   }, waitMs);
   if (ok) { (g.location || window.location).reload(); return true; }
-  if (typeof g.showToast === 'function') {
+  if (typeof showToast === 'function') {
     const what = copy && copy.kind === 'replace' ? 'restore' : 'backup';
     const text = moved ? 'Nothing was undone: another ' + what + ' ran after it. Close the app and open it again to see how things stand.'
       : partialWrite ? 'Undo didn’t finish. The app opens again now. Then try once more.'
       : ran ? 'Couldn’t undo it just now. Try again.' : deviceCopy('Something else on this phone is still saving. Try again in a moment.');
-    g.showToast({ id: 'vot-toast-merge', className: 'vot-toast', text, durationMs: 6000 });
+    showToast({ id: 'vot-toast-merge', className: 'vot-toast', text, durationMs: 6000 });
   }
   // Fenced, this page would keep nothing written from here on: it reloads once the toast has been read.
   if (partialWrite) setTimeout(() => (g.location || window.location).reload(), PARTIAL_RELOAD_MS);
   return false;
 }
 
-/** A landed restore the reader closed: its record and every older one go, under the lock (merge-undo.js). @param {string} id */
+/** A landed restore, or a cut Undo, the reader closed: its record and every older one go, under the lock (merge-undo.js). @param {string} id */
 function confirmUndo(id) {
   void withBackupLockWithin(() => confirmRestoreUndo(id), UNDO_WAIT_MS).catch(() => { /* the copy goes with age */ });
 }
@@ -212,27 +217,27 @@ export function MergeResultSheet() {
       const recs = await readUndoRecords();
       if (!live) return;
       const top = topUndo(recs);
-      // Cut short, a restore or its Undo: a note that says this restore landed no longer holds.
-      const cut = !!top && settled.some((s) => s.id === top.id);
+      if (!top) return;
+      const dead = settled.find((s) => s.id === top.id);
+      if (dead) top.status = dead.status;   // though a full disk refused the word
       let r = result;
-      if (cut && (!r || r.token === top.id)) {
-        r = { ...(top.kind === 'replace' ? { kind: 'replace' } : {}), token: top.id, at: Date.now(), failed: true };
+      // Cut short, a restore or its Undo: a note that says this restore landed no longer holds. The Undo's is unanswered while its copy is there.
+      if ((top.status === 'cut' || (dead && top.status === 'failed')) && (!r || r.token === top.id)) {
+        r = cutNote(top);
         try { localStorage.setItem(MERGE_RESULT_KEY, JSON.stringify(r)); } catch (_e) { /* shown this once */ }
         setResult(r);
-      }
-      if (!r) return;
-      const mine = recs.find((x) => x.id === r.token);
-      setShown(mine && mine === top && (cut || mine.status !== 'running') ? mine : null);
+      } else if (top.status === 'landed' && top.note && top.note.at > ((r && r.at) || 0)) setResult(r = top.note);   // it landed, only its note was lost
+      if (r && r.token === top.id && top.status !== 'running' && top.status !== 'undoing') setShown(top);
     })().catch(() => { /* shown without Undo */ }).finally(() => { clearTimeout(giveUp); if (live) setChecked(true); });
     return () => { live = false; clearTimeout(giveUp); };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- read once at boot: the note and the marker as this page found them
   }, []);
   if (!result || !checked) return null;
   const words = mergeResultWords(result);
-  // A 'did not finish' sheet closed any way leaves the copy (a retry keeps it); a landed one closed confirms it.
+  // A restore's 'did not finish' sheet closed any way leaves the copy (a retry keeps it); a landed one, or a cut Undo's, closed confirms it.
   const done = () => {
     try { localStorage.removeItem(MERGE_RESULT_KEY); } catch (_e) { /* no storage */ }
-    if (!result.failed) confirmUndo(result.token);
+    if (!result.failed || result.undo) confirmUndo(result.token);
     setResult(null);
   };
   const undo = async () => {

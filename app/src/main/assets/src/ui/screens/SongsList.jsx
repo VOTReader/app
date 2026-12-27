@@ -8,7 +8,7 @@
 
 import { deviceCopy } from '../../utils/device-word.js';
 import { SongCatalog } from '../../utils/song-catalog.js';
-import { formatSongBytes } from '../../utils/song-keep.js';
+import { formatSongBytes, oneOfEach } from '../../utils/song-keep.js';
 import { SongVotes } from '../../utils/song-votes.js';
 import { playlistLink, shareSongs } from '../../utils/song-link.js';
 import { songsFrameOfKey } from '../../utils/songs-route.js';
@@ -102,7 +102,7 @@ function KeptPlaylists({ library, onPush }) {
   return (
     <ListGroup label="Playlists" className="sg-places">
       {rows.map((r) => {
-        const songs = SongCatalog.songsForKey(r.k, !r.all), name = keyName(r.k), p = keep.progressOf(songs.map((s) => s.id));
+        const every = SongCatalog.songsForKey(r.k, false), songs = r.all ? every : oneOfEach(every), name = keyName(r.k), p = keep.progressOf(songs.map((s) => s.id));
         const fresh = r.grow ? [] : SongCatalog.joinedSince(songs, r.at).filter((s) => !keep.isKept(s.id));
         const line = !songs.length ? 'No songs here now'
           : p.busy ? 'Downloading ' + Math.min(p.total, p.kept + 1) + ' of ' + p.total + '…'

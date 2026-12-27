@@ -5,9 +5,8 @@
 
    D-bucket follow-up (the narrow half of D8): the link-picker cluster was the
    one genuinely separable sub-domain inside useSheetOrchestration — 6 of its
-   13 state slots, with callbacks that touch ONLY those slots + bare-global
-   helpers (_allBooks / findEntryContext / JournalStore / JournalHelpers), and
-   NOT the chip/note/bookmark state. Pulling it out leaves both
+   13 state slots, with callbacks that touch ONLY those slots + one bare-global
+   helper (_bookmarkSourceLabel), and NOT the chip/note/bookmark state. Pulling it out leaves both
    hooks cohesive: this one owns "linking" (open the sidebar, open the picker,
    target-picker mode, refine, undo), useSheetOrchestration owns the remaining
    transient overlays.
@@ -27,16 +26,14 @@
      - openLinkPickerForTarget                  (useCallback)
      - 2 window bridges: __openLinkPickerForTarget, __openLinkSidebar (each torn down with `delete` in its effect cleanup)
 
-   WINDOW: 2 handler bridges (see OWNS). Bare-name globals read inside
-     openLinkPicker (_allBooks / findEntryContext / JournalStore /
-     JournalHelpers) come from other bundles; accessed by bare name.
+   WINDOW: 2 handler bridges (see OWNS). _bookmarkSourceLabel, read inside
+     openLinkPicker, comes from bundle-d; accessed by bare name.
 
    RETURNS: the 6 state slots + their openers/closers/setters that
      useSheetOrchestration spreads straight into its own return, so App()'s
      destructure is unchanged.
    ═══════════════════════════════════════════════════════════════════════ */
 
-import { chapterName } from '../utils/chapter-name.js';
 
 /**
  * The link-picker / link-sidebar state container + its three window bridges.
@@ -61,32 +58,8 @@ export function useLinkPickerOrchestration() {
   const openLinkPicker = React.useCallback((selInfo) => {
     const hlKey = typeof selInfo === 'string' ? selInfo : selInfo.hlKey;
     if (!hlKey) return;
-    const parts = hlKey.split(':');
-    let label = hlKey;
-    if (parts[0] === 'bible') {
-      const b = _allBooks()[parts[1]];
-      label = chapterName(b ? b.title : parts[1], parts[2] + ':' + parts[3]);
-    } else if (parts[0] === 'study') {
-      // study:bookId-chapter:verse  e.g. "study:matthew-4:7"
-      const m = parts[1].match(/^(.+)-(\d+)$/);
-      if (m) label = (m[1].charAt(0).toUpperCase() + m[1].slice(1)) + ' ' + m[2] + (parts[2] && parts[2] !== '0' ? ':' + parts[2] : '');
-    } else if (parts[0] === 'letter' || parts[0] === 'wtlb' || parts[0] === 'blessed' || parts[0] === 'holy-days') {
-      // Centralized lookup also covers Bible-Study chapters (whose source
-      // hlKey shape is "letter:{chapterId}:N" because LetterView renders them).
-      const ctx = findEntryContext(parts[1], parts[0]);
-      if (ctx && ctx.title) label = ctx.title;
-    } else if (parts[0] === 'journal') {
-      // journal:<entryId>:<blockId> (a block's id since v05-01; position keys before)
-      const eid = parts[1];
-      const je = (typeof JournalStore !== 'undefined') ? JournalStore.get(eid) : null;
-      if (je && typeof JournalHelpers !== 'undefined') {
-        label = 'Journal · ' + (JournalHelpers.entryDisplayTitle(je) || 'Untitled');
-      }
-    }
-    const src = typeof selInfo === 'string'
-      ? { key: hlKey, label }
-      : { key: hlKey, label, start: selInfo.start, end: selInfo.end, text: selInfo.text };
-    setLinkPickerSource(src);
+    const src = { key: hlKey, label: _bookmarkSourceLabel(hlKey) };   // utils/bookmark-source.js names every place the reader makes something on
+    setLinkPickerSource(typeof selInfo === 'string' ? src : { ...src, start: selInfo.start, end: selInfo.end, text: selInfo.text });
   }, []);
   const closeLinkPicker = React.useCallback(() => { setLinkPickerSource(null); setLinkRefineRequest(null); setLastLinkCreated(null); setLinkPickerMode(null); linkPickerOnPickRef.current = null; }, []);
   // Picker mode — Journal calls this to open LinkPicker as a target picker.

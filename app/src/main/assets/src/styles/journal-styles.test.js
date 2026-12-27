@@ -204,6 +204,12 @@ describe('journal-styles — hub and cards', () => {
     expect(decl(body, 'gap')).toBe('var(--sp-2)');
   });
 
+  /* 12-27: past half the screen the list squeezed its rows to their 52px before it scrolled, and a row of three lines ran over its card's edges. */
+  it('a row of Insert’s lists keeps its height, and the list scrolls', () => {
+    expect(decl(rulesFor(rules, '.jrn-picker-results')[0].body, 'flex-direction')).toBe('column');
+    expect(decl(rulesFor(rules, '.jrn-picker-item')[0].body, 'flex')).toBe('none');
+  });
+
   it('a card is positioned and reads as clickable', () => {
     const body = rulesFor(rules, '.jrn-card')[0].body;
     expect(decl(body, 'position')).toBe('relative');

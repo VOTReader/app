@@ -6,11 +6,14 @@ import * as ReactDOM from 'react-dom';
 import { render, screen, cleanup, act, fireEvent } from '@testing-library/react';
 import { ScreenLayout as RealScreenLayout } from '../components/ScreenLayout.jsx';
 import { RouteFocusScope } from '../../hooks/use-route-focus.js';
+import { fingerTap } from '../pager/test-utils.jsx';
 import { ReadingPlanStore } from '../../stores/reading-plan-store.js';
 import { _resetPlanNavForTests } from '../../utils/plan-nav.js';
 import { changePace, dayItems, newRun, tickItem, todayKey } from '../../data/plan-engine.js';
 import { startPlan } from '../../data/plan-catalog.js';
 import { longDate } from '../../utils/plan-now.js';
+import { setReadingHost } from '../../utils/reading-list.js';
+import { guardDoubleTaps } from '../../utils/tap-guard.js';
 import { PlansScreen } from './PlansScreen.jsx';
 
 const settle = () => act(async () => { await new Promise((r) => setTimeout(r, 60)); });
@@ -65,6 +68,32 @@ describe('a plan finished meanwhile (its last reading heard to the end, or read 
   });
 });
 
+describe('Back, when the pages under this one have become the same page', () => {
+  const day = todayKey(new Date());
+  const end = (id) => act(async () => { const run = ReadingPlanStore.get(id); ReadingPlanStore.put({ ...run, ticks: Object.fromEntries(run.tracks.flatMap((t) => t.items).map((it) => [it.k, day])), status: 'finished', finished: day }); });
+  const title = () => screen.getByRole('heading', { level: 1 }).textContent;
+  it.each([['the bar\'s', () => press(button(/^Back/))], ['the phone\'s', () => act(async () => { if (!window.__screenBack || !window.__screenBack()) screen.getByRole('button', { name: /^Back/ }).click(); })]])('%s: a plan finished over its Change page is left at the first press', async (_whose, back) => {
+    const onBack = vi.fn();
+    render(<PlansScreen isRead={() => false} onBack={onBack} />); await settle();
+    await press(button(/^Start/)); await press(button('Change plan'));
+    await end(ReadingPlanStore.active()[0].id); await settle();
+    expect(title()).toBe('The Bible');
+    await back();
+    expect(onBack).toHaveBeenCalledTimes(1);
+  });
+
+  it('with another plan followed, it is the one before', async () => {
+    ReadingPlanStore.put({ ...startPlan('psalms', new Date()), id: 'p' }); ReadingPlanStore.put({ ...startPlan('john', new Date()), id: 'j' });
+    const onBack = vi.fn();
+    render(<PlansScreen isRead={() => false} onBack={onBack} />); await settle();
+    await press(button(/^John/)); await press(button('Change plan')); await press(button(/^What you read/));
+    await end('j'); await settle();
+    expect(title()).toBe('John');
+    await press(button('Back'));
+    expect([title(), onBack.mock.calls.length]).toEqual(['Psalms', 0]);
+  });
+});
+
 describe('the last reading of the only plan, checked off by its circle', () => {
   it('the page stays the plan\'s and says that it is finished, and Back leaves Reading plans; found again, a new one can begin', async () => {
     ReadingPlanStore.put(newRun({ id: 'jude', plan: 'custom', name: 'Jude', tracks: [{ kind: 'bible', by: 'count', items: [{ k: 'jude:1', w: 600 }] }], pace: { mode: 'days', n: 1 } }, new Date()));
@@ -78,6 +107,25 @@ describe('the last reading of the only plan, checked off by its circle', () => {
     await press(button(/^Back to Yours|^Yours/));
     await press(button('Reading plans'));
     expect(heading()).toBe('A reading plan');
+  });
+});
+
+describe('the last reading checked off, and the tab left for another', () => {
+  it('its page is there when he comes back to the tab, as its card in the overview shows it', async () => {
+    ReadingPlanStore.put(newRun({ id: 'jude', plan: 'custom', name: 'Jude', tracks: [{ kind: 'bible', by: 'count', items: [{ k: 'jude:1', w: 600 }] }], pace: { mode: 'days', n: 1 } }, new Date()));
+    let tab = { id: 'a', screen: 'reading-plans' };
+    setReadingHost({ tab: () => tab, patch: (p) => { tab = { ...tab, ...(typeof p === 'function' ? p(tab) : p) }; } });
+    try {
+      const { unmount } = render(<PlansScreen isRead={() => false} onBack={() => {}} />); await settle();
+      await press(screen.getByRole('checkbox'));
+      const card = screen.getByRole('region', { name: 'You finished it' });
+      expect(document.activeElement).toBe(card);
+      await act(async () => { ReadingPlanStore.put({ ...ReadingPlanStore.get('jude') }); }); await settle();   // drawn again: the page and its focus stay
+      expect(document.activeElement).toBe(card);
+      unmount();
+      render(<PlansScreen isRead={() => false} onBack={() => {}} />); await settle();
+      expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Jude');
+    } finally { setReadingHost(null); }
   });
 });
 
@@ -105,14 +153,36 @@ describe('Pause and Stop, tapped twice by a finger', () => {
     ['stopped', /^Stop this plan/, /^Start again from day 1/, 610],
     ['paused', /^Pause/, /^(Continue|Start reading)/, 540],
   ])('it is %s, and the second tap is not the button that comes to stand there', async (status, row, there, y) => {
+    const off = guardDoubleTaps();
     render(<PlansScreen isRead={() => false} onBack={() => {}} />);
     await settle();
     await press(button(/^Start/)); await press(button('Change plan'));
-    fireEvent.click(button(row), { detail: 1, clientX: 180, clientY: y });
+    fingerTap(button(row), 180, y);
     await settle();
-    fireEvent.click(button(there), { detail: 1, clientX: 183, clientY: y - 4 });
+    fingerTap(button(there), 183, y - 4);
     await settle();
     expect(ReadingPlanStore.all().map((r) => r.status)).toEqual([status]);
+    off(); delete document.elementFromPoint;
+  });
+});
+
+describe('a page of the plan he comes back to', () => {
+  it('stands where he left it: the room for the bar at the foot, which comes a frame on, is counted', async () => {
+    const at = new WeakMap(), own = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollTop');
+    let longest = 562;
+    Object.defineProperty(Element.prototype, 'scrollTop', { configurable: true,
+      get() { return at.get(this) || 0; },
+      set(y) { at.set(this, Math.min(y, longest)); } });
+    try {
+      render(<PlansScreen isRead={() => false} onBack={() => {}} />);
+      await press(button(/^Start/));
+      at.set(__scrollEl, 600); fireEvent.scroll(__scrollEl);
+      await press(button('Change plan'));
+      expect(__scrollEl.scrollTop).toBe(0);
+      requestAnimationFrame(() => { longest = 642; });
+      await press(button('Back'));
+      expect(__scrollEl.scrollTop).toBe(600);
+    } finally { Object.defineProperty(Element.prototype, 'scrollTop', own); }
   });
 });
 

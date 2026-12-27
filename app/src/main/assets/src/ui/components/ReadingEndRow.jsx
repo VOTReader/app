@@ -5,8 +5,8 @@
 import { UiButton } from './UiParts.jsx';
 import { UiIcon } from './UiIcon.jsx';
 
-/** "Undo" comes up where "Mark as read" stood: for this long a tap on it is the second of a double tap, or one that was
- *  on its way to "Mark as read" when the page marked itself read, and takes nothing back. */
+/** "Undo" comes up where "Mark as read" stood, and the other way about: for this long a tap on it is the second of a double
+ *  tap, or one that was on its way to "Mark as read" when the page marked itself read, and changes nothing. */
 const DOUBLE_TAP_MS = 700;
 
 /**
@@ -15,21 +15,22 @@ const DOUBLE_TAP_MS = 700;
  *   mark: null with Mark as read switched off in Settings; next: only where something stands between this row and EndNav
  */
 export function ReadingEndRow({ mark = null, next = null }) {
-  const markedAt = React.useRef(0);
+  const changedAt = React.useRef(0);
   const read = !!(mark && mark.read);
   const was = React.useRef(read);
-  if (read && !was.current) markedAt.current = Date.now();
+  if (read !== was.current) changedAt.current = Date.now();
   was.current = read;
+  const tap = (/** @type {(() => void) | undefined} */ act) => { if (act && Date.now() - changedAt.current > DOUBLE_TAP_MS) act(); };
   if (!mark && !next) return null;
   return (
     <div className="mark-read-row">
       {mark && mark.read ? (
         <span className="mark-read-state">
           <span className="mark-read-done"><span aria-hidden="true">✓ </span>Read</span>
-          {mark.onUndo ? <button type="button" className="ui-link mark-read-undo" onClick={() => { if (Date.now() - markedAt.current > DOUBLE_TAP_MS && mark.onUndo) mark.onUndo(); }} aria-label="Undo: mark as not read">Undo</button> : null}
+          {mark.onUndo ? <button type="button" className="ui-link mark-read-undo" onClick={() => tap(mark.onUndo)} aria-label="Undo: mark as not read">Undo</button> : null}
         </span>
       ) : mark ? (
-        <UiButton small icon="check" className="mark-read-btn" onClick={mark.onMark}>Mark as read</UiButton>
+        <UiButton small icon="check" className="mark-read-btn" onClick={() => tap(mark.onMark)}>Mark as read</UiButton>
       ) : null}
       {next ? <UiButton small className="read-on-btn" ariaLabel={next.label + ': ' + next.title} onClick={next.onClick}>{next.label}<UiIcon name="chev" size="sm" /></UiButton> : null}
     </div>

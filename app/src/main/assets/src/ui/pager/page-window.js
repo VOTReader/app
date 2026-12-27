@@ -29,8 +29,11 @@ export function follow(w, page, key, epoch) {
 /** @param {Win} w @param {number} slot @returns {Mounted | null} */
 export function pageAt(w, slot) { return w.pages.find((p) => p.slot === slot) || null; }
 
-/** Mount a page (at the end of the list: moving a node loses its scroll place). @param {Win} w @param {Mounted} m @returns {Win} */
-export function mounted(w, m) { return pageAt(w, m.slot) ? w : { ...w, pages: [...w.pages, m] }; }
+/** Mount a page (at the end of the list: moving a node loses its scroll place), in place of another one waiting there. @param {Win} w @param {Mounted} m @returns {Win} */
+export function mounted(w, m) {
+  const was = pageAt(w, m.slot);
+  return was && (was.key === m.key || was.slot === w.at) ? w : { ...w, pages: [...w.pages.filter((p) => p !== was), m] };
+}
 
 /** The strip heads for `slot`, and the app is told so. @param {Win} w @param {number} slot @param {string} key @returns {Win} */
 export function turned(w, slot, key) { return { ...w, at: slot, sent: key === w.nav && !w.sent.length ? w.sent : [...w.sent, key] }; }

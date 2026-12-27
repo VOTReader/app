@@ -21,6 +21,7 @@ import { buildSourceEndpoint, navItemToEndpoint } from './nav-index.js';
 import { _bookmarkSourceEndpoint, _bookmarkSourcePlace } from './bookmark-source.js';
 import { endpointFor } from './scripture-web/vot-citations.js';
 import { letterKeys } from '../ui/screens/JournalViewerScreen.jsx';
+import { translationLines } from '../../../../../../tools/translation-lines.js';
 
 const DATA = join(dirname(fileURLToPath(import.meta.url)), '..', 'data');
 const FILES = ['volume-one', 'volume-two', 'volume-three', 'volume-four', 'volume-five', 'volume-six', 'volume-seven', 'letters-timothy',
@@ -66,9 +67,26 @@ describe('a card in a journal, copied', () => {
   it('a chapter of the Matthew study is the study’s, a note on several verses names them all', () => {
     settings = { copyScripture: 'translation' };
     expect(cardText({ type: 'chapter-card', bookId: 'matthew', chapter: 5, isStudy: true }, 'copy').split('\n')[0]).toBe('Matthew 5 (Study Bible)');
-    const note = vi.spyOn(NoteStore, 'get').mockReturnValue({ keys: ['bible:john:3:16', 'bible:john:3:17', 'bible:john:3:18'], fullText: 'For God so loved the world' });
-    expect(cardText({ type: 'note-card', noteGroupId: 'n' }, 'copy')).toMatch(/^John 3:16-18 \(NKJV\)\n/);
-    note.mockRestore();
+    const note = vi.spyOn(NoteStore, 'get').mockReturnValue({ keys: ['bible:john:3:16', 'bible:john:3:17', 'bible:john:3:18'], fullText: 'For God so loved the world' }), was = g.__ALL_BOOKS;
+    g.__ALL_BOOKS = { john: { id: 'john', title: 'John', chapters: [{ num: 3, sections: [{ verses: [{ n: 16, text: 'For God so loved the world that He gave' }, { n: 17, text: 'For God did not send' }, { n: 18, text: 'He who believes' }] }] }] } };
+    try { expect(cardText({ type: 'note-card', noteGroupId: 'n' }, 'copy')).toMatch(/^John 3:16-18 \(NKJV\)\n/); } finally { note.mockRestore(); g.__ALL_BOOKS = was; }
+  });
+  it('a note made in another Bible than the reader’s own names neither', () => {
+    settings = { copyScripture: 'translation', translation: 'kjv' };
+    const was = [g.__ALL_BOOKS, g.BIBLE_KJV, g.TRANSLATION_OPTIONS];
+    g.TRANSLATION_OPTIONS = translationLines();
+    g.__ALL_BOOKS = { john: { id: 'john', title: 'John', chapters: [{ num: 3, sections: [{ verses: [{ n: 16, text: 'For God so loved the world that He gave' }] }] }] } };
+    g.BIBLE_KJV = { john: { 3: [{ n: 16, text: 'For God so loved the world, that he gave' }, { n: 17, text: 'For God sent not his Son' }] } };
+    const card = (/** @type {string} */ fullText, keys = ['bible:john:3:16']) => {
+      const note = vi.spyOn(NoteStore, 'get').mockReturnValue({ keys, fullText });
+      try { return cardText({ type: 'note-card', noteGroupId: 'n' }, 'copy').split('\n')[0]; } finally { note.mockRestore(); }
+    };
+    try {
+      expect(card('For God so loved the world in this way')).toBe('John 3:16');
+      expect(card('For God so loved the world, that he gave')).toBe('John 3:16 (KJV)');
+      expect(card('For this is how God loved the world … For God sent not his Son', ['bible:john:3:16', 'bible:john:3:17'])).toBe('John 3:16-17');
+      expect(card('that he gave … For God sent not his Son', ['bible:john:3:16', 'bible:john:3:17'])).toBe('John 3:16-17 (KJV)');
+    } finally { [g.__ALL_BOOKS, g.BIBLE_KJV, g.TRANSLATION_OPTIONS] = was; }
   });
 });
 
@@ -130,6 +148,12 @@ describe('a note in a list that leaves the app', () => {
     expect(INTROS.map(([id]) => full('wtlb:' + id))).toEqual(INTROS.map(([, book]) => 'Introduction (' + book + ')'));
     for (const keys of [['bible:john:3:16', 'bible:john:3:17'], ['study:matthew-5:3'], []]) expect(noteSourceInFull({ keys })).toBe(noteSourceLabel({ keys }));
   });
+});
+
+it('a bookmark in a study goes by the study’s short name, as a note in it does: one had four lines under its name (12-27)', () => {
+  const parts = texts.filter(([c]) => c.study), said = parts.map(([, e]) => _bookmarkSourcePlace('letter:' + e.id));
+  expect(said).toEqual(parts.map(([c]) => g.studyShortTitle(c.study.title)));
+  expect(said).toContain('YAHUSHUA More Than a Man');
 });
 
 describe('three Introductions, one id (words-3)', () => {

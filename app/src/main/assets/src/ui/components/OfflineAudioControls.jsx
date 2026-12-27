@@ -15,10 +15,11 @@
    _entry-d.js). Where no store exists, nothing here renders.
    ═══════════════════════════════════════════════════════════════════════ */
 
-import { hideToast, showToast } from '../../utils/toast.js';
+import { showToast, showUndoToast } from '../../utils/toast.js';
 import { useStoreVersion } from '../../hooks/use-store-version.js';
 import { deviceCopy } from '../../utils/device-word.js';
 import { phoneSize as formatBytes } from '../../utils/format-bytes.js';
+import { IconFrame } from './UiIcon.jsx';
 
 /** The phone keeps this much free beyond a download (OfflineAudioStore's SPACE_MARGIN). */
 export const SPACE_MARGIN = 200 * 1024 * 1024;
@@ -91,39 +92,21 @@ export function OfflineNote({ text }) {
 export { formatBytes };
 
 /**
- * Where a unit of recordings (one row's reading, or a whole collection) stands on the phone.
+ * Where a unit of recordings (one row's reading, or a whole collection) stands: all on the phone, some on their
+ * way, or neither, and how many are on the phone.
  * @param {any} off the store
  * @param {string[]} urls
  */
 export function unitState(off, urls) {
   let saved = 0;
-  let busy = 0;
-  let moving = 0;
-  /** @type {string | null} */
-  let failed = null;
-  let total = 0;
-  let known = true;
-  let savedBytes = 0;
-  let doneBytes = 0;
+  let busy = false;
   for (const u of urls) {
     const status = _leaving.has(u) ? 'none' : off.statusOf(u);
-    const size = off.sizeOf(u);
-    if (size) total += size; else known = false;
-    if (status === 'saved') { saved++; savedBytes += size || 0; doneBytes += size || 0; }
-    else if (status === 'downloading') { busy++; moving++; const p = off.progressOf(u); if (p) doneBytes += p.bytes; }
-    else if (status === 'queued' || _held.some((it) => it.url === u)) busy++;
-    else if (status === 'failed' && !failed) failed = off.failureOf(u) || 'network';
+    if (status === 'saved') saved++;
+    else if (status === 'downloading' || status === 'queued' || _held.some((it) => it.url === u)) busy = true;
   }
-  const n = urls.length;
-  const status = n > 0 && saved === n ? 'saved' : busy ? 'downloading' : failed ? 'failed' : 'none';
-  const percent = known && total > 0 ? Math.floor((doneBytes / total) * 100) : n ? Math.floor((saved / n) * 100) : 0;
-  return {
-    status, saved, count: n, failed, percent: Math.max(0, Math.min(99, percent)),
-    // Queued behind other downloads, nothing of it on the phone or on its way yet: it says Waiting, not 0%.
-    started: moving > 0 || saved > 0,
-    bytes: known ? total : null,
-    remaining: known ? total - savedBytes : null,
-  };
+  const count = urls.length;
+  return { status: count > 0 && saved === count ? 'saved' : busy ? 'downloading' : 'none', saved, count };
 }
 
 /* What the page holds on top of the store: recordings whose Remove waits out its Undo (they count as gone at once),
@@ -154,20 +137,9 @@ export function removeWithUndo(off, urls, text) {
   for (const u of urls) _leaving.add(u);
   _bumpPage();
   const back = () => { for (const u of urls) _leaving.delete(u); _bumpPage(); };
-  // Toasts share one spot; this one carries an action, so the others step aside.
-  document.querySelectorAll('.vot-toast.show').forEach((el) => { if (el.id && el.id !== REMOVED_TOAST_ID) hideToast(el.id); });
-  showToast({
-    id: REMOVED_TOAST_ID, className: 'vot-toast vot-toast-undo', durationMs: REMOVE_UNDO_MS, text,
-    onHide: () => { if (!undone) off.remove(urls); back(); },
+  showUndoToast(REMOVED_TOAST_ID, text, () => { undone = true; }, {
+    durationMs: REMOVE_UNDO_MS, onHide: () => { if (!undone) off.remove(urls); back(); },
   });
-  const el = document.getElementById(REMOVED_TOAST_ID);
-  if (!el) return;
-  const undo = document.createElement('button');
-  undo.type = 'button';
-  undo.className = 'vot-undo-btn';
-  undo.textContent = 'Undo';
-  undo.addEventListener('click', () => { undone = true; hideToast(REMOVED_TOAST_ID); }, { once: true });
-  el.appendChild(undo);
 }
 
 /** @type {null | (() => void)} */
@@ -198,10 +170,10 @@ export function downloadWhenOnline(off, items) {
 }
 
 export function DownloadIcon() {
-  return <svg className="offline-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11" /><path d="M7 10.5l5 5 5-5" /><path d="M5 19.5h14" /></svg>;
+  return <IconFrame className="offline-icon"><path d="M12 4v11" /><path d="M7 10.5l5 5 5-5" /><path d="M5 19.5h14" /></IconFrame>;
 }
 export function AlertIcon() {
-  return <svg className="offline-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 7.5v5.5" /><path d="M12 16.5v.01" /></svg>;
+  return <IconFrame className="offline-icon"><circle cx="12" cy="12" r="9" /><path d="M12 7.5v5.5" /><path d="M12 16.5v.01" /></IconFrame>;
 }
 
 /** @param {any[][]} units each row's reading @returns {any[][]} the rows that have a recording */
@@ -219,11 +191,11 @@ export function OnPhoneRing({ share }) {
   const all = share >= 1;
   const c = 2 * Math.PI * 9;
   return (
-    <svg className="offline-ring" viewBox="0 0 24 24" aria-hidden="true">
+    <IconFrame className="offline-ring">
       <circle className="offline-ring-track" cx="12" cy="12" r="9" />
       {all ? <path className="offline-ring-tick" d="M8 12.3l2.7 2.7L16 9.6" />
         : <circle className="offline-ring-arc" cx="12" cy="12" r="9" strokeDasharray={(c * Math.max(0.04, share)).toFixed(2) + ' ' + c.toFixed(2)} transform="rotate(-90 12 12)" />}
-    </svg>
+    </IconFrame>
   );
 }
 
@@ -293,7 +265,7 @@ export function useListenMinutes(tracks, paced = false) {
 }
 
 export function CloudOffIcon() {
-  return <svg className="offline-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 18.5h9.8a3.7 3.7 0 0 0 .9-7.3 5.6 5.6 0 0 0-9.4-3" /><path d="M6.3 9.2A4.7 4.7 0 0 0 7.5 18.5" /><path d="M4 4l16 16" /></svg>;
+  return <IconFrame className="offline-icon"><path d="M7.5 18.5h9.8a3.7 3.7 0 0 0 .9-7.3 5.6 5.6 0 0 0-9.4-3" /><path d="M6.3 9.2A4.7 4.7 0 0 0 7.5 18.5" /><path d="M4 4l16 16" /></IconFrame>;
 }
 
 /** "4 of 10 MB": the unit said once when both halves share it. @param {number} done @param {number} total */

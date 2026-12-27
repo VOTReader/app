@@ -59,7 +59,7 @@ describe('isSearchLook — the place a hit opened, before the reader reads it', 
 });
 
 describe('searchBackActive — when the reader backs to the results', () => {
-  const base = { fromSearch: true, fromSurprise: false, fromWtlb: null, fromMatthewCh: null, stackLength: 0, backActive: false };
+  const base = { fromSearch: true, fromSurprise: false, fromWtlb: null, fromMatthewCh: null, backActive: false };
   it('is on for every reading screen a hit opens', () => {
     for (const screen of ['bible-ch', 'matthew-ch', 'bible-study-chapter', 'vot-letter', 'vot-one-letter',
       'wtlb-one-entry', 'blessed-entry', 'holy-days-entry', 'answers-entry']) {
@@ -69,9 +69,9 @@ describe('searchBackActive — when the reader backs to the results', () => {
   it('is off without a search, or when a later breadcrumb owns the back', () => {
     expect(searchBackActive({ ...base, screen: 'vot-letter', fromSearch: false })).toBe(false);
     expect(searchBackActive({ ...base, screen: 'vot-letter', fromSurprise: true })).toBe(false);
-    expect(searchBackActive({ ...base, screen: 'vot-letter', stackLength: 1, backActive: true })).toBe(false);
+    expect(searchBackActive({ ...base, screen: 'vot-letter', backActive: true })).toBe(false);
     // a kept entry that is not live (PR #70 review, found 1) is not Back's to pop: the results are
-    expect(searchBackActive({ ...base, screen: 'vot-letter', stackLength: 1, backActive: false })).toBe(true);
+    expect(searchBackActive({ ...base, screen: 'vot-letter', backActive: false })).toBe(true);
     expect(searchBackActive({ ...base, screen: 'vot-letter', fromMatthewCh: { chapterNum: 5 } })).toBe(false);
     expect(searchBackActive({ ...base, screen: 'bible-ch', backActive: true })).toBe(false);
     expect(searchBackActive({ ...base, screen: 'bible-ch', fromWtlb: 'wtlb-one-entry' })).toBe(false);
@@ -105,14 +105,14 @@ describe('searchBackActive agrees with the system back on every state', () => {
     'blessed-entry', 'holy-days-entry', 'answers-entry'];
   const states = [];
   for (const screen of SCREENS) {
-    for (let bits = 0; bits < 128; bits++) {
+    for (let bits = 0; bits < 64; bits++) {
       states.push({
         screen,
         fromSearch: !!(bits & 1), fromSurprise: !!(bits & 2),
         fromWtlb: (bits & 4) ? 'wtlb-one-entry' : null,
         fromMatthewCh: (bits & 8) ? { chapterNum: 5 } : null,
-        stackLength: (bits & 16) ? 1 : 0, backActive: !!(bits & 32),
-        fromSearchIndex: !!(bits & 64),
+        backActive: !!(bits & 16),
+        fromSearchIndex: !!(bits & 32),
       });
     }
   }
@@ -126,7 +126,6 @@ describe('searchBackActive agrees with the system back on every state', () => {
         fromSearch: s.fromSearch, fromStudies: false, fromMatthewCh: s.fromMatthewCh, studyId: null,
         fromWtlb: s.fromWtlb, fromSurprise: s.fromSurprise, fromSearchIndex: s.fromSearchIndex,
         journalEntryId: null,
-        fromLetterRef: { current: s.stackLength ? [{ sourceScreen: 'home', destSnapshot: {} }] : [] },
         tapThroughBack: vi.fn(), backActive: s.backActive,
         setScreen, setBookId: vi.fn(), setChapterNum: vi.fn(), setLetterId: vi.fn(),
         setStudyId: vi.fn(), setStudyChapterId: vi.fn(), setJournalEntryId: vi.fn(),

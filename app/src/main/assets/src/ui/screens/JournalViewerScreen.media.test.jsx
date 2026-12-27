@@ -192,6 +192,7 @@ describe('JournalHubScreen — unclaimed recordings are offered back', () => {
       getVersion: () => 1,
       all: () => entries.slice(),
       collectAllMediaIds: () => [],
+      mediaIdsOnDisk: () => Promise.resolve([]),
       linkMediaWhenSaved: vi.fn(() => Promise.resolve([])),
       add: vi.fn((seed) => { added.push(seed); return { id: 'e-new', ...seed }; }),
       togglePin: vi.fn(),

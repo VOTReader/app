@@ -2,7 +2,8 @@
    synthetic Bible and letter. Every query here is made up for the fixture; none is a bench query. */
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { VotSearchMini } from './engine.js';
-import { edgeReading, foldNumberWords, refInWords } from './ref-edge.js';
+import { edgeReading, foldNumberWords, readReference, refInWords } from './ref-edge.js';
+import { translationLines } from '../../../../../../tools/translation-lines.js';
 import { setWorth } from './worth.js';
 
 const VOT_DATA = {
@@ -168,11 +169,31 @@ describe('a whole reference in a shape the parser did not read', () => {
     expect(await card('john 1 through 3')).toMatchObject({ kind: 'ref-bible', chapter: 1, chapterEnd: 3 });
   });
 
+  it('the name of a translation, any the app has, by its letters or in full; a word of it is a word', () => {
+    const g = /** @type {any} */ (globalThis), was = g.TRANSLATION_OPTIONS;
+    g.TRANSLATION_OPTIONS = [...translationLines(), { id: 'xa', label: 'XA-R', desc: 'Some Other Version 1901 — made up' }];
+    const at = (/** @type {string} */ q) => { const r = readReference(q, {}); return r.kind === 'ref-bible' ? r.chapter + ':' + r.verseStart : r.kind; };
+    try {
+      for (const o of g.TRANSLATION_OPTIONS.filter((o) => o.id !== 'orig')) {
+        for (const name of [o.id, o.label, '(' + o.label + ')', o.desc.split(' — ')[0], 'in the ' + o.desc.split(' — ')[0]]) expect(at('john 3:16 ' + name.toLowerCase()), name).toBe('3:16');
+      }
+      expect(at('isaiah 3 1 some other')).toBe('3:1');
+      expect(['john 3:16 some', 'john 3:16 other boat', 'the xa', 'chapter 3 xa'].map(at)).toEqual(Array(4).fill('text'));
+    } finally { g.TRANSLATION_OPTIONS = was; }
+  });
+
   it('a frame round the book, the chapter first, a version spelled out', async () => {
     expect(await card('the gospel of john chapter three verse two')).toMatchObject({ kind: 'ref-bible', chapter: 3, verseStart: 2 });
     expect(await card('chapter 3 of john verse 2')).toMatchObject({ kind: 'ref-bible', chapter: 3, verseStart: 2 });
     expect(await card('john 3:2 king james version')).toMatchObject({ kind: 'ref-bible', chapter: 3, verseStart: 2 });
     expect(await card('the book of isaiah')).toMatchObject({ kind: 'ref-book', bookId: 'isaiah' });
+  });
+
+  it('a chapter said by its place, before the book or after it', async () => {
+    for (const q of ['the third chapter of john', '3rd chapter of john', 'john third chapter', 'john the 3rd chapter']) expect(await card(q), q).toMatchObject({ kind: 'ref-bible', chapter: 3 });
+    expect(await card('third chapter of john verse two')).toMatchObject({ kind: 'ref-bible', chapter: 3, verseStart: 2 });
+    expect(await card('the third chapter of john 2nd verse')).toMatchObject({ kind: 'ref-bible', chapter: 3, verseStart: 2 });
+    expect((await card('the third day john sang')).kind).toBe('text');   // an order word beside other words is prose's
   });
 
   it('a question round a reference', async () => {
@@ -244,8 +265,18 @@ describe('tests-9 item 6: the uncovered branches', () => {
     expect(foldNumberWords(['thirteen'])).toEqual(['13']);
   });
 
+  it('a psalm, a chapter or a verse said by its place is its number', () => {
+    // (this fixture has no Psalms: what is read of them is held in ref-parser.real.test.js)
+    expect(refInWords('chapter twenty three of john')).toBe('john 23');
+    expect(refInWords('the hundred and nineteenth chapter of john')).toBe('john 119');
+    expect(refInWords('john fifty-third chapter 5th verse')).toBe('john 53:5');
+    expect(refInWords('the second coming')).toBeNull();
+    expect(refInWords('second chapter')).toBeNull();
+  });
+
   it('a whole query in words: a frame with its ordinal, a frame naming no book, the before a book', () => {
     expect(refInWords("paul's first letter to the john")).toBe('1 john');
+    expect(refInWords('the first letter of saint john')).toBe('1 john');
     expect(refInWords('the book of nowhere')).toBeNull();
     expect(refInWords('the song of solomon')).toBe('song of solomon');
     expect(refInWords('the john')).toBeNull();

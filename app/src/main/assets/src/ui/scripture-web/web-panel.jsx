@@ -45,7 +45,7 @@
 
 import { ConnectionRow } from './connection-row.jsx';
 import {
-  connectionTitle, connectionMeta, sheetEyebrow, plural, openInReaderLabel, goToVerseLabel,
+  connectionTitle, connectionMeta, sheetEyebrow, plural,
 } from '../../utils/scripture-web/describe.js';
 import {
   passageText, connectionModel, verseModel, threadsFrom, letterPassages, letterRows, myThreadModel, chapterCited,
@@ -53,13 +53,19 @@ import {
 import { windowCorpus } from '../../utils/scripture-web/vot-citations.js';
 import { litKeyOf } from '../../utils/scripture-web/focus-state.js';
 import { useCutText } from '../../hooks/use-cut-text.js';
+import { useStudies } from '../../hooks/use-lazy-corpus.js';
+import { useStoreVersionByName } from '../../hooks/use-store-version.js';
 import { threadsKept } from '../../utils/scripture-web/pick.js';
 import { scrollBehavior } from '../../utils/reduced-motion.js';
-import { visitedOf } from './use-journey.js';
+import { openingUp, whenOpened } from '../../utils/opening.js';
+import { visitedOf, endOf } from './use-journey.js';
 import { showsStop } from './use-web-selection.js';
-import { CardPlace, VerseActs, VerseList, VerseRow, useKept } from './verse-rows.jsx';
+import { CardPlace, OpenInReader, VerseActs, VerseList, VerseRow, useKept } from './verse-rows.jsx';
 import { BackLink, PathBar, PathView, parentOf, pathBarOver } from './path-view.jsx';
 import { psalmName } from '../../utils/chapter-name.js';
+import { UiIcon } from '../components/UiIcon.jsx';
+import { Glyph } from './Glyph.jsx';
+import { isTranslationLoaded } from '../../data/translations.js';
 
 /** Citations shown before "Show n more". */
 export const CITED_SHOWN = 2;
@@ -80,22 +86,16 @@ function corpusNow() {
   return corpus;
 }
 
-/**
- * A lazy corpus's version (index.html's __makeLazyLoader: subscribe / getVersion), so the panel
- * re-renders when it lands. 0 where the loader is absent (tests).
- * @param {string} name  '__bibleCorpus' | '__votCorpus'
- */
-function useCorpusVersion(name) {
-  const subscribe = React.useCallback((/** @type {() => void} */ cb) => {
-    const c = /** @type {any} */ (window)[name];
-    return c && typeof c.subscribe === 'function' ? c.subscribe(cb) : () => {};
-  }, [name]);
-  return React.useSyncExternalStore(subscribe, () => {
-    const c = /** @type {any} */ (window)[name];
-    return c && typeof c.getVersion === 'function' ? c.getVersion() : 0;
+/** The panel takes the keyboard. A link's card can come up while the opening page is still over the app, where nothing
+ * takes it: then once that has gone, unless the reader has put it elsewhere. @param {HTMLElement} el */
+function takeFocus(el) {
+  const late = openingUp();
+  whenOpened(() => {
+    const a = document.activeElement;
+    if (late && a && a !== document.body) return;
+    try { el.focus({ preventScroll: true }); } catch (_e) { /* best-effort */ }
   });
 }
-
 /** What the panel shows for an open card. @param {any} d */
 export function modeOfDetail(d) {
   if (!d) return null;
@@ -140,12 +140,7 @@ export function cardOnWay(way, key) {
 }
 
 function Chevron({ open }) {
-  return (
-    <svg className={'sw-chev' + (open ? ' is-open' : '')} viewBox="0 0 24 24" width="18" height="18" fill="none"
-      stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M9 6l6 6-6 6" />
-    </svg>
-  );
+  return <Glyph className={'sw-chev' + (open ? ' is-open' : '')} d="M9 6l6 6-6 6" />;
 }
 
 /** A section with a tracked-caps head; `collapsible` makes the head a disclosure button. The head
@@ -190,13 +185,8 @@ function PanelHead({ over, title, meta }) {
 }
 
 /** An open book, the mark of every "open it in the reader" button (WA5). */
-const BOOK_PATH = (
-  <React.Fragment>
-    <path d="M12 6.5C10.3 5.2 7.9 4.8 4 5v13c3.9-.2 6.3.2 8 1.5 1.7-1.3 4.1-1.7 8-1.5V5c-3.9-.2-6.3.2-8 1.5z" /><path d="M12 6.5v13" />
-  </React.Fragment>
-);
 function BookIcon() {
-  return <svg className="sw-act-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{BOOK_PATH}</svg>;
+  return <Glyph className="sw-act-icon" size={16} d="M12 6.5C10.3 5.2 7.9 4.8 4 5v13c3.9-.2 6.3.2 8 1.5 1.7-1.3 4.1-1.7 8-1.5V5c-3.9-.2-6.3.2-8 1.5zM12 6.5v13" />;
 }
 /** A section head with a quiet note at its right (WA5: "12 of 266", "7 places"). */
 function SplitTitle({ words, note }) {
@@ -204,11 +194,11 @@ function SplitTitle({ words, note }) {
 }
 /** Three lines, the mark of "Verses it cites" and of the list (WA5). */
 function ListIcon() {
-  return <svg className="sw-act-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01" /></svg>;
+  return <Glyph className="sw-act-icon" size={16} d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01" />;
 }
 /** A mortarboard, the mark of "Open study" (WA5, w-cited). */
 function StudyIcon() {
-  return <svg className="sw-act-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M2.5 9L12 4.5 21.5 9 12 13.5z" /><path d="M6.5 11v5c3 2.2 8 2.2 11 0v-5" /></svg>;
+  return <Glyph className="sw-act-icon" size={16} d="M2.5 9L12 4.5 21.5 9 12 13.5zM6.5 11v5c3 2.2 8 2.2 11 0v-5" />;
 }
 
 /**
@@ -245,11 +235,7 @@ function VerseCard({ block, onOpen, onGo, named = true }) {
       {named ? <h3 className="sw-verse-ref">{block.ref.label}</h3> : null}
       {block.from ? <div className="sw-cite-source">{block.from}</div> : null}
       {block.text || !inVolumes ? <p className={'sw-verse-text' + (block.text ? '' : ' is-pending')}>{block.text || 'The verse is still loading.'}</p> : null}
-      <div className="sw-vr-acts">
-        {inVolumes ? null : <button type="button" className="sw-act sw-vr-go" onClick={onGo} aria-label={goToVerseLabel('Go to this verse', block.ref.label)}>Go to this verse</button>}
-        <button type="button" className="sw-act" onClick={() => onOpen(block.endpoint)}
-          aria-label={openInReaderLabel(block.ref.label)}>Open in reader</button>
-      </div>
+      <VerseActs label={block.ref.label} onGo={inVolumes ? null : onGo} onOpen={() => onOpen(block.endpoint)} />
     </div>
   );
 }
@@ -284,6 +270,8 @@ function Quote({ text, title, children }) {
 const isNote = (/** @type {any} */ c) => c.kinds.every((/** @type {string} */ k) => k === 'votNote');
 /** What a letter's verses are called: "Verses it cites" only where it cites them all. @param {{ note: boolean }[]} rows */
 const versesTitle = (rows) => (rows.some((r) => r.note) ? 'Its verses' : 'Verses it cites');
+/** What opens it says; its spoken name begins with the same (describe.js openInReaderLabel). @param {string} key */
+const openWords = (key) => (key.startsWith('study:') ? 'Open study' : 'Open letter');
 
 /** CITED IN THE VOLUMES · n (omitted at 0): each citing passage with its letter, collection, quote and
  * "Open letter ›" at the citing paragraph (B4). `showCites` names the passage each one cites;
@@ -300,19 +288,19 @@ function CitedSection({ g, cited, showCites, startOpen, onOpen, openPanel, onRet
       label={words + ' · ' + cited.length} collapsible startOpen={startOpen} className="sw-sec-cited sw-sec-books">
       <ul className="sw-cites">
         {shown.map((c) => {
-          const note = isNote(c), on = showCites(c), rows = letterPassages(g, c.letterKey);
+          const note = isNote(c), on = showCites(c), rows = letterPassages(g, c.letterKey), open = openWords(c.letterKey);
           const links = (
             <React.Fragment>
               {c.endpoint ? (
                 <button type="button" className="sw-act" onClick={() => onOpen(c.endpoint)}
-                  aria-label={'Open ' + c.title + (note ? ' for ' : ' where it cites ') + c.cites}>
-                  {c.collection === 'studies' ? <StudyIcon /> : <BookIcon />}{c.collection === 'studies' ? 'Open study' : 'Open letter'}
+                  aria-label={open + ': ' + c.title + (note ? ' for ' : ' where it cites ') + c.cites}>
+                  {c.collection === 'studies' ? <StudyIcon /> : <BookIcon />}{open}
                 </button>
               ) : null}
               {rows.length ? (
                 <button type="button" className="sw-act"
                   onClick={() => openPanel({ mode: 'letter', letterKey: c.letterKey }, { back: true })}
-                  aria-label={'The verses of ' + c.title}><ListIcon />{versesTitle(rows)}</button>
+                  aria-label={versesTitle(rows) + ': ' + c.title}><ListIcon />{versesTitle(rows)}</button>
               ) : null}
             </React.Fragment>
           );
@@ -370,9 +358,10 @@ export function WebPanel(props) {
   const bar = pathBarOver(journey, webMode, detail, listOpen);
   const atHere = !!here && showsStop(here, detail, listOpen);
 
-  // no trap (digest #46): useFocusTrap's modal:false only hands focus back on close. It is called
+  // no trap (digest #46): useFocusTrap's modal:false only hands focus back on close (to the web where the path's
+  // pill opened it, which goes as it does). It is called
   // BEFORE the panel's own focus below, so it remembers where the reader was, not the panel.
-  const ref = useFocusTrap(true, { modal: false });
+  const ref = useFocusTrap(true, { modal: false, returnFocus: () => document.querySelector('.sw-root') });
   const bodyRef = React.useRef(/** @type {HTMLDivElement | null} */ (null));
   // the body scrolled off its top: app.css lays a band under the pinned close X (w4 review). It
   // comes in with the scroll (--sw-scrolled, 0 to 1), whole once the head has scrolled the band's
@@ -408,9 +397,7 @@ export function WebPanel(props) {
     el.style.setProperty('--sw-scrolled', String(Math.min(1, top / bandH)));
     setScrolled(top > 1);
     const a = document.activeElement;
-    if (firstRef.current || !a || a === document.body) {
-      try { el.focus({ preventScroll: true }); } catch (_e) { /* best-effort */ }
-    }
+    if (firstRef.current || !a || a === document.body) takeFocus(el);
     firstRef.current = false;
     // the path opens on where the reader is, with the stops that led there above it
     const at = key === 'path' && bodyRef.current ? bodyRef.current.querySelector('.sw-vr.is-here') : null;
@@ -418,58 +405,48 @@ export function WebPanel(props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- a new card is the trigger, not the band's height
   }, [key, ref]);
 
-  const bibleV = useCorpusVersion('__bibleCorpus');
-  const votV = useCorpusVersion('__votCorpus');
-  // the Bible Studies, loaded when a study citation is on show without them (its excerpt reads them)
-  const [studiesV, setStudiesV] = React.useState(0);
-  // the load failed (loadBibleStudies resolves false, or threw): the cited section says so and
-  // offers Try again, as the Studies screen does (n6-09), not quotes missing for good (s27.2)
-  const [studiesFailed, setStudiesFailed] = React.useState(false);
-  const [studiesTry, setStudiesTry] = React.useState(0);
+  const bibleV = useStoreVersionByName('__bibleCorpus');
+  const votV = useStoreVersionByName('__votCorpus');
+  const studiesHere = typeof BIBLE_STUDIES !== 'undefined';
 
-  // the mode's model, read at render; read again when a corpus or the Studies land (one shape per
-  // mode, so typed loosely here; panel-model.js types each)
+  // the mode's model, read at render; read again when a corpus, the chosen Bible (use-translation-loader.js draws
+  // the app again) or the Studies land (one shape per mode, so typed loosely here; panel-model.js types each)
+  const inEdition = isTranslationLoaded(translation || '');
   const model = /** @type {any} */ (React.useMemo(() => {
     if (!g || !detail || mode === 'list' || mode === 'path') return null;
     const opts = { translation, corpus: corpusNow() };
     if (mode === 'connection') return connectionModel(g, detail, opts);
     if (mode === 'verse') return verseModel(g, detail.verse, Object.assign(opts, { verseEnd: detail.verseEnd }));
-    if (mode === 'group') return { threads: threadsFrom(g, detail.lo, detail.hi) };
+    if (mode === 'group') return { threads: threadsFrom(g, detail.lo, detail.hi), cited: chapterCited(g, detail, opts.corpus) };
     if (mode === 'letter') return { rows: letterRows(g, detail.letterKey, translation) };
     if (mode === 'myweb') return myThreadModel(g, detail, opts);
     if (mode === 'shelf') return { cited: detail.chapterIndex >= 0 ? chapterCited(g, detail.shelf, opts.corpus) : [] };
     return null;
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the versions are the trigger: the model reads globals they fill
-  }, [g, detail, mode, translation, bibleV, votV, studiesV]));
+  }, [g, detail, mode, translation, inEdition, bibleV, votV, studiesHere]));
   const cited = model && model.cited ? model.cited : [];
+  // the Bible Studies, loaded when a study citation is on show without them (its excerpt reads them). Where they
+  // did not load the cited section says so and offers Try again, as the Studies screen does (n6-09), not quotes
+  // missing for good (s27.2)
   const wantStudies = cited.some((c) => c.collection === 'studies' && !c.excerpt);
-  React.useEffect(() => {
-    if (!wantStudies || typeof BIBLE_STUDIES !== 'undefined' || typeof loadBibleStudies !== 'function') return undefined;
-    let live = true;
-    Promise.resolve(loadBibleStudies()).then((ok) => {
-      if (!live) return;
-      setStudiesFailed(ok === false);
-      setStudiesV((n) => n + 1);
-    }, () => { if (live) setStudiesFailed(true); });
-    return () => { live = false; };
-  }, [wantStudies, studiesTry]);
-  const retryStudies = studiesFailed && wantStudies
-    ? () => { setStudiesFailed(false); setStudiesTry((n) => n + 1); } : null;
+  const { failed: studiesFailed, retry } = useStudies(wantStudies);
+  const retryStudies = studiesFailed && wantStudies ? retry : null;
 
   // of a verse's or a chapter's threads, those the filters leave, and always the one the reader came along;
-  // "Show all" lists the rest with them, until the filters change
+  // "Show all" lists the rest with them, until the filters change (place.listed: `all` is the citations' own, CitedSection)
   const before = atHere && here.parent >= 0 ? journey.trail.stops.find((/** @type {any} */ x) => x.id === here.parent) : null;
-  const cameFrom = before ? before.verse : -1;
-  const under = density + (masks ? masks.serial : '');
+  // a passage they came from is any of its verses: a line of its second one brought them here just as well
+  const cameLo = before ? before.verse : -1, cameHi = before ? endOf(before) : -1;
+  const under = density + (masks ? masks.key : '');
   const [, redraw] = React.useState(0);
   const threads = model && model.threads;
   const kept = React.useMemo(() => {
     if (!threads) return null;
     const ids = new Set(threadsKept(g, threads.ids, density, masks));
-    const rows = threads.rows.filter((/** @type {any} */ r) => ids.has(r.index) || r.otherVerse === cameFrom);
+    const rows = threads.rows.filter((/** @type {any} */ r) => ids.has(r.index) || (r.otherVerse >= cameLo && r.otherVerse <= cameHi));
     return rows.length < threads.rows.length ? { rows, ids: rows.map((/** @type {any} */ r) => r.index) } : threads;
-  }, [g, threads, density, masks, cameFrom]);
-  const shows = place.all === under ? threads : kept;
+  }, [g, threads, density, masks, cameLo, cameHi]);
+  const shows = place.listed === under ? threads : kept;
   // the lit set this mode keeps: every thread it lists, so what is written beside the web is what is
   // gold on it. A prophecy's is its own line's id, for the thread between its verses may be filtered out
   const lineOf = (/** @type {any} */ r) => (r.prophecyIndex >= 0 ? g.count + r.prophecyIndex : r.index);
@@ -505,11 +482,11 @@ export function WebPanel(props) {
   /** Whether a connected verse is one the reader has stood on: where they came from, or on their path. */
   const visited = webMode !== 'personal' && journey && journey.trail ? visitedOf(journey.trail) : null;
   const noteOf = (/** @type {any} */ r) => [r.prophecy ? 'prophecy fulfilled' : '',
-    cameFrom === r.otherVerse ? 'you came from here' : visited && visited.has(r.otherVerse) ? 'on your path' : ''].filter(Boolean).join(' · ');
+    r.otherVerse >= cameLo && r.otherVerse <= cameHi ? 'you came from here' : visited && visited.has(r.otherVerse) ? 'on your path' : ''].filter(Boolean).join(' · ');
   const connected = (/** @type {boolean} */ from) => (
     <VerseList key={key} g={g} rows={shows.rows} of={threads.rows.length} translation={translation} openRow={row} onRow={onRow} onGo={followRow}
       onOpen={onOpen} onLight={onHint} onSeen={onSeen} noteOf={noteOf} from={from}
-      onAll={kept === threads ? null : () => { place.all = place.all === under ? '' : under; redraw((n) => n + 1); }} />
+      onAll={kept === threads ? null : () => { place.listed = place.listed ? '' : under; redraw((n) => n + 1); }} />
   );
 
   // a thread's far end in its own words, so threads tell apart by more than a reference (ideas audit
@@ -606,7 +583,7 @@ export function WebPanel(props) {
             <h2 className="sw-panel-title">Links</h2>
           </div>
           <div className="sw-seg sw-list-tabs" role="radiogroup" aria-label="Whose links">
-            {tab('yours', 'Yours · ' + yours.length)}
+            {tab('yours', 'Yours · ' + yours.length.toLocaleString())}
             {notes.length ? tab('notes', 'Timothy’s notes') : null}
           </div>
           {rows.length ? (
@@ -644,10 +621,7 @@ export function WebPanel(props) {
         <PanelHead over={null} title={detail.label || model.ref.label} meta={null} />
         <div className="sw-sec sw-verses">
           <p className={'sw-verse-text' + (model.text ? '' : ' is-pending')}>{model.text || 'The verse is still loading.'}</p>
-          <div className="sw-vr-acts">
-            <button type="button" className="sw-act" onClick={() => onOpen(model.endpoint)}
-              aria-label={openInReaderLabel(detail.label || model.ref.label)}>Open in reader</button>
-          </div>
+          <VerseActs label={detail.label || model.ref.label} onOpen={() => onOpen(model.endpoint)} />
         </div>
         <CitedSection g={g} cited={cited} showCites={(c) => c.cites !== (detail.label || model.ref.label)} startOpen={false}
           onOpen={onOpen} openPanel={openPanel} onRetry={retryStudies} />
@@ -655,21 +629,20 @@ export function WebPanel(props) {
       </React.Fragment>
     );
   } else if (mode === 'group' && model) {
-    // a chapter reads as a verse does: its name, the ways on, and every verse connected to it
+    // a chapter reads as a verse does: its name, the ways on, the Volumes on it in one line, and every verse connected to it
     const title = psalmName(detail.book.title + ' ' + detail.chapter);
     body = (
       <React.Fragment>
         <PanelHead over={null} title={title} meta={null} />
         <div className="sw-sec sw-verses">
-          <div className="sw-vr-acts">
-            <button type="button" className="sw-act" onClick={() => onOpen(detail.endpoint)}
-              aria-label={openInReaderLabel(title)}>Open in reader</button>
+          <VerseActs label={title} onOpen={() => onOpen(detail.endpoint)}>
             {lensOn ? null : (
               <button type="button" className="sw-act" onClick={() => zoomTo(detail.chapterIndex)}
                 aria-label={'Zoom in on ' + title}>Zoom in</button>
             )}
-          </div>
+          </VerseActs>
         </div>
+        <CitedSection g={g} cited={cited} showCites={() => true} startOpen={false} onOpen={onOpen} openPanel={openPanel} onRetry={retryStudies} />
         {connected(true)}
       </React.Fragment>
     );
@@ -681,7 +654,7 @@ export function WebPanel(props) {
         {detail.endpoint ? (
           <div className="sw-sec sw-verses">
             <button type="button" className="sw-act" onClick={() => onOpen(detail.endpoint)}
-              aria-label={'Open ' + detail.title}>{detail.letterKey.startsWith('study:') ? 'Open study' : 'Open letter'}</button>
+              aria-label={openWords(detail.letterKey) + ': ' + detail.title}>{openWords(detail.letterKey)}</button>
           </div>
         ) : null}
         {ownLinks}
@@ -711,8 +684,7 @@ export function WebPanel(props) {
         <PanelHead over={null} title={psalmName(detail.title)} meta={null} />
         {detail.endpoint ? (
           <div className="sw-sec sw-verses">
-            <button type="button" className="sw-act" onClick={() => onOpen(detail.endpoint)}
-              aria-label={openInReaderLabel(detail.title)}>Open in reader</button>
+            <OpenInReader label={detail.title} onOpen={() => onOpen(detail.endpoint)} />
           </div>
         ) : null}
         {ownLinks}
@@ -758,9 +730,7 @@ export function WebPanel(props) {
       data-mode={mode} data-lens-on={mode === 'list' ? (lensOn ? '1' : '0') : undefined}
       data-scrolled={scrolled ? '1' : undefined} data-trail={bar ? '1' : undefined}>
       <button type="button" className="sw-sheet-close" onClick={onClose} aria-label={closeLabel}>
-        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
-          <path d="M18 6L6 18M6 6l12 12" />
-        </svg>
+        <UiIcon name="x" />
       </button>
       {bar ? <PathBar journey={journey} atHere={bar.atHere} inPath={bar.inPath} onPath={() => openPanel({ mode: 'path' })} /> : null}
       {/* a document inside the dialog (w4 quality hunt): the screen's root is role="application"

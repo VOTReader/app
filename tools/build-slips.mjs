@@ -101,15 +101,8 @@ function flat(/** @type {any} */ B) {
 function flatBooks(/** @type {any} */ book, /** @type {string} */ id, /** @type {Map<string, string[]>} */ m) {
   for (const ch of book.chapters || []) for (const s of ch.sections || []) for (const v of s.verses || []) m.set(`${id}:${ch.num}:${v.n}`, toks(String(v.text || '')));
 }
-const VERSIONS = [
-  ['kjv', flat(loadVar('bible-kjv.js', 'BIBLE_KJV'))],
-  ['asv', flat(loadVar('bible-asv.js', 'BIBLE_ASV'))],
-  ['web', flat(loadVar('bible-web.js', 'BIBLE_WEB'))],
-  ['bsb', flat(loadVar('bible-bsb.js', 'BIBLE_BSB'))],
-  ['ylt', flat(loadVar('bible-ylt.js', 'BIBLE_YLT'))],
-  ['lsv', flat(loadVar('bible-lsv.js', 'BIBLE_LSV'))],
-  ['hnv', flat(loadVar('bible-hnv.js', 'BIBLE_HNV'))],
-];
+const VERSIONS = ['kjv', 'asv', 'web', 'bsb', 'ylt', 'lsv', 'hnv'].filter((code) => fs.existsSync(path.join(DATA, `bible-${code}.js`)))
+  .map((code) => [code, flat(loadVar(`bible-${code}.js`, 'BIBLE_' + code.toUpperCase()))]);
 {
   /** @type {Map<string, string[]>} */
   const nkjv = new Map();

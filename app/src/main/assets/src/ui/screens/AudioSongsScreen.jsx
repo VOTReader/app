@@ -15,7 +15,8 @@ import { SongKeep } from '../../utils/song-keep.js';
 import { SongVotes } from '../../utils/song-votes.js';
 import { groupOf, listOf, placeName, placesIn, songsOf } from '../../utils/song-places.js';
 import { useRouteSubpage } from '../../hooks/use-route-focus.js';
-import { useStoreVersion, useStoreVersionByName } from '../../hooks/use-store-version.js';
+import { useStoreVersion } from '../../hooks/use-store-version.js';
+import { useLazyCorpus } from '../../hooks/use-lazy-corpus.js';
 import { audioLibraryStore } from '../components/AudioShelf.jsx';
 import { BgDrawContext } from '../components/bg-draw.js';
 import { OfflineNote } from '../components/OfflineAudioControls.jsx';
@@ -51,11 +52,10 @@ export function AudioSongsScreen({ route, onPush, onReplaceTop, onBack, rootBack
   const library = audioLibraryStore();
   useStoreVersion(library);
   // The letters' titles and order ride the lazy corpus.
-  useStoreVersionByName('__votCorpus');
+  useLazyCorpus('vot');
   React.useEffect(() => {
     if (!SongCatalog.loaded) void SongCatalog.load();
     void SongVotes.load();   // Liked, and what a shuffle leaves out
-    if (typeof window.__loadVotCorpus === 'function') void window.__loadVotCorpus();
   }, []);
   const frames = Array.isArray(route) && route.length ? route : [{ k: 'hub' }];
   const top = frames[frames.length - 1], under = frames[frames.length - 2], loaded = SongCatalog.loaded;
@@ -85,14 +85,16 @@ export function AudioSongsScreen({ route, onPush, onReplaceTop, onBack, rootBack
     for (let i = 0; song && song.hid && i < 4; i++) song = SongCatalog.songById(song.dup);
     if (!song || song.hid) song = SongCatalog.featuredOf(fam);
     const back = under && under.k === 'list' ? under : null;
-    const list = back || { k: 'list', v: 'set:' + ((song && SongCatalog.songTier(song)) || 'all') };
+    // A link names the volume of the song's letter: a song of no letter has none, and the list of its own kind stands under it.
+    const list = back && listOf(back, library).rows.length ? back : { k: 'list', v: 'set:' + ((song && SongCatalog.songTier(song)) || 'all') };
     if ((!sent || !back) && st.status !== 'idle') {   // the old page: what was playing or waiting stays, its page opens if it is this song
       if (on && fam && on.f === fam.id) requestFullPlayer();
     } else if (song) {
       const leads = listOf(list, library).rows.map((r) => r.lead), hold = /** @type {any} */ (AudioPlayer).holdSong;
       if (currentSongId(st) === song.id || (hold && hold(song.id, queueOf(leads, song, placeName(list.v, true))))) requestFullPlayer();
     } else if (sent) sayDone('This song is no longer shared.');
-    if (back) onBack(); else onReplaceTop(list);
+    if (back) onBack();
+    if (list !== back) onReplaceTop(list);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once for the frame, when the catalog is in
   }, [top.k, top.v, loaded, drawn]);
 

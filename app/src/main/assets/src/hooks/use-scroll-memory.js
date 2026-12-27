@@ -100,6 +100,7 @@
 import { useRefMirror } from './use-ref-mirror.js';
 import { anchorContentTop, captureAnchor, placeTarget, atTextEnd, announcePlaced } from '../utils/scroll-place.js';
 import { lineToKeep } from '../utils/page-line.js';
+import { hearAll, HAND_DOWN, PAGE_MOVED } from '../utils/reader-hand.js';
 import { navHandoff } from '../utils/nav-handoff.js';
 import { pageToTop } from '../utils/page-top.js';
 import { scrollKeyOf, landingMade, listenPlaceOf, SONGS_SCREEN_NAME, GENRE_SCREEN_NAME } from '../utils/scroll-key.js';
@@ -111,8 +112,6 @@ const OWN_LISTS = new Set(['notes-index', 'highlights-index', 'bookmarks-index',
 
 /** Where a page is picked to be read, by scroll key: a book's chapters, a volume's letters, the shelves, Answers' lists. */
 const CONTENTS = /^(bible-idx-|matthew-idx$|bible-study-index-|scripture-genre-|(scriptures|studies|answers)-home$|answers-(group-|saved$))/;
-/** Opened from these a page is one he goes back to, whatever way it is called: it opens where he left it, read or not. */
-const RETURNS = new Set(['home', 'history', 'library']);
 
 // ── scrollPositions LRU bound (Wave 0) ─────────────────────────────────────
 // The per-tab scrollPositions map grew MONOTONICALLY forever — every screen
@@ -136,6 +135,10 @@ export const SCROLL_DISK_MS = 3000;
 export const SCROLL_RUN_DISK_MS = 15000;
 /** How long a page a sheet moves may be on its way (SelectionToolbar's glide). */
 const LENT_MS = 1000;
+/** And one the app takes to the line it was opened at (`vot:landing`). A sheet that opens stops it on its way in Safari. */
+const LANDING_MS = 3000;
+/** When the app set out for that line; 0 once his hand is on the page. */
+let setOutAt = 0;
 
 /**
  * Return a copy of `map` with `key` set to `record`, `key` marked
@@ -145,7 +148,7 @@ const LENT_MS = 1000;
  *
  * @param {object | undefined} map
  * @param {string} key
- * @param {{ y: number, pct: number, anchorKey: string | null, anchorOff: number, anchorH?: number, anchorTail?: number, line?: [string, number, number, 1?] }} record
+ * @param {{ y: number, pct: number, anchorKey: string | null, anchorOff: number, anchorH?: number, anchorTail?: number, line?: [string, number, number, 1?], onWay?: boolean }} record
  * @returns {object}
  */
 function mergeScrollPosition(map, key, record) {
@@ -199,8 +202,9 @@ function moved(rec, dy) {
   return { ...rec, anchorOff: rec.anchorOff + dy, ...(rec.line ? { line: [...rec.line.slice(0, 2), rec.line[2] - dy, 1] } : {}) };
 }
 
-/** The record to keep, without the key it is kept under. @param {any} live */
-function recordOf({ key: _key, ...rec }) { return rec; }
+/** The record to keep, without the key it is kept under. On its way to the line it was opened at a page is at no place he has
+ *  read to, and the record says so (utils/scroll-key.js landingMade). @param {any} live */
+function recordOf({ key: _key, onWay: _way, ...rec }) { return Date.now() - setOutAt < LANDING_MS ? { ...rec, onWay: true } : rec; }
 
 // anchorContentTop / isFirstContent / the header rule: utils/scroll-place.js (placeTarget), shared with the swipe
 // neighbour so the page that slides in sits where this restore then puts it (TABS2).
@@ -224,9 +228,8 @@ function recordOf({ key: _key, ...rec }) { return rec; }
 // across animation frames until the anchor element appears (or, for the pixel
 // fallback, the container is tall enough), or a bounded deadline passes.
 var HOLD_MS = 6000;
-var HANDS = ['touchstart', 'wheel', 'keydown', 'pointerdown'], MOVES = ['touchmove', 'wheel'];
-/** On the document, as they pass it. @param {'add' | 'remove'} way @param {string[]} types @param {() => void} fn */
-function hear(way, types, fn) { types.forEach(function (t) { document[/** @type {'addEventListener'} */ (way + 'EventListener')](t, fn, /** @type {any} */ ({ capture: true, passive: true })); }); }
+/** Told when a link lands on the page (the hook's own `vot:landing` listener), for the restore that still runs. */
+var __landRestore = function () {};
 /** @param {any} saved @param {(() => void) | null} [onRead]  given for a page opened anew: one he had read to its end then opens at
  *  its top, and this is told so. */
 function startRestore(saved, onRead) {
@@ -254,9 +257,9 @@ function startRestore(saved, onRead) {
   }
   // A link into the very page the app opens on leaves this restore running (no key changed), and Safari's first frames come
   // late: the one below put him back on his old verse after the link had landed, and held him there (12-27).
-  function onLanding(/** @type {Event} */ e) { if (e.target === __scrollEl) { landed = true; release(); } }
+  __landRestore = function () { landed = true; release(); };
   function settle() {
-    hear('remove', MOVES, onHand);
+    notMoved();
     raf = requestAnimationFrame(function () {
       if (__scrollEl && !landed) { __scrollEl.scrollTop = best().y; announcePlaced(__scrollEl); } // re-apply post-commit layout pass
       raf2 = requestAnimationFrame(function () { document.body.classList.remove('scroll-restoring'); });
@@ -270,14 +273,14 @@ function startRestore(saved, onRead) {
   // page by a few px as its font came in, which looked like someone else's scroll. Anyone else's scroll ends it.
   /** @type {ResizeObserver | null} */ var late = null;
   /** @type {MutationObserver | null} */ var moved = null;
-  /** @type {any} */ var lateTimer = null, held = null;
+  /** @type {any} */ var lateTimer = null, held = null, letGo = null;
   function release() {
     if (!late) return;
     late.disconnect(); late = null;
     if (moved) { moved.disconnect(); moved = null; }
     held.style.overflowAnchor = '';
     clearTimeout(lateTimer);
-    hear('remove', HANDS, release);
+    letGo();
   }
   function hold() {
     var el = __scrollEl;
@@ -299,16 +302,15 @@ function startRestore(saved, onRead) {
     for (var i = 0; i < el.children.length; i++) late.observe(el.children[i]);
     moved = new MutationObserver(keep);
     moved.observe(el, { childList: true, subtree: true });
-    hear('add', HANDS, release);
+    letGo = hearAll(document, HAND_DOWN, release);
     lateTimer = setTimeout(release, HOLD_MS);
   }
   // A page shorter now than the place is deep (an entry read, not written) is held at its end while more may still be drawn.
   // His finger ends that once the page has been put as deep as it goes: it did not move under it for a second and a half.
   // Not before: a finger already moving when the words came was heard first, and the page stood at its top.
   var hand = false, put = false;
-  var onHand = function () { hand = put; };
-  var over = function () { hear('remove', MOVES, onHand); document.body.classList.remove('scroll-restoring'); };
-  hear('add', MOVES, onHand);
+  var notMoved = hearAll(document, PAGE_MOVED, function () { hand = put; });
+  var over = function () { notMoved(); document.body.classList.remove('scroll-restoring'); };
   var land = function () {
     if (landed) { settle(); return; }
     tries += 1;
@@ -330,10 +332,8 @@ function startRestore(saved, onRead) {
     }
     raf = requestAnimationFrame(land);
   };
-  document.addEventListener('vot:landing', onLanding, true);
   land();
   return function () {
-    document.removeEventListener('vot:landing', onLanding, true);
     release();
     cancelAnimationFrame(raf); cancelAnimationFrame(raf2);
     over();
@@ -414,7 +414,8 @@ export function useScrollMemory({
   const prevTabsRef = React.useRef(/** @type {any[] | null} */ (Array.isArray(tabs) ? tabs : null));
   const switchedRef = React.useRef(false);
   // How many pages the way back holds, at the last commit and at this one: a link makes it longer, Back shorter.
-  const wayRef = React.useRef({ was: 0, now: 0 });
+  // `top`: its last step now, `undone`: the one it had at the last commit, which a Back has just taken.
+  const wayRef = React.useRef({ was: 0, now: 0, top: /** @type {any} */ (null), undone: /** @type {any} */ (null) });
   // lw-check-fix-11 (review 12-06 MED 1): the restore below must follow the TAB, not only its key and index. Closing
   // the shown tab slides the next one into the same index, and Undo's Reopen puts one back there; with both tabs on
   // the same chapter or letter neither the key nor the index changes, so the restore did not run and the tab that
@@ -442,7 +443,7 @@ export function useScrollMemory({
     if (liveScrollRef.current && liveScrollRef.current.key === key) liveScrollRef.current = { key, ...rec };
     liveDirtyRef.current = false;
     updateActiveTab((t) => ({
-      scrollPositions: mergeScrollPosition(t.scrollPositions, key, rec)
+      scrollPositions: mergeScrollPosition(t.scrollPositions, key, recordOf(rec))
     }));
   }, [updateActiveTab]);
 
@@ -537,18 +538,25 @@ export function useScrollMemory({
     const onInput = (/** @type {Event} */ e) => {
       if (e.type === 'pointermove' && !(/** @type {PointerEvent} */ (e).buttons)) return;   // a hover is not a drag
       lastInputAt = Date.now();
+      if (__scrollEl && /** @type {any} */ (__scrollEl).contains(e.target)) setOutAt = 0;
     };
-    const INPUTS = ['touchstart', 'touchmove', 'wheel', 'keydown', 'pointerdown', 'pointermove'];
-    for (const t of INPUTS) document.addEventListener(t, onInput, { capture: true, passive: true });
-    document.addEventListener("scroll", onScroll, { capture: true, passive: true });
+    const onLanding = (/** @type {Event} */ e) => {
+      if (e.target !== __scrollEl) return;
+      setOutAt = Date.now();
+      __landRestore();
+      // Its place is here now, scrolled or not: a line on the first screen left the one of another visit standing.
+      liveScrollRef.current = { key: scrollKeyRef.current, .../** @type {any} */ (liveScrollRecord()) };
+      liveDirtyRef.current = true;
+    };
+    const deaf = [
+      hearAll(document, [...HAND_DOWN, 'touchmove', 'pointermove'], onInput), hearAll(document, ['scroll'], onScroll),
+      hearAll(document, ['vot:lent'], onLent), hearAll(document, ['vot:landing'], onLanding),
+    ];
     window.addEventListener('resize', onResize);
-    document.addEventListener('vot:lent', onLent, true);
     return () => {
-      document.removeEventListener('vot:lent', onLent, true);
       clearTimeout(lentTimer);
       window.removeEventListener('resize', onResize);
-      document.removeEventListener("scroll", onScroll, { capture: true });
-      for (const t of INPUTS) document.removeEventListener(t, onInput, { capture: true });
+      deaf.forEach((off) => off());
       clearTimeout(timeout);clearTimeout(diskTimer);
     };
     // liveScrollRef and scrollKeyRef are plain refs, read at call time. Deps stay [flushScrollToActiveTab] so the listener re-attaches only when the flush identity changes.
@@ -571,7 +579,7 @@ export function useScrollMemory({
       const flush = /** @type {any} */ (window).__flushPersistState;
       if (typeof flush !== 'function') return;
       const key = scrollKeyRef.current;
-      const rec = liveScrollRecord();
+      const live = liveScrollRecord(), rec = live && recordOf(live);
       flush((/** @type {any} */ u) => {
         if (!key || !rec || !u || !Array.isArray(u.tabs)) return u;
         const i = typeof u.activeTabIdx === 'number' ? u.activeTabIdx : 0;
@@ -639,7 +647,8 @@ export function useScrollMemory({
     const now = Array.isArray(tabs) ? tabs : null;
     const switched = tabSwitched(left, prevTabsRef.current, prevTabIdxRef.current, activeTab, tabs, activeTabIdx);
     switchedRef.current = switched;
-    wayRef.current = { was: wayRef.current.now, now: ((activeTab && activeTab.fromLetterStack) || []).length };
+    const way = activeTab?.fromLetterStack || [];
+    wayRef.current = { was: wayRef.current.now, now: way.length, top: way[way.length - 1], undone: wayRef.current.top };
     const live = liveScrollRef.current;
     if (switched && liveDirtyRef.current && left && live && live.key === scrollKeyRef.current && typeof setTabsRef.current === 'function') {
       const prevKey = live.key;
@@ -679,12 +688,17 @@ export function useScrollMemory({
     //   - in-tab nav only (a switch commits in Effect 2b; switchedRef)
     //   - stash key must MATCH the key being left (a stale stash from two
     //     screens ago must not leak onto a screen the user never scrolled)
-    const prevKey = scrollKeyRef.current;
+    const prevKey = scrollKeyRef.current, places = activeTab?.scrollPositions, sameTab = !switchedRef.current, went = sameTab && prevKey !== key;
     // A page left without a scroll keeps its place, and is a page he has just been on.
     const live = liveScrollRef.current && liveScrollRef.current.key === prevKey ? recordOf(liveScrollRef.current) : null;
-    const left = live || (activeTab && activeTab.scrollPositions && activeTab.scrollPositions[prevKey]);
-    if (!switchedRef.current && prevKey !== key && left) {
-      updateActiveTab((t) => ({ scrollPositions: mergeScrollPosition(t.scrollPositions, prevKey, left) }));
+    const left = live || places?.[prevKey];
+    const { was, now, top, undone } = wayRef.current;
+    if (went && left) {
+      // Left before the app set out for its line, a page has the place of another visit, and that is no place he has read to either.
+      const rec = live || typeof left !== 'object' ? left : { ...left, onWay: true };
+      updateActiveTab((t) => ({ scrollPositions: mergeScrollPosition(t.scrollPositions, prevKey, rec),
+        // A step of the way back keeps the place its page was left at: a link further on may open the same page again, elsewhere.
+        ...(now > was ? { fromLetterStack: t.fromLetterStack.map((/** @type {any} */ e) => (e === top ? { ...e, leftAt: [prevKey, rec] } : e)) } : null) }));
       if (live) liveDirtyRef.current = false;
     }
     scrollKeyRef.current = key;
@@ -708,7 +722,13 @@ export function useScrollMemory({
     // nav — permanently killing scroll-reset AND scroll-restore there while
     // letters/chapters (which clear the anchor) work. Only honor it where it
     // actually drives the scroll.
-    if (surpriseAnchor && !surpriseAnchor.landed && (screen === 'bible-ch' || screen === 'matthew-ch')) return;
+    const toLine = !!surpriseAnchor && !surpriseAnchor.landed;
+    if (prevKey !== key || switchedRef.current) {
+      // Opened at a line, it is on its way there from now on, and where an earlier visit left it is not where he stands.
+      setOutAt = toLine ? Date.now() : 0;
+      if (toLine) liveScrollRef.current = null;
+    }
+    if (toLine && (screen === 'bible-ch' || screen === 'matthew-ch')) return;
 
     // A Songs frame pushed on top of the one being left is newly entered: it opens at the top even when it was
     // visited before (W2-01). Returning to a frame (Back, or back onto the screen) restores as everywhere else.
@@ -717,34 +737,33 @@ export function useScrollMemory({
     // One of the reader's own lists, opened anew from the Library or Progress: newest first, from the top. It opened where
     // it was left last week, with what was just made out of sight. The way back from what was opened in it restores;
     // the Journal's way back from the editor is from a new entry, which stands at the top.
-    const listAnew = !switchedRef.current && ((prevKey === 'library' || prevKey === 'my-progress') && OWN_LISTS.has(key)
+    const listAnew = sameTab && ((prevKey === 'library' || prevKey === 'my-progress') && OWN_LISTS.has(key)
       || key === 'journal-home' && String(prevKey).lastIndexOf('journal-editor', 0) === 0
       // Settings and About, when it is no way back: the tab keeps no record of them then (utils/tab-view.js, viewsOver).
       || (key === 'settings' || key === 'about') && prevKey !== key && !(activeTab && activeTab.views && activeTab.views[key]));
     const anew = songsPush || listAnew || homeAnew;
     // Edit and Done turn one journal entry between reading and writing: the same page (journal-styles.js), so it stays
     // where it stands. Not a new entry's Done, which goes to the list.
-    const sameEntry = !switchedRef.current && prevKey !== key && !!journalEntryId
+    const sameEntry = went && !!journalEntryId
       && String(prevKey).replace('journal-viewer-', 'journal-editor-') === key.replace('journal-viewer-', 'journal-editor-');
-    const places = activeTab && activeTab.scrollPositions;
     // (By its depth: the fields he writes in carry no words' names, and the page did not follow him while one was looked for.)
-    const kept = sameEntry && live || places && places[sameEntry ? prevKey : key];
+    const kept = sameEntry && live || places?.[sameEntry ? prevKey : key];
     const own = sameEntry && kept && typeof kept === 'object' ? { ...kept, anchorKey: null } : kept;
     // Back, another tab and the app opened again find the page as this tab had it. Opened any other way, a page that is
     // read opens where he was in it last, in whichever tab (utils/tab-places.js).
-    const { was, now } = wayRef.current;
-    const goesTo = !opening && !switchedRef.current && prevKey !== key && now >= was;
-    const saved = anew ? null : goesTo && !sameEntry && tabs ? lastPlace(own, tabs, key) : own;
+    const goesTo = !opening && went && now >= was;
+    const step = went && now < was && undone?.leftAt;
+    const saved = anew ? null : step && step[0] === key ? step[1] : goesTo && !sameEntry && tabs ? lastPlace(own, tabs, key) : own;
     // Opened anew, its place is the top from now on, scrolled or not: Back to it must not find the one before.
     const atTop = () => { liveScrollRef.current = { key, y: 0, pct: 0, anchorKey: null, anchorOff: 0 }; liveDirtyRef.current = true; };
     if (anew) atTop();
     else if (saved && saved !== own) { liveScrollRef.current = { key, ...saved }; liveDirtyRef.current = true; }   // it is this tab's place now
     // A page he picks from its contents or a search, or that a link in another page opens, is opened to be read: read to its
     // end before, it opened on its last line and the cards after it. Then it opens at its top; half read, where he was.
-    // Back, another tab, the app opened again, Continue reading and the lists of what he has read return to a page: exactly there.
-    const stack = (activeTab && activeTab.fromLetterStack) || [];
+    // Back, another tab, the app opened again, Continue reading and the lists of what he has read (resume) return to a page:
+    // exactly there.
     const picked = goesTo && (
-      now > was ? !RETURNS.has(stack[now - 1].sourceScreen)
+      now > was ? !top.resume
         : CONTENTS.test(prevKey) || COL_BY_INDEX_SC.has(prevKey) || prevKey === 'search' && isSearchLook({ ...activeTab, screen, bookId, chapterNum, letterId, studyId, studyChapterId }));
     // A page turned to already stands where it belongs, and so does a page turned back to (ui/pager/ReaderPager.jsx).
     if (__scrollEl && /** @type {any} */ (__scrollEl).votPlaced) return;

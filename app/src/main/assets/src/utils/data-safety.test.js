@@ -72,6 +72,23 @@ describe('summarize / score / looksDamaged', () => {
     expect(score(m)).toBe(2 + 2 + 1 + 3 + 3);
   });
 
+  it('a highlight over five verses is one, and so are the bookmarks an older version kept on one page', () => {
+    const over = Object.fromEntries([14, 15, 16, 17, 18].map((v) => ['bible:john:3:' + v, [{ id: 's' + v, groupId: 'g', kind: 'highlight', color: 'gold', start: 0, end: 9 }]]));
+    const old = ['bible:john:3:16', 'bible:john:3:30', 'bible:john:3:3', 'letter:x:4'].map((hlKey, i) => ({ id: 'b' + i, hlKey, label: 'x' }));
+    expect(summarize({ 'vot-annotations': { ...over, 'letter:x:1': ANN['letter:x:1'] }, 'vot-bookmarks': old })).toMatchObject({ highlights: 2, bookmarks: 2 });
+  });
+
+  it('a small library lost whole is damage where its marks were many records; one or two things taken away are not', () => {
+    const over = (/** @type {number} */ n) => ({ 'vot-annotations': Object.fromEntries(Array.from({ length: n * 3 }, (_, i) => ['bible:john:3:' + i, [{ id: 's' + i, groupId: 'g' + (i % n), kind: 'highlight' }]])) });
+    const old = (/** @type {number} */ n) => ({ 'vot-bookmarks': Array.from({ length: n * 3 }, (_, i) => ({ id: 'b' + i, hlKey: 'bible:john:' + (i % n + 1) + ':' + (i + 1), label: 'x' })) });
+    const gone = (/** @type {any} */ was, /** @type {any} */ is) => looksDamaged(summarize(was), summarize(is));
+    for (const of of [over, old]) {
+      expect(gone(of(4), {})).toBe(true);
+      expect([gone(of(1), {}), gone(of(2), {}), gone(of(4), of(3))]).toEqual([false, false, false]);
+    }
+    expect(gone(over(4), old(4))).toBe(true);   // the one gone, the other come: each is judged by itself
+  });
+
   it('10-02 on the owner phone (55 highlights, 6 notes ... -> 0) is damage; a small library is never judged', () => {
     const then = { highlights: 55, notes: 6, links: 3, bookmarks: 0, journal: 0, notebooks: 1, readMarks: 627, history: 1755 };
     const now = { highlights: 0, notes: 0, links: 0, bookmarks: 0, journal: 0, notebooks: 0, readMarks: 96, history: 172 };
@@ -96,6 +113,18 @@ describe('run(): the boot pass', () => {
   it('waits while any store is not loaded', async () => {
     stores[0]._resetForTests();                   // pending
     expect(await DataSafety.run({ sink: memorySink() })).toBe('not-loaded');
+  });
+
+  it('one highlight over five verses taken away is one, against a copy an older version counted by the verse too', async () => {
+    const sink = memorySink();
+    await seed({ 'vot-annotations': Object.fromEntries([14, 15, 16, 17, 18].map((v) => ['bible:john:3:' + v, [{ id: 's' + v, groupId: 'g', kind: 'highlight', color: 'gold', start: 0, end: 9 }]])), 'vot-history': [{ key: 'h1', ts: 1 }] });
+    expect(await DataSafety.run({ sink })).toBe('snapshotted');
+    const [name] = sink.files.keys(), copy = JSON.parse(sink.files.get(name));
+    sink.files.set(name, JSON.stringify({ ...copy, summary: { ...copy.summary, highlights: 5 } }));
+    DataSafety._resetForTests();
+    await seed({ 'vot-annotations': {} });
+    expect(await DataSafety.run({ sink })).toBe('fresh');
+    expect(StorageHealth.getReport().dataMissing).toBeNull();
   });
 
   it('a library much smaller than the newest snapshot raises data-missing and is NOT snapshotted', async () => {
@@ -765,6 +794,22 @@ describe('wipe-proof (2026-10-11: the owner phone lost its database again, and R
     expect(['snapshotted', 'fresh']).toContain(await DataSafety.run({ sink }));
     expect(document.getElementById('vot-toast-restored').textContent).toMatch(/restored from the copy saved/i);
     expect(localStorage.getItem('vot-restored-note')).toBeNull();
+  });
+
+  it.each([
+    ['a highlight and its note', { 'vot-annotations': { 'bible:john:3:16': ANN['bible:john:3:16'] }, 'vot-notes': { a1: NOTES.a1 } }],
+    ['four highlights', { 'vot-annotations': { 'bible:john:3:16': [1, 2, 3, 4].map((i) => ({ id: 'a' + i, groupId: 'a' + i, kind: 'highlight', color: 'gold', start: i, end: i + 1 })) } }],
+    ['places and history only', { 'vot-history': [{ key: 'h1', ts: 1 }] }],
+  ])('a small library comes back on its own too when the database was thrown away: %s', async (_name, small) => {
+    const sink = memorySink();
+    await snapshotYesterday(sink, { 'vot-annotations': {}, 'vot-notes': {}, 'vot-links': [], 'vot-history': [], 'vot-state': { ...SNAP_STATE, readItems: {} }, ...small });
+    await wipe();
+    expect(await DataSafety.run({ sink, reload: vi.fn() }), 'the same database, emptied by the reader').not.toBe('restored');
+    DataSafety._resetForTests();
+    vi.spyOn(IDBAdapter, 'openInfo').mockReturnValue(/** @type {any} */ ({ oldVersion: 0 }));
+    expect(await DataSafety.run({ sink, reload: vi.fn() })).toBe('restored');
+    for (const [store, v] of Object.entries(small)) expect(await IDBAdapter.get(store, 'v'), store).toEqual(v);
+    expect(await IDBAdapter.get('vot-state', 'v')).toMatchObject({ theme: 'dark', tabs: SNAP_STATE.tabs });
   });
 
   it('restores on its own once per snapshot in ten minutes; if the loss comes back at once, the banner asks', async () => {

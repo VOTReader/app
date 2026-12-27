@@ -33,12 +33,8 @@ import { HeroPlace } from '../components/HeroPlace.jsx';
 import { ReadingEndRow } from '../components/ReadingEndRow.jsx';
 import { ReadingTip } from '../components/ReadingTip.jsx';
 import { RelatedGroups } from '../components/RelatedGroups.jsx';
+import { collectionOf, pageIn } from '../../utils/collection-pages.js';
 
-/** A letter of a collection by its id, preface included, or null. @param {string} volKey @param {string} id */
-const letterOf = (volKey, id) => {
-  const col = COL_BY_KEY.get(volKey);
-  return col ? colLetterArr(col).find((l) => l.id === id) || (colPreface(col) || {}).id === id && colPreface(col) || null : null;
-};
 /** Whitespace-squashed — the search index's text domain (index-builder letterText). */
 const _squash = (s) => String(s || '').replace(/\s+/g, ' ').trim();
 /** A block's plain text in the search index's own domain: blockReadText is the
@@ -242,7 +238,7 @@ export function LetterView(props) {
   // The read-along's rows name a block by its place in the letter (data/audio-sync.js, made with
   // the corpus); the block's key names its id (address stage). The swipe neighbour's rows are its own.
   const readAlongKey = React.useCallback((/** @type {string} */ id, /** @type {number} */ bi) => {
-    const l = id === letter.id ? letter : letterOf(volKey, id);
+    const l = id === letter.id ? letter : pageIn(collectionOf(volKey), id);
     return letterHlKey(id, blockId(l && Array.isArray(l.blocks) ? l.blocks[bi] : null, bi));
   }, [letter, volKey]);
 

@@ -249,6 +249,10 @@ describe('search words (f06)', () => {
     const src = e.paragraphs.findIndex((p) => String(p.text).startsWith('~ [From “You Shall Not Desecrate the Sabbath”'));
     expect(show(answersHitSource(e, { src, date: '3/29/06', sec: '' }, (t) => t))).toBe('“You Shall Not Desecrate the Sabbath”~· Volume 3~· 3/29/06');
     expect(answersHitSource(e, { src: -1, date: '', sec: 'The Catholic Church' }, (t) => t)).toBe('The Catholic Church');
+    // A verse between two letters (Romans 12) is not the next letter's: a search row names no source under it.
+    const g = E('regarding-spiritual-gifts'), at = g.paragraphs.findIndex((p) => p.text.includes('For as in one body')), next = g.paragraphs.findIndex((p, i) => i > at && p.text.startsWith('~ ['));
+    expect(answersHitSource(g, { index: at, src: next, date: '1/10/11', sec: '' }, (t) => t)).toBe('');
+    expect(answersHitSource(g, { index: next - 1, src: next, date: '1/10/11', sec: '' }, (t) => t)).toContain('Gnashing Children');
   });
   it('closest topics for a typo; none for noise', () => {
     expect(answersClosest(A, 'sabath', answersShortTitle).map((e) => e.id)).toContain('god-speaks-about-the-sabbath');

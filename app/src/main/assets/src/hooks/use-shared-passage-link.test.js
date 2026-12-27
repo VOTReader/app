@@ -7,10 +7,13 @@ import { renderHook } from '@testing-library/react';
 import { openSharedPassage, installSharedPassageHook, useSharedPassageLink, _resetSharedPassagePark } from './use-shared-passage-link.js';
 import { appWillBeReplaced } from '../components/HydrationGate.jsx';
 import { StateStore } from '../stores/state-store.js';
+import { buildSourceEndpoint } from '../utils/nav-index.js';
 
 // The code under test imports these; the test stubs them as globals (bridge-imports, v15-code-health-04).
 vi.mock('../components/HydrationGate.jsx', () => ({ appWillBeReplaced: vi.fn(() => false) }));
 vi.mock('../utils/toast.js', async (importOriginal) => { const real = /** @type {any} */ (await importOriginal()); return { ...real, get showToast() { return /** @type {any} */ (globalThis).showToast; } }; });
+
+/** @type {any} */ (globalThis).buildSourceEndpoint = buildSourceEndpoint;   // bundle-d's global
 
 function fakeWin(search, extra) {
   const replaced = [];
@@ -60,11 +63,14 @@ describe('openSharedPassage', () => {
     expect(web).toHaveBeenLastCalledWith({ book: 'john', chapter: 3 });
     await go('&web=verses:3', { __openScriptureWeb: web });
     expect(web, 'a passage: from that verse on').toHaveBeenLastCalledWith({ verse: { bookId: 'john', chapter: 3, verse: 16, verseEnd: 18 } });
+    web.mockClear();
+    await go('&web=verses%3A3&utm_source=x', { __openScriptureWeb: web });
+    expect(web, 'an address written anew on its way has its colons as %3A').toHaveBeenLastCalledWith({ verse: { bookId: 'john', chapter: 3, verse: 16, verseEnd: 18 } });
     expect(nav).not.toHaveBeenCalled();
     await go('&web=verse', {});
     await go('', { __openScriptureWeb: web });
     expect(nav).toHaveBeenCalledTimes(2);
-    expect(web).toHaveBeenCalledTimes(3);
+    expect(web).toHaveBeenCalledTimes(1);
   });
 
   it('ignores a verse in a book or chapter the Bible does not have', async () => {
@@ -116,10 +122,10 @@ describe('openSharedPassage', () => {
     let studiesIn = false;
     let releaseStudies;
     const studies = new Promise((r) => { releaseStudies = () => { studiesIn = true; r(undefined); }; });
-    /** @type {any} */ (globalThis).findEntryContext = (id) => (studiesIn && id === 'lamb-of-god-1'
-      ? { kind: 'study-letter', screen: 'bible-study-chapter', collection: 'Bible Studies', title: 'The Lamb of God', studyId: 'lamb-of-god', studyChapterId: 'lamb-of-god-1' }
+    /** @type {any} */ (globalThis).findEntryContext = (id) => (studiesIn && id === 'lamb-of-god-ch1'
+      ? { kind: 'study-letter', screen: 'bible-study-chapter', collection: 'Bible Studies', title: 'The Lamb of God', studyId: 'lamb-of-god', studyChapterId: 'lamb-of-god-ch1' }
       : null);
-    openSharedPassage(fakeWin('?p=letter%3Alamb-of-god-1%3A3', {
+    openSharedPassage(fakeWin('?p=letter%3Alamb-of-god-ch1%3A3', {
       __loadVotCorpus: () => Promise.resolve(),
       loadBibleStudies: () => studies,
     }).win, nav);
@@ -128,7 +134,7 @@ describe('openSharedPassage', () => {
     releaseStudies();
     await flush();
     expect(nav).toHaveBeenCalledTimes(1);
-    expect(nav.mock.calls[0][0]).toMatchObject({ type: 'study-letter', screen: 'bible-study-chapter', studyChapterId: 'lamb-of-god-1', key: 'letter:lamb-of-god-1:3' });
+    expect(nav.mock.calls[0][0]).toMatchObject({ type: 'study-letter', screen: 'bible-study-chapter', studyChapterId: 'lamb-of-god-ch1', key: 'letter:lamb-of-god-ch1:3' });
   });
 
   /* n6-03: a first-time visitor's first screen is the About welcome, and the jump
@@ -164,6 +170,15 @@ describe('openSharedPassage', () => {
     await flush();
     expect(nav).toHaveBeenCalledTimes(1);
     expect(studies).not.toHaveBeenCalled();
+  });
+
+  /* 12-27: a link cut short or misspelled waited for the studies all the same, and where they did not come it said "Couldn’t load". */
+  it('a letter that is not there is said at once: only a study’s part waits for the studies', async () => {
+    const toasts = [], studies = vi.fn(() => new Promise(() => {}));
+    /** @type {any} */ (globalThis).findEntryContext = () => null;
+    openSharedPassage(fakeWin('?p=letter%3Athe-wide-pa%3A3', { __loadVotCorpus: () => Promise.resolve(), loadBibleStudies: studies, showToast: (o) => toasts.push(o.text) }).win, vi.fn());
+    await flush();
+    expect([studies.mock.calls.length, toasts[1]]).toEqual([0, 'Couldn’t find the words this link points to.']);
   });
 
   it('says it could not load them, not that they are not there, when the connection fails', async () => {
@@ -228,7 +243,7 @@ describe('openSharedPassage', () => {
     vi.unstubAllGlobals();
   });
 
-  it('and where the answers do not come: Try again asks for them anew, and then there is a way into the app', async () => {
+  it('and where the answers do not come: Try again asks for them anew, and then there is a way into the app, to the answer\'s own page and its Try again', async () => {
     /** @type {any} */ (globalThis).findEntryContext = (id) => ({ kind: 'wtlb', screen: 'answers-entry', title: 'Regarding Pride', id });
     const nav = vi.fn(), o = cover(), answers = vi.fn(() => Promise.reject(new Error('offline')));
     openSharedPassage(winOf('?p=wtlb%3Aregarding-pride%3A4', null, { __votOpening: o, __loadVotCorpus: () => Promise.resolve(), __loadAnswersCorpus: answers }).win, nav);
@@ -239,6 +254,9 @@ describe('openSharedPassage', () => {
     expect(answers).toHaveBeenLastCalledWith(true);
     expect(o.el.textContent).toBe('Couldn’t load these words. Check your connection.Open VOTReader');
     expect(nav).not.toHaveBeenCalled();
+    o.el.querySelector('button').click();   // it opened the Welcome page: the words were gone, and nothing named them any more
+    expect(nav).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ screen: 'answers-entry', key: 'wtlb:regarding-pride:4' }), { silent: true });
+    await vi.waitFor(() => expect(o.el).toBeNull());
   });
 
   /* The page index.html lays over the app for a link (utils/opening.js). */
