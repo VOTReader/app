@@ -28,13 +28,7 @@ import { audioSyncSectionsStore, audioSyncSectionsSettled, loadAudioSyncSections
 import { neutralSections, relabelOrNull } from '../../utils/section-labels.js';
 import { deviceCopy } from '../../utils/device-word.js';
 import { WAITING_LINE } from './player-open.js';
-
-/** A collection's entries by volKey, from the registry globals (null before the corpus lands). @param {string} vk */
-const entriesOfVol = (vk) => {
-  const g = /** @type {any} */ (globalThis);
-  const col = g.COL_BY_KEY && typeof g.COL_BY_KEY.get === 'function' ? g.COL_BY_KEY.get(vk) : null;
-  return col && typeof g.colLetterArr === 'function' ? g.colLetterArr(col) : null;
-};
+import { lettersOfKey } from '../../utils/collection-pages.js';
 
 /* The VOT corpus (index.html's __votCorpus) holds the WTLB entries a range is read from. */
 const votCorpus = () => /** @type {any} */ (globalThis).__votCorpus || null;
@@ -61,7 +55,7 @@ export function useSyncedSections(sections) {
   return React.useMemo(() => {
     if (!sections) return sections;
     if (table) {
-      const r = relabelOrNull(sections, table, entriesOfVol);
+      const r = relabelOrNull(sections, table, lettersOfKey);
       if (r) return r;
       return corpusWaiting ? neutralSections(sections) : sections;
     }

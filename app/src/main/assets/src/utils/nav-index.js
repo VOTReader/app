@@ -39,6 +39,7 @@
  */
 import { bibleHlKey, entryHlBase, blockId } from './hl-keys.js';
 import { chapterName } from './chapter-name.js';
+import { pageIn } from './collection-pages.js';
 
 export function buildNavIndex() {
   const sig = Object.keys(_allBooks()).length
@@ -509,9 +510,7 @@ export function entryOfNavItem(it) {
   if (!id || typeof COLLECTIONS === 'undefined' || !Array.isArray(COLLECTIONS)) return null;
   const own = COLLECTIONS.filter((c) => c && (it.volKey ? c.volKey === it.volKey : c.label === it.collection));
   for (const col of own.length ? own : COLLECTIONS) {
-    const pref = typeof colPreface === 'function' ? colPreface(col) : null;
-    if (pref && pref.id === id) return pref;
-    const hit = colLetterArr(col).find((e) => e && e.id === id);
+    const hit = pageIn(col, id);
     if (hit) return hit;
   }
   return null;

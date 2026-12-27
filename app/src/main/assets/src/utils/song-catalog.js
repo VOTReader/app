@@ -24,6 +24,7 @@ import { OWN_LETTER_COLS } from '../data/scripture-resolution.js';
 import { SONG_KEY_PREFIX, isSongId, isSongKey, isSongUrl, songIdOfKey } from './audio-track.js';
 import { NetStatus, isNetworkError } from './net-status.js';
 import { GENRES, basesOf, isGenre, songSort, versionName } from './song-sort.js';
+import { collectionOf, lettersOfKey, openingOf } from './collection-pages.js';
 
 export { isSongKey };
 
@@ -837,15 +838,13 @@ const _letterIdx = new Map();
  * @param {string} col @param {string} id @returns {number}
  */
 function _letterAt(col, id) {
-  const g = /** @type {any} */ (globalThis);
-  const entry = g.COL_BY_KEY && typeof g.COL_BY_KEY.get === 'function' ? g.COL_BY_KEY.get(col) : null;
-  const letters = entry && typeof g.colLetterArr === 'function' ? g.colLetterArr(entry) : null;
+  const letters = lettersOfKey(col);
   if (!Array.isArray(letters) || !letters.length) return -1;
   let idx = _letterIdx.get(col);
   if (!idx || idx.arr !== letters) {
     /** @type {Map<string, number>} */
     const at = new Map();
-    [typeof g.colPreface === 'function' ? g.colPreface(entry) : null, ...letters].forEach((l, i) => { if (l && typeof l.id === 'string' && !at.has(l.id)) at.set(l.id, i); });
+    [openingOf(collectionOf(col)), ...letters].forEach((l, i) => { if (l && typeof l.id === 'string' && !at.has(l.id)) at.set(l.id, i); });
     idx = { arr: letters, at };
     _letterIdx.set(col, idx);
   }

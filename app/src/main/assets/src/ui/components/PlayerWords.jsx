@@ -28,6 +28,7 @@ import { useFollowWords, useLiveIndex } from '../../hooks/use-live-words.js';
 import { pageWord } from '../../utils/reading-order.js';
 import { UiIcon } from './UiIcon.jsx';
 import { quotesKept } from './VerseLines.jsx';
+import { collectionOf, pageIn } from '../../utils/collection-pages.js';
 
 /** About how many characters a voice reads a second: where the last row ends when no row follows it. */
 const CHARS_PER_SECOND = 14;
@@ -54,11 +55,7 @@ export function unitOfKey(key) {
     }
     return null;
   }
-  const col = g.COL_BY_KEY && typeof g.COL_BY_KEY.get === 'function' ? g.COL_BY_KEY.get(key.slice(0, at)) : null;
-  if (!col || typeof g.colLetterArr !== 'function') return null;
-  const list = g.colLetterArr(col) || [];
-  const pre = typeof g.colPreface === 'function' ? g.colPreface(col) : null;
-  return list.find((/** @type {any} */ l) => l && l.id === id) || (pre && pre.id === id ? pre : null);
+  return pageIn(collectionOf(key.slice(0, at)), id);
 }
 
 /**

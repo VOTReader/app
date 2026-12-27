@@ -39,6 +39,7 @@ import { studyUnit } from '../../utils/reading-order.js';
 import { useSyncedSections } from '../components/AudioPlayButton.jsx';
 import { deviceCopy } from '../../utils/device-word.js';
 import { chapterName } from '../../utils/chapter-name.js';
+import { collectionOf, openingOf, pagesIn } from '../../utils/collection-pages.js';
 
 /* AudioPlayer, the AudioShelf rows and position hook, CoverageBadge and the audio tables are read as free
    globals at call time (tests put stand-ins there): one player, one shelf, one copy of each table. */
@@ -93,11 +94,9 @@ function resolveSource(volKey) {
       .filter((book) => !!(manifest && manifest[volKey + ':' + book.id]));
     return { label: edition ? edition.label : '', items, col: null };
   }
-  const col = typeof COL_BY_KEY !== 'undefined' && volKey ? COL_BY_KEY.get(volKey) : null;
+  const col = collectionOf(volKey);
   if (!col) return { label: '', items: [], col: null };
-  const preface = typeof colPreface === 'function' ? colPreface(col) : null;
-  const letters = typeof colLetterArr === 'function' ? (colLetterArr(col) || []) : [];
-  return { label: col.label || '', items: preface ? [preface, ...letters] : letters, col, preface };
+  return { label: col.label || '', items: pagesIn(col), col, preface: openingOf(col) };
 }
 
 /** Letters, a study's chapters or parts, or entries (utils/item-noun.js, shared with History and Continue). */

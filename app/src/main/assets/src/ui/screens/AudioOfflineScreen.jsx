@@ -29,6 +29,7 @@ import { deviceCopy } from '../../utils/device-word.js';
 import { SongKeep } from '../../utils/song-keep.js';
 import { songCountLabel } from '../components/SongParts.jsx';
 import { useStoreVersion, useStoreVersionByName } from '../../hooks/use-store-version.js';
+import { pagesIn } from '../../utils/collection-pages.js';
 
 export { REMOVED_TOAST_ID };
 /** Rows an opened group shows before "Show all 30". */
@@ -185,11 +186,9 @@ export function shelfSections(items, readerOf) {
       const col = cols[colAt];
       const b = branch('tvot', 'The Volumes of Truth', 0, volKey, col.label || volKey, 'recording', colAt);
       // In the collection's own order (the preface first); a letter the corpus does not list yet goes last.
-      const letters = typeof colLetterArr === 'function' ? colLetterArr(col) || [] : [];
-      const pre = typeof colPreface === 'function' ? colPreface(col) : null;
       const itemId = g.key.slice(colon + 1);
-      const at = pre && pre.id === itemId ? -1 : letters.findIndex((/** @type {any} */ l) => l && l.id === itemId);
-      b.rows.push(_row(g.items, g.id, title, at === -1 && !(pre && pre.id === itemId) ? 1e6 : at, g.reader, g.parts));
+      const at = pagesIn(col).findIndex((p) => p && p.id === itemId);
+      b.rows.push(_row(g.items, g.id, title, at < 0 ? 1e6 : at, g.reader, g.parts));
     } else if (volKey === 'study') {
       branch('study', 'Studies', 2, 'study', 'Bible/Letter Studies', 'recording', 0).rows.push(_row(g.items, g.id, title, 0, g.reader, g.parts));
     } else {
