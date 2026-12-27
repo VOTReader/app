@@ -74,12 +74,14 @@ export function SelectSheet({ id, open, onClose, title, value, options, onChange
   const sheetId = id || `select-sheet-${ownId}`;
   const titleId = `select-sheet-title-${ownId}`;
   useModalRegistry({ id: sheetId, dismiss: back || onClose, active: open });
-  const trapRef = useFocusTrap(open), role = many ? 'checkbox' : 'radio';
-  // A long list opens at what is picked: two years of months, and he is in the last of them.
+  const trapRef = useFocusTrap(open), role = many ? 'checkbox' : 'radio', hasTop = !!top;
+  // A long list opens at what is picked: two years of months, and he is in the last of them. Not where that takes the buttons over the
+  // rows out of sight: with large text they do not stay (app.css .trans-lists).
   React.useEffect(() => {
     const sheetEl = open ? /** @type {HTMLElement | null} */ (trapRef.current) : null, on = sheetEl && sheetEl.querySelector('[role="radio"][aria-checked="true"]');
+    if (hasTop && document.documentElement.classList.contains('vot-large-text')) return;
     if (sheetEl && on && on.getBoundingClientRect().bottom > sheetEl.getBoundingClientRect().bottom) on.scrollIntoView({ block: 'center' });
-  }, [open, trapRef]);
+  }, [open, trapRef, hasTop]);
 
   if (!open) return null;
   // s15.4: one radio group. Arrows, Home and End move between the options; Enter or Space picks, as the click always
