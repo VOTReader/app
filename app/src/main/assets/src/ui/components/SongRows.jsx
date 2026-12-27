@@ -20,7 +20,7 @@ import { useStoreVersion } from '../../hooks/use-store-version.js';
 import { audioLibraryStore } from './AudioShelf.jsx';
 import { requestFullPlayer } from './player-open.js';
 import { KeepIcon, useSongsOnline } from './SongKeepParts.jsx';
-import { SongCover, SongEq, SongMenuSheet, currentSongId, playerIsActive, songCountLabel } from './SongParts.jsx';
+import { SongCover, SongEq, SongMenuSheet, currentSongId, playerIsActive } from './SongParts.jsx';
 import { UiIcon } from './UiIcon.jsx';
 import { whole } from './UiParts.jsx';
 
@@ -135,14 +135,14 @@ export const SongRow = React.memo(SongRowPlain);
  */
 function PeopleCardPlain({ row, playingId = '', active = false, offline = false, onOpen, onMenu }) {
   // Whose takes stand in this list; each with all they made of the song, as its page counts them.
-  const people = songPeople(row.list).map((p) => ({ ...p, all: row.all.filter((s) => (s.cr || '') === p.name) }));
+  const people = songPeople(row.list).map((p) => { const all = row.all.filter((s) => (s.cr || '') === p.name); return { ...p, all: all.length ? all : p.songs }; });
   const canPlay = (/** @type {any} */ s) => !offline || SongKeep.isKept(s.id);
   const first = row.list.find(canPlay) || null;
   return (
     <article data-place={row.id} className="sg-card">
       <button type="button" className="sg-card-head" disabled={!first} onClick={() => first && onOpen(first, row)}>
         <span className="sg-card-title">{row.title}</span>
-        <span className="sg-card-n">{songCountLabel(row.all.length, 'version', 'versions')}</span>
+        {row.count ? <span className="sg-card-n">{row.count}</span> : null}
       </button>
       <div className="sg-rail sg-faces" role="group" aria-label={'Who made ' + row.title}>
         {people.map((p) => {

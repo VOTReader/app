@@ -80,6 +80,39 @@ export const VERBATIM_FIXTURE = Object.freeze({
   styles: { rock: 'Rock', country: 'Country', cinematic: 'Cinematic', worship: 'Worship', pop: 'Pop' },
 });
 
+const I_AM = { k: 'letter', id: 'one:i-am', c: 'h' };
+const word = (o) => song({ src: I_AM, dv: 'sung', w: 'only', k: 'letter', bs: 'letter-words', vs: true, lyr: 2, pt: 0, ...o });
+
+/**
+ * One letter that several people sing, all of it or a part, each under a title of their own (Corbin 2026-12-27: "the app has
+ * a ton of I AM songs"), after "And He Shall Be Called I AM".
+ *   one:i-am  ddd1 all of it, no name, no times · ccc1 three quarters · bbb1 half · aaa1 and aaa2 the first quarter, one person's two takes ·
+ *             eee1 in Spanish · fff1 read aloud · abc1 partly its words · abd1 own words about it, called "I AM" too
+ *   two:rest  2001 another letter's
+ */
+export const TAKES_FIXTURE = Object.freeze({
+  schema: 1, version: '2026-12-27.1', generated: '2026-12-27T00:00:00-06:00',
+  songs: [
+    word({ id: 'aaa000000001', t: 'I AM', f: 'i-am', cr: 'Yah’s Beats', g: 'rock', d: 202, pt: [25, 0] }),
+    word({ id: 'aaa000000002', t: 'I AM', f: 'i-am', cr: 'Yah’s Beats', g: 'metal', d: 239, pt: [25, 0] }),
+    song({ id: 'abd000000001', t: 'I AM', f: 'i-am', cr: 'hmarie777', g: 'folk', src: I_AM, dv: 'sung', w: 'own', bs: 'letter-inspired', lyr: 2 }),
+    word({ id: 'bbb000000001', t: 'I Am The Amen', f: 'i-am-the-amen', cr: 'SteadfastRepetition0776', g: 'pop', d: 480, pt: [50, 0] }),
+    song({ id: 'abc000000001', t: 'You Are', f: 'you-are', cr: 'Yah’s Beats', g: 'pop', src: I_AM, dv: 'sung', w: 'part', k: 'letter', bs: 'letter-words', bs2: 'letter-inspired', lyr: 2 }),
+    word({ id: 'ccc000000001', t: 'I am The I AM...', f: 'i-am-the-i-am', cr: 'YahuShua & The Volumes of Truth', g: 'folk', d: 483, pt: [74, 0] }),
+    word({ id: 'ddd000000001', t: 'And He Shall Be Called I AM', f: 'and-he', g: 'country', d: 700, lyr: 1 }),
+    word({ id: 'eee000000001', t: 'YO SOY', f: 'yo-soy', cr: 'EscrituraModerna', g: 'pop', lang: 'es', vs: false }),
+    word({ id: 'fff000000001', t: 'The Letter, Read', f: 'read', cr: 'Taylor', g: 'ambient', dl: 'spoken', dv: 'spoken-music' }),
+    word({ id: '200000000001', t: 'Rest', f: 'rest', cr: 'Taylor', g: 'folk', src: { k: 'letter', id: 'two:rest', c: 'h' } }),
+  ],
+  families: [
+    ['i-am', 'I AM', 'aaa000000001'], ['i-am-the-amen', 'I Am The Amen', 'bbb000000001'], ['you-are', 'You Are', 'abc000000001'],
+    ['i-am-the-i-am', 'I am The I AM...', 'ccc000000001'], ['and-he', 'And He Shall Be Called I AM', 'ddd000000001'], ['yo-soy', 'YO SOY', 'eee000000001'],
+    ['read', 'The Letter, Read', 'fff000000001'], ['rest', 'Rest', '200000000001'],
+  ].map(([id, t, feat]) => ({ id, t, feat, n: id === 'i-am' ? 3 : 1, col: id === 'rest' ? 'two' : 'one', src: id === 'rest' ? { k: 'letter', id: 'two:rest', c: 'h' } : I_AM, lb: 'letter words', vs: true, vfeat: feat, nvs: 1 })),
+  readings: [],
+  styles: {},
+});
+
 /**
  * A catalog of `n` one-version families with realistic field lengths — the
  * shape the boot-snapshot size test needs (a 900-song shuffle).

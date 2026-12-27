@@ -11,7 +11,7 @@
    into THAT module instance. */
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { SONG_FIXTURE, bigSongCatalog } from './song-catalog.fixture.js';
+import { SONG_FIXTURE, TAKES_FIXTURE, bigSongCatalog } from './song-catalog.fixture.js';
 
 class FakeAudio extends EventTarget {
   constructor() {
@@ -139,7 +139,7 @@ describe('playSongs — a songs queue on the one engine', () => {
     AudioPlayer.playTrack({ key: 'song:aaaaaaaaaaa1', title: 'x', url: 'https://github.com/VOTReader/votreader-songs/releases/download/songs-v1/aaaaaaaaaaa1.mp3' });
     expect(AudioPlayer.getState().status).toBe('idle');
     expect(el()).toBe(null);   // the element was never even made
-    // …while the exact pattern does play, at its place in its family.
+    // …while the exact pattern does play, at its place among its versions.
     AudioPlayer.playTrack({ key: 'song:aaaaaaaaaaa2', title: 'x', url: SONG_URL(1, 'aaaaaaaaaaa2') });
     expect(AudioPlayer.getState()).toMatchObject({ sourceMode: 'songs', qi: 1 });
     expect(playingKey()).toBe('song:aaaaaaaaaaa2');
@@ -503,10 +503,10 @@ describe('songs - the sweep n3 paths', () => {
   });
 
   it('switching back to the catalog take forgets the swap; an explicit list swaps the id', () => {
-    AudioPlayer.playSongs({ filter: { family: 'fam-c' }, onePerFamily: true });   // c2 featured
-    expect(AudioPlayer.getState().queue[0].key).toBe('song:ccccccccccc2');
-    expect(AudioPlayer.switchSongVersion('ccccccccccc1')).toBe(true);
-    expect(AudioPlayer.switchSongVersion('ccccccccccc2')).toBe(true);
+    AudioPlayer.playSongs({ filter: { family: 'fam-a' }, onePerFamily: true });   // a1 featured
+    expect(AudioPlayer.getState().queue[0].key).toBe('song:aaaaaaaaaaa1');
+    expect(AudioPlayer.switchSongVersion('aaaaaaaaaaa2')).toBe(true);
+    expect(AudioPlayer.switchSongVersion('aaaaaaaaaaa1')).toBe(true);
     AudioPlayer.toggle();
     expect(JSON.parse(localStorage.getItem('vot-audio-pos')).swaps).toBeUndefined();
     AudioPlayer.playSongs({ ids: ['aaaaaaaaaaa1', 'bbbbbbbbbbb1'], label: 'Two' });
@@ -884,5 +884,67 @@ describe('a version switch in a mixed queue (fix list 29)', () => {
     expect(s.queue[s.qi].key).toBe('song:aaaaaaaaaaa2');
     expect(s.queue.filter((_t, i) => i !== s.qi).map((t) => t.key)).toEqual(before.queue.filter((_t, i) => i !== before.qi).map((t) => t.key));
     expect(el().src).toBe(SONG_URL(1, 'aaaaaaaaaaa2'));
+  });
+});
+
+/* Corbin 2026-12-27: what Next brings can be chosen on the page, and the other way round. Every recording of a letter's own
+   words is a version of one song, under whatever title. */
+describe('songs - versions of one letter under titles of their own', () => {
+  const [I_AM, I_AM_2, AMEN, QUOTES, THE_I_AM, WHOLE] = ['aaa000000001', 'aaa000000002', 'bbb000000001', 'abc000000001', 'ccc000000001', 'ddd000000001'];
+  const queue = () => AudioPlayer.getState().queue.map((t) => t.key.slice(5));
+  const here = () => playingKey().slice(5);
+  const saved = () => JSON.parse(localStorage.getItem('vot-audio-pos'));
+  beforeEach(async () => { await load(TAKES_FIXTURE); });
+
+  it('from the letter: every version is queued, and one chosen on the page plays at the second asked for, in its own place', () => {
+    const all = Songs.songsForLetter('one:i-am', { verbatim: true }).map((s) => s.id);
+    AudioPlayer.playSongs({ ids: all, startId: I_AM, label: 'And He Shall Be Called I AM' });
+    expect(queue()).toEqual([WHOLE, THE_I_AM, AMEN, I_AM, I_AM_2]);
+    expect(AudioPlayer.switchSongVersion(THE_I_AM, { at: 61 })).toBe(true);
+    expect(AudioPlayer.getState()).toMatchObject({ qi: 1, time: 61 });
+    expect(queue()).toEqual(all);
+    AudioPlayer.next();
+    expect(here()).toBe(AMEN);
+    expect(AudioPlayer.switchSongVersion(QUOTES), 'a song that only quotes the letter is another song').toBe(false);
+  });
+
+  it('a song played again from Listen or Recently played has the versions its page shows around it, and none of another song', () => {
+    AudioPlayer.playTrack({ key: 'song:' + AMEN, title: 'x', url: SONG_URL(1, AMEN) });
+    expect(queue()).toEqual([WHOLE, THE_I_AM, AMEN, I_AM, I_AM_2]);
+    expect(AudioPlayer.getState().qi).toBe(2);
+    AudioPlayer.playTrack({ key: 'song:abd000000001', title: 'x', url: SONG_URL(1, 'abd000000001') });
+    expect(queue(), 'the other "I AM", in somebody\'s own words').toEqual(['abd000000001']);
+  });
+
+  it('in a list with other songs between them the two change places: none is passed over, none comes twice', () => {
+    AudioPlayer.playSongs({ ids: [I_AM, QUOTES, AMEN, '200000000001'], label: 'Pop' });
+    expect(AudioPlayer.switchSongVersion(AMEN)).toBe(true);
+    expect(queue()).toEqual([AMEN, QUOTES, I_AM, '200000000001']);
+    expect(AudioPlayer.getState().qi).toBe(0);
+    AudioPlayer.toggle();
+    expect(saved().ids).toEqual([AMEN, QUOTES, I_AM, '200000000001']);
+  });
+
+  it('in every song shuffled too: a restart keeps their new places, and shuffle turned off gives each its own back', async () => {
+    AudioPlayer.playSongs({ filter: { col: 'one' }, onePerFamily: true });
+    const list = [I_AM, AMEN, QUOTES, THE_I_AM, WHOLE, 'eee000000001', 'fff000000001'];
+    expect(queue()).toEqual(list);
+    expect(AudioPlayer.switchSongVersion(THE_I_AM)).toBe(true);
+    const moved = [THE_I_AM, AMEN, QUOTES, I_AM, WHOLE, 'eee000000001', 'fff000000001'];
+    expect(queue()).toEqual(moved);
+    AudioPlayer.toggle();
+    await load(TAKES_FIXTURE);
+    AudioPlayer.toggle();
+    await vi.waitFor(() => expect(queue()).toEqual(moved));
+    // On from there: back to the first by its new place, and a take that is in no list.
+    for (let i = 0; i < 3; i++) AudioPlayer.next();
+    expect(here()).toBe(I_AM);
+    expect(AudioPlayer.switchSongVersion(I_AM_2)).toBe(true);
+    expect(queue()).toEqual([THE_I_AM, AMEN, QUOTES, I_AM_2, WHOLE, 'eee000000001', 'fff000000001']);
+    expect(AudioPlayer.setShuffle(true)).toBe(true);
+    expect(here()).toBe(I_AM_2);
+    expect([...queue()].sort()).toEqual([I_AM_2, AMEN, QUOTES, THE_I_AM, WHOLE, 'eee000000001', 'fff000000001'].sort());
+    expect(AudioPlayer.setShuffle(false)).toBe(true);
+    expect(queue()).toEqual([I_AM_2, AMEN, QUOTES, THE_I_AM, WHOLE, 'eee000000001', 'fff000000001']);
   });
 });
