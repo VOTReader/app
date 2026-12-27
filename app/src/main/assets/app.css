@@ -4697,7 +4697,7 @@
     .sel-verse-tiles > .rd-tile:disabled svg { opacity: 0.45; }
     /* the words it is for stay in sight above it; the rest scrolls. Its foot under Google's search bar (google-bar.js) comes on top, as far as the screen goes */
     .sel-toolbar { border-bottom: var(--google-sheet, 0px) solid transparent; }
-    .sel-toolbar, .vot-large-text .sel-toolbar.rd-sheet { max-height: calc(60vh + min(var(--google-sheet, 0px), max(0px, 100dvh - 60vh - var(--dock-nav-bottom) - 72px))); }
+    .sel-toolbar.rd-sheet, .vot-large-text .sel-toolbar.rd-sheet { max-height: calc(60vh + min(var(--google-sheet, 0px), max(0px, 100dvh - 60vh - var(--dock-nav-bottom) - 72px))); }
     .rd-tile, .rd-pair-btn, .sel-link-choice-btn {
       display: flex; align-items: center; justify-content: center; border: 0; border-radius: var(--r-field);
       background: var(--surface-2); color: var(--text-1); font-family: var(--font-ui); font-weight: 500;

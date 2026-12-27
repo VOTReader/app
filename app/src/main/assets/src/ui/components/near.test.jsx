@@ -120,6 +120,12 @@ describe('app.css: a window with room', () => {
     expect(block).toMatch(/\.more-menu\.rd-menu-sheet \{ top: var\(--near-top, 60px\); right: var\(--near-right, 8px\); bottom: auto;/);
     expect(block).toMatch(/\.rd-sheet \{ top: var\(--near-top, auto\); left: var\(--near-left, 0\);/);
   });
+  // 2026-12-27: this block's own height for .rd-sheet undid the limit in a low window (1093x513: a 1366x768 laptop at 125 %),
+  // and the sheet lay on the words it was for.
+  it('the sheet of the chosen words keeps its limit there, so that they stay in sight above it', () => {
+    expect(block).toMatch(/\.rd-sheet \{[^}]*max-height:/);
+    expect(CSS).toMatch(/\n\s*\.sel-toolbar\.rd-sheet, [^{}]*\{ max-height: 60vh; \}/);
+  });
   it('sheets to pick from or answer stand in the middle, over a keyboard', () => {
     expect(block).toMatch(/\.select-sheet \{ top: 0; bottom: var\(--keyboard-height, 0px\); height: fit-content;[^}]*margin: auto;/);
     expect(block).toMatch(/\.note-sheet-overlay, \.nb-picker-overlay, \.link-sidebar-overlay, \.link-picker-overlay \{ align-items: center; \}/);
