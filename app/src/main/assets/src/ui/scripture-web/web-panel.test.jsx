@@ -793,6 +793,27 @@ describe('a study citation whose Bible Studies fail to load', () => {
   });
 });
 
+describe('"Open in reader" on a passage', () => {
+  /* It named and marked the first verse alone: from the card of John 3:16-18 the reader lit verse 16. */
+  it('opens the whole of it: from its card, a prophecy among the rows, a stop of the path', () => {
+    const all = (/** @type {number} */ chapter, /** @type {number} */ verse, /** @type {number} */ verseEnd) => expect.objectContaining({ type: 'bible', chapter, verse, verseEnd });
+    const card = mount({ detail: found({ kind: 'verse', verse: JOHN_3_16, verseEnd: JOHN_3_16 + 2 }) });
+    fireEvent.click(card.byLabel(/^Open in reader: John 3:16-18$/)[0]);
+    expect(card.props.onOpen).toHaveBeenCalledWith(all(3, 16, 18));
+    cleanup();
+    const birth = pm.threadsFrom(g, ISA_7_14, ISA_7_14, 'famous').rows.find((r) => r.other.label === 'Matthew 1:22-23');
+    const row = mount({ detail: found({ kind: 'verse', verse: ISA_7_14 }), row: birth.index });
+    fireEvent.click(row.byLabel(/^Open in reader: Matthew 1:22-23$/)[0]);
+    expect(row.props.onOpen).toHaveBeenCalledWith(all(1, 22, 23));
+    cleanup();
+    const matt = { verse: g.to[ARC], label: 'Matthew 1:23', open: { mode: 'verse', verse: g.to[ARC] }, via: { arc: ARC } };
+    const t = arrive(arrive(EMPTY_TRAIL, { verse: ISA_7_14, label: 'Isaiah 7:14-15', open: { mode: 'verse', verse: ISA_7_14, verseEnd: ISA_7_14 + 1 } }), matt);
+    const path = mount({ detail: { kind: 'path' }, journey: journeyOf(t), pathStop: pathTree(t).rows[0].stop.id });
+    fireEvent.click(path.byLabel(/^Open in reader: Isaiah 7:14-15$/)[0]);
+    expect(path.props.onOpen).toHaveBeenCalledWith(all(7, 14, 15));
+  });
+});
+
 describe('group mode: a chapter', () => {
   it('the verses its threads go to, strongest first, each saying where it leaves from; an open one reads both, and all of them lit', () => {
     const ci = g.chapterOfVerse[ISA_7_14];

@@ -148,7 +148,7 @@ export function chapterName(g, ci) {
  */
 export function verseBlock(g, verse, translation, other = -1) {
   const ref = endRef(g, verse, other);
-  return { verse, ref, text: passageText(g, verse, ref.end, translation), endpoint: verseEndpoint(ref) };
+  return { verse, ref, text: passageText(g, verse, ref.end, translation), endpoint: verseEndpoint(ref, ref.end - verse) };
 }
 
 /**
@@ -201,11 +201,11 @@ export const chapterCited = (g, shelf, corpus) => citedRows(g, versesOf(shelf), 
 export function verseModel(g, verse, { translation, corpus, verseEnd }) {
   // a range (the go-to's "John 3:16-18"): the range's text, its citations and its threads
   const end = verseEnd > verse && verseEnd < g.total ? verseEnd : verse;
-  const block = Object.assign(verseBlock(g, verse, translation), end > verse ? { text: passageText(g, verse, end, translation) } : null);
+  const ref = refOfVerse(g, verse), endpoint = verseEndpoint(ref, end - verse), text = passageText(g, verse, end, translation);
   const verses = [];
   for (let v = verse; v <= end; v++) verses.push(v);
   const threads = threadsFrom(g, verse, end);
-  return Object.assign(block, { cited: citedRows(g, verses, corpus), threads });
+  return { verse, ref, text, endpoint, cited: citedRows(g, verses, corpus), threads };
 }
 
 /**
@@ -231,7 +231,7 @@ export function letterPassages(g, letterKey) {
 export function letterRows(g, letterKey, translation) {
   return letterPassages(g, letterKey).map(({ verse, verseEnd, note }) => ({ verse, verseEnd, note,
     label: passageLabel(g, verse, verseEnd), text: passageText(g, verse, verseEnd, translation),
-    endpoint: verseEndpoint(refOfVerse(g, verse)) }));
+    endpoint: verseEndpoint(refOfVerse(g, verse), verseEnd - verse) }));
 }
 
 /** And as the web marks them while the letter is open: a bead where each stands, no thread of its own

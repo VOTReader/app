@@ -184,7 +184,7 @@ export function VerseList({ g, rows, translation, openRow, onRow, onGo, onOpen, 
                 note={[from ? 'from ' + r.here.chapter + ':' + r.here.verse : '', noteOf ? noteOf(r) : ''].filter(Boolean).join(' · ')}
                 lead={from && open ? <FromVerse g={g} row={r} translation={translation} /> : null}
                 onToggle={() => onRow(open ? -1 : r.index)} onLight={onLight ? (on) => onLight(on ? r.index : -1) : undefined}>
-                <VerseActs label={r.other.label} onGo={() => onGo(r)} onOpen={() => onOpen(verseEndpoint(r.other))} />
+                <VerseActs label={r.other.label} onGo={() => onGo(r)} onOpen={() => onOpen(verseEndpoint(r.other, r.other.end - r.otherVerse))} />
               </VerseRow>
             );
           })}
