@@ -1608,7 +1608,8 @@ describe('how to read this web (landing 13): one card, plain words, once', () =>
      useFocusTrap (the Nearby list, the chooser and the detail sheet got theirs
      in v03-03). It opened with focus left on the page, Tab walked out of it, and
      closing dropped focus on <body>. */
-  it('takes focus when the ? button opens it, keeps Tab inside, and hands focus back to ? on close', async () => {
+  // (on the page the menu's row is out of sight by then and could not take it back: this file loads no stylesheet)
+  it('takes focus when its row opens it, keeps Tab inside, and hands focus to the web on close', async () => {
     const { container } = await mountGuide();
     const help = screen.getByRole('button', { name: /how to read this web/i });
     help.focus();
@@ -1624,10 +1625,10 @@ describe('how to read this web (landing 13): one card, plain words, once', () =>
     fireEvent.click(gotIt);
     await act(async () => { await pause(20); });
     expect(container.querySelector('.sw-guide')).toBeNull();
-    expect(document.activeElement, 'focus returns to the ? button').toBe(help);
+    expect(document.activeElement, 'the web has the keyboard').toBe(container.querySelector('.sw-root'));
   });
 
-  it('Escape from inside the card closes it and hands focus back to ?', async () => {
+  it('Escape from inside the card closes it and hands focus to the web', async () => {
     const onBack = vi.fn();
     const { container } = await mountGuide({ onBack });
     const help = screen.getByRole('button', { name: /how to read this web/i });
@@ -1638,7 +1639,7 @@ describe('how to read this web (landing 13): one card, plain words, once', () =>
     await act(async () => { await pause(20); });
     expect(container.querySelector('.sw-guide')).toBeNull();
     expect(onBack).not.toHaveBeenCalled();
-    expect(document.activeElement).toBe(help);
+    expect(document.activeElement).toBe(container.querySelector('.sw-root'));
   });
 });
 
@@ -2449,6 +2450,26 @@ describe('the docked panel in the web (w3, spec section 3)', () => {
     expect(document.activeElement).toBe(container.querySelector('#sw-menu .sw-mrow'));
     fireEvent.keyDown(document.activeElement, { key: 'Escape' });
     expect(document.activeElement).toBe(more);
+  });
+
+  // it goes from sight with the menu and a mouse's press took the keyboard with it: + - and the arrows were dead
+  it('a row pressed gives the keyboard to the web', async () => {
+    const { container, root } = await mountAt(1600, 900);
+    const press = async (words) => {
+      fireEvent.click(screen.getByRole('button', { name: 'More controls' }));
+      await wait(0);
+      const row = [...container.querySelectorAll('.sw-mrow')].find((b) => b.textContent.startsWith(words));
+      row.focus();
+      fireEvent.click(row);
+      await wait(0);
+      const has = document.activeElement === root;
+      root.blur();
+      return has;
+    };
+    const hidden = await press('Hide the controls');
+    fireEvent.click(screen.getByRole('button', { name: 'Show controls' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'My Web' }));
+    expect([hidden, await press('Timothy')]).toEqual([true, true]);
   });
 
   it('a press outside the controls closes the menu', async () => {
