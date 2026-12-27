@@ -883,6 +883,20 @@ describe('group mode: a chapter', () => {
     expect(byText(/^Zoom in$/), 'close in already').toHaveLength(0);
   });
 
+  // "isaiah 53" was silent on the Volumes, where the same verses typed as "isaiah 53:1-12" had their 30 places
+  it('and where the Volumes cite it, closed until it is asked for, as on a verse; nothing where they do not', () => {
+    const { panel } = mount({ detail: found({ kind: 'chapter', chapterIndex: g.chapterOfVerse[vid('isaiah', 53, 1)] }) });
+    const cited = () => [...panel.querySelectorAll('.sw-sec-cited .sw-cite')];
+    expect(panel.querySelector('.sw-sec-cited').textContent).toMatch(/^Cited in the Volumes\d\d places$/);
+    expect(cited()).toHaveLength(0);
+    fireEvent.click(panel.querySelector('.sw-sec-cited button'));
+    expect(cited().length).toBeGreaterThan(0);
+    for (const x of cited()) expect(x.querySelector('.sw-cite-source').textContent).toMatch(/(cites|study note on) Isaiah 53:\d+/);
+    cleanup();
+    const none = g.chapters.findIndex((c) => !pm.chapterCited(g, { lo: c[2], hi: c[2] + c[3] - 1 }, undefined).length);
+    expect(mount({ detail: found({ kind: 'chapter', chapterIndex: none }) }).panel.querySelector('.sw-sec-cited')).toBeNull();
+  });
+
   it('a long list is drawn sixty at a time, and always as far as the row that is open', () => {
     const ci = g.chapterOfVerse[vid('isaiah', 53, 1)];
     const d = found({ kind: 'chapter', chapterIndex: ci });
