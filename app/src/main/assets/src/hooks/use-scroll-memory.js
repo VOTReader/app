@@ -226,6 +226,8 @@ function recordOf({ key: _key, ...rec }) { return rec; }
 // across animation frames until the anchor element appears (or, for the pixel
 // fallback, the container is tall enough), or a bounded deadline passes.
 var HOLD_MS = 6000;
+/** Told when a link lands on the page (the hook's own `vot:landing` listener), for the restore that still runs. */
+var __landRestore = function () {};
 var HANDS = ['touchstart', 'wheel', 'keydown', 'pointerdown'];
 /** @param {any} saved @param {(() => void) | null} [onRead]  given for a page opened anew: one he had read to its end then opens at
  *  its top, and this is told so. */
@@ -240,7 +242,7 @@ function startRestore(saved, onRead) {
     return function () {};
   }
   document.body.classList.add('scroll-restoring');
-  var raf = 0, raf2 = 0, tries = 0;
+  var raf = 0, raf2 = 0, tries = 0, landed = false;
   var MAX_TRIES = 90; // ~1.5s @ 60fps — covers cold-boot corpus load + paint
   var ROW_TRIES = 15; // a list draws its rows together
 
@@ -252,11 +254,14 @@ function startRestore(saved, onRead) {
     saved = null; onRead();
     return { y: 0, anchored: true };
   }
+  // A link into the very page the app opens on leaves this restore running (no key changed), and Safari's first frames come
+  // late: the one below put him back on his old verse after the link had landed, and held him there (12-27).
+  __landRestore = function () { landed = true; release(); };
   function settle() {
     raf = requestAnimationFrame(function () {
-      if (__scrollEl) { __scrollEl.scrollTop = best().y; announcePlaced(__scrollEl); } // re-apply post-commit layout pass
+      if (__scrollEl && !landed) { __scrollEl.scrollTop = best().y; announcePlaced(__scrollEl); } // re-apply post-commit layout pass
       raf2 = requestAnimationFrame(function () { document.body.classList.remove('scroll-restoring'); });
-      hold();
+      if (!landed) hold();
     });
   }
   // Something above him is drawn later still (a card that waits for its numbers, chips laid out in a second pass), or the
@@ -299,6 +304,7 @@ function startRestore(saved, onRead) {
     lateTimer = setTimeout(release, HOLD_MS);
   }
   var land = function () {
+    if (landed) { settle(); return; }
     tries += 1;
     var deadline = tries >= MAX_TRIES;
     if (__scrollEl) {
@@ -529,7 +535,7 @@ export function useScrollMemory({
       lastInputAt = Date.now();
       if (__scrollEl && /** @type {any} */ (__scrollEl).contains(e.target)) setOutRef.current = 0;
     };
-    const onLanding = (/** @type {Event} */ e) => { if (e.target === __scrollEl) setOutRef.current = Date.now(); };
+    const onLanding = (/** @type {Event} */ e) => { if (e.target === __scrollEl) { setOutRef.current = Date.now(); __landRestore(); } };
     const INPUTS = ['touchstart', 'touchmove', 'wheel', 'keydown', 'pointerdown', 'pointermove'];
     for (const t of INPUTS) document.addEventListener(t, onInput, { capture: true, passive: true });
     document.addEventListener("scroll", onScroll, { capture: true, passive: true });

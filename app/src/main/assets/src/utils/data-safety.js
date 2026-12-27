@@ -146,7 +146,7 @@ export function summarize(stores) {
     notebooks: arr(obj(s['vot-notebooks']).list).length + arr(obj(s['vot-journal-notebooks']).list).length,
     readMarks: Object.keys(obj(state.readItems)).length,
     history: arr(s['vot-history']).length,
-    records: [marks.length, 0, 0, marked.length],   // in the order of `parts`
+    rows: [marks.length, 0, 0, marked.length],   // the records these are, in the order of `parts`
   };
 }
 
@@ -168,11 +168,9 @@ const parts = (m) => [m.highlights, m.notes, m.links, m.bookmarks, 3 * m.journal
  * @param {any} then @param {any} now
  */
 export function looksDamaged(then, now) {
-  const before = score(then);
-  if (before >= MIN_SCORE && score(now) < before / 2) return true;
   const a = parts(then), b = parts(now);
-  return a.some((v, i) => v >= MIN_SCORE && b[i] < v / 2)
-    || (then.records || []).some((/** @type {number} */ v, /** @type {number} */ i) => v >= MIN_SCORE && now.records[i] < v / 2 && a[i] - b[i] > 2);
+  const fell = (/** @type {any} */ was, /** @type {any} */ is) => was >= MIN_SCORE && is < was / 2;
+  return fell(score(then), score(now)) || a.some((v, i) => fell(v, b[i]) || (v - b[i] > 2 && fell(then.rows?.[i], now.rows?.[i])));
 }
 
 /** data-3: the names of the stores whose record cannot be read at all. @returns {Set<string>} */
