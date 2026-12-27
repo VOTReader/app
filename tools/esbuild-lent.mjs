@@ -149,7 +149,8 @@ const ASKED = new RegExp('\\btypeof (' + Object.keys(THERE).join('|').replaceAll
 export const settle = (code) => code.replace(ASKED, (_all, name, sign, kind) => String((THERE[name] === kind) === (sign === '=')))
   .replaceAll('Object.prototype.hasOwnProperty.call(', 'Object.hasOwn(');   // the same question, shorter (both floors have it)
 /** What bundle-b hands over: the names of its entry's Object.assign(window, …). bundle-d reads window.__lent, which bundle-b sets after them, as
- *  it starts: without bundle-b it does not run at all, so for its code they are always there. @returns {string[]} */
+ *  it starts: without bundle-b it does not run at all, so for its code they are always there. For bundle-b's own code they are there once it has
+ *  started, and nothing in it asks before that: a name asked for too early would stop the app at every start (`npm run smoke:ci`). @returns {string[]} */
 export const handedOver = () => namesSet(LENDER);
 /** What bundle-d itself puts on the page as it ends its start. Its code runs after that, all but what stands at the top of a module; a name
  *  asked for there would stop the app at every start, so `npm run smoke:ci` tells. @returns {string[]} */
@@ -169,9 +170,16 @@ export const HANDED_FUNCTIONS = ['findEntryContext', 'showToast', 'hideToast', '
   'loadBibleStudies', '_bookmarkSourceEndpoint', '_bookmarkSourceLabel', 'countItemWords', 'relativeDate', 'readingMinutes', '_bookTitle', 'noteSourceNav',
   'loadTranslation', 'bookCategory', 'noteSourceLabel', 'groupWordStats', 'releaseTranslationsExcept', 'bibleAudioOffered', 'noteSourceSegments',
   'srchGroupKey', 'ScreenLayout', 'LibraryNav', 'bookItemsFor', 'countTextWords', 'findSongFamilies', 'translateVerse', ...OF_THE_PAGE.slice(1)];
-/** The same for them: bundle-d's source asks for the tests' sake whether a store is there (12-25: 6 KB). @param {string} code @param {string[]} names @returns {string} */
-export const settleOurs = (code, names) => code.replace(new RegExp('\\btypeof (' + names.join('|').replace(/[$.]/g, '\\$&') + ") ([!=])== '(undefined|function)'", 'g'),
-  (all, name, sign, kind) => (kind === 'undefined' ? String(sign === '!') : HANDED_FUNCTIONS.includes(name) ? String(sign === '=') : all));
+/** What some of them can do, where the source asks for it: a test's stand-in has only what that test needs. */
+export const HANDED_METHODS = ['AnnotationStore.get', 'AudioLengths.lengthsReady', 'AudioLibraryStore.saved', 'AudioPlayer.getPreciseTime', 'AudioPlayer.hasAudio',
+  'AudioPlayer.playTrack', 'AudioPlayer.playbackTracks', 'AudioPlayer.renditionsFor', 'DataSafety.savePreImport', 'DiagnosticLog.error', 'JournalMediaStore.allIds',
+  'JournalMediaStore.list', 'JournalStore.all', 'JournalStore.collectAllMediaIds', 'JournalStore.isReady', 'OfflineAudio.refresh', 'PlatformBridge.nativeRecordKeep',
+  'PlatformBridge.nativeRecordSnapshot', 'PlatformBridge.shareText', 'ReadingStatsStore.get', 'ReadingStatsStore.getProgress', 'ReadingStatsStore.measuredWpm',
+  'ReadingStatsStore.wordsForDays', 'SongCatalog.subscribe', 'StateStore.getState', 'StorageHealth.diskNearlyFull', 'StorageHealth.getStoresUnreadable',
+  'StorageHealth.storeOpenRefused'];
+/** The same for them: the source asks for the tests' sake whether a store is there (12-25: 6 KB; 12-27, a store's method and bundle-b too: 2.5 KB). @param {string} code @param {string[]} names @returns {string} */
+export const settleOurs = (code, names) => code.replace(new RegExp('\\btypeof (' + [...HANDED_METHODS, ...names].join('|').replace(/[$.]/g, '\\$&') + ") ([!=])== '(undefined|function)'", 'g'),
+  (all, name, sign, kind) => (kind === 'undefined' ? String(sign === '!') : HANDED_FUNCTIONS.includes(name) || HANDED_METHODS.includes(name) ? String(sign === '=') : all));
 /** What the app takes from React most often, and the name ui/jsx-inject.js gives it: where that file goes into the bundle, `React.useState` is read as that. */
 export const SHORT = /** @type {Record<string, string>} */ ({ createElement: '__jsx', Fragment: '__jsxFrag', ...Object.fromEntries(['useState', 'useRef', 'useEffect',
   'useCallback', 'useMemo', 'useLayoutEffect', 'useSyncExternalStore', 'useContext', 'useId'].map((n) => [n, '__' + n])) });
@@ -188,7 +196,8 @@ export const shortNamesIn = (code, jsx) => Object.keys(SHORT).filter((n) => (jsx
 export const settled = (short) => ({
   name: 'settled',
   setup(build) {
-    const ours = slashes(resolve(String(/** @type {any} */ (build.initialOptions.entryPoints)[0]))) === BORROWER ? [...handedOver(), ...ownNames(), ...OF_THE_PAGE] : null;
+    const entry = slashes(resolve(String(/** @type {any} */ (build.initialOptions.entryPoints)[0])));
+    const ours = entry === BORROWER ? [...handedOver(), ...ownNames(), ...OF_THE_PAGE] : entry === LENDER ? handedOver() : null;
     if (short) build.onResolve({ filter: /^short-names$/ }, () => ({ path: resolve(short) }));
     build.onLoad({ filter: /[\\/]src[\\/].*\.jsx?$/ }, (a) => {
       if (/[\\/]vendor[\\/]|[\\/]jsx-inject\.js$/.test(a.path)) return undefined;

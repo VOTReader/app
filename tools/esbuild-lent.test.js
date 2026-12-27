@@ -6,7 +6,7 @@ import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as espree from 'espree';
 import { execFileSync } from './test-spawn.js'; // esbuild does not run in a page's environment
-import { HANDED_FUNCTIONS, LENT, OF_THE_PAGE, SHORT, THERE, handedOver, optionsOf, ownNames, settle, settleOurs, shortNamesIn } from './esbuild-lent.mjs';
+import { HANDED_FUNCTIONS, HANDED_METHODS, LENT, OF_THE_PAGE, SHORT, THERE, handedOver, optionsOf, ownNames, settle, settleOurs, shortNamesIn } from './esbuild-lent.mjs';
 
 const ASSETS = resolve(dirname(fileURLToPath(import.meta.url)), '..', 'app', 'src', 'main', 'assets');
 const read = (/** @type {string} */ p) => readFileSync(resolve(ASSETS, p), 'utf8');
@@ -136,23 +136,33 @@ describe('modules bundle-d takes from bundle-b', () => {
     expect(answered).toBeGreaterThan(50);
   });
 
-  it('bundle-d does not ask whether what bundle-b, the page and itself put there is there', () => {
+  it('neither bundle asks whether what is put there before its code runs is there', () => {
     const names = [...handedOver(), ...ownNames(), ...OF_THE_PAGE];
     expect(names).toEqual(expect.arrayContaining(['PlatformBridge', 'StateStore', 'COLLECTIONS', 'votNoteVolLabel', 'AudioPlayer', 'HomeScreen']));
     expect(names.filter((n) => !/^(?:window\.)?[\w$]+$/.test(n))).toEqual([]);
     expect(HANDED_FUNCTIONS.filter((n) => !names.includes(n))).toEqual([]);
     expect(settleOurs("typeof StateStore !== 'undefined' && typeof StateStore === 'undefined'", names)).toBe('true && false');
     expect(settleOurs("typeof colPreface === 'function' || typeof colPreface !== 'function'", names)).toBe('true || false');
+    expect(settleOurs("typeof StateStore.getState !== 'function' || StateStore.getState() === 'loaded'", names)).toBe("false || StateStore.getState() === 'loaded'");
+    expect(HANDED_METHODS.filter((m) => !names.includes(m.split('.')[0]))).toEqual([]);
     for (const asked of ["typeof BOOKS !== 'undefined'", "typeof StateStore === 'function'", "typeof window.StateStore !== 'undefined'", "typeof StateStore.get === 'undefined'"]) expect(settleOurs(asked, names)).toBe(asked);
     const d = read('dist/bundle-d.js'), b = read('dist/bundle-b.js');
-    expect(names.filter((n) => new RegExp('typeof ' + n.replace(/\$/g, '\\$') + '[<>]"u"').test(d))).toEqual([]);
+    const asksIn = (/** @type {string} */ code) => (/** @type {string} */ n) => new RegExp('typeof ' + n.replace(/\$/g, '\\$') + '[<>]"u"').test(code);
+    expect([names.filter(asksIn(d)), handedOver().filter(asksIn(b))]).toEqual([[], []]);
     expect(b.indexOf('Object.assign(window,{') < b.indexOf('window.__lent'), 'handed over before bundle-d can start').toBe(true);
     const page = read('index.html'), start = page.indexOf('<script src="dist/bundle-d.js">');
     for (const n of OF_THE_PAGE) expect([n, page.search(new RegExp('^\\s*(?:const )?' + n.replace('.', '\\.') + ' = ', 'm'))]).toEqual([n, expect.toSatisfy((/** @type {number} */ at) => at > 0 && at < start)]);
     // each of the functions is one where it is made
-    const src = readdirSync(resolve(ASSETS, 'src'), { recursive: true }).map((f) => String(f).replace(/\\/g, '/')).filter((f) => /\.jsx?$/.test(f) && !/\.test\./.test(f)).map((f) => read('src/' + f)).join('\n');
+    const files = readdirSync(resolve(ASSETS, 'src'), { recursive: true }).map((f) => String(f).replace(/\\/g, '/')).filter((f) => /\.jsx?$/.test(f) && !/\.test\./.test(f)).map((f) => read('src/' + f));
+    const src = files.join('\n');
     expect(HANDED_FUNCTIONS.filter((n) => !OF_THE_PAGE.includes(n) && !new RegExp('(?:function ' + n + '\\b|(?:const|let) ' + n + ' = (?:async )?(?:\\(|\\w+ =>|function\\b))').test(src))).toEqual([]);
-    const asks = (/** @type {string} */ own) => { const [f, n] = own.split(': '); return !LENT.includes(f) && read('src/' + f).includes('typeof ' + n + ' '); };
+    // and each of the methods is one of the object it is asked of, where that is made, or of every store (cached-store.js)
+    expect(HANDED_METHODS.filter((m) => {
+      const [o, n] = m.split('.'), made = files.filter((f) => new RegExp('^export (?:const|let|var) ' + o + '\\b', 'm').test(f));
+      return made.length !== 1 || !new RegExp('(?:^\\s+|[{,] ?)' + n + '(?:\\([^)]*\\) \\{|: |,| \\})', 'm').test(made[0] + (/Store$/.test(o) ? read('src/stores/cached-store.js') : ''));
+    })).toEqual([]);
+    const asks = (/** @type {string} */ own) => { const [f, n] = own.split(': ');
+      return !LENT.includes(f) && [n, ...HANDED_METHODS.filter((m) => m.startsWith(n + '.'))].some((x) => read('src/' + f).includes('typeof ' + x + ' ')); };
     expect(namesOfItsOwn((c) => settleOurs(c, names), names, false).own.filter(asks), 'no file asks for one of these and has a parameter or variable of its own by that name').toEqual([]);
   });
 
