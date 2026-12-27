@@ -476,8 +476,8 @@ describe('the trail: a tree of stops, where the reader is on it, and every way t
     expect(pathPicture(own).stops.map((s) => [s.verse, s.n])).toEqual([[5, 1], [100, 2]]);
   });
 
-  /* a kept path names a prophecy by its number in the data, and corpus 90 alone gave 56 of the 135 another one: the
-     path then lit a line that went elsewhere */
+  /* a kept path names a prophecy by its number in the data, their order in the studies: an update that adds or drops
+     one moves those behind it (56 of 135, between two pieces of corpus 90), and the path then lit a line that went elsewhere */
   it('a kept path keeps to its own prophecies when an update has numbered them anew, and to none that is gone', () => {
     const pair = (/** @type {number} */ a, /** @type {number} */ b) => ({ a, b });
     let t = arrive(EMPTY_TRAIL, at(700, { via: { arc: 0, prophecy: true } }), at(100, { open: { mode: 'verse', verse: 100, verseEnd: 104 } }));
@@ -494,6 +494,10 @@ describe('the trail: a tree of stops, where the reader is on it, and every way t
     expect(lines([pair(5, 6), pair(900, 700), pair(102, 700)])).toEqual([undefined, [2, true], [1, true], [7, false]]);
     expect(lines([pair(5, 6), pair(102, 700)])).toEqual([undefined, [1, true], undefined, [7, false]]);
     expect(lines([pair(5, 6), pair(102, 700), pair(700, 900)], true), 'the web\'s data come later').toEqual([undefined, [1, true], [2, true], [7, false]]);
+    // the stop before was a passage when the line set out from its later verse, and one verse alone since
+    kept.stops[0].open.verseEnd = 100;
+    expect(lines([pair(102, 700), pair(700, 900)])).toEqual(as);
+    expect(lines([pair(5, 6), pair(700, 900)]), 'another line, gone').toEqual([undefined, undefined, [1, true], [7, false]]);
   });
 
   it('the camera goes near only a path whose numbers would pile up on the whole web', () => {

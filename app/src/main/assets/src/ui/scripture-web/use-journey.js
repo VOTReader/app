@@ -487,20 +487,24 @@ export function restoreTrail(raw, total) {
 
 /**
  * A kept trail with the prophecies the data hold now: a pair is kept by its number, which an update moves when the
- * studies gain or lose one. A pair that no longer joins its stop to the one before gives way to the one that does, or
- * to none (a jump).
+ * studies gain or lose one. A pair that no longer joins its stop to the one before gives way to the one that does; with
+ * none, it stays while it still ends at its stop (the one before may have been a longer passage then), or goes (a jump).
  * @param {Trail} t @param {any} g @returns {Trail}
  */
 function relinked(t, g) {
+  /** The pair's other end from a stop, or -1 when it does not end there. */
+  const far = (/** @type {Stop} */ s, /** @type {any} */ p) => (!p ? -1 : p.a === s.verse ? p.b : p.b === s.verse ? p.a : -1);
   const joins = (/** @type {Stop} */ s, /** @type {any} */ p) => {
-    const from = stopOf(t, s.parent), near = (/** @type {number} */ v) => !from || v >= from.verse && v <= endOf(from);
-    return !!p && (p.a === s.verse && near(p.b) || p.b === s.verse && near(p.a));
+    const from = stopOf(t, s.parent), v = far(s, p);
+    return v >= 0 && (!from || v >= from.verse && v <= endOf(from));
   };
   let same = true;
   const stops = t.stops.map((s) => {
-    if (!s.via || !s.via.prophecy || joins(s, g.prophecy[s.via.arc])) return s;
-    same = false;
+    const was = s.via && s.via.prophecy ? g.prophecy[s.via.arc] : null;
+    if (!s.via || !s.via.prophecy || joins(s, was)) return s;
     const arc = g.prophecy.findIndex((/** @type {any} */ p) => joins(s, p));
+    if (arc < 0 && far(s, was) >= 0) return s;
+    same = false;
     return Object.assign({}, s, { via: arc < 0 ? undefined : { arc, prophecy: true } });
   });
   return same ? t : Object.assign({}, t, { stops });
