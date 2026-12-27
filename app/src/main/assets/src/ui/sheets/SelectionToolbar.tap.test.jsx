@@ -49,6 +49,7 @@ function tap(/** @type {Element} */ el, { wait = 200, kind = 'touch', held = 0, 
     pointer(el, 'pointerup', kind, { primary });
     const s = /** @type {Selection} */ (window.getSelection()); s.removeAllRanges();
     el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1, clientX: 50, clientY: 50 }));
+    document.dispatchEvent(new Event('selectionchange'));   // jsdom's own comes by a timer that is not faked in the hook's fast run
   });
   act(() => { vi.advanceTimersByTime(wait); });
 }
