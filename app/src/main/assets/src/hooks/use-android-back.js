@@ -225,6 +225,13 @@ const BACK_BY_SCREEN = {
   'answers-group': 'answers', 'answers-media': 'answers', 'answers-saved': 'answers',
 };
 
+/** What an entry's Back puts back, by what its destination calls it. */
+const SOURCES = Object.entries({ bookId: 'sourceBookId', chapterNum: 'sourceChapterNum', letterId: 'sourceLetterId', studyId: 'sourceStudyId', studyChapterId: 'sourceStudyChapterId' });
+/** Does a live entry lead back to the page he is on (a link to a passage of that page)? Its Back moves no nav key, so nothing
+    takes the armed flag: the next Back found no entry and left the app. @param {any} e */
+const staysHere = (e) => !!e && !!e.destSnapshot && e.destSnapshot.screen === e.sourceScreen
+  && SOURCES.every(([at, from]) => e.destSnapshot[at] == null || e[from] === undefined || e.destSnapshot[at] === e[from]);
+
 export function useAndroidBack({
   screen, bookId, genreId, fromSearch, fromStudies, fromMatthewCh, studyId, fromWtlb, fromSurprise,
   fromSearchIndex = false, setFromSearchIndex = undefined,
@@ -322,6 +329,7 @@ export function useAndroidBack({
         if (fl.sourceJournalEntryId !== undefined) setJournalEntryId(fl.sourceJournalEntryId);
         reopenFrom(fl);
         setScreen(fl.sourceScreen);
+        if (staysHere(fl)) clearSuppressNextHistoryPush();
         return "true";
       }
       // Library / deep-link tap-throughs that land on a Bible or Matthew
@@ -338,7 +346,9 @@ export function useAndroidBack({
       // A plan day's last page (ui/components/PlanMode.jsx) leaves the plan the same way, and so do the two lists
       // the Matthew study's Further study opens (utils/study-links.js), and a list of letters opened by name in Search.
       if ((s === "bible-ch" || s === "matthew-ch" || s === "bible-study-index" || s === "studies-home" || s === "plan-end" || COL_BY_INDEX_SC.has(s)) && backActiveRef.current) {
+        const from = stack && stack[stack.length - 1];
         tapThroughBackRef.current();
+        if (staysHere(from)) clearSuppressNextHistoryPush();
         return "true";
       }
       // n230: the one-line branches are a table (BACK_BY_SCREEN, above the hook): screen -> the
