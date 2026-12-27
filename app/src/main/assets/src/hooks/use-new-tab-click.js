@@ -33,12 +33,13 @@ export const unlessAside = (arm) => /** @type {F} */ ((...args) => { if (!aside)
 /** The tab that what is opened now stands in: the new one while a click is sent on for it. @param {string} tab  the one on screen */
 export const tabItOpensIn = (tab) => aside || tab;
 
-/** What a click can open something with. A real link is the browser's own. */
-const CONTROL = 'button, [role="button"], [role="link"]';
+/** What a click can open something with. A real link is the browser's own; one without an address is the app's
+    (the source of an answer, a letter named in a letter). */
+const CONTROL = 'button, [role="button"], [role="link"], a[href="#"]';
 /** @param {Event} e @returns {Element | null} */
 const controlOf = (e) => {
   const at = /** @type {Element | null} */ (e.target instanceof Element ? e.target : null);
-  return at && !at.closest('a[href], [contenteditable="true"]') ? at.closest(CONTROL) : null;
+  return at && !at.closest('a[href]:not([href="#"]), [contenteditable="true"]') ? at.closest(CONTROL) : null;
 };
 
 /** What waits for the next page: the slots' own map (utils/nav-handoff.js). @returns {Map<string, any>} */
