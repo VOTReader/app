@@ -31,6 +31,10 @@ export const MERGE_RESULT_KEY = 'vot-merge-result';
 export const MERGE_UNDONE_KEY = 'vot-merge-undone';
 /** How long Undo stays on offer after a merge. */
 export const MERGE_UNDO_KEEP_MS = 24 * 3600 * 1000;
+/** How often, and how many times, an Undo on a full phone looks whether the room its photos left is there yet. */
+const ROOM_WAIT_MS = 500, ROOM_TRIES = 24;
+/** A write refused for want of room (Safari says no more than that the transaction was aborted). @param {any} e */
+const _noRoom = (e) => !!e && (e.name === 'QuotaExceededError' || e.name === 'AbortError' || e.code === 22);
 /** The meta record that holds the Liked Songs votes (song-votes-backup.js SONG_VOTES_META). */
 const VOTES_META = 'song-votes';
 
@@ -442,23 +446,36 @@ export async function dropMergeUndo() {
  * @returns {Promise<void>}
  */
 export async function applyMergeUndo(copy, env) {
-  // The added photos go first: on a phone they have filled, no other write is let in until they are gone.
-  // One that will not go does not hold up the rest; it fails the Undo at the end.
   const before = new Set(copy.mediaBefore);
+  const wrote = () => { if (env.onWrite) env.onWrite(); };   // after it: a refused write (a full disk) changed nothing
+  const library = async () => {
+    for (const name of copy.names) {
+      const v = copy.pre[name];
+      if (v === null || v === undefined) await env.idb.delete(name, 'v');
+      else await env.idb.put(name, 'v', v);
+      wrote();
+    }
+    if (copy.votes === null || copy.votes === undefined) await env.idb.delete('meta', VOTES_META);
+    else await env.idb.put('meta', VOTES_META, copy.votes);
+    wrote();
+  };
+  let gone = 0;
+  const photos = async () => { for (const id of await env.mediaStore.allIds()) if (!before.has(id)) { await env.mediaStore.delete(id); gone++; wrote(); } };
+  // The library first: an Undo cut short after it leaves photos nothing points at, never entries without their photos.
+  // Only on a phone those photos have filled do they go first, for no other write is let in until they are gone; and
+  // then the browser gives their room back late, so the library is tried again for a while.
+  // A photo that will not go does not hold up the library; it fails the Undo at the end.
   /** @type {any} */ let stuck = null;
-  try {
-    for (const id of await env.mediaStore.allIds()) if (!before.has(id)) { await env.mediaStore.delete(id); if (env.onWrite) env.onWrite(); }
-  } catch (e) { stuck = e; }
-  for (const name of copy.names) {
-    const v = copy.pre[name];
-    if (v === null || v === undefined) await env.idb.delete(name, 'v');
-    else await env.idb.put(name, 'v', v);
-    if (env.onWrite) env.onWrite();   // after it: a refused write (a full disk) changed nothing
+  try { await library(); } catch (full) {
+    if (!_noRoom(full)) throw full;
+    try { await photos(); } catch (e) { stuck = e; }
+    if (!gone) throw full;
+    for (let tries = ROOM_TRIES; ; tries--) {
+      try { await library(); break; } catch (e) { if (tries <= 1) throw e; await new Promise((r) => { setTimeout(r, ROOM_WAIT_MS); }); }
+    }
   }
-  if (copy.votes === null || copy.votes === undefined) await env.idb.delete('meta', VOTES_META);
-  else await env.idb.put('meta', VOTES_META, copy.votes);
-  if (env.onWrite) env.onWrite();
   if (stuck) throw stuck;
+  await photos();
   if (copy.ls && typeof copy.ls === 'object') writeLsKeys(copy.ls);
 }
 
