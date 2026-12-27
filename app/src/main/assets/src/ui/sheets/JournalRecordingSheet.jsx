@@ -192,9 +192,9 @@ export function JournalRecordingSheet({ onSave, onClose, draftFor, returnFocus }
   var retryFetchRef = useRef(null);
   // The record of a finished take that could not be saved (no room): only this sheet holds it.
   var unsavedRef = useRef(/** @type {any} */ (null));
-  // id-datasafe 123: a mic denial offers Try again, which asks for the mic again (a new attempt
-  // of the session effect below); the message names where Android keeps the switch.
-  var micDeniedRef = useRef(false);
+  // id-datasafe 123: a microphone that was refused, gave no answer or did not start offers Try again, which asks for it
+  // again (a new attempt of the session effect below); a refusal's message names where Android keeps the switch.
+  var askAgainRef = useRef(false);
   // lw-data-13: the take so far, written down while it records (utils/memo-draft.js); null when none runs.
   var draftRef = useRef(null);
   var _attempt = useState(0);
@@ -614,7 +614,7 @@ export function JournalRecordingSheet({ onSave, onClose, draftFor, returnFocus }
                 ? _micDeniedText()
                 : 'Couldn’t start recording. Try again.'
         );
-        micDeniedRef.current = res === 'error:permission' || res === 'error:no-stream';
+        askAgainRef.current = res !== 'error:unsupported-codec';
         setStage('error');
         return;
       }
@@ -652,7 +652,7 @@ export function JournalRecordingSheet({ onSave, onClose, draftFor, returnFocus }
         startCapture();
       } else {
         setError(_micDeniedText());
-        micDeniedRef.current = true;
+        askAgainRef.current = true;
         setStage('error');
       }
     };
@@ -664,6 +664,7 @@ export function JournalRecordingSheet({ onSave, onClose, draftFor, returnFocus }
       permDecided = true;
       try { delete window.__onMicPermissionResult; } catch (_e) { window.__onMicPermissionResult = undefined; }
       setError('No answer about the microphone. Try again, and tap Allow if you are asked.');
+      askAgainRef.current = true;
       setStage('error');
     }, 20000);
 
@@ -673,6 +674,7 @@ export function JournalRecordingSheet({ onSave, onClose, draftFor, returnFocus }
       permDecided = true;
       if (permTimer) { clearTimeout(permTimer); permTimer = 0; }
       setError('Couldn’t ask for the microphone. Try again.');
+      askAgainRef.current = true;
       setStage('error');
     }
 
@@ -1004,13 +1006,13 @@ export function JournalRecordingSheet({ onSave, onClose, draftFor, returnFocus }
           {confirmingDiscard ? discardStrip : (
           <div className="jrn-rec-actions">
             <button type="button" className="ui-btn jrn-rec-cancel" onClick={requestDiscard}>Close</button>
-            {micDeniedRef.current && (
+            {askAgainRef.current && (
               <button
                 className="ui-btn is-primary jrn-rec-confirm-btn"
-                onClick={function() { micDeniedRef.current = false; setError(''); setStage('requesting'); setAttempt(function(n) { return n + 1; }); }}
+                onClick={function() { askAgainRef.current = false; setError(''); setStage('requesting'); setAttempt(function(n) { return n + 1; }); }}
               >Try again</button>
             )}
-            {!micDeniedRef.current && retryFetchRef.current && (
+            {!askAgainRef.current && retryFetchRef.current && (
               <button
                 className="ui-btn is-primary jrn-rec-confirm-btn"
                 onClick={function() { setError(''); setStage('retrieving'); retryFetchRef.current(); }}
