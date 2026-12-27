@@ -31,7 +31,7 @@ import { bookTitle, bookAt, chapterCount, runName } from '../data/plan-catalog.j
 import { listOf } from '../data/plan-builder.js';
 import { placeOfKey, placeName } from './reading-order.js';
 import { chapterName } from './chapter-name.js';
-import { MONTHS } from './dates.js';
+import { MONTHS } from './day-words.js';
 
 /** @typedef {import('../data/plan-engine.js').PlanRun} PlanRun */
 /** @typedef {import('../data/plan-engine.js').PlanItem} PlanItem */

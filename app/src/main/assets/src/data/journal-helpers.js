@@ -37,6 +37,7 @@ import { NoteStore } from '../stores/note-store.js';
 import { NotebookStore } from '../stores/notebook-store.js';
 import { NOT_IN_A_NOTEBOOK } from './notebook-label.js';
 import { chapterName, psalmName } from '../utils/chapter-name.js';
+import { MONTHS, dateWords } from '../utils/day-words.js';
 import { blockPlainText } from '../stores/journal-mark-rekey.js';
 
 export var JournalHelpers = (function() {
@@ -418,7 +419,7 @@ export var JournalHelpers = (function() {
     if (!entry) return '';
     var parts = [];
     var title = plainInline(entry.title);
-    var when = longDate(entry.created || entry.updated);
+    var when = dateWords(entry.created || entry.updated);
     if (title) parts.push(title + (when ? '\n' + when : ''));
     else if (when) parts.push(when);
     var blocks = entry.blocks || [];
@@ -574,17 +575,8 @@ export var JournalHelpers = (function() {
   function shortDate(ts) {
     if (!ts) return '';
     var d = new Date(ts);
-    var months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
     // an earlier year is named, or it reads as this spring (relativeDate's own rule)
-    return months[d.getMonth()] + ' ' + d.getDate() + (d.getFullYear() === new Date().getFullYear() ? '' : ', ' + d.getFullYear());
-  }
-
-  /* Long date — for the viewer/editor header (e.g. "May 14, 2026"). */
-  function longDate(ts) {
-    if (!ts) return '';
-    var d = new Date(ts);
-    var months = ['January','February','March','April','May','June','July','August','September','October','November','December'];
-    return months[d.getMonth()] + ' ' + d.getDate() + ', ' + d.getFullYear();
+    return MONTHS[d.getMonth()].slice(0, 3) + ' ' + d.getDate() + (d.getFullYear() === new Date().getFullYear() ? '' : ', ' + d.getFullYear());
   }
 
   /* Concise 12-hour time, e.g. "4:53 PM" / "11:08 AM" — shown subtly next to
@@ -677,7 +669,7 @@ export var JournalHelpers = (function() {
     entryDisplayTitle: entryDisplayTitle,
     shortDate: shortDate,
     shortTime: shortTime,
-    longDate: longDate,
+    longDate: dateWords,   // the viewer's and the editor's header
     entryAsText: entryAsText,
     // Journal-to-journal block embed helpers
     getBlockFromEntry: getBlockFromEntry,
