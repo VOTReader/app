@@ -41,6 +41,13 @@ export function useDocumentTitle({ activeTab }) {
   } catch (_e) { /* describeTab reads lazy corpus globals; fall back to app name */ }
 
   // Effect keyed on the resolved string, so it only writes when the title
-  // actually changes (not on every render).
-  React.useEffect(() => { document.title = title; }, [title]);
+  // actually changes (not on every render), and after a Back that moved no page (it closed a sheet): the browser stands on
+  // the entry of the page before then, and shows that one's name. The same words again it would not take.
+  React.useEffect(() => {
+    let timer = 0;
+    const again = () => { timer = setTimeout(() => { document.title = ''; document.title = title; }, 100); };
+    document.title = title;
+    window.addEventListener('popstate', again);
+    return () => { clearTimeout(timer); window.removeEventListener('popstate', again); };
+  }, [title]);
 }
