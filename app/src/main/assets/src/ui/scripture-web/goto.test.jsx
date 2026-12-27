@@ -643,16 +643,18 @@ describe('the keys\' halves (G2): Enter or Space, and [ ]', () => {
     act(() => { near.get().goTo.selectCentre(); });
     expect(near.get().sel.detail, 'feet at 300: threads 1 and 2; 1 is the stronger').toMatchObject({ kind: 'arc', index: 1 });
   });
-  it('selectCentre chooses among what the filters keep: never a thread they hide, a prophecy where those are what is left', () => {
-    const choose = (/** @type {any} */ filters) => {
-      const web = Object.assign(graph(), { prophecy: [{ a: 280, b: 9000 }] });
+  it('selectCentre chooses among what the filters keep: never a thread they hide, a prophecy as any other line', () => {
+    const choose = (/** @type {any} */ filters, a = 280) => {
+      const web = Object.assign(graph(), { prophecy: [{ a, b: 9000 }] });
       setFilterMasks(web, filterMasks(web, { ...NO_FILTERS, ...filters }, prophecySet(web)));
       const { get } = mountWeb({ cam: { x: 300, ppv: 8 }, web });
       act(() => { get().goTo.selectCentre(); });
       return get().sel.detail;
     };
     expect(choose({}), 'nothing filtered: the strongest at 300').toMatchObject({ kind: 'arc', index: 1 });
-    expect(choose({ distance: 'far' }), 'the threads at 300 are near ones').toBeNull();
+    expect(choose({}, 300), 'a prophecy at 300 is the stronger').toMatchObject({ kind: 'arc', index: -1, prophecyIndex: 0, from: 300 });
+    expect(choose({ distance: 'far' }), 'the threads at 300 are near ones, the prophecy is far').toMatchObject({ prophecyIndex: 0, from: 280 });
+    expect(choose({ distance: 'far' }, 8000), 'nothing left in view').toBeNull();
     expect(choose({ prophecy: true })).toMatchObject({ kind: 'arc', prophecy: true, prophecyIndex: 0, from: 280, to: 9000 });
   });
   it('[ and ] step through the threads at the chosen verse, strongest first, round and round', () => {
