@@ -190,7 +190,7 @@ const idField = (r) => String((r && r.id) || '');
 /** A bookmark's place, with the words it carries. @param {any} b */
 const bookmarkTwin = (b) => (b && b.hlKey ? String(b.hlKey) + '|' + String(b.thought || '') : '');
 /** @param {any} e */
-const end = (e) => { const o = obj(e); return [o.type, o.key, o.start, o.end].map((x) => (x == null ? '' : String(x))).join('|'); };
+const end = (e) => { const o = obj(e); return [o.type, o.key, o.start, o.end, o.verseEnd].map((x) => (x == null ? '' : String(x))).join('|'); };
 /** @param {any} l */
 const linkTwin = (l) => (l && l.source && l.target ? end(l.source) + '>' + end(l.target) : '');
 

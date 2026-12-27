@@ -239,6 +239,13 @@ describe('mergeBackup: the laws (generated libraries)', () => {
     expect(res.counts.twins).toBe(2);
   });
 
+  it('a link to one verse and one from the same words to several, from that verse on, are two', () => {
+    const link = (/** @type {string} */ id, /** @type {any} */ over) => ({ id, created: T0, source: { type: 'letter', key: 'letter:x:1', start: 0, end: 4 },
+      target: { type: 'bible', key: 'bible:john:3:16', verse: 16, ...over } });
+    const phone = { 'vot-links': [link('l1', {})] }, file = { 'vot-links': [link('l2', { verseEnd: 18 }), link('l3', {})] };
+    expect(mergeBackup(phone, file).stores['vot-links'].map((/** @type {any} */ l) => l.id)).toEqual(['l1', 'l2']);
+  });
+
   it('plan ticks and read marks only ever grow; a plan both sides run is one, with the ticks of both', () => {
     for (const seed of SEEDS) {
       const r = rng(seed);
