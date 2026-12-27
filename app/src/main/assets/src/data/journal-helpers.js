@@ -188,26 +188,32 @@ export var JournalHelpers = (function() {
     return '';
   }
 
-  /* Everything typed into an entry, lowercased, for the hub's search (W36):
-     title, every prose and excerpt block (marks stripped as in previewText),
-     quote cites, photo/recording captions, verse refs and tags. One line per
-     part, so a query never matches across two blocks. The hub used to search
-     previewText(e, 400), the first prose block only. */
+  /* What a search looks through in an entry, its title aside, each part with where it stands: the words he wrote, a
+     passage or a card he put in, a caption, a tag (marks drawn away as in previewText). */
+  var EXCERPT_TYPES = { 'journal-excerpt': 1, 'verse-block': 1, 'letter-card': 1 };
+  function searchParts(entry) {
+    var parts = [];
+    function part(t, where) { if (t) parts.push({ t: plainInline(t), where: where }); }
+    (entry.blocks || []).forEach(function(b) {
+      if (!b) return;
+      var where = EXCERPT_TYPES[b.type] ? 'excerpt' : '';
+      var card = b.type === 'letter-card' ? resolveLetterCard(b.volKey, b.letterId) : b.type === 'chapter-card' ? resolveChapterCard(b.bookId, b.chapter) : null;
+      part(card && card.title, '');
+      part(b.text || b.excerpt, where);
+      part(b.cite, where);
+      part(b.caption, 'caption');
+      part(b.type === 'verse-block' && b.ref, where);
+    });
+    part((entry.tags || []).join(' '), 'tag');
+    return parts;
+  }
+
+  /* All of it with the title, lowercased, for the hub's search (W36). One line per part, so a query never matches
+     across two blocks. The hub used to search previewText(e, 400), the first prose block only. */
   function searchText(entry) {
     if (!entry) return '';
-    var parts = [plainInline(entry.title)];
-    var blocks = entry.blocks || [];
-    for (var i = 0; i < blocks.length; i++) {
-      var b = blocks[i];
-      if (!b) continue;
-      if (typeof b.text === 'string') parts.push(plainInline(b.text));
-      if (typeof b.cite === 'string') parts.push(plainInline(b.cite));
-      if (typeof b.caption === 'string') parts.push(plainInline(b.caption));
-      if (b.type === 'verse-block' && typeof b.ref === 'string') parts.push(plainInline(b.ref));
-    }
-    if (entry.tags && entry.tags.length) parts.push(plainInline(entry.tags.join(' ')));
     // accents off (i18n-text-n4): the hub folds its query the same way
-    return foldLower(parts.join('\n'));
+    return foldLower([entry.title, plainInline(entry.title)].concat(searchParts(entry).map(function(p) { return p.t; })).join('\n'));
   }
 
   /* id-datasafe 121: the text around a search hit, for the hub's cards. `q` is the
@@ -215,22 +221,10 @@ export var JournalHelpers = (function() {
      looks, title aside (the card shows the title anyway). Returns
      { before, hit, after, where } (where: '' | 'excerpt' | 'caption' | 'tag'), or null
      when only the title matches. About `span` characters, cut at word edges. */
-  var EXCERPT_TYPES = { 'journal-excerpt': 1, 'verse-block': 1, 'letter-card': 1 };
   function searchSnippet(entry, q, span) {
     if (!entry || !q) return null;
     span = span || 120;
-    var parts = [];
-    var blocks = entry.blocks || [];
-    for (var i = 0; i < blocks.length; i++) {
-      var b = blocks[i];
-      if (!b) continue;
-      var where = EXCERPT_TYPES[b.type] ? 'excerpt' : '';
-      if (typeof b.text === 'string') parts.push({ t: plainInline(b.text), where: where });
-      if (typeof b.cite === 'string') parts.push({ t: plainInline(b.cite), where: where });
-      if (typeof b.caption === 'string') parts.push({ t: plainInline(b.caption), where: 'caption' });
-      if (b.type === 'verse-block' && typeof b.ref === 'string') parts.push({ t: plainInline(b.ref), where: 'excerpt' });
-    }
-    if (entry.tags && entry.tags.length) parts.push({ t: plainInline(entry.tags.join(' ')), where: 'tag' });
+    var parts = searchParts(entry);
     for (var j = 0; j < parts.length; j++) {
       var text = parts[j].t;
       var at = foldLower(text).indexOf(foldLower(q));
