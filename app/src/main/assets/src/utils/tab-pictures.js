@@ -46,7 +46,8 @@ export function subscribePictures(f) { subs.add(f); return () => { subs.delete(f
 export const picturesVersion = () => version;
 
 /** What the reader has set that changes how a page is laid out. @param {any} s settings */
-export const lookOf = (s) => [s.fontStyle, s.fontScale, s.translation + (s.bibleBefore || ''), s.arrowLayout, s.searchEnabled !== false, s.historyEnabled !== false, s.showBookmarkNav !== false].join('|');
+export const lookOf = (s) => [s.fontStyle, s.fontScale, s.translation + (s.bibleBefore || ''), s.arrowLayout, s.searchEnabled !== false, s.historyEnabled !== false, s.showBookmarkNav !== false,
+  s.showChapterTitle, s.showSectionHeadings, s.restoredNames, s.poemLines, s.showInlineEchoes, s.showLetterSongs].join('|');
 
 /** The tab's picture of the page it is on, or null. @param {any} tab */
 export function pictureOf(tab) {
