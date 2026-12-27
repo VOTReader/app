@@ -32,7 +32,7 @@ function app() {
     });
     useTour({
       goHome: () => put('screen')('home'), goScripturesHome: () => put('screen')('scriptures-home'),
-      goJournalHub: () => put('screen')('journal-home'), goSettings: () => put('screen')('settings'),
+      goJournalHub: () => put('screen')('journal-home'),
       setScreen: put('screen'), setLetterId: put('letterId'), pushFromLetter: way.pushFromLetter,
       tabState: { tabs: [tab], activeTabIdx: 0, setTabs: (/** @type {any[]} */ ts) => setTab(ts[0]), setActiveTabIdx: nothing,
         updateActiveTab: (/** @type {any} */ fn) => setTab((/** @type {any} */ t) => ({ ...t, ...fn(t) })) },
