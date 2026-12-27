@@ -27,6 +27,7 @@ import {
 } from './answers-shelves.js';
 import { MONTHS } from './dates.js';
 import { ANSWERS_FD_INDEX_ID, ANSWERS_OTHER_LABEL, answersSiteShelves, answersSiteShelfOf, answersSiteOrder, answersSiteNav } from './answers-site.js';
+import { sourceCloses } from './answers-contents.js';
 
 export const NBSP = '\u00a0';
 /** The separator between the parts of a sub line, bound to the word before it (A29). */
@@ -559,9 +560,9 @@ export function answersSearchSub(entries, g) {
 
 /**
  * The source line under a hit: "“Pentecost” · Volume 6 · 3/29/06", a category's name on a page of
- * prose, or the passage's own closing line ("From: Poured Out").
+ * prose, or the passage's own closing line ("From: Poured Out"); '' for words between two passages, which are no letter's.
  * @param {any} entry
- * @param {{ src: number, date: string, sec: string } | null} first
+ * @param {{ index?: number, src: number, date: string, sec: string } | null} first
  * @param {(t: string) => string} plain
  */
 export function answersHitSource(entry, first, plain) {
@@ -569,6 +570,7 @@ export function answersHitSource(entry, first, plain) {
   if (first.sec) return first.sec;
   const p = first.src >= 0 && entry && entry.paragraphs ? entry.paragraphs[first.src] : null;
   if (!p) return first.date || '';
+  if (/** @type {number} */ (first.index) >= 0 && !sourceCloses(entry.paragraphs, /** @type {number} */ (first.index), first.src)) return '';
   const sp = answersSourceNamed(p);
   return (sp ? [sp.title, sp.collection, first.date] : [plain(p.text), first.date]).filter(Boolean).join(SEP);
 }
