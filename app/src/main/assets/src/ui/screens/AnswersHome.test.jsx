@@ -506,6 +506,21 @@ describe('AnswersHome — search (f06)', () => {
     fireEvent.click(screen.getByText('Clear'));
     expect(localStorage.getItem('vot-answers-recent')).toBeNull();
   });
+
+  it('×, Clear and a recent search keep the keyboard up without calling the finger off: Safari then sends no click', () => {
+    localStorage.setItem('vot-answers-recent', JSON.stringify(['sabbath']));
+    render(<AnswersHome {...base} />);
+    fireEvent.focus(field());
+    const held = (/** @type {Element} */ el) => {
+      expect(fireEvent.pointerDown(el)).toBe(true);
+      expect(fireEvent.mouseDown(el)).toBe(false);
+    };
+    held(screen.getByText('Clear'));
+    held(document.querySelector('.ans-recent .ans-row'));
+    fireEvent.click(document.querySelector('.ans-recent .ans-row'));
+    expect(field().value).toBe('sabbath');
+    held(screen.getByRole('button', { name: 'Clear search' }));
+  });
 });
 
 describe('AnswersHome — opened from the Or ask row of Search (PL-SEARCH 2)', () => {
