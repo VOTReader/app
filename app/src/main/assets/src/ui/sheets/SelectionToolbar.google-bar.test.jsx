@@ -208,3 +208,38 @@ describe('the bar kept away', () => {
     expect(col().hasAttribute('inputmode')).toBe(false);
   });
 });
+
+/* Firefox on Android (162): it sends contextmenu first and chooses the held word after it. The page chose the word itself and
+   cancelled the event, so the words stood without handles, 5 holds of 5. */
+describe('Firefox on Android chooses the held word itself, with its handles', () => {
+  beforeEach(() => {
+    delete /** @type {any} */ (navigator).userAgentData;
+    vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (Android 16; Mobile; rv:162.0) Gecko/162.0 Firefox/162.0');
+  });
+  afterEach(() => { vi.restoreAllMocks(); });
+  const menu = (/** @type {Element} */ on) => { const e = new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 5, clientY: 5 }); act(() => { on.dispatchEvent(e); }); return e; };
+
+  it('its event is left alone, the lift raises the sheet, and the focus stays, or the handles would go with it', async () => {
+    render(<Reader />);
+    finger(verse(1));
+    expect(menu(verse(1)).defaultPrevented).toBe(false);
+    expect(String(sel()), 'nothing chosen by the page').toBe('');
+    const t = /** @type {Text} */ (verse(1).firstChild);
+    act(() => { sel().setBaseAndExtent(t, 0, t, 5); });
+    changed();
+    finger(verse(1), 'pointerup');
+    await wait(400);
+    expect(toolbar()).not.toBeNull();
+    expect(document.activeElement).toBe(document.body);
+    expect(String(sel())).toBe('There');
+  });
+
+  it('a mouse’s right-click is the page’s, as ever', () => {
+    render(<Reader />);
+    finger(verse(1), 'pointerdown', 'mouse');
+    const t = /** @type {Text} */ (verse(1).firstChild);
+    act(() => { sel().setBaseAndExtent(t, 0, t, 5); });
+    expect(menu(verse(1)).defaultPrevented).toBe(true);
+    expect(toolbar()).not.toBeNull();
+  });
+});

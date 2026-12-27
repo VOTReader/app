@@ -288,6 +288,8 @@ The browser draws the handles and moves the end; this file keeps the end in the 
 | over the top bar | the end goes to the top line that shows | the column reaches up under the bar for as long (`reach`, `--sel-under`), so there are words under the finger | the end goes to the top line that shows |
 | the browser's own scroll | undone | undone if it is a leap | undone, and read: its size says where the finger is (`fingerFrom`), its silence that it has lifted |
 
+Firefox on Android is in no column: its handles are a part of the page to it, and it finds the words and scrolls by itself. The controller only marks the drag and ends it `NO_MENU_LEASE_MS` after the end last moved (no lift is told). It sends `contextmenu` BEFORE it chooses the held word: cancelled, it chooses none, and words the page chooses, or a focus that moves, cost the handles. So the toolbar leaves that event alone there, and the sheet leaves the focus (162, 2026-12-27).
+
 Two traps, both Safari's: a point on an absolutely placed pseudo-element of an INLINE box counts as a point of the whole paragraph, so a mark in the running text has its tap area in a child element (`.fn-tap`), never in `::after`; and a caret at the end of a wrapped line has no box (`caretBox` takes the letter beside it).
 
 `npm run e2e:select` drags a handle as an iPhone does (`tools/select-driver.mjs`), in Chrome or, with `SELECT_WEBKIT`, in Safari's engine.

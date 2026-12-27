@@ -684,6 +684,40 @@ describe('Google’s Chrome on Android, which may widen the held word itself', (
   });
 });
 
+/* Firefox on Android (162, on an emulator, 2026-12-27): its handles are a part of the page to it, so it finds the words under
+   the finger and scrolls by itself. With the page's own help the choice ran five lines ahead of the finger, and the sheet was
+   away for LEASE_MS after every drag: it sends a contextmenu for a hold, and nothing at all for a lift. */
+describe('Firefox on Android drags its own handles', () => {
+  beforeEach(() => {
+    stop();
+    vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (Android 16; Mobile; rv:162.0) Gecko/162.0 Firefox/162.0');
+    stop = startSelectionDrag({ now: () => clock, frame: (cb) => { frameId += 1; frames.set(frameId, cb); return frameId; }, cancelFrame: (id) => { frames.delete(id); } });
+    longPress(10);
+  });
+  afterEach(() => { vi.restoreAllMocks(); });
+
+  it('the drag is known at the first step, and the page stands still at the edge too', () => {
+    const { marginTop } = col.style;
+    browserMovesEnd(textOn(lineAt(BAR_TOP - 10)), 4);
+    expect(selectionDragging()).toBe(true);
+    expect(runFrames(30).every((d) => d === 0)).toBe(true);
+    expect(col.style.paddingTop, 'and does not reach up under the bar').toBe('');
+    expect(col.style.marginTop).toBe(marginTop);
+  });
+
+  it(`it is over ${NO_MENU_LEASE_MS} ms after the end last moved, and the end stays where Firefox put it`, () => {
+    browserMovesEnd(textOn(14), 4);
+    vi.advanceTimersByTime(NO_MENU_LEASE_MS - 50);
+    browserMovesEnd(textOn(15), 4);
+    vi.advanceTimersByTime(NO_MENU_LEASE_MS - 50);
+    expect(selectionDragging()).toBe(true);
+    vi.advanceTimersByTime(100);
+    expect(selectionDragging()).toBe(false);
+    expect([sel.focusNode, sel.focusOffset]).toEqual([textOn(15), 4]);
+    expect(sel.sets, 'a choice of the page’s own would cost both handles').toBe(0);
+  });
+});
+
 describe('a browser that sends no contextmenu for a touch', () => {
   /** A press that selects a word and slides on to a later line, with no contextmenu anywhere. */
   function pressAndSlide() {

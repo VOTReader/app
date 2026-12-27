@@ -19,7 +19,7 @@ import { sharedText, canSwapLink, canCite, ownChoice } from '../../utils/share-e
 import { readingBlocksIn, readingRange } from '../../utils/reading-range.js';
 import { listenFromTarget, startListenFrom } from '../../utils/listen-from.js';
 // A dragged selection stays in the reading column and scrolls it gently at the edges (rs1); the bottom dock's top.
-import { startSelectionDrag, selectionDragging, columnShifted, chosenByPage, liveColumnOf, readingEdges, caretAt, appleTouch } from './selection-drag.js';
+import { startSelectionDrag, selectionDragging, columnShifted, chosenByPage, liveColumnOf, readingEdges, caretAt, appleTouch, firefoxTouch } from './selection-drag.js';
 import { chosenWords, hasWordChar, nearestWordRange } from './selection-word.js';
 import { SheetGrab } from '../components/SheetHandle.jsx';
 import { UiIcon } from '../components/UiIcon.jsx';
@@ -494,7 +494,7 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
   // mouse's and Shift+arrows' selections leave focus where it is, and so does a finger's on an iPhone: there the words and
   // their handles are Safari's own, and it lets go of them with the focus (focusKeepingWords chooses them again, for the steps).
   const handRef = React.useRef('');                                                      // the last pointer's type
-  const takeFocusRef = React.useRef(/** @type {'' | 'sheet' | 'steps'} */ (''));
+  const takeFocusRef = React.useRef(/** @type {'' | 'sheet' | 'steps' | 'none'} */ (''));
   const raiseRef = React.useRef(/** @type {(() => void) | null} */ (null));               // computeAndShow, below
   const [said, setSaid] = React.useState(/** @type {'' | 'words' | 'row'} */ (''));       // a step was taken: say what is chosen now ('row': and keep the steps drawn)
   React.useEffect(() => {
@@ -502,7 +502,7 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
     takeFocusRef.current = '';
     const el = /** @type {HTMLElement | null} */ (toolbarRef.current);
     if (!visible) { setSaid(''); return; }
-    if (!how || !el || (how === 'sheet' && (appleTouch(window) || keptAway()))) return;
+    if (!how || how === 'none' || !el || (how === 'sheet' && (appleTouch(window) || keptAway()))) return;
     const to = /** @type {HTMLElement} */ ((how === 'steps' && el.querySelector('.sel-steps [data-step="next"]:not([aria-disabled])')) || el);
     focusKeepingWords(to);
   }, [visible]);
@@ -1264,6 +1264,9 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
     // long-press with nothing selected (collapsed selection), or a selection
     // outside reading text, is left alone — no toolbar, native menu intact.
     const onContextMenu = (e) => {
+      // Firefox on Android sends this before it chooses the held word. Cancelled, it chooses none, and the page's own choice has no
+      // handles; it lets go of them with the focus, too. So it is left alone: the lift raises the sheet, which leaves the focus.
+      if (firefoxTouch() && handRef.current !== 'mouse') { takeFocusRef.current = 'none'; return; }
       const had = window.getSelection(), none = !had || had.isCollapsed;
       const held = !none && handRef.current !== 'mouse' && hasWordChar(String(had));   // words Chrome chose for a finger
       if (handRef.current === 'touch' && none) holdBetweenLines(e.target, e.clientX, e.clientY);
