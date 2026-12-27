@@ -1007,3 +1007,13 @@ describe('app.css — "Link to..." in a low window', () => {
     expect(bare).toMatch(/\.navpick-find\[hidden\] \{ display: none; \}/);
   });
 });
+
+/* The words of a letter to link to ran over the whole of a desktop's window, 130 letters to a line. */
+it('app.css — the screen to choose words or a verse on keeps to the reading column in a window with room', () => {
+  const bare = CSS.replace(/\/\*[\s\S]*?\*\//g, '');
+  const at = bare.indexOf('.picker-screen { --side:');
+  expect(bare.slice(bare.lastIndexOf('@media', at), at).trim()).toBe('@media (min-width: 768px) and (min-height: 500px) {');
+  expect(bare.slice(at, bare.indexOf('}', at))).toMatch(/--col-max[\s\S]*--gutter: max\(20px, var\(--side\)\)/);
+  for (const row of ['.picker-breadcrumb {', '.ui-field.picker-find-bar {', '.picker-body-letter {']) expect(ruleBlock(CSS, row), row).toContain('var(--gutter)');
+  for (const row of ['.picker-footer {', '.picker-header.rd-vpick-bar {']) expect(ruleBlock(CSS, row), row).toContain('var(--side, 0px)');
+});
