@@ -38,6 +38,13 @@ function pointerEvent(type, opts) {
   });
 }
 
+/** The same, `ms` by the finger's own clock (the event's timeStamp, which the browser stamps when the finger moved). */
+function at(ms, type, opts) {
+  const e = pointerEvent(type, opts);
+  Object.defineProperty(e, 'timeStamp', { value: ms });
+  return e;
+}
+
 /** Wires attachWebGestures onto `el` with a real, zoomed-in camera (fit-to-
  * width leaves no room to pan, so panning tests need to be zoomed past it). */
 function attach(el, extra = {}) {
@@ -407,16 +414,62 @@ describe('a double-tap is two taps close together, and it takes back its first t
     const { root } = makeDom();
     root.setPointerCapture = vi.fn();
     const { handlers } = attach(root);
-    const now = vi.spyOn(Date, 'now');
-    now.mockReturnValue(1000);
-    root.dispatchEvent(pointerEvent('pointerdown', { clientX: 300, clientY: 200 }));
-    root.dispatchEvent(pointerEvent('pointerup', { clientX: 300, clientY: 200 }));
-    now.mockReturnValue(1400);
-    root.dispatchEvent(pointerEvent('pointerdown', { clientX: 300, clientY: 200 }));
-    root.dispatchEvent(pointerEvent('pointerup', { clientX: 300, clientY: 200 }));
-    now.mockRestore();
+    root.dispatchEvent(at(960, 'pointerdown', { clientX: 300, clientY: 200 }));
+    root.dispatchEvent(at(1000, 'pointerup', { clientX: 300, clientY: 200 }));
+    root.dispatchEvent(at(1260, 'pointerdown', { clientX: 300, clientY: 200 }));
+    root.dispatchEvent(at(1400, 'pointerup', { clientX: 300, clientY: 200 }));
     expect(handlers.tap).toHaveBeenCalledTimes(2);
     expect(handlers.doubleTap).not.toHaveBeenCalled();
+  });
+
+  /* The first tap opens a card, and a slow phone is busy with it for longer than a double may take: by the page's clock
+     the second tap came too late, and it opened another card where the reader zoomed. */
+  it('the finger\'s own clock decides: a double the page gets to late is a double', () => {
+    const { root } = makeDom();
+    root.setPointerCapture = vi.fn();
+    const { handlers } = attach(root);
+    const now = vi.spyOn(Date, 'now');
+    now.mockReturnValue(1000);
+    root.dispatchEvent(at(960, 'pointerdown', { clientX: 300, clientY: 200 }));
+    root.dispatchEvent(at(1000, 'pointerup', { clientX: 300, clientY: 200 }));
+    now.mockReturnValue(1900);
+    root.dispatchEvent(at(1130, 'pointerdown', { clientX: 300, clientY: 200 }));
+    root.dispatchEvent(at(1165, 'pointerup', { clientX: 300, clientY: 200 }));
+    now.mockRestore();
+    expect(handlers.doubleTap).toHaveBeenCalledTimes(1);
+    expect(handlers.tap).toHaveBeenCalledTimes(1);
+  });
+
+  /* On a phone the card opens over the right part of the web, so the second tap came down on it: nothing zoomed, and
+     whatever stood there was pressed ("Go to this verse", on a card the reader had not seen yet). */
+  it('the card its first tap opened under the finger is not pressed by its second: the web zooms, the card is taken back', () => {
+    const { root, listBtn } = makeDom();
+    root.setPointerCapture = vi.fn();
+    const undo = vi.fn();
+    const { handlers } = attach(root);
+    /** @type {any} */ (handlers).snapshot = () => undo;
+    root.dispatchEvent(at(960, 'pointerdown', { clientX: 700, clientY: 200 }));
+    root.dispatchEvent(at(1000, 'pointerup', { clientX: 700, clientY: 200 }));
+    listBtn.dispatchEvent(at(1130, 'pointerdown', { clientX: 706, clientY: 204 }));
+    listBtn.dispatchEvent(at(1165, 'pointerup', { clientX: 706, clientY: 204 }));
+    expect(undo).toHaveBeenCalledTimes(1);
+    expect(handlers.doubleTap).toHaveBeenCalledTimes(1);
+    expect(handlers.doubleTap).toHaveBeenCalledWith(706, 204);
+    expect(handlers.tap).toHaveBeenCalledTimes(1);
+  });
+
+  it('a press on the card a moment later, or elsewhere on it, is the card\'s own', () => {
+    const { root, listBtn } = makeDom();
+    root.setPointerCapture = vi.fn();
+    const { handlers } = attach(root);
+    root.dispatchEvent(at(960, 'pointerdown', { clientX: 700, clientY: 200 }));
+    root.dispatchEvent(at(1000, 'pointerup', { clientX: 700, clientY: 200 }));
+    listBtn.dispatchEvent(at(1130, 'pointerdown', { clientX: 760, clientY: 200 }));
+    listBtn.dispatchEvent(at(1165, 'pointerup', { clientX: 760, clientY: 200 }));
+    listBtn.dispatchEvent(at(1310, 'pointerdown', { clientX: 700, clientY: 200 }));
+    listBtn.dispatchEvent(at(1340, 'pointerup', { clientX: 700, clientY: 200 }));
+    expect(handlers.doubleTap).not.toHaveBeenCalled();
+    expect(handlers.tap).toHaveBeenCalledTimes(1);
   });
 });
 

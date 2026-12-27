@@ -178,13 +178,14 @@ export const NEAR_WITHIN = 8;
  *   (use-personal-web.js, optional): the chosen link found again after a rebuild; settledAt (the navigation stream, A6:
  *   use-web-camera.js's chapter at rest), which Nearby's list re-derives on; roomFor (optional,
  *   use-web-camera.js): the view once the panel a choice opens has its room, so what the
- *   choice will show is known before it has; masks (web-filters.jsx, null with nothing filtered):
+ *   choice will show is known before it has; holdView (optional, use-web-camera.js hold): the web as
+ *   it stands, to put back; masks (web-filters.jsx, null with nothing filtered):
  *   the threads the List may show
  */
 export function useWebSelection({
   graph, mode, density, showUnderlay, resumeRef, camRef, viewRef, focusRef, viewFor, yFrameFor, holdBook,
   personalRef, railOpts, elevatorRef, overlayFrameRef, flyTo, seekTo, isFramed, journey, schedule, setAnnounce, relink = null,
-  settledAt, roomFor, masks = null,
+  settledAt, roomFor, holdView, masks = null,
 }) {
   const [detail, setDetail] = React.useState(() => (resumeRef.current && resumeRef.current.detail) || null);      // the open sheet
   // My Web's rebuild found the chosen line again (use-personal-web's relink):
@@ -681,7 +682,9 @@ export function useWebSelection({
    * the card it opened, so a double-tap only zooms. */
   const snapshot = React.useCallback(() => {
     const was = { detail, listOpen, row, pathStop, focus: focusRef.current };
+    const back = [holdView && holdView(), journey && journey.hold()];
     return () => {
+      for (const put of back) if (put) put();
       setRow(was.row); setPathStop(was.pathStop);
       setDetail(was.detail); setListOpen(was.listOpen); setTip(null);
       focusRef.current = was.focus;
@@ -690,7 +693,7 @@ export function useWebSelection({
       setAnnounce('');
       schedule();
     };
-  }, [detail, listOpen, row, pathStop, focusRef, schedule, setAnnounce]);
+  }, [detail, listOpen, row, pathStop, focusRef, schedule, setAnnounce, journey, holdView]);
 
   // Publish the latest handlers for the (stable) gesture listeners to call.
   /** The mouse left the web, or is over the chrome: what it hovered goes (gestures.js). */
