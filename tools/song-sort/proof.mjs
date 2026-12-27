@@ -114,7 +114,7 @@ export function lay(w, start, srcs) {
     for (const [p, v] of states) if (v + pay <= low + JUMP + pay) next.set(p, v + pay);
     for (const p of at.get(w[k]) || []) {
       let v = jump, q = lowAt;
-      const on = states.get(p - 1);
+      const on = p ? states.get(p - 1) : undefined;   // -1 is no place before the first word
       if (on !== undefined && on <= v) { v = on; q = p - 1; }
       for (const [r, rv] of near) if (r < p && p - r <= SKIP_MAX && rv + SKIP < v) { v = rv + SKIP; q = r; }
       const held = next.get(p);

@@ -2,7 +2,7 @@
 import path from 'node:path';
 import { describe, it, expect } from 'vitest';
 import { loadTexts, words } from './texts.mjs';
-import { Index, prove, runsOf, showAdded, songWords } from './proof.mjs';
+import { Index, lay, prove, runsOf, showAdded, songWords } from './proof.mjs';
 import { judge, languageOf } from './judge.mjs';
 import { genreOf, wordScores } from './genre.mjs';
 import { partIn, partOf } from './part.mjs';
@@ -56,6 +56,10 @@ describe('whose words a song says', () => {
     expect(verdict(lines, { bs: 'letter-words' }).w).toBe('');
     expect(languageOf(words(lines.join(' ')))).toBe('es');
     expect(languageOf(words(LETTER))).toBe('en');
+  });
+  it('a line that begins as the whole letter does is laid where it stands, not with its first word at the letter\'s head', () => {
+    const letter = 'come all those who are crippled come all those faithless'.split(' ');
+    expect(lay(['come', 'all', 'those', 'faithless'], [true, false, false, false], [letter])).toEqual([6, 7, 8, 9]);
   });
   it('one spelling of a name, a number or a contraction is as good as another', () => {
     expect(words('Emmanuel, 7 times: don\u2019t! 144,000 [softly]')).toEqual(words('Immanu El seven times do not one hundred forty four thousand'));
