@@ -93,7 +93,8 @@ import { liveSettings, quotedPassage, sharedText } from './share-ending.js';
 // Which blocks a range covers, and where its ends sit on a verse number (rs1): one definition with the toolbar's.
 import { OFF_PAGE, VERSE_NUMBER, readingBlocksIn, clipTo, readingRange, fromFirstWord, toWholeWords } from './reading-range.js';
 import { tongueAt } from './book-category.js';
-import { readersBible, translationOptions, wordsOf } from '../data/translations.js';
+import { readersBible, translateVerse, translationOptions, wordsOf } from '../data/translations.js';
+import { verseText } from './scripture-web/panel-model.js';
 import { placeInMended } from './verse-was.js';
 import { normalizeExcerptDisplay } from './excerpt-display.js';
 
@@ -368,9 +369,12 @@ export function passageSourceFor(keys, quote) {
   const origin = passageOrigin(list);
   const site = siteUrl(origin.target, quote && highlightLinks() ? quote : undefined);
   const source = sourceOf(origin, site, list[0]);
-  const verse = quote && list[0].startsWith('bible:') ? keyedBlock(document, list[0]) : null;
-  const bare = (/** @type {string | null} */ s) => String(s).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
-  if (source && quote && verse && !bare(verse.textContent).includes(bare(quote[0].join('')))) source.translation = '';
+  const [type, bookId, ch, v] = list[0].split(':'), chapter = Number(ch), verse = Number(v);
+  // the verse as the page shows it, or, shared from a list, as the reader's own Bible has it
+  const has = quote && type === 'bible' && (keyedBlock(document, list[0])?.textContent
+    || translateVerse(bookId, chapter, { n: verse, text: verseText({ bookId, chapter, verse }) }, readersBible()));
+  const bare = (/** @type {string} */ s) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
+  if (source && has && !bare(has).includes(bare(quote[0].join('')))) source.translation = '';
   return source;
 }
 
