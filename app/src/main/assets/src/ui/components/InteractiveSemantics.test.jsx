@@ -77,6 +77,21 @@ describe('LinkCard controls', () => {
     expect(screen.getByText('Delete this link?')).toBeTruthy();
   });
 
+  it('a second tap where Delete stood does not answer "Delete this link?"', () => {
+    const G = /** @type {any} */ (globalThis), was = G.LinkStore, remove = vi.fn();
+    G.LinkStore = { all: () => [{ id: 'l1' }], remove };
+    try {
+      const end = (/** @type {number} */ verse) => ({ key: 'bible:john:3:' + verse, type: 'bible', bookId: 'john', chapter: 3, verse, label: 'John 3:' + verse });
+      render(<LinkCard lnk={{ id: 'l1', source: end(16), target: end(30) }} hlKey="bible:john:3:16" onNavigate={() => {}} />);
+      fireEvent.click(screen.getByRole('button', { name: 'Delete link' }), { clientX: 300, clientY: 500, detail: 1 });
+      const yes = screen.getByRole('button', { name: 'Yes, delete' });
+      fireEvent.click(yes, { clientX: 303, clientY: 502, detail: 1 });
+      expect(remove).not.toHaveBeenCalled();
+      fireEvent.click(yes, { clientX: 220, clientY: 540, detail: 1 });
+      expect(remove).toHaveBeenCalledTimes(1);
+    } finally { G.LinkStore = was; }
+  });
+
   it('Greek a link was made from opens its words, as it does on every other card (12-26)', () => {
     const source = { type: 'bible', key: 'bible:john:3:18', bookId: 'john', chapter: 3, verse: 18, label: 'John 3:18', text: 'ὁ πιστεύων' };
     const target = { type: 'letter', key: 'letter:the-wide-path:3', letterId: 'the-wide-path', label: 'The Wide Path' };
