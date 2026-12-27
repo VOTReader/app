@@ -107,6 +107,17 @@ describe('applyDOMLinks', () => {
       .toEqual([['Hello', '1 link', true], [' world', '1 link', false]]);
   });
 
+  // A study chapter that begins with a prophecy: its first block is no passage, its verses and words are, each with a key under it.
+  it('a link to a block whose words stand in passages of their own has one icon, at the first of them', () => {
+    links = [{ source: { key: 'other:1', start: 0, end: 4 }, target: { key: 'letter:ch:0' } }];
+    const page = document.createElement('div');
+    page.innerHTML = ['0:intro:0', '0:ot:0', '1'].map((k) => '<p data-hl-dom="1" data-hl-key="letter:ch:' + k + '">Some words</p>').join('');
+    document.body.appendChild(page);
+    window.LinkStore = { getForKeyPrefix: (/** @type {string} */ k) => (k.startsWith('letter:ch:0') ? links : []) };
+    applyDOMLinks(); applyDOMLinks();
+    expect([...page.children].map((p) => icons(p).length)).toEqual([1, 0, 0]);
+  });
+
   // "At the end" and "In the text" each give a study note of Matthew a key of its own, and name the other's.
   it('a study note shows the links made at its other place, and its icon opens the panel that lists them', () => {
     const kept = { 'n-s1': [], 'panel-s4': [{ source: { key: 'panel-s4', start: 6, end: 11, text: 'world' }, target: { key: 'z:1' } }] };

@@ -113,7 +113,12 @@ function _linkIcons(container, hlKey) {
     var at = null, here = false;
     [link.source, link.target].forEach(function(ep) {
       if (!ep || typeof ep.key !== 'string' || !ep.key) return;
-      if (ep.key !== hlKey && ep.key.indexOf(keyPrefix) !== 0) return;
+      if (ep.key !== hlKey && ep.key.indexOf(keyPrefix) !== 0) {
+        // Kept by a block whose words stand in passages of their own (a study chapter that begins with a prophecy): the first has the icon.
+        here = here || hlKey.indexOf(ep.key + ':') === 0
+          && (container.closest('.screen-scroll') || document).querySelector('[data-hl-dom][data-hl-key^="' + ep.key + ':"]') === container;
+        return;
+      }
       here = true;
       var startPos = null, endPos = null;
       var m = ep.key.match(/:(\d+)-(\d+)$/);
