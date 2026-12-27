@@ -258,6 +258,21 @@ describe('lw-data-16: Undo puts back the library from before the restore', () =>
     expect(JSON.parse(localStorage.getItem('vot-journal-draft')).drafts).toEqual({ j_1: before, j_2: since });
   });
 
+  // A photo put into that entry stands in the same draft, and a voice note may wait to be put in anywhere.
+  it('a photo or voice note made here since the restore began stays through its Undo; the backup\'s go', async () => {
+    const media = new Map([['m-mine', 1]]);
+    put('JournalMediaStore', { allIds: async () => [...media.keys()], delete: async (id) => { media.delete(id); },
+      list: async () => [...media].map(([id, created]) => ({ id, created })) });
+    G.applyImportPayload.mockImplementationOnce(writeHalf);
+    await replace(fileA);
+    media.set('m-A', 2).set('m-between', Date.now());   // after the try that stopped
+    await new Promise((r) => { setTimeout(r, 5); });
+    await replace(fileA);
+    media.set('m-since', Date.now());
+    await undoFromSheet('Undo');
+    expect([...media.keys()]).toEqual(['m-mine', 'm-between', 'm-since']);
+  });
+
   it('an Undo the phone dies in is offered again at every boot until it is answered, though nothing it put in localStorage reached the disk', async () => {
     await replace(fileA);
     await undoThatDies();

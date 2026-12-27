@@ -574,6 +574,9 @@ export function JournalEditorScreen(props) {
       }
       saveWords(eid);
       letPartsGo();
+      // While another tab restores, that save reaches no disk, and the draft has the words up to the last key alone:
+      // not a photo, a voice note or a card put in after it.
+      if (!_journalStoreSettled()) keepNew(eid);
       // Everything this entry holds is in that save: its draft goes once it is on disk.
       _markJournalDraftDurableWhenSaved(eid);
       linkPendingMedia();   // and the markers of media it holds (a recovered draft's too, refuter r2)
@@ -600,13 +603,7 @@ export function JournalEditorScreen(props) {
       var eid = entryIdRef.current;
       if (!eid) return;
       noteCutParts(eid, _partsNotIn(blocksRef.current || [], cutPartsRef.current));
-      // Words the disk holds need no draft. And where he has deleted or replaced everything in another tab, this one saves nothing any more
-      // (utils/other-tabs.js): the draft of an entry that was only open here was never known to be on the disk, and the next start put it back.
-      var kept = goneOnFrom(), last = _readJournalDraft(eid);
-      if (kept && _journalSig(kept) === _journalSig({ title: titleRef.current, blocks: blocksRef.current, mood: moodRef.current })
-        && (_journalStoreSettled() || !last || last.n !== draftRef.current)) return;   // a held tab's draft of words taken back since is written over
-      var n = writeDown();
-      if (n) _markJournalDraftDurableWhenSaved(eid, n);
+      keepNew(eid);
     }
     function onVisibility() { if (document.visibilityState === 'hidden') onHide(); }
     window.addEventListener('pagehide', onHide);
@@ -691,6 +688,16 @@ export function JournalEditorScreen(props) {
   function writeDown() {
     clearTimeout(beatRef.current); beatRef.current = 0;
     return (draftRef.current = _writeJournalDraft(entryIdRef.current, titleRef.current, blocksRef.current, moodRef.current, goneOnFrom()));
+  }
+
+  /** The page into this entry's draft, unless it holds nothing the disk does not: after "Delete all my data" in another
+   *  tab, such a draft put the entry back when this tab was loaded again. */
+  function keepNew(eid) {
+    var kept = goneOnFrom(), last = _readJournalDraft(eid);
+    if (kept && _journalSig(kept) === _journalSig({ title: titleRef.current, blocks: blocksRef.current, mood: moodRef.current })
+      && (_journalStoreSettled() || !last || last.n !== draftRef.current)) return;   // a held tab's draft of words taken back since is written over
+    var n = writeDown();
+    if (n) _markJournalDraftDurableWhenSaved(eid, n);
   }
 
   function commitSave() {
