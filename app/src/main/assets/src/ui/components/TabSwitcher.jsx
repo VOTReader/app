@@ -41,7 +41,7 @@ import { UiButton } from './UiParts.jsx';
 import { UiIcon } from './UiIcon.jsx';
 import { appBars, countIn, drawPicture, readyPictures } from '../../utils/page-picture.js';
 import { createPressDrag, pickupBuzz } from '../../utils/press-drag.js';
-import { fits, loadPictures, pictureOf, sameStyles, subscribePictures, takeLive } from '../../utils/tab-pictures.js';
+import { fits, keepPicture, loadPictures, pictureOf, sameStyles, subscribePictures, takeLive } from '../../utils/tab-pictures.js';
 import { setTabsOpen, useTabsOpen } from '../../utils/tab-switcher-state.js';
 import { tabContentKey, tabLabel } from '../../utils/tabs.js';
 import { byHand } from '../../utils/device-word.js';
@@ -279,7 +279,16 @@ function Switcher({ tabs, activeTabIdx, look, actions }) {
     // By the width alone: a keyboard up for a tab's name takes only height.
     const again = () => { const { active: on, look: as } = now.current; const had = pictureOf(on); if (had && had.w !== glassW() && !e.busy) takeLive(on, as); };
     /** @type {any} */ let turned = null;
-    const size = () => { setGlass({ w: glassW(), h: glassH() }); e.drawn.clear(); requestAnimationFrame(e.paint); clearTimeout(turned); turned = setTimeout(() => whenPageStands(again), TURN_MS); };
+    // Turned back, every other card has its page as it lay before: TabStage draws one at a time, and among many tabs the last waits long.
+    /** @type {Map<string, any>} */ const lay = new Map();
+    const back = () => {
+      for (const t of now.current.tabs) {
+        const p = pictureOf(t); if (!p || p.w === glassW()) continue;
+        lay.set(p.w + t.id, p); const was = t === now.current.active ? null : lay.get(glassW() + t.id);
+        if (was && was.key === p.key) keepPicture(t, was, now.current.look);
+      }
+    };
+    const size = () => { setGlass({ w: glassW(), h: glassH() }); back(); e.drawn.clear(); requestAnimationFrame(e.paint); clearTimeout(turned); turned = setTimeout(() => whenPageStands(again), TURN_MS); };
     window.addEventListener('resize', size);
     return () => { clearTimeout(turned); window.removeEventListener('resize', size); offPictures(); if (e.io) e.io.disconnect(); e.queue.clear(); press.current.destroy(); if (swipe.current) swipe.current.end(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, as it opens; everything it reads is read through `now`
