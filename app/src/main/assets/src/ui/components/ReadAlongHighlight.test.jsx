@@ -740,6 +740,28 @@ describe('ReadAlongHighlight — Back to the voice', () => {
     expect(pill()).toBeTruthy();
   });
 
+  it.each([
+    ['Page Down', () => fireEvent.keyDown(scroller, { key: 'PageDown' })],
+    ['the first key, which hands the page the focus', () => fireEvent.focusIn(scroller)],
+  ])('%s moves the page like a hand', (_label, hand) => {
+    const t0 = 1_700_000_000_000;
+    const nowSpy = vi.spyOn(Date, 'now').mockReturnValue(t0);
+    rectIs(ON);
+    mount();
+    play();
+    clockTo(2);
+    nowSpy.mockReturnValue(t0 + 60000);
+    hand();
+    rectIs(ABOVE);
+    fireEvent(scroller, new Event('scroll'));
+    frame(0);
+    expect(pill()).toBeTruthy();
+    nowSpy.mockReturnValue(t0 + 69000);
+    clockTo(6);
+    runGlide();
+    expect(scroller.scrollTop, 'the page stays where the reader put it').toBe(0);
+  });
+
   it('the pill glides back to the lit line and lets the follow go on', () => {
     const t0 = 1_700_000_000_000;
     const nowSpy = vi.spyOn(Date, 'now').mockReturnValue(t0);
