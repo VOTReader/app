@@ -620,6 +620,29 @@ describe('Z1/A1 — the zoom ceiling is the 44 px tap rule, not MAX_ZOOM = 4000'
         expect(screen.getByRole('button', { name: /^Where you left off: ?Genesis 2:5101$/ })).toBeTruthy();
       });
 
+      it('a second window that went nowhere leaves the path the first one walked', async () => {
+        await mount({}, threaded);   // opened with nothing kept yet
+        const trail = { v: 1, at: 1, stops: [
+          { id: 0, verse: 15551, label: 'Genesis 2:552', parent: -1, last: 1, open: { mode: 'verse', verse: 15551 } },
+          { id: 1, verse: 20100, label: 'Genesis 2:5101', parent: 0, last: -1, open: { mode: 'verse', verse: 20100 }, via: { arc: 0 } },
+        ] };
+        localStorage.setItem('vot-sw-spot', JSON.stringify({ filters: null, trail }));   // the first window's, meanwhile
+        cleanup();
+        expect(JSON.parse(localStorage.getItem('vot-sw-spot')).trail).toEqual(trail);
+      });
+
+      it('"Clear every path" is kept as well: nothing comes back the next time', async () => {
+        await gone();
+        fireEvent.click(screen.getByRole('button', { name: 'Your path, 2 verses' }));
+        await wait(40);
+        fireEvent.click(screen.getByRole('button', { name: /^Clear/ }));
+        await wait(20);
+        fireEvent.click(screen.getByRole('button', { name: /again/ }));
+        await wait(40);
+        cleanup();
+        expect(JSON.parse(localStorage.getItem('vot-sw-spot')).trail).toBeNull();
+      });
+
       it('opened at a verse (a friend\'s link, a door in the reader), the filters he had set are his next visit\'s still', async () => {
         const filters = { kinds: ['quote'], cited: false, prophecy: false, books: [] };
         localStorage.setItem('vot-sw-spot', JSON.stringify({ filters, trail: null }));
