@@ -2610,7 +2610,7 @@ describe('the docked panel in the web (w3, spec section 3)', () => {
     expect(container.querySelector('.sw-canvas-gl').onclick).toBeTypeOf('function');
   });
 
-  it('the press on the web that closes the menu is not taken by the web; one on a control still is', async () => {
+  it('the press on the web that closes the menu opens nothing there; one on a control is its own', async () => {
     const { container, root } = await mountAt(891, 411);
     const pressed = vi.fn();
     root.addEventListener('pointerdown', pressed);
@@ -2619,14 +2619,12 @@ describe('the docked panel in the web (w3, spec section 3)', () => {
     fireEvent.pointerDown(container.querySelector('.sw-canvas-gl'));
     await wait(0);
     expect(root.classList.contains('sw-menu-open')).toBe(false);
-    expect(pressed, 'the gestures never saw it: no verse opens').not.toHaveBeenCalled();
     fireEvent.pointerDown(container.querySelector('.sw-canvas-gl'));
-    expect(pressed, 'the next press is the web\'s own').toHaveBeenCalledTimes(1);
     fireEvent.click(more);
     fireEvent.pointerDown(screen.getByRole('button', { name: 'List' }));
     await wait(0);
     expect(root.classList.contains('sw-menu-open')).toBe(false);
-    expect(pressed).toHaveBeenCalledTimes(2);
+    expect(pressed.mock.calls.map(([e]) => !!e.spent), 'the gestures hear of each, and that the first is spent').toEqual([true, false, false]);
   });
 
   // "My Web" lay over the ⋯, which could not be seen or pressed

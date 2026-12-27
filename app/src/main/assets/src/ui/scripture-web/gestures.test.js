@@ -10,7 +10,7 @@
  * older jsdom would have needed.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { attachWebGestures, SW_CHROME_SELECTOR, isChromeTarget, LONG_PRESS_MS } from './gestures.js';
+import { attachWebGestures, SW_CHROME_SELECTOR, isChromeTarget, LONG_PRESS_MS, spendPress } from './gestures.js';
 import { createCamera, clampCamera, zoomAbout, xToVerse } from '../../utils/scripture-web/geometry.js';
 
 /** `.sw-root` containing one of every chrome surface the selector lists. */
@@ -393,6 +393,37 @@ describe('a double-tap is two taps close together, and it takes back its first t
     expect(undo, 'the double takes back the card its first tap opened').toHaveBeenCalledTimes(1);
     expect(handlers.doubleTap).toHaveBeenCalledWith(312, 210);
     expect(handlers.tap).toHaveBeenCalledTimes(1);
+  });
+
+  /* The press that closes the ⋯ menu or the Go to box was kept from the web whole: the second tap of a double opened
+     a card nobody chose, the second finger of a pinch dragged, and a drag only closed the menu. */
+  it('the press that closes a menu over the web opens nothing, and still begins a double tap, a drag or a pinch', () => {
+    const rig = () => {
+      const { root } = makeDom();
+      root.setPointerCapture = vi.fn();
+      const web = attach(root);
+      const spent = pointerEvent('pointerdown', { clientX: 300, clientY: 200 });
+      root.addEventListener('pointerdown', (e) => spendPress(e, root), { capture: true, once: true });   // the menu, closing
+      root.dispatchEvent(spent);
+      return { root, ...web };
+    };
+    const { root, handlers } = rig();
+    root.dispatchEvent(pointerEvent('pointerup', { clientX: 300, clientY: 200 }));
+    expect(handlers.tap).not.toHaveBeenCalled();
+    root.dispatchEvent(pointerEvent('pointerdown', { clientX: 305, clientY: 204 }));
+    root.dispatchEvent(pointerEvent('pointerup', { clientX: 305, clientY: 204 }));
+    expect(handlers.doubleTap).toHaveBeenCalledWith(305, 204);
+    expect(handlers.tap).not.toHaveBeenCalled();
+
+    const drag = rig(), x = drag.cam.x;
+    drag.root.dispatchEvent(pointerEvent('pointermove', { clientX: 200, clientY: 200 }));
+    drag.root.dispatchEvent(pointerEvent('pointerup', { clientX: 200, clientY: 200 }));
+    expect(drag.cam.x).toBeGreaterThan(x);
+
+    const pinch = rig(), ppv = pinch.cam.ppv;
+    pinch.root.dispatchEvent(pointerEvent('pointerdown', { pointerId: 2, clientX: 400, clientY: 200 }));
+    pinch.root.dispatchEvent(pointerEvent('pointermove', { pointerId: 2, clientX: 500, clientY: 200 }));
+    expect(pinch.cam.ppv).toBeCloseTo(ppv * 2, 5);
   });
 
   it('two quick taps far apart are two taps on two lines, and nothing is rolled back', () => {
