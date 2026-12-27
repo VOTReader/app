@@ -6,6 +6,7 @@ import * as ReactDOM from 'react-dom';
 import { BookmarkRow, BookmarksScreen } from './BookmarksScreen.jsx';
 import { BookmarkStore } from '../../stores/bookmark-store.js';
 import { _bookmarkWords, _bookmarkSourceLabel, _bookmarkSourceEndpoint } from '../../utils/bookmark-source.js';
+import { relativeDate } from '../../utils/dates.js';
 
 afterEach(() => { cleanup(); delete globalThis.relativeDate; delete globalThis._bookmarkSourceLabel; });
 
@@ -40,7 +41,7 @@ describe('Bookmarks made on a line or a paragraph, before 12-26', () => {
   beforeEach(() => {
     G.ReactDOM = ReactDOM;
     G._bookmarkWords = _bookmarkWords; G._bookmarkSourceLabel = _bookmarkSourceLabel; G._bookmarkSourceEndpoint = _bookmarkSourceEndpoint;
-    G.ScreenLayout = ({ children }) => children;
+    G.ScreenLayout = ({ children }) => children; G.relativeDate = relativeDate;
     opened = vi.fn();
     localStorage.clear();
     BookmarkStore._resetForTests({ forceLoaded: true });
