@@ -51,7 +51,7 @@ describe('TourOverlay', () => {
 
   it('a dialog with its count, title and words, Next in focus; Back only after the first stop, Done at the last', () => {
     begin();
-    const card = screen.getByRole('dialog', { name: 'Read' });
+    const card = screen.getByRole('dialog', { name: 'Read', description: 'Tap a book to open it.' });
     expect(card.textContent).toBe('1 of 6SkipReadTap a book to open it.Next');
     expect(document.activeElement?.textContent).toBe('Next');
     expect(screen.queryByRole('button', { name: 'Back' })).toBeNull();
