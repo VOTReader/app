@@ -2,7 +2,8 @@
    synthetic Bible and letter. Every query here is made up for the fixture; none is a bench query. */
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { VotSearchMini } from './engine.js';
-import { edgeReading, foldNumberWords, refInWords } from './ref-edge.js';
+import { edgeReading, foldNumberWords, readReference, refInWords } from './ref-edge.js';
+import { translationLines } from '../../../../../../tools/translation-lines.js';
 import { setWorth } from './worth.js';
 
 const VOT_DATA = {
@@ -166,6 +167,19 @@ describe('a whole reference in a shape the parser did not read', () => {
     expect(await card('john 3 1 2')).toMatchObject({ kind: 'ref-bible', chapter: 3, verseStart: 1, verseEnd: 2 });
     expect(await card('john 3 1 to 3')).toMatchObject({ kind: 'ref-bible', chapter: 3, verseStart: 1, verseEnd: 3 });
     expect(await card('john 1 through 3')).toMatchObject({ kind: 'ref-bible', chapter: 1, chapterEnd: 3 });
+  });
+
+  it('the name of a translation, any the app has, by its letters or in full; a word of it is a word', () => {
+    const g = /** @type {any} */ (globalThis), was = g.TRANSLATION_OPTIONS;
+    g.TRANSLATION_OPTIONS = [...translationLines(), { id: 'xa', label: 'XA-R', desc: 'Some Other Version 1901 — made up' }];
+    const at = (/** @type {string} */ q) => { const r = readReference(q, {}); return r.kind === 'ref-bible' ? r.chapter + ':' + r.verseStart : r.kind; };
+    try {
+      for (const o of g.TRANSLATION_OPTIONS.filter((o) => o.id !== 'orig')) {
+        for (const name of [o.id, o.label, '(' + o.label + ')', o.desc.split(' — ')[0], 'in the ' + o.desc.split(' — ')[0]]) expect(at('john 3:16 ' + name.toLowerCase()), name).toBe('3:16');
+      }
+      expect(at('isaiah 3 1 some other')).toBe('3:1');
+      expect(['john 3:16 some', 'john 3:16 other boat', 'the xa', 'chapter 3 xa'].map(at)).toEqual(Array(4).fill('text'));
+    } finally { g.TRANSLATION_OPTIONS = was; }
   });
 
   it('a frame round the book, the chapter first, a version spelled out', async () => {
