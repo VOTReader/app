@@ -1399,6 +1399,29 @@ describe('useScrollMemory — index screens key per book / study / genre (sweep 
     expect(go({ letterId: 'beta' }), 'Back').toBe(100);
   });
 
+  // John 3:10, its link to a letter, that letter's link to John 3:34, and Back twice: "Back to John 3:10" opened at verse 34.
+  it('Back to where a link was followed finds that line, though he has read on in the same chapter since', () => {
+    const john = { screen: 'bible-ch', bookId: 'john', chapterNum: 3 }, letter = { letterId: 'alpha' };
+    tab.fromLetterStack = [];
+    const { rerender } = renderHook((p) => useScrollMemory(p), { initialProps: baseProps(john) });
+    const go = (/** @type {any} */ to, /** @type {any[]} */ stack) => {
+      tab.fromLetterStack = stack;
+      rerender(baseProps(to)); settleRestoreRaf(); rerender(baseProps(to));   // the tab renewed draws again
+      return el.scrollTop;
+    };
+    const read = (/** @type {number} */ y) => act(() => { scrollTo(y); vi.advanceTimersByTime(150); });
+    settleRestoreRaf();
+    read(300);
+    go(letter, [{ sourceScreen: 'bible-ch' }]);
+    read(200);
+    go(john, [...tab.fromLetterStack, { sourceScreen: 'test-letter' }]);
+    read(900);
+    expect(go(letter, tab.fromLetterStack.slice(0, 1))).toBe(200);
+    expect(go(john, [])).toBe(300);
+    go({ screen: 'settings' }, []);
+    expect(tab.scrollPositions['john-3'], 'and that is where he is in it now').toMatchObject({ y: 300 });
+  });
+
   it('a page left without a scroll keeps its place, marked as where he has just been', () => {
     tab.scrollPositions['letter-alpha'] = { y: 700, pct: 0.5, anchorKey: null, anchorOff: 0, at: 5 };
     const { rerender } = renderHook((p) => useScrollMemory(p), { initialProps: baseProps() });
