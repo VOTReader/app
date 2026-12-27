@@ -96,6 +96,7 @@
 import { AudioPlayer } from '../utils/audio-player.js';
 import { watchShareSheet } from '../utils/copy-share.js';
 import { turnPage } from '../utils/page-turn.js';
+import { hearAll } from '../utils/reader-hand.js';
 import { pageCovered, pageLifted } from './use-note-place.js';
 
 // A stall or background tab must lose motion, not bank it.
@@ -851,9 +852,8 @@ export function useAutoScroll(scrollRef, viewRef, opts) {
     const onVis = () => { if (document.visibilityState === 'hidden') ctrl.hidden(); };
     // Capture phase, passive: the yield must not be starvable by the pager's
     // or the tap-suppressor's own handlers, and it never needs to cancel.
-    const off = new AbortController();
-    const hear = (/** @type {EventTarget} */ on, /** @type {string} */ types, /** @type {(e: any) => void} */ fn) => types.split(' ')
-      .forEach((type) => on.addEventListener(type, fn, { capture: true, passive: true, signal: off.signal }));
+    /** @type {(() => void)[]} */ const offs = [];
+    const hear = (/** @type {EventTarget} */ on, /** @type {string} */ types, /** @type {(e: any) => void} */ fn) => { offs.push(hearAll(on, types.split(' '), fn)); };
     hear(el, 'touchstart mousedown', onDown);
     hear(document, 'touchend touchcancel mouseup dragend', onUp);   // chosen words dragged with the mouse end in no mouseup
     hear(el, 'contextmenu', () => ctrl.pointerUp('mouse'));         // on a Mac the browser's own menu takes the mouse's lift
@@ -876,7 +876,7 @@ export function useAutoScroll(scrollRef, viewRef, opts) {
     }) : () => {};
 
     return () => {
-      unwatch(); unshare(); off.abort();
+      unwatch(); unshare(); offs.forEach((off) => off());
       ctrl.destroy();
       ctrlRef.current = null;
     };

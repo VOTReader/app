@@ -30,6 +30,7 @@
 
 import { scrollBehavior } from '../utils/reduced-motion.js';
 import { navHandoff } from '../utils/nav-handoff.js';
+import { hearAll, PAGE_MOVED } from '../utils/reader-hand.js';
 import { STUDY_TEXT } from '../utils/note-view.js';
 
 /** What opens a note. */
@@ -238,8 +239,7 @@ export function useNotePlace({ item, cardRef, rail, onClose }) {
       if (at.bottom < e.target.getBoundingClientRect().top + UNDER_BAR / 2 || at.top > window.innerHeight) closeRef.current();
     };
     document.addEventListener('selectionchange', onSelect);
-    document.addEventListener('touchmove', byHand, { passive: true, capture: true });
-    document.addEventListener('wheel', byHand, { passive: true, capture: true });
+    const noHand = hearAll(document, PAGE_MOVED, byHand);
     document.addEventListener('scroll', onScroll, { passive: true, capture: true });
     const grown = typeof ResizeObserver === 'function' ? new ResizeObserver(keepClear) : null;
     if (grown) grown.observe(card);
@@ -249,8 +249,7 @@ export function useNotePlace({ item, cardRef, rail, onClose }) {
     return () => {
       document.removeEventListener('click', onTap, true);
       document.removeEventListener('selectionchange', onSelect);
-      document.removeEventListener('touchmove', byHand, true);
-      document.removeEventListener('wheel', byHand, true);
+      noHand();
       document.removeEventListener('scroll', onScroll, true);
       window.removeEventListener('resize', keepClear);
       if (grown) grown.disconnect();

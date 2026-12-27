@@ -31,7 +31,8 @@ import { HeroPlace } from './HeroPlace.jsx';
 import { quotesKept, verseNamed } from './VerseLines.jsx';
 import { usePageEnds } from './EndNav.jsx';
 import { readingHost, readingOf } from '../../utils/reading-list.js';
-import { READ_DOWN, LOOK_BACK, LANDED, HAND } from './MiniTitleBand.jsx';
+import { READ_DOWN, LOOK_BACK, LANDED } from './MiniTitleBand.jsx';
+import { hearAll, HAND_DOWN } from '../../utils/reader-hand.js';
 import {
   answersEyebrow, answersLongTitle, answersHeroMeta, answersTocRows, answersTocRowAt,
   answersRunTitle, answersFootOrder, answersRelated, answersFootMedia, answersMediaKindSub, answersMediaLabel,
@@ -508,12 +509,12 @@ export function AnswersTopic({ entry, entries, meta, metaAll, metaFailed, site, 
     sc.addEventListener('scroll', onScroll, { passive: true });
     sc.addEventListener('vot:placed', placed);
     sc.addEventListener('vot:landing', land);
-    HAND.forEach((t) => sc.addEventListener(t, hand, { passive: true }));
+    const noHand = hearAll(sc, HAND_DOWN, hand, false);
     return () => {
       sc.removeEventListener('scroll', onScroll);
       sc.removeEventListener('vot:placed', placed);
       sc.removeEventListener('vot:landing', land);
-      HAND.forEach((t) => sc.removeEventListener(t, hand));
+      noHand();
       if (raf) cancelAnimationFrame(raf);
       if (io1) io1.disconnect();
       if (ro) ro.disconnect();

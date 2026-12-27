@@ -29,6 +29,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { UiIcon } from './UiIcon.jsx';
+import { hearAll, HAND_DOWN } from '../../utils/reader-hand.js';
 
 /** How far the page moves down before the band steps aside: past a resting finger's drift. */
 export const READ_DOWN = 12;
@@ -37,8 +38,6 @@ export const READ_DOWN = 12;
 export const LOOK_BACK = 1 / 3;
 /** A landing's scroll is over when the column has stood still this long. */
 export const LANDED = 200;
-/** The reader's own hand on the page. */
-export const HAND = /** @type {const} */ (['touchstart', 'pointerdown', 'wheel', 'keydown']);
 
 /**
  * @param {{ heroRef: { current: Element | null }, eyebrow?: string, title?: string, pageKey?: string, onOpen?: (() => void) | null }} props
@@ -98,13 +97,13 @@ export function MiniTitleBand({ heroRef, eyebrow = '', title = '', pageKey = '',
     root.addEventListener('vot:placed', place);
     root.addEventListener('vot:landing', land);
     root.addEventListener('scroll', moved, { passive: true });
-    HAND.forEach((t) => root.addEventListener(t, landed, { passive: true }));
+    const noHand = hearAll(root, HAND_DOWN, landed, false);
     return () => {
       landed();
       root.removeEventListener('vot:placed', place);
       root.removeEventListener('vot:landing', land);
       root.removeEventListener('scroll', moved);
-      HAND.forEach((t) => root.removeEventListener(t, landed));
+      noHand();
     };
   }, [heroRef, pageKey]);
   React.useEffect(() => {

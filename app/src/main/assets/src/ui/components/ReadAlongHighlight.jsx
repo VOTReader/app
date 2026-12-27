@@ -97,6 +97,7 @@ import { AudioPlayer } from '../../utils/audio-player.js';
 import { STUDY_BIBLE_VOL, assetIdOf, bibleSyncGlobalFor, resolveBibleAudio } from '../../utils/audio-track.js';
 import { loadAudioSync, audioSyncStore, loadBibleSync, bibleSyncStore, audioSyncSectionsStore } from '../../utils/sync-loaders.js';
 import { prefersReducedMotion } from '../../utils/reduced-motion.js';
+import { hearAll } from '../../utils/reader-hand.js';
 import { showToast } from '../../utils/toast.js';
 import { DOUBLE_TAP_MS, MAX_TAP_DISTANCE_PX, FULLSCREEN_GESTURE_EVENT } from '../../utils/fullscreen-gesture-event.js';
 import { useStoreVersion } from '../../hooks/use-store-version.js';
@@ -1063,17 +1064,8 @@ export function ReadAlongHighlight({ volKey, letterId, mainRef, hlKeyFn, readAlo
     const mark = () => { userScrollAt.current = Date.now(); owed.current = false; _cancelGlide(glide); };
     // Listen and Continue ask for the voice: that press is no scroll, nor is the way up to the button.
     const press = (/** @type {any} */ e) => { if (e.target.closest('.hero-play-pill')) userScrollAt.current = 0; };
-    const opts = { capture: true, passive: true };
-    el.addEventListener('click', press, opts);
-    el.addEventListener('wheel', mark, opts);
-    el.addEventListener('touchmove', mark, opts);
-    el.addEventListener('pointerdown', mark, opts);
-    return () => {
-      el.removeEventListener('click', press, true);
-      el.removeEventListener('wheel', mark, true);
-      el.removeEventListener('touchmove', mark, true);
-      el.removeEventListener('pointerdown', mark, true);
-    };
+    const noPress = hearAll(el, ['click'], press), noHand = hearAll(el, ['wheel', 'touchmove', 'pointerdown'], mark);
+    return () => { noPress(); noHand(); };
   }, [mainRef, key]);
   // BACK TO THE VOICE: a scroll by the reader's hand (one inside the hand's window, or any while held) that leaves the
   // lit line off screen holds the follow and raises the pill; one that brings it back lets go. Only while this pane

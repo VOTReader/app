@@ -30,6 +30,7 @@
 
 import { useAutoScroll, clampLpm, clampEndDwell, lineHeightOf } from '../../hooks/use-autoscroll.js';
 import { onIdle } from '../../utils/on-idle.js';
+import { hearAll } from '../../utils/reader-hand.js';
 
 /**
  * Reading-transport configuration, provided by App (ReadingChromeProvider).
@@ -141,13 +142,8 @@ export function AutoScrollControl({ scrollRef, viewRef, canTurn, placeKey }) {
     setDim(false);
     const t = setTimeout(() => setDim(true), DIM_AFTER_MS);
     const wake = () => { setDim(false); clearTimeout(t); };
-    document.addEventListener('touchstart', wake, { capture: true, passive: true });
-    document.addEventListener('pointerdown', wake, { capture: true, passive: true });
-    return () => {
-      clearTimeout(t);
-      document.removeEventListener('touchstart', wake, true);
-      document.removeEventListener('pointerdown', wake, true);
-    };
+    const noTouch = hearAll(document, ['touchstart', 'pointerdown'], wake);
+    return () => { clearTimeout(t); noTouch(); };
   }, [running, state]);
 
   // ── Readouts ─────────────────────────────────────────────────────────
