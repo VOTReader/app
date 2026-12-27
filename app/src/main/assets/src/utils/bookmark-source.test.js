@@ -239,6 +239,13 @@ describe('_bookmarkSourcePlace', () => {
     expect(calls).toEqual([['abc', kind]]);
   });
 
+  // the Odds Chart: its bookmark's row said "Odds Chart - YahuShua Fulfills Over 200 Messianic Prophecies" twice
+  it('a study that is one page of the same name has its place in Studies; a study of chapters is the place of each', () => {
+    G.findEntryContext = (id) => (id === 'odds-chart-ch1' ? { title: 'Odds Chart', collection: 'Odds Chart', studyId: 'odds-chart' } : { title: 'Purity Part One', collection: 'Purity', studyId: 'purity' });
+    expect(_bookmarkSourcePlace('letter:odds-chart-ch1')).toBe('Studies');
+    expect(_bookmarkSourcePlace('letter:purity-ch1')).toBe('Purity');
+  });
+
   it('an entry with no collection (or no resolver) has no place', () => {
     expect(_bookmarkSourcePlace('letter:x')).toBe('');
     G.findEntryContext = () => null;
