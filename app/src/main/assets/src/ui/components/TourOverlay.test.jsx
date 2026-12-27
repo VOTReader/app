@@ -77,6 +77,17 @@ describe('TourOverlay', () => {
     expect(rings()).toEqual(['14 94 332 92', '14 194 332 92']);
   });
 
+  it('two things so near that their lines would cross have one line around both; two in one row, apart, have two', () => {
+    show(HOME.replace('20 200 320 80', '20 190 320 80'));
+    TourController.attachNav({});
+    begin();
+    expect(rings()).toEqual(['14 94 332 182']);
+    TourController.attachNav({ home: () => show(HOME) });
+    for (let i = 0; i < 5; i++) press('Next');
+    expect(title()).toBe('Search and Settings');
+    expect(rings()).toHaveLength(2);
+  });
+
   it('a tap in the ring is Next; a tap or a long press beside it is nothing; the page behind hears neither', () => {
     begin();
     const heard = vi.fn();
