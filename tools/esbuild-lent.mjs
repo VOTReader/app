@@ -47,7 +47,6 @@ export const LENT = [
   'utils/focus-return.js',
   'utils/fold-accents.js',
   'utils/hl-keys.js',
-  'utils/install-offer.js',
   'utils/ipad.js',
   'utils/keep-line.js',
   'utils/kjv-visit.js',
