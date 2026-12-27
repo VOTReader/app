@@ -978,3 +978,12 @@ describe('app.css — a contents row on a phone', () => {
     expect(ruleBlock(CSS, '.sty-row:has(> .ui-row-value)')).toContain('grid-template-areas: "text chev" "val chev"');
   });
 });
+
+describe('app.css — the page arrows set to stand in the top bar', () => {
+  it('stand on the page where the bar has no room for them (on a 320 px phone More, and the whole menu with it, was off the screen)', () => {
+    const narrow = '@media (max-width: 359px) { body.arrows-nav .nav-arrows { display: none; } body.arrows-nav .chapter-nav-sticky { display: flex; } }';
+    const at = CSS.indexOf(narrow);
+    expect(at).toBeGreaterThan(CSS.indexOf('body.arrows-nav .nav-arrows { display: flex; }'));   // the same weight: the later rule holds
+    expect(at).toBeGreaterThan(CSS.indexOf('body.arrows-off .chapter-nav-sticky { display: none; }'));
+  });
+});
