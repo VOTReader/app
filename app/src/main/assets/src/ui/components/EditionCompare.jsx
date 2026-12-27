@@ -24,18 +24,20 @@ import { bibleReady, compareEditions, compareParts, readCompare } from '../../ut
 
 /** @typedef {import('../../utils/edition-compare.js').CompareText} CompareText */
 
-/** Verses one after another, numbered when the passage has more than one; one the edition leaves out says so in its place.
+/** Verses one after another, numbered when the passage has more than one; one the edition leaves out says so in its place, which no copy takes (passage-copy.js).
  *  @param {{ verses: { n: number, text: string | null }[], place?: string }} props  place: what their keys begin with (VerseLines.jsx quotesKept) */
 export function VerseWords({ verses, place }) {
   return (
     <>
-      {verses.map((v, i) => (
-        <React.Fragment key={v.n}>
-          {i ? ' ' : null}
-          {verses.length > 1 ? <sup className="sc-compare-vn">{v.n}</sup> : null}
-          {v.text ? quotesKept(v.text, place && place + v.n) : <span className="sc-compare-none">Not in this translation</span>}
-        </React.Fragment>
-      ))}
+      {verses.map((v, i) => {
+        const n = verses.length > 1 ? <sup className="sc-compare-vn">{v.n}</sup> : null;
+        return (
+          <React.Fragment key={v.n}>
+            {i ? ' ' : null}
+            {v.text ? <>{n}{quotesKept(v.text, place && place + v.n)}</> : <span className="sc-compare-none">{n}Not in this translation</span>}
+          </React.Fragment>
+        );
+      })}
     </>
   );
 }
