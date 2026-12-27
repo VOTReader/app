@@ -1,8 +1,6 @@
 /* ═══════════════════════════════════════════════════════════════════════
    user-data-size — measure the bytes of the user's OWN data
    ═══════════════════════════════════════════════════════════════════════
-   ES module. Bundled into bundle-b via _entry-b.js.
-
    Two storage numbers are surfaced in Settings → Your data:
 
      1. TOTAL APP DATA — navigator.storage.estimate().usage (via
@@ -37,63 +35,26 @@
    "the size of your content" and it exactly tracks what Export writes.
    ═══════════════════════════════════════════════════════════════════════ */
 
-/**
- * The IDB stores (in the main `votreader` database) that hold the user's
- * own content. Mirrors backup-flow.js _exportableStores() + _flagStores()
- * keys — i.e. exactly what the backup includes — so "Your Data" size and
- * "Export" cover the same set. If a store is added to the export, add it
- * here too (and vice-versa).
- *
- * That "add it here too" instruction is no longer on anyone's memory:
- * `user-data-parity.test.js` asserts this list, the backup-flow.js export
- * map, and import-validators' STORE_SHAPES name the same stores, and fails
- * naming whichever leg is short. It was written because this list had gone
- * a release without `vot-audio-library` — exported and restored, but
- * invisible to the "Your Data" number.
- * @type {string[]}
- */
 import { IDBAdapter } from '../stores/idb-adapter.js';
 import { JournalMediaStore } from '../stores/journal-media-store.js';
+import { BACKUP_PARTS } from './import-validators.js';
 
-export const USER_DATA_STORES = [
-  'vot-annotations',
-  'vot-notes',
-  'vot-bookmarks',
-  'vot-links',
-  'vot-reading-plans',   // reading-plan runs and their ticks (IDB v14, mw18)
-  'vot-notebooks',
-  'vot-journal',
-  'vot-journal-notebooks',
-  'vot-journal-index',
-  'vot-journal-stats',
-  'vot-reading-streak',
-  'vot-reading-stats',
-  'vot-garden-pos',
-  'vot-recent-nav',
-  'vot-history',
-  'vot-prophecy-cards',
-  'vot-home-order',
-  'vot-state',           // includes readItems (marked-as-read) + tabs + settings
-  'vot-audio-library',   // saved recordings + recent listening + play counts (IDB v9)
-  'vot-audio-positions', // per-recording resume points (IDB v10)
-  // C2-D [D2], 2026-08-10 — these three are hand-made choices that were
-  // dying with the device: the Library tile arrangement, the note style +
-  // colour the reader last chose (every new note inherits it), and the
-  // dismissal of the annotation coach-mark (a restored backup re-pitched a
-  // hint the reader had already waved off). All three are IDB stores of
-  // long standing; only the backup never knew about them.
-  'vot-library-order',
-  'vot-note-default',
-  'vot-welcomed',
-  'vot-about-seen',
-  'vot-garden-warning-acked',
-  'vot-ann-hint-dismissed',
-  // review-tutorial: the fifth flag — "Show me around" done / skipped / never again.
-  'vot-tour-done',
-  // NOT here: offline-songs (IDB v12). It holds the bytes of songs kept on this
-  // phone, which the backup never carries (only their ids, songKept, inside
-  // vot-audio-library), so counting them would overstate what Export protects.
-];
+/**
+ * The IDB stores (in the main `votreader` database) that hold the user's
+ * own content: exactly what the backup includes, so "Your Data" size and
+ * "Export" cover the same set, and from the one list a restore checks a
+ * backup's parts by (import-validators.js). `user-data-parity.test.js`
+ * holds that list to the backup-flow.js export map. This one had gone a
+ * release without `vot-audio-library` (exported and restored, but
+ * invisible to the "Your Data" number) while it was kept by hand.
+ *
+ * NOT in it: offline-songs (IDB v12). It holds the bytes of songs kept on
+ * this phone, which the backup never carries (only their ids, songKept,
+ * inside vot-audio-library), so counting them would overstate what Export
+ * protects.
+ * @type {string[]}
+ */
+export const USER_DATA_STORES = BACKUP_PARTS;
 
 /**
  * UTF-8 byte length of a string, without allocating a full encoded copy
