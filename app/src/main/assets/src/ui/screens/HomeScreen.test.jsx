@@ -5,8 +5,10 @@
 
 import 'fake-indexeddb/auto';   // the plan tests save runs in ReadingPlanStore (IDB); a failed save's toast would leak
 import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
-import { render, cleanup, fireEvent, screen, act } from '@testing-library/react';
+import { render, renderHook, cleanup, fireEvent, screen, act } from '@testing-library/react';
 import { HomeScreen, continueEntry, continueLabel, continueWhere, readTileOrder, READ_TILES } from './HomeScreen.jsx';
+import { useReadProgress } from '../../hooks/useMarkAsRead.js';
+import { HistoryStore } from '../../stores/history-store.js';
 import { slotFor } from '../components/use-hold-to-move.js';
 import { NavButtons } from '../components/NavButtons.jsx';
 import { ThemeBtn } from '../components/ThemeBtn.jsx';
@@ -467,6 +469,22 @@ describe('HomeScreen — Continue reading, and the plan', () => {
     expect(goesOnWith(again, luke, { ...luke, aside: true }, stayed, look, john), 'with a look from it between').toBe('john 3');
     expect(goesOnWith(again, visit('acts', 1), stayed, look, john), 'picked by himself after another page').toBe('mark 2');
     expect(goesOnWith(again, look, john), 'picked by himself after a look').toBe('mark 2');
+  });
+
+  /* 2026-12-27: Undo took the mark away alone, and Continue still went on to the page after the one he had not read. */
+  it('Undo on a page marked as read puts Continue back on it, also where the mark was made on an earlier visit', () => {
+    HistoryStore._resetForTests({ forceLoaded: true });
+    const open = () => HistoryStore.add({ type: 'chapter', bookId: 'jonah', bookTitle: 'Jonah', chapterNum: 1 });
+    const { result } = renderHook(() => useReadProgress({ savedReadItems: {}, markAsReadEnabled: true }));
+    const goesOnWith = () => continueEntry(HistoryStore.list()).chapterNum;
+    for (const again of [() => {}, open]) {
+      open();
+      act(() => result.current.markRead('jonah', 1));
+      again();   // the app closed on it and opened again
+      expect(goesOnWith()).toBe(2);
+      act(() => result.current.unmarkRead('jonah', 1));
+      expect(goesOnWith()).toBe(1);
+    }
   });
 
   it('a study part just read goes on with the next one too, and stays while he is part way through it once more', () => {
