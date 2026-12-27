@@ -70,9 +70,11 @@ export function JournalInsertSheet(props) {
 
   function chooseBookmark(b) {
     if (!b || !b.id) { close(); return; }
-    // A card names one record, and a page can hold several of an older version's: the one the row is called by (it shows two spaces as one).
-    const named = (b.ids || []).find((id) => String(BookmarkStore.own(id).label).replace(/\s+/g, ' ').trim() === b.label);
-    emitBlock(JournalHelpers.newBlock('bookmark-card', { bookmarkId: named || b.id }));
+    // A card names one record, and a page can hold several of an older version's: one the row is called by (it shows two
+    // spaces as one), and of those the one the list opens at.
+    const named = (b.ids || []).map((id) => BookmarkStore.own(id)).filter((r) => r && String(r.label).replace(/\s+/g, ' ').trim() === b.label);
+    const first = (b.places || []).map((p) => named.find((r) => r.hlKey === p.key)).find(Boolean) || named.find((r) => r.id === b.id) || named[0] || b;
+    emitBlock(JournalHelpers.newBlock('bookmark-card', { bookmarkId: first.id }));
   }
   function chooseNote(n) {
     if (!n || !n.groupId) { close(); return; }
