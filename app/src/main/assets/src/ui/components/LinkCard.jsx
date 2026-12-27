@@ -9,6 +9,7 @@ import { useCutText } from '../../hooks/use-cut-text.js';
 import { relativeDate } from '../../utils/dates.js';
 import { endTouchesVerse } from '../../utils/hl-keys.js';
 import { removeLinkWithUndo } from '../../utils/annotation-undo.js';
+import { swallowFollowUpClicks } from '../../utils/tap-guard.js';
 import { normalizeExcerptDisplay } from '../../utils/excerpt-display.js';
 import { UiIcon } from './UiIcon.jsx';
 import { quotesKept } from './VerseLines.jsx';
@@ -78,7 +79,7 @@ export function LinkCard({ lnk, hlKey, isBlockScope, onNavigate, onMyWeb }) {
               <UiIcon name="web" size="sm" />My Web
             </button>
           )}
-          <button type="button" className="ui-btn is-small link-card-remove" onClick={() => setConfirmRemove(true)}
+          <button type="button" className="ui-btn is-small link-card-remove" onClick={(e) => { swallowFollowUpClicks(undefined, undefined, e); setConfirmRemove(true); }}
             aria-label="Delete link">Delete</button>
         </div>
       )}
