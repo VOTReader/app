@@ -169,7 +169,8 @@ export const HANDED_FUNCTIONS = ['findEntryContext', 'showToast', 'hideToast', '
   // bundle-d's own
   'loadBibleStudies', '_bookmarkSourceEndpoint', '_bookmarkSourceLabel', 'countItemWords', 'relativeDate', 'readingMinutes', '_bookTitle', 'noteSourceNav',
   'loadTranslation', 'bookCategory', 'noteSourceLabel', 'groupWordStats', 'releaseTranslationsExcept', 'bibleAudioOffered', 'noteSourceSegments',
-  'srchGroupKey', 'ScreenLayout', 'LibraryNav', 'bookItemsFor', 'countTextWords', 'findSongFamilies', 'translateVerse', ...OF_THE_PAGE.slice(1)];
+  'srchGroupKey', 'ScreenLayout', 'LibraryNav', 'bookItemsFor', 'countTextWords', 'findSongFamilies', 'translateVerse', 'getRecentSearches', 'addRecentSearch', 'withImportLock',
+  ...OF_THE_PAGE.slice(1)];
 /** What some of them can do, where the source asks for it: a test's stand-in has only what that test needs. */
 export const HANDED_METHODS = ['AnnotationStore.get', 'AudioLengths.lengthsReady', 'AudioLibraryStore.saved', 'AudioPlayer.getPreciseTime', 'AudioPlayer.hasAudio',
   'AudioPlayer.playTrack', 'AudioPlayer.playbackTracks', 'AudioPlayer.renditionsFor', 'DataSafety.savePreImport', 'DiagnosticLog.error', 'JournalMediaStore.allIds',

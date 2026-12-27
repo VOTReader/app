@@ -53,7 +53,7 @@ export function _localStamp(d) {
 function _underImportLock(names, opts, onCopy, apply) {
   let copyFailed = false;
   const g = /** @type {any} */ (globalThis);
-  const lock = typeof g.withImportLock === 'function' ? g.withImportLock : (/** @type {() => Promise<any>} */ op) => op();
+  const lock = typeof withImportLock === 'function' ? withImportLock : (/** @type {() => Promise<any>} */ op) => op();
   const result = lock(async () => {
     let rec;
     try { rec = await beginRestoreUndo(names, { idb: g.IDBAdapter, mediaStore: g.JournalMediaStore }, Date.now(), opts); }
