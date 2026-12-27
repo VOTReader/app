@@ -185,6 +185,7 @@ export function attachWebGestures(el, deps) {
     // root-level gesture surface (the on-device double-activation report).
     // But the card a tap just opened can lie under the finger: the second tap of a double is no press on it.
     if (isChromeTarget(e.target)) { doubled(e); return; }
+    if (e.button > 0) return;   // a right click is `menu`'s, below
     // setPointerCapture throws NotFoundError if the pointer is already gone
     // (or synthetic). Losing capture costs us nothing — the document-level
     // listeners still see the move — but letting it throw here would abort
