@@ -30,7 +30,9 @@ import { ReaderPager } from './ui/pager/ReaderPager.jsx';
 import { usePageTurns } from './hooks/use-page-turns.js';
 import { putPlanNav } from './utils/plan-nav.js';
 import { landingMade } from './utils/scroll-key.js';
+import { placesUnder } from './utils/reading-list.js';
 import { useTour, touring } from './hooks/use-tour.js';
+import { guardDoubleTaps } from './utils/tap-guard.js';
 import { useDesktopKeyboard } from './hooks/use-desktop-keyboard.js';
 import { unlessAside, useNewTabClick } from './hooks/use-new-tab-click.js';
 import { useBackWatch } from './hooks/use-back-watch.js';
@@ -203,7 +205,7 @@ function App() {
   const [journalEntryId, setJournalEntryId] = tabField('journalEntryId');
   const {
     setFromLetterStack, pushFromLetter,
-    tapThroughBack, fromLetterRef, backHint, backActive, backAt, aside,
+    tapThroughBack, fromLetterRef, backHint, backActive, backAt, aside, inPage,
   } = useFromLetterStack({
     tabField,
     screen, bookId, chapterNum, letterId, studyId, studyChapterId, journalEntryId,
@@ -231,6 +233,9 @@ function App() {
     hintCount: settings.fullscreenHintCount,
     onHintShown: (count) => updateSetting('fullscreenHintCount', count),
   });
+
+  // The second press of a double tap does nothing to what came under the finger meanwhile: another page, a sheet, a mark.
+  useEffect(() => guardDoubleTaps(), []);
 
   /* Mark-as-read state + helpers → src/hooks/useMarkAsRead.js (P7g
      `useReadProgress` export). Owns readItems + VERSION_ID +
@@ -412,7 +417,7 @@ function App() {
     setFromStudies, setFromMatthewCh, setJournalEntryId,
   });
   // "Show me around": what it may do to the app, kept current every render.
-  useTour({ goHome, goScripturesHome, goJournalHub, goSettings, setScreen, setLetterId, tabState, withLivePlace, forgetLivePlace });
+  useTour({ goHome, goScripturesHome, goJournalHub, setScreen, setLetterId, tabState, withLivePlace, forgetLivePlace });
   // The reading page turns with the audio at each unit boundary (w-audio-continue; live-pane rule in the hook).
   useAudioFollow({ enabled: settings.audioTurnPage !== false, screen, letterId, bookId, chapterNum, studyId, studyChapterId, listId: under });
 
@@ -426,7 +431,7 @@ function App() {
   useBackWatch(screen);   // first: it hears the entry the next line may add
   useHistorySync({
     screen, bookId, chapterNum, letterId, studyId, studyChapterId,
-    genreId, gardenPage, journalEntryId,
+    genreId, gardenPage, journalEntryId, inPage,
   });
 
   /* useBibleStudies() call → moved UP to right after useReadingDwell
@@ -456,7 +461,7 @@ function App() {
     const o = navOriginRef.current;
     setNavOrigin(o && o.returnOrigin ? o.returnOrigin : null);
     // A page a search, a bookmark or a link opened at its line comes back where it was read to.
-    if (o) updateActiveTab((t) => ({ surpriseAnchor: landingMade({ ...t, ...o }, COL_BY_LETTER_SC).surpriseAnchor }));
+    if (o) updateActiveTab((t) => { const page = { ...t, ...o }; return { surpriseAnchor: landingMade(page, COL_BY_LETTER_SC, placesUnder(page)).surpriseAnchor }; });
     if (o) {setScreen(o.screen);if (o.bookId !== undefined) setBookId(o.bookId);if (o.chapterNum !== undefined) setChapterNum(o.chapterNum);if (o.letterId !== undefined) setLetterId(o.letterId);if (o.studyId !== undefined) setStudyId(o.studyId);if (o.studyChapterId !== undefined) setStudyChapterId(o.studyChapterId);if (o.journalEntryId) setJournalEntryId(o.journalEntryId);} else
     goHome();
     // What a friend's link took the place of (screen-routes' __openGarden, __openPlan).

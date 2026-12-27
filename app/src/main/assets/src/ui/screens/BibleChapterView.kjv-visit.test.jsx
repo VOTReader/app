@@ -120,18 +120,14 @@ describe('BibleChapterView — the KJV for this visit (idea A)', () => {
     expect(calls.length).toBe(landed + 1);
   });
 
-  // The app opened again, or another tab and back: he was thrown back to the verse the search had found (12-27).
-  it.each([['at once', false], ['late', true]])('a landing made before is not made again when the KJV comes %s', (_when, late) => {
-    const calls = [], kjv = globalThis.BIBLE_KJV;
+  // Read on from the verse, then Back from Settings: the chapter is drawn anew at the place read to, and the visit's words threw it back to the verse.
+  it('a chapter that comes back where it was read to is shown in the KJV, and stays there', () => {
+    const calls = [];
     Element.prototype.scrollIntoView = function () { calls.push(this.id); };
-    const anchor = { type: 'verse', verses: [13], edition: 'kjv', landed: true };
-    if (late) delete globalThis.BIBLE_KJV;
-    const { rerender } = render(at(20, anchor));
-    act(() => { vi.advanceTimersByTime(200); });
-    globalThis.BIBLE_KJV = kjv;
-    rerender(at(20, anchor));
-    act(() => { vi.advanceTimersByTime(200); });
-    expect(verse(13)).toContain('Thou shalt not kill.');   // still the edition it was found in
+    render(at(20, { type: 'verse', verses: [13], edition: 'kjv', landed: true }));
+    vi.advanceTimersByTime(4500);
+    expect(verse(13)).toContain('Thou shalt not kill.');
+    expect(row().textContent).toContain('Shown in KJV, as you searched');
     expect(calls).toEqual([]);
   });
 

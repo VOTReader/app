@@ -285,7 +285,7 @@ function Switcher({ tabs, activeTabIdx, look, actions }) {
       for (const t of now.current.tabs) {
         const p = pictureOf(t); if (!p || p.w === glassW()) continue;
         lay.set(p.w + t.id, p); const was = t === now.current.active ? null : lay.get(glassW() + t.id);
-        if (was && was.key === p.key) keepPicture(t, was, now.current.look);
+        if (was && was.key === p.key && was.look === now.current.look && sameStyles(was)) keepPicture(t, was, now.current.look);
       }
     };
     const size = () => { setGlass({ w: glassW(), h: glassH() }); back(); e.drawn.clear(); requestAnimationFrame(e.paint); clearTimeout(turned); turned = setTimeout(() => whenPageStands(again), TURN_MS); };
@@ -309,15 +309,16 @@ function Switcher({ tabs, activeTabIdx, look, actions }) {
       else if (Math.abs(a.left - r.left) > 0.5 || Math.abs(a.top - r.top) > 0.5) move(c, [{ transform: `translate(${a.left - r.left}px, ${a.top - r.top}px)` }, { transform: 'none' }], { duration: GLIDE_MS, fill: 'none' });
     }
     e.paint();
-    // The page of a tab that came on screen under the switcher (Home in place of the last tab) is there to be taken.
-    if (active && !pictureOf(active)) whenPageStands(() => { if (now.current.active && now.current.active.id === active.id && !pictureOf(active)) takeLive(active, now.current.look); });
+    // The page of a tab that came on screen under the switcher (Home in place of the last tab, one brought back after the phone was turned) is there to be taken.
+    const wants = () => { const p = pictureOf(active); return !p || p.w !== glassW(); };
+    if (active && wants()) whenPageStands(() => { if (now.current.active && now.current.active.id === active.id && wants()) takeLive(active, now.current.look); });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the list and the tab on screen are what it follows
   }, [tabs, activeTabIdx]);
 
   /** Close one card: it goes, then the rest close up. @param {string} id @param {number} [dx] where a swipe left it, in px */
   const close = (id, dx = 0) => {
     const c = e.card(id); const i = now.current.tabs.findIndex((t) => t.id === id);
-    if (i < 0 || e.busy) return;
+    if (i < 0 || e.busy || blank) return;
     const w = glassW();
     const a = c ? move(c, dx ? [{ transform: `translateX(${dx}px)`, opacity: 0.8 }, { transform: `translateX(${Math.sign(dx) * w}px)`, opacity: 0 }]
       : [{ transform: 'none', opacity: 1 }, { transform: 'scale(0.86)', opacity: 0 }], { duration: GONE_MS, easing: 'ease-out' }) : null;
@@ -422,7 +423,7 @@ function Switcher({ tabs, activeTabIdx, look, actions }) {
       if (!on) return;
       eatClick();
       const far = Math.abs(dx) > w * 0.4 || (Math.abs(v) > 0.45 && Math.sign(v) === Math.sign(dx) && Math.abs(dx) > 24);
-      if (far) close(id, dx); else back();
+      if (far && !blank) close(id, dx); else back();
     };
     const cancel = (/** @type {PointerEvent} */ m) => { if (m.pointerId === pid) { end(); back(); } };
     document.addEventListener('pointermove', moveTo, true); document.addEventListener('pointerup', up, true); document.addEventListener('pointercancel', cancel, true);

@@ -7,10 +7,11 @@ import { quotesKept } from '../components/VerseLines.jsx';
 import { bibleHlKey } from '../../utils/hl-keys.js';
 import { chapterName } from '../../utils/chapter-name.js';
 import { foldLower } from '../../utils/fold-accents.js';
+import { verseBegins } from '../../utils/passage-verses.js';
+import { inReadersBible, isTranslationLoaded, readersBible, translationLang } from '../../data/translations.js';
 
 export function VersePickerScreen({ refineRequest, sourceKey, sourceLabel, sourceStart, sourceEnd, sourceText, onClose, returnTargetInsteadOfLink }) {
   const target = refineRequest.target;
-  const item = refineRequest.item;
   const isStudy = target.type === 'study';
   const bodyRef = React.useRef(null);
   // Native-selection capture. Shape:
@@ -21,23 +22,19 @@ export function VersePickerScreen({ refineRequest, sourceKey, sourceLabel, sourc
   //   text: the actual selected substring (used for preview + Journal excerpt)
   // It opens on the verse that was asked for ("John 3:16"), below.
 
-  // Resolve chapter object
-  const chapter = React.useMemo(() => {
-    if (isStudy) {
-      const M = _matthew();
-      return M && M.chapters.find(c => c.num === target.chapter) || null;
-    }
-    const b = _allBooks()[target.bookId];
-    return b && b.chapters.find(c => c.num === target.chapter) || null;
-  }, [isStudy, target.bookId, target.chapter]);
+  // The name a verse chosen here gets is its book's own: the row it came by may be named by a verse, or by the chapter's heading.
+  const book = isStudy ? _matthew() : _allBooks()[target.bookId];
+  const chapter = book && book.chapters.find(c => c.num === target.chapter) || null;
 
-  // Flat verses list — handles both Bible (sections[].verses[]) and study (verses[]) shapes
+  // Flat verses list — handles both Bible (sections[].verses[]) and study (verses[]) shapes. The Bible's are in the
+  // reader's own Bible, as their page is: what is found and chosen here is found again there.
+  const own = readersBible(), code = isStudy || own === 'orig' ? 'nkjv' : own, landed = isTranslationLoaded(code);
   const verses = React.useMemo(() => {
-    if (!chapter) return [];
-    if (chapter.verses) return chapter.verses;
-    if (chapter.sections) return chapter.sections.flatMap(s => s.verses);
-    return [];
-  }, [chapter]);
+    const all = !chapter ? [] : chapter.verses || (chapter.sections || []).flatMap(s => s.verses);
+    if (code === 'nkjv') return all;
+    const say = inReadersBible(target.bookId, target.chapter);
+    return all.map(v => ({ ...v, text: say(v) }));
+  }, [chapter, target, code, landed]);   // eslint-disable-line react-hooks/exhaustive-deps -- landed: say reads the edition itself
 
   // Whole verses, first to last. `whole` marks the rows (.is-selected): with no native selection they would show
   // nothing at all. A drag selection replaces selInfo without this flag, so its own highlight is the mark.
@@ -265,7 +262,8 @@ export function VersePickerScreen({ refineRequest, sourceKey, sourceLabel, sourc
     delete refinedTarget.verseEnd;   // the range asked for, not the one chosen
     // Fall back to a fresh synchronous capture so a tap-confirm-faster-than-
     // 150ms doesn't lose the excerpt.
-    const info = selInfo || captureSelectionSync();
+    // Whole verses by the words that stand there now: his Bible may have come since they were chosen.
+    const info = selInfo && selInfo.whole ? wholeVerses(selInfo.verseStart, selInfo.verseEnd) : selInfo || captureSelectionSync();
     if (!info) { onClose(null); return; }
     const v1 = info.verseStart;
     const v2 = info.verseEnd;
@@ -293,8 +291,7 @@ export function VersePickerScreen({ refineRequest, sourceKey, sourceLabel, sourc
       baseKey = bibleHlKey(target.bookId, target.chapter, v1) + (v2 && v2 !== v1 ? '-' + v2 : '');
     }
     refinedTarget.key = isPartial ? baseKey + ':' + info.charStart + '-' + info.charEnd : baseKey;
-    const baseLabel = item.title || target.label.replace(/\s\d+(?::\d+(?:-\d+)?)?$/, '');
-    refinedTarget.label = chapterName(baseLabel, target.chapter + ':' + verseFrag);
+    refinedTarget.label = chapterName(book.title, target.chapter + ':' + verseFrag);
     refinedTarget.text = info.text;
     refinedTarget.preview = info.text || (v1Obj && v1Obj.text) || '';
 
@@ -303,13 +300,14 @@ export function VersePickerScreen({ refineRequest, sourceKey, sourceLabel, sourc
     //   • Journal/return mode: hand the refined target back to the caller
     //     via onClose so the Journal can create a verse-block from it.
     if (returnTargetInsteadOfLink) {
+      refinedTarget.begins = verseBegins(info.text, verses.filter(v => v.n >= v1));
       onClose(refinedTarget);
       return;
     }
     const sourceEndpoint = buildSourceEndpoint(sourceKey, sourceLabel, sourceStart, sourceEnd, sourceText);
     const newLink = persistLink(sourceEndpoint, refinedTarget);
     onClose(newLink || null);
-  }, [selInfo, captureSelectionSync, target, item, isStudy, verses, sourceKey, sourceLabel, sourceStart, sourceEnd, sourceText, onClose, returnTargetInsteadOfLink]);
+  }, [selInfo, wholeVerses, captureSelectionSync, target, book, isStudy, verses, sourceKey, sourceLabel, sourceStart, sourceEnd, sourceText, onClose, returnTargetInsteadOfLink]);
 
   if (!chapter) {
     return (
@@ -323,7 +321,7 @@ export function VersePickerScreen({ refineRequest, sourceKey, sourceLabel, sourc
     );
   }
 
-  const titleText = chapterName(item.title || target.label.replace(/\s\d+$/, ''), target.chapter);
+  const titleText = chapterName(book.title, target.chapter);
   const hasSelection = !!selInfo;
   const previewText = selInfo ? (selInfo.text || '') : '';
   // Step-context breadcrumb — tells the user WHERE they are in the flow and,
@@ -396,7 +394,7 @@ export function VersePickerScreen({ refineRequest, sourceKey, sourceLabel, sourc
                   e.preventDefault(); e.stopPropagation(); handleVerseTap(v.n);
                 }}
               >{v.n + " "}</span>
-              <span className="picker-verse-text">{quotesKept(v.text)}</span>
+              <span className="picker-verse-text" lang={landed ? translationLang(code) : undefined}>{quotesKept(v.text)}</span>
             </p>
             );
           })}

@@ -4,6 +4,7 @@
    Highlights and links never join. Newest first. */
 import { describe, it, expect } from 'vitest';
 import { findYours, matchedLine } from './search-yours.js';
+import { _bookmarkWords } from '../../utils/bookmark-source.js';
 
 const kept = {
   bookmarks: [
@@ -52,6 +53,12 @@ describe('findYours', () => {
     expect(page.endpoint.text).toBeUndefined();
   });
 
+  it('one an older version named with the words of its line is found by them, and opens there', () => {
+    const line = 'For God so loved the world';
+    const b = { id: 'b', hlKey: 'bible:john:3', label: 'John 3', thought: '', places: [{ key: 'bible:john:3:30', text: '', name: 'verse 30', said: '' }, { key: 'bible:john:3:16:0-26', text: line, name: 'verse 16', said: line }] };
+    expect(findYours('so loved', { bookmarks: [b] }).map((x) => [x.title, x.where, x.endpoint.verse])).toEqual([[line, 'Bookmark · John 3', 16]]);
+  });
+
   /* stores/bookmark-store.js: a name given in an older version stands beneath the page's title where it cannot be told from the app's own words. */
   it('a bookmark is found by the words beneath its name too, and shows them', () => {
     const bookmarks = [{ id: 'b', hlKey: 'bible:john:3', label: 'John 3', thought: 'He must increase, as Anna said\nRead with mother' }];
@@ -59,6 +66,15 @@ describe('findYours', () => {
     expect(findYours('mother', { bookmarks })[0].title).toBe('Read with mother');
     expect(findYours('john 3', { bookmarks })[0].title).toBe('John 3');
     expect(findYours('father', { bookmarks })).toEqual([]);
+  });
+  it('found by what one of the page\'s older bookmarks says, it opens where that one was made', () => {
+    const recs = [
+      { hlKey: 'bible:john:3:30', label: 'Otter by the river' },
+      { hlKey: 'bible:john:3:16', label: 'Love', thought: 'Morning\nAnna read it in the kitchen' },
+      { hlKey: 'bible:john:3:3', label: 'Zebra in the garden' },
+    ];
+    const bookmarks = [{ id: 'b', hlKey: 'bible:john:3', ..._bookmarkWords(recs, 'bible:john:3') }];
+    expect(['zebra in the garden', 'anna read', 'otter'].map((typed) => findYours(typed, { bookmarks })[0].endpoint.verse)).toEqual([3, 16, 30]);
   });
   it('a psalm\'s bookmark is found by either name, and named as the app names it', () => {
     const bookmarks = [{ id: 'b', hlKey: 'bible:psalms:23:1', label: 'Psalms 23:1' }];   // kept before the app said "Psalm 23"

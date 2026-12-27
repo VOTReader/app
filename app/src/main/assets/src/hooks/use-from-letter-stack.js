@@ -76,7 +76,7 @@
        source position.
 
    RETURNS: { fromLetterStack, setFromLetterStack, pushFromLetter,
-              tapThroughBack, fromLetterRef, backHint, backActive, backAt, aside }
+              tapThroughBack, fromLetterRef, backHint, backActive, backAt, aside, inPage }
 
    STORAGE: none directly. fromLetterStack is a tabField, so it rides along
             in the vot-state tab persistence (usePersistedState, P6k+1).
@@ -87,11 +87,13 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { useRefMirror } from './use-ref-mirror.js';
+import { noteOwnBack } from './use-history-sync.js';
 import { COL_BY_LETTER_SC } from '../data/scripture-resolution.js';
-import { anchorAfterBack } from '../utils/scroll-key.js';
-import { announcePlaced, atTextEnd, captureAnchor, placeTarget } from '../utils/scroll-place.js';
+import { anchorAfterBack, getScrollKey } from '../utils/scroll-key.js';
+import { announceLanding, announcePlaced, atTextEnd, captureAnchor, placeTarget } from '../utils/scroll-place.js';
 import { readingPlaceKey } from '../utils/search-visit.js';
 import { markedWordsDrawn } from '../renderer/mark-keys.js';
+import { openingUp } from '../utils/opening.js';
 
 /** How long a page a link opened is only looked at (the app on the screen). */
 const LOOK_MS = 180000;
@@ -127,17 +129,19 @@ export function reopenFootnoteOf(entry) {
 /**
  * What stood open over the page an entry left from, open again on Back: the footnote, or the verse's sheet
  * (VerseSheet: its list, as far down as it was; SelectionToolbar hears 'vot:verse-sheet' once the page is there).
- * A link inside one page changed no page, so Back restores none (use-scroll-memory): the place it was followed from
- * is put back here, once (the scroll-restore writer of the scrollTop lease, use-autoscroll.js).
+ * A link inside one page changed no page, so Back restores none (use-scroll-memory), and once he has read on to another
+ * page it restores where he left this one: the place it was followed from is put back here, once (the scroll-restore
+ * writer of the scrollTop lease, use-autoscroll.js), and a restore under way gives way to it.
  * @param {any} entry  the fromLetterStack entry Back takes
  */
 export function reopenFrom(entry) {
   const note = reopenFootnoteOf(entry);
   if (note) window.navHandoff.set('reopenFootnote', note);
   if (entry.sourceSheet) setTimeout(() => window.dispatchEvent(new CustomEvent('vot:verse-sheet', { detail: entry.sourceSheet })), 0);
-  if (entry.sourcePlace && !entry.turned) setTimeout(() => {
+  if (entry.sourcePlace) setTimeout(() => {
     const el = column();
     if (!el) return;
+    announceLanding(el);
     el.scrollTop = placeTarget(el, entry.sourcePlace).y;
     announcePlaced(el);
   }, 0);
@@ -175,6 +179,7 @@ export function reopenFrom(entry) {
  *   fromLetterRef: { current: any[] },
  *   backHint: any,
  *   backActive: boolean,
+ *   inPage: number,
  *   backAt: (place: any, top?: any) => { backHint: any, backActive: boolean },
  *   aside: boolean | null
  * }}  aside: null for a page he opened himself, true while the page a link opened is only looked at, false once that has lasted
@@ -188,6 +193,7 @@ export function useFromLetterStack({
   // unwinds its own A → B → C tap-through chain independently.
   const [fromLetterStack, setFromLetterStack] = tabField('fromLetterStack');
   const [, setSurpriseAnchor] = tabField('surpriseAnchor');
+  const [places] = tabField('scrollPositions');
   // Mirror so call-time reads (tapThroughBack, App()'s handleAndroidBack)
   // always see the current stack — tabField setters run their updater fns
   // async, so a stale closure would pop the wrong entry.
@@ -200,7 +206,9 @@ export function useFromLetterStack({
     // A link to a passage of the page he is on opens nothing, and only an opened page scrolls to its mark: asked for here.
     if (pushed.destSnapshot && _matchesAt(pushed.destSnapshot, here)) {
       const el = column();
-      if (el && !pushed.sourceSheet) entry.sourcePlace = { y: el.scrollTop, ...captureAnchor(el) };
+      // The app opened by a link to the page he had open: that page is not back at his line yet, which the tab has kept.
+      if (openingUp()) entry.sourcePlace = places && places[getScrollKey(screen, bookId, chapterNum, letterId, studyId, studyChapterId, journalEntryId, null, COL_BY_LETTER_SC)];
+      else if (el && !pushed.sourceSheet) entry.sourcePlace = { y: el.scrollTop, ...captureAnchor(el) };
       markedWordsDrawn();
     }
     setFromLetterStack((prev) => { var next = [...prev, entry]; return next.length > 50 ? next.slice(-50) : next; });
@@ -213,6 +221,7 @@ export function useFromLetterStack({
   const tapThroughBack = () => {
     const stack = fromLetterRef.current;
     if (!stack || stack.length === 0) return;
+    noteOwnBack();
     const popped = stack[stack.length - 1];
     setFromLetterStack(stack.slice(0, -1));
     window.navHandoff.clear('pendingHighlight');
@@ -305,6 +314,10 @@ export function useFromLetterStack({
   const _hintOf = (e) => (e && !e.silent ? { title: e.sourceLetterTitle || "previous", volumeLabel: e.sourceVolumeLabel || null, ...(e.turned ? { turned: true } : null) } : null);
   const backHint = _hintOf(_liveTop);
   const backActive = !!_liveTop;
+  // A link to another place of the same page opens none, yet it has a Back, and the browser's needs an entry for it
+  // (use-history-sync): how deep it stands in the stack, so that one after another counts too; 0 where a page was opened.
+  const to = _liveTop && _liveTop.destSnapshot;
+  const inPage = to && Object.keys(to).every((k) => to[k] == null || to[k] === _liveTop['source' + k[0].toUpperCase() + k.slice(1)]) ? fromLetterStack.length : 0;
   // A page a link opened from the middle of another, not turned from since: a look at something in the page he is reading.
   // Turned from (landed: also back on it), it is the page he reads: Continue went on with the one he had glanced at.
   const look = _liveTop && _liveTop.midway && !_liveTop.landed ? _liveTop : null;
@@ -328,6 +341,6 @@ export function useFromLetterStack({
 
   return {
     fromLetterStack, setFromLetterStack, pushFromLetter,
-    tapThroughBack, fromLetterRef, backHint, backActive, backAt, aside,
+    tapThroughBack, fromLetterRef, backHint, backActive, backAt, aside, inPage,
   };
 }

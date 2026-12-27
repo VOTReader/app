@@ -95,6 +95,32 @@ describe('applyDOMLinks', () => {
     expect(c.lastChild.classList.contains('inline-link-icon')).toBe(true); // appended at end
   });
 
+  // A letter linked to by its title is linked at its first paragraph: words linked there took that link's icon away.
+  it('a link to the whole block has its icon at the end, beside those of the words linked in it', () => {
+    links = [
+      { source: { key: 'other:1', start: 0, end: 4 }, target: { key: 'k' } },
+      { source: { key: 'k', start: 0, end: 5 }, target: { key: 'z:1' } },
+    ];
+    const c = setup('Hello world');
+    applyDOMLinks();
+    expect([...icons(c)].map((i) => [i.previousSibling.textContent, i.title, i.classList.contains('inline-link-icon-source')]))
+      .toEqual([['Hello', '1 link', true], [' world', '1 link', false]]);
+  });
+
+  // "At the end" and "In the text" each give a study note of Matthew a key of its own, and name the other's.
+  it('a study note shows the links made at its other place, and its icon opens the panel that lists them', () => {
+    const kept = { 'n-s1': [], 'panel-s4': [{ source: { key: 'panel-s4', start: 6, end: 11, text: 'world' }, target: { key: 'z:1' } }] };
+    window.LinkStore = { getForKeyPrefix: (k) => kept[k] || [] };
+    const opened = [];
+    window.__openLinkSidebar = (k) => opened.push(k);
+    const c = setup('Hello world', 'n-s1');
+    c.setAttribute('data-hl-also', 'panel-s4');
+    applyDOMLinks(); applyDOMLinks();
+    expect([...icons(c)].map((i) => i.previousSibling.textContent)).toEqual(['Hello world']);
+    icons(c)[0].click();
+    expect(opened).toEqual(['panel-s4']);
+  });
+
   it('removes stale icons before re-applying', () => {
     const c = setup('Hello world');
     const stale = document.createElement('span');
@@ -267,7 +293,7 @@ describe('applyDOMLinks with a malformed link (s06.9)', () => {
         : [{ source: { key: 'other:1', end: 2 }, target: { key: 'b:0-4' } }],
     };
     expect(() => applyDOMLinks()).not.toThrow();
-    expect(document.getElementById('a').querySelectorAll('.inline-link-icon').length).toBe(1);
+    expect(document.getElementById('a').querySelectorAll('.inline-link-icon').length).toBe(2);   // each one's good end
     expect(document.getElementById('b').querySelectorAll('.inline-link-icon').length).toBe(1);
   });
 });

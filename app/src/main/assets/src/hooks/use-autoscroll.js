@@ -2,7 +2,7 @@
    useAutoScroll — hands-free reading transport
    ═══════════════════════════════════════════════════════════════════════
    Bundled into dist/bundle-d.js (imported by
-   AutoScrollControl, which ScreenLayout renders on reading screens only).
+   AutoScrollControl, which the reader renders: ui/pager/ReaderPager.jsx).
 
    WHAT THIS IS: not an animation — a TRANSPORT. It owns the reading
    container's scrollTop over time, competes with the user for that same
@@ -61,11 +61,11 @@
    the screens carrying the most annotations. So: POINTER EVENTS OWN
    PAUSE; scroll deltas own resync only.
 
-   A TOUCH ON THE PAGE LEAVES THE RUN OWED. It goes on RESUME_IDLE_MS after the last of what the touch began: the lift,
-   and the end of whatever it opened (a note, a verse's sheet, the words chosen and their toolbar), however long that took.
-   Where the touch was is what tells, so there is no list of sheets here: the page is viewRef; what opens from the bar over
-   it or from the player ends the run. So do the pause button, another page, and leaving the app. What comes over the page
-   by itself is waited for the same way.
+   A TOUCH ON THE PAGE LEAVES THE RUN OWED. It goes on RESUME_IDLE_MS after the last of what the touch began: the lift, the
+   glide of a flick (two would write at once), and the end of whatever it opened (a note, a verse's sheet, the words chosen
+   and their toolbar), however long that took.
+   A menu or a sheet opened from the bar or the player, and what comes over the page by itself, are waited for the same way.
+   The pause button ends the run, and so do Find, which moves the page itself, another page, and leaving the app.
 
    END OF PAGE = THE `.reading-end` SENTINEL, not scrollHeight. That
    sentinel sits at the end of BODY TEXT — before the footnote list, the
@@ -80,7 +80,8 @@
 
    AUTO-ADVANCE turns the page as a swipe does (turnPage, utils/page-turn.js):
    the same slide, onto the same page, in the same order, a book or a volume
-   further too (Corbin 2026-09-24). One controller serves the whole reader:
+   further too (Corbin 2026-09-24). Only a plan's day ends it, as it ends
+   listening: tomorrow is the reader's own turn. One controller serves the whole reader:
    the column it scrolls is whichever page is being read. After a turn it
    waits for the slide to come to rest (and out body.scroll-restoring, when the
    app itself puts a page at its place), then RESYNCS its accumulator from
@@ -214,14 +215,6 @@ export function lineHeightOf(node) {
 const END_STOP_FRACTION = 2 / 3;
 
 /**
- * scrollTop at which the `.reading-end` sentinel comes to rest at
- * END_STOP_FRACTION down the viewport — i.e. the last body-text line has
- * travelled through the reading zone rather than stopping at the bottom
- * edge. Clamped to the true scroll maximum (a page that cannot scroll that
- * far just bottoms out) and to 0. Falls back to the scroll maximum on
- * screens with no sentinel.
- */
-/**
  * W45: a touchend/touchcancel ends the reader's touch only when no other finger
  * is still down (lifting one of two must not start the resume countdown).
  * @param {any} e
@@ -231,6 +224,14 @@ export function touchLiftEnds(e) {
   return !(e && e.touches && e.touches.length > 0);
 }
 
+/**
+ * scrollTop at which the `.reading-end` sentinel comes to rest at
+ * END_STOP_FRACTION down the viewport — i.e. the last body-text line has
+ * travelled through the reading zone rather than stopping at the bottom
+ * edge. Clamped to the true scroll maximum (a page that cannot scroll that
+ * far just bottoms out) and to 0. Falls back to the scroll maximum on
+ * screens with no sentinel.
+ */
 export function computeEndTarget(el) {
   if (!el) return 0;
   const max = Math.max(0, (el.scrollHeight || 0) - (el.clientHeight || 0));
@@ -299,6 +300,7 @@ export function createAutoScroll(io) {
 
   // The run a touch left owed
   let down = '';          // what is on the page: a 'finger', or the 'mouse' with its button held
+  let beside = false;     // since he pressed play nothing can have opened: a card beside the page was there already
   let heard = null;       // what the voice was reading already when the run gave way
   let liftedAt = 0;       // pageLifted() as the page last moved by itself
 
@@ -427,7 +429,6 @@ export function createAutoScroll(io) {
    */
   function pause(reason, opts) {
     const instant = !(opts && opts.ramp) || io.reducedMotion();
-    const target = (reason === 'end') ? 'endreached' : 'paused';
     if (state !== 'running') {
       // Not moving, but a dwell countdown or a queued resume may still be
       // armed and would restart motion behind the pause. Kill both, and
@@ -441,11 +442,11 @@ export function createAutoScroll(io) {
     if (instant) {
       gain = 0; gainTarget = 0;
       stopFrames();
-      commitStop(target, reason);
+      commitStop('paused', reason);
       return;
     }
     gainTarget = 0;
-    pendingState = { target, reason };
+    pendingState = { target: 'paused', reason };
     // RAMP WATCHDOG. A ramped stop commits when the ramp reaches zero — which
     // requires frames. If they stop arriving mid-ramp (the tab hides, the
     // engine throttles rAF), the pending stop would never commit and we would
@@ -486,7 +487,7 @@ export function createAutoScroll(io) {
       resumeToken = null;
       if (destroyed || !owed()) return;
       // Moving the page under either is hostile. The run stays owed: look() asks again when they change.
-      if (io.isModalOpen() || io.hasSelection()) return;
+      if ((beside ? io.isCovered() : io.isModalOpen()) || io.hasSelection()) return;
       // He chose the voice meanwhile. Its own follow gives way to a run, so the page would leave it behind.
       const now = io.voice();
       if (now && now !== heard) { setState('paused', 'voice'); return; }
@@ -642,6 +643,7 @@ export function createAutoScroll(io) {
     start() {
       if (destroyed) return;
       if (state === 'running') return;
+      beside = true;
       if (io.isCovered() || io.hasSelection()) {
         if (!owed()) liftedAt = io.lifted();
         owe();
@@ -664,10 +666,13 @@ export function createAutoScroll(io) {
     /**
      * A finger landed on the reader. Yield instantly — latency here is felt
      * directly — and remember that a soft resume is owed.
+     * @param {string} [what] what is down from now on; '' for a wheel or a key, gone as it came
+     * @param {boolean} [opens] whether it may open something
      */
-    pointerDown(what = 'finger') {
+    pointerDown(what = 'finger', opens = true) {
       if (destroyed) return;
-      down = what;
+      if (what) down = what;
+      if (opens) beside = false;
       // Any real interaction clears the runaway chain: the reader is present.
       chain = 0;
       resumeToken = cancel(resumeToken);
@@ -677,8 +682,8 @@ export function createAutoScroll(io) {
       if (state === 'running' || state === 'enddwell' || state === 'advancing') owe();
     },
     /** Finger lifted — resume after stillness. */
-    pointerUp() {
-      down = '';
+    pointerUp(what = down) {
+      if (what === down) down = '';
       this.look();
     },
     /** Something opened or closed, or other words are chosen: a run that waits for them goes on once they are gone. */
@@ -690,12 +695,16 @@ export function createAutoScroll(io) {
         // Chosen without a touch on the page: with the keys, or from the card beside it.
         if (state === 'running') owe();
       }
+      this.moved();
+    },
+    /** The page moves and the run does not: a flick still glides, or a key's own scroll. That is no stillness yet. */
+    moved() {
       if (!down && owed()) resumeSoon();
     },
     /**
      * A navigation this controller did not initiate (a swipe, a tap, a deep
      * link). Always a hard stop: motion continuing onto a page the reader
-     * chose themselves is disorienting. The same for what he opens from outside the page ('modal').
+     * chose themselves is disorienting. The same for Find ('modal').
      */
     externalNav(reason = 'nav') {
       if (destroyed) return;
@@ -804,7 +813,6 @@ export function useAutoScroll(scrollRef, viewRef, opts) {
       getSpeedLpm: () => optsRef.current.speedLpm,
       autoNext: () => !!optsRef.current.autoNext,
       endDwellMs: () => optsRef.current.endDwellMs,
-      // Wherever a swipe turns the page, so does auto-scroll.
       canAdvance: () => !!optsRef.current.canTurn,
       advance: () => { selfNavRef.current = turnPage('next'); },
       // Somebody else is placing the page: a slide on its way, or the app's own scroll restore.
@@ -836,7 +844,9 @@ export function useAutoScroll(scrollRef, viewRef, opts) {
     });
     ctrlRef.current = ctrl;
 
-    const onDown = (/** @type {any} */ e) => ctrl.pointerDown(e.type === 'mousedown' ? 'mouse' : 'finger');
+    // The wheel, a key that scrolls, and a press on the column itself (its scrollbar, its margin) only move the page.
+    const opens = (/** @type {any} */ e) => e.target !== scrollRef.current && (e.key ? /^(Enter| )$/.test(e.key) : e.type !== 'wheel');
+    const onDown = (/** @type {any} */ e) => ctrl.pointerDown(e.type === 'mousedown' ? 'mouse' : 'finger', opens(e));
     const onUp = (/** @type {any} */ e) => { if (touchLiftEnds(e)) ctrl.pointerUp(); }; // W45: not while a finger is still down
     const onVis = () => { if (document.visibilityState === 'hidden') ctrl.hidden(); };
     // Capture phase, passive: the yield must not be starvable by the pager's
@@ -846,26 +856,23 @@ export function useAutoScroll(scrollRef, viewRef, opts) {
       .forEach((type) => on.addEventListener(type, fn, { capture: true, passive: true, signal: off.signal }));
     hear(el, 'touchstart mousedown', onDown);
     hear(document, 'touchend touchcancel mouseup dragend', onUp);   // chosen words dragged with the mouse end in no mouseup
+    hear(el, 'contextmenu', () => ctrl.pointerUp('mouse'));         // on a Mac the browser's own menu takes the mouse's lift
     hear(document, 'visibilitychange', onVis);
+    hear(el, 'scroll', () => ctrl.moved());
     // Wheel means the reader took over deliberately (desktop). So does a key; and a note opened with
     // the keyboard or by TalkBack makes no touch, only these.
-    hear(el, 'wheel click keydown', () => { ctrl.pointerDown(); ctrl.pointerUp(); });
+    const hand = (/** @type {any} */ e) => { ctrl.pointerDown('', opens(e)); ctrl.look(); };
+    hear(el, 'wheel click keydown', hand);
+    // A key that scrolls, pressed with the focus on the pill, is heard by the focus it hands the page (use-desktop-keyboard.js).
+    // A mouse hands it that too as it is pressed, and is down by then.
+    hear(el, 'focusin', (e) => { if (e.target === scrollRef.current) hand(e); });
 
-    // Whether the last press was off the page: on the bar, its arrows or the player, or Find's shortcut.
-    let outside = false;
-    hear(document, 'pointerdown click keydown', (e) => {
-      const on = e.target instanceof Element ? e.target : null;
-      outside = ((e.ctrlKey || e.metaKey) && /^f$/i.test(e.key)) || (!!on && !el.contains(on) && !!on.closest('.reader, .audio-bar'));
-      sharing = false;   // a press the page hears: nothing lies over it any more
-    });
+    hear(document, 'pointerdown click keydown', () => { sharing = false; });   // a press the page hears: nothing lies over it any more
     hear(document, 'selectionchange', () => ctrl.look());
     const unshare = watchShareSheet((up) => { sharing = up; ctrl.look(); });
     const sheets = typeof modalRegistry !== 'undefined' && typeof modalRegistry.subscribe === 'function' ? modalRegistry : null;
-    let open = sheets ? sheets.openIds().length : 0;
     const unwatch = sheets ? sheets.subscribe(() => {
-      const was = open;
-      open = sheets.openIds().length;
-      if (open > was && outside) ctrl.externalNav('modal'); else ctrl.look();
+      if (sheets.openIds().includes('find-in-unit')) ctrl.externalNav('modal'); else ctrl.look();
     }) : () => {};
 
     return () => {

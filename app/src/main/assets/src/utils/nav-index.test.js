@@ -214,24 +214,13 @@ describe('buildNavIndex — the rest of the corpus shapes', () => {
     g.colLetterArr = () => [{ id: 't1', num: 1, title: 'T One' }];
     const item = buildNavIndex().find((i) => i.letterId === 't1');
     expect(item).toMatchObject({ kind: 'letter', letterId: 't1', letterNum: 1, collection: 'Timothy', volKey: 'timothy' });
-    expect(item.aliases).toContain('timothy 1');
-    expect(item.aliases).not.toContain('timothy #1');
   });
 
-  it('adds a preface, with volume preface aliases when the volume has a number', () => {
+  it('adds a preface', () => {
     stubCorpora();
     g.colPreface = () => ({ id: 'pref-one', title: 'Preface' });
     const item = buildNavIndex().find((i) => i.letterId === 'pref-one');
     expect(item).toMatchObject({ kind: 'letter', letterId: 'pref-one', letterNum: 0, label: 'Preface' });
-    expect(item.aliases).toEqual(['preface', 'volume one preface', 'v1 preface']);
-  });
-
-  it('adds a preface with alias-base preface aliases when the volume has no number', () => {
-    stubCorpora();
-    g.COLLECTIONS = [{ volKey: 'timothy', kind: 'letter', label: 'Timothy', letterScreen: 'tim' }];
-    g.colPreface = () => ({ id: 'pref-tim', title: 'Preface' });
-    const item = buildNavIndex().find((i) => i.letterId === 'pref-tim');
-    expect(item.aliases).toEqual(['preface', 'timothy preface', 'tim preface', 'letters from timothy preface', 'lft preface']);
   });
 
   it('gives WTLB, Blessed and Holy Days entries entryIds and their own kinds', () => {
@@ -243,20 +232,9 @@ describe('buildNavIndex — the rest of the corpus shapes', () => {
     ];
     g.colLetterArr = () => [{ id: 'e1', num: 2, title: 'Entry Two' }];
     const items = buildNavIndex();
-    const wtlb = items.find((i) => i.collection === 'WTLB One');
-    expect(wtlb).toMatchObject({ kind: 'wtlb-entry', entryId: 'e1' });
-    expect(wtlb.aliases).toContain('wtlb1 #2');
-    expect(wtlb.aliases).toContain('wtlb1 2');
+    expect(items.find((i) => i.collection === 'WTLB One')).toMatchObject({ kind: 'wtlb-entry', entryId: 'e1' });
     expect(items.find((i) => i.collection === 'The Blessed')).toMatchObject({ kind: 'blessed-entry', entryId: 'e1' });
     expect(items.find((i) => i.collection === 'Regarding The Holy Days')).toMatchObject({ kind: 'holy-days-entry', entryId: 'e1', category: 'Holy Days' });
-  });
-
-  it('handles entries with no number (aliases end at the base, no number glued on)', () => {
-    stubCorpora();
-    g.COLLECTIONS = [{ volKey: 'timothy', kind: 'letter', label: 'Timothy', letterScreen: 'tim' }];
-    g.colLetterArr = () => [{ id: 't9', title: 'Unnumbered' }];
-    const item = buildNavIndex().find((i) => i.letterId === 't9');
-    expect(item.aliases).toEqual(['unnumbered', 'timothy ', 'tim ', 'letters from timothy ', 'lft ']);
   });
 
   it('indexes Bible Study chapters with slug, id and title fallbacks', () => {
@@ -272,7 +250,6 @@ describe('buildNavIndex — the rest of the corpus shapes', () => {
     const items = buildNavIndex().filter((i) => i.kind === 'study-letter-chapter');
     expect(items.map((i) => i.studyChapterId)).toEqual(['mtam-1', 'mtam-2', 'log-1', 'n-1']);
     expect(items[0]).toMatchObject({ studyId: 'more-than-a-man', label: 'Section One' });
-    expect(items[0].aliases).toContain('more-than-a-man 1');
     expect(items[1]).toMatchObject({ label: 'Chapter mtam-2' });
     expect(items[2]).toMatchObject({ studyId: 'lamb-of-god', collection: 'Bible Study', label: 'Chapter 1' });
     expect(items[3]).toMatchObject({ studyChapterId: 'n-1', label: 'Chapter 1' });

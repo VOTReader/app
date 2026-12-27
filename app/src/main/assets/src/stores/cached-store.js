@@ -99,7 +99,7 @@ function _giveWayForRoom() {
   _gaveWayForRoom = true;
   dropForRoom().then(function (had) {
     if (!had) return;
-    try { DiagnosticLog.warn('data-health', 'the disk was full: the search index gave way (it rebuilds offline) and failed saves are tried again'); } catch (_e) { /* logging never stops a save */ }
+    try { DiagnosticLog.warn('data-health', 'disk full: search index dropped, failed saves tried again'); } catch (_e) { /* logging never stops a save */ }
     // A fresh retry chain each: in Chrome the freed room counted a moment after the drop, not at once (walk G1).
     for (const s of _idbStoreRegistry) if (s._lastWriteFailed && s._writeRetryTimer == null) s._writeRetryAttempt = 0;
     _saveFailedAgain(null);
@@ -377,7 +377,7 @@ export function CachedStore(storageKey, defaultVal, opts) {
   // Say so once (store-names-parity.test.js holds every real store to the list).
   if (useIdb && Array.isArray(IDBAdapter.STORE_NAMES) && IDBAdapter.STORE_NAMES.indexOf(idbStoreName) < 0 && !_unlistedWarned[idbStoreName]) {
     _unlistedWarned[idbStoreName] = true;
-    try { DiagnosticLog.warn('store', idbStoreName + ' is not in IDBAdapter.STORE_NAMES: it cannot load or save'); } catch (_e) { /* logging must never break a store */ }
+    try { DiagnosticLog.warn('store', idbStoreName + ' is not in STORE_NAMES: it cannot load or save'); } catch (_e) { /* logging must never break a store */ }
   }
   const lsShim = opts.lsShim || null;
   const hydrationTimeoutMs = (opts.hydrationTimeoutMs != null) ? opts.hydrationTimeoutMs : 3000;
@@ -650,7 +650,7 @@ export function CachedStore(storageKey, defaultVal, opts) {
           // sub-floor host ever hits it, instead of degrading with no record.
           if (!this._warnedNoLocks) {
             this._warnedNoLocks = true;
-            try { DiagnosticLog.warn('store', 'navigator.locks unavailable — cross-tab merge off (blind blob write)'); } catch (_e) { /* logging must never break a save */ }
+            try { DiagnosticLog.warn('store', 'no navigator.locks: no cross-tab merge'); } catch (_e) { /* logging must never break a save */ }
           }
         }
         const cacheToWrite = this._cache;

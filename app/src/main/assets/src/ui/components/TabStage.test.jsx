@@ -8,7 +8,7 @@ import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { TabStage, bgRouteDeps, canDrawInBackground, bgReading, BG_READERS } from './TabStage.jsx';
 import { setTabsOpen } from '../../utils/tab-switcher-state.js';
-import { pictureOf } from '../../utils/tab-pictures.js';
+import { keepPicture, pictureOf } from '../../utils/tab-pictures.js';
 
 // A page of its own is a plain element here, and its picture only its size.
 vi.mock('../../utils/page-picture.js', async (real) => ({ .../** @type {any} */ (await real()),
@@ -47,6 +47,9 @@ describe('the phone turned while a page is being drawn', () => {
       lies(390);   // turned back before it was done
       await until(() => (pictureOf(tabs[1]) || {}).w === 390);
       expect(pictureOf(tabs[1]).w).toBe(390);
+      lies(844); act(() => keepPicture(tabs[0], { w: 844, h: 390, html: '' }, ''));   // turned once more: the page on screen is taken anew, and the drawing that was cut short is no reason to leave the card
+      await until(() => pictureOf(tabs[1]).w === 844);
+      expect(pictureOf(tabs[1]).w).toBe(844);
     } finally { act(() => setTabsOpen(false)); cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); vi.useRealTimers(); }
   });
 });

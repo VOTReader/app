@@ -92,10 +92,10 @@ export function songLetterOf(item, take) {
 /**
  * A song's cover: the publisher's square thumb, over a ♪ tile that shows while
  * it loads, when it fails, and offline. Decorative (the row names the song).
- * @param {{ song: any, large?: boolean, className?: string }} props
+ * @param {{ song: any, className?: string }} props
  */
-export function SongCover({ song, large = false, className = '' }) {
-  const url = song ? songThumbUrl(song, large ? 512 : 256) : '';
+export function SongCover({ song, className = '' }) {
+  const url = song ? songThumbUrl(song, 256) : '';
   const [failed, setFailed] = React.useState('');
   return (
     <span className={'song-cover' + (className ? ' ' + className : '')} aria-hidden="true">
@@ -145,9 +145,9 @@ export function songwriterOf(track) {
  * star, not a menu line (listen item 3).
  * `by`: the songwriter whose page it opens over: that page is not offered again. `save`: Saved is a line of its own (a
  * list's rows wear no star).
- * @param {{ song: any, title: string, by?: string, line?: string, save?: boolean, onClose: () => void }} props
+ * @param {{ song: any, title: string, by?: string, save?: boolean, onClose: () => void }} props
  */
-export function SongMenuSheet({ song, title, by = '', line = '', save = false, onClose }) {
+export function SongMenuSheet({ song, title, by = '', save = false, onClose }) {
   const id = String(song.id);
   useStoreVersion(SongKeep);
   // With no signal a song that is not on the phone cannot play: it is not lined up either (its row's play is off).
@@ -158,14 +158,12 @@ export function SongMenuSheet({ song, title, by = '', line = '', save = false, o
   const writer = song.cr !== by && SongCatalog.songMakers().some((m) => m.name === song.cr && m.n > 1) ? song.cr : '';
   // The song's collection, not the row's line (a style list's row names its maker): "Letters from Timothy · 2:53".
   // Its shelf by its sorted basis; a song not sorted yet names none (hub 11-28).
-  const sub = [SongCatalog.songShelfLabel(song) || (song.bs === 'unsorted' ? '' : line), songClock(song.d)].filter(Boolean).join(' · ');
+  const sub = [SongCatalog.songShelfLabel(song), songClock(song.d)].filter(Boolean).join(' · ');
   const library = save ? audioLibraryStore() : null;
   const saved = !!library && library.isSongSaved(id);
   const actions = [
     ...(library ? [{ id: 'save', icon: saved ? 'x' : 'star', label: saved ? 'Remove from Saved' : 'Save', onSelect: () => { library.toggleSongSaved(id); } }] : []),
-    ...(canPlay ? queueMenuItems({ tracks: [songTrack(song)], name: title }) : []).map((m) => ({
-      id: m.id, icon: m.id === 'next' ? 'next' : 'plus', label: m.id === 'queue' ? 'Add to Up next' : m.text, onSelect: m.onSelect,
-    })),
+    ...(canPlay ? queueMenuItems({ tracks: [songTrack(song)], name: title }) : []),
     ...(letter && typeof window.__openAudioText === 'function'
       ? [{ id: 'letter', icon: 'book', label: 'Open the letter', sub: letter.title, onSelect: () => window.__openAudioText({ key: letter.key, title: letter.title }) }] : []),
     ...(writer && typeof window.__openSongs === 'function'

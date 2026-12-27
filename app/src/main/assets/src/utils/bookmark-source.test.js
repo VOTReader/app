@@ -9,8 +9,9 @@ import { buildSourceEndpoint } from './nav-index.js';
 const G = /** @type {any} */ (globalThis);
 
 describe('_bookmarkSourceLabel: Matthew Study Bible keys', () => {
-  it('a verse keeps its plain reference', () => {
+  it('a verse keeps its plain reference, and so do several', () => {
     expect(_bookmarkSourceLabel('study:matthew-5:12')).toBe('Matthew 5:12');
+    expect(_bookmarkSourceLabel('study:matthew-5:3-5')).toBe('Matthew 5:3-5');   // a link made on three verses
   });
 
   it('(n6-11) a verse note names its verse and says it is a study note, never the raw suffix', () => {
@@ -203,6 +204,20 @@ describe('_bookmarkWords', () => {
   it('two in one paragraph are one place, and one name is not given twice', () => {
     expect(named([{ hlKey: 'letter:x:4:0-9', label: 'a' }, { hlKey: 'letter:x:4', label: 'b' }], 'letter:x')).toEqual(['“a”']);
     expect(named([{ hlKey: 'letter:x:4', label: 'Mine' }, { hlKey: 'letter:x:5', label: 'Mine' }], 'letter:x')).toEqual(['“Mine”', 'place 2']);
+  });
+
+  it('a place keeps what was said there, of two in one paragraph both: Search opens it by that', () => {
+    const { places } = _bookmarkWords([
+      { hlKey: 'bible:john:3:30', label: 'Less of me', thought: '' },
+      { hlKey: 'bible:john:3:3', label: 'Born again', thought: 'Read with mother' },
+      { hlKey: 'bible:john:3:3', label: 'Anna', thought: '' },
+    ], 'bible:john:3');
+    expect(places.map((p) => [p.name, p.said])).toEqual([['verse 30', 'Less of me'], ['verse 3', 'Born again\nRead with mother\nAnna']]);
+  });
+
+  it('the words of the line it was made on are no name, and kept for finding it by them', () => {
+    const line = 'For God so loved the world', w = _bookmarkWords([{ hlKey: 'bible:john:3:16:0-26', label: line, text: line, thought: '' }], 'bible:john:3');
+    expect([w.label, w.thought, w.places[0].said]).toEqual(['John 3', '', line]);
   });
 
   it('a bookmark on the whole page has no place', () => {

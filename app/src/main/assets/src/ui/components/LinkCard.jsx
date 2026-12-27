@@ -9,10 +9,9 @@ import { useCutText } from '../../hooks/use-cut-text.js';
 import { relativeDate } from '../../utils/dates.js';
 import { endTouchesVerse } from '../../utils/hl-keys.js';
 import { removeLinkWithUndo } from '../../utils/annotation-undo.js';
-import { normalizeExcerptDisplay } from '../../utils/excerpt-display.js';
 import { UiIcon } from './UiIcon.jsx';
 import { quotesKept } from './VerseLines.jsx';
-import { psalmName } from '../../utils/chapter-name.js';
+import { endName, endPlace, endWords } from '../../utils/link-end.js';
 
 export function LinkCard({ lnk, hlKey, isBlockScope, onNavigate, onMyWeb }) {
   const [expanded, setExpanded] = React.useState(false);
@@ -24,24 +23,15 @@ export function LinkCard({ lnk, hlKey, isBlockScope, onNavigate, onMyWeb }) {
   const isSource = matchesSide(lnk.source);
   const other = isSource ? lnk.target : lnk.source;
   const thisSide = isSource ? lnk.source : lnk.target;
-  const name = psalmName(other.label);
-  const preview = resolveVerseText(other);
-  // Preview chain: prefer the OTHER side's text (what we linked TO),
-  // then resolveVerseText (Bible/study lookup), then fall back to
+  const name = endName(other);
+  // Preview chain: prefer the OTHER side's words (what we linked TO), then fall back to
   // THIS side's text (what we linked FROM) so the card never appears
   // empty when one side has an excerpt and the other doesn't.
-  const otherText = other.text || preview || '';
+  const otherText = endWords(other);
   const usingFromFallback = !otherText && !!thisSide.text;
-  const rawText = normalizeExcerptDisplay(otherText || thisSide.text);
+  const rawText = otherText || (usingFromFallback ? endWords(thisSide) : '');
   const [quoteRef, cut] = useCutText(rawText, expanded, 150);   // "Show more" by what the three lines cut
-  const where = other.type === 'bible' ? bookCategory(other.bookId) :
-    other.type === 'study' ? 'Matthew Study Bible' :
-    other.type === 'study-letter' ? (other.collection || 'Bible Study') :
-    other.type === 'letter' ? (other.collection || 'Letter') :
-    other.type === 'wtlb' ? (other.collection || 'Words To Live By') :
-    other.type === 'blessed' ? 'The Blessed' :
-    other.type === 'holy-days' ? 'Holy Days' : '';
-  const meta = [where, lnk.created ? relativeDate(lnk.created) : ''].filter(Boolean).join(' · ');
+  const meta = [endPlace(other), lnk.created ? relativeDate(lnk.created) : ''].filter(Boolean).join(' · ');
   const open = () => onNavigate && onNavigate(other);
   const doRemove = (e) => { e.stopPropagation(); removeLinkWithUndo(lnk.id); };   // A06.6; 0610: back at its old index
   return (

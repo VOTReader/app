@@ -409,6 +409,8 @@ describe('a direct reference card says where it opens (audit 6)', () => {
     const v = { __direct: true, __label: 'John 3:16', __sub: 'For God so loved the world', ref: { kind: 'ref-bible', bookId: 'john', bookTitle: 'John', chapter: 3, verseStart: 16 } };
     const open = vi.fn(() => true);
     /** @type {any} */ (window).__openScriptureWeb = open;
+    const kept = /** @type {any} */ (window).VotSearchData;
+    /** @type {any} */ (window).VotSearchData = { BOOK_ABBREVS: { john: 'john' }, BOOK_DISPLAY: { john: 'John' }, NAMED_PASSAGES: [], NAMED_PASSAGE_INDEX: {}, COMMANDS: [], COMMAND_MAP: {}, VOLUME_TOKEN_MAP: {}, VOLUME_COLLECTIONS: [], GENRE_GROUPS: {}, ROMAN_NUMS: {}, WORD_NUMS: {} };   // the door is read from the card's own name
     const play = vi.fn();
     let r = render(<SrchCard entry={v} terms={[]} onSelect={() => {}} isDirect listenRef={{ can: () => true, play }} />);
     fireEvent.click(r.container.querySelector('button.srch-direct-listen'));
@@ -424,6 +426,7 @@ describe('a direct reference card says where it opens (audit 6)', () => {
     expect(r.container.querySelector('.srch-direct-also')).toBeNull();
     cleanup();
     delete (/** @type {any} */ (window)).__openScriptureWeb;
+    /** @type {any} */ (window).VotSearchData = kept;
   });
 });
 

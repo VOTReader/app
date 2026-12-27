@@ -144,8 +144,9 @@ describe('About — What you can do', () => {
     expect(globalThis.TourController.start).toHaveBeenCalledTimes(1);
   });
 
-  it('leaves out what is not there: Search switched off, no page to go back to', () => {
-    const titles = tasks({ search: false, continue: false });
+  it('leaves out what is not there: Search or the ribbon switched off, no page to go back to', () => {
+    const titles = tasks({ search: false, continue: false, bookmark: false });
+    expect(titles).not.toContain('Bookmark a page');
     expect(titles).not.toContain('Find a word or a verse');
     expect(titles).not.toContain('Go back to where you were');
     expect(titles).toContain('Make a backup');

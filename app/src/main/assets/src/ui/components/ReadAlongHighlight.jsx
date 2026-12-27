@@ -1120,18 +1120,24 @@ export function ReadAlongHighlight({ volKey, letterId, mainRef, hlKeyFn, readAlo
     let raf = /** @type {number | null} */ (null);
     const check = () => {
       raf = null;
-      if (!h.held && Date.now() - userScrollAt.current >= USER_SCROLL_MS) return;   // not the reader's scroll
+      // Not the reader's scroll. Find in the page moves it for him: with its row open, whatever is no glide of ours is his.
+      if (!h.held && Date.now() - userScrollAt.current >= USER_SCROLL_MS && (glide.current != null || !document.querySelector('.find-pill'))) return;
       if (typeof document !== 'undefined' && document.body && document.body.classList.contains('autoscroll-on')) { _holdRelease(h); return; }
       const side = _sideOf(h.range, el);
       if (side) _holdShow(h, side); else if (h.range) _holdRelease(h);
     };
+    // The app is bringing him to words he asked for (a link, a highlight, a search): his place, as if his own hand had
+    // scrolled there. The next sentence took him off them again when he had last touched the page over 4 s before.
+    const onLanding = () => { userScrollAt.current = Date.now(); _cancelGlide(glide); h.held = true; };
     const onScroll = () => {
       if (raf != null) return;
       if (typeof requestAnimationFrame === 'function') raf = requestAnimationFrame(check); else check();
     };
     el.addEventListener('scroll', onScroll, { passive: true });
+    el.addEventListener('vot:landing', onLanding);
     return () => {
       el.removeEventListener('scroll', onScroll);
+      el.removeEventListener('vot:landing', onLanding);
       if (raf != null) { try { cancelAnimationFrame(raf); } catch (_e) { /* frame source gone */ } }
       if (pausedHere.current && _holdKey.current === key) _holdHide(h); else _holdRelease(h);
     };

@@ -86,6 +86,7 @@ import { withBackupLockWithin } from './backup-lock.js';
 import { applyBackupMeta, readBackupMeta, SONG_VOTES_META } from './song-votes-backup.js';
 import { deviceCopy } from './device-word.js';
 import { storeLabel, storeNames } from './store-labels.js';
+import { pagesMarked } from './hl-keys.js';
 
 /** Set (localStorage) by an import or Clear All just before its reload: the next boot's
  *  smaller library is the reader's own doing, so it is not compared. In LS_SKIP_LIST.
@@ -130,25 +131,26 @@ const obj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
 const arr = (v) => (Array.isArray(v) ? v : []);
 
 /**
- * What a library holds, in reader terms.
+ * What a library holds, in reader terms: a highlight over five verses is one, a page's bookmark is one, however many an older version kept on it.
  * @param {Record<string, any>} stores raw store records by name
  */
 export function summarize(stores) {
   const s = obj(stores);
-  const state = obj(s['vot-state']);
+  const state = obj(s['vot-state']), marks = Object.values(obj(s['vot-annotations'])).flatMap(arr), marked = arr(s['vot-bookmarks']);
   return {
-    highlights: Object.values(obj(s['vot-annotations'])).reduce((n, list) => n + arr(list).length, 0),
+    highlights: new Set(marks.map((a) => a && (a.groupId || a.id))).size,
     notes: Object.keys(obj(s['vot-notes'])).length,
     links: arr(s['vot-links']).length,
-    bookmarks: arr(s['vot-bookmarks']).length,
+    bookmarks: pagesMarked(marked).size,
     journal: arr(obj(s['vot-journal']).list).length,
     notebooks: arr(obj(s['vot-notebooks']).list).length + arr(obj(s['vot-journal-notebooks']).list).length,
     readMarks: Object.keys(obj(state.readItems)).length,
     history: arr(s['vot-history']).length,
+    rows: [marks.length, 0, 0, marked.length],   // the records these are, in the order of `parts`
   };
 }
 
-/** @param {ReturnType<typeof summarize>} m */
+/** @param {any} m */
 export function score(m) {
   return m.highlights + m.notes + m.links + m.bookmarks + 3 * m.journal + m.notebooks + Math.floor(m.readMarks / 10);
 }
@@ -160,14 +162,15 @@ const parts = (m) => [m.highlights, m.notes, m.links, m.bookmarks, 3 * m.journal
  * True when `now` looks like a loss against `then`: the whole score, or any one
  * category that weighed MIN_SCORE or more, fell under half. Per category so a
  * single store's loss (all 55 highlights, the rest intact) is not hidden by the
- * total, and its snapshot never becomes the newest.
- * @param {ReturnType<typeof summarize>} then @param {ReturnType<typeof summarize>} now
+ * total, and its snapshot never becomes the newest. Highlights and bookmarks are
+ * judged by their records too, where more than two of them went: four over three
+ * verses each are twelve, and one or two are taken away by hand.
+ * @param {any} then @param {any} now
  */
 export function looksDamaged(then, now) {
-  const before = score(then);
-  if (before >= MIN_SCORE && score(now) < before / 2) return true;
   const a = parts(then), b = parts(now);
-  return a.some((v, i) => v >= MIN_SCORE && b[i] < v / 2);
+  const fell = (/** @type {any} */ was, /** @type {any} */ is) => was >= MIN_SCORE && is < was / 2;
+  return fell(score(then), score(now)) || a.some((v, i) => fell(v, b[i]) || (v - b[i] > 2 && fell(then.rows?.[i], now.rows?.[i])));
 }
 
 /** data-3: the names of the stores whose record cannot be read at all. @returns {Set<string>} */
@@ -466,9 +469,11 @@ async function _run(opts) {
       }
       newest = found.entry;
       allBroken = !newest;
-      const then = found.snap ? (found.snap.summary || summarize(found.snap.stores)) : null;
+      const then = found.snap ? summarize(found.snap.stores) : null;   // counted here: its own `summary` may be an older version's count
       // A progress reset took read marks on purpose: everything else is still judged (W9).
-      if (then && newest && looksDamaged(progressReset ? _withoutReadMarks(then) : then, progressReset ? _withoutReadMarks(summary) : summary)) {
+      // A database thrown away takes a small library as whole as a big one, and what it held is beside it (5).
+      if (then && newest && (looksDamaged(progressReset ? _withoutReadMarks(then) : then, progressReset ? _withoutReadMarks(summary) : summary)
+        || (isWiped(summary) && !isWiped(then) && _databaseReset()))) {
         DiagnosticLog.warn('data-health', 'library looks smaller than snapshot ' + newest.name + ': ' + JSON.stringify(then) + ' -> ' + JSON.stringify(summary) + _openNote());
         StorageHealth.setDataMissing({ name: newest.name, at: newest.at || snapshotTime(newest.name), then, now: summary });
         // (5) Nothing at all left: the database was thrown away. Put it back now.
@@ -668,7 +673,7 @@ async function _saveLatest(opts) {
     if (!chosen && judged[0] && looksDamaged(judged[0], judged[1])) {
       _healthy = false;
       const newest = (await _newestReadable(sink, await sink.list())).entry;   // one Restore can read (W9)
-      DiagnosticLog.warn('data-health', 'library in memory looks smaller than the last snapshot: ' + JSON.stringify(_lastSummary) + ' -> ' + JSON.stringify(summary));
+      DiagnosticLog.warn('data-health', 'memory smaller than the last snapshot: ' + JSON.stringify(_lastSummary) + ' -> ' + JSON.stringify(summary));
       if (newest) StorageHealth.setDataMissing({ name: newest.name, at: newest.at || snapshotTime(newest.name), then: _lastSummary, now: summary });
       return 'damaged';
     }

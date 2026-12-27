@@ -475,11 +475,10 @@ export const OfflineAudio = {
   /** @returns {boolean} true in the phone app (native keeps the files; song-keep.js keeps songs there too) */
   native: () => !!_nativeBridge(),
   /**
-   * What the web player loads for a recording: its saved copy in this browser with no signal, else `url` (cf1).
-   * `held` (the element's current, unfailed src) is kept when it is this recording's saved copy already.
-   * @param {string} url @param {string} [held] @returns {string}
+   * What the web player loads for a recording: its saved copy in this browser, signal or none, else `url` (cf1).
+   * @param {string} url @returns {string}
    */
-  webSrc: (url, held) => (_nativeBridge() ? url : WebOfflineAudio.srcFor(url, held)),
+  webSrc: (url) => (_nativeBridge() ? url : WebOfflineAudio.srcFor(url)),
   /**
    * Is `src` this recording in its other web form (its GitHub URL or its saved copy)? A resume that swaps one for
    * the other carries on from where it was (cf1).
@@ -494,8 +493,6 @@ export const OfflineAudio = {
   progressOf: (url) => { const a = _actives.get(url); return a ? { bytes: a.bytes, total: a.total } : null; },
   /** @param {string} url @returns {string | null} network | server | stalled | space | short | size | disk */
   failureOf: (url) => (_later.get(url) || { reason: '' }).reason || _failed.get(url) || null,
-  /** @param {string} url @returns {number} the HTTP status the server answered its last try with (0: none) */
-  failureStatusOf: (url) => (_later.get(url) || { status: 0 }).status || 0,
   /**
    * Bytes of `url`: a download's own size, else one looked up (requestSizes), else the build's (AUDIO_LENGTHS,
    * downloads brief 3d), else null.

@@ -7,10 +7,13 @@ import { renderHook } from '@testing-library/react';
 import { openSharedPassage, installSharedPassageHook, useSharedPassageLink, _resetSharedPassagePark } from './use-shared-passage-link.js';
 import { appWillBeReplaced } from '../components/HydrationGate.jsx';
 import { StateStore } from '../stores/state-store.js';
+import { buildSourceEndpoint } from '../utils/nav-index.js';
 
 // The code under test imports these; the test stubs them as globals (bridge-imports, v15-code-health-04).
 vi.mock('../components/HydrationGate.jsx', () => ({ appWillBeReplaced: vi.fn(() => false) }));
 vi.mock('../utils/toast.js', async (importOriginal) => { const real = /** @type {any} */ (await importOriginal()); return { ...real, get showToast() { return /** @type {any} */ (globalThis).showToast; } }; });
+
+/** @type {any} */ (globalThis).buildSourceEndpoint = buildSourceEndpoint;   // bundle-d's global
 
 function fakeWin(search, extra) {
   const replaced = [];

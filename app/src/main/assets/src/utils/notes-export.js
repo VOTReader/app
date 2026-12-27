@@ -15,14 +15,10 @@
    Blob download — the same primitive the W1.2 export flow shipped).
    =================================================================== */
 
+import { MONTHS } from './dates.js';
 import { normalizeExcerptDisplay } from './excerpt-display.js';
 import { markedWords, passageSourceFor } from './passage-copy.js';
 import { inQuotes } from './share-ending.js';
-
-const _MONTHS = [
-  'January', 'February', 'March', 'April', 'May', 'June',
-  'July', 'August', 'September', 'October', 'November', 'December',
-];
 
 /**
  * Absolute local-time date label ("July 3, 2026"). Fixed English month
@@ -35,7 +31,7 @@ const _MONTHS = [
 export function _absoluteDate(ts) {
   if (!ts) return '';
   const d = new Date(ts);
-  return _MONTHS[d.getMonth()] + ' ' + d.getDate() + ', ' + d.getFullYear();
+  return MONTHS[d.getMonth()] + ' ' + d.getDate() + ', ' + d.getFullYear();
 }
 
 /**

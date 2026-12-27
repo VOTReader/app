@@ -66,6 +66,14 @@ function isTextPick(event) {
   return false;
 }
 
+/** Into full screen or out of it. Android's bridge cannot be asked which: `held` keeps it. @param {{ current: boolean }} held */
+function toggle(held) {
+  const entering = PlatformBridge.isAndroid ? !held.current : !document.fullscreenElement;
+  PlatformBridge.setImmersiveMode(entering);
+  if (PlatformBridge.isAndroid) held.current = entering;
+  return entering;
+}
+
 /** Returns true only for an open, non-control part of the current screen. */
 export function isFullscreenGestureTarget(target) {
   if (!target || typeof /** @type {any} */ (target).closest !== 'function') return false;
@@ -104,11 +112,7 @@ export function useFullscreenGesture({ enabled, paused = false, screen, hintCoun
   // tap does, through the same Android ref, and works with the double-tap setting off.
   React.useEffect(() => {
     if (paused) return undefined;
-    const onToggle = () => {
-      const entering = PlatformBridge.isAndroid ? !androidFullscreenRef.current : !document.fullscreenElement;
-      PlatformBridge.setImmersiveMode(entering);
-      if (PlatformBridge.isAndroid) androidFullscreenRef.current = entering;
-    };
+    const onToggle = () => { toggle(androidFullscreenRef); };
     document.addEventListener('vot:fullscreen-toggle', onToggle);
     return () => document.removeEventListener('vot:fullscreen-toggle', onToggle);
   }, [paused]);
@@ -137,20 +141,16 @@ export function useFullscreenGesture({ enabled, paused = false, screen, hintCoun
   }, [enabled]);
 
   React.useEffect(() => {
+    const forget = () => { previousTapRef.current = null; pointerDownRef.current = null; };
     if (!active) {
-      previousTapRef.current = null;
-      pointerDownRef.current = null;
+      forget();
       // A pause (GardenView) takes immersive mode over and hands back regular view when it closes.
       if (enabled) androidFullscreenRef.current = false;
       return undefined;
     }
 
     const onPointerDown = (event) => {
-      if (!isFullscreenGestureTarget(event.target)) {
-        previousTapRef.current = null;
-        pointerDownRef.current = null;
-        return;
-      }
+      if (!isFullscreenGestureTarget(event.target)) return forget();
       pointerDownRef.current = {
         pointerId: event.pointerId,
         x: event.clientX,
@@ -160,11 +160,7 @@ export function useFullscreenGesture({ enabled, paused = false, screen, hintCoun
 
     const onPointerUp = (event) => {
       if (event.isPrimary === false || (event.pointerType === 'mouse' && event.button !== 0)) return;
-      if (!isFullscreenGestureTarget(event.target)) {
-        previousTapRef.current = null;
-        pointerDownRef.current = null;
-        return;
-      }
+      if (!isFullscreenGestureTarget(event.target)) return forget();
 
       const point = { x: event.clientX, y: event.clientY };
       const down = pointerDownRef.current;
@@ -187,14 +183,11 @@ export function useFullscreenGesture({ enabled, paused = false, screen, hintCoun
       }
 
       previousTapRef.current = null;
+      if (event.pointerType !== 'touch') window.getSelection()?.removeAllRanges();   // the word isTextPick found elsewhere: its menu would rise over the page
       // The first tap may have jumped the audio (tap-to-seek seeks at once);
       // the read-along undoes that jump when it hears this (ra3).
       document.dispatchEvent(new CustomEvent(FULLSCREEN_GESTURE_EVENT, { detail: point }));
-      const entering = PlatformBridge.isAndroid
-        ? !androidFullscreenRef.current
-        : !document.fullscreenElement;
-      PlatformBridge.setImmersiveMode(entering);
-      if (PlatformBridge.isAndroid) androidFullscreenRef.current = entering;
+      const entering = toggle(androidFullscreenRef);
 
       const count = hintCountRef.current;
       if (entering && count < FULLSCREEN_HINT_LIMIT) {

@@ -138,7 +138,7 @@ export function NoteSheet({ groupId, startInEditMode, freshGroup, onClose, onOpe
     NoteStore.update(groupId, { body });
     // lw-data-24.12: a write that fails keeps the note and its marks in the draft, to be put back at the next start.
     clearNoteDraftWhenSaved(NoteStore, groupId, body, AnnotationStore);
-    if (edited) setMode('read'); else { onClose(); sayNoteSaved(); }
+    if (edited) setMode('read'); else { NoteDefaultStore.set(curStyle, color); onClose(); sayNoteSaved(); }
   };
 
   // The style and the colors change the text at once, so that he sees them on it: Cancel puts back the look he found.

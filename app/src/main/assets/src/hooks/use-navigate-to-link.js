@@ -81,7 +81,7 @@
 
 import { showToast } from '../utils/toast.js';
 import { noteLoading, noteDone, noteGaveUp } from '../utils/wait-notice.js';
-import { findEntryContext } from '../data/scripture-resolution.js';
+import { COL_BY_LETTER_SC, findEntryContext } from '../data/scripture-resolution.js';
 import { pageKeyOf } from '../utils/hl-keys.js';
 
 /* sweep v059: what a Bible jump says when its corpus cannot load. */
@@ -190,8 +190,9 @@ export function useNavigateToLink({
     // Bail before any of that and kick the corpus. s03.2: the tap then waited in
     // silence for a re-tap. It says it is loading, and once the letters land it
     // finds the entry's screen and finishes the jump, as a Bible jump does: only if
-    // the reader has not moved and no tab action ran meanwhile (W39).
-    if (endpoint && _NEEDS_SCREEN[endpoint.type] && !endpoint.screen) {
+    // the reader has not moved and no tab action ran meanwhile (W39). A screen the
+    // app has no more (a link keeps the one its end had) is none, and went Home.
+    if (endpoint && _NEEDS_SCREEN[endpoint.type] && !COL_BY_LETTER_SC.has(endpoint.screen)) {
       const id = endpoint.letterId || endpoint.entryId;
       const load = typeof window.__loadVotCorpus === 'function' ? window.__loadVotCorpus : null;
       if (!load || !id) { noteGaveUp('Couldn’t open that link.'); return; }
@@ -235,7 +236,13 @@ export function useNavigateToLink({
     // type branch is skipped and we fall through — the matthew + study + screen
     // branches don't need BOOKS, so they still work.
     const _BOOKS = (typeof BOOKS !== 'undefined') ? BOOKS : null;
+    const kind = endpoint.type;
+    const toMatthew = kind === 'study' || (kind === 'bible' && endpoint.bookId === 'matthew');
+    const toBible = kind === 'bible' && endpoint.bookId && !toMatthew;
+    const toStudy = kind === 'study-letter' && endpoint.studyId && endpoint.studyChapterId;
+    const toJournal = kind === 'journal' && endpoint.entryId;
     let destSnapshot = null;
+    const destAt = (/** @type {any} */ place) => ({ bookId: null, chapterNum: null, letterId: null, studyId: null, studyChapterId: null, ...place });
     // The bible destSnapshot is pure nav metadata ({screen,bookId,chapterNum})
     // for the back-pill — it does NOT need the corpus loaded. The old
     // `_BOOKS[bookId]` guard here meant a direct bible jump made before
@@ -243,22 +250,22 @@ export function useNavigateToLink({
     // detect "moved on"); compute it from the endpoint alone instead. (matthew
     // is a bible-typed endpoint routed to matthew-ch, so it's excluded here and
     // handled by the next branch.)
-    if (endpoint.type === 'bible' && endpoint.bookId && endpoint.bookId !== 'matthew') {
-      destSnapshot = { screen: 'bible-ch', bookId: endpoint.bookId, chapterNum: endpoint.chapter, letterId: null, studyId: null, studyChapterId: null };
-    } else if (endpoint.type === 'study' || (endpoint.type === 'bible' && endpoint.bookId === 'matthew')) {
-      destSnapshot = { screen: 'matthew-ch', bookId: 'matthew', chapterNum: endpoint.chapter, letterId: null, studyId: null, studyChapterId: null };
-    } else if (endpoint.type === 'study-letter' && endpoint.studyId && endpoint.studyChapterId) {
-      destSnapshot = { screen: 'bible-study-chapter', bookId: null, chapterNum: null, letterId: null, studyId: endpoint.studyId, studyChapterId: endpoint.studyChapterId };
-    } else if (endpoint.type === 'journal' && endpoint.entryId) {
+    if (toBible) {
+      destSnapshot = destAt({ screen: 'bible-ch', bookId: endpoint.bookId, chapterNum: endpoint.chapter });
+    } else if (toMatthew) {
+      destSnapshot = destAt({ screen: 'matthew-ch', bookId: 'matthew', chapterNum: endpoint.chapter });
+    } else if (toStudy) {
+      destSnapshot = destAt({ screen: 'bible-study-chapter', studyId: endpoint.studyId, studyChapterId: endpoint.studyChapterId });
+    } else if (toJournal) {
       // Journal entries live on journalEntryId, and the nav branch below
       // NULLS letterId. Without this branch a journal endpoint fell into the
       // generic `endpoint.screen` case below and recorded letterId = entryId —
       // a snapshot that contradicted the nav it described, so _destMatches
       // failed and the prune effect popped the entry on the very next render
       // (the "no way back from a journal-sourced note" report).
-      destSnapshot = { screen: 'journal-viewer', bookId: null, chapterNum: null, letterId: null, studyId: null, studyChapterId: null, journalEntryId: endpoint.entryId };
+      destSnapshot = destAt({ screen: 'journal-viewer', journalEntryId: endpoint.entryId });
     } else if (endpoint.screen) {
-      destSnapshot = { screen: endpoint.screen, bookId: null, chapterNum: null, letterId: endpoint.letterId || endpoint.entryId || null, studyId: endpoint.studyId || null, studyChapterId: null };
+      destSnapshot = destAt({ screen: endpoint.screen, letterId: endpoint.letterId || endpoint.entryId || null, studyId: endpoint.studyId || null });
     }
     const backEntry = {
       sourceScreen: screen, sourceLetterId: letterId,
@@ -276,7 +283,7 @@ export function useNavigateToLink({
       sourceSheet: (meta && meta.sourceSheet) || null,   // the verse's sheet it was opened from: Back opens it again
       destSnapshot: destSnapshot
     };
-    if (endpoint.type === 'bible' && endpoint.bookId && endpoint.bookId !== 'matthew') {
+    if (toBible) {
       // The bible corpus (BOOKS, in bundle-a-bible) may not be loaded yet on a
       // direct entry — a Library/LinkSidebar tap straight after a cold boot,
       // before any hub pre-loaded it. The OLD code gated this branch on
@@ -308,7 +315,7 @@ export function useNavigateToLink({
           // Re-check post-load: a real endpoint resolves; a stale/bogus bookId
           // no-ops with a trace rather than opening an empty chapter.
           if (!(typeof BOOKS !== 'undefined' && BOOKS && BOOKS[endpoint.bookId])) {
-            console.warn('navigateToLink: bible book not found after corpus load', endpoint.bookId);
+            console.warn('navigateToLink: no such book', endpoint.bookId);
           } else if (_movesRef.current.count !== movesAtTap || _navLinkTabActions !== tabActionsAtTap) {
             console.info('navigateToLink: the reader moved on while the Bible loaded; jump dropped', endpoint.bookId);
           } else {
@@ -326,8 +333,12 @@ export function useNavigateToLink({
     }
     window.navHandoff.set('pendingScrollHlKey', scrollKey);
     window.navHandoff.set('pendingScrollText', endpoint.text || null);
+    if (meta && meta.lit) {   // a link's end: its words are shown (a verse has its own mark)
+      window.navHandoff.set('pendingScrollFlash', scrollKey);
+      window.navHandoff.set('pendingScrollAt', endpoint.text ? endpoint.start : -1);
+    }
     pushFromLetter(backEntry);
-    if (endpoint.type === 'study' || (endpoint.type === 'bible' && endpoint.bookId === 'matthew')) {
+    if (toMatthew) {
       // MATTHEW lives in bundle-a-matthew — same lazy-corpus race the bible
       // branch above guards. This branch never kicked the loader, so a
       // study-sourced tap made before the corpus resolved landed on the
@@ -338,12 +349,12 @@ export function useNavigateToLink({
       setChapterNum(endpoint.chapter);
       setScreen('matthew-ch');
       setSurpriseAnchor(verseAnchorFor(endpoint));
-    } else if (endpoint.type === 'study-letter' && endpoint.studyId && endpoint.studyChapterId) {
+    } else if (toStudy) {
       setBookId(null); setChapterNum(null); setLetterId(null);
       setStudyId(endpoint.studyId);
       setStudyChapterId(endpoint.studyChapterId);
       setScreen('bible-study-chapter');
-    } else if (endpoint.type === 'journal' && endpoint.entryId) {
+    } else if (toJournal) {
       // Journal entries live on a separate journalEntryId state, not on
       // letterId — route through the dedicated setter so the viewer can
       // resolve the entry.

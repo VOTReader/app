@@ -47,7 +47,7 @@ import { openWrite } from '../../utils/write-door.js';
 const InstallTask = ({ icon: _icon, title, meta, ...row }) => (/^Put /.test(meta) ? <ListRow {...row} noLead title={meta} /> : <ListRow {...row} noLead title={title} meta={meta} />);
 
 /** What you can do (Corbin 12-25: "concise but informative and optional"): each row a thing to do, and a tap shows
-    where it is done, on the page itself (utils/tour-steps.js). @param {{ able: { search?: boolean, continue?: boolean } }} props */
+    where it is done, on the page itself (utils/tour-steps.js). @param {{ able: { search?: boolean, continue?: boolean, bookmark?: boolean } }} props */
 function Tasks({ able }) {
   const tasks = TOUR_TASKS.filter((t) => !t.needs || able[t.needs] !== false);
   return (
@@ -196,7 +196,7 @@ const WELCOME_HOLDS = 'Every letter, the whole Bible and the studies, with the L
  * The first run: one page (newcomer, Corbin 2026-11-27: "Make sure new users aren't bombarded with info, only what is
  * essential to use the app"). What the app is, what it holds, the two source points, Begin reading, and the tour as a
  * quiet link: the one place the tour is offered unasked. "What you can do" is in Settings and About.
- * @param {{ onContinue: () => void, onBack: () => void, firstRun?: boolean, onYourData?: (() => void) | null, onTour?: (() => void) | null, onMove?: (() => void) | null, able?: { search?: boolean, continue?: boolean } }} props
+ * @param {{ onContinue: () => void, onBack: () => void, firstRun?: boolean, onYourData?: (() => void) | null, onTour?: (() => void) | null, onMove?: (() => void) | null, able?: { search?: boolean, continue?: boolean, bookmark?: boolean } }} props
  */
 export function AboutScreen({ onContinue, onBack, firstRun = true, onYourData = null, onTour = null, onMove = null, able = {} }) {
   const [page, setPage] = React.useState(/** @type {number | string} */ (1));

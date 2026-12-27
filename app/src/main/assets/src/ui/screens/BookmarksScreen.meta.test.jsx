@@ -67,6 +67,19 @@ describe('Bookmarks made on a line or a paragraph, before 12-26', () => {
     expect(opened.mock.calls[1][0]).toMatchObject({ key: 'bible:john:3:16', verse: 16 });
   });
 
+  it('found by what one of them says, it opens at that one', () => {
+    const root = list([
+      { id: 'a', hlKey: 'bible:john:3:3', label: 'Zebra in the garden', created: 1, updated: 1 },
+      { id: 'b', hlKey: 'bible:john:3:30', label: 'Otter by the river', created: 2, updated: 2 },
+    ]);
+    const opens = (typed) => {
+      fireEvent.change(root.querySelector('input[type="search"]'), { target: { value: typed } });
+      fireEvent.click(root.querySelector('.bkm-row .ui-row-title'));
+      return opened.mock.lastCall[0].verse;
+    };
+    expect(['zebra', 'garden zebra', 'river', 'john 3', ''].map(opens)).toEqual([3, 3, 30, 30, 30]);
+  });
+
   it('one on a paragraph opens there, with its words; its menu says Open', () => {
     const root = list([{ id: 'a', hlKey: 'letter:the-wide-path:4', label: 'The Wide Path', text: 'Walk in My ways', created: 1, updated: 1 }]);
     expect(menu(root)).toEqual(['Open', 'Rename', 'Delete bookmark']);

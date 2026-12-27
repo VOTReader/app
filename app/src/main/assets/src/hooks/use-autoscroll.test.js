@@ -13,6 +13,7 @@ import {
   useAutoScroll,
 } from './use-autoscroll.js';
 import { modalRegistry } from './use-modal-registry.js';
+import { useDesktopKeyboard } from './use-desktop-keyboard.js';
 import { AudioPlayer } from '../utils/audio-player.js';
 import { shareText } from '../utils/copy-share.js';
 
@@ -936,6 +937,22 @@ describe('the run a touch left owed', () => {
     close(s);
     runTimers(s.state, 1200);
     expect(s.ctrl.getState().state).toBe('running');
+    s.ctrl.destroy();
+  });
+
+  it('the wheel only moves the page: a run with the card beside the text goes on after it, unless a tap came between', () => {
+    const s = opened();
+    const wheel = () => { s.ctrl.pointerDown('', false); s.ctrl.look(); };
+    s.state.beside = true;
+    s.ctrl.start();
+    runFrames(s.state, 60);
+    wheel(); runTimers(s.state, 500); wheel();
+    runTimers(s.state, 1200);
+    expect(s.ctrl.getState().state).toBe('running');
+    wheel(); s.ctrl.pointerDown(); s.ctrl.pointerUp();       // another number: he reads that note
+    wheel();
+    runTimers(s.state, 5000);
+    expect(s.ctrl.getState().state).toBe('paused');
     s.ctrl.destroy();
   });
 
@@ -1880,26 +1897,39 @@ describe('useAutoScroll hook', () => {
       expect(st()).toBe('running');
     });
 
-    it.each([['the bar', 'nav-more', true], ['the player', 'audio-bar', false]])('what opens from %s ends the run, moving or owed', (_label, cls, inside) => {
+    it.each([['the bar', 'nav-more', true], ['the player', 'audio-bar', false]])('a menu opened from %s is waited for as a note is', (_label, cls, inside) => {
       const reader = run();
       const button = part(cls, inside ? reader : document.body);
+      const at = () => page.scrollTop;
       tap(button);
       open('more-menu'); timers(100);
-      shut('more-menu'); timers(5000);
-      expect(st()).toBe('paused');
-      act(() => { hook.result.current.start(); });
+      const held = at();
+      timers(3000);
+      expect(at()).toBe(held);
+      shut('more-menu'); timers(1200);
+      expect(st()).toBe('running');
       tap(page.querySelector('p'));                          // owed, and the menu opened before it goes on
+      tap(button);
+      open('more-menu'); timers(3000);
+      expect(st()).toBe('paused');
+      shut('more-menu'); timers(1200);
+      expect(st()).toBe('running');
+      act(() => { hook.result.current.stop(); });            // paused by his own hand, it stays so
+      timers(1000);
       tap(button);
       open('more-menu'); shut('more-menu'); timers(5000);
       expect(st()).toBe('paused');
-      expect(hook.result.current.pauseReason).toBe('modal');
     });
 
-    it('Find by its shortcut ends it too, wherever the focus is', () => {
+    it('Find moves the page itself, so it ends the run, moving or owed', () => {
       run();
-      act(() => { page.querySelector('p').dispatchEvent(new KeyboardEvent('keydown', { key: 'f', ctrlKey: true, bubbles: true })); });
-      open('find'); shut('find'); timers(5000);
+      open('find-in-unit'); shut('find-in-unit'); timers(5000);
       expect(st()).toBe('paused');
+      act(() => { hook.result.current.start(); });
+      tap(page.querySelector('p'));
+      open('find-in-unit'); shut('find-in-unit'); timers(5000);
+      expect(st()).toBe('paused');
+      expect(hook.result.current.pauseReason).toBe('modal');
     });
 
     it.each([['a key', () => new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })], ['a click with no touch (TalkBack)', () => new MouseEvent('click', { bubbles: true })]])('a note opened with %s is waited for the same way', (_label, make) => {
@@ -1946,11 +1976,110 @@ describe('useAutoScroll hook', () => {
       expect(st()).toBe('running');
     });
 
+    const key = (k) => (el) => el.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true }));
+    const press = (el) => { el.dispatchEvent(new MouseEvent('mousedown', { bubbles: true })); document.dispatchEvent(new MouseEvent('mouseup')); };
+    /** Play pressed with the card beside the text, then `hand` on the page. */
+    const beside = (hand) => {
+      run();
+      act(() => { hook.result.current.stop(); });
+      timers(1000);
+      part('note-card rail open'); open('letter-note');
+      act(() => { hook.result.current.start(); });
+      timers(1000);
+      expect(st()).toBe('running');
+      act(() => { hand(page); });
+      expect(st()).toBe('paused');
+      timers(1200);
+    };
+    it.each([
+      ['the wheel', (el) => el.firstChild.dispatchEvent(new Event('wheel', { bubbles: true }))],
+      ['a key that scrolls', (el) => key('PageDown')(el.firstChild)],
+      ['Space on the page itself', key(' ')],
+      ['a press on its scrollbar', press],
+    ])('beside a card, %s opens nothing: the run goes on with the card there', (_label, hand) => {
+      beside(hand);
+      expect(st()).toBe('running');
+    });
+    it.each([['a click', (el) => press(el.firstChild)], ['Space', (el) => key(' ')(el.firstChild)]])('beside a card, %s on another number: he reads that note first', (_label, hand) => {
+      beside(hand);
+      timers(5000);
+      expect(st()).toBe('paused');
+      shut('letter-note'); timers(1200);
+      expect(st()).toBe('running');
+    });
+
+    it('two fingers down and one lifted is no lift; a touch the browser takes over is one', () => {
+      run();
+      const touch = (type, left) => act(() => { page.firstChild.dispatchEvent(Object.assign(new Event(type, { bubbles: true }), { touches: Array(left) })); });
+      touch('touchstart', 1); touch('touchstart', 2); touch('touchend', 1);
+      timers(5000);
+      expect(st()).toBe('paused');
+      touch('touchcancel', 0);
+      timers(1200);
+      expect(st()).toBe('running');
+    });
+
+    it('a mouse button held is held whatever the wheel does; a Mac tells its lift to its own menu, not to the page', () => {
+      run();
+      act(() => { page.firstChild.dispatchEvent(new MouseEvent('mousedown', { bubbles: true })); page.dispatchEvent(new Event('wheel')); });
+      timers(5000);
+      expect(st()).toBe('paused');
+      act(() => { page.firstChild.dispatchEvent(new Event('contextmenu', { bubbles: true })); });
+      timers(1200);
+      expect(st()).toBe('running');
+      act(() => { for (const type of ['touchstart', 'contextmenu']) page.firstChild.dispatchEvent(new Event(type, { bubbles: true })); });   // a long press
+      timers(5000);
+      expect(st()).toBe('paused');
+      act(() => { page.firstChild.dispatchEvent(new Event('touchend', { bubbles: true })); });
+      timers(1200);
+      expect(st()).toBe('running');
+    });
+
     it('a copy made as the words are chosen is no shortcut that opens something: the run is still owed', () => {
       run();
       act(() => { page.querySelector('p').dispatchEvent(new KeyboardEvent('keydown', { key: 'c', ctrlKey: true, bubbles: true })); });
       open('selection-toolbar'); timers(2000);
       shut('selection-toolbar'); timers(1200);
+      expect(st()).toBe('running');
+    });
+
+    it('a flick still gliding is not stillness yet: it goes on 1.2 s after the page has come to rest', () => {
+      run();
+      tap(page.querySelector('p'));
+      const glides = () => act(() => { page.dispatchEvent(new Event('scroll')); });
+      timers(700); glides(); timers(700); glides(); timers(1199);
+      expect(st()).toBe('paused');
+      timers(1);
+      expect(st()).toBe('running');
+      glides(); timers(100);                                  // its own motion is heard too, and is no hand
+      expect(st()).toBe('running');
+    });
+
+    it('a key that scrolls, pressed with the focus still on the pill, is heard on the page it is handed to', () => {
+      run();
+      page.setAttribute('role', 'main');
+      page.getClientRects = () => /** @type {any} */ ([{}]);
+      const keys = renderHook(() => useDesktopKeyboard());
+      act(() => { part('ascroll-toggle').dispatchEvent(new KeyboardEvent('keydown', { key: 'PageDown', bubbles: true })); });
+      expect(document.activeElement).toBe(page);
+      expect(st()).toBe('paused');
+      timers(1200);
+      expect(st()).toBe('running');
+      const words = page.querySelector('p');
+      words.tabIndex = 0;
+      act(() => { words.focus(); });                          // a number reached with Tab is no hand
+      expect(st()).toBe('running');
+      keys.unmount();
+    });
+
+    it('the mouse that gives the page the focus as it is pressed holds it still', () => {
+      run();
+      page.tabIndex = -1;
+      act(() => { page.dispatchEvent(new Event('mousedown')); page.focus(); });
+      timers(5000);
+      expect(st()).toBe('paused');
+      act(() => { document.dispatchEvent(new Event('mouseup')); });
+      timers(1200);
       expect(st()).toBe('running');
     });
 

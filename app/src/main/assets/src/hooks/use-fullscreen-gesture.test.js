@@ -256,8 +256,9 @@ describe('useFullscreenGesture', () => {
 
   /* Chrome answers a double-click on blank margin by selecting the nearest
      word (measured: the chapter heading, 500 px away). That is still the open
-     area the reader double-clicked. */
-  it('still toggles when the double-click on the margin selected a word somewhere else', () => {
+     area the reader double-clicked, and the word is let go: its menu rose over
+     the page, and auto scroll stood still for it (12-27). */
+  it('still toggles when the double-click on the margin selected a word somewhere else, and lets that word go', () => {
     mount();
     const margin = document.body.appendChild(document.createElement('div'));
     const heading = document.body.appendChild(document.createElement('h2'));
@@ -270,7 +271,7 @@ describe('useFullscreenGesture', () => {
       pointer('pointerup', margin, 'mouse');
     });
     expect(PlatformBridge.setImmersiveMode).toHaveBeenCalledTimes(1);
-    window.getSelection().removeAllRanges();
+    expect(String(window.getSelection())).toBe('');
   });
 
   it('still toggles on a desktop double-click in an open area, and on a touch double-tap on text', () => {

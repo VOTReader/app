@@ -32,6 +32,35 @@ describe('scrollLandingIntoView: the words a link or a search hit points to', ()
     expect(el.scrollIntoView).toHaveBeenCalledWith({ behavior: 'smooth', block: 'center' });
     expect(sc.scrollTo).not.toHaveBeenCalled();
   });
+
+  // a link, or a mark from the Library, to words in a topic he keeps folded: the topic opened at its top, the words shut away
+  it('opens the folded section the words stand in, and only then goes to them', () => {
+    const { sc, el } = page(620, 300);
+    const fold = document.createElement('div'), order = [];
+    fold.setAttribute('hidden', 'until-found');
+    sc.append(fold); fold.append(el);
+    fold.addEventListener('beforematch', () => order.push('open'));
+    el.scrollIntoView = vi.fn(() => order.push(fold.hasAttribute('hidden') ? 'shut' : 'scroll'));
+    scrollLandingIntoView(el, null, 'instant');
+    expect(order).toEqual(['open', 'scroll']);
+  });
+
+  it('a whole letter, kept by its first passage and no words of it, opens at its title though the passage runs past the screen', () => {
+    const { sc, el } = page(520, 500);
+    el.setAttribute('data-hl-key', 'letter:the-holy-spirit:0');
+    scrollLandingIntoView(el, null, 'instant', true);
+    expect(sc.scrollTo).toHaveBeenCalledWith({ top: 0, behavior: 'instant' });
+    expect(el.scrollIntoView).not.toHaveBeenCalled();
+  });
+
+  // a bookmark, or a page whose first passage begins under the fold (a study's cards, a phone on its side)
+  it.each([[520, false], [780, true]])('a first passage at %i px, the whole letter %s: brought to it', (top, whole) => {
+    const { sc, el } = page(top, 500);
+    el.setAttribute('data-hl-key', 'letter:lamb-of-god-ch11:0');
+    scrollLandingIntoView(el, null, 'instant', whole);
+    expect(sc.scrollTo).not.toHaveBeenCalled();
+    expect(el.scrollIntoView).toHaveBeenCalled();
+  });
 });
 
 describe('a block taller than the page (a whole Blessed entry is one block)', () => {
@@ -152,6 +181,17 @@ describe('landingRange: the landed sentence in a block\'s DOM text', () => {
     const el = block('Behold, the multitudes be divided among themselves, and they know it not.');
     const r = landingRange(el, 'the multitudes be divided among themselvesXX and more words than the block');
     expect(r && r.toString()).toBe('the multitudes be divided among themselves');
+  });
+
+  it('finds a link’s words over the page’s own line breaks, which are no text there', () => {
+    const r = landingRange(block('For as I live, says The Lord,<br>I take no pleasure<br>In the destruction of the wicked.'), 'For as I live, says The Lord,\nI take no pleasure\nIn the destruction of the wicked.');
+    expect(String(r)).toBe('For as I live, says The Lord,I take no pleasureIn the destruction of the wicked.');
+  });
+
+  it('of words said twice, the ones at the place meant', () => {
+    const el = block('HE LOOKS NOTHING like it<sup class="fn-ref">1</sup> and again HE LOOKS NOTHING like it');
+    const at = (/** @type {number} */ near) => { const r = /** @type {Range} */ (landingRange(el, 'HE LOOKS NOTHING', near)), pre = document.createRange(); pre.setStart(el, 0); pre.setEnd(r.startContainer, r.startOffset); return String(pre).length; };
+    expect([at(0), at(36)]).toEqual([0, 36]);
   });
 
   it('is null for words the block does not hold, or none', () => {

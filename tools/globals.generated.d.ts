@@ -402,7 +402,6 @@ declare const resolveVotLetter: any;
 declare const restoreJournalDrafts: any;
 declare const root: any;
 declare const runV3AndroidExport: any;
-declare const searchNavIndex: any;
 declare const segmentsDomText: any;
 declare const setStoreWriteFence: any;
 declare const showToast: any;
@@ -929,7 +928,6 @@ interface Window {
   restoreJournalDrafts: any;
   root: any;
   runV3AndroidExport: any;
-  searchNavIndex: any;
   segmentsDomText: any;
   setStoreWriteFence: any;
   showToast: any;

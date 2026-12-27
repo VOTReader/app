@@ -249,7 +249,9 @@ describe('progress frontiers', () => {
   });
 
   it('LRU-prunes to 50 in-progress items by last touch', () => {
-    for (let i = 0; i < 55; i++) ReadingStatsStore.recordProgress('p' + i, 5, [0], 1000 + i);
+    const now = vi.spyOn(Date, 'now');
+    for (let i = 0; i < 55; i++) { now.mockReturnValue(1000 + i); ReadingStatsStore.recordProgress('p' + i, 5, [0]); }
+    now.mockRestore();
     const map = ReadingStatsStore.get().progress;
     expect(Object.keys(map)).toHaveLength(50);
     expect(map['p0']).toBeUndefined();   // oldest touch pruned

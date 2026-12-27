@@ -122,6 +122,35 @@ it('turned back, the other cards have the page at once as it lay before, not one
   } finally { width.mockRestore(); }
 });
 
+it('turned back, a page kept in another translation is not given back as this one', async () => {
+  let wide = 390;
+  const width = vi.spyOn(document.documentElement, 'clientWidth', 'get').mockImplementation(() => wide);
+  const turn = (/** @type {number} */ to) => { wide = to; act(() => { window.dispatchEvent(new Event('resize')); }); };
+  const other = { id: 't', screen: 'letter', letterId: 't' };
+  try {
+    keepPicture(other, { w: 390, h: 800, html: '<p>the words before</p>' }, 'another look');
+    render(<Tabs ids="ut" />); act(() => setTabsOpen(true)); await settled();
+    turn(844); act(() => keepPicture(other, { w: 844, h: 390, html: '<p>the words now</p>' }, ''));
+    turn(390); expect(pictureOf(other).html).toBe('<p>the words now</p>');   // on its side still: TabStage draws it anew
+  } finally { width.mockRestore(); }
+});
+
+it('the page he came from, closed with the phone on its side and brought back upright, is taken anew', async () => {
+  let wide = 844;
+  const width = vi.spyOn(document.documentElement, 'clientWidth', 'get').mockImplementation(() => wide);
+  live.take = () => ({ w: wide, h: 1234 - wide, html: '' });
+  /** @type {any} */ (ShadowRoot.prototype).adoptedStyleSheets = [{}];   // jsdom has none
+  try {
+    render(<Tabs ids="xy" />); act(() => setTabsOpen(true)); await settled();
+    expect(pictureOf({ id: 'x' }).w).toBe(844);
+    fireEvent.click(screen.getByRole('button', { name: 'Close Page x' })); await frame(goes); await settled();
+    wide = 390; act(() => { window.dispatchEvent(new Event('resize')); });
+    act(() => /** @type {HTMLElement} */ (document.querySelector('#vot-toast-undo.show .vot-undo-btn')).click());
+    for (let i = 0; i < 6; i++) await frame(() => true);
+    expect([app, pictureOf({ id: 'x' }).w]).toEqual([{ tabs: 'xy', on: 'x' }, 390]);
+  } finally { width.mockRestore(); delete (/** @type {any} */ (ShadowRoot.prototype)).adoptedStyleSheets; }
+});
+
 it('two tabs on the same page: their buttons say which', async () => {
   render(<Tabs ids="aAb" />); act(() => setTabsOpen(true)); await settled();
   expect(screen.getAllByRole('button', { name: /^Close Page/ }).map((b) => b.getAttribute('aria-label'))).toEqual(['Close Page a, tab 1', 'Close Page a, tab 2', 'Close Page b']);
@@ -159,6 +188,11 @@ it('a lone Home offers nothing to close; with a name of its own, or beside anoth
     return seen;
   };
   expect(await offers([{ id: 'h', screen: 'home' }])).toEqual([false, false, false]);
+  render(<Tabs list={/** @type {any[]} */ ([{ id: 'h', screen: 'home' }])} />); act(() => setTabsOpen(true)); await settled();
+  fireEvent.keyDown(screen.getByRole('button', { name: /^Page h/ }), { key: 'Delete' });
+  await frame(goes); await settled();
+  expect([app, document.querySelector('.vot-toast.show')], 'nor by the Delete key').toEqual([{ tabs: 'h', on: 'h' }, null]);
+  act(() => setTabsOpen(false)); cleanup();
   expect(await offers([{ id: 'h', screen: 'home', customTitle: 'Mine' }])).toEqual([true, true, true]);
   expect(await offers([{ id: 'h', screen: 'home' }, { id: 'b', screen: 'letter', letterId: 'b' }])).toEqual([true, true, true]);
 });

@@ -15,7 +15,7 @@
    _entry-d.js). Where no store exists, nothing here renders.
    ═══════════════════════════════════════════════════════════════════════ */
 
-import { hideToast, showToast } from '../../utils/toast.js';
+import { showToast, showUndoToast } from '../../utils/toast.js';
 import { useStoreVersion } from '../../hooks/use-store-version.js';
 import { deviceCopy } from '../../utils/device-word.js';
 import { phoneSize as formatBytes } from '../../utils/format-bytes.js';
@@ -91,39 +91,21 @@ export function OfflineNote({ text }) {
 export { formatBytes };
 
 /**
- * Where a unit of recordings (one row's reading, or a whole collection) stands on the phone.
+ * Where a unit of recordings (one row's reading, or a whole collection) stands: all on the phone, some on their
+ * way, or neither, and how many are on the phone.
  * @param {any} off the store
  * @param {string[]} urls
  */
 export function unitState(off, urls) {
   let saved = 0;
-  let busy = 0;
-  let moving = 0;
-  /** @type {string | null} */
-  let failed = null;
-  let total = 0;
-  let known = true;
-  let savedBytes = 0;
-  let doneBytes = 0;
+  let busy = false;
   for (const u of urls) {
     const status = _leaving.has(u) ? 'none' : off.statusOf(u);
-    const size = off.sizeOf(u);
-    if (size) total += size; else known = false;
-    if (status === 'saved') { saved++; savedBytes += size || 0; doneBytes += size || 0; }
-    else if (status === 'downloading') { busy++; moving++; const p = off.progressOf(u); if (p) doneBytes += p.bytes; }
-    else if (status === 'queued' || _held.some((it) => it.url === u)) busy++;
-    else if (status === 'failed' && !failed) failed = off.failureOf(u) || 'network';
+    if (status === 'saved') saved++;
+    else if (status === 'downloading' || status === 'queued' || _held.some((it) => it.url === u)) busy = true;
   }
-  const n = urls.length;
-  const status = n > 0 && saved === n ? 'saved' : busy ? 'downloading' : failed ? 'failed' : 'none';
-  const percent = known && total > 0 ? Math.floor((doneBytes / total) * 100) : n ? Math.floor((saved / n) * 100) : 0;
-  return {
-    status, saved, count: n, failed, percent: Math.max(0, Math.min(99, percent)),
-    // Queued behind other downloads, nothing of it on the phone or on its way yet: it says Waiting, not 0%.
-    started: moving > 0 || saved > 0,
-    bytes: known ? total : null,
-    remaining: known ? total - savedBytes : null,
-  };
+  const count = urls.length;
+  return { status: count > 0 && saved === count ? 'saved' : busy ? 'downloading' : 'none', saved, count };
 }
 
 /* What the page holds on top of the store: recordings whose Remove waits out its Undo (they count as gone at once),
@@ -154,20 +136,9 @@ export function removeWithUndo(off, urls, text) {
   for (const u of urls) _leaving.add(u);
   _bumpPage();
   const back = () => { for (const u of urls) _leaving.delete(u); _bumpPage(); };
-  // Toasts share one spot; this one carries an action, so the others step aside.
-  document.querySelectorAll('.vot-toast.show').forEach((el) => { if (el.id && el.id !== REMOVED_TOAST_ID) hideToast(el.id); });
-  showToast({
-    id: REMOVED_TOAST_ID, className: 'vot-toast vot-toast-undo', durationMs: REMOVE_UNDO_MS, text,
-    onHide: () => { if (!undone) off.remove(urls); back(); },
+  showUndoToast(REMOVED_TOAST_ID, text, () => { undone = true; }, {
+    durationMs: REMOVE_UNDO_MS, onHide: () => { if (!undone) off.remove(urls); back(); },
   });
-  const el = document.getElementById(REMOVED_TOAST_ID);
-  if (!el) return;
-  const undo = document.createElement('button');
-  undo.type = 'button';
-  undo.className = 'vot-undo-btn';
-  undo.textContent = 'Undo';
-  undo.addEventListener('click', () => { undone = true; hideToast(REMOVED_TOAST_ID); }, { once: true });
-  el.appendChild(undo);
 }
 
 /** @type {null | (() => void)} */

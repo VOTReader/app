@@ -3,7 +3,8 @@
    Pins: (1) the breadcrumb; (2) no header ✓; (3) the footer's honest
    stateful label — "Link the whole letter" with nothing selected (the old
    behaviour was hidden behind an empty ✓ tap) and that it still persists the
-   whole-letter link. Reads bare globals, so we stub them. */
+   whole-letter link; and since 2026-12-27 (4) the screen a search opens: at the words found, their sentence chosen.
+   Reads bare globals, so we stub them. */
 
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { render, screen, fireEvent, cleanup, act } from '@testing-library/react';
@@ -127,7 +128,8 @@ describe('LetterExcerptPickerScreen breadcrumb + footer', () => {
     expect(container.querySelector('.picker-letter-block').className).toContain('picker-find-hit');
     fireEvent.change(container.querySelector('.picker-find-input'), { target: { value: 'zzz-nowhere' } });
     expect(container.querySelector('.picker-find-count').textContent).toBe('0 found');
-    expect(container.querySelector('.picker-find-hit')).toBeNull();
+    expect(container.querySelector('.picker-selection-hint').textContent, 'what was chosen stays, and stays marked').toContain('of the earth');
+    expect(container.querySelector('.picker-letter-block').className).toContain('picker-find-hit');
     // id-datasafe 194: a screen reader hears the count change.
     expect(container.querySelector('.picker-find-count').getAttribute('aria-live')).toBe('polite');
   });
@@ -345,5 +347,144 @@ describe('LetterExcerptPickerScreen: back to the whole letter (W50)', () => {
     sel.anchor = container.querySelector('.picker-find-bar');
     settle();
     expect(footer(container).textContent).toBe('Link these words');
+  });
+});
+
+/* A SEARCH OPENS IT AT THE WORDS FOUND (2026-12-27). A letter found by a line in its middle opened at its top with nothing
+   chosen, and the line was to be found again by hand. */
+describe('LetterExcerptPickerScreen opened from a search', () => {
+  const words = (v) => ({ t: 'text', v });
+  const LETTER = { title: 'The Wide Path', blocks: [
+    { type: 'para', segments: [words('Thus says The Lord: Hear My words. The wide path is broad.')] },
+    { type: 'heading', text: 'A heading' },
+    { type: 'para', segments: [words('Behold, they are scattered.'), { t: 'fn', v: '2' }, words('Carried away by every wind, they fall. For a thousand years are as a day.')] },
+    { type: 'para', segments: [words('Turn from the wide path, says The Lord. Walk with Me.')] },
+  ] };
+  const at = (place, more) => {
+    stubGlobals(LETTER);
+    return render(<LetterExcerptPickerScreen {...baseProps} refineRequest={{ ...refineRequest, place }} {...more} />).container;
+  };
+  const WIND = { text: 'Carried away by every wind, they fall. For a thou', terms: ['carried', 'away', 'every', 'wind'], query: 'carried away by evry wind' };
+  const chosen = (c) => c.querySelector('.picker-selection-hint').textContent;
+  const buttons = (c) => [...c.querySelectorAll('.picker-footer button')].map((b) => b.textContent);
+  const target = () => window.persistLink.mock.calls.at(-1)[1];
+  const reader = segmentsDomText(LETTER.blocks[2].segments);
+  afterEach(() => { delete (/** @type {any} */ (Range.prototype)).getBoundingClientRect; delete (/** @type {any} */ (Element.prototype)).scrollTo; });
+
+  it('the sentence found is chosen, and one tap links it, stored as if he had dragged over it', () => {
+    const onClose = vi.fn(), c = at(WIND, { onClose });
+    expect(chosen(c)).toBe('Carried away by every wind, they fall.');
+    expect(buttons(c)).toEqual(['Link these words', 'Link the whole letter']);
+    expect(document.activeElement?.textContent, 'the button has the focus: no keyboard rises, Enter links').toBe('Link these words');
+    fireEvent.click(c.querySelector('.picker-footer-btn'));
+    const made = target(), [, s, e] = /:(\d+)-(\d+)$/.exec(made.key);
+    expect(made.key).toBe('letter:the-wide-path:2:' + s + '-' + e);
+    expect(reader.slice(Number(s), Number(e))).toBe('Carried away by every wind, they fall.');
+    expect(made).toMatchObject({ partial: true, blockKey: '2', text: 'Carried away by every wind, they fall.' });
+    expect(onClose).toHaveBeenCalledWith({ id: 'lnk1' });
+    const node = [...c.querySelector('[data-block-key="2"]').childNodes].find((n) => n.nodeType === 3 && n.nodeValue.includes('Carried'));
+    withSelection(node, node.nodeValue.indexOf('Carried'), 'Carried away by every wind, they fall.', () => fireEvent.click(c.querySelector('.picker-footer-btn')));
+    expect(target()).toEqual(made);
+  });
+
+  it('stands with the words a third down, at once, and nothing moves it when the page is still', () => {
+    /** @type {any} */ (Range.prototype).getBoundingClientRect = function () { return { top: this.toString().startsWith('Carried') ? 2000 : 0 }; };
+    const to = /** @type {any} */ (Element.prototype).scrollTo = vi.fn();
+    Object.defineProperty(HTMLElement.prototype, 'clientHeight', { configurable: true, get: () => 600 });
+    try { at(WIND); } finally { delete (/** @type {any} */ (HTMLElement.prototype)).clientHeight; }
+    expect(to.mock.calls).toEqual([[{ top: 2000 - 210, behavior: undefined }]]);
+  });
+
+  it('beside the words the whole letter can still be linked', () => {
+    const c = at(WIND);
+    fireEvent.click(c.querySelector('.picker-footer-whole'));
+    expect(target().key).toBe('letter:the-wide-path');
+    expect(target().partial).toBeUndefined();
+  });
+
+  it('a title found opens at the top with nothing chosen', () => {
+    for (const place of [null, undefined, { text: 'no such words stand in it at all', terms: ['such'], query: 'x' }]) {
+      const c = at(place);
+      expect(chosen(c)).toBe('');
+      expect(buttons(c)).toEqual(['Link the whole letter']);
+      cleanup();
+    }
+  });
+
+  it('Find holds his words when the letter says them as typed, at the place that opened, and takes the choice along', () => {
+    expect(/** @type {any} */ (at(WIND).querySelector('.picker-find-input')).value, 'a slip in them: they stand nowhere').toBe('');
+    cleanup();
+    const c = at({ text: 'the wide path, says The Lord. Walk with Me.', terms: ['wide', 'path'], query: 'the wide path' });
+    expect(/** @type {any} */ (c.querySelector('.picker-find-input')).value).toBe('the wide path');
+    expect(c.querySelector('.picker-find-count').textContent).toBe('2 of 2');
+    expect(chosen(c)).toBe('Turn from the wide path, says The Lord.');
+    fireEvent.click(c.querySelector('[aria-label="Next match"]'));
+    expect(c.querySelector('.picker-find-count').textContent).toBe('1 of 2');
+    expect(chosen(c)).toBe('The wide path is broad.');
+    fireEvent.change(c.querySelector('.picker-find-input'), { target: { value: 'thousand years' } });
+    expect(chosen(c)).toBe('For a thousand years are as a day.');
+  });
+
+  it('a tap on another paragraph chooses it; one in the paragraph that holds the words changes nothing', () => {
+    const c = at(WIND);
+    fireEvent.click(c.querySelector('[data-block-key="2"]'));
+    expect(chosen(c)).toBe('Carried away by every wind, they fall.');
+    fireEvent.click(c.querySelector('[data-block-key="3"]'));
+    expect(chosen(c)).toBe('Turn from the wide path, says The Lord. Walk with Me.');
+    fireEvent.click(c.querySelector('.picker-footer-btn'));
+    expect(target().key).toMatch(/^letter:the-wide-path:3:0-\d+$/);
+  });
+
+  it('a paragraph he tapped stays chosen while he looks about with Find, until he steps', () => {
+    const c = at(WIND);
+    fireEvent.click(c.querySelector('[data-block-key="3"]'));
+    fireEvent.change(c.querySelector('.picker-find-input'), { target: { value: 'the wide path' } });
+    expect(chosen(c)).toBe('Turn from the wide path, says The Lord. Walk with Me.');
+    fireEvent.click(c.querySelector('[aria-label="Next match"]'));
+    expect(chosen(c)).toBe('Turn from the wide path, says The Lord.');
+  });
+
+  it('the caret moving in the letter does not take away what was chosen for him', () => {
+    vi.useFakeTimers();
+    const had = window.getSelection;
+    try {
+      const c = at(WIND);
+      window.getSelection = /** @type {any} */ (() => ({ isCollapsed: true, rangeCount: 1, anchorNode: c.querySelector('[data-block-key="0"]').firstChild }));
+      act(() => { document.dispatchEvent(new Event('selectionchange')); vi.advanceTimersByTime(200); });
+      expect(chosen(c)).toBe('Carried away by every wind, they fall.');
+    } finally { window.getSelection = had; vi.useRealTimers(); }
+  });
+
+  it('marks the words where the browser can, and their paragraph where it cannot', () => {
+    const c = at(WIND);
+    expect([...c.querySelectorAll('.picker-find-hit')].map((e) => e.getAttribute('data-block-key'))).toEqual(['2']);
+    cleanup();
+    const marks = new Map(), g = /** @type {any} */ (globalThis), css = g.CSS;
+    g.CSS = { ...css, highlights: marks };
+    g.Highlight = class { constructor(...r) { this.words = r.map(String).join(); } };
+    try {
+      const d = at({ ...WIND, query: 'every wind' });
+      expect(d.querySelector('.picker-find-hit')).toBeNull();
+      expect(marks.get('vot-landing').words).toBe('Carried away by every wind, they fall.');
+      expect(marks.get('vot-find-current').words).toBe('every wind');
+      cleanup();
+      expect(marks.size, 'and takes its marks along').toBe(0);
+    } finally { g.CSS = css; delete g.Highlight; }
+  });
+
+  it('a journal is given the words, or the whole of it', () => {
+    const onClose = vi.fn(), c = at(WIND, { onClose, returnTargetInsteadOfLink: true });
+    expect(buttons(c)).toEqual(['Add these words', 'Add the whole letter']);
+    fireEvent.click(c.querySelector('.picker-footer-btn'));
+    expect(onClose.mock.calls[0][0]).toMatchObject({ partial: true, text: 'Carried away by every wind, they fall.' });
+    expect(window.persistLink).not.toHaveBeenCalled();
+  });
+
+  it('calls each text what the app calls it', () => {
+    const noun = (t) => { const c = at(null, { refineRequest: { target: { key: 'letter:x', ...t }, item: {} } }); const b = buttons(c)[0]; cleanup(); return b; };
+    expect(noun({ type: 'study-letter' })).toBe('Link the whole chapter');
+    expect(noun({ type: 'wtlb', volKey: 'answers' })).toBe('Link the whole topic');
+    expect(noun({ type: 'wtlb', volKey: 'wtlb1' })).toBe('Link the whole entry');
+    expect(noun({ type: 'holy-days', volKey: 'holydays' })).toBe('Link the whole letter');
   });
 });

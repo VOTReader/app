@@ -265,6 +265,33 @@ describe('useDomAnnotationSync — apply pass', () => {
     document.body.removeChild(sc);
   });
 
+  it('a link’s end shows its words, and the line beside their paragraph; the next one opened within its moment keeps its own', () => {
+    const marks = new Map();
+    vi.stubGlobal('Highlight', class { constructor(/** @type {Range} */ r) { this.r = r; this.words = String(r); } has(/** @type {any} */ r) { return r === this.r; } });
+    vi.stubGlobal('CSS', { highlights: marks });
+    const page = document.createElement('div');
+    page.innerHTML = '<p data-hl-key="letter:a:0">Hear Me. The wide path is broad.</p><p data-hl-key="letter:b:4">Turn back.</p>';
+    const [a, b] = /** @type {HTMLElement[]} */ ([...page.children]);
+    a.scrollIntoView = b.scrollIntoView = vi.fn();
+    document.body.appendChild(page);
+    const open = (/** @type {string} */ key, /** @type {string} */ text) => {
+      navHandoff.set('pendingScrollHlKey', key); navHandoff.set('pendingScrollText', text); navHandoff.set('pendingScrollFlash', key);
+      return renderHook(() => useDomAnnotationSync(baseProps()));
+    };
+    try {
+      open('letter:a:0', 'The wide path is broad.');
+      act(() => { vi.advanceTimersByTime(80); });
+      expect(marks.get('vot-landing').words).toBe('The wide path is broad.');
+      expect(a.hasAttribute('data-led-to')).toBe(true);
+      act(() => { vi.advanceTimersByTime(3000); });
+      open('letter:b:4', 'Turn back.');
+      act(() => { vi.advanceTimersByTime(2000); });
+      expect(marks.get('vot-landing').words, 'the first one’s moment is not the second’s').toBe('Turn back.');
+      act(() => { vi.advanceTimersByTime(2100); });
+      expect(marks.has('vot-landing')).toBe(false);
+    } finally { vi.unstubAllGlobals(); page.remove(); }
+  });
+
   // A shared link to a section of More Than a Man (its first block is a prophecy's cards) or a part of The Lamb of God (a heading)
   // found no block, and the opening page stood 2.4 s longer over the app: 46 pages.
   it('a link to the top of a page with no block of that key has landed once the page stands there', () => {

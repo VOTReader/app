@@ -176,6 +176,25 @@ describe('TourOverlay', () => {
       expect(page.querySelector('.hero-play-pill')).toBeTruthy();
     });
 
+    it('a thing that lies under the tab bar or a recording\'s bar is brought out from under it first; one above them stays', () => {
+      const bars = '<div class="top-nav" data-box="0 0 360 60"></div><nav class="tabbar" data-box="0 580 360 60"></nav>', box = '<button class="home-half" data-box="20 520 320 50">Continue reading</button>';
+      const moved = /** @type {any} */ (Element.prototype.scrollIntoView);
+      const task = () => { act(() => TourController.show('continue')); wait(); };
+      TourController.attachNav({ home: () => show(bars + box) });
+      render(<TourOverlay />);
+      task();
+      expect(moved, 'clear of the tab bar').not.toHaveBeenCalled();
+      press('Done');
+      TourController.attachNav({ home: () => show(bars + '<div class="audio-bar" data-box="8 504 344 70"></div>' + box) });
+      task();
+      expect(moved.mock.instances[0], 'under a recording\'s bar').toBe(page.querySelector('.home-half'));
+      press('Done');
+      moved.mockClear();
+      TourController.attachNav({ home: () => show(bars + box.replace('20 520 320 50', '20 560 320 60')) });
+      task();
+      expect(moved, 'under the tab bar').toHaveBeenCalled();
+    });
+
     it('a finger beside the ring is nothing, and so is the second tap of the row that opened it', () => {
       open();
       finger(180, 140);

@@ -16,10 +16,16 @@
    THREE VECTORS, ONE DECISION:
      1. COVERAGE — per-segment exposure, keyed by the [data-hl-key] value
         every reading view already stamps on its text blocks (the same
-        selector measureWordsPerLine trusts). A segment credits after
+        selector measureWordsPerLine trusts). A segment counts in pieces
+        of about 40 words, as far as he got in it: a paragraph of four
+        screens counted whole once it filled the screen, and a long
+        letter was "read" with half of it still below (Corbin 2026-12-27:
+        "like 90% scrolled through"). A piece credits after
         ~800 ms of CONTINUOUS meaningful visibility, so a fast flick past
         a segment credits nothing. Content that fits the viewport starts
         at 100% coverage by itself — exactly right; time alone gates it.
+        What an earlier sitting read of the same text counts with this
+        one (its record, below), and needs no second time.
      2. ACTIVE TIME — visibility-honest wall time on the screen. The
         sweep only accrues while the document is visible, and a tick
         delta is capped so a throttled background timer can't bank hours.
@@ -65,13 +71,14 @@
    activeMs via ReadingStatsStore.recordPaceSample, which also rejects
    sessions that ended at the minimum (walk-away noise).
 
-   FRONTIER REPORTING: while a read is in progress, credited segment
-   indices (document order) flow throttled into
+   FRONTIER REPORTING: while a read is in progress, the indices of the
+   credited pieces (document order) flow throttled into
    ReadingStatsStore.recordProgress under window.__readTrackerMeta.key
    (set by useMarkAsRead; snapshotted locally so cleanup ordering can't
    lose the final flush), as many as the active time allows at the same
    600 wpm. That data feeds the reading record (and, later,
-   the held per-letter skim indicator). It does NOT move the viewport:
+   the held per-letter skim indicator), and a later sitting begins with
+   it. It does NOT move the viewport:
    resume is use-scroll-memory's saved position, full stop — the
    frontier-jump resume was retired 2026-08-04 (owner call) because a
    post-restore jump overrides where the reader actually left off.
@@ -94,21 +101,20 @@ var MS_PER_WORD = 100;            // 600 wpm reading ceiling
 var REQUIRED_FLOOR_MS = 8000;
 var REQUIRED_CAP_MS = 300000;
 var PROGRESS_REPORT_MS = 5000;    // frontier flush cadence while reading
-// A segment is "meaningfully visible" when half of it is on screen, or —
-// for blocks taller than the viewport — when it fills most of the viewport.
+var PIECE_WORDS = 40;             // about so many words count at a time
+// A piece is "meaningfully visible" when half of it is on screen, or —
+// for one taller than the viewport (Text Size 300%) — when it fills most of it.
 var RATIO_CREDIT = 0.5;
 var TALL_FILL_RATIO = 0.6;
+// What stands in a piece's `since` once it counts: read in this visit, or in an earlier one.
+var READ = -1;
+var EARLIER = -2;
 
-/**
- * @typedef {{ words: number, visibleSince: number | null, credited: boolean }} SegState
- */
+/** @typedef {{ words: number, since: number }} Piece  since: when it came on the screen, 0 while it is not on it; then READ or EARLIER */
 
-/** A bare-global, typeof-guarded store call (cluster-B idiom). @param {'recordProgress' | 'recordPaceSample'} what @param {any[]} args */
-function _report(what, ...args) {
-  if (typeof ReadingStatsStore !== 'undefined' && ReadingStatsStore) {
-    try { /** @type {any} */ (ReadingStatsStore)[what](...args); }
-    catch (e) { console.warn('read-tracker ' + what + ' failed', e); }
-  }
+/** Ask the reading record: a bare global, typeof-guarded (cluster-B idiom). @param {string} what @param {...any} args */
+function _record(what, ...args) {
+  return typeof ReadingStatsStore === 'undefined' ? null : /** @type {any} */ (ReadingStatsStore)[what]?.(...args);
 }
 
 /**
@@ -125,11 +131,13 @@ export function useReadTracker(scrollRef, inert, placeKey) {
   React.useEffect(() => {
     if (inert) return undefined;
 
-    /** @type {Map<string, SegState>} state per hl-key, stable across re-renders */
+    /** @type {Map<string, Piece[]>} each block's pieces by its hl-key, stable across re-renders */
     var byKey = new Map();
+    /** @type {Piece[]} the whole page's, in order */
+    var pieces = [];
     var totalWords = 0;       // sum over every key ever seen this visit
     var creditedWords = 0;
-    var requiredMs = 0;
+    var earlierWords = 0;     // of those, the ones an earlier sitting read
     var completedFired = false;
     var activeMs = 0;
     var lastTick = /** @type {number | null} */ (null);
@@ -157,21 +165,17 @@ export function useReadTracker(scrollRef, inert, placeKey) {
     // the annotation surface.
     var SEG_SEL = '[data-hl-key],[data-read-seg]';
     /** @typedef {{ el: Element, key: string, top: number, bottom: number }} Block  top and bottom in the page's own coordinates */
-    var candidates = function(root) {
-      var nodes = root.querySelectorAll(SEG_SEL);
+    var candidates = (/** @type {Element} */ root) => {
       /** @type {Block[]} */
       var out = [];
-      for (var i = 0; i < nodes.length; i++) {
-        if (nodes[i].closest && nodes[i].closest('[inert]')) continue;
+      for (var el of /** @type {NodeListOf<HTMLElement>} */ (root.querySelectorAll(SEG_SEL))) {
         // Annotation icons can repeat their owner's data-hl-key.
         // Only the outermost key-bearing node is reading content; nested
         // chrome would otherwise change block indices as marks come and go.
-        var parent = nodes[i].parentElement && nodes[i].parentElement.closest(SEG_SEL);
-        if (parent) continue;
-        var hlKey = nodes[i].getAttribute('data-hl-key');
+        if (el.closest('[inert]') || el.parentElement?.closest(SEG_SEL)) continue;
         // Read-only segments get a namespaced key so they can never collide
         // with an annotation key (which is what the frontier records under).
-        out.push({ el: nodes[i], key: hlKey != null ? String(hlKey) : 'seg:' + String(nodes[i].getAttribute('data-read-seg')), top: 0, bottom: 0 });
+        out.push({ el, key: el.dataset.hlKey ?? 'seg:' + el.dataset.readSeg, top: 0, bottom: 0 });
       }
       if (out.length === 0 && countTextWords(root.textContent) > 0) {
         out.push({ el: root, key: '__root', top: 0, bottom: 0 });
@@ -179,32 +183,45 @@ export function useReadTracker(scrollRef, inert, placeKey) {
       return out;
     };
 
-    var flushProgress = function(force, cands) {
+    /** The time this visit's own words take at the reading ceiling. */
+    var requiredMs = () => Math.min(Math.max((totalWords - earlierWords) * MS_PER_WORD, REQUIRED_FLOOR_MS), REQUIRED_CAP_MS);
+
+    var flushProgress = (force) => {
       // Marked as read by hand, or heard to its end, on this visit (useReadProgress): the visit's frontier is not written
       // over that. It was, on the way out, and the contents page said "48% read" of a letter just marked as read.
-      if (!trackKeySnapshot || completedFired || byKey.size === 0 || window.__readClaimed === trackKeySnapshot) return;
+      if (!trackKeySnapshot || completedFired || window.__readClaimed === trackKeySnapshot) return;
       // Nor for the lines that stand at the end of a page he only came back to: a few seconds more at the end of a letter just
       // read, and its contents page said "5% read".
-      if (readBefore && !begun && !ReadingStatsStore.getProgress(trackKeySnapshot)) return;
-      /** @type {number[]} */
-      var credited = [];
+      if (readBefore && !begun && !_record('getProgress', trackKeySnapshot)) return;
       // No more words than the time on the page allows: a short letter stands whole on the screen, and a second's
       // look at it was kept as all of it read (Home then went on with the letter after it).
       var room = activeMs / MS_PER_WORD;
-      for (var i = 0; i < cands.length; i++) {
-        var s = byKey.get(cands[i].key);
-        if (s && s.credited && (room -= s.words) >= 0) credited.push(i);
-      }
-      if (credited.length === 0 || credited.length === reportedCount) return;
+      var credited = pieces.flatMap((p, i) => (p.since === EARLIER || (p.since === READ && (room -= p.words) >= 0) ? [i] : []));
+      if (credited.length === reportedCount) return;
       var now = Date.now();
       if (!force && now - lastReportAt < PROGRESS_REPORT_MS) return;
       lastReportAt = now;
       reportedCount = credited.length;
-      var weights = cands.map(function(cand) {
-        var state = byKey.get(cand.key);
-        return state ? state.words : countTextWords(cand.el.textContent);
-      });
-      _report('recordProgress', trackKeySnapshot, cands.length, credited, weights);
+      _record('recordProgress', trackKeySnapshot, pieces.length, credited, pieces.map((p) => p.words));
+    };
+
+    /** It counts from now on. @param {Piece} p @param {number} as READ or EARLIER */
+    var credit = (p, as) => {
+      p.since = as;
+      creditedWords += p.words;
+      if (as === EARLIER) earlierWords += p.words;
+    };
+
+    // What an earlier sitting read counts with this one, while the page has the very words its record was made of. (Until
+    // 2026-12-27 a record counted whole blocks.)
+    var resumed = false;
+    var resume = (/** @type {Block[]} */ cands) => {
+      var rec = trackKeySnapshot && _record('getProgress', trackKeySnapshot);
+      if (!rec || rec.tw !== pieces.reduce((n, p) => n + p.words, 0)) return;
+      var units = rec.b === pieces.length ? pieces.map((p) => [p]) : rec.b === cands.length ? cands.map((b) => byKey.get(b.key) || []) : null;
+      if (!units) return;
+      resumed = true;
+      units.forEach((own, i) => { if (rec.c.includes(i)) own.forEach((p) => { if (p.since >= 0) credit(p, EARLIER); }); });
     };
 
     var lastCands = /** @type {Block[]} */ ([]);
@@ -213,8 +230,8 @@ export function useReadTracker(scrollRef, inert, placeKey) {
     var foundInert = false;
     var measuredAt = '';
     var changed = false;
-    var watch = new MutationObserver(function() { changed = true; });
-    var find = function(/** @type {Element} */ root) {
+    var watch = new MutationObserver(() => { changed = true; });
+    var find = (/** @type {Element} */ root) => {
       var inertNow = !!root.closest('[inert]');
       if (watch.takeRecords().length) changed = true;
       // A page with no keyed block (yet) is one segment of its own, and its text may still be coming: looked at every time.
@@ -228,7 +245,7 @@ export function useReadTracker(scrollRef, inert, placeKey) {
       return candidates(root);
     };
 
-    var sweep = function() {
+    var sweep = () => {
       // Self-arm: only reading views bind the completion bridge. On every
       // other screen this line is the entire cost of the tracker.
       if (!window.__onReadingComplete) return;
@@ -242,23 +259,30 @@ export function useReadTracker(scrollRef, inert, placeKey) {
       // re-renders, so a headings toggle or late corpus settle keeps credit and
       // extends the denominator instead of orphaning detached elements.
       var cands = find(root);
+      var again = cands !== lastCands;
       lastCands = cands;
       if (cands.length === 0) { lastTick = null; return; }
-      for (var c = 0; c < cands.length; c++) {
-        if (!byKey.has(cands[c].key)) {
-          var w = countTextWords(cands[c].el.textContent);
-          byKey.set(cands[c].key, { words: w, visibleSince: null, credited: false });
-          totalWords += w;
-          requiredMs = Math.min(Math.max(totalWords * MS_PER_WORD, REQUIRED_FLOOR_MS), REQUIRED_CAP_MS);
-        }
+      if (again) {
+        pieces = cands.flatMap((cand) => {
+          var own = byKey.get(cand.key);
+          if (!own) {
+            var w = countTextWords(cand.el.textContent);
+            var n = Math.max(1, Math.round(w / PIECE_WORDS));
+            own = Array.from({ length: n }, (_, k) => ({ words: Math.floor(w * (k + 1) / n) - Math.floor(w * k / n), since: 0 }));
+            byKey.set(cand.key, own);
+            totalWords += w;
+          }
+          return own;
+        });
       }
+      if (!resumed) resume(cands);
 
       // use-scroll-memory writes this container's scrollTop for up to 90 rAF
       // after mount (body.scroll-restoring). That transitional geometry is
       // navigation, not reading: bank neither coverage nor active time until
       // the restore has landed, plus one sweep for it to hold still.
       if (!restoreSettled) {
-        if (document.body && document.body.classList.contains('scroll-restoring')) { lastTick = null; return; }
+        if (document.body.classList.contains('scroll-restoring')) { lastTick = null; return; }
         restoreSettled = true;
         lastTick = null;
         begun = !atTextEnd(root, root.scrollTop);
@@ -272,15 +296,15 @@ export function useReadTracker(scrollRef, inert, placeKey) {
       // stale threshold. The UNCREDITED blocks are measured in one batched
       // read-only pass, when they were found again or the page changed size.
       var rootRect = root.getBoundingClientRect();
-      var rootH = rootRect.height || root.clientHeight || 0;
+      var rootH = rootRect.height;
       var at = root.scrollTop;
       if (!begun && at < rootH) begun = !atTextEnd(root, at);
       var size = rootRect.width + ' ' + rootH + ' ' + root.scrollHeight;
       var measure = size !== measuredAt;
       measuredAt = size;
       for (var i = 0; i < cands.length; i++) {
-        var s = byKey.get(cands[i].key);
-        if (!s || s.credited) continue;
+        var own = byKey.get(cands[i].key) || [];
+        if (own.every((p) => p.since < 0)) continue;
         var b = cands[i];
         var from = b.el === root ? 0 : at;   // the page as one segment stands still while its content scrolls
         if (measure) {
@@ -288,53 +312,44 @@ export function useReadTracker(scrollRef, inert, placeKey) {
           b.top = r.top - rootRect.top + from;
           b.bottom = r.bottom - rootRect.top + from;
         }
-        var visibleH = Math.min(b.bottom - from, rootRect.height) - Math.max(b.top - from, 0);
-        var meaningful = visibleH > 0 && (
-          visibleH >= (b.bottom - b.top) * RATIO_CREDIT ||
-          (rootH > 0 && visibleH >= rootH * TALL_FILL_RATIO)
-        );
-        if (meaningful) {
-          if (s.visibleSince == null) s.visibleSince = now;
-          else if (now - s.visibleSince >= SEGMENT_CREDIT_MS) {
-            s.credited = true;
-            creditedWords += s.words;
-          }
-        } else {
-          s.visibleSince = null;   // left the viewport — the 800 ms clock resets
-        }
+        var h = (b.bottom - b.top) / own.length;
+        own.forEach((p, k) => {
+          if (p.since < 0) return;
+          var top = b.top - from + k * h;
+          var visibleH = Math.min(top + h, rootH) - Math.max(top, 0);
+          if (!(visibleH > 0 && visibleH >= Math.min(h * RATIO_CREDIT, rootH * TALL_FILL_RATIO))) p.since = 0;   // left the viewport — the 800 ms clock resets
+          else if (!p.since) p.since = now;
+          else if (now - p.since >= SEGMENT_CREDIT_MS) credit(p, READ);
+        });
       }
 
-      if (!completedFired && totalWords > 0) {
-        var coverage = creditedWords / totalWords;
-        if (coverage >= COVERAGE_REQUIRED && activeMs >= requiredMs) {
-          completedFired = true;
-          var fire = window.__onReadingComplete;
-          try {
-            if (fire) fire({ words: totalWords, activeMs: Math.round(activeMs), coverage: coverage });
-          } catch (e) { console.warn('read completion handler failed', e); }
-        }
+      var coverage = creditedWords / totalWords;
+      if (!completedFired && coverage >= COVERAGE_REQUIRED && activeMs >= requiredMs()) {
+        completedFired = true;
+        try { window.__onReadingComplete({ words: totalWords, activeMs: Math.round(activeMs), coverage }); }
+        catch (e) { console.warn('read completion handler failed', e); }
       }
-      flushProgress(false, cands);
+      flushProgress(false);
     };
 
     var interval = setInterval(sweep, SWEEP_MS);
     // Backgrounding pauses the active clock; returning restarts it cleanly.
-    var onVis = function() { if (document.visibilityState === 'hidden') lastTick = null; };
+    var onVis = () => { if (document.visibilityState === 'hidden') lastTick = null; };
     document.addEventListener('visibilitychange', onVis);
 
-    return function() {
+    return () => {
       clearInterval(interval);
       watch.disconnect();
       document.removeEventListener('visibilitychange', onVis);
       // Leaving mid-read: persist the frontier (what was actually read this
       // visit). (trackKeySnapshot, not the live meta — the view's own
       // cleanup may have nulled the global first.)
-      flushProgress(true, lastCands);
+      flushProgress(true);
       window.__readClaimed = null;   // the claim was this visit's
       // A COMPLETED read reports its true end-of-visit pace here — see the
       // header's pace-sampling note.
-      if (completedFired && totalWords > 0) {
-        _report('recordPaceSample', { words: totalWords, activeMs: Math.round(activeMs), requiredMs: requiredMs });
+      if (completedFired) {
+        _record('recordPaceSample', { words: totalWords - earlierWords, activeMs: Math.round(activeMs), requiredMs: requiredMs() });
       }
     };
     // placeKey identifies the VISIT: navigation to another chapter remounts

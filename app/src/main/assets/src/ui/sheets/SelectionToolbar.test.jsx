@@ -1851,6 +1851,16 @@ describe('SelectionToolbar — a tap on Share shows what can go along', () => {
     }
   });
 
+  it('with Sharing on "Nothing" the words alone can go, as they did', async () => {
+    g.StateStore = { get: () => ({ settings: { shareLetters: 'none' } }) };
+    raise('letter:the-wide-path:1', WORDS);
+    tapShare();
+    expect(choices()).toEqual(['Only the words', 'With title', 'Cancel']);
+    act(() => { fire(choice('Only the words'), 'click'); });
+    await settle();
+    expect(sent.map((d) => d.text)).toEqual([WORDS]);
+  });
+
   it('a writing with no date offers "With title"; when the setting already adds the citation there is no third choice', async () => {
     raise('letter:the-wide-path:1', WORDS);
     tapShare();

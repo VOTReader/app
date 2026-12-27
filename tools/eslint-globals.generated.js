@@ -408,7 +408,6 @@ export const projectGlobals = {
   restoreJournalDrafts: "readonly",
   root: "readonly",
   runV3AndroidExport: "readonly",
-  searchNavIndex: "readonly",
   segmentsDomText: "readonly",
   setStoreWriteFence: "readonly",
   showToast: "readonly",

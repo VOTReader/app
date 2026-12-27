@@ -31,6 +31,7 @@ import { bookTitle, bookAt, chapterCount, runName } from '../data/plan-catalog.j
 import { listOf } from '../data/plan-builder.js';
 import { placeOfKey, placeName } from './reading-order.js';
 import { chapterName } from './chapter-name.js';
+import { MONTHS } from './dates.js';
 
 /** @typedef {import('../data/plan-engine.js').PlanRun} PlanRun */
 /** @typedef {import('../data/plan-engine.js').PlanItem} PlanItem */
@@ -43,7 +44,6 @@ import { chapterName } from './chapter-name.js';
 
 // ── dates in words ───────────────────────────────────────────────────────
 
-const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const WEEK = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const parts = (/** @type {string} */ key) => { const n = dayNum(key); if (n == null) return null; const [y, m, d] = key.split('-').map(Number); return { n, y, m: MONTHS[m - 1], d, wd: WEEK[((n + 4) % 7 + 7) % 7] }; };
 
@@ -216,11 +216,13 @@ export function missedNote(run, now) {
   const pace = run.pace;
   if (pace && pace.mode === 'by' && pace.date) {
     const min = minutesFor(st.perDay.words), was = minutesFor(setWords(run));
-    if (min <= was) return { days: n, text: you + '. It still finishes ' + date(st.projected) + '.', other: null };
+    // With a day or more for each reading left, no day asks for more than it did.
+    if (min <= was || leftOf(run, st.day).length <= st.total - st.day) return { days: n, text: you + '. It still finishes ' + date(st.projected) + '.', other: null };
     const keep = daysAt(run, st.day, setWords(run));
     const stay = (/** @type {PlanRun} */ r, /** @type {Date} */ at) => changePace(r, { mode: 'minutes', n: was }, at, keep);
+    const then = runStatus(stay(run, now), now).projected;
     return { days: n, text: you + '. To finish by ' + date(pace.date) + ' it is ' + count(min, 'minute') + ' a day now.',
-      other: { text: 'Stay at ' + count(was, 'minute') + ', finish ' + date(runStatus(stay(run, now), now).projected), change: stay } };
+      other: then > st.projected ? { text: 'Stay at ' + count(was, 'minute') + ', finish ' + date(then), change: stay } : null };
   }
   const before = hasEmptyDays(run) ? run.target : dateOf(nthReadingDay(run, /** @type {number} */ (dayNum(missed[0])), st.total - st.day - 1));
   const later = /** @type {number} */ (dayNum(st.projected)) - /** @type {number} */ (dayNum(before));

@@ -788,6 +788,34 @@ describe('ReadAlongHighlight — Back to the voice', () => {
     expect(pill()).toBeNull();
   });
 
+  // Find in the page went to its word, and at the next sentence the page was back at the voice, the word gone.
+  it('Find taking the page to its word holds it there like a hand; the voice’s own glide under Find goes on', () => {
+    const t0 = 1_700_000_000_000;
+    const nowSpy = vi.spyOn(Date, 'now').mockReturnValue(t0);
+    const find = document.body.appendChild(Object.assign(document.createElement('div'), { className: 'find-pill' }));
+    try {
+      rectIs(BELOW);
+      mount();
+      play();
+      clockTo(2);
+      frame(0);
+      fireEvent(scroller, new Event('scroll'));   // the glide's own
+      frame(100);
+      expect(pill()).toBeNull();
+      frame(GLIDE_END);
+      const read = scroller.scrollTop;
+      expect(read).toBeCloseTo(1200 - 280, 5);
+      nowSpy.mockReturnValue(t0 + 9000);
+      rectIs(ABOVE);
+      fireEvent(scroller, new Event('scroll'));   // Find's: no hand, no glide
+      frame(0);
+      expect(pill()).toBeTruthy();
+      clockTo(6);
+      runGlide();
+      expect(scroller.scrollTop, 'the page stays at the word').toBe(read);
+    } finally { find.remove(); }
+  });
+
   it('goes when the audio pauses', () => {
     rectIs(ON);
     mount();
@@ -865,6 +893,47 @@ describe('ReadAlongHighlight — Back to the voice', () => {
     rectIs(ON);
     clockTo(6);
     expect(pill()).toBeNull();
+  });
+
+  /** The app brings him to words he asked for (a link, a highlight, a search: utils/scroll-place.js announceLanding),
+   *  gliding: in the first frames the page has hardly moved. */
+  const landAt = (r) => {
+    fireEvent(scroller, new Event('vot:landing'));
+    fireEvent(scroller, new Event('scroll'));
+    frame(0);
+    rectIs(r);
+    fireEvent(scroller, new Event('scroll'));
+    frame(0);
+  };
+
+  it('words he opened by a link are his place, however long ago he touched the page', () => {
+    const t0 = 1_700_000_000_000;
+    const nowSpy = vi.spyOn(Date, 'now').mockReturnValue(t0);
+    rectIs(ON);
+    mount();
+    play();
+    clockTo(2);
+    fireEvent(scroller, new Event('pointerdown', { bubbles: true }));   // the link's icon
+    nowSpy.mockReturnValue(t0 + 9000);                                    // its card read first, then "Open"
+    landAt(ABOVE);
+    expect(pill().getAttribute('aria-label')).toMatch(/above$/);
+    clockTo(6);
+    runGlide();
+    expect(scroller.scrollTop, 'the page stays at the words').toBe(0);
+    landAt(ON);
+    expect(pill(), 'back at the voice, by a link too, it goes on as before').toBeNull();
+  });
+
+  it('so they are on a page opened while its recording plays, before the voice’s line is lit', () => {
+    vi.spyOn(Date, 'now').mockReturnValue(1_700_000_000_000);
+    play();
+    rectIs(BELOW);
+    mount();
+    landAt(BELOW);
+    clockTo(2);
+    runGlide();
+    expect(scroller.scrollTop, 'the page stays at the words').toBe(0);
+    expect(pill()).toBeTruthy();
   });
 });
 

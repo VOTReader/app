@@ -12,7 +12,7 @@ import { VersePickerScreen } from './VersePickerScreen.jsx';
 import { snapRangeToWords } from '../../renderer/annotation-engine.jsx';
 
 function stubGlobals() {
-  window._allBooks = () => ({ genesis: { chapters: [{ num: 1, verses: [{ n: 1, text: 'In the beginning God created the heavens and the earth.' }, { n: 2, text: 'And the earth was without form.' }] }] } });
+  window._allBooks = () => ({ genesis: { title: 'Genesis', chapters: [{ num: 1, verses: [{ n: 1, text: 'In the beginning God created the heavens and the earth.' }, { n: 2, text: 'And the earth was without form.' }] }] } });
   window._matthew = () => null;
   window.snapRangeToWords = (t, s, e) => ({ start: s, end: e });
   window.buildSourceEndpoint = () => ({ key: 's', label: 'src' });
@@ -113,9 +113,43 @@ describe('VersePickerScreen find + selectionchange', () => {
     expect(container.querySelectorAll('.picker-verse-selectable').length).toBe(2);
   });
 
+  // A reader of the Reina-Valera chose in the NKJV, could not find a verse by the words he knows, and his journal got the English.
+  it('shows the chapter in the reader\u2019s own Bible, finds a verse by its words, and hands them on', () => {
+    stubGlobals();
+    window.BIBLE_RVR = { genesis: { 1: [{ n: 1, text: 'En el principio cre\u00f3 Dios los cielos y la tierra.' }, { n: 2, text: 'Y la tierra estaba desordenada y vac\u00eda.' }] } };
+    /** @type {any} */ (window).StateStore = { get: () => ({ settings: { translation: 'rvr' } }) };
+    try {
+      const onClose = vi.fn();
+      const { container } = render(<VersePickerScreen {...baseProps} returnTargetInsteadOfLink onClose={onClose} />);
+      fireEvent.change(container.querySelector('.picker-find-input'), { target: { value: 'vacia' } });
+      expect([...container.querySelectorAll('.picker-verse-text')].map((v) => v.textContent)).toEqual(['Y la tierra estaba desordenada y vac\u00eda.']);
+      fireEvent.click(container.querySelector('.picker-verse-num'));
+      fireEvent.click(container.querySelector('.picker-footer-btn'));
+      expect(onClose.mock.calls[0][0]).toMatchObject({ key: 'bible:genesis:1:2', text: 'Y la tierra estaba desordenada y vac\u00eda.' });
+      expect(onClose.mock.calls[0][0].partial).toBeUndefined();   // the whole verse, by its own length
+      fireEvent.change(container.querySelector('.picker-find-input'), { target: { value: '' } });
+      fireEvent.click(container.querySelector('.picker-verse-num'));   // with the verse before it: where each begins, for the day he reads another Bible
+      fireEvent.click(container.querySelector('.picker-footer-btn'));
+      expect(onClose.mock.calls[1][0]).toMatchObject({ verse: 1, verseEnd: 2, begins: [[1, 0], [2, 40]] });
+    } finally { delete window.BIBLE_RVR; delete /** @type {any} */ (window).StateStore; }
+  });
+  it('a verse chosen before his Bible had come is handed on in its words, and whole', () => {
+    stubGlobals();
+    /** @type {any} */ (window).StateStore = { get: () => ({ settings: { translation: 'rvr' } }) };
+    try {
+      const onClose = vi.fn(), at = { ...baseProps.refineRequest, target: { ...baseProps.refineRequest.target, verse: 1 } };
+      const { container, rerender } = render(<VersePickerScreen {...baseProps} refineRequest={at} returnTargetInsteadOfLink onClose={onClose} />);
+      const said = 'En el principio cre\u00f3 Dios los cielos y la tierra, y vio Dios que todo ello era bueno.';
+      window.BIBLE_RVR = { genesis: { 1: [{ n: 1, text: said }] } };
+      rerender(<VersePickerScreen {...baseProps} refineRequest={at} returnTargetInsteadOfLink onClose={onClose} />);
+      fireEvent.click(container.querySelector('.picker-footer-btn'));
+      expect(onClose.mock.calls[0][0]).toMatchObject({ key: 'bible:genesis:1:1', text: said });
+    } finally { delete window.BIBLE_RVR; delete /** @type {any} */ (window).StateStore; }
+  });
+
   it('finds a verse by the plain apostrophe a phone types', () => {
     stubGlobals();
-    window._allBooks = () => ({ genesis: { chapters: [{ num: 1, verses: [{ n: 1, text: 'And he took his father\u2019s flock.' }, { n: 2, text: 'And he went out.' }] }] } });
+    window._allBooks = () => ({ genesis: { title: 'Genesis', chapters: [{ num: 1, verses: [{ n: 1, text: 'And he took his father\u2019s flock.' }, { n: 2, text: 'And he went out.' }] }] } });
     const { container } = render(<VersePickerScreen {...baseProps} />);
     fireEvent.change(container.querySelector('.picker-find-input'), { target: { value: "Father's" } });
     expect(container.querySelector('.picker-find-count').textContent).toBe('1 of 2');
@@ -272,7 +306,7 @@ describe('VersePickerScreen: a selection ending at offset 0 of the next verse', 
     vi.useFakeTimers();
     stubGlobalsRealSnap();
     const said = 'He said, ‘Go in peace.’ ” And he went his way.';
-    window._allBooks = () => ({ genesis: { chapters: [{ num: 1, verses: [{ n: 1, text: said }] }] } });
+    window._allBooks = () => ({ genesis: { title: 'Genesis', chapters: [{ num: 1, verses: [{ n: 1, text: said }] }] } });
     const { container } = render(<VersePickerScreen {...baseProps} />);
     const words = container.querySelector('.picker-verse-text');
     expect([...words.querySelectorAll('.ui-nowrap')].map((s) => s.textContent)).toEqual(['.’ ”']);
@@ -287,7 +321,7 @@ describe('VersePickerScreen: a selection ending at offset 0 of the next verse', 
   it('with the list filtered, the end steps back to the previous verse SHOWN, not verse n-1', () => {
     vi.useFakeTimers();
     stubGlobalsRealSnap();
-    window._allBooks = () => ({ genesis: { chapters: [{ num: 1, verses: [{ n: 1, text: V1 }, { n: 2, text: V2 }, { n: 3, text: V3 }] }] } });
+    window._allBooks = () => ({ genesis: { title: 'Genesis', chapters: [{ num: 1, verses: [{ n: 1, text: V1 }, { n: 2, text: V2 }, { n: 3, text: V3 }] }] } });
     const { container } = render(<VersePickerScreen {...baseProps} />);
     fireEvent.change(container.querySelector('.picker-find-input'), { target: { value: 'god' } });
     const rows = container.querySelectorAll('.picker-verse-selectable');
@@ -370,7 +404,7 @@ describe('VersePickerScreen drag across a filtered seam (sweep v079)', () => {
 
   function renderFiltered(q) {
     stubGlobals();
-    window._allBooks = () => ({ genesis: { chapters: [{ num: 1, verses: TEN }] } });
+    window._allBooks = () => ({ genesis: { title: 'Genesis', chapters: [{ num: 1, verses: TEN }] } });
     const r = render(<VersePickerScreen {...baseProps} />);
     if (q) fireEvent.change(r.container.querySelector('.picker-find-input'), { target: { value: q } });
     return r;
@@ -480,7 +514,7 @@ describe('VersePickerScreen: a second verse number makes a range (n172)', () => 
   const FIVE = [1, 2, 3, 4, 5].map((n) => ({ n, text: 'Verse ' + n + ' text.' }));
   const stubFive = () => {
     stubGlobals();
-    window._allBooks = () => ({ genesis: { chapters: [{ num: 1, verses: FIVE }] } });
+    window._allBooks = () => ({ genesis: { title: 'Genesis', chapters: [{ num: 1, verses: FIVE }] } });
   };
   const nums = (c) => [...c.querySelectorAll('.picker-verse-num')];
   const ringed = (c) => [...c.querySelectorAll('.picker-verse-selectable')]
@@ -514,6 +548,16 @@ describe('VersePickerScreen: a second verse number makes a range (n172)', () => 
     expect(onClose.mock.calls[0][0]).toMatchObject({ verse: 4, label: 'Genesis 1:4', key: 'bible:genesis:1:4', text: 'Verse 4 text.' });
     fireEvent.click(nums(container)[2]);   // another number widens it
     expect(ringed(container)).toEqual([3, 4]);
+  });
+
+  it('names a verse by its book, whatever the row it came by is called ("Genesis 1:4 1:4", "The Beatitudes 5:3")', () => {
+    stubFive();
+    const onClose = vi.fn();
+    const asked = { item: { title: 'Genesis 1:4' }, target: { ...refineRequest.target, verse: 4, label: 'Genesis 1:4', key: 'bible:genesis:1:4' } };
+    const { container } = render(<VersePickerScreen {...baseProps} refineRequest={asked} returnTargetInsteadOfLink={true} onClose={onClose} />);
+    expect(container.querySelector('.picker-title').textContent).toBe('Genesis 1');
+    fireEvent.click(screen.getByRole('button', { name: 'Insert Genesis 1:4' }));
+    expect(onClose.mock.calls[0][0].label).toBe('Genesis 1:4');
   });
 
   it('a range that was asked for is chosen whole, and one verse taken instead keeps nothing of it', () => {
@@ -551,7 +595,7 @@ describe('VersePickerScreen: a second verse number makes a range (n172)', () => 
 
   it('with the list filtered, a range that would take in hidden verses starts over instead', () => {
     stubGlobals();
-    window._allBooks = () => ({ genesis: { chapters: [{ num: 1, verses: FIVE.map((v) => ({ ...v, text: (v.n % 2 ? 'odd ' : 'even ') + v.n })) }] } });
+    window._allBooks = () => ({ genesis: { title: 'Genesis', chapters: [{ num: 1, verses: FIVE.map((v) => ({ ...v, text: (v.n % 2 ? 'odd ' : 'even ') + v.n })) }] } });
     const r = render(<VersePickerScreen {...baseProps} />);
     fireEvent.change(r.container.querySelector('.picker-find-input'), { target: { value: 'odd' } });   // 1, 3, 5 shown
     fireEvent.click(nums(r.container)[0]);   // verse 1

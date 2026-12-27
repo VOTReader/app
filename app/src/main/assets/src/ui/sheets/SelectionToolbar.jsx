@@ -15,7 +15,7 @@ import { answersIndexOf } from '../../utils/answers-search.js';
 import { _bookmarkSourceLabel } from '../../utils/bookmark-source.js';
 import { verseKeyParts } from '../../utils/hl-keys.js';
 import { isVerseKey, passageCopy, passageLabel, passageSourceFor, editionOf, plainText } from '../../utils/passage-copy.js';
-import { sharedText, canSwapLink, canCite } from '../../utils/share-ending.js';
+import { sharedText, canSwapLink, canCite, ownChoice } from '../../utils/share-ending.js';
 import { readingBlocksIn, readingRange } from '../../utils/reading-range.js';
 import { listenFromTarget, startListenFrom } from '../../utils/listen-from.js';
 // A dragged selection stays in the reading column and scrolls it gently at the edges (rs1); the bottom dock's top.
@@ -52,7 +52,6 @@ function selectionPlace(info) {
 import { chromeAwareView, viewText } from '../../renderer/anchor-view.js';
 import { alsoKeys, marksAt } from '../../renderer/mark-keys.js';
 import { snapshotGroups, offerUndoRemoved, changeMarks, hideMarkToasts } from '../../utils/annotation-undo.js';
-import { swallowFollowUpClicks } from '../../utils/tap-guard.js';
 
 /** The words chosen on the page are let go. */
 const dropSelection = () => { const s = window.getSelection(); if (s) s.removeAllRanges(); };
@@ -262,10 +261,11 @@ function PassageSteps({ info, at, words, said, more, onStep }) {
 }
 
 /** What Share offers, above the actions (Corbin 12-27: "they pop up when you tap share"): the link Settings > Sharing names,
-    the other one, and the letter's title and date over the website's link. A choice this passage does not have is null. The
-    keyboard and the voice go to the first. Escape and Android Back close it (the registry).
-    @param {{ onApp: (() => void) | null, onSite: (() => void) | null, onCite: (() => void) | null, citeLabel: string, onCancel: () => void }} props */
-function ShareLinkChoice({ onApp, onSite, onCite, citeLabel, onCancel }) {
+    the other one, or, without two links to choose between, what the setting sends (onOwn), and the letter's title and date over
+    the website's link. A choice this passage does not have is null. The keyboard and the voice go to the first. Escape and
+    Android Back close it (the registry).
+    @param {{ onApp: (() => void) | null, onSite: (() => void) | null, onOwn: (() => void) | null, onCite: (() => void) | null, citeLabel: string, onCancel: () => void }} props */
+function ShareLinkChoice({ onApp, onSite, onOwn, onCite, citeLabel, onCancel }) {
   const id = React.useId();
   const row = React.useRef(/** @type {HTMLDivElement | null} */ (null));
   useModalRegistry({ id: 'share-link-choice:' + id, dismiss: onCancel });
@@ -277,6 +277,7 @@ function ShareLinkChoice({ onApp, onSite, onCite, citeLabel, onCancel }) {
   return (
     <div ref={row} className="sel-toolbar-row sel-link-choice" role="group" aria-label="What to share with">
       {shareLinkSetting() === 'site' ? links.reverse() : links}
+      {onOwn ? <button type="button" className="sel-link-choice-btn" onClick={onOwn}>{ownChoice()}</button> : null}
       {onCite ? <button type="button" className="sel-link-choice-btn" onClick={onCite}>{citeLabel}</button> : null}
       <button type="button" className="sel-link-choice-cancel" onClick={onCancel} aria-label="Cancel">Cancel</button>
     </div>
@@ -300,7 +301,8 @@ function ShareLinkChoice({ onApp, onSite, onCite, citeLabel, onCancel }) {
     @param {'highlight' | 'underline' | 'squiggle' | 'note'} kind @param {string} color
     @returns {boolean} true when a group took the style as it stands (make no new group) */
 function recolourExactGroups(planned, kind, color) {
-  const same = (h, p) => (h.apart ? p.whole : (h.start === p.start || (p.whole && h.start < p.start)) && (h.end === p.end || h.end === p.bare));
+  // On all of a verse it is drawn to the signs at the verse's ends, which the words chosen leave out.
+  const same = (h, p) => (h.apart ? p.whole : p.whole ? h.start <= p.start && h.end >= p.bare : h.start === p.start && (h.end === p.end || h.end === p.bare));
   const stay = new Set();
   let restyled = false;
   const here = planned.map((p) => marksOn(p.container, marksAt(p.container, p.key)).filter((h) => !h.dotted && same(h, p)));
@@ -425,10 +427,10 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
       const el = e.target instanceof Element ? e.target : null, tap = e.type === 'click';
       if (!el || (tap ? held || chosen() : e.key !== 'Enter' && e.key !== ' ')) return;
       const run = el.closest('[data-ow]') || (e.key === 'Enter' && el.matches('.verse[tabindex="0"]') ? el.querySelector('[data-hl-key]') : null);
-      if (!run) return;
+      const word = run && wordAbout(run, e.clientX, e.clientY);
+      if (!word || !word.parts.length) return;
       e.preventDefault();
       e.stopPropagation();
-      const word = wordAbout(run, e.clientX, e.clientY);
       setAbout((a) => (a ? { ...a, tab: 'words', run: word.run, offset: word.offset } : word));
     };
     document.addEventListener('pointerdown', onDown, true);
@@ -831,6 +833,7 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
         try {
           const frag = range.cloneContents();
           frag.querySelectorAll('.fn-ref, .hl-note-icon, .verse-num').forEach(function(el) { el.remove(); });
+          frag.querySelectorAll('br, div, p').forEach(function(el) { el.before(' '); });   // a poem's next line begins a word: not "willIndeed"
           return frag.textContent.trim();
         } catch (_e) {
           return sel.toString().trim();
@@ -1456,9 +1459,8 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
     onNoteRequest && onNoteRequest(groupId, /*startInEditMode=*/true, /*freshGroup=*/createdGroup);
   }, [selInfo, onNoteRequest]);
 
-  const handleNote = React.useCallback((/** @type {any} */ e = null) => {
+  const handleNote = React.useCallback(() => {
     if (!selInfo) return;
-    swallowFollowUpClicks(undefined, undefined, e);   // a second tap would choose a color on the rising sheet, or close it
     if (typeof StorageHealth !== 'undefined' && StorageHealth.checkFirstDataCreation(() => handleNote()).shouldBlock) return;
     setVisible(false);
     dropThenMark(noteOnWords);
@@ -1603,6 +1605,7 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
       <ShareLinkChoice
         onApp={canChooseLink ? () => handleShare('app') : null}
         onSite={canChooseLink ? () => handleShare('site') : null}
+        onOwn={canChooseLink ? null : () => handleShare(shareLinkSetting())}
         onCite={cited ? () => handleShare('site', cited) : null}
         citeLabel={cited && cited.citation !== cited.place ? 'With title and date' : 'With title'}
         onCancel={() => { setChoosingLink(false); focusOff(shareRef.current); }}

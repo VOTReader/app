@@ -3,8 +3,10 @@
    onto window) with the minimum needed. */
 
 import { describe, it, expect, afterEach, vi } from 'vitest';
-import { render, cleanup, screen } from '@testing-library/react';
+import { render, cleanup, screen, act } from '@testing-library/react';
 import { takeYourDataAsk } from '../../utils/your-data-link.js';
+import { useTour } from '../../hooks/use-tour.js';
+import { TourController } from '../../utils/tour-controller.js';
 import { AppShellOverlays } from './AppShellOverlays.jsx';
 
 /** @type {any} */ (globalThis).ErrorBoundary = ({ children }) => children;
@@ -29,5 +31,23 @@ describe('the Home Screen app’s first card', () => {
       expect(setScreen).toHaveBeenCalledWith('settings');
       expect(takeYourDataAsk()).toBe(true);
     } finally { /** @type {any} */ (globalThis).IosPwaWelcomeCard = was; }
+  });
+});
+
+// Two ways to Settings at once put the page he came from on the way back twice: a Back that did nothing, then out of the app.
+describe('the task "Make a backup"', () => {
+  it('goes to Settings once', () => {
+    const attach = vi.spyOn(TourController, 'attachNav');
+    const goSettings = vi.fn(), none = () => {};
+    const App = () => {
+      useTour({ goHome: none, goScripturesHome: none, goJournalHub: none, setScreen: none, setLetterId: none, tabState: {}, withLivePlace: (t) => t, forgetLivePlace: none });
+      return <AppShellOverlays screen="about" setScreen={none} goSettings={goSettings} />;
+    };
+    try {
+      render(<App />);
+      act(() => attach.mock.lastCall[0].data());
+      expect(goSettings).toHaveBeenCalledTimes(1);
+      expect(takeYourDataAsk()).toBe(true);
+    } finally { attach.mockRestore(); TourController.attachNav({}); }
   });
 });

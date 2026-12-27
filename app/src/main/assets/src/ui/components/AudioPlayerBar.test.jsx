@@ -465,6 +465,7 @@ describe('AudioPlayerBar — transport', () => {
       expect(barOpenClass()).toBe(true);
       expect(title()).toBe('Finished · Volume One');
       expect(line2()).toBe('All 3 recordings played');
+      expect(document.querySelector('.audio-bar-line2 > .audio-bar-seg')?.textContent, 'a part, as line 2 has them: bare, its first letter hung over the left edge and was cut off').toBe('All 3 recordings played');
       expect(screen.getByRole('status').textContent).toBe('Finished · Volume OneAll 3 recordings played');
       expect(screen.queryByRole('button', { name: /Open listening controls/ })).toBeNull();
       expect(screen.getByRole('button', { name: 'Replay Volume One' })).toBeTruthy();

@@ -58,97 +58,99 @@ import { insertIconAt } from './icon-placement.js';
    without breaking. */
 export function applyDOMLinks() {
   document.querySelectorAll('[data-hl-key][data-hl-dom]').forEach(function(container) {
-    var hlKey = container.getAttribute('data-hl-key');
     container.querySelectorAll('.inline-link-icon').forEach(function(el) { el.remove(); });
     container.normalize();
-    var view = null;   // chromeAwareView(container), built for the first end with words
+    // A study note of Matthew stands after the chapter or at its verse, with a key of its own at each place, and names
+    // the other's in data-hl-also: a link made at the one shows at the other. Its icon opens the panel of its own key.
+    var also = container.getAttribute('data-hl-also');
+    [container.getAttribute('data-hl-key')].concat(also ? also.split(' ') : []).forEach(function(hlKey) { _linkIcons(container, hlKey); });
+  });
+}
 
-    var links = LinkStore.getForKeyPrefix(hlKey);
-    if (!links.length) return;
+/* The icons of the links kept under one key of a container. */
+function _linkIcons(container, hlKey) {
+  var view = null;   // chromeAwareView(container), built for the first end with words
 
-    // Collect end positions for endpoints attached to this container
-    // (either the block itself or a more-specific subkey), merging
-    // duplicates so two links ending at the same offset become one
-    // icon with count=2.
-    //
-    // End position can live in two places depending on how the endpoint
-    // was built:
-    //   (a) A `:N-M` suffix on the key — used by target endpoints that
-    //       went through verse-picker / excerpt-picker refinement
-    //       (e.g. "letter:foo:2:42-87" or "bible:genesis:1:1").
-    //   (b) Separate `start`/`end` fields on the endpoint object — used
-    //       by SOURCE endpoints, which carry the user's selection range
-    //       but keep the key bare (e.g. key="letter:workers:1",
-    //       start=42, end=87, text="...sentence...").
-    //
-    // Without the (b) fallback, the icon for the source side of an
-    // excerpt-to-excerpt link couldn't find its position and slid all
-    // the way to end-of-paragraph — the regression the user reported.
-    var keyPrefix = hlKey + ':';
-    // byEndPos tracks { count, anySource } per character offset.
-    // anySource=true means at least one link has THIS container as its origin
-    // (source side) — icon renders at full gold. False means container is
-    // only ever a destination (target side) — renders dimmer (gold-dim).
-    var byEndPos = {};
-    links.forEach(function(link) {
-      // s06.9: one malformed link is skipped; it never aborts the icons
-      // for the rest of the page.
-      try {
-      if (!link) return;
-      // isSourceHere = the source endpoint belongs to this container
-      var srcKey = link.source && typeof link.source.key === 'string' ? link.source.key : null;
-      var isSourceHere = srcKey && (srcKey === hlKey || srcKey.indexOf(keyPrefix) === 0);
+  var links = LinkStore.getForKeyPrefix(hlKey);
+  if (!links.length) return;
 
-      var at = null;
-      [link.source, link.target].forEach(function(ep) {
-        if (!ep || typeof ep.key !== 'string' || !ep.key) return;
-        if (ep.key !== hlKey && ep.key.indexOf(keyPrefix) !== 0) return;
-        var startPos = null, endPos = null;
-        var m = ep.key.match(/:(\d+)-(\d+)$/);
-        if (m) {
-          startPos = parseInt(m[1], 10);
-          endPos = parseInt(m[2], 10);
-        } else if (typeof ep.end === 'number') {
-          startPos = typeof ep.start === 'number' ? ep.start : ep.end;
-          endPos = ep.end;
-        }
-        if (endPos == null) return;
-        // W48: an end that recorded its words follows them, as a highlight
-        // does, when text before it was edited; otherwise the stored offset.
-        if (typeof ep.text === 'string' && ep.text) {
-          if (!view) view = chromeAwareView(container);
-          var found = refindRange(view, startPos, endPos, ep.text);
-          if (found) endPos = found.end;
-        }
-        if (endPos === at) return;   // a passage linked to itself is one link
-        at = endPos;
-        var prev = byEndPos[endPos] || { count: 0, anySource: false };
-        byEndPos[endPos] = {
-          count: prev.count + 1,
-          // Once any link marks this position as source, keep it source.
-          anySource: prev.anySource || !!isSourceHere
-        };
-      });
-      } catch (_e) { /* malformed link: skip it */ }
+  // Collect end positions for endpoints attached to this container
+  // (either the block itself or a more-specific subkey), merging
+  // duplicates so two links ending at the same offset become one
+  // icon with count=2.
+  //
+  // End position can live in two places depending on how the endpoint
+  // was built:
+  //   (a) A `:N-M` suffix on the key — used by target endpoints that
+  //       went through verse-picker / excerpt-picker refinement
+  //       (e.g. "letter:foo:2:42-87" or "bible:genesis:1:1").
+  //   (b) Separate `start`/`end` fields on the endpoint object — used
+  //       by SOURCE endpoints, which carry the user's selection range
+  //       but keep the key bare (e.g. key="letter:workers:1",
+  //       start=42, end=87, text="...sentence...").
+  //
+  // Without the (b) fallback, the icon for the source side of an
+  // excerpt-to-excerpt link couldn't find its position and slid all
+  // the way to end-of-paragraph — the regression the user reported.
+  var keyPrefix = hlKey + ':';
+  // byEndPos tracks { count, anySource } per character offset.
+  // anySource=true means at least one link has THIS container as its origin
+  // (source side) — icon renders at full gold. False means container is
+  // only ever a destination (target side) — renders dimmer (gold-dim).
+  var byEndPos = {};
+  // Links to the block as a whole, no words of it named (a letter picked by its
+  // title, a link from before the :start-end suffix): one icon at the end of the block.
+  var whole = [];
+  links.forEach(function(link) {
+    // s06.9: one malformed link is skipped; it never aborts the icons
+    // for the rest of the page.
+    try {
+    if (!link) return;
+    // isSourceHere = the source endpoint belongs to this container
+    var srcKey = link.source && typeof link.source.key === 'string' ? link.source.key : null;
+    var isSourceHere = srcKey && (srcKey === hlKey || srcKey.indexOf(keyPrefix) === 0);
+
+    var at = null, here = false;
+    [link.source, link.target].forEach(function(ep) {
+      if (!ep || typeof ep.key !== 'string' || !ep.key) return;
+      if (ep.key !== hlKey && ep.key.indexOf(keyPrefix) !== 0) return;
+      here = true;
+      var startPos = null, endPos = null;
+      var m = ep.key.match(/:(\d+)-(\d+)$/);
+      if (m) {
+        startPos = parseInt(m[1], 10);
+        endPos = parseInt(m[2], 10);
+      } else if (typeof ep.end === 'number') {
+        startPos = typeof ep.start === 'number' ? ep.start : ep.end;
+        endPos = ep.end;
+      }
+      if (endPos == null) return;
+      // W48: an end that recorded its words follows them, as a highlight
+      // does, when text before it was edited; otherwise the stored offset.
+      if (typeof ep.text === 'string' && ep.text) {
+        if (!view) view = chromeAwareView(container);
+        var found = refindRange(view, startPos, endPos, ep.text);
+        if (found) endPos = found.end;
+      }
+      if (endPos === at) return;   // a passage linked to itself is one link
+      at = endPos;
+      var prev = byEndPos[endPos] || { count: 0, anySource: false };
+      byEndPos[endPos] = {
+        count: prev.count + 1,
+        // Once any link marks this position as source, keep it source.
+        anySource: prev.anySource || !!isSourceHere
+      };
     });
-    if (Object.keys(byEndPos).length === 0) {
-      // Legacy link (no :start-end suffix) — fall back to one icon at
-      // end of block, same as the prior end-of-paragraph behavior.
-      // For the legacy path, check if any link is sourced from this container.
-      var legacyAnySource = links.some(function(l) {
-        var k = l && l.source && l.source.key;
-        return typeof k === 'string' && (k === hlKey || k.indexOf(keyPrefix) === 0);
-      });
-      container.appendChild(_buildLinkIcon(hlKey, links.length, legacyAnySource));
-      return;
-    }
+    if (here && at === null) whole.push(isSourceHere);
+    } catch (_e) { /* malformed link: skip it */ }
+  });
+  if (whole.length) container.appendChild(_buildLinkIcon(hlKey, whole.length, whole.some(Boolean)));
 
-    // Process highest position first so each insertion doesn't shift the
-    // character offsets of earlier (lower-offset) insertions still pending.
-    var positions = Object.keys(byEndPos).map(Number).sort(function(a, b) { return b - a; });
-    positions.forEach(function(endPos) {
-      _insertLinkIconAt(container, hlKey, endPos, byEndPos[endPos].count, byEndPos[endPos].anySource);
-    });
+  // Process highest position first so each insertion doesn't shift the
+  // character offsets of earlier (lower-offset) insertions still pending.
+  var positions = Object.keys(byEndPos).map(Number).sort(function(a, b) { return b - a; });
+  positions.forEach(function(endPos) {
+    _insertLinkIconAt(container, hlKey, endPos, byEndPos[endPos].count, byEndPos[endPos].anySource);
   });
 }
 

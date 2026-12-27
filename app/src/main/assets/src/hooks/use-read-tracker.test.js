@@ -10,7 +10,7 @@
         with zero scroll events.
    The adversarial-review locks (2026-08-03, 12 confirmed findings):
      3. TALL blocks (> 2 viewports — long poetry, Text Size 300%) credit
-        via the fill-the-viewport rule (IO thresholds structurally
+        as far as they were on screen (IO thresholds structurally
         could not deliver this — the reason the design is a geometry
         sweep, not IntersectionObserver).
      4. A mid-visit DOM swap under the same placeKey (the headings
@@ -136,18 +136,29 @@ describe('useReadTracker — vectors', () => {
     expect(complete).toHaveBeenCalledTimes(1);
   });
 
-  it('TALL segments (poetry blocks, 300% text size) credit via the fill-the-viewport rule', () => {
-    // Review 2026-08-03 (3 independent lenses): IO thresholds could never
-    // deliver this — a 3000px block never reaches ratio 0.5. Geometry can:
-    // it fills 600 of the 800px viewport (>= 60%), so it credits.
-    root = buildContent(2, 100);           // 200 words → required 20s
-    const els = paras(root);
-    setRect(els[0], -2000, 3000);          // tall block scrolled mid-way through
-    show(els[1]);
+  it('A TALL block counts as far as it was scrolled through, not whole once it fills the screen', () => {
+    // Corbin 2026-12-27: a long letter is read at "like 90% scrolled through". A paragraph of four screens in the
+    // middle of one counted whole at its first lines, and the letter was read with half of it still below.
+    root = buildContent(1, 400);           // 3200px of text in an 800px view → required 40s
+    const [p] = paras(root);
+    const at = (y) => setRect(p, -y, 3200);
+    at(0);
     mount(root);
-    vi.advanceTimersByTime(21000);
+    vi.advanceTimersByTime(60000);
+    at(800); vi.advanceTimersByTime(2000);
+    at(1600); vi.advanceTimersByTime(2000);
+    expect(complete).not.toHaveBeenCalled();   // three screens of four
+    at(2100); vi.advanceTimersByTime(2000);    // 2900 of 3200: nine tenths
     expect(complete).toHaveBeenCalledTimes(1);
-    expect(complete.mock.calls[0][0].words).toBe(200);
+    expect(complete.mock.calls[0][0].words).toBe(400);
+  });
+
+  it('a piece taller than the view (Text Size 300%) counts once it fills most of it', () => {
+    root = buildContent(1, 40);
+    setRect(paras(root)[0], -900, 2600);   // never half of it at once
+    mount(root);
+    vi.advanceTimersByTime(12000);
+    expect(complete).toHaveBeenCalledTimes(1);
   });
 
   it('a hidden document accrues no reading time', () => {
@@ -334,6 +345,46 @@ describe('useReadTracker — frontier + pace plumbing', () => {
       expect(keeps(true, 3900, 0)).toBe(true);
       getProgress.mockReturnValue({ b: 6, c: [2, 3, 4], t: 1 });   // closed on its last screen in the middle of a second reading
       expect(keeps(true, 3900, 3200)).toBe(true);
+    });
+  });
+
+  describe('a letter read in more than one sitting', () => {
+    /** The store as far as the tracker uses it. */
+    const store = (rec) => {
+      const kept = { getProgress: vi.fn(() => rec), recordPaceSample: vi.fn(), recordProgress: vi.fn((_key, b, c, words) => { rec = { b, c, tw: words.reduce((n, w) => n + w, 0) }; }) };
+      /** @type {any} */ (globalThis).ReadingStatsStore = kept;
+      return kept;
+    };
+    /** Open the page at blocks `from`..`to`, stay `ms`, leave. */
+    const sit = (from, to, ms) => {
+      paras(root).forEach((el, i) => (i >= from && i < to ? show(el) : hide(el)));
+      const h = mount(root);
+      vi.advanceTimersByTime(ms);
+      h.unmount();
+    };
+
+    it('counts as read when the rest of it is read another day, and only that day\'s words say how fast', () => {
+      const kept = store(null);
+      root = buildContent(10, 100);
+      sit(0, 6, 90000);
+      expect(complete).not.toHaveBeenCalled();
+      sit(6, 9, 28000);                       // 300 words more: nine tenths, but not their time yet
+      expect(complete).not.toHaveBeenCalled();
+      sit(8, 10, 45000);
+      expect(complete).toHaveBeenCalledTimes(1);
+      expect(complete.mock.calls[0][0].words).toBe(1000);
+      expect(kept.recordPaceSample.mock.calls[0][0].words).toBeLessThan(400);
+    });
+
+    it('a record made of whole blocks (kept until 2026-12-27) goes on counting; one of other words does not', () => {
+      store({ b: 10, c: [0, 1, 2, 3, 4, 5], tw: 1000 });
+      root = buildContent(10, 100);
+      sit(6, 10, 60000);
+      expect(complete).toHaveBeenCalledTimes(1);
+      complete.mockClear();
+      store({ b: 10, c: [0, 1, 2, 3, 4, 5], tw: 970 });   // the same verses in another translation
+      sit(6, 10, 60000);
+      expect(complete).not.toHaveBeenCalled();
     });
   });
 
