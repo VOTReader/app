@@ -1,7 +1,7 @@
 # The review of wave D: where it stands, 2026-12-27 14:50 UTC
 
 `lane/review-wave-d` = efc98341a: 55 commits on the wave as given (34d9a26), all pushed, all finished and tested. No mend is half done.
-`lane/review-wave-d-open` = the same with this folder, and one half-done commit on top: five cures the reviewer tried, on the source, without tests. Not for main.
+`lane/review-wave-d-open` = the same with this folder, and one half-done commit, 204a5fad1: five cures the reviewer tried, on the source, without tests. Not for main.
 
 - `NOTES.md` this page, the same as my last answer in the chat
 - `record.md` all 81 findings with cause, script and state; what was tried and found right; what was not reached; where my mends meet other lanes'
@@ -15,7 +15,7 @@
 Judged on the build with all 55 commits.
 
 - **Studies:** ready with my mends. As the wave came, no: a copied study note ran its words together (d3b790bdb).
-- **Answers:** not yet. A question typed in the first seconds after a cold start stays at "Nothing in Answers" (open point 1; the wave brought it, main is right). Else ready with my mends.
+- **Answers:** not yet. A question typed in the first seconds after a cold start stays at "Nothing in Answers" (open point 1; the wave brought it, main shows the topics once the keyboard is put away). Else ready with my mends.
 - **The Bible:** ready with my mends. The wave brought no fault of its own here.
 - **Letters:** ready with my mends. As it came, no: what was read on after an Undo was not kept (c9107ed12).
 - **Scripture Web:** ready with my mends. As it came, no: "Show all" undid itself, Back forgot the card, the keyboard died (8b6a0abf2, 14580e449, 44b325dff).
@@ -102,7 +102,7 @@ Files are under `app/src/main/assets/src/`; scripts under `drive/` on the open b
 11. **"41:37-45" breaks after its hyphen** in the references of Matthew 24's notes (C9, main too). A trifle.
 12. **At 320 px and 180 % the scrolled title loses a word beside the Continue button** (A7, only with that setting on). Nothing to cut without a redesign.
 
-For 1, 2, 3, 4 and 9 the reviewer tried a cure each. They are the last commit of `lane/review-wave-d-open`, on the source itself. Missing there: a test for each, my own look at each, and for 1 Safari's engine to its end and a tap in the moment the list changes; the Back of 4 and the look of 9 were not tried with them.
+For 1, 2, 3, 4 and 9 the reviewer tried a cure each. They are the commit 204a5fad1 on `lane/review-wave-d-open`, on the source itself. Missing there: a test for each, my own look at each, and for 1 Safari's engine to its end and a tap in the moment the list changes; the Back of 4 and the look of 9 were not tried with them.
 
 **Open, tools only**
 
@@ -139,13 +139,13 @@ Real phones, a real phone's keyboard, Android's back gesture, TalkBack and Voice
 
 ## 6. When the lanes are joined
 
-My commits laid on the newer lanes one by one clash in places. Mended there too, so either may stand: 02447b307, 57ce45741, 31b86f866, 8c5ef9624 (lane/answers); a7b5831ef, 3b3d87bf5, e1617b2ad (lane/studies); 9a9fea04c, e9f9f3441 (lane/letter-2); f9dc89c66 and the Back of cc624ef26 (lane/way); 44b325dff, f09ab1482, ff92a10bd, a541ccbf6, 06f9c5a5d, a1e68ba72 (lane/web); b2fe10be4, c2d1e0a97, and in part 742f18d13 and 3312d3dbe (main). Everything else is still at fault on the lane that works there, so it is needed; commit by commit in `record.md`, section K. 53 to 55 have not been held against the newer lanes yet.
+My commits laid on the newer lanes one by one clash in places. Mended there too, so either may stand: 02447b307, 57ce45741, 31b86f866, 8c5ef9624 (lane/answers); a7b5831ef, 3b3d87bf5, e1617b2ad (lane/studies); 9a9fea04c, e9f9f3441 (lane/letter-2); f9dc89c66 and the Back of cc624ef26 (lane/way); 44b325dff, f09ab1482, ff92a10bd, a541ccbf6, 06f9c5a5d, a1e68ba72 (lane/web); b2fe10be4, c2d1e0a97, and in part 742f18d13 and 3312d3dbe (main). Everything else is still at fault on the lane that works there, so it is needed; commit by commit in `record.md`, section K. 51 to 55 have not been held against the newer lanes yet.
 
 ## 7. The next steps, in order
 
-1. **The very next:** open points 1 and 4, both in `ui/screens/AnswersHome.jsx:442` and `:443`. A red test for each (words typed before the search engine is ready; Back to them), then the cure from the last commit of `lane/review-wave-d-open`, seen in both engines, with a tap in the moment the list changes. One commit each on `lane/review-wave-d`.
+1. **The very next:** open points 1 and 4, both in `ui/screens/AnswersHome.jsx:442` and `:443`. A red test for each (words typed before the search engine is ready; Back to them), then the cure from 204a5fad1, seen in both engines, with a tap in the moment the list changes. One commit each on `lane/review-wave-d`.
 2. In the same way point 3 (`hooks/use-read-tracker.js:299`), 2 (`hooks/use-scroll-memory.js:311`) and 9 (`app.css:2453`).
 3. The seven claims the reviewer did not come to: F8 first, then A7, C8, C9, F4, F5, F6.
-4. Hold 53 to 55 against the newer lanes, as section 6 does for the others.
+4. Hold 51 to 55 against the newer lanes, as section 6 does for the others.
 5. On the last head, once: the whole suite, typecheck, eslint, smoke:ci, CI's gates, the contrast walk, the 29 walks (`kit/`).
 6. The last message in the form asked for, from `record.md` and `draft-last-message.md`.
