@@ -30,7 +30,7 @@ import { HomeOrder } from '../components/HomeOrder.jsx';
 import { altArrowReorder, swapShown } from '../../utils/keyboard-reorder.js';
 import { entryReadRef, historyEntryWords, studyBibleOf } from '../components/HistoryEntryCard.jsx';
 import { readingChipWpm, readingProgress } from '../components/ReadingMinChip.jsx';
-import { isGone, nextVisit } from '../../utils/next-visit.js';
+import { isGone, nextVisit, recordOf } from '../../utils/next-visit.js';
 import { DoorCard } from '../components/UiParts.jsx';
 import { UiIcon } from '../components/UiIcon.jsx';
 import { chapterTitleParts } from '../../utils/study-titles.js';
@@ -53,15 +53,37 @@ export function continueLabel(entry) {
   return entry.bookTitle ? { title: entry.chapterNum ? chapterName(entry.bookTitle, entry.chapterNum) : entry.bookTitle, place: studyBibleOf(entry) } : null;
 }
 
+/** For how many visits a page read to its end counts as just read. */
+const JUST = 8;
+
+/** Has he just read the page a visit names to its end? Its newest visit says so (`done`, HistoryStore finish), or one a few
+ *  back that it only returns to: Back from a note under the last line, the app opened again on it. With a part of it read
+ *  since (the read tracker's record) he is in it once more. @param {any[]} visits newest first @param {any} visit */
+function justRead(visits, visit) {
+  const page = recordOf(visit);
+  if (!page) return !!visit.done;
+  for (let i = 0, far = visits.indexOf(visit) + JUST; i < visits.length && i <= far; i++) {
+    if (recordOf(visits[i]) !== page) continue;
+    const { done = readingProgress(page)?.done } = visits[i];
+    if (done != null) return done;
+    far = i + JUST;
+  }
+  return false;
+}
+
 /** The visit Continue goes on with: the newest, of the pages the app has. A page a link opened from the middle of another (aside,
- *  hooks/use-nav-history-tracking.js) was a look at something in the page he was reading: that page. A page he has read
+ *  hooks/use-nav-history-tracking.js) was a look at something in the page he was reading: that page. A page he has just read
  *  to its end has nothing left to go on with: the page after it, while that one is `here` too.
  *  @param {any[]} visits @param {(entry: any) => boolean} [here] */
 export function continueEntry(visits, here = () => true) {
   const kept = visits.filter((v) => v && !isGone(v));
-  const at = kept.find((v) => !v.aside) || kept[0] || null;
-  const next = at && (at.done || progressOf(at)?.done) ? nextVisit(at) : null;
-  return next && here(next) ? next : at;
+  let at = kept.find((v) => !v.aside) || kept[0] || null;
+  while (at && justRead(kept, at)) {
+    const next = nextVisit(at);
+    if (!next || !here(next)) break;
+    at = next;
+  }
+  return at;
 }
 
 /** How far he is in the page a visit names. @param {any} entry */
