@@ -557,6 +557,18 @@ describe('verse mode: John 3:16', () => {
       expect(button(panel)).toEqual(['Show all']);
     });
 
+    it('come from a passage, a line of any of its verses says so, filtered or not', () => {
+      const rows = pm.threadsFrom(g, JOHN_3_16, JOHN_3_16, 'famous').rows, from = rows[1].otherVerse;
+      const t = arrive(arrive(EMPTY_TRAIL, { verse: from - 1, label: 'a passage', open: { mode: 'verse', verse: from - 1, verseEnd: from + 1 } }),
+        { verse: JOHN_3_16, label: 'John 3:16', open: { mode: 'verse', verse: JOHN_3_16 }, via: { arc: rows[1].index } }, { verse: from, label: '' });
+      const notes = (/** @type {any} */ p) => heads(p).map((h) => (h.querySelector('.sw-vr-note') || { textContent: '' }).textContent);
+      expect(notes(verses({ journey: journeyOf(t) }).panel)[1]).toBe('you came from here');
+      cleanup();
+      const { panel } = verses({ masks: masksOf({ testament: 'oo' }), journey: journeyOf(t) });
+      expect(heads(panel).map((h) => h.querySelector('.sw-vr-ref').textContent)).toContain(rows[1].other.label);
+      expect(new Set(notes(panel))).toEqual(new Set(['you came from here']));
+    });
+
     it('the verse the reader came from is listed whatever they hide', () => {
       const from = rows[1];
       const t = walked([from.otherVerse, from.other.label], [JOHN_3_16, 'John 3:16', from.index]);
