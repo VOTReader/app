@@ -19,7 +19,7 @@
 import { isVerseKey } from '../../utils/passage-copy.js';
 import { OFF_PAGE, fromFirstWord } from '../../utils/reading-range.js';
 import { choosePassages } from '../../utils/passage-pick.js';
-import { marksAt } from '../../renderer/mark-keys.js';
+import { keyedBlock, marksAt } from '../../renderer/mark-keys.js';
 import { caretAt } from './selection-drag.js';
 import { nearestWordRange } from './selection-word.js';
 
@@ -53,6 +53,18 @@ function verseBlock(el) {
   const at = own || (el && el.closest(VERSE) ? /** @type {Element} */ (el.closest(VERSE)).querySelector('[data-hl-key]') : null);
   if (!at || !isVerseKey(at.getAttribute('data-hl-key') || '')) return null;
   return at.closest('.screen-scroll') && !at.closest(OFF_PAGE) ? /** @type {HTMLElement} */ (at) : null;
+}
+
+/** lw-check-6: the verse (or reading block) a selection starts in. The toolbar goes with the selection as its Note or
+ *  Link sheet opens; the sheet's focus trap gives focus back here, not to <body> (TalkBack said only "Webview").
+ *  So does a note's sheet, whose sign goes with the note deleted there.
+ *  @param {any} info selInfo @returns {HTMLElement | null} */
+export function selectionPlace(info) {
+  if (!info || typeof document === 'undefined') return null;
+  const c = info.hlKey
+    ? keyedBlock(document, info.hlKey)
+    : info.multiSpans && info.multiSpans[0].container;
+  return c ? /** @type {HTMLElement} */ (c.closest('.verse') || c) : null;
 }
 
 /** Where a range stands on the screen, line by line. @param {Range} r @returns {DOMRect[]} */

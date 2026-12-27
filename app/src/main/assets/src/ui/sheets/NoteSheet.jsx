@@ -16,9 +16,17 @@ import { Tiles } from '../components/Tiles.jsx';
 import { quotesKept } from '../components/VerseLines.jsx';
 import { WrittenRefs } from '../components/WrittenRefs.jsx';
 import { NOT_IN_A_NOTEBOOK } from '../../data/notebook-label.js';
+import { selectionPlace } from './verse-tap.js';
 import {
   readNoteDraft, writeNoteDraft, clearNoteDraft, noteDraftRecoverable, clearNoteDraftWhenSaved, NOTE_DRAFT_DELAY_MS,
 } from '../../utils/note-draft.js';
+
+/** [13] focus trap — Tab stays inside the sheet (mounted = open). The note deleted, and its sign with it: the focus goes to
+ *  the verse it was on. @param {string} groupId @param {string} hlKey */
+function useNoteTrap(groupId, hlKey) {
+  const on = React.useRef({ hlKey });
+  return useFocusTrap(true, { returnFocus: () => (NoteStore.get(groupId) ? null : selectionPlace(on.current)) });
+}
 
 /**
  * @param {{ groupId: any, startInEditMode: any, freshGroup?: any, onClose: any, onOpenNotebookPicker?: any, onNavigate?: any }} props
@@ -116,8 +124,7 @@ export function NoteSheet({ groupId, startInEditMode, freshGroup, onClose, onOpe
     if (mode === 'edit' && !beatRef.current) beatRef.current = window.setTimeout(() => { beatRef.current = 0; keepDraft(); }, NOTE_DRAFT_DELAY_MS);
   }, [body, mode, keepDraft]);
   React.useEffect(() => () => { clearTimeout(beatRef.current); beatRef.current = 0; }, []);
-  // [13] focus trap — Tab stays inside the sheet (mounted = open).
-  const trapRef = useFocusTrap(true);
+  const trapRef = useNoteTrap(groupId, segs[0]?.key);
 
   if (!note) return null;   // Note record went missing — close. One whose mark is gone (taken away in another window) still opens
   const color = note.color || 'yellow';

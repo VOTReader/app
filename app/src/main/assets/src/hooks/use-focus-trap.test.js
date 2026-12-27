@@ -9,7 +9,7 @@
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import { render, renderHook } from '@testing-library/react';
 import { useFocusTrap } from './use-focus-trap.js';
-import { offerFocusReturn } from '../utils/focus-return.js';
+import { focusPlace, offerFocusReturn } from '../utils/focus-return.js';
 
 /** @type {HTMLElement[]} */
 let cleanupEls = [];
@@ -346,6 +346,19 @@ describe('useFocusTrap — a gone opener hands focus to the place it named (lw-c
     v.blur();
     expect(v.hasAttribute('tabindex')).toBe(false);   // only for as long as it holds focus
     hook.unmount();
+  });
+
+  it('the focus came from a verse: it goes back to it, though a verse is no control', () => {
+    const verse = document.createElement('span');
+    verse.className = 'verse';
+    document.body.appendChild(verse); cleanupEls.push(verse);
+    focusPlace(verse);
+    const { root } = buildDialog('note');
+    const hook = mountTrap(root);
+    expect(verse.hasAttribute('tabindex')).toBe(false);
+    root.remove();
+    hook.unmount();
+    expect(document.activeElement).toBe(verse);
   });
 
   it('an opener still there wins over the offer', () => {

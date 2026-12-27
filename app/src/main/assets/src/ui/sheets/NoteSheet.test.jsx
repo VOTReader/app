@@ -67,6 +67,24 @@ afterEach(() => {
 });
 
 describe('NoteSheet while reading', () => {
+  // 2026-12-27: the focus was on the note's sign, which goes with the note: it went on to "Previous chapter", and the Space
+  // that was to read on left the chapter.
+  it('the note is deleted: the focus goes to its verse; closed with the note still there, to where it was', () => {
+    document.body.insertAdjacentHTML('beforeend', '<div class="screen-layout"><h1>John 3</h1><p><span class="verse" id="v-16"><span data-hl-key="k">For God <button id="sign"></button></span></span></p><button>Previous chapter</button></div>');
+    const page = document.querySelector('.screen-layout'), sign = document.getElementById('sign');
+    setupStores({ body: 'Mine' });
+    sign.focus();
+    const first = render(<NoteSheet groupId="g1" startInEditMode={false} onClose={() => {}} />);
+    first.unmount();
+    expect(document.activeElement).toBe(sign);
+    const second = render(<NoteSheet groupId="g1" startInEditMode={false} onClose={() => {}} />);
+    window.NoteStore.get = () => null;
+    sign.remove();
+    second.unmount();
+    expect(document.activeElement).toBe(document.getElementById('v-16'));
+    page.remove();
+  });
+
   it('a place written in the note opens, with the note’s page to come back to', () => {
     setupStores({ body: 'Compare with Isa. 40:31.' });
     window._bookmarkSourceLabel = () => 'The Wide Path';

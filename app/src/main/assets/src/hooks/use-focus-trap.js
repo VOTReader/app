@@ -111,7 +111,7 @@ export function useFocusTrap(active, opts) {
     // [data-autofocus] wins, else first focusable, else the container
     // itself (given tabIndex -1 so .focus() works on a plain div).
     const already = document.activeElement;
-    if (!(already instanceof Node && root.contains(already))) {
+    if (!root.contains(already)) {
       let preferred = /** @type {HTMLElement | null} */ (root.querySelector('[data-autofocus]'));
       // [data-autofocus] may mark a region (the Answers commandment sheet marks
       // its topic list): .focus() on a plain div is a silent no-op, so a
@@ -137,7 +137,7 @@ export function useFocusTrap(active, opts) {
       const last = _edge(items, root, true);
       if (!first || !last) { e.preventDefault(); try { root.focus(); } catch (_e2) { /* best-effort */ } return; }
       const cur = document.activeElement;
-      const inside = cur instanceof Node && root.contains(cur);
+      const inside = root.contains(cur);
       // the container itself ([data-focus-self]): Tab steps in to the first, Shift+Tab to the last
       if (cur === root) { e.preventDefault(); (e.shiftKey ? last : first).focus(); return; }
       // a sheet's title that took focus is no Tab stop: with nothing before it, Shift+Tab goes round to the last
@@ -166,8 +166,9 @@ export function useFocusTrap(active, opts) {
       // (A trap set on a wrapper has its dialog inside it. The tab page is a dialog itself, and the sheets inside it are others.)
       if (next && !_trapStack.some((r) => r === next || (r.contains(next) && !r.matches('[aria-modal="true"]')))) { offerFocusReturn(prev && prev !== document.body && prev.isConnected ? prev : offered); return; }
       const to = (typeof ask === 'function' && ask()) || prev;
-      if (to && to !== document.body && to.isConnected && document.contains(to)) {
+      if (to && to !== document.body && document.contains(to)) {
         try { to.focus({ preventScroll: true }); } catch (_e) { /* best-effort */ }
+        if (document.activeElement !== to) focusPlace(to);   // a verse takes the focus only as a place
       } else if (offered) {
         // The opener is gone (or focus was nowhere): back to the place it offered, not <body> ("Webview").
         focusPlace(offered);
