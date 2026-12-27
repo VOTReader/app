@@ -199,6 +199,12 @@ describe('tests-9 item 12 — uncovered branches', () => {
     expect(s.topics.map((t) => t.entry.id)).toEqual([first.id, other.id]);
   });
 
+  it('a card whose words run on past the source line is signed with the topic; up to it, or with it, with the letter', () => {
+    const e = byId('there-is-no-other'), item = idx.find((t) => t.entry === e), sec = META[e.id].sections;
+    expect(answersCardFor(e, item, 1, 'words', sec, 2)).toMatchObject({ cite: '“The Alarm of War” · Volume 7', date: '7/5/10' });
+    expect(answersCardFor(e, item, 1, 'words', sec, 5)).toMatchObject({ cite: 'THERE IS NO OTHER', date: '' });
+  });
+
   it('the dated line over a passage is of its letter too: the card and the mark that begin there say so', () => {
     const e = byId('there-is-no-other'), item = idx.find((t) => t.entry === e);
     expect(e.paragraphs[0].text).toContain('From The Lord, Our God and Savior');
