@@ -98,6 +98,13 @@ describe('InstallSteps: the numbered steps', () => {
     expect(notes().at(-1)).toBe('Leave Open as Web App on.');
   });
 
+  /* Firefox's own test of an install (PwaTest.kt, Firefox 153 to 164) taps the three dots, More, Add app to Home screen. */
+  it('Firefox on a phone: the entry is under More', () => {
+    ua = UA.firefoxAndroid;
+    openRow();
+    expect(titles()).toEqual(['Tap the menu', 'Tap More', 'Tap Add app to Home screen', 'Tap Add to home screen']);
+  });
+
   it('a computer gets the steps of its own browser: Chrome, or Edge, which asks once more', () => {
     ua = UA.chromeDesktop;
     openRow();
@@ -408,7 +415,7 @@ describe('InstallPopup: it comes up by itself', () => {
     expect(lineFor(UA.android)).toBe('Tap the three dots at the top right, then Install and create shortcut (or Add to Home screen), then Install.');
     expect(lineFor(UA.iphone27)).toBe('In Safari, tap Share (it may be under the three lines by the address), then View More, then Add to Home Screen.');
     expect(lineFor(UA.iphone26)).toBe('In Safari, tap Share (it may be under •••), then View More, then Add to Home Screen.');
-    expect(lineFor(UA.firefoxAndroid)).toBe('Tap the three dots, then Add app to Home screen. It may say Install.');
+    expect(lineFor(UA.firefoxAndroid)).toBe('Tap the three dots, then More, then Add app to Home screen. It may say Install.');
     expect(lineFor(UA.iphoneChrome)).toBe('In your browser, tap Share, then Add to Home Screen.');
     expect(lineFor(UA.macSafari)).toBe('In the menu bar, choose File, then Add to Dock.');
   });

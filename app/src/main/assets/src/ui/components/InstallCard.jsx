@@ -150,6 +150,7 @@ const STEPS = {
   ),
   'firefox-android': homeSheet('In Firefox:',
     [null, 'Tap the menu', 'The three dots.'],
+    [null, 'Tap More', null],
     [null, 'Tap Add app to Home screen', 'It may say Install.'],
     [null, 'Tap Add to home screen', deviceCopy('Your phone may ask this last. Cancel leaves no icon.')],
   ),
@@ -262,7 +263,7 @@ const ASK_HOW = {
   'ios-other': 'In your browser, tap Share, then Add to Home Screen.',
   'android-chrome': 'Tap the three dots at the top right, then Install and create shortcut (or Add to Home screen), then Install.',
   samsung: 'Tap the menu at the bottom right, then Add page to, then Install as web app (or Home screen).',
-  'firefox-android': 'Tap the three dots, then Add app to Home screen. It may say Install.',
+  'firefox-android': 'Tap the three dots, then More, then Add app to Home screen. It may say Install.',
   'mac-safari': 'In the menu bar, choose File, then Add to Dock.',
 };
 /** Safari's line, by where this iPhone or iPad has its Share button. */
