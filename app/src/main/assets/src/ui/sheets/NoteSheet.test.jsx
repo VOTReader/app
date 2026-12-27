@@ -33,6 +33,7 @@ function setupStores({ body = '' } = {}) {
     get: () => ({ groupId: 'g1', color: 'yellow', body, fullText: 'anchor', keys: ['k'], notebookIds: [], created: 1, updated: 2 }),
     update: vi.fn(),
     remove: vi.fn(),
+    whenSaved: () => Promise.resolve(true),
   };
   window.AnnotationStore = {
     subscribe: () => () => {},
@@ -248,7 +249,7 @@ describe('NoteSheet honest-Save close semantics (2026-07-12)', () => {
     expect(onClose).not.toHaveBeenCalled();
   });
 
-  it('Save commits the typed body — the ONLY path that persists it', () => {
+  it('Save commits the typed body — the ONLY path that persists it', async () => {
     setupStores({ body: '' });
     const onClose = vi.fn();
     const { container } = render(
@@ -259,8 +260,21 @@ describe('NoteSheet honest-Save close semantics (2026-07-12)', () => {
     expect(window.NoteStore.update).toHaveBeenCalledWith('g1', { body: 'a finished thought' });
     expect(window.AnnotationStore.removeGroup).not.toHaveBeenCalled();
     expect(onClose).toHaveBeenCalled();
-    // the sheet is gone and a small sign is all the text shows: the app says it is kept, and where
+    // the sheet is gone and a small sign is all the text shows: the app says it is kept, and where, once it is
+    expect(document.getElementById('vot-toast-note-saved')).toBeNull();
+    await act(async () => {});
     expect(document.getElementById('vot-toast-note-saved').textContent).toBe('Note saved. In Yours, under Notes.');
+  });
+
+  // "Note saved" stood beside "Your last change wasn't saved" (Rook and Patch, 2026-12-26).
+  it('a note that could not be written is not said to be saved', async () => {
+    setupStores({ body: '' });
+    window.NoteStore.whenSaved = () => Promise.resolve(false);
+    const { container } = render(<NoteSheet groupId="g1" startInEditMode={true} freshGroup={true} onClose={vi.fn()} />);
+    fireEvent.change(container.querySelector('.note-sheet-textarea'), { target: { value: 'a finished thought' } });
+    fireEvent.click(screen.getByText('Save'));
+    await act(async () => {});
+    expect(document.getElementById('vot-toast-note-saved')).toBeNull();
   });
 
   it('the Escape/Android-back dispatcher routes through the SAME cancel semantics (registry-owned dismissal)', () => {

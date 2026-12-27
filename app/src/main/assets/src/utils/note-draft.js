@@ -209,8 +209,9 @@ export function noteDraftRecoverable(draft, note) {
  * @param {string} groupId
  * @param {string} body
  * @param {any} [marks] AnnotationStore
+ * @param {() => void} [landed] called once the words are on disk
  */
-export function clearNoteDraftWhenSaved(store, groupId, body, marks) {
+export function clearNoteDraftWhenSaved(store, groupId, body, marks, landed) {
   if (!store || typeof store.whenSaved !== 'function') return;
   const settled = () => !(typeof store.isReady === 'function' && !store.isReady()) && !_held();
   if (!settled()) {
@@ -228,6 +229,7 @@ export function clearNoteDraftWhenSaved(store, groupId, body, marks) {
       if (!settled()) return;
       if (store._lastWrite !== last) { wait(); return; }
       clearNoteDraft(groupId, body);
+      landed?.();
     }, () => { /* never rejects */ });
   };
   wait();
