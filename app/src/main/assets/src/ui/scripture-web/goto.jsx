@@ -41,8 +41,9 @@
 
 import { goToRows, restRows, frameOf, startPlace, bookPlace, chapterPlace, chapterIndexOf } from '../../utils/scripture-web/ref-parse.js';
 import { arcsTouching, threadsTouching, refOfVerse, xToVerse } from '../../utils/scripture-web/pick.js';
-import { connectionFrame, threadsFrom } from '../../utils/scripture-web/panel-model.js';
-import { threadEnds, threadFocus } from '../../utils/scripture-web/focus-state.js';
+import { connectionFrame, threadsFrom, propheciesFrom } from '../../utils/scripture-web/panel-model.js';
+import { threadEnds, threadFocus, strengthOf } from '../../utils/scripture-web/focus-state.js';
+import { filterMasksOf } from '../../utils/scripture-web/filters.js';
 import { isChromeTarget } from './gestures.js';
 
 /**
@@ -332,19 +333,22 @@ export function useGoTo(web) {
   }, [rows, selAt, choose, query, say, close]);
 
   /** Enter / Space: the line at the centre - the drawn thread with a foot nearest the view's
-   * centre, the strongest among the nearest. */
+   * centre, the strongest among the nearest, of those the filters keep. */
   const selectCentre = React.useCallback(() => {
     if (!graph || !live || !camRef.current || !viewRef.current.W || mode === 'personal') return false;
     const cam = camRef.current, v = viewRef.current;
     const c = centreVerse() + 0.5;
     const lo = Math.max(0, Math.floor(xToVerse(cam, v.W, 0))), hi = Math.min(graph.total - 1, Math.ceil(xToVerse(cam, v.W, v.W)));
     let best = -1, bestD = Infinity, bestW = -Infinity;
-    for (const i of arcsTouching(graph, lo, hi, density, 0)) {
-      const d = Math.min(Math.abs(graph.from[i] + 0.5 - c), Math.abs(graph.to[i] + 0.5 - c));
-      if (d < bestD || (d === bestD && graph.votes[i] > bestW)) { best = i; bestD = d; bestW = graph.votes[i]; }
+    const masks = filterMasksOf(graph);
+    for (const i of masks && !masks.kept ? propheciesFrom(graph, lo, hi, masks).map((k) => graph.count + k)
+      : arcsTouching(graph, lo, hi, density, 0).filter((j) => !masks || masks.threads[j] === 1)) {
+      const [a, b] = threadEnds(graph, i), w = strengthOf(graph, i);
+      const d = Math.min(Math.abs(a + 0.5 - c), Math.abs(b + 0.5 - c));
+      if (d < bestD || (d === bestD && w > bestW)) { best = i; bestD = d; bestW = w; }
     }
     if (best < 0) { say('No thread in view'); return false; }
-    return !!openPanel({ mode: 'connection', arc: best });
+    return !!openPanel(Object.assign({ mode: 'connection' }, threadFocus(graph, best)));
   }, [graph, live, camRef, viewRef, mode, centreVerse, density, say, openPanel]);
 
   /** [ and ]: the next or the previous line at the chosen verse (a verse open, or the end of the
