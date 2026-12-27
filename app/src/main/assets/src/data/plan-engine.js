@@ -963,7 +963,7 @@ export function untickItem(run, k, now) {
   const was = ticks[k];
   delete ticks[k];
   const next = { ...run, ticks, updated: now.getTime() };
-  if (next.status === 'finished') { next.status = 'running'; delete next.finished; }
+  if (next.status === 'finished') { next.status = next.stopped ? 'stopped' : 'running'; delete next.finished; }
   return unpinFrom(next, [was]);
 }
 
@@ -1040,9 +1040,10 @@ export function markOn(run, dateKey, now) {
   return finishIfDone(unpinFrom({ ...run, ticks, updated: now.getTime() }, [dateKey]), todayKey(now));
 }
 
-/** A run whose every day is read is finished on `dateKey`; `seen: false` until its finish page is opened (FIXB). */
+/** A run whose every day is read is finished on `dateKey`, a stopped one too (its last readings checked off on its page);
+ *  `seen: false` until its finish page is opened (FIXB). */
 export function finishIfDone(run, dateKey) {
-  if (run.status === 'finished' || run.status === 'stopped') return run;
+  if (run.status === 'finished') return run;
   // Every reading stands on a day, so this needs no cut (and bundle-b, where the store ticks, holds none).
   if (!run.tracks.every((t) => t.items.every((it) => it.k in run.ticks))) return run;
   return { ...run, status: 'finished', finished: dateKey, seen: false };
