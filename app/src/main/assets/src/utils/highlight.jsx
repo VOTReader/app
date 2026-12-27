@@ -122,6 +122,8 @@ export function highlightExcerptInDom(mainEl, excerpt) {
     if (anchor === -1) anchor = findAnchor(from, 4);
     if (anchor !== -1) break;
   }
+  // An answer can quote several letters as one passage, and this letter's part begins further in: many words in a row say where.
+  while (anchor === -1 && from + 24 <= exTokens.length) { anchor = findAnchor(from, 24); if (anchor === -1) from++; }
   if (anchor === -1) return [];
 
   let exIdx = from;
