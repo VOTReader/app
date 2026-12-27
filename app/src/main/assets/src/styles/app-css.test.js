@@ -778,6 +778,10 @@ describe('app.css — the mini player title wraps before it cuts', () => {
     expect(ruleBlock(CSS, '\n      .audio-bar.is-finished .audio-bar-line2 {')).toMatch(/max-height:\s*none/);
     expect(ruleBlock(CSS, '\n      .audio-bar.is-finished .audio-bar-seg {')).toMatch(/white-space:\s*normal/);
   });
+  it('a song with a long name on a short phone: its part gives way and scrolls, the head with Close and "…" stays', () => {
+    expect(ruleBlock(CSS, '\n      .sp-hero {')).toMatch(/flex:\s*0 1 auto/);
+    expect(ruleBlock(CSS, '\n      .sp-hero-in {')).toMatch(/overflow:\s*hidden auto/);
+  });
 });
 
 /* THE HANDLE ROW LETS TAPS THROUGH (vot-ui walk, 2026-11-18). The grabber's row is position: relative, so it paints
