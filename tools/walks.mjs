@@ -19,49 +19,51 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const text = (/** @type {string} */ ledger, /** @type {string} */ args) => `e2e-textzoom.mjs --fonts-dir android ${args} --cuts-ledger --baseline tools/e2e-textzoom.${ledger}.baseline.json`;
 
 const sideways = (/** @type {string} */ kind, /** @type {string} */ w, /** @type {string} */ where) => [
-  { id: `text-${kind}-${w}`, secs: 55, run: text(`android-${kind}`, `--widths ${w} --scales 1,1.8`), proves: `no words cut at ${w}, ${where}` },
-  { id: `text-${kind}-more-${w}`, secs: 130, run: text(`android-${kind}-more`, `--screens more --widths ${w} --scales 1.8`), proves: `the same in sheets, players and inner pages, ${w}` },
+  { id: `text-${kind}-${w}`, secs: 45, run: text(`android-${kind}`, `--widths ${w} --scales 1,1.8`), proves: `no words cut at ${w}, ${where}` },
+  { id: `text-${kind}-more-${w}`, secs: 125, run: text(`android-${kind}-more`, `--screens more --widths ${w} --scales 1.8`), proves: `the same in sheets, players and inner pages, ${w}` },
 ];
 
 /** @type {Array<{id: string, proves: string, run: string, secs: number}>} */
 export const WALKS = [
-  { id: 'smoke', secs: 77, run: 'smoke-ci.js', proves: 'every screen draws, and a mark goes on and comes back' },
+  { id: 'smoke', secs: 85, run: 'smoke-ci.js', proves: 'every screen draws, and a mark goes on and comes back' },
   { id: 'read', secs: 27, run: 'e2e-read-detector.mjs', proves: 'a page read to its end counts as read' },
   { id: 'readalong', secs: 12, run: 'e2e-readalong.mjs --synth --pixel-proof --keys one:regarding-the-celebration-of-christmas,wtlb1:a-heavy-stone,study:purity-ch1 --bible brm-kjv/psalms:23', proves: 'the voice lights the words it reads' },
-  { id: 'select', secs: 165, run: 'e2e-select.mjs', proves: 'a selection follows the finger' },
-  { id: 'songs', secs: 35, run: 'e2e-songs.mjs', proves: 'the versions of one letter\'s song' },
+  { id: 'select', secs: 170, run: 'e2e-select.mjs', proves: 'a selection follows the finger' },
+  { id: 'songs', secs: 5, run: 'e2e-songs.mjs', proves: 'the versions of one letter\'s song' },
   { id: 'search', secs: 9, run: 'e2e-search.mjs', proves: 'the queries readers type find their page' },
   { id: 'year', secs: 8, run: 'e2e-clock.mjs --clock 2027-12-31T23:59:30', proves: 'History and Home as the year turns' },
   // a reader's data and place
-  { id: 'storage-full', secs: 303, run: 'e2e-storage-full.mjs', proves: 'a full disk loses nothing quietly' },
+  { id: 'storage-brim', secs: 140, run: 'e2e-storage-full.mjs --part brim', proves: 'a full disk loses nothing quietly' },
+  { id: 'storage-refused', secs: 175, run: 'e2e-storage-full.mjs --part refused', proves: 'a save the browser refuses is told, and kept once it can be' },
   { id: 'restore', secs: 21, run: 'e2e-restore-fresh.mjs', proves: 'a backup comes back on a clean device' },
   { id: 'annotations', secs: 14, run: 'e2e-annotations-persist.mjs', proves: 'highlights and notes outlive a reload' },
   { id: 'undo', secs: 63, run: 'e2e-undo-deletes.mjs', proves: 'Undo puts a deleted list back for good' },
   { id: 'restore-top', secs: 44, run: 'e2e-restore-top.mjs', proves: 'a letter left at the top opens at the top' },
   { id: 'update-reload', secs: 31, run: 'e2e-update-reload.mjs', proves: 'an update keeps the reader\'s place' },
-  { id: 'update-pushes', secs: 128, run: 'e2e-update-pushes.mjs', proves: 'a new build takes over at once' },
-  { id: 'tabs', secs: 240, run: 'e2e-tabs-true.mjs --no-upgrade', proves: 'a swipe brings the real next page; the cards are the tabs' },
+  { id: 'update-pushes', secs: 131, run: 'e2e-update-pushes.mjs', proves: 'a new build takes over at once' },
+  { id: 'tabs', secs: 232, run: 'e2e-tabs-true.mjs --no-upgrade', proves: 'a swipe brings the real next page; the cards are the tabs' },
   { id: 'tabs-upgrade', secs: 173, run: 'e2e-tabs-upgrade.mjs', proves: 'tabs of an older build come along' },
   // what it looks like: nothing cut, nothing on top of anything, everything readable
-  { id: 'dock', secs: 4, run: 'e2e-dock-geometry.mjs', proves: 'floating controls never overlap' },
+  { id: 'dock', secs: 2, run: 'e2e-dock-geometry.mjs', proves: 'floating controls never overlap' },
   { id: 'phone', secs: 37, run: 'e2e-phone-fit.mjs', proves: 'faces, swatches and touch targets on a small phone' },
   { id: 'home-tiles', secs: 8, run: 'e2e-home-tiles.mjs', proves: 'Home cuts no title' },
-  ...[412, 360].map((w) => ({ id: `text-${w}`, secs: 126, run: text('android', `--widths ${w} --scales 1,1.3,1.65,1.8`), proves: `no words cut at ${w} px, small text to large` })),
-  ...[411, 360].map((w) => ({ id: `text-more-${w}`, secs: 230, run: text('android-more', `--screens more --widths ${w} --scales 1.3,1.8`), proves: `the same in sheets, players and inner pages, ${w} px` })),
+  ...[412, 360].map((w) => ({ id: `text-${w}`, secs: 90, run: text('android', `--widths ${w} --scales 1,1.3,1.65,1.8`), proves: `no words cut at ${w} px, small text to large` })),
+  ...[411, 360].flatMap((w) => [1.3, 1.8].map((s) => ({ id: `text-more-${w}-${s}`, secs: 125, run: text('android-more', `--screens more --widths ${w} --scales ${s}`), proves: `the same in sheets, players and inner pages, ${w} px, text ${s}` }))),
   ...['640x360', '915x412'].flatMap((w) => sideways('side', w, 'on its side')),
   ...['600x960', '1024x768'].flatMap((w) => sideways('tablet', w, 'on a tablet')),
-  ...['dark', 'light'].flatMap((theme) => [['a', 175], ['b', 160], ['c', 125]].map(([part, secs]) => ({ id: `contrast-${theme}-${part}`, secs: Number(secs), run: `e2e-contrast.mjs --theme ${theme} --part ${part} --shots e2e-shots/contrast`, proves: `everything readable in the ${theme} theme` }))),
-  { id: 'official', secs: 110, run: 'e2e-never-official.mjs', proves: 'the app never calls itself official' },
+  ...['dark', 'light'].flatMap((theme) => [['a', 196], ['b', 147], ['c', 120]].map(([part, secs]) => ({ id: `contrast-${theme}-${part}`, secs: Number(secs), run: `e2e-contrast.mjs --theme ${theme} --part ${part} --shots e2e-shots/contrast`, proves: `everything readable in the ${theme} theme` }))),
+  { id: 'official', secs: 103, run: 'e2e-never-official.mjs', proves: 'the app never calls itself official' },
 ];
 
-/** The walks split over `n` machines, the longest first, each to the one with the least to do. */
-export function split(walks, n) {
-  const bins = Array.from({ length: n }, () => ({ secs: 0, walks: /** @type {typeof WALKS} */ ([]) }));
+/** The walks split over `n` machines that each walk `side` at a time: the longest first, each to the free place that has
+ *  the least to do, so no machine is left with a long one at its end. */
+export function split(walks, n, side = 2) {
+  const places = Array.from({ length: n * side }, (_, i) => ({ secs: 0, of: i < n ? i : n - 1 - (i % n), walks: /** @type {typeof WALKS} */ ([]) }));
   for (const w of [...walks].sort((a, b) => b.secs - a.secs || (a.id < b.id ? -1 : 1))) {
-    const bin = bins.reduce((a, b) => (b.secs < a.secs ? b : a));
-    bin.walks.push(w); bin.secs += w.secs;
+    const p = places.reduce((a, b) => (b.secs < a.secs ? b : a));
+    p.walks.push(w); p.secs += w.secs;
   }
-  return bins.map((b) => b.walks);
+  return Array.from({ length: n }, (_, i) => places.filter((p) => p.of === i).flatMap((p) => p.walks));
 }
 
 /** The walks a command line names: a whole name, or the start of several. An unknown name is an error, not an empty run. */
@@ -94,7 +96,7 @@ async function main(argv) {
   const shard = opt('--shard'), jobs = Number(opt('--jobs') || (process.env.CI ? 2 : Math.max(2, Math.floor(cpus().length / 4))));
   const list = argv.indexOf('--list') >= 0 && argv.splice(argv.indexOf('--list'), 1);
   let todo = choose(argv);
-  if (shard) { const [i, n] = shard.split('/').map(Number); todo = split(todo, n)[i - 1]; }
+  if (shard) { const [i, n] = shard.split('/').map(Number); todo = split(todo, n, jobs)[i - 1]; }
   if (list) { for (const w of todo) console.log(`${w.id.padEnd(18)} ${String(w.secs).padStart(4)} s  ${w.proves}`); return 0; }
   const began = Date.now(), queue = [...todo].sort((a, b) => b.secs - a.secs), out = [];
   mkdirSync(join(ROOT, 'e2e-shots'), { recursive: true });

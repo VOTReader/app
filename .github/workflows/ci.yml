@@ -22,6 +22,11 @@ on:
 permissions:
   contents: read
 
+# A fetch that crawls (6 minutes of one machine's 11 on 12-27, where the others took 5 s) is dropped after 30 s; checkout tries again.
+env:
+  GIT_HTTP_LOW_SPEED_LIMIT: 500000
+  GIT_HTTP_LOW_SPEED_TIME: 30
+
 # The newest push of a branch stops the older one's run. The update (stack/<n>) is one branch under changing names, so it has
 # one group. A run on main is never stopped.
 concurrency:
