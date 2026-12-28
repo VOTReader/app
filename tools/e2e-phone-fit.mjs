@@ -21,6 +21,7 @@
  *   T1  the controls in TAP48 are at least 48 x 48 CSS px where they show (the hit box: rect, or the ::before
  *       ring the app uses to grow a small drawing).
  *   E1  on a phone on its side, an empty page's button stands above the tab bar.
+ *   W2  a new reading plan's rows keep every word whole at 360, text 1 and 1.3.
  * A step that cannot reach its screen fails the run (a walk that checks nothing must not pass).
  *
  * Run: npm run e2e:phone (after npm run build; ~40 s). Exit 0 all pass, 1 any failure (each printed).
@@ -355,6 +356,33 @@ async function main() {
         if (r.btn > r.bar) fails.push(`E1 ${name} at 640x360: the button ends at ${r.btn}, under the bar at ${r.bar}`);
       }
       await page.setViewport({ width: 360, height: 800 });
+    });
+    // W2: a long name beside a label broke inside its words ("Gene/sis", "Everythi/ng", 12-28).
+    await step('plan-words', async () => {
+      const whole = async (where) => {
+        for (const k of ['1', '1.3']) {
+          const cut = await page.evaluate((scale) => {
+            const root = document.documentElement, was = root.style.getPropertyValue('--font-scale');
+            root.style.setProperty('--font-scale', scale);
+            const out = [], range = document.createRange();
+            for (const box of document.querySelectorAll('.pl-page .ui-row-text, .pl-page .ui-row-value, .pl-pick-main')) {
+              const walk = document.createTreeWalker(box, NodeFilter.SHOW_TEXT);
+              for (let t = walk.nextNode(); t; t = walk.nextNode()) for (const m of t.data.matchAll(/[\p{L}\d]+/gu)) {
+                range.setStart(t, m.index); range.setEnd(t, m.index + m[0].length);
+                if (new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size > 1) out.push(m[0]);
+              }
+            }
+            root.style.setProperty('--font-scale', was);
+            return out;
+          }, k);
+          for (const w of cut) fails.push(`W2 ${where}, text ${k}: "${w}" breaks inside the word`);
+        }
+      };
+      await goHome(); await clickText(/^Yours$/, '.tabbar-tab'); await clickText(/^Reading plans/); await clickText(/^New$/);
+      await sleep(400); await whole('what to read');
+      await clickText(/^Open The Bible$/); await clickText(/^Genesis$/); await clickText(/^1 Corinthians$/); await clickText(/^Add$/);
+      await page.waitForSelector('.pl-set .ui-row-value', { timeout: 5000 });
+      await sleep(400); await whole('new plan');
     });
     await step('listening', async () => { await goHome(); await clickText(/^Listen$/, '.tabbar-tab'); await check('listening'); });
     await step('bible', async () => {
