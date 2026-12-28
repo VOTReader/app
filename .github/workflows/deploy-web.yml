@@ -328,7 +328,7 @@ jobs:
         # here compared them — so a commit whose dist/ was stale (rebuilt but not
         # re-staged) would publish correct bytes to the web while the APK shipped
         # the old ones, from the same SHA. That is exactly the class that bit
-        # dist/bundle-f.js: the build chain emitted it, .githooks/pre-commit never
+        # dist/bundle-f.js: the build chain emitted it, the hook of those days never
         # staged it, and only ci.yml's identical check would have caught it — on a
         # branch whose commits were never pushed, so nothing ever ran.
         #

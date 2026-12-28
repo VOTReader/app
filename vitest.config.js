@@ -424,7 +424,7 @@ const config = defineConfig({
   },
 });
 
-/* ln1 (2026-10-05): the pre-commit hook's fast mode. Setting up jsdom once per FILE is 59-73 % of a full run.
+/* ln1 (2026-10-05): npm run test:fast. Setting up jsdom once per FILE is 59-73 % of a full run.
    VOT_VITEST_FAST=1 splits the suite into two projects: `fast` runs in the vmThreads pool (each file still gets a fresh
    VM context, but jsdom is set up once per worker; the whole suite measured 36 s against ~130 s) and `forks` runs the
    files in vitest.isolated.txt, which fail in a VM context, in the default pool. --no-isolate was measured too and

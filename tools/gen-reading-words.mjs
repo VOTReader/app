@@ -7,7 +7,7 @@
    until one of them had landed. The Bible's own table is data/plan-bible-words.js.
 
    Nobody edits the file and nobody runs this by hand: `npm run build` runs it right after gen-reading-index, and the
-   pre-commit hook stages the result. tools/gen-reading-words.test.js fails when the committed file is not what the
+   update's build commits it. tools/gen-reading-words.test.js fails when the committed file is not what the
    data gives. The count is the app's own (utils/word-count.js), so a plan, My Progress and autoscroll agree; only a
    study's prophecy cards, which My Progress leaves out, are counted here, as its contents page does (study-length.js).
 

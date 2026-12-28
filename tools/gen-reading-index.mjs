@@ -6,8 +6,8 @@
    in the big lazy files (the letters 2.3 MB, the studies 4.4 MB, Answers 2.5 MB), so an end card on Revelation 22, or
    Home after a finished letter, had no name to show until one of them landed.
 
-   Nobody edits the file and nobody runs this by hand: it is the first step of `npm run build`, and the pre-commit hook
-   builds when a data file is staged and stages the result. So a letter added to a data file is in the reading order,
+   Nobody edits the file and nobody runs this by hand: it is the first step of `npm run build`, and the
+   update's build commits it (tools/built.mjs). So a letter added to a data file is in the reading order,
    with its name, and nothing else has to be touched. tools/gen-reading-index.test.js fails when the committed file is
    not what the data gives.
 

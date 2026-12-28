@@ -10,6 +10,7 @@ Reverse-chronological; each landed CI-green + deployed. Each landing adds its on
 detailed entry to the "Detailed session log" below. Until 2026-09-22 this index lived in CLAUDE.md; it moved here
 verbatim so the briefing that auto-loads into every session stays short.
 
+- **Change after change on one update** (12-27) — `npm run stack add`, `npm run stack ship`: built, tested and landed once for all of them; CI in about 5 minutes instead of 30, a commit checked in seconds, and the tests that only read the source are gone.
 - **The whole app, gone over by twenty chats** (12-27, overhaul and search) — some six hundred mends joined in one night: everyone who sings a letter under it, Google's bar kept off the sheet, the reader's own choice of translations, one guard for a second tap; the safer place for photos comes later in two updates.
 - **The Septuagint, and three Bibles in their publishers' present text** (12-27, c92) — Brenton's English Septuagint, the Old Testament alone, with the verses its Greek lacks said and no other Bible's words under its name; the BSB, the World English Bible Classic and the NET, every verse, by a generator that can be run again; marks made on the older words stay on theirs.
 - **Reading plans, said plainly** (12-27, overhaul) — the list stands under Reading now, Paused and Ended with one worded button on each plan; a plan's page has all there is to do with it, Delete too; a new plan starts in two steps, at the first letter, and counts only its own reading unless he says otherwise.

@@ -204,15 +204,12 @@ every runtime asset survives the APK's ignore list.
 | Headless smoke | `npm run smoke:ci` | `tools/smoke-ci.js` drives `tools/smoke.js` in puppeteer |
 | Android | `./gradlew :app:testDebugUnitTest :app:lintDebug` | JDK 21 |
 
-- **Pre-commit** (`.githooks/pre-commit`, enabled with `git config core.hooksPath .githooks`) runs the gates that
-  match what is staged and rebuilds `dist/` when a bundle source is staged. CONTRIBUTING.md §5 lists them in order.
-- **CI** (`.github/workflows/ci.yml`) runs on every push. The `build` job runs lint, schema validation, the
-  read-along and audio-manifest checks, footnote audit, `check_balance.py`, the app-size canary, typecheck,
-  smoke-lite, vitest with coverage floors, a rebuild that must leave `app/src/main/assets/` exactly as committed
-  (`check:build-committed`: no changed file and no new untracked one), and then the CSP,
-  corpus-version, asset-integrity, search-index, runtime-asset, APK-asset, CSS-token, bundle-budget, S22
-  frame-time and type-scale gates, followed by `smoke:ci` and three e2e runs (read detector, read-along, restore).
-  The `kotlin-tests` job runs JUnit 5 with Robolectric and Android Lint.
+- **The hooks** (`.githooks/`, enabled with `git config core.hooksPath .githooks`) check a commit for what it touches and let
+  only tested commits onto `main`. The built files are not in anybody's commit: they come once per update.
+- **The update** (`npm run stack`, `tools/stack.mjs`): any number of changes on one branch, built, tested and landed once.
+- **CI** (`.github/workflows/ci.yml`) runs on every push, each part on a machine of its own: the gates (`tools/gates.mjs`),
+  vitest and its coverage floors, the built app walked in a browser (`tools/walks.mjs`), the search benches, and the Android
+  shell's JUnit 5 with Robolectric and Android Lint. A commit that was green once is not run again. CONTRIBUTING.md §5 has it all.
 - **Deploy** (`.github/workflows/deploy-web.yml`) runs after CI is green on `main`. It picks the newest green
   commit (`tools/deploy-target.mjs`), rebuilds, confirms the committed `dist/` matches, and publishes to Pages.
   `npm run check:live` confirms which build is live.
