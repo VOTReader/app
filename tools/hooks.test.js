@@ -21,7 +21,7 @@ beforeAll(() => {
   spawnSync('git', ['clone', '-q', '-c', 'core.autocrlf=false', '-c', 'user.name=T', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false', join(root, 'origin.git'), home]);
   symlinkSync(resolve(HERE, '..', 'node_modules'), join(home, 'node_modules'), 'junction');
   put('.gitignore', 'node_modules\n'); put('package.json', '{ "type": "module", "scripts": { "test:fast": "node tools/suite.mjs" } }\n');
-  put('eslint.config.js', "export default [{ rules: { 'no-debugger': 'error' } }];\n");
+  put('eslint.config.js', "export default [{ ignores: ['app/src/main/assets/src/data/**'] }, { rules: { 'no-debugger': 'error' } }];\n");
   put('tools/gates.mjs', ''); put('tools/suite.mjs', "import { appendFileSync } from 'node:fs'; appendFileSync('.git/ran', 'x');\n");
   git('add', '-A'); git('commit', '-qm', 'first'); git('push', '-q', 'origin', 'HEAD:main');
   git('config', 'core.hooksPath', resolve(HERE, '..', '.githooks'));
@@ -44,6 +44,13 @@ describe('a commit', () => {
     expect(git('show', 'HEAD:' + FILE).stdout).toBe('export const a = 1;\n');
     expect(readFileSync(join(home, FILE), 'utf8')).toBe('debugger;\n');
     git('checkout', '--', FILE);
+  }, 60000);
+  it('goes through with a file ESLint is told to leave alone (src/data)', () => {
+    const text = 'app/src/main/assets/src/data/text.js';
+    put(text, 'export const t = 1;\n'); git('add', text);
+    const r = git('commit', '-m', 'text');
+    expect(r.status, r.stderr + r.stdout).toBe(0);
+    expect(git('show', 'HEAD:' + text).stdout).toBe('export const t = 1;\n');
   }, 60000);
   it('runs the gates of what it touches', () => {
     const ids = (...f) => gatesFor(f, resolve(HERE, '..')).map((g) => g.id);

@@ -41,7 +41,7 @@ async function main() {
   const lint = async () => {
     if (!code.length || !existsSync(join(tree, 'node_modules', 'eslint'))) return [];
     const { ESLint } = need('eslint'), es = new ESLint({ cwd: tree }), out = [];
-    for (const f of code) out.push(...await es.lintText(git('show', ':' + f), { filePath: join(tree, f) }));
+    for (const f of code) out.push(...await es.lintText(git('show', ':' + f), { filePath: join(tree, f), warnIgnored: false }));
     return out.flatMap((r) => r.messages.map((m) => r.filePath.slice(tree.length + 1).replace(/\\/g, '/') + ':' + m.line + ':' + m.column + '  ' + m.message + '  (' + m.ruleId + ')'));
   };
   const types = () => new Promise((/** @type {(v: string[]) => void} */ done) => {
