@@ -8,7 +8,7 @@
 // known bare-name global as `any`, and on Window every property the
 // page, the Kotlin host or a tool sets. NOT proper types — that's a
 // separate project.
-// Total: 465 distinct identifiers.
+// Total: 466 distinct identifiers.
 
 // Cross-bundle bare-name globals — `any` by design, except React and
 // ReactDOM, typed from @types/react 18 (TYPED_GLOBALS in the generator).
@@ -111,6 +111,7 @@ declare const FontPickerRow: any;
 declare const GARDEN_DEFAULT_TIER: any;
 declare const GARDEN_TIERS: any;
 declare const GARDEN_TOTAL: any;
+declare const GARDEN_WORDS: any;
 declare const GardenPosStore: any;
 declare const GardenView: any;
 declare const GardenWarningFlagStore: any;
@@ -536,6 +537,7 @@ interface Window {
   GARDEN_DEFAULT_TIER: any;
   GARDEN_TIERS: any;
   GARDEN_TOTAL: any;
+  GARDEN_WORDS: any;
   GardenPosStore: any;
   GardenView: any;
   GardenWarningFlagStore: any;
