@@ -471,8 +471,16 @@ async function main() {
     if (Math.abs(part) > 0.01) {
       await touch('touchMove', x0 + dx - part);
       await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(null)))));
-      log.push({ t: wall(), dx });
+      const moved = wall(); log.push({ t: moved, dx });
       await sleep(400);
+      // Under load the camera can send nothing after that move, and S1 compared the page as it stood before it (mad 2.66 on
+      // the runner, 12-27). It sends a picture whenever it starts.
+      const seen = () => frames.some((f) => f.t > moved);
+      if (!seen()) {
+        await cdp.send('Page.stopScreencast');
+        await cdp.send('Page.startScreencast', { format: 'png', maxWidth: W, maxHeight: H, everyNthFrame: 1 });
+        for (let w = 0; w < 40 && !seen(); w++) await sleep(50);
+      }
       stoodAt = await standsAt();
     }
     await markBeside();
@@ -900,12 +908,24 @@ async function main() {
           lit: kEl ? kEl.getAttribute('data-hl-key') : null, litLive: !!(r && track && track.contains(r.startContainer)),
           litOnScreen: !!(box && sb && box.height > 0 && box.bottom > sb.top && box.top < sb.bottom) };
       });
+      // The voice goes on to its next line while a swipe is on camera, and the page follows it: a true change, not the
+      // swipe's. So the voice reads at half speed on the way back, and has only just begun its line (a verse has 5 s and more).
+      const rate = (/** @type {number} */ r) => page.evaluate((x) => AudioPlayer.setPlaybackRate(x), r);
+      const atHead = async () => {
+        const line = () => page.evaluate(() => { const r = [...(CSS.highlights.get('vot-reading') || [])][0]; return r ? String(r) : ''; });
+        const was = await line(); let i = 0;
+        for (; i < 300 && (await line()) === was; i++) await sleep(100);
+        await rate(0.5);
+        out.more.head = { was: was.length, tenths: i };
+      };
       const a0 = await aud();
       await page.evaluate(() => { window.__a1 = { pauses: 0, seeks: 0, plays: 0 }; for (const m of (window.__medias || [])) { m.__tabsL = 1; m.addEventListener('pause', () => window.__a1.pauses++); m.addEventListener('seeking', () => window.__a1.seeks++); m.addEventListener('play', () => window.__a1.plays++); } });
       await swipe('audio-next', 'next', 1, true);
       const a1 = await aud();
+      await atHead();
       await swipe('audio-back', 'prev', 1, true);
       const a2 = await aud();
+      await rate(1);
       const ev = await page.evaluate(() => window.__a1);
       out.more.audio = { a0, a1, a2, events: ev, served: served.length };
       need(served.length > 0 && a0.status === 'playing' && a0.media != null, `A1 the served recording is not playing (${served.length} requests, ${JSON.stringify(a0)})`);
@@ -938,15 +958,17 @@ async function main() {
       await page.evaluate(() => { window.__a1 = { pauses: 0, seeks: 0, plays: 0 }; for (const m of (window.__medias || [])) { if (m.__tabsL) continue; m.__tabsL = 1; m.addEventListener('pause', () => window.__a1.pauses++); m.addEventListener('seeking', () => window.__a1.seeks++); m.addEventListener('play', () => window.__a1.plays++); } });
       await swipe('audio-letter-next', 'next', 1, true);
       const l1 = await aud();
-      // A letter's clauses run 2-4 s, so in the 1.6 s from release to the settled frame the voice can move on to the
-      // next clause: a true change, not the swipe's. The way back starts at a long clause (6 s or more, within the next
-      // 30 s, so it is on the page), the walk's own seek, made before the counters start again.
+      // A letter's clauses run 2-4 s: the way back starts at the head of the longest in the next 30 s (so it is on the page),
+      // at half speed, by the walk's own seek, made before the counters start again. (6 s or more was asked for until 12-27, and
+      // where there was none the swipe took its chance: every third red CI run was this walk.)
       const longAt = await page.evaluate(() => {
         const s = AudioPlayer.getState(); const t = s.queue[s.qi];
         const rows = (window.AUDIO_SYNC && t && window.AUDIO_SYNC[t.key]) || [];
-        for (let i = 0; i + 1 < rows.length; i++) if (rows[i][0] > s.time + 1 && rows[i][0] < s.time + 30 && rows[i + 1][0] - rows[i][0] >= 6) return rows[i][0];
-        return null;
+        const next = rows.slice(0, -1).map((r, i) => ({ at: r[0], len: rows[i + 1][0] - r[0] })).filter((c) => c.at > s.time + 1 && c.at < s.time + 30);
+        return next.length ? next.reduce((a, b) => (b.len > a.len ? b : a)).at : null;
       });
+      need(longAt != null, 'A2 no timed clause in the next half minute of the letter');
+      await rate(0.5);
       if (longAt != null) {
         await page.evaluate((t) => AudioPlayer.seek(t + 0.3), longAt);
         await page.waitForFunction((t) => AudioPlayer.getState().time >= t + 0.3, { timeout: 10000 }, longAt);
@@ -957,6 +979,7 @@ async function main() {
       let atRel = null;
       await swipe('audio-letter-back', 'prev', 1, true, null, async () => { atRel = await peekLit(); });
       const l2 = await aud();
+      await rate(1);
       const ev2 = await page.evaluate(() => window.__a1);
       out.more.audioLetter = { letter: ids.v7p, l0, l1, longAt, l1b, l2, atRelease: atRel, events: ev2 };
       need(l0.status === 'playing' && l0.lit && l0.litLive, `A2 the letter's recording is not playing with read-along on it (${JSON.stringify(l0)})`);
