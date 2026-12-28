@@ -444,18 +444,20 @@ async function main() {
     const touchStartMs = Date.now() - t0;
     for (let i = 1; i <= 24; i++) { const d = Math.round(dx * i / 24); await touch('touchMove', x0 + d); log.push({ t: wall(), dx: d }); await sleep(16); }
     await sleep(250);   // hold still: the last frames before release show the finished drag
-    // rel4: under load the screencast can send nothing after the last move, so the newest frame before the lift was
-    // mid-drag and S1 compared part of the old page (Genesis 49 for 50, mad 18). Hold the lift until a frame captured
-    // after the last move is in (2 s); if none comes, move the finger off by a pixel and back once (a lift here would
-    // turn the page, so the swipe cannot be redone) and wait again. Still none: S0, the walk's camera, not the page.
-    const finished = async () => { const tm = log[log.length - 1].t; for (let w = 0; w < 40; w++) { if (frames.some((f) => f.t > tm)) return true; await sleep(50); } return false; };
-    let nudged = false;
-    if (!(await finished())) {
-      nudged = true;
-      await touch('touchMove', x0 + dx + 1); log.push({ t: wall(), dx: dx + 1 }); await sleep(16);
-      await touch('touchMove', x0 + dx); log.push({ t: wall(), dx });
-      await finished();
-    }
+    // Under load the camera can send nothing after the last move, and the newest picture before the lift is from the middle of
+    // the drag, or from before the finger gave way below (S1 mad 18, mad 2.66; S0 a pixel short, 12-27). The lift waits for a
+    // picture taken after the move; a camera sends one whenever it starts, so it is started again when none comes.
+    const filmed = async (/** @type {number} */ after, patience = 20) => {
+      const seen = () => frames.some((f) => f.t > after);
+      for (let w = 0; w < patience && !seen(); w++) await sleep(50);
+      if (seen()) return;
+      restarted = true;
+      await cdp.send('Page.stopScreencast');
+      await cdp.send('Page.startScreencast', { format: 'png', maxWidth: W, maxHeight: H, everyNthFrame: 1 });
+      for (let w = 0; w < 60 && !seen(); w++) await sleep(50);
+    };
+    let restarted = false;
+    await filmed(log[log.length - 1].t);
     // The page stands a few pixels behind the finger: the drag begins once the finger has moved far enough to be one.
     const standsAt = () => page.evaluate(() => {
       const on = document.querySelector('.pager-page.is-active'); const v = document.querySelector('.pager-viewport');
@@ -472,15 +474,8 @@ async function main() {
       await touch('touchMove', x0 + dx - part);
       await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(null)))));
       const moved = wall(); log.push({ t: moved, dx });
-      await sleep(400);
-      // Under load the camera can send nothing after that move, and S1 compared the page as it stood before it (mad 2.66 on
-      // the runner, 12-27). It sends a picture whenever it starts.
-      const seen = () => frames.some((f) => f.t > moved);
-      if (!seen()) {
-        await cdp.send('Page.stopScreencast');
-        await cdp.send('Page.startScreencast', { format: 'png', maxWidth: W, maxHeight: H, everyNthFrame: 1 });
-        for (let w = 0; w < 40 && !seen(); w++) await sleep(50);
-      }
+      await sleep(300);
+      await filmed(moved, 0);
       stoodAt = await standsAt();
     }
     await markBeside();
@@ -587,7 +582,7 @@ async function main() {
       savePair(`tabs2-swipe-${label}-x${throttle}-release.png`, frames[r.release].url);
       savePair(`tabs2-swipe-${label}-x${throttle}-settled.png`, frames[frames.length - 1].url);
     }
-    r.releaseDx = r.release >= 0 ? frames[r.release].finger : null; if (nudged) r.nudged = true;
+    r.releaseDx = r.release >= 0 ? frames[r.release].finger : null; if (restarted) r.restarted = true;
     const relDone = r.releaseDx === dx;
     need(relDone, `S0 ${label} x${throttle}: no frame of the finished drag before the lift (the walk's camera, not the page: release frame at dx ${r.releaseDx} of ${dx})`);
     need(settledSeen, `S0 ${label} x${throttle}: no frame of the settled page after the lift, even from a restarted screencast (the walk's camera, not the page)`);

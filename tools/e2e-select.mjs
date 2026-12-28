@@ -173,7 +173,7 @@ if (!process.env.SELECT_WEBKIT) {
   const shot = async () => Buffer.from(await phone.screenshot({ captureBeyondViewport: false, clip: { x: 0, y: 125, width: 360, height: 610 } }));
   const picture = async () => {
     let a = await shot();
-    for (let i = 0; i < 12; i++) { await sleep(150); const b = await shot(); if (a.equals(b)) break; a = b; }
+    for (let i = 0, still = 0; i < 40 && still < 3; i++) { await sleep(150); const b = await shot(); still = a.equals(b) ? still + 1 : 0; a = b; }
     return a;
   };
   const finds = (/** @type {number} */ x, /** @type {number} */ y) => {
@@ -232,7 +232,9 @@ if (!process.env.SELECT_WEBKIT) {
       const left = await phone.evaluate(() => !!document.getElementById('hold-aim'));
       if (!word || left || !same || !kept) bad.push(`${Math.round(x)},${Math.round(y)}:${word ? '' : ' no word'}${left ? ' something is left behind' : ''}${same ? '' : ' the picture changed'}${kept ? '' : ' its lift lets the word go'}`);
       await phone.evaluate(() => { const s = getSelection(); if (s) s.removeAllRanges(); });
-      await sleep(chosen ? 1500 : 500);   // the page goes back from where the sheet had moved it
+      // the sheet goes, and the page goes back from where it had moved it: a busy machine takes its time over both
+      await phone.waitForFunction(() => !document.querySelector('.sel-toolbar'), { timeout: 10000 }).catch(() => {});
+      await sleep(chosen ? 1200 : 300);
     }
     const good = !bad.length && places.length >= 10 && without > 4 && (name !== 'a letter' || places.filter((p) => p.num).length > 5);
     if (!good) failed++;
