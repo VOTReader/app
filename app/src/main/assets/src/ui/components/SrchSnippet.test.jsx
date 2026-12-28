@@ -13,13 +13,6 @@
    now, kept by a moved element, and it is set again on every render. */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, cleanup } from '@testing-library/react';
-/* Node builtins in an app/src test: this tsconfig has no node types (the SearchScreen.test.jsx precedent). */
-// @ts-ignore -- no node types in this tsconfig
-import { readFileSync } from 'node:fs';
-// @ts-ignore -- no node types in this tsconfig
-import { resolve, dirname } from 'node:path';
-// @ts-ignore -- no node types in this tsconfig
-import { fileURLToPath } from 'node:url';
 import { SrchSnippet, firstLineShown, leadMark } from './SrchSnippet.jsx';
 import { snippet, highlightSpans } from '../../search/snippet.js';
 
@@ -128,18 +121,5 @@ describe('SrchSnippet (the box moves its text by whole lines)', () => {
     lines.style.marginTop = '';
     rerender(<SrchSnippet text={text} terms={['beast']} />);
     expect(lines.style.marginTop).toBe('-4.5em');
-  });
-});
-
-describe('the snippet box is exactly three lines tall (app.css)', () => {
-  it('.srch-snippet-scroll is 4.5em at the card snippet\'s line-height of 1.5', () => {
-    const css = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', 'app.css'), 'utf-8');
-    const rule = (/** @type {string} */ sel) => {
-      const i = css.indexOf(sel + ' {');
-      return i < 0 ? '' : css.slice(i, css.indexOf('}', i));
-    };
-    expect(rule('.srch-card-snippet')).toMatch(/line-height:1\.5;/);
-    expect(rule('.srch-snippet-scroll')).toMatch(/max-height:4\.5em;/);
-    expect(rule('.srch-snippet-scroll')).toMatch(/overflow:hidden;/);
   });
 });

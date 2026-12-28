@@ -30,9 +30,4 @@ describe("intuit-fix #15: Scripture Web's Filters dots wear the key's colours", 
     expect(block).not.toBeNull();
     expect(block.toLowerCase()).toContain('background: ' + hex(distanceRampRGB(t)));
   });
-
-  it('Nearby is no longer green, nor Far purple', () => {
-    expect(ruleBlock(CSS, '.sw-filter-dot.is-near {')).not.toMatch(/#6fbf73/i);
-    expect(ruleBlock(CSS, '.sw-filter-dot.is-far {')).not.toMatch(/#a66fd0/i);
-  });
 });

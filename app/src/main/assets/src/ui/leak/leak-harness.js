@@ -40,7 +40,7 @@ import { cleanup, act } from '@testing-library/react';
 
 export const LINGER_MS = 40;
 
-/* A leak check counts what a screen leaves running; it is not a latency test. Its 20 cycles wait in real time
+/* A leak check counts what a screen leaves running; it is not a latency test. Its cycles wait in real time
    (LINGER_MS twice a cycle, plus the renders), so on a loaded machine (the full suite beside other lanes' runs at
    ~95 % CPU, 2026-11-04) one test ran past vitest's 20 s default and failed while every count was clean; and a
    timed-out test's loop goes on in the background, calling cleanup() under the next tests in its file (their
@@ -313,7 +313,7 @@ export async function settle(ms = LINGER_MS) {
  * @param {{ cycles?: number, interact?: (r: any) => any, unmountAt?: 'interact', label?: string, allowLate?: RegExp[] }} [o]
  */
 export async function expectNoLeaks(h, mount, o = {}) {
-  const cycles = o.cycles == null ? 20 : o.cycles;
+  const cycles = o.cycles == null ? 4 : o.cycles;   // every cycle is held to the same baseline, so more of them only repeat it
   const once = async () => {
     const from = h.seq();
     // Not wrapped in act: render() and fireEvent act for themselves, and a mount

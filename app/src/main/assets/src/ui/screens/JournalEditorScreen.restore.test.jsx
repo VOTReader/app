@@ -13,7 +13,7 @@ import 'fake-indexeddb/auto';
 import { readFileSync } from 'fs';
 import { dirname, join } from 'path';
 import { fileURLToPath } from 'url';
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterAll, afterEach, vi } from 'vitest';
 import { render, cleanup, act, fireEvent } from '@testing-library/react';
 import { JournalEditorScreen, restoreJournalDrafts } from './JournalEditorScreen.jsx';
 import { JournalStore } from '../../stores/journal-store.js';
@@ -55,6 +55,9 @@ beforeEach(() => {
   globalThis.JournalInsertSheet = () => null;
   globalThis.JournalRecordingSheet = () => null;
 });
+
+// A write still on its way when the file ends would look for StorageHealth in a page that is gone.
+afterAll(async () => { for (const s of [JournalStore, NoteStore]) await Promise.resolve(s._lastWrite).catch(() => {}); await new Promise((r) => setTimeout(r, 0)); });
 
 describe('dl5 — an import restores what the editor then opens', () => {
   it('the restored entry opens with the backup\'s words, not the device\'s draft of it', async () => {

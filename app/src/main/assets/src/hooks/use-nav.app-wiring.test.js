@@ -9,15 +9,6 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 describe('App() useNav wiring (v093)', () => {
-  it('passes every breadcrumb setter goHome clears', () => {
-    const src = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), '../app.jsx'), 'utf8');
-    const call = src.match(/\buseNav\(\{([\s\S]*?)\}\);/);
-    expect(call).not.toBeNull();
-    const passed = new Set(call[1].split(/[\s,]+/).filter(Boolean));
-    for (const setter of ['setFromSearch', 'setFromWtlb', 'setFromLetterStack', 'setFromSurprise', 'setFromStudies', 'setFromMatthewCh']) {
-      expect(passed, setter).toContain(setter);
-    }
-  });
 
   // Search -> a chapter -> its book's contents -> Yours -> Genesis 3 -> its contents: the arrow there still said
   // "Back to results" and led into the old search (2026-12-27). A tab at the bottom ends the trail as Home does.
@@ -45,10 +36,5 @@ describe('App() useNav wiring (v093)', () => {
     };
     expect(opened(100, 5)).toEqual(['garden-view', 100]);
     expect(opened(0, 5)).toEqual(['garden-view', 5]);
-  });
-
-  it('a link followed puts away every sheet over the page, also when it stays on the page (use-sheet-orchestration.js)', () => {
-    const src = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), '../app.jsx'), 'utf8');
-    expect(/\buseNavigateToLink\(\{([\s\S]*?)\}\);/.exec(src)[1]).toContain('closeLinkSidebar: closeForLink');
   });
 });

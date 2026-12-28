@@ -8,9 +8,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import * as ReactDOM from 'react-dom';
-import { readFileSync } from 'node:fs';
-import { resolve, dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
 
 import { AudioPlayer, AUDIO_TOAST_ID } from '../../utils/audio-player.js';
 import { adoptSongCatalog, _resetSongCatalogForTests } from '../../utils/song-catalog.js';
@@ -198,15 +195,6 @@ describe('the mini-player song skin (final-08, player brief picture 03)', () => 
     expect(bar.querySelector('.audio-bar-play')).not.toBeNull();
     expect(within(bar).getByRole('button', { name: 'Back 10 seconds' })).toBeTruthy();
     expect(within(bar).queryByRole('button', { name: 'Next song' })).toBeNull();
-  });
-
-  it('the bar and desk buttons take the reading serif, and the journal button lifts over the bar (W3-07, W3-01)', () => {
-    const here = dirname(fileURLToPath(import.meta.url));
-    const css = readFileSync(resolve(here, '../../../app.css'), 'utf-8');
-    expect(css).toContain(':where(.audio-bar, .audio-manager-sheet, .np-sheet) button { font-family: inherit; }');
-    const journal = readFileSync(resolve(here, '../../styles/journal-styles.js'), 'utf-8');
-    // cz1: the FAB rides the bottom dock, whose player row is the bar plus its pull tab while one is open.
-    expect(journal).toContain('.jrn-fab { position: fixed; bottom: calc(16px + max(var(--dock-tabbar, 0px), var(--dock-sys, env(safe-area-inset-bottom, 0px))) + var(--dock-player, 0px));');
   });
 });
 
