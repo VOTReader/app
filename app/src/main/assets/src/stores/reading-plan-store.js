@@ -64,10 +64,12 @@ export const ReadingPlanStore = extendStore(
   {
     /** @returns {PlanRun[]} */
     _load() {
-      if (this._cache) return this._cache;
+      if (Array.isArray(this._cache)) return this._cache;
       if (this._idb && this._state !== 'loaded') {
         return /** @type {PlanRun[]} */ (this._pendingCache !== null ? this._pendingCache : []);
       }
+      // a damaged record (anything but a list) is an empty one: Home reads this store, and it did not open
+      if (this._cache) return (this._cache = []);
       try { this._cache = JSON.parse(localStorage.getItem('vot-reading-plans') || '[]'); }
       catch (_e) { this._cache = []; }
       if (!Array.isArray(this._cache)) this._cache = [];
