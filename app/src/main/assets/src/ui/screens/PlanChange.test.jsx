@@ -1,108 +1,237 @@
 // @ts-nocheck
-/* "How much a day" counts the days left; the plan's own pace is a number of days for the whole of it. */
-import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
-import { cleanup, render, screen, fireEvent } from '@testing-library/react';
-import { PlanChange } from './PlanChange.jsx';
+/* Change, its pages, and a new plan (Corbin's layout of 12-28), over the real store. */
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { render, screen, cleanup, act, fireEvent, within } from '@testing-library/react';
+import { ScreenLayout as RealScreenLayout } from '../components/ScreenLayout.jsx';
+import { ReadingPlanStore } from '../../stores/reading-plan-store.js';
+import { _resetPlanNavForTests, openPlanNav, planNavStack } from '../../utils/plan-nav.js';
+import { setReadingHost } from '../../utils/reading-list.js';
+import { _resetToasts } from '../../utils/toast.js';
+import { dayItems, tickItem, todayKey, dayNum, dateOf } from '../../data/plan-engine.js';
 import { startPlan } from '../../data/plan-catalog.js';
-import { changePace, changeWeekdays, dayItems, hasEmptyDays, newRun, pauseRun, resumeRun, runStatus, tickItem, todayKey, totalDays } from '../../data/plan-engine.js';
-import { pausePlan, startAgain } from '../../utils/plan-runs.js';
-import { planLink } from '../../utils/plan-link.js';
-import { planNow, longDate } from '../../utils/plan-now.js';
+import { newSet, planOfSet, setOfKind } from '../../utils/plan-set.js';
+import { PlansScreen } from './PlansScreen.jsx';
+import { joined } from './PlanChange.jsx';
 
-const NOW = new Date(2026, 11, 22, 9, 30);
-let run;
-beforeEach(() => { vi.useFakeTimers({ now: NOW, toFake: ['Date'] }); window.ReadingPlanStore = { get: () => run, put: (r) => { run = r; } }; });
-afterEach(() => { cleanup(); vi.useRealTimers(); delete window.ReadingPlanStore; });
+const NOW = new Date(2026, 11, 27, 9, 30), at = (n) => new Date(2026, 11, 27 + n, 9, 30);   // a Sunday
+const readDay = (run, d, n) => { for (const it of dayItems(run, d)) run = tickItem(run, it.k, todayKey(at(n)), at(n).getTime()); return run; };
+const book = (id) => ({ t: 'b', id, some: null });
+const mixed = (n = 0, over = {}) => ({ ...planOfSet({ ...newSet(), name: 'Two at once', parts: [{ name: 'Ruth', picks: [book('ruth')], n: 1, at: null }, { name: 'John', picks: [book('john')], n: 2, at: null }], ...over }, at(n)), id: 'two' });
+const settle = () => act(async () => { await new Promise((r) => setTimeout(r, 30)); });
+const button = (name) => screen.getByRole('button', { name });
+const press = async (el) => { fireEvent.click(el); await settle(); };
+const to = (name) => press(button(new RegExp('^' + name)));
+const text = (sel) => [...document.querySelectorAll(sel)].map((x) => x.textContent.replaceAll('\u00a0', ' '));
+const title = () => screen.getByRole('heading', { level: 1 }).textContent;
+const saved = () => ReadingPlanStore.get('two');
+const set = (row) => text('.pl-set').find((x) => x.startsWith(row)).slice(row.length);
+const ends = () => text('.pl-foot-text')[0];
+let onBack, tab;
+const show = async (views, draft) => {
+  tab = { id: 't', screen: 'reading-plans', plansAt: null };
+  setReadingHost({ tab: () => tab, patch: (p) => { Object.assign(tab, typeof p === 'function' ? p(tab) : p); } });
+  openPlanNav(views, draft); onBack = vi.fn();
+  render(<PlansScreen isRead={(b, c) => b === 'john' && Number(c) <= 5} onBack={onBack} />); await settle();
+};
+const change = async (run) => { ReadingPlanStore.replaceAll([run]); await show([{ v: 'home' }, { v: 'plan', id: run.id }]); await press(button('Change')); };
 
-describe('the slider of a plan partly read', () => {
-  it('moved away and back, the plan is as long as it was, also from day 1 again and for a friend', () => {
-    const day = (n) => new Date(2026, 11, 20 + n, 9, 30);
-    run = startPlan('john', day(0));
-    for (let d = 0; d < 2; d++) for (const it of runStatus(run, day(d)).todayItems) run = tickItem(run, it.k, todayKey(day(d)), day(d).getTime());
-    const was = run, page = () => <PlanChange run={run} now={NOW} />;
-    const { rerender } = render(page());
-    const slide = (to) => { fireEvent.change(screen.getByRole('slider'), { target: { value: String(to) } }); rerender(page()); };
-    const begin = Number(screen.getByRole('slider').value);
-    slide(begin + 1);
-    expect(totalDays(run)).toBeLessThan(21);
-    slide(begin);
-    expect([totalDays(run), run.target, runStatus(run, NOW).day]).toEqual([21, was.target, 2]);
-    expect(totalDays(startAgain(run, NOW))).toBe(21);
-    expect(planLink(run)).toMatch(/\?plan=john:21$/);
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'], now: NOW });
+  globalThis.__scrollEl = null;
+  globalThis.ScreenLayout = (p) => <RealScreenLayout hideTabsBtn {...p} />;
+  ReadingPlanStore._resetForTests({ forceLoaded: true });
+  globalThis.ReadingPlanStore = ReadingPlanStore;
+  _resetPlanNavForTests();
+});
+afterEach(() => { cleanup(); setReadingHost(null); _resetToasts(); vi.useRealTimers(); for (const k of ['ScreenLayout', '__scrollEl', 'ReadingPlanStore']) delete globalThis[k]; });
+
+describe('Change', () => {
+  it('says what is set, and Save waits for a change', async () => {
+    await change(mixed());
+    expect(['What to read', 'Where you are', 'Pace', 'Week', 'Breaks'].map(set)).toEqual(['Ruth, John', 'Ruth 1, John 1', '3 chapters a day', 'Every day', 'None']);
+    expect([ends(), button('Save').disabled, text('.pl-ahead-row')]).toEqual(['EndsJan 6, 2027', true, ['Ruth 1, John 1-2Sun, Dec 27', 'Ruth 2, John 3-4Mon, Dec 28', 'Ruth 3, John 5-6Tue, Dec 29']]);
   });
-
-  it('today read and tomorrow begun, it finishes on the day the plan\'s page says, and by the date picked', () => {
-    run = startPlan('psalms', NOW);
-    for (const it of [...dayItems(run, 0), dayItems(run, 1)[0]]) run = tickItem(run, it.k, todayKey(NOW), NOW.getTime());
-    const page = () => <PlanChange run={run} now={NOW} />, ticks = run.ticks;
-    const { rerender } = render(page()), field = () => screen.getByLabelText(/^Finish date/), said = () => planNow(run, NOW).line.split(' · finishes ')[1];
-    expect(longDate(field().value, NOW)).toBe(said());
-    fireEvent.change(screen.getByRole('slider'), { target: { value: String(Number(screen.getByRole('slider').value) + 1) } }); rerender(page());
-    expect(longDate(field().value, NOW)).toBe(said());
-    fireEvent.change(field(), { target: { value: '2027-01-10' } }); rerender(page());
-    expect([field().value, said(), run.ticks]).toEqual(['2027-01-10', 'January 10, 2027', ticks]);
-    fireEvent.click(screen.getByRole('switch', { name: 'Saturday' })); rerender(page());
-    expect([field().value, said(), run.ticks]).toEqual(['2027-01-10', 'January 10, 2027', ticks]);
+  it('the pace of one part: the foot says the end before and after, nothing is kept before Save, and Undo has it back', async () => {
+    const run = mixed();
+    await change(run);
+    await to('Pace');
+    await press(button('More, John')); await press(button('More, John'));
+    expect(ends()).toBe('Endswas Jan 6, 2027Jan 1, 2027');
+    await press(button('Done'));
+    expect([set('Pace'), saved()]).toEqual(['5 chapters a day', run]);
+    await press(button('Save'));
+    expect([title(), text('.pl-read-name'), text('.pl-top p')]).toEqual(['Two at once', ['Ruth 1', 'John 1', 'John 2', 'John 3', 'John 4'], ['0%Ends Jan 1, 2027']]);
+    await press(document.querySelector('.vot-undo-btn'));
+    expect(dayItems(saved(), 0).map((it) => it.k)).toEqual(['ruth:1', 'john:1', 'john:2']);
+  });
+  it('an end date: how much a day it makes, and today stays as it was read', async () => {
+    await change(readDay(mixed(), 0, 0));
+    await to('Pace'); await press(screen.getByRole('radio', { name: 'End date' }));
+    fireEvent.change(document.querySelector('.pl-date input'), { target: { value: '2027-01-15' } }); await settle();
+    expect([text('.pl-step-name')[0], text('.pl-step-row').at(-1).startsWith('Reading time')]).toEqual(['Ruth', true]);
+    await press(button('Done')); await press(button('Save'));
+    expect([saved().pace.mode, saved().target, Object.keys(saved().ticks), text('.pl-top span')[0]]).toEqual(['by', '2027-01-15', ['ruth:1', 'john:1', 'john:2'], 'Ends Jan 15, 2027']);
+  });
+  it('an end date past one reading a day is the last there can be', async () => {
+    await change({ ...planOfSet({ ...newSet(), name: 'Ruth', parts: [{ name: 'Ruth', picks: [book('ruth')], n: 1, at: null }] }, NOW), id: 'two' });
+    await to('Pace'); await press(screen.getByRole('radio', { name: 'End date' }));
+    fireEvent.change(document.querySelector('.pl-date input'), { target: { value: '2027-03-01' } }); await settle(); fireEvent.blur(document.querySelector('.pl-date input')); await settle();
+    expect([document.querySelector('.pl-date input').value, ends()]).toEqual(['2026-12-30', 'EndsDec 30, 2026']);
+  });
+  it('a weekday with none, and one with more; the last day with any keeps some', async () => {
+    await change(mixed());
+    await to('Week');
+    for (let i = 0; i < 3; i++) await press(button('Less, Saturday'));
+    await press(button('More, Sunday'));
+    expect(text('.ui-stepper-value')).toEqual(['4 chapters', '3 chapters', '3 chapters', '3 chapters', '3 chapters', '3 chapters', 'Rest']);
+    for (const day of ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday']) for (let i = 0; i < 3; i++) await press(button('Less, ' + day));
+    for (let i = 0; i < 3; i++) await press(button('Less, Sunday'));
+    expect([text('.ui-stepper-value')[0], button('Less, Sunday').disabled]).toEqual(['1 chapter', true]);
+    await press(button('Done'));
+    expect(set('Week')).toBe('Sun');
+  });
+  it('a break: its days are left out and the end moves; removed again, nothing has changed', async () => {
+    await change(mixed());
+    await to('Breaks');
+    fireEvent.change(screen.getByLabelText('From'), { target: { value: '2026-12-29' } }); fireEvent.change(screen.getByLabelText('To'), { target: { value: '2027-01-02' } }); await settle();
+    await press(button('Add break'));
+    expect([text('.pl-part-name'), text('.pl-part-sub'), ends()]).toEqual([['Dec 29 to Jan 2'], ['5 days'], 'Endswas Jan 6, 2027Jan 11, 2027']);
+    await press(button('Remove Dec 29 to Jan 2')); await press(button('Done'));
+    expect([set('Breaks'), button('Save').disabled]).toEqual(['None', true]);
+    expect(joined([['2027-01-03', '2027-01-04'], ['2026-12-29', '2027-01-02'], ['2027-02-01', '2027-02-02']])).toEqual([['2026-12-29', '2027-01-04'], ['2027-02-01', '2027-02-02']]);
+  });
+  it('the place in a part: put on by hand, or where he is in the app', async () => {
+    await change(mixed());
+    await to('Where you are');
+    await press(button('Part: Ruth')); await press(screen.getByRole('radio', { name: 'John' }));
+    expect(text('.pl-num')).toHaveLength(21);
+    await press(button('From where I am'));
+    expect(text('.pl-num[aria-current]')).toEqual(['6']);
+    await press(button('John 9')); await press(button('Done')); await press(button('Save'));
+    expect([dayItems(saved(), 0).map((it) => it.k), saved().ticks['john:8']]).toEqual([['ruth:1', 'john:9', 'john:10'], '']);   // passed over: read, on no day
+  });
+  it('the parts: one by one, moved, taken out, and one put in from the shelves', async () => {
+    await change(mixed());
+    await to('What to read');
+    await press(button('Move John up')); await press(screen.getByRole('radio', { name: 'One by one' })); await press(button('Remove Ruth'));
+    expect(text('.pl-part-name')).toEqual(['John']);
+    await press(button('Add'));
+    await press(button('Open Collections')); await press(screen.getByRole('checkbox', { name: /^The Blessed/ })); await press(button('Add'));
+    expect([title(), text('.pl-part-name'), text('.pl-part-sub')]).toEqual(['What to read', ['John', 'The Blessed'], ['21 chapters left', '8 entries left']]);
+    await press(button('Done')); await press(button('Save'));
+    expect([saved().share, saved().tracks.filter((t) => !t.gone).map((t) => t.name), dayItems(saved(), 0).map((it) => it.k)]).toEqual(['serial', ['John', 'The Blessed'], ['john:1', 'john:2', 'john:3']]);
+  });
+  it('a part taken out and chosen again is the one it was, with what is read in it', async () => {
+    await change(readDay(mixed(), 0, 0));
+    await to('What to read'); await press(button('Remove Ruth')); await press(button('Add'));
+    await press(button('Open The Bible')); await press(screen.getByRole('checkbox', { name: /^Ruth/ })); await press(button('Add'));
+    expect(text('.pl-part-sub')).toEqual(['19 chapters left', '3 chapters left']);
+  });
+  it('nothing left to read: there is nothing to save', async () => {
+    await change(mixed());
+    await to('What to read'); await press(button('Remove Ruth')); await press(button('Remove John'));
+    expect([text('.pl-none'), ends()]).toEqual([['Nothing yet'], 'EndsNothing yet']);
+    await press(button('Done'));
+    expect(button('Save').disabled).toBe(true);
   });
 });
 
-describe('a plan read in another window meanwhile', () => {
-  it('keeps those checks, whatever is changed here before the page has drawn them', () => {
-    const drawn = run = startPlan('john', NOW);
-    render(<PlanChange run={run} now={NOW} />);
-    const there = [...dayItems(run, 0), ...dayItems(run, 1)].map((it) => it.k), checks = () => Object.keys(run.ticks);
-    for (const k of there) run = tickItem(run, k, todayKey(NOW), NOW.getTime());
-    fireEvent.change(screen.getByRole('slider'), { target: { value: String(Number(screen.getByRole('slider').value) + 1) } });
-    expect(checks()).toEqual(there);
-    // What is left begins after what was read there.
-    expect(dayItems(run, 2)[0].k).toBe('john:' + (there.length + 1));
-    fireEvent.click(screen.getByRole('switch', { name: 'Saturday' }));
-    expect(checks()).toEqual(there);
-    pausePlan(drawn);
-    expect([run.status, checks()]).toEqual(['paused', there]);
+describe('leaving Change', () => {
+  const rename = () => { fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Mornings' } }); };
+  it('nothing changed: Back is the plan', async () => { await change(mixed()); await press(button('Back')); expect(title()).toBe('Two at once'); });
+  it.each([['the bar\'s', () => press(button('Back'))], ['the phone\'s', () => act(async () => { expect(window.__screenBack()).toBe(true); })]])('something changed, and %s Back asks: Don\'t save, or Save', async (_whose, back) => {
+    await change(mixed()); rename(); await back(); await settle();
+    await press(within(screen.getByRole('dialog', { name: 'Save the changes?' })).getByRole('button', { name: 'Don’t save' }));
+    expect([title(), saved().name]).toEqual(['Two at once', 'Two at once']);
+    await press(button('Change')); expect(screen.getByLabelText('Name').value).toBe('Two at once');
+    rename(); await back(); await settle(); await press(within(screen.getByRole('dialog')).getByRole('button', { name: 'Save' }));
+    expect([title(), saved().name]).toEqual(['Mornings', 'Mornings']);
+  });
+  it('away to another tab and back, or the page reloaded: what he had changed is still there', async () => {
+    await change(mixed()); rename(); await to('Pace'); await press(button('More, John'));
+    cleanup(); await act(async () => { await new Promise((r) => setTimeout(r, 350)); });
+    render(<PlansScreen isRead={() => false} onBack={() => {}} />); await settle();
+    expect([title(), text('.ui-stepper-value')]).toEqual(['Pace', ['1 chapter', '3 chapters']]);
+    await press(button('Done')); expect(screen.getByLabelText('Name').value).toBe('Mornings');
+  });
+  it('read in another window meanwhile: what was read there stays read', async () => {
+    const run = mixed(); await change(run); rename();
+    ReadingPlanStore.put(tickItem(run, 'ruth:1', '2026-12-27', NOW.getTime()));
+    await press(button('Save'));
+    expect([saved().name, Object.keys(saved().ticks)]).toEqual(['Mornings', ['ruth:1']]);
   });
 });
 
-describe('a plan paused until after its finish date', () => {
-  it('says the finish it has when it goes on, not the date gone by', () => {
-    const at = (n) => new Date(2026, 11, 22 + n, 9, 30);
-    run = changePace(startPlan('john', at(-10)), { mode: 'by', date: '2026-12-20' }, at(-10));
-    for (const it of dayItems(run, 0)) run = tickItem(run, it.k, todayKey(at(-10)), at(-10).getTime());
-    run = pauseRun(run, at(-8));
-    render(<PlanChange run={run} now={NOW} />);
-    const goesOn = runStatus(resumeRun(run, NOW), NOW).projected;
-    expect(goesOn > '2026-12-22').toBe(true);
-    expect(screen.getByLabelText(/^Finish date/).value).toBe(goesOn);
+describe('a new plan', () => {
+  const check = (name) => press(screen.getByRole('checkbox', { name }));
+  it('the whole corpus is there: six shelves, and everything', async () => {
+    await show([{ v: 'home' }]); await press(button('New'));
+    expect(text('.pl-pick-name')).toEqual(['The Bible', 'The Volumes of Truth', 'Collections', 'Studies', 'Answers Only God Can Give', 'A Return to The Garden', 'Everything']);
+    expect(ends()).toBe('None chosen');
+    await press(button('Open Collections'));
+    expect(text('.pl-pick-name')[0]).toMatch(/^The Lord.s Rebuke$/);
+    await press(button('Back')); await press(button('Open Studies'));
+    expect(text('.pl-pick-name')).toHaveLength(8);
+  });
+  it('one book: Add is its settings, Start begins it today, and it is in the list', async () => {
+    await show([{ v: 'home' }]); await press(button('New')); await press(button('Open The Bible')); await check(/^Ruth/); await press(button('Add'));
+    expect([title(), screen.getByLabelText('Name').value, set('Pace'), ends()]).toEqual(['New plan', 'Ruth', '3 chapters a day', 'EndsDec 28, 2026']);
+    await press(button('Start'));
+    const [run] = ReadingPlanStore.all();
+    expect([title(), run.name, run.start, run.countAnywhere, run.status]).toEqual(['Reading plans', 'Ruth', '2026-12-27', false, 'running']);   // only what is read in the plan counts, until he says more
+    expect(planNavStack()).toEqual([{ v: 'home' }]);
+  });
+  it('several: their parts first; a chapter and a title alone; kept for later it is Inactive, and starts when it is started', async () => {
+    await show([{ v: 'home' }]); await press(button('New'));
+    await press(button('Open The Bible')); await press(button('Choose from Psalms')); await press(screen.getByRole('switch', { name: 'Psalm 23' })); await press(button('Back')); await press(button('Back'));
+    await press(button('Open Answers Only God Can Give')); await check(/^God Speaks About Idolatry/); await press(button('Add'));
+    expect([title(), text('.pl-part-sub')]).toEqual(['What to read', ['1 psalm left', '1 topic left']]);
+    await press(button('Done')); await press(button('Keep for later'));
+    const [run] = ReadingPlanStore.all();
+    expect([title(), run.status, run.paused]).toEqual(['Reading plans', 'paused', '2026-12-27']);
+    vi.setSystemTime(at(9)); await press(button(/^Start /));
+    expect([ReadingPlanStore.all()[0].status, dayItems(ReadingPlanStore.all()[0], 0).length]).toEqual(['running', 2]);
+  });
+  it('Back from what was chosen asks: kept it is Inactive, else it is gone; a link\'s plan nothing was changed in goes without a word', async () => {
+    const chosen = async () => { await press(button('New')); await press(button('Open The Bible')); await check(/^Ruth/); await press(button('Add')); await press(button('Back')); expect(document.querySelector('[role="dialog"]').textContent).toMatch(/Keep this plan\?/); };
+    await show([{ v: 'home' }]);
+    await chosen(); await press(button('Don’t keep'));
+    expect([title(), ReadingPlanStore.all()]).toEqual(['Reading plans', []]);
+    await chosen(); await press(button('Keep'));
+    expect([title(), ReadingPlanStore.all().map((r) => [r.name, r.status])]).toEqual(['Reading plans', [['Ruth', 'paused']]]);
+    cleanup(); const link = setOfKind('psalms', undefined, NOW);
+    await show([{ v: 'change', id: 'new' }], { id: 'new', set: link, was: JSON.stringify(link), picks: [] }); await press(button(/^Back to Yours|^Yours/));
+    expect([document.querySelector('[role="dialog"]'), onBack.mock.calls.length]).toEqual([null, 1]);
+  });
+  it('found by a few words, or as "John 3"', async () => {
+    await show([{ v: 'home' }]); await press(button('New'));
+    fireEvent.change(screen.getByLabelText('Find'), { target: { value: 'john 3' } }); await settle();
+    await check(/^John 3/);
+    expect(ends()).toBe('Chosen1 chapter');
+    fireEvent.change(screen.getByLabelText('Find'), { target: { value: 'zzzz' } }); await settle();
+    expect(text('.pl-none')).toEqual(['None']);
+  });
+  it('a start date to come', async () => {
+    await show([{ v: 'home' }]); await press(button('New')); await press(button('Open The Bible')); await check(/^Ruth/); await press(button('Add'));
+    fireEvent.change(document.querySelector('.pl-date input'), { target: { value: '2027-01-03' } }); await settle();
+    await press(button('Start'));
+    expect([ReadingPlanStore.all()[0].start, text('.pl-card-sub')]).toEqual(['2027-01-03', ['Starts Jan 3, 2027']]);
+  });
+  it('from a friend\'s link: its settings, ready to start; Back is where he was', async () => {
+    await show([{ v: 'change', id: 'new' }], { id: 'new', set: setOfKind('john', null, NOW), picks: [] });
+    expect([title(), screen.getByLabelText('Name').value]).toEqual(['New plan', 'John']);
+    await press(button(/^Back/));
+    expect(onBack).toHaveBeenCalledTimes(1);
   });
 });
 
-describe('a plan kept with more days than readings, as they were made until now', () => {
-  const made = () => newRun({ plan: 'john', name: 'John', tracks: startPlan('john', NOW).tracks, pace: { mode: 'days', n: 75 } }, NOW);
-  it('is told here as on its own page: its finish, how often it reads, its own stop on the slider', () => {
-    for (const plan of [made(), { ...made(), pace: { mode: 'by', date: '2027-03-06' } }]) {
-      run = plan;
-      const { container, unmount } = render(<PlanChange run={run} now={NOW} />);
-      expect(hasEmptyDays(run)).toBe(true);
-      expect('finishes ' + longDate(screen.getByLabelText(/^Finish date/).value, NOW)).toBe(planNow(run, NOW).line.split(' · ')[1]);
-      expect(container.querySelector('.pl-pace-each').textContent).toBe('a chapter every ' + Math.round(totalDays(run) / 21) + ' days');
-      expect(screen.getByRole('slider').value).toBe('0');
-      unmount();
-    }
-  });
-});
-
-describe('the days of the week', () => {
-  it('turned on under a finish date: a chapter on each of them and done before the date; turned off again, the plan is as it was', () => {
-    const date = '2027-05-16';   // 21 Sundays, 21 chapters
-    run = changePace(changeWeekdays(startPlan('john', NOW), [true, false, false, false, false, false, false], NOW), { mode: 'by', date }, NOW);
-    const page = () => <PlanChange run={run} now={NOW} />, { rerender, container } = render(page());
-    const tap = (day) => { fireEvent.click(screen.getByRole('switch', { name: day })); rerender(page()); }, text = (cls) => container.querySelector(cls).textContent;
-    const says = () => [totalDays(run), hasEmptyDays(run), planNow(run, NOW).line.split(' · ')[1], screen.getByLabelText(/^Finish date/).value, text('.pl-finish-text'), text('.pl-pace-note')];
-    const was = [21, false, 'finishes May 16, 2027', date, 'Finish by May 16, 2027', 'Miss a day and the days left get a little longer.'];
-    expect(says()).toEqual(was);
-    tap('Monday');
-    expect(says()).toEqual([21, false, 'finishes March 7, 2027', '2027-03-07', 'Finishes March 7, 2027', 'Miss a day and it finishes a day later.']);
-    tap('Monday');
-    expect(says()).toEqual(was);
+describe('a plan from the app before 12-28', () => {
+  it('its settings read true, and a pace is kept only when one is set', async () => {
+    const run = { ...readDay(startPlan('john', at(-1)), 0, -1), id: 'two' };
+    await change(run);
+    expect([set('What to read'), set('Where you are'), set('Week'), button('Save').disabled]).toEqual(['John', 'John 2', 'Every day', true]);
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Evenings' } }); await press(button('Save'));
+    expect([saved().name, saved().segs, saved().target, saved().ticks]).toEqual(['Evenings', run.segs, run.target, run.ticks]);
+    expect(dateOf(dayNum(run.start) + 20)).toBe(run.target);
   });
 });

@@ -16,7 +16,6 @@ import { placeOfTab, placesUnder } from './reading-list.js';
 import { placeName, placeOfNav } from './reading-order.js';
 import { chapterName } from './chapter-name.js';
 import { planPageOf } from './plan-nav.js';
-import { planStore } from './plan-mode.js';
 import { pageIn } from './collection-pages.js';
 
 /**
@@ -39,7 +38,7 @@ import { pageIn } from './collection-pages.js';
  *   searchScope?: unknown,
  *   audioColKey?: string | null,
  *   journalEntryId?: string | null,
- *   plansAt?: { stack?: any[] } | null,
+ *   plansAt?: { stack?: any[], draft?: any } | null,
  *   views?: Record<string, Record<string, any>>
  * }} TabState
  */
@@ -134,6 +133,7 @@ export function describeTab(tab) {
   // The page after a plan day's last reading ('plan-end:<run>:<day>'). Its plan's name stays out: the reader's own words, and
   // "Send feedback" says this one (mailbox.js).
   if (s === 'plan-end') return { title: 'Reading plan', subtitle: 'Day ' + (Number(String(tab.letterId).split(':').pop()) + 1 || 1).toLocaleString('en-US'), resolved: true };
+  if (s === 'plan-garden') return { title: 'A Return to The Garden', subtitle: 'Page ' + String(tab.letterId).split(':').pop(), resolved: true };
   if (s === 'scripture-web') return { title: 'The Scripture Web', subtitle: '', resolved: true };
 
   // Studies
@@ -189,9 +189,10 @@ export function describeTab(tab) {
  *
  * @param {TabState} tab
  * @param {string} screen
+ * @param {boolean} [shown] with what a reader has set or picked there and not saved
  * @returns {string}
  */
-function screenContentPart(tab, screen) {
+function screenContentPart(tab, screen, shown) {
   if (screen === 'search') {
     const q = typeof tab.searchQuery === 'string' ? tab.searchQuery.trim() : '';
     // searchScope is the scope chip's context ({ kind, bookId | volumeId, label }) or null.
@@ -209,10 +210,9 @@ function screenContentPart(tab, screen) {
     return top.k === 'hub' && !top.q && !top.st ? '' : JSON.stringify(top);
   }
   if (screen === 'journal-viewer' || screen === 'journal-editor') return tab.journalEntryId || '';
-  if (screen === 'reading-plans') {   // one screen with pages of its own (plan-nav.js): two plans are two pages, the start page adds nothing
-    const at = tab.plansAt && tab.plansAt.stack, plans = planStore();
-    const top = planPageOf((Array.isArray(at) && at[at.length - 1]) || { v: 'home' }, plans ? plans.all() : []);
-    return top.v === 'start' ? '' : JSON.stringify(top);
+  if (screen === 'reading-plans') {   // one screen with pages of its own (plan-nav.js): two plans are two pages, the list adds nothing
+    const { stack: at, draft } = tab.plansAt || {}, top = planPageOf((Array.isArray(at) && at[at.length - 1]) || { v: 'home' });
+    return top.v === 'list' ? '' : JSON.stringify(top) + (shown && draft && !['plan', 'days'].includes(top.v) ? JSON.stringify([draft.set, draft.picks]) : '');
   }
   return '';
 }
@@ -247,7 +247,7 @@ export function tabContentKey(tab, shown = false) {
   const of = (/** @type {string} */ f) => (shows.includes(f) ? /** @type {any} */ (tab)[f] ?? '' : f === 'gardenPage' && tab.gardenPage ? 1 : '');
   const base = [screen, ...['bookId', 'chapterNum', 'letterId', 'studyId', 'studyChapterId', 'genreId', 'gardenPage'].map(of)].join('|');
   const view = shown ? Object.entries((tab.views || {})[screen] || {}).filter(([, v]) => v && v.length !== 0) : [];
-  const part = screenContentPart(tab, screen).replace(/[\r\n]+/g, ' ') + (tab.listId ? tab.listId : '') + (view.length ? JSON.stringify(view) : '');
+  const part = screenContentPart(tab, screen, shown).replace(/[\r\n]+/g, ' ') + (tab.listId ? tab.listId : '') + (view.length ? JSON.stringify(view) : '');
   return part ? `${base}|${part}` : base;
 }
 

@@ -30,6 +30,7 @@
      { kind: 'garden-door' }                   the Garden's one page in the order
      { kind: 'garden', page }                  a picture behind the door; in no order
      { kind: 'plan-end', runId, day }          a page plans put after a day's last reading; in no order
+     { kind: 'plan-garden', page }             a picture of the Garden as a page a plan turns to; in no order
 
    It answers the same before and after the text files load, so a next page
    has its name on the first frame. It never touches the text.
@@ -54,7 +55,8 @@ import { chapterName } from './chapter-name.js';
  * @typedef {{ kind: 'garden-door' }} GardenDoorPlace
  * @typedef {{ kind: 'garden', page: number }} GardenPlace
  * @typedef {{ kind: 'plan-end', runId: string, day: number }} PlanEndPlace
- * @typedef {BiblePlace | LetterPlace | StudyPlace | GardenDoorPlace | GardenPlace | PlanEndPlace} Place
+ * @typedef {{ kind: 'plan-garden', page: number }} PlanGardenPlace
+ * @typedef {BiblePlace | LetterPlace | StudyPlace | GardenDoorPlace | GardenPlace | PlanEndPlace | PlanGardenPlace} Place
  *
  * The app's nav fields for a page (use-tabs.js Tab).
  * @typedef {{ screen: string, bookId: string | null, chapterNum: number | null, letterId: string | null,
@@ -69,7 +71,7 @@ import { chapterName } from './chapter-name.js';
 export const MATTHEW_STUDY = 'matthew-study';
 const MATTHEW = 'matthew';
 const ANSWERS = 'answers';
-const GARDEN_NAME = 'A Return to The Garden';
+export const GARDEN_NAME = 'A Return to The Garden';
 /** The Garden's page in the order; its pictures are behind it. @type {GardenDoorPlace} */
 export const GARDEN_DOOR = Object.freeze({ kind: 'garden-door' });
 /** A study's read key is this and its id (use-bible-studies.js studyReadKey). */
@@ -272,7 +274,7 @@ export function readRefOf(place) {
 export function placeKey(place) {
   if (!place) return null;
   if (place.kind === 'garden-door') return place.kind;
-  if (place.kind === 'garden') return 'garden:' + place.page;
+  if (place.kind === 'garden' || place.kind === 'plan-garden') return place.kind + ':' + place.page;
   if (place.kind === 'plan-end') return 'plan-end:' + place.runId + ':' + place.day;
   const r = readRefOf(place);
   return r ? r.bid + ':' + r.cid : null;
@@ -305,7 +307,7 @@ export function placeOfKey(key) {
   if (i < 1 || i === s.length - 1) return null;
   const bid = s.slice(0, i), cid = s.slice(i + 1);
   if (bid === 'plan-end') { const j = cid.lastIndexOf(':'); return j > 0 ? { kind: 'plan-end', runId: cid.slice(0, j), day: Number(cid.slice(j + 1)) } : null; }
-  if (bid === 'garden') return { kind: 'garden', page: Number(cid) };
+  if (bid === 'garden' || bid === 'plan-garden') return { kind: bid, page: Number(cid) };
   if (bid === MATTHEW) return { kind: 'study', studyId: MATTHEW_STUDY, chapterId: Number(cid) };
   if (BOOKS.has(bid)) return { kind: 'bible', bookId: bid, chapter: Number(cid) };
   if (bid.startsWith(STUDY_READ)) return { kind: 'study', studyId: bid.slice(STUDY_READ.length), chapterId: cid };
@@ -378,6 +380,7 @@ export function placeName(place) {
   const page = i < 0 ? null : built().pages[i];
   if (place.kind === 'bible') return { title: page ? page.title : '', sub: 'Chapter ' + place.chapter, collection: 'The Bible' };
   if (place.kind === 'garden-door') return { title: GARDEN_NAME, sub: '', collection: 'The Garden' };
+  if (place.kind === 'plan-garden') return { title: 'Page ' + place.page, sub: '', collection: GARDEN_NAME };
   if (place.kind === 'garden') return { title: GARDEN_NAME, sub: 'Page ' + place.page + ' of ' + GARDEN_TOTAL, collection: 'The Garden' };
   if (place.kind === 'letter') {
     const c = COL_BY_KEY.get(place.col);

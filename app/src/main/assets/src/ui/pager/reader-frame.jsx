@@ -25,7 +25,7 @@ import { pageEnds, pageArrows } from './page-ends.js';
 /** Is there a page to read on this tab? (The Garden is a viewer of its own.) @param {any} tab */
 export function readsHere(tab) {
   const { place } = readingOf(tab);
-  return !!place && place.kind !== 'garden' && (place.kind !== 'plan-end' || !!pageKind(place.kind));
+  return !!place && place.kind !== 'garden' && (!place.kind.startsWith('plan-') || !!pageKind(place.kind));
 }
 
 /** What draws a page: a registered kind draws itself, the rest are the app's routes. @param {Page} p @param {boolean} active @param {() => Record<string, () => any>} table */

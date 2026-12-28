@@ -27,6 +27,8 @@
     "app/src/main/assets/src/data/plan-builder.js",
     "app/src/main/assets/src/data/plan-catalog.js",
     "app/src/main/assets/src/data/plan-engine.js",
+    "app/src/main/assets/src/data/plan-lay.js",
+    "app/src/main/assets/src/data/plan-shelves.js",
     "app/src/main/assets/src/data/canon-books.js",
     "app/src/main/assets/src/data/translations.js",
     "app/src/main/assets/src/search/**/*",

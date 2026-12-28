@@ -47,6 +47,7 @@ import { bookTitle } from '../data/plan-catalog.js';
 import { setPlanHost, notePlanPage, planGoesOnWith, planStore } from '../utils/plan-mode.js';
 import { openPlanNav, planNavNow, planNavOpens } from '../utils/plan-nav.js';
 import { planOfLink } from '../utils/plan-link.js';
+import { setOfKind } from '../utils/plan-set.js';
 import { inListNow, tabNow, readingOf } from '../utils/reading-list.js';
 import { removeHistoryRow } from '../utils/history-undo.js';
 import { openHistoryEntry } from '../utils/open-history-entry.js';
@@ -425,7 +426,7 @@ export function buildScreenRoutes({
   if (!bgDraw) {
     const at = readingOf(tabNow()), inPlan = at.inList && at.list.id.startsWith('plan:');
     setPlanHost({
-      markRead, unmarkRead, isRead, openPlans: _openPlansAt, leave: _leaveList, search: searchDoor,
+      gardenTier: settings.gardenTier, markRead, unmarkRead, isRead, openPlans: _openPlansAt, leave: _leaveList, search: searchDoor,
       listen: (refs, label, runId) => {
         const items = planPortion(refs);
         return items.length > 0 && AudioPlayer.playPortion({ items, label, run: runId }) !== false;
@@ -824,10 +825,10 @@ export function buildScreenRoutes({
     return true;
   };
   if (!bgDraw) window.__openPlan = (/** @type {string} */ value) => {
-    const draft = planOfLink(value);
-    if (!draft) return false;
+    const of = planOfLink(value), set = of && setOfKind(of.kind, of.pace, new Date());
+    if (!set) return false;
     const plansAt = planNavNow();
-    _openPlansAt([{ v: 'begin' }], draft);   // that plan, ready to start; Back is where he was
+    _openPlansAt([{ v: 'change', id: 'new' }], { id: 'new', set, was: JSON.stringify(set), picks: [] });   // that plan, ready to start; Back is where he was
     setNavOrigin(_hereOrigin({ plansAt }));
     return true;
   };

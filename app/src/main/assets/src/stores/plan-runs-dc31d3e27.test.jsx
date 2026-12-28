@@ -46,9 +46,9 @@ describe('plan runs of 2026-11-16, opened by this build', () => {
     const v = ReadingPlanStore.getVersion();
     const r = render(<PlansScreen isRead={() => false} onBack={() => {}} />);
     expect(r.container.querySelectorAll('.pl-card').length).toBe(9);
-    expect(r.container.textContent).toMatch(/Reading now.*Three short books.*Paused.*Continue.*Start a new plan.*Ended.*Ruth in four days/);
+    expect(r.container.textContent).toMatch(/Active.*Three short books.*Inactive.*Start.*Finished.*Ruth in four days/);
     fireEvent.click(r.getByRole('button', { name: /^Three short books/ }));
-    expect(r.container.querySelector('.pl-name').textContent).toBe('Three short books');
+    expect(r.container.querySelector('h1').textContent).toBe('Three short books');
     expect(ReadingPlanStore.getVersion()).toBe(v);
   });
 });

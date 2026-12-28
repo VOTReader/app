@@ -107,20 +107,20 @@ describe('a link to a plan', () => {
     const { props } = makeRoutes(LETTER);
     expect(window.__openPlan('psalms:30')).toBe(true);
     expect(props.setNavOrigin.mock.calls.pop()[0]).toMatchObject({ screen: 'vot-letter', letterId: 'the-wide-path' });
-    expect(keptDraft().draft.kind).toBe('psalms');
+    expect([keptDraft().id, keptDraft().set.name, keptDraft().set.pace.mode]).toEqual(['new', 'Psalms', 'by']);
   });
   it('over a plan he is putting together: his own is kept with the way back', () => {
     tab.screen = 'reading-plans';
-    openPlanNav([{ v: 'home' }, { v: 'start' }, { v: 'choose' }]);
-    keepDraft({ draft: { kind: 'own' }, picks: [{ t: 'b', id: 'ruth', some: null }] });
+    openPlanNav([{ v: 'home' }, { v: 'add', id: 'new' }, { v: 'add', id: 'new', shelf: 'bible' }]);
+    keepDraft({ id: 'new', picks: [{ t: 'b', id: 'ruth', some: null }] });
     const { props } = makeRoutes({ screen: 'reading-plans' });
     window.__openPlan('psalms:30');
     const o = props.setNavOrigin.mock.calls.pop()[0];
     expect(o.screen).toBe('reading-plans');
-    expect(o.plansAt).toMatchObject({ stack: [{ v: 'home' }, { v: 'start' }, { v: 'choose' }], draft: { draft: { kind: 'own' }, picks: [{ id: 'ruth' }] } });
-    expect(planNavStack(), 'that plan, ready to start').toEqual([{ v: 'begin' }]);
+    expect(o.plansAt).toMatchObject({ stack: [{ v: 'home' }, { v: 'add', id: 'new' }, { v: 'add', id: 'new', shelf: 'bible' }], draft: { id: 'new', picks: [{ id: 'ruth' }] } });
+    expect(planNavStack(), 'that plan, ready to start').toEqual([{ v: 'change', id: 'new' }]);
   });
-  it('the start page stands alone: under it lay the plan he follows, a page he had not been on', () => {
+  it('its settings stand alone: under it lay the plan he follows, a page he had not been on', () => {
     makeRoutes(LETTER);
     window.__openPlan('psalms:30');
     expect(popPlanView()).toBe(false);

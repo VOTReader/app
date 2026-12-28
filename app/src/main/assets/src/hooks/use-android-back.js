@@ -141,7 +141,7 @@ export function useAndroidBack({
       // Not the reading pages alone: a study index opened from the Listening Library's Studies screen (item 4b,
       // 2026-09-24), a plan day's last page (ui/components/PlanMode.jsx), the two lists the Matthew study's Further
       // study opens (utils/study-links.js), a list of letters opened by name in Search, a journal entry.
-      if ((LETTER_SCREEN_SET.has(s) || s === "bible-ch" || s === "matthew-ch" || s === "journal-viewer" || s === "bible-study-index" || s === "studies-home" || s === "plan-end" || COL_BY_INDEX_SC.has(s)) && backActiveRef.current) {
+      if ((LETTER_SCREEN_SET.has(s) || s === "bible-ch" || s === "matthew-ch" || s === "journal-viewer" || s === "bible-study-index" || s === "studies-home" || s === "plan-end" || s === "plan-garden" || COL_BY_INDEX_SC.has(s)) && backActiveRef.current) {
         tapThroughBackRef.current();
         return "true";
       }

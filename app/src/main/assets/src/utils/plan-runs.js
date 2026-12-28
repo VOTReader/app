@@ -10,14 +10,15 @@
    The run store is bundle-b's ReadingPlanStore, read at call time.
    ═══════════════════════════════════════════════════════════════════════ */
 
-import { todayKey, dayNum, pauseRun, resumeRun, newRun, againPace, totalDays } from '../data/plan-engine.js';
-import { runName, migrateRp1, isMovedRp1 } from '../data/plan-catalog.js';
-import { planNow, settle, told, answered, lastRead } from './plan-now.js';
-import { oneADay } from './plan-pace.js';
-import { withNewLetters } from './plan-edit.js';
+import { todayKey, dayNum, dateOf, pauseRun, newRun, againPace, totalDays, nthReadingDay } from '../data/plan-engine.js';
+import { runName, migrateRp1, isMovedRp1, wholeCollections } from '../data/plan-catalog.js';
+import { planNow, settle, lastRead } from './plan-now.js';
+import { goOn } from './plan-acts.js';
+import { settingsOf, withSet, planOfSet } from './plan-set.js';
+import { withNewLetters, oneADay } from './plan-edit.js';
 import { supported as reminderSupported, syncPlanReminders, onReminderOpen } from './plan-reminder.js';
-import { openPlanNav, keptHere } from './plan-nav.js';
-import { showUndoToast } from './toast.js';
+import { openPlanNav } from './plan-nav.js';
+import { showUndoToast, hideToast } from './toast.js';
 import { useStoreVersion } from '../hooks/use-store-version.js';
 import { planHost, planStore, openReading } from './plan-mode.js';
 
@@ -64,81 +65,79 @@ export function usePlans() {
 /** The plan as the store has it: with what was read in it in another window, which no page of this one has drawn yet. @param {PlanRun} run */
 const held = (run) => planStore()?.get(run.id) || run;
 
-/** Save a plan's settings. What is checked off in it stays as the store has it. @param {PlanRun} run */
+/** Save a plan as the app has it: what is checked off in it stays as the store has it. @param {PlanRun} run */
 export function saveRun(run) { const s = planStore(), { ticks, own = run.own } = held(run); if (s) s.put({ ...run, ticks, ...(own ? { own } : {}) }); }
 
-/** The change he is at: `from` the plan before it, `left` when it was last saved, `of` what it changes, `page` the visit it is made on.
- *  @type {{ from: PlanRun, left: number, of: string, page: any, day: string } | null} */
-let _change = null;
-const byDate = (/** @type {PlanRun} */ r) => (r.pace && r.pace.mode === 'by' ? r.pace.date : '');
-
-/** Change what a plan has left. Read on into tomorrow's, today is done all the same, as the plan's page has it: what is left
- *  begins tomorrow. A slider saves every stop it passes, and a weekday is taken off and put back: each is made to the plan
- *  as it stood, and back where it was, that is the plan. @param {PlanRun} run @param {(as: PlanRun, at: Date) => PlanRun} to */
-export function changeRun(run, to) {
-  const at = new Date(), day = todayKey(at), page = keptHere(), now = held(run), was = _change;
-  let from = now, next = to(told(from, at), at);
-  const of = next.tracks !== now.tracks ? 'contents' : String(next.weekdays) !== String(now.weekdays) ? 'days' : 'pace';
-  if (was && was.from.id === now.id && was.left === now.updated && was.page === page && was.day === day && was.of === of) { from = was.from; next = to(told(from, at), at); }
-  if (next.tracks === from.tracks && String(next.weekdays) === String(from.weekdays) && byDate(next) === byDate(from) && totalDays(next) === totalDays(from)) next = { ...from, updated: at.getTime() };
-  saveRun(answered(next, at));
-  _change = { from, left: held(run).updated, of, page, day };
-}
-
-/** What one press did to a plan, said, with a way back: paused, continued, stopped, deleted. A plan still there keeps what was
- *  checked off meanwhile, and is newer than what another window kept of the press. @param {PlanRun} run as it was @param {string} did
- *  @param {string} [made] the plan the press made, which goes again */
-function sayDone(run, did, made) {
-  showUndoToast('vot-toast-plan', runName(run) + ' ' + did, () => {
-    const s = planStore(), at = s && s.get(run.id);
-    if (s && made) s.remove(made);
-    saveRun(at ? { ...run, updated: Date.now() } : run);
+/** Say what one press did, with a way back: the plan as it was, but for what was checked off since. @param {PlanRun} was @param {PlanRun | null} made the plan the press made
+ *  @param {string} did @param {string} [also] a plan it began, which goes again */
+function say(was, made, did, also) {
+  showUndoToast('vot-toast-plan', did, () => {
+    const s = planStore(), at = s && s.get(was.id);
+    if (!s) return;
+    if (also) s.remove(also);
+    const ticks = { ...(at || was).ticks }, before = was.ticks || {}, by = made && made.id === was.id ? made.ticks || {} : before;
+    for (const k of Object.keys(by)) if (!(k in before) && ticks[k] === by[k]) delete ticks[k];   // counted as read by the press
+    for (const k of Object.keys(before)) if (!(k in by)) ticks[k] = before[k];   // or asked for again
+    s.put(at ? { ...was, ticks, ...(at.own ? { own: at.own } : {}), updated: Date.now() } : { ...was, ticks });
   }, { durationMs: 8000 });
 }
 
+/** One press on a plan: `to` gives the plan after it, from the plan as the store has it, and `did` says it in a word (none: it says itself). False when it
+ *  changes nothing. @param {PlanRun} run @param {(as: PlanRun, now: Date) => PlanRun | null} to @param {string} [did] */
+export function act(run, to, did = '') {
+  const s = planStore(), was = held(run), next = to(was, new Date());
+  if (!s || !next || next === was) return false;
+  s.put({ ...next, updated: Date.now() });
+  if (did) say(was, next, did); else hideToast('vot-toast-plan');   // its Undo would take this back too
+  return true;
+}
+
 /** Pause a plan. @param {PlanRun} run */
-export function pausePlan(run) { saveRun(pauseRun(run, new Date())); sayDone(run, 'paused'); }
+export const pausePlan = (run) => act(run, pauseRun, 'Paused');
 
-/** Go on with a paused plan. @param {PlanRun} run */
-export function continuePlan(run) { saveRun(goOn(run, new Date())); sayDone(run, 'continued'); }
+/** Start a plan that waits: it goes on where it was. @param {PlanRun} run */
+export const startPlan = (run) => act(run, goOn, 'Started');
 
-/** Stop a plan: it has ended, with what was read in it. @param {PlanRun} run */
-export function stopPlan(run) { saveRun(stopped(run, new Date())); sayDone(run, 'stopped'); }
+/** Save what was changed in a plan. @param {PlanRun} run @param {import('./plan-set.js').PlanSet} set */
+export const saveSet = (run, set) => act(run, (as, now) => withSet(as, set, now), 'Saved');
 
-/** Start a plan again from day 1. The round it was in ends there and stays, with what was read in it. @param {PlanRun} run @returns {PlanRun} the new round */
+/** A new plan, begun or kept for later. @param {import('./plan-set.js').PlanSet} set @param {boolean} [later] @returns {PlanRun | null} */
+export function addPlan(set, later = false) {
+  const s = planStore(), run = planOfSet(set, new Date(), later);
+  if (!s || !run) return null;
+  s.put(run);
+  return run;
+}
+
+/** Read a plan again from its start. A finished one stays, with what was read in it; one that was not is this plan now. @param {PlanRun} run @returns {PlanRun} the new round */
 export function startOver(run) {
-  const now = new Date(), next = startAgain(run, now);
-  if (run.status === 'running' || run.status === 'paused') saveRun(stopped(run, now));
-  saveRun(next);
-  sayDone(run, 'started again', next.id);
+  const s = planStore(), was = held(run), next = startAgain(was, new Date());
+  if (was.status !== 'finished') s.remove(was.id);
+  s.put(next);
+  if (was.status === 'finished') showUndoToast('vot-toast-plan', 'Started over', () => planStore().remove(next.id), { durationMs: 8000 });
+  else say(was, null, 'Started over', next.id);
   return next;
 }
 
-/** Delete a plan; what was read in it stays read in the app. @param {PlanRun} run */
-export function deleteRun(run) {
-  const s = planStore();
-  if (!s) return;
-  s.remove(run.id);
-  sayDone(run, 'deleted');
-}
-
-/** A plan stopped: it stays, with what was read, among the ended ones. @param {PlanRun} run @param {Date} now */
+/** A plan stopped, as an app before 12-28 left it: among the inactive ones, with what was read. No button does it any more; the tests make
+ *  with it the plans a reader may still have. @param {PlanRun} run @param {Date} now */
 export const stopped = (run, now) => ({ ...run, status: /** @type {'stopped'} */ ('stopped'), updated: now.getTime(), stopped: todayKey(now) });
 
-/**
- * Go on with a plan that waits: a paused one resumes; a stopped one goes on where it stopped, its days away a pause, so
- * none of them was missed. @param {PlanRun} run @param {Date} now @returns {PlanRun}
- */
-export function goOn(run, now) {
-  if (run.status !== 'stopped') return resumeRun(run, now);
-  const { stopped: on, ...rest } = run;
-  // Stopped while paused: the pause began first, so it runs from there.
-  const from = rest.paused && (!on || rest.paused <= on) ? rest.paused : (on || todayKey(now));
-  return resumeRun(/** @type {PlanRun} */ ({ ...rest, status: 'paused', paused: from }), now);
+/** Delete a plan; what was read in it stays read in the app. @param {PlanRun} run */
+export function deleteRun(run) {
+  const s = planStore(), was = held(run);
+  if (!s) return;
+  s.remove(run.id);
+  say(was, null, 'Deleted');
 }
 
-/** The same plan from day 1, as a new one: its readings, pace, days and choices. @param {PlanRun} run @param {Date} now */
+/** The same plan from its start, as a new one: its readings, its days and its choices. @param {PlanRun} run @param {Date} now */
 export function startAgain(run, now) {
+  if (run.aimed) {
+    const set = settingsOf(run, now), by = set.pace.mode === 'by' ? dateOf(nthReadingDay({ ...run, paused: undefined, pauses: [], dates: {} }, /** @type {number} */ (dayNum(todayKey(now))), totalDays(run) - 1)) : '';
+    const next = /** @type {PlanRun} */ (planOfSet({ ...set, parts: set.parts.map((p) => ({ ...p, at: 0 })), pace: { ...set.pace, date: by }, breaks: [] }, now, false, run));
+    return { ...next, plan: run.plan, whole: wholeCollections(run) };
+  }
   const pace = oneADay(run.tracks.flatMap((t) => t.items), /** @type {any} */ (againPace(run)));
   const next = newRun({ plan: run.plan, name: runName(run), tracks: run.tracks, share: run.share, pace, weekdays: run.weekdays }, now);
   if (run.whole) next.whole = run.whole;

@@ -556,17 +556,17 @@ async function runTheme(theme) {
     await tap('^done$'); await esc(2);
   });
 
-  // a reading plan: what to read, how, the plan's page, what counts, every day, how much a day, reading in it; the list, Delete
+  // a reading plan: a new one's shelves, a shelf, its settings and their pages; the list; its page, its menu, every day and one of them; paused; reading in it
   await step('plan', async () => {
-    await tab('Yours'); await tap('^reading plans'); await sleep(900); await top(); await stop('plan-start');
-    await tap('^the bible'); await sleep(900); await top(); await stop('plan-begin'); await scrollTo('end'); await stop('plan-begin-2');
-    await tap('^start$'); await sleep(1200); await top(); await stop('plan-page'); await scrollTo('end'); await stop('plan-page-2');
-    await tap('^what counts'); await sleep(900); await stop('plan-counts'); await tap('^done$');
-    await tap('^all 365 days'); await sleep(900); await top(); await stop('plan-days'); await esc();
-    await tap('^how much a day'); await sleep(900); await top(); await stop('plan-change'); await esc();
-    await tap('^pause this plan'); await sleep(900); await top(); await stop('plan-paused');
-    await tap('^delete this plan'); await sleep(900); await stop('plan-delete'); await tap('^cancel$'); await esc(); await sleep(600); await stop('plan-list');
-    await must(click('.pl-card > .ui-row-main'), 'the plan in the list'); await sleep(900); await tap('^continue genesis'); await sleep(1800); await stop('plan-mode');
+    await tab('Yours'); await tap('^reading plans'); await sleep(900); await top(); await tap('^new$'); await stop('plan-new');
+    await must(click('button[aria-label^="Open The Bible"]'), 'the books'); await must(click('.pl-pick-main', '^ruth'), 'Ruth'); await must(click('.pl-pick-main', '^genesis'), 'Genesis'); await stop('plan-shelf');
+    await must(click('.pl-foot .ui-btn'), 'Add'); await sleep(600); await top(); await stop('plan-change'); await scrollTo('end'); await stop('plan-change-2'); await top();
+    for (const [row, name] of [['^what to read', 'plan-what'], ['^where you are', 'plan-place'], ['^pace', 'plan-pace'], ['^week', 'plan-week'], ['^breaks', 'plan-breaks']]) { await must(click('.pl-set', row), row); await sleep(500); await top(); await stop(name); await esc(); }
+    await tap('^start$', '.pl-foot'); await sleep(1200); await top(); await stop('plan-list'); await must(click('.pl-card-open'), 'the plan in the list'); await top(); await stop('plan-page'); await scrollTo('end'); await stop('plan-page-2'); await top();
+    await must(click('.bar-menu'), 'the menu'); await stop('plan-menu'); await esc();
+    await tap('^all days'); await sleep(900); await top(); await stop('plan-days'); await must(click('.pl-cell:not([disabled])', null, 1), 'a date'); await stop('plan-date'); await esc(2);
+    await tap('^pause$'); await sleep(900); await stop('plan-paused'); await tap('^start$'); await sleep(900);
+    await must(click('.pl-read-open'), 'its first reading'); await sleep(1200); await stop('plan-mode');
   });
 
   // songs: the first page, a list, its menu and its size, finding, Download; a song's page (the player) and its lyrics

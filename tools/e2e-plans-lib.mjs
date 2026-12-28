@@ -83,7 +83,8 @@ export async function openReader(o = {}) {
       if (wav) {
         await page.setRequestInterception(true);
         page.on('request', (/** @type {any} */ req) => {
-          if (!/\.mp3(\?|$)/.test(req.url())) { req.continue().catch(() => {}); return; }
+          // Where the internet is shut out (a cloud machine) the app's look for it is answered too, or nothing plays "offline".
+          if (!/\.mp3(\?|$)/.test(req.url())) { (req.url().startsWith('http') && !req.url().startsWith(url.replace(/([^/])\/[^/].*$/, '$1')) ? req.respond({ status: 200, headers: { 'Access-Control-Allow-Origin': '*' }, body: '' }) : req.continue()).catch(() => {}); return; }
           const m = /bytes=(\d+)-(\d*)/.exec(req.headers().range || ''), a = m ? Number(m[1]) : 0, z = m && m[2] ? Number(m[2]) : wav.length - 1;
           req.respond({ status: m ? 206 : 200, headers: { 'Content-Type': 'audio/wav', 'Accept-Ranges': 'bytes', ...(m ? { 'Content-Range': `bytes ${a}-${z}/${wav.length}` } : {}) }, body: wav.subarray(a, z + 1) }).catch(() => {});
         });
@@ -148,16 +149,6 @@ export async function openReader(o = {}) {
       });
       await sleep(Math.max(stay, least));
     },
-    /** The amount a day, dragged there: a finger on the slider, then a step at a time until its words fit. @param {RegExp} words what its value reads */
-    async amount(words) {
-      const read = () => d.page.evaluate(() => { const r = /** @type {any} */ ([...document.querySelectorAll('.pl-range')].find((x) => x.getClientRects().length)); if (!r) return null; r.scrollIntoView({ block: 'center' }); r.focus(); return { n: Number(r.value), min: Number(r.min), max: Number(r.max), says: r.getAttribute('aria-valuetext') || '' }; });
-      let at = await read(); if (!at) throw new Error('no amount to set');
-      for (const key of ['ArrowLeft', 'ArrowRight']) {
-        for (; !words.test(at.says) && at.n !== (key === 'ArrowLeft' ? at.min : at.max); at = await read()) { await d.page.keyboard.press(key); await sleep(60); }
-      }
-      if (!words.test(at.says)) throw new Error('no amount reads ' + words);
-      await sleep(300); return at.says;
-    },
     /** @param {number} y */
     scrollTo: async (y) => { await d.page.evaluate((/** @type {number} */ y2) => { const c = document.querySelector('.pager-page.is-active .screen-scroll') || document.querySelector('.screen-scroll'); if (c) c.scrollTop = y2; }, y); await sleep(350); },
     /** The phone's Back. */
@@ -171,10 +162,10 @@ export async function openReader(o = {}) {
       for (let i = 0; i < 8 && !(await d.has(name, '.tabbar-tab')); i++) await d.back();
       await d.tap(name, '.tabbar-tab');
     },
-    /** Reading plans, by its door in the Yours tab: the list, or the start page while there is no plan. */
+    /** Reading plans, by its door in the Yours tab. */
     async plans() { await d.root('Yours'); await d.tap('Reading plans'); await d.page.waitForSelector('.plans-screen'); await sleep(250); },
     /** A plan's own page, by its card in the list: the one whose name begins so, else the first. @param {string} [name] */
-    async plan(name = '') { await d.plans(); await d.tap(name, '.pl-card > .ui-row-main'); await sleep(250); },
+    async plan(name = '') { await d.plans(); await d.tap(name, '.pl-card-open'); await sleep(250); },
     /** @param {string} name */
     async shot(name) { if (!out) return ''; const f = join(out, name + '.png'); await d.page.screenshot({ path: f }); return f; },
     async close() { await browser.close().catch(() => {}); server.close(); try { rmSync(profile, { recursive: true, force: true }); } catch (_e) { /* Windows still holds a file */ } },

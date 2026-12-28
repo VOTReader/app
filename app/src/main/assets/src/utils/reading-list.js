@@ -5,7 +5,7 @@
    autoscroll, the audio moving on. The answer is the reading order (utils/reading-order.js) unless the tab is reading
    in a list of its own: a plan day, for one. The turning engine does not know what a plan is.
 
-   A LIST  { id, next(place), prev(place), position?(place), nameOf?(place), onEnd?(place), Bar? }
+   A LIST  { id, next(place), prev(place), position?(place), nameOf?(place), onNext?(place), onEnd?(place), Bar? }
      id        its name in the tab, 'plan:<runId>:<day>'. The tab keeps only this text, so after a restart the list is asked
                for again: registerReadingList('plan', (id) => list | null). Null: it is gone, and the page reads on in order.
                Undefined: what it is made from is still loading (a slow start), so the tab keeps its name.
@@ -13,6 +13,7 @@
                Asked for neighbours and while a finger drags: keep them quick and without effects.
      position  { at, of } for the bar.
      nameOf    { title, label? } what an end card calls one of its pages; without it, the reading order's words.
+     onNext    Next was pressed at a page's foot, before the page turns.
      onEnd     once per visit, when the reader has come to the end of a page or turns forward from there (ui/pager/use-page-end.js).
      Bar       a component. While the tab reads in the list it stands where the reader's top bar stands, at its height, and
                does not move while the pages turn: { list (its id), place, home (where a side trip goes back to), at, of,
@@ -36,7 +37,7 @@ import { nextPlace, prevPlace, placeKey, placeOfKey, placeOfNav, navOfPlace, MAT
  * @typedef {{ place: Place, list?: string | null }} Step  a page, and the list it is read in (left out: the same list)
  * @typedef {{ id: string, next: (place: Place) => Place | Step | null, prev: (place: Place) => Place | Step | null,
  *   position?: (place: Place) => { at: number, of: number } | null, nameOf?: (place: Place) => { title: string, label?: string } | null,
- *   onEnd?: (place: Place) => void, Bar?: any }} ReadingList
+ *   onNext?: (place: Place) => void, onEnd?: (place: Place) => void, Bar?: any }} ReadingList
  * @typedef {{ place: Place, list: string | null }} Page  one page as it is read: the same chapter in a plan and out of one are two
  * @typedef {'next' | 'prev'} Way
  */

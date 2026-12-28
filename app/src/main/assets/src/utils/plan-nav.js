@@ -9,8 +9,7 @@
    list of plans. This file holds the pages of the tab on screen and writes
    every change to it.
 
-   The bottom page is 'home': the list as soon as there is a plan, running,
-   paused or ended, and the start page while there is none (Corbin 12-27: the
+   The bottom page is 'home', the list of plans, always (Corbin 12-27: the
    door led to three different pages, by how many plans were running). An entry
    from outside (Yours, the More menu, Search) starts there, unless a caller
    set the stack on purpose (openPlanNav: Home's plan row, a reading's Open the
@@ -28,10 +27,13 @@ import { readingHost, tabNow } from './reading-list.js';
 import { FRESH, leadsBackTo } from './tab-view.js';
 
 /**
- * @typedef {{ v: 'home' } | { v: 'list' } | { v: 'start' } | { v: 'choose' } | { v: 'begin' } | { v: 'plan', id: string } | { v: 'days', id: string } | { v: 'change', id: string } | { v: 'contents', id: string }} PlanView
- *   start: what to read; choose: the reader's own picks; begin: where it begins, what counts, how much a day, and Start;
- *   days: every day of a plan; change: how much a day; contents: what a running plan reads
+ * @typedef {{ v: 'home' | 'list' } | { v: 'plan' | 'days', id: string } | { v: 'change' | 'what' | 'place' | 'pace' | 'week' | 'breaks', id: string }
+ *   | { v: 'add', id: string, shelf?: string, work?: string }} PlanView
+ *   days: every day of a plan; change: its settings, and under it what it reads, where the reader is, the pace, the week and the breaks; add: what
+ *   there is to read, a shelf of it, a work's pages. The settings of a plan not started yet are of the id 'new'
  */
+/** The pages a build before 12-28 left in a tab, as they are now. @type {Record<string, (x: any) => any>} */
+const OLD_PAGES = { start: () => ({ v: 'add', id: 'new' }), choose: () => ({ v: 'add', id: 'new' }), begin: () => ({ v: 'add', id: 'new' }), contents: (x) => ({ v: 'what', id: x.id }) };
 
 /** @type {PlanView[]} */
 let _stack = [{ v: 'home' }];
@@ -65,16 +67,19 @@ function _save() {
 /** Once the finger rests: a scroll is many small changes. */
 const _saveSoon = () => { if (_soon) clearTimeout(_soon); _soon = setTimeout(_save, 300); };
 
-const PAGES = new Set(['home', 'list', 'start', 'choose', 'begin', 'plan', 'days', 'change', 'contents']);
+const PAGES = new Set(['home', 'list', 'plan', 'days', 'change', 'what', 'place', 'pace', 'week', 'breaks', 'add']);
 /** The pages a tab has kept, or null: what it holds may be another build's. @param {any} tab @returns {{ stack: PlanView[], kept: Kept[], draft: any, visit: number } | null} */
 function _of(tab) {
   const at = tab && tab.plansAt;
-  if (!at || !Array.isArray(at.stack) || !at.stack.length || !at.stack.every((/** @type {any} */ x) => x && PAGES.has(x.v))) return null;
+  if (!at || !Array.isArray(at.stack) || !at.stack.length) return null;
+  const stack = at.stack.map((/** @type {any} */ x) => (x && OLD_PAGES[x.v] ? OLD_PAGES[x.v](x) : x))
+    .filter((/** @type {any} */ x, /** @type {number} */ i, /** @type {any[]} */ all) => !i || JSON.stringify(x) !== JSON.stringify(all[i - 1]));   // two old pages, one page now
+  if (!stack.every((/** @type {any} */ x) => x && PAGES.has(x.v))) return null;
   const kept = (Array.isArray(at.kept) ? at.kept : []).map((/** @type {any} */ k) => ({ key: String((k && k.key) || ''), top: Number(k && k.top) || 0, open: { ...(k && k.open) } }));
-  return { stack: at.stack.slice(), kept, draft: at.draft || null, visit: Number(at.visit) || 0 };
+  return { stack, kept, draft: at.draft || null, visit: Number(at.visit) || 0 };
 }
-/** The page a view stands for: the bottom one is the list, or the start page while there is no plan. @param {any} view @param {any[]} plans every one there is @returns {any} */
-export const planPageOf = (view, plans) => (view.v !== 'home' ? view : { v: plans.length ? 'list' : 'start' });
+/** The page a view stands for: the bottom one is the list. @param {any} view @returns {any} */
+export const planPageOf = (view) => (view.v === 'home' ? { v: 'list' } : view);
 /** Has the reader left Reading plans for good: does no Back of this tab lead there any more? Opened from a screen a visit
  *  starts from it begins at the bottom, whatever led there before. @param {any} tab */
 export function plansLeft(tab) {
@@ -85,8 +90,8 @@ export function plansLeft(tab) {
 /** The pages, bottom first. @returns {PlanView[]} */
 export const planNavStack = () => _stack;
 
-/** Open Reading plans at these pages, here or on its next mount; with a plan to be started, a link's (utils/plan-link.js), that one is chosen. @param {PlanView[]} views @param {any} [draft] */
-export function openPlanNav(views, draft = null) { _tab = _idOf(tabNow()); _draft = draft && { draft }; _visit++; _set(views.length ? views.slice() : [{ v: 'home' }]); }
+/** Open Reading plans at these pages, here or on its next mount; with settings to be saved, a link's plan's (utils/plan-link.js), those are on the page. @param {PlanView[]} views @param {any} [draft] */
+export function openPlanNav(views, draft = null) { _tab = _idOf(tabNow()); _draft = draft; _visit++; _set(views.length ? views.slice() : [{ v: 'home' }]); }
 /** The tab's pages as they are now, or null: a plan a link brings comes over them, and Back puts them back (putPlanNav). */
 export function planNavNow() {
   const t = tabNow();
@@ -139,6 +144,12 @@ export function useKept(name, first) {
 }
 /** @param {PlanView} view */
 export function pushPlanView(view) { _set([..._stack, view], _stack.length); }
+/** Go to these pages; the ones from the bottom that stay keep their places. @param {PlanView[]} views */
+export function goPlanViews(views) {
+  let same = 0;
+  while (same < views.length && same < _stack.length && JSON.stringify(views[same]) === JSON.stringify(_stack[same])) same++;
+  _set(views, same);
+}
 /** Replace everything (a plan just started: Back from its page leaves Reading plans). @param {PlanView[]} views */
 export function resetPlanViews(views) { _set(views); }
 /** Back one page, or `n` that are one page by now; false when nothing is under them (the screen's own Back then leaves Reading plans). */

@@ -26,10 +26,11 @@ import { whole, ListGroup, ListRow } from './UiParts.jsx';
 import { ActionSheet } from './SelectField.jsx';
 import { DayReadings, Ornament } from './PlanParts.jsx';
 import { DayStrip } from './DayStrip.jsx';
+import './PlanGarden.jsx';
 import { MoreMenuBtn } from './MoreMenu.jsx';
 import { useChapterBookmark } from './ChapterBookmarkBtn.jsx';
 import { planNow, dayOf, finishedFacts, planDaysView } from '../../utils/plan-now.js';
-import { planHost, planStore, planOnScreen, planOfList, planListId, planDayList, toggleCheck, checkByHand, openReading, canListenInPlan, listenInPlan } from '../../utils/plan-mode.js';
+import { planHost, planStore, planOnScreen, planOfList, planListId, planDayList, toggleCheck, checkByHand, openReading, canListenInPlan, listenInPlan, readingAt } from '../../utils/plan-mode.js';
 import { useNow, usePlanVersion, usePlanLine, saveRun } from '../../utils/plan-runs.js';
 import { usePageMenu } from '../../utils/page-menu.js';
 import { startListenFrom } from '../../utils/listen-from.js';
@@ -92,7 +93,7 @@ export function PlanBar({ list: id, place, home = null, sideTrip = false, onRetu
     host && host.search ? { key: 'plan-search', label: 'Search', icon: 'search', onSelect: () => { const h = planHost(); if (h && h.search) h.search(); } } : null,
   ].filter(Boolean)), [drawn, place && placeKey(place), mark && mark.isBookmarked, audible, !!(host && host.search)]));   // eslint-disable-line react-hooks/exhaustive-deps -- the page and what it offers, by content
   if (!run || !parts) return null;
-  const here = placeKey(place), homeName = sideTrip && home ? placeName(home).title : '';
+  const here = readingAt(place), homeName = sideTrip && home ? placeName(home).title : '';
   const left = parts.readings.filter((r) => !r.done), words = itemsWords(dayItems(run, day).filter((it) => left.some((r) => r.k === it.k)));
   return (
     <>
@@ -157,7 +158,7 @@ export function PlanDayPage({ place, active }) {
         </>) : (<>
           {other && other.read ? <ListGroup label="Also today"><ListRow noLead title={whole(other.title)} meta={other.sub} onClick={other.read} /></ListGroup> : null}
           <button type="button" className="ui-btn is-primary is-wide" onClick={leavePlan}>Done</button>
-          {last ? <button type="button" className="ui-link pm-under" onClick={() => { if (host) host.openPlans([{ v: 'home' }, { v: 'start' }]); }}>Start another plan</button>
+          {last ? <button type="button" className="ui-link pm-under" onClick={() => { if (host) host.openPlans([{ v: 'home' }, { v: 'add', id: 'new' }]); }}>Start another plan</button>
             : v.state !== 'finished' && next ? <button type="button" className="ui-link pm-under" onClick={() => goOn(run, place.day, next.day)}>Keep reading</button> : null}
         </>)}
       </div>

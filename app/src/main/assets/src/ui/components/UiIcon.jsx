@@ -85,6 +85,10 @@ export const UI_ICONS = {
   quote: [["path",{"d":"M6 17c2-1 3-3 3-6H6V7h5v5c0 3-1.5 5-4 6zM14 17c2-1 3-3 3-6h-3V7h5v5c0 3-1.5 5-4 6z"}]],
   like: [["path",{"d":"M7 11v9H4v-9zM7 11l4-7c1.5 0 2.5 1 2.5 2.5V10h5a2 2 0 012 2.3l-1 6a2 2 0 01-2 1.7H7"}]],
   nope: [["path",{"d":"M7 13V4H4v9zM7 13l4 7c1.5 0 2.5-1 2.5-2.5V14h5a2 2 0 002-2.3l-1-6a2 2 0 00-2-1.7H7"}]],
+  // a plan's settings (ui/screens/PlanChange.jsx) and its ways to catch up
+  spot: [["path",{"d":"M12 21c4-5 6-8 6-11a6 6 0 10-12 0c0 3 2 6 6 11zM12 12a2 2 0 100-4 2 2 0 000 4z"}]],
+  pace: [["path",{"d":"M4 18a8 8 0 1116 0M12 18l4-6"}]],
+  spread: [["path",{"d":"M4 8h16M4 12h11M4 16h7"}]],
   phone: [["rect",{"x":"7","y":"3","width":"10","height":"18","rx":"2.5"}],["path",{"d":"M11 17.5h2"}]],
 };
 

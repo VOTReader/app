@@ -22,7 +22,8 @@ import { BIBLE_BOOKS } from './canon-books.js';
 import { BIBLE_CHAPTER_WORDS } from './plan-bible-words.js';
 import { READING_WORDS } from './reading-words.js';
 import { COL_BY_KEY, OWN_LETTER_COLS, READING_CHAIN } from './scripture-resolution.js';
-import { readingOrder, readingSections, placeKey, placeName, MATTHEW_STUDY } from '../utils/reading-order.js';
+import { readingOrder, readingSections, placeKey, placeName, MATTHEW_STUDY, GARDEN_NAME, studyUnit } from '../utils/reading-order.js';
+import { GARDEN_TOTAL } from '../utils/garden.js';
 import { psalmName } from '../utils/chapter-name.js';
 import { newRun, runStatus, todayKey, startFrom } from './plan-engine.js';
 
@@ -90,6 +91,11 @@ export function studyItems(id) {
   return sectionItems(id, READING_WORDS.studies[id] || []);
 }
 
+/** A picture of the Garden holds a few lines: half a minute. */
+const GARDEN_WORDS = 100;
+/** The Garden's pages, a picture each. @returns {PlanItem[]} */
+export const gardenItems = () => Array.from({ length: GARDEN_TOTAL }, (_, i) => ({ k: 'garden:' + (i + 1), w: GARDEN_WORDS, t: 'Page ' + (i + 1), s: GARDEN_NAME }));
+
 /** The fourteen collections of the Volumes, in the site's order. */
 export const LETTER_CHAIN = READING_CHAIN;
 /** The studies a plan can read, in the reading order's order: [id, name]. @returns {{ id: string, name: string }[]} */
@@ -139,12 +145,14 @@ const OLD_PLANS = {
 /** The collections of short pieces the app calls entries, by read key (SrchGroup.jsx says the same). */
 const ENTRIES = new Set(['wtlb-one', 'wtlb-two', 'the-blessed']);
 
-/** What to call some titled pages together: letters, entries (Words To Live By), topics (Answers) or readings. @param {PlanItem[]} items */
+/** What to call some titled pages together: letters, entries (Words To Live By), topics (Answers), pages (the Garden) or readings. @param {PlanItem[]} items */
 export function nounOf(items) {
   const bids = new Set(items.map((it) => it.k.slice(0, it.k.lastIndexOf(':'))));
-  if (bids.has('answers') && bids.size === 1) return 'topic';
+  if (bids.size === 1 && (bids.has('answers') || bids.has('garden'))) return bids.has('garden') ? 'page' : 'topic';
   if (bids.size && [...bids].every((b) => ENTRIES.has(b))) return 'entry';
-  return [...bids].some((b) => b === 'answers' || b === 'matthew' || b.startsWith('bible-study-')) ? 'reading' : 'letter';
+  const parts = new Set([...bids].map((b) => (b === 'matthew' ? 'chapter' : b.startsWith('bible-study-') ? studyUnit(b.slice(12)) : '')));
+  if (parts.size === 1 && !parts.has('')) return [...parts][0];
+  return [...bids].some((b) => b === 'answers' || b === 'garden' || b === 'matthew' || b.startsWith('bible-study-')) ? 'reading' : 'letter';
 }
 
 /** A run's name: its own, else its plan's. One given before 12-27 said "Psalms 23", and letters of entries. @param {any} run */

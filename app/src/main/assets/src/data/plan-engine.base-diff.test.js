@@ -6,7 +6,7 @@
 import { describe, it, expect } from 'vitest';
 import { dayNum, dateOf, todayKey, dayItems, newRun, tickItem, streak, monthCells, runStatus, isReadingDay, hasEmptyDays, totalDays, creditRead, catchUp, spreadOut, changePace, changeWeekdays, startToday, pauseRun, resumeRun } from './plan-engine.js';
 import { planNow } from '../utils/plan-now.js';
-import { goOn } from '../utils/plan-runs.js';
+import { goOn } from '../utils/plan-acts.js';
 import * as base from './__fixtures__/plan-engine-03d0ea090.js';
 
 const at = (s, h = 9) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d, h); };

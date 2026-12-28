@@ -1,181 +1,190 @@
 // @ts-nocheck
-/* A plan's own page (Corbin, 2026-12-27: "it's hard for me to tell [...] how to pause one, how to start one, how to change one"):
-   everything there is to do with a plan stands on it in words, for a plan being read as for one that has ended. */
+/* A plan's own page and its calendar (Corbin's layout of 12-28), over the real store. */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import * as ReactDOM from 'react-dom';
 import { render, screen, cleanup, act, fireEvent, within } from '@testing-library/react';
 import { ScreenLayout as RealScreenLayout } from '../components/ScreenLayout.jsx';
-import { asRead } from '../components/PlanParts.jsx';
 import { ReadingPlanStore } from '../../stores/reading-plan-store.js';
-import { _resetPlanNavForTests } from '../../utils/plan-nav.js';
+import { _resetPlanNavForTests, openPlanNav } from '../../utils/plan-nav.js';
+import { setReadingHost } from '../../utils/reading-list.js';
 import { _resetToasts } from '../../utils/toast.js';
-import { dayItems, pauseRun, tickItem, todayKey, totalDays } from '../../data/plan-engine.js';
+import { dayItems, pauseRun, tickItem, todayKey, runStatus } from '../../data/plan-engine.js';
 import { startPlan } from '../../data/plan-catalog.js';
-import { stopped } from '../../utils/plan-runs.js';
-import { unmeteredNow } from '../../utils/auto-download.js';
+import { newSet, planOfSet } from '../../utils/plan-set.js';
+import { asRead } from '../components/PlanParts.jsx';
 import { PlansScreen } from './PlansScreen.jsx';
 
-const NOW = new Date(2026, 11, 27, 9, 30), at = (n) => new Date(2026, 11, 27 + n, 9, 30);
-const read = (run, days, from) => { for (let d = 0; d < days; d++) for (const it of dayItems(run, d)) run = tickItem(run, it.k, todayKey(at(from + d)), at(from + d).getTime()); return run; };
-let n = 0;
-const plan = (kind, from = 0, over = {}) => ({ ...startPlan(kind, at(from), over), id: 'pp' + (++n), created: at(from).getTime() });
+const NOW = new Date(2026, 11, 27, 9, 30), at = (n) => new Date(2026, 11, 27 + n, 9, 30);   // a Sunday
+const readDay = (run, d, n) => { for (const it of dayItems(run, d)) run = tickItem(run, it.k, todayKey(at(n)), at(n).getTime()); return run; };
+const old = (id, kind, n = 0) => ({ ...startPlan(kind, at(n)), id, created: at(n).getTime() });
+/** Ruth's four chapters and Jude to 3 John side by side, one of each a day. */
+const mixed = (n = 0, over = {}) => ({ ...planOfSet({ ...newSet(), name: 'Two at once', parts: [{ name: 'Ruth', picks: [{ t: 'b', id: 'ruth', some: null }], n: 1, at: null }, { name: 'John', picks: [{ t: 'b', id: 'john', some: null }], n: 2, at: null }], ...over }, at(n)), id: 'two' });
 const settle = () => act(async () => { await new Promise((r) => setTimeout(r, 30)); });
-const button = (name) => screen.getByRole('button', { name }), none = (name) => screen.queryByRole('button', { name }) === null;
+const button = (name) => screen.getByRole('button', { name });
+const none = (name) => screen.queryByRole('button', { name }) === null;
 const press = async (el) => { fireEvent.click(el); await settle(); };
-const text = (el) => el.textContent.replaceAll('\u00a0', ' ');
+const text = (sel) => [...document.querySelectorAll(sel)].map((x) => x.textContent.replaceAll('\u00a0', ' '));
+const heads = () => text('h2').filter(Boolean);
+const saved = (id = 'two') => ReadingPlanStore.get(id);
 const undo = () => press(document.querySelector('.vot-undo-btn'));
-const line = () => text(document.querySelector('.pl-line')), title = () => screen.getByRole('heading', { level: 1 }).textContent;
-const open = async (run) => { ReadingPlanStore.replaceAll([run]); render(<PlansScreen isRead={() => false} onBack={() => {}} />); await settle(); await press(document.querySelector('.pl-card .ui-row-main')); };
-const kept = (run) => ReadingPlanStore.get(run.id);
+const open = async (run) => {
+  const tab = { id: 't', screen: 'reading-plans', plansAt: null };
+  setReadingHost({ tab: () => tab, patch: (p) => { Object.assign(tab, typeof p === 'function' ? p(tab) : p); } });
+  ReadingPlanStore.replaceAll([run]); openPlanNav([{ v: 'home' }, { v: 'plan', id: run.id }]); render(<PlansScreen isRead={() => false} onBack={() => {}} />); await settle();
+};
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'], now: NOW });
-  globalThis.ReactDOM = ReactDOM;
   globalThis.__scrollEl = null;
   globalThis.ScreenLayout = (p) => <RealScreenLayout hideTabsBtn {...p} />;
   ReadingPlanStore._resetForTests({ forceLoaded: true });
   globalThis.ReadingPlanStore = ReadingPlanStore;
   _resetPlanNavForTests();
 });
-afterEach(() => { cleanup(); _resetToasts(); vi.useRealTimers(); for (const k of ['ScreenLayout', '__scrollEl', 'ReadingPlanStore']) delete globalThis[k]; });
+afterEach(() => { cleanup(); setReadingHost(null); _resetToasts(); vi.useRealTimers(); for (const k of ['ScreenLayout', '__scrollEl', 'ReadingPlanStore']) delete globalThis[k]; });
 
-describe('its name', () => {
-  it('comes to stand in the bar once its heading has gone up behind it: what is stopped or deleted at the foot of the page', async () => {
-    let seen = null;
-    const was = globalThis.IntersectionObserver;
-    globalThis.IntersectionObserver = class { constructor(fn) { seen = fn; } observe(el) { this.el = el; } disconnect() {} };
-    try {
-      await open(plan('john', -2));
-      const bar = document.querySelector('.top-nav .bar-title');
-      expect([bar.textContent, bar.className]).toEqual(['John', 'bar-title is-hero']);
-      act(() => seen([{ isIntersecting: false, boundingClientRect: { top: -80 } }]));
-      expect(bar.className).toBe('bar-title is-hero is-on');
-    } finally { globalThis.IntersectionObserver = was; }
+describe('a plan being read', () => {
+  it('how far, when it ends, today, the days ahead and its parts', async () => {
+    await open(mixed());
+    expect(text('.pl-top p')).toEqual(['0%Ends Jan 6, 2027']);
+    expect(heads()).toEqual(['Today', 'Ahead', 'Parts']);
+    expect(text('.pl-read-name')).toEqual(['Ruth 1', 'John 1', 'John 2']);
+    expect(text('.pl-ahead-row')[0]).toBe('Ruth 2, John 3-4Mon, Dec 28');
+    expect(text('.pl-ahead-row')).toHaveLength(5);
+    expect(text('.pl-step-row')).toEqual(['Ruth0%', 'John0%']);
   });
-});
-
-describe('what can be changed says what is set', () => {
-  it('how much a day, what it reads and what counts, under "Change this plan"', async () => {
-    await open(read(plan('john', -2), 2, -2));
-    const rows = within(screen.getByRole('group', { name: 'Change this plan' }));
-    expect(rows.getAllByRole('button').map((b) => [...b.querySelectorAll('.ui-row-title, .ui-row-meta')].map(text))).toEqual([
-      ['How much a day', '5 minutes, every day'], ['What you read', 'John'], ['What counts', 'Only what you read in this plan']]);
-    await press(button(/^How much a day/));
-    expect(text(document.querySelector('.pl-pace-amount'))).toBe('5 minutes a day');   // the same number behind the row
+  it('Pause is on it once, and not under its dots', async () => {
+    await open(mixed());
+    expect(screen.getAllByRole('button', { name: /Pause/ })).toHaveLength(1);
+    await press(button('More'));
+    expect([...screen.getByRole('dialog').querySelectorAll('.ui-sheet-action')].map((b) => b.textContent)).toEqual(['Start over', 'Delete']);   // a plan of one's own has no link
   });
-
-  it('a plan of the Volumes begun further on says from where', async () => {
-    const far = startPlan('volumes', NOW).tracks[0].items[450];
-    await open(plan('volumes', 0, { from: far.k }));
-    expect(text(button(/^What you read/))).toBe('What you readThe Volumes of Truth, from ' + far.t);
-  });
-
-  it('what counts: the wider choice counts from today on, and says from when once it is made; chosen again it keeps its day', async () => {
-    const run = plan('john', -2);
-    await open(run);
-    await press(button(/^What counts/));
-    const names = () => screen.getAllByRole('radio').map((r) => r.textContent);
-    expect(names()).toEqual(['Only what I read in this plan', 'Everything I read, from today on']);
-    await press(screen.getByRole('radio', { name: 'Everything I read, from today on' }));
-    expect([kept(run).countAnywhere, kept(run).countFrom, names()[1]]).toEqual([true, '2026-12-27', 'Everything I read, since December 27']);
-    vi.setSystemTime(at(4));
-    await press(screen.getByRole('radio', { name: 'Everything I read, since December 27' }));
-    expect(kept(run).countFrom).toBe('2026-12-27');
-    await press(button('Done'));
-    expect(text(button(/^What counts/))).toBe('What countsEverything you read, since December 27');
-  });
-});
-
-describe('Pause, Stop, Start again and Delete, for a plan being read', () => {
-  it('Pause this plan: the page says since when, offers to continue, and Undo takes it back', async () => {
-    const run = read(plan('john', -2), 2, -2);
-    await open(run);
-    await press(button('Pause this plan'));
-    expect([line(), none('Pause this plan'), text(button(/^Continue/))]).toEqual(['Paused December 27 · day 3 of 21', true, 'Continue John 3']);
+  it('a reading checked off is counted, and Undo of a later press keeps it', async () => {
+    await open(mixed());
+    await press(screen.getByRole('checkbox', { name: 'Ruth 1, read' }));
+    expect(text('.ui-label-aside')[0]).toBe('1 of 3');
+    await press(button('Skip today'));
+    expect([Object.keys(saved().ticks), saved().dates]).toEqual([['ruth:1'], { '2026-12-27': 0 }]);
     await undo();
-    expect([kept(run).status, kept(run).ticks]).toEqual(['running', run.ticks]);
-    expect(none('Pause this plan')).toBe(false);
+    expect([Object.keys(saved().ticks), saved().dates || {}]).toEqual([['ruth:1'], {}]);
   });
+  it('Read ahead puts the next day\'s readings under today\'s', async () => {
+    await open(mixed());
+    for (const box of screen.getAllByRole('checkbox')) await press(box);
+    expect(text('.ui-label-aside')[0]).toBe('3 of 3');
+    await press(button('Read ahead'));
+    expect(text('.pl-read-name')).toEqual(['Ruth 1', 'Ruth 2', 'John 1', 'John 2', 'John 3', 'John 4']);
+    expect(text('.pl-ahead-row')[0]).toBe('Ruth 3, John 5-6Mon, Dec 28');
+  });
+  it('Skip today: nothing today, everything a day later', async () => {
+    await open(mixed());
+    await press(button('Skip today'));
+    expect(text('.pl-none')).toEqual(['Skipped']);
+    expect([text('.pl-ahead-row')[0], text('.pl-top p')[0]]).toEqual(['Ruth 1, John 1-2Mon, Dec 28', '0%Ends Jan 7, 2027']);
+    await press(button('Read ahead'));
+    expect(text('.pl-read-name')).toEqual(['Ruth 1', 'John 1', 'John 2']);
+  });
+});
 
-  it('Stop this plan: it has ended, nothing is left to change, and Undo takes it back', async () => {
-    const run = read(plan('john', -2), 2, -2);
+describe('behind', () => {
+  const behind = () => readDay(mixed(-4), 0, -4);   // 23 read; 24, 25 and 26 missed
+  it('says so, with four ways to catch up and where each leads', async () => {
+    await open(behind());
+    expect(text('.pl-late > b')).toEqual(['3 days behind']);
+    await press(button('Catch up'));
+    const sheet = screen.getByRole('dialog', { name: '3 days behind' });
+    expect(sheet.querySelector('.ui-sheet-sub').textContent.replaceAll('\u00a0', ' ')).toBe('9 chapters missed');
+    expect([...sheet.querySelectorAll('.ui-row-title')].map((x) => x.textContent)).toEqual(['A little more each day', 'Finish later', 'Read it all today', 'Skip what I missed']);
+    expect([...sheet.querySelectorAll('.ui-row-meta')].map((x) => x.textContent.replaceAll('\u00a0', ' '))).toEqual(['Ends Jan 2, 2027', 'Ends Jan 5, 2027', '11 chapters', 'Ends Jan 2, 2027']);
+  });
+  it.each(['A little more each day', 'Finish later', 'Read it all today', 'Skip what I missed'])('%s: not behind any more, and Undo is behind again', async (way) => {
+    const run = behind();
     await open(run);
-    await press(button('Stop this plan'));
-    expect([line(), screen.queryByText('Change this plan'), none('Stop this plan'), none('Delete this plan')]).toEqual(['Stopped December 27 · day 3 of 21', null, true, false]);
-    expect(document.body.textContent).not.toMatch(/Waiting for you/);   // it read like a paused one
+    await press(button('Catch up')); await press(button(new RegExp('^' + way)));
+    expect([text('.pl-late'), Object.keys(run.ticks).every((k) => saved().ticks[k] === run.ticks[k])]).toEqual([[], true]);
     await undo();
-    expect(kept(run).status).toBe('running');
+    expect(text('.pl-late > b')).toEqual(['3 days behind']);
   });
+});
 
-  it('Start again from day 1: a new round begins, the one it was in stays with what was read in it; Undo is as before', async () => {
-    const run = read(plan('john', -5), 5, -5);
+describe('a plan that waits, and one read to its end', () => {
+  it('paused: Inactive, its next readings, Start and Change; no Read ahead', async () => {
+    await open(pauseRun(readDay(mixed(-3), 0, -3), at(-2)));
+    expect([text('.pl-top span')[0], heads(), text('.pl-read-name')]).toEqual(['Inactive', ['Next', 'Parts'], ['Ruth 2', 'John 3', 'John 4']]);
+    expect([none('Read ahead'), none('Skip today'), none('Pause')]).toEqual([true, true, true]);
+    await press(button('Start'));
+    expect([saved().status, saved().paused, text('.pl-late')]).toEqual(['running', undefined, []]);   // none of the days away was missed
+  });
+  it('its last reading checked off on its page: finished, with how much it was, and Start over', async () => {
+    let run = old('a', 'john', -30);
+    for (const it of run.tracks[0].items.slice(0, 20)) run = tickItem(run, it.k, '2026-12-26', at(-1).getTime());
     await open(run);
-    await press(button('Start again from day 1'));
-    const [was, now] = ReadingPlanStore.all();
-    expect([was.id, was.status, was.ticks]).toEqual([run.id, 'stopped', run.ticks]);
-    expect([now.status, now.ticks, totalDays(now), now.countAnywhere, line().slice(0, 11)]).toEqual(['running', {}, 21, false, 'Day 1 of 21']);
-    await undo();
-    expect(ReadingPlanStore.all().map((r) => [r.id, r.status, r.ticks])).toEqual([[run.id, 'running', run.ticks]]);
-    expect(title()).toBe('Reading plans');
+    await press(screen.getByRole('checkbox', { name: 'John 21, read' }));
+    expect([saved('a').status, text('.pl-top p')[0], heads()]).toEqual(['finished', '100%Finished Dec 27, 2026', ['Read']]);
+    expect([none('Change'), none('Pause')]).toEqual([true, true]);
+    await press(button('Start over'));
+    expect(ReadingPlanStore.all().map((r) => [r.status, r.start])).toEqual([['finished', old('a', 'john', -30).start], ['running', '2026-12-27']]);
+    expect(text('.pl-read-name')).toEqual(['John 1']);
   });
-
-  it('nothing read yet: there is nothing to start again', async () => { await open(plan('john')); expect(none('Start again from day 1')).toBe(true); });
-
-  it('Delete this plan asks, then the list is there without it, and Undo brings it back', async () => {
-    const run = read(plan('john', -2), 2, -2);
-    ReadingPlanStore.replaceAll([run, plan('bible')]);
-    render(<PlansScreen isRead={() => false} onBack={() => {}} />); await settle();
-    await press(button(/^John/));
-    await press(button('Delete this plan'));
-    expect(kept(run)).toBeTruthy();
-    await press(within(screen.getByRole('dialog', { name: 'Delete this plan?' })).getByRole('button', { name: 'Delete' }));
-    expect([kept(run), title()]).toEqual([null, 'Reading plans']);
-    await undo();
-    expect([kept(run).status, kept(run).ticks]).toEqual(['running', run.ticks]);
+  it('one that starts later says when, and can start today', async () => {
+    await open(mixed(0, { start: '2026-12-30' }));
+    expect(heads()[0]).toBe('Wednesday, December 30');
+    await press(button('Start today'));
+    expect([heads()[0], runStatus(saved(), NOW).day, text('.pl-top p')[0]]).toEqual(['Today', 0, '0%Ends Jan 6, 2027']);
   });
 });
 
-describe('a plan that has ended', () => {
-  it('stopped: it can go on, start again or be deleted', async () => {
-    await open(stopped(read(plan('john', -9), 3, -9), at(-3)));
-    expect([line(), none(/^Continue/), none('Start again from day 1'), none('Delete this plan'), none('Pause this plan'), none('Stop this plan')]).toEqual(['Stopped December 24 · day 4 of 21', false, false, false, true, true]);
+describe('All days', () => {
+  const cell = (day) => button(new RegExp('^' + day + ','));
+  it('a date holds so much; more, less and none move the rest, and As planned puts it back', async () => {
+    await open(mixed());
+    await press(button('All days'));
+    expect(cell('Monday, December 28').textContent).toBe('283');
+    await press(cell('Monday, December 28'));
+    expect(text('.ui-sheet-sub')).toEqual(['Ruth 2, John 3-4']);
+    await press(button('More, Monday, December 28'));
+    expect([saved().dates, text('.ui-stepper-value')]).toEqual([{ '2026-12-28': 4 }, ['4 chapters']]);
+    await press(button('As planned'));
+    expect([saved().dates || {}, text('.ui-stepper-value')]).toEqual([{}, ['3 chapters']]);
+    await press(button('Skip this day'));
+    expect([saved().dates, cell('Monday, December 28').textContent, text('.pl-key > span')[0]]).toEqual([{ '2026-12-28': 0 }, '28–', 'Ends Jan 7, 2027']);
   });
-  it('paused: everything can still be changed, and it can be stopped', async () => {
-    await open(pauseRun(read(plan('john', -9), 3, -9), at(-3)));
-    expect([none(/^Continue/), none(/^How much a day/), none('Stop this plan'), none('Pause this plan')]).toEqual([false, false, false, true]);
+  it('Read it today brings a day\'s readings here', async () => {
+    await open(mixed());
+    await press(button('All days')); await press(cell('Tuesday, December 29')); await press(button('Read it today'));
+    expect(cell('Sunday, December 27').textContent).toBe('276');
+  });
+  it('Start a break here is a new break from that day, in the plan\'s settings', async () => {
+    await open(mixed());
+    await press(button('All days')); await press(cell('Thursday, December 31')); await press(button('Start a break here'));
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Breaks');
+    expect([screen.getByLabelText('From').value, screen.getByLabelText('To').value]).toEqual(['2026-12-31', '2027-01-06']);
+  });
+  it('the days gone by, behind Earlier, have what was read on them', async () => {
+    await open(readDay(readDay(mixed(-20), 0, -20), 1, -19));
+    await press(button('All days'));
+    expect(none(/^Monday, December 7,/)).toBe(true);
+    await press(button('Earlier'));
+    await press(cell('Monday, December 7'));
+    expect(within(screen.getByRole('dialog')).getAllByRole('checkbox', { checked: true }).map((b) => b.getAttribute('aria-label'))).toEqual(['Ruth 1, read', 'John 1, read', 'John 2, read']);
   });
 });
 
-describe('every day of it, on a page of its own', () => {
-  it('the days read behind one line, then today and what comes; the row says what comes tomorrow', async () => {
-    await open(read(plan('john', -2), 2, -2));
-    expect(text(button(/^All 21 days/))).toBe('All 21 daysTomorrow: John 4');
-    await press(button(/^All 21 days/));
-    expect(title()).toBe('All 21 days');
-    const rows = [...document.querySelectorAll('.pl-day-row')].map((r) => text(r.querySelector('.pl-day-when')) + ' | ' + text(r.querySelector('.pl-day-what')));
-    expect([rows.length, ...rows.slice(0, 3)]).toEqual([20, 'Days 1-2 | John 1-2', 'Today | John 3', 'Tomorrow | John 4']);
-    await press(button('Back'));
-    expect(title()).toBe('John');
-  });
-
-  it('a line breaks between readings: a book\'s number, its name, its chapters and the comma are one piece', () => {
-    const { container } = render(<p>{asRead('Deuteronomy 32-34, 1 Corinthians 2-6 and 3 letters')}</p>);
-    expect([...container.querySelectorAll('.ui-nowrap')].map((x) => x.textContent)).toEqual(['Deuteronomy 32-34,', '1 Corinthians 2-6', 'and 3 letters']);
-  });
+it('a line breaks between readings: a book\'s number, its name, its chapters and the comma are one piece', () => {
+  render(<p>{asRead('1 Corinthians 10-13, Psalms 1-2 and 2 letters')}</p>);
+  expect([...document.querySelectorAll('.ui-nowrap')].map((x) => x.textContent)).toEqual(['1 Corinthians 10-13,', 'Psalms 1-2', 'and 2 letters']);
 });
 
-describe('the next week’s audio', () => {
+describe('the next week\u2019s audio', () => {
   const connection = (value) => Object.defineProperty(window.navigator, 'connection', { configurable: true, value });
   afterEach(() => connection(undefined));
-
-  it('has its switch where the phone can tell it is on Wi-Fi, and nowhere else: nothing would come', async () => {
-    const run = plan('john'), row = () => screen.queryByRole('switch', { name: /^Download the next week/ });
-    await open(run);
-    expect([unmeteredNow(), row()]).toEqual([false, null]);   // an iPhone's browser, a computer
+  it('has its switch under Change where the phone can tell it is on Wi-Fi, and nowhere else: nothing would come', async () => {
+    const row = () => screen.queryByRole('switch', { name: /^Download the next week/ });
+    await open(mixed()); await press(button('Change'));
+    expect(row()).toBe(null);   // an iPhone's browser, a computer
     cleanup(); _resetPlanNavForTests();
-    connection({ type: 'cellular' }); await open(run);
+    connection({ type: 'cellular' }); await open(mixed()); await press(button('Change'));
     expect(row().getAttribute('aria-checked')).toBe('true');
-    await press(row());
-    expect([kept(run).autoAudio, row().getAttribute('aria-checked')]).toEqual([false, 'false']);
+    await press(row()); await press(button('Save'));
+    expect(saved().autoAudio).toBe(false);
   });
 });

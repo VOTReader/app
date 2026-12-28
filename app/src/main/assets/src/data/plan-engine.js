@@ -50,7 +50,9 @@ export const WORDS_PER_MIN = 200;
  * @typedef {{ k: string, w: number, t?: string, s?: string, p?: 1 }} PlanItem
  *   k '<bid>:<cid>' (the read-key tail), w its words, t/s a letter's title and collection short name, p 1 on a
  *   collection's preface (plans2: counted apart, "29 letters and a preface"; older runs have no p)
- * @typedef {{ kind: string, by: 'count' | 'words', items: PlanItem[] }} PlanTrack
+ * @typedef {{ kind: string, by: 'count' | 'words', items: PlanItem[], name?: string, n?: number, gone?: 1 }} PlanTrack
+ *   A part of the plan (12-28). name: what its reader sees; n: how many of it a day, in a plan of so many readings; gone: taken
+ *   out of the plan, and here for what was read of it
  * @typedef {{ day0: number, from: number[], to: number[], days: number, even?: boolean, level?: boolean }} PlanSeg
  *   level: cut by levelCuts (every stretch made since 2026-12-24); even: how an app before that cuts it
  * @typedef {{ mode: 'days' | 'minutes' | 'items' | 'by', n?: number, date?: string, words?: number, was?: string, on?: string }} PlanPace
@@ -63,7 +65,15 @@ export const WORDS_PER_MIN = 200;
  *   paused?: string, pauses?: string[][], pace?: PlanPace, finished?: string, from?: string, stopped?: string,
  *   rested?: { until: string, ranges?: string[][], dates?: string[], off?: string[][] },
  *   known?: string, notes?: Record<string, string>, remind?: string, autoAudio?: boolean, credited?: number,
- *   seen?: boolean, countAnywhere?: boolean, countFrom?: string, own?: Record<string, string>, held?: Record<string, 1>, whole?: string[] }} PlanRun
+ *   seen?: boolean, countAnywhere?: boolean, countFrom?: string, own?: Record<string, string>, held?: Record<string, 1>, whole?: string[],
+ *   week?: number[], dates?: Record<string, number>, laid?: { day: number, on: string, per?: number },
+ *   more?: { until: string, n: number }[], aimed?: 1 }} PlanRun
+ *   week, dates, laid, more, aimed (12-28): data/plan-lay.js. The days they make stand in `segs`, so an app without them reads the same days
+ *   week: how much on each weekday, times what a day is (0 none); weekdays stays what is on. dates: a date's own number of readings
+ *   (0: none that day); laid: the day the days were last laid from, on which date, and at how many words a day; more: what catching
+ *   up adds to each day until a date, readings of each part (or of them all, read one by one), or words; aimed: `target` is the finish its reader was last told, so
+ *   `behind` is what he is behind (a plan nothing was changed in since 12-28 has none: utils/plan-now.js aimRun)
+ *   pauses: also the breaks the reader has set, which may lie ahead
  *   autoAudio: false turns off the plan week's automatic download (dl-d5); absent is on
  *   countAnywhere: false counts only reading opened from the plan or ticked in it (plan-own, Corbin 11-26); absent
  *   (every run before it) or true counts a finished read wherever it was opened. A new plan starts with false.
@@ -98,13 +108,15 @@ export function dateOf(n) {
 export { todayKey };
 
 /** 0 (Sunday) .. 6. @param {number} n */
-const weekdayOf = (n) => ((n + 4) % 7 + 7) % 7;   // 1970-01-01 was a Thursday
+export const weekdayOf = (n) => ((n + 4) % 7 + 7) % 7;   // 1970-01-01 was a Thursday
 
 /**
- * Whether date `n` is a reading day of the run: its weekday is on and no pause covers it.
+ * Whether date `n` is a reading day of the run: its weekday is on and no pause covers it, or the reader gave the date readings of its own.
  * @param {PlanRun} run @param {number} n
  */
 export function isReadingDay(run, n) {
+  const own = run.dates && run.dates[dateOf(n)];
+  if (own !== undefined) { const a = run.paused ? dayNum(run.paused) : null; return own > 0 && !(a != null && n >= a); }
   const wd = Array.isArray(run.weekdays) && run.weekdays.length === 7 ? run.weekdays : null;
   if (wd && !wd.some(Boolean)) return true;   // no day on is a broken record: read every day
   if (wd && !wd[weekdayOf(n)]) return false;
@@ -217,7 +229,7 @@ function toRanges(dates) {
  * returned unchanged, but for a weekday it did not read on and now does: the ones behind him were days off, not missed.
  * @param {PlanRun} before @param {PlanRun} after @param {Date} now @returns {PlanRun}
  */
-function pinRests(before, after, now) {
+export function pinRests(before, after, now) {
   const more = (after.weekdays || []).some((v, i) => v && !(before.weekdays || [])[i]);
   if (after === before || (!hasEmptyDays(before) && !before.rested && !hasEmptyDays(after) && !more)) return after;
   const today = /** @type {number} */ (dayNum(todayKey(now)));
@@ -313,9 +325,10 @@ export function cutPoints(items, from, to, days, by, opts = {}) {
  * day, so no day is empty while there are readings enough, and both stand on every day when both have enough. A line too
  * short for the days still free is spread over them, the first reading on the first and the last on the last.
  * What a reader has begun is cut here again at every start: a better cut needs a mark of its own, or his days move.
- * @param {PlanTrack[]} tracks @param {PlanSeg} seg @returns {number[][]} each track's cutPoints
+ * @param {PlanTrack[]} tracks @param {PlanSeg} seg @param {number[]} [share] each day's share of the words, where they are not to be even (they add up to 1)
+ * @returns {number[][]} each track's cutPoints
  */
-export function levelCuts(tracks, seg) {
+export function levelCuts(tracks, seg, share) {
   const days = Array.from({ length: Math.max(1, Math.floor(seg.days) || 1) }, (_, d) => d), got = days.map(() => 0);
   const size = (/** @type {number} */ t) => seg.to[t] - seg.from[t];
   /** @type {number[][]} */ const out = [];
@@ -329,7 +342,7 @@ export function levelCuts(tracks, seg) {
     else if (n < free.length) {
       const on = sums.slice(1).map((_, i) => free[Math.round(i * (free.length - 1) / (n - 1)) || 0]);
       cut = [...days, days.length].map((d) => on.filter((x) => x < d).length);
-    } else cut = levelCut(sums, got.map((w) => all / days.length - w), got.map((w) => (n >= days.length || !w ? 1 : 0)));
+    } else cut = levelCut(sums, got.map((w, d) => (share ? all * share[d] : all / days.length) - w), got.map((w) => (n >= days.length || !w ? 1 : 0)));
     for (const d of days) got[d] += sums[cut[d + 1]] - sums[cut[d]];
     out[t] = cut.map((i) => from + i);
   }
@@ -844,7 +857,7 @@ function recut(run, days, now) {
 }
 
 /** The first reading day the re-cut schedule starts on. */
-function recutStart(run, now) {
+export function recutStart(run, now) {
   const st = runStatus(run, now);
   const t = st.notStarted ? /** @type {number} */ (dayNum(run.start)) : /** @type {number} */ (dayNum(todayKey(now))) + (st.doneToday ? 1 : 0);
   return isReadingDay({ ...run, paused: undefined }, t) ? t : nthReadingDay(run, t, 0);

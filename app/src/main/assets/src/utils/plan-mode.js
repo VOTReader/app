@@ -45,7 +45,7 @@ import { showUndoToast } from './toast.js';
  * What the app does for a plan (ui/screen-routes.jsx hands it over at each render).
  * @typedef {{ markRead: (bid: string, cid: any) => void, unmarkRead: (bid: string, cid: any) => void, isRead: (bid: string, cid: any) => boolean,
  *   openPlans: (views: any[]) => void, leave: () => boolean, search?: () => void,
- *   listen: (refs: { bid: string, cid: any }[], label: string, runId: string) => boolean, recorded?: (ref: { bid: string, cid: any }) => boolean }} PlanHost
+ *   listen: (refs: { bid: string, cid: any }[], label: string, runId: string) => boolean, recorded?: (ref: { bid: string, cid: any }) => boolean, gardenTier?: string }} PlanHost
  *   leave: back to where the reading was opened from, false when there is no way back; listen: false when none of the readings has a recording; recorded: whether this one has
  */
 
@@ -123,8 +123,8 @@ export function checkOff(runId, k, byEnd = false) {
   if (run.held) next = less(next, 'held', k);
   _off.delete(id);
   store.put(next);
-  if (!_host) return;
   const ref = itemRef(k);
+  if (!_host || ref.bid === 'garden') return;   // no record of what is read has the Garden
   if (!_host.isRead(ref.bid, ref.cid)) _wrote.add(id);
   _host.markRead(ref.bid, ref.cid);
 }
@@ -198,8 +198,13 @@ export function planOfList(id) {
   return i > 0 && Number.isInteger(day) && day >= 0 ? { runId: s.slice(0, i), day } : null;
 }
 
+/** A reading's page. A picture of the Garden is a page of its own in a plan (ui/components/PlanGarden.jsx): the Garden itself is a viewer, full screen, with its own way out. @param {string} k @returns {Place | null} */
+const pageOf = (k) => { const p = placeOfKey(k); return p && p.kind === 'garden' ? { kind: 'plan-garden', page: p.page } : p; };
+/** The reading a page is, by its key. @param {Place | null} place */
+export const readingAt = (place) => (place && place.kind === 'plan-garden' ? 'garden:' + place.page : placeKey(place));
+
 /** The day's pages: its readings that still have one. @param {PlanRun} run @param {number} day @returns {string[]} */
-const keysOf = (run, day) => dayItems(run, day).map((it) => it.k).filter((k) => placeOfKey(k));
+const keysOf = (run, day) => dayItems(run, day).map((it) => it.k).filter((k) => pageOf(k));
 
 /**
  * Which day a page is read in: the list's own when it holds it; after the days were laid out anew, the nearest that does.
@@ -208,7 +213,7 @@ const keysOf = (run, day) => dayItems(run, day).map((it) => it.k).filter((k) => 
 function whereIs(run, day, place) {
   if (!place) return null;
   if (place.kind === 'plan-end') { const keys = keysOf(run, place.day); return place.runId === run.id && keys.length ? { day: place.day, i: keys.length, keys } : null; }
-  const k = placeKey(place), total = totalDays(run);
+  const k = readingAt(place), total = totalDays(run);
   for (let off = 0; k && off < total; off++) {
     for (const d of off ? [day - off, day + off] : [day]) {
       const keys = d >= 0 && d < total ? keysOf(run, d) : [], i = keys.indexOf(k);
@@ -240,16 +245,16 @@ export function planDayList(id) {
     next(place) {
       const h = here(place);
       if (!h) return null;
-      if (h.i < h.keys.length - 1) return placeOfKey(h.keys[h.i + 1]);
+      if (h.i < h.keys.length - 1) return pageOf(h.keys[h.i + 1]);
       if (h.i === h.keys.length - 1) return end(h.day);
       const d = dayBeside(h.run, h.day, 1);
-      return d < 0 ? null : { place: /** @type {Place} */ (placeOfKey(keysOf(h.run, d)[0])), list: planListId(runId, d) };
+      return d < 0 ? null : { place: /** @type {Place} */ (pageOf(keysOf(h.run, d)[0])), list: planListId(runId, d) };
     },
     /** @param {Place} place @returns {Place | { place: Place, list: string } | null} */
     prev(place) {
       const h = here(place);
       if (!h) return null;
-      if (h.i > 0) return placeOfKey(h.keys[h.i - 1]);
+      if (h.i > 0) return pageOf(h.keys[h.i - 1]);
       const d = dayBeside(h.run, h.day, -1);
       return d < 0 ? null : { place: end(d), list: planListId(runId, d) };
     },
@@ -270,6 +275,8 @@ export function planDayList(id) {
     },
     /** The page's end was reached. @param {Place} place */
     onEnd(place) { const h = here(place); if (h && h.i < h.keys.length) checkOff(runId, h.keys[h.i], true); },
+    /** Next, pressed at its foot: read, however short the look was. @param {Place} place */
+    onNext(place) { const h = here(place); if (h && h.i < h.keys.length) checkOff(runId, h.keys[h.i], true); },
     /** Listen from this page to the end of the day, and no further. False: nothing of it has a recording. @param {Place} place @returns {boolean} */
     listen(place) { const h = here(place); return !!h && !!_host && h.i < h.keys.length && _host.listen(h.keys.slice(h.i).map(itemRef), 'Day ' + (h.day + 1), runId) !== false; },
     /** @param {() => void} cb */
@@ -299,7 +306,7 @@ export function planOnScreen() {
  * @param {string} runId @param {number} day @param {string} k
  */
 export function openReading(runId, day, k) {
-  const place = placeOfKey(k), host = readingHost(), run = runOf(runId);
+  const place = pageOf(k), host = readingHost(), run = runOf(runId);
   if (run && k in (run.held || {})) planStore().put(less(run, 'held', k));
   saidRead(k);
   if (!place || !host || !run) return;

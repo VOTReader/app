@@ -167,15 +167,15 @@ describe('leaks — Reading plans', () => {
       for (const it of run.tracks[0].items.slice(0, 3)) run = tickItem(run, it.k, todayKey(daysAgo(4)), 1);
       ReadingPlanStore.replaceAll([run]);
       await leakFree('PlansScreen', screenOf, (r) => {
-        const row = r.queryAllByRole('button', { name: /Day 2 of 365/ })[0];   // the list, when the plan of the shared setup runs too
+        const row = r.queryAllByRole('button', { name: /^The Bible/ })[0];   // the list; the page a mount before this one opened stays open
         if (row) fireEvent.click(row);
-        fireEvent.click(r.getAllByRole('button', { name: /^What counts/ })[0]);
+        if (r.queryByRole('button', { name: 'Change' })) { fireEvent.click(r.getByRole('button', { name: 'Change' })); fireEvent.click(r.getByRole('button', { name: /^Pace/ })); }
       });
     } finally { vi.useRealTimers(); }
   });
   it('choosing what to read', async () => {
     plans();
-    await leakFree('PlanChoose', screenOf, (r) => { fireEvent.click(r.getByRole('button', { name: /Choose for yourself/ })); });
+    await leakFree('PlanPick', screenOf, (r) => { const add = r.queryByRole('button', { name: 'New' }); if (add) { fireEvent.click(add); fireEvent.click(r.getByRole('button', { name: /^Open The Bible/ })); } });
   });
 });
 
