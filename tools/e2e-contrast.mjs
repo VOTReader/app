@@ -3,6 +3,7 @@
  *
  *   npm run e2e:contrast                         # dark + light, every stop; exit 1 on any failure
  *   node tools/e2e-contrast.mjs --theme light    # one theme
+ *   node tools/e2e-contrast.mjs --part b         # a third of the steps (PARTS below), as tools/walks.mjs runs it
  *   node tools/e2e-contrast.mjs --only letter,sel-sheet --shots DIR --json out.json
  *
  * Serves its own tree (serveOwnTree), walks a fresh profile at phone size (412x915) through the
@@ -46,6 +47,14 @@ const SHOTS = arg('--shots', null);
 const OUT = arg('--json', null);
 const ONLY = arg('--only', null) ? new Set(arg('--only').split(',')) : null;
 if (SHOTS) mkdirSync(SHOTS, { recursive: true });
+/* Each part starts from a fresh profile and stands alone; `seed` writes what the rest of part b reads. */
+const PARTS = {
+  a: /^(firstrun|tour|roots|letter|bible|study|search|answers|web|plans|settings|dialog|garden|toast|player)$/,
+  b: /^(seed|lib-.+|editors|plan)$/,
+  c: /^(songs|downloads|answers-sheets|settings-all|search-more)$/,
+};
+const PART = arg('--part', null);
+if (PART && !PARTS[PART]) throw new Error('--part is one of ' + Object.keys(PARTS).join(', '));
 
 /* Left on purpose: [stop regex, selector regex, reason, kinds it covers (default: all)]. */
 const EXCEPTIONS = [
@@ -318,6 +327,8 @@ async function runTheme(theme) {
     if (!m.meta.ok || !res.themeOk) console.log('    ' + fixLine(`at ${name} (${theme}) the theme-color meta or body.light does not match the theme the reader chose: the theme switch must update both`));
   };
   const step = async (name, fn) => {
+    if (!Object.values(PARTS).some((r) => r.test(name))) throw new Error(`step ${name} is in no part: name it in PARTS`);
+    if (PART && !PARTS[PART].test(name)) return;
     try { await fn(); } catch (e) {
       results.push({ stop: name, theme, unreached: String(e.message || e).slice(0, 400) });
       console.log(`${theme.padEnd(5)} ${name.padEnd(18)} UNREACHED ${String(e.message || e).slice(0, 400)}`);
