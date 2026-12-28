@@ -2373,6 +2373,7 @@
          The card is the shared .ui-group (InlineNotes.jsx). Before: 10 px capitals in hairline boxes off a gold rule. */
       .inline-notes { display: block; margin: var(--sp-2) 0 var(--sp-5); font-size: var(--fs-16); line-height: 1.4; }
       .inline-notes > * + * { border-top: 1px solid var(--hairline); }
+      .inline-notes.ui-group > [data-led-to]::before { content: ''; }   /* a card of the kit draws nothing before itself; the line a link left does stand here */
       .inline-note-scripture { display: flex; align-items: center; gap: var(--sp-3); width: 100%; min-height: var(--tap); margin: 0; padding: 10px 12px 10px var(--card-pad); border: 0; border-radius: 0; background: none; color: var(--text-1); font-family: var(--font-ui); font-size: var(--ts-value); text-align: left; cursor: pointer; box-sizing: border-box; }
       .inline-note-scripture:active { background: var(--pressed); }
       .inline-note-scripture:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }

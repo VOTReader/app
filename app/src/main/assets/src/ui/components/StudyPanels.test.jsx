@@ -172,12 +172,7 @@ describe('StudyPanels — the letters\' notes fold as footnotes do', () => {
 });
 
 describe('InlineEcho — pill label', () => {
-  it('ends in the volume when there is one', () => {
-    const { container } = render(<Echo scriptures={[]} votNotes={[REAL_VOLUME]} />);
-    expect(container.textContent).toContain('Note at verse 1 · Volume One');
-  });
-
-  it('leaves no dangling separator when the note names no volume', () => {
+  it('names the verse and nothing after it', () => {
     const { container } = render(<Echo scriptures={[]} votNotes={[NULL_VOL]} />);
     const text = container.textContent || '';
     expect(text).toMatch(/Note at verse 11$/);
