@@ -86,7 +86,10 @@ README.md has the table. What follows is what you do with it.
    `_corpusView(window.__votCorpus, window.__loadVotCorpus, 'Loading…')` (or `_kickVot`) until it has landed.
 4. Re-measure: `npm run check:bundle-budget`. Each ceiling sits at most 3% over its measured size; growth past it is
    cut, or the row gets a decision line in Corbin's words (`decision: { by: 'Corbin', date, words, max }`, naming the ceiling it approves), and a ceiling
-   left more than 8% above the real size has to come down.
+   left more than 8% above the real size has to come down. bundle-d and the cold-boot total may grow as they need (Corbin
+   2026-12-27: "Both can grow to whatever they need, if it's a good coding move."): judge whether the bytes earn their place,
+   then raise `max` and `measured` in the same commit. Squeezing raw bytes to fit buys a reader nothing: 17 KB of shortened
+   names took 1 KB off an 816 KB download and nothing off the parse time (measured 2026-12-27).
 
 **A new lazy code bundle** was the e-h design from 2026-08 to 2026-10, and it was reversed: it saved ~60 ms on Android
 and cost a shipped bug, two mixed-build races and an 8 s stylesheet stall. Do not split code again without a phone A/B
