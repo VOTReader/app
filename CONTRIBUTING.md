@@ -154,7 +154,8 @@ files. Any session adds to it, and it is built, tested and landed once for all o
 the rest. `ship` moves main to the very commit CI found green, so main has nothing left to run. The details:
 
 - A change that does not fit leaves the update as it was, and the message names the commit, the files and what they clash
-  with. Rebase that one branch, or put it on first.
+  with. `git rebase origin/stack/<n>` in that branch's checkout, settle it there, `add` it again: only what is new goes on. Of
+  several branches in one `add`, those that fit go on.
 - Amended a commit that is on it? `add` the branch again: the new form takes the old one's place.
 - Main moved meanwhile? `ship` puts the update on the new main and waits for that.
 - The work is done in a checkout of its own (`.claude/worktrees/stack`); yours is not touched, and what you have not

@@ -7,6 +7,7 @@ import { execFileSync } from './test-spawn.js';
 import { SUBJECT, git } from './built.mjs';
 import { Stack } from './stack.mjs';
 
+vi.setConfig({ testTimeout: 240_000, hookTimeout: 240_000 });   // hundreds of git calls a test: seconds on Linux, a minute on a busy Windows PC
 const dirs = [];
 let first, home, other, clock = 1_790_000_000;
 const DIST = 'app/src/main/assets/dist/bundle-d.js';
@@ -36,7 +37,7 @@ beforeAll(() => {   // made once, copied for each test
   commit(join(first, 'home'), 'first', { 'src/a.js': 'a\n', 'src/b.js': 'b\n', 'src/old.test.js': 'old\n', [DIST]: 'a|b|old\n', '.gitignore': '.claude/\n' });
   git(join(first, 'home'), 'push', '-q', 'origin', 'HEAD:main');
   git(first, 'clone', '-q', ...own, 'origin.git', 'other');
-}, 60000);
+});
 beforeEach(() => {
   vi.spyOn(console, 'log').mockImplementation(() => {});
   const root = mkdtempSync(join(tmpdir(), 'vot-stack-')); dirs.push(root);
@@ -58,7 +59,7 @@ describe('the update', () => {
     expect(file('origin/stack/2', DIST)).toBe('A|B|C|old');
     expect(git(home, 'show', '--format=', '--name-only', 'origin/stack/2~3')).toBe('src/a.js');
     expect(git(home, 'status', '--porcelain') + git(home, 'branch', '--show-current')).toBe('two');
-  }, 60000);
+  });
 
   it('takes a commit once, and its newer form in its old place', async () => {
     branch('one'); commit(home, 'feat: a', { 'src/a.js': 'A\n' });
@@ -70,7 +71,7 @@ describe('the update', () => {
     await stack().add(['HEAD']);
     expect(subjects('origin/stack/2')).toEqual(['feat: a', 'feat: b', SUBJECT]);
     expect(file('origin/stack/2', 'src/a.js')).toBe('A2');
-  }, 60000);
+  });
 
   it('stays as it was when a change does not fit, and says what stands where', async () => {
     branch('one'); commit(home, 'feat: a', { 'src/a.js': 'A\n' });
@@ -82,7 +83,7 @@ describe('the update', () => {
     git(home, 'checkout', '-q', '-B', 'two', 'origin/stack/1'); commit(home, 'fix: a', { 'src/a.js': 'both\n' });
     await stack().add(['two']);
     expect(subjects('origin/stack/2')).toEqual(['feat: a', 'fix: a', SUBJECT]);
-  }, 60000);
+  });
 
   it('takes what fits of several, and names the one that does not', async () => {
     branch('one'); commit(home, 'feat: a', { 'src/a.js': 'A\n' });
@@ -92,7 +93,7 @@ describe('the update', () => {
     expect(subjects('origin/stack/1')).toEqual(['feat: a', 'feat: b', SUBJECT]);   // nothing of two, not even what fits
     await expect(stack().add(['two', 'one'])).rejects.toThrow(/^left off: two, /);
     expect(update()).toEqual(['origin/stack/1']);
-  }, 60000);
+  });
 
   it('drops one and keeps the rest; without any it is gone', async () => {
     branch('one'); commit(home, 'feat: a', { 'src/a.js': 'A\n' });
@@ -104,7 +105,7 @@ describe('the update', () => {
     await expect(stack().drop('nothing like it')).rejects.toThrow(/nothing on the update/);
     await stack().drop('feat: b');
     expect(update()).toEqual([]);
-  }, 60000);
+  });
 
   it('follows main: what landed is off it, and a test main took away stays away', async () => {
     branch('one'); const a = commit(home, 'feat: a', { 'src/a.js': 'A\n' }); commit(home, 'feat: b', { 'src/b.js': 'B\n', 'src/old.test.js': 'older\n' });
@@ -115,7 +116,7 @@ describe('the update', () => {
     expect(git(home, 'ls-tree', '-r', '--name-only', update()[0], 'src')).toBe('src/a.js\nsrc/b.js');
     await stack().add(['one']);
     expect(update()).toEqual(['origin/stack/2']);
-  }, 60000);
+  });
 
   it('waits its turn, and a turn whose holder is gone is nobody\'s', async () => {
     branch('one'); commit(home, 'feat: a', { 'src/a.js': 'A\n' });
@@ -124,5 +125,5 @@ describe('the update', () => {
     await Promise.all([stack().add(['one']), stack().add(['two'])]);
     expect(subjects(update()[0]).slice(0, 2).sort()).toEqual(['feat: a', 'feat: b']);
     expect(existsSync(join(home, '.git', 'vot-stack.lock'))).toBe(false);
-  }, 60000);
+  });
 });

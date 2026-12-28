@@ -40,6 +40,9 @@ export class Stack {
   }
   g(/** @type {string[]} */ ...a) { return git(this.own, ...a); }
 
+  /** What a branch that clashes is rebased on. */
+  under() { const { n, fits } = this.now(); return n && fits ? 'origin/stack/' + n : 'origin/main'; }
+
   /** One at a time on this machine. */
   async alone(/** @type {() => Promise<any>} */ work) {
     const file = join(this.common, 'vot-stack.lock');
@@ -119,7 +122,7 @@ export class Stack {
     });
     if (clash.length) {
       const near = this.g('log', '--format=%h %s', this.g('merge-base', c.sha, 'HEAD') + '..HEAD', '--', ...clash).split('\n').filter(Boolean).slice(0, 6);
-      throw Object.assign(new Error('this does not fit, and the update stays as it was:\n  ' + c.sha.slice(0, 9) + ' ' + c.subject + '\n  in ' + clash.slice(0, 8).join('\n     ') + (clash.length > 8 ? '\n     and ' + (clash.length - 8) + ' more' : '') + (near.length ? '\nwith\n  ' + near.join('\n  ') : '')), { clash: c });
+      throw Object.assign(new Error('this does not fit, and the update stays as it was (git rebase the branch on ' + this.under() + ', settle it there, add it again):\n  ' + c.sha.slice(0, 9) + ' ' + c.subject + '\n  in ' + clash.slice(0, 8).join('\n     ') + (clash.length > 8 ? '\n     and ' + (clash.length - 8) + ' more' : '') + (near.length ? '\nwith\n  ' + near.join('\n  ') : '')), { clash: c });
     }
     if (stuck && !unmerged.length && !/could not apply|conflict/i.test(stuck)) throw new Error(c.subject + ': ' + stuck.trim());
     for (const f of MIXED.filter((m) => left.some((x) => x.file === m))) {
@@ -185,7 +188,7 @@ export class Stack {
       try { sha = await this.write(changes, was); } catch (e) {
         const ref = /** @type {any} */ (e).clash && of.get(/** @type {any} */ (e).clash.key);
         if (!ref || (refs.length < 2 && !off.length)) throw e;
-        off.push(ref + ', ' + /** @type {Error} */ (e).message.replace(', and the update stays as it was', '')); refs = refs.filter((r) => r !== ref);
+        off.push(ref + ', ' + /** @type {Error} */ (e).message.replace('this does not fit, and the update stays as it was', 'which does not fit')); refs = refs.filter((r) => r !== ref);
         continue;
       }
       if (sha) { for (const c of put) say('+ ' + c.subject); say(changes.length + ' on the update, stack/' + (was.n + 1) + '; its tests are running'); }

@@ -17,10 +17,10 @@ const vitest = (/** @type {string[]} */ args, /** @type {Record<string, string>}
 };
 
 rmSync(REPORT, { force: true });
-if (vitest(['--reporter=default', '--reporter=json', '--outputFile.json=' + REPORT, ...process.argv.slice(2)], { VOT_VITEST_FAST: '1' }) === 0) process.exit(0);
+if (vitest(['--reporter=dot', '--silent=passed-only', '--reporter=json', '--outputFile.json=' + REPORT, ...process.argv.slice(2)], { VOT_VITEST_FAST: '1' }) === 0) process.exit(0);
 if (!existsSync(REPORT)) process.exit(1);
 const red = [...new Set(failedTests(JSON.parse(readFileSync(REPORT, 'utf8')), process.cwd()).map((t) => t.file))];
 if (!red.length || red.length > 25) process.exit(1);
 console.log('\nonce more, each by itself: ' + red.join(' ') + '\n');
-if (vitest([...red, '--maxWorkers=2']) !== 0) process.exit(1);
+if (vitest([...red, '--maxWorkers=2', '--silent=passed-only']) !== 0) process.exit(1);
 spawnSync(process.execPath, ['tools/record-flakes.js', REPORT], { stdio: 'inherit' });
