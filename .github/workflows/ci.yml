@@ -1,999 +1,200 @@
 name: CI
 
-# ── MAINTENANCE: Node 24 Actions migration — DONE 2026-06-03 ──
-# GitHub is retiring the Node 20 Actions runtime (runs forced to Node 24 on
-# 2026-06-16; Node 20 removed from runners 2026-09-16). Every `uses:` here and
-# in deploy-web.yml was bumped to its current Node-24 major, verified against the
-# GitHub releases API at fix time: checkout@v6, setup-node@v6, setup-python@v6,
-# setup-java@v5, gradle/actions/setup-gradle@v6, cache@v5, upload-artifact@v7
-# (deploy-web also: configure-pages@v6, upload-pages-artifact@v5, deploy-pages@v5).
-# Only stable inputs are used, so the major jumps are behavior-compatible.
-# Ref: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+# Everything the app is held to, side by side, on the commit as it is. A machine per part:
 #
-# ── Actions are SHA-PINNED (2026-07-30) ──
-# Each `uses:` carries a full commit SHA with its tag in a trailing comment.
-# A tag can be moved by whoever owns the action; a SHA cannot — and this repo
-# is public, with deploy-web.yml publishing straight to the live PWA. Read the
-# trailing comment for the human-facing version; Dependabot
-# (.github/dependabot.yml) bumps SHA and comment together. Never hand-edit a
-# SHA — repin from the API: gh api repos/<owner>/<repo>/commits/<tag> --jq .sha
+#   gates    everything that needs no browser and no test runner; the list is tools/gates.mjs       npm run gates
+#   tests    vitest over 5 machines, and then the coverage floors over what they measured together     npm run test:fast
+#   walks    the built app in a real browser, over 8 machines; the list is tools/walks.mjs            npm run walks
+#   search   the search benches                                                                       npm run bench:search, bench:tri
+#   kotlin   the Android shell's own tests, lint and coverage floor
+#
+# A commit is proven once. main is moved to the very commit that was green on its branch (npm run stack ship), and then
+# the first job below finds that run and the rest has nothing to do. deploy-web.yml publishes only what is green here.
+#
+# Actions are pinned to a commit, with the tag beside it: a tag can be moved by whoever owns the action, and this repository
+# publishes the site. Dependabot moves both together; a new one's commit is `gh api repos/<owner>/<repo>/commits/<tag> --jq .sha`.
 
-# CI pipeline:
-#   Q1   — build all 4 bundles, verify committed dist/ matches source, syntax-check src/
-#   Q3.4 — lint gate: 0 errors enforced by eslint's default (any error → nonzero exit),
-#          warning ceiling pinned by --max-warnings 0 (post-Q3.3e steady state).
-#   Q4.1 — typecheck gate: `tsc --noEmit` against the Q4 scope (utils + stores +
-#          hooks) with checkJs=true, strict=false. Same zero-tolerance discipline
-#          as lint (any type error fails CI). Cross-bundle bare-name globals are
-#          ambient-declared in tools/globals.generated.d.ts. No production file
-#          carries @ts-nocheck (since 2026-11-29); test files, four test
-#          harnesses, six .jsx.txt fixture writers and one data generator
-#          (tools/gen-bible-words.mjs) do.
-#   NK1  — Kotlin unit-test gate: `./gradlew :app:testDebugUnitTest` runs the
-#          JUnit 5 + Robolectric suite (junit-vintage bridges JUnit 4 / JUnit 5
-#          on the same platform). Zero-tolerance — any failing Kotlin test fails
-#          CI. AGP 9.2.1 requires JDK 17+; we run JDK 21 to match the local
-#          toolchain pinned in gradle/gradle-daemon-jvm.properties.
-
-# A branch that lives in THIS repo fires both of these. `push` is the signal
-# builders actually use (most branches here never open a PR at all), so it stays
-# unfiltered; `pull_request` exists for the one case `push` does not cover — a PR
-# from a fork, where no push event reaches this repo. Both jobs therefore carry an
-# `if:` that skips the pull_request copy for same-repo branches. See the block on
-# the build job for the measurement.
 on:
   push:
   pull_request:
     branches: [main]
 
-# Least privilege for GITHUB_TOKEN (2026-09-03). Both jobs only check out the
-# repo and run gates, so the token needs nothing beyond reading it (the cache
-# and upload-artifact actions use the runtime token, not this one). Before this
-# block the scope lived only in Settings -> Actions on github.com, where
-# flipping it to "read and write" is two clicks with no diff, no review and no
-# CI signal -- and npm ci runs every dependency's lifecycle scripts under this
-# token. deploy-web.yml declares its own (pages / id-token) block.
 permissions:
   contents: read
 
-# One CI run per ref at a time. A superseded push to a branch cancels the run it
-# replaces (nobody was going to read that result). On main a RUNNING CI is never
-# cancelled - but GitHub keeps one PENDING run per group, so a newer push replaces
-# a main run that is still waiting (it is not true that every landed commit gets a
-# CI record). deploy-web.yml deploys only after a green CI run on main, so such a
-# replaced commit is never deployed on its own; the push that replaced it is.
+# The newest push of a branch stops the older one's run. The update (stack/<n>) is one branch under changing names, so it has
+# one group. A run on main is never stopped.
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ startsWith(github.ref, 'refs/heads/stack/') && 'stack' || github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
-  # ln1 (2026-10-05): the one serial `build` job (9.4 min, vitest 48 % of it) is
-  # three parallel jobs - gates, vitest, browser - and an aggregator. The
-  # aggregator keeps the name `build + syntax-check`, the only REQUIRED status
-  # check on main, so branch protection and deploy-web need no change. Every
-  # check that ran before still runs, on the same commit; the deploy picker
-  # (tools/deploy-target.mjs) still needs the whole run green.
+  proven:
+    name: proven already?
+    # A pull request from this repository's own branch is that branch's push run over again, so only a fork's is tested. All
+    # the jobs below wait for this one, so they follow it.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+    outputs:
+      proven: ${{ steps.look.outputs.proven }}
+    steps:
+      - name: A green run of this very commit
+        id: look
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUNS: repos/${{ github.repository }}/actions/workflows/ci.yml/runs?head_sha=${{ github.sha }}&event=push&status=success
+          PUSH: ${{ github.event_name == 'push' }}
+        run: |
+          green=0
+          [ "$PUSH" = true ] && green=$(gh api "$RUNS" --jq .total_count || echo 0)
+          echo "green runs of this commit: $green"
+          [ "$green" -gt 0 ] && echo proven=true >> "$GITHUB_OUTPUT" || echo proven=false >> "$GITHUB_OUTPUT"
+
   gates:
-    name: gates (lint, data, typecheck, build, syntax)
+    name: gates
+    needs: proven
+    if: needs.proven.outputs.proven == 'false'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
-    # Same duplicate-run condition on every job here; the reasoning is on the
-    # aggregator `build` below.
-    if: >-
-      github.event_name != 'pull_request' ||
-      github.event.pull_request.head.repo.full_name != github.repository
-    env:
-      PUPPETEER_SKIP_DOWNLOAD: "true"   # no browser in this job
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Set up Node (pinned via .nvmrc — matches local)
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version-file: '.nvmrc'
-          cache: 'npm'   # B2 — restore ~/.npm keyed on package-lock.json (skips re-fetch each push)
-
-      # `npm run build` invokes `python tools/build.py` (which generates
-      # bundle-a.js) — setup-python guarantees a `python` on PATH. 3.13, not
-      # '3.x' (which floated to 3.14): requirements-dev.txt's pins are measured
-      # on 3.13, like the pre-commit hook's `py -3.13` (v12-06). The pip cache
-      # saves re-downloading requirements-dev.txt on every run.
-      - name: Set up Python
-        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: '3.13'
-          cache: 'pip'
-          cache-dependency-path: requirements-dev.txt
-
-      - name: Install dependencies (npm ci — exact lockfile)
-        run: npm ci
-
-      - name: Lint (0 errors + 0 warnings hard gate)
-        # `npm run lint` chains `npm run lint:globals` (regenerates the
-        # auto-globals list + the parallel TS ambient .d.ts) and
-        # `eslint app/src/main/assets/src app/src/main/assets/service-worker.js tools`. ESLint exits nonzero on ANY
-        # error, and --max-warnings 0 means any new warning fails CI.
-        # This is the permanent steady state after Q3.3e closed all 59
-        # exhaustive-deps warnings (every remaining exception is a
-        # documented `eslint-disable-next-line` with a named rationale).
-        run: npm run lint -- --max-warnings 0
-
-      - name: Validate data schemas (W9.1 — Format A)
-        # `npm run validate:data` runs node tools/validate-schemas.js
-        # --strict. Exits nonzero on any Format A schema error (missing
-        # field, bad block/segment type, orphaned footnote ref, broken
-        # prev/next chain) — the "valid JS but invalid letter" class the
-        # syntax/parse checks can't see. Mirrors the pre-commit Step 1b
-        # gate; fails fast (cheap) before the heavier typecheck/test/build.
-        run: npm run validate:data
-
-      - name: Check the Bibles' words
-        # node tools/bible-mends.mjs --check: each book of each Bible against its
-        # sum in tools/bible-sums.json, so no word of Scripture changes unseen.
-        # Mirrors the pre-commit Step 1b gate.
-        run: npm run check:bibles
-
-      - name: Check block ids (address stage)
-        # node tools/block-ids.mjs --check --base: every markable block keeps
-        # its permanent id against the commit before this push (or the PR's
-        # base): none moved to another block, repeats, or was used before.
-        # Mirrors the pre-commit Step 1b1b gate.
-        env:
-          BASE_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || (github.ref == 'refs/heads/main' && github.event.before || '') }}
-        run: |
-          base="$BASE_SHA"
-          case "$base" in ''|0000000000000000000000000000000000000000) base=origin/main ;; esac
-          git fetch --no-tags --depth=1 origin "${base#origin/}" 2>/dev/null || true
-          git cat-file -e "$base^{commit}" 2>/dev/null || base=FETCH_HEAD
-          node tools/block-ids.mjs --check --base "$base"
-
-      - name: Check read-along offsets (audio-sync)
-        # node tools/check-audio-sync.js: every shipped AUDIO_SYNC span must
-        # start and end on a word boundary in the block's CURRENT rendered
-        # textContent. Catches the class where the timing data and the render
-        # domain drift apart and the wash paints mid-word — invisible to
-        # smoke.js (which only checks the row's block exists) and to
-        # validate:data (which has no AUDIO_SYNC coverage at all).
-        run: npm run check:audio-sync
-
-      - name: Check Bible verse timings (bible-sync — structural)
-        # tools/validate-bible-sync.py --structural: every chapter in
-        # src/data/bible-sync-*.js has exactly one integer slot per verse of the
-        # CURRENT corpus and its onsets never step backwards. The belt / audio /
-        # rebuild proofs need the alignment belts and the local mp3s, which only
-        # the aligning machine has -- the pre-commit hook runs those (full mode).
-        # Until c43 nothing read this file at all: check-audio-sync covers the
-        # letters and validate:data never looks at it. Stdlib Python + node.
-        # --all-editions discovers the files rather than naming one. Without it
-        # this ran the brm-kjv default while the comment above claimed every
-        # bible-sync-*.js, so the WEB edition now being aligned would have landed
-        # a new timings file past a green gate that never opened it.
-        run: python tools/validate-bible-sync.py --structural --all-editions
-
-      - name: Check audio renditions reach the app (audio-manifest)
-        # node tools/check-audio-manifest.js: every reader who recorded a letter
-        # must be OFFERED that letter, as the primary or as an alternate. The
-        # manifest is generated, so a composition rule that drops a rendition
-        # fails silently — it just prints a smaller number, and the flock's
-        # reading is gone from the app. Checked against
-        # tools/audio-manifest-coverage.json, written by the generator's MAPPING
-        # stage, so a loss in the COMPOSITION stage is visible. Offline.
-        run: npm run check:audio-manifest
-
-      - name: Audit footnote rendering (CORP6 — dup / white verse numbers)
-        # node tools/audit-footnotes.js --check: fails if any value that renders
-        # through VerseWithNumbers would show a DUPLICATED or WHITE verse number
-        # (the dup / bad-key / fallback classes). validate:data's
-        # validateFootnoteMarkers covers the no-marker case; this is the unique
-        # signal for the dup + label-suffixed-key cases. Runs with the data gates.
-        # COVERAGE, corrected 2026-09-04 (data-corpus-7): the seven volumes,
-        # lords-rebuke, letters-timothy, letters-flock AND
-        # holy-days (mixed-format, so `nkjv` or `scriptures` — its 21 values were
-        # unchecked before), plus the wtlb-scriptures / the-blessed /
-        # matthew-nkjv dicts. NOT the Matthew Study Bible's per-chapter
-        # `scriptures`: those are { ref, cite } anchors into MATTHEW_NKJV, not
-        # verse text, and validate-schemas.js gates their shape and their refs.
-        run: npm run check:footnotes
-
-      - name: Test + run the data gate (check_balance.py — T6)
-        # The front-line black-screen / white-verse gate: esprima JS parse,
-        # non-ASCII verse-range dashes, smart-quote JSON delimiters, brace
-        # imbalance. T6 adds test_check_balance.py (stdlib unittest) so a
-        # regression in the GATE ITSELF is caught — it was previously untested,
-        # i.e. it could silently stop catching the bug class it exists for.
-        # This step ALSO runs the gate over the real corpus in CI; before this
-        # check_balance ran only in the pre-commit hook (bypassable via
-        # --no-verify), so en-dash / smart-quote contamination could reach main.
-        # esprima (the authoritative JS-syntax check) is pinned in
-        # requirements-dev.txt; installing it makes the esprima cases real, not
-        # skipped. Cheap + deterministic — runs before the heavier build.
-        # test_requirements.py rides the same call (2026-09-04, process-hygiene-6):
-        # the weekly Task Scheduler job runs fetch-drive-audio ->
-        # gen-audio-manifest -> mirror-audio-release unattended, so a
-        # third-party import that requirements-dev.txt does not pin is a
-        # ModuleNotFoundError at step 1 and audio ingestion stops indefinitely
-        # while the repo stays green. It reads imports with `ast`, installs
-        # nothing, and keeps the heavy OCR dependencies out of that path.
-        # test_batch_align_ship.py rides the same unittest call (2026-09-04):
-        # batch-align.py rebuilds audio-sync.js volume by volume from its run
-        # report, so a letter that RAISED or that align-supervisor.py skipped
-        # for memory had its already-shipped read-along timings DELETED. No gate
-        # sees that -- check-audio-sync.js validates the rows present and never
-        # compares the file with its previous self, so a shorter audio-sync.js
-        # is green. The shipper now carries such a key forward; the test also
-        # proves the two deliberate drops (below the ship gate, gone from the
-        # manifest) still drop, so carry-forward cannot rot into never deleting.
-        # test_preview_server.py rides the same unittest call (2026-09-03):
-        # tools/preview-server.py must bind 127.0.0.1 only. It bound every
-        # interface for months and nothing said so; a dev server that can
-        # LAN-expose the tree is a defect, so the contract is proven on every
-        # push instead of assumed.
-        # test_align_commit.py rides the same unittest call (2026-09-05): the
-        # alignment runners print a per-unit COMMIT charge, and the reader took
-        # PagefileUsage from the base PROCESS_MEMORY_COUNTERS instead of
-        # PrivateUsage from the _EX struct. It printed 10.02 GB where the truth
-        # was 17.29 GB -- self-consistent, plausible, and 40% low, on the number
-        # another agent was using to size a memory ceiling. Only a second
-        # instrument on the same PID caught it. Note this runner is ubuntu and
-        # _self_mem returns 0.0 off Windows, so the EMPIRICAL half skips here;
-        # what CI holds is the shape of the struct and of the reader, which is
-        # exactly what the revert would break.
-        # test_batch_align_bible_ship.py rides the same unittest call
-        # (2026-09-05): batch-align-bible.py writes each belt row at
-        # arr[n - 1] where n is the EDITION's verse number, which is SPARSE in
-        # some editions, and ReadAlongHighlight reads position i back as verse
-        # NUMBER i + 1. Two readers concluded the array was dense and wanted it
-        # re-indexed by position; that would move every verse after a gap by one
-        # for the rest of the chapter (WEB acts 8 has no :37, so verse 38 would
-        # land at index 36) with every other gate green. The shipped brm-kjv
-        # file cannot catch it -- KJV is dense in all 1,161 chapters, so both
-        # shippers emit identical bytes -- so the test carries a real gapped
-        # chapter of its own.
-        # test_batch_align_bible_drive_index.py rides the same call (2026-09-12): a
-        # driveFolder edition (tsot-matthew) is indexed from the Drive listing, not a
-        # mirror script; the fixture carries the .MP3 chapter, the full-width folder
-        # name, a chapter with an id but no bytes, and a duplicate chapter. The
-        # identity control against the shipped manifest skips here (no listing in CI).
-        # test_align_pipeline.py rides the same call (2026-10-14, al3, sweep W18/W22/W23/W72): the
-        # aligner and the release mirror keep whole files only (a .part renamed when complete), a
-        # truncated transcript's unheard tail is REVIEW and its belt never current, and hone-verify
-        # measures the shipped onset of the right recording. Stubs only: no model, no network.
-        # test_build_semantic.py rides the same call (2026-10-14, sr8): a meaning-pack rebuild keeps
-        # every unchanged passage's shipped vector (reuse_plan, plain Python: no model, no numpy).
-        # test_gen_audio_lengths.py rides the same call (2026-10-23, downloads D1): the seconds baked into
-        # AUDIO_LENGTHS come from an MP3's first bytes (Xing frames, else size over bit rate). Synthetic frames only.
-        # test_slim_audio_release.py rides the same call (2026-12-22): the pictures in front of the letter recordings
-        # leave the release and the sound stays, whatever call a run dies at. A stub of the API: no network.
-        # test_gen_vot_glyphs.py rides the same call (2026-11-18, votreader-tests-2 item 8): the symbol
-        # glyphs land in every declared face (faces/css_block on fixtures; build_font needs real TTFs, untested).
-        # test_css_dead_base.py rides the same call (2026-11-19, votreader-tests-2 item 11): base
-        # declarations a later rule always overrides (pure core on fixtures; main() on tmp CSS).
-        # test_audio_archive_hashes.py rides the same call (2026-11-22, votreader-tests-5 item 4):
-        # the reconcile/hash core on fixtures (audio_hash, reader_of, letter_side_files, joinkey, loaders).
-        # test_align_supervisor.py rides the same call (2026-11-22, votreader-tests-5 item 5):
-        # the ceiling/supervision core on fake children (tree RSS/commit reads, kill_tree, the
-        # kill-record-relaunch loop; no real alignment run, no live model).
-        # test_msb_pdf_diff.py, test_vot_pdf_extract.py and test_vot_pdf_render.py are NOT in this call:
-        # they import fitz (PyMuPDF, pinned in requirements-ocr.txt), which this job does not install
-        # (hub 2026-11-25: main CI went red on 094d57ef8 with ModuleNotFoundError: fitz). They run on a
-        # machine that has requirements-ocr.txt: python -m unittest test_msb_pdf_diff test_vot_pdf_extract test_vot_pdf_render
-        # test_msb_pdf_diff.py (2026-11-22, votreader-tests-5 item 6):
-        # the MSB PDF diff/note-matching core on fixtures (parse, pdf_row, the four diffs,
-        # extract on a fitz-generated PDF, main() on --text-dir and --fetch; no real PDF).
-        # test_vot_app_vs_pdf.py rides the same call (2026-11-22, votreader-tests-5 item 8):
-        # the app-vs-PDF audit core on fixtures (tokenize, TOC, shingles, runs, cover,
-        # app/pdf loaders on tmp dirs, main() on a fixture pair; no real corpus, no real PDF).
-        # test_vot_pdf_adjudicate.py, test_vot_pdf_crosscheck.py and test_vot_pdf_fidelity.py
-        # ride the same call (2026-11-22, votreader-tests-5 item 9): the VOT PDF audit legs on
-        # fixtures (vision-sample adjudication, edition shingle crosscheck, seeded fidelity plan
-        # + difflib score; no real corpus, no real PDF).
-        # test_vot_pdf_extract.py and test_vot_pdf_render.py (not in this call, see above)
-        # (2026-11-22, votreader-tests-5 item 10): the VOT PDF extract + render legs on
-        # fitz-generated fixture PDFs (clean/folio/edge/column/flags/main; render every/named/
-        # dpi/skip-existing; no real corpus, no real PDF).
-        # test_tx_anchor.py rides the same call (2026-11-26, audit pipeline-11: its 14 tests ran nowhere).
-        # tools/ci-python-tests.test.js now fails when a root test_*.py is in neither this call nor its fitz list.
-        run: |
-          pip install -r requirements-dev.txt
-          python -m unittest test_check_balance test_gen_audio_lengths test_gen_vot_glyphs test_css_dead_base test_preview_server test_requirements test_batch_align_ship test_batch_align_bible_ship test_batch_align_bible_drive_index test_batch_align_sections test_align_pipeline test_slim_audio_release test_align_commit test_fetch_answers test_build_semantic test_vot_es_report test_audit_bible_belts test_restamp_bible_belts test_wordnet_pairs test_validate_bible_sync test_extract_occasion_lines test_audio_archive_hashes test_align_supervisor test_vot_app_vs_pdf test_vot_pdf_adjudicate test_vot_pdf_crosscheck test_vot_pdf_fidelity test_alignlib test_tx_anchor -v
-          python check_balance.py --strict
-
-      - name: Check App() size budget (P11 canary)
-        # `npm run check:app-size` fails if app.jsx exceeds its line budget.
-        # Catches architectural drift — the composition root re-bloating —
-        # which lint/typecheck/test/build don't see (app.jsx crept 797->838
-        # unnoticed before this gate). New concerns belong in a hook under
-        # src/hooks/, not inlined in App().
-        run: npm run check:app-size
-
-      - name: Typecheck (tsc --noEmit, Q4 scope)
-        # `npm run typecheck` runs `tsc --noEmit` against tsconfig.json's
-        # narrowed scope (utils + stores + hooks). Zero-tolerance from
-        # day one — any type error fails CI.
-        run: npm run typecheck
-
-      - name: Smoke-lite (Node-runnable structural checks)
-        # `node tools/smoke-lite.js` — the bridge between "smoke runs
-        # in a browser" and "CI catches data/module regressions." Three
-        # checks: globals mirror (gen-eslint-globals diff-check),
-        # COLLECTIONS → data-file linkage, module-graph cycle detection.
-        run: npm run smoke-lite
-
-      - name: Build all 4 bundles (tools/build.py + esbuild B/C/D)
-        run: npm run build
-
-      - name: Verify committed bundles + SW version + CSP hashes match source
-        # After `npm run build` regenerates dist/, the CSP script-src hashes
-        # (build:csp → index.html), and the SW CACHE_VERSION (build:sw), the
-        # working tree should be byte-identical to the committed copies. Any
-        # change = committed dist/ bundles, index.html (stale CSP hashes), or
-        # service-worker.js are stale relative to source. Catches what the hook
-        # misses. tools/check-build-committed.mjs (W73) also fails on a NEW
-        # untracked file under app/src/main/assets/ — a build output nobody
-        # committed reaches the PWA (deploy-web rsyncs the tree) but not the APK;
-        # the `git diff --exit-code` this replaced could not see one.
-        run: npm run check:build-committed
-
-      - name: Verify CSP script-src hashes match inline scripts (U10)
-        # --check (never writes): fails if index.html's committed script-src
-        # sha256 allow-list doesn't match the sha256 of its inline <script>
-        # blocks — i.e. an inline script changed without a re-hash, which would
-        # hard-block that script under CSP (black-screen class) on the live PWA.
-        run: npm run check:csp
-
-      - name: Verify CORPUS_VERSION gate (U3)
-        # The lazy corpus bundles (a-bible/matthew/vot) are SW-cached and busted
-        # ONLY by a manual CORPUS_VERSION bump — CACHE_VERSION excludes them.
-        # This gate (--check, never writes) fails if the committed
-        # tools/corpus-version.lock doesn't match the freshly-built corpus
-        # bundle hash, i.e. corpus DATA changed without bumping CORPUS_VERSION
-        # (which would silently leave existing web clients on stale scripture).
-        run: node tools/check-corpus-version.js --check
-
-      - name: Verify drive-sourced Bible editions route to their declared tag
-        # A Bible edition with a `driveFolder` ships opaque Drive ids and declares
-        # its releaseTag, because nothing in such an id says which release it lives
-        # on. If bibleAudioAssetUrl is not routing by that declared tag, the ids
-        # fall through its asset-name prefix table to the append-only
-        # audio-bible-v1 and every chapter 404s against a release that genuinely
-        # exists — a real URL, a real tag, no asset.
-        #
-        # EXIT 2 IS A FAILURE, NOT A SKIP. The script exits 2 when it cannot
-        # evaluate the manifest at all, distinct from 1 for "routing is wrong",
-        # and `run:` fails the step on ANY non-zero status — which is the whole
-        # point of putting it here. `e2e:readalong` exiting 2 with "no keys with
-        # locally cached audio" was read as a skip by its runner on 2026-09-05,
-        # so a gate that measured nothing reported green on the one branch that
-        # touched the path.
-        #
-        # Keep this a BARE step, captured and never piped. Two edits would
-        # silently discard the exit code and neither looks wrong: `|| true`, and
-        # a pipe — `node tools/check-drive-edition-routing.mjs | tail` reports
-        # tail's status, not the gate's, so a red gate reads green. A bare `node`
-        # (or `npm run`, which propagates a non-zero status verbatim) is what
-        # makes this gate cost nothing to keep correct.
-        #
-        # It is on the LANDING path deliberately, not in pre-commit: it is red
-        # until the routing change lands, so it must block the merge without
-        # blocking the commits that carry the edition. It lifts itself with no
-        # marker to remove, and passes trivially while no drive edition exists.
-        run: node tools/check-drive-edition-routing.mjs
-
-      - name: Verify ASSET_INTEGRITY describes the assets on disk
-        # service-worker.js REFUSES to install a build whose bytes disagree with its
-        # generated ASSET_INTEGRITY map, so a stale map means no client can update at
-        # all. The map is written by tools/sync-sw-version.js, and the "committed
-        # dist/ matches the rebuild" diff below CANNOT catch a stale map: if an older
-        # generator ran, it reproduces the committed file exactly and there is no
-        # diff. This gate re-derives the hashes from the assets themselves, so it is
-        # blind to which generator ran and only asks whether the map is TRUE.
-        run: npm run check:asset-integrity
-
-      - name: Verify MS_INDEX_VERSION was bumped when index-shaping code changed
-        # The built MiniSearch index is persisted in IndexedDB (~21 MB) and keyed by
-        # dataSignature(), which folds in MS_INDEX_VERSION but NOT the search code —
-        # so changing the doc shape, the indexed fields or the tokenizer left every
-        # client restoring an index the new builder would not produce. Worse than a
-        # stale SW cache: it survives a hard reload AND clearing Cache Storage.
-        # cache.js asked for a manual bump; nothing enforced it until this gate.
-        run: npm run check:search-index
-
-      - name: Verify every runtime src/ asset is derivable + staged by the deploy
-        # deploy-web.yml excludes src/ (it is bundled into dist/) and copies a few
-        # files back in. That copy-back was the hand-written glob
-        # `src/data/bible-*.js` and it silently dropped src/data/scripture-web-data.js
-        # — a 2.6 MB file ScriptureWebScreen injects via script.src — so the Scripture
-        # Web would have 404'd on the live PWA while working in local preview.
-        # Nothing failed; the file just wasn't there. This gate derives the runtime
-        # asset list from the loaders in src/ and fails if one is missing from disk,
-        # or if service-worker.js precaches a src/ path the scan cannot see.
-        run: npm run check:runtime-assets
-
-      - name: Verify every runtime-injected asset survives the APK ignore list
-        # app/build.gradle.kts trims packaged assets via ignoreAssetsPatterns, a
-        # basename match with no negative-include. `<dir>src` once removed the nine
-        # alternate translations and Studies (~36 MB) and nothing failed loudly:
-        # the loader's onerror fell back to NKJV. The pre-commit hook has run this
-        # gate since; CI never did, so a --no-verify commit or a push from another
-        # machine went unchecked here. The gate also refuses to pass vacuously now
-        # (tools/check-apk-assets.test.js: no gradle block, or zero derived paths).
-        run: npm run check:apk-assets
-
-      - name: Verify every CSS custom-property reference resolves (C2-D [D8])
-        # An undeclared var() with no fallback is invalid at computed-value
-        # time — the whole declaration drops, so a border becomes `none`
-        # rather than falling back to a colour. --border shipped that way,
-        # referenced 13 times, declared nowhere, painting nothing.
-        run: npm run check:css-tokens
-
-      - name: Verify the dist/ byte budget (C2-D [D3])
-        # Each ceiling at most 3% over its measured size, at most 8% above the
-        # real one, and never raised against the base without a decision line
-        # from Corbin (audit 2026-12-07 B). The base is main's previous tip for
-        # a push to main, a PR's base, and main itself for any other branch (a
-        # branch's own previous tip would let a raise pass on its second push),
-        # fetched here because the checkout is one commit deep. Whatever the
-        # base, no ceiling passes its frozen 2026-12-07 value without Corbin's
-        # decision naming it. Runs after `npm run build` so it measures
-        # freshly-built output.
-        env:
-          BASE_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || (github.ref == 'refs/heads/main' && github.event.before || '') }}
-        run: |
-          base="$BASE_SHA"
-          case "$base" in ''|0000000000000000000000000000000000000000) base=main ;; esac
-          git fetch --no-tags --depth=1 origin "$base"
-          BUDGET_BASE=FETCH_HEAD npm run check:bundle-budget
-
-      - name: Verify the Scripture Web frame-time budget is measured and met (S22)
-        # tools/perf/s22-frame-time.json is the phone's own measurement
-        # (median / p90 rAF gap at fit, ~12x, the ceiling, panned up) with a
-        # hash of the Scripture Web source it speaks for. CI has no phone: this
-        # fails when a scene is over budget (median 17 / p90 20 ms) or the
-        # measurement is missing, and only WARNS (an annotation + a job-summary
-        # note) when the source moved without a fresh `npm run measure:s22` -
-        # the S22 must never block a deploy (Corbin, 2026-09-24). Stale and over
-        # 30 days old is OVERDUE: an ::error annotation and a summary that leads
-        # with it, still not a failure (audit 2026-12-07 E5).
-        run: npm run check:s22
-
-      - name: Verify the type scale (one ladder, no literal font-sizes)
-        # Every font-size must name a --fs-N / --fsc-N token defined once in
-        # app.css :root, so Settings -> Text Size moves ALL type together and
-        # nothing renders below the 10px floor. Literals fail the build.
-        run: node tools/check-type-scale.js
-
-      - name: Syntax-check every src/ module
-        # ln1 (2026-10-05): was one process per file (787 node/npx starts, 91 s).
-        # .js runs node --check on every core at once (it checks only its first
-        # argument, so still -n1); .jsx goes through ONE esbuild call with every
-        # file as an entry point. Same parsers, same failures, ~70 s less.
-        run: |
-          # .js — Node's own parser. node --check cannot parse JSX, so
-          # this pass is .js only (corpus data + un-converted modules).
-          find app/src/main/assets/src -name '*.js' -print0 | xargs -0 -n1 -P"$(nproc)" node --check
-          # .jsx — esbuild. JSX-aware, emits clean file:line errors;
-          # node --check would reject the syntax outright. -r skips the
-          # esbuild run on a tree that has no .jsx files yet.
-          find app/src/main/assets/src -name '*.jsx' -print0 | xargs -0 -r npx esbuild --outdir="$RUNNER_TEMP/syntax-check" --log-level=warning
-
-  vitest:
-    name: vitest (coverage)
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    if: >-
-      github.event_name != 'pull_request' ||
-      github.event.pull_request.head.repo.full_name != github.repository
-    env:
-      PUPPETEER_SKIP_DOWNLOAD: "true"   # jsdom only; no test launches a browser
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Set up Node (pinned via .nvmrc — matches local)
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version-file: '.nvmrc'
-          cache: 'npm'   # B2 — restore ~/.npm keyed on package-lock.json (skips re-fetch each push)
-
-      # `npm run build` invokes `python tools/build.py` (which generates
-      # bundle-a.js) — setup-python guarantees a `python` on PATH. 3.13, not
-      # '3.x' (which floated to 3.14): requirements-dev.txt's pins are measured
-      # on 3.13, like the pre-commit hook's `py -3.13` (v12-06). The pip cache
-      # saves re-downloading requirements-dev.txt on every run.
-      - name: Set up Python
-        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: '3.13'
-          cache: 'pip'
-          cache-dependency-path: requirements-dev.txt
-
-      - name: Install dependencies (npm ci — exact lockfile)
-        run: npm ci
-
-      - name: Test (vitest run --coverage, Q5 — typed hooks/stores/utils)
-        # `npm run test:coverage` runs vitest with v8 coverage + the
-        # coverage thresholds in vitest.config.js. Zero-tolerance: any
-        # failing test OR any coverage % below the locked baseline fails
-        # CI. Thresholds ratchet UPWARD only — see vitest.config.js
-        # comments for the rule. Pre-commit runs this same `test:coverage`
-        # script (C2-D [D1], 2026-08-10), so the floors are enforced at the
-        # commit prompt as well as here; `npm run test` stays coverage-free
-        # for the dev loop only.
-        run: npm run test:coverage
-
-  vitest-clock:
-    # lw-engine-11 (2026-12-02): the suite as if the phone's clock read 400 days from now, in Denver (tools/test-clock.mjs
-    # moves Date only). A test whose fixture dates age, or app code that trips on a year change, a DST night or 29 Feb,
-    # shows here more than a year early. A WARNING, not a failure (like the S22 STALE line): a date still a year away
-    # must not refuse today's push. Read the run's annotations; reproduce with npm run test:clock -- +400d.
-    name: vitest at +400 days (warning only)
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    if: >-
-      github.event_name != 'pull_request' ||
-      github.event.pull_request.head.repo.full_name != github.repository
+    timeout-minutes: 12
     env:
       PUPPETEER_SKIP_DOWNLOAD: "true"
     steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Set up Node (pinned via .nvmrc — matches local)
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: '.nvmrc'
           cache: 'npm'
-      - name: Set up Python
-        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          python-version: '3.13'
+          python-version: '3.13'   # what requirements-dev.txt is measured on
           cache: 'pip'
           cache-dependency-path: requirements-dev.txt
-      - name: Install dependencies (npm ci — exact lockfile)
-        run: npm ci
-      - name: Test with the clock 400 days ahead (Denver)
+      - run: npm ci
+      - run: pip install -r requirements-dev.txt
+      - name: Gates
+        env:
+          # the block ids and the byte budget are held against main, and main itself against what it was before the push
+          BEFORE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || (github.ref == 'refs/heads/main' && github.event.before || '') }}
         run: |
-          npm run test:clock -- +400d --tz America/Denver --reporter=default --reporter=github-actions \
-            || echo "::warning title=Clock +400 days::tests fail with the clock 400 days ahead - a date bomb in a test or the app (npm run test:clock -- +400d --tz America/Denver)"
+          case "$BEFORE" in ''|0000000000000000000000000000000000000000) BEFORE=main ;; esac
+          git fetch -q --no-tags --depth=1 origin "$BEFORE" || git fetch -q --no-tags --depth=1 origin main
+          BASE_SHA=$(git rev-parse FETCH_HEAD) npm run gates
 
-  browser:
-    name: browser (smoke render walk + end-to-end)
+  tests:
+    name: tests ${{ matrix.n }} of 5
+    needs: proven
+    if: needs.proven.outputs.proven == 'false'
     runs-on: ubuntu-latest
-    timeout-minutes: 30   # n7-05: a hung browser step must not hold a runner (and the deploy) for 6 h; the long walks run in browser-walks
-    if: >-
-      github.event_name != 'pull_request' ||
-      github.event.pull_request.head.repo.full_name != github.repository
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        n: [1, 2, 3, 4, 5]
+    env:
+      PUPPETEER_SKIP_DOWNLOAD: "true"
+      VOT_SHARD: ${{ matrix.n }}/5   # the floors are for the whole suite: the floors job holds them
     steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Set up Node (pinned via .nvmrc — matches local)
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: '.nvmrc'
-          cache: 'npm'   # B2 — restore ~/.npm keyed on package-lock.json (skips re-fetch each push)
+          cache: 'npm'
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+      - run: npm ci
+      - run: npx vitest run --coverage --shard=$VOT_SHARD --reporter=default --reporter=github-actions --reporter=blob --outputFile.blob=blob/${{ matrix.n }}.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: tests-${{ matrix.n }}
+          path: blob/
+          retention-days: 1
 
-      # B2 — cache puppeteer's downloaded Chromium (~150 MB) keyed on the lockfile,
-      # so `npm ci` reuses it across pushes instead of re-downloading the browser
-      # the smoke:ci render walk drives. The path is puppeteer's default cache dir.
-      - name: Cache puppeteer Chromium
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+  floors:
+    name: coverage floors
+    needs: tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      PUPPETEER_SKIP_DOWNLOAD: "true"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: '.nvmrc'
+          cache: 'npm'
+      - run: npm ci
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: tests-*
+          path: blob
+          merge-multiple: true
+      - run: npx vitest run --merge-reports=blob --coverage --reporter=dot
+
+  walks:
+    name: walks ${{ matrix.n }} of 8
+    needs: proven
+    if: needs.proven.outputs.proven == 'false'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        n: [1, 2, 3, 4, 5, 6, 7, 8]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: '.nvmrc'
+          cache: 'npm'
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/puppeteer
           key: puppeteer-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
-
-      # `npm run build` invokes `python tools/build.py` (which generates
-      # bundle-a.js) — setup-python guarantees a `python` on PATH. 3.13, not
-      # '3.x' (which floated to 3.14): requirements-dev.txt's pins are measured
-      # on 3.13, like the pre-commit hook's `py -3.13` (v12-06). The pip cache
-      # saves re-downloading requirements-dev.txt on every run.
-      - name: Set up Python
-        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: '3.13'
-          cache: 'pip'
-          cache-dependency-path: requirements-dev.txt
-
-      - name: Install dependencies (npm ci — exact lockfile)
-        run: npm ci
-
-      - name: Build all 4 bundles (tools/build.py + esbuild B/C/D)
-        run: npm run build
-
-      - name: Smoke render walk (headless — U16)
-        # smoke-lite (above) is structural-only; this runs the REAL 13-screen
-        # render walk + both annotation round-trips (tools/smoke.js) in headless
-        # Chrome against the built bundles, catching the black-screen class no
-        # other gate sees. Puppeteer's Chrome was fetched by `npm ci`;
-        # smoke-ci.js launches it with --no-sandbox (required as the Actions
-        # user) + pre-loads the lazy corpora so every screen has its data.
-        run: npm run smoke:ci
-
-      - name: Floating controls never overlap (dock geometry)
-        # tools/e2e-dock-geometry.mjs (zones cz1, 2026-10-05): the shipped app.min.css and the journal sheet in a
-        # blank page, one stand-in per floating control at its measured size, every combination that can show at
-        # once x 412x915 / 360x740 / 915x412 x with and without the APK's insets. No two rects may intersect and none
-        # may leave the screen. ~10 s, no server.
-        run: npm run e2e:dock
-
-      - name: Phone fit (fonts, highlight bar, touch targets)
-        # tools/e2e-phone-fit.mjs (zones L1-L3, 2026-10-05): the built app walked at 360x800 through 18 screens, each
-        # probed in System Serif and the bundled faces. Chrome (CDP CSS.getPlatformFontsForNode) names the face that
-        # painted every text run: any face the app does not ship (a button's own Arial, a symbol font) fails, and so
-        # does a highlight swatch cut off at 360 or 412, the reading top bar leaving the screen, or a listed control
-        # under 48 x 48. ~40 s.
-        run: npm run e2e:phone
-
-      - name: Home tiles never cut a title (any phone width, text size, reading face)
-        # tools/e2e-home-tiles.mjs (lw-ui-12, lw-check-14): Home's four Read tiles at 320-412 px x text 1.0-1.8, each in
-        # this runner's serif, Noto Serif (the Pixel's System Serif) and Libre Baskerville (the widest reading face). A
-        # title clipped, running out of its tile or with a word broken over two lines fails, and so does a broken eyebrow
-        # word or a sideways scroll. jsdom sees no layout, so app-css.home-large-text.test.js reads only the CSS. ~25 s.
-        run: npm run e2e:home-tiles
-
-      - name: Text in the Android phone's own serif
-        # tools/e2e-textzoom.mjs --fonts-dir android (lw-engine-12): System Serif, the default look, paints in the OS serif,
-        # and Android's (Noto Serif, static 400/700, tools/fixtures/android-fonts, OFL) is wider than Windows' Times or this
-        # runner's. The walk serves the app with the generic serif mapped to those files and checks 14 screens at 412 px (the
-        # Pixel) and 360 px x text 100/130/165/180 % for a word broken over two lines, an ellipsis or clamp hiding text, or
-        # text running past its box. Known cuts sit in tools/e2e-textzoom.android.baseline.json (fixes belong to lw-ui and
-        # are named as cleared); a new one fails. It matched the Android 16 emulator's own Chrome cut for cut (0 misses of
-        # 103). Blocking since lw-engine-18: 20 of 20 main runs on 12-03 PASS here at ~4.0 min. Its own cap stays.
-        timeout-minutes: 8
-        run: npm run e2e:textzoom:android
-
-      - name: Text in the Android serif on the sheets, players and inner pages (warning for now)
-        # The same walk with --screens more (lw-engine-13): 30 stops past the first 14 - the letter's More menu, a footnote,
-        # the selection and note sheets, a bookmark, open tabs, a Bible verse's menu, Quick settings, Studies, Answers,
-        # Search results, Scripture Web and its menu, Settings' Appearance / Reading font / Your data, Library rows' More
-        # menus, Listen, the mini player, the player and its speed sheet - at 411 and 360 px x text 130/180 %. Cuts and
-        # the sheets' geometry (overlaps, crushed labels) are one ledger, tools/e2e-textzoom.android-more.baseline.json; a
-        # stop that cannot be reached fails. Same warning status as the leg above. ~6 min (7.3 on CI 12-03).
-        continue-on-error: true
-        timeout-minutes: 15
-        run: npm run e2e:textzoom:android:more
-
-      - name: End-to-end read detector
-        # e2e-read-detector.mjs proves the read detector end to end in a real
-        # compositing Chromium: completion, the ledger, the day bucket, and the
-        # frontier set and cleared.
-        #
-        # It serves the assets itself on an OS-assigned port and sends
-        # Cache-Control: no-store, so the walk always sees the bundles this job
-        # just built. This step used to start `python tools/preview-server.py
-        # 8097 ...` first and poll for it, because the script hardcoded that
-        # port. That was removed on 2026-09-04: with a fixed port, four
-        # concurrent servers all bound successfully (Python's http.server sets
-        # allow_reuse_address) and the gate reported PASS while serving another
-        # worktree's tree. Nothing to start means nothing to collide with.
-        #
-        # Its sibling `npm run e2e:readalong` runs in the next step, on synthetic
-        # audio (2026-09-22).
-        run: npm run e2e:read
-
-      - name: End-to-end selection (a handle dragged, as an iPhone's finger does it)
-        # tools/e2e-select.mjs: up over the top bar, past the foot, down the margin, held still; ~45 s in Chrome. In
-        # Safari's own engine: SELECT_WEBKIT=path/to/playwright npm run e2e:select.
-        run: npm run e2e:select
-
-      - name: End-to-end read-along (synthetic audio)
-        # tools/e2e-readalong.mjs is the only check that compares the text the
-        # browser RENDERS with the offsets the alignment was cut against, then
-        # seeks to each timed row and reads what the wash painted (block, words,
-        # whole-word edges) and proves it shows in pixels. It used to be absent
-        # here: it served cached recordings, a clean runner has none, and the
-        # run exited 2 having checked nothing. Nothing it asserts depends on how
-        # the recording SOUNDS (the wash follows the element's clock), so
-        # --synth serves a silent WAV long enough to hold every row under the
-        # release URL. One unit per shape: a Format-A letter, a Format-B WTLB
-        # entry, a study chapter, a Bible chapter. A run that checks nothing
-        # FAILS (NOTHING-CHECKED), so this step cannot read green on an empty run.
-        run: npm run e2e:readalong -- --synth --pixel-proof --keys one:regarding-the-celebration-of-christmas,wtlb1:a-heavy-stone,study:purity-ch1 --bible brm-kjv/psalms:23
-
-      - name: End-to-end backup restore on a fresh profile
-        # n7-06 (sweep 2026-09-25): the one check of the path a reader takes to get
-        # their data back - Export through Settings in a real browser, the file on disk,
-        # Import on a CLEAN profile, the confirm, the reload - was in no gate. It
-        # serves the assets itself on an OS-assigned port (~20 s), exits 1 on any
-        # difference, and 1 if a file cut short claims "Import complete." Proven on a
-        # runner first (branch run 36123741219) after its first try went red (08298894).
-        run: npm run e2e:restore-fresh
-
-      - name: End-to-end a new build takes over at once
-        # tools/e2e-update-pushes.mjs (Corbin 2026-11-20: "Make sure updates are actually pushing ... there's no
-        # reason users should be outdated"): the real service worker, a new build published while the page is in use.
-        # The page must reload onto it by itself mid-read, while a recording plays, out of sight, and when the worker
-        # leaves the takeover to the page (~40 s). Until that day this step proved the opposite (up1, 2026-10-23: a
-        # new build waited for the next open), which left every open one build behind.
-        run: npm run e2e:update-pushes
-
-      - name: End-to-end search quality
-        # tools/e2e-search.mjs (search audit 2026-09-27): the queries readers type,
-        # run against the corpus that ships, with the index built as the search
-        # screen builds it: verses quoted as remembered, letter titles whole and in
-        # part, passages a word off, typos, references, passage names. The fixture
-        # suites pin the engine's rules on hand-made texts; this is the check that
-        # the real corpus still answers them. Each case names the report or audit it
-        # came from; a run that checks nothing FAILS (NOTHING-CHECKED).
-        run: npm run e2e:search
-
-      - name: End-to-end the app at the year change (clock moved, Denver)
-        # lw-engine-11: History's Today / Yesterday / year groups and Home with the page clock at 23:59:30 on 31 Dec
-        # (tools/e2e-clock.mjs; ~30 s). Every instant: npm run e2e:clock -- --clock 2028-02-29T12:00
-        run: npm run e2e:clock -- --clock 2027-12-31T23:59:30
-
-  browser-place:
-    # pipeline-6 (audit 2026-11-23): 21 of 29 walks ran nowhere, so a broken one sat for days (e2e-update-reload for
-    # three, e2e-restore-top until 12-02). These five guard a reader's data and reading place; each is 30-90 s, and
-    # their own job runs them beside `browser`, so CI's critical path does not grow. The rest stay local on purpose:
-    # out of lw-engine-3's DONE note (Scripture Web / My Web / tour pictures and layout walks: no data at stake).
-    name: browser place + data walks
-    runs-on: ubuntu-latest
-    # Normal ~16 min: setup + five walks 5.7 min, swipe walk 4.5 (both on CI 12-03), storage-full ~5.3 (Windows; first
-    # Linux run pending). The two warning walks carry their own caps (10 + 11), and the job leaves room for both to run
-    # out on top of the rest (lw-engine-16b: at 22 a slow runner timed the whole job out, main went red, deploy held).
-    timeout-minutes: 28
-    if: >-
-      github.event_name != 'pull_request' ||
-      github.event.pull_request.head.repo.full_name != github.repository
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Set up Node (pinned via .nvmrc — matches local)
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version-file: '.nvmrc'
-          cache: 'npm'   # B2 — restore ~/.npm keyed on package-lock.json (skips re-fetch each push)
-
-      # B2 — cache puppeteer's downloaded Chromium (~150 MB) keyed on the lockfile,
-      # so `npm ci` reuses it across pushes instead of re-downloading the browser
-      # the smoke:ci render walk drives. The path is puppeteer's default cache dir.
-      - name: Cache puppeteer Chromium
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.cache/puppeteer
-          key: puppeteer-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
-
-      # `npm run build` invokes `python tools/build.py` (which generates
-      # bundle-a.js) — setup-python guarantees a `python` on PATH. 3.13, not
-      # '3.x' (which floated to 3.14): requirements-dev.txt's pins are measured
-      # on 3.13, like the pre-commit hook's `py -3.13` (v12-06). The pip cache
-      # saves re-downloading requirements-dev.txt on every run.
-      - name: Set up Python
-        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: '3.13'
-          cache: 'pip'
-          cache-dependency-path: requirements-dev.txt
-
-      - name: Install dependencies (npm ci — exact lockfile)
-        run: npm ci
-
-      - name: Build all 4 bundles (tools/build.py + esbuild B/C/D)
-        run: npm run build
-
-      - name: The reader comes back where they were after an update's self-reload
-        run: node tools/e2e-update-reload.mjs
-
-      - name: A letter saved at the top comes back at the top
-        run: node tools/e2e-restore-top.mjs
-
-      - name: Highlights and notes survive a reload
-        run: node tools/e2e-annotations-persist.mjs
-
-      - name: A delete with Undo puts the list back, and it survives a reload
-        run: node tools/e2e-undo-deletes.mjs
-
-      - name: Tabs survive an older build's upgrade
-        run: node tools/e2e-tabs-upgrade.mjs
-
-      - name: Among the versions of one letter's songs (warning for now)
-        # tools/e2e-songs.mjs (songs pass, 12-27; Corbin: "those versions weren't actually selectable on the letter
-        # itself but the app clearly knew about [them] cuz when I clicked the next song button they came up"): four
-        # recordings of one letter from a small catalog of its own. The card, Next and the versions sheet hold the same
-        # four, the whole letter first; each goes on at the line being sung, and that line is the first one lit; a tap
-        # goes to a line it sings and says so of one it does not. ~35 s; a warning until it has run green on a runner.
-        # Safari's engine, where playwright is installed: SONGS_WEBKIT=1 npm run e2e:songs.
-        continue-on-error: true
-        timeout-minutes: 4
-        run: npm run e2e:songs
-
-      - name: A page swipe slides in the real neighbour, and the Tabs cards are the tabs
-        # e2e-tabs-true.mjs (TABS1-6): 31 finger swipes over Bible chapters, letters, volume and part edges, plans,
-        # search landings and a playing recording - the neighbour under the finger is the page that lands (S1, S4), nothing
-        # pops in after the settle (S2), no drag frame shows a blank neighbour (S3) - plus the Tabs cards against their tabs
-        # (C1-C5). It ran nowhere but the gates until lw-engine-14 (12-03), when its three red swipes were the walk's own
-        # focus ring (W1), not the pager. The upgrade case already runs above (--no-upgrade). Blocking since lw-engine-18:
-        # 6 of 6 main runs on 12-03 PASS at ~4.5 min. Its own cap stays.
-        timeout-minutes: 10
-        run: node tools/e2e-tabs-true.mjs --no-upgrade
-
-      - name: Keep the pictures of a swipe that failed
-        # The walk keeps every frame of a failed swipe in the runner's temp dir, which goes with the runner.
+      - run: npm ci
+      # dist/ as it is committed: the gates prove it is what the sources build
+      - run: npm run walks -- --shard ${{ matrix.n }}/8
+      - name: Keep what a failed walk said and saw
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: page-swipe-pictures
-          path: /tmp/vot-e2e-tabs-fail-*
-          if-no-files-found: ignore
+          name: walks-${{ matrix.n }}
+          path: |
+            e2e-shots/
+            /tmp/vot-e2e-tabs-fail-*
           retention-days: 7
 
-      - name: A full disk loses nothing quietly
-        # e2e-storage-full.mjs (lw-engine-16, 12-03): a highlight under a really full quota, then a note, bookmark,
-        # journal entry and plan run the browser refuses - each told and kept on screen; Back up now on the full quota
-        # holds what the disk refused; retries spent on a still-full quota, the search index gives way and the save
-        # lands (lw-engine-17); room back, every failed store is saved; a newer-version tab and a closed database are
-        # said, and Back up now then still holds what is on screen. ~5.3 min, ~200 s of it waiting out save retries.
-        # Blocking since lw-engine-18: 4 of 4 main runs on 12-03 PASS at ~4.9 min (3.1 before 17c). Its own cap stays.
-        timeout-minutes: 11
-        run: npm run e2e:storage-full
-
-  browser-walks:
-    # pipeline-1 (audit 2026-11-23): the contrast walk (836 s) and the never-official walk (208 s) ran last in
-    # `browser`, after every other walk, and made it CI's critical path (about 21 min). Their own job runs them
-    # beside the rest: the same setup and build, the same commit; the aggregator needs both jobs.
-    name: browser walks (contrast + never-official)
+  search:
+    name: search benches
+    needs: proven
+    if: needs.proven.outputs.proven == 'false'
     runs-on: ubuntu-latest
-    timeout-minutes: 35   # n7-05: contrast ~14 min + official ~3.5 min + setup; they ran inside browser's 45 before
-    if: >-
-      github.event_name != 'pull_request' ||
-      github.event.pull_request.head.repo.full_name != github.repository
+    timeout-minutes: 10
     steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Set up Node (pinned via .nvmrc — matches local)
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: '.nvmrc'
-          cache: 'npm'   # B2 — restore ~/.npm keyed on package-lock.json (skips re-fetch each push)
-
-      # B2 — cache puppeteer's downloaded Chromium (~150 MB) keyed on the lockfile,
-      # so `npm ci` reuses it across pushes instead of re-downloading the browser
-      # the smoke:ci render walk drives. The path is puppeteer's default cache dir.
-      - name: Cache puppeteer Chromium
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.cache/puppeteer
-          key: puppeteer-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
-
-      # `npm run build` invokes `python tools/build.py` (which generates
-      # bundle-a.js) — setup-python guarantees a `python` on PATH. 3.13, not
-      # '3.x' (which floated to 3.14): requirements-dev.txt's pins are measured
-      # on 3.13, like the pre-commit hook's `py -3.13` (v12-06). The pip cache
-      # saves re-downloading requirements-dev.txt on every run.
-      - name: Set up Python
-        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: '3.13'
-          cache: 'pip'
-          cache-dependency-path: requirements-dev.txt
-
-      - name: Install dependencies (npm ci — exact lockfile)
-        run: npm ci
-
-      - name: Build all 4 bundles (tools/build.py + esbuild B/C/D)
-        run: npm run build
-
-      - name: Both themes readable (contrast walk)
-        # tools/e2e-contrast.mjs (LIGHT1-LIGHT2, 2026-11-11): the built app walked at 412x915 in the dark and the
-        # light theme through ~110 stops (a seeded profile: notes, every highlight colour and mark style, a journal
-        # with a photo and a voice memo, a started plan, songs, Downloads, Answers' sheets, every Settings page, the
-        # tour, the Scripture Web drawn by SwiftShader). Every text run, icon, placeholder and mark line is measured
-        # against what is painted under it (4.5:1, large text and control graphics 3:1); literal dark-theme colours
-        # in light, an unreached stop or a wrong theme-color meta fail. Excepted sites are listed at the top of the
-        # file with their reasons. ~TIMING.
-        run: npm run e2e:contrast -- --shots e2e-shots/contrast
-
-      - name: Keep the contrast walk's pictures
-        # A reading that fails here and passes on a desk cannot be judged from its numbers (11-28: the audio bar's
-        # number over a highlight's fill, on the runner only). One frame per stop and theme, three days.
-        if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        with:
-          name: contrast-walk-shots
-          path: e2e-shots/contrast/
-          retention-days: 3
-          if-no-files-found: ignore
-
-      - name: The app never calls itself official (never-official walk)
-        # tools/e2e-never-official.mjs (vot-ui task-0211, 2026-11-18; Corbin: "It should NEVER look like it's
-        # portraying itself as the official website inside our app. Ever"): the built app's head, manifest and
-        # Android strings, then a walk at 412x915 through the roots, Settings, a letter, the Bible, Search and every
-        # Answers page (landing, A-Z, About, Charts & videos, search, the introduction and every topic). Any
-        # /official/i in drawn text or a spoken label fails, except the source's own running text; so does a page
-        # it could not open.
-        run: npm run e2e:official
-
-  search-bench:
-    name: Search benchmark (500 remembered queries + the fresh 100)
-    runs-on: ubuntu-latest
-    timeout-minutes: 8   # ~85 s + ~90 s locally: corpus load, index build, 600 + 870 queries
-    # tools/search-bench.mjs (search lane, 2026-10-05): 500 things readers remember, each
-    # with the query a blind writer typed for it, run through the shipped engine in plain
-    # node, and 100 more written by another model family (fresh-cases.json, 2026-10-15).
-    # Fails when the pass count, the fresh count, or any style or collection falls below
-    # the floor in tools/search-bench/baseline.json. It needs no npm install (node built-ins and the
-    # repo's own source only), so it finishes well inside the other jobs.
-    if: >-
-      github.event_name != 'pull_request' ||
-      github.event.pull_request.head.repo.full_name != github.repository
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Set up Node
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version-file: '.nvmrc'
-      - name: Search benchmark
-        run: npm run bench:search
-      # The tri bench (search200, 2026-10-18): 200 exact quotes, 200 misremembered quotes and
-      # 200 titles in easy/medium/hard tiers (tri/cases.json, gated and frozen before any tuning),
-      # plus held 180 (counted, never printed) and fresh 90 by another model family. Fails when
-      # open, held, fresh or any style x tier falls below tools/search-bench/tri/baseline.json.
-      - name: Tri benchmark (exact, misremembered, titles)
-        run: npm run bench:tri
-      # search-kjv-twin.json (every verse's KJV wording, for the search) is generated from data/bible-kjv.js:
-      # a change that leaves it stale fails here (rebuild: node tools/build-kjv-twin.mjs).
-      - name: KJV wording is current
-        run: node tools/build-kjv-twin.mjs --check
-
-  build:
-    name: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository) && 'build + syntax-check' || 'build + syntax-check (skipped PR copy)' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    needs: [gates, vitest, browser, browser-walks, browser-place, search-bench, kotlin-tests]
-    # Every PR opened here ran this whole chain TWICE. Measured, not inferred:
-    # `gh pr checks 13` listed each check under two distinct run ids
-    # (33872042913 and 33872045621). The `push` and `pull_request` events both
-    # fire for a branch that lives in this repo, and the concurrency group above
-    # keys on github.ref — refs/heads/<branch> for the push, refs/pull/<n>/merge
-    # for the PR — so the two runs are in different groups and nothing dedupes
-    # them. Dependabot is the only PR author here and its branches are in-repo,
-    # so every bump paid double.
-    #
-    # A fork PR is the one case where `push` does NOT fire in this repo, so that
-    # is exactly when the pull_request copy has to run. Skipping the job (rather
-    # than dropping the trigger, or filtering `push` to main) keeps branch CI for
-    # builders and keeps fork PRs gated.
-    #
-    # `build + syntax-check` is a REQUIRED status check on main, and the check
-    # run this job publishes is keyed to the head SHA — the push run publishes it
-    # for the same SHA, so the requirement is still satisfied on an in-repo PR.
-    #
-    # The skipped copy publishes a check run too, and while it carried the
-    # required name GitHub counted it as passing: about 15 s after every push to
-    # an in-repo PR branch the PR read green, before the push run's jobs had even
-    # queued (#61 merged on it 2026-11-01 19:41:37; its real CI started 13 s
-    # later). So the copy that skips takes another name (`name:` above uses the
-    # same condition as `if:` below), and `build + syntax-check` comes only from
-    # a run that does the work: the push run, or a fork PR's pull_request run.
-    # GitHub does not evaluate the name of a job its `if:` skips, so that copy is
-    # listed under the expression's own text (seen on #62); either way it is not
-    # the required name, and the PR stays BLOCKED until the push run reports.
-    #
-    # always(): a job whose needs failed is SKIPPED by default, and a skipped
-    # required check counts as passing. This one runs anyway and fails unless
-    # all seven jobs succeeded (kotlin-tests joined them on 2026-12-07: before,
-    # a red Kotlin suite held neither a merge nor the deploy).
-    if: >-
-      always() &&
-      (github.event_name != 'pull_request' ||
-      github.event.pull_request.head.repo.full_name != github.repository)
-    steps:
-      - name: All seven CI jobs passed
-        env:
-          RESULTS: ${{ join(needs.*.result, ' ') }}
+      - name: The remembered queries, the misremembered ones, and the KJV wording the search reads
         run: |
-          echo "gates/vitest/browser/browser-walks/browser-place/search-bench/kotlin-tests: $RESULTS"
-          for r in $RESULTS; do [ "$r" = success ] || exit 1; done
-
+          set +e
+          npm run -s bench:search > search.log 2>&1 & a=$!
+          npm run -s bench:tri > tri.log 2>&1 & b=$!
+          node tools/build-kjv-twin.mjs --check; c=$?
+          wait $a; a=$?; wait $b; b=$?
+          cat search.log tri.log
+          echo "bench:search $a, bench:tri $b, KJV wording $c"
+          exit $((a || b || c))
 
   kotlin-tests:
-    name: Kotlin unit tests (NK1)
+    name: kotlin
+    needs: proven
+    if: needs.proven.outputs.proven == 'false'
     runs-on: ubuntu-latest
-    timeout-minutes: 20   # n7-05: ~3 min green
-    # Same duplicate-run condition as the build job above; see the block there.
-    # GitHub Actions does not expand YAML anchors, so it is written out twice.
-    if: >-
-      github.event_name != 'pull_request' ||
-      github.event.pull_request.head.repo.full_name != github.repository
+    timeout-minutes: 15
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -1083,3 +284,24 @@ jobs:
             app/build/reports/tests/testDebugUnitTest/
             app/build/reports/jacoco/
           retention-days: 14
+
+  # The one check main requires, by this name. (A copy that ran for a pull request of our own would post the same name as
+  # skipped, which GitHub takes for passed: it has a name of its own.)
+  build:
+    name: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository) && 'build + syntax-check' || 'build + syntax-check (skipped PR copy)' }}
+    needs: [proven, gates, tests, floors, walks, search, kotlin-tests]
+    if: >-
+      always() &&
+      (github.event_name != 'pull_request' ||
+      github.event.pull_request.head.repo.full_name != github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: All the CI jobs passed
+        env:
+          PROVEN: ${{ needs.proven.outputs.proven }}
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "proven before: $PROVEN; proven, gates, tests, floors, walks, search, kotlin: $RESULTS"
+          [ "$PROVEN" = true ] && exit 0
+          for r in $RESULTS; do [ "$r" = success ] || exit 1; done
