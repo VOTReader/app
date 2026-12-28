@@ -7,8 +7,8 @@
    - include: any *.test.js / *.test.jsx alongside source files
 
    Coverage gates are set: aggregate floors plus per-file floors for the hot
-   files, in coverage.thresholds below. `npm run test:coverage` (CI; the
-   pre-push hook runs test:hook, without coverage) enforces them; ratchet up, never down. */
+   files, in coverage.thresholds below. `npm run test:coverage` enforces them; CI runs
+   the suite in shards (VOT_SHARD) and holds the floors over all of them; ratchet up, never down. */
 
 import { defineConfig, configDefaults } from 'vitest/config';
 import { readFileSync } from 'node:fs';
@@ -307,9 +307,9 @@ const config = defineConfig({
       // What actually changed in [D1] is WHERE they run: the pre-commit hook
       // called the coverage-free `npm run test`, so these floors were a
       // post-push CI check only. It then ran `npm run test:coverage`
-      // (66s vs 47s, measured). Since 2026-10-05 vitest runs in the pre-push
-      // hook (test:hook, no coverage), so the floors are CI's check again;
-      // `npm run test` stays coverage-free for the watch loop.
+      // (66s vs 47s, measured). Since 2026-10-05 no hook measures coverage, so
+      // the floors are CI's check again; `npm run test` and test:fast stay
+      // coverage-free.
       thresholds: {
         statements: 60,
         branches: 51,
@@ -444,5 +444,8 @@ if (process.env.VOT_VITEST_FAST === '1') {
     { test: { ...base, name: 'forks', include: forks } },
   ];
 }
+
+// One shard of the suite says nothing of a floor: CI's floors job merges them all first.
+if (process.env.VOT_SHARD) delete config.test.coverage.thresholds;
 
 export default config;

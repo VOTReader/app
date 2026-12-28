@@ -1,13 +1,13 @@
 /**
- * record-flakes.js - test:hook's flake log (nw9b, network 2026-10-13; idea from readalong 03:5x).
+ * record-flakes.js - test:fast's flake log (nw9b, network 2026-10-13; idea from readalong 03:5x).
  *
- * tools/test-hook.sh re-runs a failed fast (vmThreads) run whole in the default pool. Green there used to pass the push
+ * tools/test-fast.mjs re-runs a failed fast (vmThreads) run whole in the default pool. Green there used to pass the push
  * with only a console note, so a flaky test was retried, never fixed (readalong's W4 startMs 41001 vs 41000 at 03:42).
  * Now each test the fast run had red is appended to D:/Swarm/flakes.jsonl (one JSON line: at, lane, sha, branch, file,
  * test) and the pushing lane (SWARM_LANE: every VOTReader commit carries Corbin's identity, so the session that pushes
  * is the author) gets ONE inbox line per test it has never been paged for. The Console's inbox bridge delivers it.
  *
- *   node tools/record-flakes.js <vitest json report>      (test-hook.sh calls it; exit 0 always: it never blocks a push)
+ *   node tools/record-flakes.js <vitest json report>      (test-fast.mjs calls it; exit 0 always: it never blocks a push)
  *
  * No D:/Swarm (CI, another machine): it prints the tests and records nothing. VOT_SWARM_DIR overrides the folder.
  */
@@ -63,7 +63,7 @@ export function recordFlakes({ tests, lane, sha, branch, swarmDir, now = new Dat
   }) + '\n').join(''));
   if (fresh.length) {
     const named = fresh.slice(0, 3).map(key).join('; ') + (fresh.length > 3 ? `; +${fresh.length - 3} more` : '');
-    appendFileSync(join(laneDir, 'inbox.md'), `${pad(now.getHours())}:${pad(now.getMinutes())} test-hook: FLAKE `
+    appendFileSync(join(laneDir, 'inbox.md'), `${pad(now.getHours())}:${pad(now.getMinutes())} test-fast: FLAKE `
       + `(red in the fast run, green in the default-pool re-run, so the push went through): ${named}. Make it `
       + `deterministic, or list the file in vitest.isolated.txt if it only fails in a VM context. `
       + `Record: ${slash(log)} (this test pages once).\n`);
@@ -74,12 +74,12 @@ export function recordFlakes({ tests, lane, sha, branch, swarmDir, now = new Dat
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {
     const tests = failedTests(JSON.parse(readFileSync(process.argv[2], 'utf8')), process.cwd());
-    for (const t of tests) console.log(`[test:hook] FLAKE: ${key(t)}`);
+    for (const t of tests) console.log(`[test:fast] FLAKE: ${key(t)}`);
     const git = (args) => { try { return execFileSync('git', args, { encoding: 'utf8' }).trim(); } catch { return ''; } };
     const r = recordFlakes({ tests, lane: process.env.SWARM_LANE || '', sha: git(['rev-parse', 'HEAD']),
       branch: git(['rev-parse', '--abbrev-ref', 'HEAD']), swarmDir: process.env.VOT_SWARM_DIR || 'D:/Swarm' });
-    if (r.recorded) console.log(`[test:hook] recorded ${r.recorded} in flakes.jsonl; paged ${r.paged} new to ${process.env.SWARM_LANE || 'nobody (no SWARM_LANE)'}`);
+    if (r.recorded) console.log(`[test:fast] recorded ${r.recorded} in flakes.jsonl; paged ${r.paged} new to ${process.env.SWARM_LANE || 'nobody (no SWARM_LANE)'}`);
   } catch (e) {
-    console.log(`[test:hook] flake record skipped: ${e.message}`);
+    console.log(`[test:fast] flake record skipped: ${e.message}`);
   }
 }

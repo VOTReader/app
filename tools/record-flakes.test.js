@@ -1,12 +1,11 @@
-/* nw9b (network 2026-10-13): a test that is red in test:hook's fast run and green in the default-pool re-run used to
+/* nw9b (network 2026-10-13): a test that is red in test:fast's fast run and green in the default-pool re-run used to
  * pass the push with only a console note, so flakes were retried, never fixed (readalong's W4 startMs 41001 vs 41000
  * slipped through at 03:42). record-flakes.js writes each one to D:/Swarm/flakes.jsonl and pages the pushing lane's
  * inbox once per test. */
 import { describe, it, expect } from 'vitest';
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
 import { failedTests, recordFlakes } from './record-flakes.js';
 
 const ROOT = 'D:/VOTReader-studio/.claude/worktrees/x';
@@ -72,7 +71,7 @@ describe('recordFlakes', () => {
     expect(rows[0].at).toBe('2026-10-13T04:12:00');
     const inbox = lines(join(dir, 'lanes', 'readalong', 'inbox.md'));
     expect(inbox).toHaveLength(1);
-    expect(inbox[0]).toMatch(/^04:12 test-hook: FLAKE /);
+    expect(inbox[0]).toMatch(/^04:12 test-fast: FLAKE /);
     expect(inbox[0]).toContain('restore.test.jsx > W4 restored bar takes the saved place');
     expect(inbox[0]).toContain('flakes.jsonl');
   });
@@ -105,16 +104,5 @@ describe('recordFlakes', () => {
     const dir = swarm();
     writeFileSync(join(dir, 'flakes.jsonl'), '{"file": "a", "te\n');
     expect(recordFlakes({ tests, lane: 'readalong', sha: 'a', branch: 'b', swarmDir: dir, now: NOW })).toMatchObject({ recorded: 2, paged: 2 });
-  });
-});
-
-describe('test-hook.sh wiring', () => {
-  const sh = readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'test-hook.sh'), 'utf8');
-  it('the fast run writes a JSON report, and only a green default-pool re-run records its reds as flakes', () => {
-    expect(sh).toMatch(/VOT_VITEST_FAST=1 npx vitest run --reporter=default --reporter=json --outputFile\.json=\S+/);
-    const rerun = sh.indexOf('run "npx vitest run" || exit 1');
-    const record = sh.indexOf('node tools/record-flakes.js');
-    expect(rerun).toBeGreaterThan(0);
-    expect(record).toBeGreaterThan(rerun);
   });
 });
