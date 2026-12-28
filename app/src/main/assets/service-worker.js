@@ -48,12 +48,12 @@
  * responses, which no URL scheme can detect.
  */
 
-const CACHE_VERSION = 'v1.0.2-e37e0d69fe';
+const CACHE_VERSION = 'v1.0.2-ec7af0c04a';
 const CORPUS_VERSION = 'c92'; // c91->c92 (2026-12-27): the Septuagint joins; the BSB, the World English Bible Classic and the NET are whole from their publishers' present text. Every bump's full note: HISTORY.md, "CORPUS_VERSION changelog".
 // lw-engine-22b: a hash of this whole file with this line blanked (tools/sync-sw-version.js writes it). CACHE_VERSION
 // hashes only the core assets, so a publish that changes only this worker's code, the corpus or a generated map keeps
 // it; a refused build is remembered by BUILD_KEY so any such publish is tried at once.
-const WORKER_FINGERPRINT = '0d7205a27b6c';
+const WORKER_FINGERPRINT = '44f6e6d6b6d5';
 const BUILD_KEY = CACHE_VERSION + '/' + CORPUS_VERSION + '/' + WORKER_FINGERPRINT;
 
 const CORE_CACHE = `vot-core-${CACHE_VERSION}`;
@@ -374,9 +374,9 @@ const LETTERS = './dist/bundle-a-vot.js';
 // ── BEGIN GENERATED: ASSET_INTEGRITY (tools/sync-sw-version.js) ──
 const ASSET_INTEGRITY = {
   './': 'daef97f61ebd5e639460bda0174b545b58279c8342be70009733499f9ecc10cf',
-  './dist/app.min.css': '5070252124948827564c62594403e3124f97ae705a24bbc9b1b7fbb2bea2d756',
+  './dist/app.min.css': '16e2a6943e4ce6cb4cf5e28a117d34d7aeab792447f8dabeb07e0da52583445e',
   './dist/bundle-a.js': '08f2491b82005339ac23e82132d9b7d5fcf59d41df3ae0f8972c613ba750aeca',
-  './dist/bundle-b.js': '37275e8d4b5d8794c9729a4b0911329ca3a56ca8e72380f545a46db3043f755e',
+  './dist/bundle-b.js': '239a2cb75fd9e8944b5ed7fa842482960331b6d843292de3059a6f38492c7fe9',
   './dist/bundle-c.js': 'a5692187dc391ede344b61651450e3038d40cd31595f598b9000c48b637e0d0e',
   './dist/bundle-d.js': '375f0df66e2f951a36b76d0ba8fc26ba0d2e58247a16d655d741fcb55427f63b',
   './dist/bundle-w.js': '4ded94c3e020dafd57ac90bc4585d4ef219e374f2707049e07e1b717f90b3130',
