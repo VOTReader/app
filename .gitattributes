@@ -29,6 +29,9 @@
 # dist/ and the generated globals: keep ours; the next build (land.sh rebuilds after every rebase) rewrites them.
 app/src/main/assets/dist/** merge=votgen-ours
 tools/*.generated.* merge=votgen-ours
+tools/corpus-version.lock merge=votgen-ours
+app/src/main/assets/src/data/reading-index.js merge=votgen-ours
+app/src/main/assets/src/data/reading-words.js merge=votgen-ours
 # Hand-written files with generated lines: merged with CACHE_VERSION / ASSET_INTEGRITY / CSP hashes masked.
 app/src/main/assets/service-worker.js merge=votgen-sw
 app/src/main/assets/index.html merge=votgen-sw
