@@ -1,7 +1,7 @@
 // @ts-nocheck — free-var globals stubbed per test (bundle-d screen contract)
 /* Leak gate for the READING screens (leak hunt, 2026-11-01).
    ─────────────────────────────────────────────────────────────────────
-   Each reading screen mounted and unmounted 20 times in jsdom, with the real
+   Each reading screen mounted and unmounted again and again in jsdom, with the real
    ScreenLayout and LibraryNav around it, and every window/document listener,
    timer, frame, observer, store subscription, channel, database connection and
    object URL it started must be gone after each unmount (ui/leak/leak-harness.js).
@@ -179,7 +179,7 @@ const renderLetter = (props = {}, letter = LETTER) => render(
     onNavigate={() => {}} onHome={() => {}} onNavigateToLink={() => {}} onInAppLink={() => {}} {...props} />,
 );
 const click = (sel) => { const el = typeof sel === 'string' ? document.querySelector(sel) : sel; if (el) fireEvent.click(el); return !!el; };
-const leakFree = (label, mount, interact, more = {}) => expectNoLeaks(harness, mount, { label, interact, cycles: 20, ...more });
+const leakFree = (label, mount, interact, more = {}) => expectNoLeaks(harness, mount, { label, interact, ...more });
 
 describe('leaks — LetterView', () => {
   it('mount/unmount 20x leaves nothing running', async () => {

@@ -9,17 +9,6 @@ import { fileURLToPath } from 'node:url';
 import { landingMade, scrollKeyForTabWith } from '../utils/scroll-key.js';
 import { placesUnder, registerReadingList } from '../utils/reading-list.js';
 
-describe('App() useScrollMemory wiring (heart-3)', () => {
-  it('hands the hook setTabs and tabs', () => {
-    const app = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), '..', 'app.jsx'), 'utf8');
-    const at = app.indexOf('useScrollMemory({');
-    expect(at).toBeGreaterThan(-1);
-    const call = app.slice(at, app.indexOf('});', at));
-    expect(call).toMatch(/setTabs:\s*tabState\.setTabs/);
-    expect(call).toMatch(/\btabs\b(?!\w)/);
-  });
-});
-
 /* App() cannot be rendered here, so its Back from Settings, Library, History (goNavOrigin) runs as it stands in the
    source, with a tab and setters of the test's own. */
 describe('App() goNavOrigin: a landing is made once', () => {

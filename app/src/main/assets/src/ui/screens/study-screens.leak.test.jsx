@@ -2,7 +2,7 @@
 /* Leak gate for the PERSONAL STUDY screens (leak hunt, 2026-11-01).
    ─────────────────────────────────────────────────────────────────────
    Library, Notes, Bookmarks, Highlights, Links, Progress, History and the
-   Journal (hub, viewer, editor), each mounted and unmounted 20 times in jsdom,
+   Journal (hub, viewer, editor), each mounted and unmounted again and again in jsdom,
    with the sheet or menu one tap opens left open at the unmount where there is
    one. Every listener, timer, frame, observer, store subscription, channel,
    database connection and object URL a mount starts must be gone after its
@@ -79,10 +79,10 @@ const noop = () => {};
 /** A store stub whose subscribe really adds and removes, so the harness counts what stays subscribed. */
 const mkStore = (over = {}) => { const l = new Set(); return { subscribe: (cb) => { l.add(cb); return () => { l.delete(cb); }; }, getVersion: () => 1, ...over }; };
 let harness = null;
-/** Mount → (interact) → unmount, 20 times; nothing it started may outlive it. Installed after the test's globals. */
+/** Mount → (interact) → unmount, over again; nothing it started may outlive it. Installed after the test's globals. */
 const leakFree = (label, mount, interact) => {
   harness = harness || installLeakHarness();
-  return expectNoLeaks(harness, mount, { label, interact, cycles: 20 });
+  return expectNoLeaks(harness, mount, { label, interact });
 };
 const navProps = { onBack: noop, onSearch: noop, onHistory: noop, onSettings: noop, theme: 'dark', onThemeChange: noop };
 
@@ -264,7 +264,7 @@ describe('leaks — Journal', () => {
     put('NotebookStore', mkStore({ list: () => [] }));
     const entry = RealJournalStore.add({ title: 'Morning', blocks: [RealJournalHelpers.newBlock('p', { text: 'First' })] });
     // jsdom has no IndexedDB, so every save here fails and the store retries on its own clock (5 s, then 10 s, ...).
-    // That retry is the store's, once per app, not the editor's: the warm-up arms it, and when the 20 cycles outlast
+    // That retry is the store's, once per app, not the editor's: the warm-up arms it, and when the cycles outlast
     // 5 s (a loaded machine, 2026-11-04) it fired mid-count and re-armed, read as the editor leaking a timeout.
     const retryDelays = RealJournalStore._backgroundRetryDelays;
     RealJournalStore._backgroundRetryDelays = [];

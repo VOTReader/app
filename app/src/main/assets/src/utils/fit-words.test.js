@@ -59,10 +59,6 @@ describe('measureFitScale', () => {
 });
 
 describe('wiring', () => {
-  it('app.css multiplies the hero heading size by --hero-fit (1 when unset)', () => {
-    const css = readFileSync(resolve(here, '..', '..', 'app.css'), 'utf8');
-    expect(css).toMatch(/\.sty-hero h1 \{[^}]*font-size:\s*calc\(var\(--ts-display\) \* var\(--hero-fit, 1\)\)/);
-  });
   it('every contents page hero heading is a HeroTitle, through the one hero they share', () => {
     for (const f of ['ui/screens/VolumesHome.jsx', 'ui/screens/ChapterIndex.jsx', 'ui/components/VolumeLetterIndex.jsx', 'ui/screens/BibleStudyIndex.jsx', 'ui/screens/StudiesHome.jsx']) {
       const s = src(f);

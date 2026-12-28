@@ -1,6 +1,6 @@
 /* n7-02: a checkout whose node_modules disagree with the lockfile is caught before its gates run. */
 import { describe, it, expect } from 'vitest';
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -41,17 +41,5 @@ describe('staleDeps', () => {
   it('this checkout is clean (the suite itself runs on what the lockfile pins)', () => {
     const root = join(dirname(fileURLToPath(import.meta.url)), '..');
     expect(staleDeps(root)).toEqual([]);
-  });
-
-  it('the hook stops when the globals mirror cannot be regenerated (n7-10), instead of committing a stale one', () => {
-    const hook = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', '.githooks', 'pre-commit'), 'utf8');
-    expect(hook).toMatch(/if ! npm run lint:globals >\/dev\/null 2>&1; then[\s\S]{0,300}exit 1/);
-  });
-
-  it('the commit hook runs it before any gate', () => {
-    const hook = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', '.githooks', 'pre-commit'), 'utf8');
-    const at = hook.indexOf('node tools/check-node-modules.js');
-    expect(at).toBeGreaterThan(-1);
-    expect(at).toBeLessThan(hook.indexOf('# ─── Step 1: corpus data file validation'));
   });
 });

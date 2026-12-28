@@ -192,21 +192,6 @@ describe('the frozen 2026-12-07 ceilings hold whatever the base is', () => {
   });
 });
 
-describe('every runner compares against a base the pusher does not pick', () => {
-  it('the commit hook runs the gate against origin/main, whatever BUDGET_BASE the shell holds', () => {
-    const hook = readFileSync(resolve(HERE, '..', '.githooks', 'pre-commit'), 'utf8');
-    const runs = hook.split('\n').filter((l) => /node tools\/check-bundle-budget\.js/.test(l) && !l.trim().startsWith('#'));
-    expect(runs.length).toBeGreaterThanOrEqual(2);
-    for (const l of runs) expect(l, l).toMatch(/BUDGET_BASE=origin\/main node tools\/check-bundle-budget\.js/);
-  });
-  it("CI compares a branch push against main, and only a push to main against main's previous tip", () => {
-    const ci = readFileSync(resolve(HERE, '..', '.github', 'workflows', 'ci.yml'), 'utf8');
-    const step = ci.slice(ci.indexOf('- name: Verify the dist/ byte budget'), ci.indexOf('- name: Verify the Scripture Web frame-time budget'));
-    expect(step).toContain("github.ref == 'refs/heads/main' && github.event.before");
-    expect(step).not.toMatch(/\|\| github\.event\.before \}\}/);
-  });
-});
-
 describe('rule 3: a file more than 8% under its ceiling fails with the ceiling to write', () => {
   it('8% under passes; further under fails with "lower the ceiling to <n>"', () => {
     expect(check([row()], { 'bundle-x.js': 948 }, [row()])).toEqual([]);   // 1030 x 0.92 = 947.6

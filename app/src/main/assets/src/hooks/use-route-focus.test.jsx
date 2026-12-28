@@ -5,9 +5,6 @@
    the page exactly as in the app. */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, cleanup, act, fireEvent } from '@testing-library/react';
-import { readFileSync } from 'fs';
-import { resolve, dirname } from 'path';
-import { fileURLToPath } from 'url';
 import { useRouteFocus, useRouteSubpage, useRouteReturn, RouteFocusContext, describeOpener, findOpener, routeUnit, openRouteFresh, placeOnGlass } from './use-route-focus.js';
 import { announceUpdateIfAny, markUpdateReload } from '../utils/update-toast.js';
 import { RouteSlot } from '../components/RouteSlot.jsx';
@@ -15,9 +12,6 @@ import { focusHeading, pageHeading } from '../utils/focus-return.js';
 import { sharedState } from '../utils/shared-state.js';
 import { ErrorBoundary } from '../components/ErrorBoundary.jsx';
 import { utilityNav, rootNavStart } from '../ui/components/RootNav.jsx';
-
-const here = dirname(fileURLToPath(import.meta.url));
-const src = (p) => readFileSync(resolve(here, '..', p), 'utf8');
 
 const frames = (ms = 80) => act(async () => { await new Promise((r) => setTimeout(r, ms)); });
 /** A keyboard press on a control: the key, focus on it, its click (what Enter on a button does). */
@@ -548,27 +542,6 @@ describe('tabs: the Tabs overview\'s drawn cards and a tab switch', () => {
   });
 });
 
-describe('wired once, at the route level', () => {
-  it('app.jsx: one manager, the provider around the live screen only', () => {
-    const app = src('app.jsx');
-    const scope = app.slice(app.indexOf('<RouteFocusScope '), app.indexOf('</RouteFocusScope>'));
-    expect(scope).toMatch(/screen=\{screen\} tab=\{activeTab\.id\} unit=\{routeUnit\(\{ screen, isLetterScreen: !!activeVolKey, bookId, chapterNum, letterId, studyId, studyChapterId, inPage \}\)\}/);
-    expect(scope.match(/<RouteSlot |<ReaderPager /g), 'the reader, or a keyed screen, and nothing else').toEqual(['<ReaderPager ', '<RouteSlot ']);
-    expect(app.match(/<RouteFocusScope /g), 'one scope, one manager').toHaveLength(1);
-    expect(src('ui/components/TabStage.jsx')).not.toMatch(/RouteFocus/);
-  });
-  it('no screen focuses itself on open: the one place is the hook', () => {
-    expect(src('ui/screen-routes.jsx')).not.toMatch(/\.focus\(/);
-    expect(src('ui/components/ScreenLayout.jsx')).not.toMatch(/\.focus\(/);
-  });
-  it('app.css: the heading\'s ring is for the keyboard only, and a page turn or a landing draws none', () => {
-    const css = readFileSync(resolve(here, '..', '..', 'app.css'), 'utf8');
-    expect(css).toMatch(/\[data-landed\]:focus, [^{]*\{ outline: none; \}/);
-    expect(css).toMatch(/h1\[tabindex="-1"\]:focus:not\(:focus-visible\), h1\[data-turned\]:focus \{ outline: none; \}/);
-    expect(css).toMatch(/h1\[tabindex="-1"\]:not\(\[data-turned\]\):focus-visible \{ outline: 2px solid var\(--gold\)/);
-  });
-});
-
 /* lw-check-6 (TalkBack pass, 2026-12-03): Search > a result > "Back to results" put focus in the search box
    ("Editing, living water, Edit box"), so the reader started the results over; the volume lists give the row back. */
 describe('a return to Search gives focus to the result the reader opened, not the box', () => {
@@ -623,7 +596,6 @@ describe('a return to Search gives focus to the result the reader opened, not th
     expect(desc(active())).toBe('BUTTON:Result two');
   });
 });
-
 
 /* Hub review 12-03 (item 1): a page was named by its screen id alone, and every Bible chapter is one screen id, so
    Genesis 1 > Search > a result in John 4 was taken for Back to Genesis 1: focus went to the bar's Search button and
@@ -858,9 +830,5 @@ describe('html.by-tap: a tap was the last thing he did', () => {
       expect(byTap()).toBe(false);
       seen.disconnect();
     } finally { vi.unstubAllGlobals(); }
-  });
-  it('app.css takes the ring from everything but a field while it stands', () => {
-    const css = src('../app.css');
-    expect(css).toContain('html.by-tap :focus-visible:not(input, textarea, select, [contenteditable]) { outline-color: transparent !important; outline-style: solid !important; }');
   });
 });

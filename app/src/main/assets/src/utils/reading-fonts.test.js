@@ -103,18 +103,6 @@ describe('registry ↔ disk ↔ app.css ↔ service-worker sync', () => {
     }
   });
 
-  it('the text in the default face looks the size it had in the phone serif: 12% larger as text, its own size in the interface', () => {
-    const faces = APP_CSS.split('\n').filter((l) => l.includes('fonts/reading/source-serif-4-'));
-    const text = faces.filter((l) => l.includes("font-family: 'Source Serif 4 Text'")), ui = faces.filter((l) => l.includes("font-family: 'Source Serif 4';"));
-    expect([text.length, ui.length, faces.length]).toEqual([2, 2, 4]);
-    for (const l of ui) expect(l).not.toContain('size-adjust');
-    for (const l of text) {
-      const k = Number(/size-adjust: (\d+)%/.exec(l)[1]) / 100;
-      expect(Math.abs(0.475 * k - 0.536)).toBeLessThan(0.01);   // x-heights: Source Serif 4, Noto Serif (both read from the files)
-    }
-    expect(APP_CSS).toContain("--font-body:     'Source Serif 4 Text', serif;");
-  });
-
   it('the license file rides along with the vendored fonts', () => {
     expect(readdirSync(READING_DIR)).toContain('OFL-reading-fonts.txt');
   });

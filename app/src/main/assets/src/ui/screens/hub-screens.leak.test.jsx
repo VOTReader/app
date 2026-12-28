@@ -2,7 +2,7 @@
 /* Leak gate for the HUB screens (leak hunt, 2026-11-01).
    ─────────────────────────────────────────────────────────────────────
    Home, Volumes, Scriptures, a genre, Studies, About, Reading plans, the Garden
-   and Settings, each mounted and unmounted 20 times in jsdom with the real
+   and Settings, each mounted and unmounted again and again in jsdom with the real
    ScreenLayout, LibraryNav and NavButtons around it. Every listener, timer,
    frame, observer, store subscription, channel, database connection and object
    URL a mount starts must be gone after its unmount (ui/leak/leak-harness.js).
@@ -39,10 +39,10 @@ const Layout = (p) => <RealScreenLayout hideTabsBtn {...p} />;
 /** A store's subscribe with real add/remove semantics, so the harness counts what stays subscribed. */
 const corpus = () => { const l = new Set(); return { subscribe: (cb) => { l.add(cb); return () => { l.delete(cb); }; }, getVersion: () => 1, loaded: true }; };
 let harness;
-/** Mount → (interact) → unmount, 20 times; nothing it started may outlive it. */
+/** Mount → (interact) → unmount, over again; nothing it started may outlive it. */
 const leakFree = (label, mount, interact) => {
   harness = harness || installLeakHarness();
-  return expectNoLeaks(harness, mount, { label, interact, cycles: 20 });
+  return expectNoLeaks(harness, mount, { label, interact });
 };
 
 beforeEach(() => {

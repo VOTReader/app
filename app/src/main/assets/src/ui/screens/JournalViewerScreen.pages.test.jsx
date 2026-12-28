@@ -5,7 +5,7 @@ import { JournalViewerScreen } from './JournalViewerScreen.jsx';
 import { JournalHelpers } from '../../data/journal-helpers.js';
 
 const w = /** @type {any} */ (window);
-const day = (/** @type {number} */ d) => new Date(2026, 9, d, 19, 0).getTime();
+const day = (/** @type {number} */ d) => new Date(new Date().getFullYear(), 9, d, 19, 0).getTime();
 const page = (/** @type {string} */ id, /** @type {string} */ title, /** @type {number} */ created, /** @type {number} */ updated, text = 'Words.') =>
   ({ id, title, created, updated, tags: [], blocks: [{ id: 'b' + id, type: 'p', text }] });
 const WORDS = 'Read **Isaiah 40:31** and Ps 23:1 aloud; at 9:30 we stopped.';
