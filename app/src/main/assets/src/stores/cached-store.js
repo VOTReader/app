@@ -79,9 +79,10 @@ const _fencedDirty = new Set();
    memory until that same store changed again, even after the reader freed space (Make room, or photos deleted in the
    phone's settings): the banner went on saying it would not be kept, and closing the app lost it. A landed save of
    another store proves there is room, and the reader coming back to the app is when space freed outside it shows:
-   each saves once more every store whose last save failed and whose own retry is not pending. Once, not a new
-   chain, and on another store's save at most every 30 s per store: a store too big for the room left (a long note
-   on a nearly full phone) must not re-put itself at every page turn's place save. The return to the app always tries. */
+   each saves once more every store whose last save failed. Once, not a new chain, and on another store's save at most
+   every 30 s per store and not while its own retry is pending: a store too big for the room left (a long note on a
+   nearly full phone) must not re-put itself at every page turn's place save. The return to the app always tries, at
+   once: the retry pending may be a minute off, and the reader gone again before it. */
 const SAVE_AGAIN_EVERY_MS = 30000;
 /** @param {any} except the store whose save just landed (null: the reader came back to the app) */
 /* lw-engine-17: a save the full disk refused has spent its retries. What the app can rebuild by itself gives way to
@@ -109,8 +110,8 @@ function _giveWayForRoom() {
 function _saveFailedAgain(except) {
   const now = Date.now();
   for (const s of _idbStoreRegistry) {
-    if (s === except || !s._lastWriteFailed || s._writeRetryTimer != null) continue;
-    if (except && now - (s._savedAgainAt || 0) < SAVE_AGAIN_EVERY_MS) continue;
+    if (s === except || !s._lastWriteFailed) continue;
+    if (except && (s._writeRetryTimer != null || now - (s._savedAgainAt || 0) < SAVE_AGAIN_EVERY_MS)) continue;
     s._savedAgainAt = now;
     try { s._save(); } catch (_e) { /* one store never stops the next */ }
   }
