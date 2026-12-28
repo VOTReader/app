@@ -105,16 +105,25 @@ export function proveHistory() {
   return res;
 }
 
+/* What the first run found, ruled frozen (owning chat, 2026-12-15): one version, e714e51e6 (Answers' first, live 2026-09-22
+   to 09-25), one entry: 48 blocks c62 moved that MARK_SHIFTS cannot list, because their words repeat in the entry or c62
+   edited them. The remap's word check (stores/corpus-mark-remap.js place) already declines to move a mark it cannot confirm.
+   Any other gap is new: list the move in stores/mark-shifts.js or keep the block's id. */
+const KNOWN = { start: 'e714e51e6 answers.js wtlb:regarding-spiritual-gifts:', count: 48 };
+
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   if (!hasHistory()) { console.log('[mark-history] this clone is shallow: no history to prove against'); process.exit(0); }
   const r = proveHistory();
+  const fresh = r.gaps.filter((g) => !g.startsWith(KNOWN.start));
+  const wrong = fresh.length || r.unread.length || r.gaps.length - fresh.length !== KNOWN.count || r.versions < 109;
   if (process.argv.includes('--json')) console.log(JSON.stringify(r, null, 1));
   else {
     console.log('[mark-history] ' + r.files + ' files, ' + r.versions + ' versions (oldest ' + r.firstVersion + '), ' + r.entries + ' entries, ' +
       r.pairs + ' kept blocks, ' + r.moved + ' at another key (' + r.listed + ' listed in MARK_SHIFTS), ' + r.gaps.length + ' gaps; ' +
       r.orphans.length + ' removed-block keys another block now carries; ' + r.unread.length + ' versions unread');
-    r.gaps.slice(0, 40).forEach((g) => console.log('  GAP ' + g));
+    fresh.slice(0, 40).forEach((g) => console.log('  GAP ' + g + ' - a mark made on that version lands on other words'));
+    if (r.gaps.length - fresh.length !== KNOWN.count) console.log('  the known gaps are ' + (r.gaps.length - fresh.length) + ', not ' + KNOWN.count);
     r.unread.forEach((u) => console.log('  unread ' + u));
   }
-  process.exit(r.gaps.length ? 1 : 0);
+  process.exit(wrong ? 1 : 0);
 }

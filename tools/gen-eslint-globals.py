@@ -99,11 +99,13 @@ SRC_DIR = ROOT / 'app/src/main/assets/src'
 def module_global_types():
     """name -> typeof import of the one non-test module under src that exports it; a name with no exporter or with
     two is left out (it stays `any`), so the list cannot point a global at the wrong module."""
+    # Stripping walks a file letter by letter, and src/data holds whole Bibles: read each file once, and strip only one
+    # whose raw text exports the name (126 s for every commit until 2026-12-27, under 2 now).
+    raw = {f: f.read_text(encoding='utf-8') for f in sorted(SRC_DIR.rglob('*.js')) if '.test.' not in f.name}
     found = {}
     for name in MODULE_TYPED_GLOBALS:
         rx = re.compile(r'^export\s+(?:var|let|const|function|class)\s+' + re.escape(name) + r'\b', re.M)
-        owners = [f for f in sorted(SRC_DIR.rglob('*.js'))
-                  if '.test.' not in f.name and rx.search(strip_js_comments(f.read_text(encoding='utf-8')))]
+        owners = [f for f, text in raw.items() if name in text and rx.search(text) and rx.search(strip_js_comments(text))]
         if len(owners) == 1:
             found[name] = f"typeof import('../{owners[0].relative_to(ROOT).as_posix()}').{name}"
     return found
