@@ -3527,6 +3527,12 @@
     .ui-empty-icon svg { width: 44px; height: 44px; }
     .ui-empty-title { margin: 0; color: var(--text-1); font-family: var(--font-ui); font-size: max(var(--ts-title), var(--ts-control)); font-weight: 500; line-height: 1.25; }   /* the bar's title stops growing at 22 px; the words under this one do not */
     .ui-empty-text { max-width: 300px; margin: 6px 0 20px; color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-control); font-style: italic; line-height: 1.5; text-wrap: balance; }
+    @media (max-height: 500px) {   /* a phone on its side: what to do next stands above the bar */
+      .ui-empty, .songs-screen .ui-empty { padding-top: 12px; }
+      .ui-empty-icon { margin-bottom: 4px; }
+      .ui-empty-icon svg { width: 32px; height: 32px; }
+      .ui-empty-text { max-width: 580px; margin: 2px 0 12px; }
+    }
     /* the one notice: a card, an icon, title and lines, its actions; danger and warn colour the line and the icon */
     .ui-notice { display: flex; align-items: flex-start; gap: var(--sp-3); padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--r-card); background: var(--sheet); color: var(--text-1); font-family: var(--font-ui); text-align: left; }
     .ui-notice.is-inline { align-items: center; }

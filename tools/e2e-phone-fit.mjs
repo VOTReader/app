@@ -20,6 +20,7 @@
  *   W1  the highlight bar's swatches all sit inside the viewport at 360 and 412 (no sideways overflow);
  *   T1  the controls in TAP48 are at least 48 x 48 CSS px where they show (the hit box: rect, or the ::before
  *       ring the app uses to grow a small drawing).
+ *   E1  on a phone on its side, an empty page's button stands above the tab bar.
  * A step that cannot reach its screen fails the run (a walk that checks nothing must not pass).
  *
  * Run: npm run e2e:phone (after npm run build; ~40 s). Exit 0 all pass, 1 any failure (each printed).
@@ -339,6 +340,22 @@ async function main() {
     });
     await step('settings', async () => { await goHome(); await clickText(/^Quick settings$/); await clickText(/^Settings$/); await check('settings'); });
     await step('library', async () => { await goHome(); await clickText(/^Yours$/, '.tabbar-tab'); await check('library'); });
+    // E1: on its side, a page with nothing in it yet still shows its button above the bar (it was cut off on all of them, 12-28).
+    await step('empty-sideways', async () => {
+      await page.setViewport({ width: 640, height: 360 });
+      for (const name of ['Notes', 'Highlights', 'Bookmarks', 'Journal', 'Links']) {
+        await goHome(); await clickText(/^Yours$/, '.tabbar-tab'); await clickText(new RegExp('^' + name)); await sleep(500);
+        const r = await page.evaluate(() => {
+          const btn = [...document.querySelectorAll('.ui-empty .ui-btn')].find((b) => b.getClientRects().length > 0);
+          const bar = [...document.querySelectorAll('.tabbar-tab')].find((b) => b.getClientRects().length > 0);
+          return { btn: btn && Math.round(btn.getBoundingClientRect().bottom), bar: Math.round(bar ? bar.getBoundingClientRect().top : innerHeight) };
+        });
+        if (SHOTS) await page.screenshot({ path: resolve(SHOTS, `side-${name}.png`) });
+        if (!r.btn) throw new Error(`${name} is not empty, or has no button`);
+        if (r.btn > r.bar) fails.push(`E1 ${name} at 640x360: the button ends at ${r.btn}, under the bar at ${r.bar}`);
+      }
+      await page.setViewport({ width: 360, height: 800 });
+    });
     await step('listening', async () => { await goHome(); await clickText(/^Listen$/, '.tabbar-tab'); await check('listening'); });
     await step('bible', async () => {
       await goHome(); await clickText(/^Holy Scripture/); await check('bible');
