@@ -84,6 +84,16 @@ describe('the update', () => {
     expect(subjects('origin/stack/2')).toEqual(['feat: a', 'fix: a', SUBJECT]);
   }, 60000);
 
+  it('takes what fits of several, and names the one that does not', async () => {
+    branch('one'); commit(home, 'feat: a', { 'src/a.js': 'A\n' });
+    branch('two'); commit(home, 'feat: c', { 'src/c.js': 'C\n' }); commit(home, 'fix: a', { 'src/a.js': 'other\n' });
+    branch('three'); commit(home, 'feat: b', { 'src/b.js': 'B\n' });
+    await expect(stack().add(['one', 'two', 'three'])).rejects.toThrow(/the rest is on; left off: two, [\s\S]*fix: a/);
+    expect(subjects('origin/stack/1')).toEqual(['feat: a', 'feat: b', SUBJECT]);   // nothing of two, not even what fits
+    await expect(stack().add(['two', 'one'])).rejects.toThrow(/^left off: two, /);
+    expect(update()).toEqual(['origin/stack/1']);
+  }, 60000);
+
   it('drops one and keeps the rest; without any it is gone', async () => {
     branch('one'); commit(home, 'feat: a', { 'src/a.js': 'A\n' });
     branch('two'); commit(home, 'feat: b', { 'src/b.js': 'B\n' });

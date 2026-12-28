@@ -119,7 +119,7 @@ export class Stack {
     });
     if (clash.length) {
       const near = this.g('log', '--format=%h %s', this.g('merge-base', c.sha, 'HEAD') + '..HEAD', '--', ...clash).split('\n').filter(Boolean).slice(0, 6);
-      throw Object.assign(new Error('this does not fit, and the update stays as it was:\n  ' + c.sha.slice(0, 9) + ' ' + c.subject + '\n  in ' + clash.join('\n     ') + (near.length ? '\nwith\n  ' + near.join('\n  ') : '')), { clash: c });
+      throw Object.assign(new Error('this does not fit, and the update stays as it was:\n  ' + c.sha.slice(0, 9) + ' ' + c.subject + '\n  in ' + clash.slice(0, 8).join('\n     ') + (clash.length > 8 ? '\n     and ' + (clash.length - 8) + ' more' : '') + (near.length ? '\nwith\n  ' + near.join('\n  ') : '')), { clash: c });
     }
     if (stuck && !unmerged.length && !/could not apply|conflict/i.test(stuck)) throw new Error(c.subject + ': ' + stuck.trim());
     for (const f of MIXED.filter((m) => left.some((x) => x.file === m))) {
@@ -159,24 +159,38 @@ export class Stack {
     });
   }
 
-  /** Branches or commits go on top. None: the update as it is, on main as it is. */
+  /** Branches or commits go on top. None: the update as it is, on main as it is. Of several, one that does not fit stays off,
+   *  whole, and the others go on. */
   async add(/** @type {string[]} */ refs) {
-    return this.change(async () => {
-      const was = this.now(), changes = [...was.changes], put = [];
+    /** @type {string[]} */ const off = [];
+    const sha = await this.change(() => { off.length = 0; return this.put(refs, off); });
+    if (off.length) throw new Error((sha ? 'the rest is on; ' : '') + 'left off: ' + off.join('\n\nleft off: '));
+    return sha;
+  }
+
+  async put(/** @type {string[]} */ refs, /** @type {string[]} */ off) {
+    for (;;) {
+      const was = this.now(), changes = [...was.changes], put = [], of = new Map();
       for (const ref of refs) {
         const { changes: fresh, landed } = this.from(ref);
         if (landed) say(ref + ': ' + landed + ' already on main');
         for (const c of fresh) {
           const i = changes.findIndex((x) => x.key === c.key);
           if (i < 0) changes.push(c); else if (this.what(changes[i].sha) !== this.what(c.sha)) changes[i] = c; else continue;
-          put.push(c);
+          put.push(c); of.set(c.key, ref);
         }
       }
-      if (!put.length && was.fits) { say('nothing new to add'); return was.sha; }
-      const sha = await this.write(changes, was);
+      if (!put.length && was.fits) { if (!off.length) say('nothing new to add'); return off.length ? '' : was.sha; }
+      let sha = '';
+      try { sha = await this.write(changes, was); } catch (e) {
+        const ref = /** @type {any} */ (e).clash && of.get(/** @type {any} */ (e).clash.key);
+        if (!ref || (refs.length < 2 && !off.length)) throw e;
+        off.push(ref + ', ' + /** @type {Error} */ (e).message.replace(', and the update stays as it was', '')); refs = refs.filter((r) => r !== ref);
+        continue;
+      }
       if (sha) { for (const c of put) say('+ ' + c.subject); say(changes.length + ' on the update, stack/' + (was.n + 1) + '; its tests are running'); }
       return sha;
-    });
+    }
   }
 
   async drop(/** @type {string} */ what) {
@@ -213,7 +227,7 @@ export class Stack {
       if (ci.state === 'red') {
         const { failed } = await jobsOf(this.repo, ci.id);
         for (const j of failed.filter((/** @type {any} */ x) => x.name !== 'build + syntax-check').slice(0, 4)) say('\n' + j.name + ' failed:\n' + await failureOf(this.repo, j.id).catch(() => j.html_url));
-        throw new Error('CI is red on stack/' + s.n + ': ' + ci.url + '\nput the fix on it (npm run stack add) or take the change off (npm run stack drop ...), then ship again');
+        throw new Error('CI is red on stack/' + s.n + ': ' + ci.url + '\nput the fix on it (npm run stack add) or take the change off (npm run stack drop ...), then ship again\nnothing to do with the changes? gh run rerun ' + ci.id + ' --failed, and ship');
       }
       if (ci.state !== 'green') { if (told !== s.sha) say('waiting for the tests of stack/' + s.n + ' (' + s.changes.length + ' changes): ' + ci.url); told = s.sha; continue; }
       const done = await this.alone(async () => {
