@@ -138,3 +138,6 @@ tools/_bibles-cache/
 
 # ─── site-sync: pages read, the last run (tools/site-sync/sync.mjs) ──
 tools/site-sync/.state/
+
+# npm run walks: its logs and pictures
+/e2e-shots/

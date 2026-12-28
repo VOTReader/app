@@ -6,6 +6,7 @@
 // and with --words the words files themselves, ready to be published: once they are, the table can go. --look shows one song's
 // lines and what was heard between them.
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { runInThisContext } from 'node:vm';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -100,7 +101,7 @@ export async function appWords() {
   for (const k of ['addEventListener', 'removeEventListener']) g[k] = g[k] || (() => {});
   g.matchMedia = () => ({ matches: false, addEventListener() {} });
   const { build } = await import('esbuild');
-  const out = path.join(fs.mkdtempSync(path.join(process.env.TMPDIR || '/tmp', 'song-times-')), 'app.mjs');
+  const out = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'song-times-')), 'app.mjs');
   await build({
     stdin: { contents: "export { unitOfKey, unitParas } from './ui/components/PlayerWords.jsx';\nexport { letterLines, songWords } from './utils/song-words.js';\nexport { shortTimes } from './utils/song-times.js';\nexport * as resolution from './data/scripture-resolution.js';", resolveDir: SRC, loader: 'js' },
     bundle: true, format: 'esm', platform: 'node', outfile: out, logLevel: 'error',
