@@ -43,19 +43,27 @@ export function byHand(cwd) {
 }
 
 /* One update asks a reader for the texts at most once. Whatever its changes did to CORPUS_VERSION, it is main's own when the
-   texts are main's, and one above main's when they are not. */
+   texts are main's, and one above main's when they are not. (Raised by one with the texts as they were: that was meant.) */
 async function corpusVersion(cwd, base, say) {
-  const at = (/** @type {string} */ f) => readFileSync(join(cwd, f), 'utf8');
+  const LINE = /const CORPUS_VERSION = '[^\n]*/, CONTENT = /(CORPUS_CONTENT_VERSION = ')[^']+/;
+  const at = (/** @type {string} */ f) => readFileSync(join(cwd, f), 'utf8'), check = () => sh(cwd, 'node tools/check-corpus-version.js');
   const number = (/** @type {string} */ t) => Number((/const CORPUS_VERSION = 'c(\d+)'/.exec(t) || [])[1]);
   try { writeFileSync(join(cwd, LOCK), git(cwd, 'show', base + ':' + LOCK) + '\n'); } catch (_e) { return; }
-  const theirs = number(git(cwd, 'show', base + ':' + WORKER));
-  try { await sh(cwd, 'node tools/check-corpus-version.js'); if (number(at(WORKER)) <= theirs + 1) return; } catch (e) { if (number(at(WORKER)) > theirs) throw e; }
-  const next = 'c' + (theirs + 1), why = git(cwd, 'log', '--reverse', '--format=%s', base + '..HEAD', '--', 'app/src/main/assets/src/data', 'app/src/main/assets/fonts').split('\n').filter((s) => s && s !== SUBJECT).join('; ');
-  writeFileSync(join(cwd, WORKER), at(WORKER).replace(/const CORPUS_VERSION = '[^\n]*/, () => "const CORPUS_VERSION = '" + next + "'; // c" + theirs + '->' + next + ' (' + new Date().toISOString().slice(0, 10) + '): ' + (why || 'the texts changed') + '. Every bump\'s full note: HISTORY.md, "CORPUS_VERSION changelog".'));
-  writeFileSync(join(cwd, SEARCH_CACHE), at(SEARCH_CACHE).replace(/(CORPUS_CONTENT_VERSION = ')[^']+/, '$1' + next));
-  say('the texts changed: CORPUS_VERSION ' + next);
-  await sh(cwd, 'npm run build');
-  await sh(cwd, 'node tools/check-corpus-version.js');
+  const [theirs] = LINE.exec(git(cwd, 'show', base + ':' + WORKER)) || [''], [mine] = LINE.exec(at(WORKER)) || [''], n = number(theirs), was = at(WORKER) + at(SEARCH_CACHE);
+  try { await check(); if (number(mine) <= n + 1) return; } catch (_e) { /* settled below */ }
+  const set = (/** @type {string} */ line) => {
+    writeFileSync(join(cwd, WORKER), at(WORKER).replace(LINE, () => line));
+    writeFileSync(join(cwd, SEARCH_CACHE), at(SEARCH_CACHE).replace(CONTENT, '$1c' + number(line)));
+  };
+  set(theirs);
+  try { await check(); } catch (_e) {
+    const why = git(cwd, 'log', '--reverse', '--format=%s', base + '..HEAD', '--', 'app/src/main/assets/src/data', 'app/src/main/assets/fonts').split('\n').filter((s) => s && s !== SUBJECT).join('; ');
+    set(number(mine) === n + 1 && mine !== theirs.replace('c' + n, 'c' + (n + 1)) ? mine
+      : "const CORPUS_VERSION = 'c" + (n + 1) + "'; // c" + n + '->c' + (n + 1) + ' (' + new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10) + '): ' + (why || 'the texts changed') + '. Every bump\'s full note: HISTORY.md, "CORPUS_VERSION changelog".');
+    say('the texts changed: CORPUS_VERSION c' + (n + 1));
+    await check();
+  }
+  if (at(WORKER) + at(SEARCH_CACHE) !== was) { await sh(cwd, 'npm run build'); await check(); }
 }
 
 /** Builds the checkout at cwd and commits what that writes. Resolves true when there was something to commit. */
