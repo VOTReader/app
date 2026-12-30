@@ -328,7 +328,8 @@ describe('words', () => {
   ])('%#', (items, text) => { expect(readingsLabel(items)).toBe(text); });
 
   it('amounts, averages and dates', () => {
-    expect(amountOf(startPlan('everything', NOW).tracks[0].items)).toBe('1,189 chapters, 713 letters and 5 prefaces');
+    const every = startPlan('everything', NOW).tracks[0].items;   // the site sync adds a letter as it is published
+    expect(amountOf(every)).toBe(`1,189 chapters, ${every.length - 1189 - 5} letters and 5 prefaces`);
     expect([perDay(b('genesis', 1, 'revelation', 0), 365), perDay(b('ruth'), 4), perDay(collectionItems('blessed'), 16)]).toEqual(['about 3 chapters', '1 chapter', 'an entry every 2 days']);
     expect([perDay(b('psalms'), 30), amountOf(b('psalms')), amountOf(collectionItems('wtlb1')), amountOf([...collectionItems('wtlb1'), ...collectionItems('two')])]).toEqual(['5 psalms', '150 psalms', '149 entries', '178 letters']);
     expect([dayWord(key(0), NOW), dayWord(key(1), NOW), dayWord(key(2), NOW), dayWord(key(7), NOW), dayWord('2029-01-03', NOW)]).toEqual(['Today', 'Tomorrow', 'Thursday', 'Dec 29', 'Jan 3, 2029']);

@@ -54,7 +54,7 @@ describe('onTheWeb: whether the web has anything of a page', () => {
   it('is what the web itself says of it, once the file is in', () => {
     window.VERSE_CITES = cites;
     const keys = [...new Set(graph.votEdges.map((/** @type {any} */ e) => e.key))];
-    expect(keys.length).toBe(431);
+    expect(keys.length).toBeGreaterThanOrEqual(431);   // a new letter that quotes joins them
     for (const key of [...keys, 'wtlb1/crowning-glory', 'answers/there-is-no-other', 'study:lamb-of-god/nowhere']) expect(onTheWeb(key), key).toBe(!!letterOf(graph, key));
   });
   it('before it is in, a letter may be there and an Answers topic is not; asking brings the file', () => {

@@ -67,10 +67,12 @@ describe('a new letter joins the plans that read its collection whole', () => {
     expect(all(now).slice().sort()).toEqual(all(R.timothy).slice().sort());
   });
 
-  it('so did the letter that left Volume Seven, from a plan kept while it was there: every other letter stays', () => {
+  it('so did the letter that left Volume Seven, from a plan kept while it was there: every other letter stays, and only letters new since join', () => {
     const left = 'volume-seven:my-anger-runs-deep', was = all(KEPT.volumes), day = runStatus(KEPT.volumes, NOW).day;
     expect(was).toContain(left);
-    expect(all(R.volumes).slice().sort()).toEqual(was.filter((k) => k !== left).sort());
+    const is = all(R.volumes), added = is.filter((k) => !was.includes(k)), letters = startPlan('volumes', NOW).tracks[0].items.map((it) => it.k);
+    expect(is.filter((k) => was.includes(k)).sort()).toEqual(was.filter((k) => k !== left).sort());
+    expect(added).toEqual(letters.filter((k) => added.includes(k)));   // each once, and a letter the app has
     expect(keys(R.volumes, 0, day + 1)).toEqual(keys(KEPT.volumes, 0, day + 1));
     expect(R.volumes.ticks).toEqual(KEPT.volumes.ticks);
   });
