@@ -82,6 +82,8 @@ describe('answersIdForUrl — the page and the section a site URL names', () => 
     for (const t of ['Main_Page', 'Regarding_Divorce', 'Regarding_Australia', 'Regarding_Good_and_Evil']) {
       expect(answersIdForUrl('https://answersonlygodcangive.com/' + t), t).toEqual({ id: 'answers-main-page', anchor: null });
     }
+    for (const bare of ['https://answersonlygodcangive.com', 'https://www.answersonlygodcangive.com/']) expect(answersIdForUrl(bare), bare).toEqual({ id: 'answers-main-page', anchor: null });
+    expect(answersIdForUrl('https://answersonlygodcangive.com/?search=mercy')).toBeNull();
     expect(answersIdForUrl('https://answersonlygodcangive.com/Main_Page#Discernment'))
       .toEqual({ id: 'answers-main-page', anchor: 'Discernment' });
   });
