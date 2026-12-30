@@ -18,16 +18,36 @@
 import { IconFrame, UiIcon } from './UiIcon.jsx';
 import { GearMenuBtn } from './GearMenu.jsx';
 import { searchTitle } from './NavButtons.jsx';
+import { copyText } from '../../utils/copy-share.js';
+import { PUBLIC_APP_URL } from '../../utils/passage-link.js';
+import { CopyFallbackSheet } from '../sheets/CopyFallbackSheet.jsx';
+
+/** The app's mark in Home's bar: a tap copies the app's link (Corbin 2026-12-29); a refused clipboard shows it. */
+function AppMark() {
+  const [fallback, setFallback] = React.useState(false);
+  const said = () => { if (typeof showToast === 'function') showToast({ id: 'vot-toast-copy', className: 'vot-toast', text: 'VOTReader link copied' }); };
+  const copy = () => { copyText(PUBLIC_APP_URL).then((outcome) => { if (outcome === 'copied') said(); else setFallback(true); }); };
+  return (
+    <>
+      <button type="button" className="app-mark-btn" onClick={copy} title="Copy VOTReader link" aria-label="Copy VOTReader link">
+        <span className="app-mark" aria-hidden="true" />
+      </button>
+      {fallback ? (
+        <CopyFallbackSheet text={PUBLIC_APP_URL} verb="copy" what="link" onClose={() => setFallback(false)} onCopied={() => { setFallback(false); said(); }} />
+      ) : null}
+    </>
+  );
+}
 
 /**
  * The bar's start: the name, then Search (hidden with Search switched off, as everywhere: body.no-search).
- * `mark` draws the app's mark in the name's place (Home, whose own titles stand under the bar); the name is still read.
+ * `mark` draws the app's mark in the name's place (Home, whose own titles stand under the bar), a button that copies the app's link; the name is still read.
  * @param {{ title: string, onSearch?: () => void, mark?: boolean }} props
  */
 export function rootNavStart({ title, onSearch, mark = false }) {
   return (
     <>
-      {mark ? <><span className="app-mark" aria-hidden="true" /><h1 className="sr-only">{title}</h1></> : <h1 className="root-title">{title}</h1>}
+      {mark ? <><h1 className="sr-only">{title}</h1><AppMark /></> : <h1 className="root-title">{title}</h1>}
       {onSearch ? (
         <button type="button" className="nav-search-btn" onClick={onSearch} title={searchTitle()} aria-label="Search">
           <IconFrame w="1.6">

@@ -3368,7 +3368,9 @@
 
     /* ── HOME (HomeScreen.jsx, the kept mockup) ── the app's mark in the bar, the two titles, one column of cards. */
     .home-root { padding-top: 3px; }
-    .top-nav-root > .app-mark { margin: -4px auto 0 0; }
+    /* 44 px to the finger, in the room the mark alone takes */
+    .top-nav-root > .app-mark-btn { flex: none; padding: 4px 6px; margin: -8px auto -4px -6px; border: 0; background: none; cursor: pointer; }
+    .app-mark-btn:active { opacity: 0.6; }
     .home-head { text-align: center; }
     .home-head > p { margin: 0; text-wrap: balance; }
     .home-head > .home-head-1 { color: var(--gold); font-size: min(var(--fs-26), 13vw); line-height: 1.2; letter-spacing: 0.05em; }

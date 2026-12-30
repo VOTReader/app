@@ -55,6 +55,24 @@ const doorNames = () => cards().map((t) => (t.querySelector('.ui-door-name, .hom
 const LETTER = { type: 'letter', letterId: 'chosen-by-god', letterTitle: 'Chosen by God', letterNum: 1, volumeScreen: 'vot-one-index', ts: 2 };
 
 describe('HomeScreen — the Read root', () => {
+  it('a tap on the mark copies the app\'s link and says so; a refused clipboard shows the link', async () => {
+    setupGlobals();
+    const writeText = vi.fn(() => Promise.resolve()), said = vi.fn();
+    vi.stubGlobal('navigator', Object.create(navigator, { clipboard: { value: { writeText } } }));
+    vi.stubGlobal('showToast', said);
+    try {
+      renderHome();
+      const mark = screen.getByRole('button', { name: 'Copy VOTReader link' });
+      await act(async () => { fireEvent.click(mark); });
+      expect(writeText).toHaveBeenCalledWith('https://votreader.github.io/app/');
+      expect(said).toHaveBeenCalledWith(expect.objectContaining({ text: 'VOTReader link copied' }));
+      writeText.mockImplementation(() => Promise.reject(new Error('no')));
+      await act(async () => { fireEvent.click(mark); });
+      expect(said).toHaveBeenCalledTimes(1);
+      expect([...document.querySelectorAll('textarea, input')].some((f) => f.value === 'https://votreader.github.io/app/')).toBe(true);
+    } finally { vi.unstubAllGlobals(); }
+  });
+
   it('is a root: its bar has the mark (the name is read), Search and the gear; no About and no Back', () => {
     setupGlobals();
     const onSettings = vi.fn(); const onSearch = vi.fn();
