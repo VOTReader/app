@@ -47,10 +47,12 @@ describe('the plans', () => {
     expect(startPlan('volumes', NOW, { anywhere: true })).toMatchObject({ countAnywhere: true, countFrom: '2026-12-22' });
     expect(startPlan('nope', NOW)).toBe(null);
   });
-  it('"Every letter" holds each once: the sixteen of The Holy Days stand in the others (718, as Reading counts them, 12-25)', () => {
+  it('"Every letter" holds each once: the sixteen of The Holy Days stand in the others', () => {
+    const each = LETTER_CHAIN.flatMap(collectionItems).length - collectionItems('holydays').length;
+    expect(each).toBeGreaterThanOrEqual(718);                     // 2026-12-25, as Reading counts them; the site sync adds a new one as it is published
     const keys = startPlan('volumes', NOW).tracks[0].items.map((it) => it.k);
-    expect([keys.length, new Set(keys).size, keys.filter((k) => k.startsWith('holy-days:')).length]).toEqual([718, 718, 0]);
-    expect(startPlan('everything', NOW).tracks[0].items.length).toBe(1189 + 718);
+    expect([keys.length, new Set(keys).size, keys.filter((k) => k.startsWith('holy-days:')).length]).toEqual([each, each, 0]);
+    expect(startPlan('everything', NOW).tracks[0].items.length).toBe(1189 + each);
     for (const b of collectionItems('holydays')) expect(keys).toContain(twinKeys().get(b.k));
   });
   it('John is a chapter a day', () => {
