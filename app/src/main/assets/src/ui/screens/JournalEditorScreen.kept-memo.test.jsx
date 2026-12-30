@@ -52,7 +52,10 @@ beforeEach(() => {
 
 // The last exit save is still being written when the tests are done. In the hook's fast mode the stand-ins above are gone
 // by then, and the late write threw into a run whose tests had all passed: the hook ran the whole suite again.
-afterAll(() => { cleanup(); return JournalStore.whenSaved(); });
+// The exit save links its recordings after the last test: the file waits for each link too, or its answer comes to a page that is gone.
+const linkMedia = JournalStore.linkMediaWhenSaved, links = /** @type {Promise<any>[]} */ ([]);
+JournalStore.linkMediaWhenSaved = (/** @type {any[]} */ ...a) => { const p = linkMedia.apply(JournalStore, a); links.push(p); return p; };
+afterAll(async () => { cleanup(); await JournalStore.whenSaved(); await Promise.allSettled(links); JournalStore.linkMediaWhenSaved = linkMedia; });
 
 const flush = () => act(async () => { for (let i = 0; i < 20; i++) await Promise.resolve(); });
 /** The journal on the disk was asked (a tap on Add it or Delete), and what came of it: `then`. */
