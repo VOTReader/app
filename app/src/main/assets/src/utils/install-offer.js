@@ -92,7 +92,8 @@ export function installFlow(ua, env) {
  * time this browser said the app was installed. haveAt: the last time the reader said so. never: written until 2026-11-21 for "installed", read by nothing
  * now: an install was ended "for good" on Chrome's word alone, and Chrome says yes on a phone before the icon
  * exists (and where the phone then added none, the reader was never asked again).
- * @typedef {{ dismissals?: number, pending?: boolean, snoozeUntil?: number, installedAt?: number, haveAt?: number, standaloneAt?: number, real?: boolean, never?: boolean }} InstallOfferState
+ * bannerAt: when the banner last stood.
+ * @typedef {{ dismissals?: number, pending?: boolean, snoozeUntil?: number, installedAt?: number, haveAt?: number, standaloneAt?: number, real?: boolean, never?: boolean, bannerAt?: number }} InstallOfferState
  */
 
 /**
@@ -206,8 +207,9 @@ export function attachInstallCapture(win) {
   if (!win || win.__votInstallCapture) return;
   win.__votInstallCapture = true;
   win.addEventListener('beforeinstallprompt', (/** @type {any} */ e) => {
-    // Not prevented: Chrome on Android then draws its own "Install VOTReader" banner as the page opens (Corbin 2026-12-29:
-    // "make our app do that"). The event still opens the dialog for our popup and the Settings row.
+    // Our own banner speaks (InstallCard's InstallBanner). Left alone, Chrome 158 on Android draws one for other sites and
+    // none for a page with a service worker like ours (walked 2026-12-29: 0 of 8 visits with it, on the second without).
+    e.preventDefault();
     _slot().deferred = e; _notify();
   });
   win.addEventListener('appinstalled', () => { const s = _slot(); s.deferred = null; s.installed = true; _notify(); });

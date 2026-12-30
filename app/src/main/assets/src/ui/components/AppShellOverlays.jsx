@@ -15,7 +15,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { OPEN_YOUR_DATA_EVENT, openYourData } from '../../utils/your-data-link.js';
-import { InstallPopup } from './InstallCard.jsx';
+import { InstallBanner, InstallPopup } from './InstallCard.jsx';
 import { MergeResultSheet } from './MergeResultSheet.jsx';
 import { restoreJournalDrafts } from '../screens/JournalEditorScreen.jsx';
 
@@ -49,6 +49,7 @@ export function AppShellOverlays({
       <IosPwaWelcomeCard onBringOver={() => openYourData()} />
       {/* The install popup comes up by itself on Home when the browser can install the app (Corbin 2026-11-20). */}
       <InstallPopup screen={screen} />
+      <InstallBanner />
       {/* ORDER-merge: a merge's result (counts, Done, Undo) on the boot after its reload */}
       <MergeResultSheet />
       {/* The audio mini-player is app.jsx's, after the screen: here, before it, Tab and a screen reader met its

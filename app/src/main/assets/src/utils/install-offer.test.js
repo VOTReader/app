@@ -169,7 +169,7 @@ describe('capture', () => {
   /** @type {any} */ let win;
   beforeEach(() => { _resetInstallCapture(); win = new EventTarget(); });
 
-  it('keeps the browser\'s event, leaves Chrome its own install banner, then prompts once', async () => {
+  it('keeps the browser\'s event, keeps Chrome\'s own banner from doubling ours, then prompts once', async () => {
     attachInstallCapture(win);
     attachInstallCapture(win);                      // idempotent
     const seen = vi.fn(); subscribeInstall(seen);
@@ -177,7 +177,7 @@ describe('capture', () => {
     ev.prompt = vi.fn(() => Promise.resolve());
     ev.userChoice = Promise.resolve({ outcome: 'accepted' });
     win.dispatchEvent(ev);
-    expect(ev.defaultPrevented).toBe(false);
+    expect(ev.defaultPrevented).toBe(true);
     expect(hasInstallPrompt()).toBe(true);
     expect(seen).toHaveBeenCalledTimes(1);
     expect(await promptInstall()).toBe('accepted');
