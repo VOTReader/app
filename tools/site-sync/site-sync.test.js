@@ -436,6 +436,14 @@ describe('read-along follows', () => {
   it('a mark put against a row\'s last word is not lit', () => {
     expect(carryRows('[[1, 0, 0, 10, 0], [2, 0, 11, 23, 0]]', { was: ['I AM COME! The time is.'], now: ['I AM COME!{{nav:note:*}} The time is.'] })).toBe('[[1, 0, 0, 10, 0], [2, 0, 25, 37, 0]]');
   });
+  it('a capital that is small behind the dash now, and dots for a dash', () => {
+    expect(carryRows('[[1, 0, 0, 12, 0], [2, 0, 13, 25, 0]]', { was: ['Kin to Me... Or have you?'], now: ['Kin to Me—or have you?'] })).toBe('[[1, 0, 0, 10, 0], [2, 0, 10, 22, 0]]');
+    expect(carryRows('[[1, 0, 0, 7, 0], [2, 0, 8, 25, 0]]', { was: ['Broken! - Until only dust.'], now: ['Broken!... Until only dust.'] })).toBe('[[1, 0, 0, 10, 0], [2, 0, 11, 26, 0]]');
+  });
+  it('a paragraph that is three now: each line in its own', () => {
+    const was = ['Then it is done... Peace... One thousand years.', 'Amen.'], now = ['Then it is done...', 'Peace...', 'One thousand years.', 'Amen.'];
+    expect(carryRows('[[1, 0, 0, 18, 0], [2, 0, 19, 27, 0], [3, 0, 28, 47, 0], [4, 1, 0, 5, 0]]', { was, now })).toBe('[[1, 0, 0, 18, 0], [2, 1, 0, 8, 0], [3, 2, 0, 19, 0], [4, 3, 0, 5, 0]]');
+  });
   it('a dash drawn tight, a paragraph put in before', () => {
     const was = ['Who I am - the Call. Amen.'], now = ['A new paragraph stands here first.', 'Who I am—the Call. Amen.'];
     expect(carryRows('[[1.50, 0, 0, 10, 0], [2, 0, 11, 20, 0], [3, 0, 21, 26, 0]]', { was, now })).toBe('[[1.50, 1, 0, 9, 0], [2, 1, 9, 18, 0], [3, 1, 19, 24, 0]]');

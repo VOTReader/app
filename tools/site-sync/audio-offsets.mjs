@@ -12,9 +12,9 @@ import { alignBlocks } from '../block-ids.mjs';
 
 const ROW = /\[([\d.]+), (-?\d+), (-?\d+), (-?\d+), (\d+)\]/g;
 
-/** For each character of `a`, its place in `b`, or -1; a space is where a line's end stands now. @param {string} a0 @param {string} b0 @returns {Int32Array} */
+/** For each character of `a`, its place in `b`, or -1; a space is where a line's end stands now, and a capital where its small letter does. @param {string} a0 @param {string} b0 @returns {Int32Array} */
 export function charMap(a0, b0) {
-  const a = a0.replace(/\s/g, ' '), b = b0.replace(/\s/g, ' ');
+  const plain = (/** @type {string} */ t) => t.replace(/\s/g, ' ').replace(/[A-Z]/g, (c) => c.toLowerCase()), a = plain(a0), b = plain(b0);
   const out = new Int32Array(a.length).fill(-1);
   let lo = 0, hi = 0;
   while (lo < a.length && lo < b.length && a[lo] === b[lo]) { out[lo] = lo; lo++; }
@@ -32,27 +32,43 @@ export function charMap(a0, b0) {
 export function carryRows(rows, t) {
   const to = new Map();                                         // old block -> new block
   alignBlocks(t.was.map((x) => JSON.stringify({ v: x })), t.now.map((x) => JSON.stringify({ v: x }))).forEach((o, k) => { if (o != null) to.set(o, k); });
-  /** @type {Map<number, { map: Int32Array, from: Int32Array }>} old place -> new, and back */ const maps = new Map();
+  /** @type {Map<number, { map: Int32Array, from: Int32Array, now: string, ends: number[] }>} old place -> new, and back */ const maps = new Map();
+  const kept = new Set(to.values());
+  /** A paragraph and those after it that were cut from it: its text with them, when that is nearer to what it was. @param {number} b @param {number} nb */
+  const pieces = (b, nb) => {
+    let n = nb + 1, joined = t.now[nb];
+    while (n < t.now.length && !kept.has(n)) joined += '\n' + t.now[n++];
+    return Math.abs(joined.length - t.was[b].length) < Math.abs(t.now[nb].length - t.was[b].length) ? t.now.slice(nb, n) : [t.now[nb]];
+  };
   /** @type {string[]} */ const out = [];
   for (const m of rows.matchAll(ROW)) {
-    const b = +m[2], nb = to.get(b);
+    const b = +m[2];
+    let nb = to.get(b);
     if (nb === undefined) continue;
     let s = +m[3], e = +m[4];
     if (s >= 0) {
-      const now = t.now[nb];
-      if (!maps.has(b)) { const map = charMap(t.was[b], now), from = new Int32Array(now.length).fill(-1); map.forEach((n, o) => { if (n >= 0) from[n] = o; }); maps.set(b, { map, from }); }
-      const { map, from } = /** @type {{ map: Int32Array, from: Int32Array }} */ (maps.get(b));
+      if (!maps.has(b)) {
+        const parts = pieces(b, nb), text = parts.join('\n'), map = charMap(t.was[b], text), from = new Int32Array(text.length).fill(-1);
+        map.forEach((n, o) => { if (n >= 0) from[n] = o; });
+        let end = -1;
+        maps.set(b, { map, from, now: text, ends: parts.map((p) => (end += p.length + 1)) });
+      }
+      const { map, from, now, ends } = /** @type {{ map: Int32Array, from: Int32Array, now: string, ends: number[] }} */ (maps.get(b));
       let i = s, j = e - 1;
       while (i < e && map[i] < 0) i++;
       while (j >= i && map[j] < 0) j--;
       if (i > j) continue;
-      s = map[i]; e = map[j] + 1;
+      const at = map[i];
+      s = at; e = map[j] + 1;
       // What the edit put against the row's first or last word is the row's too: a curly quote for a straight one,
       // a note's new number, the dash that closes "who I really am—" (the word after a dash starts the next row).
       // A mark of Words To Live By ({{nav:note:*}}) is no word: nothing of it is lit.
       while (s > 0 && from[s - 1] < 0 && !/[\s—}]/.test(now[s - 1])) s--;
+      if (s < at && s > 0 && /\s/.test(now[at]) && !/[\s—}]/.test(now[s - 1])) s = at;      // (dots put against the word before the space are that word's: "pieces!... Until")
       while (e < now.length && from[e] < 0 && !/\s/.test(now[e]) && !now.startsWith('{{', e)) e++;
       while (s < e - 1 && /\s/.test(now[s])) s++;
+      const part = ends.findIndex((x) => s < x), start = part ? ends[part - 1] + 1 : 0;      // the piece of the paragraph it begins in
+      nb += part; e = Math.min(e, ends[part]) - start; s -= start;
     }
     out.push('[' + m[1] + ', ' + nb + ', ' + s + ', ' + e + ', ' + m[5] + ']');
   }
