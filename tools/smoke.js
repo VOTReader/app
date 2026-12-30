@@ -520,7 +520,7 @@
         var plines = el.querySelectorAll('.poetry-line');
         for (var pi = 0; pi < plines.length; pi++) { acc += (plines[pi].textContent || '').length; joins[acc] = 1; }
         var edgeOk = function (off) {
-          return off <= 0 || off >= full.length || joins[off] || /\s/.test(full.charAt(off - 1)) || /\s/.test(full.charAt(off));
+          return off <= 0 || off >= full.length || joins[off] || /[\s\u2014]/.test(full.charAt(off - 1)) || /[\s\u2014]/.test(full.charAt(off));   // a dash parts two words with no space ("midst\u2014Grafted")
         };
         if (!edgeOk(row[2]) || !edgeOk(row[3])) return false;            // paints mid-word
       }

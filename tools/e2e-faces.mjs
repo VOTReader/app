@@ -128,7 +128,7 @@ export async function phoneViewport(page, width, onAndroid) {
 
 // ── the shared detector (runs in the page) ─────────────────────────────────────────────────────────────
 /** Every visible element owning a text run whose words are not all shown whole. Kinds:
-      broke  a word drawn on two lines (no hyphen in the source: overflow-wrap / word-break split it);
+      broke  a word drawn on two lines (no hyphen or dash in the source: overflow-wrap / word-break split it);
       clip   an ellipsis or line clamp is hiding text;
       spill  the text runs past its box's right edge (nowrap) or past the screen;
     px is how far it is over (0 for a broken word). Text under svg/aria-hidden and in sideways strips is left out. */
@@ -163,7 +163,7 @@ export function textCuts() {
     // a word split across two lines
     let broke = null;
     for (const n of own) {
-      for (const m of n.data.matchAll(/[^\s\u00ad-]+/g)) {
+      for (const m of n.data.matchAll(/[^\s\u00ad\u2014-]+/g)) {
         if (m[0].length < 2) continue;
         const rg = document.createRange(); rg.setStart(n, m.index); rg.setEnd(n, m.index + m[0].length);
         const tops = new Set([...rg.getClientRects()].filter((q) => q.width > 0.5).map((q) => Math.round(q.top)));
