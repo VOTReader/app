@@ -186,7 +186,7 @@ export function seemsInstalled(state, ctx) {
   return true;
 }
 
-/* ── capture: Chromium fires beforeinstallprompt once, early; keep it ────── */
+/* ── capture: Chromium fires beforeinstallprompt once, early; hold on to it ────── */
 
 /* The capture runs in bundle-b at boot and the card reads it from bundle-d: each bundle carries its own copy of
    this module, so the captured event lives on the window, one slot both copies share. */
@@ -206,7 +206,8 @@ export function attachInstallCapture(win) {
   if (!win || win.__votInstallCapture) return;
   win.__votInstallCapture = true;
   win.addEventListener('beforeinstallprompt', (/** @type {any} */ e) => {
-    e.preventDefault();          // keep Chrome's mini-infobar away; our card asks at the right moment
+    // Not prevented: Chrome on Android then draws its own "Install VOTReader" banner as the page opens (Corbin 2026-12-29:
+    // "make our app do that"). The event still opens the dialog for our popup and the Settings row.
     _slot().deferred = e; _notify();
   });
   win.addEventListener('appinstalled', () => { const s = _slot(); s.deferred = null; s.installed = true; _notify(); });

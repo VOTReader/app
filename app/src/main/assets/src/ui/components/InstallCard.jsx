@@ -245,9 +245,9 @@ export function InstallRow({ Row = ListRow }) {
 
 /* ── The install popup ────────────────────────────────────────────────────────────────────────────────────────
    Corbin 2026-11-20: "many apps these days or websites simply have the popup to install on home screen as app
-   happen automatically", "no walkthrough's or rigamarole". Chrome draws no popup of its own (walked on Chrome 133
-   that day: with beforeinstallprompt left alone, nothing appears), so the popup those sites show is their own,
-   and this is ours: it comes up by itself on Home once the browser has said the app can be installed. Install
+   happen automatically", "no walkthrough's or rigamarole". Chrome 133 drew no popup of its own (walked
+   that day); the Chrome of 2026-12-29 does, a banner under the address bar, and the page leaves it alone (install-offer's
+   capture). This one is ours, for later and for the browsers without: it comes up by itself on Home once the browser has said the app can be installed. Install
    opens the browser's own dialog, and that is the whole install. Not on a reading page (PO2 19), not over the
    tour or another dialog. When (newcomer, Corbin 2026-11-27: "Move the PWA install icon to a popup that shows
    after using the app for an hour, instead of immediately, or whatever is most professional"): never in the first
