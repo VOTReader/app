@@ -65,6 +65,17 @@ describe('one run', () => {
     expect(three().map((e) => e.title).slice(3)).toEqual(['Lantern A', 'Lantern B']);
   });
 
+  it('more pages at once than a day\'s writing: nothing, until somebody has looked and says how many may come', async () => {
+    const was = files();
+    app.letters.edit('The Second Lantern', (w) => w.replace('was lit at dusk', 'was lit long before dusk'));
+    for (const t of ['The First Lantern', 'The Third Lantern']) app.letters.edit(t, (w) => w + '\n');
+    expect(await sync({ many: 2 })).toBe(ODD);
+    expect(said.join('\n')).toContain('ODD 3 pages changed at once');
+    expect(files()).toBe(was);
+    expect(await sync({ many: 3 })).toBe(DONE);
+    expect(files()).not.toBe(was);
+  });
+
   it('an edited letter: its words, and nothing else', async () => {
     const was = three();
     app.letters.edit('The Second Lantern', (w) => w.replace('was lit at dusk', 'was lit long before dusk'));

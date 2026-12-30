@@ -265,6 +265,12 @@ export function carryText(A, page, house, whole = false) {
   const B = cutLikeApp(A, page, whole), a = blockTokens(A), b = blockTokens(B), pairs = align(a, b);
   for (const [x, y] of pairs) if (a[x].brk >= STANZA && b[y].brk >= STANZA) b[y].brk = a[x].brk;      // drawn the same (proof.mjs)
   /** @type {import('./diff.mjs').Difference[]} */ const held = [], diffs = differences(a, b, { pairs }).filter((d) => { if (!house(d)) return true; held.push(d); return false; });
+  // a paragraph centred on one side and set full on the other (a house choice stays as it is, and holds nothing else back)
+  for (const [x, y] of pairs) {
+    if (!begins(a, x) || !begins(b, y) || !a[x].align || !b[y].align || a[x].align === b[y].align) continue;
+    const d = { kind: 'set', a0: x, a1: x + 1, b0: y, b1: y + 1, app: a[x].align + ': ' + read(a, x, x + 5), site: b[y].align + ': ' + read(b, y, y + 5) };
+    if (!house(d)) diffs.push(/** @type {any} */ (d));
+  }
   const pairOfB = new Map(pairs.map(([x, y]) => [y, x]));
   /** @type {Map<string, string>} the app's number -> the page's */ const renumber = new Map();
   const marks = b.flatMap((t, y) => {
@@ -296,7 +302,7 @@ export function carryText(A, page, house, whole = false) {
       next = i + 1;
       const m = mine[i], ma = blockTokens([m]), tb = blockTokens([t]);
       if (tb[0].brk >= STANZA && ma[0].brk >= STANZA) tb[0].brk = ma[0].brk;
-      if (!!m.tight === !!t.tight && !differences(ma, tb).length) { out.push(renumbered(m, renumber)); return; }
+      if (!!m.tight === !!t.tight && !(ma[0].align && tb[0].align && ma[0].align !== tb[0].align && here.some((d) => /** @type {string} */ (d.kind) === 'set')) && !differences(ma, tb).length) { out.push(renumbered(m, renumber)); return; }
       const lost = held.find((d) => a.slice(d.a0, d.a1).some((x) => blockOf(x) === ai[i]));
       if (lost) throw new Conflict('the page changed a paragraph that holds a house choice: ' + lost.app + ' > ' + lost.site);
       out.push(inShapeOf(m, copy(t)));
@@ -355,6 +361,7 @@ function wordsInPlace(blocks, a, b, here, first) {
       from = 0;
     }
     if (after && after.ats && run(after.ats[0]) === run(ats[0]) && !after.brk) { to = after.ats[0].k; if (next && next.gap) text += ' '; } else if (/^\s*$/.test(v.slice(to)) && !(next && next.gap)) to = v.length;      // (a space or a line's end before a link or another style stays)
+    else if (to === v.length && next && next.gap && !next.brk && after && after.ats && /[—–-]$/.test(text)) text += ' ';      // (behind a dash the renderer draws none by itself)
     cell.set(v.slice(0, from) + text + v.slice(to));
   }
   return out;

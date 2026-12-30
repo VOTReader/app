@@ -19,6 +19,7 @@
  *   --root DIR          the checkout to change (default: this one)
  *   --state DIR         pages read so far, the last run, odd.md (default: tools/site-sync/.state, which git ignores)
  *   --quiet HOURS       how long the site must be quiet (4)        --gap MS      between two requests (1000)
+ *   --many N            how many pages may have changed at once (60): more, once somebody has looked at what changed on them
  *   --call "COMMAND"    what calls an agent
  *   --letters URL, --answers URL      the two sites, each with its slash
  *   --same-version      keep the corpus number (work on a branch whose number is not out yet)
@@ -48,7 +49,7 @@ export const DONE = 0, DIRTY = 2, ODD = 3, DOWN = 75;
 /** Waiting for the site to be quiet ends after this many hours. */
 const LONGEST_WAIT = 72;
 
-/** @typedef {{ root: string, state: string, quiet: number, gap: number, tries: number, call: string, letters: string, answers: string, sameVersion: boolean, derive: boolean, now: () => number, log: (s: string) => void }} Options */
+/** @typedef {{ root: string, state: string, quiet: number, many?: number, gap: number, tries: number, call: string, letters: string, answers: string, sameVersion: boolean, derive: boolean, now: () => number, log: (s: string) => void }} Options */
 /** @returns {Options} */
 export const defaults = () => ({ root: resolve(HERE, '../..'), state: '', quiet: 4, gap: 1000, tries: 4, call: '', letters: LETTERS, answers: ANSWERS, sameVersion: false, derive: true, now: Date.now, log: (s) => console.log(s) });
 
@@ -146,7 +147,7 @@ export async function run(o, write) {
   const a = open(o), waitFile = resolve(a.state, 'waiting.json'), since = json(waitFile);
   const finish = (/** @type {string} */ result, /** @type {any} */ more = {}) => writeFileSync(resolve(a.state, 'last-run.json'), JSON.stringify({ at: new Date(o.now()).toISOString(), result, ...more }, null, 1) + '\n');
   try {
-    const seen = await look({ ...a, quiet: since && o.now() - since > LONGEST_WAIT * 36e5 ? 0 : o.quiet, now: o.now(), log: o.log });
+    const seen = await look({ ...a, many: o.many, quiet: since && o.now() - since > LONGEST_WAIT * 36e5 ? 0 : o.quiet, now: o.now(), log: o.log });
     for (const n of seen.notes) o.log(n);
     if (seen.waiting) {
       if (!since) writeFileSync(waitFile, String(o.now()));
@@ -223,7 +224,7 @@ async function main(argv) {
     if (k === '--same-version') o.sameVersion = true;
     else if (k === '--no-derive') o.derive = false;
     else if (k === '--root' || k === '--state') o[/** @type {'root'} */ (k.slice(2))] = resolve(rest[++i]);
-    else if (k === '--quiet' || k === '--gap') o[/** @type {'quiet'} */ (k.slice(2))] = Number(rest[++i]);
+    else if (k === '--quiet' || k === '--gap' || k === '--many') o[/** @type {'quiet'} */ (k.slice(2))] = Number(rest[++i]);
     else if (k === '--call' || k === '--letters' || k === '--answers') o[/** @type {'call'} */ (k.slice(2))] = rest[++i];
     else names.push(k);
   }

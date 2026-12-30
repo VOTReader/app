@@ -4,6 +4,8 @@
 import { describe, it, expect } from 'vitest';
 import { contentsLinksOf, entryOf, mediaOf, segmentsOf } from './letter.mjs';
 import { carry } from './carry.mjs';
+import { putWords, wordEdits } from './words.mjs';
+import { tokenizer } from './tokens.mjs';
 import { proveLetter, proveCompilationEntry } from './proof.mjs';
 import { sectionsOf } from './bring.mjs';
 import { parse, findVar, valueOf, patchValue, applyEdits } from './patch.mjs';
@@ -166,6 +168,30 @@ describe('an edit is carried, and nothing else changes', () => {
     const page = entryOf('A Letter', OLD.replace('Amen.', 'Amen!'), { link });
     const { changes: [d] } = carry(was, page, {});
     expect(carry(was, page, { accepted: [d] }).entry).toEqual(was);
+  });
+});
+
+describe('dots that became a dash, and a line that is centred now', () => {
+  const blocks = (/** @type {any[]} */ b) => ({ title: 'L', blocks: b, footnotes: {} });
+  it('a dash that ends the italics keeps the space behind it', () => {
+    const was = blocks([{ type: 'para', segments: [{ t: 'italic', v: 'Remembered no more!...' }, { t: 'text', v: 'BEHOLD, I come.' }] }]);
+    const page = blocks([{ type: 'para', segments: [{ t: 'italic', v: 'Remembered no more!— ' }, { t: 'text', v: 'BEHOLD, I come.' }] }]);
+    const { entry, changes } = carry(was, page, {});
+    expect(changes.length).toBe(1);
+    expect(carry(entry, page, {}).changes).toEqual([]);
+  });
+  it('a paragraph set full is centred, under its own id', () => {
+    const was = blocks([{ bid: 7, type: 'para', segments: [{ t: 'text', v: 'THE LION!' }] }]);
+    const page = blocks([{ type: 'poetry', upright: true, lines: [[{ t: 'text', v: 'THE LION!' }]] }]);
+    const named = { kind: 'set', app: 'justify: THE LION!', site: 'center: THE LION!' };
+    expect(carry(was, page, {})).toMatchObject({ changes: [named], entry: { blocks: [{ bid: 7, ...page.blocks[0] }] } });
+    expect(carry(was, page, { accepted: [named] })).toMatchObject({ changes: [], kept: [named], entry: { blocks: was.blocks } });
+  });
+  it('in Words To Live By, the dash stands before the sign that opens the italics', () => {
+    const cell = { v: 'They are true, even as I am true... _Let none bring it._ Amen.' };
+    const words = (/** @type {string} */ text) => { const t = tokenizer(); [...text.matchAll(/_|[^_]+/g)].reduce((st, m) => { if (m[0] === '_') return st === 'i' ? 't' : 'i'; t.text(m[0], st, (k) => ({ c: 0, k: m.index + k })); return st; }, 't'); return t.out; };
+    putWords(words(cell.v), [{ get: () => cell.v, set: (v) => { cell.v = v; } }], wordEdits(words(cell.v), words('They are true, even as I am true—_Let none bring it._ Amen.')));
+    expect(cell.v).toBe('They are true, even as I am true—_Let none bring it._ Amen.');
   });
 });
 
