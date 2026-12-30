@@ -1,18 +1,18 @@
 {
- "pass": 1297,
+ "pass": 1298,
  "strict": 1210,
- "top5": 1358,
- "found": 1417,
+ "top5": 1355,
+ "found": 1415,
  "family": {
   "parallel": 64,
-  "paraphrase": 72,
+  "paraphrase": 73,
   "r1-rt": 35,
   "redteam": 71,
   "refwords": 72,
   "reprintpairs": 63,
   "rt1-editions": 51,
   "rt1-rules": 59,
-  "rt1-shapes": 51,
+  "rt1-shapes": 52,
   "rt2": 65,
   "rt3": 43,
   "scoped": 69,
@@ -25,7 +25,7 @@
   "sw-questions": 33,
   "sw-short": 36,
   "titles": 67,
-  "topical": 44,
+  "topical": 43,
   "w3-rt": 20,
   "wording": 75
  }
