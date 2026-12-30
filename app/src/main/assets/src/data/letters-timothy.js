@@ -239,7 +239,7 @@ var LETTERS_TIMOTHY = [
         "segments": [
           {
             "t": "text",
-            "v": "Who can move the foot of The Holy One of Israel, once it has been placed and purposed? Who has the power to fight against God?! For all live under the shadow of The Almighty - whether in judgment, or under the shadow of His healing wings."
+            "v": "Who can move the foot of The Holy One of Israel, once it has been placed and purposed? Who has the power to fight against God?! For all live under the shadow of The Almighty—whether in judgment, or under the shadow of His healing wings."
           }
         ]
       },
@@ -588,7 +588,7 @@ var LETTERS_TIMOTHY = [
         "segments": [
           {
             "t": "text",
-            "v": "The vastness of His glory is not hidden! It shines forth from the infinitely small to the infinitely large, for God has no end - HE IS The Creator! And YAHUSHUA is your Carpenter,"
+            "v": "The vastness of His glory is not hidden! It shines forth from the infinitely small to the infinitely large, for God has no end—HE IS The Creator! And YAHUSHUA is your Carpenter,"
           },
           {
             "t": "italic",
@@ -606,7 +606,7 @@ var LETTERS_TIMOTHY = [
         "segments": [
           {
             "t": "text",
-            "v": "God is The Origin of Life! - The Creator of Heaven and Earth, of all that is known and unknown, YAHUWAH, He who causes to be. Thus YAHUSHUA is the answer you search for, The Very Meaning of Life - The Only Begotten of The Father, God in the flesh, Immanu El, He through whom you were made."
+            "v": "God is The Origin of Life!—The Creator of Heaven and Earth, of all that is known and unknown, YAHUWAH, He who causes to be. Thus YAHUSHUA is the answer you search for, The Very Meaning of Life—The Only Begotten of The Father, God in the flesh, Immanu El, He through whom you were made."
           }
         ]
       },
@@ -663,7 +663,7 @@ var LETTERS_TIMOTHY = [
           [
             {
               "t": "italic",
-              "v": "Shall open your eyes to The Truth -"
+              "v": "Shall open your eyes to The Truth—"
             }
           ],
           [
@@ -776,7 +776,7 @@ var LETTERS_TIMOTHY = [
           },
           {
             "t": "text",
-            "v": "Behold, He is the fulfillment of all things, The Only Messiah and Lord, fulfilling all written and spoken of Him from the beginning - the very same as God, begotten as The Son, Immanu El.\nHe is also The Word, which is and was and is to come, The Word of God Almighty. For by The Word are you saved, and by this same Word shall the wicked be destroyed. For they have rejected The Author of Life, and want no part with Him through Whom they were made. Thus they have chosen death and not Life - their inheritance lost, their names blotted out.\nFor though He was God in the flesh, He gave Himself up to the smiters, that all nations under God might be saved through Him; He being the foundation and fulfillment of all prophecy, the end of which is The Kingdom. For He is The Kingdom, The Power and The Glory, and by Him alone shall you enter in, sharing in His life and His joy, forever and ever."
+            "v": "Behold, He is the fulfillment of all things, The Only Messiah and Lord, fulfilling all written and spoken of Him from the beginning—the very same as God, begotten as The Son, Immanu El.\nHe is also The Word, which is and was and is to come, The Word of God Almighty. For by The Word are you saved, and by this same Word shall the wicked be destroyed. For they have rejected The Author of Life, and want no part with Him through Whom they were made. Thus they have chosen death and not Life—their inheritance lost, their names blotted out.\nFor though He was God in the flesh, He gave Himself up to the smiters, that all nations under God might be saved through Him; He being the foundation and fulfillment of all prophecy, the end of which is The Kingdom. For He is The Kingdom, The Power and The Glory, and by Him alone shall you enter in, sharing in His life and His joy, forever and ever."
           }
         ]
       },
@@ -786,7 +786,7 @@ var LETTERS_TIMOTHY = [
         "segments": [
           {
             "t": "text",
-            "v": "Thus as the stars in the heavens are beyond the numbering of men, a glory beyond our understanding, so also is the Glory of The Messiah. For He, being The Only Begotten of The Father, is also the fulfillment of The Word of God and the prophets throughout all generations, the fulfillment of which is also beyond the reason and comprehension of men.\nTherefore let these things fulfilled in The Son of Man, though mentioned in few, be for a sign to awaken the slumberers. Yet to those of greater understanding, who have been awakened to the knowledge of these things fulfilled in The Son of Man, prophesied, coming to light as a multitude, let it be a wonder.\nYet to those who are fully awake, who having received the knowledge and love of the Truth, knowing The Messiah fulfills all in every sense, in all manner, every word written, every word spoken, every action within and without, being altogether The All in All of all things, let it be truth undeniable! - Causing all, both great and small, rich and poor, bond and free, to bow down before Him, calling Him Lord!"
+            "v": "Thus as the stars in the heavens are beyond the numbering of men, a glory beyond our understanding, so also is the Glory of The Messiah. For He, being The Only Begotten of The Father, is also the fulfillment of The Word of God and the prophets throughout all generations, the fulfillment of which is also beyond the reason and comprehension of men.\nTherefore let these things fulfilled in The Son of Man, though mentioned in few, be for a sign to awaken the slumberers. Yet to those of greater understanding, who have been awakened to the knowledge of these things fulfilled in The Son of Man, prophesied, coming to light as a multitude, let it be a wonder.\nYet to those who are fully awake, who having received the knowledge and love of the Truth, knowing The Messiah fulfills all in every sense, in all manner, every word written, every word spoken, every action within and without, being altogether The All in All of all things, let it be truth undeniable!—Causing all, both great and small, rich and poor, bond and free, to bow down before Him, calling Him Lord!"
           }
         ]
       },
@@ -917,7 +917,7 @@ var LETTERS_TIMOTHY = [
         "segments": [
           {
             "t": "text",
-            "v": "My God, my God, You are holy! Oh my Redeemer, my beloved Savior, YahuShua, by Your blood am I washed from sin’s raiment, which had clothed me in death. By Your sacrifice You freed me, Your great love has broken my bonds. Behold, a new light has appeared where once there was only darkness, the flame which flickered burns bright once again, for in my heart You have kindled a fire!\nAnd Your words, Lord, Your beautiful words, they are truly a lamp for my feet. And by following Your teaching, I have begun to unleaven my life; though by Your sacrifice, You have already freed me from the power of sin. O Lord, YOU are my righteousness! I will obey Your Word! And though I stumble, I will not cease from striving to obey; I want to do what is pleasing in Your sight; help me walk in Your ways.\nI feel Your hand upon me, O Lord. I offer myself to You, my Lord and my God. Take my life; it’s Yours! You offered Yourself up to suffering and death, on account of what I have done. I deserve my punishment, yet You bore my sins on the tree, even the sins of those I love. I can not approach Your love, but by any and all means, I shall strive to show You my love and my gratitude. I leave my heart open to You; mold it, create in me a pure heart, for I long to see Your face. Renew in me a right spirit, that I may be steadfast for Your purpose and walk in Your ways.\nYou are the love of my life, of which I had forgotten. How wealthy I was in my innocence, how blessed I was in my youth. How could I have departed?! How could I have turned away?! I weep, I cry, because of that place which was left barren inside me, a place the world could never fill, leaving me broken and void - my heart hardened, my countenance bitter. Yet You filled me with wonder and awe, a love I never thought possible - My heart softened, my countenance lifted, my spirit brightened, as Your life rushed in.\nAnd Your voice, the beautiful sound of Your voice..."
+            "v": "My God, my God, You are holy! Oh my Redeemer, my beloved Savior, YahuShua, by Your blood am I washed from sin’s raiment, which had clothed me in death. By Your sacrifice You freed me, Your great love has broken my bonds. Behold, a new light has appeared where once there was only darkness, the flame which flickered burns bright once again, for in my heart You have kindled a fire!\nAnd Your words, Lord, Your beautiful words, they are truly a lamp for my feet. And by following Your teaching, I have begun to unleaven my life; though by Your sacrifice, You have already freed me from the power of sin. O Lord, YOU are my righteousness! I will obey Your Word! And though I stumble, I will not cease from striving to obey; I want to do what is pleasing in Your sight; help me walk in Your ways.\nI feel Your hand upon me, O Lord. I offer myself to You, my Lord and my God. Take my life; it’s Yours! You offered Yourself up to suffering and death, on account of what I have done. I deserve my punishment, yet You bore my sins on the tree, even the sins of those I love. I can not approach Your love, but by any and all means, I shall strive to show You my love and my gratitude. I leave my heart open to You; mold it, create in me a pure heart, for I long to see Your face. Renew in me a right spirit, that I may be steadfast for Your purpose and walk in Your ways.\nYou are the love of my life, of which I had forgotten. How wealthy I was in my innocence, how blessed I was in my youth. How could I have departed?! How could I have turned away?! I weep, I cry, because of that place which was left barren inside me, a place the world could never fill, leaving me broken and void—my heart hardened, my countenance bitter. Yet You filled me with wonder and awe, a love I never thought possible—My heart softened, my countenance lifted, my spirit brightened, as Your life rushed in.\nAnd Your voice, the beautiful sound of Your voice—"
           },
           {
             "t": "italic",
@@ -925,7 +925,7 @@ var LETTERS_TIMOTHY = [
           },
           {
             "t": "text",
-            "v": "Why, O Lord, do You bless me so?! I have sinned greatly in my life; I have broken Your Commandments, and desecrated Your name and this temple You gave me, yet You never forsook me. What have I done to deserve such mercy, such unfathomable joy, such overwhelming love in Your presence? You are my Lord and my God, my life!\nThe sound of Your name, even mentioned in a whisper, brings tears to my eyes. The pronouncement of Your judgment terrifies my soul, yet I welcome it and feel safe. You are so utterly beautiful! I love You. I love You! I can not stand, I fall to my knees, I am so completely unworthy of Your grace, yet by Your grace You saved me - a broken vessel of great dishonor, yet You gathered me up, reviving me, breathing life into me once again, restoring my soul.\nMy God, oh my God, You are The Holy! None compare! No one! Nothing! Lord, I shall wait for You, I will stand firm for You, unyielding in my commitment! I am only a man, yet I know You are with me."
+            "v": "Why, O Lord, do You bless me so?! I have sinned greatly in my life; I have broken Your Commandments, and desecrated Your name and this temple You gave me, yet You never forsook me. What have I done to deserve such mercy, such unfathomable joy, such overwhelming love in Your presence? You are my Lord and my God, my life!\nThe sound of Your name, even mentioned in a whisper, brings tears to my eyes. The pronouncement of Your judgment terrifies my soul, yet I welcome it and feel safe. You are so utterly beautiful! I love You. I love You! I can not stand, I fall to my knees, I am so completely unworthy of Your grace, yet by Your grace You saved me—a broken vessel of great dishonor, yet You gathered me up, reviving me, breathing life into me once again, restoring my soul.\nMy God, oh my God, You are The Holy! None compare! No one! Nothing! Lord, I shall wait for You, I will stand firm for You, unyielding in my commitment! I am only a man, yet I know You are with me."
           }
         ]
       },
@@ -977,7 +977,7 @@ var LETTERS_TIMOTHY = [
         "segments": [
           {
             "t": "text",
-            "v": "Oh my Lord, how many tears must I cry?! How many times can I say, “I love You”?! I shall never cease! With my dying breath, I will proclaim my love for You! And if it is Your will that I not die, I shall sing of my Beloved forever, even forever and ever; I shall trumpet it to every tribe, tongue, people and nation! Give the command and show me the way; fill my heart with Your spirit, O Lord, take control of my mouth! Speak, oh my Lord! Shout, oh my God! Make me a vessel of honor, that I may bring glory to Your name!\nLord, lift me up from my wickedness, for I am wretched. Deliver me from this body of death, for my flesh deceives me, I have gone astray. Set Your Truth within me, O Lord; purge my soul! In the name of YahuShua I beseech You; break me by the power of Your words, destroy me with Your love, let me die in Your presence! Lord, cultivate Your Word in me, let the dew of Heaven cover my shame and wash away all I have done.\nO Lord, set me upright. For I can not raise my head, lest I look upon Your glory. I can not stand, my strength is gone from me. Yet in my weakness, I know Your strength is made perfect; yes, Lord, Your grace is sufficient for me. Light my path, O Lord, for I walk in darkness. I feel the adversary on every side, he bruises me..."
+            "v": "Oh my Lord, how many tears must I cry?! How many times can I say, “I love You”?! I shall never cease! With my dying breath, I will proclaim my love for You! And if it is Your will that I not die, I shall sing of my Beloved forever, even forever and ever; I shall trumpet it to every tribe, tongue, people and nation! Give the command and show me the way; fill my heart with Your spirit, O Lord, take control of my mouth! Speak, oh my Lord! Shout, oh my God! Make me a vessel of honor, that I may bring glory to Your name!\nLord, lift me up from my wickedness, for I am wretched. Deliver me from this body of death, for my flesh deceives me, I have gone astray. Set Your Truth within me, O Lord; purge my soul! In the name of YahuShua I beseech You; break me by the power of Your words, destroy me with Your love, let me die in Your presence! Lord, cultivate Your Word in me, let the dew of Heaven cover my shame and wash away all I have done.\nO Lord, set me upright. For I can not raise my head, lest I look upon Your glory. I can not stand, my strength is gone from me. Yet in my weakness, I know Your strength is made perfect; yes, Lord, Your grace is sufficient for me. Light my path, O Lord, for I walk in darkness. I feel the adversary on every side, he bruises me—"
           },
           {
             "t": "italic",
@@ -1672,7 +1672,7 @@ var LETTERS_TIMOTHY = [
         "segments": [
           {
             "t": "text",
-            "v": "The heart of The Lord is angered by what He has seen and enraged by what He has heard. The heat of His fury shall melt the high places and turn the wicked to ash, scattering them upon the waste places.\nBehold, the wrath of God burns like the terrible mountain. It builds and is about to burst forth from its hold. It comes forth as roiling clouds and thunder, and with great swiftness it rushes down the slopes, releasing its fury upon all in the path of its destruction. It is great and very dreadful, a suffocating plague covering the cities.\nFor ages it has been silent, building strength. For a multitude of days, its terrible heat has been restrained, its great power hidden beneath the weight of the mountain, ready to break forth in due season, bringing great calamity at the time appointed.\nFor of such is the indignation of The Father, of such is the strength of The Son. For the strength of The Son is manifest in His glory and by the power of His Word spoken in judgment - a sharp double-edged sword unsheathed, striking all nations who gather against Him, piercing blows dividing them asunder, consuming fire from The Almighty upon all His enemies.\nFor the Day of The Lord is here, and is about to come in. Behold, the Great Day is near, and who shall stand? Who shall prevent the hand of The Mashiach from gathering His own? Who can endure the Day of His Anger, or prevent The Holy One from coming in His strength? What army can withstand Him or the power of His sword? For they shall all be as wax before the fire, when the power and brilliance of The Lord is put on open display."
+            "v": "The heart of The Lord is angered by what He has seen and enraged by what He has heard. The heat of His fury shall melt the high places and turn the wicked to ash, scattering them upon the waste places.\nBehold, the wrath of God burns like the terrible mountain. It builds and is about to burst forth from its hold. It comes forth as roiling clouds and thunder, and with great swiftness it rushes down the slopes, releasing its fury upon all in the path of its destruction. It is great and very dreadful, a suffocating plague covering the cities.\nFor ages it has been silent, building strength. For a multitude of days, its terrible heat has been restrained, its great power hidden beneath the weight of the mountain, ready to break forth in due season, bringing great calamity at the time appointed.\nFor of such is the indignation of The Father, of such is the strength of The Son. For the strength of The Son is manifest in His glory and by the power of His Word spoken in judgment—a sharp double-edged sword unsheathed, striking all nations who gather against Him, piercing blows dividing them asunder, consuming fire from The Almighty upon all His enemies.\nFor the Day of The Lord is here, and is about to come in. Behold, the Great Day is near, and who shall stand? Who shall prevent the hand of The Mashiach from gathering His own? Who can endure the Day of His Anger, or prevent The Holy One from coming in His strength? What army can withstand Him or the power of His sword? For they shall all be as wax before the fire, when the power and brilliance of The Lord is put on open display."
           }
         ]
       },
@@ -1682,7 +1682,7 @@ var LETTERS_TIMOTHY = [
         "segments": [
           {
             "t": "text",
-            "v": "Therefore fear God, and put all your trust in The Holy One. For the power of The Father is displayed through The Son. For He is the express image of The Holy, The Salvation of God - He whose hand reaches far and wide, whose strength is almighty, whose wisdom holds all creation in His understanding, whose love endures forever; He whose righteousness comes and had been stretched out before us, for every eye to see, the end of which shall be as a flood cleansing the sanctuary of His mercy, restoring all things, even to a new heavens and a new earth.\nBehold, it is time for the power of God to be made known, for the name of The Holy One of Israel to be glorified above the heights of the mountains, to overshadow every hill! It is time for The King to return and gather, to reveal the glory of His might! - Immanu El!"
+            "v": "Therefore fear God, and put all your trust in The Holy One. For the power of The Father is displayed through The Son. For He is the express image of The Holy, The Salvation of God—He whose hand reaches far and wide, whose strength is almighty, whose wisdom holds all creation in His understanding, whose love endures forever; He whose righteousness comes and had been stretched out before us, for every eye to see, the end of which shall be as a flood cleansing the sanctuary of His mercy, restoring all things, even to a new heavens and a new earth.\nBehold, it is time for the power of God to be made known, for the name of The Holy One of Israel to be glorified above the heights of the mountains, to overshadow every hill! It is time for The King to return and gather, to reveal the glory of His might!—Immanu El!"
           }
         ]
       },
@@ -1874,7 +1874,7 @@ var LETTERS_TIMOTHY = [
           },
           {
             "t": "text",
-            "v": "I see, Lord! I see! I am in the temple, facing outward toward the entrance. The doors are opening and the brilliance of Your glory is flooding the room. Before me is the altar, and upon it I see a white napkin. It is being folded without hands. There is water being poured out of the air just above it. The water is beautiful and sparkling. It is being poured upon the napkin, but doesn’t seem to be reaching it... Lord, I am thirsty. May I drink from this fountain?"
+            "v": "I see, Lord! I see! I am in the temple, facing outward toward the entrance. The doors are opening and the brilliance of Your glory is flooding the room. Before me is the altar, and upon it I see a white napkin. It is being folded without hands. There is water being poured out of the air just above it. The water is beautiful and sparkling. It is being poured upon the napkin, but doesn’t seem to be reaching it—Lord, I am thirsty. May I drink from this fountain?"
           }
         ]
       },
@@ -1972,7 +1972,7 @@ var LETTERS_TIMOTHY = [
           },
           {
             "t": "text",
-            "v": "Lord, I see you in front of me! I see the back of You!... YahuShua!"
+            "v": "Lord, I see you in front of me! I see the back of You!—YahuShua!"
           }
         ]
       },
@@ -2098,7 +2098,7 @@ var LETTERS_TIMOTHY = [
         "segments": [
           {
             "t": "text",
-            "v": "There is one God and Father, one Lord who causes to be - YAHUWAH. There is one Savior, The Only Begotten of The Father, by whom all things consist - YAHUSHUA. And they are ONE."
+            "v": "There is one God and Father, one Lord who causes to be—YAHUWAH. There is one Savior, The Only Begotten of The Father, by whom all things consist—YAHUSHUA. And they are ONE."
           }
         ]
       },
@@ -2116,7 +2116,7 @@ var LETTERS_TIMOTHY = [
           },
           {
             "t": "text",
-            "v": "(a name given to YahuShua by men) refers to He who was crucified and rose from the dead. And if we say YAHUSHUA is YAHUWAH, is this not also self-evident?\nEven before the earth was made, there is ONE alone who was and is and has always been THE LORD ABSOLUTE, which by definition demands there can be only one. Thus all others, whether man, false deity or carved image, referred to as “Lord” in English or in any other language, are false! - Deceivers! Impostors! Idols! - To call any of these “Lord” is blasphemy, even on the highest order!"
+            "v": "(a name given to YahuShua by men) refers to He who was crucified and rose from the dead. And if we say YAHUSHUA is YAHUWAH, is this not also self-evident?\nEven before the earth was made, there is ONE alone who was and is and has always been THE LORD ABSOLUTE, which by definition demands there can be only one. Thus all others, whether man, false deity or carved image, referred to as “Lord” in English or in any other language, are false!—Deceivers! Impostors! Idols!—To call any of these “Lord” is blasphemy, even on the highest order!"
           }
         ]
       },
