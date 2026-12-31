@@ -39,6 +39,7 @@
       if (!listeners.has(key)) {
         var id = add('listener', k.tk + ':' + type);
         listeners.set(key, id);
+        if (opts && opts.once) oAdd.call(this, type, function () { live.delete(id); listeners.delete(key); }, { once: true, capture: !!opts.capture });   // gone by itself once it has fired
         if (opts && typeof opts === 'object' && opts.signal) { var sig = opts.signal; var kk = key; sig.addEventListener('abort', function () { var i = listeners.get(kk); if (i) { live.delete(i); listeners.delete(kk); } }); }
       }
     }
