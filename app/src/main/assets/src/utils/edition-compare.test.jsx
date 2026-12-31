@@ -276,6 +276,21 @@ describe('bibleReady', () => {
     expect(screen.queryByText(/can.t be compared/)).toBeNull();
     delete window.__loadBibleCorpus;
   });
+
+  it('the Bible\'s file refused, then here after all: the verse is compared where it said that it can\'t be', async () => {
+    window.__ALL_BOOKS = {};
+    /** @type {Set<() => void>} */ const told = new Set();
+    let v = 0;
+    window.__bibleCorpus = { subscribe: (cb) => { told.add(cb); return () => told.delete(cb); }, getVersion: () => v };
+    window.__loadBibleCorpus = vi.fn(() => Promise.reject(new Error('Failed to load')));
+    try {
+      render(<EditionCompare cite="Daniel 7:13" />);
+      await waitFor(() => expect(screen.getByText(/can.t be compared/)).toBeTruthy());
+      act(() => { window.__ALL_BOOKS = BOOKS_STUB; v++; for (const cb of told) cb(); });
+      await waitFor(() => expect(screen.getByText('WEB 7:13')).toBeTruthy());
+      expect(screen.queryByText(/can.t be compared/)).toBeNull();
+    } finally { delete window.__bibleCorpus; delete window.__loadBibleCorpus; }
+  });
 });
 
 describe('the NKJV beside the others', () => {
