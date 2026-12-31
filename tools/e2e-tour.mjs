@@ -14,7 +14,7 @@
  * And however the tour is left (Done, Skip, Back, Escape, a reload; each at any stop), it is as if it had not been:
  * no shade, ring, card or mark, his page, his place in the letter, his tabs, History, what is read, what is saved.
  * The same for a task's one card, whose ring is open: there a finger on the thing does it, and the page is then his.
- * `--part tour|tasks` walks one half.
+ * `--part tour|tasks` walks one half. The walk mostly waits, so four readers walk at a time, each in a window of its own.
  */
 import http from 'node:http';
 import { resolve, dirname, normalize, extname } from 'node:path';
@@ -59,6 +59,9 @@ let failures = 0, checks = 0;
 const check = (/** @type {boolean} */ good, /** @type {string} */ what) => { checks++; if (!good) { failures++; console.log('FAIL ' + what); } };
 const sleep = (/** @type {number} */ ms) => new Promise((r) => setTimeout(r, ms));
 const browser = await puppeteer.launch({ headless: true, args: ['--no-sandbox', '--mute-audio'] });
+
+/** What there is to walk, each with a reader of its own. @type {Array<() => Promise<void>>} */
+const todo = [];
 
 /** A reader in the middle of a letter, with Settings open. */
 async function reader(f) {
@@ -109,13 +112,14 @@ const kept = (page) => page.evaluate(() => {
   window.__flushPersistState?.((u) => u);   // the place on screen is written down a moment after the scroll: now, for both readings
   const s = document.querySelector('.screen-scroll');
   const st = /** @type {any} */ (StateStore.get());
+  const place = ([page, at]) => [page, Math.round(at.y), at.anchorKey, Math.round(at.anchorOff)];   // where; not when it was noted
   const ls = {};   // a place at the top of a page is no place, and when it was noted does not matter
   for (const k of Object.keys(localStorage).sort()) if (!/tour-done|about-seen|resume|last-active|stats|build|diag|orphans|sung/i.test(k)) ls[k] = (localStorage.getItem(k) || '').length < 4000 ? localStorage.getItem(k) : String((localStorage.getItem(k) || '').length);
   return {
     heading: [...document.querySelectorAll('h1,h2')].filter((h) => h.getClientRects().length).map((h) => h.textContent).slice(0, 3).join('|'),
     scroll: s ? Math.round(s.scrollTop) : 0,
     body: [...document.body.classList].filter((c) => !/scroll-restoring|keyboard-nav/.test(c)).sort().join(' '),
-    tabs: JSON.stringify(st.tabs, (k, v) => (k === 'scrollPositions' ? Object.entries(v).filter(([, at]) => at.y).map(([page, at]) => [page, Math.round(at.y), at.anchorKey, Math.round(at.anchorOff)]) : v)), tab: st.activeTabIdx, key: JSON.stringify(st.activeReadKey), letters: JSON.stringify(st.lastReadLetterMap),
+    tabs: JSON.stringify(st.tabs, (k, v) => (k === 'scrollPositions' ? Object.entries(v).filter(([, at]) => at.y).map(place) : k === 'leftAt' && v ? place(v) : v)), tab: st.activeTabIdx, key: JSON.stringify(st.activeReadKey), letters: JSON.stringify(st.lastReadLetterMap),
     chapters: JSON.stringify(st.lastReadChapters), read: JSON.stringify(st.readItems), history: JSON.stringify(HistoryStore.getAll ? HistoryStore.getAll() : HistoryStore._cache),
     progress: JSON.stringify((typeof ReadingStatsStore !== 'undefined' && ReadingStatsStore._cache || {}).progress || {}),
     marks: JSON.stringify(typeof AnnotationStore !== 'undefined' && AnnotationStore._cache || null),
@@ -187,7 +191,7 @@ const middle = (b) => [(b.l + b.r) / 2, (b.t + b.b) / 2];
 const beside = (v) => [[8, v.vh / 2], [v.vw / 2, 8], [v.vw / 2, v.vh - 90], [v.vw - 8, v.vh - 8], [v.vw * 0.3, v.vh * 0.45], [v.vw * 0.7, v.vh * 0.8], [40, 30]]
   .filter(([x, y]) => ![v.card, ...v.rings].some((b) => x >= b.l - 1 && x <= b.r + 1 && y >= b.t - 1 && y <= b.b + 1));
 
-for (const f of FRAMES.filter((x) => part !== 'tasks' && (!only || x.name.includes(only)))) {
+for (const f of FRAMES.filter((x) => part !== 'tasks' && (!only || x.name.includes(only)))) todo.push(async () => {
   console.log('== ' + f.name);
   const hand = await reader(f), { page } = hand;
   const before = await kept(page);
@@ -218,33 +222,30 @@ for (const f of FRAMES.filter((x) => part !== 'tasks' && (!only || x.name.includ
   await gone(hand, before, `${f.name}, after Done`);
   await backToLetter(hand, f.name);
   await hand.close();
-  if (!f.exits) continue;
-
-  for (const way of ['Skip', 'Back', 'Escape', 'reload']) {
-    const h = await reader(f), b = await kept(h.page);
-    for (let at = 0; at < TOUR_STEPS.length; at++) {
-      const where = `${f.name}, ${way} at stop ${at + 1}`;
-      await h.press('Show me around');
-      await sleep(700);
-      for (let k = 0; k < at; k++) { await h.press('Next', 1, '.tour-card'); await sleep(600); }
-      if (at) { await h.press('\\|Back$', 1, '.tour-card'); await sleep(500); await drawn(h, at - 1); await h.press('Next', 1, '.tour-card'); await sleep(500); }
-      await drawn(h, at);
-      if (way === 'Skip') await h.press('Skip', 2, '.tour-card');
-      else if (way === 'Back') await h.page.goBack({ timeout: 2000 }).catch(() => null);
-      else if (way === 'Escape') await h.page.keyboard.press('Escape');
-      else { await h.page.reload({ waitUntil: 'load' }); await h.page.waitForSelector('.screen-scroll', { timeout: 30000 }); await sleep(1500); }
-      await gone(h, b, where);
-    }
-    await backToLetter(h, `${f.name}, after ${way}`);
-    await h.close();
+}, ...(f.exits ? ['Skip', 'Back', 'Escape', 'reload'] : []).map((way) => async () => {
+  const h = await reader(f), b = await kept(h.page);
+  for (let at = 0; at < TOUR_STEPS.length; at++) {
+    const where = `${f.name}, ${way} at stop ${at + 1}`;
+    await h.press('Show me around');
+    await sleep(700);
+    for (let k = 0; k < at; k++) { await h.press('Next', 1, '.tour-card'); await sleep(600); }
+    if (at) { await h.press('\\|Back$', 1, '.tour-card'); await sleep(500); await drawn(h, at - 1); await h.press('Next', 1, '.tour-card'); await sleep(500); }
+    await drawn(h, at);
+    if (way === 'Skip') await h.press('Skip', 2, '.tour-card');
+    else if (way === 'Back') await h.page.goBack({ timeout: 2000 }).catch(() => null);
+    else if (way === 'Escape') await h.page.keyboard.press('Escape');
+    else { await h.page.reload({ waitUntil: 'load' }); await h.page.waitForSelector('.screen-scroll', { timeout: 30000 }); await sleep(1500); }
+    await gone(h, b, where);
   }
-}
+  await backToLetter(h, `${f.name}, after ${way}`);
+  await h.close();
+}));
 
 /* What you can do: each task's card, and the three ways back to the list. */
 const list = async (hand) => { await hand.press('What you can do'); await hand.page.waitForFunction(() => /What you can do/.test(document.querySelector('h1')?.textContent || ''), { timeout: 5000 }); await sleep(600); };
 const row = (/** @type {any} */ t) => '^\\|' + t.title;
 const SHOWN = ['360x640', '412x860-parchment', '360x640-text180', '1280x800-computer'];   // each phone is turned too, so its side is seen
-for (const f of FRAMES.filter((x) => part !== 'tour' && SHOWN.includes(x.name) && (!only || x.name.includes(only)))) {
+for (const f of FRAMES.filter((x) => part !== 'tour' && SHOWN.includes(x.name) && (!only || x.name.includes(only)))) todo.push(async () => {
   console.log('== ' + f.name + ', what you can do');
   const hand = await reader(f), { page } = hand;
   await list(hand);
@@ -276,7 +277,7 @@ for (const f of FRAMES.filter((x) => part !== 'tour' && SHOWN.includes(x.name) &
     await gone(hand, before, `${where}, after ${['Back', 'Escape', 'Done'][i % 3]}`);
   }
   await hand.close();
-}
+});
 
 /* A finger on the thing itself does it, and from then on the page is his: it is written down, and nothing of the card is left. */
 const DOES = {
@@ -295,9 +296,8 @@ const DOES = {
   backup: () => true,   // with nothing written there is nothing to save
 };
 if (part !== 'tour' && (!only || '412x860'.includes(only))) {
-  console.log('== 412x860, the thing itself');
   const f = FRAMES[1];
-  for (const t of TOUR_TASKS) {
+  for (const t of TOUR_TASKS) todo.push(async () => {
     const hand = await reader(f), { page } = hand;
     await list(hand);
     await hand.press(row(t));
@@ -314,11 +314,11 @@ if (part !== 'tour' && (!only || '412x860'.includes(only))) {
     const saved = await page.evaluate(() => { window.__flushPersistState?.((u) => u); const s = StateStore.get(); return s.tabs[s.activeTabIdx].screen; });
     check(t.id === 'backup' ? saved === 'settings' : !/about|settings/.test(saved), `${t.title}: the page he is on is not written down (${saved})`);
     await hand.close();
-  }
+  });
 }
 
 /* From the welcome page: the tour leads into the app, and its end leaves the reader on Home. */
-if (part !== 'tasks') {
+if (part !== 'tasks') todo.push(async () => {
   const f = { name: 'welcome', w: 360, h: 640 };
   const page = await (await browser.createBrowserContext()).newPage();
   await page.setViewport({ width: f.w, height: f.h, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
@@ -334,7 +334,9 @@ if (part !== 'tasks') {
   }
   await sleep(900);
   check(!(await leftOver(page)).length && await page.evaluate(() => !!document.querySelector('.home-tile') && !HistoryStore._cache?.length), 'welcome: Done does not leave the reader on a clean Home');
-}
+});
+
+await Promise.all(Array.from({ length: 4 }, async () => { for (let walk = todo.shift(); walk; walk = todo.shift()) await walk(); }));
 
 await browser.close();
 server.close();
