@@ -136,7 +136,6 @@ describe('lw-data-16: Undo puts back the library from before the restore', () =>
     await boot();
     await tap('Keep it as it is');
     await replace(fileA);
-    console.log('DBG', localStorage.getItem(MERGE_RESULT_KEY), JSON.stringify(await (await import('./merge-undo.js')).readUndoRecords()), JSON.stringify(LIB));
     await undoFromSheet('Undo');
     expect(LIB).toEqual(ORIGINAL);
   });
@@ -599,6 +598,40 @@ describe('what was written since a restore stays through its Undo', () => {
       LIB['vot-notes'] = NOTE('theirs, and more', Date.now() + 1);
       await undoFromSheet('Undo');
       for (const words of ['his own', 'And more.', 'his note', 'theirs, and more', 'another']) expect(all().split(words)).toHaveLength(2);
+    });
+
+    /* The phone died before the restore had come to the journal: his own entries stood there all the time. */
+    for (const how of ['merge', true]) describe(how === true ? 'and a Replace that died before it had come to them' : 'and an Add that died before it had come to them', () => {
+      beforeEach(async () => {
+        LIB['vot-journal'].list.push(entry('third', 'a third', 1));
+        G.applyImportPayload.mockImplementationOnce(async () => new Promise(() => {}));
+        put('withImportLock', (op) => { void op(); return new Promise(() => {}); });
+        void replace(THEIRS, how);
+        await vi.waitFor(() => expect(G.applyImportPayload).toHaveBeenCalled());
+        delete G.withImportLock;
+        localStorage.removeItem(MERGE_RESULT_KEY);
+        await boot();
+        await tap('Keep it as it is');
+      });
+      const last = () => { LIB['vot-journal'].list[0] = entry('mine', 'his last word'); LIB['vot-notes'] = NOTE('a shorter one', Date.now() + 1); };
+      const his = () => { expect(all()).toContain('his last word'); expect(all()).not.toMatch(/his own|his note/); };
+
+      it('what he takes out of them then stays out through the Undo of the next try', async () => {
+        last();
+        await replace(THEIRS, 'merge');
+        await undoFromSheet('Undo');
+        his();
+      });
+
+      it('an entry he deletes then stays deleted, and one he took back stays', async () => {
+        last();
+        LIB['vot-journal'] = { list: LIB['vot-journal'].list.filter((e) => e.id !== 'third'), gone: { third: Date.now() + 1, other: Date.now() + 1 } };
+        LIB['vot-journal-index'] = { 'letter:one:x': ['mine', 'other', 'third'] };
+        await replace(THEIRS, how);
+        await undoFromSheet('Undo');
+        his();
+        expect(texts()).toEqual(['another', 'his last word']);
+      });
     });
   });
 });
