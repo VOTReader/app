@@ -1049,7 +1049,7 @@ export function buildScreenRoutes({
 
   /** A History row, or a Continue on Home, Volumes, the Bible, Studies or Yours: its page, with the way back to this one. */
   const _openHistoryEntry = (/** @type {any} */ entry) => openHistoryEntry({
-    screen, navigateToLink, setSurpriseAnchor, setGenreId, setActiveReadKey, setLastReadForVol, setLastReadChapters, getStudyById, studyReadKey,
+    screen, bookId, letterId, studyId, navigateToLink, setSurpriseAnchor, setGenreId, setActiveReadKey, setLastReadForVol, setLastReadChapters, getStudyById, studyReadKey,
   }, entry);
 
   /**
