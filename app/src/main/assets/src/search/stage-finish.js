@@ -55,7 +55,7 @@ export function spreadStudies(out, typed) {
 export async function finishResults(ctx) {
   const { out, idOf, limit, p, phraseToks, filtered, run, typedTokens, typedContent, keyword, frame, STOP, S, runAt, nearOf, alignHeld, sem, named,
     admittedDocs, landedByTitle, titleTop, byWords, allowed, fresh, readInKjv, ownShare, termMask, maskOwn, says, spent, pause } = ctx;
-  const { runIds, rowOf, storeSpan, storeRunAt, tokenPlace, meaningLanding, docTokens, reprintSecond, isStopTerm, passageQuery, docFreq, eachWording,
+  const { runIds, rowOf, storeSpan, storeRunAt, tokenPlace, meaningLanding, lineAt, docTokens, reprintSecond, isStopTerm, passageQuery, docFreq, eachWording,
     REPRINT_REACH, BEST_SHOWN, RUN_MIN, TWIN_SEP } = ctx.eng;
   // And in all: an original originalsFirst brought in from outside the results (or the model's best text) was one
   // text past the limit (sweep low, REPORT.md:645). The last gives way, and the result says texts were left.
@@ -68,6 +68,7 @@ export async function finishResults(ctx) {
      greeting, or the clause before the one typed, and missed the words. */
   const landRun = p.phrase ? rowOf(joinApostropheS(/** @type {string[]} */ (phraseToks))) : typedTokens;
   const landAcc = S && landRun.length >= RUN_MIN ? runIds(S, landRun) : null;
+  const landTerms = (p.phrase ? [p.phrase] : []).concat(filtered.filter((t) => !isStopTerm(t))), stand = new Set(landedByTitle);
   if (S && landAcc) {
     for (let r = 0; r < Math.min(out.length, RUN_LAND_REACH); r++) {
       const e = out[r];
@@ -77,18 +78,18 @@ export async function finishResults(ctx) {
       if (sid === null) continue;
       const at = !p.phrase && id !== undefined && id in runAt ? runAt[id] : storeRunAt(S, sid, landAcc);
       const c = at >= 0 ? tokenPlace(e.doc.text, at) : -1;
-      if (c >= 0) /** @type {any} */ (e).placeStart = c;
+      if (c >= 0) { /** @type {any} */ (e).placeStart = c; stand.add(e); }
     }
   }
-  // A text holding the quote with its slips (B4) opens on the words it holds, at the first of them.
+  // A text holding the quote with its slips (B4) opens on the words it holds, where the line begins.
   for (let r = 0; r < Math.min(out.length, RUN_LAND_REACH) && alignHeld.size; r++) {
     const e = out[r];
     const a = alignHeld.get(/** @type {string} */ (idOf.get(e)));
     if (!a || a.start < 0 || e.doc.kind === 'verse' || !e.doc.text || typeof (/** @type {any} */ (e).placeStart) === 'number') continue;
     const c = tokenPlace(e.doc.text, a.start);
-    if (c >= 0) /** @type {any} */ (e).placeStart = c;
+    if (c >= 0) { /** @type {any} */ (e).placeStart = lineAt(e.doc.text, c, landTerms); stand.add(e); }
   }
-  if (sem && sem.length) meaningLanding(out, idOf, sem, (p.phrase ? [p.phrase] : []).concat(filtered.filter((t) => !isStopTerm(t))), landedByTitle);
+  if (sem && sem.length) meaningLanding(out, idOf, sem, landTerms, stand);
   /* THE SAME WORDS IN ANOTHER VERSE, SHOWN SECOND (search200 fix2, the hunt bench). A verse leading on the typed run
      is often one of two that word it alike (a saying a gospel repeats, a proverb said twice), and the letters quoting
      the first filled Best Matches: the other verse sat below them, unseen. One or two other verses holding the typed

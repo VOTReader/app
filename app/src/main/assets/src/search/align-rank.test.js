@@ -61,6 +61,10 @@ const GLOBALS = {
     { id: 'lamp-letter', num: 3, title: 'A Word at Nightfall', blocks: [para(filler(20) + LAMP + ' ' + filler(5))] },
     // a sentence remembered, its last word said a little before it
     { id: 'gate-letter', num: 9, title: 'The Answer', blocks: [para(filler(10) + 'The elders went forth at the dawn. The children played. And thus the elders have answered, they have surely gone out to the gate. ' + filler(5))] },
+    // a line remembered loosely, one of its words said in the sentence before it
+    { id: 'flint-letter', num: 14, title: 'The One Who Stands', blocks: [para(filler(10) + 'Set the crooked paths straight before Me! Behold, as an adamant stone I have made you strong over against them, a rock of stumbling which can not be moved. ' + filler(5))] },
+    // ...and one of two sentences, the second with more of the words
+    { id: 'well-letter', num: 15, title: 'The Third Hour', blocks: [para(filler(10) + 'Sit down by the well. I shall bring you your bread and honey, My children, at the third hour. ' + filler(5))] },
     // a title remembered loosely
     { id: 'honey-letter', num: 8, title: 'The Vessels of Honey', blocks: [para(filler(12))] },
     // a line no other text reprints, deep in a long letter
@@ -140,6 +144,27 @@ describe('a quote remembered with its slips leads (B4)', () => {
     const p = r.results[0].placeStart;
     expect(typeof p).toBe('number');
     expect(r.results[0].doc.text.slice(p, p + 18)).toBe('Go down to the riv');
+  });
+
+  it('a line remembered loosely opens on its own sentence, not in the one before it', async () => {
+    const [first] = (await E.search('i set you like a flint hard stone strong over against them a rock of stumbling that can not be moved')).results;
+    expect(first.doc.letterId).toBe('flint-letter');
+    expect(first.doc.text.slice(first.placeStart)).toMatch(/^Behold, as an adamant stone/);
+  });
+
+  it('a line remembered that runs on into the next sentence opens where it begins', async () => {
+    const [first] = (await E.search('sit down beside the well i will bring your bread and honey at the third hour')).results;
+    expect(first.doc.letterId).toBe('well-letter');
+    expect(first.doc.text.slice(first.placeStart)).toMatch(/^Sit down by the well/);
+  });
+
+  it('of two sentences that say the line, the fuller one, unless the first says something of it too', async () => {
+    const { sentenceAt } = await import('./engine.js');
+    const words = new Map([['covenant', 3], ['stand', 2], ['unbroken', 4], ['keep', 1], ['honey', 3]]);
+    const opens = (/** @type {string} */ text) => text.slice(sentenceAt(text, 0, words, false, 0.5));
+    expect(opens('For My covenant stands unbroken. And those who keep My covenant shall stand unbroken.')).toMatch(/^And those who keep/);
+    expect(opens('My covenant gives honey. And those who keep My covenant shall stand unbroken.')).toMatch(/^My covenant gives/);
+    expect(opens('He gives honey. And those who keep My covenant shall stand unbroken.')).toMatch(/^And those who keep/);
   });
 
   it('the line held alike by its letter and an entry reprinting it: the letter first, on the line, the entry next', async () => {

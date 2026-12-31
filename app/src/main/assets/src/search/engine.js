@@ -1274,8 +1274,9 @@ const PASSAGE_OPENS = /(?:[.!?;\u2726\]]["\u201d\u2019)]*|Ears to Hear)\s*$/;
  * @param {number} start  the passage's start
  * @param {Map<string, number>} words  the typed content words, as lemmas, and what each weighs
  * @param {boolean} [packs]  the place is the pack's own (an original's line may open anywhere)
+ * @param {number} [share]  a sentence before the fullest that holds this much of what it does, and a word it lacks: a line of two sentences
  */
-function sentenceAt(text, start, words, packs = false) {
+export function sentenceAt(text, start, words, packs = false, share = 1) {
   const read = (/** @type {number} */ from) => sentenceSpans(text.slice(from, start + MEANING_SPAN))
     .map((sp) => ({ at: from + sp.start + (sp.text.length - sp.text.trimStart().length), text: sp.text }));
   let spans = null;
@@ -1289,22 +1290,23 @@ function sentenceAt(text, start, words, packs = false) {
       start = near;
     }
   }
-  let best = start;
-  let most = 0;
-  for (const sp of spans || read(start).slice(0, LAND_SENTENCES)) {
-    const held = [...new Set(kjvEncode(sp.text).map(lemma))].reduce((n, l) => n + (words.get(l) || 0), 0);
-    if (held > most) { most = held; best = sp.at; }
-  }
-  return best;
+  const near = spans || read(start).slice(0, LAND_SENTENCES), says = near.map((sp) => [...new Set(kjvEncode(sp.text).map(lemma))].filter((l) => words.has(l)));
+  const held = says.map((s) => s.reduce((n, l) => n + (words.get(l) || 0), 0)), most = Math.max(0, ...held), full = held.indexOf(most);
+  return most ? near[held.findIndex((n, i) => i === full || (n >= most * share && says[i].some((l) => !says[full].includes(l))))].at : start;
 }
+/** The typed words that say something, as lemmas, and what each weighs: how rare it is. @param {string[]} terms */
+const landWords = (terms) => new Map(terms.flatMap((t) => kjvEncode(t)).filter((w) => !isStopTerm(w)).map((w) => [lemma(w), Math.log(1 + (msIndex.documentCount || 1) / (docFreq(w) + 1))]));
+/** Where a line remembered opens, its first word met at `start`: not in a sentence before it that says one of its words or a part of it, and
+ *  not in its second sentence when it is of two. @param {string} text @param {number} start @param {string[]} terms */
+const lineAt = (text, start, terms) => sentenceAt(text, start, landWords(terms), false, 0.5);
 /**
  * @param {Array<{doc:any, placeStart?:number, terms?:string[]}>} out
  * @param {Map<any, string>} idOf
  * @param {Array<{id:string, start:number, passages: () => Array<[number, number]>}>} sem
  * @param {string[]} terms
- * @param {Set<any>} [byTitle]  the entries a title named opens where it says: their landing stands
+ * @param {Set<any>} [stand]  the entries that open where a title says, or on the words typed: their landing stands
  */
-function meaningLanding(out, idOf, sem, terms, byTitle) {
+function meaningLanding(out, idOf, sem, terms, stand) {
   const byId = new Map(sem.map((s) => [s.id, s]));
   for (const e of out.slice(0, LAND_REACH)) {
     if (e.doc.kind === 'verse' || typeof e.placeStart === 'number' || !e.doc.text) continue;
@@ -1323,10 +1325,10 @@ function meaningLanding(out, idOf, sem, terms, byTitle) {
   /* ...but not one a title named (search200 R1, the S22 look, 2026-10-18): a title typed with its collection's name
      ("...Words To Live By Part Two") opened its entry at the top, and was moved to the first sentence saying "one" or
      "two", a few lines down; the card quoted that sentence. A text found by its title, or a heading, opens on it. */
-  const words = new Map(terms.flatMap((t) => kjvEncode(t)).filter((w) => !isStopTerm(w)).map((w) => [lemma(w), Math.log(1 + (msIndex.documentCount || 1) / (docFreq(w) + 1))]));
+  const words = landWords(terms);
   if (!words.size) return;
   for (const e of out) {
-    if (byTitle && byTitle.has(e)) continue;
+    if (stand && stand.has(e)) continue;
     if (typeof e.placeStart === 'number' && e.placeStart >= 0 && e.doc.text) e.placeStart = sentenceAt(e.doc.text, e.placeStart, words, (byId.get(idOf.get(e) || '') || { start: -1 }).start === e.placeStart);
   }
 }
@@ -2707,6 +2709,7 @@ const ENGINE = {
   storeRunAt,
   tokenPlace,
   meaningLanding,
+  lineAt,
   reprintSecond,
   passageQuery,
   REPRINT_REACH,

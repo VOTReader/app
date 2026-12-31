@@ -74,8 +74,9 @@ function makeCtx(o = {}) {
       storeSpan: (s, id) => (s && s.spans[id] !== undefined ? s.spans[id] : null),
       storeRunAt: (s, sid, _acc) => (s && s.at[sid] !== undefined ? s.at[sid] : -1),
       tokenPlace,
-      rowOf: (run) => run,
       meaningLanding: o.meaningLanding ?? vi.fn(),
+      lineAt: o.lineAt ?? ((_text, at) => at),
+      rowOf: (run) => run,
       docTokens: (id, d) => kjvEncode((d.text || '') + ' ' + (d.title || '')).map(lemma).concat(d.kjv ? [TWIN_SEP, ...kjvEncode(d.kjv).map(lemma)] : []),
       reprintSecond: o.reprintSecond ?? vi.fn(() => false),
       isStopTerm,
@@ -201,10 +202,10 @@ describe('meaning', () => {
     });
     await finishResults(ctx);
     expect(meaningLanding).toHaveBeenCalledTimes(1);
-    const [_out, _idOf, sem, terms, byTitle] = meaningLanding.mock.calls[0];
+    const [_out, _idOf, sem, terms, stand] = meaningLanding.mock.calls[0];
     expect(sem).toEqual([{ id: 'l-1', score: 0.9 }]);
     expect(terms).toEqual(['lord', 'shepherd']);
-    expect(byTitle).toBe(ctx.landedByTitle);
+    expect(stand).toEqual(ctx.landedByTitle);
     expect(ctx.out[0].meaning).toBe(0.9);
   });
 
