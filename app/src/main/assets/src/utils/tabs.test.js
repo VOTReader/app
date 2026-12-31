@@ -9,6 +9,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { describeTab, tabContentKey, tabLabel, scrollKeyForTab, navOriginLabel } from './tabs.js';
 import { encodeSongsRoute } from './songs-route.js';
+import { setReadingHost } from './reading-list.js';
 
 beforeEach(() => {
   /** @type {any} */ (globalThis).COL_BY_LETTER_SC = new Map([
@@ -296,6 +297,21 @@ describe('describeTab', () => {
 
 /* n177: Back names where it goes. */
 describe('navOriginLabel', () => {
+  // The arrow of a letter opened from a link said "Back to About" and led to the welcome; that of the sample letter led to the list of tasks.
+  it('About is named by the page of it that Back leads to: the welcome, What you can do, or About itself', () => {
+    let seen = false;
+    vi.stubGlobal('AboutSeenFlagStore', { is: () => seen });
+    expect(navOriginLabel({ screen: 'about' })).toBe('Welcome');
+    expect(describeTab({ id: 't1', screen: 'about', navOrigin: { screen: 'settings' } }).title).toBe('About');
+    expect(describeTab({ id: 't1', screen: 'about', views: { about: { page: 'features' } } }).title).toBe('What you can do');
+    seen = true;
+    expect(navOriginLabel({ screen: 'about' })).toBe('About');
+    const tab = { id: 't9', screen: 'vot-letter', views: { about: { page: 'features', straight: true } } };
+    setReadingHost(/** @type {any} */ ({ tab: () => tab, patch: () => {} }));
+    expect(navOriginLabel({ screen: 'about' })).toBe('What you can do');
+    setReadingHost(null);
+    vi.unstubAllGlobals();
+  });
   // Settings, History and Search opened from the page that ends a plan's day said "Back to Read", and its tab was "Read" (12-27).
   it('the page after a plan\u2019s day is a reading plan\u2019s, by its day; never by the name he gave the plan', () => {
     expect(describeTab({ screen: 'plan-end', letterId: 'plan-end:rp_x1:2', listId: 'plan:rp_x1:2' })).toEqual({ title: 'Reading plan', subtitle: 'Day 3', resolved: true });

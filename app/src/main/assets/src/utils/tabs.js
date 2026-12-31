@@ -14,6 +14,7 @@ import { SONGS_SCREEN, decodeSongsRoute } from './songs-route.js';
 import { scrollKeyForTabWith } from './scroll-key.js';
 import { placeOfTab, placesUnder } from './reading-list.js';
 import { placeName, placeOfNav } from './reading-order.js';
+import { viewOf } from './tab-view.js';
 import { chapterName } from './chapter-name.js';
 import { planPageOf } from './plan-nav.js';
 import { pageIn } from './collection-pages.js';
@@ -25,6 +26,7 @@ import { pageIn } from './collection-pages.js';
  * are typed via the auto-generated globals.d.ts and read at runtime.
  *
  * @typedef {{
+ *   id?: string,
  *   screen?: string,
  *   bookId?: string,
  *   chapterNum?: number | null,
@@ -39,7 +41,8 @@ import { pageIn } from './collection-pages.js';
  *   audioColKey?: string | null,
  *   journalEntryId?: string | null,
  *   plansAt?: { stack?: any[], draft?: any } | null,
- *   views?: Record<string, Record<string, any>>
+ *   views?: Record<string, Record<string, any>>,
+ *   navOrigin?: any
  * }} TabState
  */
 
@@ -173,7 +176,11 @@ export function describeTab(tab) {
   if (s === 'highlights-index') return { title: 'Highlights', subtitle: '', resolved: true };
   if (s === 'library') return { title: 'Yours', subtitle: '', resolved: true };
   if (s === 'my-progress') return { title: 'Progress', subtitle: '', resolved: true };
-  if (s === 'about') return { title: typeof AboutSeenFlagStore === 'undefined' || AboutSeenFlagStore.is() ? 'About' : 'Welcome', subtitle: 'VOTReader', resolved: true };   // the welcome, until it was left once
+  if (s === 'about') {   // three pages, and the welcome a newcomer from a link finds behind his letter
+    const view = tab.id ? (tab.views || {}).about : viewOf('about'), page = view && view.page;
+    const flag = typeof AboutSeenFlagStore === 'undefined' ? null : AboutSeenFlagStore;
+    return { title: page === 'features' ? 'What you can do' : page === 'credits' ? 'Credits and privacy' : !page && !tab.navOrigin && flag && !flag.is() ? 'Welcome' : 'About', subtitle: 'VOTReader', resolved: true };
+  }
   if (s === 'write') return { title: 'Send feedback', subtitle: 'About this app', resolved: true };
 
   // Default → Home
