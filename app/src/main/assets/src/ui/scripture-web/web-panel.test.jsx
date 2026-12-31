@@ -380,6 +380,25 @@ describe('connection mode: Isaiah 7:14 <-> Matthew 1:23', () => {
     expect(panel.getAttribute('data-scrolled')).toBe('1');
   });
 
+  it('the way back to a card with a row open leaves the reader where they read, or shows the row if they were at it', () => {
+    const first = pm.threadsFrom(g, JOHN_3_16, JOHN_3_16, 'famous').rows[0], shown = vi.fn(), was = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = function () { shown(this.className); };
+    try {
+      for (const [past, want] of /** @type {[boolean, number][]} */ ([[true, 0], [false, 1]])) {
+        cleanup();
+        const way = [], at = { detail: found({ kind: 'verse', verse: JOHN_3_16 }), row: first.index, way };
+        const left = mount(at), body = left.panel.querySelector('.sw-panel-body'), open = left.panel.querySelector('.sw-vr.is-open');
+        body.getBoundingClientRect = () => new DOMRect(0, 100, 300, 500);
+        open.getBoundingClientRect = () => new DOMRect(0, past ? -900 : 150, 300, 200);
+        fireEvent.scroll(body);
+        left.unmount();
+        shown.mockClear();
+        mount(at);
+        expect(shown.mock.calls.filter(([c]) => /is-open/.test(c)).length > 0, past ? 'left past it' : 'left at it').toBe(want > 0);
+      }
+    } finally { Element.prototype.scrollIntoView = was; }
+  });
+
   it('the way: one step back is a way back, over a line looked at in between too; any other card is new', () => {
     /** @type {any[]} */
     const way = [];
