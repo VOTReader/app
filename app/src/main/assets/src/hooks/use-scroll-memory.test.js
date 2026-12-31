@@ -808,6 +808,41 @@ describe('useScrollMemory — content anchor (reflow-proof restore)', () => {
     expect(document.body.classList.contains('scroll-restoring')).toBe(false);
   });
 
+  /* 12-31: Home's Continue tapped as the app opened, on a slow line: the restore gave up a second and a half into
+     "Loading…", and the letter opened at its top. The page may also say it could not load, and be asked again. */
+  it('a page whose words come late is put at its place as they come, however long "Loading…" or its Try again stood', async () => {
+    stubContainerRect(0);
+    tab.scrollPositions['letter-beta'] = { y: 900, pct: 0.3, anchorKey: 'v', anchorOff: 10 };
+    const { rerender } = renderHook((p) => useScrollMemory(p), { initialProps: baseProps() });
+    settleRestoreRaf();
+    const says = document.createElement('div');
+    says.className = 'route-fallback sc-sheet-loading';
+    el.appendChild(says);
+    rerender(baseProps({ letterId: 'beta' }));
+    act(() => { vi.advanceTimersByTime(4000); });
+    says.className = 'route-fallback';
+    act(() => { vi.advanceTimersByTime(20000); });
+    expect(document.body.classList.contains('scroll-restoring')).toBe(false);   // nothing holds the page meanwhile
+    says.remove();
+    addAnchor('v', 500);
+    await act(async () => {});
+    expect(el.scrollTop).toBe(510);   // before anything is painted
+    act(() => { vi.advanceTimersByTime(100); });
+    expect(document.body.classList.contains('scroll-restoring')).toBe(false);
+  });
+
+  it('the app put away while the page still says "Loading…" keeps the place he had in it', () => {
+    stubContainerRect(0);
+    tab.scrollPositions['letter-alpha'] = { y: 900, pct: 0.3, anchorKey: 'v', anchorOff: 10 };
+    const says = document.createElement('div');
+    says.className = 'sc-sheet-loading';
+    el.appendChild(says);
+    const { unmount } = renderHook((p) => useScrollMemory(p), { initialProps: baseProps() });
+    act(() => { vi.advanceTimersByTime(4000); hidePage(); });
+    expect(tab.scrollPositions['letter-alpha']).toMatchObject({ y: 900, anchorKey: 'v', anchorOff: 10 });
+    unmount();
+  });
+
   it('restores to the content ANCHOR, not the drifted pixel y, when the element is present', () => {
     stubContainerRect(0);
     addAnchor('v', 500);
