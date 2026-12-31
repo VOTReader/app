@@ -59,6 +59,8 @@ describe('whether a mark was made on a whole verse', () => {
     ['songofsolomon:2:1', 'ylt', 'lsv', true], ['songofsolomon:2:1', 'web', 'ylt', false],
     ['philippians:1:16', 'nkjv', 'asv', false], ['philippians:1:16', 'asv', 'bsb', true], ['philippians:1:17', 'bsb', 'kjv', false], ['philippians:1:16', 'nkjv', 'kjv', true],
     ['matthew-plain:23:13', 'nkjv', 'web', false], ['matthew-plain:23:14', 'web', 'nkjv', false], ['matthew-plain:23:13', 'web', 'hnv', true], ['matthew-plain:23:13', 'nkjv', 'asv', true],
+    ['1kings:18:33', 'bsb', 'rvr', true], ['1kings:18:33', 'nkjv', 'rvr', false], ['1kings:18:34', 'rvr', 'gnv', true], ['luke:7:18', 'net', 'rvr', true], ['luke:7:18', 'rvr', 'kjv', false],
+    ['1kings:16:30', 'nkjv', 'rvr', false], ['1kings:16:30', 'rvr', 'rvr', true], ['1kings:16:31', 'nkjv', 'rvr', true], ['acts:11:25', 'rvr', 'bsb', false],
     ['romans:9:12', 'bsb', 'ylt', false], ['acts:3:19', 'kjv', 'web', true], ['acts:3:19', 'kjv', 'net', false],
   ])('%s marked in the %s: whole on a page of the %s: %s', (verse, made, page, whole) => {
     expect(marksWholeVerse('bible:' + verse, mark('The words there', { whole: made }), page)).toBe(whole);
