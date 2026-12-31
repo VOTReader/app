@@ -250,6 +250,20 @@ describe('describeTab', () => {
     expect(describeTab({ screen: 'totally-unknown' })).toEqual({ title: 'Read', subtitle: 'The Letters and the Bible', resolved: true });
   });
 
+  it('an entry open in a tab goes by its own title in the switcher, and by none in what a message to us says', () => {
+    const g = /** @type {any} */ (globalThis);
+    const tab = { screen: 'journal-viewer', journalEntryId: 'j1' };
+    g.JournalStore = { get: (/** @type {string} */ id) => (id === 'j1' ? { id, title: 'By the lake' } : null) };
+    g.JournalHelpers = { entryDisplayTitle: (/** @type {any} */ e) => e.title };
+    try {
+      expect(tabLabel(tab)).toEqual({ title: 'By the lake', subtitle: 'Journal' });
+      expect(tabLabel({ ...tab, screen: 'journal-editor' })).toEqual({ title: 'By the lake', subtitle: 'Editing · Journal' });
+      expect(tabLabel({ ...tab, customTitle: 'Mine' }).title).toBe('Mine');
+      expect(tabLabel({ ...tab, journalEntryId: 'gone' }).title).toBe('Journal entry');
+      expect(describeTab(tab).title).toBe('Journal entry');
+    } finally { delete g.JournalStore; delete g.JournalHelpers; }
+  });
+
   // P1-8: every personal-content screen used to fall THROUGH to the Home
   // default — and because that default is resolved:true, useTabTitleMemo
   // trusted it and burned "Home" into the tab's stored title, so the Tabs
