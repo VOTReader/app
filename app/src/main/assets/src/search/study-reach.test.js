@@ -56,6 +56,8 @@ const GLOBALS = {
     // a study holding the typed words as the topic does: what the topic reprints
     { id: 'harvest', slug: 'harvest', title: 'Of the Harvest', chapters: [
       { id: 'harvest-ch1', num: 1, title: 'The Field of Boaz', blocks: [para('The sheaves were bound at noon. ' + filler(4) + 'Ruth went gleaning after the reapers. ' + filler(4))] },
+      // its second part, its id counting the parts another way (as The State of the Dead's do), its number in no word of it
+      { id: 'harvest-ch3', num: 2, title: 'The Threshing Floor', blocks: [para('Boaz lay down at the end of the heap. ' + filler(4))] },
     ] },
   ],
 };
@@ -72,6 +74,10 @@ describe('a topic yields only to a study or Holy Days text holding it (search200
   afterAll(() => {
     window.VotSearchData = prev;
     for (const k of Object.keys(GLOBALS)) delete globalThis[k];
+  });
+
+  it('a part of a study typed by its number is that part', async () => {
+    for (const q of ['harvest part 2', 'of the harvest chapter two']) expect([q, (await E.search(q, { corpus: 'volumes' })).results[0].doc.studyChapterId]).toEqual([q, 'harvest-ch3']);
   });
 
   it('a verse just below holding one typed word does not take the place of the topic its title names', async () => {

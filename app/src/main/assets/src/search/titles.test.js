@@ -140,6 +140,26 @@ describe('scoreTitles: the ways a title is misremembered', () => {
   });
 });
 
+describe('scoreTitles: a part of a study by its number', () => {
+  const part = (slug, num, title) => Object.assign(doc('bible-study', 'bible-studies', slug, title), { studyChapterId: slug + '-ch' + num, chapterNum: num });
+  const LAMB = 'YahuShua The Messiah, The Lamb of God — ', TRINITY = 'The False Doctrine of "The Trinity" Exposed - The Holy Spirit is Not a Person — ';
+  const PARTS = [...DOCS,
+    part('lamb', 3, LAMB + 'Tuesday Night, Passover'), part('lamb', 9, LAMB + 'YahuShua Sleeps in His Tomb For Three Days and Three Nights'),
+    part('trinity', 1, TRINITY + 'The Holy Spirit is Not a Person'), part('trinity', 2, TRINITY + 'The Holy Spirit is Not a Person - Greek Text'),
+    part('man', 3, 'YAHUSHUA More Than a Man: YahuShua Is The Fulfillment of All Messianic Prophecy — Section Three: The Lineage of YahuShua')];
+  const lead = (q) => (admitTitles(scoreTitles(q, { index: buildTitles(PARTS) }))[0] || {}).uk;
+  it('by the words of its study and the number, as a chapter of the Bible is', () => {
+    expect(lead('lamb of god chapter 3')).toBe('bible-studies/lamb-ch3');
+    expect(lead('the lamb of god part three')).toBe('bible-studies/lamb-ch3');
+    expect(lead('lamb of god 9')).toBe('bible-studies/lamb-ch9');       // its own title says "Three Days", another number
+    expect(lead('more than a man chapter 3')).toBe('bible-studies/man-ch3');
+    expect(lead('trinity part 2')).toBe('bible-studies/trinity-ch2');
+  });
+  it('not where two studies hold the words, the part is not there, or one word stands with a number', () => {
+    for (const q of ['yahushua part 3', 'lamb of god chapter 40', 'lamb 3', 'chapter 3']) expect(lead(q) || '').not.toMatch(/^bible-studies\/(lamb-ch3|man-ch3)$/);
+  });
+});
+
 describe('admitTitles: the margin rule keeps gists out', () => {
   it('a gist that reads like two titles is not admitted', () => {
     const hits = scoreTitles('walking in the light of the truth', { index: index() });

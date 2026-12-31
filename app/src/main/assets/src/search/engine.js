@@ -1183,7 +1183,7 @@ function titledDocs() {
   const docs = [];
   for (const [sid, f] of msIndex._storedFields) {
     if (!f || f.kind === 'verse' || !f.title) continue;
-    docs.push({ id: ids.get(sid), kind: f.kind, title: f.title, volumeId: f.volumeId, letterId: f.letterId, studyChapterId: f.studyChapterId, text: f.text || '' });
+    docs.push({ id: ids.get(sid), kind: f.kind, title: f.title, volumeId: f.volumeId, letterId: f.letterId, studyChapterId: f.studyChapterId, chapterNum: f.chapterNum, text: f.text || '' });
   }
   return docs;
 }

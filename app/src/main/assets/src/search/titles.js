@@ -273,6 +273,8 @@ export function* titleSteps(docs, opts) {
   const entries = [];
   const seen = new Set();
   const byDocLetter = new Map();
+  /** @type {Map<string, { name: string, part: Map<string, number> }>} a study by its slug: its title's words in a row, and its parts' entries by number */
+  const studies = new Map();
   const add = (/** @type {any} */ doc, /** @type {string} */ title, /** @type {string} */ kind, /** @type {string} */ key, /** @type {number} */ start) => {
     const w = titleWords(title);
     if (!w.length) return;
@@ -304,8 +306,12 @@ export function* titleSteps(docs, opts) {
     if (!doc || doc.kind === 'verse' || !doc.title) continue;
     const uk = unitKeyOf(doc);
     if (doc.kind === 'bible-study') {
-      add(doc, doc.title, 'unit', uk, -1);
       const at = doc.title.indexOf(' — ');
+      if (at >= 0 && doc.chapterNum) {
+        if (!studies.has(doc.letterId)) studies.set(doc.letterId, { name: ' ' + titleWords(doc.title.slice(0, at)).join(' ') + ' ', part: new Map() });
+        studies.get(doc.letterId).part.set('#' + doc.chapterNum, entries.length);
+      }
+      add(doc, doc.title, 'unit', uk, -1);
       if (at >= 0) addWithParts(doc, doc.title.slice(at + 3), 'chapter', uk + '#chapter');
     } else addWithParts(doc, doc.title, 'unit', uk);
     if (doc.kind === 'answers') byDocLetter.set(doc.letterId, doc);
@@ -381,7 +387,7 @@ export function* titleSteps(docs, opts) {
     const a = byWords.get(e.w3.length);
     if (a) a.push(idx); else byWords.set(e.w3.length, [idx]);
   }
-  const index = { entries, vocab, groups, members, weight, maxWeight: Math.log(1 + N), skip, byNorm, byNorm3, byWords };
+  const index = { entries, vocab, groups, members, weight, maxWeight: Math.log(1 + N), skip, byNorm, byNorm3, byWords, studies };
   current = index;
   return index;
 }
@@ -509,12 +515,26 @@ function nameOrder(/** @type {any} */ a, /** @type {any} */ b) {
   return (b.hinted ? 1 : 0) - (a.hinted ? 1 : 0) || whole(b) - whole(a) || b.literal - a.literal || a.tier - b.tier || order(a, b);
 }
 
+/** What a reader calls a page of a study: "lamb of god chapter 3", "the trinity part 2". */
+const PART_WORD = new Set(['chapter', 'part', 'section']);
+/** The entry of a study's part typed by its number after words of the study's title, in a row and in no other study's; -1 when none.
+    Without "part" it takes two telling words ("lamb of god 3"): one with a number is any search. */
+function partNamed(/** @type {any} */ ix, /** @type {string[]} */ w) {
+  const no = w[w.length - 1];
+  const said = PART_WORD.has(w[w.length - 2]);
+  const name = w.slice(0, said ? -2 : -1);
+  if (!isNum(no) || name.filter((x) => !ix.skip(x)).length < (said ? 1 : 2)) return -1;
+  const of = [...ix.studies.values()].filter((s) => s.name.includes(' ' + name.join(' ') + ' '));
+  return of.length === 1 && of[0].part.has(no) ? of[0].part.get(no) : -1;
+}
+
 function scoreReading(/** @type {any} */ ix, /** @type {string[]} */ w, /** @type {Set<string> | null} */ hints, /** @type {Map<number, any>} */ best, /** @type {Map<string, any>} */ rels, /** @type {((w: string) => boolean) | null} */ known) {
   const qNums = new Set(w.filter(isNum));
+  const part = partNamed(ix, w);
   const keep = (/** @type {number} */ idx, /** @type {number} */ score, /** @type {number} */ level, /** @type {string} */ via) => {
     const e = ix.entries[idx];
-    // the number veto: each side holds a number the other lacks
-    if (qNums.size && e.nums.size) {
+    // the number veto: each side holds a number the other lacks (a study's part is numbered by its place, not in its title)
+    if (qNums.size && e.nums.size && idx !== part) {
       let qOnly = false; let tOnly = false;
       qNums.forEach((n) => { if (!e.nums.has(n)) qOnly = true; });
       e.nums.forEach((/** @type {string} */ n) => { if (!qNums.has(n)) tOnly = true; });
@@ -542,6 +562,7 @@ function scoreReading(/** @type {any} */ ix, /** @type {string[]} */ w, /** @typ
   const asPart = (/** @type {number} */ idx) => ix.entries[idx].kind === 'part';
   for (const idx of ix.byNorm.get(w.join(' ')) || []) keep(idx, asPart(idx) ? SCORE.segment : SCORE.typed, asPart(idx) ? 2 : 4, asPart(idx) ? 'part' : 'typed');
   for (const idx of ix.byNorm3.get(w3.join(' ')) || []) keep(idx, asPart(idx) ? SCORE.segment : SCORE.lead, asPart(idx) ? 2 : 3, asPart(idx) ? 'part' : 'lead');
+  if (part >= 0) keep(part, SCORE.typed, 4, 'typed');
   // level 2: coverage
   let content = w.filter((x) => !ix.skip(x));
   if (!content.length) content = w3;
