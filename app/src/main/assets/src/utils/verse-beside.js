@@ -16,6 +16,7 @@ import { resolveVerseText } from '../data/scripture-resolution.js';
 import { resolveAnchor } from '../renderer/anchor-resolve.js';
 import { wordsIn } from '../renderer/word-char.js';
 import { placeInMended, verseWas } from './verse-was.js';
+import { marksWholeVerse } from './whole-verse.js';
 
 /** @typedef {{ start: number, end: number }} Place */
 
@@ -63,7 +64,7 @@ export function placeBeside(his, here, ann) {
   return there.length < mine.length ? null : there[there.length === mine.length ? k : best(all)];
 }
 
-/** Where a mark on a verse stands on the page: by its words then, where the verse was mended since; beside his own verse, where they stand more than once; else by its
+/** By its words then, where the verse was mended since; beside his own verse, where they stand more than once; else by its
  *  words. @param {string} text @param {any} ann @param {string} hlKey @param {string | null | undefined} page @returns {Place | null} */
 function placeOf(text, ann, hlKey, page) {
   const mended = placeInMended(text, ann, hlKey, page);
@@ -80,7 +81,18 @@ function placeOf(text, ann, hlKey, page) {
   return at || at === null ? at : resolveAnchor(text, ann);
 }
 
-export const placeOnPage = placeOf;
+/**
+ * Where a mark on a verse stands on the page.
+ * @param {string} text the verse as it is drawn @param {any} ann the mark @param {string} hlKey 'bible:john:4:9'
+ * @param {string | null} [page] the Bible on the page
+ * @returns {Place | null} null: nowhere, or on the whole verse, which the engine draws by itself (utils/whole-verse.js)
+ */
+export function placeOnPage(text, ann, hlKey, page) {
+  const at = placeOf(text, ann, hlKey, page);
+  // A verse marked whole is whole where another Bible has a word more: "And you are witnesses of these things", NKJV, Luke 24:48.
+  const more = at && wordsIn(text.slice(0, at.start) + ' ' + text.slice(at.end)).length && (page || 'nkjv') !== (typeof ann.whole === 'string' ? ann.whole : 'nkjv');
+  return more && marksWholeVerse(hlKey, ann, page || undefined) ? null : at;
+}
 
 /** What a mark made in another Bible than the NKJV keeps of its verse: all of it, where the marked words stand there more than once.
  *  @param {string | null | undefined} edition @param {string | null} text @param {string} words @returns {string | undefined} */
