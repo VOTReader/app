@@ -19,7 +19,7 @@
 
 import { describe, it, expect, afterEach } from 'vitest';
 import { _bookTitle } from './bookmark-source.js';
-import { _verseRangeLabel, noteSourceLabel, noteSourceNav, noteSourceSegments } from './note-source.js';
+import { _verseRangeLabel, markSourceLabel, noteSourceLabel, noteSourceNav, noteSourceSegments } from './note-source.js';
 
 const g = /** @type {any} */ (globalThis);
 
@@ -132,6 +132,17 @@ describe('noteSourceLabel', () => {
     expect(noteSourceLabel({})).toBe('Note');
     expect(noteSourceLabel({ keys: [] })).toBe('Note');
     expect(noteSourceLabel({ keys: ['garden:img-7:0'] })).toBe('garden:img-7:0');
+  });
+});
+
+describe('markSourceLabel', () => {
+  it('a highlight from a verse through its study note into the next names both verses', () => {
+    expect(markSourceLabel(['study:matthew-5:22', 'study:matthew-5:22-s0', 'study:matthew-5:23'])).toBe('Matthew 5:22-23 (Study Bible)');
+  });
+
+  it('one over study notes alone goes by the first note', () => {
+    expect(markSourceLabel(['study:matthew-11:panel-s4', 'study:matthew-11:panel-s5'])).toBe('Matthew 11 (study notes)');
+    expect(markSourceLabel(['study:matthew-5:12-s0', 'study:matthew-5:12-s1'])).toBe('Matthew 5:12 (study note)');
   });
 });
 
