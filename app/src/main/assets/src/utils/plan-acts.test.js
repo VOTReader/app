@@ -266,6 +266,11 @@ describe('behind', () => {
   });
 });
 
+it('Skip what I missed, when that is all there is left, ends the plan today and not on a day gone by', () => {
+  const run = settle(readDay(planOfSet({ ...SET, parts: [book('john')], pace: { mode: 'by', n: 0, date: key(13) } }, at(0, 9)), at(0)), at(40)), way = catchUp(run, at(40)).ways.find((w) => w.id === 'skip');
+  expect([way.ends, way.run.status, way.run.finished]).toEqual([key(40), 'finished', key(40)]);
+});
+
 describe('a finish date out of reach', () => {
   // John by the 14th day, two days of it read, then none.
   const late = (away, o = {}) => { let run = planOfSet({ ...SET, parts: [book('john')], pace: { mode: 'by', n: 0, date: key(13) }, ...o }, at(0, 9)); for (const d of [0, 1]) run = readDay(run, at(d)); return settle(run, at(2 + away)); };
