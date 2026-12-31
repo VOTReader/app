@@ -631,7 +631,7 @@ describe('useReadingPositionNav — the look ends when the reader reads (search2
 
   /* 2026-12-27: reading Genesis 3, he looked a verse up: three seconds on the hit, and Continue reading was Isaiah 53, at Home and
      in the Bible. They go by the History, and it was not told that the visit was a look. */
-  it('the History knows a look: Continue stays on the page he was reading until he reads the hit, and that is one visit', async () => {
+  it.each([['fromSearch'], ['fromSurprise']])('the History knows a look (%s): Continue stays on the page he was reading until he reads the one opened, and that is one visit', async (by) => {
     window.COL_BY_KEY = (await vi.importActual('../data/scripture-resolution.js')).COL_BY_KEY;   // Continue asks where a page stands
     HistoryStore._resetForTests({ forceLoaded: true });
     window.BOOKS = { genesis: { title: 'Genesis', chapters: [{ num: 3 }] }, isaiah: { title: 'Isaiah', chapters: [{ num: 53 }] } };
@@ -649,7 +649,7 @@ describe('useReadingPositionNav — the look ends when the reader reads (search2
     const goesOnWith = () => { const e = continueEntry(HistoryStore.list()); return e.bookId + ' ' + e.chapterNum; };
     expect(goesOnWith()).toBe('genesis 3');
     landing = 'bible-ch:isaiah:53';
-    rerender({ ...genesis, bookId: 'isaiah', chapterNum: 53, fromSearch: true });
+    rerender({ ...genesis, bookId: 'isaiah', chapterNum: 53, [by]: true });
     expect(HistoryStore.list()[0], 'it has its row like any visit').toMatchObject({ bookId: 'isaiah', aside: true });
     expect(goesOnWith()).toBe('genesis 3');
     act(() => { fireEvent.touchMove(page); fireEvent.scroll(page); });

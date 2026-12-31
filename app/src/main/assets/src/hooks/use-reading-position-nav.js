@@ -162,6 +162,7 @@ function _isBibleBookId(id) {
  *   getStudyById: (id: string) => any,
  *   tabField?: (key: string) => any[],
  *   fromSearch?: boolean,
+ *   fromSurprise?: boolean,
  *   inList?: boolean,
  *   aside?: boolean | null
  * }} args  inList: the page is read in a list (a plan day); aside: a link in the middle of another page opened it
@@ -186,12 +187,12 @@ export function useReadingPositionNav({
   setActiveReadKey,
   setLastReadLetterMap, setLastReadChapters,
   getStudyById,
-  tabField, fromSearch, inList = false, aside = false,
+  tabField, fromSearch, fromSurprise, inList = false, aside = false,
 }) {
   // search200 UX B1: the place a search hit opened (see PARAMS above). Per tab,
   // so a tab switch or a cold-boot restore onto the look still records nothing.
   const [searchLanding, setSearchLanding] = typeof tabField === 'function' ? tabField('searchLanding') : [null, null];
-  const lookHere = isSearchLook({ fromSearch, searchLanding, screen, bookId, chapterNum, letterId, studyId, studyChapterId });
+  const lookHere = isSearchLook({ fromSearch, fromSurprise, searchLanding, screen, bookId, chapterNum, letterId, studyId, studyChapterId });
   // ── The look ends when the reader reads (search200 UX B1 review) ──────
   // The landing used to hold for the whole visit, so a letter found by search
   // and read to the end got no completion mark, no frontier and no resume
