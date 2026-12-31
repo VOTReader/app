@@ -102,6 +102,15 @@ export function popSongsFrame(key) {
 }
 
 /**
+ * How deep in the Songs screens a tab stands: each page of theirs is a step for the browser's Back (use-history-sync).
+ * A song's own frame is none: the screen opens the list it is in, and the frame goes.
+ * @param {string} screen @param {unknown} key @returns {number}
+ */
+export function songsDepth(screen, key) {
+  return screen === SONGS_SCREEN ? decodeSongsRoute(key).filter((f) => f.k !== 'song').length - 1 : 0;
+}
+
+/**
  * The stack with its top frame replaced (the hub remembering its Find box and
  * chip before a list opens over it, so Back returns to the same results).
  * @param {unknown} key @param {SongsFrame} frame @returns {string}

@@ -295,7 +295,7 @@ export function useHistorySync({
 
     // journalEntryId (mw17 s03.1): an entry-to-entry link keeps the screen at journal-viewer,
     // so without it entry A to B pushed nothing and web Back ran out of entries early.
-    // inPage the same: a link to another place of the page has a Back of its own, which used up the page's entry.
+    // inPage the same: a link to another place of the page has a Back of its own, which used up the page's entry; so has a page inside Songs.
     const key = `${screen}|${bookId}|${chapterNum}|${letterId}|${studyId}|${studyChapterId}|${genreId}|${gardenPage}|${journalEntryId}|${inPage}`;
 
     if (lastKeyRef.current === null) {

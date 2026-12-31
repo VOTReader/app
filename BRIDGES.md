@@ -122,7 +122,7 @@ BookmarkCreateSheet; `AppShellOverlays.jsx`: TabActionSheet).
 ### `__songsBack`
 - **Setter:** `ui/screen-routes.jsx` (`buildScreenRoutes`, reassigned every build: the Songs screen's Back while `screen === 'audio-library-songs'`, else `null`)
 - **Cleanup:** the next build overwrites it (null off the Songs screen)
-- **Consumers:** `hooks/use-android-back.js` (the `audio-library-songs` arm: pop one Songs frame from `audioColKey`, else leave by the navOrigin)
+- **Consumers:** `hooks/use-android-back.js` (the `audio-library-songs` arm: pop one Songs frame from `audioColKey`, else leave by the navOrigin; `true` when the frame was no step for the browser's Back, `songsDepth`)
 
 ### `__journalEditorBack`
 - **Setter:** `ui/screen-routes.jsx` (`buildScreenRoutes`, reassigned every build: the journal editor's Back while `screen === 'journal-editor'`, else `null`; the same function is the editor's Done)
