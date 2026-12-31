@@ -91,6 +91,7 @@ describe('a name somebody types', () => {
     for (const typed of ['The_Wide_Path', 'the-wide-path', 'The-Wide-Path', 'the_wide_path.html']) expect(askOfPage(typed).search).toBe('?p=letter:the-wide-path:0&page=the-wide-path');
     expect(askOfPage('John_3', '16').search).toBe('?p=bible:john:3:16');
     expect(askOfPage('SETTINGS')).toEqual({ nav: { screen: 'settings' } });
+    expect(askOfPage('home')).toEqual({ nav: { screen: 'home' } });
   });
   it('a chapter, a verse or a book as people write one', () => {
     const WRITTEN = {

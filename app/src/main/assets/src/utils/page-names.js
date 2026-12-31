@@ -147,6 +147,7 @@ export function askOfPage(name, at = '') {
   const own = String(name || '').toLowerCase().replace(/_/g, '-').replace(/[’'",]|\.html$/g, '');
   const nav = namedPages().get(own);
   if (nav) return { nav };
+  if (/^(home|index)$/.test(own)) return { nav: { screen: 'home' } };   // whose own address is the app's, with no name
   const garden = /^garden-(\d{1,3})$/.exec(own);
   if (garden) return +garden[1] >= 1 && +garden[1] <= GARDEN_TOTAL ? { search: '?garden=' + +garden[1] } : null;
   const base = bases().get(own);
