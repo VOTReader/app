@@ -409,7 +409,7 @@ export function GardenView({ page, onPageChange, onBack, tier, onTier, onRead, a
     if (top) top.dismiss('back'); else if (bare) setBare(false); else onBack();
   });
   // Every other Back, and Escape, went out from under the hidden bars: they bring them back first too.
-  useInnerBack(bare ? () => setBare(false) : null);
+  useInnerBack(bare ? () => setBare(false) : null, 0);
 
   // A turned page is said ("Page 8 of 209, I AM GOD": the letter its words are from is all of it a voice can tell), a beat
   // after the press, when the voice has done with the button, and gone again so it is no stop of its own. Not while the

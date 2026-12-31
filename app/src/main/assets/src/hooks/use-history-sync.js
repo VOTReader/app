@@ -101,6 +101,8 @@ let _bootSeeded = false;
 let _opened = '';
 // The page he is on, and its key.
 let _screen = /** @type {string | null | undefined} */ (null), _key = '', _heard = false;
+// How many pages deep he is inside the screen (use-inner-back).
+let _inner = 0;
 // The app itself is stepping back over an entry (noteOwnBack): the popstate that comes of it is no Back to answer.
 let _stepping = false;
 
@@ -224,12 +226,12 @@ export function keepBackEntry(screen) {
 const _onLinksPage = () => !!_opened && _key === _opened;
 
 /**
- * A Back has come down to the entry of the page a link opened, and nothing is open over it: it is the way back to the chat.
+ * A Back has come down to the entry of the page a link opened, and nothing is open over it or in it: it is the way back to the chat.
  *
  * @returns {boolean}
  */
 export function backLeadsOut() {
-  return _onLinksPage() && !_ownEntries && !modalRegistry.isAnyOpen();
+  return _onLinksPage() && !_ownEntries && !window.__screenBack && !modalRegistry.isAnyOpen();
 }
 
 /** Chrome on an Android phone: use-back-watch.js hears its Back over an open layer, no entry used. @returns {boolean} */
@@ -242,7 +244,21 @@ export function backIsWatched() {
 export function keepLayerEntries() {
   if (!window.__historyReady || !_screen || openingUp() || backIsWatched()) return;
   const layers = modalRegistry.openIds().length, page = _screen === 'home' || _onLinksPage() ? 0 : 1;
-  if (layers) while (_ownEntries < layers + page && pushHistoryEntry());
+  if (layers) while (_ownEntries < layers + _inner + page && pushHistoryEntry());
+}
+
+/**
+ * A page inside the screen (a group of Settings, a plan's Pace) is a step of its own. On a link's page one he left by its
+ * arrow has its entry there still.
+ *
+ * @param {number} depth  how many deep he is now
+ * @param {boolean} opened  he has just gone one deeper
+ * @returns {void}
+ */
+export function noteInner(depth, opened) {
+  _inner = depth;
+  if (!opened || PlatformBridge.isAndroid || !window.__historyReady || openingUp()) return;
+  if (!_onLinksPage() || _ownEntries < depth) pushHistoryEntry();
 }
 
 /**
@@ -274,7 +290,7 @@ function appIsBehind() {
 /** Test seam: forget the page's entry count and number, boot seed and flag. @returns {void} */
 export function _resetHistoryEntries() {
   _suppressNextPush = _bootSeeded = _stepping = false;
-  _ownEntries = _at = 0;
+  _ownEntries = _at = _inner = 0;
   _opened = _key = '';
   _screen = null;
 }
