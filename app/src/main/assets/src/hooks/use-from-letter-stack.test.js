@@ -244,6 +244,24 @@ describe('useFromLetterStack — a link followed from the middle of a page', () 
     } finally { seen.mockRestore(); vi.useRealTimers(); }
   });
 
+  it('such a page stays the one he reads when he has been as long on another tab\u2019s', () => {
+    vi.useFakeTimers();
+    try {
+      /** @type {any} */ (globalThis).__scrollEl = col;
+      const h = setup(john);
+      const lasts = () => act(() => { vi.advanceTimersByTime(185000); });
+      act(() => { h.result.current.pushFromLetter(entry()); });
+      const first = h.result.current.fromLetterStack;
+      lasts();
+      act(() => { h.result.current.setFromLetterStack([]); });
+      act(() => { h.result.current.pushFromLetter(entry()); });   // the other tab has a stack of its own
+      expect(h.result.current.aside).toBe(true);
+      lasts();
+      act(() => { h.result.current.setFromLetterStack(first); });
+      expect(h.result.current.aside, 'Continue named the page he had left').toBe(false);
+    } finally { vi.useRealTimers(); }
+  });
+
   it('a page turned to from there is reading on, and so is the first one when he turns back to it', () => {
     const landed = 'bible/john/3';   // what the first turn leaves on the entry (utils/reading-list.js wayAfterTurn)
     expect(follow(john, { landed, turned: 1 }).aside).toBeNull();
