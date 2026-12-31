@@ -212,7 +212,7 @@ export function useSearchAnswer(run, { tab, side, here = null, searchScope = nul
     : state.stopWordsOnly ? ['“' + answered + '” is in nearly every verse and letter. Add another word to search.']
     : !state.results.length ? []
     : state.dated ? datedLine(state.dated)
-    : state.asked ? ['Showing ', { b: state.asked.topic }, state.asked.from ? ' for “' + state.asked.from + '”. ' : '. ',
+    : state.asked ? ['Showing ', { b: state.asked.says || state.asked.topic }, state.asked.from ? ' for “' + state.asked.from + '”. ' : '. ',
       { say: state.asked.from ? 'Search “' + state.asked.from + '” itself' : 'Search all the words', go: () => { closeSuggest(); setTypedFor(qTrim); } }]
     : gone.length ? [gone.length > 3 ? 'No text has most of these words. ' : 'No text has ' + quoted(gone) + '. ', ...(instead ? ['Search ', toTap(instead), ' instead.'] : [unsaid ? 'These are the nearest by meaning.' : 'Showing results for the other words.'])]
     : state.corrections.length ? ['Showing ', { b: fixed(state.corrections) || answered }, ' for “' + answered + '”.']

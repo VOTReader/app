@@ -117,6 +117,8 @@ export function readAsk(query) {
   return topic !== q && /[\p{L}\p{N}]{3}/u.test(topic) ? { topic, side, kind } : null;
 }
 
+/** What a reader does with a thing, off it: "take the vaccine" is of the vaccine. @param {string} q @returns {string} */
+export const undone = (q) => q.replace(DOING, '');
 /** A plain question's opening, who it asks about, and what it says of its topic: "how do i ...", "can a christian ...",
  *  "why does god allow ...", "is smoking a sin". One put to somebody is a line of a text ("why are you so afraid"). */
 const ASKING = /^(?:how\s+to|(?:(?:how|why|when|where)\s+)?(?:do|does|did|can|could|should|would|will|is|are|am|was)(?!\s+(?:of|not)\s))\s+(?:the\s+)?/;
@@ -124,7 +126,7 @@ const TO_YOU = /^(?:(?:why|when|where)\s+)?(?:do|did|are|were|will|would|have)\s
 const ASKER = /^(?:(?:i|we|you|he|she|it|they|one|someone|people|god|there|(?:a\s+)?(?:christians?|believers?))\s+)(?:(?:allow|let|ok|okay|wrong|bad|an?|any|sin|for|christians?|to|really)\s+)*/;
 const BEING = /^(?:be|get)\s+(?:an?\s+|the\s+)?|\s+(?:(?:a\s+)?sin|sinful|wrong|ok|okay|bad|evil|real|true|biblical|exist|allowed|go\s+to\s+heaven)$/g;
 const DEALING = /^(?:handle|(?:deal|cope)\s+with|get\s+(?:over|rid\s+of))\s+/;
-const DOING = /^(?:stop|quit|avoid|overcome|control|fight)\s+/;
+const DOING = /^(?:stop|quit|avoid|overcome|control|fight|use|do|play|celebrate|practice|eat|drink|smoke|take|wear|watch|go\s+to|believe\s+in)\s+(?:an?\s+|the\s+)?/;
 /**
  * What a plain question may be about: the whole of it ("how do i get saved"), then what is left with its opening off
  * ("is it a sin to drink alcohol": drink alcohol; "how to deal with anger": anger; "how do i overcome fear": fear, not
@@ -140,5 +142,5 @@ export function plainTopics(query) {
   const about = asked.replace(ASKER, '').replace(DEALING, '').replace(BEING, '');
   return [q, about, about.replace(DOING, ''), asked]
     .map((topic, i) => ({ topic, whole: i !== 2 || topic === about }))
-    .filter((t, i, all) => all.findIndex((x) => x.topic === t.topic) === i && /[a-z0-9]{3}/.test(t.topic));
+    .filter((t, i, all) => all.findIndex((x) => x.topic === t.topic) === i && /[a-z0-9]{2}/.test(t.topic));
 }

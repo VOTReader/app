@@ -85,7 +85,7 @@ import { buildTitles, titleSteps, titleWords, nearWords } from './titles.js';
 import { lexiconSteps } from './lexicon.js';
 import { buildNoteDocs, notesSearcherAsync } from './notes-index.js';
 import { passageTable, bestPassage } from './passages.js';
-import { plainTopics, readAsk } from './ask.js';
+import { plainTopics, readAsk, undone } from './ask.js';
 import { roundNumbers } from './numbers.js';
 import { lettersOf, readDate } from './letter-dates.js';
 import { sideOf } from './page-order.js';
@@ -3155,6 +3155,35 @@ const asName = (q) => (/["\u201C-\u201F]/.test(q) ? '' : nameWords(q));
  * @param {string} q @returns {[string, string?]|undefined}  the letters' word, and the verses' topic
  */
 const everyday = (q) => (searchData().EVERYDAY || {})[asName(q)];
+/** The most words of a name on the list. */
+const EVERYDAY_LONGEST = 5;
+/**
+ * A longer line with an everyday word no text says, searched in the letters' words for it: "russia and israel" as nations and israel,
+ * and as the everyday word alone when nothing else in the line is said ("horoscope and tarot", "ufos and aliens") or what is found
+ * is only the one word beside it ("stress at work"). `r` when it has none, or more is said beside it ("is the vaccine the mark of the beast").
+ * @param {string} query @param {any} r  the line as searched @param {any} options @returns {Promise<any>}
+ */
+async function inTheirWords(query, r, options) {
+  const o = options || {}, unsaid = [...(r.absent || []), ...(r.lost || []), ...(r.corrections || []).map((/** @type {any} */ c) => c.from)];
+  if (!unsaid.length || o.asTyped || o.scope || (r.asked && r.asked.from)) return r;
+  const plain = r.asked ? r.asked.topic : expandContractions(query);
+  const words = asName(undone(plain)).split(' '), gone = new Set(unsaid.map(asName)), theirs = new Set(), typed = new Set(), line = [];
+  for (let i = 0; i < words.length; i++) {
+    let n = Math.min(words.length - i, EVERYDAY_LONGEST), run = '', to;
+    for (; n && !to; n--) { run = words.slice(i, i + n).join(' '); to = words.slice(i, i + n).some((w) => gone.has(w)) ? everyday(run) : undefined; }
+    if (to) { typed.add(run); if (!theirs.has(to[0])) line.push(to[0]); theirs.add(to[0]); i += n; } else if (!gone.has(words[i])) line.push(words[i]);
+  }
+  if (!typed.size) return r;
+  const said = [...new Set([...theirs].flatMap((t) => t.split(' ')).filter((w) => !isStopTerm(w)).map(lemma))];
+  const more = line.filter((w) => !theirs.has(w) && !isStopTerm(w) && !said.includes(lemma(w)) && !/^(?:vs|versus)$/.test(w)).length;
+  const has = (/** @type {any} */ e) => { const t = kjvEncode(e.doc.title + ' ' + e.doc.text).map(lemma); return said.every((w) => t.includes(w)); };
+  const [first] = typed, whole = more || theirs.size > 1 ? line.join(' ') : '', t = whole ? await searchTopic(whole, options) : null;
+  const found = t && (t.aborted || (t.results[0] && has(t.results[0]))) ? t : more > 1 ? null : await searchTopic(first, options);
+  if (!found || found.aborted || !found.results.length) return found && found.aborted ? found : r;
+  // (the page names the words that were changed: Showing nations for "russia")
+  if (found === t) return { ...t, asked: { topic: whole, side: null, says: [...theirs].join(' and '), from: [...typed].join(' and ') } };
+  return { ...found, asked: { topic: found.asked ? found.asked.topic : first, side: null, from: query.trim() } };
+}
 /** Said by more letters than this, a word on the list is the letters' word as well, searched as typed. */
 const SAID_FEW = 5;
 
@@ -3198,7 +3227,7 @@ function searchDate(query, when) {
  * load, which nothing here speaks for. `options.asTyped` searches the typed words themselves.
  * @param {string} query
  * @param {Parameters<typeof searchWords>[1] & { asTyped?: boolean }} [options]
- * @returns {Promise<Awaited<ReturnType<typeof searchWords>> & { asked?: { topic: string, side: string | null, from?: string }, dated?: { label: string, exact: boolean, n: number }, added?: boolean, without?: string[] }>}
+ * @returns {Promise<Awaited<ReturnType<typeof searchWords>> & { asked?: { topic: string, side: string | null, from?: string, says?: string }, dated?: { label: string, exact: boolean, n: number }, added?: boolean, without?: string[] }>}
  */
 async function search(query, options) {
   // (asked first: the worker answers them before it reads what is typed for its meaning)
@@ -3206,7 +3235,8 @@ async function search(query, options) {
   try { others = otherBibles(query, options); } catch (e) { othersFault(e); }
   const line = await typedLine(query, options);
   // a word half typed is no word yet: those before it are searched, and what holds the line so far leads what they find
-  const r = /** @type {any} */ (await searchTopic((line && line.half) || query, line && line.half ? { ...options, asTyped: true } : options));
+  const as = /** @type {any} */ (await searchTopic((line && line.half) || query, line && line.half ? { ...options, asTyped: true } : options));
+  const r = as.aborted || line ? as : await inTheirWords(query, as, options);
   if (r.aborted) return r;
   const list = line ? lineFirst(r, line) : r, without = stats.without || [];
   // (his own Bible not there, the others do not stand in for it)
@@ -3439,9 +3469,9 @@ async function searchTopic(query, options) {
   const self = free && !scope ? saidOf(plain) : undefined;
   const own = self && (await ownWords(query, plain, self, options));
   if (own) return own;
-  // a plain question ("how do i pray", "is it a sin to drink alcohol") about a topic readers voted on
+  // a plain question ("how do i pray", "is it a sin to drink alcohol") about a topic readers voted on, or an everyday word ("is getting drunk a sin")
   const plainly = free && !ask ? plainTopics(plain) : [];
-  const known = plainly.find((t) => topicVerses(t.topic).length > 2);
+  const known = plainly.find((t) => topicVerses(t.topic).length > 2 || everyday(t.topic));
   // One word it is about, or an everyday one, is what is searched ("is hell real"). A longer question is asked of the
   // letters whole ("should i spank my children"), and its topic only says which verses come first.
   if (known && (everyday(known.topic) || (known.whole && known.topic.split(' ').filter((w) => !isStopTerm(w)).length < 2))) ask = { topic: known.topic, side: null, kind: 'topic' };

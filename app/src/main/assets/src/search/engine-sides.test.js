@@ -103,6 +103,18 @@ describe('one search, two sides', () => {
     expect([typing.corrections, typing.lost, refs(typing)[0]]).toEqual([[], [], 'Isaiah 7:14']);
   });
 
+  it('an everyday word no text says is searched in the letters\u2019 words inside a longer line too ("russia and israel": nations and israel)', async () => {
+    const mixed = await E.search('the horoscope is a lie');
+    expect(mixed.asked).toEqual({ topic: 'the astrology is a lie', side: null, says: 'astrology', from: 'horoscope' });
+    expect(refs(mixed)[0]).toBe('stars');
+    // (as the word alone where nothing else in the line is said, or all that is found is the rest of it)
+    for (const q of ['horoscope vs astrology', 'horoscope unheardof', 'horoscope and the birth']) expect([q, (await E.search(q)).asked]).toEqual([q, { topic: 'astrology', side: null, from: q }]);
+    // (more is said beside it: the line stays as typed)
+    expect((await E.search('horoscope for the church of his day')).asked).toBeUndefined();
+    expect((await E.search('horoscope unheardof', { asTyped: true })).asked).toBeUndefined();
+    expect((await E.search('the church of barley')).asked).toBeUndefined();
+  });
+
   it('an everyday word a letter says itself: that letter first, then the letters\' own word for it; its verses, the topic its row names', async () => {
     const r = await E.search('stall');
     expect(r.asked).toMatchObject({ topic: 'astrology', from: 'stall' });
