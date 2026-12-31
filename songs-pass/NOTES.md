@@ -1,5 +1,7 @@
 # Songs pass: notes to go on from (2026-12-27, about 15:00 UTC)
 
+**2026-12-31: finished.** The table is `songs-catalog-findings.tsv` (its line times are the files in `times-words/`), four pictures before and after are in `pictures/`, the app's commits are on `lane/songs-pass-2`. The rest of this file says how things stood on 12-27; the end of `record.md` says what became of each open point.
+
 What is missing on this branch: the rest of the listening, the finished table, the seven open points in the app, the
 last checks, the pictures. Nothing here is meant for main. Finished code is on `lane/songs-pass` (head c55ae70, 20
 commits on 8711c6a).
@@ -9,7 +11,7 @@ commits on 8711c6a).
 | File | What it is |
 |---|---|
 | `record.md` | every finding in the order it was made: F.. the app (F01-F59), C.. the catalog (C01-C25), N.. numbers, each with its state |
-| `songs-catalog-findings.draft.tsv` | the table of the catalog's mistakes as it stands: 290 lines, 268 sure, 22 doubtful |
+| `songs-catalog-findings.tsv` | the finished table of the catalog's mistakes: 336 lines, 313 sure, 23 doubtful, held against catalog 2026-12-30.2299.2 |
 | `times-words/<id>.json` | 199 words files ready to be published in place of the catalog's: right words, a time for every line |
 | `lost-report.md` | what the one helper found when it tried to get lost (its R1-R16; in the record as F40-F56) |
 | `heard.tar.xz` | what the listening programs wrote down (502 songs small.en, 35 small, 31 turbo) and the comparison of all 2,280 recordings with each other |
@@ -73,7 +75,7 @@ lists were looked at, in Chrome at 390.
 
 ## 3. In no commit yet: the catalog
 
-All in `songs-catalog-findings.draft.tsv`, a line for each song with how it is known: 290 lines, 268 sure, 22 doubtful.
+All in `songs-catalog-findings.tsv`, a line for each song with how it is known: 336 lines, 313 sure, 23 doubtful.
 
 - **Cut off in the middle, sure (3):** `2d3c00f49697` I Am The Amen (8:00.0, stops at word 705 of 914), `31756f69405b` My God, my God, You are Holy! (657 of 1,171), `598bb15fccc7` Untitled (430 of 1,171).
 - **One recording shown twice, sure (9):** a nameless copy without times beside the named one: `9d21ef2b7951`, `0b3d95439082`, `cef999a773f0`, `24a0ef97e7a2`, `23a2357fecc1`, `959465e1f142`, `a5784f7a4303`, `1a4a5fca437a`, `f18481ab387d`. Five hidden songs name no double though it is there: `367bac265955`, `70da8a2863fa`, `8308345e485b`, `c8ef1918e833`, `ddf1f5fe4864`. Of the 378 doubles the catalog names 373 are proved by the sound, the other five are other mixes of the one named.
