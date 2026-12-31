@@ -48,12 +48,12 @@
  * responses, which no URL scheme can detect.
  */
 
-const CACHE_VERSION = 'v1.0.2-d232a058a1';
+const CACHE_VERSION = 'v1.0.2-69d35e0d7a';
 const CORPUS_VERSION = 'c97'; // c96->c97 (2026-12-31): the website's corrections to “The State of the Dead and The Fate of the Wicked”, “Grace AND The Law”, “Purity” and the Odds Chart, carried by hand. Every bump's full note: HISTORY.md, "CORPUS_VERSION changelog".
 // lw-engine-22b: a hash of this whole file with this line blanked (tools/sync-sw-version.js writes it). CACHE_VERSION
 // hashes only the core assets, so a publish that changes only this worker's code, the corpus or a generated map keeps
 // it; a refused build is remembered by BUILD_KEY so any such publish is tried at once.
-const WORKER_FINGERPRINT = '6d3d8702b908';
+const WORKER_FINGERPRINT = '6ca5f79c5270';
 const BUILD_KEY = CACHE_VERSION + '/' + CORPUS_VERSION + '/' + WORKER_FINGERPRINT;
 
 const CORE_CACHE = `vot-core-${CACHE_VERSION}`;
@@ -378,7 +378,7 @@ const ASSET_INTEGRITY = {
   './dist/bundle-a.js': '08f2491b82005339ac23e82132d9b7d5fcf59d41df3ae0f8972c613ba750aeca',
   './dist/bundle-b.js': '239a2cb75fd9e8944b5ed7fa842482960331b6d843292de3059a6f38492c7fe9',
   './dist/bundle-c.js': 'a5692187dc391ede344b61651450e3038d40cd31595f598b9000c48b637e0d0e',
-  './dist/bundle-d.js': '9a9b967fc16d4e43b8fa9d9369648d01ec876364cd98c2e9fe8fad2a759a1740',
+  './dist/bundle-d.js': 'cf0c701a90ff3fe0bbc61fc2b62be4fc09dfea7d288af158e4dfbedc4b9c5f02',
   './dist/bundle-w.js': '4ded94c3e020dafd57ac90bc4585d4ef219e374f2707049e07e1b717f90b3130',
   './fonts/reading/source-serif-4-latin-wght-italic.woff2': '68e834b9c19811c711a145be68f690a4441dc603811dcc38be284c72ef6080c5',
   './fonts/reading/source-serif-4-latin-wght-normal.woff2': 'a4788060054b8098f2e9ed76c38d8ae19ccbd19c7687c2f5ee3fbeecf4d8777b',
