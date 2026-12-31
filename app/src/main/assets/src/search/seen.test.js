@@ -19,6 +19,15 @@ describe('seenTexts and seenOf', () => {
     expect(known({ history: [{ key: 'lt:introduction', ts: 4 }] }), 'the oldest visits name no page').toEqual(['wtlb1']);
     expect(seenOf(seenTexts({ history: [{ key: 'lt:blessed-are-those-who-seek-me', ts: 4 }] }), letter('blessed-are-those-who-seek-me'))).toEqual({ n: 1, ts: 4 });
   });
+  it('eight ids are a letter\'s and an entry\'s of the Words both ("devotion"): only the one opened or marked is known, a Holy Days copy with either', () => {
+    const texts = [letter('devotion', 'flock'), { kind: 'wtlb', letterId: 'devotion', volumeId: 'wtlb1' }];
+    const known = (/** @type {any} */ kept) => texts.filter((d) => seenOf(seenTexts(kept), d)).map((d) => d.volumeId);
+    for (const volKey of ['flock', 'wtlb1']) expect(known({ history: [{ key: 'lt:devotion', ts: 4, volumeScreen: COL_BY_KEY.get(volKey).indexScreen }] })).toEqual([volKey]);
+    expect(known({ marks: ['letter:devotion:2'] })).toEqual(['flock']);
+    expect(known({ marks: ['wtlb:devotion:0'] })).toEqual(['wtlb1']);
+    const copy = { kind: 'holy-day', letterId: 'the-salvation-day', volumeId: 'holydays' };
+    expect(seenOf(seenTexts({ marks: ['wtlb:the-salvation-day:0'] }), copy)).toEqual({ n: 2 });
+  });
   it('the history rows, newest first, and the places marked; a mark counts for more', () => {
     const seen = seenTexts({ history: [{ key: 'ch:john:3', ts: 9 }, { key: 'ch:john:3', ts: 2 }, { key: 'lt:v1-a', ts: 5 }, { key: 'ch:matthew-plain:5', ts: 1 }, { key: 'st:grace:grace-2', ts: 3 }, {}],
       marks: ['bible:john:3:16', 'letter:v2-b:4', 'study:matthew-6:9', 'bible:matthew-plain:7:7', 'wtlb:w1:0', 'wtlb:blessed-introduction:0', 'journal:x', ''] });
@@ -26,7 +35,7 @@ describe('seenTexts and seenOf', () => {
     expect(seenOf(seen, verse(16))).toEqual({ n: 2 });
     expect(seenOf(seen, letter('v1-a'))).toEqual({ n: 1, ts: 5 });
     expect(seenOf(seen, letter('v2-b'))).toEqual({ n: 2 });
-    expect(seenOf(seen, letter('w1'))).toEqual({ n: 2 });
+    expect(seenOf(seen, letter('w1', 'wtlb1'))).toEqual({ n: 2 });
     expect(seenOf(seen, letter('introduction', 'blessed')), 'a key that names its book too').toEqual({ n: 2 });
     expect(seenOf(seen, verse(3, 'matthew', 5))).toEqual({ n: 1, ts: 1 });
     expect(seenOf(seen, verse(9, 'matthew', 6))).toEqual({ n: 2 });

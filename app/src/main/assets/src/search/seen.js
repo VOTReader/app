@@ -19,8 +19,9 @@ import { keyIdOf } from '../utils/hl-keys.js';
 
 const plainBook = (/** @type {string} */ b) => (b === 'matthew-plain' ? 'matthew' : b);
 
-/** A letter's key; an "introduction" with its book, as its marks have it: three are three texts. @param {string} id @param {any} volKey */
-const letterKey = (id, volKey) => 'lt:' + keyIdOf(id, volKey);
+/** A letter's key; an "introduction" with its book, as its marks have it: three are three texts. An entry of the Words has one
+ *  of its own: eight letters have an id in common with one ("devotion"). @param {string} id @param {any} volKey */
+const letterKey = (id, volKey) => (/^(?:wtlb|blessed)/.test(volKey) ? 'en:' : 'lt:') + keyIdOf(id, volKey);
 
 /**
  * The texts known, each by its key.
@@ -31,9 +32,12 @@ const letterKey = (id, volKey) => 'lt:' + keyIdOf(id, volKey);
 export function seenTexts({ history = [], marks = [] }) {
   /** @type {Map<string, Known>} */ const seen = new Map();
   for (const h of history) {
-    // a study's chapter by its own id: the index names the study by its slug. An "introduction" opened before its key named its book: by its page
-    const key = h && h.key ? h.key.replace('matthew-plain', 'matthew').replace(/^st:.*:/, 'st:').replace(/^lt:(introduction)$/, (_all, id) => letterKey(id, COL_BY_INDEX_SC.get(h.volumeScreen)?.volKey)) : '';
-    if (key && !seen.has(key)) seen.set(key, { n: 1, ts: h.ts });
+    // a study's chapter by its own id: the index names the study by its slug
+    const key = h && h.key ? h.key.replace('matthew-plain', 'matthew').replace(/^st:.*:/, 'st:') : '';
+    const text = /^lt:(?:(wtlb2|blessed)-(?=introduction$))?(.+)$/.exec(key);
+    const book = text && (text[1] || COL_BY_INDEX_SC.get(h.volumeScreen)?.volKey);
+    // the oldest visits name no book: a letter's or an entry's
+    for (const k of !text ? [key] : book ? [letterKey(text[2], book)] : ['lt:' + text[2], 'en:' + text[2]]) if (k && !seen.has(k)) seen.set(k, { n: 1, ts: h.ts });
   }
   for (const mark of marks) {
     const [kind, a, b, c] = String(mark || '').split(':');
@@ -51,7 +55,9 @@ export function seenOf(seen, d) {
     const ch = plainBook(d.bookId) + ':' + d.chapterNum;
     return seen.get('v:' + ch + ':' + d.verseNum) || seen.get('ch:' + ch) || null;
   }
-  return seen.get(d.kind === 'bible-study' ? 'st:' + d.studyChapterId : letterKey(d.letterId, d.volumeId)) || null;
+  if (d.kind === 'bible-study') return seen.get('st:' + d.studyChapterId) || null;
+  // (a Holy Days text is a letter's or an entry's: known with either)
+  return seen.get(letterKey(d.letterId, d.volumeId)) || (d.kind === 'holy-day' && seen.get('en:' + d.letterId)) || null;
 }
 
 /** The results the share of known ones is read from. */
