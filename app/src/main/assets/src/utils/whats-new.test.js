@@ -32,6 +32,17 @@ describe('takeNewItems', () => {
     expect(localStorage.getItem(LAST_SEEN_NOTE_KEY)).toBe(String(day('2026-10-23', 9)));
     expect(await takeNewItems()).toEqual([]);
   });
+  it('two windows that come up together: one is told (12-31: both were, now and then)', async () => {
+    serve(DOC);
+    // What one window writes reaches the other 50 ms later; the browser's locks are the same for both.
+    let kept = null, last = Promise.resolve();
+    vi.stubGlobal('localStorage', { getItem: () => kept, setItem: (_k, v) => { setTimeout(() => { kept = v; }, 50); } });
+    vi.stubGlobal('navigator', { locks: { request: (_n, fn) => { const p = last.then(fn); last = p; return p; } } });
+    expect((await Promise.all([takeNewItems(), takeNewItems()])).map((i) => i.length).sort()).toEqual([0, 2]);
+    vi.stubGlobal('navigator', { locks: { request: () => Promise.reject(new Error('refused')) } });
+    kept = null;
+    expect((await takeNewItems()).length, 'no lock to be had: told all the same').toBe(2);
+  });
   it('a list that cannot be read says nothing and leaves the key alone', async () => {
     localStorage.setItem(LAST_SEEN_NOTE_KEY, '5');
     serve({}, false);

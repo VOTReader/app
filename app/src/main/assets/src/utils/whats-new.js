@@ -65,6 +65,18 @@ function readSeen() {
   } catch (_e) { return null; }
 }
 
+/** Two windows come up on a release together, and both told it (12-31). One at a time, and the next one waits until what this
+ *  one wrote down has reached it: localStorage goes from window to window a moment later.
+ *  @template T @param {() => T} fn @returns {Promise<T>} */
+function alone(fn) {
+  const locks = navigator.locks;
+  if (!locks) return Promise.resolve(fn());
+  return new Promise((resolve) => {
+    locks.request('vot-whats-new', () => { resolve(fn()); return new Promise((r) => setTimeout(r, REACH_MS)); }).catch(() => resolve(fn()));
+  });
+}
+const REACH_MS = 300;
+
 /**
  * What is new for this profile, and from now on it has been told: the key moves to the newest item in the file.
  * Empty when there is nothing new, or nothing could be read (the key is then left alone).
@@ -73,10 +85,12 @@ function readSeen() {
 export async function takeNewItems() {
   const doc = await fetchNotes();
   if (!doc) return [];
-  const items = unseenItems(doc, readSeen());
-  const newest = doc.items.reduce((m, i) => Math.max(m, i.t), -Infinity);
-  if (Number.isFinite(newest)) { try { localStorage.setItem(LAST_SEEN_NOTE_KEY, String(newest)); } catch (_e) { /* private mode */ } }
-  return items;
+  return alone(() => {
+    const items = unseenItems(doc, readSeen());
+    const newest = doc.items.reduce((m, i) => Math.max(m, i.t), -Infinity);
+    if (Number.isFinite(newest)) { try { localStorage.setItem(LAST_SEEN_NOTE_KEY, String(newest)); } catch (_e) { /* private mode */ } }
+    return items;
+  });
 }
 
 /**
