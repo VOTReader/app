@@ -66,19 +66,14 @@ const LINK_SIGN = '.inline-link-icon, .verse-link-icon';
 /** The Undo toast's word for a new mark (U06.2). @param {string} kind */
 const markedLabel = (kind) => (kind === 'underline' ? 'Underlined' : kind === 'squiggle' ? 'Wavy underline added' : 'Highlighted');
 
-/** The words chosen now, to choose again once the focus has moved. Safari lets go of a selection as soon as something that
-    does not hold it takes the focus (WebKit, clearSelectionIfNeeded): the toolbar rose, took the focus, had no words any more
-    and left again (Brianna, 12-23). @returns {() => void} */
-const heldWords = () => {
+/** Focus to `el`, and the chosen words stay chosen. Safari lets go of a selection as soon as something that does not hold it
+    takes the focus (WebKit, clearSelectionIfNeeded): the toolbar rose, took the focus, had no words any more and left again
+    (Brianna, 12-23). @param {HTMLElement} el */
+function focusKeepingWords(el) {
   const sel = window.getSelection();
   const was = sel && sel.rangeCount && !sel.isCollapsed ? { a: sel.anchorNode, ao: sel.anchorOffset, f: sel.focusNode, fo: sel.focusOffset } : null;
-  return () => { if (sel && was && was.a && was.f && (!sel.rangeCount || sel.isCollapsed)) sel.setBaseAndExtent(was.a, was.ao, was.f, was.fo); };
-};
-/** Focus to `el`, and the chosen words stay chosen. @param {HTMLElement} el */
-function focusKeepingWords(el) {
-  const again = heldWords();
   el.focus({ preventScroll: true });
-  again();
+  if (sel && was && was.a && was.f && (!sel.rangeCount || sel.isCollapsed)) sel.setBaseAndExtent(was.a, was.ao, was.f, was.fo);
 }
 
 /** The focus to one of the sheet's own buttons; not on an iPhone, where the words and their handles go with it (below). @param {any} el */
@@ -492,8 +487,8 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
   const [choosingLink, setChoosingLink] = React.useState(false);   // Share's row of choices is open
   const shareRef = React.useRef(/** @type {HTMLButtonElement | null} */ (null));
   // A sheet that goes takes its questions along: one before Remove left unanswered stood in the next sheet for a frame, and on
-  // an iPhone it took the words.
-  React.useEffect(() => { setConfirmingRemove(false); setChoosingLink(false); }, [selInfo, visible]);
+  // an iPhone it took the words. The same words chosen again (onFocus) leave it open.
+  React.useEffect(() => { setConfirmingRemove(false); setChoosingLink(false); }, [words, visible]);
 
   // W1.5(a.2) — register with the central modal registry while the toolbar
   // is visible so Escape dismisses the selection (via __hideSelectionToolbar's
@@ -570,6 +565,7 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
   const resize = (step, button) => {
     if (!stepPassage(step, selInfo, false)) return;
     const r = /** @type {Selection} */ (window.getSelection()).getRangeAt(0), on = findHlContainer(r.endContainer);
+    shownRangeRef.current = r.cloneRange();   // the words a moved focus chooses again (onFocus)
     // At one verse the - goes: the focus it had goes to the + beside it.
     if (step === 'less' && document.activeElement === button && on && on.contains(r.startContainer)) focusKeepingWords(/** @type {HTMLElement} */ (button.nextElementSibling));
     chosenByPage();
@@ -1345,18 +1341,10 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
       e.preventDefault();
     };
 
-    // Tab goes on to the next button, and Safari let go of the words, and so of the sheet the button was in.
-    const onTab = (/** @type {KeyboardEvent} */ e) => {
-      if (e.key !== 'Tab' || !visibleRef.current) return;
-      const again = heldWords();
-      document.addEventListener('focusin', again);
-      setTimeout(() => document.removeEventListener('focusin', again));
-    };
-
     // A mouse pressed on words already chosen drags them (the browser's own, into another window), and no lift is told: its end is the lift.
     const heard = Object.entries(/** @type {Record<string, any>} */ ({
       selectionchange: onSelectionChange, pointerdown: onPointerDown, pointerup: onPointerUp, touchend: onPointerUp, touchcancel: onTouchCancel,
-      click: onClick, contextmenu: onContextMenu, copy: onCopy, dragend: onPointerUp, keydown: onTab, [FULLSCREEN_GESTURE_EVENT]: onFullscreenGesture,
+      click: onClick, contextmenu: onContextMenu, copy: onCopy, dragend: onPointerUp, [FULLSCREEN_GESTURE_EVENT]: onFullscreenGesture,
     }));
     heard.forEach(([type, on]) => document.addEventListener(type, on));
     window.addEventListener('click', onSpentClick, true);   // first of all: before any sheet's own listener
@@ -1639,7 +1627,12 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
   return (
     <div
       ref={toolbarRef}
-      onFocus={() => { focusInRef.current = true; placeInfoRef.current = selInfo; }}
+      onFocus={() => {
+        focusInRef.current = true; placeInfoRef.current = selInfo;
+        // Safari lets go of the words as the focus goes from button to button (focusKeepingWords), and the sheet went with them.
+        const s = window.getSelection(), r = shownRangeRef.current;
+        if (s && s.isCollapsed && r) { s.removeAllRanges(); s.addRange(r.cloneRange()); }
+      }}
       onBlur={(e) => { if (e.relatedTarget instanceof Node && !e.currentTarget.contains(e.relatedTarget)) focusInRef.current = false; }}
       className={'sel-toolbar rd-sheet' + (handRef.current === 'touch' ? ' by-touch' : '') + (adjusting ? ' is-adjusting' : '')}
       role="toolbar"

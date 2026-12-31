@@ -93,16 +93,16 @@ describe('a verse chosen by keyboard', () => {
   });
 
   // 2026-12-27: Safari let go of the words at the first Tab, and the sheet shut before one of its buttons could be reached
-  it('Tab goes on to the next button and the words stay chosen; a focus of any other kind lets them go as ever', async () => {
+  it('on through the sheet from button to button the words stay chosen, and the sheet stays with them', () => {
+    vi.useFakeTimers();
     render(<Reader />);
     openDoor();
-    fireEvent.keyDown(step('Next verse'), { key: 'Tab' });
-    act(() => { step('Add the next verse').focus(); });
-    expect(words()).toBe(V[0]);
-    await act(async () => { await new Promise((r) => setTimeout(r, 200)); });
-    expect(toolbar()).not.toBeNull();
-    act(() => { step('Next verse').focus(); });
-    expect(words()).toBe('');
+    fireEvent.click(step('Next verse'));
+    for (const name of ['Add the next verse', 'Close', 'Note', 'Copy']) {
+      act(() => { step(name).focus(); document.dispatchEvent(new Event('selectionchange')); vi.advanceTimersByTime(600); });
+      expect(document.activeElement, name).toBe(step(name));
+      expect(words(), name).toBe(V[1]);
+    }
   });
 
   // lane marks 12-27: at the foot of a letter the door chose its first paragraph, off the glass, and marked it unseen

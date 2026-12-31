@@ -67,7 +67,7 @@ function tapCollapsing(el) {
   act(() => { el.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, cancelable: true })); });
   window.getSelection = () => /** @type {any} */ ({
     isCollapsed: true, rangeCount: 0, getRangeAt: () => { throw new Error('IndexSizeError'); },
-    removeAllRanges: () => {}, toString: () => '', focusNode: null, focusOffset: 0,
+    removeAllRanges: () => {}, addRange: () => {}, toString: () => '', focusNode: null, focusOffset: 0,
   });
   act(() => { document.dispatchEvent(new Event('selectionchange')); });
   act(() => { el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true })); });
