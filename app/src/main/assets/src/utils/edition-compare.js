@@ -15,9 +15,6 @@ import { baseOf, bibleFor, editionVerse, gapsIn, isTranslationLoaded, readersBib
 import { OfflineEditions, editionCodes, editionUrl } from './offline-editions.js';
 import { editionBookId, findBook, splitCompoundRef } from '../data/scripture-resolution.js';
 
-/** The most verses one comparison reads per part (a whole-chapter cite is not compared). */
-export const MAX_VERSES = 12;
-
 /**
  * @typedef {{ label: string, bookId: string, chapter: number, from: number, to: number }} ComparePart
  * @typedef {{ label: string, verses: { n: number, text: string | null, gap?: import('../data/translations.js').Gap }[] }[]} CompareText  one entry per part
@@ -35,7 +32,7 @@ export function bibleReady() { return Object.keys(_books() || {}).some((id) => i
 
 /**
  * The verse parts of a cite: "Daniel 7:9; Revelation 1:14-16" → two parts. Chapter-only parts and unknown
- * books are left out; a long range is cut to its first MAX_VERSES verses.
+ * books are left out.
  * @param {string} cite
  * @returns {ComparePart[]}
  */
@@ -47,8 +44,7 @@ export function compareParts(cite) {
     if (!q || q.verse == null) continue;
     const bookId = findBook(q.rawBook);
     if (!bookId) continue;
-    const to = Math.max(q.verse, Math.min(q.verseEnd || q.verse, q.verse + MAX_VERSES - 1));
-    out.push({ label: p.ref, bookId, chapter: q.chapter, from: q.verse, to });
+    out.push({ label: p.ref, bookId, chapter: q.chapter, from: q.verse, to: Math.max(q.verse, q.verseEnd || 0) });
   }
   return out;
 }

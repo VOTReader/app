@@ -102,6 +102,7 @@ describe('compareParts', () => {
       { label: 'Daniel 7:13-14', bookId: 'daniel', chapter: 7, from: 13, to: 14 },
       { label: 'Romans 16:25', bookId: 'romans', chapter: 16, from: 25, to: 25 },
     ]);
+    expect(compareParts('Daniel 7:2-27'), 'a long passage whole, as the note above has it').toMatchObject([{ from: 2, to: 27 }]);
     expect(compareParts('Daniel 7')).toEqual([]);
     expect(compareParts('Hezekiah 1:1')).toEqual([]);
   });
