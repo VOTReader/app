@@ -747,6 +747,21 @@ describe('songs kept on this phone (K1)', () => {
     expect(lib.recordSongPlayed).toHaveBeenCalledTimes(1);
   });
 
+  it('a version chosen on the song\u2019s page goes on Recently played once it plays, and Next records nothing', () => {
+    const lib = library();
+    globalThis.AudioLibraryStore = lib;
+    AudioPlayer.playSongs({ filter: { family: 'fam-a' } });
+    el().dispatchEvent(new Event('playing'));
+    expect(lib.recordSongPlayed.mock.calls).toEqual([['aaaaaaaaaaa1']]);
+    expect(AudioPlayer.switchSongVersion('aaaaaaaaaaa2')).toBe(true);
+    expect(lib.recordSongPlayed).toHaveBeenCalledTimes(1);     // loading is not playing
+    el().dispatchEvent(new Event('playing'));
+    expect(lib.recordSongPlayed.mock.calls).toEqual([['aaaaaaaaaaa1'], ['aaaaaaaaaaa2']]);
+    AudioPlayer.next();
+    el().dispatchEvent(new Event('playing'));
+    expect(lib.recordSongPlayed).toHaveBeenCalledTimes(2);
+  });
+
   it('(W2-02) offline, a tapped song that is not kept says so and links to the kept songs; a reading keeps its words', async () => {
     await keptOnWeb(['aaaaaaaaaaa1']);
     Object.defineProperty(window.navigator, 'onLine', { configurable: true, get: () => false });
