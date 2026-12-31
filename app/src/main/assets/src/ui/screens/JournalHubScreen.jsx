@@ -182,7 +182,7 @@ export function JournalHubScreen(props) {
     // No samples: the waveform degrades to a flat bar. Inventing samples would
     // draw a picture of audio nobody has measured.
     var e = JournalStore.add({
-      title: '',
+      title: '', created: rec.created,   // the day it was spoken, which its row here says
       blocks: [{ type: 'audio', mediaId: rec.id, duration: rec.duration || 0, samples: null }],
     });
     // W16 refuter: an entry with content like any other, so it counts once (every
