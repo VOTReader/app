@@ -810,34 +810,51 @@ describe('ramp watchdog', () => {
 });
 
 describe('runaway guard', () => {
-  it('stops after a long unattended chain', () => {
+  /** Short pages, one after another, for `minutes`. */
+  function reads(state, minutes) {
+    const until = state.t + minutes * 60000;
+    while (state.t < until) { runFrames(state, 90, 50); runTimers(state, 5000); }
+  }
+  function begun() {
     const { io, state } = makeIo();
-    state.autoNext = true;
-    state.endDwell = 0;
-    state.el = makeEl({ scrollHeight: 400, clientHeight: 800, endTop: 200 });
+    Object.assign(state, { autoNext: true, endDwell: 0, el: makeEl({ scrollHeight: 400, clientHeight: 800, endTop: 200 }) });
     const ctrl = createAutoScroll(io);
     ctrl.start();
-    for (let i = 0; i < 40; i += 1) {
-      runFrames(state, 90, 50);
-      runTimers(state, 5000);
-    }
-    expect(state.advanced).toBeLessThanOrEqual(20);
+    return { state, ctrl };
+  }
+
+  it('turns no more pages after half an hour without a touch, however many it was before', () => {
+    const { state, ctrl } = begun();
+    reads(state, 29);
+    expect(state.advanced).toBeGreaterThan(50);
+    expect(ctrl.getState().state).not.toBe('paused');
+    reads(state, 2);
     expect(ctrl.getState().state).toBe('paused');       // not 'ended': the pill would say "End of text", and there is more
-    expect(state.traces.join(' ')).toMatch(/chain cap/);
+    const pages = state.advanced;
+    reads(state, 5);
+    expect(state.advanced).toBe(pages);
+    ctrl.start();                                       // awake again
+    reads(state, 1);
+    expect(state.advanced).toBeGreaterThan(pages);
     ctrl.destroy();
   });
 
-  it('any reader interaction resets the chain', () => {
-    const { io, state } = makeIo();
-    state.autoNext = true;
-    state.el = makeEl({ scrollHeight: 400, clientHeight: 800, endTop: 200 });
-    const ctrl = createAutoScroll(io);
-    ctrl.start();
-    runFrames(state, 90, 50);
-    runTimers(state, 6000);
-    expect(state.advanced).toBe(1);
-    ctrl.pointerDown(); // reader is present
-    expect(ctrl._internals().chain).toBe(0);
+  it('a touch, also one beside the page, gives it another half hour', () => {
+    const { state, ctrl } = begun();
+    reads(state, 20);
+    ctrl.awake();
+    reads(state, 20);
+    expect(ctrl.getState().state).not.toBe('paused');
+    reads(state, 11);
+    expect(ctrl.getState().state).toBe('paused');
+    ctrl.destroy();
+  });
+
+  it('reads the page he is on to its end first', () => {
+    const { state, ctrl } = begun();
+    state.el = makeEl({ scrollHeight: 60000, clientHeight: 800 });
+    runFrames(state, 40 * 60 * 20, 50);
+    expect(ctrl.getState().state).toBe('running');
     ctrl.destroy();
   });
 });
