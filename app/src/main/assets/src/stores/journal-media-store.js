@@ -16,6 +16,7 @@
      JournalMediaStore.allIds()       → Promise<Array<id>>
      JournalMediaStore.unclaimed(ids) → Promise<Array<record-without-blob>>
      JournalMediaStore.markLinked(id) → Promise<void>
+     JournalMediaStore.markLost(ids) → Promise (their entry was lost: offered again)
      JournalMediaStore.objectUrl(id)  → Promise<string | null>   (cached Blob URLs)
      JournalMediaStore.beginImportReplace() / stageImportRecord(record) /
        commitImportReplace() / commitImportMerge() / abortImportReplace()
