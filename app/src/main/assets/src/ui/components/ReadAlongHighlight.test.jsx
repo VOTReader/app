@@ -517,6 +517,28 @@ describe('ReadAlongHighlight — follow-scroll obeys the scrollTop lease', () =>
     expect(scroller.scrollTop).toBe(at);             // not carried on past the lit line
   });
 
+  it('a passage taller than the room under a third of the page goes up until its end stands above the player', () => {
+    mount();
+    const bar = document.createElement('div'); bar.className = 'audio-bar';
+    bar.getBoundingClientRect = () => ({ ...BOX, top: 720, height: 72 });
+    document.body.appendChild(bar);
+    try {
+      Range.prototype.getBoundingClientRect = () => ({ ...RANGE_RECT, top: 700, bottom: 1200, height: 500 });
+      followOnce();
+      expect(700 - scroller.scrollTop + 500).toBe(712);   // its last line just above the player
+    } finally { bar.remove(); }
+  });
+
+  it('one taller than the whole page begins at its top, under the title that stays there', () => {
+    mount();
+    const band = document.createElement('div'); band.className = 'mini-title';
+    band.getBoundingClientRect = () => ({ ...BOX, bottom: 52, height: 52 });
+    scroller.appendChild(band);
+    Range.prototype.getBoundingClientRect = () => ({ ...RANGE_RECT, top: 700, bottom: 1700, height: 1000 });
+    followOnce();
+    expect(700 - scroller.scrollTop).toBe(60);
+  });
+
   it('measures the band over the room the reader can see: scroll-padding-bottom is not reading room', () => {
     // The tour's docked card (2026-09-04) covers the bottom 400 px of the 800 px scroller and says so.
     mount();
