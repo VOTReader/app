@@ -76,6 +76,12 @@ describe('search-model', () => {
     } finally { [g.TRANSLATION_OPTIONS, g.BIBLE_LXX] = had; }
   });
 
+  it('a verse asked for in Greek is quoted in Greek, never in English under that name', () => {
+    const g = /** @type {any} */ (globalThis), was = [g.BIBLE_ORIG, g.resolveVerseText];
+    g.resolveVerseText = () => 'For God so loved'; g.BIBLE_ORIG = { john: { 3: [{ n: 16, text: 'Οὕτως γὰρ' }] } };
+    try { expect(M.refQuote({ kind: 'ref-bible', bookId: 'john', chapter: 3, verseStart: 16 }, 'orig')).toBe('Οὕτως γὰρ'); } finally { [g.BIBLE_ORIG, g.resolveVerseText] = was; }
+  });
+
   it('refWords: whose words the card quotes, the NKJV\u2019s where the edition has no such verse', () => {
     const g = /** @type {any} */ (globalThis);
     const had = [g.TRANSLATION_OPTIONS, g.BIBLE_BSB];
@@ -165,13 +171,15 @@ describe('the tabs of one search', () => {
   });
 
   it('editionAsked: the translation typed with a reference', () => {
-    const ED = [['nkjv', 'NKJV', 'New King James Version — default'], ['kjv', 'KJV', 'King James Version 1769 — traditional'], ['ylt', 'YLT', "Young's Literal Translation 1898"], ['rvr', 'RVR1960', 'Reina-Valera 1960'], ['orig', 'HEB/GK', '']].map(([id, label, desc]) => ({ id, label, desc }));
+    const ED = [['nkjv', 'NKJV', 'New King James Version — default'], ['kjv', 'KJV', 'King James Version 1769 — traditional'], ['ylt', 'YLT', "Young's Literal Translation 1898"], ['rvr', 'RVR1960', 'Reina-Valera 1960'], ['hnv', 'HNV', 'Hebrew Names Version'], ['orig', 'HEB/GK', '']].map(([id, label, desc]) => ({ id, label, desc }));
     for (const q of ['rev 22:12 kjv', 'Rev 22:12 (KJV)', 'psalm 23 king james', 'psalm 23 in the king james version', '1 john 3 16 kjv']) expect(M.editionAsked(q, ED), q).toEqual({ id: 'kjv', name: 'KJV' });
     expect(M.editionAsked('john 3:16 new king james', ED)).toEqual({ id: 'nkjv', name: 'NKJV' });
     expect(M.editionAsked("john 3:16 young's literal", ED)).toEqual({ id: 'ylt', name: 'YLT' });
     for (const q of ['juan 3:16 rvr1960', 'juan 3:16 reina valera']) expect(M.editionAsked(q, ED), q).toEqual({ id: 'rvr', name: 'RVR1960' });
     expect(M.editionAsked('john 3 16 niv', ED)).toEqual({ name: 'NIV' });
-    for (const q of ['john 3:16', '1 john 3', 'john 3:16 for god so loved', 'kjv', 'psalm 23 orig', '']) expect(M.editionAsked(q, ED), q).toBeNull();
+    expect(M.editionAsked('john 3:16 hnv', ED.filter((o) => o.id !== 'hnv')), 'one taken out of the app').toEqual({ name: 'HNV' });
+    for (const q of ['john 3:16 greek', '1 john 3 16 in greek', 'genesis 1:1-3 in the Hebrew']) expect(M.editionAsked(q, ED), q).toEqual({ id: 'orig', name: 'HEB/GK' });
+    for (const q of ['john 3:16', '1 john 3', 'john 3:16 for god so loved', 'kjv', 'psalm 23 orig', 'acts 16 greek', '']) expect(M.editionAsked(q, ED), q).toBeNull();
   });
 
   it('shortPlace: a collection by its short name beside a suggestion', () => {
