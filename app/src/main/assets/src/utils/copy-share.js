@@ -44,27 +44,30 @@
 /** @typedef {'copied' | 'failed'} CopyOutcome */
 /** @typedef {'shared' | 'cancelled' | 'copied-instead' | 'failed'} ShareOutcome */
 
-/**
- * Put `text` on the clipboard with the async Clipboard API.
- * @param {string} text
- * @returns {Promise<CopyOutcome>}
- */
-export function copyText(text) {
-  try {
-    const cb = typeof navigator !== 'undefined' ? navigator.clipboard : undefined;
-    if (!cb || typeof cb.writeText !== 'function') return Promise.resolve('failed');
-    return Promise.resolve(cb.writeText(text)).then(
-      () => /** @type {CopyOutcome} */ ('copied'),
-      () => /** @type {CopyOutcome} */ ('failed'),
-    );
-  } catch (_e) {
-    // A getter or writeText itself can throw synchronously in exotic hosts.
-    return Promise.resolve('failed');
-  }
-}
-
 /** How long the async Clipboard API gets to answer before the copy counts as failed. */
 export const COPY_WAIT_MS = 2000;
+
+/**
+ * Put `text` on the clipboard with the async Clipboard API. A browser that never answers (some inside other apps) has
+ * failed after `waitMs`, so every Copy says how it went.
+ * @param {string} text
+ * @param {number} [waitMs]
+ * @returns {Promise<CopyOutcome>}
+ */
+export function copyText(text, waitMs = COPY_WAIT_MS) {
+  return new Promise((resolve) => {
+    /** @type {any} */ let timer = null;
+    const say = (/** @type {CopyOutcome} */ outcome) => { clearTimeout(timer); resolve(outcome); };
+    try {
+      const cb = typeof navigator !== 'undefined' ? navigator.clipboard : undefined;
+      if (!cb || typeof cb.writeText !== 'function') { say('failed'); return; }
+      timer = setTimeout(() => say('failed'), waitMs);
+      Promise.resolve(cb.writeText(text)).then(() => say('copied'), () => say('failed'));
+    } catch (_e) {
+      say('failed');   // a getter or writeText itself can throw at once in exotic hosts
+    }
+  });
+}
 
 /**
  * Put `text` on the clipboard from inside the reader's tap, with the passage
@@ -105,10 +108,7 @@ export function copyNow(text, waitMs = COPY_WAIT_MS) {
   } catch (_e) {
     // execCommand throws in some hosts; the async API below still gets its try.
   }
-  return new Promise((resolve) => {
-    const timer = setTimeout(() => resolve(/** @type {CopyOutcome} */ ('failed')), waitMs);
-    copyText(text).then((r) => { clearTimeout(timer); resolve(r); });
-  });
+  return copyText(text, waitMs);
 }
 
 /**

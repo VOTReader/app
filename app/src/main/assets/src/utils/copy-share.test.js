@@ -42,6 +42,19 @@ describe('copyText', () => {
     expect(writeText).toHaveBeenCalledWith('Grace');
   });
 
+  it("a browser that never answers has failed after the wait: \u22ef's Copy, Home's link and an answer's card say so too", async () => {
+    vi.useFakeTimers();
+    try {
+      setClipboard({ writeText: () => new Promise(() => {}) });
+      const said = vi.fn();
+      copyText('x').then(said);
+      await vi.advanceTimersByTimeAsync(COPY_WAIT_MS - 1);
+      expect(said).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(1);
+      expect(said).toHaveBeenCalledWith('failed');
+    } finally { vi.useRealTimers(); }
+  });
+
   it("resolves 'failed' (never rejects) when the browser refuses", async () => {
     setClipboard({ writeText: rejectWith('NotAllowedError') });
     await expect(copyText('Grace')).resolves.toBe('failed');
