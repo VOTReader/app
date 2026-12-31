@@ -19,7 +19,7 @@ import { resolve, dirname } from 'node:path';
 import { decodeGraph } from './decode.js';
 import { nearbyThreads, threadsTouching, threadsKept, chapterRange } from './pick.js';
 import { windowCorpus, endpointFor, letterKeyOf } from './vot-citations.js';
-import { rowOf } from './ref-parse.js';
+import { rowOf, placeOfRef } from './ref-parse.js';
 import * as pm from './panel-model.js';
 import * as ds from './describe.js';
 import { verseToX, fitPPV, maxZoomFor, END_GUTTER } from './geometry.js';
@@ -324,6 +324,16 @@ describe('shared pieces', () => {
   it('passage labels take an ASCII hyphen', () => {
     expect(pm.passageLabel(g, JOHN_3_16, JOHN_3_16 + 2)).toBe('John 3:16-18');
     expect(pm.passageLabel(g, JOHN_3_16)).toBe('John 3:16');
+  });
+
+  // Go to said "Matthew 5-7" and the card it opened "Matthew 5:1-7:29"
+  it('whole chapters are named by their numbers, as the go-to names them', () => {
+    for (const [title, chapter, chapterEnd, name] of /** @type {[string, number, number, string][]} */ ([['Matthew', 5, 7, 'Matthew 5-7'], ['Psalms', 120, 134, 'Psalms 120-134']])) {
+      const at = placeOfRef(g, { kind: 'ref-bible', bookId: g.books.find((/** @type {any} */ b) => b.title === title).id, chapter, chapterEnd });
+      expect(at.label).toBe(name);
+      expect(pm.passageLabel(g, at.lo, at.hi)).toBe(at.label);
+      expect(pm.passageLabel(g, at.lo, at.hi - 1), 'all but a verse').toMatch(/:1-\d+:\d+$/);
+    }
   });
 
   it('the panel credits the cross-reference data (CC-BY)', () => {

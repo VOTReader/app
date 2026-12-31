@@ -241,7 +241,7 @@ export function describeFound(found, { g, personal, density }) {
     // a range (the go-to's "John 3:16-18"): its threads are the range's, and it is named whole
     const end = found.verseEnd > found.verse && found.verseEnd < g.total ? found.verseEnd : found.verse;
     const out = /** @type {any} */ ({ kind: 'verse', ref: r, verse: found.verse, ...connectionsAt(g, found.verse, end, density) });
-    if (end > found.verse) { out.verseEnd = end; out.label = rangeLabel(r, refOfVerse(g, end)); }
+    if (end > found.verse) { out.verseEnd = end; out.label = rangeLabel(r, refOfVerse(g, end), g); }
     return out;
   }
   const [lo, hi] = chapterRange(g, found.chapterIndex);

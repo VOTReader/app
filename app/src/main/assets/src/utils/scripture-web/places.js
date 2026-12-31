@@ -31,11 +31,13 @@ export function verseEndpoint(ref, more) {
  * passageLabel names a letter's passages the same way).
  * @param {any} a  the first verse's ref (pick.js refOfVerse)
  * @param {any} b  the last verse's ref
+ * @param {any} [g]  the web: with it whole chapters are named by their numbers, as the go-to names them ("Matthew 5-7")
  * @returns {string}
  */
-export function rangeLabel(a, b) {
+export function rangeLabel(a, b, g) {
   if (!b || (b.bookId === a.bookId && b.chapter === a.chapter && b.verse === a.verse)) return a.label;
   if (b.bookId !== a.bookId) return a.label + '-' + b.label;
+  if (g && b.chapter > a.chapter && a.verse === 1 && b.verse === g.chapters[b.chapterIndex][3]) return chapterName(g.books[g.chapters[a.chapterIndex][0]].title, a.chapter + '-' + b.chapter);
   return a.label + '-' + (b.chapter === a.chapter ? String(b.verse) : b.chapter + ':' + b.verse);
 }
 
