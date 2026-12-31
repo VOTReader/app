@@ -40,6 +40,7 @@
 import { bibleHlKey, entryHlBase } from './hl-keys.js';
 import { chapterName } from './chapter-name.js';
 import { inReadersBible } from '../data/translations.js';
+import { resolveVerseText } from '../data/scripture-resolution.js';
 import { pageIn } from './collection-pages.js';
 import { excerptBlocks } from './excerpt-pieces.js';
 
@@ -505,7 +506,10 @@ export function buildSourceEndpoint(sourceKey, sourceLabel, sourceStart, sourceE
   const parts = sourceKey.split(':');
   const excerpt = sourceStart != null ? { start: sourceStart, end: sourceEnd, text: sourceText } : {};
   if (parts[0] === 'bible') {
-    return { type: 'bible', key: sourceKey, bookId: parts[1], chapter: parseInt(parts[2], 10), verse: parseInt(parts[3], 10), ...verseEndIn(parts[3]), label: sourceLabel || sourceKey, ...excerpt };
+    const at = { type: 'bible', key: sourceKey, bookId: parts[1], chapter: parseInt(parts[2], 10), verse: parseInt(parts[3], 10), ...verseEndIn(parts[3]), label: sourceLabel || sourceKey };
+    // All its verses say in the Bible he reads: whole verses, not words chosen in them, so it follows him into another Bible (link-end.js).
+    const bare = (/** @type {any} */ s) => String(s || '').replace(/\s+/g, '');
+    return bare(sourceText) && bare(sourceText) === bare(resolveVerseText(at, inReadersBible(parts[1], parts[2]))) ? { ...at, text: sourceText } : { ...at, ...excerpt };
   }
   if (parts[0] === 'study') {
     // Matthew Study Bible verse. parts[1] is "matthew-N", parts[2] is verse
