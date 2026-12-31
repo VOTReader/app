@@ -47175,7 +47175,7 @@ var BIBLE_STUDIES = [
               },
               {
                 "t": "bold-italic",
-                "v": "16,348"
+                "v": "16,384"
               }
             ]
           },
@@ -47318,7 +47318,7 @@ var BIBLE_STUDIES = [
               },
               {
                 "t": "bold-italic",
-                "v": "33,544,432"
+                "v": "33,554,432"
               }
             ]
           },
@@ -50274,7 +50274,7 @@ var BIBLE_STUDIES = [
               },
               {
                 "t": "text",
-                "v": ", for reproof, for correction, for instruction in righteousness, that the man of God may be complete, thoroughly equipped for every good work.” – {{ref:2 Timothy 3:16}}"
+                "v": ", for reproof, for correction, for instruction in righteousness, that the man of God may be complete, thoroughly equipped for every good work.” – {{ref:2 Timothy 3:16-17}}"
               }
             ]
           },
@@ -51735,7 +51735,7 @@ var BIBLE_STUDIES = [
               },
               {
                 "t": "text",
-                "v": "” – {{ref:1 Corinthians 15:21-23}}"
+                "v": "” – {{ref:1 Corinthians 15:20-23}}"
               }
             ]
           },
@@ -52028,10 +52028,6 @@ var BIBLE_STUDIES = [
                 "u": true
               },
               {
-                "t": "italic",
-                "v": ";"
-              },
-              {
                 "t": "bold-italic",
                 "v": "for all their thoughts have perished",
                 "u": true
@@ -52161,7 +52157,7 @@ var BIBLE_STUDIES = [
           },
           "2": {
             "type": "scripture",
-            "ref": "Ezekiel 18:4, Ezekiel 18:20"
+            "ref": "Romans 6:23, Ezekiel 18:4, Ezekiel 18:20"
           },
           "3": {
             "type": "scripture",
@@ -52654,10 +52650,6 @@ var BIBLE_STUDIES = [
               {
                 "t": "text",
                 "v": "This teaching is FALSE; myth, borrowed from the deceiver, who upon all pagan religion was built. Sons of men, know you not what the Scriptures say,"
-              },
-              {
-                "t": "italic",
-                "v": "that"
               },
               {
                 "t": "bold-italic",
@@ -54801,7 +54793,7 @@ var BIBLE_STUDIES = [
             "segments": [
               {
                 "t": "italic",
-                "v": "*Is the examples EXAMPLE, one of ongoing torment? Or is the EXAMPLE, one of utter annihilation?"
+                "v": "*Is the example's EXAMPLE, one of ongoing torment? Or is the EXAMPLE, one of utter annihilation?"
               }
             ]
           },
@@ -57209,7 +57201,7 @@ var BIBLE_STUDIES = [
             "segments": [
               {
                 "t": "text",
-                "v": "“He condemned sin in the flesh, in order that"
+                "v": "“...He condemned sin in the flesh, in order that"
               },
               {
                 "t": "bold-italic",
@@ -57218,7 +57210,7 @@ var BIBLE_STUDIES = [
               },
               {
                 "t": "text",
-                "v": ", who do not live according to the flesh but according to the Spirit.” – {{ref:Romans 8:4}}"
+                "v": ", who do not live according to the flesh but according to the Spirit.” – {{ref:Romans 8:3-4}}"
               }
             ]
           },
@@ -58293,7 +58285,7 @@ var BIBLE_STUDIES = [
               },
               {
                 "t": "text",
-                "v": "from polluting it, and taketh hold of My covenant; Even them will I bring to My holy mountain, and make them joyful in My house of prayer.” – {{ref:Isaiah 56:2-6}}"
+                "v": "from polluting it, and taketh hold of My covenant; Even them will I bring to My holy mountain, and make them joyful in My house of prayer.” – {{ref:Isaiah 56:2-7}}"
               }
             ]
           },
@@ -64306,7 +64298,7 @@ var BIBLE_STUDIES = [
               },
               {
                 "t": "text",
-                "v": ".’ “ "
+                "v": ".’ "
               },
               {
                 "t": "italic",
@@ -64464,7 +64456,7 @@ var BIBLE_STUDIES = [
               },
               {
                 "t": "text",
-                "v": "Deal bountifully with Your servant, that I may live and keep Your Word. Open my eyes, that I may see wondrous things from Your law. I am a stranger in the earth; do not hide Your commandments from me. My soul breaks with longing for Your judgments at all times. You rebuke the proud--the cursed, who stray from Your commandments. Remove from me reproach and contempt, for I have kept Your testimonies. Princes also sit and speak against me, but Your servant meditates on Your statutes. Your testimonies also are my delight and my counselors.\n"
+                "v": "Deal bountifully with Your servant, that I may live and keep Your Word. Open my eyes, that I may see wondrous things from Your law. I am a stranger in the earth; do not hide Your commandments from me. My soul breaks with longing for Your judgments at all times. You rebuke the proud—the cursed, who stray from Your commandments. Remove from me reproach and contempt, for I have kept Your testimonies. Princes also sit and speak against me, but Your servant meditates on Your statutes. Your testimonies also are my delight and my counselors.\n"
               },
               {
                 "t": "stanza-break"
