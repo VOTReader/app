@@ -121,6 +121,19 @@ describe('tabContentKey', () => {
         expect(tabContentKey({ screen: 'reading-plans' })).toBe(at());
       } finally { g.ReadingPlanStore = was; }
     });
+    it('Reading plans: a tab on one plan\'s page is called by that plan, and feedback never says its name', () => {
+      const g = /** @type {any} */ (globalThis), was = g.ReadingPlanStore;
+      const runs = /** @type {Record<string, any>} */ ({ r1: { id: 'r1', name: 'Psalms' }, r2: { id: 'r2', name: 'For my mother' } });
+      g.ReadingPlanStore = { get: (/** @type {string} */ id) => runs[id] || null, all: () => Object.values(runs) };
+      const tab = (/** @type {any[]} */ ...stack) => ({ screen: 'reading-plans', plansAt: { stack: [{ v: 'home' }, ...stack] } });
+      try {
+        expect(tabLabel(tab({ v: 'plan', id: 'r1' }))).toEqual({ title: 'Psalms', subtitle: 'Reading plan' });
+        expect(tabLabel(tab({ v: 'plan', id: 'r2' }, { v: 'change', id: 'r2' })).title).toBe('For my mother');
+        expect(tabLabel({ ...tab({ v: 'plan', id: 'r1' }), customTitle: 'Mornings' }).title).toBe('Mornings');
+        for (const t of [tab(), tab({ v: 'plan', id: 'gone' }), tab({ v: 'add', id: 'new' })]) expect(tabLabel(t).title).toBe('Reading plans');
+        expect(describeTab(tab({ v: 'plan', id: 'r2' })).title).toBe('Reading plans');
+      } finally { g.ReadingPlanStore = was; }
+    });
     it('of two tabs on one screen that were showing different things, neither is the other\'s duplicate; their pictures stay', () => {
       const at = (/** @type {any} */ view, /** @type {any} */ over = {}) => tabContentKey({ screen: 'notes-index', views: { 'notes-index': view, history: { query: 'x' } }, ...over }, true);
       const plain = { drilledNbId: null, searchQuery: '', shelf: '' };
