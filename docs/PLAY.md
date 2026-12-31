@@ -10,8 +10,8 @@ This page is the handover: what is built, how to build it, and what is left that
 | Store build | `store` build type in `app/build.gradle.kts`: release's R8 + resource shrink, signed with the upload key. |
 | App id | `com.votreader.app` (permanent once uploaded). The daily stays `com.votreader.sacredui` on the debug key, so the two install side by side. |
 | Version code | The UTC build hour, `yyMMddHH` (e.g. `26100512`), so every upload is higher. Pin one with `-Pvot.versionCode=<n>`. versionName is the web build's `CACHE_VERSION`. |
-| Upload key | `D:\VOTReader-keys\votreader-upload.jks` (PKCS12, alias `upload`, RSA 4096, valid to 2054). Copy: `%USERPROFILE%\OneDrive\Backups\VOTReader\votreader-upload.jks`. SHA-256 `E3:F7:43:E7:51:5E:17:C7:59:90:24:38:B5:5E:ED:9C:A5:1D:9F:C3:72:C5:4C:FF:46:44:96:F7:F1:F6:1C:5C`. |
-| Key password | Stored in the DPAPI secret store `D:\AgentBackbone\secrets\secrets.xml` as `VOT_UPLOAD_PASSWORD`. Only Corbin's Windows account on this laptop can decrypt it. Not in git, not in any doc. |
+| Upload key | RSA 4096, valid to 2054, kept outside git with a second copy; the vault (Machine/Backups) names the places. SHA-256 `E3:F7:43:E7:51:5E:17:C7:59:90:24:38:B5:5E:ED:9C:A5:1D:9F:C3:72:C5:4C:FF:46:44:96:F7:F1:F6:1C:5C`. |
+| Key password | In this machine's encrypted store, which only Corbin's Windows account opens. Not in git, not in any doc. |
 | Privacy policy | https://votreader.github.io/app/privacy.html (`app/src/main/assets/privacy.html`, pp1). |
 | Icon | The slender flame (Corbin 2026-10-14). Both builds use `app/src/main/res/`: an adaptive icon with a background, a transparent vector foreground inside the 66 dp safe zone, and a one-colour monochrome layer (Android 13+ themed icons). The store build has no icon of its own. |
 | Already compliant | targetSdk/compileSdk 36 (Play's API 36 rule from 2026-08-31), edge-to-edge, predictive back, POST_NOTIFICATIONS asked in context, both media services typed `mediaPlayback`, no native libraries (16 KB pages fine), cleartext off, backup on (one snapshot through Google's backup; see CLAUDE.md "Android Google backup is on"). |
@@ -55,7 +55,7 @@ The phone app sends nothing since bc1 (992bf257): the Cloudflare visit count loa
 1. **Developer account.** Create it at https://play.google.com/console (one-time US$25). Personal or organization? A personal account made after 2023-11-13 must run a closed test with **12 testers opted in for 14 days in a row** before production. An organization account (needs a D-U-N-S number) skips that.
 2. **12 testers** (personal account only): their Gmail addresses for the closed-test list.
 3. **Upload the first bundle** to Internal testing, enroll in **Play App Signing** with a Google-generated app key (the default). Then a lost upload key is reset by Google support, not fatal.
-4. **Save the key password in Bitwarden too.** The DPAPI copy dies with this laptop's Windows profile. An agent can copy it in with `D:\AgentBackbone\secrets\Invoke-WithSecret.ps1` once the vault is unlocked (`Unlock-Bitwarden.ps1` asks for the master password).
+4. **Save the key password in Bitwarden too.** This machine's copy dies with its Windows profile. An agent can put it in once the vault is unlocked.
 5. **Icon.** Done 2026-10-14: the slender flame is in both builds (see Icon above). The 512 px store icon comes from the same art when the listing is made (`assets/icons/icon-512.png` is the website's, a circle on transparent).
 6. **Listing text.** Name `VOTReader`. Short description draft (68 of 80): "Read and listen to Scripture and The Volumes of Truth, fully offline." Full description (up to 4000), category Books & Reference, and a **public contact email** (required).
 7. **Screenshots and feature graphic.** 4 to 8 phone shots (1080x1920 or larger, 9:16) and a 1024x500 feature graphic; tablet shots only for a large-screen listing. The design lane makes these after the redesign pick.
