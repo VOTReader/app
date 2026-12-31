@@ -418,6 +418,7 @@ describe('verse mode: John 3:16', () => {
     expect(panel.querySelector('.sw-sec-cited .sw-sec-toggle').getAttribute('aria-label')).toBe('Cited in the Volumes · 5');
     expect(panel.querySelector('.sw-cite'), 'closed').toBeNull();
     expect(panel.querySelector('.sw-vlist-title').textContent).toBe('Connected verses · 48');
+    expect([...panel.querySelectorAll('.sw-vlist-title .sw-dot-item')].map((el) => el.lastChild.textContent), 'it breaks between the two alone').toEqual(['Connected verses', '48']);
     const rows = pm.threadsFrom(g, JOHN_3_16, JOHN_3_16, 'famous').rows;
     expect(heads(panel).map((h) => h.querySelector('.sw-vr-ref').textContent)).toEqual(rows.map((r) => r.other.label));
     expect(rows.map((r) => r.votes)).toEqual(rows.map((r) => r.votes).sort((a, b) => b - a));

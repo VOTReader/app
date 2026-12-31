@@ -6982,12 +6982,12 @@
     }
     .sw-panel-title { margin: 4px 0 0; font-size: calc(var(--fsc-30) * var(--sw-ts)); font-weight: 500; line-height: 1.15; color: var(--sw-title); }
     .sw-sheet-meta, .sw-panel-meta { margin-top: 4px; font-size: calc(var(--fsc-16) * var(--sw-ts)); line-height: 1.3; color: var(--sw-text-meta); }
-    /* A LINE OF ITEMS (web-panel.jsx metaItems; w4): it breaks only between items, and no "·" is
+    /* A LINE OF ITEMS (verse-rows.jsx metaItems; w4): it breaks only between items, and no "·" is
        left at a line's end or start. Each item after the first carries its dot in a 1.1em head the
        row is pulled left by, and the line clips that strip, so a dot that would start a line is
        clipped and every dot on screen has words on both sides. An item longer than a whole line (a sentence,
        large text) wraps inside itself. */
-    .sw-panel-meta, .sw-cite-source, .sw-sec-title { overflow: hidden; }
+    .sw-panel-meta, .sw-cite-source, .sw-sec-title, .sw-vlist-title { overflow: hidden; }
     .sw-dots { display: flex; flex-wrap: wrap; margin-left: -1.1em; }
     .sw-dot-item { position: relative; flex: 0 1 auto; min-width: 0; padding-left: 1.1em; }
     .sw-dot-sep { position: absolute; left: 0; top: 0; width: 1.1em; text-align: center; }

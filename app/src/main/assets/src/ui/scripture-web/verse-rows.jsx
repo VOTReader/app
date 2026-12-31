@@ -52,6 +52,30 @@ export const langOf = (lang, text) => (text && !text.startsWith('(NKJV)') ? lang
 /** @param {string | undefined} text */
 export const useLangOf = (text) => langOf(React.useContext(BibleLang), text);
 
+/**
+ * A line of items joined by " · " that breaks only between its items and leaves no "·" hanging
+ * (w3 review round 2; w4). The phone verse panel read "48 connections · cited in the Volumes 5 /
+ * times"; keeping each item whole (84da5587c) then read "48 connections ·" / "cited in the Volumes
+ * 5 times". So each item after the first carries its separator at its own head, in a padding the
+ * row is pulled left by, and the line clips that strip (app.css, .sw-dots): whichever item starts
+ * a line, its dot is in the clipped strip, and every dot left on screen has words on both sides.
+ * The text reads as before (" · " between the items). An item longer than the line (a sentence, or
+ * large text) wraps inside itself.
+ * @param {any} meta  a string, or anything else to render as it is
+ */
+export function metaItems(meta) {
+  if (typeof meta !== 'string' || meta.indexOf(' · ') < 0) return meta;
+  return (
+    <span className="sw-dots">
+      {meta.split(' · ').map((item, i) => (
+        <span key={i} className="sw-dot-item">
+          {i ? <span className="sw-dot-sep"> · </span> : null}{item}
+        </span>
+      ))}
+    </span>
+  );
+}
+
 /** The mark of a row that opens in place: down, and up when it is open. */
 export function RowChevron({ open }) {
   return <Glyph className={'sw-vr-chev' + (open ? ' is-open' : '')} d="M6 9l6 6 6-6" />;
@@ -176,7 +200,7 @@ export function VerseList({ g, rows, translation, openRow, onRow, onGo, onOpen, 
   return (
     <section className="sw-sec sw-vlist">
       <div className="sw-vlist-head">
-        <h3 className="sw-vlist-title">{connectedWords(rows.length, of)}</h3>
+        <h3 className="sw-vlist-title">{metaItems(connectedWords(rows.length, of))}</h3>
         {rows.length >= ORDER_FROM ? (
           <button type="button" className="sw-vlist-order" onClick={() => setInOrder(!inOrder)}
             aria-label={(inOrder ? 'Bible order' : 'Strongest first') + ', change the order'}>
