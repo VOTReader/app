@@ -108,10 +108,8 @@ function takeUpdateReload() {
 export const UPDATED_TOAST_ID = 'vot-toast-updated';
 export const UPDATED_TOAST_TEXT = 'Updated · See what’s new';
 export const UPDATED_TOAST_LISTEN_TEXT = 'Updated · Tap to continue listening';
-const UPDATED_TOAST_MS = 6000;
-/** The tap-toast stays longer: it carries an action, and the bar's Play button
- *  remains after it goes. */
-const UPDATED_TOAST_LISTEN_MS = 8000;
+/** As long as every message with something to tap: time to hear it read out and to find it. */
+const UPDATED_TOAST_MS = 8000;
 
 /** @type {(() => void) | null} the resume the player asked us to carry */
 let pendingResume = null;
@@ -121,7 +119,7 @@ let announced = false;
 let listenShown = false;
 
 /** @param {() => void} onTap */
-function showListeningToast(onTap) { showActionToast(UPDATED_TOAST_LISTEN_TEXT, UPDATED_TOAST_LISTEN_MS, onTap); }
+function showListeningToast(onTap) { showActionToast(UPDATED_TOAST_LISTEN_TEXT, UPDATED_TOAST_MS, onTap); }
 
 /** The update toast as a button: one tap runs onTap and the toast goes.
  * @param {string} text @param {number} durationMs @param {() => void} onTap */
