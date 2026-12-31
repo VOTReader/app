@@ -745,7 +745,9 @@ export function useScrollMemory({
       || key === 'journal-home' && String(prevKey).lastIndexOf('journal-editor', 0) === 0
       // Settings and About, when it is no way back: the tab keeps no record of them then (utils/tab-view.js, viewsOver).
       || (key === 'settings' || key === 'about') && prevKey !== key && !(activeTab && activeTab.views && activeTab.views[key]));
-    const anew = songsPush || listAnew || homeAnew;
+    // Found by its title, a page opens at its title. Put where he had left it, it then ran up to it through the whole text.
+    const titleAnew = toLine && surpriseAnchor.top && surpriseAnchor.letterId === (screen === 'bible-study-chapter' ? studyChapterId : letterId);
+    const anew = songsPush || listAnew || homeAnew || titleAnew;
     // Edit and Done turn one journal entry between reading and writing: the same page (journal-styles.js), so it stays
     // where it stands. Not a new entry's Done, which goes to the list.
     const sameEntry = went && !!journalEntryId
