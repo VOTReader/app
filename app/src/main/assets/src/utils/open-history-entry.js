@@ -13,7 +13,7 @@ import { navOriginLabel } from './tabs.js';
 
 /**
  * What App() hands its routes, as far as a row needs it.
- * @typedef {Pick<import('../ui/screen-routes.jsx').ScreenRouteDeps, 'screen' | 'navigateToLink' | 'setSurpriseAnchor' | 'setGenreId'
+ * @typedef {Pick<import('../ui/screen-routes.jsx').ScreenRouteDeps, 'screen' | 'bookId' | 'letterId' | 'studyId' | 'navigateToLink' | 'setSurpriseAnchor' | 'setGenreId'
  *   | 'setActiveReadKey' | 'setLastReadForVol' | 'setLastReadChapters' | 'getStudyById' | 'studyReadKey'>} RowDeps
  */
 
@@ -23,7 +23,7 @@ import { navOriginLabel } from './tabs.js';
  * @param {boolean} [afterLoad]  the letters were loaded for it
  */
 export function openHistoryEntry(deps, entry, afterLoad = false) {
-  const { screen, navigateToLink, setSurpriseAnchor, setGenreId, setActiveReadKey, setLastReadForVol, setLastReadChapters, getStudyById, studyReadKey } = deps;
+  const { screen, bookId, letterId, studyId, navigateToLink, setSurpriseAnchor, setGenreId, setActiveReadKey, setLastReadForVol, setLastReadChapters, getStudyById, studyReadKey } = deps;
   /** @param {any} endpoint @param {string} readKey @param {() => void} keep */
   const open = (endpoint, readKey, keep) => {
     // Neither a group of the Bible's books visited before (Wave 0) nor an old search's find (search200 U08.2) is his way here.
@@ -32,7 +32,7 @@ export function openHistoryEntry(deps, entry, afterLoad = false) {
     setSurpriseAnchor(null);
     // The way back: that page, by its own name; silent, no pill says it (agent design: he knows where he came from). He comes
     // back to a page he was in, exactly where he left it; the page after one he has finished (next) he opens to read.
-    navigateToLink(endpoint, { sourceLetterTitle: navOriginLabel({ screen }), silent: true, ...(entry.next ? null : { resume: true }) });
+    navigateToLink(endpoint, { sourceLetterTitle: navOriginLabel({ screen, bookId, letterId, studyId }), silent: true, ...(entry.next ? null : { resume: true }) });
   };
   if (entry.type === 'study-chapter') {
     // The lazy studies may not be in: the page opens at once, and its route loads them.
