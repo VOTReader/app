@@ -699,6 +699,12 @@ export function createAutoScroll(io) {
       clearTimers();
       pause('user', true);
     },
+    /** Escape ends a run, also one that only waits. @returns {boolean} whether there was one: if not, the key is somebody else's */
+    escape() {
+      const on = owed() || state === 'enddwell' || state === 'advancing' || (state === 'running' && !(pendingState && pendingState.reason === 'user'));
+      if (on) this.stop();
+      return on;
+    },
     /**
      * A finger landed on the reader. Yield instantly — latency here is felt
      * directly — and remember that a soft resume is owed.
@@ -892,6 +898,13 @@ export function useAutoScroll(scrollRef, viewRef, opts) {
     // A key that scrolls, pressed with the focus on the pill, is heard by the focus it hands the page (use-desktop-keyboard.js).
     // A mouse hands it that too as it is pressed, and is down by then.
     hear(el, 'focusin', (e) => { if (e.target === scrollRef.current) hand(e); });
+
+    // On its way down, before Escape means Back (use-android-back.js). What lies open, or full screen, closes first.
+    const onEscape = (/** @type {KeyboardEvent} */ e) => {
+      if (e.key === 'Escape' && !e.isComposing && !document.fullscreenElement && !anyOpen() && ctrl.escape()) e.preventDefault();
+    };
+    document.addEventListener('keydown', onEscape, true);
+    offs.push(() => document.removeEventListener('keydown', onEscape, true));
 
     hear(document, 'pointerdown click keydown', () => { sharing = false; });   // a press the page hears: nothing lies over it any more
     hear(document, 'selectionchange', () => ctrl.look());
