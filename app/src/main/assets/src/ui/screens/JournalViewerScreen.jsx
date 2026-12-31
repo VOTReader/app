@@ -607,7 +607,7 @@ export function JournalAudioBlock(props) {
           <>
             <div className="jrn-aud-body">
               <div className="jrn-aud-meta">
-                <span>{caption || 'Voice note'}</span>
+                <span className={caption ? 'jrn-aud-caption' : undefined}>{caption || 'Voice note'}</span>
               </div>
               <div className="jrn-aud-missing">This recording is missing</div>
             </div>
@@ -663,7 +663,7 @@ export function JournalAudioBlock(props) {
               {bars}
             </div>
             <div className="jrn-aud-meta">
-              <span>{caption || 'Voice note'}</span>
+              <span className={caption ? 'jrn-aud-caption' : undefined}>{caption || 'Voice note'}</span>
               <span>{timeStr}</span>
             </div>
           </div>
