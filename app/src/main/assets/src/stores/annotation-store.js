@@ -31,6 +31,7 @@ import { findEntryContext } from '../data/scripture-resolution.js';
  *   text: string,
  *   whole?: number | string,
  *   bible?: string,
+ *   verse?: string,
  *   created: number,
  *   updated: number
  * }} Annotation
