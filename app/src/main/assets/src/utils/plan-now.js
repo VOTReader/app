@@ -175,6 +175,9 @@ function fits(run, date, words, now) {
   return days && leftWords(run, runStatus(run, now).day) / days <= 2 * words ? days : 0;
 }
 
+/** Whether what is left still comes to the plan's finish date by days not twice as long as they were. @param {PlanRun} run told @param {Date} now */
+export const comesTo = (run, now) => !!run.pace && !!run.pace.date && fits(run, run.pace.date, setWords(run), now) > 0;
+
 /**
  * The plan as it stands this morning: the rule at the top of this file, applied. The same run when nothing gives way.
  * The app saves the result (utils/plan-runs.js), so every reader of the run sees one plan. Running it twice a day
@@ -210,7 +213,7 @@ function steady(run, now) {
 function steadied(run, now) {
   const as = told(run, now), st = runStatus(as, now), by = (run.pace && run.pace.mode === 'by' && run.pace.date) || '';
   if (st.finished || st.notStarted) return run;
-  const next = by && st.projected > by && fits(as, by, setWords(as), now) ? layOut({ ...as, target: by }, now) : relay(as, now);
+  const next = by && st.projected > by && comesTo(as, now) ? layOut({ ...as, target: by }, now) : relay(as, now);
   return next === as || (by && next.target === by && runStatus(next, now).projected > by && st.projected <= runStatus(next, now).projected) ? run : { ...next, ticks: run.ticks };
 }
 

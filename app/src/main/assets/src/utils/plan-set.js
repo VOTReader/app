@@ -18,7 +18,7 @@ import {
   WORDS_PER_MIN, dayNum, dateOf, todayKey, isReadingDay, runStatus, planDays, remainingFrom, minutesFor, newRun, finishIfDone, pinRests, tickedOn,
   itemsWords, nthReadingDay, weekdayOf,
 } from '../data/plan-engine.js';
-import { layOut, packDays, frozen, wordsADay, byCount, dayCount, endOf } from '../data/plan-lay.js';
+import { layOut, packDays, freed, frozen, wordsADay, byCount, dayCount, endOf } from '../data/plan-lay.js';
 import { PLAN_KINDS, countChoice, runName, wholeCollections, collectionItems } from '../data/plan-catalog.js';
 import { pickItems, listOf, picksName, picksOfRun, picksWhole } from '../data/plan-builder.js';
 import { partsOf } from '../data/plan-shelves.js';
@@ -240,12 +240,16 @@ function laidBy(run, was, set, now) {
   if (out.tracks.every((t, i) => next.pos[i] >= t.items.length)) return finishIfDone(aside({ ...out, updated: now.getTime() }), run.start);
   const on = run.week ? run.week.filter((w) => w > 0) : [], usual = (run.laid && run.laid.per) || wordsADay(run, day) / (on.length ? sum(on) / on.length : 1);
   const paced = differs('pace'), date = firstDate(as, now, out.ticks), kept = paced || differs('week') ? null : daysKept(as, day, date, out.tracks, next.pos, usual, now);
+  // Its finish date is out of reach, and he has not set another: what it reads or when is another, not how much.
+  const past = !paced && freed(as, now) !== as ? as.pace : null;
+  if (past) out.pace = { mode: 'days' };
   /** @type {{ per: number, up?: boolean, aim?: number }} */ const o = kept || { per: set.pace.mode === 'minutes' && paced ? set.pace.n * WORDS_PER_MIN : usual, up: paced };
   out = layOut(out, now, { day: next.day, pos: next.pos, date, ...o });
   // The first day laid is one read before today: the next is the first, or the plan would be done a day sooner.
   const at = runStatus(out, now);
   if (at.day > next.day && !at.doneToday && !at.finished && !st.doneToday) out = layOut(out, now, { date, ...o, aim: o.aim && o.aim - o.per * (at.day - next.day) });
-  if (out.pace && out.pace.mode === 'by') out.pace = { mode: 'by', date: out.pace.date, words: Math.round((out.laid && out.laid.per) || 0) };
+  if (past) out.pace = past;
+  else if (out.pace && out.pace.mode === 'by') out.pace = { mode: 'by', date: out.pace.date, words: Math.round((out.laid && out.laid.per) || 0) };
   return pinRests(run, aside(aimed(out, st.behind, now)), now);
 }
 
