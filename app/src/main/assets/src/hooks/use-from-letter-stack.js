@@ -320,14 +320,14 @@ export function useFromLetterStack({
   const look = _liveTop && _liveTop.midway && !_liveTop.landed ? _liveTop : null;
   // A look that lasts is reading: after three minutes on it, the app on the screen, it is the page he is on, and
   // Continue goes on with it, not with the page he left (back on that page, with that one again).
-  const [readOn, setReadOn] = React.useState(/** @type {any} */ (null));
+  const [readOn, setReadOn] = React.useState(/** @type {any[]} */ ([]));   // one for each of the app's tabs that has such a page, and more
   React.useEffect(() => {
-    if (!look || look === readOn) return undefined;
+    if (!look || readOn.includes(look)) return undefined;
     let left = LOOK_MS / 5000;
-    const clock = setInterval(() => { if (document.visibilityState !== 'hidden' && --left <= 0) { clearInterval(clock); setReadOn(look); } }, 5000);
+    const clock = setInterval(() => { if (document.visibilityState !== 'hidden' && --left <= 0) { clearInterval(clock); setReadOn((was) => [...was, look]); } }, 5000);
     return () => clearInterval(clock);
   }, [look, readOn]);
-  const aside = look && look !== readOn;
+  const aside = look && !readOn.includes(look);
   // TABS3: the same two for ANOTHER place of this tab (a swipe neighbour, drawn as it will be): top is the entry as
   // the turn there would hand it on.
   /** @param {any} place @param {any} [top] @returns {{ backHint: any, backActive: boolean }} */
