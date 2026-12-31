@@ -103,7 +103,7 @@ export function createPageEngine(io) {
     if (touch) { if (findTouch(e.touches, touch.id)) return; drop(); }
     if (!e.touches || e.touches.length !== 1) return;
     const t = e.touches[0];
-    touch = { id: t.identifier, x: t.clientX, y: t.clientY, on: false, side: false, grab: 0, from: 0, still: false, seen: [], target: e.target };
+    touch = { id: t.identifier, t: e.timeStamp || 0, x: t.clientX, y: t.clientY, on: false, side: false, grab: 0, from: 0, still: false, seen: [], target: e.target };
     listen();
   }
   function drop() { const was = touch; touch = null; listen(); if (was && was.on) slide(rest); }
@@ -147,7 +147,7 @@ export function createPageEngine(io) {
     if (!was.on || held === null) return;
     const last = was.seen.length ? was.seen[was.seen.length - 1] : null;
     const v = fingerSpeed(was.seen, e ? e.timeStamp : undefined);
-    const by = was.still || !last || io.selecting() ? 0 : releaseTo({ drag: last.x - was.x, off: held - home(rest), v, width: io.width() });
+    const by = was.still || !last || io.selecting() ? 0 : releaseTo({ drag: last.x - was.x, off: held - home(rest), v, width: io.width(), ...(e && { ms: e.timeStamp - was.t, rest: e.timeStamp - last.t }) });
     carry = false;
     slide(by && io.mount(rest + by) ? rest + by : rest, { v });
   }
