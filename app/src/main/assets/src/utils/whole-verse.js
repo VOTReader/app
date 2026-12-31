@@ -19,7 +19,7 @@ import { verseWas } from './verse-was.js';
 
 /** Where a verse holds a neighbor's words in some Bibles: two change places, or about half of one stands under the next number.
  *  The Bibles of a row divide its verses alike; the others have the NKJV's words there, or nearly. Found by laying each chapter
- *  of ten Bibles beside the NKJV word by word, then read. 'genesis:8:15:16:17' is three verses. @type {[string, string][]} */
+ *  of ten Bibles beside the NKJV word by word (the Spanish one by the length of its verses), then read. 'genesis:8:15:16:17' is three verses. @type {[string, string][]} */
 const MOVED = [
   ['ylt lsv', 'genesis:8:15:16:17 judges:2:1:2 1chronicles:2:38 1chronicles:27:22 ezra:5:7 job:1:10:11 psalms:73:2:3:4 '
     + 'psalms:109:3 psalms:115:7:8 proverbs:23:4:5 songofsolomon:1:17 songofsolomon:2:1:2 songofsolomon:4:7 '
@@ -30,11 +30,12 @@ const MOVED = [
   ['ebr', 'leviticus:24:10 1kings:18:30:31 1kings:22:4:5 isaiah:14:19:20 luke:17:32:33 acts:24:17:18'],
   ['asv', '1john:5:7'],
   ['bsb', 'romans:9:12'],
-  ['net', 'luke:7:18'],
+  ['net rvr', 'luke:7:18'],
   ['asv web hnv', '1chronicles:27:31'],
   ['web hnv', 'matthew-plain:23:13:14'],
   ['bsb net', 'acts:3:19:20'],
-  ['bsb gnv', '1kings:18:33:34'],
+  ['bsb gnv rvr', '1kings:18:33:34'],
+  ['rvr', 'judges:11:39:40 1samuel:10:25:26 1samuel:15:24:25 1samuel:17:55:56 1kings:16:29:30 2kings:4:30:31 luke:23:50:51 acts:11:25:26'],
   ['bsb lsv', 'luke:6:18'],
   ['net gnv', 'revelation:2:27:28'],
   ['gnv ebr', '2corinthians:8:13:14'],
