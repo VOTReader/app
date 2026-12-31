@@ -6081,7 +6081,7 @@
     .nav-bookmark-btn {
       background: none; border: none; cursor: pointer;
       color: var(--gold-dim);
-      padding: 15px;   /* 18 px flag in a 48 x 48 box (L3, 2026-10-05; was 34 x 30 plus a 38 x 44 halo) */
+      padding: 12px; margin-block: -2px;   /* the bar's 24 px flag in a 48 x 48 box (L3, 2026-10-05) that leaves the row its 44 px: at 54 the bar stood 10 px over what begins at --dock-nav-bottom */
       -webkit-tap-highlight-color: transparent;
       transition: color 0.15s, transform 0.15s, opacity 0.16s;
       position: relative;
@@ -6094,7 +6094,7 @@
     .nav-bookmark-btn:active { color: var(--gold); transform: scale(1.08); }
     @media (hover: hover) { .nav-bookmark-btn:hover { color: var(--gold); transform: scale(1.08); } }
     .nav-bookmark-btn-active { color: var(--gold); }
-    .nav-bookmark-btn svg { width: 18px; height: 18px; display: block; }
+    .nav-bookmark-btn svg { display: block; }
     /* 12-22: a bookmark says its whole name and place at every size ('The Parable of The Great L…', 'Letters from Timothy · Le…'):
        a list of what a reader kept is read to find one of them. */
     .bkm-row .ui-row-title, .bkm-row .ui-row-meta { white-space: normal; overflow-wrap: break-word; }
@@ -8096,10 +8096,6 @@ body.light .ans-btn{color:var(--gold-bright)} /* --gold on the faint fill over -
 
 /* A9. Contents line chevron sits on the text, not the baseline */
 .ans-contents-line .ans-more{display:inline-flex;align-items:center;gap:2px}
-
-/* A10. Running head under the READING top bar: topic pages carry the kit bookmark button (a 48px box, app.css 7031),
-   so their bar is 71.4px, 4px below --dock-nav-bottom (67.4). Without the bookmark it is 67.4 again. */
-/* (the top sits in the running head's base rule) */
 
 /* A12. Link rows (Main Page :2, :78, :80): the paragraph's own link fills the whole row (one tap target)
    and wears the row's look, not the kit's inline-link look (app.css 4193) */
