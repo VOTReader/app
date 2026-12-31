@@ -583,4 +583,18 @@ describe('data-2: the pre-import copy (web)', () => {
     expect(list[0].name).toBe(snapshotName(t0 + 1000));
     expect(await sink.read(list[0].name)).toBe('{"seq":2,"second":2}');
   });
+
+  /* 12-31: two tabs that save as Chrome clears the site. The first one's copy had given way to the second one's, the name was free again,
+     and the first tab took what the other had saved under it for its own (data-safety.js _mine). */
+  it('a name is never given twice, though the copy that had it is gone', async () => {
+    const sink = snapshotSink();
+    vi.useFakeTimers({ toFake: ['Date'] });
+    const t0 = Date.UTC(2026, 10, 23, 10, 0, 0);
+    vi.setSystemTime(t0);
+    const names = [];
+    for (let i = 0; i < 5; i++) names.push(await sink.save('{"n":' + i + '}'));
+    expect(new Set(names).size).toBe(5);
+    vi.setSystemTime(t0 - 3600000);                              // a clock set back is believed
+    expect(await sink.save('{"n":6}')).toBe(snapshotName(t0 - 3600000));
+  });
 });

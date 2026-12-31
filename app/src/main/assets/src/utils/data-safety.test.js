@@ -1318,6 +1318,19 @@ describe('wipe-proof (2026-10-11: the owner phone lost its database again, and R
       expect(reload).toHaveBeenCalledTimes(1);
     });
 
+    it('and an entry deleted before the copies could be read stays deleted; so does one the copy says was', async () => {
+      const sink = memorySink(), entry = (/** @type {string} */ id) => ({ id, title: id, created: 1, updated: 1, blocks: [] });
+      CachedStore('vot-journal', { list: [] }, { idb: true })._resetForTests({ forceLoaded: true });
+      await snapshotYesterday(sink, { 'vot-journal': { list: ['one', 'two', 'three'].map(entry), gone: { four: Date.now() } } });
+      await wipe();
+      await seed({ 'vot-journal': { list: ['since', 'four'].map(entry), gone: { one: Date.now() } } });
+      await IDBAdapter.put('meta', 'new', 1);
+      expect(await DataSafety.run({ sink, reload: vi.fn() })).toBe('restored');
+      const j = await IDBAdapter.get('vot-journal', 'v');
+      expect(j.list.map((/** @type {any} */ e) => e.id).sort()).toEqual(['since', 'three', 'two']);
+      expect(Object.keys(j.gone).sort()).toEqual(['four', 'one']);
+    });
+
     /* 12-27: the records were compared as one text, "9,…" > "12,…". Who had put back his 9 beside the 3 he had made since was told again,
        at every start, that something was missing. */
     it('where the database is new, a library that has more than its copy is whole: 9 highlights put back beside 3 newer ones', async () => {

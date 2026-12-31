@@ -622,6 +622,13 @@ function _arm(sink, summary, savedJson) {
   };
 }
 
+/** Two libraries of one time as one: a journal entry that one of the two deleted does not come back by the other.
+ *  @param {string} n @param {any} a @param {any} b @param {any} [opts] */
+function _joined(n, a, b, opts) {
+  if (n !== 'vot-journal') return mergeForRestore(n, a, b, opts);
+  return { ...mergeForRestore(n, withoutDeleted(a, b), withoutDeleted(b, a)), gone: { ...obj(b).gone, ...obj(a).gone } };
+}
+
 /**
  * The library to snapshot on a leave. The phone app has one page, so its memory is
  * the library and is read at once (no wait on a save the kill may cut short). On the
@@ -644,8 +651,7 @@ async function _collectForLeave(sink) {
   const last = (await sink.list())[0];
   if (last && last.name !== _mine && last.at > performance.timeOrigin) _theirs = _parse(await sink.read(last.name)) || _theirs;
   for (const n in _theirs && _theirs.stores) {
-    const his = _theirs.stores[n], j = n === 'vot-journal';   // (an entry one of the two deleted does not come back by the other)
-    lib[n] = j ? { ...mergeForRestore(n, withoutDeleted(lib[n], his), withoutDeleted(his, lib[n])), gone: { ...obj(his).gone, ...obj(lib[n]).gone } } : mergeForRestore(n, lib[n], his);
+    lib[n] = _joined(n, lib[n], _theirs.stores[n]);
   }
   return lib;
 }
@@ -1027,7 +1033,7 @@ async function _restoreLocked(sink, missing, snap, opts) {
     _keepLostMedia(!!(opts && opts.pick));           // picked by hand: days after the loss, maybe
     for (const name of Object.keys(snap.stores)) {
       if (SKIP_STORES.has(name) || !known.has(name)) continue;
-      const merged = mergeForRestore(name, live[name], snap.stores[name], { wiped, before, media });
+      const merged = (opts && opts.auto ? _joined : mergeForRestore)(name, live[name], snap.stores[name], { wiped, before, media });
       if (merged !== live[name]) { await IDBAdapter.put(name, 'v', merged); wrote = true; written.push(name); _syncShim(name, merged); }
     }
     // data-rest-n1: Liked Songs come back too, merged (a vote is never taken away).
