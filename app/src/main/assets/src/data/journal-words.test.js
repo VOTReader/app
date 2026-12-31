@@ -33,6 +33,11 @@ describe('journal helpers say photo and voice note (intuit-fix #70)', () => {
     expect(JournalHelpers.attachmentSummary({ blocks: [voice] }).map((x) => x.label)).toEqual(['Voice note · 0:42']);
     expect(JournalHelpers.attachmentSummary({ blocks: [voice, voice] }).map((x) => x.label)).toEqual(['2 voice notes']);
   });
+  it('an answer is counted as one, not as a letter', () => {
+    const card = (volKey) => ({ type: 'letter-card', volKey, letterId: 'x' });
+    expect(JournalHelpers.attachmentSummary({ blocks: [card('answers')] }).map((x) => x.label)).toEqual(['1 answer']);
+    expect(JournalHelpers.attachmentSummary({ blocks: [card('answers'), card('two'), card('answers')] }).map((x) => x.label)).toEqual(['1 letter', '2 answers']);
+  });
   it('the block picker describes them the same way', () => {
     expect(JournalHelpers.describeBlock(img)).toBe('[Photo]');
     expect(JournalHelpers.describeBlock(voice)).toBe('[Voice note · 0:42]');
