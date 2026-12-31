@@ -75,6 +75,7 @@ const NAMED_WORDS = 4;
     "according to the Scriptures" and "trust in Your word". @type {Array<[RegExp, Side?, number?]>} */
 const ENDINGS = [
   [/\s+(?:(?:in|from|according\s+to)\s+(?:(?:the|holy)\s+)*bible|in\s+(?:(?:the|holy)\s+)*scriptures?)$/, 'scriptures'],
+  [new RegExp(`(?<!${SPEAKER})\\s+(?:and|vs|versus|&)\\s+(?:the\\s+)?(?:holy\\s+)?bible$`)],
   [new RegExp(`\\s+(?:in|from)\\s+${VOLUMES}$`), 'volumes'],
   [new RegExp(`\\s+(?:bible\\s+${VERSES}|scriptures|verses|bible)$`), 'scriptures', NAMED_WORDS],
   [/\s+(?:bible\s+)?(?:meaning|definition)$/],
@@ -127,6 +128,9 @@ const ASKER = /^(?:(?:i|we|you|he|she|it|they|one|someone|people|god|there|(?:a\
 const BEING = /^(?:be|get)\s+(?:an?\s+|the\s+)?|\s+(?:(?:a\s+)?sin|sinful|wrong|ok|okay|bad|evil|real|true|biblical|exist|allowed|go\s+to\s+heaven)$/g;
 const DEALING = /^(?:handle|(?:deal|cope)\s+with|get\s+(?:over|rid\s+of))\s+/;
 const DOING = /^(?:stop|quit|avoid|overcome|control|fight|use|do|play|celebrate|practice|eat|drink|smoke|take|wear|watch|go\s+to|believe\s+in)\s+(?:an?\s+|the\s+)?/;
+/** ...and a line that asks for help, no question: "struggling with depression", "overcoming porn", "gambling addiction"; not one of Him
+ *  ("struggled with God"), nor "addicted to the ministry" (1 Corinthians 16:15). */
+const HELP = new RegExp(String.raw`^(?:overcoming|quitting|(?:dealing|coping|struggling|living|help)\s+with|addict(?:ed|ion)\s+to(?!\s+the\s))\s+(?!${SPEAKER}\b|him\b)(?:an?\s+|the\s+|my\s+)?|\s+(?:addict(?:ion|s)?|recovery|problems?)(?:\s+help)?$`, 'g');
 /**
  * What a plain question may be about: the whole of it ("how do i get saved"), then what is left with its opening off
  * ("is it a sin to drink alcohol": drink alcohol; "how to deal with anger": anger; "how do i overcome fear": fear, not
@@ -137,8 +141,9 @@ const DOING = /^(?:stop|quit|avoid|overcome|control|fight|use|do|play|celebrate|
  */
 export function plainTopics(query) {
   const q = String(query || '').toLowerCase().replace(/[?!.]+\s*$/, '').replace(/\s+/g, ' ').trim();
-  const asked = q.replace(ASKING, '');
-  if (asked === q || TO_YOU.test(q)) return [];
+  const asked = q.replace(ASKING, ''), help = q.replace(HELP, '');
+  if (asked === q) return help === q ? [] : [{ topic: q, whole: true }, { topic: help, whole: false }];
+  if (TO_YOU.test(q)) return [];
   const about = asked.replace(ASKER, '').replace(DEALING, '').replace(BEING, '');
   return [q, about, about.replace(DOING, ''), asked]
     .map((topic, i) => ({ topic, whole: i !== 2 || topic === about }))

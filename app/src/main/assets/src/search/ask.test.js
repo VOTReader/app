@@ -71,6 +71,7 @@ describe('readAsk: the topic a question asks for', () => {
       expect(readAsk(q), q).toBeNull();
     }
     expect(side('tithing in the bible')).toBe('scriptures');
+    expect(['science and the bible', 'evolution vs the bible'].map((q) => readAsk(q))).toMatchObject([{ topic: 'science', side: null }, { topic: 'evolution', side: null }]);
   });
 });
 
@@ -93,6 +94,9 @@ describe('plainTopics: what a plain question may be about, the whole of it first
     expect(plainTopics('how do i overcome fear').filter((t) => !t.whole)).toEqual([{ topic: 'fear', whole: false }]);
     expect(plainTopics('how to deal with anger').every((t) => t.whole)).toBe(true);
   });
+  it.each([['struggling with depression', 'depression'], ['overcoming fear', 'fear'], ['dealing with my anger', 'anger'], ['addicted to porn', 'porn'], ['gambling addiction help', 'gambling'], ['Gambling problems?', 'gambling']])('a line that asks for help: %s', (q, topic) => {
+    expect(plainTopics(q)[1]).toEqual({ topic, whole: false });
+  });
   it('what is done with a thing is off it', () => { expect(['take the vaccine', 'play the lottery', 'do yoga', 'the vaccine'].map(undone)).toEqual(['vaccine', 'lottery', 'yoga', 'the vaccine']); });
-  it.each(['why are you so afraid', 'why are you weeping', 'do you love me', 'do not worry', 'will of god', 'forgiveness', 'the lord is my shepherd', 'how beautiful are the feet'])('no question: %s', (q) => { expect(plainTopics(q)).toEqual([]); });
+  it.each(['why are you so afraid', 'why are you weeping', 'do you love me', 'do not worry', 'will of god', 'forgiveness', 'the lord is my shepherd', 'how beautiful are the feet', 'struggled with god', 'struggling with god', 'living with christ', 'addicted to the ministry'])('no question: %s', (q) => { expect(plainTopics(q)).toEqual([]); });
 });
