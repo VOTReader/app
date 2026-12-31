@@ -118,6 +118,9 @@ export function placeTarget(el, saved) {
     const y = orTop(Math.round(line != null ? line : aTop + (other && saved.anchorH > 0 ? offsetNow(anchorOff, saved, height, page.scrollHeight - aTop - height, bandOf(page)) : anchorOff)));
     return { y, anchored: !saved.anchorTail || y <= page.scrollHeight - page.clientHeight + 2 };
   }
+  // In a verse's note ("study:matthew-16:27-v3") that is shut now: its verse, clear of the title band.
+  const verse = /^(.+:\d+)-[sv]\d+$/.exec(String(anchorKey)), vTop = verse && anchorContentTop(el, verse[1]);
+  if (vTop != null) return { y: orTop(Math.round(vTop - bandOf(/** @type {Element} */ (el)))), anchored: true };
   return { y: orTop(legacyY), anchored: false };
 }
 
