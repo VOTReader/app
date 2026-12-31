@@ -78,7 +78,8 @@ export const TOUR_STEPS = Object.freeze([
   },
 ]);
 
-const LISTEN = [{ selector: '.hero-play-pill' }], SEARCH = [{ selector: '.top-nav .nav-search-btn[aria-label="Search"]' }];
+// The page being read already has Pause there, and the pill beside it is the song's: with no Listen to tap, nothing is ringed.
+const LISTEN = [{ selector: '.hero-play-pill:not(.is-playing):not(.letter-sung-pill)' }], SEARCH = [{ selector: '.top-nav .nav-search-btn[aria-label="Search"]' }];
 
 /** What a reader may want to do, in the order of the list. @type {ReadonlyArray<TourTask>} */
 export const TOUR_TASKS = Object.freeze([
