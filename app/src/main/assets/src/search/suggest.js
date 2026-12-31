@@ -12,6 +12,7 @@
 import { searchData } from './search-data.js';
 import { worthOf, topicVerses } from './worth.js';
 import { atOnce } from './shares.js';
+import { isOwn } from './word-forms.js';
 import { chapterName } from '../utils/chapter-name.js';
 import { chapterHeading } from '../utils/chapter-heading.js';
 
@@ -70,13 +71,21 @@ export function* nameSteps(ms) {
 /** A place in the Bible, to offer it once. @param {string} b @param {number} c @param {number} [v] */
 const placeOf = (b, c, v) => b.replace('-plain', '') + ' ' + c + ':' + (v || 1);
 
-/** How well a name answers what is typed: 0 not at all, 1 it starts so. @param {{ t: string, u: string }} n @param {string} q @param {string[]} words */
-function answers(n, q, words) {
-  const at = n.t.indexOf(q);
+/** Where a name holds what is typed, or -1. `whole`: its last word where that is one by itself, and then no other is meant by it: "Easter"
+ *  is not in "The Eastern Tribes", "parable" is in "Parables". @param {string} t @param {string} q @param {string} whole */
+function holds(t, q, whole) {
+  let at = t.indexOf(q);
+  while (at >= 0 && whole && !isOwn(whole, t.slice(at + q.length - whole.length).split(' ', 1)[0])) at = t.indexOf(q, at + 1);
+  return at;
+}
+
+/** How well a name answers what is typed: 0 not at all, 1 it starts so. @param {{ t: string, u: string }} n @param {string} q @param {string[]} words @param {string} whole */
+function answers(n, q, words, whole) {
+  const at = holds(n.t, q, whole);
   const full = 0.25 * Math.min(1, q.length / n.t.length);
-  if (at === 0 || (n.u && n.u.startsWith(q))) return 0.75 + full;
+  if (at === 0 || (n.u && n.u.startsWith(q) && !holds(n.u, q, whole))) return 0.75 + full;
   if (at > 0) return 0.55 + full;
-  return words.length > 1 && words.every((w) => n.t.includes(' ' + w)) ? 0.4 + full : 0;
+  return words.length > 1 && words.every((w, i) => holds(n.t, ' ' + w, i === words.length - 1 ? whole : '') >= 0) ? 0.4 + full : 0;
 }
 
 /** A passage's name as it is written: "Sermon on the Mount", and a line of one verse "The Lord will fight for you". @param {string} key @param {any} np */
@@ -138,6 +147,8 @@ export function suggest(query, { ms = null, names = null, side = '', places = []
   /** @type {Array<Suggestion & { score: number }>} */ const found = [];
   const put = (/** @type {number} */ score, /** @type {Suggestion} */ s) => { if (score > 0) found.push({ ...s, score: score + (KIND[s.kind] || 0) }); };
 
+  const last = words[words.length - 1];
+  const whole = last.length > 4 && wordOf(ms, last) === last ? last : '';   // the commonest that starts so
   const word = words.length === 1 && words[0].length > 2 ? wordOf(ms, words[0]) : '';
   if (word && word !== words[0]) put(0.8, { kind: 'word', label: word.charAt(0).toUpperCase() + word.slice(1), hint: 'Search the word', query: word });
   /** @type {Map<string, number>} */ const topic = new Map(word ? topicVerses(word).map((k, i) => [k.replace(':', ' '), i]) : []);
@@ -151,7 +162,7 @@ export function suggest(query, { ms = null, names = null, side = '', places = []
     const keys = plains(np, np.keys);
     let i = -1;
     let best = 0;
-    keys.forEach((t, k) => { const a = answers({ t, u: '' }, typed, words); if (a > best && !/ \d+ $/.test(t)) { best = a; i = k; } });   // ("psalm 23" is a reference)
+    keys.forEach((t, k) => { const a = answers({ t, u: '' }, typed, words, whole); if (a > best && !/ \d+ $/.test(t)) { best = a; i = k; } });   // ("psalm 23" is a reference)
     if (best) {
       const key = np.keys.find((/** @type {string} */ k, /** @type {number} */ j) => keys[j] === keys[i] && k.includes("'")) || np.keys[i];   // "noahs ark" is Noah's Ark
       const at = np.chapter + (np.verseStart ? ':' + np.verseStart + (np.verseEnd ? '-' + np.verseEnd : '') : np.chapterEnd ? '-' + np.chapterEnd : '');
@@ -169,11 +180,12 @@ export function suggest(query, { ms = null, names = null, side = '', places = []
   }
   if (names) {
     const his = typed.replace(/ (?:jesus|yeshua|yahshua)(?= |$)/, ' yahushua');   // His name as the letters write it
-    if (side !== 'scriptures') for (const n of names.titles) { const a = answers(n, typed, words) || (his !== typed && answers(n, his, his.trim().split(' '))); if (a) put(a + 0.2 * seen(n.doc), { kind: 'title', label: n.label, hint: where(n.doc), doc: n.doc }); }
-    if (bible) for (const n of names.headings) { const a = answers(n, typed, words); if (a) put(a, { kind: 'heading', at: placeOf(n.doc.bookId, n.doc.chapterNum, n.doc.verseNum), label: chapterHeading(n.doc.bookId, n.doc.chapterNum, n.label), hint: where(n.doc), doc: n.doc }); }
+    if (side !== 'scriptures') for (const n of names.titles) { const a = answers(n, typed, words, whole) || (his !== typed && answers(n, his, his.trim().split(' '), whole)); if (a) put(a + 0.2 * seen(n.doc), { kind: 'title', label: n.label, hint: where(n.doc), doc: n.doc }); }
+    if (bible) for (const n of names.headings) { const a = answers(n, typed, words, whole); if (a) put(a, { kind: 'heading', at: placeOf(n.doc.bookId, n.doc.chapterNum, n.doc.verseNum), label: chapterHeading(n.doc.bookId, n.doc.chapterNum, n.label), hint: where(n.doc), doc: n.doc }); }
     if (bible) for (let i = 0, at = names.all.indexOf(typed), end = 0; at >= 0; at = names.all.indexOf(typed, end)) {
       while (end <= at) end += names.verses[i++].t.length + 1;
       const n = names.verses[i - 1];
+      if (holds(n.t, typed, whole) < 0) continue;
       const known = 0.03 * Math.min(7, n.worth || 0) + 0.1 * Math.min(1, typed.length / 24) + 0.1 * seen(n.doc);
       const place = placeOf(n.doc.bookId, n.doc.chapterNum, n.doc.verseNum);
       const read = n.t.includes(' ' + word) ? topic.get(place) : undefined;

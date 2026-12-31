@@ -71,6 +71,17 @@ describe('suggest', () => {
     expect(offer('brag')[0]).toMatchObject({ kind: 'word', query: 'bragging' });
     expect(offer('ten')[0]).toMatchObject({ kind: 'passage', label: 'Ten Commandments', hint: 'Exodus 20:1-17' });
   });
+  it('a whole word is itself, not the start of another: "Easter" is not "The Eastern Tribes"; its own forms are offered', () => {
+    const docs = [V('joshua', 22, 1, 'Joshua 22:1', 'Then Joshua called the Reubenites', 'The Eastern Tribes Return Home'), T('letter', 'The Lightning', 'Volume Six \u00b7 Letter 1'), T('letter', 'Walk in the Light', 'Volume Six \u00b7 Letter 2'),
+      T('letter', 'Parables', 'Volume Six \u00b7 Letter 3')];
+    const said = [word('easter', 12), word('eastern', 9), word('light', 200), word('lightning', 12), word('parable', 9), word('parables', 6)];
+    const small = { ...ms, _storedFields: new Map(docs.map((d, i) => [i, d])), _index: { atPrefix: (/** @type {string} */ p) => said.filter(([w]) => String(w).startsWith(p)) } };
+    const at = { ms: small, names: suggestNames(small) };
+    const labels = (/** @type {string} */ q) => suggest(q, at).filter((s) => s.kind !== 'word').map((s) => s.label);
+    expect([labels('easte'), labels('easter'), labels('the easter'), labels('home easter')]).toEqual([['The Eastern Tribes Return Home'], [], [], []]);
+    expect([labels('ligh').length, labels('light'), labels('the light'), labels('lightn')]).toEqual([2, ['Walk in the Light'], ['Walk in the Light'], ['The Lightning']]);
+    expect(labels('parable')).toEqual(['Parables']);
+  });
   it('a passage by its name as it is written, never by a reference; a book; a place of the app by any of its names', () => {
     expect(said('sermon on')).toEqual(['passage: Sermon on the Mount | Matthew 5-7']);
     expect(said("noah's")).toEqual(["passage: Noah's Ark | Genesis 6:9"]);
