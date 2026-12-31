@@ -7,6 +7,7 @@
      block (an Android selection handle often drops at the boundary before an <em>);
    - never lands inside, or directly before, a "skip" element (a footnote bubble, a reference, another icon): it
      jumps over the element as a unit;
+   - stays in the line of a poem, or the block, its words end;
    - falls back to the container's end when endPos is past the text.
    ═══════════════════════════════════════════════════════════════════════ */
 
@@ -29,24 +30,18 @@ export function insertIconAt(container, endPos, icon) {
     return el && el.nodeType === 1 && el.className && ICON_SKIP_RX.test(el.className);
   }
   function isPhraseChar(/** @type {string} */ c) { return !!c && (isWordChar(c) || CLOSE_PUNCT.test(c)); }
-  function place(/** @type {Node | null} */ before) {
-    if (before && before.parentNode) before.parentNode.insertBefore(icon, before);
-    else container.appendChild(icon);
-  }
-
-  /* From `node`, walk forward to the first position that is not directly before a skip element (jumped as a
-     unit), climbing to the parent when a node has no next sibling: `<span>…written.</span><span class="fn-ref">`
-     has the fn-ref beside the text's wrapper, not the text. Null: append to the container. */
-  function nextInsertionPoint(/** @type {Node} */ node) {
-    /** @type {Node | null} */
+  /* The icon goes after `node` and the skip elements right behind it (each jumped as a unit). A wrapper that ends there is
+     climbed out of: `<span>…written.</span><span class="fn-ref">` has the fn-ref beside the text's wrapper, not the text.
+     A line of a poem or another block is not: beside it the icon took a row of its own, between that line and the next. */
+  function placeAfter(/** @type {Node} */ node) {
     var cur = node;
-    while (cur && cur !== container) {
-      var sib = cur.nextSibling;
-      if (sib === null) { cur = cur.parentElement; continue; }
-      if (isSkip(sib)) { cur = sib; continue; }
-      return sib;
+    for (;;) {
+      var next = cur.nextSibling, up = /** @type {Element} */ (cur.parentElement);
+      if (isSkip(next)) cur = /** @type {Node} */ (next);
+      else if (next || up === container || !/^(inline|contents)/.test(getComputedStyle(up).display)) break;
+      else cur = up;
     }
-    return null;
+    /** @type {Node} */ (cur.parentNode).insertBefore(icon, cur.nextSibling);
   }
 
   var textNodes = /** @type {Text[]} */ ([]);
@@ -73,7 +68,7 @@ export function insertIconAt(container, endPos, icon) {
     if (isSkip(ancestor)) skipAncestor = ancestor;
     ancestor = ancestor.parentElement;
   }
-  if (skipAncestor) { place(nextInsertionPoint(skipAncestor)); return; }
+  if (skipAncestor) { placeAfter(skipAncestor); return; }
 
   function hasBlockBetween(/** @type {Node} */ prev, /** @type {Node} */ next) {
     var bw = document.createTreeWalker(container, NodeFilter.SHOW_ALL, null);
@@ -110,8 +105,6 @@ export function insertIconAt(container, endPos, icon) {
   }
 
   var finalNode = textNodes[nodeIdx];
-  var finalLen = (finalNode.nodeValue || '').length;
-  if (localOffset >= finalLen) place(nextInsertionPoint(finalNode));
-  else if (localOffset === 0) place(finalNode);
-  else place(finalNode.splitText(localOffset));
+  if (localOffset >= finalNode.length) placeAfter(finalNode);
+  else /** @type {Node} */ (finalNode.parentNode).insertBefore(icon, localOffset ? finalNode.splitText(localOffset) : finalNode);
 }

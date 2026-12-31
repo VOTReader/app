@@ -17,7 +17,6 @@
      IDBAdapter.getAll(storeName)               → Promise<Record<string, any>>
      IDBAdapter.setWriteFence(on)               → void  (v04-02: Clear All; via setStoreWriteFence)
      IDBAdapter.setHoldCheck(fn)                → void  (W8: another tab's change; writes refused while fn() is true)
-     IDBAdapter.isQuotaError(err)               → boolean
      IDBAdapter.isVersionError(err)             → boolean  (v04-03: a newer app's database)
      IDBAdapter.openInfo()                      → { oldVersion, newVersion, dataLoss, dataLossMessage, at } | null
      IDBAdapter.onBrowserClose(fn)              → unsubscribe  (closed, and not to be opened again: below)
@@ -322,7 +321,8 @@ export const IDBAdapter = (function () {
             db.createObjectStore(name);
           }
         }
-        if (ev.oldVersion === 0) tx.objectStore('meta').put(Date.now(), 'born');
+        // 'new' stays until the health pass has judged this database (utils/data-safety.js), however many starts that takes.
+        if (ev.oldVersion === 0) for (const [k, v] of [['born', Date.now()], ['new', 1]]) tx.objectStore('meta').put(v, k);
       };
       req.onsuccess = function (e) {
         const db = /** @type {IDBOpenDBRequest} */ (e.target).result;
@@ -553,21 +553,6 @@ export const IDBAdapter = (function () {
     return !!err && /** @type {any} */ (err).name === 'VersionError';
   }
 
-  /**
-   * True iff the error is a quota-exceeded error. Checks both `name`
-   * (DOM-spec standard) and legacy numeric `code` for older WebViews.
-   *
-   * @param {unknown} err
-   * @returns {boolean}
-   */
-  function isQuotaError(err) {
-    if (!err) return false;
-    const e = /** @type {any} */ (err);
-    if (e.name === 'QuotaExceededError') return true;
-    if (e.code === 22) return true;
-    return false;
-  }
-
   /** Build a synthetic AbortError for hosts whose tx.onabort fires
    *  without a populated tx.error. */
   function _makeAbortError() {
@@ -602,7 +587,6 @@ export const IDBAdapter = (function () {
     getAll: getAll,
     setWriteFence: setWriteFence,
     setHoldCheck: setHoldCheck,
-    isQuotaError: isQuotaError,
     isVersionError: isVersionError,
     openInfo: openInfo,
     onBrowserClose: onBrowserClose,

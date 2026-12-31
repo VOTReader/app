@@ -61,6 +61,21 @@ describe('captureAnchor', () => {
     expect(captureAnchor(el)).toMatchObject({ anchorKey: 'letter:x:1', anchorOff: 5 });
   });
 
+  // 12-27, an Answers topic with one section open: the words of a shut one have boxes too, over what follows them, and the
+  // place was kept by one of those. The app opened again, the topic's details not there yet: it stood there, 17 paragraphs away.
+  it('never by a paragraph folded away', () => {
+    const el = column();
+    stubRect(el, rect(100, 300, 500));
+    child(el, 'wtlb:x:3', -400, 300, 30);                                // the shut section's name
+    const fold = document.createElement('div');
+    fold.setAttribute('hidden', 'until-found');
+    el.appendChild(fold);
+    child(fold, 'wtlb:x:4', -370, 300, 460); child(fold, 'wtlb:x:5', 90, 300, 460);
+    child(el, 'wtlb:x:9', -370, 300, 30);
+    child(el, 'wtlb:x:10', -340, 300, 420); child(el, 'wtlb:x:11', 80, 300, 200);   // the open one, and he is in it
+    expect(captureAnchor(el)).toMatchObject({ anchorKey: 'wtlb:x:11', anchorOff: 20 });
+  });
+
   it('past the last paragraph too', () => {
     const el = column();
     stubRect(el, rect(100, 300, 500));

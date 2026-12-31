@@ -248,15 +248,16 @@ function opfsSink() {
         return true;
       } catch (_e) { return false; }
     },
-    /** data-2: keep the library as it was just before an import, for PRE_KEEP_MS. @param {string} json */
-    savePreImport: async (/** @type {string} */ json) => {
+    /** data-2: keep the library as it was just before an import, for PRE_KEEP_MS. A place that never answers must not keep the import from
+     *  beginning: it has an Undo of its own. @param {string} json @returns {Promise<boolean>} */
+    savePreImport: (/** @type {string} */ json) => Promise.race([new Promise((ok) => { setTimeout(ok, 30000, false); }), (async () => {
       try {
         const d = await dir();
         await write(d, snapshotName(Date.now()).replace(/^snap-/, 'pre-'), json);
         await drop(d, prunePreImportNames(await names(d, PRE_NAME), Date.now()));
         return true;
       } catch (_e) { return false; }
-    },
+    })()]),
     /** data-2: the pre-import copies, newest first. @returns {Promise<Copy[]>} */
     listPreImport: async () => {
       try { return await copies(await dir(), PRE_NAME); } catch (_e) { return []; }

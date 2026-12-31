@@ -89,7 +89,8 @@ for (const [name, which, at, legs] of CASES) {
   if (!word || !held.length) wrong.push('no word was chosen');
   if (far > Math.max(1, away.length * 0.1)) wrong.push(`the end was away from the finger ${far} times of ${away.length}, up to ${Math.round(Math.max(...away))} px`);
   if (seen.some((s) => s.out)) wrong.push('something outside the letter was chosen');
-  if (still < 0 && held.some((s) => s.sheet && s.t > 500)) wrong.push('the menu rose with the finger on the handle');
+  // (A frame that comes half a second or more after the last still has the sheet as it was: its fade runs in frames.)
+  if (still < 0 && held.some((s, i) => s.sheet && s.t > 500 && s.t - (held[i - 1]?.t || 0) < 500)) wrong.push('the menu rose with the finger on the handle');
   let fastest = 0;
   for (let i = 6; i < held.length; i++) fastest = Math.max(fastest, Math.abs(held[i].top - held[i - 6].top) / Math.max(60, held[i].t - held[i - 6].t) * 1000);
   if (still < 0 && fastest > 650) wrong.push(`the page ran at ${Math.round(fastest)} px/s`);
@@ -172,7 +173,7 @@ if (!process.env.SELECT_WEBKIT) {
   const shot = async () => Buffer.from(await phone.screenshot({ captureBeyondViewport: false, clip: { x: 0, y: 125, width: 360, height: 610 } }));
   const picture = async () => {
     let a = await shot();
-    for (let i = 0; i < 12; i++) { await sleep(150); const b = await shot(); if (a.equals(b)) break; a = b; }
+    for (let i = 0, still = 0; i < 40 && still < 3; i++) { await sleep(150); const b = await shot(); still = a.equals(b) ? still + 1 : 0; a = b; }
     return a;
   };
   const finds = (/** @type {number} */ x, /** @type {number} */ y) => {
@@ -231,7 +232,9 @@ if (!process.env.SELECT_WEBKIT) {
       const left = await phone.evaluate(() => !!document.getElementById('hold-aim'));
       if (!word || left || !same || !kept) bad.push(`${Math.round(x)},${Math.round(y)}:${word ? '' : ' no word'}${left ? ' something is left behind' : ''}${same ? '' : ' the picture changed'}${kept ? '' : ' its lift lets the word go'}`);
       await phone.evaluate(() => { const s = getSelection(); if (s) s.removeAllRanges(); });
-      await sleep(chosen ? 1500 : 500);   // the page goes back from where the sheet had moved it
+      // the sheet goes, and the page goes back from where it had moved it: a busy machine takes its time over both
+      await phone.waitForFunction(() => !document.querySelector('.sel-toolbar'), { timeout: 10000 }).catch(() => {});
+      await sleep(chosen ? 1200 : 300);
     }
     const good = !bad.length && places.length >= 10 && without > 4 && (name !== 'a letter' || places.filter((p) => p.num).length > 5);
     if (!good) failed++;

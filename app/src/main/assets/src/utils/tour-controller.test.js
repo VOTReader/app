@@ -123,6 +123,5 @@ describe('TourController', () => {
     expect(heard).toHaveBeenCalledTimes(1);
     expect(T.getVersion()).toBe(v + 2);
     expect(T.highlightWords()).toMatch(/highlight/);
-    expect(T.firstLetter().id).toBe('chosen-by-god');
   });
 });

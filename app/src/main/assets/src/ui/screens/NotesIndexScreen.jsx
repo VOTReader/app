@@ -5,7 +5,8 @@
 /* Free globals, not imports: this screen ships in bundle-d (the lazy Personal
    Study bundle-g until lz1) and reads normalizeExcerptDisplay from the window slots
    bundle-d fills — one copy of each law, and no second module state. */
-import { useCorporaVersion, useStoreVersion } from '../../hooks/use-store-version.js';
+import { useStoreVersion } from '../../hooks/use-store-version.js';
+import { useMarkedCorpora } from '../../hooks/use-journal-studies.js';
 import { composeNotesExport, notesExportFilename, shareNotesExport } from '../../utils/notes-export.js';
 import { noteSourceInFull } from '../../utils/note-source.js';
 import { shareNote } from '../../utils/share-note.js';
@@ -187,7 +188,7 @@ export function NotesIndexScreen({ onBack, onOpenNote, onEditNote, onMoveNote, o
     const ids = n.notebookIds || [];
     return drilledNbId === 'uncategorized' ? !ids.length : ids.includes(drilledNbId);
   })), [allNotes, drilledNbId]);
-  const corpora = useCorporaVersion();
+  const corpora = useMarkedCorpora();
   // eslint-disable-next-line react-hooks/exhaustive-deps -- named again when the letters land (corpora)
   const texts = React.useMemo(() => new Map(allNotes.map((n) => [n, noteText(n)])), [allNotes, corpora]);
   const made = useMadeList({
@@ -225,6 +226,9 @@ export function NotesIndexScreen({ onBack, onOpenNote, onEditNote, onMoveNote, o
   const createNotebook = () => {
     const trimmed = nbName.trim();
     if (!trimmed) return false;
+    // As in Rename: add() gives back the one that has the name, and the color picked for the new one went on it.
+    const old = NotebookStore.named(trimmed);
+    if (old) { setNameTaken(old.name); return false; }
     const nb = NotebookStore.add(trimmed);
     if (nb && nbColour) NotebookStore.setColor(nb.id, nbColour);
     answered.current = true;

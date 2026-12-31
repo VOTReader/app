@@ -27,6 +27,7 @@ describe('mergeResultWords', () => {
   it('nothing new says so; a cut-off merge offers Undo', () => {
     expect(mergeResultWords({ counts: { added: {}, already: 5, twins: 0, newer: 0 } }).lines).toEqual(['Nothing new: everything in the backup was already on this phone.']);
     expect(mergeResultWords({ failed: true }).title).toBe('Not all of the backup was added');
+    for (const kind of [undefined, 'replace']) expect(mergeResultWords({ kind, failed: true, undo: true }).title).toBe('Undo didn’t finish');
   });
 
   it('lw-data-21: a full shelf says, in one line, what from the backup did not fit; nothing else moves', () => {
@@ -89,7 +90,7 @@ describe('a Replace\'s result', () => {
     localStorage.setItem('vot.journalRekey', '2');
     const g = /** @type {any} */ (globalThis);
     g.IDBAdapter = { put: vi.fn(async () => {}), delete: vi.fn(async () => {}) };
-    g.JournalMediaStore = { allIds: async () => ['m1', 'm-backup'], delete: vi.fn(async () => {}) };
+    g.JournalMediaStore = { allIds: async () => ['m1', 'm-backup'], list: async () => [{ id: 'm1' }, { id: 'm-backup' }], delete: vi.fn(async () => {}) };
     render(<MergeResultSheet />);
     expect(await screen.findByText('Backup restored')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Done' }).className).toMatch(/\bis-primary\b/);
@@ -138,11 +139,23 @@ describe('a Replace\'s result', () => {
     expect(await screen.findByRole('button', { name: 'Undo' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Keep it as it is' })).toBeTruthy();
   });
+  it('one that died before its marker reached the disk is known by its copy; one that runs in another tab is not shown', async () => {
+    await saveMergeUndo({ token: 'r9', at: Date.now(), names: [], pre: {}, mediaBefore: [], votes: null, kind: 'replace', status: 'running' });
+    /** @type {any} */ let release; const isHeld = new Promise((r) => { void navigator.locks.request('votreader-backup-import', () => new Promise((go) => { release = go; r(undefined); })); });
+    await isHeld;
+    const { container, unmount } = render(<MergeResultSheet />);
+    await act(async () => { await new Promise((r) => setTimeout(r, 60)); });
+    expect(container.innerHTML).toBe('');
+    unmount(); release();
+    render(<MergeResultSheet />);
+    expect(await screen.findByText('The restore didn’t finish')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Undo' })).toBeTruthy();
+  });
   it('a failed Undo names the restore', async () => {
     const toast = vi.fn(); /** @type {any} */ (globalThis).showToast = toast;
     const g = /** @type {any} */ (globalThis);
     g.IDBAdapter = { put: vi.fn(async () => { throw new Error('quota'); }), delete: vi.fn(async () => {}) };
-    g.JournalMediaStore = { allIds: async () => [], delete: async () => {} };
+    g.JournalMediaStore = { allIds: async () => [], list: async () => [], delete: async () => {} };
     const x = { token: 'x', at: Date.now(), names: ['vot-notes'], pre: { 'vot-notes': {} }, mediaBefore: [], votes: null, kind: /** @type {'replace'} */ ('replace') };
     await saveMergeUndo(x);   // lw-data-16: Undo acts only on a record that is there
     expect(await runMergeUndo(x)).toBe(false);
@@ -182,7 +195,7 @@ describe('MergeResultSheet', () => {
     const toast = vi.fn(); /** @type {any} */ (globalThis).showToast = toast;
     const g = /** @type {any} */ (globalThis);
     g.IDBAdapter = { put: vi.fn(async () => {}), delete: vi.fn(async () => {}) };
-    g.JournalMediaStore = { allIds: async () => [], delete: async () => {} };
+    g.JournalMediaStore = { allIds: async () => [], list: async () => [], delete: async () => {} };
     render(<MergeResultSheet />);
     const undo = await screen.findByRole('button', { name: 'Undo' });
     let held; const isHeld = new Promise((r) => { held = r; });

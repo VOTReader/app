@@ -8,6 +8,7 @@
    render coverage, not just a unit.
 */
 
+import { readFileSync } from 'node:fs';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, cleanup, act, fireEvent, screen } from '@testing-library/react';
 import { computeAccessibleName } from 'dom-accessibility-api';
@@ -339,6 +340,35 @@ describe('GardenView — image failure retry (Wave 0)', () => {
   });
 });
 
+describe('GardenView — an enlarged picture on a computer', () => {
+  // 2026-12-27: on a computer two pages stand side by side, "+" goes to the gutter between them, and nothing but a finger moved
+  // the picture: the words on both sides stayed cut. And a touch pad's scroll is dozens of small turns, each a whole step of 15 %.
+  it('a mouse moves an enlarged picture; the wheel zooms by how far it turned, and not when it turns sideways', () => {
+    setupGardenGlobals(mkPos());
+    renderGarden({ page: 5 });
+    const area = document.querySelector('.garden-image-area'), img = () => document.querySelector('.garden-slide.is-on .garden-spread');
+    Object.defineProperties(img(), { clientWidth: { value: 400 }, clientHeight: { value: 600 } });
+    Object.defineProperties(area, { clientWidth: { value: 400 }, clientHeight: { value: 600 } });
+    const place = () => (/translate\((-?[\d.]+)px, (-?[\d.]+)px\) scale\(([\d.]+)\)/.exec(img().style.transform) || [0, 0, 0, 1]).slice(1).map(Number);
+    const mouse = (type, x, y, buttons = 1) => fireEvent[type](area, { clientX: x, clientY: y, buttons });
+    mouse('mouseDown', 100, 100); mouse('mouseMove', 60, 100);
+    expect(place()).toEqual([0, 0, 1]);   // whole, it stays where it is
+    fireEvent.click(screen.getByRole('button', { name: 'Zoom in' }));
+    const [, , scale] = place();
+    mouse('mouseMove', 10, 10, 0); mouse('mouseDown', 100, 100); mouse('mouseMove', 90, 130); mouse('mouseMove', 80, 150);
+    expect(place()).toEqual([-20, 50, scale]);
+    mouse('mouseMove', 200, 200, 0);
+    expect(place()).toEqual([-20, 50, scale]);
+    fireEvent.click(screen.getByRole('button', { name: 'Zoom out' }));
+    for (let i = 0; i < 12; i++) fireEvent.wheel(area, { deltaY: -2 });
+    expect(place()[2]).toBeCloseTo(1.15 ** 0.24, 3);
+    fireEvent.wheel(area, { deltaX: 40 });
+    expect(place()[2]).toBeCloseTo(1.15 ** 0.24, 3);
+    fireEvent.wheel(area, { deltaY: -100 });
+    expect(place()[2]).toBeCloseTo(1.15 ** 1.24, 3);
+  });
+});
+
 describe('GardenView — accessible names (Wave 0)', () => {
   it('the zoom buttons and full screen are named, and full screen has a way back (WS6, mock g-page)', () => {
     setupGardenGlobals(mkPos());
@@ -420,14 +450,18 @@ describe('GardenView — accessible names (Wave 0)', () => {
     expect(screen.queryByRole('dialog', { name: 'Pages' })).toBeNull();
   });
 
-  it('until the photograph is there its small copy stands in its place', () => {
+  /* 12-27: the copy went as the photograph came, which fades in from nothing: every picture was black for a third of a second. */
+  it('until the photograph is there its small copy stands in its place, and stays under it while it fades in', () => {
     setupGardenGlobals(mkPos());
     globalThis.gardenIsCached = () => false;
     renderGarden({ page: 9 });
     const slide = document.querySelector('.garden-slide.is-on');
     expect(slide.querySelector('.garden-small').style.backgroundImage).toContain('garden-small-1.webp');
-    fireEvent.load(slide.querySelector('.garden-page-img'));
-    expect(slide.querySelector('.garden-small')).toBeNull();
+    const photo = slide.querySelector('.garden-page-img');
+    fireEvent.load(photo);
+    expect(slide.querySelector('.garden-small').className).toBe('garden-small is-done');
+    const fade = /opacity ([\d.]+s)/.exec(photo.style.transition)[1];
+    expect(readFileSync('app/src/main/assets/app.css', 'utf8')).toContain(`.garden-small.is-done { visibility:hidden; transition:visibility 0s ${fade}; }`);
   });
 });
 
@@ -635,6 +669,29 @@ describe('GardenView — the phone\'s Back, which Chrome spends on leaving full 
     const onBack = open('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Version/18.0 Safari/605.1.15');
     go(null);
     expect(onBack).not.toHaveBeenCalled();
+  });
+});
+
+/* 2026-12-27: Escape on a computer, and the browser's Back, went from a picture without its bars straight to Home: they ask
+   the page first (hooks/use-android-back.js, window.__screenBack), and the Garden said nothing. */
+describe('GardenView: Back and Escape with the bars put away', () => {
+  it('bring the bars back and stay; with the bars there they leave', () => {
+    setupGardenGlobals(mkPos());
+    render(<GardenView page={5} onPageChange={() => {}} onBack={() => {}} tier="1600" />);
+    expect(window.__screenBack).toBeFalsy();
+    fireEvent.click(screen.getByRole('button', { name: 'Full screen' }));
+    let stays = false;
+    act(() => { stays = window.__screenBack(); });
+    expect(stays).toBe(true);
+    expect(screen.getByRole('button', { name: 'Full screen' })).toBeTruthy();
+    expect(window.__screenBack).toBeFalsy();
+  });
+  it('a Garden left with its bars away answers no other page\'s Back', () => {
+    setupGardenGlobals(mkPos());
+    const { unmount } = render(<GardenView page={5} onPageChange={() => {}} onBack={() => {}} tier="1600" />);
+    fireEvent.click(screen.getByRole('button', { name: 'Full screen' }));
+    unmount();
+    expect(window.__screenBack).toBeFalsy();
   });
 });
 

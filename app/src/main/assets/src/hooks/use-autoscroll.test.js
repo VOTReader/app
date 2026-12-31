@@ -16,6 +16,7 @@ import { modalRegistry } from './use-modal-registry.js';
 import { useDesktopKeyboard } from './use-desktop-keyboard.js';
 import { AudioPlayer } from '../utils/audio-player.js';
 import { shareText } from '../utils/copy-share.js';
+import { startListenFrom } from '../utils/listen-from.js';
 
 // The hook hands the page turn to the page-turn engine; the nav itself is
 // another module's contract, so the hook tests drive it through a passthrough.
@@ -23,22 +24,19 @@ const turner = vi.hoisted(() => ({ go: /** @type {null | (() => void)} */ (null)
 vi.mock('../utils/page-turn.js', () => ({ turnPage: () => { if (!turner.go) return false; turner.go(); return true; } }));
 
 // ── Harness ────────────────────────────────────────────────────────────
+/** A block of the page's text: what a getComputedStyle stub reads its line height off. */
+const block = (lh, textContent = 'words') => ({ textContent, __lh: lh });
 function makeEl({ scrollHeight = 5000, clientHeight = 800, endTop = null, lineHeight = 24 } = {}) {
   const el = {
     scrollTop: 0,
     scrollHeight,
     clientHeight,
     getBoundingClientRect: () => ({ top: 0 }),
-    /** Serves both probes the controller uses: the end-of-text sentinel and
-     *  the body-text element it measures the line height from. */
-    querySelector: (sel) => {
-      if (sel === '.reading-end') {
-        if (endTop == null) return null;
-        return { getBoundingClientRect: () => ({ top: endTop - el.scrollTop }), __lh: 0 };
-      }
-      if (sel === '[data-hl-key]') return { getBoundingClientRect: () => ({ top: 0 }), __lh: lineHeight };
-      return null;
-    },
+    /** The two probes the controller uses: the end-of-text sentinel and
+     *  the body text it measures the line height from. */
+    querySelector: (sel) => (sel === '.reading-end' && endTop != null
+      ? { getBoundingClientRect: () => ({ top: endTop - el.scrollTop }), __lh: 0 } : null),
+    querySelectorAll: () => [block(lineHeight)],
   };
   return el;
 }
@@ -137,18 +135,25 @@ describe('speed unit', () => {
     // The whole reason speed is stored in lines rather than pixels. Doubling
     // the line height must double the pixel velocity for the same setting, so
     // the reader's pace in LINES is unchanged by the text-size slider.
-    const small = { __lh: 20 };
-    const large = { __lh: 40 };
-    globalThis.getComputedStyle = /** @type {any} */ ((n) => ({ lineHeight: n.__lh + 'px', fontSize: '16px' }));
-    const mk = (probe) => ({ querySelector: () => probe });
-    expect(measureLineHeight(/** @type {any} */ (mk(small)))).toBe(20);
-    expect(measureLineHeight(/** @type {any} */ (mk(large)))).toBe(40);
+    expect(measureLineHeight(makeEl({ lineHeight: 20 }))).toBe(20);
+    expect(measureLineHeight(makeEl({ lineHeight: 40 }))).toBe(40);
+  });
+
+  it('the text sets the pace, not the small lines that stand over it', () => {
+    // A Letter from Timothy opens with its header, an answer with the question it answers.
+    const page = [block(21, 'From The Lord, Our God and Savior'), block(32.4, 'Thus says The Lord. '.repeat(9)), block(30.4, 'a short poem'), block(21, 'more of it')];
+    expect(measureLineHeight({ querySelectorAll: () => page })).toBe(32.4);
   });
 
   it('falls back to font-size when line-height computes to "normal"', () => {
     globalThis.getComputedStyle = /** @type {any} */ (() => ({ lineHeight: 'normal', fontSize: '18px' }));
-    const el = /** @type {any} */ ({ querySelector: () => ({}) });
-    expect(measureLineHeight(el)).toBe(27);
+    expect(measureLineHeight(makeEl())).toBe(27);
+  });
+
+  it('a poem\'s block has no line height of its own: its lines have', () => {
+    globalThis.getComputedStyle = /** @type {any} */ ((n) => ({ lineHeight: n.__lh ? n.__lh + 'px' : 'normal', fontSize: '16px' }));
+    const poem = { ...block(0), firstElementChild: { __lh: 30.4 } };
+    expect(measureLineHeight({ querySelectorAll: () => [poem] })).toBe(30.4);
   });
 });
 
@@ -1062,7 +1067,7 @@ describe('tests-6 item 13a: helper branches', () => {
   it('measureLineHeight returns null without a container or a probe', () => {
     expect(measureLineHeight(null)).toBeNull();
     expect(measureLineHeight({})).toBeNull();
-    expect(measureLineHeight({ querySelector: () => null })).toBeNull();
+    expect(measureLineHeight({ querySelectorAll: () => [] })).toBeNull();
   });
 
   it('lineHeightOf survives a hostile getComputedStyle', () => {
@@ -1298,7 +1303,7 @@ describe('tests-6 item 13a: controller branches', () => {
 
   it('a missing line-height probe falls back to 24px and still scrolls', () => {
     const { io, state } = makeIo();
-    state.el.querySelector = (sel) => (sel === '.reading-end' ? null : null);
+    state.el.querySelectorAll = () => [];
     const ctrl = createAutoScroll(io);
     ctrl.start();
     expect(ctrl._internals().lineHeight).toBe(0);
@@ -1996,11 +2001,16 @@ describe('useAutoScroll hook', () => {
       ['a key that scrolls', (el) => key('PageDown')(el.firstChild)],
       ['Space on the page itself', key(' ')],
       ['a press on its scrollbar', press],
+      ['a finger that scrolls', (el) => ['touchstart', 'touchmove', 'touchend'].forEach((t) => el.firstChild.dispatchEvent(new Event(t, { bubbles: true })))],
     ])('beside a card, %s opens nothing: the run goes on with the card there', (_label, hand) => {
       beside(hand);
       expect(st()).toBe('running');
     });
-    it.each([['a click', (el) => press(el.firstChild)], ['Space', (el) => key(' ')(el.firstChild)]])('beside a card, %s on another number: he reads that note first', (_label, hand) => {
+    it.each([
+      ['a click', (el) => { press(el.firstChild); el.firstChild.dispatchEvent(new MouseEvent('click', { bubbles: true })); }],
+      ['a tap', (el) => tap(el.firstChild)],
+      ['Space', (el) => key(' ')(el.firstChild)],
+    ])('beside a card, %s on another number: he reads that note first', (_label, hand) => {
       beside(hand);
       timers(5000);
       expect(st()).toBe('paused');
@@ -2113,14 +2123,40 @@ describe('useAutoScroll hook', () => {
       delete /** @type {any} */ (navigator).share;
     });
 
-    it('"Listen from here" chosen from the words takes the page over', () => {
-      run();
-      tap(page.querySelector('p'));
-      open('selection-toolbar');
-      const say = vi.spyOn(AudioPlayer, 'getState').mockReturnValue(/** @type {any} */ ({ status: 'loading', queue: [{ key: 'john 3' }] }));
-      shut('selection-toolbar'); timers(5000);
-      expect(st()).toBe('paused');
-      say.mockRestore();
+    describe('with a voice', () => {
+      const reads = (url, more) => vi.spyOn(AudioPlayer, 'getState').mockReturnValue(/** @type {any} */ ({ status: 'playing', queue: [{ url }], ...more }));
+      /** Words chosen while the page runs, `then` what he does with them. */
+      const words = (then) => {
+        run();
+        tap(page.querySelector('p'));
+        open('selection-toolbar');
+        then();
+        shut('selection-toolbar'); timers(5000);
+      };
+      beforeEach(() => { vi.stubGlobal('__votListenFrom', { has: () => true, start: () => true }); });
+      afterEach(() => { vi.restoreAllMocks(); });
+
+      it('"Listen from here" chosen from the words takes the page over', () => {
+        words(() => { startListenFrom({ hlKey: 'x', offset: 0 }); reads('john-3.mp3', { status: 'loading' }); });
+        expect(st()).toBe('paused');
+      });
+      it('and so it does in the recording that reads already, at another place', () => {
+        reads('john-3.mp3');
+        words(() => startListenFrom({ hlKey: 'x', offset: 0 }));
+        expect(st()).toBe('paused');
+        act(() => { hook.result.current.start(); });          // his own word for both
+        tap(page.querySelector('p')); timers(1200);
+        expect(st()).toBe('running');
+      });
+      it('a voice that reads on as before does not', () => {
+        reads('john-3.mp3');
+        words(() => {});
+        expect(st()).toBe('running');
+      });
+      it('nor does a song started meanwhile: it moves no page', () => {
+        words(() => reads('song.mp3', { sourceMode: 'songs' }));
+        expect(st()).toBe('running');
+      });
     });
   });
 

@@ -14,11 +14,12 @@ import { EmptyState, SectionLabel } from '../components/UiParts.jsx';
 import { fewerWords, nearestShown, NEAREST_SHOWN } from '../components/srch-empty.js';
 import { UiIcon } from '../components/UiIcon.jsx';
 import { recall, remember, docKey } from '../components/srch-memory.js';
-import { translationLabel, loadTranslation, holdTranslation, isTranslationLoaded } from '../../data/translations.js';
+import { translationLabel, pageRef } from '../../data/translations.js';
+import { useHeldEdition } from '../../hooks/use-held-edition.js';
 import { chapterName } from '../../utils/chapter-name.js';
 import { pageSides } from '../../search/page-order.js';
 import { passageKey } from '../../search/ref-parser.js';
-import { refQuote, refWords, placeLine, placeMissing, isStopTerm, markStopWords, letterRefCards, matchCountLabel, correctedQuery, tabsOf, editionAsked } from './search-model.js';
+import { refQuote, refWords, refGap, placeLine, placeMissing, isStopTerm, markStopWords, letterRefCards, matchCountLabel, correctedQuery, tabsOf, editionAsked } from './search-model.js';
 import { pickEngine, LATE_FROM, SEARCH_TOTAL_LIMIT } from './search-run.js';
 
 /* The parses that answer with a card of their own (directEntries). */
@@ -78,20 +79,13 @@ export function useSearchAnswer(run, { tab, side, here = null, searchScope = nul
   const count = (/** @type {string} */ k) => matchCountLabel(tabs[/** @type {'here'} */ (k)].length, cut(k));
 
   // Build "direct" fake entries from parsed ref/passage/book (shown at top before results).
-  const named = state.parsed && NAV_KINDS.indexOf(state.parsed.kind) >= 0 ? state.parsed : null;
+  const typedRef = state.parsed && NAV_KINDS.indexOf(state.parsed.kind) >= 0 ? state.parsed : null;
   /* A REFERENCE TYPED WITH ITS TRANSLATION (2026-12-23): "rev 22:12 kjv" quotes the KJV and opens in it for the visit, as a verse its KJV
      wording found does (utils/kjv-visit.js). */
-  const typedIn = React.useMemo(() => (named && named.kind === 'ref-bible' && typeof TRANSLATION_OPTIONS !== 'undefined' ? editionAsked(answered, TRANSLATION_OPTIONS) : null), [named, answered]);
+  const typedIn = React.useMemo(() => (typedRef && typedRef.kind === 'ref-bible' && typeof TRANSLATION_OPTIONS !== 'undefined' ? editionAsked(answered, TRANSLATION_OPTIONS) : null), [typedRef, answered]);
   const visit = (typedIn && typedIn.id !== translation && typedIn.id) || '';
-  const [, loaded] = React.useState(0);
-  React.useEffect(() => {
-    if (!visit) return undefined;
-    let live = true;
-    const letGo = holdTranslation(visit);
-    if (!isTranslationLoaded(visit)) loadTranslation(visit).then(() => { if (live) loaded((n) => n + 1); });
-    return () => { live = false; letGo(); };
-  }, [visit]);
-  const shown = visit && isTranslationLoaded(visit) ? visit : translation || 'nkjv';
+  const named = React.useMemo(() => pageRef(typedRef, visit || translation), [typedRef, visit, translation]);
+  const shown = useHeldEdition(visit) ? visit : translation || 'nkjv';
   // eslint-disable-next-line react-hooks/exhaustive-deps -- buildInfo.ready: the Bible loads with the index.
   const lacking = React.useMemo(() => (side === 'volumes' || refQuote(named, shown) ? null : placeMissing(named)), [named, side, shown, buildInfo.ready]);
   const directEntries = React.useMemo(() => {
@@ -101,7 +95,7 @@ export function useSearchAnswer(run, { tab, side, here = null, searchScope = nul
     if (p.kind === 'ref-bible' || p.kind === 'named-passage') {
       const lbl = placeLabel(p);
       const quote = refQuote(p, shown);
-      out.push({ __direct: true, __label: lbl, __sub: quote || placeLine(p), __quote: !!quote,
+      out.push({ __direct: true, __label: lbl, __sub: quote || placeLine(p) || refGap(p, shown), __quote: !!quote,
         __trans: [quote ? refWords(p, shown) : shown === visit ? translationLabel(shown) : '', typedIn && !typedIn.id ? typedIn.name + ' is not in the app' : ''].filter(Boolean).join(' · '),
         ref: visit ? { ...p, edition: visit } : p });
     } else if (p.kind === 'ref-letter') {

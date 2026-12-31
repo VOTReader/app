@@ -32,7 +32,7 @@ import puppeteer from 'puppeteer';
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { serveOwnTree } from './e2e-read-serve.mjs';
-import { throughFirstRun } from './first-run.mjs';   // About → Begin Reading → Letter 1 → Home, in one place
+import { throughFirstRun } from './first-run.mjs';   // About → Begin Reading → the first letter → Home, in one place
 
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : d; };
 const OUT = arg('out', null);

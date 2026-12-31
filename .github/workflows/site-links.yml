@@ -56,3 +56,27 @@ jobs:
           PY
       - name: Every link the app writes opens a page on that list
         run: npx vitest run app/src/main/assets/src/utils/site-link.test.js
+
+  # A test (or a screen) that holds only until some day would turn main red on that day, for whoever pushes then. Once a week
+  # every test runs with the clock 400 days ahead, in Denver: npm run test:clock -- +400d --tz America/Denver
+  dates:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    env:
+      PUPPETEER_SKIP_DOWNLOAD: "true"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: '.nvmrc'
+          cache: 'npm'
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+      - run: npm ci
+      - name: Every test, 400 days from now
+        run: npm run test:clock -- +400d --tz America/Denver --reporter=default --reporter=github-actions

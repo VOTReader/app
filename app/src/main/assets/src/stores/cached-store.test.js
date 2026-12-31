@@ -798,6 +798,27 @@ describe('CachedStore STORE-4 — bounded write-retry on a transient failure', (
     expect(notes._lastWriteFailed).toBe(false);
   });
 
+  // The storage walk (R1, 12-27): a full disk's spent retries start a chain anew once the index gives way, so a note could
+  // stand refused in memory for up to a minute after the reader had made room, come back, and seen the app take it.
+  it('the reader coming back saves at once, whatever retry is still to come, and starts no second chain', async () => {
+    let full = true;
+    const putSpy = vi.spyOn(IDBAdapter, 'put').mockImplementation(async () => { if (full) throw new Error('quota'); });
+    const notes = createTestStore('vot-test-back-pending', { idb: true });
+    notes._resetForTests({ forceLoaded: true });
+    notes.add({ id: 'n1', label: 'words' });
+    await vi.advanceTimersByTimeAsync(20000);            // the save, 5 s and 10 s refused; the 30 s one is running
+    expect(putSpy.mock.calls.length).toBe(3);
+    document.dispatchEvent(new Event('visibilitychange'));   // back, and still no room
+    await vi.advanceTimersByTimeAsync(0);
+    expect(putSpy.mock.calls.length).toBe(4);
+    full = false;
+    document.dispatchEvent(new Event('visibilitychange'));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(notes._lastWriteFailed).toBe(false);
+    await vi.advanceTimersByTimeAsync(120000);
+    expect(putSpy.mock.calls.length).toBe(5);            // landed: the retry that was running is called off
+  });
+
   it('lw-engine-16: a store still waiting on its own retry is left to it (no second chain)', async () => {
     let full = true;
     const putSpy = vi.spyOn(IDBAdapter, 'put').mockImplementation(async () => { if (full) throw new Error('quota'); });

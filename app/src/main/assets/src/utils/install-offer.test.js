@@ -169,7 +169,7 @@ describe('capture', () => {
   /** @type {any} */ let win;
   beforeEach(() => { _resetInstallCapture(); win = new EventTarget(); });
 
-  it('keeps the browser\'s event (and its mini-infobar away), then prompts once', async () => {
+  it('keeps the browser\'s event, keeps Chrome\'s own banner from doubling ours, then prompts once', async () => {
     attachInstallCapture(win);
     attachInstallCapture(win);                      // idempotent
     const seen = vi.fn(); subscribeInstall(seen);

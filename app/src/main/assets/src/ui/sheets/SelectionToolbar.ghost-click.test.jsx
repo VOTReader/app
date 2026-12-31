@@ -71,16 +71,58 @@ describe('SelectionToolbar — the click of a tap routed on its lift (A06.3)', (
     expect(window.__openNote).toHaveBeenCalledTimes(1);
   });
 
-  it('the reader\'s next click is their own: it closes the sheet', () => {
-    const overlay = tapNoteMarker();
-    act(() => { fire(overlay, 'click', { clientX: 51, clientY: 102 }); });
-    act(() => { fire(overlay, 'click', { clientX: 51, clientY: 102 }); });
-    expect(closed).toHaveBeenCalledTimes(1);
+  it('nor does the second tap of a double tap; the reader\'s next one is their own: it closes the sheet', () => {
+    const overlay = tapNoteMarker(), t = performance.now(), now = vi.spyOn(performance, 'now');
+    for (const [ms, times] of [[10, 0], [380, 0], [900, 1]]) {
+      now.mockReturnValue(t + ms);
+      act(() => { fire(overlay, 'click', { clientX: 51, clientY: 102 }); });
+      expect(closed, ms + ' ms').toHaveBeenCalledTimes(times);
+    }
+    now.mockRestore();
   });
 
   it('a click somewhere else is not the tap\'s own', () => {
     const overlay = tapNoteMarker();
     act(() => { fire(overlay, 'click', { clientX: 200, clientY: 400 }); });
     expect(closed).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('a link\'s sign that stands inside a highlight', () => {
+  /** @returns {{ icon: Element, opened: any, words: Element }} */
+  function linkInAHighlight() {
+    const p = document.createElement('p');
+    p.setAttribute('data-hl-key', 'letter:the-wide-path');
+    p.innerHTML = '<mark class="hl-mark hl-yellow" data-group-id="g1">For the way <span class="inline-link-icon" role="button"></span>is narrow</mark>';
+    document.body.appendChild(p);
+    globalThis.NoteStore.get = () => null;
+    window.__showAnnChip = vi.fn();
+    const icon = /** @type {Element} */ (p.querySelector('.inline-link-icon')), opened = vi.fn((e) => e.stopPropagation());
+    icon.addEventListener('click', opened);
+    render(<SelectionToolbar onLinkRequest={vi.fn()} onNoteRequest={vi.fn()} />);
+    return { icon, opened, words: /** @type {Element} */ (p.querySelector('mark')) };
+  }
+  const tap = (el) => act(() => { for (const t of ['pointerdown', 'pointerup', 'click']) fire(el, t, { clientX: 50, clientY: 100 }); });
+
+  it('opens the link, not the highlight', () => {
+    const { icon, opened } = linkInAHighlight();
+    tap(icon);
+    expect(opened).toHaveBeenCalledTimes(1);
+    expect(window.__showAnnChip).not.toHaveBeenCalled();
+  });
+
+  it('is left to its own click in the Android app too', () => {
+    const { icon } = linkInAHighlight();
+    const at = document.elementFromPoint;
+    document.elementFromPoint = () => icon;
+    try { act(() => { window.__nativeTapAnnotation(50, 100); }); } finally { document.elementFromPoint = at; }
+    expect(window.__showAnnChip).not.toHaveBeenCalled();
+  });
+
+  it('the words beside it still open the highlight', () => {
+    const { words, opened } = linkInAHighlight();
+    tap(words);
+    expect(window.__showAnnChip).toHaveBeenCalledTimes(1);
+    expect(opened).not.toHaveBeenCalled();
   });
 });

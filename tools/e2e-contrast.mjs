@@ -3,6 +3,7 @@
  *
  *   npm run e2e:contrast                         # dark + light, every stop; exit 1 on any failure
  *   node tools/e2e-contrast.mjs --theme light    # one theme
+ *   node tools/e2e-contrast.mjs --part b         # a third of the steps (PARTS below), as tools/walks.mjs runs it
  *   node tools/e2e-contrast.mjs --only letter,sel-sheet --shots DIR --json out.json
  *
  * Serves its own tree (serveOwnTree), walks a fresh profile at phone size (412x915) through the
@@ -46,6 +47,14 @@ const SHOTS = arg('--shots', null);
 const OUT = arg('--json', null);
 const ONLY = arg('--only', null) ? new Set(arg('--only').split(',')) : null;
 if (SHOTS) mkdirSync(SHOTS, { recursive: true });
+/* Each part starts from a fresh profile and stands alone; `seed` writes what the rest of part b reads. */
+const PARTS = {
+  a: /^(firstrun|tour|roots|letter|bible|study|search|answers|web|plans|settings|dialog|garden|toast|player)$/,
+  b: /^(seed|lib-.+|editors|plan)$/,
+  c: /^(songs|downloads|answers-sheets|settings-all|search-more)$/,
+};
+const PART = arg('--part', null);
+if (PART && !PARTS[PART]) throw new Error('--part is one of ' + Object.keys(PARTS).join(', '));
 
 /* Left on purpose: [stop regex, selector regex, reason, kinds it covers (default: all)]. */
 const EXCEPTIONS = [
@@ -318,6 +327,8 @@ async function runTheme(theme) {
     if (!m.meta.ok || !res.themeOk) console.log('    ' + fixLine(`at ${name} (${theme}) the theme-color meta or body.light does not match the theme the reader chose: the theme switch must update both`));
   };
   const step = async (name, fn) => {
+    if (!Object.values(PARTS).some((r) => r.test(name))) throw new Error(`step ${name} is in no part: name it in PARTS`);
+    if (PART && !PARTS[PART].test(name)) return;
     try { await fn(); } catch (e) {
       results.push({ stop: name, theme, unreached: String(e.message || e).slice(0, 400) });
       console.log(`${theme.padEnd(5)} ${name.padEnd(18)} UNREACHED ${String(e.message || e).slice(0, 400)}`);
@@ -545,14 +556,17 @@ async function runTheme(theme) {
     await tap('^done$'); await esc(2);
   });
 
-  // a reading plan: the start page, choosing, the plan's page, what counts, Change plan, reading in it
+  // a reading plan: a new one's shelves, a shelf, its settings and their pages; the list; its page, its menu, every day and one of them; paused; reading in it
   await step('plan', async () => {
-    await tab('Yours'); await tap('^reading plans'); await sleep(900); await top(); await stop('plan-start');
-    await scrollTo('end'); await stop('plan-start-2');
-    await tap('^start$'); await sleep(1200); await top(); await stop('plan-page');
-    await tap('^change$'); await sleep(900); await stop('plan-counts'); await tap('^done$');
-    await tap('^change plan$'); await sleep(900); await top(); await stop('plan-change'); await esc();
-    await tap('^read genesis'); await sleep(1800); await stop('plan-mode');
+    await tab('Yours'); await tap('^reading plans'); await sleep(900); await top(); await tap('^new$'); await stop('plan-new');
+    await must(click('button[aria-label^="Open The Bible"]'), 'the books'); await must(click('.pl-pick-main', '^ruth'), 'Ruth'); await must(click('.pl-pick-main', '^genesis'), 'Genesis'); await stop('plan-shelf');
+    await must(click('.pl-foot .ui-btn'), 'Add'); await sleep(600); await top(); await stop('plan-change'); await scrollTo('end'); await stop('plan-change-2'); await top();
+    for (const [row, name] of [['^what to read', 'plan-what'], ['^where you are', 'plan-place'], ['^pace', 'plan-pace'], ['^week', 'plan-week'], ['^breaks', 'plan-breaks']]) { await must(click('.pl-set', row), row); await sleep(500); await top(); await stop(name); await esc(); }
+    await tap('^start$', '.pl-foot'); await sleep(1200); await top(); await stop('plan-list'); await must(click('.pl-card-open'), 'the plan in the list'); await top(); await stop('plan-page'); await scrollTo('end'); await stop('plan-page-2'); await top();
+    await must(click('.bar-menu'), 'the menu'); await stop('plan-menu'); await esc();
+    await tap('^all days'); await sleep(900); await top(); await stop('plan-days'); await must(click('.pl-cell:not([disabled])', null, 1), 'a date'); await stop('plan-date'); await esc(2);
+    await tap('^pause$'); await sleep(900); await stop('plan-paused'); await tap('^start$'); await sleep(900);
+    await must(click('.pl-read-open'), 'its first reading'); await sleep(1200); await stop('plan-mode');
   });
 
   // songs: the first page, a list, its menu and its size, finding, Download; a song's page (the player) and its lyrics
@@ -603,7 +617,7 @@ async function runTheme(theme) {
     await ev(() => { const i = document.getElementById('settings-find-input'); if (!i) return; Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(i, 'keep'); i.dispatchEvent(new Event('input', { bubbles: true })); }); await sleep(1000); await stop('st-find');
     await ev(() => { const i = document.getElementById('settings-find-input'); if (!i) return; Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(i, ''); i.dispatchEvent(new Event('input', { bubbles: true })); }); await sleep(600);
     await tap('^reading'); await stop('st-reading'); await scrollTo('end'); await stop('st-reading-2'); await top();
-    await tap('^bible translation'); await stop('st-translation'); await tap('^about the restored name'); await stop('st-restored'); await esc();
+    await tap('^bible translation'); await stop('st-translation'); await tap('^edit$'); await stop('st-translation-edit'); await tap('^done$'); await tap('^about the restored name'); await stop('st-restored'); await esc();
     await tap('^previous and next arrows'); await stop('st-arrows'); await esc();
     await tap('^auto-scroll'); await stop('st-auto'); await tap('^back to reading'); await back();
     await tap('^the garden'); await stop('st-garden-quality'); await esc();

@@ -6,11 +6,12 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import FIX from '../stores/plan-runs-31a76523e.fixture.json';
 import { ReadingPlanStore } from '../stores/reading-plan-store.js';
-import { usePlanKeeper, usePlanLine, usePlans, planLine, goOn, startAgain, stopped, deleteRun } from './plan-runs.js';
+import { usePlanKeeper, usePlanLine, usePlans, planLine, startAgain, stopped, deleteRun } from './plan-runs.js';
+import { goOn } from './plan-acts.js';
 import { planNow } from './plan-now.js';
 import { withNewLetters } from './plan-edit.js';
 import { setPlanHost, _resetPlanModeForTests } from './plan-mode.js';
-import { missedDates, newRun, pauseRun, runStatus, tickItem, todayKey, totalDays } from '../data/plan-engine.js';
+import { missedDates, newRun, pauseRun, runStatus, tickItem, todayKey, totalDays, untickItem } from '../data/plan-engine.js';
 import { startPlan } from '../data/plan-catalog.js';
 import { mergePlanStore } from '../stores/store-merge.js';
 
@@ -80,6 +81,14 @@ describe('a plan read to its end is finished, however it got there', () => {
     keep();
     expect(over()).toEqual(END);
   });
+  it('stopped, and the rest checked off on its page: it said "Waiting for you", with nothing left', () => {
+    const off = stopped(read(psalms(), 0, 149), NOW), k = off.tracks[0].items[149].k, done = tickItem(off, k, '2026-12-21', NOW.getTime());
+    ReadingPlanStore.replaceAll([done]);
+    keep();
+    expect(over()).toEqual(END);
+    const back = untickItem(done, k, NOW);   // a circle tapped by mistake: stopped, as it was, not running again
+    expect([back.status, back.finished, planNow(back, NOW).line]).toEqual(['stopped', undefined, 'Stopped December 22 · day 30 of 30']);
+  });
   it('its last readings read in two windows', () => {
     const was = read(psalms(), 0, 148), here = read(was, 148, 149), there = read(was, 149, 150);
     ReadingPlanStore.replaceAll(mergePlanStore([was], [here], [there]));
@@ -139,18 +148,42 @@ describe('planLine: Home\'s own row for the plan', () => {
     ReadingPlanStore.replaceAll([clone(R.ontrack)]);
     const { result } = renderHook(() => usePlanLine());
     act(() => result.current.open());
-    expect(openPlans).toHaveBeenCalledWith([{ v: 'home' }, { v: 'plan', id: 'st-ontrack' }]);
+    expect(openPlans).toHaveBeenCalledWith([{ v: 'plan', id: 'st-ontrack' }]);   // Back from it is where he was
     act(() => ReadingPlanStore.remove('st-ontrack'));
     expect(result.current).toBe(null);
   });
 });
 
-describe('a plan that is over can be deleted', () => {
+describe('a plan ended by a reading made outside it', () => {
+  /** John, every chapter but the last read. */
+  const john = (over) => { let r = startPlan('john', new Date(NOW.getTime() - 20 * 864e5)); for (const it of r.tracks[0].items.slice(0, 20)) r = tickItem(r, it.k, '2026-12-21', 1); return { ...r, countAnywhere: true, ...over }; };
+  const row = () => renderHook(() => usePlanLine()).result;
+  it('says on Home that he finished it, until he opens it', () => {
+    ReadingPlanStore.put(john());
+    const line = row();
+    expect(line.current.title).toBe('John 21');
+    act(() => ReadingPlanStore.noteRead('john', 21));
+    const { id } = ReadingPlanStore.all()[0];
+    expect([line.current.title, line.current.sub, line.current.done, line.current.read]).toEqual(['You finished it', 'John', true, null]);
+    act(() => line.current.open());
+    expect(openPlans).toHaveBeenCalledWith([{ v: 'plan', id }]);
+    expect([line.current, ReadingPlanStore.get(id).seen]).toEqual([null, true]);
+  });
+  it('not when its end was said, nor days later, nor over a plan that goes on', () => {
+    const end = (seen, on) => ({ ...john(), status: 'finished', finished: on, seen });
+    const says = (...runs) => { ReadingPlanStore.replaceAll(runs); const l = row().current; return l && l.title; };
+    const [today, yesterday, before] = [0, 1, 2].map((n) => todayKey(new Date(NOW.getTime() - n * 864e5)));
+    expect([says(end(false, today)), says(end(false, yesterday)), says(end(false, before)), says(end(true, today)), says(end(undefined, today))]).toEqual(['You finished it', 'You finished it', null, null, null]);
+    expect(says(end(false, today), clone(R.donetoday))).toBe('Day 7 is done');
+  });
+});
+
+describe('a plan can be deleted', () => {
   it('is gone from the plans, and Undo brings it back as it was', () => {
     ReadingPlanStore.replaceAll([clone(R.stopped), clone(R.ontrack)]);
     deleteRun(/** @type {any} */ (ReadingPlanStore.get('st-stopped')));
     expect(ReadingPlanStore.all().map((r) => r.id)).toEqual(['st-ontrack']);
-    /** @type {any} */ (document.querySelector('#vot-toast-plan-deleted .vot-undo-btn')).click();
+    /** @type {any} */ (document.querySelector('#vot-toast-plan .vot-undo-btn')).click();
     expect(clone(ReadingPlanStore.get('st-stopped'))).toEqual(clone(R.stopped));
   });
 });

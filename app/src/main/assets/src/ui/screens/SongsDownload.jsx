@@ -11,7 +11,7 @@
 
 import { deviceCopy } from '../../utils/device-word.js';
 import { SongCatalog } from '../../utils/song-catalog.js';
-import { IOS_TAB_TEXT, formatSongBytes } from '../../utils/song-keep.js';
+import { IOS_TAB_TEXT, formatSongBytes, oneOfEach } from '../../utils/song-keep.js';
 import { SongFiles } from '../../utils/song-files.js';
 import { FILE_SETS, WORD_ONLY, bytesOf, faceOf, keyName, keyOf, placeName, placesIn, songsOf } from '../../utils/song-places.js';
 import { useStoreVersion } from '../../hooks/use-store-version.js';
@@ -22,6 +22,7 @@ import { CoverStack } from '../components/SongRows.jsx';
 import { ActionSheet } from '../components/SelectField.jsx';
 import { ListGroup, ListRow, Segmented, UiButton } from '../components/UiParts.jsx';
 import { UiIcon } from '../components/UiIcon.jsx';
+import { LinkRow } from '../components/about-parts.jsx';
 import { SongTiles, SongsPart } from './SongsFront.jsx';
 
 /** @typedef {import('../../utils/song-catalog.js').Song} Song */
@@ -40,14 +41,11 @@ const lacksOf = (key) => listsOf(key).filter((k) => !SongCatalog.zipOf(k));
 /** @param {any} library @returns {any[]} the playlists kept on this phone */
 export const keptSets = (library) => (library && library.songSets ? library.songSets() : []);
 
-/** One version of each song: what is on the phone before any other. @param {any} keep @param {Song[]} songs @returns {Song[]} */
-const oneOfEach = (keep, songs) => SongCatalog.leadsOf(songs.filter((s) => keep.isKept(s.id)).concat(songs));
-
 /** What a list takes on the phone: every version, or one of each song where he keeps it that way or has those already.
  *  @param {any} keep @param {any} library @param {string} key @param {Song[]} songs @returns {Song[]} */
 const taken = (keep, library, key, songs) => {
   const all = (/** @type {Song[]} */ list) => list.every((s) => keep.isKept(s.id));
-  const rec = keptSets(library).find((x) => x.k === key), one = oneOfEach(keep, songs);
+  const rec = keptSets(library).find((x) => x.k === key), one = oneOfEach(songs);
   return all(songs) || (rec ? rec.all : !all(one)) ? songs : one;
 };
 
@@ -61,7 +59,7 @@ function KeepSheet({ onClose, name, shelves, songs, library, noteKey }) {
   const keep = useSongKeep();
   const keyed = shelves.filter((s) => s.key);
   const kept = keyed.length === 1 ? keptSets(library).find((x) => x.k === keyed[0].key) : null;
-  const one = oneOfEach(keep, songs);
+  const one = oneOfEach(songs);
   const [all, setAll] = React.useState(kept ? !!kept.all : true);
   const [grow, setGrow] = React.useState(kept ? !!kept.grow : true);
   const [room, setRoom] = React.useState(-1);
@@ -203,6 +201,8 @@ export function SongsDownload({ library }) {
       {tiles(group('person'), 'sg-tiles sg-people')}
       <SongsPart title="In the flock’s own words" />
       {tiles(group('own'))}
+      {/* The flock's own folder (Corbin 12-26: "Flock resources ... linked somewhere appropriate in the app"): a job keeps it up with the songs here. */}
+      <div className="ui-group"><LinkRow href="https://drive.google.com/drive/folders/1o9TkotyHDYsOqXg7z5Q56ql5oxxgTiIg" title="All the songs as MP3 files" meta="Google Drive" /></div>
       {mp3 ? null : <TakeLine songs={songs} noteKey="keep-down" />}
       <div className="dl-footer">
         <div className="dl-footer-text" role="status">

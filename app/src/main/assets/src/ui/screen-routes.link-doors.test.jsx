@@ -5,7 +5,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { buildScreenRoutes } from './screen-routes.jsx';
 import { setReadingHost } from '../utils/reading-list.js';
-import { openPlanNav, keepDraft, planNavStack, keptDraft, _resetPlanNavForTests } from '../utils/plan-nav.js';
+import { openPlanNav, popPlanView, keepDraft, planNavStack, keptDraft, _resetPlanNavForTests } from '../utils/plan-nav.js';
 
 function makeRoutes(over = {}) {
   const props = {
@@ -66,6 +66,19 @@ describe('a link to one of the Garden\'s pictures', () => {
     expect(props.setGardenPage).toHaveBeenCalledWith(9);
     expect(props.setNavOrigin.mock.calls.pop()[0]).toMatchObject({ screen: 'vot-letter', letterId: 'the-wide-path', garden: true, gardenPage: 57, returnOrigin: was });
   });
+  /* 2026-12-27: a new reader came by a friend's link to page 9, read on to 41 and pressed Back: "his own page" was the 1 every
+     tab begins with, and Back put him there. */
+  it('a reader with no page of his own yet: none is noted, so where the link has led him stays his', () => {
+    globalThis.GardenPosStore.get.mockReturnValue(0);
+    const { props } = makeRoutes({ ...LETTER, handleVolumeSelect: vi.fn() });
+    window.__openGarden('9');
+    expect(props.setNavOrigin.mock.calls.pop()[0].gardenPage).toBeFalsy();
+  });
+  it('the page the link names comes last: the Garden\'s own opening goes to the page kept on the phone', () => {
+    const { props } = makeRoutes({ ...LETTER, handleVolumeSelect: vi.fn() });
+    window.__openGarden('9');
+    expect(props.handleVolumeSelect.mock.invocationCallOrder[0]).toBeLessThan(props.setGardenPage.mock.invocationCallOrder[0]);
+  });
   it('from the Garden itself: Back is the page he was looking at', () => {
     const { props } = makeRoutes({ screen: 'garden-view', gardenPage: 30, handleVolumeSelect: vi.fn() });
     window.__openGarden('1');
@@ -94,17 +107,22 @@ describe('a link to a plan', () => {
     const { props } = makeRoutes(LETTER);
     expect(window.__openPlan('psalms:30')).toBe(true);
     expect(props.setNavOrigin.mock.calls.pop()[0]).toMatchObject({ screen: 'vot-letter', letterId: 'the-wide-path' });
-    expect(keptDraft().draft.kind).toBe('psalms');
+    expect([keptDraft().id, keptDraft().set.name, keptDraft().set.pace.mode]).toEqual(['new', 'Psalms', 'by']);
   });
   it('over a plan he is putting together: his own is kept with the way back', () => {
     tab.screen = 'reading-plans';
-    openPlanNav([{ v: 'home' }, { v: 'start' }, { v: 'choose' }]);
-    keepDraft({ draft: { kind: 'own' }, picks: [{ t: 'b', id: 'ruth', some: null }] });
+    openPlanNav([{ v: 'home' }, { v: 'add', id: 'new' }, { v: 'add', id: 'new', shelf: 'bible' }]);
+    keepDraft({ id: 'new', picks: [{ t: 'b', id: 'ruth', some: null }] });
     const { props } = makeRoutes({ screen: 'reading-plans' });
     window.__openPlan('psalms:30');
     const o = props.setNavOrigin.mock.calls.pop()[0];
     expect(o.screen).toBe('reading-plans');
-    expect(o.plansAt).toMatchObject({ stack: [{ v: 'home' }, { v: 'start' }, { v: 'choose' }], draft: { draft: { kind: 'own' }, picks: [{ id: 'ruth' }] } });
-    expect(planNavStack()).toEqual([{ v: 'home' }, { v: 'start' }]);
+    expect(o.plansAt).toMatchObject({ stack: [{ v: 'home' }, { v: 'add', id: 'new' }, { v: 'add', id: 'new', shelf: 'bible' }], draft: { id: 'new', picks: [{ id: 'ruth' }] } });
+    expect(planNavStack(), 'that plan, ready to start').toEqual([{ v: 'change', id: 'new' }]);
+  });
+  it('its settings stand alone: under it lay the plan he follows, a page he had not been on', () => {
+    makeRoutes(LETTER);
+    window.__openPlan('psalms:30');
+    expect(popPlanView()).toBe(false);
   });
 });

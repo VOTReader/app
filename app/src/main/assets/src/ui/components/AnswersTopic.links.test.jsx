@@ -50,7 +50,7 @@ function page(entry) {
     letter: (t) => calls.push(['letter', t]),
   };
   render(<AnswersTopic entry={entry} entries={A} meta={M[entry.id]} metaAll={M} site={null} ready={true} ts2={false} landedPara={-1}
-    mainRef={{ current: null }} isRead={() => false} pathOn={false} findOn={false} act={act} nav={nav} />);
+    mainRef={{ current: null }} isRead={() => false} pathOn={false} act={act} nav={nav} />);
   return calls;
 }
 const paraEl = (e, i) => document.querySelector('[data-hl-key="wtlb:' + e.id + ':' + blockId(e.paragraphs[i], i) + '"]');
@@ -128,6 +128,21 @@ describe('AnswersTopic — an "Also see:" line opens each of its links', () => {
       cleanup();
     }
     expect(n).toBe(8);
+  });
+
+  // The commandment's sheet, from the line over the title, lists the page's own topic too: the tap opened the page over
+  // itself, and its Back, "Back to" the page he stood on, changed nothing.
+  it('the commandment\'s sheet over a topic opens the others, and leads to its own top', () => {
+    const own = 'god-speaks-about-adultery-of-the-heart', other = 'god-speaks-regarding-adultery-committed-against-him';
+    const calls = page(byId.get(own));
+    const pick = (id) => {
+      fireEvent.click([...document.querySelectorAll('button')].find((b) => /Seventh Commandment/.test(b.textContent)));
+      fireEvent.click([...document.querySelectorAll('[role="dialog"] button')].find((b) => b.textContent.includes(byId.get(id).title)));
+      expect(document.querySelector('[role="dialog"]')).toBeNull();
+    };
+    pick(own);
+    pick(other);
+    expect(calls).toEqual([['jump', 0], ['topic', other, null]]);
   });
 
   it('an "Also see:" line keeps its words: the same textContent decorated and plain', () => {

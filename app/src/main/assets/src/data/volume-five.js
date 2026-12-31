@@ -28,7 +28,7 @@ var LETTERS_V5 = [
         "segments": [
           {
             "t": "text",
-            "v": "My son, I have spoken to you many times, and still you deny Me. Even now you rebel against Me, as you reject this Word spoken through My prophet. For I have indeed spoken it, yet I hear no ‘Amen.’ Behold, it is written in the Scriptures of Truth, and still you remain sitting upon the fence, with one foot planted securely in the pastures of men and the other dangling in the wind.\nWhen you called to Me, did I not answer? And when you reached out to Me, did I not extend My hand? Yet you turn from Me, rejecting this Word, drawing back from My hand, refusing to be replanted. Thus between us a gulf widens on account of that from which you refuse to depart, on account of that which you hold on to so tightly - Let go, My son! Let go! There is no argument, no debate! Obey NOT the commandments of men! For I tell you the truth, to choose the doctrines of men is to deny Me, and to uphold their traditions is to fight against Me! I AM THE LORD!\nThus before you I have placed an open door. Yet one may only pass through by coming to Me empty, free of the corrupt doctrines of men, standing apart from all their filthy traditions, which I hate. My son, I shall speak plainly, for your sake, once again: NO ONE who upholds any part of the doctrine of hell and eternal torment, as taught in the churches of men, shall escape the Day of The Lord. For whether one holds to it in part or as a whole, they have surely blasphemed My name, even on the highest order.\nTherefore I call you to repent, and to come out of the churches of men, to be separate. Only then will you begin to know Me, only then will you see Me as I truly am. Yet if you will not come out, nor be separate, most assuredly, I say to you, I shall leave you to refinement in the Great and Terrible Day of The Lord."
+            "v": "My son, I have spoken to you many times, and still you deny Me. Even now you rebel against Me, as you reject this Word spoken through My prophet. For I have indeed spoken it, yet I hear no ‘Amen.’ Behold, it is written in the Scriptures of Truth, and still you remain sitting upon the fence, with one foot planted securely in the pastures of men and the other dangling in the wind.\nWhen you called to Me, did I not answer? And when you reached out to Me, did I not extend My hand? Yet you turn from Me, rejecting this Word, drawing back from My hand, refusing to be replanted. Thus between us a gulf widens on account of that from which you refuse to depart, on account of that which you hold on to so tightly—Let go, My son! Let go! There is no argument, no debate! Obey NOT the commandments of men! For I tell you the truth, to choose the doctrines of men is to deny Me, and to uphold their traditions is to fight against Me! I AM THE LORD!\nThus before you I have placed an open door. Yet one may only pass through by coming to Me empty, free of the corrupt doctrines of men, standing apart from all their filthy traditions, which I hate. My son, I shall speak plainly, for your sake, once again: NO ONE who upholds any part of the doctrine of hell and eternal torment, as taught in the churches of men, shall escape the Day of The Lord. For whether one holds to it in part or as a whole, they have surely blasphemed My name, even on the highest order.\nTherefore I call you to repent, and to come out of the churches of men, to be separate. Only then will you begin to know Me, only then will you see Me as I truly am. Yet if you will not come out, nor be separate, most assuredly, I say to you, I shall leave you to refinement in the Great and Terrible Day of The Lord."
           }
         ]
       },
@@ -340,11 +340,11 @@ var LETTERS_V5 = [
         "segments": [
           {
             "t": "text",
-            "v": "Beloved ones, you have sought Me; in this you have done well. Yet the fullness of My love you have yet to understand. For you have only tasted, having taken but a single sip from the cup of My glory. Indeed in your mind’s eye you have seen, but only dimly, a passing glimpse of The Majesty from on high..."
+            "v": "Beloved ones, you have sought Me; in this you have done well. Yet the fullness of My love you have yet to understand. For you have only tasted, having taken but a single sip from the cup of My glory. Indeed in your mind’s eye you have seen, but only dimly, a passing glimpse of The Majesty from on high—"
           },
           {
             "t": "italic",
-            "v": "Therefore I ask you to take a leap! - A leap of understanding, a leap of faith, of steadfast trust! A wondrous leap wherein one lands solidly in My love, wherein peace flows beyond understanding and knowledge of The Holy One is made complete!"
+            "v": "Therefore I ask you to take a leap! A leap of understanding, a leap of faith, of steadfast trust! A wondrous leap wherein one lands solidly in My love, wherein peace flows beyond understanding and knowledge of The Holy One is made complete!"
           }
         ]
       },
@@ -357,7 +357,7 @@ var LETTERS_V5 = [
           },
           {
             "t": "text",
-            "v": "Those who sit at My table, also having one who speaks for Me in their midst, shall be tried by a greater line than their fellows - a measuring line over which many shall stumble and from which many shall flee; a plumb line which the churches hate and the world seeks to destroy, the line by which all is measured, by which right is separated from wrong; the line which I established from the beginning, unchanged, even from the foundation of the world.\nBeloved ones, I tell you the truth, the people of this world do not know Me. Therefore I have come close, to unstop the ears of all who long to hear My voice and obey it; I have drawn near, to open the eyes of all who desire to look upon My face and partake of My glory; and behold, I have poured out My spirit to restore the hearts of the penitent, to breathe new life into all those who embrace My words and seek to remain in My love."
+            "v": "Those who sit at My table, also having one who speaks for Me in their midst, shall be tried by a greater line than their fellows—a measuring line over which many shall stumble and from which many shall flee; a plumb line which the churches hate and the world seeks to destroy, the line by which all is measured, by which right is separated from wrong; the line which I established from the beginning, unchanged, even from the foundation of the world.\nBeloved ones, I tell you the truth, the people of this world do not know Me. Therefore I have come close, to unstop the ears of all who long to hear My voice and obey it; I have drawn near, to open the eyes of all who desire to look upon My face and partake of My glory; and behold, I have poured out My spirit to restore the hearts of the penitent, to breathe new life into all those who embrace My words and seek to remain in My love."
           }
         ]
       },
@@ -491,7 +491,7 @@ var LETTERS_V5 = [
         "segments": [
           {
             "t": "text",
-            "v": "Beloved ones, come to Me, and I shall give you rest. Be drawn to Me, that I may lift you up. For I tell you the truth, My wrath is coming. Behold, My anger is aroused, My fierce jealousy burns like a raging fire and is about to come to the full.\nYet do not waver, but understand. For My wrath is required, and the foundation of My anger rests solidly upon My jealousy, by which My unending sorrow is also revealed. For My wrath is born of sorrow, and My anger bursts forth as a husband jealous over his bride, My fury as a father protecting his children, as one mighty in battle breaking through the lines - recompense upon ALL who offend, upon ALL who have harmed My beloved! Vengeance upon ALL who have slain My little ones, upon ALL who took part in the murder of the innocent!\nFor the people have forsaken Me, and those within the churches of men refuse to accept Me as I am, nor do they seek to understand. And when I warn them of My wrath or speak of My anger, they do always turn to Me a deaf ear. For they can not bear to listen; indeed, they refuse to understand! Behold, they hate the sound of My voice, and will not give heed to My correction, persecuting all those I send! Beloved, they no longer recognize Me, and want no part with Me as I truly am."
+            "v": "Beloved ones, come to Me, and I shall give you rest. Be drawn to Me, that I may lift you up. For I tell you the truth, My wrath is coming. Behold, My anger is aroused, My fierce jealousy burns like a raging fire and is about to come to the full.\nYet do not waver, but understand. For My wrath is required, and the foundation of My anger rests solidly upon My jealousy, by which My unending sorrow is also revealed. For My wrath is born of sorrow, and My anger bursts forth as a husband jealous over his bride, My fury as a father protecting his children, as one mighty in battle breaking through the lines—recompense upon ALL who offend, upon ALL who have harmed My beloved! Vengeance upon ALL who have slain My little ones, upon ALL who took part in the murder of the innocent!\nFor the people have forsaken Me, and those within the churches of men refuse to accept Me as I am, nor do they seek to understand. And when I warn them of My wrath or speak of My anger, they do always turn to Me a deaf ear. For they can not bear to listen; indeed, they refuse to understand! Behold, they hate the sound of My voice, and will not give heed to My correction, persecuting all those I send! Beloved, they no longer recognize Me, and want no part with Me as I truly am."
           }
         ]
       },
@@ -715,7 +715,7 @@ var LETTERS_V5 = [
         "segments": [
           {
             "t": "italic",
-            "v": "Regarding Matthew 19:28: So YahuShua said to them, “Assuredly I say to you, that in the regeneration, when The Son of Man sits on the throne of His glory, you who have followed Me will also sit on twelve thrones, judging the twelve tribes of Israel”... A brother in Christ asked if Judas would be one of those twelve."
+            "v": "Regarding Matthew 19:28: So YahuShua said to them, “Assuredly I say to you, that in the regeneration, when The Son of Man sits on the throne of His glory, you who have followed Me will also sit on twelve thrones, judging the twelve tribes of Israel”—A brother in Christ asked if Judas would be one of those twelve."
           }
         ]
       },
@@ -966,7 +966,7 @@ var LETTERS_V5 = [
         "segments": [
           {
             "t": "text",
-            "v": "Beloved ones, there is indeed a death in which I am well pleased, and another which greatly pains My heart. For a great multitude shall be left in the Refiner’s Fire, and all shall suffer the pains of death - for some, death unto life; and others, death into darkness.\nAnd yet still others have been appointed to be taken through. These shall be for Me a remnant. Behold, I shall be their covering, hiding them from all who puff at them, a strong shield protecting them from all their enemies, a high wall which can not be broken down. They shall endure. For these are reserved for glory, to bring Me great glory in all the earth.\nYes, these are they who shall suffer as you must suffer, the same death of which you seek and shall surely be fulfilled, when I finish you -"
+            "v": "Beloved ones, there is indeed a death in which I am well pleased, and another which greatly pains My heart. For a great multitude shall be left in the Refiner’s Fire, and all shall suffer the pains of death—for some, death unto life; and others, death into darkness.\nAnd yet still others have been appointed to be taken through. These shall be for Me a remnant. Behold, I shall be their covering, hiding them from all who puff at them, a strong shield protecting them from all their enemies, a high wall which can not be broken down. They shall endure. For these are reserved for glory, to bring Me great glory in all the earth.\nYes, these are they who shall suffer as you must suffer, the same death of which you seek and shall surely be fulfilled, when I finish you—"
           },
           {
             "t": "italic",
@@ -1251,7 +1251,7 @@ var LETTERS_V5 = [
           },
           {
             "t": "text",
-            "v": "I have stretched out My hands all day long to a stubborn people, who walk in a way that is not good; a people who do not obey My voice, nor will they incline the ear, but do always follow the counsels and dictates of their own evil hearts; a most rebellious generation who provoke Me to anger continually to My face! For they seek always a way to retain their corrupt riches, a way to hide their shame, as they uplift themselves to new heights in vanity - false glory! Yea they build great and lavish houses, setting each one upon the shifting sands of man-made religion, perverse tradition and the corrupt doctrines of men; behold, even their steeples seek to pierce Heaven!..."
+            "v": "I have stretched out My hands all day long to a stubborn people, who walk in a way that is not good; a people who do not obey My voice, nor will they incline the ear, but do always follow the counsels and dictates of their own evil hearts; a most rebellious generation who provoke Me to anger continually to My face! For they seek always a way to retain their corrupt riches, a way to hide their shame, as they uplift themselves to new heights in vanity—false glory! Yea they build great and lavish houses, setting each one upon the shifting sands of man-made religion, perverse tradition and the corrupt doctrines of men; behold, even their steeples seek to pierce Heaven!—"
           },
           {
             "t": "italic",
@@ -1391,7 +1391,7 @@ var LETTERS_V5 = [
         "segments": [
           {
             "t": "text",
-            "v": "Indeed, what is this forest full of tall trees before Me, standing so tall with roots deeply embedded in the world, blocking always the warmth of the sun at eventide, casting long shadows under which the wicked flock? Are they not soon left cold, standing in darkness? Are they not as those who seek shelter under a tree when the rains descend and the thunder crashes, who meet a quick end when lightning strikes?..."
+            "v": "Indeed, what is this forest full of tall trees before Me, standing so tall with roots deeply embedded in the world, blocking always the warmth of the sun at eventide, casting long shadows under which the wicked flock? Are they not soon left cold, standing in darkness? Are they not as those who seek shelter under a tree when the rains descend and the thunder crashes, who meet a quick end when lightning strikes?—"
           },
           {
             "t": "italic",
@@ -1529,7 +1529,7 @@ var LETTERS_V5 = [
           },
           {
             "t": "text",
-            "v": "\nBeloved ones, if I am He who reigns in your heart, The One of whom you testify is love and mercy, The One alone who knows all things, why do you resist My correction and seek only to embrace that which is soft? If I speak, and My words carry My spirit, put no difference between them. For everything which comes from the mouth of The Lord your God is a blessing for all - a song for all those who have ears to hear, a vision to all who have eyes to see My splendor, painted by the Word of My glory, an overflowing fountain inside those whose hearts are wide open."
+            "v": "\nBeloved ones, if I am He who reigns in your heart, The One of whom you testify is love and mercy, The One alone who knows all things, why do you resist My correction and seek only to embrace that which is soft? If I speak, and My words carry My spirit, put no difference between them. For everything which comes from the mouth of The Lord your God is a blessing for all—a song for all those who have ears to hear, a vision to all who have eyes to see My splendor, painted by the Word of My glory, an overflowing fountain inside those whose hearts are wide open."
           }
         ]
       },
@@ -1627,7 +1627,7 @@ var LETTERS_V5 = [
           },
           {
             "t": "text",
-            "v": "What is a son who is mindful of his father’s ways, who pays close attention to his every word? Or a servant, who seeks only to serve his master? Or a faithful bride, who seeks always to please her husband in all her ways, whether he is near or far, in her presence or soon returning? Beloved ones, be mindful of these things and grow in wisdom, abide in trust and do not waver; be at peace. For I am indeed coming quickly, and My reward is with Me.\nAnd behold, I am also coming to repay the nations, for all their forsaking of Me. Therefore sing for Me, beloved, stand up and blow the Trumpet. For the day is coming quickly, and is already here, when I shall place My voice within My servants, and together we shall speak as one. Therefore do not draw back, but lean forward, cup your ears and listen to the sound of My voice; be attentive and wide awake. For the time has come for Me to claim My own, to call them out and gather them together.\nTherefore search your hearts and know Me, embrace Me as I truly am. Beloved, stop looking forward, as though I am afar off. Cease from looking backward, as though I am somehow beyond your reach - Look, here I am! See no more through the eyes of man, for flesh and blood deceive you. And by NO means am I that which men in authority have spoken concerning Me; the “Jesus” of the churches of men looks nothing like Me!"
+            "v": "What is a son who is mindful of his father’s ways, who pays close attention to his every word? Or a servant, who seeks only to serve his master? Or a faithful bride, who seeks always to please her husband in all her ways, whether he is near or far, in her presence or soon returning? Beloved ones, be mindful of these things and grow in wisdom, abide in trust and do not waver; be at peace. For I am indeed coming quickly, and My reward is with Me.\nAnd behold, I am also coming to repay the nations, for all their forsaking of Me. Therefore sing for Me, beloved, stand up and blow the Trumpet. For the day is coming quickly, and is already here, when I shall place My voice within My servants, and together we shall speak as one. Therefore do not draw back, but lean forward, cup your ears and listen to the sound of My voice; be attentive and wide awake. For the time has come for Me to claim My own, to call them out and gather them together.\nTherefore search your hearts and know Me, embrace Me as I truly am. Beloved, stop looking forward, as though I am afar off. Cease from looking backward, as though I am somehow beyond your reach—Look, here I am! See no more through the eyes of man, for flesh and blood deceive you. And by NO means am I that which men in authority have spoken concerning Me; the “Jesus” of the churches of men looks nothing like Me!"
           }
         ]
       },
@@ -1738,7 +1738,7 @@ var LETTERS_V5 = [
           },
           {
             "t": "text",
-            "v": " Learn the lesson of Lot and his wife. It is simple, yet speaks to that which is to come and must be. For those who I have called out of a place shall in no wise return to it, nor shall they look back. They shall continue on toward safety, with their eyes fixed upon The Goal, walking always in line with the Spirit - praying without ceasing, giving heed to My leading, listening for My voice."
+            "v": " Learn the lesson of Lot and his wife. It is simple, yet speaks to that which is to come and must be. For those who I have called out of a place shall in no wise return to it, nor shall they look back. They shall continue on toward safety, with their eyes fixed upon The Goal, walking always in line with the Spirit—praying without ceasing, giving heed to My leading, listening for My voice."
           }
         ]
       },
@@ -1747,15 +1747,11 @@ var LETTERS_V5 = [
         "segments": [
           {
             "t": "text",
-            "v": "Yet there shall be many who will seek to flee the coming wrath, yet shall by no means escape it, for this world is condemned. Behold, many shall stop to look back, and their hearts shall fail them for fear, on account of that which is coming to pass before their eyes. For I have purposed and will not relent, I will not turn back - "
+            "v": "Yet there shall be many who will seek to flee the coming wrath, yet shall by no means escape it, for this world is condemned. Behold, many shall stop to look back, and their hearts shall fail them for fear, on account of that which is coming to pass before their eyes. For I have purposed and will not relent, I will not turn back—"
           },
           {
             "t": "italic",
-            "v": "CALAMITY upon the cities of men! Upon every city in every land, of every tribe, tongue, people and nation! CALAMITY upon the churches of men and every religion of man! Upon every denomination and religion in every land, of every tribe, tongue, people and nation! Not one polluted sanctuary shall stand before My face, anymore! For I am a jealous God, and I will not share My glory!"
-          },
-          {
-            "t": "italic",
-            "v": " Declares The Lord."
+            "v": "CALAMITY upon the cities of men! Upon every city in every land, of every tribe, tongue, people and nation! CALAMITY upon the churches of men and every religion of man! Upon every denomination and religion in every land, of every tribe, tongue, people and nation! Not one polluted sanctuary shall stand before My face, anymore! For I am a jealous God, and I will not share My glory! Declares The Lord."
           }
         ]
       },
@@ -1888,7 +1884,7 @@ var LETTERS_V5 = [
           },
           {
             "t": "text",
-            "v": "... Or have you forgotten the sword I bring?"
+            "v": "—or have you forgotten the sword I bring?"
           },
           {
             "t": "fn",
@@ -2151,7 +2147,7 @@ var LETTERS_V5 = [
           },
           {
             "t": "text",
-            "v": "All these things which these modern people do in My name, though they be called Christian or otherwise, I DO HATE! I loathe the sight of them! - Dead works! Abominations! Deplorable traditions, in where they have despised both Me and My Word!\nBehold, even the churches of men pollute My name and My glory. Day after day, they twist the Scriptures and tread upon My Holy Law, in an effort to uphold their own way. Behold, from house to house they pollute the name of The Messiah, desecrating The Glory of My majesty, as they attempt to place the name of The Holy One upon their perverse traditions! Reason has altogether departed from them, the truth is cast down, and righteousness has perished!"
+            "v": "All these things which these modern people do in My name, though they be called Christian or otherwise, I DO HATE! I loathe the sight of them!—Dead works! Abominations! Deplorable traditions, in where they have despised both Me and My Word!\nBehold, even the churches of men pollute My name and My glory. Day after day, they twist the Scriptures and tread upon My Holy Law, in an effort to uphold their own way. Behold, from house to house they pollute the name of The Messiah, desecrating The Glory of My majesty, as they attempt to place the name of The Holy One upon their perverse traditions! Reason has altogether departed from them, the truth is cast down, and righteousness has perished!"
           },
           {
             "t": "fn",
@@ -2381,7 +2377,7 @@ var LETTERS_V5 = [
           },
           {
             "t": "text",
-            "v": "The words of scoffers come forth from a hard and troubled heart, from a place void of understanding. Their words are like chaff, their every lofty assertion dust carried away by the wind. As a ship tossed about by rough seas, so is the plight of the ungodly; in a dark sea of confusion, they attempt to sail against every wind of doctrine which opposes them. Yet all their toil is in vain. For I am The Only Truth, I am God alone! And behold, all I have spoken is established and shall be; My Word yields to no man.\nFor I tell you the truth, the coming of The Lord is a terror to all who say they know Me, yet do not really know Me, a terror to all who deny Me and to all who offend. Therefore let the feet of the desolate stumble, and the ways of the ungodly return atop their own head - JUDGMENT for the rebellious! PUNISHMENT for the wicked! CALAMITY upon all nations who offend!"
+            "v": "The words of scoffers come forth from a hard and troubled heart, from a place void of understanding. Their words are like chaff, their every lofty assertion dust carried away by the wind. As a ship tossed about by rough seas, so is the plight of the ungodly; in a dark sea of confusion, they attempt to sail against every wind of doctrine which opposes them. Yet all their toil is in vain. For I am The Only Truth, I am God alone! And behold, all I have spoken is established and shall be; My Word yields to no man.\nFor I tell you the truth, the coming of The Lord is a terror to all who say they know Me, yet do not really know Me, a terror to all who deny Me and to all who offend. Therefore let the feet of the desolate stumble, and the ways of the ungodly return atop their own head—JUDGMENT for the rebellious! PUNISHMENT for the wicked! CALAMITY upon all nations who offend!"
           }
         ]
       },
@@ -2652,7 +2648,7 @@ var LETTERS_V5 = [
           },
           {
             "t": "italic",
-            "v": "“I am a voice crying out in the midst of desolations and strong judgment, shouting the name of glory and pure righteousness, a trumpet of God until the end - MAKE WAY FOR THE COMING OF THE LORD!”"
+            "v": "“I am a voice crying out in the midst of desolations and strong judgment, shouting the name of glory and pure righteousness, a trumpet of God until the end—MAKE WAY FOR THE COMING OF THE LORD!”"
           }
         ]
       }
@@ -2738,7 +2734,7 @@ var LETTERS_V5 = [
           },
           {
             "t": "text",
-            "v": "Yet I tell you the truth, all is a lie, a very clever, well-planned deception; no miracle is found - only illusion and misdirection, accompanied by propaganda and dark sentences, great delusion to the darkness of many faces."
+            "v": "Yet I tell you the truth, all is a lie, a very clever, well-planned deception; no miracle is found—only illusion and misdirection, accompanied by propaganda and dark sentences, great delusion to the darkness of many faces."
           }
         ]
       },
@@ -3465,7 +3461,7 @@ var LETTERS_V5 = [
         "segments": [
           {
             "t": "text",
-            "v": "Therefore no longer bind yourselves to what you see, nor concern yourselves with the things of this world and its evil ways. Free yourselves by the knowledge I have given you, by the understanding that I AM WHO I AM, freedom in the knowing I AM HE. Beloved ones, I have defeated the world, I have overcome your sins; death is put to death because of Me. Behold, I am risen, death is turned backward - only life is and shall be.\nLo, I have defeated you also, if you would only surrender your life. For I gave up My life in place of yours, so you may receive of My life. Therefore, I ask you, how long will you withhold? How long will you wait before you let go? When will you fly? When will you believe? Believe, and you shall also know! For I have already told you, peace is in the knowing that I AM WHO I AM, and you are in life because of Me.\nBeloved, you were made for Me, created for love’s purpose. I created you in My image, and gave you My breath, My life. Therefore, this is life: I AM HE!..."
+            "v": "Therefore no longer bind yourselves to what you see, nor concern yourselves with the things of this world and its evil ways. Free yourselves by the knowledge I have given you, by the understanding that I AM WHO I AM, freedom in the knowing I AM HE. Beloved ones, I have defeated the world, I have overcome your sins; death is put to death because of Me. Behold, I am risen, death is turned backward—only life is and shall be.\nLo, I have defeated you also, if you would only surrender your life. For I gave up My life in place of yours, so you may receive of My life. Therefore, I ask you, how long will you withhold? How long will you wait before you let go? When will you fly? When will you believe? Believe, and you shall also know! For I have already told you, peace is in the knowing that I AM WHO I AM, and you are in life because of Me.\nBeloved, you were made for Me, created for love’s purpose. I created you in My image, and gave you My breath, My life. Therefore, this is life: I AM HE!—"
           },
           {
             "t": "italic",
@@ -3479,7 +3475,7 @@ var LETTERS_V5 = [
           [
             {
               "t": "italic",
-              "v": "Do you not understand?! I AM ENOUGH! -"
+              "v": "Do you not understand?! I AM ENOUGH!—"
             }
           ],
           [

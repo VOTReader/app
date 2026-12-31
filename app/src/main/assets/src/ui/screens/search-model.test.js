@@ -3,6 +3,7 @@
 import { describe, it, expect, afterEach } from 'vitest';
 import * as M from './search-model.js';
 import * as S from './SearchScreen.jsx';
+import { translateVerse } from '../../data/translations.js';
 
 afterEach(() => { delete (/** @type {any} */ (globalThis)).VOT_BIBLE; });
 
@@ -40,6 +41,19 @@ describe('search-model', () => {
 
   /* search walk item 2 (2026-12-02): "matthew 24:36" showed a passage card with no verse. The parse names
      Matthew by the study edition's id ('matthew'); the plain text lives under 'matthew-plain'. */
+  // the card names the Bible under the words (refWords): with the BSB, Acts 8:37 said "NKJV" twice
+  it('refQuote: a verse the chosen Bible lacks is quoted without a second "NKJV"', () => {
+    const w = /** @type {any} */ (globalThis);
+    const had = { r: w.resolveVerseText, t: w.translateVerse };
+    w.resolveVerseText = (/** @type {any} */ r) => 'verse ' + r.verse;
+    w.translateVerse = translateVerse;
+    w.BIBLE_BSB = { acts: { 8: [{ n: 36, text: 'As they traveled along' }, { n: 38, text: 'And he gave orders' }] } };
+    try {
+      expect(M.refQuote({ kind: 'ref-bible', bookId: 'acts', chapter: 8, verseStart: 37 }, 'bsb')).toBe('verse 37');
+      expect(M.refQuote({ kind: 'ref-bible', bookId: 'acts', chapter: 8, verseStart: 36, verseEnd: 38 }, 'bsb')).toBe('As they traveled along verse 37 And he gave orders');
+    } finally { w.resolveVerseText = had.r; w.translateVerse = had.t; delete w.BIBLE_BSB; }
+  });
+
   it('refQuote: Matthew quotes the plain Matthew text', () => {
     const g = /** @type {any} */ (globalThis);
     const prev = g.resolveVerseText;
@@ -51,6 +65,17 @@ describe('search-model', () => {
     } finally { g.resolveVerseText = prev; }
   });
 
+  it('refGap: a verse the Septuagint lacks says so on its card; one it has, and one of the New Testament, say nothing', () => {
+    const g = /** @type {any} */ (globalThis), had = [g.TRANSLATION_OPTIONS, g.BIBLE_LXX];
+    g.TRANSLATION_OPTIONS = [{ id: 'nkjv', label: 'NKJV' }, { id: 'lxx', label: 'LXX', ot: true, desc: 'Septuagint \u2014 in English (Brenton 1851), Old Testament only' }];
+    g.BIBLE_LXX = { psalms: { 14: [{ n: 3, text: 'They are all gone out of the way' }] }, john: {} };
+    const at = (/** @type {string} */ bookId, /** @type {number} */ chapter, /** @type {number} */ verseStart) => M.refGap({ kind: 'ref-bible', bookId, chapter, verseStart }, 'lxx');
+    try {
+      expect([at('psalms', 14, 4), at('psalms', 14, 3), at('john', 3, 16), M.refGap({ kind: 'ref-bible', bookId: 'psalms', chapter: 14 }, 'lxx')]).toEqual(['Not in the Septuagint', '', '', '']);
+      for (const q of ['isaiah 7:14 lxx', 'isaiah 7:14 septuagint', 'isaiah 7:14 in the septuagint', 'isaiah 7:14 brenton']) expect(M.editionAsked(q, g.TRANSLATION_OPTIONS), q).toEqual({ id: 'lxx', name: 'LXX' });
+    } finally { [g.TRANSLATION_OPTIONS, g.BIBLE_LXX] = had; }
+  });
+
   it('refWords: whose words the card quotes, the NKJV\u2019s where the edition has no such verse', () => {
     const g = /** @type {any} */ (globalThis);
     const had = [g.TRANSLATION_OPTIONS, g.BIBLE_BSB];
@@ -60,6 +85,9 @@ describe('search-model', () => {
     try {
       expect([at(43, 43), at(44, 44), at(43, 45)]).toEqual(['BSB', 'NKJV', 'BSB; 44 NKJV']);
       expect(at(41, 48)).toBe('BSB; 41 NKJV');   // of the three it quotes
+      // on a slow line, or with no signal: refQuote gives the NKJV's words until the edition's file has come, and the card said BSB under them
+      delete g.BIBLE_BSB;
+      expect(at(43, 43)).toBe('NKJV');
     } finally { [g.TRANSLATION_OPTIONS, g.BIBLE_BSB] = had; }
   });
 

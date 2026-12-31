@@ -631,6 +631,93 @@ describe('a handle drag on a phone', () => {
 /* A reader's report, 2026-11-20: "I highlight, it brings up the pop up, I hit copy and nothing happens. Then the
    highlighted area is deselected." Where no contextmenu tells of the lift (iPhone Safari sends none), a press that
    slid to take in more words left the drag on for LEASE_MS: the sheet was up and took no touches. */
+/* Google's Chrome may widen the held word itself, once, about 0.3 s after the hold ("born" to "born again"): measured on
+   Chrome 158, 2026-12-26. Taken for a handle that was dragged, it kept the sheet away for LEASE_MS (8 s). */
+describe('Google’s Chrome on Android, which may widen the held word itself', () => {
+  beforeEach(() => {
+    Object.defineProperty(navigator, 'userAgentData', { configurable: true, value: { platform: 'Android', brands: [{ brand: 'Chromium', version: '158' }, { brand: 'Google Chrome', version: '158' }] } });
+  });
+  afterEach(() => { delete /** @type {any} */ (navigator).userAgentData; });
+
+  it('the first change after a hold, one end moved: the words are taken as they are, and nobody drags', () => {
+    longPress(10);
+    browserMovesEnd(textOn(10), 17);
+    expect(selectionDragging()).toBe(false);
+    expect(dragging()).toBe(false);
+    expect(runFrames(20).every((d) => d === 0)).toBe(true);
+    expect(sel.sets, 'the page chose nothing itself').toBe(0);
+  });
+
+  it('... to the front as well, where the start moves', () => {
+    longPress(10);
+    browserSelects(textOn(10), 0, textOn(10), 11);
+    expect(selectionDragging()).toBe(false);
+  });
+
+  it('a finger on a handle: its second step is the drag, and it scrolls and lifts as ever', () => {
+    longPress(10);
+    browserMovesEnd(textOn(11), 4);
+    expect(selectionDragging()).toBe(false);
+    browserMovesEnd(textOn(12), 4);
+    expect(selectionDragging()).toBe(true);
+    browserMovesEnd(textOn(lineAt(BAR_TOP - 10)), 4);
+    expect(runFrames(30).some((d) => d > 0)).toBe(true);
+    lift();
+    expect(selectionDragging()).toBe(false);
+    clock += 300;
+    browserMovesEnd(textOn(20), 4);
+    expect(selectionDragging(), 'taken up again: at once, Chrome widens a held word alone').toBe(true);
+  });
+
+  it('an end flung off the text that shows is a finger’s, at the first step', () => {
+    longPress(10);
+    browserMovesEnd(toastText, 3);
+    expect(selectionDragging()).toBe(true);
+  });
+
+  it('a new touch, and the next change is a drag at once', () => {
+    longPress(10);
+    pointer('pointerdown', textOn(12).parentElement, 'touch');
+    clock += 300;
+    browserMovesEnd(textOn(12), 4);
+    expect(selectionDragging()).toBe(true);
+  });
+});
+
+/* Firefox on Android (162, on an emulator, 2026-12-27): its handles are a part of the page to it, so it finds the words under
+   the finger and scrolls by itself. With the page's own help the choice ran five lines ahead of the finger, and the sheet was
+   away for LEASE_MS after every drag: it sends a contextmenu for a hold, and nothing at all for a lift. */
+describe('Firefox on Android drags its own handles', () => {
+  beforeEach(() => {
+    stop();
+    vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (Android 16; Mobile; rv:162.0) Gecko/162.0 Firefox/162.0');
+    stop = startSelectionDrag({ now: () => clock, frame: (cb) => { frameId += 1; frames.set(frameId, cb); return frameId; }, cancelFrame: (id) => { frames.delete(id); } });
+    longPress(10);
+  });
+  afterEach(() => { vi.restoreAllMocks(); });
+
+  it('the drag is known at the first step, and the page stands still at the edge too', () => {
+    const { marginTop } = col.style;
+    browserMovesEnd(textOn(lineAt(BAR_TOP - 10)), 4);
+    expect(selectionDragging()).toBe(true);
+    expect(runFrames(30).every((d) => d === 0)).toBe(true);
+    expect(col.style.paddingTop, 'and does not reach up under the bar').toBe('');
+    expect(col.style.marginTop).toBe(marginTop);
+  });
+
+  it(`it is over ${NO_MENU_LEASE_MS} ms after the end last moved, and the end stays where Firefox put it`, () => {
+    browserMovesEnd(textOn(14), 4);
+    vi.advanceTimersByTime(NO_MENU_LEASE_MS - 50);
+    browserMovesEnd(textOn(15), 4);
+    vi.advanceTimersByTime(NO_MENU_LEASE_MS - 50);
+    expect(selectionDragging()).toBe(true);
+    vi.advanceTimersByTime(100);
+    expect(selectionDragging()).toBe(false);
+    expect([sel.focusNode, sel.focusOffset]).toEqual([textOn(15), 4]);
+    expect(sel.sets, 'a choice of the page’s own would cost both handles').toBe(0);
+  });
+});
+
 describe('a browser that sends no contextmenu for a touch', () => {
   /** A press that selects a word and slides on to a later line, with no contextmenu anywhere. */
   function pressAndSlide() {
@@ -918,17 +1005,41 @@ describe('a mouse and the keyboard', () => {
   it('an end a mouse drag loses (over the top bar the browser takes the hero) goes onto the top line at once', () => {
     col.scrollTop = 1000;
     mouseDown(46);
+    mouseTo(60, COL_TOP - 30);           // the page is told of the move before the browser moves the end
     browserMovesEnd(lineText[0], 2);
     flush();
     const line = lineOf(sel.focusNode);
     expect(yOf(line)).toBeGreaterThanOrEqual(COL_TOP);
     expect(yOf(line)).toBeLessThan(COL_TOP + 2 * LINE);
     expect(sel.anchorNode).toBe(textOn(46));
-    mouseTo(60, COL_TOP - 30);           // over the top bar: up, gently
-    runFrames(30);
+    runFrames(30);                       // over the top bar: up, gently
     expect(col.scrollTop).toBeLessThan(1000);
     expect(col.scrollTop).toBeGreaterThan(1000 - SPEED_MAX / 2);
     expect(yOf(lineOf(sel.focusNode))).toBeLessThan(COL_TOP + 2 * LINE);
+  });
+
+  // 2026-12-27, Safari with a mouse past the window's foot or head: it scrolls the column and moves the end before the page
+  // is told of either, and the page took the place the column had come to for its own: 1100 px in half a second.
+  it('Safari\'s own scroll, told only after the end it moved, is undone too', () => {
+    col.scrollTop = 1000;
+    mouseDown(46);
+    mouseTo(60, 300);
+    for (let i = 0; i < 5; i++) {
+      col.scrollTop += 110;
+      browserMovesEnd(textOn(lineAt(300)), 2);
+      col.dispatchEvent(new Event('scroll'));
+    }
+    expect(col.scrollTop).toBe(1000);
+  });
+
+  it('an end lost past a side of the window stays at the mouse\'s line', () => {
+    col.scrollTop = 1000;
+    mouseDown(46);
+    const line = lineAt(300);
+    mouseTo(WIDTH + 40, 300);
+    browserMovesEnd(lineText[0], 2);     // Safari: the first words of the page, or the last line that shows
+    flush();
+    expect(Math.abs(lineOf(sel.focusNode) - line)).toBeLessThanOrEqual(1);
   });
 
   it('an end over the player at the release lands on the last line that shows', () => {

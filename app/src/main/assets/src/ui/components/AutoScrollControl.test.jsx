@@ -8,7 +8,7 @@
    stand down. */
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent, cleanup, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, cleanup, waitFor, act } from '@testing-library/react';
 import * as ReactDOM from 'react-dom';
 import { AutoScrollControl, AutoScrollContext, measureWordsPerLine } from './AutoScrollControl.jsx';
 
@@ -32,24 +32,23 @@ function makeCfg(overrides = {}) {
 const LH = 20; // px per line in the fixture
 
 /**
- * jsdom does not lay text out — every box is zero-sized and getClientRects()
- * is empty — so the honest words/line measurement finds nothing to measure.
- * The harness owns this DOM: stub the geometry here rather than teaching
- * production code to pretend.
+ * jsdom does not lay text out (every box is zero-sized), so the honest
+ * words/line measurement finds nothing to measure. The harness owns this DOM:
+ * stub the geometry here rather than teaching production code to pretend.
  *
- * Each entry is [text, visual lines, client rects, tag]. The two counts are
- * separate on purpose: a BLOCK paragraph (LetterView puts data-hl-key on the
- * `<p>` itself) reports exactly ONE client rect however many lines it wraps
- * to, while an inline span reports one per line. Both shapes ship.
+ * Each entry is [text, visual lines, lines of room under it], one under the other.
  */
 function paintSpans(el, spans) {
-  for (const [text, lines, rects = lines, tag = 'span'] of spans) {
-    const node = document.createElement(tag);
+  let y = -300;   // the page is scrolled
+  el.textContent = '';
+  for (const [text, lines, room = 0] of spans) {
+    const node = document.createElement('p');
     node.setAttribute('data-hl-key', 'k' + el.children.length);
     node.textContent = text;
     node.style.lineHeight = LH + 'px';
-    node.getClientRects = () => /** @type {any} */ (new Array(rects).fill({}));
-    node.getBoundingClientRect = () => /** @type {any} */ ({ height: lines * LH, top: 0, left: 0, width: 100 });
+    const top = y;
+    node.getBoundingClientRect = () => /** @type {any} */ ({ height: lines * LH, top, bottom: top + lines * LH, left: 0, width: 100 });
+    y += (lines + room) * LH;
     el.appendChild(node);
   }
 }
@@ -142,19 +141,10 @@ describe('speed controls', () => {
    guess. The honest number needs the page, so it lives here.
    ───────────────────────────────────────────────────────────────────── */
 describe('measured reading rate', () => {
-  it('counts words against LAID-OUT lines, not elements', () => {
+  it('counts the words over the way the page goes: the room between two paragraphs takes its time too', () => {
     const el = document.createElement('div');
-    paintSpans(el, [['one two three four', 2], ['five six', 1]]);
-    expect(measureWordsPerLine(el)).toBe(2); // 6 words / 3 lines
-  });
-
-  it('counts a BLOCK paragraph by its height, not its single client rect', () => {
-    // LetterView hangs data-hl-key on the <p> itself. getClientRects() on a
-    // block is one border box however many lines it wraps to — trusting it
-    // would have reported 8 words per line as 8 words per PARAGRAPH.
-    const el = document.createElement('div');
-    paintSpans(el, [['a b c d e f g h i j k l', 4, 1, 'p']]);
-    expect(measureWordsPerLine(el)).toBe(3); // 12 words / 4 lines
+    paintSpans(el, [['one two three four', 2, 1], ['five six', 1]]);
+    expect(measureWordsPerLine(el)).toBe(1.5); // 6 words / 4 lines
   });
 
   it('ignores the note icon and anything the page has not laid out', () => {
@@ -162,7 +152,7 @@ describe('measured reading rate', () => {
     paintSpans(el, [
       ['one two three four', 2],
       ['', 1],                       // the note ICON also carries data-hl-key
-      ['off screen entirely here', 0, 1], // content-visibility:auto — collapsed
+      ['off screen entirely here', 0],
     ]);
     expect(measureWordsPerLine(el)).toBe(2);
   });
@@ -191,6 +181,66 @@ describe('measured reading rate', () => {
       </AutoScrollContext.Provider>
     );
     expect(screen.getByRole('status').textContent).toBe('About 120 words a minute');
+  });
+
+  it('measures again when the lines break anew: the phone turned, another text size or font', async () => {
+    const says = (n) => waitFor(() => expect(screen.getByRole('status').textContent).toBe('About ' + n + ' words a minute'));
+    const { rerender, scrollRef } = mount(makeCfg({ speedLpm: 20, type: '1serif' }), { spans: [['a b c d e f g h', 2]] });
+    await says(80);
+    paintSpans(scrollRef.current, [['a b c d e f g h', 1]]);
+    fireEvent(window, new Event('resize'));
+    await says(160);
+    paintSpans(scrollRef.current, [['a b c d e f g h', 4]]);
+    rerender(
+      <AutoScrollContext.Provider value={makeCfg({ speedLpm: 20, type: '1.8serif' })}>
+        <AutoScrollControl scrollRef={scrollRef} viewRef={scrollRef} canTurn placeKey="psalms-23" />
+      </AutoScrollContext.Provider>
+    );
+    await says(40);
+  });
+
+  it('measures again as the page starts: its text may have come after the pill', async () => {
+    const { scrollRef } = mount(makeCfg({ speedLpm: 20 }), { spans: [] });
+    await new Promise((r) => setTimeout(r, 50));
+    expect(screen.getByRole('status').textContent).toBe('20 lines a minute');
+    Object.defineProperty(scrollRef.current, 'scrollHeight', { value: 90000 });
+    paintSpans(scrollRef.current, [['a b c d e f g h', 2]]);
+    fireEvent.click(screen.getByLabelText('Start auto-scroll'));
+    await new Promise((r) => setTimeout(r, 50));
+    fireEvent.click(screen.getByLabelText('Pause auto-scroll'));
+    await waitFor(() => expect(screen.getByRole('status').textContent).toBe('About 80 words a minute'));
+  });
+
+  it('measures nothing for a reader who has the pill switched off', async () => {
+    const { scrollRef } = mount(makeCfg({ enabled: false }));
+    const asked = vi.spyOn(scrollRef.current, 'querySelectorAll');
+    fireEvent(window, new Event('resize'));
+    await new Promise((r) => setTimeout(r, 50));
+    expect(asked).not.toHaveBeenCalled();
+  });
+});
+
+describe('idle fade', () => {
+  afterEach(() => { vi.useRealTimers(); });
+
+  it.each([['a press', (el) => fireEvent.pointerDown(el)], ['a key', (el) => fireEvent.keyDown(el, { key: 'Tab' })]])('fades while the page runs, comes back at %s on the pill, and fades again', (_label, hand) => {
+    vi.useFakeTimers();
+    const { scrollRef } = mount(makeCfg());
+    Object.defineProperty(scrollRef.current, 'scrollHeight', { value: 90000 });
+    const wait = (ms) => act(() => { vi.advanceTimersByTime(ms); });
+    const dim = () => document.querySelector('.ascroll-pill').classList.contains('is-dim');
+    fireEvent.click(screen.getByLabelText('Start auto-scroll'));
+    wait(2900);
+    expect(dim()).toBe(false);
+    wait(200);
+    expect(dim()).toBe(true);
+    hand(screen.getByLabelText('Faster'));
+    expect(dim()).toBe(false);
+    wait(3100);
+    expect(dim()).toBe(true);
+    fireEvent.click(screen.getByLabelText('Pause auto-scroll'));
+    wait(1000);
+    expect(dim()).toBe(false);
   });
 });
 

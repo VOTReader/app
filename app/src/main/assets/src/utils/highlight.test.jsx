@@ -128,6 +128,27 @@ describe('highlightExcerptInDom — the anchor, the drift walk and the guards', 
       'one two three four five six seven eight nine Come forth O acolytes of satan')).toEqual([]);
   });
 
+  it('a passage put together from several letters: this letter\'s part of it, further in, by many words in a row', () => {
+    const part = 'Behold, He is coming again, and He have I poured out on every nation, yet you are offended in Him. Blessed are the thirsty, who have drunk deeply from His cup.';
+    const others = 'More Declarations of Blessedness From The Lord, Our God and Savior. Blessed are all those with Their heads raised toward Heaven. ';
+    const root = letter('<p>Blessed are all those who choose Him.</p><p>' + part + '</p><p>One more.</p>');
+    expect(highlightExcerptInDom(root, others + part).map((e) => e.textContent)).toEqual([part]);
+    // a few words there may stand anywhere: they say nothing
+    expect(highlightExcerptInDom(letter('<p>Blessed are all those who choose Him.</p>'), others + part)).toEqual([]);
+  });
+
+  it('goes by the passage\'s own words, not by the lead-in\'s, where those stand in the letter as well, earlier', () => {
+    const root = letter('<p>Thus says The Lord to the nations of old.</p>', '<p>Hear, all of you.</p>', '<p>Come forth, O acolytes of satan, all you wicked vipers who shake your fists!</p>');
+    highlightExcerptInDom(root, 'Thus says The Lord: Come forth, O acolytes of satan, all you wicked vipers');
+    expect(marked(root)).toBe('Come forth, O acolytes of satan, all you wicked vipers who shake your fists!');
+  });
+
+  it('and not by the few words an excerpt ends on, where its longer runs stand elsewhere', () => {
+    const root = letter('<p>And they shall know that I am The Lord.</p>', '<p>Hear, all of you.</p>', '<p>I will gather My people from the north, says your God.</p>');
+    highlightExcerptInDom(root, 'I will gather My people from the north, know that I am The Lord');
+    expect(marked(root)).toMatch(/^I will gather My people/);
+  });
+
   it('a short excerpt (under 4 tokens) still anchors on what it has', () => {
     const root = letter('<p>Be still and know.</p>');
     expect(highlightExcerptInDom(root, 'Be still')).toHaveLength(1);
@@ -168,6 +189,42 @@ describe('highlightExcerptInDom — the anchor, the drift walk and the guards', 
     root.innerHTML = '<p>alpha beta gamma delta</p><p>epsilon zeta eta theta</p>';
     expect(highlightExcerptInDom(root, 'alpha beta gamma delta epsilon zeta eta theta')).toEqual([]);
     expect(root.querySelector('[data-led-to]')).toBeNull();
+  });
+
+  describe('the page goes to the words, not to the middle of their paragraph', () => {
+    /** A page of 800 px whose first paragraph is 4000 high; words stand at 10 px per character of the paragraph. */
+    const page = (/** @type {string} */ html, /** @type {string} */ words) => {
+      const sc = /** @type {any} */ (document.createElement('div')); sc.className = 'screen-scroll'; sc.innerHTML = '<main>' + html + '</main>';
+      document.body.replaceChildren(sc);
+      const box = (/** @type {number} */ top, /** @type {number} */ height) => /** @type {any} */ ({ top, height, bottom: top + height });
+      Object.defineProperty(sc, 'clientHeight', { value: 800 });
+      sc.getBoundingClientRect = () => box(0, 800); sc.scrollTo = vi.fn();
+      sc.querySelectorAll('p').forEach((/** @type {any} */ p) => { p.getBoundingClientRect = () => box(300, 4000); });
+      const was = Range.prototype.getBoundingClientRect;
+      Range.prototype.getBoundingClientRect = function () { return box(300 + 10 * this.startOffset, 20); };
+      try { return [highlightExcerptInDom(sc.firstChild, words), sc.scrollTo.mock.calls[0][0].top, sc]; } finally { Range.prototype.getBoundingClientRect = was; }
+    };
+    const long = 'x '.repeat(100) + 'Behold, the day is coming and is already here.';
+
+    it('in a paragraph five screens tall', () => {
+      const [hits, top] = page('<p>' + long + '</p><p>One more.</p><p>And one more.</p>', 'Behold, the day is coming and is already here.');
+      expect(hits).toHaveLength(1);
+      expect(top).toBe(300 + 2000 + 10 - 400);   // the words' own line in the middle of the page
+      expect(scrolled).toEqual([]);
+    });
+
+    it('to the passage itself where an earlier one opens with the same words', () => {
+      const opens = 'Thus says The Lord to all who dwell in this land: ';
+      const [hits] = page('<p>' + opens + 'Hear Me.</p><p>Another word.</p><p>' + opens + 'Turn from your ways and live, says The Lord.</p>', opens + 'Turn from your ways and live, says The Lord.');
+      expect(hits.map((/** @type {any} */ e) => e.textContent.slice(-9))).toEqual(['The Lord.']);
+    });
+
+    it('in a letter quoted all but whole too, though nothing is marked there', () => {
+      const [hits, top, sc] = page('<p>' + long + '</p>', 'Behold, the day is coming and is already here.');
+      expect(hits).toEqual([]);
+      expect(sc.querySelector('[data-led-to]')).toBeNull();
+      expect(top).toBe(300 + 2000 + 10 - 400);
+    });
   });
 
   it('a footnote number inside the words does not break the match', () => {

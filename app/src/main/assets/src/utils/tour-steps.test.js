@@ -1,6 +1,6 @@
 /* tour-steps: the stops, their order and their words, as plain data. */
 import { describe, it, expect, afterEach } from 'vitest';
-import { TOUR_STEPS, TOUR_TASKS, TOUR_LENGTH, FIRST_LETTER, HIGHLIGHT_GESTURE_WORDS, findPart } from './tour-steps.js';
+import { TOUR_STEPS, TOUR_TASKS, TOUR_LENGTH, TOUR_LETTER, HIGHLIGHT_GESTURE_WORDS, findPart } from './tour-steps.js';
 
 const said = (/** @type {any} */ s) => s.text || s.parts.map((/** @type {any} */ p) => p.words).join(' ');
 
@@ -33,7 +33,7 @@ describe('tour-steps', () => {
   });
 
   it('the letter is Volume One, Letter 1, and the hint\'s words name the bar\'s own buttons', () => {
-    expect(FIRST_LETTER).toEqual({ volKey: 'one', id: 'chosen-by-god', screen: 'vot-one-letter' });
+    expect(TOUR_LETTER).toEqual({ id: 'chosen-by-god', screen: 'vot-one-letter' });
     expect(HIGHLIGHT_GESTURE_WORDS).toMatch(/tap a color to highlight it, or tap Note, Link, Copy or Share\.$/);
   });
 });

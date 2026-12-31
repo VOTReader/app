@@ -53,7 +53,8 @@
      webStart           the Scripture Web's start ({verse} | {book, chapter?} | {letterKey}) | null
         writer: screen-routes window.__openScriptureWeb (a door from the reader)
         reader: screen-routes' scripture-web route (peek on render: the screen's start prop)
-        cleared by: screen-routes, on every build while another screen is up
+        cleared by: the screen once it has it, so that the web in another tab does not; screen-routes, on every
+                build while another screen is up
      pendingScrollFlash string (the pendingScrollHlKey to flash) | null
         writer: use-shared-passage-link (a shared letter passage, U07.6); use-navigate-to-link (a link's end, meta.lit)
         reader: use-dom-annotation-sync (take when the scroll finds the block: the line beside it, and the words of pendingScrollText)

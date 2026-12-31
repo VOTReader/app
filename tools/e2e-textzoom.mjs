@@ -48,7 +48,7 @@ import { resolve, dirname, normalize, extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { mkdirSync, readFileSync, writeFileSync, existsSync, statSync } from 'node:fs';
 import puppeteer from 'puppeteer';
-import { throughFirstRun } from './first-run.mjs';   // About → Begin Reading → Letter 1 → Home, in one place
+import { throughFirstRun } from './first-run.mjs';   // About → Begin Reading → the first letter → Home, in one place
 import { installFailureReport, ROW_MENU } from './e2e-walk-lib.mjs';
 import { faceArgs, serveAndroidFaces, connectAndroid, phoneViewport, textCuts, unreachable } from './e2e-faces.mjs';
 
@@ -114,7 +114,7 @@ try {
     const ctx = android ? null : await browser.createBrowserContext();
     const page = android ? await browser.newPage() : await ctx.newPage();
     const runBase = android ? android.urlFor(server.address().port) : BASE;
-    const key = (name) => (WIDTHS.length > 1 ? `${width}:${name}` : name);
+    const key = (name) => `${width}:${name}`;
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
     await phoneViewport(page, width, !!android);
@@ -358,9 +358,11 @@ try {
   }
 } finally { if (android) await android.close(); else await browser.close(); server.close(); }
 // The soft set is a ledger, not a scroll-away: new entries fail, cleared entries are named.
+// One ledger holds every width and size, and a run may walk only some of them: it speaks for its own.
+const walked = (k) => { const [a, b, c] = String(k).split('|'), [w, s] = a === 'cut' ? [b, c] : [b.split(':')[0], a]; return RUNS.some((r) => String(r.w) === w && String(r.s) === s); };
 const fresh = [...reported].filter((k) => !known.has(k)).sort();
-const cleared = [...known].filter((k) => !reported.has(k)).sort();
-if (writeBaseline) { writeFileSync(BASELINE, JSON.stringify([...reported].sort(), null, 2) + '\n'); console.log(`baseline written: ${reported.size} known reports -> ${BASELINE}`); }
+const cleared = [...known].filter((k) => walked(k) && !reported.has(k)).sort();
+if (writeBaseline) { writeFileSync(BASELINE, JSON.stringify([...known].filter((k) => !walked(k)).concat([...reported]).sort(), null, 2) + '\n'); console.log(`baseline written: ${reported.size} known reports -> ${BASELINE}`); }
 else {
   if (cleared.length) console.log(`cleared since the baseline (remove them from ${BASELINE}):\n  ` + cleared.join('\n  '));
   if (fresh.length) fail(`${fresh.length} shortened label(s) the baseline does not know (review, then --write-baseline in the same commit):\n  ` + fresh.join('\n  '));

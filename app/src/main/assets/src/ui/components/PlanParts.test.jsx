@@ -3,9 +3,7 @@
 /* PlanParts — the readings of a day, a long one folded round the reading the reader is at; the finish date typed. */
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, cleanup, fireEvent } from '@testing-library/react';
-import { DayReadings, PaceCard } from './PlanParts.jsx';
-import { bibleItems } from '../../data/plan-catalog.js';
-import { dayNum } from '../../data/plan-engine.js';
+import { DayReadings, DateBox, Stepper } from './PlanParts.jsx';
 
 afterEach(cleanup);
 const day = (n, done = 0) => Array.from({ length: n }, (_, i) => ({ k: 'wtlb:' + i, name: 'Letter ' + (i + 1), done: i < done, words: 100 }));
@@ -37,50 +35,46 @@ describe('DayReadings', () => {
   });
 });
 
-describe('PaceCard', () => {
-  it('a finish date in the next year can be typed: its year half typed is kept, not put back', () => {
-    const onChange = vi.fn(), items = bibleItems('psalms'), now = new Date(2026, 10, 10);
-    const { container } = render(<PaceCard items={items} run={{ weekdays: Array(7).fill(true) }} start={dayNum('2026-11-10')} pace={{ mode: 'days', n: 30 }} now={now} onChange={onChange} />);
-    const field = container.querySelector('input[type="date"]');
-    expect(field.value).toBe('2026-12-09');
+describe('DateBox', () => {
+  const box = (value, more = {}) => { const onChange = vi.fn(), { container } = render(<DateBox label="Finish by" value={value} onChange={onChange} {...more} />); return { onChange, field: container.querySelector('input[type="date"]') }; };
+  it('a date in the next year can be typed: its year half typed is kept, not put back', () => {
+    const { onChange, field } = box('2026-12-09', { min: '2026-11-10' });
     // '' is a field half typed over: Chrome gives none while the month reads "0".
     for (const value of ['', '2026-02-09', '2026-02-15', '0002-02-15', '0202-02-15']) { fireEvent.change(field, { target: { value } }); expect(field.value).toBe(value); }
     expect(onChange).not.toHaveBeenCalled();
     fireEvent.change(field, { target: { value: '2027-02-15' } });
-    expect(onChange.mock.calls).toEqual([[{ mode: 'by', date: '2027-02-15' }]]);
+    expect(onChange.mock.calls).toEqual([['2027-02-15']]);
     fireEvent.change(field, { target: { value: '0002-02-15' } });
     fireEvent.blur(field);
     expect(field.value).toBe('2026-12-09');
   });
-  it('a date typed past the last reading is the last there can be, one reading a day', () => {
-    const onChange = vi.fn(), items = bibleItems('john'), now = new Date(2026, 11, 22);
-    const { container } = render(<PaceCard items={items} run={{ weekdays: Array(7).fill(true) }} start={dayNum('2026-12-22')} pace={{ mode: 'days', n: 21 }} now={now} onChange={onChange} />);
-    const field = container.querySelector('input[type="date"]');
+  it('a date typed past the last there can be is that one', () => {
+    const { onChange, field } = box('2027-01-05', { min: '2026-12-22', max: '2027-01-11' });
     fireEvent.change(field, { target: { value: '2027-03-15' } });
-    expect([field.value, onChange.mock.calls]).toEqual(['2027-03-15', [[{ mode: 'by', date: field.max }]]]);   // he may still be typing
-    expect(field.max).toBe('2027-01-11');
-    // Nothing waits for the field to be left: the slider moved after it stands.
+    expect([field.value, onChange.mock.calls]).toEqual(['2027-03-15', [['2027-01-11']]]);   // he may still be typing
     onChange.mockClear(); fireEvent.blur(field);
     expect(onChange).not.toHaveBeenCalled();
   });
-  it('a "0" and no more: the browser makes it "01" as the field is left, and the plan stays as it is', () => {
-    const onChange = vi.fn(), items = bibleItems('psalms'), now = new Date(2026, 11, 28);
-    const { container } = render(<PaceCard items={items} run={{ weekdays: Array(7).fill(true) }} start={dayNum('2026-12-28')} pace={{ mode: 'days', n: 150 }} now={now} onChange={onChange} />);
-    const field = container.querySelector('input[type="date"]'), set = (value) => fireEvent.change(field, { target: { value } });
+  it('a "0" and no more: the browser makes it "01" as the field is left, and the date stays as it is', () => {
+    const { onChange, field } = box('2027-05-26'), set = (value) => fireEvent.change(field, { target: { value } });
     const type = (key, value) => { fireEvent.keyDown(field, { key }); set(value); fireEvent.keyUp(field, { key }); };
     type('0', ''); set('2027-01-26'); fireEvent.blur(field);
     type('0', ''); fireEvent.keyDown(field, { key: 'Escape' }); set('2027-01-26'); fireEvent.blur(field);
     type('0', ''); type('ArrowRight', '2027-01-26'); fireEvent.blur(field);   // or as its month is left for the day
     expect([onChange.mock.calls, field.value]).toEqual([[], '2027-05-26']);
     type('0', ''); type('1', '2027-01-26');
-    expect(onChange.mock.calls).toEqual([[{ mode: 'by', date: '2027-01-26' }]]);
+    expect(onChange.mock.calls).toEqual([['2027-01-26']]);
     // A phone's picker emptied ("Reset") and set again without a key.
     onChange.mockClear(); set(''); set('2027-02-03');
-    expect(onChange.mock.calls).toEqual([[{ mode: 'by', date: '2027-02-03' }]]);
-    // The month cleared, then on to the calendar and a day picked in it, which has the keys while it is open.
-    onChange.mockClear(); type('Backspace', '');
-    for (let i = 0; i < 3; i++) { fireEvent.keyDown(field, { key: 'Tab' }); fireEvent.keyUp(field, { key: 'Tab' }); }
-    fireEvent.keyDown(field, { key: 'Enter' }); set('2027-03-04');
-    expect(onChange.mock.calls).toEqual([[{ mode: 'by', date: '2027-03-04' }]]);
+    expect(onChange.mock.calls).toEqual([['2027-02-03']]);
+  });
+});
+
+describe('Stepper', () => {
+  it('its two buttons are named for what they change, and stop at an end', () => {
+    const onMore = vi.fn(), { getByRole } = render(<Stepper what="Sunday" value="Rest" off onLess={null} onMore={onMore} />);
+    expect([getByRole('button', { name: 'Less, Sunday' }).disabled, getByRole('group', { name: 'Sunday' }).textContent]).toEqual([true, 'Rest']);
+    fireEvent.click(getByRole('button', { name: 'More, Sunday' }));
+    expect(onMore).toHaveBeenCalledTimes(1);
   });
 });

@@ -178,7 +178,9 @@ export function _bookmarkSourcePlace(hlKey) {
   var kind = parts[0];
   if (isTextKind(kind)) {
     var ctx = (typeof findEntryContext === 'function') ? findEntryContext(parts[1], kind) : null;
-    return ctx && ctx.collection ? ctx.collection : '';
+    if (!ctx || !ctx.collection) return '';
+    // The Odds Chart is one page: its name stands above.
+    return !ctx.studyId ? ctx.collection : ctx.collection === ctx.title ? 'Studies' : studyShortTitle(ctx.collection);
   }
   if (kind === 'bible') {
     return (typeof bookCategory === 'function') ? bookCategory(parts[1]) : '';

@@ -47,10 +47,12 @@ describe('the plans', () => {
     expect(startPlan('volumes', NOW, { anywhere: true })).toMatchObject({ countAnywhere: true, countFrom: '2026-12-22' });
     expect(startPlan('nope', NOW)).toBe(null);
   });
-  it('"Every letter" holds each once: the sixteen of The Holy Days stand in the others (718, as Reading counts them, 12-25)', () => {
+  it('"Every letter" holds each once: the sixteen of The Holy Days stand in the others', () => {
+    const each = LETTER_CHAIN.flatMap(collectionItems).length - collectionItems('holydays').length;
+    expect(each).toBeGreaterThanOrEqual(718);                     // 2026-12-25, as Reading counts them; the site sync adds a new one as it is published
     const keys = startPlan('volumes', NOW).tracks[0].items.map((it) => it.k);
-    expect([keys.length, new Set(keys).size, keys.filter((k) => k.startsWith('holy-days:')).length]).toEqual([718, 718, 0]);
-    expect(startPlan('everything', NOW).tracks[0].items.length).toBe(1189 + 718);
+    expect([keys.length, new Set(keys).size, keys.filter((k) => k.startsWith('holy-days:')).length]).toEqual([each, each, 0]);
+    expect(startPlan('everything', NOW).tracks[0].items.length).toBe(1189 + each);
     for (const b of collectionItems('holydays')) expect(keys).toContain(twinKeys().get(b.k));
   });
   it('John is a chapter a day', () => {
@@ -62,6 +64,16 @@ describe('the plans', () => {
     const at = resumeAt(planKind('volumes').tracks(), (bid, cid) => bid === 'volume-one' && cid !== one[5]);
     expect(at.k).toBe('volume-one:' + one[5]);
     expect(startPlan('volumes', NOW, { from: at.k }).tracks[0].items[0].k).toBe(at.k);
+  });
+  it('a preface he passed over is not where he is; the one before the next letter is', () => {
+    const tracks = planKind('volumes').tracks(), items = tracks[0].items, k = (list) => list.map((it) => it.k);
+    const of = (id) => items.filter((it) => it.k.startsWith(id + ':')), one = of('volume-one'), six = of('volume-six'), seven = of('volume-seven');
+    expect([one, six, seven].map((v) => v.map((it) => it.p || 0).join('').replace(/0+$/, ''))).toEqual(['1', '', '1']);
+    const from = (keys) => { const at = resumeAt(tracks, (bid, cid) => keys.includes(bid + ':' + cid)); return at && at.k; };
+    expect(from(k(one.slice(1, 5)))).toBe(one[5].k);
+    const before = k(items.slice(0, items.indexOf(seven[0])));
+    expect([from(before), from(before.slice(1)), from([...before, ...k(seven.slice(1, 4))])]).toEqual([seven[0].k, seven[0].k, seven[4].k]);
+    expect([from([]), from([one[0].k])]).toEqual([null, one[1].k]);
   });
   it('the plans people started before keep their names and the letters they read whole', () => {
     expect(['bible-year', 'gospels', 'letters-chrono', 'together-year', 'gone'].map((plan) => runName({ plan }))).toEqual(['Bible in a Year', 'The Gospels', 'Letters by date', 'Volumes and Scriptures in a year', 'Reading plan']);

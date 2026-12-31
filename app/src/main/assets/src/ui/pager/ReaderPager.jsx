@@ -20,7 +20,8 @@
    A sitting outlives the app: Chrome drops a page that waits in the background, so it is told by when he was last there (`at`, on
    the place). One he had read to its end opens at its top again, but for the page just turned from, still on the strip as he left it.
    THE FOCUS goes along: when the page left behind held it (its Next card pressed by keyboard or a screen reader), the new page's
-   heading takes it once the strip is at rest, with no ring drawn. Focus in the bar, or anywhere else, stays where it is.
+   heading takes it once the strip is at rest, with no ring drawn; on a page that stands where it was read to, the words in sight
+   do, for the next Tab goes on from there. Focus in the bar, or anywhere else, stays where it is.
 
    A page keeps its own scroller, so its place is simply where it stands; hooks/use-scroll-memory.js writes the places down
    and puts back only pages the app itself opened (`votPlaced` on a column says it already stands where it belongs).
@@ -34,7 +35,8 @@ import { scrollKeyForTab } from '../../utils/tabs.js';
 import { placeKey } from '../../utils/reading-order.js';
 import { readingHost, readingOf, stepFrom, turnPatch, pageKey, tabNavOf } from '../../utils/reading-list.js';
 import { setPageEngine } from '../../utils/page-turn.js';
-import { movedInPlace, focusQuietly, routeHeading } from '../../hooks/use-route-focus.js';
+import { movedInPlace, focusQuietly, routeHeading, placeOnGlass } from '../../hooks/use-route-focus.js';
+import { focusPlace } from '../../utils/focus-return.js';
 import { AutoScrollControl } from '../components/AutoScrollControl.jsx';
 import { PageContext } from './page-context.js';
 import { pageEnds } from './page-ends.js';
@@ -151,13 +153,15 @@ export function ReaderPager({ tab, epoch, deps, routes, build }) {
       if (atOnce) ReactDOM.flushSync(() => setWin((x) => mounted(x, m))); else React.startTransition(() => setWin((x) => mounted(x, m)));
     };
     /** @type {any} */ let eng = null;
-    /** The focus the page left behind held: onto the new page's heading, or back where it was when the reader came back. */
+    /** The focus the page left behind held: onto the new page (THE FOCUS, above), or back where it was when the reader came back. */
     const refocus = () => {
       const was = held.current;
       if (!was || !still.current.since || now.current.live.slot !== eng.at()) return;   // still on its way, or the app has not drawn the turn yet
       held.current = null;
       const a = document.activeElement; if (a && a !== document.body && a.isConnected) return;   // it has gone elsewhere since
       const el = els.get(now.current.live.id);
+      const at = el && !el.contains(was) && placeOnGlass(el);
+      if (at) { focusPlace(at, true); return; }
       const to = el && (el.contains(was) ? was : routeHeading(el));
       if (to && to !== was) to.setAttribute('data-turned', '');   // no ring round the title at every turn (app.css); the next Tab shows its own
       if (to) focusQuietly(to);
@@ -246,13 +250,13 @@ export function ReaderPager({ tab, epoch, deps, routes, build }) {
     };
   }, [engine]);
 
-  // The pages beside, mounted one at a time while nothing moves; their text, two pages ahead.
+  // The pages beside, mounted one at a time while nothing moves (anew when the list has other pages there now); their text, two pages ahead.
   React.useEffect(() => {
     const here = pageAt(w, w.at) || live;
     const next = stepFrom(here.page, 'next'), prev = stepFrom(here.page, 'prev');
     const after = next && stepFrom(next, 'next');
     for (const p of [next, after, prev]) if (p) needText(p.place, deps);
-    const missing = /** @type {[number, Page | null][]} */ ([[w.at + 1, next], [w.at - 1, prev]]).find(([slot, p]) => p && textReady(p.place) && !pageAt(w, slot));
+    const missing = /** @type {[number, Page | null][]} */ ([[w.at + 1, next], [w.at - 1, prev]]).find(([slot, p]) => p && textReady(p.place) && (pageAt(w, slot) || { key: '' }).key !== pageKey(p));
     if (!missing) return undefined;
     return onIdle(() => { engine.add(missing[0], /** @type {Page} */ (missing[1]), false); }, { timeout: 1200, fallbackDelay: 0 });
   }, [w, deps, engine, live]);

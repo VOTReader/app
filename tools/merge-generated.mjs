@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Git merge driver for the two files that mix hand-written code with generated lines (network ln1 item 5, 2026-10-05):
- * app/src/main/assets/service-worker.js (CACHE_VERSION, the ASSET_INTEGRITY hashes) and index.html (the CSP sha256-
+ * app/src/main/assets/service-worker.js (CACHE_VERSION, WORKER_FINGERPRINT, the ASSET_INTEGRITY hashes) and index.html (the CSP sha256-
  * hashes). service-worker.js changed in 217 of 486 main commits since 09-20; nearly every pair of parallel landings
  * conflicted on those generated lines alone.
  *
@@ -20,7 +20,8 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { tmpdir } from 'node:os';
 
-const CACHE_RE = /^(\s*const CACHE_VERSION = ')([^']*)(';.*)$/;
+const CACHE_RE = /^(\s*const (CACHE_VERSION|WORKER_FINGERPRINT) = ')([^']*)(';.*)$/;
+const CORPUS_RE = /^const CORPUS_VERSION = 'c?(\d+|@GENERATED@)';.*$/;   // two changes to the texts: the higher number (tools/built.mjs settles it)
 // each also matches its own placeholder, so unmask() can find the key of a line merge-file returned masked
 const INTEGRITY_RE = /^(\s*'[^']+': ')([0-9a-f]{64}|@GENERATED@)(',?\s*)$/;
 const CSP_HASH_RE = /'sha(?:256|384|512)?-(?:[A-Za-z0-9+/=]+|@GENERATED@)'/g;
@@ -28,7 +29,8 @@ const CSP_HASH_RE = /'sha(?:256|384|512)?-(?:[A-Za-z0-9+/=]+|@GENERATED@)'/g;
 /** A line's generated values replaced by placeholders; `key` names the line so its values can be put back. */
 export function maskLine(line) {
   let m = CACHE_RE.exec(line);
-  if (m) return { masked: `${m[1]}@GENERATED@${m[3]}`, key: 'CACHE_VERSION' };
+  if (m) return { masked: `${m[1]}@GENERATED@${m[4]}`, key: m[2] };
+  if (CORPUS_RE.test(line)) return { masked: "const CORPUS_VERSION = '@GENERATED@';", key: 'CORPUS_VERSION' };
   m = INTEGRITY_RE.exec(line);
   if (m) return { masked: `${m[1]}@GENERATED@${m[3]}`, key: m[1] };
   if (CSP_HASH_RE.test(line)) {
@@ -54,7 +56,8 @@ export function unmask(text, ours, theirs) {
   return text.split('\n').map((line) => {
     const { key } = maskLine(line);
     if (key === null || !line.includes('@GENERATED@')) return line;
-    return ours.get(key) ?? theirs.get(key) ?? line;
+    const [o, t] = [ours.get(key), theirs.get(key)], n = (/** @type {string} */ l) => Number((CORPUS_RE.exec(l) || [])[1]);
+    return key === 'CORPUS_VERSION' && o && t && n(t) > n(o) ? t : o ?? t ?? line;
   }).join('\n');
 }
 

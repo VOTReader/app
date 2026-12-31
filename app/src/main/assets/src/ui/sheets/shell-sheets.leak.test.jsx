@@ -2,7 +2,7 @@
 /* Leak gate for the app shell's sheets and the reader-tabs overview (leak hunt, 2026-11-01).
    ─────────────────────────────────────────────────────────────────────
    The note, link, bookmark and annotation sheets, the tabs overview and its
-   action sheet, the shell overlays and the tour, each opened and closed 20 times
+   action sheet, the shell overlays and the tour, each opened and closed again and again
    over the page in jsdom. Every listener, timer, frame, observer, store
    subscription, channel, database connection and object URL an open starts must
    be gone after the close (ui/leak/leak-harness.js). Free globals are stubbed the
@@ -23,6 +23,7 @@ import { setTabsOpen } from '../../utils/tab-switcher-state.js';
 import { AppShellOverlays } from '../components/AppShellOverlays.jsx';
 import { TourOverlay } from '../components/TourOverlay.jsx';
 import { createPressDrag } from '../../utils/press-drag.js';
+import { copyNoteDrafts } from '../../utils/note-draft.js';
 import { TourController } from '../../utils/tour-controller.js';
 import { TourDoneFlagStore } from '../../stores/app-flag-stores.js';
 import { _resetToasts } from '../../utils/toast.js';
@@ -35,8 +36,8 @@ let set = [];
 let h = null;
 function stub(obj) { for (const k of Object.keys(obj)) { g[k] = obj[k]; set.push(k); } }
 const subs = () => { const l = new Set(); return { subscribe: (cb) => { l.add(cb); return () => { l.delete(cb); }; }, getVersion: () => 1 }; };
-/** Open → (interact) → close, 20 times. The harness goes in after the test's globals. */
-const leakFree = (label, mount, interact) => { h = h || installLeakHarness(); return expectNoLeaks(h, mount, { label, interact, cycles: 20 }); };
+/** Open → (interact) → close, over again. The harness goes in after the test's globals. */
+const leakFree = (label, mount, interact) => { h = h || installLeakHarness(); return expectNoLeaks(h, mount, { label, interact }); };
 
 beforeEach(() => {
   localStorage.clear();   // NoteSheet's typed words go to a localStorage draft (utils/note-draft.js) that reopens the next sheet in edit mode
@@ -81,7 +82,9 @@ describe('leaks — note and annotation sheets', () => {
   });
   it('NoteSheet in edit mode, typed into', async () => {
     noteStores('');
-    await leakFree('NoteSheet edit', () => render(<NoteSheet groupId="g1" startInEditMode onClose={noop} onOpenNotebookPicker={noop} />),
+    // The wait until the words' copy in IndexedDB follows them is note-draft.js's, one for the whole app, not the sheet's.
+    const open = () => { const r = render(<NoteSheet groupId="g1" startInEditMode onClose={noop} onOpenNotebookPicker={noop} />); return { unmount: () => { r.unmount(); void copyNoteDrafts(); } }; };
+    await leakFree('NoteSheet edit', open,
       () => { fireEvent.change(screen.getByRole('textbox', { name: 'Note text' }), { target: { value: 'More' } }); });
   });
   it('MultiNotePopover', async () => {

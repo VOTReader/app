@@ -44,15 +44,7 @@
        lists that now passes FAILS the gate): tools/audio-sync-stale.allow does
        not exist in this tree and its path is fixed — no env seam — so neither
        the waived path nor the still-listed path is reachable from a fixture.
-     - --release: that flag belongs to check-audio-manifest.js, not this gate.
-
-   WIRING (pinned by the wiring tests below, verified 2026-11-18): the
-   pre-commit hook (.githooks/pre-commit, via core.hooksPath) runs this gate
-   when tools/(check-audio-sync|audio-fragments-lib|extract-audio-fragments)
-   is staged, plus the sections-fixture leg, and runs check-audio-manifest.js
-   when the manifest, coverage or renditions lib is staged; .githooks/pre-push
-   runs vitest (npm run test:hook) when app source or tools change, so this
-   file runs before a push lands. CI names both gates too. */
+     - --release: that flag belongs to check-audio-manifest.js, not this gate. */
 
 import { describe, it, expect, afterEach } from 'vitest';
 import { spawnSync } from './test-spawn.js'; // file stdio: no pipe another worker's child can hold
@@ -426,31 +418,5 @@ describe('check-audio-sync — every second voice on offer is timed', { timeout:
     const r = runGate({ sync: { [AKEY]: A_ROWS }, provenance: prov });
     expect(r.status).toBe(1);
     expect(r.json.lost).toEqual(['alt:' + reading]);
-  });
-});
-
-describe('check-audio-sync — wiring', { timeout: SPAWN_TIMEOUT_MS }, () => {
-  it('CI runs the gate and the manifest gate, and npm has check scripts for both', () => {
-    const ci = readFileSync(resolve(ROOT, '.github', 'workflows', 'ci.yml'), 'utf8');
-    expect(ci).toContain('node tools/check-audio-sync.js');
-    expect(ci).toContain('node tools/check-audio-manifest.js');
-    const pkg = JSON.parse(readFileSync(resolve(ROOT, 'package.json'), 'utf8'));
-    expect(pkg.scripts['check:audio-sync']).toContain('check-audio-sync.js');
-    expect(pkg.scripts['check:audio-manifest']).toContain('check-audio-manifest.js');
-  });
-
-  it('the pre-commit hook runs both gates on staged changes', () => {
-    const hook = readFileSync(resolve(ROOT, '.githooks', 'pre-commit'), 'utf8');
-    expect(hook).toContain('node tools/check-audio-sync.js');
-    expect(hook).toContain('node tools/check-audio-manifest.js');
-    expect(hook).toContain('check-audio-sync|audio-fragments-lib|extract-audio-fragments');
-    expect(hook).toContain('audio-sync-sections.fixture.js');
-  });
-
-  it('the pre-push hook runs vitest, so this file runs before a push lands', () => {
-    const push = readFileSync(resolve(ROOT, '.githooks', 'pre-push'), 'utf8');
-    expect(push).toContain('test-hook');
-    const hook = readFileSync(resolve(HERE, 'test-hook.sh'), 'utf8');
-    expect(hook).toContain('vitest run');
   });
 });

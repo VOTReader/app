@@ -63,11 +63,12 @@ export function answersFragmentStart(url) {
   try { return parts.length ? decodeURIComponent(parts[0]).trim() : ''; } catch (_e) { return ''; }
 }
 
-/** The page key a site URL names (its #fragment is not part of it), or null. */
+/** The page key a site URL names (its #fragment is not part of it), or null. The bare address is the site's Main Page
+ *  (the Related Topics row of "Amplified", 12-29); the site's search is no page. */
 export function answersUrlKey(url) {
   const u = siteUrl(url);
   if (!u) return null;
-  const key = pagePath(u).split('#')[0].replace(/_/g, ' ').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  const key = (pagePath(u) || (u.searchParams.has('search') ? '' : 'Main_Page')).split('#')[0].replace(/_/g, ' ').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
   return key || null;
 }
 

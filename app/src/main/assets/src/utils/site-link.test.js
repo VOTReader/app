@@ -135,6 +135,11 @@ describe('site-link — addresses as the site writes them', () => {
       .toBe(':~:text=Thus%20says%20The%20Lord%3A,this%20age%20of%20men.');
     expect(textFragment([['well-being', 'and', 'peace,', 'for', 'you']])).toBe(':~:text=well%2Dbeing%20and%20peace%2C%20for%20you');
     expect(textFragment([[], []])).toBe('');
+    // an answer sets its quotation in marks the letter's page does not have: they are not part of what is looked for
+    expect(textFragment([['"Also', 'take', 'up', 'your', 'cross,'], ['in', 'spirit', 'and', 'in', 'truth."']]))
+      .toBe(':~:text=Also%20take%20up%20your,spirit%20and%20in%20truth.');
+    expect(textFragment([['“Behold,', 'I', 'come!”']])).toBe(':~:text=Behold%2C%20I%20come!');
+    expect(textFragment([['Thus', 'says', '"I', 'AM"', 'to', 'you.']])).toBe(':~:text=Thus%20says%20%22I%20AM%22%20to%20you.');
   });
 
   it('the link: page, section, quote; a hub page quotes nothing; no closing mark left for a chat app to drop', () => {

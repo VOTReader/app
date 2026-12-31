@@ -186,6 +186,7 @@ describe('the Studies screen (listen.html au-studies)', () => {
 });
 
 describe('a study in the recordings screen', () => {
+
   it('lists the recorded chapters, counts the rest, and plays the study as one queue', () => {
     const onOpenText = vi.fn();
     render(<AudioCollectionScreen volKey="study:lamb-of-god" onBack={noop} onOpenText={onOpenText} {...common} />);

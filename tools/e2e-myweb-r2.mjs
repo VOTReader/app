@@ -104,7 +104,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { throughFirstRun } from './first-run.mjs';   // About → Begin Reading → Letter 1 → Home, in one place
+import { throughFirstRun } from './first-run.mjs';   // About → Begin Reading → the first letter → Home, in one place
 import { noControl, failureReport, fixFor, fixLine, installFailureReport } from './e2e-walk-lib.mjs';
 
 installFailureReport('e2e-myweb-r2');

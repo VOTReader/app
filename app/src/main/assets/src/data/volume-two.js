@@ -99,7 +99,7 @@ var LETTERS = [
         { t: "text", v: " And behold, My rest is at the door." },
       ]},
       { type: "para", tight: true, segments: [
-        { t: "text", v: "For the sixth day is ending, yet not as the sun sets upon the horizon, but as a woman suffering to bring forth. For she is in great travail, her contractions close together, increasing by measure until the birth is accomplished... " },
+        { t: "text", v: "For the sixth day is ending, yet not as the sun sets upon the horizon, but as a woman suffering to bring forth. For she is in great travail, her contractions close together, increasing by measure until the birth is accomplished—" },
         { t: "italic", v: "Behold, the bride\u2019s Husband shall embrace her and hold her close, and wipe away all her tears. And she shall be comforted as He holds the babe in His right hand; the pain of birth all but forgotten, of which she shall never suffer again, for the old order of things has passed away." },
         { t: "fn", v: "3" },
       ]},
@@ -328,7 +328,7 @@ var LETTERS = [
         { t: "text", v: " restoring you to righteousness and life. Yet the power of God moving upon the face of the earth is My spirit also, My will made manifest in the world and among men." },
       ]},
       { type: "para", tight: true, segments: [
-        { t: "text", v: "Therefore, I ask you, how can one pray to that which he prays through? Shall one pray to the hand of God? Rather pray to your Father in Heaven, in The Son\u2019s name, and through the Spirit we shall be one. For all My servants move, speak and hear Me through My spirit, and only through The Son shall My children come to know Me as I truly am... " },
+        { t: "text", v: "Therefore, I ask you, how can one pray to that which he prays through? Shall one pray to the hand of God? Rather pray to your Father in Heaven, in The Son’s name, and through the Spirit we shall be one. For all My servants move, speak and hear Me through My spirit, and only through The Son shall My children come to know Me as I truly am—" },
         { t: "italic", v: "And oh how blessed are those who know Him, for they love Him and obey His voice, having truly received of Him, even of His spirit, the Spirit of God." },
       ]},
       { type: "poetry", lines: [
@@ -808,7 +808,7 @@ var LETTERS = [
       { type: "para", tight: true, segments: [
         { t: "text", v: "Timothy, be not downhearted over your loved ones who reject Me and My Word, for they have no understanding. Their hearts remain hard and unyielding, their vision marred and narrow, their minds closed, held captive in a world which rejects God and refuses to accept Me as I truly am. Yet they shall harken in due season, wholeheartedly will they come, once their shells are cracked and they too are broken atop The Stone" },
         { t: "fn", v: "2" },
-        { t: "text", v: "... " },
+        { t: "text", v: "—" },
         { t: "italic", v: "A flood of tears washing away every hurt, absolving every sin, bringing peace the kind of which only The Lord can give." },
         { t: "fn", v: "3" },
       ]},
@@ -2183,7 +2183,7 @@ var LETTERS = [
         { t: "text", v: "For among you are wicked men, who like fowlers lie in wait and set traps, that they might catch men. Behold, with practiced speech and a lying tongue they ensnare them, that they might go into captivity together! As a cage full of detestable birds, so are all your houses of worship, O unholy church of men!" },
       ]},
       { type: "para", tight: true, segments: [
-        { t: "text", v: "Behold, your leaders have grown fat with deceit, truth has perished among them; it has altogether been cut off from their mouth! For your seers swear falsely, and your leaders do not cease from speaking blasphemies with a practiced and lying tongue, and your appointed kings and bishops rule by their own authority! And oh how your people love to have it so... Yet what will you do in the end?" },
+        { t: "text", v: "Behold, your leaders have grown fat with deceit, truth has perished among them; it has altogether been cut off from their mouth! For your seers swear falsely, and your leaders do not cease from speaking blasphemies with a practiced and lying tongue, and your appointed kings and bishops rule by their own authority! And oh how your people love to have it so—Yet what will you do in the end?" },
       ]},
       { type: "para", segments: [
         { t: "bold-italic", v: "Thus says The Lord God, whose throne is set high above the heavens, The Creator of Heaven and Earth:" },

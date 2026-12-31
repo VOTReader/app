@@ -19,8 +19,9 @@
       twin that holds a note (or a bookmark thought) the phone's copy does not hold word for word is kept.
    5. Read marks: read on either side is read, at the higher count. Plan ticks: joined. The reading streak and
       stats never end lower than either side (the later run; totals and days at the larger).
-   6. The same plan on both sides (one id, or one plan running on each under two ids): one run, its ticks joined, its
-      dates and settings from the side further along (more ticks; a tie is the phone's), the phone's id kept.
+   6. The same plan on both sides (one id, or one plan running on each under two ids; one he put together himself is the
+      same when it reads the same): one run, its ticks joined, its dates and settings from the side further along (more
+      ticks; a tie is the phone's), the phone's id kept.
    7. History and the link picker's recent places: joined by time, newest first, cut at the app's own caps. The
       places to continue from (lastReadChapters, lastReadLetterMap) stay the phone's; the file adds only books the
       phone has none for.
@@ -38,6 +39,7 @@
    is left out, named in `skipped`. Total: odd input merges as empty and never throws.
    ═══════════════════════════════════════════════════════════════════════ */
 
+import { dayKey } from './day-words.js';
 import { pagesMarked } from './hl-keys.js';
 
 /** Parts a merge never writes: the phone's own setup (rule 9). */
@@ -77,7 +79,8 @@ const later = (phone, file) => (stamp(file) > stamp(phone) ? file : phone);
  * @typedef {{ recordings: number, songs: number, playlists: number, places: number }} MergeFull
  *   what the file held that a full shelf had no room for (the phone's own all stay; lw-data-21)
  * @typedef {{ added: MergeAdded, already: number, newer: number, twins: number, full?: MergeFull }} MergeCounts
- * @typedef {{ stores: Record<string, any>, counts: MergeCounts, missingMedia: string[], skipped: string[] }} MergeResult
+ * @typedef {{ stores: Record<string, any>, counts: MergeCounts, missingMedia: string[], skipped: string[], took: string[] }} MergeResult
+ *   took: the phone's entries and notes whose place the file's newer copy took (rule 3), by id
  */
 
 /* ── highlights and notes (rules 2-4) ────────────────────────────────── */
@@ -112,9 +115,10 @@ const noteWords = (n) => (n && typeof n === 'object' ? 'n:' + String(n.body || '
 
 /**
  * @param {any} phoneAnn @param {any} fileAnn @param {any} phoneNotes @param {any} fileNotes @param {MergeCounts} counts
+ * @param {Map<string, string>} kept  a twin's id to the id of the phone's copy, for the cards that name it
  * @returns {{ ann: Record<string, any[]>, notes: Record<string, any> }}
  */
-function mergeHighlightsAndNotes(phoneAnn, fileAnn, phoneNotes, fileNotes, counts) {
+function mergeHighlightsAndNotes(phoneAnn, fileAnn, phoneNotes, fileNotes, counts, kept) {
   const PA = obj(phoneAnn), FA = obj(fileAnn), PN = obj(phoneNotes), FN = obj(fileNotes);
   const P = groupsOf(PA), F = groupsOf(FA);
   /** @type {Map<string, string[]>} */ const bySig = new Map();
@@ -127,8 +131,8 @@ function mergeHighlightsAndNotes(phoneAnn, fileAnn, phoneNotes, fileNotes, count
       if (g.at > mine.at) { take.set(gid, 'replace'); counts.newer++; } else counts.already++;
       continue;
     }
-    const twin = (bySig.get(g.sig) || []).some((p) => noteWords(PN[p]) === noteWords(FN[gid]));
-    if (twin) { twinGids.add(gid); counts.twins++; continue; }
+    const twin = (bySig.get(g.sig) || []).find((p) => noteWords(PN[p]) === noteWords(FN[gid]));
+    if (twin) { twinGids.add(gid); kept.set(gid, twin); counts.twins++; continue; }
     take.set(gid, 'add');
     if (!FN[gid]) counts.added.highlights++;
   }
@@ -163,13 +167,14 @@ function mergeHighlightsAndNotes(phoneAnn, fileAnn, phoneNotes, fileNotes, count
  * @param {any[]} phone @param {any[]} file @param {(r: any) => string} idOf
  * @param {((r: any) => string) | null} twinKey  the same thing under another id, '' when it has none
  * @param {MergeCounts} counts @param {keyof MergeAdded} kind
+ * @param {Map<string, string>} [kept]  as in mergeHighlightsAndNotes
  * @returns {{ list: any[], fromFile: any[] }}
  */
-function mergeById(phone, file, idOf, twinKey, counts, kind) {
+function mergeById(phone, file, idOf, twinKey, counts, kind, kept) {
   const out = copy(phone.filter((r) => r && typeof r === 'object'));
   /** @type {Map<string, number>} */ const at = new Map();
   out.forEach((r, i) => { const id = idOf(r); if (id && !at.has(id)) at.set(id, i); });
-  const twins = new Set(twinKey ? out.map(twinKey).filter(Boolean) : []);
+  const twins = new Map(twinKey ? out.map((r) => [twinKey(r), idOf(r)]) : []);
   /** @type {any[]} */ const fromFile = [];
   for (const r of file) {
     if (!r || typeof r !== 'object') continue;
@@ -180,7 +185,7 @@ function mergeById(phone, file, idOf, twinKey, counts, kind) {
       continue;
     }
     const tk = twinKey ? twinKey(r) : '';
-    if (tk && twins.has(tk)) { counts.twins++; continue; }
+    if (tk && twins.has(tk)) { if (kept) kept.set(id, twins.get(tk)); counts.twins++; continue; }
     out.push(copy(r));
     if (id) at.set(id, out.length - 1);
     fromFile.push(r);
@@ -192,10 +197,10 @@ function mergeById(phone, file, idOf, twinKey, counts, kind) {
 const idField = (r) => String((r && r.id) || '');
 /** A bookmark's place, with the words it carries: a name typed on the other device is kept too. @param {any} b */
 const bookmarkTwin = (b) => (b && b.hlKey ? [b.hlKey, b.label || '', b.thought || ''].join('|') : '');
-/** @param {any[]} phone @param {any[]} file @param {MergeCounts} counts @returns {any[]} */
-function mergeBookmarks(phone, file, counts) {
+/** @param {any[]} phone @param {any[]} file @param {MergeCounts} counts @param {Map<string, string>} kept @returns {any[]} */
+function mergeBookmarks(phone, file, counts, kept) {
   const c = { added: { bookmarks: 0 }, already: 0, newer: 0, twins: 0 };
-  const { list } = mergeById(phone, file, idField, bookmarkTwin, /** @type {any} */ (c), 'bookmarks');
+  const { list } = mergeById(phone, file, idField, bookmarkTwin, /** @type {any} */ (c), 'bookmarks', kept);
   const added = pagesMarked(list).size - pagesMarked(phone).size, rest = pagesMarked(file).size - added, newer = Math.min(c.newer, rest);
   counts.added.bookmarks = added;
   counts.newer += newer;
@@ -203,7 +208,7 @@ function mergeBookmarks(phone, file, counts) {
   return list;
 }
 /** @param {any} e */
-const end = (e) => { const o = obj(e); return [o.type, o.key, o.start, o.end].map((x) => (x == null ? '' : String(x))).join('|'); };
+const end = (e) => { const o = obj(e); return [o.type, o.key, o.start, o.end, o.verseEnd].map((x) => (x == null ? '' : String(x))).join('|'); };
 /** @param {any} l */
 const linkTwin = (l) => (l && l.source && l.target ? end(l.source) + '>' + end(l.target) : '');
 
@@ -214,6 +219,10 @@ const liveRun = (p) => !!p && (p.status === 'running' || p.status === 'paused');
 const joinTicks = (chosen, other) => Object.assign({}, obj(other && other.ticks), obj(chosen && chosen.ticks));
 /** @param {any} p */
 const tickCount = (p) => Object.keys(obj(p && p.ticks)).length;
+/** What a run reads. @param {any} p */
+const readsOf = (p) => arr(p.tracks).flatMap((t) => arr(obj(t).items).map((it) => obj(it).k)).sort().join(' ');
+/** Every plan he put together himself is called 'custom'. @param {any} p @param {any} r */
+const samePlan = (p, r) => p.plan === r.plan && (p.plan !== 'custom' || readsOf(p) === readsOf(r));
 /**
  * @param {any[]} phone @param {any[]} file @param {MergeCounts} counts
  * @returns {any[]}
@@ -225,7 +234,7 @@ function mergePlans(phone, file, counts) {
     if (!r || typeof r !== 'object') continue;
     let i = out.findIndex((p) => p.id === r.id);
     const sameId = i >= 0;
-    if (!sameId && liveRun(r)) i = out.findIndex((p, j) => j < phoneRuns && liveRun(p) && p.plan === r.plan);
+    if (!sameId && liveRun(r)) i = out.findIndex((p, j) => j < phoneRuns && liveRun(p) && samePlan(p, r));
     if (i < 0) { out.push(copy(r)); counts.added.plans++; continue; }
     const p = out[i];
     const chosen = sameId ? later(p, r) : (tickCount(r) > tickCount(p) ? r : p);
@@ -373,8 +382,8 @@ function mergeAudioLibrary(phone, file, full) {
 }
 
 /* ── journal stats, recomputed (rule 11) ─────────────────────────────── */
-/** A local YYYY-MM-DD (journal-stats-store.js _jrnDateStr). @param {number} t */
-function day(t) { const d = new Date(t); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+/** A day's key, as journal-stats-store.js writes it. @param {number} t */
+const day = (t) => dayKey(new Date(t));
 /** @param {string} a @param {string} b whole days from a to b */
 const daysApart = (a, b) => Math.round((new Date(b + 'T00:00:00').getTime() - new Date(a + 'T00:00:00').getTime()) / 86400000);
 /** @param {any[]} entries @param {any} phone @param {any} file */
@@ -420,19 +429,22 @@ export function mergeBackup(phone, file, opts) {
   const counts = { added: { notes: 0, highlights: 0, bookmarks: 0, links: 0, notebooks: 0, journal: 0, journalNotebooks: 0, plans: 0, readMarks: 0 }, already: 0, newer: 0, twins: 0, full: { recordings: 0, songs: 0, playlists: 0, places: 0 } };
   /** @type {Record<string, any>} */ const merged = {};
   const has = (/** @type {string} */ n) => n in F;
+  /** @type {Map<string, string>} */ const kept = new Map();
 
   if (has('vot-annotations') || has('vot-notes')) {
-    const hn = mergeHighlightsAndNotes(P['vot-annotations'], F['vot-annotations'], P['vot-notes'], F['vot-notes'], counts);
+    const hn = mergeHighlightsAndNotes(P['vot-annotations'], F['vot-annotations'], P['vot-notes'], F['vot-notes'], counts, kept);
     if (has('vot-annotations')) merged['vot-annotations'] = hn.ann;
     if (has('vot-notes')) merged['vot-notes'] = hn.notes;
   }
-  if (has('vot-bookmarks')) merged['vot-bookmarks'] = mergeBookmarks(arr(P['vot-bookmarks']), arr(F['vot-bookmarks']), counts);
+  if (has('vot-bookmarks')) merged['vot-bookmarks'] = mergeBookmarks(arr(P['vot-bookmarks']), arr(F['vot-bookmarks']), counts, kept);
   if (has('vot-links')) merged['vot-links'] = mergeById(arr(P['vot-links']), arr(F['vot-links']), idField, linkTwin, counts, 'links').list;
   if (has('vot-notebooks')) merged['vot-notebooks'] = { ...copy(obj(P['vot-notebooks'])), list: mergeById(arr(obj(P['vot-notebooks']).list), arr(obj(F['vot-notebooks']).list), idField, null, counts, 'notebooks').list };
   if (has('vot-journal-notebooks')) merged['vot-journal-notebooks'] = { ...copy(obj(P['vot-journal-notebooks'])), list: mergeById(arr(obj(P['vot-journal-notebooks']).list), arr(obj(F['vot-journal-notebooks']).list), idField, null, counts, 'journalNotebooks').list };
   /** @type {any[]} */ let journalFromFile = [];
   if (has('vot-journal')) {
     const j = mergeById(arr(obj(P['vot-journal']).list), arr(obj(F['vot-journal']).list), idField, null, counts, 'journal');
+    // A card in an entry follows its bookmark or note to the phone's copy: under the twin's id it read "deleted".
+    for (const e of j.list) for (const b of arr(e.blocks)) for (const f of ['bookmarkId', 'noteGroupId']) if (b && kept.has(b[f])) b[f] = kept.get(b[f]);
     merged['vot-journal'] = { ...copy(obj(P['vot-journal'])), list: j.list };
     journalFromFile = j.fromFile;
   }
@@ -457,7 +469,10 @@ export function mergeBackup(phone, file, opts) {
       if (b && (b.type === 'image' || b.type === 'audio') && b.mediaId && !media.has(b.mediaId) && missingMedia.indexOf(b.mediaId) < 0) missingMedia.push(String(b.mediaId));
     }
   }
-  return { stores, counts, missingMedia, skipped };
+  const notes = obj(P['vot-notes']), entries = new Set(arr(obj(P['vot-journal']).list).map(idField));
+  const took = journalFromFile.map(idField).filter((id) => entries.has(id))
+    .concat(Object.keys(obj(merged['vot-notes'])).filter((id) => id in notes && !same(merged['vot-notes'][id], notes[id])));
+  return { stores, counts, missingMedia, skipped, took };
 }
 
 /**

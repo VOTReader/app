@@ -41,6 +41,8 @@
    a day. Pure: no state, no DOM, no storage.
    ═══════════════════════════════════════════════════════════════════════ */
 
+import { dayKey as todayKey } from '../utils/day-words.js';
+
 /** Reading speed for the minute estimates (words a minute). */
 export const WORDS_PER_MIN = 200;
 
@@ -48,10 +50,14 @@ export const WORDS_PER_MIN = 200;
  * @typedef {{ k: string, w: number, t?: string, s?: string, p?: 1 }} PlanItem
  *   k '<bid>:<cid>' (the read-key tail), w its words, t/s a letter's title and collection short name, p 1 on a
  *   collection's preface (plans2: counted apart, "29 letters and a preface"; older runs have no p)
- * @typedef {{ kind: string, by: 'count' | 'words', items: PlanItem[] }} PlanTrack
+ * @typedef {{ kind: string, by: 'count' | 'words', items: PlanItem[], name?: string, n?: number, gone?: 1 }} PlanTrack
+ *   A part of the plan (12-28). name: what its reader sees; n: how many of it a day, in a plan of so many readings; gone: taken
+ *   out of the plan, and here for what was read of it
  * @typedef {{ day0: number, from: number[], to: number[], days: number, even?: boolean, level?: boolean }} PlanSeg
  *   level: cut by levelCuts (every stretch made since 2026-12-24); even: how an app before that cuts it
- * @typedef {{ mode: 'days' | 'minutes' | 'items' | 'by', n?: number, date?: string, words?: number }} PlanPace
+ * @typedef {{ mode: 'days' | 'minutes' | 'items' | 'by', n?: number, date?: string, words?: number, was?: string, on?: string }} PlanPace
+ *   on: a day up to which none counts as missed, set when the days are cut anew; was: the finish the plan had then, when the app
+ *   did that after missed days and not the reader (utils/plan-now.js saidBefore, answered)
  *   words: for a finish date, the words a day the plan had before keeping the date asked for more (utils/plan-now.js settle)
  * @typedef {{ id: string, plan: string, name?: string, created?: number, updated?: number, start: string,
  *   status: 'running' | 'paused' | 'finished' | 'stopped', tracks: PlanTrack[], share?: 'side' | 'serial',
@@ -59,12 +65,21 @@ export const WORDS_PER_MIN = 200;
  *   paused?: string, pauses?: string[][], pace?: PlanPace, finished?: string, from?: string, stopped?: string,
  *   rested?: { until: string, ranges?: string[][], dates?: string[], off?: string[][] },
  *   known?: string, notes?: Record<string, string>, remind?: string, autoAudio?: boolean, credited?: number,
- *   seen?: boolean, countAnywhere?: boolean, countFrom?: string, own?: Record<string, string>, whole?: string[] }} PlanRun
+ *   seen?: boolean, countAnywhere?: boolean, countFrom?: string, own?: Record<string, string>, held?: Record<string, 1>, whole?: string[],
+ *   week?: number[], dates?: Record<string, number>, laid?: { day: number, on: string, per?: number },
+ *   more?: { until: string, n: number }[], aimed?: 1 }} PlanRun
+ *   week, dates, laid, more, aimed (12-28): data/plan-lay.js. The days they make stand in `segs`, so an app without them reads the same days
+ *   week: how much on each weekday, times what a day is (0 none); weekdays stays what is on. dates: a date's own number of readings
+ *   (0: none that day); laid: the day the days were last laid from, on which date, and at how many words a day; more: what catching
+ *   up adds to each day until a date, readings of each part (or of them all, read one by one), or words; aimed: `target` is the finish its reader was last told, so
+ *   `behind` is what he is behind (a plan nothing was changed in since 12-28 has none: utils/plan-now.js aimRun)
+ *   pauses: also the breaks the reader has set, which may lie ahead
  *   autoAudio: false turns off the plan week's automatic download (dl-d5); absent is on
  *   countAnywhere: false counts only reading opened from the plan or ticked in it (plan-own, Corbin 11-26); absent
  *   (every run before it) or true counts a finished read wherever it was opened. A new plan starts with false.
  *   countFrom: the date the reader chose to count everything (12-22), which the plan's page says
  *   own: readings of a plan that counts only its own, finished outside it, by date: the page says so and offers to count
+ *   held: readings whose check he took off: their page's end does not check them again by itself (utils/plan-mode.js)
  *   whole: the collections a plan of the reader's own choosing reads whole, so a new letter in one joins it (12-22)
  *   credited: how many reads from before the start were counted (plans2; their ticks carry no date)
  *   seen: a finished run's finish page was opened or its Home row dismissed (plans2); false is written at the finish
@@ -89,19 +104,19 @@ export function dateOf(n) {
   return d.getUTCFullYear() + '-' + String(d.getUTCMonth() + 1).padStart(2, '0') + '-' + String(d.getUTCDate()).padStart(2, '0');
 }
 
-/** The local calendar date of `now`. @param {Date} now */
-export function todayKey(now) {
-  return now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
-}
+/** The local calendar date of `now`, as every plan names a day. */
+export { todayKey };
 
 /** 0 (Sunday) .. 6. @param {number} n */
-const weekdayOf = (n) => ((n + 4) % 7 + 7) % 7;   // 1970-01-01 was a Thursday
+export const weekdayOf = (n) => ((n + 4) % 7 + 7) % 7;   // 1970-01-01 was a Thursday
 
 /**
- * Whether date `n` is a reading day of the run: its weekday is on and no pause covers it.
+ * Whether date `n` is a reading day of the run: its weekday is on and no pause covers it, or the reader gave the date readings of its own.
  * @param {PlanRun} run @param {number} n
  */
 export function isReadingDay(run, n) {
+  const own = run.dates && run.dates[dateOf(n)];
+  if (own !== undefined) { const a = run.paused ? dayNum(run.paused) : null; return own > 0 && !(a != null && n >= a); }
   const wd = Array.isArray(run.weekdays) && run.weekdays.length === 7 ? run.weekdays : null;
   if (wd && !wd.some(Boolean)) return true;   // no day on is a broken record: read every day
   if (wd && !wd[weekdayOf(n)]) return false;
@@ -211,10 +226,12 @@ function toRanges(dates) {
  * past day was a rest day depends on the target (a reader behind it gets no rest day), so judging the past against
  * the new one turned rest days into missed days and missed days into rest days. `after` gets the rest days up to
  * yesterday as `before` had them (its own earlier pins included). A plan read day after day before and after is
- * returned unchanged. @param {PlanRun} before @param {PlanRun} after @param {Date} now @returns {PlanRun}
+ * returned unchanged, but for a weekday it did not read on and now does: the ones behind him were days off, not missed.
+ * @param {PlanRun} before @param {PlanRun} after @param {Date} now @returns {PlanRun}
  */
-function pinRests(before, after, now) {
-  if (after === before || (!hasEmptyDays(before) && !before.rested && !hasEmptyDays(after))) return after;
+export function pinRests(before, after, now) {
+  const more = (after.weekdays || []).some((v, i) => v && !(before.weekdays || [])[i]);
+  if (after === before || (!hasEmptyDays(before) && !before.rested && !hasEmptyDays(after) && !more)) return after;
   const today = /** @type {number} */ (dayNum(todayKey(now)));
   const startN = dayNum(before.start);
   if (startN == null || today <= startN) return after;
@@ -229,8 +246,8 @@ function pinRests(before, after, now) {
   const from = was ? Math.max(startN, /** @type {number} */ (dayNum(was.until))) : startN;
   for (let n = from; n < today; n++) {
     const key = dateOf(n);
-    if (!(spread || was) || (was && was.off.has(key))) continue;
-    if (!isReadingDay(nopause, n)) off.push(key); else if (restedOn(before, n, memo)) dates.push(key);
+    if (!(spread || was || more) || (was && was.off.has(key))) continue;
+    if (!isReadingDay(nopause, n)) off.push(key); else if ((spread || was) && restedOn(before, n, memo)) dates.push(key);
   }
   const offRanges = toRanges([...new Set(off)].sort());
   return { ...after, rested: { until: dateOf(Math.max(today, was ? /** @type {number} */ (dayNum(was.until)) : today)), ranges: toRanges(dates), ...(offRanges.length ? { off: offRanges } : {}) } };
@@ -308,9 +325,10 @@ export function cutPoints(items, from, to, days, by, opts = {}) {
  * day, so no day is empty while there are readings enough, and both stand on every day when both have enough. A line too
  * short for the days still free is spread over them, the first reading on the first and the last on the last.
  * What a reader has begun is cut here again at every start: a better cut needs a mark of its own, or his days move.
- * @param {PlanTrack[]} tracks @param {PlanSeg} seg @returns {number[][]} each track's cutPoints
+ * @param {PlanTrack[]} tracks @param {PlanSeg} seg @param {number[]} [share] each day's share of the words, where they are not to be even (they add up to 1)
+ * @returns {number[][]} each track's cutPoints
  */
-export function levelCuts(tracks, seg) {
+export function levelCuts(tracks, seg, share) {
   const days = Array.from({ length: Math.max(1, Math.floor(seg.days) || 1) }, (_, d) => d), got = days.map(() => 0);
   const size = (/** @type {number} */ t) => seg.to[t] - seg.from[t];
   /** @type {number[][]} */ const out = [];
@@ -324,7 +342,7 @@ export function levelCuts(tracks, seg) {
     else if (n < free.length) {
       const on = sums.slice(1).map((_, i) => free[Math.round(i * (free.length - 1) / (n - 1)) || 0]);
       cut = [...days, days.length].map((d) => on.filter((x) => x < d).length);
-    } else cut = levelCut(sums, got.map((w) => all / days.length - w), got.map((w) => (n >= days.length || !w ? 1 : 0)));
+    } else cut = levelCut(sums, got.map((w, d) => (share ? all * share[d] : all / days.length) - w), got.map((w) => (n >= days.length || !w ? 1 : 0)));
     for (const d of days) got[d] += sums[cut[d + 1]] - sums[cut[d]];
     out[t] = cut.map((i) => from + i);
   }
@@ -434,6 +452,10 @@ export function isDayDone(run, d) {
 }
 const dayDone = isDayDone;
 
+/** Which readings were ticked on day `n`: dated so, or a day later, after a flight west over the date line. A tick dated later still was
+ *  made with the clock wrong. @param {Record<string, string>} ticks @param {number} n @returns {(it: PlanItem) => boolean} */
+export function tickedOn(ticks, n) { const on = [dateOf(n), dateOf(n + 1)]; return (it) => on.includes(ticks[it.k]); }
+
 /**
  * The date day d was finished on: its latest dated tick. '' when it is done only by credited (undated) ticks, null
  * when it is not done. @param {PlanRun} run @param {number} d @returns {string | null}
@@ -481,17 +503,16 @@ export function runStatus(run, now) {
   const finished = day >= total;
   const todayItems = finished ? [] : dayItems(run, day);
   const todayTicked = todayItems.filter((it) => it.k in ticks).length;
-  // A day finished today: the last tick of the last day with readings before `day` is dated today. A spread-out plan
-  // (d682e8ed7) has empty days between its readings; an empty day is never "read", so the check looks past them.
+  // A spread-out plan (d682e8ed7) has empty days between its readings; an empty day is never "read".
   let last = day - 1;
   while (last >= 0 && !dayItems(run, last).length) last--;
   const gap = day - 1 - last;   // empty days between the last day with readings and the portion
-  let doneToday = false;
+  // A day finished today: one before `day` holds a tick of today's. Not always the last one: a day read ahead, earlier, may stand
+  // behind it.
   // A finished plan whose last days are empty is not "done today" (as on 03d0ea090): the day just read is not its last.
-  if (last >= 0 && !(finished && last < day - 1)) {
-    const prev = dayItems(run, last);
-    doneToday = prev.some((it) => ticks[it.k] === dateOf(today)) && todayTicked === 0;
-  }
+  let doneToday = false;
+  const readToday = tickedOn(ticks, today);
+  if (!todayTicked && !(finished && gap)) for (let d = last; d >= 0 && !doneToday; d--) doneToday = dayItems(run, d).some(readToday);
   const paused = run.status === 'paused' || !!run.paused;
   const startN = dayNum(run.start);
   const notStarted = !finished && startN != null && today < startN;
@@ -775,7 +796,8 @@ function daysForPace(run, pace, startN, items) {
   if (pace.mode === 'items') return Math.max(1, Math.ceil(items.length / Math.max(1, Math.floor(Number(pace.n) || 1))));
   const end = dayNum(pace.date || '');
   if (end == null || end < startN) return 1;
-  return Math.max(1, readingDaysBetween(run, startN, end));
+  // One reading a day is the least a plan asks for: with fewer left than days, it is done before its date.
+  return Math.max(1, Math.min(items.length, readingDaysBetween(run, startN, end)));
 }
 
 /** Where each track's items from day `d` on begin. @param {PlanRun} run @param {number} d @returns {number[]} */
@@ -835,7 +857,7 @@ function recut(run, days, now) {
 }
 
 /** The first reading day the re-cut schedule starts on. */
-function recutStart(run, now) {
+export function recutStart(run, now) {
   const st = runStatus(run, now);
   const t = st.notStarted ? /** @type {number} */ (dayNum(run.start)) : /** @type {number} */ (dayNum(todayKey(now))) + (st.doneToday ? 1 : 0);
   return isReadingDay({ ...run, paused: undefined }, t) ? t : nthReadingDay(run, t, 0);
@@ -963,7 +985,7 @@ export function untickItem(run, k, now) {
   const was = ticks[k];
   delete ticks[k];
   const next = { ...run, ticks, updated: now.getTime() };
-  if (next.status === 'finished') { next.status = 'running'; delete next.finished; }
+  if (next.status === 'finished') { next.status = next.stopped ? 'stopped' : next.paused ? 'paused' : 'running'; delete next.finished; }
   return unpinFrom(next, [was]);
 }
 
@@ -1040,27 +1062,33 @@ export function markOn(run, dateKey, now) {
   return finishIfDone(unpinFrom({ ...run, ticks, updated: now.getTime() }, [dateKey]), todayKey(now));
 }
 
-/** A run whose every day is read is finished on `dateKey`; `seen: false` until its finish page is opened (FIXB). */
+/** A run whose every day is read is finished: on the day of its latest reading (the one checked off last may be dated back, "Count
+ *  it"), not before `dateKey`, nor in the future (a reading made with the clock wrong). A stopped one too (its last readings checked
+ *  off on its page); `seen: false` until its finish page is opened (FIXB). */
 export function finishIfDone(run, dateKey) {
-  if (run.status === 'finished' || run.status === 'stopped') return run;
+  if (run.status === 'finished') return run;
   // Every reading stands on a day, so this needs no cut (and bundle-b, where the store ticks, holds none).
-  if (!run.tracks.every((t) => t.items.every((it) => it.k in run.ticks))) return run;
-  return { ...run, status: 'finished', finished: dateKey, seen: false };
+  const ticks = run.ticks || {};
+  if (!run.tracks.every((t) => t.items.every((it) => it.k in ticks))) return run;
+  const saved = todayKey(new Date(run.updated || 0));
+  return { ...run, status: 'finished', finished: Object.values(ticks).reduce((a, b) => (b > a && b <= saved ? b : a), dateKey), seen: false };
 }
 
 // ── start where I am (n354b, hub call 2026-10-23) ────────────────────────
 
 /**
  * The letter a plan could start at instead of its first: the first letter, in the plan's own order (its tracks in
- * order, each in its own order), the reader has not marked read. Null when no letter of it is read yet, when that
- * letter is the plan's first anyway, or when every letter is read. Bible chapters (items with no title) never count.
+ * order, each in its own order), the reader has not marked read, with the preface right before it. A preface he passed over
+ * for the letters after it is not where he is. Null when no letter of it is read yet, when that letter is the plan's first
+ * anyway, or when every letter is read. Bible chapters (items with no title) never count.
  * @param {PlanTrack[]} tracks @param {(bid: string, cid: string) => boolean} isRead
  * @returns {{ k: string, t: string, skipped: number } | null}  skipped: the earlier readings it leaves out (plans2 says so)
  */
 export function resumeAt(tracks, isRead) {
   const letters = tracks.flatMap((tr) => (tr && Array.isArray(tr.items) ? tr.items : [])).filter((it) => it.t);
   const read = (/** @type {PlanItem} */ it) => { const i = it.k.lastIndexOf(':'); return !!isRead(it.k.slice(0, i), it.k.slice(i + 1)); };
-  const at = letters.findIndex((it) => !read(it));
+  let at = letters.findIndex((it) => !it.p && !read(it));
+  while (at > 0 && letters[at - 1].p && !read(letters[at - 1])) at--;
   if (at <= 0) return null;
   return { k: letters[at].k, t: String(letters[at].t), skipped: at };
 }

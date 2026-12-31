@@ -18,6 +18,7 @@ import { filterMasks, filterLabels, filtersOn, setFilterMasks, NO_FILTERS, DISTA
   from '../../utils/scripture-web/filters.js';
 import { prophecySet } from '../../utils/scripture-web/frame-set.js';
 import { bucketDrawCount } from '../../utils/scripture-web/decode.js';
+import { IconFrame, UiIcon } from '../components/UiIcon.jsx';
 
 /** @typedef {import('../../utils/scripture-web/filters.js').WebFilters} WebFilters */
 
@@ -38,22 +39,24 @@ export function validFilters(f) {
 }
 
 /**
- * How many lines a set of masks leaves lit at a density: the kept threads it draws, or with the
- * prophecy filter on the kept prophecy pairs, each drawn once.
- * @param {any} g @param {import('../../utils/scripture-web/filters.js').FilterMasks} masks
- * @param {WebFilters} f @param {import('../../utils/scripture-web/decode.js').Density} density
+ * How many lines the web shows at a density, as the List counts them (pick.js nearbyThreads): the threads it draws and
+ * the prophecies, one that is both once, less what the filters' masks hide.
+ * @param {any} g @param {import('../../utils/scripture-web/decode.js').Density} density
+ * @param {import('../../utils/scripture-web/filters.js').FilterMasks | null} [masks]
  */
-export function keptShown(g, masks, f, density) {
+export function linesShown(g, density, masks) {
+  const { count, twin, arcOf } = prophecySet(g);
   let n = 0;
-  if (f.prophecy) {
-    const ps = prophecySet(g);
-    for (let k = 0; k < ps.count; k++) if (ps.twin[k] === k && masks.pairs[k]) n++;
-    return n;
-  }
   for (const b of g.buckets) {
     const end = b.off + bucketDrawCount(b, density);
-    for (let i = b.off; i < end; i++) n += masks.threads[i];
+    if (masks) for (let i = b.off; i < end; i++) n += masks.threads[i];
+    else n += end - b.off;
+    for (let k = 0; k < count; k++) {
+      const i = arcOf[k];
+      if (twin[k] === k && i >= b.off && i < end && (!masks || masks.threads[i])) n--;
+    }
   }
+  for (let k = 0; k < count; k++) if (twin[k] === k && (!masks || masks.pairs[k])) n++;
   return n;
 }
 
@@ -74,8 +77,7 @@ export function useWebFilters({ graph, mode, density, schedule, setAnnounce, ini
     schedule();
     return () => setFilterMasks(graph, null);
   }, [graph, masks, canon, schedule]);
-  const shown = React.useMemo(() => (graph && masks ? keptShown(graph, masks, filters, density) : -1),
-    [graph, masks, filters, density]);
+  const shown = React.useMemo(() => (graph ? linesShown(graph, density, masks) : -1), [graph, masks, density]);
   const on = canon && filtersOn(filters);
   const labels = on ? filterLabels(graph, filters) : [];
 
@@ -132,11 +134,13 @@ export function legendChips({ web }) {
 
 /**
  * The pill at the top that names what is on and the count it leaves: tap it for the sheet, its x
- * clears every filter. Shown with the controls hidden too.
- * @param {{ web: ReturnType<typeof useWebFilters> }} p
+ * clears every filter, and with a Strength one the density it stands on (setStrength). Shown with the
+ * controls hidden too.
+ * @param {{ web: ReturnType<typeof useWebFilters>, chooseDensity: (d: any) => void }} p
  */
-export function FilterPill({ web }) {
+export function FilterPill({ web, chooseDensity }) {
   if (!web.on) return null;
+  const clear = () => { if (web.filters.strength !== 'all') chooseDensity('famous'); web.clear(); };
   const words = web.labels.map((l) => l.label).join(' · ');
   return (
     <div className="sw-filter-pill" role="group" aria-label="Filters on">
@@ -145,10 +149,10 @@ export function FilterPill({ web }) {
         <span className="sw-filter-pill-words">{words}</span>
         <span className="sw-filter-pill-count">{web.shown.toLocaleString()}</span>
       </button>
-      <button type="button" className="sw-filter-pill-clear" onClick={web.clear} aria-label="Clear the filters">
-        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+      <button type="button" className="sw-filter-pill-clear" onClick={clear} aria-label="Clear the filters">
+        <IconFrame w="1.8" size="14">
           <path d="M6 6l12 12M18 6L6 18" />
-        </svg>
+        </IconFrame>
       </button>
     </div>
   );
@@ -187,14 +191,15 @@ export function strengthOf(f, density) {
  * The Filters sheet: every filter, combined, with the count they leave and Clear all.
  * Escape closes it (use-web-keys.js: it is a layer of the web's).
  * @param {{ web: ReturnType<typeof useWebFilters>, graph: any, density: string,
- *   chooseDensity: (d: any) => void, total: number }} p
- *   density, chooseDensity: the web's density, which the Strength row sets; total: what the density
- *   shows with no filter on
+ *   chooseDensity: (d: any) => void }} p
+ *   density, chooseDensity: the web's density, which the Strength row sets
  */
-export function FilterSheet({ web, graph, density, chooseDensity, total }) {
-  // the keyboard goes in as it opens and back where it was as it closes (use-focus-trap.js); not
-  // modal: the web behind it is the point, showing what the filters leave
-  const ref = useFocusTrap(true, { modal: false });
+export function FilterSheet({ web, graph, density, chooseDensity }) {
+  // the keyboard goes in as it opens (here, as web-panel.jsx does) and back where it was as it closes
+  // (use-focus-trap.js, so before it), or to the web's own keys: its pill goes as it opens; not modal: the web
+  // behind it is the point, showing what the filters leave
+  const ref = useFocusTrap(true, { modal: false, returnFocus: () => document.querySelector('.sw-root') });
+  React.useEffect(() => { if (ref.current) ref.current.focus({ preventScroll: true }); }, [ref]);
   if (!graph) return null;
   const f = web.filters;
   const books = graph.books || [];
@@ -212,7 +217,6 @@ export function FilterSheet({ web, graph, density, chooseDensity, total }) {
     <button type="button" className={'sw-btn sw-toggle' + (value ? ' is-on' : '')} role="switch" aria-checked={!!value}
       onClick={() => web.change({ [key]: !value })}><i className={mark} aria-hidden="true" />{label}</button>
   );
-  const count = web.on ? web.shown : total;
   const strength = strengthOf(f, density);
   /** @param {string} v */
   const setStrength = (v) => {
@@ -221,19 +225,17 @@ export function FilterSheet({ web, graph, density, chooseDensity, total }) {
   };
   const clearAll = () => { web.clear(); if (density !== 'famous') chooseDensity('famous'); };
   return (
-    <div className="sw-filter-sheet" ref={ref} role="dialog" aria-modal="false" aria-label="Filters" data-wheel-through="1">
+    <div className="sw-filter-sheet" ref={ref} tabIndex={-1} role="dialog" aria-modal="false" aria-label="Filters" data-wheel-through="1">
       <div className="sw-filter-head">
         <h2>Filters</h2>
         {/* WA6 (w-filters): how many are on ("1 on"), as the bar's badge counts them; with none on, what the web shows */}
         <span className="sw-filter-count">
-          {web.on ? web.labels.length + ' on' : count >= 0 ? count.toLocaleString() + ' shown' : ''}
+          {web.on ? web.labels.length + ' on' : web.shown.toLocaleString() + ' shown'}
         </span>
         <button type="button" className="sw-filter-clear" disabled={!web.on && density === 'famous'} onClick={clearAll}>Clear all</button>
         <button type="button" className="sw-btn sw-btn-icon sw-filter-close" aria-label="Close the filters"
           onClick={() => web.setSheetOpen(false)}>
-          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
-            <path d="M6 6l12 12M18 6L6 18" />
-          </svg>
+          <UiIcon name="x" />
         </button>
       </div>
       {/* WA6 (w-filters): one row per choice, Distance first with each band's colour, Show only and the books last */}

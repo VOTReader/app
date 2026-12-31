@@ -104,7 +104,8 @@ const SITE_REDIRECTS = [
   ["Regarding the Gathering Up (", "Regarding the Gathering Up (Rapture)"],
 ];
 
-const ORPHAN = 'come-out-and-fight-against-me';
+/** The site's page outside its menu until 2026-12-31, when the menu and its neighbours took it in. */
+const JOINED = 'come-out-and-fight-against-me';
 const FLAT_EARTH = 'regarding-the-flat-earth-theory';
 const TVOT = 'answers-the-volumes-of-truth';
 const COVET = 'god-speaks-regarding-covetousness';
@@ -129,9 +130,9 @@ describe('the sidebar, word for word', () => {
     expect(Object.isFrozen(ANSWERS_SIDEBAR)).toBe(true);
   });
 
-  it('lists every topic but the page outside the menu, and every title resolves in each URL form the site writes', () => {
+  it('lists every topic but the Main Page, and every title resolves in each URL form the site writes', () => {
     const titles = SITE_SIDEBAR.flatMap(([, ts]) => ts);
-    expect(titles.length).toBe(A.length - 2);   // the Main Page and the page outside the menu
+    expect(titles.length).toBe(A.length - 1);   // the Main Page
     const ids = new Set();
     for (const t of titles) {
       const [id, ...rest] = URL_FORMS(t).map((u) => answersIdForUrl(u));
@@ -142,7 +143,7 @@ describe('the sidebar, word for word', () => {
     }
     expect(ids.size).toBe(titles.length);
     expect(ids.has(ANSWERS_MAIN_PAGE_ID)).toBe(false);
-    expect(ids.has(ORPHAN)).toBe(false);
+    expect(ids.has(JOINED)).toBe(true);
   });
 
   it('follows all 71 site redirects to the page they end on (the Main Page for its three)', () => {
@@ -173,7 +174,7 @@ describe('answersSiteShelves', () => {
     });
   });
 
-  it('has 10 commandments, Other Topics (and one page outside the menu), 12 numbered groups and the index', () => {
+  it('has 10 commandments, Other Topics (and no page outside the menu), 12 numbered groups and the index', () => {
     const kinds = shelves.map((s) => s.kind);
     expect(kinds).toEqual([...Array(10).fill('commandment'), 'other', ...Array(12).fill('tstl'), 'index']);
     const cmd = shelves.slice(0, 10);
@@ -189,7 +190,8 @@ describe('answersSiteShelves', () => {
     expect(other.label).toBe('Other Topics:');
     expect(other.num).toBe(null);
     expect([other.topics.length]).toEqual(listed(11, 11));
-    expect(other.notInMenu.map((e) => e.id)).toEqual([ORPHAN]);
+    expect(other.notInMenu).toEqual([]);
+    expect(other.topics.map((e) => e.id)).toContain(JOINED);
     const tstl = shelves.slice(11, 23);
     expect(tstl.map((s) => s.topics.length)).toEqual(listed(12, 23));
     expect(tstl.map((s) => s.num)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
@@ -216,16 +218,15 @@ describe('answersSiteShelves', () => {
       const g = M[e.id].siteGroup;
       if (e.id === ANSWERS_MAIN_PAGE_ID) { expect(g).toEqual({ n: 0, label: 'Main Page' }); continue; }
       const s = seen.get(e.id);
-      if (e.id === ORPHAN) { expect(g.n).toBe(null); expect(s.n).toBe(11); continue; }
       expect({ n: s.n, label: s.label }, e.id).toEqual({ n: g.n, label: g.label });
     }
     expect(M[ANSWERS_FD_INDEX_ID].siteGroup.text).toBe(ANSWERS_FD_INDEX_TEXT);
   });
 
-  it('answersSiteShelfOf: a topic\'s shelf (Other Topics for the page outside the menu), else null', () => {
+  it('answersSiteShelfOf: a topic\'s shelf, else null', () => {
     expect(answersSiteShelfOf(A, TINO).n).toBe(1);
     expect(answersSiteShelfOf(A, FLAT_EARTH).n).toBe(23);
-    expect(answersSiteShelfOf(A, ORPHAN).kind).toBe('other');
+    expect(answersSiteShelfOf(A, JOINED).kind).toBe('other');
     expect(answersSiteShelfOf(A, ANSWERS_MAIN_PAGE_ID)).toBe(null);
     expect(answersSiteShelfOf(A, 'no-such-topic')).toBe(null);
   });
@@ -257,9 +258,9 @@ describe('answersSiteOrder — the site\'s reading chain', () => {
     expect(ids.slice(1)).toEqual(SITE_SIDEBAR.flatMap(([, ts]) => ts).map(idOf));
   });
 
-  it('holds every entry exactly once but the page outside the menu', () => {
+  it('holds every entry exactly once', () => {
     expect(new Set(ids).size).toBe(ids.length);
-    expect(ids.slice().sort()).toEqual(A.map((e) => e.id).filter((id) => id !== ORPHAN).sort());
+    expect(ids.slice().sort()).toEqual(A.map((e) => e.id).sort());
   });
 });
 
@@ -289,18 +290,19 @@ describe('answersSiteNav', () => {
     expect(nav(ANSWERS_FD_INDEX_ID)).toEqual({ prev: FLAT_EARTH, next: null, end: null, proceed: null, ret: ANSWERS_MAIN_PAGE_ID, notInMenu: false });
   });
 
-  it('gives the page outside the menu the neighbours its own page claims, outside the chain', () => {
-    expect(nav(ORPHAN)).toEqual({
+  it('reads Come Out and Fight Against Me in the chain, where the site\'s menu and its neighbours have it now', () => {
+    expect(nav(JOINED)).toEqual({
       prev: 'new-heights-in-wickedness', next: 'nature-shall-rise-up-and-fight-against-this-generation',
-      end: null, proceed: null, ret: null, notInMenu: true,
+      end: null, proceed: null, ret: null, notInMenu: false,
     });
-    expect({ prev: M[ORPHAN].siteNav.prev, next: M[ORPHAN].siteNav.next }).toEqual({ prev: nav(ORPHAN).prev, next: nav(ORPHAN).next });
-    expect(nav('new-heights-in-wickedness').next).toBe('nature-shall-rise-up-and-fight-against-this-generation');
+    expect({ prev: M[JOINED].siteNav.prev, next: M[JOINED].siteNav.next }).toEqual({ prev: nav(JOINED).prev, next: nav(JOINED).next });
+    expect(nav('new-heights-in-wickedness').next).toBe(JOINED);
+    expect(nav('nature-shall-rise-up-and-fight-against-this-generation').prev).toBe(JOINED);
   });
 
   it('is null for an id the corpus lacks', () => {
     expect(nav('no-such-topic')).toBe(null);
-    expect(answersSiteNav(A.filter((e) => e.id !== ORPHAN), ORPHAN)).toBe(null);
+    expect(answersSiteNav(A.filter((e) => e.id !== JOINED), JOINED)).toBe(null);
   });
 
   /* The converter recorded each page's own Previous / Next links. The chain keeps them all but two,

@@ -18,6 +18,7 @@
 
 import { countMarks } from '../../utils/mark-kinds.js';
 import { useStoreVersionByName } from '../../hooks/use-store-version.js';
+import { useMarkedCorpora } from '../../hooks/use-journal-studies.js';
 import { rootNavStart, RootGear } from '../components/RootNav.jsx';
 import { DoorCard, ListGroup, ListRow } from '../components/UiParts.jsx';
 import { useOpenList } from '../components/LibraryList.jsx';
@@ -103,26 +104,25 @@ export function LibraryScreen({ onOpenNotes, onOpenLinks, onOpenBookmarks, onOpe
   // Library stays open (a note saved in a sheet, a bookmark removed). Fixed list — stable hook order.
   const storeVersions = LIBRARY_COUNT_STORES.map(useStoreVersionByName);
   const annVer = storeVersions[LIBRARY_COUNT_STORES.indexOf('AnnotationStore')];
-  const g = /** @type {any} */ (globalThis);
   const { running: runningPlans } = usePlans();
 
-  const noteCount = typeof g.NoteStore !== 'undefined' ? g.NoteStore.count() : 0;
-  const linkCount = typeof g.LinkStore !== 'undefined' ? g.LinkStore.all().length : 0;
-  const bookmarkCount = typeof g.BookmarkStore !== 'undefined' ? g.BookmarkStore.count() : 0;
-  const journalCount = typeof g.JournalStore !== 'undefined' ? g.JournalStore.count() : 0;
+  const noteCount = typeof NoteStore !== 'undefined' ? NoteStore.count() : 0;
+  const linkCount = typeof LinkStore !== 'undefined' ? LinkStore.all().length : 0;
+  const bookmarkCount = typeof BookmarkStore !== 'undefined' ? BookmarkStore.count() : 0;
+  const journalCount = typeof JournalStore !== 'undefined' ? JournalStore.count() : 0;
   // The day, re-read when the app comes back and at midnight: the streak, the plan's day and "today" follow it.
   const now = useNow();
-  const streak = g.ReadingStreakStore && typeof g.ReadingStreakStore.get === 'function' ? g.ReadingStreakStore.get().currentStreak || 0 : 0;
+  const streak = typeof ReadingStreakStore !== 'undefined' ? ReadingStreakStore.get().currentStreak || 0 : 0;
   // The mark walk runs once per AnnotationStore version, not on every render.
   const highlightCount = React.useMemo(
-    () => (typeof g.AnnotationStore === 'undefined' ? 0 : countMarks(g.AnnotationStore.all())),
+    () => (typeof AnnotationStore === 'undefined' ? 0 : countMarks(AnnotationStore.all())),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on the store version: all() is the live object
     [annVer],
   );
 
-  // The newest of each, walked once per change to any store (the letter files landing names a letter's title).
-  const votVer = useStoreVersionByName('__votCorpus');
-  const madeKey = storeVersions.join('|') + '|' + votVer;
+  // The newest of each, walked once per change to any store (the letters or the studies landing names a title).
+  const corpora = useMarkedCorpora();
+  const madeKey = storeVersions.join('|') + '|' + corpora;
   // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on the stores' versions
   const latest = React.useMemo(() => latestMade(), [madeKey]);
   /** The newest and its day; "Newest:" is only said aloud: before each name it took a long title to a third line. @param {{ name: string, ts: number } | null} it */

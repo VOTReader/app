@@ -122,7 +122,7 @@ import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
 import puppeteer from 'puppeteer';
 import { settleRead, classifyRestoredPages, settleLine } from './e2e-walk-lib.mjs';
-import { throughFirstRun } from './first-run.mjs';   // About → Begin Reading → Letter 1 → Home, in one place
+import { throughFirstRun } from './first-run.mjs';   // About → Begin Reading → the first letter → Home, in one place
 
 const argv = process.argv.slice(2);
 const shotsDir = argv.includes('--shots') ? argv[argv.indexOf('--shots') + 1] : null;

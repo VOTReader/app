@@ -55,6 +55,7 @@ import { showToast, hideToast } from './toast.js';
 import { openYourData } from './your-data-link.js';
 import { storeLabel } from './store-labels.js';
 import { deviceCopy } from './device-word.js';
+import { isQuotaError } from './disk-full.js';
 
 /* ─── Constants ─────────────────────────────────────────────────────── */
 
@@ -628,8 +629,7 @@ function _checkBeforeWrite(bytes) {
  * @param {any} err @returns {'full' | 'closed' | 'other'}
  */
 function _failKind(err) {
-  const name = err && err.name;
-  if (name === 'QuotaExceededError' || (err && err.code === 22) || /quota/i.test(String((err && err.message) || ''))) return 'full';
+  if (isQuotaError(err)) return 'full';
   // lw-data-10: a full disk under the phone app's WebView fails as UnknownError ("Internal error"), then the
   // browser closes the database: neither names the disk. The app knows its free space; the browser does not.
   if (diskNearlyFull()) return 'full';

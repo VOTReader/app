@@ -7,8 +7,8 @@
 
    Callback contract (per [[preserve-callback-contracts]] +
    [[callback-flow-unification]]):
-     window.__onMicPermissionResult(granted: boolean)
-       Fires after PlatformBridge.requestMicPermission().
+     window.__onMicPermissionResult(granted: boolean, why?: string)
+       Fires after PlatformBridge.requestMicPermission(). why (web): the browser's name for what went wrong.
      window.__onNativeRecordingComplete(base64: string|null, durMs: number, mime: string, blob?: Blob, url?: string, hasMoreParts?: boolean)
        Fires after PlatformBridge.nativeRecordStop() finalizes the recording.
        Web (J3) passes the Blob directly (4th arg); Android passes a served-file
@@ -36,6 +36,7 @@ const SCRUB_STEP_SECONDS = 5;
 import { createMemoDraft, holdTake, letTakeGo, saveWhenRoom } from '../../utils/memo-draft.js';
 // recoverNativeMemos is read as the bare global bundle-b sets: the boot runs it there, and one copy is enough.
 import { claimServedMemo } from '../../utils/native-memo-recovery.js';
+import { IconFrame } from '../components/UiIcon.jsx';
 
 const NOTHING_RECORDED = 'Nothing was recorded. Record again, and speak once the timer starts.';
 
@@ -61,6 +62,15 @@ export function downsampleWave(arr, buckets) {
     out.push(peak);
   }
   return out;
+}
+
+const NOT_STARTED = 'Couldn’t start recording. Try again.';
+
+/** What a microphone that did not come says. One not there, or held by a call or another app, is not a refused one.
+ *  @param {string} [why] the browser's name for it (NotFoundError, NotReadableError, ...); Android gives none */
+function _noMicText(why) {
+  if (why === 'NotFoundError') return 'No microphone was found. Connect one, then tap Try again.';
+  return !why || why === 'NotAllowedError' || why === 'SecurityError' ? _micDeniedText() : NOT_STARTED;
 }
 
 /** What a denied microphone says: where to allow it, then Try again (id-datasafe 123). */
@@ -192,9 +202,9 @@ export function JournalRecordingSheet({ onSave, onClose, draftFor, returnFocus }
   var retryFetchRef = useRef(null);
   // The record of a finished take that could not be saved (no room): only this sheet holds it.
   var unsavedRef = useRef(/** @type {any} */ (null));
-  // id-datasafe 123: a mic denial offers Try again, which asks for the mic again (a new attempt
-  // of the session effect below); the message names where Android keeps the switch.
-  var micDeniedRef = useRef(false);
+  // id-datasafe 123: a microphone that was refused, gave no answer or did not start offers Try again, which asks for it
+  // again (a new attempt of the session effect below); a refusal's message names where Android keeps the switch.
+  var askAgainRef = useRef(false);
   // lw-data-13: the take so far, written down while it records (utils/memo-draft.js); null when none runs.
   var draftRef = useRef(null);
   var _attempt = useState(0);
@@ -605,16 +615,17 @@ export function JournalRecordingSheet({ onSave, onClose, draftFor, returnFocus }
       } catch (_e) { res = 'error:exception'; }
       if (res !== 'ok') {
         PlatformBridge.endAudioSession();
+        var cannot = res === 'error:unsupported-codec' || res === 'error:no-MediaRecorder';   // asking again would change nothing
         setError(
-          res === 'error:unsupported-codec'
+          cannot
             ? 'This browser can’t record. Try another browser.'
             : res === 'error:no-stream'
               ? 'The microphone wasn’t allowed. Allow it, then try again.'
               : res === 'error:permission'
                 ? _micDeniedText()
-                : 'Couldn’t start recording. Try again.'
+                : NOT_STARTED
         );
-        micDeniedRef.current = res === 'error:permission' || res === 'error:no-stream';
+        askAgainRef.current = !cannot;
         setStage('error');
         return;
       }
@@ -643,7 +654,7 @@ export function JournalRecordingSheet({ onSave, onClose, draftFor, returnFocus }
     // Android: native permission flow (Activity launcher). Web: getUserMedia
     // resolution. The bridge stores the resulting MediaStream so that
     // nativeRecordStart can reuse it without re-prompting.
-    window.__onMicPermissionResult = function(granted) {
+    window.__onMicPermissionResult = function(granted, why) {
       if (permDecided || cancelled) return;
       permDecided = true;
       if (permTimer) { clearTimeout(permTimer); permTimer = 0; }
@@ -651,8 +662,8 @@ export function JournalRecordingSheet({ onSave, onClose, draftFor, returnFocus }
       if (granted) {
         startCapture();
       } else {
-        setError(_micDeniedText());
-        micDeniedRef.current = true;
+        setError(_noMicText(why));
+        askAgainRef.current = true;
         setStage('error');
       }
     };
@@ -664,6 +675,7 @@ export function JournalRecordingSheet({ onSave, onClose, draftFor, returnFocus }
       permDecided = true;
       try { delete window.__onMicPermissionResult; } catch (_e) { window.__onMicPermissionResult = undefined; }
       setError('No answer about the microphone. Try again, and tap Allow if you are asked.');
+      askAgainRef.current = true;
       setStage('error');
     }, 20000);
 
@@ -673,6 +685,7 @@ export function JournalRecordingSheet({ onSave, onClose, draftFor, returnFocus }
       permDecided = true;
       if (permTimer) { clearTimeout(permTimer); permTimer = 0; }
       setError('Couldn’t ask for the microphone. Try again.');
+      askAgainRef.current = true;
       setStage('error');
     }
 
@@ -956,7 +969,7 @@ export function JournalRecordingSheet({ onSave, onClose, draftFor, returnFocus }
       bars.push(
         <div
           key={i}
-          className={'bar' + ((i / count) <= prog ? ' is-played' : '')}
+          className={'bar' + (prog > 0 && (i / count) <= prog ? ' is-played' : '')}
           style={{ height: h + 'px' }}
         />
       );
@@ -1004,13 +1017,13 @@ export function JournalRecordingSheet({ onSave, onClose, draftFor, returnFocus }
           {confirmingDiscard ? discardStrip : (
           <div className="jrn-rec-actions">
             <button type="button" className="ui-btn jrn-rec-cancel" onClick={requestDiscard}>Close</button>
-            {micDeniedRef.current && (
+            {askAgainRef.current && (
               <button
                 className="ui-btn is-primary jrn-rec-confirm-btn"
-                onClick={function() { micDeniedRef.current = false; setError(''); setStage('requesting'); setAttempt(function(n) { return n + 1; }); }}
+                onClick={function() { askAgainRef.current = false; setError(''); setStage('requesting'); setAttempt(function(n) { return n + 1; }); }}
               >Try again</button>
             )}
-            {!micDeniedRef.current && retryFetchRef.current && (
+            {!askAgainRef.current && retryFetchRef.current && (
               <button
                 className="ui-btn is-primary jrn-rec-confirm-btn"
                 onClick={function() { setError(''); setStage('retrieving'); retryFetchRef.current(); }}
@@ -1055,11 +1068,11 @@ export function JournalRecordingSheet({ onSave, onClose, draftFor, returnFocus }
             {/* mock v2 l-jrec: three worded buttons, Finish the one gold fill */}
             <button type="button" className="ui-btn jrn-rec-cancel" onClick={requestDiscard}>Cancel</button>
             {isPaused ? (
-              <button type="button" className="ui-btn jrn-rec-pause-btn" onClick={resumeRecording}><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4v16l13-8z" /></svg>Continue</button>
+              <button type="button" className="ui-btn jrn-rec-pause-btn" onClick={resumeRecording}><IconFrame solid><path d="M7 4v16l13-8z" /></IconFrame>Continue</button>
             ) : (
-              <button type="button" className="ui-btn jrn-rec-pause-btn" onClick={pauseRecording}><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 5h3v14H7zM14 5h3v14h-3z" /></svg>Pause</button>
+              <button type="button" className="ui-btn jrn-rec-pause-btn" onClick={pauseRecording}><IconFrame solid><path d="M7 5h3v14H7zM14 5h3v14h-3z" /></IconFrame>Pause</button>
             )}
-            <button type="button" className="ui-btn is-primary jrn-rec-stop-btn" onClick={stopRecording}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12" /></svg>Finish</button>
+            <button type="button" className="ui-btn is-primary jrn-rec-stop-btn" onClick={stopRecording}><IconFrame w="2" round><polyline points="20 6 9 17 4 12" /></IconFrame>Finish</button>
           </div>
           )}
         </div>
@@ -1077,17 +1090,17 @@ export function JournalRecordingSheet({ onSave, onClose, draftFor, returnFocus }
         {renderScrubWave(waveFinal, progress)}
         <div className="jrn-rec-preview-actions">
           <button className="jrn-rec-pp" onClick={togglePreviewPlay} aria-label={previewPlaying ? 'Pause' : 'Play'} title={previewPlaying ? 'Pause' : 'Play'}>
-            <svg viewBox="0 0 24 24" fill="currentColor">
+            <IconFrame solid>
               {previewPlaying
                 ? <path d="M6 4h4v16H6zM14 4h4v16h-4z" />
                 : <path d="M6 3v18l16-9z" />}
-            </svg>
+            </IconFrame>
           </button>
         </div>
         {confirmingDiscard ? discardStrip : (
         <div className="jrn-rec-actions jrn-rec-review-actions">
           <button type="button" className="ui-btn jrn-rec-discard-btn" onClick={requestDiscard}>Discard</button>
-          <button type="button" className="ui-btn is-primary jrn-rec-confirm-btn" onClick={save}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12" /></svg>Save</button>
+          <button type="button" className="ui-btn is-primary jrn-rec-confirm-btn" onClick={save}><IconFrame w="2" round><polyline points="20 6 9 17 4 12" /></IconFrame>Save</button>
         </div>
         )}
         {previewUrlRef.current && (

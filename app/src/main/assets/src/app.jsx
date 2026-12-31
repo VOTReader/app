@@ -28,15 +28,16 @@ import { lookOf } from './utils/tab-pictures.js';
 import { resolveActiveContent } from './utils/active-content.js';
 import { ReaderPager } from './ui/pager/ReaderPager.jsx';
 import { usePageTurns } from './hooks/use-page-turns.js';
-import { putPlanNav } from './utils/plan-nav.js';
+import { openPlanNav, planNavNow, putPlanNav } from './utils/plan-nav.js';
 import { landingMade } from './utils/scroll-key.js';
-import { placesUnder } from './utils/reading-list.js';
+import { placesUnder, readingHost } from './utils/reading-list.js';
 import { useTour, touring } from './hooks/use-tour.js';
 import { guardDoubleTaps } from './utils/tap-guard.js';
 import { useDesktopKeyboard } from './hooks/use-desktop-keyboard.js';
 import { unlessAside, useNewTabClick } from './hooks/use-new-tab-click.js';
 import { useBackWatch } from './hooks/use-back-watch.js';
 import { useOneReadMark } from './hooks/use-one-read-mark.js';
+import { openHistoryEntry } from './utils/open-history-entry.js';
 
 const { useState, useEffect } = React;
 
@@ -186,7 +187,7 @@ function App() {
   });
   // Single global "you are here" dot — tracks the ONE most recently read book/volume
   /* prophecyCardStatesRef + saveProphecyCardStates + setLastReadForVol +
-     selectMatthewCh/BibleCh + goToLastRead → src/hooks/use-reading-position-nav.js
+     selectMatthewCh/BibleCh + lastReadPlace → src/hooks/use-reading-position-nav.js
      (P7h, called below — needs setActiveReadKey from useReadingDwell). */
   /* goToLetterFromMatthew + openInAppLetter → src/hooks/use-tap-through.js (P7f).
      The useTapThrough() call is below useFromLetterStack (which returns
@@ -331,9 +332,8 @@ function App() {
 
   /* Bible Studies domain — STUDIES + lookups + study
      nav. Called HERE (right after useReadingDwell, so setActiveReadKey
-     is in scope) so its returned getStudyById / selectStudy /
-     selectStudyChapter are available as PARAMS for useReadingPositionNav
-     (just below — goToLastRead uses them for the 'bible-study-' branch).
+     is in scope) so its returned getStudyById is available as a PARAM
+     for useReadingPositionNav (just below).
      Moved here from "right after useNav" in P7h to clear the TDZ for
      useReadingPositionNav. */
   const {
@@ -345,25 +345,25 @@ function App() {
   });
 
   /* Reading-cursor coordination (P7h). Owns setLastReadForVol +
-     selectMatthewCh/BibleCh + goToLastRead + prophecyCardStatesRef +
+     selectMatthewCh/BibleCh + lastReadPlace + prophecyCardStatesRef +
      saveProphecyCardStates. Called HERE (between useBibleStudies and
      useTapThrough) because:
-       - needs setActiveReadKey from useReadingDwell + getStudyById /
-         selectStudy / selectStudyChapter from useBibleStudies (above)
+       - needs setActiveReadKey from useReadingDwell + getStudyById from
+         useBibleStudies (above)
        - returns setLastReadForVol which useTapThrough (just below)
          consumes as a PARAM. */
   const {
     prophecyCardStatesRef, saveProphecyCardStates,
     setLastReadForVol,
     selectMatthewCh, selectBibleCh, selectScriptureBook: handleScriptureSelect,
-    goToLastRead, lastReadPlace, searchLanding, setSearchLanding,
+    lastReadPlace, searchLanding, setSearchLanding, searchLook,
   } = useReadingPositionNav({
     bookId, screen, chapterNum, letterId, studyId, studyChapterId,
     activeReadKey, lastReadLetterMap, lastReadChapters,
-    setLetterId, setBookId, setChapterNum, setScreen, setGenreId,
+    setBookId, setChapterNum, setScreen, setGenreId,
     setActiveReadKey,
     setLastReadLetterMap, setLastReadChapters,
-    getStudyById, selectStudy, selectStudyChapter, tabField, fromSearch, inList: onTour || !!under, aside,
+    getStudyById, tabField, fromSearch, inList: onTour || !!under, aside,
   });
 
   /* Tap-through openers (P7f). goToLetterFromMatthew + openInAppLetter
@@ -381,7 +381,7 @@ function App() {
      Called here, after useReadingDwell, so cancelDwell is in scope as a
      plain param. See src/hooks/use-tab-actions.js. */
   const tabActions = useTabActions({ tabState, cancelDwell, withLivePlace });
-  useNewTabClick({ tabState, switchToTab: tabActions.switchToTab, cancelDwell, max: tabActions.MAX_TABS, on: !!settings.tabsEnabled });   // Ctrl-click, the wheel's button
+  useNewTabClick({ tabState, switchToTab: tabActions.switchToTab, cancelDwell, withLivePlace, max: tabActions.MAX_TABS, on: !!settings.tabsEnabled });   // Ctrl-click, the wheel's button
 
   /* vot-state persistence sink → src/hooks/use-persisted-state.js (P6k+1).
      8 params: tabs/activeTabIdx (useTabs), activeReadKey (useReadingDwell),
@@ -392,11 +392,9 @@ function App() {
     activeReadKey, settings, readItems: marks.readItems,
   });
 
-  // Q8/PF6 lazy-load: BOOKS / MATTHEW / the VOT corpora — and the lazy screen
-  // bundle (Settings/Search/Garden, PF6) — are undefined until their loaders
-  // resolve. useLazyBundles subscribes App() to all four so a loading route
-  // swaps to the real screen the moment each arrives. (Folded out of App()
-  // into a bundle-b hook to keep this file under its 800-line canary.)
+  // BOOKS / MATTHEW / the VOT corpora are undefined until their loaders resolve:
+  // this draws App() again the moment each arrives, so a loading route gives way
+  // to the real screen.
   useLazyBundles();
   // Book, chapter and letter on screen → utils/active-content.js (n227, the 800-line gate).
   const { book, chapter, findLetter: _findLetter, activeLetter, activeVolKey } = resolveActiveContent({ screen, bookId, chapterNum, letterId });
@@ -417,7 +415,7 @@ function App() {
     setFromStudies, setFromMatthewCh, setJournalEntryId,
   });
   // "Show me around": what it may do to the app, kept current every render.
-  useTour({ goHome, goScripturesHome, goJournalHub, setScreen, setLetterId, tabState, withLivePlace, forgetLivePlace });
+  useTour({ goHome, goScripturesHome, goJournalHub, setScreen, setLetterId, pushFromLetter, tabState, withLivePlace, forgetLivePlace });
   // The reading page turns with the audio at each unit boundary (w-audio-continue; live-pane rule in the hook).
   useAudioFollow({ enabled: settings.audioTurnPage !== false, screen, letterId, bookId, chapterNum, studyId, studyChapterId, listId: under });
 
@@ -445,7 +443,7 @@ function App() {
     closeLinkSidebar: closeForLink, pushFromLetter,
     screen, bookId, chapterNum, letterId, studyId, studyChapterId, journalEntryId,
     setScreen, setBookId, setChapterNum, setLetterId, setStudyId, setStudyChapterId,
-    setSurpriseAnchor, setJournalEntryId, activeTabIdx, tabCount: tabs.length,
+    setSurpriseAnchor, setJournalEntryId, setShowStudy, activeTabIdx, tabCount: tabs.length,
   });
   // A8: a shared link (…/app/?p=<public passage key>) opens that passage once,
   // at boot, over whatever route the app restored.
@@ -460,20 +458,24 @@ function App() {
   const goNavOrigin = () => {
     const o = navOriginRef.current;
     setNavOrigin(o && o.returnOrigin ? o.returnOrigin : null);
-    // A page a search, a bookmark or a link opened at its line comes back where it was read to.
-    if (o) updateActiveTab((t) => { const page = { ...t, ...o }; return { surpriseAnchor: landingMade(page, COL_BY_LETTER_SC, placesUnder(page)).surpriseAnchor }; });
+    // A page a search, a bookmark or a link opened at its line comes back where it was read to. (On the tab on screen: the
+    // phone's Back holds the first render's goNavOrigin, whose updateActiveTab knows only the tab that stood open then.)
+    if (o) readingHost().patch((/** @type {any} */ t) => { const page = { ...t, ...o }; return { surpriseAnchor: landingMade(page, COL_BY_LETTER_SC, placesUnder(page)).surpriseAnchor }; });
     if (o) {setScreen(o.screen);if (o.bookId !== undefined) setBookId(o.bookId);if (o.chapterNum !== undefined) setChapterNum(o.chapterNum);if (o.letterId !== undefined) setLetterId(o.letterId);if (o.studyId !== undefined) setStudyId(o.studyId);if (o.studyChapterId !== undefined) setStudyChapterId(o.studyChapterId);if (o.journalEntryId) setJournalEntryId(o.journalEntryId);} else
     goHome();
     // What a friend's link took the place of (screen-routes' __openGarden, __openPlan).
     if (o && o.gardenPage) { setGardenPage(o.gardenPage); if (o.garden) GardenPosStore.set(o.gardenPage); }
     if (o && 'plansAt' in o) putPlanNav(o.plansAt);
   };
+  // Every door that says "Reading plans" is a visit of its own, at the list; the pages a plan's reading goes back to come back with Back.
+  const goPlans = () => { const plansAt = planNavNow(); goReadingPlans(); setNavOrigin((o) => ({ ...o, plansAt })); openPlanNav([]); };
 
   /* ── Category → sub-section routing (handleScriptureSelect: useReadingPositionNav) ── */
   const handleVolumeSelect = (id) => {
     const col = COL_BY_CARD.get(id);
     if (col && col.indexScreen) { setScreen(col.indexScreen); return; }
-    if (id === "garden") setScreen("garden-view");
+    // Where the reader was last in it, on whatever tab: the page its doors name, not the one this tab left.
+    if (id === "garden") {setGardenPage((p) => GardenPosStore.get() || p);setScreen("garden-view");}
   };
   /* walk #76: the Garden's Back (the screen's and the phone's) goes where the reader came in (navOrigin.garden), else
      Home, the one place it is found since 12-22 (Corbin). */
@@ -492,14 +494,10 @@ function App() {
      handleSurprise as a param for its 'random' command, same TDZ
      pattern as P7a's useNavHistoryTracking). */
 
-  /* useNavHistoryTracking(...) call → moved below, alongside useAndroidBack —
-     getStudyById / getStudyChapter are `const` arrow helpers defined in the
-     Bible Studies block (~90 lines down) and would be in TDZ here. Mirrors
-     the same "call must follow its const-helper deps" arrangement that
-     P6l uses for useAndroidBack. Extracted to src/hooks/use-nav-history-
-     tracking.js (P7a — first App() decomposition extraction). */
+  /* useNavHistoryTracking(...) is called further down, beside useAndroidBack: it
+     takes getStudyById / getStudyChapter, `const` helpers that do not exist yet here. */
 
-  const fromMatthewChRef = useRefMirror(fromMatthewCh);  // also used in the render (~line 3001)
+  const fromMatthewChRef = useRefMirror(fromMatthewCh);  // also used in the render
 
   /* One-time journal media orphan sweep -> src/hooks/use-journal-media-sweep.js
      (2026-08-02 -- the one App() effect with zero closure deps). */
@@ -580,9 +578,9 @@ function App() {
      after every nav helper it threads (goStudiesHome is the last one). */
   useAndroidBack({
     screen, bookId, genreId, fromSearch, fromStudies, fromMatthewCh, studyId, fromWtlb, fromSurprise,
-    journalEntryId, fromLetterRef, tapThroughBack, backActive, leaveNewTab: tabActions.leaveNewTab,
-    setScreen, setBookId, setChapterNum, setLetterId, setStudyId, setStudyChapterId, setJournalEntryId,
-    setFromLetterStack, setFromSearch, setFromStudies, setFromWtlb, setFromMatthewCh, setFromSurprise,
+    journalEntryId, tapThroughBack, backActive, leaveNewTab: tabActions.leaveNewTab,
+    setScreen, setChapterNum, setStudyChapterId,
+    setFromSearch, setFromStudies, setFromWtlb, setFromMatthewCh, setFromSurprise,
     setSurpriseAnchor, fromSearchIndex, setFromSearchIndex, // Track D: a chapter picked from a hit's index backs to it
     cancelDwell, goNavOrigin, goHome, goSearchOrigin, goScripturesHome,
     goStudiesHome, goVolumesHome, goJournalViewer, goGardenBack,
@@ -594,7 +592,7 @@ function App() {
      have to live below the Bible Studies block for the same TDZ reason. */
   useNavHistoryTracking({
     screen, bookId, chapterNum, letterId, studyId, studyChapterId,
-    addToHistory, _findLetter, getStudyById, getStudyChapter, inList: onTour || !!under, aside,
+    addToHistory, _findLetter, getStudyById, getStudyChapter, inList: onTour || !!under, aside: searchLook || aside,
   });
 
   /* ── Ephesians / Hebrews ── */
@@ -615,11 +613,11 @@ function App() {
   // they're only used by ROUTES entries; the factory's destructure
   // already captures every primitive they need.
   /** @type {import('./ui/screen-routes.jsx').ScreenRouteDeps} */ const _routeDeps = { // [14] typed assignment (not a cast) so a missing/renamed/extra prop is a tsc error
-    screen, setScreen,
+    screen, setScreen, tabId: activeTab.id,
     bookId, setBookId, chapterNum, setChapterNum,
     letterId, setLetterId,
     studyId, setStudyId, studyChapterId, setStudyChapterId,
-    fromStudies, setFromStudies,
+    setFromStudies,
     fromSearch, setFromSearch, // Wave 0 (P1-13): index onBack props consume it
     setFromSurprise, // v01-04/05: a pick from an index or a hub starts a new trail
     mode, setMode, showStudy, setShowStudy,
@@ -641,7 +639,7 @@ function App() {
     goStudiesHome, goGardenBack, openGardenFromHome,
     goNotesIndex, goLinksIndex, goBookmarksIndex, goJournalHub, goHighlightsIndex,
     goProgress,
-    goReadingPlans,
+    goReadingPlans: goPlans,
     goJournalViewer, goJournalEditor,
     goSearchOrigin, searchOrigin, goColIdx,
     handleSelect, handleSurprise, handleScriptureSelect, handleVolumeSelect,
@@ -655,7 +653,7 @@ function App() {
     backHint, backAt, tapThroughBack, goToLetterFromMatthew,
     setNavOrigin, setNoteSheetTarget, setNotebookPickerTarget,
     prophecyCardStatesRef, saveProphecyCardStates,
-    fromMatthewChRef,
+    fromMatthewChRef, setFromMatthewCh,
     setFromWtlb, fromWtlb, fromSurprise, backActive, fromLetterRef, searchLanding, fromSearchIndex, setFromSearchIndex, // search200 UX B1 + Track D: the reader's back to results
     gardenPage, setGardenPage,
   }; const ROUTES = buildScreenRoutes(_routeDeps);
@@ -666,7 +664,7 @@ function App() {
         (top nav, ResumeReadingNavBtn owns its eligibility list) and the
         autoscroll transport (portaled pill). Config only — per-screen wiring
         reaches the pill from ScreenLayout, where it exists. */}
-    <ReadingChromeProvider screen={screen} dotEnabled={!!(settings.showReadingDot && activeReadKey)} onGo={goToLastRead} dotPlace={activeReadKey ? lastReadPlace() : null} settings={settings} updateSetting={updateSetting} nav={{ theme, onThemeChange: setTheme, onSettings: goSettings, onHistory: goHistory, onPlans: goReadingPlans }}>
+    <ReadingChromeProvider screen={screen} history={readHistory} lastRead={lastReadPlace} onContinue={(e) => openHistoryEntry(_routeDeps, e)} settings={settings} updateSetting={updateSetting} nav={{ theme, onThemeChange: setTheme, onSettings: goSettings, onHistory: goHistory, onPlans: goPlans }}>
       {null}
 
       {/* The app's own notices: see AppShellOverlays.jsx. */}
@@ -700,13 +698,13 @@ function App() {
           renders null — a permanently blank, unrecoverable screen (blank ≠ crash, so
           E4 recovery never fires). Fall back to home (authoritative — the real ROUTES,
           no drift) so the app is always navigable. */}
-      <RouteFocusScope screen={screen} tab={activeTab.id} unit={routeUnit({ screen, isLetterScreen: !!activeVolKey, bookId, chapterNum, letterId, studyId, studyChapterId })}>{reads
+      <RouteFocusScope screen={screen} tab={activeTab.id} unit={routeUnit({ screen, isLetterScreen: !!activeVolKey, bookId, chapterNum, letterId, studyId, studyChapterId, inPage })}>{reads
         ? <ErrorBoundary key="reader"><ReaderPager tab={activeTab} epoch={epoch} deps={_routeDeps} routes={ROUTES} build={buildScreenRoutes} /></ErrorBoundary>
         : <ErrorBoundary key={activeTab.id + ':' + screen}><RouteSlot route={ROUTES[screen] || ROUTES.home} /></ErrorBoundary>}</RouteFocusScope>
       {/* Audio mini-player (null while idle): after the screen, so Tab and screen readers meet it last (W66). */}
       <ErrorBoundary fallback={null} resetKey={screen}><AudioPlayerBar hidden={screen === 'audio-library'} /></ErrorBoundary>
-      {/* Read / Listen / Library (utils/app-sections.js decides where it shows): a tab opens its root, fresh. */}
-      <ErrorBoundary fallback={null} resetKey={screen}><TabBar screen={screen} onOpen={(t, root) => { if (t === 'read') goHome(); else { setNavOrigin(null); setScreen(root); } }} /></ErrorBoundary>
+      {/* Read / Listen / Library (utils/app-sections.js decides where it shows): a tab opens its root, fresh: goHome ends the trail (an old search too). */}
+      <ErrorBoundary fallback={null} resetKey={screen}><TabBar screen={screen} onOpen={(_t, root) => { goHome(); setScreen(root); }} /></ErrorBoundary>
       {/* Tabs: the pages of tabs that have no picture, drawn out of sight; and the switcher over everything above. */}
       {settings.tabsEnabled ? <ErrorBoundary fallback={null} resetKey={screen}><TabStage tabs={tabs} activeTabIdx={activeTabIdx} look={lookOf(settings)} deps={_routeDeps} buildRoutes={buildScreenRoutes} /></ErrorBoundary> : null}
       {settings.tabsEnabled ? <ErrorBoundary fallback={null} resetKey={screen} onCatch={() => setTabsOpen(false)}><TabSwitcher tabs={tabs} activeTabIdx={activeTabIdx} look={lookOf(settings)} actions={tabActions} /></ErrorBoundary> : null}

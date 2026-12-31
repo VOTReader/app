@@ -251,6 +251,44 @@ describe('mergeBackup: the laws (generated libraries)', () => {
     expect(res.counts).toMatchObject({ added: { bookmarks: 1 }, newer: 1, already: 1 });
   });
 
+  it('names the entries and notes of the phone whose place the file\'s newer copy took: an Undo has to know', () => {
+    const e = (/** @type {string} */ id, /** @type {string} */ text, updated = T0) => ({ id, title: '', created: T0, updated, blocks: [{ id: 'p', type: 'p', text }] });
+    const n = (/** @type {string} */ id, /** @type {string} */ body, updated = T0) => ({ [id]: { groupId: id, body, created: T0, updated } });
+    const res = mergeBackup({ 'vot-journal': { list: [e('older', 'mine'), e('newer', 'mine', T0 + 9), e('same', 'as here')] }, 'vot-notes': { ...n('g-older', 'mine'), ...n('g-same', 'as here') } },
+      { 'vot-journal': { list: [e('older', 'theirs', T0 + 5), e('newer', 'theirs', T0 + 5), e('same', 'as here'), e('new', 'theirs')] }, 'vot-notes': { ...n('g-older', 'theirs', T0 + 5), ...n('g-same', 'as here'), ...n('g-new', 'theirs') } });
+    expect(res.took).toEqual(['older', 'g-older']);
+    expect(mergeBackup({}, { 'vot-bookmarks': [] }).took).toEqual([]);
+  });
+
+  it('a card in an entry follows its bookmark or note to the phone\'s copy of it', () => {
+    const mark = (/** @type {string} */ id) => ({ 'bible:john:3:16': [{ id, groupId: id, kind: 'highlight', start: 0, end: 4, created: T0 }] });
+    const note = (/** @type {string} */ id) => ({ [id]: { groupId: id, body: 'the same words', keys: ['bible:john:3:16'], created: T0 } });
+    const A = { 'vot-bookmarks': [{ id: 'b1', hlKey: 'bible:john:3:16', label: 'J', created: T0 }], 'vot-annotations': mark('g1'), 'vot-notes': note('g1'), 'vot-journal': { list: [] } };
+    const B = { 'vot-bookmarks': [{ id: 'b2', hlKey: 'bible:john:3:16', label: 'J', created: T0 + 9 }, { id: 'b3', hlKey: 'bible:john:3:17', label: 'J', created: T0 }], 'vot-annotations': mark('g2'), 'vot-notes': note('g2'),
+      'vot-journal': { list: [{ id: 'j1', title: 'E', blocks: [{ id: 'x1', type: 'bookmark-card', bookmarkId: 'b2' }, { id: 'x2', type: 'bookmark-card', bookmarkId: 'b3' }, { id: 'x3', type: 'note-card', noteGroupId: 'g2' }], created: T0, updated: T0 }] } };
+    const M = after(A, mergeBackup(A, B));
+    expect(M['vot-journal'].list[0].blocks.map((/** @type {any} */ b) => b.bookmarkId || b.noteGroupId)).toEqual(['b1', 'b3', 'g1']);
+    expect(B['vot-journal'].list[0].blocks[0].bookmarkId).toBe('b2');   // the file's own copy is not touched
+    expect('vot-journal' in mergeBackup(M, B).stores).toBe(false);
+  });
+
+  it('a link to one verse and one from the same words to several, from that verse on, are two', () => {
+    const link = (/** @type {string} */ id, /** @type {any} */ over) => ({ id, created: T0, source: { type: 'letter', key: 'letter:x:1', start: 0, end: 4 },
+      target: { type: 'bible', key: 'bible:john:3:16', verse: 16, ...over } });
+    const phone = { 'vot-links': [link('l1', {})] }, file = { 'vot-links': [link('l2', { verseEnd: 18 }), link('l3', {})] };
+    expect(mergeBackup(phone, file).stores['vot-links'].map((/** @type {any} */ l) => l.id)).toEqual(['l1', 'l2']);
+  });
+
+  it('two plans put together by hand are two, whatever they are called inside; the same one twice is one', () => {
+    const own = (/** @type {string} */ id, /** @type {string} */ book, /** @type {number} */ n, /** @type {number} */ read) => ({ id, plan: 'custom', name: book, start: isoDay(T0), status: 'running', created: T0, updated: T0,
+      tracks: [{ kind: 'bible', by: 'words', items: Array.from({ length: n }, (_, i) => ({ k: book + ':' + (i + 1), w: 600 })) }], segs: [], weekdays: Array(7).fill(true),
+      ticks: Object.fromEntries(Array.from({ length: read }, (_, i) => [book + ':' + (i + 1), isoDay(T0 + i * DAY)])) });
+    const A = { 'vot-reading-plans': [own('p1', 'genesis', 50, 3)] }, B = { 'vot-reading-plans': [own('p2', 'romans', 16, 5), own('p3', 'genesis', 50, 4)] };
+    const res = mergeBackup(A, B), plans = after(A, res)['vot-reading-plans'];
+    expect(plans.map((/** @type {any} */ p) => [p.id, p.name, Object.keys(p.ticks).length])).toEqual([['p1', 'genesis', 4], ['p2', 'romans', 5]]);
+    expect(res.counts.added.plans).toBe(1);
+  });
+
   it('plan ticks and read marks only ever grow; a plan both sides run is one, with the ticks of both', () => {
     for (const seed of SEEDS) {
       const r = rng(seed);

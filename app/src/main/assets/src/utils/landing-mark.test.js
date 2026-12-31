@@ -53,11 +53,18 @@ describe('scrollLandingIntoView: the words a link or a search hit points to', ()
     expect(el.scrollIntoView).not.toHaveBeenCalled();
   });
 
-  // a bookmark, or a page whose first passage begins under the fold (a study's cards, a phone on its side)
-  it.each([[520, false], [780, true]])('a first passage at %i px, the whole letter %s: brought to it', (top, whole) => {
-    const { sc, el } = page(top, 500);
+  it.each([[1200, 500], [0, 0]])('and where a picture stands over that passage, or it is in a prophecy card he keeps folded, the title of a study chapter', (top, height) => {
+    const { sc, el } = page(top, height);
+    el.setAttribute('data-hl-key', 'letter:lamb-of-god-ch11:1');
+    el.insertAdjacentHTML('beforebegin', '<div class="letter-meta" data-hl-key="letter:lamb-of-god-ch11:0"></div>');   // the lines over "Atonement" have a key
+    scrollLandingIntoView(el, null, 'instant', true);
+    expect(sc.scrollTo).toHaveBeenCalledWith({ top: 0, behavior: 'instant' });
+  });
+
+  it('a bookmark on a first passage is brought to it', () => {
+    const { sc, el } = page(520, 500);
     el.setAttribute('data-hl-key', 'letter:lamb-of-god-ch11:0');
-    scrollLandingIntoView(el, null, 'instant', whole);
+    scrollLandingIntoView(el, null, 'instant', false);
     expect(sc.scrollTo).not.toHaveBeenCalled();
     expect(el.scrollIntoView).toHaveBeenCalled();
   });
@@ -78,6 +85,35 @@ describe('a block taller than the page (a whole Blessed entry is one block)', ()
     expect(el.scrollIntoView).toHaveBeenCalledTimes(fromTop ? 0 : 1);
   });
 
+  // an Answers topic's running head hangs over the page from outside its column: the landed paragraph's first line stood behind it
+  it.each([[720, true], [6000, true], [690, false]])('one of %i px in an Answers topic, under its running head of 53', (height, fromTop) => {
+    document.body.innerHTML = '<div class="screen-scroll"><p id="w">words</p></div><button class="ans-runhead is-under"></button>';
+    const sc = /** @type {any} */ (document.querySelector('.screen-scroll')), el = /** @type {any} */ (document.getElementById('w'));
+    Object.defineProperty(sc, 'clientHeight', { value: 800 });
+    Object.defineProperty(document.querySelector('.ans-runhead'), 'offsetHeight', { value: 53 });
+    sc.getBoundingClientRect = () => ({ top: 56, bottom: 856, height: 800 });
+    el.getBoundingClientRect = () => ({ top: 1256, bottom: 1256 + height, height });
+    sc.scrollTo = vi.fn(); el.scrollIntoView = vi.fn();
+    scrollLandingIntoView(el, null, 'instant');
+    expect(sc.scrollTo.mock.calls).toEqual(fromTop ? [[{ top: 1200 - 53 - 16, behavior: 'instant' }]] : []);
+  });
+
+  // Saved answers, a highlight over the whole of a long paragraph: opened in its middle, its first line 2,600 px above the screen
+  it.each([[3000, 1200 - 50 - 16], [700, 1200 - 50 - 16], [300, 1200 - 250]])('words of %i px in it, under a band of 50: in the middle, but never begun above the page or behind the band', (height, top) => {
+    document.body.innerHTML = '<div class="screen-scroll"><div class="mini-title"></div><p id="w">words</p></div>';
+    const sc = /** @type {any} */ (document.querySelector('.screen-scroll')), el = /** @type {any} */ (document.getElementById('w'));
+    Object.defineProperty(sc, 'clientHeight', { value: 800 });
+    Object.defineProperty(document.querySelector('.mini-title'), 'offsetHeight', { value: 50 });
+    sc.getBoundingClientRect = () => ({ top: 66, bottom: 866, height: 800 });
+    el.getBoundingClientRect = () => ({ top: 1266, bottom: 5266, height: 4000 });
+    sc.scrollTo = vi.fn();
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    range.getBoundingClientRect = () => /** @type {any} */ ({ top: 1266, bottom: 1266 + height, height });
+    scrollLandingIntoView(el, range, 'instant');
+    expect(sc.scrollTo.mock.calls).toEqual([[{ top, behavior: 'instant' }]]);
+  });
+
   const tall = (top) => {
     document.body.innerHTML = '<div class="screen-scroll"><div class="mini-title"></div><p id="w">words</p></div>';
     const sc = /** @type {any} */ (document.querySelector('.screen-scroll'));
@@ -96,6 +132,39 @@ describe('a block taller than the page (a whole Blessed entry is one block)', ()
     expect(tall(250)).toBe(0);
     expect(tall(1200)).toBe(1200 - 50 - 16);
     expect(document.activeElement, 'its beginning is the page\'s title, where the voice is already').toBe(document.body);
+  });
+});
+
+/* A shared passage of a topic he has folded opened at the page's top, a row of Yours at its end: the words were not drawn. */
+it('a landing in a section of a topic he has folded opens it, as the browser\'s own find does, and then goes there', () => {
+  document.body.innerHTML = '<div class="screen-scroll"><div class="ans-fold" hidden="until-found"><p id="w">words</p></div></div>';
+  const fold = /** @type {any} */ (document.querySelector('.ans-fold')), el = /** @type {any} */ (document.getElementById('w'));
+  const order = [];
+  fold.addEventListener('beforematch', () => order.push('opened'));
+  el.scrollIntoView = () => order.push(fold.hasAttribute('hidden') ? 'gone there while shut' : 'gone there');
+  scrollLandingIntoView(el, null, 'instant');
+  expect(order).toEqual(['opened', 'gone there']);
+});
+
+/* A highlight over a long paragraph, opened from Yours: the page stood at its middle, its first words a screen above. The
+   "Back to Highlights" row stands over the page's first lines too, above the title band. */
+describe('words taller than the page (a long highlight opened from the list)', () => {
+  it.each([
+    [1500, 'their beginning', 1200 - 45 - 50 - 16], [579, 'their beginning', 1200 - 45 - 50 - 16], [577, 'their middle', 1200 + 577 / 2 - 400],
+  ])('of %i px, in a page of 800 under a row of 45 and a band of 50: at %s', (height, _where, at) => {
+    document.body.innerHTML = '<div class="screen-scroll"><div class="back-hint-row"><div class="mini-title"></div></div><p id="w">before the marked words after</p></div>';
+    const sc = /** @type {any} */ (document.querySelector('.screen-scroll')), el = /** @type {any} */ (document.getElementById('w'));
+    Object.defineProperty(sc, 'clientHeight', { value: 800 });
+    Object.defineProperty(document.querySelector('.back-hint-row'), 'offsetHeight', { value: 45 });
+    Object.defineProperty(document.querySelector('.mini-title'), 'offsetHeight', { value: 50 });
+    sc.getBoundingClientRect = () => ({ top: 66, bottom: 866, height: 800 });
+    el.getBoundingClientRect = () => ({ top: 866, bottom: 3000, height: 2134 });
+    const words = /** @type {any} */ (landingRange(el, 'the marked words'));
+    words.getBoundingClientRect = () => ({ top: 1266, bottom: 1266 + height, height });
+    sc.scrollTo = vi.fn(); el.scrollIntoView = vi.fn();
+    scrollLandingIntoView(el, words, 'instant');
+    expect(sc.scrollTo.mock.calls).toEqual([[{ top: at, behavior: 'instant' }]]);
+    expect(el.scrollIntoView).not.toHaveBeenCalled();
   });
 });
 
@@ -141,6 +210,18 @@ describe('the voice and the keyboard land where the eye does', () => {
       at.focus();
       scrollLandingIntoView(el, null, 'instant');
       expect(on()).toBe(at);
+    }
+  });
+
+  it('from the icon of the link he followed to another place of the page, which its sheet gave the focus back to', () => {
+    for (const cls of ['verse-link-icon', 'inline-link-icon inline-link-icon-source']) {
+      const el = open();
+      const icon = document.createElement('span');
+      icon.className = cls; icon.tabIndex = 0;
+      el.before(icon);
+      icon.focus();
+      scrollLandingIntoView(el, null, 'instant');
+      expect(on()).toBe(el);
     }
   });
 

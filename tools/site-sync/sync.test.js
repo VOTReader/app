@@ -65,6 +65,17 @@ describe('one run', () => {
     expect(three().map((e) => e.title).slice(3)).toEqual(['Lantern A', 'Lantern B']);
   });
 
+  it('more pages at once than a day\'s writing: nothing, until somebody has looked and says how many may come', async () => {
+    const was = files();
+    app.letters.edit('The Second Lantern', (w) => w.replace('was lit at dusk', 'was lit long before dusk'));
+    for (const t of ['The First Lantern', 'The Third Lantern']) app.letters.edit(t, (w) => w + '\n');
+    expect(await sync({ many: 2 })).toBe(ODD);
+    expect(said.join('\n')).toContain('ODD 3 pages changed at once');
+    expect(files()).toBe(was);
+    expect(await sync({ many: 3 })).toBe(DONE);
+    expect(files()).not.toBe(was);
+  });
+
   it('an edited letter: its words, and nothing else', async () => {
     const was = three();
     app.letters.edit('The Second Lantern', (w) => w.replace('was lit at dusk', 'was lit long before dusk'));
@@ -119,10 +130,13 @@ describe('one run', () => {
     expect(data('wtlb-one.js', 'WTLB_ONE')[0]).toMatchObject({ title: 'A Psalm of David', videoVoiceUrl: 'https://www.youtube.com/watch?v=x', channel: false, relatedTopics: [{ label: 'The Messiah', url: 'https://answersonlygodcangive.com/The_Messiah' }] });
   });
 
-  it('words changed in a study', async () => {
-    app.letters.edit('A Study of Lanterns', (w) => w.replace('another at dawn', 'another before dawn'));
+  it('words changed in a study, whose page has a rule across it and a player\'s script', async () => {
+    app.letters.edit('A Study of Lanterns', (w) => w.replace('another at dawn', 'another before dawn').replace('were trimmed', 'were all trimmed'));
     expect(await sync()).toBe(DONE);
-    expect(data('bible-studies.js', 'BIBLE_STUDIES')[0].chapters[0].blocks[0].segments[0].v).toContain('and another before dawn,');
+    const blocks = data('bible-studies.js', 'BIBLE_STUDIES')[0].chapters[0].blocks;
+    expect(blocks[0].segments[0].v).toContain('and another before dawn,');
+    expect(blocks[1]).toEqual({ type: 'heading', level: 3, text: '❖' });
+    expect(blocks[2].segments[0].v).toBe('The wicks were all trimmed.');
   });
 });
 

@@ -404,9 +404,15 @@ function _showRestoredNote() {
  */
 export async function run(opts) {
   const verdict = await _run(opts);
+  if (_anew && HEALTHY_VERDICTS.has(verdict)) await _notNew().catch(() => { /* judged once more on the next start */ });
   if (!(opts && opts.force)) _judged(verdict);
   return verdict;
 }
+
+/** The database was made on this start, or on one that ended before its pass did: killed in its first second after Chrome's clearing, a start
+ *  left empty parts behind, and the next took them for the reader's own (12-27). The mark stands in the database itself (idb-adapter.js). */
+let _anew = false;
+const _notNew = () => IDBAdapter.delete('meta', 'new');
 
 // ─── data-1: this page's health verdict, for work that must not run on a damaged library ───
 
@@ -442,8 +448,10 @@ async function _run(opts) {
   } catch (_e) { /* no storage */ }
   // W9: a database the browser created or reset this boot is a loss, whatever the reader did
   // before it (a wipe can meet an import's reload or follow a progress reset). Only Clear
-  // All's token holds: Clear All deletes the database itself.
-  if (skipToken !== SKIP_CLEAR_ALL && _databaseReset()) { skipToken = null; progressReset = false; }
+  // All's token holds: Clear All deletes the database itself. The journal's photos and voice notes may have outlived it.
+  _anew = _databaseReset() || !!(await IDBAdapter.get('meta', 'new').catch(() => 0));
+  const anew = _anew && skipToken !== SKIP_CLEAR_ALL;
+  if (anew) { skipToken = null; progressReset = false; _keepLostMedia(); }
   const skip = skipToken != null;
   const sink = (opts && opts.sink) || snapshotSink();
   if (!sink) return 'no-sink';
@@ -457,7 +465,9 @@ async function _run(opts) {
     if (unreadable.length) await _carryUnreadable(sink, stores, unreadable);
     const meta = await _collectMeta();
     const summary = summarize(stores);
-    const list = await sink.list();
+    // All my data is all of it: a tab still open from before the web's copies had a bucket (snapshot-sink.js) could not delete them
+    // there, and a delete can fail. What is still there goes now.
+    const list = skipToken === SKIP_CLEAR_ALL && await sink.clear() ? [] : await sink.list();
     /** The snapshot this boot is measured against: the newest that reads (W9). */
     let newest = list[0] || null;
     let allBroken = false;                         // every snapshot is broken for good: save a good one
@@ -471,9 +481,10 @@ async function _run(opts) {
       allBroken = !newest;
       const then = found.snap ? summarize(found.snap.stores) : null;   // counted here: its own `summary` may be an older version's count
       // A progress reset took read marks on purpose: everything else is still judged (W9).
-      // A database thrown away takes a small library as whole as a big one, and what it held is beside it (5).
-      if (then && newest && (looksDamaged(progressReset ? _withoutReadMarks(then) : then, progressReset ? _withoutReadMarks(summary) : summary)
-        || (isWiped(summary) && !isWiped(then) && _databaseReset()))) {
+      // In a new database whatever the copy has more of is a loss (5): a small library goes as whole as a big one, and a start or a
+      // restore killed half way leaves a part of it.
+      if (then && newest && (anew ? Object.values(then).flat().some((v, i) => v > Object.values(summary).flat()[i])
+        : looksDamaged(progressReset ? _withoutReadMarks(then) : then, progressReset ? _withoutReadMarks(summary) : summary))) {
         DiagnosticLog.warn('data-health', 'library looks smaller than snapshot ' + newest.name + ': ' + JSON.stringify(then) + ' -> ' + JSON.stringify(summary) + _openNote());
         StorageHealth.setDataMissing({ name: newest.name, at: newest.at || snapshotTime(newest.name), then, now: summary });
         // (5) Nothing at all left: the database was thrown away. Put it back now.
@@ -715,7 +726,7 @@ export async function savePreImport(opts) {
     if (score(summary) === 0 && summary.history === 0) return false;   // nothing to keep
     const json = snapshotJson(stores, summary, ((opts && opts.now) || Date.now)(), await _collectMeta());
     const ok = await sink.savePreImport(json.replace('"snapshot":true', '"snapshot":true,"preImport":true'));
-    DiagnosticLog.warn('data-health', ok ? 'kept the library as it was before the import' : 'could not keep a pre-import copy');
+    DiagnosticLog[ok ? 'note' : 'warn']('data-health', ok ? 'kept the library as it was before the import' : 'could not keep a pre-import copy');
     return !!ok;
   } catch (e) {
     DiagnosticLog.warn('data-health', 'pre-import copy failed: ' + ((e && /** @type {any} */ (e).name) || e));
@@ -1015,6 +1026,7 @@ async function _restoreLocked(sink, missing, snap, opts) {
     }
     // data-rest-n1: Liked Songs come back too, merged (a vote is never taken away).
     if (snap.meta && await applyBackupMeta(IDBAdapter, snap.meta)) { wrote = true; written.push('song-votes'); }
+    await _notNew();
   } catch (e) {
     // Nothing reloads: lift the fence and the freeze so this session keeps saving
     // (an edit the fence held is saved now), and say so. The finding stays up.

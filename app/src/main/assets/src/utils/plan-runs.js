@@ -10,14 +10,15 @@
    The run store is bundle-b's ReadingPlanStore, read at call time.
    ═══════════════════════════════════════════════════════════════════════ */
 
-import { todayKey, resumeRun, newRun, againPace } from '../data/plan-engine.js';
-import { runName, migrateRp1, isMovedRp1 } from '../data/plan-catalog.js';
-import { planNow, settle, told, lastRead, readingsLabel } from './plan-now.js';
-import { oneADay } from './plan-pace.js';
-import { withNewLetters } from './plan-edit.js';
+import { todayKey, dayNum, dateOf, pauseRun, newRun, againPace, totalDays, nthReadingDay } from '../data/plan-engine.js';
+import { runName, migrateRp1, isMovedRp1, wholeCollections } from '../data/plan-catalog.js';
+import { planNow, settle, lastRead } from './plan-now.js';
+import { goOn } from './plan-acts.js';
+import { settingsOf, withSet, planOfSet } from './plan-set.js';
+import { withNewLetters, oneADay } from './plan-edit.js';
 import { supported as reminderSupported, syncPlanReminders, onReminderOpen } from './plan-reminder.js';
 import { openPlanNav } from './plan-nav.js';
-import { showUndoToast } from './toast.js';
+import { showUndoToast, hideToast } from './toast.js';
 import { useStoreVersion } from '../hooks/use-store-version.js';
 import { planHost, planStore, openReading } from './plan-mode.js';
 
@@ -46,7 +47,7 @@ export function useNow() {
 export const usePlanVersion = () => useStoreVersion(planStore());
 
 /** Every stored plan. @returns {PlanRun[]} */
-const all = () => { const s = planStore(); return s && typeof s.all === 'function' ? s.all() : []; };
+const all = () => { const s = planStore(); return s ? s.all() : []; };
 
 /** The plans being followed, the one read last first; and the ones finished or stopped, newest first. */
 export function usePlans() {
@@ -61,38 +62,82 @@ export function usePlans() {
   }, [version]);
 }
 
-/** @param {PlanRun} run */
-export function saveRun(run) { const s = planStore(); if (s) s.put(run); }
+/** The plan as the store has it: with what was read in it in another window, which no page of this one has drawn yet. @param {PlanRun} run */
+const held = (run) => planStore()?.get(run.id) || run;
 
-/** Change what a plan has left. Read on into tomorrow's, today is done all the same, as the plan's page has it: what is left
- *  begins tomorrow. @param {PlanRun} run @param {(as: PlanRun, at: Date) => PlanRun} to */
-export function changeRun(run, to) { const at = new Date(); saveRun({ ...to(told(run, at), at), ticks: run.ticks }); }
+/** Save a plan as the app has it: what is checked off in it stays as the store has it. @param {PlanRun} run */
+export function saveRun(run) { const s = planStore(), { ticks, own = run.own } = held(run); if (s) s.put({ ...run, ticks, ...(own ? { own } : {}) }); }
 
-/** Delete a plan that is over, with a way back; what was read in it stays read in the app. @param {PlanRun} run */
-export function deleteRun(run) {
-  const s = planStore();
-  if (!s) return;
-  s.remove(run.id);
-  showUndoToast('vot-toast-plan-deleted', runName(run) + ' deleted', () => s.put(run), { durationMs: 8000 });
+/** Say what one press did, with a way back: the plan as it was, but for what was checked off since. @param {PlanRun} was @param {PlanRun | null} made the plan the press made
+ *  @param {string} did @param {string} [also] a plan it began, which goes again */
+function say(was, made, did, also) {
+  showUndoToast('vot-toast-plan', did, () => {
+    const s = planStore(), at = s && s.get(was.id);
+    if (!s) return;
+    if (also) s.remove(also);
+    const ticks = { ...(at || was).ticks }, before = was.ticks || {}, by = made && made.id === was.id ? made.ticks || {} : before;
+    for (const k of Object.keys(by)) if (!(k in before) && ticks[k] === by[k]) delete ticks[k];   // counted as read by the press
+    for (const k of Object.keys(before)) if (!(k in by)) ticks[k] = before[k];   // or asked for again
+    s.put(at ? { ...was, ticks, ...(at.own ? { own: at.own } : {}), updated: Date.now() } : { ...was, ticks });
+  }, { durationMs: 8000 });
 }
 
-/** Stop a plan: it stays, with what was read, among the earlier plans. @param {PlanRun} run @param {Date} now */
+/** One press on a plan: `to` gives the plan after it, from the plan as the store has it, and `did` says it in a word (none: it says itself). False when it
+ *  changes nothing. @param {PlanRun} run @param {(as: PlanRun, now: Date) => PlanRun | null} to @param {string} [did] */
+export function act(run, to, did = '') {
+  const s = planStore(), was = held(run), next = to(was, new Date());
+  if (!s || !next || next === was) return false;
+  s.put({ ...next, updated: Date.now() });
+  if (did) say(was, next, did); else hideToast('vot-toast-plan');   // its Undo would take this back too
+  return true;
+}
+
+/** Pause a plan. @param {PlanRun} run */
+export const pausePlan = (run) => act(run, pauseRun, 'Paused');
+
+/** Start a plan that waits: it goes on where it was. @param {PlanRun} run */
+export const startPlan = (run) => act(run, goOn, 'Started');
+
+/** Save what was changed in a plan. @param {PlanRun} run @param {import('./plan-set.js').PlanSet} set */
+export const saveSet = (run, set) => act(run, (as, now) => withSet(as, set, now), 'Saved');
+
+/** A new plan, begun or kept for later. @param {import('./plan-set.js').PlanSet} set @param {boolean} [later] @returns {PlanRun | null} */
+export function addPlan(set, later = false) {
+  const s = planStore(), run = planOfSet(set, new Date(), later);
+  if (!s || !run) return null;
+  s.put(run);
+  return run;
+}
+
+/** Read a plan again from its start. A finished one stays, with what was read in it; one that was not is this plan now. @param {PlanRun} run @returns {PlanRun} the new round */
+export function startOver(run) {
+  const s = planStore(), was = held(run), next = startAgain(was, new Date());
+  if (was.status !== 'finished') s.remove(was.id);
+  s.put(next);
+  if (was.status === 'finished') showUndoToast('vot-toast-plan', 'Started over', () => planStore().remove(next.id), { durationMs: 8000 });
+  else say(was, null, 'Started over', next.id);
+  return next;
+}
+
+/** A plan stopped, as an app before 12-28 left it: among the inactive ones, with what was read. No button does it any more; the tests make
+ *  with it the plans a reader may still have. @param {PlanRun} run @param {Date} now */
 export const stopped = (run, now) => ({ ...run, status: /** @type {'stopped'} */ ('stopped'), updated: now.getTime(), stopped: todayKey(now) });
 
-/**
- * Go on with a plan that waits: a paused one resumes; a stopped one goes on where it stopped, its days away a pause, so
- * none of them was missed. @param {PlanRun} run @param {Date} now @returns {PlanRun}
- */
-export function goOn(run, now) {
-  if (run.status !== 'stopped') return resumeRun(run, now);
-  const { stopped: on, ...rest } = run;
-  // Stopped while paused: the pause began first, so it runs from there.
-  const from = rest.paused && (!on || rest.paused <= on) ? rest.paused : (on || todayKey(now));
-  return resumeRun(/** @type {PlanRun} */ ({ ...rest, status: 'paused', paused: from }), now);
+/** Delete a plan; what was read in it stays read in the app. @param {PlanRun} run */
+export function deleteRun(run) {
+  const s = planStore(), was = held(run);
+  if (!s) return;
+  s.remove(run.id);
+  say(was, null, 'Deleted');
 }
 
-/** The same plan from day 1, as a new one: its readings, pace, days and choices. @param {PlanRun} run @param {Date} now */
+/** The same plan from its start, as a new one: its readings, its days and its choices. @param {PlanRun} run @param {Date} now */
 export function startAgain(run, now) {
+  if (run.aimed) {
+    const set = settingsOf(run, now), by = set.pace.mode === 'by' ? dateOf(nthReadingDay({ ...run, paused: undefined, pauses: [], dates: {} }, /** @type {number} */ (dayNum(todayKey(now))), totalDays(run) - 1)) : '';
+    const next = /** @type {PlanRun} */ (planOfSet({ ...set, parts: set.parts.map((p) => ({ ...p, at: 0 })), pace: { ...set.pace, date: by }, breaks: [] }, now, false, run));
+    return { ...next, plan: run.plan, whole: wholeCollections(run) };
+  }
   const pace = oneADay(run.tracks.flatMap((t) => t.items), /** @type {any} */ (againPace(run)));
   const next = newRun({ plan: run.plan, name: runName(run), tracks: run.tracks, share: run.share, pace, weekdays: run.weekdays }, now);
   if (run.whole) next.whole = run.whole;
@@ -119,20 +164,26 @@ export function planLine(running, now) {
   if (!pick) return null;
   const { r, v } = pick, id = r.id;
   if (v.state === 'done') return { id, label: 'Reading plan', title: v.label, sub: v.name + (v.title ? ' · ' + v.when.toLowerCase().replace(/^(?!tomorrow)./, (c) => c.toUpperCase()) + ' ' + v.title : ''), done: true };
-  const left = r.tracks.length ? readingsLabel(r.tracks.flatMap((t) => t.items).filter((it) => v.readings.some((x) => x.k === it.k && !x.done))) : '';
-  if (v.state === 'today') return { id, label: 'Reading plan · Day ' + v.of.toLocaleString('en-US'), title: left || v.title, sub: v.name + ' · ' + v.right, done: false, ...(v.next ? { next: { day: v.day, k: v.next.k } } : {}) };
+  if (v.state === 'today') return { id, label: 'Reading plan · Day ' + v.of.toLocaleString('en-US'), title: v.rest, sub: v.name + ' · ' + v.right, done: false, ...(v.next ? { next: { day: v.day, k: v.next.k } } : {}) };
   if (v.state === 'paused') return { id, label: 'Reading plan · Paused', title: v.title, sub: v.name, done: false };
   return { id, label: 'Reading plan', title: v.title, sub: v.name + ' · ' + v.when, done: false };
+}
+
+/** With no other plan: one whose last reading was read outside it, today or yesterday, until its row is opened. The page after a
+ *  plan's last day says it; this one's reader has not been there. @param {PlanRun[]} earlier usePlans' @param {Date} now */
+export function overLine(earlier, now) {
+  const r = earlier.find((x) => x.status === 'finished' && /** @type {any} */ (x).seen === false && /** @type {number} */ (dayNum(todayKey(now))) - (dayNum(x.finished || '') ?? 0) < 2);
+  return r ? { id: r.id, label: 'Reading plan', title: 'You finished it', sub: runName(r), done: true, next: undefined } : null;
 }
 
 /** planLine for a component, with its two taps: open, the plan's own page; read, today's next reading, in the plan (null: none waits).
  * @param {string} [except] a plan left out: the one whose day has just ended */
 export function usePlanLine(except = '') {
-  const now = useNow(), { running } = usePlans();
-  const line = planLine(except ? running.filter((r) => r.id !== except) : running, now);
+  const now = useNow(), { running, earlier } = usePlans();
+  const line = planLine(except ? running.filter((r) => r.id !== except) : running, now) || overLine(earlier.filter((r) => r.id !== except), now);
   if (!line) return null;
   const { id, next } = line;
-  return { ...line, open: () => { const h = planHost(); if (h) h.openPlans([{ v: 'home' }, { v: 'plan', id }]); }, read: next ? () => openReading(id, next.day, next.k) : null };
+  return { ...line, open: () => { const h = planHost(), over = earlier.find((r) => r.id === id); if (over) saveRun({ ...over, seen: true }); if (h) h.openPlans([{ v: 'plan', id }]); }, read: next ? () => openReading(id, next.day, next.k) : null };
 }
 
 /**
@@ -142,14 +193,14 @@ export function usePlanLine(except = '') {
 export function usePlanKeeper({ legacy, onLegacyMoved }) {
   const store = planStore(), version = usePlanVersion(), now = useNow(), day = todayKey(now);
   React.useEffect(() => {
-    if (!store || (typeof store.getState === 'function' && store.getState() !== 'loaded')) return;
+    if (!store || store.getState() !== 'loaded') return;
     const at = new Date(), host = planHost();
     const old = (Array.isArray(legacy) ? legacy : []).filter((p) => p && (p.id === 'bible-year' || p.id === 'volumes'));
     if (old.length && host) {
       for (const r of migrateRp1(old, host.isRead, store.all(), at)) store.put(r);
       const left = old.filter((p) => !store.all().some((/** @type {PlanRun} */ r) => isMovedRp1(r, p)));
       // Settings let go of the old plans only once the runs are on disk: a failed save keeps them to move next time.
-      if (left.length < old.length) void (typeof store.whenSaved === 'function' ? store.whenSaved() : Promise.resolve(true)).then((/** @type {boolean} */ ok) => { if (ok) onLegacyMoved(left); }, () => {});
+      if (left.length < old.length) void store.whenSaved().then((/** @type {boolean} */ ok) => { if (ok) onLegacyMoved(left); }, () => {});
     }
     for (const run of store.all()) {
       let next = run;
@@ -164,7 +215,7 @@ export function usePlanKeeper({ legacy, onLegacyMoved }) {
 
 /**
  * The daily Android reminder (PlanReminder.kt) of a reader who has one on: it follows the plans, and a tapped one opens
- * its plan. The app offers no reminder any more (Corbin 12-22: "We do not need to send out notifications"); Change plan
+ * its plan. The app offers no reminder any more (Corbin 12-22: "We do not need to send out notifications"); the plan's page
  * has the off switch for whoever still has one. A no-op on the web. @param {() => void} openPlans
  */
 export function usePlanReminders(openPlans) {
@@ -172,10 +223,10 @@ export function usePlanReminders(openPlans) {
   React.useEffect(() => {
     if (!store || !reminderSupported()) return;
     // Before the store has loaded its runs are not known yet: an empty list now would cancel every reminder.
-    if (typeof store.getState === 'function' && store.getState() !== 'loaded') return;
+    if (store.getState() !== 'loaded') return;
     syncPlanReminders(store.all(), { nameOf: runName });
   }, [store, version]);
   const openRef = React.useRef(openPlans);
   React.useEffect(() => { openRef.current = openPlans; });
-  React.useEffect(() => onReminderOpen((id) => { openPlanNav([{ v: 'home' }, { v: 'plan', id }]); openRef.current(); }), []);
+  React.useEffect(() => onReminderOpen((id) => { openRef.current(); openPlanNav([{ v: 'home' }, { v: 'plan', id }]); }), []);   // the door opens the list; then its plan
 }

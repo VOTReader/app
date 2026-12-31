@@ -52,6 +52,18 @@ export function citesGraph(data) {
 }
 
 /**
+ * Whether the Scripture Web has anything of a page (letterOf there): 491 of the 858 letters, entries and topics, every
+ * topic of the Answers among them, quote no verse it can place. Before the file is in, a letter may; asking brings it.
+ * @param {string} key  vot-citations' letter key ("three/i-am-risen", "study:<study>/<chapter>") @returns {boolean}
+ */
+export function onTheWeb(key) {
+  const data = /** @type {any} */ (window).VERSE_CITES;
+  if (data) return key in citesGraph(data).rank;
+  void ensureVerseCites();
+  return !key.startsWith('answers/');
+}
+
+/**
  * The file's book for an app book id. Search's parser and the reader say "matthew"; the file, like the graph it is
  * cut from, files the plain-Bible Matthew as "matthew-plain" (ref-parse.js bookIndexOf maps it the same way).
  * @param {any} data @param {string} bookId @returns {number} index into data.books, or -1

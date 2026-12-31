@@ -1,15 +1,13 @@
-/** @jsx h */
-/** @jsxFrag Fragment */
 /* ═══════════════════════════════════════════════════════════════════════
    WtlbEntryView — Cluster D (esbuild bundle-d.js)
    ═══════════════════════════════════════════════════════════════════════ */
 
-import { h, Fragment } from '../jsx-h.js';
 import { splitFormatBInline } from '../../utils/format-b-inline.js';
-import { formatBOffsetMap, formatBRefScan, NOTE_RE } from '../../utils/format-b-dom-text.js';
+import { defaultBookTitle, formatBOffsetMap, formatBRefScan, NOTE_RE } from '../../utils/format-b-dom-text.js';
 import { AudioPlayer } from '../../utils/audio-player.js';
 import { excerptLanding } from '../../utils/excerpt-landing.js';
 import { landingRange, scrollLandingIntoView, markLanding, clearLanding } from '../../utils/landing-mark.js';
+import { markRange } from '../../utils/passage-copy.js';
 import { LetterListenRow, LetterSongsCard, LetterWebLinks } from '../components/LetterSongs.jsx';
 import { EndNav, usePageEnds } from '../components/EndNav.jsx';
 import { ReadAlongHighlight } from '../components/ReadAlongHighlight.jsx';
@@ -20,13 +18,14 @@ import { announceLanding } from '../../utils/scroll-place.js';
 import { focusPlace } from '../../utils/focus-return.js';
 import { whenOpened } from '../../utils/opening.js';
 import { AnswersTopic, answersHeadCover } from '../components/AnswersTopic.jsx';
-import { hlDomChanged } from '../../utils/hl-dom-changed.js';
+import { keyedBlock, markedWordsDrawn } from '../../renderer/mark-keys.js';
 import { useAnswersMetaState, answersLayoutClass } from '../components/AnswersParts.jsx';
 import { passageTextBefore } from '../../utils/answers-contents.js';
 import { answersAnchorPara, answersMetaFor } from '../../utils/answers-sections.js';
 import { highlightExcerptInDom } from '../../utils/highlight.jsx';
 import { BackHintPill } from '../components/BackHintPill.jsx';
 import { MiniTitleBand, stickyCover } from '../components/MiniTitleBand.jsx';
+import { hearAll, HAND_DOWN } from '../../utils/reader-hand.js';
 import { NoteCard } from '../components/NoteCard.jsx';
 import { useNoteReopen } from '../../hooks/use-note-place.js';
 import { FootnoteListSection } from '../components/FootnoteListSection.jsx';
@@ -43,13 +42,6 @@ import { JournalHere, JournalHereMenu } from '../components/JournalHere.jsx';
  * @param {string} keyId the entry's (keyIdOf) @param {any[] | undefined} paragraphs @param {number} index */
 function paraKey(keyId, paragraphs, index) {
   return wtlbHlKey(keyId, blockId((paragraphs || [])[index], index));
-}
-
-/** Readable fallback for a {{nav:bookId:ch}} target before the lazy Bible
-    corpus loads — "esther" → "Esther". BOOKS[id].title is preferred when
-    available; this only keeps the inline link from showing a raw lowercase id. */
-function _prettyBookId(id) {
-  return String(id).split('-').map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
 }
 
 export function WtlbEntryView(props) {
@@ -80,7 +72,7 @@ export function WtlbEntryView(props) {
   // the body's keyed paragraphs mount late (and again decorated): the annotation pass re-runs over them
   React.useEffect(() => {
     if (!isAns || inert || !ansReady) return;
-    hlDomChanged();
+    markedWordsDrawn();
   }, [isAns, inert, ansReady, ansDecorated, entry.id]);
   /* The one note open on this page: a cited passage, with the edition the site's own link opens (Answers' refMeta, O2),
      or a footnote by its number (NoteCard.jsx). */
@@ -120,7 +112,7 @@ export function WtlbEntryView(props) {
   React.useEffect(() => () => clearTimeout(jumpTimerRef.current), []);
   // opts.el: the element to bring up (an Answers heading); opts.pulse false: no glow (a section jump).
   const jumpToPara = React.useCallback((/** @type {number} */ index, /** @type {{ pulse?: boolean, el?: HTMLElement | null }} */ o = {}) => {
-    let el = o.el || (wtlbMainRef.current && /** @type {HTMLElement|null} */ (wtlbMainRef.current.querySelector(`[data-hl-key="${paraKey(keyId, entry.paragraphs, index)}"]`)));
+    let el = o.el || (wtlbMainRef.current && keyedBlock(wtlbMainRef.current, paraKey(keyId, entry.paragraphs, index)));
     if (!el) return;
     if (isAns) {
       // a heading the site made up ("Section One") sits just before the paragraph it heads
@@ -197,16 +189,24 @@ export function WtlbEntryView(props) {
     if (found < 0) return;
     setLandedPara(found);
     setLandedOff(off);
-    const timer = setTimeout(() => {
-      const el = wtlbMainRef.current && wtlbMainRef.current.querySelector(`[data-hl-key="${paraKey(keyId, entry.paragraphs, found)}"]`);
+    const land = () => {
+      const el = wtlbMainRef.current && keyedBlock(wtlbMainRef.current, paraKey(keyId, entry.paragraphs, found));
       if (!el) return;
       // the landed words: a tall paragraph centres on them, and a landing that named its paragraph marks them (F1)
-      const range = landingRange(el, excerpt);
+      const range = markRange(surpriseAnchor.mark, el) || landingRange(el, excerpt);
       scrollLandingIntoView(el, range, scrollBehavior());
       if (Number.isInteger(para)) markLanding(range);
-    }, 150);
-    const fadeTimer = setTimeout(() => { setLandedPara(-1); setLandedOff(null); clearLanding(); }, 4000);
-    return () => { clearTimeout(timer); clearTimeout(fadeTimer); clearLanding(); };
+    };
+    let timer = setTimeout(land, 150);
+    // A topic's sidecar that comes meanwhile (a slow line) lays the text anew and stops the page on its way: on to the words, unless he has taken it over.
+    const again = () => { clearTimeout(timer); timer = setTimeout(land, 150); };
+    const his = () => window.removeEventListener('vot-hl-dom', again);
+    window.addEventListener('vot-hl-dom', again);
+    const noHand = hearAll(window, HAND_DOWN, his);
+    const fadeTimer = setTimeout(() => { setLandedPara(-1); setLandedOff(null); clearLanding(); his(); }, 4000);
+    return () => {
+      clearTimeout(timer); clearTimeout(fadeTimer); clearLanding(); his(); noHand();
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- entry.paragraphs is corpus data; entry.id identifies the entry (same contract as the refAnalysis memo above)
   }, [surpriseAnchor, entry.id, ansReady]);
   React.useEffect(() => {
@@ -413,15 +413,9 @@ export function WtlbEntryView(props) {
       const navMatch = seg.match(/^\{\{nav:([^:]+):(\d+)\}\}$/);
       if (navMatch) {
         const bookId = navMatch[1], ch = parseInt(navMatch[2], 10);
-        // BOOKS is the LAZY Bible corpus (var in bundle-a-bible.js), undeclared
-        // until __loadBibleCorpus resolves. A bare BOOKS[bookId] throws a
-        // ReferenceError here on a cold-boot WTLB read (VolumesHome pre-fires
-        // only the VOT corpus) — the `?.` does NOT guard the base identifier.
-        // Guard with typeof; fall back to a readable book name until it loads.
-        const bookTitle = (typeof BOOKS !== 'undefined' && BOOKS[bookId]?.title) || _prettyBookId(bookId);
         return (
           <a key={si} className="fn-link" href="#" onClick={(e) => { e.preventDefault(); onNavToChapter(bookId, ch, entry.title); }}>
-            [{bookTitle} {ch}]
+            [{defaultBookTitle(bookId)} {ch}]
           </a>
         );
       }
@@ -460,7 +454,6 @@ export function WtlbEntryView(props) {
       site={typeof ANSWERS_SITE_META !== 'undefined' ? ANSWERS_SITE_META : null}
       ready={ansReady} inert={inert} ts2={answersLayoutClass(fontScale, false).includes('ans-ts2')} landedPara={landedPara}
       mainRef={wtlbMainRef}
-      findOn={!!(surpriseAnchor && surpriseAnchor.find && surpriseAnchor.letterId === entry.id)}
       nav={answers || {}} journal={<JournalHere {...journal} alone />}
       act={{
         cite: openCite,

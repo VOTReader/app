@@ -1,5 +1,3 @@
-/** @jsx h */
-/** @jsxFrag Fragment */
 /* ═══════════════════════════════════════════════════════════════════════
    AnswersSheets — Cluster D (esbuild bundle-d.js)
    ═══════════════════════════════════════════════════════════════════════
@@ -19,11 +17,11 @@
    topic opened here comes back to the sheet (U5).
    ═══════════════════════════════════════════════════════════════════════ */
 
-import { h, Fragment } from '../jsx-h.js';
 import { ANSWERS_COMMANDMENTS, ANSWERS_MAIN_PAGE_ID } from '../../utils/answers-shelves.js';
 import { ANSWERS_QUESTIONS, SEP, NBSP, answersRowSub, answersSizeWords, answersDomain, answersMediaSource, answersSisterRow, answersCopiedOn, ANSWERS_OTHER_LABEL } from '../../utils/answers-browse.js';
 import { AnsIcon, AnsRow, Chev, LeadTitle } from '../components/AnswersParts.jsx';
 import { sheetReference } from '../../utils/passage-copy.js';
+import { byHand } from '../../utils/device-word.js';
 
 /** The handle sits in .ans-sheet-head, so a drag must move the sheet itself, not the head (fix list 3). */
 const ansSheetOf = (/** @type {HTMLElement} */ t) => /** @type {HTMLElement | null} */ (t.closest('.select-sheet'));
@@ -190,9 +188,8 @@ export function AboutSheet({ site, onOpenTopic, onClose }) {
       ))}
       <p className="ans-credit">
         {site.copyright}<br />
-        The words, headings and order are the site’s. The app’s own are the short names of the groups and commandments, “Topics & Doctrines”, Charts & videos, the questions, Surprise me and the reading path.<br />
-        {'The site’s “Other Topics” is called ' + ANSWERS_OTHER_LABEL + ' here.'}<br />
-        A–Z files each topic under its first main word: “Regarding The Holy Days of God” is under H.
+        The words, headings and order are the site’s.<br />
+        {'The site’s “Other Topics” is called ' + ANSWERS_OTHER_LABEL + ' here.'}
       </p>
     </AnsSheet>
   );
@@ -200,6 +197,7 @@ export function AboutSheet({ site, onOpenTopic, onClose }) {
 
 const MAX_ZOOM = 5;
 const DOUBLE_TAP_ZOOM = 2.5;
+const TAP_SLOP = 8;
 
 /**
  * O4: a chart in a tall sheet. Pinch and pan live on the stage only (the page's own pinch stays
@@ -219,43 +217,45 @@ export function ChartViewer({ chart, onClose }) {
     /** @type {Map<number, { x: number, y: number }>} */
     const pts = new Map();
     let pinch = null, pan = null, lastTap = 0;
+    // the picture stays over the stage: no edge pulled inside it while there is more beyond; smaller than the stage, it stands in its middle
+    const hold = (/** @type {number} */ at, /** @type {number} */ size, /** @type {number} */ room, /** @type {number} */ from) => (
+      size > room ? Math.min(-from, Math.max(room - size - from, at)) : (room - size) / 2 - from);
     const apply = () => {
-      const v = view.current;
-      const r = stage.getBoundingClientRect();
-      const w = img.offsetWidth * v.s, h = img.offsetHeight * v.s;
-      const bx = img.offsetLeft, by = img.offsetTop;
-      // keep the picture over the stage: no edge pulled inside it while there is more beyond
-      const minX = Math.min(0, r.width - w - bx), maxX = Math.max(0, -bx);
-      const minY = Math.min(0, r.height - h - by), maxY = Math.max(0, -by);
-      if (v.s > 1) { v.x = Math.min(maxX, Math.max(minX, v.x)); v.y = Math.min(maxY, Math.max(minY, v.y)); } else { v.x = 0; v.y = 0; }
+      const v = view.current, r = stage.getBoundingClientRect();
+      v.x = v.s > 1 ? hold(v.x, img.offsetWidth * v.s, r.width, img.offsetLeft) : 0;
+      v.y = v.s > 1 ? hold(v.y, img.offsetHeight * v.s, r.height, img.offsetTop) : 0;
       img.style.transform = v.s === 1 ? '' : `translate(${v.x}px, ${v.y}px) scale(${v.s})`;
     };
-    const local = (p) => { const r = stage.getBoundingClientRect(); return { x: p.x - r.left - img.offsetLeft, y: p.y - r.top - img.offsetTop }; };
-    const zoomAt = (s, at) => {
+    /** Zoom to `s`; what is at this point of the screen stays there. @param {number} s @param {{ x: number, y: number }} p */
+    const zoomAt = (s, p) => {
       const v = view.current;
-      const ns = Math.min(MAX_ZOOM, Math.max(1, s));
-      v.x = at.x - (at.x - v.x) * (ns / v.s);
-      v.y = at.y - (at.y - v.y) * (ns / v.s);
-      v.s = ns;
+      const from = () => { const r = stage.getBoundingClientRect(); return { x: p.x - r.left - img.offsetLeft, y: p.y - r.top - img.offsetTop, w: img.offsetWidth || 1, h: img.offsetHeight || 1 }; };
+      const a = from(), fx = (a.x - v.x) / (a.w * v.s), fy = (a.y - v.y) / (a.h * v.s);
+      v.s = Math.min(MAX_ZOOM, Math.max(1, s));
+      if (v.s > 1) ReactDOM.flushSync(() => setZoomed(true));   // the line under the stage goes: the chart stands lower, sideways it is larger
+      const b = from();
+      v.x = b.x - fx * b.w * v.s;
+      v.y = b.y - fy * b.h * v.s;
       apply();
-      if (ns > 1) setZoomed(true);
     };
+    /** A finger that moves the chart from here. @param {{ x: number, y: number }} p */
+    const panFrom = (p) => { pan = { x: p.x, y: p.y, vx: view.current.x, vy: view.current.y }; };
     const onDown = (/** @type {PointerEvent} */ e) => {
       try { stage.setPointerCapture(e.pointerId); } catch (_e) { /* best-effort */ }
       pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
       if (pts.size === 2) {
         const [a, b] = [...pts.values()];
         pinch = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, s: view.current.s };
-        pan = null;
+        pan = null; lastTap = 0;
       } else if (pts.size === 1) {
         const now = Date.now();
         if (now - lastTap < 300) {
           lastTap = 0;
-          zoomAt(view.current.s > 1 ? 1 : DOUBLE_TAP_ZOOM, local({ x: e.clientX, y: e.clientY }));
+          zoomAt(view.current.s > 1 ? 1 : DOUBLE_TAP_ZOOM, { x: e.clientX, y: e.clientY });
           return;
         }
         lastTap = now;
-        pan = { x: e.clientX, y: e.clientY, vx: view.current.x, vy: view.current.y };
+        panFrom({ x: e.clientX, y: e.clientY });
       }
     };
     const onMove = (/** @type {PointerEvent} */ e) => {
@@ -264,8 +264,9 @@ export function ChartViewer({ chart, onClose }) {
       if (pinch && pts.size >= 2) {
         const [a, b] = [...pts.values()];
         const d = Math.hypot(a.x - b.x, a.y - b.y) || 1;
-        zoomAt(pinch.s * (d / pinch.d), local({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }));
+        zoomAt(pinch.s * (d / pinch.d), { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
       } else if (pan && view.current.s > 1) {
+        if (Math.hypot(e.clientX - pan.x, e.clientY - pan.y) > TAP_SLOP) lastTap = 0;   // a finger that moved the chart did not tap it
         view.current.x = pan.vx + (e.clientX - pan.x);
         view.current.y = pan.vy + (e.clientY - pan.y);
         apply();
@@ -275,14 +276,15 @@ export function ChartViewer({ chart, onClose }) {
       pts.delete(e.pointerId);
       if (pts.size < 2) pinch = null;
       if (!pts.size) pan = null;
+      else if (pts.size === 1) panFrom([...pts.values()][0]);   // one finger of a pinch lifted: the other moves the chart on
     };
     // a mouse wheel zooms at the cursor; the keys zoom at the middle (+ - 0) and pan (arrows)
     const onWheel = (/** @type {WheelEvent} */ e) => {
       e.preventDefault();
-      zoomAt(view.current.s * Math.exp(-e.deltaY / 400), local({ x: e.clientX, y: e.clientY }));
+      zoomAt(view.current.s * Math.exp(-e.deltaY / 400), { x: e.clientX, y: e.clientY });
     };
     const onKey = (/** @type {KeyboardEvent} */ e) => {
-      const mid = { x: img.offsetWidth / 2, y: img.offsetHeight / 2 };
+      const r = stage.getBoundingClientRect(), mid = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
       const v = view.current;
       const step = 48;
       if (e.key === '+' || e.key === '=') zoomAt(v.s * 1.25, mid);
@@ -301,7 +303,9 @@ export function ChartViewer({ chart, onClose }) {
     stage.addEventListener('pointercancel', onUp);
     stage.addEventListener('wheel', onWheel, { passive: false });
     stage.addEventListener('keydown', onKey);
+    window.addEventListener('resize', apply);   // the phone turned: a chart zoomed in stays over the stage
     return () => {
+      window.removeEventListener('resize', apply);
       stage.removeEventListener('wheel', onWheel);
       stage.removeEventListener('keydown', onKey);
       stage.removeEventListener('pointerdown', onDown);
@@ -315,7 +319,7 @@ export function ChartViewer({ chart, onClose }) {
       <div className="ans-zoom" ref={stageRef} tabIndex={0} role="group" aria-label={chart.title + ': + and - zoom, arrows move'}>
         <img ref={imgRef} src={chart.src} alt={chart.title + ', a chart'} draggable={false} />
       </div>
-      {zoomed ? null : <p className="ans-meta">Pinch or double-tap to zoom</p>}
+      {zoomed ? null : <p className="ans-meta">{byHand('Pinch or double-tap', 'Scroll or double-click')} to zoom</p>}
     </AnsSheet>
   );
 }

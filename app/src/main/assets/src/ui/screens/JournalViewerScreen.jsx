@@ -9,11 +9,15 @@ import { versePieces } from '../../utils/passage-verses.js';
 import { entryHlBase, letterHlPrefix } from '../../utils/hl-keys.js';
 import { VerseWithNumbers } from '../components/VerseWithNumbers.jsx';
 import { quotesKept } from '../components/VerseLines.jsx';
+import { ExpandableText } from '../../components/ExpandableText.jsx';
+import { WrittenRefs } from '../components/WrittenRefs.jsx';
 import { pressAt, isSliding } from '../../hooks/use-slider.js';
 import { BarTextAction, BarMenu } from '../components/RootNav.jsx';
-import { UiIcon } from '../components/UiIcon.jsx';
+import { IconFrame, UiIcon } from '../components/UiIcon.jsx';
 import { WayBackTitle } from '../components/BackHintPill.jsx';
 import { clearJournalDraft } from '../../utils/journal-drafts.js';
+import { JournalCardMenu } from './JournalHubScreen.jsx';
+import { JRN_MARKS, blockPlainText } from '../../stores/journal-mark-rekey.js';
 
 /* Shared utility for rendering inline markup in p/h2/quote text. */
 function jrnInteractiveProps(activate, role) {
@@ -32,20 +36,16 @@ function jrnInteractiveProps(activate, role) {
   };
 }
 
-/** The marks an entry's text can carry: **bold**, _italic_, {{ref:John 3:16}} and [[letter:...]]. A web address is taken
- *  whole, first, so the _ in it stay (the link a copied passage ends in has several). */
-export const JRN_MARKS = /https?:\/\/\S+|\*\*([\s\S]+?)\*\*|_([^_\n]+?)_|\{\{ref:([^}]+)\}\}|\[\[(letter|bookmark|journal):([^\]]+)\]\]/g;
-
 /** Where a place in the drawn words stands in the text itself, the signs of the marks before it counted in.
- *  @param {string} text @param {number} drawn */
+ *  @param {string} text @param {number} drawn @returns {number} */
 export function jrnRawCaret(text, drawn) {
   var last = 0;
   for (var m of text.matchAll(JRN_MARKS)) {
     if (drawn <= m.index - last) break;
     drawn -= m.index - last;
-    var said = m[1] || m[2] || (m[3] || m[5] || m[0]).trim();
+    var inner = m[1] || m[2], said = inner ? blockPlainText({ text: inner }, (_kind, data) => data) : (m[3] || m[5] || m[0]).trim();
     last = m.index + m[0].length;
-    if (drawn <= said.length) return m.index + m[0].indexOf(said) + drawn;
+    if (drawn <= said.length) return m.index + (inner ? m[0].indexOf(inner) + jrnRawCaret(inner, drawn) : m[0].indexOf(said) + drawn);
     drawn -= said.length;
   }
   return Math.min(text.length, last + drawn);
@@ -66,9 +66,9 @@ export function jrnRenderInline(text, callbacks) {
   while ((m = re.exec(text)) !== null) {
     if (m.index > last) nodes.push(words(text.substring(last, m.index)));
     if (m[1] != null) {
-      nodes.push(<strong key={'i' + (keyCounter++)}>{words(m[1])}</strong>);
+      nodes.push(<strong key={'i' + (keyCounter++)}>{jrnRenderInline(m[1], callbacks)}</strong>);
     } else if (m[2] != null) {
-      nodes.push(<em key={'i' + (keyCounter++)}>{words(m[2])}</em>);
+      nodes.push(<em key={'i' + (keyCounter++)}>{jrnRenderInline(m[2], callbacks)}</em>);
     } else if (m[3] != null) {
       var ref = m[3].trim();
       // A COMPOUND chip ("Isaiah 40:13; Romans 11:34" — live in the-blessed.js)
@@ -170,7 +170,7 @@ function Source({ name, onOpen }) {
 function Passage({ text, draw, name, onOpen }) {
   return (
     <div className="jrn-passage">
-      <JrnExpandable text={text} threshold={LONG_PASSAGE} className="jrn-passage-text" renderText={draw || function(t) { return t; }} />
+      <ExpandableText text={text} threshold={LONG_PASSAGE} className="jrn-passage-text" renderText={draw || function(t) { return t; }} />
       <Source name={name} onOpen={onOpen} />
     </div>
   );
@@ -285,7 +285,7 @@ export function JournalBlockView({ block, callbacks, entryId, blockIndex }) {
   }
   if (b.type === 'chapter-card') {
     var cc = JournalHelpers.resolveChapterCard(b.bookId, b.chapter);
-    return <LinkCard title={cc ? cc.title : b.bookId + ' ' + b.chapter} onOpen={callbacks.onChapterCard && function() { callbacks.onChapterCard(b.bookId, b.chapter, b.isStudy); }} />;
+    return <LinkCard title={cc ? cc.title : b.bookId + ' ' + b.chapter} meta={b.isStudy && 'Study Bible'} onOpen={callbacks.onChapterCard && function() { callbacks.onChapterCard(b.bookId, b.chapter, b.isStudy); }} />;
   }
   if (b.type === 'verse-block') {
     // A block that kept only its place ("John 3:16") opens as a written reference does.
@@ -301,7 +301,7 @@ export function JournalBlockView({ block, callbacks, entryId, blockIndex }) {
     if (!rc) return <LinkCard title={isNote ? 'This note was deleted' : 'This bookmark was deleted'} gone />;
     return (
       <LinkCard title={rc.title} meta={rc.eyebrow === rc.title ? '' : rc.eyebrow} onOpen={openRc}>
-        {rc.body ? <JrnExpandable text={rc.body} threshold={LONG_PASSAGE} className="jrn-emb-body" renderText={function(t) { return t; }} /> : null}
+        {rc.body ? <ExpandableText text={rc.body} threshold={LONG_PASSAGE} className="jrn-emb-body" renderText={function(t) { return t; }} /> : null}
       </LinkCard>
     );
   }
@@ -563,10 +563,10 @@ export function JournalAudioBlock(props) {
       onClick={function(e) { e.stopPropagation(); props.onRequestDelete && props.onRequestDelete(); }}
     >
       {/* intuit-fix #68: the same × every other block wears (it was a trash can) */}
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+      <IconFrame w="2" cap>
         <line x1="18" y1="6" x2="6" y2="18" />
         <line x1="6" y1="6" x2="18" y2="18" />
-      </svg>
+      </IconFrame>
     </button>
   ) : null;
 
@@ -636,11 +636,11 @@ export function JournalAudioBlock(props) {
       ) : (
         <>
           <button className="jrn-aud-play" onClick={toggle} aria-label={playing ? 'Pause' : 'Play'}>
-            <svg viewBox="0 0 24 24" fill="currentColor">
+            <IconFrame solid>
               {playing
                 ? <path d="M6 4h4v16H6zM14 4h4v16h-4z" />
                 : <path d="M6 3v18l16-9z" />}
-            </svg>
+            </IconFrame>
           </button>
           <div className="jrn-aud-body">
             <div
@@ -682,15 +682,6 @@ export function JournalAudioBlock(props) {
         />
       )}
     </div>
-  );
-}
-
-export function jrnPinIcon(filled) {
-  return (
-    <svg viewBox="0 0 24 24" fill={filled ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M9 4.5 L19.5 15 M15 3.5 a1.5 1.5 0 0 1 0 2.1 L13 7.5 l1.8 4.6 -2 2 -8.4 -8.4 2-2 4.6 1.8 1.9-1.9 a1.5 1.5 0 0 1 2.1 0z" />
-      <path d="M8 12 L3 19" stroke="currentColor" fill="none" />
-    </svg>
   );
 }
 

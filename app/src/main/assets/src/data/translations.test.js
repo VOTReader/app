@@ -1,12 +1,12 @@
 // @ts-nocheck — reads the window['BIBLE_<CODE>'] alt-translation globals
-/* translateVerse — resolves a verse to its alt-translation text (NKJV fallback). Pins
-   PERF-3: the single-entry { n -> text } index must give the SAME results as the old
-   linear scan AND rebuild on a chapter/translation change (no stale cross-chapter leak). */
+/* translateVerse — resolves a verse to its alt-translation text (NKJV fallback). Whose words those are: septuagint.test.js.
+   An index of the last chapters stood between it and the data until 2026-12-27; the tests that caught it answering with an
+   older text stay. */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { translateVerse, releaseTranslationsExcept, holdTranslation, isTranslationLoaded, translationLang, _translationLoaded, _translationPromises } from './translations.js';
+import { translateVerse, releaseTranslationsExcept, holdTranslation, isTranslationLoaded, translationLang, tellShown, shownTranslations, saveShown, _translationLoaded, _translationPromises, numberIn, pageRef } from './translations.js';
 
 beforeEach(() => {
   globalThis.BIBLE_KJV = {
@@ -16,7 +16,7 @@ beforeEach(() => {
 });
 afterEach(() => { delete globalThis.BIBLE_KJV; });
 
-describe('translateVerse (PERF-3)', () => {
+describe('translateVerse', () => {
   it('returns NKJV (verse.text) for nkjv / no translation', () => {
     expect(translateVerse('john', 3, { n: 16, text: 'nkjv16' }, 'nkjv')).toBe('nkjv16');
     expect(translateVerse('john', 3, { n: 16, text: 'nkjv16' }, null)).toBe('nkjv16');
@@ -31,24 +31,19 @@ describe('translateVerse (PERF-3)', () => {
     expect(translateVerse('john', 99, { n: 1, text: 'nkjvC' }, 'kjv')).toBe('nkjvC');    // chapter absent
     expect(translateVerse('john', 3, { n: 999, text: 'nkjvV' }, 'kjv')).toBe('nkjvV');   // verse absent
   });
-  it('PERF-3: the single-entry index rebuilds on chapter change (no stale cross-chapter result)', () => {
+  it('one chapter after another: each answers with its own', () => {
     expect(translateVerse('john', 3, { n: 16, text: 'x' }, 'kjv')).toBe('For God so loued the world');
     // switch chapters — n:1 must resolve to GENESIS 1:1, not a stale John index miss
     expect(translateVerse('genesis', 1, { n: 1, text: 'x' }, 'kjv')).toBe('In the beginning God created');
-    // back to John 3 — index rebuilt correctly
+    // back to John 3
     expect(translateVerse('john', 3, { n: 17, text: 'x' }, 'kjv')).toBe('For God sent not his Son');
   });
-  it('a cached index answers only for the data it was built from (a replaced global is re-read)', () => {
-    // Keyed by translation:book:chapter alone, the index handed a NEW edition object
-    // the previous one's text. releaseTranslationsExcept purges by prefix, but any
-    // other replacement (and every test here that installs its own BIBLE_KJV) got
-    // the stale answer: the flake hunt caught 6 tests in this file reading another
-    // test's fixture, --sequence.shuffle --sequence.seed=888.
+  it('a replaced global is re-read', () => {
     expect(translateVerse('john', 3, { n: 16, text: 'x' }, 'kjv')).toBe('For God so loued the world');
     globalThis.BIBLE_KJV = { john: { 3: [{ n: 16, text: 'a second load' }] } };
     expect(translateVerse('john', 3, { n: 16, text: 'x' }, 'kjv')).toBe('a second load');
   });
-  it('PERF-3: repeated calls for the same chapter are consistent (cache hit)', () => {
+  it('repeated calls for the same chapter are consistent', () => {
     const a = translateVerse('john', 3, { n: 16, text: 'x' }, 'kjv');
     const b = translateVerse('john', 3, { n: 16, text: 'x' }, 'kjv');
     expect(a).toBe(b);
@@ -63,7 +58,7 @@ describe('translateVerse — sparse overlay base chain', () => {
   beforeEach(() => {
     globalThis.TRANSLATION_OPTIONS = [
       { id: 'nkjv', label: 'NKJV', desc: 'x' },
-      { id: 'rnkjv', label: 'NKJV-R', desc: 'x' },
+      { id: 'rnkjv', label: 'NKJV-R', desc: 'x', base: 'nkjv' },
       { id: 'kjv', label: 'KJV', desc: 'x' },
       { id: 'rkjv', label: 'KJV-R', desc: 'x', base: 'kjv' },
     ];
@@ -114,6 +109,30 @@ describe('translateVerse — sparse overlay base chain', () => {
     } finally { globalThis.BIBLE_WEB = saved; }
   });
 
+  it('a reference typed by the number the WEB and the HNV print is where the page has the verse', () => {
+    const at = (/** @type {any} */ p, /** @type {string} */ code) => { const r = pageRef({ kind: 'ref-bible', bookId: 'romans', ...p }, code); return r.chapter + ':' + r.verseStart + '-' + r.verseEnd; };
+    expect(at({ chapter: 14, verseStart: 24 }, 'web')).toBe('16:25-undefined');
+    expect(at({ chapter: 14, verseStart: 24, verseEnd: 26 }, 'hnv')).toBe('16:25-27');
+    expect(at({ chapter: 14, verseStart: 25, verseEnd: 26 }, 'web')).toBe('16:26-27');
+    for (const [p, code] of [[{ chapter: 14, verseStart: 24 }, 'bsb'], [{ chapter: 14, verseStart: 24 }, 'nkjv'], [{ chapter: 14, verseStart: 23 }, 'web'], [{ chapter: 14 }, 'web'],
+      [{ chapter: 16, verseStart: 25 }, 'web'], [{ chapter: 14, verseStart: 24, chapterEnd: 15, verseEnd: 2 }, 'web'], [{ bookId: 'mark', chapter: 14, verseStart: 24 }, 'web']]) {
+      const r = { kind: 'ref-bible', bookId: 'romans', ...p };
+      expect(pageRef(r, code), JSON.stringify(p) + ' ' + code).toBe(r);
+    }
+    expect(pageRef(null, 'web')).toBeNull();
+  });
+
+  it('two verses that some Bibles print the other way round: each under the number it has there, and no other verse moves', () => {
+    const at = (/** @type {string} */ from, /** @type {string} */ to, book = 'philippians', ch = 1) => [15, 16, 17, 18].map((n) => numberIn(book, ch, n, from, to));
+    expect(at('kjv', 'bsb')).toEqual([15, 17, 16, 18]);
+    expect(at('net', 'nkjv')).toEqual([15, 17, 16, 18]);
+    for (const [from, to] of [['asv', 'ebr'], ['web', 'kjv'], ['bsb', 'bsb']]) expect(at(from, to), from + ' ' + to).toEqual([15, 16, 17, 18]);
+    expect(at('kjv', 'bsb', 'philippians', 2)).toEqual([15, 16, 17, 18]);
+    // Matthew by either of its names: the page's, and a recording's.
+    for (const book of ['matthew-plain', 'matthew']) expect([12, 13, 14, 15].map((n) => numberIn(book, 23, n, 'web', 'kjv')), book).toEqual([12, 14, 13, 15]);
+    expect(numberIn('matthew', 23, 13, 'vot-matthew', '')).toBe(13);
+  });
+
   it('hnv: an EMPTY shipped verse is a miss, so 16:25 takes the alias, not the blank', () => {
     const saved = globalThis.BIBLE_HNV;
     globalThis.BIBLE_HNV = { romans: { '14': [{ n: 24, text: 'hnv doxology a' }], '16': [{ n: 25, text: '' }] } };
@@ -151,8 +170,6 @@ describe('translateVerse — sparse overlay base chain', () => {
     // verse shadowed a perfectly good base verse.
     const savedR = globalThis.BIBLE_RKJV;
     const savedK = globalThis.BIBLE_KJV;
-    // titus, not john: _verseIndex caches by translation:book:chapter and the
-    // fixtures at the top of this file already warmed rkjv:john:3.
     globalThis.BIBLE_RKJV = { titus: { '1': [{ n: 2, text: '' }] } };
     globalThis.BIBLE_KJV = { titus: { '1': [{ n: 2, text: 'kjv titus 1:2' }] } };
     try {
@@ -170,7 +187,7 @@ describe('translateVerse — sparse overlay base chain', () => {
     } finally { globalThis.BIBLE_RKJV = savedR; globalThis.BIBLE_KJV = savedK; }
   });
 
-  it('chain lookups alternating overlay/base per verse stay consistent (LRU cache)', () => {
+  it('chain lookups alternating overlay/base per verse stay consistent', () => {
     for (let i = 0; i < 3; i++) {
       expect(translateVerse('john', 3, { n: 16, text: 'x' }, 'rkjv')).toBe('restored kjv 16');
       expect(translateVerse('john', 3, { n: 17, text: 'x' }, 'rkjv')).toBe('For God sent not his Son');
@@ -186,17 +203,13 @@ describe('translateVerse — sparse overlay base chain', () => {
    never cleared, `_translationLoaded` a code -> true map likewise, and the data
    itself hangs off window.
 
-   THE THREE THINGS AN EVICTION MUST NOT TAKE, and only the first is obvious:
+   THE TWO THINGS AN EVICTION MUST NOT TAKE, and only the first is obvious:
 
      1. the reader's SELECTION                       translations.js translateVerse
-     2. its registry BASE                            _baseOf: KJV-R falls back to KJV,
+     2. its registry BASE                            baseOf: KJV-R falls back to KJV,
                                                      so evicting KJV while KJV-R is
                                                      selected reads undefined and every
                                                      overlay miss silently becomes NKJV
-     3. the per-verse index cache                    _xlateCache is keyed by translation
-                                                     and holds the extracted strings; drop
-                                                     the global and leave those and the
-                                                     eviction frees a reference, not memory
 
    The fourth reader, scripture-resolution.js's inline tag, needs no pin: it already
    handles an absent global by firing loadTranslation and rendering NKJV once.
@@ -280,11 +293,7 @@ describe('releaseTranslationsExcept (boot-performance-4)', () => {
     expect(_translationPromises.asv).toBeUndefined();
   });
 
-  it('the per-verse index cache is purged, or the eviction frees a reference and not memory', () => {
-    /* _xlateCache is keyed translation:book:chapter and holds the EXTRACTED verse
-       strings, so it pins the parsed data after the global is gone. Read through
-       the cache first to seed it, evict, then re-install the edition with DIFFERENT
-       text: a stale index answers with the old string. */
+  it('nothing of a freed edition answers for the one loaded after it', () => {
     expect(translateVerse('john', 3, { n: 16, text: 'nkjv16' }, 'asv')).toBe('asv 16');
     releaseTranslationsExcept('web');
     G.BIBLE_ASV = { john: { 3: [{ n: 16, text: 'asv 16 SECOND LOAD' }] } };
@@ -384,6 +393,35 @@ describe('App() calls the translation loader (boot-performance-4 / w-evict-hook,
    is not English. Its registry row says so (lang: 'es') and the reader puts that
    on each verse, so a screen reader speaks it in Spanish; English editions name
    no language and their verses inherit the page's lang="en". */
+describe('the translations in a reader’s lists', () => {
+  const save = vi.fn();
+  beforeEach(() => { save.mockClear(); vi.stubGlobal('TRANSLATION_OPTIONS', ['nkjv', 'web', 'kjv', 'ylt'].map((id) => ({ id }))); });
+  afterEach(() => { tellShown(); vi.unstubAllGlobals(); });
+
+  it('are all of them until he chose: every library from before says nothing', () => {
+    for (const said of [undefined, null, 'all', 7, { web: true }]) {
+      tellShown(said, 'kjv', save);
+      expect(shownTranslations(), String(said)).toEqual(['nkjv', 'web', 'kjv', 'ylt']);
+    }
+  });
+
+  it('are those he chose, in the list’s order, and always the one he reads; one that is in no line is passed over', () => {
+    tellShown(['ylt', 'gone', 'nkjv'], 'nkjv', save);
+    expect(shownTranslations()).toEqual(['nkjv', 'ylt']);
+    tellShown(['ylt', 'nkjv'], 'kjv', save);
+    expect(shownTranslations()).toEqual(['nkjv', 'kjv', 'ylt']);
+    tellShown([], undefined, save);
+    expect(shownTranslations()).toEqual(['nkjv']);
+  });
+
+  it('are saved by their ids, and all of them as “all”: one that comes later is in his list then too', () => {
+    tellShown(undefined, 'nkjv', save);
+    saveShown(['nkjv', 'ylt']);
+    saveShown(['nkjv', 'web', 'kjv', 'ylt']);
+    expect(save.mock.calls).toEqual([[['nkjv', 'ylt']], ['all']]);
+  });
+});
+
 describe('translationLang (es1)', () => {
   afterEach(() => { delete globalThis.TRANSLATION_OPTIONS; });
   it("names a non-English edition's language from the registry, and nothing for an English one", () => {

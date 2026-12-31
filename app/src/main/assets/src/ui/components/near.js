@@ -10,6 +10,8 @@
    window alone, so a phone draws what it always drew.
    ═══════════════════════════════════════════════════════════════════════ */
 
+import { barRoom } from '../sheets/google-bar.js';
+
 /** Pairs with app.css's "A WINDOW WITH ROOM" block: 500 px of height keeps a phone on its side out. */
 export const ROOM = '(min-width: 768px) and (min-height: 500px)';
 
@@ -41,6 +43,8 @@ export function useUnderButton(btnRef, open) {
   return style;
 }
 
+/** The foot of the window, or the top of Google's search bar over it (google-bar.js). */
+const foot = () => window.innerHeight - barRoom();
 const GAP = 12;    // between the words and the sheet
 const EDGE = 12;   // between the sheet and the window
 
@@ -50,7 +54,7 @@ const barFoot = () => Math.max(0, ...Array.from(document.querySelectorAll('.top-
 /** Whether a sheet this high can stand under the words or over them, clear of them and of the top bar. Where it cannot (a
  *  verse in the middle of a laptop's window) it stands at the foot, and the page moves from under it as on a phone
  *  (SelectionToolbar's clearWords). @param {{ top: number, bottom: number }} words @param {number} height */
-export const standsClear = (words, height) => Math.max(words.top - barFoot(), window.innerHeight - words.bottom) >= height + GAP + EDGE;
+export const standsClear = (words, height) => Math.max(words.top - barFoot(), foot() - words.bottom) >= height + GAP + EDGE;
 
 /**
  * Under the words; over them when the foot of the window is too near; at the foot when they fill the window. Words
@@ -87,7 +91,7 @@ export function useNearWords(ref, on, wordsOf, stays) {
       const el = ref.current;
       const box = el && hasRoom() ? words.current() : null;
       if (!el || !box) return;
-      const at = seat.current = nearSpot(box, { width: el.offsetWidth, height: el.offsetHeight }, { width: document.documentElement.clientWidth, height: window.innerHeight, bar: barFoot() },
+      const at = seat.current = nearSpot(box, { width: el.offsetWidth, height: el.offsetHeight }, { width: document.documentElement.clientWidth, height: foot(), bar: barFoot() },
         stays && stays() && !(e && e.type === 'resize') ? seat.current : null);
       el.style.setProperty('--near-top', at.top + 'px');
       el.style.setProperty('--near-left', at.left + 'px');

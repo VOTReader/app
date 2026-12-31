@@ -48,7 +48,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { buildScreenRoutes } from './screen-routes.jsx';
 
 // The code under test imports these; the test stubs them as globals (bridge-imports, v15-code-health-04).
-vi.mock('../data/scripture-resolution.js', async (importOriginal) => { const real = /** @type {any} */ (await importOriginal()); return { ...real, get COL_BY_INDEX_SC() { return /** @type {any} */ (globalThis).COL_BY_INDEX_SC; } }; });
+vi.mock('../data/scripture-resolution.js', async (importOriginal) => { const real = /** @type {any} */ (await importOriginal()); return { ...real, get COL_BY_INDEX_SC() { return /** @type {any} */ (globalThis).COL_BY_INDEX_SC; }, get COL_BY_KEY() { return /** @type {any} */ (globalThis).COL_BY_KEY || real.COL_BY_KEY; }, colLetterArr: (/** @type {any} */ col) => (/** @type {any} */ (globalThis).colLetterArr || real.colLetterArr)(col) }; });
 
 beforeEach(() => {
   /** @type {any} */ (globalThis).HistoryScreen = () => null;
@@ -69,6 +69,8 @@ beforeEach(() => {
   /** @type {any} */ (globalThis).LinksScreen = () => null;
   /** @type {any} */ (globalThis).BookmarksScreen = () => null;
   /** @type {any} */ (globalThis).HighlightsScreen = () => null;
+  /** @type {any} */ (globalThis).SettingsScreen = () => null;
+  /** @type {any} */ (globalThis).SearchScreen = () => null;
   /** @type {any} */ (globalThis).JournalViewerScreen = () => null;
   /** @type {any} */ (globalThis).ScriptureWebScreen = () => null;
   /** @type {any} */ (globalThis).MATTHEW = { title: 'Matthew', chapters: [{ num: 1 }] };
@@ -99,6 +101,8 @@ afterEach(() => {
   delete /** @type {any} */ (globalThis).BookmarksScreen;
   delete /** @type {any} */ (globalThis).HighlightsScreen;
   delete /** @type {any} */ (globalThis).JournalViewerScreen;
+  delete /** @type {any} */ (globalThis).SettingsScreen;
+  delete /** @type {any} */ (globalThis).SearchScreen;
   delete /** @type {any} */ (globalThis).ScriptureWebScreen;
   delete /** @type {any} */ (globalThis).MATTHEW;
   delete /** @type {any} */ (globalThis).COL_BY_INDEX_SC;
@@ -171,13 +175,38 @@ describe('Scripture Web has one way in: Read > Explore (the three tabs, 2026-11-
   });
 });
 
+// 2026-12-27: a journal entry opened from Search went Back to the Journal list, and from there Home: the results were
+// off the way back, where a verse or a letter opened from them comes back to them.
+describe('a journal entry opened from Search goes Back to the results', () => {
+  it('leaves the way back, then opens the entry', () => {
+    const { routes, props } = makeRoutes({ screen: 'search' });
+    routes.search().props.onOpenJournal('j7');
+    expect(props.pushFromLetter).toHaveBeenCalledWith({
+      sourceScreen: 'search', sourceLetterTitle: 'Search', destSnapshot: { screen: 'journal-viewer', journalEntryId: 'j7' },
+    });
+    expect(props.goJournalViewer).toHaveBeenCalledWith('j7');
+  });
+});
+
+// 2026-12-27: Settings > The Garden > "Open The Garden", then Back, went Home, and the letter the Settings had been
+// opened from was gone with it. goGardenBack (app.jsx) leaves by an origin marked `garden`; this door set none.
+describe('The Garden opened from Settings goes Back to Settings, and from there where Settings was opened', () => {
+  it('sets the way back over the one that was there, then opens the pictures', () => {
+    const letter = { screen: 'vot-letter', letterId: 'the-wide-path', returnOrigin: null };
+    const { routes, props } = makeRoutes({ screen: 'settings', navOrigin: letter, handleVolumeSelect: vi.fn() });
+    routes.settings().props.onOpenGarden();
+    expect(props.setNavOrigin).toHaveBeenCalledWith({ screen: 'settings', garden: true, returnOrigin: letter });
+    expect(props.handleVolumeSelect).toHaveBeenCalledWith('garden');   // which opens it where the reader was last (app.jsx)
+  });
+});
+
 describe('screen-routes — P1-12 History onSelect routes through navigateToLink', () => {
   it('chapter entry → { type: "bible" } endpoint with the History back-pill title', () => {
     const { routes, props } = makeRoutes();
     routes.history().props.onSelect({ type: 'chapter', bookId: 'john', chapterNum: 3 });
     expect(props.navigateToLink).toHaveBeenCalledWith(
       { type: 'bible', bookId: 'john', chapter: 3 },
-      { sourceLetterTitle: 'History', silent: true },
+      { sourceLetterTitle: 'History', silent: true, resume: true },
     );
     // The dwell-gate / last-read bookkeeping stays (navigateToLink doesn't do it).
     expect(props.setActiveReadKey).toHaveBeenCalledWith('john', expect.any(Function));
@@ -189,8 +218,15 @@ describe('screen-routes — P1-12 History onSelect routes through navigateToLink
     for (const [screen, name] of [['volumes-home', 'Volumes'], ['scriptures-home', 'The Bible'], ['library', 'Yours']]) {
       const { routes, props } = makeRoutes({ screen });
       routes.history().props.onSelect({ type: 'chapter', bookId: 'john', chapterNum: 3 });
-      expect(props.navigateToLink.mock.calls[0][1]).toEqual({ sourceLetterTitle: name, silent: true });
+      expect(props.navigateToLink.mock.calls[0][1]).toEqual({ sourceLetterTitle: name, silent: true, resume: true });
     }
+  });
+
+  // The page after one he has finished is no return (2026-12-27): read before, it opened on its last line, as he had left it.
+  it('the page after a finished one is opened to be read, not where he left it once', () => {
+    const { routes, props } = makeRoutes({ screen: 'home' });
+    routes.home().props.onContinue({ type: 'chapter', bookId: 'john', chapterNum: 4, next: true });
+    expect(props.navigateToLink.mock.calls[0][1]).toEqual({ sourceLetterTitle: 'Read', silent: true });
   });
 
   it('matthew chapter entry → { type: "bible", bookId: "matthew" } endpoint', () => {
@@ -198,7 +234,7 @@ describe('screen-routes — P1-12 History onSelect routes through navigateToLink
     routes.history().props.onSelect({ type: 'chapter', bookId: 'matthew', chapterNum: 5 });
     expect(props.navigateToLink).toHaveBeenCalledWith(
       { type: 'bible', bookId: 'matthew', chapter: 5 },
-      { sourceLetterTitle: 'History', silent: true },
+      { sourceLetterTitle: 'History', silent: true, resume: true },
     );
   });
 
@@ -225,7 +261,7 @@ describe('screen-routes — P1-12 History onSelect routes through navigateToLink
       routes.history().props.onSelect({ type: 'letter', letterId: 'three-a', volume: 2 });
       expect(props.navigateToLink).toHaveBeenCalledWith(
         { screen: 'vot-three-letter', letterId: 'three-a' },
-        { sourceLetterTitle: 'History', silent: true },
+        { sourceLetterTitle: 'History', silent: true, resume: true },
       );
       expect(props.setActiveReadKey).toHaveBeenCalledWith('vol:three', expect.any(Function));
     });
@@ -235,7 +271,7 @@ describe('screen-routes — P1-12 History onSelect routes through navigateToLink
       routes.history().props.onSelect({ type: 'letter', letterId: 'wide-path', volume: 1 });
       expect(props.navigateToLink).toHaveBeenCalledWith(
         { screen: 'vot-one-letter', letterId: 'wide-path' },
-        { sourceLetterTitle: 'History', silent: true },
+        { sourceLetterTitle: 'History', silent: true, resume: true },
       );
     });
 
@@ -246,7 +282,7 @@ describe('screen-routes — P1-12 History onSelect routes through navigateToLink
       // ("This letter is no longer available"), never some other letter.
       expect(props.navigateToLink).toHaveBeenCalledWith(
         { screen: 'vot-letter', letterId: 'gone' },
-        { sourceLetterTitle: 'History', silent: true },
+        { sourceLetterTitle: 'History', silent: true, resume: true },
       );
     });
 
@@ -261,7 +297,7 @@ describe('screen-routes — P1-12 History onSelect routes through navigateToLink
       await Promise.resolve(); await Promise.resolve();
       expect(props.navigateToLink).toHaveBeenCalledWith(
         { screen: 'vot-three-letter', letterId: 'three-a' },
-        { sourceLetterTitle: 'History', silent: true },
+        { sourceLetterTitle: 'History', silent: true, resume: true },
       );
     });
   });
@@ -271,7 +307,7 @@ describe('screen-routes — P1-12 History onSelect routes through navigateToLink
     routes.history().props.onSelect({ type: 'letter', letterId: 'wide-path', volumeScreen: 'vot-one-index', volume: 2 });
     expect(props.navigateToLink).toHaveBeenCalledWith(
       { screen: 'vot-one-letter', letterId: 'wide-path' },
-      { sourceLetterTitle: 'History', silent: true },
+      { sourceLetterTitle: 'History', silent: true, resume: true },
     );
   });
 
@@ -280,7 +316,7 @@ describe('screen-routes — P1-12 History onSelect routes through navigateToLink
     routes.history().props.onSelect({ type: 'study-chapter', studyId: 'purity', studyChapterId: 'ch1' });
     expect(props.navigateToLink).toHaveBeenCalledWith(
       { type: 'study-letter', studyId: 'purity', studyChapterId: 'ch1' },
-      { sourceLetterTitle: 'History', silent: true },
+      { sourceLetterTitle: 'History', silent: true, resume: true },
     );
     expect(props.setActiveReadKey).toHaveBeenCalledWith('study:purity', expect.any(Function));
   });
@@ -290,7 +326,7 @@ describe('screen-routes — P1-12 History onSelect routes through navigateToLink
     routes.history().props.onSelect({ type: 'study-chapter', studyId: 'gone', studyChapterId: 'ch1' });
     expect(props.navigateToLink).toHaveBeenCalledWith(
       { type: 'study-letter', studyId: 'gone', studyChapterId: 'ch1' },
-      { sourceLetterTitle: 'History', silent: true },
+      { sourceLetterTitle: 'History', silent: true, resume: true },
     );
     expect(props.setGenreId).toHaveBeenCalledWith(null);
     expect(props.setActiveReadKey).toHaveBeenCalledWith('study:gone', expect.any(Function));
@@ -310,19 +346,17 @@ describe('screen-routes — matthew-idx onBack mirrors hardware-back (hub parity
     return { el, props };
   };
 
-  it('plain back goes to Scriptures (its parent hub), not Home', () => {
-    const { el, props } = idxProps();
-    el.props.onBack();
-    expect(props.goScripturesHome).toHaveBeenCalledTimes(1);
-    expect(props.goHome).not.toHaveBeenCalled();
-    expect(el.props.backLabel).toBe('The Bible');
-  });
-
-  it('back with an active genre returns to scripture-genre', () => {
-    const { el, props } = idxProps({ genreId: 'gospels' });
-    el.props.onBack();
-    expect(props.setScreen).toHaveBeenCalledWith('scripture-genre');
-    expect(props.goScripturesHome).not.toHaveBeenCalled();
+  // 2026-12-27: the Bible lists a Matthew of its own, so the Study Bible's chapters are Studies' however the reader came: opened
+  // from Home's Continue they said "Back to The Bible", where Matthew is the other one.
+  it('plain back goes to Studies, where the Study Bible is listed, with a part of the Bible open before or not', () => {
+    for (const over of [undefined, { genreId: 'gospels' }]) {
+      const { el, props } = idxProps(over);
+      el.props.onBack();
+      expect(props.goStudiesHome).toHaveBeenCalledTimes(1);
+      expect(props.goScripturesHome).not.toHaveBeenCalled();
+      expect(props.goHome).not.toHaveBeenCalled();
+      expect(el.props.backLabel).toBe('Studies');
+    }
   });
 
   it('back from a study still goes to Studies (regression guard)', () => {
@@ -660,6 +694,10 @@ describe('screen-routes — a plan portion queues its Bible chapters by book', (
       expect(items).toHaveLength(1);
       expect(items[0].item).toEqual({ id: 'genesis', title: 'Genesis' });
       expect(items[0].chapterNum).toBe(1);
+      // 2026-12-27: a study's recorded chapters were passed over, and Listen on their page went on past the day.
+      delete G.COL_BY_KEY;   // the studies' names are the real ones
+      expect(planHost().listen([{ bid: 'genesis', cid: 1 }, { bid: 'bible-study-purity', cid: 'purity-ch1' }], 'Day 2', 'r1')).toBe(true);
+      expect(spy.mock.calls[1][0].items[1]).toEqual({ volKey: 'study', item: { id: 'purity-ch1', title: 'Purity Part One: Purity is Important to God' }, collectionLabel: 'Purity - Bible/Letter Study' });
     } finally {
       spy.mockRestore(); if (!hadCols) delete G.COLLECTIONS; if (!hadHub) delete G.PlansHub;
       if (prevManifest === undefined) delete G.BIBLE_AUDIO_MANIFEST; else G.BIBLE_AUDIO_MANIFEST = prevManifest;

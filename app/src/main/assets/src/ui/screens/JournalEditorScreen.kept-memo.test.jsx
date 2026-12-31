@@ -5,7 +5,7 @@
    one an entry already holds, is not offered here. */
 
 import 'fake-indexeddb/auto';
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterAll, vi } from 'vitest';
 import { render, cleanup, screen, fireEvent, act, waitFor } from '@testing-library/react';
 import { JournalEditorScreen } from './JournalEditorScreen.jsx';
 import { JournalStore } from '../../stores/journal-store.js';
@@ -50,7 +50,16 @@ beforeEach(() => {
   globalThis.JournalRecordingSheet = () => null;
 });
 
-const flush = () => act(async () => { await Promise.resolve(); await Promise.resolve(); });
+// The last exit save is still being written when the tests are done. In the hook's fast mode the stand-ins above are gone
+// by then, and the late write threw into a run whose tests had all passed: the hook ran the whole suite again.
+// The exit save links its recordings after the last test: the file waits for each link too, or its answer comes to a page that is gone.
+const linkMedia = JournalStore.linkMediaWhenSaved, links = /** @type {Promise<any>[]} */ ([]);
+JournalStore.linkMediaWhenSaved = (/** @type {any[]} */ ...a) => { const p = linkMedia.apply(JournalStore, a); links.push(p); return p; };
+afterAll(async () => { cleanup(); await JournalStore.whenSaved(); await Promise.allSettled(links); JournalStore.linkMediaWhenSaved = linkMedia; });
+
+const flush = () => act(async () => { for (let i = 0; i < 20; i++) await Promise.resolve(); });
+/** The journal on the disk was asked (a tap on Add it or Delete), and what came of it: `then`. */
+const asked = (/** @type {() => void} */ then) => act(async () => { await waitFor(then, { timeout: 5000 }); await new Promise((r) => setTimeout(r, 30)); });
 
 describe('lw-data-13 — the editor offers back a take kept while it recorded', () => {
   it('offers it in its own entry, with its length; Add it puts it in the entry', async () => {
@@ -60,7 +69,7 @@ describe('lw-data-13 — the editor offers back a take kept while it recorded', 
     await flush();
     expect(screen.getByText('The voice note you were recording is still here (0:04).')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Add it' }));
-    await flush();
+    await asked(() => expect(globalThis.JournalMediaStore.get).toHaveBeenCalled());
     expect(screen.queryByText(/was kept/)).toBeNull();
     cleanup();                                                 // the exit save
     const audio = JournalStore.get('j1').blocks.filter((b) => b.type === 'audio');
@@ -118,7 +127,7 @@ describe('lw-data-13 — the editor offers back a take kept while it recorded', 
     await flush();
     rows = [];
     fireEvent.click(screen.getByRole('button', { name: 'Add it' }));
-    await flush();
+    await asked(() => expect(globalThis.JournalMediaStore.get).toHaveBeenCalled());
     expect(screen.queryByText(/still here/)).toBeNull();
     cleanup();
     expect(JournalStore.get('j1').blocks.map((b) => b.type)).toEqual(['p']);
@@ -132,8 +141,7 @@ describe('lw-data-13 — the editor offers back a take kept while it recorded', 
     await flush();
     fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
     fireEvent.click(screen.getByText('Yes, delete'));
-    await flush();
-    expect(disk).toHaveBeenCalled();
+    await asked(() => expect(disk).toHaveBeenCalled());
     expect(globalThis.JournalMediaStore.delete).not.toHaveBeenCalled();
     expect(screen.queryByText(/still here/)).toBeNull();
     disk.mockRestore();

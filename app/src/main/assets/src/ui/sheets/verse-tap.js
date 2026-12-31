@@ -19,6 +19,7 @@
 import { isVerseKey } from '../../utils/passage-copy.js';
 import { OFF_PAGE, fromFirstWord } from '../../utils/reading-range.js';
 import { choosePassages } from '../../utils/passage-pick.js';
+import { keyedBlock, marksAt } from '../../renderer/mark-keys.js';
 import { caretAt } from './selection-drag.js';
 import { nearestWordRange } from './selection-word.js';
 
@@ -52,6 +53,18 @@ function verseBlock(el) {
   const at = own || (el && el.closest(VERSE) ? /** @type {Element} */ (el.closest(VERSE)).querySelector('[data-hl-key]') : null);
   if (!at || !isVerseKey(at.getAttribute('data-hl-key') || '')) return null;
   return at.closest('.screen-scroll') && !at.closest(OFF_PAGE) ? /** @type {HTMLElement} */ (at) : null;
+}
+
+/** lw-check-6: the verse (or reading block) a selection starts in. The toolbar goes with the selection as its Note or
+ *  Link sheet opens; the sheet's focus trap gives focus back here, not to <body> (TalkBack said only "Webview").
+ *  So does a note's sheet, whose sign goes with the note deleted there.
+ *  @param {any} info selInfo @returns {HTMLElement | null} */
+export function selectionPlace(info) {
+  if (!info || typeof document === 'undefined') return null;
+  const c = info.hlKey
+    ? keyedBlock(document, info.hlKey)
+    : info.multiSpans && info.multiSpans[0].container;
+  return c ? /** @type {HTMLElement} */ (c.closest('.verse') || c) : null;
 }
 
 /** Where a range stands on the screen, line by line. @param {Range} r @returns {DOMRect[]} */
@@ -178,6 +191,9 @@ export function marksOn(block, marks) {
     return { ...h, start, end: String(r).length, dotted, apart: drawn[0].matches('.hl-whole') };
   }).sort((a, b) => Number(!!a.dotted) - Number(!!b.dotted));
 }
+
+/** Every mark on a block, where it is drawn. @param {any} block @param {string} key its own @returns {any[]} */
+export const marksDrawn = (block, key) => marksOn(block, marksAt(block, key));
 
 /** The verses a mark covers whole, first to last, when the mark is on nothing else; null for a mark on some of the words.
  *  A tap on such a mark is a tap on its verses: the sheet then says which, with the mark's colour and Remove.

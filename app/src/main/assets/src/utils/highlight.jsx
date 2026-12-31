@@ -8,7 +8,7 @@
    - splitWithHighlight  (returns JSX)
    - highlightExcerptInDom (finds the paragraphs, marks their place)
    ═══════════════════════════════════════════════════════════════════════ */
-import { markPlace } from './landing-mark.js';
+import { landingRange, markPlace, scrollLandingIntoView } from './landing-mark.js';
 
 /**
  * Normalize text for highlight-matching: smart quotes → ASCII, en/em dash
@@ -60,14 +60,14 @@ export function splitWithHighlight(text, needle, keyPrefix) {
 /**
  * Imperatively highlight an excerpt inside a rendered letter/body DOM tree.
  * Run AFTER React paints. Tokenizes paragraphs, finds an anchor (longest-
- * prefix match falling back from 8 → 6 → 4 tokens), walks forward through
+ * prefix match falling back from 24 → 8 → 6 → 4 tokens), walks forward through
  * the excerpt with limited drift tolerance, then stands the landing's line
  * beside the paragraphs it reached (landing-mark.js markPlace).
+ * The page goes to the words themselves: a letter's paragraph can be five screens tall.
  *
  * Returns those paragraph elements (for scrollIntoView
- * inspection in callers). Returns [] when the anchor isn't found or the
- * match was too broad (≥85% of paragraphs would be marked — likely a bad
- * normalization, not a real excerpt match).
+ * inspection in callers). Returns [] when the anchor isn't found, and marks
+ * nothing when it reached ≥85% of the paragraphs: a line down a whole letter says nothing.
  *
  * @param {HTMLElement | null | undefined} mainEl
  * @param {string | null | undefined} excerpt
@@ -98,8 +98,6 @@ export function highlightExcerptInDom(mainEl, excerpt) {
 
   // Find anchor by scanning for the longest consecutive prefix match.
   const findAnchor = (from, anchorLen) => {
-    if (from + anchorLen > exTokens.length) anchorLen = exTokens.length - from;
-    if (anchorLen < 1) return -1;
     const need = exTokens.slice(from, from + anchorLen);
     const first = need[0];
     outer: for (let i = 0; i <= stream.length - need.length; i++) {
@@ -111,16 +109,19 @@ export function highlightExcerptInDom(mainEl, excerpt) {
   };
   // An excerpt can open with words its letter does not have there (an Answers passage's
   // "Thus says The Lord:" line, the S22 seam walk 10-22 F2): with no anchor at its start,
-  // try up to 8 words in, always keeping 4 to anchor on.
-  const maxSkip = Math.max(0, Math.min(8, exTokens.length - 4));
+  // try up to 8 words in, and only then a shorter one: that line's own four words can stand
+  // earlier in the letter, and it can open several passages with the same eight.
   let anchor = -1;
   let from = 0;
-  for (; from <= maxSkip; from++) {
-    anchor = findAnchor(from, 8);
-    if (anchor === -1) anchor = findAnchor(from, 6);
-    if (anchor === -1) anchor = findAnchor(from, 4);
-    if (anchor !== -1) break;
+  search: for (const words of [24, 8, 6, 4]) {
+    const len = Math.min(words, exTokens.length);
+    for (from = 0; from <= 8 && from + len <= exTokens.length; from++) {
+      anchor = findAnchor(from, len);
+      if (anchor !== -1) break search;
+    }
   }
+  // An answer can quote several letters as one passage, and this letter's part begins further in: many words in a row say where.
+  while (anchor === -1 && from + 24 <= exTokens.length) { anchor = findAnchor(from, 24); if (anchor === -1) from++; }
   if (anchor === -1) return [];
 
   let exIdx = from;
@@ -154,10 +155,12 @@ export function highlightExcerptInDom(mainEl, excerpt) {
 
   const hits = ranges.filter((r) => r.start <= lastMatchedStreamIdx && r.end > anchor);
   if (hits.length === 0) return [];
-  if (hits.length >= ranges.length || hits.length / ranges.length >= 0.85) return [];
 
   const els = hits.map((r) => r.el);
-  els[0].scrollIntoView({ block: "center" });
+  const said = stripFnRefs(els[0]);
+  const at = [...normalizeForHighlight(said).matchAll(/[a-z0-9']+/g)][Math.max(0, anchor - hits[0].start)].index;
+  scrollLandingIntoView(els[0], landingRange(els[0], said.slice(at, at + 60)));
+  if (hits.length / ranges.length >= 0.85) return [];
   markPlace(els);
   return els;
 }

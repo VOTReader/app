@@ -21,7 +21,7 @@ import { wordEdits, putWords, cellsOf } from './words.mjs';
 import { UnknownShape } from './wikitext.mjs';
 import { plain } from './indexes.mjs';
 import { equal } from './patch.mjs';
-import { studyOdds } from './studies.mjs';
+import { listed, studyOdds } from './studies.mjs';
 import { SITE_ALIASES, OWN_PAGES } from '../../app/src/main/assets/src/utils/site-link.js';
 
 const copy = (/** @type {any} */ v) => JSON.parse(JSON.stringify(v));
@@ -193,7 +193,7 @@ export function bring(ctx, news) {
 
   // ── the Bible Studies that are pages of words: the same
   for (const c of news.studies || []) safe(c.title, () => {
-    const edits = wordEdits(pageTokens(ownPart(c.was)), pageTokens(ownPart(c.now)));
+    const edits = wordEdits(pageTokens(listed(ownPart(c.was))), pageTokens(listed(ownPart(c.now))));      // read as the proof reads it (studies.mjs)
     if (!edits.length) return;
     const study = corpus.read('bible-studies.js', 'BIBLE_STUDIES').find((/** @type {any} */ s) => plain(siteTitle(s.title)) === plain(c.title));
     if (!study) throw new Conflict('the app has no study for this page');

@@ -7,7 +7,8 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { renderHook, cleanup } from '@testing-library/react';
 import { useWebKeys, WEB_KEYS_HELP, MY_WEB_KEYS_HELP } from './use-web-keys.js';
 import { modalRegistry } from '../../hooks/use-modal-registry.js';
-import { END_GUTTER } from '../../utils/scripture-web/geometry.js';
+import { END_GUTTER, verseToX } from '../../utils/scripture-web/geometry.js';
+import { focusState } from '../../utils/scripture-web/focus-state.js';
 
 afterEach(() => { cleanup(); document.body.innerHTML = ''; });
 
@@ -21,7 +22,7 @@ function mountKeys(over = {}) {
   const p = {
     graph: null, guideOpen: false, emptyShown: false, listOpen: false, detail: null, tip: null,
     closeGuide: vi.fn(), dismissEmpty: vi.fn(), closeCards: vi.fn(),
-    camRef: { current: null }, camVRef: { current: null }, lastRailRef: { current: 'bottom' },
+    camRef: { current: null }, camVRef: { current: null }, lastRailRef: { current: 'bottom' }, focusRef: { current: focusState() },
     viewRef: { current: { W: 0, H: 0, DPR: 1 } }, modeRef: { current: 'canonical' }, personalRef: { current: null },
     zoomCapFor: () => 1e9, yFrameFor: () => null, resetView: vi.fn(), onBack: vi.fn(), trailBack: vi.fn(() => false), dropHover: vi.fn(),
     setAnnounce: vi.fn(), schedule: vi.fn(), cancelFly: vi.fn(), goTo: goToStub(), ...over,
@@ -209,6 +210,51 @@ describe("the keys stop at the canon's ends", () => {
   });
 });
 
+/* The buttons and the keys zoomed about the middle of the view: with the whole web in sight one press took
+   John 3:16, which stands at 84 % of its width, off the screen, and the reader was in the Psalms */
+describe('plus and minus keep what is chosen where it is', () => {
+  const W = 1000, JOHN = 26137;
+  const web = (range, detail = null, ppv = 0.03) => {
+    const cam = { x: 15551, ppv, total: 31102, y: 0 };
+    const m = mountKeys({ detail, camRef: { current: cam }, viewRef: { current: { W, H: 600, DPR: 1 } }, focusRef: { current: focusState({ range }) } });
+    return { cam, at: (v) => verseToX(cam, W, v + 0.5), press: (key) => m.keys().onKeyDown(rootKey(key)) };
+  };
+  it('a verse, a chapter by its middle, and of two connected verses the nearer', () => {
+    for (const [range, detail, kept] of /** @type {any[]} */ ([[[JOHN, JOHN], { kind: 'verse' }, JOHN], [[JOHN - 10, JOHN + 10], null, JOHN],
+      [null, { kind: 'arc', from: 5800, to: 25600, far: 'to' }, 5800], [null, { kind: 'arc', from: 5800, to: 25600, far: 'from' }, 25600]])) {
+      const { cam, at, press } = web(range, detail);
+      const x = at(kept);
+      press('+');
+      expect(cam.ppv).toBeCloseTo(0.048, 6);
+      expect(at(kept)).toBeCloseTo(x, 6);
+      press('+');
+      press('-');
+      expect(at(kept)).toBeCloseTo(x, 6);
+    }
+  });
+  // and so on My Web, on the rail the keys move: + twice took John 3:16 off the Bible with its link's card still open
+  it('on My Web a link\'s or a note\'s foot on that rail, the nearer of two, and an opened stretch\'s middle', () => {
+    const personal = { votRail: null, graph: { aRail: [0, 0], bRail: [1, 0], aPos: [JOHN, 900], bPos: [150, 25600] }, underlay: { versePos: [5800], votPos: [300] } };
+    for (const [focus, rail, kept] of /** @type {any[]} */ ([[{ arc: 0 }, 'bottom', JOHN], [{ arc: 0 }, 'top', 150], [{ arc: 1 }, 'bottom', 25600],
+      [{ arc: 0, underlay: true }, 'bottom', 5800], [{ arc: 0, underlay: true }, 'top', 300], [{ shelf: { rail: 0, lo: JOHN - 10, hi: JOHN + 10 } }, 'bottom', JOHN]])) {
+      const cam = { x: 15551, ppv: 0.03, total: 31102, y: 0 }, top = { x: 200, ppv: 2, total: 500, y: 0 }, on = rail === 'top' ? top : cam;
+      const m = mountKeys({ modeRef: { current: 'personal' }, lastRailRef: { current: rail }, personalRef: { current: personal }, camRef: { current: cam }, camVRef: { current: top },
+        viewRef: { current: { W, H: 600, DPR: 1 } }, focusRef: { current: focusState(focus) } });
+      const x = verseToX(on, W, kept + 0.5), zoom = on.ppv;
+      m.keys().onKeyDown(rootKey('+'));
+      expect(on.ppv).toBeGreaterThan(zoom);
+      expect(verseToX(on, W, kept + 0.5), rail + ' ' + kept).toBeCloseTo(x, 6);
+    }
+  });
+  it('nothing chosen, or out of sight, or a card with no one place: the middle of the view stays', () => {
+    for (const [range, detail, ppv] of /** @type {any[]} */ ([[null, null, 0.03], [[JOHN, JOHN], null, 1], [null, { kind: 'letter' }, 0.03]])) {
+      const { cam, press } = web(range, detail, ppv);
+      press('+');
+      expect(cam.x).toBeCloseTo(15551, 6);
+    }
+  });
+});
+
 /* s26.2 (idea sweep 2026-10-22): Ctrl+= / Ctrl+- / Ctrl+0 zoomed and reset the web, and Alt+Left
    panned it, so the browser's own page zoom and Back never ran. A key held with Ctrl, Cmd or Alt is
    the browser's; the plain keys are the web's as before. */
@@ -249,6 +295,20 @@ describe('the arrow at the top left is the phone\'s own Back', () => {
     hook.rerender({ ...p, detail: null, trailBack: vi.fn(() => false) });
     keys().goBack();
     expect(p.onBack).toHaveBeenCalledTimes(1);
+  });
+
+  /* Chrome on a phone spends the first Back on leaving full screen, and the web makes it a Back of its own: with the
+     menu or the tabs open over it the reader was out of the web, the tabs still up, or lost the card under them. */
+  it('closes what is over the web and not the web\'s own (the menu, the tabs), as the phone\'s Back and Escape do', () => {
+    const { p, keys } = mountKeys({ detail: { kind: 'verse' }, camRef: { current: { x: 100, ppv: 8, total: 31102, y: 0 } }, viewRef: { current: { W: 800, H: 600, DPR: 1 } } });
+    const dismiss = vi.fn();
+    modalRegistry.register({ id: 'tab-switcher', dismiss });
+    try {
+      keys().goBack();
+      keys().onKeyDown(rootKey('Escape'));
+      expect(dismiss.mock.calls).toEqual([['back'], ['escape']]);
+      expect([p.closeCards.mock.calls.length, p.trailBack.mock.calls.length, p.onBack.mock.calls.length], 'nothing under it').toEqual([0, 0, 0]);
+    } finally { modalRegistry.unregister('tab-switcher'); }
   });
 
   it('puts the go-to away first, and a line named under the pointer does not hold it', () => {

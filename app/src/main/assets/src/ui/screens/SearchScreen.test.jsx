@@ -7,6 +7,7 @@ import { render, screen, fireEvent, act, cleanup } from '@testing-library/react'
 import { SearchScreen, SEARCH_LIMIT, useImeHideBlur } from './SearchScreen.jsx';
 import { openRouteFresh } from '../../hooks/use-route-focus.js';
 import { setReadingHost } from '../../utils/reading-list.js';
+import { translateVerse } from '../../data/translations.js';
 import {
   answers, box, cards, click, engine, finds, letters, lines, order, pickOrder, props, sections, setUp, settle, status, tabs, tearDown, texts, typeIn, verses,
 } from './search-screen.fixture.jsx';
@@ -505,6 +506,14 @@ describe('All', () => {
     expect(document.querySelector('.srch-yours')).toBeNull();
   });
 
+  // "the great flood" is a passage's name since 12-27: the note that says so was found the day before
+  it('his own stand under the card of a passage opened by its name too', async () => {
+    window.NoteStore = { list: () => [{ groupId: 'n1', body: 'The great flood, and the ark', keys: ['bible:genesis:7:1'], updated: 80 }] };
+    finds({ parsed: { kind: 'named-passage', bookId: 'genesis', bookTitle: 'Genesis', chapter: 7, label: 'the great flood' }, results: verses(2) });
+    await typeIn(props(), 'the great flood');
+    expect(texts('.srch-yours .ui-row-title')).toEqual(['The great flood, and the ark']);
+  });
+
   /* PL-SEARCH 7; search walk item 3 (2026-12-02): the row is the last search's, and only for words the find pill counts. */
   it('opened from a letter that holds the words, a row finds them in it, on the first place', async () => {
     const at = { letterId: 'v1-0', bookId: null, chapterNum: null };
@@ -779,7 +788,7 @@ describe('a place typed', () => {
 
   it('a verse quotes itself in the reader’s edition, a range its first verses, a chapter its title, a book its length', async () => {
     window.resolveVerseText = (x) => (x.bookId === 'john' && x.chapter === 3 ? ({ 16: 'For God so loved the world', 17: 'For God did not send His Son', 18: 'He who believes' })[x.verse] || '' : '');
-    window.translateVerse = (b, c, v, t) => (t === 'kjv' ? 'KJV ' + v.text : v.text);
+    window.BIBLE_KJV = { john: { 3: [{ n: 16, text: 'KJV For God so loved the world' }] } };
     const had = globalThis.BOOKS;
     globalThis.BOOKS = { john: { id: 'john', chapters: [{ num: 1, title: 'The Word' }, { num: 2, title: '' }, { num: 3, title: 'You Must Be Born Again' }, { num: 14 }] } };
     const john = { kind: 'ref-bible', bookId: 'john', bookTitle: 'John', chapter: 3 };
@@ -801,7 +810,7 @@ describe('a place typed', () => {
         r.unmount();
       }
     } finally {
-      delete window.resolveVerseText; delete window.translateVerse;
+      delete window.resolveVerseText; delete window.BIBLE_KJV;
       if (had) globalThis.BOOKS = had; else delete globalThis.BOOKS;
     }
   });
@@ -809,7 +818,6 @@ describe('a place typed', () => {
   it('typed with its translation, it quotes that one and opens in it; one the app has not says so', async () => {
     const g = /** @type {any} */ (globalThis);
     window.resolveVerseText = () => 'And behold, I am coming quickly';
-    window.translateVerse = (b, c, v, t) => (t === 'kjv' ? 'And, behold, I come quickly' : v.text);
     g.TRANSLATION_OPTIONS = [{ id: 'nkjv', label: 'NKJV', desc: 'New King James Version' }, { id: 'kjv', label: 'KJV', desc: 'King James Version 1769' }];
     g.BIBLE_KJV = { revelation: { 22: [{ n: 12, text: 'And, behold, I come quickly' }] } };
     const shown = g.SrchCard, said = [];
@@ -827,7 +835,35 @@ describe('a place typed', () => {
         expect(p.onSelect.mock.calls[0][0].ref.edition, q).toBe(edition);
         r.unmount();
       }
-    } finally { delete window.resolveVerseText; delete window.translateVerse; delete g.TRANSLATION_OPTIONS; delete g.BIBLE_KJV; }
+    } finally { delete window.resolveVerseText; delete g.TRANSLATION_OPTIONS; delete g.BIBLE_KJV; }
+  });
+
+  it('a verse typed by the number his own Bible prints is found where the page has it: the WEB’s Romans 14:24', async () => {
+    const g = /** @type {any} */ (globalThis), had = g.BOOKS;
+    const verses = (...ns) => [{ verses: ns.map((n) => ({ n })) }];
+    g.BOOKS = { romans: { id: 'romans', title: 'Romans', chapters: [{ num: 14, sections: verses(22, 23) }, { num: 16, sections: verses(24, 25, 26, 27) }] } };
+    g.TRANSLATION_OPTIONS = [{ id: 'nkjv', label: 'NKJV' }, { id: 'web', label: 'WEB' }];
+    g.BIBLE_WEB = { romans: { 14: [23, 24, 25, 26].map((n) => ({ n, text: 'web ' + n })), 16: [{ n: 24, text: 'web 16:24' }] } };
+    window.resolveVerseText = (x) => (x.chapter === 14 && x.verse > 23 ? '' : 'nkjv ' + x.verse);
+    window.translateVerse = translateVerse;
+    try {
+      for (const [q, translation, card, said, verse] of [
+        ['romans 14:24', 'web', 'Romans 16:25 | web 24', [], { chapter: 16, verseStart: 25 }],
+        ['romans 14:24-26', 'web', 'Romans 16:25-27 | web 24 web 25 web 26', [], { chapter: 16, verseStart: 25, verseEnd: 27 }],
+        ['romans 14:24 web', 'nkjv', 'Romans 16:25 | web 24', [], { chapter: 16, verseStart: 25, edition: 'web' }],
+        ['romans 14:24', 'nkjv', 'Romans 14 | ', ['There is no Romans 14:24. Romans 14 has 23 verses.'], { chapter: 14 }],
+      ]) {
+        finds({ parsed: { kind: 'ref-bible', bookId: 'romans', bookTitle: 'Romans', chapter: 14, verseStart: 24, ...(/-26/.test(q) ? { verseEnd: 26 } : {}) } });
+        const p = props({ settings: { translation }, onSelect: vi.fn() }), r = await typeIn(p, q);
+        expect([direct(), lines()], q + ' in the ' + translation).toEqual([[card], said]);
+        click('.stub-direct');
+        expect(p.onSelect.mock.calls[0][0].ref).toMatchObject(verse);
+        r.unmount();
+      }
+    } finally {
+      delete window.resolveVerseText; delete window.translateVerse; delete g.TRANSLATION_OPTIONS; delete g.BIBLE_WEB;
+      if (had) g.BOOKS = had; else delete g.BOOKS;
+    }
   });
 
   /* Corbin 2026-12-24: "No cross contamination, except for searching in 'all'". */

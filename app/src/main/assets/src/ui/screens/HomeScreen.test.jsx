@@ -5,8 +5,10 @@
 
 import 'fake-indexeddb/auto';   // the plan tests save runs in ReadingPlanStore (IDB); a failed save's toast would leak
 import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
-import { render, cleanup, fireEvent, screen, act } from '@testing-library/react';
+import { render, renderHook, cleanup, fireEvent, screen, act } from '@testing-library/react';
 import { HomeScreen, continueEntry, continueLabel, continueWhere, readTileOrder, READ_TILES } from './HomeScreen.jsx';
+import { useReadProgress } from '../../hooks/useMarkAsRead.js';
+import { HistoryStore } from '../../stores/history-store.js';
 import { slotFor } from '../components/use-hold-to-move.js';
 import { NavButtons } from '../components/NavButtons.jsx';
 import { ThemeBtn } from '../components/ThemeBtn.jsx';
@@ -53,6 +55,24 @@ const doorNames = () => cards().map((t) => (t.querySelector('.ui-door-name, .hom
 const LETTER = { type: 'letter', letterId: 'chosen-by-god', letterTitle: 'Chosen by God', letterNum: 1, volumeScreen: 'vot-one-index', ts: 2 };
 
 describe('HomeScreen — the Read root', () => {
+  it('a tap on the mark copies the app\'s link and says so; a refused clipboard shows the link', async () => {
+    setupGlobals();
+    const writeText = vi.fn(() => Promise.resolve()), said = vi.fn();
+    vi.stubGlobal('navigator', Object.create(navigator, { clipboard: { value: { writeText } } }));
+    vi.stubGlobal('showToast', said);
+    try {
+      renderHome();
+      const mark = screen.getByRole('button', { name: 'Copy VOTReader link' });
+      await act(async () => { fireEvent.click(mark); });
+      expect(writeText).toHaveBeenCalledWith('https://votreader.github.io/app/');
+      expect(said).toHaveBeenCalledWith(expect.objectContaining({ text: 'VOTReader link copied' }));
+      writeText.mockImplementation(() => Promise.reject(new Error('no')));
+      await act(async () => { fireEvent.click(mark); });
+      expect(said).toHaveBeenCalledTimes(1);
+      expect([...document.querySelectorAll('textarea, input')].some((f) => f.value === 'https://votreader.github.io/app/')).toBe(true);
+    } finally { vi.unstubAllGlobals(); }
+  });
+
   it('is a root: its bar has the mark (the name is read), Search and the gear; no About and no Back', () => {
     setupGlobals();
     const onSettings = vi.fn(); const onSearch = vi.fn();
@@ -425,17 +445,78 @@ describe('HomeScreen — Continue reading, and the plan', () => {
     const card = document.querySelector('.home-now');
     expect(card.textContent).toContain('John 16');
     fireEvent.click(card);
-    expect(onContinue).toHaveBeenCalledWith({ type: 'chapter', bookId: 'john', bookTitle: 'John', chapterNum: 16 });
+    expect(onContinue).toHaveBeenCalledWith({ type: 'chapter', bookId: 'john', bookTitle: 'John', chapterNum: 16, next: true });
     // Inside a place it stays in it: after Revelation comes a letter, which is not the Bible's to offer.
     const bible = (e) => e.type === 'chapter';
     expect(continueEntry([{ ...john, bookId: 'revelation', bookTitle: 'Revelation', chapterNum: 22 }], bible)).toMatchObject({ bookId: 'revelation', chapterNum: 22 });
   });
 
-  it('before any reading it says where to begin, which opens the first letter', () => {
+  /* 2026-12-27: finish a letter, leave the app on it and open it again, or follow a note under its last line and come Back:
+     the visit that made said nothing of the end, and Continue offered the letter he had just read. */
+  it('a page he has just read is not offered again when he only comes back to it; begun again, or read long ago, it is', () => {
+    const visit = (chapterNum, more) => ({ type: 'chapter', bookId: 'john', bookTitle: 'John', chapterNum, ...more });
+    const read = visit(15, { done: true }), back = visit(15), note = visit(1);
+    const goesOnWith = (...visits) => continueEntry(visits).chapterNum;
+    expect(goesOnWith(back, read), 'the app opened again on it').toBe(16);
+    expect(goesOnWith(back, note, read), 'Back from a note').toBe(16);
+    expect(goesOnWith(back, note, note, note, note, note, note, back, note, note, note, read), 'and from one after another').toBe(16);
+    expect(goesOnWith(back, note, note, note, note, note, note, note, note, read), 'read some time ago, opened now').toBe(15);
+    expect(goesOnWith(back, visit(16, { done: true }), read), 'the page after it is just read too').toBe(17);
+    globalThis.READ_VERSION_ID = 'v1';
+    globalThis.ReadingStatsStore = { getProgress: (k) => (k === 'v1:john:15' ? { b: 10, c: [0, 1], t: 1 } : null), measuredWpm: () => null };
+    expect(goesOnWith(back, read), 'part way through it once more').toBe(15);
+    expect(goesOnWith(read), 'what the tracker holds of it from before').toBe(16);
+  });
+
+  it('a page a link opened is over once it is read, however long he stayed on it: the page he left for it', () => {
+    const visit = (bookId, chapterNum, more) => ({ type: 'chapter', bookId, bookTitle: bookId, chapterNum, ...more });
+    const john = visit('john', 3), look = visit('mark', 1, { aside: true }), stayed = visit('mark', 1, { aside: false });
+    const goesOnWith = (...visits) => { const e = continueEntry(visits); return e.bookId + ' ' + e.chapterNum; };
+    expect(goesOnWith(stayed, look, john), 'not read to its end').toBe('mark 1');
+    expect(goesOnWith({ ...stayed, done: true }, look, john)).toBe('john 3');
+    expect(goesOnWith(stayed, { ...look, done: true }, john), 'marked as read first, stayed on after').toBe('john 3');
+    expect(goesOnWith(look, { ...stayed, done: true }, look, john), 'the app opened again on it').toBe('john 3');
+    expect(goesOnWith(visit('mark', 2), { ...stayed, done: true }, look, john), 'a page turned from there').toBe('mark 2');
+    expect(goesOnWith(visit('mark', 1, { done: true }), john), 'opened by himself').toBe('mark 2');
+    const luke = visit('luke', 1, { aside: false, done: true });
+    expect(goesOnWith(luke, { ...luke, aside: true }, stayed, look, john), 'a link in the page a link opened').toBe('mark 1');
+    expect(goesOnWith({ ...stayed, done: true }, luke, { ...luke, aside: true }, stayed, look, john), 'and that one read as well').toBe('john 3');
+    expect(goesOnWith({ ...stayed, done: true }, look), 'the page he left is not in the History').toBe('mark 2');
+    const again = visit('mark', 1, { done: true });
+    expect(goesOnWith(again, stayed, look, john), 'opened again by Continue, and read there').toBe('john 3');
+    expect(goesOnWith(again, luke, { ...luke, aside: true }, stayed, look, john), 'with a look from it between').toBe('john 3');
+    expect(goesOnWith(again, visit('acts', 1), stayed, look, john), 'picked by himself after another page').toBe('mark 2');
+    expect(goesOnWith(again, look, john), 'picked by himself after a look').toBe('mark 2');
+  });
+
+  /* 2026-12-27: Undo took the mark away alone, and Continue still went on to the page after the one he had not read. */
+  it('Undo on a page marked as read puts Continue back on it, also where the mark was made on an earlier visit', () => {
+    HistoryStore._resetForTests({ forceLoaded: true });
+    const open = () => HistoryStore.add({ type: 'chapter', bookId: 'jonah', bookTitle: 'Jonah', chapterNum: 1 });
+    const { result } = renderHook(() => useReadProgress({ savedReadItems: {}, markAsReadEnabled: true }));
+    const goesOnWith = () => continueEntry(HistoryStore.list()).chapterNum;
+    for (const again of [() => {}, open]) {
+      open();
+      act(() => result.current.markRead('jonah', 1));
+      again();   // the app closed on it and opened again
+      expect(goesOnWith()).toBe(2);
+      act(() => result.current.unmarkRead('jonah', 1));
+      expect(goesOnWith()).toBe(1);
+    }
+  });
+
+  it('a study part just read goes on with the next one too, and stays while he is part way through it once more', () => {
+    const part = (more) => ({ type: 'study-chapter', studyId: 'purity', studySlug: 'purity', studyTitle: 'Purity', studyChapterId: 'purity-ch1', ...more });
+    expect(continueEntry([part(), part({ done: true })]).studyChapterId).toBe('purity-ch2');
+    globalThis.ReadingStatsStore = { getProgress: (k) => (k === 'v1:bible-study-purity:purity-ch1' ? { b: 10, c: [0, 1], t: 1 } : null), measuredWpm: () => null };
+    expect(continueEntry([part(), part({ done: true })]).studyChapterId).toBe('purity-ch1');
+  });
+
+  it('before any reading it says where the Volumes begin, and opens it', () => {
     setupGlobals();
     const onStartHere = vi.fn();
     const { container } = renderHome({ history: [], onContinue: vi.fn(), onStartHere });
-    expect(container.querySelector('.home-now').textContent).toBe('Start hereChosen by GodVolume One · Letter 1');
+    expect(container.querySelector('.home-now').textContent).toBe('Start hereA Word of WarningVolume One · Preface');
     fireEvent.click(container.querySelector('.home-now'));
     expect(onStartHere).toHaveBeenCalledTimes(1);
   });
@@ -470,7 +551,7 @@ describe('HomeScreen — Continue reading, and the plan', () => {
     expect(cards().filter((c) => c.querySelector('.home-half')).length, 'one card to carry').toBe(1);
     expect(container.querySelector('.home-now').compareDocumentPosition(plan) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     fireEvent.click(plan);
-    expect(openPlans).toHaveBeenCalledWith([{ v: 'home' }, { v: 'plan', id: 'r1' }]);
+    expect(openPlans).toHaveBeenCalledWith([{ v: 'plan', id: 'r1' }]);
     expect(window.__loadVotCorpus).not.toHaveBeenCalled();
   });
 
@@ -482,7 +563,7 @@ describe('HomeScreen — Continue reading, and the plan', () => {
     expect(container.querySelector('.home-now')).toBeNull();
     expect(container.textContent).not.toContain('Start here');
     fireEvent.click(container.querySelector('.home-plan'));
-    expect(openPlans).toHaveBeenCalledWith([{ v: 'home' }, { v: 'plan', id: 'r1' }]);
+    expect(openPlans).toHaveBeenCalledWith([{ v: 'plan', id: 'r1' }]);
   });
 
   it('a Bible chapter continues as book and chapter', () => {

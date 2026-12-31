@@ -2,7 +2,8 @@
    SrchCard — Cluster D (esbuild bundle-d.js)
    ═══════════════════════════════════════════════════════════════════════ */
 
-import { editionBookId, translationLabel, wordsOf, translateVerse, loadTranslation, holdTranslation, isTranslationLoaded } from '../../data/translations.js';
+import { editionBookId, translationLabel, wordsOf, translateVerse } from '../../data/translations.js';
+import { useHeldEdition } from '../../hooks/use-held-edition.js';
 import { kjvVisitEdition } from '../../utils/kjv-visit.js';
 import { chapterName, psalmName } from '../../utils/chapter-name.js';
 import { chapterHeading } from '../../utils/chapter-heading.js';
@@ -179,15 +180,7 @@ function whyText(doc) {
 function useKjvWording(entry) {
   const doc = entry && entry.doc;
   const edition = doc && doc.kind === 'verse' && entry.kjvWording && doc.bookId !== 'matthew' ? kjvVisitEdition(doc.translation) : null;
-  const [, setTick] = React.useState(0);
-  React.useEffect(() => {
-    if (!edition) return undefined;
-    let live = true;
-    const letGo = holdTranslation(edition);
-    if (!isTranslationLoaded(edition)) loadTranslation(edition).then(() => { if (live) setTick((t) => t + 1); });
-    return () => { live = false; letGo(); };
-  }, [edition]);
-  if (!edition || !isTranslationLoaded(edition)) return null;
+  if (!useHeldEdition(edition) || !edition) return null;
   const text = translateVerse(doc.bookId, doc.chapterNum, { n: doc.verseNum, text: doc.text }, edition);
   return text && text !== doc.text ? { edition, text } : null;
 }
@@ -344,7 +337,7 @@ export function SrchCard({ entry, terms, onSelect, isDirect, memo = '', where = 
   const { named, headline, locLine } = cardHeads(doc);
   const story = doc.kind === 'passage';   // a Bible story found whole (search/passages.js): it quotes its opening, where it opens
   const isVerse = doc.kind === 'verse' || story;
-  const edition = kjv ? translationLabel(kjv.edition) : doc.translation && doc.translation !== 'nkjv' ? wordsOf(translationLabel(doc.translation), doc.bookId, doc.chapterNum, doc.verseNum, doc.verseNum, doc.translation) : '';
+  const edition = kjv ? translationLabel(kjv.edition) : isVerse && doc.bookId === 'matthew' ? 'Study Bible' : doc.translation && doc.translation !== 'nkjv' ? wordsOf(translationLabel(doc.translation), doc.bookId, doc.chapterNum, doc.verseNum, doc.quotedTo || doc.verseNum, doc.translation) : '';
   const metaLine = [edition, isVerse && doc.heading ? cutAtWord(chapterHeading(doc.bookId, doc.chapterNum, doc.heading), 40) : '', locLine, entry.dated || '', entry.known || ''].filter(Boolean).join(' · ');
   const own = cardBody(doc);
   const titled = own.titled;

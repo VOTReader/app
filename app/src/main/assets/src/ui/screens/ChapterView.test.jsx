@@ -125,6 +125,22 @@ describe('ChapterView — the Surprise anchor marks a verse', () => {
     expect(scrollIntoView).toHaveBeenCalledWith({ behavior: 'smooth', block: 'center' });
   });
 
+  it('goes to the note a mark opened from Yours is on, where the note stands on the page', () => {
+    vi.useFakeTimers();
+    const asked = window.navHandoff;
+    window.navHandoff = { peek: (k) => (k === 'pendingScrollHlKey' ? 'study:matthew-2:2-s0' : null), clear() {} };
+    globalThis.StudyPanels = () => <p data-hl-key="study:matthew-2:panel-s0" data-hl-also="study:matthew-2:2-s0" />;
+    try {
+      renderCh({ showStudy: true, surpriseAnchor: { type: 'verse', verses: [2] } });
+      act(() => { vi.advanceTimersByTime(400); });
+      expect(Element.prototype.scrollIntoView).not.toHaveBeenCalled();   // use-dom-annotation-sync goes to the words
+      cleanup();
+      renderCh({ showStudy: false, surpriseAnchor: { type: 'verse', verses: [2] } });   // study notes off: its verse
+      act(() => { vi.advanceTimersByTime(400); });
+      expect(Element.prototype.scrollIntoView).toHaveBeenCalled();
+    } finally { window.navHandoff = asked; }
+  });
+
   it('ignores an anchor of another kind', () => {
     renderCh({ surpriseAnchor: { type: 'letter', letterId: 'x' } });
     expect(document.querySelector('[data-led-to]')).toBeNull();
@@ -198,6 +214,23 @@ describe('ChapterView: at the end, a verse with notes opens them in place', () =
     cleanup();
     const other = noted(); Object.assign(other.chapters[0], other.chapters[1], { num: 1 });
     expect(renderCh({ showStudy: true }, 1, other).container.querySelector('[data-testid="notes"]')).toBeNull();
+  });
+
+  it('a note that search found is open under its verse and is the place, and its mark closes it', () => {
+    vi.useFakeTimers();
+    const found = { type: 'verse', verses: [4], note: 'A letter' };
+    const { container } = renderCh({ showStudy: true, surpriseAnchor: found }, 2, noted());
+    const notes = container.querySelector('#v-4').nextElementSibling;
+    expect(notes.textContent).toBe('A letter');
+    act(() => { vi.advanceTimersByTime(200); });
+    expect(Element.prototype.scrollIntoView.mock.instances).toEqual([notes]);
+    expect([...container.querySelectorAll('[data-led-to]')]).toEqual([notes]);
+    fireEvent.click(marks(container)[2]);
+    expect(container.querySelector('[data-testid="notes"]')).toBeNull();
+    cleanup();
+    expect(renderCh({ showStudy: true, surpriseAnchor: { ...found, landed: true } }, 2, noted()).container.querySelector('[data-testid="notes"]')).toBeNull();
+    cleanup();
+    expect(renderCh({ showStudy: true, surpriseAnchor: { type: 'verse', verses: [4] } }, 2, noted()).container.querySelector('[data-testid="notes"]')).toBeNull();
   });
 
   it('with the notes off the verses carry no mark', () => {
@@ -312,5 +345,29 @@ describe('ChapterView: a cited scripture opens on the note card', () => {
       cite();
       expect([...document.querySelectorAll('.note-act')].map((b) => b.textContent)).not.toContain('Read chapter');
     } finally { delete globalThis.splitCompoundRef; delete globalThis.findBook; }
+  });
+});
+
+/* ── the reader's marks on notes drawn after the page was ──────────── */
+
+describe('ChapterView: notes drawn after the page ask for the reader\'s marks', () => {
+  it('when the notes change places, come back, or open at a verse, and not before', () => {
+    sessionStorage.clear();
+    let asked = 0;
+    const count = () => { asked++; };
+    window.addEventListener('vot-hl-dom', count);
+    const bk = book(), props = { theme: 'dark', markAsReadEnabled: false, onIndex: () => {} };
+    bk.chapters[1] = { ...bk.chapters[1], scriptures: [{ ref: '2:1', cite: 'Isaiah 1:1' }] };
+    const page = (over) => <ChapterView book={bk} chapter={bk.chapters[1]} mode="pdf" showStudy {...props} {...over} />;
+    try {
+      const r = render(page());
+      expect(asked).toBe(0);   // the page's own pass paints what it opened with
+      r.rerender(page({ mode: 'inline' })); expect(asked).toBe(1);
+      r.rerender(page()); expect(asked).toBe(2);
+      r.rerender(page({ showStudy: false })); expect(asked).toBe(3);
+      r.rerender(page()); expect(asked).toBe(4);
+      fireEvent.click(document.querySelector('#v-1 .verse-notes-mark')); expect(asked).toBe(5);
+      r.rerender(page()); expect(asked).toBe(5);
+    } finally { window.removeEventListener('vot-hl-dom', count); }
   });
 });

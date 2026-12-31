@@ -1,4 +1,3 @@
-/** @jsx h */
 /* ═══════════════════════════════════════════════════════════════════════
    screen-routes — Cluster D (esbuild bundle-d.js)
    ═══════════════════════════════════════════════════════════════════════
@@ -41,7 +40,6 @@
    in the top nav (app.jsx → ReadingChromeProvider dotEnabled). Extracted
    as a pure helper so the decoupling is pinned by test
    (ChapterIndex.test.jsx). */
-import { h } from './jsx-h.js';
 import { BarAction } from './components/RootNav.jsx';
 import { VOLUME_YEARS } from '../utils/volume-facts.js';
 import { whenKnown, whenStudies, studyPlace } from '../utils/note-links.js';
@@ -49,12 +47,14 @@ import { bookTitle } from '../data/plan-catalog.js';
 import { setPlanHost, notePlanPage, planGoesOnWith, planStore } from '../utils/plan-mode.js';
 import { openPlanNav, planNavNow, planNavOpens } from '../utils/plan-nav.js';
 import { planOfLink } from '../utils/plan-link.js';
-import { readingHost, readingOf } from '../utils/reading-list.js';
+import { setOfKind } from '../utils/plan-set.js';
+import { inListNow, tabNow, readingOf } from '../utils/reading-list.js';
 import { removeHistoryRow } from '../utils/history-undo.js';
+import { openHistoryEntry } from '../utils/open-history-entry.js';
 import { AudioPlayer } from '../utils/audio-player.js';
 import { setWifiOnly } from '../utils/download-gate.js';
 import { setAutoDownloads } from '../utils/auto-download.js';
-import { MATTHEW_STUDY } from '../utils/reading-order.js';
+import { MATTHEW_STUDY, placeOfKey, studyTitles } from '../utils/reading-order.js';
 import { STUDY_BIBLE_VOL, bibleAudioEdition, bibleAudioOffered, recordedBookId, resolveBibleAudio } from '../utils/audio-track.js';
 import { textKeyOf } from './components/AudioShelf.jsx';
 import { SONGS_SCREEN, decodeSongsRoute, encodeSongsRoute, pushSongsFrame, popSongsFrame, replaceSongsTop } from '../utils/songs-route.js';
@@ -76,13 +76,17 @@ import { setWriteDoor } from '../utils/write-door.js';
 import { studiesInOrder } from './screens/StudiesHome.jsx';
 import { searchBackActive, isSearchLook, RESULTS_LABEL } from '../utils/search-visit.js';
 import { PANEL_MODES } from './scripture-web/use-web-selection.js';
+import { onTheWeb } from '../utils/scripture-web/verse-cites.js';
+import { showToast } from '../utils/toast.js';
 import { pageEnds } from './pager/page-ends.js';
 import { openYourData } from '../utils/your-data-link.js';
-import { keepView } from '../utils/tab-view.js';
+import { keepView, tabOnScreen } from '../utils/tab-view.js';
 import { continueEntry, continueLabel } from './screens/HomeScreen.jsx';
 import { readKind, countedReads } from '../utils/read-kind.js';
 import { deviceCopy } from '../utils/device-word.js';
 import { chapterName } from '../utils/chapter-name.js';
+import { pageIn, pagesIn } from '../utils/collection-pages.js';
+import { FIRST_LETTER } from '../utils/first-letter.js';
 
 /** Where the reader is in this book or study, whatever they have read since (as a volume's contents, 586528dcf). */
 export function chapterIndexCurrentChapter(readKey, lastReadChapters) {
@@ -100,6 +104,7 @@ export function chapterIndexCurrentChapter(readKey, lastReadChapters) {
  * @typedef {Object} ScreenRouteDeps
  * @property {import('../hooks/use-tabs.js').Tab['screen']} screen
  * @property {import('../hooks/use-tabs.js').TabSetter<'screen'>} setScreen
+ * @property {string} tabId the id of the app's tab on screen (hooks/use-tabs.js)
  * @property {import('../hooks/use-tabs.js').Tab['bookId']} bookId
  * @property {import('../hooks/use-tabs.js').TabSetter<'bookId'>} setBookId
  * @property {import('../hooks/use-tabs.js').Tab['chapterNum']} chapterNum
@@ -110,7 +115,6 @@ export function chapterIndexCurrentChapter(readKey, lastReadChapters) {
  * @property {import('../hooks/use-tabs.js').TabSetter<'studyId'>} [setStudyId]
  * @property {import('../hooks/use-tabs.js').Tab['studyChapterId']} studyChapterId
  * @property {import('../hooks/use-tabs.js').TabSetter<'studyChapterId'>} setStudyChapterId
- * @property {import('../hooks/use-tabs.js').Tab['fromStudies']} fromStudies
  * @property {import('../hooks/use-tabs.js').TabSetter<'fromStudies'>} setFromStudies
  * @property {import('../hooks/use-tabs.js').Tab['fromSearch']} fromSearch
  * @property {import('../hooks/use-tabs.js').TabSetter<'fromSearch'>} setFromSearch
@@ -216,6 +220,7 @@ export function chapterIndexCurrentChapter(readKey, lastReadChapters) {
  * @property {{ current: any; }} prophecyCardStatesRef
  * @property {() => void} saveProphecyCardStates
  * @property {{ current: { chapterNum: number; }; }} fromMatthewChRef
+ * @property {import('../hooks/use-tabs.js').TabSetter<'fromMatthewCh'>} setFromMatthewCh
  * @property {import('../hooks/use-tabs.js').TabSetter<'fromWtlb'>} setFromWtlb
  * @property {import('../hooks/use-tabs.js').Tab['fromWtlb']} fromWtlb
  * @property {import('../hooks/use-tabs.js').Tab['fromSurprise']} fromSurprise
@@ -274,11 +279,11 @@ export const ENTRY_VIEW_ROUTES = Object.freeze([
     @returns {Record<string, () => any>} screen id → its route (twenty-seven of them from the lists above) */
 export function buildScreenRoutes({
   // ── State + setters (tab-field-backed) ──
-  screen, setScreen,
+  screen, setScreen, tabId,
   bookId, setBookId, chapterNum, setChapterNum,
   letterId, setLetterId,
   studyId, studyChapterId, setStudyChapterId,
-  fromStudies, setFromStudies,
+  setFromStudies,
   fromSearch, setFromSearch, setFromSurprise,
   mode, setMode, showStudy, setShowStudy,
   genreId, setGenreId, surpriseAnchor, setSurpriseAnchor,
@@ -324,7 +329,7 @@ export function buildScreenRoutes({
   // ── Reading position ──
   prophecyCardStatesRef, saveProphecyCardStates,
   // ── The Matthew chapter whose card opened this letter ──
-  fromMatthewChRef,
+  fromMatthewChRef, setFromMatthewCh,
   // ── App-state needed by built-in helpers (sharedViewProps / _navToChapter) ──
   setFromWtlb,
   // ── Back to results from a search hit (search200 UX B1) ──
@@ -376,19 +381,17 @@ export function buildScreenRoutes({
   /** A chapter chosen from the one he is in (its title, ChapterPicker): "Back to John 3" stands over it. */
   const _pickChapter = (/** @type {string} */ bookId, /** @type {number} */ chapter, /** @type {string} */ from) => _listOpen({ type: 'bible', bookId, chapter }, { sourceLetterTitle: from, picked: true });
   const _planCol = (bid) => COLLECTIONS.find((c) => c.readKey === bid) || null;
-  /** Volume One, Letter 1 from an empty Home, Progress or History ("Start here"; n117, n131/n352): Back returns there. */
+  /** Where the Volumes begin, from an empty Home, Progress or History ("Start here"; n117, n131/n352): Back returns there. */
   const _openFirstLetter = (/** @type {string} */ from) => {
-    const first = TourController.firstLetter();
     setGenreId(null);
-    setActiveReadKey('vol:' + first.volKey, () => setLastReadForVol(first.volKey, first.id));
-    _listOpen({ screen: first.screen, letterId: first.id }, { sourceLetterTitle: from, silent: true });
+    setActiveReadKey('vol:' + FIRST_LETTER.volKey, () => setLastReadForVol(FIRST_LETTER.volKey, FIRST_LETTER.id));
+    _listOpen({ screen: FIRST_LETTER.screen, letterId: FIRST_LETTER.id }, { sourceLetterTitle: from, silent: true });
   };
   // The Listen tab's "Start here": the letter Home begins with, read aloud, then the rest of its volume.
   const _playFirstLetter = async () => {
-    const first = TourController.firstLetter();
     await window.__loadVotCorpus?.();
-    const col = COL_BY_KEY.get(first.volKey);
-    AudioPlayer.playCollection({ volKey: first.volKey, items: colLetterArr(col), collectionLabel: col.label, startId: first.id });
+    const col = COL_BY_KEY.get(FIRST_LETTER.volKey);
+    AudioPlayer.playCollection({ volKey: FIRST_LETTER.volKey, items: pagesIn(col), collectionLabel: col.label, startId: FIRST_LETTER.id });
   };
   // What the places' own Continue reads (PlaceContinue): nothing with History switched off.
   const _placeHistory = settings.historyEnabled !== false ? readHistory : null;
@@ -415,15 +418,14 @@ export function buildScreenRoutes({
   // Back from a plan's page: Home when Home opened it; from inside a reading of it, where its page led before; else Library.
   const _openPlansAt = (/** @type {any[]} */ views, /** @type {any} */ draft = null) => {
     openPlanNav(views, draft);
-    const host = readingHost(), inList = !!host && readingOf(host.tab()).inList;
-    if (!(inList && navOrigin)) setNavOrigin({ screen: screen === 'home' ? 'home' : 'library', returnOrigin: null });
+    if (!(readingOf(tabNow()).inList && navOrigin)) setNavOrigin({ screen: screen === 'home' ? 'home' : 'library', returnOrigin: null });
     setScreen('reading-plans');
   };
   const _leaveList = () => { if (!backActive) return false; tapThroughBack(); return true; };
   if (!bgDraw) {
-    const host = readingHost(), at = host ? readingOf(host.tab()) : null, inPlan = !!at && at.inList && at.list.id.startsWith('plan:');
+    const at = readingOf(tabNow()), inPlan = at.inList && at.list.id.startsWith('plan:');
     setPlanHost({
-      markRead, unmarkRead, isRead, openPlans: _openPlansAt, leave: _leaveList, search: searchDoor,
+      gardenTier: settings.gardenTier, markRead, unmarkRead, isRead, openPlans: _openPlansAt, leave: _leaveList, search: searchDoor,
       listen: (refs, label, runId) => {
         const items = planPortion(refs);
         return items.length > 0 && AudioPlayer.playPortion({ items, label, run: runId }) !== false;
@@ -437,10 +439,12 @@ export function buildScreenRoutes({
   function planPortion(list) {
     const items = [];
     for (const ref of list) {
-      const col = _planCol(ref.bid);
-      if (col) {
-        const pref = colPreface(col);
-        const item = [...(pref ? [pref] : []), ...colLetterArr(col)].find((e) => e && e.id === ref.cid);
+      const col = _planCol(ref.bid), page = placeOfKey(ref.bid + ':' + ref.cid);
+      if (page && page.kind === 'study' && page.studyId !== MATTHEW_STUDY) {
+        const { title, study } = studyTitles(page);
+        items.push({ volKey: 'study', item: { id: ref.cid, title }, collectionLabel: study });
+      } else if (col) {
+        const item = pageIn(col, ref.cid);
         if (item) items.push({ volKey: col.volKey, item, collectionLabel: col.label });
       } else {
         const audio = bibleAudioFor(ref.bid);
@@ -491,7 +495,9 @@ export function buildScreenRoutes({
   // instead of the index. (Search lands on none of these screens, so no search chain is cut.)
   // It is not a search hit either, so it drops the tab's find anchor too: an older search's
   // anchor naming the same letter raised its stale find pill there (search200 audit, U08.2).
-  const _startNewTrail = () => { setFromSearch(false); setFromSurprise?.(false); setSurpriseAnchor(null); };
+  // The way back to a study or to the Matthew chapter whose card opened a letter ends here too: hardware Back reads
+  // both before the index (use-android-back.js), so it left the volume for Matthew, or for a study never opened.
+  const _startNewTrail = () => { setFromSearch(false); setFromSurprise?.(false); setFromStudies?.(false); setFromMatthewCh?.(null); setSurpriseAnchor(null); };
   // A chapter picked from a Bible or Matthew index has left any Surprise (a Surprise never
   // lands on an index), but keeps fromSearch: a book-level search result lands on those
   // indexes, and Back from its chapter still returns to the search.
@@ -522,9 +528,7 @@ export function buildScreenRoutes({
     // AUDIO_MANIFEST) lands — the index re-renders with them once it does.
     if (AudioPlayer.collectionHasAudio(volKey)) {
       props.onPlayAll = () => {
-        const pref = colPreface(col);
-        const arr = colLetterArr(col);
-        AudioPlayer.playCollection({ volKey, items: pref ? [pref, ...arr] : arr, collectionLabel: col.label });
+        AudioPlayer.playCollection({ volKey, items: pagesIn(col), collectionLabel: col.label });
       };
     }
     return props;
@@ -554,7 +558,6 @@ export function buildScreenRoutes({
   const _searchBack = searchBackActive({
     screen, fromSearch, fromSurprise, fromWtlb,
     fromMatthewCh: fromMatthewChRef ? fromMatthewChRef.current : null,
-    stackLength: fromLetterRef && Array.isArray(fromLetterRef.current) ? fromLetterRef.current.length : 0,
     backActive, fromSearchIndex: _fromSearchIndex,
   });
   const _backToResults = () => { setFromSearch(false); setSurpriseAnchor(null); setScreen('search'); };
@@ -762,6 +765,8 @@ export function buildScreenRoutes({
     setNavOrigin({ ...origin, returnOrigin: navOrigin || null });
     setScreen(SONGS_SCREEN);
   };
+  /** The Garden's pictures over the page `origin`, where their Back returns (app.jsx goGardenBack). */
+  const _toGarden = (/** @type {any} */ origin) => { setNavOrigin({ ...origin, garden: true, returnOrigin: navOrigin || null }); handleVolumeSelect('garden'); };
   /** A page of the app named in Search (screens/search-places.js) opens, and its Back returns to the results: a list of
    *  letters by the way-back stack, any other by the origin. The Bible's, the Volumes' and Listen's own pages go Back to
    *  Read, as ever. */
@@ -769,7 +774,7 @@ export function buildScreenRoutes({
     const origin = { screen: 'search', label: 'Search', returnOrigin: navOrigin || null };
     if (to === SONGS_SCREEN) { _openSongs([{ k: 'hub', q: '' }], { screen: 'search' }); return; }
     if (to === 'matthew-idx') { handleSearchSelect({ __direct: true, ref: { kind: 'ref-book', bookId: 'matthew', study: true } }); return; }
-    if (to === 'garden') { setNavOrigin({ ...origin, garden: true }); handleVolumeSelect('garden'); return; }
+    if (to === 'garden') { _toGarden(origin); return; }
     if (to === 'answers-home') openAnswersLandingFromSearch('');
     else if (to === 'studies-home' || COLLECTIONS.some((c) => c.indexScreen === to)) pushFromLetter({ sourceScreen: 'search', sourceLetterTitle: 'Search', destSnapshot: { screen: to } });
     else if (to !== 'scriptures-home' && to !== 'volumes-home' && to !== 'audio-library') setNavOrigin(origin);
@@ -811,17 +816,18 @@ export function buildScreenRoutes({
   // what the link takes the place of comes back with it: his own page of the Garden, the plan he was putting together.
   if (!bgDraw) window.__openGarden = (/** @type {string} */ page) => {
     if (!(+page >= 1 && +page <= GARDEN_TOTAL)) return false;
-    setNavOrigin(_hereOrigin({ garden: true, gardenPage: (screen !== 'garden-view' && GardenPosStore.get()) || gardenPage }));
+    // (0: he has none yet, and keeps where the link leads him.)
+    setNavOrigin(_hereOrigin({ garden: true, gardenPage: screen === 'garden-view' ? gardenPage : GardenPosStore.get() }));
     if (+page === 1) GardenPosStore.set(1);   // or it goes on to the page he left
-    setGardenPage(+page);
     handleVolumeSelect('garden');
+    setGardenPage(+page);
     return true;
   };
   if (!bgDraw) window.__openPlan = (/** @type {string} */ value) => {
-    const draft = planOfLink(value);
-    if (!draft) return false;
+    const of = planOfLink(value), set = of && setOfKind(of.kind, of.pace, new Date());
+    if (!set) return false;
     const plansAt = planNavNow();
-    _openPlansAt([{ v: 'home' }, { v: 'start' }], draft);
+    _openPlansAt([{ v: 'change', id: 'new' }], { id: 'new', set, was: JSON.stringify(set), picks: [] });   // that plan, ready to start; Back is where he was
     setNavOrigin(_hereOrigin({ plansAt }));
     return true;
   };
@@ -863,7 +869,13 @@ export function buildScreenRoutes({
     // a letter is a door only once the web's panel has letter mode (PANEL_MODES): before that the
     // web would open at its old place and name nothing of the letter, so the toolbar hides it
     if (to.letterKey && !PANEL_MODES.letter) return false;
-    if (opts && opts.check) return true;
+    // nor is one the web has nothing of; one shown before that was known (onTheWeb) says so when it is tapped
+    const there = !to.letterKey || onTheWeb(to.letterKey);
+    if (opts && opts.check) return there;
+    if (!there) {
+      showToast({ id: 'vot-toast-web', className: 'vot-toast', text: 'Nothing from this page is on the Scripture Web.' });
+      return false;
+    }
     window.navHandoff.set('webStart', to);
     setNavOrigin(_hereOrigin());
     setScreen('scripture-web');
@@ -1035,68 +1047,10 @@ export function buildScreenRoutes({
     nav: _navTo(goScripturesHome, 'The Bible'),
   });
 
-  /* s17.8: a History letter row opens its own letter. An old row has no
-     volumeScreen: it opens the collection whose letters hold its letterId
-     (loading the letters first when they have not landed), not Volume Two. A
-     letter no collection holds goes to its volume number's letter route, which
-     holds no such id either, so that route shows the dead-letter view. */
-  /** The way back from a History row, or from a Continue on Home, Volumes, the Bible, Studies or Yours: that page, by its own name. */
-  const _fromHere = { sourceLetterTitle: navOriginLabel({ screen }), silent: true };
-  const _openHistoryLetter = (/** @type {any} */ entry, afterLoad = false) => {
-    let col = entry.volumeScreen ? COL_BY_INDEX_SC.get(entry.volumeScreen) : null;
-    if (!col && entry.letterId) {
-      const vc = window.__votCorpus;
-      if (!afterLoad && vc && !vc.loaded && window.__loadVotCorpus) {
-        const again = () => _openHistoryLetter(entry, true);
-        Promise.resolve(window.__loadVotCorpus()).then(again, again);
-        return;
-      }
-      for (const c of COL_BY_KEY.values()) {
-        if (c && c.letterScreen && colLetterArr(c).some((/** @type {any} */ x) => x && x.id === entry.letterId)) { col = c; break; }
-      }
-    }
-    if (!col) col = entry.volume === 1 ? COL_BY_KEY.get('one') : COL_BY_KEY.get('two');
-    const hc = col;
-    setGenreId(null);
-    setActiveReadKey('vol:' + hc.volKey, () => setLastReadForVol(hc.volKey, entry.letterId));
-    _listOpen({ screen: hc.letterScreen, letterId: entry.letterId }, _fromHere);
-  };
-
-  /** A History row, or Home's Continue (n131/n352: the newest row, one tap): open it with History's own wiring. */
-  const _openHistoryEntry = (/** @type {any} */ entry) => {
-    // Wave 0 (P1-12): History was the only content entry point that set
-    // nav state directly with NO origin capture, so Back from the entry
-    // never returned to History. Route through navigateToLink — the same
-    // fromLetter-stack origin capture the Library index screens use —
-    // with the page's own name for the arrow; Back (step 3 / 3b in
-    // use-android-back) then unwinds to the history screen. The
-    // setActiveReadKey dwell-gate / last-read bookkeeping stays here:
-    // navigateToLink deliberately doesn't do it.
-    // Wave 0 (sticky genreId): entering content from History is a
-    // non-genre entry — clear genreId so a later index-level Back
-    // can't misroute into a genre visited in an earlier session leg.
-    // `silent: true` — History is the ONE pill-less link surface (agent
-    // design: you already know where you came from). The back-stack
-    // entry is still pushed, so Back from the destination returns to
-    // History; only the visible pill is suppressed.
-    if (entry.type === 'study-chapter') {
-      const study = getStudyById(entry.studyId);
-      // Do not make a saved History row depend on the lazy study corpus
-      // already being resident. navigateToLink can set the destination
-      // state immediately; App's bible-study-chapter route then owns the
-      // idempotent corpus kick + loading surface.
-      const slug = (study && study.slug) || entry.studySlug || entry.studyId;
-      setGenreId(null);
-      setActiveReadKey(studyReadKey(slug), () => setLastReadChapters((prev) => ({ ...prev, [studyReadKey(slug)]: entry.studyChapterId })));
-      _listOpen({ type: 'study-letter', studyId: entry.studyId, studyChapterId: entry.studyChapterId }, _fromHere);
-    } else if (entry.type === 'letter') {
-      _openHistoryLetter(entry);
-    } else {
-      setGenreId(null);
-      setActiveReadKey(entry.bookId, () => setLastReadChapters((prev) => ({ ...prev, [entry.bookId]: entry.chapterNum })));
-      _listOpen({ type: 'bible', bookId: entry.bookId, chapter: entry.chapterNum }, _fromHere);
-    }
-  };
+  /** A History row, or a Continue on Home, Volumes, the Bible, Studies or Yours: its page, with the way back to this one. */
+  const _openHistoryEntry = (/** @type {any} */ entry) => openHistoryEntry({
+    screen, navigateToLink, setSurpriseAnchor, setGenreId, setActiveReadKey, setLastReadForVol, setLastReadChapters, getStudyById, studyReadKey,
+  }, entry);
 
   /**
    * @param {any} jsx     the route's element, or falsy when the letter did not resolve
@@ -1152,7 +1106,8 @@ export function buildScreenRoutes({
       entries={entries}
       site={entries ? _answersSite() : null}
       pathLast={_answersPathOn ? readAnswersPath() : null}
-      onBack={() => { if (answersFromSearch() !== null) setScreen('search'); else goHome(); }}
+      onBack={() => { if (answersFromSearch() !== null) setScreen('search'); else if (backHint) tapThroughBack(); else goHome(); }}
+      backTo={backHint ? backHint.title : undefined}
       onOpenMedia={() => setScreen('answers-media')}
       onOpenSaved={() => setScreen('answers-saved')}
       /* Search switched off hides every door into Search (Settings: "Off hides the search button everywhere"),
@@ -1172,7 +1127,8 @@ export function buildScreenRoutes({
   // section instead (answers-sections.js, aogcg 1b).
   // find (U8): a passage search hit also presets find-in-topic to its query (FindInUnit's pill).
   // para (Saved answers, O5): the paragraph itself, so a mark on words a topic repeats lands on its own copy.
-  const _openAnswersTopic = (id, anchorText, fromTitle, section, find, para) => {
+  // mark: the saved mark itself (its group), found as it is painted there: its words can stand twice in one paragraph.
+  const _openAnswersTopic = (id, anchorText, fromTitle, section, find, para, mark) => {
     pushFromLetter({
       sourceScreen: screen, sourceLetterId: letterId,
       sourceBookId: null, sourceChapterNum: null, sourceStudyId: null, sourceStudyChapterId: null,
@@ -1181,13 +1137,18 @@ export function buildScreenRoutes({
     });
     window.navHandoff.clear('pendingHighlight');
     setSurpriseAnchor(section ? answersSectionAnchor(id, section)
-      : anchorText ? { type: 'excerpt', text: anchorText, letterId: id, ...(find ? { find } : {}), ...(Number.isInteger(para) ? { para } : {}) } : null);
+      : anchorText ? { type: 'excerpt', text: anchorText, letterId: id, ...(find ? { find } : {}), ...(Number.isInteger(para) ? { para } : {}), ...(mark ? { mark } : {}) } : null);
     setLetterId(id);
     setActiveReadKey('vol:answers', () => setLastReadForVol('answers', id));
     setScreen('answers-entry');
   };
   const _answersNavProps = {
     onSearch: searchDoor, onOpenTopic: _openAnswersTopic,
+  };
+  // The landing from a topic of a plan is a side trip, as what any link there opens is: Back is the plan's page.
+  const _toAnswersLanding = (/** @type {string} */ fromTitle) => {
+    if (inListNow()) navigateToLink({ screen: 'answers-home' }, { sourceLetterTitle: fromTitle || 'Answers' });
+    else setScreen('answers-home');
   };
   // A topic page's hand-offs (AnswersTopic.jsx): its links, eyebrow, foot rows and the Main Page's
   // "See left column" row. A topic link goes through the tap-through stack, so Back returns to the
@@ -1199,7 +1160,7 @@ export function buildScreenRoutes({
     // Next / Previous in the site's order read on, as the arrows do (no new Back step)
     go: (id) => { setSurpriseAnchor(null); go(id); },
     openGroup: _openAnswersGroup,
-    openLanding: () => { resetAnswersLanding(); setScreen('answers-home'); },
+    openLanding: () => { resetAnswersLanding(); _toAnswersLanding(fromTitle); },
     // A study link is a tap-through like a topic link (reading2-1): it records the way back to this topic, so the
     // pill shows and Back returns here instead of to Studies. The entry's destination is where selectStudy lands:
     // the one page of a single-page study, or the study's index (which draws the pill and honours Back too).
@@ -1224,10 +1185,10 @@ export function buildScreenRoutes({
       // refused it then too. No web page, no back entry, and the reader's trail is kept.
     }),
     // product-3: with Search off, a topic's "search the library" link opens Answers' own finder on the same words
-    searchLibrary: (q) => { if (searchDoor) { setSearchQuery(q); searchDoor(); } else { openAnswersLandingWith(q); setScreen('answers-home'); } },
+    searchLibrary: (q) => { if (searchDoor) { setSearchQuery(q); searchDoor(); } else { openAnswersLandingWith(q); _toAnswersLanding(fromTitle); } },
     goToRef: (ref) => {
       const m = /^Exodus 20:(\d+)$/.exec(ref);
-      if (m) navigateToLink({ type: 'bible', bookId: 'exodus', chapter: 20, verse: Number(m[1]) }, { sourceLetterTitle: 'Answers' });
+      if (m) navigateToLink({ type: 'bible', bookId: 'exodus', chapter: 20, verse: Number(m[1]) }, { sourceLetterTitle: fromTitle || 'Answers' });
     },
   });
 
@@ -1269,8 +1230,8 @@ export function buildScreenRoutes({
         onAbout={goAbout}
         onTasks={() => { keepView('about', { page: 'features', straight: true }); goAbout(); }}
         onSearchLibrary={settings.searchEnabled !== false ? (q) => { setSearchQuery(q); goSearch(); } : null}
-        onOpenPlans={() => { _goFrom({ screen: 'settings' }, 'reading-plans'); }}
-        onOpenGarden={() => handleVolumeSelect('garden')}
+        onOpenPlans={goReadingPlans}
+        onOpenGarden={() => _toGarden({ screen: 'settings' })}
         onOpenProgress={() => { _goFrom({ screen: 'settings' }, 'my-progress'); }}
         history={readHistory}
         onMarkItem={(bid, cid) => markRead(bid, cid)}
@@ -1295,7 +1256,10 @@ export function buildScreenRoutes({
         onOpenPlans={goReadingPlans}
         onOpenAnswers={(/** @type {string} */ q) => { openAnswersLandingFromSearch(q); setScreen('answers-home'); }}
         onOpenCite={(/** @type {any} */ endpoint) => _listOpen(endpoint, { sourceLetterTitle: 'Search' })}
-        onOpenJournal={(/** @type {any} */ eid) => goJournalViewer(eid)}
+        onOpenJournal={(/** @type {any} */ eid) => {
+          pushFromLetter({ sourceScreen: 'search', sourceLetterTitle: 'Search', destSnapshot: { screen: 'journal-viewer', journalEntryId: eid } });
+          goJournalViewer(eid);
+        }}
         listenRef={{
           // WA4 (s-ref): a passage card's Listen plays its chapter in the reader's audio edition, the way a
           // plan's Listen does (planPortion); a chapter with no recording gets no button.
@@ -1330,15 +1294,14 @@ export function buildScreenRoutes({
     'about': () => (
       <AboutScreen
         onContinue={() => {
-          /* n114 (A08.1): first run's Begin Reading opens Volume One, Letter 1 (it landed on Home, three taps
-             from any reading); the tour is offered over that letter. About opened later, from (i), still goes back. */
+          /* n114 (A08.1): first run's Begin Reading opens the Volumes where they begin (it landed on Home, three taps
+             from any reading). About opened later, from (i), still goes back. */
           const firstRun = !navOrigin && !AboutSeenFlagStore.is();
           AboutSeenFlagStore.set();
           if (!firstRun) { goNavOrigin(); return; }
-          const first = TourController.firstLetter();
-          _startNewTrail(); setLetterId(first.id);
-          setActiveReadKey('vol:' + first.volKey, () => setLastReadForVol(first.volKey, first.id));
-          setScreen(first.screen);
+          _startNewTrail(); setLetterId(FIRST_LETTER.id);
+          setActiveReadKey('vol:' + FIRST_LETTER.volKey, () => setLastReadForVol(FIRST_LETTER.volKey, FIRST_LETTER.id));
+          setScreen(FIRST_LETTER.screen);
         }}
         onBack={() => { AboutSeenFlagStore.set(); goNavOrigin(); }}
         firstRun={!navOrigin && !AboutSeenFlagStore.is()}
@@ -1373,7 +1336,7 @@ export function buildScreenRoutes({
           onOpenJournal={goJournalHub}
           onOpenHighlights={goHighlightsIndex}
           onOpenProgress={goProgress}
-          onOpenPlans={() => { _goFrom({ screen: 'library' }, 'reading-plans'); }}
+          onOpenPlans={goReadingPlans}
           totalReadCount={Object.keys(countedReads(readItems)).length} readKind={readKind(countedReads(readItems))}
           onSearch={searchDoor}
           onSettings={goSettings}
@@ -1385,7 +1348,7 @@ export function buildScreenRoutes({
     ),
     // The reading plans: one screen, a stack of pages (utils/plan-nav.js); back returns to where it was opened.
     'reading-plans': () => (
-      <PlansScreen key={(readingHost() ? readingHost().tab().id : '') + '-plans' + planNavOpens()} onBack={goNavOrigin} backLabel={navOriginLabel(navOrigin)} isRead={isRead} over={!!navOrigin && navOrigin.screen === 'reading-plans'} />
+      <PlansScreen key={tabOnScreen() + '-plans' + planNavOpens()} onBack={goNavOrigin} backLabel={navOriginLabel(navOrigin)} isRead={isRead} over={!!navOrigin && navOrigin.screen === 'reading-plans'} />
     ),
     // The Personal Study screens.
     'my-progress': () => _kickVot(
@@ -1518,7 +1481,7 @@ export function buildScreenRoutes({
         onOpenBible={() => _enterAudioSub('audio-library-bible')}
         onOpenOffline={() => _enterAudioSub('audio-library-offline')}
         onOpenSongs={() => { setAudioColKey(encodeSongsRoute([{ k: 'hub' }])); _enterAudioSub(SONGS_SCREEN); }}
-        startHere={{ name: 'Chosen by God', facts: 'Volume One · Letter 1', onPlay: _playFirstLetter }}
+        onStartHere={_playFirstLetter}
         inPlan={(/** @type {any} */ track) => planGoesOnWith((ref) => planTracks([ref]).some((t) => t.url === track.url))}
         onSearch={searchDoor}
         onSettings={goSettings}
@@ -1626,19 +1589,17 @@ export function buildScreenRoutes({
       if (typeof MATTHEW === 'undefined') return _matthewView(_barTo(goStudiesHome, 'Studies'));
       // Wave 0: onBack + backLabel mirror the matthew-idx hardware-back
       // branch in use-android-back.js — fromSearch is consumed FIRST (a
-      // book-level search result lands here; P1-13), then fromStudies,
-      // then the genre / Scriptures hub fallbacks that bible-idx already
-      // had (matthew-idx previously skipped its parent hub to Home).
+      // book-level search result lands here; P1-13), then Studies, which
+      // lists it (the Bible lists a Matthew of its own).
       return (
         <ChapterIndex
           book={MATTHEW}
           eyebrow="Study Bible"
           bibleAudio={bibleAudioFor(MATTHEW.id)}
           onSelect={(num) => { _pickFromIndex(); selectMatthewCh(num); }}
-          onBack={() => { if (fromSearch) { _backToResults(); } else if (fromStudies) { setFromStudies(false); goStudiesHome(); } else if (genreId) { setScreen('scripture-genre'); } else { goScripturesHome(); } }}
-          // Wave 0: label names the real destination (Search / Studies /
-          // the Bible — never "Books").
-          backLabel={fromSearch ? RESULTS_LABEL : fromStudies ? 'Studies' : 'The Bible'}
+          onBack={() => { if (fromSearch) { _backToResults(); } else { setFromStudies(false); goStudiesHome(); } }}
+          // Wave 0: label names the real destination (Search / Studies).
+          backLabel={fromSearch ? RESULTS_LABEL : 'Studies'}
           onSearch={searchDoor}
           currentChapter={chapterIndexCurrentChapter('matthew', lastReadChapters)}
           isRead={(num) => isRead('matthew', num)}
@@ -1889,8 +1850,9 @@ export function buildScreenRoutes({
       const ansEntry = actL('answers');
       if (!ansEntry) return _deadLetter('answers');   // navigation-tabs-4
       const ansRead = colReadNavProps('answers');
-      // A topic read to its end is the reading path's new place (the landing's Continue).
-      const onMarkRead = (payload) => { ansRead.onMarkRead(payload); if (_answersPathOn) writeAnswersPath(letterId); };
+      // A topic read to its end is the reading path's new place (the landing's Continue). One read for a plan is not:
+      // a plan leaves the reader's own place where it was (utils/plan-mode.js).
+      const onMarkRead = (payload) => { ansRead.onMarkRead(payload); if (_answersPathOn && !inListNow()) writeAnswersPath(letterId); };
       // One cite style on a topic: inline (Book X:Y) only, no footnote bubbles (U6).
       return <WtlbEntryView {...sharedViewProps} {...ansRead} onMarkRead={onMarkRead} entry={ansEntry} partLabel="Answers" onNavToChapter={_navToChapter}
         footnotesMode={false} fontScale={settings.fontScale} answers={_answersTopicNav(ANSWERS, ansEntry.title, ansRead.onNavigate)} />;
@@ -1899,7 +1861,7 @@ export function buildScreenRoutes({
     // The Garden's one page in the reading order; the pictures open over it, and Back returns here (goGardenBack).
     'garden-door': () => (
       <GardenDoor
-        onOpen={() => { setNavOrigin({ screen: 'garden-door', garden: true, returnOrigin: navOrigin || null }); handleVolumeSelect('garden'); }}
+        onOpen={() => _toGarden({ screen: 'garden-door' })}
         onBack={goHome}
         onSearch={searchDoor} onSettings={goSettings} onHistory={goHistory}
         theme={theme} onThemeChange={setTheme}
@@ -1930,6 +1892,7 @@ export function buildScreenRoutes({
       window.__loadVotCorpus?.();
       return (
         <ScriptureWebScreen
+          tab={tabId}
           navigateToLink={(endpoint, meta) => {
             if (!endpoint) return;
             _listOpen(endpoint, meta || { sourceLetterTitle: 'The Scripture Web' });

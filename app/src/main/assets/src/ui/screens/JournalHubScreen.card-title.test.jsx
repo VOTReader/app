@@ -3,11 +3,10 @@
 
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { render, cleanup } from '@testing-library/react';
-import { JournalHubScreen, JournalCardMenu } from './JournalHubScreen.jsx';
+import { JournalHubScreen } from './JournalHubScreen.jsx';
 import { JournalHelpers } from '../../data/journal-helpers.js';
 import * as ReactDOM from 'react-dom';
 /** @type {any} */ (globalThis).ReactDOM = ReactDOM;
-/** @type {any} */ (globalThis).JournalCardMenu = JournalCardMenu;
 
 // The praying hands (two UTF-16 code units) start at index 49, so a 50-character title cut lands between them.
 const EMOJI = 'Thanks for every small mercy in this long week and'.slice(0, 49) + '\u{1F64F} and for the people who carried us.';
@@ -28,6 +27,10 @@ const ENTRIES = [
     blocks: [{ id: 'p5', type: 'p', text: EMOJI }] },
   { id: 'lines', title: '', created: 1720000600000, updated: 1720000600000, tags: [],
     blocks: [{ id: 'p6', type: 'p', text: 'Praying for\nMom’s knee\nthe new house' }] },
+  { id: 'lake', title: '', created: 1720000700000, updated: 1720000700000, tags: [],
+    blocks: [{ id: 'i1', type: 'image', mediaId: 'm2', caption: 'The lake at dawn' }] },
+  { id: 'trip', title: 'The trip', created: 1720000800000, updated: 1720000800000, tags: [],
+    blocks: [{ id: 'i2', type: 'image', mediaId: 'm3', caption: 'Unloading the boat' }] },
 ];
 
 beforeEach(() => {
@@ -57,6 +60,11 @@ describe('a journal card says its words once', () => {
     expect(c).toBeTruthy();
     expect(c.querySelector('.jrn-card-preview')).toBeNull();
     expect(c.querySelector('.jrn-card-attachments').textContent).toBe('Voice note · 0:42');
+  });
+  it('a photo with a caption: the caption is the title of an entry without one, and else stands under the title', () => {
+    const { container } = render(<JournalHubScreen onBack={() => {}} onOpenEntry={() => {}} />);
+    expect(card(container, 'The lake at dawn').querySelector('.jrn-card-preview')).toBeNull();
+    expect(card(container, 'The trip').querySelector('.jrn-card-preview').textContent).toBe('Unloading the boat');
   });
   it('a short untitled note shows its words once; a titled one keeps its preview', () => {
     const { container } = render(<JournalHubScreen onBack={() => {}} onOpenEntry={() => {}} />);

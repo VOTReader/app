@@ -12,6 +12,7 @@
    leave it to the cards themselves"), and nothing says what has been read. The
    Psalms alone, 150 rows, have a button that opens their numbers in a sheet. */
 
+import { useStoreVersionByName } from '../../hooks/use-store-version.js';
 import { BarAction } from '../components/RootNav.jsx';
 import { countOf } from '../../utils/download-tree.js';
 import { AudioPlayer } from '../../utils/audio-player.js';
@@ -19,7 +20,8 @@ import { HeroListen, bibleHero } from '../components/AudioPlayButton.jsx';
 import { readingChipWpm, readingMinChip } from '../components/ReadingMinChip.jsx';
 import { ContentsHero, ListGroup, ListRow, NextCard } from '../components/UiParts.jsx';
 import { UiIcon } from '../components/UiIcon.jsx';
-import { showReadersRow } from '../../utils/reader-row.js';
+import { BgDrawContext } from '../components/bg-draw.js';
+import { useReadersRow } from '../../utils/reader-row.js';
 import { studyNextStep } from '../../utils/study-titles.js';
 import { Headings } from '../components/Headings.jsx';
 import { restoredBook } from '../../utils/chapter-heading.js';
@@ -30,19 +32,13 @@ import { LetterWebLinks } from '../components/LetterSongs.jsx';
 export function ChapterIndex({ book, eyebrow, onSelect, onBack, backLabel, onSearch, currentChapter, isRead, progressKeyFor, markAsReadEnabled, restoredNames, showChapterTitle, bookmarkKeyFor, bibleAudio = null, study = false, onInAppLink = null }) {
   const pageRef = React.useRef(/** @type {HTMLDivElement | null} */ (null));
   // A bookmarked chapter says so in its facts (owner report 2026-08-09). Indicator only; the reading view's header button manages the bookmark.
-  React.useSyncExternalStore(
-    React.useCallback((cb) => (bookmarkKeyFor && typeof BookmarkStore !== 'undefined') ? BookmarkStore.subscribe(cb) : () => {}, [bookmarkKeyFor]),
-    () => (bookmarkKeyFor && typeof BookmarkStore !== 'undefined') ? BookmarkStore.getVersion() : 0
-  );
+  useStoreVersionByName('BookmarkStore');
   const hasBookmark = (num) => {
     if (!bookmarkKeyFor || typeof BookmarkStore === 'undefined') return false;
     return !!BookmarkStore.ofPage(bookmarkKeyFor(num));
   };
   // The chapter the reader is in is on the screen on the way in.
-  React.useEffect(() => {
-    const timer = setTimeout(() => showReadersRow(pageRef.current), 120);
-    return () => clearTimeout(timer);
-  }, []);
+  useReadersRow(pageRef, book.id, currentChapter, { glide: true, drawn: !!React.useContext(BgDrawContext) });
   // The chapter's heading and the book's own line: the restored ones when Restored Names is on; no heading when Chapter Titles is off.
   const restored = restoredBook(restoredNames, book.id);
   const titleOf = (ch) => (showChapterTitle === false ? null : (restored && (restored.chapters.find((c) => c.num === ch.num) || {}).title) || ch.title || null);

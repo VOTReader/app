@@ -176,7 +176,7 @@ describe('HistoryScreen — search', () => {
     setupGlobals();
     const onStartReading = vi.fn();
     const { getByRole } = renderScreen([], { onStartReading });
-    fireEvent.click(getByRole('button', { name: 'Start with Volume One, Letter 1' }));
+    fireEvent.click(getByRole('button', { name: 'Start with Volume One' }));
     expect(onStartReading).toHaveBeenCalledTimes(1);
   });
 

@@ -157,14 +157,20 @@ export function carryChapter(was, page, fresh = {}) {
 
 /* ── The proof ─────────────────────────────────────────────────────────────────────────────────────────────── */
 
-/** @param {string} html */
-const listed = (html) => html.replace(/<li>/g, '<li>· ').replace(/<hr\s*\/?>/g, '<p>' + ORNAMENT + '</p>').replace(/<audio[\s\S]*?<\/audio>|<video[\s\S]*?<\/video>|<script[\s\S]*?<\/script>/g, '');
+/** A study's rendered page as its words are read: a list item's dot, a rule as the ornament, no player. @param {string} html */
+export const listed = (html) => html.replace(/<li>/g, '<li>· ').replace(/<hr\s*\/?>/g, '<p>' + ORNAMENT + '</p>').replace(/<audio[\s\S]*?<\/audio>|<video[\s\S]*?<\/video>|<script[\s\S]*?<\/script>/g, '');
 const bookOf = (/** @type {string} */ s) => s.trim().split(/[-\s]+/).map((w) => (w[0] || '').toUpperCase() + w.slice(1)).join(' ');
+/** A verse that follows a passage after a comma, written in full as the app writes it: "Ezekiel 18:4, 20" > "Ezekiel 18:4, Ezekiel 18:20". @param {string} refs */
+const whole = (refs) => {
+  const [, list, edition] = /^(.*?)((?: \([A-Z0-9-]+\))?)$/.exec(refs) || ['', refs, ''];
+  let chapter = '';
+  return list.split(', ').map((r) => { const c = /^(.+ \d+:)\d/.exec(r); if (c) { chapter = c[1]; return r; } return chapter && /^\d+(?:-\d+)?$/.test(r) ? chapter + r : r; }).join(', ') + edition;
+};
 /** The passages an address opens, as the app writes them, whatever site it is on; '' when it opens none. @param {string} url */
 export function passageOf(url) {
   if (url in SEARCHES) return /** @type {Record<string, string>} */ (SEARCHES)[url];
   const long = longOf(url), m = /biblestudytools\.com\/(?:([a-z]{2,4})\/)?(?:(?:[a-z0-9-]+\/)?passage\/\?q=([^&]+)|([a-z0-9-]+)\/(\d+)-([\d-]+?)(?:-compare)?\.html)/i.exec(long);
-  if (!m) return refOfUrl(long).replace(/;/g, ',');
+  if (!m) return whole(refOfUrl(long).replace(/;/g, ','));
   const edition = !m[1] || /^nkjv$/i.test(m[1]) ? '' : ' (' + m[1].toUpperCase().replace(/^NAS$/, 'NASB') + ')';
   const refs = m[2] ? decodeURIComponent(m[2].replace(/\+/g, ' ')).split(';').map((r) => { const k = r.lastIndexOf(' '); return bookOf(r.slice(0, k)) + ' ' + r.slice(k + 1); }) : [bookOf(m[3]) + ' ' + m[4] + ':' + m[5]];
   return refs.join(', ') + edition;

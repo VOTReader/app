@@ -3,7 +3,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 /* JRNL-1 — a synchronous localStorage draft of the in-progress entry. localStorage.setItem
-   is synchronous and survives a process kill, so it is the only thing that reliably
+   is synchronous and survives the death of the page's process, so it is the only thing that reliably
    persists the last edits when Android OOM-kills a BACKGROUNDED WebView before the async
    IDB write lands (JournalStore.update -> _save is fire-and-forget). Written on
    background-hide and, while the save waits for a pause, a beat after a key (2026-12-24: a crash
@@ -18,24 +18,29 @@
    oldest first, the entry on screen last. */
 import { pickupBuzz } from '../../utils/press-drag.js';
 import { BarTextAction, BarMenu } from '../components/RootNav.jsx';
-import { UiIcon } from '../components/UiIcon.jsx';
+import { IconFrame, UiIcon } from '../components/UiIcon.jsx';
 import { ActionSheet } from '../components/SelectField.jsx';
+import { EntryDate } from '../components/EntryDate.jsx';
 import { NOTE_DRAFT_DELAY_MS } from '../../utils/note-draft.js';
 import { newHistory, recordEdit, stepEdit, placeOfStep, noteCutParts } from '../../utils/edit-history.js';
 import { MEMOS_RECOVERED_EVENT } from '../../utils/native-memo-recovery.js';
 import { takeInHand } from '../../utils/memo-draft.js';
 import { openJournalLinkPicker } from '../../utils/journal-link-picker.js';
 import { useJournalStudies } from '../../hooks/use-journal-studies.js';
+import { usePressOutside } from '../../hooks/use-press-outside.js';
 import { JournalPageSheet } from '../sheets/JournalPageSheet.jsx';
 import { unitOfKey } from '../components/PlayerWords.jsx';
-import { JRN_MARKS, jrnRawCaret, jrnRenderInline } from './JournalViewerScreen.jsx';
-import { readJournalDrafts, storeJournalDrafts, clearJournalDraft } from '../../utils/journal-drafts.js';
+import { JRN_MARKS } from '../../stores/journal-mark-rekey.js';
+import { jrnRawCaret, jrnRenderInline } from './JournalViewerScreen.jsx';
+import { JOURNAL_DRAFT_KEY, readJournalDrafts, storeJournalDrafts, clearJournalDraft } from '../../utils/journal-drafts.js';
+import { isQuotaError } from '../../utils/disk-full.js';
 
 /** The entry being written now: { eid, put(change of its blocks) }. A delete's Undo may come from an editor that has
  *  closed, over the same entry opened again. */
 var _writing = /** @type {{ eid: string, put: (fn: (arr: any[]) => any[]) => void } | null} */ (null);
-/** Words typed without a pause are saved at least this often. */
-var SAVE_BEHIND_MS = 8000;
+/** Words typed without a pause are saved at least this often. Only the save outlives a kill of the whole browser: Chrome
+ *  puts localStorage, and so the draft, on the disk many seconds later (killed after 16 s, it held the first two). */
+var SAVE_BEHIND_MS = 2000;
 /** After 'Not saved', how often and how long the chip looks for the store's own retry (its schedule ends by ~2 min). */
 var SAVED_RETRY_LOOK_MS = 2000;
 var SAVED_RETRY_LOOKS = 75;
@@ -59,15 +64,23 @@ function _draftWords(eid, d) {
   var words = { title: d.title, blocks: d.blocks, mood: d.mood }, merge = d.was && JournalStore.cameIn(eid, d.was);
   return merge ? Object.assign(words, merge(words)) : words;
 }
+/** This page load: the end of the token of every draft it writes. */
+var _journalDraftPage = Math.random().toString(36).slice(2, 10);
+/** @param {any} d */
+function _draftPage(d) { return String(d.n).split('.')[2]; }
+/** Of a draft this page load wrote, the words another tab's start has put into the library (_markJournalDraftDurableWhenSaved).
+ *  @param {any} d */
+function _takenOf(d) { return d && d.was && d.was.taken && _draftPage(d) === _journalDraftPage ? d.was : null; }
 /** Writes this entry's draft; returns its token `n` ('' when nothing could be stored). The
  *  token, not the ts, names one write: two hides can share a millisecond (refuter r2).
  *  @param {string} eid @param {string} title @param {any[]} blocks @param {any} mood
- *  @param {{ title: string, blocks: any[] } | null} [was] the entry as the page last saw it, when that is known to be on the disk */
+ *  @param {{ title: string, blocks: any[], taken?: true } | null} [was] the entry as the page last saw it, when that is known to be on the disk
+ *  @param {number} [at] when the words last changed, if that is not now */
 var _journalDraftSeq = 0;
-function _writeJournalDraft(eid, title, blocks, mood, was) {
+function _writeJournalDraft(eid, title, blocks, mood, was, at) {
   /** @type {any} */
-  var mine = { title: title, blocks: blocks, mood: mood, was: was ? { title: was.title, blocks: was.blocks } : undefined, ts: Date.now(),
-    n: Date.now().toString(36) + '.' + (++_journalDraftSeq) + '.' + Math.random().toString(36).slice(2, 8) };
+  var mine = { title: title, blocks: blocks, mood: mood, was: was ? { title: was.title, blocks: was.blocks, taken: was.taken } : undefined, ts: Date.now(), at: at,
+    n: Date.now().toString(36) + '.' + (++_journalDraftSeq) + '.' + _journalDraftPage };
   var drafts;
   try { drafts = readJournalDrafts(); } catch (_e) { return ''; }
   Object.keys(drafts).forEach(function(id) { if (id !== eid && drafts[id].durable) delete drafts[id]; });
@@ -92,7 +105,10 @@ function _writeJournalDraft(eid, title, blocks, mood, was) {
  *  writes are not fenced (a fenced save starts no write, or resolves unwritten; refuter
  *  r2). A write that started meanwhile (the next entry's save, the fence coming down and
  *  re-saving) writes the whole store, these words included: wait for that one instead
- *  (refuter r3: giving up there left confirmed drafts behind for good). */
+ *  (refuter r3: giving up there left confirmed drafts behind for good).
+ *  `took`: a start has put this draft into the library (restoreJournalDrafts). The page that wrote it may still stand
+ *  open, held by another tab's restore, and write on: from there it goes on from these words (its `was`), not from what it
+ *  read before. What was corrected since stood there twice, and what was deleted came back (second refuter, 2026-12-27). */
 /** @param {any} [store] the store a wait captured: a wait that lands late asks THAT object, not the
  *  global, which a test file's teardown may have removed by then (an unhandled rejection otherwise). */
 function _journalStoreSettled(store) {
@@ -100,7 +116,7 @@ function _journalStoreSettled(store) {
   return !(typeof store.isReady === 'function' && !store.isReady())
     && !(typeof isStoreWriteFenced === 'function' && isStoreWriteFenced());
 }
-function _markJournalDraftDurableWhenSaved(eid, n) {
+function _markJournalDraftDurableWhenSaved(eid, n, took) {
   var store = /** @type {any} */ (JournalStore);
   if (!eid || typeof store.whenSaved !== 'function') return;
   var settled = function() { return _journalStoreSettled(store); };
@@ -112,9 +128,10 @@ function _markJournalDraftDurableWhenSaved(eid, n) {
       if (!ok || !settled()) return;
       if (store._lastWrite !== lastWrite) { wait(); return; }
       try {
-        var drafts = readJournalDrafts();
-        if (!drafts[eid] || drafts[eid].n !== n) return; // replaced since: its own write marks it
-        drafts[eid].durable = true;
+        var drafts = readJournalDrafts(), d = drafts[eid];
+        if (!d || (d.n !== n && !(took && _draftPage(d) === _draftPage(took)))) return; // replaced since: its own write marks it
+        if (took) d.was = { title: took.title, blocks: took.blocks, taken: true };
+        if (d.n === n) d.durable = true;
         storeJournalDrafts(drafts);
       } catch (_e) { /* best-effort */ }
     }, function() { /* never rejects; nothing to mark */ });
@@ -123,20 +140,26 @@ function _markJournalDraftDurableWhenSaved(eid, n) {
 }
 /** At start (AppShellOverlays), what the editor does when an entry is opened, for every draft whose words are not in
  *  the store: they go into their entry, and an entry begun while nothing could be stored (a full phone, 2026-12-23),
- *  which no list could show, is there again. One that was on disk and is gone was deleted: its draft is `durable`. */
+ *  which no list could show, is there again. One that was on disk and is gone was deleted: its draft is `durable`, or the
+ *  phone died before the disk had that, and the deletion is the later of the two. "Delete all my data" takes the journal's
+ *  record too, so the start after it, with no draft left, writes it down anew (data-safety.js takes the word away next). */
 export function restoreJournalDrafts() {
-  var drafts = readJournalDrafts();
-  Object.keys(drafts).forEach(function(id) { try {
+  var drafts = readJournalDrafts(), ids = Object.keys(drafts);
+  try { if (!ids.length && localStorage.getItem('vot-health-skip') === 'clear-all') JournalStore.allGone(); } catch (_e) { /* no storage */ }
+  ids.forEach(function(id) { try {
     if (!_journalStoreSettled()) return;
     var d = drafts[id], entry = JournalStore.get(id);
     if (d.durable || !d.n || !Array.isArray(d.blocks)) return;
-    var words = _draftWords(id, d);
-    if (_journalDraftRecoverable(d, entry)) JournalStore.update(id, words);
+    // Nothing new over what was on the disk: whatever became of the entry since is the later word.
+    if (d.was && _journalSig(d) === _journalSig({ title: d.was.title, blocks: d.was.blocks, mood: d.mood })) { clearJournalDraft(id); return; }
+    var words = _draftWords(id, d), inIt = !entry || _journalSig(d) === _journalSig(entry);
+    if (_journalDraftRecoverable(d, entry)) { JournalStore.update(id, words); inIt = true; }
+    else if (!entry && JournalStore.deletedAt(id) >= (d.at || d.ts)) { clearJournalDraft(id); return; }
     else if (!entry && (d.title || _blocksHaveContent(d.blocks))) {
       JournalStore.add(Object.assign(words, { id: id, created: d.ts }));
       if (localStorage.getItem(JRN_NEW_ENTRY_STATS_KEY) === id) { localStorage.removeItem(JRN_NEW_ENTRY_STATS_KEY); JournalStatsStore.recordNewEntry(d.ts); }
     }
-    _markJournalDraftDurableWhenSaved(id, d.n);
+    _markJournalDraftDurableWhenSaved(id, d.n, inIt ? d : null);
   } catch (_e) { /* it waits in the draft: never the start of the app */ } });
 }
 /* v05-05 — the editor flushes on every blur, background, unmount and auto-save tick, and
@@ -224,6 +247,11 @@ function _showCaret(field, at) {
   upTo.remove();
   var line = parseFloat(getComputedStyle(field).lineHeight) || 0, bar = parseFloat(getComputedStyle(column).scrollPaddingBottom) || 0;
   column.scrollTop += Math.max(low - box.bottom + bar, Math.min(0, low - line - box.top - 8));
+}
+
+/** The caret into a field, its line in sight; to `end` the words are selected. @param {any} field @param {number} at @param {number} [end] */
+function _putCaret(field, at, end) {
+  try { field.focus(); field.setSelectionRange(at, end != null ? end : at); _showCaret(field, at); } catch (_e) { /* DOM access — element may not exist or API unsupported */ }
 }
 
 /** A card in the entry being written. That of a page brings the page up over the entry, to look at (JournalPageSheet); closed,
@@ -431,21 +459,8 @@ export function JournalEditorScreen(props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- mount-only teardown: commitSave reads always-fresh refs (titleRef/blocksRef/entryIdRef), so the unmount flush is never stale; re-running per commitSave identity would re-bind every render for zero gain.
   }, []);
 
-  // Tap anywhere outside the ConfirmStrip fully cancels it. Capture phase
-  // so the gesture is seen even if a child stops propagation; taps inside
-  // .jrn-block-confirm (the strip itself) are ignored here. The opening
-  // tap has finished propagating by the time this effect attaches, so it
-  // never self-cancels.
-  useEffect(function() {
-    if (confirmDelIdx === null) return;
-    function onDocDown(e) {
-      var t = e.target;
-      if (t && t.closest && t.closest('.jrn-block-confirm')) return;
-      setConfirmDelIdx(null);
-    }
-    document.addEventListener('pointerdown', onDocDown, true);
-    return function() { document.removeEventListener('pointerdown', onDocDown, true); };
-  }, [confirmDelIdx]);
+  // Tap anywhere outside the ConfirmStrip fully cancels it.
+  usePressOutside(confirmDelIdx !== null, ['.jrn-block-confirm'], function() { setConfirmDelIdx(null); });
 
   var fileInputRef = useRef(null);
   // activeTextareaRef tracks { idx, el, caret } so insertion knows where to
@@ -461,16 +476,22 @@ export function JournalEditorScreen(props) {
   // IMMEDIATE (not the 1.2s debounce) — see the auto-save effect below and
   // onFileChosen / onRecordingSaved.
   var immediateSaveRef = useRef(false);
-  var unsavedSinceRef = useRef(0);     // when the oldest words not saved yet were typed
-  var beatRef = useRef(0);             // the next draft of them (writeDown)
+  var beatRef = useRef(0);             // the next draft of the words not saved yet (writeDown)
+  var draftRef = useRef('');           // the last one it wrote (its token)
+  var behindRef = useRef(0);           // the save that comes though he writes on (saveNow)
   // New photos and recordings keep their `unlinked` marker until the entry that holds them is on disk (review 11-26).
   var pendingLinkRef = useRef(/** @type {Set<string>} */ (new Set()));
   function linkPendingMedia() {
     if (!pendingLinkRef.current.size || !JournalStore.linkMediaWhenSaved) return;
     JournalStore.linkMediaWhenSaved(Array.from(pendingLinkRef.current)).then(function(linked) {
       linked.forEach(function(id) { pendingLinkRef.current.delete(id); });
+      copyBehind(linked);
     });
   }
+  // What reached its entry behind another app: the copy of the library made as he left lacks it, and after Chrome's clearing the photo
+  // stood in no entry (B15, 12-27).
+  /** @param {string[]} linked */
+  function copyBehind(linked) { if (linked.length && document.hidden) DataSafety.saveLatest(); }
 
   var historyRef = useRef(/** @type {import('../../utils/edit-history.js').EditHistory} */ (null));
   if (!historyRef.current) historyRef.current = newHistory({ title: title, blocks: blocks });
@@ -500,7 +521,7 @@ export function JournalEditorScreen(props) {
 
   // Auto-save: debounce 1.2s after any title/blocks/mood change, but never more than
   // SAVE_BEHIND_MS behind the keys (2026-12-23: who wrote without a pause was saved only at the
-  // first one). Each render re-runs this effect, capturing the latest state in its closure.
+  // first one). That one says nothing in the bar: 'Saved' would blink there every two seconds.
   useEffect(function() {
     if (!entryId) return;
     if (firstRunRef.current) {
@@ -510,22 +531,17 @@ export function JournalEditorScreen(props) {
     }
     saveSeqRef.current++;   // ds5 b34-r1: a newer edit voids an older write's 'Saved'
     setSavedLabel('Saving…');
-    var now = performance.now();
-    if (!unsavedSinceRef.current) unsavedSinceRef.current = now;
     if (immediateSaveRef.current) {
       // A media block (image / voice memo) was just inserted — persist its
       // entry reference NOW, not after the 1.2s debounce, so a background-kill
       // in the window can't lose the block (and orphan its already-durable blob).
       immediateSaveRef.current = false;
-      unsavedSinceRef.current = 0;
       commitSave();
       return;
     }
-    if (!beatRef.current) beatRef.current = window.setTimeout(writeDown, NOTE_DRAFT_DELAY_MS);
-    var t = setTimeout(function() {
-      unsavedSinceRef.current = 0;
-      commitSave();
-    }, Math.max(0, Math.min(1200, unsavedSinceRef.current + SAVE_BEHIND_MS - now)));
+    if (!beatRef.current) beatRef.current = window.setTimeout(function() { writeDown(); }, NOTE_DRAFT_DELAY_MS);
+    if (!behindRef.current) behindRef.current = window.setTimeout(saveNow, SAVE_BEHIND_MS);
+    var t = setTimeout(commitSave, 1200);
     return function() { clearTimeout(t); };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- commitSave and saveWords read the always-fresh refs: the latest words whichever render they are called from
   }, [entryId, title, blocks, mood]);
@@ -575,6 +591,9 @@ export function JournalEditorScreen(props) {
       }
       saveWords(eid);
       letPartsGo();
+      // While another tab restores, that save reaches no disk, and the draft has the words up to the last key alone:
+      // not a photo, a voice note or a card put in after it.
+      if (!_journalStoreSettled()) keepNew(eid);
       // Everything this entry holds is in that save: its draft goes once it is on disk.
       _markJournalDraftDurableWhenSaved(eid);
       linkPendingMedia();   // and the markers of media it holds (a recovered draft's too, refuter r2)
@@ -601,8 +620,7 @@ export function JournalEditorScreen(props) {
       var eid = entryIdRef.current;
       if (!eid) return;
       noteCutParts(eid, _partsNotIn(blocksRef.current || [], cutPartsRef.current));
-      var n = writeDown();
-      if (n) _markJournalDraftDurableWhenSaved(eid, n);
+      keepNew(eid);
     }
     function onVisibility() { if (document.visibilityState === 'hidden') onHide(); }
     window.addEventListener('pagehide', onHide);
@@ -618,7 +636,7 @@ export function JournalEditorScreen(props) {
   // `loaded`) is deliberately KEPT so a kill before the recovered edits are re-saved can
   // recover again; only stale/already-saved drafts for THIS entry are cleared here.
   useEffect(function() {
-    if (loaded.draftAction === 'clear') clearJournalDraft(entryId);
+    if (loaded.draftAction === 'clear' && _journalStoreSettled()) clearJournalDraft(entryId);   // in a held tab the store has the words, the disk does not
     // lw-data-13 refuter r2: media a recovered draft holds may still carry its unlinked marker
     // (a kill before the entry save that would clear it); clear it once this entry is on disk.
     if (loaded.draftAction === 'keep' && loaded.initial && loaded.initial.blocks) {
@@ -675,24 +693,59 @@ export function JournalEditorScreen(props) {
     keepSeen();
   }
 
-  /** The words on the page into this entry's draft, now. @returns {string} its token */
-  function writeDown() {
+  // While another tab's restore holds this one: its words that a start there has put into the library.
+  var takenRef = useRef(/** @type {any} */ (undefined));
+  if (takenRef.current === undefined) takenRef.current = _takenOf(readJournalDrafts()[entryId]);
+  useEffect(function() {
+    function onStorage(e) {
+      if (e.key !== JOURNAL_DRAFT_KEY || !e.newValue) return;
+      try { takenRef.current = _takenOf(JSON.parse(e.newValue).drafts[entryIdRef.current]) || takenRef.current; } catch (_e) { /* no drafts */ }
+    }
+    window.addEventListener('storage', onStorage);
+    return function() { window.removeEventListener('storage', onStorage); };
+  }, []);
+
+  /** What the words on the page go on from, when that is known to be on the disk. A tab another one's restore holds saves
+   *  nothing and takes nothing in: there it is what of them another tab has put there, or what its store last read from the
+   *  disk, or wrote there, and no words at all for an entry the disk never had. */
+  function goneOnFrom() {
+    var base = /** @type {any} */ (JournalStore)._base;
+    if (!base || _journalStoreSettled()) { takenRef.current = null; return keptRef.current === seenRef.current ? keptRef.current : null; }
+    return takenRef.current || (base.list || []).find(function(e) { return e.id === entryIdRef.current; }) || keptRef.current || { title: '', blocks: [] };
+  }
+  /** The words on the page into this entry's draft, now. @param {number} [at] when they last changed, if that is not now
+   *  @returns {string} its token */
+  function writeDown(at) {
     clearTimeout(beatRef.current); beatRef.current = 0;
-    return _writeJournalDraft(entryIdRef.current, titleRef.current, blocksRef.current, moodRef.current, keptRef.current === seenRef.current ? seenRef.current : null);
+    return (draftRef.current = _writeJournalDraft(entryIdRef.current, titleRef.current, blocksRef.current, moodRef.current, goneOnFrom(), at));
+  }
+
+  /** The page into this entry's draft, unless it holds nothing the disk does not: after "Delete all my data" in another
+   *  tab, such a draft put the entry back when this tab was loaded again. */
+  function keepNew(eid) {
+    var kept = goneOnFrom(), last = _readJournalDraft(eid);
+    if (kept && _journalSig(kept) === _journalSig({ title: titleRef.current, blocks: blocksRef.current, mood: moodRef.current })
+      && (_journalStoreSettled() || !last || last.durable || last.n !== draftRef.current)) return;   // a held tab's draft of words taken back since is written over
+    var n = writeDown((JournalStore.get(eid) || {}).updated);   // not when the page is left: an entry deleted elsewhere since they were written stays so
+    if (n) _markJournalDraftDurableWhenSaved(eid, n);
   }
 
   function commitSave() {
     // Synchronous immediate save — Done nav, textarea blur, or page background.
     // Reads from refs so it's correct even when invoked from a long-lived
     // (mount-time) listener whose closure would otherwise be stale.
+    if (saveNow()) showSavedWhenDurable();
+  }
+  function saveNow() {
+    clearTimeout(behindRef.current); behindRef.current = 0;
     var eid = entryIdRef.current;
-    if (!eid) return;
+    if (!eid) return false;
     if (beatRef.current) writeDown();
     saveWords(eid);
     _markJournalDraftDurableWhenSaved(eid);   // or an entry deleted later would come back at the next start (restoreJournalDrafts)
     _maybeRecordNewEntryStats(eid, titleRef.current, blocksRef.current);
-    showSavedWhenDurable();
     linkPendingMedia();
+    return true;
   }
 
   // ds5 s20.3: 'Saved' only once the store's last write has committed; a failed write says
@@ -1270,9 +1323,7 @@ export function JournalEditorScreen(props) {
     var part = box && (pf.id === 'title' ? box.parentNode.querySelector('.jrn-grow-title') : box.querySelector('[data-block-id="' + pf.id + '"]'));
     if (pf.look) { if (part && part.scrollIntoView) part.scrollIntoView({ block: 'nearest' }); return; }
     var el = part && part.querySelector('textarea');
-    if (el) {
-      try { el.focus(); el.setSelectionRange(pf.caret || 0, pf.end != null ? pf.end : (pf.caret || 0)); _showCaret(el, pf.caret || 0); } catch (_e) { /* DOM access — element may not exist or API unsupported */ }
-    }
+    if (el) _putCaret(el, pf.caret || 0, pf.end);
   });
 
   // ─── Insert sheet ───────────────────────────────────────────
@@ -1282,8 +1333,22 @@ export function JournalEditorScreen(props) {
   function handleBlockInsert(block) {
     insertBlockBelow(block);
   }
+  // An app update waits for a photo (B14, 12-27): the picker of a page that has gone hands it to nobody, and while it is made smaller it
+  // is in memory alone. From the tap on Photo until the last one picked is in the entry, or until the picker has closed without one:
+  // it says so itself since Chrome 113, and before that the next touch of the page does.
+  var photoHoldRef = useRef(/** @type {(() => void) | null} */ (null));
+  function letUpdateGo() {
+    if (photosInFlightRef.current || !photoHoldRef.current) return;
+    photoHoldRef.current();
+    photoHoldRef.current = null;
+  }
   function handleInsertImage() {
-    if (fileInputRef.current) fileInputRef.current.click();
+    var input = fileInputRef.current;
+    if (!input) return;
+    if (!photoHoldRef.current) photoHoldRef.current = holdUpdateReload('photo');
+    input.oncancel = letUpdateGo;
+    window.addEventListener('pointerdown', letUpdateGo, { capture: true, once: true });
+    input.click();
   }
   function handleInsertAudio() {
     setShowRec(true);
@@ -1327,7 +1392,7 @@ export function JournalEditorScreen(props) {
     else next.push(block);
     JournalStore.update(eid, { blocks: next });
     _maybeRecordNewEntryStats(eid, cur.title, next);   // a new entry whose first content is this photo counts now
-    if (JournalStore.linkMediaWhenSaved) JournalStore.linkMediaWhenSaved([mid]);
+    if (JournalStore.linkMediaWhenSaved) JournalStore.linkMediaWhenSaved([mid]).then(copyBehind);
   }
 
   // The photo failed after the reader left, and the entry it kept from the exit
@@ -1348,7 +1413,7 @@ export function JournalEditorScreen(props) {
     var files = Array.from(e.target.files || []);
     e.target.value = '';  // reset so same file can be re-picked later
     photosInFlightRef.current += files.length;
-    var nextPhoto = function() { var file = files.shift(); if (file) addPhoto(file).then(nextPhoto); };
+    var nextPhoto = function() { var file = files.shift(); if (file) addPhoto(file).then(nextPhoto); else setTimeout(letUpdateGo, 500); };   // the last one's save has begun by then, and the reload waits for that
     nextPhoto();
   }
 
@@ -1380,8 +1445,7 @@ export function JournalEditorScreen(props) {
       // Wave-0: only QUOTA-shaped failures belong to StorageHealth — this
       // catch also covers decode/resize failures, and reporting those flipped
       // the app to READONLY with the misleading "storage may be full" toast.
-      var quota = !!(err && (err.name === 'QuotaExceededError' || /quota/i.test(String(err.message || err))));
-      if (quota && typeof StorageHealth !== 'undefined') StorageHealth.onWriteFailure(err);
+      if (isQuotaError(err) && typeof StorageHealth !== 'undefined') StorageHealth.onWriteFailure(err);
       // Wave-0: was showToast('…') — a bare string; showToast requires opts.id
       // and the call silently no-oped, so the user saw nothing at all.
       showToast({ id: 'vot-toast-journal-image-save', className: 'vot-toast', text: 'Couldn’t save that photo. Try again.', ariaLive: 'assertive' });
@@ -1483,16 +1547,16 @@ export function JournalEditorScreen(props) {
   // It stands in the bottom bar's place, at the thumb and above the keyboard: under its block it lay far below the
   // words in a long paragraph.
   function formatBar() {
-    // Pressing a button must not take focus (and the selection) from the textarea.
+    // Pressing a button, or beside one, must not take focus (and the selection) from the textarea.
     var keep = function(e) { e.preventDefault(); };
     var press = function() { fmtPressRef.current = true; };
     var lift = function() { setTimeout(function() { fmtPressRef.current = false; }, 0); };
     return (
       <div className="jrn-ebar jrn-fmt-row" role="toolbar" aria-label="Mark the selected words"
-        onPointerDown={press} onPointerUp={lift} onPointerCancel={lift}>
-        <button type="button" className="jrn-fmt-btn jrn-fmt-bold" onMouseDown={keep} onClick={function() { applyFormat('bold'); }} aria-label="Bold" title="Bold">B</button>
-        <button type="button" className="jrn-fmt-btn jrn-fmt-italic" onMouseDown={keep} onClick={function() { applyFormat('italic'); }} aria-label="Italic" title="Italic">I</button>
-        <button type="button" className="jrn-fmt-btn jrn-fmt-ref" onMouseDown={keep} onClick={function() { applyFormat('ref'); }} title="Mark as a Scripture reference">Scripture</button>
+        onMouseDown={keep} onPointerDown={press} onPointerUp={lift} onPointerCancel={lift}>
+        <button type="button" className="jrn-fmt-btn jrn-fmt-bold" onClick={function() { applyFormat('bold'); }} aria-label="Bold" title="Bold">B</button>
+        <button type="button" className="jrn-fmt-btn jrn-fmt-italic" onClick={function() { applyFormat('italic'); }} aria-label="Italic" title="Italic">I</button>
+        <button type="button" className="jrn-fmt-btn jrn-fmt-ref" onClick={function() { applyFormat('ref'); }} title="Mark as a Scripture reference">Scripture</button>
       </div>
     );
   }
@@ -1601,10 +1665,10 @@ export function JournalEditorScreen(props) {
         title="Delete this part"
         aria-label="Delete this part"
       >
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+        <IconFrame w="2" cap>
           <line x1="18" y1="6" x2="6" y2="18" />
           <line x1="6" y1="6" x2="18" y2="18" />
-        </svg>
+        </IconFrame>
       </button>
     );
   }
@@ -1649,11 +1713,11 @@ export function JournalEditorScreen(props) {
         aria-label="Drag to reorder"
         aria-keyshortcuts="ArrowUp ArrowDown"
       >
-        <svg viewBox="0 0 24 24" fill="currentColor" stroke="none">
+        <IconFrame solid stroke="none">
           <circle cx="9" cy="6" r="1.7" /><circle cx="15" cy="6" r="1.7" />
           <circle cx="9" cy="12" r="1.7" /><circle cx="15" cy="12" r="1.7" />
           <circle cx="9" cy="18" r="1.7" /><circle cx="15" cy="18" r="1.7" />
-        </svg>
+        </IconFrame>
       </button>
     );
   }
@@ -1819,19 +1883,21 @@ export function JournalEditorScreen(props) {
     );
   }
 
-  // ─── Body click → focus last text block ─────────────────────
-  function focusLastTextBlock(e) {
-    // Only fire when the user taps blank space (not a block child).
-    if (e.target !== e.currentTarget || arranging) return;
-    var container = blocksContainerRef.current;
-    if (!container) return;
-    var tas = container.querySelectorAll('.jrn-block-textarea');
-    if (tas.length > 0) {
-      var last = tas[tas.length - 1];
-      try { last.focus(); last.setSelectionRange(last.value.length, last.value.length); } catch (_e) { /* DOM access — element may not exist or API unsupported */ }
-      return;
+  // ─── A tap on the blank paper → the words nearest to it ─────
+  function focusNearest(e) {
+    // The paper only: a part of the entry takes its own taps. Words still selected were drawn with the mouse, which was let
+    // go over the paper: they stay.
+    var on = /** @type {any} */ (document.activeElement), parts = blocksContainerRef.current;
+    if (arranging || !parts || !e.target.matches('.jrn-editor, .jrn-blocks, .jrn-block.is-text') || (on && on.selectionStart !== on.selectionEnd)) return;
+    var last = blocks[blocks.length - 1], near = /** @type {any} */ (null), far = Infinity;
+    if (last && (/^(p|h2|quote)$/.test(last.type) || e.clientY <= parts.lastElementChild.getBoundingClientRect().bottom)) {
+      parts.querySelectorAll('.jrn-grow > textarea').forEach(function(ta) {
+        var box = ta.getBoundingClientRect(), over = box.top - e.clientY, under = e.clientY - box.bottom;
+        if (Math.max(over, under) <= far) { far = Math.max(over, under); near = { field: ta, at: over > under ? 0 : ta.value.length }; }
+      });
     }
-    // No text block exists — append a fresh paragraph.
+    if (near) { _putCaret(near.field, near.at); return; }
+    // Nothing to write on there (no words at all, or a photo or card stands last): a fresh paragraph under it.
     var newId = JournalHelpers.blockId();
     pendingFocusRef.current = { id: newId, caret: 0 };
     setBlocks(function(arr) { return arr.concat([{ id: newId, type: 'p', text: '' }]); });
@@ -1869,7 +1935,7 @@ export function JournalEditorScreen(props) {
 
   return (
     <ScreenLayout hideTabsBtn utility={utility}>
-      <div className="jrn-editor" onKeyDown={stepKeys}>
+      <div className="jrn-editor" onKeyDown={stepKeys} onClick={focusNearest}>
         <input ref={fileInputRef} type="file" accept="image/*" multiple style={{ display: 'none' }} onChange={onFileChosen} />
         <div className="jrn-editor-meta">
           {/* The screen's heading for a screen reader's heading list; the title
@@ -1917,7 +1983,7 @@ export function JournalEditorScreen(props) {
             })}
           </div>
         ) : null}
-        <div ref={blocksContainerRef} className={'jrn-blocks jrn-body-surface' + (arranging ? ' is-arranging' : '')} onClick={focusLastTextBlock}>
+        <div ref={blocksContainerRef} className={'jrn-blocks jrn-body-surface' + (arranging ? ' is-arranging' : '')}>
           {blocks.map(function(b, idx) { return renderEditableBlock(b, idx); })}
         </div>
       </div>
@@ -1928,7 +1994,9 @@ export function JournalEditorScreen(props) {
           <button type="button" className="ui-btn is-primary is-small" onClick={function() { setArranging(false); }}>Done</button>
         </div>
       ) : fmtSel ? formatBar() : (
-        <div className="jrn-ebar" role="toolbar" aria-label="Add to the entry">
+        <div className="jrn-ebar" role="toolbar" aria-label="Add to the entry"
+          onMouseDown={function(e) { if (e.target === e.currentTarget) e.preventDefault(); }}>
+          {/* pressed beside the buttons (the second of a double click on New entry), it leaves the caret where it is */}
           <button type="button" className="ui-btn is-primary is-small jrn-ebar-insert" onClick={openInsertSheet}><UiIcon name="plus" size="sm" />Insert</button>
           <button type="button" className="ui-btn is-small" onClick={handleInsertImage}><UiIcon name="img" size="sm" />Photo</button>
           <button type="button" className="ui-btn is-small jrn-ebar-voice" onClick={handleInsertAudio}><UiIcon name="mic" size="sm" />Voice</button>
@@ -1937,7 +2005,7 @@ export function JournalEditorScreen(props) {
         </div>
       )}
       {showEntryMenu && storedEntry && (
-        <ActionSheet open onClose={function() { setShowEntryMenu(false); }} title={title || 'Untitled'} className="ui-row-sheet"
+        <ActionSheet open onClose={function() { setShowEntryMenu(false); }} title={JournalHelpers.entryDisplayTitle({ title: title, blocks: blocks }) || 'Untitled'} className="ui-row-sheet"
           actions={[{ id: 'pin', icon: 'pin', label: storedEntry.pinned ? 'Unpin' : 'Pin to the top',
             onSelect: function() { setShowEntryMenu(false); JournalStore.togglePin(entryId); } }]
             .concat(written && !arranging ? [{ id: 'arrange', icon: 'grip', label: 'Move or delete parts',

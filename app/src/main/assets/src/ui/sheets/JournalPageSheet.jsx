@@ -11,7 +11,7 @@ import { unitOfKey, unitParas } from '../components/PlayerWords.jsx';
 import { prophecyCardsOf } from '../components/ProphecyGroup.jsx';
 import { quotesKept } from '../components/VerseLines.jsx';
 import { letterKeys, useVerses } from '../screens/JournalViewerScreen.jsx';
-import { isLentVerse, readersBible, translateVerse, translationLang } from '../../data/translations.js';
+import { bibleFor, elseWhere, gapSpan, gapsIn, readersBible, translateVerse, translationLang, whoseWords } from '../../data/translations.js';
 import { blockId } from '../../utils/hl-keys.js';
 import { placeTarget } from '../../utils/scroll-place.js';
 
@@ -37,7 +37,8 @@ function parasOf(unit, page) {
 /** @param {{ card: any, left: { current: number | null }, onClose: () => void }} props  left: how far down the page stood when he closed it */
 export function JournalPageSheet({ card, left, onClose }) {
   const wordsRef = React.useRef(/** @type {HTMLDivElement | null} */ (null));
-  const { bookId, chapter, isStudy } = card, code = readersBible(), { verses, waits } = useVerses(card, !!bookId);
+  const { bookId, chapter, isStudy } = card, own = readersBible(), code = bibleFor(own, bookId), { verses, waits } = useVerses(card, !!bookId);
+  const gaps = isStudy || waits ? {} : gapsIn(bookId, chapter, verses.map((v) => v.n), code);
   const unit = bookId ? null : unitOfKey(card.volKey + ':' + card.letterId);
   const page = !bookId ? letterKeys(card.volKey, card.letterId) : (isStudy ? 'study:' + bookId + '-' : 'bible:' + bookId + ':') + chapter + ':';
   React.useLayoutEffect(() => {
@@ -51,10 +52,12 @@ export function JournalPageSheet({ card, left, onClose }) {
     <ActionSheet open portal onClose={onClose} className="verse-sheet" title={unit ? unit.title : JournalHelpers.resolveChapterCard(bookId, chapter).title}>
       <div className="jrn-viewer-blocks" ref={wordsRef} data-copy-key={page.slice(0, -1)}>
         {unit ? parasOf(unit, page).map((p, i) => <p key={i} className={p.kind === 'title' ? 'jrn-h2' : p.tight ? 'jrn-p is-tight' : 'jrn-p'} data-place={p.key}>{p.pieces.map((x) => x.t).join('')}</p>)
-          : waits ? <p className="jrn-p">{waits}</p> : verses.map((v) => {
+          : waits ? <p className="jrn-p">{waits}</p> : [!isStudy && elseWhere(own, bookId) && <p key="other" className="jrn-p is-gap">{elseWhere(own, bookId)}</p>, ...verses.map((v) => {
+            const gap = gaps[v.n];
+            if (gap) return gap.from < v.n ? null : <p key={v.n} className="jrn-p is-gap"><sup className="verse-sup">{gapSpan(gap)}</sup>{gap.words}</p>;
             const text = isStudy ? v.text : translateVerse(bookId, chapter, v, code);
-            return <p key={v.n} className="jrn-p" data-place={page + v.n} data-copy-key={page + v.n} dir="auto" lang={isStudy ? undefined : translationLang(code, text)}><sup className="verse-sup">{v.n}{!isStudy && isLentVerse(bookId, chapter, v.n, code) ? ' NKJV' : ''}</sup>{quotesKept(text, page + v.n)}</p>;
-          })}
+            return <p key={v.n} className="jrn-p" data-place={page + v.n} data-copy-key={page + v.n} dir="auto" lang={isStudy ? undefined : translationLang(code, text)}><sup className="verse-sup">{v.n}{!isStudy && code !== 'nkjv' && whoseWords(bookId, chapter, v.n, code) === 'nkjv' ? ' NKJV' : ''}</sup>{quotesKept(text, page + v.n)}</p>;
+          })]}
       </div>
     </ActionSheet>
   );

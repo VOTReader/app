@@ -6,8 +6,10 @@
 // DIR            <id>.json per song: lines[{t}], text_source ('whisper...' when a listening program wrote it down)
 // sound.jsonl    listen.py's file
 // styles.json    { id: the maker's style text }
-// sorted.json    { songs: { id: { w, k, g, g2, lang, ... } } }: the publisher copies w, k, g, g2 and lang onto the catalog's
-//                song, and may link an 'only' song that has no source yet to the Letter in from
+// sorted.json    { songs: { id: { w, k, g, g2, lang, pt, ... } } }: the publisher copies w, k, g, g2, lang and pt onto the
+//                catalog's song, and may link an 'only' song that has no source yet to the Letter in from
+//                pt, of a song that says the Word only, in English: 0 when it sings the whole text, [40, 25] when it sings 40 hundredths of
+//                it and begins a quarter of the way in (part.mjs)
 // reviewed.json (beside this file) holds what a person has looked at; it wins.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -16,6 +18,7 @@ import { loadTexts } from './texts.mjs';
 import { Index, prove, runsOf, showAdded, songWords } from './proof.mjs';
 import { judge, languageOf } from './judge.mjs';
 import { genreOf } from './genre.mjs';
+import { partIn } from './part.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const DATA = path.join(HERE, '../../app/src/main/assets/src/data');
@@ -43,9 +46,11 @@ export function sortSongs({ songs, lyrics, sound = new Map(), styles = {}, revie
     const lang = languageOf(w);
     const g = genreOf(sound.get(s.id), styles[s.id] || '', s.st || []);
     const src = proof.sources[0];
+    const at = s.src && s.src.id && s.src.c !== 'l' ? s.src.id : v.from || (src && src.key) || '';
+    const part = (v.w === 'only' || s.w === 'only') && (!lang || lang === 'en') && lines.length ? partIn(songWords(lines, heard), texts, at) : null;
     out[s.id] = {
       ...(v.w ? { w: v.w } : {}), ...(v.k ? { k: v.k } : {}), ...(g ? { g: g.g, ...(g.g2 ? { g2: g.g2 } : {}) } : {}),
-      ...(lang ? { lang } : {}), sure: v.sure, ...(v.why ? { why: v.why } : {}), ...(g ? { gsure: g.sure } : {}),
+      ...(lang ? { lang } : {}), ...(v.pt !== undefined ? { pt: v.pt } : part ? { pt: part.pt || 0 } : {}), sure: v.sure, ...(v.why ? { why: v.why } : {}), ...(g ? { gsure: g.sure } : {}),
       n: proof.n, exact: proof.exact, ...(v.from || src ? { from: v.from || src.key } : {}),
       ...(proof.added.length && v.w === 'only' ? { added: showAdded(lines, proof, heard).slice(0, 20) } : {}),
     };

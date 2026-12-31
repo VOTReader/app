@@ -100,13 +100,13 @@ async function freshProfile(tag, { downloads } = {}) {
   }
   await page.goto(BASE, { waitUntil: 'load' });
   await booted(page);
-  // The first-run About pages (then Letter 1), clicked through until Home shows. One click each right after
+  // The first-run About pages (then the first letter), clicked through until Home shows. One click each right after
   // boot missed when About rendered a beat late (the answers lane: 1 run in 3 locally), and
   // the profile stayed on About page 1 - which hides the Settings gear.
   const deadline = Date.now() + 30000;
   while (Date.now() < deadline) {
     if (await onHome(page)) break;
-    // First run's Begin Reading opens Volume One, Letter 1 (n114, 52553a0c7); its Home button, or the Read tab
+    // First run's Begin Reading opens the first letter (n114, 52553a0c7); its Home button, or the Read tab
     // wherever the bar shows (the three tabs, 2026-11-10), brings the walk to Home.
     if (!(await clickIf(page, 'Continue')) && !(await clickIf(page, 'Begin Reading')) && !(await openTab(page, 'Read')) && !(await clickIf(page, 'Home'))) await sleep(250);
   }

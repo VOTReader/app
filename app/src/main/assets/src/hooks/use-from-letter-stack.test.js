@@ -194,9 +194,9 @@ describe('useFromLetterStack — a link followed from the middle of a page', () 
 
   it('the page it opens is an aside; not from a page read to its end, nor from a list', () => {
     expect(follow(john).aside).toBe(true);
-    expect(follow({ screen: 'highlights-index' }).aside).toBe(false);
+    expect(follow({ screen: 'highlights-index' }).aside).toBeNull();
     col.innerHTML = '<div class="reading-end"></div>';   // no layout here: its end is in sight
-    expect(follow(john).aside).toBe(false);
+    expect(follow(john).aside).toBeNull();
     col.innerHTML = '';
   });
 
@@ -221,13 +221,13 @@ describe('useFromLetterStack — a link followed from the middle of a page', () 
       expect(h.result.current.aside).toBe(true);
       col.innerHTML = end ? '<div class="reading-end"></div>' : '';
       act(() => { h.result.current.pushFromLetter(entry({ destSnapshot: romans12, picked: true })); h.rerender(romans12); });
-      expect(h.result.current.aside).toBe(!end);
+      expect(h.result.current.aside).toBe(end ? null : true);
       expect(h.result.current.fromLetterStack.some((e) => 'picked' in e), 'only says how it was opened, is not kept').toBe(false);
       col.innerHTML = '';
     }
   });
 
-  it('a look that lasts three minutes on the screen is reading, and time in the background is not', () => {
+  it('a look that lasts three minutes on the screen is reading, told from a page he opened himself; time in the background is not', () => {
     vi.useFakeTimers();
     const seen = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
     try {
@@ -244,8 +244,10 @@ describe('useFromLetterStack — a link followed from the middle of a page', () 
     } finally { seen.mockRestore(); vi.useRealTimers(); }
   });
 
-  it('a page turned to from there is reading on', () => {
-    expect(follow(john, { turned: true }).aside).toBe(false);
+  it('a page turned to from there is reading on, and so is the first one when he turns back to it', () => {
+    const landed = 'bible/john/3';   // what the first turn leaves on the entry (utils/reading-list.js wayAfterTurn)
+    expect(follow(john, { landed, turned: 1 }).aside).toBeNull();
+    expect(follow(john, { landed, turned: 0 }).aside, 'Continue named the page he had only glanced at').toBeNull();
   });
 });
 
@@ -514,6 +516,7 @@ describe('useFromLetterStack — prune effect', () => {
   it.each([
     ['a volume’s contents', 'vot-three-index', [{ screen: 'vot-three-letter', letterId: 'a' }]],
     ['the studies', 'studies-home', [{ screen: 'bible-study-index', studyId: 's' }, { screen: 'bible-study-chapter', studyId: 's', studyChapterId: 'c' }]],
+    ['Answers (from a plan)', 'answers-home', [{ screen: 'answers-saved' }, { screen: 'answers-media' }, { screen: 'answers-group', letterId: 'end' }, { screen: 'answers-entry', letterId: 'a' }]],
   ])('%s opened from Search keeps its way back under what is opened there', (_name, contents, inside) => {
     const { result, rerender } = setup({ screen: contents });
     act(() => { result.current.pushFromLetter(entry({ sourceScreen: 'search', sourceLetterTitle: 'Search', destSnapshot: { screen: contents } })); });
@@ -525,6 +528,49 @@ describe('useFromLetterStack — prune effect', () => {
     expect(result.current.backHint).toMatchObject({ title: 'Search' });
     rerender({ screen: 'vot-four-letter', letterId: 'b' });
     expect(result.current.fromLetterStack, 'a letter of another volume').toHaveLength(0);
+  });
+
+  /* A topic of Answers sends him to a study of several parts: he can read nothing of it without opening one, and that lost the way
+     back to the topic ("Back to Studies"). */
+  it('a study a link opened keeps its way back under its parts, one after the other, and not under another study\'s', () => {
+    const contents = { screen: 'bible-study-index', studyId: 's' }, part = (/** @type {string} */ id, studyId = 's') => ({ screen: 'bible-study-chapter', studyId, studyChapterId: id });
+    const { result, rerender } = setup(contents);
+    act(() => { result.current.pushFromLetter(entry({ sourceLetterTitle: 'Regarding The Trinity', destSnapshot: { ...contents, bookId: null, chapterNum: null, letterId: null, studyChapterId: null } })); });
+    for (const at of [part('1'), part('2')]) {
+      rerender(at);
+      expect([result.current.fromLetterStack.length, result.current.backActive], at.studyChapterId).toEqual([1, false]);
+    }
+    rerender(contents);
+    expect(result.current.backHint).toMatchObject({ title: 'Regarding The Trinity' });
+    rerender(part('1', 'another'));
+    expect(result.current.fromLetterStack).toHaveLength(0);
+  });
+
+  /* 2026-12-27: with a part of that study open, Settings (Search, History, Highlights) looked for the study's own page among the
+     places its Back goes to, found the part, and the way back to the topic was gone. */
+  it.each([
+    ['a study\'s part', { screen: 'bible-study-index', studyId: 's' }, { screen: 'bible-study-chapter', studyId: 's', studyChapterId: 'c' }],
+    ['a study from the list of studies', { screen: 'studies-home' }, { screen: 'bible-study-index', studyId: 's' }],
+    ['a volume\'s letter', { screen: 'vot-three-index' }, { screen: 'vot-three-letter', letterId: 'a' }],
+    ['a journal entry being written', { screen: 'journal-viewer', journalEntryId: 'j' }, { screen: 'journal-editor', journalEntryId: 'j' }],
+  ])('what is opened over %s keeps the way back of the page it was opened from', (_name, contents, at) => {
+    const { result, rerender } = setup(contents);
+    act(() => { result.current.pushFromLetter(entry({ sourceLetterTitle: 'Regarding The Trinity', destSnapshot: contents })); });
+    rerender(at);
+    for (const over of [
+      { screen: 'settings', navOrigin: at },
+      { screen: 'my-progress', navOrigin: { screen: 'settings', returnOrigin: at } },
+      { screen: 'search', searchOrigin: at },
+      { screen: 'vot-four-letter', letterId: 'a-hit', searchOrigin: at },
+    ]) {
+      rerender(over);
+      expect([result.current.fromLetterStack.length, result.current.backActive], over.screen).toEqual([1, false]);
+      rerender(at);
+    }
+    rerender(contents);
+    expect(result.current.backHint).toMatchObject({ title: 'Regarding The Trinity' });
+    rerender({ screen: 'settings', navOrigin: { screen: 'vot-four-letter', letterId: 'b', studyId: 's' } });
+    expect(result.current.fromLetterStack, 'opened over a letter of another volume').toHaveLength(0);
   });
 
   it('a search opened somewhere else does not hold the entry', () => {

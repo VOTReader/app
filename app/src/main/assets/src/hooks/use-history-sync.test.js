@@ -362,6 +362,19 @@ describe('useHistorySync: a link opened in the window the app already has (break
   };
   it('the app is behind it: Back has an entry of its own to use', () => { expect(opened(2)).toBe(1); });
   it('a chat is behind it: Back goes back there', () => { expect(opened(0)).toBe(0); });
+  // 2026-12-27: Back from the link's words went Home, and a reload there (an update, a page the phone had put away) went
+  // to the link's words again, every time. A mark alone would do for that, but then the same link, tapped again from
+  // there, did nothing: index.html's head takes the link off a marked address that names one.
+  it('the page under the link\'s has the plain address: a reload after Back stays there, and the same link opens again', async () => {
+    const real = location.pathname + location.search;
+    history.replaceState(null, '', '/app/?p=bible%3Ajohn%3A3%3A16');
+    try {
+      expect(opened(2)).toBe(1);
+      expect(location.search).toBe('');
+      await new Promise((r) => { window.addEventListener('popstate', r, { once: true }); history.back(); });
+      expect(location.pathname + location.search).toBe('/app/');
+    } finally { history.replaceState(null, '', real); }
+  });
 });
 
 describe('useHistorySync — Android guard', () => {

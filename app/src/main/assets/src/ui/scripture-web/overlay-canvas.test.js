@@ -15,7 +15,8 @@ import { lensRange, labelFeed, chapterRange, arcsTouching } from '../../utils/sc
 import { areaOf, webFrame, webViewArgs, centreOf } from '../../utils/scripture-web/web-frame.js';
 import { citationsForVerse } from '../../utils/scripture-web/vot-citations.js';
 import { css, TAP_CONTEXT } from '../../utils/scripture-web/sw-ink.js';
-import { paintCanonOverlay, paintMyWebOverlay, hitOverlay, stackRows, citedVerses, chipKeepers, DEEP_FULL, LABEL_RECEDE, TAP_MIN, COMB_FROM, COMB_FULL, COMB_LEAD } from './overlay-renderer.js';
+import { pickShelf } from './rail-renderer.js';
+import { paintCanonOverlay, paintMyWebOverlay, chromeMoved, hitOverlay, stackRows, citedVerses, chipKeepers, DEEP_FULL, LABEL_RECEDE, TAP_MIN, COMB_FROM, COMB_FULL, COMB_LEAD } from './overlay-renderer.js';
 vi.setConfig({ testTimeout: 60000 });
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -368,6 +369,17 @@ describe('the band under the baseline (w4: r2-01a, r2-06, r3-03)', () => {
       }
     });
   }
+
+  it('phone: a key grown by a line within the half second its place is kept has the names off it, once it said it moved', () => {
+    const { canvas } = chromeRoot('phone');
+    const key = canvas.closest().querySelector('.sw-legend');
+    const foot = () => { const { rec, fs } = paint('phone', 1, g.total / 2, { canvas }); return Math.max(...bookTexts(rec).map((c) => c.y)) / fs.v.DPR; };
+    foot();
+    key.offsetTop -= 27; key.offsetHeight += 27;   // the credit broke into two lines, and the cues above it went up
+    expect(foot(), 'the place read a moment ago').toBeGreaterThan(key.offsetTop);
+    chromeMoved(/** @type {any} */ (canvas));
+    expect(foot()).toBeLessThanOrEqual(key.offsetTop);
+  });
 
   /* w4 review: at 667x375 Revelation (404 verses, about 8.7 px of the rail) went unnamed: its
      name (about 29 px in the web's face) was over three times its span. The canon's end book,
@@ -770,6 +782,49 @@ describe('the deep band (r3-03): chapter numerals, verse ticks and numerals, the
     expect(hit).toEqual({ kind: 'chapter', book: ISA, chapter: 53 });
   });
 
+  // 1 John's last verse cut by the right edge: the edge named 3 John, over 2 John's head
+  it('the book named at the right edge is the next one, also where the edge cuts the last verse of a book', () => {
+    const v = FRAMES.pc, zoom = 300, half = v.W / 2 / (zoom * geo.fitPPV({ total: g.total }, v.W));
+    const bi = g.books.findIndex((b) => b.id === '1john'), end = g.chapters.filter((c) => c[0] === bi).reduce((n, c) => Math.max(n, c[2] + c[3]), 0);
+    for (const cut of [0.1, 0.6, 0.95, 1.4]) {
+      const t = paint('pc', zoom, end - cut - half).rec.texts(), to = t.find((c) => c.t === '›');
+      expect(to, 'the arrow at ' + cut).toBeTruthy();
+      expect(t.filter((c) => c.t === '2 JOHN' || c.t === '3 JOHN').map((c) => c.t), 'cut ' + cut).toEqual(['2 JOHN']);
+    }
+  });
+
+  // a phone on its side, + to nine steps and dragged to the start: "‹ GENESIS", where nothing comes before it
+  it('the sticky arrow stands only where its book goes on past the edge: not at the start of the Bible', () => {
+    for (const name of ['pc', 'phone']) {
+      const v = FRAMES[name], zoom = 40, half = v.W / 2 / (zoom * geo.fitPPV({ total: g.total }, v.W));
+      const arrows = (verse) => { const t = paint(name, zoom, verse).rec.texts(); expect(t.some((c) => /^GEN/.test(c.t)), name + ': named').toBe(true); return t.filter((c) => c.t === '‹').length; };
+      expect(arrows(half), name + ': the start').toBe(0);
+      expect(arrows(half + 200), name + ': further in').toBe(1);
+    }
+  });
+
+  // chosen from the List and zoomed in on: "Isa 55:8 · Jer 29:", its end past the window
+  it('a chosen line with both feet off the frame is named whole, also where its body leaves by the side', () => {
+    let seen = 0;
+    for (const name of ['pc', 'phone']) {
+      for (let i = 0; i < g.count; i += 1571) {
+        const len = g.to[i] - g.from[i];
+        for (const zoom of [2, 4, 8, 16]) {
+          const half = g.total / zoom / 2;
+          for (const at of len > 2 * half + 4 ? [g.from[i] + half + 2, (g.from[i] + g.to[i]) / 2, g.to[i] - half - 2] : []) {
+            const { rec, fs } = paint(name, zoom, at, { focus: { arc: i } });
+            const c = rec.texts().find((q) => / \d+:\d+ · .* \d+:\d+$/.test(q.t));
+            if (!c) continue;
+            seen++;
+            expect(textBox(c).x0, name + ' ' + zoom + 'x ' + c.t).toBeGreaterThanOrEqual(0);
+            expect(textBox(c).x1, name + ' ' + zoom + 'x ' + c.t).toBeLessThanOrEqual(fs.v.W);
+          }
+        }
+      }
+    }
+    expect(seen).toBeGreaterThan(20);
+  });
+
   it('phone 300x on Isaiah 53: verse numerals every 5th, later every verse; no text under 12 CSS px anywhere', () => {
     for (const [zoom, every] of [[300, 5], [zMax('phone'), 1]]) {
       const { rec, fs } = paint('phone', zoom, ISA53_6);
@@ -1034,6 +1089,27 @@ describe('the labels', () => {
       for (const c of names) {
         expect(textBox(c).x0, name + ' ' + c.t).toBeGreaterThanOrEqual(-1e-6);
         expect(textBox(c).x1, name + ' ' + c.t).toBeLessThanOrEqual(v.W + 1e-6);
+      }
+    }
+  });
+
+  // JOHN, moved over by its neighbours on a phone, stood over Acts, and a press on its middle opened Acts
+  it('a press anywhere on one of My Web\'s Bible names opens the book it names', () => {
+    for (const name of ['pc', 'phone']) {
+      const v = FRAMES[name];
+      const fs = /** @type {any} */ (frameAt(name, 1, g.total / 2));
+      fs.rail = { width: v.W, height: v.H, DPR: v.DPR, base: fs.view.base, verseTotal: g.total, verseX: (x) => geo.verseToX(fs.cam, v.W, x), votRail: null, chrome: fs.chrome };
+      const rec = recorder();
+      const hits = paintMyWebOverlay(rec.ctx, fs);
+      const drawn = bookTexts(rec).filter((c) => c.y > fs.view.base);
+      expect(drawn.length, name + ': names').toBeGreaterThan(12);
+      for (const c of drawn) {
+        const b = textBox(c);
+        for (const x of [b.x0 + v.DPR, (b.x0 + b.x1) / 2, b.x1 - 2 * v.DPR]) {
+          const at = pickShelf(g, null, fs.rail, x, c.y - 2 * v.DPR, 60 * v.DPR, hitOverlay(/** @type {any} */ ({ v, hits }), x / v.DPR, (c.y - 2 * v.DPR) / v.DPR));
+          expect(at, name + ' ' + c.t).toMatchObject({ kind: 'shelf' });
+          expect(g.books[at.book].abbr.toUpperCase(), name + ' ' + c.t + ' at ' + Math.round(x)).toBe(c.t);
+        }
       }
     }
   });

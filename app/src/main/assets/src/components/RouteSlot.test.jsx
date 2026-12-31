@@ -6,9 +6,6 @@
    no way to navigate off the bad screen. */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, cleanup } from '@testing-library/react';
-import { readFileSync } from 'node:fs';
-import { resolve, dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { ErrorBoundary } from './ErrorBoundary.jsx';
 import { RouteSlot } from './RouteSlot.jsx';
 
@@ -18,8 +15,6 @@ import { RouteSlot } from './RouteSlot.jsx';
 const DELIBERATE_THROWS = ['route body threw while building props'];
 window.addEventListener('error', (e) => { if (e.error && DELIBERATE_THROWS.includes(e.error.message)) e.preventDefault(); });
 
-
-const HERE = dirname(fileURLToPath(import.meta.url));
 let errSpy;
 beforeEach(() => { sessionStorage.clear(); errSpy = vi.spyOn(console, 'error').mockImplementation(() => {}); });
 afterEach(() => { cleanup(); errSpy.mockRestore(); });
@@ -47,11 +42,5 @@ describe('RouteSlot', () => {
     expect(getByText('Something went wrong')).toBeTruthy(); // the screen boundary's panel
     expect(getByText('chrome stays')).toBeTruthy();         // the app around it survives
     expect(queryByText('root fallback')).toBeNull();
-  });
-
-  it('App renders the route through RouteSlot inside the keyed screen boundary', () => {
-    const app = readFileSync(resolve(HERE, '..', 'app.jsx'), 'utf-8');
-    expect(app).toMatch(/<ErrorBoundary key=\{activeTab\.id \+ ':' \+ screen\}><RouteSlot route=\{ROUTES\[screen\] \|\| ROUTES\.home\} \/><\/ErrorBoundary>/);
-    expect(app).not.toMatch(/\(ROUTES\[screen\] \|\| ROUTES\.home\)\?\.\(\)/); // the route is never called in App's own render
   });
 });

@@ -49,7 +49,7 @@ export function findInList(rows, typed, textOf, place) {
   const q = typedWords(typed);
   if (!q) return rows;
   const spaced = q.includes(' '), more = spaced && place ? place.words : () => '', said = (place && place.said) || '';
-  const text = q.includes('psalm') ? (/** @type {T} */ r) => psalms(textOf(r)) : textOf;
+  const text = (q + said).includes('psalm') ? (/** @type {T} */ r) => psalms(textOf(r)) : textOf;
   const there = q.replace(/\bvol(?:ume|\.)? ?([1-7])\b/g, (_, n) => 'volume ' + SEVEN[n - 1]);   // "vol 2" is Volume Two
   const inWords = (/** @type {string} */ t) => (said ? placeAt(t, q) >= 0 || placeAt(t, said) >= 0 : t.includes(q));
   const whole = rows.filter((r) => inWords(text(r)) || more(r).includes(there) || !!(place && place.is && place.is(r)));
@@ -61,9 +61,10 @@ export function findInList(rows, typed, textOf, place) {
 /**
  * Where the typed words stand in a row's own text, to be marked there: the whole phrase, or else each of its words. A place
  * comes as the ways it is written (["isa 40", "isaiah 40"]) and is marked whole or not at all.
- * @param {string} text as it is written @param {string | string[]} typed @returns {[number, number][]} in order, none over another
+ * @param {string} text as it is written @param {string | string[]} typed @param {boolean} [whole] a phrase too as one piece or not at all
+ * @returns {[number, number][]} in order, none over another
  */
-export function foundSpans(text, typed) {
+export function foundSpans(text, typed, whole) {
   const t = foldLower(text || '');
   /** @type {[number, number][]} */
   const out = [];
@@ -80,7 +81,7 @@ export function foundSpans(text, typed) {
   const mark = (w, start) => { for (let at = t.indexOf(w); at >= 0; at = t.indexOf(w, at + w.length)) if (!start || at === 0 || !WORD.test(t[at - 1])) out.push([at, at + w.length]); };
   mark(q, false);
   if (!out.length && /psalms( \d|$)/.test(q)) mark(q.replace(/psalms(?= \d|$)/g, 'psalm'), false);
-  if (!out.length && q.includes(' ')) {
+  if (!out.length && !whole && q.includes(' ')) {
     q.split(' ').filter((w) => w.length > 1 && !/^[\d:-]+$/.test(w)).forEach((w) => mark(w, true));   // a lone number is everywhere
     out.sort((a, b) => a[0] - b[0]);
     for (let i = 1; i < out.length; i++) if (out[i][0] < out[i - 1][1]) out.splice(i--, 1);

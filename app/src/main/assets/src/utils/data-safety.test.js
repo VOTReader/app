@@ -53,6 +53,7 @@ beforeEach(async () => {
   // An ordinary boot: the database was there. (Each case's fake database is created afresh,
   // which would otherwise read as a database the browser threw away - W9.)
   vi.spyOn(IDBAdapter, 'openInfo').mockReturnValue(null);
+  await IDBAdapter.delete('meta', 'new');
   _resetStoreRegistry();
   stores = ['vot-annotations', 'vot-notes', 'vot-links', 'vot-state', 'vot-history'].map((n) => {
     const s = CachedStore(n, n === 'vot-links' || n === 'vot-history' ? [] : {}, { idb: true });
@@ -1204,16 +1205,98 @@ describe('wipe-proof (2026-10-11: the owner phone lost its database again, and R
       }
     });
 
-    it("Clear All's own token holds on the fresh database Clear All made (when its snapshot delete failed)", async () => {
-      const sink = memorySink();
-      await snapshotYesterday(sink);
-      await wipe();
+    /* 12-27: the journal's photos stand in a place of their own that a clearing leaves alone. Where there was no copy to bring the library
+       back from, no entry named them any more, and the sweep deleted them a week later. */
+    it('a database made anew with no copy to put back: what is left of the journal is kept from the sweep, unless Clear All made it so', async () => {
+      const seen = () => localStorage.getItem('vot-media-orphans-seen');
+      expect(await DataSafety.run({ sink: memorySink() })).toBe('empty');
+      expect(seen()).toBeNull();                                  // an empty library is no loss
+      vi.mocked(IDBAdapter.openInfo).mockReturnValue(FRESH);
       localStorage.setItem(HEALTH_SKIP_KEY, SKIP_CLEAR_ALL);
-      vi.mocked(IDBAdapter.openInfo).mockReturnValue({ oldVersion: 0, newVersion: 13, dataLoss: 'none', dataLossMessage: '', at: 1 });
-      const reload = vi.fn();
-      expect(await DataSafety.run({ sink, reload })).toBe('snapshotted');
-      expect(reload).not.toHaveBeenCalled();
-      expect(StorageHealth.getReport().dataMissing).toBeNull();
+      await DataSafety.run({ sink: memorySink() });
+      expect(seen()).toBeNull();
+      for (const [info, mark] of [[FRESH, 0], [null, 1]]) {       // the start that made it, and the next, when that one was killed first
+        vi.mocked(IDBAdapter.openInfo).mockReturnValue(info);
+        if (mark) await IDBAdapter.put('meta', 'new', 1);
+        localStorage.clear();
+        expect(await DataSafety.run({ sink: memorySink() })).toBe('empty');
+        expect(JSON.parse(seen())).toEqual({ '*': 1 });
+        expect(await IDBAdapter.get('meta', 'new'), 'judged once').toBeUndefined();
+      }
+    });
+
+    it("Clear All's own token holds on the fresh database Clear All made: a copy its delete left goes now, or is no more the newest", async () => {
+      for (const goes of [true, false]) {
+        const sink = memorySink();
+        await snapshotYesterday(sink);
+        if (!goes) sink.clear = async () => false;
+        await wipe();
+        localStorage.setItem(HEALTH_SKIP_KEY, SKIP_CLEAR_ALL);
+        vi.mocked(IDBAdapter.openInfo).mockReturnValue({ oldVersion: 0, newVersion: 13, dataLoss: 'none', dataLossMessage: '', at: 1 });
+        const reload = vi.fn();
+        expect(await DataSafety.run({ sink, reload }), String(goes)).toBe(goes ? 'empty' : 'snapshotted');
+        expect(sink.files.size, String(goes)).toBe(goes ? 0 : 2);
+        expect(reload).not.toHaveBeenCalled();
+        expect(StorageHealth.getReport().dataMissing).toBeNull();
+        vi.mocked(IDBAdapter.openInfo).mockReturnValue(null);
+        DataSafety._resetForTests();
+        // and the start after it brings nothing back
+        expect(['empty', 'fresh'], String(goes)).toContain(await DataSafety.run({ sink, reload }));
+        expect(reload).not.toHaveBeenCalled();
+        localStorage.clear(); DataSafety._resetForTests();
+      }
+    });
+
+    /* 12-27: one journal entry weighs 3, and under 5 nothing was ever called a loss: after Chrome's clearing the copy stood there and the
+       entry did not come back. */
+    it('a small library comes back too, where the database is new: one note, or a page read; also when the start that made it was killed', async () => {
+      navigator.storageBuckets = {};
+      try {
+        for (const lib of [{ 'vot-notes': { n1: { id: 'n1', text: 'One' } } }, { 'vot-history': [{ key: 'h1', ts: 1 }] }]) {
+          const sink = memorySink('opfs');
+          await snapshotYesterday(sink, lib);
+          await wipe();
+          const run = () => DataSafety.run({ sink, reload: vi.fn() });
+          expect(await run(), 'the same database, emptied by the reader').not.toBe('restored');
+          DataSafety._resetForTests();
+          vi.mocked(IDBAdapter.openInfo).mockReturnValue(FRESH);
+          localStorage.setItem(HEALTH_SKIP_KEY, SKIP_CLEAR_ALL);
+          expect(await run(), 'Delete all my data').not.toBe('restored');
+          localStorage.clear(); DataSafety._resetForTests();
+          for (const [info, cut] of [[FRESH, 0], [null, 0], [null, 1]]) {      // the start that made the database; the next; one that had begun to put it back
+            const again = memorySink('opfs');
+            vi.mocked(IDBAdapter.openInfo).mockReturnValue(null);
+            await snapshotYesterday(again, cut ? { ...lib, 'vot-links': LINKS } : lib);
+            await wipe();
+            if (cut) await seed({ 'vot-links': LINKS });
+            vi.mocked(IDBAdapter.openInfo).mockReturnValue(info);
+            if (!info) await IDBAdapter.put('meta', 'new', 1);
+            expect(await DataSafety.run({ sink: again, reload: vi.fn() })).toBe(cut ? 'damaged' : 'restored');
+            if (cut) expect(StorageHealth.getReport().dataMissing).toBeTruthy();
+            else for (const name in lib) expect(await IDBAdapter.get(name, 'v')).toMatchObject(lib[name]);
+            expect(await IDBAdapter.get('meta', 'new'), 'until it is whole').toBe(cut || undefined);
+            vi.mocked(IDBAdapter.openInfo).mockReturnValue(null);
+            await IDBAdapter.delete('meta', 'new');
+            localStorage.clear(); DataSafety._resetForTests(); setStoreWriteFence(false); StorageHealth.setDataMissing(null); await wipe();
+          }
+        }
+      } finally { delete navigator.storageBuckets; }
+    });
+
+    /* 12-27: the records were compared as one text, "9,…" > "12,…". Who had put back his 9 beside the 3 he had made since was told again,
+       at every start, that something was missing. */
+    it('where the database is new, a library that has more than its copy is whole: 9 highlights put back beside 3 newer ones', async () => {
+      const marks = (/** @type {number} */ n) => ({ 'vot-annotations': Object.fromEntries(Array.from({ length: n }, (_, i) => ['k' + i, [{ id: 'a' + i, start: 0, end: 2, text: 'x' }]])) });
+      const sink = memorySink();
+      await snapshotYesterday(sink, marks(9));
+      for (const [n, verdict] of [[8, 'damaged'], [12, 'snapshotted']]) {
+        await seed(marks(/** @type {number} */ (n)));
+        await IDBAdapter.put('meta', 'new', 1);
+        expect(await DataSafety.run({ sink, reload: vi.fn() }), n + ' of 9').toBe(verdict);
+        expect(!!StorageHealth.getReport().dataMissing).toBe(n < 9);
+        DataSafety._resetForTests(); StorageHealth.setDataMissing(null);
+      }
+      expect(await IDBAdapter.get('meta', 'new')).toBeUndefined();
     });
 
     it('a newest snapshot cut short (a power cut) is walked past: the library is judged against the newest that reads', async () => {
@@ -1703,6 +1786,15 @@ describe('data-2: the library as it was before an import is kept', () => {
     expect(json.stores['vot-annotations']).toEqual(ANN);
     expect(json.meta).toEqual({ 'song-votes': { 'song-a': { v: 1, at: 1 } } });
     expect(sink.files.size).toBe(0);
+  });
+
+  it('a kept copy is noted and is no problem: Settings\' Problem log stays empty after a good restore', async () => {
+    await seed({ 'vot-annotations': ANN });
+    DiagnosticLog.clear();
+    await DataSafety.savePreImport({ sink: Object.assign(memorySink('opfs'), { savePreImport: async () => true }) });
+    await DataSafety.savePreImport({ sink: Object.assign(memorySink('opfs'), { savePreImport: async () => false }) });
+    expect(DiagnosticLog.entries().map((e) => [e.lvl, e.msg])).toEqual([
+      ['I', 'kept the library as it was before the import'], ['W', 'could not keep a pre-import copy']]);
   });
 
   it('no sink that keeps one (the phone app, for now), or nothing to keep: false, quietly', async () => {

@@ -22,7 +22,7 @@ function fakeCaches() {
       delete: async (r) => m.delete(k(r)),
     };
   };
-  return { open: async (name) => bucket(name), delete: async (name) => buckets.delete(name) };
+  return { open: async (name) => bucket(name), has: async (name) => buckets.has(name), delete: async (name) => buckets.delete(name) };
 }
 
 /** navigator.locks: exclusive, granted in the order asked; a lock goes when its callback's promise settles. */

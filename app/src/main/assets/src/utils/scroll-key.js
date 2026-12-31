@@ -90,7 +90,7 @@ export function landingMade(tab, byLetter, list) {
   if (!a || a.landed || !t.scrollPositions) return tab;
   // Read from a plan, the page's place is the plan's, or that of a page a link opened from it (reading-list.js placesUnder);
   // one the last link does not lead to is Search's, and keeps its own.
-  const key = scrollKeyForTabWith(t, byLetter), way = (t.fromLetterStack || []).at(-1), to = way && way.destSnapshot;
+  const key = scrollKeyForTabWith(t, byLetter), way = (t.fromLetterStack || []).slice(-1)[0], to = way && way.destSnapshot;
   const side = !to || scrollKeyForTabWith(to, byLetter) === key ? t.listId + '/side/' : '';
   const under = list != null ? [list && list + '/'] : t.listId ? [t.listId + '/', side] : [''];
   const read = (/** @type {string} */ u) => { const rec = t.scrollPositions[u + key]; return rec != null && !rec.onWay; };

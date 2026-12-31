@@ -151,6 +151,28 @@ describe('the flexible schedule', () => {
   });
 });
 
+describe('a day read ahead', () => {
+  const john = () => newRun({ plan: 'john', tracks: [{ kind: 'bible', by: 'count', items: bibleItems().filter((it) => it.k.startsWith('john:')) }], pace: { mode: 'items', n: 1 } }, at('2026-12-22'));
+  const now = (run, d) => { const st = runStatus(run, at(d)); return [st.day, st.doneToday, st.projected]; };
+  it('does not hide that today\'s is done, and the finish stays where it is the next morning', () => {
+    let run = tickItem(tickItem(john(), 'john:1', '2026-12-22', 1), 'john:3', '2026-12-22', 1);   // Tuesday: today's, and Thursday's
+    expect(now(run, '2026-12-23')).toEqual([1, false, '2027-01-11']);
+    run = tickItem(run, 'john:2', '2026-12-23', 1);
+    expect([now(run, '2026-12-23'), now(run, '2026-12-24')]).toEqual([[3, true, '2027-01-10'], [3, false, '2027-01-10']]);
+  });
+  it('a day read on Friday is done on the Thursday evening of a reader who flew west over the date line', () => {
+    let run = john();
+    for (const [c, d] of [[1, 22], [2, 23], [3, 24], [4, 25]]) run = tickItem(run, 'john:' + c, '2026-12-' + d, 1);
+    expect([now(run, '2026-12-24')[1], now(run, '2026-12-25')[1], now(run, '2026-12-26')[1]]).toEqual([true, true, false]);
+  });
+  it('one read while the phone\'s clock stood weeks ahead makes no later day done, and the plan is not finished in the future', () => {
+    let run = tickItem(tickItem(john(), 'john:1', '2026-12-22', at('2026-12-22').getTime()), 'john:2', '2027-03-23', at('2027-03-23').getTime());
+    expect([now(run, '2026-12-23'), now(run, '2026-12-24')]).toEqual([[2, false, '2027-01-10'], [2, false, '2027-01-11']]);
+    for (let c = 3; c <= 21; c++) { const d = dateOf(/** @type {number} */ (dayNum('2026-12-21')) + c); run = tickItem(run, 'john:' + c, d, at(d).getTime()); }
+    expect([run.status, run.finished]).toEqual(['finished', '2027-01-11']);
+  });
+});
+
 describe('ticks and marks', () => {
   it('a tick outside the run is ignored; the last tick finishes the run', () => {
     let run = newRun({ plan: 'x', tracks: [{ kind: 'bible', by: 'count', items: [{ k: 'jude:1', w: 600 }] }], pace: { mode: 'days', n: 1 } }, at('2026-10-22'));

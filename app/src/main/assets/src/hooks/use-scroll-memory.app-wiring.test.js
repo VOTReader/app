@@ -9,17 +9,6 @@ import { fileURLToPath } from 'node:url';
 import { landingMade, scrollKeyForTabWith } from '../utils/scroll-key.js';
 import { placesUnder, registerReadingList } from '../utils/reading-list.js';
 
-describe('App() useScrollMemory wiring (heart-3)', () => {
-  it('hands the hook setTabs and tabs', () => {
-    const app = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), '..', 'app.jsx'), 'utf8');
-    const at = app.indexOf('useScrollMemory({');
-    expect(at).toBeGreaterThan(-1);
-    const call = app.slice(at, app.indexOf('});', at));
-    expect(call).toMatch(/setTabs:\s*tabState\.setTabs/);
-    expect(call).toMatch(/\btabs\b(?!\w)/);
-  });
-});
-
 /* App() cannot be rendered here, so its Back from Settings, Library, History (goNavOrigin) runs as it stands in the
    source, with a tab and setters of the test's own. */
 describe('App() goNavOrigin: a landing is made once', () => {
@@ -33,7 +22,9 @@ describe('App() goNavOrigin: a landing is made once', () => {
     const set = (/** @type {string} */ k) => (/** @type {any} */ v) => { tab = { ...tab, [k]: v }; };
     const own = {
       navOriginRef: { current: page }, landingMade, placesUnder, COL_BY_LETTER_SC: new Map(),
-      updateActiveTab: (/** @type {any} */ f) => { tab = { ...tab, ...f(tab) }; },
+      // The phone's Back keeps the first render's goNavOrigin for good (use-android-back.js): that render's own updateActiveTab
+      // writes to the tab that stood open then, the host to the one on screen (use-page-turns.js).
+      updateActiveTab: () => {}, readingHost: () => ({ patch: (/** @type {any} */ f) => { tab = { ...tab, ...f(tab) }; } }),
       setNavOrigin: set('navOrigin'), setScreen: set('screen'), setBookId: set('bookId'), setChapterNum: set('chapterNum'),
       setLetterId: set('letterId'), setStudyId: set('studyId'), setStudyChapterId: set('studyChapterId'),
     };

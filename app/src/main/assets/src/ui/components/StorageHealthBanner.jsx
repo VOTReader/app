@@ -53,7 +53,7 @@ export function useStorageHealth() {
   return StorageHealth.getReport();
 }
 
-export function StorageHealthBanner({ onNavigateSettings }) {
+export function StorageHealthBanner() {
   const report = useStorageHealth();
   const held = useHeldDownloadBytes();
 
@@ -292,11 +292,8 @@ export function StorageHealthBanner({ onNavigateSettings }) {
     return parts.length ? parts.join(', ') : 'nothing saved';
   }
 
-  // "Back up now" lands on Your data, where the backup button is the first thing (PL-SETTINGS 2).
-  function _goExport() {
-    openYourData();
-    if (onNavigateSettings) onNavigateSettings();
-  }
+  // "Back up now" lands on Your data, where the backup button is the first thing (PL-SETTINGS 2). It goes to Settings itself (AppShellOverlays).
+  function _goExport() { openYourData(); }
 
   /** lw-engine-16: the app's own downloads give way before a reader's words. Make room (the Downloads screen's word)
    *  opens On this phone, where each Remove asks first; only when recordings or kept songs are there to remove. */

@@ -1,5 +1,3 @@
-/** @jsx h */
-/** @jsxFrag Fragment */
 /* ═══════════════════════════════════════════════════════════════════════
    AnswersTopic — an Answers topic page (Cluster D, esbuild bundle-d.js)
    ═══════════════════════════════════════════════════════════════════════
@@ -23,7 +21,6 @@
    search landing already make (WtlbEntryView jumpToPara).
    ═══════════════════════════════════════════════════════════════════════ */
 
-import { h, Fragment } from '../jsx-h.js';
 import { AnsIcon, AnsRow, Chev, LeadTitle, slashBreaks } from './AnswersParts.jsx';
 import { FoldRow, TocRows, AnswersContentsSheet } from './AnswersContents.jsx';
 import { AnsSheet, ChartViewer, CommandmentSheet } from '../sheets/AnswersSheets.jsx';
@@ -33,7 +30,9 @@ import { ANSWERS_FD_INDEX_ID, answersSiteNav, answersSiteShelfOf } from '../../u
 import { HeroPlace } from './HeroPlace.jsx';
 import { quotesKept, verseNamed } from './VerseLines.jsx';
 import { usePageEnds } from './EndNav.jsx';
-import { READ_DOWN, LOOK_BACK, LANDED, HAND } from './MiniTitleBand.jsx';
+import { inListNow } from '../../utils/reading-list.js';
+import { READ_DOWN, LOOK_BACK, LANDED } from './MiniTitleBand.jsx';
+import { hearAll, HAND_DOWN } from '../../utils/reader-hand.js';
 import {
   answersEyebrow, answersLongTitle, answersHeroMeta, answersTocRows, answersTocRowAt,
   answersRunTitle, answersFootOrder, answersRelated, answersFootMedia, answersMediaKindSub, answersMediaLabel,
@@ -41,10 +40,12 @@ import {
   answersNoteRange, answersNoteLabel,
 } from '../../utils/answers-topic.js';
 import { answersFragmentStart } from '../../utils/answers-links.js';
+import { keepReadersLine } from '../../utils/keep-line.js';
+import { BLOCKS } from '../../utils/page-line.js';
 import { wtlbHlKey, blockId } from '../../utils/hl-keys.js';
+import { markedWordsDrawn } from '../../renderer/mark-keys.js';
 import { endsOnClosing } from '../../utils/closing-breaks.js';
 import { usePageMenu } from '../../utils/page-menu.js';
-import { hlDomChanged } from '../../utils/hl-dom-changed.js';
 import { answersIndexOf } from '../../utils/answers-search.js';
 import { answersCardFor, answersShownText, answersCardWords, answersLinkOnly, ANSWERS_CARD_MAX_WORDS } from '../../utils/answers-extras.js';
 import { AnswersCardSheet } from '../sheets/AnswersCardSheet.jsx';
@@ -89,7 +90,7 @@ function renderNodes(nodes, pi, kb, place) {
     const kids = n.k ? renderNodes(n.k, pi, key + '.', place) : null;
     const d = n.d || {};
     const tag = TAGS[n.t];
-    if (tag) return h(tag[0], { key, className: tag[1] }, kids);
+    if (tag) return React.createElement(tag[0], { key, className: tag[1] }, kids);
     if (n.t === 'br') return <br key={key} />;
     // held: a cite or a sign (they alone carry data) and the mark after it, or the word a sign stands behind
     if (n.t === 'hold') return <span key={key} className={'cite-hold' + (/** @type {any} */ (n.k[0]).d ? (n.k[1] && /** @type {any} */ (n.k[1]).t !== 'bare' ? ' has-stop' : '') : ' has-word')}>{kids}</span>;
@@ -167,8 +168,8 @@ function trimRange(raw, from) {
  */
 const Para = React.memo(/**
  * @param {{ entry: any, meta: any, metaAll: any, byId: Map<string, any>, i: number, landed: boolean, first: boolean,
- *   ts2: boolean, secIdx: number | null }} props
- */ function Para({ entry, meta, metaAll, byId, i, landed, first, ts2, secIdx }) {
+ *   secIdx: number | null }} props
+ */ function Para({ entry, meta, metaAll, byId, i, landed, first, secIdx }) {
   const p = entry.paragraphs[i] || {};
   const raw = String(p.text || '');
   const plan = answersParaPlan(entry, meta, i);
@@ -291,12 +292,12 @@ const Para = React.memo(/**
     default: {
       const poem = p.align === 'center' && raw.indexOf('\n') >= 0;
       const al = p.align === 'center' ? ' is-center' + (poem ? ' letter-poetry' : '') : p.align === 'justify' ? ' is-justify' : p.align === 'right' ? ' is-right' : '';
-      const ind = pm && pm.marks && pm.marks.indent ? { paddingLeft: pm.marks.indent * (ts2 ? 12 : 24) + 'px' } : undefined;
+      const ind = pm && pm.marks && pm.marks.indent ? /** @type {any} */ ({ '--in': pm.marks.indent }) : undefined;   // set in on the site (app.css .is-in)
       // A closing with more of the passage after it (not its "~ [From ...]" line): clear space (mw-close).
       const mid = i + 1 < entry.paragraphs.length && endsOnClosing(raw) && answersParaPlan(entry, meta, i + 1).kind === 'p' ? ' letter-closing-mid' : '';
       return (
         <>
-          <p className={'letter-para' + al + mid + pulse} style={ind} {...hl}>{S(plan.headEnd
+          <p className={'letter-para' + al + mid + (ind ? ' is-in' : '') + pulse} style={ind} {...hl}>{S(plan.headEnd
             ? <><span className="ans-metarow">{nodes({ to: plan.headEnd })}</span>{nodes({ from: plan.headEnd + 2 })}</> : poem ? renderLines(answersInline(raw, pm), i) : nodes({}))}</p>
           <Figures meta={meta} i={i} />
         </>
@@ -339,16 +340,18 @@ function Hero({ entry, entries, meta, pending, heroRef, onEyebrow, onContents, h
 /* ── The page ──────────────────────────────────────────────────────── */
 
 const FOLD_KEY = 'vot-answers-fold';
+/** A folded topic's open sections, or null when it is not folded (1: folded before they were kept). @returns {Set<number> | null} */
 function readFold(id) {
-  try { return !!JSON.parse(localStorage.getItem(FOLD_KEY) || '{}')[id]; } catch (_e) { return false; }
+  try { const v = JSON.parse(localStorage.getItem(FOLD_KEY) || '{}')[id]; return v ? new Set(Array.isArray(v) ? v : []) : null; } catch (_e) { return null; }
 }
-function writeFold(id, on) {
+function writeFold(id, /** @type {Set<number> | null} */ open) {
   try {
     const all = JSON.parse(localStorage.getItem(FOLD_KEY) || '{}');
-    if (on) all[id] = 1; else delete all[id];
+    if (open) all[id] = [...open]; else delete all[id];
     localStorage.setItem(FOLD_KEY, JSON.stringify(all));
   } catch (_e) { /* private mode: not kept */ }
 }
+const NONE_OPEN = /** @type {Set<number>} */ (new Set());
 
 /**
  * @typedef {object} AnswersTopicActions
@@ -360,23 +363,26 @@ function writeFold(id, on) {
 
 /**
  * @param {{ entry: any, entries: any[] | null, meta: any, metaAll: any, metaFailed?: boolean, site: any, ready: boolean, inert?: boolean,
- *   ts2: boolean, landedPara: number, mainRef: any, findOn: boolean,
+ *   ts2: boolean, landedPara: number, mainRef: any,
  *   act: AnswersTopicActions, nav: any, journal?: any }} props
  *   journal: his entries about the topic (JournalHere), under its text
  *   nav, the route's hand-offs: { openTopic(id, anchor), openGroup(key), openLanding(), openStudy(id, url),
  *   searchLibrary(q), goToRef(ref) }
  */
-export function AnswersTopic({ entry, entries, meta, metaAll, metaFailed, site, ready, inert, ts2, landedPara, mainRef, findOn, act, nav, journal = null }) {
+export function AnswersTopic({ entry, entries, meta, metaAll, metaFailed, site, ready, inert, ts2, landedPara, mainRef, act, nav, journal = null }) {
   const heroRef = React.useRef(/** @type {HTMLElement | null} */ (null));
   const [sheet, setSheet] = React.useState(/** @type {any} */ (null));
   const [cur, setCur] = React.useState(0);
   const [shown, setShown] = React.useState(false);
-  const [foldOn, setFoldOn] = React.useState(() => readFold(entry.id));
-  const [openSecs, setOpenSecs] = React.useState(/** @type {Set<number>} */ (new Set()));
+  // null: every section stands open; else the ones he opened in the folded page, kept with it: Back from a letter closed
+  // the section he had been reading, and the place he left with it.
+  const [fold, putFold] = React.useState(() => readFold(entry.id));
+  const foldOn = !!fold, openSecs = fold || NONE_OPEN;
   const barRef = React.useRef(/** @type {HTMLElement | null} */ (null));
   const railBarRef = React.useRef(/** @type {HTMLElement | null} */ (null));
   const pinRef = React.useRef(0);
   const landRef = React.useRef(0);   // until when the page is on the app's own way to a landing (`vot:landing`), as MiniTitleBand has it
+  const landedRef = React.useRef(-1);   // the paragraph it led to
   // The two-frame wait landAfterClose takes: cancelled if the topic unmounts first, so no
   // jump or state update lands after it (leak hunt 2026-11-01).
   const landFrameRef = React.useRef(0);
@@ -388,7 +394,7 @@ export function AnswersTopic({ entry, entries, meta, metaAll, metaFailed, site, 
   const underRef = React.useRef(false);   // the running head hangs under the bar (a phone), not in it
   const runNameRef = React.useRef(/** @type {HTMLElement | null} */ (null));   // the running head's visible name (fitted below)
 
-  React.useEffect(() => { setSheet(null); setCur(0); setShown(false); setFoldOn(readFold(entry.id)); setOpenSecs(new Set()); }, [entry.id]);
+  React.useEffect(() => { setSheet(null); setCur(0); setShown(false); putFold(readFold(entry.id)); }, [entry.id]);
 
   const byId = React.useMemo(() => {
     const m = new Map();
@@ -398,7 +404,7 @@ export function AnswersTopic({ entry, entries, meta, metaAll, metaFailed, site, 
   const rows = React.useMemo(() => (meta ? answersTocRows(entry, meta) : []), [entry, meta]);
   const counted = rows.filter((r) => !r.trumpet);
   const foldable = answersFoldable(meta);
-  const folded = !!foldOn && foldable && !findOn;
+  const folded = foldOn && foldable;
   const main = entry.id === ANSWERS_MAIN_PAGE_ID;
   const tcRow = rows.find((r) => r.trumpet);
   const tcAt = tcRow ? tcRow.at : entry.paragraphs.length;
@@ -439,8 +445,13 @@ export function AnswersTopic({ entry, entries, meta, metaAll, metaFailed, site, 
   React.useEffect(() => {
     if (foldedRef.current === folded) return;
     foldedRef.current = folded;
-    if (!inert && ready) hlDomChanged();
+    if (!inert && ready) markedWordsDrawn();
   }, [folded, inert, ready]);
+
+  // The running head hangs over the page from its layout, as soon as the text is there: a landing measures the page by it (Safari: a link landed first, behind it).
+  React.useLayoutEffect(() => {
+    if (!inert && ready && mainRef.current) setLayoutEl(mainRef.current.closest('.screen-layout'));
+  }, [entry.id, ready, inert, mainRef]);
 
   /* The running head: shown once the hero has gone; its section and bar follow the page. Under the bar it covers a line or
      two of the page, so there it steps aside while the page is read down, as the letters' own band does (MiniTitleBand). */
@@ -449,12 +460,19 @@ export function AnswersTopic({ entry, entries, meta, metaAll, metaFailed, site, 
     const root = mainRef.current;
     const sc = root && root.closest('.screen-scroll');
     if (!sc) return undefined;
-    setLayoutEl(sc.closest('.screen-layout'));
     let heroVis = true, raf = 0;
     let at = sc.scrollTop, tall = sc.scrollHeight, down = 0, back = 0, reading = false;   // how far the page has moved each way, as MiniTitleBand counts it
     const head = () => setShown(!heroVis && !(reading && underRef.current));
     const placed = () => { at = sc.scrollTop; tall = sc.scrollHeight; down = back = 0; reading = false; };
-    const land = () => { landRef.current = Date.now() + 900; placed(); };
+    const paraAt = (/** @type {Element | null | undefined} */ p) => {
+      const key = p && p.getAttribute('data-hl-key');
+      return key ? entry.paragraphs.findIndex((/** @type {any} */ q, /** @type {number} */ i) => wtlbHlKey(entry.id, blockId(q, i)) === key) : -1;
+    };
+    const land = (/** @type {any} */ e) => {
+      landRef.current = Date.now() + 900; placed();
+      landedRef.current = paraAt(e.detail && e.detail.closest('[data-hl-key]'));
+      ReactDOM.flushSync(() => unfoldFor(landedRef.current));   // before the page is measured and moved
+    };
     const hand = () => { landRef.current = 0; };
     const IO = typeof IntersectionObserver !== 'undefined' ? IntersectionObserver : null;
     const io1 = IO && heroRef.current ? new IO((es) => {
@@ -493,6 +511,10 @@ export function AnswersTopic({ entry, entries, meta, metaAll, metaFailed, site, 
         section(st);
         if (sheetRef.current || pinRef.current > Date.now()) { placed(); return; }   // a jump is not reading
         if (landRef.current > Date.now()) { landRef.current = Date.now() + LANDED; placed(); head(); return; }   // nor is a landing
+        if (foldOn && !meta) {   // the details, once here, fold the page: round what he reads
+          const top = sc.getBoundingClientRect().top;
+          landedRef.current = paraAt([...sc.querySelectorAll(BLOCKS)].find((p) => p.getBoundingClientRect().bottom > top));
+        }
         const by = st - at, grew = sc.scrollHeight !== tall;
         at = st; tall = sc.scrollHeight;
         if (by && !grew) {
@@ -506,12 +528,12 @@ export function AnswersTopic({ entry, entries, meta, metaAll, metaFailed, site, 
     sc.addEventListener('scroll', onScroll, { passive: true });
     sc.addEventListener('vot:placed', placed);
     sc.addEventListener('vot:landing', land);
-    HAND.forEach((t) => sc.addEventListener(t, hand, { passive: true }));
+    const noHand = hearAll(sc, HAND_DOWN, hand, false);
     return () => {
       sc.removeEventListener('scroll', onScroll);
       sc.removeEventListener('vot:placed', placed);
       sc.removeEventListener('vot:landing', land);
-      HAND.forEach((t) => sc.removeEventListener(t, hand));
+      noHand();
       if (raf) cancelAnimationFrame(raf);
       if (io1) io1.disconnect();
       if (ro) ro.disconnect();
@@ -519,13 +541,39 @@ export function AnswersTopic({ entry, entries, meta, metaAll, metaFailed, site, 
     // eslint-disable-next-line react-hooks/exhaustive-deps -- mainRef is a stable ref; the body's shape (meta, fold) re-observes
   }, [entry.id, ready, inert, meta, folded, openSecs]);
 
+  // The line he reads stays where it is; where its section folds away, the section's name stands there, under the head.
+  const setFold = (/** @type {boolean} */ on) => {
+    const now = on ? new Set() : null, root = mainRef.current, sc = root && root.closest('.screen-scroll');
+    const top = sc ? sc.getBoundingClientRect().top : 0;
+    const name = () => root.querySelector('[data-ans-sec="' + cur + '"]');
+    // in a section: its name has reached the head (as `section` above counts it), the end of the text has not
+    const goes = on && !!sc && !!rows[cur] && !rows[cur].trumpet && !!name() && name().getBoundingClientRect().top < top + 88
+      && root.querySelector('.ans-reading').getBoundingClientRect().bottom > top;
+    landedRef.current = -1;
+    writeFold(entry.id, now);
+    keepReadersLine(() => ReactDOM.flushSync(() => putFold(now)));
+    if (!goes) return;
+    name().style.scrollMarginTop = (answersHeadCover() + 8) + 'px';
+    name().scrollIntoView({ behavior: 'instant', block: 'start' });
+  };
+  const toggleSec = (/** @type {number} */ k, /** @type {boolean} */ on) => putFold((was) => {
+    const now = new Set(was);
+    if (on) now.add(k); else now.delete(k);
+    writeFold(entry.id, now);
+    return now;
+  });
   /** Fold: open the section an index sits in before anything lands there. */
   const unfoldFor = (/** @type {number} */ at) => {
-    if (!folded) return;
+    if (!folded || at < 0) return;
     let k = -1;
     rows.forEach((r, j) => { if (r.at <= at) k = j; });
-    if (k >= 0 && !openSecs.has(k)) setOpenSecs((s) => new Set(s).add(k));
+    if (k >= 0 && !openSecs.has(k)) toggleSec(k, true);
   };
+  // a saved mark, a shared passage or a link to a section lands in it as well: folded away, the page stayed at its top
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- once a landing (the sidecar may fold the page after it); he can close the section again
+  React.useLayoutEffect(() => { unfoldFor(landedPara); }, [landedPara, folded]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- the same, for a landing by a paragraph's key
+  React.useLayoutEffect(() => { unfoldFor(landedRef.current); }, [folded]);
   /** After the sheet has closed (and given focus back without scrolling): land under the head. */
   const landAfterClose = (/** @type {() => void} */ go) => {
     setSheet(null);
@@ -612,9 +660,6 @@ export function AnswersTopic({ entry, entries, meta, metaAll, metaFailed, site, 
     } else if (kind === 'fig') setSheet({ kind: 'chart', chart: { src: el.getAttribute('data-src'), title: el.getAttribute('data-title') }, from: el });
   };
 
-  const setFold = (on) => { setFoldOn(on); writeFold(entry.id, on); setOpenSecs(new Set()); };
-  const toggleSec = (k) => setOpenSecs((x) => { const y = new Set(x); if (y.has(k)) y.delete(k); else y.add(k); return y; });
-
   /* The body: plain first, decorated once the sidecar is in. Memoised: the head's state never re-renders it. */
   const body = React.useMemo(() => {
     if (!ready) return null;
@@ -636,10 +681,10 @@ export function AnswersTopic({ entry, entries, meta, metaAll, metaFailed, site, 
       const g = group;
       // hidden="until-found": the browser's find opens it (beforematch); React knows only boolean hidden
       out.push(
-        <div key={'fold' + g.k} className="ans-fold" ref={(el) => {
+        <div key={entry.id + ':fold' + g.k} className="ans-fold" ref={(el) => {
           if (!el) return;
           if (openSecs.has(g.k)) el.removeAttribute('hidden'); else el.setAttribute('hidden', 'until-found');
-          if (!el.dataset.bm) { el.dataset.bm = '1'; el.addEventListener('beforematch', () => setOpenSecs((s) => new Set(s).add(g.k))); }
+          if (!el.dataset.bm) { el.dataset.bm = '1'; el.addEventListener('beforematch', () => toggleSec(g.k, true)); }
         }}>{g.items}</div>,
       );
       group = null;
@@ -658,11 +703,11 @@ export function AnswersTopic({ entry, entries, meta, metaAll, metaFailed, site, 
       const head = s ? <h2 key={'syn' + i} className={'ans-sh' + (first ? ' is-first' : '')} id={s.anchor} tabIndex={-1} data-ans-sec={k == null ? undefined : k}>{s.title}</h2> : null;
       const para = (
         <Para key={entry.id + ':' + i + metaKey} entry={entry} meta={meta} metaAll={metaAll} byId={byId} i={i}
-          landed={landedPara === i} first={first && !s} ts2={ts2} secIdx={s ? null : k} />
+          landed={landedPara === i} first={first && !s} secIdx={s ? null : k} />
       );
       if (folded && k != null) {
         const r = rows[k];
-        const btn = <FoldBtn key={'fb' + k} n={r.ex.length} open={openSecs.has(k)} onClick={() => toggleSec(k)} />;
+        const btn = <FoldBtn key={'fb' + k} n={r.ex.length} open={openSecs.has(k)} onClick={() => toggleSec(k, !openSecs.has(k))} />;
         if (s) { out.push(head, btn); group = { k, items: [para] }; } else { out.push(para, btn); group = { k, items: [] }; }
         continue;
       }
@@ -674,7 +719,7 @@ export function AnswersTopic({ entry, entries, meta, metaAll, metaFailed, site, 
     // text-plain D12 (Corbin 2026-11-26: "Go and do the star"): no ✦ of the app's own after the last line; the foot's 40px holds the space.
     return out;
     // eslint-disable-next-line react-hooks/exhaustive-deps -- entry.paragraphs is corpus data; entry.id names it
-  }, [entry.id, meta, ready, landedPara, ts2, folded, openSecs, rows, byId]);
+  }, [entry.id, meta, ready, landedPara, folded, openSecs, rows, byId]);
 
   const tcBody = React.useMemo(() => {
     if (!ready || tcAt >= entry.paragraphs.length) return null;
@@ -682,11 +727,11 @@ export function AnswersTopic({ entry, entries, meta, metaAll, metaFailed, site, 
     for (let i = tcAt; i < entry.paragraphs.length; i++) {
       const k = rows.findIndex((r) => r.at === i);
       out.push(<Para key={entry.id + ':' + i + (meta ? ':m' : ':p')} entry={entry} meta={meta} metaAll={metaAll} byId={byId} i={i}
-        landed={landedPara === i} first={false} ts2={ts2} secIdx={k >= 0 ? k : null} />);
+        landed={landedPara === i} first={false} secIdx={k >= 0 ? k : null} />);
     }
     return <div className="ans-reading">{out}</div>;
     // eslint-disable-next-line react-hooks/exhaustive-deps -- as the body
-  }, [entry.id, meta, ready, landedPara, ts2, tcAt, rows, byId]);
+  }, [entry.id, meta, ready, landedPara, tcAt, rows, byId]);
 
   // The Main Page's H1 is its own first paragraph (keyed, C2), drawn at the title's size.
   const h1 = main ? (
@@ -701,7 +746,7 @@ export function AnswersTopic({ entry, entries, meta, metaAll, metaFailed, site, 
   const short = answersRunTitle(entry);
   // under two sections the head names the page and shows the bar; it opens nothing
   const btn = counted.length >= 2 && !!curRow;
-  const runhead = !inert && layoutEl && ready ? ReactDOM.createPortal(h(btn ? 'button' : 'div', btn ? {
+  const runhead = !inert && layoutEl && ready ? ReactDOM.createPortal(React.createElement(btn ? 'button' : 'div', btn ? {
     type: 'button', className: 'ans-runhead' + (shown ? '' : ' is-hidden'), 'aria-haspopup': 'dialog', ref: runRef,
     'aria-label': 'Contents: ' + short + ', section ' + curRow.num + ' ' + curRow.title, onClick: () => setSheet({ kind: 'contents' }),
   } : { className: 'ans-runhead' + (shown ? '' : ' is-hidden'), ref: runRef },
@@ -750,7 +795,8 @@ export function AnswersTopic({ entry, entries, meta, metaAll, metaFailed, site, 
     if (!rh || !el) return undefined;
     const fitName = () => {
       const box = /** @type {HTMLElement} */ (el.closest('.ans-runhead-s') || el);   // the block that wraps (the name span is inline)
-      const over = () => box.scrollHeight > box.clientHeight + 1 || box.scrollWidth > box.clientWidth + 1;
+      // (a line's letters reach below its 17 px: by 1 px in Chrome, 2 in Safari, where every long name was cut to 'The…')
+      const over = () => box.scrollHeight > box.clientHeight + 6 || box.scrollWidth > box.clientWidth + 1;
       rh.classList.remove('is-two', 'is-small');
       el.textContent = runName;
       if (!over()) return;
@@ -779,7 +825,7 @@ export function AnswersTopic({ entry, entries, meta, metaAll, metaFailed, site, 
         {!inert && rows.length ? (
           <nav className="ans-rail" aria-label="Contents">
             <p className="ans-label">Contents</p>
-            {foldable ? <FoldRow on={!!foldOn} onChange={setFold} /> : null}
+            {foldable ? <FoldRow on={foldOn} onChange={setFold} /> : null}
             <div className="ans-rail-track"><span className="ans-runhead-bar" ref={railBarRef} /></div>
             <TocRows rows={rows} cur={curK} withEx={false} onSection={jumpRow} onExcerpt={jumpExcerpt} />
           </nav>
@@ -804,13 +850,13 @@ export function AnswersTopic({ entry, entries, meta, metaAll, metaFailed, site, 
       </div>
       {runhead}
       {sheet && sheet.kind === 'contents' ? (
-        <AnswersContentsSheet title={entry.title} rows={rows} cur={curK} meta={sheetMeta} foldable={foldable} foldOn={!!foldOn} ts2={ts2}
+        <AnswersContentsSheet title={entry.title} rows={rows} cur={curK} meta={sheetMeta} foldable={foldable} foldOn={foldOn} ts2={ts2}
           onFold={setFold} onSection={jumpRow} onExcerpt={jumpExcerpt} onClose={() => setSheet(null)} />
       ) : null}
       {sheet && sheet.kind === 'cmd' && entries ? (
         <CommandmentSheet shelf={sheet.shelf} meta={metaAll} tall={ts2} onClose={() => setSheet(null)}
           onStep={(n) => { const c = answersBrowseShelves(entries).commandments.find((x) => x.num === n); if (c) setSheet({ kind: 'cmd', shelf: c }); }}
-          onOpenTopic={(id) => { setSheet(null); nav.openTopic(id, null); }} onGoToRef={nav.goToRef ? (ref) => { setSheet(null); nav.goToRef(ref); } : undefined} />
+          onOpenTopic={(id) => { setSheet(null); openLink({ kind: 'topic', id }); }} onGoToRef={nav.goToRef ? (ref) => { setSheet(null); nav.goToRef(ref); } : undefined} />
       ) : null}
       {sheet && sheet.kind === 'card' ? <AnswersCardSheet card={sheet.card} onClose={() => setSheet(null)} /> : null}
       {sheet && sheet.kind === 'chart' ? (
@@ -878,6 +924,10 @@ function Foot({ entry, entries, meta, metaAll, byId, nav, onLetter, tc, journal 
   const ends = usePageEnds();
   const [all, setAll] = React.useState(false);
   React.useEffect(() => { setAll(false); }, [entry.id]);
+  // In a plan the page is one of the day's: what comes next there ends it, and no door to the rest of Answers stands on it
+  // (as over the title, HeroPlace.jsx); a topic opened from it is a side trip, as one from its text is.
+  const inPlan = inListNow();
+  const goTopic = (/** @type {string} */ id) => (inPlan ? nav.openTopic(id, null) : nav.go(id));
   const topicSub = (id) => {
     const e = byId.get(id);
     if (!e) return null;
@@ -952,26 +1002,27 @@ function Foot({ entry, entries, meta, metaAll, byId, nav, onLetter, tc, journal 
       const step = [];
       // What is before and after the topic is the reading order's, as on every page (the site's own order, topic by topic).
       const topicAt = (/** @type {any} */ end) => (end && end.place.kind === 'letter' && end.place.col === 'answers' && byId.get(end.place.id)) || null;
-      const nx = topicAt(ends.next), pv = topicAt(ends.prev);
-      if (nx && !(sn && sn.end)) rows.push(<KRow key="n" kicker={'Next' + SEP + answersEyebrow(entries, nx).text} title={<LeadTitle title={nx.title} />} sub={topicSub(nx.id)} onClick={ends.next.onClick} />);
+      const nx = topicAt(ends.next), pv = topicAt(ends.prev), pr = (sn && sn.end && sn.proceed) || null;
+      if (nx && !(pr && nx.id === pr.id)) rows.push(<KRow key="n" kicker={'Next' + SEP + answersEyebrow(entries, nx).text} title={<LeadTitle title={nx.title} />} sub={topicSub(nx.id)} onClick={ends.next.onClick} />);
+      // in a plan the end of the day may come next, or a letter: its own words, as on the card that ends every other page
+      else if (ends.next && !nx) rows.push(<KRow key="n" kicker={ends.next.label} title={ends.next.title} onClick={ends.next.onClick} />);
       if (ends.prev) step.push(<button key="p" type="button" className="ans-tile-btn" aria-label={(pv ? 'Previous topic: ' : 'Previous: ') + ends.prev.title} onClick={ends.prev.onClick}><AnsIcon name="left" />{pv ? 'Previous topic' : 'Previous page'}</button>);
-      if (sn && sn.end && sn.proceed) {
-        const pr = sn.proceed;
+      if (pr) {
         rows.push(
           <div key="e" className="ans-end">
             <h3 className="ans-foot-h3">{sn.end}</h3>
-            <KRow kicker="Proceed to:" title={pr.title} onClick={nx && nx.id === pr.id ? ends.next.onClick : () => nav.go(pr.id)} />
+            <KRow kicker="Proceed to:" title={pr.title} onClick={nx && nx.id === pr.id ? ends.next.onClick : () => goTopic(pr.id)} />
           </div>,
         );
       }
-      if (sn && sn.ret) rows.push(<KRow key="ret" kicker="Return to:" title="Start here" onClick={() => nav.go(sn.ret)} />);
+      if (sn && sn.ret) rows.push(<KRow key="ret" kicker="Return to:" title="Start here" onClick={() => goTopic(sn.ret)} />);
       const ext = fd && meta && meta.siteNav && meta.siteNav.proceed && meta.siteNav.proceed.kind === 'external' ? meta.siteNav.proceed : null;
       if (ext) rows.push(<KRow key="x" kicker="Proceed to:" title={ext.title} href={ext.url} />);
       const shelf = answersSiteShelfOf(entries, entry.id);
       // every topic, as the button says; the topic's own group is one tap away above its title
-      if (shelf && shelf.kind !== 'index' && !main) step.push(<button key="g" type="button" className="ans-tile-btn" onClick={() => nav.openLanding()}><AnsIcon name="list" />All answers</button>);
+      if (shelf && shelf.kind !== 'index' && !main && !inPlan) step.push(<button key="g" type="button" className="ans-tile-btn" onClick={() => nav.openLanding()}><AnsIcon name="list" />All answers</button>);
       if (step.length) rows.push(<div key="st" className="ans-two ans-end-step">{step}</div>);
-      if (!main && !fd && !step.length) rows.push(<a key="h" className="ui-link ans-textbtn" href="#" onClick={(e) => { e.preventDefault(); nav.openTopic(ANSWERS_MAIN_PAGE_ID, null); }}>Start here<Chev /></a>);
+      if (!main && !fd && !step.length && !inPlan) rows.push(<a key="h" className="ui-link ans-textbtn" href="#" onClick={(e) => { e.preventDefault(); nav.openTopic(ANSWERS_MAIN_PAGE_ID, null); }}>Start here<Chev /></a>);
       parts.push(
         <nav key="nav" className="ans-foot-nav" aria-labelledby={'ans-nav-' + entry.id}>
           <h2 className="ans-foot-k" id={'ans-nav-' + entry.id}>Keep reading</h2>

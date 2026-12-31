@@ -63,6 +63,14 @@ describe('noteRead', () => {
     ReadingPlanStore.noteRead('genesis', 1, undefined, { run: off.id });
     expect([Object.keys(got(off).ticks), got(other).ticks]).toEqual([['genesis:1'], {}]);
   });
+  it("a paused plan's own Listen counts, as its pages do when they are read; what is heard elsewhere does not", () => {
+    const paused = pauseRun(mk(['genesis:1', 'genesis:2']), new Date());
+    put(paused);
+    ReadingPlanStore.noteRead('genesis', 1, undefined, { run: 'another' });
+    expect(got(paused).ticks).toEqual({});
+    ReadingPlanStore.noteRead('genesis', 1, undefined, { run: paused.id });
+    expect([Object.keys(got(paused).ticks), ReadingPlanStore.get(paused.id)?.status]).toEqual([['genesis:1'], 'paused']);
+  });
   it('holds() names a chapter of any plan, so the read detector stays on for it with Mark as read off', () => {
     put(mk(['genesis:1', 'genesis:2'], { ...OFF, start: '2020-01-01' }));
     expect([ReadingPlanStore.holds('genesis', 1), ReadingPlanStore.holds('exodus', 1)]).toEqual([true, false]);
@@ -98,6 +106,12 @@ describe('a chapter read in a second window leaves the plan as the reader set it
       }
     });
   }
+  it('a check taken off elsewhere takes nothing of it back either', () => {
+    const base = tickItem(mk(KEYS, OFF), 'genesis:1', DAY, 1), stale = { ...base, ticks: {}, held: { 'genesis:1': 1 }, updated: LATER.getTime() + 5000 };
+    for (const act of Object.values(did)) for (const [m] of [mergePlanStore([base], [act(base)], [stale]), mergePlanStore([base], [stale], [act(base)])]) {
+      expect(m).toEqual({ ...act(base), ticks: {}, updated: stale.updated });
+    }
+  });
   it('two windows that both read outside the plan: it knows of both chapters', () => {
     const base = mk(KEYS, OFF), a = { ...base, own: { 'genesis:1': DAY }, updated: Number(base.updated) + 500 }, b = { ...base, own: { 'genesis:2': DAY }, updated: Number(base.updated) + 900 };
     for (const [m] of [mergePlanStore([base], [a], [b]), mergePlanStore([base], [b], [a])]) expect(m.own).toEqual({ 'genesis:1': DAY, 'genesis:2': DAY });

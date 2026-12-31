@@ -194,33 +194,38 @@ describe('axe — Reading plans and the plan builder', () => {
     put('colPreface', () => null);
   };
   const screenOf = () => render(<PlansScreen isRead={() => false} onBack={noop} />);
+  const shut = () => act(async () => { fireEvent.keyDown(document.activeElement || document.body, { key: 'Escape' }); await new Promise((r) => setTimeout(r, 350)); });
 
-  it('no plan yet', async () => {
+  it('no plan yet, a new one: what there is to read, one shelf of it, and its settings', async () => {
     plans();
-    screenOf();
+    const { getByRole } = screenOf(), to = async (name) => { fireEvent.click(getByRole('button', { name })); await check(); };
     await check();
+    await to('New');
+    await to(/^Open The Bible/);
+    fireEvent.click(getByRole('checkbox', { name: /^Ruth/ })); fireEvent.click(getByRole('checkbox', { name: /^John/ }));
+    await check();
+    await to('Add');
   });
 
-  it('a plan that missed days: its page, a past day open, what counts, Change plan and what it reads', async () => {
+  it('a plan that missed days: the list, its page, Catch up, its menu, every day and one of them, and each page of Change', async () => {
     vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-11-22T12:00:00') });
     try {
       plans();
       let run = startPlan('bible', daysAgo(4));
       for (const it of run.tracks[0].items.slice(0, 3)) run = tickItem(run, it.k, todayKey(daysAgo(4)), 1);
       ReadingPlanStore.put(run);
-      const { getByRole } = screenOf();
-      await check();
-      fireEvent.click(getByRole('button', { name: /^Day 1/ }));
-      await check();
-      fireEvent.click(getByRole('button', { name: 'Change what counts' }));
-      await check();
-      fireEvent.click(getByRole('button', { name: 'Done' }));
-      fireEvent.click(getByRole('button', { name: 'Change plan' }));
-      await check();
-      fireEvent.click(getByRole('button', { name: /^What you read/ }));
-      await check();
+      const { getByRole } = screenOf(), to = async (name) => { fireEvent.click(getByRole('button', { name })); await check(); };
+      await check();   // the list
+      await to(/^The Bible/);
+      await to('Catch up'); await shut();
+      await to('More'); await shut();
+      await to('All days');
+      await to(/^Monday, November 23/); await shut();
+      fireEvent.click(getByRole('button', { name: 'Back' }));
+      await to('Change');
+      for (const page of [/^What to read/, /^Where you are/, /^Pace/, /^Week/, /^Breaks/]) { await to(page); if (String(page) === '/^Pace/') { fireEvent.click(getByRole('radio', { name: 'End date' })); await check(); } fireEvent.click(getByRole('button', { name: 'Back' })); }
     } finally { vi.useRealTimers(); }
-  });
+  }, 30000);
 });
 
 describe('axe — the Garden', () => {

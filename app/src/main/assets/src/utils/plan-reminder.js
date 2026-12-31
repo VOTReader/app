@@ -5,7 +5,7 @@
    notification a day at most across all plans, at the time the reader picked
    per plan, silent once today is done, quiet after 7 untouched days. No screen
    turns one on any more (Corbin 12-22: "We do not need to send out
-   notifications"); one still on goes on until Change plan turns it off.
+   notifications"); one still on goes on until the plan's page turns it off.
    The alarm and the notification are native
    (PlanReminder.kt) because the reminder must arrive with the app closed; this
    file turns the plan runs into the list the native side keeps, and wraps the

@@ -1,48 +1,18 @@
 /* ═══════════════════════════════════════════════════════════════════════
-   toast — transient bottom-of-screen notification primitive
+   toast: the short notices at the bottom of the screen
    ═══════════════════════════════════════════════════════════════════════
-   Generic show/hide-and-auto-dismiss for in-app toast notifications.
-   Consolidates the "create-or-reuse a DOM element + classList.add('show')
-   + setTimeout to remove" pattern that previously lived bespoke inside
-   the journal's milestone toast (removed 2026-10-05). The 4 W2.6 alert()
-   sites (export-success, export-failed, import-not-recognized, import-
-   complete) call into the same primitive.
-
-   The CSS appearance is the CALLER's concern via the `className` option;
-   this utility owns ONLY the lifecycle. Each consumer's stylesheet
-   defines the toggle from hidden → visible via `.show` (or the caller's
-   chosen class).
-
-   ROOT-EXIT-TOAST EXCEPTION:
-   src/utils/root-exit-toast.js intentionally manages its own DOM with
-   inline styles + opacity-controlled show/hide because 14 vitest cases
-   pin its contract (el.style.opacity === '1' when armed, etc.). The
-   arm/disarm/isArmed semantics are unique (two-tap-to-exit window) and
-   the inline-style contract is load-bearing for those tests. A future
-   tidy pass can consolidate it; this utility ignores it for now.
-
-   API:
-     showToast({ id, html, className, durationMs, ariaLive, onHide })
-       Show or update a toast. Reuses the DOM element with the given id
-       if it already exists; creates it otherwise. After durationMs,
-       auto-hides via `.show` class removal. durationMs=0 means show
-       indefinitely (caller must hideToast manually). onHide runs once
-       when this showing ends (hide, timer, or the next show of the id).
-
+     showToast({ id, text | html, className, durationMs, ariaLive, onHide })
+       Shows a notice, or the one with this id again. It hides after
+       durationMs (0: until hideToast). onHide runs once when this showing ends
+       (hidden, timed out, or shown again).
      hideToast(id)
-       Hide a toast immediately + cancel its pending auto-hide timer.
-       Disables the buttons inside it (a faded toast is no target).
-       Idempotent; safe to call on an unknown id.
-
+       Hides it now, stops its timer and disables its buttons (a faded toast is
+       no target). Safe with an id nobody showed.
      _resetToasts()
-       TEST-ONLY. Tear down every tracked toast element + clear every
-       pending timer. Used by vitest beforeEach for isolation.
+       Tests only.
 
-   SHARED STATE (bundles-n2, audit 2026-11-23): bundles b and d each bundle
-   a copy of this module. The timers, the onHide callbacks and the stacking
-   order live in sharedState, so a b toast (Copy, Share, journal) and a d
-   toast ("Highlighted · Undo") stack, and a re-show from one copy cancels
-   the other copy's pending hide.
+   How it looks is the caller's class; `.show` is what this module adds and
+   takes away. utils/root-exit-toast.js ("press back again") draws its own.
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { sharedState } from './shared-state.js';
@@ -223,15 +193,8 @@ export function showToast(opts) {
   _restack();
 
   // Cancel any pending auto-hide for this id; re-arm if requested.
-  const prev = _hideTimers.get(id);
-  if (prev != null) clearTimeout(prev);
-  if (durationMs > 0) {
-    _hideTimers.set(id, setTimeout(function () {
-      hideToast(id);
-    }, durationMs));
-  } else {
-    _hideTimers.delete(id);
-  }
+  _cancel(_hideTimers, id);
+  if (durationMs > 0) _hideTimers.set(id, setTimeout(function () { hideToast(id); }, durationMs));
 }
 
 /**
@@ -265,18 +228,14 @@ export function hideToast(id) {
   _shownAt.delete(id);
   _restack();
   _endShowing(id);
-  const prev = _hideTimers.get(id);
-  if (prev != null) {
-    clearTimeout(prev);
-    _hideTimers.delete(id);
-  }
+  _cancel(_hideTimers, id);
 }
 
 /**
  * A toast whose one button puts things back ("Stopped · Undo", "History cleared · Undo"). Toasts share one spot, and
  * this one carries an action, so any other toast up steps aside. The text goes in as text; the button is built.
  * @param {string} id @param {string} text @param {() => void} onUndo
- * @param {{ label?: string, durationMs?: number, onHide?: () => void }} [opts]
+ * @param {{ label?: string, durationMs?: number, onHide?: () => void }} [opts] onHide: showToast's, when Undo is no longer offered
  * @returns {void}
  */
 export function showUndoToast(id, text, onUndo, { label = 'Undo', durationMs = 5000, onHide } = {}) {

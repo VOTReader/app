@@ -64,8 +64,9 @@
      connect(panel)  what the trail reaches the panel through, merged in by
              each stream that has a part: the go-to's openPanel, closePanel
              and lightThreads, the selection's isAt (does the panel show
-             this stop?)
+             this stop?) and shown (what it shows, to tell a change by)
      snapshot()  the trail as plain data for the resume point (trailForStorage)
+     hold()      the trail as it stands: the function returned puts it back
 
    State, not a ref (the panel renders the trail), and a ref beside it so a
    push and a back in the same event see each other. The panel's Back calls
@@ -89,11 +90,11 @@
  *   stops: { id: number, verse: number, verseEnd?: number, n: number, kind: 'way' | 'here' | 'ahead' | 'side' | 'cite' }[] | null }} PathPicture
  * @typedef {{ openPanel?: (spec: any, opts?: any) => boolean, closePanel?: () => void,
  *   lightThreads?: (ids: ArrayLike<number> | null) => void,
- *   isAt?: (stop: Stop) => boolean }} JourneyPanel
+ *   isAt?: (stop: Stop) => boolean, shown?: () => any }} JourneyPanel
  * @typedef {{ trail: Trail, tree: PathTree, here: Stop | null, left: Stop | null, stack: Stop[],
- *   push: (entry: JourneyEntry, origin?: JourneyEntry | null) => void,
+ *   push: (entry: JourneyEntry, origin?: JourneyEntry | null) => Stop | null,
  *   back: () => Stop | null, forward: () => Stop | null, go: (id: number, open?: any) => Stop | null, leave: () => void, clear: () => void,
- *   connect: (panel: JourneyPanel | null) => void, snapshot: () => any }} Journey
+ *   connect: (panel: JourneyPanel | null) => void, snapshot: () => any, hold: () => () => void }} Journey
  */
 
 /** The most stops a trail keeps: past it, the oldest branch ends go first (never the way to where
@@ -199,6 +200,11 @@ export const NO_PATH = Object.freeze({ ids: null, side: null, key: '', stops: nu
  * @param {Stop} s */
 export const isVerseStop = (s) => !!s.via || !!(s.open && s.open.mode === 'verse');
 
+/** The last verse of a stop: a passage ("Matthew 5:34-35") is read, sent and set out from whole. @param {any} s */
+export const endOf = (s) => (s.open && s.open.verseEnd) || s.verse;
+/** Whether an arrival is within a verse stop: any verse of its passage. @param {Stop} s @param {JourneyEntry} e */
+const holds = (s, e) => !!(s.open && s.open.mode === 'verse') && s.verse <= e.verse && endOf(s) >= endOf(e);
+
 /** A stop's thread as the top pass takes it: an OpenBible arc's id, or a prophecy pair k as -1 - k. */
 const threadOf = (/** @type {Stop} */ s) => (s.via && s.via.arc >= 0 ? (s.via.prophecy ? -1 - s.via.arc : s.via.arc) : null);
 
@@ -248,14 +254,18 @@ export function pathPicture(t) {
   return { ids: Int32Array.from(ids), side: Int32Array.from(side), key: ids.join(',') + '/' + side.join(','), stops };
 }
 
-/** The verses the trail has stood at, once per trail. @type {WeakMap<Stop[], Set<number>>} */
+/** The verses of the path the reader is on, its side paths with it, once per trail: an earlier path is
+ * another one, and on none of them there are none. @type {WeakMap<Trail, Set<number>>} */
 const VISITED = new WeakMap();
 /** @param {Trail} t @returns {Set<number>} */
 export function visitedOf(t) {
-  let s = VISITED.get(t.stops);
+  let s = VISITED.get(t);
   if (!s) {
-    s = new Set(t.stops.map((x) => x.verse));
-    VISITED.set(t.stops, s);
+    s = new Set();
+    // from its first stop: a stop's parent always stands before it in the list
+    const own = new Set(chainTo(t, t.at).slice(0, 1).map((x) => x.id));
+    for (const x of t.stops) if (own.has(x.id) || own.has(x.parent)) { own.add(x.id); for (let v = x.verse; v <= endOf(x); v++) s.add(v); }
+    VISITED.set(t, s);
   }
   return s;
 }
@@ -371,7 +381,7 @@ export function arrive(t, entry, origin) {
     d.at = d.add(entry, root);
     return d.done();
   }
-  if (entry.via && valid(origin) && origin.verse !== from.verse) {
+  if (entry.via && valid(origin) && (origin.verse < from.verse || origin.verse > endOf(from))) {
     // a thread that sets out from somewhere other than where the reader is: its near end first,
     // so the stop before the arrival is the verse its thread came from
     const there = kidAt(d, from, /** @type {JourneyEntry} */ (origin).verse);
@@ -384,8 +394,10 @@ export function arrive(t, entry, origin) {
     // where the reader is: one stop, its panel and zoom refreshed
     refresh(d, from.id, entry);
     headTo(d, from.id);
+  } else if (back && entry.via && holds(back, entry)) {
+    // the way it came: a step back, not a longer trail, and the passage it left stays that passage
+    headTo(d, back.id);
   } else if (back && back.verse === entry.verse) {
-    // the way it came: a step back, not a longer trail
     refresh(d, back.id, Object.assign({}, entry, { via: null }));
     headTo(d, back.id);
   } else {
@@ -473,7 +485,8 @@ export function restoreTrail(raw, total) {
     s.last = s.kids.indexOf(l) >= 0 ? l : (s.kids.length ? s.kids[s.kids.length - 1] : -1);
   }
   const at = byId.has(raw.at) ? raw.at : stops[stops.length - 1].id;
-  return { stops: stops.slice(0, TRAIL_CAP), at, next: Math.max(...ids) + 1 };
+  // whole, past the cap too: a path with no way off it keeps every stop (prune), and the reader stands at its end
+  return { stops, at, next: Math.max(...ids) + 1 };
 }
 
 /**
@@ -502,6 +515,8 @@ export function useJourney(deps) {
   const leftRef = React.useRef(left);
   leftRef.current = left;
   const panelRef = React.useRef(/** @type {JourneyPanel | null} */ (null));
+  // the trail whose stop the camera is on its way to: its card opens on landing, and until then the reader is there
+  const dueRef = React.useRef(/** @type {Trail | null} */ (null));
   const flyRef = React.useRef({ flyTo, seekTo });
   flyRef.current = { flyTo, seekTo };
 
@@ -514,6 +529,7 @@ export function useJourney(deps) {
 
   const push = React.useCallback((entry, origin) => {
     set(arrive(trailRef.current, entry, origin));
+    return stopOf(trailRef.current, trailRef.current.at);
   }, [set]);
 
   const clear = React.useCallback(() => { if (trailRef.current.stops.length) { set(EMPTY_TRAIL); setLeft(-1); } }, [set]);
@@ -531,21 +547,26 @@ export function useJourney(deps) {
   }, []);
 
   /** Take the reader to the trail `next` puts them at: the camera flies there and the stop's panel
-   * opens on landing; a flight cut short puts the trail back as it was (`was`). */
+   * opens on landing, unless they closed the card on the way, or opened another; a flight cut short
+   * puts the trail back as it was (`was`). */
   const travel = React.useCallback((/** @type {Trail} */ was, /** @type {Trail} */ next, /** @type {any} */ instead = null) => {
     const to = stopOf(next, next.at);
     if (!to) return null;
     const from = stopOf(was, was.at), wasLeft = leftRef.current;
     set(next);
-    const then = trailRef.current;
-    const missed = () => { if (trailRef.current !== then) return; set(was); if (was.at < 0) setLeft(wasLeft); };
-    const arrived = () => {
+    const then = trailRef.current, open = instead || to.open;
+    const shown = () => { const p = panelRef.current; return p && p.shown && p.shown(); }, had = shown();
+    dueRef.current = then;
+    /** The flight's end: there, or cut short. */
+    const end = (/** @type {boolean} */ there) => {
+      if (dueRef.current === then) dueRef.current = null;
+      if (!there) { if (trailRef.current === then) { set(was); if (was.at < 0) setLeft(wasLeft); } return; }
       const p = panelRef.current;
-      if (p && instead) { if (p.openPanel) p.openPanel(instead, { frame: false }); return; }
-      if (!p || to.open === undefined) return;
-      if (to.open === null) { if (p.closePanel) p.closePanel(); return; }
-      if (p.openPanel) p.openPanel(to.open, { frame: false });
-      if (to.open.lit && p.lightThreads) p.lightThreads(to.open.lit);
+      if (!p || shown() !== had) return;
+      if (open === null && p.closePanel) p.closePanel();
+      if (!open) return;
+      if (p.openPanel) p.openPanel(open, { frame: false });
+      if (open.lit && p.lightThreads) p.lightThreads(open.lit);
     };
     // a verse is shown where the reader can see it and what they left (seekTo); an older stop, a
     // chapter or a book, is its span
@@ -553,8 +574,8 @@ export function useJourney(deps) {
     const verse = !to.span || (to.open && to.open.mode === 'verse');
     const go = verse && typeof seek === 'function' ? () => seek(to.verse, from && from.id !== to.id ? from.verse : -1)
       : typeof fly === 'function' ? () => fly(to.span ? { x0: to.span[0], x1: to.span[1] } : { x: to.verse + 0.5 }) : null;
-    if (go) Promise.resolve(go()).then((ok) => { if (ok) arrived(); else missed(); }, missed);
-    else arrived();
+    if (go) Promise.resolve(go()).then(end, () => end(false));
+    else end(true);
     return to;
   }, [set]);
 
@@ -570,7 +591,7 @@ export function useJourney(deps) {
     if (!here) return null;
     // the panel moved on from where the reader stands (a line tapped on the way, the panel closed):
     // Back is the way back to it first
-    if (!showing(here)) return travel(t, t);
+    if (dueRef.current !== t && !showing(here)) return travel(t, t);
     return here.parent >= 0 ? travel(t, moveTo(t, here.parent)) : null;
   }, [travel, showing]);
 
@@ -588,6 +609,12 @@ export function useJourney(deps) {
     return travel(t, moveTo(t, id), open);
   }, [travel, showing]);
 
+  /** The paths as they stand, to put back: the first tap of a double opened a verse, and the reader only zooms. */
+  const hold = React.useCallback(() => {
+    const t = trailRef.current, l = leftRef.current;
+    return () => { set(t); setLeft(l); };
+  }, [set]);
+
   // on no path, the kept trail still says where the reader was
   const snapshot = React.useCallback(() => {
     const t = trailRef.current;
@@ -596,6 +623,6 @@ export function useJourney(deps) {
 
   return React.useMemo(() => ({
     trail, tree: pathTree(trail), here: stopOf(trail, trail.at), left: stopOf(trail, left), stack: chainTo(trail, trail.at),
-    push, back, forward, go, leave, clear, connect, snapshot,
-  }), [trail, left, push, back, forward, go, leave, clear, connect, snapshot]);
+    push, back, forward, go, leave, clear, connect, snapshot, hold,
+  }), [trail, left, push, back, forward, go, leave, clear, connect, snapshot, hold]);
 }

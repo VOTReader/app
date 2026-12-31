@@ -79,6 +79,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { scrollBehavior } from '../../utils/reduced-motion.js';
+import { hasGoogleBar } from './google-bar.js';
 
 /** px inside the reading text's top or bottom edge where an end held there starts the scroll. */
 export const DRAG_BAND = 56;
@@ -257,6 +258,8 @@ export function draggedEnd(was, is) {
   return null;
 }
 
+/** Firefox on Android. */
+export const firefoxTouch = () => /Android.+Firefox/.test(navigator.userAgent);
 /** An iPhone or iPad, whatever browser it is (they are all Safari's engine): the only ones that know this property.
     @param {any} win */
 export const appleTouch = (win) => { try { return !!win.CSS && win.CSS.supports('-webkit-touch-callout', 'none'); } catch (_e) { return false; } };
@@ -303,6 +306,9 @@ export function startSelectionDrag(deps = {}) {
   const frame = deps.frame || ((cb) => win.requestAnimationFrame(cb));
   const cancelFrame = deps.cancelFrame || ((id) => win.cancelAnimationFrame(id));
   const apple = deps.apple === undefined ? appleTouch(win) : deps.apple;
+  /** To Firefox on Android its handles are a part of the page: it finds the words under the finger and scrolls at an edge by itself.
+      It tells of no lift, so the sheet comes back once the end has stood still a moment. */
+  const gecko = firefoxTouch();
 
   /** The selection as last seen, and the end of it that stays put in this drag. */
   let last = /** @type {{ a: End, f: End } | null} */ (null);
@@ -312,6 +318,10 @@ export function startSelectionDrag(deps = {}) {
   let keyAt = -Infinity;            // a key went down: Shift+arrows move the end, leave them be
   let menuAt = -Infinity;           // the last contextmenu: the long-press's own, or the lift after a drag
   let touchMenus = false;           // this browser sends a contextmenu for a touch (so one will tell of a lift)
+  /** A hold's words stand as Chrome chose them. Google's Chrome may widen them itself, a third of a second later, once, to what
+      Search makes of the words around ("born" to "born again", when its reader let it: "Include surrounding text"). Taken for a
+      handle that was dragged, it hid the sheet for LEASE_MS. A finger's first step looks the same; its second one is the drag. */
+  let fresh = false;
   let wheelAt = -Infinity;          // the wheel turned: a mouse drag's column may move by it
   /** Where the finger is, as far as the page can know: the end the browser last put down, or the edge the end
       was lost past; for a mouse, the pointer. */
@@ -364,14 +374,14 @@ export function startSelectionDrag(deps = {}) {
   const setDragging = (/** @type {boolean} */ on) => {
     dragging = on;
     if (doc.body) doc.body.classList.toggle('sel-dragging', on);
-    reach(on && !mouseDown && !silent() ? col : null);
+    reach(on && !mouseDown && !silent() && !gecko ? col : null);
   };
   /** A handle taken hold of while the other end is out of sight, up the column or under the sheet. Chrome looks for that end
       where it stands on the glass, finds the column's first words there, or its last, and chooses from those (430 characters
       became 1067). It may not be set right while the handle is held: the end to put back at the lift, or null.
       @param {{ a: End, f: End } | null} was @param {{ a: End, f: End }} is @returns {End | null} */
   const strayed = (was, is) => {
-    if (!was || dragging || mouseDown || apple || now() - pressAt < 500 || same(is.a, was.a) || same(is.a, was.f)) return null;
+    if (!was || dragging || mouseDown || apple || gecko || now() - pressAt < 500 || same(is.a, was.a) || same(is.a, was.f)) return null;
     const c = liveColumnOf(was.a.node), sheet = doc.querySelector('.sel-toolbar'), at = sheet && sheet.getBoundingClientRect();
     if (!c || !inside(c, was.f.node)) return null;
     const e = readingEdges(c), foot = at && at.height ? Math.min(at.top, e.bottom) : e.bottom;
@@ -460,6 +470,7 @@ export function startSelectionDrag(deps = {}) {
   /** The lift: the end gets its place and the drag is over. A frame later, with the bars and the sheet where they stay, the
       column brings an end that is still hidden in sight. */
   const lifted = () => {
+    if (gecko) { endDrag(); return; }
     if (astray) putBack();
     pinEnd();
     const c = col, sel = win.getSelection(), end = !mouseDown && !silent() && sel ? movingEnd(sel) : null;
@@ -550,14 +561,21 @@ export function startSelectionDrag(deps = {}) {
     // Chromium sends the long-press's contextmenu, then its selectionchange.
     const handleDrag = pointer !== 'mouse' && now() - menuAt > 150;
     if (!handleDrag && !mouseDown) return;
+    if (fresh) {
+      fresh = false;
+      // Not an end flung off the text that shows: that is a finger's, over the bar or the player.
+      const b = inside(c, drag.moving.node) && caretBox(doc, drag.moving.node, drag.moving.offset), e = readingEdges(c);
+      if (b && b.y > e.top - 99 && b.y < e.bottom) return;
+    }
     if (kept) astray = kept;
     fixed = drag.fixed;
     if (shift) { unshift(sel, drag.moving); drag.moving = movingEnd(sel) || drag.moving; }
     if (!dragging || col !== c) { col = c; knownTop = c.scrollTop; }
     setDragging(true);
+    if (gecko) { armLease(); return; }
     // The browser scrolled the column far, in one go, to show an end it put somewhere else: undo it. (An iPhone's own
-    // scroll is put back whatever its size: onScroll.)
-    if (silent()) onScroll(null);
+    // scroll is put back whatever its size: onScroll. So is Safari's for a mouse, told only after this.)
+    if (silent() || mouseDown) onScroll(null);
     else if (Math.abs(c.scrollTop - knownTop) > c.clientHeight * 0.6) c.scrollTop = knownTop;
     knownTop = c.scrollTop;
     scrolled = 0;
@@ -585,8 +603,8 @@ export function startSelectionDrag(deps = {}) {
     const edge = dir > 0 ? e.bottom : e.top;
     if (mouseDown) {
       // The pointer tells where a mouse is (onPointerMove), and a mouse drag survives an end set from here: one the
-      // browser put off the column's text goes onto the text at the edge it went past at once.
-      if (gone) { const back = caretNear(c, edge, finger.x); if (back) setEnd(sel, back); }
+      // browser put off the column's text goes at once onto the text at the edge it went past; past a side, at the mouse's line.
+      if (gone) { const back = caretNear(c, finger.y, finger.x); if (back) setEnd(sel, back); }
       return;
     }
     lost = gone;
@@ -649,7 +667,8 @@ export function startSelectionDrag(deps = {}) {
   const onWheel = () => { wheelAt = now(); };
   const onContextMenu = () => {
     menuAt = now();
-    if (pointer !== 'mouse') touchMenus = true;
+    if (pointer !== 'mouse') touchMenus = !gecko;
+    fresh = !dragging && hasGoogleBar();
     if (pointer === 'mouse' || !dragging) return;
     // The lift after a handle drag: the drag is over, so the end may be set now.
     lifted();
@@ -658,6 +677,7 @@ export function startSelectionDrag(deps = {}) {
     pointer = e.pointerType || 'mouse';
     pressAt = now();
     shift = null;
+    fresh = false;
     if (dragging) endDrag();          // a new touch: no lift was heard, and the drag is over
     if (pointer === 'mouse' && e.button === 0) {
       const c = liveColumnOf(/** @type {Node} */ (e.target));

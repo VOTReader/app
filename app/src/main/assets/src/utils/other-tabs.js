@@ -17,7 +17,12 @@
    - A message on the 'votreader-library' BroadcastChannel, for what versionchange
      cannot see (an Import or Restore writes into the database it keeps): 'changing'
      before the first write, then 'changed', or 'unchanged' when the operation stopped
-     before writing anything.
+     before writing anything. A tab that starts says 'asking', and one that is changing
+     the library says 'changing' again: opened in the middle, it had heard nothing.
+     One that sleeps in the background answers nothing: a restore's marker and the backup
+     lock together say it too, once the lock is held for a second (a tab that tidies up
+     after a dead restore holds it for a moment). And one that is closed in the middle says
+     no more: once nobody holds the lock, what was changing has changed.
    Told either, tab B raises the remote write fence (stores/cached-store.js): no save
    reaches the database, so nothing old lands on the new library, and StorageHealth's
    banner asks for a reload. Every announcement names its operation (one page can start
@@ -40,6 +45,8 @@ import { IDBAdapter } from '../stores/idb-adapter.js';
 import { setRemoteWriteFence } from '../stores/cached-store.js';
 import { StorageHealth } from './storage-health.js';
 import { DiagnosticLog } from './diagnostic-log.js';
+import { backupLockBusy, whenBackupLockFree } from './backup-lock.js';
+import { RESTORE_INFLIGHT_KEY } from './restore-marker.js';
 
 const CHANNEL = 'votreader-library';
 
@@ -75,6 +82,12 @@ let _held = null;
 /** @type {(() => void) | null} */
 let _stop = null;
 
+/** @param {'changing' | 'changed' | 'unchanged' | 'asking'} kind @param {string} [op] */
+function _tell(kind, op) {
+  const ch = _getChannel();
+  if (ch) { try { ch.postMessage({ kind: kind, from: _pageId(), op: op }); } catch (_e) { /* best-effort: their versionchange still covers a Clear All */ } }
+}
+
 /**
  * Tell the other open tabs what this one is doing to the library. Never throws.
  * 'changing' starts one of this page's operations and returns its id; 'changed' or 'unchanged'
@@ -88,8 +101,7 @@ export function announceLibraryChange(kind, op) {
   if (kind === 'changing') { id = _pageId() + '#' + (++_opSeq); _ownOps.add(id); }
   else if (id) _ownOps.delete(id);
   else _ownOps.clear();
-  const ch = _getChannel();
-  if (ch) { try { ch.postMessage({ kind: kind, from: _pageId(), op: id }); } catch (_e) { /* best-effort: their versionchange still covers a Clear All */ } }
+  _tell(kind, id);
   if (!_ownOps.size) _sync();   // a hold another tab asked for while this page's operations ran starts now
   return kind === 'changing' ? id : undefined;
 }
@@ -117,18 +129,41 @@ function _sync() {
   setRemoteWriteFence(_newer || _held !== null);
 }
 
+/** @type {(() => void) | null} */
+let _stopLock = null;
+/** An operation is under way in `key`; it ends with the backup lock at the latest. @param {string} key */
+function _underWay(key) {
+  _changing.add(key);
+  if (!_stopLock) _stopLock = whenBackupLockFree(() => {
+    _stopLock = null;
+    if (_changing.size) { _changing.clear(); _changed = true; _sync(); }
+  });
+}
+
+/** Another tab's restore may sleep, and say nothing: the backup lock taken at two looks a second apart is one under way
+ *  (a tab that tidies up holds it for a moment), and free it is none. @param {number} [first] */
+function _look(first) {
+  void backupLockBusy().then((busy) => {
+    if (!_stop) return;
+    if (!busy) _changing.delete('lock');
+    else if (first) { setTimeout(_look, 1000); return; } else _underWay('lock');
+    _sync();
+  });
+}
+
 /** @param {any} data */
 function _onMessage(data) {
   if (!data || typeof data !== 'object' || typeof data.from !== 'string' || data.from === _pageId()) return;
+  if (data.kind === 'asking') { for (const op of _ownOps) _tell('changing', op); return; }
   const key = data.from + '|' + (typeof data.op === 'string' ? data.op : '');
   /** End the operation named, or every one of that page's when none is named. */
   const end = () => {
     if (typeof data.op === 'string') { _changing.delete(key); return; }
     for (const k of Array.from(_changing)) if (k.indexOf(data.from + '|') === 0) _changing.delete(k);
   };
-  if (data.kind === 'changing') _changing.add(key);
+  if (data.kind === 'changing') _underWay(key);
   else if (data.kind === 'changed') { end(); _changed = true; }
-  else if (data.kind === 'unchanged') end();
+  else if (data.kind === 'unchanged') { end(); if (_changing.has('lock')) _look(1); }   // that one's, or another's
   else return;
   _sync();
 }
@@ -161,6 +196,10 @@ export function watchOtherTabs() {
   /** @param {MessageEvent} e */
   const onMessage = (e) => _onMessage(e && e.data);
   if (ch) ch.addEventListener('message', onMessage);
+  _tell('asking');
+  let marker = null;
+  try { marker = localStorage.getItem(RESTORE_INFLIGHT_KEY); } catch (_e) { /* no storage */ }
+  if (marker) _look(1);
   _stop = () => {
     if (offVersion) offVersion();
     if (ch) ch.removeEventListener('message', onMessage);
@@ -174,6 +213,8 @@ export function _resetOtherTabsForTests() {
   if (_stop) _stop();
   if (_channel) { try { _channel.close(); } catch (_e) { /* already closed */ } }
   _channel = null;
+  if (_stopLock) _stopLock();
+  _stopLock = null;
   _changing.clear();
   _changed = false;
   _newer = false;

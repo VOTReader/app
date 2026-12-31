@@ -11,6 +11,7 @@ import {
 } from './answers-extras.js';
 import { answersIndexOf, answersSearch } from './answers-search.js';
 import { answersSiteOrder } from './answers-site.js';
+import { answersHitSource } from './answers-browse.js';
 
 const DATA = resolve(dirname(fileURLToPath(import.meta.url)), '..', 'data');
 const ctx = {};
@@ -49,7 +50,7 @@ describe('Saved answers (O5)', () => {
     };
     const s = answersSaved(A, all, (gid) => (gid === 'n1' ? '  Keep this one.  ' : ''));
     expect(s.topics.map((t) => t.entry.id)).toEqual(['there-is-no-other', 'god-speaks-about-the-sabbath']);
-    expect(s.topics[0].items).toEqual([{ gid: 'g3', kind: 'underline', index: 5, start: 0, text: 'first half second half', note: '', created: 0 }]);
+    expect(s.topics[0].items).toEqual([{ gid: 'g3', kind: 'underline', index: 5, start: 0, text: 'first half second half', words: 'first half', note: '', created: 0 }]);
     expect(s.topics[1].items.map((i) => [i.gid, i.index, i.text, i.note])).toEqual([
       ['g1', 2, 'Thus says', ''], ['n1', 2, 'keep My Sabbaths', 'Keep this one.'], ['g2', 9, 'Remember the Sabbath', ''],
     ]);
@@ -58,13 +59,14 @@ describe('Saved answers (O5)', () => {
   });
 
   it('a page outside the site\'s menu still lists, after the site\'s order', () => {
-    const order = answersSiteOrder(A).map((e) => e.id);
-    const orphan = A.find((e) => !order.includes(e.id));
-    expect(orphan.title).toContain('Come Out and Fight Against Me');
+    // (the site has none since 2026-12-31: one made up, with no place in the menu)
+    const orphan = { id: 'a-page-outside-the-menu', title: 'A Page Outside the Menu' }, B = [...A, orphan];
+    const order = answersSiteOrder(B).map((e) => e.id);
+    expect(order).not.toContain(orphan.id);
     const last = order[order.length - 1];
     const all = { ['wtlb:' + orphan.id + ':1']: [mark('o', 0, 'outside')], ['wtlb:' + last + ':1']: [mark('l', 0, 'last')],
       'wtlb:answers-main-page:1': [mark('m', 0, 'main')] };
-    expect(answersSaved(A, all).topics.map((t) => t.entry.id)).toEqual(['answers-main-page', last, orphan.id]);
+    expect(answersSaved(B, all).topics.map((t) => t.entry.id)).toEqual(['answers-main-page', last, orphan.id]);
   });
 
   it('counts in words: highlights, notes, or both; nothing at all is no line', () => {
@@ -98,6 +100,18 @@ describe('Share as a card (O6)', () => {
     const card = answersCardFor(fd, itemOf(fd), 10, 'x', META[fd.id].sections);
     expect(card.cite).toBe('Capital Punishment · ' + fd.title);
     expect(card.date).toBe('');
+  });
+
+  it('gives no letter\'s name to a verse the site quotes, or to words of its own, between two letters', () => {
+    const of = (id, says) => {
+      const e = byId(id), at = e.paragraphs.findIndex((p) => p.text.includes(says)), item = itemOf(e), sections = META[id].sections;
+      const { cite, date } = answersCardFor(e, item, at, 'x', sections);
+      return [cite, date, answersHitSource(e, answersParaSource(item, at, sections), (t) => t)];   // the card, its date, the line in Saved answers
+    };
+    expect(of('regarding-spiritual-gifts', 'For as in one body we have many members')).toEqual(['Romans 12:4-8 · Regarding Spiritual Gifts', '', 'Romans 12:4-8']);
+    expect(of('the-name-of-the-lord', '** means:')).toEqual(['YahuShua · The Name of The Lord', '', 'YahuShua']);
+    expect(of('regarding-what-is-an-abomination-to-the-lord', 'Study to show yourself approved')[0]).not.toMatch(/Volume/);
+    expect(of('regarding-spiritual-gifts', 'And what is a prophet? Is he not a man')[0]).toBe('“Gnashing Children” · The Lord\'s Rebuke');   // the letter's own words keep it
   });
 
   it('shows a paragraph as the page draws it: marks out, a cite as (X), its breaks kept', () => {
@@ -160,7 +174,7 @@ describe('tests-9 item 12 — uncovered branches', () => {
     expect(answersKeyParts(undefined)).toBeNull();
     expect(answersSaved(A, { 'wtlb:there-is-no-other:1': undefined }).topics).toEqual([]);
     const s = answersSaved(A, { 'wtlb:there-is-no-other:3': [{ id: 'solo-0', kind: 'highlight', start: 0 }] });
-    expect(s.topics[0].items).toEqual([{ gid: 'solo-0', kind: 'highlight', index: 3, start: 0, text: '', note: '', created: 0 }]);
+    expect(s.topics[0].items).toEqual([{ gid: 'solo-0', kind: 'highlight', index: 3, start: 0, text: '', words: '', note: '', created: 0 }]);
     expect([s.marks, s.notes]).toEqual([1, 0]);
   });
 
@@ -170,7 +184,7 @@ describe('tests-9 item 12 — uncovered branches', () => {
       'wtlb:there-is-no-other:2': [mark('c', 10, 'late', 'highlight', { created: 300 }), mark('c', 0, 'early', 'highlight', { created: 50 })],
     };
     const s = answersSaved(A, all);
-    expect(s.topics[0].items).toEqual([{ gid: 'c', kind: 'highlight', index: 2, start: 0, text: 'early late first', note: '', created: 50 }]);
+    expect(s.topics[0].items).toEqual([{ gid: 'c', kind: 'highlight', index: 2, start: 0, text: 'early late first', words: 'early', note: '', created: 50 }]);
   });
 
   it('a note with no noteOf keeps no words; a topic first in the site order sorts first', () => {
@@ -184,6 +198,19 @@ describe('tests-9 item 12 — uncovered branches', () => {
       ['wtlb:' + other.id + ':1']: [mark('o', 0, 'other')],
     });
     expect(s.topics.map((t) => t.entry.id)).toEqual([first.id, other.id]);
+  });
+
+  it('a card whose words run on past the source line is signed with the topic; up to it, or with it, with the letter', () => {
+    const e = byId('there-is-no-other'), item = idx.find((t) => t.entry === e), sec = META[e.id].sections;
+    expect(answersCardFor(e, item, 1, 'words', sec, 2)).toMatchObject({ cite: '“The Alarm of War” · Volume 7', date: '7/5/10' });
+    expect(answersCardFor(e, item, 1, 'words', sec, 5)).toMatchObject({ cite: 'THERE IS NO OTHER', date: '' });
+  });
+
+  it('the dated line over a passage is of its letter too: the card and the mark that begin there say so', () => {
+    const e = byId('there-is-no-other'), item = idx.find((t) => t.entry === e);
+    expect(e.paragraphs[0].text).toContain('From The Lord, Our God and Savior');
+    expect(answersCardFor(e, item, 0, 'words', META[e.id].sections)).toMatchObject({ cite: '“The Alarm of War” · Volume 7', date: '7/5/10' });
+    expect(answersParaSource(item, 0, null)).toEqual({ index: 0, src: 2, date: '7/5/10', sec: '' });
   });
 
   it('a paragraph source with no matching passage, a direct src match, and the section fallbacks', () => {

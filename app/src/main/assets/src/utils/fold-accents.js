@@ -25,8 +25,8 @@ export function foldAccents(s) {
 }
 
 /** Lowercase, accents off, curly quotes straight (a phone types ' where the text has ’), length kept: the key a typed
- * filter and the text it filters are compared by.
+ * filter and the text it filters are compared by. Accents first: a capital İ in small letters is two units.
  * @param {string} s @returns {string} */
 export function foldLower(s) {
-  return foldAccents(String(s == null ? '' : s).toLowerCase()).replace(/[‘’ʼ]/g, "'").replace(/[“”]/g, '"');
+  return foldAccents(s).toLowerCase().replace(/[‘’ʼ]/g, "'").replace(/[“”]/g, '"');
 }

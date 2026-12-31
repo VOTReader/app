@@ -1,16 +1,13 @@
 /* ═══════════════════════════════════════════════════════════════════════
-   HistoryScreen — Cluster G (bundle-d since lz1; lazy bundle-g before)
-   ═══════════════════════════════════════════════════════════════════════
-   Lazy since 2026-09-22 (landing 23). ReadingMinChip stays in bundle-d —
-   HistoryEntryCard, VolumeLetterIndex and ChapterIndex all render it on the
-   reading path — so this screen reads its two helpers from the window slots,
-   the cross-bundle contract every lazy bundle keeps. */
+   HistoryScreen — Cluster G (bundle-d)
+   ═══════════════════════════════════════════════════════════════════════ */
 
 import { BarMenu } from '../components/RootNav.jsx';
 import { ActionSheet } from '../components/SelectField.jsx';
 import { EmptyState } from '../components/UiParts.jsx';
 import { ListNone, ListSearch, monthOf, useListView } from '../components/LibraryList.jsx';
 import { foldLower } from '../../utils/fold-accents.js';
+import { findInList, typedWords } from '../../utils/list-find.js';
 import { entryReadRef, headingOf, historyEntryWords } from '../components/HistoryEntryCard.jsx';
 import { readingProgress } from '../components/ReadingMinChip.jsx';
 import { UiIcon } from '../components/UiIcon.jsx';
@@ -224,10 +221,10 @@ export function HistoryScreen({ history, onBack, backLabel, onHome, onSelect, on
           </div>
         )}
         {history.length === 0 ? (
-          /* n118 / rule 15: one sentence, one button; it opens the first letter when the route offers that. */
+          /* n118 / rule 15: one sentence, one button; it opens the Volumes where they begin when the route offers that. */
           <EmptyState icon="clock" title="No history yet"
             text={'What you open to read is listed here.' + (inPlans ? ' What you read in a plan is on the plan’s own page.' : '')}
-            action={onStartReading ? { label: 'Start with Volume One, Letter 1', onClick: onStartReading }
+            action={onStartReading ? { label: 'Start with Volume One', onClick: onStartReading }
               : onHome ? { label: 'Start reading', onClick: () => onHome() } : undefined} />
         ) : (
           <>

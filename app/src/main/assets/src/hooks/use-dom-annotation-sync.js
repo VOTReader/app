@@ -70,15 +70,14 @@ import { NotebookStore } from '../stores/notebook-store.js';
 import { useStoreVersion, useStoreVersionByName } from './use-store-version.js';
 import { clearLanding, landingRange, scrollLandingIntoView, fillsPage, markLanding, markPlace } from '../utils/landing-mark.js';
 import { announceLanding } from '../utils/scroll-place.js';
+import { markedBlock } from '../renderer/mark-keys.js';
+import { hearAll, PAGE_MOVED } from '../utils/reader-hand.js';
 
 /** What a jump has left for the page it opens (utils/nav-handoff.js), and the slot with the key it goes to. */
 const left = () => window.navHandoff;
 const TO = 'pendingScrollHlKey';
 
 /** @typedef {{ key: string, place: string, stop: () => void }} ScrollWait */
-
-/** Gestures that mean the reader is scrolling the page themselves. */
-const READER_SCROLL = ['wheel', 'touchmove'];
 
 /**
  * End a Library jump's wait: clear the slot if it still holds `sk` and stop
@@ -103,10 +102,7 @@ function endScrollWait(sk, missRef) {
  * @returns {() => void} stops watching
  */
 function watchReaderScroll(sk, missRef) {
-  const opts = { capture: true, passive: true };
-  const onScroll = () => endScrollWait(sk, missRef);
-  READER_SCROLL.forEach((t) => window.addEventListener(t, onScroll, opts));
-  return () => READER_SCROLL.forEach((t) => window.removeEventListener(t, onScroll, opts));
+  return hearAll(window, PAGE_MOVED, () => endScrollWait(sk, missRef));
 }
 
 /**
@@ -147,7 +143,7 @@ function scrollToPendingMark(sk, placeRef, missRef, loaded) {
   if (waiting && miss.place !== here) { endScrollWait(sk, missRef); return; }
   let el = null;
   try {
-    el = document.querySelector('[data-hl-key="' + sk.replace(/"/g, '\\"') + '"]');
+    el = markedBlock(document, sk);
   } catch (_e) { /* DOM access — selector unsupported */ }
   if (el) {
     const lit = left().peek('pendingScrollFlash') === sk, at = lit && left().take('pendingScrollAt');
@@ -240,6 +236,7 @@ export function useDomAnnotationSync({ screen, letterId, placeKey, studiesLoadin
 
   // The Library jump's scroll key waits for its mark (scrollToPendingMark).
   const placeRef = React.useRef(placeKey);
+  const loadRef = React.useRef('');
   const scrollMissRef = React.useRef(/** @type {ScrollWait | null} */ (null));
   // The load signals as the last pass that ran saw them: a pass whose signals
   // differ is one a load triggered (the only kind a waiting jump may scroll on).
@@ -266,6 +263,7 @@ export function useDomAnnotationSync({ screen, letterId, placeKey, studiesLoadin
 
   React.useEffect(() => {
     placeRef.current = placeKey;
+    loadRef.current = loadSig;
     const t = setTimeout(() => {
       const loaded = passLoadSigRef.current !== loadSig;
       passLoadSigRef.current = loadSig;
@@ -299,7 +297,9 @@ export function useDomAnnotationSync({ screen, letterId, placeKey, studiesLoadin
       // (see scrollToPendingMark), so a pass over a "Loading…" placeholder
       // leaves it for the re-run the corpus load triggers (sweep v010).
       const sk = left().peek(TO);
-      if (sk) followUp(() => scrollToPendingMark(sk, placeRef, scrollMissRef, loaded), 70);
+      // What has loaded since this pass counts for its look: on a busy page a look planned before the words had mounted was
+      // taken after them, held them for old ones and dropped the jump (a shared answer opened at its title, 1 in 4 on WebKit).
+      if (sk) followUp(() => scrollToPendingMark(sk, placeRef, scrollMissRef, loaded || loadRef.current !== loadSig), 70);
       else { // slot empty (scrolled, goHome, or a jump with no mark): forget any wait
         const w = scrollMissRef.current;
         scrollMissRef.current = null;

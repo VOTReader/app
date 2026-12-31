@@ -23,7 +23,9 @@ import * as routes from '../screen-routes.jsx';
 import { countItemWords, readingMinutes } from '../../utils/word-count.js';
 import { _forgetViewsForTests } from '../../utils/tab-view.js';
 import { setReadingHost } from '../../utils/reading-list.js';
+import { captureAnchor, placeTarget } from '../../utils/scroll-place.js';
 import { BookmarkStore } from '../../stores/bookmark-store.js';
+import { BgDrawContext } from '../components/bg-draw.js';
 
 const GLOBALS = ['ScreenLayout', 'HomeBtn', 'NavButtons', 'LibraryNav',
   'countItemWords', 'readingMinutes', 'ReadingStatsStore'];
@@ -168,6 +170,72 @@ describe('ChapterIndex — current-chapter marker', () => {
   });
 });
 
+/* His row was brought to the middle on every way into the list: Search and Back from among the last chapters of Genesis,
+   a reload, another tab and back, all landed on the chapter he had last read (2026-12-27). */
+describe("ChapterIndex — the reader's row comes on the screen while it is news", () => {
+  /** @type {any} */ let tab, moves;
+  const visit = (props, page = (el) => el) => {
+    moves.mockClear();
+    const view = render(page(<ChapterIndex book={BOOK} onSelect={() => {}} onBack={() => {}} currentChapter={2} {...props} />));
+    vi.advanceTimersByTime(1000);
+    view.unmount();
+    return moves.mock.calls.length;
+  };
+  const reload = () => { vi.advanceTimersByTime(1000); _forgetViewsForTests(); };
+  beforeEach(() => {
+    vi.useFakeTimers();
+    setupGlobals();
+    moves = vi.spyOn(Element.prototype, 'scrollIntoView').mockImplementation(() => {});
+    tab = { id: 't1' };
+    setReadingHost({ tab: () => tab, patch: (fn) => { tab = { ...tab, ...fn(tab) }; } });
+  });
+  afterEach(() => { moves.mockRestore(); setReadingHost(null); _forgetViewsForTests(); });
+
+  it('a list he comes back to stands where he left it, after a reload too', () => {
+    expect(visit()).toBe(1);
+    expect(visit()).toBe(0);
+    reload();
+    expect(visit()).toBe(0);
+  });
+
+  it('one he has read on in goes to the chapter he is in now', () => {
+    visit();
+    expect(visit({ currentChapter: 3 })).toBe(1);
+    expect(visit({ currentChapter: 3 })).toBe(0);
+  });
+
+  // Its row half under the bar as he tapped it, the list stood half a screen further on Back.
+  it('and stands still when any of its row is on the screen; opened anew, the row comes there whole', () => {
+    let top = 30;
+    const box = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function () { return this.matches('.sty-row') ? new DOMRect(0, top, 380, 65) : new DOMRect(0, 56, 412, 744); });
+    const inPage = (el) => <div className="screen-scroll">{el}</div>;
+    try {
+      expect(visit({}, inPage)).toBe(1);
+      expect(visit({ currentChapter: 3 }, inPage)).toBe(0);
+      top = -20;
+      expect(visit({}, inPage)).toBe(1);
+    } finally { box.mockRestore(); }
+  });
+
+  it('another book, and another tab, are lists of their own', () => {
+    visit();
+    expect(visit({ book: { ...BOOK, id: 'proverbs' } })).toBe(1);
+    tab = { id: 't2' };
+    expect(visit({ book: { ...BOOK, id: 'proverbs' } })).toBe(1);
+  });
+
+  it('left before the row was shown, it is still news', () => {
+    render(<ChapterIndex book={BOOK} onSelect={() => {}} onBack={() => {}} currentChapter={2} />).unmount();
+    expect(visit()).toBe(1);
+  });
+
+  it('a list drawn for a tab’s card neither moves nor counts as shown', () => {
+    const drawn = (el) => <BgDrawContext.Provider value={{ restore: null }}>{el}</BgDrawContext.Provider>;
+    expect(visit({}, drawn)).toBe(0);
+    expect(visit()).toBe(1);
+  });
+});
+
 describe('ChapterIndex — "N min" reading-time chip', () => {
   // 460 words at the 230-wpm default → 2 min; at a measured 100 wpm → 5 min.
   const words = (n) => Array.from({ length: n }, () => 'w').join(' ');
@@ -288,6 +356,24 @@ describe('ChapterIndex — the study Bible\'s opening pages and its recordings (
     unmount(); renderIndex({ book: STUDY, study: true });
     expect(document.querySelector('.std-intro-words')).not.toBeNull();
     expect(document.querySelector('a[href="https://soundcloud.com/x"]')).not.toBeNull();
+  });
+  it('Back from a letter it names finds the paragraph he left, not so many pixels above the chapters: Safari guesses the height of what he has not come to', () => {
+    const { container } = renderIndex({ book: { ...STUDY, preface: { ...STUDY.preface, blocks: [...STUDY.preface.blocks, ...['two', 'three', 'four'].map((v) => ({ type: 'para', segments: [{ t: 'text', v }] }))] } }, study: true });
+    fireEvent.click(document.querySelector('.std-intro .ui-row'));
+    const words = [...document.querySelector('.std-intro-words').children];
+    const cells = [document.querySelector('.std-intro .ui-row'), ...words, ...document.querySelectorAll('.sty-row:not(.std-intro *)')];
+    /** Lay the page out by hand: the last `guessed` paragraphs at 140, the others at 600. */
+    const lay = (guessed) => cells.reduce((top, c) => {
+      const i = words.indexOf(c), height = i < 0 ? 60 : i >= words.length - guessed ? 140 : 600;
+      c.getBoundingClientRect = () => ({ top: top - container.scrollTop, bottom: top + height - container.scrollTop, width: 300, height });
+      return top + height;
+    }, 0);
+    container.getBoundingClientRect = () => ({ top: 0, bottom: 800, width: 300, height: 800 });
+    lay(2);
+    container.scrollTop = 900;
+    const left = { y: 900, ...captureAnchor(container) };
+    lay(0);
+    expect(placeTarget(container, left)).toEqual({ y: 900, anchored: true });
   });
   it('a book of the Bible has neither', () => {
     renderIndex({ book: STUDY });

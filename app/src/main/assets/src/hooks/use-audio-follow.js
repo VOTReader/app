@@ -58,6 +58,7 @@
 import { modalRegistry } from './use-modal-registry.js';
 import { clearSuppressNextHistoryPush, suppressNextHistoryPush } from './use-history-sync.js';
 import { showToast } from '../utils/toast.js';
+import { collectionOf } from '../utils/collection-pages.js';
 
 /** The listening desk's registry id (AudioManagerSheet.jsx) — the one sheet that does not hold a follow. */
 const DESK_ID = 'audio-manager-sheet';
@@ -115,12 +116,6 @@ function sameUnit(a, b) {
     : a.bookId === /** @type {any} */ (b).bookId && a.chapter === /** @type {any} */ (b).chapter;
 }
 
-/** @param {string} volKey @returns {any} */
-function colOf(volKey) {
-  const g = /** @type {any} */ (globalThis);
-  return g.COL_BY_KEY && typeof g.COL_BY_KEY.get === 'function' ? g.COL_BY_KEY.get(volKey) : null;
-}
-
 /**
  * Does the active tab show this unit? Letters: the collection's reading screen
  * with this letter open. Bible: the generic chapter view on this book and chapter.
@@ -131,7 +126,7 @@ function colOf(volKey) {
  */
 function paneShows(pane, unit) {
   if (unit.kind === 'letter') {
-    const col = colOf(unit.volKey);
+    const col = collectionOf(unit.volKey);
     return !!col && pane.screen === col.letterScreen && pane.letterId === unit.id;
   }
   if (unit.kind === 'study') return pane.screen === 'bible-study-chapter' && pane.studyChapterId === unit.id;
@@ -167,7 +162,7 @@ function bibleScreenFor(bookId) {
  */
 function navOfUnit(unit) {
   if (unit.kind === 'letter') {
-    const col = colOf(unit.volKey);
+    const col = collectionOf(unit.volKey);
     return col && col.letterScreen ? { screen: col.letterScreen, letterId: unit.id } : null;
   }
   if (unit.kind === 'study') {

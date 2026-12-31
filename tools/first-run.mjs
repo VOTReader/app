@@ -1,7 +1,7 @@
 /* first-run — the one way a walk gets from a fresh profile's About pages to Home.
    ─────────────────────────────────────────────────────────────────────────────
    First run is: About (one or more Continue pages) → Begin Reading → since n114 (52553a0c7, 2026-10-23)
-   Volume One, Letter 1 "Chosen by God", with the tour offer over it → the letter's top-bar Home → Home.
+   the page the Volumes begin with (utils/first-letter.js) → its top bar's Home → Home.
    Every walk that starts from a fresh profile calls throughFirstRun(page), so the next change to that
    path is one edit here instead of fifteen.
 
@@ -59,10 +59,10 @@ export async function throughFirstRun(page, opts = {}) {
     return false;
   });
   await press('Begin Reading');
-  // Begin Reading opens the first letter; its top bar's Home goes on to Home.
+  // Begin Reading opens where the Volumes begin, a page of verse; its top bar's Home goes on to Home.
   // Home is the Read tab's root (.home-root) since the three-tab layout; .home-nav-item is the older Home's.
   const landed = await until('the first letter or Home', () => page.evaluate(() => (document.querySelector('.home-root, .home-nav-item') ? 'home'
-    : document.querySelector('.letter-para') && document.querySelector('button[aria-label="Home"]') ? 'letter' : null)));
+    : document.querySelector('.letter-para, .letter-poetry') && document.querySelector('button[aria-label="Home"]') ? 'letter' : null)));
   if (landed === 'letter') {
     await press('Home');
     await until('Home', () => page.evaluate(() => !!document.querySelector('.home-root, .home-nav-item')));

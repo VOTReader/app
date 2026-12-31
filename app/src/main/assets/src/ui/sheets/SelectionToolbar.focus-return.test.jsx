@@ -6,6 +6,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, cleanup, act } from '@testing-library/react';
 import { SelectionToolbar } from './SelectionToolbar.jsx';
+import { ConfirmStrip } from '../components/ConfirmStrip.jsx';
 import { AnnotationStore } from '../../stores/annotation-store.js';
 import { NoteStore } from '../../stores/note-store.js';
 import { IDBAdapter } from '../../stores/idb-adapter.js';
@@ -76,7 +77,7 @@ afterEach(() => {
   vi.restoreAllMocks();
   window.getSelection = _origGetSelection;
   document.body.innerHTML = '';
-  ['HL_COLORS', 'AnnotationStore', 'HighlightStore', 'NoteStore', 'snapRangeToWords', 'snapSelectionRange', 'hlId']
+  ['HL_COLORS', 'AnnotationStore', 'HighlightStore', 'NoteStore', 'snapRangeToWords', 'snapSelectionRange', 'hlId', 'ConfirmStrip']
     .forEach((k) => { delete g[k]; });
 });
 
@@ -109,6 +110,25 @@ describe('SelectionToolbar — a colour pick returns focus to the verse (lw-chec
     act(() => { yellow.focus(); });
     await act(async () => { yellow.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true })); });
     await act(async () => { await new Promise((r) => setTimeout(r, 20)); });   // the close's effect runs as the first act ends
+    expect(document.activeElement).toBe(document.getElementById('v-16'));
+  });
+
+  // 2026-12-27: the question gave the focus to what stood in its place on the page, the Back arrow: Space, to read on, left.
+  it('Remove and its question: the focus lands on the verse', async () => {
+    document.body.insertAdjacentHTML('afterbegin', '<div class="screen-layout"><button id="back">Back</button><h1>John 3</h1></div>');
+    AnnotationStore.add(K16, { id: 'a1', groupId: 'a1', kind: 'highlight', color: 'yellow', start: 0, end: V16.length, text: V16, created: 1000 });
+    g.ConfirmStrip = ConfirmStrip;
+    selectBlocks(K16, K16);
+    await raise();
+    const press = async (/** @type {string} */ name) => {
+      const b = [...document.querySelectorAll('.sel-toolbar button')].find((x) => x.textContent.trim() === name);
+      act(() => { b.focus(); });
+      await act(async () => { b.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true })); });
+      await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
+    };
+    await press('Remove');
+    await press('Yes, remove');
+    expect(document.querySelector('.sel-toolbar')).toBe(null);
     expect(document.activeElement).toBe(document.getElementById('v-16'));
   });
 

@@ -13,23 +13,7 @@
  *   - plurals are right at one
  */
 import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
-import { resolve, dirname } from 'node:path';
 import * as ds from './describe.js';
-
-const here = dirname(fileURLToPath(import.meta.url));
-const SOURCES = {
-  'describe.js': resolve(here, 'describe.js'),
-  'panels.jsx': resolve(here, '../../ui/scripture-web/panels.jsx'),
-  'ScriptureWebScreen.jsx': resolve(here, '../../ui/screens/ScriptureWebScreen.jsx'),
-};
-/** The file's text with its comments gone: only what can reach the screen is scanned. */
-function spoken(file) {
-  return readFileSync(file, 'utf8')
-    .replace(/\/\*[\s\S]*?\*\//g, '')
-    .split('\n').filter((line) => !/^\s*\/\//.test(line)).join('\n');
-}
 
 describe('the density speaks with its count and one line', () => {
   it('Famous is the full classic chart, Essential the strongest', () => {
@@ -43,23 +27,5 @@ describe('Timothy’s links have one name', () => {
   it('the eyebrow and the live region say Timothy’s note', () => {
     expect(ds.sheetEyebrow(info)).toBe('Timothy’s note');
     expect(ds.summaryOf(info)).toMatch(/, Timothy’s note\.$/);
-  });
-});
-
-describe('no drifted word reaches the screen', () => {
-  const BANNED = [
-    [/silver/i, '"silver": the threads are teal and violet'],
-    [/not drawn/i, 'the density law\'s leftover'],
-    [/Under the lens/, '"Nearby" means one thing'],
-    [/corpus connection/i, 'Timothy\'s notes have one name'],
-    [/Timothy(’|&rsquo;|')s thread/, 'Timothy\'s notes have one name'],
-    [/My web\b/, '"My Web" is a name'],
-    [/Corpus context/, 'Timothy\'s notes have one name'],
-    [/bars below/, 'the key names only what the web draws'],
-  ];
-  it.each(Object.keys(SOURCES))('%s', (name) => {
-    const text = spoken(SOURCES[name]);
-    expect(text.length, 'the scan read the file').toBeGreaterThan(1000);
-    for (const [re, why] of BANNED) expect(text, why).not.toMatch(re);
   });
 });

@@ -251,6 +251,17 @@ function Switcher({ tabs, activeTabIdx, look, actions }) {
     land(h, a, () => now.current.actions.openNewTab(), 120);
   };
 
+  /* ── the place in the list: how much of it lies above, for the phone turned lays the cards in other columns ── */
+  const place = React.useRef({ above: 0, ...glass });
+  /** By the grid's own height: a card in motion makes the scroller's longer. */
+  const past = () => { const S = scroller.current, G = grid.current; return S && G ? Math.max(1, G.offsetTop + G.offsetHeight - S.clientHeight) : 1; };
+  /** Not between the turn and its new columns: the list was cut short under him. */
+  const notePlace = () => { const S = scroller.current, p = place.current; if (S && p.w === glassW() && p.h === glassH()) p.above = S.scrollTop / past(); };
+  React.useLayoutEffect(() => {
+    const was = place.current; place.current = { ...was, ...glass };
+    if (scroller.current && (was.w !== glass.w || was.h !== glass.h)) scroller.current.scrollTop = Math.round(was.above * past());
+  }, [glass]);
+
   /* ── opening ──────────────────────────────────────────────────────────── */
   React.useLayoutEffect(() => {
     const L = /** @type {HTMLElement} */ (layer.current); const S = /** @type {HTMLElement} */ (scroller.current);
@@ -301,6 +312,7 @@ function Switcher({ tabs, activeTabIdx, look, actions }) {
   const note = () => { places.current = new Map(cards().map((c) => [/** @type {string} */ (c.dataset.tab), c.getBoundingClientRect()])); };
   React.useLayoutEffect(() => {
     if (e.io) { e.io.disconnect(); for (const c of cards()) e.io.observe(c); }
+    notePlace();
     const was = places.current; places.current = null;
     if (was) for (const c of cards()) {
       const a = was.get(/** @type {string} */ (c.dataset.tab)); const r = c.getBoundingClientRect();
@@ -312,6 +324,8 @@ function Switcher({ tabs, activeTabIdx, look, actions }) {
     // The page of a tab that came on screen under the switcher (Home in place of the last tab, one brought back after the phone was turned) is there to be taken.
     const wants = () => { const p = pictureOf(active); return !p || p.w !== glassW(); };
     if (active && wants()) whenPageStands(() => { if (now.current.active && now.current.active.id === active.id && wants()) takeLive(active, now.current.look); });
+    // The button that closed the last tab is gone with it: the focus is on the card left, not on the page behind.
+    if (blank) afterPaint(() => { const b = grid.current && /** @type {HTMLElement | null} */ (grid.current.querySelector('.tab-tile-open')); if (b && !(trapRef.current && trapRef.current.contains(document.activeElement))) b.focus({ preventScroll: true }); });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the list and the tab on screen are what it follows
   }, [tabs, activeTabIdx]);
 
@@ -463,7 +477,7 @@ function Switcher({ tabs, activeTabIdx, look, actions }) {
         {blank ? <span className="bar-action" aria-hidden="true" style={{ visibility: 'hidden' }} />   /* the tabs button keeps its place */
           : <BarMenu label="Tab options" onClick={() => setSheet({ kind: 'all' })} />}
       </div>
-      <div className="tab-switcher-scroll" ref={scroller}>
+      <div className="tab-switcher-scroll" ref={scroller} onScroll={notePlace}>
         <ul className={'tab-grid' + (lone ? ' is-one' : '')} ref={grid}>
           {tabs.map((t, i) => {
             const { title, subtitle } = tabLabel(t);

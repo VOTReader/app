@@ -18,7 +18,7 @@ import {
   rotatePointer,
 } from './geometry.js';
 import {
-  pickArc, pickArcs, arcsTouching, countTouching, pickChapter, pickVerse,
+  pickArc, pickArcs, arcsTouching, pickChapter, pickVerse,
   refOfVerse, chapterRange,
 } from './pick.js';
 import { deltaRuns, bucketDrawCount, base64ToBytes, decodeGraph, fansOf } from './decode.js';
@@ -474,7 +474,6 @@ describe('focus + ruler picking', () => {
     const [lo, hi] = chapterRange(g, 0);            // verses 0..9
     const idx = arcsTouching(g, lo, hi, 'famous');
     expect(idx).toEqual([0, 1, 3]);
-    expect(countTouching(g, lo, hi, 'famous')).toBe(3);
   });
 
   it('honours the limit', () => {

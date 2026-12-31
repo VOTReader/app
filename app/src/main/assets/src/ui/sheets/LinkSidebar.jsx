@@ -6,6 +6,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { useStoreVersion } from '../../hooks/use-store-version.js';
+import { linksAt } from '../../renderer/mark-keys.js';
 import { SheetGrab } from '../components/SheetHandle.jsx';
 import { UiIcon } from '../components/UiIcon.jsx';
 
@@ -20,7 +21,7 @@ export function LinkSidebar({ hlKey, onClose, onNavigate }) {
   // the bare block hlKey. A verse lists what its icon counts (mw17 s29.4): the
   // whole verse, a part of it ("...:16:12-40") and a span covering it.
   const isBlockScope = hlKey && (hlKey.startsWith('letter:') || hlKey.startsWith('wtlb:') || hlKey.startsWith('blessed:') || hlKey.startsWith('holy-days:'));
-  const links = hlKey ? (isBlockScope ? LinkStore.getForKeyPrefix(hlKey) : LinkStore.getTouching(hlKey)) : [];
+  const links = hlKey ? (isBlockScope ? linksAt(hlKey) : LinkStore.getTouching(hlKey)) : [];
   if (!hlKey) return null;
   // "See in My Web": the Scripture Web opens in My Web (the reader's door, window.__openScriptureWeb).
   const onMyWeb = typeof window.__openScriptureWeb === 'function'

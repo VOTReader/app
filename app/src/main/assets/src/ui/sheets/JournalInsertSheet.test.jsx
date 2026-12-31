@@ -12,7 +12,7 @@
 
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import '../../../search-data.js';
-import { render, screen, fireEvent, cleanup } from '@testing-library/react';
+import { render, screen, fireEvent, cleanup, act } from '@testing-library/react';
 import { JournalHelpers } from '../../data/journal-helpers.js';
 import { JournalInsertSheet } from './JournalInsertSheet.jsx';
 
@@ -20,6 +20,9 @@ import { JournalInsertSheet } from './JournalInsertSheet.jsx';
 vi.mock('../../stores/bookmark-store.js', async (importOriginal) => { const real = /** @type {any} */ (await importOriginal()); return { ...real, get BookmarkStore() { return /** @type {any} */ (globalThis).BookmarkStore; } }; });
 vi.mock('../../stores/note-store.js', async (importOriginal) => { const real = /** @type {any} */ (await importOriginal()); return { ...real, get NoteStore() { return /** @type {any} */ (globalThis).NoteStore; } }; });
 vi.mock('../../stores/notebook-store.js', async (importOriginal) => { const real = /** @type {any} */ (await importOriginal()); return { ...real, get NotebookStore() { return /** @type {any} */ (globalThis).NotebookStore; } }; });
+
+const { studies } = vi.hoisted(() => ({ studies: vi.fn() }));
+vi.mock('../../data/translations.js', () => ({ loadBibleStudies: studies }));
 
 /** @type {any} */ (globalThis).JournalHelpers = JournalHelpers;
 
@@ -89,13 +92,6 @@ describe('menu → direct block emission', () => {
 });
 
 describe('bookmark drill', () => {
-  it('Matthew 5 of the study Bible is told from the chapter of the Bible', () => {
-    window.BookmarkStore = { all: () => ['study:matthew-5', 'bible:matthew-plain:5'].map((hlKey, i) => ({ id: 'm' + i, hlKey, label: 'Matthew 5', updated: 9 - i })) };
-    mountSheet();
-    fireEvent.click(screen.getByText('Bookmark'));
-    expect([...document.querySelectorAll('.jrn-picker-item')].map((el) => el.textContent)).toEqual(['Matthew 5Matthew 5 (Study Bible)', 'Matthew 5Matthew 5']);
-  });
-
   it('empty store shows the empty state', () => {
     window.BookmarkStore = { all: () => [] };
     mountSheet();
@@ -245,6 +241,51 @@ describe('note drill', () => {
     expect(document.querySelectorAll('.jrn-picker-item')).toHaveLength(200);
     expect(screen.getByText('Showing 200 of 230 notes. Search to find the others.')).toBeTruthy();
   });
+
+  it('a long note stands there by its first words, cut between two of them and with a "…"', () => {
+    window.NoteStore = { list: () => [
+      { groupId: 'a', updated: 3, body: 'Foreknown, predestined, called, justified, glorified: all of it is His own work.' },
+      { groupId: 'b', updated: 2, body: 'His work' },
+      { groupId: 'c', updated: 1, body: '', fullText: 'For whom He foreknew, He also predestined to be conformed to the image of His Son, that He might be' },
+      { groupId: 'd', updated: 0, body: '' }] };
+    mountSheet();
+    fireEvent.click(screen.getByText('Note'));
+    expect([...document.querySelectorAll('.jrn-picker-label')].map((n) => n.textContent)).toEqual([
+      'Foreknown, predestined, called, justified, glorified: all of…', 'His work',
+      'For whom He foreknew, He also predestined to be conformed to the image of His…', 'Note']);
+  });
+});
+
+/* 12-27: a bookmark is called by its page unless he names it, and the row said that name twice, the page's book never. */
+it('a bookmark called by its page says the name once, then where it is, as the list of bookmarks does', () => {
+  const had = g.findEntryContext;
+  g.findEntryContext = () => ({ kind: 'letter', title: 'The Wide Path', collection: 'Volume One', entry: { num: 1 } });
+  window.BookmarkStore = { all: () => [{ id: 'b1', hlKey: 'letter:the-wide-path:3', label: 'The Wide Path', updated: 5 }, { id: 'b2', hlKey: 'letter:the-wide-path:4', label: 'My place', updated: 4 }] };
+  try {
+    mountSheet();
+    fireEvent.click(screen.getByText('Bookmark'));
+    expect([...document.querySelectorAll('.jrn-picker-text')].map((row) => [...row.children].map((e) => e.textContent.replace(/\u00a0/g, ' ')))).toEqual([
+      ['The Wide Path', 'Volume One · Letter 1'], ['My place', 'The Wide Path · Volume One · Letter 1']]);
+  } finally { g.findEntryContext = had; }
+});
+
+/* 12-27: in an entry with nothing of a study in it, the studies were never asked for, and a note or a bookmark made in one
+   was offered as "Lamb Of God Ch1" for as long as the sheet was open. */
+it.each(['Note', 'Bookmark'])("%s: one made in a study's part has the part's name", async (tile) => {
+  const key = 'letter:lamb-of-god-ch1:3';
+  const had = [g.AnnotationStore, g.__votCorpus, g.findEntryContext, g.BIBLE_STUDIES, g.loadBibleStudies];
+  g.AnnotationStore = { all: () => ({ [key]: [{}] }) };
+  g.__votCorpus = { loaded: true, getVersion: () => 1, subscribe: () => () => {} };
+  g.findEntryContext = () => (g.BIBLE_STUDIES ? { title: 'I Am The Passover' } : null);
+  delete g.BIBLE_STUDIES;
+  g.loadBibleStudies = studies.mockReset().mockImplementation(async () => { g.BIBLE_STUDIES = []; return true; });
+  window.BookmarkStore = { all: () => [{ id: 'b1', hlKey: key, label: 'My place', updated: 5 }] };
+  window.NoteStore = { list: () => [{ groupId: 'n1', keys: [key], body: 'My note', updated: 5 }] };
+  try {
+    mountSheet();
+    await act(async () => { fireEvent.click(screen.getByText(tile)); });
+    expect(document.querySelector('.jrn-picker-cat').textContent).toBe('I Am The Passover');
+  } finally { [g.AnnotationStore, g.__votCorpus, g.findEntryContext, g.BIBLE_STUDIES, g.loadBibleStudies] = had; }
 });
 
 describe('journal drill — entry → block picker', () => {
@@ -273,6 +314,27 @@ describe('journal drill — entry → block picker', () => {
     expect(screen.getByText('Morning Entry')).toBeTruthy();
   });
 
+  it('the search reads the whole entry, as the Journal\u2019s own does', () => {
+    setupJournal([source, { id: 'je2', title: 'Evening Entry', created: 1700000000001, blocks: [{ id: 'c1', type: 'p', text: 'other words' }] },
+      { id: 'je3', title: '', created: 1700000000002, blocks: [{ id: 'd1', type: 'audio', mediaId: 'm9' }] },
+      { id: 'je4', title: 'Not to be read', created: 1700000000003, blocks: /** @type {any} */ ([{ id: 'e1', type: 'p', text: 5 }]) }]);
+    const { container } = mountSheet();
+    fireEvent.click(screen.getByText('Journal entry'));
+    for (const [word, name] of [['quoted', 'Morning Entry'], ['someone', 'Morning Entry'], ['sunrise', 'Morning Entry'], ['voice', 'Voice note'], ['be read', 'Not to be read']]) {
+      fireEvent.change(container.querySelector('input'), { target: { value: word } });
+      expect(Array.from(container.querySelectorAll('.jrn-picker-label')).map((n) => n.textContent), word).toEqual([name]);
+    }
+  });
+
+  it('a part says what it is once: a photo with its caption, a voice note with its length', () => {
+    setupJournal([{ ...source, blocks: /** @type {any} */ ([...source.blocks, { id: 'b5', type: 'image', mediaId: 'm8' }, { id: 'b6', type: 'audio', mediaId: 'm7', duration: 65, caption: 'At the river' }]) }]);
+    const { container } = mountSheet();
+    fireEvent.click(screen.getByText('Journal entry'));
+    fireEvent.click(screen.getByText('Morning Entry'));
+    const rows = [...container.querySelectorAll('.jrn-picker-item')].map((r) => [...r.querySelectorAll('.jrn-picker-label, .jrn-picker-cat')].map((e) => e.textContent).filter(Boolean).join(' | '));
+    expect(rows.slice(1)).toEqual(['Words | first paragraph', 'Words | \u201cquoted line\u201d', 'Photo | sunrise', 'Photo', 'Voice note | 1:05 \u00b7 At the river']);
+  });
+
   it('whole-entry option emits a journal-card', () => {
     setupJournal();
     const { onInsertBlock } = mountSheet();
@@ -292,6 +354,21 @@ describe('journal drill — entry → block picker', () => {
     // whole-entry row + p + quote + image = 4 rows; the divider must not appear
     expect(container.querySelectorAll('.jrn-picker-item').length).toBe(4);
     expect(screen.queryByText('— Divider —')).toBeNull();
+  });
+
+  it('a paragraph left empty is no part to choose, and an entry of nothing else says so', () => {
+    setupJournal([{ ...source, blocks: [{ id: 'x1', type: 'p', text: '' }, ...source.blocks, { id: 'x2', type: 'p', text: ' \n' }, { id: 'x3', type: 'quote', text: '' }] },
+      { id: 'je3', title: 'Bare Entry', created: 1700000000002, blocks: [{ id: 'y1', type: 'p', text: '' }] }]);
+    const { container } = mountSheet();
+    fireEvent.click(screen.getByText('Journal entry'));
+    fireEvent.click(screen.getByText('Morning Entry'));
+    expect(Array.from(container.querySelectorAll('.jrn-picker-item')).map((n) => n.textContent)).toEqual(
+      ['The whole entryAdds a card that opens it', 'Wordsfirst paragraph', 'Words\u201cquoted line\u201d', 'Photosunrise']);
+    cleanup();
+    mountSheet();
+    fireEvent.click(screen.getByText('Journal entry'));
+    fireEvent.click(screen.getByText('Bare Entry'));
+    expect(screen.getByText('This entry has nothing in it yet.')).toBeTruthy();
   });
 
   it('choosing a text block emits a journal-excerpt carrying source attribution', () => {
@@ -314,7 +391,7 @@ describe('journal drill — entry → block picker', () => {
     const { onInsertBlock } = mountSheet();
     fireEvent.click(screen.getByText('Journal entry'));
     fireEvent.click(screen.getByText('Morning Entry'));
-    fireEvent.click(screen.getByText(/— sunrise/)); // describeBlock: "[Photo] — sunrise"
+    fireEvent.click(screen.getByText('sunrise'));
     const block = onInsertBlock.mock.calls[0][0];
     expect(block.type).toBe('image');
     expect(block.mediaId).toBe('m9');

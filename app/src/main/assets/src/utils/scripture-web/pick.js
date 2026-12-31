@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════════════
-   scripture-web/pick — Cluster F (bundle-d since lz1; lazy bundle-f before)
+   scripture-web/pick — Cluster F (bundle-d)
 
    "Tap any point on any line, whether at the peak of the curve or the
    beginning or ending" — this is that.
@@ -37,12 +37,49 @@ import {
 import { bucketDrawCount, fansOf } from './decode.js';
 import { walkDrawnRuns } from './chunk-walk.js';
 import { prophecySet, frameSet, inFrame } from './frame-set.js';
-import { kept, pairKept } from './filters.js';
+import { kept, pairKept, filterMasksOf } from './filters.js';
+import { strengthOf } from './focus-state.js';
 import { chapterName } from '../chapter-name.js';
 
 /** The most threads one pick returns: one past the eight a tap lists, so it can tell eight
  * threads from the nearest eight of more (s27.3). */
 const PICK_MOST = 9;
+
+/**
+ * The threads nearest a point, the nearest first and at most `limit` of them. `offer` measures one against its curve as
+ * the shader draws it (the half-ellipse of its own span, its feet in their verses' cells by rank, geometry.footX); its
+ * object is made only once it is among the nearest, so the thousands that are not cost none.
+ * @param {{x:number, y?:number, ppv:number, total:number}} cam @param {{width:number, base:number, squash:number}} view
+ * @param {number} px @param {number} py @param {number} tol @param {number | undefined} limit
+ */
+function nearestTo(cam, view, px, py, tol, limit) {
+  const { width, squash } = view;
+  // The baseline as DRAWN: the camera's y shifts the whole picture down the
+  // frame, so the curve the finger meets stands cam.y below the frame's base.
+  const base = view.base + (cam.y > 0 ? cam.y : 0);
+  const cap = Math.max(1, Math.min(limit || 4, PICK_MOST));
+  const best = /** @type {any[]} */ ([]);
+  const offer = (/** @type {number} */ from, /** @type {number} */ to, /** @type {number} */ fanA, /** @type {number} */ fanB,
+    /** @type {number} */ index, /** @type {number} */ votes, /** @type {number | undefined} */ prophecy) => {
+    const x0 = footX(cam, width, from, fanA);
+    const x1 = footX(cam, width, to, fanB);
+    // Cheap x-range reject before any ellipse maths.
+    if (x1 < px - tol || x0 > px + tol) return;
+    // Pickable iff painted: a fly-over draws thinner, never fainter
+    // (geometry.flyOverWidth), so it is there to be tapped.
+    const { A } = arcShape((x1 - x0) * 0.5, squash);
+    const distance = arcDistance(px, py, x0, x1, base, A, tol);
+    if (distance >= tol || (best.length === cap && distance >= best[best.length - 1].distance)) return;
+    let at = best.length;
+    while (at > 0 && best[at - 1].distance > distance) at--;
+    best.splice(at, 0, { index, prophecy, distance, from, to, votes });
+    if (best.length > cap) best.pop();
+  };
+  return { best, offer };
+}
+
+/** Does the web draw this thread at a density? @param {any} g @param {number} i @param {import('./decode.js').Density} density */
+const drawnAt = (g, i, density) => g.buckets.some((/** @type {any} */ u) => i >= u.off && i < u.off + bucketDrawCount(u, density));
 
 /**
  * Nearest arc to a screen point.
@@ -117,15 +154,11 @@ export function focusedPickFilter(view, g) {
  * @returns {Array<{ index:number, distance:number, from:number, to:number, votes:number }>}
  */
 export function pickArcs(g, cam, view, px, py, tol, limit) {
-  const { width, squash, density } = view;
-  // The baseline as DRAWN: the camera's y shifts the whole picture down the
-  // frame, so the curve the finger meets stands cam.y below the frame's base.
-  const base = view.base + (cam.y > 0 ? cam.y : 0);
+  const { density } = view;
+  const { best, offer } = nearestTo(cam, view, px, py, tol, limit);
   const { fanA, fanB } = fansOf(g);
   const ppv = cam.ppv;
-  const cap = Math.max(1, Math.min(limit || 4, PICK_MOST));
-  const best = [];
-  const verseAtPoint = xToVerse(cam, width, px);
+  const verseAtPoint = xToVerse(cam, view.width, px);
   // a verse of slack for the chunk cull: a foot stands anywhere in its verse's cell (footX)
   const verseTolerance = tol / ppv + 1;
   const chunkSize = g.chunkSize;
@@ -133,29 +166,16 @@ export function pickArcs(g, cam, view, px, py, tol, limit) {
   // the frame's visible set (E1): a thread the renderer did not draw is not there to tap
   const set = frameSet(g, cam, view);
   const target = focusedPickFilter(view, g);
+  // but a lit one is drawn (frame-set.topSet) whatever the zoom, the strength and the filters leave out
+  const lit = litSetOf(view.lit);
 
   for (const bucket of g.buckets) {
-    walkDrawnRuns(bucket, bucketDrawCount(bucket, density), chunkSize, lo, hi, (start, end) => {
+    const drawn = bucket.off + bucketDrawCount(bucket, density);
+    walkDrawnRuns(bucket, bucketDrawCount(bucket, lit ? 'famous' : density), chunkSize, lo, hi, (start, end) => {
       for (let i = start; i < end; i++) {
-        if (!inFrame(set, i) || !kept(g, i)) continue;
+        if (!(lit && lit.has(i)) && (i >= drawn || !inFrame(set, i) || !kept(g, i))) continue;
         if (target && !target(i, g.from[i], g.to[i])) continue;
-        // the feet as drawn: in their verses' cells, by rank (geometry.footX)
-        const x0 = footX(cam, width, g.from[i], fanA[i]);
-        const x1 = footX(cam, width, g.to[i], fanB[i]);
-        // Cheap x-range reject before any ellipse maths.
-        if (x1 < px - tol || x0 > px + tol) continue;
-        // Pickable iff painted: a fly-over draws thinner, never fainter
-        // (geometry.flyOverWidth), so it is there to be tapped.
-        // the curve as the shader draws it: the half-ellipse of its own span
-        const { A } = arcShape((x1 - x0) * 0.5, squash);
-        const d = arcDistance(px, py, x0, x1, base, A, tol);
-        if (d >= tol || (best.length === cap && d >= best[best.length - 1].distance)) continue;
-        let at = best.length;
-        while (at > 0 && best[at - 1].distance > d) at--;
-        best.splice(at, 0, {
-          index: i, distance: d, from: g.from[i], to: g.to[i], votes: g.votes[i],
-        });
-        if (best.length > cap) best.pop();
+        offer(g.from[i], g.to[i], fanA[i], fanB[i], i, g.votes[i], undefined);
       }
     });
   }
@@ -185,27 +205,17 @@ export function pickArcs(g, cam, view, px, py, tol, limit) {
 export function pickProphecy(g, cam, view, px, py, tol, limit) {
   const ps = prophecySet(g);
   if (!ps.count) return [];
-  const { width, squash } = view;
-  const base = view.base + (cam.y > 0 ? cam.y : 0);
-  const cap = Math.max(1, Math.min(limit || 4, PICK_MOST));
-  const best = [];
+  const { best, offer } = nearestTo(cam, view, px, py, tol, limit);
   const target = focusedPickFilter(view, g);
   const chosen = view.focusProphecy != null ? view.focusProphecy : -1;
+  const lit = litSetOf(view.lit);
   for (let k = 0; k < ps.count; k++) {
     if (ps.twin[k] !== k) continue;   // a pair given twice is one thread, found as the first
-    if (!pairKept(g, k)) continue;    // a ghost is not there to tap (filters.js)
-    if (target && k !== chosen && !target(ps.arcOf[k], ps.from[k], ps.to[k])) continue;
-    const x0 = footX(cam, width, ps.from[k], ps.fanA[k]);
-    const x1 = footX(cam, width, ps.to[k], ps.fanB[k]);
-    if (x1 < px - tol || x0 > px + tol) continue;
-    const { A } = arcShape((x1 - x0) * 0.5, squash);
-    const d = arcDistance(px, py, x0, x1, base, A, tol);
-    if (d >= tol || (best.length === cap && d >= best[best.length - 1].distance)) continue;
-    let at = best.length;
-    while (at > 0 && best[at - 1].distance > d) at--;
+    // a ghost is not there to tap (filters.js), unless it is lit
+    if (!pairKept(g, k) && !(lit && lit.has(ps.arcOf[k] >= 0 ? ps.arcOf[k] : g.count + k))) continue;
     const i = ps.arcOf[k];
-    best.splice(at, 0, { prophecy: k, index: i, distance: d, from: ps.from[k], to: ps.to[k], votes: i >= 0 ? g.votes[i] : 0 });
-    if (best.length > cap) best.pop();
+    if (target && k !== chosen && !target(i, ps.from[k], ps.to[k])) continue;
+    offer(ps.from[k], ps.to[k], ps.fanA[k], ps.fanB[k], i, i >= 0 ? g.votes[i] : 0, k);
   }
   return best;
 }
@@ -215,7 +225,10 @@ export function pickProphecy(g, cam, view, px, py, tol, limit) {
  * drawn arcs (pickArcs), an arc that is a prophecy pair flagged with it
  * (`prophecy`, its index in g.prophecy; -1 otherwise), and the prophecy pairs
  * the arcs did not bring (no arc, or one outside the density) as threads of
- * their own. Nearest first, at most `limit`.
+ * their own. Nearest first, at most `limit`; in a crowd (the whole web runs
+ * hundreds of threads under a fingertip) a gold line counts a seventh of the
+ * tolerance nearer (2 CSS px of a tap's 14), for it is the one line to be
+ * seen there.
  *
  * @param {import('./decode.js').ScriptureGraph} g
  * @param {{x:number, y?:number, ppv:number, total:number}} cam
@@ -237,10 +250,11 @@ export function pickThreads(g, cam, view, px, py, tol, limit) {
     const k = ps.pairOf.get(h.index);
     return Object.assign(h, { prophecy: k === undefined ? -1 : k });
   });
+  const reach = hits.length < cap ? 0 : tol / 7, at = (/** @type {any} */ h) => h.distance - (h.prophecy < 0 ? 0 : reach);
   for (const p of pickProphecy(g, cam, view, px, py, tol, cap)) {
     if (!hits.some((h) => h.prophecy === p.prophecy || (p.index >= 0 && h.index === p.index))) hits.push(p);
   }
-  hits.sort((a, b) => a.distance - b.distance);
+  hits.sort((a, b) => at(a) - at(b));
   return hits.slice(0, cap);
 }
 
@@ -296,7 +310,8 @@ export function visibleArcs(g, cam, view, limit) {
  * @param {{x:number, y?:number, ppv:number, total:number}} cam
  * @param {{width:number, base:number, squash:number, density:import('./decode.js').Density, inset?:number}} view
  * @param {{ flyovers?: boolean, limit?: number, only?: Set<number>|null }} [opts]  flyovers: include threads with
- *   neither foot on the frame; limit: a safety cap (default 50,000)
+ *   neither foot on the frame; limit: a safety cap (default 50,000); only: the lit threads, named whatever the
+ *   strength and the filters leave out
  * @returns {FeedThread[]}
  */
 export function labelFeed(g, cam, view, opts) {
@@ -338,9 +353,9 @@ export function eachLabelThread(g, cam, view, opts, visit) {
   const chunkSize = g.chunkSize;
   let n = 0;
   for (const bucket of g.buckets) {
-    const full = walkDrawnRuns(bucket, bucketDrawCount(bucket, density), chunkSize, lo, hi, (start, end) => {
+    const full = walkDrawnRuns(bucket, bucketDrawCount(bucket, only ? 'famous' : density), chunkSize, lo, hi, (start, end) => {
       for (let i = start; i < end; i++) {
-        if (!kept(g, i) || (only && !only.has(i))) continue;   // a ghost is not labelled (filters.js)
+        if (only ? !only.has(i) : !kept(g, i)) continue;   // a ghost is not labelled (filters.js)
         const x0 = footX(cam, width, g.from[i], fanA[i]);
         const x1 = footX(cam, width, g.to[i], fanB[i]);
         if (x1 < 0 || x0 > width) continue;
@@ -434,7 +449,7 @@ export function pairsTouching(g, lo, hi, density) {
     const a = ps.from[k], b = ps.to[k], i = ps.arcOf[k];
     if (ps.twin[k] !== k || !((a >= lo && a <= hi) || (b >= lo && b <= hi))) continue;
     if (i < 0) out.push(g.count + k);
-    else if (!g.buckets.some((/** @type {any} */ u) => i >= u.off && i < u.off + bucketDrawCount(u, density))) out.push(i);
+    else if (!drawnAt(g, i, density)) out.push(i);
   }
   return out;
 }
@@ -446,22 +461,21 @@ export function threadsTouching(g, lo, hi, density) {
 }
 
 /**
- * How many arcs touch a verse range (cheaper than materializing them).
- * @param {import('./decode.js').ScriptureGraph} g
- * @param {number} lo
- * @param {number} hi
- * @param {import('./decode.js').Density} density
+ * Of some threads (threadsTouching's), those the Filters sheet leaves on the web: its filters and its
+ * Strength. One that is a prophecy too stays while either its thread or its prophecy does.
+ * @param {any} g @param {number[]} ids @param {import('./decode.js').Density} density
+ * @param {import('./filters.js').FilterMasks | null} [masks]  the ones in force on the graph, unless given
+ * @returns {number[]} `ids` itself where nothing is left out
  */
-export function countTouching(g, lo, hi, density) {
-  let n = 0;
-  for (const bucket of g.buckets) {
-    const end = bucket.off + bucketDrawCount(bucket, density);
-    for (let i = bucket.off; i < end; i++) {
-      const a = g.from[i], b = g.to[i];
-      if ((a >= lo && a <= hi) || (b >= lo && b <= hi)) n++;
-    }
-  }
-  return n;
+export function threadsKept(g, ids, density, masks = filterMasksOf(g)) {
+  if (!masks && density !== 'essential') return ids;
+  const { pairOf } = prophecySet(g);
+  const out = ids.filter((i) => {
+    const k = i < g.count ? pairOf.get(i) : i - g.count;
+    if (k !== undefined && (!masks || masks.pairs[k] === 1)) return true;
+    return i < g.count && (!masks || masks.threads[i] === 1) && drawnAt(g, i, density);
+  });
+  return out.length < ids.length ? out : ids;
 }
 
 /**
@@ -578,21 +592,17 @@ export function viewSpan(g, cam, width) {
 }
 
 /**
- * The threads of a verse range for a list a reader walks: every thread
- * touching [lo, hi] (arcsTouching, nothing hidden), the strongest first
- * (votes descending), the shorter first among equals, cut to `limit`.
- * @param {import('./decode.js').ScriptureGraph} g
- * @param {number} lo @param {number} hi
+ * The threads of a verse range for a list a reader walks: what its card counts (threadsKept), the
+ * strongest first, the shorter first among equals; prophecies that are no arc keep their studies' order.
+ * @param {any} g @param {number} lo @param {number} hi
  * @param {import('./decode.js').Density} density
- * @param {number} limit
- * @returns {number[]} instance indices
+ * @param {import('./filters.js').FilterMasks | null} [masks]
+ * @returns {number[]} thread ids (focus-state.threadEnds)
  */
-export function nearbyThreads(g, lo, hi, density, limit) {
-  const all = arcsTouching(g, lo, hi, density, 0);
-  all.sort((i, j) => (g.votes[j] - g.votes[i])
-    || (Math.abs(g.to[i] - g.from[i]) - Math.abs(g.to[j] - g.from[j]))
-    || (i - j));
-  return limit > 0 ? all.slice(0, limit) : all;
+export function nearbyThreads(g, lo, hi, density, masks) {
+  const span = (/** @type {number} */ i) => (i < g.count ? Math.abs(g.to[i] - g.from[i]) : 0);
+  return threadsKept(g, threadsTouching(g, lo, hi, density), density, masks)
+    .sort((i, j) => strengthOf(g, j) - strengthOf(g, i) || span(i) - span(j) || i - j);
 }
 
 /**

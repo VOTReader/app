@@ -14,6 +14,7 @@
      tabState     the whole return of useTabs
      switchToTab  from useTabActions, for the notice's "Go to it"
      cancelDwell  from useReadingDwell: this page is left when the new tab opens in front
+     withLivePlace  from useScrollMemory: Back in the new tab finds this page where it stands, not where it was last left
      max          the most tabs there can be; at it, the click goes where it goes in this tab
      on           Settings, Tabs
 
@@ -24,27 +25,30 @@ import { showUndoToast } from '../utils/toast.js';
 import { tabContentKey, tabLabel } from '../utils/tabs.js';
 import { useRefMirror } from './use-ref-mirror.js';
 
-/** True while a click is sent on for a new tab. What it opens nobody reads yet, so it is no resume place and starts no
+/** The new tab's id while a click is sent on for it. What it opens nobody reads yet, so it is no resume place and starts no
     reading day (the Contents page under it gained a "Continue" card of a letter never seen); once that tab is on screen,
     use-reading-position-nav.js arms it as it does any page. */
-let aside = false;
+let aside = '';
 /** @template {(...args: any[]) => void} F @param {F} arm useReadingDwell's setActiveReadKey @returns {F} */
 export const unlessAside = (arm) => /** @type {F} */ ((...args) => { if (!aside) arm(...args); });
+/** The tab that what is opened now stands in: the new one while a click is sent on for it. @param {string} tab  the one on screen */
+export const tabItOpensIn = (tab) => aside || tab;
 
-/** What a click can open something with. A real link is the browser's own. */
-const CONTROL = 'button, [role="button"], [role="link"]';
+/** What a click can open something with. A real link is the browser's own; one without an address is the app's
+    (the source of an answer, a letter named in a letter). */
+const CONTROL = 'button, [role="button"], [role="link"], a[href="#"]';
 /** @param {Event} e @returns {Element | null} */
 const controlOf = (e) => {
   const at = /** @type {Element | null} */ (e.target instanceof Element ? e.target : null);
-  return at && !at.closest('a[href], [contenteditable="true"]') ? at.closest(CONTROL) : null;
+  return at && !at.closest('a[href]:not([href="#"]), [contenteditable="true"]') ? at.closest(CONTROL) : null;
 };
 
 /** What waits for the next page: the slots' own map (utils/nav-handoff.js). @returns {Map<string, any>} */
 const waiting = () => new Map(/** @type {any} */ (window).__navHandoffSlots || []);
 
-/** @param {{ tabState: any, switchToTab: (idx: number) => void, cancelDwell: () => void, max: number, on: boolean }} args */
-export function useNewTabClick({ tabState, switchToTab, cancelDwell, max, on }) {
-  const now = useRefMirror({ tabState, switchToTab, cancelDwell, max });
+/** @param {{ tabState: any, switchToTab: (idx: number) => void, cancelDwell: () => void, withLivePlace: (tab: any) => any, max: number, on: boolean }} args */
+export function useNewTabClick({ tabState, switchToTab, cancelDwell, withLivePlace, max, on }) {
+  const now = useRefMirror({ tabState, switchToTab, cancelDwell, withLivePlace, max });
   React.useEffect(() => {
     if (!on) return undefined;
     /** @param {MouseEvent} e */
@@ -54,20 +58,21 @@ export function useNewTabClick({ tabState, switchToTab, cancelDwell, max, on }) 
       if (!at) return;
       e.preventDefault(); e.stopImmediatePropagation();
       const { tabState: { tabs, activeTabIdx, setTabs, setActiveTabIdx } } = now.current;
-      const was = tabs[activeTabIdx];
+      const was = tabs[activeTabIdx], { scrollPositions } = now.current.withLivePlace(was);
       const id = 't' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
       /** @type {any} */ let opened = null;
       // The same click without the key: a handler sees nothing but a click, and this listener lets it pass.
       const before = waiting();
-      aside = tabs.length < now.current.max;
+      aside = tabs.length < now.current.max ? id : '';
       try { /** @type {Element} */ (e.target).dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: e.type === 'click' ? e.detail : 1, clientX: e.clientX, clientY: e.clientY })); }
-      finally { aside = false; }
+      finally { aside = ''; }
       const front = [...waiting()].some(([k, v]) => v != null && before.get(k) !== v);
       if (front) now.current.cancelDwell();
       setTabs((/** @type {any[]} */ prev) => {
         const i = prev.findIndex((t) => t.id === was.id);
         if (i < 0 || prev.length !== tabs.length || prev.length >= now.current.max || tabContentKey({ ...prev[i], plansAt: was.plansAt }) === tabContentKey(was)) return prev;   // a page inside Reading plans is the screen's own (plan-nav.js)
-        opened = { ...prev[i], id, pinned: false, customTitle: null };
+        opened = { ...prev[i], id, pinned: false, customTitle: null, title: null, subtitle: null };   // what this page was called is not the other's name
+        if (prev[i].scrollPositions === was.scrollPositions) opened.scrollPositions = scrollPositions;   // else a turned page's own
         if (front) setActiveTabIdx(prev.length);
         return [...prev.map((t) => (t === prev[i] ? was : t)), opened];
       });

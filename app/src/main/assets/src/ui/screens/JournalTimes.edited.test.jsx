@@ -5,12 +5,12 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, cleanup } from '@testing-library/react';
 import { JournalViewerScreen } from './JournalViewerScreen.jsx';
-import { JournalHubScreen, JournalCardMenu } from './JournalHubScreen.jsx';
+import { JournalHubScreen } from './JournalHubScreen.jsx';
 import { JournalHelpers } from '../../data/journal-helpers.js';
 
-/** @type {any} */ (globalThis).JournalCardMenu = JournalCardMenu;
 
-const at = (/** @type {number} */ d, /** @type {number} */ h, /** @type {number} */ m, s = 0) => new Date(2026, 9, d, h, m, s).getTime();
+const YEAR = new Date().getFullYear();   // a day of this year is written without its year
+const at = (/** @type {number} */ d, /** @type {number} */ h, /** @type {number} */ m, s = 0) => new Date(YEAR, 9, d, h, m, s).getTime();
 
 function setup(/** @type {any[]} */ entries) {
   const w = /** @type {any} */ (window);
@@ -39,17 +39,17 @@ describe('journal times say when an entry was edited (A05.3, s20.8)', () => {
   it('viewer: an evening of writing is one writing', () => {
     setup([entry(at(22, 19, 8), at(22, 19, 12))]);
     render(<JournalViewerScreen entryId="e1" onBack={() => {}} onEdit={() => {}} />);
-    expect(viewerLine()).toBe('October 22, 2026\u00a0· 7:08 PM');
+    expect(viewerLine()).toBe(`October 22, ${YEAR}\u00a0· 7:08 PM`);
   });
   it('viewer: edited on a later day names that day', () => {
     setup([entry(at(22, 19, 8), at(24, 9, 5))]);
     render(<JournalViewerScreen entryId="e1" onBack={() => {}} onEdit={() => {}} />);
-    expect(viewerLine()).toBe('October 22, 2026\u00a0· 7:08 PM\u00a0· Edited ' + JournalHelpers.shortDate(at(24, 9, 5)));
+    expect(viewerLine()).toBe(`October 22, ${YEAR}\u00a0· 7:08 PM\u00a0· Edited ` + JournalHelpers.shortDate(at(24, 9, 5)));
   });
   it('viewer: a save within the minute is not an edit', () => {
     setup([entry(at(22, 19, 8), at(22, 19, 8, 40))]);
     render(<JournalViewerScreen entryId="e1" onBack={() => {}} onEdit={() => {}} />);
-    expect(viewerLine()).toBe('October 22, 2026\u00a0· 7:08 PM');
+    expect(viewerLine()).toBe(`October 22, ${YEAR}\u00a0· 7:08 PM`);
   });
   it('hub card: the day it was written, whatever was mended since', () => {
     setup([entry(at(22, 19, 8), at(24, 9, 5))]);

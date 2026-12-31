@@ -37,7 +37,7 @@ var LETTERS_V6 = [
         "segments": [
           {
             "t": "italic",
-            "v": "Behold, a mournful cry is heard in the midst of every nation, bitter weeping comes forth from the coastlands, and the sound of gnashing teeth breaks out in every corner. For the Day of The Lord has come! For the peoples of the earth have forgotten Me, the nations have forsaken Me, and My own people hate the sound of My voice; indeed they refuse to walk in My ways, neither will they receive correction! Therefore the pangs must increase, the bearing down must come quickly, lest the seed be lost and the child fail to come forth. For if I do not bring forth, says The Lord, the child shall surely die before seeing the light of day... It is time."
+            "v": "Behold, a mournful cry is heard in the midst of every nation, bitter weeping comes forth from the coastlands, and the sound of gnashing teeth breaks out in every corner. For the Day of The Lord has come! For the peoples of the earth have forgotten Me, the nations have forsaken Me, and My own people hate the sound of My voice; indeed they refuse to walk in My ways, neither will they receive correction! Therefore the pangs must increase, the bearing down must come quickly, lest the seed be lost and the child fail to come forth. For if I do not bring forth, says The Lord, the child shall surely die before seeing the light of day—It is time."
           }
         ]
       }
@@ -237,7 +237,7 @@ var LETTERS_V6 = [
         "segments": [
           {
             "t": "text",
-            "v": "Beloved, there is but One Refuge, only One Way to be found... "
+            "v": "Beloved, there is but One Refuge, only One Way to be found—"
           },
           {
             "t": "italic",
@@ -245,7 +245,7 @@ var LETTERS_V6 = [
           },
           {
             "t": "text",
-            "v": " Yet in the world you will not find Him, nor is your place of rest and worship here on Earth; nor is it in any of these houses made of brick and wood, all these abominable temples and churches made by human hands. For what I have prepared can not be seen with the eyes, nor can it be attained by human means or mere proclamation. Yet within the hearts of My own it is clearly seen, and upon the lips of My bride the testimony is clearly heard. For that which has entered into the hearts of the chosen shall soon be realized, and that which has entered into the hearts of the wicked shall return upon their own heads. For hate brings forth suffering and violence; yet the love of The Messiah brings salvation, escape under the shadow of His healing wings!"
+            "v": "Yet in the world you will not find Him, nor is your place of rest and worship here on Earth; nor is it in any of these houses made of brick and wood, all these abominable temples and churches made by human hands. For what I have prepared can not be seen with the eyes, nor can it be attained by human means or mere proclamation. Yet within the hearts of My own it is clearly seen, and upon the lips of My bride the testimony is clearly heard. For that which has entered into the hearts of the chosen shall soon be realized, and that which has entered into the hearts of the wicked shall return upon their own heads. For hate brings forth suffering and violence; yet the love of The Messiah brings salvation, escape under the shadow of His healing wings!"
           }
         ]
       },
@@ -735,7 +735,7 @@ var LETTERS_V6 = [
         "segments": [
           {
             "t": "text",
-            "v": "Yet My people remain foolish, and this little flock envious. For I tell you the truth: Unrighteous jealousy is the companion of fools. For those who envy also grab hold of jealousy, walking hand in hand with covetousness. Beloved, there is but One who sees, One who knows, only One who searches the hearts and minds - I AM HE. How is it then that My people sit in judgment, judging My Word and My will, resisting My ways as they look upon others with contempt? Shall you also seek to ascend above The Most High?! Shall"
+            "v": "Yet My people remain foolish, and this little flock envious. For I tell you the truth: Unrighteous jealousy is the companion of fools. For those who envy also grab hold of jealousy, walking hand in hand with covetousness. Beloved, there is but One who sees, One who knows, only One who searches the hearts and minds—I AM HE. How is it then that My people sit in judgment, judging My Word and My will, resisting My ways as they look upon others with contempt? Shall you also seek to ascend above The Most High?! Shall"
           },
           {
             "t": "italic",
@@ -1333,7 +1333,7 @@ var LETTERS_V6 = [
           },
           {
             "t": "text",
-            "v": "That which He is has no end, for as I AM so also is He! The Father and The Son are one, and our name, one - YAHUSHUA-YAHUWAH!"
+            "v": "That which He is has no end, for as I AM so also is He! The Father and The Son are one, and our name, one—YAHUSHUA-YAHUWAH!"
           }
         ]
       },
@@ -1653,7 +1653,7 @@ var LETTERS_V6 = [
           },
           {
             "t": "text",
-            "v": " - darkness without time."
+            "v": "—darkness without time."
           },
           {
             "t": "fn",
@@ -2134,7 +2134,7 @@ var LETTERS_V6 = [
         "segments": [
           {
             "t": "text",
-            "v": "How is it then, I have become unjust in your eyes? Shall My ways be questioned by you?! Are you upset because I speak to the few in the same manner I spoke to My people, Israel, in the wilderness? And who is Israel? Is he a home-born slave in your eyes?! For I tell you the truth, those of My Olive Tree are free. Only those who have gone astray are slaves, and only those who seek to uphold their own way remain bound. For you can only serve one master. Or have you forgotten My words and the Way which was set before you?\nTherefore I shall treat the one, who has knowledge of the Way and pollutes it, as the multitudes who forsake it. For those who have seen must now walk in that which I have revealed. And if they refuse, then by their own choice have they chosen to walk through the valley, until they are broken - atop or beneath, all shall be broken. For I am The Lord, and I do not change!"
+            "v": "How is it then, I have become unjust in your eyes? Shall My ways be questioned by you?! Are you upset because I speak to the few in the same manner I spoke to My people, Israel, in the wilderness? And who is Israel? Is he a home-born slave in your eyes?! For I tell you the truth, those of My Olive Tree are free. Only those who have gone astray are slaves, and only those who seek to uphold their own way remain bound. For you can only serve one master. Or have you forgotten My words and the Way which was set before you?\nTherefore I shall treat the one, who has knowledge of the Way and pollutes it, as the multitudes who forsake it. For those who have seen must now walk in that which I have revealed. And if they refuse, then by their own choice have they chosen to walk through the valley, until they are broken—atop or beneath, all shall be broken. For I am The Lord, and I do not change!"
           }
         ]
       },
@@ -2263,7 +2263,7 @@ var LETTERS_V6 = [
           },
           {
             "t": "text",
-            "v": "Beloved, upon what foundation does the love of God rest? With what thread is the Word of The Lord woven? Can any man know the mind of God? Can flesh touch The Holy? Tell Me, if you know.\nAnd what is man, that he should be created in My image, the image of The Son of Man? For within man is My breath; I gave him life. He was made through Me and for Me; I caused him to be. It was My own blood which was shed for him, My own life which was poured out, even unto death. Therefore all those who come to Me and drink shall be made new; whether awake or sleeping, all My beloved shall arise and live. For I AM HE, The Resurrection and The Life.\nThus there is indeed a focal point of creation, of which I am always mindful, a reason I created the heavens and the earth and everything in them -"
+            "v": "Beloved, upon what foundation does the love of God rest? With what thread is the Word of The Lord woven? Can any man know the mind of God? Can flesh touch The Holy? Tell Me, if you know.\nAnd what is man, that he should be created in My image, the image of The Son of Man? For within man is My breath; I gave him life. He was made through Me and for Me; I caused him to be. It was My own blood which was shed for him, My own life which was poured out, even unto death. Therefore all those who come to Me and drink shall be made new; whether awake or sleeping, all My beloved shall arise and live. For I AM HE, The Resurrection and The Life.\nThus there is indeed a focal point of creation, of which I am always mindful, a reason I created the heavens and the earth and everything in them—"
           },
           {
             "t": "italic",
@@ -2428,7 +2428,7 @@ var LETTERS_V6 = [
           },
           {
             "t": "text",
-            "v": " - Faithless servants! Blind children! Not one word I have spoken shall by any means pass away, nor shall one word of My prophets fall to the ground! Indeed ALL shall serve My purpose, and come to pass according to MY will. For as it is written:"
+            "v": "—Faithless servants! Blind children! Not one word I have spoken shall by any means pass away, nor shall one word of My prophets fall to the ground! Indeed ALL shall serve My purpose, and come to pass according to MY will. For as it is written:"
           },
           {
             "t": "italic",
@@ -2559,7 +2559,7 @@ var LETTERS_V6 = [
         "segments": [
           {
             "t": "italic",
-            "v": "I have called the winds of heaven to blow upon the earth. I have stirred them up, that they may go forth and gnarl the branches, that they may blow hard against the multitudes and break down the walls - Let every tree topple and break the necks of the wicked! Let every wall come down with a great crash! Behold, the anger of The Lord shall increase by measure, until every foundation is broken up from beneath, until the face of the earth is once again without form! Says The Lord."
+            "v": "I have called the winds of heaven to blow upon the earth. I have stirred them up, that they may go forth and gnarl the branches, that they may blow hard against the multitudes and break down the walls—Let every tree topple and break the necks of the wicked! Let every wall come down with a great crash! Behold, the anger of The Lord shall increase by measure, until every foundation is broken up from beneath, until the face of the earth is once again without form! Says The Lord."
           }
         ]
       },
@@ -2739,7 +2739,7 @@ var LETTERS_V6 = [
         "segments": [
           {
             "t": "text",
-            "v": "What are all these tears?! - Flowing streams without hope, torrents with no outlet, flooding sorrows drowning every hope and killing every good intention! What is this leaning upon God’s people, oppressing them, crushing them?! Who are all these who spit in My eyes and lay stripes upon My back?! Are not My people delivered?! And still the voice of the multitude says,"
+            "v": "What are all these tears?!—Flowing streams without hope, torrents with no outlet, flooding sorrows drowning every hope and killing every good intention! What is this leaning upon God’s people, oppressing them, crushing them?! Who are all these who spit in My eyes and lay stripes upon My back?! Are not My people delivered?! And still the voice of the multitude says,"
           },
           {
             "t": "italic",
@@ -3116,7 +3116,7 @@ var LETTERS_V6 = [
           },
           {
             "t": "text",
-            "v": "Many yet fear Me, even the wicked deep within, yet very few have any love for God in their hearts. For this nation is most perverse, a nation which loves abomination and from righteousness is far removed - Thus I have spit them out! Behold, even the earth shall vomit them out! For they have greatly defiled the land, a multitude of dry branches, broken off, which shall by no means be grafted in again until they fall hard upon their faces, crying out,"
+            "v": "Many yet fear Me, even the wicked deep within, yet very few have any love for God in their hearts. For this nation is most perverse, a nation which loves abomination and from righteousness is far removed—Thus I have spit them out! Behold, even the earth shall vomit them out! For they have greatly defiled the land, a multitude of dry branches, broken off, which shall by no means be grafted in again until they fall hard upon their faces, crying out,"
           },
           {
             "t": "italic",
@@ -3124,7 +3124,7 @@ var LETTERS_V6 = [
           },
           {
             "t": "text",
-            "v": "\nBehold, this nation plants seeds of perversion without ceasing! They cultivate abominations and reap sin all day long, and into the night they revel in all their uncleanness! And when I look down upon this nation, I see Sodom bursting forth and Gomorrah overtaking the land! And when I peer deeper still, I see one nation in agreement, a people in love with themselves, a nation which loves its harlotries more than God! - An adulterous people! A most wicked generation! BEHOLD, A WHOLE NATION OF MURDERERS IS BEFORE MY EYES! Therefore I am come down to tread, until every wicked person is crushed beneath My feet and every evil man in authority dies a grievous death in this land!"
+            "v": "\nBehold, this nation plants seeds of perversion without ceasing! They cultivate abominations and reap sin all day long, and into the night they revel in all their uncleanness! And when I look down upon this nation, I see Sodom bursting forth and Gomorrah overtaking the land! And when I peer deeper still, I see one nation in agreement, a people in love with themselves, a nation which loves its harlotries more than God!—An adulterous people! A most wicked generation! BEHOLD, A WHOLE NATION OF MURDERERS IS BEFORE MY EYES! Therefore I am come down to tread, until every wicked person is crushed beneath My feet and every evil man in authority dies a grievous death in this land!"
           }
         ]
       },
@@ -3324,7 +3324,7 @@ var LETTERS_V6 = [
           },
           {
             "t": "text",
-            "v": "It is an abhorrence to Me. For the athletes, who, for a pretense, give thanks in My name, do always offend. For they have surely taken the name of The Lord in vain. For what part do I have in their achievements? What part do I have in their vanity? In their sin?!\nAnd look upon these monstrosities, which man has built for the sake of greed. Look upon the vanity and pomp of all these deceitful nations, and tell Me, what do you see? They enlarge themselves, while the needy are made to live in obscurity; behold they flaunt freedom, yet oppress their own people from birth to the grave! Not one does good - NOT ONE! All have gone the way of Sodom, every one of them follows in the way of Cain! And all, from the least to the greatest, have blasphemed My holy name!"
+            "v": "It is an abhorrence to Me. For the athletes, who, for a pretense, give thanks in My name, do always offend. For they have surely taken the name of The Lord in vain. For what part do I have in their achievements? What part do I have in their vanity? In their sin?!\nAnd look upon these monstrosities, which man has built for the sake of greed. Look upon the vanity and pomp of all these deceitful nations, and tell Me, what do you see? They enlarge themselves, while the needy are made to live in obscurity; behold they flaunt freedom, yet oppress their own people from birth to the grave! Not one does good—NOT ONE! All have gone the way of Sodom, every one of them follows in the way of Cain! And all, from the least to the greatest, have blasphemed My holy name!"
           }
         ]
       },
@@ -3421,7 +3421,7 @@ var LETTERS_V6 = [
           },
           {
             "t": "text",
-            "v": "The walls of Jerusalem are fallen! The high walls crumble and are broken down! The people are given into the hands of their enemies, those who murder without cause! Blood fills the streets as the women wail over the dead, pouring out drink offerings upon the ground! My people are taken captive, and those who walk free are surrounded on every side, with no place to flee! By two and by three, the enemies enter in through the cracks; in droves they gather outside the city, that they might break down the gates!..."
+            "v": "The walls of Jerusalem are fallen! The high walls crumble and are broken down! The people are given into the hands of their enemies, those who murder without cause! Blood fills the streets as the women wail over the dead, pouring out drink offerings upon the ground! My people are taken captive, and those who walk free are surrounded on every side, with no place to flee! By two and by three, the enemies enter in through the cracks; in droves they gather outside the city, that they might break down the gates!—"
           },
           {
             "t": "italic",
@@ -3504,7 +3504,7 @@ var LETTERS_V6 = [
         "segments": [
           {
             "t": "text",
-            "v": "WASH YOURSELVES! MAKE YOURSELVES CLEAN! For I tell you the truth, the stain of your guilt remains, as you pass it from one generation to the next! Thus YOU fulfill the curse by which your forefathers had cursed themselves! YOU freed the murderer and condemned The Innocent! YOU murdered The Author of Life and hung your Salvation upon a tree, piercing His hands and His feet!\nBehold, even those who dwell among you, who are called Christian, do pollute My name and crucify Me again and again in their hearts, by all they say and do; a very perverse people, a corrupt religion which looks nothing like Me; churches of men who worship themselves and their own ideals as they proclaim a christ, an idol, which they have formed in their own image, continually reshaping it to meet their own expectations, that they might uphold their own traditions, which I hate!..."
+            "v": "WASH YOURSELVES! MAKE YOURSELVES CLEAN! For I tell you the truth, the stain of your guilt remains, as you pass it from one generation to the next! Thus YOU fulfill the curse by which your forefathers had cursed themselves! YOU freed the murderer and condemned The Innocent! YOU murdered The Author of Life and hung your Salvation upon a tree, piercing His hands and His feet!\nBehold, even those who dwell among you, who are called Christian, do pollute My name and crucify Me again and again in their hearts, by all they say and do; a very perverse people, a corrupt religion which looks nothing like Me; churches of men who worship themselves and their own ideals as they proclaim a christ, an idol, which they have formed in their own image, continually reshaping it to meet their own expectations, that they might uphold their own traditions, which I hate!—"
           },
           {
             "t": "italic",
@@ -3515,7 +3515,7 @@ var LETTERS_V6 = [
           },
           {
             "t": "text",
-            "v": "Your enemies dwell at the gates and have entered the city! Behold, they dwell upon the mount desecrating the land, bowing down five times per day to their god, a false image, a very grave error, for he is no god; a religion built upon the works of the evil one, acolytes who walk in his footsteps, bearing fruit according to his likeness; multitudes of deceived peoples, a whole nation of evil workers practicing that which satan delights in!..."
+            "v": "Your enemies dwell at the gates and have entered the city! Behold, they dwell upon the mount desecrating the land, bowing down five times per day to their god, a false image, a very grave error, for he is no god; a religion built upon the works of the evil one, acolytes who walk in his footsteps, bearing fruit according to his likeness; multitudes of deceived peoples, a whole nation of evil workers practicing that which satan delights in!—"
           },
           {
             "t": "italic",
@@ -3526,7 +3526,7 @@ var LETTERS_V6 = [
           },
           {
             "t": "text",
-            "v": "And when the day comes, yea it has come and is here, O house of Israel, when your enemies band together and come out to fight against you with numbers beyond compare, a great multitude; every man fitted with weapons of death and slaughter, an astounding company with many machines of war, a terrible army the likes of which has never been seen..."
+            "v": "And when the day comes, yea it has come and is here, O house of Israel, when your enemies band together and come out to fight against you with numbers beyond compare, a great multitude; every man fitted with weapons of death and slaughter, an astounding company with many machines of war, a terrible army the likes of which has never been seen—"
           },
           {
             "t": "italic",
@@ -3537,7 +3537,7 @@ var LETTERS_V6 = [
           },
           {
             "t": "text",
-            "v": "Shall I leave Jacob to be plowed like a field? Have I gathered you together in one place, only to let you be overcome by your enemies round about? For you have indeed sinned against Me and you forsake Me still. Thus I tell you plainly, behold I speak it to you once again, though you have no ears to hear - I AM THE LORD. And I have dealt with you for My own name’s sake, and not according to your wicked ways, nor according to your corrupt doings, O house of Israel.\nTherefore, with the backward swipe of My hand shall I scatter those who have drawn near to destroy you, and with the blast of My nostrils shall all their wings be broken off! My footsteps shall shake the earth and bring destruction upon all their devices! The heat of My anger shall come up into My face, causing a terrible fire to consume them! My voice shall speak into the air, and many shall be driven mad! Behold, in My jealousy and in the fire of My wrath I shall speak, and brother shall turn against brother, and nature shall rise up and fight against them! For is this not the day spoken of by My prophets of old? Is this not the day I declared from the beginning, that it would come? Is this not the day I rise up and defend My people Israel, and cause My name to resound in all the earth?"
+            "v": "Shall I leave Jacob to be plowed like a field? Have I gathered you together in one place, only to let you be overcome by your enemies round about? For you have indeed sinned against Me and you forsake Me still. Thus I tell you plainly, behold I speak it to you once again, though you have no ears to hear—I AM THE LORD. And I have dealt with you for My own name’s sake, and not according to your wicked ways, nor according to your corrupt doings, O house of Israel.\nTherefore, with the backward swipe of My hand shall I scatter those who have drawn near to destroy you, and with the blast of My nostrils shall all their wings be broken off! My footsteps shall shake the earth and bring destruction upon all their devices! The heat of My anger shall come up into My face, causing a terrible fire to consume them! My voice shall speak into the air, and many shall be driven mad! Behold, in My jealousy and in the fire of My wrath I shall speak, and brother shall turn against brother, and nature shall rise up and fight against them! For is this not the day spoken of by My prophets of old? Is this not the day I declared from the beginning, that it would come? Is this not the day I rise up and defend My people Israel, and cause My name to resound in all the earth?"
           }
         ]
       },
@@ -3646,7 +3646,7 @@ var LETTERS_V6 = [
           },
           {
             "t": "italic",
-            "v": "“My son, the time has come for you to give up all you hold most dear, to give up your life for My purpose, to serve without constraint... To be greatly hated and persecuted for My name’s sake.”"
+            "v": "“My son, the time has come for you to give up all you hold most dear, to give up your life for My purpose, to serve without constraint—To be greatly hated and persecuted for My name’s sake.”"
           },
           {
             "t": "text",

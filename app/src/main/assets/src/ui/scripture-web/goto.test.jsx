@@ -13,6 +13,8 @@ import { useWebKeys } from './use-web-keys.js';
 import { WebPanel } from './web-panel.jsx';
 import { verseToX, fitPPV, maxZoomFor, PPV_MAX_CSS } from '../../utils/scripture-web/geometry.js';
 import { focusState } from '../../utils/scripture-web/focus-state.js';
+import { NO_FILTERS, filterMasks, setFilterMasks } from '../../utils/scripture-web/filters.js';
+import { prophecySet } from '../../utils/scripture-web/frame-set.js';
 
 let prevData;
 beforeAll(async () => {
@@ -50,17 +52,19 @@ const graph = () => ({
 
 /**
  * The web, as the screen wires it; `api.current` is every hook's latest answer.
- * @param {{ start?: any, cam?: { x: number, ppv: number }, keys?: boolean, frame?: { W: number, H: number, DPR: number }, web?: any, sheet?: boolean, density?: { current: import('../../utils/scripture-web/decode.js').Density } }} [opts]
+ * @param {{ start?: any, cam?: { x: number, ppv: number }, keys?: boolean, frame?: { W: number, H: number, DPR: number }, web?: any, sheet?: boolean, masks?: any, mode?: string, translation?: string, density?: { current: import('../../utils/scripture-web/decode.js').Density } }} [opts]
  *   keys: the root's onKeyDown is the web's own (use-web-keys.js), not a spy; frame: the canvas in
  *   device px (default an 800x600 PC frame); web: the graph (default graph()); sheet: the panel's
  *   own docked panel (web-panel.jsx) renders for what is open, as the screen renders it (its focus
  *   hand-back with it); density: the
  *   density box ({ current }) the web reads at each render (default Famous), changed then redrawn
- *   with the returned redraw()
+ *   with the returned redraw(); masks: the filters' own, put in force on the graph as web-filters.jsx does;
+ *   mode: the go-to's own ('personal' is My Web)
  */
-function mountWeb({ start, cam = { x: 15551, ppv: 8 }, keys = false, frame = { W: 800, H: 600, DPR: 1 }, web, sheet = false,
+function mountWeb({ start, cam = { x: 15551, ppv: 8 }, keys = false, frame = { W: 800, H: 600, DPR: 1 }, web, sheet = false, masks = null, mode = 'canonical', translation = 'nkjv',
   density: densityBox = { current: 'famous' } } = {}) {
   const g = web || graph();
+  if (masks) setFilterMasks(g, masks);
   const api = { current: /** @type {any} */ (null) };
   const setAnnounce = vi.fn();
   const rootKeys = vi.fn();
@@ -86,23 +90,23 @@ function mountWeb({ start, cam = { x: 15551, ppv: 8 }, keys = false, frame = { W
       personalRef, railOpts, elevatorRef, overlayFrameRef, flyTo: camera.flyTo, seekTo: camera.seekTo, isFramed: camera.isFramed, journey, schedule: frames.schedule, setAnnounce,
     });
     const goTo = useGoTo({ graph: g, flyTo: camera.flyTo, seekTo: camera.seekTo, openPanel: sel.openPanel, openRow: sel.openRow, journey, lightThreads: sel.lightThreads, setAnnounce, start,
-      closePanel: sel.closeCards, density, mode: 'canonical', camRef: camera.camRef, viewRef: camera.viewRef,
+      closePanel: sel.closeCards, density, translation, mode, camRef: camera.camRef, viewRef: camera.viewRef,
       focusRef: camera.focusRef, onFrame: frames.onFrame, rootRef });
     const none = React.useRef(null);
     const web = useWebKeys({
       graph: g, guideOpen: false, emptyShown: false, listOpen: sel.listOpen, detail: sel.detail, tip: null,
       closeGuide: () => {}, dismissEmpty: () => {}, closeCards: sel.closeCards, camRef: camera.camRef, camVRef: none,
-      lastRailRef: none, viewRef: camera.viewRef, modeRef, personalRef, zoomCapFor: () => 1e9, yFrameFor: camera.yFrameFor,
+      lastRailRef: none, viewRef: camera.viewRef, focusRef: camera.focusRef, modeRef, personalRef, zoomCapFor: () => 1e9, yFrameFor: camera.yFrameFor,
       resetView: () => {}, onBack: rootKeys, dropHover: () => {}, setAnnounce, schedule: frames.schedule,
       cancelFly: camera.cancelFly, goTo: keys ? goTo : null,
     });
     api.current = { cam: camera, sel, journey, goTo, frames, overlayFrameRef };
     return (
-      <div className="sw-root" ref={rootRef} tabIndex={0} onKeyDown={keys ? web.onKeyDown : rootKeys}>
+      <div className="sw-root" ref={rootRef} tabIndex={0} onKeyDown={keys ? web.onKeyDown : rootKeys} onFocus={web.onFocus}>
         <div className="sw-controls">{goTo.button}</div>
         {goTo.box}
         {sheet && (sel.detail || sel.listOpen) ? (
-          <WebPanel graph={g} mode="canonical" density="famous" listOpen={sel.listOpen} listItems={sel.listItems} way={wayRef.current}
+          <WebPanel graph={g} mode="canonical" density={density} masks={masks} row={sel.row} onRow={sel.openRow} listOpen={sel.listOpen} listItems={sel.listItems} way={wayRef.current}
             detail={sel.detail} journey={journey} lensOn={false} onClose={sel.closeCards}
             onChoose={sel.commitFound} openPanel={sel.openPanel} followThread={sel.followThread} followRow={sel.followRow}
             zoomTo={sel.zoomTo} onOpen={() => {}} lightThreads={sel.lightThreads} />
@@ -237,6 +241,20 @@ describe('the go-to box (spec 4.5)', () => {
     expect(rowTexts(container)[0]).toBe('Genesis 1:1, In the beginning');
   });
 
+  it('and turns to the chosen Bible when that lands (the app draws again then)', () => {
+    const W = /** @type {any} */ (window);
+    vi.stubGlobal('resolveVerseText', () => 'In the beginning');
+    const { container, get, redraw } = mountWeb({ translation: 'kjv' });
+    act(() => { get().goTo.open(); });
+    fireEvent.change(input(container), { target: { value: 'Gen 1:1' } });
+    expect(rowTexts(container)[0]).toBe('Genesis 1:1, In the beginning');
+    try {
+      W.BIBLE_KJV = { genesis: { 1: [{ n: 1, text: 'KJV' }] } };
+      redraw();
+      expect(rowTexts(container)[0]).toBe('Genesis 1:1, KJV');
+    } finally { delete W.BIBLE_KJV; }
+  });
+
   it('Enter on a verse: the box closes, the camera frames it, its threads light, verse mode opens; its first path has the one stop', async () => {
     const { container, get, setAnnounce } = mountWeb();
     act(() => { get().goTo.open(); });
@@ -313,6 +331,24 @@ describe('the go-to box (spec 4.5)', () => {
     expect(box(container)).toBeTruthy();
     fireEvent.pointerDown(document.body);
     expect(box(container)).toBeNull();
+  });
+
+  it('the press on the web that closes the box opens nothing there; one on a control is its own', () => {
+    const { container, get, getByRole } = mountWeb();
+    const root = container.querySelector('.sw-root');
+    const web = root.appendChild(document.createElement('canvas'));
+    const pressed = vi.fn();
+    root.addEventListener('pointerdown', pressed);
+    act(() => { get().goTo.open(); });
+    fireEvent.pointerDown(web);
+    expect(box(container)).toBeNull();
+    fireEvent.pointerDown(web);
+    act(() => { get().goTo.open(); });
+    const other = container.querySelector('.sw-controls').appendChild(document.createElement('button'));
+    fireEvent.pointerDown(other);
+    expect(box(container)).toBeNull();
+    expect(pressed.mock.calls.map(([e]) => !!e.spent), 'the gestures hear of each, and that the first is spent').toEqual([true, false, false]);
+    expect(getByRole('button', { name: /go to a book, chapter or verse/i })).toBeTruthy();
   });
 
   it('a dialog that keeps the keyboard (dialog-focus-contract): Tab stays in the box, and focus goes home on close', () => {
@@ -521,6 +557,23 @@ describe('the edge names: where the chosen thread leaves the frame', () => {
     expect(get().journey.stack).toEqual([]);
   });
 
+  it('a prophecy\'s gold line is named as any other', async () => {
+    const web = Object.assign(graph(), { prophecy: [{ a: 15000, b: 100 }] });
+    const { container, get } = mountWeb({ cam: { x: 120, ppv: 8 }, web });
+    act(() => { get().sel.openPanel({ mode: 'connection', arc: 0, prophecy: true }, { frame: false }); });
+    act(() => { get().frames.schedule(); });
+    settle();
+    expect(edge(container, 'right') && edge(container, 'right').textContent).toBe('Genesis 1:15001 ›');
+    expect(edge(container, 'left')).toBeNull();
+    fireEvent.click(edge(container, 'right'));
+    settle(); await flush(); settle();
+    expect(edge(container, 'right')).toBeNull();
+    for (const v of [100.5, 15000.5]) {
+      expect(verseToX(get().cam.camRef.current, 800, v)).toBeGreaterThan(0);
+      expect(verseToX(get().cam.camRef.current, 800, v)).toBeLessThan(800);
+    }
+  });
+
   it('compact (a root 500 px tall or less, not a narrow one) takes the compact names', () => {
     // the phone in landscape: 891x411 CSS px at 2.625, wider than any narrow root, but compact
     const phone = { W: Math.round(891 * 2.625), H: Math.round(411 * 2.625), DPR: 2.625 };
@@ -548,6 +601,13 @@ describe('the edge names: where the chosen thread leaves the frame', () => {
     act(() => { get().frames.schedule(); });
     settle();
     expect(container.querySelector('.sw-goto-edge'), 'a verse: its lines are named by its list').toBeNull();
+  });
+
+  it('none on My Web: what is chosen there is a link of the reader\'s, and its number is no thread of the big web', () => {
+    // seen on a phone: the first link of all open, zoomed in on Genesis, and "‹ Genesis 1:4" stood at the edge
+    const { container, get } = mountWeb({ cam: { x: 120, ppv: 8 }, mode: 'personal' });
+    choose(get, 0);
+    expect(container.querySelector('.sw-goto-edge')).toBeNull();
   });
 });
 
@@ -620,6 +680,20 @@ describe('the keys\' halves (G2): Enter or Space, and [ ]', () => {
     act(() => { near.get().goTo.selectCentre(); });
     expect(near.get().sel.detail, 'feet at 300: threads 1 and 2; 1 is the stronger').toMatchObject({ kind: 'arc', index: 1 });
   });
+  it('selectCentre chooses among what the filters keep: never a thread they hide, a prophecy as any other line', () => {
+    const choose = (/** @type {any} */ filters, a = 280) => {
+      const web = Object.assign(graph(), { prophecy: [{ a, b: 9000 }] });
+      setFilterMasks(web, filterMasks(web, { ...NO_FILTERS, ...filters }, prophecySet(web)));
+      const { get } = mountWeb({ cam: { x: 300, ppv: 8 }, web });
+      act(() => { get().goTo.selectCentre(); });
+      return get().sel.detail;
+    };
+    expect(choose({}), 'nothing filtered: the strongest at 300').toMatchObject({ kind: 'arc', index: 1 });
+    expect(choose({}, 300), 'a prophecy at 300 is the stronger').toMatchObject({ kind: 'arc', index: -1, prophecyIndex: 0, from: 300 });
+    expect(choose({ distance: 'far' }), 'the threads at 300 are near ones, the prophecy is far').toMatchObject({ prophecyIndex: 0, from: 280 });
+    expect(choose({ distance: 'far' }, 8000), 'nothing left in view').toBeNull();
+    expect(choose({ prophecy: true })).toMatchObject({ kind: 'arc', prophecy: true, prophecyIndex: 0, from: 280, to: 9000 });
+  });
   it('[ and ] step through the threads at the chosen verse, strongest first, round and round', () => {
     const { get } = mountWeb({ cam: { x: 100, ppv: 8 } });
     act(() => { get().sel.openPanel({ mode: 'verse', verse: 100 }); });
@@ -631,12 +705,24 @@ describe('the keys\' halves (G2): Enter or Space, and [ ]', () => {
     expect(step(-1)).toBe(0);
     expect(get().sel.detail).toMatchObject({ kind: 'verse', verse: 100 });
   });
+  // on a passage's card and a chapter's they walked the verse at the middle of the view, "No threads at Matthew 3:9."
+  it('[ and ] at a passage or a chapter step through what its card lists, wherever the web is', () => {
+    const { get, setAnnounce } = mountWeb({ cam: { x: 15551, ppv: 8 }, sheet: true });
+    const step = (d) => { act(() => { get().goTo.step(d); }); return get().sel.row; };
+    act(() => { get().sel.openPanel({ mode: 'verse', verse: 100, verseEnd: 200 }); });
+    expect([step(1), step(1), step(1), step(1)], 'the strongest first, round and round').toEqual([1, 2, 0, 1]);
+    expect(setAnnounce, 'the verse outside the passage').toHaveBeenLastCalledWith('Genesis 1:301');
+    act(() => { get().sel.openPanel({ mode: 'group', chapter: 0 }); });
+    expect(get().sel.detail).toMatchObject({ kind: 'chapter' });
+    expect([step(-1), step(1), step(1)]).toEqual([0, 1, 2]);
+    expect(get().sel.detail, 'the card stays the chapter\'s').toMatchObject({ kind: 'chapter' });
+  });
   // s24.5: the list was kept per verse whatever the density, so after a change [ and ] walked the
   // old density's lines (here thread 2, which Essential does not draw)
   it('[ and ] list the verse again when the density changes', () => {
     const density = /** @type {{ current: any }} */ ({ current: 'famous' });
     const web = { ...graph(), buckets: [{ off: 0, len: 3, off20: 1, off10: 3, segments: 8, chunks: [[100, 20100]] }] };
-    const { get, redraw } = mountWeb({ cam: { x: 100, ppv: 8 }, web, density });
+    const { get, redraw } = mountWeb({ cam: { x: 100, ppv: 8 }, web, density, sheet: true });
     act(() => { get().sel.openPanel({ mode: 'verse', verse: 100 }); });
     const step = (d) => { act(() => { get().goTo.step(d); }); return get().sel.row; };
     expect(step(1)).toBe(2);
@@ -644,6 +730,25 @@ describe('the keys\' halves (G2): Enter or Space, and [ ]', () => {
     density.current = 'essential';
     redraw();
     expect(step(1), 'Essential holds thread 0 alone at verse 100').toBe(0);
+  });
+  // they opened the lines a filter hid, one after another, in gold on a web that had none of them
+  it('[ and ] walk what the card lists: the lines the filters leave, and all of them once "Show all" has', () => {
+    const web = graph(), masks = filterMasks(web, { ...NO_FILTERS, distance: 'far' }, prophecySet(web));
+    const { get, getByRole, setAnnounce } = mountWeb({ cam: { x: 100, ppv: 8 }, web, masks, sheet: true });
+    act(() => { get().sel.openPanel({ mode: 'verse', verse: 100 }); });
+    expect(setAnnounce).toHaveBeenLastCalledWith('Genesis 1:101, 1 of 2 connections.');
+    const step = (d) => { act(() => { get().goTo.step(d); }); return get().sel.row; };
+    expect([step(1), step(1)], 'thread 0 goes far; 2 is near').toEqual([0, 0]);
+    fireEvent.click(getByRole('button', { name: 'Show all' }));
+    expect([...get().cam.focusRef.current.lit].sort()).toEqual([0, 2]);
+    expect([step(1), step(1)]).toEqual([2, 0]);
+    // the line being read goes with "Show fewer" where the filter hides it
+    step(1);
+    fireEvent.click(getByRole('button', { name: 'Show fewer' }));
+    expect(get().sel.row).toBe(-1);
+    act(() => { get().sel.openPanel({ mode: 'verse', verse: 200 }); });
+    expect(step(1), 'the one line of verse 200 is near').toBe(-1);
+    expect(setAnnounce).toHaveBeenLastCalledWith('No connections here with these filters.');
   });
 });
 

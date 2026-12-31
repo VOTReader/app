@@ -238,6 +238,13 @@ describe('the Answers corpus (src/data/answers.js)', () => {
     await expect(loadAnswers()).resolves.toBeUndefined();
   });
 
+  it('a reader\'s own Try again reaches the loader as one (an ask without it waits out a fresh failure)', async () => {
+    installFactory();
+    await loadAnswers();
+    await globalThis.__loadAnswersCorpus(true);
+    expect(byPath('src/data/answers.js').load).toHaveBeenLastCalledWith(true);
+  });
+
   it('reuses a loader another bundle already published', async () => {
     installFactory();
     const shared = { corpus: { loaded: true }, load: vi.fn(() => Promise.resolve()) };

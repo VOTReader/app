@@ -2,6 +2,7 @@
 /* AnswersHome / AnswersShelf / AnswersMedia — the Answers browse screens on the real corpus and its
    sidecars (AOGCG final design f01-f06, f12, f13; Browse stage 2026-10-22). */
 import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
+import { _resetDeviceWord } from '../../utils/device-word.js';
 import { render, cleanup, fireEvent, screen, act, within } from '@testing-library/react';
 import * as ReactDOM from 'react-dom';
 import { readFileSync } from 'node:fs';
@@ -93,7 +94,7 @@ describe('AnswersHome — the landing (0125: ask, then browse)', () => {
     expect([...panel.querySelectorAll('.ans-group-row')].every((b) => b.getAttribute('aria-expanded') === 'false')).toBe(true);
     expect(panel.querySelector('.ans-group-topics')).toBeNull();
     expect(texts('.ans-more-rows .ans-row-title', panel)).toEqual(['False Doctrines Within the Churches (Index)', 'Charts and videos', 'Saved answers']);
-    expect(NB(panel.querySelector('.ans-more-rows .ans-row-sub').textContent)).toBe('46 categories, each answered by The Truth');
+    expect(NB(panel.querySelector('.ans-more-rows .ans-row-sub').textContent)).toBe('46 categories');
     expect(NB(screen.getByRole('button', { name: /^Charts and videos/ }).getAttribute('aria-label'))).toBe('Charts and videos, 2 charts, 4 videos, 11 playlists and more');
     // the site's Main Page is Start here, once; no tabs, no jump chips, no Start here card
     expect(texts('.ans-row-title', panel)).not.toContain('Main Page');
@@ -195,9 +196,14 @@ describe('AnswersHome — the landing (0125: ask, then browse)', () => {
   it('the lead-in line shows exactly when the field falls back to "Search Answers…"', () => {
     const proto = HTMLCanvasElement.prototype;
     const had = proto.getContext;
-    const cw = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'clientWidth');
-    const run = (room) => {
-      Object.defineProperty(HTMLElement.prototype, 'clientWidth', { configurable: true, get() { return room; } });
+    const own = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetWidth');
+    // a phone of 390 px: the field's own padding and lines; Chrome says an input's clientWidth without its padding, Safari with it
+    const css = document.head.appendChild(document.createElement('style'));
+    css.textContent = '.ans-search-input{padding:0 48px 0 46px;border:1px solid}';
+    const inner = vi.spyOn(Element.prototype, 'clientWidth', 'get');
+    const run = (room, chrome = true) => {
+      Object.defineProperty(HTMLElement.prototype, 'offsetWidth', { configurable: true, get() { return room + 96; } });
+      inner.mockImplementation(() => room + (chrome ? 0 : 94));
       const r = render(<AnswersHome {...base} />);
       const out = { ph: field().getAttribute('placeholder'), lead: document.querySelector('.ans-ask-lead') };
       const next = out.lead ? out.lead.nextElementSibling : null;
@@ -216,12 +222,15 @@ describe('AnswersHome — the landing (0125: ask, then browse)', () => {
       const tight = run(100);
       expect(tight.ph).toBe('Search…');
       expect(tight.text).toBe('What does The Lord say about…');
-      const wide = run(600);
-      expect(wide.ph).toBe('What does The Lord say about…');
-      expect(wide.lead).toBeNull();
+      for (const chrome of [true, false]) {
+        const wide = run(254, chrome);
+        expect(wide.ph).toBe('What does The Lord say about…');
+        expect(wide.lead).toBeNull();
+      }
     } finally {
       proto.getContext = had;
-      if (cw) Object.defineProperty(HTMLElement.prototype, 'clientWidth', cw); else delete HTMLElement.prototype.clientWidth;
+      Object.defineProperty(HTMLElement.prototype, 'offsetWidth', /** @type {PropertyDescriptor} */ (own));
+      inner.mockRestore(); css.remove();
     }
   });
 
@@ -241,12 +250,12 @@ describe('AnswersHome — the landing (0125: ask, then browse)', () => {
     expect(document.querySelector('.ans-browse-head .ans-head-link').style.visibility).toBe('');
   });
 
-  // 10-22 sweep, Discovery views 6: before the sidecar lands the index's row says its sentence less its count
-  it('before the sidecar, the index row says its sentence without the count', () => {
+  // 10-22 sweep, Discovery views 6: before the sidecar lands the index's row has no count to say, so no line under it
+  it('before the sidecar, the index row has no line under its name', () => {
     delete window.ANSWERS_META;
     render(<AnswersHome {...base} />);
     const fd = [...document.querySelectorAll('.ans-row')].find((r) => r.querySelector('.ans-row-title').textContent === 'False Doctrines Within the Churches (Index)');
-    expect(NB(fd.querySelector('.ans-row-sub').textContent)).toBe('Categories, each answered by The Truth');
+    expect(fd.querySelector('.ans-row-sub')).toBeNull();
   });
 
   it('Charts and videos and Saved answers open where they say', () => {
@@ -376,7 +385,7 @@ describe('AnswersHome — the sheets (f03, f01b, f12)', () => {
     expect(d.textContent).toContain('The words, headings and order are the site’s.');
     // 0125 C: the self-explanations the screens carried, said once here
     expect(d.textContent).toContain('The site’s “Other Topics” is called The Lord and His Word here.');
-    expect(d.textContent).toContain('A–Z files each topic under its first main word');
+    expect(d.textContent).not.toContain('first main word');   // the A–Z list shows its own order; the sheet no longer explains it
     for (const a of d.querySelectorAll('a[href^="http"]')) expect(a.getAttribute('target')).toBe('_blank');
   });
 });
@@ -421,9 +430,20 @@ describe('AnswersHome — search (f06)', () => {
       fireEvent.change(field(), { target: { value: 'sabbath' } });
       expect(search).not.toHaveBeenCalled();
       expect(texts('.ans-results .ans-row-title')[0]).toBe('God Speaks About The Sabbath');
-      // ready: the title matches while the engine answers, then the engine's order
+      // ready now: the list he is about to tap stays as it is, though the field's blur draws the page again
       current = true;
+      const row = document.querySelector('.ans-results .ans-res');
+      fireEvent.focus(field());
+      fireEvent.blur(field());
       view.rerender(<AnswersHome {...base} />);
+      expect(search).not.toHaveBeenCalled();
+      expect(document.querySelector('.ans-results .ans-res')).toBe(row);
+      // Enter asks again: nothing is under his finger then
+      fireEvent.keyDown(field(), { key: 'Enter' });
+      expect(search.mock.calls.map((c) => c[0])).toEqual(['sabbath']);
+      search.mockClear();
+      // the next words: the title matches while the engine answers, then the engine's order
+      fireEvent.change(field(), { target: { value: 'is sunday' } });
       expect(search).toHaveBeenCalledTimes(1);
       fireEvent.change(field(), { target: { value: 'is sunday the sabbath' } });
       expect(search).toHaveBeenCalledTimes(2);
@@ -435,6 +455,60 @@ describe('AnswersHome — search (f06)', () => {
       await act(async () => { answer({ results: [doc('regarding-the-holidays-of-men'), doc('god-speaks-about-the-sabbath')].map((d) => ({ doc: d, terms: [] })) }); });
       expect(texts('.ans-results .ans-row-title').slice(0, 2)).toEqual(['Regarding the Holidays of Men', 'God Speaks About The Sabbath']);
       expect(NB(document.querySelector('.ans-results .ans-sechead .ans-count').textContent)).toMatch(/topic/);
+    } finally { delete window.VotSearchMini; }
+  });
+
+  it('the main engine is asked as the reader set his search: Related words and Skip small words, on or off', () => {
+    const search = vi.fn(() => new Promise(() => {}));
+    window.VotSearchMini = { isCurrent: () => true, search, matchExcerpt: () => '' };
+    const settings = { searchSynonyms: false, searchUseStopWords: false };
+    vi.stubGlobal('StateStore', { get: () => ({ settings }) });
+    const asked = () => { const o = search.mock.calls.at(-1)[1]; return [o.synonyms !== false, o.useStopWords !== false]; };
+    try {
+      render(<AnswersHome {...base} />);
+      fireEvent.change(field(), { target: { value: 'charity' } });
+      expect(asked()).toEqual([false, false]);
+      Object.assign(settings, { searchSynonyms: true, searchUseStopWords: undefined });
+      fireEvent.change(field(), { target: { value: 'charity to men' } });
+      expect(asked()).toEqual([true, true]);
+    } finally { vi.unstubAllGlobals(); delete window.VotSearchMini; }
+  });
+
+  it('"Nothing in Answers" is not said while the main engine is still on its way: it is waited for, and asked', async () => {
+    const e = ANSWERS.find((x) => x.id === 'regarding-the-holy-days-of-god');
+    let current = false, end;
+    const init = vi.fn(() => new Promise((res, rej) => { end = { res, rej }; }));
+    window.VotSearchMini = { isCurrent: () => current, init, matchExcerpt: () => '',
+      search: () => Promise.resolve({ results: [{ doc: { kind: 'answers', volumeId: 'answers', letterId: e.id, title: e.title, text: e.paragraphs.map((p) => p.text).join(' ') }, terms: [] }] }) };
+    const count = () => (document.querySelector('.ans-results .ans-sechead .ans-count') || {}).textContent;
+    try {
+      const q = 'new moon and sabbath';   // no passage holds all of it
+      const first = render(<AnswersHome {...base} />);
+      fireEvent.change(field(), { target: { value: q } });
+      expect(count()).toBe('Searching…');
+      expect(screen.queryByText(/^Nothing in Answers/)).toBeNull();
+      expect(init).toHaveBeenCalledTimes(1);
+      current = true;
+      await act(async () => { end.res(true); });
+      expect(texts('.ans-results .ans-row-title')[0]).toBe('Regarding The Holy Days of God');
+      first.unmount(); resetAnswersLanding();
+      // it cannot be made: then the box's own answer stands
+      current = false;
+      render(<AnswersHome {...base} />);
+      fireEvent.change(field(), { target: { value: q } });
+      expect(count()).toBe('Searching…');
+      await act(async () => { end.rej(new Error('no index')); });
+      expect(screen.getByText('Nothing in Answers for “new moon and sabbath”.')).toBeTruthy();
+      // a slip of the pen ("abomnation") has its closest topics at once: on a slow line the wait is a minute long
+      fireEvent.change(field(), { target: { value: 'abomnation' } });
+      expect(screen.getByText('Closest topics')).toBeTruthy();
+      cleanup(); resetAnswersLanding(); init.mockClear();
+      render(<AnswersHome {...base} />);
+      fireEvent.change(field(), { target: { value: 'abomnation' } });
+      expect([count(), init.mock.calls.length, texts('.ans-results .ans-box .ans-row-title')[0]]).toEqual(['Searching…', 1, 'Regarding What is an Abomination to The Lord']);
+      // words it finds by itself wait for nothing
+      fireEvent.change(field(), { target: { value: 'sabbath' } });
+      expect(count()).not.toBe('Searching…');
     } finally { delete window.VotSearchMini; }
   });
 
@@ -450,6 +524,25 @@ describe('AnswersHome — search (f06)', () => {
       fireEvent.click(document.querySelector('.ans-res'));
       expect(onOpenTopic.mock.calls[0][4]).toEqual({ terms: ['holidays of men', 'holidays', 'men'], typed: ['holidays', 'men'], label: 'What does The Lord say about the holidays of men' });
     } finally { delete window.VotSearchData; }
+  });
+
+  it('Back from a topic finds the list the box made, though the engine is ready by then; Enter asks it', () => {
+    let current = false;
+    const search = vi.fn(() => new Promise(() => {}));
+    window.VotSearchMini = { isCurrent: () => current, search, matchExcerpt: () => '' };
+    try {
+      const first = render(<AnswersHome {...base} />);
+      fireEvent.change(field(), { target: { value: 'sabbath' } });
+      const was = texts('.ans-results .ans-row-title');
+      current = true;
+      first.unmount();                                   // a topic opened, read, and left
+      render(<AnswersHome {...base} />);
+      expect(field().value).toBe('sabbath');
+      expect(search).not.toHaveBeenCalled();
+      expect(texts('.ans-results .ans-row-title')).toEqual(was);
+      fireEvent.keyDown(field(), { key: 'Enter' });
+      expect(search).toHaveBeenCalledTimes(1);
+    } finally { delete window.VotSearchMini; }
   });
 
   it('Back with a question typed clears it before leaving the screen', () => {
@@ -510,8 +603,43 @@ describe('AnswersHome — search (f06)', () => {
     render(<AnswersHome {...base} />);
     fireEvent.focus(field());
     expect(texts('.ans-recent .ans-row-title')).toEqual(['sabbath', 'holy days']);
+    // each on a card of its own, as in Search and in every list of the app
+    expect(texts('.ans-recent .ans-box > .ans-row')).toEqual(['sabbath', 'holy days']);
     fireEvent.click(screen.getByText('Clear'));
     expect(localStorage.getItem('vot-answers-recent')).toBeNull();
+  });
+
+  it('with History off no search is kept, and none shows: Settings says so of "your recent searches"', () => {
+    localStorage.setItem('vot-answers-recent', JSON.stringify(['sabbath']));
+    const settings = { historyEnabled: false };
+    vi.stubGlobal('StateStore', { get: () => ({ settings }) });
+    try {
+      const off = render(<AnswersHome {...base} />);
+      fireEvent.focus(field());
+      expect(document.querySelector('.ans-recent')).toBeNull();
+      fireEvent.change(field(), { target: { value: 'pride' } });
+      fireEvent.click(document.querySelector('.ans-res'));
+      off.unmount(); resetAnswersLanding();
+      settings.historyEnabled = true;
+      render(<AnswersHome {...base} />);
+      fireEvent.focus(field());
+      expect(texts('.ans-recent .ans-row-title')).toEqual(['sabbath']);
+    } finally { vi.unstubAllGlobals(); }
+  });
+
+  it('×, Clear and a recent search keep the keyboard up without calling the finger off: Safari then sends no click', () => {
+    localStorage.setItem('vot-answers-recent', JSON.stringify(['sabbath']));
+    render(<AnswersHome {...base} />);
+    fireEvent.focus(field());
+    const held = (/** @type {Element} */ el) => {
+      expect(fireEvent.pointerDown(el)).toBe(true);
+      expect(fireEvent.mouseDown(el)).toBe(false);
+    };
+    held(screen.getByText('Clear'));
+    held(document.querySelector('.ans-recent .ans-row'));
+    fireEvent.click(document.querySelector('.ans-recent .ans-row'));
+    expect(field().value).toBe('sabbath');
+    held(screen.getByRole('button', { name: 'Clear search' }));
   });
 });
 
@@ -568,6 +696,18 @@ describe('AnswersHome — A–Z (f05)', () => {
     expect(keys.length).toBe(27);
     expect(keys.filter((k) => k.disabled).map((k) => k.textContent)).toEqual(['Q', 'X', 'Y', 'Z']);
     expect(NB(panel.querySelector('.ans-row .ans-row-sub').textContent)).toBe('Prophets, witnesses & gifts · 22 passages');
+  });
+
+  it('says where its Back leads: to Answers, and from there to Read', () => {
+    const onBack = vi.fn();
+    render(<AnswersHome {...base} onBack={onBack} />);
+    expect(navProps.backLabel).toBe('Read');
+    fireEvent.click(screen.getByRole('button', { name: 'A–Z' }));
+    expect(navProps.backLabel).toBe('Answers');
+    fireEvent.click(screen.getByTestId('nav-back'));
+    expect(document.getElementById('ans-panel-az')).toBeNull();
+    expect(onBack).not.toHaveBeenCalled();
+    expect(navProps.backLabel).toBe('Read');
   });
 
   /* The last letter is too short to reach the strip at the end of the list: the scroll reader saw V
@@ -644,13 +784,13 @@ describe('AnswersShelf — a group of the site (f04, f04b)', () => {
     expect(navProps.backLabel).toBe('Answers');
   });
 
-  it('Other Topics: no eyebrow, its 16 topics, the page outside the menu last', () => {
+  it('Other Topics: no eyebrow, its 16 topics, none of them outside the menu', () => {
     render(<AnswersShelf {...base} groupKey="other" />);
     expect(document.querySelector('.sty-hero .ui-eyebrow').textContent).toBe('Topics & Doctrines');
     expect(document.querySelector('h1').textContent).toBe('The Lord and His Word');
-    const rows = document.querySelectorAll('.ans-row');
+    const rows = document.querySelectorAll('.ans-box > .ans-row');   // each a card of its own, as in every list of Answers
     expect(rows.length).toBe(16);
-    expect(rows[15].textContent).toContain('Not in the site’s menu');
+    expect(rows[15].textContent).not.toContain('Not in the site’s menu');   // (the site's menu took in its last one, 2026-12-31)
   });
 });
 
@@ -705,6 +845,72 @@ describe('AnswersMedia — Charts & videos (f13)', () => {
     expect(img.style.transform).toBe('');
     fireEvent.wheel(stage, { deltaY: -400, clientX: 0, clientY: 0 });
     expect(img.style.transform).toMatch(/scale\(2\.71/);
+  });
+  it('the lists he opened stand open after a reload: a phone drops the page while a video plays', async () => {
+    const opened = () => [...document.querySelectorAll('.ans-media-page button[aria-expanded]')].map((b) => NB(b.textContent).replace(/\d.*/, '').trim() + ' ' + b.getAttribute('aria-expanded'));
+    render(<AnswersMedia {...base} />);
+    expect(opened()).toEqual(['All false', 'Playlists false', 'Audio & PDF false']);
+    fireEvent.click(screen.getByRole('button', { name: /^All 4.videos/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^Playlists/ }));
+    const rows = document.querySelectorAll('a.ans-media').length;
+    await reload();
+    render(<AnswersMedia {...base} />);
+    expect(opened()).toEqual(['Playlists true', 'Audio & PDF false']);
+    expect(document.querySelectorAll('a.ans-media').length).toBe(rows);
+  });
+  it('at a computer the open chart says what a mouse does, as the page before it does', () => {
+    vi.stubGlobal('matchMedia', (q) => ({ matches: q === '(pointer: fine)', media: q, addEventListener() {}, removeEventListener() {} }));
+    _resetDeviceWord();
+    try {
+      render(<AnswersMedia {...base} />);
+      expect(NB(texts('.ans-sechead .ans-count')[0])).toBe('Open here · scroll to zoom');
+      fireEvent.click(document.querySelector('.ans-thumb'));
+      expect(screen.getByRole('dialog').querySelector('.ans-meta').textContent).toBe('Scroll or double-click to zoom');
+    } finally { vi.unstubAllGlobals(); _resetDeviceWord(); }
+  });
+
+  // A phone upright: the sheet's head is over the stage, the chart lies in the stage's middle. A double tap brought up a place 169 px above the finger.
+  it('a double tap zooms at the finger, and leaves no empty band while there is more of the chart', () => {
+    render(<AnswersMedia {...base} />);
+    fireEvent.click(document.querySelector('.ans-thumb'));
+    const sheet = screen.getByRole('dialog'), stage = sheet.querySelector('.ans-zoom'), img = stage.querySelector('img');
+    const tall = () => (sheet.querySelector('.ans-meta') ? 556 : 584);   // the line under the stage goes with the first zoom, and the chart stands lower
+    for (const [k, v] of Object.entries({ offsetLeft: 24, offsetWidth: 342, offsetHeight: 302 })) Object.defineProperty(img, k, { value: v });
+    Object.defineProperty(img, 'offsetTop', { get: () => (tall() - 302) / 2 });   // measured from the stage
+    stage.getBoundingClientRect = () => ({ left: 0, top: 168, right: 390, bottom: 168 + tall(), width: 390, height: tall() });
+    const at = () => { const m = /translate\((-?[\d.]+)px, (-?[\d.]+)px\) scale\(([\d.]+)\)/.exec(img.style.transform); return { left: 24 + Number(m[1]), top: 168 + (tall() - 302) / 2 + Number(m[2]) }; };
+    const tap = (x, y) => { for (const type of ['pointerDown', 'pointerUp']) fireEvent[type](stage, { pointerId: 1, clientX: x, clientY: y }); };
+    tap(195, 476); tap(195, 476);                                        // 171, 181 of the chart
+    expect(at().left + 171 * 2.5).toBeCloseTo(195, 0);
+    expect(at().top + 181 * 2.5).toBeCloseTo(476, 0);
+    const drag = (by) => { fireEvent.pointerDown(stage, { pointerId: 2, clientX: 200, clientY: 400 }); fireEvent.pointerMove(stage, { pointerId: 2, clientX: 200, clientY: 400 + by }); fireEvent.pointerUp(stage, { pointerId: 2 }); };
+    drag(900);
+    expect(at().top).toBe(168);                                          // its top edge at the stage's
+    drag(-1900);
+    expect(at().top + 302 * 2.5).toBe(752);                              // its foot at the stage's foot
+  });
+  it('the chart follows the finger left of a pinch, and two quick drags are no double tap', () => {
+    render(<AnswersMedia {...base} />);
+    fireEvent.click(document.querySelector('.ans-thumb'));
+    const stage = screen.getByRole('dialog').querySelector('.ans-zoom');
+    const img = stage.querySelector('img');
+    for (const [k, v] of [['offsetWidth', 400], ['offsetHeight', 400]]) Object.defineProperty(img, k, { value: v, configurable: true });
+    const put = (type, id, x) => fireEvent[type](stage, { pointerId: id, clientX: x, clientY: 0 });
+    put('pointerDown', 1, 100); put('pointerDown', 2, 200);
+    put('pointerMove', 2, 300);
+    expect(img.style.transform).toContain('scale(2)');
+    put('pointerUp', 2, 300);
+    const x = () => Number(/translate\((-?[\d.]+)px/.exec(img.style.transform)[1]);
+    const from = x();
+    put('pointerMove', 1, 60);
+    expect(x()).toBe(from - 40);
+    put('pointerUp', 1, 60);
+    for (let k = 0; k < 2; k++) { put('pointerDown', 1, 100); put('pointerMove', 1, 60); put('pointerUp', 1, 60); }
+    expect(img.style.transform).toContain('scale(2)');
+    expect(x()).toBe(from - 120);
+    Object.defineProperty(img, 'offsetWidth', { value: 100 });   // the phone turned: the chart is smaller now
+    fireEvent(window, new Event('resize'));
+    expect(x()).toBe(-200);
   });
 });
 

@@ -13,6 +13,7 @@
 import { ofBytes, OnPhoneRing, AlertIcon } from './OfflineAudioControls.jsx';
 import { countOf } from '../../utils/download-tree.js';
 import { deviceCopy } from '../../utils/device-word.js';
+import { IconFrame } from './UiIcon.jsx';
 
 /** Waiting rows shown at a time; "Show 50 more" adds a page. */
 export const QUEUE_PAGE = 50;
@@ -64,10 +65,10 @@ export function titleFromUrl(url) {
 }
 
 function ClockIcon() {
-  return <svg className="offline-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 7.5V12l3 2" /></svg>;
+  return <IconFrame className="offline-icon"><circle cx="12" cy="12" r="9" /><path d="M12 7.5V12l3 2" /></IconFrame>;
 }
 function CloseGlyph() {
-  return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11" /><path d="M17.5 6.5l-11 11" /></svg>;
+  return <IconFrame><path d="M6.5 6.5l11 11" /><path d="M17.5 6.5l-11 11" /></IconFrame>;
 }
 
 /** @param {{ off: any, only?: 'all' | 'failed' }} props */
@@ -87,6 +88,11 @@ export function DownloadQueue({ off, only = 'all' }) {
   const nameOf = (/** @type {{ url: string, title: string }} */ t) => t.title || titleFromUrl(t.url);
   const now = Date.now();
   const retry = (/** @type {any[]} */ list) => off.download(list.map((t) => ({ url: t.url, key: t.key || '', title: t.title || '' })), { priority: list.length === 1 ? 'tap' : 'bulk' });
+  const more = (/** @type {number} */ left, tail = '') => (
+    <li className="dl-queue-row is-more">
+      <button type="button" className="ui-link dl-link" onClick={() => setShown(shown + QUEUE_PAGE)}>{'Show ' + Math.min(QUEUE_PAGE, left) + ' more' + tail}</button>
+    </li>
+  );
   return (
     <section className={'dl-queue' + (only === 'failed' ? ' is-failed-only' : '')} aria-labelledby={'dl-queue-title-' + only}>
       {unsent.length ? (
@@ -132,11 +138,7 @@ export function DownloadQueue({ off, only = 'all' }) {
               </li>
             ))}
             {waiting.length > page.length ? (
-              <li className="dl-queue-row is-more">
-                <button type="button" className="ui-link dl-link" onClick={() => setShown(shown + QUEUE_PAGE)}>
-                  {'Show ' + Math.min(QUEUE_PAGE, waiting.length - page.length) + ' more · ' + (waiting.length - page.length).toLocaleString('en-US') + ' still waiting'}
-                </button>
-              </li>
+              more(waiting.length - page.length, ' · ' + (waiting.length - page.length).toLocaleString('en-US') + ' still waiting')
             ) : null}
           </ul>
         </>
@@ -168,9 +170,7 @@ export function DownloadQueue({ off, only = 'all' }) {
               );
             })}
             {failed.length > shown ? (
-              <li className="dl-queue-row is-more">
-                <button type="button" className="ui-link dl-link" onClick={() => setShown(shown + QUEUE_PAGE)}>{'Show ' + Math.min(QUEUE_PAGE, failed.length - shown) + ' more'}</button>
-              </li>
+              more(failed.length - shown)
             ) : null}
           </ul>
           <button type="button" className="ui-link dl-link dl-queue-retry-all"

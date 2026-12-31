@@ -42,6 +42,7 @@ import { ReaderStill, readsHere } from '../pager/reader-frame.jsx';
 import { resolveActiveContent } from '../../utils/active-content.js';
 import { barShown, litTab, sectionOf } from '../../utils/app-sections.js';
 import { onIdle } from '../../utils/on-idle.js';
+import { hearAll } from '../../utils/reader-hand.js';
 import { openPage, readyPictures, stylesName, takePicture } from '../../utils/page-picture.js';
 import { announcePlaced, placeTarget } from '../../utils/scroll-place.js';
 import { fits, keepPicture, loadPictures, pictureOf, picturesVersion, savePictures, subscribePictures, sweepPictures } from '../../utils/tab-pictures.js';
@@ -70,7 +71,7 @@ export function canDrawInBackground(tab) {
 
 /** The tab fields the route deps carry under the same name (use-tabs Tab). */
 const TAB_FIELDS = ['screen', 'bookId', 'chapterNum', 'letterId', 'studyId', 'studyChapterId', 'journalEntryId',
-  'fromStudies', 'genreId', 'audioColKey', 'mode', 'showStudy', 'surpriseAnchor', 'titleFocusHidden',
+  'genreId', 'audioColKey', 'mode', 'showStudy', 'surpriseAnchor', 'titleFocusHidden',
   'headingsFocusHidden', 'fromWtlb', 'fromSearch', 'fromSurprise', 'fromSearchIndex', 'searchLanding', 'searchQuery',
   'searchScope', 'searchContext', 'navOrigin', 'gardenPage'];
 /**
@@ -163,8 +164,6 @@ export function TabStage({ tabs, activeTabIdx, look, deps, buildRoutes }) {
   React.useEffect(() => {
     if (!wantId) return undefined;
     let timer = /** @type {any} */ (null); let stop = /** @type {null | (() => void)} */ (null); let last = Date.now();
-    const touched = () => { last = Date.now(); };
-    const signs = ['pointerdown', 'keydown', 'wheel', 'touchmove', 'scroll'];
     const begin = () => {
       stop = null;
       const tab = latest.current.tabs.find((t) => t.id === wantId); const host = hostRef.current;
@@ -179,9 +178,9 @@ export function TabStage({ tabs, activeTabIdx, look, deps, buildRoutes }) {
       const quiet = open || (Date.now() - last >= QUIET_MS && document.visibilityState === 'visible' && !document.body.classList.contains('autoscroll-running'));
       if (quiet) stop = onIdle(begin, { timeout: open ? 200 : 5000, fallbackDelay: 0 }); else timer = setTimeout(look2, 1000);
     };
-    if (!open) for (const s of signs) window.addEventListener(s, touched, { capture: true, passive: true });
+    const noSign = open ? null : hearAll(window, ['pointerdown', 'keydown', 'wheel', 'touchmove', 'scroll'], () => { last = Date.now(); });
     timer = setTimeout(look2, open ? OPEN_MS : QUIET_MS);
-    return () => { clearTimeout(timer); if (stop) stop(); for (const s of signs) window.removeEventListener(s, touched, { capture: true }); };
+    return () => { clearTimeout(timer); if (stop) stop(); if (noSign) noSign(); };
   }, [wantId, open]);
 
   const tab = cur ? tabs.find((t) => t.id === cur.id) : null;

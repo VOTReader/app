@@ -12,7 +12,7 @@ const METHODS = [
   'playLetter', 'playCollection', 'playSection', 'playBibleBook', 'playPortion', 'portionTracks', 'playSongs', 'holdSong',
   'setShuffle', 'switchSongVersion', 'setRepeat',
   'bibleChapterStart', 'bibleChapterOfTrack', 'placeOf', 'sectionLetterKeyAt', 'sectionOpeningKey', 'liveLetter', 'sectionMarks',
-  'playTrack', 'toggle', 'next', 'prev', 'seek', 'skip', 'skipSeconds', 'setSkipSeconds', 'clampSkipSeconds', 'setPlaybackRate',
+  'playTrack', 'toggle', 'comesNext', 'next', 'prev', 'seek', 'skip', 'skipSeconds', 'setSkipSeconds', 'clampSkipSeconds', 'setPlaybackRate',
   'readingRate',   // fix list 14: the Speed sheet shows the reading speed while a song plays
   'getSleepRemainingSeconds', 'setSleepTimer', 'setSleepAtTrackEnd', 'setSleepAtQueueEnd', 'clearSleepTimer',
   'playAt', 'peekRestored', 'playRestoredAt', 'removeUpcoming', 'insertUpcoming', 'moveUpcoming', 'clearUpcoming', 'clearUpcomingWithUndo', 'undoClearUpcoming', 'playNext', 'addToQueue', 'switchVoiceInPlace', 'stop', 'stopWithUndo', 'undoStop', 'finished', 'replayFinished', 'dismissFinished', 'pauseIfPlaying',

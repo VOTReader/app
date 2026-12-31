@@ -10,7 +10,7 @@
 import { UiIcon } from '../components/UiIcon.jsx';
 import { scrollBehavior } from '../../utils/reduced-motion.js';
 import { excerptBlocks, formatBFootnotesMode, piecesQuote } from '../../utils/excerpt-pieces.js';
-import { landingOf, placesOf, readPlaces, sentenceMeant } from '../../utils/excerpt-choice.js';
+import { landingOf, placesOf, readPlaces, sentenceMeant, sentencesOf } from '../../utils/excerpt-choice.js';
 import { markLanding, clearLanding } from '../../utils/landing-mark.js';
 import { rangeIn } from '../components/ReadAlongHighlight.jsx';
 import { chosenWords } from './selection-word.js';
@@ -62,6 +62,7 @@ export function LetterExcerptPickerScreen({ refineRequest, sourceKey, sourceLabe
     const blockEl = startNode.nodeType === 3 ? startNode.parentElement.closest('[data-block-key]') : /** @type {Element} */ (startNode).closest && /** @type {Element} */ (startNode).closest('[data-block-key]');
     if (!blockEl || !bodyRef.current || !bodyRef.current.contains(blockEl)) return null;
     const blockKey = /** @type {HTMLElement} */ (blockEl).dataset.blockKey;
+    if (!blockKey) return null;   // a heading
     // The block's textContent is the reader's (see `blocks`), so these offsets
     // are the ones the link will be painted at.
     const fullText = blockEl.textContent;
@@ -174,12 +175,12 @@ export function LetterExcerptPickerScreen({ refineRequest, sourceKey, sourceLabe
     if (!range || !body || typeof body.scrollTo !== 'function') return;
     body.scrollTo({ top: body.scrollTop + range.getBoundingClientRect().top - body.getBoundingClientRect().top - body.clientHeight * 0.35, behavior });
   };
-  /** The sentence that words stand in, chosen. @param {Place} p @param {string[]} terms */
+  /** The sentence that words stand in, chosen; of a heading, the first one under it. @param {Place} p @param {string[]} terms */
   const choose = (p, terms) => {
-    const s = sentenceMeant(reads[p.i].text, p.from, p.to, terms);
-    const range = s && rangeOf({ i: p.i, from: s[0], to: s[1] });
-    const info = range && infoOf(range);
-    if (info) setSelInfo(info);
+    const i = blocks.findIndex((b, n) => n >= p.i && !b.head);
+    const s = i < 0 ? null : i === p.i ? sentenceMeant(reads[i].text, p.from, p.to, terms) : sentencesOf(reads[i].text)[0];
+    const range = s && rangeOf({ i, from: s[0], to: s[1] });
+    setSelInfo(range && infoOf(range));
   };
   const place = refineRequest.place;
   const [landed] = React.useState(() => landingOf(reads, place));
@@ -343,7 +344,7 @@ export function LetterExcerptPickerScreen({ refineRequest, sourceKey, sourceLabe
       >
         {subtitleText && <div className="picker-letter-subtitle">{subtitleText}</div>}
         <div className="rd-sr-only picker-selection-hint" id="picker-chosen" aria-live="polite">{hasSelection ? selInfo.text : ''}</div>
-        {blocks.map(b => (
+        {blocks.map((b, i) => (b.head ? <h3 key={'h' + i} data-block-key="" className={'study-heading study-heading-l' + b.head}>{b.readText}</h3> : (
           <p
             key={b.key}
             data-block-key={b.key}
@@ -351,7 +352,7 @@ export function LetterExcerptPickerScreen({ refineRequest, sourceKey, sourceLabe
           >{b.pieces.map((p, i) => (p.seam ? <br key={i} />
             : p.fn ? <sup key={i} className="picker-fn">{p.text}</sup>
             : <React.Fragment key={i}>{p.text}</React.Fragment>))}</p>
-        ))}
+        )))}
       </div>
       <div className="picker-footer"
         onPointerDown={pressFooter}

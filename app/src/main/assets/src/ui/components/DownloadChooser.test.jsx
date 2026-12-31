@@ -110,6 +110,19 @@ describe('Choose: ticks and the footer', () => {
 
   // PL-LISTEN (REVIEW-listen 12): a tick Apply had carried out stayed as an edit, so taking the letter off the phone
   // afterwards (On this phone's x) left it ticked here and the next Apply downloaded it again.
+  it('a letter already on its way for a plan, ticked with the rest, is his own from Download on: the plan\u2019s switch takes only its own back', () => {
+    localStorage.setItem('vot-auto-downloads', JSON.stringify([U('v1-warning'), U('v2-one'), U('ruth-1')]));
+    for (const id of ['v1-warning', 'v2-one', 'ruth-1']) off.st.status.set(U(id), 'queued');
+    const { container } = render(<DownloadChooser off={off} focus="v1" />);
+    fireEvent.click(box(container, 'Volume Two'));   // he does not want this one
+    fireEvent.click(box(container, 'Volume One'));
+    fireEvent.click(within(footer(container)).getByRole('button'));
+    fireEvent.click(within(document.querySelector('[role="dialog"]')).getByRole('button', { name: /^(Apply|Download)/ }));
+    expect(off.download.mock.calls.flatMap((c) => c[0]).map((i) => i.url)).toEqual([U('xmas-1'), U('xmas-2')]);
+    expect(JSON.parse(localStorage.getItem('vot-auto-downloads'))).toEqual([U('v2-one')]);
+    localStorage.removeItem('vot-auto-downloads');
+  });
+
   it('a tick the phone has caught up with is over: removing the letter elsewhere unticks it', () => {
     off.download.mockImplementation((items) => { for (const t of items) off.st.status.set(t.url, 'queued'); return true; });
     const { container, getByRole, rerender } = render(<DownloadChooser off={off} />);

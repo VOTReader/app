@@ -60,6 +60,7 @@ import { keepReadersLine } from '../utils/keep-line.js';
 import { PlatformBridge } from '../utils/platform-bridge.js';
 import { DEFAULT_READING_FONT, readingFontCss, askReadingFaces } from '../utils/reading-fonts.js';
 import { phoneTextScale, seedTextScale } from '../utils/phone-text-scale.js';
+import { recommendedTranslations } from '../utils/recommended-translations.js';
 
 /**
  * Settings object shape. Fields with stable defaults documented inline at
@@ -133,6 +134,7 @@ export const RETIRED_SETTINGS = Object.freeze([
 export function withoutRetired(s) {
   for (const key of RETIRED_SETTINGS) delete s[key];
   if (s.bibleAudio === 'tsot-matthew') delete s.bibleAudio;   // the study's own recording, no voice of the Bible: the default again
+  if (typeof TRANSLATION_OPTIONS !== 'undefined' && s.translation && !TRANSLATION_OPTIONS.some((o) => o.id === s.translation)) s.translation = 'nkjv';   // taken out of the app
   return s;
 }
 
@@ -235,6 +237,9 @@ export function useSettings({ savedSettings, theme }) {
       //  drops the stale keys from old vot-state blobs, since 2026-11-04.)
       gardenTier: GARDEN_DEFAULT_TIER,
       translation: "nkjv", restoredNames: true, fontStyle: DEFAULT_READING_FONT,
+      // The translations in his lists: a new reader's begin with the recommended ones. Never a default for a library that
+      // says nothing of them (one from before, an older backup): there it is all of them (data/translations.js tellShown).
+      ...(savedSettings ? {} : { shownTranslations: recommendedTranslations() }),
       // Recorded Bible edition for the whole-book Listen pill ('off' hides it).
       // Values are BIBLE_AUDIO_EDITIONS keys (utils/audio-track.js); an unknown
       // persisted value acts as 'off' (bibleAudioEdition() returns null).
@@ -301,6 +306,7 @@ export function useSettings({ savedSettings, theme }) {
       // `!undefined -> true` and the row stayed on (verifier-2, 2026-09-12). A NEW key,
       // so `...savedS` cannot shadow it and every existing profile starts ON.
       audioTurnPage: true,
+      googleBar: true,   // Chrome's "Tap to see search results" over the sheet (ui/sheets/google-bar.js)
       // Songs of the Letters (L4): the HEAR IT SUNG pill and the SONGS FROM THIS LETTER card. Default ON, stated
       // (not left to `!== false`) so toggleSetting's first tap turns it OFF — the audioTurnPage lesson above.
       showLetterSongs: true,
@@ -322,7 +328,9 @@ export function useSettings({ savedSettings, theme }) {
   // the reader's choice from a default they never looked at.
   const touch = (prev, key) => ({ ...(prev.touched || {}), [key]: true });
   const toggleSetting = (key) => setSettings((prev) => ({ ...prev, [key]: !prev[key], touched: touch(prev, key) }));
-  const updateSetting = (key, val) => setSettings((prev) => ({ ...prev, [key]: val, touched: touch(prev, key) }));
+  // The Bible he read before is the one the Septuagint's New Testament is read in (data/translations.js otherBible): one he reads both in.
+  const updateSetting = (key, val) => setSettings((prev) => ({ ...prev, [key]: val, touched: touch(prev, key),
+    ...(key === 'translation' && !/lxx|orig/.test(prev.translation) && { bibleBefore: prev.translation }) }));
 
   // ── Body-class + AndroidBridge effect ─────────────────────────────────
   // Mirrors theme + every settings flag that has a CSS body-class or a
@@ -332,7 +340,7 @@ export function useSettings({ savedSettings, theme }) {
   // A LAYOUT effect (settings hunt, 2026-11-04), so the classes are on for the
   // App's FIRST paint. As a passive effect it ran after that paint: every launch
   // drew the split
-  // arrows and their 4rem letter padding (no arrows-off yet), the small-text
+  // arrows (no arrows-off yet), the small-text
   // layout at 180%+ — and useScrollMemory's restore, a layout effect further down
   // App, measured that page. The boot script still owns what it can set before
   // React (theme, font block, --font-scale); this is everything else, and it

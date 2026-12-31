@@ -72,7 +72,7 @@ export function filterLabels(g, f) {
   if (f.distance !== 'all') out.push({ key: 'distance', label: DISTANCE_LABEL[f.distance] });
   if (f.testament !== 'all') out.push({ key: 'testament', label: TESTAMENT_LABEL[f.testament] });
   const book = (/** @type {number} */ b) => (g && g.books && g.books[b] ? g.books[b].title : '');
-  if (f.fromBook >= 0 && f.toBook >= 0) out.push({ key: 'book', label: book(f.fromBook) + ' and ' + book(f.toBook) });
+  if (f.fromBook >= 0 && f.toBook >= 0) out.push({ key: 'book', label: f.fromBook === f.toBook ? 'Within ' + book(f.toBook) : book(f.fromBook) + ' and ' + book(f.toBook) });
   else if (f.fromBook >= 0 || f.toBook >= 0) out.push({ key: 'book', label: book(f.fromBook >= 0 ? f.fromBook : f.toBook) });
   if (f.strength !== 'all') out.push({ key: 'strength', label: STRENGTH_LABEL[f.strength] });
   return out;
@@ -171,13 +171,13 @@ export function filterMasks(g, f, pairs) {
     // the pairs are the prophecy filter's own; with it off they follow the rest of the filters
     if (passes(g, f, pairs.from[k], pairs.to[k], -1, nt, cited)) pairMask[k] = 1;
   }
-  return { threads, pairs: pairMask, kept, serial: ++SERIAL };
+  return { threads, pairs: pairMask, kept, serial: ++SERIAL, key: JSON.stringify(f) };
 }
 
 /**
- * @typedef {{ threads: Uint8Array, pairs: Uint8Array, kept: number, serial: number }} FilterMasks
+ * @typedef {{ threads: Uint8Array, pairs: Uint8Array, kept: number, serial: number, key: string }} FilterMasks
  *   threads: 1 a kept thread, by instance; pairs: 1 a kept prophecy pair, by index into g.prophecy;
- *   kept: how many threads; serial: new for every set of masks made (a cache's key)
+ *   kept: how many threads; serial: new for every set of masks made (a cache's key); key: the filters that made them
  */
 
 /* ── the masks in force, one set per graph ─────────────────────────────── */

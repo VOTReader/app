@@ -235,10 +235,8 @@ export function audioReaderLabel(code) {
     : null;
 }
 
-/* SettingsScreen is a classic-globals module (no imports) — publish the
-   registries the same way AudioLibraryStore bridges across bundles. audio-track
-   rides bundles b + d, both booted before the lazy Settings screen loads.
-   AUDIO_PLAYBACK_RATES publishes itself beside its own declaration further
+/* SettingsScreen reads the registries from the window. AUDIO_PLAYBACK_RATES
+   publishes itself beside its own declaration further
    down — reading a `const` before its initializer runs is a TDZ throw, not a
    hoisted undefined, so a registry is published where it is declared. */
 if (typeof globalThis !== 'undefined') {
@@ -403,15 +401,18 @@ function _paintEditionOf(track, manifest) {
   if (divider < 1 || divider >= key.length - 1) return null;
   const rows = manifest && manifest[key];
   if (!Array.isArray(rows)) return null;
-  const asset = _assetIdOfTrack(track);
+  const asset = assetIdOf(track.url);
   if (!asset || !rows.some((row) => row && row[0] === asset)) return null;
   return bibleSyncEditionFor(key.slice(0, divider));
 }
 
-/** The asset id inside a track's stream URL, or ''. */
-function _assetIdOfTrack(track) {
-  const url = (track && typeof track.url === 'string') ? track.url : '';
-  const tail = url.slice(url.lastIndexOf('/') + 1);
+/**
+ * The recording a stream URL names: its file name without `.mp3`, or ''. Every VOT audio URL is
+ * `<releasePrefix><assetId>.mp3`, the id in `[A-Za-z0-9_-]+`.
+ * @param {unknown} url @returns {string}
+ */
+export function assetIdOf(url) {
+  const tail = typeof url === 'string' ? url.slice(url.lastIndexOf('/') + 1) : '';
   return tail.slice(-4).toLowerCase() === '.mp3' ? tail.slice(0, -4) : '';
 }
 
@@ -677,10 +678,8 @@ export const AUDIO_PLAYBACK_RATES = Object.freeze([0.75, 1, 1.25, 1.5, 1.75, 2])
 export const AUDIO_RATE_MIN = 0.5;
 export const AUDIO_RATE_MAX = 3;
 
-/* Published for the classic-globals Settings screen (Listening → Default
-   Speed), the same bridge BIBLE_AUDIO_EDITIONS / AUDIO_READERS use above.
-   Declared HERE, next to the const, because the publish block above runs
-   before this initializer. */
+/* Published for the Settings screen (Listening → Default Speed), HERE and not in
+   the block above, which runs before this initializer. */
 if (typeof globalThis !== 'undefined') {
   /** @type {any} */ (globalThis).AUDIO_PLAYBACK_RATES = AUDIO_PLAYBACK_RATES;
 }

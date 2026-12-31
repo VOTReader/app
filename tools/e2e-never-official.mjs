@@ -13,9 +13,10 @@
  *
  * Stops: the welcome of a fresh profile, the page a shared link opens first; the three roots, Settings and its About, Volumes and Volume One, a letter, the Bible and Genesis 1,
  * Studies, Search; then Answers: the landing, A–Z, About this collection, Charts and videos (every list open),
- * Saved, an Answers search, the introduction with its Contents sheet and share card, and then every topic, by the
- * site's own "Next" chain from the introduction and, for any the chain does not reach, from A–Z. A topic the walk
- * could not open FAILS: a page never opened was never read.
+ * Saved, an Answers search, the introduction with its Contents sheet and share card, the next CHAIN topics by the site's
+ * own "Next", and every topic whose data says the word anywhere (its title, words, films, sections), from A–Z. The other
+ * topics are the same page around data without the word, so opening them reads nothing new (--all opens every one, 14 min).
+ * A topic the walk could not open FAILS: a page never opened was never read.
  */
 import { resolve, dirname } from 'node:path';
 import { readFileSync, readdirSync, existsSync, writeFileSync } from 'node:fs';
@@ -30,7 +31,8 @@ const ASSETS = resolve(HERE, '..', 'app', 'src', 'main', 'assets');
 const argv = process.argv.slice(2);
 const OUT = argv.includes('--json') ? argv[argv.indexOf('--json') + 1] : null;
 const ONLY_ANSWERS = argv.includes('--answers');                                   // skip the rest of the app
-const MAX = argv.includes('--max') ? +argv[argv.indexOf('--max') + 1] : Infinity; // topics (a dev cut; unreached then fail)
+const ALL = argv.includes('--all');                                                 // every topic, not only those that can say it
+const CHAIN = 6;                                                                   // topics turned to by "Next"
 const RE = /official/i;
 /** The source's own running text: its words stay word for word, "official" included. */
 const ALLOW = '.ans-reading, .letter-para';
@@ -69,10 +71,11 @@ const stops = [];
   }
 }
 
-/* The topics the walk must open: every entry Answers lists. */
+/* The topics the walk must open: each whose data holds the word, wherever it stands. */
 const ctxA = {};
-runInNewContext(readFileSync(resolve(ASSETS, 'src', 'data', 'answers.js'), 'utf8'), ctxA);
-const TITLES = ctxA.ANSWERS.map((e) => e.title);
+for (const f of ['answers.js', 'answers-meta.js']) runInNewContext(readFileSync(resolve(ASSETS, 'src', 'data', f), 'utf8').replace(/^const /gm, 'var '), ctxA);
+if (!ctxA.ANSWERS?.length || !Object.keys(ctxA.ANSWERS_META || {}).length) throw new Error('no Answers data to choose the topics from');
+const TITLES = ctxA.ANSWERS.filter((e) => ALL || RE.test(JSON.stringify([e, ctxA.ANSWERS_META[e.id]]))).map((e) => e.title);
 const norm = (s) => String(s || '').replace(/\s+/g, ' ').trim();
 
 const { server, url: BASE } = await serveOwnTree();
@@ -148,11 +151,14 @@ try {
     try { await fn(); } catch (e) { unreached.push({ stop: name, why: String(e.message || e).slice(0, 300) }); console.log(`${name.padEnd(34)} UNREACHED ${String(e.message || e).slice(0, 200)}`); await esc(3); }
   };
   const toAnswers = async () => { await tab('Read'); await tap('^topics & doctrines'); await sleep(1200); };
-  const topicTitle = () => ev(() => { const h = document.querySelector('.ans-page h1'); return h ? h.textContent.replace(/\s+/g, ' ').trim() : null; });
+  // the pages before and after stand beside the one on screen, inert, for the finger that turns them
+  await page.evaluateOnNewDocument(() => { window.__shown = (sel) => [...document.querySelectorAll(sel)].find((e) => !e.closest('[inert]')) || null; });
+  await ev(() => { window.__shown = (sel) => [...document.querySelectorAll(sel)].find((e) => !e.closest('[inert]')) || null; });
+  const topicTitle = () => ev(() => { const h = window.__shown('.ans-page h1'); return h ? h.textContent.replace(/\s+/g, ' ').trim() : null; });
   const waitTopic = async (prev) => {
     for (let i = 0; i < 40; i++) {
       const t = await topicTitle();
-      const ready = await ev(() => !!document.querySelector('.ans-page .ans-reading > *') && !!document.querySelector('.ans-foot-nav'));
+      const ready = await ev(() => !!window.__shown('.ans-page .ans-reading > *') && !!window.__shown('.ans-foot-nav'));
       if (t && t !== prev && ready) { await sleep(500); return t; }
       await sleep(250);
     }
@@ -252,26 +258,25 @@ try {
     await toAnswers();
     if (!(await click('.ans-start-row'))) throw new Error('no Start here row');
     await waitTopic(null);
-    for (let i = 0; i < TITLES.length + 5; i++) {
+    for (let i = 0; i < (ALL ? ctxA.ANSWERS.length + 5 : CHAIN); i++) {
       const prev = await topicTitle();
       const went = await ev(() => {
-        const nav = document.querySelector('.ans-foot-nav'); if (!nav) return 'no .ans-foot-nav; h1 ' + (document.querySelector('.ans-page h1') || {}).textContent + '; dialogs ' + document.querySelectorAll('[role=dialog]').length;
+        const nav = window.__shown('.ans-foot-nav'); if (!nav) return 'no .ans-foot-nav; h1 ' + (window.__shown('.ans-page h1') || {}).textContent + '; dialogs ' + document.querySelectorAll('[role=dialog]').length;
         const rows = [...nav.querySelectorAll('a, button, [role="button"]')];
         const next = rows.find((r) => /^Next/.test((r.querySelector('.ans-row-sub') || {}).textContent || ''))
           || rows.find((r) => /^Proceed to:/.test((r.querySelector('.ans-row-sub') || {}).textContent || '') && !r.getAttribute('href')?.startsWith('http'));
         if (!next) return 'rows: ' + rows.map((r) => r.textContent.replace(/\s+/g, ' ').slice(0, 40)).join(' | ');
         next.scrollIntoView({ block: 'center' }); next.click(); return true;
       });
-      if (went !== true) { console.log('next chain: no Next row after "' + prev + '": ' + went); break; }
-      const t = await waitTopic(prev).catch((e) => { console.log('next chain: ' + e.message); return null; });
-      if (!t || seen.has(t)) { if (t) console.log('next chain: back at "' + t + '"'); break; }
-      if (seen.size >= MAX) break;
+      if (went !== true) { if (ALL) break; throw new Error('no Next row after "' + prev + '": ' + went); }
+      const t = await waitTopic(prev);
+      if (seen.has(t)) { if (ALL) break; throw new Error('Next went back to "' + t + '"'); }
       seen.add(t); await check('topic: ' + t);
     }
   });
   const missing = TITLES.filter((t) => !seen.has(norm(t)));
-  console.log(`next chain reached ${seen.size} of ${TITLES.length}; ${missing.length} by A–Z`);
-  for (const title of missing.slice(0, Math.max(0, MAX - seen.size))) {
+  console.log(`next chain read ${seen.size} topics; ${missing.length} of the ${TITLES.length} that must be opened are left, by A–Z`);
+  for (const title of missing) {
     await step('topic: ' + title, async () => {
       await toAnswers();
       await click('.ans-head-link', '^A–Z$'); await sleep(700);

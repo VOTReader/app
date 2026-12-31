@@ -414,6 +414,12 @@ describe('lookupVersesFromBooks', () => {
     window.BIBLE_KJV = { 'matthew-plain': { 13: [{ n: 15, text: 'KJV 13:15' }] } };
     expect(lookupVersesFromBooks('Matthew 13:15 (KJV)')).toBe('KJV 13:15');
   });
+  it('a verse the tagged edition has not is no words, never the NKJV\u2019s under its name', () => {
+    window.BIBLE_KJV = { john: { 3: [{ n: 15, text: 'kjv 15' }] } };
+    expect(lookupVersesFromBooks('John 3:16 (KJV)')).toBeNull();
+    expect(lookupVersesFromBooks('Romans 5:8 (KJV)')).toBeNull();
+    expect(lookupVersesFromBooks('John 3:15-16 (KJV)')).toBe('kjv 15');
+  });
   it('falls back to NKJV when the tagged translation is not loaded', () => {
     expect(lookupVersesFromBooks('John 3:16 (KJV)')).toBe('For God so loved the world');
   });

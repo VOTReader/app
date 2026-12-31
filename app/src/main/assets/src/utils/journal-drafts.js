@@ -27,6 +27,12 @@ export function storeJournalDrafts(drafts) {
   localStorage.setItem(KEY, JSON.stringify({ v: 2, drafts }));
 }
 
+/** What was written down after `t`. While a restore or its Undo runs, another tab saves nothing (other-tabs.js): an entry
+ *  written there, and closed, stands here alone. @param {number} t */
+export function journalDraftsSince(t) {
+  return Object.fromEntries(Object.entries(readJournalDrafts()).filter(([, d]) => !!d && d.ts > t));
+}
+
 /** @param {string} id the entry's */
 export function clearJournalDraft(id) {
   try {

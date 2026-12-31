@@ -77,10 +77,10 @@ if (isMain) {
   }
   console.error('check-build-committed: FAIL — the build output differs from the commit, so the PWA and the APK would diverge.');
   for (const p of changed) console.error(`  changed:   ${p}`);
-  for (const p of untracked) console.error(`  untracked: ${p}  (built but never committed: add it, and to .githooks/pre-commit Step 5 if it is in dist/)`);
+  for (const p of untracked) console.error(`  untracked: ${p}  (built but never committed: add it)`);
   if (changed.length) {
     try { console.error(execFileSync('git', ['diff', '--stat', '--', ...changed], { encoding: 'utf8' })); } catch { /* the names above are enough */ }
   }
-  console.error('Rebuild with `npm run build` and commit what it writes.');
+  console.error('FIX: npm run built');
   process.exit(1);
 }

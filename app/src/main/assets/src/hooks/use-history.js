@@ -105,7 +105,7 @@ const _getHistorySnapshot = () => {
  * @param {boolean} historyEnabled
  * @returns {{
  *   readHistory: HistoryEntry[],
- *   addToHistory: (entry: HistoryEntry) => void,
+ *   addToHistory: (entry: HistoryEntry, again?: boolean) => void,
  *   clearHistory: () => void
  * }}
  */
@@ -122,11 +122,11 @@ export function useHistory(historyEnabled) {
   // without having to re-create the function each render.
   const enabledRef = useRefMirror(historyEnabled);
 
-  const addToHistory = (entry) => {
+  const addToHistory = (entry, again) => {
     // Don't record while History is disabled. Existing entries are
     // preserved (user can re-enable and still see their past trail).
     if (enabledRef.current === false) return;
-    HistoryStore.add(entry);
+    HistoryStore.add(entry, undefined, again);
   };
 
   const clearHistory = () => { HistoryStore.clear(); };

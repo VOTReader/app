@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════════════
-   scripture-web/gestures — Cluster F (bundle-d since lz1; lazy bundle-f before)
+   scripture-web/gestures — Cluster F (bundle-d)
 
    The pointer/wheel wiring for the Scripture Web's pan/pinch/tap/zoom
    surface. Extracted verbatim out of ScriptureWebScreen's gesture effect
@@ -23,7 +23,8 @@
    `.sw-legend`/`.sw-credit` are deliberately NOT listed: both
    are `pointer-events: none` in app.css, so they can never be
    `e.target` in the first place — adding them here would be dead code
-   (the legend's filter chips are buttons, listed as every button is).
+   (the legend's filter chips are buttons, listed as every button is);
+   `down` tells a press on them by where it is.
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { prefersReducedMotion } from '../../utils/reduced-motion.js';
@@ -41,6 +42,16 @@ export const SW_CHROME_SELECTOR =
 /** True when `target` is the chrome itself, or nested inside it. */
 export function isChromeTarget(target) {
   return !!(target && target.closest && target.closest(SW_CHROME_SELECTOR));
+}
+
+/**
+ * The press that closes a box or a menu lying over the web is spent on that: its tap opens nothing there (it opened
+ * whatever thread lay under the finger). It can still begin a drag, a pinch or a double tap.
+ * @param {any} e
+ * @param {HTMLElement | null} root
+ */
+export function spendPress(e, root) {
+  e.spent = !!root && root.contains(e.target) && !isChromeTarget(e.target);
 }
 
 /* A1 (w2 digest): how far a pointer may wander, CSS px, and still be a tap. A fingertip is wide
@@ -102,17 +113,11 @@ export function attachWebGestures(el, deps) {
   // the pointer (the Volumes rail above the gap's midline, the Bible rail
   // below); a surface without it (the canon web) has one camera for all.
   const camAt = (yCss) => (deps.camFor ? deps.camFor(yCss * dpr()) : cam());
-  const zoomCap = (c) => maxZoom(c);
   // The y axis: the frame a camera moves its y inside (geometry.YFrame) —
   // the canon web's camera has one, a My Web rail has none and its y stays
   // 0. A finger moving DOWN shows what is higher, as a page does: the
   // picture follows the finger, so y (device px) grows with dy.
   const yFrameOf = (c) => (deps.yFrame ? deps.yFrame(c) : null);
-  // The elevator (landing 14): deps.lift(xCss, yCss) answers a function of
-  // yCss when the pointer went down on the track, and that function, not the
-  // pan, follows the finger until it lifts; a tap on the track is the same
-  // function called once. Absent, or null, the pointer is the web's.
-  const liftAt = (x, y) => (deps.lift ? deps.lift(x, y) : null);
   const pointers = new Map();
   // drag: the one pointer that pans (its id, where it went down, its slop); pinch: the two
   // pointers that zoom (their ids). lastTap: the first tap of a possible double, with the undo
@@ -124,7 +129,6 @@ export function attachWebGestures(el, deps) {
   // the running fling's stop (deps.animate's), or null
   let stopFling = null;
   const endFling = () => { if (stopFling) { const stop = stopFling; stopFling = null; stop(); } };
-  const reduced = () => (deps.reduceMotion ? deps.reduceMotion() : prefersReducedMotion());
   /** Where the dragging pointer was over the last FLING_WINDOW_MS, for the speed it lifts at. */
   const sample = (d, pt) => {
     const t = performance.now();
@@ -133,7 +137,7 @@ export function attachWebGestures(el, deps) {
   };
   /** A drag let go while moving glides on (A4). */
   const fling = (d) => {
-    if (!deps.animate || reduced() || d.samples.length < 2) return;
+    if (!deps.animate || (deps.reduceMotion || prefersReducedMotion)() || d.samples.length < 2) return;
     const last = d.samples[d.samples.length - 1], first = d.samples[0];
     const span = last.t - first.t;
     if (span <= 0) return;
@@ -148,7 +152,7 @@ export function attachWebGestures(el, deps) {
       const bx = c.x, by = c.y;
       c.x -= (tx * dpr()) / c.ppv;
       if (yf) c.y = (c.y > 0 ? c.y : 0) + ty * dpr();
-      clampCamera(c, view().W, zoomCap(c), yf);
+      clampCamera(c, view().W, maxZoom(c), yf);
       vx *= k; vy *= k;
       if (deps.live) deps.live();
       return Math.hypot(vx, vy) >= FLING_STOP && (c.x !== bx || c.y !== by);
@@ -170,12 +174,29 @@ export function attachWebGestures(el, deps) {
     moved = true;
   };
 
+  /** The second tap of a double, when this is one: close to the first and soon after it, by the finger's own clock (the
+   * page can come to it late, busy with the card the first one opened). It takes back what the first tap opened (A1: the
+   * card, the chosen line, the stop on the path), so a double-tap only zooms: on My Web, the rail under the finger (its
+   * Volumes rail has a camera of its own). Answers whether it was one. */
+  const doubled = (e) => {
+    const pt = loc(e), first = lastTap;
+    if (!first || e.timeStamp - first.t >= DOUBLE_TAP_MS || Math.hypot(pt.x - first.x, pt.y - first.y) > DOUBLE_TAP_PX) return false;
+    lastTap = null;
+    if (first.undo) first.undo();
+    const c = camAt(pt.y);
+    if (c === cam()) handlers().doubleTap(pt.x, pt.y);
+    else { zoomAbout(c, view().W, pt.x * dpr(), 2.5, maxZoom(c)); schedule(); }
+    return true;
+  };
+
   const down = (e) => {
     // A tap on the chrome is the chrome's alone. Without this, pressing
     // "Essential" also picked whatever thread happened to run beneath the
     // button — the pointer events bubble up from the button into this
     // root-level gesture surface (the on-device double-activation report).
-    if (isChromeTarget(e.target)) return;
+    // But the card a tap just opened can lie under the finger: the second tap of a double is no press on it.
+    if (isChromeTarget(e.target)) { doubled(e); return; }
+    if (e.button > 1) return;   // a right click is `menu`'s, below
     // setPointerCapture throws NotFoundError if the pointer is already gone
     // (or synthetic). Losing capture costs us nothing — the document-level
     // listeners still see the move — but letting it throw here would abort
@@ -191,17 +212,23 @@ export function attachWebGestures(el, deps) {
     // a third finger while two pinch is registered (its up must not tap) but steers nothing
     if (pinch) return;
     if (pointers.size >= 2) { seedPinch(); return; }
-    moved = false;
+    // the wheel's button drags, and its click is no tap; nor is a press on the key, whose words lie over the strip that opens chapters
+    const key = el.querySelector('.sw-legend'), r = key && key.getBoundingClientRect();
+    moved = e.button === 1 || !!r && e.clientX > r.left && e.clientX < r.right && e.clientY > r.top && e.clientY < r.bottom;
     caught = gliding;
     const dc = camAt(pt.y);
+    // The elevator (landing 14): deps.lift(xCss, yCss) answers a function of
+    // yCss when the pointer went down on the track, and that function, not the
+    // pan, follows the finger until it lifts; a tap on the track is the same
+    // function called once. Absent, or null, the pointer is the web's.
     drag = { id: e.pointerId, x: pt.x, y: pt.y, camx: dc.x, camy: dc.y || 0, cam: dc,
-             lift: liftAt(pt.x, pt.y), slop: slopFor(e.pointerType), samples: [] };
+             lift: deps.lift ? deps.lift(pt.x, pt.y) : null, slop: slopFor(e.pointerType), samples: [], spent: e.spent };
     sample(drag, pt);
     // a press held still is a long press: the handler says whether it took it (a book name's
     // filter); taken, the press is no tap and its lift does nothing
     clearHold();
     const held = drag;
-    if (!held.lift && !gliding) {
+    if (!held.lift && !gliding && !e.spent) {
       holdTimer = setTimeout(() => {
         holdTimer = 0;
         if (drag !== held || moved || pinch) return;
@@ -239,7 +266,7 @@ export function attachWebGestures(el, deps) {
       const p = pointers.get(pinch.ids[0]), q = pointers.get(pinch.ids[1]);
       const yf = yFrameOf(c);
       c.ppv = pinch.ppv * (Math.hypot(p.x - q.x, p.y - q.y) / Math.max(pinch.d, 1));
-      clampCamera(c, W, zoomCap(c), yf);
+      clampCamera(c, W, maxZoom(c), yf);
       // in the sky the world height under the pinch's centre stays under it
       // (heights scale with the zoom, geometry.zoomAbout); at rest the
       // baseline is sticky
@@ -249,7 +276,7 @@ export function attachWebGestures(el, deps) {
         c.y = (c.ppv / pinch.ppv) * (baseY + pinch.y - ay) + ay - baseY;
       }
       c.x = pinch.verse - (pinch.mid * dpr() - W / 2) / c.ppv;
-      clampCamera(c, W, zoomCap(c), yf);
+      clampCamera(c, W, maxZoom(c), yf);
       moved = true; if (deps.live) deps.live(); schedule(); return;
     }
     if (!drag || e.pointerId !== drag.id) return;
@@ -278,7 +305,7 @@ export function attachWebGestures(el, deps) {
     c.x = drag.camx - (pt.x - drag.x) * dpr() / c.ppv;
     const yf = yFrameOf(c);
     if (yf) c.y = drag.camy + (pt.y - drag.y) * dpr();
-    clampCamera(c, W, zoomCap(c), yf);
+    clampCamera(c, W, maxZoom(c), yf);
     if (deps.live) deps.live(); schedule();
   };
   // sweep v074: a pinch that ends with one finger still down hands the pan
@@ -319,19 +346,10 @@ export function attachWebGestures(el, deps) {
       // the press only stopped the glide
       lastTap = null;
     } else if (!moved) {
-      const pt = loc(e);
-      const now = Date.now();
-      const first = lastTap;
-      if (first && now - first.t < DOUBLE_TAP_MS && Math.hypot(pt.x - first.x, pt.y - first.y) <= DOUBLE_TAP_PX) {
-        // A1: the double takes back what its first tap opened (the card, the chosen line), so a
-        // double-tap only zooms
-        lastTap = null;
-        if (first.undo) first.undo();
-        handlers().doubleTap(pt.x, pt.y);
-      } else {
-        const h = handlers();
-        lastTap = { t: now, x: pt.x, y: pt.y, undo: h.snapshot ? h.snapshot() : null };
-        h.tap(pt.x, pt.y);
+      if (!doubled(e)) {
+        const pt = loc(e), h = handlers(), { spent } = drag;
+        lastTap = { t: e.timeStamp, x: pt.x, y: pt.y, undo: h.snapshot && !spent ? h.snapshot() : null };
+        if (!spent) h.tap(pt.x, pt.y);
       }
     } else {
       sample(drag, loc(e));
@@ -372,10 +390,10 @@ export function attachWebGestures(el, deps) {
     if (e.shiftKey && !e.ctrlKey && !dx) { dx = dy; dy = 0; }
     if (!e.ctrlKey && Math.abs(dx) > Math.abs(dy)) {
       c.x += (dx * dpr()) / c.ppv;
-      clampCamera(c, W, zoomCap(c), yFrameOf(c));
+      clampCamera(c, W, maxZoom(c), yFrameOf(c));
     } else {
       dy = Math.max(-WHEEL_MAX_PX, Math.min(WHEEL_MAX_PX, dy));
-      zoomAbout(c, W, pt.x * dpr(), Math.exp(-dy * (e.ctrlKey ? 0.011 : 0.0021)), zoomCap(c), yFrameOf(c) || undefined, pt.y * dpr());
+      zoomAbout(c, W, pt.x * dpr(), Math.exp(-dy * (e.ctrlKey ? 0.011 : 0.0021)), maxZoom(c), yFrameOf(c) || undefined, pt.y * dpr());
     }
     if (deps.live) deps.live();
     schedule();

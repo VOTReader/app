@@ -225,6 +225,21 @@ describe('useDomAnnotationSync — apply pass', () => {
     document.body.removeChild(el);
   });
 
+  it('a mark on a study note opens at the copy this view of the notes has (renderer/mark-keys.js)', () => {
+    const el = document.createElement('div');
+    el.setAttribute('data-hl-key', 'study:matthew-11:panel-s4');
+    el.setAttribute('data-hl-also', 'study:matthew-11:14-s1 study:matthew-11:15-s2');
+    el.scrollIntoView = vi.fn();
+    document.body.appendChild(el);
+    navHandoff.set('pendingScrollHlKey', 'study:matthew-11:14-s1');
+    renderHook(() => useDomAnnotationSync(baseProps()));
+    act(() => { vi.advanceTimersByTime(0); });
+    act(() => { vi.advanceTimersByTime(70); });
+    expect(el.scrollIntoView).toHaveBeenCalled();
+    expect(navHandoff.peek('pendingScrollHlKey')).toBe(null);
+    document.body.removeChild(el);
+  });
+
   it('a block taller than the screen lands on the marked words, not on its middle', () => {
     // A Blessed or WTLB entry is one block: The Blessed 3 is 6,669 px on a phone.
     const sc = document.createElement('div');
@@ -387,6 +402,23 @@ describe('useDomAnnotationSync — apply pass', () => {
       act(() => { vi.advanceTimersByTime(70); });
       expect(el.scrollIntoView).not.toHaveBeenCalled();
       expect(navHandoff.peek('pendingScrollHlKey')).toBe(null);  // the stale jump is dropped, not left armed
+    });
+
+    it('words that mount while a look is planned are the ones it waits for: a shared answer opened at its title', () => {
+      window.AnnotationStore = makeMutableStore();
+      const ann = /** @type {any} */ (window.AnnotationStore);
+      navHandoff.set('pendingScrollHlKey', 'wtlb:pride:226');
+      renderHook(() => useDomAnnotationSync(baseProps({ screen: 'answers-entry', placeKey: 'answers-entry|||pride' })));
+      act(() => { vi.advanceTimersByTime(70); });               // the topic waits for its details: nothing there yet
+      act(() => { ann.bump(); });                                // his marks come from storage: one more look is planned
+      act(() => { vi.advanceTimersByTime(60); });
+      const el = mountMark('wtlb:pride:226');                    // the words come, and that look is taken before their own
+      const v = window.__hlDomV;
+      act(() => { window.__hlDomV = (v || 0) + 1; window.dispatchEvent(new Event('vot-hl-dom')); });
+      act(() => { vi.advanceTimersByTime(200); });
+      window.__hlDomV = v;
+      expect(el.scrollIntoView).toHaveBeenCalledTimes(1);
+      expect(navHandoff.peek('pendingScrollHlKey')).toBe(null);
     });
 
     it('scrolls a study chapter opened cold once the studies finish loading', () => {

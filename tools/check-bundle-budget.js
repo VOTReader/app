@@ -10,7 +10,9 @@
  *   1. each `max` sits at most 3% over the size `measured` beside it, which was the real size on 2026-12-07;
  *   2. a `max` that rises against the base (origin/main; CI passes BUDGET_BASE) fails unless that row carries a NEW
  *      decision line in Corbin's words naming the ceiling it approves:
- *      `decision: { by: 'Corbin', date: 'YYYY-MM-DD', words: '<his words, quoted>', max: <that ceiling> }`;
+ *      `decision: { by: 'Corbin', date: 'YYYY-MM-DD', words: '<his words, quoted>', max: <that ceiling> }`.
+ *      bundle-d and the cold-boot total carry a standing one (`grows: true`, 2026-12-27): whoever makes the change judges
+ *      whether the bytes earn their place, and raises `max` and `measured` in the same commit;
  *   3. a file more than 8% under its `max` fails with the lower ceiling to write, so room never piles up unseen;
  *   4. the cold-boot total (a + b + c + d + app.min.css) has its own row under the same rules;
  *   5. a row is the file it weighs, however it is spelled ('bundle-d.js' = 'dist/bundle-d.js'), one row per file; a
@@ -49,9 +51,9 @@ export const BUDGETS = [
   { file: 'bundle-a.js', measured: 155404, max: 160066 },   // react + react-dom + bible-audio-manifest
   { file: 'bundle-b.js', measured: 406771, max: 411600 },   // stores/hooks/journal machinery/bridge
   { file: 'bundle-c.js', measured: 20074, max: 20676 },   // renderer
-  { file: 'bundle-d.js', measured: 2126839, max: 2190644 },   // every screen/sheet/util (bundles e-h folded in by lz1)
+  { file: 'bundle-d.js', measured: 2190625, max: 2340000, decision: { by: 'Corbin', date: '2026-12-27', words: "Both can grow to whatever they need, if it's a good coding move.", grows: true } },   // every screen/sheet/util (bundles e-h folded in by lz1)
   { file: 'app.min.css', measured: 498764, max: 513727 },   // render-blocking <link> in index.html
-  { file: 'cold-boot total', parts: ['bundle-a.js', 'bundle-b.js', 'bundle-c.js', 'bundle-d.js', 'app.min.css'], measured: 3238570, max: 3335727 },
+  { file: 'cold-boot total', parts: ['bundle-a.js', 'bundle-b.js', 'bundle-c.js', 'bundle-d.js', 'app.min.css'], measured: 3259775, max: 3440000, decision: { by: 'Corbin', date: '2026-12-27', words: "Both can grow to whatever they need, if it's a good coding move.", grows: true } },
   // ── fetched on first use ──
   { file: 'bundle-w.js', measured: 35148, max: 36202 },   // the search worker
   // ── lazy, but still fetched + parsed on the reader's device ──
@@ -101,13 +103,18 @@ export const FROZEN = Object.freeze([
 ].map((r) => Object.freeze(r)));
 
 /** @typedef {{ file: string, measured?: number, max: number, parts?: readonly string[], optional?: boolean,
- *   decision?: { by: string, date: string, words: string, max: number } }} Row */
+ *   decision?: { by: string, date: string, words: string, max?: number, grows?: boolean } }} Row */
 
 /** The path a row's file is stat'ed at. @param {string} file */
 export const pathOf = (file) => (file.includes('/') ? join(ASSETS, file) : join(DIST, file));
 /** What a row weighs, as one spelling: 'bundle-d.js', 'dist/bundle-d.js' and 'dist//bundle-d.js' are one file, one row.
  * @param {string} file */
 export const keyOf = (file) => relative(ASSETS, pathOf(file)).split(sep).join('/');
+
+/** Corbin's, dated, in his words. @param {NonNullable<Row['decision']>} d */
+const his = (d) => d.by === 'Corbin' && /^\d{4}-\d{2}-\d{2}$/.test(String(d.date)) && typeof d.words === 'string' && d.words.trim().length >= 3;
+/** He lets this row grow as it needs. Growing only: a part left out or a row gone still wants a decision of its own. @param {Row} row */
+export const mayGrow = (row) => !!row.decision && row.decision.grows === true && his(row.decision) && Number.isFinite(row.max);
 
 /**
  * A decision line that may stand for a rise: Corbin's, dated, in his words, naming a ceiling at or over the row's, and
@@ -116,8 +123,8 @@ export const keyOf = (file) => relative(ASSETS, pathOf(file)).split(sep).join('/
  */
 export function decisionStands(row, base) {
   const d = row.decision;
-  if (!d || d.by !== 'Corbin' || !/^\d{4}-\d{2}-\d{2}$/.test(String(d.date)) || typeof d.words !== 'string' || d.words.trim().length < 3) return false;
-  if (!Number.isFinite(d.max) || !(row.max <= d.max)) return false;
+  if (!d || !his(d)) return false;
+  if (typeof d.max !== 'number' || !Number.isFinite(d.max) || !(row.max <= d.max)) return false;
   const b = base && base.decision;
   return !(b && b.date === d.date && b.words === d.words);
 }
@@ -155,7 +162,7 @@ export function check(rows, sizes, baseRows, baseName = 'origin/main', frozen = 
     here.add(key);
     const size = sizeOf(r, sizes);
     const base = baseBy.get(key);
-    if (base && r.max > base.max && !decisionStands(r, base)) {
+    if (base && r.max > base.max && !mayGrow(r) && !decisionStands(r, base)) {
       out.push({ file: r.file, rule: 'rise', text: `${r.file}: ceiling ${base.max} at ${baseName} -> ${r.max} here, with no new decision line from Corbin`,
         fix: `${r.file}: put its ceiling back to ${base.max} and cut the growth, or ask Corbin for a decision line and add decision: { by: 'Corbin', date, words } (his words) to its row` });
     }
@@ -177,7 +184,7 @@ export function check(rows, sizes, baseRows, baseName = 'origin/main', frozen = 
         fix: `${r.file}: ask Corbin for a decision line and add decision: { by: 'Corbin', date, words, max: ${r.max} } (his words) to its row` });
     } else {
       const ask = `ask Corbin for a decision line and add decision: { by: 'Corbin', date, words, max: ${r.max} } (his words) to its row`;
-      if (r.max > cap.max && !decisionStands(r, undefined)) {
+      if (r.max > cap.max && !mayGrow(r) && !decisionStands(r, undefined)) {
         out.push({ file: r.file, rule: 'frozen-rise', text: `${r.file}: ceiling ${cap.max} frozen by the 2026-12-07 audit -> ${r.max} here, with no decision line from Corbin naming ${r.max}`,
           fix: `${r.file}: put its ceiling back to ${cap.max} or under and cut the growth, or ${ask}` });
       }
@@ -192,7 +199,7 @@ export function check(rows, sizes, baseRows, baseName = 'origin/main', frozen = 
           fix: `${r.file}: drop optional: true from its row, or ${ask}` });
       }
     }
-    if ((!Number.isFinite(r.measured) || !(r.max <= ceilingFor(r.measured))) && !decisionStands(r, undefined)) {
+    if ((!Number.isFinite(r.measured) || !(r.max <= ceilingFor(r.measured))) && !mayGrow(r) && !decisionStands(r, undefined)) {
       const cap = Number.isFinite(r.measured) ? `${ceilingFor(r.measured)} (measured x 1.03)` : 'measured x 1.03 (and record measured)';
       out.push({ file: r.file, rule: 'headroom', text: `${r.file}: ceiling ${r.max} is more than 3% over its measured ${r.measured}`,
         fix: `${r.file}: set its max to ${cap}, or ask Corbin for a decision line` });
@@ -204,7 +211,7 @@ export function check(rows, sizes, baseRows, baseName = 'origin/main', frozen = 
     }
     if (size > r.max) {
       out.push({ file: r.file, rule: 'over', text: `${r.file} ${size} B > ceiling ${r.max} B, over by ${size - r.max} bytes (measured ${r.measured})`,
-        fix: `${r.file} is ${size - r.max} bytes over its ${r.max}-byte ceiling: find what the change pulled in (npx esbuild --analyze on its entry) and cut it, or ask Corbin for a decision line` });
+        fix: `${r.file} is ${size - r.max} bytes over its ${r.max}-byte ceiling: find what the change pulled in (npx esbuild --analyze on its entry) and ${mayGrow(r) ? `cut what does not earn its place; for the rest set its max to ${Math.round(size * 1.06)} and measured to ${size}` : 'cut it, or ask Corbin for a decision line'}` });
     } else if (size < r.max * (1 - SLACK)) {
       out.push({ file: r.file, rule: 'slack', text: `${r.file} ${size} B is more than 8% under its ceiling ${r.max} B`,
         fix: `${r.file}: lower the ceiling to ${ceilingFor(size)} and measured to ${size} in tools/check-bundle-budget.js` });

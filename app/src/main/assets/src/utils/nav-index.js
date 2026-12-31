@@ -37,9 +37,11 @@
  *
  * @returns {NavItem[]}
  */
-import { bibleHlKey, entryHlBase, blockId } from './hl-keys.js';
+import { bibleHlKey, entryHlBase } from './hl-keys.js';
 import { chapterName } from './chapter-name.js';
 import { inReadersBible } from '../data/translations.js';
+import { pageIn } from './collection-pages.js';
+import { excerptBlocks } from './excerpt-pieces.js';
 
 export function buildNavIndex() {
   const sig = Object.keys(_allBooks()).length
@@ -335,7 +337,7 @@ export function buildNavTree() {
 export function navItemPreview(it) {
   if (it.verse) {   // all the words of a range
     const say = it.kind === 'study-chapter' ? (/** @type {any} */ v) => v.text : inReadersBible(it.bookId, it.chapter);
-    return versesOf(it).filter((/** @type {any} */ v) => v.n === it.verse || (v.n > it.verse && v.n <= it.verseEnd)).map(say).join(' ');
+    return versesOf(it).filter((/** @type {any} */ v) => v.n === it.verse || (v.n > it.verse && v.n <= it.verseEnd)).map(say).filter(Boolean).join(' ');
   }
   const ch = chapterOf(it);
   return (ch && (it.kind === 'study-chapter' ? ch.title : ch.sections && ch.sections[0] && ch.sections[0].heading)) || '';
@@ -384,26 +386,25 @@ export function entryOfNavItem(it) {
   if (!id || typeof COLLECTIONS === 'undefined' || !Array.isArray(COLLECTIONS)) return null;
   const own = COLLECTIONS.filter((c) => c && (it.volKey ? c.volKey === it.volKey : c.label === it.collection));
   for (const col of own.length ? own : COLLECTIONS) {
-    const pref = typeof colPreface === 'function' ? colPreface(col) : null;
-    if (pref && pref.id === id) return pref;
-    const hit = colLetterArr(col).find((e) => e && e.id === id);
+    const hit = pageIn(col, id);
     if (hit) return hit;
   }
   return null;
 }
 
 /**
- * The id of an entry's first block (utils/hl-keys.js blockId), or null when the entry is not at
+ * The key's end of an entry's first words (utils/hl-keys.js blockId), or null when the entry is not at
  * hand. A whole-entry endpoint's key ends in it (address stage): after a block went in at the
- * top, ':0' would name the old first block, now the second.
+ * top, ':0' would name the old first block, now the second. The link's icon stands on those words: 49 of the 72
+ * study chapters begin with a heading, a picture or a prophecy, which hold none (or 29).
  * @param {NavItem} it @param {(it: NavItem) => any} entryOf
- * @returns {number | null}
+ * @returns {string | null}
  */
 function topBlockIdOf(it, entryOf) {
   let e = null;
   try { e = entryOf(it); } catch (_e) { e = null; }
-  const list = e ? (Array.isArray(e.blocks) ? e.blocks : e.paragraphs) : null;
-  return Array.isArray(list) ? blockId(list[0], 0) : null;
+  const top = excerptBlocks(e).find((b) => !b.head);
+  return top ? top.key : null;
 }
 
 /**

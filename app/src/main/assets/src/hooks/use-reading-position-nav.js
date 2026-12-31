@@ -22,10 +22,11 @@
                                        one-chapter book's chapter. Before
                                        BOOKS loads it opens the loading view
                                        at once instead of dropping the tap.
-     - goToLastRead()                  The "global reading dot" entry
-                                       point — resumes the user's most
-                                       recent reading position. Branches
-                                       on activeReadKey's prefix:
+     - lastReadPlace()                 The page read last, whatever the
+                                       History keeps: what the top bar's
+                                       Continue button goes on with while
+                                       History is off. Branches on
+                                       activeReadKey's prefix:
                                          'vol:'         → volume letter
                                          'bible-study-' → study chapter
                                          else (bare)    → bible/matthew
@@ -47,10 +48,9 @@
      - lastReadLetterMap state itself — App-local useState, passed in
        as PARAM (the setter is what setLastReadForVol writes through).
      - lastReadChapters state — same (per-bookId/study-key chapter
-       cursor; the select* helpers and goToLastRead write to it via
-       the setter).
+       cursor; the select* helpers write to it via the setter).
      - activeReadKey state — owned by useReadingDwell (P6f). Read by
-       goToLastRead; setActiveReadKey is passed in for the select*
+       lastReadPlace; setActiveReadKey is passed in for the select*
        helpers.
 
    PARAMS:
@@ -59,32 +59,25 @@
                                The LIVE place identity — drives the
                                catch-all arm effect (2026-07-19): any
                                way of being on a reading screen (tab
-                               switch, cold-boot restore, the dot's own
+                               switch, cold-boot restore, a Continue's
                                landing) arms the resume cursor; non-
                                reading screens never touch it.
-     activeReadKey             goToLastRead's branch-discriminator.
-     lastReadLetterMap         goToLastRead reads it for the 'vol:'
+     activeReadKey             lastReadPlace's branch-discriminator.
+     lastReadLetterMap         lastReadPlace reads it for the 'vol:'
                                branch's letter lookup.
-     lastReadChapters          goToLastRead reads it for the chapter
+     lastReadChapters          lastReadPlace reads it for the chapter
                                cursor lookup. Also written through
                                by the select* helpers.
-     setLetterId, setBookId,   Nav setters (setGenreId: selectScriptureBook's
-       setChapterNum, setScreen,  clearGenre).
-       setGenreId
+     setBookId, setChapterNum, Nav setters (setGenreId: selectScriptureBook's
+       setScreen, setGenreId      clearGenre).
      setActiveReadKey          From useReadingDwell. Used by
                                select*Ch helpers to install the
                                dwell-timer gate + last-read commit.
      setLastReadLetterMap      Written by setLastReadForVol.
-     setLastReadChapters       Written by select*Ch helpers + goToLastRead's
-                               commit-fns.
-     getStudyById              From useBibleStudies. goToLastRead uses
-                               it for the 'bible-study-' branch lookup;
-                               the arm effect's study key is resolved
-                               with it during render (lazy studies).
-     selectStudy               From useBibleStudies. goToLastRead's
-                               fallback when chId is missing.
-     selectStudyChapter        From useBibleStudies. goToLastRead's
-                               primary study-resume path.
+     setLastReadChapters       Written by the select*Ch helpers' commit-fns.
+     getStudyById              From useBibleStudies. The arm effect's study
+                               key is resolved with it during render (lazy
+                               studies).
 
      tabField, fromSearch      search200 UX B1: the searchLanding tab field
                                is declared here (the arm reads it; useSearch
@@ -104,8 +97,10 @@
      prophecyCardStatesRef, saveProphecyCardStates,
      setLastReadForVol,
      selectMatthewCh, selectBibleCh, selectScriptureBook,
-     goToLastRead,
+     lastReadPlace,
      searchLanding, setSearchLanding,
+     searchLook,               the page on show is a hit of Search he has only
+                               looked at: the History's `aside` too
    }
 
    STORAGE:
@@ -117,7 +112,7 @@
    WINDOW: none.
 
    READS FROM GLOBAL SCOPE (cross-bundle):
-     COL_BY_KEY                For goToLastRead's 'vol:' branch — maps
+     COL_BY_KEY                For lastReadPlace's 'vol:' branch — maps
                                volKey → collection (gives the letter
                                screen to route to).
      BOOKS, SCRIPTURE_GENRES,  selectScriptureBook: the lazy Bible corpus,
@@ -143,10 +138,9 @@ function _isBibleBookId(id) {
 
 /**
  * Reading-cursor coordination hook. Owns setLastReadForVol +
- * selectMatthewCh/BibleCh + goToLastRead + the prophecy-card-state
+ * selectMatthewCh/BibleCh + lastReadPlace + the prophecy-card-state
  * persistence. Reads activeReadKey + lastReadLetterMap +
- * lastReadChapters; writes through their setters + getStudyById /
- * selectStudy / selectStudyChapter from useBibleStudies.
+ * lastReadChapters; writes through their setters.
  *
  * @param {{
  *   bookId: string | null,
@@ -158,7 +152,6 @@ function _isBibleBookId(id) {
  *   activeReadKey: string | null,
  *   lastReadLetterMap: Record<string, string>,
  *   lastReadChapters: Record<string, any>,
- *   setLetterId: (v: any) => void,
  *   setBookId: (v: any) => void,
  *   setChapterNum: (v: any) => void,
  *   setScreen: (v: any) => void,
@@ -167,12 +160,10 @@ function _isBibleBookId(id) {
  *   setLastReadLetterMap: (updater: (prev: any) => any) => void,
  *   setLastReadChapters: (updater: (prev: any) => any) => void,
  *   getStudyById: (id: string) => any,
- *   selectStudy: (id: string) => void,
- *   selectStudyChapter: (sid: string, chId: string) => void,
  *   tabField?: (key: string) => any[],
  *   fromSearch?: boolean,
  *   inList?: boolean,
- *   aside?: boolean
+ *   aside?: boolean | null
  * }} args  inList: the page is read in a list (a plan day); aside: a link in the middle of another page opened it
  *   (use-from-letter-stack.js). Either counts for the reading day, never for Continue reading
  * @returns {{
@@ -182,19 +173,19 @@ function _isBibleBookId(id) {
  *   selectMatthewCh: (num: number) => void,
  *   selectBibleCh: (num: number) => void,
  *   selectScriptureBook: (id: string, clearGenre?: boolean) => void,
- *   goToLastRead: () => void,
  *   lastReadPlace: () => ({ screen: string, letterId?: string, studyId?: string, studyChapterId?: string, bookId?: string, chapterNum?: number } | null),
  *   searchLanding: string | null,
- *   setSearchLanding: ((v: string | null) => void) | null
+ *   setSearchLanding: ((v: string | null) => void) | null,
+ *   searchLook: boolean
  * }}
  */
 export function useReadingPositionNav({
   bookId, screen, chapterNum, letterId, studyId, studyChapterId,
   activeReadKey, lastReadLetterMap, lastReadChapters,
-  setLetterId, setBookId, setChapterNum, setScreen, setGenreId,
+  setBookId, setChapterNum, setScreen, setGenreId,
   setActiveReadKey,
   setLastReadLetterMap, setLastReadChapters,
-  getStudyById, selectStudy, selectStudyChapter,
+  getStudyById,
   tabField, fromSearch, inList = false, aside = false,
 }) {
   // search200 UX B1: the place a search hit opened (see PARAMS above). Per tab,
@@ -247,7 +238,7 @@ export function useReadingPositionNav({
   // ── Catch-all position arm (owner-reported 2026-07-19) ────────────────
   // Every explicit nav selector arms the reading cursor, but some arrival
   // paths had NO selector: switching to a TAB already sitting on a reading
-  // screen, a cold-boot restore into one, and the reading dot's own
+  // screen, a cold-boot restore into one, and a Continue's own
   // landing. Watch the live screen identity and arm from it — any way of
   // BEING on a reading screen makes it the resume target (and arms the
   // streak dwell). Explicit selectors still arm too; the duplicate arm is
@@ -264,7 +255,7 @@ export function useReadingPositionNav({
   // corpus must carry a corpus signal). Only a study chapter resolves a key,
   // so the studies landing never re-arms the dwell on any other screen.
   const armStudy = (screen === 'bible-study-chapter' && studyId && studyChapterId) ? getStudyById(studyId) : null;
-  const studyArmKey = armStudy ? 'bible-study-' + armStudy.slug : null;   // studyReadKey format (goToLastRead slices this prefix)
+  const studyArmKey = armStudy ? 'bible-study-' + armStudy.slug : null;   // studyReadKey format (lastReadPlace slices this prefix)
   React.useEffect(() => {
     // A search hit is a look, not a read (search200 UX B1): its own place arms
     // nothing while the search breadcrumb is live and the reader has not read
@@ -367,45 +358,12 @@ export function useReadingPositionNav({
     }, () => { /* the loading view shows the failure and its retry */ });
   };
 
-  // ── goToLastRead — the "global reading dot" resume entry ─────────────
-  // Branches on activeReadKey's prefix:
-  //   'vol:<volKey>'        → volume letter (look up letterId in
-  //                            lastReadLetterMap, route to col.letterScreen)
-  //   'bible-study-<slug>'  → study chapter (delegate to selectStudyChapter
-  //                            OR selectStudy as fallback)
-  //   bare (e.g. 'matthew') → bible/matthew chapter (look up chapterNum
-  //                            in lastReadChapters, route to matthew-ch
-  //                            OR bible-ch)
-  const goToLastRead = () => {
-    if (!activeReadKey) return;
-    if (activeReadKey.startsWith('vol:')) {
-      const volKey = activeReadKey.slice(4);
-      const col = COL_BY_KEY.get(volKey);
-      const lid = lastReadLetterMap[volKey] || null;
-      if (lid && col) { setLetterId(lid); setScreen(col.letterScreen); }
-    } else if (activeReadKey.startsWith('bible-study-')) {
-      // Resume inside a Bible Letter Study
-      const slug = activeReadKey.slice('bible-study-'.length);
-      const chId = lastReadChapters[activeReadKey];
-      const study = getStudyById(slug);
-      if (study && chId) {
-        selectStudyChapter(slug, chId);
-      } else if (study) {
-        selectStudy(slug);
-      }
-    } else {
-      const ch = lastReadChapters[activeReadKey];
-      if (ch) {
-        setBookId(activeReadKey);
-        setChapterNum(ch);
-        setScreen(activeReadKey === 'matthew' ? 'matthew-ch' : 'bible-ch');
-      }
-    }
-  };
-
-  // Where goToLastRead would go, as a tab-shaped place (utils/tabs.js describeTab
-  // names it), so the top bar's resume button says where it goes (mw17 s15.1).
-  // Null when there is nowhere to go.
+  // ── lastReadPlace — the page read last ───────────────────────────────
+  // As the tab's fields name it (utils/tabs.js), or null. Branches on
+  // activeReadKey's prefix:
+  //   'vol:<volKey>'        → volume letter (letterId in lastReadLetterMap)
+  //   'bible-study-<slug>'  → study chapter (its id in lastReadChapters)
+  //   bare (e.g. 'matthew') → bible/matthew chapter (chapterNum there)
   const lastReadPlace = () => {
     if (!activeReadKey) return null;
     if (activeReadKey.startsWith('vol:')) {
@@ -414,9 +372,8 @@ export function useReadingPositionNav({
       return lid && col ? { screen: col.letterScreen, letterId: lid } : null;
     }
     if (activeReadKey.startsWith('bible-study-')) {
-      const slug = activeReadKey.slice('bible-study-'.length);
       const chId = lastReadChapters[activeReadKey];
-      return chId ? { screen: 'bible-study-chapter', studyId: slug, studyChapterId: chId } : { screen: 'bible-study-index', studyId: slug };
+      return chId ? { screen: 'bible-study-chapter', studyId: activeReadKey.slice('bible-study-'.length), studyChapterId: chId } : null;
     }
     const ch = lastReadChapters[activeReadKey];
     return ch ? { screen: activeReadKey === 'matthew' ? 'matthew-ch' : 'bible-ch', bookId: activeReadKey, chapterNum: ch } : null;
@@ -426,7 +383,7 @@ export function useReadingPositionNav({
     prophecyCardStatesRef, saveProphecyCardStates,
     setLastReadForVol,
     selectMatthewCh, selectBibleCh, selectScriptureBook,
-    goToLastRead, lastReadPlace,
-    searchLanding, setSearchLanding,
+    lastReadPlace,
+    searchLanding, setSearchLanding, searchLook: lookHere,
   };
 }

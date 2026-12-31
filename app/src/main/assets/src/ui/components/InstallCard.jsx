@@ -3,6 +3,7 @@
    ═══════════════════════════════════════════════════════════════════════
    InstallPopup   the offer, on Home, once it is earned (utils/install-offer.js earned/shouldOffer) and the session
                   is its to speak in (utils/unasked.js). Never over a reading page.
+   InstallBanner  one line under the bar as the app opens in a browser that hands a page its install (Android, computers).
    InstallRow     Settings > Install VOTReader, always there where this browser can install.
    InstallSteps   numbered steps with a picture each (install/*.jpg), for a browser that keeps its install to itself.
    The end-of-chapter card (ip1, 2026-09-25) left the reading flow in 814baf2f6 and was deleted with the newcomer
@@ -14,6 +15,7 @@
 import { want, claim, canShow, finishedReadings, readOnEarlierDay, isFirstRunSession, subscribeUnasked, unaskedVersion } from '../../utils/unasked.js';
 import { installFlow, shouldOffer, earned, noteShown, dismiss, seemsInstalled, markStandalone, hasInstallPrompt, wasInstalled, subscribeInstall, promptInstall } from '../../utils/install-offer.js';
 import { ListRow } from './UiParts.jsx';
+import { UiIcon } from './UiIcon.jsx';
 import { deviceCopy } from '../../utils/device-word.js';
 import { isIpad } from '../../utils/ipad.js';
 
@@ -245,9 +247,9 @@ export function InstallRow({ Row = ListRow }) {
 
 /* ── The install popup ────────────────────────────────────────────────────────────────────────────────────────
    Corbin 2026-11-20: "many apps these days or websites simply have the popup to install on home screen as app
-   happen automatically", "no walkthrough's or rigamarole". Chrome draws no popup of its own (walked on Chrome 133
-   that day: with beforeinstallprompt left alone, nothing appears), so the popup those sites show is their own,
-   and this is ours: it comes up by itself on Home once the browser has said the app can be installed. Install
+   happen automatically", "no walkthrough's or rigamarole". (Chrome 133 drew no popup of its own, walked
+   that day; the Chrome of 2026-12-29 does for some sites and never for this one, so the banner is ours too, InstallBanner). This one
+   is for later, and for the browsers without an install of their own to start: it comes up by itself on Home once the browser has said the app can be installed. Install
    opens the browser's own dialog, and that is the whole install. Not on a reading page (PO2 19), not over the
    tour or another dialog. When (newcomer, Corbin 2026-11-27: "Move the PWA install icon to a popup that shows
    after using the app for an hour, instead of immediately, or whatever is most professional"): never in the first
@@ -428,6 +430,63 @@ export function InstallPopup({ screen }) {
     return <InstallSteps flow={/** @type {keyof typeof STEPS} */ (stepsFor)} onDone={() => setStepsFor(null)} onClose={() => setStepsFor(null)} />;
   }
   return shown ? <InstallAsk kind={shown} onInstall={install} onLater={later} onHave={have} /> : null;
+}
+
+const BANNER_DELAY_MS = 800;
+/** How long the banner stands unanswered; Chrome's own goes after about ten seconds. */
+export const BANNER_STAYS_MS = 12000;
+const DAY_MS = 86400000;
+
+/**
+ * "Install VOTReader", by itself as the app opens (Corbin 2026-12-29, of the banner Chrome drew over another site: "make
+ * our app do that"): the icon, the name, Install, which opens the browser's own dialog, and a close. Any page, no dialog,
+ * nothing waits for it. From the first open on; at most once a day; the close counts as the popup's Not now, and an
+ * app that is here already is not offered.
+ */
+export function InstallBanner() {
+  const ready = React.useSyncExternalStore(subscribeInstall, hasInstallPrompt);
+  const [up, setUp] = React.useState(false);
+  const [stepsFor, setStepsFor] = React.useState(/** @type {string | null} */ (null));
+  React.useEffect(() => {
+    if (!ready || _popupSeen || _driven() || _flow() !== 'prompt') return undefined;
+    let t = 0, live = true;
+    const show = () => {
+      const s = _readState(), now = Date.now();
+      if (!live || _popupSeen) return;
+      if (now - (s.bannerAt || 0) < DAY_MS || !shouldOffer(s, { flow: 'prompt', engaged: true, shownThisSession: false, now })) return;
+      if (seemsInstalled(s, { now, related: _related, hasPrompt: true, android: _isAndroid(), flow: 'prompt' })) return;
+      if (_screenTaken()) { t = window.setTimeout(show, 2000); return; }
+      _popupSeen = true;
+      _writeState(Object.assign({}, s, { bannerAt: now }));
+      setUp(true);
+    };
+    _askRelated().then(() => { if (live) t = window.setTimeout(show, BANNER_DELAY_MS); });
+    return () => { live = false; clearTimeout(t); };
+  }, [ready]);
+  React.useEffect(() => {
+    if (!up) return undefined;
+    const t = setTimeout(() => setUp(false), BANNER_STAYS_MS);
+    return () => clearTimeout(t);
+  }, [up]);
+  const later = () => { _writeState(dismiss(_readState(), 'later', Date.now())); setUp(false); };
+  const install = async () => {
+    setUp(false);
+    const outcome = await promptInstall();
+    if (outcome === 'accepted') { if (_isAndroid()) _tellAfter(setStepsFor); else _noteInstalled(); }
+    else if (outcome === 'dismissed') _writeState(dismiss(_readState(), 'later', Date.now()));
+    else setStepsFor(PROMPT_FALLBACK());
+  };
+  if (stepsFor) return <InstallSteps flow={/** @type {keyof typeof STEPS} */ (stepsFor)} onDone={() => setStepsFor(null)} onClose={() => setStepsFor(null)} />;
+  if (!up) return null;
+  return ReactDOM.createPortal(
+    <div className="install-banner" role="region" aria-label="Install VOTReader">
+      <img src="icons/icon-192.png" alt="" width="40" height="40" />
+      <span className="install-banner-words"><b>Install VOTReader</b><span>{typeof location !== 'undefined' ? location.host : ''}</span></span>
+      <button type="button" className="install-banner-go" onClick={install}>Install</button>
+      <button type="button" className="install-banner-x" onClick={later} aria-label="Not now"><UiIcon name="x" size="sm" /></button>
+    </div>,
+    document.body,
+  );
 }
 
 /**

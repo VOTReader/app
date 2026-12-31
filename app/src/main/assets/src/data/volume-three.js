@@ -266,43 +266,41 @@ var LETTERS_V3 = [
         "lines": [
           [
             {
-              "t": "text",
+              "t": "italic",
               "v": "Therefore, woe to the nay-sayers;"
             }
           ],
           [
             {
-              "t": "text",
+              "t": "italic",
               "v": "Woe to all who lead My people astray!"
             }
           ]
-        ],
-        "upright": true
+        ]
       },
       {
         "type": "poetry",
         "lines": [
           [
             {
-              "t": "text",
+              "t": "italic",
               "v": "For I am come forth to reap, to gather My own..."
             }
           ]
-        ],
-        "upright": true
+        ]
       },
       {
         "type": "poetry",
         "lines": [
           [
             {
-              "t": "text",
+              "t": "italic",
               "v": "And to punish those who sow seeds of"
             }
           ],
           [
             {
-              "t": "text",
+              "t": "italic",
               "v": "Dissension and falsehood in My Garden..."
             }
           ],
@@ -313,12 +311,11 @@ var LETTERS_V3 = [
           ],
           [
             {
-              "t": "text",
+              "t": "italic",
               "v": "Says The Lord."
             }
           ]
-        ],
-        "upright": true
+        ]
       }
     ],
     "footnotes": {
@@ -533,7 +530,7 @@ var LETTERS_V3 = [
           },
           {
             "t": "text",
-            "v": "I have trumpeted to you, yet you cover your ears. I shall show great signs and wonders, the likes of which have never been seen (indeed many signs are made plain already), yet you shall cover your eyes. Indeed you refuse to repent, neither will you humble yourselves and consider. For your hearts are hard, your countenances unyielding, a vile people who despise The Truth!\nTherefore judgment is coming quickly, and shall fall hard upon the desolate, the high-minded and the hypocrite—ALL shall be broken; some broken and uplifted, and many broken and condemned. Behold, before the sixth seal is broken, I shall deal to the hard-hearted a glancing blow: One shall be taken, and the other left. For the innocent shall be taken, and the upright in heart shall be hidden, as many as receive My words and also do them. Behold, even those asleep in Messiah shall come forth, and they too shall be gone from this place, for I know My own..."
+            "v": "I have trumpeted to you, yet you cover your ears. I shall show great signs and wonders, the likes of which have never been seen (indeed many signs are made plain already), yet you shall cover your eyes. Indeed you refuse to repent, neither will you humble yourselves and consider. For your hearts are hard, your countenances unyielding, a vile people who despise The Truth!\nTherefore judgment is coming quickly, and shall fall hard upon the desolate, the high-minded and the hypocrite—ALL shall be broken; some broken and uplifted, and many broken and condemned. Behold, before the sixth seal is broken, I shall deal to the hard-hearted a glancing blow: One shall be taken, and the other left. For the innocent shall be taken, and the upright in heart shall be hidden, as many as receive My words and also do them. Behold, even those asleep in Messiah shall come forth, and they too shall be gone from this place, for I know My own—"
           },
           {
             "t": "italic",
@@ -558,7 +555,7 @@ var LETTERS_V3 = [
           },
           {
             "t": "text",
-            "v": "and set the hour: JUDGMENT for all who fight against Me! RECOMPENSE for all who harm My little ones or persecute My messengers! REFINEMENT for those who refuse to embrace Me as I truly am!..."
+            "v": "and set the hour: JUDGMENT for all who fight against Me! RECOMPENSE for all who harm My little ones or persecute My messengers! REFINEMENT for those who refuse to embrace Me as I truly am!—"
           },
           {
             "t": "italic",
@@ -761,7 +758,7 @@ var LETTERS_V3 = [
         "segments": [
           {
             "t": "italic",
-            "v": "Beloved children, you have rejected Life! You have turned your backs on Forgiveness! WHY HAVE YOU FORSAKEN ME?! My heart bleeds with sorrow, as I look upon the works of your hands! Anguish grabs hold of Me, as I search your hearts and minds! Deep mourning fills Me, as I stretch out My hand to bring destruction upon you!... Great and bitter sorrows, unending grief, My children have departed from Me."
+            "v": "Beloved children, you have rejected Life! You have turned your backs on Forgiveness! WHY HAVE YOU FORSAKEN ME?! My heart bleeds with sorrow, as I look upon the works of your hands! Anguish grabs hold of Me, as I search your hearts and minds! Deep mourning fills Me, as I stretch out My hand to bring destruction upon you!—Great and bitter sorrows, unending grief, My children have departed from Me."
           }
         ]
       },
@@ -1053,7 +1050,7 @@ var LETTERS_V3 = [
           },
           {
             "t": "italic",
-            "v": "“We have done an evil thing, we have committed great iniquity throughout the land! We are desolate, starving and in bitter thirst! Heal us, O Lord! For we have eaten up all the bread, broken every staff, and defecated in the pools of living water from which we were to drink! Surely we are wretched, miserable, poor, blind, deaf and naked!... Save us, O Lord!”"
+            "v": "“We have done an evil thing, we have committed great iniquity throughout the land! We are desolate, starving and in bitter thirst! Heal us, O Lord! For we have eaten up all the bread, broken every staff, and defecated in the pools of living water from which we were to drink! Surely we are wretched, miserable, poor, blind, deaf and naked!—Save us, O Lord!”"
           }
         ]
       },
@@ -1066,7 +1063,7 @@ var LETTERS_V3 = [
           },
           {
             "t": "text",
-            "v": "Beloved ones, I have saved you already, having sent The Lamb of God slain from the foundation of the world. He was come into the world, and you would not receive Him..."
+            "v": "Beloved ones, I have saved you already, having sent The Lamb of God slain from the foundation of the world. He was come into the world, and you would not receive Him—"
           },
           {
             "t": "italic",
@@ -1074,7 +1071,7 @@ var LETTERS_V3 = [
           },
           {
             "t": "text",
-            "v": "Behold, He is coming again, and He have I poured out on every nation, yet you are offended in Him..."
+            "v": "Behold, He is coming again, and He have I poured out on every nation, yet you are offended in Him— "
           },
           {
             "t": "italic",
@@ -1082,7 +1079,7 @@ var LETTERS_V3 = [
           },
           {
             "t": "text",
-            "v": "Behold, He shall call out, He shall surely gather, yet you will neither see nor hear Him..."
+            "v": "Behold, He shall call out, He shall surely gather, yet you will neither see nor hear Him—"
           },
           {
             "t": "italic",
@@ -1442,7 +1439,7 @@ var LETTERS_V3 = [
           },
           {
             "t": "italic",
-            "v": "“Come, let us put an end to Israel as a nation. Let us utterly destroy them, that the name of Israel may be remembered no more!”..."
+            "v": "“Come, let us put an end to Israel as a nation. Let us utterly destroy them, that the name of Israel may be remembered no more!”— "
           },
           {
             "t": "text",
@@ -1881,7 +1878,7 @@ var LETTERS_V3 = [
           },
           {
             "t": "text",
-            "v": "For thus is the reward of all who come out to fight against Me in that day!... It is finished."
+            "v": "For thus is the reward of all who come out to fight against Me in that day!—It is finished."
           }
         ]
       },
@@ -1982,7 +1979,7 @@ var LETTERS_V3 = [
         "segments": [
           {
             "t": "text",
-            "v": "All else is fantasy, great vexation of spirit. For the people are corrupt; by the deceits of their own hearts are they led away. My beloved are misled, they have all gone astray, a whole generation scattered upon the wind. For the ways of men are an abhorrence to Me, their every religion is an abomination. The sins of men are great, and their iniquity increases beyond measure.\nBehold, they make for themselves molded images, useless things, and by the mouths of wicked men every false way is upheld in vain. For the people have no knowledge, nor do they understand. They are perverse, a most wicked generation, a people who hold out their cup with both hands, that they might fill themselves with abomination. Behold, the broth of abominable things is in their vessels, yet they are eager to drink. They are foolish and can not discern.\nThe works of men are evil, even from their youth. Thus the little children shall be My inheritance, and the babes My jewels. For the innocent come forth as lights shining out of darkness, gifts born from the womb. They are precious; to be cherished is every child in their youth. For the innocent are of more value than gold and silver, prized above precious stones.\nTherefore, woe to this world and all who dwell in it! WOE TO ALL WHO AFFLICT MY LITTLE ONES! SAYS THE LORD. For I shall strike the earth in My wrath and punish the wicked! I shall strike the earth, and bring swift discipline upon all who lead My people from The Truth! In My great anger, I shall strike them down and bring everlasting punishment upon the evil of heart, for death is reserved for the wicked!—A valley of dead and dry bones, darkness and blackness, a void of lifeless nothingness!\nBehold, I shall pour out in My anger and destroy in My fury! With eternal fire, I shall take vengeance upon all My enemies, until they are utterly consumed! For thus is the second death prepared for the wicked; thus is the second death, in which the evil of heart shall be consumed: Destruction and annihilation, blotted out!..."
+            "v": "All else is fantasy, great vexation of spirit. For the people are corrupt; by the deceits of their own hearts are they led away. My beloved are misled, they have all gone astray, a whole generation scattered upon the wind. For the ways of men are an abhorrence to Me, their every religion is an abomination. The sins of men are great, and their iniquity increases beyond measure.\nBehold, they make for themselves molded images, useless things, and by the mouths of wicked men every false way is upheld in vain. For the people have no knowledge, nor do they understand. They are perverse, a most wicked generation, a people who hold out their cup with both hands, that they might fill themselves with abomination. Behold, the broth of abominable things is in their vessels, yet they are eager to drink. They are foolish and can not discern.\nThe works of men are evil, even from their youth. Thus the little children shall be My inheritance, and the babes My jewels. For the innocent come forth as lights shining out of darkness, gifts born from the womb. They are precious; to be cherished is every child in their youth. For the innocent are of more value than gold and silver, prized above precious stones.\nTherefore, woe to this world and all who dwell in it! WOE TO ALL WHO AFFLICT MY LITTLE ONES! SAYS THE LORD. For I shall strike the earth in My wrath and punish the wicked! I shall strike the earth, and bring swift discipline upon all who lead My people from The Truth! In My great anger, I shall strike them down and bring everlasting punishment upon the evil of heart, for death is reserved for the wicked!—A valley of dead and dry bones, darkness and blackness, a void of lifeless nothingness!\nBehold, I shall pour out in My anger and destroy in My fury! With eternal fire, I shall take vengeance upon all My enemies, until they are utterly consumed! For thus is the second death prepared for the wicked; thus is the second death, in which the evil of heart shall be consumed: Destruction and annihilation, blotted out!—"
           },
           {
             "t": "italic",
@@ -2084,7 +2081,7 @@ var LETTERS_V3 = [
           },
           {
             "t": "text",
-            "v": "\nTherefore, give heed to My words and understand. For as I had spoken to My friends in times past, so now do I also speak to you. For the time has come and is coming and is already here, when all signs and wonders shall be made manifest, when all prophecy shall be fulfilled. Rejoice, for your redemption draws near! And though the time of great sorrows has come in, hold fast, for these days shall be shortened..."
+            "v": "\nTherefore, give heed to My words and understand. For as I had spoken to My friends in times past, so now do I also speak to you. For the time has come and is coming and is already here, when all signs and wonders shall be made manifest, when all prophecy shall be fulfilled. Rejoice, for your redemption draws near! And though the time of great sorrows has come in, hold fast, for these days shall be shortened—"
           },
           {
             "t": "italic",
@@ -2433,7 +2430,7 @@ var LETTERS_V3 = [
           },
           {
             "t": "text",
-            "v": "This world is stricken, a corrupt tree which bears only bitter fruit! You have done this, O peoples of the earth! You have done this, O men of power and wealth, all you people of excess! YOU HAVE DONE THIS! For the sake of greed, to fulfill your insatiable appetites and ever-increasing lusts, YOU HAVE DESTROYED THE GARDEN!\nTherefore cut down the tree and burn the branches! Break apart the stump and pull up the roots!..."
+            "v": "This world is stricken, a corrupt tree which bears only bitter fruit! You have done this, O peoples of the earth! You have done this, O men of power and wealth, all you people of excess! YOU HAVE DONE THIS! For the sake of greed, to fulfill your insatiable appetites and ever-increasing lusts, YOU HAVE DESTROYED THE GARDEN!\nTherefore cut down the tree and burn the branches! Break apart the stump and pull up the roots!—"
           },
           {
             "t": "bold-italic",
@@ -2543,7 +2540,7 @@ var LETTERS_V3 = [
         "segments": [
           {
             "t": "text",
-            "v": "Yet you, O most wicked generation, shall be cut off! I shall cast you out, and you shall remain outside the gates! For I do not know you! Says The Lord... There shall be wailing and gnashing of teeth."
+            "v": "Yet you, O most wicked generation, shall be cut off! I shall cast you out, and you shall remain outside the gates! For I do not know you! Says The Lord—There shall be wailing and gnashing of teeth."
           }
         ]
       },
@@ -2556,7 +2553,7 @@ var LETTERS_V3 = [
           },
           {
             "t": "text",
-            "v": "As a lion springs forth suddenly from its hiding place and lays hold of the prey, so shall I break the neck of this generation and drag it away, until every last remnant of your wickedness is devoured! Behold, you shall be broken without hand, and the wickedness which dwells in the midst of you shall be torn in pieces!... And who among the nations shall deliver you from the mouth of The Lion?!\nFor I am risen up in My anger, I am come forth in My fury! Therefore let every way crack and every foundation crumble; let the earth give way! Let the high places fall with a great crash, and let every false image perish before the great and awesome power of The Lord!\nSee, your wealth has come to nothing, O peoples of the earth. For as it is written:"
+            "v": "As a lion springs forth suddenly from its hiding place and lays hold of the prey, so shall I break the neck of this generation and drag it away, until every last remnant of your wickedness is devoured! Behold, you shall be broken without hand, and the wickedness which dwells in the midst of you shall be torn in pieces!—And who among the nations shall deliver you from the mouth of The Lion?!\nFor I am risen up in My anger, I am come forth in My fury! Therefore let every way crack and every foundation crumble; let the earth give way! Let the high places fall with a great crash, and let every false image perish before the great and awesome power of The Lord!\nSee, your wealth has come to nothing, O peoples of the earth. For as it is written:"
           },
           {
             "t": "italic",
@@ -2568,7 +2565,7 @@ var LETTERS_V3 = [
           },
           {
             "t": "text",
-            "v": "Thus all the treasure, which you have heaped up against the Day, shall bury you.\nTherefore kneel, kneel before The Lord of Hosts, humble yourselves before The King! Kiss The Son! For in YahuShua alone is your salvation, in Messiah alone is there deliverance in the Day of Wrath, your only escape. For He is The Lamb; behold, He is also The Lion!... Yet you will forsake Him in the name of another."
+            "v": "Thus all the treasure, which you have heaped up against the Day, shall bury you.\nTherefore kneel, kneel before The Lord of Hosts, humble yourselves before The King! Kiss The Son! For in YahuShua alone is your salvation, in Messiah alone is there deliverance in the Day of Wrath, your only escape. For He is The Lamb; behold, He is also The Lion!—Yet you will forsake Him in the name of another."
           }
         ]
       },
@@ -3185,7 +3182,7 @@ var LETTERS_V3 = [
         "segments": [
           {
             "t": "text",
-            "v": "Beloved, how long shall I wait for you? How long will you put Me last, as one who is made to wait in an outer room? How long shall you forget My Sabbaths and forsake My Holy Days? How long shall you pollute My name and forsake The Commandments of God, in the name of Grace?!\nBeloved, follow Me as I am, and not as you would have Me be! Walk in MY ways, and forsake all these commandments of men! For I dwell not in any church made by human hands..."
+            "v": "Beloved, how long shall I wait for you? How long will you put Me last, as one who is made to wait in an outer room? How long shall you forget My Sabbaths and forsake My Holy Days? How long shall you pollute My name and forsake The Commandments of God, in the name of Grace?!\nBeloved, follow Me as I am, and not as you would have Me be! Walk in MY ways, and forsake all these commandments of men! For I dwell not in any church made by human hands—"
           },
           {
             "t": "italic",
@@ -3350,7 +3347,7 @@ var LETTERS_V3 = [
           },
           {
             "t": "text",
-            "v": "\nHypocrites, shall you speak for The Most High and declare My Word before the people, though I have not sent you?! Modern pharisees, stop speaking, for you do always bear false witness! You proclaim another Messiah, of which your forefathers formed in their own image! DESECRATION!\nO arrogant church of men, you know nothing yet as you ought to know, nor have you any wisdom at all! For you remain trapped, grievously entangled, caught in your own snare! Put away your pride therefore, that you may see! Cast off all this bitter arrogance, that you may hear! For it is the humble, penitent man who shall know God. And to know The Son is to know The Father, for The Father and The Son are One..."
+            "v": "\nHypocrites, shall you speak for The Most High and declare My Word before the people, though I have not sent you?! Modern pharisees, stop speaking, for you do always bear false witness! You proclaim another Messiah, of which your forefathers formed in their own image! DESECRATION!\nO arrogant church of men, you know nothing yet as you ought to know, nor have you any wisdom at all! For you remain trapped, grievously entangled, caught in your own snare! Put away your pride therefore, that you may see! Cast off all this bitter arrogance, that you may hear! For it is the humble, penitent man who shall know God. And to know The Son is to know The Father, for The Father and The Son are One—"
           },
           {
             "t": "italic",
@@ -4478,7 +4475,7 @@ var LETTERS_V3 = [
           },
           {
             "t": "text",
-            "v": "There are many who count themselves worthy, as vessels of honor. Yet they are corrupt, having been filled with all manner of falsehood, bitter doctrine and perverse tradition; men in authority who know not The Truth nor do I reside within them, modern pharisees who in My name feed the masses spoiled food, scraps from which even the dogs turn away, doctrines and traditions I hate, works which shall be burned up in the Day.\nTherefore I have gathered to Myself a special offering, of the number, empty vessels void of all doctrine taught within the churches of men. And though these have sinned in the body, as all men, they are fully immersed in the Spirit of Truth, enveloped in The Son’s sacrifice, cleansed in the blood of The Lamb..."
+            "v": "There are many who count themselves worthy, as vessels of honor. Yet they are corrupt, having been filled with all manner of falsehood, bitter doctrine and perverse tradition; men in authority who know not The Truth nor do I reside within them, modern pharisees who in My name feed the masses spoiled food, scraps from which even the dogs turn away, doctrines and traditions I hate, works which shall be burned up in the Day.\nTherefore I have gathered to Myself a special offering, of the number, empty vessels void of all doctrine taught within the churches of men. And though these have sinned in the body, as all men, they are fully immersed in the Spirit of Truth, enveloped in The Son’s sacrifice, cleansed in the blood of The Lamb—"
           },
           {
             "t": "italic",
@@ -4920,7 +4917,7 @@ var LETTERS_V3 = [
           },
           {
             "t": "text",
-            "v": "..."
+            "v": "—"
           },
           {
             "t": "italic",

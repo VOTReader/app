@@ -26,7 +26,7 @@
    the first-reading tip waits for it): it always starts at its first stop.
    ═══════════════════════════════════════════════════════════════════════ */
 
-import { TOUR_STEPS, TOUR_TASKS, HIGHLIGHT_GESTURE_WORDS, FIRST_LETTER } from './tour-steps.js';
+import { TOUR_STEPS, TOUR_TASKS, HIGHLIGHT_GESTURE_WORDS } from './tour-steps.js';
 import { TourDoneFlagStore } from '../stores/app-flag-stores.js';
 import { modalRegistry } from '../hooks/use-modal-registry.js';
 
@@ -75,8 +75,6 @@ export const TourController = {
 
   /** The gesture's words, for the first-run hint pill: the string tour-steps.js owns. */
   highlightWords() { return HIGHLIGHT_GESTURE_WORDS; },
-  /** Volume One, Letter 1 ({ volKey, id, screen }), for first run's Begin Reading (n114). */
-  firstLetter() { return FIRST_LETTER; },
 
   /** The app hands over what the tour does to it (hooks/use-tour.js). @param {Record<string, any>} n */
   attachNav(n) { nav = n || {}; },

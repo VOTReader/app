@@ -76,9 +76,10 @@ import { chapterName } from '../../utils/chapter-name.js';
  * @typedef {{ kind: 'book', book: number }
  *   | { kind: 'chapter', book: number, chapter: number }
  *   | { kind: 'stop', id: number }
+ *   | { kind: 'shelf', book?: number, segment?: number }
  *   | { kind: 'thread', index: number }} OverlayHit
  *   book: an index into g.books; chapter: its number (1-based); stop: a numbered stop of the
- *   reader's path (use-journey.js)
+ *   reader's path (use-journey.js); shelf: a name on one of My Web's shelves, a book or a collection
  */
 /** @typedef {{ x0:number, y0:number, x1:number, y1:number, hit: OverlayHit, core?: Box }} OverlayBox
  *   device px: the tap target, at least TAP_MIN CSS px each way; `core` is what is drawn there */
@@ -541,6 +542,12 @@ function chromeBoxes(ctx, v) {
   return val;
 }
 
+/** The key took another size under the same class and the same view: the next frame reads its place anew. @param {Element | null} el  in the root */
+export function chromeMoved(el) {
+  const root = el && el.closest('.sw-root');
+  if (root) CHROME.delete(root);
+}
+
 /* ── the frame's layout ────────────────────────────────────────────────── */
 
 function layoutOf(ctx, fs) {
@@ -663,14 +670,18 @@ export function paintCanonOverlay(ctx, fs) {
  * the web, not a control (Corbin, 2026-09-11).
  * @param {CanvasRenderingContext2D|null} ctx
  * @param {{personal:any, rail:any, g:any, cam:any, view:any, v:{W:number, H:number, DPR:number, fullW?:number, fullH?:number}, chrome:any}} fs
+ * @returns {OverlayBox[]} the shelves' names as drawn, for hitOverlay
  */
 export function paintMyWebOverlay(ctx, fs) {
-  if (!ctx) return;
+  /** @type {OverlayBox[]} */
+  const hits = [];
+  if (!ctx) return hits;
   const { personal: p, v } = fs;
   ctx.clearRect(0, 0, v.fullW || v.W, v.fullH || v.H);
   ensureWebFont();
-  drawPersonalWeb(ctx, p && p.graph, p && p.underlay, fs.rail);
-  drawRulerOnly(ctx, fs.g, fs.cam, fs.view, v);
+  drawPersonalWeb(ctx, p && p.graph, p && p.underlay, Object.assign(fs.rail, { hits }));
+  drawRulerOnly(ctx, fs.g, fs.cam, fs.view, v, hits);
+  return hits;
 }
 
 /* ── the ground: scrim, wash, baseline, the cited strip ────────────────── */
@@ -975,7 +986,7 @@ function drawBookLabels(ctx, g, cam, L, rows, size, hits, tag) {
     setFont(ctx, n.font, sp);
     ctx.fillStyle = css(n.major ? 'bookLabelMajor' : 'bookLabel');
     ctx.fillText(n.label, n.left, b.y1);
-    if (hits) hits.push(tapTarget(b, { x0: b.x0 - 3 * s, y0: b.y0 - 5 * s, x1: b.x1 + 3 * s, y1: b.y1 + 5 * s }, { kind: 'book', book: n.bi }, L));
+    if (hits) hits.push(tapTarget(b, { x0: b.x0 - 3 * s, y0: b.y0 - 5 * s, x1: b.x1 + 3 * s, y1: b.y1 + 5 * s }, { kind: tag === 'rail' ? 'shelf' : 'book', book: n.bi }, L));
   });
   setFont(ctx, fontN, 0);
 }
@@ -1170,7 +1181,7 @@ function deepNames(ctx, g, cam, L, v0, v1, grid) {
   const wArrow = measure.width(ctx, font, '‹');
   const bookOf = (x) => g.chapters[g.chapterOfVerse[Math.max(0, Math.min(g.total - 1, x))]][0];
   const left = bookOf(Math.floor(xToVerse(cam, W, gutter)));
-  const last = bookOf(v1);
+  const last = bookOf(v1 - 1);   // v1 is the first verse past the edge
   const list = [];
   const zones = L.zones;
   const isZone = (b) => zones.includes(b);
@@ -1210,7 +1221,7 @@ function deepNames(ctx, g, cam, L, v0, v1, grid) {
         }
         if (!box) continue;
         grid.add(box);
-        list.push({ bi, text, w, box, arrow: 'left' });
+        list.push({ bi, text, w, box, arrow: startX < 0 ? 'left' : null });   // the Bible begins at the edge: nothing before
         stuck = true;
         break;
       }
@@ -1902,7 +1913,8 @@ function drawChosen(ctx, g, cam, L, fs, grid, labelled, ch) {
     if (pt) {
       const text = shortRef(g, a) + ' · ' + shortRef(g, b);
       const w = measure.width(ctx, font, text);
-      const box = { x0: pt.x - w / 2, x1: pt.x + w / 2, y0: pt.y - fpx * 0.55, y1: pt.y + fpx * 0.55 };
+      const x = Math.max(8 * s, Math.min(pt.x - w / 2, L.W - 8 * s - w));
+      const box = { x0: x, x1: x + w, y0: pt.y - fpx * 0.55, y1: pt.y + fpx * 0.55 };
       if (outOfZones(box)) { grid.add(box); haloText(ctx, text, box.x0, pt.y, gold, L); any = true; }
     }
   }
@@ -2306,11 +2318,11 @@ export function publishRails(ro, p, g, cam, camV, v, root) {
  * @param {any} ctx @param {any} g @param {any} cam @param {any} view
  * @param {{W:number, H:number, DPR:number}} v
  */
-function drawRulerOnly(ctx, g, cam, view, v) {
+function drawRulerOnly(ctx, g, cam, view, v, hits) {
   if (!g || !g.chapters || !g.chapters.length) return;
   const s = v.DPR || 1;
-  const L = { s, W: v.W, zones: chromeBoxes(ctx, v).zones.slice() };
+  const L = { s, W: v.W, H: v.H, base: view.base, zones: chromeBoxes(ctx, v).zones.slice() };
   const capH = fontPx(12, s) * CAP;
   const rows = [{ top: view.base + 36 * s, h: capH }];
-  drawBookLabels(ctx, g, cam, L, rows, 12, null, 'rail');
+  drawBookLabels(ctx, g, cam, L, rows, 12, hits, 'rail');
 }

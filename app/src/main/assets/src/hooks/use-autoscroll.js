@@ -95,7 +95,9 @@
 
 import { AudioPlayer } from '../utils/audio-player.js';
 import { watchShareSheet } from '../utils/copy-share.js';
+import { listensFrom } from '../utils/listen-from.js';
 import { turnPage } from '../utils/page-turn.js';
+import { hearAll } from '../utils/reader-hand.js';
 import { pageCovered, pageLifted } from './use-note-place.js';
 
 // A stall or background tab must lose motion, not bank it.
@@ -167,30 +169,28 @@ export function clampEndDwell(v) {
  *
  * Probes `[data-hl-key]` — the annotation engine's marker, carried by body
  * text on all four reading screens (verses, letter paragraphs, poetry
- * lines, WTLB entries) — so this is screen-agnostic. getComputedStyle can
- * return the keyword "normal", hence the font-size fallback.
+ * lines, WTLB entries) — so this is screen-agnostic. The longest of the first
+ * twenty, not the first: a letter's header, or the question over an answer,
+ * stands there in small lines of its own.
  */
 export function measureLineHeight(el) {
-  if (!el || typeof el.querySelector !== 'function') return null;
-  return lineHeightOf(el.querySelector('[data-hl-key]'));
+  if (!el || typeof el.querySelectorAll !== 'function') return null;
+  /** @type {Element | null} */ let text = null;
+  for (const node of [...el.querySelectorAll('[data-hl-key]')].slice(0, 20)) {
+    if (!text || node.textContent.length > text.textContent.length) text = node;
+  }
+  return lineHeightOf(text);
 }
 
-/**
- * One node's rendered line height in px, or null.
- *
- * getComputedStyle can return the keyword "normal", hence the font-size
- * fallback. Split out from measureLineHeight because the pill's words/line
- * measurement needs it PER element (poetry, verse text and letter prose all
- * set different line heights) and a second copy of the "normal" fallback is
- * exactly the sort of thing that drifts out of sync.
- */
-export function lineHeightOf(node) {
+/** One node's rendered line height in px, or null. "normal" is no number: a poem's block has none of its own, its lines have. */
+function lineHeightOf(node) {
   if (!node || typeof getComputedStyle !== 'function') return null;
   let cs;
   try { cs = getComputedStyle(node); } catch (_e) { return null; }
   if (!cs) return null;
   const lh = parseFloat(cs.lineHeight);
   if (Number.isFinite(lh) && lh > 0) return lh;
+  if (node.firstElementChild) return lineHeightOf(node.firstElementChild);
   const fs = parseFloat(cs.fontSize);
   if (Number.isFinite(fs) && fs > 0) return fs * 1.5;
   return null;
@@ -823,8 +823,12 @@ export function useAutoScroll(scrollRef, viewRef, opts) {
       hasSelection: () => {
         try { return !!String(window.getSelection() || ''); } catch (_e) { return false; }
       },
-      // What is being read aloud, or null. The first of what is queued: it stays while one recording follows another.
-      voice: () => { const { status, queue } = AudioPlayer.getState(); return status === 'playing' || status === 'loading' ? queue[0] : null; },
+      // What is being read aloud, or null: the first of what is queued, which stays while one recording follows another, and
+      // the place he last sent it to. A song moves no page.
+      voice: () => {
+        const { status, queue, sourceMode } = AudioPlayer.getState();
+        return (status === 'playing' || status === 'loading') && sourceMode !== 'songs' ? listensFrom + queue[0].url : null;
+      },
       lifted: pageLifted,
       reducedMotion: () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches,
       setKeepScreenOn: (on) => {
@@ -844,16 +848,16 @@ export function useAutoScroll(scrollRef, viewRef, opts) {
     });
     ctrlRef.current = ctrl;
 
-    // The wheel, a key that scrolls, and a press on the column itself (its scrollbar, its margin) only move the page.
-    const opens = (/** @type {any} */ e) => e.target !== scrollRef.current && (e.key ? /^(Enter| )$/.test(e.key) : e.type !== 'wheel');
+    // Only a tap or a click opens something, or Enter and Space. The rest moves the page or chooses words, and so does a
+    // press on the column itself (its scrollbar, its margin).
+    const opens = (/** @type {any} */ e) => e.target !== scrollRef.current && (e.key ? /^(Enter| )$/.test(e.key) : e.type === 'click');
     const onDown = (/** @type {any} */ e) => ctrl.pointerDown(e.type === 'mousedown' ? 'mouse' : 'finger', opens(e));
     const onUp = (/** @type {any} */ e) => { if (touchLiftEnds(e)) ctrl.pointerUp(); }; // W45: not while a finger is still down
     const onVis = () => { if (document.visibilityState === 'hidden') ctrl.hidden(); };
     // Capture phase, passive: the yield must not be starvable by the pager's
     // or the tap-suppressor's own handlers, and it never needs to cancel.
-    const off = new AbortController();
-    const hear = (/** @type {EventTarget} */ on, /** @type {string} */ types, /** @type {(e: any) => void} */ fn) => types.split(' ')
-      .forEach((type) => on.addEventListener(type, fn, { capture: true, passive: true, signal: off.signal }));
+    /** @type {(() => void)[]} */ const offs = [];
+    const hear = (/** @type {EventTarget} */ on, /** @type {string} */ types, /** @type {(e: any) => void} */ fn) => { offs.push(hearAll(on, types.split(' '), fn)); };
     hear(el, 'touchstart mousedown', onDown);
     hear(document, 'touchend touchcancel mouseup dragend', onUp);   // chosen words dragged with the mouse end in no mouseup
     hear(el, 'contextmenu', () => ctrl.pointerUp('mouse'));         // on a Mac the browser's own menu takes the mouse's lift
@@ -876,7 +880,7 @@ export function useAutoScroll(scrollRef, viewRef, opts) {
     }) : () => {};
 
     return () => {
-      unwatch(); unshare(); off.abort();
+      unwatch(); unshare(); offs.forEach((off) => off());
       ctrl.destroy();
       ctrlRef.current = null;
     };

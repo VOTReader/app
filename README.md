@@ -30,7 +30,7 @@ git -C D:/VOTReader-studio fetch origin
 git -C D:/VOTReader-studio worktree add .claude/worktrees/<name> -b <branch> origin/main
 cd D:/VOTReader-studio/.claude/worktrees/<name>
 
-git config core.hooksPath || git config core.hooksPath .githooks   # the pre-commit gate: shows it, or turns it on
+git config core.hooksPath || git config core.hooksPath .githooks   # the hooks: shows the setting, or turns them on
 npm ci                        # Node 22+ (.nvmrc pins 24); Python 3 must be on PATH too
 npm run build                 # every bundle, the CSS, the CSP hashes, the service-worker version
 python tools/preview-server.py 8090 app/src/main/assets    # then open http://127.0.0.1:8090/
@@ -40,7 +40,7 @@ npm run test                  # vitest: the *.test.js(x) files under src/, the a
 - On Windows, run npm from Git Bash. PowerShell's execution policy blocks `npm.ps1`.
 - Preview only with `tools/preview-server.py`. Plain `python -m http.server` caches `dist/bundle-*.js` and serves
   stale bundles after a rebuild. The preview server sends `Cache-Control: no-store` and listens on 127.0.0.1 only.
-- The pre-commit hook lives in `.githooks/`, and nothing gates your commits until `core.hooksPath` points at it.
+- The hooks live in `.githooks/`, and nothing checks your commits until `core.hooksPath` points at them.
   The first line of the block above prints the setting, or sets it on a fresh clone. On this machine it is already
   set, for every worktree (CONTRIBUTING.md §1).
 - To check a boot by hand, paste `tools/smoke.js` into the page console and call `votSmoke()`. `npm run smoke:ci`
@@ -60,7 +60,7 @@ app/src/main/assets/          the app itself (web)
   src/ui/                     screens/, components/, sheets/, screen-routes.jsx, the _entry-*.js bundle entries
 app/src/main/java/com/votreader/sacredui/   the Android shell (MainActivity.kt; AppInterface.kt is the JS bridge)
 tools/                        build scripts, gates, smoke and e2e harnesses, alignment and audio-sync pipelines
-.githooks/pre-commit          the local gate
+.githooks/                    what a commit and a push to main are checked for, in seconds
 .github/workflows/            ci.yml (every push), deploy-web.yml (to GitHub Pages at 06:00 and 21:00 Denver, the newest CI-green main)
 docs/                         subsystem docs; docs/archive/ holds finished plans
 ```

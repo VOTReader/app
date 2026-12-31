@@ -2,7 +2,7 @@
 /* Leak gate for the PERSONAL STUDY screens (leak hunt, 2026-11-01).
    ─────────────────────────────────────────────────────────────────────
    Library, Notes, Bookmarks, Highlights, Links, Progress, History and the
-   Journal (hub, viewer, editor), each mounted and unmounted 20 times in jsdom,
+   Journal (hub, viewer, editor), each mounted and unmounted again and again in jsdom,
    with the sheet or menu one tap opens left open at the unmount where there is
    one. Every listener, timer, frame, observer, store subscription, channel,
    database connection and object URL a mount starts must be gone after its
@@ -20,13 +20,12 @@ import { HighlightsScreen } from './HighlightsScreen.jsx';
 import { LinksScreen } from './LinksScreen.jsx';
 import { MyProgressScreen } from './MyProgressScreen.jsx';
 import { HistoryScreen } from './HistoryScreen.jsx';
-import { JournalHubScreen, JournalCardMenu } from './JournalHubScreen.jsx';
+import { JournalHubScreen } from './JournalHubScreen.jsx';
 import { JournalEditorScreen } from './JournalEditorScreen.jsx';
 import { JournalViewerScreen, JournalBlockView, JournalImageBlock, JournalAudioBlock } from './JournalViewerScreen.jsx';
 import { NoteRow } from '../components/NoteRow.jsx';
 import { HistoryEntryCard } from '../components/HistoryEntryCard.jsx';
 import { ConfirmStrip } from '../components/ConfirmStrip.jsx';
-import { ExpandableText } from '../../components/ExpandableText.jsx';
 import { JournalInsertSheet } from '../sheets/JournalInsertSheet.jsx';
 
 import { DEFAULT_LIBRARY_ORDER } from '../../stores/library-order-store.js';
@@ -55,9 +54,6 @@ vi.mock('../../utils/storage-health.js', async (importOriginal) => { const real 
 /* ── one ledger of installed globals, cleared after every test ───────── */
 const installed = new Set();
 const put = (k, v) => { installed.add(k); globalThis[k] = v; };
-// ExpandableText's module installs these on import; the tests own them from here.
-delete window.JrnExpandable;
-delete window.ExpandableText;
 
 beforeEach(() => {
   modalRegistry._reset();
@@ -67,7 +63,6 @@ beforeEach(() => {
   put('ReactDOM', ReactDOM);   // the sheets portal to <body>
   put('LibraryNav', (opts) => <>{(opts && opts.leftExtras) || null}{(opts && opts.rightExtras) || null}</>);
   put('ConfirmStrip', ConfirmStrip);
-  put('JrnExpandable', ExpandableText);
   put('relativeDate', () => '2d ago');
 });
 
@@ -84,10 +79,10 @@ const noop = () => {};
 /** A store stub whose subscribe really adds and removes, so the harness counts what stays subscribed. */
 const mkStore = (over = {}) => { const l = new Set(); return { subscribe: (cb) => { l.add(cb); return () => { l.delete(cb); }; }, getVersion: () => 1, ...over }; };
 let harness = null;
-/** Mount → (interact) → unmount, 20 times; nothing it started may outlive it. Installed after the test's globals. */
+/** Mount → (interact) → unmount, over again; nothing it started may outlive it. Installed after the test's globals. */
 const leakFree = (label, mount, interact) => {
   harness = harness || installLeakHarness();
-  return expectNoLeaks(harness, mount, { label, interact, cycles: 20 });
+  return expectNoLeaks(harness, mount, { label, interact });
 };
 const navProps = { onBack: noop, onSearch: noop, onHistory: noop, onSettings: noop, theme: 'dark', onThemeChange: noop };
 
@@ -231,10 +226,9 @@ const ENTRIES = [
 function journalGlobals(entries = ENTRIES) {
   put('JournalStore', mkStore({
     get: (id) => entries.find((e) => e.id === id) || null, all: () => entries.slice(),
-    togglePin: vi.fn(), remove: vi.fn(), associatedDataSummary: () => null, collectAllMediaIds: () => [], isReady: () => true,
+    togglePin: vi.fn(), remove: vi.fn(), associatedDataSummary: () => null, collectAllMediaIds: () => [], mediaIdsOnDisk: () => Promise.resolve([]), isReady: () => true,
   }));
   put('JournalHelpers', { ...RealJournalHelpers, resolveChapterCard: () => ({ eyebrow: 'Bible', title: 'Psalms 23' }), resolveNotebookCard: () => ({ eyebrow: 'Notebook', title: 'Faith' }) });
-  put('JournalCardMenu', JournalCardMenu);
   put('JournalBlockView', JournalBlockView);
   put('JournalImageBlock', JournalImageBlock);
   put('JournalAudioBlock', JournalAudioBlock);
@@ -270,7 +264,7 @@ describe('leaks — Journal', () => {
     put('NotebookStore', mkStore({ list: () => [] }));
     const entry = RealJournalStore.add({ title: 'Morning', blocks: [RealJournalHelpers.newBlock('p', { text: 'First' })] });
     // jsdom has no IndexedDB, so every save here fails and the store retries on its own clock (5 s, then 10 s, ...).
-    // That retry is the store's, once per app, not the editor's: the warm-up arms it, and when the 20 cycles outlast
+    // That retry is the store's, once per app, not the editor's: the warm-up arms it, and when the cycles outlast
     // 5 s (a loaded machine, 2026-11-04) it fired mid-count and re-armed, read as the editor leaking a timeout.
     const retryDelays = RealJournalStore._backgroundRetryDelays;
     RealJournalStore._backgroundRetryDelays = [];

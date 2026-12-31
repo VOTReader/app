@@ -161,8 +161,10 @@
 
       /* ═══ WS6 notices (mock sy-notices) ═══ The storage and offline-library strips sit just UNDER the nav (cz3) and take
          layout room (useTopStrip: body.offline-strip-open + --offline-strip-h); each holds one W1 Notice. z-index 101 > nav 100. */
-      .sh-banner { position: fixed; top: var(--dock-nav-bottom); left: 0; right: 0; z-index: 101; padding: var(--sp-2) var(--sp-3); background: var(--bg); }
-      .sh-banner .ui-notice { margin: 0; box-shadow: var(--shadow-float); }
+      .sh-banner { position: fixed; top: var(--dock-nav-bottom); left: 0; right: 0; z-index: 101; padding: var(--sp-2) var(--sp-3); background: var(--bg); display: flex; max-height: 60vh; }
+      /* Large text: the words scroll inside the notice and its buttons stay in sight (Restore stood under the tab bar, out of reach). */
+      .sh-banner .ui-notice { flex: 1; min-width: 0; margin: 0; overflow-y: auto; box-shadow: var(--shadow-float); }
+      .sh-banner .ui-notice-actions { position: sticky; bottom: -12px; margin: 0 -2px -12px; padding: 10px 2px 12px; background: var(--sheet); }
       /* B5/b5l: the offline-library notice sits under the nav and takes layout room (useTopStrip). It holds one height
          across its states (missing + Retry, downloading, complete), so the page under it does not jump when Retry is
          tapped: the notice's own padding (12px x2) around a small kit button, plus the strip's padding. Its Retry and x
@@ -481,8 +483,8 @@
            .hl-note.is-active.hl-{color}, .hl-note-icon.hl-{color} svg,
            .ann-chip-color-btn[data-color], .sel-color-btn[data-color],
            and .sel-color-underline[data-color]. The same hex values
-           are also constructed at runtime by annotation-engine.js
-           (palette source). teal == cyan back-compat alias. */
+           are also written out for drawing by hand in NoteRow.jsx
+           (_HL_COLOR_HEX). teal == cyan back-compat alias. */
         --hl-yellow:   #ffd700;
         --hl-green:    #76ff03;
         --hl-pink:     #ff4081;
@@ -624,7 +626,7 @@
          rows are set on body (the classes live there), so every rule below resolves them per state.
          The find pill stacks on the transport; the hint and the tour prompt sit in the message lane. */
       :root {
-        --dock-sys: max(env(safe-area-inset-bottom, 0px), var(--inset-bottom, 0px));
+        --dock-sys: calc(max(env(safe-area-inset-bottom, 0px), var(--inset-bottom, 0px)) + var(--google-bar, 0px));   /* and Google's search bar over chosen words with no sheet (google-bar.js) */
         --dock-floor: max(1.4rem, calc(var(--dock-sys) + 0.4rem));
         --dock-player: 0px; --dock-transport: 0px; --dock-context: 0px; --dock-find: 0px;
         --dock-tabbar: 0px;
@@ -691,6 +693,8 @@
         body:has(.find-pill) .ascroll-dwell-row { display: none; }
         body.autoscroll-on:has(.ascroll-pill.is-expanded):has(.find-pill) { --dock-transport: 60px; }
       }
+      /* A plan's foot (Start, "Use these") is a bar the lane does not know the height of: a toast goes under the top bar, not over its button. */
+      body:has(:where(.pl-foot)) { --dock-toast-bottom: auto; --dock-toast-top: var(--dock-under-nav); }
       /* lw-check-12: while a bottom sheet is open a toast (Storage is full) takes the top lane over the dimmed page,
          never the sheet's Discard / Save row. Full-screen layers keep the bottom lane; the selection-bar
          lane below still wins (:where keeps this rule at body weight). */
@@ -934,8 +938,13 @@
         border: 0;
       }
       /* W10-lite — honor the OS "reduce motion" setting (vestibular a11y).
-         Near-zero (not 0) keeps animationend/transitionend firing, so JS that
-         awaits a transition (sheet close, toast fade) never hangs.
+         An animation is near-zero (not 0), so animationend still fires. A
+         transition is none: 0.01 ms on `*` made one of every change of every
+         element, and what was measured right after a change was still the page
+         before it. Larger text lost the reader's line (utils/keep-line.js), a
+         page left at its end came back 80 px higher at every reload, and
+         ui/sheets/hold-aim.js never aimed (2026-12-27). Nothing waits for a
+         transition's end (src/styles/app-css.reduced-motion.test.js).
 
          SCOPE (a11y-ux-4, corrected 2026-09-04): `scroll-behavior: auto
          !important` reaches CSS-DRIVEN scrolling ONLY — the
@@ -958,7 +967,7 @@
         *, *::before, *::after {
           animation-duration: 0.01ms !important;
           animation-iteration-count: 1 !important;
-          transition-duration: 0.01ms !important;
+          transition: none !important;
           scroll-behavior: auto !important;
         }
       }
@@ -1173,6 +1182,8 @@
       /* Nav-bar bubbles: only visible when arrowLayout === 'nav' */
       .nav-arrows { display: none; }
       body.arrows-nav .nav-arrows { display: flex; }
+      /* a narrower bar has no room for them (More, and the whole menu with it, went off the screen): there they stand on the page */
+      @media (max-width: 359px) { body.arrows-nav .nav-arrows { display: none; } body.arrows-nav .chapter-nav-sticky { display: flex; } }
       /* vot-ui 1b: the kit's floating control. Solid surface-1 (opaque, so the glyph reads over any verse
          without a blur), the float shadow, the kit icons; pressed = one surface step, for --press. 44 px in px:
          2.75rem grew with the reader's text size (88 px at 2.0). */
@@ -1317,6 +1328,8 @@
       .audio-bar-act { padding: 0 6px; font-size: var(--fs-15); }
       /* Finished (brief 3g, picture 02): nothing plays, so the summary opens nothing; Replay is an outlined pill. */
       .audio-bar.is-finished .audio-bar-summary { cursor: default; }
+      .audio-bar.is-finished .audio-bar-line2 { max-height: none; }
+      .audio-bar.is-finished .audio-bar-seg { white-space: normal; text-wrap: balance; }   /* 360 px: "All 4 recordings pl…" */
       .audio-bar.is-finished .audio-bar-summary:hover .audio-bar-title { color: var(--cream); }
       .audio-bar-fin-name { font-style: italic; color: var(--cream); }
       .audio-bar-replay { height: 40px; margin: 4px 0; padding: 0 16px; border: 1px solid var(--gold); }
@@ -1531,14 +1544,18 @@
       .vot-large-text .sp:has(> .sp-chips) .sp-small small { display: none; }
       @media (max-width: 390px) { .sp:not(.is-reading) .sp-top { padding-left: 0; } .sp-kind { letter-spacing: 0.09em; } }
       /* the covers give their room to the words, and come back */
-      .sp-hero { flex: none; display: grid; grid-template-rows: 1fr; transition: grid-template-rows 0.3s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.2s, visibility 0s; }
-      .sp-hero-in { min-height: 0; overflow: hidden; }
+      .sp-hero { flex: 0 1 auto; min-height: 0; display: grid; grid-template-rows: 1fr; transition: grid-template-rows 0.3s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.2s, visibility 0s; }
+      .sp-hero-in { min-height: 0; overflow: hidden auto; scrollbar-width: none; }   /* a long name on a short phone: this part scrolls, the head and the controls stay */
       .is-reading .sp-hero { grid-template-rows: 0fr; opacity: 0; visibility: hidden; transition-delay: 0s, 0s, 0.3s; }
       .sp-title { margin: 0; padding: 2px var(--side) 0; font-size: min(var(--fs-26), 34px); font-weight: 500; line-height: 1.18; text-align: center; text-wrap: balance; overflow-wrap: break-word; touch-action: none; user-select: none; -webkit-user-select: none; }
       .sp-from { display: flex; align-items: center; justify-content: center; gap: 5px; width: fit-content; max-width: 100%; min-height: 44px; margin: 0 auto; padding: 4px var(--side); border: 0; background: none; color: var(--text-2); font-size: min(var(--fs-15), 20px); line-height: 1.3; text-align: center; }
       button.sp-from { cursor: pointer; }
       .sp-from svg, .sp-name svg, .sp-count svg, .sp-who svg { flex: none; width: 14px; height: 14px; color: var(--accent); }
-      .sp-who svg { display: inline-block; margin-left: 5px; vertical-align: -1px; }
+      .sp-who svg, .sp-name svg { display: inline-block; margin-left: 5px; vertical-align: -1px; }
+      /* what one version says and what the others say, one over another: the page keeps still when the next is longer */
+      .sp-steady { display: inline-grid; align-items: end; justify-items: center; text-wrap: balance; }
+      .sp-steady > span { grid-area: 1 / 1; }
+      .sp-steady > [aria-hidden] { visibility: hidden; }
       .sp-title + .sp-covers { margin-top: 14px; }
       .sp-covers { position: relative; overflow: hidden; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
       .sp-card { position: absolute; top: 0; left: 0; overflow: hidden; border-radius: var(--r-card); will-change: transform; }
@@ -1555,15 +1572,17 @@
       .sp-card.is-off img, .sp-tile.is-off img, .sp-chip.is-off img { filter: grayscale(1) brightness(0.55); }
       .sp-tile.is-off .sp-tile-name, .sp-chip.is-off { color: var(--text-3); }
       .sp-cap { display: flex; flex-direction: column; align-items: center; padding: 4px var(--side) 0; text-align: center; }
-      .sp-name { display: inline-flex; align-items: center; gap: 5px; min-height: 36px; padding: 4px 12px 0; border: 0; background: none; color: var(--accent); font-size: min(var(--fs-20), 30px); font-weight: 500; line-height: 1.2; overflow-wrap: anywhere; }
+      .sp-name { display: inline-flex; align-items: center; gap: 5px; min-height: 36px; padding: 4px 4px 0; border: 0; background: none; color: var(--accent); font-size: min(var(--fs-18), 28px); font-weight: 500; line-height: 1.2; overflow-wrap: anywhere; }
       button.sp-name, .sp-count, button.sp-who { cursor: pointer; }
       .sp-what { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 12px; margin: 0; color: var(--text-2); font-size: min(var(--fs-15), 22px); font-variant-numeric: tabular-nums; line-height: 1.3; }
       .sp-count { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; margin: -6px -10px; padding: 0 10px; border: 0; background: none; color: var(--accent); font-size: inherit; }
+      .has-parts { flex-direction: column; }   /* the longest words of the two do not fit beside the count: none of its versions has them there */
+      .has-parts .sp-count { margin: -9px 0; }
       .sp-status { margin: 4px 0 0; padding: 0 var(--side); color: var(--text-2); font-size: min(var(--ts-meta), 20px); text-align: center; }
       .sp-people { display: flex; justify-content: safe center; gap: 8px; overflow-x: auto; padding: 10px 12px 2px; scrollbar-width: none; }
       .sp-people::-webkit-scrollbar, .sp-chips::-webkit-scrollbar { display: none; }
       .sp-tile { display: flex; flex-direction: column; align-items: center; min-width: 0; padding: 4px 0; border: 0; background: none; color: var(--text-1); text-align: center; cursor: pointer; }
-      .sp-people .sp-tile { flex: 0 0 auto; width: max-content; min-width: 66px; max-width: 84px; }
+      .sp-people .sp-tile { flex: 0 0 auto; width: max-content; min-width: 66px; max-width: 120px; text-wrap: balance; }
       .sp-tile-pic { width: 56px; }
       .sp-tile.is-on .sp-tile-pic > .song-cover { box-shadow: 0 0 0 2px var(--bg), 0 0 0 3.5px var(--accent); }
       .sp-tile-name { margin-top: 8px; color: var(--text-2); font-size: min(var(--fs-13), 19px); line-height: 1.24; overflow-wrap: anywhere; }
@@ -1579,13 +1598,16 @@
       }
       .sp-words::-webkit-scrollbar { display: none; }
       .sp-words:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; -webkit-mask-image: none; mask-image: none; }
-      .sp-text { max-width: 34em; margin: 0 auto; padding: 24px 8px 40px; color: var(--text-1); font-size: var(--fs-20); line-height: 1.42; text-align: center; }
+      .sp-text { max-width: 34em; margin: 0 auto; padding: 24px 8px 40px; color: var(--text-2); font-size: var(--fs-20); line-height: 1.42; text-align: center; }
       .sp-text p { margin: 0 0 17px; text-wrap: balance; overflow-wrap: break-word; }
       .sp-text p.is-prose { text-align: start; text-wrap: wrap; }
       .sp-text p.is-title { font-weight: 600; }
       .sp-line { display: block; margin-bottom: 6px; }
-      .sp-text.is-live [data-c] { cursor: pointer; }
-      .sp-text .is-now { color: var(--accent); }
+      /* Bright: this version sings the line, and a tap goes to it. Quiet: it does not, or nobody knows when. */
+      .sp-text .is-sung { color: var(--text-1); }
+      .sp-text .is-sung, .sp-text .is-now { cursor: pointer; }
+      .sp-text .is-now, .sp-text .is-sung:active { color: var(--accent); }
+      @media (hover: hover) { .sp-text .is-sung:hover { color: var(--accent); } }
       .sp-none { margin: 24px 0; color: var(--text-2); font-size: var(--ts-body); text-align: center; }
       .sp-beside { max-width: 34em; margin: 0 auto; padding-bottom: 20px; }
       .sp-beside .is-cover img { transform: scale(1.05); }
@@ -1598,6 +1620,8 @@
       .is-song .np-flat { color: var(--text-2); }
       .is-song .np-flat.is-on { background: none; color: var(--accent); }
       .is-song .np-times { margin-top: -10px; color: var(--text-2); }
+      .sp-next { flex: 1; min-width: 0; margin: -4px 8px -6px; padding: 4px 0 10px; border: 0; background: none; color: inherit; font: inherit; line-height: 1.3; text-align: center; text-wrap: balance; overflow-wrap: anywhere; cursor: pointer; }
+      .sp-next svg { display: inline-block; width: 13px; height: 13px; margin-left: 4px; vertical-align: -1px; color: var(--accent); }
       /* every version, by who made it */
       .select-sheet.sp-versions { max-height: min(88dvh, 60rem); }
       .sp-versions > .ui-sheet-head { margin-bottom: 3px; }
@@ -1609,6 +1633,8 @@
       .sp-who { flex: 1; display: flex; align-items: center; width: fit-content; min-height: 44px; margin: 8px 0 4px; padding: 0; border: 0; background: none; color: var(--text-1); font-family: inherit; font-size: var(--fs-17); font-weight: 500; line-height: 1.25; text-align: left; overflow-wrap: anywhere; }
       .sp-wall { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 10px 12px; }
       .sp-walls > :not(.is-full) .sp-wall { grid-template-columns: repeat(auto-fill, 84px); }
+      .sp-walls.is-named .sp-wall { grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); }
+      .sp-walls.is-named > :not(.is-full) .sp-wall { grid-template-columns: minmax(0, 108px); }
       .vot-large-text .sp-walls .sp-wall { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .sp-wall .sp-tile { align-items: stretch; text-align: left; }
       .sp-wall .sp-tile-pic { width: 100%; }
@@ -1622,11 +1648,13 @@
       .sp.is-side { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto 0; column-gap: 24px; }
       .sp.is-side:has(> .sp-chips) { grid-template-rows: auto minmax(0, 1fr) auto 54px; }   /* the people under the song, level with the buttons */
       .is-side .sp-head, .is-side .sp-hero, .is-side .sp-chips { grid-column: 1; }
-      .is-side .sp-hero { grid-row: 2 / 4; overflow: hidden auto; }
+      .is-side .sp-hero { grid-row: 2 / 4; grid-template-rows: max-content; overflow: hidden auto; }
       .is-side .sp-chips { grid-row: 4; }
       .is-side .sp-words { grid-column: 2; grid-row: 1 / 3; }
       .is-side .np-dock { grid-column: 2; grid-row: 3 / 5; }
       .is-side .sp-title { font-size: min(var(--fs-22), 26px); }
+      .is-side .has-parts { flex-direction: row; }
+      .is-side .has-parts .sp-count { margin: -6px -10px; }
       @media (prefers-reduced-motion: reduce) { .sp-hero { transition: none; } }
 
       /* ── W3e listen: the player's small sheets (PlayerSheets.jsx; listen.html au-speed, au-sleep, au-voice, au-upnext).
@@ -1738,7 +1766,7 @@
       .audio-library-screen { width:100%; max-width:860px; margin:0 auto; padding:1.4rem var(--gutter) 3rem; background:var(--bg); }   /* look-3: the page gutter at every size */
       /* Studies (Codex critique 2 + 4, 2026-09-23): the head's listen/read split, and a partly recorded study's text-only chapters. */
       .audio-collection-text-only { position:relative; z-index:1; margin:var(--sp-2) 2px var(--sp-3); color:var(--text-2); font-family:var(--font-ui); font-size:var(--ts-meta); line-height:var(--lh-meta); }
-      .audio-collection-text-only-link { background:none; border:0; padding:.2rem 0; min-height:24px; color:var(--accent); font:inherit; text-decoration:underline; text-decoration-color:var(--gold-border); text-underline-offset:.18em; cursor:pointer; }
+      .audio-collection-text-only-link { background:none; border:0; padding:.2rem 0; min-height:24px; color:var(--accent); font:inherit; text-align:left; text-decoration:underline; text-decoration-color:var(--gold-border); text-underline-offset:.18em; cursor:pointer; }
       /* ── DOWNLOADS TO THE PHONE (listening item 8, 2026-09-24) — what is on it, and the On this phone shelf. ── */
       .offline-icon { width:14px; height:14px; flex:0 0 auto; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
       /* D4 (downloads brief 3h, pictures 14, 17): the on-phone tick that ends a row's line, the ring + count under a
@@ -1895,8 +1923,6 @@
       /* ── SONGS OF THE LETTERS: the page they stand on, the pieces the letter pages, the player and the readings share, what is
          kept on the phone and the MP3 files. The pages' own parts are under SONGS (12-24) below. Tokens only. ── */
       .songs-screen { width:100%; max-width:860px; margin:0 auto; padding:4px var(--gutter) 2.5rem; background:var(--bg); }
-      .songs-hero { padding:.55rem 0 1rem; }
-      .songs-intro { margin:4px 2px 0; color:var(--text-2); font-family:var(--font-ui); font-size:var(--ts-meta); line-height:var(--lh-meta); }
       .songs-outline-action { min-height: var(--btn-h); display: inline-flex; align-items: center; justify-content: center; gap: .6rem; padding: .5rem 1.2rem; border: 1px solid var(--btn-line); border-radius: var(--r-pill); font-family: var(--font-ui); font-size: var(--ts-control); font-weight: 500; cursor: pointer; }
       .songs-outline-action { background: none; color: var(--btn-text); text-wrap: balance; }   /* "69 / MB" */
       .songs-outline-action svg { width:22px; height:22px; flex:none; }
@@ -2013,7 +2039,7 @@
       .sg-rail.sg-people { gap: 12px; }
       .sg-rail.sg-people > .sg-tile { width: calc(92px * var(--font-scale, 1)); }   /* wider with the reader's text: at 130 % it said "YahuShu / a" */
       .sg-rail.sg-people .sg-cv { width: 84px; margin: 0 auto; }
-      .sg-tile.is-current .sg-tile-name, .sg-face.is-current .sg-face-name, .sg-row.is-current .sg-row-title { color: var(--accent); }
+      .sg-tile.is-current .sg-tile-name, .sg-face.is-current :is(.sg-face-name, .sg-face-title), .sg-row.is-current .sg-row-title { color: var(--accent); }
       @media (min-width: 700px) { .sg-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); } .sg-tiles:has(> :nth-child(3):last-child) { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
       .vot-large-text .sg-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       /* every name whole, two across at 300 % too ("Scriptu / re"): it stops growing where a row's title does */
@@ -2035,9 +2061,12 @@
       .sg-face { flex: none; align-self: start; width: calc(94px * var(--font-scale, 1)); padding: 0 8px 0 0; border: 0; background: none; color: var(--text-1); font: inherit; text-align: left; cursor: pointer; }
       .sg-face-name, .sg-face-word { display: block; font-family: var(--font-ui); font-size: var(--fs-13); line-height: 1.28; overflow-wrap: break-word; }
       .sg-face-name { margin-top: 8px; }
+      .is-named > .sg-face { width: calc(118px * var(--font-scale, 1)); }   /* songs with names of their own */
+      .sg-face-title { display: block; margin-top: 8px; font-family: var(--font-serif); font-size: var(--fs-15); font-weight: 500; line-height: 1.22; overflow-wrap: break-word; text-wrap: pretty; }
+      .sg-face-title + .sg-face-name { margin-top: 3px; }
       .sg-face-word { color: var(--text-2); }
       .sg-face:disabled, .sg-row.is-unavailable .sg-row-main { opacity: .45; cursor: default; }
-      @media (min-width: 700px) { .sg-face { width: calc(132px * var(--font-scale, 1)); } }   /* there is room: "YahuShua & The Volumes of Truth" stood in four lines */
+      @media (min-width: 700px) { .sg-face { width: calc(132px * var(--font-scale, 1)); } .is-named > .sg-face { width: calc(148px * var(--font-scale, 1)); } }   /* there is room: "YahuShua & The Volumes of Truth" stood in four lines */
       .vot-large-text .sg-face { width: clamp(164px, 5.7rem, 66vw); }
       .vot-large-text .sg-face > .sg-cv { max-width: 156px; }
       /* a row: the cover flush in the card's left end */
@@ -2106,6 +2135,7 @@
       .sg-four { flex: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3px; width: 84px; }
       .sg-four .sg-cv > .song-cover { border-radius: 5px; }
       .sg-down > .sg-tiles { margin-top: 18px; }
+      .sg-down > .sg-tiles + .ui-group { margin-top: 28px; }
       /* The foot stops growing where the player's bar does: at 300 % the two of them left the page a quarter of the screen. */
       .vot-large-text .sg-down .dl-footer > .dl-footer-text { flex: 1 1 130px; }
       .vot-large-text .sg-down .dl-footer :is(p, .ui-btn) { font-size: min(var(--ts-value), 26px); }
@@ -2268,6 +2298,10 @@
       }
       /* A verse the edition does not carry says whose words stand there. Drawn, so no mark, copy or search counts it. */
       .is-lent > [data-hl-key]::before { content: 'NKJV'; margin-inline-end: 0.6em; color: var(--label); font-family: var(--font-ui); font-size: max(0.62em, 11px); letter-spacing: var(--track-label); }
+      /* A verse the edition has not: its number and why, quiet, on one line for a run of them. Never words to select. */
+      .is-gap { color: var(--text-2); user-select: none; }
+      .verses-block .verse.is-gap { padding-inline-start: 0; font-family: var(--font-ui); font-size: var(--ts-meta); }
+      .verses-block .is-gap .verse-num { position: static; display: inline-block; min-width: var(--verse-gut); padding-inline-end: 0.5em; box-sizing: border-box; }
       /* rs1: the number ends in a space ("16 ") that must not collapse at the
          end of its gutter box, or Chrome reads "16For" as one word and a
          long-press on a verse's first word takes its number too (S22). */
@@ -2297,7 +2331,7 @@
       :is(.vot-note-ref, .inline-vot-ref):has(+ :is(.vot-note-vol, .inline-vot-vol))::after { content: '\00a0\00b7  '; }   /* (the first space ends the escape) one running line: the volume's name goes on where the verses end, and breaks between its words */
       .vot-note-chevron, .inline-vot-chevron { position: absolute; right: 0; top: 0; height: calc(var(--lh-meta) * 1em); color: var(--accent); }
       .vot-note-letter { margin-top: 2px; color: var(--text-1); font-family: var(--font-serif); font-size: var(--ts-headline); font-weight: 500; line-height: 1.3; }
-      .vot-note-excerpt { white-space: pre-line; margin-top: var(--sp-1); color: var(--text-2); font-family: var(--font-serif); font-size: var(--ts-body); line-height: 1.5; }
+      .vot-note-excerpt { white-space: pre-line; overflow-wrap: break-word; margin-top: var(--sp-1); color: var(--text-2); font-family: var(--font-serif); font-size: var(--ts-body); line-height: 1.5; }
       .footnote-list-item.is-letter { grid-template-columns: 0 minmax(0, 1fr) 24px; padding-inline: var(--card-pad); }
       .is-letter .footnote-list-name { grid-column: 1 / -1; }   /* the letter's name goes on under the arrow, as wide as its words: at large text the longest words need it */
       .is-letter .footnote-list-fold { height: calc(var(--ts-meta) * var(--lh-meta)); }
@@ -2339,6 +2373,7 @@
          The card is the shared .ui-group (InlineNotes.jsx). Before: 10 px capitals in hairline boxes off a gold rule. */
       .inline-notes { display: block; margin: var(--sp-2) 0 var(--sp-5); font-size: var(--fs-16); line-height: 1.4; }
       .inline-notes > * + * { border-top: 1px solid var(--hairline); }
+      .inline-notes.ui-group > [data-led-to]::before { content: ''; }   /* a card of the kit draws nothing before itself; the line a link left does stand here */
       .inline-note-scripture { display: flex; align-items: center; gap: var(--sp-3); width: 100%; min-height: var(--tap); margin: 0; padding: 10px 12px 10px var(--card-pad); border: 0; border-radius: 0; background: none; color: var(--text-1); font-family: var(--font-ui); font-size: var(--ts-value); text-align: left; cursor: pointer; box-sizing: border-box; }
       .inline-note-scripture:active { background: var(--pressed); }
       .inline-note-scripture:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
@@ -2406,9 +2441,6 @@
     .meta-addendum a { color:var(--gold); text-decoration:none; }
     @media (hover: hover) { .meta-addendum a:hover { color:var(--gold-bright); } }
     /* ── LETTER BODY ── */
-    /* Push first paragraph below the fixed sticky-nav circles (~57px tall from content top).
-       Only applies when circles are visible (not in nav-bar or off mode). */
-    body:not(.arrows-nav):not(.arrows-off) .letter-body { padding-top: 4rem; }
     /* PERF4: defer off-screen paragraph layout/paint on long letters (DOM-preserving —
        the imperative [data-hl-dom] annotation passes + scroll-to-highlight still work). */
     .letter-para { font-size:var(--fs-18); line-height:min(1.8, var(--lh-read)); color:var(--cream); margin-bottom:1.8rem; content-visibility:auto; contain-intrinsic-size:auto 140px; white-space:pre-line; } /* a letter's own line breaks ("\n" in its text) */
@@ -2444,12 +2476,13 @@
     .study-heading-l3 { font-size:var(--fs-13); margin:2rem 0 0.85rem; }
     /* The heading a letter has inside it ("Addendum"): a smaller title over the header lines that follow, in its own letters. */
     .letter-heading { font-family:var(--font-serif); font-size:var(--fs-24); font-weight:500; line-height:1.2; color:var(--text-1); margin:3rem 0 0.9rem; }
+    .vot-large-text .letter-heading { font-size:min(var(--fs-24), 16.5vw); }   /* "Addendum" stays whole on a phone */
     /* Studies pass 3 (hub, 2026-11-18): a chart the study sets as paragraphs reads as a table. The Odds Chart is 46
        lines "N prophecies = 1 chance in X"; as body paragraphs they ran five screens with a blank line between each.
        A row keeps its own paragraph (its highlight key, its words); the figure floats right, so a long one drops
-       under its words, right-aligned, and nothing is cut. */
-    .letter-para.is-figure-row { margin:0; padding:9px 0; border-top:1px solid var(--hairline); overflow:hidden; color:var(--text-2); font-size:var(--fs-16); line-height:1.45; }
-    .letter-para.is-figure-row .bold-italic { float:right; margin-left:var(--sp-3); color:var(--text-1); font-style:normal; font-variant-numeric:tabular-nums; }
+       under its words, right-aligned; one wider than the row at large text is set as small as fits, so nothing is cut. */
+    .letter-para.is-figure-row { container-type:inline-size; margin:0; padding:9px 0; border-top:1px solid var(--hairline); overflow:hidden; color:var(--text-2); font-size:var(--fs-16); line-height:1.45; }
+    .letter-para.is-figure-row .bold-italic { float:right; margin-left:var(--sp-3); color:var(--text-1); font-size:min(1em, 8cqw); font-style:normal; font-variant-numeric:tabular-nums; }
     .letter-para.is-figure-row + :not(.is-figure-row) { margin-top:2rem; }
 
     /* ── PROPHECY GROUP (collapsible stacked cards) ── */
@@ -2583,6 +2616,10 @@
     .note-card.open { transform:none; animation:note-up 0.3s cubic-bezier(0.32,0.72,0,1); }
     @keyframes note-up { from { transform:translateY(var(--away)); } }
     body.audio-bar-open .note-card { box-shadow:var(--shadow-float), 0 8px 0 0 var(--bg); }
+    /* out of the way of Google's search bar, and back (google-bar.js); each still leaves in its own time */
+    :where(:root[style*="--google-bar"]) .note-card { transition:transform 0.26s cubic-bezier(0.32,0.72,0,1), bottom 0.2s ease; }
+    :where(:root[style*="--google-bar"]) .audio-bar { transition:transform 0.18s ease, opacity 0.18s ease, bottom 0.2s ease; }
+    :where(:root[style*="--google-bar"]) .tabbar { transition:height 0.2s ease, padding 0.2s ease; }
     .note-card:has(.sc-compare) { max-height:calc(72vh - var(--dock-player)); }
     .note-card-head { display:flex; flex:none; align-items:flex-start; gap:10px; padding:4px 4px 0 18px; touch-action:none; }
     .note-card-num, .note-card-title { padding:11px 0 7px; font-size:var(--ts-headline); line-height:1.35; }
@@ -2629,6 +2666,10 @@
     @container note-foot (max-width: 12.9rem) {
       .note-acts:has(> :nth-child(3)) { flex-direction:column; padding-block:4px; }
       .note-acts:has(> :nth-child(3)) .note-act { flex:none; flex-direction:row; gap:10px; min-height:44px; padding:6px 10px; text-align:left; }
+    }
+    @container note-foot (max-width: 19.5rem) {   /* four, in every window but a very wide one */
+      .note-acts:has(> :nth-child(4)) { flex-direction:column; padding-block:4px; }
+      .note-acts:has(> :nth-child(4)) .note-act { flex:none; flex-direction:row; gap:10px; min-height:44px; padding:6px 10px; text-align:left; }
     }
     .note-card-picks { display:flex; flex-wrap:wrap; gap:8px; padding:12px 12px 4px; }
 
@@ -2928,6 +2969,7 @@
     .back-hint-pill .back-hint-arrow { color:var(--accent); margin:0 -0.1rem 0 -0.2rem; }   /* the kit back icon (vot-ui) */
     .back-hint-pill .back-hint-lead { display:inline-flex; align-items:center; gap:0.35rem; flex:0 0 auto; }
     .back-hint-pill .back-hint-title { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:max(56vw, 100% - 6.2em); }
+    .vot-large-text .back-hint-pill .back-hint-title { max-width:100%; }   /* longer than the room beside "Back to", it has the next line whole */
     /* The volume and the letter: on one line where both fit, else the letter alone (the line above it, with the volume, is out of the box). */
     .back-hint-pill .back-hint-title.is-pair { display:flex; flex-wrap:wrap; align-content:flex-end; height:1.5em; line-height:1.5em; }
     .back-hint-title.is-pair > span { overflow:hidden; text-overflow:ellipsis; white-space:pre; max-width:100%; }
@@ -3060,8 +3102,8 @@
       display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
       /* Its own inset stops at a nav bar's size (64px): on the APK --inset-bottom also climbs with the keyboard, frame
          by frame, and the bar grew tall under it until kb-up hid it at 120px. */
-      height: calc(var(--tabbar-h) + min(var(--dock-sys), 64px)); box-sizing: border-box;
-      padding: 0 max(0px, calc((100vw - 36rem) / 2)) min(var(--dock-sys), 64px);
+      height: calc(var(--tabbar-h) + min(var(--dock-sys), 64px + var(--google-bar, 0px))); box-sizing: border-box;
+      padding: 0 max(0px, calc((100vw - 36rem) / 2)) min(var(--dock-sys), 64px + var(--google-bar, 0px));
       background: var(--tabbar-bg); border-top: 1px solid var(--hairline);
     }
     /* The page's own black (or parchment) over a hairline; the lit tab is gold, its icon solid; the others are muted lines. */
@@ -3077,10 +3119,10 @@
     @media (hover:hover) { .tabbar-tab:hover { color: var(--text-1); } .tabbar-tab.is-on:hover { color: var(--accent); } }
 
     /* ── ONE TOP-BAR RULE (the three tabs, 2026-11-10). Every screen with the bar (body.nav-tabbed, TabBar.jsx):
-       Back where there is one, Search, Tabs, the Settings gear; no Home icon (the bar is the way home), no ⋯ menu,
-       no resume marker, no History or theme icon. Readers (no bar): Back, Home, Search, the bookmark, Tabs and the
-       ⋯ menu of page options. The gear is shown whatever the old gear switch says, and sits after Tabs. ── */
-    body.nav-tabbed .top-nav :is(.nav-more-btn, .reading-dot-nav, .nav-theme-btn, .nav-search-btn[title="Home"], .nav-search-btn[title="History"]) { display: none; }
+       Back where there is one, Search, the Continue button where he has turned it on, Tabs, the Settings gear; no Home
+       icon (the bar is the way home), no ⋯ menu, no History or theme icon. Readers (no bar): Back, Home, Search, the
+       bookmark, Tabs and the ⋯ menu of page options. The gear is shown whatever the old gear switch says, after Tabs. ── */
+    body.nav-tabbed .top-nav :is(.nav-more-btn, .nav-theme-btn, .nav-search-btn[title="Home"], .nav-search-btn[title="History"]) { display: none; }
     body.nav-tabbed .top-nav :is(.settings-gear-btn, .root-gear-btn) { display: flex; }
     /* The DOM order is the keyboard order: Back, Search, Tabs, gear. NavButtons draws the gear into this slot, after Tabs. */
     .top-nav .nav-gear-slot { display: contents; }
@@ -3115,7 +3157,7 @@
     .top-nav .nav-home { opacity: 1; }
     .top-nav :is(.nav-search-btn, .settings-gear-btn, .root-gear-btn, .nav-theme-btn, .nav-more-btn, .nav-bookmark-btn, .nav-home, .bar-action):active { background: var(--pressed); }
     @media (hover:hover) { .top-nav :is(.nav-search-btn, .settings-gear-btn, .root-gear-btn, .nav-theme-btn, .nav-more-btn, .nav-bookmark-btn, .nav-home, .bar-action):hover { background: var(--pressed); color: var(--bar-ink); } }
-    /* A utility bar's worded action ("Edit", "Done", "Change plan"): in a box as the Tabs button beside it is */
+    /* A utility bar's worded action ("Edit", "Done"): in a box as the Tabs button beside it is */
     .bar-text-action { position: relative; flex: none; height: 30px; margin: 0 var(--sp-1); padding: 0 11px; border: 1px solid var(--btn-line); border-radius: 7px; background: none; color: var(--accent); font-family: var(--font-ui); font-size: var(--fsc-15); font-weight: 500; white-space: nowrap; cursor: pointer; }
     .bar-text-action::after { content: ''; position: absolute; inset: -8px -4px; }
     .bar-text-action:active { background: var(--pressed); }
@@ -3326,7 +3368,9 @@
 
     /* ── HOME (HomeScreen.jsx, the kept mockup) ── the app's mark in the bar, the two titles, one column of cards. */
     .home-root { padding-top: 3px; }
-    .top-nav-root > .app-mark { margin: -4px auto 0 0; }
+    /* 44 px to the finger, in the room the mark alone takes */
+    .top-nav-root > .app-mark-btn { flex: none; padding: 4px 6px; margin: -8px auto -4px -6px; border: 0; background: none; cursor: pointer; }
+    .app-mark-btn:active { opacity: 0.6; }
     .home-head { text-align: center; }
     .home-head > p { margin: 0; text-wrap: balance; }
     .home-head > .home-head-1 { color: var(--gold); font-size: min(var(--fs-26), 13vw); line-height: 1.2; letter-spacing: 0.05em; }
@@ -3485,6 +3529,12 @@
     .ui-empty-icon svg { width: 44px; height: 44px; }
     .ui-empty-title { margin: 0; color: var(--text-1); font-family: var(--font-ui); font-size: max(var(--ts-title), var(--ts-control)); font-weight: 500; line-height: 1.25; }   /* the bar's title stops growing at 22 px; the words under this one do not */
     .ui-empty-text { max-width: 300px; margin: 6px 0 20px; color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-control); font-style: italic; line-height: 1.5; text-wrap: balance; }
+    @media (max-height: 500px) {   /* a phone on its side: what to do next stands above the bar */
+      .ui-empty, .songs-screen .ui-empty { padding-top: 12px; }
+      .ui-empty-icon { margin-bottom: 4px; }
+      .ui-empty-icon svg { width: 32px; height: 32px; }
+      .ui-empty-text { max-width: 580px; margin: 2px 0 12px; }
+    }
     /* the one notice: a card, an icon, title and lines, its actions; danger and warn colour the line and the icon */
     .ui-notice { display: flex; align-items: flex-start; gap: var(--sp-3); padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--r-card); background: var(--sheet); color: var(--text-1); font-family: var(--font-ui); text-align: left; }
     .ui-notice.is-inline { align-items: center; }
@@ -3523,147 +3573,175 @@
     .note-delete-actions > .ui-btn { white-space: normal; text-align: center; }
     /* x2.0 at 360: 'Cancel downloads' alone is wider than its card; it wraps inside the card instead of running past it. */
     .vot-large-text .ui-confirm-actions > .ui-btn { white-space: normal; text-align: center; padding-block: 6px; }
-    /* ══ READING PLANS (12-22; D:/VOTReader-designs/2026-12-22-overhaul/plans r2, r3) ═══════════════════════════════
+    /* ══ READING PLANS (Corbin's layout of 12-28; plan mode 12-22) ═══════════════════════════════════════════════════
        pl-* the plan pages (ui/screens/Plan*.jsx, PlansScreen.jsx, ui/components/PlanParts.jsx), pm-* reading inside a plan
-       (ui/components/PlanMode.jsx). Built on the shared parts; a card is .ui-card / .ui-group, a button .ui-btn. One tint:
-       a row that is open or chosen wears --pl-warm: in dark next to nothing (its mark says it), in light a shade. ── */
-    :root { --pl-warm: #000; --pl-frame: #000; --pl-frame-ink: #ece6db; --pl-frame-dim: #c9bfab; --pl-frame-gold: #d6b35f; --pl-frame-line: rgba(214,179,95,0.8); }
-    body.light { --pl-warm: #ead9b8; --pl-frame: #1b2d2f; --pl-frame-ink: #f5ecdb; --pl-frame-dim: #cdc7b7; --pl-frame-gold: #dcbb6d; --pl-frame-line: rgba(134,96,31,0.55); }
-    .pl-page { padding-bottom: 40px; font-family: var(--font-ui); }
-    .pl-page > .pl-seg { margin-top: 12px; }
-    .pl-page > .ui-btn { margin-top: 12px; }
-    .pl-head { padding: 0 4px; text-align: center; }
-    .pl-name { margin: 0; color: var(--text-1); font-family: var(--font-serif); font-size: min(var(--ts-display), 10vw); font-weight: 500; line-height: 1.17; overflow-wrap: break-word; text-wrap: balance; }
-    .pl-line { margin: 6px 0 0; color: var(--text-2); font-family: var(--font-serif); font-size: var(--fs-16); font-style: italic; line-height: 1.35; text-wrap: balance; }
-    .pl-orn { display: flex; align-items: center; gap: 12px; margin: 11px 0 14px; }
-    .pl-orn > span { flex: 1; height: 1px; background: linear-gradient(to right, transparent, var(--btn-line), transparent); }
-    .pl-orn > i { width: 7px; height: 7px; background: var(--gold-dim); transform: rotate(45deg); }
+       (ui/components/PlanMode.jsx). Built on the shared parts: a card is .ui-card, a list that is one thing (a day's
+       readings, the days ahead, what there is to pick) a whole .ui-group, a button .ui-btn. ── */
+    :root { --pl-frame: #000; --pl-frame-ink: #ece6db; --pl-frame-dim: #c9bfab; --pl-frame-gold: #d6b35f; --pl-frame-line: rgba(214,179,95,0.8); }
+    body.light { --pl-frame: #1b2d2f; --pl-frame-ink: #f5ecdb; --pl-frame-dim: #cdc7b7; --pl-frame-gold: #dcbb6d; --pl-frame-line: rgba(134,96,31,0.55); }
+    .pl-page { padding-bottom: 28px; font-family: var(--font-ui); }
+    .pl-page > .ui-btn { margin-top: var(--apart); }
+    .pl-page :is(ul, p) { margin: 0; padding: 0; list-style: none; }
+    .pl-page > .ui-group.is-whole + .ui-group.is-whole { margin-top: var(--apart); }
+    .pl-page .is-whole > * + *, .pl-page .pl-reads > * + * { border-top: 1px solid var(--hairline); }
+    .plans-screen .ui-label-row:has(> button) .ui-link { border: 0; padding-right: 2px; }
     .pl-chev { flex: none; color: var(--accent); }
-    /* choices, as a sheet's options are: the name, a quiet line, and the circle at the right */
-    .pl-pick { display: flex; align-items: center; gap: 13px; width: 100%; min-height: 56px; margin: 0; padding: 8px var(--card-pad) 9px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
-    .pl-pick[aria-checked="true"] { background: var(--pl-warm); border-color: var(--accent-ring); }
-    .pl-radio { flex: none; width: 22px; height: 22px; border-radius: var(--r-round); box-shadow: inset 0 0 0 2px var(--text-3); }
-    .pl-pick[aria-checked="true"] > .pl-radio { box-shadow: inset 0 0 0 2px var(--accent); background: radial-gradient(circle, var(--accent) 0 5px, transparent 5.5px); }
-    .pl-pick-text { flex: 1; min-width: 0; }
-    .pl-pick-name { display: block; color: var(--text-1); font-size: var(--ts-headline); font-weight: var(--fw-name); line-height: 1.25; overflow-wrap: break-word; }
-    .pl-pick[aria-checked="true"] .pl-pick-name { color: var(--accent); }
-    .pl-pick-line { display: block; margin-top: 1px; color: var(--text-2); font-size: var(--ts-meta); line-height: var(--lh-meta); overflow-wrap: break-word; text-wrap: pretty; }
-    /* how much a day: the amount, the slider, the date it finishes, and what a missed day does */
-    .pl-pace { padding-bottom: 0; }
-    .pl-pace-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 12px; margin: 0; }
-    .pl-pace-amount { color: var(--text-2); font-size: var(--fs-17); }
-    .pl-pace-amount > b { color: var(--text-1); font-size: var(--fs-26); font-weight: 500; line-height: 1.15; }
-    .pl-pace-each { color: var(--text-2); font-size: var(--ts-meta); }
-    .pl-range, .txtsize-slider { display: block; width: 100%; height: var(--tap); margin: 2px 0 0; padding: 0; appearance: none; -webkit-appearance: none; background: none; cursor: pointer; touch-action: pan-y; }
-    :is(.pl-range, .txtsize-slider)::-webkit-slider-runnable-track { height: 3px; border-radius: 2px; background: linear-gradient(to right, var(--accent) calc(var(--at, 0) * 100%), var(--track) calc(var(--at, 0) * 100%)); }
-    :is(.pl-range, .txtsize-slider)::-moz-range-track { height: 3px; border-radius: 2px; background: linear-gradient(to right, var(--accent) calc(var(--at, 0) * 100%), var(--track) calc(var(--at, 0) * 100%)); }
-    :is(.pl-range, .txtsize-slider)::-webkit-slider-thumb { appearance: none; -webkit-appearance: none; width: 26px; height: 26px; margin-top: -11.5px; border: 4px solid var(--surface-1); border-radius: var(--r-round); background: var(--accent); box-shadow: 0 0 0 1.3px var(--accent); }
-    :is(.pl-range, .txtsize-slider)::-moz-range-thumb { width: 18px; height: 18px; border: 4px solid var(--surface-1); border-radius: var(--r-round); background: var(--accent); box-shadow: 0 0 0 1.3px var(--accent); }
-    :is(.pl-range, .txtsize-slider):focus-visible { outline: none; }
-    :is(.pl-range, .txtsize-slider):focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 1.3px var(--accent), 0 0 0 5px var(--accent-ring); }
-    .pl-finish { position: relative; display: flex; align-items: center; gap: 10px; min-height: 50px; margin: 0 calc(-1 * var(--card-pad)); padding: 6px var(--card-pad); box-sizing: border-box; border-top: 1px solid var(--hairline); color: var(--accent); cursor: pointer; }
-    .pl-finish-text { flex: 1; min-width: 0; color: var(--text-1); font-size: var(--fs-17); line-height: 1.25; }
+    .pl-page > .pl-none, .pl-hits > .pl-none { padding: 17px var(--card-pad); border: 1px dashed var(--line); border-radius: var(--r-card); color: var(--text-2); }
+    .pl-page > .pl-hits { margin-top: var(--apart); }
+    .pl-meter { display: block; height: 3px; margin-top: 10px; border-radius: 2px; background: var(--track); overflow: hidden; }
+    .pl-meter > i { display: block; height: 100%; border-radius: inherit; background: var(--accent); }
+    /* a plan in the list: its name opens it */
+    .pl-cards, .pl-parts { display: grid; gap: var(--apart); }
+    .pl-card { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; padding: 0 2px 0 var(--card-pad); }
+    .pl-card-open { flex: 1 1 9rem; min-width: 0; margin: 0; padding: 15px 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+    .pl-card-open::after { content: ''; position: absolute; inset: 0; border-radius: var(--r-card); }
+    .pl-switch { display: contents; }
+    .pl-card :is(.ui-btn, .ui-row-menu) { position: relative; z-index: 1; flex: none; margin: 0; }
+    .pl-card > .ui-row-menu { margin-left: -8px; }
+    .pl-card .ui-btn { margin-block: 10px; }   /* on a line of its own it stands clear of the card's edge */
+    .pl-card-name, .pl-card-sub { display: block; overflow-wrap: break-word; }
+    .pl-card-name { color: var(--text-1); font-size: var(--fs-18); font-weight: 600; line-height: 1.25; text-wrap: balance; }
+    .pl-card-sub { margin-top: 2px; color: var(--text-2); font-size: var(--fs-15); line-height: 1.35; }
+    .is-off .pl-meter > i { opacity: 0.45; }
+    .pl-card .ui-btn svg, .pl-two svg { color: var(--accent); }
+    /* a plan: how far, what is late, what can be done */
+    .pl-top { padding: 20px 2px 0; }
+    .pl-top > p { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 12px; color: var(--text-2); font-size: var(--fs-17); }
+    .pl-top b { color: var(--text-1); font-size: min(var(--fs-36), 20vw); font-weight: 600; line-height: 1; font-variant-numeric: lining-nums; }
+    .pl-top > .pl-meter { height: 5px; margin-top: 14px; }
+    .pl-late { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 18px; padding: 8px 8px 8px var(--card-pad); border: 1px solid var(--accent); border-radius: var(--r-card); }
+    .pl-late > b { flex: 999 1 7rem; color: var(--text-1); font-size: var(--fs-17); font-weight: 600; }
+    .pl-late > .ui-btn { flex: 1 0 auto; }
+    .pl-two { display: flex; flex-wrap: wrap; gap: var(--apart); margin-top: var(--apart); }
+    .pl-top + .pl-two, .pl-late + .pl-two { margin-top: 18px; }
+    .pl-two .ui-btn { flex: 1 1 8.5rem; padding-inline: 8px; }
+    .pl-page > .pl-all { display: flex; width: fit-content; margin: 18px auto 0; }
+    .pl-ahead-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 14px; box-sizing: border-box; width: 100%; min-height: 54px; margin: 0; padding: 10px var(--card-pad); border: 0; background: none; color: var(--text-1); font: inherit; font-size: var(--fs-17); line-height: 1.3; text-align: left; }
+    .pl-page .pl-ahead-row.pl-ahead-row { padding: 10px var(--card-pad); }
+    button.pl-ahead-row { cursor: pointer; }
+    .pl-ahead-what { flex: 1 1 9rem; min-width: 0; overflow-wrap: break-word; }
+    .pl-ahead-when { flex: none; color: var(--text-2); font-size: var(--fs-15); }
+    .pl-page .pl-ahead-what > .ui-nowrap, .pl-card-sub > .ui-nowrap { display: inline-block; white-space: normal; }   /* "1 Corinthians 10-13" is kept together while a line holds it */
+    /* its settings: a row says what it is set to */
+    :root:not(.vot-large-text) .pl-set .ui-row-text { flex: 0 1 auto; width: auto; min-width: min-content; max-width: 62%; }
+    :root:not(.vot-large-text) .pl-set .ui-row-value { flex: 1; min-width: min-content; font-size: var(--fs-15); line-height: 1.35; text-align: right; overflow-wrap: break-word; text-wrap: balance; }   /* both sides keep their words whole */
+    .pl-field { display: block; box-sizing: border-box; width: 100%; min-height: 54px; margin: 0; padding: 0 var(--card-pad); border: 1px solid var(--line); border-radius: var(--r-field); background: var(--surface-1); color: var(--text-1); font-family: var(--font-ui); font-size: var(--fs-18); }
+    .pl-field::-webkit-search-cancel-button { display: none; }
+    .pl-field:focus { outline: none; border-color: var(--accent); }
+    .pl-dates { display: flex; flex-wrap: wrap; gap: var(--apart); }
+    .pl-date { flex: 1 1 9rem; min-width: 0; color: var(--text-2); font-size: var(--fs-15); }
+    .pl-dates .pl-field { margin-top: 6px; padding: 0 10px; font-size: var(--fs-16); }
+    .pl-step-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; min-height: 58px; padding: 7px 8px 7px var(--card-pad); box-sizing: border-box; }
+    .pl-step-row > .pl-ahead-when { margin-right: calc(var(--card-pad) - 8px); }
+    .pl-step-name { flex: 1 1 5.4rem; min-width: 0; color: var(--text-1); font-size: var(--fs-17); line-height: 1.3; overflow-wrap: break-word; }
+    .pl-stepper > .ui-stepper-value { min-width: 5.5em; padding: 0 2px; }
+    .pl-stepper.is-off > .ui-stepper-value { color: var(--text-2); font-weight: 400; }
+    .pl-date-step { display: grid; padding-bottom: 6px; }
+    .pl-date-step > .pl-stepper { display: flex; justify-content: space-between; }
+    .pl-part { display: flex; flex-wrap: wrap; align-items: center; min-width: 0; padding: 11px 4px 11px var(--card-pad); }
+    .pl-part-text { flex: 1 1 8.5rem; min-width: 0; }
+    .pl-part-acts { flex: none; display: flex; }
+    .pl-part-name { display: block; color: var(--text-1); font-size: var(--fs-18); font-weight: 600; line-height: 1.25; overflow-wrap: break-word; }
+    .pl-part-sub { color: var(--text-2); font-size: var(--fs-15); }
+    .pl-part-act { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin: 0; padding: 0; border: 0; border-radius: var(--r-field); background: none; color: var(--accent); cursor: pointer; }
+    .pl-part-act:disabled { opacity: 0.3; cursor: default; }
+    /* what there is to pick, and the chapters of a book or the titles of a volume */
+    .pl-pick { display: flex; align-items: stretch; }
+    .pl-pick-main { flex: 1; display: flex; align-items: center; gap: 14px; min-width: 0; min-height: 58px; margin: 0; padding: 8px 8px 8px var(--card-pad); border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+    .pl-pick-text { flex: 1; min-width: min-content; line-height: 1.3; }
+    .pl-pick-name, .pl-pick-sub { display: block; overflow-wrap: break-word; }
+    .pl-pick-name { color: var(--text-1); font-size: var(--fs-17); }
+    .pl-pick-sub, .pl-pick-amount { color: var(--text-2); font-size: var(--fs-15); }
+    .pl-pick-main > .pl-pick-amount { padding-right: 8px; }
+    .pl-pick-open { flex: none; display: flex; align-items: center; justify-content: flex-end; gap: 8px; min-width: 54px; margin: 0; padding: 0 var(--card-pad) 0 8px; border: 0; background: none; color: var(--accent); font: inherit; cursor: pointer; }
+    .pl-dot { flex: none; display: grid; place-items: center; width: 23px; height: 23px; border: 1.4px solid var(--accent); border-radius: var(--r-round); box-sizing: border-box; color: var(--accent-ink); }
+    .pl-dot[data-on="true"] { background: var(--accent); }
+    .pl-dot[data-on="some"]::before { content: ''; width: 11px; height: 2px; background: var(--accent); }
+    .pl-dot > svg { width: 15px; height: 15px; stroke-width: 2.4; }
+    .pl-sets { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+    .pl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(max(46px, 2.7em), 1fr)); gap: 6px; margin-top: var(--apart); font-size: var(--fs-16); }
+    .ui-label-row + .pl-grid { margin-top: 0; }
+    .pl-num { min-height: 44px; margin: 0; padding: 0; border: 1px solid var(--hairline); border-radius: var(--r-chip); background: none; color: var(--text-1); font: inherit; cursor: pointer; }
+    .pl-title { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 50px; margin: 0; padding: 8px var(--card-pad); border: 0; background: none; color: var(--text-1); font: inherit; font-size: var(--fs-17); line-height: 1.3; text-align: left; cursor: pointer; }
+    .pl-title-n { flex: none; min-width: 1.8em; color: var(--text-2); font-size: var(--fs-15); }
+    :is(.pl-num, .pl-title)[data-state="read"] { background: var(--pressed); color: var(--text-2); }
+    :is(.pl-num[aria-checked="true"], .pl-num[data-state="next"], .pl-title[data-state="next"]) { border-color: var(--accent); background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+    .pl-title[data-state="next"] > .pl-title-n { color: inherit; }
+    /* the calendar: a date and how much it holds */
+    .pl-page > .pl-key { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 16px; min-height: 34px; margin: 14px 2px 0; color: var(--text-2); font-size: var(--fs-15); }
+    .pl-key > .ui-link { margin-left: auto; }
+    .pl-month { margin: 22px 2px 6px; color: var(--text-1); font-size: var(--fs-19); font-weight: 600; }
+    .pl-cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+    .pl-cal > span { display: grid; place-items: center; padding: 4px 0; color: var(--text-2); font-size: var(--fsc-14); }
+    .pl-cal > .pl-out { min-height: 54px; padding: 0; font-size: var(--fsc-17); }
+    .pl-cell { display: grid; align-content: center; justify-items: center; min-width: 0; min-height: 54px; margin: 0; padding: 0; border: 1px solid var(--hairline); border-radius: var(--r-chip); background: none; color: var(--text-1); font-family: var(--font-ui); font-size: var(--fsc-17); line-height: 1.15; cursor: pointer; }
+    .pl-cell > small { color: var(--accent); font-size: var(--fsc-13); }
+    .pl-cell:is(.is-rest, .is-skip, .is-break, .is-past, .is-out) { color: var(--text-2); }
+    .pl-cell.is-break { border-style: dashed; border-color: var(--line); }
+    .pl-cell[aria-current] { border-color: var(--accent); color: var(--text-1); }
+    .pl-cell[data-last] { border-color: var(--accent); background: var(--accent); color: var(--accent-ink); }
+    .pl-cell[data-last] > small { color: inherit; }
+    .pl-cell:disabled { border-color: transparent; cursor: default; }
+    /* the size of the letters (TextSizeSheet), and a journal entry's date */
+    .txtsize-slider { display: block; width: 100%; height: var(--tap); margin: 2px 0 0; padding: 0; appearance: none; -webkit-appearance: none; background: none; cursor: pointer; touch-action: pan-y; }
+    .txtsize-slider::-webkit-slider-runnable-track { height: 3px; border-radius: 2px; background: linear-gradient(to right, var(--accent) calc(var(--at, 0) * 100%), var(--track) calc(var(--at, 0) * 100%)); }
+    .txtsize-slider::-moz-range-track { height: 3px; border-radius: 2px; background: linear-gradient(to right, var(--accent) calc(var(--at, 0) * 100%), var(--track) calc(var(--at, 0) * 100%)); }
+    .txtsize-slider::-webkit-slider-thumb { appearance: none; -webkit-appearance: none; width: 26px; height: 26px; margin-top: -11.5px; border: 4px solid var(--surface-1); border-radius: var(--r-round); background: var(--accent); box-shadow: 0 0 0 1.3px var(--accent); }
+    .txtsize-slider::-moz-range-thumb { width: 18px; height: 18px; border: 4px solid var(--surface-1); border-radius: var(--r-round); background: var(--accent); box-shadow: 0 0 0 1.3px var(--accent); }
+    .txtsize-slider:focus-visible { outline: none; }
+    .txtsize-slider:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 1.3px var(--accent), 0 0 0 5px var(--accent-ring); }
     .date-pick { position: relative; display: inline-flex; align-items: center; gap: 2px; cursor: pointer; }
     .date-pick .ui-i { color: var(--accent); }
     .date-pick:focus-within { outline: 2px solid var(--accent-ring); outline-offset: 3px; border-radius: var(--r-chip); }
-    :is(.pl-finish, .date-pick) > input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; opacity: 0; font-size: var(--fsc-16); cursor: pointer; }
-    .date-pick > input { inset: -5px -6px -21px; width: calc(100% + 12px); height: calc(100% + 26px); }
-    :is(.pl-finish, .date-pick) > input::-webkit-calendar-picker-indicator { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; cursor: pointer; }
-    .pl-finish:focus-within { outline: 2px solid var(--accent-ring); outline-offset: -2px; border-radius: var(--r-chip); }
-    .pl-pace-note { margin: 0 calc(-1 * var(--card-pad)); padding: 9px var(--card-pad) 11px; border-top: 1px solid var(--hairline); color: var(--text-2); font-size: var(--ts-meta); line-height: var(--lh-meta); text-wrap: pretty; }
-    .pl-week { display: flex; justify-content: space-between; gap: 2px; padding: 9px 10px; }
-    .pl-weekday { flex: 0 1 44px; display: grid; place-items: center; height: 44px; min-width: 0; margin: 0; padding: 0; border: 0; background: radial-gradient(circle closest-side, transparent calc(100% - 3.300px), var(--btn-line) calc(100% - 2.900px), var(--btn-line) calc(100% - 2.200px), transparent calc(100% - 1.800px)); color: var(--text-2); font-family: var(--font-ui); font-size: var(--fsc-15); cursor: pointer; }
-    .pl-weekday[aria-checked="true"] { background: radial-gradient(circle closest-side, var(--pl-warm) calc(100% - 3.300px), var(--accent) calc(100% - 2.900px), var(--accent) calc(100% - 2.200px), transparent calc(100% - 1.800px)); color: var(--accent); font-weight: 600; }
-    .pl-rows { margin-top: 18px; }
-    .pl-rows .ui-row-meta { white-space: normal; text-wrap: pretty; }
-    /* the foot that stays: Start, and what is chosen */
-    .pl-foot { position: sticky; bottom: calc(var(--dock-player) + var(--dock-sys)); z-index: 3; display: flex; align-items: center; gap: 14px; max-width: 36rem; margin: 0 auto; padding: 12px var(--gutter); border-top: 1px solid var(--hairline); box-sizing: border-box; background: var(--bg); font-family: var(--font-ui); }
+    .date-pick > input { position: absolute; inset: -5px -6px -21px; width: calc(100% + 12px); height: calc(100% + 26px); margin: 0; padding: 0; border: 0; opacity: 0; font-size: var(--fsc-16); cursor: pointer; }
+    .date-pick > input::-webkit-calendar-picker-indicator { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; cursor: pointer; }
+    /* the foot that stays: what stands now, and the one thing to press; at the bottom under a short page too */
+    .plans-screen > .screen-scroll { display: flex; flex-direction: column; }
+    .plans-screen > .screen-scroll > * { flex: none; }
+    .pl-foot { position: sticky; bottom: calc(var(--dock-player) + var(--dock-sys)); z-index: 3; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; width: 100%; max-width: 36rem; margin: auto auto 0; padding: 10px var(--gutter); border-top: 1px solid var(--hairline); box-sizing: border-box; background: var(--bg); font-family: var(--font-ui); }
     /* the column ends a little over the bar (or the player): the foot stands on it all the way down, as it does higher up (.dl-footer above) */
     body.tabbar-on .pl-foot { margin-bottom: -16px; }
     body.tabbar-on.audio-bar-open .pl-foot { margin-bottom: calc(-0.75rem - 2px); }
-    .pl-foot > .ui-btn { flex: none; }
-    .pl-foot-text { flex: 1; min-width: 0; margin: 0; color: var(--text-1); font-size: var(--fs-16); line-height: 1.3; }
-    .pl-foot-text > span { display: block; overflow-wrap: break-word; }
-    .pl-foot-sub { color: var(--text-2); font-size: var(--fs-14); }
-    .pl-foot-when > .ui-nowrap { display: inline-block; max-width: 100%; white-space: normal; }   /* whole on its line, but never on under the button */
-    /* the plan's page: the days read, today, the days ahead */
-    .pl-days + .pl-today, .pl-today + .pl-days { margin-top: var(--apart); }
-    .pl-day-list, .pl-reads { margin: 0; padding: 0; list-style: none; }
-    .pl-day-row { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; margin: 0; padding: 6px var(--card-pad); border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
-    .pl-days > .pl-day-list.pl-day-list { display: grid; gap: var(--apart); border: 0; border-radius: 0; background: none; }
-    .pl-day { min-width: 0; border: 1px solid var(--line); border-radius: var(--r-card); background: var(--surface-1); overflow: hidden; content-visibility: auto; contain-intrinsic-size: auto 50px; }
-    .pl-day-when { flex: none; width: 5.4rem; color: var(--text-2); font-size: var(--fs-15); line-height: 1.25; }
-    .pl-day-what { flex: 1; min-width: 0; color: var(--text-1); font-size: var(--fs-17); line-height: 1.25; overflow-wrap: break-word; text-wrap: balance; }
-    .pl-day-ok { flex: none; color: var(--accent); }
-    .pl-all .pl-day-what { color: var(--accent); font-weight: 500; }
-    .pl-gap { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 6px var(--card-pad); box-sizing: border-box; }
-    .pl-gap .pl-day-what { color: var(--text-2); font-size: var(--fs-16); }
-    .pl-day.is-open { background: var(--pl-warm); }
-    .pl-day.is-open > .pl-reads { padding: 0 var(--card-pad) 8px; }
-    .pl-day.is-open .pl-read-name { font-size: var(--fs-17); font-weight: 400; }
-    .pl-today { padding-top: 14px; }
-    .pl-today-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 0 0 4px; }
-    .pl-today-right { color: var(--text-2); font-size: var(--fs-15); white-space: nowrap; }
-    .pl-missed { margin: 4px 0 6px; color: var(--text-2); font-size: var(--fs-16); line-height: 1.35; text-wrap: pretty; }
-    .pl-big { margin: 6px 0 0; color: var(--text-1); font-size: var(--fs-28); font-weight: 500; line-height: 1.15; overflow-wrap: break-word; text-wrap: balance; }
-    .pl-today-facts { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; margin: 4px 0 0; color: var(--text-2); font-size: var(--fs-15); }
-    .pl-today-facts.is-when { margin: 8px 0 0; }   /* when, then what: "Genesis 21-23" right under "Day 6 is done" read as the day that is done */
-    .pl-today-facts.is-when + .pl-big { margin-top: 2px; }
-    .pl-today > .ui-btn { margin-top: 12px; }
-    .pl-today > .ui-btn.is-go, .pm-page .ui-btn.is-go { width: 100%; font-size: var(--fs-18); height: auto; min-height: 50px; white-space: normal; text-align: left; }
-    .pl-other { display: flex; width: fit-content; margin: 12px auto 0; }
-    .pl-counts { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 14px calc(-1 * var(--card-pad)) calc(-1 * var(--card-pad)); padding: 6px var(--card-pad); min-height: 40px; border-top: 1px solid var(--hairline); color: var(--text-1); font-size: var(--fs-15); line-height: 1.25; }
-    .pl-counts > span { flex: 1; min-width: 0; text-wrap: balance; }
-    .pl-foot-link { display: flex; width: fit-content; margin: 16px auto 0; }
+    /* the words take what the button leaves; with less than 8.5rem of it the button has a line of its own, all of it */
+    .pl-foot > .ui-btn { flex: 1 0 auto; min-width: 104px; }
+    .pl-foot-text { flex: 999 1 8.5rem; min-width: 0; margin: 0; color: var(--text-1); font-size: var(--fs-16); line-height: 1.3; }
+    .pl-foot-text > .pl-foot-sub { display: block; }
+    .pl-foot-sub, .pl-foot-text > s { color: var(--text-2); font-size: var(--fs-14); }
+    .pl-foot-text > s { margin-right: 8px; }
     /* a reading: the circle checks it off, the rest of the row opens it */
-    .pl-read { display: flex; align-items: center; min-height: 46px; }
-    .pl-check { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin: 0 2px 0 -11px; padding: 0; border: 0; background: none; color: var(--accent-ink); cursor: pointer; }
-    .pl-check > span { display: grid; place-items: center; width: 23px; height: 23px; border: 1.4px solid var(--btn-line); border-radius: var(--r-round); box-sizing: border-box; }
+    .pl-orn { display: flex; align-items: center; gap: 12px; margin: 11px 0 14px; }
+    .pl-orn > span { flex: 1; height: 1px; background: linear-gradient(to right, transparent, var(--btn-line), transparent); }
+    .pl-orn > i { width: 7px; height: 7px; background: var(--gold-dim); transform: rotate(45deg); }
+    .pl-reads { margin: 0; padding: 0; list-style: none; }
+    .pl-read { display: flex; align-items: center; min-height: 58px; padding: 0 var(--card-pad); }
+    .pl-page .pl-read.pl-read { padding: 0 var(--card-pad); }
+    .pl-check { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin: 0 3px 0 -11px; padding: 0; border: 0; background: none; color: var(--accent-ink); cursor: pointer; }
+    .pl-check > span { display: grid; place-items: center; width: 23px; height: 23px; border: 1.4px solid var(--accent); border-radius: var(--r-round); box-sizing: border-box; }
     .pl-check > span > svg { width: 15px; height: 15px; stroke-width: 2.4; }
-    .pl-check[aria-checked="true"] > span { border-color: var(--accent); background: var(--accent); }
-    body.light .pl-check { color: var(--bg); }
-    .pl-read-open { flex: 1; display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 44px; margin: 0; padding: 4px 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
-    .pl-more { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 44px; margin: 0; padding: 0; border: 0; background: none; color: var(--accent); font: inherit; font-size: var(--fs-16); text-align: left; cursor: pointer; }
+    .pl-check[aria-checked="true"] > span { background: var(--accent); }
+    .pl-read-open { flex: 1; display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 50px; margin: 0; padding: 4px 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+    .pl-more { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 50px; margin: 0; padding: 0 var(--card-pad); border: 0; background: none; color: var(--accent); font: inherit; font-size: var(--fs-16); text-align: left; cursor: pointer; }
     .pl-read-text { flex: 1; min-width: 0; }
     .pl-read-text > span { display: block; overflow-wrap: break-word; }
-    .pl-read-name { color: var(--text-1); font-size: var(--fs-19); font-weight: 500; line-height: 1.2; }
-    .pl-read.is-done .pl-read-name { color: var(--text-2); font-weight: 400; }
-    .pl-read-from { color: var(--text-2); font-size: var(--fs-14); line-height: 1.3; }
-    .pl-read-own { color: var(--text-2); font-size: var(--ts-meta); line-height: 1.3; }
+    .pl-read-name { color: var(--text-1); font-size: var(--fs-17); line-height: 1.25; }
+    .pl-read.is-done .pl-read-name { color: var(--text-2); }
+    .pl-read-from, .pl-read-own { color: var(--text-2); font-size: var(--fs-14); line-height: 1.3; }
     .pl-here { flex: none; color: var(--accent); font-size: var(--ts-meta); }
+    .pl-read-open:has(> .pl-here) { flex-wrap: wrap; row-gap: 0; }   /* under the name where the two do not fit, not the name in two: "Deuteronom y 10" */
+    .pl-read-open:has(> .pl-here) > .pl-read-text { flex-basis: min-content; }
     .pl-count { margin-left: 6px; }
-    /* choosing: a line of the app's own lists with a box on it */
-    .pl-box-row { display: flex; align-items: center; min-height: 50px; padding: 0 4px 0 0; }
-    .pl-box-row[data-level="1"] { padding-left: 20px; }
-    .pl-box-main { flex: 1; display: flex; align-items: center; gap: 13px; min-width: 0; min-height: 50px; margin: 0; padding: 6px 8px 6px 14px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
-    .pl-box { flex: none; display: grid; place-items: center; width: 21px; height: 21px; border: 1.3px solid var(--btn-line); border-radius: 6px; box-sizing: border-box; color: var(--accent-ink); }
-    .pl-box > svg { width: 15px; height: 15px; stroke-width: 2.4; }
-    .pl-box[data-state="all"] { border-color: var(--accent); background: var(--accent); }
-    .pl-box[data-state="some"]::before { content: ''; width: 11px; height: 2px; background: var(--accent); }
-    body.light .pl-box { color: var(--bg); }
-    .pl-box-name { flex: 1; min-width: 0; color: var(--text-1); font-size: var(--fs-18); font-weight: 500; line-height: 1.25; overflow-wrap: break-word; }
-    .pl-box-row[data-level="1"] .pl-box-name { color: var(--text-1); font-size: var(--fs-17); font-weight: 400; }
-    .pl-box-amount { flex: none; color: var(--text-2); font-size: var(--fs-14); }
-    .pl-box-open { flex: none; display: grid; place-items: center; width: 44px; height: 48px; margin: 0; padding: 0; border: 0; background: none; color: var(--accent); cursor: pointer; }
-    .pl-chapters { display: grid; grid-template-columns: repeat(auto-fill, minmax(46px, 1fr)); gap: 6px; padding: 10px 14px 14px; background: var(--pl-warm); }
-    .pl-chapter { min-height: 44px; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: var(--r-chip); background: none; color: var(--text-1); font-family: var(--font-ui); font-size: var(--fs-16); cursor: pointer; }
-    .pl-chapter[aria-checked="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); font-weight: 600; }   /* its line and its gold number say it; a book of them filled was a slab of gold */
-    .pl-pick:active, .pl-day-row:active, .pl-box-main:active, .pl-read-open:active { background: var(--pressed); }
-    :is(.pl-pick, .pl-day-row, .pl-box-main, .pl-box-open, .pl-read-open, .pl-more, .pl-check, .pl-chapter, .pl-weekday, .pm-day, .pm-back):focus-visible { outline: 2px solid var(--accent-ring); outline-offset: -2px; border-radius: var(--r-chip); }
-    /* large text: the words get the line; what stood beside them goes under */
-    .vot-large-text .pl-day-row, .vot-large-text .pl-gap { flex-wrap: wrap; gap: 0 10px; }
-    .vot-large-text .pl-day-when { width: 100%; }
+    .pl-ahead-row:active, .pl-pick-main:active, .pl-pick-open:active, .pl-read-open:active, .pl-num:active, .pl-title:active, .pl-cell:active, .pl-part-act:active { background: var(--pressed); }
+    :is(.pl-ahead-row, .pl-pick-main, .pl-pick-open, .pl-read-open, .pl-more, .pl-check, .pl-num, .pl-title, .pl-cell, .pl-part-act, .pm-day, .pm-back):focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: var(--r-chip); }
+    .pl-card-open:focus-visible { outline: none; }
+    .pl-card-open:focus-visible::after { outline: 2px solid var(--accent); outline-offset: -2px; }
     .vot-large-text .pl-read:has(> .pl-count) { flex-wrap: wrap; }
+    .vot-large-text .pl-read:has(> .pl-count) > .pl-read-open { flex-basis: calc(100% - 44px); }
     .vot-large-text .pl-read > .pl-count { margin-left: 35px; }
-    .vot-large-text .pl-counts { flex-wrap: wrap; }
-    .vot-large-text .pl-counts > span { flex-basis: 100%; }
-    .vot-large-text .pl-box-row { flex-wrap: wrap; }
-    .vot-large-text .pl-box-row:has(> .pl-box-open) > .pl-box-main { flex-basis: calc(100% - 52px); }
-    .vot-large-text .pl-box-row:has(> .pl-box-open) > .pl-box-amount { order: 3; flex-basis: 100%; padding: 0 0 8px 48px; }
-    .vot-large-text .pl-foot { flex-wrap: wrap; gap: 8px 14px; }
-    .vot-large-text .pl-foot > .ui-btn { flex: 1 1 auto; }
-    .vot-large-text .pl-foot-text { flex: 1 1 100%; }
-    .vot-large-text .pl-foot-when { display: none; }   /* the card above says the date; the foot must leave the page some room */
+    .vot-large-text .pl-read-open:has(> .pl-here) { flex-wrap: wrap; }
+    .vot-large-text .pl-read-text:has(+ .pl-here) { flex-basis: 100%; }
+    .vot-large-text .pl-pick-main:has(> .pl-pick-amount) { flex-wrap: wrap; row-gap: 0; }
+    .vot-large-text .pl-pick-text:has(+ .pl-pick-amount) { flex: 1 0 calc(100% - 37px); }
+    .vot-large-text .pl-pick-main > .pl-pick-amount { padding-left: 37px; }
 
     /* ── PLAN MODE (Corbin 12-22: "a self-contained container while they are reading"). The bar and a thin frame in the
        plan's own tint (dark: the lead card's hue, a step up; light: the slate), and the page a panel inside it with a gold
@@ -3715,6 +3793,8 @@
     /* the day's own page, in the middle of the panel; it scrolls when it is taller */
     .pm-page > .screen-scroll { display: flex; }
     .pm-page-in { width: 100%; max-width: 33rem; margin: auto; padding: 24px 24px 40px; box-sizing: border-box; font-family: var(--font-ui); }
+    .pm-pic { position: relative; width: min(100%, 72vh * 0.773); aspect-ratio: 0.773; margin: 12px auto 0; }
+    .pm-again { margin: 14px auto 0; }
     .pm-title { margin: 0; color: var(--text-1); font-size: var(--fs-36); font-weight: 500; line-height: 1.15; text-align: center; text-wrap: balance; }
     .pm-page .pl-orn { margin-bottom: 18px; }
     .pm-page .pl-read { min-height: 52px; }
@@ -3767,6 +3847,11 @@
     .garden-loading { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; }
     .garden-loading .ui-empty { padding-top:0; margin-top:-21vh; }
     .garden-loading .ui-empty .ui-btn { min-width:124px; }
+    @media (max-height: 500px) {   /* a phone on its side: between the bars there is room for what happened and the button */
+      .garden-loading .ui-empty { margin-top:0; }
+      .garden-loading :is(.ui-empty-icon, .ui-empty-text) { display:none; }
+      .garden-loading .ui-empty .ui-btn { margin-top:12px; }
+    }
     .garden-loading-text { color:var(--text-2); font-family:var(--font-ui); font-size:var(--ts-value); }
     /* gap-garden-viewer-and-image-cache-7: the bars calc the injected insets in, like every other chrome surface. */
     .garden-top-bar { position:absolute; top:0; left:0; right:0; z-index:10; display:flex; align-items:center; gap:var(--sp-2); min-height:var(--bar-h);
@@ -3820,6 +3905,7 @@
     .garden-loading.is-left { left:auto; right:50%; width:min(50cqw, 100cqh * 0.773); }
     .garden-loading.is-right { left:50%; width:min(50cqw, 100cqh * 0.773); }
     .garden-small.is-dim { opacity:0.14; }
+    .garden-small.is-done { visibility:hidden; transition:visibility 0s 0.3s; }   /* once the photograph has faded in over it (GardenView) */
     .garden-loading-text { padding:6px 14px; border-radius:var(--r-pill); background:rgba(0,0,0,0.72); animation:garden-late 0.3s 1.5s both; }
     @keyframes garden-late { from { opacity:0; } }
     /* ═══ end WS6 garden ═══ */
@@ -4249,9 +4335,14 @@
     .sty .ui-row-title, .sty .ui-row-meta { white-space: normal; overflow-wrap: break-word; }
     /* the study Bible's introduction (StudyIntroduction.jsx): its words under the book's own title */
     .std-intro { margin-top: var(--sp-4); }
-    .std-intro-words { padding: var(--sp-2) var(--card-pad) 0; }
-    .std-intro-words .letter-heading { margin: 2.2rem 0 0; text-align: center; }
+    .std-intro-words { padding: var(--sp-4) var(--card-pad) 0; }
+    .std-intro-words .letter-heading { margin: 0; text-align: center; }
     .std-intro-words .letter-poetry { margin: 1.4rem auto; }
+    .std-intro-rights { margin: 0 0 1.4rem; color: var(--text-2); font-size: var(--ts-meta); text-align: center; }
+    .std-intro-frame { margin: 1.6rem 0; padding: var(--sp-4) var(--sp-3); border: 1px solid var(--line); border-radius: var(--r-card); }
+    .std-intro-frame > .letter-poetry { margin: 1rem auto 0; }
+    @media (min-width: 520px) { .std-intro-frame > .letter-heading + .letter-poetry { display: flex; flex-wrap: wrap; justify-content: center; column-gap: 1.2em; } }   /* what the Name means: in a row where there is room */
+    .std-intro-words > .letter-poetry.is-next-page { width: auto; margin-top: 2.6rem; padding-top: 2.6rem; border-top: 1px solid var(--line); }
     .sty-sub { display: block; margin-top: 1px; color: var(--text-2); font-size: var(--fs-15); font-weight: 400; font-style: italic; }
     .ui-group > .sty-row.sty-row[aria-current=true] { border-color: var(--accent-ring); }   /* where the reader is */
     .sty-row.is-locked { opacity: 0.45; }   /* a collection that loaded empty: dimmed, no button (VolumesHome) */
@@ -4280,7 +4371,7 @@
       .ui-row > .ui-row-text.has-num + .ui-row-value { margin-left: 0; }
       .ui-row-text.has-num { display: block; }
       .ui-row-text.has-num > :not(.ui-row-num) { display: block; overflow: visible; }
-      .ui-row-text.has-num > .ui-row-num { float: left; margin-right: 0.5em; }
+      .ui-row-text.has-num > .ui-row-num { float: left; height: 1em; margin-right: 0.5em; }   /* 1em: its own line is taller than a smaller name's, and held that name's second line back too */
       .ui-row-text.has-num .one-heading { display: inline; }   /* a block of two lines went under the number */
       .vot-large-text .ui-row > .ui-row-text.has-num + .ui-row-value { margin-left: 0; }
     }
@@ -4288,7 +4379,7 @@
       .ui-row:has(> .ui-row-text.has-num) > .ui-row-chev:not(.is-expander) { display: none; }   /* 320 px at 180 %: "Transfiguration" */
     }
     @container vot-rows (max-width: 9.5rem) {
-      .ui-row-text.has-num > .ui-row-num { float: none; text-align: left; }   /* a line of its own: beside it "Introduction" broke */
+      .ui-row-text.has-num > .ui-row-num { float: none; height: auto; text-align: left; }   /* a line of its own: beside it "Introduction" broke */
       :is(.ui-row, .ui-row-main) > span.ui-row-lead[aria-hidden="true"] { display: none; }
       .ui-row-chev:not(.is-expander) { display: none; }
       .ui-row:has(> span.ui-row-lead[aria-hidden="true"], > .ui-row-main > span.ui-row-lead[aria-hidden="true"]) { padding-left: var(--card-pad); }
@@ -4308,21 +4399,6 @@
     .sty-part[aria-expanded=true] .ui-row-title { color: var(--accent); }
     .root-sublist .ui-row::before { content: none; }
     .root-sublist .ui-row-title { font-size: var(--fs-16); }
-    /* Resume-reading dot — lives IN the top nav (right cluster, left of the
-       Tabs button), rendered by ScreenLayout via ResumeReadingNavBtn. It was
-       a position:fixed float over the top-right of index screens; in the nav
-       it overlaps nothing and is excluded from tab thumbnails for free (the
-       nav is not part of a tab picture). 40px hit target. */
-    .reading-dot-nav { flex-shrink:0; border-radius:50%; background:none; border:none; display:inline-flex; align-items:center; justify-content:center; cursor:pointer; -webkit-tap-highlight-color:transparent; padding:0; }
-    /* The marker glyph (text lines with a pointer at the one you were on; a bookmark
-       ribbon for a day, until it was the Bookmark button's icon too) keeps the dot's
-       token (gold) and its breath; the glow moves from box-shadow (a circle's) to
-       drop-shadow (a shape's). 16 px square so the pointer survives at 1x; same 40 px target. */
-    /* n216: an endless filter animation repaints the top bar every frame; the glow is now static and
-       only opacity breathes (compositor-only), six breaths, then it stands: an endless one kept the screen from resting
-       (2026-12-23). The global reduced-motion block still stills it. */
-    .reading-dot-nav .rdg-glyph { display:block; width:16px; height:16px; color:var(--gold); filter:drop-shadow(0 0 5px var(--gold-glow)); animation: ribbon-pulse 2.8s ease-in-out 6; }
-    @keyframes ribbon-pulse { 0%,100% { opacity:1; } 50% { opacity:0.7; } }
     /* W2b (mock v2 l-hist): a history row is a ListRow; its reading chip reads as plain meta text. */
     .history-entry-card .idx-min-chip, .sty .idx-min-chip { margin:0; padding:0; border:0; background:none; font:inherit; color:inherit; letter-spacing:0; opacity:1; }
     .vot-large-text .sty .idx-min-chip { white-space: normal; }   /* "25 prophecies · 1 h 49 m…" at 1.8 on 360 px */
@@ -4545,35 +4621,19 @@
     .fn-ref .hl-mark, .fn-ref .hl-note.is-active { padding: 0; background: none !important; text-decoration: none; }
     .hl-keep { white-space: nowrap; }
     /* Trailing note icon — appears once per note group, after the
-       last segment. Inline-block so it sits on the baseline; small
-       enough not to disrupt line-height. */
+       last segment. Its place in the line and its tap area: ICONS IN THE TEXT, below. */
     .hl-note-icon {
-      display: inline-block;
-      width: 14px; height: 14px;
-      vertical-align: -2px;
-      margin: 0 1px 0 3px;
-      cursor: pointer;
-      opacity: 0.85;
-      transition: opacity 0.15s ease, transform 0.15s ease;
-      flex-shrink: 0;
       /* Android WebView: prevent long-press text selection from absorbing
          the tap; treat as a button-like tap target. */
-      touch-action: manipulation;
       -webkit-user-select: none;
       user-select: none;
-      -webkit-tap-highlight-color: transparent;
     }
     /* The icon span carries an .hl-color class so its SVG stroke can be
        set per-color via the rules below. Without this transparent
        override, the highlight palette's .hl-color background rule would
        bleed a colored square through the icon. */
     .hl-note-icon { background: transparent !important; }
-    .hl-note-icon svg {
-      width: 100%; height: 100%;
-      stroke: var(--gold); fill: none;
-      stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;
-    }
-    @media (hover: hover) { .hl-note-icon:hover { opacity: 1; transform: scale(1.12); } }   /* s00.4: a tap on Android left it scaled */
+    .hl-note-icon svg { stroke: var(--gold); }
     body.light .hl-note-icon svg { stroke: #8a6914; }
     /* Per-color icon stroke. Yellow notes keep the default gold (var(--gold))
        since gold reads as "yellow" in this app's palette. Picking any other
@@ -4666,7 +4726,9 @@
     .sel-verse-tiles { margin-top: 8px; }
     .sel-verse-tiles > .rd-tile:disabled { color: var(--text-2); cursor: default; }
     .sel-verse-tiles > .rd-tile:disabled svg { opacity: 0.45; }
-    .sel-toolbar, .vot-large-text .sel-toolbar.rd-sheet { max-height: 60vh; }   /* the words it is for stay in sight above it; the rest scrolls */
+    /* the words it is for stay in sight above it; the rest scrolls. Its foot under Google's search bar (google-bar.js) comes on top, as far as the screen goes */
+    .sel-toolbar { border-bottom: var(--google-sheet, 0px) solid transparent; }
+    .sel-toolbar.rd-sheet, .vot-large-text .sel-toolbar.rd-sheet { max-height: calc(60vh + min(var(--google-sheet, 0px), max(0px, 100dvh - 60vh - var(--dock-nav-bottom) - 72px))); }
     .rd-tile, .rd-pair-btn, .sel-link-choice-btn {
       display: flex; align-items: center; justify-content: center; border: 0; border-radius: var(--r-field);
       background: var(--surface-2); color: var(--text-1); font-family: var(--font-ui); font-weight: 500;
@@ -4782,37 +4844,36 @@
     /* Side-scroll cue — fade the right edge of the color strips so it's clear
        the palette continues off-screen (the colors overflow horizontally on
        a phone). Applied to all three color rows for consistency. */
-    /* ── LINK ICON (next to verse) ───────────────────────────────── */
-    .verse-link-icon {
-      display: inline-flex; align-items: center; justify-content: center;
-      width: 22px; height: 22px; margin-left: 4px;
-      vertical-align: middle; cursor: pointer;
-      opacity: 0.5; transition: opacity 0.15s;
+    /* ── ICONS IN THE TEXT (a note's and a link's, where their words end; a link's after its verse) ── */
+    /* The icon keeps to its word: as a box of its own it could stand alone on the next line (one linked verse in ten), since a
+       line may break before any such box, joiner or not, and in Safari behind it too. So it is room in the line, a joiner and
+       padding, and the glyph hangs in it; the glyph's padding is the tap area, the size of its line (#10 below; a child
+       element, as Safari wants it). A link's leaves user-select alone: Android's drag-selection passes over the icon. */
+    .hl-note-icon, .verse-link-icon, .inline-link-icon {
+      position: relative; padding-inline-start: 19px; white-space: nowrap;
+      cursor: pointer; opacity: 0.85; transition: opacity 0.15s ease;
       -webkit-tap-highlight-color: transparent;
     }
-    .verse-link-icon:active, .verse-link-icon:hover { opacity: 1; }
-    .verse-link-icon svg { width: 16px; height: 16px; stroke: var(--gold-dim); fill: none; stroke-width: 1.8; }
-    /* Inline link icon — injected by applyDOMLinks() at (or as close as possible to)
-       the end of each linked text range. user-select is intentionally NOT set to
-       'none' here — the span has no selectable text content (only an SVG, which
-       browsers treat as non-selectable by default), and leaving user-select at
-       its inherited 'auto' lets Android's drag-selection pass across the icon
-       without the hard boundary that 'none' would create. */
-    .inline-link-icon {
-      display: inline-block;
-      width: 16px; height: 16px; margin: 0 1px 0 2px;
-      vertical-align: -2px; cursor: pointer;
-      opacity: 0.85; transition: opacity 0.15s ease, transform 0.15s ease;
-      -webkit-tap-highlight-color: transparent;
-      touch-action: manipulation;
-      background: transparent !important;
+    .hl-note-icon { padding-inline-start: 18px; }
+    .verse-link-icon { padding-inline-start: 26px; opacity: 0.5; }
+    .hl-note-icon::before, .verse-link-icon::before, .inline-link-icon::before { content: "\2060"; }
+    .hl-note-icon svg, .verse-link-icon svg, .inline-link-icon svg {
+      position: absolute; z-index: 1; top: calc(50% - 15px); inset-inline-start: -8px;
+      box-sizing: content-box; width: 16px; height: 16px; padding: 8px 10px;
+      touch-action: manipulation; transition: transform 0.15s ease;
+      fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;
     }
-    .inline-link-icon:active { opacity: 1; transform: scale(1.12); }
-    @media (hover: hover) { .inline-link-icon:hover { opacity: 1; transform: scale(1.12); } }
-    .inline-link-icon svg {
-      width: 100%; height: 100%;
-      stroke: var(--gold-dim); fill: none;
-      stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;
+    .hl-note-icon svg { top: calc(50% - 13px); inset-inline-start: -7px; width: 14px; height: 14px; }
+    .verse-link-icon svg, .inline-link-icon svg { stroke: var(--gold-dim); }
+    .verse-link-icon svg { top: calc(50% - 14px); inset-inline-start: -3px; }
+    /* Right behind a note's icon (.hl-keep holds it with its word) the tap area begins at the glyph: it lay over the note's, and a
+       tap on that one's middle opened the links. */
+    .hl-keep + .inline-link-icon svg, .hl-note-icon + .inline-link-icon svg { padding-inline-start: 2px; inset-inline-start: 0; }
+    .verse-link-icon:active, .verse-link-icon:hover, .inline-link-icon:active { opacity: 1; }
+    .inline-link-icon:active svg { transform: scale(1.12); }
+    @media (hover: hover) {   /* s00.4: a tap on Android left it scaled */
+      .hl-note-icon:hover, .inline-link-icon:hover { opacity: 1; }
+      .hl-note-icon:hover svg, .inline-link-icon:hover svg { transform: scale(1.12); }
     }
     /* Source icons (container is where the user originated the link) render
        at the brighter gold weight — "primary annotation, I made this."
@@ -4982,6 +5043,10 @@
       display: flex; flex-direction: column;
       animation: pickerScreenIn 0.20s ease-out;
     }
+    /* In a window with room its rows keep to the letter page's own column: over the whole width a line ran to 130 letters. */
+    @media (min-width: 768px) and (min-height: 500px) {
+      .picker-screen { --side: calc((100% - min(45rem, var(--col-max))) / 2); --gutter: max(20px, var(--side)); }
+    }
     body.light .picker-screen { background: var(--bg); }
     @keyframes pickerScreenIn {
       from { opacity: 0; transform: translateY(8px); }
@@ -5024,6 +5089,7 @@
     .picker-verse-selectable {
       margin: 0 0 14px; padding: 0;
     }
+    .picker-gap { margin: 6px 0 14px; font-family: var(--font-ui); font-size: var(--ts-meta); }
     .picker-verse-num {
       margin-right: 4px; cursor: pointer;
       -webkit-tap-highlight-color: rgba(212,183,114,0.25);
@@ -5344,8 +5410,8 @@
     /* MERGE5: the radio sits on the row's centre (the mocks' .rad), not on the label's line, so a row with a line under
        its name (desc, sample) carries it in the middle; the row keeps its right side clear for it. */
     .select-sheet-options[role="radiogroup"] > .select-sheet-option,
-    .select-sheet-option:has(.select-sheet-option-check) { padding-right: calc(var(--card-pad) + 22px + var(--sp-3)); }
-    .select-sheet-option-check,
+    .select-sheet-option:has(.select-sheet-option-check, .ui-row-mark) { padding-right: calc(var(--card-pad) + 22px + var(--sp-3)); }
+    .select-sheet-option-check, .select-sheet-option .ui-row-mark,
     .select-sheet-options[role="radiogroup"] > .select-sheet-option:not(.selected) .select-sheet-option-main::after { position: absolute; top: 50%; right: var(--card-pad); margin-top: -11px; }
     .select-sheet-option-meta { flex-shrink: 0; color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-meta); letter-spacing: 0; text-transform: none; white-space: nowrap; }
     .select-sheet-option-desc { margin-top: 2px; color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-meta); font-style: normal; line-height: 1.45; }
@@ -5403,16 +5469,6 @@
     /* the picker sheets (LinkPicker, the nav picker, BookmarkCreateSheet) on the sheet tokens: surface-1, 20 px corners,
        no gold edge, the title in the serif. The bookmark sheet's head reads Cancel | title | Save in words (rule 9). */
     .link-picker-sheet { background: var(--sheet); border-top: 1px solid var(--line); border-radius: var(--r-sheet) var(--r-sheet) 0 0; }
-
-    /* #10 (idea sweep 2026-10-22): the note and link markers are 14-16 px glyphs, hard to hit on a
-       phone. An invisible box the size of the line around each takes a tap near it; it stops short of the lines
-       above and below, whose words keep their own taps (tap-to-seek, a long-press to select). The glyph stays on
-       top, so of two markers side by side each keeps its own. */
-    .hl-note-icon, .inline-link-icon { position: relative; }
-    .hl-note-icon::before, .inline-link-icon::before {
-      content: ''; position: absolute; inset: -8px -10px;
-    }
-    .hl-note-icon svg, .inline-link-icon svg { position: relative; z-index: 1; }
     /* ── W2e readers (mock v2 r-bm): the bookmark sheet. A grab, the title, where it is, the name field on
        surface-2 with a clear, one line on where it is kept, then Cancel | Save at the foot. ── */
     /* FIXC: no --inset-bottom here. Every form sheet sits in an overlay that already pads its foot by
@@ -5528,7 +5584,7 @@
     .nb-picker-list .ui-row-title { flex: 1; min-width: 0; text-align: left; }
     .nb-picker-row-delete:active { color: var(--tone-danger); }
     /* intuit-fix #31: an unpicked choice wears an empty ring the tick's size, so each row says it can be picked */
-    .nb-picker-list .ui-row-mark.is-off { box-sizing: border-box; border: 1.5px solid var(--text-3); background: transparent; }
+    :is(.nb-picker-list, .select-sheet-options) .ui-row-mark.is-off { box-sizing: border-box; border: 1.5px solid var(--text-3); background: transparent; }
     .nb-picker-new { display: flex; flex-wrap: wrap; gap: 8px; }   /* intuit-fix-180: Create ran off the sheet at 180% */
     .nb-picker-new .ui-field { flex: 1 1 10em; min-width: 0; }
     .nb-picker-new-btn { flex: none; border-radius: var(--r-field); background: var(--surface-2); }
@@ -5558,6 +5614,25 @@
     .navpick-find > .navpick-body { flex: 1; min-height: 0; }
     .navpick-find > .srch-corpus-row { margin-top: 10px; }
     .navpick-find .srch-line + .srch-cards { margin-top: 14px; }
+    /* A phone on its side: what he links stands on the page behind, so the height goes to what is found, and to the
+       words on the screen after it; with room for it, Search, Browse and Recent stand beside the title. */
+    @media (max-height: 500px) {
+      .navpick-context, .picker-breadcrumb, html.kb-up :is(.navpick-find > .srch-corpus-row, .picker-body-letter + .picker-footer) { display: none; }
+      .navpick-tabs { margin-top: 0; }
+      .picker-body-letter { padding-bottom: 24px; }
+    }
+    @media (max-height: 500px) and (min-width: 600px) {
+      .navpick-find:not([hidden]) { display: grid; grid-template: auto auto auto minmax(0, 1fr) / auto auto 32px; align-items: center; }
+      .navpick-find > * { grid-column: 1 / -1; min-width: 0; }
+      .navpick-find > .navpick-body { grid-row: 4; align-self: stretch; }
+      .navpick-header { display: contents; }
+      .navpick-header > .navpick-title { grid-area: 1 / 1; }
+      .navpick-header > .navpick-x { grid-area: 1 / 3; }
+      .navpick-find > .navpick-tabs { grid-area: 1 / 2; min-width: min-content; margin: 0 0 0 10px; }
+      .vot-large-text .navpick-title { position: absolute; clip: rect(0 0 0 0); }
+      .vot-large-text .navpick-find > .navpick-tabs { grid-column: 1 / 3; margin-left: 0; }
+      html.kb-up :is(.navpick-header > *, .navpick-find > .navpick-tabs) { display: none; }
+    }
     .navpick-search-input:focus-visible { outline: none; }   /* the box is the field: its own line is the ring */
     .rd-link-sheet .rd-note { margin: 12px 2px 0; }
     .rd-link-done-head { display: flex; align-items: center; gap: 10px; }
@@ -5568,7 +5643,7 @@
     .vot-large-text .rd-link-done-foot { display: flex; flex-wrap: wrap; }
     .vot-large-text .rd-link-done-foot > .ui-btn { flex: 1 1 auto; }
     .rd-link-another { background: var(--surface-2); }
-    .picker-header.rd-vpick-bar { gap: 4px; min-height: var(--bar-h); padding: calc(var(--inset-top, 0px) + 4px) 8px 4px; border-bottom: 0; }
+    .picker-header.rd-vpick-bar { gap: 4px; min-height: var(--bar-h); padding: calc(var(--inset-top, 0px) + 4px) max(8px, calc(var(--side, 0px) - 12px)) 4px; border-bottom: 0; }
     .rd-vpick-bar .picker-title { font-family: var(--font-serif); font-size: var(--ts-headline); font-weight: 500; color: var(--text-1); letter-spacing: 0; }
     .rd-vpick-bar .picker-back { padding: 0; color: var(--text-1); font-size: inherit; }
     .picker-footer-btn svg { color: currentColor; }
@@ -5912,7 +5987,7 @@
     .ui-row.ws3-version { flex-wrap:wrap; gap:var(--sp-3); padding-right:var(--card-pad); }   /* rem: with larger text the button goes under the words; beside it "Version" stood a letter a line, at 360 px from 130 % on */
     .ws3-version .ui-row-text { flex:1 1 7rem; min-width:0; }
     .ws3-about-build { margin:var(--sp-4) 0 0; color:var(--text-3); font-family:var(--font-ui); font-size:var(--ts-label); text-align:center; }
-    .ws3-credit { margin-bottom:var(--sp-2); }
+    .ws3-credit { margin-bottom:var(--sp-2); overflow-wrap:anywhere; }   /* a long address or a songwriter's one-word name, at large text */
     .ws3-credit-title { margin:0; color:var(--text-1); font-family:var(--font-serif); font-size:var(--ts-body); line-height:var(--lh-headline); }
     .ws3-credit-link { color:var(--accent); }
     .ws3-credit-text { margin:var(--sp-2) 0 0; color:var(--text-2); font-family:var(--font-ui); font-size:var(--ts-meta); line-height:var(--lh-meta); }
@@ -5934,7 +6009,8 @@
     .wm .ws3-about-line:empty { display:none; }
     /* ── end Send feedback ── */
     /* ── WS4 settings (st-find, st-restored, st-verify, fr-1, fr-2) ── */
-    .about-site { display: inline-block; max-width: 100%; }   /* the site's address stays whole on its line */
+    .about-year { white-space: nowrap; }   /* the dash stays with its year: at 393 to 480 px it began the next line */
+    .about-whole { display: inline-block; max-width: 100%; text-wrap: balance; }   /* the site's address, and the line quoted, each whole on its line */
     /* what a search of Settings finds: the same cards, apart, without the groups they live in */
     .ws4-found-card { padding:0; border:0; border-radius:0; background:none; overflow:visible; }
     .ws4-found-card:not(:has([data-found])) { display:none; }
@@ -5989,8 +6065,7 @@
       .ws4-fr-orn { display:none; }
       .ws4-fr-points { margin-top:var(--sp-4); padding-bottom:0; }
       .ws4-fr-point { padding:6px 0; }
-      .ws4-fr-holds { order:1; margin-bottom:var(--sp-4); }
-      .ws4-fr .ws4-fr-foot { order:2; padding-top:var(--sp-2); }   /* the buttons wear lines now, so they keep their gap: at 0 the four stood as one block */
+      .ws4-fr .ws4-fr-foot { padding-top:var(--sp-2); }   /* the buttons wear lines now, so they keep their gap: at 0 the four stood as one block */
     }
     .ws4-fr-foot { display:flex; flex-direction:column; gap:var(--sp-2); margin-top:auto; padding-top:var(--sp-5); }
     /* 360-wide phone at 180% (hub 18:05): the name, the site's address and "Show me around first · 3 min" ran 38px past the screen; they shrink, break and wrap. */
@@ -6033,15 +6108,11 @@
 
     /* Stacked note icon — when 2+ note groups end at the same boundary,
        a single icon renders with a count badge. */
-    .hl-note-icon-badge, .inline-link-icon-badge {
-      position: relative;
-      display: inline-block;
-    }
     /* s06.4: merged links wear the same count badge (dom-links.js) */
     .hl-note-icon-badge::after, .inline-link-icon-badge::after {
       content: attr(data-count);
       position: absolute;
-      top: -4px; right: -7px;
+      top: calc(50% - 18px); right: -6px;   /* over the glyph's corner: the box is the line's */
       min-width: 13px; height: 13px;
       padding: 0 3px;
       border-radius: 999px;
@@ -6079,19 +6150,13 @@
     .picker-footer {
       flex-shrink: 0;
       display: flex; flex-flow: row-reverse wrap; gap: 10px;
-      padding: 12px 18px calc(var(--dock-sys) + 14px);
+      padding: 12px max(18px, var(--side, 0px)) calc(var(--dock-sys) + 14px);
       border-top: 1px solid rgba(110,98,76,0.18);
       background: var(--bg);
     }
     body.light .picker-footer { background: var(--bg); }
     .picker-footer > .ui-btn { flex: 1 1 auto; padding: 0 12px; }
     .picker-footer > .picker-footer-whole { padding: 0 10px; font-size: var(--ts-value); }
-    /* On a wide screen the words keep a page's measure, and the bar and the buttons stand over them. */
-    @media (min-width: 768px) {
-      .picker-screen { --gutter: max(20px, calc((100% - 40rem) / 2)); }
-      .picker-header.rd-vpick-bar { padding-inline: calc(var(--gutter) - 12px); }
-      .picker-footer { padding-inline: var(--gutter); }
-    }
 
     /* ── AUTO-SCROLL transport pill (AutoScrollControl) ──
        Portaled to <body>, so the strip of pages never carries it off. width:max-content defeats the left:50% shrink-to-fit
@@ -6114,10 +6179,10 @@
       transition: opacity 260ms ease;
     }
     /* BACK TO THE VOICE (player brief 3d, picture 17): the reader scrolled the lit line away; one tap glides back.
-       The auto-scroll pill owns this spot (audit-listen Z3), so this one steps aside for it. */
+       It stands on the auto-scroll pill and on the find row (they shared the spot: audit-listen Z3). */
     .voice-pill {
       position: fixed; left: 50%; transform: translateX(-50%);
-      bottom: calc(var(--dock-floor) + var(--dock-player) + 12px);
+      bottom: calc(var(--dock-floor) + var(--dock-player) + var(--dock-transport) + var(--dock-find) + 12px);
       z-index: 195;
       display: inline-flex; align-items: center; gap: 8px;
       min-height: 44px; max-width: calc(100vw - 32px); padding: 0 20px;
@@ -6127,7 +6192,6 @@
     }
     .voice-pill svg { width: 18px; height: 18px; flex-shrink: 0; color: var(--accent); }
     .voice-pill:active { background: var(--pressed); }
-    body.autoscroll-on .voice-pill { display: none; }
     .voice-pill:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
     /* IDLE FADE — reading text is the product; chrome that stays bright
        competes with it. Any touch restores full opacity (the component
@@ -6214,7 +6278,7 @@
     :root:not(.vot-large-text) .ui-row .one-heading { padding-left: 0.9em; text-indent: -0.9em; }   /* the second line of a long one hangs: it is not the next heading */
     .vot-large-text .heading-dot { word-spacing: normal; background: none; }   /* large text wraps most of them: there every heading but the last ends in its dot */
     .vot-large-text .one-heading:not(:last-child)::after { content: "\00a0·"; }
-    .rd-hero-row { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: var(--sp-2); margin-top: var(--sp-3); }
+    .rd-hero-row { display: flex; flex-direction: column; align-items: center; gap: var(--sp-2); margin-top: var(--sp-3); }   /* Listen, and under it the line that offline says why */
     .rd-hero-row > * { margin-top: 0 !important; margin-bottom: 0 !important; }
     .rd-study-switch { margin: var(--sp-4) 0 0; text-align: left; }
     .rd-study-label { margin: 0 0 var(--sp-2); color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-meta); }
@@ -6230,6 +6294,14 @@
        above it trimmed; the index rows are ListRow one (54 px, the mock's .row.one); translation rows 60 px as the
        mock draws; a Bible group (Gospels...) is the index's rows. ── */
     .select-sheet-option.has-code { min-height: 60px; padding-top: 8px; padding-bottom: 8px; }
+    /* which translations the list holds, and Edit at its right (TranslationSheet.jsx), stay with the sheet's name while the rows go by */
+    .trans-lists { position: sticky; top: calc(28px + 1.25 * var(--ts-sheet)); z-index: 1; align-items: center; margin: -6px calc(-1 * var(--gutter)) 6px; padding: 6px var(--gutter) 8px; background: var(--sheet); }
+    .trans-lists > .ui-link { min-height: var(--chip-h); margin-left: auto; }
+    .trans-lists + div > * { scroll-margin-top: calc(48px + 1.25 * var(--ts-sheet) + var(--chip-h)); }
+    .vot-large-text .trans-lists { position: static; margin-right: 0; margin-left: 0; padding-right: 0; padding-left: 0; }
+    .select-sheet-option .ui-row-mark.is-tick:not(.is-off) { box-shadow: inset 0 0 0 1px var(--accent-ring); }
+    .select-sheet-option[aria-disabled] { cursor: default; }
+    .select-sheet-option[aria-disabled] .ui-row-mark.is-tick { box-shadow: none; background: none; color: var(--text-2); }
     /* a book name never gives way to its chapter count: the count wraps instead (textzoom: "Matthew" crushed at 2).
        POL3: the Bible's group rows too ("Poetry & Wisdom" lost to "5 books · 243 chapters" at 360 px), and the
        Library's rows at large text ("Highlights" lost to "None yet", which ran off the card at 2). */
@@ -6258,6 +6330,7 @@
       white-space: nowrap; padding-left: 4px;
     }
     .ascroll-readout-wide { padding: 0 4px 0 12px; }
+    @media (max-width: 350px) { .ascroll-readout { white-space: normal; text-wrap: balance; } }   /* "About 113 words a minute" ran off the glass, and the row's first button with it */
     /* The pill is a COLUMN of rows so the dwell stepper can appear below the
        transport instead of competing with it for width — the always-visible
        row is already four controls wide on a phone. */
@@ -6297,7 +6370,6 @@
     .nav-home { font-size: var(--fsc-12); padding: 7.2px 8.8px; }
     .nav-back-icon { padding: 0 5.6px; min-width: 44px; }
     .nav-theme-btn, .nav-search-btn, .nav-more-btn, .settings-gear-btn { padding: 8px; }  /* the gear (POL2: its 0.5rem grew the volume bars at text 2) and the ⋯ button too: its 0.5rem grew the bar with Text Size, under the fixed --dock-nav-bottom */
-    .reading-dot-nav { width: 40px; height: 40px; }
     .nav-arrows { gap: 4.8px; }
     .nav-arrow-btn { width: 30.4px; height: 30.4px; }
     .sel-style-btn { font-size: var(--fsc-16); }
@@ -6405,7 +6477,7 @@
        themselves are drawn in WebGL and carry their own data palette. */
     .sw-root {
       position: fixed; inset: 0; background: var(--sw-canvas);
-      touch-action: none; overflow: hidden; outline: none;
+      touch-action: none; overflow: hidden; overflow: clip; outline: none;   /* clip: nothing (a focus, a scrollIntoView) can scroll it to a panel still sliding in */
       -webkit-user-select: none; user-select: none;
     }
     .sw-root:focus-visible { outline: 2px solid var(--gold); outline-offset: -2px; }
@@ -6414,8 +6486,9 @@
        ui/scripture-web/panel-css.test.js holds each token to its row. Pinned in both themes
        like the canvas: the panel is never cream (#18). A colour the spec does not name goes
        into sw-ink.js first. The load-error panel (.sw-fallback) is the screen's root when the
-       graph fails, so it reads the same tokens (spec 4.1, item 24). */
-    .sw-fallback, .sw-root {
+       graph fails, so it reads the same tokens (spec 4.1, item 24), as the turn line does, which
+       stands outside the rotated root. */
+    .sw-turn-line, .sw-fallback, .sw-root {
       --sw-canvas: #000000;
       --sw-gold: #D6B35F; --sw-title: #F6F1E7; --sw-text: #ECE6DB; --sw-text-body: #E4DDD0;
       --sw-text-meta: #B9B1A1; --sw-text-muted: #A29A8A; --sw-overline: #A9A188;
@@ -6883,7 +6956,7 @@
     .sw-sheet-close:focus-visible { outline: 2px solid var(--sw-gold); outline-offset: -2px; }
     /* The panel takes focus itself on open (web-panel.jsx): no ring on the panel; its controls
        keep theirs for the keyboard. */
-    .sw-panel:focus, .sw-sheet:focus, .sw-list:focus { outline: none; }
+    .sw-panel:focus, .sw-sheet:focus, .sw-list:focus, .sw-filter-sheet:focus { outline: none; }
     /* the scroll: everything but the pinned credit; a 3 px indicator (--sw-control-border). Its scroll padding
        is the band's height, so a control the keyboard reaches scrolls clear of the band (WCAG
        2.4.11; w4 review round 2) */
@@ -7228,7 +7301,7 @@
       background: transparent; color: inherit; font: inherit; line-height: inherit; cursor: pointer;
       transition: var(--transition);
     }
-    .sw-chip::after { content: ''; position: absolute; left: -2px; right: -2px; top: -6px; bottom: -6px; }
+    .sw-chip::after { content: ''; position: absolute; left: -6px; right: -6px; top: -6px; bottom: -16px; }
     .sw-chip:hover { color: var(--sw-text); }
     .sw-chip:focus-visible { outline: 2px solid var(--sw-gold); outline-offset: 1px; }
     .sw-chip.is-on { color: var(--sw-gold); border-color: var(--sw-active-border); background: var(--sw-active-fill); }
@@ -7353,7 +7426,7 @@
       position: fixed; z-index: 20; left: 50%; bottom: calc(16px + var(--sw-upright-bottom, 0px));
       transform: translateX(-50%); width: max-content; max-width: calc(100vw - 160px);
       margin: 0; padding: 10px 18px; border-radius: var(--r-card);
-      border: 1px solid var(--line); background: var(--sheet); color: var(--text-1);
+      border: 1px solid var(--sw-panel-edge); background: var(--sw-panel); color: var(--sw-text);
       font-family: var(--font-ui); font-size: var(--ts-control); line-height: 1.35; text-align: center;
       pointer-events: none; animation: swTurnLine 6s ease forwards;
     }
@@ -7393,6 +7466,8 @@
     .sw-root .tabs-nav-btn-box { background: var(--sw-glass); border-color: var(--sw-panel-edge); }
     .sw-root .tabs-nav-btn:active .tabs-nav-btn-box { background: var(--sw-active-fill); border-color: var(--sw-gold); }
     .sw-root.sw-compact.sw-panel-open .tabs-nav-btn { display: none; }
+    /* a small phone with a card open cannot hold the switch beside the ⋯: "My Web" lay over it (use-panel-layout.js) */
+    .sw-root[data-panel="tight"] .sw-wname { display: none; }
     /* the ⋯ menu: worded rows, a short fact under the rare ones. Open, it lies over the filters' pill (z 5), and the first
        visit's line waits until it closes: on a tablet that line covered the menu's first words */
     .sw-root.sw-menu-open .sw-controls { z-index: 6; }
@@ -7447,8 +7522,8 @@
     .sw-legend-sub { max-width: 100%; text-align: center; line-height: 1.2; font-size: var(--fsc-11); color: var(--sw-text-muted); }
     /* lw-ui-19: a phone on its side zoomed in leaves the key a 149 px slot; the credit (229 px) held on one line ran 80 px
        under Whole web. In the bar it breaks at its spaces when short of room, one line otherwise; one block, so it starts
-       its own line after the count rather than splitting "Cross-" / "reference". */
-    .sw-root .sw-wbot .sw-legend-sub .sw-credit { display: inline-block; white-space: normal; }
+       its own line after the count rather than splitting "Cross-" / "reference"; balanced, so not "(CC-" / "BY)". */
+    .sw-root .sw-wbot .sw-legend-sub .sw-credit { display: inline-block; white-space: normal; text-wrap: balance; }
     /* a phone zoomed in: the key's cues give way to the deep ruler (the canvas keeps its text above the key's top;
        two lines cost the verse numerals at ~200x); the count and the credit stay, and Filters holds the same toggles */
     .sw-root.sw-compact.sw-zoomed .sw-wbot .sw-legend-line { display: none; }
@@ -7461,9 +7536,10 @@
     .sw-root.sw-legend-row .sw-wbot .sw-legend { position: absolute; left: 0; right: 0; bottom: calc(100% + 8px); align-self: auto; }
     .sw-root.sw-legend-row .sw-wbot .sw-legend-line { flex-wrap: wrap; row-gap: 6px; max-width: calc(100% + 14px); }
     .sw-root.sw-legend-up .sw-wbot .sw-legend { position: absolute; left: 0; right: 0; bottom: calc(100% + 2px); align-self: auto; }
-    .sw-root.sw-cues-off .sw-wbot .sw-legend-line { position: absolute; left: 0; top: 0; visibility: hidden; pointer-events: none; }
+    .sw-root.sw-cues-off .sw-wbot .sw-legend-line { position: absolute; left: 0; top: 0; visibility: hidden; pointer-events: none; transition: none; }
+    .sw-root.sw-cues-off .sw-wbot .sw-legend-line .sw-chip { transition: none; }   /* gone at once: a chip's ease kept it drawn over Go to and Filters */
     .sw-root.sw-cues-1 .sw-wbot .sw-legend-line > :nth-child(n + 2),
-    .sw-root.sw-cues-2 .sw-wbot .sw-legend-line > :nth-child(n + 3) { position: absolute; left: 0; top: 0; visibility: hidden; pointer-events: none; }
+    .sw-root.sw-cues-2 .sw-wbot .sw-legend-line > :nth-child(n + 3) { position: absolute; left: 0; top: 0; visibility: hidden; pointer-events: none; transition: none; }
     /* hidden controls: the key stays, the bar's buttons go; "Show controls" keeps the corner */
     .sw-root.sw-chrome-hidden .sw-wbot > :not(.sw-legend) { visibility: hidden; }
     .sw-root.sw-chrome-hidden .sw-wpills { display: none; }
@@ -7526,7 +7602,7 @@
     .sw-sec-split { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
     .vot-large-text .sw-sec-split { flex-wrap: wrap; gap: 0 12px; }   /* 300 %: "36 of 63,418" lost its end */
     .vot-large-text .sw-root .sw-panel-title { font-size: min(calc(var(--fsc-24) * var(--sw-ts)), 48px); }   /* and "Two connected verses" its d */
-    .sw-sec-note { font-size: calc(var(--fsc-13) * var(--font-scale, 1)); font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--sw-text-meta); }
+    .sw-sec-note { font-size: calc(var(--fsc-13) * var(--font-scale, 1)); font-weight: 400; letter-spacing: 0; text-transform: none; white-space: nowrap; color: var(--sw-text-meta); }
     .sw-panel .sw-row-quote { font-style: italic; }
     /* threads where the reader tapped, and the strongest in view: a card each with space between, as every list in the app (Corbin 12-22) */
     .sw-choice-list { display: grid; gap: 8px; margin-top: 12px; }
@@ -7550,6 +7626,8 @@
     .sw-root.sw-compact.sw-panel-open .sw-wpills .sw-btn { width: 40px; padding: 0; gap: 0; justify-content: center; font-size: 0; }
     .sw-root.sw-compact.sw-panel-open .sw-wpills .sw-wpill-count { position: absolute; top: -4px; right: -4px; }
     .sw-root.sw-panel-open .sw-wbot .sw-legend-count { display: none; }
+    /* zoomed in there, "Whole web" pushed the zoom under the card: of the pills only the first stays */
+    .sw-root[data-panel="tight"] .sw-wbot:has(.sw-whole) .sw-wpills .sw-btn + .sw-btn { display: none; }
     /* a narrow upright window (an iPad beside another app, a small browser window): the pills keep their marks when their
        words do not fit beside the zoom; narrower yet, the tabs button gives its place to the two names */
     .sw-root.sw-narrow .sw-wbot:has(.sw-whole) .sw-wpills .sw-btn { width: 40px; padding: 0; gap: 0; justify-content: center; font-size: 0; }
@@ -7597,6 +7675,9 @@
       background: var(--sw-panel); border-left: 1px solid var(--sw-panel-edge); color: var(--sw-text);
       font-family: var(--font-ui);
     }
+    /* over an open card, in its very box: the card under it is no stop for the keyboard or a screen reader, and keeps
+       its place for when the sheet goes */
+    .sw-panel:has(~ .sw-filter-sheet) { visibility: hidden; }
     .sw-filter-head { display: flex; align-items: center; gap: 8px; min-height: 44px; box-sizing: border-box; padding: calc(4px + var(--sw-safe-top)) calc(6px + var(--sw-safe-right)) 4px 18px; border-bottom: 1px solid var(--sw-hairline); }
     .sw-filter-head h2 { margin: 0; font-family: var(--sw-font); font-size: var(--fsc-20); font-weight: 500; line-height: 1; color: var(--sw-title); }
     /* large text: "Filters  x", then the count and Clear all; capped, so the choices keep most of a phone's 360 px */
@@ -7656,6 +7737,14 @@
        of Back on the left and as far in on the right; the keyboard's side still pushes it in (its max) */
     .sw-root .sw-goto.is-compact { max-width: 616px; margin: 0 auto; right: calc(68px + var(--sw-topbar-pad)); }
     .sw-root.sw-rotated .sw-goto.is-compact { right: max(calc(68px + var(--sw-topbar-pad)), calc(16px + max(var(--keyboard-height, 0px), var(--inset-bottom, 0px)) - var(--sw-cover-right, 0px))); }
+    /* High contrast (Windows) puts the system's colors in place of these. The key's and the filters' are the information,
+       as a highlight's are (WL2c), and stay; what is chosen was a faint fill and a hairline, both gone there, and takes the
+       system's own chosen pair; a line icon takes its button's color, not cream on white. */
+    @media (forced-colors: active) {
+      .sw-root :is(.sw-key-gradient, .sw-key-tick, .sw-key-arc, .sw-key-line, .sw-filter-dot) { forced-color-adjust: none; }
+      .sw-root .is-on:is(.sw-btn, .sw-seg-btn, .sw-toggle, .sw-chip) { forced-color-adjust: none; background: Highlight !important; color: HighlightText !important; }
+      .sw-root .sw-btn svg { color: inherit !important; }
+    }
     /* ── end WA6 web ── */
 
       /* ══════════════════════════════════════════════════════════════════
@@ -7775,6 +7864,9 @@ span.ans-metarow{display:block} /* the header of a paragraph that holds its pass
 /* Ask block: label, field, chips */
 .ans-ask{margin-top:24px}
 .ans-textbtn{display:flex;width:fit-content} /* block-level (each stands on its own line): at Text Size 3 an inline-flex one sat ~20px low in a line box */
+.ans-fold:not([hidden]){margin-top:var(--sp-4)}
+.ans-reading .is-in{padding-left:calc(var(--in) * 24px)}
+.vot-large-text .ans-reading .is-in{padding-left:calc(var(--in) * 5px)}
 .ans-search{position:relative;margin-top:4px}
 .ans-search-input{display:block;width:100%;height:56px;padding:0 56px 0 16px;border:1px solid var(--border);border-radius:12px;background:var(--bg3);color:var(--input-text);outline:none;-webkit-appearance:none}
 .ans-search-input:focus{border-color:var(--cream-muted);box-shadow:inset 0 0 0 1px var(--cream-muted)} /* r2: a 2px muted edge, no gold box */
@@ -7787,6 +7879,7 @@ span.ans-metarow{display:block} /* the header of a paragraph that holds its pass
 /* Rows */
 .ans-row{display:flex;align-items:center;gap:16px;width:100%;min-height:56px;padding:10px 0;border-bottom:1px solid var(--border);color:var(--cream)}
 .ans-row.is-2{min-height:76px}
+label.ans-row{border-bottom:0} /* "Fold sections": its line lay on the edge of the first card under it */
 .ans-row-body{flex:1;min-width:0}
 .ans-row-title{display:block;overflow-wrap:break-word}
 .ans-row-sub{display:block;margin-top:2px}
@@ -7826,6 +7919,8 @@ a.ans-row .ans-row-sub{overflow-wrap:anywhere}
 
 /* Search results, recent searches, saved answers */
 .ans-results-sum{flex-wrap:wrap;margin:16px 0 0}
+.ans-results-sum+.ans-box{margin-top:var(--apart)}
+.ans-box+.ans-textbtn{margin-top:var(--apart)} /* "Show all 10" under a topic's related ones touched the last card */
 .ans-hit{display:block;width:100%;padding:12px 0 12px 16px;border-bottom:1px solid var(--border)}
 .ans-hit-snip{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;font-size:var(--fs-18);line-height:1.6;color:var(--cream-dim)} /* r2: dim, so group titles lead; the term stays --cream 600 */
 .ans-hit-snip mark{background:none;color:var(--cream);font-weight:600}
@@ -7866,6 +7961,8 @@ a.ans-row .ans-row-sub{overflow-wrap:anywhere}
 u{text-decoration-line:underline;text-decoration-thickness:1px;text-underline-offset:.28em;text-decoration-color:var(--cream-muted)}
 .ans-reading .ans-alsosee{display:flex;align-items:center;gap:12px;min-height:56px;padding:8px 0;border-top:1px solid var(--border);border-bottom:1px solid var(--border);line-height:1.35} /* line-height: A31 */
 .ans-alsosee.is-multi{line-height:max(48px,1.35em)}.ans-alsosee.is-multi .ans-tb{padding-block:13px} /* several names: 48px rows, and each name's words a 45px+ box line by line (a name split over two lines has no 14px band: its ::before gets no width), still inline, "; " between */
+.ans-reading .ans-alsosee.is-multi{flex-wrap:wrap}
+.ans-alsosee.is-multi > span:not(.ans-lead){flex:1 0 min-content;max-width:calc(100% + 20px);overflow-wrap:break-word} /* from 140% text the names pushed the page sideways: they go under "Also see:" once their longest word does not fit beside it (as in .ans-fd-truth), and one wider than the line breaks; its closing marks may stand in the margin */
 .ans-alsosee .ans-chev{margin-left:auto}
 .ans-reading .ans-linkrow,.ans-media{display:flex;align-items:center;gap:16px;min-height:76px;margin:0;padding:10px 0;border-bottom:1px solid var(--border);color:var(--cream)}
 .ans-linkrow[data-sub]::after,.ans-media-sub{content:attr(data-sub);display:block;color:var(--cream-muted);font-size:min(var(--fs-15),5.6vw)}
@@ -7908,7 +8005,7 @@ body.light .ans-btn{color:var(--gold-bright)} /* --gold on the faint fill over -
 
 /* Chart viewer: a tall kit sheet; pinch and pan live on the stage only */
 .ans-sheet.is-viewer{display:flex;flex-direction:column}
-.ans-zoom{flex:1;min-height:0;overflow:hidden;touch-action:none}
+.ans-zoom{position:relative;flex:1;min-height:0;grid-template:minmax(0,1fr)/minmax(0,1fr);overflow:hidden;touch-action:none} /* one cell, the stage's own size: the chart fits it both ways, and ChartViewer measures it from here */
 .ans-zoom img{max-width:100%;max-height:100%;transform-origin:0 0}
 
 /* Foot, end card, False Doctrines index, Charts & videos */
@@ -7950,6 +8047,7 @@ body.light .ans-btn{color:var(--gold-bright)} /* --gold on the faint fill over -
      took the column (1.6: 490px rail; 3: 918px, a 0px column). From Text Size 2 the page is one column, as on a phone:
      the rail's titles no longer fit it, and the hero's Contents line opens the Contents sheet */
   .ans-topic{display:grid;grid-template-columns:min(17rem,306px) minmax(0,70ch);gap:min(3rem,54px);justify-content:center}
+  .ans-topic-main{grid-column:2} /* its own column also with no rail beside it (its details late or missing, a page turned in): the text stood in the rail's 306px */
   .ans-ts2 :is(.ans-topic,.ans-landing){display:block} /* the landing too: its two columns overflowed 1280 at Text Size 3 */
   .ans-ts2 .ans-rail{display:none}
   .ans-rail .ans-toc-sec{padding-left:12px}
@@ -8171,10 +8269,6 @@ a[target="_blank"]:has(svg.ans-ico,svg.ans-ext)::after,:is(.ans-linkrow,.ans-als
 
 /* T1 (build, Topic stage). An external bare-link glyph is the SVG; main's text ↗ (app.css:2965) stands down for it too */
 .ans-bare[target="_blank"]::after{content:none}
-/* T2. The running head steps aside while auto-scroll runs (not for find: its bar is at the foot now, and a search hit
-   opens it, so a landing would name no topic); while it shows, a toast that drops in under the nav
-   sits under it instead (the dock lane, cz1); a sheet keeps its own height */
-body.autoscroll-on .ans-runhead{visibility:hidden}
 
 /* ── WA1 answers (AnswersHome.jsx: a-land, a-contents, a-az; mock v2 answers.html, WA1-answers 2026-11-11) ──
    The landing as cards on the UI pass tokens; Contents | A-Z and its strip pinned under the bar while the page scrolls. */
@@ -8299,6 +8393,12 @@ div.ans-runhead{border-color:transparent}
    letters' own band (.mini-title): the page's name small, the section's under it. */
 .ans-runhead.is-under{top:calc(var(--dock-nav-bottom) + var(--offline-strip-h,0px));left:0;right:0;width:auto;max-width:none;margin:0;border:0;border-radius:0;height:auto;min-height:50px;padding:6px 16px;justify-content:center;text-align:center;border-bottom:1px solid var(--gold-border);font-size:var(--fsc-16)}
 button.ans-runhead.is-under::after{content:none}
+/* The floating arrows, for a reader who has them, stand on the strip as on the letters' band, and its words beside them: it
+   covered both, and a tap where Next stood opened the contents. */
+.screen-layout:has(> .ans-runhead.is-under:not(.is-hidden)) .chapter-nav-sticky{z-index:102}
+body:not(.arrows-off, .arrows-nav) .ans-runhead.is-under{padding-inline:calc(0.95rem + 48px)}
+body.arrows-right .ans-runhead.is-under{padding-inline:16px calc(1.5rem + 92px)}
+body.arrows-left .ans-runhead.is-under{padding-inline:calc(1.5rem + 92px) 16px}
 /* the topic's name across the strip, and under it the section with its chevron beside it: a short section ("Gather") under
    a long name had its chevron out at the name's end */
 .ans-runhead.is-under{display:grid;grid-template-columns:1fr minmax(0,auto) 1fr;align-content:center;align-items:center;gap:2px 4px}
@@ -8389,9 +8489,9 @@ button.ans-runhead.is-under::after{content:none}
 .ans-media-page .ans-media-sub{display:block;font-family:var(--font-ui);font-size:var(--ts-meta);color:var(--text-2)}
 .ans-media-page .ans-box>.ans-row{gap:12px;padding-left:14px}
 .ans-saved-note{margin:6px 0 0;font-family:var(--font-ui);font-size:var(--ts-meta);line-height:var(--lh-meta);color:var(--text-2)}
-.ans-saved-row{position:relative;display:flex;align-items:flex-start;gap:4px;padding:14px 4px 14px 14px;border-bottom:1px solid var(--hairline)}
-.ans-saved-row:last-child{border-bottom:0}
-.ans-saved-row .ans-hit{flex:1;min-width:0;padding:0 0 0 14px;border:0;box-shadow:inset 4px 0 var(--accent);border-radius:0;background:none;color:var(--text-1)}
+section+.ans-saved-note{margin-top:24px} /* it speaks of the marks below, not of the bookmarked topic above */
+.ans-saved-row{position:relative;display:flex;align-items:flex-start;gap:4px;padding:14px 4px 14px 14px}
+.ans-saved-row .ans-hit{flex:1;min-width:0;overflow-wrap:break-word;padding:0 0 0 14px;border:0;box-shadow:inset 4px 0 var(--accent);border-radius:0;background:none;color:var(--text-1)}
 .ans-saved-row .ans-hit-snip{display:block;font-family:var(--font-serif);font-size:var(--ts-headline);line-height:1.4;color:var(--text-1)}
 .ans-saved-row .ans-hit-src{display:block;margin-top:4px;font-family:var(--font-ui);font-size:var(--ts-meta);font-style:normal;color:var(--text-2)}
 .ans-saved-menu{display:flex;align-items:center;justify-content:center;flex:none;width:var(--tap);height:var(--tap);margin-top:-10px;color:var(--text-3)}
@@ -8450,6 +8550,22 @@ button.ans-runhead.is-under::after{content:none}
 .install-step-note { margin-top: 0.25rem; font-size: var(--fs-15); line-height: 1.35; color: var(--cream-dim); }
 .install-step-pic { width: 100%; height: auto; border-radius: 10px; border: 1px solid var(--gold-border); }
 .install-step-plain .install-step-text { grid-column: 2 / -1; }   /* a step with no picture: its words take that room */
+/* The install banner: one line under the page's bar, over the page, gone by itself. */
+.install-banner {
+  position: fixed; z-index: 9997; top: calc(env(safe-area-inset-top, 0px) + 60px); left: 12px; right: 12px; max-width: 28rem; margin: 0 auto;
+  display: flex; align-items: center; gap: 12px; box-sizing: border-box; min-height: 64px; padding: 8px 4px 8px 12px;
+  border: 1px solid var(--line); border-radius: var(--r-card); background: var(--sheet); box-shadow: var(--shadow-float); color: var(--text-1); font-family: var(--font-ui);
+  animation: install-banner-in 220ms ease-out;
+}
+@keyframes install-banner-in { from { opacity: 0; transform: translateY(-12px); } }
+.install-banner > img { flex: none; border-radius: 22%; }
+.install-banner-words { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.3; overflow-wrap: anywhere; }
+.install-banner-words > b { font-size: var(--fs-16); font-weight: 500; overflow-wrap: break-word; }
+.install-banner-words > span { color: var(--text-2); font-size: var(--ts-meta); }
+.install-banner-go, .install-banner-x { flex: none; min-width: 44px; min-height: 44px; border: 0; background: none; font: inherit; cursor: pointer; }
+.install-banner-go { padding: 0 10px; color: var(--accent); font-size: var(--fs-16); font-weight: 500; }
+.install-banner-x { display: flex; align-items: center; justify-content: center; color: var(--text-2); }
+.vot-large-text .install-banner { flex-wrap: wrap; }
 /* The install popup: the same sheet, the app's icon, one line, Install and Not now. */
 .install-ask { text-align: center; padding-bottom: 0; }
 /* The popup's buttons hold the foot of the sheet while its words scroll under them (largest text, small screen). */
@@ -8644,7 +8760,11 @@ body.light .install-ask-go { color: #fff; }
         margin: 0 !important; padding: 0 !important; overflow: visible !important; contain: none !important; transform: none !important; background: none !important;
       }
       body > :not(#root), .screen-layout > :not(.screen-scroll, .pager-viewport), .pager-page[inert], .screen-scroll ~ *, .tabbar, .audio-bar, :is(.jrn-fab, .jrn-ebar), .mini-title-anchor, .hero-play-row, .hero svg, .footnote-list-all, .verse-link-icon, .verse-notes-mark, .rd-study-switch,
-      .reading-end ~ :not(.footnote-list), .bottom-nav, .ans-hero :is(.hero-eyebrow, .ans-meta), .ans-topic :is(.ans-chev, .ans-disc, .ans-ico, .ans-bare, .ui-inline-chev) { display: none !important; }
+      .prophecy-expand-row, .prophecy-card-chevron, .study-figure-hint, .scripture-ref-chevron, .vot-note-chevron, .inline-vot-chevron, .inline-note-chevron,
+      .reading-end ~ :not(.footnote-list), .bottom-nav, .ans-hero :is(.hero-eyebrow, .ans-meta), .ans-topic :is(.ans-chev, .ans-disc, .ans-ico, .ans-bare, .ans-figcap, .ui-inline-chev) { display: none !important; }
+      .page-wrapper, .jrn-viewer, .jrn-viewer-blocks { padding-bottom: 0 !important; }   /* the bar's room on a screen; it filled one more sheet */
+      /* so did the space under the last block, where no footnotes follow it (.reading-end has no height) */
+      :has(+ .reading-end):not(:has(~ .footnote-list)), :has(+ .reading-end) :is(.verse, .study-panel-group):last-child { margin-bottom: 0 !important; }
       /* a chapter says which Bible it is from (on the screen its menu does), a topic whose it is, not the shelf it stands on */
       [data-on-paper]::after { content: " · " attr(data-on-paper); }
       .ans-hero::before { content: "Answers Only God Can Give"; display: block; font-family: var(--font-ui); font-size: var(--ts-meta); line-height: var(--lh-meta); color: var(--text-2); }
@@ -8674,11 +8794,11 @@ body.light .install-ask-go { color: #fff; }
       .garden-fullscreen { --hover: var(--pressed); }   /* a dark room in both themes */
       mark.hl-mark { cursor: pointer; }
       .home-tile.is-lifted, .home-tile.is-lifted *, .tab-tile.is-lifted * { cursor: grabbing; }
-      :is(.ui-btn, .ui-chip, .ui-seg-item, .note-row, .jrn-card, .ans-row, .ans-tile-btn, .ans-tablet, .book-cell, .pl-day-row, .pl-read-open, .rd-trans-pill, button.srch-card, .srch-row,
-        .srch-suggest-item, .srch-corpus-btn, .srch-quick-chip, .select-sheet-option, .settings-group-head.ui-row, .home-half, .link-half, .ui-row-lead.is-play, .footnote-list-item, .pl-pick, .pl-chapter, .pl-finish, .navpick-row, .navpick-ch-btn, .prophecy-card-header,
+      :is(.ui-btn, .ui-chip, .ui-seg-item, .note-row, .jrn-card, .ans-row, .ans-tile-btn, .ans-tablet, .book-cell, .pl-read-open, .rd-trans-pill, button.srch-card, .srch-row,
+        .srch-suggest-item, .srch-corpus-btn, .srch-quick-chip, .select-sheet-option, .settings-group-head.ui-row, .home-half, .link-half, .ui-row-lead.is-play, .footnote-list-item, .pl-card-open, .pl-pick-main, .pl-pick-open, .pl-read-open, .pl-ahead-row, .pl-num, .pl-title, .pl-cell, .pl-part-act, .navpick-row, .navpick-ch-btn, .prophecy-card-header,
         .voice-pill, .inline-echo-pill, .ws2-radio, .ws2-nav.settings-row-head, .ans-group-topic, .note-act, .dl-range, .rd-tile, .rd-pair-btn, .ui-stepper > button, .ans-hero .ans-contents-line, .garden-back-btn, .garden-arrow-btn, .garden-page-counter):hover:not(:active, :disabled, .is-primary, .is-text, [data-open],
         .is-on, .active, .selected, .is-read, [aria-checked="true"], [aria-selected="true"], [aria-current="true"]) { background-color: var(--hover); }
-      .ui-row:has(> .ui-row-main:hover), .hlx-row-wrap:has(> .hlx-row:hover), .dl-row:has(> .dl-row-main:hover), .pl-box-row:has(> .pl-box-main:hover), :is(.more-menu-step, .more-menu-seg) > button:hover:not(:active, :disabled, .on) { background-color: var(--hover); }
+      .ui-row:has(> .ui-row-main:hover), .hlx-row-wrap:has(> .hlx-row:hover), .dl-row:has(> .dl-row-main:hover), :is(.more-menu-step, .more-menu-seg) > button:hover:not(:active, :disabled, .on) { background-color: var(--hover); }
       :is(.hlx-row-menu, .note-row-menu, .ui-row-menu, .ui-row-star, .jrn-card-menu-btn, .srch-clear-btn, .sheet-handle-back, .tab-tile-x, .ans-search-btn, .np-close, .np-star, .np-flat:not(.is-on),
         .note-card-back, .note-card-x, .lib-search-clear, .rd-field-clear, .ui-notice-x, .settings-step-btn, .audio-manager-round):hover:not(:disabled) { border-radius: 50%; background-color: var(--hover); color: var(--text-1); }
       :is(.note-row, .jrn-card, .ui-card.sty-next, .search-screen .srch-cards > button.srch-card):hover { border-color: var(--btn-line); }

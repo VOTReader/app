@@ -98,6 +98,7 @@ describe('guardDoubleTaps', () => {
   it.each([
     ['another page\u2019s row', '<button class="book">Genesis</button>', '<button class="chapter">Genesis 2</button>'],
     ['the next of a list of the same kind', '<button class="row">Psalm 117</button>', '<button class="row">Psalm 118</button>'],
+    ['the next of a list that has the same name', '<button class="row" data-place="r1">Pause John</button>', '<button class="row" data-place="r2">Pause John</button>'],
     ['the answer to its own question', '<button class="is-small" aria-label="Delete link">Delete</button>', '<button class="is-danger">Yes, delete</button>'],
     ['the words under a sheet that closed', '<button aria-label="yellow"></button>', '<p>For God so <mark>loved</mark> the world</p>'],
     ['the verse that slid up where a heading was', '<div role="heading">The New Birth</div>', '<p>There was a man of the Pharisees</p>'],
@@ -164,6 +165,19 @@ describe('guardDoubleTaps', () => {
     vi.advanceTimersByTime(422);
     there = null; press(next);
     expect(clicks(), 'later').toBe(6);
+  });
+
+  it('the finger that puts a menu away by its shade presses nothing on the page beneath, nor does its second tap', () => {
+    const shade = put('<div class="rd-menu-scrim"></div>'), card = put('<button>The Bible</button>');
+    shade.addEventListener('pointerdown', () => shade.remove());   // as MoreMenu and GearMenu do
+    HEARD.forEach((type) => (type === 'pointerdown' ? shade : card).dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, clientX: 100, clientY: 700, detail: 1 })));
+    expect(acts.mock.calls, 'the page heard the lift').toEqual([['pointerdown', shade]]);
+    vi.advanceTimersByTime(180);
+    press(card);
+    expect(clicks(), 'its second tap').toBe(0);
+    vi.advanceTimersByTime(422);
+    press(card);
+    expect(clicks(), 'the next tap is the page\u2019s').toBe(1);
   });
 
   it('the first press on the words and no control: the second is heard (two taps are full screen)', () => {

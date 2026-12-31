@@ -65,6 +65,7 @@ import {
   BM25_PARAMS, KEYWORD_BM25, KEYWORD_CONTENT_WORDS, KEYWORD_WORDS, joinApostropheS, nearPhrase, NEAR_PHRASE_MIN,
 } from './ranking.js';
 import { loadKept, saveKept, KEPT_INDEX, clearCached, dataSignature } from './cache.js';
+import { bibleFor, isTranslationLoaded } from '../data/translations.js';
 import { messagesIn } from './bytes.js';
 import { onIdle } from '../utils/on-idle.js';
 import { foldAccents } from '../utils/fold-accents.js';
@@ -2424,7 +2425,7 @@ async function buildOnWorker(docs, save, onProgress) {
 async function build(options) {
   options = options || {};
   const code = editionAsked(options) || 'nkjv';
-  const sig = dataSignature(code);
+  const sig = signatureOf(code);
 
   // Warm cache: restore the kept index instead of building it anew, unless rebuild() asked.
   const cold = coldNext;
@@ -2448,7 +2449,7 @@ async function build(options) {
   // signature is read again with the docs, in the same task: a corpus that
   // arrived while the cache was read is in both or in neither.
   const t0 = now();
-  const builtSig = dataSignature(code);
+  const builtSig = signatureOf(code);
   const docs = buildDocs({ translation: shownEdition(code) });
   const t1 = now();
   const persist = options.persist !== false;
@@ -2521,8 +2522,8 @@ function loadCorpora(/** @type {string} */ code, background = false) {
   const w = /** @type {any} */ (globalThis);
   const call = (/** @type {any} */ fn, /** @type {any[]} */ args) => inTurn(() => Promise.resolve().then(() => fn(...args)).then((r) => r !== false, () => false));
   const loads = CORPUS_LOADERS.filter((n) => typeof w[n] === 'function').map((n) => call(w[n], []));
-  if (code !== 'nkjv' && typeof w.loadTranslation === 'function') {
-    loads.push(call(w.loadTranslation, [code]).then((ok) => ok && !!w['BIBLE_' + code.toUpperCase()]));
+  if (code !== 'nkjv' && typeof loadTranslation === 'function') {
+    loads.push(call(loadTranslation, [code]).then((ok) => ok && !!w['BIBLE_' + code.toUpperCase()]));
   }
   // the alignment's lexicon (B7), the KJV wording (kjv-twin.js), what readers type (search-data.js), which verses matter most
   // (worth.js): a text search waits for them, not the build
@@ -2530,23 +2531,19 @@ function loadCorpora(/** @type {string} */ code, background = false) {
   return Promise.all(loads).then((oks) => oks.every(Boolean));
 }
 
+/** The Bible the New Testament is read in: the edition itself, but beside the Septuagint. @param {string} code */
+const ntOf = (code) => bibleFor(code, 'john');
+
 /* THE EDITION THE READER CAN SHOW (search200 wave 3, RC.6, 2026-10-23). The Bible shows an edition only while its
    text is in memory (translations.js isTranslationLoaded), else NKJV. Offline, WEB picked and not on the phone, the
    index was built "for WEB": NKJV words badged WEB, and a sparse overlay without its own text read its base's words,
    which the reader never shows. The docs are built from the edition shown; the signature still names the one picked
    with its text absent, so the index is built again the moment that text is in memory. */
-/** @returns {string} */
-function shownEdition(/** @type {string} */ code) {
-  if (code === 'nkjv') return code;
-  // translations.js's own rule (it is not a bundle-d global): the text in memory, and a sparse overlay's base too
-  const w = /** @type {any} */ (globalThis);
-  if (!w['BIBLE_' + code.toUpperCase()]) return 'nkjv';
-  // index.html's registry is a top-level const, a global binding and no property of globalThis: read it by its name
-  const opts = typeof TRANSLATION_OPTIONS !== 'undefined' ? TRANSLATION_OPTIONS : w.TRANSLATION_OPTIONS;
-  const opt = Array.isArray(opts) ? opts.find((/** @type {any} */ o) => o && o.id === code) : null;
-  const base = opt && opt.base;
-  return !base || base === 'nkjv' || w['BIBLE_' + String(base).toUpperCase()] ? code : 'nkjv';
-}
+/** @param {string} code */
+const shownEdition = (code) => (isTranslationLoaded(code) && isTranslationLoaded(ntOf(code)) ? code : 'nkjv');
+/** What an index for this edition would be built from now (cache.js). Beside the Septuagint the Bible read before it belongs to that:
+    KJV, then LXX, then BSB, then LXX found the index kept the first time, with the KJV's words in the New Testament. @param {string} code */
+const signatureOf = (code) => dataSignature(code) + (ntOf(code) === code ? '' : '|nt:' + ntOf(code) + (isTranslationLoaded(ntOf(code)) ? 1 : 0));
 
 /** The edition a call names. A reader of the Hebrew and Greek types English: he searches the NKJV. */
 function editionAsked(/** @type {{translation?:string}|undefined} */ options) {
@@ -2561,7 +2558,7 @@ function editionOf(/** @type {{translation?:string}|undefined} */ options) {
 /** Whether the index in use was built for this edition from the data the corpora hold now. */
 function isCurrent(/** @type {{translation?:string}|undefined} */ options) {
   const code = editionOf(options);
-  return ready && stats.translation === code && stats.sig === dataSignature(code);
+  return ready && stats.translation === code && stats.sig === signatureOf(code);
 }
 
 /**

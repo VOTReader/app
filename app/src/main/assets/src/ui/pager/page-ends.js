@@ -18,7 +18,7 @@ export function pageEnds(page) {
     const list = to.list ? readingListOf(to.list) : null;
     const named = list && list.nameOf && list.nameOf(to.place);
     const said = named ? { label: named.label || word, title: named.title } : endName(way, page.place, to.place);
-    return { label: page.list && said.label.endsWith(' book') ? word : said.label, title: said.title, place: to.place, onClick: () => { turnPage(way); } };
+    return { label: page.list && said.label.endsWith(' book') ? word : said.label, title: said.title, place: to.place, onClick: () => { const mine = way === 'next' && page.list ? readingListOf(page.list) : null; if (mine && mine.onNext) mine.onNext(page.place); turnPage(way); } };
   };
   return { unit: page ? unitOf(page.place) : 'page', prev: end('prev'), next: end('next') };
 }

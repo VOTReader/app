@@ -26,16 +26,10 @@ import { storesHoldNothing } from './phone-empty.js';
 import { isSkippedWithSource } from './backup-related.js';
 import { mergeBackup, backupStoresOf } from './backup-merge.js';
 import { beginRestoreUndo, endRestoreUndo, MERGE_RESULT_KEY, MERGE_UNDO_DB, REPLACE_UNDO_LS_KEYS } from './merge-undo.js';
+import { dayKey } from './day-words.js';
 import { deviceCopy } from './device-word.js';
 import { pagesMarked } from './hl-keys.js';
 import { RESTORE_INFLIGHT_KEY, newRestoreMarker } from './restore-marker.js';
-
-/** The reader's own calendar date, YYYY-MM-DD, for backup file names. toISOString
- *  is UTC, so an evening export in the Americas was named for tomorrow (lw1).
- *  @param {Date} d @returns {string} */
-export function _localStamp(d) {
-  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-}
 
 // Set immediately before an import applies; removed only when the apply
 // completes (or provably never started). A crash mid-restore leaves it behind,
@@ -46,17 +40,17 @@ export function _localStamp(d) {
  * lw-data-16: one restore's Undo record and its writes under ONE hold of the import lock (backup.js withImportLock, a
  * bundle-d global): the record before the first write (merge-undo.js beginRestoreUndo: a retry of the same file after a
  * try that did not finish keeps that try's copy), its outcome after the last. A refused lock writes neither.
- * @param {string[]} names @param {{ kind: 'merge' | 'replace', lsKeys?: readonly string[], file?: string | null }} opts
+ * @param {string[]} names @param {{ kind: 'merge' | 'replace', lsKeys?: readonly string[], file?: string | null, took?: string[] }} opts
  * @param {(rec: any) => void} onCopy @param {() => Promise<any>} apply
  * @returns {{ result: Promise<any>, copyFailed: () => boolean }}
  */
 function _underImportLock(names, opts, onCopy, apply) {
   let copyFailed = false;
   const g = /** @type {any} */ (globalThis);
-  const lock = typeof g.withImportLock === 'function' ? g.withImportLock : (/** @type {() => Promise<any>} */ op) => op();
+  const lock = typeof withImportLock === 'function' ? withImportLock : (/** @type {() => Promise<any>} */ op) => op();
   const result = lock(async () => {
     let rec;
-    try { rec = await beginRestoreUndo(names, { idb: g.IDBAdapter, mediaStore: g.JournalMediaStore }, Date.now(), opts); }
+    try { rec = await beginRestoreUndo(names, { idb: g.IDBAdapter, mediaStore: g.JournalMediaStore, join: g.DataSafety && g.DataSafety.mergeForRestore }, Date.now(), opts); }
     catch (e) { copyFailed = true; throw e; }
     onCopy(rec);
     let out;
@@ -92,6 +86,10 @@ const IMPORT_TOO_LARGE_TEXT = 'That file is too large (over 50 MB). A VOTReader 
 // fresh download (it lands after the rename, later under load). The bytes are fine; reading
 // again works. Never call that file corrupt.
 const BACKUP_DAMAGED_TEXT = 'Couldn’t read this backup: the file is damaged or not complete. Try another copy.';
+const NOT_BACKUP_TEXT = 'This file isn’t a VOTReader backup. Pick another one.';
+/** A picked file no JSON came out of: a backup begins with "{", or with zeros where a copy failed. A photo, or the app's own
+ *  notes saved as text, is no backup, and "damaged" told its reader his backup was. @param {string} text @param {string} [name] */
+const unparsedText = (text, name) => (/^$|^\s*[{\0]/.test(text) || /\.votbak$/i.test(name || '') ? BACKUP_DAMAGED_TEXT : NOT_BACKUP_TEXT);
 const FILE_CHANGED_TEXT = 'Couldn’t read this file. It may have changed or moved. Pick it again.';
 /** @param {any} e  @param {string} fallback */
 const unreadableOr = (e, fallback) => (e && e.name === 'NotReadableError' ? FILE_CHANGED_TEXT : fallback);
@@ -163,7 +161,7 @@ const SHARE_MAX_BYTES = 50 * 1024 * 1024;
 
 /** A backup as a file other apps accept. Chrome shares only the kinds of file it knows and refuses .votbak, .zip and
  *  .json (Galaxy S22, 2026-12-23), so the name ends in .txt; what is in it is the same. @param {BlobPart[]} parts */
-const _shareFile = (parts) => new File(parts, `votreader-backup-${_localStamp(new Date())}.votbak.txt`, { type: 'text/plain' });
+const _shareFile = (parts) => new File(parts, `votreader-backup-${dayKey(new Date())}.votbak.txt`, { type: 'text/plain' });
 
 /** Can a backup go straight to another app from here? The Android app saves to Google Drive from its own picker. */
 export function canSendBackup() {
@@ -342,11 +340,10 @@ export function createBackupFlow(ctx) {
   // offer overwrite whatever the export was telling the reader.
   const _ESCAPE_TOAST_ID = 'vot-toast-export-escape';
   // W10: a backup from a newer build was called "not a VOTReader backup", which
-  // tells a reader holding a good backup to throw it away. isNewerBackup is a
-  // bundle-b global (utils/import-validators.js).
+  // tells a reader holding a good backup to throw it away.
   const _envelopeRefusal = (parsed) => ((typeof isNewerBackup === 'function' && isNewerBackup(parsed))
     ? 'This backup was made by a newer version of VOTReader. Update the app, then try again.'
-    : 'This file isn’t a VOTReader backup. Pick another one.');
+    : NOT_BACKUP_TEXT);
   // SEC1: route through textContent (opts.text), NOT innerHTML. Every caller here
   // passes a runtime-built status string (e.g. 'Import failed: ' + err.message,
   // 'could not read: ' + built.problems.join(', ')). None is trusted static markup,
@@ -517,7 +514,7 @@ export function createBackupFlow(ctx) {
     try {
       const built = await _prepareV3Export();
       if (!built) return;
-      const stamp = _localStamp(new Date());
+      const stamp = dayKey(new Date());
       const filename = `votreader-backup-${stamp}.votbak`;
       // The destination picker takes over the screen; drop the "Preparing…" toast.
       hideToast(_TOAST_ID);
@@ -607,7 +604,7 @@ export function createBackupFlow(ctx) {
     try {
       const built = await _prepareV3Export();
       if (!built) return;
-      const stamp = _localStamp(new Date());
+      const stamp = dayKey(new Date());
       const filename = `votreader-backup-${stamp}.votbak`;
       // The destination picker takes over the screen; drop the "Preparing…" toast.
       hideToast(_TOAST_ID);
@@ -896,9 +893,9 @@ export function createBackupFlow(ctx) {
       }
       /** @param {boolean} failed @param {Record<string, any>} [extra] */
       const _leaveResult = (failed, extra) => {
-        try {
-          localStorage.setItem(MERGE_RESULT_KEY, JSON.stringify({ kind: 'replace', token: undoToken, at: Date.now(), failed: !!failed, was: wasKinds, ...(extra || {}) }));
-        } catch (_e) { /* no sheet: the restore stands */ }
+        const note = { kind: 'replace', token: undoToken, at: Date.now(), failed: !!failed, was: wasKinds, ...(extra || {}) };
+        try { localStorage.setItem(MERGE_RESULT_KEY, JSON.stringify(note)); } catch (_e) { /* no sheet: the restore stands */ }
+        if (!failed) void endRestoreUndo(undoToken, 'landed', note).catch(() => { /* the note alone */ });
       };
 
       let kept = false;
@@ -1112,7 +1109,7 @@ export function createBackupFlow(ctx) {
       // media (backup.js lands only ids the phone lacks), its Liked Songs; no counts (they describe the file).
       const merged = { ...parsed, exportVersion: Array.isArray(parsed.media) ? 3 : 2, stores: res.stores, data: {}, counts: undefined };
       let applied;
-      const run = _underImportLock(names, { kind: 'merge', file: parsed && parsed.exportDate }, (rec) => { undoToken = rec.id; },
+      const run = _underImportLock(names, { kind: 'merge', file: parsed && parsed.exportDate, took: res.took }, (rec) => { undoToken = rec.id; },
         () => applyFn(storesMap, flagMap, { manifest: merged, merge: { keepMediaIds: phoneMedia }, lockHeld: true }));
       try { applied = await run.result; }
       catch (e) {
@@ -1156,11 +1153,9 @@ export function createBackupFlow(ctx) {
       try {
         if (!restoreMarker || localStorage.getItem(RESTORE_INFLIGHT_KEY) === restoreMarker.token) localStorage.removeItem(RESTORE_INFLIGHT_KEY);
       } catch (_e) { /* best-effort */ }
-      try {
-        localStorage.setItem(MERGE_RESULT_KEY, JSON.stringify({
-          token: undoToken, at: Date.now(), counts: res.counts, newMedia: Math.max(0, newMedia.length - mediaFailed), missingMedia: res.missingMedia.length, problems,
-        }));
-      } catch (_e) { /* no sheet: the merge still landed */ }
+      const note = { token: undoToken, at: Date.now(), counts: res.counts, newMedia: Math.max(0, newMedia.length - mediaFailed), missingMedia: res.missingMedia.length, problems };
+      try { localStorage.setItem(MERGE_RESULT_KEY, JSON.stringify(note)); } catch (_e) { /* no sheet: the merge still landed */ }
+      void endRestoreUndo(undoToken, 'landed', note).catch(() => { /* the note alone */ });
       _showToast('Backup added. Reloading…', 0);
       _scheduleBackupReload(600);
     };
@@ -1212,7 +1207,8 @@ export function createBackupFlow(ctx) {
       }), () => read.integrity, file);
     };
 
-    const _doImport = async (jsonText) => {
+    /** @param {string} jsonText @param {string} [name] */
+    const _doImport = async (jsonText, name) => {
       try {
         const parsed = JSON.parse(jsonText);
         const envelopeErrors = validateImportEnvelope(parsed, { json: true });
@@ -1238,7 +1234,7 @@ export function createBackupFlow(ctx) {
         // show the same generic message the other corrupt-file paths use.
         backupWarn('import failed', err);
         hideToast(_TOAST_ID);
-        _showToast(BACKUP_DAMAGED_TEXT);
+        _showToast(unparsedText(jsonText, name));
       }
     };
     // Android v3 streaming import via the native chunked bridge. Native sniffs
@@ -1284,7 +1280,7 @@ export function createBackupFlow(ctx) {
       }
       if (sniff.kind !== 'v3') {
         try { PlatformBridge.v3ImportClose(); } catch (_e) { /* best-effort */ }
-        _showToast('This file isn’t a VOTReader backup. Pick another one.');
+        _showToast(NOT_BACKUP_TEXT);
         return;
       }
       // 3. Parse + validate the v3 manifest.
@@ -1364,7 +1360,7 @@ export function createBackupFlow(ctx) {
             _showToast(IMPORT_TOO_LARGE_TEXT);
             return;
           }
-          await _doImport(await file.text());
+          await _doImport(await file.text(), /** @type {any} */ (file).name);
         }
       } catch (e) {
         // SEC2: log for diagnostics; show a generic message, never the raw
@@ -1433,12 +1429,12 @@ export function createBackupFlow(ctx) {
           if (sniff.kind === 'legacy') {
             let parsed;
             try { parsed = JSON.parse(sniff.json); }
-            catch (e) { backupWarn('verify legacy parse failed', e); _verifyFail(BACKUP_DAMAGED_TEXT); return; }
+            catch (e) { backupWarn('verify legacy parse failed', e); _verifyFail(unparsedText(sniff.json)); return; }
             if (!_checkEnvelope(parsed, true)) return;
             _report(parsed, 'absent', 'legacy');
             return;
           }
-          if (sniff.kind !== 'v3') { _verifyFail('This file isn’t a VOTReader backup. Pick another one.'); return; }
+          if (sniff.kind !== 'v3') { _verifyFail(NOT_BACKUP_TEXT); return; }
           let manifest;
           try { manifest = JSON.parse(sniff.manifestJson); }
           catch (e) { backupWarn('verify manifest parse failed', e); _verifyFail(BACKUP_DAMAGED_TEXT); return; }
@@ -1494,9 +1490,10 @@ export function createBackupFlow(ctx) {
           });
         } else {
           if (file.size > IMPORT_MAX_BYTES) { _verifyFail(VERIFY_TOO_LARGE_TEXT); return; }
+          const text = await file.text();
           let parsed;
-          try { parsed = JSON.parse(await file.text()); }
-          catch (e) { backupWarn('verify legacy parse failed', e); _verifyFail(unreadableOr(e, BACKUP_DAMAGED_TEXT)); return; }
+          try { parsed = JSON.parse(text); }
+          catch (e) { backupWarn('verify legacy parse failed', e); _verifyFail(unparsedText(text, /** @type {any} */ (file).name)); return; }
           if (!_checkEnvelope(parsed, true)) return;
           _report(parsed, 'absent', 'legacy');
         }

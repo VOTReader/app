@@ -19,6 +19,7 @@ import { useOnline } from '../components/OfflineAudioControls.jsx';
 import { lengthsStore } from '../../utils/audio-lengths.js';
 import { useStoreVersion } from '../../hooks/use-store-version.js';
 import { tracksSeconds } from './AudioCollectionScreen.jsx';
+import { collectionOf, lettersOfKey } from '../../utils/collection-pages.js';
 
 /** @param {string} key @returns {{ volKey: string, id: string }} */
 function splitKey(key) {
@@ -59,14 +60,12 @@ export function readingLetters() {
     const rows = manifest[key];
     if (Array.isArray(rows) && rows.length && rows.every((r) => Array.isArray(r) && r[1] === 'M')) add(key, 0);
   }
-  const reg = g.COL_BY_KEY;
   // In reading order; a collection this build does not register is left out (its letters cannot open).
   const rank = (/** @type {string} */ volKey) => READING_CHAIN.indexOf(volKey);
   return keys.map((key) => {
     const { volKey, id } = splitKey(key);
-    const col = reg && typeof reg.get === 'function' ? reg.get(volKey) : null;
-    const letters = col && typeof g.colLetterArr === 'function' ? g.colLetterArr(col) : [];
-    const index = Array.isArray(letters) ? letters.findIndex((l) => l && l.id === id) : -1;
+    const col = collectionOf(volKey), letters = lettersOfKey(volKey) || [];
+    const index = letters.findIndex((l) => l && l.id === id);
     const letter = index >= 0 ? letters[index] : null;
     const reading = typeof AudioPlayer !== 'undefined' ? AudioPlayer.renditionsFor(volKey, { id }, null).find((r) => r.reader === 'M') : null;
     const tracks = reading ? reading.tracks : [];
@@ -99,9 +98,6 @@ export function ReadWithMusic({ state }) {
   };
   return (
     <>
-      <header className="songs-hero songs-list-hero">
-        <p className="songs-intro">The words light up as they are read.</p>
-      </header>
       <section className="songs-section reading-list" aria-label="Letters read with music">
         {rows.length ? rows.map((row) => {
           const here = !!(cur && cur.key === row.key && cur.readerCode === 'M');

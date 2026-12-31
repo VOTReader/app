@@ -2,7 +2,7 @@
 /* plan-link — a ready-made plan to read together (share, 12-23): …/app/plan-psalms?plan=psalms:30
 
    The plan by its id in data/plan-catalog.js, then how fast: 30 (over as many days) or 10m (minutes a day). The link
-   opens Start a plan with that plan and that pace chosen; the one it was sent to starts it himself. A plan somebody put
+   opens a new plan's page with that plan and that pace chosen; the one it was sent to starts it himself. A plan somebody put
    together of his own has no link: what is in it would not fit in one. The name before the "?" is for the messenger's
    card (utils/passage-link.js). */
 

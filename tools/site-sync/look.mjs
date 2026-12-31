@@ -22,7 +22,7 @@ const STUDIES = 'Bible/Letter Studies', MENU = 'MediaWiki:Sidebar', GARDEN = 'Fr
 const ODDS = 'Odds Chart - YahuShua Fulfills Over 200 Messianic Prophecies';
 /** Pages the app shows in a form of its own (a PDF's words, pictures, a chart): a change is an agent's to carry. */
 const BY_HAND = new Set([...HUB_PAGES, GARDEN, ODDS]);
-/** More pages than this at once is no day's writing: the site was moved or typed anew. */
+/** More pages than this at once is no day's writing: the site was moved or typed anew (--many N: they were looked at, and are to come in). */
 const MANY = 60;
 
 /** The wiki pages a site's menu lists. @param {string} wikitext */
@@ -49,7 +49,7 @@ export function pageStore(wiki, dir) {
 
 /** @param {any} o */
 export async function look(o) {
-  const { wiki, answers, corpus, record, log, store } = o;
+  const { wiki, answers, corpus, record, log, store, many = MANY } = o;
   /** @type {string[]} */ const odd = [];
   /** @type {string[]} */ const notes = [];
   /** @type {any} */ const news = { renamed: [], added: [], letters: [], compilations: [], studies: [], contents: [] };
@@ -154,10 +154,10 @@ export async function look(o) {
 
   const count = changed.length + compared.length + fetchNew.length + topics.changed.length;
   log('the contents name ' + [...rows.values()].flat().length + ' letters; ' + fetchNew.length + ' new, ' + news.renamed.length + ' renamed, ' + (changed.length + compared.length) + ' changed; Answers: ' + all.pages.length + ' pages, ' + topics.changed.length + ' changed');
-  if (count > MANY) odd.push(count + ' pages changed at once: more than a day\'s writing');
+  if (count > many) odd.push(count + ' pages changed at once: more than a day\'s writing');
   const waiting = !!newest && Date.parse(newest) > o.now - o.quiet * 36e5;
   const result = { news, topics, byHand: byHand.map((t) => ({ title: t, revid: /** @type {any} */ (pages.get(t) || pictures.get(t)).revid })), odd, notes, newest, waiting, count, record: next };
-  if (waiting || count > MANY || !count) { advance(); return result; }
+  if (waiting || count > many || !count) { advance(); return result; }
 
   // ── their text and their print, each of one revision
   for (const p of changed) { const page = await store.get(p.title, p.revid); p.revid = page.revid; news.letters.push({ title: p.title, page }); }

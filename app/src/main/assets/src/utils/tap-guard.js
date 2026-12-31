@@ -6,7 +6,8 @@
    that closed may lie beneath the finger: Genesis tapped twice opened
    chapter 2, "Delete" answered its own question, a color opened the mark it
    had made. guardDoubleTaps() hears every press before the app does and
-   lets no such second one through (app.jsx puts it on).
+   lets no such second one through (app.jsx puts it on). Nor the rest of
+   the touch that put a menu away.
 
    The reading screens' headings, chapter title and study summary are words
    AND controls: a drag across them, to select them, ends in a click.
@@ -46,8 +47,8 @@ export function tapToggle(act) {
 const CONTROL = 'button, a, summary, label, ' + ['button', 'link', 'tab', 'radio', 'checkbox', 'switch', 'option', 'menuitem', 'heading'].map((r) => '[role=' + r + ']').join(', ');
 /** @param {any} on @returns {HTMLElement | null} */
 const controlOf = (on) => (on && on.closest ? on.closest(CONTROL) : null);
-/** Controls that do the same thing on two pages: Back wherever it leads, else the same look and the same name. @param {Element} el */
-const kindOf = (el) => { const name = el.getAttribute('aria-label') || el.textContent || ''; return name.startsWith('Back') ? 'Back' : el.className + ' ' + name; };
+/** Controls that do the same thing on two pages: Back wherever it leads, else the same look and the same name, in the same row of a list. @param {Element} el */
+const kindOf = (el) => { const name = el.getAttribute('aria-label') || el.textContent || ''; return name.startsWith('Back') ? 'Back' : [el.className, name, (el.closest('[data-place]') || el).getAttribute('data-place')].join(' '); };
 const leftOf = (/** @type {Element} */ el) => el.getBoundingClientRect().left;
 
 /**
@@ -61,16 +62,23 @@ export function guardDoubleTaps(win = window) {
   /** @type {{ control: HTMLElement, kind: string, left: number, x: number, y: number, at: number } | null} at: when what it did stood on the screen */
   let first = null;
   let second = false;
+  /** @type {HTMLElement | null} */ let shade = null;
   const stands = (/** @type {NonNullable<typeof first>} */ f) => {
     const now = controlOf(doc.elementFromPoint(f.x, f.y));
     return !!now && (now === f.control ? Math.abs(leftOf(now) - f.left) < 2 : kindOf(now) === f.kind);
   };
   const hear = (/** @type {MouseEvent} */ e) => {
-    if (e.type === 'pointerdown') second = !!first && e.timeStamp - first.at <= DOUBLE_TAP_MS && Math.hypot(e.clientX - first.x, e.clientY - first.y) <= MAX_TAP_DISTANCE_PX;
+    if (e.type === 'pointerdown') {
+      second = !!first && e.timeStamp - first.at <= DOUBLE_TAP_MS && Math.hypot(e.clientX - first.x, e.clientY - first.y) <= MAX_TAP_DISTANCE_PX;
+      // The bar's menus go, with the shade they lie on, as a finger comes down beside them: its lift opened what lay there.
+      const on = /** @type {any} */ (e);
+      shade = on.pointerType !== 'mouse' && on.target.closest ? on.target.closest('.rd-menu-scrim') : null;
+    }
     if (e.type === 'click' && !e.detail) return;   // a key's, a screen reader's or the app's own: no finger, no place
-    if (second && first && !stands(first)) { e.preventDefault(); e.stopPropagation(); return; }
+    const gone = shade && !shade.isConnected ? shade : null;
+    if (gone || (second && first && !stands(first))) { e.preventDefault(); e.stopPropagation(); if (!gone) return; }
     if (e.type !== 'click') return;
-    const control = controlOf(e.target);
+    const control = gone || controlOf(e.target);
     const press = first = control && { control, kind: kindOf(control), left: leftOf(control), x: e.clientX, y: e.clientY, at: Infinity };
     // Drawing the page it opened may keep a slow phone busy for a second: a tap made meanwhile was meant for what stood there.
     if (press) setTimeout(() => { press.at = performance.now(); });

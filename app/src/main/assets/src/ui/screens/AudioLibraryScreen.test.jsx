@@ -150,13 +150,13 @@ describe('AudioLibraryScreen -- the Listen root', () => {
   it('with nothing played yet the card says where to start, and there is no Recently played', () => {
     installGlobals({ recent: [], saved: [] });
     const onPlay = vi.fn();
-    renderScreen({ startHere: { name: 'Chosen by God', facts: 'Volume One · Letter 1', onPlay } });
+    renderScreen({ onStartHere: onPlay });
     expect(screen.queryByText('Continue listening')).toBeNull();
     expect(screen.queryByText('Recently played')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Play: Chosen by God' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Listen: Chosen by God, Volume One, Letter 1' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Play: A Word of Warning' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Listen: A Word of Warning, Volume One, Preface' }));
     expect(onPlay).toHaveBeenCalledTimes(2);
-    expect(screen.getByRole('button', { name: /^Saved/ }).textContent).toBe('SavedRecordings and songs you star');
+    expect(screen.getByRole('button', { name: /^Saved/ }).textContent).toBe('Saved');
   });
 
   it('a tap on a recent row plays it, as its play button does', () => {
@@ -351,13 +351,13 @@ describe('AudioLibraryScreen -- the read-along badge', () => {
     const first = renderScreen({ onOpenSongs });
     expect(load).toHaveBeenCalledTimes(1);                        // the hub warms the catalog a tap before Songs
     let row = screen.getByRole('button', { name: /Songs of the Letters/ });
-    expect(row.textContent).toContain('Made by the flock');
+    expect(row.textContent).toContain('Made by believers');
     first.unmount();
 
     globalThis.SongCatalog = { loaded: true, subscribe: () => () => {}, getVersion: () => 1, load, familiesFor: () => Array.from({ length: 1082 }, () => ({})) };
     renderScreen({ onOpenSongs });
     row = screen.getByRole('button', { name: /Songs of the Letters/ });
-    expect(row.textContent).toContain('1,082 songs\u00a0· made by the flock');   // the Songs page's own number: a song in several versions is one
+    expect(row.textContent).toContain('1,082 songs\u00a0· made by believers');   // the Songs page's own number: a song in several versions is one
     fireEvent.click(row);
     expect(onOpenSongs).toHaveBeenCalledTimes(1);
     delete globalThis.SongCatalog;

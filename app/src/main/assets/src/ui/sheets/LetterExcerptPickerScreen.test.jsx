@@ -472,6 +472,44 @@ describe('LetterExcerptPickerScreen opened from a search', () => {
     } finally { g.CSS = css; delete g.Highlight; }
   });
 
+  /* A study's headings and the names of its prophecies are in the index, so a search comes to them: the screen showed neither,
+     and nothing at all of a section that is all prophecies (eleven of them, "Section Eight" of "More Than a Man"). */
+  const SECTION = { title: 'Section Eight', blocks: [
+    { type: 'heading', text: 'The Sign of Jonah ({{ref:Matthew 12:39-40}})' },
+    { type: 'para', segments: [words('But He answered and said to them. No sign will be given.')] },
+    { type: 'prophecy-group', label: 'YahuShua Is the Lamb of God', intro: [{ type: 'para', segments: [words('In this verse.')] }],
+      ot: { label: 'The Messiah Would Be the Lamb of God', blocks: [{ type: 'para', segments: [words('And Abraham said. God will provide.')] }, { type: 'poetry', lines: [[words('He was oppressed,')], [words('He was afflicted.')]] }] },
+      nt: { label: 'YahuShua Is the Lamb of God', blocks: [{ type: 'para', segments: [words('Behold! The Lamb of God.')] }] } },
+    { type: 'heading', text: 'In Closing' },
+  ] };
+  const study = (place) => {
+    stubGlobals(SECTION);
+    return render(<LetterExcerptPickerScreen {...baseProps} refineRequest={{ target: { type: 'study-letter', key: 'letter:more-ch8:0:intro:0' }, item: { label: 'Section Eight' }, place }} />).container;
+  };
+
+  it("draws a study's headings and prophecies, and links the words of a prophecy by the key its paragraph has on the page", () => {
+    const c = study(null);
+    expect([...c.querySelectorAll('h3')].map((h) => h.textContent)).toEqual(['The Sign of Jonah (Matthew 12:39-40)', 'YahuShua Is the Lamb of God', 'Introduction',
+      'The Messiah Would Be the Lamb of God', 'YahuShua Is the Lamb of God', 'In Closing']);
+    fireEvent.click(c.querySelector('h3'));
+    expect(chosen(c), 'a heading has no key: no link can be kept to it').toBe('');
+    fireEvent.click(c.querySelector('[data-block-key="2:ot:0"]'));
+    expect(chosen(c)).toBe('And Abraham said. God will provide.');
+    fireEvent.click(c.querySelector('.picker-footer-btn'));
+    expect(target().key).toBe('letter:more-ch8:2:ot:0:0-35');
+  });
+
+  it('a heading or the name of a prophecy found: the first sentence under it is chosen', () => {
+    let c = study({ text: 'The Sign of Jonah (Matthew 12:39-40) But He answ', terms: ['sign', 'jonah'], query: 'the sign of jonah' });
+    expect(chosen(c)).toBe('But He answered and said to them.');
+    cleanup();
+    c = study({ text: 'The Messiah Would Be the Lamb of God. YahuShua I', terms: ['messiah', 'lamb', 'god'], query: 'the messiah would be the lamb of god' });
+    expect(chosen(c)).toBe('And Abraham said.');
+    fireEvent.change(c.querySelector('.picker-find-input'), { target: { value: 'in closing' } });
+    expect(chosen(c), 'no words under it: none stay chosen elsewhere').toBe('');
+    expect(buttons(c)).toEqual(['Link the whole chapter']);
+  });
+
   it('a journal is given the words, or the whole of it', () => {
     const onClose = vi.fn(), c = at(WIND, { onClose, returnTargetInsteadOfLink: true });
     expect(buttons(c)).toEqual(['Add these words', 'Add the whole letter']);

@@ -551,7 +551,7 @@ var LETTERS_REBUKE = [
           },
           {
             "t": "text",
-            "v": "Who are all these who stand before Me in arrogant accord? What people is this who have despised Me and My Word? Ignorant and sinful people, you have all become as false gods before Me, detestable idols meet only to be broken in pieces! For each one of you, from the least to the greatest, have turned from Me, each to his own way!..."
+            "v": "Who are all these who stand before Me in arrogant accord? What people is this who have despised Me and My Word? Ignorant and sinful people, you have all become as false gods before Me, detestable idols meet only to be broken in pieces! For each one of you, from the least to the greatest, have turned from Me, each to his own way!—"
           },
           {
             "t": "italic",
@@ -559,7 +559,7 @@ var LETTERS_REBUKE = [
           },
           {
             "t": "text",
-            "v": "\nYes, you uphold every false image and stand firm for the sake of your own detestable doctrines! You revel in your perverse traditions, to your own shame! You flee all accountability and rest comfortably in your sin, bearing a multitude of bitter fruit in unrighteousness!..."
+            "v": "\nYes, you uphold every false image and stand firm for the sake of your own detestable doctrines! You revel in your perverse traditions, to your own shame! You flee all accountability and rest comfortably in your sin, bearing a multitude of bitter fruit in unrighteousness!—"
           },
           {
             "t": "italic",
@@ -612,7 +612,7 @@ var LETTERS_REBUKE = [
           },
           {
             "t": "text",
-            "v": "..."
+            "v": "—"
           },
           {
             "t": "italic",
@@ -740,7 +740,7 @@ var LETTERS_REBUKE = [
           },
           {
             "t": "text",
-            "v": "Blood pours down, a waterfall of tears flow down! Rivers of tears and blood run through the desolate places, yet no growth is seen; nothing at all sprouts forth from the hard and cracked ground! The sound of the charadrion is not heard, neither do the doves come out of their hiding places in the morning; no song is heard..."
+            "v": "Blood pours down, a waterfall of tears flow down! Rivers of tears and blood run through the desolate places, yet no growth is seen; nothing at all sprouts forth from the hard and cracked ground! The sound of the charadrion is not heard, neither do the doves come out of their hiding places in the morning; no song is heard—"
           },
           {
             "t": "italic",
@@ -748,7 +748,7 @@ var LETTERS_REBUKE = [
           },
           {
             "t": "text",
-            "v": "\nThe earth cries out in the morning, and the people mourn at eventide; from dusk until the dawn, the bodies are piled up in heaps! The whole world loves violence, and over all this murder barely a tear is shed; the voice of weeping and lamentation is rarely heard above a whisper. And the cries of every unborn child is muffled by the sound of their mother’s dying womb, as her heart becomes stone..."
+            "v": "\nThe earth cries out in the morning, and the people mourn at eventide; from dusk until the dawn, the bodies are piled up in heaps! The whole world loves violence, and over all this murder barely a tear is shed; the voice of weeping and lamentation is rarely heard above a whisper. And the cries of every unborn child is muffled by the sound of their mother’s dying womb, as her heart becomes stone—"
           },
           {
             "t": "italic",
@@ -756,7 +756,7 @@ var LETTERS_REBUKE = [
           },
           {
             "t": "text",
-            "v": "\nMankind is covered in wickedness! The breadth of the whole earth is filled with every kind of evil! Every tree is dry and bears bitter fruit! For the heart of man is black, the void within him deep, a widening chasm filled with deep darkness, sheer cliffs on every side!..."
+            "v": "\nMankind is covered in wickedness! The breadth of the whole earth is filled with every kind of evil! Every tree is dry and bears bitter fruit! For the heart of man is black, the void within him deep, a widening chasm filled with deep darkness, sheer cliffs on every side!—"
           },
           {
             "t": "italic",
@@ -778,7 +778,7 @@ var LETTERS_REBUKE = [
         "segments": [
           {
             "t": "text",
-            "v": "My people, let it be known to you, I take no pleasure at all in what I must do, in what must be done - NO PLEASURE AT ALL! Says The Lord. As My hand draws back, blood pours down! As I strike the earth in My anger, My tears run down! As famine spreads forth across the land, My heart is rent inside Me over the hardness of men’s hearts! As My face fills with the heat of My fury, My eyes are set ablaze with fire over that which I see! My tears run down, My blood pours down. As My own servants turn from Me and run, as My own beloved, whom I have called sons and daughters, turn and fight against Me, as My own body betrays Me, My blood pours down, My tears run down."
+            "v": "My people, let it be known to you, I take no pleasure at all in what I must do, in what must be done—NO PLEASURE AT ALL! Says The Lord. As My hand draws back, blood pours down! As I strike the earth in My anger, My tears run down! As famine spreads forth across the land, My heart is rent inside Me over the hardness of men’s hearts! As My face fills with the heat of My fury, My eyes are set ablaze with fire over that which I see! My tears run down, My blood pours down. As My own servants turn from Me and run, as My own beloved, whom I have called sons and daughters, turn and fight against Me, as My own body betrays Me, My blood pours down, My tears run down."
           }
         ]
       },
@@ -892,7 +892,7 @@ var LETTERS_REBUKE = [
           },
           {
             "t": "text",
-            "v": "\nBeloved, they heap up death, only to throw themselves upon the heap! Lo, they have made their covenant with death, and with the grave they are in agreement! They burn candles and make sacrifices to other gods; yea, they bow down to them! Behold, they shall be slaughtered and burned together!..."
+            "v": "\nBeloved, they heap up death, only to throw themselves upon the heap! Lo, they have made their covenant with death, and with the grave they are in agreement! They burn candles and make sacrifices to other gods; yea, they bow down to them! Behold, they shall be slaughtered and burned together!—"
           },
           {
             "t": "italic",
@@ -1097,7 +1097,7 @@ var LETTERS_REBUKE = [
           },
           {
             "t": "text",
-            "v": "Did you think My wrath would tarry forever? Did you think My judgment sleeps? Are My eyes closed to all these atrocities committed upon the earth, day and night without ceasing?! Are My ears also stopped from hearing? Lo, I have seen and I have heard!..."
+            "v": "Did you think My wrath would tarry forever? Did you think My judgment sleeps? Are My eyes closed to all these atrocities committed upon the earth, day and night without ceasing?! Are My ears also stopped from hearing? Lo, I have seen and I have heard!—"
           },
           {
             "t": "italic",
@@ -1105,7 +1105,7 @@ var LETTERS_REBUKE = [
           },
           {
             "t": "text",
-            "v": "\nIt is time to shake the cities of men by measure, and to bring up wrath from beneath! City by city shall be punished, one here and another there! Behold, it shall come upon them suddenly, and men shall fear, and with great perplexity shall their hearts fail; a great trembling shall now come upon all people!..."
+            "v": "\nIt is time to shake the cities of men by measure, and to bring up wrath from beneath! City by city shall be punished, one here and another there! Behold, it shall come upon them suddenly, and men shall fear, and with great perplexity shall their hearts fail; a great trembling shall now come upon all people!—"
           },
           {
             "t": "italic",
@@ -1117,7 +1117,7 @@ var LETTERS_REBUKE = [
           },
           {
             "t": "text",
-            "v": "\nIt shall come in swiftly, and you shall not know from where it shall come! It shall come upon city after city without warning, for I have caused the earth to become angry! Lo, the depths of the earth tremble at My nearness, and soon this planet shall rage!..."
+            "v": "\nIt shall come in swiftly, and you shall not know from where it shall come! It shall come upon city after city without warning, for I have caused the earth to become angry! Lo, the depths of the earth tremble at My nearness, and soon this planet shall rage!—"
           },
           {
             "t": "italic",
@@ -1125,7 +1125,7 @@ var LETTERS_REBUKE = [
           },
           {
             "t": "text",
-            "v": "\nThe Scriptures do not lie! And My prophets speak, yet the people refuse to hear; they will not listen! Even My own people will not believe! Yet their belief is not at all required. For My will is set and can in no wise be turned back.\nThe truth of My Word stands; it speaks throughout the generations and echoes throughout eternity! For I am The Lord, YAHUWAH, I am EL Shaddai, and I shall surely perform all I have spoken! I shall not cease, nor relent, nor shall I be turned back from My purpose!..."
+            "v": "\nThe Scriptures do not lie! And My prophets speak, yet the people refuse to hear; they will not listen! Even My own people will not believe! Yet their belief is not at all required. For My will is set and can in no wise be turned back.\nThe truth of My Word stands; it speaks throughout the generations and echoes throughout eternity! For I am The Lord, YAHUWAH, I am EL Shaddai, and I shall surely perform all I have spoken! I shall not cease, nor relent, nor shall I be turned back from My purpose!—"
           },
           {
             "t": "italic",
@@ -1207,7 +1207,7 @@ var LETTERS_REBUKE = [
         "segments": [
           {
             "t": "text",
-            "v": "Therefore, O peoples of the earth, because you have slaughtered the innocent and murdered your neighbor, lo, you have even made for yourselves laws that all may do their pleasure in unrighteousness and perform evil at their leisure, so then shall I also declare MY Law, and it shall fall hard upon the backs of all nations! Yea, I have put forth the decree and hasten to carry out your sentences, O peoples of the earth!\nAnd what is the sentence, you ask?..."
+            "v": "Therefore, O peoples of the earth, because you have slaughtered the innocent and murdered your neighbor, lo, you have even made for yourselves laws that all may do their pleasure in unrighteousness and perform evil at their leisure, so then shall I also declare MY Law, and it shall fall hard upon the backs of all nations! Yea, I have put forth the decree and hasten to carry out your sentences, O peoples of the earth!\nAnd what is the sentence, you ask?—"
           },
           {
             "t": "italic",
@@ -1776,7 +1776,7 @@ var LETTERS_REBUKE = [
           },
           {
             "t": "text",
-            "v": "Do not put your trust in idols, nor in any man-made image forged of stone or marble, or of wood or brass, gold or of fine metal..."
+            "v": "Do not put your trust in idols, nor in any man-made image forged of stone or marble, or of wood or brass, gold or of fine metal—"
           },
           {
             "t": "italic",
@@ -1943,7 +1943,7 @@ var LETTERS_REBUKE = [
           },
           {
             "t": "text",
-            "v": "The Word of My mouth breaks apart the mountains! Behold, whole ranges of mountains bow down when I pass by! Look how the earth trembles at My nearness and shakes beneath My footsteps!... And still the people say,"
+            "v": "The Word of My mouth breaks apart the mountains! Behold, whole ranges of mountains bow down when I pass by! Look how the earth trembles at My nearness and shakes beneath My footsteps!—And still the people say,"
           },
           {
             "t": "italic",
@@ -1960,7 +1960,7 @@ var LETTERS_REBUKE = [
           },
           {
             "t": "italic",
-            "v": "Behold, the whole world is set ablaze at the outward glance of The Almighty in His hot displeasure! - A cleansing fire, a purifying flame, of which none shall quench! THE FIRE IS KINDLED!"
+            "v": "Behold, the whole world is set ablaze at the outward glance of The Almighty in His hot displeasure!—A cleansing fire, a purifying flame, of which none shall quench! THE FIRE IS KINDLED!"
           },
           {
             "t": "fn",
@@ -2013,7 +2013,7 @@ var LETTERS_REBUKE = [
           },
           {
             "t": "text",
-            "v": "I have come down to you, and with brevity I speak to you. With shortness of speech and in a very stern voice, I have proclaimed your error. Is not the will of The Most High written in His Book? Are not My decrees made known, even My Law? Lo, even within you did I place discernment, that you may know right from wrong, that you may choose the good and refuse the evil.\nYet what is this before My eyes, day and night?! What is this you have chosen?! Look at what you embrace, O most wicked generation!..."
+            "v": "I have come down to you, and with brevity I speak to you. With shortness of speech and in a very stern voice, I have proclaimed your error. Is not the will of The Most High written in His Book? Are not My decrees made known, even My Law? Lo, even within you did I place discernment, that you may know right from wrong, that you may choose the good and refuse the evil.\nYet what is this before My eyes, day and night?! What is this you have chosen?! Look at what you embrace, O most wicked generation!—"
           },
           {
             "t": "italic",
@@ -2184,7 +2184,7 @@ var LETTERS_REBUKE = [
           },
           {
             "t": "text",
-            "v": "I shall splinter all your wooden houses, and the pieces thereof shall lodge beneath your well-manicured fingers! - Festering, until your sores ooze in the midst of your discoloration! I am come forth to break off the bones, pestilence comes forth to gnaw off your dead fingers, to devour all these dead members!"
+            "v": "I shall splinter all your wooden houses, and the pieces thereof shall lodge beneath your well-manicured fingers!—Festering, until your sores ooze in the midst of your discoloration! I am come forth to break off the bones, pestilence comes forth to gnaw off your dead fingers, to devour all these dead members!"
           }
         ]
       },
@@ -2295,7 +2295,7 @@ var LETTERS_REBUKE = [
           },
           {
             "t": "text",
-            "v": "You know not the anger of The Lord, nor of My jealousy which burns in the fierceness of My wrath! For the Way of The Lord is not known, and the atrocities committed against the innocent you have hidden from your eyes; you refuse to see!\nTherefore calamity shall not cease from before your eyes, and destruction shall increase in every corner! Destruction from on high shall increase before you, and the wrath of God shall chase you from behind! The strength of your heart shall give way, and you shall lie down heavily, until death comes to take you and darkness closes in. And still the Way of The Lord is not known.\nNot one has heard the weeping of The Holy One, no one thirsts. Who has come out to drink? Who has eaten from this Tree? Who, among this lying generation, has opened their mouth in truth?! Who among you sees? Who among you knows? My messengers know, and My prophets have seen; behold, upon their lips I have placed the Word of Truth. And still the Way of The Lord is not known!\nFor the prophets of The Lord are hated, and those who call of themselves Christian persecute and slander My messengers without cause! Behold, My faithful servants are hated by My own people, and in the world they are cast off with rarely a mention! For the Way of The Lord is not known, and the fear of The Lord is forgotten!..."
+            "v": "You know not the anger of The Lord, nor of My jealousy which burns in the fierceness of My wrath! For the Way of The Lord is not known, and the atrocities committed against the innocent you have hidden from your eyes; you refuse to see!\nTherefore calamity shall not cease from before your eyes, and destruction shall increase in every corner! Destruction from on high shall increase before you, and the wrath of God shall chase you from behind! The strength of your heart shall give way, and you shall lie down heavily, until death comes to take you and darkness closes in. And still the Way of The Lord is not known.\nNot one has heard the weeping of The Holy One, no one thirsts. Who has come out to drink? Who has eaten from this Tree? Who, among this lying generation, has opened their mouth in truth?! Who among you sees? Who among you knows? My messengers know, and My prophets have seen; behold, upon their lips I have placed the Word of Truth. And still the Way of The Lord is not known!\nFor the prophets of The Lord are hated, and those who call of themselves Christian persecute and slander My messengers without cause! Behold, My faithful servants are hated by My own people, and in the world they are cast off with rarely a mention! For the Way of The Lord is not known, and the fear of The Lord is forgotten!—"
           },
           {
             "t": "italic",
@@ -2409,7 +2409,7 @@ var LETTERS_REBUKE = [
         "segments": [
           {
             "t": "text",
-            "v": "Lo, calamity has broken forth already, announcing the coming of The Holy One. His messengers prepare His way before Him, the earth trembles at His nearness. Lo, His hands gather His flock together, and His soft voice calls to His lambs..."
+            "v": "Lo, calamity has broken forth already, announcing the coming of The Holy One. His messengers prepare His way before Him, the earth trembles at His nearness. Lo, His hands gather His flock together, and His soft voice calls to His lambs—"
           },
           {
             "t": "italic",
@@ -2518,7 +2518,7 @@ var LETTERS_REBUKE = [
           },
           {
             "t": "text",
-            "v": "The heart of man has grown increasingly wicked; he seeks only to steal, kill and destroy. His ravenous appetite is never abated, and his lusts are never full. For his hunger only increases in the pursuit of evil gain, his thirst deepening with every drop of blood he spills..."
+            "v": "The heart of man has grown increasingly wicked; he seeks only to steal, kill and destroy. His ravenous appetite is never abated, and his lusts are never full. For his hunger only increases in the pursuit of evil gain, his thirst deepening with every drop of blood he spills—"
           },
           {
             "t": "italic",
@@ -2775,7 +2775,7 @@ var LETTERS_REBUKE = [
         "segments": [
           {
             "t": "text",
-            "v": "Behold, I have spoken a multitude of words, a great number of speeches, Letter after Letter, Volume after Volume! Yet they will not eat of this bread, for they are already full! Nor will they drink from this cup, for they are drunken! Nor can they lift their heads to look upon this glory, for the weight of their sin remains upon them.\nThey refuse to see, their eyes are blinded! They will not listen, their ears are unclean! They cover their faces and stop their ears! Foolish people, most wicked generation, I do not know you! Fill up then the full measure of your error, according to the perverse doctrines of your fathers! Bear the sin of your heresies, drink from the cup of your blasphemies, to the fullest!\nYes, I hear your songs and your spiritual hymns, offered up to God..."
+            "v": "Behold, I have spoken a multitude of words, a great number of speeches, Letter after Letter, Volume after Volume! Yet they will not eat of this bread, for they are already full! Nor will they drink from this cup, for they are drunken! Nor can they lift their heads to look upon this glory, for the weight of their sin remains upon them.\nThey refuse to see, their eyes are blinded! They will not listen, their ears are unclean! They cover their faces and stop their ears! Foolish people, most wicked generation, I do not know you! Fill up then the full measure of your error, according to the perverse doctrines of your fathers! Bear the sin of your heresies, drink from the cup of your blasphemies, to the fullest!\nYes, I hear your songs and your spiritual hymns, offered up to God—"
           },
           {
             "t": "italic",
@@ -2787,7 +2787,7 @@ var LETTERS_REBUKE = [
           },
           {
             "t": "text",
-            "v": "I see your uplifted hands, and I hear all these prayers offered up in the name of Christ..."
+            "v": "I see your uplifted hands, and I hear all these prayers offered up in the name of Christ—"
           },
           {
             "t": "italic",
@@ -2795,7 +2795,7 @@ var LETTERS_REBUKE = [
           },
           {
             "t": "text",
-            "v": "\nPerverse generation, the Day of The Lord is here; yes, I have declared it! In these very Letters and by My servants, I have made it known! Lo, through this man I have spoken it, for he does seek to honor Me..."
+            "v": "\nPerverse generation, the Day of The Lord is here; yes, I have declared it! In these very Letters and by My servants, I have made it known! Lo, through this man I have spoken it, for he does seek to honor Me—"
           },
           {
             "t": "italic",
@@ -3706,11 +3706,11 @@ var LETTERS_REBUKE = [
         "segments": [
           {
             "t": "text",
-            "v": "And thus I speak to you now, little flock, even as I have spoken it to My servant already: All of you have stumbled. Yet some of you have departed, returning to the world and the ways of men..."
+            "v": "And thus I speak to you now, little flock, even as I have spoken it to My servant already: All of you have stumbled. Yet some of you have departed, returning to the world and the ways of men—"
           },
           {
             "t": "italic",
-            "v": "A world which hates Me and blasphemes My name at every turn, a world which pollutes My name without ceasing, a world which loathes its Creator! A world which loves abomination and from righteousness is far removed, a great multitude of dying people who hate LIFE! A world which destroys MY EARTH AND MY CHILDREN, a most wicked generation who MURDERS WITHOUT REMORSE!... A world which even now breathes its last... Beloved, I weep! My heart is rent inside Me!"
+            "v": "A world which hates Me and blasphemes My name at every turn, a world which pollutes My name without ceasing, a world which loathes its Creator! A world which loves abomination and from righteousness is far removed, a great multitude of dying people who hate LIFE! A world which destroys MY EARTH AND MY CHILDREN, a most wicked generation who MURDERS WITHOUT REMORSE!... A world which even now breathes its last—Beloved, I weep! My heart is rent inside Me!"
           },
           {
             "t": "text",
@@ -4065,7 +4065,7 @@ var LETTERS_REBUKE = [
         "segments": [
           {
             "t": "text",
-            "v": "And you, O peoples of the earth, I have seen how you perform every form of evil at your leisure! You cease not from reveling in that which I hate! Behold, you murder the innocent, day and night, and plot evil against your neighbor! You stand up for the rights of those who commit abomination, and clap your hands as wickedness is celebrated openly in the streets!..."
+            "v": "And you, O peoples of the earth, I have seen how you perform every form of evil at your leisure! You cease not from reveling in that which I hate! Behold, you murder the innocent, day and night, and plot evil against your neighbor! You stand up for the rights of those who commit abomination, and clap your hands as wickedness is celebrated openly in the streets!—"
           },
           {
             "t": "italic",
@@ -4073,7 +4073,7 @@ var LETTERS_REBUKE = [
           },
           {
             "t": "text",
-            "v": "\nBehold, My body is persecuted in every land, and My bride is murdered at the hands of idolaters! My people are bruised and beaten, My servants slandered and hated without cause! Therefore I am come down to take vengeance, to pour out wrath upon this people for all their wickedness!..."
+            "v": "\nBehold, My body is persecuted in every land, and My bride is murdered at the hands of idolaters! My people are bruised and beaten, My servants slandered and hated without cause! Therefore I am come down to take vengeance, to pour out wrath upon this people for all their wickedness!—"
           },
           {
             "t": "italic",
@@ -4089,7 +4089,7 @@ var LETTERS_REBUKE = [
           },
           {
             "t": "text",
-            "v": "For all creation obeys the sound of My voice.\nYea, the whole universe declares My glory, for I am He who commanded the stars to shine their light and the galaxies to take their form. Behold, My voice reaches across the universe, and reverence is spread out before Me. For I command the hills to bow down and the mountains to be brought low, and it is so. Yea, the whole earth trembles when I pass by, for I am great in power and My glory has no equal! Thus the fear of The Lord goes before Me, and obedience follows after Me, says The Lord.\nYet you peoples of the earth have turned from Me, and have rebelled against Me days without end! Thus I call upon the sons of men, even all who dwell upon the earth, to repent, to turn from your wicked ways, to bring forth new works worthy of repentance..."
+            "v": "For all creation obeys the sound of My voice.\nYea, the whole universe declares My glory, for I am He who commanded the stars to shine their light and the galaxies to take their form. Behold, My voice reaches across the universe, and reverence is spread out before Me. For I command the hills to bow down and the mountains to be brought low, and it is so. Yea, the whole earth trembles when I pass by, for I am great in power and My glory has no equal! Thus the fear of The Lord goes before Me, and obedience follows after Me, says The Lord.\nYet you peoples of the earth have turned from Me, and have rebelled against Me days without end! Thus I call upon the sons of men, even all who dwell upon the earth, to repent, to turn from your wicked ways, to bring forth new works worthy of repentance—"
           },
           {
             "t": "italic",
@@ -4214,7 +4214,7 @@ var LETTERS_REBUKE = [
           },
           {
             "t": "text",
-            "v": "\nTherefore, because you have brought forth such a great number of false accusations against My prophets, and have utterly rejected this Word which I have spoken to this generation, and because you have endeavored to cover your intentions by pretense and sway My people with many empty words and lofty speeches, and because you have lulled them to sleep by all your vain practices, so too shall I bring forth charges and declare all your wrongdoings before the people!..."
+            "v": "\nTherefore, because you have brought forth such a great number of false accusations against My prophets, and have utterly rejected this Word which I have spoken to this generation, and because you have endeavored to cover your intentions by pretense and sway My people with many empty words and lofty speeches, and because you have lulled them to sleep by all your vain practices, so too shall I bring forth charges and declare all your wrongdoings before the people!—"
           },
           {
             "t": "italic",
@@ -4222,7 +4222,7 @@ var LETTERS_REBUKE = [
           },
           {
             "t": "text",
-            "v": "\nYet you continue to forsake The Living God, as you cast off My every decree in favor of your own way! You continue to corrupt MY Word and profane MY Commandments! Behold, you justify your sins in the name of Grace, and spit upon My glory everyday! Thus you shall surely be made to pass through the fire, for you have made yourselves fully worthy! -"
+            "v": "\nYet you continue to forsake The Living God, as you cast off My every decree in favor of your own way! You continue to corrupt MY Word and profane MY Commandments! Behold, you justify your sins in the name of Grace, and spit upon My glory everyday! Thus you shall surely be made to pass through the fire, for you have made yourselves fully worthy!—"
           },
           {
             "t": "italic",
@@ -4313,7 +4313,7 @@ var LETTERS_REBUKE = [
           },
           {
             "t": "text",
-            "v": "The folly of this people is great, for they have sought to raise themselves above Me! They have no fear of God in their hearts! They mislead the penitent, as they push the sincere of heart far from Me! They hold fast to their own selfish desires, and refuse to let go of even one of their false doctrines! And as a babe clings to its mother’s breast, so also do these people among the churches of men cling to all their perverse traditions, of which I hate!\nAt every turn they hide their faces from Me, as they sink deeper and deeper into the mire of their fornications! Yet I remain faithful, and My Word true, says The Lord..."
+            "v": "The folly of this people is great, for they have sought to raise themselves above Me! They have no fear of God in their hearts! They mislead the penitent, as they push the sincere of heart far from Me! They hold fast to their own selfish desires, and refuse to let go of even one of their false doctrines! And as a babe clings to its mother’s breast, so also do these people among the churches of men cling to all their perverse traditions, of which I hate!\nAt every turn they hide their faces from Me, as they sink deeper and deeper into the mire of their fornications! Yet I remain faithful, and My Word true, says The Lord—"
           },
           {
             "t": "italic",
@@ -4321,7 +4321,7 @@ var LETTERS_REBUKE = [
           },
           {
             "t": "text",
-            "v": "\nDid you think I had not seen it, O sons and daughters of men? Nothing escapes My sight, nor do My eyes rest when the sun sets beneath the horizon; there is no hiding place from the knowledge of The Lord. And what is man, that he should liken himself to ME?! Or the glory of man, that he should raise himself above Me?\nFoolish people, Godless generation, you do not know Me at all! Nor do you have any love for the Truth, that you might really know Me! You care not to learn My ways, lest you feel obligated to walk in them! Instead you cast them off, yea you hide them under false pretenses, claiming they have passed away!..."
+            "v": "\nDid you think I had not seen it, O sons and daughters of men? Nothing escapes My sight, nor do My eyes rest when the sun sets beneath the horizon; there is no hiding place from the knowledge of The Lord. And what is man, that he should liken himself to ME?! Or the glory of man, that he should raise himself above Me?\nFoolish people, Godless generation, you do not know Me at all! Nor do you have any love for the Truth, that you might really know Me! You care not to learn My ways, lest you feel obligated to walk in them! Instead you cast them off, yea you hide them under false pretenses, claiming they have passed away!—"
           },
           {
             "t": "italic",
@@ -4827,7 +4827,7 @@ var LETTERS_REBUKE = [
         "segments": [
           {
             "t": "text",
-            "v": "Increase your slander and continue in your false witnessing, that I may repay you -"
+            "v": "Increase your slander and continue in your false witnessing, that I may repay you—"
           },
           {
             "t": "italic",
@@ -5087,7 +5087,7 @@ var LETTERS_REBUKE = [
           },
           {
             "t": "text",
-            "v": "I have nourished and brought up children, and they have rebelled against Me; they have altogether forsaken Me for their own way!..."
+            "v": "I have nourished and brought up children, and they have rebelled against Me; they have altogether forsaken Me for their own way!—"
           },
           {
             "t": "italic",
@@ -5095,7 +5095,7 @@ var LETTERS_REBUKE = [
           },
           {
             "t": "text",
-            "v": "\nThey refuse to listen, for by their own hearts are they led. Yes, they follow the dictates of their own hearts, and give heed to their own self-serving desires; to their own voices they give heed. They listen only to the sound of their own voices!..."
+            "v": "\nThey refuse to listen, for by their own hearts are they led. Yes, they follow the dictates of their own hearts, and give heed to their own self-serving desires; to their own voices they give heed. They listen only to the sound of their own voices!—"
           },
           {
             "t": "italic",
@@ -5185,7 +5185,7 @@ var LETTERS_REBUKE = [
           },
           {
             "t": "text",
-            "v": "..."
+            "v": "—"
           },
           {
             "t": "italic",
@@ -5278,7 +5278,7 @@ var LETTERS_REBUKE = [
         "segments": [
           {
             "t": "text",
-            "v": "And who are all these who ignore good and wise counsel, while seeking to assert their own authority? I did not send them, yet they went out. I Myself called to them, yet voices on the wind drew them away. And who are all these who have raised their voices against My servants, while polluting My name and Scripture?! Have you not also departed from your Husband, even as the unbeliever?! Thus those who were to be without blame have given many others cause to blaspheme My name, to disregard My prophet on their account!..."
+            "v": "And who are all these who ignore good and wise counsel, while seeking to assert their own authority? I did not send them, yet they went out. I Myself called to them, yet voices on the wind drew them away. And who are all these who have raised their voices against My servants, while polluting My name and Scripture?! Have you not also departed from your Husband, even as the unbeliever?! Thus those who were to be without blame have given many others cause to blaspheme My name, to disregard My prophet on their account!—"
           },
           {
             "t": "italic",
@@ -5497,7 +5497,7 @@ var LETTERS_REBUKE = [
         "segments": [
           {
             "t": "text",
-            "v": "Israel does not know Me, and those who call of themselves Christian pollute My name and My Word without ceasing!..."
+            "v": "Israel does not know Me, and those who call of themselves Christian pollute My name and My Word without ceasing!—"
           },
           {
             "t": "italic",
@@ -5505,11 +5505,11 @@ var LETTERS_REBUKE = [
           },
           {
             "t": "text",
-            "v": "I can no more listen to their foul speech, I can no more bear the sight of them! The God of Israel is dead in their eyes, The Salvation of God has no part with them, unless I change and become like them, unless I bow down and give heed to their demands, that I altogether conform to their image!\nAnd what more shall I say then? What more shall I do for a people such as this?! They will not listen, they refuse to give heed! They squeeze their eyes shut with all their strength, while clasping their hands over their ears tightly! What is left then? - Only that I gather what little light remains, and every innocent child..."
+            "v": "I can no more listen to their foul speech, I can no more bear the sight of them! The God of Israel is dead in their eyes, The Salvation of God has no part with them, unless I change and become like them, unless I bow down and give heed to their demands, that I altogether conform to their image!\nAnd what more shall I say then? What more shall I do for a people such as this?! They will not listen, they refuse to give heed! They squeeze their eyes shut with all their strength, while clasping their hands over their ears tightly! What is left then?—Only that I gather what little light remains, and every innocent child—"
           },
           {
             "t": "italic",
-            "v": "I must make room! I must clear My way before Me! I must break this people and destroy all they have made! It must be done, the wrath of God must be poured out, the cleansing fire must rage! - Until every last vestige of man’s invention is gone from the earth, until every last stronghold of evil is broken down and utterly destroyed, until every last hint of sin is cleansed from this place! FOR I AM HOLY, The Only God whose name is One!"
+            "v": "I must make room! I must clear My way before Me! I must break this people and destroy all they have made! It must be done, the wrath of God must be poured out, the cleansing fire must rage!—Until every last vestige of man’s invention is gone from the earth, until every last stronghold of evil is broken down and utterly destroyed, until every last hint of sin is cleansed from this place! FOR I AM HOLY, The Only God whose name is One!"
           }
         ]
       },
@@ -5586,7 +5586,7 @@ var LETTERS_REBUKE = [
         "segments": [
           {
             "t": "text",
-            "v": "If I do not complete My task, never again shall I walk with My beloved in the garden, never again shall the little children come to Me and gather around..."
+            "v": "If I do not complete My task, never again shall I walk with My beloved in the garden, never again shall the little children come to Me and gather around—"
           },
           {
             "t": "italic",
@@ -5698,7 +5698,7 @@ var LETTERS_REBUKE = [
         "segments": [
           {
             "t": "text",
-            "v": "His light is all but gone from their eyes, as they fade into a slumber from which there is no escape, a sleep from which the wicked of heart shall never awake - Death..."
+            "v": "His light is all but gone from their eyes, as they fade into a slumber from which there is no escape, a sleep from which the wicked of heart shall never awake—Death..."
           },
           {
             "t": "italic",
@@ -5977,7 +5977,7 @@ var LETTERS_REBUKE = [
           },
           {
             "t": "text",
-            "v": "I DECLARE WAR, WAR UPON ALL MY ENEMIES! - Upon every inhabitant, upon all friends of this world! Upon everyone who persecutes My bride or throws stones at My messengers, whether in word or by deed! Upon all who speak in My name, saying,"
+            "v": "I DECLARE WAR, WAR UPON ALL MY ENEMIES!—Upon every inhabitant, upon all friends of this world! Upon everyone who persecutes My bride or throws stones at My messengers, whether in word or by deed! Upon all who speak in My name, saying,"
           },
           {
             "t": "italic",
@@ -5985,7 +5985,7 @@ var LETTERS_REBUKE = [
           },
           {
             "t": "text",
-            "v": "when I have NOT spoken it! And upon ALL who murder the innocent and the blameless; a double portion have I reserved for them! Says The Lord.\nBehold, the mouth of The Lord has spoken, and shall not repent: I AM COME OUT TO DESTROY! - To pillage the sanctuaries! To break apart and tear down the walls! To make a mockery of every sacred and solemn assembly! To cast out your members and to scatter the devout of every religion, stripping them of all their detestable garments!\nI shall uncover them, they shall be shamefully exposed, left to flee into the mountains naked! And behold, they shall surely call to the mountains and to the rocks, saying,"
+            "v": "when I have NOT spoken it! And upon ALL who murder the innocent and the blameless; a double portion have I reserved for them! Says The Lord.\nBehold, the mouth of The Lord has spoken, and shall not repent: I AM COME OUT TO DESTROY!—To pillage the sanctuaries! To break apart and tear down the walls! To make a mockery of every sacred and solemn assembly! To cast out your members and to scatter the devout of every religion, stripping them of all their detestable garments!\nI shall uncover them, they shall be shamefully exposed, left to flee into the mountains naked! And behold, they shall surely call to the mountains and to the rocks, saying,"
           },
           {
             "t": "italic",
@@ -6058,7 +6058,7 @@ var LETTERS_REBUKE = [
           [
             {
               "t": "italic",
-              "v": "Strike the staff! Says The Most High - STRIKE!..."
+              "v": "Strike the staff! Says The Most High—STRIKE!..."
             }
           ]
         ]
@@ -6106,7 +6106,7 @@ var LETTERS_REBUKE = [
         "segments": [
           {
             "t": "text",
-            "v": "Behold, I have called out My servants, I have searched their hearts; lo, they are ready to be set in their places. My house is set in order, every place is prepared, I am ready to receive My guests. My army is assembled, each man is being moved into position, each man to his appointment. And lo, the sickles are placed in the hands of the reapers, the first harvest is ready..."
+            "v": "Behold, I have called out My servants, I have searched their hearts; lo, they are ready to be set in their places. My house is set in order, every place is prepared, I am ready to receive My guests. My army is assembled, each man is being moved into position, each man to his appointment. And lo, the sickles are placed in the hands of the reapers, the first harvest is ready—"
           },
           {
             "t": "italic",
@@ -6114,7 +6114,7 @@ var LETTERS_REBUKE = [
           },
           {
             "t": "text",
-            "v": "\nEars open, the Trumpet is raised, and The Son of Man is eager to open His mouth. Make ready and prepare, for I have declared neither the day nor the hour. Yet the season is made plain, and the days of revelation are upon you.\nWait and watch, therefore, for The Son of Man is sent down; My Word does not lie. And though many twist and turn My words to their own advantage, aligning them with their own expectation, to their own hurt, My words do not lie. My every Letter shall come to pass, according to My will..."
+            "v": "\nEars open, the Trumpet is raised, and The Son of Man is eager to open His mouth. Make ready and prepare, for I have declared neither the day nor the hour. Yet the season is made plain, and the days of revelation are upon you.\nWait and watch, therefore, for The Son of Man is sent down; My Word does not lie. And though many twist and turn My words to their own advantage, aligning them with their own expectation, to their own hurt, My words do not lie. My every Letter shall come to pass, according to My will—"
           },
           {
             "t": "italic",
@@ -6335,7 +6335,7 @@ var LETTERS_REBUKE = [
         "segments": [
           {
             "t": "text",
-            "v": "Behold, they are dying and welcome death, though My life was poured out for them! They will not drink, they no longer wish to eat, that I might sustain them! For their every fountain is polluted, and the bread they serve is filled with rottenness!..."
+            "v": "Behold, they are dying and welcome death, though My life was poured out for them! They will not drink, they no longer wish to eat, that I might sustain them! For their every fountain is polluted, and the bread they serve is filled with rottenness!—"
           },
           {
             "t": "italic",
@@ -6343,7 +6343,7 @@ var LETTERS_REBUKE = [
           },
           {
             "t": "text",
-            "v": "\nFor the lukewarm have no place at My table, and have no interest in the Truth as it really is; Truth has departed from them! Only pretense remains and is worn proudly. Thus falsehoods rise up, bearing chains of imprisonment; harlotries increase, bringing forth illness, infecting the whole of the body..."
+            "v": "\nFor the lukewarm have no place at My table, and have no interest in the Truth as it really is; Truth has departed from them! Only pretense remains and is worn proudly. Thus falsehoods rise up, bearing chains of imprisonment; harlotries increase, bringing forth illness, infecting the whole of the body—"
           },
           {
             "t": "italic",
@@ -6351,7 +6351,7 @@ var LETTERS_REBUKE = [
           },
           {
             "t": "text",
-            "v": "\nFor I am God over all the earth, and lo, I have indeed drawn back My hand that you may fall. Behold, My spirit is removed, that you may do all this wickedness which dwells within your hearts. For the nations have no favor with God, and the people called by My name do not know Me!..."
+            "v": "\nFor I am God over all the earth, and lo, I have indeed drawn back My hand that you may fall. Behold, My spirit is removed, that you may do all this wickedness which dwells within your hearts. For the nations have no favor with God, and the people called by My name do not know Me!—"
           },
           {
             "t": "italic",
@@ -6359,7 +6359,7 @@ var LETTERS_REBUKE = [
           },
           {
             "t": "text",
-            "v": "\nMy people, how long shall you pollute My name?! How long shall you forsake My Sabbaths?! My people forsake My ways and will not hallow My Sabbaths; behold, My Commandments have no place in their hearts! Therefore, the dissident shall never prosper, for My every word is law!..."
+            "v": "\nMy people, how long shall you pollute My name?! How long shall you forsake My Sabbaths?! My people forsake My ways and will not hallow My Sabbaths; behold, My Commandments have no place in their hearts! Therefore, the dissident shall never prosper, for My every word is law!—"
           },
           {
             "t": "italic",
@@ -6500,7 +6500,7 @@ var LETTERS_REBUKE = [
         "segments": [
           {
             "t": "text",
-            "v": "For your famine is great, your poverty severe, a very desolate people! Offer up no praises to My glory, and make no open supplications; I will not listen to your cause, nor will I hear your prayers; I do not accept your worship! Says The Lord.\nFor dogs lick up vomit, and maggots devour rotting flesh, and do not swine wallow in their own filth? Yet you have wallowed in your uncleanness days without end, licking up doctrine meet for the dogs!\nLook now, death is near! The Day of Calamity is here and the Great Day is very near, where the flesh of the harlot shall be eaten and all her dead members shall be torn in pieces and strewn about! - Rotting flesh, maggot’s food, meet to be burned in the fire!\nYet you say,"
+            "v": "For your famine is great, your poverty severe, a very desolate people! Offer up no praises to My glory, and make no open supplications; I will not listen to your cause, nor will I hear your prayers; I do not accept your worship! Says The Lord.\nFor dogs lick up vomit, and maggots devour rotting flesh, and do not swine wallow in their own filth? Yet you have wallowed in your uncleanness days without end, licking up doctrine meet for the dogs!\nLook now, death is near! The Day of Calamity is here and the Great Day is very near, where the flesh of the harlot shall be eaten and all her dead members shall be torn in pieces and strewn about!—Rotting flesh, maggot’s food, meet to be burned in the fire!\nYet you say,"
           },
           {
             "t": "italic",
@@ -6791,11 +6791,11 @@ var LETTERS_REBUKE = [
         "segments": [
           {
             "t": "text",
-            "v": "Behold, My Kingdom comes, and My will shall be done on earth as in Heaven. Even as I had purposed it from the beginning, so shall it be done to this generation. For My throne is set high above the highest heavens, and the earth is but a footstool set beneath My feet. FOR I AM THE LORD! YAHUWAH IS MY NAME!\nTherefore, let the enemies of The Lord be gathered! Let them be gathered together in one place for judgment! Let the hills melt in the heat of My wrath, and the mountains crumble under the weight of My fury!..."
+            "v": "Behold, My Kingdom comes, and My will shall be done on earth as in Heaven. Even as I had purposed it from the beginning, so shall it be done to this generation. For My throne is set high above the highest heavens, and the earth is but a footstool set beneath My feet. FOR I AM THE LORD! YAHUWAH IS MY NAME!\nTherefore, let the enemies of The Lord be gathered! Let them be gathered together in one place for judgment! Let the hills melt in the heat of My wrath, and the mountains crumble under the weight of My fury!—"
           },
           {
             "t": "italic",
-            "v": "LET THE WHOLE EARTH BE BOWED DOWN! - Until everything high and lofty is brought down, and every stronghold of man is broken and collapses with a great crash! Until every nation is plowed like a field and every city is left in ruinous heaps! Says The Lord."
+            "v": "LET THE WHOLE EARTH BE BOWED DOWN!... Until everything high and lofty is brought down, and every stronghold of man is broken and collapses with a great crash! Until every nation is plowed like a field and every city is left in ruinous heaps! Says The Lord."
           }
         ]
       },
@@ -6808,7 +6808,7 @@ var LETTERS_REBUKE = [
           },
           {
             "t": "text",
-            "v": "Cut down the trees and lay the forest bare! Let neither stump nor root be left in it! Break off the branches and destroy every vine! For the vine of man is wickedness, and the stronghold of man a dwelling place of evil. Behold, the pillar of man is a tree of abomination! His every branch bears only diseased fruit, infecting the masses! For his roots plunge ever deeper into darkness, that he might secure his place and gain strength in his rebellion against The Lord!\nTherefore, I must remove My sheep and gather up every lamb, and destroy all these kingdoms of men!..."
+            "v": "Cut down the trees and lay the forest bare! Let neither stump nor root be left in it! Break off the branches and destroy every vine! For the vine of man is wickedness, and the stronghold of man a dwelling place of evil. Behold, the pillar of man is a tree of abomination! His every branch bears only diseased fruit, infecting the masses! For his roots plunge ever deeper into darkness, that he might secure his place and gain strength in his rebellion against The Lord!\nTherefore, I must remove My sheep and gather up every lamb, and destroy all these kingdoms of men!—"
           },
           {
             "t": "italic",
@@ -6816,7 +6816,7 @@ var LETTERS_REBUKE = [
           },
           {
             "t": "text",
-            "v": "\nYet many refuse My voice, and will not listen to the sound of this Trumpet. For they plug their ears and hide their faces; they ignore My call and loathe My messengers! - Obstinate children who endeavor to grab hold of My robes with one hand, while pushing Me away with the other!\nFor I reach down to them, with both hands I bend down to embrace them, yet they want no part with Me as I truly am! Behold, I have offered them bread from My own table, manna from Heaven has been sent down to them, and how do they repay Me?! - WITH EVIL! Stomping upon My bread, refusing all manna provided them!\nYea, they loathe My correction and break My Commandments, DOING SO IN THE NAME OF THE HOLY ONE! Yes, in MY OWN NAME they do these things! By permission they claim they are free to do all these things! By permission, UNDER GRACE, they excuse themselves, that they might do all this evil in My name!"
+            "v": "\nYet many refuse My voice, and will not listen to the sound of this Trumpet. For they plug their ears and hide their faces; they ignore My call and loathe My messengers!—Obstinate children who endeavor to grab hold of My robes with one hand, while pushing Me away with the other!\nFor I reach down to them, with both hands I bend down to embrace them, yet they want no part with Me as I truly am! Behold, I have offered them bread from My own table, manna from Heaven has been sent down to them, and how do they repay Me?!—WITH EVIL! Stomping upon My bread, refusing all manna provided them!\nYea, they loathe My correction and break My Commandments, DOING SO IN THE NAME OF THE HOLY ONE! Yes, in MY OWN NAME they do these things! By permission they claim they are free to do all these things! By permission, UNDER GRACE, they excuse themselves, that they might do all this evil in My name!"
           },
           {
             "t": "italic",
@@ -6999,7 +6999,7 @@ var LETTERS_REBUKE = [
           },
           {
             "t": "text",
-            "v": "And what of you, O churches of men? What has happened to you?! WHY HAVE YOU ALSO FORSAKEN ME?! How is it you have altogether become like the heathen, with the vanity of the world gleaming in your eyes, with the lusts thereof filling your hearts and minds?! I DO NOT KNOW YOU! Your self-created god is an abomination to Me, and this “Jesus” you speak of is foreign to Me, a great desecration of My image, an affront to My name and My glory!\nMy people, look! Look at all these material things you have acquired! Look upon all these idols you serve! You are surrounded on every side, you are boxed in with no escape!..."
+            "v": "And what of you, O churches of men? What has happened to you?! WHY HAVE YOU ALSO FORSAKEN ME?! How is it you have altogether become like the heathen, with the vanity of the world gleaming in your eyes, with the lusts thereof filling your hearts and minds?! I DO NOT KNOW YOU! Your self-created god is an abomination to Me, and this “Jesus” you speak of is foreign to Me, a great desecration of My image, an affront to My name and My glory!\nMy people, look! Look at all these material things you have acquired! Look upon all these idols you serve! You are surrounded on every side, you are boxed in with no escape!—"
           },
           {
             "t": "italic",
@@ -7007,7 +7007,7 @@ var LETTERS_REBUKE = [
           },
           {
             "t": "text",
-            "v": "\nO foolish and captive children, I am The Only God, your Creator, your Fashioner, The Maker of all things, The God who formed you by His own hands..."
+            "v": "\nO foolish and captive children, I am The Only God, your Creator, your Fashioner, The Maker of all things, The God who formed you by His own hands—"
           },
           {
             "t": "italic",
@@ -7015,7 +7015,7 @@ var LETTERS_REBUKE = [
           },
           {
             "t": "text",
-            "v": "And still you bring unwarranted charges against Me and think My ways unfair! Shall you continue to persecute those sent to you, provoking Me to anger?! I tire of all your accusations, your unending presumptuous ways weary Me! I can no longer bear to look upon all your lies and falsehoods!\nFor your heresies have grown unimpeded, filling your unjust courts, which I hate!..."
+            "v": "And still you bring unwarranted charges against Me and think My ways unfair! Shall you continue to persecute those sent to you, provoking Me to anger?! I tire of all your accusations, your unending presumptuous ways weary Me! I can no longer bear to look upon all your lies and falsehoods!\nFor your heresies have grown unimpeded, filling your unjust courts, which I hate!—"
           },
           {
             "t": "italic",
@@ -7023,7 +7023,7 @@ var LETTERS_REBUKE = [
           },
           {
             "t": "text",
-            "v": "\nMy children, the judgment of your hearts is unjust and very foolish, for you have sought to draw charges against The Great I AM! Thus these courts in which you seek to weigh Me are unfair, and shall be your undoing! For your weights are deceitful, and your arrogant hearts corrupt! Shall you attempt to persecute The Lord your God?!\nOh yes, you have persecuted Me days without end! For you have loathed My messengers and spit upon My servants! You have slandered My bride and lifted up your heel against My elect! Shall I not then bring charges against YOU, even against you, O churches of men?! Shall I not judge your courts, and recompense your deeds upon your own heads?! Shall I not correct My people, and bring upon them swift discipline?! Shall I not rain down judgment and pour out justice upon this wicked generation?!..."
+            "v": "\nMy children, the judgment of your hearts is unjust and very foolish, for you have sought to draw charges against The Great I AM! Thus these courts in which you seek to weigh Me are unfair, and shall be your undoing! For your weights are deceitful, and your arrogant hearts corrupt! Shall you attempt to persecute The Lord your God?!\nOh yes, you have persecuted Me days without end! For you have loathed My messengers and spit upon My servants! You have slandered My bride and lifted up your heel against My elect! Shall I not then bring charges against YOU, even against you, O churches of men?! Shall I not judge your courts, and recompense your deeds upon your own heads?! Shall I not correct My people, and bring upon them swift discipline?! Shall I not rain down judgment and pour out justice upon this wicked generation?!—"
           },
           {
             "t": "italic",
@@ -7153,7 +7153,7 @@ var LETTERS_REBUKE = [
         "segments": [
           {
             "t": "text",
-            "v": "For the defiant stand proud; they shall be humbled. And the high-minded speak foolishly with their mouths wide open, leading many astray; they shall be severely abased. Yet the evil of heart shall have no place. For they shall be brought down into the silence of death, for this is their due reward. Yet the stench of their rotting corpses shall testify on their behalf, and the sight of their broken bodies shall speak loudly in one accord. And The Lord, alone, shall be exalted in that day!\nYet The Lord is not without mercy. Therefore those in whom I see of Myself, in whom I am shown to be foremost, shall escape; and after, those who willingly bow down and call upon My name in truth shall be delivered.\nYet My people remain foolish. For they think themselves wise in their own eyes, and in their arrogance they rest upon their own doctrine while embracing every tradition I hate. Look how they love their idols and prize their great statues! They seek renown from among their own, that they might receive praise from men. And oh how they love their churches, and revere this false image in which they have recreated Me.\nBrood of vipers, congregations of sly and deceitful snakes, all you soothsayers and smooth-talkers who lull My people to sleep and seduce My children to commit fornication with the harlot, with your speech you woo My people to follow you into death! Your counsel brings them down to the pit! You provide My people with security in false hope, and put forth divinations of peace and safety, preaching prosperity in monologues of false praise and fake passion, abusing My name and misusing My Word, twisting it to uphold your own corrupt foundation, all in the name of unrighteous gain!..."
+            "v": "For the defiant stand proud; they shall be humbled. And the high-minded speak foolishly with their mouths wide open, leading many astray; they shall be severely abased. Yet the evil of heart shall have no place. For they shall be brought down into the silence of death, for this is their due reward. Yet the stench of their rotting corpses shall testify on their behalf, and the sight of their broken bodies shall speak loudly in one accord. And The Lord, alone, shall be exalted in that day!\nYet The Lord is not without mercy. Therefore those in whom I see of Myself, in whom I am shown to be foremost, shall escape; and after, those who willingly bow down and call upon My name in truth shall be delivered.\nYet My people remain foolish. For they think themselves wise in their own eyes, and in their arrogance they rest upon their own doctrine while embracing every tradition I hate. Look how they love their idols and prize their great statues! They seek renown from among their own, that they might receive praise from men. And oh how they love their churches, and revere this false image in which they have recreated Me.\nBrood of vipers, congregations of sly and deceitful snakes, all you soothsayers and smooth-talkers who lull My people to sleep and seduce My children to commit fornication with the harlot, with your speech you woo My people to follow you into death! Your counsel brings them down to the pit! You provide My people with security in false hope, and put forth divinations of peace and safety, preaching prosperity in monologues of false praise and fake passion, abusing My name and misusing My Word, twisting it to uphold your own corrupt foundation, all in the name of unrighteous gain!—"
           },
           {
             "t": "italic",
@@ -7272,7 +7272,7 @@ var LETTERS_REBUKE = [
         "segments": [
           {
             "t": "text",
-            "v": "Behold, a great battle cry is heard! The voices of My watchmen are lifted up against their own people, for the enemy dwells within the gates! My witnesses fight in the name of righteousness, yet those within the gate will not give heed! They refuse to come out of their sanctuaries, they will not depart from their man-made temples! - WICKED AND SLOTHFUL SERVANTS!\nThey know not which master they serve, yet I tell you, they serve satan, and by their rebellion have they declared their allegiance! For they have hated Me and My Sabbaths! And of My Book, they see it only as a lever by which they may move the people to conform to their will, perverting My Word in Scripture!\nFor the love of money they seek always to expand their churches, increasing their storehouses of wealth and building up their riches, by authority IN MY NAME! Shall I not repay?! Shall I not set all these crooked paths straight?! For the heart of this people is corrupt; they remain lost in their own deceptions! THUS THEY HAVE INDEED PROVOKED ME TO ANGER!\nTherefore, as it is written:"
+            "v": "Behold, a great battle cry is heard! The voices of My watchmen are lifted up against their own people, for the enemy dwells within the gates! My witnesses fight in the name of righteousness, yet those within the gate will not give heed! They refuse to come out of their sanctuaries, they will not depart from their man-made temples!—WICKED AND SLOTHFUL SERVANTS!\nThey know not which master they serve, yet I tell you, they serve satan, and by their rebellion have they declared their allegiance! For they have hated Me and My Sabbaths! And of My Book, they see it only as a lever by which they may move the people to conform to their will, perverting My Word in Scripture!\nFor the love of money they seek always to expand their churches, increasing their storehouses of wealth and building up their riches, by authority IN MY NAME! Shall I not repay?! Shall I not set all these crooked paths straight?! For the heart of this people is corrupt; they remain lost in their own deceptions! THUS THEY HAVE INDEED PROVOKED ME TO ANGER!\nTherefore, as it is written:"
           },
           {
             "t": "italic",
@@ -7305,7 +7305,7 @@ var LETTERS_REBUKE = [
           },
           {
             "t": "text",
-            "v": "Behold, My own people flee from the Word of My mouth; look how they run from My every proclamation! I can not speak to them, for they do always resist Me, nor do they seek Me in truth! Lo, they fight against Me by their every word and deed! THEY DO NOT KNOW ME!\nFor the sake of pretense, they draw near to Me with their mouths and honor Me with their lips, yet their hearts are far from Me! I AM EXCEEDINGLY REMOVED! They do not think about Me, nor do I dwell in their thoughts; I am purged from their consciences!\nThey have not pondered My Law as David, nor have they mourned like Daniel. They have turned from Me, and the Way of The Lord they have not known, adding to and taking away from My Commandments, ignoring My every decree.\nThus I have opened My mouth in correction and raised My voice in strong rebuke. Yet they cast off My words spoken to this generation, and want no part with Me as I truly am. Behold, I have become as a foreigner to them, of a tongue which they do not understand! INDEED, THEY REFUSE TO UNDERSTAND!\nYet in My mercy I have spoken to them in their own language, with brevity, using few figures of speech, that they might repent and return to Me, and walk again in the first works while not at all ignoring the latter, that they might heed My voice and come out. Yet they will not give heed, nor will they come out; they will not repent.\nIndeed they refuse to return, nor will they walk in the Way of The Lord. For when I speak, they think Me too harsh, claiming My words to be overtones of a forgotten past.\nThey refuse My teaching, saying it is too hard and does not fit with their established doctrine. Indeed, they despise My food and will not eat from My plate, and want nothing to do with My table..."
+            "v": "Behold, My own people flee from the Word of My mouth; look how they run from My every proclamation! I can not speak to them, for they do always resist Me, nor do they seek Me in truth! Lo, they fight against Me by their every word and deed! THEY DO NOT KNOW ME!\nFor the sake of pretense, they draw near to Me with their mouths and honor Me with their lips, yet their hearts are far from Me! I AM EXCEEDINGLY REMOVED! They do not think about Me, nor do I dwell in their thoughts; I am purged from their consciences!\nThey have not pondered My Law as David, nor have they mourned like Daniel. They have turned from Me, and the Way of The Lord they have not known, adding to and taking away from My Commandments, ignoring My every decree.\nThus I have opened My mouth in correction and raised My voice in strong rebuke. Yet they cast off My words spoken to this generation, and want no part with Me as I truly am. Behold, I have become as a foreigner to them, of a tongue which they do not understand! INDEED, THEY REFUSE TO UNDERSTAND!\nYet in My mercy I have spoken to them in their own language, with brevity, using few figures of speech, that they might repent and return to Me, and walk again in the first works while not at all ignoring the latter, that they might heed My voice and come out. Yet they will not give heed, nor will they come out; they will not repent.\nIndeed they refuse to return, nor will they walk in the Way of The Lord. For when I speak, they think Me too harsh, claiming My words to be overtones of a forgotten past.\nThey refuse My teaching, saying it is too hard and does not fit with their established doctrine. Indeed, they despise My food and will not eat from My plate, and want nothing to do with My table—"
           },
           {
             "t": "italic",
@@ -7510,11 +7510,11 @@ var LETTERS_REBUKE = [
         "segments": [
           {
             "t": "text",
-            "v": "Therefore, again I say to you, test your hearts by the line which is true, by the line which I have given you. No longer tempt The Lord your God, nor claim My ways unfair or My judgments unjust. Am I unfair? Is The Lord your God unjust? Or are your hearts so corrupt, that you can no longer discern your right hand from your left?\nAre your heads so covered with blackness, that your eyes can no longer penetrate this darkness which surrounds you? For I tell you the truth, you have blocked My way before Me by your traditions, and have covered My righteousness with filthy rags of doctrine! Behold, I am hidden from your eyes!\nTherefore give answer, O churches of men, where am I found? Do I stand upon your pulpits? Am I seen only in your images of stained glass? Am I bent down and overlain with a cloth, which you call the altar? Am I a god found only in your rituals? Am I a god of religious sacraments to you?..."
+            "v": "Therefore, again I say to you, test your hearts by the line which is true, by the line which I have given you. No longer tempt The Lord your God, nor claim My ways unfair or My judgments unjust. Am I unfair? Is The Lord your God unjust? Or are your hearts so corrupt, that you can no longer discern your right hand from your left?\nAre your heads so covered with blackness, that your eyes can no longer penetrate this darkness which surrounds you? For I tell you the truth, you have blocked My way before Me by your traditions, and have covered My righteousness with filthy rags of doctrine! Behold, I am hidden from your eyes!\nTherefore give answer, O churches of men, where am I found? Do I stand upon your pulpits? Am I seen only in your images of stained glass? Am I bent down and overlain with a cloth, which you call the altar? Am I a god found only in your rituals? Am I a god of religious sacraments to you?—"
           },
           {
             "t": "italic",
-            "v": "OR AM I GOD, THE GOD?!... He who defends the cause of the fatherless and the orphan! He who commands His people to provide shelter for the homeless and to uphold the cause of the needy, the aged and the widow! Do I not uphold the scales of truth, weighing all in the balances?! Am I not the discerner of the heart and of the mind, He who knows the innermost thoughts and intentions?! Says The Lord."
+            "v": "OR AM I GOD, THE GOD?!—He who defends the cause of the fatherless and the orphan! He who commands His people to provide shelter for the homeless and to uphold the cause of the needy, the aged and the widow! Do I not uphold the scales of truth, weighing all in the balances?! Am I not the discerner of the heart and of the mind, He who knows the innermost thoughts and intentions?! Says The Lord."
           }
         ]
       },
@@ -7535,7 +7535,7 @@ var LETTERS_REBUKE = [
           },
           {
             "t": "text",
-            "v": "Yet they forsake My Sabbaths and take no pleasure in My Commandments, choosing rather to walk in their own way!..."
+            "v": "Yet they forsake My Sabbaths and take no pleasure in My Commandments, choosing rather to walk in their own way!—"
           },
           {
             "t": "italic",
@@ -7543,7 +7543,7 @@ var LETTERS_REBUKE = [
           },
           {
             "t": "text",
-            "v": "\nFor they desire a god without authority, a god who does not see, lest I look upon them and judge them too harshly. For My ways are not sufficient for them, nor will they abandon their sin. They are unwilling to leave behind all they have built up in their vanity, and return to Me. Thus their arrogance remains uplifted, and their pride securely enthroned beneath them, says The Lord.\nTherefore, it is no longer sufficient that I send only one prophet or a single witness. For the foreheads of this modern generation are as hard as adamant stone, multitudes of dead and dying people with countenances set hard against The Lord and His anointed.\nThus I shall not send just one, nor am I sending thirty or sixty, or even one hundred men to this obstinate people, but 144,000! For the sake of mercy I am sending them, and for a trumpet and alarm against the cities, the special offering who shall not suffer at the hands of men, nor be given up to the slaughter. For The Lord their God shall dwell in them and amongst them, with a portion far greater than the prophet Elijah of old.\nTherefore, woe to all who refuse My messengers and shut their ears to My prophets! Woe to all the inhabitants of the earth, who walk contrary to the Way I have set before them! For who can escape the righteous anger of God?! Who can sidestep the Way of The Lord?!\nFor My fire is unquenchable, consuming wrath from The Almighty! For The God of Recompense is come down, and all shall know Me!..."
+            "v": "\nFor they desire a god without authority, a god who does not see, lest I look upon them and judge them too harshly. For My ways are not sufficient for them, nor will they abandon their sin. They are unwilling to leave behind all they have built up in their vanity, and return to Me. Thus their arrogance remains uplifted, and their pride securely enthroned beneath them, says The Lord.\nTherefore, it is no longer sufficient that I send only one prophet or a single witness. For the foreheads of this modern generation are as hard as adamant stone, multitudes of dead and dying people with countenances set hard against The Lord and His anointed.\nThus I shall not send just one, nor am I sending thirty or sixty, or even one hundred men to this obstinate people, but 144,000! For the sake of mercy I am sending them, and for a trumpet and alarm against the cities, the special offering who shall not suffer at the hands of men, nor be given up to the slaughter. For The Lord their God shall dwell in them and amongst them, with a portion far greater than the prophet Elijah of old.\nTherefore, woe to all who refuse My messengers and shut their ears to My prophets! Woe to all the inhabitants of the earth, who walk contrary to the Way I have set before them! For who can escape the righteous anger of God?! Who can sidestep the Way of The Lord?!\nFor My fire is unquenchable, consuming wrath from The Almighty! For The God of Recompense is come down, and all shall know Me!—"
           },
           {
             "t": "italic",
@@ -7909,15 +7909,15 @@ var LETTERS_REBUKE = [
         "segments": [
           {
             "t": "text",
-            "v": "For by your harlotries have you set the stage for the deceiver, while each one of you claps the hands and offers up praises to your soothsayers!..."
+            "v": "For by your harlotries have you set the stage for the deceiver, while each one of you claps the hands and offers up praises to your soothsayers!—"
           },
           {
             "t": "italic",
-            "v": "False prophets and teachers whose words seem oh so wise in your eyes, whose voices are smooth, soothing your itching ears... Prepared speeches, soft songs, lulling you to sleep as you rest comfortably in your padded chairs, slowly fading into all this darkness in which you are so easily ensnared, thick darkness from which you will not escape, says The Lord."
+            "v": "False prophets and teachers whose words seem oh so wise in your eyes, whose voices are smooth, soothing your itching ears—Prepared speeches, soft songs, lulling you to sleep as you rest comfortably in your padded chairs, slowly fading into all this darkness in which you are so easily ensnared, thick darkness from which you will not escape, says The Lord."
           },
           {
             "t": "text",
-            "v": "\nFor you have surely polluted My name and desecrated My Commandments, putting The Holy One to an open shame, crucifying Him again and again in your hearts! Behold, He has altogether become as one dead in your eyes!..."
+            "v": "\nFor you have surely polluted My name and desecrated My Commandments, putting The Holy One to an open shame, crucifying Him again and again in your hearts! Behold, He has altogether become as one dead in your eyes!—"
           },
           {
             "t": "italic",
@@ -8124,7 +8124,7 @@ var LETTERS_REBUKE = [
           },
           {
             "t": "italic",
-            "v": "“Peace, peace”..."
+            "v": "“Peace, peace”—"
           },
           {
             "t": "text",
@@ -8145,7 +8145,7 @@ var LETTERS_REBUKE = [
           },
           {
             "t": "italic",
-            "v": "“We are delivered to do all these things”?..."
+            "v": "“We are delivered to do all these things”?—"
           },
           {
             "t": "text",
@@ -8157,7 +8157,7 @@ var LETTERS_REBUKE = [
           },
           {
             "t": "text",
-            "v": "\nWoe, I say to you, for you are all rebellious houses! - A most prideful and wayward generation, a multitude of deceived peoples! Your worship is in vain, it is not accepted! I take no pleasure at all in your offerings, for that which you offer up in My name is unclean!..."
+            "v": "\nWoe, I say to you, for you are all rebellious houses!—A most prideful and wayward generation, a multitude of deceived peoples! Your worship is in vain, it is not accepted! I take no pleasure at all in your offerings, for that which you offer up in My name is unclean!—"
           },
           {
             "t": "italic",
@@ -8231,15 +8231,15 @@ var LETTERS_REBUKE = [
           },
           {
             "t": "text",
-            "v": "Again I tell you, I HAVE SEEN IT! And as I live, says The Lord, so also do I declare it through the pen of My prophets; lo, I have sworn it in the heat of My wrath, and will also do it!\nBehold! I have purposed destruction upon all your abominable temples! I have declared calamity for all your grand houses, until all these riches are consumed!..."
+            "v": "Again I tell you, I HAVE SEEN IT! And as I live, says The Lord, so also do I declare it through the pen of My prophets; lo, I have sworn it in the heat of My wrath, and will also do it!\nBehold! I have purposed destruction upon all your abominable temples! I have declared calamity for all your grand houses, until all these riches are consumed!—"
           },
           {
             "t": "italic",
-            "v": "Every building which stands so high and lofty, every whitewashed wall which conceals abomination, every upright pillar, every established column, all must come down, all must be broken in pieces! - Until only dust and ashes remain, until the foot of the high man can find no level ground upon which to stand and rest, until the hand of the proud finds no place to lean upon in his weariness."
+            "v": "Every building which stands so high and lofty, every whitewashed wall which conceals abomination, every upright pillar, every established column, all must come down, all must be broken in pieces!... Until only dust and ashes remain, until the foot of the high man can find no level ground upon which to stand and rest, until the hand of the proud finds no place to lean upon in his weariness."
           },
           {
             "t": "text",
-            "v": "\nFor only then will they be separate, only then will they come out from among them, says The Lord. For I alone am The Kingdom, The Power and The Glory, forever and ever. Amen..."
+            "v": "\nFor only then will they be separate, only then will they come out from among them, says The Lord. For I alone am The Kingdom, The Power and The Glory, forever and ever. Amen—"
           },
           {
             "t": "italic",
@@ -8448,7 +8448,7 @@ var LETTERS_REBUKE = [
           },
           {
             "t": "text",
-            "v": "Behold, I have come down; yes, I am here! I have come down to dwell in My chosen and to deliver My elect, even every lamb! For I am The Lord, and My jealousy has come to the full! I shall no more tolerate all this injustice and murder, all these abominations, all this wickedness! I shall no more endure all this persecution, even by My own people who pollute My name day and night, without ceasing! For I shall stand upon the earth in My fierce anger, and repay! And I shall defend My elect and protect the weak and the needy, and the cause of the widow shall be fulfilled in her deliverance!..."
+            "v": "Behold, I have come down; yes, I am here! I have come down to dwell in My chosen and to deliver My elect, even every lamb! For I am The Lord, and My jealousy has come to the full! I shall no more tolerate all this injustice and murder, all these abominations, all this wickedness! I shall no more endure all this persecution, even by My own people who pollute My name day and night, without ceasing! For I shall stand upon the earth in My fierce anger, and repay! And I shall defend My elect and protect the weak and the needy, and the cause of the widow shall be fulfilled in her deliverance!—"
           },
           {
             "t": "italic",
@@ -8456,7 +8456,7 @@ var LETTERS_REBUKE = [
           },
           {
             "t": "text",
-            "v": "\nBehold! Look! For The Lord your God shall do a new thing, a new and terrible thing, an astonishment, a great wonder, the likes of which this world has never seen! The faces of the multitudes shall pale, the hearts of many shall fail them for fear! Many shall collapse, gathering blackness, on account of that which is coming to pass before their eyes! - The mighty and awesome power of The Lord your God put on open display! For who can stand against His coming?! Who will not fall down at the sound of His voice?!"
+            "v": "\nBehold! Look! For The Lord your God shall do a new thing, a new and terrible thing, an astonishment, a great wonder, the likes of which this world has never seen! The faces of the multitudes shall pale, the hearts of many shall fail them for fear! Many shall collapse, gathering blackness, on account of that which is coming to pass before their eyes!—The mighty and awesome power of The Lord your God put on open display! For who can stand against His coming?! Who will not fall down at the sound of His voice?!"
           }
         ]
       },
@@ -8469,7 +8469,7 @@ var LETTERS_REBUKE = [
           },
           {
             "t": "text",
-            "v": "It is time! My hand shall reach down; lo, it shall plunge into the earth! It shall pass through every tomb and every mausoleum, through every grave! Behold, My hand shall pass through the dust and sift the sands of the desert.\nEven unto the depths of the sea, My hand shall grab hold, and the whole earth shall give up its dead -"
+            "v": "It is time! My hand shall reach down; lo, it shall plunge into the earth! It shall pass through every tomb and every mausoleum, through every grave! Behold, My hand shall pass through the dust and sift the sands of the desert.\nEven unto the depths of the sea, My hand shall grab hold, and the whole earth shall give up its dead—"
           },
           {
             "t": "italic",
@@ -8477,7 +8477,7 @@ var LETTERS_REBUKE = [
           },
           {
             "t": "text",
-            "v": "\nThen shall I turn to the multitudes and pass through; behold, I shall pass through and steal them away! -"
+            "v": "\nThen shall I turn to the multitudes and pass through; behold, I shall pass through and steal them away!—"
           },
           {
             "t": "italic",
@@ -8649,7 +8649,7 @@ var LETTERS_REBUKE = [
           },
           {
             "t": "text",
-            "v": "Behold, the time has come; the time has come for Me to open My mouth, once again. Yet not as in the former manner, nor as at the first; but in fiery anger, in devastating monologues of fierce rebuke, unrelenting diatribes of judgment and woe, setting a whole generation ablaze!... There shall be wailing and gnashing of teeth.\nYea, I shall speak through the Sent, and they shall pronounce My judgment! - Upon all the cities of men, upon the waste places, upon the towns and villages! Upon every religion of man, upon every idol, upon every false image of the Gentiles, upon every god of every land, upon everything high and lifted up! Upon all who reject Messiah; yes, even upon those who have marred His image before the people shall My discipline be most severe! -"
+            "v": "Behold, the time has come; the time has come for Me to open My mouth, once again. Yet not as in the former manner, nor as at the first; but in fiery anger, in devastating monologues of fierce rebuke, unrelenting diatribes of judgment and woe, setting a whole generation ablaze!—There shall be wailing and gnashing of teeth.\nYea, I shall speak through the Sent, and they shall pronounce My judgment!—Upon all the cities of men, upon the waste places, upon the towns and villages! Upon every religion of man, upon every idol, upon every false image of the Gentiles, upon every god of every land, upon everything high and lifted up! Upon all who reject Messiah; yes, even upon those who have marred His image before the people shall My discipline be most severe!—"
           },
           {
             "t": "italic",
@@ -8675,21 +8675,27 @@ var LETTERS_REBUKE = [
         ]
       },
       {
-        "type": "para",
-        "segments": [
-          {
-            "t": "text",
-            "v": "Behold! The Wrath of The Lamb!..."
-          }
+        "type": "poetry",
+        "upright": true,
+        "lines": [
+          [
+            {
+              "t": "text",
+              "v": "Behold! The Wrath of The Lamb!..."
+            }
+          ]
         ]
       },
       {
-        "type": "para",
-        "segments": [
-          {
-            "t": "text",
-            "v": "THE LION!"
-          }
+        "type": "poetry",
+        "upright": true,
+        "lines": [
+          [
+            {
+              "t": "text",
+              "v": "THE LION!"
+            }
+          ]
         ]
       }
     ],
