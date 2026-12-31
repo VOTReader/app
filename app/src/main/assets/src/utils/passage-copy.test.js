@@ -501,7 +501,7 @@ describe('labels', () => {
       return /** @type {any} */ (passageSourceFor(['bible:mark:9:44'], [words.split(' ')])).translation;
     };
     try {
-      expect(named('kjv', 'where ‘Their worm does not die'), 'made in the BSB, which has the NKJV’s words here').toBe('');
+      expect(named('kjv', 'where ‘Their worm does not die'), 'made in the BSB, which has the NKJV’s words here').toBe('NKJV');
       expect(named('kjv', 'Where their worm dieth not')).toBe('KJV');
       expect(named('bsb', 'Their worm does not die')).toBe('NKJV');
       expect(named('nkjv', 'Their worm does not die')).toBe('NKJV');
@@ -511,6 +511,16 @@ describe('labels', () => {
       delete g.__ALL_BOOKS;
       expect(named('kjv', 'Where their worm dieth not'), 'no text at hand to hold them against').toBe('');
     } finally { delete g.__ALL_BOOKS; delete g.BIBLE_KJV; delete g.BIBLE_BSB; delete g.resolveVerseText; }
+  });
+
+  it('a mark that kept the Bible it was made in goes out under that name, whatever he reads in now', () => {
+    g.TRANSLATION_OPTIONS.push({ id: 'web', label: 'WEB' });
+    g.StateStore = { get: () => ({ settings: { translation: 'kjv' } }) };
+    const named = (/** @type {any[]} */ ...anns) => /** @type {any} */ (markSource(['bible:john:3:17', 'bible:john:3:18'], 'some words', anns.map((ann) => ({ ann })))).translation;
+    expect(named({ bible: 'web' }, { bible: 'web' })).toBe('WEB');
+    expect(named({ bible: 'web' }, { whole: 'web' }), 'a part of one verse, the next one whole').toBe('WEB');
+    expect(named({ bible: 'rnkjv' })).toBe('NKJV');
+    for (const none of [[], [{ whole: 1 }], [{ bible: 'gone' }], [{ bible: 'web' }, { bible: 'kjv' }]]) expect(named(...none), JSON.stringify(none)).toBe('');
   });
 
   it('a mark over three verses goes out under a name only when all of its words are that Bible’s', () => {
@@ -528,7 +538,8 @@ describe('labels', () => {
       expect(named('nkjv', kjv), 'made in the KJV, sent by a reader of the NKJV').toBe('');
       expect(named('nkjv', nkjv)).toBe('NKJV');
       expect(named('kjv', kjv)).toBe('KJV');
-      expect(named('kjv', nkjv)).toBe('');
+      expect(named('kjv', nkjv), 'the NKJV is always at hand to ask').toBe('NKJV');
+      expect(named('nkjv', [kjv[0], nkjv[1], kjv[2]]), 'no Bible has these').toBe('');
     } finally { delete g.__ALL_BOOKS; delete g.BIBLE_KJV; delete g.resolveVerseText; }
   });
 

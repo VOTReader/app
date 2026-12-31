@@ -366,9 +366,10 @@ const keysOf = (planned) => planned.flatMap((p) => [p.key, ...alsoKeys(p.contain
     @returns {string} its groupId */
 function addMarks(planned, kind, color) {
   const groupId = hlId();
-  // A verse marked whole says so, and in which translation: in another it is still that verse (utils/whole-verse.js).
-  const edition = (/** @type {Element | null} */ el) => { const page = el && el.closest('[data-translation]'); return (page && page.getAttribute('data-translation')) || 1; };
-  planned.forEach(({ key, container, start, end, text, whole }) => AnnotationStore.add(key, { id: hlId(), groupId, kind, start, end, color, text, created: Date.now(), ...(whole && isVerseKey(key) && { whole: edition(container) }) }));
+  // A verse's mark keeps the translation it was made in: a copy of its words names that one (markSource). Marked whole, it says
+  // that as well: in another translation it is still that verse (utils/whole-verse.js).
+  const edition = (/** @type {Element | null} */ el) => el?.closest('[data-translation]')?.getAttribute('data-translation');
+  planned.forEach(({ key, container, start, end, text, whole }) => AnnotationStore.add(key, { id: hlId(), groupId, kind, start, end, color, text, created: Date.now(), ...(isVerseKey(key) && (whole ? { whole: edition(container) || 1 } : { bible: edition(container) || undefined })) }));
   return groupId;
 }
 

@@ -38,7 +38,7 @@ export function cardText(b, action) {
     title = JournalHelpers.resolveBookmarkCard(b.bookmarkId).title;
     words = [mark.text, (mark.thought || '').trim()];
   }
-  const src = markSource(keys, made);
+  const src = markSource(keys, made, made ? AnnotationStore.getByGroup(b.noteGroupId) : []);
   const said = words && [inQuotes(normalizeExcerptDisplay(words[0]), src?.excerpts).replace(/\s+/g, ' '), words[1] || ''].filter(Boolean);
   return src ? namedPassage(src, action, said) : [title, ...(said || [])].filter(Boolean).join('\n');
 }

@@ -22,12 +22,12 @@ export function noteAnchor(note, segs) {
  * A15: the outcome is reported, never swallowed; a refusal points the reader at the note's text, and a share he
  * closed again offers the other link where there is one (ODDS1), as the selection's Share does.
  * @param {{ groupId?: string, body?: string, fullText?: string, keys?: string[] }} note
- * @param {{ key: string, ann: { text?: string } }[]} segs the note's marks (AnnotationStore.getByGroup)
+ * @param {{ key: string, ann: { text?: string, bible?: string, whole?: number | string } }[]} segs the note's marks (AnnotationStore.getByGroup)
  */
 export function shareNote(note, segs) {
   const anchor = noteAnchor(note, segs);
   const keys = [...new Set(segs.length ? segs.map((s) => s.key) : note.keys || [])];
-  const source = markSource(keys, anchor);
+  const source = markSource(keys, anchor, segs);
   const textFor = (/** @type {'app' | 'site'} */ w) => sharedText(markedWords(note.groupId || '', anchor), source, { action: 'share', target: w, note: note.body || '' });
   const which = shareLinkSetting();
   const other = canSwapLink(source, 'share') ? /** @type {'app' | 'site'} */ (which === 'site' ? 'app' : 'site') : null;
