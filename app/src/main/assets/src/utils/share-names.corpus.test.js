@@ -11,6 +11,7 @@ import { runInNewContext } from 'node:vm';
 import * as resolution from '../data/scripture-resolution.js';
 import { JournalHelpers } from '../data/journal-helpers.js';
 import { NoteStore } from '../stores/note-store.js';
+import { AnnotationStore } from '../stores/annotation-store.js';
 import { cardText } from './entry-cards.js';
 import { passageReference, passageSourceFor } from './passage-copy.js';
 import { noteSourceInFull, noteSourceLabel } from './note-source.js';
@@ -37,7 +38,7 @@ beforeAll(() => {
   const corpus = {};
   for (const f of FILES) runInNewContext(readFileSync(join(DATA, f + '.js'), 'utf8'), corpus);
   const html = readFileSync(join(DATA, '../../index.html'), 'utf8'), at = html.indexOf('const studyShortTitle = ');
-  const all = { ...corpus, ...resolution, JournalHelpers, StateStore: { get: () => ({ settings }) }, NoteStore, noteSourceLabel, VOT_LETTER_REGISTRY: new Map(),
+  const all = { ...corpus, ...resolution, JournalHelpers, StateStore: { get: () => ({ settings }) }, NoteStore, AnnotationStore, noteSourceLabel, VOT_LETTER_REGISTRY: new Map(),
     studyShortTitle: runInNewContext('(' + html.slice(at + 24, html.indexOf('\n};', at) + 2) + ')') };
   for (const [k, v] of Object.entries(all)) { had[k] = g[k]; g[k] = v; }
   for (const c of resolution.COLLECTIONS) for (const e of [].concat(corpus[c.prefaceGlobal] || [], corpus[c.globalName] || [])) texts.push([c, e]);
@@ -71,7 +72,7 @@ describe('a card in a journal, copied', () => {
     g.__ALL_BOOKS = { john: { id: 'john', title: 'John', chapters: [{ num: 3, sections: [{ verses: [{ n: 16, text: 'For God so loved the world that He gave' }, { n: 17, text: 'For God did not send' }, { n: 18, text: 'He who believes' }] }] }] } };
     try { expect(cardText({ type: 'note-card', noteGroupId: 'n' }, 'copy')).toMatch(/^John 3:16-18 \(NKJV\)\n/); } finally { note.mockRestore(); g.__ALL_BOOKS = was; }
   });
-  it('a note made in another Bible than the reader’s own names neither', () => {
+  it('a note made in another Bible than the reader’s own is named by it, where its mark kept it, else by neither', () => {
     settings = { copyScripture: 'translation', translation: 'kjv' };
     const was = [g.__ALL_BOOKS, g.BIBLE_KJV, g.TRANSLATION_OPTIONS];
     g.TRANSLATION_OPTIONS = translationLines();
@@ -86,6 +87,9 @@ describe('a card in a journal, copied', () => {
       expect(card('For God so loved the world, that he gave')).toBe('John 3:16 (KJV)');
       expect(card('For this is how God loved the world … For God sent not his Son', ['bible:john:3:16', 'bible:john:3:17'])).toBe('John 3:16-17');
       expect(card('that he gave … For God sent not his Son', ['bible:john:3:16', 'bible:john:3:17'])).toBe('John 3:16-17 (KJV)');
+      const marks = vi.spyOn(AnnotationStore, 'getByGroup').mockReturnValue(/** @type {any} */ ([{ key: 'bible:john:3:16', ann: { bible: 'web' } }]));
+      expect(card('For God so loved the world in this way')).toBe('John 3:16 (WEB)');
+      marks.mockRestore();
     } finally { [g.__ALL_BOOKS, g.BIBLE_KJV, g.TRANSLATION_OPTIONS] = was; }
   });
 });
