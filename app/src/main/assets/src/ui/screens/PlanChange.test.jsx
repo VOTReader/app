@@ -6,6 +6,7 @@ import { ScreenLayout as RealScreenLayout } from '../components/ScreenLayout.jsx
 import { ReadingPlanStore } from '../../stores/reading-plan-store.js';
 import { _resetPlanNavForTests, openPlanNav, planNavStack } from '../../utils/plan-nav.js';
 import { setReadingHost } from '../../utils/reading-list.js';
+import { usePageTurns } from '../../hooks/use-page-turns.js';
 import { _resetToasts } from '../../utils/toast.js';
 import { dayItems, tickItem, todayKey, dayNum, dateOf } from '../../data/plan-engine.js';
 import { startPlan } from '../../data/plan-catalog.js';
@@ -222,6 +223,67 @@ describe('a new plan', () => {
     expect([title(), screen.getByLabelText('Name').value]).toEqual(['New plan', 'John']);
     await press(button(/^Back/));
     expect(onBack).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('a tap on a bottom tab in the middle of a new plan', () => {
+  const check = (name) => press(screen.getByRole('checkbox', { name }));
+  let go;
+  /** The app around Reading plans: the tab on screen, and what it lets go of when he is elsewhere. */
+  function App() {
+    const [t, setT] = React.useState({ id: 't', screen: 'reading-plans', plansAt: null, fromLetterStack: [], navOrigin: { screen: 'library' } });
+    const patch = (p) => setT((was) => ({ ...was, ...(typeof p === 'function' ? p(was) : p) }));
+    usePageTurns({ activeTab: t, updateActiveTab: patch }); tab = t;
+    go = async (screen, link) => { await act(async () => { patch({ screen, navOrigin: screen === 'reading-plans' ? { screen: 'library' } : null }); if (link) openPlanNav([{ v: 'change', id: 'new' }], { id: 'new', set: link, was: JSON.stringify(link), picks: [] }); }); await settle(); };
+    return t.screen === 'reading-plans' ? <PlansScreen isRead={() => false} onBack={() => patch({ screen: 'library', navOrigin: null })} /> : <h1>{t.screen}</h1>;
+  }
+  const away = async () => { await go('listen'); await go('library'); await go('reading-plans'); expect(title()).toBe('Reading plans'); };
+  it('what he had set is under New, until it is started or he does not keep it', async () => {
+    render(<App />); await settle();
+    await press(button('New')); await press(button('Open The Bible')); await check(/^Ruth/); await press(button('Add'));
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'With Anna' } }); await settle();
+    await away(); await press(button('New'));
+    expect([title(), screen.getByLabelText('Name').value, set('What to read')]).toEqual(['New plan', 'With Anna', 'Ruth']);
+    await press(button('Back')); await press(button('Don’t keep'));
+    await away(); await press(button('New'));
+    expect([title(), ends()]).toEqual(['New plan', 'None chosen']);
+  });
+  it('and so is what he had only chosen; Back out of it, New is a new one', async () => {
+    render(<App />); await settle();
+    await press(button('New')); await press(button('Open The Bible')); await check(/^Ruth/);
+    await away(); await press(button('New'));
+    expect([title(), ends()]).toEqual(['New plan', 'Chosen4 chapters']);
+    await press(button('Back')); await press(button('New'));
+    expect(ends()).toBe('None chosen');
+  });
+  it.each([['started', 'Start'], ['kept for later', 'Keep for later']])('%s, it is not under New again', async (_what, name) => {
+    render(<App />); await settle();
+    await press(button('New')); await press(button('Open The Bible')); await check(/^Ruth/); await press(button('Add')); await press(button(name));
+    await away(); await press(button('New'));
+    expect([ReadingPlanStore.all().length, ends()]).toEqual([1, 'None chosen']);
+  });
+  it('another plan changed meanwhile, or a friend\'s plan opened, it is still there', async () => {
+    ReadingPlanStore.replaceAll([mixed()]); render(<App />); await settle();
+    await press(button('New')); await press(button('Open The Bible')); await check(/^Ruth/); await press(button('Add'));
+    await away(); await press(button(/^Two at once/)); await press(button('Change')); await to('Pace'); await press(button('More, John'));
+    await go('home'); await go('reading-plans', setOfKind('psalms', undefined, NOW));
+    expect(screen.getByLabelText('Name').value).toBe('Psalms');
+    await away(); await press(button('New'));
+    expect([title(), screen.getByLabelText('Name').value]).toEqual(['New plan', 'Ruth']);
+  });
+  it('a friend\'s plan he changed and did not keep is not under New', async () => {
+    render(<App />); await settle(); await go('home'); await go('reading-plans', setOfKind('psalms', undefined, NOW));
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Mornings' } }); await settle();
+    await press(button(/^Back/)); await press(button('Don’t keep')); expect(title()).toBe('library');
+    await go('reading-plans'); await press(button('New'));
+    expect(ends()).toBe('None chosen');
+  });
+  it('with nothing chosen the tab keeps nothing, and a plan\'s changes he did not save are let go with its page', async () => {
+    ReadingPlanStore.replaceAll([mixed()]); render(<App />); await settle();
+    await press(button('New')); await go('library');
+    expect(tab.plansAt).toBe(null);
+    await go('reading-plans'); await press(button(/^Two at once/)); await press(button('Change')); await to('Pace'); await press(button('More, John')); await go('library');
+    expect(tab.plansAt).toBe(null);
   });
 });
 

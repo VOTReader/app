@@ -2,7 +2,7 @@
    next" is answered, and ends a list once no way back to its page is left (reading on elsewhere, Home). A layout effect, so a
    list that is over never shows its bar over somebody else's page. Bundled in bundle-d. */
 import { listIsOver, readingOf, placesUnder, setReadingHost } from '../utils/reading-list.js';
-import { plansLeft } from '../utils/plan-nav.js';
+import { plansLeft, plansAfter } from '../utils/plan-nav.js';
 import { keepView, viewsOver } from '../utils/tab-view.js';
 import { readsHere } from '../ui/pager/reader-frame.jsx';
 import { reopenFrom } from './use-from-letter-stack.js';
@@ -29,7 +29,7 @@ export function usePageTurns({ activeTab, updateActiveTab }) {
   React.useLayoutEffect(() => { if (over) now.current.updateActiveTab({ listId: null, listAt: null }); }, [over]);
   // The pages of Reading plans the tab keeps for the way back there (utils/plan-nav.js) go when no way back is left.
   const left = plansLeft(activeTab);
-  React.useLayoutEffect(() => { if (left) now.current.updateActiveTab({ plansAt: null }); }, [left]);
+  React.useLayoutEffect(() => { if (left) now.current.updateActiveTab((/** @type {any} */ t) => ({ plansAt: plansAfter(t) })); }, [left]);
   // What a screen was showing goes the same way once the reader is done with it (utils/tab-view.js).
   const done = viewsOver(activeTab);
   React.useLayoutEffect(() => { for (const s of done.split(' ')) if (s) keepView(s, null); }, [done]);

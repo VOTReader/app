@@ -25,7 +25,7 @@ import { newSet, settingsOf, withSet, planOfSet, partItems, paceSaid } from '../
 import { planStore } from '../../utils/plan-mode.js';
 import { useRouteSubpage } from '../../hooks/use-route-focus.js';
 import { useInnerBack } from '../../hooks/use-inner-back.js';
-import { usePlanNav, planNavMounted, planPageOf, pushPlanView, popPlanView, goPlanViews, resetPlanViews, planNavGone, keptHere, keepTop, keptDraft, keepDraft } from '../../utils/plan-nav.js';
+import { usePlanNav, planNavMounted, planPageOf, pushPlanView, popPlanView, goPlanViews, resetPlanViews, planNavGone, keptHere, keepTop, keptDraft, keepDraft, takeLeft } from '../../utils/plan-nav.js';
 import { announcePlaced } from '../../utils/scroll-place.js';
 import { partsOf, nameOf, shelves, workOf, workKey } from '../../data/plan-shelves.js';
 import { picksOfRun } from '../../data/plan-builder.js';
@@ -76,6 +76,8 @@ const TITLES = { change: 'Change plan', what: 'What to read', place: 'Where you 
 const partsKey = (run) => (run ? run.tracks.map((t) => (t.gone ? '-' : '') + (t.items[0] || { k: '' }).k + ':' + (t.name || '')).join('|') : '');
 /** Settings to change: a plan's as they are, or a new one's. @param {PlanRun | null} run @param {Date} now @returns {Draft} */
 const draftOf = (run, now) => { const set = run ? settingsOf(run, now) : newSet(); return { id: run ? run.id : 'new', set, was: JSON.stringify(set), of: partsKey(run), picks: [] }; };
+/** One a tab kept, which may be another build's, or null. @param {any} d @returns {Draft | null} */
+const sound = (d) => (d && d.set && Array.isArray(d.set.parts) && Array.isArray(d.picks) ? { was: '', of: '', ...d } : null);
 
 /**
  * @param {{ onBack: () => void, backLabel?: string, isRead: (bid: string, cid: any) => boolean, over?: boolean }} props
@@ -84,7 +86,7 @@ export function PlansScreen({ onBack, backLabel = 'Yours', isRead, over = false 
   React.useState(() => { planNavMounted(); return 0; });   // before the first paint: at the pages this tab kept, or the bottom one
   React.useLayoutEffect(() => planNavGone, []);   // a layout effect: before use-page-turns.js looks whether the pages are still wanted
   const stack = usePlanNav(), now = useNow(), { running, earlier } = usePlans(), store = planStore();
-  const [kept, setKept] = React.useState(/** @type {() => Draft | null} */ (() => { const d = keptDraft(); return d && d.set && Array.isArray(d.set.parts) && Array.isArray(d.picks) ? { was: '', of: '', ...d } : null; }));
+  const [kept, setKept] = React.useState(/** @type {() => Draft | null} */ (() => sound(keptDraft())));
   const [menu, setMenu] = React.useState(/** @type {PlanRun | null} */ (null)), [asks, setAsks] = React.useState(false);
   // What a page is by now: a plan removed meanwhile (another tab, a restore) is the list; one finished meanwhile (its last reading heard to the
   // end, another tab) has nothing left to change, and is its own page.
@@ -108,7 +110,8 @@ export function PlansScreen({ onBack, backLabel = 'Yours', isRead, over = false 
   let same = 1;
   while (same < stack.length) { const u = seen(stack[stack.length - 1 - same]); if (JSON.stringify(u) !== JSON.stringify(view)) break; same++; }
   const inner = same < stack.length;
-  const leave = () => { if (view.v === 'change') setKept(null); if (!inner || !popPlanView(same)) onBack(); };
+  const drop = () => { setKept(null); keepDraft(null); };   // at once: the screen may go with it, and the tab would have it again
+  const leave = () => { if (view.v === 'change') drop(); if (!inner || !popPlanView(same)) onBack(); };
   const back = () => { if (view.v === 'change' && changed) setAsks(true); else leave(); };
   // The phone's Back goes back one page here, as the bar's does (hooks/use-android-back.js).
   // A link's plan over the pages he was on (`over`): Back is those pages, and the screen stays.
@@ -137,11 +140,13 @@ export function PlansScreen({ onBack, backLabel = 'Yours', isRead, over = false 
   const save = () => { if (run && set) saveSet(run, set); leave(); };
   const start = (/** @type {boolean} */ later) => {
     if (!set || !addPlan(set, later)) return;
-    setKept(null);
+    drop();
     resetPlanViews([{ v: 'home' }]);
     showToast({ id: 'vot-toast-plan', className: 'vot-toast', text: later ? 'Kept' : 'Started' });
     if (typeof StorageHealth !== 'undefined') StorageHealth.checkFirstDataCreation();
   };
+  // New: the plan he was putting together when he left by a bottom tab (utils/plan-nav.js), or another.
+  const goOn = () => { const his = sound(takeLeft()); setKept(his); pushPlanView({ v: his && his.set.parts.length ? 'change' : 'add', id: 'new' }); };
   // The parts chosen go under the ones there are; a part taken out just now and chosen again is the one it was. The settings follow, or the parts and their order.
   const add = () => {
     if (!draft) return;
@@ -183,7 +188,7 @@ export function PlansScreen({ onBack, backLabel = 'Yours', isRead, over = false 
     body = <PlanPage run={run} now={now} onChange={() => change(run)} onBreak={(from) => change(run, from)} onOver={(id) => goPlanViews([...stack.slice(0, -1), { v: 'plan', id }])} />;
   } else {
     title = 'Reading plans';
-    actions = [<UiButton key="new" kind="primary" small icon="plus" className="pl-new" onClick={() => { setKept(null); pushPlanView({ v: 'add', id: 'new' }); }}>New</UiButton>];
+    actions = [<UiButton key="new" kind="primary" small icon="plus" className="pl-new" onClick={goOn}>New</UiButton>];
     body = <PlansList running={running} earlier={earlier} now={now} onMore={setMenu} />;
   }
   const listed = view.v === 'list';
