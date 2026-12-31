@@ -209,4 +209,18 @@ describe('each letter heard through a compilation is credited', () => {
     playThrough(118.75, 120);
     expect(listened).not.toHaveBeenCalled();
   });
+
+  it('a letter heard in two goes with the app closed between counts, once', async () => {
+    startPart1();
+    playThrough(0, 40);
+    AudioPlayer.toggle();
+    vi.resetModules();
+    const again = (await import('./audio-player.js')).AudioPlayer;
+    expect(again.getState().status).toBe('paused');
+    again.toggle();
+    await vi.waitFor(() => expect(again.getState().status).toBe('playing'));
+    playThrough(40, 61.25);
+    expect(listened.mock.calls).toEqual([['wtlb1', 'introduction', 0]]);
+    again.stop();
+  });
 });

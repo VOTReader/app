@@ -25,6 +25,7 @@ import {
   nowUrl,
 } from './core.js';
 
+import { _sectionHeard, _setSectionHeard } from './sections.js';
 import { placesSoon, sayingStart } from './voice-place.js';
 
 /** @typedef {import('../audio-player.js').Track} Track */
@@ -237,6 +238,7 @@ function _snapshot() {
     time,
     d: track === _state.queue[_state.qi] && _state.duration > 0 ? Math.round(_state.duration) : undefined,   // how long it runs: the bar says what is left before anything loads
     track: savedTrack,
+    heard: (savedTrack.key == null && _sectionHeard()) || undefined,
     customQueue,
     startKey: (songs ? songs.startKey : src.startKey) || undefined,
     startIndex: typeof src.startIndex === 'number' ? src.startIndex : undefined,
@@ -433,6 +435,7 @@ function _applySnapshot(s) {
       swaps: mode === 'songs' && !songIds ? cleanSongSwaps(s.swaps) : null,
       down: mode === 'songs' && !songIds && s.shuffle === true ? _downList(s.down) : null,
     });
+    _setSectionHeard(s.heard);
     _restoredAt = typeof s.at === 'number' ? s.at : 0;
     // A compilation's saved title may carry a hand range the timings correct (r3 review): its name only until
     // the rebuild, or the timings landing, gives the right one (sections.js).
