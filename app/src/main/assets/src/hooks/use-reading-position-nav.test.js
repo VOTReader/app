@@ -112,7 +112,7 @@ describe('useReadingPositionNav — prophecy card state', () => {
 
   it('hydrates from ProphecyCardsStore on init', () => {
     // Pre-populate the store directly (in IDB-mode 'loaded' state,
-    // setOne is a normal write-through).
+    // setAll is a normal write-through).
     ProphecyCardsStore.setAll({ 'chap-1:0:prophecy': true });
     const { result } = setup();
     expect(result.current.prophecyCardStatesRef.current).toEqual({ 'chap-1:0:prophecy': true });

@@ -3650,7 +3650,6 @@ export const VotSearchMini = {
   // why a card the typed words did not find as typed is there (search200 ideas E): read when the card renders, never in the search
   whyMatched: (/** @type {string} */ text, /** @type {string[]} */ terms, /** @type {string[]} */ typed, /** @type {{kjv?: boolean, meaning?: boolean}} */ how) =>
     whyMatched(text, terms, typed, { ...how, names: hisNames }),
-  levenshtein,
   fuzzyBookSuggest,
   getState,
   getStats,

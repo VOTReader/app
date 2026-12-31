@@ -281,7 +281,6 @@ function _cloneSnapshot(v) {
  *   _idb: boolean,
  *   _idbStoreName: string,
  *   _idbLsShim: ((full: T | null) => any) | null,
- *   _idbHydrationTimeoutMs: number,
  *   _backgroundRetryDelays: number[],
  *   _unreadable: boolean,
  *   isUnreadable(): boolean,
@@ -524,7 +523,6 @@ export function CachedStore(storageKey, defaultVal, opts) {
     _idb: useIdb,
     _idbStoreName: idbStoreName,
     _idbLsShim: lsShim,
-    _idbHydrationTimeoutMs: hydrationTimeoutMs,
     _backgroundRetryDelays: backgroundRetryDelays,
     /** data-3: hydration met a DataError (a record whose pieces are gone): not slow, unreadable. */
     _unreadable: false,

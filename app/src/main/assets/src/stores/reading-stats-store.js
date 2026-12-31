@@ -37,8 +37,8 @@
    EVERY mutation calls _save() AND _bump() (CachedStore's contract).
    Until 2026-08-04 only replaceAll bumped, so getVersion() sat frozen
    through completions, pace samples and frontier writes — and both
-   subscribers (MyProgressScreen.jsx:118, SettingsScreen.jsx:405) read
-   this store through useSyncExternalStore(subscribe, getVersion). An open
+   subscribers (MyProgressScreen, SettingsScreen) read this store by
+   its version (useStoreVersionByName). An open
    stats screen therefore showed stale numbers no matter how much the
    reader read; you only saw the truth by navigating away and back.
    ═══════════════════════════════════════════════════════════════ */
