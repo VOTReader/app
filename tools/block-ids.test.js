@@ -105,6 +105,18 @@ describe('block-ids: giving ids', () => {
       .toEqual([0, 1, 2, 3, 4, 5, null, 6]);
   });
 
+  it('a section the page moved keeps its ids: its unchanged blocks, and the same date line and ✦ beside them, not an alike one in its old place', () => {
+    const t = (s) => JSON.stringify({ type: 'para', segments: [{ t: 'text', v: s }] }), star = JSON.stringify({ type: 'heading', text: '✦' });
+    const date = t('5/31/10 From The Lord'), date2 = t('8/2/11 From The Lord');
+    // Answers "Come Out and Fight Against Me" (12-31): the second excerpt moved to the top, new excerpts went in
+    // with date lines that read like the old ones, and the first excerpt's opening paragraph was edited.
+    const oldC = [date, t('pride of men and hate'), t('enemies of israel come forth'), star, date2, t('dark counsel without knowledge'), t('come out against me mockers'), star, t('more to follow')];
+    const newC = [t('a heading'), t('5/2/07 From The Lord'), t('acolytes of satan'), star, date2, t('dark counsel without knowledge'), t('come out against me mockers'), star,
+      date, t('pride of men and hate builds'), t('enemies of israel come forth'), star, t('3/19/06 From The Lord'), t('king of the north')];
+    // (A ✦ closes the section before it and goes with that one, in every version alike.)
+    expect(alignBlocks(oldC, newC)).toEqual([null, null, null, null, 4, 5, 6, 7, 0, 1, 2, 3, null, null]);
+  });
+
   it('a prophecy card\'s lists are lists of their own, under the group\'s id', () => {
     const group = { type: 'prophecy-group', intro: [para('i0')], ot: { blocks: [para('o0'), para('o1')] }, nt: { blocks: [] } };
     const e = epoch(letterFile([para('top'), group]));

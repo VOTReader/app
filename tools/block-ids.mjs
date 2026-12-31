@@ -154,6 +154,10 @@ function onceMap(list) {
  * Which old block each new block is: unchanged blocks (content found once in each) in reading
  * order anchor it; between two anchors, a run as long on both sides is the same blocks edited in
  * place, otherwise a block pairs with the most alike old one (half its words or more) in order.
+ * Then the blocks that moved: an unchanged block out of reading order (a section the page moved
+ * up or down) is still that block, and a block that reads exactly the same as the old block
+ * beside a paired one (the section's date line, its ✦) goes with it, in place of a merely alike
+ * pairing - a key ends in the block's id, not its place, so a moved block keeps its id.
  * @param {string[]} oldC @param {string[]} newC
  * @returns {Array<number | null>} per new block, its old index or null (a new block)
  */
@@ -192,6 +196,45 @@ export function alignBlocks(oldC, newC) {
     const inPlace = o1 - o0 === n1 - n0 && alike.every((i, k) => i == null || i === o0 + k ||
       jaccard(words(newC[n0 + k]), words(oldC[o0 + k])) >= 0.5);
     for (let k = 0; k < n1 - n0; k++) out[n0 + k] = inPlace ? o0 + k : alike[k];
+  }
+  // Moved blocks. `sure` marks a pairing of the same words (an anchor, a moved unchanged block,
+  // or one grown beside any pairing, the edited first paragraph of a moved section too); a sure
+  // pairing takes an old block from one that is not, never from another sure one.
+  // (A repeated block - a ✦, a date line - paired in order is not sure: which one it is, the growth below says.)
+  /** @type {boolean[]} */ const sure = newC.map(() => false);
+  anchors.forEach(([, j]) => { sure[j] = true; });
+  /** @type {Map<number, number>} */ const holder = new Map();
+  out.forEach((i, j) => { if (i != null) holder.set(i, j); });
+  /** @param {number} i @param {number} j */
+  const take = (i, j) => {
+    const h = holder.get(i);
+    if (h !== undefined && h !== j) out[h] = null;
+    if (out[j] != null && holder.get(/** @type {number} */ (out[j])) === j) holder.delete(/** @type {number} */ (out[j]));
+    out[j] = i; holder.set(i, j); sure[j] = true;
+  };
+  const anchored = new Set(anchors.map(([i]) => i));
+  pairs.forEach(([i, j]) => { if (!anchored.has(i) && !sure[j]) take(i, j); });
+  // Forward first: a ✦ closes the section before it, so it goes with that one, the same way in
+  // every version; then backward (a section's date line), then edited paragraphs too.
+  for (const [dirs, alikeToo] of /** @type {Array<[number[], boolean]>} */ ([[[1], false], [[-1, 1], false], [[-1, 1], true]])) {
+    for (let grew = true; grew;) {
+      grew = false;
+      for (let j = 0; j < newC.length; j++) {
+        if (out[j] == null) continue;
+        const i = /** @type {number} */ (out[j]);
+        for (const d of dirs) {
+          const oi = i + d, nj = j + d;
+          if (oi < 0 || nj < 0 || oi >= oldC.length || nj >= newC.length || sure[nj]) continue;
+          const h = holder.get(oi);
+          if (oldC[oi] === newC[nj]) {
+            if (h !== undefined && sure[h]) continue;
+            take(oi, nj); grew = true;
+          } else if (alikeToo && h === undefined && out[nj] == null && jaccard(words(newC[nj]), words(oldC[oi])) >= 0.5) {
+            out[nj] = oi; holder.set(oi, nj); grew = true;   // an edited paragraph of the moved section
+          }
+        }
+      }
+    }
   }
   return out;
 }
