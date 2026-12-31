@@ -100,6 +100,17 @@ describe('Change', () => {
     expect([set('Breaks'), button('Save').disabled]).toEqual(['None', true]);
     expect(joined([['2027-01-03', '2027-01-04'], ['2026-12-29', '2027-01-02'], ['2027-02-01', '2027-02-02']])).toEqual([['2026-12-29', '2027-01-04'], ['2027-02-01', '2027-02-02']]);
   });
+  it('a break whose two dates are in is one when Done is pressed instead of Add; one date is none yet', async () => {
+    await change(mixed());
+    await to('Breaks');
+    fireEvent.change(screen.getByLabelText('From'), { target: { value: '2026-12-29' } }); await settle();
+    await press(button('Done'));
+    expect(set('Breaks')).toBe('None');
+    await to('Breaks');
+    fireEvent.change(screen.getByLabelText('From'), { target: { value: '2026-12-29' } }); fireEvent.change(screen.getByLabelText('To'), { target: { value: '2027-01-02' } }); await settle();
+    await press(button('Done'));
+    expect([title(), set('Breaks')]).toEqual(['Change plan', 'Dec 29 to Jan 2']);
+  });
   it('the place in a part: put on by hand, or where he is in the app', async () => {
     await change(mixed());
     await to('Where you are');
