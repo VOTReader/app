@@ -356,11 +356,11 @@ describe('body-class handshake', () => {
   });
 });
 
-/** Frames that carry a page's four seconds past in no time. */
+/** Frames that carry a page's four seconds past in no time. Not by setTimeout: on Windows eighty of those take over a second. */
 function hurry() {
   let t = 0;
-  vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => /** @type {any} */ (setTimeout(() => cb(t += 50), 0)));
-  vi.spyOn(window, 'cancelAnimationFrame').mockImplementation((id) => clearTimeout(id));
+  vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => /** @type {any} */ (globalThis.setImmediate(() => cb(t += 50))));
+  vi.spyOn(window, 'cancelAnimationFrame').mockImplementation((id) => globalThis.clearImmediate(/** @type {any} */ (id)));
 }
 
 describe('dwell control during the countdown', () => {
