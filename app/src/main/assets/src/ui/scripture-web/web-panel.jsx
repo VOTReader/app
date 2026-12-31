@@ -60,7 +60,7 @@ import { scrollBehavior } from '../../utils/reduced-motion.js';
 import { openingUp, whenOpened } from '../../utils/opening.js';
 import { visitedOf, endOf } from './use-journey.js';
 import { showsStop } from './use-web-selection.js';
-import { BibleLang, CardPlace, OpenInReader, VerseActs, VerseList, VerseRow, bibleLang, langOf, metaItems, useKept, useLangOf } from './verse-rows.jsx';
+import { BibleLang, CardPlace, OpenInReader, VerseActs, VerseList, VerseRow, bibleLang, langOf, metaItems, refKept, useKept, useLangOf } from './verse-rows.jsx';
 import { BackLink, PathBar, PathView, parentOf, pathBarOver } from './path-view.jsx';
 import { psalmName } from '../../utils/chapter-name.js';
 import { UiIcon } from '../components/UiIcon.jsx';
@@ -178,7 +178,7 @@ function PanelHead({ over, title, meta }) {
   return (
     <div className="sw-panel-head">
       {over ? <div className="sw-sheet-eyebrow sw-panel-over">{over}</div> : null}
-      {title ? <h2 className="sw-panel-title">{title}</h2> : null}
+      {title ? <h2 className="sw-panel-title">{refKept(title)}</h2> : null}
       {meta ? <div className="sw-sheet-meta sw-panel-meta">{metaItems(meta)}</div> : null}
     </div>
   );
@@ -211,7 +211,7 @@ function VerseCard({ block, onOpen, onGo, named = true }) {
   );
   return (
     <div className={'sw-verse' + (named ? ' is-card' : '')}>
-      {named ? <h3 className="sw-verse-ref">{block.ref.label}</h3> : null}
+      {named ? <h3 className="sw-verse-ref">{refKept(block.ref.label)}</h3> : null}
       {block.from ? <div className="sw-cite-source">{block.from}</div> : null}
       {/* seven verses or more, 1 Kings 22 whole: its beginning and "More", for its buttons and what cites it stood ten screens down */}
       {block.text && block.verseEnd > block.verse + 5 ? <Quote text={block.text} title={block.ref.label} lang={lang} acts={acts} /> : (

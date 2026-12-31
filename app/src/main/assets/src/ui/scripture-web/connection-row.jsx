@@ -19,7 +19,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { quotesKept } from '../components/VerseLines.jsx';
-import { useLangOf } from './verse-rows.jsx';
+import { refKept, useLangOf } from './verse-rows.jsx';
 
 /**
  * @param {{
@@ -48,7 +48,7 @@ export function ConnectionRow({ title, text, quote, skin = 'panel', onMain, main
     <li className={c.li} {...light}>
       <button type="button" className={c.main} onClick={onMain} aria-label={mainLabel} aria-describedby={described}>
         <span className={c.top}>
-          <span className={c.ref}>{title}</span>
+          <span className={c.ref}>{refKept(title)}</span>
         </span>
         {text ? <span className={c.text} id={described} lang={quote ? undefined : lang}>{text}</span> : null}
         {quote ? <span className={c.text + ' sw-row-quote'} lang={lang}>{quotesKept(quote)}</span> : null}
