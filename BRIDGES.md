@@ -96,7 +96,7 @@ BookmarkCreateSheet; `AppShellOverlays.jsx`: TabActionSheet).
   dismiss, active })`; nothing writes a back slot.
 
 ### `__screenBack` (screen-internal back interceptor)
-- **Setter:** a screen, ONLY while Back has something to do inside it: `hooks/use-inner-back.js` (About's inner pages, the Garden with its bars put away), and the same effect written out in `NotesIndexScreen.jsx` (drilled into a notebook), `AnswersHome.jsx`, `PlansScreen.jsx` and `SettingsScreen.jsx` (`window.__screenBack = fn`; cleanup `if (window.__screenBack === fn) window.__screenBack = null`).
+- **Setter:** a screen, ONLY while Back has something to do inside it: `hooks/use-inner-back.js` (the inner pages of About, Settings, Reading plans and Notes, each a step of the browser's Back too, `noteInner`; the Garden with its bars put away), and the same effect written out in `AnswersHome.jsx` (`window.__screenBack = fn`; cleanup `if (window.__screenBack === fn) window.__screenBack = null`).
 - **Consumer:** `src/hooks/use-android-back.js` — called right after the sheet / tabs-overlay checks and BEFORE per-screen routing; returns `"true"`-path when it consumed the press, so an internal navigation level (e.g. a drilled notebook → Notebooks list) is unwound before Back leaves the screen instead of skipping out to the parent.
 - **Why a window slot:** the back router lives in bundle-b and the screen state in bundle-d; bundles don't share module state, so the interceptor rides on `window`, like `handleAndroidBack`.
 

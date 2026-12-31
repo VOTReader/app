@@ -24,6 +24,7 @@ import { usePlans, useNow, addPlan, saveSet } from '../../utils/plan-runs.js';
 import { newSet, settingsOf, withSet, planOfSet, partItems, paceSaid } from '../../utils/plan-set.js';
 import { planStore } from '../../utils/plan-mode.js';
 import { useRouteSubpage } from '../../hooks/use-route-focus.js';
+import { useInnerBack } from '../../hooks/use-inner-back.js';
 import { usePlanNav, planNavMounted, planPageOf, pushPlanView, popPlanView, goPlanViews, resetPlanViews, planNavGone, keptHere, keepTop, keptDraft, keepDraft } from '../../utils/plan-nav.js';
 import { announcePlaced } from '../../utils/scroll-place.js';
 import { partsOf, nameOf, shelves, workOf, workKey } from '../../data/plan-shelves.js';
@@ -111,15 +112,7 @@ export function PlansScreen({ onBack, backLabel = 'Yours', isRead, over = false 
   const back = () => { if (view.v === 'change' && changed) setAsks(true); else leave(); };
   // The phone's Back goes back one page here, as the bar's does (hooks/use-android-back.js).
   // A link's plan over the pages he was on (`over`): Back is those pages, and the screen stays.
-  const press = React.useRef(back);
-  React.useLayoutEffect(() => { press.current = back; });
-  const holds = inner || over || (view.v === 'change' && changed);
-  React.useEffect(() => {
-    if (!holds) return undefined;
-    const fn = () => { press.current(); return true; };
-    window.__screenBack = fn;
-    return () => { if (window.__screenBack === fn) window.__screenBack = null; };
-  }, [holds]);
+  useInnerBack(inner || over || (view.v === 'change' && changed) ? back : null, stack.length - same);
   const at = view.v + ':' + (view.id || '') + (view.shelf || view.work ? ':' + (view.shelf || view.work) : ''), place = keptHere(at);
   useRouteSubpage(at);   // each page is a page to the reader's focus: its heading as it opens, its row again on Back
   // Each page's own place (utils/plan-nav.js), set before the first paint: the app's one place for the screen is not for these.

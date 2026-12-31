@@ -46,6 +46,7 @@ import { phoneSize } from '../../utils/format-bytes.js';
 import { describeMissingMedia, SESSION_ONLY_LINE } from '../../utils/backup-verify.js';
 import { canHighlight } from '../../utils/css-highlight.js';
 import { useRouteSubpage } from '../../hooks/use-route-focus.js';
+import { useInnerBack } from '../../hooks/use-inner-back.js';
 import { useInnerPlace } from '../../hooks/use-inner-place.js';
 import { useSlider } from '../../hooks/use-slider.js';
 import { keepView, viewOf } from '../../utils/tab-view.js';
@@ -933,12 +934,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
   });
   // WS4 settings: the phone's Back inside a group's screen goes up to Settings (or Reading), as the bar's Back does,
   // instead of leaving Settings (window.__screenBack, the screen-internal level hooks/use-android-back.js calls).
-  React.useEffect(() => {
-    if (mode !== 'screen') return undefined;
-    const fn = () => { goUp(); return true; };
-    window.__screenBack = fn;
-    return () => { if (window.__screenBack === fn) window.__screenBack = null; };
-  });
+  useInnerBack(mode === 'screen' ? goUp : null, mode !== 'screen' ? 0 : openGroups.has('autoscroll') && openGroups.size === 1 ? 2 : 1);
   const backupHit = searching && findMatches(queryWords, BACKUP_WORDS);
   const doors = /** @type {Record<string, (() => void) | null>} */ ({ onOpenPlans, onHistory: settings.historyEnabled !== false ? onHistory : null });
   const elsewhere = searching ? ELSEWHERE.filter((e) => (!e.opens || doors[e.opens]) && findMatches(queryWords, e.title + ' ' + e.find)) : [];

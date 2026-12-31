@@ -23,6 +23,7 @@ import { ActionSheet } from '../components/SelectField.jsx';
 import { ListGroup, ListRow, Segmented, UiButton, EmptyState } from '../components/UiParts.jsx';
 import { ListLine, ListNone, ListSearch, MADE_SORTS, MadeList, keepOrder, keptOrder, useListView, useMadeList } from '../components/LibraryList.jsx';
 import { useInnerPlace } from '../../hooks/use-inner-place.js';
+import { useInnerBack } from '../../hooks/use-inner-back.js';
 import { NOT_IN_A_NOTEBOOK } from '../../data/notebook-label.js';
 
 /** The notebook every unfiled note is in, said one way everywhere (data/notebook-label.js). */
@@ -274,17 +275,8 @@ export function NotesIndexScreen({ onBack, onOpenNote, onEditNote, onMoveNote, o
   // bar's Back AND the global back router (Android hardware back / web Escape),
   // which calls window.__screenBack.
   const popDrill = () => { setView({ drilledNbId: null, searchQuery: '', shelf: '' }); setNbSheet(null); };
-  const popDrillRef = React.useRef(popDrill); popDrillRef.current = popDrill;
   const handleNavBack = () => { if (drilledNbId) { popDrill(); } else { onBack(); } };
-  React.useEffect(() => {
-    // Register the screen-back interceptor only while drilled in. When not
-    // drilled, no interceptor → the global router falls through to its normal
-    // notes-index → origin route. See use-android-back.js §(1b).
-    if (!drilledNbId) return undefined;
-    const fn = () => { popDrillRef.current(); return true; };
-    window.__screenBack = fn;
-    return () => { if (window.__screenBack === fn) window.__screenBack = null; };
-  }, [drilledNbId]);
+  useInnerBack(drilledNbId ? popDrill : null);
 
   // The bar's menu holds the rare things (rule 11), and only shows when it holds something.
   const barActions = [];
