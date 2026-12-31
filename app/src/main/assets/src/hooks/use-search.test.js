@@ -476,6 +476,27 @@ describe('useSearch — goSearchOrigin', () => {
     expect(tabField('journalEntryId')[0]).toBe('entry-a');
   });
 
+  it('Search opened again on a result: Back leads to that result, and from the results on to where the first search was opened', () => {
+    const tabField = makeTabField();
+    const at = (/** @type {any} */ nav) => ({ ...baseProps(), tabField, ...nav });
+    const first = at({ screen: 'bible-ch', bookId: 'genesis', chapterNum: 1 });
+    const { result, rerender } = renderHook((p) => useSearch(p), { initialProps: first });
+    act(() => { result.current.goSearch(); });
+    tabField('fromSearch')[1](true);   // a result opened
+    rerender(at({ screen: 'bible-ch', bookId: 'revelation', chapterNum: 22 }));
+    act(() => { result.current.goSearch(); });
+    const back1 = at({ screen: 'search' });
+    rerender(back1);
+    act(() => { result.current.goSearchOrigin(); });
+    expect(back1.setBookId).toHaveBeenLastCalledWith('revelation');
+    expect(back1.setFromSearch).toHaveBeenLastCalledWith(true);   // a result opened from the second search had cleared it
+    const back2 = at({ screen: 'search' });   // the result's own Back, to the results
+    rerender(back2);
+    act(() => { result.current.goSearchOrigin(); });
+    expect(back2.goHome).not.toHaveBeenCalled();
+    expect([back2.setScreen, back2.setBookId, back2.setChapterNum].map((f) => f.mock.lastCall[0])).toEqual(['bible-ch', 'genesis', 1]);
+  });
+
   it('an origin saved before the study fields existed leaves the study untouched (persisted tab state)', () => {
     const tabField = makeTabField();
     tabField('journalEntryId')[1]('entry-b');
