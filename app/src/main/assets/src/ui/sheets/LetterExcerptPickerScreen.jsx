@@ -59,21 +59,27 @@ export function LetterExcerptPickerScreen({ refineRequest, sourceKey, sourceLabe
 
   /** What a range of the letter is as a link's words, whoever made it. @param {Range} range */
   const infoOf = React.useCallback((range) => {
-    const startNode = range.startContainer;
-    const blockEl = startNode.nodeType === 3 ? startNode.parentElement.closest('[data-block-key]') : /** @type {Element} */ (startNode).closest && /** @type {Element} */ (startNode).closest('[data-block-key]');
-    if (!blockEl || !bodyRef.current || !bodyRef.current.contains(blockEl)) return null;
-    const blockKey = /** @type {HTMLElement} */ (blockEl).dataset.blockKey;
-    if (!blockKey) return null;   // a heading
+    const body = bodyRef.current, node = range.startContainer;
+    let from = range, blockEl = /** @type {HTMLElement | null} */ ((node.nodeType === 3 ? /** @type {any} */ (node.parentElement) : /** @type {Element} */ (node)).closest('[data-block-key]'));
+    if (!blockEl || !body || !body.contains(blockEl)) return null;
+    if (!blockEl.dataset.blockKey) {   // begun in a heading, which no link can stand on: its words begin under it
+      blockEl = [...body.querySelectorAll('[data-block-key]:not([data-block-key=""])')].find((el) => range.comparePoint(el, 0) === 0) || null;
+      if (!blockEl) return null;
+      from = range.cloneRange();
+      from.setStart(blockEl, 0);
+      if (!from.toString().trim()) return null;   // a heading taken whole ends where the words under it begin
+    }
+    const blockKey = blockEl.dataset.blockKey;
     // The block's textContent is the reader's (see `blocks`), so these offsets
     // are the ones the link will be painted at.
     const fullText = blockEl.textContent;
     const preRange = document.createRange();
     preRange.selectNodeContents(blockEl);
-    preRange.setEnd(range.startContainer, range.startOffset);
+    preRange.setEnd(from.startContainer, from.startOffset);
     const rawStart = preRange.toString().length;
     // Whole words, and never across a poetry line or a soft break: the snap
     // the reader's own selection toolbar applies.
-    const { start, end } = chosenWords(blockEl, fullText, rawStart, rawStart + range.toString().length);
+    const { start, end } = chosenWords(blockEl, fullText, rawStart, rawStart + from.toString().length);
     const block = blocks.find((b) => b.key === blockKey);
     const text = block ? piecesQuote(block.pieces, start, end) : fullText.slice(start, end);
     if (end <= start || !text.trim()) return null;
