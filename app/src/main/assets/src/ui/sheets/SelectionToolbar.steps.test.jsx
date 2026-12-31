@@ -6,6 +6,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, cleanup, act, screen, fireEvent, within } from '@testing-library/react';
 import { SelectionToolbar } from './SelectionToolbar.jsx';
+import { NoteSheet } from './NoteSheet.jsx';
 import { PassageDoor } from '../components/PassageDoor.jsx';
 import { openPassage } from '../../utils/passage-pick.js';
 import { modalRegistry } from '../../hooks/use-modal-registry.js';
@@ -299,5 +300,38 @@ describe('a letter\u2019s paragraph', () => {
     render(<Letter id="a" of={[P[0]]} />);
     door();
     expect(said()).toBe('The Wide Path: ' + P[0]);
+  });
+});
+
+describe('a verse with a note', () => {
+  /** @param {string[]} keys */
+  const withNote = (keys) => {
+    const segs = keys.map((key) => ({ key, ann: { id: key, groupId: 'g1', kind: 'highlight', color: 'yellow', text: 'words' } }));
+    g.AnnotationStore = { get: () => [], getByGroup: () => segs, subscribe: () => () => {}, getVersion: () => 1 };
+    g.NoteStore = { get: (/** @type {string} */ id) => (id === 'g1' ? { groupId: 'g1', color: 'yellow', body: 'Mine', fullText: 'words', keys, notebookIds: [], created: 1, updated: 2 } : null), subscribe: () => () => {}, getVersion: () => 1 };
+    g.NotebookStore = { get: () => null };
+    const Page = () => { const [open, setOpen] = React.useState(false); React.useEffect(() => setOpen(true), []); return <><Reader />{open && <NoteSheet groupId="g1" startInEditMode={false} onClose={() => setOpen(false)} />}</>; };
+    render(<Page />);
+  };
+  afterEach(() => { delete g.NotebookStore; });
+
+  // A tap on it opens the note alone: Copy, Compare, Related verses and Listen could not be reached from there.
+  it('its note\u2019s card names the verses, and the name opens their sheet, as a tap would', () => {
+    vi.useFakeTimers();
+    withNote([KEY(1), KEY(2)]);
+    expect(toolbar()).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'John 3:1-2' }), { detail: 1 });
+    act(() => { vi.advanceTimersByTime(50); });
+    expect(screen.queryByRole('dialog', { name: 'Note' }), 'the card is away').toBeNull();
+    expect(words()).toContain(V[0]);
+    expect(words()).toContain(V[1]);
+    expect(step('Copy')).toBeTruthy();
+    expect(document.activeElement, 'not the keyboard\u2019s row of steps').not.toBe(step('Next verse'));
+  });
+
+  it('opened from the list of notes, with its verse on no page, the card has no such button', () => {
+    withNote(['bible:romans:8:28']);
+    expect(screen.getByRole('dialog', { name: 'Note' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Romans 8:28' })).toBeNull();
   });
 });

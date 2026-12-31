@@ -538,7 +538,14 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
     focusKeepingWords(to);
   }, [visible]);
   React.useEffect(() => {
-    onPassageChosen(() => { takeFocusRef.current = 'steps'; steppedRef.current = String(window.getSelection()); setSaid('row'); if (raiseRef.current) raiseRef.current(); });
+    onPassageChosen((tapped) => {
+      const sel = window.getSelection();
+      if (tapped && sel) {
+        pickRef.current = { on: null, first: sel.getRangeAt(0).startContainer, words: String(sel), at: performance.now() };
+        if (handRef.current !== 'mouse') takeFocusRef.current = 'sheet';
+      } else { takeFocusRef.current = 'steps'; steppedRef.current = String(sel); setSaid('row'); }
+      if (raiseRef.current) raiseRef.current();
+    });
     // Focus comes back to the verse it was about (above): Enter there raises the toolbar for it again.
     const onEnter = (/** @type {KeyboardEvent} */ e) => {
       const on = e.target instanceof Element ? e.target : null;
