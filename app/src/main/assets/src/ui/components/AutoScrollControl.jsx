@@ -212,7 +212,8 @@ export function AutoScrollControl({ scrollRef, viewRef, canTurn, placeKey }) {
           {countdown > 0 ? 'Next in ' + countdown : 'Next…'}
         </span>
         {dwellBtn(DWELL_STEP_MS, 'Longer pause before the next page')}
-        <button type="button" className="ascroll-btn ascroll-cancel" onClick={stop} aria-label="Stay on this page">
+        {/* The play button in other words, and the same one by its key: the focus stays on it. */}
+        <button key="go" type="button" className="ascroll-btn ascroll-cancel" onClick={stop} aria-label="Stay on this page">
           Cancel
         </button>
       </React.Fragment>
@@ -231,6 +232,7 @@ export function AutoScrollControl({ scrollRef, viewRef, canTurn, placeKey }) {
           aria-label="Slower"
         >−</button>
         <button
+          key="go"
           type="button"
           className="ascroll-btn ascroll-toggle"
           onClick={running ? stop : start}
