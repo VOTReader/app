@@ -156,3 +156,41 @@ describe('a song put next among letters', () => {
     again.stop();
   });
 });
+
+describe('another recording started over a list of one\u2019s own', () => {
+  const offer = () => { const t = document.getElementById('vot-toast-up-next-replaced'); return t && t.classList.contains('show') ? t : null; };
+  beforeEach(() => { document.body.innerHTML = ''; });
+
+  it('replaces it, and Undo brings back every row and goes on where it was', () => {
+    AudioPlayer.playTrack(trackOf('two', 'd')[0]);
+    AudioPlayer.addToQueue(trackOf('one', 'c'));
+    AudioPlayer.addToQueue(trackOf('one', 'b'));
+    const mine = keys();
+    const el = FakeAudio.last;
+    el.duration = 300;
+    el.dispatchEvent(new Event('loadedmetadata'));
+    el.currentTime = 42;
+    el.dispatchEvent(new Event('timeupdate'));
+    playRun();
+    expect(keys()[0]).toBe('one:a#Part 1');
+    expect(offer().textContent).toBe('Up next replacedUndo');
+    offer().querySelector('button').click();
+    expect(keys()).toEqual(mine);
+    expect(AudioPlayer.getState().qi).toBe(0);
+    expect(AudioPlayer.getState().status).toBe('playing');
+    FakeAudio.last.duration = 300;
+    FakeAudio.last.dispatchEvent(new Event('loadedmetadata'));
+    expect(Math.round(FakeAudio.last.currentTime)).toBe(42);
+    expect(offer()).toBeNull();
+  });
+
+  it('says nothing where a book or a volume in its own order goes, or a list with nothing left in it', () => {
+    playRun();
+    AudioPlayer.playCollection({ volKey: 'two', items: ITEMS.two, collectionLabel: 'Volume Two' });
+    expect(offer()).toBeNull();
+    AudioPlayer.addToQueue(trackOf('one', 'c'));
+    AudioPlayer.clearUpcoming();
+    playRun();
+    expect(offer()).toBeNull();
+  });
+});
