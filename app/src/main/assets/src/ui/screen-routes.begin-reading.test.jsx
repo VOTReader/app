@@ -33,7 +33,7 @@ function makeRoutes(over = {}) {
     ...over,
   };
   const routes = buildScreenRoutes(props);
-  return { props, about: routes.about() };
+  return { props, about: routes.about(), home: () => routes.home() };
 }
 
 beforeEach(() => {
@@ -71,6 +71,18 @@ describe('n114: Begin Reading on first run opens the Volumes where they begin', 
     about.props.onContinue();
     expect(props.goNavOrigin).toHaveBeenCalledTimes(1);
     expect(props.setLetterId).not.toHaveBeenCalled();
+  });
+});
+
+describe('Home, "Start here"', () => {
+  beforeEach(() => { globalThis.HomeScreen = () => null; });
+  afterEach(() => { delete globalThis.HomeScreen; });
+
+  it('is for who has read nothing; not after a plan, whose chapters are not in the History', () => {
+    const { props, home } = makeRoutes({ readItems: {} });
+    home().props.onStartHere();
+    expect(props.setActiveReadKey).toHaveBeenCalledWith('vol:one', expect.any(Function));
+    expect(makeRoutes({ readItems: { 'v1:john:3': 1 } }).home().props.onStartHere).toBeUndefined();
   });
 });
 
