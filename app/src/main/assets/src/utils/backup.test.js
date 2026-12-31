@@ -1352,6 +1352,7 @@ describe('applyV3', () => {
       );
       await vi.waitFor(() => expect(releaseFirst).toBeTypeOf('function'));
 
+      globalThis.heldByOtherTab = () => true;   // the other tab says so (other-tabs.js)
       await expect(applyImportPayload(
         { app: 'VOTReader', exportVersion: 2, data: {}, stores: {}, media: {} },
         {
@@ -1363,6 +1364,7 @@ describe('applyV3', () => {
       releaseFirst();
       await first;
     } finally {
+      delete globalThis.heldByOtherTab;
       if (originalDescriptor) Object.defineProperty(navigator, 'locks', originalDescriptor);
       else delete navigator.locks;
     }
@@ -2276,21 +2278,24 @@ describe('withBackupLock when the browser refuses the lock with no holder (lw-en
     const { withBackupLock } = await import('./backup.js');
     for (const snap of [{ held: [{ name: BACKUP_LOCK }], pending: [] }, { held: [], pending: [{ name: BACKUP_LOCK }] }]) {
       const L = withLocks(async () => snap);
+      globalThis.heldByOtherTab = () => true;
       try {
         const ran = vi.fn();
         await expect(withBackupLock(ran)).rejects.toThrow(/already in progress/);
         expect(ran).not.toHaveBeenCalled();
-      } finally { L.restore(); }
+      } finally { L.restore(); delete globalThis.heldByOtherTab; }
     }
   });
 
   it('refuses when the browser cannot say who holds it', async () => {
     const { withBackupLock } = await import('./backup.js');
     const L = withLocks(async () => { throw new Error('query failed'); });
+    vi.useFakeTimers();
     try {
-      const ran = vi.fn();
-      await expect(withBackupLock(ran)).rejects.toThrow(/already in progress/);
+      const ran = vi.fn(), refused = expect(withBackupLock(ran)).rejects.toThrow(/already in progress/);
+      await vi.advanceTimersByTimeAsync(9000);
+      await refused;
       expect(ran).not.toHaveBeenCalled();
-    } finally { L.restore(); }
+    } finally { vi.useRealTimers(); L.restore(); }
   });
 });

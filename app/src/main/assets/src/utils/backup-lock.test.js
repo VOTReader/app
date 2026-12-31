@@ -253,3 +253,46 @@ describe('withBackupLockWithin', () => {
     expect(caught).toBeNull();
   });
 });
+
+/* The app's own tidying holds the lock for a moment after a start: a restore or a backup pressed then was told another
+   tab was busy, and did nothing. */
+describe('a restore or a backup while something holds the lock', () => {
+  useFaithfulLocks();
+  const g = /** @type {any} */ (globalThis);
+  afterEach(() => { vi.useRealTimers(); delete g.heldByOtherTab; });
+  const hold = async () => { /** @type {any} */ let free; await new Promise((r) => { void navigator.locks.request(BACKUP_LOCK, () => new Promise((go) => { free = go; r(undefined); })); }); return free; };
+
+  for (const name of ['withImportLock', 'withBackupLock']) {
+    it(`${name}: it runs once the tidying has let go`, async () => {
+      const lock = /** @type {any} */ (await import('./backup.js'))[name], free = await hold(), ran = vi.fn(async () => 'done');
+      const it = lock(ran);
+      await new Promise((r) => { setTimeout(r, 30); });
+      expect(ran).not.toHaveBeenCalled();
+      free();
+      await expect(it).resolves.toBe('done');
+      expect(ran).toHaveBeenCalledTimes(1);
+    });
+
+    it(`${name}: another tab's restore turns out to be what held it: refused, nothing runs`, async () => {
+      const lock = /** @type {any} */ (await import('./backup.js'))[name], free = await hold(), ran = vi.fn();
+      const it = lock(ran);
+      await new Promise((r) => { setTimeout(r, 30); });
+      g.heldByOtherTab = () => true;
+      free();
+      await expect(it).rejects.toThrow(/already in progress/);
+      expect(ran).not.toHaveBeenCalled();
+    });
+  }
+
+  it('held on and on: refused in the end, and not run later', async () => {
+    const { withImportLock, LOCK_WAIT_MS } = await import('./backup.js'), free = await hold(), ran = vi.fn();
+    vi.useFakeTimers();
+    const it = expect(withImportLock(ran)).rejects.toThrow(/already in progress/);
+    await vi.advanceTimersByTimeAsync(LOCK_WAIT_MS + 10);
+    await it;
+    vi.useRealTimers();
+    free();
+    await new Promise((r) => { setTimeout(r, 30); });
+    expect(ran).not.toHaveBeenCalled();
+  });
+});
