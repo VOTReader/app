@@ -118,6 +118,15 @@ describe('bookmark drill', () => {
     expect(onInsertBlock.mock.calls[0][0].bookmarkId).toBe('old');
   });
 
+  it('a place typed short, or as a passage, finds the pages marked there, and no verse that only begins like it', () => {
+    const page = (id, hlKey, at) => ({ id, hlKey, label: id, updated: 1, places: at ? [{ key: at, said: '', his: '' }] : [] });
+    window.BookmarkStore = { all: () => [page('Whole', 'bible:john:3'), page('Thirty', 'bible:john:4', 'bible:john:4:30'), page('Other', 'bible:1john:3')], own: () => null };
+    mountSheet();
+    fireEvent.click(screen.getByText('Bookmark'));
+    const found = (typed) => { fireEvent.change(screen.getByRole('searchbox'), { target: { value: typed } }); return ['Whole', 'Thirty', 'Other'].filter((t) => screen.queryByText(t)); };
+    expect(['jn 3', 'jn 4:30', 'john 4:28-32', 'john 4:3', 'i john 3', 'whole'].map(found)).toEqual([['Whole'], ['Thirty'], ['Thirty'], [], ['Other'], ['Whole']]);
+  });
+
   // Named anew, all of a page's records are called the same: the card then opened at the oldest one's line (John 3:3 for a row that opens at 3:30).
   it('of several with the name the row shows, the card names the one the row opens at', () => {
     const at = { v3: 'bible:john:3:3', v30: 'bible:john:3:30', page: 'bible:john:3' };
