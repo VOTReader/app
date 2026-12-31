@@ -357,7 +357,8 @@ export function answersOpenablePool(entries, metaAll) {
 
 /**
  * Where the landing's path row points: the topic after the last one finished, in the site's
- * order (the first unread one from there, round to the start), or the start.
+ * order (the first unread one from there, round to the start), or the start. Where that one is not known (a restored
+ * phone has the read marks alone), the first unread one of the order.
  * @param {any[]} entries ANSWERS
  * @param {(id: string) => boolean} isRead
  * @param {string | null} lastId the topic finished last ('' or null: none)
@@ -375,7 +376,6 @@ export function answersPathState(entries, isRead, lastId) {
     const nav = answersSiteNav(entries, lastId);
     if (nav && nav.prev) at = order.findIndex((e) => e.id === nav.prev);
   }
-  if (at < 0) return start;
   for (let k = 1; k <= order.length; k++) {
     const e = order[(at + k) % order.length];
     if (!isRead(e.id)) {

@@ -164,6 +164,9 @@ describe('on the real corpus', () => {
     expect(answersPathState(A, () => true, order[5].id).kind).toBe('again');
     // a topic that is not read is no pointer
     expect(answersPathState(A, () => false, order[9].id).kind).toBe('start');
+    // after a restore the read marks are back, the topic finished last is not known
+    const back = new Set(order.slice(0, 5).map((e) => e.id));
+    expect(answersPathState(A, (id) => back.has(id), '')).toMatchObject({ kind: 'continue', n: 5 });
   });
   it('Charts & videos lists every item the sidecars name, nothing fetched', () => {
     const mi = answersMediaIndex(A, M);
