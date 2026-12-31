@@ -161,13 +161,15 @@ describe('modules bundle-d takes from bundle-b', () => {
     expect(HANDED_METHODS.filter((m) => !names.includes(m.split('.')[0]))).toEqual([]);
     for (const asked of ["typeof BOOKS !== 'undefined'", "typeof StateStore === 'function'", "typeof window.StateStore !== 'undefined'", "typeof StateStore.get === 'undefined'"]) expect(settleOurs(asked, names)).toBe(asked);
     const d = read('dist/bundle-d.js'), b = read('dist/bundle-b.js');
-    const asksIn = (/** @type {string} */ code) => (/** @type {string} */ n) => new RegExp('typeof ' + n.replace(/\$/g, '\\$') + '[<>]"u"').test(code);
-    expect([names.filter(asksIn(d)), handedOver().filter(asksIn(b))]).toEqual([[], []]);
+    const askedIn = (/** @type {string} */ code) => new Set([...code.matchAll(/typeof ([\w$.]+)[<>]"u"/g)].map((m) => m[1]));   // in one reading: the bundle is 2 MB, the names are hundreds
+    const inD = askedIn(d), inB = askedIn(b);
+    expect([names.filter((n) => inD.has(n)), handedOver().filter((n) => inB.has(n))]).toEqual([[], []]);
     expect(b.indexOf('Object.assign(window,{') < b.indexOf('window.__lent'), 'handed over before bundle-d can start').toBe(true);
     const page = read('index.html'), start = page.indexOf('<script src="dist/bundle-d.js">');
     for (const n of OF_THE_PAGE) expect([n, page.search(new RegExp('^\\s*(?:const )?' + n.replace('.', '\\.') + ' = ', 'm'))]).toEqual([n, expect.toSatisfy((/** @type {number} */ at) => at > 0 && at < start)]);
     // each of the functions is one where it is made
-    const files = readdirSync(resolve(ASSETS, 'src'), { recursive: true }).map((f) => String(f).replace(/\\/g, '/')).filter((f) => /\.jsx?$/.test(f) && !/\.test\./.test(f)).map((f) => read('src/' + f));
+    const files = readdirSync(resolve(ASSETS, 'src'), { recursive: true }).map((f) => String(f).replace(/\\/g, '/')).filter((f) => /\.jsx?$/.test(f) && !/\.test\./.test(f)).map((f) => read('src/' + f))
+      .filter((code) => code.length < 1e6);   // the Bibles, 100 MB, make no function
     const src = files.join('\n');
     expect(HANDED_FUNCTIONS.filter((n) => !OF_THE_PAGE.includes(n) && !new RegExp('(?:function ' + n + '\\b|(?:const|let) ' + n + ' = (?:async )?(?:\\(|\\w+ =>|function\\b))').test(src))).toEqual([]);
     // and each of the methods is one of the object it is asked of, where that is made, or of every store (cached-store.js)
