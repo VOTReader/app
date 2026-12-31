@@ -614,7 +614,14 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
   // could not take the keyboard as it opens; My Web has none, and they do not spring open on the way back from it
   const beside = mode === 'personal' ? mode : listOpen || detail;
   const [stood, setStood] = React.useState(beside);
-  if (stood !== beside) { setStood(beside); if (beside) setSheetOpen(false); }
+  // but not the card of a stop he was on the way back to as he pressed Filters: it comes up under them
+  const [under, setUnder] = React.useState(-1);
+  if (stood !== beside) {
+    setStood(beside);
+    if (beside && (listOpen || under < 0 || under !== journey.trail.at)) setSheetOpen(false);
+    setUnder(-1);
+  }
+  const pressFilters = (open = !sheetOpen) => { setUnder(open && journey.flying() ? journey.trail.at : -1); setSheetOpen(open); };
 
   // Escape, Android Back and the web's own keys (use-web-keys.js): one layer
   // closes a press, then the keys pan, climb, zoom and reset
@@ -847,7 +854,7 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
         <FirstLine onMore={() => setGuideOpen(true)} onClose={closeGuide} />
       ) : null}
       {/* the pill names what is on; with the sheet open the sheet's own count does */}
-      {web.canon && graph && !web.sheetOpen ? <FilterPill web={web} chooseDensity={chooseDensity} /> : null}
+      {web.canon && graph && !web.sheetOpen ? <FilterPill web={web} chooseDensity={chooseDensity} onOpen={() => pressFilters(true)} /> : null}
       {emptyUp ? <FirstLine mine onMore={() => setGuideOpen(true)} onClose={dismissEmpty} /> : null}
       {tip && <TipChip info={tip} viewport={viewRef.current} />}
       {/* THE BOTTOM BAR (WA4, w-main): Go to, Filters (a count when any is on), List (was Nearby); the key
@@ -858,7 +865,7 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
           {goTo.button}
           {web.canon && graph ? (
             <button type="button" className={'sw-btn sw-wfilters' + (web.on || web.sheetOpen ? ' is-on' : '')}
-              aria-expanded={web.sheetOpen} aria-haspopup="dialog" onClick={() => web.setSheetOpen(!web.sheetOpen)}
+              aria-expanded={web.sheetOpen} aria-haspopup="dialog" onClick={() => pressFilters()}
               aria-label={web.on ? 'Filters, ' + web.labels.length + ' on' : undefined}>
               <UiIcon name="filter" />Filters{web.on ? <span className="sw-wpill-count" aria-hidden="true">{web.labels.length}</span> : null}
             </button>
