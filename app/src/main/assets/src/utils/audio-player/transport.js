@@ -128,10 +128,11 @@ export function toggle() {
 /**
  * Where Next goes in a songs queue, which its page says beforehand ("Next: ..."): the song after this one, with Repeat
  * all round to this one again. With no signal, as the pages have it (NetStatus), the first of them that is on the phone.
+ * @param {{ queue: any[], qi: number }} [of] after a restart the list the bar stands for (peekRestored)
  * @returns {number} its place in the queue; -1 when none can come
  */
-export function comesNext() {
-  const { queue, qi } = _state, n = queue.length, last = _repeatMode() === 'all' ? qi + n : n - 1, off = NetStatus.isOffline();
+export function comesNext({ queue, qi } = _state) {
+  const n = queue.length, last = _repeatMode() === 'all' ? qi + n : n - 1, off = NetStatus.isOffline();
   for (let i = qi + 1; i <= last; i++) {
     const t = /** @type {any} */ (queue[i % n]);
     if (!off || _isHere(t) || _downloadedReading(t)) return i % n;

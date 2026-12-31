@@ -628,6 +628,22 @@ describe('one letter that several people sing, each by a title of their own (12-
     expect(nextUp(await open('ddd000000001', { songs: TAKES_FIXTURE.songs.map((s) => ({ ...s, f: 'i-am', t: 'I AM' })), version: 'same' }))).toBe('Next: YahuShua & The Volumes of Truth');
   });
 
+  it('says it on a bar that is only restored yet too, with Repeat all round to the first', async () => {
+    globalThis.fetch = vi.fn(() => Promise.resolve({ ok: false }));
+    adoptSongCatalog({ ...TAKES_FIXTURE, version: 'restored' });
+    act(() => { AudioPlayer.holdSong('ccc000000001', { ids: ['ddd000000001', 'ccc000000001', 'bbb000000001'] }); });
+    expect(AudioPlayer.getState()).toMatchObject({ restoring: true, status: 'paused' });
+    const desk = openDesk();
+    await waitFor(() => expect(nextUp(desk)).toBe('Next: I Am The Amen'));
+    cleanup();
+    act(() => { AudioPlayer.holdSong('bbb000000001', { ids: ['ddd000000001', 'ccc000000001', 'bbb000000001'] }); });
+    const last = openDesk();
+    act(() => { AudioPlayer.setRepeat('all'); });
+    await waitFor(() => expect(nextUp(last)).toBe('Next: And He Shall Be Called I AM'));
+    act(() => { AudioPlayer.setRepeat('off'); });
+    expect(nextUp(last)).toBeNull();
+  });
+
   it('with no signal, what Next will bring is the next one on this phone', async () => {
     const { SongKeep } = await import('../../utils/song-keep.js'), { NetStatus } = await import('../../utils/net-status.js');
     const kept = vi.spyOn(SongKeep, 'isKept').mockImplementation((id) => id === 'bbb000000001');
