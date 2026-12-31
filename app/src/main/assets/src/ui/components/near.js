@@ -51,6 +51,9 @@ const EDGE = 12;   // between the sheet and the window
 /** The foot of the page's top bar, which no sheet covers: Search stands in it. 0 where the bar is away (full screen). */
 const barFoot = () => Math.max(0, ...Array.from(document.querySelectorAll('.top-nav'), (bar) => bar.getBoundingClientRect().bottom));
 
+/** The window's right edge, or that of the footnote standing beside the page (NoteCard's rail), which no sheet covers. */
+const sideEdge = () => document.querySelector('.note-card.rail.open')?.getBoundingClientRect().left || document.documentElement.clientWidth;
+
 /** Whether a sheet this high can stand under the words or over them, clear of them and of the top bar. Where it cannot (a
  *  verse in the middle of a laptop's window) it stands at the foot, and the page moves from under it as on a phone
  *  (SelectionToolbar's clearWords). @param {{ top: number, bottom: number }} words @param {number} height */
@@ -91,7 +94,7 @@ export function useNearWords(ref, on, wordsOf, stays) {
       const el = ref.current;
       const box = el && hasRoom() ? words.current() : null;
       if (!el || !box) return;
-      const at = seat.current = nearSpot(box, { width: el.offsetWidth, height: el.offsetHeight }, { width: document.documentElement.clientWidth, height: foot(), bar: barFoot() },
+      const at = seat.current = nearSpot(box, { width: el.offsetWidth, height: el.offsetHeight }, { width: sideEdge(), height: foot(), bar: barFoot() },
         stays && stays() && !(e && e.type === 'resize') ? seat.current : null);
       el.style.setProperty('--near-top', at.top + 'px');
       el.style.setProperty('--near-left', at.left + 'px');

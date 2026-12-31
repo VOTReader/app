@@ -108,6 +108,16 @@ describe('the two hooks', () => {
     windowWith(false);
     expect(render(<Sheet />).getByTestId('s').getAttribute('style')).toBe(null);
   });
+
+  it('a sheet by the last words of a line leaves the footnote open beside the page uncovered', () => {
+    const Sheet = () => {
+      const ref = React.useRef(/** @type {any} */ (null));
+      useNearWords(ref, true, () => ({ top: 200, bottom: 230, left: 1000, right: 1080 }));
+      return <><div className="note-card rail open" ref={(el) => { if (el) el.getBoundingClientRect = () => /** @type {any} */ ({ left: 940 }); }} /><div data-testid="s" ref={(el) => { ref.current = el; if (el) Object.defineProperty(el, 'offsetWidth', { value: 500 }); }} /></>;
+    };
+    windowWith(true);
+    expect(render(<Sheet />).getByTestId('s').style.getPropertyValue('--near-left')).toBe('428px');   // 940 - 12 - 500
+  });
 });
 
 describe('app.css: a window with room', () => {
