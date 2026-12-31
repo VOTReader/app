@@ -362,6 +362,18 @@ describe('heart-3 review: the place reaches the disk between commit points, and 
     expect(tabsArr[0].scrollPositions['letter-zeta'], 'a switch: the Home\'s place is not filed into it').toBeUndefined();
   });
 
+  it('a tab a search opened and he read on in, closed and put back, opens where he had read to, not at the verse', () => {
+    const X = { id: 'x', screen: 'test-letter', letterId: 'alpha', scrollPositions: {}, surpriseAnchor: { type: 'section', letterId: 'alpha', verses: [105] } };
+    tabsArr = [X];
+    activeIdxForUpdater = 0;
+    const { result } = renderHook((p) => useScrollMemory(p), { initialProps: baseProps({ setTabs: vi.fn(), tabs: tabsArr, activeTab: X, activeTabIdx: 0, letterId: 'alpha' }) });
+    settleRestoreRaf();
+    expect(result.current.withLivePlace(X), 'nothing read yet').toBe(X);
+    act(() => { scrollTo(600); });
+    const later = vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 60000);   // long after the glide to the verse
+    try { expect(result.current.withLivePlace(X).surpriseAnchor).toMatchObject({ landed: true }); } finally { later.mockRestore(); }
+  });
+
   it('a page scrolled by the tour, then forgotten: the tab put back gains no place from it', () => {
     const X = { id: 'x', letterId: 'alpha', scrollPositions: { 'letter-beta': { y: 900 } } };
     tabsArr = [X];
