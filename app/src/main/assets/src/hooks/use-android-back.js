@@ -155,7 +155,7 @@ export function useAndroidBack({
         return "true";
       }}
       // Songs of the Letters: Back pops the Songs stack (audioColKey) first, then leaves by the origin (screen-routes owns both).
-      // W38: a popped frame keeps the screen (no nav-key change), so it clears the flag like the other in-place backs.
+      // W38: true, the frame was no step (no nav-key change): it clears the flag like the other in-place backs.
       if (s === "audio-library-songs") {if (typeof window.__songsBack === "function") {if (window.__songsBack()) clearSuppressNextHistoryPush();} else goNavOrigin();return "true";} else
       // journal-viewer: where its pill goes (above), else the journal hub.
       if (s === "journal-viewer") {setScreen("journal-home");return "true";} else

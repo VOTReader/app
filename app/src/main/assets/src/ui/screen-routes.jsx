@@ -57,7 +57,7 @@ import { setAutoDownloads } from '../utils/auto-download.js';
 import { MATTHEW_STUDY, placeOfKey, studyTitles } from '../utils/reading-order.js';
 import { STUDY_BIBLE_VOL, bibleAudioEdition, bibleAudioOffered, recordedBookId, resolveBibleAudio } from '../utils/audio-track.js';
 import { textKeyOf } from './components/AudioShelf.jsx';
-import { SONGS_SCREEN, decodeSongsRoute, encodeSongsRoute, pushSongsFrame, popSongsFrame, replaceSongsTop } from '../utils/songs-route.js';
+import { SONGS_SCREEN, decodeSongsRoute, encodeSongsRoute, pushSongsFrame, popSongsFrame, replaceSongsTop, songsDepth } from '../utils/songs-route.js';
 import { AnswersHome, resetAnswersLanding, openAnswersLandingFromSearch, openAnswersLandingWith } from './screens/AnswersHome.jsx';
 import { answersFromSearch, setAnswersFromSearch } from '../utils/answers-from-search.js';
 import { openDownloadsAt } from './screens/AudioOfflineScreen.jsx';
@@ -780,10 +780,10 @@ export function buildScreenRoutes({
     else if (to !== 'scriptures-home' && to !== 'volumes-home' && to !== 'audio-library') setNavOrigin(origin);
     setScreen(to);
   };
-  // True when a frame popped and the screen stays (Back's history bookkeeping needs it, W38).
+  // True when the frame that popped was no step (songsDepth): Back's history bookkeeping needs it (W38).
   const _songsBack = () => {
     const popped = popSongsFrame(audioColKey);
-    if (popped) { setAudioColKey(popped); return true; }
+    if (popped) { setAudioColKey(popped); return songsDepth(screen, popped) === songsDepth(screen, audioColKey); }
     goNavOrigin();
     return false;
   };

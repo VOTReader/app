@@ -30,6 +30,7 @@ import { ReaderPager } from './ui/pager/ReaderPager.jsx';
 import { usePageTurns } from './hooks/use-page-turns.js';
 import { openPlanNav, planNavNow, putPlanNav } from './utils/plan-nav.js';
 import { landingMade } from './utils/scroll-key.js';
+import { songsDepth } from './utils/songs-route.js';
 import { placesUnder, readingHost } from './utils/reading-list.js';
 import { useTour, touring } from './hooks/use-tour.js';
 import { guardDoubleTaps } from './utils/tap-guard.js';
@@ -427,7 +428,7 @@ function App() {
   useBackWatch(screen);   // first: it hears the entry the next line may add
   useHistorySync({
     screen, bookId, chapterNum, letterId, studyId, studyChapterId,
-    genreId, gardenPage, journalEntryId, inPage,
+    genreId, gardenPage, journalEntryId, inPage: inPage + songsDepth(screen, audioColKey),
   });
   // The window's title is the page's name (W4.6). After its entry: the one he leaves keeps its own in the browser's list.
   useDocumentTitle({ activeTab });

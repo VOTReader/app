@@ -45,7 +45,11 @@
 */
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { renderHook, act } from '@testing-library/react';
 import { buildScreenRoutes } from './screen-routes.jsx';
+import { useAndroidBack } from '../hooks/use-android-back.js';
+import { useHistorySync, _resetHistoryEntries } from '../hooks/use-history-sync.js';
+import { SONGS_SCREEN, decodeSongsRoute, encodeSongsRoute, songsDepth } from '../utils/songs-route.js';
 
 // The code under test imports these; the test stubs them as globals (bridge-imports, v15-code-health-04).
 vi.mock('../data/scripture-resolution.js', async (importOriginal) => { const real = /** @type {any} */ (await importOriginal()); return { ...real, get COL_BY_INDEX_SC() { return /** @type {any} */ (globalThis).COL_BY_INDEX_SC; }, get COL_BY_KEY() { return /** @type {any} */ (globalThis).COL_BY_KEY || real.COL_BY_KEY; }, colLetterArr: (/** @type {any} */ col) => (/** @type {any} */ (globalThis).colLetterArr || real.colLetterArr)(col) }; });
@@ -708,5 +712,58 @@ describe('screen-routes — a plan portion queues its Bible chapters by book', (
       spy.mockRestore(); if (!hadCols) delete G.COLLECTIONS; if (!hadHub) delete G.PlansHub;
       if (prevManifest === undefined) delete G.BIBLE_AUDIO_MANIFEST; else G.BIBLE_AUDIO_MANIFEST = prevManifest;
     }
+  });
+});
+
+// 2026-12-31: a friend's songs link, its arrow up to Songs, "Your songs", and the phone's Back: the app was gone, with
+// "Back to Songs" over the list. A page inside Songs had no entry of the browser's.
+describe('each page inside Songs has a Back of its own in the browser', () => {
+  const list = { k: 'list', v: 'saved' };
+  /** Songs as the app joins them: the real routes, the browser's entries and the Back router. */
+  const songs = (/** @type {any[]} */ frames) => renderHook(() => {
+    const [key, setKey] = React.useState(encodeSongsRoute(frames));
+    const [screen, setScreen] = React.useState(SONGS_SCREEN);
+    const leave = () => setScreen('audio-library');
+    const { routes } = makeRoutes({ screen, audioColKey: key, setAudioColKey: setKey, goNavOrigin: leave });
+    useHistorySync({ screen, bookId: null, chapterNum: null, letterId: null, studyId: null, studyChapterId: null, genreId: null, gardenPage: null, inPage: songsDepth(screen, key) });
+    useAndroidBack(/** @type {any} */ ({ screen, goNavOrigin: leave, cancelDwell: () => {}, setScreen, getStudyById: () => null }));
+    return { screen, at: decodeSongsRoute(key), props: screen === SONGS_SCREEN ? routes[SONGS_SCREEN]().props : null };
+  }).result;
+  let pushed = /** @type {any} */ (null);
+  const entries = () => pushed.mock.calls.length;
+  const back = () => act(() => { window.dispatchEvent(new PopStateEvent('popstate', { state: { n: Math.max(0, pushed.mock.calls.at(-1)[0].n - 1) } })); });
+  beforeEach(() => { /** @type {any} */ (globalThis).AudioSongsScreen = () => null; _resetHistoryEntries(); pushed = vi.spyOn(history, 'pushState').mockImplementation(() => {}); });
+  afterEach(() => { delete /** @type {any} */ (globalThis).AudioSongsScreen; delete /** @type {any} */ (window).__votOpening; delete window.__historyReady; delete window.__songsBack; _resetHistoryEntries(); });
+
+  it('on a page a friend’s link opened too: a list opened from Songs goes back to Songs', () => {
+    /** @type {any} */ (window).__votOpening = { el: document.createElement('div') };
+    const r = songs([{ k: 'hub' }, { k: 'list', v: 'set:all' }]);
+    /** @type {any} */ (window).__votOpening.el = null;
+    expect(entries()).toBe(0);   // Back from the link's own page is the chat it came from
+    act(() => r.current.props.onBack());
+    const up = entries();
+    act(() => r.current.props.onPush(list));
+    expect(entries()).toBe(up + 1);
+    back();
+    expect(r.current.at).toEqual([{ k: 'hub' }]);
+    expect(entries()).toBe(up + 1);
+  });
+
+  it('a link’s song that gives way to its list is no step, and takes none from the next', () => {
+    const r = songs([{ k: 'hub' }, list, { k: 'song', v: 'x' }]);
+    const own = entries();
+    act(() => r.current.props.onBack());   // AudioSongsScreen: the song's page opens over the list, this frame goes
+    expect(entries()).toBe(own);
+    act(() => r.current.props.onPush({ k: 'list', v: 'liked' }));
+    expect(entries()).toBe(own + 1);
+  });
+
+  it('Back that finds only such a song leaves the next page its entry', () => {
+    const r = songs([{ k: 'hub' }, list, { k: 'song', v: 'x' }]);
+    back();
+    expect(r.current.at).toEqual([{ k: 'hub' }, list]);
+    const own = entries();
+    act(() => r.current.props.onPush({ k: 'list', v: 'liked' }));
+    expect(entries()).toBe(own + 1);
   });
 });
