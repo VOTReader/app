@@ -95,7 +95,7 @@
      - a page begun at its top is not over before the words on its first
        screen can have been read (firstScreen; 4 s at the least): a short
        poem has nowhere to scroll, and is read all the same.
-     - MAX_CHAIN caps consecutive advances with zero user interaction.
+     - after half an hour without a touch it turns no more pages (ASLEEP_MS).
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { AudioPlayer } from '../utils/audio-player.js';
@@ -132,8 +132,8 @@ const RESUME_IDLE_MS = 1200;
 const MIN_PAGE_S = 4;
 // The words of a full line, for what no line of the page measures: its first screen, its title.
 const WORDS_A_LINE = 14;
-// Consecutive auto-advances with no user interaction at all.
-const MAX_CHAIN = 20;
+// Whoever has touched nothing for this long has fallen asleep: the page being read is the last.
+const ASLEEP_MS = 30 * 60000;
 // Metrics (line height + end target) are re-measured on this cadence rather
 // than every frame — a 250 ms-stale line height is invisible, and it keeps
 // the per-frame cost to one scrollTop read and one scrollTop write.
@@ -350,7 +350,7 @@ export function createAutoScroll(io) {
   // Advance bookkeeping
   // Of what stood on the screen as this page began, the lines he cannot have read yet (firstScreen); null before that.
   let unread = null;
-  let chain = 0;
+  let touchedAt = 0;      // when he last gave a sign of life
   let advanceAt = 0;
   // When the current end-dwell began. The anchor a re-arm measures from, so
   // raising the dwell mid-countdown never double-counts the time already sat.
@@ -564,7 +564,7 @@ export function createAutoScroll(io) {
     stopFrames();
     if (!io.autoNext()) { setState('ended', 'end-of-page'); return; }
     if (!io.canAdvance()) { setState('ended', 'boundary'); return; }
-    if (chain >= MAX_CHAIN) { trace('chain cap reached (' + chain + ') — stopping'); setState('paused', 'chain-cap'); return; }
+    if (io.now() - touchedAt >= ASLEEP_MS) { setState('paused', 'asleep'); return; }
     dwellStartedAt = io.now();
     armDwell();
     setState('enddwell', 'end-of-page');
@@ -576,7 +576,6 @@ export function createAutoScroll(io) {
     // W45: never turn the page behind a sheet opened during the dwell, or under a
     // live selection: it waits for them as a touch does, and dwells again.
     if (io.isCovered() || io.hasSelection()) { owe(); return; }
-    chain += 1;
     setState('advancing');
     try {
       io.advance();
@@ -684,13 +683,13 @@ export function createAutoScroll(io) {
     start() {
       if (destroyed) return;
       if (state === 'running') return;
+      this.awake();
       beside = true;
       if (io.isCovered() || io.hasSelection()) {
         if (!owed()) liftedAt = io.lifted();
         owe();
         return;
       }
-      chain = 0;
       beginRunning(true);
     },
     /** Deliberate stop — this one decelerates. */
@@ -713,16 +712,17 @@ export function createAutoScroll(io) {
      */
     pointerDown(what = 'finger', opens = true) {
       if (destroyed) return;
+      this.awake();
       if (what) down = what;
       if (opens) beside = false;
-      // Any real interaction clears the runaway chain: the reader is present.
-      chain = 0;
       resumeToken = cancel(resumeToken);
       // Not only while moving, but when about to: a dwell countdown, or the post-advance
       // settle loop that ends in beginRunning(). Both are cancelled, so motion never
       // starts under the finger and the soft resume takes the run back up.
       if (state === 'running' || state === 'enddwell' || state === 'advancing') owe();
     },
+    /** A touch anywhere, on the page or on the pill. */
+    awake() { touchedAt = io.now(); },
     /** Finger lifted — resume after stillness. */
     pointerUp(what = down) {
       if (what === down) down = '';
@@ -795,7 +795,7 @@ export function createAutoScroll(io) {
       try { io.setKeepScreenOn(false); } catch (_e) { /* ignore */ }
     },
     // TEST-ONLY introspection.
-    _internals() { return { pos, gain, endTarget, lineHeight, chain }; },
+    _internals() { return { pos, gain, endTarget, lineHeight }; },
   };
 }
 
@@ -906,7 +906,7 @@ export function useAutoScroll(scrollRef, viewRef, opts) {
     document.addEventListener('keydown', onEscape, true);
     offs.push(() => document.removeEventListener('keydown', onEscape, true));
 
-    hear(document, 'pointerdown click keydown', () => { sharing = false; });   // a press the page hears: nothing lies over it any more
+    hear(document, 'pointerdown click keydown', () => { sharing = false; ctrl.awake(); });   // a press the page hears: nothing lies over it any more
     hear(document, 'selectionchange', () => ctrl.look());
     const unshare = watchShareSheet((up) => { sharing = up; ctrl.look(); });
     const sheets = typeof modalRegistry !== 'undefined' && typeof modalRegistry.subscribe === 'function' ? modalRegistry : null;
