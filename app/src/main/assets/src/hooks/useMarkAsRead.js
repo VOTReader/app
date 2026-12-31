@@ -154,6 +154,12 @@ function dropFrontier(key) {
   catch (e) { console.warn('reading-stats frontier clear failed', e); }
 }
 
+/** What plays: its track's key, and whether it sounds now. @returns {{ key: string, on: boolean }} */
+function playing() {
+  const s = /** @type {any} */ (window).AudioPlayer?.getState(), track = s && s.queue[s.qi];
+  return { key: String(track && track.key), on: !!track && (s.status === 'playing' || s.status === 'loading') };
+}
+
 /**
  * A mark made, taken back or cleared in one window shows in the app's other windows at once: they learned of it after a reload.
  * Each tells what changed; what it heard itself it does not tell again (`told`). The stores' merge keeps the marks as before.
@@ -216,6 +222,9 @@ export function useReadProgress({ savedReadItems, markAsReadEnabled }) {
   // made in this run of the app. The read detector's completion for such a key measures that same first read: it
   // must not count a second time through (C4: a first read inside a plan session showed "Read 2 times").
   const claimedRef = React.useRef(/** @type {Set<string>} */ (new Set()));
+  // The page its read detector counted while a recording played, with that recording's key: where it is the page's own, its end is the
+  // same read. A letter or a chapter heard with its page open said "Read twice" (12-31).
+  const heardRef = React.useRef('');
   const VERSION_ID = 'v1';
   const getReadKey = (bid, cid) => `${VERSION_ID}:${bid}:${cid}`;
   const isRead = (bid, cid) => !!readItems[getReadKey(bid, cid)];
@@ -241,6 +250,8 @@ export function useReadProgress({ savedReadItems, markAsReadEnabled }) {
     // "mark read" twice is a UI bounce, not a second read-through.
     if (payload) {
       const sameRead = !!prev && claimedRef.current.delete(key);
+      const now = playing();
+      if (now.on) heardRef.current = key + ' ' + now.key;
       if (!sameRead) setReadItems((p) => ({ ...p, [key]: (Number(p[key]) || 0) + 1 }));
       // The stats ledger records only DETECTOR-verified completions —
       // payload carries the measured words + visibility-honest time.
@@ -275,7 +286,7 @@ export function useReadProgress({ savedReadItems, markAsReadEnabled }) {
 
   // A finished audio recording counts like a finished read (owner directive
   // 2026-08-09): the item's count increments on EVERY complete listen, same
-  // as the detector's re-read increments. No stats-ledger record — the
+  // as the detector's re-read increments, but for one its page has counted. No stats-ledger record — the
   // ledger holds measured READING (words + visibility-honest time), and a
   // listen is neither. Respects the markAsRead gate like any new mark.
   //
@@ -290,9 +301,10 @@ export function useReadProgress({ savedReadItems, markAsReadEnabled }) {
   // construction (BIBLE_AUDIO_BOOKS is generated from books.js).
   React.useEffect(() => {
     const credit = (key) => {
-      claimedRef.current.delete(key);
+      const same = claimedRef.current.delete(key) || heardRef.current === key + ' ' + playing().key;
+      heardRef.current = '';
       claimVisit(key);
-      setReadItems((p) => ({ ...p, [key]: (Number(p[key]) || 0) + 1 }));
+      setReadItems((p) => (same && p[key] ? p : { ...p, [key]: (Number(p[key]) || 0) + 1 }));
       // A full listen finishes the item, so a partial-read frontier left from an
       // earlier visit is stale: without this the index and History kept
       // showing "93% read" beside a check (n359).

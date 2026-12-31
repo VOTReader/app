@@ -68,6 +68,66 @@ describe('useReadProgress — audio listen bridge', () => {
     expect(result.current.readItems['v1:vol-one:the-wide-path']).toBe(4);
   });
 
+  /* 12-31: The Wide Path, heard once with its page open, said "Read twice": its page counted it, and so did the recording's end. */
+  describe('heard with its page open', () => {
+    const plays = (/** @type {string | null} */ key, status = 'playing') => { window.AudioPlayer = /** @type {any} */ ({ getState: () => ({ status, queue: [{ key }], qi: 0 }) }); };
+    const read = { words: 900, activeMs: 300000 };
+    afterEach(() => { delete window.AudioPlayer; });
+
+    it('is one read, counted by the page or by the end of the recording; heard again, it is two', () => {
+      const { result } = renderHook(() => useReadProgress({ savedReadItems: {}, markAsReadEnabled: true }));
+      plays('one:the-wide-path');
+      act(() => result.current.markRead('vol-one', 'the-wide-path', read));
+      act(() => window.__votAudioListened('one', 'the-wide-path'));
+      expect(result.current.readItems['v1:vol-one:the-wide-path']).toBe(1);
+      act(() => window.__votAudioListened('one', 'the-wide-path'));
+      expect(result.current.readItems['v1:vol-one:the-wide-path']).toBe(2);
+    });
+
+    it('so is each chapter of a book that plays on, and each letter of a recording that holds several', () => {
+      const { result } = renderHook(() => useReadProgress({ savedReadItems: {}, markAsReadEnabled: true }));
+      plays('bible-brm-kjv:jonah');
+      for (const chapter of [1, 2]) { act(() => result.current.markRead('jonah', chapter, read)); act(() => window.__votAudioListened('bible-brm-kjv', 'jonah', chapter)); }
+      plays(null);
+      act(() => result.current.markRead('vol-one', 'the-wide-path', read));
+      act(() => window.__votAudioListened('one', 'the-wide-path', 0));
+      expect(result.current.readItems).toEqual({ 'v1:jonah:1': 1, 'v1:jonah:2': 1, 'v1:vol-one:the-wide-path': 1 });
+    });
+
+    it('marked at the end of a plan\'s reading, or by hand, and then heard to its end: one too', () => {
+      const { result } = renderHook(() => useReadProgress({ savedReadItems: {}, markAsReadEnabled: true }));
+      plays('one:the-wide-path');
+      act(() => result.current.markRead('vol-one', 'the-wide-path'));
+      act(() => window.__votAudioListened('one', 'the-wide-path'));
+      expect(result.current.readItems['v1:vol-one:the-wide-path']).toBe(1);
+    });
+
+    it('read by himself first, in silence, before a paused recording or with a song on, and heard after that: two', () => {
+      for (const [key, status] of [[null, 'idle'], ['one:the-wide-path', 'paused'], ['song:x', 'playing']]) {
+        const { result, unmount } = renderHook(() => useReadProgress({ savedReadItems: {}, markAsReadEnabled: true }));
+        plays(key, /** @type {string} */ (status));
+        act(() => result.current.markRead('vol-one', 'the-wide-path', read));
+        plays('one:the-wide-path');
+        act(() => window.__votAudioListened('one', 'the-wide-path'));
+        expect(result.current.readItems['v1:vol-one:the-wide-path']).toBe(2);
+        unmount();
+      }
+    });
+
+    it('its mark taken off, or all marks cleared, while the voice goes on: its end marks it read', () => {
+      const { result } = renderHook(() => useReadProgress({ savedReadItems: {}, markAsReadEnabled: true }));
+      plays('one:the-wide-path');
+      const off = [() => result.current.unmarkRead('vol-one', 'the-wide-path'), () => result.current.clearAllProgress(), () => result.current.clearReadForBook('vol-one')];
+      for (const by of [undefined, read]) for (const take of off) {
+        act(() => result.current.markRead('vol-one', 'the-wide-path', by));
+        act(take);
+        act(() => window.__votAudioListened('one', 'the-wide-path'));
+        expect(result.current.readItems['v1:vol-one:the-wide-path']).toBe(1);
+        act(take);
+      }
+    });
+  });
+
   it('respects the markAsRead gate and unknown collections', () => {
     const { result } = renderHook(() => useReadProgress({ savedReadItems: {}, markAsReadEnabled: false }));
     act(() => window.__votAudioListened('one', 'the-wide-path'));
