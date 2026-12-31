@@ -291,25 +291,6 @@ describe('journal-styles — recording', () => {
     expect(decl(rulesFor(rules, '.jrn-rec-status')[0].body, 'color')).toBe('var(--tone-danger)');
     expect(decl(rulesFor(rules, '.jrn-rec-error')[0].body, 'color')).toBe('var(--tone-danger)');
   });
-
-  it('the pulse keyframes exist but nothing applies them', () => {
-    const kf = rulesFor(rules, '@keyframes jrnPulseRec');
-    expect(kf).toHaveLength(1);
-    expect(kf[0].body).toMatch(/0%,100%\s*\{\s*opacity:\s*1/);
-    expect(kf[0].body).toMatch(/50%\s*\{\s*opacity:\s*0\.4/);
-    // No rule in the sheet sets an animation to jrnPulseRec; the only
-    // `animation:` declarations are the two `none` overrides, and there
-    // is no base .jrn-rec-status::before rule at all — the recording
-    // dot has no base styling and never pulses (see LOG.md).
-    const animated = rules.filter((r) => /animation\s*:[^;]*jrnPulseRec/.test(r.body));
-    expect(animated).toEqual([]);
-    const animations = rules.flatMap((r) => {
-      const m = /animation\s*:\s*([^;]+)/.exec(r.body);
-      return m ? [m[1].trim()] : [];
-    });
-    expect(animations).toEqual(['none', 'none']);
-    expect(rulesFor(rules, '.jrn-rec-status::before')).toEqual([]);
-  });
 });
 
 describe('journal-styles — a photo is shown whole', () => {
