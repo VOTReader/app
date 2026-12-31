@@ -4335,9 +4335,14 @@
     .sty .ui-row-title, .sty .ui-row-meta { white-space: normal; overflow-wrap: break-word; }
     /* the study Bible's introduction (StudyIntroduction.jsx): its words under the book's own title */
     .std-intro { margin-top: var(--sp-4); }
-    .std-intro-words { padding: var(--sp-2) var(--card-pad) 0; }
-    .std-intro-words .letter-heading { margin: 2.2rem 0 0; text-align: center; }
+    .std-intro-words { padding: var(--sp-4) var(--card-pad) 0; }
+    .std-intro-words .letter-heading { margin: 0; text-align: center; }
     .std-intro-words .letter-poetry { margin: 1.4rem auto; }
+    .std-intro-rights { margin: 0 0 1.4rem; color: var(--text-2); font-size: var(--ts-meta); text-align: center; }
+    .std-intro-frame { margin: 1.6rem 0; padding: var(--sp-4) var(--sp-3); border: 1px solid var(--line); border-radius: var(--r-card); }
+    .std-intro-frame > .letter-poetry { margin: 1rem auto 0; }
+    @media (min-width: 520px) { .std-intro-frame > .letter-heading + .letter-poetry { display: flex; flex-wrap: wrap; justify-content: center; column-gap: 1.2em; } }   /* what the Name means: in a row where there is room */
+    .std-intro-words > .letter-poetry.is-next-page { width: auto; margin-top: 2.6rem; padding-top: 2.6rem; border-top: 1px solid var(--line); }
     .sty-sub { display: block; margin-top: 1px; color: var(--text-2); font-size: var(--fs-15); font-weight: 400; font-style: italic; }
     .ui-group > .sty-row.sty-row[aria-current=true] { border-color: var(--accent-ring); }   /* where the reader is */
     .sty-row.is-locked { opacity: 0.45; }   /* a collection that loaded empty: dimmed, no button (VolumesHome) */
