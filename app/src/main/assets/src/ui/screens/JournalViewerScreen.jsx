@@ -16,6 +16,7 @@ import { BarTextAction, BarMenu } from '../components/RootNav.jsx';
 import { IconFrame, UiIcon } from '../components/UiIcon.jsx';
 import { WayBackTitle } from '../components/BackHintPill.jsx';
 import { clearJournalDraft } from '../../utils/journal-drafts.js';
+import { focusHeading, pageHeading } from '../../utils/focus-return.js';
 import { JournalCardMenu } from './JournalHubScreen.jsx';
 import { JRN_MARKS, blockPlainText } from '../../stores/journal-mark-rekey.js';
 
@@ -716,6 +717,13 @@ export function JournalViewerScreen(props) {
   // A {{ref:}} tapped before the Bible is here waits for it, and goes nowhere once he has left the entry (use-go-to-ref.js).
   // (Above the !entry early return below: hooks run unconditionally.)
   var sourceMeta = { sourceLetterTitle: 'Journal · ' + (entry && JournalHelpers.entryDisplayTitle(entry) || 'Entry') };
+  // A page turned is read from its title. (No ring round it, app.css: the next Tab shows its own.)
+  var turned = React.useRef(false);
+  React.useLayoutEffect(function() {
+    var h = turned.current ? pageHeading() : null;
+    turned.current = false;
+    if (h) { h.setAttribute('data-turned', ''); focusHeading(h); }
+  }, [entryId]);
   var openRef = useGoToRef(onNavigateToLink && function(endpoint) { onNavigateToLink(endpoint, sourceMeta); });
 
   // The nav-bar arrow, the pill and hardware back (use-android-back.js's journal-viewer branch) agree: where he came
@@ -810,7 +818,7 @@ export function JournalViewerScreen(props) {
   var here = pages.findIndex(function(e) { return e.id === entry.id; });
   var turnTo = function(e, word, next) {
     return e && onTurnTo ? (
-      <button type="button" className={'bottom-nav-card' + (next ? ' next' : '')} onClick={function() { onTurnTo(e.id); }}>
+      <button type="button" className={'bottom-nav-card' + (next ? ' next' : '')} onClick={function() { turned.current = true; onTurnTo(e.id); }}>
         <div className="bottom-nav-label">{word + ' \xB7 ' + JournalHelpers.shortDate(e.created || e.updated)}</div>
         <div className="bottom-nav-title">{JournalHelpers.entryDisplayTitle(e) || 'Untitled'}</div>
       </button>

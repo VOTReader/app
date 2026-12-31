@@ -588,7 +588,10 @@ describe('screen-routes — link-outs never overwrite the captured navOrigin (na
 
   it('journal-viewer: Earlier and Later turn the page, and the way back stays what it was', () => {
     const { routes, props } = makeRoutes({ navOrigin: READING_ORIGIN });
+    const g = /** @type {any} */ (globalThis), push = g.suppressNextHistoryPush = vi.fn();
     routes['journal-viewer']().props.onTurnTo('e2');
+    delete g.suppressNextHistoryPush;
+    expect(push, 'and the browser has no entry more').toHaveBeenCalled();
     expect(props.goJournalViewer).toHaveBeenCalledWith('e2');
     expect(props.navigateToLink).not.toHaveBeenCalled();
     expect(props.setNavOrigin).not.toHaveBeenCalled();
