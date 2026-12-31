@@ -498,6 +498,24 @@ describe('what a tap already does stays as it was', () => {
     });
   });
 
+  it('in a window with room, a clicked verse that the foot cuts comes up whole', () => {
+    const had = window.matchMedia;
+    window.matchMedia = /** @type {any} */ ((/** @type {string} */ q) => ({ matches: q === ROOM }));
+    try {
+      for (const [bottom, moved] of [[window.innerHeight - 10, 0], [window.innerHeight + 30, 1]]) {
+        const box = { top: bottom - 110, bottom };
+        room(box, (col) => {
+          verse(4).getBoundingClientRect = () => /** @type {any} */ ({ left: 40, right: 300, width: 260, height: 110, ...box });
+          tap(verse(4), { wait: 1000, kind: 'mouse' });
+          expect(name()).toBe('John 3:4');
+          const by = col.scrollTop - 1000;
+          expect(moved ? by >= 30 && by <= 110 : by === 0, 'moved by ' + by).toBe(true);
+        });
+        cleanup();
+      }
+    } finally { window.matchMedia = had; }
+  });
+
   // 2026-12-27: the sheet stands by the whole mark, at the window's foot when that fills it, but was asked whether it stands
   // clear of the clicked verse alone: "yes, over it", and it lay on that verse (6 of 28 clicks at 1280x800 and near it).
   it('the same in a window with room, where the clicked verse alone would leave the sheet a place', () => {

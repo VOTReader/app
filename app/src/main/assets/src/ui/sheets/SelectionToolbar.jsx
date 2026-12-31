@@ -743,9 +743,10 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
       if (words === widenedRef.current || (home && home.words === words && !(turned && pressedAtRef.current <= home.t))) return;   // the page moves once for them: held words sprang back at each lift of a finger that scrolled up the page
       const all = range.getBoundingClientRect();   // the sheet stands by these; a mark can be screens long: the verse he tapped stays in sight, not its first
       const rect = pick && pick.on ? pick.on.getBoundingClientRect() : all;
-      const room = hasRoom(), held = room && pick?.held;
-      if (!rect || (!rect.width && !rect.height) || (room && !held && standsClear(all, h))) return;
-      const vh = window.innerHeight - (room ? barRoom() : 0);
+      const room = hasRoom(), held = room && pick?.held, vh = window.innerHeight - (room ? barRoom() : 0);
+      if (!rect || (!rect.width && !rect.height)) return;
+      const stands = room && !held && standsClear(all, h);
+      if (stands && !(pick && rect.bottom > vh)) return;   // a tapped verse the foot of the window cuts comes up whole
       const block = findHlContainer(range.endContainer);
       const lh = block ? parseFloat(getComputedStyle(block).lineHeight) : NaN;
       const whole = !!pick || words === steppedRef.current;
@@ -760,6 +761,10 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
       // The page's name steps aside as the page is read down (MiniTitleBand): there, its room is the words'.
       const down = clear(bands - (title ? title.getBoundingClientRect().height : 0));
       let to = down.scroll > READ_DOWN ? down : clear(bands);
+      if (stands) {   // by no more than it is cut, where the sheet still stands over it then
+        const cut = clear(bands, true);
+        if (standsClear({ top: all.top - cut.scroll, bottom: all.bottom - cut.scroll }, h)) to = cut;
+      }
       // Held, the sheet can have its room under it: there, where the verse has it whole and over it has not, or is there sooner.
       if (seat) {
         const foot = seat.bottom + AIR, under = clear(foot, true), over = seat.top - bands - rect.height, left = rect.top - under.scroll < foot ? -vh : vh - foot - rect.height;
