@@ -18,6 +18,7 @@ the Received Text has and the older manuscripts lack (Rotherham leaves those out
 Usage: python tools/regen-ebr-gnv.py [--cache DIR]
 """
 import argparse
+import gzip
 import json
 import os
 import re
@@ -79,7 +80,7 @@ def source(cache, name):
         req = urllib.request.Request(SOURCES[name], headers={'User-Agent': 'Mozilla/5.0'})
         body = urllib.request.urlopen(req, timeout=120).read()
         with open(path, 'wb') as f:
-            f.write(body)
+            f.write(gzip.decompress(body) if body[:2] == b'\x1f\x8b' else body)
     return path
 
 
