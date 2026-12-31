@@ -7,8 +7,8 @@ import { UiIcon } from './UiIcon.jsx';
 import { inListNow } from '../../utils/reading-list.js';
 
 /**
- * @param {{ onOpen?: (() => void) | null, opens?: string, className?: string, col?: string | null, pos?: string | null, children?: any }} props
- *   col, pos: the collection and the page's place in it ("Volume One", "Letter 7"). A long name is cut before its place is;
+ * @param {{ onOpen?: (() => void) | null, opens?: string, className?: string, col?: string | null, pos?: any, children?: any }} props
+ *   col, pos: the collection and the page's place in it ("Volume One", "Letter 7"; "The Bible", "NKJV"). A long name is cut before its place is;
  *            where the line breaks (large text) it breaks after the dot, so neither the dot nor the 7 begins a line
  *   opens: what a tap brings, said to a screen reader and a mouse
  */
