@@ -280,7 +280,7 @@ export function MyProgressScreen({ onBack, backLabel = 'Yours', onSearch, onHist
   const finishedLine = (r) => { const f = finishedFacts(r, planAt); return f.amount + ' · ' + f.dates; };
   /* A NEW PROFILE IS ONE LINE AND ONE ACTION (n117, A08.3): it was the sentence and then a page of
      zero rows (0 read, 0 days, 0 entries, 0 notes...) that said the same thing ten times. Nothing kept
-     anywhere: the sentence, a button that opens the first letter, and the Mark as Read note if it is off. */
+     anywhere: the sentence, a button that opens the Volumes where they begin, and the Mark as Read note if it is off. */
   const isEmpty = !anyRead && readStreak === 0 && journalCount === 0 && streak === 0 && noteCount === 0
     && linkCount === 0 && bookmarkCount === 0 && markCount === 0 && !(historyCount > 0) && voiceMins === 0
     && listenFacts.length === 0 && planRows.length === 0 && finishedPlans.length === 0
@@ -344,7 +344,7 @@ export function MyProgressScreen({ onBack, backLabel = 'Yours', onSearch, onHist
         {isEmpty ? (
           <>
             <EmptyState icon="chart" title="Nothing read yet"
-              action={onStartReading ? { label: 'Start with Volume One, Letter 1', onClick: onStartReading } : undefined} />
+              action={onStartReading ? { label: 'Start with Volume One', onClick: onStartReading } : undefined} />
             {!markAsReadOn ? offNote : null}
           </>
         ) : <>

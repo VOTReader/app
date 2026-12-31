@@ -150,11 +150,11 @@ describe('AudioLibraryScreen -- the Listen root', () => {
   it('with nothing played yet the card says where to start, and there is no Recently played', () => {
     installGlobals({ recent: [], saved: [] });
     const onPlay = vi.fn();
-    renderScreen({ startHere: { name: 'Chosen by God', facts: 'Volume One · Letter 1', onPlay } });
+    renderScreen({ onStartHere: onPlay });
     expect(screen.queryByText('Continue listening')).toBeNull();
     expect(screen.queryByText('Recently played')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Play: Chosen by God' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Listen: Chosen by God, Volume One, Letter 1' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Play: A Word of Warning' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Listen: A Word of Warning, Volume One, Preface' }));
     expect(onPlay).toHaveBeenCalledTimes(2);
     expect(screen.getByRole('button', { name: /^Saved/ }).textContent).toBe('Saved');
   });

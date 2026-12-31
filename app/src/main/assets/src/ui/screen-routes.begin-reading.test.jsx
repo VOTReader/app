@@ -1,11 +1,10 @@
 // @ts-nocheck — free-var globals stubbed per test; the routes are built with the same props stub as screen-routes.songs-back.test.jsx
 /* n114 (A08.1): ten fresh installs pressed Begin Reading and all ten landed on Home, three taps from any reading.
-   First run's Begin Reading now opens Volume One, Letter 1; About opened later (from (i), with a way back) still
+   First run's Begin Reading opens the Volumes where they begin; About opened later (from (i), with a way back) still
    returns where it came from, and a reader who has seen About before goes back too. */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { buildScreenRoutes } from './screen-routes.jsx';
 import { COL_BY_KEY } from '../data/scripture-resolution.js';
-import { FIRST_LETTER } from '../utils/tour-steps.js';
 import { takeYourDataAsk } from '../utils/your-data-link.js';
 
 let seen = false;
@@ -41,21 +40,20 @@ beforeEach(() => {
   seen = false;
   globalThis.COL_BY_KEY = COL_BY_KEY;
   globalThis.AboutSeenFlagStore = { is: () => seen, set: vi.fn(() => { seen = true; }) };
-  globalThis.TourController = { firstLetter: () => FIRST_LETTER };
   globalThis.AboutScreen = () => null;
 });
 afterEach(() => {
-  delete globalThis.COL_BY_KEY; delete globalThis.AboutSeenFlagStore; delete globalThis.TourController; delete globalThis.AboutScreen;
+  delete globalThis.COL_BY_KEY; delete globalThis.AboutSeenFlagStore; delete globalThis.AboutScreen;
   delete window.__openAudioText; delete window.__setBibleAudioEdition;
 });
 
-describe('n114: Begin Reading on first run opens Volume One, Letter 1', () => {
+describe('n114: Begin Reading on first run opens the Volumes where they begin', () => {
   it('first run (About never seen, nowhere to go back to): the first letter, counted as reading', () => {
     const { props, about } = makeRoutes();
     about.props.onContinue();
     expect(globalThis.AboutSeenFlagStore.set).toHaveBeenCalled();
     expect(props.goNavOrigin).not.toHaveBeenCalled();
-    expect(props.setLetterId).toHaveBeenCalledWith('chosen-by-god');
+    expect(props.setLetterId).toHaveBeenCalledWith('a-word-of-warning');
     expect(props.setScreen).toHaveBeenLastCalledWith('vot-one-letter');
     expect(props.setActiveReadKey).toHaveBeenCalledWith('vol:one', expect.any(Function));
   });

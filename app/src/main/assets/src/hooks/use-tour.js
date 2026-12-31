@@ -16,7 +16,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { TourController } from '../utils/tour-controller.js';
-import { FIRST_LETTER } from '../utils/tour-steps.js';
+import { TOUR_LETTER } from '../utils/tour-steps.js';
 import { holdViews } from '../utils/tab-view.js';
 import { openYourData } from '../utils/your-data-link.js';
 
@@ -29,7 +29,7 @@ export function useTour({ goHome, goScripturesHome, goJournalHub, setScreen, set
   React.useEffect(() => {
     TourController.attachNav({
       home: goHome,
-      letter: () => { setLetterId(FIRST_LETTER.id); setScreen(FIRST_LETTER.screen); },
+      letter: () => { setLetterId(TOUR_LETTER.id); setScreen(TOUR_LETTER.screen); },
       scriptures: () => { goHome(); goScripturesHome(); },
       listen: () => { goHome(); setScreen('audio-library'); },
       yours: () => { goHome(); setScreen('library'); },
@@ -48,7 +48,7 @@ export function useTour({ goHome, goScripturesHome, goJournalHub, setScreen, set
               const { screen, letterId, views } = kept[activeTabIdx];
               showViews();
               tabState.updateActiveTab(() => ({ views }));
-              pushFromLetter({ sourceScreen: screen, sourceLetterId: letterId, destSnapshot: { screen: FIRST_LETTER.screen, letterId: FIRST_LETTER.id }, midway: true, silent: true });
+              pushFromLetter({ sourceScreen: screen, sourceLetterId: letterId, destSnapshot: { screen: TOUR_LETTER.screen, letterId: TOUR_LETTER.id }, midway: true, silent: true });
             }
             redraw();   // what stood still while touring() goes on
           } else { forgetLivePlace(); showViews(); setTabs(kept); setActiveTabIdx(activeTabIdx); }

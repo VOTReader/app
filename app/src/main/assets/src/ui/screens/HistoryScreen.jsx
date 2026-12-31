@@ -221,10 +221,10 @@ export function HistoryScreen({ history, onBack, backLabel, onHome, onSelect, on
           </div>
         )}
         {history.length === 0 ? (
-          /* n118 / rule 15: one sentence, one button; it opens the first letter when the route offers that. */
+          /* n118 / rule 15: one sentence, one button; it opens the Volumes where they begin when the route offers that. */
           <EmptyState icon="clock" title="No history yet"
             text={'What you open to read is listed here.' + (inPlans ? ' What you read in a plan is on the plan’s own page.' : '')}
-            action={onStartReading ? { label: 'Start with Volume One, Letter 1', onClick: onStartReading }
+            action={onStartReading ? { label: 'Start with Volume One', onClick: onStartReading }
               : onHome ? { label: 'Start reading', onClick: () => onHome() } : undefined} />
         ) : (
           <>

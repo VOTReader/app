@@ -86,6 +86,7 @@ import { readKind, countedReads } from '../utils/read-kind.js';
 import { deviceCopy } from '../utils/device-word.js';
 import { chapterName } from '../utils/chapter-name.js';
 import { pageIn, pagesIn } from '../utils/collection-pages.js';
+import { FIRST_LETTER } from '../utils/first-letter.js';
 
 /** Where the reader is in this book or study, whatever they have read since (as a volume's contents, 586528dcf). */
 export function chapterIndexCurrentChapter(readKey, lastReadChapters) {
@@ -380,19 +381,17 @@ export function buildScreenRoutes({
   /** A chapter chosen from the one he is in (its title, ChapterPicker): "Back to John 3" stands over it. */
   const _pickChapter = (/** @type {string} */ bookId, /** @type {number} */ chapter, /** @type {string} */ from) => _listOpen({ type: 'bible', bookId, chapter }, { sourceLetterTitle: from, picked: true });
   const _planCol = (bid) => COLLECTIONS.find((c) => c.readKey === bid) || null;
-  /** Volume One, Letter 1 from an empty Home, Progress or History ("Start here"; n117, n131/n352): Back returns there. */
+  /** Where the Volumes begin, from an empty Home, Progress or History ("Start here"; n117, n131/n352): Back returns there. */
   const _openFirstLetter = (/** @type {string} */ from) => {
-    const first = TourController.firstLetter();
     setGenreId(null);
-    setActiveReadKey('vol:' + first.volKey, () => setLastReadForVol(first.volKey, first.id));
-    _listOpen({ screen: first.screen, letterId: first.id }, { sourceLetterTitle: from, silent: true });
+    setActiveReadKey('vol:' + FIRST_LETTER.volKey, () => setLastReadForVol(FIRST_LETTER.volKey, FIRST_LETTER.id));
+    _listOpen({ screen: FIRST_LETTER.screen, letterId: FIRST_LETTER.id }, { sourceLetterTitle: from, silent: true });
   };
   // The Listen tab's "Start here": the letter Home begins with, read aloud, then the rest of its volume.
   const _playFirstLetter = async () => {
-    const first = TourController.firstLetter();
     await window.__loadVotCorpus?.();
-    const col = COL_BY_KEY.get(first.volKey);
-    AudioPlayer.playCollection({ volKey: first.volKey, items: colLetterArr(col), collectionLabel: col.label, startId: first.id });
+    const col = COL_BY_KEY.get(FIRST_LETTER.volKey);
+    AudioPlayer.playCollection({ volKey: FIRST_LETTER.volKey, items: pagesIn(col), collectionLabel: col.label, startId: FIRST_LETTER.id });
   };
   // What the places' own Continue reads (PlaceContinue): nothing with History switched off.
   const _placeHistory = settings.historyEnabled !== false ? readHistory : null;
@@ -1295,15 +1294,14 @@ export function buildScreenRoutes({
     'about': () => (
       <AboutScreen
         onContinue={() => {
-          /* n114 (A08.1): first run's Begin Reading opens Volume One, Letter 1 (it landed on Home, three taps
-             from any reading); the tour is offered over that letter. About opened later, from (i), still goes back. */
+          /* n114 (A08.1): first run's Begin Reading opens the Volumes where they begin (it landed on Home, three taps
+             from any reading). About opened later, from (i), still goes back. */
           const firstRun = !navOrigin && !AboutSeenFlagStore.is();
           AboutSeenFlagStore.set();
           if (!firstRun) { goNavOrigin(); return; }
-          const first = TourController.firstLetter();
-          _startNewTrail(); setLetterId(first.id);
-          setActiveReadKey('vol:' + first.volKey, () => setLastReadForVol(first.volKey, first.id));
-          setScreen(first.screen);
+          _startNewTrail(); setLetterId(FIRST_LETTER.id);
+          setActiveReadKey('vol:' + FIRST_LETTER.volKey, () => setLastReadForVol(FIRST_LETTER.volKey, FIRST_LETTER.id));
+          setScreen(FIRST_LETTER.screen);
         }}
         onBack={() => { AboutSeenFlagStore.set(); goNavOrigin(); }}
         firstRun={!navOrigin && !AboutSeenFlagStore.is()}
@@ -1483,7 +1481,7 @@ export function buildScreenRoutes({
         onOpenBible={() => _enterAudioSub('audio-library-bible')}
         onOpenOffline={() => _enterAudioSub('audio-library-offline')}
         onOpenSongs={() => { setAudioColKey(encodeSongsRoute([{ k: 'hub' }])); _enterAudioSub(SONGS_SCREEN); }}
-        startHere={{ name: 'Chosen by God', facts: 'Volume One · Letter 1', onPlay: _playFirstLetter }}
+        onStartHere={_playFirstLetter}
         inPlan={(/** @type {any} */ track) => planGoesOnWith((ref) => planTracks([ref]).some((t) => t.url === track.url))}
         onSearch={searchDoor}
         onSettings={goSettings}

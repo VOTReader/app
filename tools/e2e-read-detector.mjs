@@ -246,7 +246,7 @@ try {
   // below waits for the button it is about to click; this one now does too.
   // newcomer (2026-11-27): the welcome is one page; its Begin Reading is the one onboarding click.
   await waitThenClick('the Begin Reading button', /Begin Reading/);
-  // First run's Begin Reading opens Volume One, Letter 1 (n114, 52553a0c7), not Home: wait for that
+  // First run's Begin Reading opens the first letter (n114, 52553a0c7), not Home: wait for that
   // letter's text, then take the Home button so the walk below starts where it always has.
   await waitForScreen('the first letter', () => document.querySelectorAll('[data-hl-key]').length > 0
     && !!document.querySelector('button[aria-label="Home"]'));

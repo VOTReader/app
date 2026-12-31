@@ -133,7 +133,7 @@ describe('MyProgressScreen — summary + empty states (brand-new user)', () => {
     expect(container.querySelectorAll('.prg-fact').length).toBe(0);
     expect(container.querySelector('.prg-section')).toBeNull();
     expect(container.textContent).not.toContain('Loading…');
-    fireEvent.click(getByRole('button', { name: 'Start with Volume One, Letter 1' }));
+    fireEvent.click(getByRole('button', { name: 'Start with Volume One' }));
     expect(onStartReading).toHaveBeenCalledTimes(1);
   });
 
@@ -181,7 +181,7 @@ describe('MyProgressScreen — summary + empty states (brand-new user)', () => {
     const { container, queryByRole } = renderScreen({ onStartReading: () => {} });
     expect(tile(container, 'chapters and letters read')).toBe('0');
     expect(fact(container, 'Notes')).toBe('1');
-    expect(queryByRole('button', { name: 'Start with Volume One, Letter 1' })).toBeNull();
+    expect(queryByRole('button', { name: 'Start with Volume One' })).toBeNull();
   });
 
   it('fills the sentence and the rows from readItems + reading streak + journal stats + journal count', () => {

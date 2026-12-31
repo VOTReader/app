@@ -35,6 +35,7 @@ import { DoorCard } from '../components/UiParts.jsx';
 import { UiIcon } from '../components/UiIcon.jsx';
 import { chapterTitleParts } from '../../utils/study-titles.js';
 import { chapterName } from '../../utils/chapter-name.js';
+import { firstLetterWords } from '../../utils/first-letter.js';
 
 /** Home's cards, in their default order. */
 export const READ_TILES = Object.freeze(['volumes', 'scriptures', 'answers', 'studies', 'resume', 'web', 'garden', 'surprise']);
@@ -132,6 +133,7 @@ export function HomeScreen({ onSelect, onSurprise, showSurprise, onSettings, onS
   const place = historyEnabled !== false && onContinue && newest ? continueLabel(newest) : null;
   const nothingRead = historyEnabled !== false && !newest;
   const at = place ? progressOf(newest) : null;
+  const first = nothingRead && !plan && onStartHere ? firstLetterWords() : null;
 
   const [homeStatus, setHomeStatus] = React.useState('');
   const [moved, setMoved] = React.useState('');   // said to a screen reader alone: the eye saw the card go
@@ -174,7 +176,7 @@ export function HomeScreen({ onSelect, onSurprise, showSurprise, onSettings, onS
   /** The halves of the reader's own row. `more` is what a half leaves unsaid to the eye: a screen reader still hears it. */
   const halves = [
     place ? { id: 'now', label: 'Continue reading', name: place.title + (studyBibleOf(newest) ? ' \u00b7 Study\u00a0Bible' : ''), more: [studyBibleOf(newest) ? '' : continueWhere(newest, place), leftWords(at)].filter(Boolean).join(' · '), open: () => onContinue && onContinue(newest) }
-      : nothingRead && !plan && onStartHere ? { id: 'now', label: 'Start here', name: 'Chosen by God', more: 'Volume One · Letter 1', open: onStartHere } : null,
+      : first ? { id: 'now', label: 'Start here', name: first.name, more: first.facts, open: onStartHere } : null,
     plan ? { id: 'plan', label: plan.label.replace(/ · Day [\d,]+$/, ''), name: plan.title, more: [(plan.label.match(/Day [\d,]+$/) || [])[0], plan.sub].filter(Boolean).join(' · '), open: plan.open } : null,
   ].filter((half) => half !== null);
 

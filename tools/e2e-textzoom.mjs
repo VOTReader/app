@@ -48,7 +48,7 @@ import { resolve, dirname, normalize, extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { mkdirSync, readFileSync, writeFileSync, existsSync, statSync } from 'node:fs';
 import puppeteer from 'puppeteer';
-import { throughFirstRun } from './first-run.mjs';   // About → Begin Reading → Letter 1 → Home, in one place
+import { throughFirstRun } from './first-run.mjs';   // About → Begin Reading → the first letter → Home, in one place
 import { installFailureReport, ROW_MENU } from './e2e-walk-lib.mjs';
 import { faceArgs, serveAndroidFaces, connectAndroid, phoneViewport, textCuts, unreachable } from './e2e-faces.mjs';
 

@@ -6,7 +6,7 @@ import { renderHook, act } from '@testing-library/react';
 import { useTour } from './use-tour.js';
 import { useFromLetterStack } from './use-from-letter-stack.js';
 import { TourController } from '../utils/tour-controller.js';
-import { FIRST_LETTER } from '../utils/tour-steps.js';
+import { TOUR_LETTER } from '../utils/tour-steps.js';
 import { navHandoff } from '../utils/nav-handoff.js';
 import { viewsOver } from '../utils/tab-view.js';
 
@@ -46,10 +46,10 @@ describe('useTour, a task done by hand', () => {
   it('on the sample letter: he only looks at it, and Back is the list he came from, on his own letter', () => {
     const at = app();
     act(() => TourController.show('highlight'));
-    expect(at.current.tab).toMatchObject({ screen: FIRST_LETTER.screen, letterId: FIRST_LETTER.id });
+    expect(at.current.tab).toMatchObject({ screen: TOUR_LETTER.screen, letterId: TOUR_LETTER.id });
     expect(at.current.tab.views).toEqual({});
     act(() => TourController.take());
-    expect(at.current.tab.screen).toBe(FIRST_LETTER.screen);
+    expect(at.current.tab.screen).toBe(TOUR_LETTER.screen);
     expect(at.current.way.aside).toBe(true);          // History's row says so, and Continue passes it over
     expect(at.current.way.backActive).toBe(true);
     expect(at.current.way.backHint).toBe(null);       // no line of words comes over the line under his finger

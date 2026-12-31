@@ -32,8 +32,9 @@ import { byHand } from './device-word.js';
     drift. It names what the bar really holds (SelectionToolbar: the colors, then Note, Link, Copy, Share). */
 export const HIGHLIGHT_GESTURE_WORDS = byHand('Press and hold any line,', 'Drag across any line with the mouse,') + ' then tap a color to highlight it, or tap Note, Link, Copy or Share.';
 
-/** Volume One, Letter 1, "Chosen by God" (n114, A08.1): the tour's letter stops open it, and so does first run's Begin Reading. */
-export const FIRST_LETTER = Object.freeze({ volKey: 'one', id: 'chosen-by-god', screen: 'vot-one-letter' });
+/** The letter the tour's letter stops open: Volume One's Letter 1. The page before it, where reading begins (first-letter.js),
+    is all verse, with no line in a paragraph to mark. */
+export const TOUR_LETTER = Object.freeze({ id: 'chosen-by-god', screen: 'vot-one-letter' });
 
 /** @type {ReadonlyArray<TourStep>} */
 export const TOUR_STEPS = Object.freeze([

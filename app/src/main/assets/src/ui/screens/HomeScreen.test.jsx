@@ -512,11 +512,11 @@ describe('HomeScreen — Continue reading, and the plan', () => {
     expect(continueEntry([part(), part({ done: true })]).studyChapterId).toBe('purity-ch1');
   });
 
-  it('before any reading it says where to begin, which opens the first letter', () => {
+  it('before any reading it says where the Volumes begin, and opens it', () => {
     setupGlobals();
     const onStartHere = vi.fn();
     const { container } = renderHome({ history: [], onContinue: vi.fn(), onStartHere });
-    expect(container.querySelector('.home-now').textContent).toBe('Start hereChosen by GodVolume One · Letter 1');
+    expect(container.querySelector('.home-now').textContent).toBe('Start hereA Word of WarningVolume One · Preface');
     fireEvent.click(container.querySelector('.home-now'));
     expect(onStartHere).toHaveBeenCalledTimes(1);
   });
