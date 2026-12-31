@@ -9,7 +9,7 @@
 import { kjvEncode } from '../../search/tokenize.js';
 import { applyCorrections } from '../../search/query-parse.js';
 import { verseText } from '../../utils/scripture-web/panel-model.js';
-import { editionBookId, gapWords, isTranslationLoaded, translationLabel, whoseWords, wordsOf } from '../../data/translations.js';
+import { editionBookId, gapWords, isTranslationLoaded, translateVerse, translationLabel, whoseWords, wordsOf } from '../../data/translations.js';
 import { sideOf, withPassage } from '../../search/page-order.js';
 import { countOf } from '../../utils/download-tree.js';
 import { chapterName } from '../../utils/chapter-name.js';
@@ -38,7 +38,8 @@ export function refQuote(p, translation) {
   const said = [];
   for (let v = p.verseStart; v <= last; v++) {
     // a parsed Matthew is the study edition's id; its verses are the plain Matthew's (search walk item 2)
-    const t = verseText({ bookId: editionBookId(p.bookId), chapter: p.chapter, verse: v }, translation);
+    const bookId = editionBookId(p.bookId);
+    const t = translation === 'orig' ? translateVerse(bookId, p.chapter, { n: v, text: '' }, 'orig') : verseText({ bookId, chapter: p.chapter, verse: v }, translation);
     if (t) said.push(t);
   }
   return said.join(' ') + (said.length && (p.verseEnd || p.verseStart) > last ? ' …' : '');
@@ -257,8 +258,8 @@ export function kindsOf(entries) {
 }
 
 /**
- * The translation a reference was typed with ("rev 22:12 kjv", "psalm 23 king james"): its code, or the name alone of one the app has
- * not; null for a reference by itself. Pure.
+ * The translation a reference was typed with ("rev 22:12 kjv", "psalm 23 king james", a verse's "greek"): its code, or the name alone of one
+ * the app has not, or has no longer; null for a reference by itself. Pure.
  * @param {string} q @param {Array<{ id: string, label: string, desc?: string }>} editions  TRANSLATION_OPTIONS
  * @returns {{ id?: string, name: string }|null}
  */
@@ -267,8 +268,8 @@ export function editionAsked(q, editions) {
   const m = /\d (?:in )?(?:the )?([a-z][a-z ]*(?:1960)?)$/.exec(flat(q));
   if (!m) return null;
   const said = m[1].replace(/ (?:version|bible|translation)$/, '');
-  const has = editions.find((o) => o.id !== 'orig' && (o.id === said || flat(o.label) === said || (said.length > 5 && flat(o.desc).startsWith(said)) || (o.id === 'lxx' && said === 'brenton')));
-  return has ? { id: has.id, name: has.label } : /^(?:niv|esv|nasb|nlt|csb|amp|msg|n?rsv)$/.test(said) ? { name: said.toUpperCase() } : null;
+  const has = editions.find((o) => (/^(?:greek|hebrew)$/.test(said) ? o.id === 'orig' && /\d \d+ \D+$/.test(flat(q)) : o.id !== 'orig' && (o.id === said || flat(o.label) === said || (said.length > 5 && flat(o.desc).startsWith(said)) || (o.id === 'lxx' && said === 'brenton'))));
+  return has ? { id: has.id, name: has.label } : /^(?:niv|esv|nasb|nlt|csb|amp|msg|n?rsv|asv|bsb|ebr|gnv|hnv|kjv|lsv|net|web|ylt)$/.test(said) ? { name: said.toUpperCase() } : null;
 }
 
 /** A collection's name beside a suggestion, where its own is long. @type {Record<string, string>} */

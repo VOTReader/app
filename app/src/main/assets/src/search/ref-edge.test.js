@@ -178,6 +178,8 @@ describe('a whole reference in a shape the parser did not read', () => {
         for (const name of [o.id, o.label, '(' + o.label + ')', o.desc.split(' — ')[0], 'in the ' + o.desc.split(' — ')[0]]) expect(at('john 3:16 ' + name.toLowerCase()), name).toBe('3:16');
       }
       expect(at('isaiah 3 1 some other')).toBe('3:1');
+      expect(['john 3:16 greek', 'john 3 16 in greek', 'john 3:16 (Hebrew)'].map(at)).toEqual(Array(3).fill('3:16'));
+      expect(at('acts 16 greek'), 'a word of the chapter').toBe('text');
       expect(['john 3:16 some', 'john 3:16 other boat', 'the xa', 'chapter 3 xa'].map(at)).toEqual(Array(4).fill('text'));
     } finally { g.TRANSLATION_OPTIONS = was; }
   });

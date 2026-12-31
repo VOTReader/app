@@ -239,7 +239,8 @@ const Q_TAIL = /\s+(?:say|says|mean|means|teach|teaches|about|saying)\??$/;
 const Q_BIBLE = /^(?:what\s+(?:does|do)\s+the\s+(?:bible|scriptures?)\s+say\s+(?:in|about|at|of)\s+)/;
 
 /* A TRANSLATION'S NAME AFTER THE REFERENCE, as the app's own list has it: its id, its label or its whole name ("romans 14:24 hnv", "john 3:16 kjv-r",
-   "psalm 23 in the literal standard version"). One word of a name may be a word looked for there ("acts 17 berean"). */
+   "psalm 23 in the literal standard version"). One word of a name may be a word looked for there ("acts 17 berean", "acts 16 greek"); a verse's is not
+   ("john 3:16 greek"). */
 const flat = (/** @type {string} */ s) => s.toLowerCase().replace(/['\u2019]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
 const nameOf = (/** @type {string} */ s) => flat(s).replace(/(?: (?:version|bible|translation))?(?: \d{4})?$/, '');
 /** The query without it. @param {string} query */
@@ -249,7 +250,7 @@ function withoutEdition(query) {
     const ref = toks.slice(0, -k).join(' '), typed = flat(toks.slice(-k).join(' ')).replace(/^(?:in )?(?:the )?/, ''), said = nameOf(typed);
     if (/\d$/.test(ref) && list.some((/** @type {any} */ { id, label, desc }) => {
       const name = desc.split(' \u2014 ')[0];
-      return id !== 'orig' && ([flat(label), flat(name)].includes(typed) || said === id || (/ /.test(said) && said === nameOf(name)));
+      return id === 'orig' ? /^(?:greek|hebrew)$/.test(said) && /\d[:. ]\d+$/.test(ref) : [flat(label), flat(name)].includes(typed) || said === id || (/ /.test(said) && said === nameOf(name));
     })) return ref;
   }
   return query;
