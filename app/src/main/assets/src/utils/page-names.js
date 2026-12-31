@@ -18,6 +18,7 @@
 
 import { BIBLE_BOOKS } from '../data/canon-books.js';
 import { COLLECTIONS, COL_BY_KEY } from '../data/scripture-resolution.js';
+import { parseReference } from '../search/ref-parser.js';
 import { GARDEN_TOTAL } from './garden.js';
 import { entryHlBase, keyIdOf } from './hl-keys.js';
 import { passageLinkFor, PUBLIC_APP_URL } from './passage-link.js';
@@ -125,6 +126,18 @@ export function placeOfKeyIn(key, base) {
 export function pageKeyBase(nav) { const place = placeOfNav(nav); return place ? keyBaseOf(place) : ''; }
 
 /**
+ * The page a book, a chapter or a verse has as people write one (psalm-121, 1-john-3, john-3-16, song-of-solomon-2), read as Search reads it:
+ * its name and the verse. @param {string} own @returns {[string, string]} ['', '']: it names none
+ */
+function asWritten(own) {
+  /** @type {any} */ let r = null;
+  try { r = parseReference(own.replace(/-/g, ' '), { corpus: 'scriptures' }); } catch (_e) { /* no tables: no such page */ }
+  if (!r || (r.kind !== 'ref-bible' && r.kind !== 'ref-book')) return ['', ''];
+  const bookId = r.bookId === 'matthew' ? 'matthew-plain' : r.bookId;
+  return [r.chapter ? nameOfBase('bible:' + bookId + ':' + r.chapter) : pageName({ screen: 'bible-idx', bookId }) || '', String(r.verseStart || '')];
+}
+
+/**
  * What an address asks for: `search`, the ask of a link to that passage (a page's top has `page` beside it: no words of it were
  * picked), or `nav`, one of the app's other pages. Null: no page has this name. Typed by hand, or as the Letters' own website writes
  * it (The_Wide_Path), it is the same name.
@@ -136,10 +149,11 @@ export function askOfPage(name, at = '') {
   if (nav) return { nav };
   const garden = /^garden-(\d{1,3})$/.exec(own);
   if (garden) return +garden[1] >= 1 && +garden[1] <= GARDEN_TOTAL ? { search: '?garden=' + +garden[1] } : null;
+  const base = bases().get(own);
+  if (base) return { search: '?p=' + base + ':' + (AT.test(at) ? at.replace(/-/g, ':') : firstOf(base) + '&page=' + own) };
+  const [page, verse] = asWritten(own);
+  if (page && page !== own) return askOfPage(page, at || verse);
   const [, kind, one] = /^(song|plan)-([a-z0-9-]+)$/.exec(own) || [];   // the names of their links (song-link.js, plan-link.js)
   if (kind === 'song') return { nav: { screen: SONGS_SCREEN, audioColKey: encodeSongsRoute([{ k: 'hub' }, { k: 'song', v: one }]) } };
-  if (kind) return { search: '?plan=' + one + (/^\d{1,4}$/.test(at) ? ':' + at : '') };
-  const base = bases().get(own);
-  if (!base) return null;
-  return { search: '?p=' + base + ':' + (AT.test(at) ? at.replace(/-/g, ':') : firstOf(base) + '&page=' + own) };
+  return kind ? { search: '?plan=' + one + (/^\d{1,4}$/.test(at) ? ':' + at : '') } : null;
 }

@@ -9,6 +9,7 @@ import { navOfPlace, readingOrder, placeOfNav } from './reading-order.js';
 import { publicPassageKey } from './passage-link.js';
 import { decodeSongsRoute, encodeSongsRoute } from './songs-route.js';
 import { GARDEN_TOTAL } from './garden.js';
+import '../search/search-tables.fixture.js';
 
 const SITE = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const reading = readingOrder().filter((p) => p.kind !== 'garden-door');
@@ -90,6 +91,18 @@ describe('a name somebody types', () => {
     for (const typed of ['The_Wide_Path', 'the-wide-path', 'The-Wide-Path', 'the_wide_path.html']) expect(askOfPage(typed).search).toBe('?p=letter:the-wide-path:0&page=the-wide-path');
     expect(askOfPage('John_3', '16').search).toBe('?p=bible:john:3:16');
     expect(askOfPage('SETTINGS')).toEqual({ nav: { screen: 'settings' } });
+  });
+  it('a chapter, a verse or a book as people write one', () => {
+    const WRITTEN = {
+      'psalm-121': '?p=bible:psalms:121:1&page=psalms-121', Psalm_121: '?p=bible:psalms:121:1&page=psalms-121', '1-john-3': '?p=bible:1john:3:1&page=1john-3', 'i-samuel-3': '?p=bible:1samuel:3:1&page=1samuel-3',
+      'rev-21': '?p=bible:revelation:21:1&page=revelation-21', 'matt-5': '?p=bible:matthew-plain:5:1&page=matthew-5', 'song-of-solomon-2': '?p=bible:songofsolomon:2:1&page=songofsolomon-2',
+      'john-3-16': '?p=bible:john:3:16', 'jude-3': '?p=bible:jude:1:3',
+    };
+    for (const [typed, asks] of Object.entries(WRITTEN)) expect(askOfPage(typed).search, typed).toBe(asks);
+    expect(askOfPage('psalm-121', '7').search).toBe('?p=bible:psalms:121:7');
+    expect(askOfPage('1-john')).toEqual({ nav: { screen: 'bible-idx', bookId: '1john' } });
+    expect(askOfPage('song-of-solomon')).toEqual({ nav: { screen: 'bible-idx', bookId: 'songofsolomon' } });
+    for (const none of ['psalm-151', 'jn-22', 'the-lords-prayer', 'wide-path-3']) expect(askOfPage(none), none).toBe(null);
   });
   it('a song and a plan by the names of their links', () => {
     expect(decodeSongsRoute(askOfPage('song-the-wide-path').nav.audioColKey)).toEqual([{ k: 'hub' }, { k: 'song', v: 'the-wide-path' }]);
