@@ -6,6 +6,7 @@
      than the letter (a typed word it lacks) is not, and stays below;
    - a verse leading on the typed run, and another verse holding the typed words in order (a saying worded twice)
      ranked below the letters quoting the first: it is shown second;
+   - a line of eight words or more an entry prints as its letter does, too short for the keys (one run in four) to tell.
    Fixture texts only (no benchmark query). */
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { VotSearchMini as E } from './engine.js';
@@ -28,6 +29,8 @@ const LAMP = 'Thus I say to you, the lamp of the upright shines in the night of 
 const TORCH = 'Thus I say to you, the torch of the upright shines in the night of the wicked, and they shall see it and be ashamed.';
 const CUP = 'Thus I say to you, the cup of the faithful overflows in the house of the humble, and they shall drink of it.';
 const PRESENCE = 'The presence of the King is an oppressive storm, which abases the proud and causes the high-minded to flee!';
+// a line an entry holds as its letter does, and closes in words of its own
+const SHADOW = 'For these have already gone from the shadow into morning, settled forever at ';
 const GLOBALS = {
   BOOKS: {
     proverbs: { id: 'proverbs', title: 'Proverbs', chapters: [
@@ -49,6 +52,7 @@ const GLOBALS = {
     ] },
   },
   LETTERS_V4: [
+    { id: 'shadow-letter', num: 40, title: 'The Watch', blocks: [para(filler(40) + SHADOW + 'His table. ' + filler(40))] },
     { id: 'torch-letter', num: 32, title: 'The Night of the Proud', blocks: [para(filler(12) + TORCH + ' ' + filler(12))] },
     { id: 'cup-letter', num: 31, title: 'The House of the Humble', blocks: [para(filler(12) + CUP + ' ' + filler(12))] },
     { id: 'storm-letter', num: 30, title: 'The Storm', blocks: [para(filler(12) + PRESENCE + ' ' + filler(12))] },
@@ -56,6 +60,7 @@ const GLOBALS = {
     ...[10, 11, 12, 13, 14, 15].map((num) => ({ id: 'harvest-letter-' + num, num, title: 'Harvest ' + num, blocks: [para(filler(1) + 'It is written, He will gather the wheat into His barn with a winnowing fan. ' + filler(1))] })),
     { id: 'lamp-letter', num: 3, title: 'The Night of the Wicked', blocks: [para(filler(12) + LAMP + ' ' + filler(12))] },
   ],
+  THE_BLESSED: [{ id: 'shadow-entry', num: 4, title: 'Blessed Are Those of the Morning', paragraphs: [{ text: SHADOW + 'My table.' }] }],
   ANSWERS: [
     { id: 'torch-topic', num: 8, title: 'Regarding the Torch of the Upright', paragraphs: [{ text: TORCH + cite('The Night of the Proud') + ' ✦ ' + TORCH + cite('The Night of the Proud') }] },
     { id: 'cup-topic', num: 7, title: 'Regarding the Cup of the Faithful', paragraphs: [{ text: CUP + cite('The House of the Humble') + ' ✦ ' + CUP + cite('The House of the Humble') }] },
@@ -86,6 +91,10 @@ describe('the original first, and the verse it quotes above it (search200 fix2)'
   it('a verse wording the typed run as the leading verse does is shown second, over the letters quoting the first', async () => {
     // Ecclesiastes 3:1 leads, the six letters quoting it next: Proverbs 31:4 holds the typed words in order too, and comes up second
     expect(ids(await E.search('gather the wheat into his barn')).slice(0, 2)).toEqual(['Ecclesiastes 3:1', 'Proverbs 31:4']);
+  });
+
+  it('a line typed whole that an entry and its letter both hold: the letter first', async () => {
+    expect(ids(await E.search('for these have already gone from the shadow into morning')).slice(0, 2)).toEqual(['shadow-letter', 'shadow-entry']);
   });
 
   it('a verse holding the typed words less nearly than the letter does (a word of them it lacks) stays below the letter', async () => {

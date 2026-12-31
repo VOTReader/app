@@ -73,7 +73,7 @@ import { whenLineFree } from '../utils/opening.js';
 import { bulkDownloadsOk } from '../utils/download-gate.js';
 import { lemma, bestWindow } from './passage.js';
 import { configureSemantic, startSemantic, semanticStored, semanticDocs, semanticStatus, semanticReady, docUnitKey } from './semantic.js';
-import { TWIN_SEP, TWIN_GAP, sentenceSpans, nameAsPrinted, sentenceKey, keyNumber, eachShingle, HEADING, addOriginal, withKjvView, storeBuilder as storeBuilderFor, unpackStore, packedKeys, originalDocs, citeIndex, citedIn, excerptToks } from './warm-read.js';
+import { TWIN_SEP, TWIN_GAP, sentenceSpans, nameAsPrinted, sentenceKey, keyNumber, eachShingle, SHINGLE, HEADING, addOriginal, withKjvView, storeBuilder as storeBuilderFor, unpackStore, packedKeys, originalDocs, citeIndex, citedIn, excerptToks } from './warm-read.js';
 import { kjvTwin, kjvTwinUrl, twinView, kjvReading, twinOnly, twinHolders, loadKjvTwin, kjvTwinReady, kjvTwinStatus, onKjvTwin, setKjvTwin, setKjvTwinSource } from './kjv-twin.js';
 import { searchWorker } from './worker-client.js';
 import { indexAssembler, indexParts } from './index-transfer.js';
@@ -2108,6 +2108,12 @@ function originalsFirst(out, idOf, terms, allowed, named, near, typed = [], alig
       // Cut from two letters: the first of them holding it so (sealed2).
       const src = share > 0 ? srcs.find((x) => holdsAsWell(x, pq, share) && (own < NEAR_PHRASE_MIN || asWell(x, D.get(x), own))) : undefined;
       if (src) found = fit([src]);
+    }
+    // The keys hold one run of SHINGLE words in four: a line typed as long is that run itself, and a text below that
+    // holds it whole is its original ("for these have already passed from judgment into life": the letter, then The Blessed).
+    if (!found && whole >= 1 && typed.length >= SHINGLE) {
+      const f = lower(out.slice(i + 1, ORIGINAL_REACH).map((x) => idOf.get(x) || '')).filter((x) => asWell(x, D.get(x), whole));
+      if (f.length) found = fit(f);
     }
     if (!found && e.doc.kind === 'answers') {
       // A study or Holy Days text just below that holds the query as well, in one passage and in a row: it is what Answers reprints.
