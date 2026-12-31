@@ -3,7 +3,7 @@
    Spread it out, Pause / Resume, a pace change keeps the ticks, manual marks, DST and a bad date. */
 
 import { describe, it, expect } from 'vitest';
-import {
+import { schedule,
   dayNum, dateOf, todayKey, cutPoints, planDays, dayItems, newRun, runStatus, tickItem,
   markDay, catchUp, spreadOut, changePace, pauseRun, resumeRun, monthCells, isReadingDay,
   resumeAt, startFrom,
@@ -156,9 +156,14 @@ describe('a day read ahead', () => {
   const now = (run, d) => { const st = runStatus(run, at(d)); return [st.day, st.doneToday, st.projected]; };
   it('does not hide that today\'s is done, and the finish stays where it is the next morning', () => {
     let run = tickItem(tickItem(john(), 'john:1', '2026-12-22', 1), 'john:3', '2026-12-22', 1);   // Tuesday: today's, and Thursday's
-    expect(now(run, '2026-12-23')).toEqual([1, false, '2027-01-11']);
+    expect(now(run, '2026-12-23')).toEqual([1, false, '2027-01-10']);
     run = tickItem(run, 'john:2', '2026-12-23', 1);
     expect([now(run, '2026-12-23'), now(run, '2026-12-24')]).toEqual([[3, true, '2027-01-10'], [3, false, '2027-01-10']]);
+  });
+  it('before the one it follows: he is not behind the next morning, and no day waits for what is read', () => {
+    const run = tickItem(john(), 'john:2', '2026-12-22', 1), st = runStatus(run, at('2026-12-23'));   // Wednesday's on Tuesday, and Tuesday's not
+    expect([st.day, st.projected, st.behind]).toEqual([0, run.target, 0]);
+    expect(schedule(run, at('2026-12-23')).slice(0, 4).map((d) => d.date)).toEqual(['2026-12-23', '2026-12-22', '2026-12-24', '2026-12-25']);
   });
   it('a day read on Friday is done on the Thursday evening of a reader who flew west over the date line', () => {
     let run = john();
