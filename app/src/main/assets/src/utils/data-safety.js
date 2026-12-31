@@ -490,8 +490,9 @@ async function _run(opts) {
         : looksDamaged(progressReset ? _withoutReadMarks(then) : then, progressReset ? _withoutReadMarks(summary) : summary))) {
         DiagnosticLog.warn('data-health', 'library looks smaller than snapshot ' + newest.name + ': ' + JSON.stringify(then) + ' -> ' + JSON.stringify(summary) + _openNote());
         StorageHealth.setDataMissing({ name: newest.name, at: newest.at || snapshotTime(newest.name), then, now: summary });
-        // (5) Nothing at all left: the database was thrown away. Put it back now.
-        const token = isWiped(summary) ? _mayAutoRestore(newest.name, now()) : null;
+        // (5) The database was thrown away: what the copy has comes back now, beside what this one holds by then (an entry that was open came
+        // from its draft while the copies could not be read yet).
+        const token = anew || isWiped(summary) ? _mayAutoRestore(newest.name, now()) : null;
         if (token) {
           if (await restoreMissing({ sink, reload: opts && opts.reload, auto: true })) return 'restored';
           _refundAutoRestore(token);
