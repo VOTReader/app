@@ -356,7 +356,10 @@ export function JournalRecordingSheet({ onSave, onClose, draftFor, returnFocus }
           setStage('error');
           return;
         }
-        var d = Math.max(1, Math.round((durMs || 0) / 1000));
+        // The second the clock stopped on is the memo's length everywhere. The recorder counts by itself, off by the
+        // moment it took to start; its count stands where the clock had none (it ended by itself) or a wrong one.
+        var clock = previewDurationRef.current;
+        var d = clock && Math.abs(clock - (durMs || 0) / 1000) < 1.5 ? clock : Math.max(1, Math.floor((durMs || 0) / 1000));
         /** @type {Omit<import('../../stores/journal-media-store.js').MediaRecord, 'id'> & { id?: string }} */
         var record = {
           type: 'audio',

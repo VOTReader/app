@@ -168,7 +168,7 @@ describe('memo-draft: the edges around a write', () => {
     setSnap({ blob: { size: 20, type: '' }, durMs: 3500, mime: 'audio/mp4' });
     await d.flush();
     expect(recs[1].mime).toBe('audio/mp4');
-    expect(recs[1].duration).toBe(4);
+    expect(recs[1].duration).toBe(3);   // as the clock of the recording shows it
     expect(recs[1].id).toBe('m1');
     await d.stop();
   });
