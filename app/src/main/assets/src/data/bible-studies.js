@@ -65374,7 +65374,7 @@ var BIBLE_STUDIES = [
           }
         ],
         "footnotes": {},
-        "audioUrl": "https://www.dropbox.com/scl/fo/jsm4srx3rt46f97xjf2ci/h?rlkey=nh44jcxbqa8g402lwr9xaajls&dl=0",
+        "audioUrl": "https://thevolumesoftruth.bandcamp.com/album/bible-letter-studies",
         "soundcloudUrl": "https://soundcloud.com/the-volumes-of-truth/sets/bibleletter-studies",
         "videoVoiceUrl": "https://www.youtube.com/playlist?list=PLSVchFJ22QYLMlW-oUVi_HPOm9R33Z2Ve",
         "videoVoiceLabel": "Purity - Video Playlist",
