@@ -39,6 +39,8 @@ import MiniSearch from './vendor/minisearch.js';
 import { searchData, setSearchEdition, setReaderWordsSource, readerWords, takeReaderWords } from './search-data.js';
 import { byWorth, isTopicWord, keepTopic, setWorth, setWorthSource, saidOf, subjectOf, topicVerses, topicWords, versesOf, worthOf, worthReady } from './worth.js';
 import { lineHolders, LINE_MIN, LINE_LEADS } from './typed-line.js';
+import { askOthers, withOthers, setWordings, setWordingsSource, readyWordings, whenWordings } from './other-bibles.js';
+import { lineAsCompared } from './compared.js';
 import { suggest as offered, suggestNames, nameSteps } from './suggest.js';
 import { buildMiniSearchOptions, HYPHENED, MS_STORE_FIELDS, MS_SEARCH_DEFAULTS } from './search-config.js';
 import { buildDocs } from './index-builder.js';
@@ -2753,7 +2755,7 @@ const ENGINE = {
  * `lost`: each typed word no text holds, no real word the search knows and near none it holds.
  * `lacks`: the typed words no verse says, and those no text of the Volumes says.
  * `instead`: for an absent word that may be a slip of a held one ({ from, to }), that word, for the screen to offer.
- * @param {{translation?:string, useStopWords?:boolean, synonyms?:boolean, scope?:{bookId?:string,volumeId?:string,chapters?:[number,number]}|null, corpus?:string, limit?:number, perVolume?:number, allWords?:boolean, _corrected?:boolean, _apart?:boolean, _unquoted?:boolean, _topic?:boolean, _story?:boolean, _side?:string|null, _what?:boolean, _typed?:string, signal?:{aborted:boolean}}} [options]
+ * @param {{translation?:string, useStopWords?:boolean, synonyms?:boolean, scope?:{bookId?:string,volumeId?:string,chapters?:[number,number]}|null, corpus?:string, limit?:number, perVolume?:number, allWords?:boolean, _corrected?:boolean, _apart?:boolean, _unquoted?:boolean, _printed?:boolean, _topic?:boolean, _story?:boolean, _side?:string|null, _what?:boolean, _typed?:string, signal?:{aborted:boolean}}} [options]
  * `signal`: when it is aborted the search stops at its next turn and returns `aborted: true`, no results (sr7).
  * `corrections` lists each typed word that found nothing of its own and was
  * searched as the nearest indexed word instead ({ from: 'shephard', to: 'shepherd' }).
@@ -2917,7 +2919,7 @@ async function searchWords(query, options) {
     : units.filter((u) => u.literal && !isStopTerm(u.term)).length;
   const keyword = contentWords <= KEYWORD_CONTENT_WORDS && kjvEncode(p.phrase || wanted).length <= KEYWORD_WORDS;
   // One BM25 search per unit; accumulate score + coverage bitmask: search/stage-match.js
-  Object.assign(ctx, { keyword, wanted });
+  Object.assign(ctx, { keyword, wanted, printed: !!options._printed });
   { const r = await matchWords(ctx); if (r) return r; }
   const { scoreMap, matchedTerms, docLookup } = ctx;
   // THE TYPO FALLBACK: search/stage-typo.js
@@ -3158,12 +3160,99 @@ function searchDate(query, when) {
  * @returns {Promise<Awaited<ReturnType<typeof searchWords>> & { asked?: { topic: string, side: string | null, from?: string }, dated?: { label: string, exact: boolean, n: number }, added?: boolean, without?: string[] }>}
  */
 async function search(query, options) {
+  // (asked first: the worker answers them before it reads what is typed for its meaning)
+  /** @type {ReturnType<typeof otherBibles>} */ let others = null;
+  try { others = otherBibles(query, options); } catch (e) { othersFault(e); }
   const line = await typedLine(query, options);
   // a word half typed is no word yet: those before it are searched, and what holds the line so far leads what they find
   const r = /** @type {any} */ (await searchTopic((line && line.half) || query, line && line.half ? { ...options, asTyped: true } : options));
   if (r.aborted) return r;
-  const found = line ? lineFirst(r, line) : r;
-  return (stats.without || []).length ? { ...found, without: stats.without } : found;
+  const list = line ? lineFirst(r, line) : r, without = stats.without || [];
+  // (his own Bible not there, the others do not stand in for it)
+  const found = others && !without.includes('scriptures') ? await askedOfOthers(list, others, line, query, options).catch((e) => { othersFault(e); return list; }) : list;
+  return without.length ? { ...found, without } : found;
+}
+
+/** The other translations are more, never a condition: a fault of theirs leaves the search as it was. @param {unknown} e */
+function othersFault(e) { if (typeof DiagnosticLog !== 'undefined') DiagnosticLog.warn('search', 'the other translations were not asked: ' + e); }
+/** The finished search with what the app's other translations say of it.
+ *  @param {any} list @param {NonNullable<ReturnType<typeof otherBibles>>} others @param {Awaited<ReturnType<typeof typedLine>>} line @param {string} query @param {any} options */
+async function askedOfOthers(list, others, line, query, options) {
+  const signal = options && options.signal, got = await others(signal), slips = !got.late && (list.corrections || []).length > 0;
+  // slips of the keys, and no Bible has it as typed: the line as it was meant
+  const meant = slips && got.found.every((f) => f.how === 'near') ? applyCorrections(expandContractions(query), list.corrections) : '';
+  const again = meant ? otherBibles(meant, options) : null;
+  if (again) return inOtherBibles(list, await again(signal), null, meant, true);
+  // ...and a word another Bible prints is none: "shofar" was searched for suffer
+  const own = slips && !meant && !line ? await searchTopic(query, { ...options, _printed: true }) : list;
+  return own.aborted ? own : inOtherBibles(own, got, line, query);
+}
+
+/** The Bible whose words a restored-name edition has, as wordings.js names them. @type {Record<string, string>} */
+const PLAIN_OF = { rnkjv: 'nkjv', rkjv: 'kjv' };
+/** The Bible he reads, in the Old Testament and in the New. @param {any} options @returns {[string, string]} */
+function readsIn(options) {
+  const code = shownEdition(editionOf(options)), nt = ntOf(code);
+  return [PLAIN_OF[code] || code, PLAIN_OF[nt] || nt];
+}
+/** What the app's other translations word as typed (other-bibles.js); null for a search that is no line of the Bible's. @param {string} query @param {any} options */
+function otherBibles(query, options) {
+  const o = options || {}, at = o.scope || {};
+  if (o.corpus === 'volumes' || (at.volumeId && at.volumeId !== 'bible') || /^(?:ref-|command)/.test((readReference(query, o) || {}).kind || '') || (!o.asTyped && readDate(expandContractions(query)))) return null;
+  const [own, ownNew] = readsIn(o);
+  return askOthers({ typed: String(query).trim(), own, ownNew, small: [...searchData().STOP_WORDS_TRIMMED], book: at.bookId === 'matthew-plain' ? 'matthew' : at.bookId, chapters: at.chapters }, ALIGN_LEXICON, searchData().STOP_WORDS);
+}
+/**
+ * The finished search with what they found (other-bibles.js withOthers).
+ * @param {any} r @param {{ found: import('./other-bibles.js').Other[], late?: boolean }} got @param {Awaited<ReturnType<typeof typedLine>>} line @param {string} query @param {boolean} [mended]  `query` is not as typed: its slips are mended
+ */
+function inOtherBibles(r, got, line, query, mended = false) {
+  if (got.late) return { ...r, othersLate: true };
+  const p = r.textQuery || r.parsed || {}, quoted = !!(p.phrase || r.unquoted) && lineAsCompared(query).length > 1;
+  if ((p.must || []).length || (p.mustNot || []).length) return r;   // (words left out, or insisted on, are looked for in his own)
+  // a story asked for by its name, a date, and what a reader says of himself have their own answers
+  const named = r.dated || (r.asked && r.asked.from) || (r.parsed && r.parsed.kind !== 'text');
+  const [first, second] = readsIn({ translation: stats.translation }), own = (/** @type {[string, number, number]} */ p) => ((searchData().NT_BOOK_IDS || []).includes(p[0]) ? second : first);
+  const found = got.found.filter((f) => (f.how === 'line' ? f.in !== own(f.place) : !(named || quoted)));
+  if (!found.length || !msIndex) return r;
+  const at = (/** @type {[string, number, number]} */ p) => p.join(':'), ids = verseIds();
+  const content = lineAsCompared(query).filter((w) => !isStopTerm(w)).map(lemma), run = joinApostropheS(kjvEncode(expandContractions(query)));
+  // the texts that say it: those the line found, else any that has the words in a row; words too common to tell are in his own
+  const inRow = line || found[0].how === 'words' ? null : runHolders(rowOf(run), 2);
+  if (!line && !inRow && found[0].how === 'line') return r;
+  const none = (/** @type {any[]} */ ...xs) => xs.every((x) => !x || !x.length);
+  const lacks = mended ? '' : !none(r.corrections, r.absent, r.lost) ? 'texts' : !none((r.lacks || {}).scriptures) ? 'verses' : '';
+  const held = line ? line.held : new Set([...(inRow || new Map()).keys()].map((id) => docKey(msIndex.getStoredFields(id))));
+  if (found[0].how === 'near' && held.size) return r;   // (a text of his own says it as typed)
+  // (words in quotes that only another Bible says in a row are its verses, and nothing else)
+  const results = withOthers(r.unquoted ? [] : r.results, found, {
+    long: run.length >= LINE_LEADS && content.length > 3,
+    few: run.length < 3,
+    words: run.length,
+    telling: content.length,
+    lacks,
+    own,
+    key: (e) => docKey(e.doc),
+    keyOf: (p) => 'v|' + at(p),
+    entry: (f) => {
+      const id = ids.get(at(f.place));
+      if (id) return resultAt(id, '', {});
+      // a verse his own Bible leaves out (Acts 8:37 in the BSB): as the one before it, in the words found
+      const [b, c, n] = f.place;
+      let k = n - 1;
+      while (k > 0 && !ids.get(at([b, c, k]))) k--;
+      const beside = k > 0 ? resultAt(ids.get(at([b, c, k])), '', {}) : null;
+      return beside && { ...beside, doc: { ...beside.doc, verseNum: n, ref: String(beside.doc.ref).replace(/\d+$/, String(n)), text: f.text } };
+    },
+    holds: (e) => held.has(docKey(e.doc)),
+    all: (e) => { if (e.kjvWording) return true; const t = new Set(kjvEncode(String(e.doc.text)).map(lemma)); return content.every((w) => t.has(w)); },
+    worth: (p) => worthOf(...p),
+  });
+  // (a word they have is no slip, and is said)
+  const all = !mended && found[0].how !== 'near';
+  // (a story found whole comes after a verse that is the line itself: withPassage)
+  const passage = r.passage && results[0] && (results[0].wording || results[0].says) ? { ...r.passage, place: Math.max(1, r.passage.place) } : r.passage;
+  return { ...r, results, passage, ...(all && { corrections: [], absent: [], lost: [], instead: [], nearWords: [], unquoted: undefined, lacks: r.lacks && { ...r.lacks, scriptures: [] } }) };
 }
 
 /**
@@ -3691,6 +3780,12 @@ export const VotSearchMini = {
   meaningStatus: semanticStatus,
   startMeaning: startSemantic,
   whenMeaningReady: semanticReady,
+  // every translation's words, on the search worker (other-bibles.js): the app names the file, Search asks for it as it opens; the
+  // benchmark and tests give the Bibles read
+  setWordingsSource,
+  setWordings,
+  readyWordings,
+  whenWordings,
   rebuild,
   parse: readReference,
   search,

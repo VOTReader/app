@@ -2,7 +2,8 @@
    A stage of engine.js searchWords (audit 232: one stage per module, the run's state in one context object).
 
    READS ctx.unheard / ctx.heard / ctx.heardOwn / ctx.unitOpts (stage-match.js), ctx.navAlso, ctx.keyword,
-   ctx.spent / ctx.pause, ctx.wanted (the words as typed), ctx.eng (searchCorrected, slipOf, formMisspelt).
+   ctx.spent / ctx.pause, ctx.wanted (the words as typed), ctx.printed (another Bible prints them all: none is a slip), ctx.eng (searchCorrected,
+   slipOf, formMisspelt).
    WRITES ctx.corrections ({ from, to } per word corrected), ctx.nearWords (a near spelling not used, to offer), ctx.absent (the real words no text
    holds, never corrected), ctx.lost (the others none holds, near no held word), ctx.instead (the held word one of those may be a slip of, to offer) and adds what each corrected word finds to the score tables (stage-match.js accumulate). The engine searches a corrected query again as that query.
    Returns null to go on, or what the search returns when a page's turn stopped it. */
@@ -71,7 +72,8 @@ export async function typoFallback(ctx) {
     // (told as he spells it: no text has the word "humour", not "humor")
     const his = typed.length === 1 && asIndexed(unit.term) === typed[0] ? unit.term : typed[0];
     // a word readers have voted verses for is a word (worth.js), no slip of another: "insecure" is not "secure"
-    if (!heard[unit.origin] && isTopicWord(unit.term)) { absent.push(his); continue; }
+    if (!heard[unit.origin] && (ctx.printed || isTopicWord(unit.term))) { absent.push(his); continue; }
+    if (ctx.printed) continue;
     const at = line.indexOf(typed[0]);
     const near = (/** @type {((w: string) => boolean)|undefined} */ accept) => searchCorrected(unit.term, unitOpts(unit), keyword, accept, at < 0 ? undefined : [-2, -1, 1, 2].map((k) => line[at + k] || ''));
     let fixed;

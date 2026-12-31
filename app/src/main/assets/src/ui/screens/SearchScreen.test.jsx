@@ -1340,6 +1340,49 @@ describe('coming back to a search', () => {
     expect(cards(), 'kept with the search').toEqual([...before, 'v9-0']);
   });
 
+  /* Corbin 2026-12-31, "The correct search is buried at the bottom": what another Bible words as typed came after the list. */
+  describe('what another Bible words as typed, come late', () => {
+    const EBR = { score: 1, wording: 'ebr', words: 'He will keep thy life.', doc: { ...verses(1, 'james')[0].doc, ref: 'james 9:9', verseNum: 9, chapterNum: 9 } };
+    const found = (/** @type {any[]} */ results, more = {}) => ({ parsed: { kind: 'text' }, parsedTerms: [], results, ...more });
+    /** The same search, first without what is late; `ready` brings it. */
+    async function late(/** @type {any} */ first) {
+      /** @type {Record<string, any>} */ const ready = {};
+      const E = engine();
+      E.whenMeaningReady = vi.fn(() => new Promise((res) => { ready.meaning = res; }));
+      E.whenWordings = vi.fn(() => new Promise((res) => { ready.others = res; }));
+      E.search = vi.fn().mockResolvedValueOnce(found(letters('v1', 3), { othersLate: true, ...first }));
+      await typeIn(props(), 'he will keep your life');
+      return { E, bring: async (/** @type {string} */ what, /** @type {any} */ r) => { E.search.mockResolvedValue(r); await act(async () => { ready[what](true); }); await settle(0); } };
+    }
+
+    it('leads the list it belongs in, while he stands at the top', async () => {
+      const { E, bring } = await late({});
+      expect(cards()).toEqual(['v1-0', 'v1-1', 'v1-2']);
+      await bring('others', found([EBR, ...letters('v1', 3)]));
+      expect(cards()[0]).toBe('james 9:9');
+      expect(cards()).toHaveLength(4);
+      expect(E.search).toHaveBeenCalledTimes(2);
+    });
+
+    it('once he has scrolled, it comes under the list, which stays', async () => {
+      const { bring } = await late({});
+      /** @type {HTMLElement} */ (document.querySelector('.screen-scroll')).scrollTop = 300;
+      await bring('others', found([EBR, ...letters('v1', 3)]));
+      expect(cards()).toEqual(['v1-0', 'v1-1', 'v1-2', 'james 9:9']);
+      expect(screen.getByRole('heading', { name: 'More' })).toBeTruthy();
+    });
+
+    it('with the meaning late too, each is waited for once', async () => {
+      const { E, bring } = await late({ meaningLater: true });
+      await bring('others', found([EBR, ...letters('v1', 3)], { meaningLater: true }));
+      expect(cards()[0]).toBe('james 9:9');
+      expect(E.whenMeaningReady).toHaveBeenCalledTimes(1);
+      await bring('meaning', found([EBR, ...letters('v1', 3), ...letters('v9', 1)]));
+      expect(E.search).toHaveBeenCalledTimes(3);
+      expect(cards()[0]).toBe('james 9:9');
+    });
+  });
+
   /* B2; 12-22: a reload, or a tab whose search was not the last one run, is not a new search. */
   it('lands at the top for a new search or another tab, and where he was for one come back to', async () => {
     const proto = Element.prototype;

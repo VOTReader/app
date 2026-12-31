@@ -30,46 +30,15 @@
    hold a copy each.
    ═══════════════════════════════════════════════════════════════════════ */
 
+import { fetchFile } from './data-file.js';
+
 const SEM_DIR = 'semantic/';
 const CLS = 101;
 const SEP = 102;
 const UNK = 100;
 const MAX_LEN = 64; // a query is a sentence or two; the model's own limit is 512
-/** A pack file that makes no progress for this long is a failed load (and tried again later). */
-const FILE_STALL_MS = 45000;
-
-/** A file of the pack, fetched. A redirected answer is a captive portal or a proxy, not the file (the worker
- *  never stores one either): a failed load, tried again later, never bytes that make a failure final (W35 refuter r2). */
-export async function fetchSemanticFile(/** @type {string} */ p, stallMs = FILE_STALL_MS) {
-  /* A DOWNLOAD THAT STOPS IS A FAILED LOAD (search200 bugcheck #10). A hung fetch held the model at 'loading' for
-     good: the worker's alive beat kept the page waiting, nothing failed, so nothing was tried again. The fetch is
-     aborted when no answer, or no bytes of it, arrive for `stallMs`; a slow line that keeps sending is a download. */
-  const ac = typeof AbortController === 'function' ? new AbortController() : null;
-  /** @type {any} */ let timer = 0;
-  const arm = () => { if (ac) { clearTimeout(timer); timer = setTimeout(() => ac.abort(), stallMs); } };
-  arm();
-  try {
-    const r = await fetch(io.url(p), ac ? { signal: ac.signal } : undefined);
-    if (!r.ok || r.redirected) throw new Error('semantic: ' + p + ' ' + (r.redirected ? 'redirected' : r.status));
-    if (!ac || !r.body || typeof r.body.getReader !== 'function') return await r.arrayBuffer();
-    const rd = r.body.getReader();
-    /** @type {Uint8Array[]} */ const parts = [];
-    let n = 0;
-    for (;;) {
-      arm();
-      const { done, value } = await rd.read();
-      if (done) break;
-      parts.push(value);
-      n += value.length;
-    }
-    const out = new Uint8Array(n);
-    let at = 0;
-    for (const c of parts) { out.set(c, at); at += c.length; }
-    return out.buffer;
-  } finally {
-    clearTimeout(timer);
-  }
-}
+/** A file of the pack, fetched. @param {string} p @param {number} [stallMs] */
+export const fetchSemanticFile = (p, stallMs) => fetchFile(io.url(p), stallMs);
 
 /** @type {{url: (p: string) => string, load: (p: string) => Promise<ArrayBuffer>, importModule: (p: string) => Promise<any>, worker: () => any}} */
 const io = {
@@ -299,14 +268,15 @@ async function forget(/** @type {Array<string|false>} */ names) {
 }
 
 /** Name the pack that started as the one held, and drop the files neither it nor the server's manifest names (an older
- *  units pack, an older runtime). A newer pack on its way keeps what is in. */
+ *  units pack, an older runtime). A newer pack on its way keeps what is in, and the other translations' words are no
+ *  part of a pack (other-bibles.js dropOlder). */
 async function pruneStored() {
   try {
     const c = await storedCache();
     const next = await manifestIn(c, 'manifest.json');   // (none: nothing is kept here, the phone app's own files)
     const keep = ['manifest.json', HELD, ...man.files, ...next.files].map(at);
     if ((await manifestIn(c, HELD))?.units !== man.units) await c.put(at(HELD), new Response(JSON.stringify(man)));
-    for (const req of await c.keys()) if (!keep.includes(req.url)) await c.delete(req);
+    for (const req of await c.keys()) if (!keep.includes(req.url) && !req.url.includes('/wordings-')) await c.delete(req);
   } catch { /* no store, or it refused: the old files only cost space */ }
 }
 

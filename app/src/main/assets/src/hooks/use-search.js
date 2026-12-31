@@ -192,7 +192,7 @@ import { COL_BY_INDEX_SC, COL_BY_LETTER_SC, COL_BY_SEARCH_ID, colLetterArr, colP
 import { readingPlaceKey } from '../utils/search-visit.js';
 import { formsToMark } from '../utils/marked-forms.js';
 import { foundPlace } from '../utils/found-place.js';
-import { kjvVisitEdition } from '../utils/kjv-visit.js';
+import { foundIn } from '../utils/found-in.js';
 import { warmSearchAtLaunch } from '../search/warm-at-launch.js';
 import { noteGaveUp } from '../utils/wait-notice.js';
 import { openRouteFresh } from './use-route-focus.js';
@@ -571,9 +571,8 @@ export function useSearch({
       const note = k === 'study-note' && { note: (doc.text || '').slice(0, 48) };   // what was found is the note at the verse, not the verse: ChapterView goes to it
       if (note) setShowStudy(true);
       if (doc.verseNum) {
-        // `edition` (search200 idea A): a verse its KJV wording found opens in the KJV for this visit (BibleChapterView);
-        // the Matthew Study Bible reads one edition.
-        const edition = entry.kjvWording && doc.bookId !== 'matthew' ? kjvVisitEdition(doc.translation) : null;
+        // `edition`: a verse found in another Bible's words opens in that Bible for this visit (BibleChapterView)
+        const edition = foundIn(entry);
         // a Bible story found whole (search/passages.js) lights as a range does
         const verses = k === 'passage' ? versesFrom(doc.verseNum, doc.verseEnd, doc.chapterEnd > doc.chapterNum) : [doc.verseNum];
         setSurpriseAnchor({ type: 'verse', verses, ...(edition && { edition, over }), ...note });

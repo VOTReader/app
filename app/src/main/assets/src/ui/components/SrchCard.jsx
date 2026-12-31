@@ -4,7 +4,7 @@
 
 import { editionBookId, translationLabel, wordsOf, translateVerse } from '../../data/translations.js';
 import { useHeldEdition } from '../../hooks/use-held-edition.js';
-import { kjvVisitEdition } from '../../utils/kjv-visit.js';
+import { foundIn } from '../../utils/found-in.js';
 import { chapterName, psalmName } from '../../utils/chapter-name.js';
 import { chapterHeading } from '../../utils/chapter-heading.js';
 import { placeName } from '../../utils/reading-order.js';
@@ -171,16 +171,17 @@ function whyText(doc) {
 }
 
 /**
- * A verse its KJV wording found (the engine's kjvWording, search200 idea A) quotes the KJV words it matched: the
- * edition is fetched and held while the card shows (data/translations.js), and the card reads its own words until
- * the text is in memory. Null for any other card.
+ * A verse found in another Bible's words (utils/found-in.js) quotes them. The search brings them with it (`words`); the
+ * KJV's (`kjvWording`) are read from the edition, held while the card shows (data/translations.js), and until it is in
+ * memory the card reads its own. Null for any other card.
  * @param {any} entry
  * @returns {{ edition: string, text: string } | null}
  */
-function useKjvWording(entry) {
-  const doc = entry && entry.doc;
-  const edition = doc && doc.kind === 'verse' && entry.kjvWording && doc.bookId !== 'matthew' ? kjvVisitEdition(doc.translation) : null;
-  if (!useHeldEdition(edition) || !edition) return null;
+function useFoundWords(entry) {
+  const doc = entry && entry.doc, edition = foundIn(entry), words = entry && entry.words;
+  if (!useHeldEdition(words ? null : edition) && !words) return null;
+  if (!edition) return null;
+  if (words) return { edition, text: words };
   const text = translateVerse(doc.bookId, doc.chapterNum, { n: doc.verseNum, text: doc.text }, edition);
   return text && text !== doc.text ? { edition, text } : null;
 }
@@ -226,7 +227,7 @@ export function SrchCard({ entry, terms, onSelect, isDirect, memo = '', where = 
     setCitesFor({ key: citesKey, open: !citesOpen });
   };
   const hlTerms = cardTerms(entry, terms, stopTyped);
-  const kjv = useKjvWording(doc ? entry : null);
+  const other = useFoundWords(doc ? entry : null);
   // Every OTHER place this unit says the words (Brianna, 2026-09-26): a letter's
   // snippet shows one passage, and the passage she was looking for sat three
   // hits further down the same letter with nothing to say it was there.
@@ -240,7 +241,7 @@ export function SrchCard({ entry, terms, onSelect, isDirect, memo = '', where = 
   const byMeaning = !!(doc && entry.byMeaning);
   const reason = React.useMemo(() => {
     const sm = /** @type {any} */ (window).VotSearchMini;
-    if (why !== undefined || !doc || !sm || typeof sm.whyMatched !== 'function') return '';
+    if (why !== undefined || !doc || entry.words || !sm || typeof sm.whyMatched !== 'function') return '';
     return whyLine(sm.whyMatched(whyText(doc), hlTerms || [], terms || [], { kjv: kjvFound, meaning: byMeaning })) || (entry.byTopic ? 'on this topic' : '');
     // eslint-disable-next-line react-hooks/exhaustive-deps -- termsKey and typedKey are the term lists by value.
   }, [why, doc, termsKey, typedKey, kjvFound, byMeaning]);
@@ -337,11 +338,11 @@ export function SrchCard({ entry, terms, onSelect, isDirect, memo = '', where = 
   const { named, headline, locLine } = cardHeads(doc);
   const story = doc.kind === 'passage';   // a Bible story found whole (search/passages.js): it quotes its opening, where it opens
   const isVerse = doc.kind === 'verse' || story;
-  const edition = kjv ? translationLabel(kjv.edition) : isVerse && doc.bookId === 'matthew' ? 'Study Bible' : doc.translation && doc.translation !== 'nkjv' ? wordsOf(translationLabel(doc.translation), doc.bookId, doc.chapterNum, doc.verseNum, doc.quotedTo || doc.verseNum, doc.translation) : '';
+  const edition = other ? translationLabel(other.edition) : isVerse && doc.bookId === 'matthew' ? 'Study Bible' : doc.translation && doc.translation !== 'nkjv' ? wordsOf(translationLabel(doc.translation), doc.bookId, doc.chapterNum, doc.verseNum, doc.quotedTo || doc.verseNum, doc.translation) : '';
   const metaLine = [edition, isVerse && doc.heading ? cutAtWord(chapterHeading(doc.bookId, doc.chapterNum, doc.heading), 40) : '', locLine, entry.dated || '', entry.known || ''].filter(Boolean).join(' · ');
   const own = cardBody(doc);
   const titled = own.titled;
-  const body = kjv ? kjv.text : own.body;
+  const body = other ? other.text : own.body;
   // A title marks the typed words it holds (search200 B6): a letter found by its title, whose
   // body never says them, showed no mark anywhere. A reference ("Psalms 23:1") is a place, unmarked.
   const smHead = /** @type {any} */ (window).VotSearchMini;
@@ -359,7 +360,7 @@ export function SrchCard({ entry, terms, onSelect, isDirect, memo = '', where = 
       </div>
       {!isVerse && metaLine ? <div className="srch-card-loc">{metaLine}</div> : null}
       <div className="srch-card-snippet">
-        <SrchSnippet text={body || ''} terms={hlTerms} typed={terms} start={story ? 0 : titled ? undefined : placeStart} around={titled || kjv ? null : spot} />
+        <SrchSnippet text={body || ''} terms={hlTerms} typed={terms} start={story ? 0 : titled ? undefined : placeStart} around={titled || other ? null : spot} />
       </div>
       {why || reason ? <div className="srch-card-why">{why || reason}</div> : null}
     </button>

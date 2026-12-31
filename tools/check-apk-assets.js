@@ -75,9 +75,10 @@ function collectInjectedPaths() {
       // wording (search200 fix1 "ed"), fetched the same way; without it a verse is
       // searched in the reader's edition alone.
       for (const m of src.matchAll(/setKjvTwinSource\(\s*['"]([^'"]+)['"]\s*\)/g)) found.add(m[1]);
-      // VotSearchMini.setReaderWordsSource('search-words.json') — the synonyms and named passages — and
-      // setWorthSource('search-worth.json'), the verses that matter most, alike.
-      for (const m of src.matchAll(/set(?:ReaderWords|Worth)Source\(\s*['"]([^'"]+)['"]\s*\)/g)) found.add(m[1]);
+      // VotSearchMini.setReaderWordsSource('search-words.json') — the synonyms and named passages —,
+      // setWorthSource('search-worth.json'), the verses that matter most, and setWordingsSource('semantic/wordings-<sha8>.bin'),
+      // every verse as each translation prints it, alike.
+      for (const m of src.matchAll(/set(?:ReaderWords|Worth|Wordings)Source\(\s*['"]([^'"]+)['"]\s*\)/g)) found.add(m[1]);
       // lines-${edition}.json — where a poem's lines begin, one file an edition (ui/components/VerseLines.jsx fileOf).
       if (/`lines-\$\{[^}]*\}\.json`/.test(src)) readdirSync(ASSETS).filter((f) => /^lines-[a-z]+\.json$/.test(f)).forEach((f) => found.add(f));
       // fetch('garden-pages.json') — a data file fetched by name (utils/garden.js: the letters of the Garden's pages).

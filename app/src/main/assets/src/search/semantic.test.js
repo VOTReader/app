@@ -425,6 +425,14 @@ describe('the pack a phone holds goes on while the server names a new one (2026-
     expect(await t.answers()).toEqual(['v1/new']);
     await vi.waitFor(() => expect(t.held()).toEqual(['manifest-held.json', 'manifest.json', 'new.onnx', 'units-new.bin', 'vocab.txt']));
   });
+  it('leaves the other translations’ words alone: a phone that never takes the new list fetched them with every open (12-31)', async () => {
+    const t = twoPacks();
+    t.store.set('mem:semantic/wordings-new.bin', Buffer.from('w'));
+    t.store.set('mem:semantic/units-older.bin', Buffer.from('u'));
+    expect(await startSemantic()).toBe(true);
+    await vi.waitFor(() => expect(t.held()).not.toContain('units-older.bin'));
+    expect(t.held()).toContain('wordings-new.bin');
+  });
   it('a first visit asks the server, as before', async () => {
     const t = twoPacks();
     t.store.clear();

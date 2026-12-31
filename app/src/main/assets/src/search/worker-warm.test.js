@@ -87,7 +87,7 @@ describe('warm on the worker', () => {
     const got = await warmThere({ key: 'b1', twin: 'http://localhost/search-kjv-twin.json' });
     expect(got.done).toMatchObject({ done: true });
     expect(got.done.error).toBeUndefined();
-    expect(fetch).toHaveBeenCalledWith('http://localhost/search-kjv-twin.json');
+    expect(fetch.mock.calls.map((/** @type {any[]} */ c) => c[0])).toEqual(['http://localhost/search-kjv-twin.json']);
     const V = twinView(parseKjvTwin(JSON.parse(TWIN_JSON)), page);
     expect(V).not.toBeNull();
     const want = readWarm(page, V);
@@ -145,7 +145,7 @@ describe('warm on the worker', () => {
     expect((await warmThere({ key: 'other', twin: null })).done.error).toMatch(/no index/);
     await buildThere('b4');
     vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(new Response('nope', { status: 404 }))));
-    expect((await warmThere({ key: 'b4', twin: 'http://localhost/elsewhere.json' })).done.error).toMatch(/kjv twin/);
+    expect((await warmThere({ key: 'b4', twin: 'http://localhost/elsewhere.json' })).done.error).toMatch(/elsewhere\.json 404/);
     // it let the index go once asked
     expect((await warmThere({ key: 'b4', twin: null })).done.error).toMatch(/no index/);
   });
@@ -201,7 +201,7 @@ describe('warm on the worker', () => {
   it('a wording it cannot read, named ahead, is the error of the warm, as before', async () => {
     vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(new Response('nope', { status: 404 }))));
     await buildThere('a5', { warm: { twin: 'http://localhost/elsewhere.json' } });
-    expect((await warmThere({ key: 'a5', twin: 'http://localhost/elsewhere.json' })).done.error).toMatch(/kjv twin/);
+    expect((await warmThere({ key: 'a5', twin: 'http://localhost/elsewhere.json' })).done.error).toMatch(/elsewhere\.json 404/);
   });
 
   it('the warm-cache write waits until the read ahead is asked for, or SAVE_LATE_MS', async () => {

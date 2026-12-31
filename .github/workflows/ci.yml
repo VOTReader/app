@@ -183,16 +183,17 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: '.nvmrc'
-      - name: The remembered queries, the misremembered ones, and the KJV wording the search reads
+      - name: The remembered queries, the misremembered ones, and the other translations' words the search reads
         run: |
           set +e
           npm run -s bench:search > search.log 2>&1 & a=$!
           npm run -s bench:tri > tri.log 2>&1 & b=$!
           node tools/build-kjv-twin.mjs --check; c=$?
+          node tools/build-wordings.mjs --check; d=$?
           wait $a; a=$?; wait $b; b=$?
           cat search.log tri.log
-          echo "bench:search $a, bench:tri $b, KJV wording $c"
-          exit $((a || b || c))
+          echo "bench:search $a, bench:tri $b, KJV wording $c, every translation's $d"
+          exit $((a || b || c || d))
 
   kotlin-tests:
     name: kotlin

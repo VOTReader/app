@@ -124,7 +124,7 @@ function mirror({ gradle, loader, dataFiles = ['bible-studies.js'], rootFiles = 
   mkdirSync(join(src, 'utils'), { recursive: true });
   writeFileSync(join(src, 'utils', 'translations.js'), loader);
   for (const f of dataFiles) writeFileSync(join(src, 'data', f), 'window.STUB = 1;\n');
-  for (const f of rootFiles) writeFileSync(join(src, '..', f), '{}\n');
+  for (const f of rootFiles) { mkdirSync(dirname(join(src, '..', f)), { recursive: true }); writeFileSync(join(src, '..', f), '{}\n'); }
   return root;
 }
 
@@ -223,6 +223,21 @@ describe('check-apk-assets — the KJV wording file a loader names (search200 fi
     const r = runGate(mirror({ gradle: GRADLE_WITH_BLOCK, loader: LOADER_WITH_TWIN }));
     expect(r.status, r.all).toBe(1);
     expect(r.stderr).toContain('search-kjv-twin.json');
+  });
+});
+
+/* Every verse as each translation prints it (2026-12-31), a file in semantic/. */
+describe('check-apk-assets — every translation’s words, which a loader names', { timeout: SPAWN_TIMEOUT_MS }, () => {
+  const loader = LOADER_LITERAL + `
+VotSearchMini.setWordingsSource('semantic/wordings-0a1b2c3d.bin');
+`;
+  it('counts the file, and FAILS when it is not on disk', () => {
+    const r = runGate(mirror({ gradle: GRADLE_WITH_BLOCK, loader, rootFiles: ['semantic/wordings-0a1b2c3d.bin'] }));
+    expect(r.status, r.all).toBe(0);
+    expect(r.stdout).toMatch(/\[apk-assets\] OK — 2 runtime-injected/);
+    const without = runGate(mirror({ gradle: GRADLE_WITH_BLOCK, loader }));
+    expect(without.status, without.all).toBe(1);
+    expect(without.stderr).toContain('semantic/wordings-0a1b2c3d.bin');
   });
 });
 

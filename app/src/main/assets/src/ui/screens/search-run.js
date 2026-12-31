@@ -105,10 +105,10 @@ export function useImeHideBlur(inputRef, onHide) {
 
 /**
  * The search for what stands in a box.
- * @param {{ q: string, settings: any, box: Box, keep?: boolean }} props  `q` trimmed; `keep`: what is opened in the results is
- *   the tab's to find again (srch-memory)
+ * @param {{ q: string, settings: any, box: Box, keep?: boolean, atTop?: () => boolean }} props  `q` trimmed; `keep`: what is opened in the
+ *   results is the tab's to find again (srch-memory); `atTop`: the page stands at its top
  */
-export function useSearchRun({ q: qTrim, settings, box, keep = false }) {
+export function useSearchRun({ q: qTrim, settings, box, keep = false, atTop = () => false }) {
   // "Search all the words": the query searched as typed, its topic not taken out
   const [typedFor, setTypedFor] = React.useState(box.last && box.last.typed ? box.last.q : '');
   const typed = !!qTrim && typedFor === qTrim;
@@ -154,6 +154,9 @@ export function useSearchRun({ q: qTrim, settings, box, keep = false }) {
       .catch((err) => { if (!cancelled) setBuildInfo({ ready: false, building: false, progress: null, error: err?.message || String(err) }); });
     return () => { cancelled = true; };
   }, [translation]);
+
+  // every translation's words, for a line typed in another Bible's: read while he types
+  React.useEffect(() => { const E = pickEngine(); if (buildInfo.ready && E && E.readyWordings) E.readyWordings(); }, [buildInfo.ready]);
 
   const searchedWith = { translation: settings.translation || 'nkjv', useStopWords: settings.searchUseStopWords !== false, synonyms: settings.searchSynonyms !== false, corpus: 'all', allWords: true, asTyped: typed };
 
@@ -229,17 +232,20 @@ export function useSearchRun({ q: qTrim, settings, box, keep = false }) {
         // `stopTyped`: the small words typed, whose engine forms ("whom" for "who") a card leaves unmarked.
         stopTyped: typedStopWords(read, words, stop), said: words.filter((/** @type {string} */ t) => !isStopTerm(t, stop)).length,
         error: r.error ? String(r.error) : null, capped: r.capped || [], truncated: !!r.truncated, corrections: r.corrections || [], nearWords: r.nearWords || [],
-        absent: r.absent || [], lost: r.lost || [], instead: r.instead || [], stopWordsOnly: !!r.stopWordsOnly, unquoted: r.unquoted || null, meaningLater: !!r.meaningLater,
+        absent: r.absent || [], lost: r.lost || [], instead: r.instead || [], stopWordsOnly: !!r.stopWordsOnly, unquoted: r.unquoted || null, meaningLater: !!r.meaningLater, othersLate: !!r.othersLate,
         without: r.without || [],
       };
       /* WHAT IS SHOWN STAYS WHERE IT IS (lead 2026-12-22). A model that came late used to swap the list under the
          reader: the list keeps its order, and the texts the meaning adds come under it (`late`). */
       const shown = quiet && box.last && box.last.memo === memo && box.last.state.results.length ? box.last.state : null;
-      const next = shown ? { ...shown, meaningLater: false, late: done.results.slice(0, LATE_FROM) } : done;
+      /* ...but a verse another Bible words as typed is what he looks for: when that alone was late, the finished list is this one with
+         it in its place, and is shown while he stands at the top. */
+      const whole = shown && shown.othersLate && !done.othersLate && shown.meaningLater === done.meaningLater && !shown.late && atTop();
+      const next = shown && !whole ? { ...shown, meaningLater: done.meaningLater, othersLate: done.othersLate, late: done.results.slice(0, LATE_FROM) } : done;
       const commit = () => {
         if (!r.error) box.last = { memo, q, typed, state: next };
         setState(next);
-        if (r.meaningLater) rankWithMeaning();
+        askAgain(next);
       };
       /* A PAGE THAT SAYS "NOTHING" WAITS FOR THE TYPING TO REST. "in the" and "fe" hold nothing on the way to "in the
          beginning" and "feast", and the whole page flashed to say so between two letters. The next key cancels it. */
@@ -250,12 +256,18 @@ export function useSearchRun({ q: qTrim, settings, box, keep = false }) {
       if (stale || quiet) return;
       setState({ ...IDLE, phase: 'done', memo, q, error: err?.message || String(err) });
     });
-    const rankWithMeaning = () => {
+    // (what the other translations say may come after the search too: othersLate; each is waited for once)
+    /** @type {Set<string>} */ const waiting = new Set();
+    const askAgain = (/** @type {any} */ s) => {
       const E = pickEngine();
-      if (E && typeof E.whenMeaningReady === 'function') E.whenMeaningReady().then((/** @type {boolean} */ ok) => { if (ok && !stale) run(true); });
+      for (const [what, ready] of [['meaningLater', 'whenMeaningReady'], ['othersLate', 'whenWordings']]) {
+        if (!s[what] || waiting.has(what) || !E || typeof E[ready] !== 'function') continue;
+        waiting.add(what);
+        E[ready]().then((/** @type {boolean} */ ok) => { waiting.delete(what); if (ok && !stale) run(true); });
+      }
     };
     if (resumedFrom.current === memo && box.last) {
-      if (box.last.state.meaningLater) rankWithMeaning();
+      askAgain(box.last.state);
       return () => { stale = true; if (ctl) ctl.abort(); };
     }
     resumedFrom.current = null;

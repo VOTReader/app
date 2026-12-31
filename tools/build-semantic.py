@@ -187,6 +187,9 @@ def main(units_path, fresh=False):
     for old in os.listdir(OUT):
         if old.startswith('units-') and old.endswith('.bin') and old != units_file: os.remove(os.path.join(OUT, old))
     with open(os.path.join(OUT, units_file), 'wb') as f: f.write(blob)
+    # every translation's words are named beside these (tools/build-wordings.mjs)
+    listed = os.path.join(OUT, 'manifest.json')
+    wordings = json.load(open(listed, encoding='utf-8')).get('wordings') if os.path.exists(listed) else None
     man = {
         'version': 1,
         'model': MODEL, 'modelSha256': model_sha,
@@ -196,6 +199,7 @@ def main(units_path, fresh=False):
         'ort': ORT,
         # what the PWA keeps offline (sw-register.js warmMeaningSearch), relative to semantic/
         'files': ['vocab.txt', MODEL, units_file] + [ORT + f for f in ('ort.wasm.min.mjs', 'ort-wasm-simd-threaded.mjs', 'ort-wasm-simd-threaded.wasm')],
+        **({'wordings': wordings} if wordings else {}),
         'fingerprint': src['fingerprint'],
         'keys': src['keys'],
     }

@@ -46,3 +46,39 @@ export function dataFile(take, builds) {
     now: () => load,
   };
 }
+
+/** Such a file that makes no progress for this long is a failed load (and tried again later). */
+const FILE_STALL_MS = 45000;
+
+/** A file the search worker reads, fetched. A redirected answer is a captive portal or a proxy, not the file (the service
+ *  worker never stores one either): a failed load, tried again later, never bytes that make a failure final (W35 refuter r2). */
+export async function fetchFile(/** @type {string} */ url, stallMs = FILE_STALL_MS) {
+  /* A DOWNLOAD THAT STOPS IS A FAILED LOAD (search200 bugcheck #10). A hung fetch held the model at 'loading' for
+     good: the worker's alive beat kept the page waiting, nothing failed, so nothing was tried again. The fetch is
+     aborted when no answer, or no bytes of it, arrive for `stallMs`; a slow line that keeps sending is a download. */
+  const ac = typeof AbortController === 'function' ? new AbortController() : null;
+  /** @type {any} */ let timer = 0;
+  const arm = () => { if (ac) { clearTimeout(timer); timer = setTimeout(() => ac.abort(), stallMs); } };
+  arm();
+  try {
+    const r = await fetch(url, ac ? { signal: ac.signal } : undefined);
+    if (!r.ok || r.redirected) throw new Error(url + ' ' + (r.redirected ? 'redirected' : r.status));
+    if (!ac || !r.body || typeof r.body.getReader !== 'function') return await r.arrayBuffer();
+    const rd = r.body.getReader();
+    /** @type {Uint8Array[]} */ const parts = [];
+    let n = 0;
+    for (;;) {
+      arm();
+      const { done, value } = await rd.read();
+      if (done) break;
+      parts.push(value);
+      n += value.length;
+    }
+    const out = new Uint8Array(n);
+    let at = 0;
+    for (const c of parts) { out.set(c, at); at += c.length; }
+    return out.buffer;
+  } finally {
+    clearTimeout(timer);
+  }
+}

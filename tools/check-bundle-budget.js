@@ -55,7 +55,7 @@ export const BUDGETS = [
   { file: 'app.min.css', measured: 498764, max: 513727 },   // render-blocking <link> in index.html
   { file: 'cold-boot total', parts: ['bundle-a.js', 'bundle-b.js', 'bundle-c.js', 'bundle-d.js', 'app.min.css'], measured: 3259775, max: 3440000, decision: { by: 'Corbin', date: '2026-12-27', words: "Both can grow to whatever they need, if it's a good coding move.", grows: true } },
   // ── fetched on first use ──
-  { file: 'bundle-w.js', measured: 35148, max: 36202 },   // the search worker
+  { file: 'bundle-w.js', measured: 42461, max: 42632, decision: { by: 'Corbin', date: '2026-12-31', words: 'Yes, bundle-w can grow to 42,632.', max: 42632 } },   // the search worker: every translation's words (search/wordings.js)
   // ── lazy, but still fetched + parsed on the reader's device ──
   { file: 'bundle-a-bible.js', measured: 4995158, max: 5145013 },
   { file: 'bundle-a-matthew.js', measured: 546701, max: 563102 },

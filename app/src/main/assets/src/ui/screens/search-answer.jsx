@@ -83,7 +83,7 @@ export function useSearchAnswer(run, { tab, side, here = null, searchScope = nul
   // Build "direct" fake entries from parsed ref/passage/book (shown at top before results).
   const typedRef = state.parsed && NAV_KINDS.indexOf(state.parsed.kind) >= 0 ? state.parsed : null;
   /* A REFERENCE TYPED WITH ITS TRANSLATION (2026-12-23): "rev 22:12 kjv" quotes the KJV and opens in it for the visit, as a verse its KJV
-     wording found does (utils/kjv-visit.js). */
+     wording found does (utils/found-in.js). */
   const typedIn = React.useMemo(() => (typedRef && typedRef.kind === 'ref-bible' && typeof TRANSLATION_OPTIONS !== 'undefined' ? editionAsked(answered, TRANSLATION_OPTIONS) : null), [typedRef, answered]);
   const visit = (typedIn && typedIn.id !== translation && typedIn.id) || '';
   // eslint-disable-next-line react-hooks/exhaustive-deps -- buildInfo.ready: the Bible, whose chapters' lengths these are, loads with the index.
@@ -369,7 +369,7 @@ export function SrchAnswer({ a, card, direct, onSelect, onOpenCite, onTab, more 
       })}
       {a.late.length ? (
         <>
-          <SectionLabel>More, by meaning</SectionLabel>
+          <SectionLabel>{a.late.some((/** @type {any} */ e) => e.wording) ? 'More' : 'More, by meaning'}</SectionLabel>
           <div className="srch-cards is-few">{a.late.map(card('late', { lite: !more }))}</div>
         </>
       ) : null}

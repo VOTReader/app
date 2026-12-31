@@ -84,8 +84,10 @@ export function BibleChapterView(props) {
   chapterKeyRef.current = chapterKey;
   const asked = !inert && !matchingRecording && visit && visit.key === chapterKey && (visit.over || picked) === picked ? visit.ed : picked;   // over: another Bible picked since, in Settings too, is shown
   const visitEdition = asked !== picked && bibleFor(asked, book.id) !== readerTranslation ? bibleFor(asked, book.id) : null;
-  const translation = visitEdition || recordingEdition;
-  const altShown = translation !== picked;
+  // (its words not here yet, or not to be had: his own Bible stands)
+  const wanted = visitEdition || recordingEdition, visitShown = !!visitEdition && isTranslationLoaded(visitEdition);
+  const translation = visitShown ? wanted : recordingEdition;
+  const altShown = wanted !== picked;
   // An alt edition is a lazy script; translateVerse answers NKJV until it lands,
   // so its arrival is a render input here (App's own tick follows only Settings).
   const [textTick, setTextTick] = React.useState(0);
@@ -93,11 +95,11 @@ export function BibleChapterView(props) {
     if (!altShown) return undefined;
     let live = true;
     // W25: held while shown, or a translation switch's sweep frees it under the page.
-    const letGo = holdTranslation(translation);
-    wantLines(translation);
-    loadTranslation(translation).then(() => linesBeside(translation)).then(() => { if (live) setTextTick((v) => v + 1); });
+    const letGo = holdTranslation(wanted);
+    wantLines(wanted);
+    loadTranslation(wanted).then(() => linesBeside(wanted)).then(() => { if (live) setTextTick((v) => v + 1); });
     return () => { live = false; letGo(); };
-  }, [translation, altShown]);
+  }, [wanted, altShown]);
   // W25: name the recording's edition only once its text is on the page; a
   // download in flight (or one that failed) still reads NKJV.
   const recordingTextShown = matchingRecording && isTranslationLoaded(translation);
@@ -145,8 +147,6 @@ export function BibleChapterView(props) {
     const t = setTimeout(say, 1500);
     return () => clearTimeout(t);
   }, [recordingTextShown, recording, inert, translation, shownTranslation, readerTranslation]);
-  // ...and the visit's, the same way (idea A)
-  const visitShown = !!visitEdition && isTranslationLoaded(visitEdition);
   /** Where the landed verse stood when the reader asked for their own edition: it stays there (idea A). */
   const keepRef = React.useRef(/** @type {{ n: number, top: number } | null} */ (null));
   const readOwnEdition = () => {

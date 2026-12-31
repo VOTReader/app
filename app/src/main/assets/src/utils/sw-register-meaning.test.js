@@ -37,6 +37,16 @@ describe('warmMeaningFiles', () => {
     await warmMeaningFiles();
     expect(got).toEqual(['manifest.json', 'vocab.txt', 'model.onnx', 'units-1.bin']);
   });
+  it('...and the other translations’ words after them, which are no part of the model', async () => {
+    stubWorker(true);
+    const got = [];
+    vi.stubGlobal('fetch', async (/** @type {URL} */ u) => {
+      got.push(String(u).replace(/^.*\/semantic\//, ''));
+      return { ok: true, json: async () => ({ files: ['vocab.txt'], wordings: 'wordings-1.bin' }), blob: async () => new Blob(['x']) };
+    });
+    await warmMeaningFiles();
+    expect(got).toEqual(['manifest.json', 'vocab.txt', 'wordings-1.bin']);
+  });
   it('begins no further file while a recording he asked for is on its way (12-24)', async () => {
     stubWorker(true);
     const got = [];

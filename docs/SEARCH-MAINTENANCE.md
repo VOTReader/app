@@ -43,6 +43,7 @@ What was added on 2026-12-23, each in one file with its numbers in the header:
 | a word one side says only in another form ("protection": the letters say protect) | that form too, for that side | `search-lexicon.json` `words`, `stage-match.js` |
 | a few letters ("sab", "volume 3", "bookmarks") | the thing itself, offered under the box | `suggest.js` |
 | anything, by a reader who has opened or marked some texts | those texts a little sooner, never past the first | `seen.js` |
+| a line as another translation has it ("he will keep thy life") | the verse, shown and opened in that translation | `wordings.js`, `other-bibles.js` |
 | a word spelled or printed otherwise ("honor", "elijah", "today" in the King James) | the word, in every text and in its marks | `tokenize.js` |
 
 ## The benches
@@ -98,6 +99,8 @@ The weights are 0.85 of the way from the model as published to the taught one, w
 
 ## Rebuilding after the corpus changes
 
+- Every translation's words: `node tools/build-wordings.mjs` after any change of a verse, and after a translation more or less (CI and
+  `tools/translation-lines.test.js` say when it is stale).
 - Meaning pack: `node tools/semantic-units.mjs units.json && python tools/build-semantic.py units.json`. A passage
   whose text is unchanged keeps its shipped vector, so a small corpus edit moves only the passages it touched
   (header of `tools/build-semantic.py`).
@@ -148,13 +151,29 @@ The weights are 0.85 of the way from the model as published to the taught one, w
 is in the reader's own edition. Of 250 such lines, 98 found their verse first before, 228 after; of 156 of the most quoted lines of the
 NIV, ESV and NLT, 136 before, 151 after (nine of them by hand, `search-words.json` `passages`).
 
+## A line in any translation's words (12-31)
+
+`node tools/build-wordings.mjs` writes every verse, as each of the app's English translations prints it, in `semantic/wordings-<sha8>.bin`
+(7 MB; the format is in the header of `src/search/wordings.js`). The search worker answers from it beside the search itself, and
+`src/search/other-bibles.js` puts what it finds in the finished list. Such a result carries `wording` and `words`: its card shows the verse in
+that translation, and the chapter opens in it for the visit.
+
+- **His own Bible first.** When it prints the line as typed, no other is asked. A verse that several print alike is shown in the one that
+  has most of it as typed, then in the best known.
+- A line word for word, or with its slips, leads when no verse of his own says it. A phrase or a few words come after his own Bible's verses
+  that have them. A letter keeps its place.
+- A question is said by a verse that asks one: "when is jesus coming back" is no line of a verse that tells.
+- An answer that is late goes in its place while he stands at the top of the page, and under the list once he has scrolled.
+- Of 380 lines typed as other Bibles have them, a reader of the NKJV had the verse first for 212 before and 329 after, one of the BSB for 248 and
+  339. `SEARCH_WORDINGS=off` runs a bench without it. Spanish, Greek and Hebrew are not in it.
+
 ## One word, however it is spelled or printed (12-31)
 
 `tokenize.js` reads every text and everything typed, so a word is made one there and nowhere else: British and American (`SPELLINGS`), the King
 James's own spellings and names (`OLD_SPELLINGS`: "shew", "Elias"), and a word some texts print in two (`IN_TWO`: "for ever", "to day", "any
 one"). The marks go the same way back (`expandArchaicTerms`). A row of `search-words.json` is for words that mean the same, never for two spellings
 of one: it would count the word twice. After any change of these tables: `MS_INDEX_VERSION` and its lock, `build-kjv-twin.mjs`,
-`build-real-words.mjs`.
+`build-wordings.mjs`, `build-real-words.mjs`.
 
 - Of 150 lines of the King James that print a word in two, typed as one word, 79 had their verse first before and 149 after; of the American
   Standard's 80 and 149; of 76 of the letters 41 and 70 (the rest are letters that say the same words).

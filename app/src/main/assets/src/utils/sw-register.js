@@ -324,7 +324,8 @@ export async function warmMeaningFiles() {
     const man = await r.json();
     /** @type {Cache|null} */ let store = null;
     try { store = typeof caches !== 'undefined' ? await caches.open(SEMANTIC_STORE) : null; } catch (_e) { /* no store to ask */ }
-    for (const f of (man && man.files) || []) {
+    // (every translation's words, search/wordings.js, come after the model's files)
+    for (const f of [...((man && man.files) || []), man && man.wordings].filter(Boolean)) {
       const url = new URL(f, base);
       // stored already: the worker answers it from there, and reading it through re-read ~55 MB every boot
       if (store && await store.match(String(url)).catch(() => undefined)) continue;

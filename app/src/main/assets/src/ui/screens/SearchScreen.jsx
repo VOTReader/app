@@ -50,7 +50,8 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
   const songsFound = qTrim.length >= 2 && typeof findSongFamilies === 'function' ? findSongFamilies(qTrim).length : 0;
   const inputRef = React.useRef(null);
   const screenRef = React.useRef(/** @type {HTMLDivElement|null} */ (null));
-  const run = useSearchRun({ q: qTrim, settings, box: page, keep: true });
+  const scroller = () => screenRef.current && screenRef.current.closest('.screen-scroll');
+  const run = useSearchRun({ q: qTrim, settings, box: page, keep: true, atTop: () => { const sc = scroller(); return !!sc && sc.scrollTop <= 0; } });
   const { state, memo, resumed, buildInfo, listMemo, answered, isDone } = run;
   /* A SEARCH COME BACK TO IS NOT A NEW ONE (12-22). A reload, a page Chrome dropped, or a tab whose search was not the
      last one run: its words are in the tab, and its list runs again. It opens as he left it, with the tab he had picked,
@@ -189,7 +190,7 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
     const first = !landedFor.current;
     landedFor.current = m;
     if (document.body.classList.contains('scroll-restoring')) return;
-    const sc = screenRef.current && screenRef.current.closest('.screen-scroll');
+    const sc = scroller();
     if (sc && typeof sc.scrollTo === 'function') sc.scrollTo({ top: first && cameBack && cameBack.memo === state.memo ? placeTarget(sc, cameBack.at).y : 0 });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- listKey reads the tab, which is listed.
   }, [state.memo, tab, cameBack]);

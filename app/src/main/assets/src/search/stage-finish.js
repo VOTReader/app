@@ -175,7 +175,9 @@ export async function finishResults(ctx) {
       const id = /** @type {string} */ (idOf.get(e));
       let near = nearOf[id];
       if (near === undefined) near = byWords.has(e) ? 0 : eachWording(docTokens(id, e.doc), (t) => nearPhrase(t, typedTokens, STOP));
-      /** @type {{close?: boolean}} */ (e).close = alignHeld.has(id) || (near >= NEAR_PHRASE_MIN && eachWording(docTokens(id, e.doc), (t) => bestWindow(pq.query, t, pq.span)) >= CLOSE_SHARE);
+      const h = alignHeld.get(id);
+      if (h) /** @type {any} */ (e).held = h.cov;   // (what other-bibles.js stands another Bible's wording beside)
+      /** @type {{close?: boolean}} */ (e).close = !!h || (near >= NEAR_PHRASE_MIN && eachWording(docTokens(id, e.doc), (t) => bestWindow(pq.query, t, pq.span)) >= CLOSE_SHARE);
     }
   }
 

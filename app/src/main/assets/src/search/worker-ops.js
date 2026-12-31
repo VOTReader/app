@@ -20,6 +20,8 @@
      write waits for it to be asked for (or SAVE_LATE_MS). The Answers
      excerpts come with it, after the store (`excerpts` parts, W7d). It is kept
      beside the index (12-23), so later opens of the same build read nothing.
+   - wordings: what the app's other translations word as typed (wordings.js): the first asks for the file to be read (Search
+     sends one as it opens), and it is let go when none has come for KEPT_MS.
    - let-go: the page will not ask for the kept index's warm read; it is let go (and a waiting warm-cache write runs).
    Every request is answered by one message with `done: true` (and `error` when
    it failed); a restore posts its parts before that, a meaning-start `alive`
@@ -30,10 +32,12 @@ import MiniSearch from './vendor/minisearch.js';
 import { buildMiniSearchOptions } from './search-config.js';
 import { loadKept, saveKept, KEPT_INDEX, KEPT_READ } from './cache.js';
 import { messagesIn } from './bytes.js';
+import { fetchFile } from './data-file.js';
 import { indexParts } from './index-transfer.js';
 import { configureSemantic, loadSemantic, semanticStatus, semanticKeys } from './semantic.js';
 import { readWarm, readExcerpts, packKeys, packStore } from './warm-read.js';
 import { parseKjvTwin, twinView } from './kjv-twin.js';
+import { openWordings, findWordings, KEPT_MS } from './wordings.js';
 
 /** The warm read of an index with the wording from `url` (null: none), as the messages that answer 'warm'; `kept`: an
     earlier open's. @typedef {{ url: string|null, parts: any[], readMs: number, excerptsMs: number, kept?: boolean }} Read */
@@ -105,11 +109,28 @@ function textsOf(/** @type {ArrayBuffer} */ bytes) {
 /** The KJV wording read from `url` (absolute), parsed as kjv-twin.js parses it on the page. */
 async function twinFrom(/** @type {string} */ url) {
   if (twinRead && twinRead.url === url) return twinRead.twin;
-  const r = await fetch(url);
-  if (!r.ok || r.redirected) throw new Error('kjv twin: ' + url + ' ' + (r.redirected ? 'redirected' : r.status));
-  const twin = parseKjvTwin(await r.json());
+  const twin = parseKjvTwin(JSON.parse(new TextDecoder().decode(await fetchFile(url))));
   twinRead = { url, twin };
   return twin;
+}
+
+/** Every translation's words, held while they are searched. */
+/** @type {{ url: string, read: Promise<import('./wordings.js').Wordings> }|null} */ let bibles = null;
+/** @type {any} */ let biblesGo = 0;
+/** Every translation's words from `url` (absolute), read once and in turns: what else is asked meanwhile is answered between them. */
+function wordingsFrom(/** @type {string} */ url) {
+  if (!bibles || bibles.url !== url) {
+    const read = (async () => {
+      const packed = /** @type {ReadableStream<any>} */ (new Response(await fetchFile(url)).body);
+      const steps = openWordings(await new Response(packed.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+      for (;;) { const s = steps.next(); if (s.done) return s.value; await new Promise((go) => { setTimeout(go, 0); }); }
+    })();
+    const mine = (bibles = { url, read });
+    read.catch(() => { if (bibles === mine) bibles = null; });
+  }
+  clearTimeout(biblesGo);
+  biblesGo = setTimeout(() => { bibles = null; }, KEPT_MS);
+  return bibles.read;
 }
 
 /** The build under way, by the page's key: one at a time (a build-add marked `first` drops any other). */
@@ -202,6 +223,10 @@ export async function handleWorkerMessage(data, post) {
       let ok = false;
       try { ok = await loadSemantic(); } finally { clearInterval(beat); }
       return reply({ done: true, ok, ...semanticStatus() });
+    }
+    if (op === 'wordings') {
+      const W = await wordingsFrom(data.url);
+      return reply({ done: true, answer: data.ask.typed ? findWordings(W, data.ask) : null });
     }
     if (op === 'meaning') return reply({ done: true, docs: await semanticKeys(data.query, data.limit) });
     return reply({ done: true, error: 'search worker: unknown op ' + op });

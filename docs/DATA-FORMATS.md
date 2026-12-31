@@ -227,7 +227,8 @@ source folder (`--from DIR`) and then, in this order:
 3. `npm run validate:data`: every footnote that names one of them has its words.
 4. The line of each in `index.html` `TRANSLATION_OPTIONS`: `mb`, the size of its files, and the length its `desc` names.
 5. `CORPUS_VERSION`, with its line in HISTORY.md.
-6. `node tools/build-kjv-twin.mjs`: search reads the BSB's words of the 6,000 most read verses.
+6. `node tools/build-kjv-twin.mjs`: search reads the BSB's words of the 6,000 most read verses. Then `node tools/build-wordings.mjs`:
+   it finds a line in the words of any of them.
 
 The WEB's recording reads the older words. Its timing is by the verse, so it holds as long as the verses keep their numbers.
 

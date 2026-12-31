@@ -31,6 +31,17 @@ it('shows the KJV words it matched, marked, with a KJV badge', () => {
   expect(badges(container)).toContain('KJV');
 });
 
+/* Corbin 2026-12-31, "displaying that particular search ... in their searched translation": the search brings the words with it. */
+it('shows a verse in the Bible that words it as typed, the typed words and his Name marked, with nothing to load', () => {
+  /** @type {any} */ (globalThis).TRANSLATION_OPTIONS = [{ id: 'nkjv', label: 'NKJV' }, { id: 'ebr', label: 'EBR (Rotherham)', short: 'EBR' }];
+  const found = entry({ wording: 'ebr', words: 'Yahweh, will keep thee from all harm, He will keep thy life.', terms: ['yahweh'], kjvWording: undefined });
+  const { container } = render(<SrchCard entry={found} terms={['lord', 'keep', 'life', 'yahweh']} onSelect={() => {}} isDirect={false} />);
+  expect(container.querySelector('.srch-card-snippet').textContent).toContain('Yahweh, will keep thee from all harm, He will keep thy life.');
+  expect(marks(container)).toEqual(expect.arrayContaining(['Yahweh', 'keep', 'life']));
+  expect(container.textContent).toMatch(/EBR/);
+  expect(container.textContent).not.toMatch(/murder|KJV/);
+});
+
 it('its own words until the KJV is in memory, and for a verse its own wording found', () => {
   const { container, unmount } = render(<SrchCard entry={entry({ kjvWording: true })} terms={['kill']} onSelect={() => {}} isDirect={false} />);
   expect(container.querySelector('.srch-card-snippet').textContent).toContain('You shall not murder.');

@@ -446,9 +446,9 @@ export function twinSentences(/** @type {KjvView} */ V, /** @type {number} */ si
 /** @type {KjvTwin|null} */ let TWIN = null;
 /** @type {string|null} the file the wording in use was read from; null when it was set directly (setKjvTwin) or is none */
 let FROM = null;
-const FILE = dataFile((json, live) => inShares(kjvTwinSteps(json), live).then((t) => { if (t && live()) { FROM = (FILE.now() || {}).url || null; putInUse(t); } }), true);
-/** Start (or join) the file's load; `again`: a load that failed is tried once more (a build). */ export const loadKjvTwin = FILE.start;
-/** Resolves when the file has loaded or failed, or a search has waited long enough. */ export const kjvTwinReady = FILE.ready;
+const FILE = /* @__PURE__ */ dataFile((json, live) => inShares(kjvTwinSteps(json), live).then((t) => { if (t && live()) { FROM = (FILE.now() || {}).url || null; putInUse(t); } }), true);
+/** Start (or join) the file's load; `again`: a load that failed is tried once more (a build). */ export const loadKjvTwin = (/** @type {boolean} */ again) => FILE.start(again);
+/** Resolves when the file has loaded or failed, or a search has waited long enough. */ export const kjvTwinReady = () => FILE.ready();
 /** @type {Array<() => void>} told when the wording in use changes */ const LISTENERS = [];
 
 /** The KJV wording in use; null, none. */

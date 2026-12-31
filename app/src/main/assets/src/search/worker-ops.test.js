@@ -88,3 +88,34 @@ describe('build', () => {
     }
   });
 });
+
+/* Every translation's words (2026-12-31): read from the app's gzipped file when Search opens, asked from memory after that,
+   and let go when nobody has searched for a while. */
+describe('wordings', () => {
+  const FILE = 'http://localhost/semantic/wordings-0a1b2c3d.bin';
+  const BIBLES = { nkjv: 'The LORD shall preserve you from all evil.', ebr: 'Yahweh, will keep thee from all harm, He will keep thy life.' };
+  const ASK = { typed: 'he will keep thy life', own: 'nkjv', ownNew: 'nkjv', small: [], forms: [] };
+  const said = (/** @type {any} */ ask, url = FILE) => new Promise((res) => { void handleWorkerMessage({ id: 1, op: 'wordings', url, ask }, res); });
+
+  it('reads the file once, answers from it, and lets it go; a file that will not open is asked for again', async () => {
+    const [{ gzipSync }, { packOf }] = await Promise.all(['node:zlib', '../../../../../../tools/build-wordings.mjs'].map((m) => import(/* @vite-ignore */ m)));
+    const T = Object.fromEntries(Object.entries(BIBLES).map(([id, text]) => [id, { psalms: { 1: new Map([[1, text]]) }, matthew: { 1: new Map([[1, 'And the porter opened the door.']]) } }]));
+    const file = gzipSync(packOf(T, ['psalms', 'matthew'], Object.keys(BIBLES)).whole);
+    const fetched = vi.fn(async () => new Response(file));
+    fetched.mockImplementationOnce(async () => new Response('no such file'));
+    vi.stubGlobal('fetch', fetched);
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'], shouldAdvanceTime: true });
+    try {
+      expect((await said({})).error).toBeTruthy();
+      expect(await said({})).toEqual({ id: 1, done: true, answer: null });
+      const { answer } = await said(ASK);
+      expect(answer.line[0].says.map((/** @type {any} */ s) => s[0])).toContain('ebr');
+      expect(fetched).toHaveBeenCalledTimes(2);
+      await vi.advanceTimersByTimeAsync(6 * 60 * 1000);
+      await said(ASK);
+      expect(fetched).toHaveBeenCalledTimes(3);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+});

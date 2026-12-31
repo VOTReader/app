@@ -38,7 +38,7 @@ function turned(id) {
   return KNOWN.get(id);
 }
 
-const twinStale = spawnSync(process.execPath, [resolve(TOOLS, 'build-kjv-twin.mjs'), '--check']).status !== 0;
+const [twinStale, wordingsStale] = ['build-kjv-twin.mjs', 'build-wordings.mjs'].map((tool) => spawnSync(process.execPath, [resolve(TOOLS, tool), '--check']).status !== 0);
 
 /** What stands between this list and an app that is right, each in a line that says what to do. */
 function missing(lines, turnedIn = turned) {
@@ -89,6 +89,8 @@ function missing(lines, turnedIn = turned) {
   for (const id of new Set(files.map(of))) said.push(`${id} is in no line any more: git rm ${files.filter((f) => of(f) === id).join(' ')}`);
   // The search reads the verses in the words of the KJV, the most read ones in the BSB's too.
   if (twinStale) said.push('search-kjv-twin.json was made from other texts: node tools/build-kjv-twin.mjs');
+  // ...and finds a line in the words of any of them.
+  if (wordingsStale) said.push('semantic/wordings-*.bin was made from other texts: node tools/build-wordings.mjs');
   const names = GLOBALS.filter((id) => !ids.includes(id)).map((id) => 'BIBLE_' + id.toUpperCase());
   if (names.length) said.push(`tools/eslint-globals.generated.js still has ${names.join(', ')}: npm run lint:globals`);
   const sums = Object.keys(SUMS).filter((id) => !ids.includes(id.replace(/ before$/, '')));   // 'web before': the words its verses had

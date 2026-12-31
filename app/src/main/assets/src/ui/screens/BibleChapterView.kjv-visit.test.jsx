@@ -15,7 +15,7 @@ import { wordsPicked } from '../../utils/passage-link.js';
 const STUBBED = [
   'ReactDOM', 'ScreenLayout', 'StickyChapterNav', 'HomeBtn', 'NavButtons', 'LibraryNav',
   'useMarkAsRead', 'useModalRegistry', 'OT_BOOK_IDS', 'HighlightableText', 'bibleHlKey',
-  'LinkIcon', 'TRANSLATION_OPTIONS', 'BIBLE_KJV',
+  'LinkIcon', 'TRANSLATION_OPTIONS', 'BIBLE_KJV', 'BIBLE_BSB', 'BIBLE_EBR',
 ];
 let priorScrollIntoView;
 
@@ -102,6 +102,22 @@ describe('BibleChapterView — the KJV for this visit (idea A)', () => {
     expect(row()).toBeNull();
     rerender(at(20, anchor));
     expect(verse(13)).toContain('You shall not murder.');
+  });
+
+  /* Any translation may be the one he searched in (Corbin 2026-12-31), and its text may not be here yet: until it is, a BSB reader
+     goes on in the BSB, where he was shown the NKJV. */
+  it('the Bible he found it in is still on its way: his own stands until it is here', () => {
+    globalThis.TRANSLATION_OPTIONS = [...globalThis.TRANSLATION_OPTIONS, { id: 'bsb', label: 'BSB', desc: 'x' }, { id: 'ebr', label: 'EBR', desc: 'x' }];
+    globalThis.BIBLE_BSB = { exodus: { 20: [{ n: 13, text: 'Do not murder.' }, { n: 14, text: 'Do not commit adultery.' }] } };
+    const anchor = { type: 'verse', verses: [13], edition: 'ebr' };
+    const { rerender } = render(at(20, anchor, { translation: 'bsb' }));
+    expect(verse(13)).toContain('Do not murder.');
+    expect(row()).toBeNull();
+    globalThis.BIBLE_EBR = { exodus: { 20: [{ n: 13, text: 'Thou shalt not commit murder.' }] } };
+    rerender(at(20, anchor, { translation: 'bsb' }));
+    expect(verse(13)).toContain('Thou shalt not commit murder.');
+    expect(row().textContent).toContain('Shown in EBR, as you searched');
+    expect(row().querySelector('button').textContent).toBe('Read in BSB');
   });
 
   it('no edition on the anchor (or the reader’s own) is no visit', () => {
