@@ -5654,7 +5654,7 @@
        link on surface-2, then Open | My Web | Delete. ── */
     .picker-verse-num { vertical-align: 0.4em; color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-label); font-weight: 500; }
     .picker-verse-selectable.is-selected { border-radius: 4px; background: var(--accent-soft); box-shadow: 0 0 0 5px var(--accent-soft); }
-    .is-selected .picker-verse-num { display: inline-grid; place-items: center; min-width: 20px; height: 20px; margin-right: 6px; border-radius: var(--r-pill); background: var(--accent); color: var(--accent-ink); vertical-align: 0.15em; }
+    .is-selected .picker-verse-num { display: inline-grid; place-items: center; min-width: calc(20em / 12); height: calc(20em / 12); padding: 0 0.25em; margin-right: 6px; border-radius: 1em; background: var(--accent); color: var(--accent-ink); line-height: 1; vertical-align: 0.15em; }
     .link-sidebar-overlay { position: fixed; inset: 0; z-index: 8000; display: flex; align-items: flex-end; justify-content: center; padding-top: var(--inset-top, 0px); padding-bottom: max(var(--keyboard-height, 0px), var(--inset-bottom, 0px)); background: var(--scrim); animation: selectSheetBackdropIn 0.2s ease; }
     .link-sidebar { box-sizing: border-box; width: 100%; max-width: 600px; max-height: 100%; overflow-y: auto; border-top: 1px solid var(--line); border-radius: var(--r-sheet) var(--r-sheet) 0 0; background: var(--sheet); animation: rdSheetIn 0.24s cubic-bezier(0.32,0.72,0,1); }
     .link-sidebar-header { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; }
