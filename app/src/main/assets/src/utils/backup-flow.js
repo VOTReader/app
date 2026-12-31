@@ -21,6 +21,7 @@
    (integrity, Clear All's caches) keep console.warn, so nothing logs twice. */
 
 import { backupWarn } from './backup-warn.js';
+import { readable } from './backup.js';
 import { storeNames } from './store-labels.js';
 import { storesHoldNothing } from './phone-empty.js';
 import { isSkippedWithSource } from './backup-related.js';
@@ -113,9 +114,10 @@ const VERIFY_TOO_LARGE_TEXT = 'That file is too large to be a VOTReader backup (
  * @param {boolean} nearLimit
  * @param {string[]} [unreadable]
  * @param {string} [did]  the words it starts with: a saved file's, or a sent one's
+ * @param {number} [broken]  photos and voice notes the disk gave back broken
  * @returns {{ text: string, sticky: boolean }}
  */
-export function _savedBackupToast(problems, nearLimit, unreadable, did = 'Backup saved') {
+export function _savedBackupToast(problems, nearLimit, unreadable, did = 'Backup saved', broken = 0) {
   const n = problems ? problems.length : 0;
   const lost = unreadable && unreadable.length
     ? ' without your ' + storeNames(unreadable) + deviceCopy(' (this phone couldn’t read ') + (unreadable.length === 1 ? 'it' : 'them') + '); everything else is in it'
@@ -123,11 +125,12 @@ export function _savedBackupToast(problems, nearLimit, unreadable, did = 'Backup
   const stale = n
     ? ', but ' + n + ' recent change' + (n === 1 ? '' : 's') + ' may be missing from it. Back up again in a moment'
     : '';
+  const cut = broken ? ', but ' + _someMedia(broken) + ' couldn’t be read' : '';
   const limit = nearLimit
     // id-datasafe 158: this file restores; it is the NEXT export the 16 MiB gate refuses.
     ? ' This backup is good, but your data is close to the most one backup can hold (16 MB).'
     : '';
-  return { text: did + lost + stale + '.' + limit, sticky: !!(n || nearLimit || lost) };
+  return { text: did + lost + cut + stale + '.' + limit, sticky: !!(n || nearLimit || lost || cut) };
 }
 
 /**
@@ -153,11 +156,14 @@ export const LAST_EXPORT_KEY = 'vot-last-export';
  * @param {number} n @param {boolean} noRoom @param {'merge' | 'restore'} how @returns {string}
  */
 export function _mediaNotSaved(n, noRoom, how) {
-  const what = n === 1 ? '1 photo or voice note' : n + ' photos or voice notes';
+  const what = _someMedia(n);
   if (!noRoom) return what + ' couldn’t be saved';
   return what + deviceCopy(' couldn’t be saved because this phone’s storage is full. Free some space, then ')
     + (how === 'merge' ? 'restore the same file again and choose Add what is missing' : 'restore the same file again');
 }
+
+/** @param {number} n */
+const _someMedia = (n) => (n === 1 ? '1 photo or voice note' : n + ' photos or voice notes');
 
 /** The most a browser hands to another app in one share (Chrome's limit; Safari names none). */
 const SHARE_MAX_BYTES = 50 * 1024 * 1024;
@@ -507,9 +513,9 @@ export function createBackupFlow(ctx) {
     // lw-engine-19 (review LOW 4): a file without the journal's photos and voice notes (they could not be read) is not
     // the whole backup either, so it leaves the backup reminders running; the toast names what it lacks.
     if (!(Array.isArray(built.unreadable) && built.unreadable.includes('journal media'))) _markExported();
-    const saved = _savedBackupToast(built.problems, built.manifestBytes > MANIFEST_WARN_BYTES, built.unreadable, did);
+    const saved = _savedBackupToast(built.problems, built.manifestBytes > MANIFEST_WARN_BYTES, built.unreadable, did, built.broken);
     if (saved.sticky) _showToast(saved.text, 0); else _showToast(saved.text);
-    const lacks = (Array.isArray(built.unreadable) && built.unreadable.length > 0) || (Array.isArray(built.problems) && built.problems.length > 0);
+    const lacks = built.broken || (Array.isArray(built.unreadable) && built.unreadable.length > 0) || (Array.isArray(built.problems) && built.problems.length > 0);
     return lacks ? 'partial' : true;
   };
 
@@ -1062,7 +1068,10 @@ export function createBackupFlow(ctx) {
       if (_refusedNow(storesMap, flagMap)) return NOTHING_WRITTEN;
       // This phone as stored, after this session's own saves land (the copy read below must be the whole truth).
       /** @type {Record<string, any>} */ const phone = {};
-      /** @type {string[]} */ let phoneMedia = [];
+      /** @type {string[]} */ const phoneMedia = [];
+      /** @type {string[]} */
+      const fileMedia = Array.isArray(parsed.media) ? parsed.media.map((/** @type {any} */ m) => m && m.id).filter(Boolean)
+        : (parsed.media && typeof parsed.media === 'object' ? Object.keys(parsed.media) : []);
       try {
         const waits = Object.values(storesMap).map(({ store }) => store)
           .concat(Object.values(flagMap))
@@ -1073,15 +1082,17 @@ export function createBackupFlow(ctx) {
           const v = await IDBAdapter.get(name, 'v');
           if (v !== undefined) phone[name] = v;
         }
-        phoneMedia = (await JournalMediaStore.allIds()) || [];
+        // One in the file that this phone cannot read any more is one it lacks. (Undo asks for itself what was here.)
+        for (const id of (await JournalMediaStore.allIds()) || []) {
+          const rec = fileMedia.includes(id) && await JournalMediaStore.get(id).catch(() => null);
+          if (!rec || !rec.blob || await readable(rec.blob)) phoneMedia.push(id);
+        }
       } catch (e) {
         backupWarn(deviceCopy('merge: could not read this phone'), e);
         hideToast(_TOAST_ID);
         _showToast(deviceCopy('Nothing was added: couldn’t read what is on this phone. Try again.'));
         return NOTHING_WRITTEN;
       }
-      const fileMedia = Array.isArray(parsed.media) ? parsed.media.map((/** @type {any} */ m) => m && m.id).filter(Boolean)
-        : (parsed.media && typeof parsed.media === 'object' ? Object.keys(parsed.media) : []);
       const res = mergeBackup(phone, backupStoresOf(parsed, Object.keys(storesMap)), { validate: validateStorePayload, phoneMediaIds: phoneMedia, fileMediaIds: fileMedia });
       const newMedia = fileMedia.filter((/** @type {string} */ id) => phoneMedia.indexOf(id) < 0);
       const names = Object.keys(res.stores);
