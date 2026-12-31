@@ -1292,10 +1292,10 @@ describe('wipe-proof (2026-10-11: the owner phone lost its database again, and R
             if (cut) await seed({ 'vot-links': LINKS });
             vi.mocked(IDBAdapter.openInfo).mockReturnValue(info);
             if (!info) await IDBAdapter.put('meta', 'new', 1);
-            expect(await DataSafety.run({ sink: again, reload: vi.fn() })).toBe(cut ? 'damaged' : 'restored');
-            if (cut) expect(StorageHealth.getReport().dataMissing).toBeTruthy();
-            else for (const name in lib) expect(await IDBAdapter.get(name, 'v')).toMatchObject(lib[name]);
-            expect(await IDBAdapter.get('meta', 'new'), 'until it is whole').toBe(cut || undefined);
+            expect(await DataSafety.run({ sink: again, reload: vi.fn() })).toBe('restored');
+            for (const name in lib) expect(await IDBAdapter.get(name, 'v')).toMatchObject(lib[name]);
+            if (cut) expect(await IDBAdapter.get('vot-links', 'v')).toMatchObject(LINKS);
+            expect(await IDBAdapter.get('meta', 'new')).toBeUndefined();
             vi.mocked(IDBAdapter.openInfo).mockReturnValue(null);
             await IDBAdapter.delete('meta', 'new');
             localStorage.clear(); DataSafety._resetForTests(); setStoreWriteFence(false); StorageHealth.setDataMissing(null); await wipe();
@@ -1304,12 +1304,27 @@ describe('wipe-proof (2026-10-11: the owner phone lost its database again, and R
       } finally { delete navigator.storageBuckets; }
     });
 
+    /* 12-31: the entry that was open when Chrome cleared the phone came back from its draft while the copies could not be read yet, and the
+       next start only offered the rest: "Some of your data looks missing". */
+    it('where the database is new, the library comes back by itself beside what was made since', async () => {
+      const sink = memorySink(), marks = (/** @type {string[]} */ ids) => ({ 'vot-notes': Object.fromEntries(ids.map((id) => [id, { id, text: id }])) });
+      await snapshotYesterday(sink, marks(['one', 'two', 'three']));
+      await wipe();
+      await seed(marks(['since']));
+      const reload = vi.fn(), ids = async () => Object.keys(await IDBAdapter.get('vot-notes', 'v')).sort();
+      await IDBAdapter.put('meta', 'new', 1);
+      expect(await DataSafety.run({ sink, reload })).toBe('restored');
+      expect(await ids()).toEqual(['one', 'since', 'three', 'two']);
+      expect(reload).toHaveBeenCalledTimes(1);
+    });
+
     /* 12-27: the records were compared as one text, "9,…" > "12,…". Who had put back his 9 beside the 3 he had made since was told again,
        at every start, that something was missing. */
     it('where the database is new, a library that has more than its copy is whole: 9 highlights put back beside 3 newer ones', async () => {
       const marks = (/** @type {number} */ n) => ({ 'vot-annotations': Object.fromEntries(Array.from({ length: n }, (_, i) => ['k' + i, [{ id: 'a' + i, start: 0, end: 2, text: 'x' }]])) });
       const sink = memorySink();
       await snapshotYesterday(sink, marks(9));
+      localStorage.setItem('vot-auto-restore', JSON.stringify({ name: [...sink.files.keys()][0], at: Date.now() }));   // put back by itself a moment ago
       for (const [n, verdict] of [[8, 'damaged'], [12, 'snapshotted']]) {
         await seed(marks(/** @type {number} */ (n)));
         await IDBAdapter.put('meta', 'new', 1);
