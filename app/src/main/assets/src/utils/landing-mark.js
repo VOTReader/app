@@ -167,9 +167,10 @@ const PLACE = 'data-led-to';
  * It stays while the place is on the screen, so a reader who looks up late still sees which words were meant, and goes
  * once it has left (read past, or the page turned). An attribute, not a class or a <mark>: React rewrites a class, and
  * a mark taken out again takes the words he has chosen with it. The words themselves are never touched.
- * @param {Iterable<Element>} els @returns {() => void} takes it down now (the same nodes may show another chapter next)
+ * @param {Iterable<Element>} els @param {'' | 'still'} [how]  still: it stood there already, and is not drawn from the top down
+ * @returns {() => void} takes it down now (the same nodes may show another chapter next)
  */
-export function markPlace(els) {
+export function markPlace(els, how = '') {
   const on = new Set(Array.from(els, (el) => el.closest('.verse') || el));
   /** @type {Set<Element>} */ const seen = new Set();
   /** @param {Element} el */
@@ -177,9 +178,13 @@ export function markPlace(els) {
   const io = typeof IntersectionObserver !== 'function' ? null : new IntersectionObserver((entries) => {
     for (const e of entries) if (e.isIntersecting) seen.add(e.target); else if (seen.has(e.target)) drop(e.target);
   });
-  on.forEach((el) => { el.setAttribute(PLACE, ''); if (io) io.observe(el); });
+  on.forEach((el) => { el.setAttribute(PLACE, how); if (io) io.observe(el); });
   return () => { on.forEach(drop); if (io) io.disconnect(); };
 }
+
+/** The page was drawn anew, and `el` holds the words `was` held: its line stands beside it again, if it still stood.
+ *  @param {Element} was @param {Element | null} el */
+export function markAgain(was, el) { if (el && el !== was && was.hasAttribute(PLACE)) markPlace([el], 'still'); }
 
 /** Take the mark down: the landing has faded, or the view has gone. @param {Range} [only] this one's, not a later landing's */
 export function clearLanding(only) {

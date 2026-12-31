@@ -41,6 +41,7 @@ import {
 } from '../../utils/answers-topic.js';
 import { answersFragmentStart } from '../../utils/answers-links.js';
 import { keepReadersLine } from '../../utils/keep-line.js';
+import { markAgain } from '../../utils/landing-mark.js';
 import { BLOCKS } from '../../utils/page-line.js';
 import { wtlbHlKey, blockId } from '../../utils/hl-keys.js';
 import { markedWordsDrawn } from '../../renderer/mark-keys.js';
@@ -383,6 +384,7 @@ export function AnswersTopic({ entry, entries, meta, metaAll, metaFailed, site, 
   const pinRef = React.useRef(0);
   const landRef = React.useRef(0);   // until when the page is on the app's own way to a landing (`vot:landing`), as MiniTitleBand has it
   const landedRef = React.useRef(-1);   // the paragraph it led to
+  const ledRef = React.useRef(/** @type {Element | null} */ (null));   // and that paragraph as it was drawn then
   // The two-frame wait landAfterClose takes: cancelled if the topic unmounts first, so no
   // jump or state update lands after it (leak hunt 2026-11-01).
   const landFrameRef = React.useRef(0);
@@ -470,7 +472,8 @@ export function AnswersTopic({ entry, entries, meta, metaAll, metaFailed, site, 
     };
     const land = (/** @type {any} */ e) => {
       landRef.current = Date.now() + 900; placed();
-      landedRef.current = paraAt(e.detail && e.detail.closest('[data-hl-key]'));
+      ledRef.current = e.detail && e.detail.closest('[data-hl-key]');
+      landedRef.current = paraAt(ledRef.current);
       ReactDOM.flushSync(() => unfoldFor(landedRef.current));   // before the page is measured and moved
     };
     const hand = () => { landRef.current = 0; };
@@ -574,6 +577,13 @@ export function AnswersTopic({ entry, entries, meta, metaAll, metaFailed, site, 
   React.useLayoutEffect(() => { unfoldFor(landedPara); }, [landedPara, folded]);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- the same, for a landing by a paragraph's key
   React.useLayoutEffect(() => { unfoldFor(landedRef.current); }, [folded]);
+  // The details, and the Fold switch, draw the text anew: the line beside those words stays with them.
+  React.useLayoutEffect(() => {
+    const was = ledRef.current, root = mainRef.current;
+    if (!was || !root || was.isConnected) return;
+    ledRef.current = [...root.querySelectorAll('[data-hl-key]')].find((p) => p.getAttribute('data-hl-key') === was.getAttribute('data-hl-key')) || null;
+    markAgain(was, ledRef.current);
+  }, [meta, folded, mainRef]);
   /** After the sheet has closed (and given focus back without scrolling): land under the head. */
   const landAfterClose = (/** @type {() => void} */ go) => {
     setSheet(null);

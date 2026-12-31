@@ -20,7 +20,7 @@ import { runInNewContext } from 'node:vm';
 import { AnswersPara, AnswersTopic } from './AnswersTopic.jsx';
 import { answersParaPlan, answersPlainOf, answersHeroMeta, answersFoldable, answersTocRows, answersEyebrow, answersRunTitle } from '../../utils/answers-topic.js';
 import { applyDOMHighlights } from '../../renderer/annotation-engine.jsx';
-import { scrollLandingIntoView } from '../../utils/landing-mark.js';
+import { scrollLandingIntoView, markPlace } from '../../utils/landing-mark.js';
 import { answersShelfByKey, answersPlaceOf, answersSizeWords } from '../../utils/answers-browse.js';
 import { answersSiteNav } from '../../utils/answers-site.js';
 
@@ -279,6 +279,24 @@ describe('AnswersTopic — a mark survives Fold', () => {
     const switchOf = () => document.querySelector('.ans-rail input[role="switch"]');
     fireEvent.click(switchOf()); fireEvent.click(switchOf());
     expect(document.querySelectorAll('.ans-fold:not([hidden])').length).toBe(0);
+  });
+
+  /* 12-31: the details draw every paragraph anew, and the gold line beside the words somebody sent him went with the old
+     ones, a second after he had come, in a page he keeps folded or not. So did it at the Fold switch. */
+  it('the line beside the words he was led to stays through the details, and through the Fold switch', () => {
+    const led = () => [...document.querySelectorAll('[data-led-to]')].map((x) => [x.getAttribute('data-hl-key'), x.getAttribute('data-led-to')]);
+    const at0 = (meta) => <div className="screen-scroll">{page(-1, meta)}</div>;
+    const r = render(at0(null));
+    el().scrollIntoView = vi.fn();
+    scrollLandingIntoView(el(), null, 'instant'); markPlace([el()]);
+    expect(led()).toEqual([[key, '']]);
+    r.rerender(at0(M[FE.id]));
+    expect(led()).toEqual([[key, 'still']]);   // not drawn from the top down a second time
+    fireEvent.click(document.querySelector('.ans-rail input[role="switch"]'));
+    expect(led()).toEqual([[key, 'still']]);
+    el().removeAttribute('data-led-to');       // he has read past it: it is over
+    fireEvent.click(document.querySelector('.ans-rail input[role="switch"]'));
+    expect(led()).toEqual([]);
   });
 
   it('details that come while he reads on fold the page round the section he is in by then', async () => {
