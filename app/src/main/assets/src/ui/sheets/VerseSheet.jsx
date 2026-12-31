@@ -16,7 +16,7 @@ import { CitedByKind } from '../components/CitedByKind.jsx';
 import { OriginalWords } from '../components/OriginalWords.jsx';
 import { EditionCompare, VerseWords } from '../components/EditionCompare.jsx';
 import { ensureVerseRelated, relatedVerses, partLabel } from '../../utils/verse-about.js';
-import { bibleReady, compareText, MAX_VERSES } from '../../utils/edition-compare.js';
+import { bibleReady, compareText } from '../../utils/edition-compare.js';
 import { bibleFor, isTranslationLoaded, numberIn, readersBible, translationLabel } from '../../data/translations.js';
 import { endpointFor } from '../../utils/scripture-web/vot-citations.js';
 import { useLettersCiting } from '../../hooks/use-letters-citing.js';
@@ -27,6 +27,8 @@ import { tongueAt } from '../../utils/book-category.js';
 import { pageOnScreen } from '../../utils/passage-copy.js';
 import { leaveNote } from '../../hooks/use-note-place.js';
 
+/** The most verses chosen on the page that are compared at once. */
+const MAX_VERSES = 12;
 /** A related passage longer than this is written out this far, then "…". */
 const VERSES_SHOWN = 4;
 
