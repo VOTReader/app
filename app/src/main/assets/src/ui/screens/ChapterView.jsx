@@ -266,7 +266,7 @@ export function ChapterView(props) {
           hlKeyFn={studyKeyFn}
           readAlongOn={readAlongOn}
           readAlongFollow={readAlongFollow}
-          seekTo={highlightedVerses.length ? studyHlKey(book.id + '-' + chapter.num, highlightedVerses[0]) : null}
+          seekTo={highlightedVerses.length && highlightedVerses.length < verses.length ? studyHlKey(book.id + '-' + chapter.num, highlightedVerses[0]) : null /* a whole chapter names no place in it */}
         />
       )}
       {/* The card floats on <body>, so a page beside the one being read would put a second one there. */}
