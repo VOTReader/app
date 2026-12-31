@@ -134,10 +134,15 @@ describe('a verse chosen by keyboard', () => {
     first.removeAttribute('hidden');
   });
 
-  it('with every verse above the glass it takes the last one, and brings it back', () => {
+  /* 12-31: at the foot of "Come, Love Awaits You" its last stanza runs out under the bar, and half of what the door chose stood behind it. */
+  it.each([
+    ['with every verse above the glass it takes the last one, and brings it back', (/** @type {number} */ n) => [n * 100 - 900, n * 100 - 860], V[2], [KEY(3)]],
+    ['one that begins behind the bar and runs down into the page is brought back whole', (/** @type {number} */ n) => [n * 200 - 580, n * 200 - 400], V[2], [KEY(3)]],
+    ['one that begins on the glass stays where it is', (/** @type {number} */ n) => [n * 800 - 1530, n * 800 - 1340], V[1], []],
+  ])('%s', (_, at, chosen, back) => {
     const rects = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(/** @this {Element} */ function () {
       const n = +(/:3:(\d)$/.exec(this.getAttribute('data-hl-key') || '') || [])[1];
-      const [top, bottom] = n ? [n * 100 - 900, n * 100 - 860] : this.matches('.screen-scroll') ? [0, 700] : [0, 50];
+      const [top, bottom] = n ? at(n) : this.matches('.screen-scroll') ? [0, 700] : [0, 50];
       return /** @type {any} */ ({ top, bottom, left: 0, right: 300, width: 300, height: bottom - top });
     });
     const came = vi.fn();
@@ -145,8 +150,8 @@ describe('a verse chosen by keyboard', () => {
     try {
       render(<Reader />);
       openDoor();
-      expect(words()).toBe(V[2]);
-      expect(came).toHaveBeenCalledWith(KEY(3));
+      expect(words()).toBe(chosen);
+      expect(came.mock.calls.flat()).toEqual(back);
     } finally { rects.mockRestore(); delete /** @type {any} */ (Element.prototype).scrollIntoView; }
   });
 

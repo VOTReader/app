@@ -32,24 +32,26 @@ function blocksOf(root) {
   return readingBlocksIn(r).filter((el) => (el.textContent || '').trim() !== '' && isShown(/** @type {HTMLElement} */ (el), document.body));
 }
 
+/** Where the glass begins: under the bar. @param {Element} col */
+function topOf(col) {
+  const layout = col.closest('.screen-layout');
+  const bar = layout && layout.querySelector('.top-nav');
+  return Math.max(col.getBoundingClientRect().top, bar ? bar.getBoundingClientRect().bottom : 0);
+}
+
 /** A block off the glass, or partly, comes to the middle (a paragraph longer than the glass, to its top). @param {Element} el */
 function toGlass(el) {
   const col = el.closest('.screen-scroll'), c = col && col.getBoundingClientRect(), b = el.getBoundingClientRect();
-  if (c && el.scrollIntoView && (b.top < c.top || b.bottom > c.bottom)) el.scrollIntoView({ block: b.height > c.height * 0.6 ? 'start' : 'center' });
+  if (col && c && el.scrollIntoView && (b.top < topOf(col) || b.bottom > c.bottom)) el.scrollIntoView({ block: b.height > c.height * 0.6 ? 'start' : 'center' });
 }
 
-/** The first block that begins on the glass, under the bar; else the one that runs through it; else, at the foot of a
- *  letter, among its footnotes, the last one above, which comes back to it. @param {Element[]} blocks @param {Element} col */
+/** The first block that begins on the glass; else the one that runs through it; else, at the foot of a letter, among its
+ *  footnotes, the last one above. @param {Element[]} blocks @param {Element} col */
 function firstOnGlass(blocks, col) {
-  const layout = col.closest('.screen-layout');
-  const bar = layout && layout.querySelector('.top-nav');
-  const top = Math.max(col.getBoundingClientRect().top, bar ? bar.getBoundingClientRect().bottom : 0);
+  const top = topOf(col);
   const seen = blocks.filter((el) => { const b = el.getBoundingClientRect(); return b.bottom > top + 1 && b.top < window.innerHeight; });
-  const on = seen.find((el) => el.getBoundingClientRect().top >= top - 1) || seen[0];
-  if (on) return on;
-  const near = blocks.filter((el) => el.getBoundingClientRect().bottom < top).pop() || blocks[0];
-  toGlass(near);
-  return near;
+  return seen.find((el) => el.getBoundingClientRect().top >= top - 1) || seen[0]
+    || blocks.filter((el) => el.getBoundingClientRect().bottom < top).pop() || blocks[0];
 }
 
 /** @param {Element} first @param {Element} last */
@@ -107,7 +109,7 @@ export function passageSteps(info) {
 /** Where the last choice was, so that marking goes on from there. */
 let lastKey = '';
 
-/** Choose `own`, else the last choice while it is on the glass, else the first block there.
+/** Choose `own`, else the last choice while it is on the glass, else the first block there; one that does not begin there comes back.
  *  @param {Element | null} [own] @returns {boolean} whether the page has words to choose */
 export function choosePassage(own = null) {
   const col = liveColumn();
@@ -116,6 +118,8 @@ export function choosePassage(own = null) {
   const last = blocks.find((el) => el.getAttribute('data-hl-key') === lastKey);
   const b = last && last.getBoundingClientRect();
   const el = own && blocks.includes(own) ? own : last && b && b.bottom > col.getBoundingClientRect().top && b.top < window.innerHeight ? last : firstOnGlass(blocks, col);
+  const at = el.getBoundingClientRect().top;
+  if (el !== own && (at < topOf(col) - 1 || at >= window.innerHeight)) toGlass(el);
   return choose(el, el);
 }
 
