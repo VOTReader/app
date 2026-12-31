@@ -93,6 +93,12 @@ describe('findYours', () => {
     expect(r.find((x) => x.id === 'j1')).toMatchObject({ title: 'We talked about Christmas at dinner', where: 'Journal · December', entryId: 'j1' });
     expect(r.find((x) => x.id === 'j3')).toMatchObject({ title: 'Christmas thoughts', where: 'Journal' });
   });
+  it('a journal entry\'s words are found as the entry shows them, an address and a caption with their _', () => {
+    const journal = [{ id: 'j4', title: 'People', blocks: [{ type: 'p', text: 'Write to mary_ann_smith@example.com, **not\nlater** {{ref:John 3:16}}' }, { type: 'image', caption: 'lake_2_dawn' }], updated: 5 }];
+    for (const [typed, line] of [['mary_ann_smith', 'Write to mary_ann_smith@example.com, not'], ['later john 3:16', 'later John 3:16'], ['lake_2_dawn', 'lake_2_dawn']]) {
+      expect(findYours(typed, { journal }).map((x) => x.title)).toEqual([line]);
+    }
+  });
   it('accents and case fold, and the whole phrase must be there', () => {
     expect(findYours('CHRISTMAS DINNER', kept)).toEqual([]);
     expect(findYours('about christmas', kept).map((x) => x.id)).toEqual(['n1', 'j1']);
