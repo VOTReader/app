@@ -243,7 +243,7 @@ export function AudioLibraryScreen({ onOpenVolumes, onOpenSaved, onOpenStudies, 
           {studies.recorded || !studies.count ? (
             <DoorCard icon="studies" name="Studies" line={!studies.count ? '\u00a0' : (studies.recorded < studies.count ? studies.recorded + ' of ' : '') + studies.count + ' read aloud'} onClick={() => { if (onOpenStudies) onOpenStudies(); }} />
           ) : null}
-          {onOpenSongs ? <DoorCard icon="songs" name="Songs of the Letters" line={songTotal ? songCountLabel(songTotal) + ' · made by the flock' : 'Made by the flock'} onClick={() => onOpenSongs()} /> : null}
+          {onOpenSongs ? <DoorCard icon="songs" name="Songs of the Letters" line={songTotal ? songCountLabel(songTotal) + ' · made by believers' : 'Made by believers'} onClick={() => onOpenSongs()} /> : null}
         </div>
 
         {/* walk #50: "On this phone" is kept for files on the phone, so it does not name this group. */}

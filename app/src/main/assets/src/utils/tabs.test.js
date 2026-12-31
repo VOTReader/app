@@ -381,7 +381,7 @@ describe('describeTab — corpus-backed screens (tests-7 item 8)', () => {
     expect(describeTab({ screen: 'audio-library-saved' }).subtitle).toBe('Saved recordings');
     expect(describeTab({ screen: 'audio-library-bible' }).subtitle).toBe('The Bible');
     expect(describeTab({ screen: 'audio-library-studies' }).subtitle).toBe('Bible/Letter Studies');
-    expect(describeTab({ screen: 'audio-library-songs' })).toEqual({ title: 'Songs of the Letters', subtitle: 'Made by the flock', resolved: true });
+    expect(describeTab({ screen: 'audio-library-songs' })).toEqual({ title: 'Songs of the Letters', subtitle: 'Made by believers', resolved: true });
     expect(describeTab({ screen: 'scripture-web' })).toEqual({ title: 'The Scripture Web', subtitle: '', resolved: true });
     expect(describeTab({ screen: 'studies-home' }).title).toBe('Studies');
   });
