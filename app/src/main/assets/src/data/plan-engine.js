@@ -451,8 +451,14 @@ export function isDayDone(run, d) {
   return true;
 }
 const dayDone = isDayDone;
-/** A day with readings, all of them read. @param {PlanRun} run @param {number} d */
-const readAhead = (run, d) => dayDone(run, d) && dayItems(run, d).length > 0;
+/** Whether some of the days ahead are to hold more than others, so that it matters on which date each falls. @param {PlanRun} run @param {Date} now */
+export function uneven(run, now) {
+  const on = (run.week || []).filter((w, i) => w > 0 && (run.weekdays || [])[i]), today = todayKey(now);
+  return on.some((w) => w !== on[0]) || Object.entries(run.dates || {}).some(([k, n]) => n > 0 && k >= today) || (run.more || []).some((m) => m.until >= today);
+}
+
+/** The days after the next one that he has read already and that no date is kept for: every day holds as much as any other. @param {PlanRun} run @param {Date} now @returns {(d: number) => boolean} */
+const readBefore = (run, now) => (uneven(run, now) ? () => false : (d) => dayDone(run, d) && dayItems(run, d).length > 0);
 
 /** Which readings were ticked on day `n`: dated so, or a day later, after a flight west over the date line. A tick dated later still was
  *  made with the clock wrong. @param {Record<string, string>} ticks @param {number} n @returns {(it: PlanItem) => boolean} */
@@ -519,8 +525,9 @@ export function runStatus(run, now) {
   const startN = dayNum(run.start);
   const notStarted = !finished && startN != null && today < startN;
   // A day after the next one that he has read already asks for no date of its own.
+  const before = readBefore(run, now);
   let remaining = 0;
-  for (let d = day; d < total; d++) if (!readAhead(run, d)) remaining++;
+  for (let d = day; d < total; d++) if (!before(d)) remaining++;
   let from = notStarted ? /** @type {number} */ (startN) : today + (doneToday || paused ? 1 : 0);
   // The empty days still take their reading days: the portion after them falls on its spread day, counted from the
   // date the last reading was finished, never sooner (reading Ruth 1 on Thursday keeps Ruth 2 on Saturday).
@@ -568,7 +575,7 @@ export function runStatus(run, now) {
   }
   const nextDays = Math.max(1, remaining);
   let leftItems = 0, leftWords = 0;
-  for (let d = day; d < total; d++) if (!readAhead(run, d)) for (const it of dayItems(run, d)) { leftItems++; leftWords += Number(it.w) || 0; }
+  for (let d = day; d < total; d++) if (!before(d)) for (const it of dayItems(run, d)) { leftItems++; leftWords += Number(it.w) || 0; }
   return {
     total, day, finished, todayItems, todayTicked, doneToday, doneDays, itemsDone, itemsTotal,
     projected: paused && !finished ? run.target : dateOf(projectedN), target: run.target, behind, ahead, late, paused, notStarted,
@@ -610,14 +617,14 @@ export function schedule(run, now, bookTitle) {
     ends.get(s.lastDay).push(s.name);
   }
   const out = [];
-  const total = st.total;
+  const total = st.total, before = readBefore(run, now);
   let cursor = open;
   for (let d = 0; d < total; d++) {
     const items = dayItems(run, d);
     const doneOn = dayDoneOn(run, d);
     const done = doneOn != null;
     let date = doneOn || '';
-    if (d >= st.day && !(done && items.length)) {
+    if (d >= st.day && !before(d)) {
       // A day still to read, from the portion on: planned one reading day each from the open date.
       const n = nthReadingDay(run, cursor, 0);
       date = dateOf(n);

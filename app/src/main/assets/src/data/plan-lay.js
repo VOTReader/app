@@ -21,7 +21,7 @@
 
 import {
   WORDS_PER_MIN, dayNum, dateOf, isReadingDay, weekdayOf, nthReadingDay, recutStart, remainingFrom, runStatus, planDays, dayItems,
-  totalDays, levelCuts, itemsWords, todayKey,
+  totalDays, levelCuts, itemsWords, todayKey, uneven,
 } from './plan-engine.js';
 
 /** @typedef {import('./plan-engine.js').PlanRun} PlanRun */
@@ -171,12 +171,6 @@ export function layOut(was, now, o = {}) {
   // A plan by words with every day the same is one stretch, as it always was.
   const segs = w && w.even ? [{ day0: day, from: pos, to, days: Math.max(1, days.length), even: true, level: true }] : packDays(run.tracks, days, day, pos);
   return { ...was, segs: [...run.segs.filter((s) => s.day0 < day), ...segs], laid: { day, on: dateOf(date), ...(w ? { per: w.per } : {}) }, updated: now.getTime() };
-}
-
-/** Whether some of the days ahead are to hold more than others, so that it matters on which date each falls. @param {PlanRun} run @param {Date} now */
-export function uneven(run, now) {
-  const on = (run.week || []).filter((w, i) => w > 0 && (run.weekdays || [])[i]), today = todayKey(now);
-  return on.some((w) => w !== on[0]) || Object.entries(run.dates || {}).some(([k, n]) => n > 0 && k >= today) || (run.more || []).some((m) => m.until >= today);
 }
 
 /** The plan without its finish date, once what is left no longer comes to it: laid out up to the date, all of it stood on the days before it, or on

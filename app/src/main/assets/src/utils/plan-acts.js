@@ -11,8 +11,8 @@
    Pure. Bundle-d.
    ═══════════════════════════════════════════════════════════════════════ */
 
-import { dayNum, dateOf, todayKey, isReadingDay, nthReadingDay, runStatus, dayItems, remainingFrom, totalDays, startToday, resumeRun, finishIfDone, readingDaysBetween, tickedOn } from '../data/plan-engine.js';
-import { layOut, relay, freed, uneven, wordsADay, dayCount, byCount, shareOut, take } from '../data/plan-lay.js';
+import { dayNum, dateOf, todayKey, isReadingDay, nthReadingDay, runStatus, dayItems, remainingFrom, totalDays, startToday, resumeRun, finishIfDone, readingDaysBetween, tickedOn, uneven } from '../data/plan-engine.js';
+import { layOut, relay, freed, wordsADay, dayCount, byCount, shareOut, take } from '../data/plan-lay.js';
 import { told, aimRun, lateOf, comesTo } from './plan-now.js';
 import { aimed, heldOn } from './plan-set.js';
 

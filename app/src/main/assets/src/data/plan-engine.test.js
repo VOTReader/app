@@ -165,6 +165,10 @@ describe('a day read ahead', () => {
     expect([st.day, st.projected, st.behind]).toEqual([0, run.target, 0]);
     expect(schedule(run, at('2026-12-23')).slice(0, 4).map((d) => d.date)).toEqual(['2026-12-23', '2026-12-22', '2026-12-24', '2026-12-25']);
   });
+  it('where a date holds another number than the rest, every day keeps its date', () => {
+    const run = tickItem({ ...john(), dates: { '2026-12-26': 1 } }, 'john:3', '2026-12-22', 1);   // Thursday's on Tuesday
+    expect(schedule(run, at('2026-12-22')).slice(0, 5).map((d) => d.date)).toEqual(['2026-12-22', '2026-12-23', '2026-12-24', '2026-12-25', '2026-12-26']);
+  });
   it('a day read on Friday is done on the Thursday evening of a reader who flew west over the date line', () => {
     let run = john();
     for (const [c, d] of [[1, 22], [2, 23], [3, 24], [4, 25]]) run = tickItem(run, 'john:' + c, '2026-12-' + d, 1);
