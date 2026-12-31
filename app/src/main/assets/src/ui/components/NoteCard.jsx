@@ -65,6 +65,13 @@ function NoteContent({ cur, fn, lookup, drag, onClose, onInAppLink, onGoToRef })
     const list = compareRef.current;
     if (note.panel === 'compare' && body && list) body.scrollTo({ top: list.offsetTop - body.offsetTop - 8, behavior: 'smooth' });
   }, [note.panel]);
+  // Words longer than the card are a stop of their own, for the arrow keys: Safari's Tab went past them.
+  React.useEffect(() => {
+    const body = bodyRef.current;
+    if (!body) return;
+    if (body.scrollHeight > body.clientHeight + 1) body.tabIndex = 0;
+    else body.removeAttribute('tabindex');
+  });
   const title = note.count ? note.count + ' passages' : note.title;
   const acts = cur.from === 'list' && !inner
     ? [...note.acts, <NoteAct key="back" icon="to-foot" label="Back to the list" onClick={() => { onClose(); bringToMiddle(rowOfNote(cur.num)); }} />] : note.acts;

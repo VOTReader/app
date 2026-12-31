@@ -317,6 +317,16 @@ describe('the card and the page', () => {
     window.getSelection().removeAllRanges();
   });
 
+  it('words longer than the card are a stop for Tab, so the arrow keys reach their end; short ones are none', () => {
+    const tall = vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(900);
+    open(1);
+    expect(document.querySelector('.note-card-body').tabIndex).toBe(0);
+    tall.mockRestore();
+    cleanup();
+    open(1);
+    expect(document.querySelector('.note-card-body').hasAttribute('tabindex')).toBe(false);
+  });
+
   it('Tab past its last button, and Shift+Tab before its first, go to the number: the card stands after the whole page', () => {
     render(<Page />);
     num(1).focus();
