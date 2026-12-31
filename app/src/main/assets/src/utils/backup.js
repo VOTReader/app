@@ -25,7 +25,7 @@
 import { validateV3MediaMetadata, findUnsafeKey } from './import-validators.js';
 import { applyBackupMeta, readBackupMeta } from './song-votes-backup.js';
 import { backupWarn } from './backup-warn.js';
-import { BACKUP_LOCK, backupLockBusy, canQueryBackupLock } from './backup-lock.js';
+import { BACKUP_LOCK, backupLockBusy, canQueryBackupLock, withBackupLockWithin } from './backup-lock.js';
 import { storesSkippedWith } from './backup-related.js';
 import { deviceCopy } from './device-word.js';
 import { copyNoteDrafts } from './note-draft.js';
@@ -932,10 +932,28 @@ async function _applyImportPayloadUnlocked(parsed, ctx) {
 function _withImportLock(operation) {
   const locks = globalThis.navigator && globalThis.navigator.locks;
   if (!locks || typeof locks.request !== 'function') return _withUpdateHold(operation);
-  return locks.request(BACKUP_LOCK, { mode: 'exclusive', ifAvailable: true }, (lock) => {
-    if (!lock) throw new Error('another backup import is already in progress');
-    return _withUpdateHold(operation);
-  });
+  /** @type {any} */ const REFUSED = {};
+  return locks.request(BACKUP_LOCK, { mode: 'exclusive', ifAvailable: true }, (lock) => (lock ? _withUpdateHold(operation) : REFUSED))
+    .then((out) => (out === REFUSED ? _afterTidying(operation) : out));
+}
+
+/** How long a backup or a restore waits for the lock when something holds it. */
+export const LOCK_WAIT_MS = 8000;
+/**
+ * The app's own tidying holds the lock for a moment after a start (media-heal.js, use-journal-media-sweep.js), and a
+ * restore pressed then was told another tab was busy: it waits instead. Never for another tab's restore, which changes
+ * the library this one was reckoned from.
+ * @template T
+ * @param {() => Promise<T>} operation
+ * @returns {Promise<T>}
+ */
+async function _afterTidying(operation) {
+  const busy = () => new Error('another backup import is already in progress');
+  const held = () => typeof heldByOtherTab === 'function' && heldByOtherTab();
+  /** @type {any} */ let out;
+  const ran = !held() && await withBackupLockWithin(async () => { if (held()) throw busy(); out = await _withUpdateHold(operation); }, LOCK_WAIT_MS);
+  if (!ran) throw busy();
+  return out;
 }
 
 /**
@@ -987,7 +1005,7 @@ export async function withBackupLock(operation) {
   for (let ask = 0; ask < 2; ask++) {
     const out = await locks.request(BACKUP_LOCK, { mode: 'exclusive', ifAvailable: true }, (lock) => (lock ? _withUpdateHold(operation) : REFUSED));
     if (out !== REFUSED) return out;
-    if (!canQueryBackupLock() || await backupLockBusy()) throw new Error('another backup import is already in progress');
+    if (!canQueryBackupLock() || await backupLockBusy()) return _afterTidying(operation);
   }
   backupWarn('backup lock refused with no holder (a full device?): running without it');
   return _withUpdateHold(operation);
