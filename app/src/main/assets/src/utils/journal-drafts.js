@@ -2,7 +2,7 @@
 /* ═══════════════════════════════════════════════════════════════════════
    journal-drafts — the words of journal entries, until they are known to be on the disk
    ═══════════════════════════════════════════════════════════════════════
-   localStorage `vot-journal-draft`: { v: 2, drafts: { [entryId]: { title, blocks, mood, was?, ts, n, durable? } } }. The editor
+   localStorage `vot-journal-draft`: { v: 2, drafts: { [entryId]: { title, blocks, mood, of?, was?, ts, n, durable? } } }. The editor
    writes one a quarter second after a key and says when it is on the disk (`durable`); the next start puts the others into
    their entries (JournalEditorScreen.jsx, restoreJournalDrafts). An entry that is deleted takes its draft with it: one whose
    save had failed on a full phone and landed by itself later was in the Journal again at the next start (review of batch 54).

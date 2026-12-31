@@ -456,6 +456,14 @@ describe('JournalEditorScreen — in a tab held from its start', () => {
       expect(await again()).toEqual(['a body, by the sea']);
     });
 
+    it('put into a library that lacks the entry, it keeps its date, its tags and its pin', async () => {
+      await open([{ ...entry(part('b_1', 'a body')), tags: ['prayer'], pinned: true }]);
+      await write('a body, by the river');
+      library = { list: [] };
+      await taken();
+      expect(library.list[0]).toMatchObject({ id: 'j_1', created: 1, tags: ['prayer'], pinned: true, blocks: [{ text: 'a body, by the river' }] });
+    });
+
     it('taken in before the hold began, and saved here since: it goes on from what was saved', async () => {
       await open();
       setRemoteWriteFence(false);

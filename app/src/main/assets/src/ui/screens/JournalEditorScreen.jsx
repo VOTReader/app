@@ -97,8 +97,9 @@ function _listenForTaken() {
  *  @param {number} [at] when the words last changed, if that is not now */
 var _journalDraftSeq = 0;
 function _writeJournalDraft(eid, title, blocks, mood, was, at) {
+  var entry = JournalStore.get(eid);
   /** @type {any} */
-  var mine = { title: title, blocks: blocks, mood: mood, was: was ? { title: was.title, blocks: was.blocks, taken: was.taken } : undefined, ts: Date.now(), at: at,
+  var mine = { title: title, blocks: blocks, mood: mood, of: entry ? { created: entry.created, tags: entry.tags, notebookIds: entry.notebookIds, pinned: entry.pinned } : undefined, was: was ? { title: was.title, blocks: was.blocks, taken: was.taken } : undefined, ts: Date.now(), at: at,
     n: Date.now().toString(36) + '.' + (++_journalDraftSeq) + '.' + _journalDraftPage };
   var drafts;
   try { drafts = readJournalDrafts(); } catch (_e) { return ''; }
@@ -175,7 +176,7 @@ export function restoreJournalDrafts() {
     if (_journalDraftRecoverable(d, entry)) { JournalStore.update(id, words); inIt = true; }
     else if (!entry && JournalStore.deletedAt(id) >= (d.at || d.ts)) { clearJournalDraft(id); return; }
     else if (!entry && (d.title || _blocksHaveContent(d.blocks))) {
-      JournalStore.add(Object.assign(words, { id: id, created: d.ts }));
+      JournalStore.add(Object.assign({ created: d.ts }, d.of, words, { id: id }));   // the backup put in place of everything lacks it: its date, tags and pin too
       if (localStorage.getItem(JRN_NEW_ENTRY_STATS_KEY) === id) { localStorage.removeItem(JRN_NEW_ENTRY_STATS_KEY); JournalStatsStore.recordNewEntry(d.ts); }
     }
     _markJournalDraftDurableWhenSaved(id, d.n, inIt ? d : null);
