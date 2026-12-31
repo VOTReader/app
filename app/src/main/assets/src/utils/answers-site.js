@@ -11,8 +11,8 @@
 
      10  the commandment headings, word for word ("2. You Shall Not Commit
          Idolatry."), 19 topics;
-      1  "Other Topics:", 15 topics, plus Come Out and Fight Against Me, a page
-         outside the menu (`notInMenu`);
+      1  "Other Topics:", 16 topics (Come Out and Fight Against Me was a page
+         outside the menu until the site listed it, 2026-12-31);
      12  "N. Thus Says The Lord...", 85 topics in groups of 7/6/4/7/9/7/5/6/8/12/6/8.
          The site leaves them unnamed; each has a short name that is OURS
          (said once, in About: 0125 C; fix list 39);
@@ -54,10 +54,10 @@ export const ANSWERS_NOT_IN_MENU = 'Not in the site’s menu';
 
 /* The site's pages outside its menu: listed after Other Topics, never in the
    chain; prev/next are the neighbours the page's own Navigation claims (neither
-   points back). */
-const UNLISTED = Object.freeze([
-  Object.freeze({ id: 'come-out-and-fight-against-me', prev: 'new-heights-in-wickedness', next: 'nature-shall-rise-up-and-fight-against-this-generation' }),
-]);
+   points back). None since 2026-12-31, when the site's menu took in the last one
+   (Come Out and Fight Against Me) and its neighbours came to point at it.
+   @type {ReadonlyArray<{ id: string, prev: string, next: string }>} */
+const UNLISTED = Object.freeze([]);
 
 /* [sidebar heading, word for word; the group's first topic; our short name for a numbered group]. */
 const SIDEBAR = [

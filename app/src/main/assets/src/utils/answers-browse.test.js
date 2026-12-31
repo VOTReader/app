@@ -90,10 +90,9 @@ describe('on the real corpus', () => {
     const b = answersBrowseShelves(A);
     expect(b.commandments).toHaveLength(10);
     expect(b.commandments.map((s) => s.topics.length)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(listed));
-    const others = listed(11) + 1;   // and the page outside the menu
-    expect(b.otherTopics).toHaveLength(others);
+    expect(b.otherTopics).toHaveLength(listed(11));
     expect(b.otherTopics[0].title).toBe('The Volumes of Truth');
-    expect(b.other.notInMenu.map((e) => e.title)).toEqual(['Come Out and Fight Against Me']);
+    expect(b.other.notInMenu).toEqual([]);   // (the site's menu took in its last page outside it, 2026-12-31)
     expect(b.groups.map((g) => `${g.num}:${g.short}`)).toEqual([
       '1:Signs of this generation', '2:Prophets, witnesses & gifts', '3:The nations', '4:The churches',
       '5:Scripture & doctrine', '6:Holy Days, cross & resurrection', '7:Forgiveness to salvation',
@@ -103,7 +102,7 @@ describe('on the real corpus', () => {
     expect(b.groups.map((g) => g.topics.length)).toEqual(b.groups.map((g) => listed(11 + g.num)));
     expect(b.index.kind).toBe('index');
     expect(answersShelfByKey(A, '5').topics).toHaveLength(listed(16));
-    expect(answersShelfByKey(A, 'other').topics).toHaveLength(others);
+    expect(answersShelfByKey(A, 'other').topics).toHaveLength(listed(11));
     expect(answersShelfByKey(A, '13')).toBeNull();
   });
   it('a topic\'s place in the words a row uses', () => {
