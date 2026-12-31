@@ -179,7 +179,7 @@ describe('describeTab', () => {
     expect(describeTab({ screen: 'history' })).toEqual({ title: 'History', subtitle: '', resolved: true });
   });
   it('search shows the query in quotes, or a generic label when empty', () => {
-    expect(describeTab({ screen: 'search', searchQuery: 'grace' })).toEqual({ title: '"grace"', subtitle: 'Search', resolved: true });
+    expect(describeTab({ screen: 'search', searchQuery: 'grace' })).toEqual({ title: '“grace”', subtitle: 'Search', resolved: true });
     expect(describeTab({ screen: 'search' })).toEqual({ title: 'Search', subtitle: '', resolved: true });
   });
   it('garden shows the page number (default 1)', () => {
