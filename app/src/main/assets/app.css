@@ -8700,6 +8700,18 @@ body.light .install-ask-go { color: #fff; }
     .ui-switch.is-on { background: var(--accent); }
     .ui-switch.is-on::after { transform: translateX(18px); background: var(--accent-ink); }
     @media (prefers-reduced-motion: reduce) { .ui-switch, .ui-switch::after { transition: none; } }
+    /* High contrast (Windows) puts the system's colors in place of ours: a chosen tab, a switch, a tick's circle and the
+       highlight colors were fills and shadows, all gone there. What is chosen takes the system's own chosen pair. */
+    @media (forced-colors: active) {
+      :is(.ui-seg-item, .ui-chip, .srch-corpus-btn, .pl-num, [role="menuitemradio"]):is([aria-checked="true"], [aria-selected="true"]) { forced-color-adjust: none; border-color: Highlight; background: Highlight !important; color: HighlightText !important; }
+      .ui-switch, .settings-toggle > span { forced-color-adjust: none; }
+      .ui-switch, .settings-toggle-track { background: Canvas; box-shadow: inset 0 0 0 2px CanvasText; }
+      .ui-switch::after, .settings-toggle-thumb { background: CanvasText; }
+      .ui-switch.is-on, .settings-toggle input:checked ~ .settings-toggle-track { background: Highlight; }
+      .ui-switch.is-on::after, .settings-toggle input:checked ~ .settings-toggle-thumb { background: HighlightText; }
+      .ui-check { border: 1px solid; }
+      .sel-color-btn { forced-color-adjust: none; }
+    }
     .dl-auto { margin-bottom: var(--sp-2); }
 
     /* ── A WINDOW WITH ROOM: a computer, a tablet (500 px of height keeps a phone on its side out; pairs with ROOM in
