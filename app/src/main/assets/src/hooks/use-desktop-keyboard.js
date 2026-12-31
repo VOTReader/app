@@ -23,7 +23,8 @@
 
    Everywhere, the phone app too (a keyboard or a switch may be on it): the arrows,
    Home and End move focus among the choices of a radiogroup, wherever a group does
-   not do it itself (Segmented and SelectSheet do); Enter or Space picks.
+   not do it itself (Segmented and SelectSheet do); Enter or Space picks. Along a
+   row of tabs they open the tab they come to.
 
    The arrow keys turn the page as a swipe does: window.__turnPage
    (utils/page-turn.js). No-op off the reader. Decoupled from App() entirely.
@@ -39,18 +40,22 @@ import { pageMenu } from '../utils/page-menu.js';
 const _OWNS_ALL_KEYS = '[role="dialog"], [role="alertdialog"], [role="menu"]';
 const _OWNS_ARROWS = '[role="menubar"], [role="radiogroup"], [role="tablist"], [role="listbox"]';
 
-/** The arrows inside a group of radio buttons. @param {KeyboardEvent} e */
+/** The arrows inside a group of radio buttons, and along a row of tabs: there the tab come to is opened, and Up and Down
+ *  stay the page's. @param {KeyboardEvent} e */
 export function moveInRadios(e) {
   if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
-  const at = e.target instanceof Element ? e.target.closest('[role="radio"]') : null;
-  const group = at && at.closest('[role="radiogroup"]');
-  if (!group) return;
-  const all = /** @type {HTMLElement[]} */ (Array.from(group.querySelectorAll('[role="radio"]:not([disabled])')));
+  const at = e.target instanceof Element ? e.target.closest('[role="radio"], [role="tab"]') : null;
+  const tab = !!at && at.matches('[role="tab"]');
+  const group = at && at.closest(tab ? '[role="tablist"]' : '[role="radiogroup"]');
+  if (!group || (tab && /^Arrow(Up|Down)$/.test(e.key))) return;
+  const all = /** @type {HTMLElement[]} */ (Array.from(group.querySelectorAll((tab ? '[role="tab"]' : '[role="radio"]') + ':not([disabled])')));
   const i = all.indexOf(/** @type {HTMLElement} */ (at));
   const to = { ArrowDown: i + 1, ArrowRight: i + 1, ArrowUp: i - 1, ArrowLeft: i - 1, Home: 0, End: all.length - 1 }[/** @type {'Home'} */ (e.key)];
   if (to === undefined || i < 0) return;
   e.preventDefault();
-  all[(to + all.length) % all.length].focus();
+  const next = all[(to + all.length) % all.length];
+  next.focus();
+  if (tab) next.click();
 }
 
 /** The page on screen, which scrolls: not one kept beside it for the swipe. @returns {HTMLElement | null} */

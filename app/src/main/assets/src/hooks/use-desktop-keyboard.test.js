@@ -62,6 +62,22 @@ describe('the arrows inside a group of radio buttons', () => {
   });
 });
 
+/* Patch, 2026-12-29: Search's All, Bible and Volumes, Downloads' two sides and the link sheet's answered no arrow. */
+describe('the arrows along a row of tabs', () => {
+  it('Left, Right, Home and End go to a tab and open it; Up and Down stay the page\'s', () => {
+    document.body.innerHTML = '<div role="tablist"><button role="tab" id="all">All</button><button role="tab" id="bible">Bible</button><button role="tab" id="volumes">Volumes</button></div>';
+    const opened = [];
+    for (const b of document.querySelectorAll('button')) b.onclick = () => opened.push(b.id);
+    document.getElementById('all').focus();
+    mount();
+    for (const [key, at] of [['ArrowRight', 'bible'], ['End', 'volumes'], ['ArrowRight', 'all'], ['ArrowLeft', 'volumes'], ['Home', 'all'], ['ArrowDown', 'all'], ['ArrowUp', 'all']]) {
+      press(key, { target: document.activeElement });
+      expect([key, document.activeElement.id]).toEqual([key, at]);
+    }
+    expect(opened).toEqual(['bible', 'volumes', 'all', 'volumes', 'all']);
+  });
+});
+
 describe('useDesktopKeyboard — search', () => {
   it('opens search on "/"', () => {
     mount();
