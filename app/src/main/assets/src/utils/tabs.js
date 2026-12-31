@@ -17,6 +17,7 @@ import { placeName, placeOfNav } from './reading-order.js';
 import { viewOf } from './tab-view.js';
 import { chapterName } from './chapter-name.js';
 import { planPageOf } from './plan-nav.js';
+import { runName } from '../data/plan-catalog.js';
 import { pageIn } from './collection-pages.js';
 
 /**
@@ -275,15 +276,24 @@ export function navOriginLabel(origin) {
   try { const d = describeTab(origin); return (!d.resolved && placeName(placeOfNav(/** @type {any} */ (origin))).title) || d.title || 'Read'; } catch (_e) { return 'Read'; }
 }
 
+/** The plan whose page a tab stands on, or null. @param {any} tab */
+function planOf(tab) {
+  const at = tab.screen === 'reading-plans' && tab.plansAt && tab.plansAt.stack, top = Array.isArray(at) && at[at.length - 1];
+  const S = /** @type {any} */ (globalThis).ReadingPlanStore;
+  return (top && top.id && S && S.get(top.id)) || null;
+}
+
 /**
  * A tab's name and collection, as the switcher and its notices say them. The reader's own name for it comes first; then
  * the page's, or, while its text file has not loaded this session, the one remembered from the last visit
  * (useTabTitleMemo), or for a tab opened aside the reading order's, so a tab never falls back to "Reading".
+ * A page of one reading plan is that plan's; only here, since its name can be the reader's own words (describeTab, 'plan-end').
  * @param {any} tab
  * @returns {{ title: string, subtitle: string }}
  */
 export function tabLabel(tab) {
-  const d = describeTab(tab);
+  const d = describeTab(tab), run = planOf(tab);
+  if (run) return { title: String(tab.customTitle || runName(run)), subtitle: 'Reading plan' };
   return {
     title: String(tab.customTitle || (d.resolved ? d.title : (tab.title || placeName(placeOfTab(tab)).title || d.title)) || 'Read'),
     subtitle: String((d.resolved ? d.subtitle : (tab.subtitle || d.subtitle)) || ''),
