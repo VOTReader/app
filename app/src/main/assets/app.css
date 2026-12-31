@@ -7521,6 +7521,7 @@
     .sw-root .sw-wbot .sw-legend-line > * { margin-left: 14px; white-space: nowrap; }
     .sw-root .sw-wbot .sw-legend-line > *::before { content: none; }
     .sw-legend-sub { max-width: 100%; text-align: center; line-height: 1.2; font-size: var(--fsc-11); color: var(--sw-text-muted); }
+    .sw-legend-dot { word-spacing: 0.7em; background: radial-gradient(circle at 50% 54%, currentColor 0.08em, transparent 0.12em); }
     /* lw-ui-19: a phone on its side zoomed in leaves the key a 149 px slot; the credit (229 px) held on one line ran 80 px
        under Whole web. In the bar it breaks at its spaces when short of room, one line otherwise; one block, so it starts
        its own line after the count rather than splitting "Cross-" / "reference"; balanced, so not "(CC-" / "BY)". */
