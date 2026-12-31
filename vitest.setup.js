@@ -123,10 +123,14 @@ const _bridgeStubs = [
   '__showMultiNote',
 ];
 
+// A node-environment test file (@vitest-environment node) has no window/document:
+// the page-only stubs below stand down there instead of failing the suite at setup.
 const _noop = () => {};
-for (const name of _bridgeStubs) {
-  if (!(name in window)) {
-    window[name] = _noop;
+if (typeof window !== 'undefined') {
+  for (const name of _bridgeStubs) {
+    if (!(name in window)) {
+      window[name] = _noop;
+    }
   }
 }
 
@@ -154,7 +158,7 @@ if (typeof HTMLCanvasElement !== 'undefined') {
 //     download-attributed anchors stops the navigation ATTEMPT — which was
 //     always a no-op — while a real (non-download) accidental navigation
 //     still logs. Capture phase so it runs before any test listeners.
-document.addEventListener('click', (e) => {
+if (typeof document !== 'undefined') document.addEventListener('click', (e) => {
   const t = /** @type {any} */ (e.target);
   if (t && t.tagName === 'A' && t.hasAttribute && t.hasAttribute('download')) {
     e.preventDefault();

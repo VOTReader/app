@@ -142,3 +142,136 @@ describe('recoverNativeMemos', () => {
     expect(st.puts[0].created).toBe(1700000000000);
   });
 });
+
+describe('recoverNativeMemos — junk bridges, rows and reads', () => {
+  it('claiming nothing claims nothing; no deps and no globals does nothing', async () => {
+    claimServedMemo(null);
+    claimServedMemo('');
+    claimServedMemo(undefined);
+    expect(await recoverNativeMemos()).toBe(0);
+    expect(await recoverNativeMemos(null)).toBe(0);
+  });
+
+  it('a bridge or store without the needed method does nothing', async () => {
+    const st = store();
+    expect(await recoverNativeMemos({ bridge: null, store: st, fetchFn: okFetch(9) })).toBe(0);
+    expect(await recoverNativeMemos({ bridge: {}, store: st, fetchFn: okFetch(9) })).toBe(0);
+    expect(await recoverNativeMemos({ bridge: bridge([{ name: A, size: 9 }]), store: null, fetchFn: okFetch(9) })).toBe(0);
+    expect(await recoverNativeMemos({ bridge: bridge([{ name: A, size: 9 }]), store: {}, fetchFn: okFetch(9) })).toBe(0);
+    expect(st.put).not.toHaveBeenCalled();
+  });
+
+  it('falls back to the page globals for bridge, store and fetch', async () => {
+    const br = bridge([{ name: A, size: 9 }]);
+    const st = store();
+    const g = /** @type {any} */ (globalThis);
+    g.PlatformBridge = br;
+    g.JournalMediaStore = st;
+    vi.stubGlobal('fetch', okFetch(9));
+    try {
+      expect(await recoverNativeMemos()).toBe(1);
+      expect(st.puts).toHaveLength(1);
+    } finally {
+      delete g.PlatformBridge;
+      delete g.JournalMediaStore;
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('junk rows are skipped, good rows still taken', async () => {
+    const rows = [null, 'junk', { name: 7, size: 9 }, { name: '', size: 9 }, { name: B, size: -1 }, { name: A, size: 9 }];
+    const st = store();
+    expect(await recoverNativeMemos({ bridge: bridge(/** @type {any} */ (rows)), store: st, fetchFn: okFetch(9) })).toBe(1);
+    expect(st.puts.map((r) => r.sourceName)).toEqual([A]);
+  });
+
+  it('a claim landing while the store lists, or while bytes read, leaves the memo to the sheet', async () => {
+    const st1 = { sourceNames: () => { claimServedMemo(A); return Promise.resolve([]); }, put: vi.fn(() => Promise.resolve('m')) };
+    expect(await recoverNativeMemos({ bridge: bridge([{ name: A, size: 9 }]), store: st1, fetchFn: okFetch(9) })).toBe(0);
+    expect(st1.put).not.toHaveBeenCalled();
+    _resetNativeMemoRecoveryForTest();
+    const claimingFetch = vi.fn(() => { claimServedMemo(A); return Promise.resolve({ ok: true, blob: () => Promise.resolve(new Blob([new Uint8Array(9)], { type: 'audio/mp4' })) }); });
+    const st2 = store();
+    expect(await recoverNativeMemos({ bridge: bridge([{ name: A, size: 9 }]), store: st2, fetchFn: /** @type {any} */ (claimingFetch) })).toBe(0);
+    expect(st2.put).not.toHaveBeenCalled();
+  });
+
+  it('short takes round up to a second; junk times leave no created stamp', async () => {
+    const br = bridge([
+      { name: A, size: 9, dur: 400, recordedAt: 'yesterday', mtime: 0 },
+      { name: B, size: 9, dur: 0, recordedAt: -5 },
+    ]);
+    const st = store();
+    expect(await recoverNativeMemos({ bridge: br, store: st, fetchFn: okFetch(9) })).toBe(2);
+    expect(st.puts[0].duration).toBe(1);
+    expect('created' in st.puts[0]).toBe(false);
+    expect(st.puts[1].duration).toBe(0);
+    expect('created' in st.puts[1]).toBe(false);
+  });
+
+  it('a delete that throws is housekeeping, never a failed recovery', async () => {
+    const br = bridge([{ name: A, size: 9 }, { name: B, size: 9 }]);
+    br.nativeDeleteRecording.mockImplementation(() => { throw new Error('gone'); });
+    const st = store([A]);
+    expect(await recoverNativeMemos({ bridge: br, store: st, fetchFn: okFetch(9) })).toBe(1);
+    expect(st.puts.map((r) => r.sourceName)).toEqual([B]);
+  });
+
+  it('an event dispatch that throws does not un-take the memo', async () => {
+    const spy = vi.spyOn(window, 'dispatchEvent').mockImplementation(() => { throw new Error('no window'); });
+    vi.spyOn(console, 'info').mockImplementation(() => {});
+    try {
+      expect(await recoverNativeMemos({ bridge: bridge([{ name: A, size: 9 }]), store: store(), fetchFn: okFetch(9) })).toBe(1);
+    } finally { spy.mockRestore(); }
+  });
+
+  it('fetch answers that are null, not ok, empty or typeless fall through or get typed', async () => {
+    const cases = [
+      { fetchFn: vi.fn(() => Promise.resolve(null)), b64: 'YWJj', took: 1 },
+      { fetchFn: vi.fn(() => Promise.resolve({ ok: false, blob: () => Promise.resolve(new Blob(['x'])) })), b64: 'YWJj', took: 1 },
+      { fetchFn: vi.fn(() => Promise.resolve({ ok: true, blob: () => Promise.resolve(new Blob([])) })), b64: 'YWJj', took: 1 },
+      { fetchFn: vi.fn(() => Promise.resolve({ ok: true, blob: () => Promise.resolve(new Blob(['abc'])) })), b64: null, took: 1 },
+      { fetchFn: vi.fn(() => Promise.resolve({ ok: true, blob: () => Promise.resolve(null) })), b64: null, took: 0 },
+    ];
+    for (const c of cases) {
+      _resetNativeMemoRecoveryForTest();
+      const br = bridge([{ name: A, size: 3 }]);
+      br.nativeReadRecording.mockReturnValue(/** @type {any} */ (c.b64));
+      const st = store();
+      expect(await recoverNativeMemos({ bridge: br, store: st, fetchFn: /** @type {any} */ (c.fetchFn) })).toBe(c.took);
+      if (c.took) expect(st.puts[0].mime).toBe('audio/mp4');
+    }
+  });
+
+  it('a by-name read that is missing, throws, empty or not base64 takes nothing', async () => {
+    const failing = vi.fn(() => Promise.reject(new TypeError('Failed to fetch')));
+    const variants = [
+      (/** @type {any} */ br) => { delete br.nativeReadRecording; },
+      (/** @type {any} */ br) => { br.nativeReadRecording.mockImplementation(() => { throw new Error('gone'); }); },
+      (/** @type {any} */ br) => { br.nativeReadRecording.mockReturnValue(''); },
+      (/** @type {any} */ br) => { br.nativeReadRecording.mockReturnValue('!!!not-base64!!!'); },
+    ];
+    for (const vary of variants) {
+      _resetNativeMemoRecoveryForTest();
+      const br = bridge([{ name: A, size: 3 }]);
+      vary(br);
+      const st = store();
+      expect(await recoverNativeMemos({ bridge: br, store: st, fetchFn: /** @type {any} */ (failing) })).toBe(0);
+      expect(st.put).not.toHaveBeenCalled();
+      expect(br.nativeDeleteRecording).not.toHaveBeenCalled();
+    }
+  });
+});
+
+describe('recoverNativeMemos — no fetch on the page', () => {
+  it('reads by name when the page has no fetch at all', async () => {
+    const br = bridge([{ name: A, size: 3 }]);
+    br.nativeReadRecording.mockReturnValue(/** @type {any} */ ('YWJj'));
+    const st = store();
+    vi.stubGlobal('fetch', undefined);
+    try {
+      expect(await recoverNativeMemos({ bridge: br, store: st })).toBe(1);
+      expect(st.puts[0].blob.size).toBe(3);
+    } finally { vi.unstubAllGlobals(); }
+  });
+});

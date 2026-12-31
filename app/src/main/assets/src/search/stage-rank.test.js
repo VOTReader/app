@@ -588,3 +588,177 @@ describe('rankWords', () => {
     expect(ctx.pool(['v1', 'l1'], 1, () => true, () => true)).toEqual(['v1']);
   });
 });
+
+describe('rankWords — junk rows, pauses in each pass, and holders past the candidates', () => {
+  it('missing masks, missing docs and a textless Answers topic rank without falling over', async () => {
+    const docs = {
+      v1: { id: 'v1', kind: 'verse', title: '', text: 'The Lord is my shepherd' },
+      a1: { id: 'a1', kind: 'answers', title: '' },
+    };
+    const ctx = makeCtx({
+      docs,
+      tokens: { v1: [...RUN], a1: [...NO_OVERLAP] },
+      scoreMap: { v1: 10, a1: 10, g1: 5, g2: 5 },
+      termMask: { v1: 31, g2: 31 },
+      kjvScore: { v1: 1000 },
+      kjvMask: {},
+      answersHits: { a1: [{ start: 0, end: 3 }] },
+      excerptCover: () => 2,
+      literalHit: { v1: true, a1: true, g1: true, g2: true },
+    });
+    expect(await rankWords(ctx)).toBeNull();
+    expect(ctx.maskOwn('nope')).toBe(0);
+    expect(ctx.runAt.v1).toBe(0);
+    expect(ctx.scoreMap.g1).toBe(5);
+  });
+
+  it('a page turn in the phrase pass stops the ranking there', async () => {
+    let calls = 0;
+    const ctx = makeCtx({
+      docs: { v1: { id: 'v1', kind: 'verse', title: '', text: '' } },
+      tokens: { v1: [...RUN] },
+      scoreMap: { v1: 10 },
+      termMask: { v1: 31 },
+      literalHit: { v1: true },
+      spent: () => ++calls > 1,
+      pause: async () => ({ stopped: 'phrase' }),
+    });
+    expect(await rankWords(ctx)).toEqual({ stopped: 'phrase' });
+  });
+
+  it('a page turn in the small-run pass stops the ranking there', async () => {
+    let calls = 0;
+    const ctx = makeCtx({
+      docs: { v1: { id: 'v1', kind: 'verse', title: '', text: '' } },
+      tokens: { v1: ['and', 'it', 'was', 'so'] },
+      scoreMap: { v1: 10 },
+      termMask: { v1: 1 },
+      literalHit: { v1: true },
+      wanted: 'and it was so',
+      units: unitsFor(['and it was so']),
+      spent: () => ++calls > 1,
+      pause: async () => ({ stopped: 'small' }),
+    });
+    expect(await rankWords(ctx)).toEqual({ stopped: 'small' });
+  });
+
+  it('a page turn in the title pass stops the ranking there', async () => {
+    let calls = 0;
+    const ctx = makeCtx({
+      docs: { l1: { id: 'l1', kind: 'letter', title: 'Shepherd', text: '' } },
+      tokens: { l1: [...NO_OVERLAP] },
+      scoreMap: { l1: 10 },
+      termMask: { l1: 1 },
+      literalHit: { l1: true },
+      wanted: 'shepherd',
+      units: unitsFor(['shepherd']),
+      spent: () => ++calls > 1,
+      pause: async () => ({ stopped: 'title' }),
+    });
+    expect(await rankWords(ctx)).toEqual({ stopped: 'title' });
+  });
+
+  it('a verse holding a typed number neither as words nor digits is graded on the digits too', async () => {
+    const ctx = makeCtx({
+      docs: { v1: { id: 'v1', kind: 'verse', title: '', text: '' } },
+      tokens: { v1: ['the', '144000', 'walk', 'witnesses'] },
+      scoreMap: { v1: 10 },
+      termMask: { v1: 63 },
+      literalHit: { v1: true },
+      wanted: 'the one hundred forty four thousand witnesses',
+      units: unitsFor(['the', 'one', 'hundred', '44', 'thousand', 'witnesses']),
+    });
+    expect(await rankWords(ctx)).toBeNull();
+    expect(ctx.typedNum).toEqual(['the', '144000', 'witnesses']);
+    expect(ctx.nearOf.v1).toBeGreaterThanOrEqual(0);
+    expect(ctx.runAt.v1).toBeUndefined();
+  });
+
+  it('His name printed past the candidates: a verse far down holding the printed run is boosted, pausing on the way', async () => {
+    const docs = { c1: { id: 'c1', kind: 'verse', title: '', text: '' } };
+    const tokens = { c1: ['lord', 'is', 'my', 'shepherd'] };
+    const scoreMap = { c1: 100 };
+    const termMask = { c1: 15 };
+    const literalHit = { c1: true };
+    for (let i = 0; i < 260; i++) {
+      const id = 'f' + i;
+      docs[id] = { id, kind: 'verse', title: '', text: '' };
+      tokens[id] = [...NO_OVERLAP];
+      scoreMap[id] = 1;
+      termMask[id] = 0;
+      literalHit[id] = true;
+    }
+    docs.v9 = { id: 'v9', kind: 'verse', title: '', text: '' };
+    tokens.v9 = ['lord', 'is', 'my', 'shepherd'];
+    scoreMap.v9 = 1;
+    termMask.v9 = 0;
+    literalHit.v9 = true;
+    let calls = 0;
+    const total = Object.keys(scoreMap).length;
+    const ctx = makeCtx({
+      docs, tokens, scoreMap, termMask, literalHit,
+      wanted: 'yahuwah is my shepherd',
+      units: unitsFor(['yahuwah', 'is', 'my', 'shepherd']),
+      namesAsVersePrints: (t) => (t === 'yahuwah' ? 'lord' : t),
+      phraseCandidates: 1,
+      spent: () => ++calls === total + 2,
+      pause: async () => null,
+    });
+    expect(await rankWords(ctx)).toBeNull();
+    expect(ctx.runAt.c1).toBe(0);
+    expect(ctx.runAt.v9).toBe(0);
+  });
+
+  it('slip holders with no mask or no doc are passed over, the real one graded', async () => {
+    const docs = {
+      v1: { id: 'v1', kind: 'verse', title: '', text: '' },
+      o1: { id: 'o1', kind: 'verse', title: '', text: '' },
+    };
+    const holdersByRun = new Map([
+      ['lord is my shepherd', new Map([['g1', 0], ['g2', 0], ['o1', 0]])],
+    ]);
+    const ctx = makeCtx({
+      docs,
+      tokens: { v1: [...RUN], o1: ['lord', 'is', 'my', 'shepherd', 'walks'] },
+      scoreMap: { v1: 30, o1: 10, g1: 5, g2: 5 },
+      termMask: { v1: 31, o1: 31, g2: 31 },
+      literalHit: { v1: true, o1: true, g1: true, g2: true },
+      holdersByRun,
+      phraseCandidates: 1,
+    });
+    expect(await rankWords(ctx)).toBeNull();
+    expect(ctx.nearOf.o1).toBeGreaterThanOrEqual(NEAR_PHRASE_MIN);
+  });
+
+  it('a small-run candidate with no doc holds nothing', async () => {
+    const ctx = makeCtx({
+      docs: { v1: { id: 'v1', kind: 'verse', title: '', text: '' } },
+      tokens: { v1: ['and', 'it', 'was', 'so'] },
+      scoreMap: { v1: 10, ghost: 9 },
+      termMask: { v1: 1, ghost: 1 },
+      literalHit: { v1: true, ghost: true },
+      wanted: 'and it was so',
+      units: unitsFor(['and it was so']),
+    });
+    expect(await rankWords(ctx)).toBeNull();
+    expect(ctx.runAt.v1).toBe(0);
+    expect(ctx.runAt.ghost).toBeUndefined();
+  });
+
+  it('a quoted-phrase candidate with no doc holds nothing', async () => {
+    const ctx = makeCtx({
+      docs: { v1: { id: 'v1', kind: 'verse', title: '', text: '' } },
+      tokens: { v1: ['and', 'it', 'was', 'so'] },
+      scoreMap: { v1: 10, ghost: 9 },
+      termMask: { v1: 15, ghost: 15 },
+      literalHit: { v1: true, ghost: true },
+      wanted: 'and it was so',
+      units: unitsFor(['and', 'it', 'was', 'so']),
+      p: { phrase: 'and it was so' },
+      twinNow: () => true,
+    });
+    expect(await rankWords(ctx)).toBeNull();
+    expect(ctx.scoreMap.v1).toBe(140);
+    expect(ctx.scoreMap.ghost).toBe(63);
+  });
+});

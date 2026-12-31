@@ -107,3 +107,189 @@ describe('memo-draft: the timer backs off as the take grows (lw-data-13b)', () =
     expect(puts.length).toBe(1);
   });
 });
+
+describe('memo-draft: the edges around a write', () => {
+  beforeEach(() => { vi.useFakeTimers(); });
+  afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
+
+  const settle = async () => { await vi.advanceTimersByTimeAsync(0); };
+  function make(opts = {}) {
+    const recs = [];
+    const store = opts.store || {
+      put: vi.fn((rec) => { recs.push(rec); return Promise.resolve(opts.putId === undefined ? 'm1' : opts.putId); }),
+      delete: vi.fn(() => Promise.resolve()),
+    };
+    let snap = opts.snap === undefined
+      ? { blob: { size: 100, type: 'audio/webm' }, durMs: 2000, mime: 'audio/webm' }
+      : opts.snap;
+    const d = createMemoDraft({
+      store,
+      owner: opts.owner === undefined ? 'j1' : opts.owner,
+      everyMs: 1000,
+      snapshot: () => (typeof snap === 'function' ? snap() : snap),
+    });
+    return { d, store, recs, setSnap: (s) => { snap = s; } };
+  }
+  const snapOf = (size, extra = {}) => ({ blob: { size, type: 'audio/webm' }, durMs: 2000, mime: 'audio/webm', ...extra });
+
+  it('a snapshot that throws, is empty, or has no audio yet writes nothing', async () => {
+    const { d, store, setSnap } = make({ snap: () => { throw new Error('recorder gone'); } });
+    d.start();
+    await d.flush();
+    setSnap(null);
+    await d.flush();
+    setSnap(snapOf(0));
+    await d.flush();
+    expect(store.put).not.toHaveBeenCalled();
+    expect(d.id()).toBeNull();
+    expect(d.idNow()).toBeNull();
+    await d.stop();
+  });
+
+  it('flushing the same size twice writes once; a visible page does not flush', async () => {
+    const { d, store } = make();
+    d.start();
+    await d.flush();
+    await d.flush();
+    Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true });
+    document.dispatchEvent(new Event('visibilitychange'));
+    await settle();
+    expect(store.put).toHaveBeenCalledTimes(1);
+    await d.stop();
+  });
+
+  it('mime, duration and owner fall back when the snapshot leaves them blank', async () => {
+    const { d, recs, setSnap } = make({ owner: null, snap: { blob: { size: 10, type: '' }, durMs: 0, mime: '' } });
+    d.start();
+    await d.flush();
+    expect(recs[0].mime).toBe('audio/webm');
+    expect(recs[0].duration).toBe(1);
+    expect(recs[0].draftFor).toBe('');
+    setSnap({ blob: { size: 20, type: '' }, durMs: 3500, mime: 'audio/mp4' });
+    await d.flush();
+    expect(recs[1].mime).toBe('audio/mp4');
+    expect(recs[1].duration).toBe(4);
+    expect(recs[1].id).toBe('m1');
+    await d.stop();
+  });
+
+  it('a put that resolves with no id leaves the draft id-less until a later write names it', async () => {
+    let nextId;
+    const store = { put: vi.fn(() => Promise.resolve(nextId)), delete: vi.fn(() => Promise.resolve()) };
+    const { d, setSnap } = make({ store });
+    d.start();
+    await d.flush();
+    expect(d.id()).toBeNull();
+    nextId = 'm2';
+    setSnap(snapOf(200));
+    await d.flush();
+    expect(d.id()).toBe('m2');
+    expect(await d.stop()).toBe('m2');
+  });
+
+  it('idNow is undefined while a write is in flight, then the id', async () => {
+    let land;
+    const store = { put: vi.fn(() => new Promise((r) => { land = r; })), delete: vi.fn(() => Promise.resolve()) };
+    const { d } = make({ store });
+    d.start();
+    const done = d.flush();
+    await settle();
+    expect(d.idNow()).toBeUndefined();
+    land('m9');
+    await done;
+    expect(d.idNow()).toBe('m9');
+    await d.stop();
+  });
+
+  it('a failed write is quiet and the same size is tried again on the next flush', async () => {
+    const store = {
+      put: vi.fn()
+        .mockRejectedValueOnce(new Error('storage full'))
+        .mockResolvedValue('m1'),
+      delete: vi.fn(() => Promise.resolve()),
+    };
+    const { d } = make({ store });
+    d.start();
+    await d.flush();
+    expect(d.id()).toBeNull();
+    await d.flush();
+    expect(store.put).toHaveBeenCalledTimes(2);
+    expect(d.id()).toBe('m1');
+    await d.stop();
+  });
+
+  it('a failed older write does not make the newer size write again', async () => {
+    let failFirst;
+    const store = {
+      put: vi.fn()
+        .mockImplementationOnce(() => new Promise((_r, rej) => { failFirst = rej; }))
+        .mockResolvedValue('m1'),
+      delete: vi.fn(() => Promise.resolve()),
+    };
+    const { d, setSnap } = make({ store });
+    d.start();
+    const first = d.flush();
+    await settle();
+    setSnap(snapOf(200));
+    const second = d.flush();
+    failFirst(new Error('storage full'));
+    await first;
+    await second;
+    await d.flush();
+    expect(store.put).toHaveBeenCalledTimes(2);
+    await d.stop();
+  });
+
+  it('discard deletes what was written; discard of nothing deletes nothing', async () => {
+    const a = make();
+    a.d.start();
+    await a.d.flush();
+    await a.d.discard();
+    expect(a.store.delete).toHaveBeenCalledWith('m1');
+
+    const b = make();
+    b.d.start();
+    await b.d.discard();
+    expect(b.store.delete).not.toHaveBeenCalled();
+  });
+
+  it('discard before the queued write runs means the take is never written', async () => {
+    const { d, store } = make();
+    d.start();
+    d.flush();
+    await d.discard();
+    expect(store.put).not.toHaveBeenCalled();
+    expect(store.delete).not.toHaveBeenCalled();
+  });
+
+  it('discard still resolves when the store cannot delete', async () => {
+    const store = { put: vi.fn(() => Promise.resolve('m1')) };
+    const { d } = make({ store });
+    d.start();
+    await d.flush();
+    await expect(d.discard()).resolves.toBeUndefined();
+  });
+
+  it('starting twice, or after discard, starts nothing new', async () => {
+    const { d, store } = make();
+    d.start();
+    d.start();
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(store.put).toHaveBeenCalledTimes(1);
+    await d.discard();
+    d.start();
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(store.put).toHaveBeenCalledTimes(1);
+  });
+
+  it('a timer that fires after stop writes nothing', async () => {
+    const { d, store } = make();
+    d.start();
+    vi.stubGlobal('clearTimeout', () => {});
+    await d.stop();
+    vi.unstubAllGlobals();
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(store.put).not.toHaveBeenCalled();
+  });
+
+});

@@ -2,7 +2,7 @@
 /* read-item-facts — the facts Settings > Reading progress shows for one item (11-29). */
 import { describe, it, expect, afterEach } from 'vitest';
 import {
-  readItemKey, timesRead, partRead, historyMatches, visitsByItem, itemFacts, itemStatus, timesWord, factDate,
+  readItemKey, timesRead, partRead, historyMatches, visitsByItem, itemFacts, itemStatus, timesWord, factDate, factTime,
 } from './read-item-facts.js';
 
 afterEach(() => { delete globalThis.COL_BY_READ_KEY; });
@@ -74,5 +74,65 @@ describe('words', () => {
     const now = new Date(2026, 10, 29).getTime();
     expect(factDate(new Date(2026, 10, 26).getTime(), now)).toBe('Nov 26');
     expect(factDate(new Date(2025, 0, 2).getTime(), now)).toBe('Jan 2, 2025');
+  });
+});
+
+describe('the edges: junk records say the least they can', () => {
+  it('timesRead floors a count and reads a junk or negative mark as one read', () => {
+    const r = { a: 2.9, b: 'many', c: -3, d: 0.5, e: '4' };
+    expect(timesRead(r, 'a')).toBe(2);
+    expect(timesRead(r, 'b')).toBe(1);
+    expect(timesRead(r, 'c')).toBe(1);
+    expect(timesRead(r, 'd')).toBe(1);
+    expect(timesRead(r, 'e')).toBe(4);
+    expect(timesRead(undefined, 'a')).toBe(0);
+  });
+
+  it('partRead with no usable time stamps the frontier at 0', () => {
+    expect(partRead({ b: 4, c: [0] })).toMatchObject({ pct: 25, at: 0 });
+    expect(partRead({ b: 4, c: [0], t: 'soon' })).toMatchObject({ at: 0 });
+  });
+
+  it('historyMatches refuses junk rows, unknown types, and studies under a plain book', () => {
+    expect(historyMatches(null, 'mark', 1)).toBe(false);
+    expect(historyMatches('mark 1', 'mark', 1)).toBe(false);
+    expect(historyMatches({ type: 'song', songId: 's1' }, 'mark', 's1')).toBe(false);
+    expect(historyMatches({ type: 'study-chapter', studySlug: 'lamb', studyChapterId: 'c1' }, 'mark', 'c1')).toBe(false);
+    // the study id stands in when the row kept no slug
+    expect(historyMatches({ type: 'study-chapter', studyId: 'lamb', studyChapterId: 'c1' }, 'bible-study-lamb', 'c1')).toBe(true);
+    // no collection map on this page: a letter row matches nothing
+    expect(historyMatches({ type: 'letter', letterId: 'a', volumeScreen: 'volume-two-index' }, 'volume-two', 'a')).toBe(false);
+  });
+
+  it('visitsByItem groups letters and study parts, and skips rows it cannot place', () => {
+    globalThis.COL_BY_READ_KEY = new Map([['volume-two', { indexScreen: 'volume-two-index' }]]);
+    const h = [
+      { type: 'letter', letterId: 'a', volumeScreen: 'volume-two-index', ts: 100, visits: 2 },
+      { type: 'letter', letterId: 'b', volumeScreen: 'volume-two-index', ts: 'junk', visits: 'many' },
+      { type: 'study-chapter', studySlug: 'lamb', studyChapterId: 'c1', ts: 200 },
+      { type: 'song', songId: 's1', ts: 300 },
+      { type: 'chapter', chapterNum: 9, ts: 400 },
+    ];
+    const m = visitsByItem(h, 'volume-two', ['a', 'b']);
+    expect(m.get('a')).toEqual([{ ts: 100, visits: 2 }]);
+    expect(m.get('b')).toEqual([{ ts: 0, visits: 1 }]);
+    expect(m.size).toBe(2);
+    const s = visitsByItem(h, 'bible-study-lamb', ['c1']);
+    expect(s.get('c1')).toEqual([{ ts: 200, visits: 1 }]);
+    expect(visitsByItem(null, 'mark', [1]).size).toBe(0);
+    expect(visitsByItem([], 'mark', [1]).size).toBe(0);
+  });
+
+  it('itemFacts with no days (or junk days) has no visits and no dates', () => {
+    expect(itemFacts({ count: 0, frontier: null, days: [] }))
+      .toMatchObject({ visits: 0, lastAt: 0, firstAt: 0, part: null });
+    expect(itemFacts({ count: 1, frontier: null, days: undefined }))
+      .toMatchObject({ days: [], visits: 0, lastAt: 0, firstAt: 0 });
+  });
+
+  it('factDate without a now uses this year, and factTime says the hour', () => {
+    const thisYear = new Date().getFullYear();
+    expect(factDate(new Date(thisYear, 0, 2).getTime())).toBe('Jan 2');
+    expect(factTime(new Date(2026, 10, 26, 15, 14).getTime())).toBe('3:14 PM');
   });
 });

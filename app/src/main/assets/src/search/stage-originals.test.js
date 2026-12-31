@@ -359,3 +359,74 @@ describe('Matthew once', () => {
     expect(ctx.out).toHaveLength(2);
   });
 });
+
+describe('stage-originals — missing text, volume and terms', () => {
+  it('a named title with no body text keeps its place', () => {
+    const originalsFirst = vi.fn();
+    const ctx = makeCtx({
+      originalsFirst,
+      named: (d) => d.id === 'w1',
+      typedContent: ['history', 'has', 'an', 'end', 'christ'],
+    });
+    originalsStage(ctx);
+    const keeps = originalsFirst.mock.calls[0][4];
+    expect(keeps(doc({ id: 'w1', kind: 'wtlb', title: 'History Has an End', text: undefined }))).toBe(true);
+  });
+
+  it('an admitted title with no body text keeps its place', () => {
+    const d = doc({ id: 'w1', kind: 'wtlb', title: 'Let The Law Be Written in Your Heart', text: undefined });
+    const originalsFirst = vi.fn();
+    const ctx = makeCtx({
+      originalsFirst,
+      admittedDocs: new Set([d]), byOwnTitle: new Set([d]),
+      typedTokens: ['let', 'the', 'law', 'be', 'written'],
+      typedContent: ['let', 'law', 'be', 'written'],
+    });
+    originalsStage(ctx);
+    expect(originalsFirst.mock.calls[0][4](d)).toBe(true);
+  });
+
+  it('texts with no volume share one cap', () => {
+    const ctx = makeCtx({
+      perVolume: 2,
+      out: [
+        entry(doc({ id: 'a', volumeId: undefined })),
+        entry(doc({ id: 'b', volumeId: undefined })),
+        entry(doc({ id: 'c', volumeId: undefined })),
+      ],
+    });
+    originalsStage(ctx);
+    expect(ctx.out.map((e) => e.doc.id)).toEqual(['a', 'b']);
+    expect(ctx.capped).toEqual({ '': true });
+  });
+
+  it('a plain twin with no volume shows as the Bible\'s, capped or not', () => {
+    const study = () => doc({ id: 'v-study', kind: 'verse', bookId: 'matthew', chapterNum: 7, verseNum: 1, text: 'judge not, that ye be not judged', volumeId: 'bible' });
+    const stored = { 'v-plain': { kind: 'verse', bookId: 'matthew-plain', chapterNum: 7, verseNum: 1, text: 'judge not, that ye be not judged' } };
+    const verseIds = () => new Map([['matthew:7:1', 'v-plain']]);
+    const cappedCtx = makeCtx({ out: [entry(study())], capped: { bible: true }, verseIds, stored });
+    originalsStage(cappedCtx);
+    expect(cappedCtx.out[0].doc.bookId).toBe('matthew-plain');
+    const ctx = makeCtx({ out: [entry(study())], verseIds, stored });
+    ctx.out[0].terms = undefined;
+    originalsStage(ctx);
+    expect(ctx.out[0].doc.bookId).toBe('matthew-plain');
+    expect(ctx.out[0].terms).toEqual([]);
+  });
+
+  it('missing terms on either Matthew reading read as none', () => {
+    const study = () => doc({ id: 'v-study', kind: 'verse', bookId: 'matthew', chapterNum: 7, verseNum: 1, text: 'judge not lest ye be judged', volumeId: 'bible' });
+    const plain = () => doc({ id: 'v-plain', kind: 'verse', bookId: 'matthew-plain', chapterNum: 7, verseNum: 1, text: 'judge not, that ye be not judged', volumeId: 'bible' });
+    const noTerms = makeCtx({ out: [entry(study()), entry(plain())] });
+    noTerms.out[0].terms = undefined;
+    noTerms.out[1].terms = undefined;
+    originalsStage(noTerms);
+    expect(noTerms.out).toHaveLength(1);
+    expect(noTerms.out[0].doc.bookId).toBe('matthew-plain');
+    const plainNoTerms = makeCtx({ out: [entry(study(), 5, ['judge']), entry(plain())] });
+    plainNoTerms.out[1].terms = undefined;
+    originalsStage(plainNoTerms);
+    expect(plainNoTerms.out).toHaveLength(1);
+    expect(plainNoTerms.out[0].doc.bookId).toBe('matthew');
+  });
+});

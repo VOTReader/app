@@ -1,6 +1,6 @@
 /* A pasted playlist link (songs-sort slice 2): …/app/?songs=<key> opens Songs on that playlist once. */
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { sharedSongsKey, openSharedSongs, openSharedPlace } from './use-shared-songs-link.js';
+import { sharedSongsKey, openSharedSongs, openSharedPlace, useSharedSongsLink } from './use-shared-songs-link.js';
 import { songsFrameOfKey } from '../utils/songs-route.js';
 
 function fakeWin(search, open) {
@@ -104,5 +104,53 @@ describe('?garden= and ?plan=', () => {
     expect(say.mock.calls[0].slice(0, 2)).toEqual(['Couldn’t find what this link points to. Part of the link may be missing.', 'Open VOTReader']);
     say.mock.calls[0][2]();
     expect(close).toHaveBeenCalled();
+  });
+});
+
+describe('?songs= — junk addresses and giving up', () => {
+  it('empty and non-string keys name nothing; a throwing parser names nothing', () => {
+    expect(sharedSongsKey('?songs=')).toBe('');
+    expect(sharedSongsKey(7)).toBe('');
+    expect(sharedSongsKey(null)).toBe('');
+    vi.stubGlobal('URLSearchParams', class { constructor() { throw new Error('no parser'); } });
+    try { expect(sharedSongsKey('?songs=words')).toBe(''); } finally { vi.unstubAllGlobals(); }
+  });
+
+  it('no location opens nothing', () => {
+    expect(openSharedSongs({ location: null })).toBe('');
+    expect(openSharedSongs({})).toBe('');
+  });
+
+  it('an address that cannot be rewritten still opens the playlist', () => {
+    const open = vi.fn();
+    const bad = fakeWin('?songs=words', open);
+    bad.location.href = 'not a url';
+    expect(openSharedSongs(bad)).toBe('words');
+    expect(open).toHaveBeenCalledTimes(1);
+    const open2 = vi.fn();
+    const throwing = fakeWin('?songs=words', open2);
+    throwing.history.replaceState = vi.fn(() => { throw new Error('denied'); });
+    expect(openSharedSongs(throwing)).toBe('words');
+    expect(open2).toHaveBeenCalledTimes(1);
+  });
+
+  it('gives up quietly when the opener never arrives', () => {
+    /** @type {any[]} */
+    const queued = [];
+    const win = fakeWin('?songs=words', undefined);
+    win.setTimeout = (/** @type {any} */ fn) => { queued.push(fn); return queued.length; };
+    expect(openSharedSongs(win)).toBe('words');
+    while (queued.length) queued.shift()();
+    expect(win.__openSongs).toBeUndefined();
+  });
+
+  it('the boot hook runs the opener once on mount', () => {
+    const g = /** @type {any} */ (globalThis);
+    const seen = [];
+    g.React = { useEffect: (/** @type {any} */ fn, /** @type {any} */ deps) => { seen.push(deps); fn(); } };
+    try {
+      useSharedSongsLink();
+      expect(seen).toEqual([[]]);
+    } finally { delete g.React; }
   });
 });

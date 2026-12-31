@@ -55,3 +55,31 @@ describe('lemmaSurfaces', () => {
     for (const w of s) expect(lemma(w)).toBe(lemma('wide'));
   });
 });
+
+
+/* tests-13 item 13: the three sides the suite never took — a later lexicon
+   offering a LOWER credit for a pair already held, a blank line inside the
+   packed form, and a lemma ending in -y (its -ie base). */
+describe('lexicon — lower credit, blank line, -y lemma (tests-13 item 13)', () => {
+  it('a pair two lexicons hold at different credits keeps the higher, whichever order they are read', () => {
+    expect(parseLexicon('a b7', 'a b5').get('a')?.get('b')).toBe(0.7);
+    expect(parseLexicon('a b7', 'a b5').get('b')?.get('a')).toBe(0.7);
+    expect(parseLexicon('a b5', 'a b5').get('a')?.get('b')).toBe(0.5);
+  });
+
+  it('blank lines and a leading space in the packed form are skipped, not read as heads', () => {
+    const lex = parseLexicon('a b5\n\n c d6\ne f7');
+    expect(lex.get('a')?.get('b')).toBe(0.5);
+    expect(lex.get('e')?.get('f')).toBe(0.7);
+    expect(lex.get('c')).toBeUndefined();
+    expect(lex.has('')).toBe(false);
+  });
+
+  it('a lemma ending in -y also stands for its -ie forms', () => {
+    const lemmaOf = (/** @type {string} */ w) => (w.startsWith('try') || w.startsWith('tri')) ? 'try' : w;
+    const s = lemmaSurfaces('try', lemmaOf);
+    expect(s).toContain('tries');
+    expect(s).toContain('trying');
+    for (const w of s) expect(lemmaOf(w)).toBe('try');
+  });
+});

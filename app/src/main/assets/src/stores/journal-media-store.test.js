@@ -1494,3 +1494,69 @@ describe('JournalMediaStore — a take kept while it records (lw-data-13)', () =
     expect(await JournalMediaStore.allIds()).toEqual([]);
   });
 });
+
+
+/* tests-13 item 12: the branches the covering suites never took — sourceNames
+   (the native-memo dedupe read) had no direct test at all, pruneOrphans'
+   mayDelete hold-back and a null moreReferenced answer were unpinned, and a
+   double-held URL released once (still held) was never exercised. */
+describe('JournalMediaStore — sourceNames, mayDelete, double hold (tests-13 item 12)', () => {
+  it('sourceNames is empty on an empty store', async () => {
+    expect(await JournalMediaStore.sourceNames()).toEqual([]);
+  });
+
+  it('sourceNames returns only real served names, skipping absent, empty and non-string ones', async () => {
+    await JournalMediaStore.put({ id: 'sn1', type: 'audio', blob: makeBlob(4, 'audio/webm'), sourceName: 'memo-a.webm' });
+    await JournalMediaStore.put({ id: 'sn2', type: 'audio', blob: makeBlob(4, 'audio/webm'), sourceName: 'memo-b.webm' });
+    await JournalMediaStore.put({ id: 'sn3', type: 'audio', blob: makeBlob(4, 'audio/webm') });
+    await JournalMediaStore.put({ id: 'sn4', type: 'audio', blob: makeBlob(4, 'audio/webm'), sourceName: '' });
+    await JournalMediaStore.put({ id: 'sn5', type: 'audio', blob: makeBlob(4, 'audio/webm'), sourceName: 42 });
+    expect((await JournalMediaStore.sourceNames()).sort()).toEqual(['memo-a.webm', 'memo-b.webm']);
+  });
+
+  it('pruneOrphans deletes only what mayDelete lets go, and nothing when it answers null', async () => {
+    for (const id of ['pd1', 'pd2', 'pd3']) {
+      await JournalMediaStore.put({ id, type: 'audio', blob: makeBlob(4, 'audio/webm') });
+    }
+    const seen = [];
+    const removed = await JournalMediaStore.pruneOrphans([], undefined, undefined, (ids) => {
+      seen.push(...ids);
+      return ids.filter((id) => id !== 'pd2');   // pd2 is held back (mark-then-sweep)
+    });
+    expect(seen.sort()).toEqual(['pd1', 'pd2', 'pd3']);
+    expect(removed).toBe(2);
+    expect(await JournalMediaStore.allIds()).toEqual(['pd2']);
+
+    expect(await JournalMediaStore.pruneOrphans([], undefined, undefined, () => null)).toBe(0);
+    expect(await JournalMediaStore.allIds()).toEqual(['pd2']);   // a null answer deletes nothing
+  });
+
+  it('pruneOrphans survives a moreReferenced that answers null: nothing extra is kept', async () => {
+    await JournalMediaStore.put({ id: 'pm1', type: 'audio', blob: makeBlob(4, 'audio/webm') });
+    expect(await JournalMediaStore.pruneOrphans([], undefined, async () => null)).toBe(1);
+    expect(await JournalMediaStore.allIds()).toEqual([]);
+  });
+
+  it('a URL held twice stays held after one release, and acquireUrl with no id holds nothing', async () => {
+    expect(await JournalMediaStore.acquireUrl(null)).toBeNull();
+    const oc = URL.createObjectURL, orv = URL.revokeObjectURL;
+    let minted = 0;
+    URL.createObjectURL = () => 'blob:dh-' + (minted++);
+    URL.revokeObjectURL = () => {};
+    try {
+      await JournalMediaStore.put({ id: 'dh1', type: 'audio', blob: makeBlob(4, 'audio/webm') });
+      JournalMediaStore.releaseObjectUrls();        // clear put's pre-warm + any leftovers
+      const u1 = await JournalMediaStore.acquireUrl('dh1');
+      const u2 = await JournalMediaStore.acquireUrl('dh1');
+      expect(u1).toBeTruthy();
+      expect(u2).toBe(u1);
+      JournalMediaStore.releaseUrl('dh1');          // one hold left: still held
+      expect(JournalMediaStore.releaseObjectUrls()).toBe(0);   // trim must not revoke a held URL
+      JournalMediaStore.releaseUrl('dh1');          // last hold gone
+      expect(JournalMediaStore.releaseObjectUrls()).toBe(1);
+    } finally {
+      URL.createObjectURL = oc;
+      URL.revokeObjectURL = orv;
+    }
+  });
+});
