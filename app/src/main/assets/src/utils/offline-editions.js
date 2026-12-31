@@ -20,7 +20,7 @@
    phase: unknown | unsupported | partial | complete | downloading | stopped
    ═══════════════════════════════════════════════════════════════════════ */
 
-import { baseOf, isTranslationLoaded, shownTranslations, translationLabel, translationOptions } from '../data/translations.js';
+import { baseOf, besideOf, isTranslationLoaded, shownTranslations, translationLabel, translationOptions } from '../data/translations.js';
 import { BIBLE_BOOKS } from '../data/canon-books.js';
 import { bibleAudioEdition } from './audio-track.js';
 import { useStoreVersion } from '../hooks/use-store-version.js';
@@ -28,10 +28,11 @@ import { useStoreVersion } from '../hooks/use-store-version.js';
 /** @param {string} code */
 export function editionUrl(code) { return './src/data/bible-' + code + '.js'; }
 
-/** The translation it is written over, where that one has a file of its own (the KJV, under the KJV-R). @param {string} code */
-const _under = (code) => { const base = baseOf(code); return base && base !== 'nkjv' ? [base] : []; };
+/** What has to be here with it, each a file of its own: the translation it is written over (the KJV, under the KJV-R), the Bible the
+ *  Septuagint's New Testament is read in. @param {string} code @returns {string[]} */
+const _under = (code) => { const by = besideOf(code); return by && by !== 'nkjv' ? [..._under(by), by] : []; };
 
-/** All an edition opens offline with: its text, the one it is written over, and for the Hebrew and Greek what each word means (original-words.js). @param {string} code */
+/** All an edition opens offline with: its text, what it needs beside it, and for the Hebrew and Greek what each word means (original-words.js). @param {string} code */
 export function editionFiles(code) {
   const words = code === 'orig' ? ['strongs-hebrew', 'strongs-greek', ...BIBLE_BOOKS.map((b) => 'words-' + b[0])] : [];
   return [..._under(code), code].map(editionUrl).concat(words.map((name) => './src/data/' + name + '.js'));
