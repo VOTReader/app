@@ -105,6 +105,7 @@ describe('useJournalMediaSweep — pre-existing orphan sweep (regression guard)'
     return {
       abortImportReplace: vi.fn().mockResolvedValue(undefined),
       pruneOrphans: vi.fn().mockResolvedValue(0),
+      unclaimed: async () => [],
       ...overrides,
     };
   }
@@ -144,6 +145,16 @@ describe('useJournalMediaSweep — pre-existing orphan sweep (regression guard)'
     await start(['deleted', 'lost', 'lost too', 'later']);
     expect(order).toEqual(['lost,lost too', 'told']);
     window.removeEventListener('vot-native-memos-recovered', heard);
+  });
+
+  it('a recording on offer whose entry came back (a backup file) is linked again: it is not offered once that entry is deleted', async () => {
+    /** @type {any} */ (globalThis).JournalMediaStore = fakeMediaStore({ unclaimed: async () => [{ id: 'back' }, { id: 'still lost' }] });
+    const linkMediaWhenSaved = vi.fn().mockResolvedValue(['back']);
+    /** @type {any} */ (globalThis).JournalStore = { isReady: () => true, getState: () => 'loaded', collectAllMediaIds: () => ['back'], linkMediaWhenSaved };
+    const { unmount } = renderHook(() => useJournalMediaSweep());
+    await vi.advanceTimersByTimeAsync(4100);
+    unmount();
+    expect(linkMediaWhenSaved.mock.calls).toEqual([[['back', 'still lost']]]);   // those the disk names (journal-store.test.js)
   });
 
   it('a part deleted before the app was killed in the background takes its marks at the next start, once', async () => {
