@@ -68,8 +68,8 @@ var MARKABLE = { p: 1, h2: 1, quote: 1 };
 
 /** The marks an entry's text can carry: **bold**, _italic_, {{ref:John 3:16}} and [[letter:...]]. A web address (the link
  *  a copied passage ends in has several _), an e-mail address, an @name and a line to fill in (____) are taken whole,
- *  first: the _ in them are the reader's own. */
-export var JRN_MARKS = /(?:https?:\/\/|(?:\b[A-Za-z\d][\w.+-]*)?@(?=[A-Za-z\d]))\S+|__+|\*\*([\s\S]+?)\*\*|_([^_\n]+?)_|\{\{ref:([^}]+)\}\}|\[\[(letter|bookmark|journal):([^\]]+)\]\]/g;
+ *  first: the _ in them are the reader's own. Italic words with a web address in them end behind it, not at its first _. */
+export var JRN_MARKS = /(?:https?:\/\/|(?:\b[A-Za-z\d][\w.+-]*)?@(?=[A-Za-z\d]))\S+|__+|\*\*([\s\S]+?)\*\*|_((?:https?:\/\/\S*[^\W_](?!\S*[^\W_])|(?!https?:\/\/)[^_\n])+?)_|\{\{ref:([^}]+)\}\}|\[\[(letter|bookmark|journal):([^\]]+)\]\]/g;
 
 /**
  * The key every mark on a journal block carries.

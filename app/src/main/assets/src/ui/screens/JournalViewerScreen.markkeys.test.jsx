@@ -82,6 +82,17 @@ describe('journal marks are keyed by block id, not position', () => {
     expect(blockPlainText(block)).toBe(container.textContent);
   });
 
+  it('italic words with an address in them keep its _, wherever in them it stands', () => {
+    const at = 'https://a.example/one_two_three';
+    for (const [text, em] of [['_' + at + '_', at], ['Go: _see (' + at + ') or **' + at + '**_, _now_.', 'see (' + at + ') or ' + at], ['_first ' + at + ' then_', 'first ' + at + ' then']]) {
+      const { container, unmount } = render(<JournalBlockView block={{ id: 'b_i', type: 'p', text }} callbacks={{}} entryId="j_1" blockIndex={0} />);
+      expect(container.querySelector('em')?.textContent).toBe(em);
+      expect(blockPlainText({ text })).toBe(container.textContent);
+      unmount();
+    }
+    expect(blockPlainText({ text: '_ ' + at + ' ' + at })).toBe('_ ' + at + ' ' + at);   // a sign that opens nothing takes none of them
+  });
+
   it('marks inside marks are drawn too, and no sign of them is left in the words', () => {
     const block = { id: 'b_n', type: 'p', text: '**Grace _alone_** and _**peace**_, **{{ref:John 3:16}}** and _{{ref:John 3:17}}_.' };
     const { container } = render(<JournalBlockView block={block} callbacks={{}} entryId="j_1" blockIndex={0} />);
