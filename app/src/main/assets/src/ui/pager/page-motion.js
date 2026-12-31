@@ -58,7 +58,8 @@ export function fingerSpeed(seen, liftAt) {
 
 /**
  * Where a released page goes: 1 the next page, -1 the previous, 0 the one it was on (or was heading for when it was caught).
- * A flick turns the page from a tenth of the width; a finger moving back never does; else the page that fills most of the screen wins.
+ * A flick turns the page from a tenth of the width; a finger moving back never does; one that went over half the width turns it, also
+ * where it caught a page still sliding in; else the page that fills most of the screen wins.
  * @param {{ drag: number, off: number, v: number, width: number }} o
  *   drag: how far the finger went; off: how far the strip stands from that page's rest (negative: toward the next); v: the finger's speed
  */
@@ -67,7 +68,8 @@ export function releaseTo({ drag, off, v, width }) {
   const with_ = v * drag > 0;
   if (with_ && Math.abs(v) > FLICK && Math.abs(drag) > width * 0.1) return v < 0 ? 1 : -1;
   if (!with_ && Math.abs(v) > BACK) return 0;
-  return off < -width / 2 ? 1 : off > width / 2 ? -1 : 0;
+  const way = Math.abs(drag) > width / 2 ? drag : off;
+  return way < -width / 2 ? 1 : way > width / 2 ? -1 : 0;
 }
 
 /** How far a page with nothing beyond it gives under the finger: a little, and never away. @param {number} d @param {number} width */
