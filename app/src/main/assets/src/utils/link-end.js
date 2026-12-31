@@ -5,7 +5,7 @@ import { psalmName } from './chapter-name.js';
 import { bookCategory } from './book-category.js';
 import { normalizeExcerptDisplay } from './excerpt-display.js';
 import { resolveVerseText } from '../data/scripture-resolution.js';
-import { bibleFor, gapsIn, inReadersBible, readersBible, translationLabel } from '../data/translations.js';
+import { gapsIn, inReadersBible, readersBible, translationLabel, wordsOf } from '../data/translations.js';
 
 /** @param {any} ep @returns {string} */
 export const endName = (ep) => psalmName(ep && ep.label) || '(no longer here)';
@@ -15,13 +15,14 @@ const bare = (/** @type {any} */ s) => String(s || '').replace(/\s+/g, '');
 /** A whole verse, or several, and no words chosen in one (endWords). @param {any} ep @param {any} [nkjv] */
 const isWhole = (ep, nkjv = resolveVerseText(ep)) => ep.type === 'bible' && (ep.start == null ? String(ep.key).split(':').length < 5 : bare(ep.text) === bare(nkjv));
 
-/** Where it is, beside its name (and the Bible its words are read from, where the reader's own has no New Testament); nothing for a
- * journal entry, whose name says it. @param {any} ep @returns {string} */
+/** Where it is, beside its name (and whose words they are, where the reader's own Bible has none for it: no New Testament, or a verse
+ * it leaves out); nothing for a journal entry, whose name says it. @param {any} ep @returns {string} */
 export function endPlace(ep) {
   if (!ep) return '';
   if (ep.type === 'bible') {
-    const own = readersBible(), read = bibleFor(own, ep.bookId);
-    return bookCategory(ep.bookId) + (read !== own && ep.verse && isWhole(ep) ? ' · ' + translationLabel(read) : '');
+    const own = readersBible(), name = translationLabel(own);
+    const whose = own !== 'orig' && ep.verse && isWhole(ep) ? wordsOf(name, ep.bookId, ep.chapter, +ep.verse, ep.verseEnd || +ep.verse, own) : name;
+    return bookCategory(ep.bookId) + (whose !== name ? ' · ' + whose : '');
   }
   if (ep.type === 'study') return 'Matthew Study Bible';
   if (ep.type === 'study-letter') return ep.collection || 'Bible Study';

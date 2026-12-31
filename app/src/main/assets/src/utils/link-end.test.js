@@ -53,6 +53,27 @@ describe('the words of an end', () => {
   });
 });
 
+describe('a verse the reader\u2019s Bible leaves out (Mark 9:44 in the BSB)', () => {
+  const at = (verse, over) => end({ key: 'bible:mark:9:' + verse, bookId: 'mark', chapter: 9, verse, ...over });
+  beforeEach(() => {
+    window.__ALL_BOOKS.mark = { id: 'mark', title: 'Mark', chapters: [{ num: 9, sections: [{ verses: [43, 44, 45].map((n) => ({ n, text: 'nkjv ' + n })) }] }] };
+    window.TRANSLATION_OPTIONS = [{ id: 'nkjv', label: 'NKJV' }, { id: 'bsb', label: 'BSB' }, { id: 'lxx', label: 'LXX', ot: true, desc: 'Septuagint \u2014 in English' }];
+    window.BIBLE_BSB = { mark: { 9: [{ n: 43, text: 'bsb 43' }, { n: 45, text: 'bsb 45' }] } };
+  });
+  afterEach(() => { delete window.BIBLE_BSB; delete window.TRANSLATION_OPTIONS; });
+  it('stands in the NKJV\u2019s words, and its place says so', () => {
+    reads('bsb');
+    expect([endWords(at(44)), endPlace(at(44))]).toEqual(['nkjv 44', 'New Testament \u00b7 NKJV']);
+    expect([endWords(at(43, { verseEnd: 45 })), endPlace(at(43, { verseEnd: 45 }))]).toEqual(['bsb 43 nkjv 44 bsb 45', 'New Testament \u00b7 BSB; 44 NKJV']);
+    expect([endPlace(at(43)), endPlace(at(44, { start: 2, end: 6, text: 'nkjv' }))]).toEqual(['New Testament', 'New Testament']);
+    for (const own of ['nkjv', 'orig']) { reads(own); expect(endPlace(at(44))).toBe('New Testament'); }
+  });
+  it('so too where the BSB is the Bible beside the Septuagint', () => {
+    globalThis.StateStore = { get: () => ({ settings: { translation: 'lxx', bibleBefore: 'bsb' } }) };
+    expect([endPlace(at(43)), endPlace(at(44))]).toEqual(['New Testament \u00b7 BSB', 'New Testament \u00b7 NKJV']);
+  });
+});
+
 describe('beside the Septuagint (Corbin, 2026-12-27)', () => {
   const at = (chapter, verse, over) => end({ key: `bible:jeremiah:${chapter}:${verse}`, bookId: 'jeremiah', chapter, verse, ...over });
   beforeEach(() => {
