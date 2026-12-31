@@ -327,6 +327,26 @@ describe('FindInUnit', () => {
     } finally { vi.useRealTimers(); }
   });
 
+  // Several places on the screen: the pill took the first of them, "2 of 6" when he was on the third, and › moved nothing.
+  it.each([
+    ['stepped to', 'flooding rain, a great deluge.', {}, 2, '3 of 3'],
+    ['stepped to in a page opened at its title', 'I shall bring upon them a flooding rain, a great', { top: true }, 2, '2 of 3'],
+    ['opened at', 'words the page does not hold anywhere at all, not one', {}, 0, '1 of 3'],
+  ])('of several in view it is on the one he %s', (_, text, more, steps, says) => {
+    vi.useFakeTimers();
+    try {
+      /** @type {any} */ (Range.prototype).getBoundingClientRect = () => ({ top: 0, bottom: 0, left: 0, right: 50, width: 50, height: 0 });
+      const opened = /** @type {any} */ (anchor(text, more));
+      const page = render(<Host anchor={opened} />);
+      act(() => { vi.advanceTimersByTime(3000); });
+      for (let i = 0; i < steps; i++) fireEvent.click(pill().querySelector('[aria-label="Next place"]'));
+      page.unmount();
+      render(<Host anchor={{ ...opened, landed: true }} />);
+      act(() => { vi.advanceTimersByTime(3000); });
+      expect(pill().textContent).toContain(says);
+    } finally { vi.useRealTimers(); }
+  });
+
   // Read on past the second place, then Settings and Back: › threw him up to the first one.
   it.each([['Next place', '3 of 3'], ['Previous place', '2 of 3']])('"%s" on a page come back to goes on from what he is reading', (step, says) => {
     vi.useFakeTimers();

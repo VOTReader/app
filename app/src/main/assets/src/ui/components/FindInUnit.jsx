@@ -597,6 +597,12 @@ export function FindInUnit({ anchor, unitId, mainRef, beforeRef, noun = 'letter'
     if (asking && inputRef.current) inputRef.current.focus();
   }, [asking]);
 
+  /** The place he is on, kept on the landing itself: Back finds it among those in view. @param {number} i -1: on none */
+  const standAt = (i) => {
+    curRef.current = i;
+    if (fromSearch && anchor && placesRef.current[i]) anchor.on = placesRef.current[i].start;
+  };
+
   React.useEffect(() => {
     if (!active) return undefined;
     const root = mainRef.current;
@@ -642,9 +648,9 @@ export function FindInUnit({ anchor, unitId, mainRef, beforeRef, noun = 'letter'
         first = false;
         const at = anchor.top ? -1 : locate(flat, anchor.text);
         const on = placeIn(places, at, String(anchor.text || '').length);
-        back = !!anchor.landed && on >= 0;
+        back = !!anchor.landed && (on >= 0 || anchor.on >= 0);
         unplaced = back || (!anchor.top && at < 0);
-        curRef.current = back ? -1 : on;
+        standAt(back ? -1 : on);
       } else if (curRef.current >= places.length) curRef.current = Math.max(0, places.length - 1);
       setCount(places.length);
       setCur(curRef.current);
@@ -668,7 +674,7 @@ export function FindInUnit({ anchor, unitId, mainRef, beforeRef, noun = 'letter'
     let settle = /** @type {any} */ (null);
     const scroller = root.closest('.screen-scroll');
     // A landing at the top has no place to bring into view: the page stays at the title. A typed find has no landing to wait for.
-    const landing = fromSearch && !anchor.top && (back || !anchor.landed);
+    const landing = fromSearch && (back || !(anchor.top || anchor.landed));
     const noHand = landing ? hearAll(document, HAND_DOWN, () => clearInterval(settle)) : null;
     if (landing) settle = setInterval(() => {
       tries++;
@@ -684,8 +690,9 @@ export function FindInUnit({ anchor, unitId, mainRef, beforeRef, noun = 'letter'
         if (unplaced && curRef.current < 0 && placesRef.current.length) {
           // The place in view, else none on a page that landed somewhere; on one nothing moved (at its top, or where it
           // was last left), the first.
-          const seen = placesRef.current.findIndex((p) => inView(root, p));
-          curRef.current = seen >= 0 ? seen : back || top !== from ? -1 : 0;
+          const inSight = placesRef.current.map((p, i) => (inView(root, p) ? i : -1)).filter((i) => i >= 0);
+          const seen = inSight.find((i) => placesRef.current[i].start === anchor.on) ?? inSight[0];
+          standAt(seen ?? (back || top !== from ? -1 : 0));
           setCur(curRef.current);
           mark(placesRef.current, curRef.current, asideRef.current, passageRef.current);
         }
@@ -722,7 +729,7 @@ export function FindInUnit({ anchor, unitId, mainRef, beforeRef, noun = 'letter'
       const next = places.findIndex((p) => p.start + p.span >= here);
       from = (next < 0 ? places.length : next) - (delta > 0 ? 1 : 0);
     }
-    curRef.current = (from + delta + places.length) % places.length;
+    standAt((from + delta + places.length) % places.length);
     steppedRef.current = true;
     passageRef.current = null;
     setCur(curRef.current);
