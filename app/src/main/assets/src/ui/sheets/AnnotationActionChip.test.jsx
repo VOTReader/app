@@ -71,6 +71,13 @@ describe('AnnotationActionChip style switcher', () => {
     expect(container.querySelectorAll('.rd-colors .sel-color-btn').length).toBe(3);
   });
 
+  it('Greek or Hebrew in it is of the place the mark has in its verse, which may have the word twice', () => {
+    setupStores({ id: 'g1', groupId: 'g1', kind: 'highlight', color: 'yellow', text: 'אֶת־', start: 90, end: 94 });
+    window.AnnotationStore.getByGroup = () => [{ key: 'bible:genesis:4:1', ann: window.AnnotationStore.get()[0] }];
+    const { container } = render(<AnnotationActionChip chip={chipProps} onClose={() => {}} onNoteRequest={() => {}} />);
+    expect(container.querySelector('.rd-quote [data-ow="bible:genesis:4:1"]').getAttribute('data-at')).toBe('90');
+  });
+
   it('opens the style mode and restyles a highlight via convertGroup, then closes', () => {
     const ann = { id: 'g1', groupId: 'g1', kind: 'highlight', color: 'yellow', text: 'hi' };
     setupStores(ann);

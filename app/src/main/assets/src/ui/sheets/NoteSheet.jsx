@@ -129,7 +129,7 @@ export function NoteSheet({ groupId, startInEditMode, freshGroup, onClose, onOpe
   if (!note) return null;   // Note record went missing — close. One whose mark is gone (taken away in another window) still opens
   const color = note.color || 'yellow';
   const anchor = noteAnchor(note, segs);
-  const truncatedAnchor = quotesKept(anchor.length > 220 ? cutAtWord(anchor, 220) + '…' : anchor, segs.map((s) => s.key).join(' '));
+  const truncatedAnchor = quotesKept(anchor.length > 220 ? cutAtWord(anchor, 220) + '…' : anchor, segs.map((s) => s.key).join(' '), segs[0]?.ann.start);
 
   // A "fresh" note = never saved: opened by the tap that made it (freshGroup, true or false), or its first words come back
   // after a break and nothing has changed it since (a Save dates it on). Discarding one removes the NoteStore record; if its
