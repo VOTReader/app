@@ -2151,6 +2151,31 @@ describe('useScrollMemory — flush and restore edges (item 12)', () => {
     expect(Object.values(tab.scrollPositions).filter((r) => r.y === 540).map((r) => r.onWay)).toEqual([undefined]);
   });
 
+  // It stood where he had left it, half way down, and then ran up through the text to the title (12-31).
+  it('a letter found by its title opens at its title, not first where it was left', () => {
+    tab.scrollPositions['letter-alpha'] = { y: 700 };
+    const anchor = { type: 'excerpt', top: true, letterId: 'alpha' };
+    const { rerender } = renderHook((p) => useScrollMemory(p), { initialProps: baseProps({ screen: 'search', letterId: null }) });
+    rerender(baseProps({ surpriseAnchor: anchor }));
+    expect(el.scrollTop).toBe(0);
+    settleRestoreRaf();
+    expect(el.scrollTop).toBe(0);
+    // left from its first screen, it is found there again
+    rerender(baseProps({ screen: 'settings', surpriseAnchor: anchor }));
+    expect(tab.scrollPositions['letter-alpha'].y).toBe(0);
+  });
+
+  it('...and a letter opened by a row that names it, or with the title of another one, where it was left', () => {
+    tab.scrollPositions['letter-alpha'] = { y: 700 };
+    for (const surpriseAnchor of [null, { type: 'excerpt', top: true, letterId: 'beta' }, { type: 'excerpt', top: true, letterId: 'alpha', landed: true }]) {
+      const { rerender, unmount } = renderHook((p) => useScrollMemory(p), { initialProps: baseProps({ screen: 'search', letterId: null }) });
+      rerender(baseProps({ surpriseAnchor }));
+      settleRestoreRaf();
+      expect(el.scrollTop).toBe(700);
+      unmount();
+    }
+  });
+
   it('leaving a tab read on from its landing marks the landing made', () => {
     const anchor = { type: 'verse', verses: [16] };
     const at = { screen: 'bible-ch', bookId: 'john', chapterNum: 3, letterId: null };
