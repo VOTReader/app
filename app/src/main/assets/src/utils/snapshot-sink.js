@@ -234,7 +234,10 @@ function opfsSink() {
       try {
         const d = await dir();
         const before = await copies(d);
+        // Later than the newest, which is always there, so no name is given twice: a page knows its own copy by it (data-safety.js _mine).
+        const top = (before[0] && before[0].at || 0) + 1000;
         let ms = Date.now();
+        if (top > ms && top < ms + 60000) ms = top;
         let name = snapshotName(ms);
         while (before.some((c) => c.name === name)) { ms += 1000; name = snapshotName(ms); }
         await write(d, name, '{"seq":' + ((before[0] && before[0].seq || 0) + 1) + ',' + json.slice(1));
