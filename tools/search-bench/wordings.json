@@ -1,7 +1,7 @@
 [
   {"id": "w001", "q": "a wind from god swept over the face of the waters", "ref": ["Genesis 1:2"], "from": "NRSV", "held": false},
   {"id": "w002", "q": "god created human beings in his own image", "ref": ["Genesis 1:27"], "from": "NLT", "held": true},
-  {"id": "w003", "q": "that the man should be alone i will make him a helper fit for him", "ref": ["Genesis 2:18"], "from": "ESV", "held": false},
+  {"id": "w003", "q": "the man should be alone i will make him a helper fit for him", "ref": ["Genesis 2:18"], "from": "ESV", "held": false},
   {"id": "w004", "q": "sin is crouching at your door", "ref": ["Genesis 4:7"], "from": "NIV", "held": true},
   {"id": "w005", "q": "Your the god who sees me.", "ref": ["Genesis 16:13"], "from": "NIV", "held": false},
   {"id": "w006", "q": "surely the lord is in this place and i wasn't even aware of it", "ref": ["Genesis 28:16"], "from": "NLT", "held": true},
@@ -92,7 +92,7 @@
   {"id": "w091", "q": "they spread their wings and soar like eagles", "ref": ["Isaiah 40:31"], "from": "MSG", "held": false},
   {"id": "w092", "q": "i will hold you up with my victorious right hand", "ref": ["Isaiah 41:10"], "from": "NLT", "held": true},
   {"id": "w093", "q": "when you go through deep waters i will be with you", "ref": ["Isaiah 43:2"], "from": "NLT", "held": false},
-  {"id": "w094", "q": "i am doing a new thing now it springs up do you not perceive it", "ref": ["Isaiah 43:19"], "from": "NIV", "held": true},
+  {"id": "w094", "q": "doing a new thing now it springs up do you not perceive it", "ref": ["Isaiah 43:19"], "from": "NIV", "held": true},
   {"id": "w095", "q": "by his wounds we are healed", "ref": ["Isaiah 53:5", "1 Peter 2:24"], "from": "NIV", "held": false},
   {"id": "w096", "q": "No weapon forged against will prevail", "ref": ["Isaiah 54:17"], "from": "NIV", "held": true},
   {"id": "w097", "q": "a crown of beauty instead of ashes the oil of joy instead of mourning", "ref": ["Isaiah 61:3"], "from": "NIV", "held": false},
