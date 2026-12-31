@@ -198,7 +198,7 @@ import { AudioSongsScreen, songsFrameTitle } from './screens/AudioSongsScreen.js
 // React.createElement). JSX conversion lands in Q2.7-2. Riding in
 // bundle-d because that's where its dominant consumers (screens/sheets/
 // components) already live — adds no new bundle, no new script tag.
-import { placeInMended } from '../utils/verse-was.js';
+import { placeOnPage } from '../utils/verse-beside.js';
 import * as twinLetters from '../utils/twin-letters.js';
 import { App } from '../app.jsx';
 
@@ -218,8 +218,8 @@ const loadTranslation = (/** @type {string} */ code) => { wantLines(code); retur
 
 // ── Expose what is read by bare name on window ────────────────────────────────
 Object.assign(window, {
-  // A mark on a verse whose words were mended, for the engine (bundle-c), which draws nothing before App does.
-  placeInMended,
+  // Where a mark on a verse stands in the Bible on the page, for the engine (bundle-c), which draws nothing before App does.
+  placeOnPage,
   // A letter's marks and links kept under its other name, for the engine too.
   twinLetters,
   // Utilities

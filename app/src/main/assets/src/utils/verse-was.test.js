@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { render, cleanup } from '@testing-library/react';
 import React from 'react';
 import { placeInMended } from './verse-was.js';
+import { placeOnPage } from './verse-beside.js';
 import { resolveAnchor } from '../renderer/anchor-resolve.js';
 import { TAKEN, versesOf, unmend, wordingsOf } from '../../../../../../tools/bible-mends.mjs';
 import { inTheApp, translationLines } from '../../../../../../tools/translation-lines.js';
@@ -140,7 +141,7 @@ describe('marks on a verse whose words were mended', () => {
 describe('on the page', () => {
   it('the engine paints it there', async () => {
     window.React = React;
-    window.placeInMended = placeInMended;
+    window.placeOnPage = placeOnPage;
     const { HighlightableText } = await import('../renderer/annotation-engine.jsx');
     const [key, before, now] = mended.nkjv.find(([k]) => k === 'genesis:4:17');
     const start = before.indexOf('bore'), text = before.slice(start, before.indexOf('.', start));
@@ -152,6 +153,6 @@ describe('on the page', () => {
     expect([...container.querySelectorAll('mark')].map((m) => m.textContent).join('')).toBe('bore Enoch');
     expect(container.textContent).toBe(now);
     cleanup();
-    delete window.placeInMended; delete window.AnnotationStore; delete window.NoteStore;
+    delete window.placeOnPage; delete window.AnnotationStore; delete window.NoteStore;
   });
 });

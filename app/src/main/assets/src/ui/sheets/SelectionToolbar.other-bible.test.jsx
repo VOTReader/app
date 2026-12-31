@@ -18,10 +18,10 @@ const g = /** @type {any} */ (globalThis);
 const NAMES = ['HL_COLORS', 'HighlightStore', 'AnnotationStore', 'NoteStore', 'hlId', 'snapSelectionRange', 'marksWholeVerse', 'ConfirmStrip', 'modalRegistry', 'StateStore'];
 
 const V17 = 'For God sent not his Son into the world.', V18 = 'He that believeth on him is not condemned.';
-const Page = ({ edition = undefined }) => (
+const Page = ({ edition = undefined, first = KJV }) => (
   <>
     <div className="screen-scroll" data-translation={edition}><div className="verses-block">
-      {[KJV, V17, V18].map((text, i) => <span key={i} className="verse"><span className="verse-num">{16 + i} </span><HighlightableText text={text} hlKey={'bible:john:3:' + (16 + i)} /> </span>)}
+      {[first, V17, V18].map((text, i) => <span key={i} className="verse"><span className="verse-num">{16 + i} </span><HighlightableText text={text} hlKey={'bible:john:3:' + (16 + i)} /> </span>)}
     </div></div>
     <SelectionToolbar onLinkRequest={() => {}} onNoteRequest={() => {}} />
   </>
@@ -277,5 +277,15 @@ describe('a verse with a mark from another Bible', () => {
     hold('world');
     press('radio', 'green highlight');
     expect(AnnotationStore.get(KEY).map((a) => [a.whole, a.bible])).toEqual([['kjv', undefined], [undefined, 'kjv']]);
+  });
+
+  it('words that stand more than once in that Bible’s verse keep the verse, to be told apart in another', () => {
+    const verse = 'Every tree that beareth not fruit, and every branch that beareth fruit.';
+    render(<Page edition="kjv" first={verse} />);
+    hold('fruit');
+    press('radio', 'green highlight');
+    hold('branch');
+    press('radio', 'pink highlight');
+    expect(AnnotationStore.get(KEY).map((a) => [a.text, a.bible, a.verse])).toEqual([['fruit', 'kjv', verse], ['branch', 'kjv', undefined]]);
   });
 });

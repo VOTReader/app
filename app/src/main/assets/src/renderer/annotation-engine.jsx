@@ -371,7 +371,7 @@ export const HighlightableText = React.memo(/** @param {{ text: string, hlKey: s
   const s = lines && /:psalms:\d+:1$/.test(hlKey) && lines.title ? lines.cuts[1] : 0;
   const valid = annotations
     .map(a => {
-      const at = window.placeInMended?.(text, a, hlKey, edition) || resolveAnchor(text, a);
+      const at = (window.placeOnPage || resolveAnchor)(text, a, hlKey, edition);
       // It leaves out no word of the verse: the whole verse, to the signs at its ends, which can be others now than when it
       // was made ("earth --" is "earth —" in Young's, a Greek verse got its stop; 667 verses, 2026-12-25).
       if (at) return [...text.slice(0, at.start), ...text.slice(at.end)].some(isLetterOrDigit) ? { ann: a, s: at.start, e: at.end } : { ann: a, s: 0, e };

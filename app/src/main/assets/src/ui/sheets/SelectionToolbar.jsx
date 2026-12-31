@@ -14,6 +14,7 @@ import { answersIsTopicKey, answersCardFor, answersCardWords } from '../../utils
 import { answersIndexOf } from '../../utils/answers-search.js';
 import { _bookmarkSourceLabel } from '../../utils/bookmark-source.js';
 import { verseKeyParts } from '../../utils/hl-keys.js';
+import { verseToKeep } from '../../utils/verse-beside.js';
 import { isVerseKey, passageCopy, passageLabel, passageSourceFor, pageEdition, plainText } from '../../utils/passage-copy.js';
 import { sharedText, canSwapLink, canCite, ownChoice } from '../../utils/share-ending.js';
 import { readingBlocksIn, readingRange } from '../../utils/reading-range.js';
@@ -366,7 +367,14 @@ function addMarks(planned, kind, color) {
   // A verse's mark keeps the translation it was made in: a copy of its words names that one (markSource). Marked whole, it says
   // that as well: in another translation it is still that verse (utils/whole-verse.js).
   const edition = (/** @type {Element | null} */ el) => el?.closest('[data-translation]')?.getAttribute('data-translation');
-  planned.forEach(({ key, container, start, end, text, whole }) => AnnotationStore.add(key, { id: hlId(), groupId, kind, start, end, color, text, created: Date.now(), ...(isVerseKey(key) && (whole ? { whole: edition(container) || 1 } : { bible: edition(container) || undefined })) }));
+  const from = (/** @type {any} */ { container, text, whole }) => {
+    const bible = edition(container) || undefined;
+    return whole ? { whole: bible || 1 } : { bible, verse: verseToKeep(bible, container.textContent, text) };
+  };
+  planned.forEach((p) => {
+    const { key, start, end, text } = p;
+    AnnotationStore.add(key, { id: hlId(), groupId, kind, start, end, color, text, created: Date.now(), ...(isVerseKey(key) && from(p)) });
+  });
   return groupId;
 }
 
