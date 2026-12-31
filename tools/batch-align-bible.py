@@ -370,6 +370,14 @@ def partial_books(shipped, idx):
             if set(chs) != want.get(b, set())}
 
 
+def shipped(path):
+    """{book: {chapter: [centiseconds]}} as the app has it now; {} before an edition's first ship."""
+    if not os.path.exists(path):
+        return {}
+    src = open(path, encoding="utf-8").read()
+    return json.loads(src[src.index("= {") + 2:src.rindex(";")])
+
+
 def ship(ed, belts_dir, want_settings=None, idx=None, text_of=None):
     """Rebuild src/data/bible-sync-<edition>.js from the CURRENT belts on disk.
 
@@ -383,8 +391,13 @@ def ship(ed, belts_dir, want_settings=None, idx=None, text_of=None):
     `text_of` (main passes current_text()) also holds back a belt aligned to
     older text than the corpus has now: ship() used to check settings
     and audio but never the text, and only the validator caught it, after the
-    timings were written (sweep 2026-10-13, low; al5)."""
+    timings were written (sweep 2026-10-13, low; al5). Such a chapter keeps the
+    timings the app has until it is aligned anew: the recording is the same, and
+    where a verse got other words its start was set by hand (WOP Psalms 96:13)."""
+    path = os.path.join(DATA, "bible-sync-" + ed + ".js")
+    stands = shipped(path)
     table = {}
+    stood = 0
     kept = dropped = verses_timed = verses_total = 0
     stale_settings = stale_audio = no_audio = stale_text = 0
     pinned = []                 # chapters shipped below the gate by GATE_PINS, named on their own line
@@ -420,6 +433,10 @@ def ship(ed, belts_dir, want_settings=None, idx=None, text_of=None):
                 fresh = None
             if d.get("versesHash") != fresh:
                 stale_text += 1
+                now = stands.get(book_id, {}).get(str(chapter))
+                if fresh and now:
+                    table.setdefault(book_id, {})[str(chapter)] = now
+                    stood += 1
                 continue
         if not clears_gate(ed, d):
             dropped += 1
@@ -484,12 +501,11 @@ def ship(ed, belts_dir, want_settings=None, idx=None, text_of=None):
         "   from this edition plays with read-along on. */\n"
         "var " + var + " = " + body + ";\n"
     )
-    path = os.path.join(DATA, "bible-sync-" + ed + ".js")
     open(path, "w", encoding="utf-8", newline="\n").write(out)
     size = os.path.getsize(path)
     print(f"\nship: {kept} chapters ({dropped} below the {MIN_PROVEN:.0%} proven gate; "
           f"not shipped: {stale_settings} other settings, {stale_audio} audio changed since the belt, "
-          f"{stale_text} text changed since the belt, "
+          f"{stale_text} text changed since the belt ({stood} of them keep the timings the app has), "
           f"{no_audio} no local audio; partial books: "
           + (", ".join(f"{b} {h} of {w}" for b, (h, w) in sorted(partial.items())) or "none") + "), "
           f"{verses_timed}/{verses_total} verses timed -> {path} ({size // 1024} KB)")

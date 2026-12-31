@@ -175,6 +175,24 @@ class ShipIndexesByVerseNumber(unittest.TestCase):
         table = json.loads(re.search(r"var BIBLE_SYNC_WEB_EBIBLE = (\{.*\});\s*$", src, re.S).group(1))
         self.assertEqual(list(table["john"]), ["1"])
 
+    def test_a_chapter_whose_words_changed_keeps_the_timings_the_app_has(self):
+        # 12-31: after nine Bibles got their publishers' words, the next ship would have dropped 116 chapters of the
+        # WOP recording from the app, and 23 starts set by hand with them.
+        text = {1: [{"n": 1, "text": "In the beginning"}], 2: [{"n": 1, "text": "On the third day"}]}
+        self._ship(belt("john", 1, [1]), belt("john", 2, [1]), belt("john", 3, [1]))
+        path = os.path.join(bab.DATA, "bible-sync-web-ebible.js")
+        src = open(path, encoding="utf-8").read().replace('"2":[100]', '"2":[944]').replace('"3":[100]', '"3":[955]')
+        open(path, "w", encoding="utf-8", newline="\n").write(src)               # by hand
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            for d in ({**belt("john", 1, [1]), "versesHash": bab.rows_hash(text[1])}, {**belt("john", 2, [1]), "versesHash": "0ldtext000"},
+                      {**belt("john", 3, [1]), "versesHash": "anything00"}):      # the corpus no longer has the last one
+                with open(os.path.join(self.belts, "%s_%03d.json" % (d["bookId"], d["chapter"])), "w", encoding="utf-8") as fh:
+                    json.dump(d, fh)
+            bab.ship("web-ebible", self.belts, text_of=lambda book, ch: text[ch])
+        self.assertEqual(bab.shipped(path), {"john": {"1": [100], "2": [944]}})
+        self.assertIn("2 text changed since the belt (1 of them keep the timings the app has)", out.getvalue())
+
     def test_work_runs_in_bible_order_not_alphabetical(self):
         # al5 (sweep 2026-10-13, low): the order came from sorted(book ids), so a full run began with 1 Chronicles.
         idx = {("acts", 1): None, ("exodus", 2): None, ("genesis", 1): None, ("exodus", 1): None, ("1chronicles", 1): None}
