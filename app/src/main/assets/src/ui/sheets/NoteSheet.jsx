@@ -4,6 +4,7 @@
 
 import { useStoreVersion } from '../../hooks/use-store-version.js';
 import { uncoveredLine } from '../../renderer/mark-overlap.js';
+import { marksHere } from './verse-tap.js';
 import { noteCanKeepHighlight, deleteNoteWithUndo, sayNoteSaved } from '../../utils/annotation-undo.js';
 import { NoteDeleteChoice } from '../components/NoteDeleteChoice.jsx';
 import { noteAnchor, shareNote } from '../../utils/share-note.js';
@@ -242,7 +243,6 @@ export function NoteSheet({ groupId, startInEditMode, freshGroup, onClose, onOpe
   // or the note and its highlight. RC.11: when that highlight sat over an older one, the older one comes back once it
   // goes, so the confirm says that too. Either way a toast's Undo brings back exactly what was there.
   const canKeep = noteCanKeepHighlight({ color }, segs);
-  const uncovered = uncoveredLine([groupId], AnnotationStore);
 
   /** @param {boolean} keep */
   const remove = (keep) => {
@@ -357,7 +357,7 @@ export function NoteSheet({ groupId, startInEditMode, freshGroup, onClose, onOpe
             </div>
             {confirmDelete ? (
               <div className="note-sheet-menu">
-                <NoteDeleteChoice question="Delete this note?" canKeep={canKeep} uncovered={canKeep ? uncovered : ''} back
+                <NoteDeleteChoice question="Delete this note?" canKeep={canKeep} uncovered={canKeep ? uncoveredLine([groupId], marksHere) : ''} back
                   onKeep={() => remove(true)} onBoth={() => remove(false)} onCancel={() => setConfirmDelete(false)} />
               </div>
             ) : (

@@ -31,7 +31,7 @@ import { offerFocusReturn, focusPlace } from '../../utils/focus-return.js';
 import { onPassageChosen, openPassage, stepPassage, passageSteps, passageUnit, passageWords, tapPassage, choosePassages } from '../../utils/passage-pick.js';
 import { startHoldAim } from './hold-aim.js';
 import { barRoom, hasGoogleBar, keptAway, makeRoom, scrolled, wordsHeld } from './google-bar.js';
-import { allWords, marksDrawn, verseAt, versesOfMark, wordHeld, holdBetweenLines, tapOpensVerse, selectionPlace, ROLLING_MS, TAP_MS } from './verse-tap.js';
+import { allWords, marksDrawn, marksHere, verseAt, versesOfMark, wordHeld, holdBetweenLines, tapOpensVerse, selectionPlace, ROLLING_MS, TAP_MS } from './verse-tap.js';
 import { DOUBLE_TAP_MS, MAX_TAP_DISTANCE_PX, FULLSCREEN_GESTURE_EVENT } from '../../utils/fullscreen-gesture-event.js';
 import { scrollBehavior } from '../../utils/reduced-motion.js';
 import { citedBy } from '../../utils/scripture-web/verse-cites.js';
@@ -395,7 +395,7 @@ const howMany = (info, gone) => (info.multiVerse && gone.length > 1
 function removeQuestion(info, gone) {
   const noted = gone.some((s) => s.note);
   return ['Remove ' + (howMany(info, gone) || 'this highlight' + (noted ? ' and its note' : '')) + '?', noted && 'What you wrote is deleted too.',
-    uncoveredLine(gone.map((s) => s.gid), { get: (/** @type {string} */ key) => AnnotationStore.get(key), getByGroup: (/** @type {string} */ gid) => /** @type {any} */ (gone.find((s) => s.gid === gid)).segs }),
+    uncoveredLine(gone.map((s) => s.gid), { get: marksHere.get, getByGroup: (/** @type {string} */ gid) => marksHere.of(/** @type {any} */ (gone.find((s) => s.gid === gid)).segs) }),
   ].filter(Boolean).join(' ');
 }
 

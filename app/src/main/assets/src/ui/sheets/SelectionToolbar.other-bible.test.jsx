@@ -86,6 +86,25 @@ describe('a verse with a mark from another Bible', () => {
     expect(kept()).toEqual([]);
   });
 
+  it('a mark kept at the same places in the other Bible, and drawn elsewhere here, is not said to show again', () => {
+    add({ id: 'far', color: 'yellow', start: 8, end: 21, text: 'only begotten', bible: 'nkjv' });   // "so loved the" by the numbers, here at 46
+    add({ id: 'near', color: 'green', start: 8, end: 16, text: 'so loved', created: 2 });
+    render(<Page />);
+    const chosen = (/** @type {string} */ word) => { hold(word); press('button', 'Remove highlight'); };
+    chosen('so loved');
+    expect(sheet().textContent).toContain('Remove this highlight?');
+    expect(sheet().textContent).not.toContain('shows again');
+  });
+
+  it('and one that is under it here is, though its places are others', () => {
+    add({ id: 'far', color: 'yellow', start: 90, end: 103, text: 'only begotten', bible: 'nkjv' });
+    add({ id: 'near', color: 'green', start: KJV.indexOf('begotten'), end: KJV.indexOf('begotten') + 8, text: 'begotten', created: 2 });
+    render(<Page />);
+    hold('begotten');
+    press('button', 'Remove highlight');
+    expect(sheet().textContent).toContain('Remove this highlight? The yellow under it shows again.');
+  });
+
   const undo = () => act(() => { fireEvent.click(/** @type {Element} */ (document.querySelector('.vot-undo-btn'))); });
 
   it('the whole verse marked: another color goes to the mark, whose words stay as they were kept, and Undo gives the old one back', () => {

@@ -7,6 +7,7 @@
 
 import { normalizeExcerptDisplay } from '../../utils/excerpt-display.js';
 import { uncoveredLine } from '../../renderer/mark-overlap.js';
+import { marksHere } from './verse-tap.js';
 import { removeGroupsWithUndo, changeMarks, hideMarkToasts } from '../../utils/annotation-undo.js';
 import { copyText as copyToClipboard, shareText } from '../../utils/copy-share.js';
 import { markPieces, markedWords, markSource, mendedWords } from '../../utils/passage-copy.js';
@@ -119,7 +120,7 @@ export function AnnotationActionChip({ chip, onClose, onNoteRequest }) {
         {confirming ? (
           <ConfirmStrip
             // RC.11: a mark it covers comes back, so the question says so.
-            question={[`Remove this ${kindLabel}?`, uncoveredLine([groupId], AnnotationStore)].filter(Boolean).join(' ')}
+            question={[`Remove this ${kindLabel}?`, uncoveredLine([groupId], marksHere)].filter(Boolean).join(' ')}
             yesLabel="Yes, remove"
             onCancel={() => setConfirming(false)}
             onConfirm={remove}
