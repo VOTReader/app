@@ -658,6 +658,24 @@ describe('useScrollMemory — restore', () => {
     expect(el.scrollTop).toBe(1234);
   });
 
+  it('opened again on a slow line: "Loading the Bible…" may stand as long as it must, and the page still opens where he left it', () => {
+    tab.scrollPositions['letter-alpha'] = { y: 1234, pct: 0.5, anchorKey: null, anchorOff: 0 };
+    el.innerHTML = '<div class="route-fallback" role="status">Loading the Bible…</div>';
+    Object.defineProperty(el, 'scrollHeight', { value: 600, configurable: true });
+    let _top = 0;
+    Object.defineProperty(el, 'scrollTop', { configurable: true, get() { return _top; }, set(v) { _top = Math.min(v, Math.max(0, el.scrollHeight - el.clientHeight)); } });
+    renderHook((p) => useScrollMemory(p), { initialProps: baseProps() });
+    act(() => { vi.advanceTimersByTime(9000); });
+    // put away meanwhile: the top of the loading page is not where he was
+    act(() => { window.dispatchEvent(new Event('pagehide')); });
+    expect(tab.scrollPositions['letter-alpha']).toMatchObject({ y: 1234 });
+    el.innerHTML = '';
+    Object.defineProperty(el, 'scrollHeight', { value: 2000, configurable: true });
+    act(() => { vi.advanceTimersByTime(200); });
+    expect(el.scrollTop).toBe(1234);
+    expect(document.body.classList.contains('scroll-restoring')).toBe(false);
+  });
+
   it('retries the restore until the scroll container mounts (cold-boot: __scrollEl null)', () => {
     // The real cold-boot failure: the restore runs while the lazy-corpus loading
     // view is up, so the chapter's scroll container (__scrollEl) hasn't mounted

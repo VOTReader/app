@@ -187,11 +187,14 @@ function mergeScrollPosition(map, key, record) {
 /** Is the page where a resize or a sheet put it (`until`: or on its way there), not scrolled since? Its place is still the one it had before. @param {any} el */
 function heldAt(el) { const h = el.votHeld; return !!h && (Math.abs(h.y - el.scrollTop) < 1 || Date.now() < h.until); }
 
+/** "Loading the Bible…" stands where the page will (screen-routes.jsx _fallbackView): its top is no place of the reader's. */
+function stillLoading() { return !!__scrollEl && !!__scrollEl.querySelector('.route-fallback'); }
+
 // The scroller's position AS IT STANDS: pixel y, fraction, and the content anchor.
 // One reader for the debounced flush and the update reload's synchronous write,
 // so the two can never disagree about what "where the reader is" means.
 function liveScrollRecord() {
-  if (!__scrollEl) return null;
+  if (!__scrollEl || stillLoading()) return null;
   if (heldAt(__scrollEl)) return /** @type {any} */ (__scrollEl).votHeld.rec;
   const { scrollTop, scrollHeight, clientHeight } = __scrollEl;
   const max = Math.max(scrollHeight - clientHeight, 1);
@@ -316,6 +319,8 @@ function startRestore(saved, onRead) {
   var over = function () { notMoved(); document.body.classList.remove('scroll-restoring'); };
   var land = function () {
     if (landed) { settle(); return; }
+    // However long the text takes to come: given up on after a second and a half, the page opened at its top.
+    if (stillLoading()) { raf = requestAnimationFrame(land); return; }
     tries += 1;
     var deadline = tries >= MAX_TRIES;
     if (hand || (deadline && !__scrollEl)) { over(); return; }
