@@ -234,7 +234,8 @@ describe('the kept place', () => {
   });
 
   /* Chromium throws a whole database away when a kill meets two open writes in it, and a power cut takes what is not on the disk itself. */
-  it('every write takes all stores of its place, so no two tabs have one open each; in the kept place it is on the disk when it is said', async () => {
+  /* 12-27 (A14): the power gone in the first two seconds after Save left a voice note that could not be read, in the site's own database as well. */
+  it('every write takes all stores of its place, so no two tabs have one open each; in Chrome it is on the disk when it is said, in both places', async () => {
     await before(b, rec('a', 9), rec('x', 3));
     const p = await b.page(), { store } = p;
     await store.put(rec('b', 7, { unlinked: true }));
@@ -246,7 +247,18 @@ describe('the kept place', () => {
     await store.commitImportReplace(1);
     await store.abortImportReplace();
     expect(p.writes.length).toBeGreaterThan(12);
-    expect(p.writes.filter((w) => !w.all || w.strict !== (w.place === 'kept'))).toEqual([]);
+    expect(p.writes.filter((w) => !w.all || !w.strict)).toEqual([]);
+    expect(new Set(p.writes.map((w) => w.place)).size).toBe(2);
+  });
+
+  it('a browser with no such place, and the phone app, write as they did', async () => {
+    for (const app of [0, 1]) {
+      if (app) window.AndroidBridge = {}; else delete navigator.storageBuckets;
+      const p = await b.page({ older: true });
+      await p.store.put(rec('a', 9));
+      navigator.storageBuckets = {}; delete window.AndroidBridge;
+      expect(p.writes).toMatchObject([{ place: 'old', strict: false }]);
+    }
   });
 
   it('all deleted in another tab: this page makes no empty database again, and says it cannot read', async () => {

@@ -25,6 +25,7 @@ IDBObjectStore.prototype.put = function(v, ...k) {
 
 /** `marked`: since when a page of the second update has been here (kept-step.js); null: none yet. */
 export function browser({ granted = true, marked = 1 } = {}) {
+  /** @type {any} */ (navigator).storageBuckets = {};
   if (marked === null) localStorage.removeItem('vot-media-kept'); else localStorage.setItem('vot-media-kept', String(marked));
   const b = {
     granted, old: new IDBFactory(), kept: new IDBFactory(), pages: [],
@@ -92,7 +93,7 @@ export function browser({ granted = true, marked = 1 } = {}) {
         for (const db of [...p.dbs.old, ...p.dbs.kept]) db.close();
       };
       vi.resetModules();
-      vi.doMock('../utils/snapshot-sink.js', () => ({ keptBucket: () => {
+      vi.doMock('../utils/snapshot-sink.js', () => ({ buckets: () => (window.AndroidBridge ? null : navigator.storageBuckets), keptBucket: () => {
         if (older) return null;
         b.asked++;
         const it = b.refuse ? Promise.reject(b.refuse) : Promise.resolve({ persisted: async () => b.granted, indexedDB: door('kept') });
@@ -117,7 +118,7 @@ export function browser({ granted = true, marked = 1 } = {}) {
     const p = b.pages.filter((x) => !x.dead).at(-1);
     await Promise.all(ids.filter((id) => b.named.has(id)).map((id) => p.store.markLinked(id)));
   } };
-  b.end = () => { for (const p of b.pages) if (!p.dead) p.kill(); vi.doUnmock('../utils/snapshot-sink.js'); vi.doUnmock('./kept-step.js'); };
+  b.end = () => { delete /** @type {any} */ (navigator).storageBuckets; for (const p of b.pages) if (!p.dead) p.kill(); vi.doUnmock('../utils/snapshot-sink.js'); vi.doUnmock('./kept-step.js'); };
   return b;
 }
 
