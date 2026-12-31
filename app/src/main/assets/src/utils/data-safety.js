@@ -81,6 +81,7 @@ import { DiagnosticLog } from './diagnostic-log.js';
 import { StorageHealth } from './storage-health.js';
 import { snapshotSink, snapshotTime } from './snapshot-sink.js';
 import { showToast } from './toast.js';
+import { linkAgain } from './opening.js';
 import { announceLibraryChange, heldByOtherTab } from './other-tabs.js';
 import { withBackupLockWithin } from './backup-lock.js';
 import { applyBackupMeta, readBackupMeta, SONG_VOTES_META } from './song-votes-backup.js';
@@ -1049,6 +1050,7 @@ async function _restoreLocked(sink, missing, snap, opts) {
   try { localStorage.setItem(RESTORED_NOTE_KEY, JSON.stringify({ at: missing.at || snapshotTime(missing.name), auto: !!(opts && opts.auto) })); } catch (_e) { /* no note, no toast */ }
   // No HEALTH_SKIP_KEY: the next boot checks the restored library like any other,
   // so a restore that missed something is offered again, never buried.
+  linkAgain();
   ((opts && opts.reload) || (() => window.location.reload()))();
   return true;
 }

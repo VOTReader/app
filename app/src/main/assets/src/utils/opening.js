@@ -19,6 +19,7 @@
      failOpening      it says what went wrong, with one button: in its place, or under the words where they show
      closeOpening     take it away now
      settleAddress    what the address says once it has gone
+     linkAgain        the app's own reload opens the link's words again
 
    Without the page (an ordinary open, the installed app handed a link while it runs) every one of them does nothing
    or runs at once. One object on the window, because each bundle has its own copy of this module.
@@ -109,6 +110,16 @@ export function settleAddress(win = _win()) {
   whenOpened(() => {
     try { win.history.replaceState(win.history.state || {}, '', up ? undefined : plainAddress(win)); } catch (_e) { /* an address we cannot rewrite still opens the words */ }
   }, win);
+}
+
+/**
+ * The app loads itself again, not he: where the address still names the link's words they open once more. The mark goes, and
+ * what waits for the page over the app, which would set it again before the reload comes. @param {any} [win]
+ */
+export function linkAgain(win = _win()) {
+  const o = cover(win);
+  if (o) o.after.length = 0;
+  try { win.history.replaceState(null, ''); } catch (_e) { /* no history: the app opens where he was */ }
 }
 
 /** The page being read, over the app's own copy of it: put the app's at the same line. @param {any} o @param {any} doc */

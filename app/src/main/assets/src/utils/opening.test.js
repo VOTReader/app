@@ -5,7 +5,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { openingUp, whenOpened, whenLineFree, landOpening, failOpening, closeOpening, settleAddress, plainAddress } from './opening.js';
+import { openingUp, whenOpened, whenLineFree, landOpening, failOpening, closeOpening, settleAddress, plainAddress, linkAgain } from './opening.js';
 import { scrollBehavior } from './reduced-motion.js';
 
 const HTML = fs.readFileSync(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../index.html'), 'utf8');
@@ -133,6 +133,20 @@ describe('utils/opening.js: the app\'s side', () => {
     new Function(HEAD)();
     expect(window.location.search).toBe('?x=1');
     expect(window.__votFirst).toBeUndefined();
+  });
+
+  it('the app\u2019s own reload, after his library came back, opens the words again: before they were there, and after', () => {
+    for (const early of [true, false]) {
+      open('?p=bible%3Ajohn%3A3%3A16');
+      settleAddress();
+      if (early) linkAgain();
+      closeOpening();
+      if (!early) linkAgain();
+      expect(history.state, String(early)).toBeNull();
+      new Function(HEAD)();
+      expect(window.location.search, String(early)).toBe('?p=bible%3Ajohn%3A3%3A16');
+      delete window.__votOpening;
+    }
   });
 
   // 12-27: it came with the state of the page it replaces, so it was taken for a reload: he stood where he had read to, not at the link's words.
