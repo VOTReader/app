@@ -138,6 +138,24 @@ describe('search-model', () => {
     } finally { g.BOOKS = had; if (had === undefined) delete g.BOOKS; }
   });
 
+  it('withinBook: a run past the end of its chapter or its book ends there', () => {
+    const g = /** @type {any} */ (globalThis), had = g.BOOKS;
+    const chapter = (/** @type {number} */ num, /** @type {number} */ last) => ({ num, sections: [{ verses: Array.from({ length: last }, (_, i) => ({ n: i + 1 })) }] });
+    try {
+      g.BOOKS = { acts: { chapters: [chapter(1, 26), chapter(2, 47)] } };
+      const acts = { kind: 'ref-bible', bookId: 'acts', bookTitle: 'Acts' };
+      expect(M.withinBook({ ...acts, chapter: 2, verseStart: 38, verseEnd: 99 })).toEqual({ ...acts, chapter: 2, verseStart: 38, verseEnd: 47 });
+      expect(M.withinBook({ ...acts, chapter: 2, verseStart: 47, verseEnd: 50 }), 'its last verse alone').toEqual({ ...acts, chapter: 2, verseStart: 47 });
+      expect(M.withinBook({ ...acts, chapter: 1, chapterEnd: 9 })).toEqual({ ...acts, chapter: 1, chapterEnd: 2 });
+      expect(M.withinBook({ ...acts, chapter: 2, chapterEnd: 3 }), 'its last chapter alone').toEqual({ ...acts, chapter: 2 });
+      expect(M.withinBook({ ...acts, chapter: 1, verseStart: 8, chapterEnd: 2, verseEnd: 60 })).toEqual({ ...acts, chapter: 1, verseStart: 8, chapterEnd: 2, verseEnd: 47 });
+      for (const p of [{ ...acts, chapter: 2, verseStart: 38, verseEnd: 40 }, { ...acts, chapter: 2, verseStart: 50, verseEnd: 60 }, { ...acts, chapter: 7, chapterEnd: 9 }, { ...acts, chapter: 2 }, { kind: 'text' }, null]) expect(M.withinBook(p)).toBe(p);
+      delete g.BOOKS;
+      const far = { ...acts, chapter: 2, verseStart: 38, verseEnd: 99 };
+      expect(M.withinBook(far), 'a Bible not loaded').toBe(far);
+    } finally { g.BOOKS = had; if (had === undefined) delete g.BOOKS; }
+  });
+
   it('matchCountLabel: the count itself, or a round floor when the engine cut it', () => {
     expect([M.matchCountLabel(1290), M.matchCountLabel(1290, true), M.matchCountLabel(437, true), M.matchCountLabel(40, true)]).toEqual(['1,290', '1,200+', '400+', '40+']);
   });
@@ -172,7 +190,7 @@ describe('the tabs of one search', () => {
 
   it('editionAsked: the translation typed with a reference', () => {
     const ED = [['nkjv', 'NKJV', 'New King James Version — default'], ['kjv', 'KJV', 'King James Version 1769 — traditional'], ['ylt', 'YLT', "Young's Literal Translation 1898"], ['rvr', 'RVR1960', 'Reina-Valera 1960'], ['hnv', 'HNV', 'Hebrew Names Version'], ['orig', 'HEB/GK', '']].map(([id, label, desc]) => ({ id, label, desc }));
-    for (const q of ['rev 22:12 kjv', 'Rev 22:12 (KJV)', 'psalm 23 king james', 'psalm 23 in the king james version', '1 john 3 16 kjv']) expect(M.editionAsked(q, ED), q).toEqual({ id: 'kjv', name: 'KJV' });
+    for (const q of ['rev 22:12 kjv', 'Rev 22:12 (KJV)', 'psalm 23 king james', 'psalm 23 in the king james version', '1 john 3 16 kjv', 'the 23rd psalm, KJV']) expect(M.editionAsked(q, ED), q).toEqual({ id: 'kjv', name: 'KJV' });
     expect(M.editionAsked('john 3:16 new king james', ED)).toEqual({ id: 'nkjv', name: 'NKJV' });
     expect(M.editionAsked("john 3:16 young's literal", ED)).toEqual({ id: 'ylt', name: 'YLT' });
     for (const q of ['juan 3:16 rvr1960', 'juan 3:16 reina valera']) expect(M.editionAsked(q, ED), q).toEqual({ id: 'rvr', name: 'RVR1960' });

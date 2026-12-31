@@ -64,6 +64,9 @@ export function placeLine(p) {
   return p.chapterEnd || p.verseStart ? '' : chapterHeading(editionBookId(p.bookId), p.chapter);
 }
 
+/** A chapter's last verse; 0 for a chapter the book has not. */
+const lastVerse = (/** @type {any} */ book, /** @type {number} */ chapter) => Math.max(0, ...((book.chapters.find((/** @type {any} */ c) => c.num === chapter) || {}).sections || []).flatMap((/** @type {any} */ s) => (s.verses || []).map((/** @type {any} */ v) => Number(v.n) || 0)));
+
 /**
  * A chapter or a verse the Bible does not have, said as a letter that is not there is (letterRefCards), with the nearest
  * place that is: "There is no Genesis 99. Genesis has 50 chapters." and Genesis. null for one that is there, or a Bible not yet loaded.
@@ -77,10 +80,25 @@ export function placeMissing(p) {
   const ch = book.chapters.find((/** @type {any} */ c) => c.num === p.chapter);
   const none = (/** @type {string} */ what, /** @type {string} */ whole, /** @type {number} */ n, /** @type {string} */ part) => 'There is no ' + what + '. ' + whole + ' has ' + countOf(n, part) + '.';
   if (!ch) return { say: none(chapterName(p.bookTitle, p.chapter), p.bookTitle, book.chapters.length, 'chapter'), ref: { kind: 'ref-book', bookId: p.bookId, bookTitle: p.bookTitle } };
-  const last = Math.max(0, ...(ch.sections || []).flatMap((/** @type {any} */ s) => (s.verses || []).map((/** @type {any} */ v) => Number(v.n) || 0)));
+  const last = lastVerse(book, p.chapter);
   if (!last || !p.verseStart || p.verseStart <= last) return null;
   const at = chapterName(p.bookTitle, p.chapter);
   return { say: none(at + ':' + p.verseStart, at, last, 'verse'), ref: { ...p, verseStart: undefined, verseEnd: undefined } };
+}
+
+/**
+ * A run typed past the end of its chapter or its book, ending there: "acts 2:38-99" is Acts 2:38-47, "genesis 49-51" Genesis 49-50.
+ * @param {any} p @returns {any}
+ */
+export function withinBook(p) {
+  const books = /** @type {any} */ (globalThis).BOOKS, book = p && p.kind === 'ref-bible' && (p.verseEnd || p.chapterEnd) && books && books[editionBookId(p.bookId)];
+  if (!book || !Array.isArray(book.chapters)) return p;
+  const { verseEnd, chapterEnd, ...at } = p, chapters = book.chapters.length;
+  if (p.chapter > chapters) return p;
+  const end = chapterEnd ? Math.min(chapterEnd, chapters) : p.chapter, last = lastVerse(book, end);
+  if (!last || (!chapterEnd && p.verseStart > last) || (end === (chapterEnd || p.chapter) && !(verseEnd > last))) return p;
+  const to = verseEnd ? (chapterEnd > end ? last : Math.min(verseEnd, last)) : 0;
+  return { ...at, ...(end > p.chapter && { chapterEnd: end }), ...(to > (end > p.chapter ? 0 : p.verseStart) && { verseEnd: to }) };
 }
 
 /**
@@ -265,7 +283,7 @@ export function kindsOf(entries) {
  */
 export function editionAsked(q, editions) {
   const flat = (/** @type {any} */ s) => String(s || '').toLowerCase().replace(/['’]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
-  const m = /\d (?:in )?(?:the )?([a-z][a-z ]*(?:1960)?)$/.exec(flat(q));
+  const m = /(?:\d|psalms?|chapter|verse) (?:in )?(?:the )?([a-z][a-z ]*(?:1960)?)$/.exec(flat(q));   // ("the 23rd psalm, KJV")
   if (!m) return null;
   const said = m[1].replace(/ (?:version|bible|translation)$/, '');
   const has = editions.find((o) => (/^(?:greek|hebrew)$/.test(said) ? o.id === 'orig' && /\d \d+ \D+$/.test(flat(q)) : o.id !== 'orig' && (o.id === said || flat(o.label) === said || (said.length > 5 && flat(o.desc).startsWith(said)) || (o.id === 'lxx' && said === 'brenton'))));

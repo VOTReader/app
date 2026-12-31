@@ -18,7 +18,7 @@
    longer query makes its card when the rest says the same passage (passageInside).
    ═══════════════════════════════════════════════════════════════════════ */
 
-import { parseReference, passageKey, refShape, resolveBookToken } from './ref-parser.js';
+import { parseReference, passageKey, refShape, resolveBookToken, TRANSLATION_TAG } from './ref-parser.js';
 import { placeWorth } from './worth.js';
 import { lemma } from './passage.js';
 import { searchData } from './search-data.js';
@@ -105,7 +105,7 @@ function byPlace(s) {
   const toks = s.split(/\s+/).flatMap((t) => (/^[a-z]+-[a-z]+$/.test(t) && own(TY, t.split('-')[0]) && own(NTH, t.split('-')[1]) ? t.split('-') : [t]));
   for (let i = 1; i < toks.length; i++) {
     const last = toks[i - 1];
-    const n = !/^(?:psalm|chapter|verse)$/.test(toks[i]) ? '' : own(NTH, last) ? NTH[last] : (/^(\d+)(?:st|nd|rd|th)$/.exec(last) || [])[1];
+    const n = !/^(?:psalms?|chapter|verse)$/.test(toks[i]) ? '' : own(NTH, last) ? NTH[last] : (/^(\d+)(?:st|nd|rd|th)$/.exec(last) || [])[1];
     if (!n) continue;
     let a = i - 1;
     while (isNumWord(toks[a - 1] || '') || (toks[a - 1] === 'and' && isNumWord(toks[a - 2] || ''))) a--;
@@ -115,7 +115,7 @@ function byPlace(s) {
     toks.splice(a, i + 1 - a, toks[i], num[0]);
     i = a + 1;
   }
-  return toks.join(' ').replace(/^(psalm \d+) of david\b/, '$1');
+  return toks.join(' ').replace(/^(psalms? \d+) of david\b/, '$1');
 }
 
 const VERSION_TAIL = /\s+\(?(?:the\s+)?(?:new\s+king\s+james|king\s+james|authori[sz]ed|new\s+international|english\s+standard|new\s+american\s+standard|new\s+living|revised\s+standard|new\s+revised\s+standard|american\s+standard|(?:holman\s+)?christian\s+standard|world\s+english|young'?s\s+literal|amplified|the\s+message)(?:\s+(?:version|bible|translation))?\)?$/;
@@ -138,7 +138,7 @@ function bookAt(toks) {
  */
 export function refInWords(lower) {
   let s = ' ' + lower.replace(/[\u2018\u2019]/g, "'").replace(/[\u2010-\u2015\u2212]/g, '-').replace(/[\u201C\u201D"]/g, ' ').trim();
-  s = byPlace(s.replace(VERSION_TAIL, '').trim());
+  s = byPlace(s.replace(/[?!.,\s]+$/, '').replace(TRANSLATION_TAG, '').replace(VERSION_TAIL, '').replace(/,\s*$/, '').replace(/^\s*(psalms?) (?:number|no\.?|#) ?(?=\d)/, '$1 ').trim());
   const fm = s.match(FRAME_HEAD);
   if (fm) {
     // "paul's first letter to the corinthians": the ordinal goes before the book

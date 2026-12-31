@@ -246,7 +246,7 @@ export function nearBookToken(raw, withVerse) {
 /* A REFERENCE AS READERS TYPE IT (search audit 2026-09-27): "John chapter 3", "John 3
    verse 16", "John 3:16 KJV", "John 3:16,17", "1st cor 13", "2nd tim 3:16" and "Psalm
    23:1-6" typed with an en dash each fell through to a text search of its words and digits. */
-const TRANSLATION_TAG = /\s+\(?(?:kjv|nkjv|niv|esv|nasb|nlt|rsv|nrsv|asv|web|ylt|amp|msg|csb|hcsb|net|cjb|brm|wop|bsb|hnv|lsv|lsb|gnv|geneva|ebr|rvr|darby|n?kjv-r)\)?$/;
+export const TRANSLATION_TAG = /(?:\s*,)?\s+\(?(?:kjv|nkjv|niv|esv|nasb|nlt|rsv|nrsv|asv|web|ylt|amp|msg|csb|hcsb|net|cjb|brm|wop|bsb|hnv|lsv|lsb|gnv|geneva|ebr|rvr(?: ?(?:19)?60)?|darby|n?kjv-r)\)?$/;
 /**
  * A reference in the shape the Bible-reference patterns read: a pasted dash as a
  * hyphen, a translation's name dropped, an ordinal as its digit, "chapter" and
@@ -266,7 +266,9 @@ export function refShape(lower) {
     .replace(/(\d)\s*(?:verses|verse|vv|vs|v)\.?\s*(?=\d)/g, '$1:')
     .replace(/(\d);(?=\d)/g, '$1:')   // the key beside it ("gen 1;1")
     .replace(/^([^:]*[a-z][^:\d]*)(\d+)\s*,\s*(\d+)(?=\s*(?:-\s*\d+)?$)/, (m, book, c, v) => (+v === +c + 1 ? m : book + c + ':' + v))   // "John 3, 16" is the verse; "Romans 8, 9" two chapters
-    .replace(/(\d)\s*,\s*(?=\d)/g, '$1-');
+    .replace(/(\d)\s*,\s*(?=\d)/g, '$1-')
+    .replace(/(\d+)(?:-\d+)+-(\d+)$/, (m, a, z) => (+z > +a ? a + '-' + z : m))   // "Matthew 5, 6, 7", "John 3:16, 17, 18"
+    .replace(/(:\d+)(?:ff?|[a-d])(?=\s*(?:-|$))/g, '$1').replace(/(:\d+-\d+)[a-d]$/, '$1');   // "John 3:16f", "Romans 8:28a-30b"
 }
 
 /**
@@ -477,7 +479,7 @@ export function parseReference(query, parseOpts) {
 
   // Bible ref — "Rom 8:28", "Romans 8", "John 14:1-16:33", "Gen 1-3", "Rom8:28", …
   const qNorm = refShape(foldAccents(lower)).replace(/[.,\s]+/g, ' ').replace(/\s*:\s*/g, ':').replace(/\s*-\s*/g, '-').trim();
-  const qExp = qNorm.replace(/^([0-3]?[a-z]+)(\d)/i, '$1 $2');
+  const qExp = qNorm.replace(/^([0-3]? ?[a-z]+)(\d)/i, '$1 $2');
   const toks = saintless(qExp.split(/\s+/));
   // The book as typed first; then, before a chapter only, a book name a slip off.
   for (let pass = 0; pass < 2; pass++) for (let tk = Math.min(toks.length, 4); tk >= 1; tk--) {

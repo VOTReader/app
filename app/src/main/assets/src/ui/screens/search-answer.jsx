@@ -19,7 +19,7 @@ import { useHeldEdition } from '../../hooks/use-held-edition.js';
 import { chapterName } from '../../utils/chapter-name.js';
 import { pageSides } from '../../search/page-order.js';
 import { passageKey } from '../../search/ref-parser.js';
-import { refQuote, refWords, refGap, placeLine, placeMissing, isStopTerm, markStopWords, letterRefCards, matchCountLabel, correctedQuery, tabsOf, editionAsked } from './search-model.js';
+import { refQuote, refWords, refGap, placeLine, placeMissing, withinBook, isStopTerm, markStopWords, letterRefCards, matchCountLabel, correctedQuery, tabsOf, editionAsked } from './search-model.js';
 import { pickEngine, LATE_FROM, SEARCH_TOTAL_LIMIT } from './search-run.js';
 
 /* The parses that answer with a card of their own (directEntries). */
@@ -86,7 +86,8 @@ export function useSearchAnswer(run, { tab, side, here = null, searchScope = nul
      wording found does (utils/kjv-visit.js). */
   const typedIn = React.useMemo(() => (typedRef && typedRef.kind === 'ref-bible' && typeof TRANSLATION_OPTIONS !== 'undefined' ? editionAsked(answered, TRANSLATION_OPTIONS) : null), [typedRef, answered]);
   const visit = (typedIn && typedIn.id !== translation && typedIn.id) || '';
-  const named = React.useMemo(() => pageRef(typedRef, visit || translation), [typedRef, visit, translation]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- buildInfo.ready: the Bible, whose chapters' lengths these are, loads with the index.
+  const named = React.useMemo(() => withinBook(pageRef(typedRef, visit || translation)), [typedRef, visit, translation, buildInfo.ready]);
   const shown = useHeldEdition(visit) ? visit : translation || 'nkjv';
   // eslint-disable-next-line react-hooks/exhaustive-deps -- buildInfo.ready: the Bible loads with the index.
   const lacking = React.useMemo(() => (side === 'volumes' || refQuote(named, shown) ? null : placeMissing(named)), [named, side, shown, buildInfo.ready]);

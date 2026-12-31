@@ -331,6 +331,13 @@ describe('the books as readers shorten or say them', () => {
   it('any of the app\u2019s own editions named after the verse', () => {
     for (const e of ['NKJV', 'KJV', 'BSB', 'WEB', 'NET', 'HNV', 'GNV', 'ASV', 'LSV', 'YLT', 'EBR', 'RVR', 'NKJV-R', '(KJV-R)']) expect([e, opens('John 3:16 ' + e)]).toEqual([e, 'john 3:16']);
   });
+  it('a place with what readers put round it: a plural, a mark at its end, a part of a verse, no space', () => {
+    const forms = { '23rd psalms': 'psalms 23', 'the 23rd psalm, KJV': 'psalms 23', 'what is the 23rd psalm?': 'psalms 23', 'Psalm number 23': 'psalms 23', 'psalm 23, kjv': 'psalms 23', 'what does John 3:16 say?': 'john 3:16',
+      'John 3:16f': 'john 3:16', 'John 3:16ff': 'john 3:16', 'John 3:16a': 'john 3:16', '1 john1:9': '1john 1:9', 'S of S 2:4': 'songofsolomon 2:4', 'John 3:16 RVR1960': 'john 3:16', 'juan 3:16 RVR 60': 'john 3:16', 'Hechos de los Apóstoles 2:38': 'acts 2:38' };
+    for (const [q, at] of Object.entries(forms)) expect([q, opens(q)]).toEqual([q, at]);
+    for (const [q, r] of /** @type {[string, any][]} */ ([['Matthew 5, 6, 7', { chapter: 5, chapterEnd: 7 }], ['John 3:16, 17, 18', { chapter: 3, verseStart: 16, verseEnd: 18 }], ['Romans 8:28a-30b', { chapter: 8, verseStart: 28, verseEnd: 30 }]])) expect(readReference(q, { corpus: 'all' }), q).toMatchObject(r);
+    for (const q of ['psalms of david', 'number 23', 'is 3 a crowd', 'the numbers 5 loaves']) expect([q, opens(q).split(' ')[0]], 'as before').not.toEqual([q, 'psalms']);
+  });
   it('a short form is no name to sound like: "volume 3" is no Philemon', () => {
     for (const q of ['volume 3', 'filem 3']) expect([q, parseReference(q, { corpus: 'scriptures' }).kind]).toEqual([q, 'text']);
     for (const [q, at] of [['filipians 4 13', 'philippians 4:13'], ['collosions 3:2', 'colossians 3:2'], ['ezekial 37', 'ezekiel 37'], ['hoseah 2', 'hosea 2']]) expect([q, opens(q)]).toEqual([q, at]);
