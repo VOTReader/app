@@ -39,6 +39,15 @@ describe('an entry, read', () => {
     fireEvent.click(screen.getByText('First'));
     expect(open).toHaveBeenCalledWith('a');
   });
+  it('a page turned to is read from its title: the focus is no longer on the card at its foot', () => {
+    w.ScreenLayout = (/** @type {any} */ { children }) => <div className="screen-layout">{children}</div>;
+    const Journal = () => { const [id, setId] = React.useState('a'); return <JournalViewerScreen entryId={id} onBack={() => {}} onEdit={() => {}} onTurnTo={setId} />; };
+    render(<Journal />);
+    const later = /** @type {HTMLElement} */ (document.querySelector('.bottom-nav-card.next'));
+    later.focus();
+    fireEvent.click(later);
+    expect(/** @type {HTMLElement} */ (document.activeElement).tagName + ' ' + /** @type {HTMLElement} */ (document.activeElement).textContent).toBe('H1 Second');
+  });
   it('the first page has only a later one', () => {
     render(<JournalViewerScreen entryId="a" onBack={() => {}} onEdit={() => {}} onTurnTo={() => {}} />);
     expect(cards()).toEqual(['Later · Oct 2Second']);

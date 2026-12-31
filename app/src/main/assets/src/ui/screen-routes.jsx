@@ -40,6 +40,7 @@
    in the top nav (app.jsx → ReadingChromeProvider dotEnabled). Extracted
    as a pure helper so the decoupling is pinned by test
    (ChapterIndex.test.jsx). */
+import { movedInPlace } from '../hooks/use-route-focus.js';
 import { BarAction } from './components/RootNav.jsx';
 import { VOLUME_YEARS } from '../utils/volume-facts.js';
 import { whenKnown, whenStudies, studyPlace } from '../utils/note-links.js';
@@ -1402,7 +1403,12 @@ export function buildScreenRoutes({
         entryId={journalEntryId}
         onBack={() => setScreen('journal-home')}
         onEdit={() => setScreen('journal-editor')}
-        onTurnTo={(eid) => goJournalViewer(eid)}
+        onTurnTo={(eid) => {
+          // In place, as the reader's page turns (ReaderPager.jsx): no entry for the browser's Back, no page opened for the focus.
+          if (typeof suppressNextHistoryPush === 'function') suppressNextHistoryPush();
+          movedInPlace();
+          goJournalViewer(eid);
+        }}
         backHint={backHint}
         tapThroughBack={tapThroughBack}
         onNavigateToLink={_openFor('Journal')}
