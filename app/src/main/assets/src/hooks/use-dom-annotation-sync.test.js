@@ -4,6 +4,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { useDomAnnotationSync } from './use-dom-annotation-sync.js';
 import { navHandoff } from '../utils/nav-handoff.js';
+import { wordsPicked } from '../utils/passage-link.js';
 import { remapCorpusMarks as remapReal } from '../stores/corpus-mark-remap.js';
 
 // The code under test imports these; the test stubs them as globals (bridge-imports, v15-code-health-04).
@@ -338,6 +339,38 @@ describe('useDomAnnotationSync — apply pass', () => {
       open('letter:a:0', '', -1);
       act(() => { vi.advanceTimersByTime(80); });
       expect(told.mock.calls, 'the voice is told of words, not of a link to the whole letter').toEqual([[a, 'The wide path is broad.'], [b, 'Turn back.']]);
+    } finally { vi.unstubAllGlobals(); page.remove(); }
+  });
+
+  it('a shared link’s words are lit in every block they stand in, till he taps; where they are others by now only the line stands', () => {
+    const marks = new Map();
+    vi.stubGlobal('Highlight', class extends Set { constructor(/** @type {Range[]} */ ...r) { super(r); } });
+    vi.stubGlobal('CSS', { highlights: marks });
+    const page = document.createElement('div'), lit = () => [...(marks.get('vot-landing') || [])].map(String);
+    page.className = 'screen-scroll';
+    page.innerHTML = '<p data-hl-key="letter:a:0">Hear Me. The way is broad</p><p data-hl-key="letter:a:1">and the gate is wide</p><p data-hl-key="letter:a:2">to destruction. Turn back.</p>';
+    const blocks = /** @type {HTMLElement[]} */ ([...page.children]);
+    blocks.forEach((el) => { el.scrollIntoView = vi.fn(); });
+    document.body.appendChild(page);
+    const open = (/** @type {string[]} */ words) => {
+      const slots = { HlKey: 'letter:a:0', Flash: 'letter:a:0', Range: wordsPicked(9, words, { endKey: 'letter:a:2' }) };
+      Object.entries(slots).forEach(([slot, v]) => navHandoff.set('pendingScroll' + slot, v));
+      const { unmount } = renderHook(() => useDomAnnotationSync(baseProps()));
+      act(() => { vi.advanceTimersByTime(80); });
+      return unmount;
+    };
+    try {
+      const left = open(['The way is broad', 'to destruction']);
+      act(() => { vi.advanceTimersByTime(60000); });
+      expect(lit()).toEqual(['The way is broad', 'and the gate is wide', 'to destruction.']);
+      expect(blocks.map((el) => el.hasAttribute('data-led-to'))).toEqual([true, true, true]);
+      blocks[1].click();
+      expect(lit()).toEqual([]);
+      left();
+      blocks.forEach((el) => el.removeAttribute('data-led-to'));
+      open(['The way is narrow', 'to life']);
+      expect(lit()).toEqual([]);
+      expect(blocks[0].hasAttribute('data-led-to')).toBe(true);
     } finally { vi.unstubAllGlobals(); page.remove(); }
   });
 

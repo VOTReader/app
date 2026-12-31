@@ -10,6 +10,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { useNavigateToLink, verseAnchorFor, noteTabAction } from './use-navigate-to-link.js';
+import { StateStore } from '../stores/state-store.js';
 import { navHandoff } from '../utils/nav-handoff.js';
 import { _resetToasts } from '../utils/toast.js';
 
@@ -265,6 +266,14 @@ describe('verseAnchorFor — range → highlight-span math', () => {
   it('ignores a verseEnd at-or-before the start (malformed range)', () => {
     expect(verseAnchorFor({ verse: 9, verseEnd: 9 })).toEqual({ type: 'verse', verses: [9] });
     expect(verseAnchorFor({ verse: 9, verseEnd: 4 })).toEqual({ type: 'verse', verses: [9] });
+  });
+  it('words somebody sent go along, with the Bible they are of and the reader\'s own', () => {
+    const sent = { key: 'bible:john:3:16', start: 4, letters: 18, sums: ['swiz'], ed: 'bsb' }, get = vi.spyOn(StateStore, 'get');
+    get.mockReturnValue({ settings: { translation: 'kjv' } });
+    expect(verseAnchorFor({ verse: 16, sent })).toEqual({ type: 'verse', verses: [16], sent, edition: 'bsb', over: 'kjv' });
+    get.mockReturnValue({});
+    expect(verseAnchorFor({ verse: 16, sent }).over).toBe('nkjv');
+    get.mockRestore();
   });
   it('caps an absurd span at 176 verses (Psalm 119 bound)', () => {
     const anchor = verseAnchorFor({ verse: 1, verseEnd: 10000 });

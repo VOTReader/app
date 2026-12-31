@@ -7,6 +7,10 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { passageCopy, passageLabel, passageReference, passageSourceFor, pageOnScreen, isVerseKey, translationTag, pageEdition, sheetReference, quotedPassage, citedLabel, plainText, markedWords, markSource, mendedWords } from './passage-copy.js';
 import { readingBlocksIn } from './reading-range.js';
 import { resolveVerseText } from '../data/scripture-resolution.js';
+import { wordsPicked } from './passage-link.js';
+
+/** What a link says some words add up to. @param {string} words */
+const sum = (words) => wordsPicked(0, [words]).sums[0];
 
 const V37 = 'On the last day, that great day of the feast, YahuShua stood and cried out, saying, “If anyone thirsts, let him come to Me and drink.';
 const V38 = 'He who believes in Me, as the Scripture has said, out of his heart will flow rivers of living water.”';
@@ -963,10 +967,10 @@ describe('tests-9 item 13 — the uncovered branches', () => {
   it('passageSourceFor: each link comes plain and at the words themselves', () => {
     const src = (/** @type {any[]} */ ...a) => /** @type {any} */ (passageSourceFor(.../** @type {[any]} */ (a)));
     const site = 'https://www.thevolumesoftruth.com/The_Wide_Path', app = 'https://votreader.github.io/app/the-wide-path?p=letter:the-wide-path:3';
-    expect(src(['letter:the-wide-path:3'], [['Beloved']], undefined, { start: 10, end: 42 }))
-      .toMatchObject({ siteLink: site, siteAt: site + '#:~:text=Beloved', appLink: app, appAt: app + '&r=10-42' });
-    expect(src(['letter:the-wide-path:3', 'letter:the-wide-path:4'], undefined, undefined, { start: 10, end: 5, endKey: 'letter:the-wide-path:4' }).appAt)
-      .toBe(app + '&r=10-5&e=letter:the-wide-path:4');
+    expect(src(['letter:the-wide-path:3'], [['Beloved']], undefined, wordsPicked(10, ['Beloved'])))
+      .toMatchObject({ siteLink: site, siteAt: site + '#:~:text=Beloved', appLink: app, appAt: app + '&r=10-7-' + sum('Beloved') });
+    expect(src(['letter:the-wide-path:3', 'letter:the-wide-path:4'], undefined, undefined, wordsPicked(10, ['Beloved', 'walk'], { endKey: 'letter:the-wide-path:4' })).appAt)
+      .toBe(app + '&r=10-4-' + sum('Beloved') + '-' + sum('walk') + '&e=letter:the-wide-path:4');
     for (const none of [src(['letter:the-wide-path:3']), src(['letter:the-wide-path'], undefined, undefined, null)]) expect([none.siteAt || '', none.appAt]).toEqual(['', '']);
   });
 
@@ -974,15 +978,15 @@ describe('tests-9 item 13 — the uncovered branches', () => {
     const seg = (/** @type {string} */ key, /** @type {number} */ start, /** @type {string} */ text, more = {}) => ({ key, ann: { start, end: start + text.length, text, ...more } });
     const at = (/** @type {string[]} */ keys, /** @type {string} */ words, /** @type {any[]} */ segs = undefined) => /** @type {any} */ (markSource(keys, words, segs)).appAt.split('&').slice(1).join('&');
     const w = 'letter:the-wide-path:';
-    expect(at([w + 3], 'picked words', [seg(w + 3, 10, 'picked words')])).toBe('r=10-22');
-    expect(at([w + 3, w + 4], 'picked … words', [seg(w + 3, 10, 'picked'), seg(w + 4, 0, 'words')])).toBe('r=10-5&e=' + w + 4);
+    expect(at([w + 3], 'picked words', [seg(w + 3, 10, 'picked words')])).toBe('r=10-11-' + sum('picked words'));
+    expect(at([w + 3, w + 4], 'picked … words', [seg(w + 3, 10, 'picked'), seg(w + 4, 0, 'words')])).toBe('r=10-5-' + sum('picked') + '-' + sum('words') + '&e=' + w + 4);
     // offsets that no longer span the kept words, and a mark nobody has: the block alone
     expect(at([w + 3, w + 4], 'picked … words', [seg(w + 3, 10, 'picked'), { key: w + 4, ann: { start: 0, end: 3, text: 'words' } }])).toBe('');
     expect(at([w + 3], 'picked words', [{ key: w + 3, ann: { start: 10, end: 15, text: 'picked words' } }])).toBe('');
     expect(at([w + 3], 'picked words')).toBe('');
     const v = 'bible:john:3:16';
-    expect(at([v], 'so loved', [seg(v, 4, 'so loved', { bible: 'kjv' })])).toBe('r=4-12&t=kjv');
-    expect(at([v], 'so loved', [seg(v, 4, 'so loved', { bible: 'nkjv' })])).toBe('r=4-12');
+    expect(at([v], 'so loved', [seg(v, 4, 'so loved', { bible: 'kjv' })])).toBe('r=4-7-' + sum('so loved') + '&t=kjv');
+    expect(at([v], 'so loved', [seg(v, 4, 'so loved', { bible: 'nkjv' })])).toBe('r=4-7-' + sum('so loved'));
     expect(at([v], 'so loved', [seg(v, 4, 'so loved')]), 'made before marks kept their Bible: they might be other words in his').toBe('');
   });
 

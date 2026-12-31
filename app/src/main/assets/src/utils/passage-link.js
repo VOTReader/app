@@ -48,12 +48,60 @@ export function publicPassageKey(key) {
 /**
  * The words picked (Corbin 12-29, "so the shared to person gets the app and the highlighted portion"), beside the key and
  * never in it, so that an older app opens at their first block all the same:
- *   &r=START-END  characters of the block's text, END those of the last block where they go on into others
- *   &e=KEY        that last block, on the same page
- *   &t=EDITION    a chapter of the Bible: the one they were picked in (none: the NKJV); in another the same
- *                 characters are other words
- * @typedef {{ start: number, end: number, endKey?: string, ed?: string }} SentWords
+ *   &r=START-LETTERS-SUM  characters of the block's text before them, how many letters they have, and what those add up to.
+ *                         Words that go on into other blocks have a sum for the first and one for the last (-SUM-SUM),
+ *                         and LETTERS are the last one's
+ *   &e=KEY                that last block, on the same page
+ *   &t=EDITION            a chapter of the Bible: the one they were picked in (none: the NKJV); in another the same place
+ *                         has other words
+ * @typedef {{ start: number, letters: number, sums: string[], endKey?: string, ed?: string }} SentWords
  */
+
+/**
+ * The letters and figures of a text: where each stands in it, and what any run of them adds up to, four characters at most.
+ * Links that are out in the world hold these sums: the arithmetic stays as it is.
+ * @param {string} text @returns {{ at: number[], sumOf: (from: number, to: number) => string }}
+ */
+function lettersIn(text) {
+  const at = [], sum = [0], power = [1];
+  for (let i = 0; i < text.length; i++) if (/[\p{L}\p{N}]/u.test(text[i])) {
+    const n = at.push(i) - 1;
+    sum.push((Math.imul(sum[n], 16777619) + text[i].toLowerCase().charCodeAt(0)) | 0);
+    power.push(Math.imul(power[n], 16777619));
+  }
+  return { at, sumOf: (from, to) => (((sum[to] - Math.imul(sum[from], power[to - from])) >>> 0) % 36 ** 4).toString(36) };
+}
+
+/** Words for a link. @param {number} start  characters before them in their first block @param {string[]} words  in that block and,
+ *  where they go on into others, in the last @param {{ endKey?: string, ed?: string }} [more] @returns {SentWords} */
+export function wordsPicked(start, words, more) {
+  const all = words.map(lettersIn);
+  return { start, letters: all[all.length - 1].at.length, sums: all.map(({ at, sumOf }) => sumOf(0, at.length)), ...more };
+}
+
+/** Marks that belong to the word after them, and to the one before. */
+const OPENS = /[\p{Ps}\p{Pi}"']/u, CLOSES = /[\p{M}\p{Pe}\p{Pf}\p{Po}]/u;
+/**
+ * Where a link's words stand in their block today: the letters are corrected now and then, and a link is opened for years.
+ * It goes by their letters, so that a comma or a space put in since counts for nothing: at the place it names, else at the
+ * nearest one where they add up to its sum, else nowhere: none are lit rather than wrong ones.
+ * @param {string} text  the block's @param {string} sum
+ * @param {number | null} start  characters before them; null: from its first word on
+ * @param {number | null} letters  how many they have; null: to its last
+ * @returns {[number, number] | null}
+ */
+export function wordsNow(text, sum, start, letters) {
+  const { at, sumOf } = lettersIn(text), all = at.length, named = start == null ? 0 : at.filter((i) => i < start).length;
+  for (let by = 0; by <= (start == null ? 0 : all); by++) for (const a of by ? [named + by, named - by] : [named]) {
+    const b = letters == null ? all : a + letters;
+    if (a < 0 || b <= a || b > all || sumOf(a, b) !== sum) continue;
+    let from = at[a], to = at[b - 1] + 1;
+    while (OPENS.test(text[from - 1] || '')) from--;
+    while (CLOSES.test(text[to] || '')) to++;
+    return [from, to];
+  }
+  return null;
+}
 
 /** The page a key stands on: the key without its block. @param {string} key */
 const pageOf = (key) => key.replace(/:[^:]*$/, '');
@@ -61,10 +109,10 @@ const pageOf = (key) => key.replace(/:[^:]*$/, '');
 /** The words, if they are some on the page of `key`; null else. Bounded: an address can say anything.
  * @param {string} key @param {any} words @returns {SentWords | null} */
 function wordsOn(key, words) {
-  const { start, end, endKey, ed } = words || {}, last = endKey == null || endKey === key ? null : publicPassageKey(endKey);
+  const { start, letters, sums, endKey, ed } = words || {}, last = endKey == null || endKey === key ? null : publicPassageKey(endKey);
   const count = (/** @type {any} */ n) => Number.isInteger(n) && n >= 0 && n <= 999999;
-  if (!count(start) || !count(end) || (last ? !end || pageOf(last) !== pageOf(key) : end <= start || (endKey != null && endKey !== key))) return null;
-  return { start, end, ...(last && { endKey: last }), ...(key.startsWith('bible:') && { ed: ed && /^[a-z0-9-]{2,12}$/.test(ed) ? ed : 'nkjv' }) };
+  if (!count(start) || !count(letters) || !letters || (endKey != null && endKey !== key && (!last || pageOf(last) !== pageOf(key))) || sums.length !== (last ? 2 : 1)) return null;
+  return { start, letters, sums, ...(last && { endKey: last }), ...(key.startsWith('bible:') && { ed: ed && /^[a-z0-9-]{2,12}$/.test(ed) ? ed : 'nkjv' }) };
 }
 
 /**
@@ -78,7 +126,7 @@ export function passageLinkFor(key, words) {
   // Letters and chapters go by their bare name; ten names are both a letter's and a Word To Live By's, so the rest say which.
   const name = pageOf(k).replace(/^(bible|letter):/, '').replace(/:/g, '-').replace('matthew-plain', 'matthew');
   return PUBLIC_APP_URL + name + '?p=' + k   // PUBLIC_KEY holds nothing an address must escape, so "John 3:16" reads as itself in it
-    + (w ? '&r=' + w.start + '-' + w.end + (w.endKey ? '&e=' + w.endKey : '') + (w.ed && w.ed !== 'nkjv' ? '&t=' + w.ed : '') : '');
+    + (w ? '&r=' + [w.start, w.letters, ...w.sums].join('-') + (w.endKey ? '&e=' + w.endKey : '') + (w.ed && w.ed !== 'nkjv' ? '&t=' + w.ed : '') : '');
 }
 
 /**
@@ -100,7 +148,7 @@ export function sharedPassageKey(search) {
 export function sharedPassageWords(search) {
   const key = sharedPassageKey(search);
   if (!key) return null;
-  const at = new URLSearchParams(search), m = /^(\d{1,6})-(\d{1,6})$/.exec(at.get('r') || '');
-  return m ? wordsOn(key, { start: Number(m[1]), end: Number(m[2]), endKey: at.get('e'), ed: at.get('t') }) : null;
+  const at = new URLSearchParams(search), m = /^(\d{1,6})-(\d{1,6})((?:-[0-9a-z]{1,4}){1,2})$/.exec(at.get('r') || '');
+  return m ? wordsOn(key, { start: Number(m[1]), letters: Number(m[2]), sums: m[3].split('-').slice(1), endKey: at.get('e'), ed: at.get('t') }) : null;
 }
 

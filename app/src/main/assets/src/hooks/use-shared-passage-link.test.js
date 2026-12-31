@@ -118,10 +118,10 @@ describe('openSharedPassage', () => {
     const navHandoff = { set: (k, v) => slots.set(k, v) };
     /** @type {any} */ (globalThis).findEntryContext = (id) => (id === 'the-wide-path'
       ? { kind: 'letter', screen: 'vot-one-letter', collection: 'one', title: 'The Wide Path' } : null);
-    openSharedPassage(fakeWin('?p=letter%3Athe-wide-path%3A3&r=10-42', { __loadVotCorpus: () => Promise.resolve(), navHandoff }).win, vi.fn());
+    openSharedPassage(fakeWin('?p=letter%3Athe-wide-path%3A3&r=10-7-a1b2', { __loadVotCorpus: () => Promise.resolve(), navHandoff }).win, vi.fn());
     await flush();
     expect(slots.get('pendingScrollFlash')).toBe('letter:the-wide-path:3');
-    expect(slots.get('pendingScrollRange')).toEqual({ start: 10, end: 42 });
+    expect(slots.get('pendingScrollRange')).toEqual({ start: 10, letters: 7, sums: ['a1b2'] });
   });
 
   it('the words picked in a chapter go with its verse, and the Bible they are of; one this app does not know is left out', async () => {
@@ -136,9 +136,9 @@ describe('openSharedPassage', () => {
     };
     const key = 'bible:john:3:16', endKey = 'bible:john:3:18';
     try {
-      expect(await opened('&r=4-9&e=' + endKey)).toMatchObject({ type: 'bible', bookId: 'john', chapter: 3, verse: 16, verseEnd: 18, sent: { key, start: 4, end: 9, endKey, ed: 'nkjv' } });
-      expect((await opened('&r=4-9&t=bsb')).sent).toEqual({ key, start: 4, end: 9, ed: 'bsb' });
-      for (const none of ['', '&r=4-9&t=later']) expect((await opened(none)).sent, none).toBeUndefined();
+      expect(await opened('&r=4-9-a1-b2&e=' + endKey)).toMatchObject({ type: 'bible', bookId: 'john', chapter: 3, verse: 16, verseEnd: 18, sent: { key, start: 4, letters: 9, sums: ['a1', 'b2'], endKey, ed: 'nkjv' } });
+      expect((await opened('&r=4-9-a1&t=bsb')).sent).toEqual({ key, start: 4, letters: 9, sums: ['a1'], ed: 'bsb' });
+      for (const none of ['', '&r=4-9-a1&t=later']) expect((await opened(none)).sent, none).toBeUndefined();
     } finally { g.TRANSLATION_OPTIONS = had; }
   });
 

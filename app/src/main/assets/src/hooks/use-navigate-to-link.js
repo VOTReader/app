@@ -79,6 +79,7 @@
      (offline, never cached; sweep v059).
    ═══════════════════════════════════════════════════════════════════════ */
 
+import { StateStore } from '../stores/state-store.js';
 import { showToast } from '../utils/toast.js';
 import { noteLoading, noteDone, noteGaveUp } from '../utils/wait-notice.js';
 import { COL_BY_LETTER_SC, findEntryContext } from '../data/scripture-resolution.js';
@@ -110,8 +111,8 @@ export function verseAnchorFor(endpoint) {
   const verses = [];
   for (let v = start; v <= end; v++) verses.push(v);
   if (!endpoint.sent) return { type: 'verse', verses };
-  const s = typeof StateStore !== 'undefined' && StateStore ? StateStore.get() : null;
-  return { type: 'verse', verses, sent: endpoint.sent, edition: endpoint.sent.ed, over: (s && s.settings && s.settings.translation) || 'nkjv' };
+  const { settings } = StateStore.get() || {};
+  return { type: 'verse', verses, sent: endpoint.sent, edition: endpoint.sent.ed, over: (settings && settings.translation) || 'nkjv' };
 }
 
 /* Endpoint kinds whose navigation is driven by a resolved `screen` (set from

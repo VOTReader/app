@@ -10,6 +10,7 @@ import * as ReactDOM from 'react-dom';
 import { LibraryNav } from '../components/LibraryNav.jsx';
 import { BibleChapterView } from './BibleChapterView.jsx';
 import { OnStrip } from '../pager/test-utils.jsx';
+import { wordsPicked } from '../../utils/passage-link.js';
 
 const STUBBED = [
   'ReactDOM', 'ScreenLayout', 'StickyChapterNav', 'HomeBtn', 'NavButtons', 'LibraryNav',
@@ -206,20 +207,20 @@ describe('BibleChapterView — the words somebody sent', () => {
   });
   afterEach(() => { [globalThis.CSS, globalThis.Highlight] = had; });
   const lit = () => [...(globalThis.CSS.highlights.get('vot-landing') || [])].map(String);
-  const sent = (words, more = {}) => ({ type: 'verse', verses: [13], edition: words.ed, over: 'nkjv', sent: { key: 'bible:exodus:20:13', ...words }, ...more });
+  const sent = (start, words, ed, more = {}) => ({ type: 'verse', verses: [13], edition: ed, over: 'nkjv', sent: { key: 'bible:exodus:20:13', ...wordsPicked(start, [words].flat(), { ed, ...more }) } });
 
   it('are lit in the Bible he reads too, and stay so until he taps', () => {
-    render(at(20, sent({ start: 10, end: 20, ed: 'nkjv' })));
+    render(at(20, sent(10, 'not murder', 'nkjv')));
     act(() => { vi.advanceTimersByTime(60000); });
-    expect(lit()).toEqual(['not murder']);
+    expect(lit()).toEqual(['not murder.']);
     expect(row()).toBeNull();
     fireEvent.click(document.querySelector('#v-14'));
     expect(lit()).toEqual([]);
   });
 
   it('of another Bible show the chapter in that one for this visit, and go with it', () => {
-    render(at(20, sent({ start: 11, end: 19, ed: 'kjv' })));
-    expect(lit()).toEqual(['not kill']);
+    render(at(20, sent(11, 'not kill', 'kjv')));
+    expect(lit()).toEqual(['not kill.']);
     expect(row().textContent).toContain('Shown in KJV, as it was shared');
     fireEvent.click(row().querySelector('button'));
     expect(verse(13)).toContain('You shall not murder.');
@@ -227,18 +228,18 @@ describe('BibleChapterView — the words somebody sent', () => {
   });
 
   it('wait for a Bible that is still on its way: the same characters of the NKJV are other words', () => {
-    const kjv = globalThis.BIBLE_KJV, anchor = sent({ start: 11, end: 19, ed: 'kjv' });
+    const kjv = globalThis.BIBLE_KJV, anchor = sent(11, 'not kill', 'kjv');
     delete globalThis.BIBLE_KJV;
     const { rerender } = render(at(20, anchor));
     act(() => { vi.advanceTimersByTime(500); });
     expect(lit()).toEqual([]);
     globalThis.BIBLE_KJV = kjv;
     rerender(at(20, anchor));
-    expect(lit()).toEqual(['not kill']);
+    expect(lit()).toEqual(['not kill.']);
   });
 
   it('go on into the next verse, without its number', () => {
-    render(at(20, { ...sent({ start: 14, end: 13, endKey: 'bible:exodus:20:14', ed: 'nkjv' }), verses: [13, 14] }));
+    render(at(20, { ...sent(14, ['murder', 'You shall not'], 'nkjv', { endKey: 'bible:exodus:20:14' }), verses: [13, 14] }));
     expect(lit()).toEqual(['murder.', 'You shall not']);
   });
 
@@ -247,7 +248,7 @@ describe('BibleChapterView — the words somebody sent', () => {
     globalThis.fetch = vi.fn(async () => ({ ok: true, json: async () => ({ books: {}, titles: { psalms: ['', '', 'A Psalm of David.'] } }) }));
     globalThis.BIBLE_KJV = { psalms: { 3: [{ n: 1, text: 'LORD, how are they increased that trouble me!' }] } };
     const third = { num: 3, title: '', sections: [{ heading: null, verses: [{ n: 1, text: 'LORD, how they have increased who trouble me!' }] }] };
-    const words = { key: 'bible:psalms:3:1', start: 0, end: 4, ed: 'kjv' };
+    const words = { key: 'bible:psalms:3:1', ...wordsPicked(0, ['LORD'], { ed: 'kjv' }) };
     try {
       render(<BibleChapterView book={{ id: 'psalms', title: 'Psalms', chapters: [third] }} chapter={third} translation="nkjv" theme="dark" markAsReadEnabled={false}
         onNavigate={() => {}} surpriseAnchor={{ type: 'verse', verses: [1], edition: 'kjv', over: 'nkjv', sent: words }} />);
@@ -257,12 +258,12 @@ describe('BibleChapterView — the words somebody sent', () => {
       expect(title().textContent).toBe('A Psalm of David.');
       expect(document.querySelector('#v-1')).toBe(one);
       expect(one.hasAttribute('data-led-to')).toBe(true);
-      expect(lit()).toEqual(['LORD']);
+      expect(lit()).toEqual(['LORD,']);
     } finally { delete globalThis.fetch; }
   });
 
   it('are of that chapter and that landing alone', () => {
-    const anchor = sent({ start: 10, end: 20, ed: 'nkjv' }), { rerender } = render(at(20, anchor));
+    const anchor = sent(10, 'not murder', 'nkjv'), { rerender } = render(at(20, anchor));
     rerender(at(21, anchor));
     expect(lit()).toEqual([]);
     cleanup();

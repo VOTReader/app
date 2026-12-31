@@ -87,7 +87,7 @@ import { NOTE_NUMBER, alsoKeys, keyedBlock } from '../renderer/mark-keys.js';
 import { siteTarget, sourceTarget, pageTarget, siteUrl, collectionName, MATTHEW_STUDY_PAGE } from './site-link.js';
 import { passageSource, isQuotedWords } from './answers-contents.js';
 import { blockId, blockIndexOf } from './hl-keys.js';
-import { passageLinkFor } from './passage-link.js';
+import { passageLinkFor, wordsPicked } from './passage-link.js';
 import { gatheredFrom, placeName } from './reading-order.js';
 import { quotedPassage, sharedText } from './share-ending.js';
 // Which blocks a range covers, and where its ends sit on a verse number (rs1): one definition with the toolbar's.
@@ -357,10 +357,11 @@ function clipOffset(el, node, offset) {
     @param {{ el: Element, key?: string | null, clip: Range }[]} parts @returns {import('./passage-link.js').SentWords | null} */
 function pickedRange(parts) {
   const keyed = parts.filter((p) => p.key), first = keyed[0], last = keyed[keyed.length - 1];
-  return first ? {
-    start: clipOffset(first.el, first.clip.startContainer, first.clip.startOffset), end: clipOffset(last.el, last.clip.endContainer, last.clip.endOffset),
-    endKey: String(last.key), ed: first.el.closest('[data-translation]')?.getAttribute('data-translation') || undefined,
-  } : null;
+  if (!first) return null;
+  const start = clipOffset(first.el, first.clip.startContainer, first.clip.startOffset), end = clipOffset(last.el, last.clip.endContainer, last.clip.endOffset);
+  const one = first.key === last.key, from = first.el.textContent || '';
+  return wordsPicked(start, one ? [from.slice(start, end)] : [from.slice(start), (last.el.textContent || '').slice(0, end)],
+    { endKey: one ? undefined : String(last.key), ed: first.el.closest('[data-translation]')?.getAttribute('data-translation') || undefined });
 }
 
 /** The data-copy-key a range's words are declared under, or ''. @param {Range} range */
@@ -414,7 +415,7 @@ export const markSource = (keys, words, segs = []) => {
   const [bible, ...others] = new Set(segs.map(({ ann }) => ann.bible || ann.whole)), last = segs[segs.length - 1];
   const kept = last && segs.length === (keys || []).length && segs.every(({ key, ann }, i) => key === keys[i] && ann.text && Number(ann.end) - Number(ann.start) === ann.text.length);
   return passageSourceFor(keys, words ? words.split(' … ').map((l) => l.split(/\s+/)) : undefined, others.length ? undefined : String(bible),
-    kept ? { start: Number(segs[0].ann.start), end: Number(last.ann.end), endKey: last.key } : null);
+    kept ? wordsPicked(Number(segs[0].ann.start), [...new Set([segs[0], last])].map(({ ann }) => ann.text || ''), { endKey: segs[1] && last.key }) : null);
 };
 
 /** The reading page on screen, for the ⋯ menu: its name, its place on the site (a letter's page, a compilation

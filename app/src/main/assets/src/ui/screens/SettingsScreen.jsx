@@ -16,7 +16,7 @@ import { OfflineEditionsRow } from '../components/OfflineEditionsRow.jsx';
 import { OfflineEditions, editionShownLabel } from '../../utils/offline-editions.js';
 import { translationSheetOptions } from '../../data/translations.js';
 import { OPEN_YOUR_DATA_EVENT, takeYourDataAsk } from '../../utils/your-data-link.js';
-import { passageLinkFor, PUBLIC_APP_URL } from '../../utils/passage-link.js';
+import { passageLinkFor, PUBLIC_APP_URL, wordsPicked } from '../../utils/passage-link.js';
 import { siteUrl, pageTarget } from '../../utils/site-link.js';
 import { passageSourceFor } from '../../utils/passage-copy.js';
 import { gardenSizes, gardenSizesNote } from '../../utils/garden.js';
@@ -759,8 +759,8 @@ const SHARE_LINK_OPTIONS = [
 ];
 /** What the preview sends: words of John 3:16, the NKJV's, and as if they were some of The Wide Path's first paragraph; and where they stand there. */
 export const SHARE_PREVIEW_VERSE = 'For God so loved the world that He gave His only begotten Son';
-const PREVIEW_VERSE = 'bible:john:3:16', PREVIEW_VERSE_AT = { start: 0, end: SHARE_PREVIEW_VERSE.length };
-const PREVIEW_KEY = 'letter:the-wide-path:1', PREVIEW_WORDS = [['The', 'words', 'you', 'picked']], PREVIEW_AT = { start: 0, end: 20 };
+const PREVIEW_VERSE = 'bible:john:3:16', PREVIEW_VERSE_AT = wordsPicked(0, [SHARE_PREVIEW_VERSE]);
+const PREVIEW_KEY = 'letter:the-wide-path:1', PREVIEW_WORDS = [['The', 'words', 'you', 'picked']], PREVIEW_AT = wordsPicked(0, ['The words you picked']);
 
 /** SHARE1: the preview's two passages, named by the same function Copy and Share use (utils/passage-copy.js
     passageSourceFor), so the preview says what the real text will. The Wide Path is

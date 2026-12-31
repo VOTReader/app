@@ -2,7 +2,7 @@
    PUBLIC corpus key and nothing else: never the reader's journal, notes,
    playback or backup. These pin the key rule, the address and the round trip. */
 import { describe, it, expect } from 'vitest';
-import { PUBLIC_APP_URL, publicPassageKey, passageLinkFor, sharedPassageKey, sharedPassageWords } from './passage-link.js';
+import { PUBLIC_APP_URL, publicPassageKey, passageLinkFor, sharedPassageKey, sharedPassageWords, wordsNow, wordsPicked } from './passage-link.js';
 
 describe('passage-link: which keys may travel', () => {
   it('accepts the canonical public keys (utils/hl-keys.js)', () => {
@@ -67,40 +67,78 @@ describe('passage-link: the address', () => {
 });
 
 describe('passage-link: the words picked in the passage', () => {
+  const at = { start: 10, letters: 17, sums: ['a1b2'] }, W = PUBLIC_APP_URL + 'the-wide-path?p=letter:the-wide-path:3';
   it('carries them beside the key, so an older app still opens the block', () => {
-    const link = passageLinkFor('letter:the-wide-path:3', { start: 10, end: 42 });
-    expect(link).toBe(PUBLIC_APP_URL + 'the-wide-path?p=letter:the-wide-path:3&r=10-42');
+    const link = passageLinkFor('letter:the-wide-path:3', at);
+    expect(link).toBe(W + '&r=10-17-a1b2');
     expect(sharedPassageKey(new URL(link).search)).toBe('letter:the-wide-path:3');
-    expect(sharedPassageWords(new URL(link).search)).toEqual({ start: 10, end: 42 });
-    expect(passageLinkFor('letter:the-wide-path:3', { start: 10, end: 42, endKey: 'letter:the-wide-path:3' }), 'their last block is their first').toBe(link);
+    expect(sharedPassageWords(new URL(link).search)).toEqual(at);
+    expect(passageLinkFor('letter:the-wide-path:3', { ...at, endKey: 'letter:the-wide-path:3' }), 'their last block is their first').toBe(link);
   });
 
   it('carries none that are no words, and reads none from an address made up by hand', () => {
-    for (const r of [null, undefined, { start: 5, end: 5 }, { start: 9, end: 4 }, { start: -1, end: 4 }, { start: 0.5, end: 4 }]) {
-      expect(passageLinkFor('letter:the-wide-path:3', r)).toBe(PUBLIC_APP_URL + 'the-wide-path?p=letter:the-wide-path:3');
+    for (const r of [null, undefined, { ...at, letters: 0 }, { ...at, start: -1 }, { ...at, start: 0.5 }, { ...at, sums: [] }, { ...at, sums: ['a', 'b'] }]) {
+      expect(passageLinkFor('letter:the-wide-path:3', r)).toBe(W);
     }
-    for (const s of ['', '?p=letter:x:1', '?r=1-4', ...['42-10', '-1-4', '0-999999999', '1-2x', '1', '1-0&e=letter:x:4'].map((r) => '?p=letter:x:1&r=' + r)]) {
-      expect(sharedPassageWords(s), s).toBeNull();
-    }
+    for (const s of ['', '?p=letter:x:1', '?r=1-4-a', ...['1', '1-4', '-1-4-a', '0-0-a', '0-999999999-a', '1-2x-a', '1-4-', '1-4-a1b2c', '1-4-A', '1-4-%3C', '1-4-a-b', '1-4-a-b-c', '1-4-a&e=letter:x:4']
+      .map((r) => '?p=letter:x:1&r=' + r)]) expect(sharedPassageWords(s), s).toBeNull();
   });
 
   it('carries the last block of words that go on into others, and only one of the same page', () => {
-    const link = passageLinkFor('letter:the-wide-path:3', { start: 10, end: 5, endKey: 'letter:the-wide-path:5' });
-    expect(link).toBe(PUBLIC_APP_URL + 'the-wide-path?p=letter:the-wide-path:3&r=10-5&e=letter:the-wide-path:5');
-    expect(sharedPassageWords(new URL(link).search)).toEqual({ start: 10, end: 5, endKey: 'letter:the-wide-path:5' });
+    const more = { start: 10, letters: 5, sums: ['a1b2', 'z'], endKey: 'letter:the-wide-path:5' };
+    const link = passageLinkFor('letter:the-wide-path:3', more);
+    expect(link).toBe(W + '&r=10-5-a1b2-z&e=letter:the-wide-path:5');
+    expect(sharedPassageWords(new URL(link).search)).toEqual(more);
     for (const endKey of ['letter:another:5', 'journal:x:1', 'bible:john:3:4']) {
-      expect(passageLinkFor('letter:the-wide-path:3', { start: 10, end: 5, endKey }), endKey).not.toContain('&');
-      expect(sharedPassageWords('?p=letter:x:1&r=1-2&e=' + endKey), endKey).toBeNull();   // the words end where nobody can say
+      expect(passageLinkFor('letter:the-wide-path:3', { ...more, endKey }), endKey).toBe(W);
+      expect(sharedPassageWords('?p=letter:x:1&r=1-2-a-b&e=' + endKey), endKey).toBeNull();   // the words end where nobody can say
     }
   });
 
   it('a verse\'s words say which Bible they are of; the NKJV goes without saying', () => {
-    const at = { start: 4, end: 20 };
-    expect(passageLinkFor('bible:john:3:16', { ...at, ed: 'bsb' })).toBe(PUBLIC_APP_URL + 'john-3?p=bible:john:3:16&r=4-20&t=bsb');
-    expect(passageLinkFor('bible:john:3:16', { ...at, ed: 'nkjv' })).toBe(PUBLIC_APP_URL + 'john-3?p=bible:john:3:16&r=4-20');
-    expect(sharedPassageWords('?p=bible:john:3:16&r=4-20&t=bsb')).toEqual({ ...at, ed: 'bsb' });
-    expect(sharedPassageWords('?p=bible:john:3:16&r=4-20')).toEqual({ ...at, ed: 'nkjv' });
-    expect(sharedPassageWords('?p=bible:john:3:16&r=4-20&t=%3Cb%3E')).toEqual({ ...at, ed: 'nkjv' });
+    const J = PUBLIC_APP_URL + 'john-3?p=bible:john:3:16&r=10-17-a1b2';
+    expect(passageLinkFor('bible:john:3:16', { ...at, ed: 'bsb' })).toBe(J + '&t=bsb');
+    expect(passageLinkFor('bible:john:3:16', { ...at, ed: 'nkjv' })).toBe(J);
+    expect(sharedPassageWords(new URL(J + '&t=bsb').search)).toEqual({ ...at, ed: 'bsb' });
+    expect(sharedPassageWords(new URL(J).search)).toEqual({ ...at, ed: 'nkjv' });
+    expect(sharedPassageWords(new URL(J + '&t=%3Cb%3E').search)).toEqual({ ...at, ed: 'nkjv' });
     expect(passageLinkFor('letter:the-wide-path:3', { ...at, ed: 'bsb' }), 'a letter has one text').not.toContain('&t=');
+  });
+});
+
+/* A link stays in a chat for years, and the letters are corrected now and then (the website's, every week). */
+describe('passage-link: the same words in a text corrected since', () => {
+  const WAS = 'For God so loved the world that He gave His only begotten Son';
+  /** What is lit of a text by a link to `words`, made where they stood in WAS. */
+  const now = (/** @type {string} */ text, /** @type {string} */ words = 'loved the world', start = WAS.indexOf(words)) => {
+    const { sums, letters } = wordsPicked(start, [words]), found = wordsNow(text, sums[0], start, letters);
+    return found && text.slice(...found);
+  };
+
+  it('what they add up to never changes: links that are out hold it', () => {
+    expect(['loved the world', 'God so loved the world', 'בְּרֵאשִׁית', 'Ἐν ἀρχῇ', '40 days'].map((w) => wordsPicked(0, [w]))).toEqual([
+      [13, 'vy8z'], [18, 'swiz'], [6, 'mmjl'], [6, 'mn02'], [6, 'y40f']].map(([letters, sum]) => ({ start: 0, letters, sums: [sum] })));
+  });
+
+  it('they stand where the link says, or where they went', () => {
+    expect(now(WAS)).toBe('loved the world');
+    expect(now('For God (the Father) so loved the world, that He gave')).toBe('loved the world,');
+    expect(now('God so loved the world')).toBe('loved the world');
+    expect(now('For God so “loved, the\n World” that He gave'), 'a comma, a mark, a space, a capital: the same words').toBe('“loved, the\n World”');
+    const twice = 'So loved the world, so He loved the world', { sums, letters } = wordsPicked(0, ['loved the world']);
+    expect([4, 22].map((start) => wordsNow(twice, sums[0], start, letters)?.[0]), 'of words said twice, those nearer to it').toEqual([3, 26]);
+  });
+
+  it('or nowhere: words that are others by now are not lit', () => {
+    for (const text of ['For God so loved the word that He gave', 'For God', '']) expect(now(text), text).toBeNull();
+  });
+
+  it('those that go on into the next block, and those that came from the one before', () => {
+    const [first, last] = ['loved the world that He gave', 'For God he so loved'].map((w) => wordsPicked(0, [w]));
+    const lit = (/** @type {string} */ text, /** @type {[number, number] | null} */ found) => found && text.slice(...found);
+    const a = 'For God so greatly loved the world that He gave.', b = 'For God, he so loved the world';
+    expect(lit(a, wordsNow(a, first.sums[0], 11, null))).toBe('loved the world that He gave.');
+    expect(lit(b, wordsNow(b, last.sums[0], null, last.letters))).toBe('For God, he so loved');
+    expect(wordsNow('For God, she so loved', last.sums[0], null, last.letters)).toBeNull();
   });
 });

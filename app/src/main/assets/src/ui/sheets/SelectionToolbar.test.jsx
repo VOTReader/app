@@ -37,6 +37,7 @@ import { ROOM } from '../components/near.js';
 import { dockTop } from './selection-drag.js';
 import { snapSelectionRange as realSnapSelectionRange } from '../../renderer/annotation-engine.jsx';
 import { showToast as realShowToast, _resetToasts } from '../../utils/toast.js';
+import { passageLinkFor, wordsPicked } from '../../utils/passage-link.js';
 
 let _origGetSelection;
 
@@ -1325,7 +1326,7 @@ describe('SelectionToolbar — Copy / Share outcomes are reported (A15)', () => 
     tapAction('Share');
     await settle();
     expect(sent.length).toBe(1);
-    expect(sent[0].text).toBe('"' + QUOTE + '"\n\nJohn 3:16\nhttps://votreader.github.io/app/john-3?p=bible:john:3:16&r=0-' + QUOTE.length);
+    expect(sent[0].text).toBe('"' + QUOTE + '"\n\nJohn 3:16\n' + passageLinkFor('bible:john:3:16', wordsPicked(0, [QUOTE])));
   });
 
   /* n6-10 (sweep 2): a quote across three verses was labelled with its
@@ -1345,7 +1346,7 @@ describe('SelectionToolbar — Copy / Share outcomes are reported (A15)', () => 
     await settle();
     expect(sent.length).toBe(1);
     // ASCII hyphen: Permanent Rule 1 (verse ranges never take an en dash, labels included; cp1).
-    expect(sent[0].text).toMatch(/"\n\nJohn 3:16-18\nhttps:\/\/votreader\.github\.io\/app\/john-3\?p=bible:john:3:16&r=3-16&e=bible:john:3:18$/);   // whole words
+    expect(sent[0].text).toMatch(/"\n\nJohn 3:16-18\nhttps:\/\/votreader\.github\.io\/app\/john-3\?p=bible:john:3:16&r=3-14(?:-[0-9a-z]{1,4}){2}&e=bible:john:3:18$/);   // whole words
     expect(sent[0].text).not.toMatch(/[–—]/);
   });
 
@@ -1644,7 +1645,7 @@ describe('SelectionToolbar — a copied passage names itself (cp1)', () => {
         .find((sp) => sp.textContent === 'Share')?.closest('.sel-action-btn'));
       act(() => { fire(shareBtn, 'click'); });
       await act(async () => { for (let i = 0; i < 5; i++) await vi.advanceTimersByTimeAsync(0); });
-      expect(sent[0].text).toBe(`"37 ${V37}\n38 ${V38}\n39 ${V39}"\n\nJohn 7:37-39\nhttps://votreader.github.io/app/john-7?p=bible:john:7:37&r=0-${V39.length}&e=bible:john:7:39`);
+      expect(sent[0].text).toBe(`"37 ${V37}\n38 ${V38}\n39 ${V39}"\n\nJohn 7:37-39\n` + passageLinkFor('bible:john:7:37', wordsPicked(0, [V37, V39], { endKey: 'bible:john:7:39' })));
     } finally {
       if (origShare) Object.defineProperty(navigator, 'share', origShare);
       else delete /** @type {any} */ (navigator).share;
@@ -1711,7 +1712,7 @@ describe('SelectionToolbar — a copied passage names itself (cp1)', () => {
       press('Share');
       pick('App link');
       await act(async () => { for (let i = 0; i < 5; i++) await vi.advanceTimersByTimeAsync(0); });
-      expect(sent[1].text).toBe('"' + words + '"\n\nhttps://votreader.github.io/app/the-wide-path?p=letter:the-wide-path:1&r=0-' + words.length);
+      expect(sent[1].text).toBe('"' + words + '"\n\n' + passageLinkFor('letter:the-wide-path:1', wordsPicked(0, [words])));
     } finally {
       delete g.findEntryContext; delete g.StateStore;
       if (origShare) Object.defineProperty(navigator, 'share', origShare);
@@ -1881,7 +1882,7 @@ describe('SelectionToolbar — a tap on Share shows what can go along', () => {
   const g = /** @type {any} */ (globalThis);
   const WORDS = 'Yet in your arrogance, you continue to forsake your Maker.';
   const SITE = 'https://www.thevolumesoftruth.com/The_Wide_Path';
-  const APP = 'https://votreader.github.io/app/the-wide-path?p=letter:the-wide-path:1&r=0-' + WORDS.length;   // at the words themselves
+  const APP = passageLinkFor('letter:the-wide-path:1', wordsPicked(0, [WORDS]));   // at the words themselves
   /** @type {any[]} */ let sent;
   /** @type {PropertyDescriptor | undefined} */ let origShare;
   beforeEach(() => {
@@ -2008,7 +2009,7 @@ describe('SelectionToolbar — a tap on Share shows what can go along', () => {
     tapShare();
     expect(document.querySelector('.sel-link-choice')).toBeNull();
     await settle();
-    expect(sent.map((d) => d.text)).toEqual(['"For God so loved the world"\n\nJohn 3:16\nhttps://votreader.github.io/app/john-3?p=bible:john:3:16&r=0-26']);
+    expect(sent.map((d) => d.text)).toEqual(['"For God so loved the world"\n\nJohn 3:16\n' + passageLinkFor('bible:john:3:16', wordsPicked(0, ['For God so loved the world']))]);
   });
 
   it('a share closed again says nothing more: both links stood there; one that could only copy says so', async () => {
@@ -2217,7 +2218,7 @@ describe('SelectionToolbar — Share as a card (Answers)', () => {
       const cite = [...document.querySelectorAll('.sel-link-choice-btn')].find((b) => /^With title/.test(b.textContent));
       expect(cite.textContent).toBe('With title and date');
       await act(async () => { fire(cite, 'click'); await vi.advanceTimersByTimeAsync(0); });
-      expect(sent).toEqual(['"For I am a Great King! Says The Lord."\n\nThe Alarm of War (Volume Seven) · 4/8/10\nhttps://votreader.github.io/app/wtlb-there-is-no-other?p=wtlb:there-is-no-other:1&r=0-37']);
+      expect(sent).toEqual(['"For I am a Great King! Says The Lord."\n\nThe Alarm of War (Volume Seven) · 4/8/10\n' + passageLinkFor('wtlb:there-is-no-other:1', wordsPicked(0, ['For I am a Great King! Says The Lord.']))]);
     } finally {
       delete w.findEntryContext;
       if (was) Object.defineProperty(navigator, 'share', was); else delete (/** @type {any} */ (navigator)).share;

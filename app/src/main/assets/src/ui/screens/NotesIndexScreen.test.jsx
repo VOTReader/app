@@ -369,7 +369,7 @@ describe('NotesIndexScreen — a note’s menu', () => {
       fireEvent.click(getAllByRole('button', { name: /^Note options/ })[0]);
       fireEvent.click(rowNamed(document.body, 'Share'));
       await act(async () => { await Promise.resolve(); });
-      expect(sent[0].text).toBe('"' + (note.fullText || 'For God so loved') + '"\n\nMy note: ' + note.body + '\n\nJohn 3:16');
+      expect(sent[0].text).toBe('"' + (note.fullText || 'For God so loved') + '"\n\nMy note: ' + note.body + '\n\nJohn 3:16\nhttps://votreader.github.io/app/john-3?p=bible:john:3:16');
     } finally { if (orig) Object.defineProperty(navigator, 'share', orig); else delete /** @type {any} */ (navigator).share; }
   });
 

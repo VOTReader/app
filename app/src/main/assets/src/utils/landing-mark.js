@@ -19,6 +19,7 @@ import { canHighlight } from './css-highlight.js';
 import { announceLanding } from './scroll-place.js';
 import { focusPlace, pageHeading } from './focus-return.js';
 import { whenOpened } from './opening.js';
+import { wordsNow } from './passage-link.js';
 
 const HIGHLIGHT = 'vot-landing';
 /** Kept free under a landing shown with its page's head. */
@@ -97,11 +98,14 @@ export function blocksTo(first, last) {
 }
 
 /** The words a shared link was made of (utils/passage-link.js), a Range for each block they stand in: what is between the
- *  blocks, a chapter's headings and a verse's number, is not of them.
- *  @param {Element[]} blocks  blocksTo's @param {{ start: number, end: number, endKey?: string }} at @returns {Range[]} */
-export function sentWords(blocks, { start, end, endKey }) {
-  const last = blocks.length - 1;
-  return /** @type {Range[]} */ (blocks.map((el, i) => offsetRange(el, i ? 0 : start, i < last || (endKey && !last) ? Infinity : end)).filter(Boolean));
+ *  blocks, a chapter's headings and a verse's number, is not of them. A block whose words are others by now is left out, and
+ *  with both ends the whole of it.
+ *  @param {Element[]} blocks  blocksTo's @param {import('./passage-link.js').SentWords} at @returns {Range[]} */
+export function sentWords(blocks, { start, letters, sums, endKey }) {
+  const last = blocks.length - 1, now = blocks.map((el, i) => (i && i < last ? /** @type {[number, number]} */ ([0, Infinity])
+    : wordsNow(el.textContent || '', sums[i && 1], i ? null : start, i === last && (last || !endKey) ? letters : null)));
+  if (!now[0] && !now[last]) return [];
+  return /** @type {Range[]} */ (blocks.map((el, i) => { const at = now[i]; return at && offsetRange(el, ...at); }).filter(Boolean));
 }
 
 /** One Range from the first of some words to the last. @param {Range[]} words @returns {Range | null} */

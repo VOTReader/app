@@ -13,6 +13,7 @@ import { BookmarkStore } from '../../stores/bookmark-store.js';
 import { _bookTitle, _bookmarkWords } from '../../utils/bookmark-source.js';
 import { cardText } from '../../utils/entry-cards.js';
 import { modalRegistry } from '../../hooks/use-modal-registry.js';
+import { passageLinkFor, wordsPicked } from '../../utils/passage-link.js';
 /** @type {any} */ (globalThis).ReactDOM = ReactDOM;
 
 const g = /** @type {any} */ (globalThis);
@@ -80,8 +81,8 @@ describe("a journal entry's menu: Copy as text and Share", () => {
     g.AnnotationStore = { getByGroup: () => [{ key: 'bible:john:3:16', ann: { start: 4, end: 20, text: 'God so loved the', bible: 'bsb' } }] };
     BookmarkStore._resetForTests({ forceLoaded: true });
     BookmarkStore.replaceAll([{ id: 'r', hlKey: 'letter:the-holy-spirit:4:10-14', label: 'Come', text: 'Come', created: 1, updated: 1 }]);
-    expect(cardText({ type: 'note-card', noteGroupId: 'n1' }, 'share')).toContain('&r=4-20&t=bsb');
-    expect(cardText({ type: 'bookmark-card', bookmarkId: 'r' }, 'share')).toContain('&r=10-14');
+    expect(cardText({ type: 'note-card', noteGroupId: 'n1' }, 'share')).toContain(passageLinkFor('bible:john:3:16', wordsPicked(4, ['God so loved the'], { ed: 'bsb' })));
+    expect(cardText({ type: 'bookmark-card', bookmarkId: 'r' }, 'share')).toContain('&r=10-4-9if8');
     note.mockRestore();
     [...Object.keys(names), 'StateStore', 'AnnotationStore', 'TRANSLATION_OPTIONS'].forEach((n) => { delete g[n]; });
   });

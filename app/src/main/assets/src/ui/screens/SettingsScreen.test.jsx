@@ -21,6 +21,7 @@ import {
 } from './settings-harness.jsx';
 import { classifyV3ImportBegin as realClassifyV3 } from '../../utils/backup-android.js';
 import { showToast as realShowToast, hideToast as realHideToast, _resetToasts } from '../../utils/toast.js';
+import { passageLinkFor, wordsPicked } from '../../utils/passage-link.js';
 
 beforeEach(() => {
   setupSettingsGlobals();
@@ -342,12 +343,12 @@ describe('Copy & Share group', () => {
   // SHARE1 (Corbin 2026-11-12, "make it controllable"): When I copy and When I share each have From the
   // Scriptures and From the letters, and under each a preview drawn from the same function the real text is.
   it('previews what Copy and Share send, from the same function, for every choice and link setting', async () => {
-    const { sharePreviewText } = await import('./SettingsScreen.jsx');
+    const { sharePreviewText, SHARE_PREVIEW_VERSE } = await import('./SettingsScreen.jsx');
     const site = 'https://www.thevolumesoftruth.com/The_Wide_Path';
     const app = 'https://votreader.github.io/app/the-wide-path?p=letter:the-wide-path:1';
     const cases = [
       [{}, 'copy', 'letter', '"The words you picked"\n\n' + site],
-      [{}, 'share', 'letter', '"The words you picked"\n\n' + app + '&r=0-20'],
+      [{}, 'share', 'letter', '"The words you picked"\n\n' + passageLinkFor('letter:the-wide-path:1', wordsPicked(0, ['The words you picked']))],
       [{ linkHighlight: false }, 'share', 'letter', '"The words you picked"\n\n' + app],
       [{ shareLink: 'site', linkHighlight: false, shareLetters: 'title' }, 'share', 'letter', '"The words you picked"\n\nThe Wide Path\n' + site],
       [{ copyLetters: 'citation' }, 'copy', 'letter', '"The words you picked"\n\nVolume Two, Letter 1: The Wide Path · 3/28/05\n' + site],
@@ -367,7 +368,7 @@ describe('Copy & Share group', () => {
     try {
       expect(sharePreviewText('share', 'scripture', { shareScripture: 'translation' })).toMatch(/ 3:16 \(NKJV\)$/);
       const link = 'https://votreader.github.io/app/john-3?p=bible:john:3:16';
-      expect(sharePreviewText('share', 'scripture', {}).split('\n').pop()).toBe(link + '&r=0-61');
+      expect(sharePreviewText('share', 'scripture', {}).split('\n').pop()).toBe(passageLinkFor('bible:john:3:16', wordsPicked(0, [SHARE_PREVIEW_VERSE])));
       expect(sharePreviewText('share', 'scripture', { linkHighlight: false }).split('\n').pop()).toBe(link);
     } finally { [g.TRANSLATION_OPTIONS, g.StateStore] = had; }
     expect(sharePreviewText('copy', 'scripture', { copyScripture: 'none' })).toBe('For God so loved the world that He gave His only begotten Son');

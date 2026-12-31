@@ -1530,11 +1530,7 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
     // SHARE1 (Corbin 2026-11-12): what follows the words is Settings > Sharing > When I share, for Scripture or the
     // letters (utils/share-ending.js), with the link `w`. A selection passageCopy could not read is named by its blocks.
     const keys = selInfo.multiVerse ? selInfo.multiSpans.map((/** @type {any} */ s) => s.key) : [selInfo.hlKey];
-    const spans = selInfo.multiSpans || [];
-    const picked = selInfo.multiVerse && spans.length > 1
-      ? { start: spans[0].start, end: spans[spans.length - 1].end, endKey: spans[spans.length - 1].key }
-      : { start: selInfo.start, end: selInfo.end };
-    const source = share && share.source ? share.source : passageSourceFor(keys.length > 1 ? [keys[0], keys[keys.length - 1]] : keys, undefined, undefined, picked);
+    const source = share && share.source ? share.source : passageSourceFor(keys.length > 1 ? [keys[0], keys[keys.length - 1]] : keys);
     const words = share && share.body ? share.body : selInfo.shareText || selInfo.text;
     // cited ("With title and date"): its citation over the link, whatever the setting adds.
     const text = sharedText(words, cited || source, { action: 'share', target: which, ...(cited ? { choice: 'citation' } : {}) });

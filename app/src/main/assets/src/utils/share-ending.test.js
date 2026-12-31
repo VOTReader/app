@@ -4,6 +4,7 @@
    actions, named by the same passageSourceFor every Copy and Share path uses. */
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { passageSourceFor } from './passage-copy.js';
+import { passageLinkFor, wordsPicked } from './passage-link.js';
 import { sharedText, sharedPage, endingChoice, canSwapLink, quotedPassage, inQuotes, sourceLink, endingFor, SHARE_ENDING_DEFAULTS, SCRIPTURE_CHOICES, LETTER_CHOICES } from './share-ending.js';
 
 const g = /** @type {any} */ (globalThis);
@@ -100,9 +101,9 @@ describe('From the letters, on Copy and on Share, each set on its own', () => {
     expect(copy({ copyLink: 'app' })).toBe(APP);
   });
   it('a share\'s link opens at the words themselves, a copy\'s at their page, each till its own setting says else', () => {
-    const src = passageSourceFor(key, [['Beloved', 'walk']], undefined, { start: 10, end: 22 });
+    const src = passageSourceFor(key, [['Beloved', 'walk']], undefined, wordsPicked(10, ['Beloved walk']));
     const link = (/** @type {'copy' | 'share'} */ action, /** @type {any} */ set) => { settings = { translation: 'rnkjv', ...set }; return sharedText(W, src, { action }).split('\n').pop(); };
-    const there = { app: APP + '&r=10-22', site: SITE + '#:~:text=Beloved%20walk' };
+    const there = { app: passageLinkFor(key[0], wordsPicked(10, ['Beloved walk'])), site: SITE + '#:~:text=Beloved%20walk' };
     expect(link('share', {})).toBe(there.app);
     expect(link('share', { shareLink: 'site' })).toBe(there.site);
     expect(link('share', { linkHighlight: false })).toBe(APP);

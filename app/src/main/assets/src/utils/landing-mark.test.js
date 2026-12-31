@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { blocksTo, clearLanding, keepLanding, landingRange, markLanding, offsetRange, sentWords, spanOf, scrollLandingIntoView, fillsPage, markPlace, markAgain } from './landing-mark.js';
+import { wordsPicked } from './passage-link.js';
 
 const block = (html) => { const el = document.createElement('p'); el.innerHTML = html; return el; };
 
@@ -30,11 +31,23 @@ describe('the words somebody sent', () => {
   it('go from their first block to their last, without what stands between the blocks', () => {
     const at = page(), blocks = blocksTo(at('a:1'), at('a:3'));
     expect(blocks).toEqual([at('a:1'), at('a:2'), at('a:3')]);
-    const words = sentWords(blocks, { start: 6, end: 4, endKey: 'a:3' });
+    const words = sentWords(blocks, wordsPicked(6, ['bravo', 'echo'], { endKey: 'a:3' }));
     expect(read(words)).toEqual(['bravo', 'charlie delta', 'echo']);
     expect(spanOf(words).toString()).toBe('bravoA headingcharlie deltaecho');
-    expect(read(sentWords([at('a:2')], { start: 0, end: 7 }))).toEqual(['charlie']);
+    expect(read(sentWords([at('a:2')], wordsPicked(0, ['charlie'])))).toEqual(['charlie']);
     expect(spanOf([])).toBeNull();
+  });
+
+  it('are the same words in a text corrected since, and none where they are others by now', () => {
+    const sent = wordsPicked(6, ['bravo', 'echo'], { endKey: 'a:3' });
+    const words = (/** @type {string} */ one, /** @type {string} */ three) => {
+      const at = page('<p data-hl-key="a:1">' + one + '</p><p data-hl-key="a:2">charlie</p><p data-hl-key="a:3">' + three + '</p>');
+      return read(sentWords(blocksTo(at('a:1'), at('a:3')), sent));
+    };
+    expect(words('alpha <b>br</b>avo', 'echo foxtrot')).toEqual(['bravo', 'charlie', 'echo']);
+    expect(words('the alpha, bravo', '“Echo foxtrot')).toEqual(['bravo', 'charlie', '“Echo']);
+    expect(words('alpha beta', 'echo foxtrot')).toEqual(['charlie', 'echo']);
+    expect(words('alpha beta', 'golf hotel'), 'and what stands between is of another passage').toEqual([]);
   });
 
   it('end with their first block where the last one is not on the page any more, or stands before it', () => {
@@ -42,9 +55,9 @@ describe('the words somebody sent', () => {
     for (const last of [null, at('b:1'), at('a:1')]) {
       const blocks = blocksTo(at('a:2'), last);
       expect(blocks).toEqual([at('a:2')]);
-      expect(read(sentWords(blocks, { start: 8, end: 2, endKey: 'a:9' }))).toEqual(['delta']);
+      expect(read(sentWords(blocks, wordsPicked(8, ['delta', 'xx'], { endKey: 'a:9' })))).toEqual(['delta']);
     }
-    expect(sentWords([at('a:2')], { start: 80, end: 90 }), 'a text cut short since').toEqual([]);
+    expect(sentWords([at('a:2')], wordsPicked(80, ['golf hotel'])), 'a text cut short since').toEqual([]);
   });
 
   describe('stay lit', () => {
@@ -53,7 +66,7 @@ describe('the words somebody sent', () => {
     const had = [g.CSS, g.Highlight];
     beforeEach(() => { g.Highlight = class extends Set { constructor(...r) { super(r); } }; g.CSS = { highlights: new Map(), supports: () => true }; });
     afterEach(() => { [g.CSS, g.Highlight] = had; document.body.innerHTML = ''; });
-    const keep = (at) => keepLanding(() => (at('a:1') ? sentWords([at('a:1')], { start: 6, end: 11 }) : []), document.querySelector('.screen-scroll'));
+    const keep = (at) => keepLanding(() => (at('a:1') ? sentWords([at('a:1')], wordsPicked(6, ['bravo'])) : []), document.querySelector('.screen-scroll'));
 
     it('until he taps', () => {
       const at = page();
