@@ -72,4 +72,15 @@ describe('whether a mark was made on a whole verse', () => {
     const old = mark('O Israel, you are destroyed, But your help is from Me');
     expect([marksWholeVerse('bible:hosea:13:9', old, 'web'), marksWholeVerse('bible:hosea:13:9', old, 'ylt')]).toEqual([true, false]);
   });
+
+  it('in the Spanish Bible, whose own verses hold a neighbor’s words in some places, it is that verse only where they do not', () => {
+    const whole = (/** @type {string} */ verse, /** @type {string} */ made, /** @type {string} */ page) => marksWholeVerse('bible:' + verse, mark('its words', { whole: made }), page);
+    expect(whole('1kings:18:32', 'nkjv', 'rvr')).toBe(true);
+    for (const verse of ['1kings:18:33', '1kings:16:30', 'luke:7:18', 'acts:11:25', 'judges:11:40']) {
+      expect(whole(verse, 'nkjv', 'rvr'), verse).toBe(false);
+      expect(whole(verse, 'rvr', 'kjv'), verse + ', the other way').toBe(false);
+      expect(whole(verse, 'rvr', 'rvr'), verse + ', in the Spanish itself').toBe(true);
+    }
+    expect(whole('1kings:18:33', 'gnv', 'rvr'), 'the Geneva divides it as the Spanish does').toBe(true);
+  });
 });
