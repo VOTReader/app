@@ -45,6 +45,7 @@ import { _forgetPosition, _persist, _rememberOutgoingPosition, _resumeAt, _setLa
 import { _watchSectionTitles } from './sections.js';
 import { inReadingOrder } from '../reading-order.js';
 import { playSongs } from './songs.js';
+import { _leaveQueue } from './up-next-undo.js';
 import { chapterPlace, letterPlace, placesReady, placesSoon } from './voice-place.js';
 
 /** @typedef {import('../audio-player.js').Track} Track */
@@ -194,7 +195,7 @@ export function playLetter(opts) {
   // R8b — a NEW queue replacing this one is a boundary like any other:
   // without this the outgoing recording loses up to five seconds (the
   // throttle window) every time the listener starts something else.
-  _rememberOutgoingPosition();
+  _leaveQueue();
   _setPendingRestore(null);
   _setSource({ mode: 'letter', volKey: o.volKey, label: o.collectionLabel || null });
   _state.queue = queue;
@@ -264,7 +265,7 @@ export function playCollection(opts) {
   // R8b — a NEW queue replacing this one is a boundary like any other:
   // without this the outgoing recording loses up to five seconds (the
   // throttle window) every time the listener starts something else.
-  _rememberOutgoingPosition();
+  _leaveQueue();
   _setPendingRestore(null);
   _setSource({ mode: 'collection', volKey: o.volKey, label: o.collectionLabel || null, startKey, startReader,
     startPartIndex: startKey ? Math.floor(Number(o.startPartIndex) || 0) : 0 });
@@ -299,7 +300,7 @@ export function playSection(volKey, index, collectionLabel) {
   // R8b — a NEW queue replacing this one is a boundary like any other:
   // without this the outgoing recording loses up to five seconds (the
   // throttle window) every time the listener starts something else.
-  _rememberOutgoingPosition();
+  _leaveQueue();
   _setPendingRestore(null);
   _setSource({ mode: 'section', volKey, label: collectionLabel || null, startIndex });
   _state.queue = queue;
@@ -409,7 +410,7 @@ export function playTrack(track) {
   // without this the outgoing recording loses up to five seconds (the
   // throttle window) every time the listener starts something else.
   if (_offlineRefuses([normalized])) { _offlineNotice(normalized); return; }
-  _rememberOutgoingPosition();
+  _leaveQueue();
   _setPendingRestore(null);
   _setSource({ mode: 'custom', volKey: '', label: normalized.sub });
   _state.queue = [normalized];
@@ -552,7 +553,7 @@ export function playPortion(opts) {
   const queue = portionTracks(o.items);
   if (!queue.length) return false;
   if (_offlineRefuses(queue)) { _toast(OFFLINE_MSG); return false; }
-  _rememberOutgoingPosition();
+  _leaveQueue();
   _setPendingRestore(null);
   _setSource({ mode: 'custom', volKey: '', label: o.label || null, portion: o.run || true });
   _state.queue = queue;
@@ -626,7 +627,7 @@ function _commitQueueEdit(queue, ends = false) {
   // edited order — never a `custom` queue: a custom queue persists every track
   // on every tick, which is the hazard a 900-song shuffle cannot afford.
   if (_source && _source.mode === 'songs' && queue.every(_isSong)) {
-    _setSource({ ..._source, ids: queue.map((t) => songIdOfKey(t.key)), filter: null, startKey: null });
+    _setSource({ ..._source, ids: queue.map((t) => songIdOfKey(t.key)), filter: null, startKey: null, edited: true });
   } else {
     // The edited queue persists as it is (custom), and still names the collection it came out of, so the site order
     // goes on after it (s31.1): taking one letter out of the run is not asking for the run to end. Clear upcoming is.

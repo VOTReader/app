@@ -28,7 +28,8 @@ import { _countPlay } from './credit.js';
 import { _releaseEl, _setSongSkips, _start, _startAt } from './engine.js';
 import { _syncMediaSessionActions } from './media-session.js';
 import { _offlineNotice, _offlineRefuses } from './offline.js';
-import { _applyUndoSnapshot, _forgetPosition, _persist, _rememberOutgoingPosition, _setLastPersistSec } from './persist.js';
+import { _applyUndoSnapshot, _forgetPosition, _persist, _setLastPersistSec } from './persist.js';
+import { _leaveQueue } from './up-next-undo.js';
 
 /** @typedef {import('../audio-player.js').Track} Track */
 
@@ -121,7 +122,7 @@ export function playSongs(opts) {
   if (!queue.length) return false;
   const qi = Math.max(0, queue.findIndex((t) => t.key === startKey));
   if (_offlineRefuses(queue.slice(qi))) { _offlineNotice(queue[qi]); return false; }
-  _rememberOutgoingPosition();   // R8b — the reading being left keeps its place
+  _leaveQueue();   // R8b — the reading being left keeps its place
   _setPendingRestore(null);
   _setSource(desc);
   _state.queue = queue;

@@ -46,6 +46,7 @@
      media-session keep-alive, web Media Session, native card and commands, the audio arbiter
      seam / wait   Chrome on Android's session across a chapter's end / a lost connection waited for
      engine        the element (or the native stand-in), _start, status, errors, prewarm, seek-on-metadata
+     up-next-undo  a list of the listener's own, replaced by another start, offered back
      songs         songs queues, shuffle, repeat, version switch
      voice-place   where another voice says the same words
      queue         the play* entry points, the site order, queue edits
