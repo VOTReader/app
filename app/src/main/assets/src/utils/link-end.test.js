@@ -63,6 +63,18 @@ describe('the words of an end', () => {
   });
 });
 
+it('a verse the reader\u2019s Bible leaves out is in the NKJV\u2019s words, and the card says so', () => {
+  reads('bsb');
+  window.TRANSLATION_OPTIONS = [{ id: 'nkjv', label: 'NKJV' }, { id: 'bsb', label: 'BSB' }];
+  window.BIBLE_BSB = { romans: { 8: [{ n: 28, text: 'And we know that God works all things together' }] } };
+  try {
+    expect([endWords(end({ verse: 29 })), endPlace(end({ verse: 29 }))]).toEqual(['For whom He foreknew', 'New Testament \u00b7 NKJV']);
+    expect(endPlace(end({ verseEnd: 29 }))).toBe('New Testament \u00b7 BSB; 29 NKJV');
+    expect(endPlace(end())).toBe('New Testament');
+    expect(endPlace(end({ verse: 29, start: 9, end: 20, text: 'He foreknew' })), 'chosen words are whose they were').toBe('New Testament');
+  } finally { delete window.BIBLE_BSB; delete window.TRANSLATION_OPTIONS; }
+});
+
 describe('beside the Septuagint (Corbin, 2026-12-27)', () => {
   const at = (chapter, verse, over) => end({ key: `bible:jeremiah:${chapter}:${verse}`, bookId: 'jeremiah', chapter, verse, ...over });
   beforeEach(() => {
