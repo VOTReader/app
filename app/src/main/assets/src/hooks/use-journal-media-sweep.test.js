@@ -133,7 +133,7 @@ describe('useJournalMediaSweep — pre-existing orphan sweep (regression guard)'
         pruneOrphans: async (/** @type {any} */ _r, /** @type {any} */ _at, /** @type {any} */ _more, /** @type {any} */ mayDelete) => { mayDelete(ids, null); return 0; },
         markLost: async (/** @type {string[]} */ lost) => { await Promise.resolve(); order.push(lost.join()); },
       });
-      /** @type {any} */ (globalThis).JournalStore = { isReady: () => true, getState: () => 'loaded', collectAllMediaIds: () => [] };
+      /** @type {any} */ (globalThis).JournalStore = { isReady: () => true, getState: () => 'loaded', collectAllMediaIds: () => [], letGo: (/** @type {string} */ id) => id === 'thrown away since' };
       const { unmount } = renderHook(() => useJournalMediaSweep());
       await vi.advanceTimersByTimeAsync(4100);
       unmount();
@@ -141,7 +141,7 @@ describe('useJournalMediaSweep — pre-existing orphan sweep (regression guard)'
     await start(['deleted']);
     expect(order).toEqual([]);
     localStorage.setItem(ORPHANS_SEEN_KEY, JSON.stringify({ ...JSON.parse(localStorage.getItem(ORPHANS_SEEN_KEY)), '*': 1 }));
-    await start(['deleted', 'lost', 'lost too']);
+    await start(['deleted', 'lost', 'lost too', 'thrown away since']);
     await start(['deleted', 'lost', 'lost too', 'later']);
     expect(order).toEqual(['lost,lost too', 'told']);
     window.removeEventListener('vot-native-memos-recovered', heard);

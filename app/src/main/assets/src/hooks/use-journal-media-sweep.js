@@ -203,7 +203,8 @@ function _prune() {
   prune().then((/** @type {number} */ n) => {
     if (n) console.info('Media sweep removed', n, 'blob(s)');
     // The recordings among them are offered in the Journal, or they stood here for good and nobody knew.
-    return lost.length ? JournalMediaStore.markLost(lost).then(() => { window.dispatchEvent(new CustomEvent(MEMOS_RECOVERED_EVENT)); }) : undefined;
+    const his = lost.filter((id) => !(JournalStore.letGo && JournalStore.letGo(id)));   // not one whose entry he deleted since
+    return his.length ? JournalMediaStore.markLost(his).then(() => { window.dispatchEvent(new CustomEvent(MEMOS_RECOVERED_EVENT)); }) : undefined;
     // One whose entry came back (a backup file) loses that mark, or it would be offered again once he deletes the entry.
   }).then(() => JournalMediaStore.unclaimed([])).then((/** @type {any[]} */ all) => {
     if (all.length) return JournalStore.linkMediaWhenSaved(all.map((r) => r.id));

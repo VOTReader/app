@@ -7,6 +7,7 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { JournalStore } from './journal-store.js';
 import { JournalMediaStore } from './journal-media-store.js';
 import { IDBAdapter } from './idb-adapter.js';
+import { JournalHelpers } from '../data/journal-helpers.js';
 
 describe('orphan sweep vs a sibling tab', () => {
   // Each case starts from the same disk: no media, a stored journal with no entries. The four share one fake
@@ -83,6 +84,15 @@ describe('orphan sweep vs a sibling tab', () => {
       await save;
       await expect(JournalStore.withSavesHeld(async () => { throw new Error('refused'); })).rejects.toThrow('refused');
     } finally { delete (/** @type {any} */ (navigator).locks); vi.useRealTimers(); }
+  });
+
+  it('knows what he let go himself with an entry, so that no voice note of his is offered again after a loss', () => {
+    const block = (/** @type {string} */ mediaId) => JournalHelpers.newBlock('audio', { mediaId, duration: 1 });
+    const e = JournalStore.add({ title: 'e', blocks: [block('m-thrown')] });
+    JournalStore.add({ title: 'f', blocks: [block('m-stays')] });
+    expect(JournalStore.letGo('m-thrown')).toBe(false);
+    JournalStore.remove(e.id);
+    expect(['m-thrown', 'm-stays', 'm-lost'].filter((id) => JournalStore.letGo(id))).toEqual(['m-thrown']);
   });
 
   it('clears a marker only once the stored journal names the media', async () => {
