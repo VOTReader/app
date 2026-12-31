@@ -69,7 +69,7 @@ export var JournalHelpers = (function() {
   }
 
   /* Walk every block + every inline mark, return a deduped list of
-     external resource keys (refKeys for JournalIndexStore). */
+     external resource keys (refKeys; utils/journal-here.js reads them). */
   function collectRefs(entry) {
     var seen = {};
     var out = [];
@@ -506,7 +506,7 @@ export var JournalHelpers = (function() {
     return { cite: ref, text: lookupVersesFromBooks(ref) || '' };
   }
 
-  /* Convert a refKey from JournalIndexStore back to the navigation
+  /* Convert a refKey (collectRefs) back to the navigation
      endpoint expected by navigateToLink. Returns null if the kind
      isn't externally navigable (image/audio etc). */
   function refKeyToEndpoint(refKey) {

@@ -31,8 +31,7 @@
       activeReadKey), the Garden page, Home and Library order, the note default, the prophecy cards' open state,
       the tutorial flags (not in `stores`), downloads (songKept, the playback rate).
    10. The audio library's shelves and the places in recordings: joined; a place keeps the later touch.
-   11. Derived parts: the journal index is never written (the restore path rebuilds it from the merged journal);
-       the journal stats are recomputed from the merged entries when the journal changed.
+   11. Derived parts: the journal stats are recomputed from the merged entries when the journal changed.
    12. There are no tombstones: a record this phone deleted that the file still has comes back.
    A bookmark is counted once for its page, however many records an older version kept on it (hl-keys.js pagesMarked).
    A part this app does not know is left as the phone has it. A file part that fails its shape check (`validate`)

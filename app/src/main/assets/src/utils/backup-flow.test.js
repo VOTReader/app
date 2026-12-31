@@ -26,7 +26,7 @@ import { summarizeBackupManifest, formatVerifyReport, describeBackupKinds } from
 
 const STORE_NAMES = [
   'AnnotationStore', 'NoteStore', 'BookmarkStore', 'LinkStore', 'ReadingPlanStore', 'NotebookStore', 'JournalStore',
-  'JournalNotebookStore', 'JournalIndexStore', 'JournalStatsStore', 'ReadingStreakStore', 'ReadingStatsStore',
+  'JournalNotebookStore', 'JournalStatsStore', 'ReadingStreakStore', 'ReadingStatsStore',
   'GardenPosStore', 'RecentNavStore', 'HistoryStore', 'ProphecyCardsStore', 'HomeOrderStore',
   'LibraryOrderStore', 'NoteDefaultStore', 'StateStore',
   'WelcomedFlagStore', 'AboutSeenFlagStore', 'GardenWarningFlagStore', 'AnnHintDismissedFlagStore', 'TourDoneFlagStore',
@@ -602,7 +602,7 @@ describe('Import (web)', () => {
   });
 
   it('review 11-26: the index and stats of a journal skipped with it are named apart, not as invalid', async () => {
-    globalThis.applyV3.mockResolvedValue({ importFailures: 0, writeFailures: 0, skippedStores: ['vot-journal', 'vot-journal-index', 'vot-journal-stats'], countMismatches: [] });
+    globalThis.applyV3.mockResolvedValue({ importFailures: 0, writeFailures: 0, skippedStores: ['vot-journal', 'vot-journal-stats'], countMismatches: [] });
     bridge.pickImportFile.mockResolvedValue(await votbakFile());
     await createBackupFlow(ctx).importPersonalData();
     await settle();

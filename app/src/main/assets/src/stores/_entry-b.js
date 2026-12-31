@@ -50,7 +50,6 @@ import { AudioPositionsStore } from './audio-positions-store.js';
 // Songs of the Letters K1 (IDB v12): the bytes of the songs kept on this phone. Never backed up (only their ids,
 // as songKept); utils/song-keep.js in bundle-d reads it as the OfflineSongsStore global.
 import { OfflineSongsStore } from './offline-songs-store.js';
-import { JournalIndexStore } from './journal-index-store.js';
 import { JournalStore, JournalNotebookStore } from './journal-store.js';
 
 // ── Components ──────────────────────────────────────────────────────────
@@ -176,7 +175,6 @@ Object.assign(window, {
   AudioLibraryStore,
   AudioPositionsStore,
   OfflineSongsStore,
-  JournalIndexStore,
   JournalStore, JournalNotebookStore,
   // Components
   ErrorBoundary,

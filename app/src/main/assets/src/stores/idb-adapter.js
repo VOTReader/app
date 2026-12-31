@@ -143,7 +143,7 @@ export const IDBAdapter = (function () {
     'vot-prophecy-cards',
     'vot-journal',
     'vot-journal-notebooks',
-    'vot-journal-index',
+    'vot-journal-index',   // written by builds before 2026-12-31, read by nothing
     'vot-journal-stats',
     'vot-bookmarks',
     'vot-notebooks',

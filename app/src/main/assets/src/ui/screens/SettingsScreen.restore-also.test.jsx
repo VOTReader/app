@@ -59,7 +59,7 @@ describe('intuit-fix #45: the restore confirm names the other kinds a backup rep
       .match(/'vot-[\w-]+'/g).map((q) => q.slice(1, -1));
     expect(names.length).toBeGreaterThanOrEqual(25);
     const rows = ['vot-notes', 'vot-annotations', 'vot-journal', 'vot-bookmarks', 'vot-links', 'vot-reading-plans', 'vot-notebooks', 'vot-journal-notebooks'];
-    const helpers = ['vot-journal-index', 'vot-journal-stats'];   // the journal's own index and stats go with it
+    const helpers = ['vot-journal-stats'];   // the journal's own stats go with it
     const named = ALSO_REPLACED.flatMap(([, n]) => n);
     for (const n of names) expect(rows.includes(n) || helpers.includes(n) || named.includes(n), n).toBe(true);
   });

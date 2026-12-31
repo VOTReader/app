@@ -195,8 +195,7 @@ export function mergeRecordsById(base, ours, theirs) {
  * ours and theirs is resolved by `valueMerge(baseVal, ourVal, theirVal)`
  * (default: newer by `updated`). Add/delete/edit semantics mirror
  * `mergeRecordsById`. Used for keyed-record maps (notes), segment-bucket maps
- * (annotations — pass a bucket value-merge), and id-list maps (journal-index —
- * pass a union value-merge).
+ * (annotations — pass a bucket value-merge).
  *
  * subMerge (STOR1): when the value is itself a mergeable SUB-COLLECTION (the
  * annotation segment buckets), a key present on only one side is NOT a
@@ -206,7 +205,7 @@ export function mergeRecordsById(base, ours, theirs) {
  * member the local tab deleted is honored even when a sibling concurrently
  * edited the same bucket — instead of resurrecting the whole bucket (and our
  * just-deleted segment with it). A bucket that merges to empty is pruned. Flat
- * scalar maps (notes) and union maps (journal-index) keep the default
+ * scalar maps (notes) keep the default
  * key-presence semantics, where delete-vs-edit deliberately resurrects.
  *
  * @param {any} base
@@ -555,11 +554,6 @@ export function mergeNotesStore(base, ours, theirs) {
     being resurrected whole by a sibling's concurrent edit to the same hlKey. */
 export function mergeAnnotationsStore(base, ours, theirs) {
   return mergeMapByKey(base, ours, theirs, function (b, o, t) { return mergeRecordsById(b, o, t); }, true);
-}
-
-/** Journal index: `{ refKey: entryId[] }` — union the id lists per key. */
-export function mergeJournalIndexStore(base, ours, theirs) {
-  return mergeMapByKey(base, ours, theirs, function (_b, o, t) { return unionStrings(o, t); });
 }
 
 /* ─── The reading history and the tallies (dl2, 2026-11-04) ─────────────

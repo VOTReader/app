@@ -1487,13 +1487,6 @@ describe('mergeForRestore: the stores no restore test reached yet (votreader-tes
     }
   });
 
-  it('journal index: the entry lists union per reference', () => {
-    expect(mergeForRestore('vot-journal-index',
-      { 'bible:john:3:16': ['e1'] },
-      { 'bible:john:3:16': ['e2', 'e1'], 'bible:gen:1:1': ['e3'] }))
-      .toEqual({ 'bible:john:3:16': ['e1', 'e2'], 'bible:gen:1:1': ['e3'] });
-  });
-
   it('streak: the snapshot wins when the live side has no day or an older day; the same day keeps the higher count', () => {
     expect(mergeForRestore('vot-reading-streak', {},
       { currentStreak: 7, longestStreak: 9, lastReadDate: '2026-10-01', totalDays: 20 }))

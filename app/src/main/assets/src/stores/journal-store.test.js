@@ -32,7 +32,6 @@ import { AnnotationStore } from './annotation-store.js';
 import { NoteStore } from './note-store.js';
 import { BookmarkStore } from './bookmark-store.js';
 import { LinkStore } from './link-store.js';
-import { JournalIndexStore } from './journal-index-store.js';
 import { JournalStatsStore } from './journal-stats-store.js';
 import { JournalHelpers } from '../data/journal-helpers.js';
 import { mergeListStore } from './store-merge.js';
@@ -42,7 +41,6 @@ vi.mock('./annotation-store.js', async (importOriginal) => { const real = /** @t
 vi.mock('./note-store.js', async (importOriginal) => { const real = /** @type {any} */ (await importOriginal()); return { ...real, get NoteStore() { return 'NoteStore' in globalThis ? /** @type {any} */ (globalThis).NoteStore : real.NoteStore; } }; });
 vi.mock('./bookmark-store.js', async (importOriginal) => { const real = /** @type {any} */ (await importOriginal()); return { ...real, get BookmarkStore() { return 'BookmarkStore' in globalThis ? /** @type {any} */ (globalThis).BookmarkStore : real.BookmarkStore; } }; });
 vi.mock('./link-store.js', async (importOriginal) => { const real = /** @type {any} */ (await importOriginal()); return { ...real, get LinkStore() { return 'LinkStore' in globalThis ? /** @type {any} */ (globalThis).LinkStore : real.LinkStore; } }; });
-vi.mock('./journal-index-store.js', async (importOriginal) => { const real = /** @type {any} */ (await importOriginal()); return { ...real, get JournalIndexStore() { return 'JournalIndexStore' in globalThis ? /** @type {any} */ (globalThis).JournalIndexStore : real.JournalIndexStore; } }; });
 vi.mock('./journal-stats-store.js', async (importOriginal) => { const real = /** @type {any} */ (await importOriginal()); return { ...real, get JournalStatsStore() { return 'JournalStatsStore' in globalThis ? /** @type {any} */ (globalThis).JournalStatsStore : real.JournalStatsStore; } }; });
 vi.mock('./journal-store.js', async (importOriginal) => { const real = /** @type {any} */ (await importOriginal()); return { ...real, get JournalStore() { return 'JournalStore' in globalThis ? /** @type {any} */ (globalThis).JournalStore : real.JournalStore; } }; });
 
@@ -53,7 +51,6 @@ beforeEach(() => {
   NoteStore._resetForTests({ forceLoaded: true });
   BookmarkStore._resetForTests({ forceLoaded: true });
   LinkStore._resetForTests({ forceLoaded: true });
-  JournalIndexStore._resetForTests({ forceLoaded: true });
   JournalStatsStore._resetForTests({ forceLoaded: true });
   JournalNotebookStore._resetForTests({ forceLoaded: true });
 
@@ -64,7 +61,6 @@ beforeEach(() => {
   globalThis.NoteStore = NoteStore;
   globalThis.BookmarkStore = BookmarkStore;
   globalThis.LinkStore = LinkStore;
-  globalThis.JournalIndexStore = JournalIndexStore;
   globalThis.JournalStatsStore = JournalStatsStore;
 });
 
@@ -217,25 +213,14 @@ describe('JournalStore.remove() — cross-store cascade', () => {
     expect(BookmarkStore.count()).toBe(1);
   });
 
-  it('cascades JournalIndexStore.removeEntry and JournalStatsStore.recordDeletion', () => {
-    // The cascade tail at journal-store.js:355-356 fires removeEntry +
-    // recordDeletion. Confirm both fire (i.e. the index loses the entry
-    // id and the stats counter decrements).
+  it('cascades JournalStatsStore.recordDeletion', () => {
     const j1 = JournalStore.add({});
-
-    // Seed the reverse-index so we can prove it gets cleaned.
-    JournalIndexStore.rebuildForEntry(j1.id, ['letter:vol1/foo', 'chapter:matthew:5']);
-    expect(JournalIndexStore.entriesReferencing('letter:vol1/foo')).toContain(j1.id);
 
     // Seed the stats counter so the decrement is observable.
     JournalStatsStore.recordNewEntry(Date.now());
     expect(JournalStatsStore.get().totalEntries).toBe(1);
 
     JournalStore.remove(j1.id);
-
-    // Index buckets purged.
-    expect(JournalIndexStore.entriesReferencing('letter:vol1/foo')).toEqual([]);
-    expect(JournalIndexStore.entriesReferencing('chapter:matthew:5')).toEqual([]);
 
     // Stats decremented (recordDeletion clamps to 0).
     expect(JournalStatsStore.get().totalEntries).toBe(0);
@@ -814,17 +799,6 @@ describe('JournalStore - CRUD fallbacks (tests-6 item 14a)', () => {
     expect(out.title).toBe('K2');
     const out2 = JournalStore.update('k', { title: 'K3' });
     expect(out2.updated).toBeGreaterThan(1001);
-  });
-
-  it('update() with blocks reindexes; without blocks it does not', () => {
-    const spy = vi.spyOn(JournalIndexStore, 'rebuildForEntry');
-    const e = JournalStore.add({ title: 'x' });
-    spy.mockClear();
-    JournalStore.update(e.id, { title: 'y' });
-    expect(spy).not.toHaveBeenCalled();
-    JournalStore.update(e.id, { blocks: [{ id: 'b1', type: 'p', text: 'z' }] });
-    expect(spy).toHaveBeenCalledWith(e.id, expect.anything());
-    spy.mockRestore();
   });
 });
 

@@ -206,7 +206,7 @@ describe('every backup a reader ever made still opens on today\'s build', () => 
         await importAndReload(name, true);
         const after = await disk(Object.keys(f.stores));
         for (const [store, value] of Object.entries(f.stores)) {
-          if (store === 'vot-ann-migrated') continue;
+          if (store === 'vot-ann-migrated' || store === 'vot-journal-index') continue;   // kept by no build any more
           const ids = recordIds(store, value);
           if (ids) expect({ store, ids: recordIds(store, after[store]).sort() }).toEqual({ store, ids: [...ids].sort() });
           else expectFields(store, after[store], value);
@@ -229,7 +229,7 @@ describe('every backup a reader ever made still opens on today\'s build', () => 
         for (const [store, value] of Object.entries(f.stores)) {
           const ids = recordIds(store, value);
           if (!ids) continue;                             // one value: a merge keeps the newer of the two
-          // backup-merge.js rules 9 and 11: the phone's own setup stays the phone's, and the journal index is rebuilt from the merged journal.
+          // backup-merge.js rule 9 and import-validators.js: the phone's own setup stays the phone's, and nothing keeps a journal index any more.
           if (G.MERGE_PHONE_ONLY.includes(store) || store === 'vot-journal-index') continue;
           const have = new Set(recordIds(store, after[store]));
           expect({ store, missing: ids.filter((x) => !have.has(x)) }).toEqual({ store, missing: [] });
@@ -266,6 +266,7 @@ describe('the automatic snapshots (OPFS / SnapshotStore.kt) restore on today\'s 
         await relaunch();
         const after = await disk(Object.keys(f.stores));
         for (const [store, value] of Object.entries(f.stores)) {
+          if (store === 'vot-journal-index') continue;   // kept by no build any more
           const ids = recordIds(store, value);
           if (ids) expect({ store, ids: recordIds(store, after[store]).sort() }).toEqual({ store, ids: [...ids].sort() });
           else expectFields(store, after[store], value);

@@ -376,7 +376,6 @@ export function createBackupFlow(ctx) {
     'vot-notebooks':           { store: NotebookStore,        method: 'replaceAll' },
     'vot-journal':             { store: JournalStore,         method: 'replaceAll' },
     'vot-journal-notebooks':   { store: JournalNotebookStore, method: 'replaceAll' },
-    'vot-journal-index':       { store: JournalIndexStore,    method: 'replaceAll' },
     'vot-journal-stats':       { store: JournalStatsStore,    method: 'replaceAll' },
     'vot-reading-streak':      { store: ReadingStreakStore,   method: 'replaceAll' },
     'vot-reading-stats':       { store: ReadingStatsStore,    method: 'replaceAll' },
@@ -1093,7 +1092,7 @@ export function createBackupFlow(ctx) {
         : (parsed.media && typeof parsed.media === 'object' ? Object.keys(parsed.media) : []);
       const res = mergeBackup(phone, backupStoresOf(parsed, Object.keys(storesMap)), { validate: validateStorePayload, phoneMediaIds: phoneMedia, fileMediaIds: fileMedia });
       const newMedia = fileMedia.filter((/** @type {string} */ id) => phoneMedia.indexOf(id) < 0);
-      const names = Object.keys(res.stores).concat('vot-journal' in res.stores ? ['vot-journal-index'] : []);
+      const names = Object.keys(res.stores);
       // Undo first: what the merge will write, as it is now, the media ids, the Liked Songs. No copy, no merge.
       // lw-data-16: written under the import lock before the first write (_underImportLock, merge-undo.js beginRestoreUndo).
       let undoToken = '';

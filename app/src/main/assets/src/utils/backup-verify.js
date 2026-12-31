@@ -13,7 +13,7 @@
 
 import { formatBytes } from './format-bytes.js';
 import { countStoreRecords, readsStoresBlock } from './backup.js';
-import { validateStorePayload, isKnownBackupPart } from './import-validators.js';
+import { validateStorePayload, isKnownBackupPart, isRetiredBackupPart } from './import-validators.js';
 import { storesSkippedWith, isSkippedWithSource } from './backup-related.js';
 import { deviceCopy } from './device-word.js';
 import { countMarks } from './mark-kinds.js';
@@ -69,7 +69,7 @@ import { pagesMarked } from './hl-keys.js';
  */
 /**
  * intuit-fix #45: the parts of a backup with no row on the counts sheet, grouped as a reader knows them, in the order
- * the restore confirm names them. Parts that only serve another (the journal's index and stats) are not named.
+ * the restore confirm names them. Parts that only serve another (the journal's stats) are not named.
  * @type {Array<[string, string[]]>}
  */
 export const ALSO_REPLACED = [
@@ -108,7 +108,7 @@ export function summarizeBackupManifest(manifest) {
   if (readsStoresBlock(manifest)) {
     /** @type {Record<string, any>} */ const all = isMap(manifest.stores) ? manifest.stores : {};
     /** @type {Record<string, any>} */ const block = {};
-    for (const k of Object.keys(all)) { if (isKnownBackupPart(k)) block[k] = all[k]; else newerParts.push(k); }
+    for (const k of Object.keys(all)) { if (isRetiredBackupPart(k)) continue; if (isKnownBackupPart(k)) block[k] = all[k]; else newerParts.push(k); }
     newerParts.sort();
     for (const k of Object.keys(block)) if (validateStorePayload(k, block[k]).length) skippedStores.add(k);
     // As the restore: a part computed from a skipped part is skipped with it (backup-related.js).
@@ -123,7 +123,7 @@ export function summarizeBackupManifest(manifest) {
     if (manifest && isMap(manifest.data)) {
       for (const k of Object.keys(manifest.data)) {
         const raw = manifest.data[k];
-        if (k.indexOf('vot-') !== 0 || typeof raw !== 'string') continue;
+        if (k.indexOf('vot-') !== 0 || isRetiredBackupPart(k) || typeof raw !== 'string') continue;
         let v;
         // A store the restore knows (validateStorePayload has a shape for it: it refuses undefined) and cannot parse
         // is one it fails to write; a name it does not know it ignores.
@@ -473,7 +473,7 @@ const ROW_STORES = ['vot-notes', 'vot-annotations', 'vot-journal', 'vot-bookmark
  */
 export function describeSkipped(s) {
   const kinds = (Array.isArray(s.skipped) ? s.skipped : []).filter((k) => SKIPPED_WORDS[k]).map((k) => SKIPPED_WORDS[k]);
-  // A part skipped only because its source was (a skipped journal's index and stats) is part of that kind's row.
+  // A part skipped only because its source was (a skipped journal's stats) is part of that kind's row.
   const all = Array.isArray(s.skippedStores) ? s.skippedStores : [];
   const others = all.filter((k) => ROW_STORES.indexOf(k) < 0 && !isSkippedWithSource(k, all)).length;
   if (others) kinds.push(others === 1 ? '1 other part' : others + ' other parts');

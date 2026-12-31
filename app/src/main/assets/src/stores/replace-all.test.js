@@ -48,7 +48,6 @@ import { BookmarkStore } from './bookmark-store.js';
 import { LinkStore } from './link-store.js';
 import { NotebookStore } from './notebook-store.js';
 import { JournalStore, JournalNotebookStore } from './journal-store.js';
-import { JournalIndexStore } from './journal-index-store.js';
 import { JournalStatsStore } from './journal-stats-store.js';
 import { RecentNavStore } from './recent-nav-store.js';
 import { HistoryStore } from './history-store.js';
@@ -61,7 +60,6 @@ vi.mock('./annotation-store.js', async (importOriginal) => { const real = /** @t
 vi.mock('./note-store.js', async (importOriginal) => { const real = /** @type {any} */ (await importOriginal()); return { ...real, get NoteStore() { return 'NoteStore' in globalThis ? /** @type {any} */ (globalThis).NoteStore : real.NoteStore; } }; });
 vi.mock('./bookmark-store.js', async (importOriginal) => { const real = /** @type {any} */ (await importOriginal()); return { ...real, get BookmarkStore() { return 'BookmarkStore' in globalThis ? /** @type {any} */ (globalThis).BookmarkStore : real.BookmarkStore; } }; });
 vi.mock('./link-store.js', async (importOriginal) => { const real = /** @type {any} */ (await importOriginal()); return { ...real, get LinkStore() { return 'LinkStore' in globalThis ? /** @type {any} */ (globalThis).LinkStore : real.LinkStore; } }; });
-vi.mock('./journal-index-store.js', async (importOriginal) => { const real = /** @type {any} */ (await importOriginal()); return { ...real, get JournalIndexStore() { return 'JournalIndexStore' in globalThis ? /** @type {any} */ (globalThis).JournalIndexStore : real.JournalIndexStore; } }; });
 vi.mock('./journal-stats-store.js', async (importOriginal) => { const real = /** @type {any} */ (await importOriginal()); return { ...real, get JournalStatsStore() { return 'JournalStatsStore' in globalThis ? /** @type {any} */ (globalThis).JournalStatsStore : real.JournalStatsStore; } }; });
 
 /* Force every store into a clean 'loaded' state before each test
@@ -77,7 +75,6 @@ beforeEach(() => {
   NotebookStore._resetForTests({ forceLoaded: true });
   JournalStore._resetForTests({ forceLoaded: true });
   JournalNotebookStore._resetForTests({ forceLoaded: true });
-  JournalIndexStore._resetForTests({ forceLoaded: true });
   JournalStatsStore._resetForTests({ forceLoaded: true });
   RecentNavStore._resetForTests({ forceLoaded: true });
   HistoryStore._resetForTests({ forceLoaded: true });
@@ -402,42 +399,6 @@ describe('JournalNotebookStore.replaceAll', () => {
     const bareArray = [{ id: 'jnb_leak', name: 'X' }];
     JournalNotebookStore.replaceAll(bareArray);
     expect(JournalNotebookStore.list()).toEqual([]);
-  });
-});
-
-/* ═══════════════════════════════════════════════════════════════
-   8. JournalIndexStore — object map keyed by refKey
-   ═══════════════════════════════════════════════════════════════ */
-describe('JournalIndexStore.replaceAll', () => {
-  const payload = {
-    'chapter:matthew:5': ['j_a', 'j_b'],
-    'bookmark:bkm_1': ['j_c'],
-    'letter:vol1/foo': ['j_a'],
-  };
-
-  it('replaces the full index with a valid payload', () => {
-    JournalIndexStore.replaceAll(payload);
-    expect(JournalIndexStore.entriesReferencing('chapter:matthew:5').sort()).toEqual(['j_a', 'j_b']);
-    expect(JournalIndexStore.entriesReferencing('bookmark:bkm_1')).toEqual(['j_c']);
-    expect(JournalIndexStore.entriesReferencing('letter:vol1/foo')).not.toEqual([]);
-  });
-
-  it('resets to empty map on null', () => {
-    JournalIndexStore.replaceAll(payload);
-    JournalIndexStore.replaceAll(null);
-    expect(JournalIndexStore.entriesReferencing('chapter:matthew:5')).toEqual([]);
-  });
-
-  it('resets to empty map on undefined', () => {
-    JournalIndexStore.replaceAll(payload);
-    JournalIndexStore.replaceAll(undefined);
-    expect(JournalIndexStore.entriesReferencing('chapter:matthew:5')).toEqual([]);
-  });
-
-  it('resets to empty map on wrong-shape array', () => {
-    JournalIndexStore.replaceAll(payload);
-    /** @type {any} */ (JournalIndexStore).replaceAll(['leak']);
-    expect(JournalIndexStore.entriesReferencing('chapter:matthew:5')).toEqual([]);
   });
 });
 

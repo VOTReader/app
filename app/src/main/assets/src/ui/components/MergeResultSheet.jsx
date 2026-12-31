@@ -26,7 +26,7 @@ export const SHEET_CHECK_MS = 3000;
 
 /** The stores' globals (bundle-b), whose saves already on their way land before Undo writes. */
 const STORE_GLOBALS = ['AnnotationStore', 'NoteStore', 'BookmarkStore', 'LinkStore', 'ReadingPlanStore', 'NotebookStore', 'JournalStore',
-  'JournalNotebookStore', 'JournalIndexStore', 'JournalStatsStore', 'ReadingStreakStore', 'ReadingStatsStore', 'GardenPosStore', 'RecentNavStore',
+  'JournalNotebookStore', 'JournalStatsStore', 'ReadingStreakStore', 'ReadingStatsStore', 'GardenPosStore', 'RecentNavStore',
   'HistoryStore', 'ProphecyCardsStore', 'HomeOrderStore', 'LibraryOrderStore', 'NoteDefaultStore', 'StateStore', 'AudioLibraryStore', 'AudioPositionsStore'];
 
 /** "1,040" @param {number} n */

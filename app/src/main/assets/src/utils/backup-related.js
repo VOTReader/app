@@ -6,10 +6,7 @@
    would describe the backup's records, which never landed, and drop the ones the phone kept.
 
    One group today, found by reading the stores (review 11-26):
-     vot-journal → vot-journal-index   the reverse-link index ("N journal entries on this letter"), built only from
-                                       entries' refs by JournalStore._reindex / removeEntry / clear
-                                       (store-merge.js calls it a derived store);
-                   vot-journal-stats   totalEntries counts the entries and the streak follows their dates; only
+     vot-journal → vot-journal-stats   totalEntries counts the entries and the streak follows their dates; only
                                        JournalStore's create and remove cascades write it.
    Not a group, and why:
      vot-journal-notebooks, vot-notebooks   user-made kinds with rows of their own; entries and notes point at them,
@@ -24,7 +21,7 @@
 
 /** @type {Readonly<Record<string, readonly string[]>>} */
 export const STORES_DERIVED_FROM = Object.freeze({
-  'vot-journal': Object.freeze(['vot-journal-index', 'vot-journal-stats']),
+  'vot-journal': Object.freeze(['vot-journal-stats']),
 });
 
 /**

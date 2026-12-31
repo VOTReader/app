@@ -368,15 +368,6 @@ async function _keepWritten(rec, env) {
     const mine = _since(await env.idb.get(name, 'v'), rec.seq || rec.at);
     put(name, _those(mine, theirs), true);
     put(name, _those(mine, (r, id) => !theirs(r, id)));
-    if (name !== 'vot-journal' || !mine || !has('vot-journal-index')) continue;
-    // The letters and chapters these entries name go on naming them.
-    const ids = new Set(mine.list.map((/** @type {any} */ e) => e.id));
-    /** @type {Record<string, string[]>} */ const refs = {};
-    for (const [k, on] of Object.entries((await env.idb.get('vot-journal-index', 'v')) || {})) {
-      const his = Array.isArray(on) ? on.filter((id) => ids.has(id)) : [];
-      if (his.length) refs[k] = his;
-    }
-    put('vot-journal-index', Object.keys(refs).length ? refs : null);
   }
   return changed;
 }
