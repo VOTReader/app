@@ -437,7 +437,8 @@ export function useScrollMemory({
   const switchedRef = React.useRef(false);
   // How many pages the way back holds, at the last commit and at this one: a link makes it longer, Back shorter.
   // `top`: its last step now, `undone`: the one it had at the last commit, which a Back has just taken.
-  const wayRef = React.useRef({ was: 0, now: 0, top: /** @type {any} */ (null), undone: /** @type {any} */ (null) });
+  // `found`, `asked`: the same two for the page Search was opened from.
+  const wayRef = React.useRef({ was: 0, now: 0, top: /** @type {any} */ (null), undone: /** @type {any} */ (null), asked: /** @type {any} */ (null), found: /** @type {any} */ (null) });
   // lw-check-fix-11 (review 12-06 MED 1): the restore below must follow the TAB, not only its key and index. Closing
   // the shown tab slides the next one into the same index, and Undo's Reopen puts one back there; with both tabs on
   // the same chapter or letter neither the key nor the index changes, so the restore did not run and the tab that
@@ -670,7 +671,7 @@ export function useScrollMemory({
     const switched = tabSwitched(left, prevTabsRef.current, prevTabIdxRef.current, activeTab, tabs, activeTabIdx);
     switchedRef.current = switched;
     const way = activeTab?.fromLetterStack || [];
-    wayRef.current = { was: wayRef.current.now, now: way.length, top: way[way.length - 1], undone: wayRef.current.top };
+    wayRef.current = { was: wayRef.current.now, now: way.length, top: way[way.length - 1], undone: wayRef.current.top, asked: activeTab?.searchOrigin, found: wayRef.current.asked };
     const live = liveScrollRef.current;
     if (switched && liveDirtyRef.current && left && live && live.key === scrollKeyRef.current && typeof setTabsRef.current === 'function') {
       const prevKey = live.key;
@@ -715,7 +716,9 @@ export function useScrollMemory({
     const live = liveScrollRef.current && liveScrollRef.current.key === prevKey ? recordOf(liveScrollRef.current) : null;
     // Never scrolled here, but in another tab: its top is this tab's place in it, or the way back would find the other's.
     const left = live || places?.[prevKey] || (prevKey && tabs && lastPlace(null, tabs, prevKey) ? TOP : null);
-    const { was, now, top, undone } = wayRef.current;
+    const { was, now, top, undone, asked, found } = wayRef.current;
+    // Search opened from a page keeps the place the page was left at too: a result may open the same page, elsewhere.
+    if (went && screen === 'search' && asked && !asked.leftAt) updateActiveTab((t) => (t.searchOrigin ? { searchOrigin: { ...t.searchOrigin, leftAt: [prevKey, left || TOP] } } : {}));
     if (went && left) {
       // Left before the app set out for its line, a page has the place of another visit, and that is no place he has read to either.
       const rec = live || typeof left !== 'object' ? left : { ...left, onWay: true };
@@ -777,7 +780,7 @@ export function useScrollMemory({
     // Back, another tab and the app opened again find the page as this tab had it. Opened any other way, a page that is
     // read opens where he was in it last, in whichever tab (utils/tab-places.js).
     const goesTo = !opening && went && now >= was;
-    const step = went && now < was && undone?.leftAt;
+    const step = went && (now < was ? undone?.leftAt : prevKey === 'search' && !asked && found?.leftAt);
     const saved = anew ? null : step && step[0] === key ? step[1] : goesTo && !sameEntry && tabs ? lastPlace(own, tabs, key) : own;
     // Opened anew, its place is the top from now on, scrolled or not: Back to it must not find the one before.
     const atTop = () => { liveScrollRef.current = { key, ...TOP }; liveDirtyRef.current = true; };

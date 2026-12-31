@@ -515,6 +515,16 @@ describe('useSearch — goSearchOrigin', () => {
 // ── handleSearchSelect — __direct refs ──────────────────────────────────
 
 describe('useSearch — handleSearchSelect (__direct refs)', () => {
+  it('a result is opened over the way back that stands: its last step says so, and a tab with none gets none', () => {
+    const way = [{ sourceScreen: 'home' }, { sourceScreen: 'reading-plans' }];
+    for (const had of [way, []]) {
+      const tabField = makeTabField(), { result } = setup({ tabField });
+      tabField('fromLetterStack')[1](had);
+      act(() => { result.current.handleSearchSelect({ doc: { kind: 'verse', bookId: 'genesis', chapterNum: 1 } }); });
+      expect(tabField('fromLetterStack')[0]).toEqual(had.length ? [way[0], { ...way[1], searched: true }] : []);
+    }
+  });
+
   it('marks fromSearch=true on entry (every dispatch path)', () => {
     const { result, props } = setup();
     act(() => { result.current.handleSearchSelect({ doc: { kind: 'verse', bookId: 'genesis', chapterNum: 1 } }); });

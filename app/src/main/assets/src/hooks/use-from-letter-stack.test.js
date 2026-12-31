@@ -79,10 +79,11 @@ function setup(nav = {}) {
       // searchOrigin (useSearch's) and navOrigin (App's) are tabFields, read-only
       // here: a rerender's `searchOrigin` / `navOrigin` stands for them (null
       // when no detour is open).
-      const { searchOrigin = null, navOrigin = null, scrollPositions, ...nav } = navProps;
+      const { searchOrigin = null, navOrigin = null, fromSearch = false, scrollPositions, ...nav } = navProps;
       const tabField = (key) => {
         if (key === 'searchOrigin') return [searchOrigin, () => {}];
         if (key === 'navOrigin') return [navOrigin, () => {}];
+        if (key === 'fromSearch') return [fromSearch, () => {}];
         if (key === 'surpriseAnchor') return [null, setters.setSurpriseAnchor];
         if (key === 'scrollPositions') return [scrollPositions, () => {}];
         if (key !== 'fromLetterStack') throw new Error('unexpected tabField: ' + key);
@@ -101,6 +102,27 @@ const entry = (over = {}) => ({
   sourceLetterId: null, sourceStudyId: null, sourceStudyChapterId: null,
   sourceJournalEntryId: null, sourceLetterTitle: 'Notes',
   sourceVolumeLabel: null, destSnapshot: null, ...over,
+});
+
+// ── a result Search opened on the very page he came from ─────────────────
+
+describe('useFromLetterStack — a result of Search on the page a plan or a link opened', () => {
+  // A plan's John 1, John 1:45 found by Search: Back went to the plan's list, past the results.
+  it('Back goes to the results first; from the page itself, and after a link followed since, the way back is as it was', () => {
+    const john = { screen: 'bible-ch', bookId: 'john', chapterNum: 1 };
+    const { result, rerender } = setup(john);
+    act(() => { result.current.pushFromLetter(entry({ sourceScreen: 'reading-plans', destSnapshot: john })); });
+    expect(result.current.backActive).toBe(true);
+    act(() => { result.current.setFromLetterStack((way) => way.map((e) => ({ ...e, searched: true }))); });   // as use-search.js opens a result
+    rerender({ ...john, fromSearch: true, searchOrigin: john });
+    expect([result.current.backActive, result.current.backHint]).toEqual([false, null]);
+    act(() => { result.current.pushFromLetter(entry({ sourceScreen: 'bible-ch', destSnapshot: john })); });
+    expect(result.current.backActive).toBe(true);
+    act(() => { result.current.tapThroughBack(); });
+    expect(result.current.backActive).toBe(false);
+    rerender(john);                                       // back on the page Search was opened from
+    expect([result.current.backActive, result.current.fromLetterStack.length]).toEqual([true, 1]);
+  });
 });
 
 // ── a link to a passage of the page he is on ─────────────────────────────

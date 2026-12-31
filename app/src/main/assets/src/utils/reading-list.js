@@ -168,7 +168,7 @@ export function wayAfterTurn(tab, page, keepWay = false) {
   const turned = placeKey(page.place) === landed ? 0 : (top.turned || 0) + 1;
   if (turned > WAY_KEPT && !(keepWay || from.inList || from.sideTrip)) return null;
   const { screen, bookId, chapterNum, letterId, studyId, studyChapterId } = tabNavOf(page.place);
-  return { ...top, landed, turned, destSnapshot: { screen, bookId, chapterNum, letterId, studyId, studyChapterId } };
+  return { ...top, landed, turned, searched: false, destSnapshot: { screen, bookId, chapterNum, letterId, studyId, studyChapterId } };
 }
 
 /**
