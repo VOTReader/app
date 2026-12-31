@@ -9,7 +9,7 @@ import * as ReactDOM from 'react-dom';
 beforeEach(() => { setupSettingsGlobals(); });
 afterEach(() => { cleanup(); teardownSettingsGlobals(); });
 
-const find = (value) => fireEvent.change(screen.getByLabelText('Find settings'), { target: { value } });
+const find = (value) => fireEvent.change(screen.getByLabelText('Find a setting'), { target: { value } });
 // WS2 settings (st-find): the find draws found ROWS, each with its place, not whole groups.
 const foundPlaces = () => [...document.querySelectorAll('[data-found] .ws2-place')].map((p) => p.textContent);
 
@@ -47,7 +47,7 @@ describe('the find box matches the start of a word (s23.3)', () => {
 
   it('says "Find a setting" in the empty box', () => {
     renderSettings({}, {}, { expandGroups: false });
-    expect(screen.getByLabelText('Find settings').getAttribute('placeholder')).toBe('Find a setting');
+    expect(screen.getByLabelText('Find a setting').getAttribute('placeholder')).toBe('Find a setting');
   });
 });
 
@@ -174,7 +174,7 @@ describe('Install VOTReader in Help (PO2 19)', () => {
     Object.defineProperty(window.navigator, 'userAgent', { configurable: true, get: () => iphone });
     try {
       renderSettings({}, { onAbout: () => {} }, { expandGroups: false });
-      fireEvent.change(screen.getByLabelText('Find settings'), { target: { value: 'install' } });
+      fireEvent.change(screen.getByLabelText('Find a setting'), { target: { value: 'install' } });
       expect(screen.getByRole('button', { name: /Install VOTReader/ })).toBeTruthy();
     } finally {
       Object.defineProperty(window.navigator, 'userAgent', { configurable: true, get: () => was });

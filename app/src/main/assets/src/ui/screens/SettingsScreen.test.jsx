@@ -61,7 +61,7 @@ describe('Mark as Read loads the studies it counts (mw17 A09.3)', () => {
 /* WS2 settings (st-find): the find draws only the ROWS that match every typed word (by the start of a word), each
    with its place above its name; no group heads while finding. */
 const foundPlaces = () => [...document.querySelectorAll('[data-found] .ws2-place')].map((p) => p.textContent);
-const findSettings = (value) => fireEvent.change(screen.getByLabelText('Find settings'), { target: { value } });
+const findSettings = (value) => fireEvent.change(screen.getByLabelText('Find a setting'), { target: { value } });
 
 describe('settings filter and lazy progress', () => {
   it('finds backup settings as rows with their place, then the clear restores the root', () => {
@@ -77,7 +77,7 @@ describe('settings filter and lazy progress', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Clear search' }));
     expect(groupHeads()).toHaveLength(8);   // the root's eight group rows
     expect(groupHead('Appearance').getAttribute('aria-expanded')).toBeNull();
-    expect(document.activeElement).toBe(screen.getByLabelText('Find settings'));
+    expect(document.activeElement).toBe(screen.getByLabelText('Find a setting'));
   });
 
   it('"a" does not match every row; "keep" and "marker" find their rows', () => {
@@ -1834,7 +1834,7 @@ describe('settings groups — each group is its own screen (WS1 st-root)', () =>
     expect(screen.getByRole('radio', { name: 'Light' })).toBeTruthy();
     expect(groupHead('Reading')).toBeUndefined();
     expect(row('Continue button')).toBeUndefined();
-    expect(screen.queryByLabelText('Find settings')).toBeNull();
+    expect(screen.queryByLabelText('Find a setting')).toBeNull();
     back();
     expect(groupHeads()).toHaveLength(GROUPS.length);
     expect(screen.queryByRole('radio', { name: 'Light' })).toBeNull();

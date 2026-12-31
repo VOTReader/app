@@ -304,7 +304,7 @@ describe('axe — Settings', () => {
   it('filtered by the find box', async () => {
     setupSettingsGlobals({ ScreenLayout: Layout });
     const { getByLabelText } = renderSettings({}, {}, { expandGroups: false });
-    fireEvent.change(getByLabelText('Find settings'), { target: { value: 'font' } });
+    fireEvent.change(getByLabelText('Find a setting'), { target: { value: 'font' } });
     await check();
   });
 });

@@ -35,7 +35,7 @@ describe('the setting for Google’s search bar', () => {
   it.each([['google'], ['touch to search'], ['search bar'], ['popup']])('“%s” finds it', (typed) => {
     chrome('Android');
     renderSettings({}, {}, { expandGroups: false });
-    fireEvent.change(screen.getByLabelText('Find settings'), { target: { value: typed } });
+    fireEvent.change(screen.getByLabelText('Find a setting'), { target: { value: typed } });
     expect(rowLabels()).toContain(ROW);
   });
 
@@ -45,7 +45,7 @@ describe('the setting for Google’s search bar', () => {
     cleanup();
     chrome('Windows');
     renderSettings({}, {}, { expandGroups: false });
-    fireEvent.change(screen.getByLabelText('Find settings'), { target: { value: 'touch to search' } });
+    fireEvent.change(screen.getByLabelText('Find a setting'), { target: { value: 'touch to search' } });
     expect(rowLabels()).not.toContain(ROW);
   });
 });

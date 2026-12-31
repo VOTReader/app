@@ -10,7 +10,7 @@ import { findMatches, typedWords } from '../components/settings-find.jsx';
 beforeEach(() => setupSettingsGlobals());
 afterEach(() => { cleanup(); teardownSettingsGlobals(); });
 
-const type = (value) => fireEvent.change(screen.getByLabelText('Find settings'), { target: { value } });
+const type = (value) => fireEvent.change(screen.getByLabelText('Find a setting'), { target: { value } });
 const also = () => [...document.querySelectorAll('.ws2-also .ui-row-title')].map((e) => e.textContent);
 
 describe('the words a query asks for', () => {

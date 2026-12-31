@@ -1276,7 +1276,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
         <div className="settings-groups" ref={groupsRef}>
         {mode !== 'screen' && (
           <div className="settings-find">
-            <label htmlFor="settings-find-input" className="ws1-sr-only">Find settings</label>
+            <label htmlFor="settings-find-input" className="ws1-sr-only">Find a setting</label>
             <div className="ui-field">
               <UiIcon name="search" />
               <input ref={settingsFindRef} id="settings-find-input" type="search" placeholder="Find a setting" value={settingsQuery} onChange={(e) => changeSettingsQuery(e.target.value)} />

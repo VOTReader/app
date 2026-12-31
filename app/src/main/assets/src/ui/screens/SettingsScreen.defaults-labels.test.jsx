@@ -35,9 +35,9 @@ describe('SettingsScreen — the dice and the reading marker rows carry their on
     expect(desc).toBe('In the top bar');
   });
 
-  it('typing "marker" into Find settings still reaches the row, with its place', () => {
+  it('typing "marker" into Find a setting still reaches the row, with its place', () => {
     renderSettings({}, {}, { expandGroups: false });
-    fireEvent.change(screen.getByLabelText('Find settings'), { target: { value: 'marker' } });
+    fireEvent.change(screen.getByLabelText('Find a setting'), { target: { value: 'marker' } });
     const r = row('Continue button');
     expect(r).toBeTruthy();
     expect(r.querySelector('.ws2-place').textContent).toBe('Reading · Your place');
