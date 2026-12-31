@@ -162,8 +162,7 @@ export function describeTab(tab) {
   // Titles match the screens' own H1s (Journal, Notes, Links, Bookmarks,
   // Highlights & Underlines, Library, Progress: the shared personal-study
   // header's words since 2026-09-25, which dropped the "My"). All are
-  // corpus-independent → resolved:true (viewer/editor keep the generic
-  // 'Journal Entry'; a reload reopens them on the Journal hub anyway).
+  // corpus-independent → resolved:true (an entry's own title is tabLabel's).
   if (s === 'journal-home') return { title: 'Journal', subtitle: 'Your entries', resolved: true };
   if (s === 'journal-viewer') return { title: 'Journal entry', subtitle: 'Journal', resolved: true };
   if (s === 'journal-editor') return { title: 'Journal entry', subtitle: 'Editing · Journal', resolved: true };
@@ -268,6 +267,15 @@ export function navOriginLabel(origin) {
   try { const d = describeTab(origin); return (!d.resolved && placeName(placeOfNav(/** @type {any} */ (origin))).title) || d.title || 'Read'; } catch (_e) { return 'Read'; }
 }
 
+/** What the entry open in a tab is called in the Journal. Here alone, never in describeTab: that one names the place a
+ *  message to us was written from (mailbox.js). @param {any} tab */
+function _entryTitle(tab) {
+  const g = /** @type {any} */ (globalThis);
+  if (!/^journal-(viewer|editor)$/.test(tab.screen) || !tab.journalEntryId || !g.JournalStore || !g.JournalHelpers) return '';
+  const entry = g.JournalStore.get(tab.journalEntryId);
+  return (entry && g.JournalHelpers.entryDisplayTitle(entry)) || '';
+}
+
 /**
  * A tab's name and collection, as the switcher and its notices say them. The reader's own name for it comes first; then
  * the page's, or, while its text file has not loaded this session, the one remembered from the last visit
@@ -276,9 +284,9 @@ export function navOriginLabel(origin) {
  * @returns {{ title: string, subtitle: string }}
  */
 export function tabLabel(tab) {
-  const d = describeTab(tab);
+  const d = describeTab(tab), entry = _entryTitle(tab);
   return {
-    title: String(tab.customTitle || (d.resolved ? d.title : (tab.title || placeName(placeOfTab(tab)).title || d.title)) || 'Read'),
+    title: String(tab.customTitle || entry || (d.resolved ? d.title : (tab.title || placeName(placeOfTab(tab)).title || d.title)) || 'Read'),
     subtitle: String((d.resolved ? d.subtitle : (tab.subtitle || d.subtitle)) || ''),
   };
 }
