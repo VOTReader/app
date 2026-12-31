@@ -93,13 +93,11 @@ function _linkIcons(container, hlKey) {
   // Without the (b) fallback, the icon for the source side of an
   // excerpt-to-excerpt link couldn't find its position and slid all
   // the way to end-of-paragraph — the regression the user reported.
-  var keyPrefix = hlKey + ':';
-  // byEndPos tracks { count, anySource } per character offset.
-  // anySource=true means at least one link has THIS container as its origin
-  // (source side) — icon renders at full gold. False means container is
-  // only ever a destination (target side) — renders dimmer (gold-dim).
-  var byEndPos = {};
-  // Links to the block as a whole, no words of it named (a letter picked by its
+  /** Does this end of a link stand here: on the block, or on a stretch of it? */
+  var isHere = function(ep) { return !!ep && typeof ep.key === 'string' && (ep.key + ':').indexOf(hlKey + ':') === 0; };
+  // For each place where links end, whether each of them began in this container.
+  var ends = {};
+  // The same of links to the block as a whole, no words of it named (a letter picked by its
   // title, a link from before the :start-end suffix): one icon at the end of the block.
   var whole = [];
   links.forEach(function(link) {
@@ -107,16 +105,13 @@ function _linkIcons(container, hlKey) {
     // for the rest of the page.
     try {
     if (!link) return;
-    // isSourceHere = the source endpoint belongs to this container
-    var srcKey = link.source && typeof link.source.key === 'string' ? link.source.key : null;
-    var isSourceHere = srcKey && (srcKey === hlKey || srcKey.indexOf(keyPrefix) === 0);
+    var isSourceHere = isHere(link.source);
 
     var at = null, here = false;
     [link.source, link.target].forEach(function(ep) {
-      if (!ep || typeof ep.key !== 'string' || !ep.key) return;
-      if (ep.key !== hlKey && ep.key.indexOf(keyPrefix) !== 0) {
+      if (!isHere(ep)) {
         // Kept by a block whose words stand in passages of their own (a study chapter that begins with a prophecy): the first has the icon.
-        here = here || hlKey.indexOf(ep.key + ':') === 0
+        here = here || !!ep && !!ep.key && hlKey.indexOf(ep.key + ':') === 0
           && (container.closest('.screen-scroll') || document).querySelector('[data-hl-dom][data-hl-key^="' + ep.key + ':"]') === container;
         return;
       }
@@ -140,35 +135,27 @@ function _linkIcons(container, hlKey) {
       }
       if (endPos === at) return;   // a passage linked to itself is one link
       at = endPos;
-      var prev = byEndPos[endPos] || { count: 0, anySource: false };
-      byEndPos[endPos] = {
-        count: prev.count + 1,
-        // Once any link marks this position as source, keep it source.
-        anySource: prev.anySource || !!isSourceHere
-      };
+      (ends[endPos] = ends[endPos] || []).push(isSourceHere);
     });
     if (here && at === null) whole.push(isSourceHere);
     } catch (_e) { /* malformed link: skip it */ }
   });
-  if (whole.length) _insertLinkIconAt(container, hlKey, container.textContent.length, whole.length, whole.some(Boolean));
+  if (whole.length) _insertLinkIconAt(container, hlKey, container.textContent.length, whole);
 
   // Process highest position first so each insertion doesn't shift the
   // character offsets of earlier (lower-offset) insertions still pending.
-  var positions = Object.keys(byEndPos).map(Number).sort(function(a, b) { return b - a; });
-  positions.forEach(function(endPos) {
-    _insertLinkIconAt(container, hlKey, endPos, byEndPos[endPos].count, byEndPos[endPos].anySource);
-  });
+  Object.keys(ends).map(Number).sort(function(a, b) { return b - a; }).forEach(function(at) { _insertLinkIconAt(container, hlKey, at, ends[at]); });
 }
 
 /* Build an inline chain icon span.
-   isSource=true  -> this container originated the link; render at full gold (--gold).
-   isSource=false -> this container is a link destination; render dimmer (--gold-dim).
+   One of `began` true -> this container originated a link; render at full gold (--gold).
+   None                -> it is a link destination; render dimmer (--gold-dim).
    The visual distinction lets the user see at a glance "I anchored this" vs
    "something else points here". Both icons are still fully tappable. */
-function _buildLinkIcon(hlKey, count, isSource) {
-  var icon = document.createElement('span');
+function _buildLinkIcon(hlKey, began) {
+  var icon = document.createElement('span'), count = began.length;
   // Apply source/target distinction via CSS class; default is dim (target role).
-  icon.className = 'inline-link-icon' + (isSource ? ' inline-link-icon-source' : '') + (count > 1 ? ' inline-link-icon-badge' : '');
+  icon.className = 'inline-link-icon' + (began.some(Boolean) ? ' inline-link-icon-source' : '') + (count > 1 ? ' inline-link-icon-badge' : '');
   // s06.4: two or more links ending here are one icon; it says how many, with the note icon's badge
   if (count > 1) icon.setAttribute('data-count', String(count));
   icon.title = count + ' link' + (count > 1 ? 's' : '');
@@ -183,7 +170,7 @@ function _buildLinkIcon(hlKey, count, isSource) {
   return icon;
 }
 
-function _insertLinkIconAt(container, hlKey, endPos, count, isSource) {
+function _insertLinkIconAt(container, hlKey, endPos, began) {
   // renderer/icon-placement.js: slide to the end of the phrase, past footnote bubbles and references (s06.2)
-  insertIconAt(container, endPos, _buildLinkIcon(hlKey, count, isSource));
+  insertIconAt(container, endPos, _buildLinkIcon(hlKey, began));
 }
