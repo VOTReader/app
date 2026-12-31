@@ -1353,25 +1353,6 @@ export function JournalEditorScreen(props) {
   function handleInsertAudio() {
     setShowRec(true);
   }
-  function handleInsertInline(token) {
-    // Inline tokens (e.g. {{ref:…}}) go into the focused textarea at the
-    // caret position when possible. The FAB → Inline path is mostly a
-    // power-user shortcut; default flow uses block-level cards.
-    var info = activeTextareaRef.current;
-    if (info && info.idx != null) {
-      var idx = info.idx;
-      var cur = blocks[idx];
-      if (cur && (cur.type === 'p' || cur.type === 'h2' || cur.type === 'quote')) {
-        var caret = info.caret != null ? info.caret : (info.el ? info.el.selectionStart : (cur.text || '').length);
-        var text = cur.text || '';
-        var pad = (caret > 0 && !/\s$/.test(text.slice(0, caret))) ? ' ' : '';
-        var newText = text.slice(0, caret) + pad + token + text.slice(caret);
-        patchBlock(idx, { text: newText });
-        return;
-      }
-    }
-    insertBlockAt(blocks.length - 1, JournalHelpers.newBlock('p', { text: token }));
-  }
 
   // ─── File picker (image) ────────────────────────────────────
   // h1104-16: the reader tapped Done or Back while the photo compressed and saved
@@ -2018,7 +1999,6 @@ export function JournalEditorScreen(props) {
           onInsertBlock={function(b) { handleBlockInsert(b); setShowInsert(false); }}
           onInsertImage={handleInsertImage}
           onRecordAudio={handleInsertAudio}
-          onInsertInline={handleInsertInline}
         />
       )}
       {showRec && (
