@@ -8761,12 +8761,13 @@ body.light .install-ask-go { color: #fff; }
         --gold: #5c3f0a; --gold-bright: #5c3f0a; --gold-dim: #5c3f0a; --gold-border: #bbb; --accent: #5c3f0a; --label: #5c3f0a; --tap-ref: #5c3f0a; --tap-ref-sub: transparent;
         --line: #bbb; --hairline: #ccc; --border: #ccc; --door: #000;
       }
+      .prophecy-card { --pc-ink: #5c3f0a !important; --pc-sub: #5c3f0a !important; }
       html { font-size: 10.5pt; }
       html, body, #root, .screen-layout, .pager-viewport, .pager-strip, .pager-page.is-active, .page-col, .screen-scroll {
         position: static !important; display: block !important; width: auto !important; height: auto !important; min-height: 0 !important; max-width: none !important;
         margin: 0 !important; padding: 0 !important; overflow: visible !important; contain: none !important; transform: none !important; background: none !important;
       }
-      body > :not(#root), .screen-layout > :not(.screen-scroll, .pager-viewport), .pager-page[inert], .screen-scroll ~ *, .tabbar, .audio-bar, :is(.jrn-fab, .jrn-ebar), .mini-title-anchor, .hero-play-row, .hero svg, .footnote-list-all, .verse-link-icon, .verse-notes-mark, .rd-study-switch,
+      body > :not(#root), .screen-layout > :not(.screen-scroll, .pager-viewport), .garden-top-bar, .garden-bottom-bar, .pager-page[inert], .screen-scroll ~ *, .tabbar, .audio-bar, :is(.jrn-fab, .jrn-ebar), .mini-title-anchor, .hero-play-row, .hero svg, .footnote-list-all, .verse-link-icon, .verse-notes-mark, .rd-study-switch,
       .prophecy-expand-row, .prophecy-card-chevron, .study-figure-hint, .scripture-ref-chevron, .vot-note-chevron, .inline-vot-chevron, .inline-note-chevron,
       .reading-end ~ :not(.footnote-list), .bottom-nav, .ans-hero :is(.hero-eyebrow, .ans-meta), .ans-topic :is(.ans-chev, .ans-disc, .ans-ico, .ans-bare, .ans-figcap, .ui-inline-chev) { display: none !important; }
       .page-wrapper, .jrn-viewer, .jrn-viewer-blocks { padding-bottom: 0 !important; }   /* the bar's room on a screen; it filled one more sheet */
