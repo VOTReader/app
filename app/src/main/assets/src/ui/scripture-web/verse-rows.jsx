@@ -21,6 +21,7 @@ import { verseEndpoint } from '../../utils/scripture-web/places.js';
 import { scrollBehavior } from '../../utils/reduced-motion.js';
 import { isTranslationLoaded, translationLang } from '../../data/translations.js';
 import { quotesKept } from '../components/VerseLines.jsx';
+import { nowrap } from '../components/UiParts.jsx';
 import { Glyph } from './Glyph.jsx';
 
 /** A list longer than this can be put in the Bible's order; a shorter one is seen whole. */
@@ -69,12 +70,15 @@ export function metaItems(meta) {
     <span className="sw-dots">
       {meta.split(' · ').map((item, i) => (
         <span key={i} className="sw-dot-item">
-          {i ? <span className="sw-dot-sep"> · </span> : null}{item}
+          {i ? <span className="sw-dot-sep"> · </span> : null}{refKept(item)}
         </span>
       ))}
     </span>
   );
 }
+
+/** A place, its verses kept on one line ("Song of Solomon / 2:10-13"): a line broke at their hyphen. @param {any} label */
+export const refKept = (label) => (typeof label === 'string' ? nowrap(label, /(\d+:\d+-[\d:]+)/) : label);
 
 /** The mark of a row that opens in place: down, and up when it is open. */
 export function RowChevron({ open }) {
@@ -116,7 +120,7 @@ export function VerseRow({ title, note = '', text, open, onToggle, onLight, mark
         <button type="button" className="sw-vr-head" aria-expanded={open} onClick={onToggle}>
           <span className="sw-vr-words">
             <span className="sw-vr-top">
-              <span className="sw-vr-ref">{title}</span>
+              <span className="sw-vr-ref">{refKept(title)}</span>
               {note ? <span className="sw-vr-note">{note}</span> : null}
             </span>
             {!open && text ? <span className="sw-vr-text" lang={lang}>{quotesKept(text)}</span> : null}

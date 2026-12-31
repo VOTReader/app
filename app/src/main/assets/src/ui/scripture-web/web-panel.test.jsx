@@ -839,6 +839,16 @@ describe('the path: its bar, its list, the way back to it', () => {
     } finally { delete globalThis.StateStore; delete globalThis._bookTitle; delete globalThis.TRANSLATION_OPTIONS; delete globalThis.BIBLE_BSB; }
   });
 
+  // "Song of Solomon 2:10-" stood over "13" in a narrow card at a large text size
+  it('a passage breaks before its verses and not at their hyphen, on the card and in a row', () => {
+    const { panel } = mount({ detail: { kind: 'verse', verse: ISA_7_14, verseEnd: ISA_7_14 + 1, label: 'Isaiah 7:14-15' } });
+    const kept = (/** @type {string} */ s) => [...panel.querySelectorAll(s)].filter((el) => /\d-\d/.test(el.textContent)).map((el) => (el.querySelector('.ui-nowrap') || {}).textContent);
+    expect(kept('.sw-panel-title')).toEqual(['7:14-15']);
+    const rows = kept('.sw-vr-ref');
+    expect(rows.length, 'PRECONDITION: a passage among the rows').toBeGreaterThan(0);
+    expect(rows.every((t) => /^\d+:\d+-[\d:]+$/.test(t))).toBe(true);
+  });
+
   // a screen reader spoke the Reina-Valera with an English voice
   it('the words of a Spanish Bible say they are Spanish, and only those', () => {
     globalThis.TRANSLATION_OPTIONS = [{ id: 'nkjv', label: 'NKJV' }, { id: 'rvr', label: 'RVR1960', lang: 'es' }, { id: 'orig', label: 'Hebrew & Greek' }];
