@@ -305,7 +305,7 @@ async function runTheme(theme) {
     const isLight = theme === 'light';
     // CI 44681552243 (web-focus @0.49): the style below pauses animations, so a fade still running was frozen half way
     // and read as a contrast failure. Wait until no finite fade runs (capped; an infinite one never blocks).
-    const fades = await waitForFades(page);
+    const fades = await waitForFades(page, { maxMs: 10000 });   // 3 s was too short on a busy runner: the Scripture Web's Filters, half open, failed both themes (CI 52974306431)
     if (!fades.settled) console.log(`${theme.padEnd(5)} ${name.padEnd(18)} still fading after ${fades.waitedMs} ms: ${fades.still.slice(0, 3).join('; ')}`);
     await ev(() => { const s = document.createElement('style'); s.id = 'ctx-pe'; s.textContent = '*{pointer-events:auto!important;transition:none!important;animation-play-state:paused!important}'; document.head.appendChild(s); });
     const m = await page.evaluate(measureInPage, isLight);
