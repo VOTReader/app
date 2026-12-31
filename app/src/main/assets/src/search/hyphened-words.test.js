@@ -96,6 +96,11 @@ describe('a word with a hyphen, on its card', () => {
     expect(marked('They came to Beth-lehem at evening.', 'bethlehem')).toEqual(['Beth-lehem']);
     expect(marked('And it came to pass to-day, today.', 'today')).toEqual(['to-day', 'today']);
   });
+  it('is marked whole for its parts and the word beside each other, a short part too', () => {
+    expect(marked('They came to Beth-lehem at evening.', 'beth', 'lehem', 'bethlehem')).toEqual(['Beth-lehem']);
+    expect(marked('Woe to the nay-sayers!', 'nay', 'naysayers', 'sayers')).toEqual(['nay-sayers']);
+    expect(marked('Woe to the nay-sayers!', 'nay')).toEqual(['nay']);
+  });
   it('a part of it marks that part, and a dash is no hyphen', () => {
     expect(marked('They came to Beth-el.', 'beth')).toEqual(['Beth']);
     expect(marked('The Lord—is good', 'lordis')).toEqual([]);

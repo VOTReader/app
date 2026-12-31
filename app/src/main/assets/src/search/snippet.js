@@ -840,9 +840,11 @@ function foldedSpans(text, terms, typed) {
   const byLen = tokens.slice().sort(longerFirst);
   const fams = familiesOf(terms);
   const own = typedOwn(typed && typed.length ? typed : terms);
+  // a term begins a hit as it is printed, or with the hyphen out ("Beth-lehem": bethlehem)
+  const begins = (/** @type {string} */ l, /** @type {string} */ t) => l.startsWith(t) || (hyphened && l.replace(/-/g, '').startsWith(t));
   const tokOf = (/** @type {string} */ s) => {
     const l = ungroup(s.toLowerCase());
-    const t = byLen.find((x) => l.startsWith(x)) || l;
+    const t = byLen.find((x) => begins(l, x)) || l;
     if (own.has(t)) return t;
     const f = fams.get(t);
     return f ? f.fam : t;
@@ -850,7 +852,7 @@ function foldedSpans(text, terms, typed) {
   const exact = exactOf(own);
   // a word a short one only starts is no hit ("many" for man), unless the search matched it (its own token here)
   const shorts = tokens.filter(isShort);
-  const strange = (/** @type {string} */ l) => shorts.some((t) => l.startsWith(t)) && !tokens.some((t) => l === t || (l.startsWith(t) && (!isShort(t) || isOwn(t, l))));
+  const strange = (/** @type {string} */ l) => shorts.some((t) => l.startsWith(t)) && !tokens.some((t) => l === t || (begins(l, t) && (!isShort(t) || isOwn(t, l))));
   /** @type {Array<{text:string, hit:boolean, rel?:boolean}>} */
   const out = [];
   let last = 0;
