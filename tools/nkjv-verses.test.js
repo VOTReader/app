@@ -11,7 +11,7 @@
  * (votreader-tests-2).
  */
 
-import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
 import { spawnSync } from './test-spawn.js'; // file stdio: no pipe another worker's child can hold
 import {
   mkdtempSync, mkdirSync, writeFileSync, copyFileSync, rmSync,
@@ -19,6 +19,9 @@ import {
 import { tmpdir } from 'node:os';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+
+// It starts programs: seconds alone, past the 20 s default on a busy PC (12-31).
+vi.setConfig({ testTimeout: 120_000, hookTimeout: 120_000 });
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(HERE, '..');

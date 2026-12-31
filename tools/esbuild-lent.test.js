@@ -1,12 +1,15 @@
 /* What bundle-b lends bundle-d (tools/esbuild-lent.mjs): the built bundles, one lending exactly what the other reads. That each lent module
    stands in bundle-b alone is held by tools/check-bundle-state.test.js. */
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as espree from 'espree';
 import { execFileSync } from './test-spawn.js'; // esbuild does not run in a page's environment
 import { HANDED_FUNCTIONS, HANDED_METHODS, LENT, OF_THE_PAGE, SHORT, THERE, handedOver, optionsOf, ownNames, readOnce, settle, settleOurs, shortNamesIn } from './esbuild-lent.mjs';
+
+// It starts programs: seconds alone, past the 20 s default on a busy PC (12-31).
+vi.setConfig({ testTimeout: 120_000, hookTimeout: 120_000 });
 
 const ASSETS = resolve(dirname(fileURLToPath(import.meta.url)), '..', 'app', 'src', 'main', 'assets');
 const read = (/** @type {string} */ p) => readFileSync(resolve(ASSETS, p), 'utf8');

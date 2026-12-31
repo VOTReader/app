@@ -2,13 +2,16 @@
    (check, decisionStands, budgetsIn) tested directly; the command itself runs in a throwaway git repo that mirrors
    the gate, so the base it compares against is a real commit, exactly as pre-commit and CI run it. */
 
-import { describe, it, expect, afterEach } from 'vitest';
+import { describe, it, expect, afterEach, vi } from 'vitest';
 import { spawnSync, execFileSync } from './test-spawn.js'; // file stdio: no pipe another worker's child can hold
 import { mkdtempSync, mkdirSync, writeFileSync, copyFileSync, rmSync, readFileSync } from 'fs';
 import { tmpdir } from 'os';
 import { join, resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import { BUDGETS, FROZEN, check as checkRows, ceilingFor, decisionStands, mayGrow, budgetsIn, sizeOf } from './check-bundle-budget.js';
+
+// It starts programs: seconds alone, past the 20 s default on a busy PC (12-31).
+vi.setConfig({ testTimeout: 120_000, hookTimeout: 120_000 });
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const GATE = resolve(HERE, 'check-bundle-budget.js');
