@@ -15,7 +15,9 @@
    set the stack on purpose (openPlanNav: Home's plan row, a reading's Open the
    plan, a link's plan). The tab drops its copy as soon as no way back leads
    here any more (plansLeft, asked by hooks/use-page-turns.js), so the next
-   entry starts at the bottom again.
+   entry starts at the bottom again. A new plan he was putting together then
+   is kept (plansAfter), and New goes on with it: a tap on a bottom tab, to
+   put a song on, threw away every chapter he had chosen.
 
    Each page keeps its own place while it is in the stack: how far down it
    was, and what stood open on it. A page opened anew starts at its top
@@ -41,6 +43,8 @@ let _stack = [{ v: 'home' }];
 let _kept = [];
 /** A plan being put together, not started yet. @type {any} */
 let _draft = null;
+/** The new plan he was putting together when he left for good. @type {any} */
+let _left = null;
 /** The tab these pages are of. */
 let _tab = '';
 let _version = 0;
@@ -56,7 +60,7 @@ const _set = (next, same = 0) => { _stack = next; _kept = _kept.slice(0, same); 
 const _idOf = (/** @type {any} */ t) => (t && t.id) || '';
 /** @type {ReturnType<typeof setTimeout> | 0} */
 let _soon = 0;
-const _pages = () => ({ stack: _stack, kept: _kept, draft: _draft, visit: _visit });
+const _pages = () => ({ stack: _stack, kept: _kept, draft: _draft, visit: _visit, ...(_left && { left: _left }) });
 /** Write the pages to their tab. */
 function _save() {
   if (_soon) clearTimeout(_soon);
@@ -83,25 +87,35 @@ export const planPageOf = (view) => (view.v === 'home' ? { v: 'list' } : view);
 /** Has the reader left Reading plans for good: does no Back of this tab lead there any more? Opened from a screen a visit
  *  starts from it begins at the bottom, whatever led there before. @param {any} tab */
 export function plansLeft(tab) {
-  if (!tab || !tab.plansAt || tab.screen === 'reading-plans') return false;
+  if (!tab || !tab.plansAt || !tab.plansAt.stack || tab.screen === 'reading-plans') return false;
   return FRESH.has(tab.screen) || !leadsBackTo(tab, 'reading-plans');
 }
+
+const _leftOf = (/** @type {any} */ tab) => (tab && tab.plansAt && tab.plansAt.left) || null;
+/** What the tab keeps of them then: a new plan whose pages stood open, with anything chosen or set. @param {any} tab */
+export function plansAfter(tab) {
+  const { stack, draft: d } = tab.plansAt || {};
+  const his = d && d.id === 'new' && (stack || []).some((/** @type {any} */ x) => x && x.id === 'new') && (JSON.stringify(d.set) !== d.was || (d.picks || []).length) ? d : _leftOf(tab);
+  return his ? { left: his } : null;
+}
+/** That new plan, or null: the caller puts it on the page. */
+export function takeLeft() { const d = _left; _left = null; return d; }
 
 /** The pages, bottom first. @returns {PlanView[]} */
 export const planNavStack = () => _stack;
 
 /** Open Reading plans at these pages, here or on its next mount; with settings to be saved, a link's plan's (utils/plan-link.js), those are on the page. @param {PlanView[]} views @param {any} [draft] */
-export function openPlanNav(views, draft = null) { _tab = _idOf(tabNow()); _draft = draft; _visit++; _set(views.length ? views.slice() : [{ v: 'home' }]); }
+export function openPlanNav(views, draft = null) { _tab = _idOf(tabNow()); _left = _leftOf(tabNow()); _draft = draft; _visit++; _set(views.length ? views.slice() : [{ v: 'home' }]); }
 /** The tab's pages as they are now, or null: a plan a link brings comes over them, and Back puts them back (putPlanNav). */
 export function planNavNow() {
   const t = tabNow();
   if (!t || !t.plansAt) return null;
-  return JSON.parse(JSON.stringify(_tab === _idOf(t) ? _pages() : t.plansAt));
+  return JSON.parse(JSON.stringify(_tab === _idOf(t) && t.plansAt.stack ? _pages() : t.plansAt));
 }
 /** The pages held here are a tab's. @param {any} tab */
 function _hold(tab) {
   const at = _of(tab);
-  _stack = at ? at.stack : [{ v: 'home' }]; _kept = at ? at.kept : []; _draft = at ? at.draft : null; _visit = at ? at.visit : 0;
+  _stack = at ? at.stack : [{ v: 'home' }]; _kept = at ? at.kept : []; _draft = at ? at.draft : null; _visit = at ? at.visit : 0; _left = _leftOf(tab);
   _version++;
 }
 /** @param {any} plansAt what planNavNow gave */
@@ -166,4 +180,4 @@ export function usePlanNav() {
 }
 
 /** Tests. */
-export function _resetPlanNavForTests() { _draft = null; _visit = 0; _set([{ v: 'home' }]); }
+export function _resetPlanNavForTests() { _draft = _left = null; _visit = 0; _set([{ v: 'home' }]); }

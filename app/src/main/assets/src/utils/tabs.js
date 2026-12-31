@@ -41,7 +41,7 @@ import { pageIn } from './collection-pages.js';
  *   searchScope?: unknown,
  *   audioColKey?: string | null,
  *   journalEntryId?: string | null,
- *   plansAt?: { stack?: any[], draft?: any } | null,
+ *   plansAt?: { stack?: any[], draft?: any, left?: any } | null,
  *   views?: Record<string, Record<string, any>>,
  *   navOrigin?: any
  * }} TabState
