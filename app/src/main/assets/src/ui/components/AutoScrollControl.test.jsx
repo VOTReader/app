@@ -382,6 +382,18 @@ describe('dwell control during the countdown', () => {
     fireEvent.click(screen.getByLabelText('Shorter pause before the next page'));
     expect(cfg.onDwellChange).toHaveBeenCalledWith(2000);
   });
+
+  it('keeps the focus on the button that stops it, and hands it back', async () => {
+    hurry();
+    mount(makeCfg({ autoNext: true, endDwellMs: 2500 }), { pager: NEXT_PAGER });
+    const play = screen.getByLabelText('Start auto-scroll');
+    play.focus();
+    fireEvent.click(play);
+    await waitFor(() => expect(screen.getByLabelText('Stay on this page')).toBeTruthy());
+    expect(document.activeElement).toBe(screen.getByLabelText('Stay on this page'));
+    fireEvent.click(/** @type {any} */ (document.activeElement));
+    expect(document.activeElement).toBe(screen.getByLabelText('Start auto-scroll'));
+  });
 });
 
 /* as1 (Corbin 2026-09-24, improvement sweep v01-06): auto-scroll carries on into the next book or volume the way a
