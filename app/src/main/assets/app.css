@@ -4048,6 +4048,8 @@
     .vot-large-text .select-sheet-option { padding:10px 12px; }
     .vot-large-text :is(.select-sheet-option-label, .select-sheet-group, .select-sheet-title) { overflow-wrap:anywhere; min-width:0; }
     .vot-large-text .select-sheet-group { letter-spacing:0.04em; }
+    .vot-large-text .select-sheet-title { font-size:min(var(--ts-sheet), 15vw); }   /* 'translation' is one word: above 200 % it broke in two */
+    .vot-large-text .trans-lists .ui-chip { font-size:min(var(--fs-15), 11vw); }   /* and 'Recommended' ran past the edge */
     .settings-gear-btn { background:none; border:none; cursor:pointer; color:var(--gold); display:flex; align-items:center; justify-content:center; border-radius:var(--radius); transition:color 0.2s; min-width:44px; min-height:44px; }
     @media (hover: hover) { .settings-gear-btn:hover { color:var(--gold); } }
     .settings-gear-btn svg { width:20px; height:20px; }
