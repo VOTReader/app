@@ -189,6 +189,18 @@ describe('studyMarksMoved', () => {
     expect(r.bookmarks[0]).toMatchObject({ hlKey: 'letter:s-2:7:12-20', text: 'some words', gone: 1 });
     expect(go(r)).toEqual({ moved: 0 });
   });
+  it('a whole chapter linked by its first block, which can hold no words, is kept by its first words; a second pass moves nothing', () => {
+    const chapters = STUDIES.flatMap((st) => st.chapters), key = (c) => 'letter:' + c.id + ':' + blockId(c.blocks[0], 0);
+    const links = chapters.map((c) => ({ id: c.id, source: { key: 'bible:john:3:16' }, target: { type: 'study-letter', key: key(c), studyChapterId: c.id }, created: 5 }));
+    const out = studyMarksMoved(PLACES, { links }).links;
+    expect(out.filter((l) => !NOW.has(l.target.key)).map((l) => l.target.key)).toEqual([]);
+    expect(out.filter((l, i) => l.target.key !== links[i].target.key).length).toBe(49);
+    expect(studyMarksMoved(PLACES, { links: out }).links).toBeUndefined();
+    const gone = studyMarksMoved(PLACES, { links: [{ ...links[0], target: { key: 'letter:more-than-a-man-ch1:0' } }] }).links;
+    expect(gone[0].target.key, 'its first heading is no block of today').toBe(out.find((l) => l.id === 'more-than-a-man-ch1').target.key);
+    const picture = chapters.find((c) => !NOW.has(key(c)));
+    expect(studyMarksMoved(PLACES, { links: [{ ...links[0], target: { key: key(picture), start: 0, end: 5, text: 'Words' } }] }).links, 'words chosen there stay').toBeUndefined();
+  });
   it('leaves a chapter\'s own bookmark, a letter and a verse alone', () => {
     const bookmarks = [{ id: '1', hlKey: 'letter:s-1' }, { id: '2', hlKey: 'letter:unleavened:1' }, { id: '3', hlKey: 'bible:john:3:16' }];
     expect(go({ bookmarks }).bookmarks).toBeUndefined();
