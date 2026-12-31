@@ -1279,7 +1279,8 @@ export function buildScreenRoutes({
         onSettings={goSettings}
         onSearch={searchDoor}
         onContinue={_openHistoryEntry}
-        onStartHere={() => _openFirstLetter('Read')}
+        // A plan's chapters are not in the History: who has read one is at no beginning.
+        onStartHere={Object.keys(readItems || {}).length ? undefined : () => _openFirstLetter('Read')}
         onScriptureWeb={() => {
           // Read > Explore is the Scripture Web's one way in (the layout pass, 2026-11-10): Home is its origin.
           _goFrom({ screen: 'home' }, 'scripture-web');
