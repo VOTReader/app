@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-/* e2e-update-siblings — every document an update reloads shows the update toast
- * (w-toast-reload-flag, 2026-09-11).
+/* e2e-update-siblings — an update reaches every open tab, and its news is told once
+ * (w-toast-reload-flag, 2026-09-11; the news itself, up1, 2026-10-23).
  *
  *   node tools/e2e-update-siblings.mjs [--attempts N] [--shots DIR]
  *
@@ -13,8 +13,10 @@
  *
  *   RED 1  SIBLINGS. Two top-level documents of the origin on one profile, both controlled
  *          by worker A; a new worker B is deployed; both reload (the app's own
- *          controllerchange handler). BOTH must show "VOTReader was just updated.".
- *          Today one of them reads the key the other just wrote and takes 'same'.
+ *          controllerchange handler), once each. This release has something to tell
+ *          (the walk serves its whats-new.json): "Updated · See what's new" must show in one
+ *          of them at least. A second deploy has nothing to tell: both reload, neither
+ *          says a word (whats-new.js: at most once per release, and only for news).
  *   RED 2  EARLY CLAIM. B claims a document between its start and the moment sw-register
  *          listens (the page's own scripts are still parsing), so the controllerchange that
  *          announced the takeover had nobody to hear it: the page keeps running the OLD build
@@ -52,14 +54,17 @@ const ATTEMPTS = argv.includes('--attempts') ? Number(argv[argv.indexOf('--attem
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ASSETS = resolve(HERE, '..', 'app', 'src', 'main', 'assets');
 const MIME = { '.html': 'text/html', '.js': 'application/javascript', '.css': 'text/css', '.json': 'application/json', '.woff2': 'font/woff2', '.woff': 'font/woff', '.png': 'image/png', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json' };
-const TOAST = /just updated/i;
+const TOAST = /^Updated · See what.s new$/;
 
 let swBump = '';
+/** The releases' news, as the deploy writes it: nothing yet, then what the walk's release brings. */
+const news = { since: Date.now() - 1000, items: /** @type {{ t: number, text: string }[]} */ ([]) };
 const served = { base: null, now: null };
 function startServer() {
   const server = http.createServer((req, res) => {
     let urlPath = decodeURIComponent((req.url || '/').split('?')[0]);
     if (urlPath === '/' || urlPath === '') urlPath = '/index.html';
+    if (urlPath === '/whats-new.json') { res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(news)); return; }
     const filePath = normalize(resolve(ASSETS, '.' + urlPath));
     if (!filePath.startsWith(ASSETS) || !existsSync(filePath) || !statSync(filePath).isFile()) { res.writeHead(404); res.end('not found'); return; }
     let body = readFileSync(filePath);
@@ -173,7 +178,7 @@ try {
   if (t3 !== null) fail(`the sibling's boot on the same build shows an update toast ${JSON.stringify(t3)}`);
   if (!(await controlled(P2))) fail('the sibling is not controlled');
 
-  // ── RED 1: deploy B; both documents reload; BOTH must toast ──
+  // ── RED 1: deploy B with news; both documents reload; the reader is told ──
   console.log('RED 1 — siblings: two controlled documents, one deploy');
   // EXACTLY TWO documents of the origin, both opened here: a fresh browser context, never a
   // persistent profile — Chrome restores a persistent profile's previous app tab at launch
@@ -182,6 +187,7 @@ try {
   const open = (await ctx.pages()).map((p) => p.url());
   note(`documents open in the context before the deploy: ${open.length} — ${open.map((u) => u.split('/').pop()).join(', ')}`);
   if (open.length !== 2) fail(`the bench must hold exactly two documents before the deploy, found ${open.length}`);
+  news.items.unshift({ t: Date.now(), text: 'A new letter' });
   swBump = 'sib' + Date.now().toString(36);
   const l1 = P1.loads, l2 = P2.loads;
   const nav1 = P1.waitForNavigation({ waitUntil: 'load', timeout: 60000 }).then(() => true, () => false);
@@ -196,11 +202,25 @@ try {
   const [toast1, toast2] = await Promise.all([waitToast(P1, 8000), waitToast(P2, 8000)]);
   await shot(P1, 'red1-page1'); await shot(P2, 'red1-page2');
   note(`page 1 toast ${JSON.stringify(toast1)}; page 2 toast ${JSON.stringify(toast2)}; key now ${JSON.stringify(await lastSeen(P1))}`);
-  if (!TOAST.test(toast1 || '')) fail(`RED 1: page 1 shows no update toast after its reload (${JSON.stringify(toast1)})`);
-  if (!TOAST.test(toast2 || '')) fail(`RED 1: page 2 (the sibling) shows no update toast after its reload (${JSON.stringify(toast2)}) — it read the key its sibling had just written and took 'same'`);
+  if (![toast1, toast2].some((t) => TOAST.test(t || ''))) fail(`RED 1: neither page tells of the update after its reload (${JSON.stringify(toast1)}, ${JSON.stringify(toast2)})`);
+  for (const t of [toast1, toast2]) if (t !== null && !TOAST.test(t)) fail(`RED 1: the update toast has other words: ${JSON.stringify(t)}`);
+  if (await lastSeen(P1) !== served.now) fail(`RED 1: the pages do not run the new build (${JSON.stringify(await lastSeen(P1))}, deployed ${served.now})`);
   await sleep(1500);
   if (P1.loads - l1 !== 1) fail(`RED 1: page 1 loaded ${P1.loads - l1} documents for one takeover (want 1)`);
   if (P2.loads - l2 !== 1) fail(`RED 1: page 2 loaded ${P2.loads - l2} documents for one takeover (want 1)`);
+
+  // ── the same with nothing to tell: both reload, neither says a word ──
+  swBump = 'quiet' + Date.now().toString(36);
+  const q = [P1, P2].map((p) => p.docs.length);
+  const both = [P1, P2].map((p) => p.waitForNavigation({ waitUntil: 'load', timeout: 60000 }).then(() => true, () => false));
+  await triggerUpdate(P1);
+  if ((await Promise.all(both)).some((r) => !r)) fail('a release with no news: a page did not reload on the takeover');
+  await Promise.all([booted(P1).catch(() => {}), booted(P2).catch(() => {})]);
+  await sleep(3000);
+  const said = [P1, P2].flatMap((p, i) => p.docs.slice(q[i]).filter((d) => d.ev === 'toast'));
+  note(`a release with no news: ${said.length} toast(s); key now ${JSON.stringify(await lastSeen(P1))}`);
+  if (said.length) fail(`a release with no news says ${JSON.stringify(said[0].text)}`);
+  if (await lastSeen(P1) !== served.now) fail('a release with no news: the pages do not run it');
   await P2.close();
 
   // ── RED 2: the early claim — attempted, classified per attempt ──
@@ -252,4 +272,4 @@ try {
   server.close();
 }
 if (failures.length) { console.log(`FAILED ${failures.length}:`); for (const f of failures) console.log('  - ' + f); process.exit(1); }
-console.log('PASS — every document an update reloads shows the toast');
+console.log('PASS: both tabs take the update, and its news is told once');

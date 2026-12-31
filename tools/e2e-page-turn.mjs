@@ -14,7 +14,7 @@
  *   T5  the frame round the pages stands still: no icon of the top bar moves, comes or goes.
  * And, once each:
  *   Q1  ten quick taps on Next land ten pages on, never stuck, never short;
- *   Q2  a second swipe during a slide takes over from where the page is (no jump back, no lost turn);
+ *   Q2  a second flick during a slide takes over from where the page is (no jump back, no lost turn);
  *   Q3  a drag let go early goes back to a page that is exactly what it was;
  *   Q4  a slanted, mostly downward drag scrolls and never turns; a page keeps its own scroll place both ways;
  *   Q5  the arrow keys, the autoscroll's page turn and a phone at 360 wide turn the same way;
@@ -143,6 +143,8 @@ const swipePath = (way, ms = 170, part = 0.6, y = 470) => {
   const s = way === 'next' ? -1 : 1; const x0 = way === 'next' ? W * 0.82 : W * 0.18; const n = Math.max(6, Math.round(ms / 14));
   return Array.from({ length: n + 1 }, (_, i) => { const p = i / n; return /** @type {[number, number, number]} */ ([Math.round(x0 + s * W * part * (p * p * (3 - 2 * p))), Math.round(y - 6 * p), Math.round(ms * p)]); });
 };
+/** A quick flick: a finger still at speed as it lifts, where swipePath's has all but stopped. @param {'next' | 'prev'} way */
+const flickPath = (way, ms = 90, part = 0.5) => swipePath(way, ms * 2, part * 2).filter(([, , at]) => at <= ms);
 const tapAt = async (x, y) => { await touch('touchStart', x, y); await sleep(40); await touch('touchEnd', x, y); };
 /** Wait, and note what comes and goes over the page meanwhile (a toast, a pill that changes its words). */
 const watch = async (ms) => { const over = []; for (const end = Date.now() + ms; Date.now() < end; await sleep(300)) over.push(...await page.evaluate(() => window.__pt.over())); return { over }; };
@@ -300,9 +302,9 @@ await guard('ten-taps', async () => {
 
 await guard('take-over', async () => {
   await openAt('genesis:1');
-  const r = await record(async () => { await finger(swipePath('next', 130)); await sleep(70); await finger(swipePath('next', 130)); }, { after: 1500 });
+  const r = await record(async () => { await finger(flickPath('next')); await sleep(70); await finger(flickPath('next')); }, { after: 1500 });
   const live = r.pages.find((p) => p.live);
-  check('take-over', !!live && /Genesis 3$/.test(live.name), `a second swipe during the slide turns the next page too (on "${live && live.name}")`);
+  check('take-over', !!live && /Genesis 3$/.test(live.name), `a second flick during the slide turns the next page too (on "${live && live.name}")`);
   // the glass never jumps: from one frame to the next, a page moves less than a third of the width
   let jump = 0; const last = new Map();
   for (const s of r.rec.samples) { for (const p of s.p) { const q = last.get(p.n); if (q && s.t - q.t < 40 && Math.abs(q.x) < W && Math.abs(p.x) < W) jump = Math.max(jump, Math.abs(p.x - q.x)); last.set(p.n, { x: p.x, t: s.t }); } }
