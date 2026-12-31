@@ -113,6 +113,15 @@ describe('SelectionToolbar — a colour pick returns focus to the verse (lw-chec
     expect(document.activeElement).toBe(document.getElementById('v-16'));
   });
 
+  it('Safari\'s card over the first mark gives the focus back to the verse, not to the bar', async () => {
+    g.StorageHealth = { checkFirstDataCreation: () => ({ shouldBlock: true }) };
+    selectBlocks(K16, K16);
+    await raise();
+    await act(async () => { document.querySelector('.sel-color-btn[data-color="yellow"]').dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true })); });
+    delete g.StorageHealth;
+    expect(takeFocusReturn()).toBe(document.getElementById('v-16'));
+  });
+
   // 2026-12-27: the question gave the focus to what stood in its place on the page, the Back arrow: Space, to read on, left.
   it('Remove and its question: the focus lands on the verse', async () => {
     document.body.insertAdjacentHTML('afterbegin', '<div class="screen-layout"><button id="back">Back</button><h1>John 3</h1></div>');
