@@ -302,17 +302,7 @@ export function useSuggestions({ q: qTrim, buildInfo, state, seen }, { query, si
   // The option the arrow keys are on (search200 B3), -1 for none: the box keeps the focus, and names it.
   const [activeSug, setActiveSug] = React.useState(-1);
   React.useEffect(() => { setActiveSug(-1); }, [query]);
-  /* The names come a moment after the index (engine.js whenNamed), asked for once nothing is being searched, and the
-     list is made again with them. */
   const [names, setNames] = React.useState(/** @type {object|null} */ (null));
-  const asking = !buildInfo.ready || state.phase === 'searching';
-  React.useEffect(() => {
-    const E = pickEngine();
-    if (asking || !E || typeof E.whenNamed !== 'function') return undefined;
-    let on = true;
-    E.whenNamed().then((/** @type {object|null} */ n) => { if (on && !still) setNames(n); });
-    return () => { on = false; };
-  }, [asking, still]);
   const suggestions = React.useMemo(() => {
     const E = pickEngine();
     if (!qTrim || qTrim.length > SUGGEST_UP_TO || !E) return [];
@@ -323,6 +313,17 @@ export function useSuggestions({ q: qTrim, buildInfo, state, seen }, { query, si
     return qTrim[0] === '/' ? slashListing(list, qTrim) : list;
     // eslint-disable-next-line react-hooks/exhaustive-deps -- buildInfo.ready, names: what E.suggest offers is the index's.
   }, [qTrim, places, side, seen, buildInfo.ready, names]);
+  /* The names come a moment after the index (engine.js whenNamed), asked for once nothing is being searched, and the
+     list is made again with them; over results drawn without one, at the next key: they stay where they are. */
+  const drawn = useRefMirror(still || (state.phase === 'done' && !suggestions.length));
+  const asking = !buildInfo.ready || state.phase === 'searching';
+  React.useEffect(() => {
+    const E = pickEngine();
+    if (asking || !E || typeof E.whenNamed !== 'function') return undefined;
+    let on = true;
+    E.whenNamed().then((/** @type {object|null} */ n) => { if (on && !drawn.current) setNames(n); });
+    return () => { on = false; };
+  }, [asking, drawn]);
   const suggestOpen = suggestions.length > 0 && closedFor !== query;
   const closeSuggest = () => { setActiveSug(-1); setClosedFor(query); };
   useImeHideBlur(inputRef, closeSuggest);

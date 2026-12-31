@@ -269,8 +269,9 @@ describe('the search', () => {
   });
 
   /* The names the box offers are read once the index is in and nothing is being searched (engine.js whenNamed), and the
-     list is made again with them. */
-  it('the names come after the first results, and the list with them', async () => {
+     list is made again with them: at the next key where results are drawn already. On a slow start it came over them, and
+     the first card went down 64 px under the finger. */
+  it('the names come after the first results and move nothing; the next key brings the list with them', async () => {
     let built, found, named;
     let there = false;
     engine().getState = () => ({ ready: false });
@@ -278,7 +279,7 @@ describe('the search', () => {
     engine().search = vi.fn(() => new Promise((res) => { found = res; }));
     engine().whenNamed = vi.fn(() => new Promise((res) => { named = () => { there = true; res({}); }; }));
     engine().suggest = vi.fn(() => (there ? [{ kind: 'title', label: 'Mercy Seat', hint: 'Volume One', query: 'mercy seat' }] : []));
-    await typeIn(props(), 'mercy');
+    const p = props(), r = await typeIn(p, 'mercy');
     await act(async () => { built(); });
     await settle();
     expect(engine().whenNamed, 'the first search still runs').not.toHaveBeenCalled();
@@ -286,6 +287,8 @@ describe('the search', () => {
     expect(engine().whenNamed).toHaveBeenCalledTimes(1);
     expect(listOpen()).toBe(false);
     await act(async () => { named(); });
+    expect([listOpen(), cards()]).toEqual([false, ['john 1:1']]);
+    r.rerender(<SearchScreen {...p} query="mercy s" />);
     expect(texts('.srch-suggest-label')).toEqual(['Mercy Seat']);
   });
 
