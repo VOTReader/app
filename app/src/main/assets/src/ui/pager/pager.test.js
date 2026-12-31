@@ -98,8 +98,9 @@ describe('page-engine', () => {
     eng.turn('next'); pass(60); swipe(100, 260, 60); pass(400); expect(seen()).toBe(-2); expect(io.turned).toHaveBeenLastCalledWith(2, false);
   });
   it('a second swipe that comes to a stop before it lifts turns the page too, as a first one does', () => {
-    const slow = () => { eng.start(ev(340, 300)); for (const x of [320, 280, 230, 170, 120, 100, 92, 90, 90, 90, 90]) { pass(16); eng.move(ev(x, 300)); } eng.end(ev(90, 300)); };
+    const slow = (held = 0) => { eng.start(ev(340, 300)); for (const x of [320, 280, 230, 170, 120, 100, 92, 90, 90, 90, 90]) { pass(16); eng.move(ev(x, 300)); } pass(held); eng.end(ev(90, 300)); };
     slow(); pass(24); expect(eng.still()).toBe(false); slow(); pass(400); expect(seen()).toBe(-2);
+    eng.turn('next'); pass(24); slow(400); pass(400); expect(seen(), 'held still, the page he sees most of stays').toBe(-3);
   });
   it('a slide the finger caught stands on whole pixels of the glass, so the letters are sharp while it is held', () => {
     const px = () => +/** @type {any} */ (/\((-?[\d.]+)px/.exec(strip.style.transform))[1];
