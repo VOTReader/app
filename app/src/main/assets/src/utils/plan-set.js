@@ -70,9 +70,7 @@ export function settingsOf(run, now) {
   const st = runStatus(told(run, now), now), day = Math.min(st.day, st.total - 1), days = Math.max(1, st.total - day), at = remainingFrom(run, day);
   const live = run.tracks.flatMap((t, i) => (t.gone ? [] : [i])), pace = run.pace || { mode: 'days' };
   const each = (/** @type {number} */ i) => Number(run.tracks[i].n) || Math.max(1, Math.round((run.tracks[i].items.length - at[i]) / days));
-  const items = pace.mode === 'items' && (byCount(run) || live.length === 1), n = Math.max(1, Math.floor(Number(pace.n) || 1)), set = pace.mode === 'by' && pace.date;
-  // A finish date that is over is the finish the plan has come to: laid out by the old one, all that is left would fall on one day.
-  const by = set && set < todayKey(now) ? endOf(run, now) : set;
+  const items = pace.mode === 'items' && (byCount(run) || live.length === 1), n = Math.max(1, Math.floor(Number(pace.n) || 1)), by = pace.mode === 'by' && pace.date;
   const week = Array.isArray(run.weekdays) && run.weekdays.length === 7 && run.weekdays.some(Boolean) ? run.weekdays.map((on, i) => (on ? (run.week && Number(run.week[i])) || 1 : 0)) : EVERY;
   return {
     name: runName(run), order: run.share === 'serial' ? 'serial' : 'side',
@@ -212,7 +210,7 @@ function laidBy(run, was, set, now) {
   const next = differs('parts') || differs('order') ? withParts(as, set, day) : { run: frozen(as, day), day, pos: remainingFrom(as, day), gone: null };
   let out = /** @type {PlanRun} */ ({ ...next.run, share: set.order });
   // A plan of so many days or minutes goes on so, until its reader says how much.
-  if (differs('pace') || set.pace.mode === 'items' || set.pace.mode === 'by') out.pace = paceOf(set);
+  if (differs('pace') || set.pace.mode === 'items') out.pace = paceOf(set);
   out.tracks = out.tracks.map((t, i) => (t.gone ? t : cutBy(t, set, next.gone ? Number(t.n) : (set.parts.find((p) => p.of === i) || { n: 1 }).n)));
   if (differs('week')) out = { ...out, ...weekOf(set.week) };
   if (differs('breaks')) out.pauses = pausesOf(run, set, now);

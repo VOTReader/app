@@ -160,21 +160,6 @@ describe('a plan changed in flight', () => {
     const far = settle(run, at(18));
     expect(lateOf(far, at(18))).toBeGreaterThan(3);
   });
-  it('a finish date that is over is the finish the plan has now: a setting changed does not put all that is left on one day', () => {
-    let run = mixed({ parts: [book('psalms', 1)], pace: { mode: 'by', n: 0, date: key(20) } });
-    for (let d = 0; d < 6; d++) run = readDay(settle(run, at(d)), at(d));
-    for (const from of [run, pauseRun(run, at(6))]) {
-      const now = at(30), late = settle(from, now), set = settingsOf(late, now), end = endOf(late, now), longest = (r) => Math.max(...schedule(told({ ...r, status: 'running', paused: undefined }, now), now).filter((x) => !x.done).map((x) => x.items.length));
-      expect(end > key(40)).toBe(true);
-      expect(set.pace).toMatchObject({ mode: 'by', date: end });
-      expect(withSet(late, set, now)).toBe(late);
-      const next = withSet(late, { ...set, week: [1, 1, 1, 1, 1, 1, 0] }, now);
-      sound(next);
-      expect(next.pace.date).toBe(end);
-      expect(longest(next)).toBeLessThanOrEqual(longest(late) + 6);
-      expect(endOf(next, now) <= end).toBe(true);
-    }
-  });
 });
 
 describe('single days', () => {
