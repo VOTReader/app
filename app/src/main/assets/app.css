@@ -8055,6 +8055,7 @@ body.light .ans-btn{color:var(--gold-bright)} /* --gold on the faint fill over -
      the rail's titles no longer fit it, and the hero's Contents line opens the Contents sheet */
   .ans-topic{display:grid;grid-template-columns:min(17rem,306px) minmax(0,70ch);gap:min(3rem,54px);justify-content:center}
   .ans-topic-main{grid-column:2} /* its own column also with no rail beside it (its details late or missing, a page turned in): the text stood in the rail's 306px */
+  .ans-ts2 .ans-landing>.ans-landing-a{position:static} /* one column: the head that stayed lay over the topics under it */
   .ans-ts2 :is(.ans-topic,.ans-landing){display:block} /* the landing too: its two columns overflowed 1280 at Text Size 3 */
   .ans-ts2 .ans-rail{display:none}
   .ans-rail .ans-toc-sec{padding-left:12px}
