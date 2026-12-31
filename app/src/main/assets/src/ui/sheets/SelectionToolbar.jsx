@@ -202,6 +202,9 @@ export function selectionClearance({ selTop, selBottom, sheetTop, viewportH, lin
   return { scroll, pad: Math.max(0, scroll - Math.max(0, Math.floor(maxScrollDown))) };
 }
 
+/** How long after a first tap the page stays as it is for a second one. A mouse's double click may take half a second (Windows' own, and a Mac's). @param {string} hand */
+const secondTapMs = (hand) => (hand === 'mouse' ? 500 : DOUBLE_TAP_MS);
+
 /** Air over a verse the sheet brought into sight (px), and how long the page takes to get there (ms). */
 const AIR = 8, GLIDE_MS = 700;
 /** @param {HTMLElement} col @param {number} top */
@@ -809,7 +812,7 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
   React.useLayoutEffect(() => {
     if (!visible || !selInfo) { if (!visible) { makeRoom(false); goHome(); } else unpad(); return undefined; }
     clearTimeout(homeTimerRef.current);
-    const pick = pickRef.current, left = pick ? DOUBLE_TAP_MS - (performance.now() - pick.at) : 0;
+    const pick = pickRef.current, left = pick ? secondTapMs(handRef.current) - (performance.now() - pick.at) : 0;
     /** @type {any} */ let t;
     if (left <= 0) clearWords(); else t = setTimeout(clearWords, left);
     // The phone turned: the page goes back to the place it had (use-scroll-memory.js), and there the words may be under the sheet.
@@ -842,7 +845,7 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
   // The second tap of a double tap (full screen) must reach the page, not the sheet the first one raised under it.
   React.useLayoutEffect(() => {
     const el = /** @type {HTMLElement | null} */ (toolbarRef.current);
-    const left = visible && el && pickRef.current ? DOUBLE_TAP_MS - (performance.now() - pickRef.current.at) : 0;
+    const left = visible && el && pickRef.current ? secondTapMs(handRef.current) - (performance.now() - pickRef.current.at) : 0;
     if (!el || left <= 0) return undefined;
     el.style.pointerEvents = 'none';
     const t = setTimeout(() => { el.style.pointerEvents = ''; }, left);
