@@ -61,6 +61,7 @@ import { chromeMoved } from '../scripture-web/overlay-renderer.js';
 import { IconFrame, UiIcon } from '../components/UiIcon.jsx';
 import { TabsNavBtn } from '../components/TabsNavBtn.jsx';
 import { WebPanel } from '../scripture-web/web-panel.jsx';
+import { BibleLang, bibleLang } from '../scripture-web/verse-rows.jsx';
 import { useWebKeys, WEB_KEYS_HELP, MY_WEB_KEYS_HELP } from '../scripture-web/use-web-keys.js';
 import { useJourney, pathPicture, pathFrame, NO_PATH } from '../scripture-web/use-journey.js';
 import { PathPill, parentOf, pathBarOver } from '../scripture-web/path-view.jsx';
@@ -709,13 +710,13 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
     const at = verse || (book ? { bookId: book, chapter } : lastCh || {}), quoted = letterPassages(graph, letterKey)[0];
     const verseOf = (/** @type {any} */ ref) => graph.chapters[ref.chapterIndex][2] + ref.verse - 1;
     return (
-      <WebFallbackList graph={graph} start={start}
+      <BibleLang.Provider value={bibleLang(translation)}><WebFallbackList graph={graph} start={start}
         initialChapter={was >= 0 ? was : quoted ? graph.chapterOfVerse[quoted.verse] : startChapter(graph, at.bookId, at.chapter || at.chapterNum)} fromWeb={was >= 0}
         // the reader's back pill names the web, as openEndpoint's does (s22.4: it came back unlabelled)
         onOpen={(ref) => navigateToLink && navigateToLink({ type: 'bible', bookId: ref.bookId, chapter: ref.chapter, verse: ref.verse,
           verseEnd: ref.end && ref.verse + ref.end - verseOf(ref) }, { sourceLetterTitle: 'The Scripture Web' })}
         onRetry={retryGL} onMyWeb={() => switchMode('personal')}
-        onBack={onBack} verseText={(ref) => passageText(graph, verseOf(ref), ref.end, translation)} />
+        onBack={onBack} verseText={(ref) => passageText(graph, verseOf(ref), ref.end, translation)} /></BibleLang.Provider>
     );
   }
   // (noWebGL is only ever set by the renderer effect, which needs the graph,

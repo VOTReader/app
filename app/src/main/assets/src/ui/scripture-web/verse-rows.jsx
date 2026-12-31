@@ -19,6 +19,7 @@ import { passageText } from '../../utils/scripture-web/panel-model.js';
 import { connectedWords, goToVerseLabel, openInReaderLabel } from '../../utils/scripture-web/describe.js';
 import { verseEndpoint } from '../../utils/scripture-web/places.js';
 import { scrollBehavior } from '../../utils/reduced-motion.js';
+import { isTranslationLoaded, translationLang } from '../../data/translations.js';
 import { quotesKept } from '../components/VerseLines.jsx';
 import { Glyph } from './Glyph.jsx';
 
@@ -39,6 +40,17 @@ export function useKept(name, first) {
   const [value, set] = React.useState(place && name in place ? place[name] : first);
   return [value, (next) => { if (place) place[name] = next; set(next); }];
 }
+
+/** The language of the reader's Bible here, when it is not English, for a screen reader (translations.js translationLang).
+ * The Hebrew and Greek Bible shows English words on the web, and so does an edition still on its way. */
+export const BibleLang = React.createContext(/** @type {string | undefined} */ (undefined));
+/** @param {string | undefined} translation */
+export const bibleLang = (translation) => (translation !== 'orig' && isTranslationLoaded(translation || '') ? translationLang(translation) : undefined);
+/** The lang of some of its words: none where the edition lacks the verse and the NKJV's stand (panel-model.js passageText).
+ * @param {string | undefined} lang @param {string | undefined} text */
+export const langOf = (lang, text) => (text && !text.startsWith('(NKJV)') ? lang : undefined);
+/** @param {string | undefined} text */
+export const useLangOf = (text) => langOf(React.useContext(BibleLang), text);
 
 /** The mark of a row that opens in place: down, and up when it is open. */
 export function RowChevron({ open }) {
@@ -66,7 +78,7 @@ function lightProps(/** @type {((on: boolean) => void) | undefined} */ onLight) 
  *   lead: what the open row says before the verse; children: its buttons; after: what hangs under it
  */
 export function VerseRow({ title, note = '', text, open, onToggle, onLight, mark = null, lead = null, children = null, after = null, className = '', thread }) {
-  const ref = React.useRef(/** @type {HTMLLIElement | null} */ (null));
+  const ref = React.useRef(/** @type {HTMLLIElement | null} */ (null)), lang = useLangOf(text);
   // a row that opens is brought into view whole: from its own tap at the panel's foot, and from a tap
   // on its thread on the web, wherever in the list it is
   React.useEffect(() => {
@@ -83,14 +95,14 @@ export function VerseRow({ title, note = '', text, open, onToggle, onLight, mark
               <span className="sw-vr-ref">{title}</span>
               {note ? <span className="sw-vr-note">{note}</span> : null}
             </span>
-            {!open && text ? <span className="sw-vr-text">{quotesKept(text)}</span> : null}
+            {!open && text ? <span className="sw-vr-text" lang={lang}>{quotesKept(text)}</span> : null}
           </span>
           <RowChevron open={open} />
         </button>
         {open ? (
           <div className="sw-vr-body">
             {lead}
-            {text ? <p className="sw-vr-full">{quotesKept(text)}</p> : null}
+            {text ? <p className="sw-vr-full" lang={lang}>{quotesKept(text)}</p> : null}
             {children}
           </div>
         ) : null}
@@ -201,7 +213,8 @@ export function VerseList({ g, rows, translation, openRow, onRow, onGo, onOpen, 
 
 /** The near end of a row that says where it leaves from: its verse, quiet, before the one it goes to. */
 function FromVerse({ g, row, translation }) {
+  const text = passageText(g, row.hereVerse, row.here.end, translation);
   return (
-    <p className="sw-vr-from"><span className="sw-vr-from-ref">{row.here.label}</span> {quotesKept(passageText(g, row.hereVerse, row.here.end, translation))}</p>
+    <p className="sw-vr-from"><span className="sw-vr-from-ref">{row.here.label}</span> <span lang={useLangOf(text)}>{quotesKept(text)}</span></p>
   );
 }

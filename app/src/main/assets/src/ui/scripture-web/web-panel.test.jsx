@@ -838,6 +838,27 @@ describe('the path: its bar, its list, the way back to it', () => {
     } finally { delete globalThis.StateStore; delete globalThis._bookTitle; delete globalThis.TRANSLATION_OPTIONS; delete globalThis.BIBLE_BSB; }
   });
 
+  // a screen reader spoke the Reina-Valera with an English voice
+  it('the words of a Spanish Bible say they are Spanish, and only those', () => {
+    globalThis.TRANSLATION_OPTIONS = [{ id: 'nkjv', label: 'NKJV' }, { id: 'rvr', label: 'RVR1960', lang: 'es' }, { id: 'orig', label: 'Hebrew & Greek' }];
+    const first = pm.threadsFrom(g, JOHN_3_16, JOHN_3_16, 'famous').rows[0];
+    const langs = (/** @type {string} */ translation) => {
+      cleanup();
+      const { panel } = mount({ detail: { kind: 'verse', verse: JOHN_3_16 }, translation, row: first.index });
+      return ['.sw-verses .sw-verse-text', '.sw-vr-full'].map((s) => panel.querySelector(s).lang)
+        .concat([...panel.querySelectorAll('.sw-vr-ref, .sw-vr-head, .sw-act')].map((el) => el.lang).filter(Boolean));
+    };
+    try {
+      expect(langs('rvr'), 'the Bible is still on its way: the NKJV stands').toEqual(['', '']);
+      globalThis.BIBLE_RVR = { john: { 3: [{ n: 16, text: 'Porque de tal manera' }] } };
+      expect(langs('rvr'), 'the verse it lacks is lent by the NKJV').toEqual(['es', '']);
+      globalThis.BIBLE_RVR[first.other.bookId] = { [first.other.chapter]: [{ n: first.other.verse, text: 'Mas Dios' }] };
+      expect(langs('rvr')).toEqual(['es', 'es']);
+      expect(langs('nkjv')).toEqual(['', '']);
+      expect(langs('orig'), 'the web reads him the NKJV').toEqual(['', '']);
+    } finally { delete globalThis.TRANSLATION_OPTIONS; delete globalThis.BIBLE_RVR; }
+  });
+
   it('a path kept by an earlier version, a book and the whole web among its stops, is listed as it was', () => {
     let t = arrive(EMPTY_TRAIL, { verse: 0, label: 'Romans', open: null, span: [0, 100] }, { verse: 15551, label: 'the whole web', open: null, span: [0, g.total] });
     t = arrive(t, { verse: ISA_7_14, label: 'Isaiah 7:14', open: { mode: 'verse', verse: ISA_7_14 } });
