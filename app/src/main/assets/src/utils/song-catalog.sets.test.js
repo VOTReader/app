@@ -372,4 +372,12 @@ describe('the order of a list', () => {
       families: [fam({ id: 'x', t: 'More Than the Asking', feat: 'f20000000001' }), fam({ id: 'y', t: 'Two', feat: 'f20000000002' })] });
     expect(['f20000000001', 'f20000000002'].map((id) => SongCatalog.songTitle(SongCatalog.songById(id)))).toEqual(['More Than The Asking', 'Two']);
   });
+
+  it('those in another language go by their own name, not by the English one of the songs they are filed with', () => {
+    const src = { k: 'letter', id: 'wtlb1:come', c: 'h' }, es = { lang: 'es', src, bs: 'letter-words' };
+    adoptSongCatalog({ ...ORDER, version: 'order.4', songs: [song({ id: 'f30000000001', f: 'c', t: 'Come (take 2)', src, bs: 'letter-words' }), song({ id: 'f30000000002', f: 'c', t: 'Come', src, bs: 'letter-words' }),
+      song({ id: 'f30000000003', f: 'c', t: 'Ven', ...es }), song({ id: 'f30000000004', f: 'c', t: 'Ven (take 2)', ...es })],
+      families: [fam({ id: 'c', t: 'Come', feat: 'f30000000002' })] });
+    expect(['f30000000001', 'f30000000002', 'f30000000003', 'f30000000004'].map((id) => SongCatalog.songTitle(SongCatalog.songById(id)))).toEqual(['Come', 'Come', 'Ven', 'Ven']);
+  });
 });

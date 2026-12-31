@@ -1070,10 +1070,12 @@ export function songsForKey(key, one) {
   return one ? leadsOf(list) : list;
 }
 
-/** What a song is called: by its family's name with its versions, alone by its own, as on its page. @param {Song} song @returns {string} */
+/** What a song is called: by its family's name with its versions, alone by its own, as on its page; those in another language
+ *  than that name by the name their first has. @param {Song} song @returns {string} */
 export function songTitle(song) {
-  const fam = familyById(song.f);
-  return (fam && versionsOf(fam).length > 1 && fam.t) || song.t;
+  const fam = familyById(song.f), all = versionsOf(fam);
+  if (!fam || !fam.t || all.length < 2) return song.t;
+  return all[0].lang === song.lang ? fam.t : (all.find((s) => rowKeyOf(s) === rowKeyOf(song)) || song).t;
 }
 
 /** The first of each song of a list (bySong). @param {Song[]} list @returns {Song[]} */
