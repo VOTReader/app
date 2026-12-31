@@ -1388,6 +1388,7 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
 
   const applyHighlight = React.useCallback((color) => {
     if (!selInfo) return;
+    offerFocusReturn(selectionPlace(selInfo));   // Safari's "Keep what you save here" comes up with the first mark
     if (typeof StorageHealth !== 'undefined' && StorageHealth.checkFirstDataCreation(() => applyHighlight(color)).shouldBlock) return;
     suppressRef.current = true;
     const kind = activeStyle === 'underline' ? 'underline'
