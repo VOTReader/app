@@ -68,6 +68,7 @@ function makeCtx(o = {}) {
     namesAsVersePrints: o.namesAsVersePrints || ((t) => t),
     oneName: o.oneName || ((t) => t),
     restoredNameOf: o.restoredNameOf || ((t) => t),
+    rowOf: (run) => run,
     runHolders: (run) => (holdersByRun ? holdersByRun.get(run.join(' ')) || null : null),
     storyWindow: o.storyWindow || vi.fn(),
     titleToks: o.titleToks || ((d) => ({ all: kjvEncode(d.title || ''), own: null })),

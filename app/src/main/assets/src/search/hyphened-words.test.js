@@ -13,8 +13,8 @@ const VOT_DATA = {
   OT_BOOK_IDS: ['ruth'], NT_BOOK_IDS: [], GENRE_GROUPS: {}, WORD_NUMS: {}, ROMAN_NUMS: {},
 };
 const verses = (/** @type {string[]} */ ...texts) => texts.map((text, i) => ({ n: i + 1, text }));
-const NKJV = verses('The travelers rested at Bethlehem beside the well.', 'A shepherd was born at Bethlehem.', 'The beginning of barley harvest.', 'The Gentiles are fellow heirs with them.', 'He sanctified the firstborn of the flock.');
-const KJV = verses('The travellers rested at Beth-lehem beside the well.', 'A shepherd was born at Bethlehem.', 'The beginning of barley harvest.', 'The Gentiles are fellowheirs with them.', 'He sanctified the first-born of the flock.');
+const NKJV = verses('The travelers rested at Bethlehem beside the well.', 'A shepherd was born at Bethlehem.', 'The beginning of barley harvest.', 'The Gentiles are fellow heirs with them.', 'He sanctified the firstborn of the flock.', 'Thy brother was a peacemaker among all the men of that city.');
+const KJV = verses('The travellers rested at Beth-lehem beside the well.', 'A shepherd was born at Bethlehem.', 'The beginning of barley harvest.', 'The Gentiles are fellowheirs with them.', 'He sanctified the first-born of the flock.', 'Thy brother was a peace-maker among all the men of that city.');
 const SET = ['BOOKS', 'BIBLE_KJV', 'TRANSLATION_OPTIONS', 'loadTranslation', 'translateVerse', 'caches', 'requestIdleCallback'];
 const g = /** @type {any} */ (globalThis);
 
@@ -57,6 +57,26 @@ describe('a word with a hyphen, in a search', () => {
   });
   it('typed as it is printed, it is found as before', async () => {
     for (const q of ['beth-lehem', 'beth lehem']) expect((await E.search(q, { translation: 'kjv' })).results[0].doc.ref).toBe('Ruth 1:1');
+  });
+  // "woe to the naysayers", a letter's own line ("woe to the nay-sayers"), had that letter fifth
+  it('a line with it typed as one word is said in a row, in quotes too, and + and - read it', async () => {
+    const kjv = (/** @type {string} */ q) => E.search(q, { translation: 'kjv' });
+    const line = (await kjv('rested at bethlehem beside')).results[0];
+    expect([line.doc.ref, line.says]).toEqual(['Ruth 1:1', true]);
+    expect((await kjv('born at bethlehem')).results[0].doc.ref).toBe('Ruth 1:2');   // (printed whole there)
+    const quoted = await kjv('"rested at bethlehem"');
+    expect([quoted.unquoted, quoted.results.map((/** @type {any} */ e) => e.doc.ref)]).toEqual([undefined, ['Ruth 1:1']]);
+    expect((await kjv('travellers +bethlehem')).results.map((/** @type {any} */ e) => e.doc.ref)).toContain('Ruth 1:1');
+    expect((await kjv('at -bethlehem')).results.map((/** @type {any} */ e) => e.doc.ref)).toEqual([]);
+  });
+  // "about the naysayers they is making my people go wrong": that letter first before the word was one, thirteenth after
+  it('one no text prints whole counts in a line for its two words, as if typed so; alone it finds its own texts', async () => {
+    const refs = async (/** @type {string} */ q) => (await E.search(q, { translation: 'kjv' })).results.map((/** @type {any} */ e) => e.doc.ref);
+    expect(await refs('the peacemaker gathered barley')).toEqual(await refs('the peace maker gathered barley'));
+    expect((await refs('the peacemaker gathered barley'))[0]).toBe('Ruth 1:6');
+    expect(await refs('peacemaker')).toEqual(['Ruth 1:6']);
+    const slip = await E.search('the peacemaker amung all the men', { translation: 'kjv' });   // (its other words' slips are mended still)
+    expect([slip.results[0].doc.ref, slip.corrections]).toEqual(['Ruth 1:6', [{ from: 'amung', to: 'among' }]]);
   });
   // (VOTMaster, the same day: with the joined word asked for beside the parts, "fellow-heirs" found nothing in the NKJV's "fellow heirs")
   it('a hyphen typed where the text has none: two words of the text, or its one word', async () => {

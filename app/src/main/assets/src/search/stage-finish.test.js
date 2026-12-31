@@ -74,6 +74,7 @@ function makeCtx(o = {}) {
       storeSpan: (s, id) => (s && s.spans[id] !== undefined ? s.spans[id] : null),
       storeRunAt: (s, sid, _acc) => (s && s.at[sid] !== undefined ? s.at[sid] : -1),
       tokenPlace,
+      rowOf: (run) => run,
       meaningLanding: o.meaningLanding ?? vi.fn(),
       docTokens: (id, d) => kjvEncode((d.text || '') + ' ' + (d.title || '')).map(lemma).concat(d.kjv ? [TWIN_SEP, ...kjvEncode(d.kjv).map(lemma)] : []),
       reprintSecond: o.reprintSecond ?? vi.fn(() => false),

@@ -55,7 +55,7 @@ export function spreadStudies(out, typed) {
 export async function finishResults(ctx) {
   const { out, idOf, limit, p, phraseToks, filtered, run, typedTokens, typedContent, keyword, frame, STOP, S, runAt, nearOf, alignHeld, sem, named,
     admittedDocs, landedByTitle, titleTop, byWords, allowed, fresh, readInKjv, ownShare, termMask, maskOwn, says, spent, pause } = ctx;
-  const { runIds, storeSpan, storeRunAt, tokenPlace, meaningLanding, docTokens, reprintSecond, isStopTerm, passageQuery, docFreq, eachWording,
+  const { runIds, rowOf, storeSpan, storeRunAt, tokenPlace, meaningLanding, docTokens, reprintSecond, isStopTerm, passageQuery, docFreq, eachWording,
     REPRINT_REACH, BEST_SHOWN, RUN_MIN, TWIN_SEP } = ctx.eng;
   // And in all: an original originalsFirst brought in from outside the results (or the model's best text) was one
   // text past the limit (sweep low, REPORT.md:645). The last gives way, and the result says texts were left.
@@ -66,7 +66,7 @@ export async function finishResults(ctx) {
      first RUN_LAND_REACH texts holding the typed run (RUN_MIN tokens or more), or the quoted phrase, open on it
      (placeStart), at the run's first word: a landing snapped back to its sentence's start opened a letter's
      greeting, or the clause before the one typed, and missed the words. */
-  const landRun = p.phrase ? joinApostropheS(/** @type {string[]} */ (phraseToks)) : typedTokens;
+  const landRun = p.phrase ? rowOf(joinApostropheS(/** @type {string[]} */ (phraseToks))) : typedTokens;
   const landAcc = S && landRun.length >= RUN_MIN ? runIds(S, landRun) : null;
   if (S && landAcc) {
     for (let r = 0; r < Math.min(out.length, RUN_LAND_REACH); r++) {

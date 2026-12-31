@@ -40,7 +40,7 @@ import { searchData, setSearchEdition, setReaderWordsSource, readerWords, takeRe
 import { byWorth, isTopicWord, keepTopic, setWorth, setWorthSource, saidOf, subjectOf, topicVerses, topicWords, versesOf, worthOf, worthReady } from './worth.js';
 import { lineHolders, LINE_MIN, LINE_LEADS } from './typed-line.js';
 import { suggest as offered, suggestNames, nameSteps } from './suggest.js';
-import { buildMiniSearchOptions, MS_STORE_FIELDS, MS_SEARCH_DEFAULTS } from './search-config.js';
+import { buildMiniSearchOptions, HYPHENED, MS_STORE_FIELDS, MS_SEARCH_DEFAULTS } from './search-config.js';
 import { buildDocs } from './index-builder.js';
 import { parseReference, fuzzyBookSuggest, levenshtein, damerau } from './ref-parser.js';
 import { edgeReading, readReference, restWords } from './ref-edge.js';
@@ -911,6 +911,50 @@ function runIds(S, run) {
     acc.push([lit === undefined ? -1 : lit, jn === undefined ? -1 : jn]);
   }
   return acc;
+}
+/* A WORD THE TEXTS PRINT WITH A HYPHEN, TYPED AS ONE (2026-12-31). The index has "nay-sayers" as naysayers too (search-config.js), but a
+   row of words is read by its parts: "woe to the naysayers", a letter's own line, had that letter fifth. */
+/** @type {Map<string, string[]|null>} */ const PARTS = new Map();
+/** Of the texts that have a word, as many as are read for one that prints it so. */
+const PARTS_READ = 200;
+/** The words some text prints `w` by ("nay", "sayers"); null when none does. @param {string} w @returns {string[]|null} */
+function partsOf(w) {
+  const S = storeNow();
+  if (!S || w.length < 4) return null;
+  let parts = PARTS.get(w);
+  if (parts === undefined) {
+    parts = null;
+    const whole = S.ids.get(w);
+    let n = PARTS_READ;
+    for (const docs of (msIndex._index.get(w) || new Map()).values()) {
+      for (const sid of docs.keys()) {
+        if (parts || !n--) break;
+        if (whole !== undefined && S.toks.subarray(S.from[sid], S.to[sid]).includes(whole)) continue;
+        const f = msIndex._storedFields.get(sid), is = (`${f.title || ''} ${f.text}`.match(HYPHENED) || []).find((/** @type {string} */ x) => kjvEncode(x.replace(/-/g, '')).join(' ') === w);
+        if (is) parts = kjvEncode(is);
+      }
+      if (parts || n < 1) break;
+    }
+    PARTS.set(w, parts);
+  }
+  return parts;
+}
+/** A row of typed words with those words in their parts; the same row when it has none. @param {string[]} run */
+const inParts = (run) => { const apart = run.flatMap((w) => partsOf(w) || [w]); return apart.length > run.length ? apart : run; };
+/** A line as the texts print it: a word none of them writes as one is typed in its parts ("naysayers": nay sayers). Alone it is found whole.
+ *  @param {string} query */
+function asPrinted(query) {
+  const S = storeNow();
+  if (!S || kjvEncode(query).length < 2) return query;
+  return query.replace(/(?<![\p{L}'\u2019+-])\p{L}{4,}(?![\p{L}'\u2019-])/gu, (w) => { const t = kjvEncode(w), parts = t.length === 1 && !S.ids.has(t[0]) ? partsOf(t[0]) : null; return parts ? parts.join(' ') : w; });
+}
+/** The typed words as the texts have them in a row: a word some of them print whole stays so when one of those says the line.
+ *  @param {string[]} run  joined tokens @returns {string[]} */
+function rowOf(run) {
+  const S = storeNow(), apart = run.length > 1 ? inParts(run) : run;
+  if (!S || apart === run) return run;
+  const said = (/** @type {string[]} */ r) => { const at = runHolders(r, 2); return !at || at.size > 0; };
+  return runIds(S, run) && (said(run) || !said(apart)) ? run : apart;
 }
 /** Where the run (runIds) first starts in a text's tokens, as an index into them; -1 when it does not. */
 function storeRunAt(/** @type {TokenStore} */ S, /** @type {number} */ sid, /** @type {Array<[number, number]>} */ acc) {
@@ -2313,6 +2357,7 @@ function swapIn(/** @type {any} */ ms, /** @type {typeof stats} */ st) {
   STORE = null;
   TITLES = null;
   TITLE_TOKS.clear();
+  PARTS.clear();
   ORIGINALS = null;
   ORIGINALS_BUILD = null;
   EXCERPTS_FOR = null;
@@ -2652,6 +2697,7 @@ const ENGINE = {
   passagesNow,
   RUN_MIN,
   runIds,
+  rowOf,
   storeRunAt,
   tokenPlace,
   meaningLanding,
@@ -2692,13 +2738,13 @@ const ENGINE = {
  * fill the whole budget in the All corpus: "love" kept 90 of its 379 volume hits and
  * "lord" 125 of 890, with no sign anything was missing. `capped` names every
  * collection that hit its cap (it may hold more), `truncated` says the total did.
- * `_corrected` is the engine's own: this search is a corrected query's re-run.
+ * `_corrected` and `_apart` are the engine's own: this search is the re-run of a corrected query, or of a line as the texts print it (asPrinted).
  * `nearWords`: a near spelling the search did not use ({ from, to }), for the screen to offer as "Did you mean".
  * `absent`: each typed word that is a real word no text holds; the results are what the other words found.
  * `lost`: each typed word no text holds, no real word the search knows and near none it holds.
  * `lacks`: the typed words no verse says, and those no text of the Volumes says.
  * `instead`: for an absent word that may be a slip of a held one ({ from, to }), that word, for the screen to offer.
- * @param {{translation?:string, useStopWords?:boolean, synonyms?:boolean, scope?:{bookId?:string,volumeId?:string,chapters?:[number,number]}|null, corpus?:string, limit?:number, perVolume?:number, allWords?:boolean, _corrected?:boolean, _unquoted?:boolean, _topic?:boolean, _story?:boolean, _side?:string|null, _what?:boolean, _typed?:string, signal?:{aborted:boolean}}} [options]
+ * @param {{translation?:string, useStopWords?:boolean, synonyms?:boolean, scope?:{bookId?:string,volumeId?:string,chapters?:[number,number]}|null, corpus?:string, limit?:number, perVolume?:number, allWords?:boolean, _corrected?:boolean, _apart?:boolean, _unquoted?:boolean, _topic?:boolean, _story?:boolean, _side?:string|null, _what?:boolean, _typed?:string, signal?:{aborted:boolean}}} [options]
  * `signal`: when it is aborted the search stops at its next turn and returns `aborted: true`, no results (sr7).
  * `corrections` lists each typed word that found nothing of its own and was
  * searched as the nearest indexed word instead ({ from: 'shephard', to: 'shepherd' }).
@@ -2745,6 +2791,10 @@ async function searchWords(query, options) {
   if (options.signal && options.signal.aborted) return { parsed, results: [], aborted: true };
   // rebuild() dropped the index while this search waited (sweep 2026-10-14 v061): it waits for the new one
   if (!msIndex) return searchWords(query, options);
+  if (parsed.kind === 'text' && !options._apart) {
+    const printed = asPrinted(query);
+    if (printed !== query) return searchWords(printed, { ...options, _apart: true });
+  }
   /* A REFERENCE TYPED WITH WORDS (search200 fix1, ref-edge.js): "john 3 16 for god so loved the world" is the
      verse's card, and the words beside the reference are what is searched under it (`textQ`), not its numbers and
      book name as words a text must hold. Read here, once the index can say the verse is there. */
@@ -2922,9 +2972,9 @@ async function searchWords(query, options) {
      (a collection's name, "John 3:16") are read apart, with the title, where the store has not the run. */
   const S = storeNow();
   const asIds = (/** @type {string[]} */ run) => run.map((t) => { const id = S && S.ids.get(t); return id === undefined || id === null ? -1 : id; });
-  const phraseIds = phraseToks && S ? asIds(phraseToks) : null;
-  const mustIds = S ? mustToks.map(asIds) : [];
-  const mustNotIds = S ? mustNotToks.map(asIds) : [];
+  /** A phrase or a word as typed, and with what the texts print with a hyphen in its parts ("+bethel": Beth-el). */
+  const ways = (/** @type {string[]} */ run) => [...new Set([run, inParts(run)])].map((r) => ({ run: r, ids: asIds(r) }));
+  const phraseWays = phraseToks ? ways(phraseToks) : [], mustWays = mustToks.map(ways), mustNotWays = mustNotToks.map(ways);
   const holdsWords = (/** @type {any} */ d) => {
     if (!phraseToks && !hasMust && !hasMustNot) return true;
     const sid = S ? storeSpan(S, d.id) : null;
@@ -2938,11 +2988,11 @@ async function searchWords(query, options) {
     }
     /** @type {string[]|null} */ let side = null;
     const sideToks = () => side || (side = d.heading || d.ref ? kjvEncode((d.title || '') + ' ' + (d.heading || '') + ' ' + (d.ref || '')) : []);
-    const holds = (/** @type {string[]} */ run, /** @type {number[]} */ ids, own = false) => storeWordsAt(S, sid, ids, own) >= 0 || hasTokenRun(sideToks(), run);
-    if (phraseToks && !holds(phraseToks, /** @type {number[]} */ (phraseIds))) return false;
-    if (hasMust && !mustToks.every((run, i) => holds(run, mustIds[i]))) return false;
+    const holds = (/** @type {ReturnType<typeof ways>} */ typed, own = false) => typed.some(({ run, ids }) => storeWordsAt(S, sid, ids, own) >= 0 || hasTokenRun(sideToks(), run));
+    if (phraseToks && !holds(phraseWays)) return false;
+    if (!mustWays.every((w) => holds(w))) return false;
     // a -word in the words the card shows alone: a verse's KJV wording is not on it (nightly 11-01 #3)
-    return !mustNotToks.some((run, i) => holds(run, mustNotIds[i], true));
+    return !mustNotWays.some((w) => holds(w, true));
   };
   const allowed = (/** @type {any} */ d) => inScope(d) && holdsWords(d);
   /** A text not shown yet, marked shown (the dedup). */
@@ -3117,12 +3167,13 @@ async function typedLine(query, options) {
   const plain = expandContractions(query).trim(), o = options || {};
   // (a lone "s" is a word begun, "My s", unless an apostrophe is before it)
   const toks = kjvEncode(plain), own = / s$/i.test(plain) ? toks.pop() : '';
-  const run = joinApostropheS(toks), last = own || run.pop();
+  let run = joinApostropheS(toks), last = own || run.pop();
   if (!last || run.length < LINE_MIN - 1) return null;
   const kind = (readReference(query, o) || {}).kind || '';
   if (/^(?:ref-|command)/.test(kind) || (!o.asTyped && readDate(plain))) return null;
   await ensureReady(o);
   await warmOriginals();
+  if (!own) { run = [...rowOf([...run, last])]; last = /** @type {string} */ (run.pop()); }
   const S = storeNow(), head = S && runIds(S, run);
   if (!S || !head || (o.signal && o.signal.aborted)) return null;
   const ids = S.ms._documentIds, fields = S.ms._storedFields, places = verseIds();

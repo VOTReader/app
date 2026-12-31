@@ -23,7 +23,7 @@ const LONG_RUN = 7;
 /** Rank what the words found. @param {any} ctx */
 export async function rankWords(ctx) {
   const { units, scoreMap, termMask, kjvScore, kjvMask, literalHit, answersHits, docLookup, didExpand, corrections, keyword, wanted, p, D, spent, pause } = ctx;
-  const { docTokens, eachWording, excerptCover, hasTokenRun, namesAsVersePrints, oneName, restoredNameOf, runHolders, storyWindow, titleToks,
+  const { docTokens, eachWording, excerptCover, hasTokenRun, namesAsVersePrints, oneName, restoredNameOf, rowOf, runHolders, storyWindow, titleToks,
     tokenRunAt, twinNow, NAME_FORMS, TWIN_SEP, PART_UNDER_RUN, PHRASE_CANDIDATES, RUN_LEAD_MIN, RUN_MIN, SMALL_RUN_MIN } = ctx.eng;
   /* THE WORDS THAT COUNT (2026-09-27). Coverage and the phrase ranking ask whether a
      doc holds every word the reader typed; that is every origin with a literal unit.
@@ -91,7 +91,7 @@ export async function rankWords(ctx) {
   /** @type {Record<string, number>} the phrase pass's reading: how nearly a text holds the typed words in a row */
   const nearOf = Object.create(null);
   for (let c = 0; c < corrections.length; c++) fixedTo[corrections[c].from] = corrections[c].to;
-  const typedTokens = joinApostropheS(kjvEncode(wanted).map((t) => fixedTo[t] || t));
+  const typedTokens = rowOf(joinApostropheS(kjvEncode(wanted).map((t) => fixedTo[t] || t)));
   // the typed run with His names as a verse prints them ("yahuwah is my shepherd": the LORD is), when it differs
   const printedRun = typedTokens.map(namesAsVersePrints);
   const typedPrinted = printedRun.some((t, i) => t !== typedTokens[i]) ? printedRun : null;

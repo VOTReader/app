@@ -43,7 +43,7 @@ export const MS_SEARCH_DEFAULTS = {
 };
 
 /** A word with a hyphen: "Beth-el", "to-day". */
-const HYPHENED = /\p{L}+(?:-\p{L}+)+/gu;
+export const HYPHENED = /\p{L}+(?:-\p{L}+)+/gu;
 
 /**
  * Build the options object passed to `new MiniSearch(...)`.
