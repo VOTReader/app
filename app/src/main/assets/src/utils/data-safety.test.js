@@ -176,7 +176,8 @@ describe('restoreMissing(): a merge, never a replace', () => {
     await IDBAdapter.put('vot-links', 'v', []);
     await IDBAdapter.put('vot-state', 'v', { theme: 'light', readItems: { new1: 1 }, tabs: [{ id: 'now' }] });
     expect(await DataSafety.run({ sink })).toBe('damaged');
-    const reload = vi.fn();
+    history.replaceState({ n: 1 }, '');                // as a friend's link that has opened leaves it
+    const reload = vi.fn(() => { expect(history.state, 'the link opens again after this reload').toBeNull(); });
     expect(await DataSafety.restoreMissing({ sink, reload })).toBe(true);
     expect(reload).toHaveBeenCalled();
     const ann = await IDBAdapter.get('vot-annotations', 'v');
