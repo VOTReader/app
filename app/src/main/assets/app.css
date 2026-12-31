@@ -3076,6 +3076,7 @@
        130 %, 440 pages). The line may end after the dot; the place is never broken. Safari 16 has no balance: there the name wraps first. */
     .hero-eyebrow.has-col { text-wrap: balance; }
     .hero-eyebrow-pos { white-space: pre; }
+    body:not(.arrows-off, .arrows-nav, .arrows-left, .arrows-right) button.hero-eyebrow { max-width: calc(100% - 88px); }   /* between the page arrows */
     /* It opens what the page is part of: the volume's letters, the book's chapters (HeroPlace.jsx). */
     button.hero-eyebrow { position: relative; display: block; width: fit-content; max-width: 100%; margin: 0 auto 5px; padding: 0; border: 0; background: none; cursor: pointer; text-wrap: balance; }   /* balance: its arrow never stands on a line alone */
     button.hero-eyebrow::before { content: ''; position: absolute; inset: -14px; }   /* 44 px under a finger */
