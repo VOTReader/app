@@ -146,6 +146,7 @@ export function summarize(stores) {
     notebooks: arr(obj(s['vot-notebooks']).list).length + arr(obj(s['vot-journal-notebooks']).list).length,
     readMarks: Object.keys(obj(state.readItems)).length,
     history: arr(s['vot-history']).length,
+    plans: arr(s['vot-reading-plans']).length,
     rows: [marks.length, 0, 0, marked.length],   // the records these are, in the order of `parts`
   };
 }
@@ -210,9 +211,10 @@ function collectMemory() {
   return out;
 }
 
-/** Nothing at all in it: the shape of a database the browser threw away (5). @param {ReturnType<typeof summarize>} m */
+/** Nothing at all in it: the shape of a database the browser threw away (5), and of a library with nothing to keep. A reading plan
+ *  is something, also where History is off and nothing is marked. @param {ReturnType<typeof summarize>} m */
 function isWiped(m) {
-  return score(m) === 0 && m.readMarks === 0 && m.history === 0;
+  return score(m) === 0 && m.readMarks === 0 && m.history === 0 && m.plans === 0;
 }
 
 /** True when this boot's open had to create the database: run the pass at once (HydrationGate). */
@@ -503,7 +505,7 @@ async function _run(opts) {
       _arm(sink, summary, '');
       return 'fresh';
     }
-    if (score(summary) === 0 && summary.history === 0) {
+    if (isWiped(summary)) {
       // Emptied on purpose (a reset, Clear All, Keep as is): record it, or the boot after
       // next would compare it with an older full snapshot and restore over the choice (5).
       // Every snapshot broken (W9): the empty library is the good copy there is.
@@ -679,7 +681,7 @@ async function _saveLatest(opts) {
       chosen = localStorage.getItem(HEALTH_SKIP_KEY) != null;
       progressReset = localStorage.getItem(PROGRESS_RESET_KEY) != null;
     } catch (_e) { /* no storage */ }
-    if (score(summary) === 0 && summary.history === 0 && !chosen && !progressReset) return 'empty';
+    if (isWiped(summary) && !chosen && !progressReset) return 'empty';
     const judged = progressReset && _lastSummary ? [_withoutReadMarks(_lastSummary), _withoutReadMarks(summary)] : [_lastSummary, summary];
     if (!chosen && judged[0] && looksDamaged(judged[0], judged[1])) {
       _healthy = false;
@@ -723,7 +725,7 @@ export async function savePreImport(opts) {
   try {
     const stores = await collectStores();
     const summary = summarize(stores);
-    if (score(summary) === 0 && summary.history === 0) return false;   // nothing to keep
+    if (isWiped(summary)) return false;   // nothing to keep
     const json = snapshotJson(stores, summary, ((opts && opts.now) || Date.now)(), await _collectMeta());
     const ok = await sink.savePreImport(json.replace('"snapshot":true', '"snapshot":true,"preImport":true'));
     DiagnosticLog[ok ? 'note' : 'warn']('data-health', ok ? 'kept the library as it was before the import' : 'could not keep a pre-import copy');

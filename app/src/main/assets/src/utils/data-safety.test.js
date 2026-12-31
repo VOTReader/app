@@ -55,8 +55,8 @@ beforeEach(async () => {
   vi.spyOn(IDBAdapter, 'openInfo').mockReturnValue(null);
   await IDBAdapter.delete('meta', 'new');
   _resetStoreRegistry();
-  stores = ['vot-annotations', 'vot-notes', 'vot-links', 'vot-state', 'vot-history'].map((n) => {
-    const s = CachedStore(n, n === 'vot-links' || n === 'vot-history' ? [] : {}, { idb: true });
+  stores = ['vot-annotations', 'vot-notes', 'vot-links', 'vot-state', 'vot-history', 'vot-reading-plans'].map((n) => {
+    const s = CachedStore(n, /links|history|plans/.test(n) ? [] : {}, { idb: true });
     s._resetForTests({ forceLoaded: true });
     return s;
   });
@@ -747,7 +747,7 @@ describe('wipe-proof (2026-10-11: the owner phone lost its database again, and R
   /** The WebView threw the database away: every store back to its default. */
   async function wipe() {
     for (const n of ['vot-annotations', 'vot-notes']) await IDBAdapter.put(n, 'v', {});
-    for (const n of ['vot-links', 'vot-history']) await IDBAdapter.put(n, 'v', []);
+    for (const n of ['vot-links', 'vot-history', 'vot-reading-plans']) await IDBAdapter.put(n, 'v', []);
     await IDBAdapter.put('vot-state', 'v', WIPED_STATE);
   }
   /** Today's healthy boot with LIBRARY in memory (the stores loaded it). */
@@ -1249,10 +1249,10 @@ describe('wipe-proof (2026-10-11: the owner phone lost its database again, and R
 
     /* 12-27: one journal entry weighs 3, and under 5 nothing was ever called a loss: after Chrome's clearing the copy stood there and the
        entry did not come back. */
-    it('a small library comes back too, where the database is new: one note, or a page read; also when the start that made it was killed', async () => {
+    it('a small library comes back too, where the database is new: one note, a page read, or with History off a plan alone; also when the start that made it was killed', async () => {
       navigator.storageBuckets = {};
       try {
-        for (const lib of [{ 'vot-notes': { n1: { id: 'n1', text: 'One' } } }, { 'vot-history': [{ key: 'h1', ts: 1 }] }]) {
+        for (const lib of [{ 'vot-notes': { n1: { id: 'n1', text: 'One' } } }, { 'vot-history': [{ key: 'h1', ts: 1 }] }, { 'vot-reading-plans': [{ id: 'p1', name: 'John', tracks: [], ticks: {} }] }]) {
           const sink = memorySink('opfs');
           await snapshotYesterday(sink, lib);
           await wipe();
