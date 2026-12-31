@@ -333,6 +333,20 @@ describe('the lists around a verse', () => {
       expect(row).toHaveBeenCalledTimes(1);
     });
 
+    it('a mark on the second of two words written alike opens that one, not the first', async () => {
+      Object.assign(g, shipped('words-genesis', 'strongs-hebrew'));
+      const words = OriginalText.verses({ bookId: 'genesis', chapter: 4, verse: 1, verseEnd: 1 })[0].words.map((x) => x.text);
+      const last = words.lastIndexOf('אֶת־'), before = words.slice(0, last).join(' ').replace(/־ /g, '־'), at = before.length + (before.endsWith('־') ? 0 : 1);
+      expect(words.indexOf('אֶת־')).toBeLessThan(last);
+      render(<><p data-hl-key="bible:genesis:4:1">{words.join(' ').replace(/־ /g, '־')}</p><div>{quotesKept('אֶת־', 'bible:genesis:4:1', at)}</div>
+        <SelectionToolbar onLinkRequest={() => {}} onNoteRequest={() => {}} onNavigate={onNavigate} /></>);
+      const run = /** @type {HTMLElement} */ (document.querySelector('[data-ow]'));
+      /** @type {any} */ (document).caretPositionFromPoint = () => ({ offsetNode: run.firstChild, offset: 1 });
+      fireEvent.pointerDown(run); fireEvent.click(run);
+      await settled();
+      expect([...document.querySelectorAll('.ow-word')].findIndex((e) => e.getAttribute('aria-checked') === 'true')).toBe(last);
+    });
+
     it('on the card of a link of several verses it opens the word in its own verse', async () => {
       Object.assign(g, shipped('words-john', 'strongs-greek'));
       const text = OriginalText.verses({ bookId: 'john', chapter: 3, verse: 16, verseEnd: 18 }).flatMap((v) => v.words).map((x) => x.text).join(' ');
