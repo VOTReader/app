@@ -25,7 +25,7 @@ export function endPlace(ep) {
     return bookCategory(ep.bookId) + (whose === name ? '' : ' · ' + whose);
   }
   if (ep.type === 'study') return 'Matthew Study Bible';
-  if (ep.type === 'study-letter') return ep.collection || 'Bible Study';
+  if (ep.type === 'study-letter') return ep.collection ? studyShortTitle(ep.collection) : 'Bible Study';
   if (ep.type === 'letter') return ep.collection || 'Letter';
   if (ep.type === 'wtlb') return ep.collection || 'Words To Live By';
   if (ep.type === 'blessed') return 'The Blessed';

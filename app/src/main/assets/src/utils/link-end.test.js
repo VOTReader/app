@@ -1,7 +1,7 @@
 // @ts-nocheck — free-var globals stubbed per test
 /* link-end.js: an end of a link by its name, its place and its words. A reader of the KJV read the NKJV on every card
    and row of theirs, whatever Bible the page was in (2026-12-27). */
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { endName, endPlace, endWords } from './link-end.js';
 import { buildSourceEndpoint } from './nav-index.js';
 
@@ -105,4 +105,9 @@ it('an end\u2019s name and place, once for the card in "Links here" and the row 
   expect(endName(null)).toBe('(no longer here)');
   expect([end(), { type: 'bible', bookId: 'genesis' }, { type: 'study' }, { type: 'letter', collection: 'Volume Two' }, { type: 'study-letter' }, { type: 'journal' }, null].map(endPlace))
     .toEqual(['New Testament', 'Old Testament', 'Matthew Study Bible', 'Volume Two', 'Bible Study', '', '']);
+});
+
+it('a study goes by its short name, as in the picker: its whole one filled the row (12-31)', () => {
+  vi.stubGlobal('studyShortTitle', (/** @type {string} */ t) => t.split(':')[0]);
+  try { expect(endPlace({ type: 'study-letter', collection: 'YAHUSHUA More Than a Man: YahuShua Is The Fulfillment' })).toBe('YAHUSHUA More Than a Man'); } finally { vi.unstubAllGlobals(); }
 });
