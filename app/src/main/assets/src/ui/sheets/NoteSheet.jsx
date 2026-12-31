@@ -147,6 +147,9 @@ export function NoteSheet({ groupId, startInEditMode, freshGroup, onClose, onOpe
     const edited = !!(note.body || '').trim();
     // dl4: the words stay written down until the save that carries them is on disk.
     writeNoteDraft(groupId, body);
+    // Deleted in another window meanwhile, the words saved here bring the note back (store-merge.js), and its mark with them:
+    // a mark this window did not touch stayed gone, and the note stood in Notes with no sign at its verse.
+    if (segs[0]) AnnotationStore.convertGroup(groupId, segs[0].ann.kind);
     NoteStore.update(groupId, { body });
     // lw-data-24.12: a write that fails keeps the note and its marks in the draft, to be put back at the next start.
     // "Note saved" is said once it is: where saves fail, the banner says that and nothing else.
