@@ -16,6 +16,7 @@ import { AudioPlayer } from '../../utils/audio-player.js';
 import { NetStatus } from '../../utils/net-status.js';
 import { areTakes, placeIn } from '../../utils/song-catalog.js';
 import { SongKeep } from '../../utils/song-keep.js';
+import { songOffSaved } from '../../utils/saved-shelf.js';
 import { personName, personWord, songFaces, songPart } from '../../utils/song-people.js';
 import { usePlayerShape, useStoreVersion } from '../../hooks/use-store-version.js';
 import { audioLibraryStore } from './AudioShelf.jsx';
@@ -171,7 +172,7 @@ export const SongPeopleCard = React.memo(PeopleCardPlain, (a, b) => a.row === b.
 
 /** The star at the end of a saved song's row: a tap takes it off the list. @param {any} song */
 export const starOff = (song) => (
-  <button type="button" className="ui-row-star is-on" title="Saved" aria-label={'Remove ' + song.t + ' from Saved'} onClick={() => audioLibraryStore().toggleSongSaved(song.id)}>
+  <button type="button" className="ui-row-star is-on" title="Saved" aria-label={'Remove ' + song.t + ' from Saved'} onClick={() => songOffSaved(audioLibraryStore(), song.id)}>
     <UiIcon name="star" filled />
   </button>
 );

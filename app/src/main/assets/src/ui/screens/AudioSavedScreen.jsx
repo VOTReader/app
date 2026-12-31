@@ -12,7 +12,7 @@
 import { ActionSheet } from '../components/SelectField.jsx';
 import { ListNone, ListSearch } from '../components/LibraryList.jsx';
 import { EmptyState, ListGroup, ListRow, RowPlay, SectionLabel } from '../components/UiParts.jsx';
-import { toggleSavedRecording } from '../../utils/saved-shelf.js';
+import { takeOffSaved } from '../../utils/saved-shelf.js';
 import { queueMenuItems } from '../components/queue-menu.js';
 import { SongCatalog } from '../../utils/song-catalog.js';
 import { SongRows, starOff } from '../components/SongRows.jsx';
@@ -129,7 +129,7 @@ export function AudioSavedScreen({ onBack, backLabel = 'Back to Listen', onOpenT
               <ListRow key={track.url} current={!!(current && current.url === track.url)}
                 lead={<RowPlay label={(playing ? 'Pause ' : 'Play ') + name} playing={playing} onClick={() => playTrack(track)} />}
                 title={name} meta={meta}
-                star={{ on: true, label: 'Remove ' + name + ' from Saved', onClick: () => toggleSavedRecording(library, track) }}
+                star={{ on: true, label: 'Remove ' + name + ' from Saved', onClick: () => takeOffSaved(library, track) }}
                 menu={{ label: 'More for ' + name, onClick: () => setMenuFor(track.url) }} />
             );
           })}
