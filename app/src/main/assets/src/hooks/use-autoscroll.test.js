@@ -2285,6 +2285,47 @@ describe('useAutoScroll hook', () => {
       keys.unmount();
     });
 
+    describe('Escape', () => {
+      /** Whether that Escape was left for Back, which hears it on the document as it comes up (use-android-back.js). */
+      const leaves = (on = document.body) => {
+        let left = false;
+        const back = (/** @type {Event} */ e) => { left = !e.defaultPrevented; };
+        document.addEventListener('keydown', back);
+        act(() => { on.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); });
+        document.removeEventListener('keydown', back);
+        return left;
+      };
+
+      it('the first one ends the run and nothing takes it up again, the second is Back', () => {
+        run();
+        expect(leaves(page.querySelector('p'))).toBe(false);
+        expect(leaves()).toBe(true);                          // also while the page still glides to its stop
+        timers(5000);
+        expect(st()).toBe('paused');
+      });
+
+      it('a run that waits after a touch is ended too', () => {
+        run();
+        tap(page.querySelector('p'));
+        expect(leaves()).toBe(false);
+        timers(5000);
+        expect(st()).toBe('paused');
+        expect(leaves()).toBe(true);
+      });
+
+      it('an open sheet closes first, and the run goes on after it', () => {
+        run();
+        open('letter-note');
+        expect(leaves()).toBe(true);
+        shut('letter-note'); timers(1200);
+        expect(st()).toBe('running');
+      });
+
+      it('with no run it is Back at once', () => {
+        expect(leaves()).toBe(true);
+      });
+    });
+
     it('the mouse that gives the page the focus as it is pressed holds it still', () => {
       run();
       page.tabIndex = -1;
