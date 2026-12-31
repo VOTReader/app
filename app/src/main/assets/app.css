@@ -8776,8 +8776,8 @@ body.light .install-ask-go { color: #fff; }
       :is(p, .letter-para, .letter-poetry, li) { orphans: 3; widows: 3; }
       :is(h1, h2, h3, .section-heading, .footnote-list-top) { break-after: avoid; }
       :is(.footnote-list-item, .ui-row, .letter-closing) { break-inside: avoid; }
-      /* a journal entry: its words and photos, nothing that is only there to be tapped, and no passage folded */
-      .jrn-viewer :is(.back-hint-row, .jrn-emb-arrow, .jrn-expand-toggle), .jrn-embed-audio { display: none !important; }
+      /* a journal entry: its words and photos, of a voice note the words under it, nothing that is only there to be tapped, and no passage folded */
+      .jrn-viewer :is(.back-hint-row, .jrn-emb-arrow, .jrn-expand-toggle), .jrn-embed-audio:not(:has(.jrn-aud-caption)), :is(.jrn-aud-play, .jrn-aud-waveform, .jrn-aud-caption + span, .jrn-aud-missing) { display: none !important; }
       .jrn-expand-body.is-clamped { display: block !important; overflow: visible !important; }
       :is(.jrn-embed, .jrn-embed-image) { break-inside: avoid; }
       .jrn-source { break-before: avoid; }
