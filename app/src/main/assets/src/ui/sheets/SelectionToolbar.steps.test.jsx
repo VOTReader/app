@@ -116,6 +116,8 @@ describe('a verse chosen by keyboard', () => {
     await act(async () => { await new Promise((r) => setTimeout(r, 500)); });
     expect(step('Yes, remove')).toBeTruthy();
     expect(words()).toBe(V[0]);
+    await act(async () => { fireEvent.click(step('Cancel')); });
+    expect(document.activeElement, 'not at the start of the sheet').toBe(step('Remove highlight'));
   });
 
   // lane marks 12-27: at the foot of a letter the door chose its first paragraph, off the glass, and marked it unseen
