@@ -805,8 +805,10 @@ export function useScrollMemory({
    *  page, and Undo put it back where it was before that (a letter closed at 600 came back at 1768, 12-23). */
   const withLivePlace = React.useCallback((/** @type {any} */ tab) => {
     const live = liveScrollRef.current;
-    if (!tab || tab !== prevTabRef.current || !liveDirtyRef.current || !live || live.key !== scrollKeyRef.current) return tab;
-    return { ...tab, scrollPositions: mergeScrollPosition(tab.scrollPositions, live.key, recordOf(live)) };
+    if (!tab || tab !== prevTabRef.current) return tab;
+    // Read on from the line a search opened it at, it is not put back there, as a tab left is not (Effect 2b).
+    return landingMade(!liveDirtyRef.current || !live || live.key !== scrollKeyRef.current ? tab
+      : { ...tab, scrollPositions: mergeScrollPosition(tab.scrollPositions, live.key, recordOf(live)) }, COL_BY_LETTER_SC);
   }, []);
 
   /** Where the page on screen stands was not the reader's doing (the tour's pages, use-tour.js): the page after it commits nothing. */
