@@ -715,10 +715,10 @@ describe('AnswersTopic — in a plan, "Keep reading" goes on to what the plan ha
   const prior = readingHost();
   afterEach(() => setReadingHost(prior));
   const nav = { openTopic: vi.fn(), go: vi.fn(), openLanding: vi.fn() };
-  const foot = (id, place, title) => {
+  const foot = (id, place, title, planned = true) => {
     const go = vi.fn(), e = byId.get(id);
     registerReadingList('topicfoot', (list) => ({ id: list, next: () => null, prev: () => null, Bar: () => null }));
-    setReadingHost({ tab: () => ({ screen: 'answers-entry', letterId: id, listId: 'topicfoot:1', listAt: 'answers:' + id }) });
+    setReadingHost({ tab: () => ({ screen: 'answers-entry', letterId: id, ...(planned ? { listId: 'topicfoot:1', listAt: 'answers:' + id } : {}) }) });
     render(<PageContext.Provider value={{ active: true, id, frame() {}, bar: () => null, ends: { unit: 'topic', prev: null, next: place && { label: 'Next', title, place, onClick: go } } }}>
       <AnswersTopic entry={e} entries={A} meta={M[e.id]} metaAll={M} site={null} ready={true} ts2={false} landedPara={-1}
         mainRef={{ current: null }} isRead={() => false} pathOn={false} findOn={false} act={{ cite() {}, jump() {}, source() {}, letter() {} }} nav={nav} />
@@ -748,6 +748,19 @@ describe('AnswersTopic — in a plan, "Keep reading" goes on to what the plan ha
     const { rows, said } = foot('false-doctrines-within-the-churches-of-men-regarding', { kind: 'plan-end', runId: 'r1', day: 0 }, 'End of the plan');
     fireEvent.click(rows[said.findIndex((s) => /^Return to/.test(s))]);
     expect([nav.openTopic.mock.calls, nav.go.mock.calls.length]).toEqual([[['answers-main-page', null]], 0]);
+  });
+  it('"Proceed to" keeps the way back in a plan; outside one both turn the page in place', () => {
+    const last = A.find((e) => (answersSiteNav(A, e.id) || {}).end).id, index = answersSiteNav(A, last).proceed.id;
+    const tap = (/** @type {string} */ id, /** @type {boolean} */ planned, /** @type {RegExp} */ row) => {
+      nav.openTopic.mockClear(); nav.go.mockClear();
+      const { rows, said } = foot(id, { kind: 'plan-end', runId: 'r1', day: 0 }, 'x', planned);
+      fireEvent.click(rows[said.findIndex((s) => row.test(s))]);
+      cleanup();
+      return [nav.openTopic, nav.go].map((f) => f.mock.calls.map((c) => c[0]));
+    };
+    expect(tap(last, true, /^Proceed to/)).toEqual([[index], []]);
+    expect(tap(last, false, /^Proceed to/)).toEqual([[], [index]]);
+    expect(tap('false-doctrines-within-the-churches-of-men-regarding', false, /^Return to/)).toEqual([[], ['answers-main-page']]);
   });
   it('the site\'s last topic: once to the index where that comes next, else the plan\'s own next above it', () => {
     const last = A.find((e) => (answersSiteNav(A, e.id) || {}).end).id, index = answersSiteNav(A, last).proceed;
