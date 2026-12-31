@@ -196,6 +196,13 @@ export function noteDraftRecoverable(draft, note) {
   return !!draft && !!note && draft.body !== (note.body || '') && (draft.ts || 0) >= (note.updated || 0);
 }
 
+/** A note's words as a list shows them: those of an interrupted sitting, which opening it offers back, else the saved ones.
+ * @param {any} note @returns {string} */
+export function noteWritten(note) {
+  const draft = readNoteDraft(note.groupId);
+  return (noteDraftRecoverable(draft, note) && draft?.body) || note.body || '';
+}
+
 /**
  * Once the note store's write that carries `body` is on disk, drop the draft holding
  * those words. While the store has not loaded, or its writes are held (Clear All, another

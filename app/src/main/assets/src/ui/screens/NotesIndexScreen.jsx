@@ -10,7 +10,7 @@ import { useMarkedCorpora } from '../../hooks/use-journal-studies.js';
 import { composeNotesExport, notesExportFilename, shareNotesExport } from '../../utils/notes-export.js';
 import { noteSourceInFull } from '../../utils/note-source.js';
 import { shareNote } from '../../utils/share-note.js';
-import { clearNoteDraft } from '../../utils/note-draft.js';
+import { clearNoteDraft, noteWritten } from '../../utils/note-draft.js';
 import { deleteNoteWithUndo, noteCanKeepHighlight } from '../../utils/annotation-undo.js';
 import { uncoveredLine } from '../../renderer/mark-overlap.js';
 import { NoteDeleteChoice } from '../components/NoteDeleteChoice.jsx';
@@ -74,7 +74,7 @@ export function notesShareLabel(drilled, query) {
  * ("Genesis 1:1-3", a letter's title, "Journal · …"), what was written, and the words it is on as the row shows them.
  * @param {any} note
  */
-export const noteText = (note) => foldLower([noteSourceLabel(note), note.body, normalizeExcerptDisplay(note.fullText)].filter(Boolean).join('\n'));
+export const noteText = (note) => foldLower([noteSourceLabel(note), noteWritten(note), normalizeExcerptDisplay(note.fullText)].filter(Boolean).join('\n'));
 
 /** localStorage: the Notes tab the reader last chose. */
 const NOTES_TAB_KEY = 'vot-notes-tab';
@@ -320,7 +320,7 @@ export function NotesIndexScreen({ onBack, onOpenNote, onEditNote, onMoveNote, o
   /** @param {any} note */
   const rowMenu = (note) => ({ label: 'Note options: ' + noteSourceLabel(note), onClick: () => setNoteMenu(note) });
   /** @param {any} note */
-  const noteHead = (note) => (note.body || normalizeExcerptDisplay(note.fullText) || noteSourceLabel(note)).slice(0, 120);
+  const noteHead = (note) => (noteWritten(note) || normalizeExcerptDisplay(note.fullText) || noteSourceLabel(note)).slice(0, 120);
 
   const emptyAll = (
     <EmptyState icon="note" title="No notes yet"

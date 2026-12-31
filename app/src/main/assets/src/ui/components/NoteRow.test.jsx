@@ -9,6 +9,7 @@
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import { render, cleanup } from '@testing-library/react';
 import { NoteRow } from './NoteRow.jsx';
+import { NOTE_DRAFT_KEY, writeNoteDraft } from '../../utils/note-draft.js';
 import { noteSourceSegments } from '../../utils/note-source.js';
 
 const NBS = {
@@ -171,5 +172,23 @@ describe('NoteRow colour (half-baked 17, intuit-fix #72)', () => {
     expect(dot.classList.contains('is-blank')).toBe(true);
     const { container: c2 } = render(<NoteRow note={{ ...note, fullText: '', color: 'green' }} onTap={() => {}} />);
     expect(/** @type {HTMLElement} */ (c2.querySelector('.note-row-swatch')).style.background).not.toBe('');
+  });
+});
+
+describe('NoteRow, a note whose writing was interrupted', () => {
+  const said = (/** @type {any} */ n) => { const { container } = render(<NoteRow note={n} onTap={() => {}} />); return container.querySelector('.note-row-preview')?.textContent; };
+  afterEach(() => localStorage.removeItem(NOTE_DRAFT_KEY));
+
+  it('shows the words that opening it offers back', () => {
+    setupGlobals();
+    writeNoteDraft('g1', 'half a thought');
+    expect(said({ ...note, body: '' }), 'never saved').toBe('half a thought');
+    cleanup();
+    expect(said(note), 'saved before').toBe('half a thought');
+    cleanup();
+    expect(said({ ...note, updated: Date.now() + 9999 }), 'saved again since, in another window').toBe('a thought');
+    cleanup();
+    writeNoteDraft('g1', '');
+    expect(said(note), 'emptied and not saved').toBe('a thought');
   });
 });
