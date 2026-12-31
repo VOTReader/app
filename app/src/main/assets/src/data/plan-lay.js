@@ -95,12 +95,13 @@ function wordDays(run, pos, n, per, up, aim) {
   const own = (/** @type {number} */ d) => (run.dates || {})[dateOf(d)] || 0, each = words / items.length;
   const weight = (/** @type {number} */ d) => (own(d) ? own(d) * each / per : weightOn(run, d) + adds(run, d) / per);
   /** @type {number[]} */ let dates = [];
-  for (let guard = 0, got = 0; guard < 40000 && dates.length < items.length; guard++, n++) {
+  // As many as there are readings for: a date with its own amount takes more than one of them.
+  for (let guard = 0, got = 0, held = 0; guard < 40000 && held < items.length; guard++, n++) {
     if (by != null ? n > by : got * per >= goal * (1 - 1e-9)) break;
     if (!isReadingDay(run, n)) continue;
     const w = weight(n);
     if (by == null && !up && dates.length && (goal - got * per) < w * per / 2) break;
-    dates.push(n); got += w;
+    dates.push(n); got += w; held += own(n) || 1;
   }
   if (!dates.length) dates = [n];
   const weights = dates.map(weight), all = sum(weights), even = !serial && dates.every((d, i) => !own(d) && weights[i] === weights[0]);
@@ -122,6 +123,7 @@ function wordDays(run, pos, n, per, up, aim) {
   }
   // The last date had fewer of its own than were left: they go on, a reading a day.
   while (at.some((a, t) => a < size[t])) add(take(Math.max(1, Math.round(per / each)), size.map((s, t) => s - at[t]), size.map((s, t) => s - at[t]), serial));
+  while (!even && got.length && !sum(got[got.length - 1])) got.pop();   // it ends with its last reading
   return { got, per: words / all, even: even && got.length === dates.length };
 }
 

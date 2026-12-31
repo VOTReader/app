@@ -264,6 +264,12 @@ describe('behind', () => {
       expect(on(readDay(next, at(0)), at(0), key(1))).toBe(on(run, at(0), key(1)));
     }
   });
+  it('a date with more of its own, on a plan by an end date: it ends where its last reading stands', () => {
+    const run = setDate(mixed({ parts: [book('james', 2), book('galatians', 1)], pace: { mode: 'by', n: 1, date: key(10) } }), key(5), 4, at(0));
+    sound(run);
+    expect(on(run, at(0), key(5))).toBe(4);
+    expect(schedule(run, at(0)).filter((d) => d.items.length).pop().date).toBe(runStatus(run, at(0)).projected);
+  });
   it('paused for ten days it is no more behind than it was, and each weekday has its amount', () => {
     const run = missed({ week: [2, 1, 1, 1, 1, 1, 1] }), waits = pauseRun(run, at(6)), next = goOn(waits, at(16));
     expect([lateOf(waits, at(16)), lateOf(next, at(16))]).toEqual([0, 3]);
