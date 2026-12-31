@@ -17,7 +17,8 @@
    here any more (plansLeft, asked by hooks/use-page-turns.js), so the next
    entry starts at the bottom again. A new plan he was putting together then
    is kept (plansAfter), and New goes on with it: a tap on a bottom tab, to
-   put a song on, threw away every chapter he had chosen.
+   put a song on, threw away every chapter he had chosen. So is what he was
+   changing in a plan, under its Change.
 
    Each page keeps its own place while it is in the stack: how far down it
    was, and what stood open on it. A page opened anew starts at its top
@@ -44,8 +45,8 @@ let _stack = [{ v: 'home' }];
 let _kept = [];
 /** A plan being put together, not started yet. @type {any} */
 let _draft = null;
-/** The new plan he was putting together when he left for good. @type {any} */
-let _left = null;
+/** What he was putting together, and what he was changing, when he left for good: the draft of a new plan and of one he has. @type {any[]} */
+let _left = [];
 /** The tab these pages are of. */
 let _tab = '';
 let _version = 0;
@@ -61,7 +62,7 @@ const _set = (next, same = 0) => { _stack = next; _kept = _kept.slice(0, same); 
 const _idOf = (/** @type {any} */ t) => (t && t.id) || '';
 /** @type {ReturnType<typeof setTimeout> | 0} */
 let _soon = 0;
-const _pages = () => ({ stack: _stack, kept: _kept, draft: _draft, visit: _visit, ...(_left && { left: _left }) });
+const _pages = () => ({ stack: _stack, kept: _kept, draft: _draft, visit: _visit, ...(_left.length ? { left: _left } : null) });
 /** Write the pages to their tab. */
 function _save() {
   if (_soon) clearTimeout(_soon);
@@ -92,15 +93,17 @@ export function plansLeft(tab) {
   return FRESH.has(tab.screen) || !leadsBackTo(tab, 'reading-plans');
 }
 
-const _leftOf = (/** @type {any} */ tab) => (tab && tab.plansAt && tab.plansAt.left) || null;
-/** What the tab keeps of them then: a new plan whose pages stood open, with anything chosen or set. @param {any} tab */
+const _isNew = (/** @type {any} */ d) => d.id === 'new';
+const _leftOf = (/** @type {any} */ tab) => [(tab && tab.plansAt && tab.plansAt.left) || []].flat();   // one alone: an older build's
+/** What the tab keeps of them then: a plan whose settings stood open, with anything chosen or set. @param {any} tab */
 export function plansAfter(tab) {
   const { stack, draft: d } = tab.plansAt || {};
-  const his = d && d.id === 'new' && (stack || []).some((/** @type {any} */ x) => x && x.id === 'new') && (JSON.stringify(d.set) !== d.was || (d.picks || []).length) ? d : _leftOf(tab);
-  return his ? { left: his } : null;
+  const his = d && (stack || []).some((/** @type {any} */ x) => x && x.id === d.id) && (JSON.stringify(d.set) !== d.was || (d.picks || []).length);
+  const left = his ? [..._leftOf(tab).filter((x) => _isNew(x) !== _isNew(d)), d] : _leftOf(tab);
+  return left.length ? { left } : null;
 }
-/** That new plan, or null: the caller puts it on the page. */
-export function takeLeft() { const d = _left; _left = null; return d; }
+/** That draft, or null: the caller puts it on the page. @param {string} id the plan's, or 'new' */
+export function takeLeft(id) { const d = _left.find((x) => x.id === id) || null; _left = _left.filter((x) => x !== d); return d; }
 
 /** The pages, bottom first. @returns {PlanView[]} */
 export const planNavStack = () => _stack;
@@ -181,4 +184,4 @@ export function usePlanNav() {
 }
 
 /** Tests. */
-export function _resetPlanNavForTests() { _draft = _left = null; _visit = 0; _set([{ v: 'home' }]); }
+export function _resetPlanNavForTests() { _draft = null; _left = []; _visit = 0; _set([{ v: 'home' }]); }

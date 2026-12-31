@@ -132,8 +132,10 @@ export function PlansScreen({ onBack, backLabel = 'Yours', isRead, over = false 
     return () => { cancelAnimationFrame(raf); el.removeEventListener('scroll', keep); };
   }, [at, stack.length]);   // eslint-disable-line react-hooks/exhaustive-deps -- a page's own mount; place is that page's
 
+  // Change: with what he had changed when he left by a bottom tab, if the plan is still as it was then.
   const change = (/** @type {PlanRun} */ r, /** @type {string} */ from = '') => {
-    setKept(draftOf(r, now));
+    const his = sound(takeLeft(r.id)), is = draftOf(r, now);
+    setKept(his && his.was === is.was && his.of === is.of ? his : is);
     pushPlanView({ v: 'change', id: r.id });
     if (from) { pushPlanView({ v: 'breaks', id: r.id }); keptHere('breaks:' + r.id).open.new = [from, dateOf(/** @type {number} */ (dayNum(from)) + 6)]; }
   };
@@ -146,7 +148,7 @@ export function PlansScreen({ onBack, backLabel = 'Yours', isRead, over = false 
     if (typeof StorageHealth !== 'undefined') StorageHealth.checkFirstDataCreation();
   };
   // New: the plan he was putting together when he left by a bottom tab (utils/plan-nav.js), or another.
-  const goOn = () => { const his = sound(takeLeft()); setKept(his); pushPlanView({ v: his && his.set.parts.length ? 'change' : 'add', id: 'new' }); };
+  const goOn = () => { const his = sound(takeLeft('new')); setKept(his); pushPlanView({ v: his && his.set.parts.length ? 'change' : 'add', id: 'new' }); };
   // The parts chosen go under the ones there are; a part taken out just now and chosen again is the one it was. The settings follow, or the parts and their order.
   const add = () => {
     if (!draft) return;

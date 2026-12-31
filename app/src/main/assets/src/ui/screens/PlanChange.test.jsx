@@ -289,12 +289,19 @@ describe('a tap on a bottom tab in the middle of a new plan', () => {
     await go('reading-plans'); await press(button('New'));
     expect(ends()).toBe('None chosen');
   });
-  it('with nothing chosen the tab keeps nothing, and a plan\'s changes he did not save are let go with its page', async () => {
+  it('with nothing chosen the tab keeps nothing; a plan\'s changes he did not save are under its Change, until he saves them or not', async () => {
     ReadingPlanStore.replaceAll([mixed()]); render(<App />); await settle();
     await press(button('New')); await go('library');
     expect(tab.plansAt).toBe(null);
-    await go('reading-plans'); await press(button(/^Two at once/)); await press(button('Change')); await to('Pace'); await press(button('More, John')); await go('library');
-    expect(tab.plansAt).toBe(null);
+    await go('reading-plans'); await press(button(/^Two at once/)); await press(button('Change')); await to('Pace'); await press(button('More, John')); await away();
+    const again = async () => { await press(button(/^Two at once/)); await press(button('Change')); };
+    await again();
+    expect([set('Pace'), button('Save').disabled]).toEqual(['4 chapters a day', false]);
+    await press(button('Back')); await press(button('Don’t save')); await away(); await again();
+    expect([set('Pace'), button('Save').disabled]).toEqual(['3 chapters a day', true]);
+    await to('Pace'); await press(button('More, John')); await away();
+    ReadingPlanStore.replaceAll([mixed(0, { name: 'With Anna' })]); await settle(); await press(button(/^With Anna/)); await press(button('Change'));
+    expect([screen.getByLabelText('Name').value, set('Pace')], 'the plan changed elsewhere since').toEqual(['With Anna', '3 chapters a day']);
   });
 });
 
