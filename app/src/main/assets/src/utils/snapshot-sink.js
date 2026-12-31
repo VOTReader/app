@@ -61,8 +61,13 @@ const DAY_MS = 86400000;
  * @returns {Promise<any> | null}
  */
 export function keptBucket() {
-  const w = /** @type {any} */ (window), b = w.navigator.storageBuckets;
-  return b && !w.AndroidBridge ? b.open(BUCKET, { persisted: true }) : null;
+  const b = buckets();
+  return b ? b.open(BUCKET, { persisted: true }) : null;
+}
+/** The browser's storage buckets: Chrome, not the phone app. @returns {any} */
+export function buckets() {
+  const w = /** @type {any} */ (window);
+  return w.AndroidBridge ? null : w.navigator.storageBuckets;
 }
 /** The number at the head of a copy. */
 const SEQ = /^\{"seq":(\d+)/;

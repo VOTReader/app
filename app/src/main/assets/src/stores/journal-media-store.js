@@ -90,7 +90,7 @@
 
 import { commitNow, writeQueue } from './idb-chunks.js';
 import { newDoor, onLive } from './storage-door.js';
-import { keptBucket } from '../utils/snapshot-sink.js';
+import { keptBucket, buckets } from '../utils/snapshot-sink.js';
 import { NEW_ONES_KEPT, KEPT_SINCE_KEY, KEPT_AFTER_MS } from './kept-step.js';
 
 /**
@@ -448,8 +448,8 @@ export var JournalMediaStore = (function() {
    * full disk, a Clear All): waiting on the request alone, an import hung for good. At a full disk Safari's transaction
    * has no error of its own; the refused request has.
    * Every write takes all of the place's stores, so two tabs never have one open each: two at the moment of a kill, on whichever
-   * stores, and Chromium throws the whole database away (above). In the kept place it is on the disk itself when it resolves:
-   * the power going (a phone's empty battery) left a recording that was still being written over unreadable as a whole.
+   * stores, and Chromium throws the whole database away (above). In Chrome it is on the disk itself when it resolves: with the
+   * power gone (a phone's empty battery) in the two seconds after Save, the entry stood there and its voice note could not be read.
    * @param {Place} p
    * @param {(t: IDBTransaction) => IDBRequest | void} run
    * @param {boolean} [write]
@@ -457,7 +457,7 @@ export var JournalMediaStore = (function() {
    */
   function ask(p, run, write) {
     var go = () => p.live((db) => new Promise((resolve, reject) => {
-      var t = db.transaction(write ? p.all : STORE, write ? 'readwrite' : 'readonly', p === KEPT ? { durability: 'strict' } : undefined);
+      var t = db.transaction(write ? p.all : STORE, write ? 'readwrite' : 'readonly', buckets() ? { durability: 'strict' } : undefined);
       /** @type {any} */ var bad = null;
       var req = run(t);
       t.addEventListener('error', (e) => { bad = bad || /** @type {IDBRequest} */ (e.target).error; });
