@@ -314,7 +314,7 @@ export var JournalMediaStore = (function() {
    * @returns {Promise<string>}
    */
   function _put(p, record) {
-    return ask(p, (t) => t.objectStore(STORE).put(record), true).then(() => {
+    return ask(p, (t) => t.objectStore(STORE).put(record), true, true).then(() => {
       try {
         _cacheUrl(record.id, URL.createObjectURL(record.blob));
       } catch (_e) { /* best-effort; degrade silently if unsupported or quota hit */ }
@@ -325,7 +325,7 @@ export var JournalMediaStore = (function() {
   /**
    * One database the media stand in: its connection and its writes, one at a time (the colliding lock is per database).
    * `door` is the way in, asked again each time it opens: a storage-door.js frame's, or the bucket's.
-   * @typedef {{ q: (job: () => Promise<any>) => Promise<any>, live: <T>(run: (db: IDBDatabase) => T | Promise<T>) => Promise<T>, all: string[] }} Place
+   * @typedef {{ q: (job: () => Promise<any>) => Promise<any>, live: <T>(run: (db: IDBDatabase) => T | Promise<T>, anew?: any) => Promise<T>, all: string[], lacks: () => boolean }} Place
    * `wait`: how long an opening may take (ms).
    * @param {() => any} door
    * @param {string[]} all  its stores
@@ -338,11 +338,14 @@ export var JournalMediaStore = (function() {
     /** The open connection and the way it came in. @type {IDBDatabase | null} */
     var open = null;
     var ended = false;
+    /** The site's data was cleared under this page and a new recording stands in a new database: what that one lacks is no answer here. */
+    var lacks = false;
     /** The factory of the open connection. Held on purpose: once Chrome has collected a bucket's, no request of that connection is
      *  ever answered again. @type {IDBFactory} */
     var from;
-    /** Open (or reuse) the connection. Rejects when IndexedDB is unavailable. @returns {Promise<IDBDatabase>} */
-    function openDb() {
+    /** Open (or reuse) the connection. Rejects when IndexedDB is unavailable. `anew`: make it again, should it be gone.
+     *  @param {any} [anew] @returns {Promise<IDBDatabase>} */
+    function openDb(anew) {
       if (opening) return opening;
       var p = Promise.resolve().then(door).then(function(factory) { return new Promise(function(resolve, reject) {
         if (!factory) {
@@ -352,7 +355,8 @@ export var JournalMediaStore = (function() {
         var req = (from = factory).open(DB_NAME, DB_VERSION);
         req.onupgradeneeded = function() {
           var db = req.result;
-          if (ended) { /** @type {IDBTransaction} */ (req.transaction).abort(); return; }   // a new, empty one: not the one this page had
+          if (ended && !anew) { /** @type {IDBTransaction} */ (req.transaction).abort(); return; }   // a new, empty one: not the one this page had
+          lacks = ended;
           all.forEach((name) => {
             if (!db.objectStoreNames.contains(name)) db.createObjectStore(name, { keyPath: 'id' });
           });
@@ -363,7 +367,7 @@ export var JournalMediaStore = (function() {
           db.onversionchange = function() {
             try { db.close(); } catch (_e) { /* best-effort close */ }
             if (opening === p) opening = null;
-            ended = false;                                         // deleted on purpose: the next one is new by right
+            ended = lacks = false;                                 // deleted on purpose: the next one is new by right
             // Clear All deletes this database under us. The cached URLs go with it:
             // each pins a blob that no longer exists and objectUrl() would keep
             // handing it out for an id that is gone. An upgrade loses nothing by
@@ -390,7 +394,9 @@ export var JournalMediaStore = (function() {
       newDoor(db, from);
       _dropUrls();
     }
-    return { q: writeQueue(), live: (run) => onLive(() => (wait && !open ? within(wait, openDb()) : openDb()), onEnded, run), all };
+    /** @param {any} anew */
+    var way = (anew) => (anew && ended && !open ? openDb().catch(() => openDb(1)) : openDb());
+    return { q: writeQueue(), live: (run, anew) => onLive(() => (wait && !open ? within(wait, openDb()) : way(anew)), onEnded, run), all, lacks: () => lacks };
   }
   /** `p`, or a refusal when it takes longer. @template T @param {number} ms @param {Promise<T>} p @returns {Promise<T>} */
   function within(ms, p) { return Promise.race([p, new Promise((_ok, no) => { setTimeout(no, ms, new Error('no answer')); })]); }
@@ -464,19 +470,24 @@ export var JournalMediaStore = (function() {
    * power gone (a phone's empty battery) in the two seconds after Save, the entry stood there and its voice note could not be read.
    * @param {Place} p
    * @param {(t: IDBTransaction) => IDBRequest | void} run
+   * After Chrome's clearing under this page a new recording (`anew`) makes the site's own database again; a read of it finds that, or rejects.
    * @param {boolean} [write]
+   * @param {boolean} [anew]
    * @returns {Promise<any>}
    */
-  function ask(p, run, write) {
+  function ask(p, run, write, anew) {
     var go = () => p.live((db) => new Promise((resolve, reject) => {
       var t = db.transaction(write ? p.all : STORE, write ? 'readwrite' : 'readonly', buckets() ? { durability: 'strict' } : undefined);
       /** @type {any} */ var bad = null;
       var req = run(t);
       t.addEventListener('error', (e) => { bad = bad || /** @type {IDBRequest} */ (e.target).error; });
       t.addEventListener('abort', () => { reject(t.error || bad || new Error('media transaction aborted')); });
-      t.addEventListener('complete', () => { resolve(req && req.result); });
+      t.addEventListener('complete', () => {
+        var got = req && req.result;
+        if (write || !p.lacks() || (got && got.blob)) resolve(got); else reject(new Error('cleared under this page'));
+      });
       if (write && req) commitNow(t);
-    }));
+    }), anew);
     return write ? p.q(go) : go();
   }
 

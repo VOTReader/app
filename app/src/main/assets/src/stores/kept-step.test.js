@@ -83,6 +83,29 @@ describe('the first update alone', () => {
     }
   });
 
+  /* 12-27 (A15): "Try again" never worked, and the recording was gone with the sheet. */
+  it('Chrome clears the phone while he records: the voice note is saved, and what this page can no longer read is not called missing', async () => {
+    const note = (n) => rec('t', n, { type: 'audio', unlinked: true, draftFor: 'e' });
+    const { store } = await b.page({ step: 1 });
+    await store.put(rec('a', 9));
+    await store.put(note(20));
+    b.clear();
+    expect(await said(store.allIds())).toMatch(/cannot say/);        // a reader that asks makes none
+    expect(await b.old.databases()).toEqual([]);
+    const asked = said(store.get('a'));                              // and one that asks in this very moment is in nobody's way
+    await store.put(note(30));
+    await asked;
+    expect(await bytesOf(await store.get('t'))).toEqual(await bytesOf(note(30)));
+    for (const job of [() => store.get('a'), () => store.objectUrl('a'), store.allIds, store.list, () => store.unclaimed([]), store.sourceNames])
+      expect(await said(job()), String(job)).toMatch(/cannot say/);
+    await store.markLinked('t');
+    const next = (await b.page({ step: 1 })).store;                  // the app is opened again
+    expect((await next.list()).map((r) => [r.id, r.size, !!r.unlinked])).toEqual([['t', 30, false]]);
+    expect(await next.get('a')).toBeNull();
+    await store.delete('t');
+    expect(ids(await b.disk('old'))).toEqual([]);
+  });
+
   it('a photo that is gone is said to be, once the kept place has said so too; one that cannot say is no proof', async () => {
     vi.useFakeTimers({ toFake: ['setTimeout'] });
     try {
