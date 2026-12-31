@@ -1,6 +1,6 @@
 {
-  "version": "c95",
-  "hash": "bcbb1887b9f7979a",
+  "version": "c96",
+  "hash": "085231244f8efd51",
   "files": {
     "dist/bundle-a-bible.js": "2594d7ba93b9f837",
     "dist/bundle-a-matthew.js": "4f43a45255814e7e",
@@ -9,7 +9,7 @@
     "src/data/answers.js": "fbda3f4aa740f961",
     "src/data/audio-lengths.js": "06192bf64da79cc1",
     "src/data/audio-sync-sections.js": "643427e550f43088",
-    "src/data/audio-sync.js": "b9570593f673ca8b",
+    "src/data/audio-sync.js": "c1264009c9f14865",
     "src/data/bible-asv.js": "cc7a4c8b406e7527",
     "src/data/bible-bsb.js": "c64ae46a5d854ef9",
     "src/data/bible-ebr.js": "1b00e764969943c5",
