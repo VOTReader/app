@@ -1824,7 +1824,7 @@ describe('the Nearby list reads the lens (landing 15)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'List' }));
     const list = container.querySelector('.sw-list');
     expect(list.querySelector('.sw-panel-title').textContent).toBe('Links');
-    expect(list.querySelector('.sw-list-tabs .sw-seg-btn.is-on').textContent).toBe('Yours · 0');
+    expect(list.querySelector('.sw-list-tabs .sw-seg-btn.is-on').textContent, 'the line below says there are none').toBe('Yours');
     expect(list.textContent).not.toMatch(/nearby links|near here/i);
     expect(list.querySelector('.sw-list-empty').textContent).toBe('You have no links on the web yet.');
   });
