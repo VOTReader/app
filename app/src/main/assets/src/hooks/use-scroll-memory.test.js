@@ -1323,6 +1323,18 @@ describe('useScrollMemory — one journal entry, read and written', () => {
     expect(el.scrollTop).toBe(500);
     expect(document.body.classList.contains('scroll-restoring')).toBe(false);
   });
+  it('...at its beginning too: Done does not go to where it was once written', () => {
+    const { rerender } = renderHook((p) => useScrollMemory(p), { initialProps: at('journal-editor', 'e1') });
+    settleRestoreRaf();
+    act(() => { scrollTo(1200); vi.advanceTimersByTime(150); });
+    const turn = (/** @type {string} */ screen, id = 'e1') => { rerender({ ...at(screen, id), activeTab: { ...tab } }); settleRestoreRaf(); return el.scrollTop; };
+    turn('journal-viewer');
+    act(() => { scrollTo(0); vi.advanceTimersByTime(150); });
+    expect([turn('journal-editor'), turn('journal-viewer'), turn('journal-editor')]).toEqual([0, 0, 0]);
+    // and an entry that was never scrolled where it is read
+    tab.scrollPositions = { 'journal-editor-e3': { y: 900 } };
+    expect(['journal-viewer', 'journal-editor', 'journal-viewer'].map((s) => turn(s, 'e3'))).toEqual([0, 0, 0]);
+  });
   it('another entry still opens at its own place', () => {
     const { rerender } = renderHook((p) => useScrollMemory(p), { initialProps: at('journal-viewer', 'e1') });
     settleRestoreRaf();

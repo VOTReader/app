@@ -760,8 +760,8 @@ export function useScrollMemory({
     const saved = anew ? null : step && step[0] === key ? step[1] : goesTo && !sameEntry && tabs ? lastPlace(own, tabs, key) : own;
     // Opened anew, its place is the top from now on, scrolled or not: Back to it must not find the one before.
     const atTop = () => { liveScrollRef.current = { key, ...TOP }; liveDirtyRef.current = true; };
-    if (anew) atTop();
-    else if (saved && saved !== own) { liveScrollRef.current = { key, ...saved }; liveDirtyRef.current = true; }   // it is this tab's place now
+    if (anew || (sameEntry && !saved)) atTop();
+    else if (saved && (sameEntry || saved !== own)) { liveScrollRef.current = { key, ...saved }; liveDirtyRef.current = true; }   // it is this tab's place now
     // A page he picks from its contents or a search, or that a link in another page opens, is opened to be read: read to its
     // end before, it opened on its last line and the cards after it. Then it opens at its top; half read, where he was.
     // Back, another tab, the app opened again, Continue reading and the lists of what he has read (resume) return to a page:
