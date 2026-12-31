@@ -503,6 +503,7 @@ export function useSearch({
     // every hit starts that trail over (the index routes set it on a pick).
     setFromSearchIndex(false);
     // ...and the place the hit opens is a look, not a read (set per branch below).
+    const over = searchEditionRef.current;   // the Bible he reads, which one found in another stands in for (BibleChapterView)
     const land = (place) => { if (typeof setSearchLanding === 'function') setSearchLanding(place ? readingPlaceKey(place) : null); };
     // Direct parsed reference (from __direct entries)
     if (entry && entry.__direct && entry.ref) {
@@ -517,9 +518,9 @@ export function useSearch({
         setBookId(effectiveBookId);
         setChapterNum(r.chapter);
         if (r.verseStart) {
-          setSurpriseAnchor({ type: 'verse', verses: versesFrom(r.verseStart, r.verseEnd, r.chapterEnd > r.chapter), ...(r.edition ? { edition: r.edition } : {}) });
+          setSurpriseAnchor({ type: 'verse', verses: versesFrom(r.verseStart, r.verseEnd, r.chapterEnd > r.chapter), ...(r.edition && { edition: r.edition, over }) });
         } else {
-          setSurpriseAnchor(r.edition ? { type: 'verse', verses: [1], edition: r.edition, landed: true } : null);   // (the chapter from its top)
+          setSurpriseAnchor(r.edition ? { type: 'verse', verses: [1], edition: r.edition, over, landed: true } : null);   // (the chapter from its top)
         }
         land({ screen: effectiveBookId === 'matthew' ? 'matthew-ch' : 'bible-ch', bookId: effectiveBookId, chapterNum: r.chapter });
         setScreen(effectiveBookId === 'matthew' ? 'matthew-ch' : 'bible-ch');
@@ -567,7 +568,7 @@ export function useSearch({
         const edition = entry.kjvWording && doc.bookId !== 'matthew' ? kjvVisitEdition(doc.translation) : null;
         // a Bible story found whole (search/passages.js) lights as a range does
         const verses = k === 'passage' ? versesFrom(doc.verseNum, doc.verseEnd, doc.chapterEnd > doc.chapterNum) : [doc.verseNum];
-        setSurpriseAnchor({ type: 'verse', verses, ...(edition && { edition }), ...note });
+        setSurpriseAnchor({ type: 'verse', verses, ...(edition && { edition, over }), ...note });
       } else {
         setSurpriseAnchor(null);
       }
