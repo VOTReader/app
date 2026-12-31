@@ -163,7 +163,8 @@ export function holdSong(id, opts) {
 
 /** The repeat mode in force — songs queues only; every other queue plays through. @returns {'off'|'one'|'all'} */
 export function _repeatMode() {
-  return _source && _source.mode === 'songs' ? _state.repeat : 'off';
+  const of = _pendingRestore || _source;
+  return of && of.mode === 'songs' ? _state.repeat : 'off';
 }
 
 /** Repeat 'one': the song that just ended starts again from its top. @returns {void} */

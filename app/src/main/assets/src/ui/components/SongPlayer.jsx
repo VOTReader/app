@@ -574,7 +574,7 @@ export function SongPlayer({ state, track, song, dock, onClose, onSheet, sleepVa
 export function SongNext({ song, queue, qi, onOpen }) {
   useSongsOnline();
   useStoreVersion(SongKeep);
-  const to = AudioPlayer.comesNext(), t = queue[to];
+  const to = AudioPlayer.comesNext({ queue, qi }), t = queue[to];
   if (!t || to === qi) return null;
   const next = SongCatalog.songById(songIdOfKey(t.key) || ''), title = next ? SongCatalog.songTitle(next) : t.title || 'Untitled song';
   const word = !next || !song || plainTitle(title) !== plainTitle(SongCatalog.songTitle(song)) ? title
