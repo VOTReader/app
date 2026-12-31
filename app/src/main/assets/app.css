@@ -3634,6 +3634,7 @@
     :root:not(.vot-large-text) .pl-set .ui-row-value { flex: 1; min-width: min-content; font-size: var(--fs-15); line-height: 1.35; text-align: right; overflow-wrap: break-word; text-wrap: balance; }   /* both sides keep their words whole */
     .pl-field { display: block; box-sizing: border-box; width: 100%; min-height: 54px; margin: 0; padding: 0 var(--card-pad); border: 1px solid var(--line); border-radius: var(--r-field); background: var(--surface-1); color: var(--text-1); font-family: var(--font-ui); font-size: var(--fs-18); }
     .pl-field::-webkit-search-cancel-button { display: none; }
+    .pl-field[type="date"] { display: flex; align-items: center; }   /* Safari holds a date in its middle this way only */
     .pl-field:focus { outline: none; border-color: var(--accent); }
     .pl-dates { display: flex; flex-wrap: wrap; gap: var(--apart); }
     .pl-date { flex: 1 1 9rem; min-width: 0; color: var(--text-2); font-size: var(--fs-15); }
