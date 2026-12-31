@@ -60,7 +60,7 @@ import { scrollBehavior } from '../../utils/reduced-motion.js';
 import { openingUp, whenOpened } from '../../utils/opening.js';
 import { visitedOf, endOf } from './use-journey.js';
 import { showsStop } from './use-web-selection.js';
-import { BibleLang, CardPlace, OpenInReader, VerseActs, VerseList, VerseRow, bibleLang, langOf, useKept, useLangOf } from './verse-rows.jsx';
+import { BibleLang, CardPlace, OpenInReader, VerseActs, VerseList, VerseRow, bibleLang, langOf, metaItems, useKept, useLangOf } from './verse-rows.jsx';
 import { BackLink, PathBar, PathView, parentOf, pathBarOver } from './path-view.jsx';
 import { psalmName } from '../../utils/chapter-name.js';
 import { UiIcon } from '../components/UiIcon.jsx';
@@ -199,30 +199,6 @@ function ListIcon() {
 /** A mortarboard, the mark of "Open study" (WA5, w-cited). */
 function StudyIcon() {
   return <Glyph className="sw-act-icon" size={16} d="M2.5 9L12 4.5 21.5 9 12 13.5zM6.5 11v5c3 2.2 8 2.2 11 0v-5" />;
-}
-
-/**
- * A line of items joined by " · " that breaks only between its items and leaves no "·" hanging
- * (w3 review round 2; w4). The phone verse panel read "48 connections · cited in the Volumes 5 /
- * times"; keeping each item whole (84da5587c) then read "48 connections ·" / "cited in the Volumes
- * 5 times". So each item after the first carries its separator at its own head, in a padding the
- * row is pulled left by, and the line clips that strip (app.css, .sw-dots): whichever item starts
- * a line, its dot is in the clipped strip, and every dot left on screen has words on both sides.
- * The text reads as before (" · " between the items). An item longer than the line (a sentence, or
- * large text) wraps inside itself.
- * @param {any} meta  a string, or anything else to render as it is
- */
-function metaItems(meta) {
-  if (typeof meta !== 'string' || meta.indexOf(' · ') < 0) return meta;
-  return (
-    <span className="sw-dots">
-      {meta.split(' · ').map((item, i) => (
-        <span key={i} className="sw-dot-item">
-          {i ? <span className="sw-dot-sep"> · </span> : null}{item}
-        </span>
-      ))}
-    </span>
-  );
 }
 
 /** One end of a tapped thread: its verse in full, and the two things to do with it. The end of a
