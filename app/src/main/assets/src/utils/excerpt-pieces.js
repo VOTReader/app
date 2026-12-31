@@ -27,7 +27,7 @@
 import { segmentsDomPieces } from './segment-dom-text.js';
 import { formatBDomPieces, formatBRefScan } from './format-b-dom-text.js';
 import { blockId } from './hl-keys.js';
-import { prophecyCardsOf } from '../ui/components/ProphecyGroup.jsx';
+import { prophecyCardsOf } from './prophecy-cards.js';
 
 /** @typedef {{text: string, fn?: boolean, seam?: boolean}} Piece */
 

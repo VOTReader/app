@@ -8,7 +8,7 @@
 
 import { ActionSheet } from '../components/SelectField.jsx';
 import { unitOfKey, unitParas } from '../components/PlayerWords.jsx';
-import { prophecyCardsOf } from '../components/ProphecyGroup.jsx';
+import { prophecyCardsOf } from '../../utils/prophecy-cards.js';
 import { quotesKept } from '../components/VerseLines.jsx';
 import { letterKeys, useVerses } from '../screens/JournalViewerScreen.jsx';
 import { bibleFor, elseWhere, gapSpan, gapsIn, readersBible, translateVerse, translationLang, whoseWords } from '../../data/translations.js';
