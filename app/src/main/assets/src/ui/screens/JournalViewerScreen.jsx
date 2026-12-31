@@ -393,6 +393,7 @@ function useMediaUrl(mediaId) {
   // W17: bumped when the store revokes this id's URL under us (delete, Clear All,
   // an import), so the lookup below runs again for a fresh one.
   const [dropped, setDropped] = React.useState(0);
+  const failed = React.useRef(0);
   React.useEffect(function() {
     if (!mediaId || typeof JournalMediaStore === 'undefined' || !JournalMediaStore.subscribeUrls) return undefined;
     return JournalMediaStore.subscribeUrls(function(ids) {
@@ -400,7 +401,7 @@ function useMediaUrl(mediaId) {
     });
   }, [mediaId]);
   React.useEffect(function() {
-    var cancelled = false;
+    var cancelled = false, again = 0;
     if (!mediaId) { setState({ url: null, missing: true }); return undefined; }
     if (typeof JournalMediaStore === 'undefined') { setState({ url: null, missing: false }); return undefined; }
     setState({ url: null, missing: false });   // a new id is loading again, not missing
@@ -409,7 +410,7 @@ function useMediaUrl(mediaId) {
     var holds = !!(JournalMediaStore.acquireUrl && JournalMediaStore.releaseUrl);
     (holds ? JournalMediaStore.acquireUrl(mediaId) : JournalMediaStore.objectUrl(mediaId)).then(function(url) {
       if (cancelled) return undefined;
-      if (url) { setState({ url: url, missing: false }); return undefined; }
+      if (url) { failed.current = 0; setState({ url: url, missing: false }); return undefined; }
       return JournalMediaStore.get(mediaId).then(function(rec) {
         if (cancelled) return;
         var gone = !rec || !rec.blob;
@@ -418,10 +419,15 @@ function useMediaUrl(mediaId) {
       });
     }).catch(function(e) {
       // An IDB error tells us about the database, not about the recording.
-      if (!cancelled) { console.warn('journal media lookup failed', mediaId, e); setState({ url: null, missing: false }); }
+      if (cancelled) return;
+      console.warn('journal media lookup failed', mediaId, e);
+      setState({ url: null, missing: false });
+      // Slow, or refused for a moment: asked again after 2, 4, 8 and 16 seconds, or the frame stayed empty until the entry was opened anew.
+      if (failed.current < 4) again = setTimeout(function() { setDropped(function(n) { return n + 1; }); }, 2000 << failed.current++);
     });
     return function() {
       cancelled = true;
+      clearTimeout(again);
       if (holds) JournalMediaStore.releaseUrl(mediaId);
     };
   }, [mediaId, dropped]);

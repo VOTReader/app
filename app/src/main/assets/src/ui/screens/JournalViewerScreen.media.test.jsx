@@ -168,6 +168,26 @@ describe('JournalAudioBlock — null is not always missing', () => {
 });
 
 describe('JournalImageBlock — the bytes are gone', () => {
+  /* 12-31: the phone's storage did not answer in time, or Safari refused the first read after a start: the frame stayed empty until the
+     entry was opened again. */
+  it('a photo that could not be read is asked for again by itself, a few times', async () => {
+    vi.useFakeTimers(); vi.spyOn(console, 'warn').mockImplementation(() => {});
+    try {
+      setupGlobals('blob:photo');
+      window.JournalMediaStore.objectUrl.mockRejectedValueOnce(new Error('no answer'));
+      const { container, unmount } = await renderSettled(<JournalImageBlock mediaId="m_late" caption="" />);
+      expect(container.querySelector('img')).toBeNull();
+      await act(async () => { await vi.advanceTimersByTimeAsync(3000); });
+      expect(container.querySelector('img')?.getAttribute('src')).toBe('blob:photo');
+      unmount();
+      window.JournalMediaStore.objectUrl = vi.fn(() => Promise.reject(new Error('no answer')));
+      const never = await renderSettled(<JournalImageBlock mediaId="m_never" caption="" />);
+      for (let i = 0; i < 20; i++) await act(async () => { await vi.advanceTimersByTimeAsync(10000); });
+      expect(window.JournalMediaStore.objectUrl.mock.calls.length).toBe(5);
+      expect(never.container.textContent).not.toMatch(/missing/i);
+    } finally { vi.useRealTimers(); }
+  });
+
   it('R6b: says the image is missing rather than rendering an empty frame', async () => {
     setupGlobals(null);
     await renderSettled(<JournalImageBlock mediaId="i_gone" caption="The old gate" />);
