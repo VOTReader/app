@@ -384,7 +384,6 @@
         --gold-dim:    var(--ink-gold-dim);
         --gold-faint:  var(--ink-gold-faint);
         --gold-border: var(--ink-gold-border);
-        --gold-glow:   rgba(214,179,95,0.45);
         /* The QUIET hairline — the neutral sibling of --gold-border, for a
            card or pill that should have an edge without announcing it.
            C2-D [D8], 2026-08-10: thirteen rules across app.css, the Journal
@@ -407,7 +406,6 @@
         --cream-muted: var(--ink-cream-muted);
         --reading-wash: transparent;   /* read along: the words being read turn gold (::highlight(vot-reading)); in light a wash */
         --find-wash:    transparent;   /* a searched word on the page is gold and underlined; in light a wash */
-        --find-now:     #d6b35f;       /* the place being looked at: ::highlight(vot-find-current), black on gold */
         --radius:      6px;
         --transition:  0.2s ease;
 
@@ -458,15 +456,14 @@
         --fs-16:  1rem;        --fsc-16:  16px;   /* body / reading anchor */
         --fs-17:  1.0625rem;   --fsc-17:  17px;   /* a book's chapter titles (mock r-book, fixed px like the bar titles) */
         --fs-18:  1.125rem;    --fsc-18:  18px;
-        --fs-19:  1.1875rem;   --fsc-19:  19px;   /* a door's name (Home's cards; THE LOOK, 12-22) */
+        --fs-19:  1.1875rem;   /* a door's name (Home's cards; THE LOOK, 12-22) */
         --fs-20:  1.25rem;     --fsc-20:  20px;
         --fs-22:  1.375rem;    --fsc-22:  22px;   /* the top bar's title (the UI pass, 2026-11-11) */
         --fs-24:  1.5rem;      --fsc-24:  24px;
-        --fs-26:  1.625rem;    --fsc-26:  26px;   /* Home's title */
-        --fs-28:  1.75rem;     --fsc-28:  28px;   /* the lead card's name */
+        --fs-26:  1.625rem;   /* Home's title */
         --fs-30:  1.875rem;    --fsc-30:  30px;
-        --fs-36:  2.25rem;     --fsc-36:  36px;
-        --fs-48:  3rem;        --fsc-48:  48px;
+        --fs-36:  2.25rem;
+        --fs-48:  3rem;
 
         --verse-gut: min(1.8rem, 10vw);   /* a verse's number stands in it. Past 130 % on a small phone it took the words' room: "commandments" broke 156 times at 170 % */
 
@@ -478,7 +475,6 @@
         --tap-ref:        var(--gold);
         --tap-ref-sub:    var(--gold-dim);
         --tap-ref-active: var(--gold-bright);
-        --accent-pink: #f48fb1;
         /* ── Annotation palette (10 colors) ── Used by .hl-{color},
            .hl-note.is-active.hl-{color}, .hl-note-icon.hl-{color} svg,
            .ann-chip-color-btn[data-color], .sel-color-btn[data-color],
@@ -500,7 +496,6 @@
         --nb-teal: #5fb6c9; --nb-blue: #7d93e0; --nb-purple: #b487d6;
         /* ── Semantic accent tokens ── */
         --danger:           #ef9a9a;   /* destructive action text/icon color */
-        --ok:               #4caf50;   /* n181: confirm / success green (nav picker); light override below */
         --input-text:       var(--cream);  /* light mode override below */
       }
       /* ══ THE LOOK (12-22; D:/VOTReader-designs/2026-12-21-home/1b-lamplight-column, picked by Corbin) ══
@@ -722,20 +717,16 @@
         --gold-dim:    #7a5514;   /* 5.7 / 5.3 / 4.9 */
         --gold-faint:  rgba(128,87,15,0.09);
         --gold-border: rgba(134,96,31,0.34);
-        --gold-glow:   rgba(128,87,15,0.35);
         --border:      rgba(134,96,31,0.2);   /* the light twin — see :root */
         --cream:       #152325;
         --cream-dim:   #2a383a;
         --cream-muted: #525c56;
         --reading-wash: rgba(128,87,15,0.17);
         --find-wash:    rgba(128,87,15,0.19);
-        --find-now:     rgba(128,87,15,0.38);
         --tap-ref:        var(--gold-dim);
         --tap-ref-sub:    var(--gold-border);
         --tap-ref-active: var(--gold);
-        --ok:          #23682a;   /* n181: 4.9:1 on --bg3, the dark theme's #4caf50 read 2.5:1 */
         --danger:      #a02622;   /* a11y-ux-1: :root's #ef9a9a is the dark theme's; here 6.4 / 6.0 / 5.4 */
-        --accent-pink: #c2185b;
         --input-text:  #152325;
         /* a card is one step deeper than the page here, not lighter; a sheet is the page's own parchment over the scrim */
         --surface-1:   #f0e4cd;
@@ -928,7 +919,7 @@
          is the battle-tested idiom — display:none / visibility:hidden /
          0px sizing would all remove the node from the accessibility tree.
          Do NOT restyle per-use; compose additional classes alongside. */
-      .sr-only {
+      .sr-only, .sw-sr-only {
         position: absolute;
         width: 1px; height: 1px;
         padding: 0; margin: -1px;
@@ -1952,8 +1943,8 @@
       .songs-skeleton > span { height:88px; border-radius:var(--r-card); background:var(--gold-faint); }
       .songs-outline-action:focus-visible, .songs-row-main:focus-visible, .song-play:focus-visible { outline:2px solid var(--gold); outline-offset:2px; }
       @media (hover:hover) { .songs-outline-action:hover, .song-play:not(.is-playing):hover { background:var(--gold-faint); } .songs-row-main:hover .songs-row-copy strong { color:var(--gold-bright); } }
-      /* a letter's title in the bar over its songs: two lines (task-1720) */
-      .screen-layout:has(> .screen-scroll .songs-screen) > .top-nav > .bar-title { white-space:normal; overflow-wrap:break-word; text-wrap:balance; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; padding-block:2px; }
+      /* a letter's title in the bar over its songs, a collection's over its recordings: two lines (task-1720) */
+      .screen-layout:has(> .screen-scroll :is(.songs-screen, .listen-coll)) > .top-nav > .bar-title { white-space:normal; overflow-wrap:break-word; text-wrap:balance; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; padding-block:2px; }
       /* What is kept on the phone: how far a download has got, on one line. */
       .song-keep-svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
       .song-keep-note { margin: 0; color: var(--cream-dim); font-size: var(--fs-15); font-style: italic; line-height: 1.35; }
@@ -2325,7 +2316,7 @@
       .study-panels .scripture-ref + .scripture-ref { border-top: 1px solid var(--hairline); }
       .study-panels .scripture-ref:active { background: var(--pressed); }
       .study-panels .scripture-ref:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-      .scripture-ref-tag { flex: none; min-width: 3.4em; color: var(--accent); font-family: var(--font-ui); font-size: var(--ts-meta); font-variant-numeric: tabular-nums; }
+      .scripture-ref-tag, .inline-note-tag { flex: none; min-width: 3.4em; color: var(--accent); font-family: var(--font-ui); font-size: var(--ts-meta); font-variant-numeric: tabular-nums; }
       .scripture-ref-text { flex: 1; min-width: 0; color: var(--text-1); font-size: var(--fs-16); font-weight: 500; line-height: 1.35; overflow-wrap: break-word; }
       .study-panels .scripture-ref-note { align-items: baseline; cursor: default; }
       .study-panels .scripture-ref-note:active { background: none; }
@@ -2339,7 +2330,7 @@
       .vot-note-ref, .inline-vot-ref { color: var(--accent); }
       :is(.vot-note-ref, .inline-vot-ref):has(+ :is(.vot-note-vol, .inline-vot-vol))::after { content: '\00a0\00b7  '; }   /* (the first space ends the escape) one running line: the volume's name goes on where the verses end, and breaks between its words */
       .vot-note-chevron, .inline-vot-chevron { position: absolute; right: 0; top: 0; height: calc(var(--lh-meta) * 1em); color: var(--accent); }
-      .vot-note-letter { margin-top: 2px; color: var(--text-1); font-family: var(--font-serif); font-size: var(--ts-headline); font-weight: 500; line-height: 1.3; }
+      .vot-note-letter, .inline-vot-letter { margin-top: 2px; color: var(--text-1); font-family: var(--font-serif); font-size: var(--ts-headline); font-weight: 500; line-height: 1.3; }
       .vot-note-excerpt { white-space: pre-line; overflow-wrap: break-word; margin-top: var(--sp-1); color: var(--text-2); font-family: var(--font-serif); font-size: var(--ts-body); line-height: 1.5; }
       .footnote-list-item.is-letter { grid-template-columns: 0 minmax(0, 1fr) 24px; padding-inline: var(--card-pad); }
       .is-letter .footnote-list-name { grid-column: 1 / -1; }   /* the letter's name goes on under the arrow, as wide as its words: at large text the longest words need it */
@@ -2386,14 +2377,12 @@
       .inline-note-scripture { display: flex; align-items: center; gap: var(--sp-3); width: 100%; min-height: var(--tap); margin: 0; padding: 10px 12px 10px var(--card-pad); border: 0; border-radius: 0; background: none; color: var(--text-1); font-family: var(--font-ui); font-size: var(--ts-value); text-align: left; cursor: pointer; box-sizing: border-box; }
       .inline-note-scripture:active { background: var(--pressed); }
       .inline-note-scripture:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-      .inline-note-tag { flex: none; min-width: 3.4em; color: var(--accent); font-family: var(--font-ui); font-size: var(--ts-meta); font-variant-numeric: tabular-nums; }
       .inline-note-cite { flex: 1; min-width: 0; color: var(--text-1); font-size: var(--fs-16); font-weight: 500; line-height: 1.35; overflow-wrap: break-word; }
       .inline-note-plain { align-items: baseline; cursor: default; }
       .inline-note-plain:active { background: none; }
       .inline-note-plain .inline-note-cite { color: var(--text-2); font-family: var(--font-serif); font-style: italic; font-weight: 400; line-height: 1.5; }
       .inline-note-chevron { flex: none; color: var(--accent); }
       .inline-vot-note { display: block; width: 100%; margin: 0; padding: 14px var(--card-pad); border: 0; border-radius: 0; background: none; color: inherit; font: inherit; text-align: left; box-sizing: border-box; }
-      .inline-vot-letter { margin-top: 2px; color: var(--text-1); font-family: var(--font-serif); font-size: var(--ts-headline); font-weight: 500; line-height: 1.3; }
       .inline-vot-excerpt { white-space: pre-line; margin-top: var(--sp-1); color: var(--text-2); font-family: var(--font-serif); font-size: var(--ts-body); line-height: 1.55; }
       .inline-vot-note-tappable { cursor: pointer; }
       .inline-vot-note-tappable:active { background: var(--pressed); }
@@ -3006,7 +2995,7 @@
        inside a highlight pseudo, so var(--reading-wash) went invalid at computed
        time and the wash painted NOTHING (ed1, emulator WebView 113, 2026-10-05:
        the verse was lit in the API, blank on screen; the literal painted). Keep
-       them equal to --reading-wash / --find-wash / --find-now above.
+       them equal to --reading-wash / --find-wash above.
        ON THE ROOT, never on every element (2026-12-23): a highlight passes its colours down to the elements inside it
        since Chrome 134. Written "::highlight(x)", each rule gave every element of a page four or five more styles to
        work out, more than half the time it takes to style a page on a phone. An engine that does not pass them down
@@ -7014,8 +7003,7 @@
        14 px over its words and a link 6 px under its own, so the box adds only the rest (w4: the
        w3 box added the full 20 on top of both and read 35) */
     .sw-sec { margin-top: 14px; padding-top: 6px; border-top: 1px solid var(--sw-hairline); }
-    .sw-sec.sw-verses, .sw-links.sw-sec { border-top: 0; padding-top: 0; }
-    .sw-links.sw-sec { margin-top: 8px; }
+    .sw-sec.sw-verses { border-top: 0; padding-top: 0; }
     .sw-sec-head {
       display: flex; align-items: center; justify-content: space-between; gap: 12px;
       width: 100%; min-height: 44px; margin: 0; padding: 0;
@@ -7033,7 +7021,6 @@
     .sw-verse-text.is-pending { color: var(--sw-text-muted); font-style: italic; }
     /* a link is 32 px to see and 44 to hit (the ::after reaches the rest, as a row's buttons do);
        a second row of links keeps 12 px, so two targets never overlap */
-    .sw-links { display: flex; flex-wrap: wrap; gap: 12px 20px; margin-top: 0; }
     .sw-link {
       position: relative; display: inline-flex; align-items: center; gap: 4px; min-height: 32px; padding: 0;
       background: none; border: 0; font-family: var(--sw-font); font-size: calc(var(--fsc-16) * var(--sw-ts));
@@ -7216,7 +7203,7 @@
     .sw-root.sw-compact .sw-cite-source { font-size: calc(var(--fsc-13) * var(--sw-ts)); }
     .sw-root.sw-compact .sw-row-text { font-size: calc(var(--fsc-14) * var(--sw-ts)); }
     .sw-root.sw-compact .sw-sec { margin-top: 10px; padding-top: 2px; }
-    .sw-root.sw-compact :is(.sw-sec.sw-verses, .sw-links.sw-sec) { padding-top: 0; }
+    .sw-root.sw-compact .sw-sec.sw-verses { padding-top: 0; }
     .sw-root.sw-compact :is(.sw-row, .sw-row-main) { min-height: 60px; }
     .sw-root.sw-compact .sw-sheet-close { top: 4px; }
     .sw-root.sw-compact .sw-back-link { margin-top: -8px; }
@@ -7452,10 +7439,6 @@
     }
     @keyframes swTurnLine { 0% { opacity: 0; } 6% { opacity: 1; } 88% { opacity: 1; } 100% { opacity: 0; } }
     @media (prefers-reduced-motion: reduce) { .sw-turn-line { animation: none; } }
-    .sw-sr-only {
-      position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
-      overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
-    }
     /* ── WA4 web: the Scripture Web's chrome to the v2 pictures (mock web.html w-main, w-guide, w-menu, w-focus).
        The drawing is untouched; these are the bars around it. The title is the Scripture Web | My Web switch
        beside a round Back; the ⋯ holds the rare things; the bottom bar holds Go to, Filters, List, the key, and
@@ -8699,7 +8682,6 @@ body.light .install-ask-go { color: #fff; }
     }
     /* An engine without flex-basis: min-content keeps the rows as they were. */
     .vot-large-text .listen-coll-actions > .ui-btn { flex-basis: 100%; min-width: 0; height: auto; padding-block: 6px; white-space: normal; text-align: center; }
-    .screen-layout:has(> .screen-scroll .listen-coll) > .top-nav > .bar-title { white-space: normal; overflow-wrap: break-word; text-wrap: balance; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; padding-block: 2px; }
     .listen-rec .ui-row-meta .coverage-badge { margin-left: var(--sp-2); }
     .ui-row-star { flex: none; display: flex; align-items: center; justify-content: center; width: var(--tap); height: var(--tap); margin: -6px -4px; padding: 0; border: 0; border-radius: var(--r-pill); background: none; color: var(--text-3); cursor: pointer; }
     .ui-row-star.is-on { color: var(--accent); }
