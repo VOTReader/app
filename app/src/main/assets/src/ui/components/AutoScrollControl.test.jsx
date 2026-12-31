@@ -157,6 +157,15 @@ describe('measured reading rate', () => {
     expect(measureWordsPerLine(el)).toBe(13 / 4);
   });
 
+  it('counts a study\'s headings: they are read too, and have no key', () => {
+    const el = document.createElement('div');
+    paintSpans(el, [['one two three four', 2], ['Crucified and placed in the tomb', 1], ['five six', 1]]);
+    const head = /** @type {any} */ (el.children[1]);
+    head.className = 'study-heading';
+    head.removeAttribute('data-hl-key');
+    expect(measureWordsPerLine(el)).toBe(12 / 4);
+  });
+
   it('ignores the note icon and anything the page has not laid out', () => {
     const el = document.createElement('div');
     paintSpans(el, [
