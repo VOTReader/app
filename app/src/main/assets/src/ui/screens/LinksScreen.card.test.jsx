@@ -62,4 +62,13 @@ describe('LinkRowActionSheet', () => {
     expect(icons[0]).toBeTruthy();
     expect(icons[0]).toBe(icons[1]);
   });
+
+  it('two places in one page are told apart by their words, not by its one name twice', () => {
+    const end = (text) => ({ type: 'letter', key: 'letter:the-wide-path:1', label: 'The Wide Path', text });
+    const { rerender } = render(<LinkRowActionSheet lnk={{ ...LNK, source: end('why do you corrupt'), target: end('Repent, and kiss The Son, that you may live and not die') }} onClose={vi.fn()} />);
+    const rows = () => [...document.querySelectorAll('button')].map((b) => b.textContent).filter((t) => t.startsWith('Open '));
+    expect(rows()).toEqual(['Open \u201cwhy do you corrupt\u201d', 'Open \u201cRepent, and kiss The Son, that you may\u2026\u201d']);
+    rerender(<LinkRowActionSheet lnk={{ ...LNK, source: { type: 'letter', key: 'letter:the-wide-path', label: 'The Wide Path' }, target: end('kiss The Son') }} onClose={vi.fn()} />);
+    expect(rows()).toEqual(['Open The Wide Path', 'Open \u201ckiss The Son\u201d']);
+  });
 });
