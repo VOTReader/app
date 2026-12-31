@@ -48,12 +48,12 @@
  * responses, which no URL scheme can detect.
  */
 
-const CACHE_VERSION = 'v1.0.2-2ad1da3f94';
+const CACHE_VERSION = 'v1.0.2-c0e9755b66';
 const CORPUS_VERSION = 'c98'; // c97->c98 (2026-12-31): feat(bible): the Hebrew Names and the Literal Standard are their publishers' present texts [skip ci]; fix(bible): the King James has its hyphens: "Beth-el", "Beer-sheba" [skip ci]; fix(tools): regen-rvr.js reads bible.com's pages as they are built now [skip ci]; fix(studies): "Audio recording" under Purity opens the album with its six parts. Every bump's full note: HISTORY.md, "CORPUS_VERSION changelog".
 // lw-engine-22b: a hash of this whole file with this line blanked (tools/sync-sw-version.js writes it). CACHE_VERSION
 // hashes only the core assets, so a publish that changes only this worker's code, the corpus or a generated map keeps
 // it; a refused build is remembered by BUILD_KEY so any such publish is tried at once.
-const WORKER_FINGERPRINT = '27b3a98add21';
+const WORKER_FINGERPRINT = 'ce35cfe4d5d1';
 const BUILD_KEY = CACHE_VERSION + '/' + CORPUS_VERSION + '/' + WORKER_FINGERPRINT;
 
 const CORE_CACHE = `vot-core-${CACHE_VERSION}`;
@@ -374,11 +374,11 @@ const LETTERS = './dist/bundle-a-vot.js';
 // ── BEGIN GENERATED: ASSET_INTEGRITY (tools/sync-sw-version.js) ──
 const ASSET_INTEGRITY = {
   './': '58c2726e79fe76da99329608042ef058f72947325d2fe08165e57679b5fcd5f3',
-  './dist/app.min.css': '10e4c7eb33bf8c2f919cf54fcb840636617b920d5091b806548d7f46c2ca69e2',
+  './dist/app.min.css': '164cda78764e48ce1c0728216d4100dac8dd0cddcc7b91253c4a88a6455cbe44',
   './dist/bundle-a.js': '08f2491b82005339ac23e82132d9b7d5fcf59d41df3ae0f8972c613ba750aeca',
-  './dist/bundle-b.js': 'a6168dcf9e271e85a5a486f8f82a7a5a8d66ffc691220b2acc562e8a538f8b45',
+  './dist/bundle-b.js': '77b9c4d23a699e0bc7079f8e98aa03cd42692d63ea4082b08b86b255f3059cbb',
   './dist/bundle-c.js': 'db80972daba248920cfe1c4eae4500bcb91c39b118c8b9f529d34f89f065415c',
-  './dist/bundle-d.js': '0919478690af70c8d21f241d75bdd35404124e77cc49d26abe15585ab66c2509',
+  './dist/bundle-d.js': '6aa089cac89a3d79fccc0136816a5801393ce2fe1e06100d08445e470ab966a3',
   './dist/bundle-w.js': '4d4b6740159aa63c767c9c247ca19af748ef19a3c8ac7ebaf08099e66978be1a',
   './fonts/reading/source-serif-4-latin-wght-italic.woff2': '68e834b9c19811c711a145be68f690a4441dc603811dcc38be284c72ef6080c5',
   './fonts/reading/source-serif-4-latin-wght-normal.woff2': 'a4788060054b8098f2e9ed76c38d8ae19ccbd19c7687c2f5ee3fbeecf4d8777b',
