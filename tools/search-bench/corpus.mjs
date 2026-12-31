@@ -13,6 +13,7 @@
 import vm from 'node:vm';
 import fs from 'node:fs';
 import path from 'node:path';
+import zlib from 'node:zlib';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -118,6 +119,8 @@ export async function engine() {
   // every verse's KJV wording read beside the NKJV (kjv-twin.js), the file the app ships, as the app runs;
   // SEARCH_KJV=off none
   if (E.setKjvTwin) E.setKjvTwin(await kjvTwin(process.env.SEARCH_KJV ?? 'shipped'));
+  // every translation's words, for a line typed in another Bible's (wordings.js), the file the app ships; SEARCH_WORDINGS=off none
+  if (E.setWordings) E.setWordings(await wordings(process.env.SEARCH_WORDINGS ?? 'shipped'));
   await readerWords();
   // which verses matter most (worth.js), the table the app ships; SEARCH_WORTH=off none
   if (E.setWorth && process.env.SEARCH_WORTH !== 'off') E.setWorth(JSON.parse(fs.readFileSync(path.join(ASSETS, 'search-worth.json'), 'utf8')));
@@ -137,6 +140,16 @@ export async function kjvTwin(/** @type {string} */ spec) {
   if (spec === 'off') return null;
   const { parseKjvTwin } = await import(pathToFileURL(path.join(ASSETS, 'src/search/kjv-twin.js')).href);
   return parseKjvTwin(JSON.parse(fs.readFileSync(path.join(ASSETS, 'search-kjv-twin.json'), 'utf8')));
+}
+
+/** Every translation's words (semantic/wordings-<sha8>.bin), read here as the search worker reads them; null for 'off'. */
+export async function wordings(/** @type {string} */ spec) {
+  if (spec === 'off') return null;
+  const at = (/** @type {string} */ f) => import(pathToFileURL(path.join(ASSETS, 'src/search', f)).href);
+  const { openWordings, findWordings } = await at('wordings.js'), { atOnce } = await at('shares.js');
+  const dir = path.join(ASSETS, 'semantic'), b = zlib.gunzipSync(fs.readFileSync(path.join(dir, /** @type {string} */ (fs.readdirSync(dir).find((f) => f.startsWith('wordings-'))))));
+  const W = atOnce(openWordings(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength)));
+  return { find: (/** @type {any} */ ask) => findWordings(W, ask) };
 }
 
 /** B7's substitution lexicons, parsed: 'shipped' (the app's, search-lexicon.json), 'off' or '' none, else a comma

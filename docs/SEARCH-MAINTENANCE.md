@@ -58,6 +58,7 @@ writes a new floor. Record only on main's engine, right after a landing.
 | `npm run bench:hunt` | the fault hunt's queries in 11 families, judged by two judges | `tools/search-bench/hunt/baseline.json` | no |
 | `npm run bench:ladder` | 1,000 searches at ten measured levels: train 480, dev 192, sealed 328 | `tools/search-bench/ladder/baseline.json` | no |
 | `npm run bench:answers` | the Answers screen's search on the Answers question set | `tools/answers-questions/` | no |
+| `npm run bench:wordings` | 400 lines as twenty Bibles have them or people remember them (200 held), asked by a reader of the NKJV and by one of the BSB | `tools/search-bench/wordings-floor.json` | no |
 | `node tools/search-bench/real.mjs` | 657 short searches for a known text (243 held), and 800 topics, stories, slips, questions and everyday words | `tools/search-bench/real/baseline.json` | no |
 
 Three more print numbers and hold no floor: `node tools/search-bench/real.mjs --seen` (what a reader's own history does

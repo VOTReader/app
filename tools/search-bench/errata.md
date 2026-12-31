@@ -175,3 +175,8 @@ are the engine's misses to fix with general rules.
   what they made...": the Answers topic, a reprint, leads its original) and t497 ("woe to those who lead the little ones astray and harm
   children": Volume Three, Letter 5 leads). The model gains more than it gives: 589 of the whole set (584), and of 1,436 searches in
   people's own words 1,002 first (956), 107 outside the first ten (182).
+
+## 2026-12-31: every translation's words
+
+- **t458** (the study "Grace AND The Law", "for i delight in the law of god in my inner being"), near: Romans 7:22. The sentence is
+  that verse as the NET has it, and names it; Search reads the NET now, and the verse stands before the study that quotes it.

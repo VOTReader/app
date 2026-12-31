@@ -50,6 +50,7 @@
     "bench:hunt": "node tools/search-bench.mjs --set hunt",
     "bench:ladder": "node tools/search-bench.mjs --set ladder",
     "bench:answers": "node tools/answers-questions/score.mjs --floor",
+    "bench:wordings": "node tools/search-bench/wordings.mjs",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",

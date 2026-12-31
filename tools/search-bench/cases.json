@@ -6682,7 +6682,8 @@
    "title": "Grace AND The Law (Bible/Letter Study) — Do We Then Nullify The Law Through Faith?:",
    "blockIdx": 8,
    "sentence": "“For I delight in the Law of God, in my inner being,” –Romans 7:22",
-   "q": "for i delight in the law of god in my inner being"
+   "q": "for i delight in the law of god in my inner being",
+      "errata": { "date": "2026-12-31", "near": ["bible/romans:7:22"], "log": "the sentence is Romans 7:22 as the NET has it, and names it" }
   },
   {
    "id": "t459",
