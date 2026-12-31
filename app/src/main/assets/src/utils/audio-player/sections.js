@@ -125,8 +125,16 @@ export function _setSecLastT(v) { _secLastT = v; }
 /** "volKey:id" → title. Titles are immutable once the lazy registry has landed. */
 const _letterTitles = new Map();
 
+/** The letter the recording was left in and the seconds heard of it, in an earlier sitting too (persist.js keeps it with
+ *  the place): gone back to, the count goes on. @type {[string, number] | null} */
+let _before = null;
+export const _sectionHeard = () => (_secKey ? /** @type {[string, number]} */ ([_secKey, Math.round(_secHeard)]) : _before);
+/** @param {any} v @returns {void} */
+export function _setSectionHeard(v) { _before = Array.isArray(v) && typeof v[0] === 'string' && v[1] > 0 ? [v[0], Number(v[1])] : null; }
+
 /** @returns {void} */
 export function _resetSectionFollow() {
+  _before = _sectionHeard();
   _secKey = null;
   _secHeard = 0;
   _secLastT = -1;
@@ -212,6 +220,7 @@ export function _creditSectionLetter(track, key, heard) {
     if (!(span > 0) || heard < span * SECTION_HEARD_FRACTION) return;
     const divider = key.indexOf(':');
     if (divider <= 0) return;
+    if (key === _secKey) _secHeard = 0;   // the last one, at the file's end: heard again, it is counted anew
     const g = _g();
     if (typeof g.__votAudioListened === 'function') g.__votAudioListened(key.slice(0, divider), key.slice(divider + 1), 0);
   } catch (_e) { /* listen counting must never interfere with playback */ }
@@ -236,7 +245,8 @@ export function _followSectionLetter() {
   const left = _secKey;
   const heard = _secHeard;
   _secKey = key;
-  _secHeard = 0;
+  _secHeard = !left && _before && _before[0] === key ? _before[1] : 0;
+  if (key) _before = null;
   if (left && key) {
     const table = _sectionTableFor(track);
     const keys = table ? Object.keys(table) : [];
