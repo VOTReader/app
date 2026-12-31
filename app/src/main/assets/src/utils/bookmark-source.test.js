@@ -268,7 +268,7 @@ describe('_bookmarkSourcePlace', () => {
   });
 
   it('study and journal keys name their shelf; an unknown kind has no place', () => {
-    expect(_bookmarkSourcePlace('study:matthew-5:12')).toBe('Studies');
+    expect(_bookmarkSourcePlace('study:matthew-5:12')).toBe('Study Bible');
     expect(_bookmarkSourcePlace('journal:e1')).toBe('Journal');
     expect(_bookmarkSourcePlace('mystery:x')).toBe('');
   });
