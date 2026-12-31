@@ -10,7 +10,7 @@
    conditionalVacuum, performVacuuming, vacuumConditionsMet, isVacuuming, dirtCount, dirtFactor), termCount, getDefault,
    autoSuggest, loadJSON(Async), loadJS(Async), toJSON (index-transfer.js puts a kept index together), removeTerm,
    warnDocumentChanged, executeWildcardQuery, addAllAsync, SearchableMap.fromObject and .delete (with remove, cleanup,
-   merge; objectToNumericMapAsync, wait); and with them what names them: the branch of
+   merge; objectToNumericMapAsync, wait), its .from, .size (with _size), .update, .clear, .forEach and .values (with VALUES); and with them what names them: the branch of
    termResults for a document removed, the wildcard's of executeQuery and search, AND_NOT, the vacuum's, the
    suggestions' and the logger's options.
    ...then PUT THE BANNER BACK, and keep its `/*!`. esbuild's default
@@ -29,7 +29,6 @@
 // node_modules/minisearch/dist/es/index.js
 var ENTRIES = "ENTRIES";
 var KEYS = "KEYS";
-var VALUES = "VALUES";
 var LEAF = "";
 var TreeIterator = class {
   constructor(set, type) {
@@ -76,8 +75,6 @@ var TreeIterator = class {
   }
   result() {
     switch (this._type) {
-      case VALUES:
-        return this.value();
       case KEYS:
         return this.key();
       default:
@@ -150,7 +147,6 @@ var SearchableMap = class _SearchableMap {
    * mutable views of a map at a prefix.
    */
   constructor(tree = /* @__PURE__ */ new Map(), prefix = "") {
-    this._size = void 0;
     this._tree = tree;
     this._prefix = prefix;
   }
@@ -201,27 +197,11 @@ var SearchableMap = class _SearchableMap {
     return new _SearchableMap(node, prefix);
   }
   /**
-   * @see https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Map/clear
-   */
-  clear() {
-    this._size = void 0;
-    this._tree.clear();
-  }
-  /**
    * @see https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Map/entries
    * @return An iterator iterating through `[key, value]` entries.
    */
   entries() {
     return new TreeIterator(this, ENTRIES);
-  }
-  /**
-   * @see https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Map/forEach
-   * @param fn  Iteration function
-   */
-  forEach(fn) {
-    for (const [key, value] of this) {
-      fn(key, value, this);
-    }
   }
   /**
    * Returns a Map of all the entries that have a key within the given edit
@@ -290,51 +270,8 @@ var SearchableMap = class _SearchableMap {
     if (typeof key !== "string") {
       throw new Error("key must be a string");
     }
-    this._size = void 0;
     const node = createPath(this._tree, key);
     node.set(LEAF, value);
-    return this;
-  }
-  /**
-   * @see https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Map/size
-   */
-  get size() {
-    if (this._size) {
-      return this._size;
-    }
-    this._size = 0;
-    const iter = this.entries();
-    while (!iter.next().done)
-      this._size += 1;
-    return this._size;
-  }
-  /**
-   * Updates the value at the given key using the provided function. The function
-   * is called with the current value at the key, and its return value is used as
-   * the new value to be set.
-   *
-   * ### Example:
-   *
-   * ```javascript
-   * // Increment the current value by one
-   * searchableMap.update('somekey', (currentValue) => currentValue == null ? 0 : currentValue + 1)
-   * ```
-   *
-   * If the value at the given key is or will be an object, it might not require
-   * re-assignment. In that case it is better to use `fetch()`, because it is
-   * faster.
-   *
-   * @param key  The key to update
-   * @param fn  The function used to compute the new value from the current one
-   * @return The {@link SearchableMap} itself, to allow chaining
-   */
-  update(key, fn) {
-    if (typeof key !== "string") {
-      throw new Error("key must be a string");
-    }
-    this._size = void 0;
-    const node = createPath(this._tree, key);
-    node.set(LEAF, fn(node.get(LEAF)));
     return this;
   }
   /**
@@ -357,7 +294,6 @@ var SearchableMap = class _SearchableMap {
     if (typeof key !== "string") {
       throw new Error("key must be a string");
     }
-    this._size = void 0;
     const node = createPath(this._tree, key);
     let value = node.get(LEAF);
     if (value === void 0) {
@@ -366,30 +302,10 @@ var SearchableMap = class _SearchableMap {
     return value;
   }
   /**
-   * @see https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Map/values
-   * @return An `Iterable` iterating through values.
-   */
-  values() {
-    return new TreeIterator(this, VALUES);
-  }
-  /**
    * @see https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Map/@@iterator
    */
   [Symbol.iterator]() {
     return this.entries();
-  }
-  /**
-   * Creates a {@link SearchableMap} from an `Iterable` of entries
-   *
-   * @param entries  Entries to be inserted in the {@link SearchableMap}
-   * @return A new {@link SearchableMap} with the given entries
-   */
-  static from(entries) {
-    const tree = new _SearchableMap();
-    for (const [key, value] of entries) {
-      tree.set(key, value);
-    }
-    return tree;
   }
 };
 var trackDown = (tree, key, path = []) => {

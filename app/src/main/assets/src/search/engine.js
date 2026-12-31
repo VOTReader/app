@@ -537,11 +537,9 @@ function modernForm(/** @type {string} */ t) {
   return null;
 }
 
-/** Is `term` a word of the index? (The index's own term map; a search where it lacks one.) */
+/** Is `term` a word of the index? (Its own map of them.) */
 function termExists(term) {
-  const idx = msIndex && msIndex._index;
-  if (idx && typeof idx.has === 'function') return idx.has(term);
-  return !!(msIndex && msIndex.search(term, { prefix: false, fuzzy: false }).length);
+  return !!msIndex && msIndex._index.has(term);
 }
 
 /**
