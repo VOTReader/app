@@ -95,7 +95,8 @@
      - a page begun at its top is not over before the words on its first
        screen can have been read (firstScreen; 4 s at the least): a short
        poem has nowhere to scroll, and is read all the same.
-     - after half an hour without a touch it turns no more pages (ASLEEP_MS).
+     - after twenty pages in a row and half an hour without a touch it turns
+       no more pages (ASLEEP_PAGES, ASLEEP_MS).
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { AudioPlayer } from '../utils/audio-player.js';
@@ -132,8 +133,9 @@ const RESUME_IDLE_MS = 1200;
 const MIN_PAGE_S = 4;
 // The words of a full line, for what no line of the page measures: its first screen, its title.
 const WORDS_A_LINE = 14;
-// Whoever has touched nothing for this long has fallen asleep: the page being read is the last.
-const ASLEEP_MS = 30 * 60000;
+// Whoever has touched nothing for this many pages and this long has fallen asleep: the page being read is the last. Both: twenty
+// entries are over in ten minutes, and one letter may take half an hour.
+const ASLEEP_PAGES = 20, ASLEEP_MS = 30 * 60000;
 // Metrics (line height + end target) are re-measured on this cadence rather
 // than every frame — a 250 ms-stale line height is invisible, and it keeps
 // the per-frame cost to one scrollTop read and one scrollTop write.
@@ -353,7 +355,7 @@ export function createAutoScroll(io) {
   // Advance bookkeeping
   // Of what stood on the screen as this page began, the lines he cannot have read yet (firstScreen); null before that.
   let unread = null;
-  let touchedAt = 0;      // when he last gave a sign of life
+  let touchedAt = 0, turned = 0;   // when he last gave a sign of life, and the pages turned since
   let advanceAt = 0;
   // When the current end-dwell began. The anchor a re-arm measures from, so
   // raising the dwell mid-countdown never double-counts the time already sat.
@@ -567,7 +569,7 @@ export function createAutoScroll(io) {
     stopFrames();
     if (!io.autoNext()) { setState('ended', 'end-of-page'); return; }
     if (!io.canAdvance()) { setState('ended', 'boundary'); return; }
-    if (io.now() - touchedAt >= ASLEEP_MS) { setState('paused', 'asleep'); return; }
+    if (turned >= ASLEEP_PAGES && io.now() - touchedAt >= ASLEEP_MS) { setState('paused', 'asleep'); return; }
     dwellStartedAt = io.now();
     armDwell();
     setState('enddwell', 'end-of-page');
@@ -587,6 +589,7 @@ export function createAutoScroll(io) {
       setState('ended', 'advance-failed');
       return;
     }
+    turned += 1;
     waitForSettle();
   }
 
@@ -725,7 +728,7 @@ export function createAutoScroll(io) {
       if (state === 'running' || state === 'enddwell' || state === 'advancing') owe();
     },
     /** A touch anywhere, on the page or on the pill. */
-    awake() { touchedAt = io.now(); },
+    awake() { touchedAt = io.now(); turned = 0; },
     /** Finger lifted — resume after stillness. */
     pointerUp(what = down) {
       if (what === down) down = '';

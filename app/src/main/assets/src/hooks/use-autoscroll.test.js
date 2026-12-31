@@ -855,6 +855,25 @@ describe('runaway guard', () => {
     ctrl.destroy();
   });
 
+  it('a long letter read past the half hour is followed by the next: twenty pages have to have passed as well', () => {
+    const { state, ctrl } = begun();
+    /** `n` letters of a quarter of an hour, each read from its top. */
+    const letters = (n) => {
+      for (let i = state.advanced + n; state.advanced < i && ctrl.getState().state !== 'paused';) {
+        if (state.el.read !== state.advanced) state.el = Object.assign(makeEl({ scrollHeight: 15200, clientHeight: 800 }), { read: state.advanced });
+        runFrames(state, 90, 50);
+        runTimers(state, 5000);
+      }
+    };
+    letters(12);
+    expect(state.t).toBeGreaterThan(2.5 * 3600000);
+    expect(state.advanced).toBe(12);
+    letters(12);
+    expect(ctrl.getState().state).toBe('paused');
+    expect(state.advanced).toBe(20);
+    ctrl.destroy();
+  });
+
   it('reads the page he is on to its end first', () => {
     const { state, ctrl } = begun();
     state.el = makeEl({ scrollHeight: 60000, clientHeight: 800 });
