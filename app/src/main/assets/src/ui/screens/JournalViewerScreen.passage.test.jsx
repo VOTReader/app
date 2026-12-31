@@ -113,6 +113,18 @@ describe('a part of a letter or of another entry', () => {
     fireEvent.click(c.querySelector('button.jrn-source'));
     expect(onLetterCard).toHaveBeenCalledWith('one', 'chosen', block);
   });
+  it('before the letter\u2019s file is here (a start on a slow line): its name and the chosen words all the same', () => {
+    g.JournalHelpers.resolveLetterCard = () => null;
+    const c = show({ type: 'letter-card', volKey: 'two', letterId: 'the-wide-path', excerpt: 'Woe to you' }, { onLetterCard() {} });
+    expect(c.querySelector('.jrn-passage-text').textContent).toBe('Woe to you');
+    expect(c.querySelector('button.jrn-source').textContent).toBe('The Wide Path \xB7 Volume Two');
+    cleanup();
+    expect(show({ type: 'letter-card', volKey: 'two', letterId: 'the-wide-path' }).textContent).toBe('The Wide PathVolume Two');
+    cleanup();
+    expect(show({ type: 'letter-card', volKey: 'study', letterId: 'purity-ch1' }).textContent).toContain('Purity');
+    cleanup();
+    expect(show({ type: 'letter-card', volKey: 'two', letterId: 'gone' }).textContent).toBe('goneVolume Two');
+  });
   it('an entry: its marks are drawn, not printed; its name is the one it has now', () => {
     const c = show({ type: 'journal-excerpt', originType: 'p', text: 'The lake was **still**.', sourceJournalId: 'e2', sourceJournalTitle: 'Lake' }, { onJournalCard: () => {} });
     expect(c.querySelector('strong').textContent).toBe('still');

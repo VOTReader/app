@@ -19,6 +19,8 @@ import { clearJournalDraft } from '../../utils/journal-drafts.js';
 import { focusHeading, pageHeading } from '../../utils/focus-return.js';
 import { JournalCardMenu } from './JournalHubScreen.jsx';
 import { JRN_MARKS, blockPlainText } from '../../stores/journal-mark-rekey.js';
+import { placeName, readingOrder } from '../../utils/reading-order.js';
+import { normalizeExcerptDisplay } from '../../utils/excerpt-display.js';
 
 /* Shared utility for rendering inline markup in p/h2/quote text. */
 function jrnInteractiveProps(activate, role) {
@@ -240,6 +242,14 @@ function LinkCard({ title, meta, onOpen, gone = false, children }) {
   );
 }
 
+/** A letter's card while its file is still on the way (the first seconds after a start): its name out of the list of pages,
+    the chosen words out of the entry. @param {any} b */
+function cardWithoutItsFile(b) {
+  var place = b.volKey === 'study' ? readingOrder().find(function(p) { return p.kind === 'study' && p.chapterId === b.letterId; }) : { kind: /** @type {const} */ ('letter'), col: b.volKey, id: b.letterId };
+  var name = placeName(place || null), words = normalizeExcerptDisplay(b.excerpt || '');
+  return { title: name.title || b.letterId, eyebrow: name.collection || 'Letter', body: words, date: '', isExcerpt: !!words.trim() };
+}
+
 /** The entry a part was taken from: its name as it stands now, or as it was if that entry is gone. @param {any} b @param {any} callbacks */
 function entrySource(b, callbacks) {
   var from = b.sourceJournalId ? JournalStore.get(b.sourceJournalId) : null;
@@ -278,9 +288,8 @@ export function JournalBlockView({ block, callbacks, entryId, blockIndex }) {
     return <div className="jrn-divider" role="separator">❖  ❖  ❖</div>;
   }
   if (b.type === 'letter-card') {
-    var lc = JournalHelpers.resolveLetterCard(b.volKey, b.letterId, b.excerpt);
+    var lc = JournalHelpers.resolveLetterCard(b.volKey, b.letterId, b.excerpt) || cardWithoutItsFile(b);
     var openLetter = callbacks.onLetterCard && function() { callbacks.onLetterCard(b.volKey, b.letterId, b); };
-    if (!lc) return <LinkCard title={b.letterId} meta="Letter" onOpen={openLetter} />;
     if (lc.isExcerpt) return <Passage text={lc.body} name={lc.title + ' \xB7 ' + lc.eyebrow} onOpen={openLetter} />;
     return <LinkCard title={lc.title} meta={[lc.eyebrow, lc.date].filter(Boolean).join(' \xB7 ')} onOpen={openLetter} />;
   }
