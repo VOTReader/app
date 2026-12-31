@@ -26,7 +26,7 @@ vi.mock('../stores/journal-media-store.js', async (importOriginal) => { const re
 vi.mock('../stores/journal-store.js', async (importOriginal) => { const real = /** @type {any} */ (await importOriginal()); return { ...real, get JournalStore() { return /** @type {any} */ (globalThis).JournalStore; } }; });
 // data-1: the prune waits for this boot's health verdict; healthy unless a case says otherwise.
 // MED 4: the native memo recovery rides this timer; spied here, tested in utils/native-memo-recovery.test.js.
-vi.mock('../utils/native-memo-recovery.js', () => ({ recoverNativeMemos: vi.fn(() => Promise.resolve(0)) }));
+vi.mock('../utils/native-memo-recovery.js', () => ({ recoverNativeMemos: vi.fn(() => Promise.resolve(0)), MEMOS_RECOVERED_EVENT: 'vot-native-memos-recovered' }));
 import { recoverNativeMemos } from '../utils/native-memo-recovery.js';
 vi.mock('../utils/data-safety.js', () => ({
   whenJudged: () => /** @type {any} */ (globalThis).__verdict || Promise.resolve('snapshotted'),
@@ -122,6 +122,28 @@ describe('useJournalMediaSweep — pre-existing orphan sweep (regression guard)'
     await vi.advanceTimersByTimeAsync(4000);
 
     expect(pruneOrphans).toHaveBeenCalledWith(['a', 'b'], expect.any(Number), undefined, expect.any(Function));
+  });
+
+  it('the journal came back short: what lost its entry is offered in the Journal again, once; an ordinary orphan is not', async () => {
+    const order = [], heard = () => { order.push('told'); };
+    window.addEventListener('vot-native-memos-recovered', heard);
+    const start = async (/** @type {string[]} */ ids) => {
+      /** @type {any} */ (globalThis).JournalMediaStore = fakeMediaStore({
+        pruneOrphans: async (/** @type {any} */ _r, /** @type {any} */ _at, /** @type {any} */ _more, /** @type {any} */ mayDelete) => { mayDelete(ids, null); return 0; },
+        markLost: async (/** @type {string[]} */ lost) => { await Promise.resolve(); order.push(lost.join()); },
+      });
+      /** @type {any} */ (globalThis).JournalStore = { isReady: () => true, getState: () => 'loaded', collectAllMediaIds: () => [] };
+      const { unmount } = renderHook(() => useJournalMediaSweep());
+      await vi.advanceTimersByTimeAsync(4100);
+      unmount();
+    };
+    await start(['deleted']);
+    expect(order).toEqual([]);
+    localStorage.setItem(ORPHANS_SEEN_KEY, JSON.stringify({ ...JSON.parse(localStorage.getItem(ORPHANS_SEEN_KEY)), '*': 1 }));
+    await start(['deleted', 'lost', 'lost too']);
+    await start(['deleted', 'lost', 'lost too', 'later']);
+    expect(order).toEqual(['lost,lost too', 'told']);
+    window.removeEventListener('vot-native-memos-recovered', heard);
   });
 
   it('a part deleted before the app was killed in the background takes its marks at the next start, once', async () => {

@@ -155,6 +155,20 @@ describe('the kept place', () => {
     expect((await b.kept.databases())).toEqual([]);
   });
 
+  /* 12-27 (A16): an entry newer than the newest copy went with Chrome's clearing; its voice note stood there for good and was offered nowhere. */
+  it('a recording whose entry was lost is offered again, wherever it stands; a photo, or one deleted meanwhile, is not', async () => {
+    const note = (id, more) => rec(id, 9, { type: 'audio', ...more });
+    await before(b, note('old'), rec('photo', 5));
+    const { store } = await b.page();
+    await store.put(note('kept'));
+    await store.markLost(['old', 'kept', 'photo', 'gone']);
+    expect((await store.unclaimed([])).map((r) => r.id).sort()).toEqual(['kept', 'old']);
+    expect(await bytesOf(await store.get('old'))).toEqual(await bytesOf(note('old')));
+    expect((await store.allIds()).sort()).toEqual(['kept', 'old', 'photo']);
+    await store.markLinked('old');
+    expect((await store.unclaimed([])).map((r) => r.id)).toEqual(['kept']);
+  });
+
   it('a delete that comes while the marker is being dropped stays a delete', async () => {
     await before(b, rec('a', 9, { unlinked: true }));
     const { store } = await b.page();
