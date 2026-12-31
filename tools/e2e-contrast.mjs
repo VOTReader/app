@@ -34,7 +34,7 @@ import { resolve } from 'node:path';
 import { writeFileSync, mkdirSync } from 'node:fs';
 import puppeteer from 'puppeteer';
 import { serveOwnTree } from './e2e-read-serve.mjs';
-import { throughFirstRun, declineTourOffer } from './first-run.mjs';
+import { throughFirstRun } from './first-run.mjs';
 import { waitForFades, stopUnreached, fixLine, walkSite, installFailureReport, ROW_MENU } from './e2e-walk-lib.mjs';
 import { contrastFixes } from './e2e-contrast-lib.mjs';
 
@@ -356,7 +356,6 @@ async function runTheme(theme) {
     }
     await esc(2); await ev(() => { const b = [...document.querySelectorAll('button')].find((x) => /^(end|stop|close|skip|done)/i.test((x.getAttribute('aria-label') || x.textContent).trim())); if (b) b.click(); });
   });
-  await declineTourOffer(page); await sleep(300);
 
   // the three roots
   await step('roots', async () => { await tab('Read'); await stop('read-root'); await tab('Listen'); await stop('listen-root'); await tab('Yours'); await stop('library-root'); });

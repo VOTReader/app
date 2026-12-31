@@ -2050,7 +2050,7 @@ describe('dockTop: the toolbar measures its room below the selection against the
     expect(dockTop(document, 915)).toBe(915);
   });
   it('is the highest visible control: the pill over the player', () => {
-    box('audio-bar', 845, 70); box('audio-bar-pull', 822, 26); box('ascroll-pill', 745, 52);
+    box('audio-bar', 845, 70); box('ascroll-pill', 745, 52);
     expect(dockTop(document, 915)).toBe(745);
   });
   it('skips a hidden control (a stopped auto-scroll pill while find is open)', () => {

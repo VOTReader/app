@@ -132,7 +132,7 @@ try {
           }
           const sys = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--inset-bottom')) || 0;
           const navBottom = (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--inset-top')) || 0) + (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--bar-h')) || 67.4);
-          const els = [...document.body.querySelectorAll('.audio-bar, .audio-bar-pull, .ascroll-pill, .find-pill, .voice-pill, .vot-toast, #vot-root-exit-toast, .jrn-fab')];
+          const els = [...document.body.querySelectorAll('.audio-bar, .ascroll-pill, .find-pill, .voice-pill, .vot-toast, #vot-root-exit-toast, .jrn-fab')];
           const vis = els.map((el) => ({ el, k: el.className || el.id, cs: getComputedStyle(el), q: el.getBoundingClientRect() }))
             .filter((o) => o.cs.display !== 'none' && o.q.width && o.q.height);
           const out = { hits: [], off: [], missing: [], shown: [], text: [] };

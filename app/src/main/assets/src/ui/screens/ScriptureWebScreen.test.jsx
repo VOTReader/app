@@ -53,7 +53,7 @@ vi.mock('../scripture-web/web-renderer.js', async (importOriginal) => {
   return {
     .../** @type {any} */ (real),
     createRenderer: vi.fn(() => ({
-      gl: {}, contextLost: false, stats: { instances: 0, draws: 0 },
+      gl: {}, stats: { instances: 0, draws: 0 },
       // Each draw records the (ppv, density) it was actually asked for. The
       // auto-switch's early return suppresses ONE frame, and with a mock that
       // throws its arguments away that frame is invisible — which is exactly how

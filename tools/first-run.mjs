@@ -8,7 +8,6 @@
    `page` needs only evaluate(fn, ...args) (puppeteer's Page, or a CDP shim of it).
    `press(label)` clicks the button whose aria-label or text starts with `label`; the default is a DOM
    click, and a walk that must touch for real (adb taps on the device) passes its own.
-   declineTourOffer(page) presses the Later of the tour offer that builds before 2026-11-27 laid over Home.
    throughFirstRun returns where Begin Reading landed: 'letter' (then Home was pressed) or 'home' (an older build). */
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -68,14 +67,4 @@ export async function throughFirstRun(page, opts = {}) {
     await until('Home', () => page.evaluate(() => !!document.querySelector('.home-root, .home-nav-item')));
   }
   return landed;
-}
-
-/** Decline the tour offer if it is up ("Later" on screen, named "Maybe later"); true when it was. */
-export function declineTourOffer(page) {
-  return page.evaluate(() => {
-    const b = [...document.querySelectorAll('.tour-prompt button, button')]
-      .find((x) => /^Maybe later$/.test((x.getAttribute('aria-label') || x.textContent || '').trim()));
-    if (b) /** @type {HTMLElement} */ (b).click();
-    return !!b;
-  });
 }
