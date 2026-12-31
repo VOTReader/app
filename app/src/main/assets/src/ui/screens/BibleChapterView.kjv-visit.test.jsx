@@ -242,6 +242,25 @@ describe('BibleChapterView — the words somebody sent', () => {
     expect(lit()).toEqual(['murder.', 'You shall not']);
   });
 
+  // A psalm's title comes with the KJV's lines, over verse 1: a new verse 1 stood under it, without the line beside it and without its marks.
+  it('are in the same verse 1 when its psalm gets a title over it', async () => {
+    globalThis.fetch = vi.fn(async () => ({ ok: true, json: async () => ({ books: {}, titles: { psalms: ['', '', 'A Psalm of David.'] } }) }));
+    globalThis.BIBLE_KJV = { psalms: { 3: [{ n: 1, text: 'LORD, how are they increased that trouble me!' }] } };
+    const third = { num: 3, title: '', sections: [{ heading: null, verses: [{ n: 1, text: 'LORD, how they have increased who trouble me!' }] }] };
+    const words = { key: 'bible:psalms:3:1', start: 0, end: 4, ed: 'kjv' };
+    try {
+      render(<BibleChapterView book={{ id: 'psalms', title: 'Psalms', chapters: [third] }} chapter={third} translation="nkjv" theme="dark" markAsReadEnabled={false}
+        onNavigate={() => {}} surpriseAnchor={{ type: 'verse', verses: [1], edition: 'kjv', over: 'nkjv', sent: words }} />);
+      const one = document.querySelector('#v-1'), title = () => document.querySelector('.psalm-title');
+      expect(title()).toBeNull();
+      await act(async () => { await vi.advanceTimersByTimeAsync(100); });
+      expect(title().textContent).toBe('A Psalm of David.');
+      expect(document.querySelector('#v-1')).toBe(one);
+      expect(one.hasAttribute('data-led-to')).toBe(true);
+      expect(lit()).toEqual(['LORD']);
+    } finally { delete globalThis.fetch; }
+  });
+
   it('are of that chapter and that landing alone', () => {
     const anchor = sent({ start: 10, end: 20, ed: 'nkjv' }), { rerender } = render(at(20, anchor));
     rerender(at(21, anchor));

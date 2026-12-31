@@ -374,7 +374,8 @@ export function BibleChapterView(props) {
                   {' '}
                 </span>
               );
-              return v.n === 1 && psalmTitle ? [<p key="title" className="psalm-title" lang={verseLang}>{psalmTitle}</p>, verse] : verse;
+              // a title that comes late, with its Bible, stands over the same verse: a new one would be without its marks and its line
+              return v.n === 1 ? [psalmTitle && <p key="title" className="psalm-title" lang={verseLang}>{psalmTitle}</p>, verse] : verse;
             };
 
             if (!headingsVisible) {
