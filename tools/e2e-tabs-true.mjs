@@ -480,9 +480,9 @@ async function main() {
     }
     await markBeside();
     let peekSig = await pageSig(besideSel(dir) + ' .screen-scroll');
-    // It becomes the page that fills most of the screen. A finger that caught a slide with far to go (`pre`: a quick machine) can
-    // leave the page the arrow was bringing in on top: that page is then the one to compare, not the one beside it.
-    const stays = !!pre && stoodAt != null && Math.abs(stoodAt) < rect.w / 2;
+    // It becomes the next page when the finger went over half the width, also where it caught a slide with far to go (`pre`: a quick
+    // machine; page-motion.js releaseTo), else the page that fills most of the screen: that one is then the one to compare.
+    const stays = !!pre && stoodAt != null && Math.abs(stoodAt) < rect.w / 2 && Math.abs(dx) <= rect.w / 2;
     if (stays) peekSig = await pageSig(LIVE);
     if (atRel) await atRel();   // TABS5: a look at the drawn neighbour with the finger still down
     // With --shots, a swipe that fails S1/S2 keeps every frame and what changed in the page around release (2045).
