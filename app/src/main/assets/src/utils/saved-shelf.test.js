@@ -1,7 +1,8 @@
 /* toggleSavedRecording — s09.3 (idea sweep 2026-10-22): the saved shelf keeps 100 recordings and the 101st pushed the
    oldest off with no word. A save that pushes one off now names it in a toast, with Undo. */
-import { describe, it, expect, vi, afterEach } from 'vitest';
-import { toggleSavedRecording, SAVED_CAP_TOAST_ID } from './saved-shelf.js';
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
+import { toggleSavedRecording, takeOffSaved, songOffSaved, SAVED_CAP_TOAST_ID, SAVED_OFF_TOAST_ID } from './saved-shelf.js';
+import { AudioLibraryStore } from '../stores/audio-library-store.js';
 
 const toastEl = () => document.getElementById(SAVED_CAP_TOAST_ID);
 const shown = () => { const el = toastEl(); return el && el.classList.contains('show') ? el : null; };
@@ -139,5 +140,30 @@ describe('toggleSavedRecording (s09.3)', () => {
     const el = shown();
     expect(el).not.toBeNull();
     expect(el.querySelector('button.vot-undo-btn')).toBeNull();
+  });
+});
+
+describe('a row taken off the list of what is saved', () => {
+  const undo = () => /** @type {HTMLButtonElement} */ (document.getElementById(SAVED_OFF_TOAST_ID).querySelector('.vot-undo-btn')).click();
+  beforeEach(() => { AudioLibraryStore._resetForTests({ forceLoaded: true }); });
+
+  it('a recording comes back with Undo, where it stood', () => {
+    vi.useFakeTimers();
+    for (const n of ['a', 'b', 'c']) { vi.setSystemTime(1e12 + n.charCodeAt(0)); AudioLibraryStore.setSaved({ key: 'one:' + n, title: n, sub: 'Volume One', url: 'https://github.com/VOTReader/votreader-assets/releases/download/audio-v1/' + n + '.mp3' }, true); }
+    const before = AudioLibraryStore.saved();
+    takeOffSaved(AudioLibraryStore, before[1]);
+    expect(AudioLibraryStore.saved().map((t) => t.title)).toEqual(['c', 'a']);
+    undo();
+    expect(AudioLibraryStore.saved()).toEqual(before);
+  });
+
+  it('a song too', () => {
+    const ids = ['0000000000a1', '0000000000a2', '0000000000a3'];
+    ids.forEach((id) => AudioLibraryStore.setSongSaved(id, true));
+    const before = AudioLibraryStore.songSaved();
+    songOffSaved(AudioLibraryStore, ids[1]);
+    expect(AudioLibraryStore.songSaved()).toEqual([ids[2], ids[0]]);
+    undo();
+    expect(AudioLibraryStore.songSaved()).toEqual(before);
   });
 });
