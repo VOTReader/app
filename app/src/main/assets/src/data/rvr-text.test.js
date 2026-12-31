@@ -12,6 +12,7 @@ import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 import { inTheApp } from '../../../../../../tools/translation-lines.js';
+import { contentSlice, parseChapter } from '../../../../../../tools/regen-rvr.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const HERE = inTheApp('rvr');
@@ -68,5 +69,16 @@ describe.skipIf(!HERE)('bible-rvr.js text', () => {
       }
     }
     expect(bad).toEqual([]);
+  });
+});
+
+describe('a chapter page of bible.com, as it is built since 2026-12', () => {
+  it('gives the words of each verse, a verse in two lines of a poem whole, and no number, heading or note', () => {
+    const v = (n, inner) => `<span class="cat7xG_verse" data-usfm="PSA.3.${n}">${inner}</span>`, of = (kind, t) => `<span class="cat7xG_${kind}">${t}</span>`;
+    const page = `<nav><span class="menu_verse" data-usfm="PSA.3.9">otra cosa</span></nav><div class="cat7xG_chapter" data-usfm="PSA.3"><div class="cat7xG_label">3</div>`
+      + `<div class="cat7xG_s">${of('heading', 'Un título')}</div><div class="cat7xG_q1">${v(1, of('label', '1') + of('content', 'uno, '))}</div>`
+      + `<div class="cat7xG_q2">${v(1, of('content', 'dos?, &#191;tres') + of('note', '#' + of('body', of('fr', '3.1') + ' una nota')))}</div>${v(2, of('label', '2') + of('content', 'cuatro.'))}</div>`
+      + '<div class="version-copyright">Derechos</div>';
+    expect(parseChapter(contentSlice(page, 'PSA.3'), 'PSA.3')).toEqual({ 1: 'uno, dos?, ¿tres', 2: 'cuatro.' });
   });
 });

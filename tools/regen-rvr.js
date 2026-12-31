@@ -119,14 +119,14 @@ export function parseChapter(html, usfm) {
     if (/\/\s*$/.test(attrs)) continue; // self-closed
     const cls = (/\bclass="([^"]*)"/.exec(attrs) || [])[1] || '';
     const ref = (/\bdata-usfm="([^"]*)"/.exec(attrs) || [])[1] || '';
-    if (/__verse\b/.test(cls) && ref) {
+    if (/_verse\b/.test(cls) && ref) {
       const vm2 = new RegExp('^' + usfm.replace('.', '\\.') + '\\.(\\d+)$').exec(ref);
       if (!vm2) throw new Error(`${usfm}: verse span "${ref}" is not one verse of this chapter (a combined verse needs handling)`);
       cur = vm2[1];
       if (!verses[cur]) verses[cur] = [];
       else verses[cur].push(' '); // the verse goes on in the next poetry line or paragraph
       stack.push('verse');
-    } else if (/__(label|note|heading)\b/.test(cls)) {
+    } else if (/_(label|note|heading)\b/.test(cls)) {
       skip++;
       stack.push('skip');
     } else {
@@ -147,9 +147,9 @@ export function clean(s) {
     .replace(/([,;:])\1+/g, '$1').trim();
 }
 
-/** The chapter's text block of a bible.com page: from the first ChapterContent element to the copyright line. */
+/** The chapter's text block of a bible.com page: from the chapter's own element (class "cat7xG_chapter") to the copyright line. */
 export function contentSlice(html, key) {
-  const first = html.indexOf('ChapterContent-module');
+  const first = html.search(/[\w-]_chapter"/);
   const end = html.indexOf('version-copyright', first);
   if (first < 0 || end < 0) throw new Error(`${key}: no chapter text block in the page`);
   return html.slice(html.lastIndexOf('<', first), html.lastIndexOf('<', end));
