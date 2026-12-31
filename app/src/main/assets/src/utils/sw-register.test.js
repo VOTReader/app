@@ -651,6 +651,20 @@ describe('registerServiceWorker — auto-update (no toast)', () => {
       expect(w.postMessage).toHaveBeenCalledWith({ type: 'SKIP_WAITING' });
     });
 
+    it('LINE (search’s files are coming): the worker is told to hold while a recording he asked for needs the line, else nothing', async () => {
+      let coming = false;
+      vi.stubGlobal('AudioPlayer', { needsLine: () => coming });
+      try {
+        await open();
+        const source = { postMessage: vi.fn() };
+        deliver({ data: { type: 'LINE' }, source });
+        expect(source.postMessage).not.toHaveBeenCalled();
+        coming = true;
+        deliver({ data: { type: 'LINE' }, source });
+        expect(source.postMessage).toHaveBeenCalledWith({ type: 'HOLD_OFFLINE' });
+      } finally { vi.unstubAllGlobals(); }
+    });
+
     it('ANOTHER_BUILD (this build could not serve what the reader asked for, W27): a waiting build is asked, playing or not', async () => {
       if (!(/** @type {any} */ (navigator).mediaSession)) Object.defineProperty(navigator, 'mediaSession', { configurable: true, value: { playbackState: 'none' } });
       const reg = await open();

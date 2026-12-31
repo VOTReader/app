@@ -202,6 +202,11 @@ function _register() {
       if (port) { try { port.postMessage({ busy: false }); } catch (_e) { /* the worker gave up */ } }
       return;
     }
+    // The worker has search's files on the line: what he listens to comes first (service-worker.js, fetchBehind).
+    if (d && d.type === 'LINE') {
+      if (lineTaken()) /** @type {ServiceWorker | null} */ (event.source)?.postMessage({ type: 'HOLD_OFFLINE' });
+      return;
+    }
     if (d && d.type === 'ANOTHER_BUILD') { onAnotherBuild(); return; }
     if (d && d.type === 'PRECACHE_INCOMPLETE') {
       DiagnosticLog.warn('sw', 'corpus precache incomplete at install: '

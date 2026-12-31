@@ -909,7 +909,7 @@ async function inTurn(urls, add) {
   let next = 0;
   await Promise.all(Array.from({ length: 4 }, async () => {
     while (next < urls.length) {
-      while (Date.now() < _holdUntil) await new Promise((r) => setTimeout(r, 500));
+      while (lineTaken()) await new Promise((r) => setTimeout(r, 500));
       if (next >= urls.length) return;   // the others took the last while this one was held
       const i = next++;
       [done[i]] = await Promise.allSettled([add(urls[i])]);
@@ -1023,8 +1023,8 @@ async function installCore() {
 //   CHECK_OFFLINE   -> OFFLINE_STATUS { total, missing: [url], complete }
 //   REPAIR_OFFLINE  -> fetches ONLY the missing files (same verified / fresh-request paths as
 //                      install), then answers OFFLINE_STATUS
-//   HOLD_OFFLINE    -> no answer: the repair, or an install, begins no further file for three seconds, because a
-//                      recording the reader asked for needs the line (said again while it does)
+//   HOLD_OFFLINE    -> no answer: the repair, or an install, begins no further file for three seconds, and
+//                      search's stand still, because a recording the reader asked for needs the line (said again while it does)
 //
 // The status is never a record of what an install believed it did: it is read back from the
 // caches every time, so "complete" means every file is in its cache right now (an eviction
@@ -1111,15 +1111,35 @@ async function checkOffline() {
   return status;
 }
 
-/** Until when the repair or an install begins no further file (HOLD_OFFLINE). */
+/** Until when the repair or an install begins no further file (HOLD_OFFLINE), and search's files stand still. */
 let _holdUntil = 0;
+
+/* WHAT HE TAPS COMES FIRST (2026-12-31). A file an open page asks the network for (a page, another Bible) counts as something he
+   waits for, for a minute at most: a line that has died holds nothing up for good. */
+const ASKED_MS = 60000;
+/** @type {Set<{ at: number }>} those on their way */
+const _asked = new Set();
+/** @param {Promise<Response>} answer to a page @returns {Promise<Response>} the same */
+function asked(answer) {
+  const one = { at: Date.now() };
+  _asked.add(one);
+  const here = () => { _asked.delete(one); };
+  answer.then(here, here);
+  return answer;
+}
+/** Something he asked for needs the line. */
+function lineTaken() {
+  const now = Date.now();
+  for (const one of _asked) if (now - one.at > ASKED_MS) _asked.delete(one);
+  return now < _holdUntil || _asked.size > 0;
+}
 
 async function repairMissing() {
   const missing = (await offlineMissing()).sort((a, b) => turnOf(a) - turnOf(b));
   let idx = 0;
   await Promise.allSettled(Array.from({ length: 2 }, async () => {
     while (idx < missing.length) {
-      while (Date.now() < _holdUntil) await new Promise((r) => setTimeout(r, 500));
+      while (lineTaken()) await new Promise((r) => setTimeout(r, 500));
       const item = missing[idx++];
       if (!item) break;   // the other one took the last while this one was held
       try {
@@ -1664,11 +1684,11 @@ self.addEventListener('fetch', (event) => {
   // offline-permanent the first time it renders.
   const isReadingFont = url.pathname.includes('/fonts/reading/');
   if (CORPUS_BUNDLES.has(filename) || isCorpusData || isReadingFont) {
-    event.respondWith(corpusFirst(event.request));
+    event.respondWith(asked(corpusFirst(event.request)));
     return;
   }
 
-  event.respondWith(coreFirst(event.request));
+  event.respondWith(asked(coreFirst(event.request)));
 });
 
 async function coreFirst(request) {
@@ -1976,6 +1996,87 @@ const SEMANTIC_MANIFEST = /\/semantic\/manifest\.json$/;
 /** @type {Map<string, Promise<void>>} */
 const semanticInFlight = new Map();
 
+/* SEARCH'S FILES STAND BACK (2026-12-31). 45 MB nobody asked for came down beside a letter's voice: on a line of 0.8 Mbit/s it
+   spoke 42 s after his tap and stopped again. Asking before each file was not enough, one of them is 34 MB. So while something he
+   asked for needs the line the download is cut, and goes on afterwards from the byte it had reached. Whether a recording needs it
+   only the page knows: it is asked while a file comes (LINE, src/utils/sw-register.js, answered with HOLD_OFFLINE). */
+const LINE_LOOK_MS = 500;
+/** semantic.js gives a file up that sends nothing for 45 s: a held one sends a byte it has in hand this often. */
+const HELD_BYTE_MS = 20000;
+
+const lookAgain = () => new Promise((r) => setTimeout(r, LINE_LOOK_MS));
+async function askForLine() {
+  try {
+    for (const page of await self.clients.matchAll({ type: 'window', includeUncontrolled: true })) page.postMessage({ type: 'LINE' });
+  } catch (_e) { /* nobody to ask */ }
+}
+
+/** A file behind whatever he asks for. @param {any} request @returns {Promise<Response>} */
+async function fetchBehind(request) {
+  await askForLine();
+  for (const till = Date.now() + HELD_BYTE_MS; lineTaken() && Date.now() < till;) await lookAgain();
+  let line = new AbortController();
+  const first = await fetch(request, { cache: 'reload', signal: line.signal });
+  if (!first.ok || first.redirected || !first.body || typeof first.body.getReader !== 'function') return first;
+  /** @type {ReadableStreamDefaultReader<Uint8Array> | null} null: cut */ let from = first.body.getReader();
+  let at = 0, skip = 0, over = false;
+  const watch = async () => {
+    while (!over) {
+      await askForLine();
+      await lookAgain();
+      if (from && lineTaken()) { from = null; line.abort(); }
+    }
+  };
+  /** The rest of it, from byte `at` on. A server that sends the whole again, or a part of a packed copy: what is there is skipped. */
+  const goOn = async () => {
+    line = new AbortController();
+    const ask = (/** @type {Record<string, string>} */ headers) => fetch(request.url, { cache: 'no-store', headers, signal: line.signal });
+    let r = await ask({ Range: 'bytes=' + at + '-' });
+    const part = r.status === 206 && !r.headers.get('content-encoding') && (r.headers.get('content-range') || '').startsWith('bytes ' + at + '-');
+    if (r.status === 206 && !part) r = await ask({});
+    if (!r.ok || r.redirected || !r.body) throw new TypeError('the rest of ' + request.url + ': ' + r.status);
+    skip = part ? 0 : at;
+    from = r.body.getReader();
+  };
+  /** @type {Uint8Array} the last bytes that came, kept back until the next */ let hand = new Uint8Array(0);
+  const body = new ReadableStream({
+    start() { void watch(); },
+    async pull(out) {
+      try {
+        for (;;) {
+          if (!from) {
+            for (let said = Date.now(); lineTaken(); await lookAgain()) {
+              if (Date.now() - said < HELD_BYTE_MS || !hand.length) continue;
+              out.enqueue(hand.slice(0, 1));
+              hand = hand.subarray(1);
+              said = Date.now();
+            }
+            if (over) return;
+          }
+          let got;
+          try {
+            if (!from) await goOn();
+            got = await /** @type {any} */ (from).read();
+          } catch (e) {
+            if (line.signal.aborted) { from = null; continue; }   // cut, not broken
+            throw e;
+          }
+          if (got.done) { over = true; if (hand.length) out.enqueue(hand); out.close(); return; }
+          const news = got.value.subarray(Math.min(skip, got.value.length));
+          skip -= got.value.length - news.length;
+          at += news.length;
+          if (!news.length) continue;
+          const ready = hand;
+          hand = news;
+          if (ready.length) { out.enqueue(ready); return; }
+        }
+      } catch (e) { over = true; out.error(e); }
+    },
+    cancel() { over = true; line.abort(); },
+  });
+  return new Response(body, { status: 200, headers: { 'Content-Type': first.headers.get('content-type') || 'application/octet-stream' } });
+}
+
 /** @param {any} event @param {boolean} networkFirst */
 async function semanticResponse(event, networkFirst) {
   const request = event.request;
@@ -1997,7 +2098,7 @@ async function semanticResponse(event, networkFirst) {
   const done = () => { if (landed) landed(); };
   let response;
   try {
-    response = await fetch(request, { cache: networkFirst ? 'no-cache' : 'reload' });
+    response = networkFirst ? await fetch(request, { cache: 'no-cache' }) : await fetchBehind(request);
   } catch (_e) {
     done();
     const hit = await cache.match(request);
