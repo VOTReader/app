@@ -477,7 +477,7 @@ describe('a recordings screen in the phone app: downloads', () => {
     const s = {
       subscribe: () => () => {}, getVersion: () => 0, available: () => available, refresh: () => {},
       statusOf: () => 'none', isSaved: () => false, sizeOf: () => null, progressOf: () => null, failureOf: () => null,
-      items: () => [], totalBytes: () => 0, freeBytes: () => 5e9,
+      items: () => [], totalBytes: () => 0, freeBytes: () => 5e9, freeToTell: () => 5e9,
       requestSizes: vi.fn(), download: vi.fn(() => true), remove: vi.fn(), removeAll: vi.fn(), cancel: vi.fn(),
     };
     globalThis.OfflineAudio = s;

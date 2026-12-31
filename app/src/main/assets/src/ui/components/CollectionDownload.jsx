@@ -80,7 +80,7 @@ export function CollectionDownload({ label, unitsFor, readers, onOpenDownloads }
       {/* listen item 2: the one confirm sheet, shared with the Downloads chooser's Apply. */}
       <DownloadConfirmSheet open={open} onClose={() => setOpen(false)} title={'Download ' + label}
         add={[{ id: 'c', label, line: todo.length ? [countOf(todo.length, 'recording'), need ? formatBytes(need) : ''].filter(Boolean).join(' · ') : deviceCopy('All on this phone') }]}
-        addBytes={tracks.length ? need : 0} free={free > 0 ? free : -1} disabled={noRoom || !tracks.length}
+        addBytes={tracks.length ? need : 0} free={off.freeToTell()} disabled={noRoom || !tracks.length}
         warn={noRoom ? deviceCopy('Not enough room: free some space on the phone first.') : ''}
         voice={{ value: voice, options, onPick: pick }}
         note={[runsClosed ? '' : 'Keep VOTReader open until it finishes.', online ? '' : 'It starts when you are back online.'].filter(Boolean).join(' ')}

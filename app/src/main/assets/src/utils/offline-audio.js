@@ -544,6 +544,9 @@ export const OfflineAudio = {
     return Math.max(0, _totalBytes - songs);
   },
   freeBytes: () => { if (!_loaded) refresh(); return _freeBytes; },
+  /** What the phone has free, to be said to the listener; -1 where nobody knows it: a browser only tells how much this site may
+   *  use, and Chrome says 10 GB on every phone. @returns {number} */
+  freeToTell: () => (_nativeBridge() ? OfflineAudio.freeBytes() : -1),
   /** @returns {boolean} this browser may clear the downloads when space runs low (it refused persistent storage) */
   evictable: () => { if (!_loaded) refresh(); return _evictable; },
   /** @returns {boolean} downloads wait for Wi-Fi now (Download only on Wi-Fi is on and the phone is on mobile data) */

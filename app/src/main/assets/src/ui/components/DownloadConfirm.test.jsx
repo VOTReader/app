@@ -15,7 +15,7 @@ const store = {
   statusOf: () => 'none',
   sizeOf: () => SIZE.n,
   progressOf: () => null,
-  freeBytes: () => 5e9,
+  freeBytes: () => 5e9, freeToTell: () => 5e9,
   refresh: () => {},
   requestSizes: () => {},
   runsClosed: () => false,
@@ -81,7 +81,7 @@ describe('the Downloads door', () => {
   beforeEach(() => {
     const saved = new Map();
     off = {
-      statusOf: (u) => (saved.has(u) ? 'saved' : 'none'), sizeOf: () => 150e6, freeBytes: () => 5e9,
+      statusOf: (u) => (saved.has(u) ? 'saved' : 'none'), sizeOf: () => 150e6, freeBytes: () => 5e9, freeToTell: () => 5e9,
       download: vi.fn(() => true), remove: vi.fn(), cancel: vi.fn(), saved,
     };
     globalThis.COLLECTIONS = [{ volKey: 'v2', label: 'Volume Two', cardId: 'v2' }];

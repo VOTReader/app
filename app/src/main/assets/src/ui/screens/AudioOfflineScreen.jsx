@@ -244,9 +244,11 @@ function StorageCard({ used, songs, free }) {
         {free >= 0 ? <span className="dl-store-free">{formatBytes(free) + ' free'}</span> : null}
       </div>
       <p className="dl-store-line">{used ? [deviceCopy('On this phone · plays offline'), songs && songs < used ? 'songs ' + formatBytes(songs) : ''].filter(Boolean).join(' · ') : deviceCopy('On this phone')}</p>
-      <div className="ui-progress dl-store-bar" aria-hidden="true">
-        {used && all > 0 ? <span style={{ width: Math.max(1.5, (used / all) * 100) + '%' }} /> : null}
-      </div>
+      {free >= 0 ? (
+        <div className="ui-progress dl-store-bar" aria-hidden="true">
+          {used && all > 0 ? <span style={{ width: Math.max(1.5, (used / all) * 100) + '%' }} /> : null}
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -289,7 +291,7 @@ export function AudioOfflineScreen({ onBack, backLabel = 'Back to Listen', bible
   // "Nothing is on this phone yet" over forty of them.
   useStoreVersion(SongKeep);
   const songIds = SongKeep.keptIds(), songs = SongKeep.bytesOf(songIds);
-  const free = off ? off.freeBytes() : -1;
+  const free = off ? off.freeToTell() : -1;
   const many = (/** @type {number} */ n) => countOf(n, 'recording');
   const recordings = sections.reduce((n, s) => n + s.branches.reduce((m, b) => m + b.rows.length, 0), 0);
   // Opening the shelf asks whether any recording on it was uploaded again (n2-01): its read-along timings follow the

@@ -14,7 +14,7 @@ function fakeStore() {
     st,
     statusOf: (u) => (st.saved.has(u) ? 'saved' : st.status.get(u) || 'none'),
     sizeOf: (u) => st.sizes.get(u) || null,
-    freeBytes: () => st.free,
+    freeBytes: () => st.free, freeToTell: () => st.told ?? st.free,
     download: vi.fn(() => true),
     remove: vi.fn(),
     cancel: vi.fn(),
@@ -173,8 +173,18 @@ describe('Choose: ticks and the footer', () => {
     expect(within(document.querySelector('[role=dialog]')).getByRole('button', { name: 'Download and remove' })).toBeTruthy();
   });
 
+  it('in a browser the footer names no free room, and still says when there is too little', () => {
+    off.st.told = -1;
+    const { container } = render(<DownloadChooser off={off} />);
+    fireEvent.click(box(container, 'Volume One'));
+    expect(footer(container).textContent).toBe('2 recordings · 14 MBDownload');
+    fireEvent.click(within(footer(container)).getByRole('button'));
+    expect(document.querySelector('[role=dialog]').textContent).not.toMatch(/left after/);
+  });
+
   it('not enough room: Apply is off and the footer says how much more is needed', () => {
     off.st.free = 210e6;
+    off.st.told = -1;
     off.st.sizes.set(U('v2-one'), 300e6);
     const { container } = render(<DownloadChooser off={off} />);
     fireEvent.click(box(container, 'Volume Two'));

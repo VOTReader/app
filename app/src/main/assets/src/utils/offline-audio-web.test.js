@@ -75,6 +75,11 @@ describe('offline-audio-web (cf1)', () => {
     expect([...caches._buckets.keys()]).toEqual([]);
     expect(OfflineAudio.items()).toEqual([]);
   });
+  it('says of no phone how much it has free: a browser tells what this site may use, and Chrome 10 GB everywhere', async () => {
+    OfflineAudio.items();
+    await ready();
+    expect(OfflineAudio.freeToTell()).toBe(-1);
+  });
   it('maps only votreader-assets audio releases to the relay', () => {
     expect(relayUrl(URL_OF('abc'))).toBe(RELAY + 'audio-v1/abc.mp3');
     expect(relayUrl('https://github.com/VOTReader/votreader-songs/releases/download/songs-v1/a.mp3')).toBeNull();

@@ -33,7 +33,7 @@ function fakeStore({ available = true } = {}) {
     failureOf: (u) => st.failure.get(u) || null,
     items: () => [...st.saved.values()],
     totalBytes: () => [...st.saved.values()].reduce((n, i) => n + i.bytes, 0),
-    freeBytes: () => st.free,
+    freeBytes: () => st.free, freeToTell: () => st.told ?? st.free,
     requestSizes: vi.fn(),
     download: vi.fn(() => true),
     remove: vi.fn(),
@@ -440,11 +440,19 @@ describe('On this phone (the shelf, pictures 11-13)', () => {
     vi.restoreAllMocks();
   });
 
+  it('in a browser nobody knows what the phone has free: no number and no bar', () => {
+    fakeStore().st.told = -1;
+    const { container } = render(<AudioOfflineScreen onBack={() => {}} />);
+    expect(container.querySelector('.dl-store').textContent).toBe('Nothing yetOn this phone');
+    expect(container.querySelector('.dl-store-bar')).toBeNull();
+  });
+
   it('nothing on the phone opens Choose; the empty shelf’s button goes there (au-dlphone0)', () => {
     fakeStore();
     const { container, getByRole } = render(<AudioOfflineScreen onBack={() => {}} />);
     expect(getByRole('tab', { name: 'Choose' }).getAttribute('aria-selected')).toBe('true');
     expect(container.querySelector('.dl-store').textContent).toBe('Nothing yet5 GB freeOn this phone');
+    expect(container.querySelector('.dl-store-bar')).toBeTruthy();
     fireEvent.click(getByRole('tab', { name: 'On this phone' }));
     expect(container.textContent).toMatch(/Nothing is on this phone yet/);
     fireEvent.click(getByRole('button', { name: 'Choose downloads' }));

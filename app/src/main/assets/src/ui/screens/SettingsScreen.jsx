@@ -446,7 +446,7 @@ function DownloadsStorageRow() {
   if (!off || !off.available() || typeof open !== 'function') return null;
   const n = off.items().length;
   const used = off.totalBytes();
-  const free = off.freeBytes();
+  const free = off.freeToTell();
   const value = [n ? (n === 1 ? '1 recording' : n + ' recordings') + ' · ' + phoneSize(used) : 'None yet', free >= 0 ? (phoneSize(free) || '0 MB') + ' free' : ''].filter(Boolean).join(' · ');
   // WS2 settings (st-listen): one Downloads row, its line what is on the phone, opening Downloads' On this phone tab.
   // Its switches' words (Wi-Fi, keep ready) find it only where Downloads draws them: canTell, as By themselves (hub 09:56).
@@ -1043,7 +1043,6 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
     }).catch(() => {});
     return () => { alive = false; };
   }, []);
-  const storagePct = storageInfo.usage != null && storageInfo.quota ? Math.min(100, Math.max(1, Math.round((storageInfo.usage / storageInfo.quota) * 100))) : 0;
   const appDataDisplayText = storageInfo.status === 'loading' ? 'Checking…'
     : storageInfo.status === 'unavailable' ? 'This browser doesn’t say how much space is used.' : 'This browser doesn’t say how much space is used.';
   const userDataLine = userData && userData.mediaCount > 0
@@ -1769,17 +1768,10 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
             <Findable text="Storage total app your data space quota used full free room memory read downloaded offline library songs Garden images">
               <div className="ws3-meter">
                 {storageInfo.status === 'ready' && storageInfo.usage != null ? (
-                  <>
-                    <div className="ws3-meter-head">
-                      <span className="ws3-meter-used">{formatBytes(storageInfo.usage)}</span>
-                      {storageInfo.quota != null ? <span className="ws3-meter-of">of {formatBytes(storageInfo.quota)}</span> : null}
-                    </div>
-                    {storageInfo.quota ? (
-                      <span className="ui-progress" role="progressbar" aria-label="Storage used" aria-valuemin={0} aria-valuemax={100} aria-valuenow={storagePct}>
-                        <span style={{ width: storagePct + '%' }} />
-                      </span>
-                    ) : null}
-                  </>
+                  <div className="ws3-meter-head">
+                    <span className="ws3-meter-used">{formatBytes(storageInfo.usage)}</span>
+                    <span className="ws3-meter-of">{deviceCopy('on this phone')}</span>
+                  </div>
                 ) : <div className="ws3-meter-used is-text">{appDataDisplayText}</div>}
               </div>
             </Findable>

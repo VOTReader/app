@@ -1787,8 +1787,8 @@
       .dl-store-top { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:0 var(--sp-3); }
       .dl-store-big { color:var(--text-1); font-family:var(--font-serif); font-size:var(--fs-22); font-weight:500; line-height:1.2; }
       .dl-store-free, .dl-store-line { color:var(--text-2); font-family:var(--font-ui); font-size:var(--ts-meta); }
-      .dl-store-line { margin:2px 0 var(--sp-3); }
-      .dl-store-bar.ui-progress { height:4px; }
+      .dl-store-line { margin:2px 0 0; }
+      .dl-store-bar.ui-progress { height:4px; margin-top:var(--sp-3); }
       .dl-choose { padding-bottom:var(--sp-2); }
       .dl-loading, .dl-held { margin:var(--sp-3) 2px; color:var(--text-2); font-family:var(--font-ui); font-size:var(--ts-meta); }
       .dl-held { color:var(--accent); }
@@ -5867,7 +5867,6 @@
     .move-note + .move-note { margin-top:var(--sp-3); }
     .ws3-nav:disabled { opacity:.5; }
     .ws3-nav .ws2-opt-lead { margin-right:0; }
-    .ws3-meter .ui-progress { display:block; }
     /* the name keeps 9 rem (the reader's text size is in it); a value or pill that does not fit beside that goes under the words */
     .ws3-data-row .settings-row-head { flex-wrap:wrap; align-items:center; gap:var(--sp-3); row-gap:6px; }
     .ws3-data-row .settings-row-text { flex:1 1 9rem; min-width:0; }

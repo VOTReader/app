@@ -11,7 +11,7 @@ const off = {
   statusOf: (u) => (SAVED.has(u) ? 'saved' : BUSY.has(u) ? 'downloading' : 'none'),
   sizeOf: () => 1000,
   progressOf: () => null,
-  freeBytes: () => 1e9,
+  freeBytes: () => 1e9, freeToTell: () => 1e9,
   refresh: () => {},
   requestSizes: () => {},
   runsClosed: () => false,

@@ -378,15 +378,15 @@ function ApplySheet({ open, plan, groups, off, free, voice, pick, onPick, onCanc
 
 /**
  * The sticky footer (brief 3c, picture 05): what Apply adds and removes, the free space, and the one button.
- * @param {{ plan: any, free: number, onApply: () => void }} props
+ * @param {{ plan: any, free: number, told: number, onApply: () => void }} props free = the room there is, told = what the phone says is free (-1: it does not)
  */
-function Footer({ plan, free, onApply }) {
+function Footer({ plan, free, told, onApply }) {
   const nounOf = (/** @type {any[]} */ us) => (us.length && us.every((u) => u.chapter) ? 'chapter' : 'recording');
   const adding = plan.add.length > 0;
   const removing = plan.remove.length > 0;
   const size = plan.addBytes != null ? formatBytes(plan.addBytes) : plan.addKnown ? 'at least ' + formatBytes(plan.addKnown) : '';
   const short = plan.addBytes != null ? roomShort(free, plan.addBytes, plan.removeBytes, SPACE_MARGIN) : 0;
-  const freeText = free >= 0 ? formatBytes(free) + ' free' : '';
+  const freeText = told >= 0 ? formatBytes(told) + ' free' : '';
   const both = adding && removing;
   // listen.html au-dlpick: "29 recordings · 238 MB" over "10.7 GB free on this phone", and Download.
   const addLine = adding
@@ -527,7 +527,7 @@ export function DownloadChooser({ off, bibleAudio, focus, pick: pickUnit = null,
   }, []);
 
   const plan = planOf(off, allUnits, wanted, voice);
-  const free = off.freeBytes();
+  const free = off.freeBytes(), told = off.freeToTell();
   const [asking, setAsking] = React.useState(false);
 
   const run = (/** @type {boolean} */ now) => {
@@ -661,9 +661,9 @@ export function DownloadChooser({ off, bibleAudio, focus, pick: pickUnit = null,
 
       {after}
       {/* listen.html au-dl: no bar until something is ticked or unticked */}
-      {plan.add.length || plan.remove.length ? <Footer plan={plan} free={free} onApply={() => setAsking(true)} /> : null}
+      {plan.add.length || plan.remove.length ? <Footer plan={plan} free={free} told={told} onApply={() => setAsking(true)} /> : null}
       {/* listen item 2: the one confirm sheet, shared with a collection's Download; off Wi-Fi it asks in place. */}
-      <ApplySheet open={asking} plan={plan} groups={groups} off={off} free={free} voice={voice} pick={pick} onPick={setPick}
+      <ApplySheet open={asking} plan={plan} groups={groups} off={off} free={told} voice={voice} pick={pick} onPick={setPick}
         onCancel={() => setAsking(false)} onApply={run} />
     </div>
   );

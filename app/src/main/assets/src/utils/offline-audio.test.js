@@ -52,6 +52,7 @@ describe('offline-audio — in the phone app', () => {
     expect(OfflineAudio.isSaved(U2)).toBe(false);
     expect(OfflineAudio.totalBytes()).toBe(6_000_000);
     expect(OfflineAudio.freeBytes()).toBe(5e9);
+    expect(OfflineAudio.freeToTell()).toBe(5e9);
     expect(OfflineAudio.items().map((i) => i.url)).toEqual([U1]);
   });
 
