@@ -204,9 +204,9 @@ describe('useFromLetterStack — a link to a passage of the same page', () => {
 
     // John 3:10's link opened John 4; he turned back to John 3 and read on. The page is there already, so none is restored.
     it('does so from the link’s own page, turned back to: the place use-scroll-memory kept as he left it', () => {
-      const leftAt = ['john-3', { y: 700 }], onPage = { ...john, letterId: null };
-      expect(back(onPage, { sourceSheet: {}, turned: 1, leftAt })).toBe(700);
-      expect(back(onPage, { sourceSheet: {}, turned: 1, leftAt: ['john-4', { y: 700 }] })).toBe(2400);
+      const leftAt = ['john-3', { y: 700 }], onPage = { ...john, letterId: null }, sourceSheet = { parts: [{ bookId: 'john', chapter: 3, verse: 10 }] };
+      expect(back(onPage, { sourceSheet, turned: 1, leftAt })).toBe(700);
+      expect(back(onPage, { sourceSheet, turned: 1, leftAt: ['john-4', { y: 700 }] })).toBe(2400);
     });
   });
 });
