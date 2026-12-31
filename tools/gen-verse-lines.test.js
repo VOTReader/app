@@ -49,14 +49,25 @@ describe('the lines files', () => {
       const { psalms = [], ...letters } = books;
       return [of(psalms.filter((_, i) => i !== 118)).length, of(psalms.slice(118, 119)).length, of(Object.values(letters).flat()).length];
     };
-    expect(Object.fromEntries(['ylt', 'gnv', 'ebr', 'lsv', 'rvr', 'kjv'].map((c) => [c, count(c)]))).toEqual({
-      ylt: [116, 22, 0], gnv: [116, 22, 14], ebr: [115, 22, 0], lsv: [0, 22, 0], rvr: [0, 22, 0], kjv: [0, 0, 14],
+    expect(Object.fromEntries(['ylt', 'gnv', 'ebr', 'rvr', 'kjv'].map((c) => [c, count(c)]))).toEqual({
+      ylt: [116, 22, 0], gnv: [116, 22, 14], ebr: [115, 22, 0], rvr: [0, 22, 0], kjv: [0, 0, 14],
     });
     expect(linesOf('ylt', 'psalms', 23, 1)).toEqual(['A Psalm of David.', 'Jehovah [is] my shepherd, I do not lack,']);
     expect(linesOf('gnv', 'psalms', 119, 9)[0]).toBe('BETH.');
     expect(linesOf('kjv', 'romans', 16, 27)[1]).toBe('Written to the Romans from Corinthus, and sent by Phebe servant of the church at Cenchrea.');
     const { restored } = JSON.parse(fs.readFileSync(fileOf('rkjv'), 'utf8')), own = appText('rkjv').romans[16][27];
     expect(own.slice(parseChapter(restored.romans[15])[27][1].at)).toMatch(/^Written to the Romans from Corinthus/);
+  }, 60000);
+
+  it('are the LSV\'s where it sets its mark for them, "||", and its titles in capitals stand on their own row', () => {
+    expect(linesOf('lsv', 'psalms', 23, 1)).toEqual(['A PSALM OF DAVID.', 'YHWH [is] my shepherd, I do not lack,']);
+    expect(linesOf('lsv', 'psalms', 23, 2)).toEqual(['He causes me to lie down in pastures of tender grass, ||', 'He leads me by quiet waters.']);
+    expect(linesOf('lsv', 'psalms', 119, 9)[0]).toBe('[BETH]');
+    const titled = (code) => JSON.parse(fs.readFileSync(fileOf(code), 'utf8')).books.psalms.flatMap((c, i) => (/^1T/.test(c) ? [i + 1] : []));
+    expect(titled('lsv')).toEqual([...titled('ylt')]);
+    const { books } = JSON.parse(fs.readFileSync(fileOf('lsv'), 'utf8')), text = appText('lsv');
+    const starts = Object.entries(books).flatMap(([b, chs]) => chs.flatMap((s, i) => Object.entries(parseChapter(s)).map(([n, lines]) => lines.filter((l) => /\|\| $/.test(text[b][i + 1][n].slice(0, l.at))).length)));
+    expect(starts.reduce((a, b) => a + b), 'a line at every mark').toBe(Object.values(text).flatMap((c) => Object.values(c)).flatMap((v) => Object.values(v)).join('\n').split('||').length - 1);
   }, 60000);
 
   it('and a row that is not its verse\'s first or last words stops the generator', () => {
@@ -86,6 +97,10 @@ describe('placing a published line in the app\'s string', () => {
   it('is not guessed where the words around it are not the source\'s', () => {
     const { lost } = place([{ kind: 'A', gap: false, text: 'One two three' }, { kind: 'A', gap: false, text: 'four five six' }], 'One two nine ten five six');
     expect(lost.length).toBe(1);
+  });
+
+  it('leaves nothing of a mark that closes just before a word', () => {
+    expect(readUsfm('\\id GEN\n\\c 4\n\\p\n\\v 7 sin \\bd [[\\bd*or a sin-offering\\bd ]]\\bd* is\n')[4][7][0].text.trim()).toBe('sin [[or a sin-offering]] is');
   });
 
   it('reads the levels and stanzas of a USFM file', () => {

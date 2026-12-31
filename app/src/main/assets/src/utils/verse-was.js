@@ -3,7 +3,7 @@
    verse-was: a mark made before its verse got other words (2026-12-24)
    ═══════════════════════════════════════════════════════════════════════
    Every Bible here was held against its publisher, and some 2,400 verses got other words by it (tools/bible-mends.mjs); the
-   WEB, the BSB and the NET have their publishers' text of today, 9,600 more (tools/regen-bsb-web-net.mjs). A
+   WEB, the BSB, the NET, the HNV and the LSV have their publishers' text of today, 9,800 more (tools/regen-publishers-text.mjs). A
    mark is kept by its words, so one on a word that was mended would be found no more. Each Bible's file therefore carries
    what stood in those verses (BIBLE_ASV_WAS). The mark is looked for in the old wording, and its place there is its place
    here: "make they name great" (ASV, Genesis 12:2) is "make thy name great" now. Nothing stored is rewritten.

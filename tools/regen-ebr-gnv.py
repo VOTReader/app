@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Builds two alternate translations for the reader (2026-12-23; the NET has its own, tools/regen-bsb-web-net.mjs):
+"""Builds two alternate translations for the reader (2026-12-23; the NET has its own, tools/regen-publishers-text.mjs):
 
   src/data/bible-ebr.js  BIBLE_EBR  Rotherham's Emphasized Bible, 1902
   src/data/bible-gnv.js  BIBLE_GNV  the Geneva Bible, 1599
