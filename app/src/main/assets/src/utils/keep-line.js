@@ -18,7 +18,7 @@
    for as long as the reader has not scrolled, so it ends where it began, at the very end of a page as well.
    ═══════════════════════════════════════════════════════════════════════ */
 
-import { BLOCKS, firstLine, boxAt } from './page-line.js';
+import { BLOCKS, firstLine, showsFrom, boxAt } from './page-line.js';
 
 /** @typedef {import('./page-line.js').Line} Line */
 
@@ -28,15 +28,16 @@ import { BLOCKS, firstLine, boxAt } from './page-line.js';
  */
 function placeOf(column) {
   if (!(column.scrollTop > 0)) return null;
-  const top = column.getBoundingClientRect().top;
+  const { top, bottom } = column.getBoundingClientRect();
   const kept = column.votLine;
   const line = /** @type {Line | null} */ (kept && kept.node.isConnected && Math.abs(kept.y - column.scrollTop) < 1 ? kept : firstLine(column, top));
   /** @type {(string | null)[]} */
   const keys = [];
-  let off = 0;
+  let off = showsFrom(column, top) - top;
   for (const el of column.querySelectorAll(BLOCKS)) {
     const r = el.getBoundingClientRect();
     if (!(r.height > 0)) continue;
+    if (keys.length && r.top >= bottom) break;   // the next text, below the screen: he is in a long note under the last one
     keys.push(el.getAttribute('data-hl-key'));
     if (r.bottom > top) { off = r.top - top; break; }
   }
@@ -65,7 +66,7 @@ function putBack({ column, line, text, keys, off }) {
       to = /** @type {Element} */ (now.get(keys[i]));
     }
     // The block itself is gone: what stands for it, or the one before it, at the top.
-    moved = to.getBoundingClientRect().top - top - (shut || i < keys.length - 1 ? 0 : off);
+    moved = to.getBoundingClientRect().top - top - (shut ? 0 : i < keys.length - 1 ? showsFrom(column, top) - top : off);
   }
   if (Math.abs(moved) >= 1) column.scrollTop += moved;
   column.votLine = line && box ? { ...line, y: column.scrollTop } : null;
