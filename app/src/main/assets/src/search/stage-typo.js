@@ -57,10 +57,15 @@ export async function typoFallback(ctx) {
   /* A WORD THAT IS NONE IS A SLIP, THOUGH LONGER ONES START WITH IT (2026-12-25). "wat is truth" was searched for water,
      "do not tak revenge" for taken. A word is typed to its end when another follows it; if it is then no word, of the
      texts or any other, the one a slip away that stands beside its neighbours in some text is meant. (A word with an s
-     is that word: "mens translations", "noahs ark".) */
+     is that word: "mens translations", "noahs ark".) The last word is still being typed, unless no text has the longer
+     one with any other word of the line ("chosen by godd": goddess). */
+  const goesOn = (/** @type {any} */ x) => {
+    const rest = (units || []).reduce((/** @type {number} */ m, /** @type {any} */ u) => (u.literal && u.origin !== x.origin && u.origin < 31 && !isStopTerm(u.term) ? m | (1 << u.origin) : m), 0);
+    return !rest || x.origin > 30 || Object.values(ctx.termMask).some((/** @type {any} */ m) => (m & (1 << x.origin)) && (m & rest));
+  };
   const half = (/** @type {any} */ x) => {
     const w = x.literal && knowsWords && knowsWords() ? kjvEncode(x.term) : [];
-    return w.length === 1 && w[0].length > 2 && line.indexOf(w[0]) >= 0 && (!heardOwn[x.origin] || line.indexOf(w[0]) < line.length - 1) &&
+    return w.length === 1 && w[0].length > 2 && line.indexOf(w[0]) >= 0 && (!heardOwn[x.origin] || line.indexOf(w[0]) < line.length - 1 || !goesOn(x)) &&
       ![w[0], w[0].replace(/s$/, '')].some(isWord);
   };
   for (const unit of navAlso ? [] : unheard.concat((units || []).filter((/** @type {any} */ x) => heard[x.origin] && unheard.indexOf(x) < 0 && half(x)))) {
@@ -75,10 +80,10 @@ export async function typoFallback(ctx) {
     if (!heard[unit.origin] && (ctx.printed || isTopicWord(unit.term))) { absent.push(his); continue; }
     if (ctx.printed) continue;
     const at = line.indexOf(typed[0]);
-    const near = (/** @type {((w: string) => boolean)|undefined} */ accept) => searchCorrected(unit.term, unitOpts(unit), keyword, accept, at < 0 ? undefined : [-2, -1, 1, 2].map((k) => line[at + k] || ''));
+    const near = (/** @type {((w: string) => boolean)|undefined} */ accept, /** @type {boolean} */ space = !accept) => searchCorrected(unit.term, unitOpts(unit), keyword, accept, at < 0 ? undefined : [-2, -1, 1, 2].map((k) => line[at + k] || ''), space);
     let fixed;
     try {
-      fixed = begun ? near((w) => slipRank(typed[0], w) < 4) : { res: [], to: null };
+      fixed = begun ? near((w) => slipRank(typed[0], w) < 4, true) : { res: [], to: null };
       if (!fixed.stands) fixed = near(heard[unit.origin] ? (w) => formMisspelt(typed, w) : undefined);
     } catch { continue; }
     if (!fixed.res.length) {

@@ -171,7 +171,7 @@ describe('typoFallback', () => {
       const ctx = half();
       await typoFallback(ctx);
       expect(ctx.corrections).toEqual([{ from: 'tak', to: 'take' }]);
-      expect(ctx.eng.searchCorrected.mock.calls[0].slice(4)).toEqual([['', 'not', 'revenge', '']]);
+      expect(ctx.eng.searchCorrected.mock.calls[0].slice(4)).toEqual([['', 'not', 'revenge', ''], true]);
       expect(ctx.eng.searchCorrected.mock.calls[0][3]('taken')).toBe(false);
     });
     it('stays while it is still being typed, when it is a word, and when no list says what a word is', async () => {
@@ -194,7 +194,7 @@ describe('typoFallback', () => {
     await typoFallback(ctx);
     expect(unitOpts).toHaveBeenCalledWith(SHEPERD);
     expect(ctx.eng.searchCorrected).toHaveBeenCalledWith(
-      'sheperd', { prefix: true, fuzzy: false }, 'sheperd', undefined, undefined,
+      'sheperd', { prefix: true, fuzzy: false }, 'sheperd', undefined, undefined, true,
     );
   });
 

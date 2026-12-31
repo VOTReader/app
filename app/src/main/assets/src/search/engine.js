@@ -574,6 +574,30 @@ function splitCompound(word) {
   return from(0, 4);
 }
 
+/* A SPACE LEFT OUT (2026-12-31). "the lordis my shepherd" was searched for lords, and "inthe beginning" for nothing: a small word made
+   the split a guess. It is none where some text says the two words with the ones typed beside them. */
+/** The two words a word in no text is made of, as the texts say them next to the word typed before it or after it; `both`: next to
+ *  both. @param {string} word @param {string[]|undefined} around  searchCorrected's @returns {{ two: string[], both: number, one: number }|null} */
+function spaceLeftOut(word, around) {
+  const S = storeNow(), id = (/** @type {string} */ w) => (S && S.ids.get(w)) ?? -1;
+  const [, before, after] = (around || []).map(id);
+  if (!S || !around || (before < 0 && after < 0)) return null;
+  const all = [];
+  for (let i = 1; i < word.length - 1; i++) {
+    const two = [word.slice(0, i), word.slice(i)], [a, b] = two.map(id);
+    if (a >= 0 && b >= 0 && (i > 1 || /[ai]/.test(two[0]))) all.push({ two, a, b, both: 0, one: 0 });
+  }
+  if (!all.length) return null;
+  const T = S.toks;
+  for (let k = 1; k < T.length; k++) for (const s of all) {
+    if (T[k] !== s.b || T[k - 1] !== s.a) continue;
+    const first = T[k - 2] === before, last = T[k + 1] === after;
+    if (first && last) s.both++; else if (first || last) s.one++;
+  }
+  const best = all.sort((x, y) => y.both - x.both || y.one - x.one)[0];
+  return best.both || best.one ? best : null;
+}
+
 /**
  * The typo fallback for one literal unit that found nothing as typed.
  *
@@ -593,10 +617,11 @@ function splitCompound(word) {
  * @param {(w: string) => boolean} [accept]  only the nearest word it accepts (no split): a word only its forms found
  * `far`: nothing found, and the word two slips off that most texts hold, its first letter kept, to offer.
  * @param {string[]} [around]  the two words typed before it and the two after, as the index holds them ('' for none)
+ * @param {boolean} [space]  whether it may be two words without their space
  * `stands`: the word stands beside one of them in some text.
  * @returns {{ res: any[], to: string | null, real?: boolean, far?: string | null, stands?: boolean }}
  */
-function searchCorrected(term, opts, keyword, accept, around) {
+function searchCorrected(term, opts, keyword, accept, around, space = !accept) {
   const tokens = kjvEncode(term);
   if (tokens.length !== 1) return { res: searchUnit(term, { ...opts, fuzzy: FUZZY }, keyword), to: null };
   const word = tokens[0];
@@ -622,6 +647,8 @@ function searchCorrected(term, opts, keyword, accept, around) {
   const budget = slipBudget(word);
   const { docs, beside } = nearSlip(word, opts, budget, around);
   const best = nearestWord(word, docs, budget, accept, beside);
+  const left = space ? spaceLeftOut(word, around) : null;
+  if (left && (left.both || !best || !beside || !beside(best) || left.two.includes(best))) return { res: searchUnit(left.two.join(' '), { ...opts, prefix: false, combineWith: 'AND' }, keyword), to: left.two.join(' '), stands: true };
   // one slip from a word is that word, not two others run together ("pasover" is Passover, not "was over")
   if (best && (slipRank(word, best) < 4 || (!accept && sound(word) && sound(word) === sound(best)))) return { res: searchUnit(best, opts, keyword), to: best, stands: !!beside && beside(best) > 0 };
   const heard = accept ? null : heardAs(word, !best);
@@ -3181,8 +3208,8 @@ function othersFault(e) { if (typeof DiagnosticLog !== 'undefined') DiagnosticLo
  *  @param {any} list @param {NonNullable<ReturnType<typeof otherBibles>>} others @param {Awaited<ReturnType<typeof typedLine>>} line @param {string} query @param {any} options */
 async function askedOfOthers(list, others, line, query, options) {
   const signal = options && options.signal, got = await others(signal), slips = !got.late && (list.corrections || []).length > 0;
-  // slips of the keys, and no Bible has it as typed: the line as it was meant
-  const meant = slips && got.found.every((f) => f.how === 'near') ? applyCorrections(expandContractions(query), list.corrections) : '';
+  // slips of the keys, and no Bible has it as typed (two words without their space are none): the line as it was meant
+  const meant = slips && (got.found.every((f) => f.how === 'near') || list.corrections.every((/** @type {any} */ c) => c.to.replace(/ /g, '') === c.from)) ? applyCorrections(expandContractions(query), list.corrections) : '';
   const again = meant ? otherBibles(meant, options) : null;
   if (again) return inOtherBibles(list, await again(signal), null, meant, true);
   // ...and a word another Bible prints is none: "shofar" was searched for suffer
