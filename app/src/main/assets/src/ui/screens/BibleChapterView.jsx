@@ -102,6 +102,7 @@ export function BibleChapterView(props) {
   const recordingTextShown = matchingRecording && isTranslationLoaded(translation);
   // rs1: the edition whose words are on the page, which a copied reference names (utils/passage-copy.js).
   const shownTranslation = isTranslationLoaded(translation) ? translation : 'nkjv';
+  const shownName = shownTranslation === 'orig' ? tongueAt({ bookId: book.id, chapter: chapter.num }) : translationLabel(shownTranslation), cited = citedLabel(shownName);
   // Another Bible's words on the page, picked, a recording's, or his own again once the player closed: the verse he is at stays.
   // The Hebrew is half as long as the English, older Safaris keep no line, and with the player the room at the page's foot goes too.
   const shownBefore = React.useRef(shownTranslation), putLine = React.useRef(/** @type {(() => void) | null} */ (null));
@@ -288,7 +289,8 @@ export function BibleChapterView(props) {
         <div className="hero-content">
           {/* r-bible (W2h): "John 3" is the title; the chapter's headings are the italic line under it (tap it to
               hide it; the book's subtitle stands in). */}
-          <HeroPlace><span data-on-paper={shownTranslation === 'orig' ? tongueAt({ bookId: book.id, chapter: chapter.num }) : citedLabel(translationLabel(shownTranslation))}>The Bible</span></HeroPlace>
+          {/* Corbin 12-31: which Bible the words are in, only its letters. Paper names it as a copy does, without the R. */}
+          <HeroPlace className="is-bible" col="The Bible" pos={<>{cited}{shownName !== cited && <span className="off-paper">{shownName.slice(cited.length)}</span>}</>} />
           {/* Corbin 11-16: no translation picker in a chapter's header. The recording's edition says itself here and
               offers the one tap back (as the search visit's row does); picking any other stays in the ⋯ menu. */}
           {recordingTextShown && (

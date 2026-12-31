@@ -3061,6 +3061,7 @@
        130 %, 440 pages). The line may end after the dot; the place is never broken. Safari 16 has no balance: there the name wraps first. */
     .hero-eyebrow.has-col { text-wrap: balance; }
     .hero-eyebrow-pos { white-space: pre; }
+    .hero-eyebrow.is-bible { font-size: min(var(--ts-meta), 8.5vw); }   /* "The Bible · NKJV": one line on a small phone at every text size (320 px, 300 %); the chapter's name under it holds to 10vw */
     /* It opens what the page is part of: the volume's letters, the book's chapters (HeroPlace.jsx). */
     button.hero-eyebrow { position: relative; display: block; width: fit-content; max-width: 100%; margin: 0 auto 5px; padding: 0; border: 0; background: none; cursor: pointer; text-wrap: balance; }   /* balance: its arrow never stands on a line alone */
     button.hero-eyebrow::before { content: ''; position: absolute; inset: -14px; }   /* 44 px under a finger */
@@ -8761,12 +8762,11 @@ body.light .install-ask-go { color: #fff; }
       }
       body > :not(#root), .screen-layout > :not(.screen-scroll, .pager-viewport), .pager-page[inert], .screen-scroll ~ *, .tabbar, .audio-bar, :is(.jrn-fab, .jrn-ebar), .mini-title-anchor, .hero-play-row, .hero svg, .footnote-list-all, .verse-link-icon, .verse-notes-mark, .rd-study-switch,
       .prophecy-expand-row, .prophecy-card-chevron, .study-figure-hint, .scripture-ref-chevron, .vot-note-chevron, .inline-vot-chevron, .inline-note-chevron,
-      .reading-end ~ :not(.footnote-list), .bottom-nav, .ans-hero :is(.hero-eyebrow, .ans-meta), .ans-topic :is(.ans-chev, .ans-disc, .ans-ico, .ans-bare, .ans-figcap, .ui-inline-chev) { display: none !important; }
+      .reading-end ~ :not(.footnote-list), .bottom-nav, .off-paper, .ans-hero :is(.hero-eyebrow, .ans-meta), .ans-topic :is(.ans-chev, .ans-disc, .ans-ico, .ans-bare, .ans-figcap, .ui-inline-chev) { display: none !important; }
       .page-wrapper, .jrn-viewer, .jrn-viewer-blocks { padding-bottom: 0 !important; }   /* the bar's room on a screen; it filled one more sheet */
       /* so did the space under the last block, where no footnotes follow it (.reading-end has no height) */
       :has(+ .reading-end):not(:has(~ .footnote-list)), :has(+ .reading-end) :is(.verse, .study-panel-group):last-child { margin-bottom: 0 !important; }
-      /* a chapter says which Bible it is from (on the screen its menu does), a topic whose it is, not the shelf it stands on */
-      [data-on-paper]::after { content: " · " attr(data-on-paper); }
+      /* a topic says whose it is, not the shelf it stands on */
       .ans-hero::before { content: "Answers Only God Can Give"; display: block; font-family: var(--font-ui); font-size: var(--ts-meta); line-height: var(--lh-meta); color: var(--text-2); }
       [data-copy-key="wtlb:answers-main-page"] .ans-hero::before { display: none; }   /* its own title is that name */
       /* the dot between a chapter's headings is a ground, which paper leaves out: here it is written, as at large text */

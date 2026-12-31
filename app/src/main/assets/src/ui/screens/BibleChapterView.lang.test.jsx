@@ -21,7 +21,7 @@ import { BibleChapterView } from './BibleChapterView.jsx';
 const STUBBED = [
   'ReactDOM', 'ScreenLayout', 'StickyChapterNav', 'HomeBtn', 'NavButtons', 'LibraryNav',
   'useMarkAsRead', 'useModalRegistry', 'OT_BOOK_IDS', 'HighlightableText', 'bibleHlKey',
-  'LinkIcon', 'TRANSLATION_OPTIONS', 'BIBLE_RVR', 'BIBLE_ORIG',
+  'LinkIcon', 'TRANSLATION_OPTIONS', 'BIBLE_RVR', 'BIBLE_ORIG', 'BIBLE_RNKJV',
 ];
 let priorScrollIntoView;
 
@@ -40,6 +40,7 @@ beforeEach(() => {
   globalThis.LinkIcon = () => null;
   globalThis.TRANSLATION_OPTIONS = [
     { id: 'nkjv', label: 'NKJV', desc: 'x' },
+    { id: 'rnkjv', label: 'NKJV-R', base: 'nkjv', desc: 'x' },
     { id: 'kjv', label: 'KJV', desc: 'x' },
     { id: 'rvr', label: 'RVR1960', lang: 'es', desc: 'x' },
   ];
@@ -98,14 +99,29 @@ describe('BibleChapterView — lang on a Spanish edition\'s verses (es1)', () =>
     rerender(view('nkjv'));
     expect(v().className).toBe('verse');
   });
-  it('the line over the title holds the Bible\'s name for paper: the edition as a copy cites it, the tongue for the Hebrew and Greek', () => {
+  it('the line over the title names the Bible whose words are on the page: the NKJV while it stands in, the tongue for the Hebrew and Greek', () => {
     vi.spyOn(OriginalText, 'load').mockResolvedValue(undefined);
-    globalThis.BIBLE_ORIG = { john: { 3: [{ n: 16, text: 'οὕτως γὰρ ἠγάπησεν ὁ θεὸς' }] } };
     const { container, rerender } = render(view('nkjv'));
-    const said = () => [...container.querySelectorAll('.hero-eyebrow [data-on-paper]')].map((e) => e.textContent + ' · ' + e.getAttribute('data-on-paper'));
-    expect(said()).toEqual(['The Bible · NKJV']);
+    const line = () => container.querySelector('.hero-eyebrow');
+    const said = () => line().textContent.replace(/\s+/g, ' ');
+    expect(said()).toBe('The Bible · NKJV');
+    expect(container.querySelector('.hero button')).toBeNull();   // only words
+    rerender(view('rvr'));                                         // picked, its text not here yet
+    expect(said()).toBe('The Bible · NKJV');
+    globalThis.BIBLE_RVR = { john: { 3: [{ n: 16, text: 'Porque de tal manera' }] } };
+    rerender(view('rvr'));
+    expect(said()).toBe('The Bible · RVR1960');
+    globalThis.BIBLE_ORIG = { john: { 3: [{ n: 16, text: 'οὕτως γὰρ ἠγάπησεν ὁ θεὸς' }] } };
     rerender(view('orig'));
-    expect(said()).toEqual(['The Bible · Greek']);
+    expect(said()).toBe('The Bible · Greek');
+  });
+  it('a Restored Name edition keeps its R there, but for paper, which cites it as a copy does', () => {
+    globalThis.BIBLE_RNKJV = { john: { 3: [{ n: 16, text: 'For God so loved the world (restored)' }] } };
+    const { container } = render(view('rnkjv'));
+    const line = container.querySelector('.hero-eyebrow');
+    expect(line.textContent.replace(/\s+/g, ' ')).toBe('The Bible · NKJV-R');
+    line.querySelectorAll('.off-paper').forEach((e) => e.remove());
+    expect(line.textContent.replace(/\s+/g, ' ')).toBe('The Bible · NKJV');
   });
   it('leaves English editions to the page\'s own language', () => {
     const { container } = render(view('nkjv'));

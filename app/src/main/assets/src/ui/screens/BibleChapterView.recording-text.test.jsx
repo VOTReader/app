@@ -91,10 +91,13 @@ const landKjv = async () => {
 
 describe('BibleChapterView — the recording\'s edition (W25)', () => {
   it('says "KJV text, to match the recording" only once the KJV text is there', async () => {
+    const line = () => document.querySelector('.hero-eyebrow').textContent.replace(/\s+/g, ' ');
     render(view());
     expect(banner()).toBeNull();                       // still downloading: the page reads NKJV
+    expect(line()).toBe('The Bible · NKJV');
     await landKjv();
     expect(banner()).not.toBeNull();
+    expect(line()).toBe('The Bible · KJV');
     expect(screen.getByText('For God so loved (kjv)')).toBeTruthy();
   });
 

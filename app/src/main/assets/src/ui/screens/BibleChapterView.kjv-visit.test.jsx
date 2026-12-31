@@ -62,6 +62,7 @@ const at = (num, anchor, extra = {}) => (
 );
 const verse = (n) => document.querySelector('#v-' + n).textContent;
 const row = () => document.querySelector('.visit-ed-row');
+const line = () => document.querySelector('.hero-eyebrow').textContent.replace(/\s+/g, ' ');
 
 describe('BibleChapterView — the KJV for this visit (idea A)', () => {
   it('opens in the KJV under one row beneath Back to results, which reads the reader’s edition again', () => {
@@ -151,13 +152,15 @@ describe('BibleChapterView — a translation picked during the visit shows at on
     render(at(20, { type: 'verse', verses: [13], edition: 'kjv' }, { onTranslation: vi.fn() }));
     expect(document.querySelector('.hero .rd-trans-pill')).toBeNull();
     expect(document.querySelector('.hero [aria-haspopup="dialog"]')).toBeNull();
-    expect(document.querySelector('.hero').textContent).not.toMatch(/NKJV|KJV/);
   });
 
-  it('the ⋯ menu\'s "Bible translation" (vot:translation-pick) leaves it too', () => {
+  /* Corbin 12-31: its name stands in the line over the chapter's, only the letters: the Bible the page is really in. */
+  it('the ⋯ menu\'s "Bible translation" (vot:translation-pick) leaves it too, and the line over the name goes along', () => {
     render(at(20, { type: 'verse', verses: [13], edition: 'kjv' }));
+    expect(line()).toBe('The Bible · KJV');
     act(() => { document.dispatchEvent(new CustomEvent('vot:translation-pick')); });
     expect(verse(13)).toContain('You shall not murder.');
+    expect(line()).toBe('The Bible · NKJV');
   });
 
   // Settings and Back draw the chapter anew, and it was in the KJV again.
