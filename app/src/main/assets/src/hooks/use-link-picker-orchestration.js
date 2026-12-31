@@ -36,7 +36,7 @@
 
 
 /**
- * The link-picker / link-sidebar state container + its three window bridges.
+ * The link-picker / link-sidebar state container + its two window bridges.
  * No params — it reads only its own state and bare-global helpers.
  * @returns {any}
  */
