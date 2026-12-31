@@ -255,6 +255,8 @@ describe('a verse with a mark from another Bible', () => {
     render(<Page edition="kjv" />);
     tap(block());
     press('radio', 'yellow highlight');
-    expect(AnnotationStore.get(KEY).map((a) => a.whole)).toEqual(['kjv']);
+    hold('world');
+    press('radio', 'green highlight');
+    expect(AnnotationStore.get(KEY).map((a) => [a.whole, a.bible])).toEqual([['kjv', undefined], [undefined, 'kjv']]);
   });
 });

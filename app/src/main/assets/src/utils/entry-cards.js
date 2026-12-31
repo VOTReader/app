@@ -39,7 +39,7 @@ export function cardText(b, action) {
     title = _bookmarkSourceLabel(mark.hlKey);
     words = [mark.text, bookmarkSaid(mark)];
   }
-  const src = markSource(keys, made);
+  const src = markSource(keys, made, made ? AnnotationStore.getByGroup(b.noteGroupId) : []);
   const said = words && [inQuotes(normalizeExcerptDisplay(words[0]), src?.excerpts).replace(/\s+/g, ' '), words[1] || ''].filter(Boolean);
   return src ? namedPassage(src, action, said) : [title, ...(said || [])].filter(Boolean).join('\n');
 }

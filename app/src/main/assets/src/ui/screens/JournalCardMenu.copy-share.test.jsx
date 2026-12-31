@@ -49,7 +49,7 @@ const labels = (m) => m.getAllByRole('button').map((b) => b.textContent.trim()).
 
 describe("a journal entry's menu: Copy as text and Share", () => {
   it('a card goes out as what it stands for, with the link that opens it (Settings > Sharing decides)', async () => {
-    const names = { COL_BY_KEY, findEntryContext, _bookTitle, NoteStore, BookmarkStore: { own: () => null }, LETTERS: [{ id: 'the-holy-spirit', num: 5, title: 'The Holy Spirit', blocks: [{ t: 'x' }] }] };
+    const names = { COL_BY_KEY, findEntryContext, _bookTitle, NoteStore, AnnotationStore: { getByGroup: () => [] }, BookmarkStore: { own: () => null }, LETTERS: [{ id: 'the-holy-spirit', num: 5, title: 'The Holy Spirit', blocks: [{ t: 'x' }] }] };
     Object.assign(g, names);
     const note = vi.spyOn(NoteStore, 'get').mockReturnValue(/** @type {any} */ ({ keys: ['bible:john:3:16'], fullText: 'For God so loved the world', body: 'Read it aloud.' }));
     g.StateStore = { get: () => ({ settings: {} }) };

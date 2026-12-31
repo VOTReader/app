@@ -30,6 +30,7 @@ import { findEntryContext } from '../data/scripture-resolution.js';
  *   end: number,
  *   text: string,
  *   whole?: number | string,
+ *   bible?: string,
  *   created: number,
  *   updated: number
  * }} Annotation

@@ -130,18 +130,21 @@ export function passageLabel(firstKey, lastKey) {
   return label;
 }
 
+/** " (KJV)" without its brackets. @param {string} tag */
+const bareTag = (tag) => tag.replace(/^ \(|\)$/g, '');
+
 /** n6-10: a Bible quote is in the reader's translation, so its reference names
     it: " (KJV)", read from Settings at the moment of the copy. Nothing when the
     settings are not known (no claim is better than a wrong one), for a
     non-Bible key, or for a book the Bible reader does not translate.
     A verse the edition does not carry stands on the page in the NKJV's words, and is named so: "Mark 9:44 (NKJV)", and in
     a run "Mark 9:43-45 (BSB; 44 NKJV)".
-    @param {string} key @param {string} [lastKey] the run's last verse */
-export function translationTag(key, lastKey = key) {
+    @param {string} key @param {string} [lastKey] the run's last verse @param {string} [code] the edition the words are from, where it is not the page's */
+export function translationTag(key, lastKey = key, code = pageEdition(key)) {
   const p = String(key || '').split(':');
   if (p[0] !== 'bible' || !p[1] || !isTranslatedBook(p[1])) return '';
   if (typeof StateStore === 'undefined' || !StateStore) return '';
-  const last = lastKey.split(':'), code = pageEdition(key);
+  const last = lastKey.split(':');
   const found = translationOptions().find((o) => o.id === code);
   const name = code === 'orig' ? tongueAt({ bookId: p[1], chapter: p[2], verse: p[3] }) : found ? citedLabel(found.label) : 'NKJV';   // "John 3:16 (Greek)"
   return ' (' + wordsOf(name, p[1], p[2], Number(p[3]), last[2] === p[2] ? Number(last[3]) : 0, code) + ')';
@@ -222,7 +225,7 @@ function passageOrigin(keys) {
       @param {string} place @param {string} tag  " (NKJV)" or '' @param {any} target */
   const scripture = (place, tag, target) => ({
     reference: place ? place + tag : '', target, kind: /** @type {'scripture'} */ ('scripture'), place,
-    translation: tag.replace(/^ \(|\)$/g, ''), title: place, citation: place + tag,
+    translation: bareTag(tag), title: place, citation: place + tag,
   });
   if (verses.length) {
     const label = passageLabel(verses[0], verses[verses.length - 1]);
@@ -361,32 +364,45 @@ function hostKey(range) {
  * that is not a selection on screen: a note's, a mark's. null for words no reader can open (the journal).
  * @param {string[]} keys  the blocks' keys, in reading order
  * @param {string[][]} [quote]  the words, block by block: for a website link's text fragment (Highlight the passage), and a
- *   mark's or a note's may be another Bible's than the page's, which is named only when all of them are its own
+ *   mark's or a note's may be another Bible's than the page's, which is named only when all of them are its own; else the
+ *   NKJV, which is always at hand, if they are that one's
+ * @param {string} [bible]  the edition the words were marked in, where the mark kept it: that one is named
  * @returns {import('./share-ending.js').PassageSource | null}
  */
-export function passageSourceFor(keys, quote) {
+export function passageSourceFor(keys, quote, bible) {
   const list = (keys || []).map((k) => String(k || '').replace(/:\d+-\d+$/, '')).filter(Boolean);
   if (!list.length) return null;
   const origin = passageOrigin(list);
   const site = siteUrl(origin.target, quote && highlightLinks() ? quote : undefined);
   const source = sourceOf(origin, site, list[0]);
   if (!source || !quote || !isVerseKey(list[0]) || !list[0].startsWith('bible:')) return source;
+  if (translationOptions().some((o) => o.id === bible)) {
+    source.translation = bareTag(translationTag(list[0], list[list.length - 1], bible));
+    return source;
+  }
   const own = readersBible();
   let lent = false;   // his Bible is not at hand, and the NKJV's words stand for it
   // the verses as the page shows them, or, shared from a list, as the reader's own Bible has them
-  const has = list.map((key) => {
+  let has = '', nkjv = '';
+  for (const key of list) {
     const [, bookId, ch, v] = key.split(':'), chapter = Number(ch), verse = Number(v), el = keyedBlock(document, key);
+    const text = verseText({ bookId, chapter, verse });
     if (!el && !isTranslationLoaded(bibleFor(own, bookId))) lent = true;
-    return lettersOf(el ? el.textContent || '' : translateVerse(bookId, chapter, { n: verse, text: verseText({ bookId, chapter, verse }) }, own));
-  }).join('');
-  if (!quote.every((words) => has.includes(lettersOf(words.join(''))))) source.translation = '';
-  else if (lent) source.translation = 'NKJV';
+    has += lettersOf(el ? el.textContent || '' : translateVerse(bookId, chapter, { n: verse, text }, own));
+    nkjv += lettersOf(text);
+  }
+  const holds = (/** @type {string} */ all) => quote.every((words) => all.includes(lettersOf(words.join(''))));
+  if (lent || !holds(has)) source.translation = holds(nkjv) ? 'NKJV' : '';
   return source;
 }
 
 /** The same for a mark or a note: from its first block to its last, with the words it was made on, as they are kept (' … ' between blocks).
- *  @param {string[]} keys @param {string} [words] */
-export const markSource = (keys, words) => passageSourceFor(keys, words ? words.split(' … ').map((l) => l.split(/\s+/)) : undefined);
+ *  @param {string[]} keys @param {string} [words] @param {{ ann: { bible?: string, whole?: number | string } }[]} [segs] its marks: they
+ *  keep the Bible they were made in (since 2026-12-31; one on a whole verse since 12-25) */
+export const markSource = (keys, words, segs = []) => {
+  const [bible, ...others] = new Set(segs.map(({ ann }) => ann.bible || ann.whole));
+  return passageSourceFor(keys, words ? words.split(' … ').map((l) => l.split(/\s+/)) : undefined, others.length ? undefined : String(bible));
+};
 
 /** The reading page on screen, for the ⋯ menu: its name, its place on the site (a letter's page, a compilation
     entry's section, an Answers topic's own page; '' where the site has none, as for the Bible), which "Copy website
