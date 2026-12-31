@@ -10,6 +10,7 @@
    collapsed): nothing is indexed, stored or sent. Pure; the stores are handed in.
    ═══════════════════════════════════════════════════════════════════════ */
 
+import { blockPlainText } from '../../stores/journal-mark-rekey.js';
 import { foldLower } from '../../utils/fold-accents.js';
 import { typedWords } from '../../utils/list-find.js';
 import { psalmName } from '../../utils/chapter-name.js';
@@ -24,9 +25,6 @@ const TEXT_BLOCKS = { 'journal-excerpt': 1, 'verse-block': 1, 'letter-card': 1, 
 
 /** @param {any} s @returns {string} */
 const fold = (s) => foldLower(String(s == null ? '' : s)).replace(/\s+/g, ' ').trim();
-/** A journal block's typed words without their marks ({{ref:..}}, [[..]], **bold**, _italic_). @param {any} s */
-const plain = (s) => String(s || '').replace(/\{\{ref:([^}]+)\}\}/g, '$1').replace(/\[\[[a-z]+:[^\]]+\]\]/g, '')
-  .replace(/\*\*(.+?)\*\*/g, '$1').replace(/_(.+?)_/g, '$1');
 
 /**
  * The line of `text` that holds the query, about LINE_CHARS long: from the line's start when the hit is near it,
@@ -99,8 +97,8 @@ export function findYours(query, kept) {
     const typed = [];
     for (const b of e.blocks || []) {
       if (!b || TEXT_BLOCKS[b.type]) continue;
-      if (typeof b.text === 'string') typed.push(plain(b.text));
-      if (typeof b.caption === 'string') typed.push(plain(b.caption));
+      if (typeof b.text === 'string') typed.push(blockPlainText(b, () => ''));
+      if (typeof b.caption === 'string') typed.push(b.caption);
     }
     if (e.tags && e.tags.length) typed.push(e.tags.join(' '));
     const line = matchedLine(typed.join('\n'), q);
