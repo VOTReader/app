@@ -3,6 +3,7 @@
    and row of theirs, whatever Bible the page was in (2026-12-27). */
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { endName, endPlace, endWords } from './link-end.js';
+import { buildSourceEndpoint } from './nav-index.js';
 
 const V28 = 'And we know that all things work together for good to those who love God';
 const K28 = 'And we know that all things work together for good to them that love God';
@@ -33,6 +34,15 @@ describe('the words of an end', () => {
     delete window.__ALL_BOOKS;   // not there yet: what was kept
     expect(endWords(end({ start: 0, end: 71, text: V28 }))).toBe(V28);
     expect(endWords(end({ start: 0, end: 71 }))).toBe('');
+  });
+  it('a verse taken by its number in the KJV is in the Bible he reads later', () => {
+    reads('kjv');
+    const one = buildSourceEndpoint('bible:romans:8:28', 'Romans 8:28', 0, 71, K28);
+    const two = buildSourceEndpoint('bible:romans:8:28-29', 'Romans 8:28-29', 0, 24, K28 + '\n\nFor whom he did foreknow');
+    const words = buildSourceEndpoint('bible:romans:8:28', 'Romans 8:28', 12, 27, 'all things work');
+    reads('nkjv');
+    expect([one, two, words].map(endWords)).toEqual([V28, V28 + ' For whom He foreknew', 'all things work']);
+    expect([words.start, words.end]).toEqual([12, 27]);
   });
   it('words chosen in a text stay the words that were chosen', () => {
     reads('kjv');
