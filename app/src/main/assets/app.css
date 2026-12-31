@@ -1640,7 +1640,7 @@
       .sp-walls > section { width: calc(50% - 6px); display: flex; flex-direction: column; justify-content: space-between; }
       .sp-walls > .is-full, .vot-large-text .sp-walls > section { width: 100%; }
       .sp-who { flex: 1; display: flex; align-items: center; width: fit-content; min-height: 44px; margin: 8px 0 4px; padding: 0; border: 0; background: none; color: var(--text-1); font-family: inherit; font-size: var(--fs-17); font-weight: 500; line-height: 1.25; text-align: left; overflow-wrap: anywhere; }
-      .sp-wall { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 10px 12px; }
+      .sp-wall { display: grid; grid-template-columns: repeat(auto-fill, minmax(4.75rem, 1fr)); gap: 10px 12px; }
       .sp-walls > :not(.is-full) .sp-wall { grid-template-columns: repeat(auto-fill, 84px); }
       .sp-walls.is-named .sp-wall { grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); }
       .sp-walls.is-named > :not(.is-full) .sp-wall { grid-template-columns: minmax(0, 108px); }
