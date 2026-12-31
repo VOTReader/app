@@ -308,15 +308,36 @@ describe('buildExportPayload', () => {
     const cut = { size: 9, slice: () => ({ arrayBuffer: async () => { throw new DOMException('gone', 'NotFoundError'); } }) };
     const short = { size: 9, slice: () => ({ arrayBuffer: async () => new ArrayBuffer(0) }) };
     const recs = { a: whole(5), b: cut, c: whole(0), d: short, e: whole(7) };
-    const res = await buildV3Manifest({
+    vi.useFakeTimers();
+    const done = buildV3Manifest({
       storesMap: {}, flagMap: {}, idbAdapter: fakeAdapter({}), storageEstimate: noEstimate,
       mediaStore: { allIds: async () => Object.keys(recs), get: async (/** @type {string} */ id) => ({ id, type: 'audio', blob: recs[id] }) },
     });
+    await vi.advanceTimersByTimeAsync(10000);
+    vi.useRealTimers();
+    const res = await done;
     expect(res.ok).toBe(true);
     expect(res.mediaEntries.map((/** @type {any} */ m) => m.id)).toEqual(['a', 'c', 'e']);
     expect(res.manifest.media.map((/** @type {any} */ m) => m.id)).toEqual(['a', 'c', 'e']);
     expect(res.manifest.counts._media).toBe(3);
     expect(res.broken).toBe(2);
+  });
+  /* 12-31, Safari's engine: a photo put away moments ago could not be read for 4.5 s, and then it could. */
+  it('one that cannot be read just now is asked for again before the backup does without it', async () => {
+    vi.useFakeTimers();
+    try {
+      const t0 = Date.now(), can = (/** @type {number} */ from) => ({ size: 5, slice: () => ({ arrayBuffer: async () => { if (Date.now() - t0 < from) throw new DOMException('not yet', 'NotFoundError'); return new ArrayBuffer(1); } }) });
+      const recs = { soon: can(4500), at: can(0) };
+      const done = buildV3Manifest({
+        storesMap: {}, flagMap: {}, idbAdapter: fakeAdapter({}), storageEstimate: noEstimate,
+        mediaStore: { allIds: async () => Object.keys(recs), get: async (/** @type {string} */ id) => ({ id, type: 'image', blob: recs[id] }) },
+      });
+      await vi.advanceTimersByTimeAsync(10000);
+      const res = await done;
+      expect(res.manifest.media.map((/** @type {any} */ m) => m.id).sort()).toEqual(['at', 'soon']);
+      expect(res.mediaEntries.map((/** @type {any} */ m) => m.id)).toEqual(res.manifest.media.map((/** @type {any} */ m) => m.id));   // the bytes in the order of their list
+      expect(res.broken).toBe(0);
+    } finally { vi.useRealTimers(); }
   });
 
   it('lw-data-18 refuter: Liked Songs it cannot read are named (the file is not the whole library), not left out quietly', async () => {
