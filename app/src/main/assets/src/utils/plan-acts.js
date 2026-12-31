@@ -140,7 +140,7 @@ export function catchUp(run, now) {
     const by = next.pace && next.pace.mode === 'by', to = runStatus(told(next, now), now).projected;
     const done = press(run, now, () => ({ ...next, target: to, aimed: 1, ...(by && to > String(/** @type {any} */ (next.pace).date) ? { pace: { ...next.pace, mode: /** @type {'by'} */ ('by'), date: to } } : {}) }));
     const s = runStatus(told(done, now), now);
-    ways.push({ id, run: done, ends: to, today: s.doneToday || s.finished ? 0 : s.todayItems.filter((it) => !(it.k in done.ticks)).length });
+    ways.push({ id, run: done, ends: (s.finished && done.finished) || to, today: s.doneToday || s.finished ? 0 : s.todayItems.filter((it) => !(it.k in done.ticks)).length });
   };
   const from = nthReadingDay({ ...as, paused: undefined }, num(now) + (st.doneToday ? 1 : 0), 0), serial = as.share === 'serial', by = as.pace && as.pace.mode === 'by' ? dayNum(as.pace.date || '') : null;
   const left = readingDaysBetween(as, from, Math.max(from, dayNum(as.target) ?? from)), over = Math.max(1, Math.min(Math.max(14, behind), Math.max(left, behind)));
