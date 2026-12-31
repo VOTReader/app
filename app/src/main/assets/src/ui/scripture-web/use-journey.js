@@ -67,6 +67,7 @@
              this stop?) and shown (what it shows, to tell a change by)
      snapshot()  the trail as plain data for the resume point (trailForStorage)
      hold()      the trail as it stands: the function returned puts it back
+     flying()    whether the reader is on the way to a stop, its card not yet up
 
    State, not a ref (the panel renders the trail), and a ref beside it so a
    push and a back in the same event see each other. The panel's Back calls
@@ -94,7 +95,7 @@
  * @typedef {{ trail: Trail, tree: PathTree, here: Stop | null, left: Stop | null, stack: Stop[],
  *   push: (entry: JourneyEntry, origin?: JourneyEntry | null) => Stop | null,
  *   back: () => Stop | null, forward: () => Stop | null, go: (id: number, open?: any) => Stop | null, leave: () => void, clear: () => void,
- *   connect: (panel: JourneyPanel | null) => void, snapshot: () => any, hold: () => () => void }} Journey
+ *   connect: (panel: JourneyPanel | null) => void, snapshot: () => any, hold: () => () => void, flying: () => boolean }} Journey
  */
 
 /** The most stops a trail keeps: past it, the oldest branch ends go first (never the way to where
@@ -637,6 +638,9 @@ export function useJourney(deps) {
     return travel(t, moveTo(t, id), open);
   }, [travel, showing]);
 
+  /** Whether the reader is on the way to a stop, its card not yet up. */
+  const flying = React.useCallback(() => dueRef.current !== null && dueRef.current === trailRef.current, []);
+
   /** The paths as they stand, to put back: the first tap of a double opened a verse, and the reader only zooms. */
   const hold = React.useCallback(() => {
     const t = trailRef.current, l = leftRef.current;
@@ -651,6 +655,6 @@ export function useJourney(deps) {
 
   return React.useMemo(() => ({
     trail, tree: pathTree(trail), here: stopOf(trail, trail.at), left: stopOf(trail, left), stack: chainTo(trail, trail.at),
-    push, back, forward, go, leave, clear, connect, snapshot, hold,
-  }), [trail, left, push, back, forward, go, leave, clear, connect, snapshot, hold]);
+    push, back, forward, go, leave, clear, connect, snapshot, hold, flying,
+  }), [trail, left, push, back, forward, go, leave, clear, connect, snapshot, hold, flying]);
 }

@@ -136,15 +136,15 @@ export function legendChips({ web }) {
  * The pill at the top that names what is on and the count it leaves: tap it for the sheet, its x
  * clears every filter, and with a Strength one the density it stands on (setStrength). Shown with the
  * controls hidden too.
- * @param {{ web: ReturnType<typeof useWebFilters>, chooseDensity: (d: any) => void }} p
+ * @param {{ web: ReturnType<typeof useWebFilters>, chooseDensity: (d: any) => void, onOpen: () => void }} p
  */
-export function FilterPill({ web, chooseDensity }) {
+export function FilterPill({ web, chooseDensity, onOpen }) {
   if (!web.on) return null;
   const clear = () => { if (web.filters.strength !== 'all') chooseDensity('famous'); web.clear(); };
   const words = web.labels.map((l) => l.label).join(' · ');
   return (
     <div className="sw-filter-pill" role="group" aria-label="Filters on">
-      <button type="button" className="sw-filter-pill-body" onClick={() => web.setSheetOpen(true)}
+      <button type="button" className="sw-filter-pill-body" onClick={onOpen}
         aria-label={'Filters: ' + words + ', ' + web.shown.toLocaleString() + ' shown. Change'}>
         <span className="sw-filter-pill-words">{words}</span>
         <span className="sw-filter-pill-count">{web.shown.toLocaleString()}</span>

@@ -574,6 +574,20 @@ describe('Z1/A1 — the zoom ceiling is the 44 px tap rule, not MAX_ZOOM = 4000'
       expect(stops.map((li) => /is-(way|here|ahead)/.exec(li.className)[1])).toEqual(['here', 'ahead']);
     });
 
+    /* the verse arriving counted as a card he had opened over them, so they opened and shut */
+    it('Filters pressed on the way back stay open as the verse arrives, its card under them', async () => {
+      const { container } = await gone();
+      const sheet = () => container.querySelector('.sw-filter-sheet');
+      fireEvent.click(screen.getByRole('button', { name: 'Back to Genesis 2:552' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Filters' }));
+      expect(title(container), 'PRECONDITION: still on the way').toBe('Genesis 2:5101');
+      await until(() => title(container) === 'Genesis 2:552');
+      expect(title(container)).toBe('Genesis 2:552');
+      expect(sheet()).not.toBeNull();
+      fireEvent.click(screen.getByRole('button', { name: 'List' }));
+      expect(sheet(), 'what he opens himself still takes their place').toBeNull();
+    });
+
     /* Corbin, 2026-12-23: "I want it to be clear without just having all of it lit up" */
     it('the path is drawn on the web while its list is open, and at no other time', async () => {
       await gone();
