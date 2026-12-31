@@ -248,6 +248,14 @@ describe('AboutScreen — what the translations owe their makers', () => {
     expect(said(all.find((el) => said(el)[0] === 'NKJV-R and KJV-R'))[1]).toBe('Prepared with AI assistance and machine-checked against the Greek.');
   });
 
+  it.skipIf(!inTheApp('nkjv', 'lsv', 'rvr'))('the NKJV, the Literal Standard and the Reina-Valera have their publishers\' own lines', () => {
+    const all = cards(translationLines()).map(said), of = (name) => all.filter(([title]) => title === name).map(([, ...text]) => text);
+    expect(of('NKJV')).toEqual([['The Holy Bible, New King James Version, Copyright © 1982 Thomas Nelson. All rights reserved.']]);
+    expect(of('LSV')).toEqual([['The Literal Standard Version (LSV) of The Holy Bible is a registered copyright of Covenant Press and the Covenant Christian Coalition (© 2020), but has been subsequently released under the Creative Commons Attribution-ShareAlike license (CC BY-SA). lsvbible.com']]);
+    expect(of('RVR1960')).toEqual([['Texto bíblico Reina-Valera 1960® © Sociedades Bíblicas en América Latina, 1960. Derechos renovados 1988, Sociedades Bíblicas Unidas.']]);
+    expect([...screen.getByText('LSV').closest('.ws3-credit').querySelectorAll('a')].map((l) => l.getAttribute('href'))).toEqual(['https://creativecommons.org/licenses/by-sa/4.0/', 'https://www.lsvbible.com']);
+  });
+
   it('a credit comes and goes with its translation', () => {
     const lines = [{ id: 'nkjv', label: 'NKJV' }, { id: 'xyz', label: 'XYZ', credit: 'By [its makers](https://example.org).' }];
     expect(cards(lines).map((el) => said(el))[1]).toEqual(['XYZ', 'By its makers.']);
