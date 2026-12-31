@@ -475,8 +475,8 @@ export function AnswersHome({ entries, site, isRead: isReadRaw, pathOn = true, p
   }, [engineOn, index, dq, opts]);
   const rankedNow = engineOn && ranked && ranked.q === dq ? ranked : null;
   const results = rankedNow && rankedNow.r ? rankedNow.r : boxResults;
-  const pending = isQuery && (dq !== q || waits || (engineOn && !rankedNow));
-  const titleOnly = React.useMemo(() => (pending && loaded ? answersTitleMatches(index, query, opts) : null), [pending, loaded, index, query, opts]);
+  const pending = isQuery && (!loaded || dq !== q || waits || (engineOn && !rankedNow));
+  const titleOnly = React.useMemo(() => (pending ? (loaded ? answersTitleMatches(index, query, opts) : []) : null), [pending, loaded, index, query, opts]);
   const recentMode = focused && !q && recent.length > 0;
   const media = React.useMemo(() => (loaded && meta ? answersMediaIndex(list, meta) : null), [loaded, list, meta]);
   // O5: the Tools row counts the reader's marks live, and shows only when there are any.
@@ -621,7 +621,7 @@ export function AnswersHome({ entries, site, isRead: isReadRaw, pathOn = true, p
               </>
             )}
           </section>
-          {isQuery && loaded ? (
+          {isQuery ? (
             <Results entries={list} results={pending ? null : results} titleOnly={pending ? titleOnly : null} waits={waits} query={pending ? query : deferred}
               onOpenTopic={openTopic} onSearchLibrary={onSearchLibrary} onChip={chip} />
           ) : recentMode ? (

@@ -250,6 +250,18 @@ describe('AnswersHome — the landing (0125: ask, then browse)', () => {
     expect(document.querySelector('.ans-browse-head .ans-head-link').style.visibility).toBe('');
   });
 
+  // 12-31: on a slow line the first opening is that long: the page under his question was empty for eight seconds
+  it('a question typed while answers.js loads: "Searching…", and the way on, then what it finds', () => {
+    const drawn = (/** @type {any} */ entries) => <AnswersHome {...base} entries={entries} onSearchLibrary={() => {}} />;
+    const r = render(drawn(null));
+    fireEvent.change(field(), { target: { value: 'sabath' } });
+    expect(texts('.ans-results .ans-count')).toEqual(['Searching…']);
+    expect(screen.getByText(/Search everything for “sabath”/)).toBeTruthy();
+    r.rerender(drawn(base.entries));
+    expect(screen.queryByText('Searching…')).toBeNull();
+    expect(texts('.ans-results .ans-row-title')[0]).toBe('God Speaks About The Sabbath');
+  });
+
   // 10-22 sweep, Discovery views 6: before the sidecar lands the index's row has no count to say, so no line under it
   it('before the sidecar, the index row has no line under its name', () => {
     delete window.ANSWERS_META;
