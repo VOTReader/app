@@ -132,14 +132,14 @@ export function noteSourceLabel(note) {
 
 /**
  * A highlight's place, by the keys its words stand under in reading order: every verse of it, as a note on it says
- * ("John 3:14-18"); a letter, a study's note, a journal page by its first key's own name.
+ * ("John 3:14-18"), a study note it runs through among them; a letter, a study's note, a journal page by its first key's own name.
  *
  * @param {string[]} keys
  * @param {(key: string) => string} [name] what names one key
  * @returns {string}
  */
 export function markSourceLabel(keys, name = _bookmarkSourceLabel) {
-  if (keys.length > 1 && keys.every(k => /^(bible:[^:]+:|study:[^:]+-)\d+:\d+$/.test(k))) return noteSourceLabel({ keys });
+  if (keys.length > 1 && keys.every(k => /^(bible:[^:]+:|study:[^:]+-)\d+:(\d+|panel)(-[sv]\d+)?$/.test(k)) && keys.some(k => /:\d+$/.test(k))) return noteSourceLabel({ keys });
   return (name(keys[0]) || '') + studyTag(keys[0]);
 }
 
