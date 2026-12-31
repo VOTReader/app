@@ -243,6 +243,14 @@ describe('a translation the reader put away', () => {
       expect(await start({ shownTranslations: ['nkjv'], translation: 'web', bibleAudio: 'off' })).toEqual([WEB]);
     });
 
+    it('nor the Bible the Septuagint’s New Testament is read in, though it is in no list of his', async () => {
+      const lxx = [...OPTIONS, { id: 'lxx', label: 'LXX', ot: true }], s = { shownTranslations: ['nkjv', 'lxx'], translation: 'lxx', bibleAudio: 'off' };
+      const w = async (settings) => { const kept = start(settings); vi.stubGlobal('TRANSLATION_OPTIONS', lxx); return kept; };
+      expect(await w({ ...s, bibleBefore: 'web' })).toEqual([WEB]);
+      expect(await w({ ...s, bibleBefore: 'rkjv' }), 'and what that one is written over').toEqual([KJV]);
+      expect(await w({ ...s, translation: 'nkjv', bibleBefore: 'web' }), 'only while he reads it so').toEqual([]);
+    });
+
     it('nothing goes on the word of a library that has all of them, or could not be read', async () => {
       expect(await start({ translation: 'nkjv' })).toEqual([WEB, KJV]);
       expect(await start({ shownTranslations: 'all', translation: 'nkjv' })).toEqual([WEB, KJV]);

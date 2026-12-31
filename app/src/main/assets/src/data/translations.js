@@ -70,7 +70,7 @@ function otherBible() {
 export const bibleFor = (code, bookId) => (optionOf(code).ot && tongueOf(bookId) === 'Greek' ? otherBible() : code);
 
 /** The edition that has to be in memory beside this one, or null: what a sparse overlay lies over, the Septuagint's New Testament. @param {string} code */
-const besideOf = (code) => baseOf(code) || (optionOf(code).ot ? otherBible() : null);
+export const besideOf = (code) => baseOf(code) || (optionOf(code).ot ? otherBible() : null);
 
 /** @param {string} code */
 function _loadTranslationScript(code) {
