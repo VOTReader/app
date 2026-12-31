@@ -778,6 +778,9 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
         const p = padRef.current;
         p.extra += pad;
         col.style.paddingBottom = (p.base + p.extra) + 'px';
+        // On a page shorter than its column (Psalm 117) the first of it only fills the empty room under the words: so much more.
+        const short = Math.ceil(was + scroll - (col.scrollHeight - col.clientHeight));
+        if (short > 0) col.style.paddingBottom = (p.base + (p.extra += short)) + 'px';
       }
       lendPlace(col, was + scroll);
       // On an iPhone a finger may still hold a handle, unheard: there the page is moved at once and the drag told of it.
