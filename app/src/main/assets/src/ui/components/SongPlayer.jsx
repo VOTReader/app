@@ -251,7 +251,7 @@ function besideSong(song) {
   if (!song) return out;
   const from = (/** @type {Song} */ s) => s.src.k + s.src.id, letter = songPlace(song) ? from(song) : '', name = plainTitle(SongCatalog.songTitle(song)), own = SongCatalog.takesOf(song);
   for (const fam of SongCatalog.families()) {
-    const versions = SongCatalog.versionsOf(fam), named = versions.length > 0 && plainTitle(SongCatalog.songTitle(versions[0])) === name;
+    const versions = SongCatalog.versionsOf(fam), named = versions.length > 0 && (fam.id === song.f || plainTitle(SongCatalog.songTitle(versions[0])) === name);
     for (const s of versions) {
       const group = from(s) === letter && songPlace(s) ? out[rankOf(s)] : named ? out[3] : null;
       if (!group || own.includes(s)) continue;
