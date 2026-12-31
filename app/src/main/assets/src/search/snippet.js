@@ -6,7 +6,7 @@
    Ported verbatim from the FlexSearch engine.
    ═══════════════════════════════════════════════════════════════════════ */
 
-import { expandArchaicTerms, ARCHAIC_NORMALIZE } from './tokenize.js';
+import { expandArchaicTerms, asIndexed } from './tokenize.js';
 import { wordForms, isShort, isOwn } from './word-forms.js';
 import { searchData } from './search-data.js';
 import { damerau } from './ref-parser.js';
@@ -39,7 +39,7 @@ function wholeOnlyMark(t) {
 /** @param {string} w */
 function isGlue(w) {
   const d = searchData();
-  const t = w.toLowerCase();
+  const t = asIndexed(w.toLowerCase());
   return !!((d.STOP_WORDS && d.STOP_WORDS.has(t)) || (d.STOP_WORDS_TRIMMED && d.STOP_WORDS_TRIMMED.has(t)));
 }
 
@@ -146,12 +146,11 @@ function familiesOf(terms) {
   const parent = list.map((_, i) => i);
   const root = (/** @type {number} */ i) => { while (parent[i] !== i) i = parent[i] = parent[parent[i]]; return i; };
   const forms = list.map((w) => (/^[a-z]+$/.test(w) ? new Set(wordForms(w)) : new Set()));
-  const norm = (/** @type {string} */ w) => ARCHAIC_NORMALIZE[w] || w;
   for (let i = 0; i < list.length; i++) {
     for (let j = i + 1; j < list.length; j++) {
       const a = list[i];
       const b = list[j];
-      if (b.startsWith(a) || a.startsWith(b) || norm(a) === norm(b)
+      if (b.startsWith(a) || a.startsWith(b) || asIndexed(a) === asIndexed(b)
         || (SYN[a] && SYN[a].indexOf(b) >= 0) || (SYN[b] && SYN[b].indexOf(a) >= 0)
         || forms[i].has(b) || forms[j].has(a)) {
         const ra = root(i);
@@ -166,7 +165,7 @@ function familiesOf(terms) {
   for (let i = 0; i < list.length; i++) {
     const rep = list[root(i)];
     const w = list[i];
-    const primary = w.startsWith(rep) || norm(w) === norm(rep);
+    const primary = w.startsWith(rep) || asIndexed(w).startsWith(asIndexed(rep));
     // the archaic twins a scan expands to belong where their word does
     for (const v of expandArchaicTerms([w])) {
       const lv = v.toLowerCase();
@@ -770,13 +769,12 @@ function bare(s) {
  */
 function exactOf(own) {
   const words = [...own].map(bare).filter(Boolean);
-  const norm = (/** @type {string} */ w) => ARCHAIC_NORMALIZE[w] || w;
-  const twins = new Set(words.map(norm));
+  const twins = words.map(asIndexed);
   const slipped = (/** @type {string} */ b, /** @type {string} */ w) => w.length >= SLIP_MIN && /^[a-z]+$/.test(w)
     && damerau(b, w, 1) <= 1 && wordForms(w).indexOf(b) < 0;
   return (hit) => {
     const b = bare(ungroup(hit));
-    return words.some((w) => b.startsWith(w)) || twins.has(norm(b)) || words.some((w) => slipped(b, w));
+    return words.some((w) => b.startsWith(w)) || twins.some((w) => asIndexed(b).startsWith(w)) || words.some((w) => slipped(b, w));
   };
 }
 /** The shortest typed word whose one-slip neighbour reads as the word meant (exactOf). */

@@ -7,7 +7,7 @@
    holds, never corrected), ctx.lost (the others none holds, near no held word), ctx.instead (the held word one of those may be a slip of, to offer) and adds what each corrected word finds to the score tables (stage-match.js accumulate). The engine searches a corrected query again as that query.
    Returns null to go on, or what the search returns when a page's turn stopped it. */
 
-import { kjvEncode } from './tokenize.js';
+import { kjvEncode, asIndexed } from './tokenize.js';
 import { joinApostropheS } from './ranking.js';
 import { accumulate } from './stage-match.js';
 import { isTopicWord } from './worth.js';
@@ -33,7 +33,7 @@ export async function typoFallback(ctx) {
      is begin, which the text holds. Its near spelling "beginning" is of the same family (its forms meet the typed
      word's) and is no form the engine searched, so the typed word is that word misspelt. "prays" stays as typed: its
      near spelling, pray, is one of the forms already searched. */
-  /** @type {Array<{unit: any, typed: string[], fixed: {res: any[], to: string|null}}>} */
+  /** @type {Array<{unit: any, typed: string[], his: string, fixed: {res: any[], to: string|null}}>} */
   const found = [];
   /** @type {Set<number>} the typed words no text holds, as typed or corrected */
   const lost = new Set();
@@ -68,8 +68,10 @@ export async function typoFallback(ctx) {
     if (spent()) { const r = await pause(); if (r) return r; }
     if (/\d/.test(unit.term)) continue;   // a number is not a typo: "316" is not "16"
     const typed = kjvEncode(unit.term);
+    // (told as he spells it: no text has the word "humour", not "humor")
+    const his = typed.length === 1 && asIndexed(unit.term) === typed[0] ? unit.term : typed[0];
     // a word readers have voted verses for is a word (worth.js), no slip of another: "insecure" is not "secure"
-    if (!heard[unit.origin] && isTopicWord(unit.term)) { absent.push(typed[0]); continue; }
+    if (!heard[unit.origin] && isTopicWord(unit.term)) { absent.push(his); continue; }
     const at = line.indexOf(typed[0]);
     const near = (/** @type {((w: string) => boolean)|undefined} */ accept) => searchCorrected(unit.term, unitOpts(unit), keyword, accept, at < 0 ? undefined : [-2, -1, 1, 2].map((k) => line[at + k] || ''));
     let fixed;
@@ -80,12 +82,12 @@ export async function typoFallback(ctx) {
     if (!fixed.res.length) {
       if (heard[unit.origin]) continue;
       const to = !fixed.real && readersWord && typed.length === 1 ? readersWord(typed[0]) : null;
-      if (to) { found.push({ unit, typed, fixed: { res: [], to } }); continue; }
-      if (fixed.real) absent.push(typed[0]); else { lost.add(unit.origin); if (typed.length === 1 && typed[0].length > 2) lostWords.push(typed[0]); }
-      if (fixed.far) far = { from: typed[0], to: fixed.far };
+      if (to) { found.push({ unit, typed, his, fixed: { res: [], to } }); continue; }
+      if (fixed.real) absent.push(his); else { lost.add(unit.origin); if (typed.length === 1 && his.length > 2) lostWords.push(his); }
+      if (fixed.far) far = { from: his, to: fixed.far };
       continue;
     }
-    found.push({ unit, typed, fixed });
+    found.push({ unit, typed, his, fixed });
   }
   /* A WORD IS CORRECTED ONLY WHERE A CORRECTION IS PLAUSIBLE (search W2, the ladder's UX walk, 2026-12-02). "el que tiene
      oidos que oiga" (Spanish) became "el que then odds que og" and "zorbplex quaffnim tleep" became "... sleep": 403 and
@@ -95,10 +97,10 @@ export async function typoFallback(ctx) {
   const guessing = content.size >= 2 && lost.size > 0 && (lost.size + absent.length) * 2 >= content.size;
   /* A WORD SHORTER THAN THREE LETTERS IS NEVER CORRECTED (lw-check-5, 2026-12-03). "fe" read "Showing results for few"
      while the reader was still typing: one slip from two letters is half the word, so it is searched as typed. */
-  for (const { unit, typed, fixed } of guessing ? [] : found) {
+  for (const { unit, typed, his, fixed } of guessing ? [] : found) {
     if ([...unit.term].length < 3) continue;
     accumulate(ctx, unit, fixed.res);
-    if (fixed.to && typed.length === 1 && typed[0] !== fixed.to) corrections.push({ from: typed[0], to: fixed.to });
+    if (fixed.to && typed.length === 1 && typed[0] !== fixed.to) corrections.push({ from: his, to: fixed.to });
   }
   ctx.corrections = corrections;
   /* "DID YOU MEAN" (search W6, P10): a near spelling not used comes back as ctx.nearWords for the screen to offer:
@@ -107,15 +109,15 @@ export async function typoFallback(ctx) {
   /** @type {Array<{from: string, to: string}>} */
   const nearWords = [];
   if (guessing && found.length === 1 && lost.size <= 1) {
-    for (const { typed, fixed } of found) if (fixed.to && typed.length === 1 && typed[0] !== fixed.to) nearWords.push({ from: typed[0], to: fixed.to });
+    for (const { typed, his, fixed } of found) if (fixed.to && typed.length === 1 && typed[0] !== fixed.to) nearWords.push({ from: his, to: fixed.to });
   }
   // a word alone, too far from any to be searched as it, is offered the nearest ("deciple": Did you mean disciple?)
   if (far && content.size === 1 && !found.length) nearWords.push(far);
   ctx.nearWords = nearWords;
   for (const word of absent) {
     if (spent()) { const r = await pause(); if (r) return r; }
-    const at = line.indexOf(word);
-    const to = slipOf && slipOf(word, line.slice(0, Math.max(at, 0)), at < 0 ? [] : line.slice(at + 1), unitOpts({ literal: true }));
+    const w = asIndexed(word), at = line.indexOf(w);
+    const to = slipOf && slipOf(w, line.slice(0, Math.max(at, 0)), at < 0 ? [] : line.slice(at + 1), unitOpts({ literal: true }));
     if (to) instead.push({ from: word, to });
   }
   ctx.absent = absent;

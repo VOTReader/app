@@ -62,9 +62,12 @@ export function buildMiniSearchOptions() {
     processTerm: (term) => term || null,
     /* A WORD WITH A HYPHEN is found by its parts and as one (2026-12-31): the King James prints "Beth-lehem", the American
        Standard "to-day" and "first-born", and who types "bethlehem" or "today" means the same word. That is a text's side of it:
-       a typed one asks for its parts, and as one word beside them (stage-units.js). */
+       a typed one asks for its parts, and as one word beside them (stage-units.js). So is one printed in two, "for ever". */
     /** @param {string} text */
-    tokenize: (text) => kjvEncode(text).concat((text.includes('-') && text.match(HYPHENED) || []).flatMap((w) => kjvEncode(w.replace(/-/g, '')))),
+    tokenize: (text) => {
+      /** @type {string[]} */ const apart = [];
+      return kjvEncode(text, apart).concat(apart, (text.includes('-') && text.match(HYPHENED) || []).flatMap((w) => kjvEncode(w.replace(/-/g, ''))));
+    },
     searchOptions: { ...MS_SEARCH_DEFAULTS, tokenize: kjvEncode },
   };
 }

@@ -213,6 +213,18 @@ describe('typoFallback', () => {
     expect(ctx.instead).toEqual([]);
   });
 
+  it('tells him of a word as he spells it: no text has "humour", not "humor"', async () => {
+    /** @type {any} */ const ctx = makeCtx({ unheard: [{ term: 'humour', origin: 0, literal: true }], keyword: 'humour', wanted: 'humour' });
+    ctx.eng.searchCorrected.mockReturnValue({ res: [], to: null, real: true });
+    ctx.eng.slipOf = vi.fn(() => 'rumor');
+    await typoFallback(ctx);
+    expect([ctx.absent, ctx.instead]).toEqual([['humour'], [{ from: 'humour', to: 'rumor' }]]);
+    expect(ctx.eng.slipOf.mock.calls[0][0]).toBe('humor');
+    ctx.eng.searchCorrected.mockReturnValue({ res: SHEPHERD_HIT, to: 'rumor' });
+    await typoFallback(ctx);
+    expect(ctx.corrections).toEqual([{ from: 'humour', to: 'rumor' }]);
+  });
+
   /* "fe" read "Showing results for few" (lw-check-5, 2026-12-03): a word of one or two letters is most often a word
      still being typed, and one slip from it is half the word. It is searched as typed and never corrected. */
   it('corrects no word shorter than three letters: "fe" is not "few"', async () => {

@@ -163,8 +163,7 @@ var STOP_WORDS_ES = [
 // shepherd already): a Spanish query gets none of their English synonyms. tools/ checks this list against the
 // RVR text (rvr-synonyms.test.js), so a new synonym group that clashes is caught.
 var SYNONYM_KEYS_ES = [
-  'angel','carnal','celestial','dragon','elias','emanuel','favor','grave','hades','honor','isaac','jeremias','jesus','jonas','labor','pagan','pastor',
-  'sea','sin','sion','vine'
+  'angel','carnal','celestial','dragon','emanuel','favor','grave','hades','isaac','jesus','pagan','pastor','sea','sin','vine'
 ];
 // ...and His name as the Spanish Bible prints it: RVR prints "Jehová" where a reader of the newer Spanish Bibles types
 // "el Señor" ("El Señor es mi pastor", Psalm 23:1). A typed "Señor" is searched as "Jehová" too, under its own word,

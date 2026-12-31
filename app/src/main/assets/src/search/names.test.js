@@ -3,6 +3,7 @@
    spellings of prophets' names ("Elias" for Elijah, "Esaias" for Isaiah). */
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { VotSearchMini } from './engine.js';
+import { kjvEncode } from './tokenize.js';
 
 const VOT_DATA = {
   STOP_WORDS_TRIMMED: new Set(['the', 'of', 'and', 'is', 'my', 'a', 'to', 'in']),
@@ -52,8 +53,7 @@ describe('the KJV\u2019s Greek spellings of names, on the app\u2019s own tables'
 
   it('Elias is Elijah, Esaias is Isaiah, and Immanuel is written Immanu El too', () => {
     const SYN = window.VotSearchData.SYNONYM_MAP;
-    expect(SYN.elias).toContain('elijah');
-    expect(SYN.esaias).toContain('isaiah');
+    expect(kjvEncode('Elias and Esaias')).toEqual(['elijah', 'and', 'isaiah']);
     expect(SYN.immanuel).toContain('immanu el');
   });
 });

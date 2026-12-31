@@ -399,6 +399,8 @@ describe('search200 B7: marks for what was typed, a run as one, never a dateline
       { text: '.', hit: false },
     ]);
     expect(hits('Now faith is the substance of things hoped for', ['faith', 'substance'])).toEqual(['faith is the substance']);
+    // (the King James's small words too, and its spelling)
+    expect(hits('Thou shalt love thy neighbour as thyself.', ['love', 'neighbor', 'thyself'])).toEqual(['love thy neighbour as thyself']);
   });
 
   it('but not across punctuation, a word not typed, or more than three small words', () => {

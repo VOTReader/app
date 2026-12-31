@@ -43,6 +43,7 @@ What was added on 2026-12-23, each in one file with its numbers in the header:
 | a word one side says only in another form ("protection": the letters say protect) | that form too, for that side | `search-lexicon.json` `words`, `stage-match.js` |
 | a few letters ("sab", "volume 3", "bookmarks") | the thing itself, offered under the box | `suggest.js` |
 | anything, by a reader who has opened or marked some texts | those texts a little sooner, never past the first | `seen.js` |
+| a word spelled or printed otherwise ("honor", "elijah", "today" in the King James) | the word, in every text and in its marks | `tokenize.js` |
 
 ## The benches
 
@@ -146,6 +147,21 @@ The weights are 0.85 of the way from the model as published to the taught one, w
 (`src/data/bible-bsb.js`), which reads much as the NIV and ESV do, in `search-kjv-twin.json` after each one's KJV words. They are read for a line typed and nothing else (header of `src/search/kjv-twin.js`), and never shown: the card
 is in the reader's own edition. Of 250 such lines, 98 found their verse first before, 228 after; of 156 of the most quoted lines of the
 NIV, ESV and NLT, 136 before, 151 after (nine of them by hand, `search-words.json` `passages`).
+
+## One word, however it is spelled or printed (12-31)
+
+`tokenize.js` reads every text and everything typed, so a word is made one there and nowhere else: British and American (`SPELLINGS`), the King
+James's own spellings and names (`OLD_SPELLINGS`: "shew", "Elias"), and a word some texts print in two (`IN_TWO`: "for ever", "to day", "any
+one"). The marks go the same way back (`expandArchaicTerms`). A row of `search-words.json` is for words that mean the same, never for two spellings
+of one: it would count the word twice. After any change of these tables: `MS_INDEX_VERSION` and its lock, `build-kjv-twin.mjs`,
+`build-real-words.mjs`.
+
+- Of 150 lines of the King James that print a word in two, typed as one word, 79 had their verse first before and 149 after; of the American
+  Standard's 80 and 149; of 76 of the letters 41 and 70 (the rest are letters that say the same words).
+- A word with a hyphen is in the index as its parts and as one word (`search-config.js` `HYPHENED`): "bethlehem" finds "Beth-lehem". Rows of
+  words are read by the parts, so a line typed with it as one is searched the way the texts print it (`engine.js` `asPrinted`, `rowOf`). Of 150
+  such lines of the King James all 150 have their verse first, of the letters 142 have the letter.
+- Find on the page reads by the same tables: "forever" in the King James's Psalm 136 had no place before, 26 after.
 
 ## A story by a sentence (12-25)
 
