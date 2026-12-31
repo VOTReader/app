@@ -64,13 +64,6 @@ export function AppShellSheets({
     active: !!linkSidebarKey,
   });
   useModalRegistry({
-    id: 'link-picker',
-    dismiss: closeLinkPicker,
-    // While a refine screen is showing, the picker waits under it (`covered`):
-    // Escape and Back are that screen's.
-    active: !!(linkPickerSource && !linkRefineRequest),
-  });
-  useModalRegistry({
     id: 'verse-picker-screen',
     // VersePickerScreen's onClose(result) expects a result arg; pass null
     // to indicate cancellation (matches the back-button code path).

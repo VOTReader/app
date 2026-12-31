@@ -327,6 +327,9 @@ export function LinkPicker({ sourceKey, sourceLabel, sourceStart, sourceEnd, sou
   // r-link3 (the UI pass, mock v2 readers): once a link is made the sheet says so in one card,
   // "Linked to John 15:5", with Undo, Link another and Done in words.
   const showDone = !mode && !!lastCreatedLink;
+  // Back and Escape go up one step in Browse, then close it. While a refine screen is showing it waits under that one
+  // (`covered`), and they are that screen's.
+  useModalRegistry({ id: 'link-picker', dismiss: view === 'browse' && browseTop && !showDone ? popBrowse : onClose, active: !covered });
   React.useLayoutEffect(() => {
     if (showDone && !covered) { if (headRef.current) headRef.current.focus(); return; }
     const el = backTo.current && backTo.current.isConnected ? backTo.current : inputRef.current;

@@ -189,6 +189,28 @@ describe('LinkPicker Browse mode', () => {
     expect(screen.getByText('Genesis')).toBeTruthy();
   });
 
+  it('the phone\u2019s Back goes up one step at a time, and closes the sheet from the first list only', () => {
+    stubGlobals();
+    const ch = (n) => ({ kind: 'bible-chapter', bookId: 'genesis', chapter: n, label: 'Genesis ' + n, category: 'Old Testament', title: 'Genesis' });
+    window.buildNavTree = () => ({ bibleBooks: [{ bookId: 'genesis', title: 'Genesis', category: 'Old Testament', chapters: [ch(1), ch(2)] }], matthewChapters: [], collections: [], studies: [] });
+    const onClose = vi.fn(), props = { ...baseProps, onClose }, back = () => act(() => { modalRegistry.peek().dismiss('back'); });
+    const { container, rerender } = render(<LinkPicker {...props} />);
+    fireEvent.click(screen.getByRole('tab', { name: 'Browse' }));
+    fireEvent.click(screen.getByText('The Bible'));
+    fireEvent.click(screen.getByText('Genesis'));
+    rerender(<LinkPicker {...props} covered />);   // a chapter's verses are chosen over it
+    expect(modalRegistry.isAnyOpen()).toBe(false);
+    rerender(<LinkPicker {...props} />);
+    back();
+    expect(container.querySelector('.navpick-ch-grid')).toBeNull();
+    expect(screen.getByText('Genesis')).toBeTruthy();
+    back();
+    expect(screen.getByText('The Bible')).toBeTruthy();
+    expect(onClose).not.toHaveBeenCalled();
+    back();
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
   it('lists the collections and studies by name alone, and a letter without the name over the list', () => {
     stubGlobals();
     const hd = { kind: 'holy-days-entry', entryId: 'passover', label: 'Passover', category: 'Holy Days', collection: 'Regarding The Holy Days' };
