@@ -6227,7 +6227,7 @@
       bottom: calc(var(--dock-floor) + var(--dock-player) + var(--dock-transport));
       z-index: 196;
       display: flex; align-items: center; gap: 2px;
-      padding: 4px var(--sp-2) 4px var(--sp-3);
+      padding: 4px max(var(--sp-2), calc((100vw - var(--col-max)) / 2)) 4px max(var(--sp-3), calc((100vw - var(--col-max)) / 2));   /* as wide as the page */
       background: var(--bg);
     }
     /* the row's own ground runs on down to the screen's foot, so no reader line shows under it (a player keeps its place) */
