@@ -18,6 +18,7 @@ import { StudyPanels } from './StudyPanels.jsx';
 import { InlineNotes } from './InlineNotes.jsx';
 import { InlineEcho } from './InlineEcho.jsx';
 import { votNoteVolLabel } from '../../data/vot-note-label.js';
+import { captureAnchor, placeTarget } from '../../utils/scroll-place.js';
 
 const g = /** @type {any} */ (globalThis);
 const Panels = /** @type {any} */ (StudyPanels);
@@ -201,4 +202,28 @@ describe('a commentary row\'s references open the scripture sheet', () => {
       expect(opened).toEqual([{ ref: '11:13-14', cite: 'Malachi 4:4-6' }]);
     });
   }
+});
+
+/* 12-31: a note in the text can be seven screens long. A place deep in one was kept by the verse after it, so the phone
+   turned on its side put the words 1,800 px down the page. */
+describe('a place deep in a long note, in the text', () => {
+  it('is kept by the note: the same share of it is on the screen when the page has another width', () => {
+    const verse = (/** @type {number} */ n) => <span data-hl-key={'study:matthew-10:' + n} />;
+    render(<div className="col">{verse(1)}<Inline scriptures={[]} votNotes={[REAL_VOLUME, { ...REAL_VOLUME, excerpt: 'And again…' }]} onVotLetterClick={() => {}} hlKeyBase="study:matthew-10:1" />{verse(2)}</div>);
+    const col = /** @type {any} */ (document.querySelector('.col'));
+    let tall = 2000;                                // of each note
+    const parts = [...col.querySelectorAll('span[data-hl-key], .inline-vot-note')];
+    const heights = () => [100, tall, tall, 100];
+    col.getBoundingClientRect = () => ({ top: 0, bottom: 800, height: 800, width: 390 });
+    parts.forEach((el, i) => { el.getBoundingClientRect = () => { const top = heights().slice(0, i).reduce((a, b) => a + b, 0) - col.scrollTop; return { top, bottom: top + heights()[i], height: heights()[i], width: 390 }; }; });
+    expect(parts.length).toBe(4);
+    col.scrollTop = 100 + 2000 + 1000;              // half way down the second note
+    const kept = { y: col.scrollTop, ...captureAnchor(col) };
+    tall = 1000;                                    // the phone on its side
+    expect(placeTarget(col, kept).y).toBe(100 + 1000 + 500);
+    // opened again another day: the notes of a verse he opened by its sign are shut, and he is at the verse they are of
+    for (const note of parts.splice(1, 2)) note.remove();
+    parts.forEach((el, i) => { el.getBoundingClientRect = () => ({ top: 100 + i * 100 - col.scrollTop, bottom: 200 + i * 100 - col.scrollTop, height: 100, width: 390 }); });
+    expect(placeTarget(col, kept)).toEqual({ y: 100, anchored: true });
+  });
 });

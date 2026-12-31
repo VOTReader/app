@@ -67,9 +67,10 @@ export const citeRows = (scriptures, [row, tag, words, chevron, remark], onOpen,
   );
 });
 
-/** A letter's note that does not fold: a tap opens its letter, or, where that is not here, words with the marks on them. @param {any} props */
+/** A letter's note that does not fold: a tap opens its letter, or, where that is not here, words with the marks on them.
+ *  It can be longer than the screen: a reader's place in it is kept by it (data-place, utils/scroll-place.js). @param {any} props */
 export const LetterNote = ({ name, onOpen, mark, children }) => (onOpen
-  ? <button className={name + ' ' + name + '-tappable'} onClick={onOpen}>{children}</button>
+  ? <button className={name + ' ' + name + '-tappable'} data-place={mark['data-hl-key']} onClick={onOpen}>{children}</button>
   : <div className={name} {...mark}><StaticSubtree>{children}</StaticSubtree></div>);
 
 /** The page a letter's note is of, as a copy names it: "letter:the-wide-path". None where Timothy's remark stands with
