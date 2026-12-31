@@ -497,6 +497,24 @@ describe('useSearch — goSearchOrigin', () => {
     expect([back2.setScreen, back2.setBookId, back2.setChapterNum].map((f) => f.mock.lastCall[0])).toEqual(['bible-ch', 'genesis', 1]);
   });
 
+  // "Back to results" over the first result led to the second search's results.
+  it('...and that result\'s own way back is the results it was opened from: their words, and what they were kept to', () => {
+    const tabField = makeTabField(), [query, scope, context] = ['searchQuery', 'searchScope', 'searchContext'].map((k) => tabField(k));
+    const at = (/** @type {any} */ nav) => ({ ...baseProps(), tabField, ...nav });
+    const now = () => ['searchQuery', 'searchScope', 'searchContext'].map((k) => tabField(k)[0]);
+    const { result, rerender } = renderHook((p) => useSearch(p), { initialProps: at({ screen: 'bible-ch', bookId: 'genesis', chapterNum: 1 }) });
+    act(() => { result.current.goSearch(); });
+    query[1]('creation'); scope[1]('in'); context[1]({ kind: 'book', bookId: 'genesis', label: 'Genesis' });
+    tabField('fromSearch')[1](true);   // a result opened
+    rerender(at({ screen: 'bible-ch', bookId: 'revelation', chapterNum: 22 }));
+    window.navHandoff.set('pendingSearchQuery', 'alpha and omega');
+    act(() => { result.current.goSearch(); });
+    expect(now().slice(0, 2)).toEqual(['alpha and omega', null]);
+    rerender(at({ screen: 'search' }));
+    act(() => { result.current.goSearchOrigin(); });
+    expect(now()).toEqual(['creation', 'in', { kind: 'book', bookId: 'genesis', label: 'Genesis' }]);
+  });
+
   it('an origin saved before the study fields existed leaves the study untouched (persisted tab state)', () => {
     const tabField = makeTabField();
     tabField('journalEntryId')[1]('entry-b');

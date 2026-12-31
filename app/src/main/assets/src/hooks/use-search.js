@@ -339,8 +339,8 @@ export function useSearch({
     // The study fields ride along: a bible-study hit overwrites them, and Back
     // to a 'bible-study-chapter' origin would otherwise open the hit's study
     // (sweep v060). So does the journal entry, as one of its words is searched for.
-    // Searched from a result: where the first search was opened stays its way back.
-    const before = fromSearch && searchOrigin ? { before: { ...searchOrigin, before: null } } : null;
+    // Searched from a result: where the first search was opened stays its way back, and what was asked there what its results are of.
+    const before = fromSearch && searchOrigin ? { before: { ...searchOrigin, before: null }, asked: { query: searchQuery, scope: searchScope, context: searchContext } } : null;
     setSearchOrigin({ screen, bookId, chapterNum, letterId, studyId, studyChapterId, journalEntryId, ...before });
     // Compute the reading-position context so SearchScreen can offer an
     // optional "In {Book/Volume}" scope chip. null = opened outside a
@@ -398,7 +398,10 @@ export function useSearch({
     const o = searchOriginRef.current;
     if (o) {
       setSearchOrigin(o.before || null);
-      if (o.before) setFromSearch(true);   // that place is a result itself: its Back is the results
+      if (o.before) {   // that place is a result itself: its Back is the results it was opened from
+        setFromSearch(true);
+        if (o.asked) { setSearchQuery(o.asked.query); setSearchScope(o.asked.scope); setSearchContext(o.asked.context); }
+      }
       setScreen(o.screen);
       if (o.bookId !== undefined) setBookId(o.bookId);
       if (o.chapterNum !== undefined) setChapterNum(o.chapterNum);
