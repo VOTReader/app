@@ -267,7 +267,7 @@ describe('when it begins', () => {
     vi.resetModules();
     says = []; places = vi.fn(async () => null); ask = vi.fn(async () => says.shift() || 0);
     vi.doMock('./sw-register.js', () => ({ olderTabs: ask }));
-    vi.doMock('../stores/journal-media-store.js', () => ({ JournalMediaStore: { places, list: async () => [{ id: 'said', unlinked: true }, { id: 'b' }] } }));
+    vi.doMock('../stores/journal-media-store.js', () => ({ JournalMediaStore: { places, remind: async () => {}, list: async () => [{ id: 'said', unlinked: true }, { id: 'b' }] } }));
     linked = vi.fn(async () => []);
     vi.stubGlobal('JournalStore', { linkMediaWhenSaved: linked });
     vi.doMock('../stores/kept-step.js', () => ({ NEW_ONES_KEPT: true }));

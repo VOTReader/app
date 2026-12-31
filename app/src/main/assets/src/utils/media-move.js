@@ -123,6 +123,7 @@ const linkNamed = async () => JournalStore.linkMediaWhenSaved((await JournalMedi
 export async function startMediaMove() {
   await rest(8000);
   try {
+    await JournalMediaStore.remind();
     if (!NEW_ONES_KEPT || !(/** @type {any} */ (navigator).storageBuckets)) return void await linkNamed();
     let older;
     for (let asked = 1; (older = await olderTabs()) && (older > 1 || asked < 4); asked++) await rest(60000);

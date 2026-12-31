@@ -144,6 +144,7 @@ describe('the kept place', () => {
 
   it('a browser with no such place is asked nothing and has one database', async () => {
     b.end(); b = browser({ marked: null });
+    delete navigator.storageBuckets;
     const p = await b.page({ older: true });
     await p.store.put(rec('a', 9));
     await p.move(0);

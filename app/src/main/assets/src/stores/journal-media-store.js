@@ -400,10 +400,22 @@ export var JournalMediaStore = (function() {
   var KEPT_WAIT = 8000;
   var KEPT = place(() => Promise.resolve(keptBucket()).then((b) => b.indexedDB), [STORE, IMPORT_STORE, GONE], KEPT_WAIT);
 
+  /** Something was found there, though the mark was gone. */
+  var _found = 0;
   /** Since when something may stand in the kept place (kept-step.js); 0: nothing was ever brought there. */
-  function since() { try { return Number(localStorage.getItem(KEPT_SINCE_KEY)) || 0; } catch (_e) { return 0; } }
-  /** Writes that mark down. */
-  function begin() { localStorage.setItem(KEPT_SINCE_KEY, String(Date.now())); }
+  function since() { try { return Number(localStorage.getItem(KEPT_SINCE_KEY)) || _found; } catch (_e) { return _found; } }
+  /** Writes that mark down. @param {number} at */
+  function begin(at) { try { localStorage.setItem(KEPT_SINCE_KEY, String(at)); } catch (_e) { /* nothing goes there, then */ } }
+  /** The mark is a note only, and can be lost: on a really full disk Chromium throws all of localStorage away. What stands in the kept
+   *  place says so itself. None is made there for the question. */
+  async function remind() {
+    if (since() || !buckets()) return;
+    try {
+      var b = await within(KEPT_WAIT, Promise.resolve(keptBucket())), from = b.indexedDB;
+      var all = await within(KEPT_WAIT, from.databases());
+      if (all.some((d) => d.name === DB_NAME) && from && (await idsAt(KEPT)).length) begin(_found = 1);   // `from` is held, as in place()
+    } catch (_e) { /* it cannot say now: asked again at the next start */ }
+  }
 
   /** Whether the browser granted the kept place. Yes stays yes; no is asked again, for the grant can come at any time. One that cannot say,
    *  or that refused a photo, is left alone for a minute, or each new photo would wait for it. @type {Promise<boolean> | null} */
@@ -434,9 +446,9 @@ export var JournalMediaStore = (function() {
   /** Where new media go: to the kept place once the second update is out, the browser has granted it, and the mark stands on the disk.
    *  @returns {Promise<Place>} */
   function home() {
-    return NEW_ONES_KEPT ? keeps().then((yes) => {
-      if (yes && !since()) begin();
-      return yes && Math.abs(Date.now() - since()) > KEPT_AFTER_MS ? KEPT : OLD;
+    return NEW_ONES_KEPT ? keeps().then(async (yes) => {
+      if (yes && !since()) { await remind(); if (!since()) begin(Date.now()); }
+      return yes && since() && Math.abs(Date.now() - since()) > KEPT_AFTER_MS ? KEPT : OLD;
     }).catch(() => OLD) : Promise.resolve(OLD);
   }
 
@@ -478,14 +490,14 @@ export var JournalMediaStore = (function() {
    * has it. Of a recording one may have the beginning only, so the other gets a moment, and the longer one is played. Null only when both
    * have said so, and the kept one once more: it may have been moved between the two questions.
    * Where nothing was ever brought to the kept place, the old one is asked alone, as ever. Before "missing" is said the other is asked
-   * all the same, should that mark have been lost.
+   * all the same, should that mark have been lost; one that is there and cannot say is no proof of it.
    * @param {string} id
    * @returns {Promise<MediaRecord | null>}
    */
   function find(id) {
     /** @param {Place} p @returns {Promise<MediaRecord | null>} */
     var look = (p) => ask(p, (t) => t.objectStore(STORE).get(id)).then(typed);
-    if (!since()) return look(OLD).then((rec) => rec || look(KEPT).then((there) => { if (there) begin(); return there; }).catch(() => null));
+    if (!since()) return look(OLD).then((rec) => rec || (buckets() ? look(KEPT).then((there) => { if (there) begin(_found = 1); return there; }) : null));
     return new Promise((ok, no) => {
       /** @type {MediaRecord | null} */ var best = null;
       /** @type {any} */ var bad;
@@ -711,6 +723,7 @@ export var JournalMediaStore = (function() {
      * @returns {Promise<MediaMetadata[]>}
      */
     list: rows,
+    remind,
 
     /**
      * Media that is durable, marked, and referenced by no journal entry —

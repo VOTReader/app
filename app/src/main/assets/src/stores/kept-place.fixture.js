@@ -81,7 +81,7 @@ export function browser({ granted = true, marked = 1 } = {}) {
           };
         });
         return req;
-      } }; return w; };
+      }, databases: () => b[place].databases() }; return w; };
       p.cut = (place) => {
         const dbs = p.dbs[place]; p.dbs[place] = [];
         for (const tx of p.txs) if (dbs.includes(tx.db) && tx._state !== 'finished') tx._abort('AbortError');

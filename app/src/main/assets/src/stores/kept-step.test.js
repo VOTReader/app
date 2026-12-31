@@ -69,14 +69,28 @@ describe('the first update alone', () => {
     expect(mark()).toBeNull();
   });
 
-  it('a photo that is gone is said to be, whatever ails the kept place', async () => {
+  it('and some seconds after the start, when the kept place is asked, there is nothing in it and all stays as it was', async () => {
+    const { store } = await b.page({ step: 1 });
+    await store.put(rec('a', 9));
+    await store.remind();
+    expect(await b.kept.databases()).toEqual([]);
+    await store.get('gone');                                     // this one makes an empty one there
+    await store.remind();
+    expect(mark()).toBeNull();
+    for (const [, ails] of AILS.slice(1, 3)) {
+      Object.assign(b, { refuse: null, slow: 0 }, ails);
+      expect(await soon((await b.page({ step: 1 })).store.allIds())).toEqual(['a']);
+    }
+  });
+
+  it('a photo that is gone is said to be, once the kept place has said so too; one that cannot say is no proof', async () => {
     vi.useFakeTimers({ toFake: ['setTimeout'] });
     try {
       for (const [how, ails] of AILS) {
         Object.assign(b, { refuse: null, slow: 0 }, ails);
-        const got = (await b.page({ step: 1 })).store.get('gone');
+        const got = said((await b.page({ step: 1 })).store.get('gone'));
         for (let i = 0; i < 40; i++) { await vi.advanceTimersByTimeAsync(250); await turn(); }
-        expect(await got, how).toBeNull();
+        if (ails.refuse || ails.slow === 'never') expect(await got, how).toMatch(/cannot say/); else expect(await got, how).toBeNull();
       }
     } finally { vi.useRealTimers(); }
   });
@@ -100,6 +114,15 @@ describe('the second update begins', () => {
     await p.move(0);
     expect(ids(await b.disk('kept'))).toEqual(['a', 'b']);
     expect(Number(mark())).toBe(at);
+  });
+
+  it('the mark lost once new ones went there (a full disk takes all of localStorage): the next one goes there too, and no second hour begins', async () => {
+    localStorage.setItem('vot-media-kept', String(Date.now() - KEPT_AFTER_MS - 1000));
+    const p = await b.page();
+    await p.store.put(rec('a', 9));
+    localStorage.removeItem('vot-media-kept');
+    await p.store.put(rec('b', 8));
+    expect(ids(await b.disk('kept'))).toEqual(['a', 'b']);
   });
 
   it('not without the browser’s yes, and never where the mark cannot be written', async () => {
@@ -222,6 +245,39 @@ describe('the second update taken back, or a tab of the first beside it', () => 
     const { store } = await b.page({ step: 1 });
     expect(await bytesOf(await store.get('a'))).toEqual(await bytesOf(rec('a', 9)));
     expect((await store.allIds()).sort()).toEqual(['a', 'o', 't', 'u', 'v', 'w']);
+  });
+
+  /* 12-27 (A12): on a really full disk Chromium throws the localStorage of all sites away, the mark with it. */
+  it('the mark lost: what stands in the kept place says so itself, some seconds after the start', async () => {
+    localStorage.removeItem('vot-media-kept');
+    const { store } = await b.page({ step: 1 });
+    expect((await store.allIds()).sort()).toEqual(['o', 'v', 'w']);
+    await store.remind();
+    expect((await store.allIds()).sort()).toEqual(['a', 'o', 't', 'u', 'v', 'w']);
+    await store.delete('a');
+    expect(ids(await b.disk('kept'))).not.toContain('a');
+    expect(Date.now() - mark()).toBeGreaterThan(KEPT_AFTER_MS);
+  });
+
+  it('the mark lost and the kept place without an answer: a photo is not called missing', async () => {
+    localStorage.removeItem('vot-media-kept');
+    b.refuse = new Error('Internal error.');
+    const { store } = await b.page({ step: 1 });
+    expect(await said(store.get('a'))).toMatch(/cannot say/);
+    await store.remind();                                           // it cannot say either, and says so to nobody
+    expect(mark()).toBe(null);
+    delete navigator.storageBuckets;
+    expect(await store.get('a'), 'a browser that has no such place').toBe(null);
+  });
+
+  it('localStorage takes nothing any more: what is found in the kept place is shown', async () => {
+    localStorage.removeItem('vot-media-kept');
+    const { store } = await b.page({ step: 1 });
+    const full = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new DOMException('full', 'QuotaExceededError'); });
+    try {
+      expect(await bytesOf(await store.get('a'))).toEqual(await bytesOf(rec('a', 9)));
+      expect((await store.allIds()).sort()).toEqual(['a', 'o', 't', 'u', 'v', 'w']);
+    } finally { full.mockRestore(); }
   });
 
   it('beside a tab of the second whose mover runs, at each of its moments: deleted stays deleted, replaced stays replaced, new ones stay', async () => {
