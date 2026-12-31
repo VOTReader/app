@@ -98,6 +98,7 @@ import { STUDY_BIBLE_VOL, assetIdOf, bibleSyncGlobalFor, resolveBibleAudio } fro
 import { loadAudioSync, audioSyncStore, loadBibleSync, bibleSyncStore, audioSyncSectionsStore } from '../../utils/sync-loaders.js';
 import { prefersReducedMotion } from '../../utils/reduced-motion.js';
 import { hearAll } from '../../utils/reader-hand.js';
+import { showsFrom } from '../../utils/page-line.js';
 import { showToast } from '../../utils/toast.js';
 import { DOUBLE_TAP_MS, MAX_TAP_DISTANCE_PX, FULLSCREEN_GESTURE_EVENT } from '../../utils/fullscreen-gesture-event.js';
 import { useStoreVersion } from '../../hooks/use-store-version.js';
@@ -121,6 +122,8 @@ const GLIDE_MS = 260;
  * by up to 0.5/DPR px; a real external write is orders of magnitude larger.
  */
 const DRIFT_PX = 1.5;
+/** The air between words too tall for their usual place and what stands over or under them. */
+const EDGE_PX = 8;
 /**
  * THE ONE PERCEPTUAL LEAD. The eye wants the wash a beat before the ear
  * confirms it. The alignment data ships TRUE onsets — no lead baked in — so
@@ -570,7 +573,7 @@ function _follow(range, mainRef, userScrollAt, glideRef, hold) {
   // No manual clamp: each frame is an absolute assignment the engine clamps,
   // and the glide interpolates between two values fixed at its start, so an
   // out-of-range target can never accumulate into drift.
-  _glideTo(scroller, (scroller.scrollTop || 0) + (rect.top - (box.top + vis * 0.35)), glideRef);
+  _glideTo(scroller, (scroller.scrollTop || 0) + (rect.top - _aimFor(scroller, box, vis, rect)), glideRef);
   return false;
 }
 
@@ -667,8 +670,21 @@ function _standAtVoice(el, range) {
   const vis = box.height - _bottomPad(sc);
   if (vis <= 0 || !rect.height) return true;
   if (rect.top >= box.top + vis * 0.25 && rect.bottom <= box.top + vis * 0.6) return true;   // the follow's own band
-  sc.scrollTop += rect.top - (box.top + vis * 0.35);
+  sc.scrollTop += rect.top - _aimFor(sc, box, vis, rect);
   return true;
+}
+
+/**
+ * Where the top of the words being read goes: a third of the way down the room there is, or as much higher as they need to
+ * be on the screen whole, above the player. At large text most verses are taller than what is left under a third, and their
+ * end was read out behind the player while lines already read stood above them.
+ * @param {any} scroller @param {{ top: number }} box @param {number} vis @param {{ height: number }} rect @returns {number}
+ */
+function _aimFor(scroller, box, vis, rect) {
+  const third = box.top + vis * 0.35;
+  const bar = document.querySelector('.audio-bar')?.getBoundingClientRect();
+  const foot = Math.min(box.top + vis, bar && bar.height ? bar.top : Infinity) - EDGE_PX;
+  return third + rect.height <= foot ? third : Math.max(showsFrom(scroller, box.top) + EDGE_PX, foot - rect.height);
 }
 
 /** The scroller's scroll-padding-bottom in px: the part of it something else is drawn over. */
