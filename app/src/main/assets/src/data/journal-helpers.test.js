@@ -170,6 +170,13 @@ describe('formatSelection — B / I / Scripture marks', () => {
     expect(f('_one_\ntwo', 0, 9, 'italic').text).toBe('_one_\n_two_');
     expect(f('**one**\n_**two**_', 0, 17, 'italic').text).toBe('_**one**_\n_**two**_');
   });
+  it('a copied passage put in italics keeps the address under it, and the same button takes them off', () => {
+    const words = '\u201cCome unto Me.\u201d\nThe Wide Path\nhttps://www.thevolumesoftruth.com/The_Wide_Path';
+    const on = f(words, 0, words.length, 'italic'), entry = { title: 'T', blocks: [{ type: 'p', text: on.text }] };
+    expect(on.text).toBe(words.split('\n').map((l) => '_' + l + '_').join('\n'));
+    expect(JournalHelpers.entryAsText(entry)).toBe('T\n\n' + words);
+    expect(f(on.text, on.start, on.end, 'italic')).toEqual({ text: words, start: 0, end: words.length });
+  });
   it('a selection that takes in the marks, as "Select all" does, is one over the words within them', () => {
     expect(f('**_two_**', 0, 9, 'italic')).toEqual({ text: '**two**', start: 2, end: 5 });
     expect(f('**_two_**', 0, 9, 'bold')).toEqual({ text: '_two_', start: 1, end: 4 });

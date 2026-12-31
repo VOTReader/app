@@ -39,7 +39,7 @@ import { NotebookStore } from '../stores/notebook-store.js';
 import { NOT_IN_A_NOTEBOOK } from './notebook-label.js';
 import { chapterName, psalmName } from '../utils/chapter-name.js';
 import { MONTHS, dateWords } from '../utils/day-words.js';
-import { blockPlainText } from '../stores/journal-mark-rekey.js';
+import { JRN_MARKS, blockPlainText } from '../stores/journal-mark-rekey.js';
 
 export var JournalHelpers = (function() {
 
@@ -617,10 +617,11 @@ export var JournalHelpers = (function() {
     });
     var inner = text.slice(s, e);
     if (kind === 'italic' && /\n/.test(inner)) {
-      var ITALIC = /^(\s*)_([^_]+)_(\s*)$/, lines = inner.split('\n');
-      var all = lines.every(function(l) { return !l.trim() || ITALIC.test(l); });
+      var lines = inner.split('\n');
+      var italic = function(l) { var m = new RegExp(JRN_MARKS).exec(l.trim()); return (m && m[0] === l.trim() && m[2]) || ''; };   // the words of a line that is italic, all of it
+      var all = lines.every(function(l) { return !l.trim() || italic(l); });
       var set = lines.map(function(l) {
-        return all ? l.replace(ITALIC, '$1$2$3') : ITALIC.test(l) ? l : l.replace(/\S(?:.*\S)?/, function(words) { return open + words + close; });
+        return all ? l.replace(l.trim(), function() { return italic(l); }) : italic(l) ? l : l.replace(/\S(?:.*\S)?/, function(words) { return open + words + close; });
       }).join('\n');
       return { text: text.slice(0, s) + set + text.slice(e), start: s, end: s + set.length };
     }
