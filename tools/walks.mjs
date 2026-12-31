@@ -32,6 +32,8 @@ export const WALKS = [
   { id: 'songs', secs: 5, run: 'e2e-songs.mjs', proves: 'the versions of one letter\'s song' },
   { id: 'search', secs: 9, run: 'e2e-search.mjs', proves: 'the queries readers type find their page' },
   { id: 'year', secs: 8, run: 'e2e-clock.mjs --clock 2027-12-31T23:59:30', proves: 'History and Home as the year turns' },
+  { id: 'tour', secs: 105, run: 'e2e-tour.mjs --part tour', proves: '"Show me around" rings what it names and leaves nothing behind' },
+  { id: 'tour-tasks', secs: 90, run: 'e2e-tour.mjs --part tasks', proves: 'the same for every task of "What you can do"' },
   // a reader's data and place
   { id: 'storage-brim', secs: 140, run: 'e2e-storage-full.mjs --part brim', proves: 'a full disk loses nothing quietly' },
   { id: 'storage-refused', secs: 175, run: 'e2e-storage-full.mjs --part refused', proves: 'a save the browser refuses is told, and kept once it can be' },
