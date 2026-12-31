@@ -8,7 +8,7 @@
 // known bare-name global as `any`, and on Window every property the
 // page, the Kotlin host or a tool sets. NOT proper types — that's a
 // separate project.
-// Total: 465 distinct identifiers.
+// Total: 470 distinct identifiers.
 
 // Cross-bundle bare-name globals — `any` by design, except React and
 // ReactDOM, typed from @types/react 18 (TYPED_GLOBALS in the generator).
@@ -271,6 +271,7 @@ declare const _TAIL_WITH_BOOK: any;
 declare const _TURNED: any;
 declare const _VERSIFICATION_ALIAS: any;
 declare const __bibleCorpus: any;
+declare const __cfBeacon: any;
 declare const __finishBibleInit: any;
 declare const __finishVotInit: any;
 declare const __loadAudioSync: any;
@@ -281,10 +282,13 @@ declare const __loadVotCorpus: any;
 declare const __makeLazyLoader: any;
 declare const __matthewCorpus: any;
 declare const __scrollEl: any;
+declare const __votAsk: any;
 declare const __votController0: any;
 declare const __votCorpus: any;
 declare const __votFirst: any;
+declare const __votHush: any;
 declare const __votOpening: any;
+declare const __votPage: any;
 declare const __votResourceErrs: any;
 declare const _allBooks: any;
 declare const _bookTitle: any;
@@ -297,6 +301,7 @@ declare const _studies: any;
 declare const addEventListener: any;
 declare const addRecentSearch: any;
 declare const announceLibraryChange: any;
+declare const appWillBeReplaced: any;
 declare const applyActiveNoteState: any;
 declare const applyDOMHighlights: any;
 declare const applyDOMLinks: any;
@@ -711,6 +716,7 @@ interface Window {
   __answersTitles: any;
   __bibleCorpus: any;
   __bookmarkEdit: any;
+  __cfBeacon: any;
   __finishBibleInit: any;
   __finishVotInit: any;
   __flushPersistState: any;
@@ -748,6 +754,7 @@ interface Window {
   __openLinkPickerForTarget: any;
   __openLinkSidebar: any;
   __openNote: any;
+  __openPage: any;
   __openPlan: any;
   __openScriptureWeb: any;
   __openSongs: any;
@@ -766,12 +773,14 @@ interface Window {
   __studyPlace: any;
   __swCam: any;
   __turnPage: any;
+  __votAsk: any;
   __votAudioArbiter: any;
   __votAudioListened: any;
   __votAudioPlayerRetire: any;
   __votController0: any;
   __votCorpus: any;
   __votFirst: any;
+  __votHush: any;
   __votInstallCapture: any;
   __votInstallSlot: any;
   __votLibraryPageId: any;
@@ -784,6 +793,7 @@ interface Window {
   __votOpenYourData: any;
   __votOpening: any;
   __votOtherCorpus: any;
+  __votPage: any;
   __votPageMenu: any;
   __votPlanReminderOpen: any;
   __votResourceErrs: any;
@@ -811,6 +821,7 @@ interface Window {
   addEventListener: any;
   addRecentSearch: any;
   announceLibraryChange: any;
+  appWillBeReplaced: any;
   applyActiveNoteState: any;
   applyDOMHighlights: any;
   applyDOMLinks: any;
