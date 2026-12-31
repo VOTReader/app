@@ -422,6 +422,20 @@ describe('All', () => {
     expect(sections()[0][2]).toBe('Peace + I AM HE + Regarding Peace');
   });
 
+  it('...and an Answers topic whose name was typed without its "Regarding", or asked about', async () => {
+    Object.assign(engine(), { snippet: (t) => t });
+    const DAY = 'For I tell you the truth, ALL have entered in! Yes, you reside in the Day of The Lord, you walk in the Day of Troubles already.';
+    const hit = (volumeId, kind, title) => ({ score: 1, doc: { kind, volumeId, letterId: volumeId + title, title, text: DAY } });
+    const found = { parsedTerms: ['day', 'lord'], results: [hit('answers', 'answers', 'Regarding the Day of The Lord'), hit('lttlf', 'letter', 'The Valley of Discontent')] };
+    finds(found);
+    await typeIn(props(), 'day of the lord');
+    expect(cards()).toEqual(['Regarding the Day of The Lord + The Valley of Discontent']);
+    cleanup();
+    finds({ ...found, asked: { topic: 'the day of the lord', side: null } });
+    await typeIn(props(), 'what is the day of the lord');
+    expect(cards()).toEqual(['Regarding the Day of The Lord + The Valley of Discontent']);
+  });
+
   it('a text is shown once: a Holy Days copy of a letter takes no second place', async () => {
     const copy = (volumeId, kind) => ({ score: 3, doc: { kind, volumeId, letterId: volumeId, title: 'Keep The Passover', text: 'Keep the Passover, says The Lord.' } });
     finds({ results: [copy('v3', 'letter'), copy('holydays', 'holy-day')].concat(verses(2)) });

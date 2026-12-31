@@ -17,8 +17,12 @@
    fold (two letters, a letter and the verse it quotes) unless one is the other's copy, by name and first words, and nor does a title
    hit or a kind the table does not name; two compilations (two Answers topics)
    do, both reprinting one original. A text whose own name was typed whole keeps its place, the original in
-   its "Also in" row ("peace" is the entry called Peace, 2026-12-23). Pure.
+   its "Also in" row ("peace" is the entry called Peace, 2026-12-23), an Answers topic also without its
+   "Regarding" ("day of the lord"). Pure.
    ═══════════════════════════════════════════════════════════════════════ */
+
+import { passageKey } from '../../search/ref-parser.js';
+import { answersShortTitle } from '../../utils/answers-shelves.js';
 
 /** @type {Record<string, number>} */
 export const REPRINT_TIER = { verse: 0, letter: 0, wtlb: 1, blessed: 1, 'holy-day': 2, 'bible-study': 3, answers: 4 };
@@ -60,6 +64,12 @@ export function samePassage(a, b, terms) {
     prev = row;
   }
   return best >= need && x.slice(end - best, end).some(isTyped);
+}
+
+/** Whether the words typed are a text's own name. @param {any} doc @param {string} typed */
+export function namedSo(doc, typed) {
+  const key = passageKey(typed), is = (/** @type {string} */ name) => passageKey(name) === key;
+  return !!key && !!doc.title && (is(doc.title) || (doc.kind === 'answers' && is(answersShortTitle(doc.title))));
 }
 
 /** A text's name and first words: alike, the two are copies of one text (a Holy Days entry is its letter). @param {any} entry */

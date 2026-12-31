@@ -6,7 +6,7 @@
    reach nothing, and the one line that says what was searched. The search itself is search-run.js.
    ═══════════════════════════════════════════════════════════════════════ */
 
-import { foldReprints } from '../components/srch-reprints.js';
+import { foldReprints, namedSo } from '../components/srch-reprints.js';
 import { cardPassage, CitingLetters, citedPlace, lettersFor } from '../components/SrchCard.jsx';
 import { useLettersCiting } from '../../hooks/use-letters-citing.js';
 import { citedBy } from '../../utils/scripture-web/verse-cites.js';
@@ -18,7 +18,6 @@ import { translationLabel, translationLang, pageRef } from '../../data/translati
 import { useHeldEdition } from '../../hooks/use-held-edition.js';
 import { chapterName } from '../../utils/chapter-name.js';
 import { pageSides } from '../../search/page-order.js';
-import { passageKey } from '../../search/ref-parser.js';
 import { refQuote, refWords, refGap, placeLine, placeMissing, withinBook, isStopTerm, markStopWords, letterRefCards, matchCountLabel, correctedQuery, tabsOf, editionAsked } from './search-model.js';
 import { pickEngine, LATE_FROM, SEARCH_TOTAL_LIMIT } from './search-run.js';
 
@@ -162,7 +161,7 @@ export function useSearchAnswer(run, { tab, side, here = null, searchScope = nul
      took a place among the first. A reprint of another standing whose shown passage is the card's, or a copy of its text,
      folds under it, "Also in …" (srch-reprints.js, search200 UX B10 2). */
   const fold = (/** @type {any[]} */ entries, /** @type {number} */ take) => foldReprints(entries, (e) => cardPassage(e, state.terms, state.stopTyped), state.terms,
-    { take, reach: 30, keeps: (e) => !!e.doc.title && passageKey(e.doc.title) === passageKey(answered) });
+    { take, reach: 30, keeps: (e) => namedSo(e.doc, state.asked ? state.asked.topic : correctedQuery(answered, state.corrections || [])) });
   const lacked = /** @type {string[]} */ ((tab !== 'here' && !(tab === 'scriptures' && searchKind === 'named-passage') && state.lacks && state.lacks[tab]) || []);
   const sides = React.useMemo(() => {
     if (!state.results.length || tab !== 'all') return [];
