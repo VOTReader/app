@@ -59,13 +59,14 @@ describe('Saved answers (O5)', () => {
   });
 
   it('a page outside the site\'s menu still lists, after the site\'s order', () => {
-    const order = answersSiteOrder(A).map((e) => e.id);
-    const orphan = A.find((e) => !order.includes(e.id));
-    expect(orphan.title).toContain('Come Out and Fight Against Me');
+    // (the site has none since 2026-12-31: one made up, with no place in the menu)
+    const orphan = { id: 'a-page-outside-the-menu', title: 'A Page Outside the Menu' }, B = [...A, orphan];
+    const order = answersSiteOrder(B).map((e) => e.id);
+    expect(order).not.toContain(orphan.id);
     const last = order[order.length - 1];
     const all = { ['wtlb:' + orphan.id + ':1']: [mark('o', 0, 'outside')], ['wtlb:' + last + ':1']: [mark('l', 0, 'last')],
       'wtlb:answers-main-page:1': [mark('m', 0, 'main')] };
-    expect(answersSaved(A, all).topics.map((t) => t.entry.id)).toEqual(['answers-main-page', last, orphan.id]);
+    expect(answersSaved(B, all).topics.map((t) => t.entry.id)).toEqual(['answers-main-page', last, orphan.id]);
   });
 
   it('counts in words: highlights, notes, or both; nothing at all is no line', () => {

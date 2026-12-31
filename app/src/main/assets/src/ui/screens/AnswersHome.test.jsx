@@ -784,13 +784,13 @@ describe('AnswersShelf — a group of the site (f04, f04b)', () => {
     expect(navProps.backLabel).toBe('Answers');
   });
 
-  it('Other Topics: no eyebrow, its 16 topics, the page outside the menu last', () => {
+  it('Other Topics: no eyebrow, its 16 topics, none of them outside the menu', () => {
     render(<AnswersShelf {...base} groupKey="other" />);
     expect(document.querySelector('.sty-hero .ui-eyebrow').textContent).toBe('Topics & Doctrines');
     expect(document.querySelector('h1').textContent).toBe('The Lord and His Word');
     const rows = document.querySelectorAll('.ans-box > .ans-row');   // each a card of its own, as in every list of Answers
     expect(rows.length).toBe(16);
-    expect(rows[15].textContent).toContain('Not in the site’s menu');
+    expect(rows[15].textContent).not.toContain('Not in the site’s menu');   // (the site's menu took in its last one, 2026-12-31)
   });
 });
 
