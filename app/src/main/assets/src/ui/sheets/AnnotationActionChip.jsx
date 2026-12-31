@@ -126,7 +126,7 @@ export function AnnotationActionChip({ chip, onClose, onNoteRequest }) {
           />
         ) : (
           <>
-            {words && <div className="rd-quote">{quotesKept(words, markKeys.join(' '))}</div>}
+            {words && <div className="rd-quote">{quotesKept(words, markKeys.join(' '), segs[0]?.ann.start)}</div>}
             <div className="ui-seg rd-seg" role="radiogroup" aria-label="Style">
               {STYLES.map(([id, label, word]) => (
                 <button key={id} type="button" className={'ui-seg-item sel-style-btn' + (id === 'highlight' ? '' : ' sel-style-btn-' + id) + (kind === id || (id === 'highlight' && kind === 'note') ? ' active' : '')}

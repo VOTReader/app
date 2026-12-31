@@ -210,10 +210,10 @@ const VERSES = /^(?:bible:[^: ]+:\d+:\d+(?::\S+)?(?: |$))+$/;
  * stand. `place`: the keys of the verses they are from ("bible:john:3:16"), a space between; a letter's keys do nothing. With it a tap on
  * a word of the Hebrew or Greek opens its card, on every surface alike (SelectionToolbar.jsx onWord). A row that is one button gives none:
  * its tap opens the row. No `dir`: a paragraph with dir="auto" would not count it, and stand its Hebrew on the left.
- * @param {string} text @param {string} [place]
+ * @param {string} text @param {string} [place] @param {number} [at] where in its verse a mark's words begin
  */
-export const quotesKept = (text, place) => (!ORIGINAL.test(text) ? nowrap(text, PAIR) : text.split(ORIGINAL).map((t, i) => (i % 2
-  ? <span key={i} {...(VERSES.test(place || '') && { 'data-ow': place, role: 'button', tabIndex: 0 })} {...(t < '\u0590' || t > '\u0600' ? { lang: 'el' } : { lang: 'he' })}>{t}</span>
+export const quotesKept = (text, place, at) => (!ORIGINAL.test(text) ? nowrap(text, PAIR) : text.split(ORIGINAL).map((t, i) => (i % 2
+  ? <span key={i} {...(VERSES.test(place || '') && { 'data-ow': place, 'data-at': at, role: 'button', tabIndex: 0 })} {...(t < '\u0590' || t > '\u0600' ? { lang: 'el' } : { lang: 'he' })}>{t}</span>
   : <React.Fragment key={i}>{nowrap(t, PAIR)}</React.Fragment>)));
 
 /** The verse of the one Hebrew word the letters and studies quote (the name in Zechariah 6:11): the note it stands in says it. @param {string} note */

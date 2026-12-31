@@ -155,8 +155,10 @@ function webDoorOf(selInfo) {
     @param {any} run @param {number} x @param {number} y */
 function wordAbout(run, x, y) {
   const keys = (run.dataset.ow || run.dataset.hlKey).split(' '), on = caretAt(document, x, y), web = webDoorOf({ hlKey: keys[0] });
-  return { tab: 'words', label: passageLabel(keys[0], keys[keys.length - 1]), parts: partsOf(keys), edition: 'orig', run: run.textContent,
-    offset: Math.max(0, on ? offsetIn(run, on.node, on.offset) : 0), web: web && web.start };
+  // A mark's words, alone: a verse may have them twice, so they are looked for in the verse they stand in on the page.
+  const words = run.textContent, at = Number(run.dataset.at), verse = keyedBlock(document, keys[0])?.textContent || '', there = at > 0 && verse.startsWith(words, at);
+  return { tab: 'words', label: passageLabel(keys[0], keys[keys.length - 1]), parts: partsOf(keys), edition: 'orig', run: there ? verse : words,
+    offset: Math.max(0, on ? offsetIn(run, on.node, on.offset) : 0) + (there ? at : 0), web: web && web.start };
 }
 
 /* The reference a shared passage carries (passageLabel: "John
