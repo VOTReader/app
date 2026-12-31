@@ -16,7 +16,7 @@
 
 import { gapSpan, translationLabel, translationName, translationLang } from '../../data/translations.js';
 import { OfflineEditions, editionCodes, editionsSize } from '../../utils/offline-editions.js';
-import { useStoreVersion } from '../../hooks/use-store-version.js';
+import { useStoreVersion, useStoreVersionByName } from '../../hooks/use-store-version.js';
 import { focusPlace } from '../../utils/focus-return.js';
 import { citedLabel } from '../../utils/passage-copy.js';
 import { quotesKept } from './VerseLines.jsx';
@@ -93,6 +93,8 @@ export function EditionCompare(props) {
 function Compared({ cite, nkjv = false }) {
   const [seen, setSeen] = React.useState(NOTHING);
   const held = OfflineEditions.getState().have.length;   // one more on the device: read again, keeping what is shown
+  useStoreVersionByName('__bibleCorpus');
+  const bible = bibleReady();   // its file refused, then here after all: read again too
   const now = React.useRef(cite);
   now.current = cite;
   React.useEffect(() => () => { now.current = null; }, []);
@@ -119,7 +121,7 @@ function Compared({ cite, nkjv = false }) {
       await readCompare(cite, parts, shown, put, isLive);
     })();
     return () => { live = false; };
-  }, [cite, held, nkjv]);
+  }, [cite, held, nkjv, bible]);
   const state = seen.cite === cite ? seen : NOTHING;
 
   // The name he pressed goes as its words come, and a voice and a keyboard were left on nothing: "Reading…", and never the
