@@ -710,6 +710,57 @@ describe('a side that does not say the word', () => {
   });
 });
 
+describe('a side whose texts did not load', () => {
+  const NO_BIBLE = { without: ['scriptures'], lacks: { scriptures: ['vineyard'], volumes: [] }, parsedTerms: ['vineyard'], said: 1 };
+  const empty = () => texts('.ui-empty');
+
+  it('All says so over the other side, and its own tab in place of "No verse has the word"', async () => {
+    finds({ ...NO_BIBLE, results: letters('v7', 2) });
+    const p = props({ onSettingsChange: vi.fn() });
+    const r = await typeIn(p, 'vineyard');
+    expect(lines()).toEqual(['Couldn’t load the Bible. Try again.']);
+    expect(status()).toBe('Couldn’t load the Bible. Try again. 2 in the Volumes.');
+    r.rerender(<SearchScreen {...p} settings={{ searchCorpus: 'scriptures' }} query="vineyard" />);
+    expect(lines()).toEqual([]);
+    expect(empty()).toEqual([expect.stringContaining('Couldn’t load the Bible')]);
+    expect(status()).toBe('Couldn’t load the Bible.');
+    r.rerender(<SearchScreen {...p} settings={{ searchCorpus: 'volumes' }} query="vineyard" />);
+    expect(lines(), 'the Volumes were searched').toEqual([]);
+    expect(empty()).toEqual([]);
+  });
+
+  it('with nothing in the other side either, it does not say that nothing was found', async () => {
+    finds({ ...NO_BIBLE, absent: ['vineyard'] });
+    await typeIn(props(), 'vineyard');
+    expect(lines()).toEqual(['Couldn’t load the Bible. Try again.']);
+  });
+
+  it.each([['a tap on "Try again"', () => click('.srch-line button', 'Try again')], ['the signal back', () => window.dispatchEvent(new Event('online'))]])('%s loads it and searches again', async (_how, again) => {
+    finds({ ...NO_BIBLE, results: letters('v7', 1) });
+    await typeIn(props(), 'vineyard');
+    engine().init = vi.fn(() => Promise.resolve(true));
+    finds({ results: verses(1), lacks: { scriptures: [], volumes: [] } });
+    await act(async () => { again(); });
+    await settle();
+    expect(engine().init).toHaveBeenCalledTimes(1);
+    expect(cards()).toEqual(['john 1:1']);
+    expect(lines()).toEqual([]);
+  });
+
+  it('a search come back to is run again when its text has come meanwhile', async () => {
+    finds({ ...NO_BIBLE, results: letters('v7', 1) });
+    (await typeIn(props(), 'vineyard')).unmount();
+    let built;
+    engine().getState = () => ({ ready: false });
+    engine().init = vi.fn(() => new Promise((res) => { built = res; }));
+    finds({ results: verses(1), lacks: { scriptures: [], volumes: [] } });
+    render(<SearchScreen {...props()} query="vineyard" />);
+    await act(async () => { built(); });
+    await settle();
+    expect(cards()).toEqual(['john 1:1']);
+  });
+});
+
 describe('the line that says what was searched', () => {
   const said = async (r, q, more) => { finds({ results: letters('v7', 2), ...r }); const x = await typeIn(props(more), q); const out = lines(); return { out, close: x.unmount }; };
 

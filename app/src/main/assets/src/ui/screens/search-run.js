@@ -162,11 +162,28 @@ export function useSearchRun({ q: qTrim, settings, box, keep = false }) {
      than it had to be. One that had ended before (an error, an index dropped and built again) is run again. */
   const [again, setAgain] = React.useState(0);
   const wasReady = React.useRef(buildInfo.ready);
+  /* A SIDE WHOSE TEXTS DID NOT LOAD (12-31): the answer names it (`without`), and is asked again once they are here: at "Try
+     again", with the signal back (their loaders try again then too, index.html), and on coming back to the search. */
+  const partly = state.phase === 'done' && (state.without || []).length > 0;
   React.useEffect(() => {
-    if (buildInfo.ready && !wasReady.current && state.phase === 'done') setAgain((n) => n + 1);
+    if (buildInfo.ready && !wasReady.current && state.phase === 'done') {
+      if (partly) resumedFrom.current = null;
+      setAgain((n) => n + 1);
+    }
     wasReady.current = buildInfo.ready;
     // eslint-disable-next-line react-hooks/exhaustive-deps -- state.phase: read as the index comes.
   }, [buildInfo.ready]);
+  const loadAgain = () => {
+    const E = pickEngine();
+    if (E) E.init({ translation }).then(() => { resumedFrom.current = null; setAgain((n) => n + 1); }, () => {});
+  };
+  const loadAgainRef = useRefMirror(loadAgain);
+  React.useEffect(() => {
+    // (an update that took over reloads the page at the next load, and only his own tap may do that: index.html)
+    const back = () => { if (!(/** @type {any} */ (window).__votSwTookOver)) loadAgainRef.current(); };
+    if (partly) window.addEventListener('online', back);
+    return () => window.removeEventListener('online', back);
+  }, [partly, loadAgainRef]);
 
   // Run search with debounce — one box, one index, everything included.
   React.useEffect(() => {
@@ -213,6 +230,7 @@ export function useSearchRun({ q: qTrim, settings, box, keep = false }) {
         stopTyped: typedStopWords(read, words, stop), said: words.filter((/** @type {string} */ t) => !isStopTerm(t, stop)).length,
         error: r.error ? String(r.error) : null, capped: r.capped || [], truncated: !!r.truncated, corrections: r.corrections || [], nearWords: r.nearWords || [],
         absent: r.absent || [], lost: r.lost || [], instead: r.instead || [], stopWordsOnly: !!r.stopWordsOnly, unquoted: r.unquoted || null, meaningLater: !!r.meaningLater,
+        without: r.without || [],
       };
       /* WHAT IS SHOWN STAYS WHERE IT IS (lead 2026-12-22). A model that came late used to swap the list under the
          reader: the list keeps its order, and the texts the meaning adds come under it (`late`). */
@@ -264,7 +282,7 @@ export function useSearchRun({ q: qTrim, settings, box, keep = false }) {
   const isDone = !!qTrim && buildInfo.ready && state.phase === 'done';
   // the box is ahead of the list: a key typed since
   const pending = isDone && answered !== qTrim && chars(qTrim) >= 2;
-  return { q: qTrim, state, memo, resumed, buildInfo, seen, translation, setTypedFor, searchedWith, listMemo, openMemo: keep ? listMemo : '', answered, isDone, pending };
+  return { q: qTrim, state, memo, resumed, buildInfo, seen, translation, setTypedFor, searchedWith, listMemo, openMemo: keep ? listMemo : '', answered, isDone, pending, loadAgain };
 }
 
 /* THE THING ITSELF, OFFERED AS IT IS TYPED (2026-12-23), from the names the engine holds (search/suggest.js) and the

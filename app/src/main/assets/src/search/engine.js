@@ -2290,7 +2290,7 @@ let ready = false;
 /** `restoredIn`: where a warm index was read, the search worker or the page (sr9). */
 /** `builtIn`: 'worker' when a cold build ran on the search worker (h8); `warmIn`: 'worker' when its warm read did;
     `excerptsIn`: 'worker' when the Answers excerpts came with it (W7d). */
-/** @type {{docCount?:number, buildMs?:number, collectMs?:number, insertMs?:number, cached?:boolean, translation?:string, sig?:string, restoredIn?:string, builtIn?:string, warmIn?:string, excerptsIn?:string}} */ let stats = {};
+/** @type {{docCount?:number, buildMs?:number, collectMs?:number, insertMs?:number, cached?:boolean, translation?:string, sig?:string, restoredIn?:string, builtIn?:string, warmIn?:string, excerptsIn?:string, without?:string[]}} */ let stats = {};
 
 function now() {
   return (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
@@ -2510,9 +2510,11 @@ async function build(options) {
    again, and a build under way for other data is followed by one for this, never returned for it. */
 /** The lazy loaders of every corpus the index reads (index.html, translations.js), each a window global. */
 const CORPUS_LOADERS = ['__loadBibleCorpus', '__loadMatthewCorpus', '__loadVotCorpus', '__loadAnswersCorpus', 'loadBibleStudies'];
+/** The side a reader misses when one of them did not load; the Bible is there without the Study Bible's notes. */
+const LOADER_SIDE = /** @type {Record<string, string>} */ ({ __loadBibleCorpus: 'scriptures', __loadVotCorpus: 'volumes', __loadAnswersCorpus: 'volumes', loadBibleStudies: 'volumes' });
 
-/** Load every corpus and the edition's own text, then the word files. Resolves true when every corpus loaded: a failed load
-    leaves its global out, which the signature records, so the index is built again once it loads.
+/** Load every corpus and the edition's own text, then the word files. `all`: every corpus loaded; a failed load
+    leaves its global out, which the signature records, so the index is built again once it loads. `without`: the sides it left out.
     A background build takes one file at a time and lets a recording the reader asked for go first (12-24: all at once, a
     first visit's letter spoke 59 to 95 s after his tap at 1.5 Mbit/s, 31 to 49 so). Search opened meanwhile calls init
     itself, which waits for none of this. */
@@ -2521,14 +2523,15 @@ function loadCorpora(/** @type {string} */ code, background = false) {
   const inTurn = (/** @type {() => any} */ load) => (background ? (turn = turn.then(() => new Promise((go) => whenLineFree(() => go(null)))).then(load)) : load());
   const w = /** @type {any} */ (globalThis);
   const call = (/** @type {any} */ fn, /** @type {any[]} */ args) => inTurn(() => Promise.resolve().then(() => fn(...args)).then((r) => r !== false, () => false));
-  const loads = CORPUS_LOADERS.filter((n) => typeof w[n] === 'function').map((n) => call(w[n], []));
+  /** @type {Set<string>} */ const without = new Set();
+  const loads = CORPUS_LOADERS.filter((n) => typeof w[n] === 'function').map((n) => call(w[n], []).then((ok) => { if (!ok && LOADER_SIDE[n]) without.add(LOADER_SIDE[n]); return ok; }));
   if (code !== 'nkjv' && typeof loadTranslation === 'function') {
     loads.push(call(loadTranslation, [code]).then((ok) => ok && !!w['BIBLE_' + code.toUpperCase()]));
   }
   // the alignment's lexicon (B7), the KJV wording (kjv-twin.js), what readers type (search-data.js), which verses matter most
   // (worth.js): a text search waits for them, not the build
   for (const load of [() => (LEXICON.start(true) || {}).done, () => (loadKjvTwin(true) || {}).done, readerWords, worthReady]) void inTurn(load);
-  return Promise.all(loads).then((oks) => oks.every(Boolean));
+  return Promise.all(loads).then((oks) => ({ all: oks.every(Boolean), without: [...without] }));
 }
 
 /** The Bible the New Testament is read in: the edition itself, but beside the Septuagint. @param {string} code */
@@ -2577,13 +2580,13 @@ function init(options) {
   // One build at a time (each swaps in its index): this call is looked at again when it ends.
   // A build for this edition that fails fails this call; one for another edition does not.
   if (building) return buildingFor === code ? building.then(() => init(opts)) : building.then(() => init(opts), () => init(opts));
-  return loadCorpora(code, !!opts.background).then((all) => {
+  return loadCorpora(code, !!opts.background).then(({ all, without }) => {
     if (building) return init(opts); // another call started one while the corpora loaded
     if (isCurrent(opts)) return true;
     buildingFor = code;
     paceIdle = !!opts.background;
     building = build({ ...opts, persist: all })
-      .then(() => { building = null; buildingFor = null; paceIdle = false; startMeaningWhenIdle(); return true; })
+      .then(() => { building = null; buildingFor = null; paceIdle = false; stats.without = without; startMeaningWhenIdle(); return true; })
       .catch((e) => { building = null; buildingFor = null; paceIdle = false; buildError = e; throw e; });
     return building;
   });
@@ -3091,17 +3094,19 @@ function searchDate(query, when) {
 /**
  * Execute a search: a question about a topic as the topic (ask.js), an everyday word as the letters' own for it, any
  * other as typed. `asked`: the topic searched in place of what was typed (`from`: the everyday word it stands for), and
- * the side it named, which the page shows first (page-order.js); the screen says so. `options.asTyped` searches the typed words themselves.
+ * the side it named, which the page shows first (page-order.js); the screen says so. `without`: the sides whose texts did not
+ * load, which nothing here speaks for. `options.asTyped` searches the typed words themselves.
  * @param {string} query
  * @param {Parameters<typeof searchWords>[1] & { asTyped?: boolean }} [options]
- * @returns {Promise<Awaited<ReturnType<typeof searchWords>> & { asked?: { topic: string, side: string | null, from?: string }, dated?: { label: string, exact: boolean, n: number }, added?: boolean }>}
+ * @returns {Promise<Awaited<ReturnType<typeof searchWords>> & { asked?: { topic: string, side: string | null, from?: string }, dated?: { label: string, exact: boolean, n: number }, added?: boolean, without?: string[] }>}
  */
 async function search(query, options) {
   const line = await typedLine(query, options);
-  if (!line) return searchTopic(query, options);
   // a word half typed is no word yet: those before it are searched, and what holds the line so far leads what they find
-  const r = /** @type {any} */ (await searchTopic(line.half || query, line.half ? { ...options, asTyped: true } : options));
-  return r.aborted ? r : lineFirst(r, line);
+  const r = /** @type {any} */ (await searchTopic((line && line.half) || query, line && line.half ? { ...options, asTyped: true } : options));
+  if (r.aborted) return r;
+  const found = line ? lineFirst(r, line) : r;
+  return (stats.without || []).length ? { ...found, without: stats.without } : found;
 }
 
 /**

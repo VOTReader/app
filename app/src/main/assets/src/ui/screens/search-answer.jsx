@@ -29,6 +29,8 @@ const NAV_KINDS = ['ref-bible', 'named-passage', 'ref-book', 'ref-letter'];
    B5: "Search scriptures, volumes, studies…" was cut off on a 360 px phone). */
 const SIDE = /** @type {Record<string, string>} */ ({ scriptures: 'the Bible', volumes: 'the Volumes' });
 const SIDE_LABEL = /** @type {Record<string, string>} */ ({ scriptures: 'The Bible', volumes: 'The Volumes' });
+/** What is said of the sides whose texts did not load. @param {string[]} sides */
+const notLoaded = (sides) => 'Couldn’t load ' + (sides.length > 1 ? 'the Bible and all of the Volumes' : sides[0] === 'volumes' ? 'all of the Volumes' : 'the Bible');
 export const PLACEHOLDER = /** @type {Record<string, string>} */ ({ all: 'Search everything', scriptures: 'Search the Bible', volumes: 'Search the Volumes', here: 'Search here' });
 /** Texts a list shows at first, and more at a time. */
 export const PAGE = 10;
@@ -202,7 +204,11 @@ export function useSearchAnswer(run, { tab, side, here = null, searchScope = nul
   const instead = fixed((state.instead || []).length ? state.instead.concat(state.corrections, state.nearWords || []) : []);
   const near = instead ? '' : fixed(state.nearWords || []);
   const toTap = (/** @type {string} */ q) => ({ say: q, go: () => searchFor(q) });
+  // (a side that did not load is not one that lacks the word: under All a line says so, on its own tab it is all there is)
+  const without = /** @type {string[]} */ (isDone && !pending && !state.error ? state.without || [] : []).filter((s) => tab === 'all' || s === (tab === 'here' ? here && here.side : tab));
+  const unread = tab !== 'all' && without.length > 0 && !list.length;
   const line = /** @type {Line} */ (!isDone || pending || state.error ? [] : letterRefMissing ? [letterRefMissing] : lacking ? [lacking.say]
+    : unread ? [] : without.length ? [notLoaded(without) + '. ', { say: 'Try again', go: run.loadAgain }, '.']
     : state.stopWordsOnly ? ['“' + answered + '” is in nearly every verse and letter. Add another word to search.']
     : !state.results.length ? []
     : state.dated ? datedLine(state.dated)
@@ -222,10 +228,10 @@ export function useSearchAnswer(run, { tab, side, here = null, searchScope = nul
   const cited = useLettersCiting(elsewhere && tab === 'volumes' ? citedPlace(named) : null);
   const citing = cited.letters || [];
   const uncited = !!cited.key && !cited.letters && cited.failed ? cited.retry : null;   // the file did not come: the tab was left empty, for good
-  const sideLine = (cited.key && (!cited.letters || citing.length)) || looking || tab === 'all' || (elsewhere ? false : !words || !state.results.length || (list.length && !lacked.length)) ? ''
+  const sideLine = without.length || (cited.key && (!cited.letters || citing.length)) || looking || tab === 'all' || (elsewhere ? false : !words || !state.results.length || (list.length && !lacked.length)) ? ''
     : lacked.length ? (tab === 'scriptures' ? 'No verse has ' : 'Nothing in the Volumes has ') + quoted(lacked) + '.' + about
     : 'Nothing for “' + answered + '” in ' + (tab === 'here' && here ? here.label : SIDE[tab]) + '.' + about;
-  const nothing = words && !state.results.length && !named;
+  const nothing = words && !state.results.length && !named && !without.length;
   const noneLine = /** @type {Line} */ (!nothing ? [] : [absent.length && absent.length === state.said ? 'No text has ' + quoted(absent) + '. ' : 'Nothing for “' + answered + '”. ',
     ...(bookMeant ? ['Did you mean ', toTap(bookMeant), '?'] : instead ? ['Search ', toTap(instead), ' instead.'] : near ? ['Did you mean ', toTap(near), '?']
       : got.fewer ? ['Try fewer words: ', toTap(got.fewer)] : ['Try another word for it, or a place such as John 3:16.'])]);
@@ -243,12 +249,12 @@ export function useSearchAnswer(run, { tab, side, here = null, searchScope = nul
     if (!isDone) return '';
     if (state.error) return 'Search didn’t work: ' + state.error;
     const found = (/** @type {string} */ k) => (tabs[/** @type {'here'} */ (k)].length ? count(k) + ' in ' + SIDE[k] : '');
-    return directEntries.map((d) => d.__label + '.').concat(citing.length ? citedBy(citing).said + '.' : uncited ? 'Couldn’t load the letters.' : '', lineText(line), sideLine, lineText(noneLine),
+    return directEntries.map((d) => d.__label + '.').concat(citing.length ? citedBy(citing).said + '.' : uncited ? 'Couldn’t load the letters.' : unread ? notLoaded(without) + '.' : '', lineText(line), sideLine, lineText(noneLine),
       tab !== 'all' ? (list.length ? listCount(picked) + '.' : '') : [found('scriptures'), found('volumes')].filter(Boolean).join(', ') + (state.results.length ? '.' : '')).filter(Boolean).join(' ');
   };
   const quiet = unsaid ? { why: '' } : {};   // the line over the list says how they matched
   const listCard = sideLine && onTopic ? { why: '' } : quiet;
-  return { run, tab, tabs, cut, count, listKey, named, directEntries, words, list, fold, sides, late, near: got.near, nothing, noneLine, line, sideLine, citing, uncited, quiet, listCard, listCount, live };
+  return { run, tab, tabs, cut, count, listKey, named, directEntries, words, list, fold, sides, late, near: got.near, nothing, noneLine, line, sideLine, citing, uncited, unread: unread ? notLoaded(without) : '', quiet, listCard, listCount, live };
 }
 
 /**
@@ -344,7 +350,8 @@ export function SrchAnswer({ a, card, direct, onSelect, onOpenCite, onTab, more 
           <SectionLabel>{lettersFor(a.named, placeLabel(a.named), citedBy(a.citing).kinds)}</SectionLabel>
           <div className="srch-cards"><CitingLetters letters={a.citing} onOpenCite={onOpenCite} /></div>
         </>
-      ) : a.uncited ? <EmptyState title="Couldn’t load the letters" text="Check your connection, then try again." action={{ label: 'Try again', onClick: a.uncited }} /> : null}
+      ) : a.uncited ? <EmptyState title="Couldn’t load the letters" text="Check your connection, then try again." action={{ label: 'Try again', onClick: a.uncited }} />
+        : a.unread ? <EmptyState title={a.unread} text="Check your connection, then try again." action={{ label: 'Try again', onClick: a.run.loadAgain }} /> : null}
 
       {yours}
 

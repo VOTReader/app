@@ -20,7 +20,7 @@ const BOOKS = {
 };
 const BIBLE_KJV = { psalms: { 23: [{ n: 1, text: 'The LORD is my shepherd; I shall not want, saith the psalmist.' }] } };
 const ANSWERS = [{ id: 'lilies', num: 1, title: 'Of the Lilies', paragraphs: [{ text: 'Consider the lilies of the field, how they grow in the zebulonite valley.' }] }];
-const SET = ['BOOKS', 'ANSWERS', 'BIBLE_KJV', 'BIBLE_BSB', 'BIBLE_LXX', 'TRANSLATION_OPTIONS', 'StateStore', 'translateVerse', 'loadBibleStudies', '__loadAnswersCorpus', 'loadTranslation', 'caches', 'requestIdleCallback'];
+const SET = ['BOOKS', 'ANSWERS', 'BIBLE_KJV', 'BIBLE_BSB', 'BIBLE_LXX', 'TRANSLATION_OPTIONS', 'StateStore', 'translateVerse', 'loadBibleStudies', '__loadAnswersCorpus', '__loadBibleCorpus', 'loadTranslation', 'caches', 'requestIdleCallback'];
 
 /** A promise and the hand that settles it. */
 function deferred() {
@@ -79,6 +79,19 @@ describe('the index waits for every corpus', () => {
     expect(E.isCurrent()).toBe(false);
     const r = await E.search('zebulonite lilies');
     expect(r.results.map((e) => e.doc.letterId)).toContain('lilies');
+  });
+
+  it('an answer names the side whose texts did not load, until they do', async () => {
+    delete g.BOOKS;
+    g.ANSWERS = ANSWERS;
+    g.__loadBibleCorpus = vi.fn(() => Promise.reject(new Error('no signal')));
+    g.__loadAnswersCorpus = vi.fn(() => Promise.resolve());
+    expect((await E.search('lilies')).without).toEqual(['scriptures']);
+    g.__loadBibleCorpus = vi.fn(() => { g.BOOKS = BOOKS; return Promise.resolve(); });
+    await E.init();
+    const r = await E.search('shepherd');
+    expect(r.without).toBeUndefined();
+    expect(r.results.map((/** @type {any} */ e) => e.doc.ref)).toEqual(['Psalms 23:1']);
   });
 
   it('an index built while a corpus failed to load is not cached over the whole one', async () => {
