@@ -58,6 +58,21 @@ describe('n114: Begin Reading on first run opens the Volumes where they begin', 
     expect(props.setActiveReadKey).toHaveBeenCalledWith('vol:one', expect.any(Function));
   });
 
+  it('brought by a friend’s link (12-31): what he was sent, a letter, a chapter or a study’s part, not Volume One', () => {
+    const begin = (/** @type {any} */ sent) => { seen = false; const { props, about } = makeRoutes({ readHistory: [sent] }); about.props.onContinue(); return props; };
+    const letter = begin({ type: 'letter', letterId: 'the-wide-path', volumeScreen: 'vot-two-index' });
+    expect(letter.setLetterId.mock.calls).toEqual([['the-wide-path']]);
+    expect(letter.setScreen).toHaveBeenLastCalledWith('vot-letter');
+    expect(letter.setActiveReadKey).toHaveBeenCalledWith('vol:two', expect.any(Function));
+    expect(letter.navigateToLink, 'no way back to the welcome').not.toHaveBeenCalled();
+    const john = begin({ type: 'chapter', bookId: 'john', chapterNum: 3 });
+    expect([john.setBookId.mock.calls, john.setChapterNum.mock.calls, john.setScreen.mock.lastCall]).toEqual([[['john']], [[3]], ['bible-ch']]);
+    expect(begin({ type: 'chapter', bookId: 'matthew', chapterNum: 5 }).setScreen).toHaveBeenLastCalledWith('matthew-ch');
+    const part = begin({ type: 'study-chapter', studyId: 's1', studyChapterId: 'c2' });
+    expect(part.selectStudyChapter.mock.calls).toEqual([['s1', 'c2']]);
+    expect(part.setLetterId).not.toHaveBeenCalled();
+  });
+
   it('About opened from (i) goes back where it came from', () => {
     const { props, about } = makeRoutes({ navOrigin: { screen: 'home' } });
     about.props.onContinue();

@@ -1301,7 +1301,18 @@ export function buildScreenRoutes({
           const firstRun = !navOrigin && !AboutSeenFlagStore.is();
           AboutSeenFlagStore.set();
           if (!firstRun) { goNavOrigin(); return; }
-          _startNewTrail(); setLetterId(FIRST_LETTER.id);
+          _startNewTrail();
+          // A friend's link brought him: he begins with what he was sent, where he left it, not with Volume One.
+          if (readHistory?.[0]) {
+            openHistoryEntry({ screen, setSurpriseAnchor, setGenreId, setActiveReadKey, setLastReadForVol, setLastReadChapters, getStudyById, studyReadKey,
+              navigateToLink: (/** @type {any} */ to) => {
+                if (to.studyId) { selectStudyChapter(to.studyId, to.studyChapterId); return; }
+                if (to.bookId) { setBookId(to.bookId); setChapterNum(to.chapter); setScreen(to.bookId === 'matthew' ? 'matthew-ch' : 'bible-ch'); return; }
+                setLetterId(to.letterId); setScreen(to.screen);
+              } }, readHistory[0]);
+            return;
+          }
+          setLetterId(FIRST_LETTER.id);
           setActiveReadKey('vol:' + FIRST_LETTER.volKey, () => setLastReadForVol(FIRST_LETTER.volKey, FIRST_LETTER.id));
           setScreen(FIRST_LETTER.screen);
         }}
