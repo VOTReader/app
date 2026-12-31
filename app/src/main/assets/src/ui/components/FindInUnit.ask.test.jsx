@@ -7,6 +7,8 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, cleanup, fireEvent, act } from '@testing-library/react';
 import * as ReactDOM from 'react-dom';
 import { FindInUnit, typedFind } from './FindInUnit.jsx';
+import { StudyPanels } from './StudyPanels.jsx';
+import { InlineNotes } from './InlineNotes.jsx';
 import { findPlaces } from '../../search/snippet.js';
 import { pageMenu } from '../../utils/page-menu.js';
 import { modalRegistry } from '../../hooks/use-modal-registry.js';
@@ -303,5 +305,54 @@ describe('Find in this letter: it closes, and leaves nothing behind', () => {
     rerender(<Host anchor={anchor} />);
     expect(field()).toBeNull();
     expect(document.querySelector('.find-pill-word').textContent).toBe('deluge');
+  });
+});
+
+describe('Find in this chapter of the Study Bible: its notes', () => {
+  const g = /** @type {any} */ (globalThis);
+  const NOTES = [{ ref: '11:3', vol: 'Volume One', letter: 'The Wide Path', excerpt: 'Hear, therefore, and turn.' }, { ref: '11:5', vol: 'Volume Two', letter: 'Deliverance', excerpt: 'I am He. '.repeat(30) + 'Therefore rejoice.' }];
+  const CITES = [{ ref: '11:10', cite: 'Malachi 3:1' }];
+  /** The chapter with its notes at the end or in the text. */
+  function StudyHost({ Notes }) {
+    const mainRef = React.useRef(null);
+    return (
+      <div className="screen-scroll">
+        <div ref={mainRef}>
+          <p data-hl-key="study:matthew-11:1">Now it came to pass</p>
+          <Notes scriptures={CITES} votNotes={NOTES} onScriptureClick={() => {}} onVotLetterClick={() => {}} hlKeyBase="study:matthew-11:panel" />
+        </div>
+        <FindInUnit anchor={null} unitId="matthew-11" mainRef={mainRef} noun="chapter" keyPrefix="study:matthew-11:" />
+      </div>
+    );
+  }
+  const had = {};
+  beforeEach(() => {
+    Object.assign(had, { MATTHEW_NKJV: g.MATTHEW_NKJV, resolveVotLetter: g.resolveVotLetter, votNoteVolLabel: g.votNoteVolLabel, StaticSubtree: g.StaticSubtree });
+    Object.assign(g, { MATTHEW_NKJV: { 'Malachi 3:1': 'x' }, resolveVotLetter: (/** @type {string} */ _v, /** @type {string} */ l) => ({ id: l, screen: 'one-letter', volKey: 'one' }), votNoteVolLabel: (/** @type {any} */ n) => n.vol, StaticSubtree: (/** @type {any} */ { children }) => children });
+    vi.spyOn(Element.prototype, 'scrollHeight', 'get').mockImplementation(function () { return this.matches('.footnote-list-words') && this.textContent.length > 100 ? 300 : 0; });
+  });
+  afterEach(() => { vi.restoreAllMocks(); Object.assign(g, had); });
+
+  it.each([['at the end', StudyPanels], ['in the text', InlineNotes]])('%s: a letter\'s words and name, and a passage\'s name, are found', (_where, Notes) => {
+    render(<StudyHost Notes={Notes} />);
+    openFromMenu();
+    typeIn('therefore');
+    expect(count()).toBe('1 of 2');
+    typeIn('deliverance');
+    expect(count()).toBe('1 of 1');
+    typeIn('malachi');
+    expect(count()).toBe('1 of 1');
+  });
+
+  it('a note cut to its first lines opens for the place in it, and folds again when the find goes on', () => {
+    render(<StudyHost Notes={StudyPanels} />);
+    const open = () => [...document.querySelectorAll('.footnote-list-item')].map((r) => r.hasAttribute('data-open') && !!r.querySelector('[aria-expanded="true"]'));
+    openFromMenu();
+    typeIn('therefore');
+    expect(open()).toEqual([false, false]);
+    fireEvent.click(document.querySelector('[aria-label="Next place"]'));
+    expect(open()).toEqual([false, true]);
+    fireEvent.click(document.querySelector('[aria-label="Next place"]'));
+    expect(open()).toEqual([false, false]);
   });
 });

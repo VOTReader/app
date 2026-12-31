@@ -78,10 +78,12 @@ const HL_REL = 'vot-find-related';
 const HL_PASSAGE = 'vot-find-passage';
 /** Text in these is not the unit's words: footnote numbers, controls, icons. */
 const SKIP = '.fn-ref, sup, button, svg, [aria-hidden="true"], script, style';
-/** A study's headings and its cards' names: words of the unit, though no highlight can be put on them. */
-const NAMES = '.study-heading, .prophecy-group-label, .prophecy-card-sublabel';
-/** What the reader has folded, a study's card or a topic's section: its words are the page's, and a step to them opens it (reveal). */
-const FOLDED = '.prophecy-card-body.collapsed, .ans-fold[hidden]';
+/** A study's headings, its cards' names, the passages and letters its notes name: words of the unit, though no highlight can be put on them. */
+const NAMES = '.study-heading, .prophecy-group-label, .prophecy-card-sublabel, .scripture-ref-text, .inline-note-cite, .vot-note-letter, .inline-vot-letter';
+/** So are a letter's words in a note that opens it. */
+const QUOTED = '.vot-note-excerpt, .inline-vot-excerpt';
+/** What the reader has folded, a study's card or a topic's section, and a note cut to its first lines: its words are the page's, and a step to them opens it (reveal). */
+const FOLDED = '.prophecy-card-body.collapsed, .ans-fold[hidden], .footnote-list-item:not([data-open]) > .footnote-list-words[data-long]';
 const PLACE_LEN = 120;
 const LETTER = /\p{L}/u;
 
@@ -90,7 +92,7 @@ const LETTER = /\p{L}/u;
  * `flat` joins the text nodes in document order (a block element, a line
  * break and a hidden run break it with one space), `segs` maps flat offsets
  * back to text nodes. With `keyPrefix`, only the blocks whose data-hl-key
- * starts with it are read (the outermost ones; a hidden one is skipped, but not one in a folded card), and NAMES.
+ * starts with it are read (the outermost ones; a hidden one is skipped, but not one in a folded card), NAMES and QUOTED.
  * @param {Element | null} root
  * @param {string} [keyPrefix]
  * @param {Element | null} [before]  what stands before the unit's blocks and is read with them (a letter's introduction)
@@ -134,8 +136,8 @@ export function readUnitText(root, keyPrefix, before) {
     return false;
   };
   if (before) { walk(before); sep(); }
-  for (const b of root.querySelectorAll('[data-hl-key], ' + NAMES)) {
-    if (!b.matches(NAMES) && !(b.getAttribute('data-hl-key') || '').startsWith(keyPrefix)) continue;
+  for (const b of root.querySelectorAll('[data-hl-key], ' + NAMES + ', ' + QUOTED)) {
+    if (!b.matches(NAMES + ', ' + QUOTED) && !(b.getAttribute('data-hl-key') || '').startsWith(keyPrefix)) continue;
     const outer = b.parentElement && b.parentElement.closest('[data-hl-key]');
     if (outer && root.contains(outer)) continue;
     if (hidden(b)) continue;
@@ -429,11 +431,17 @@ function viewOf(root, sc) {
   return { sr, top, bottom: Math.max(top, bottom) };
 }
 
-/** The folded card or section opened for the place before: folded again when the find goes on from it ("beth" on the way to
+/** The folded card, section or note opened for the place before: folded again when the find goes on from it ("beth" on the way to
  *  "bethlehem"), so the reader's folds stay as he left them but for the one he ends at. */
 let lent = /** @type {Element | false} */ (false);
 /** Open it, or fold it: now, since it is measured next, and by the button before it, for the page to know. @param {Element} words */
 function turn(words) {
+  if (words.matches('.footnote-list-words')) {
+    const row = /** @type {HTMLElement} */ (words.parentElement);
+    row.toggleAttribute('data-open');
+    ReactDOM.flushSync(() => { /** @type {HTMLElement} */ (row.querySelector('.footnote-list-fold')).click(); });   // drawn a moment later, it stopped Safari's scroll to the place
+    return words;
+  }
   if (!words.matches('.ans-fold')) return turnCard(words);
   words.toggleAttribute('hidden');
   /** @type {HTMLElement} */ (words.previousElementSibling).click();
