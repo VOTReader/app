@@ -12,8 +12,8 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { dayNum, dateOf, todayKey, isReadingDay, nthReadingDay, runStatus, dayItems, remainingFrom, totalDays, startToday, resumeRun, finishIfDone, readingDaysBetween, tickedOn } from '../data/plan-engine.js';
-import { layOut, relay, uneven, wordsADay, dayCount, byCount, shareOut, take } from '../data/plan-lay.js';
-import { told, aimRun, lateOf } from './plan-now.js';
+import { layOut, relay, freed, uneven, wordsADay, dayCount, byCount, shareOut, take } from '../data/plan-lay.js';
+import { told, aimRun, lateOf, comesTo } from './plan-now.js';
 import { aimed, heldOn } from './plan-set.js';
 
 /** @typedef {import('../data/plan-engine.js').PlanRun} PlanRun */
@@ -27,8 +27,9 @@ const usual = (run, day) => (run.laid && run.laid.per) || wordsADay(run, day);
 /** A press, made to the plan as its page tells it (read on into tomorrow's, today is done all the same), and what it is behind by.
  *  @param {PlanRun} run @param {Date} now @param {(as: PlanRun, st: ReturnType<typeof runStatus>) => PlanRun | null} to @returns {PlanRun} */
 function press(run, now, to) {
-  const as = told(aimRun(run, now), now), next = to(as, runStatus(as, now));
-  if (!next) return run;
+  const as = told(aimRun(run, now), now), on = freed(as, now), made = to(on, runStatus(on, now));
+  if (!made) return run;
+  const next = on !== as && made.pace === on.pace ? aimed({ ...made, pace: as.pace }, 0, now) : made;
   const aside = Object.fromEntries(Object.entries(run.ticks || {}).filter(([k]) => !(k in as.ticks)));
   return finishIfDone({ ...next, ticks: { ...aside, ...next.ticks }, updated: now.getTime() }, todayKey(now));
 }
@@ -117,7 +118,8 @@ export function goOn(given, now) {
   }
   const was = runStatus(/** @type {PlanRun} */ ({ ...rest, status: 'running', paused: undefined }), new Date(from + 'T12:00')).behind;
   const next = resumeRun(/** @type {PlanRun} */ ({ ...rest, status: 'paused', paused: from }), now);
-  return { ...aimed(moves(next, now) && !runStatus(next, now).finished ? layOut(next, now, { per: usual(next, runStatus(next, now).day) }) : next, was, now), updated: now.getTime() };
+  const st = runStatus(next, now), by = next.pace && next.pace.mode === 'by';
+  return { ...aimed(st.finished ? next : by && !comesTo(told(next, now), now) ? relay(next, now) : moves(next, now) ? layOut(next, now, { per: usual(next, st.day) }) : next, was, now), updated: now.getTime() };
 }
 
 /**

@@ -266,6 +266,37 @@ describe('behind', () => {
   });
 });
 
+describe('a finish date out of reach', () => {
+  // John by the 14th day, two days of it read, then none.
+  const late = (away, o = {}) => { let run = planOfSet({ ...SET, parts: [book('john')], pace: { mode: 'by', n: 0, date: key(13) }, ...o }, at(0, 9)); for (const d of [0, 1]) run = readDay(run, at(d)); return settle(run, at(2 + away)); };
+  const most = (run, now) => Math.max(...planDays(run).slice(runStatus(run, now).day).map((d) => d.parts.reduce((a, p) => a + p[2] - p[1], 0)));
+
+  it('paused, it goes on at its amount a day and says what it is behind', () => {
+    for (const away of [9, 14, 60]) for (const week of [[1, 1, 1, 1, 1, 1, 1], [2, 1, 1, 1, 1, 1, 0.5]]) {
+      const now = at(2 + away), run = settle(goOn(pauseRun(late(0, { week }), at(2)), now), now);
+      sound(run);
+      expect([away, most(run, now) <= 4, lateOf(run, now) > 0, run.pace.date]).toEqual([away, true, true, key(13)]);
+    }
+    const soon = settle(goOn(pauseRun(late(0), at(2)), at(5)), at(5));   // a few days away: the date is kept
+    expect([endOf(soon, at(5)), lateOf(soon, at(5))]).toEqual([key(13), 0]);
+  });
+
+  it('no press stands all that is left on the days before it, or on today', () => {
+    for (const away of [8, 14]) for (const week of [[1, 1, 1, 1, 1, 1, 1], [2, 1, 1, 1, 1, 1, 0.5]]) {
+      const run = late(away, { week }), now = at(2 + away), k = key(2 + away), next = key(3 + away), set = settingsOf(run, now);
+      const presses = { none: run, skip: skipDate(run, k, now), next: skipDate(run, next, now), two: setDate(run, next, 2, now), ahead: readAhead(run, now), again: goOn(pauseRun(run, now), now),
+        week: withSet(run, { ...set, week: [0, 1, 1, 1, 1, 1, 1] }, now), breaks: withSet(run, { ...set, breaks: [[key(5 + away), key(7 + away)]] }, now), book: withSet(run, { ...set, parts: [...set.parts, book('jude')] }, now) };
+      for (const [name, made] of Object.entries(presses)) {
+        const after = settle(made, now);
+        sound(after);
+        expect([name, away, most(after, now) <= 4, lateOf(after, now) > 0, after.pace.date]).toEqual([name, away, true, true, key(13)]);
+      }
+      const set2 = withSet(run, { ...set, pace: { ...set.pace, date: key(12 + away) } }, now);   // another date is kept
+      expect([endOf(set2, now), lateOf(set2, now)]).toEqual([key(12 + away), 0]);
+    }
+  });
+});
+
 describe('a new letter, and one gone from the app', () => {
   it('goes to the part that reads its collection, after today, and every day read stays', () => {
     let full = mixed({ parts: [book('ruth'), letters('one'), letters('seven')], order: 'side', week: [2, 1, 1, 1, 1, 1, 1] });

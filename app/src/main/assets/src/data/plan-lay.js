@@ -179,13 +179,18 @@ export function uneven(run, now) {
   return on.some((w) => w !== on[0]) || Object.entries(run.dates || {}).some(([k, n]) => n > 0 && k >= today) || (run.more || []).some((m) => m.until >= today);
 }
 
+/** The plan without its finish date, once what is left no longer comes to it: laid out up to the date, all of it stood on the days before it, or on
+ *  today when it has gone. It goes on at its amount a day, and says what it is behind. The same run otherwise. @param {PlanRun} run @param {Date} now @returns {PlanRun} */
+export const freed = (run, now) => (run.pace && run.pace.mode === 'by' && run.pace.date && endOf(run, now) > run.pace.date ? { ...run, pace: { mode: 'days' } } : run);
+
 /** The days put back on their dates, after some were missed or read ahead. The same run while they stand on them. A day read in part
  *  and left ends with what was read of it. @param {PlanRun} run @param {Date} now @returns {PlanRun} */
 export function relay(run, now) {
-  let out = run;
+  const on = freed(run, now);
+  let out = on;
   // Readings read out of their order can make the first day laid one that is read already: then the next is the first.
   for (let was = null, i = 0; out !== was && i < 9; i++) { was = out; out = relaid(out, now); }
-  return out;
+  return out === on ? run : { ...out, pace: run.pace };
 }
 
 /** @param {PlanRun} run @param {Date} now @returns {PlanRun} */
