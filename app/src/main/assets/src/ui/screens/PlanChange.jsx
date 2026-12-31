@@ -19,7 +19,7 @@ import { partItems, placeIn, paceBy, withSet, planOfSet, unitOfSet, paceSaid, we
 import { readingName, readingsLabel, count, unitOf, weekDate, fullDate, bidOf, chOf } from '../../utils/plan-now.js';
 import { COL_BY_READ_KEY } from '../../data/scripture-resolution.js';
 import { bookTitle } from '../../data/plan-catalog.js';
-import { pushPlanView, popPlanView, useKept } from '../../utils/plan-nav.js';
+import { pushPlanView, popPlanView, keptHere, useKept } from '../../utils/plan-nav.js';
 import { supported as canRemind } from '../../utils/plan-reminder.js';
 import { canTell } from '../../utils/download-gate.js';
 import { deviceCopy } from '../../utils/device-word.js';
@@ -213,10 +213,11 @@ export function PlanBreaks({ set, now, edit }) {
         <DateBox label="From" value={day[0]} min={today} onChange={(d) => setDay([d, day[1] && day[1] < d ? d : day[1]])} />
         <DateBox label="To" value={day[1]} min={day[0] || today} onChange={(d) => setDay([day[0], d])} />
       </div>
-      <UiButton wide disabled={!day[0] || !day[1] || day[1] < day[0]} onClick={() => { edit((s) => ({ ...s, breaks: joined([...s.breaks, day]) })); setDay(['', '']); }}>Add break</UiButton>
+      <UiButton wide disabled={!isWhole(day)} onClick={() => { edit(withBreak(day)); setDay(['', '']); }}>Add break</UiButton>
     </div>
   );
 }
+const isWhole = (/** @type {string[]} */ day) => !!day[0] && day[1] >= day[0], withBreak = (/** @type {string[]} */ day) => (/** @type {PlanSet} */ s) => ({ ...s, breaks: joined([...s.breaks, day]) });
 /** Breaks in their order, those that touch as one. @param {string[][]} breaks */
 export function joined(breaks) {
   /** @type {string[][]} */ const out = [];
@@ -227,5 +228,7 @@ export function joined(breaks) {
   return out;
 }
 
-/** Back to the page of all the settings. */
-export const DoneButton = () => <UiButton kind="primary" onClick={() => popPlanView()}>Done</UiButton>;
+/** Back to the page of all the settings. A new break with both its dates in is one, though Add was not pressed. @param {{ edit: Editing['edit'] }} props */
+export function DoneButton({ edit }) {
+  return <UiButton kind="primary" onClick={() => { const day = keptHere().open.new; if (day && isWhole(day)) edit(withBreak(day)); popPlanView(); }}>Done</UiButton>;
+}

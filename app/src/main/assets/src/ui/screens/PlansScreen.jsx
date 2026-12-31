@@ -180,7 +180,7 @@ export function PlansScreen({ onBack, backLabel = 'Yours', isRead, over = false 
     const Page = { what: PlanWhat, place: PlanPlace, pace: PlanPace, week: PlanWeek, breaks: PlanBreaks }[/** @type {'what'} */ (view.v)];
     title = TITLES[/** @type {'what'} */ (view.v)];
     body = <Page {...page} />;
-    foot = <EndsFoot run={run} as={as} now={now}><DoneButton /></EndsFoot>;
+    foot = <EndsFoot run={run} as={as} now={now}><DoneButton edit={edit} /></EndsFoot>;
   } else if (view.v === 'days' && run) {
     title = runName(run);
     body = <PlanDays run={run} now={now} onBreak={(from) => change(run, from)} />;
