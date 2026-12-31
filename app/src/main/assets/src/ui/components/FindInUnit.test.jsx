@@ -366,6 +366,17 @@ describe('FindInUnit', () => {
     expect(Element.prototype.scrollTo).toHaveBeenCalledTimes(4);
   });
 
+  it('every step says the page is at words he looks for, so that a voice reading there does not take it on', () => {
+    render(<Host anchor={anchor('flooding rain, a great deluge.')} />);
+    const found = vi.fn();
+    document.addEventListener('vot:found', found, true);
+    try {
+      fireEvent.click(pill().querySelector('[aria-label="Next place"]'));
+      fireEvent.click(pill().querySelector('[aria-label="Previous place"]'));
+    } finally { document.removeEventListener('vot:found', found, true); }
+    expect(found.mock.calls.map(([e]) => e.target.className)).toEqual(['screen-scroll', 'screen-scroll']);
+  });
+
   it('× closes it: no pill, no marks', () => {
     render(<Host anchor={anchor('flooding rain')} />);
     fireEvent.click(pill().querySelector('.find-pill-done'));

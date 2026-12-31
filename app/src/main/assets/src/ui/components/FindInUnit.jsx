@@ -474,6 +474,7 @@ function reveal(root, place, far) {
   if (lent && !lent.contains(el)) { if (lent.isConnected && !lent.matches(FOLDED)) turn(lent); lent = false; }
   const shut = el && el.closest(FOLDED);
   if (shut) lent = turn(shut);
+  if (sc && el) sc.dispatchEvent(new Event('vot:found'));   // a voice reading here leaves the page to him (ReadAlongHighlight.jsx)
   if (!sc || !el || (far && inView(root, place))) return;
   const r = rectOf(place.ranges[0]);
   if (!r || (r.top === 0 && r.bottom === 0)) return;

@@ -1043,6 +1043,38 @@ describe('ReadAlongHighlight — Back to the voice', () => {
     } finally { find.remove(); }
   });
 
+  // A word close to the line being read drifted off some 15 s later (12-27): the line was on the screen, so the page went on with it.
+  it.each([
+    ['stays in sight while its bar is open, close to the voice too; the pill gives the page back to the voice', false],
+    ['and Done gives it back as well', true],
+  ])('a word Find stands on %s', (_, done) => {
+    const t0 = 1_700_000_000_000;
+    const nowSpy = vi.spyOn(Date, 'now').mockReturnValue(t0);
+    const find = document.body.appendChild(Object.assign(document.createElement('div'), { className: 'find-pill' }));
+    const line = (/** @type {number} */ s, /** @type {any} */ r) => { nowSpy.mockReturnValue(t0 + s * 1000); rectIs(r); clockTo(s); runGlide(); };
+    const LOW = { ...RANGE_RECT, top: 600, bottom: 624, y: 600 };   // on the screen, under the reading band: the follow takes the page along
+    try {
+      rectIs(ON);
+      mount();
+      play();
+      clockTo(2);
+      fireEvent(scroller, new Event('vot:found'));
+      fireEvent(scroller, new Event('scroll'));   // it moved a little, the line being read still in sight
+      frame(0);
+      if (done) find.remove();
+      line(6, LOW);
+      expect([scroller.scrollTop, pill()]).toEqual([done ? 600 - 280 : 0, null]);
+      if (done) return;
+      line(11, BELOW);
+      expect([scroller.scrollTop, !!pill()]).toEqual([0, true]);
+      fireEvent.click(pill());
+      line(12, BELOW);
+      expect(scroller.scrollTop, 'Find still open').toBeCloseTo(1200 - 280, 5);
+      line(2.5, LOW);
+      expect(scroller.scrollTop).toBeCloseTo(1200 - 280 + 600 - 280, 5);
+    } finally { find.remove(); }
+  });
+
   it('goes when the audio pauses', () => {
     rectIs(ON);
     mount();

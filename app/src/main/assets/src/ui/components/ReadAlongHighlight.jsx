@@ -557,6 +557,7 @@ function _follow(range, mainRef, userScrollAt, glideRef, hold) {
     const side = _sideOf(range, scroller);
     // Moved a little while the title was read (no line lit yet), the first line further down: he has not gone past it.
     if (side < 0 || (side && (hold.range || hold.landed))) { _holdShow(hold, side); return false; }
+    if (_atFound(hold)) { _holdHide(hold); return false; }
     _holdRelease(hold);
   }
   if (Date.now() - userScrollAt.current < USER_SCROLL_MS) return false;
@@ -610,6 +611,8 @@ function _holdShow(h, dir) {
 function _holdHide(h) {
   if (h.dir) { h.dir = 0; if (h.set) h.set(0); }
 }
+/** The page stands at words he looks for, Find in the page still open: they stay in sight, also with the voice near them. @param {VoiceHold} h */
+const _atFound = (h) => h.landed && !!document.querySelector('.find-pill');
 /** @param {VoiceHold} h */
 function _holdRelease(h) {
   h.held = h.landed = false;
@@ -1144,17 +1147,17 @@ export function ReadAlongHighlight({ volKey, letterId, mainRef, hlKeyFn, readAlo
       if (!auto && !h.held && Date.now() - userScrollAt.current >= USER_SCROLL_MS && (glide.current != null || !document.querySelector('.find-pill'))) return;
       if (auto || !h.range) { _holdHide(h); h.held = true; owed.current = auto; return; }
       const side = _sideOf(h.range, el);
-      if (side) _holdShow(h, side); else if (h.range) _holdRelease(h);
+      if (side) _holdShow(h, side); else if (h.range && !_atFound(h)) _holdRelease(h);
     };
-    // The app is bringing him to words he asked for (a link, a highlight, a search): his place, as if his own hand had
-    // scrolled there. The next sentence took him off them again when he had last touched the page over 4 s before.
+    // The app is bringing him to words he asked for (a link, a highlight, a search, Find in the page): his place, as if his own
+    // hand had scrolled there. The next sentence took him off them again when he had last touched the page over 4 s before.
     const onLanding = () => { userScrollAt.current = Date.now(); _cancelGlide(glide); h.held = h.landed = true; };
     const onScroll = () => { raf = raf || requestAnimationFrame(check); };
     el.addEventListener('scroll', onScroll, { passive: true });
-    el.addEventListener('vot:landing', onLanding);
+    const noLanding = hearAll(el, ['vot:landing', 'vot:found'], onLanding);
     return () => {
       el.removeEventListener('scroll', onScroll);
-      el.removeEventListener('vot:landing', onLanding);
+      noLanding();
       cancelAnimationFrame(raf);
       if (pausedHere.current && _holdKey.current === key) _holdHide(h); else _holdEnd(h);
     };
