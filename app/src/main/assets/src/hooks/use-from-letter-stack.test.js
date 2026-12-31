@@ -157,13 +157,18 @@ describe('useFromLetterStack — a link to a passage of the same page', () => {
 
     it('leaves a page that opened to its own restore, and a verse’s sheet to its own way back', () => {
       expect(back({ ...john, chapterNum: 4 })).toBe(2400);
-      expect(back(john, { sourceSheet: { parts: [{ verse: 16 }] } })).toBe(2400);
+      expect(back(john, { sourceSheet: { parts: [{ bookId: 'john', chapter: 3, verse: 16 }] } })).toBe(2400);
     });
 
     // "Letters" of a word in a footnote's card led to the letter he was in: Back left him at the passage.
     it('a sheet over a letter keeps no verse of that page: back where it was', () => {
       const letter = { screen: 'vot-one-letter', letterId: 'a', bookId: null, chapterNum: null };
       expect(back(letter, { sourceScreen: 'vot-one-letter', sourceLetterId: 'a', sourceBookId: null, sourceChapterNum: null, sourceSheet: { parts: [{ verse: 16 }] } }, letter)).toBe(700);
+    });
+
+    // Romans 5:8, read on a link's card in John 3:30, led to John 3:16: Back stood at John 3:8.
+    it('a sheet over a card is of the card\u2019s passage, not of this page: back where it was', () => {
+      expect(back(john, { sourceSheet: { parts: [{ bookId: 'romans', chapter: 5, verse: 8 }] } })).toBe(700);
     });
 
     // He read on to the next chapter, so this page was left at its end: "Back to John 3:16" opened it at verse 36.
@@ -401,6 +406,10 @@ describe('useFromLetterStack — tapThroughBack', () => {
     const entry = { sourceScreen: 'bible-ch', sourceBookId: 'john', sourceChapterNum: 3, sourceSheet, destSnapshot: { screen: 'bible-ch', ...at } };
     expect(anchorAfterBack({ type: 'verse', verses: [36] }, entry)).toEqual({ type: 'verse', verses: [16] });
     expect(anchorAfterBack({ type: 'verse', verses: [25] }, { ...entry, destSnapshot: { screen: 'bible-ch', bookId: 'john', chapterNum: 11 } })).toBeNull();
+    const card = { ...entry, sourceSheet: { ...sourceSheet, parts: [{ bookId: 'romans', chapter: 5, verse: 8 }] } };
+    expect(anchorAfterBack({ type: 'verse', verses: [16] }, card), 'a sheet over a card: no verse of this page').toBeNull();
+    const plain = { ...entry, sourceBookId: 'matthew-plain', sourceChapterNum: 5, sourceSheet: { parts: [{ bookId: 'matthew', chapter: 5, verse: 8 }] }, destSnapshot: { screen: 'bible-ch', bookId: 'matthew-plain', chapterNum: 5 } };
+    expect(anchorAfterBack(null, plain)).toEqual({ type: 'verse', verses: [8] });
   });
 
   // reading-flow hunt 2026-11-04: a Bible study's chapter is a LetterView page whose id is the
