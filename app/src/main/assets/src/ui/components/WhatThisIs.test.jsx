@@ -24,9 +24,10 @@ describe('WhatThisIs', () => {
   it('says what this is, who made it and where the source is; one tap to what else is here', () => {
     g.__goHome = vi.fn();
     const { container } = render(<WhatThisIs />);
-    expect(screen.getByText(/made by a disciple for personal study\. It is not the canonical source/)).toBeTruthy();
+    expect(screen.getByText(/made for personal study by a believer\./)).toBeTruthy();
     expect(container.textContent, 'the app calls nothing official (Corbin 11-18, DECISIONS)').not.toMatch(/official/i);
-    expect(screen.getByText('thevolumesoftruth.com').closest('a').getAttribute('href')).toBe('https://www.thevolumesoftruth.com');
+    expect(container.querySelector('.ws3-link-row .ui-row-title').textContent).toBe('TheVolumesofTruth.com');
+    expect(container.querySelector('.ws3-link-row a').getAttribute('href')).toBe('https://www.thevolumesoftruth.com');
     screen.getByText('What else is here').closest('button').click();
     expect(g.__goHome).toHaveBeenCalledTimes(1);
     expect(isFirstRunSession(), 'nothing unasked follows it in this session').toBe(true);

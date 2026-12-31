@@ -12,7 +12,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 import { useStoreVersion } from '../../hooks/use-store-version.js';
 import { markFirstRunSession } from '../../utils/unasked.js';
-import { LinkRow } from './about-parts.jsx';
+import { SourceRow } from './about-parts.jsx';
 import { InstallRow } from './InstallCard.jsx';
 import { ListGroup, ListRow } from './UiParts.jsx';
 
@@ -42,9 +42,9 @@ export function WhatThisIs() {
   if (told && !here) return null;
   return (
     <section className="what-this-is" aria-label="About VOTReader">
-      <p className="what-this-is-words" ref={ref}>This is VOTReader, made by a disciple for personal study. It is not the canonical source.</p>
+      <p className="what-this-is-words" ref={ref}>This is VOTReader, made for personal study by a believer.</p>
       <ListGroup ariaLabel="About VOTReader">
-        <LinkRow href="https://www.thevolumesoftruth.com" title="thevolumesoftruth.com" meta="The source" />
+        <SourceRow />
         <ListRow noLead title="What else is here" meta="The Letters, the Bible, studies and songs" onClick={() => { if (window.__goHome) window.__goHome(); }} />
         <InstallRow Row={ListRow} />
       </ListGroup>

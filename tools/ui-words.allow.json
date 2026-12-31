@@ -20,7 +20,11 @@
       "What you add now isn’t saved, so tap Back up now to keep it in a file."
     ],
     "ui/screens/AboutScreen.jsx": [
-      "Every letter, the whole Bible and the studies, with the Letters and the Bible read aloud."
+      "The Volumes of Truth are the Word of The Lord, which HE has spoken for/to us since 2004—“One on-going testament to God’s glory.”",
+      "The Volumes of Truth New Testament Study Bible (Matthew) is a revised version of the Book of Matthew (NKJV), corrected for significant translation errors such as the name of The Messiah, hell and hades, etc. However, the names of other people were not corrected. Only The Messiah’s name was restored. Also included are footnotes from the Bible and excerpts from The Volumes of Truth, which expand on, clarify, and bring greater understanding to the Book of Matthew.",
+      "The Volumes of Truth New Testament Study Bible (Matthew) is a revised version of the Book of Matthew (NKJV), corrected for significant translation errors such as the name of The Messiah, hell and hades, etc.",
+      "Also included are footnotes from the Bible and excerpts from The Volumes of Truth, which expand on, clarify, and bring greater understanding to the Book of Matthew.",
+      "Includes: The Volumes of Truth and the Bible in their entirety, Bible/Letter Studies, and audio for every Letter of The Volumes and every chapter of the Bible."
     ],
     "ui/screens/SettingsScreen.jsx": [
       "This app can’t read what is marked “skipped”, so what you have of it on this phone stays as it is.",

@@ -11,7 +11,7 @@
 import { inertAttr } from '../../utils/inert-attr.js';
 import { OPEN_EVENT, byDay } from '../../utils/whats-new.js';
 import { EmptyState, ListRow } from './UiParts.jsx';
-import { LinkRow, VersionLine } from './about-parts.jsx';
+import { SourceRow, VersionLine } from './about-parts.jsx';
 import { TOUR_LENGTH } from '../../utils/tour-steps.js';
 
 export function WhatsNewSheet() {
@@ -51,7 +51,7 @@ export function WhatsNewSheet() {
               {typeof TourController !== 'undefined' ? (
                 <ListRow noLead title="Show me around" meta={TOUR_LENGTH} onClick={() => { close(); TourController.start(); }} />
               ) : null}
-              <LinkRow href="https://www.thevolumesoftruth.com" title="thevolumesoftruth.com" meta="The source" />
+              <SourceRow />
             </div>
           </div>
         )}

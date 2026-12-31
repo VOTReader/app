@@ -96,7 +96,7 @@ export function LinkRow({ href, title, meta }) {
       <a className="ui-row-main" href={href} target="_blank" rel="noopener noreferrer">
         <span className="ui-row-text">
           {/* At the largest text the address takes two lines: it breaks between words, not one letter short. */}
-          <span className="ui-row-title">{title.split(/(?=truth\.com)/).map((s, i) => <React.Fragment key={s}>{i ? <wbr /> : null}{s}</React.Fragment>)}</span>
+          <span className="ui-row-title">{title.split(/(?=truth\.com)/i).map((s, i) => <React.Fragment key={s}>{i ? <wbr /> : null}{s}</React.Fragment>)}</span>
           {meta ? <span className="ui-row-meta">{meta}</span> : null}
         </span>
         <UiIcon name="out" className="ui-row-chev" />
@@ -104,6 +104,9 @@ export function LinkRow({ href, title, meta }) {
     </div>
   );
 }
+
+/** Where the Volumes come from, in Timothy's words (2026-12-30: "Source: TheVolumesofTruth.com"): the one row that says it. */
+export const SourceRow = () => <LinkRow href="https://www.thevolumesoftruth.com" title="TheVolumesofTruth.com" meta="Source" />;
 
 /** FSET (ab-new): the small "Version 1.0.2" under a sheet's title; nothing until the build is known. */
 export function VersionLine() {

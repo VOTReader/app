@@ -64,18 +64,34 @@ describe('AboutScreen — the one-page welcome', () => {
   it('says what the app is and what it holds, in a line each', () => {
     setupGlobals();
     const { container } = renderAbout();
-    expect(container.querySelector('.ws4-fr-lead').textContent).toBe('The Volumes of Truth are the Word of The\u00a0Lord, given through His servant Timothy.');
-    expect(container.querySelector('.ws4-fr-holds').textContent).toBe('Every letter, the whole Bible and the studies, with the Letters and the Bible read aloud.');
+    expect(container.querySelector('.ws4-fr-lead').textContent).toBe('The Volumes of Truth are the Word of The\u00a0Lord, which HE has spoken for/to us since 2004—“One on-going testament to God’s glory.”');
+    expect(container.querySelector('.ws4-fr-holds').textContent).toBe('Includes: The Volumes of Truth and the Bible in their entirety, Bible/Letter Studies, and audio for every Letter of The Volumes and every chapter of the Bible.');
   });
 
   it('keeps the two points that say whose it is and where the source is, and nothing else', () => {
     setupGlobals();
     const { container } = renderAbout();
     expect([...container.querySelectorAll('.ws4-fr-point p')].map((p) => p.textContent)).toEqual([
-      'Made for personal study by a disciple. It is not the canonical source.',
-      'The source is thevolumesoftruth.com.',
+      'Made for personal study by a believer',
+      'Source: TheVolumesofTruth.com',
     ]);
     expect(container.textContent).not.toMatch(/What you can do|Highlights, underlines|Search in every word/);
+  });
+
+  it('the welcome, About and Credits carry the Volumes\' copyright, and it goes on with the year', () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      for (const [now, line] of [['2026-12-31', '2004-2026'], ['2031-06-01', '2004-2031'], ['2019-01-02', '2004-2026']]) {
+        vi.setSystemTime(new Date(now + 'T12:00:00'));
+        for (const [firstRun, press] of [[true, null], [false, null], [true, 'Credits and privacy']]) {
+          setupGlobals();
+          const { container } = renderAbout({ firstRun });
+          if (press) fireEvent.click(screen.getByRole('button', { name: press }));
+          expect(container.textContent, now + ' ' + (press || firstRun)).toContain('Copyright © ' + line + ' ~ All Rights Reserved.');
+          cleanup();
+        }
+      }
+    } finally { vi.useRealTimers(); }
   });
 
   /* Corbin 11-18 02:09 (DECISIONS): the app calls nothing official, so not itself by a slip either, nor what it is not. */
@@ -195,12 +211,12 @@ describe('AboutScreen — the Songs of the Letters credit (L8)', () => {
       renderAbout();                                      // a fresh install opens here, before Home asks for songs
       fireEvent.click(screen.getByRole('button', { name: 'Credits and privacy' }));
       const credit = () => document.querySelector('.about-songs-credit').textContent;
-      expect(credit()).not.toMatch(/With songs by/);
+      expect(credit()).not.toMatch(/With songs by:/);
       act(() => { vi.advanceTimersByTime(2000); });
       expect(load).toHaveBeenCalled();
       const song = (id, cr) => ({ id, t: 'S', f: 'f' + id, v: '', st: [], dl: 'sung', lang: 'en', src: { k: 'none' }, d: 1, b: 1, sh: 1, cr, lyr: 0, rd: null, fs: '', hid: false, dup: null });
       act(() => { Songs.adoptSongCatalog({ schema: 1, songs: [song('aaaaaaaaaaa1', 'hmarie777')], families: [] }); });
-      expect(credit()).toMatch(/With songs by hmarie777/);
+      expect(credit()).toMatch(/Made by believers.*With songs by: hmarie777, and others of the flock\./);
     } finally {
       load.mockRestore();
       vi.useRealTimers();
@@ -234,9 +250,16 @@ describe('AboutScreen — what the translations owe their makers', () => {
 
   it('a credit comes and goes with its translation', () => {
     const lines = [{ id: 'nkjv', label: 'NKJV' }, { id: 'xyz', label: 'XYZ', credit: 'By [its makers](https://example.org).' }];
-    expect(cards(lines).map((el) => said(el))[0]).toEqual(['XYZ', 'By its makers.']);
+    expect(cards(lines).map((el) => said(el))[1]).toEqual(['XYZ', 'By its makers.']);
     cleanup();
-    expect(cards(lines.slice(0, 1)).map((el) => said(el)[0])).toEqual(['Hebrew and Greek']);
+    expect(cards(lines.slice(0, 1)).map((el) => said(el)[0])).toEqual(['TSOT', 'Hebrew and Greek']);
+  });
+
+  it('TSOT stands first, in Timothy\'s words, with the PDF it is from', () => {
+    const [tsot] = cards([]);
+    expect(said(tsot)).toEqual(['TSOT', expect.stringMatching(/^The Volumes of Truth New Testament Study Bible \(Matthew\) is a revised version of the Book of Matthew \(NKJV\), corrected for .* understanding to the Book of Matthew\.$/),
+      'trumpetcallofgod.com/pdfs/New_Testament_Study_Bible-Matthew.pdf', 'Copyright © 2025. All Rights Reserved.']);
+    expect(tsot.querySelector('a').getAttribute('href')).toBe('https://trumpetcallofgod.com/pdfs/New_Testament_Study_Bible-Matthew.pdf');
   });
 });
 

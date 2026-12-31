@@ -5987,7 +5987,7 @@
     .ui-row.ws3-version { flex-wrap:wrap; gap:var(--sp-3); padding-right:var(--card-pad); }   /* rem: with larger text the button goes under the words; beside it "Version" stood a letter a line, at 360 px from 130 % on */
     .ws3-version .ui-row-text { flex:1 1 7rem; min-width:0; }
     .ws3-about-build { margin:var(--sp-4) 0 0; color:var(--text-3); font-family:var(--font-ui); font-size:var(--ts-label); text-align:center; }
-    .ws3-credit { margin-bottom:var(--sp-2); }
+    .ws3-credit { margin-bottom:var(--sp-2); overflow-wrap:anywhere; }   /* a long address or a songwriter's one-word name, at large text */
     .ws3-credit-title { margin:0; color:var(--text-1); font-family:var(--font-serif); font-size:var(--ts-body); line-height:var(--lh-headline); }
     .ws3-credit-link { color:var(--accent); }
     .ws3-credit-text { margin:var(--sp-2) 0 0; color:var(--text-2); font-family:var(--font-ui); font-size:var(--ts-meta); line-height:var(--lh-meta); }
@@ -6009,7 +6009,7 @@
     .wm .ws3-about-line:empty { display:none; }
     /* ── end Send feedback ── */
     /* ── WS4 settings (st-find, st-restored, st-verify, fr-1, fr-2) ── */
-    .about-site { display: inline-block; max-width: 100%; }   /* the site's address stays whole on its line */
+    .about-whole { display: inline-block; max-width: 100%; text-wrap: balance; }   /* the site's address, and the line quoted, each whole on its line */
     /* what a search of Settings finds: the same cards, apart, without the groups they live in */
     .ws4-found-card { padding:0; border:0; border-radius:0; background:none; overflow:visible; }
     .ws4-found-card:not(:has([data-found])) { display:none; }
@@ -6064,8 +6064,7 @@
       .ws4-fr-orn { display:none; }
       .ws4-fr-points { margin-top:var(--sp-4); padding-bottom:0; }
       .ws4-fr-point { padding:6px 0; }
-      .ws4-fr-holds { order:1; margin-bottom:var(--sp-4); }
-      .ws4-fr .ws4-fr-foot { order:2; padding-top:var(--sp-2); }   /* the buttons wear lines now, so they keep their gap: at 0 the four stood as one block */
+      .ws4-fr .ws4-fr-foot { padding-top:var(--sp-2); }   /* the buttons wear lines now, so they keep their gap: at 0 the four stood as one block */
     }
     .ws4-fr-foot { display:flex; flex-direction:column; gap:var(--sp-2); margin-top:auto; padding-top:var(--sp-5); }
     /* 360-wide phone at 180% (hub 18:05): the name, the site's address and "Show me around first · 3 min" ran 38px past the screen; they shrink, break and wrap. */
