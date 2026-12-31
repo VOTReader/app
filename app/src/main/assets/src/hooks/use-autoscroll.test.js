@@ -147,6 +147,11 @@ describe('speed unit', () => {
     expect(measureLineHeight({ querySelectorAll: () => long }), 'the first twenty tell').toBe(32.4);
   });
 
+  it('nor the one long sentence over a table, or before a poem', () => {
+    const row = block(23.2, '20 prophecies = 1 chance in');
+    expect(measureLineHeight({ querySelectorAll: () => [block(32.4, 'The chart below calculates the odds. '.repeat(2)), row, row, row, row] })).toBe(23.2);
+  });
+
   it('nor a verse\'s notes, opened under it in small print', () => {
     const page = document.createElement('div');
     page.innerHTML = '<p data-hl-key="v18">And I also say to you</p><div class="inline-notes"><div data-hl-key="v18-v0">' + 'a long note '.repeat(9) + '</div></div>';

@@ -175,17 +175,20 @@ export const clampEndDwell = (v) => within(v, 0, 15000, 2500);
  *
  * Probes `[data-hl-key]` — the annotation engine's marker, carried by body
  * text on all four reading screens (verses, letter paragraphs, poetry
- * lines, WTLB entries) — so this is screen-agnostic. The longest of the first
- * twenty, not the first: a letter's header, or the question over an answer,
- * stands there in small lines of its own. So do a verse's notes, opened under it.
+ * lines, WTLB entries) — so this is screen-agnostic. The line height most of
+ * the text in the first twenty has, not the first one's: a letter's header, or
+ * the question over an answer, stands there in small lines of its own, and a
+ * table may stand under one sentence. A verse's notes, opened under it, are not
+ * counted.
  */
 export function measureLineHeight(el) {
   if (!el || typeof el.querySelectorAll !== 'function') return null;
-  /** @type {Element | null} */ let text = null;
+  /** @type {Map<number | null, number>} */ const letters = new Map([[null, 0]]);
   for (const node of [...el.querySelectorAll('[data-hl-key]:not(.inline-notes *)')].slice(0, 20)) {
-    if (!text || node.textContent.length > text.textContent.length) text = node;
+    const lh = lineHeightOf(node);
+    letters.set(lh, (letters.get(lh) || 0) + node.textContent.length);
   }
-  return lineHeightOf(text);
+  return [...letters].reduce((most, next) => (next[1] > most[1] ? next : most))[0];
 }
 
 /** One node's rendered line height in px, or null. "normal" is no number: a poem's block has none of its own, its lines have. */
