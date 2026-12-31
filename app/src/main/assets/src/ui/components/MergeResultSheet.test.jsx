@@ -30,6 +30,13 @@ describe('mergeResultWords', () => {
     for (const kind of [undefined, 'replace']) expect(mergeResultWords({ kind, failed: true, undo: true }).title).toBe('Undo didn’t finish');
   });
 
+  it('only what is truly nothing new is called so', () => {
+    const first = (/** @type {any} */ added, newer = 0) => mergeResultWords({ counts: { added, already: 5, twins: 0, newer } }).lines;
+    expect(first({}, 1)).toEqual(['Nothing was missing on this phone.', '1 was changed later in the backup, so the backup’s version is kept.']);
+    expect(first({ planReadings: 2 })[0]).toBe('Added 2 plan readings.');
+    expect(first({ recordings: 1, songs: 3, playlists: 1 })[0]).toBe('Added 1 saved recording, 3 saved songs and 1 playlist.');
+  });
+
   it('lw-data-21: a full shelf says, in one line, what from the backup did not fit; nothing else moves', () => {
     const base = { added: { notes: 2 }, already: 1, twins: 0, newer: 0 };
     const plain = mergeResultWords({ counts: base }).lines;

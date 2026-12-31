@@ -285,7 +285,7 @@ describe('mergeBackup: the laws (generated libraries)', () => {
     const A = { 'vot-reading-plans': [own('p1', 'genesis', 50, 3)] }, B = { 'vot-reading-plans': [own('p2', 'romans', 16, 5), own('p3', 'genesis', 50, 4)] };
     const res = mergeBackup(A, B), plans = after(A, res)['vot-reading-plans'];
     expect(plans.map((/** @type {any} */ p) => [p.id, p.name, Object.keys(p.ticks).length])).toEqual([['p1', 'genesis', 4], ['p2', 'romans', 5]]);
-    expect(res.counts.added.plans).toBe(1);
+    expect(res.counts.added).toMatchObject({ plans: 1, planReadings: 1 });   // 'romans', and genesis 4
   });
 
   it('plan ticks and read marks only ever grow; a plan both sides run is one, with the ticks of both', () => {
@@ -469,6 +469,7 @@ describe('lw-data-21: each capped join keeps Merge\'s rule (the phone\'s side ne
   });
   it('nothing full, nothing counted', () => {
     const r = run({ [AL]: { saved: [rec('a', 1)], songSaved: ['s1'] } }, { [AL]: { saved: [rec('b', 2)], songSaved: ['s2'] } });
+    expect(r.counts.added).toMatchObject({ recordings: 1, songs: 1, playlists: 0 });
     expect(r.counts.full).toEqual({ recordings: 0, songs: 0, playlists: 0, places: 0 });
   });
 

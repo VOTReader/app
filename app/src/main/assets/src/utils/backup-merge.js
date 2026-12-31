@@ -75,7 +75,8 @@ const later = (phone, file) => (stamp(file) > stamp(phone) ? file : phone);
 
 /**
  * @typedef {{ notes: number, highlights: number, bookmarks: number, links: number, notebooks: number, journal: number,
- *   journalNotebooks: number, plans: number, readMarks: number }} MergeAdded
+ *   journalNotebooks: number, plans: number, readMarks: number, planReadings: number, recordings: number, songs: number, playlists: number }} MergeAdded
+ *   planReadings: read in a plan that was here already
  * @typedef {{ recordings: number, songs: number, playlists: number, places: number }} MergeFull
  *   what the file held that a full shelf had no room for (the phone's own all stay; lw-data-21)
  * @typedef {{ added: MergeAdded, already: number, newer: number, twins: number, full?: MergeFull }} MergeCounts
@@ -260,6 +261,7 @@ function mergePlans(phone, file, counts) {
     // judged next time is not "newer" than the join it is already in (a second merge then changes nothing).
     if (!sameId && typeof (p.updated ?? r.updated) === 'number') next.updated = Math.max(stamp(p), stamp(r));
     if (sameId && chosen === r && !same(p, r)) counts.newer++; else counts.already++;
+    counts.added.planReadings += tickCount(next) - tickCount(p);
     out[i] = same(next, p) ? p : next;
   }
   return out;
@@ -358,8 +360,8 @@ function mergeAudioPositions(phone, file, full) {
   if (full) full.places += theirs.length - take.size;
   return Object.assign({}, copy(F), copy(P), { positions });
 }
-/** @param {any} phone @param {any} file @param {MergeFull} [full] */
-function mergeAudioLibrary(phone, file, full) {
+/** @param {any} phone @param {any} file @param {MergeCounts} counts */
+function mergeAudioLibrary(phone, file, { added, full }) {
   const P = obj(phone), F = obj(file);
   const url = (/** @type {any} */ r) => String((r && (r.url || r.key)) || JSON.stringify(r));
   const out = Object.assign({}, copy(F), copy(P));
@@ -372,17 +374,20 @@ function mergeAudioLibrary(phone, file, full) {
     const room = Math.max(0, AUDIO_SAVED_CAP - mine.size);
     const theirs = new Set(all.filter((r) => !mine.has(url(r))).slice(0, room).map(url));
     out.saved = all.filter((r) => mine.has(url(r)) || theirs.has(url(r)));
+    added.recordings += theirs.size;
     if (full) full.recordings += all.length - out.saved.length;
   }
   if ('recent' in P || 'recent' in F) out.recent = joinByTime(arr(P.recent), arr(F.recent), url, (r) => num(r && r.playedAt), AUDIO_RECENT_CAP);
   if ('songSaved' in P || 'songSaved' in F) {
     out.songSaved = unionStrings(P.songSaved, F.songSaved).slice(0, SONG_SAVED_CAP);   // the phone's first: they all stay
+    added.songs += out.songSaved.length - Math.min(unionStrings(P.songSaved, []).length, SONG_SAVED_CAP);
     if (full) full.songs += leftOut(out.songSaved, arr(F.songSaved).filter((x) => typeof x === 'string'), String);
   }
   if ('songRecent' in P || 'songRecent' in F) out.songRecent = unionStrings(P.songRecent, F.songRecent).slice(0, SONG_RECENT_CAP);
   if ('songSets' in P || 'songSets' in F) {
     const seen = new Set(arr(P.songSets).map((s) => s && s.k));
     out.songSets = copy(arr(P.songSets).concat(arr(F.songSets).filter((s) => s && !seen.has(s.k)))).slice(0, SONG_SETS_CAP);
+    added.playlists += out.songSets.length - Math.min(arr(P.songSets).length, SONG_SETS_CAP);
     if (full) full.playlists += leftOut(out.songSets, arr(F.songSets).filter((s) => s && typeof s.k === 'string'), (s) => s.k);
   }
   for (const f of ['plays', 'completions']) if (f in P || f in F) out[f] = Math.max(num(P[f]), num(F[f]));
@@ -441,7 +446,7 @@ export function mergeBackup(phone, file, opts) {
     if (bad) skipped.push(name); else F[name] = v;
   }
   /** @type {MergeCounts} */
-  const counts = { added: { notes: 0, highlights: 0, bookmarks: 0, links: 0, notebooks: 0, journal: 0, journalNotebooks: 0, plans: 0, readMarks: 0 }, already: 0, newer: 0, twins: 0, full: { recordings: 0, songs: 0, playlists: 0, places: 0 } };
+  const counts = { added: { notes: 0, highlights: 0, bookmarks: 0, links: 0, notebooks: 0, journal: 0, journalNotebooks: 0, plans: 0, readMarks: 0, planReadings: 0, recordings: 0, songs: 0, playlists: 0 }, already: 0, newer: 0, twins: 0, full: { recordings: 0, songs: 0, playlists: 0, places: 0 } };
   /** @type {Record<string, any>} */ const merged = {};
   const has = (/** @type {string} */ n) => n in F;
   /** @type {Map<string, string>} */ const kept = new Map();
@@ -472,7 +477,7 @@ export function mergeBackup(phone, file, opts) {
   if (has('vot-history')) merged['vot-history'] = joinByTime(arr(P['vot-history']), arr(F['vot-history']), visitKey, ts, HISTORY_CAP);
   if (has('vot-recent-nav')) merged['vot-recent-nav'] = joinByTime(arr(P['vot-recent-nav']), arr(F['vot-recent-nav']), navKey, ts, RECENT_NAV_CAP);
   if (has('vot-audio-positions')) merged['vot-audio-positions'] = mergeAudioPositions(P['vot-audio-positions'], F['vot-audio-positions'], counts.full);
-  if (has('vot-audio-library')) merged['vot-audio-library'] = mergeAudioLibrary(P['vot-audio-library'], F['vot-audio-library'], counts.full);
+  if (has('vot-audio-library')) merged['vot-audio-library'] = mergeAudioLibrary(P['vot-audio-library'], F['vot-audio-library'], counts);
 
   /** @type {Record<string, any>} */ const stores = {};
   for (const [name, v] of Object.entries(merged)) if (!same(v, P[name])) stores[name] = v;
