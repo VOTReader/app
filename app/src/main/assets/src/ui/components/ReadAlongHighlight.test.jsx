@@ -1802,6 +1802,33 @@ describe('ReadAlongHighlight — the lazy timings', () => {
    in the block the landing text starts, in the rows' own domain; the fragment whose
    span holds it (or the last one before it) is the seek target. Without an offset,
    the block's first fragment — the verse case. */
+describe('a link followed into the letter that is read aloud', () => {
+  const linkTo = (/** @type {number} */ i, /** @type {number | null} */ from) => {
+    const el = scroller.querySelector(`[data-hl-key="${letterHlKey('letter-a', i)}"]`);
+    let words = null;
+    if (from != null) { words = document.createRange(); words.setStart(el.firstChild, from); words.setEnd(el.firstChild, from + 5); }
+    act(() => { el.dispatchEvent(new CustomEvent('vot:linked', { bubbles: true, detail: words })); });
+    return AudioPlayer.getState();
+  };
+  it('takes the voice to its words, again and again, playing or paused', () => {
+    mount();
+    play(); clockTo(0.5);
+    expect(linkTo(0, 14).time).toBe(5);
+    expect(linkTo(1, null).time).toBe(10);
+    expect(linkTo(0, 14).time).toBe(5);
+    act(() => { AudioPlayer.toggle(); });
+    const now = linkTo(1, 0);
+    expect([now.time, now.status]).toEqual([10, 'paused']);
+  });
+  it('moves no voice that reads something else', () => {
+    globalThis.AUDIO_MANIFEST = { ...MANIFEST, 'vol1:letter-b': [['idB', 'B']] };
+    mount();
+    act(() => { AudioPlayer.playLetter({ volKey: 'vol1', letter: { id: 'letter-b', title: 'Another' }, collectionLabel: 'Volume One' }); });
+    clockTo(7);
+    expect(linkTo(1, 0).time).toBe(7);
+  });
+});
+
 describe('seekTo + seekOffset — the landing seeks to the clause that holds the words', () => {
   it('an offset inside the second clause of block 0 seeks to that clause, not the block start', () => {
     const out = mount({ seekTo: null });

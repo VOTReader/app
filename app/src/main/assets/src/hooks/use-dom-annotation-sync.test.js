@@ -318,8 +318,10 @@ describe('useDomAnnotationSync — apply pass', () => {
     const [a, b] = /** @type {HTMLElement[]} */ ([...page.children]);
     a.scrollIntoView = b.scrollIntoView = vi.fn();
     document.body.appendChild(page);
-    const open = (/** @type {string} */ key, /** @type {string} */ text) => {
-      navHandoff.set('pendingScrollHlKey', key); navHandoff.set('pendingScrollText', text); navHandoff.set('pendingScrollFlash', key);
+    const told = vi.fn();
+    page.addEventListener('vot:linked', (/** @type {any} */ e) => told(e.target, String(e.detail)));
+    const open = (/** @type {string} */ key, /** @type {string} */ text, at = 0) => {
+      navHandoff.set('pendingScrollHlKey', key); navHandoff.set('pendingScrollText', text); navHandoff.set('pendingScrollFlash', key); navHandoff.set('pendingScrollAt', at);
       return renderHook(() => useDomAnnotationSync(baseProps()));
     };
     try {
@@ -333,6 +335,9 @@ describe('useDomAnnotationSync — apply pass', () => {
       expect(marks.get('vot-landing').words, 'the first one’s moment is not the second’s').toBe('Turn back.');
       act(() => { vi.advanceTimersByTime(2100); });
       expect(marks.has('vot-landing')).toBe(false);
+      open('letter:a:0', '', -1);
+      act(() => { vi.advanceTimersByTime(80); });
+      expect(told.mock.calls, 'the voice is told of words, not of a link to the whole letter').toEqual([[a, 'The wide path is broad.'], [b, 'Turn back.']]);
     } finally { vi.unstubAllGlobals(); page.remove(); }
   });
 
