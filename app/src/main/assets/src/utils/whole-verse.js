@@ -30,20 +30,22 @@ const MOVED = [
   ['ebr', 'leviticus:24:10 1kings:18:30:31 1kings:22:4:5 isaiah:14:19:20 luke:17:32:33 acts:24:17:18'],
   ['asv', '1john:5:7'],
   ['bsb', 'romans:9:12'],
-  ['net', 'luke:7:18'],
+  ['net rvr', 'luke:7:18'],
+  ['rvr', 'judges:6:29:30 judges:19:4 1samuel:10:25:26 1samuel:15:24:25 1samuel:17:55:56 1samuel:28:12:13 1kings:16:29:30 '
+    + '2kings:4:30:31 1chronicles:21:4:5 luke:23:50:51 acts:11:25:26'],
   ['asv web hnv', '1chronicles:27:31'],
   ['web hnv', 'matthew-plain:23:13:14'],
   ['bsb net', 'acts:3:19:20'],
-  ['bsb gnv', '1kings:18:33:34'],
+  ['bsb gnv rvr', '1kings:18:33:34'],
   ['bsb lsv', 'luke:6:18'],
   ['net gnv', 'revelation:2:27:28'],
   ['gnv ebr', '2corinthians:8:13:14'],
-  ['ylt lsv ebr', 'mark:6:27'],
+  ['ylt lsv ebr rvr', 'mark:6:27:28'],
   ['bsb net ebr', 'acts:9:28:29'],
   ['asv web hnv ebr', 'acts:13:19:20'],
   ['asv bsb net ebr', 'philippians:1:16:17'],
   ['bsb net ylt gnv', 'hebrews:7:20'],
-  ['bsb ylt lsv gnv', '1kings:20:2:3'],
+  ['bsb ylt lsv gnv rvr', '1kings:20:2:3'],
 ];
 /** @param {string} verse 'hosea:13:9' @param {any} edition @returns {[string, string] | undefined} */
 const movedIn = (verse, edition) => {
