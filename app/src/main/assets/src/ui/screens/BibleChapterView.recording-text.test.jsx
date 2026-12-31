@@ -23,7 +23,7 @@ vi.mock('../../data/translations.js', async (importOriginal) => {
   const real = /** @type {any} */ (await importOriginal());
   return { ...real, loadTranslation: vi.fn(() => new Promise((r) => { resolveLoad = r; })) };
 });
-vi.mock('../components/ReadAlongHighlight.jsx', () => ({ ReadAlongHighlight: ({ textKey }) => <i data-read={textKey.split(':')[0]} /> }));
+vi.mock('../components/ReadAlongHighlight.jsx', () => ({ ReadAlongHighlight: ({ textKey, seekTo }) => <i data-read={textKey.split(':')[0]} data-seek={seekTo || 'none'} /> }));
 
 /* BibleChapterView keeps the reader's pick over a loaded recording at module scope (FIXC: `pickedOver`, for the
    module's life), and translations.js its loaded editions and holds; so each test imports both afresh, and a pick
@@ -325,5 +325,13 @@ describe('BibleChapterView — a translation picked over a loaded recording show
     rerender(view({ translation: own }));
     expect(banner()).toBeNull();
     expect(document.getElementById('vot-toast-audio').textContent).toBe(said);
+  });
+});
+
+describe('BibleChapterView — where a landing sends the recording', () => {
+  it.each([[[17], ':17'], [[16, 17], 'none']])('verses %j of a chapter of two: %s', (verses, seek) => {
+    const chapter = { ...JOHN.chapters[0], sections: [{ heading: null, verses: [{ n: 16, text: 'a' }, { n: 17, text: 'b' }] }] };
+    const { container } = render(view({ chapter, bibleAudio: { volKey: 'bible-brm-kjv' }, surpriseAnchor: { type: 'verse', verses } }));
+    expect(container.querySelector('[data-seek]').getAttribute('data-seek')).toContain(seek);
   });
 });
