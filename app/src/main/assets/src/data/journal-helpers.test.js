@@ -332,7 +332,7 @@ describe('entryAsText', () => {
       ],
     };
     expect(JournalHelpers.entryAsText(entry, null, inQuotes)).toBe([
-      'A quiet morning\nJuly 12, 2026',
+      'A **quiet** morning\nJuly 12, 2026',   // as the entry shows a title
       'Read John 3:16 and thought about it.',
       'What stayed with me',
       '\u201cBe still\u201d \u2014 a friend',
@@ -363,6 +363,16 @@ describe('entryAsText', () => {
     try {
       const blocks = ['j1', 'j2', 'gone'].map((entryId) => ({ type: 'journal-card', entryId }));
       expect(JournalHelpers.entryAsText({ title: 'T', blocks }, null, inQuotes)).toBe(['T', '[Journal entry: The trip]', '[Journal entry: Untitled]', '[Journal entry]'].join('\n\n'));
+    } finally { g.JournalStore = had; }
+  });
+  it('a title, a cite and the entry a part was taken from keep their _, as the entry shows them', () => {
+    const had = g.JournalStore;
+    g.JournalStore = { get: (/** @type {string} */ id) => (id === 'j1' ? { title: 'Songs_for_June_2', blocks: [] } : null) };
+    try {
+      const part = { type: 'journal-excerpt', text: 'Sing', sourceJournalId: 'j1', sourceJournalTitle: 'Songs' };
+      const blocks = [{ type: 'quote', text: 'Be still', cite: 'old_2_friend' }, part, { ...part, sourceJournalId: 'gone', sourceJournalTitle: 'Songs_for_May_1' }];
+      expect(JournalHelpers.entryAsText({ title: 'Songs_for_May_1', blocks }, null, inQuotes)).toBe(['Songs_for_May_1', '\u201cBe still\u201d \u2014 old_2_friend',
+        '\u201cSing\u201d \u2014 Songs_for_June_2', '\u201cSing\u201d \u2014 Songs_for_May_1'].join('\n\n'));
     } finally { g.JournalStore = had; }
   });
   it('the words are the ones the entry shows: an address keeps its _, a mark over two lines and a part of another entry lose their signs, a link says its title', () => {

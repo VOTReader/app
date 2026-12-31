@@ -411,7 +411,8 @@ export var JournalHelpers = (function() {
   function entryAsText(entry, cardText, quoted) {
     if (!entry) return '';
     var parts = [];
-    var title = plainInline(entry.title);
+    var asTyped = function(s) { return String(s || '').replace(/\s+/g, ' ').trim(); };   // a title or a cite has no marks: the entry shows it as it was typed
+    var title = asTyped(entry.title);
     var when = dateWords(entry.created || entry.updated);
     if (title) parts.push(title + (when ? '\n' + when : ''));
     else if (when) parts.push(when);
@@ -428,7 +429,8 @@ export var JournalHelpers = (function() {
         case 'quote':
         case 'journal-excerpt':
           t = plainLines(b.text, true);
-          if (t) t = [quoted(t), [b.cite, b.sourceJournalTitle].map((from) => plainInline(from)).filter(Boolean).join(' \xB7 ')].filter(Boolean).join(' \u2014 ');
+          var from = b.sourceJournalId && JournalStore.get(b.sourceJournalId);
+          if (t) t = [quoted(t), [b.cite, from ? entryDisplayTitle(from) : b.sourceJournalTitle].map(asTyped).filter(Boolean).join(' \xB7 ')].filter(Boolean).join(' \u2014 ');
           break;
         case 'divider':
           t = '* * *';
