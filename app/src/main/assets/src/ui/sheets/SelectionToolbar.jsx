@@ -489,6 +489,7 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
   const { letters: quoting } = useLettersCiting(visible && verses ? verses.parts : null);
   const [choosingLink, setChoosingLink] = React.useState(false);   // Share's row of choices is open
   const shareRef = React.useRef(/** @type {HTMLButtonElement | null} */ (null));
+  const removeRef = React.useRef(/** @type {HTMLButtonElement | null} */ (null));
   // A sheet that goes takes its questions along: one before Remove left unanswered stood in the next sheet for a frame, and on
   // an iPhone it took the words. The same words chosen again (onFocus) leave it open.
   React.useEffect(() => { setConfirmingRemove(false); setChoosingLink(false); }, [words, visible]);
@@ -1693,6 +1694,7 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
         <ConfirmStrip
           question={removeQuestion(selInfo, gone)}
           yesLabel="Yes, remove"
+          asker={() => removeRef.current}
           onCancel={() => setConfirmingRemove(false)}
           onConfirm={() => { removeHighlight(); setConfirmingRemove(false); }}
         />
@@ -1771,6 +1773,7 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
           )}
           {marked && (
             <button
+              ref={removeRef}
               type="button"
               className="rd-pair-btn is-danger sel-color-clear"
               onClick={() => setConfirmingRemove(true)}

@@ -22,6 +22,7 @@
      lines       Optional. Lines under the question: strings, or { text, warn }.
      card        Optional. Its own surface card.
      label       Optional. Names the strip as a group for screen readers.
+     asker       Optional. () => the button that asked, drawn again among others once it is answered.
 
    Back / Escape answers Cancel. Focus moves to Cancel when it opens, with the question said, and comes back when it
    is answered.
@@ -43,10 +44,10 @@ import { spotOf, pageHeading, focusHeading } from '../../utils/focus-return.js';
 /**
  * @param {{ question: any, yesLabel?: any, cancelLabel?: any,
  *   lines?: Array<any>, card?: boolean, label?: string,
- *   onCancel: any, onConfirm: any, className?: any }} props
+ *   onCancel: any, onConfirm: any, className?: any, asker?: () => HTMLElement | null }} props
  */
 export function ConfirmStrip({ question, yesLabel, cancelLabel = 'Cancel', lines = [],
-  card = false, label, onCancel, onConfirm, className }) {
+  card = false, label, onCancel, onConfirm, className, asker: again }) {
   const cls = 'ui-confirm' + (card ? ' is-card' : '') + (className ? ' ' + className : '');
   // W1.5(a.2) — per-instance UNIQUE registry ID via React.useId(): two strips on screen at once (a list's row and its
   // sheet) must not share one Map entry, or unmounting the first drops the second's Back.
@@ -59,9 +60,10 @@ export function ConfirmStrip({ question, yesLabel, cancelLabel = 'Cancel', lines
   // after a delete the row that moved up.
   const rootRef = React.useRef(/** @type {HTMLDivElement | null} */ (null));
   const cancelRef = React.useRef(/** @type {HTMLButtonElement | null} */ (null));
+  const againRef = React.useRef(again); againRef.current = again;
   React.useLayoutEffect(() => {
     const root = rootRef.current;
-    const asker = document.activeElement;
+    const asked = document.activeElement;
     const b = cancelRef.current;
     if (b) b.focus({ preventScroll: true });
     return () => {
@@ -70,7 +72,8 @@ export function ConfirmStrip({ question, yesLabel, cancelLabel = 'Cancel', lines
       queueMicrotask(() => {
         // The chosen words' own sheet, gone with the answer, gives the focus to its verse.
         if ((document.activeElement && document.activeElement !== document.body) || (bar && !bar.isConnected)) return;
-        if (asker instanceof HTMLElement && asker !== document.body && asker.isConnected) { asker.focus({ preventScroll: true }); return; }
+        const asker = asked instanceof HTMLElement && asked !== document.body && asked.isConnected ? asked : againRef.current && againRef.current();
+        if (asker) { asker.focus({ preventScroll: true }); return; }
         if (!(spot && spot.focus())) focusHeading(pageHeading());
       });
     };

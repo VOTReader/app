@@ -8,6 +8,7 @@ import { render, cleanup, act, screen, fireEvent, within } from '@testing-librar
 import { SelectionToolbar } from './SelectionToolbar.jsx';
 import { NoteSheet } from './NoteSheet.jsx';
 import { PassageDoor } from '../components/PassageDoor.jsx';
+import { ConfirmStrip } from '../components/ConfirmStrip.jsx';
 import { openPassage } from '../../utils/passage-pick.js';
 import { modalRegistry } from '../../hooks/use-modal-registry.js';
 import { snapSelectionRange } from '../../renderer/annotation-engine.jsx';
@@ -47,12 +48,13 @@ beforeEach(() => {
   g.snapSelectionRange = snapSelectionRange;
   g.AnnotationStore = { get: () => [], getByGroup: () => [], subscribe: () => () => {} };
   g.NoteStore = { get: () => null };
+  g.ConfirmStrip = ConfirmStrip;
 });
 afterEach(() => {
   cleanup();
   _resetToasts();
   const s = window.getSelection(); if (s) s.removeAllRanges();
-  for (const k of ['HL_COLORS', 'HighlightStore', 'AnnotationStore', 'NoteStore', 'snapSelectionRange', 'hlId']) delete g[k];
+  for (const k of ['HL_COLORS', 'HighlightStore', 'AnnotationStore', 'NoteStore', 'ConfirmStrip', 'snapSelectionRange', 'hlId']) delete g[k];
   vi.useRealTimers();
 });
 
@@ -106,6 +108,19 @@ describe('a verse chosen by keyboard', () => {
       expect(document.activeElement, name).toBe(step(name));
       expect(words(), name).toBe(V[1]);
     }
+  });
+
+  it('and what it asks before Remove waits for an answer', async () => {
+    const mark = { id: 'm', groupId: 'g', kind: 'highlight', color: 'yellow', start: 0, end: V[0].length };
+    g.HighlightStore.get = g.AnnotationStore.get = (/** @type {string} */ k) => (k === KEY(1) ? [mark] : []);
+    render(<Reader />);
+    openDoor();
+    fireEvent.click(step('Remove highlight'));
+    await act(async () => { await new Promise((r) => setTimeout(r, 500)); });
+    expect(step('Yes, remove')).toBeTruthy();
+    expect(words()).toBe(V[0]);
+    await act(async () => { fireEvent.click(step('Cancel')); });
+    expect(document.activeElement, 'not at the start of the sheet').toBe(step('Remove highlight'));
   });
 
   // lane marks 12-27: at the foot of a letter the door chose its first paragraph, off the glass, and marked it unseen
