@@ -167,12 +167,12 @@ const PLACE = 'data-led-to';
  * It stays while the place is on the screen, so a reader who looks up late still sees which words were meant, and goes
  * once it has left (read past, or the page turned). An attribute, not a class or a <mark>: React rewrites a class, and
  * a mark taken out again takes the words he has chosen with it. The words themselves are never touched.
- * @param {Iterable<Element>} els @param {'' | 'still'} [how]  still: it stood there already, and is not drawn from the top down
+ * @param {Iterable<Element>} els @param {'' | 'still'} [how]  still: it stood there already: not drawn from the top down, and over if it is not on the screen now
  * @returns {() => void} takes it down now (the same nodes may show another chapter next)
  */
 export function markPlace(els, how = '') {
   const on = new Set(Array.from(els, (el) => el.closest('.verse') || el));
-  /** @type {Set<Element>} */ const seen = new Set();
+  /** @type {Set<Element>} */ const seen = new Set(how ? on : []);
   /** @param {Element} el */
   const drop = (el) => { el.removeAttribute(PLACE); on.delete(el); if (io) io.unobserve(el); };
   const io = typeof IntersectionObserver !== 'function' ? null : new IntersectionObserver((entries) => {

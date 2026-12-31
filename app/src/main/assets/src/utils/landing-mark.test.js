@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { landingRange, scrollLandingIntoView, fillsPage, markPlace } from './landing-mark.js';
+import { landingRange, scrollLandingIntoView, fillsPage, markPlace, markAgain } from './landing-mark.js';
 
 const block = (html) => { const el = document.createElement('p'); el.innerHTML = html; return el; };
 
@@ -295,6 +295,20 @@ describe('markPlace: the line beside the place a link led to', () => {
     seen('v-1', true); seen('v-1', false);
     expect(landed()).toEqual([]);
     expect(io.on.size).toBe(0);
+    delete globalThis.IntersectionObserver;
+  });
+
+  it('carried over to a page drawn anew, it stays while the words are on the screen, and is over where they are folded away', () => {
+    for (const [there, left] of [[true, ['p']], [false, []]]) {
+      setup();
+      markPlace([document.getElementById('p')]);
+      const was = document.getElementById('p'), anew = /** @type {Element} */ (was.cloneNode(true));
+      anew.removeAttribute('data-led-to');
+      was.replaceWith(anew);
+      markAgain(was, anew);
+      seen('p', there);
+      expect(landed()).toEqual(left);
+    }
     delete globalThis.IntersectionObserver;
   });
 
