@@ -72,6 +72,15 @@ describe('lw-data-18: the hub never offers a memo an entry holds for Discard', (
     expect(banner()).toBe(true);
   });
 
+  it('put in an entry, a recording is dated the day it was spoken, as its row says, not the day of the tap', async () => {
+    const { fireEvent, screen } = await import('@testing-library/react');
+    window.JournalMediaStore.get = async () => MEMO;
+    window.JournalStore.add = vi.fn();
+    await show();
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Put it in an entry' })); await new Promise((r) => setTimeout(r, 30)); });
+    expect(window.JournalStore.add).toHaveBeenCalledWith(expect.objectContaining({ created: MEMO.created, blocks: [expect.objectContaining({ mediaId: 'm9' })] }));
+  });
+
   it('Discard asks the disk again at the tap: a memo a sibling tab attached since is kept', async () => {
     await show();
     expect(banner()).toBe(true);
