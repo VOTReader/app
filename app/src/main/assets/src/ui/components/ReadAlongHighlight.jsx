@@ -1413,6 +1413,18 @@ export function ReadAlongHighlight({ volKey, letterId, mainRef, hlKeyFn, readAlo
     // `track`: the host's Listen can start the very part that was playing (same rows, same frags), and the landing
     // still has to run to say it could not reach the place.
   }, [loaded, frags, rows, track, letterId, hlKeyFn, offsetMapFn, mainRef]);
+  // A link's end in a letter: the voice that reads it goes to those words, as it does to a chapter's verse (seekTo). Paused, it
+  // stays so: a part that is not loaded would begin to play.
+  React.useEffect(() => {
+    const el = _scrollerOf(mainRef);
+    if (!el || chapter) return undefined;
+    return hearAll(el, ['vot:linked'], ({ target, detail }) => {
+      const c = listenCtx.current, hlKey = target.dataset.hlKey;
+      if (!c.frags || AudioPlayer.getState().restoring
+        || c.status === 'paused' && !c.frags.some((/** @type {any[]} */ f) => hlKeyFn(letterId, f[1]) === hlKey)) return;
+      landRef.current(c, { hlKey, offset: detail && offsetIn(target, detail.startContainer, detail.startOffset), at: Date.now() });
+    });
+  }, [mainRef, key, chapter, letterId, hlKeyFn]);
   // A Listen from here armed for one letter or chapter goes when the pane moves to another: left armed,
   // the next one's play landed it there or spoke its failure (W62 refuter round 1). Unmount too.
   React.useEffect(() => () => { pendingListen.current = null; }, [key, chapter]);

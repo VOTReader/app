@@ -152,7 +152,11 @@ function scrollToPendingMark(sk, placeRef, missRef, loaded) {
       // A whole Blessed or WTLB entry is one block, many screens tall: its middle is not the mark.
       try { scrollLandingIntoView(el, words, undefined, at === -1); } catch (_e) { /* scrollIntoView unsupported */ }
     }
-    if (lit) { left().clear('pendingScrollFlash'); flashBlock(el, words); }
+    if (lit) {
+      left().clear('pendingScrollFlash'); flashBlock(el, words);
+      // The voice that reads this page goes along (ReadAlongHighlight); not for a link to the whole of it.
+      if (at !== -1) el.dispatchEvent(new CustomEvent('vot:linked', { bubbles: true, detail: words }));
+    }
     endScrollWait(sk, missRef);
   } else if (!waiting) {
     if (miss) miss.stop();
