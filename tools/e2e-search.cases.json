@@ -20,7 +20,7 @@
     { "q": "beleive", "corrected": "believe", "why": "search audit: a swapped pair is one slip; it found nothing" },
     { "q": "recieve", "corrected": "receive", "why": "search audit: a swapped pair is the likelier slip than a wrong letter ('relieve')" },
     { "q": "erath", "corrected": "earth", "why": "search audit: the slip readers make first, not the word in most texts ('wrath')" },
-    { "q": "abednego", "corrected": "abed nego", "why": "search audit: a name the text writes in parts (Abed-Nego), typed whole, found nothing" },
+    { "q": "abednego", "corrected": null, "why": "search audit: a name the text writes with a hyphen (Abed-Nego), typed whole, found nothing; since 12-31 it is a word of the text (search-config.js)" },
     { "q": "beatitudes", "corrected": null, "parse": { "kind": "named-passage", "bookId": "matthew", "chapter": 5, "verseStart": 3 }, "why": "a named passage, and no guess under its card ('Showing results for platitudes')" },
     { "q": "flood", "corpus": "volumes", "top": 5, "title": "Vengeance Is Mine, I Shall Repay", "places": { "minimum": 3 }, "why": "Brianna 2026-09-26: the flood of judgment passage, three places in the letter" },
     { "q": "flooding", "corpus": "volumes", "top": 1, "title": "Vengeance Is Mine, I Shall Repay", "why": "the word as it stands in the letter" },
