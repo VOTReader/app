@@ -1178,6 +1178,7 @@
         body.arrows-off .chapter-nav-sticky-arrow { width: 48px; height: 96px; background: none; border: 0; border-radius: var(--r-card); box-shadow: none; color: var(--text-3); transition: background-color var(--press) ease, color var(--press) ease; }
         body.arrows-off .chapter-nav-sticky-arrow:hover:not(:disabled) { background: var(--surface-1); color: var(--accent); }
         body.arrows-off .chapter-nav-sticky-arrow:disabled { visibility: hidden; }
+        body.arrows-off:has(.note-card.rail.open) .chapter-nav-sticky-arrow:last-child { translate: -56px; }   /* off the note, into the page's margin */
       }
       /* Nav-bar bubbles: only visible when arrowLayout === 'nav' */
       .nav-arrows { display: none; }
