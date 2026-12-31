@@ -139,6 +139,21 @@ describe('a Replace\'s result', () => {
     expect(await screen.findByRole('button', { name: 'Undo' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Keep it as it is' })).toBeTruthy();
   });
+  it('one whose copy is gone says so, and says nothing of what Undo would do', async () => {
+    for (const [kind, undo] of [['replace'], [undefined], ['replace', true]]) {
+      localStorage.setItem(MERGE_RESULT_KEY, JSON.stringify({ kind, undo, token: 'r1', at: Date.now(), failed: true }));
+      render(<MergeResultSheet />);
+      expect(await screen.findByText('This can no longer be undone.')).toBeTruthy();
+      expect(screen.getByRole('dialog').textContent).not.toMatch(/Undo puts/);
+      cleanup();
+    }
+  });
+  it('Undo pressed when the copy was closed in another tab says nothing was undone', async () => {
+    const toast = vi.fn(); /** @type {any} */ (globalThis).showToast = toast;
+    expect(await runMergeUndo({ token: 'gone', at: Date.now(), names: [], pre: {}, mediaBefore: [], votes: null, kind: 'replace' })).toBe(false);
+    expect(toast.mock.calls[0][0].text).toBe('Nothing was undone. Close the app and open it again to see how things stand.');
+    delete /** @type {any} */ (globalThis).showToast;
+  });
   it('one that died before its marker reached the disk is known by its copy; one that runs in another tab is not shown', async () => {
     await saveMergeUndo({ token: 'r9', at: Date.now(), names: [], pre: {}, mediaBefore: [], votes: null, kind: 'replace', status: 'running' });
     /** @type {any} */ let release; const isHeld = new Promise((r) => { void navigator.locks.request('votreader-backup-import', () => new Promise((go) => { release = go; r(undefined); })); });
