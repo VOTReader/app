@@ -46,7 +46,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { clampCamera, fitPPV, xToVerse, zoomAbout } from '../../utils/scripture-web/geometry.js';
-import { lensRange, refOfVerse } from '../../utils/scripture-web/pick.js';
+import { lensRange } from '../../utils/scripture-web/pick.js';
 import { DENSITY_STEPS } from '../scripture-web/web-renderer.js';
 import { useWebCamera } from '../scripture-web/use-web-camera.js';
 import { useFrameScheduler } from '../scripture-web/use-frame-scheduler.js';
@@ -57,7 +57,8 @@ import { useWebSelection } from '../scripture-web/use-web-selection.js';
 import { usePanelLayout, usePanelCover, coverOf, paintCover } from '../scripture-web/use-panel-layout.js';
 import { areaOf, keepView } from '../../utils/scripture-web/web-frame.js';
 import { measureLegend } from '../scripture-web/legend-fit.js';
-import { UiIcon } from '../components/UiIcon.jsx';
+import { chromeMoved } from '../scripture-web/overlay-renderer.js';
+import { IconFrame, UiIcon } from '../components/UiIcon.jsx';
 import { TabsNavBtn } from '../components/TabsNavBtn.jsx';
 import { WebPanel } from '../scripture-web/web-panel.jsx';
 import { useWebKeys, WEB_KEYS_HELP, MY_WEB_KEYS_HELP } from '../scripture-web/use-web-keys.js';
@@ -66,17 +67,20 @@ import { PathPill, parentOf, pathBarOver } from '../scripture-web/path-view.jsx'
 import { useGoTo } from '../scripture-web/goto.jsx';
 import { focusState } from '../../utils/scripture-web/focus-state.js';
 /** @typedef {import('../../utils/scripture-web/decode.js').Density} Density */
-import { attachWebGestures } from '../scripture-web/gestures.js';
+import { attachWebGestures, spendPress } from '../scripture-web/gestures.js';
 import { WebFallbackList } from '../scripture-web/WebFallbackList.jsx';
 import { TipChip, FirstLine, HowToReadGuide, loadErrorPanel, legendFor } from '../scripture-web/panels.jsx';
-import { useWebFilters, legendChips, FilterPill, FilterSheet } from '../scripture-web/web-filters.jsx';
+import { useWebFilters, linesShown, legendChips, FilterPill, FilterSheet } from '../scripture-web/web-filters.jsx';
 import { startChapter, webChapter } from '../../utils/scripture-web/chapter-connections.js';
-import { graphStats, densityLine, myWebHeadline, myWebSkippedLine, creditLine } from '../../utils/scripture-web/describe.js';
-import { letterPicture, verseText } from '../../utils/scripture-web/panel-model.js';
+import { densityLine, myWebHeadline, myWebSkippedLine, creditLine } from '../../utils/scripture-web/describe.js';
+import { letterPassages, letterPicture, passageText } from '../../utils/scripture-web/panel-model.js';
 import { ensureScriptureWebData } from '../../utils/scripture-web/web-data.js';
 import { webPlace, webLink } from '../../utils/scripture-web/web-link.js';
 import { shareAndSay } from '../../utils/copy-share.js';
+import { usePressOutside } from '../../hooks/use-press-outside.js';
 import { useNoAudioHere } from '../components/AudioPlayerBar.jsx';
+import { tabItOpensIn } from '../../hooks/use-new-tab-click.js';
+import { tabOnScreen } from '../../utils/tab-view.js';
 
 /* The zoom ceiling (maxZoomOf), the frame, the render arguments and the y
    frame live in utils/scripture-web/web-frame.js, pure and tested; the
@@ -96,15 +100,16 @@ const TURN_LINE_MS = 6000;
 /* Where the reader was when they opened a verse from the web (sw1 B3, 2026-10-05). The screen
    unmounts while the reader is up, and its camera, focus and card live in refs, so "Back to The
    Scripture Web" used to land at fit with nothing chosen. In memory only, never stored, and
-   one-shot: the next mount takes it, the way WebFallbackList keeps its chapter. */
-let resumeWeb = null;
+   one-shot: the next mount takes it, the way WebFallbackList keeps its chapter. One for each of the
+   app's tabs, by its id: the web opened in a second tab took the first one's place from under its Back. */
+let resumeWeb = /** @type {Record<string, any>} */ ({});
 /** Tests only: forget the resume point between cases. */
 export function _resetWebPlace() {
-  resumeWeb = null;
+  resumeWeb = {};
   try { localStorage.removeItem('vot-sw-spot'); } catch (_e) { /* no storage */ }
 }
 /** Tests only: stand a resume point, as leaving for the reader does. @param {any} place */
-export function _setWebPlace(place) { resumeWeb = place; }
+export function _setWebPlace(place) { resumeWeb[''] = place; }
 /* THE SAVED SPOT (2026-10-23, the deep dive's third add): the filters the reader had on and their
    paths through the web, kept on this device for the next visit. localStorage, this device's alone
    (never in a backup, never counted); a door in (start) and a resume point win over it.
@@ -143,8 +148,12 @@ function readChromeHidden() {
  *   (the camera on it, the panel in verse mode), at a book or one of its
  *   chapters, or on a letter's citations (vot-citations' key). A start wins
  *   over the resume point. The go-to (goto.jsx) takes it; the stub ignores it.
+ * @param {string} [props.tab]  the app's tab it is in: the resume point is that tab's
  */
-export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSetting, start }) {
+export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSetting, start: door, tab = '' }) {
+  // The door this visit came by, taken once: the next tab he looks at may show the web too, and that one's is not opened by it.
+  const [start] = React.useState(door);
+  React.useEffect(() => { /** @type {any} */ (window).navHandoff?.clear('webStart'); }, []);
   // No audio on the Scripture Web (Corbin 2026-10-22 23:5x): entering pauses the player where it is.
   useNoAudioHere();
   // Taken once per mount (a ref survives StrictMode's second render; the module slot does not).
@@ -157,8 +166,8 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
   const keptRef = React.useRef(/** @type {any} */ (undefined));
   if (resumeRef.current === undefined) {
     keptRef.current = readSavedSpot();
-    resumeRef.current = start ? null : resumeWeb;
-    resumeWeb = null;
+    resumeRef.current = (!start && resumeWeb[tab]) || null;
+    delete resumeWeb[tab];
   }
   // A door straight into My Web (the Library's Links: "See in My Web", "Open My Web"; W2 2026-11-11): navHandoff
   // 'webMine', taken once. It starts fresh in My Web, as a start does on the canon.
@@ -252,7 +261,7 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
   /** The density, chosen in the Filters sheet's Strength row: kept as the setting, its line said. @param {Density} next */
   const chooseDensity = React.useCallback((next) => {
     setDensity(next);
-    if (graph) flashHint(densityLine(next, graphStats(graph, next).shown));
+    if (graph) flashHint(densityLine(next, linesShown(graph, next)));
     if (typeof updateSetting === 'function') updateSetting('webDensity', next);
   }, [graph, flashHint, updateSetting]);
   const [showUnderlay, setShowUnderlay] = React.useState(true);
@@ -272,7 +281,7 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
   const onCover = React.useCallback((now, to) => paintCover(wrapRef.current, areaRef.current, now, to), []);
   const {
     camRef, camVRef, lastRailRef, viewRef, focusRef, pathRef,
-    frame, viewFor, zoomCapFor, yFrameFor, camFor, flyTo, seekTo, isFramed, cancelFly, flownRef, settledAt, setCanvas, coverTo, stepCover,
+    frame, viewFor, zoomCapFor, yFrameFor, camFor, flyTo, seekTo, isFramed, cancelFly, hold: holdView, flownRef, settledAt, setCanvas, coverTo, stepCover,
   } = useWebCamera({ graph, density, modeRef, schedule, topbarRef, animate, onFrame, onCover });
   // the walks' camera door (a driven browser only, walkOn): where the camera is, so a walk can tell it has settled
   React.useEffect(() => {
@@ -326,7 +335,7 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
   const textOfRef = React.useRef(/** @type {any} */ (null));
   const translation = settings && settings.translation;
   textOfRef.current = React.useMemo(() => (graph
-    ? (/** @type {number} */ v) => verseText(refOfVerse(graph, v), translation)
+    ? (/** @type {number} */ v) => passageText(graph, v, undefined, translation)
     : null), [graph, translation]);
   const { noWebGL, glLost, glRetry, retryGL, railZoom, elevatorRef, overlayFrameRef } = useWebRenderer({
     graph, mode, density, setLoadError, resumeRef, glRef, uiRef, wrapRef, topbarRef,
@@ -340,10 +349,10 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
   // where the reader has been (use-journey.js): each verse they opened is a stop. Back from the reader
   // they stand where they stood; on a new visit on no path yet, with the last one to go back to
   const resumed = !!resumeRef.current;
-  const [first] = React.useState(() => ({ initial: (resumeRef.current || keptRef.current || {}).trail, fresh: !resumed }));
+  const [first] = React.useState(() => ({ initial: (resumeRef.current || keptRef.current || {}).trail, fresh: !resumed || resumeRef.current.off }));
   const journey = useJourney({ flyTo, seekTo, initial: first.initial, fresh: first.fresh });
   // the "Where you left off" the reader put away
-  const [putAway, setPutAway] = React.useState(-1);
+  const [putAway, setPutAway] = React.useState(resumed ? resumeRef.current.putAway : -1);
 
   // where the panel stands (use-panel-layout.js): the root's own size as a layout, and the view an
   // open panel leaves (roomFor), so what a choice will show is known before the panel has its room
@@ -368,7 +377,7 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
   } = useWebSelection({
     graph, mode, density, showUnderlay, resumeRef, camRef, viewRef, focusRef, viewFor, yFrameFor,
     personalRef, railOpts, elevatorRef, overlayFrameRef, flyTo, seekTo, isFramed, journey, schedule, setAnnounce, relink, settledAt,
-    roomFor, holdBook: web.holdBook, masks: web.on ? web.masks : null,
+    roomFor, holdView, holdBook: web.holdBook, masks: web.on ? web.masks : null,
   });
 
   // the path on the web while the reader looks at it, and at no other time: its threads, its side
@@ -393,22 +402,35 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
   }, [shows, picture, graph, flyTo]);
 
   // the saved spot: the filters and the paths as the reader leaves (the screen goes, or the app
-  // is put away, which on a phone may be the last the page hears). Filters nobody touched on this visit are not written
-  // over those he had: a door at a verse opens without any.
+  // is put away, which on a phone may be the last the page hears), from My Web too. Filters nobody touched since
+  // the last time are not written over those he had: a door at a verse opens without any. Nor is a path nobody walked
+  // on: another window may have, since. A move along the path is kept unless the stored one is another's by now.
   const spotRef = React.useRef(/** @type {any} */ (web.filters));
   const setHereRef = React.useRef(false);
   if (spotRef.current !== web.filters) setHereRef.current = true;
   spotRef.current = web.filters;
+  const trailWasRef = React.useRef(journey.trail);
+  const walkedRef = React.useRef(false), grewRef = React.useRef(false);
+  if (trailWasRef.current !== journey.trail) walkedRef.current = true;
+  if (trailWasRef.current.stops.length !== journey.trail.stops.length) grewRef.current = true;
+  trailWasRef.current = journey.trail;
+  const seenRef = React.useRef(JSON.stringify((keptRef.current || {}).trail || null));
   const snapRef = React.useRef(journey.snapshot);
   snapRef.current = journey.snapshot;
   React.useEffect(() => {
     const keep = () => {
-      if (modeRef.current !== 'personal' && graph) saveSpot(setHereRef.current ? spotRef.current : (readSavedSpot() || {}).filters, snapRef.current());
+      if (!graph) return;
+      const was = readSavedSpot() || { filters: null, trail: null };
+      const mine = grewRef.current || (walkedRef.current && JSON.stringify(was.trail) === seenRef.current);
+      const trail = mine ? snapRef.current() : was.trail;
+      saveSpot(setHereRef.current ? spotRef.current : was.filters, trail);
+      if (mine) seenRef.current = JSON.stringify(trail);
+      setHereRef.current = walkedRef.current = grewRef.current = false;
     };
     const hidden = () => { if (document.visibilityState === 'hidden') keep(); };
     document.addEventListener('visibilitychange', hidden);
     return () => { document.removeEventListener('visibilitychange', hidden); keep(); };
-  }, [graph, modeRef]);
+  }, [graph]);
 
   // a card or the list is open; beside the web (or at its foot) with Filters, which
   // takes the same place: the one thing that says how much of the root the web has
@@ -435,27 +457,24 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
   const moreBtnRef = React.useRef(/** @type {HTMLButtonElement | null} */ (null));
   React.useEffect(() => { if (!collapse) setMenuOpen(false); }, [collapse]);
   React.useEffect(() => {
-    if (!menuOpen) return undefined;
-    // a press anywhere outside the controls closes the menu
-    const onDown = (/** @type {Event} */ e) => {
-      const el = controlsRef.current;
-      if (el && e.target instanceof Node && !el.contains(e.target)) setMenuOpen(false);
-    };
-    document.addEventListener('pointerdown', onDown, true);
-    return () => document.removeEventListener('pointerdown', onDown, true);
+    // the keyboard goes to the first row (MoreMenu.jsx, the same): the rows stand before the button, so Tab went past them
+    const first = /** @type {HTMLElement | null} */ (menuOpen && controlsRef.current && controlsRef.current.querySelector('.sw-mrow'));
+    if (first) first.focus();
   }, [menuOpen]);
+  // on the web such a press does nothing more
+  usePressOutside(menuOpen, [controlsRef], (e) => { setMenuOpen(false); spendPress(e, wrapRef.current); });
   // Android Back (and the app's Escape dispatcher) closes the open menu instead of leaving the web: the menu is the
   // only way to the guide and About the data, so it is a layer like the panels (use-web-keys.js registers those).
   useModalRegistry({ id: 'scripture-web-menu', dismiss: () => { setMenuOpen(false); if (moreBtnRef.current) moreBtnRef.current.focus(); }, active: collapse && menuOpen });
-  /** A control in the menu closes the menu as it acts. @param {() => void} act */
-  const fromMenu = (act) => () => { act(); setMenuOpen(false); };
+  /** A control in the menu closes the menu as it acts, and goes from sight with it: the web has the keyboard. @param {() => void} act */
+  const fromMenu = (act) => () => { wrapRef.current.focus({ preventScroll: true }); act(); setMenuOpen(false); };
   // what Share sends: the verse, the chapter or the thread whose card is open; My Web's are his own links
   const sharedAt = graph && mode === 'canonical' ? webPlace(graph, detail) : null;
 
   // the go-to (goto.jsx): its header slot (goTo.button, first in the control
   // row) and what it puts over the canvas (goTo.box: the box, and the names at the web's edges)
   const goTo = useGoTo({ graph, flyTo, seekTo, openPanel, journey, lightThreads, setAnnounce, start,
-    closePanel: closeCards, openRow, density, mode, camRef, viewRef, focusRef, onFrame, rootRef: wrapRef });
+    closePanel: closeCards, openRow, density, translation, mode, camRef, viewRef, focusRef, onFrame, rootRef: wrapRef });
 
   // ── gestures — imperative, never React state per frame ──────────────────
   // Wiring itself lives in gestures.js (attachWebGestures) — a pure move, so
@@ -527,7 +546,7 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
   /** Scripture / My Web. The chosen line goes with the cards: a link's index and a canon thread's
    * index number two different graphs, so a focus kept across the switch spotlit an unrelated
    * line in the other web, with nothing open for Escape or Back to close (sweep v5, 2026-10-14). */
-  const webCamsRef = React.useRef(/** @type {Record<string, { x: number, ppv: number, y: number, view: any }>} */ ({}));
+  const webCamsRef = React.useRef(/** @type {Record<string, { x: number, ppv: number, y: number, view: any }>} */ (resumed ? resumeRef.current.cams : {}));
   const switchMode = React.useCallback((next) => {
     // w4: a fly under way (a go-to, a Follow, Reset) stops where it is: it drives camRef, which is
     // My Web's Bible rail too, so it carried on into the other web; and the canon's density hint
@@ -564,7 +583,7 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
   // or the phone's, is the My Web card it was opened from
   const acrossRef = React.useRef(/** @type {null | { spec?: any, parent?: any, found?: any }} */ (null));
   // the cards on the way here, each as it was left (web-panel.jsx cardOnWay): kept over to the other web, gone once closed
-  const wayRef = React.useRef(/** @type {any[]} */ ([]));
+  const wayRef = React.useRef(/** @type {any[]} */ (resumed ? resumeRef.current.way : []));
   React.useEffect(() => { if (!panelOpen && !acrossRef.current) wayRef.current.length = 0; }, [panelOpen]);
   React.useEffect(() => {
     const to = acrossRef.current;
@@ -586,10 +605,11 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
   const { setSheetOpen } = web;
   const closeFilters = React.useCallback(() => setSheetOpen(false), [setSheetOpen]);
   // Filters and the docked panel share the right edge: a card or the list that opens (or
-  // changes) while Filters is up takes its place, so the panel is never slid over a sheet still open
-  React.useEffect(() => {
-    if (listOpen || detail) setSheetOpen(false);
-  }, [listOpen, detail, setSheetOpen]);
+  // changes) while Filters is up takes its place, in the same render: a panel under the sheet is hidden, and
+  // could not take the keyboard as it opens; My Web has none, and they do not spring open on the way back from it
+  const beside = mode === 'personal' ? mode : listOpen || detail;
+  const [stood, setStood] = React.useState(beside);
+  if (stood !== beside) { setStood(beside); if (beside) setSheetOpen(false); }
 
   // Escape, Android Back and the web's own keys (use-web-keys.js): one layer
   // closes a press, then the keys pan, climb, zoom and reset
@@ -603,24 +623,37 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
   // My Web's line as seen: a panel, the turn-your-phone line, the guide and hidden controls all put it
   // away, so Back and Escape then close what is on screen, not a line nobody can see (dismissed for good)
   const emptyUp = emptyShown && !sideOpen && !turnLine && !guideShown && !chromeHidden;
-  const { onKeyDown, goBack } = useWebKeys({
+  const { onKeyDown, onFocus, goBack } = useWebKeys({
     filtersOpen: web.canon && web.sheetOpen, closeFilters, trailBack,
     graph, guideOpen: guideShown, emptyShown: emptyUp, listOpen, detail, tip, closeGuide, dismissEmpty, closeCards,
-    camRef, camVRef, lastRailRef, viewRef, modeRef, personalRef, zoomCapFor, yFrameFor,
+    camRef, camVRef, lastRailRef, viewRef, focusRef, modeRef, personalRef, zoomCapFor, yFrameFor,
     resetView, onBack, dropHover, setAnnounce, schedule, cancelFly, goTo,
   });
   backRef.current = goBack;
 
+  /** The web as it stands, for the one who comes back to it. */
+  const placeRef = React.useRef(/** @type {any} */ (null));
+  placeRef.current = () => {
+    const at = (/** @type {any} */ cam) => cam && Object.assign({}, cam, { view: viewRef.current });
+    return camRef.current ? { mode: modeRef.current, cam: at(camRef.current), camV: at(camVRef.current), cams: Object.assign({}, webCamsRef.current),
+      focus: Object.assign({}, focusRef.current), detail, row, pathStop, way: wayRef.current.map((card) => Object.assign({}, card)),
+      filters: web.filters, trail: journey.snapshot(), off: !journey.here, putAway } : null;
+  };
+  // another of the app's tabs came on: what a page shows is kept with its tab (utils/tab-view.js), for as long as the app is open
+  React.useEffect(() => () => {
+    const on = tabOnScreen();
+    if (on && on !== tab) resumeWeb[tab] = placeRef.current();
+  }, [tab]);
+
   const openEndpoint = React.useCallback((endpoint) => {
     if (!endpoint || typeof navigateToLink !== 'function') return;
+    // a Ctrl-click's place opens in a tab of its own, whose Back comes here too
+    for (const id of [tab, tabItOpensIn(tab)]) resumeWeb[id] = placeRef.current();   // each its own: a tab changes what it was given
     // meta.sourceLetterTitle is what the reader's back pill is labelled with,
     // and the hook snapshots the current screen as the return target — so a
     // jump from here comes back HERE.
-    const cam = camRef.current;
-    resumeWeb = cam ? { mode: modeRef.current, cam: Object.assign({}, cam, { view: viewRef.current }), focus: Object.assign({}, focusRef.current), detail,
-      filters: web.filters, trail: journey.snapshot() } : null;
     navigateToLink(endpoint, { sourceLetterTitle: 'The Scripture Web', lit: true });
-  }, [navigateToLink, camRef, viewRef, focusRef, modeRef, detail, web.filters, journey]);
+  }, [navigateToLink, tab]);
 
   // lw-ui-18: where the key goes (legend-fit.js). Measured off the bar as laid out, on every change of
   // what the bar holds and on any resize of it or the key (a font arriving): the key stays in the bar where
@@ -636,37 +669,43 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
     const read = () => setLegendAt(measureLegend(wbotRef.current, compactNow));
     read();
     if (typeof ResizeObserver !== 'function') return undefined;
-    const ro = new ResizeObserver(read);
+    // and the web is drawn again: the last frame was made before the key took its new size, so its names stood on it
+    const ro = new ResizeObserver(() => { read(); chromeMoved(bar); schedule(); });
     ro.observe(bar);
-    const line = bar.querySelector('.sw-legend-line');
+    const key = bar.querySelector('.sw-legend'), line = bar.querySelector('.sw-legend-line');
+    if (key) ro.observe(key);
     if (line) for (const k of line.children) ro.observe(k);
     return () => ro.disconnect();
-  }, [compactNow, layoutW, mode, graph, railZoom.whole, sideOpen, web.on, chromeHidden]);
+  }, [compactNow, layoutW, mode, graph, railZoom.whole, sideOpen, web.on, chromeHidden, schedule]);
+  React.useEffect(() => { schedule(); }, [legendAt, schedule]);   // moved without another size, too: the book names stand clear of where it now is
 
   // ── render ──────────────────────────────────────────────────────────────
   if (loadError) return loadErrorPanel(loadError, retryLoad, onBack, !!(layout && layout.compact));
   if (listShown && graph) {
     // A7: the web read as a list instead of a dead end (WebFallbackList.jsx).
     // It opens where the reader was when a live web lost its context for good (w4), and on a
-    // cold start with no WebGL2 on the reader's last Bible chapter (HistoryStore, newest first).
+    // cold start with no WebGL2 on what a door was opened for, or else the reader's last Bible
+    // chapter (HistoryStore, newest first).
     const was = glLost ? webChapter(graph, detail, camRef.current, viewRef.current ? viewRef.current.W : 0) : -1;
     const hist = was < 0 && typeof HistoryStore !== 'undefined' ? HistoryStore.list() : [];
     const lastCh = (hist || []).find((h) => h && h.type === 'chapter' && h.bookId && h.chapterNum);
+    const { verse, book, chapter = 1, letterKey } = /** @type {any} */ (start || {});
+    const at = verse || (book ? { bookId: book, chapter } : lastCh || {}), quoted = letterPassages(graph, letterKey)[0];
+    const verseOf = (/** @type {any} */ ref) => graph.chapters[ref.chapterIndex][2] + ref.verse - 1;
     return (
-      <WebFallbackList graph={graph}
-        initialChapter={was >= 0 ? was : startChapter(graph, lastCh && lastCh.bookId, lastCh && lastCh.chapterNum)} fromWeb={was >= 0}
+      <WebFallbackList graph={graph} start={start}
+        initialChapter={was >= 0 ? was : quoted ? graph.chapterOfVerse[quoted.verse] : startChapter(graph, at.bookId, at.chapter || at.chapterNum)} fromWeb={was >= 0}
         // the reader's back pill names the web, as openEndpoint's does (s22.4: it came back unlabelled)
-        onOpen={(ref) => navigateToLink && navigateToLink({ type: 'bible', bookId: ref.bookId, chapter: ref.chapter, verse: ref.verse },
-          { sourceLetterTitle: 'The Scripture Web' })}
+        onOpen={(ref) => navigateToLink && navigateToLink({ type: 'bible', bookId: ref.bookId, chapter: ref.chapter, verse: ref.verse,
+          verseEnd: ref.end && ref.verse + ref.end - verseOf(ref) }, { sourceLetterTitle: 'The Scripture Web' })}
         onRetry={retryGL} onMyWeb={() => switchMode('personal')}
-        onBack={onBack} verseText={(ref) => verseText(ref, translation)} />
+        onBack={onBack} verseText={(ref) => passageText(graph, verseOf(ref), ref.end, translation)} />
     );
   }
   // (noWebGL is only ever set by the renderer effect, which needs the graph,
   // and the graph is never cleared once loaded: the list above is the one
   // no-WebGL face.)
 
-  const stats = graph ? graphStats(graph, density) : null;
   /** WA4: + and − press the web's own zoom keys on its root. @param {string} key */
   const zoomKey = (key) => {
     const el = wrapRef.current;
@@ -683,12 +722,13 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
       + (layout && layout.narrow ? ' sw-narrow' : '') + (layout && layout.compact ? ' sw-compact' : '')
       + (sideOpen ? ' sw-panel-open' : '') + (mode !== 'personal' && railZoom.whole ? ' sw-zoomed' : '') + (collapse ? ' sw-collapse' : '') + (collapse && menuOpen ? ' sw-menu-open' : '')
       + (legendAt === 'row' ? ' sw-legend-row' : legendAt === 'bar' ? '' : ' sw-' + legendAt)}
-      ref={wrapRef} data-panel={sideOpen ? (layout && layout.sheet ? 'sheet' : 'dock') : undefined} data-density={density}
-      tabIndex={0} onKeyDown={onKeyDown}
+      ref={wrapRef} data-panel={sideOpen ? (layout && layout.sheet ? 'sheet' : layout && layout.tight ? 'tight' : 'dock') : undefined} data-density={density}
+      tabIndex={0} onKeyDown={onKeyDown} onFocus={onFocus}
       role="application"
       aria-label="The Scripture Web, a map of how the verses connect"
       aria-describedby="sw-a11y-help">
-      <canvas className="sw-canvas sw-canvas-gl" ref={glRef} aria-hidden="true" />
+      {/* its own click listener, for Chrome on Android: without one a tap on GEN went to the Go to button beside it */}
+      <canvas className="sw-canvas sw-canvas-gl" ref={glRef} aria-hidden="true" onClick={() => {}} />
       <canvas className="sw-canvas sw-canvas-ui" ref={uiRef} aria-hidden="true" />
 
       {!graph && <div className="sw-loading">Loading the web…</div>}
@@ -700,7 +740,7 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
         {/* one step back, as the phone's own Back takes it (use-web-keys.js goBack) */}
         <button type="button" className="sw-btn sw-btn-icon" data-sw-goto-back=""
           onClick={goBack} aria-label="Back">
-          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M15 18l-6-6 6-6" /></svg>
+          <IconFrame w="1.5" size="20"><path d="M15 18l-6-6 6-6" /></IconFrame>
         </button>
         <div className="sw-title">
           <h1 className="sw-sr-only">{mode === 'personal' ? 'My Web' : 'The Scripture Web'}</h1>
@@ -729,14 +769,7 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
         </div>
       </div>
 
-      <div className="sw-controls" ref={controlsRef}
-        onKeyDown={(e) => {
-          // Escape in the open menu closes the menu, not the panel or the web
-          if (e.key !== 'Escape' || !(collapse && menuOpen)) return;
-          e.stopPropagation();
-          setMenuOpen(false);
-          if (moreBtnRef.current) moreBtnRef.current.focus();
-        }}>
+      <div className="sw-controls" ref={controlsRef}>
         {/* THE MENU (WA4, w-menu): the drop-down the ⋯ opens, the rare things only: the guide, hiding
             the controls, My Web's notes toggle, and where the data comes from */}
         <div className="sw-menu sw-wmenu" id="sw-menu">
@@ -751,7 +784,7 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
             </button>
           ) : null}
           <button type="button" className="sw-mrow" onClick={fromMenu(toggleChrome)}>
-            <UiIcon name="full" /><span>Hide the controls<small>A Show controls button stays</small></span>
+            <UiIcon name="full" /><span>Hide the controls</span>
           </button>
           {/* My Web keeps its notes toggle (the canon's density is the Filters sheet's Strength row) */}
           {mode === 'canonical' ? null : (
@@ -771,9 +804,9 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
         {collapse ? (
           <button type="button" ref={moreBtnRef} className={'sw-btn sw-btn-icon sw-more-btn' + (menuOpen ? ' is-on' : '')}
             aria-label="More controls" aria-expanded={menuOpen} aria-controls="sw-menu" onClick={() => setMenuOpen(!menuOpen)}>
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
+            <IconFrame solid size="20">
               <circle cx="5" cy="12" r="1.8" /><circle cx="12" cy="12" r="1.8" /><circle cx="19" cy="12" r="1.8" />
-            </svg>
+            </IconFrame>
           </button>
         ) : null}
       </div>
@@ -790,20 +823,15 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
           counter); the book rail on the UI canvas and the colour key stay, because
           they are how the web is read, not how it is driven (Corbin, 2026-09-11:
           "keep the web legend (the books at the bottom, etc) but just hide the
-          interactable UI"). Its label flips with its name (the a11y pass, w3): "Hide
-          controls" (a round icon, the words for a screen reader and a tooltip) and, hidden,
-          "Show controls" in words, because then it is the only way back. */}
-      {chromeHidden ? <button type="button" className="sw-btn sw-btn-icon sw-hide-all"
-        aria-label={chromeHidden ? 'Show controls' : 'Hide controls'}
-        title={chromeHidden ? undefined : 'Hide controls'} onClick={toggleChrome}>
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
-          {/* an eye: shut to hide the controls, open to bring them back (the fullscreen brackets
-              read as fullscreen; ideas audit A10.8) */}
+          interactable UI"). "Show controls" in words, because it is the only way back (the menu's
+          "Hide the controls" is what hides them). */}
+      {chromeHidden ? <button type="button" className="sw-btn sw-btn-icon sw-hide-all" onClick={toggleChrome}>
+        <IconFrame w="1.5" size="20">
+          {/* an eye (the fullscreen brackets read as fullscreen; ideas audit A10.8) */}
           <path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12z" />
           <circle cx="12" cy="12" r="2.75" />
-          {chromeHidden ? null : <path d="M4 4l16 16" />}
-        </svg>
-        <span className="sw-hide-label">{chromeHidden ? 'Show controls' : 'Hide controls'}</span>
+        </IconFrame>
+        <span className="sw-hide-label">Show controls</span>
       </button> : null}
       {goTo.box}
       {/* the panel closed: the way back to the reader's path, or to where they left off */}
@@ -814,7 +842,7 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
         <FirstLine onMore={() => setGuideOpen(true)} onClose={closeGuide} />
       ) : null}
       {/* the pill names what is on; with the sheet open the sheet's own count does */}
-      {web.canon && graph && !web.sheetOpen ? <FilterPill web={web} /> : null}
+      {web.canon && graph && !web.sheetOpen ? <FilterPill web={web} chooseDensity={chooseDensity} /> : null}
       {emptyUp ? <FirstLine mine onMore={() => setGuideOpen(true)} onClose={dismissEmpty} /> : null}
       {tip && <TipChip info={tip} viewport={viewRef.current} />}
       {/* THE BOTTOM BAR (WA4, w-main): Go to, Filters (a count when any is on), List (was Nearby); the key
@@ -840,9 +868,9 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
           <div className="sw-legend-line">{legendFor(mode, graph && graph.attribution, web.canon && graph ? legendChips({ web }) : null)
             .filter((/** @type {any} */ el) => !(el && el.key === 'credit'))}</div>
           {/* WA5: the count its own span, so a card open can let it go and keep the credit (app.css WA5 web) */}
-          <div className="sw-legend-sub">{mode !== 'personal' && stats ? (
-            <span className="sw-legend-count">{(web.on ? web.shown.toLocaleString() + ' shown' : stats.shown.toLocaleString() + ' connections') + '\u00a0· '}</span>
-          ) : null}{mode === 'personal' && graph && personalCount === 0 ? (
+          <div className="sw-legend-sub">{mode !== 'personal' && graph ? (
+            <span className="sw-legend-count">{web.shown.toLocaleString() + (web.on ? ' shown' : ' connections') + '\u00a0· '}</span>
+          ) : null}{mode === 'personal' && graph && !(personalCount + skippedCount) ? (
             <span className="sw-legend-count">No links of yours yet&nbsp;· </span>
           ) : null}<span className="sw-credit">{creditLine((graph && graph.attribution) || '', sideOpen)}</span></div>
         </div>
@@ -872,7 +900,7 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
       {panelOpen && graph ? (
         <WebPanel graph={graph} mode={mode} density={density} translation={translation}
           compact={!!(layout && layout.compact)} way={wayRef.current}
-          listOpen={listOpen} listItems={listItems}
+          listOpen={listOpen} listItems={listItems} masks={web.on ? web.masks : null}
           detail={detail} journey={journey}
           row={row} onRow={openRow} onHint={hintRow} onSeen={seeRows} pathStop={pathStop} onStop={openStop} onPath={takePath}
           lensOn={mode !== 'personal' && !!(camRef.current && viewRef.current.W && lensRange(graph, camRef.current, viewRef.current.W))}
@@ -882,7 +910,7 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
       {/* Filters shares the panel's place: after it here, so opened over a card it is the one seen
           (and the first Back closes it); a card or the list opening puts it away (the effect above) */}
       {web.canon && graph && web.sheetOpen ? (
-        <FilterSheet web={web} graph={graph} density={density} chooseDensity={chooseDensity} total={stats ? stats.shown : 0} />
+        <FilterSheet web={web} graph={graph} density={density} chooseDensity={chooseDensity} />
       ) : null}
       <div className="sw-live" role="status" aria-live="polite">{announce}</div>
       <div id="sw-a11y-help" className="sw-sr-only">{mode === 'personal' ? MY_WEB_KEYS_HELP : WEB_KEYS_HELP}</div>

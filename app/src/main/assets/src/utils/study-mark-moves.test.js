@@ -1,7 +1,8 @@
 // @ts-nocheck - store globals stubbed per test
 /* r10 (2026-12-25): corpus 90 set the Bible studies right by their books. 287 passages have another key now, and in many others the words stand elsewhere.
    The fixtures hold the marks of a reader who used the studies before it: "More Than a Man" one on every passage whose key is gone and one on every twelfth
-   of the others, the other studies some in every chapter, each [old key, start, end, words]. Every one of them has to stand on its words in the studies as they are now. */
+   of the others, the other studies some in every chapter, each [old key, start, end, words]. Every one of them has to stand on its words in the studies as they are now,
+   found again as the engine finds them after a later edit, but those whose own words the website changed since (the fixture's `since`). */
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -11,12 +12,14 @@ import { navHandoff } from './nav-handoff.js';
 import { placeTarget } from './scroll-place.js';
 import { viewOf } from '../../../../../../tools/study-marks-view.mjs';
 import { blockId } from './hl-keys.js';
+import { refindRange, viewText } from '../renderer/anchor-view.js';
 
 const SRC = resolve('app/src/main/assets/src'), json = (f) => JSON.parse(readFileSync(resolve(f), 'utf8'));
 const box = {};
 runInNewContext(readFileSync(resolve(SRC, 'data/bible-studies.js'), 'utf8'), box);
 const STUDIES = box.BIBLE_STUDIES, PLACES = studyPlaces(STUDIES);
-const MARKS = [...json('app/src/main/assets/src/utils/study-mark-moves.fixture.json').map(([k, ...m]) => ['letter:' + k, ...m]), ...json('tools/fixtures/study-marks-c89.json').marks];
+const C89 = json('tools/fixtures/study-marks-c89.json');
+const MARKS = [...json('app/src/main/assets/src/utils/study-mark-moves.fixture.json').map(([k, ...m]) => ['letter:' + k, ...m]), ...C89.marks];
 /** The words alone; the Name as the books have it now. */
 const bare = (t) => String(t).toLowerCase().replace(/jesus/g, 'yahushua').replace(/christ/g, 'messiah').replace(/[^a-z0-9]+/g, '');
 
@@ -36,6 +39,8 @@ function passages(studies) {
 const NOW = passages(STUDIES);
 /** What characters start..end of a passage read. */
 const drawn = (key, start, end) => { const p = NOW.get(key); return [...p.text].filter((_, i) => p.at[i] >= start && p.at[i] < end).join(''); };
+/** What a highlight paints once the engine has found its words again (the website's later edits move them a little). */
+const painted = (a) => { const p = NOW.get(a.key), at = refindRange(p, a.start, a.end, a.text); return at ? viewText(p, at.start, at.end) : drawn(a.key, a.start, a.end); };
 const byId = (annotations) => { const out = {}; for (const [key, list] of Object.entries(annotations)) for (const a of list) (out[a.groupId] ||= []).push({ key, ...a }); for (const g in out) out[g].sort((a, b) => a.id.length - b.id.length || (a.id < b.id ? -1 : 1)); return out; };
 
 /** The reader's four stores with a highlight, a note, two bookmarks and a link on each mark of the fixtures. */
@@ -67,7 +72,7 @@ describe('the marks a reader made in the Bible studies stand on their words afte
   it('drops none; every highlight covers the words it says it covers, but one whose words left the book', () => {
     expect(Object.keys(marks).length).toBe(MARKS.length);
     const wrong = [];
-    for (const list of Object.values(marks)) for (const a of list) if (!a.gone && bare(drawn(a.key, a.start, a.end)) !== bare(a.text)) wrong.push([a.key, a.text, drawn(a.key, a.start, a.end)]);
+    for (const list of Object.values(marks)) for (const a of list) if (!a.gone && !C89.since[a.key] && bare(painted(a)) !== bare(a.text)) wrong.push([a.key, a.text, painted(a)]);
     expect(wrong).toEqual([]);
   });
 

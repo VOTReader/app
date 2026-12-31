@@ -21,6 +21,7 @@ const LENDER = SRC + '/stores/_entry-b.js', BORROWER = SRC + '/ui/_entry-d.js';
 export const LENT = [
   'data/canon-books.js',
   'data/scripture-resolution.js',
+  'hooks/use-date-field.js',
   'hooks/use-from-letter-stack.js',
   'hooks/use-modal-registry.js',
   'hooks/use-ref-mirror.js',
@@ -29,6 +30,7 @@ export const LENT = [
   'renderer/anchor-view.js',
   'renderer/word-char.js',
   'stores/app-flag-stores.js',
+  'stores/idb-adapter.js',
   'stores/idb-chunks.js',
   'stores/journal-mark-rekey.js',
   'stores/journal-media-store.js',
@@ -45,15 +47,11 @@ export const LENT = [
   'utils/excerpt-display.js',
   'utils/focus-return.js',
   'utils/fold-accents.js',
-  'utils/format-bytes.js',
   'utils/hl-keys.js',
-  'utils/import-validators.js',
-  'utils/install-offer.js',
   'utils/ipad.js',
   'utils/keep-line.js',
   'utils/kjv-visit.js',
   'utils/landing-mark.js',
-  'utils/list-find.js',
   'utils/marked-forms.js',
   'utils/metered-link.js',
   'utils/native-memo-recovery.js',
@@ -64,17 +62,19 @@ export const LENT = [
   'utils/passage-link.js',
   'utils/phone-text-scale.js',
   'utils/platform-bridge.js',
+  'utils/reader-hand.js',
+  'utils/recommended-translations.js',
   'utils/scroll-key.js',
   'utils/scroll-place.js',
   'utils/search-visit.js',
   'utils/shared-state.js',
   'utils/song-votes-backup.js',
+  'utils/storage-health.js',
   'utils/store-labels.js',
   'utils/toast.js',
   'utils/verse-was.js',
   'utils/wait-notice.js',
   'utils/whats-new.js',
-  'utils/written-refs.js',
   'utils/your-data-link.js',
 ];
 
@@ -109,8 +109,9 @@ export async function askedOf(esbuild) {
   return asked;
 }
 
-/** esbuild's plugin for both ends: bundle-b lends, bundle-d reads. Any other entry is built as it is. @returns {import('esbuild').Plugin} */
-export const lent = () => ({
+/** esbuild's plugin for both ends: bundle-b lends, bundle-d reads. Any other entry is built as it is.
+ *  @param {string} [short] ui/jsx-inject.js, where it goes into the bundle @returns {import('esbuild').Plugin} */
+export const lent = (short) => ({
   name: 'lent',
   setup(build) {
     const o = build.initialOptions, entry = slashes(resolve(o.absWorkingDir || '.', String(/** @type {any} */ (o.entryPoints)[0])));
@@ -124,10 +125,10 @@ export const lent = () => ({
       return;
     }
     build.onLoad({ filter: /[\\/]_entry-b\.js$/ }, (a) => {
-      const all = Object.entries(asked);
+      const all = Object.entries(asked), entryB = settle(readFileSync(a.path, 'utf8'));
       return {
         loader: 'js',
-        contents: settle(readFileSync(a.path, 'utf8'))
+        contents: entryB + takes(entryB, false, short)
           + all.map(([module, names], i) => 'import { ' + names.map((n) => n + ' as lent' + i + '_' + n).join(', ') + " } from '../" + module + "';\n").join('')
           + 'window.__lent = { ' + all.map(([, names], i) => names.map((n) => n + ': lent' + i + '_' + n).join(', ')).join(', ') + ' };\n',
       };
@@ -148,7 +149,8 @@ const ASKED = new RegExp('\\btypeof (' + Object.keys(THERE).join('|').replaceAll
 export const settle = (code) => code.replace(ASKED, (_all, name, sign, kind) => String((THERE[name] === kind) === (sign === '=')))
   .replaceAll('Object.prototype.hasOwnProperty.call(', 'Object.hasOwn(');   // the same question, shorter (both floors have it)
 /** What bundle-b hands over: the names of its entry's Object.assign(window, …). bundle-d reads window.__lent, which bundle-b sets after them, as
- *  it starts: without bundle-b it does not run at all, so for its code they are always there. @returns {string[]} */
+ *  it starts: without bundle-b it does not run at all, so for its code they are always there. For bundle-b's own code they are there once it has
+ *  started, and nothing in it asks before that: a name asked for too early would stop the app at every start (`npm run smoke:ci`). @returns {string[]} */
 export const handedOver = () => namesSet(LENDER);
 /** What bundle-d itself puts on the page as it ends its start. Its code runs after that, all but what stands at the top of a module; a name
  *  asked for there would stop the app at every start, so `npm run smoke:ci` tells. @returns {string[]} */
@@ -162,39 +164,92 @@ function namesSet(file) {
 }
 /** Those of them that are functions, where the source asks for that. */
 export const HANDED_FUNCTIONS = ['findEntryContext', 'showToast', 'hideToast', 'colPreface', 'colLetterArr', 'splitCompoundRef', 'lookupVersesFromBooks', 'resolveVerseText',
-  'findBook', 'parseRefStr', '_matthew', '_allBooks', '_studies', 'getBuildVersion', 'fetchServerBuildVersion', 'setStoreWriteFence', 'isStoreWriteFenced', 'heldByOtherTab',
-  'announceLibraryChange', 'isNewerBackup', 'suppressNextHistoryPush', 'useModalRegistry', 'bkmId',
+  'findBook', 'parseRefStr', '_matthew', '_allBooks', '_studies', 'getBuildVersion', 'fetchServerBuildVersion', 'takeUpdate', 'setStoreWriteFence', 'isStoreWriteFenced', 'heldByOtherTab',
+  'announceLibraryChange', 'suppressNextHistoryPush', 'useModalRegistry', 'bkmId',
   // bundle-d's own
   'loadBibleStudies', '_bookmarkSourceEndpoint', '_bookmarkSourceLabel', 'countItemWords', 'relativeDate', 'readingMinutes', '_bookTitle', 'noteSourceNav',
   'loadTranslation', 'bookCategory', 'noteSourceLabel', 'groupWordStats', 'releaseTranslationsExcept', 'bibleAudioOffered', 'noteSourceSegments',
-  'srchGroupKey', 'ScreenLayout', 'LibraryNav', 'bookItemsFor', 'countTextWords', 'findSongFamilies', 'translateVerse', ...OF_THE_PAGE.slice(1)];
-/** The same for them: bundle-d's source asks for the tests' sake whether a store is there (12-25: 6 KB). @param {string} code @param {string[]} names @returns {string} */
-export const settleOurs = (code, names) => code.replace(new RegExp('\\btypeof (' + names.join('|').replace(/[$.]/g, '\\$&') + ") ([!=])== '(undefined|function)'", 'g'),
-  (all, name, sign, kind) => (kind === 'undefined' ? String(sign === '!') : HANDED_FUNCTIONS.includes(name) ? String(sign === '=') : all));
-/** esbuild's plugin for it. Not for what came from outside (search/vendor), which gives the name `document` to something of its own; the app's
- *  own files never do (esbuild-lent.test.js). @returns {import('esbuild').Plugin} */
-export const settled = () => ({
+  'srchGroupKey', 'ScreenLayout', 'LibraryNav', 'bookItemsFor', 'countTextWords', 'findSongFamilies', 'translateVerse', 'getRecentSearches', 'addRecentSearch', 'withImportLock',
+  'isNewerBackup',
+  ...OF_THE_PAGE.slice(1)];
+/** What some of them can do, where the source asks for it: a test's stand-in has only what that test needs. */
+export const HANDED_METHODS = ['AnnotationStore.get', 'AudioLengths.lengthsReady', 'AudioLibraryStore.saved', 'AudioPlayer.getPreciseTime', 'AudioPlayer.hasAudio',
+  'AudioPlayer.playTrack', 'AudioPlayer.playbackTracks', 'AudioPlayer.renditionsFor', 'DataSafety.savePreImport', 'DiagnosticLog.error', 'JournalMediaStore.allIds',
+  'JournalMediaStore.list', 'JournalStore.all', 'JournalStore.collectAllMediaIds', 'JournalStore.isReady', 'OfflineAudio.refresh', 'PlatformBridge.nativeRecordKeep',
+  'PlatformBridge.nativeRecordSnapshot', 'PlatformBridge.shareText', 'ReadingStatsStore.get', 'ReadingStatsStore.getProgress', 'ReadingStatsStore.measuredWpm',
+  'ReadingStatsStore.wordsForDays', 'SongCatalog.subscribe', 'StateStore.getState', 'StorageHealth.diskNearlyFull', 'StorageHealth.getStoresUnreadable',
+  'StorageHealth.storeOpenRefused'];
+/** The same for them: the source asks for the tests' sake whether a store is there (12-25: 6 KB; 12-27, a store's method and bundle-b too: 2.5 KB). @param {string} code @param {string[]} names @returns {string} */
+export const settleOurs = (code, names) => code.replace(new RegExp('\\btypeof (' + [...HANDED_METHODS, ...names].join('|').replace(/[$.]/g, '\\$&') + ") ([!=])== '(undefined|function)'", 'g'),
+  (all, name, sign, kind) => (kind === 'undefined' ? String(sign === '!') : HANDED_FUNCTIONS.includes(name) || HANDED_METHODS.includes(name) ? String(sign === '=') : all));
+/** What the app asks React, Array, Math and Object for most often, and the name ui/jsx-inject.js gives it: where that file goes into the bundle,
+ *  `React.useState` is read as that. */
+export const SHORT = /** @type {Record<string, string>} */ ({ 'React.createElement': '__jsx', 'React.Fragment': '__jsxFrag', ...Object.fromEntries([
+  'React useState useRef useEffect useCallback useMemo useLayoutEffect useSyncExternalStore useContext useId', 'Array isArray', 'Math max min round floor abs', 'Object keys assign',
+].flatMap((line) => { const [of, ...names] = line.split(' '); return names.map((n) => [of + '.' + n, '__' + n]); })) });
+/** Which of those names a file of the app uses, by hand or in its JSX. One too many costs nothing; one missing would stand in the bundle as it is
+ *  written here (esbuild-lent.test.js looks). @param {string} code @param {boolean} jsx @returns {string[]} */
+export const shortNamesIn = (code, jsx) => Object.keys(SHORT).filter((n) => (jsx && (n === 'React.createElement' || (n === 'React.Fragment' && /<\s*>/.test(code))))
+  || new RegExp('\\b' + n.replace('.', '\\s*\\.\\s*') + '\\b').test(code)).map((n) => SHORT[n]);
+/** The import of them, for the end of the file. @param {string} code @param {boolean} jsx @param {string | undefined} short @returns {string} */
+const takes = (code, jsx, short) => {
+  const names = short ? shortNamesIn(code, jsx) : [];
+  return names.length ? '\nimport { ' + names.join(', ') + " } from 'short-names';\n" : '';
+};
+
+/** What one of bundle-b's names is called in bundle-d's code while it is built. @param {string} n @returns {string} */
+export const readOnce = (n) => 'b__' + n;
+/** Which of `names` a file has the word of: it gets an import of each, and one it only speaks of, or has itself, leaves nothing in the bundle.
+ *  @param {string} code @param {string[]} names @returns {string[]} */
+const wordsOf = (code, names) => { const words = new Set(code.match(/[\w$]+/g)); return names.filter((n) => words.has(n)); };
+
+/** esbuild's plugin for both. What came from outside (search/vendor) gets the short names only: it gives the name `document` to something of its
+ *  own, which the app's own files never do (esbuild-lent.test.js).
+ *  The short names go in as each file's own import, not by esbuild's inject: that puts all of them into every file, and the minifier counts it as a
+ *  use of each. useId, asked for 13 times, so took one of the 54 names of one letter from something named 600 times (12-27: 3 KB of bundle-d).
+ *  What bundle-b put on the page, bundle-d reads off it once, as it starts. The source has those names bare (the tests put their own there), and
+ *  each stood in full at every use, 1,000 times in all (7 KB). `define` gives a bare one, never a parameter or an import of that name, the name
+ *  each file then imports from a module of its own, which goes in only where it is used.
+ *  @param {string} [short] ui/jsx-inject.js, where it goes into the bundle @returns {import('esbuild').Plugin} */
+export const settled = (short) => ({
   name: 'settled',
   setup(build) {
-    const ours = slashes(resolve(String(/** @type {any} */ (build.initialOptions.entryPoints)[0]))) === BORROWER ? [...handedOver(), ...ownNames(), ...OF_THE_PAGE] : null;
+    const o = build.initialOptions, entry = slashes(resolve(String(/** @type {any} */ (o.entryPoints)[0])));
+    const ours = entry === BORROWER ? [...handedOver(), ...ownNames(), ...OF_THE_PAGE] : entry === LENDER ? handedOver() : null;
+    const once = entry === BORROWER ? handedOver() : [];
+    if (once.length) {
+      o.define = { ...o.define, ...Object.fromEntries(once.map((n) => [n, readOnce(n)])) };
+      build.onResolve({ filter: /^handed-over(?:\/|$)/ }, (a) => ({ path: a.path, namespace: 'handed-over', sideEffects: false }));
+      build.onLoad({ filter: /.*/, namespace: 'handed-over' }, ({ path }) => ({ loader: 'js', contents: path === 'handed-over' ? 'export const page = window;'
+        : "import { page } from 'handed-over';\nexport const " + readOnce(path.slice(12)) + ' = page.' + path.slice(12) + ';' }));
+    }
+    if (short) build.onResolve({ filter: /^short-names$/ }, () => ({ path: resolve(short) }));
     build.onLoad({ filter: /[\\/]src[\\/].*\.jsx?$/ }, (a) => {
-      if (/[\\/]vendor[\\/]/.test(a.path)) return undefined;
-      const code = readFileSync(a.path, 'utf8'), said = ours ? settleOurs(settle(code), ours) : settle(code);
-      return said === code ? undefined : { loader: a.path.endsWith('x') ? 'jsx' : 'js', contents: said };
+      if (a.path.endsWith('jsx-inject.js')) return undefined;
+      const code = readFileSync(a.path, 'utf8'), jsx = a.path.endsWith('x'), foreign = /[\\/]vendor[\\/]/.test(a.path);
+      const said = foreign ? code + takes(code, jsx, short) : (ours ? settleOurs(settle(code), ours) : settle(code)) + takes(code, jsx, short)
+        + wordsOf(code, once).map((n) => '\nimport { ' + readOnce(n) + " } from 'handed-over/" + n + "';").join('');
+      return said === code ? undefined : { loader: jsx ? 'jsx' : 'js', contents: said };
     });
   },
 });
 
 /** What holds the Scripture Web's graphics programs, in template strings: no minifier looks into those. */
 const PROGRAMS = /[\\/]scripture-web[\\/](?:web-renderer|geometry|palette)\.js$/;
+/** A program's line breaks, indents and spaces go as well, 1.2 KB that says nothing to the driver; the one line break it needs ends its
+ *  first line. A space beside a + or a - stays: "a - -b" is not "a--b". Only a template of several lines is a program.
+ *  @param {string} t @returns {string} */
+const tight = (t) => (t.includes('\n') ? t.replace(/\s+/g, ' ').replace(/ ?([(){},;=<>*/?:&|]) ?/g, '$1').replace('` ', '`').replace('#version 300 es ', '#version 300 es\n') : t);
 /** esbuild's plugin: the programs' comments stay in the source (7 KB of bundle-d; the phone's graphics driver only skips them). esbuild
- *  takes the JavaScript's own comments out first, so a "//" that is still there stands in a program. @returns {import('esbuild').Plugin} */
-export const programs = () => ({
+ *  takes the JavaScript's own comments out first, so a "//" that is still there stands in a program.
+ *  @param {string} [short] as above @returns {import('esbuild').Plugin} */
+export const programs = (short) => ({
   name: 'programs',
   setup(build) {
     build.onLoad({ filter: PROGRAMS }, async (a) => {
       const { code } = await build.esbuild.transform(settle(readFileSync(a.path, 'utf8')), { legalComments: 'none', charset: 'utf8' });
-      return { loader: 'js', contents: code.replace(/\n[ \t]*\/\/[^\n`]*(?=\n)/g, '').replace(/[ \t]+\/\/[^\n`]*/g, '') };
+      const small = code.replace(/\n[ \t]*\/\/[^\n`]*(?=\n)/g, '').replace(/[ \t]+\/\/[^\n`]*/g, '').replace(/`[^`]*`/g, tight);
+      return { loader: 'js', contents: small + takes(small, false, short) };
     });
   },
 });
@@ -217,9 +272,6 @@ export const journalStyles = () => ({
   },
 });
 
-/** What the app takes from React most often. Where ui/jsx-inject.js goes into the bundle, `React.useState` is read as the short name it has there. */
-export const SHORT = ['useState', 'useRef', 'useEffect', 'useCallback', 'useMemo', 'useLayoutEffect', 'useSyncExternalStore', 'useContext', 'useId'];
-
 /** The flags this passes on, as esbuild's API calls them. */
 const FLAGS = {
   bundle: () => ({ bundle: true }), minify: () => ({ minify: true }), format: (/** @type {string} */ v) => ({ format: v }), charset: (/** @type {string} */ v) => ({ charset: v }),
@@ -229,7 +281,7 @@ const FLAGS = {
 
 /** @param {string[]} argv @returns {any} esbuild's options */
 export function optionsOf(argv) {
-  const o = /** @type {any} */ ({ entryPoints: [], inject: [], logLevel: 'info', plugins: [lent(), programs(), journalStyles(), settled()] });
+  const o = /** @type {any} */ ({ entryPoints: [], inject: [], logLevel: 'info' });
   for (const arg of argv) {
     const m = /^--([a-z-]+)(?:[=:](.+))?$/.exec(arg);
     if (!m) o.entryPoints.push(arg);
@@ -237,7 +289,12 @@ export function optionsOf(argv) {
     else if (m[1] in FLAGS) Object.assign(o, FLAGS[/** @type {keyof typeof FLAGS} */ (m[1])](m[2]));
     else throw new Error('tools/esbuild-lent.mjs does not pass on ' + arg + ': add it to FLAGS');
   }
-  if (o.inject.some((/** @type {string} */ f) => f.endsWith('/jsx-inject.js'))) o.define = { 'React.Fragment': '__jsxFrag', ...Object.fromEntries(SHORT.map((n) => ['React.' + n, '__' + n])) };
+  const short = o.inject.find((/** @type {string} */ f) => f.endsWith('/jsx-inject.js'));
+  if (short) {
+    o.inject = o.inject.filter((/** @type {string} */ f) => f !== short);
+    o.define = { ...SHORT };
+  }
+  o.plugins = [lent(short), programs(short), journalStyles(), settled(short)];
   return o;
 }
 

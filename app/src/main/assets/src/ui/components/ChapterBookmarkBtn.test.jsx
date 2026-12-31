@@ -31,6 +31,15 @@ describe('the ribbon', () => {
     expect(screen.getByRole('button', { name: 'Bookmark' })).toBeTruthy();
   });
 
+  // The page open in two windows, named in one and marked in the other: the save brings the named one in.
+  it('Undo takes back the one just made, not one that came in from another window meanwhile', () => {
+    render(<ChapterBookmarkBtn chapterBookmark={PAGE} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Bookmark' }));
+    act(() => BookmarkStore.add({ id: 'theirs', hlKey: PAGE.hlKey, label: 'For Anna', created: 1, updated: 1 }));
+    act(() => document.querySelector('.vot-undo-btn').click());
+    expect(BookmarkStore.records().map((b) => b.label)).toEqual(['For Anna']);
+  });
+
   it.each([
     ['a line of a letter', 'letter:the-wide-path:4:10-40', PAGE],
     ['a paragraph of a letter', 'letter:the-wide-path:4', PAGE],

@@ -16,7 +16,7 @@ import { ListRow, EmptyState } from '../components/UiParts.jsx';
 import { Found, ListLine, ListNone, ListSearch, MADE_SORTS, MadeList, keepOrder, keptOrder, useListView, useMadeList } from '../components/LibraryList.jsx';
 import { removeBookmarkWithUndo } from '../../utils/annotation-undo.js';
 import { dotLine } from '../../utils/dot-line.js';
-import { useCorporaVersion } from '../../hooks/use-store-version.js';
+import { useMarkedCorpora } from '../../hooks/use-journal-studies.js';
 import { foldLower } from '../../utils/fold-accents.js';
 import { sayPlaceGone } from '../../utils/place-gone.js';
 import { psalmName } from '../../utils/chapter-name.js';
@@ -109,8 +109,8 @@ export function BookmarksScreen(props) {
   /* One list and one source label per bookmark per store version (sweep W69): a fresh list per
      render kept the memo below from ever holding, and the search and every row each resolved the
      label again (a corpus or journal lookup). */
-  var corpora = useCorporaVersion();
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on the store's version, and named again when the letters land (corpora)
+  var corpora = useMarkedCorpora();
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on the store's version, and named again when the letters or the studies land (corpora)
   var allBookmarks = useMemo(function() { return BookmarkStore.all(); }, [bkmVer, corpora]);
   var sourceOf = useMemo(function() {
     var m = new Map();
@@ -122,7 +122,7 @@ export function BookmarksScreen(props) {
   var named = function(bkm) { return bookmarkWords(bkm, sourceOf.get(bkm).text).name; };
   var made = useMadeList({
     rows: allBookmarks, typed: searchQuery, sort: sortMode, shelf: _v[0].shelf, deps: [sourceOf],
-    keysOf: function(bkm) { return [bkm.hlKey]; }, timeOf: function(bkm) { return bkm.updated || bkm.created || 0; }, textOf: function(bkm) { return sourceOf.get(bkm).find; },
+    keysOf: function(bkm) { return [bkm.hlKey, ...(bkm.places || []).map((p) => p.key)]; }, timeOf: function(bkm) { return bkm.updated || bkm.created || 0; }, textOf: function(bkm) { return sourceOf.get(bkm).find; },
     by: sortMode === 'label-az' ? function(a, b) { return named(a).localeCompare(named(b), undefined, { numeric: true, sensitivity: 'base' }); } : null,
   });
   var displayBookmarks = made.shown;

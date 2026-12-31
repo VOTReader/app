@@ -31,7 +31,7 @@ import { act, cleanup, fireEvent, render } from '@testing-library/react';
 
 import { AudioPlayer, trackUrl } from '../../utils/audio-player.js';
 import { letterHlKey } from '../../utils/hl-keys.js';
-import { ReadAlongHighlight, fragmentAt, rangeIn, offsetIn, fragmentAtPoint } from './ReadAlongHighlight.jsx';
+import { ReadAlongHighlight, fragmentAt, rangeIn, offsetIn, fragmentAtPoint, toTheVoice } from './ReadAlongHighlight.jsx';
 import { formatBOffsetMap, formatBDomText } from '../../utils/format-b-dom-text.js';
 import { resetSyncLoadersForTests } from '../../utils/sync-loaders.js';
 
@@ -740,28 +740,6 @@ describe('ReadAlongHighlight — Back to the voice', () => {
     expect(pill()).toBeTruthy();
   });
 
-  it.each([
-    ['Page Down', () => fireEvent.keyDown(scroller, { key: 'PageDown' })],
-    ['the first key, which hands the page the focus', () => fireEvent.focusIn(scroller)],
-  ])('%s moves the page like a hand', (_label, hand) => {
-    const t0 = 1_700_000_000_000;
-    const nowSpy = vi.spyOn(Date, 'now').mockReturnValue(t0);
-    rectIs(ON);
-    mount();
-    play();
-    clockTo(2);
-    nowSpy.mockReturnValue(t0 + 60000);
-    hand();
-    rectIs(ABOVE);
-    fireEvent(scroller, new Event('scroll'));
-    frame(0);
-    expect(pill()).toBeTruthy();
-    nowSpy.mockReturnValue(t0 + 69000);
-    clockTo(6);
-    runGlide();
-    expect(scroller.scrollTop, 'the page stays where the reader put it').toBe(0);
-  });
-
   it('the pill glides back to the lit line and lets the follow go on', () => {
     const t0 = 1_700_000_000_000;
     const nowSpy = vi.spyOn(Date, 'now').mockReturnValue(t0);
@@ -831,22 +809,6 @@ describe('ReadAlongHighlight — Back to the voice', () => {
     expect(scroller.scrollTop, 'the page stands where he stopped it').toBe(0);
   });
 
-  it('the pill goes as auto-scroll starts, and comes back where that stops', () => {
-    rectIs(ON);
-    mount();
-    play();
-    clockTo(2);
-    handScroll(ABOVE);
-    expect(pill()).toBeTruthy();
-    document.body.classList.add('autoscroll-running');
-    fireEvent(scroller, new Event('scroll'));
-    frame(0);
-    expect(pill()).toBeNull();
-    document.body.classList.remove('autoscroll-running');
-    frame(0);
-    expect(pill()).toBeTruthy();
-  });
-
   it('stopped with the voice in view, the follow goes on', () => {
     const t0 = 1_700_000_000_000;
     const nowSpy = vi.spyOn(Date, 'now').mockReturnValue(t0);
@@ -903,37 +865,6 @@ describe('ReadAlongHighlight — Back to the voice', () => {
     expect(pill()).toBeNull();
   });
 
-  it('large text or a phone on its side: a small scroll in the title, the first line further down: the page goes to it', () => {
-    const t0 = 1_700_000_000_000;
-    const nowSpy = vi.spyOn(Date, 'now').mockReturnValue(t0);
-    rectIs(BELOW);
-    mount();
-    play();
-    clockTo(1);
-    handScroll(BELOW);
-    nowSpy.mockReturnValue(t0 + 18000);
-    clockTo(2);
-    runGlide();
-    expect(scroller.scrollTop).toBeCloseTo(1200 - 280, 5);
-    expect(pill()).toBeNull();
-    handScroll(ABOVE);                     // and from there on it holds as ever
-    expect(pill()).toBeTruthy();
-  });
-
-  it('the player closed and the letter begun again: a scroll in the title says nothing of the line lit before', () => {
-    rectIs(ON);
-    mount();
-    play();
-    clockTo(2);
-    act(() => { AudioPlayer.stop(); });
-    play();
-    clockTo(1);
-    handScroll(ABOVE);
-    expect(pill()).toBeNull();
-    clockTo(2);
-    expect(pill().getAttribute('aria-label')).toMatch(/above$/);
-  });
-
   it('started again from the title, the line lit last time counts for nothing', () => {
     const t0 = 1_700_000_000_000;
     const nowSpy = vi.spyOn(Date, 'now').mockReturnValue(t0);
@@ -963,6 +894,19 @@ describe('ReadAlongHighlight — Back to the voice', () => {
     fireEvent(scroller, new Event('scroll'));
     frame(0);
     expect(pill()).toBeNull();
+  });
+
+  // Its pill stands there as long as the setting is on, run or no run: a listener who looked elsewhere was pulled back.
+  it('auto-scroll switched on and at rest leaves the reader where he scrolled to, with the way back', () => {
+    rectIs(ON);
+    mount();
+    play();
+    clockTo(2);
+    document.body.classList.add('autoscroll-on');
+    handScroll(BELOW);
+    const shown = pill();
+    document.body.classList.remove('autoscroll-on');
+    expect(shown).toBeTruthy();
   });
 
   // Find in the page went to its word, and at the next sentence the page was back at the voice, the word gone.
@@ -1021,6 +965,38 @@ describe('ReadAlongHighlight — Back to the voice', () => {
     runGlide();
     expect(scroller.scrollTop, 'the page stays where the reader put it').toBe(0);
     expect(pill() && pill().getAttribute('aria-label')).toMatch(/below$/);
+  });
+
+  /** Ahead of the voice he looks something up (a related verse, a footnote's passage): this page goes, and Back brings it again. */
+  const lookUpAndBack = (/** @type {() => void} */ meanwhile = () => {}) => {
+    const t0 = 1_700_000_000_000;
+    const nowSpy = vi.spyOn(Date, 'now').mockReturnValue(t0);
+    rectIs(ON);
+    const page = mount();
+    play();
+    clockTo(2);
+    handScroll(BELOW);
+    page.unmount();
+    nowSpy.mockReturnValue(t0 + 9000);
+    meanwhile();
+    mount();
+    clockTo(6);
+    runGlide();
+  };
+
+  it('back from something looked up while he read ahead: the page stays where he had it, and the pill stands', () => {
+    lookUpAndBack();
+    expect(scroller.scrollTop, 'the page stays where the reader put it').toBe(0);
+    expect(pill() && pill().getAttribute('aria-label')).toMatch(/below$/);
+  });
+
+  it('but the reading opened from the player, or begun anew meanwhile, goes to the voice', () => {
+    lookUpAndBack(toTheVoice);
+    expect(scroller.scrollTop).toBeCloseTo(1200 - 280, 5);
+    cleanup();
+    lookUpAndBack(play);
+    expect(scroller.scrollTop).toBeCloseTo(1200 - 280, 5);
+    expect(pill()).toBeNull();
   });
 
   it('the voice brought onto the screen by a tap lets go at once, not after the hand window', () => {

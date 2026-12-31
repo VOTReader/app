@@ -25,8 +25,8 @@ vi.mock('../utils/page-turn.js', () => ({ turnPage: () => { if (!turner.go) retu
 
 // ── Harness ────────────────────────────────────────────────────────────
 /** A block of the page's text: what a getComputedStyle stub reads its line height off. */
-const block = (lh, textContent = 'words', top = 100) => ({ textContent, __lh: lh, getBoundingClientRect: () => ({ top, height: lh }) });
-function makeEl({ scrollHeight = 5000, clientHeight = 800, endTop = null, lineHeight = 24, blocks = [block(lineHeight)] } = {}) {
+const block = (lh, textContent = 'words') => ({ textContent, __lh: lh });
+function makeEl({ scrollHeight = 5000, clientHeight = 800, endTop = null, lineHeight = 24 } = {}) {
   const el = {
     scrollTop: 0,
     scrollHeight,
@@ -36,7 +36,7 @@ function makeEl({ scrollHeight = 5000, clientHeight = 800, endTop = null, lineHe
      *  the body text it measures the line height from. */
     querySelector: (sel) => (sel === '.reading-end' && endTop != null
       ? { getBoundingClientRect: () => ({ top: endTop - el.scrollTop }), __lh: 0 } : null),
-    querySelectorAll: () => blocks,
+    querySelectorAll: () => [block(lineHeight)],
   };
   return el;
 }
@@ -143,16 +143,6 @@ describe('speed unit', () => {
     // A Letter from Timothy opens with its header, an answer with the question it answers.
     const page = [block(21, 'From The Lord, Our God and Savior'), block(32.4, 'Thus says The Lord. '.repeat(9)), block(30.4, 'a short poem'), block(21, 'more of it')];
     expect(measureLineHeight({ querySelectorAll: () => page })).toBe(32.4);
-    const long = [block(21, 'a title'), block(21, 'a line under it'), ...page, ...page, ...page, ...page, ...page, block(50, 'the last word '.repeat(99))];
-    expect(measureLineHeight({ querySelectorAll: () => long }), 'the first twenty tell').toBe(32.4);
-  });
-
-  it('nor a verse\'s notes, opened under it in small print', () => {
-    const page = document.createElement('div');
-    page.innerHTML = '<p data-hl-key="v18">And I also say to you</p><div class="inline-notes"><div data-hl-key="v18-v0">' + 'a long note '.repeat(9) + '</div></div>';
-    /** @type {any} */ (page.firstChild).__lh = 33.3;
-    /** @type {any} */ (page.lastChild.firstChild).__lh = 21;
-    expect(measureLineHeight(page)).toBe(33.3);
   });
 
   it('falls back to font-size when line-height computes to "normal"', () => {
@@ -253,30 +243,6 @@ describe('transport', () => {
     runFrames(state, 5);
     expect(ctrl.getState().state).toBe('running');
     expect(state.el.scrollTop).toBeGreaterThan(1234); // resumed FROM the new spot
-    ctrl.destroy();
-  });
-
-  it('the phone turned upright past the middle of a page: it reads on at its line, and turns no page', () => {
-    // The scroll memory puts the page at its line in the resize itself; the end of the text was the old layout's
-    // for up to 250 ms, and the run took the page for finished.
-    const { io, state } = makeIo();
-    state.autoNext = true;
-    const side = makeEl({ scrollHeight: 4000, clientHeight: 390, endTop: 2524 });      // its text ends at 2264
-    side.scrollTop = 1600;
-    const upright = makeEl({ scrollHeight: 6700, clientHeight: 844, endTop: 3901 });   // and here at 3338
-    const page = { ...side, now: side };
-    for (const k of ['scrollHeight', 'clientHeight']) Object.defineProperty(page, k, { get: () => page.now[k] });
-    for (const k of ['querySelector', 'getBoundingClientRect']) page[k] = (sel) => page.now[k](sel);
-    Object.defineProperty(page, 'scrollTop', { get: () => page.now.scrollTop, set: (y) => { page.now.scrollTop = y; } });
-    state.el = /** @type {any} */ (page);
-    const ctrl = createAutoScroll(io);
-    ctrl.start();
-    runFrames(state, 40);
-    page.now = upright;
-    upright.scrollTop = 2400;
-    runFrames(state, 60);
-    expect(ctrl.getState().state).toBe('running');
-    expect(state.el.scrollTop).toBeGreaterThan(2400);
     ctrl.destroy();
   });
 
@@ -442,115 +408,35 @@ describe('end of page', () => {
   });
 
   // as1 (Corbin 2026-09-24): auto-scroll carries on into the next book or volume. The reader stays up, so one controller does.
-  it('at the end of a page it asks for one turn', () => {
-    const { io, state } = makeIo();
+  it('at the end of a page it asks for one turn, with the count of pages it has carried on over', () => {
+    const got = [];
+    const { io, state } = makeIo({ advance: (n) => { got.push(n); } });
     state.autoNext = true;
     state.el = makeEl({ scrollHeight: 5000, clientHeight: 800, endTop: 900 });
     const ctrl = createAutoScroll(io);
     ctrl.start();
     runFrames(state, 900, 50);
     runTimers(state, 6000);
-    expect(state.advanced).toBe(1);
+    expect(got).toEqual([1]);
     ctrl.destroy();
   });
 
   it('an UNSCROLLABLE page cannot chain-advance at timer speed', () => {
-    // A run of pages with next to nothing on them reaches "the end" instantly. Without the
-    // least time a page stands this walks the collection in milliseconds.
+    // A run of short WTLB entries reaches "the end" instantly. Without the
+    // minimum time-on-page floor this walks the collection in milliseconds.
     const { io, state } = makeIo();
     state.autoNext = true;
     state.endDwell = 0;
     state.el = makeEl({ scrollHeight: 400, clientHeight: 800, endTop: 200 });
     const ctrl = createAutoScroll(io);
     ctrl.start();
-    runFrames(state, 78, 50);
-    expect(ctrl.getState().state).toBe('running');
-    runFrames(state, 10, 50);                 // 4 s are over
+    runFrames(state, 5);
     expect(ctrl.getState().state).toBe('enddwell');
-    runTimers(state);
+    runTimers(state, 1000); // well past the configured 0ms dwell
+    expect(state.advanced).toBe(0); // floored by MIN_PAGE_MS
+    runTimers(state, 3500);
     expect(state.advanced).toBe(1);
     ctrl.destroy();
-  });
-
-  describe('a page that fits the screen', () => {
-    // On a tablet held upright a poem of fifty words was turned after four seconds.
-    const poem = (words) => makeEl({ scrollHeight: 800, clientHeight: 800, endTop: 500, blocks: [block(24, 'word '.repeat(words))] });
-    function begun(words, more = {}) {
-      const { io, state } = makeIo();
-      Object.assign(state, { lpm: 16, autoNext: true, endDwell: 0, el: poem(words) }, more);
-      const ctrl = createAutoScroll(io);
-      ctrl.start();
-      return { state, ctrl, is: () => ctrl.getState().state };
-    }
-
-    it('stands until its words can be read, and says for how long', () => {
-      const { state, ctrl, is } = begun(56);                          // 4 full lines at 16 a minute: 15 s
-      expect(ctrl.getProgress().remainingMs).toBeCloseTo(15000, -2);
-      runFrames(state, 290, 50);
-      expect(is()).toBe('running');
-      expect(state.el.scrollTop).toBe(0);
-      expect(state.keepScreenOn).toEqual([true]);                     // the phone does not go dark over the poem
-      runFrames(state, 20, 50);
-      expect(is()).toBe('enddwell');
-      ctrl.destroy();
-    });
-
-    it('goes by the speed he sets meanwhile', () => {
-      const { state, ctrl, is } = begun(56);
-      runFrames(state, 151, 50);                                      // half of it is read
-      state.lpm = 32;
-      runFrames(state, 60, 50);
-      expect(is()).toBe('running');
-      runFrames(state, 30, 50);                                       // 3.75 s, not 7.5
-      expect(is()).toBe('enddwell');
-      ctrl.destroy();
-    });
-
-    it('a note read in between takes none of that time, and gives none back', () => {
-      const { state, ctrl, is } = begun(56);
-      runFrames(state, 201, 50);                                      // 10 of the 15 s
-      ctrl.pointerDown(); ctrl.pointerUp();
-      state.modal = true;
-      runTimers(state, 60000);
-      state.modal = false;
-      ctrl.look();
-      runTimers(state, 1300);
-      expect(is()).toBe('running');
-      runFrames(state, 80, 50);
-      expect(is()).toBe('running');
-      runFrames(state, 30, 50);
-      expect(is()).toBe('enddwell');
-      ctrl.destroy();
-    });
-
-    it('another page begins anew; where none follows by itself it ends at once', () => {
-      const { state, ctrl, is } = begun(56);
-      runFrames(state, 310, 50);
-      expect(is()).toBe('enddwell');
-      ctrl.externalNav();
-      state.el = poem(56);
-      ctrl.start();
-      runFrames(state, 200, 50);
-      expect(is()).toBe('running');
-      ctrl.destroy();
-      const alone = begun(56, { autoNext: false });
-      runFrames(alone.state, 10, 50);
-      expect(alone.is()).toBe('ended');
-      alone.ctrl.destroy();
-    });
-
-    it('words under the foot of the screen, and a page begun further down, ask for no more', () => {
-      const long = begun(1, { el: makeEl({ scrollHeight: 800, clientHeight: 800, endTop: 500, blocks: [block(24), block(24, 'word '.repeat(900), 801)] }) });
-      runFrames(long.state, 90, 50);
-      expect(long.is()).toBe('enddwell');
-      long.ctrl.destroy();
-      const el = poem(56);
-      Object.assign(el, { scrollHeight: 900, scrollTop: 100 });
-      const down = begun(56, { el });
-      runFrames(down.state, 90, 50);
-      expect(down.is()).toBe('enddwell');
-      down.ctrl.destroy();
-    });
   });
 
   it('re-arms a RUNNING countdown when the reader changes the dwell', () => {
@@ -578,6 +464,44 @@ describe('end of page', () => {
     expect(state.advanced).toBe(0);
     runTimers(state, 2100);
     expect(state.advanced).toBe(1);
+    ctrl.destroy();
+  });
+
+  it('a re-arm still cannot undercut the minimum time-on-page', () => {
+    // Dropping the dwell to zero mid-countdown must not let a short entry
+    // flick past — the 4s floor is the whole reason it exists.
+    const { io, state } = makeIo();
+    state.autoNext = true;
+    state.endDwell = 10000;
+    state.el = makeEl({ scrollHeight: 400, clientHeight: 800, endTop: 200 });
+    const ctrl = createAutoScroll(io);
+    ctrl.start();
+    runFrames(state, 5);
+    expect(ctrl.getState().state).toBe('enddwell');
+    const pageStart = 0; // start() ran at t=0
+    state.endDwell = 0;
+    ctrl.rearmDwell();
+    expect(ctrl.getState().advanceAt).toBe(pageStart + 4000); // MIN_PAGE_MS
+    ctrl.destroy();
+  });
+
+  it('applies the minimum time-on-page to the FIRST page too (clock not at zero)', () => {
+    /* start() runs through beginRunning(), which used to leave pageStartedAt
+       at its 0 initializer while resetForPage() stamped it for every
+       auto-advanced page. armDwell() then measured the floor's remainder from
+       epoch zero — hugely negative — so page ONE skipped MIN_PAGE_MS entirely
+       and a short/unscrollable first page chained onward instantly at dwell 0.
+       Every other test starts the fake clock at 0, which hides it. */
+    const { io, state } = makeIo();
+    state.t = 5000;                 // a real session's clock is never at zero
+    state.autoNext = true;
+    state.endDwell = 0;             // no dwell — only the 4s floor can hold it
+    state.el = makeEl({ scrollHeight: 400, clientHeight: 800, endTop: 200 });
+    const ctrl = createAutoScroll(io);
+    ctrl.start();
+    runFrames(state, 5);
+    expect(ctrl.getState().state).toBe('enddwell');
+    expect(ctrl.getState().advanceAt).toBe(5000 + 4000);
     ctrl.destroy();
   });
 
@@ -695,7 +619,7 @@ describe('side effects', () => {
     state.el = makeEl({ scrollHeight: 400, clientHeight: 800, endTop: 200 });
     const ctrl = createAutoScroll(io);
     ctrl.start();
-    runFrames(state, 90, 50);
+    runFrames(state, 5);
     runTimers(state, 6000);
     expect(ctrl.getState().state).toBe('ended');
     expect(state.traces.join(' ')).toMatch(/advance threw/);
@@ -759,11 +683,11 @@ describe('runaway guard', () => {
     const ctrl = createAutoScroll(io);
     ctrl.start();
     for (let i = 0; i < 40; i += 1) {
-      runFrames(state, 90, 50);
+      runFrames(state, 4);
       runTimers(state, 5000);
     }
     expect(state.advanced).toBeLessThanOrEqual(20);
-    expect(ctrl.getState().state).toBe('paused');       // not 'ended': the pill would say "End of text", and there is more
+    expect(ctrl.getState().state).toBe('ended');
     expect(state.traces.join(' ')).toMatch(/chain cap/);
     ctrl.destroy();
   });
@@ -774,7 +698,7 @@ describe('runaway guard', () => {
     state.el = makeEl({ scrollHeight: 400, clientHeight: 800, endTop: 200 });
     const ctrl = createAutoScroll(io);
     ctrl.start();
-    runFrames(state, 90, 50);
+    runFrames(state, 4);
     runTimers(state, 6000);
     expect(state.advanced).toBe(1);
     ctrl.pointerDown(); // reader is present
@@ -817,64 +741,6 @@ describe('W45: footnotes, an open menu, a second finger', () => {
     expect(state.el.scrollTop).toBe(4200);
     expect(ctrl.getState().state).toBe('ended');
     ctrl.destroy();
-  });
-
-  describe('play pressed where the text ends', () => {
-    /** Read to the end of the text, 367; the page's bottom is 4200. */
-    function readOut({ autoNext = false, notes = true, endTop = 900, canAdv = true } = {}) {
-      const { io, state } = makeIo();
-      Object.assign(state, { autoNext, canAdv, el: makeEl({ scrollHeight: 5000, clientHeight: 800, endTop }) });
-      const find = state.el.querySelector;
-      state.el.querySelector = /** @type {any} */ ((sel) => (sel === '.footnote-list' && notes ? {} : find(sel)));
-      const ctrl = createAutoScroll(io);
-      ctrl.start();
-      runFrames(state, 800, 50);
-      return { state, ctrl, is: () => ctrl.getState().state, y: () => state.el.scrollTop };
-    }
-
-    it('goes on through the footnotes, to the bottom', () => {
-      const { state, ctrl, is, y } = readOut();
-      expect([is(), y()]).toEqual(['ended', 367]);
-      ctrl.start();
-      runFrames(state, 100, 50);
-      expect(is()).toBe('running');
-      expect(y()).toBeGreaterThan(400);
-      runFrames(state, 6000, 50);
-      expect([is(), y()]).toEqual(['ended', 4200]);
-      ctrl.destroy();
-    });
-
-    it('also where he cancelled the turn of the page to read them; without footnotes it turns', () => {
-      const s = readOut({ autoNext: true });
-      expect([s.is(), s.y()]).toEqual(['enddwell', 367]);
-      s.ctrl.stop();
-      s.ctrl.start();
-      runFrames(s.state, 100, 50);
-      expect(s.y()).toBeGreaterThan(400);
-      s.ctrl.destroy();
-      const bare = readOut({ autoNext: true, notes: false });
-      bare.ctrl.stop();
-      bare.ctrl.start();
-      runFrames(bare.state, 100, 50);
-      expect([bare.is(), bare.y()]).toEqual(['enddwell', 367]);
-      bare.ctrl.destroy();
-      const last = readOut({ autoNext: true, notes: false, canAdv: false });      // no page after it to turn to
-      expect([last.is(), last.y()]).toEqual(['ended', 367]);
-      last.ctrl.start();
-      runFrames(last.state, 100, 50);
-      expect(last.y()).toBeGreaterThan(400);
-      last.ctrl.destroy();
-    });
-
-    it('a text that fits the screen: the first press leaves it standing, the second goes down', () => {
-      const { state, ctrl, is, y } = readOut({ endTop: 400 });
-      expect([is(), y()]).toEqual(['ended', 0]);
-      ctrl.start();
-      runFrames(state, 100, 50);
-      expect(is()).toBe('running');
-      expect(y()).toBeGreaterThan(40);
-      ctrl.destroy();
-    });
   });
 
   it('a touch resume below the end of the text keeps going down too', () => {
@@ -1268,31 +1134,31 @@ describe('tests-6 item 13a: controller branches', () => {
     expect(state.snaps.length).toBe(snaps2 + 1);
   });
 
-  it('stop() when idle pauses, and start() runs from there', () => {
+  it('stop() when idle pauses, and toggle() flips both ways', () => {
     const { io, state } = makeIo();
     const ctrl = createAutoScroll(io);
     ctrl.stop();
     expect(ctrl.getState()).toMatchObject({ state: 'paused', pauseReason: 'user' });
-    ctrl.start();
+    ctrl.toggle();                                       // idle-ish -> start
     expect(ctrl.getState().state).toBe('running');
-    ctrl.stop();                                         // decelerates
+    ctrl.toggle();                                       // running -> stop (ramp)
     runFrames(state, 30, 50);
     expect(ctrl.getState().state).toBe('paused');
     ctrl.destroy();
   });
 
-  it('stop() during the end dwell stops', () => {
+  it('toggle() during the end dwell stops instead of restarting', () => {
     const s = toEndDwell();
-    s.ctrl.stop();
+    s.ctrl.toggle();
     expect(s.ctrl.getState()).toMatchObject({ state: 'paused', pauseReason: 'user' });
     s.ctrl.destroy();
   });
 
-  it('stop() during an advance stops too', () => {
+  it('toggle() during an advance stops too', () => {
     const s = toEndDwell();
     runTimers(s.state, 6000);                            // dwell fires -> advancing
     expect(s.ctrl.getState().state).toBe('advancing');
-    s.ctrl.stop();
+    s.ctrl.toggle();
     expect(s.ctrl.getState()).toMatchObject({ state: 'paused', pauseReason: 'user' });
     s.ctrl.destroy();
   });
@@ -1405,22 +1271,23 @@ describe('tests-6 item 13a: controller branches', () => {
     ctrl.setSpeed();                                     // live edit: re-measures + emits
     expect(state.snaps.length).toBe(snaps + 1);
     const p = ctrl.getProgress();
+    expect(p.atEnd).toBe(false);
     expect(p.remainingMs).toBeGreaterThan(0);
     ctrl.destroy();
     ctrl.setSpeed();                                     // destroyed: no-op
     expect(state.snaps.length).toBe(snaps + 1);
   });
 
-  it('getProgress without a container reports zero', () => {
+  it('getProgress without a container reports zero and at-end', () => {
     let gone = false;
     const { io, state } = makeIo({ getScrollEl: () => (gone ? null : state.el) });
     const ctrl = createAutoScroll(io);
     ctrl.start();
     runFrames(state, 2);
-    expect(ctrl.getProgress().remainingMs).toBeGreaterThan(0);
+    expect(ctrl.getProgress().atEnd).toBe(false);
     gone = true;
     ctrl.setSpeed();                                     // no container: skips the refresh
-    expect(ctrl.getProgress()).toEqual({ remainingMs: 0 });
+    expect(ctrl.getProgress()).toEqual({ remainingMs: 0, atEnd: true });
     ctrl.destroy();
   });
 
@@ -1674,16 +1541,16 @@ describe('useAutoScroll hook', () => {
   function driveToDwell(hook) {
     act(() => { hook.result.current.start(); });
     expect(hook.result.current.state).toBe('running');
-    timers(4400);                        // the least a page stands
+    timers(100);
     expect(hook.result.current.state).toBe('enddwell');
     expect(hook.result.current.advanceAt).toBeGreaterThan(0);
   }
 
   beforeEach(() => {
     vi.useFakeTimers();
-    // Deterministic frame source: a timer, never jsdom's rAF.
-    vi.stubGlobal('requestAnimationFrame', (/** @type {any} */ cb) => setTimeout(() => cb(Date.now()), 16));
-    vi.stubGlobal('cancelAnimationFrame', (/** @type {any} */ tok) => clearTimeout(tok));
+    // Deterministic frame source: the setTimeout fallback, never jsdom's rAF.
+    vi.stubGlobal('requestAnimationFrame', undefined);
+    vi.stubGlobal('cancelAnimationFrame', undefined);
   });
 
   afterEach(() => {
@@ -1704,18 +1571,20 @@ describe('useAutoScroll hook', () => {
     expect(hook.result.current.running).toBe(false);
     expect(hook.result.current.advanceAt).toBe(0);
     expect(hook.result.current.pauseReason).toBeNull();
+    expect(typeof hook.result.current.toggle).toBe('function');
     expect(typeof hook.result.current.start).toBe('function');
     expect(typeof hook.result.current.stop).toBe('function');
-    expect(hook.result.current.getProgress()).toEqual({ remainingMs: 0 });
+    expect(hook.result.current.getProgress()).toEqual({ remainingMs: 0, atEnd: true });
     hook.unmount();
   });
 
   it('does nothing without an element, and nothing while disabled', () => {
     const { hook } = mountHook(null, baseOpts());
     act(() => { hook.result.current.start(); });
+    act(() => { hook.result.current.toggle(); });
     act(() => { hook.result.current.stop(); });
     expect(hook.result.current.state).toBe('idle');
-    expect(hook.result.current.getProgress()).toEqual({ remainingMs: 0 });
+    expect(hook.result.current.getProgress()).toEqual({ remainingMs: 0, atEnd: true });
     hook.unmount();
 
     const el = makeScrollEl();
@@ -1755,15 +1624,15 @@ describe('useAutoScroll hook', () => {
     expect(document.body.classList.contains('autoscroll-running')).toBe(false);
   });
 
-  it('pressed again after a pause it runs again', () => {
+  it('toggle stops a run and starts a paused one', () => {
     const el = makeScrollEl();
     const { hook } = mountHook(el, baseOpts());
-    act(() => { hook.result.current.start(); });
+    act(() => { hook.result.current.toggle(); });
     expect(hook.result.current.state).toBe('running');
-    act(() => { hook.result.current.stop(); });
+    act(() => { hook.result.current.toggle(); });
     timers(1000);
     expect(hook.result.current.state).toBe('paused');
-    act(() => { hook.result.current.start(); });
+    act(() => { hook.result.current.toggle(); });
     expect(hook.result.current.state).toBe('running');
     hook.unmount();
   });
@@ -1953,20 +1822,17 @@ describe('useAutoScroll hook', () => {
     hook.unmount();
   });
 
-  it('standing still ends its own frame, not the timer that happens to have the same number', () => {
+  it('uses requestAnimationFrame when the platform provides it', () => {
+    const raf = vi.fn((cb) => setTimeout(() => cb(Date.now()), 16));
+    const cancel = vi.fn((tok) => clearTimeout(tok));
+    vi.stubGlobal('requestAnimationFrame', raf);
+    vi.stubGlobal('cancelAnimationFrame', cancel);
     const el = makeScrollEl();
     const { hook } = mountHook(el, baseOpts());
-    const rang = vi.fn();
-    const timer = setTimeout(rang, 5000);
-    const cancel = vi.fn();
-    vi.stubGlobal('requestAnimationFrame', () => timer);
-    vi.stubGlobal('cancelAnimationFrame', cancel);
     act(() => { hook.result.current.start(); });
-    act(() => { el.dispatchEvent(new Event('touchstart')); });
-    expect(cancel).toHaveBeenCalledWith(timer);
-    timers(5000);
-    expect(rang).toHaveBeenCalled();
+    expect(raf).toHaveBeenCalled();
     hook.unmount();
+    expect(cancel).toHaveBeenCalled();
   });
 
   // The page inside its reader, the bar over it, the player and a sheet: with the app's own registry of what is open.
@@ -2179,16 +2045,6 @@ describe('useAutoScroll hook', () => {
       expect(st()).toBe('running');
     });
 
-    it('a lift the guard against double taps stops on its way is heard: the mouse is up', () => {
-      run();
-      const stopped = new AbortController();
-      window.addEventListener('mouseup', (e) => e.stopPropagation(), { capture: true, signal: stopped.signal });
-      act(() => { for (const type of ['mousedown', 'mouseup']) page.querySelector('p').dispatchEvent(new MouseEvent(type, { bubbles: true })); });
-      stopped.abort();
-      timers(1200);
-      expect(st()).toBe('running');
-    });
-
     it('a copy made as the words are chosen is no shortcut that opens something: the run is still owed', () => {
       run();
       act(() => { page.querySelector('p').dispatchEvent(new KeyboardEvent('keydown', { key: 'c', ctrlKey: true, bubbles: true })); });
@@ -2268,7 +2124,7 @@ describe('useAutoScroll hook', () => {
     });
 
     describe('with a voice', () => {
-      const reads = (url, more) => vi.spyOn(AudioPlayer, 'getState').mockReturnValue(/** @type {any} */ ({ status: 'playing', queue: [{ url }], qi: 0, ...more }));
+      const reads = (url, more) => vi.spyOn(AudioPlayer, 'getState').mockReturnValue(/** @type {any} */ ({ status: 'playing', queue: [{ url }], ...more }));
       /** Words chosen while the page runs, `then` what he does with them. */
       const words = (then) => {
         run();
@@ -2297,14 +2153,9 @@ describe('useAutoScroll hook', () => {
         words(() => {});
         expect(st()).toBe('running');
       });
-      it('nor does a song started meanwhile, from its list or put in by "Play next": it moves no page', () => {
-        words(() => reads('song.mp3', { queue: [{ url: 'song.mp3', key: 'song:0123456789ab' }], sourceMode: 'custom' }));
+      it('nor does a song started meanwhile: it moves no page', () => {
+        words(() => reads('song.mp3', { sourceMode: 'songs' }));
         expect(st()).toBe('running');
-      });
-      it('another recording started meanwhile does', () => {
-        reads('john-3.mp3');
-        words(() => reads('john-4.mp3'));
-        expect(st()).toBe('paused');
       });
     });
   });
@@ -2336,7 +2187,7 @@ describe('useAutoScroll hook', () => {
     const el = makeScrollEl();
     const { hook } = mountHook(el, baseOpts({ autoNext: true }));
     act(() => { hook.result.current.start(); });
-    timers(4400);
+    timers(100);
     expect(hook.result.current.state).toBe('ended');
     expect(hook.result.current.pauseReason).toBe('boundary');
     hook.unmount();
@@ -2345,7 +2196,7 @@ describe('useAutoScroll hook', () => {
   it('advances at the end of the page, and a dwell edit mid-countdown re-arms', () => {
     const onNext = vi.fn();
     const el = makeScrollEl();
-    const { hook, ref } = mountHook(el, baseOpts({ autoNext: true, endDwellMs: 1000, turn: onNext }));
+    const { hook, ref } = mountHook(el, baseOpts({ autoNext: true, turn: onNext }));
     driveToDwell(hook);
     const firstAdvanceAt = hook.result.current.advanceAt;
     act(() => {
@@ -2364,12 +2215,12 @@ describe('useAutoScroll hook', () => {
   it('an advance with no page left at fire time turns nothing', () => {
     const onNext = vi.fn();
     const el = makeScrollEl();
-    const { hook, ref } = mountHook(el, baseOpts({ autoNext: true, endDwellMs: 1000, turn: onNext }));
+    const { hook, ref } = mountHook(el, baseOpts({ autoNext: true, turn: onNext }));
     driveToDwell(hook);
     act(() => {
       hook.rerender({ r: ref, o: baseOpts({ autoNext: true }) });
     });
-    timers(6000);
+    timers(4100);
     expect(onNext).not.toHaveBeenCalled();
     // The no-op advance still settles and runs again — and with no page
     // after it the second end is a boundary, not another dwell.
@@ -2383,7 +2234,7 @@ describe('useAutoScroll hook', () => {
     vi.stubGlobal('DiagnosticLog', { error });
     const onNext = vi.fn(() => { throw new Error('boom'); });
     const el = makeScrollEl();
-    const { hook } = mountHook(el, baseOpts({ autoNext: true, endDwellMs: 1000, turn: onNext }));
+    const { hook } = mountHook(el, baseOpts({ autoNext: true, turn: onNext }));
     driveToDwell(hook);
     timers(4100);
     expect(hook.result.current.state).toBe('ended');
@@ -2393,7 +2244,7 @@ describe('useAutoScroll hook', () => {
 
     // No error sink at all: the same failure still lands cleanly.
     vi.stubGlobal('DiagnosticLog', {});
-    const second = mountHook(el, baseOpts({ autoNext: true, endDwellMs: 1000, turn: onNext }));
+    const second = mountHook(el, baseOpts({ autoNext: true, turn: onNext }));
     driveToDwell(second.hook);
     timers(4100);
     expect(second.hook.result.current.state).toBe('ended');
@@ -2402,7 +2253,7 @@ describe('useAutoScroll hook', () => {
 
     // A throwing sink is swallowed too.
     vi.stubGlobal('DiagnosticLog', { error: () => { throw new Error('log boom'); } });
-    const third = mountHook(el, baseOpts({ autoNext: true, endDwellMs: 1000, turn: onNext }));
+    const third = mountHook(el, baseOpts({ autoNext: true, turn: onNext }));
     driveToDwell(third.hook);
     timers(4100);
     expect(third.hook.result.current.state).toBe('ended');

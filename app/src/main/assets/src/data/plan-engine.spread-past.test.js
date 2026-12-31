@@ -94,7 +94,7 @@ describe('"Day N of M" on a spread-out plan', () => {
     expect(dayLine(run, at('2026-11-27'))).toBe('Day 2');
     const paused = pauseRun(run, at('2026-11-27'));
     expect(runStatus(paused, at('2026-11-27')).todayDay).toBe(1);
-    expect(planNow(paused, at('2026-11-27')).line).toMatch(/^Paused .*, at day 2 of 7$/);
+    expect(planNow(paused, at('2026-11-27')).line).toMatch(/^Paused .* · day 2 of 7$/);
   });
 
   it('weekdays only, Ruth 1 read on a Friday: the weekend says Day 2 (Monday\'s empty day), never Day 1', () => {

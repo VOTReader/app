@@ -94,16 +94,20 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { AudioPlayer } from '../../utils/audio-player.js';
-import { STUDY_BIBLE_VOL, bibleSyncGlobalFor, resolveBibleAudio } from '../../utils/audio-track.js';
+import { STUDY_BIBLE_VOL, assetIdOf, bibleSyncGlobalFor, resolveBibleAudio } from '../../utils/audio-track.js';
 import { loadAudioSync, audioSyncStore, loadBibleSync, bibleSyncStore, audioSyncSectionsStore } from '../../utils/sync-loaders.js';
 import { prefersReducedMotion } from '../../utils/reduced-motion.js';
+import { hearAll } from '../../utils/reader-hand.js';
 import { showToast } from '../../utils/toast.js';
 import { DOUBLE_TAP_MS, MAX_TAP_DISTANCE_PX, FULLSCREEN_GESTURE_EVENT } from '../../utils/fullscreen-gesture-event.js';
 import { useStoreVersion } from '../../hooks/use-store-version.js';
 import { canHighlight } from '../../utils/css-highlight.js';
+import { keyedBlock } from '../../renderer/mark-keys.js';
 import { verseAt } from '../sheets/verse-tap.js';
 import { caretAt } from '../sheets/selection-drag.js';
 import { listenInPlan } from '../../utils/plan-mode.js';
+import { IconFrame } from './UiIcon.jsx';
+import { numberIn } from '../../data/translations.js';
 
 const HL_NAME = 'vot-reading';
 /** How long a deliberate user scroll suspends follow-scroll. */
@@ -127,20 +131,6 @@ const DRIFT_PX = 1.5;
 const LEAD_S = 0.15;
 
 /**
- * The release asset this track streams: the URL's last path segment without
- * its `.mp3`. Every VOT audio URL is `<releasePrefix><assetId>.mp3` and the
- * asset id is `[A-Za-z0-9_-]+` (utils/audio-track.js owns that contract).
- *
- * @param {any} track
- * @returns {string}
- */
-function _assetIdOf(track) {
-  const url = (track && typeof track.url === 'string') ? track.url : '';
-  const tail = url.slice(url.lastIndexOf('/') + 1);
-  return tail.slice(-4).toLowerCase() === '.mp3' ? tail.slice(0, -4) : '';
-}
-
-/**
  * The per-ASSET timeline of an alternate rendition, when one has shipped.
  * Alternates are aligned individually (each reader's recording has its own
  * pacing), so they are keyed by asset id rather than by letter.
@@ -150,7 +140,7 @@ function _assetIdOf(track) {
  */
 function _altRowsFor(track) {
   const g = /** @type {any} */ (globalThis);
-  const id = _assetIdOf(track);
+  const id = assetIdOf(track && track.url);
   return (id && g.AUDIO_SYNC_ALT && g.AUDIO_SYNC_ALT[id]) || null;
 }
 
@@ -177,18 +167,20 @@ function _altRowsFor(track) {
  * existing whole-block sentinel, and the "block index" column carries the
  * verse NUMBER rather than a positional index — verse number is stable across
  * translations where an index is not (WEB has no Acts 8:37, so its verse 38
- * sits at index 37). A verse the rendered chapter lacks simply fails to
- * resolve and paints nothing.
+ * sits at index 37). Where two verses change places between the Bible read and
+ * the one on the page, the number is the page's (numberIn). A verse the
+ * rendered chapter lacks simply fails to resolve and paints nothing.
  *
  * @param {string} bookId
  * @param {number} chapter
- * @param {string} volKey  e.g. 'bible-brm-kjv' — translated to its EDITION id
- *   by bibleSyncGlobalFor (utils/audio-track.js), never sliced by hand.
+ * @param {any} ed  the recording's edition (BIBLE_AUDIO_EDITIONS); its volKey is
+ *   translated to its EDITION id by bibleSyncGlobalFor, never sliced by hand.
+ * @param {string} [page]  the Bible on the page; left out, the recording's own
  * @returns {any[] | null}
  */
 const _bibleRowCache = new Map();
 
-function _bibleRowsFor(bookId, chapter, volKey) {
+function _bibleRowsFor(bookId, chapter, ed, page = ed.translation) {
   // The expanded rows are CACHED, and that is not an optimisation. `rows` is a
   // render-time value feeding the frags memo, which feeds the dependency array
   // of the rAF loop; handing back a freshly allocated array each render would
@@ -198,8 +190,8 @@ function _bibleRowsFor(bookId, chapter, volKey) {
   const g = /** @type {any} */ (globalThis);
   // A volKey no edition claims is not our problem to guess about — it reads
   // as "no table", the same as one that just hasn't loaded yet.
-  const table = g[bibleSyncGlobalFor(volKey) || ''];
-  const cacheKey = volKey + ':' + bookId + ':' + chapter;
+  const table = g[bibleSyncGlobalFor(ed.volKey) || ''];
+  const cacheKey = [ed.volKey, bookId, chapter, page].join(':');
   const hit = _bibleRowCache.get(cacheKey);
   // The cached rows are only valid for the TABLE they were expanded from.
   // Holding them by key alone would serve a previous table's timings after
@@ -211,7 +203,7 @@ function _bibleRowsFor(bookId, chapter, volKey) {
   if (!Array.isArray(cs) || !cs.length) return null;   // not loaded yet — do NOT cache the miss
   const rows = [];
   for (let i = 0; i < cs.length; i++) {
-    if (cs[i] > 0) rows.push([cs[i] / 100, i + 1, -1, -1, 0]);
+    if (cs[i] > 0) rows.push([cs[i] / 100, numberIn(bookId, chapter, i + 1, ed.translation, page), -1, -1, 0]);
   }
   const out = rows.length ? rows : null;
   _bibleRowCache.set(cacheKey, { table, rows: out });
@@ -238,7 +230,7 @@ function _bibleRowsFor(bookId, chapter, volKey) {
  */
 function _partOf(key, track) {
   const g = /** @type {any} */ (globalThis);
-  const assetId = _assetIdOf(track);
+  const assetId = assetIdOf(track && track.url);
   const parts = (g.AUDIO_MANIFEST && g.AUDIO_MANIFEST[key]) || null;
   if (!assetId || !Array.isArray(parts)) return -1;
   return parts.findIndex((p) => p && p[0] === assetId);
@@ -257,9 +249,10 @@ function _partOf(key, track) {
  * @param {string} key
  * @param {any} track
  * @param {number} [chapter] - the VIEWED chapter, for Bible surfaces only
- * @param {string} [paintVolKey] - the volKey of the edition PLAYING, resolved
- *   from the recording's own asset name. Bible surfaces only; '' or absent
- *   means paint nothing rather than fall back to the Settings edition.
+ * @param {any} [paintEd] - the edition PLAYING, resolved from the recording's
+ *   own asset name. Bible surfaces only; '' or null means paint nothing rather
+ *   than fall back to the Settings edition.
+ * @param {string} [page] - the Bible on the page, for its verse numbers
  * @returns {any[] | null}
  */
 /**
@@ -272,11 +265,11 @@ function _partOf(key, track) {
 function _sectionRowsFor(key, track, sectionKey) {
   if (!sectionKey || sectionKey !== key) return null;
   const g = /** @type {any} */ (globalThis);
-  const table = g.AUDIO_SYNC_SECTIONS && g.AUDIO_SYNC_SECTIONS[_assetIdOf(track)];
+  const table = g.AUDIO_SYNC_SECTIONS && g.AUDIO_SYNC_SECTIONS[assetIdOf(track && track.url)];
   return (table && table[key]) || null;
 }
 
-function _syncFor(key, track, chapter, paintVolKey, sectionKey) {
+function _syncFor(key, track, chapter, paintEd, sectionKey, page) {
   const g = /** @type {any} */ (globalThis);
   // Bible first, and never through the letters' primary-asset check below —
   // that reads AUDIO_MANIFEST, while Bible recordings live in
@@ -289,8 +282,8 @@ function _syncFor(key, track, chapter, paintVolKey, sectionKey) {
     // The table belongs to the RECORDING, never to the Settings edition. A
     // recording whose name claims no edition we know paints nothing rather
     // than borrowing whatever the setting happens to say.
-    if (!paintVolKey) return null;
-    return _bibleRowsFor(key.slice(key.indexOf(':') + 1), chapter, paintVolKey);
+    if (!paintEd) return null;
+    return _bibleRowsFor(key.slice(key.indexOf(':') + 1), chapter, paintEd, page);
   }
   const alt = _altRowsFor(track);
   if (alt) return alt;
@@ -336,7 +329,7 @@ export function liveBibleFragments(track) {
   if (!(chapter > 0)) return null;
   const ed = resolveBibleAudio({ track }).paint;
   if (!ed) return null;
-  return _bibleRowsFor(track.key.slice(track.key.indexOf(':') + 1), chapter, ed.volKey);
+  return _bibleRowsFor(track.key.slice(track.key.indexOf(':') + 1), chapter, ed);
 }
 
 /**
@@ -550,6 +543,8 @@ function _follow(range, mainRef, userScrollAt, glideRef, hold) {
   if (_readerSelecting()) return false;
   const scroller = _scrollerOf(mainRef);
   if (!scroller) return false;
+  const box = scroller.getBoundingClientRect();
+  if (!box.height) return false;   // not laid out (hidden tab, jsdom) — nothing to aim at
   // BACK TO THE VOICE (player brief 3d, picture 17): a reader who scrolled the lit line off screen is reading
   // elsewhere on purpose. The page stays where they put it, with the pill, until they tap it or the voice
   // comes onto the screen they are looking at; then the follow goes on as before. Checked BEFORE the hand's window:
@@ -557,14 +552,10 @@ function _follow(range, mainRef, userScrollAt, glideRef, hold) {
   // pointed away from a lit line under their finger until the window ran out.
   if (hold && hold.held) {
     const side = _sideOf(range, scroller);
-    // Moved a little while the title was read (no line lit yet), the first line further down: he has not gone past it.
-    // Words he asked for are his place, wherever the voice is.
-    if (side < 0 || (side && (hold.range || hold.landed))) { _holdShow(hold, side); return false; }
+    if (side) { _holdShow(hold, side); return false; }
     _holdRelease(hold);
   }
   if (Date.now() - userScrollAt.current < USER_SCROLL_MS) return false;
-  const box = scroller.getBoundingClientRect();
-  if (!box.height) return false;   // not laid out (hidden tab, jsdom) — nothing to aim at
   // The band is a share of the room the reader can SEE. Whatever sits over the bottom of the
   // scroller declares itself with scroll-padding-bottom (the tour's docked card, 2026-09-04: at
   // 1.8x on a 699 px phone the band's 60 % line sat under a card whose top was at 48 %, and the
@@ -601,10 +592,10 @@ function _sideOf(range, scroller) {
 }
 
 /**
- * One reading pane's hold on its follow: `held` while the reader's hand has the lit line off screen, `landed` where the
- * app brought him to words he asked for, `dir` the side the pill points to, `range` the line last lit (none before the
- * first), `set` the pill's own setter (only the pill re-renders, never the reading screen: header rule 2).
- * @typedef {{ held: boolean, landed: boolean, dir: number, range: any, set: ((d: number) => void) | null }} VoiceHold
+ * One reading pane's hold on its follow: `held` while the reader's hand has the lit line off screen, `dir` the side
+ * the pill points to, `range` the line last lit (none before the first), `set` the pill's own setter (only the pill
+ * re-renders, never the reading screen: header rule 2).
+ * @typedef {{ held: boolean, dir: number, range: any, set: ((d: number) => void) | null }} VoiceHold
  */
 /** @param {VoiceHold} h @param {number} dir */
 function _holdShow(h, dir) {
@@ -617,21 +608,21 @@ function _holdHide(h) {
 }
 /** @param {VoiceHold} h */
 function _holdRelease(h) {
-  h.held = h.landed = false;
-  _holdHide(h);
+  h.held = false;
+  if (h.dir) { h.dir = 0; if (h.set) h.set(0); }
 }
-/** The recording is over with, and the line it last lit. @param {VoiceHold} h */
-function _holdEnd(h) {
-  _holdRelease(h);
-  h.range = null;
-}
+
+/** The page he left while he read ahead of the voice, and its recording. @type {{ at: string, track: any } | null} */
+let _leftAhead = null;
+/** The player's "Open the chapter" asks for the voice, not for the place he had. */
+export const toTheVoice = () => { _leftAhead = null; };
 
 /** @param {{ up: boolean }} props */
 function ArrowGlyph({ up }) {
   return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <IconFrame w="1.8" round>
       {up ? <path d="M12 19V5M6 11l6-6 6 6" /> : <path d="M12 5v14M6 13l6 6 6-6" />}
-    </svg>
+    </IconFrame>
   );
 }
 
@@ -721,7 +712,7 @@ function _paintAt(frags, i, mainRef, letterId, hlKeyFn, readAlongFollow, userScr
   const map = offsetMapFn && offsetMapFn(bi);
   const cs = map ? map(cs0) : cs0;
   const ce = map ? map(ce0, true) : ce0;
-  const blockEl = mainRef.current && mainRef.current.querySelector('[data-hl-key="' + hlKeyFn(letterId, bi) + '"]');
+  const blockEl = mainRef.current && keyedBlock(mainRef.current, hlKeyFn(letterId, bi));
   // EVERY give-up path clears. A row whose block is missing or whose offsets no
   // longer resolve must leave the reader with NO wash, not with the previous
   // clause still lit while the voice has moved on — a stale highlight reads as
@@ -741,9 +732,8 @@ function _paintAt(frags, i, mainRef, letterId, hlKeyFn, readAlongFollow, userScr
   const H = /** @type {any} */ (globalThis).Highlight;
   if (typeof H !== 'function') { clear(); return false; }
   /** @type {any} */ (CSS).highlights.set(HL_NAME, new H(range));
-  const owing = readAlongFollow && _follow(range, mainRef, userScrollAt, glideRef, hold);
   if (hold) hold.range = range;
-  return owing;
+  return readAlongFollow ? _follow(range, mainRef, userScrollAt, glideRef, hold) : false;
 }
 
 /**
@@ -775,11 +765,10 @@ function listenTargetAt(frags, hlKey, offset, letterId, hlKeyFn, offsetMapFn, ma
     if ((map ? map(cs0) : cs0) <= offset) target = i;
   }
   if (target >= 0 || !mainEl) return target;
-  const esc = (k) => String(k).replace(/"/g, '\\"');
-  const blockEl = mainEl.querySelector('[data-hl-key="' + esc(hlKey) + '"]');
+  const blockEl = keyedBlock(mainEl, hlKey);
   if (!blockEl) return -1;
   for (let i = 0; i < frags.length; i++) {
-    const el = mainEl.querySelector('[data-hl-key="' + esc(hlKeyFn(letterId, frags[i][1])) + '"]');
+    const el = keyedBlock(mainEl, hlKeyFn(letterId, frags[i][1]));
     if (el && (blockEl.compareDocumentPosition(el) & 4)) return i;   // 4 = DOCUMENT_POSITION_FOLLOWING
   }
   return -1;
@@ -830,8 +819,7 @@ function listenPartTarget(rows, hlKey, offset, letterId, hlKeyFn, offsetMapFn, m
   return null;
 }
 
-const LISTEN_PART_MSG = 'Couldn’t start the recording here.';
-const LISTEN_TOAST_ID = 'vot-listen-toast';
+const sayNotHere = () => showToast({ id: 'vot-listen-toast', className: 'vot-toast', text: 'Couldn’t start the recording here.' });
 /** How long a Listen from here waits for the unit it started (and its timings) before it is dropped. */
 const LISTEN_WAIT_MS = 20000;
 
@@ -881,6 +869,7 @@ export function ReadAlongHighlight({ volKey, letterId, mainRef, hlKeyFn, readAlo
   // id; a body that ships audio under none of our editions).
   const paintEd = chapter ? resolveBibleAudio({ track }).paint : null;
   const paintVolKey = paintEd ? paintEd.volKey : '';
+  const page = textKey.split(':')[0];   // the Bible on the page
   // A Bible track's key carries its own edition, so `track.key === key` asked
   // "is this book playing IN THE SETTINGS EDITION" — and answered no for a
   // library recording of the same book from any other edition, killing the wash
@@ -900,7 +889,7 @@ export function ReadAlongHighlight({ volKey, letterId, mainRef, hlKeyFn, readAlo
   const time = st.time;
   const lastFrag = React.useRef(-1);
   const userScrollAt = React.useRef(0);
-  const hold = React.useRef(/** @type {VoiceHold} */ ({ held: false, landed: false, dir: 0, range: null, set: null }));
+  const hold = React.useRef(/** @type {VoiceHold} */ ({ held: false, dir: 0, range: null, set: null }));
   const owed = React.useRef(false);
   // NEW WORDS UNDER THE SAME CLOCK. When the host swaps the text in place (a
   // Bible chapter moving to its recording's translation once that edition's
@@ -1001,7 +990,7 @@ export function ReadAlongHighlight({ volKey, letterId, mainRef, hlKeyFn, readAlo
   // off it), its verse is washed on that chapter too, which stands beside this one, so the page that slides in under the
   // thumb already has the wash, and stands at the voice (_standAtVoice). No glide, no hold, no pill.
   const nearCh = chapter && loaded && readAlongOn && track && track.key ? AudioPlayer.bibleChapterOfTrack(track) : 0;
-  const nearRows = nearCh && nearCh !== chapter && Math.abs(nearCh - chapter) === 1 ? _bibleRowsFor(letterId, nearCh, paintVolKey) : null;
+  const nearRows = nearCh && nearCh !== chapter && Math.abs(nearCh - chapter) === 1 ? _bibleRowsFor(letterId, nearCh, paintEd, page) : null;
   const nearAt = nearRows ? fragmentAt(nearRows, st.time) : -1;
   React.useEffect(() => {
     if (!nearRows || nearAt < 0 || typeof document === 'undefined') return undefined;
@@ -1060,7 +1049,7 @@ export function ReadAlongHighlight({ volKey, letterId, mainRef, hlKeyFn, readAlo
       if (id != null) { try { cancelAnimationFrame(id); } catch (_e) { /* frame source gone */ } }
     };
   }, [nearLetterFrags, nearLetterPlaying, nearLetterId, hlKeyFn, st.time, readAlongFollow]);
-  const rows =(loaded && readAlongOn) ? _syncFor(key, track, chapter, paintVolKey, sectionKey) : null;
+  const rows = (loaded && readAlongOn) ? _syncFor(key, track, chapter, paintEd, sectionKey, page) : null;
   // An alternate rendition's rows are keyed by ASSET, so they describe exactly
   // one recording and are always part 0 — the queue-position part index means
   // nothing to them. Bible rows are per CHAPTER and likewise always part 0, and
@@ -1085,19 +1074,22 @@ export function ReadAlongHighlight({ volKey, letterId, mainRef, hlKeyFn, readAlo
     const mark = () => { userScrollAt.current = Date.now(); owed.current = false; _cancelGlide(glide); };
     // Listen and Continue ask for the voice: that press is no scroll, nor is the way up to the button.
     const press = (/** @type {any} */ e) => { if (e.target.closest('.hero-play-pill')) userScrollAt.current = 0; };
-    const off = new AbortController();
-    const opts = { capture: true, passive: true, signal: off.signal };
-    el.addEventListener('click', press, opts);
-    for (const hand of ['wheel', 'touchmove', 'pointerdown', 'keydown']) el.addEventListener(hand, mark, opts);
-    // The first key that scrolls comes here as the focus it hands the page (use-desktop-keyboard.js).
-    el.addEventListener('focusin', (e) => { if (e.target === el) mark(); }, opts);
-    return () => off.abort();
+    const noPress = hearAll(el, ['click'], press), noHand = hearAll(el, ['wheel', 'touchmove', 'pointerdown'], mark);
+    return () => { noPress(); noHand(); };
   }, [mainRef, key]);
+  // Ahead of the voice he looks something up (a related verse, a footnote's passage) and comes back: the page is his still,
+  // as long as that recording is on. Before the effect that lets go, so that this one's cleanup runs first.
+  React.useEffect(() => {
+    const h = hold.current, at = key + ':' + chapter;
+    if (_leftAhead && _leftAhead.track !== track) _leftAhead = null;
+    if (_leftAhead && _leftAhead.at === at) { h.held = true; _leftAhead = null; }
+    return () => { if (h.held) _leftAhead = { at, track }; };
+  }, [key, chapter, track]);
   // BACK TO THE VOICE: a scroll by the reader's hand (one inside the hand's window, or any while held) that leaves the
   // lit line off screen holds the follow and raises the pill; one that brings it back lets go. Only while this pane
   // plays and follows. Auto-scroll is his own scrolling, however long it runs: where he stops it is his place. So is
   // where he goes while the title is read (some 18 s of a letter), before any line is lit. Both hold without a pill, and
-  // _follow settles it when the run stands still or the first line is lit: past that line he stays, before it he is taken there.
+  // _follow settles it when the run stands still or the first line is lit.
   const holding = active && readAlongOn && readAlongFollow;
   // Paused on this pane's recording: the pill hides and the hold stands, so reading ahead, pausing to think and
   // playing on does not pull the page back (the next frame's _follow shows the pill again, or lets go if the voice
@@ -1109,32 +1101,35 @@ export function ReadAlongHighlight({ volKey, letterId, mainRef, hlKeyFn, readAlo
   React.useEffect(() => {
     const el = _scrollerOf(mainRef);
     const h = hold.current;
-    if (!el || !holding) { if (pausedHere.current) _holdHide(h); else _holdEnd(h); return undefined; }
-    let raf = 0;
+    if (!el || !holding) { if (pausedHere.current) _holdHide(h); else _holdRelease(h); return undefined; }
+    let raf = /** @type {number | null} */ (null);
     const check = () => {
-      raf = 0;
+      raf = null;
       const auto = document.body.classList.contains('autoscroll-running');
       // Not the reader's scroll. Find in the page moves it for him: with its row open, whatever is no glide of ours is his.
       if (!auto && !h.held && Date.now() - userScrollAt.current >= USER_SCROLL_MS && (glide.current != null || !document.querySelector('.find-pill'))) return;
       if (auto || !h.range) { _holdHide(h); h.held = true; owed.current = auto; return; }
       const side = _sideOf(h.range, el);
-      if (side) _holdShow(h, side); else _holdRelease(h);
+      if (side) _holdShow(h, side); else if (h.range) _holdRelease(h);
     };
     // The app is bringing him to words he asked for (a link, a highlight, a search): his place, as if his own hand had
     // scrolled there. The next sentence took him off them again when he had last touched the page over 4 s before.
-    const onLanding = () => { userScrollAt.current = Date.now(); _cancelGlide(glide); h.held = h.landed = true; };
-    const onScroll = () => { raf = raf || requestAnimationFrame(check); };
+    const onLanding = () => { userScrollAt.current = Date.now(); _cancelGlide(glide); h.held = true; };
+    const onScroll = () => {
+      if (raf != null) return;
+      if (typeof requestAnimationFrame === 'function') raf = requestAnimationFrame(check); else check();
+    };
     el.addEventListener('scroll', onScroll, { passive: true });
     el.addEventListener('vot:landing', onLanding);
     return () => {
       el.removeEventListener('scroll', onScroll);
       el.removeEventListener('vot:landing', onLanding);
-      cancelAnimationFrame(raf);
-      if (pausedHere.current && _holdKey.current === key) _holdHide(h); else _holdEnd(h);
+      if (raf != null) { try { cancelAnimationFrame(raf); } catch (_e) { /* frame source gone */ } }
+      if (pausedHere.current && _holdKey.current === key) _holdHide(h); else _holdRelease(h);
     };
   }, [mainRef, key, holding]);
   // A hold kept through a pause ends when this page's recording leaves the bar (closed, another one started).
-  React.useEffect(() => { if (!loaded) _holdEnd(hold.current); }, [loaded]);
+  React.useEffect(() => { if (!loaded) _holdRelease(hold.current); }, [loaded]);
   // The pill's tap: let go, and the next frame repaints the lit line and glides to it.
   const backToVoice = React.useCallback(() => {
     _holdRelease(hold.current);
@@ -1331,7 +1326,7 @@ export function ReadAlongHighlight({ volKey, letterId, mainRef, hlKeyFn, readAlo
   /** Land a Listen from here: a seek when the place is in the playing part. In another part of a multi-part letter
    *  (sweep W62) the queue moves to that part (playAt), starting at the place: 'unreachable' when this queue does
    *  not hold the part (a start past it), or a move through the host's Listen already happened and missed;
-   *  'none' when nothing at or after the place is timed. */
+   *  'none' when nothing at or after the place is timed (Romans 16:25 in the WEB, which has it at 14:24). */
   const _land = (/** @type {any} */ c, /** @type {{ hlKey: string, offset: number | null, at: number, hops?: number }} */ p) => {
     if (p.offset != null && p.offset < 0 && !c.part) { AudioPlayer.seek(0); return 'seeked'; }
     const multi = !c.perAsset && !!c.rows && c.rows.some((/** @type {any[]} */ f) => (f[4] || 0) !== c.part);
@@ -1357,7 +1352,7 @@ export function ReadAlongHighlight({ volKey, letterId, mainRef, hlKeyFn, readAlo
     const w = /** @type {any} */ (window);
     const has = (/** @type {string} */ hlKey) => {
       const el = mainRef.current;
-      return !!(el && hlKey && el.querySelector('[data-hl-key="' + String(hlKey).replace(/"/g, '\\"') + '"]'));
+      return !!(el && hlKey && keyedBlock(el, hlKey));
     };
     const entry = {
       has,
@@ -1384,11 +1379,9 @@ export function ReadAlongHighlight({ volKey, letterId, mainRef, hlKeyFn, readAlo
         const c = listenCtx.current;
         if (!play && c.loaded && (c.frags || (c.rows && c.rows.length))) {
           const r = landRef.current(c, { hlKey, offset: off, at: Date.now() });
-          if (r === 'moved') return true;   // the part it moved to plays from the place
-          if (r !== 'unreachable') {
-            if (c.status === 'paused') AudioPlayer.toggle();
-            return true;
-          }
+          if (r === 'none') sayNotHere();
+          if (r === 'seeked' && c.status === 'paused') AudioPlayer.toggle();
+          if (r !== 'unreachable') return true;   // 'moved': the part it moved to plays from the place
           // The part is not in this queue: the host's Listen queues the whole letter, then the landing moves once.
           pendingListen.current = { hlKey, offset: off, at: Date.now(), hops: 1 };
         } else pendingListen.current = { hlKey, offset: off, at: Date.now() };
@@ -1410,8 +1403,9 @@ export function ReadAlongHighlight({ volKey, letterId, mainRef, hlKeyFn, readAlo
     const c = listenCtx.current;
     if (!p || !loaded || !(frags || (c.rows && c.rows.length))) return;
     pendingListen.current = null;
-    // A move to another part re-arms the landing (_land); a part it cannot reach says so.
-    if (landRef.current(c, p) === 'unreachable') showToast({ id: LISTEN_TOAST_ID, className: 'vot-toast', text: LISTEN_PART_MSG });
+    // A move to another part re-arms the landing (_land); a place it cannot reach says so.
+    const r = landRef.current(c, p);
+    if (r === 'none' || r === 'unreachable') sayNotHere();
     userScrollAt.current = Date.now();
     // `track`: the host's Listen can start the very part that was playing (same rows, same frags), and the landing
     // still has to run to say it could not reach the place.

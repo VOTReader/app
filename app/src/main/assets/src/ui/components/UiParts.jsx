@@ -247,7 +247,7 @@ export function RowPlay({ label, onClick, playing = false }) {
  * The three buttons. kind: 'primary' (filled, ONE a screen), 'secondary' (the outline), 'text' (gold words, no box).
  * `small` is 40 px; `danger` only for destroying something; words, never a cross and a tick.
  * @param {{ kind?: 'primary' | 'secondary' | 'text', small?: boolean, danger?: boolean, wide?: boolean, icon?: string,
- *   children: any, onClick?: () => void, disabled?: boolean, type?: 'button' | 'submit', ariaLabel?: string, className?: string }} props
+ *   children: any, onClick?: (e?: any) => void, disabled?: boolean, type?: 'button' | 'submit', ariaLabel?: string, className?: string }} props
  */
 export function UiButton({ kind = 'secondary', small = false, danger = false, wide = false, icon, children, onClick, disabled = false,
   type = 'button', ariaLabel, className = '' }) {

@@ -62,6 +62,13 @@ describe('excerptLanding', () => {
     expect(excerptLanding('down to the river. And He said, ‘Hear Me', quoted, ['river', 'hear', 'me']).index).toBe(1);
   });
 
+  // a study's prophecies: the index sets a stop after each name, and the page has none
+  it('the name of a prophecy lands on that name, not on another that begins the same', () => {
+    const texts = ['The Messiah Would Be Born a Savior', 'For unto us a Child is born.', 'The Messiah Would Be Born in Bethlehem', 'But you, Bethlehem Ephrathah.'];
+    expect(excerptLanding('The Messiah Would Be Born in Bethlehem. YahuShua', texts, ['messiah', 'born', 'bethlehem'])).toEqual({ index: 2, off: 0 });
+    expect(excerptLanding('The Messiah Would Be Born in Bethlehem. But you', texts, ['messiah', 'born', 'bethlehem'])).toEqual({ index: 2, off: 0 });
+  });
+
   it('nothing holds it: -1', () => {
     expect(excerptLanding('zebra crossing at dawn', TEXTS)).toEqual({ index: -1, off: -1 });
     expect(excerptLanding('', TEXTS)).toEqual({ index: -1, off: -1 });

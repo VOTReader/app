@@ -41,9 +41,8 @@ export function StudyFigure({ src, alt }) {
     const title = chartTitle(alt);
     return (
       <>
-        <button type="button" className="study-figure is-chart" aria-haspopup="dialog"
-          aria-label={title + ', a chart. Opens larger, to zoom'} onClick={() => setOpen(true)}>
-          <img src={src} alt="" />
+        <button type="button" className="study-figure is-chart" aria-haspopup="dialog" onClick={() => setOpen(true)}>
+          <img src={src} alt={title} />
           <span className="study-figure-hint"><UiIcon name="out" size="sm" />Open chart<span className="study-figure-hint-more">{' \xB7 ' + byHand('pinch', 'scroll') + ' to zoom'}</span></span>
         </button>
         {open ? <ChartViewer chart={{ title, src }} onClose={close} /> : null}

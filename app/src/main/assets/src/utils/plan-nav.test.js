@@ -1,7 +1,7 @@
 /* plan-nav — the pages of Reading plans belong to the tab: an entry from outside starts at the bottom; a reading, Settings,
    another tab, a reload or a page Chrome dropped comes back to the page it left; a caller can open a plan's page. */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { planNavStack, openPlanNav, keepPlanNav, planNavMounted, planNavKept, pushPlanView, resetPlanViews, popPlanView, plansLeft, keptHere, keepTop, keptDraft, keepDraft, planNavNow, putPlanNav, planNavOpens, _resetPlanNavForTests } from './plan-nav.js';
+import { planNavStack, openPlanNav, keepPlanNav, planNavMounted, planNavKept, pushPlanView, resetPlanViews, popPlanView, plansLeft, keptHere, keepTop, keptDraft, keepDraft, planNavNow, putPlanNav, planNavOpens, planPageOf, goPlanViews, _resetPlanNavForTests } from './plan-nav.js';
 import { setReadingHost } from './reading-list.js';
 
 /** The app: tabs that live on (they are saved whole), and the one on screen. */
@@ -17,9 +17,9 @@ const HOME = { v: /** @type {'home'} */ ('home') }, PLAN = { v: /** @type {'plan
 
 describe('plan-nav', () => {
   it('push and pop; at the bottom, Back says so and the screen leaves', () => {
-    pushPlanView({ v: 'start' }); pushPlanView({ v: 'choose' });
+    pushPlanView({ v: 'add', id: 'new' }); pushPlanView({ v: 'change', id: 'new' });
     expect(popPlanView()).toBe(true);
-    expect(planNavStack()).toEqual([HOME, { v: 'start' }]);
+    expect(planNavStack()).toEqual([HOME, { v: 'add', id: 'new' }]);
     resetPlanViews([{ v: 'home' }, PLAN]);
     expect([popPlanView(), popPlanView(), planNavStack()]).toEqual([true, false, [HOME]]);
   });
@@ -33,42 +33,48 @@ describe('plan-nav', () => {
     expect(popPlanView()).toBe(true); expect(planNavStack()).toEqual([HOME, { v: 'list' }]);
   });
   it('a plan being put together comes back with its page; opened by a caller, a page has none', () => {
-    pushPlanView({ v: 'start' }); keepDraft({ draft: { kind: 'own' }, picks: [{ t: 'b', id: 'ruth', some: null }] }); vi.advanceTimersByTime(400);
+    pushPlanView({ v: 'add', id: 'new' }); keepDraft({ draft: { kind: 'own' }, picks: [{ t: 'b', id: 'ruth', some: null }] }); vi.advanceTimersByTime(400);
     reload();
     expect(keptDraft()).toEqual({ draft: { kind: 'own' }, picks: [{ t: 'b', id: 'ruth', some: null }] });
     openPlanNav([HOME, PLAN]); expect(keptDraft()).toBe(null);
   });
   it('a plan a link brought is over his own, which come back as they were: the page, its place and the draft', () => {
-    pushPlanView({ v: 'start' }); keepTop(keptHere('start'), 220); keepDraft({ draft: { kind: 'own' }, picks: null });
+    pushPlanView({ v: 'add', id: 'new' }); keepTop(keptHere('add:new'), 220); keepDraft({ draft: { kind: 'own' }, picks: null });
     const own = JSON.parse(JSON.stringify(planNavNow()));   // at once: what was still to be noted is in it
-    openPlanNav([HOME, { v: 'start' }], { kind: 'psalms' }); keepDraft({ draft: { kind: 'john' }, picks: null });
+    openPlanNav([HOME, { v: 'add', id: 'new' }], { kind: 'psalms' }); keepDraft({ draft: { kind: 'john' }, picks: null });
     const opens = planNavOpens();
     putPlanNav(own); vi.advanceTimersByTime(400);           // nothing of the link's is written over them
     expect(planNavOpens()).not.toBe(opens);                 // the screen, if it is the one up, is made anew
     planNavMounted();
-    expect(planNavStack()).toEqual([HOME, { v: 'start' }]);
-    expect(keptHere('start').top).toBe(220);
+    expect(planNavStack()).toEqual([HOME, { v: 'add', id: 'new' }]);
+    expect(keptHere('add:new').top).toBe(220);
     expect(keptDraft()).toEqual({ draft: { kind: 'own' }, picks: null });
+  });
+  it('a second link while he is still reading: Back from it has his pages, not the first link\'s', () => {
+    resetPlanViews([HOME, PLAN]);
+    const own = planNavNow();
+    openPlanNav([{ v: 'add', id: 'new' }], { kind: 'john' }); putPlanNav(own);
+    expect(planNavNow()).toEqual(own);
   });
   it('the screen is made anew when its tab has the new pages, not before: made too early it stood on the old ones (Safari)', () => {
     resetPlanViews([HOME, PLAN]);
     const late = /** @type {any[]} */ ([]);
     setReadingHost({ tab: () => tabs[on], patch: (p) => { late.push(p); } });
     const key = planNavOpens();
-    openPlanNav([HOME, { v: 'start' }], { kind: 'john' });
+    openPlanNav([HOME, { v: 'add', id: 'new' }], { kind: 'john' });
     expect(planNavOpens()).toBe(key);
     late.forEach(patch);
     expect(planNavOpens()).not.toBe(key);
     planNavMounted();
-    expect(planNavStack()).toEqual([HOME, { v: 'start' }]);
-    expect(keptDraft()).toEqual({ draft: { kind: 'john' } });
+    expect(planNavStack()).toEqual([HOME, { v: 'add', id: 'new' }]);
+    expect(keptDraft()).toEqual({ kind: 'john' });
   });
   it('each tab has its own pages, and a scroll still being noted never lands in another tab', () => {
     tabs = [tabs[0], plansTab({ id: 'b' })];
     pushPlanView(PLAN); keepTop(keptHere('plan:r1'), 50);
     on = 1; vi.advanceTimersByTime(400); planNavMounted();
     expect(planNavStack()).toEqual([HOME]); expect(tabs[1].plansAt).toBe(null);
-    pushPlanView({ v: 'start' });
+    pushPlanView({ v: 'add', id: 'new' });
     on = 0; planNavMounted();
     expect(planNavStack()).toEqual([HOME, PLAN]);
   });
@@ -91,13 +97,13 @@ describe('plan-nav', () => {
     expect(plansLeft(plansTab({ screen: 'home' })), 'nothing kept, nothing to drop').toBe(false);
   });
   it('each page keeps its own place; one opened anew starts at its top (audit A10)', () => {
-    keptHere('start').top = 640;
-    pushPlanView({ v: 'choose' });
-    expect(keptHere('choose').top).toBe(0);
-    keptHere('choose').top = 90; popPlanView();
-    expect(keptHere('start').top).toBe(640);
-    pushPlanView({ v: 'choose' });
-    expect(keptHere('choose').top).toBe(0);
+    keptHere('add:new').top = 640;
+    pushPlanView({ v: 'change', id: 'new' });
+    expect(keptHere('change:new').top).toBe(0);
+    keptHere('change:new').top = 90; popPlanView();
+    expect(keptHere('add:new').top).toBe(640);
+    pushPlanView({ v: 'change', id: 'new' });
+    expect(keptHere('change:new').top).toBe(0);
     resetPlanViews([{ v: 'home' }, PLAN]);   // the plan just started: its page has a place of its own
     expect(keptHere('plan:r1').top).toBe(0);
   });
@@ -107,17 +113,20 @@ describe('plan-nav', () => {
     expect(planNavStack()).toEqual([HOME, PLAN]);
     expect(keptHere('plan:r1')).toMatchObject({ top: 300, open: { all: true } });
   });
-  it('read from the bottom page, the plan is named: it comes back to the plan it finished, where the page stood', () => {
-    keptHere('plan:r1').top = 300;   // the one plan running is the bottom page
-    keepPlanNav('r1'); planNavMounted();
-    expect(planNavStack()).toEqual([HOME, PLAN]);
-    expect(keptHere('plan:r1').top).toBe(300);
-    keepPlanNav('r1');   // and again: no second page of the same plan
-    expect(planNavStack()).toEqual([HOME, PLAN]);
+  it('the bottom page is the list, plans or none', () => { expect([planPageOf(HOME), planPageOf(PLAN)]).toEqual([{ v: 'list' }, PLAN]); });
+  it('the pages of the app before 12-28, kept in a tab, are the ones that took their place', () => {
+    const at = (/** @type {any[]} */ ...stack) => { tabs = [plansTab({ plansAt: { stack } })]; planNavMounted(); return planNavStack(); };
+    expect(at(HOME, { v: 'start' }, { v: 'choose' })).toEqual([HOME, { v: 'add', id: 'new' }]);
+    expect(at(HOME, PLAN, { v: 'contents', id: 'r1' })).toEqual([HOME, PLAN, { v: 'what', id: 'r1' }]);
+    expect(at(HOME, PLAN, { v: 'days', id: 'r1' })).toEqual([HOME, PLAN, { v: 'days', id: 'r1' }]);
   });
-  it('the bottom page turned into another page (its plan was stopped): that one starts at its top', () => {
-    keptHere('plan:r1').top = 300;
-    expect(keptHere('start').top).toBe(0);
+  it('to other pages: the ones they share stay as they are, with their places', () => {
+    resetPlanViews([HOME, PLAN, { v: 'change', id: 'r1' }, { v: 'what', id: 'r1' }, { v: 'add', id: 'r1' }, { v: 'add', id: 'r1', shelf: 'bible' }]);
+    goPlanViews([HOME, PLAN, { v: 'change', id: 'r1' }, { v: 'what', id: 'r1' }]);
+    expect(planNavStack()).toHaveLength(4);
+    resetPlanViews([HOME, PLAN]); keptHere('plan:r1').top = 200;
+    goPlanViews([HOME, PLAN, { v: 'days', id: 'r1' }]); popPlanView();
+    expect(keptHere('plan:r1').top).toBe(200);
   });
   it('opens at a plan\'s page when a caller asks', () => {
     openPlanNav([{ v: 'home' }, PLAN]); planNavMounted();

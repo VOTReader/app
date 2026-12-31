@@ -63,9 +63,26 @@ export function putWords(tokens, cells, edits) {
   for (const { e, at, n } of places.sort((x, y) => y.at - x.at)) {
     const ats = mine.slice(at, at + n).flatMap((t) => /** @type {any[]} */ (t.ats)), from = ats[0], to = ats[ats.length - 1];
     const cell = cells[from.c], v = cell.get(), was = v.slice(from.k, to.k + 1);
+    const beside = ats.every((p) => p.c === from.c) && besideAStyle(say(e.old), say(e.now), was);
+    if (beside) { cell.set(v.slice(0, from.k) + beside + v.slice(to.k + 1)); continue; }
     if (ats.some((p) => p.c !== from.c) || fold(was).replace(/\s+/g, ' ') !== fold(say(e.old))) throw new Conflict('the words run across a style or a note in the app: ' + e.site);
     cell.set(v.slice(0, from.k) + say(e.now) + v.slice(to.k + 1));
   }
+}
+
+/**
+ * What stands between two words changed where the second begins a style ("as I am true... _Let none" > "as I am true—_Let none"):
+ * the style's own sign stays where it is. null when anything else about the words is different.
+ * @param {string} old @param {string} now @param {string} was the app's text of `old`, its signs in it @returns {string | null}
+ */
+function besideAStyle(old, now, was) {
+  let p = 0, s = 0;
+  while (p < old.length && p < now.length && old[p] === now[p]) p++;
+  while (s < old.length - p && s < now.length - p && old[old.length - 1 - s] === now[now.length - 1 - s]) s++;
+  const mid = old.slice(p, old.length - s), tail = old.slice(old.length - s);
+  if (!mid || !fold(was).startsWith(fold(old.slice(0, p) + mid)) || !fold(was).endsWith(fold(tail))) return null;
+  const sign = was.slice(p + mid.length, was.length - tail.length);
+  return /^[_*]+$/.test(sign) ? was.slice(0, p) + now.slice(p, now.length - s) + sign + was.slice(was.length - tail.length) : null;
 }
 
 const TEXT = new Set(['v', 'text', 'label', 'title', 'subtitle', 'heading', 'intro', 'note', 'caption']);

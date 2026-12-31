@@ -9,13 +9,13 @@
    list of plans. This file holds the pages of the tab on screen and writes
    every change to it.
 
-   The bottom page is 'home', which is whatever helps most: the one plan
-   running, the list when there are more, the start page when there is none
-   (ui/screens/PlansScreen.jsx). An entry from outside (Library, the More
-   menu, Search) starts there, unless a caller set the stack on purpose
-   (openPlanNav: Home's plan row, a reading's Open the plan). The tab drops its
-   copy as soon as no way back leads here any more (plansLeft, asked by
-   hooks/use-page-turns.js), so the next entry starts at the bottom again.
+   The bottom page is 'home', the list of plans, always (Corbin 12-27: the
+   door led to three different pages, by how many plans were running). An entry
+   from outside (Yours, the More menu, Search) starts there, unless a caller
+   set the stack on purpose (openPlanNav: Home's plan row, a reading's Open the
+   plan, a link's plan). The tab drops its copy as soon as no way back leads
+   here any more (plansLeft, asked by hooks/use-page-turns.js), so the next
+   entry starts at the bottom again.
 
    Each page keeps its own place while it is in the stack: how far down it
    was, and what stood open on it. A page opened anew starts at its top
@@ -23,13 +23,17 @@
    title cut off). A plan being put together comes back too (keepDraft).
    Bundle-d only.
    ═══════════════════════════════════════════════════════════════════════ */
-import { readingHost } from './reading-list.js';
+import { readingHost, tabNow } from './reading-list.js';
 import { FRESH, leadsBackTo } from './tab-view.js';
 
 /**
- * @typedef {{ v: 'home' } | { v: 'list' } | { v: 'start' } | { v: 'choose' } | { v: 'plan', id: string } | { v: 'change', id: string } | { v: 'contents', id: string }} PlanView
- *   choose: the start page's own picks; contents: what a running plan reads
+ * @typedef {{ v: 'home' | 'list' } | { v: 'plan' | 'days', id: string } | { v: 'change' | 'what' | 'place' | 'pace' | 'week' | 'breaks', id: string }
+ *   | { v: 'add', id: string, shelf?: string, work?: string }} PlanView
+ *   days: every day of a plan; change: its settings, and under it what it reads, where the reader is, the pace, the week and the breaks; add: what
+ *   there is to read, a shelf of it, a work's pages. The settings of a plan not started yet are of the id 'new'
  */
+/** The pages a build before 12-28 left in a tab, as they are now. @type {Record<string, (x: any) => any>} */
+const OLD_PAGES = { start: () => ({ v: 'add', id: 'new' }), choose: () => ({ v: 'add', id: 'new' }), begin: () => ({ v: 'add', id: 'new' }), contents: (x) => ({ v: 'what', id: x.id }) };
 
 /** @type {PlanView[]} */
 let _stack = [{ v: 'home' }];
@@ -44,13 +48,12 @@ let _version = 0;
 let _visit = 0;
 /** The screen's key, so one already on screen takes the pages and the plan it was opened with. It is the tab's own word: the
  *  tab hears of an opening a render or two later, and a key ahead of it mounted the screen on the pages from before. */
-export const planNavOpens = () => { const t = _tabNow(); return Number(t && t.plansAt && t.plansAt.visit) || 0; };
+export const planNavOpens = () => { const t = tabNow(); return Number(t && t.plansAt && t.plansAt.visit) || 0; };
 const _subs = new Set();
 /** @param {PlanView[]} next @param {number} [same] how many pages from the bottom stay the pages they were */
 const _set = (next, same = 0) => { _stack = next; _kept = _kept.slice(0, same); _version++; _save(); for (const f of _subs) f(); };
 
 const _idOf = (/** @type {any} */ t) => (t && t.id) || '';
-const _tabNow = () => { const h = readingHost(); return h ? h.tab() : null; };
 /** @type {ReturnType<typeof setTimeout> | 0} */
 let _soon = 0;
 const _pages = () => ({ stack: _stack, kept: _kept, draft: _draft, visit: _visit });
@@ -64,16 +67,19 @@ function _save() {
 /** Once the finger rests: a scroll is many small changes. */
 const _saveSoon = () => { if (_soon) clearTimeout(_soon); _soon = setTimeout(_save, 300); };
 
-const PAGES = new Set(['home', 'list', 'start', 'choose', 'plan', 'change', 'contents']);
+const PAGES = new Set(['home', 'list', 'plan', 'days', 'change', 'what', 'place', 'pace', 'week', 'breaks', 'add']);
 /** The pages a tab has kept, or null: what it holds may be another build's. @param {any} tab @returns {{ stack: PlanView[], kept: Kept[], draft: any, visit: number } | null} */
 function _of(tab) {
   const at = tab && tab.plansAt;
-  if (!at || !Array.isArray(at.stack) || !at.stack.length || !at.stack.every((/** @type {any} */ x) => x && PAGES.has(x.v))) return null;
+  if (!at || !Array.isArray(at.stack) || !at.stack.length) return null;
+  const stack = at.stack.map((/** @type {any} */ x) => (x && OLD_PAGES[x.v] ? OLD_PAGES[x.v](x) : x))
+    .filter((/** @type {any} */ x, /** @type {number} */ i, /** @type {any[]} */ all) => !i || JSON.stringify(x) !== JSON.stringify(all[i - 1]));   // two old pages, one page now
+  if (!stack.every((/** @type {any} */ x) => x && PAGES.has(x.v))) return null;
   const kept = (Array.isArray(at.kept) ? at.kept : []).map((/** @type {any} */ k) => ({ key: String((k && k.key) || ''), top: Number(k && k.top) || 0, open: { ...(k && k.open) } }));
-  return { stack: at.stack.slice(), kept, draft: at.draft || null, visit: Number(at.visit) || 0 };
+  return { stack, kept, draft: at.draft || null, visit: Number(at.visit) || 0 };
 }
-/** The page a view stands for: the bottom one is whatever helps most (the header). @param {any} view @param {{ id: string }[]} running @returns {any} */
-export const planPageOf = (view, running) => (view.v !== 'home' ? view : running.length === 1 ? { v: 'plan', id: running[0].id } : { v: running.length ? 'list' : 'start' });
+/** The page a view stands for: the bottom one is the list. @param {any} view @returns {any} */
+export const planPageOf = (view) => (view.v === 'home' ? { v: 'list' } : view);
 /** Has the reader left Reading plans for good: does no Back of this tab lead there any more? Opened from a screen a visit
  *  starts from it begins at the bottom, whatever led there before. @param {any} tab */
 export function plansLeft(tab) {
@@ -84,13 +90,19 @@ export function plansLeft(tab) {
 /** The pages, bottom first. @returns {PlanView[]} */
 export const planNavStack = () => _stack;
 
-/** Open Reading plans at these pages, here or on its next mount; with a plan to be started, a link's (utils/plan-link.js), that one is chosen. @param {PlanView[]} views @param {any} [draft] */
-export function openPlanNav(views, draft = null) { _tab = _idOf(_tabNow()); _draft = draft && { draft }; _visit++; _set(views.length ? views.slice() : [{ v: 'home' }]); }
+/** Open Reading plans at these pages, here or on its next mount; with settings to be saved, a link's plan's (utils/plan-link.js), those are on the page. @param {PlanView[]} views @param {any} [draft] */
+export function openPlanNav(views, draft = null) { _tab = _idOf(tabNow()); _draft = draft; _visit++; _set(views.length ? views.slice() : [{ v: 'home' }]); }
 /** The tab's pages as they are now, or null: a plan a link brings comes over them, and Back puts them back (putPlanNav). */
 export function planNavNow() {
-  const t = _tabNow();
+  const t = tabNow();
   if (!t || !t.plansAt) return null;
   return JSON.parse(JSON.stringify(_tab === _idOf(t) ? _pages() : t.plansAt));
+}
+/** The pages held here are a tab's. @param {any} tab */
+function _hold(tab) {
+  const at = _of(tab);
+  _stack = at ? at.stack : [{ v: 'home' }]; _kept = at ? at.kept : []; _draft = at ? at.draft : null; _visit = at ? at.visit : 0;
+  _version++;
 }
 /** @param {any} plansAt what planNavNow gave */
 export function putPlanNav(plansAt) {
@@ -98,28 +110,17 @@ export function putPlanNav(plansAt) {
   _soon = 0;
   const h = readingHost();
   if (h) h.patch(() => ({ plansAt }));
+  _hold({ plansAt });   // or the next link takes this one's pages for his own
 }
-/**
- * The reader is leaving to read and comes back. The bottom page is whatever helps
- * most, and with the plan's last reading that is another page: so the plan he reads from is named, and he comes back to
- * it finished, not to the start of another. Nothing on screen changes now. @param {string} [id] the plan read from
- */
-export function keepPlanNav(id) {
-  const i = _stack.length - 1;
-  if (id && _stack[i].v === 'home') {
-    _stack = [..._stack, { v: 'plan', id }];
-    if (_kept[i]) _kept[i + 1] = _kept[i];
-  }
-  _save();
-}
+/** The reader is leaving to read and comes back. */
+export const keepPlanNav = () => _save();
 /** Will the next mount find the tab's pages again? */
-export const planNavKept = () => !!_of(_tabNow());
+export const planNavKept = () => !!_of(tabNow());
 /** The screen mounts: at the pages its tab kept, or, an entry from outside, at the bottom one. */
 export function planNavMounted() {
-  const t = _tabNow(), at = _of(t);
+  const t = tabNow();
   _tab = _idOf(t);
-  _stack = at ? at.stack : [{ v: 'home' }]; _kept = at ? at.kept : []; _draft = at ? at.draft : null; _visit = at ? at.visit : 0;
-  _version++;
+  _hold(t);
 }
 /** The screen goes: what was still to be noted is. */
 export function planNavGone() { if (_soon) _save(); }
@@ -143,12 +144,18 @@ export function useKept(name, first) {
 }
 /** @param {PlanView} view */
 export function pushPlanView(view) { _set([..._stack, view], _stack.length); }
+/** Go to these pages; the ones from the bottom that stay keep their places. @param {PlanView[]} views */
+export function goPlanViews(views) {
+  let same = 0;
+  while (same < views.length && same < _stack.length && JSON.stringify(views[same]) === JSON.stringify(_stack[same])) same++;
+  _set(views, same);
+}
 /** Replace everything (a plan just started: Back from its page leaves Reading plans). @param {PlanView[]} views */
 export function resetPlanViews(views) { _set(views); }
-/** Back one page; false when there is none (the screen's own Back then leaves Reading plans). */
-export function popPlanView() {
-  if (_stack.length <= 1) return false;
-  _set(_stack.slice(0, -1), _stack.length - 1);
+/** Back one page, or `n` that are one page by now; false when nothing is under them (the screen's own Back then leaves Reading plans). */
+export function popPlanView(n = 1) {
+  if (_stack.length <= n) return false;
+  _set(_stack.slice(0, -n), _stack.length - n);
   return true;
 }
 

@@ -5,9 +5,12 @@
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import { render, cleanup, screen, act } from '@testing-library/react';
 import { takeYourDataAsk } from '../../utils/your-data-link.js';
-import { useTour } from '../../hooks/use-tour.js';
 import { TourController } from '../../utils/tour-controller.js';
+import { useTour } from '../../hooks/use-tour.js';
 import { AppShellOverlays } from './AppShellOverlays.jsx';
+import { StorageHealthBanner } from './StorageHealthBanner.jsx';
+import { StorageHealth } from '../../utils/storage-health.js';
+import { formatBytes } from '../../utils/format-bytes.js';
 
 /** @type {any} */ (globalThis).ErrorBoundary = ({ children }) => children;
 /** @type {any} */ (globalThis).StorageHealthBanner = () => null;
@@ -34,20 +37,34 @@ describe('the Home Screen app’s first card', () => {
   });
 });
 
-// Two ways to Settings at once put the page he came from on the way back twice: a Back that did nothing, then out of the app.
-describe('the task "Make a backup"', () => {
-  it('goes to Settings once', () => {
-    const attach = vi.spyOn(TourController, 'attachNav');
-    const goSettings = vi.fn(), none = () => {};
+// 2026-12-27: these two asked for Your data, which goes to Settings itself, and for Settings as well. Each asking keeps
+// the way back once more, so Back from Settings reached "What you can do", or Highlights, twice.
+describe('one tap to Your data goes to Settings once', () => {
+  afterEach(() => TourController._resetForTests());
+  const none = () => {};
+
+  it('"Make a backup" under "What you can do"', () => {
+    const goSettings = vi.fn();
+    const tabState = { tabs: [{ screen: 'about' }], activeTabIdx: 0, setTabs: none, setActiveTabIdx: none };
     const App = () => {
-      useTour({ goHome: none, goScripturesHome: none, goJournalHub: none, setScreen: none, setLetterId: none, tabState: {}, withLivePlace: (t) => t, forgetLivePlace: none });
+      useTour({ goHome: none, goScripturesHome: none, goJournalHub: none, setScreen: none, setLetterId: none, pushFromLetter: none, tabState, withLivePlace: (/** @type {any} */ t) => t, forgetLivePlace: none });
       return <AppShellOverlays screen="about" setScreen={none} goSettings={goSettings} />;
     };
+    render(<App />);
+    act(() => TourController.show('backup'));
+    expect(goSettings).toHaveBeenCalledTimes(1);
+    expect(takeYourDataAsk()).toBe(true);
+  });
+
+  it('"Back up now" in the notice that storage is almost full', () => {
+    const goSettings = vi.fn(), g = /** @type {any} */ (globalThis), was = { ...g }, report = StorageHealth.getReport;
+    Object.assign(g, { StorageHealth, formatBytes, StorageHealthBanner });
+    StorageHealth.getReport = () => ({ ...report(), tier: StorageHealth.TIER.CRITICAL, remaining: 3e7 });
     try {
-      render(<App />);
-      act(() => attach.mock.lastCall[0].data());
-      expect(goSettings).toHaveBeenCalledTimes(1);
-      expect(takeYourDataAsk()).toBe(true);
-    } finally { attach.mockRestore(); TourController.attachNav({}); }
+      render(<AppShellOverlays screen="highlights-index" setScreen={none} goSettings={goSettings} />);
+      screen.getByRole('button', { name: 'Back up now' }).click();
+    } finally { StorageHealth.getReport = report; Object.assign(g, { StorageHealth: was.StorageHealth, formatBytes: was.formatBytes, StorageHealthBanner: was.StorageHealthBanner }); }
+    expect(goSettings).toHaveBeenCalledTimes(1);
+    expect(takeYourDataAsk()).toBe(true);
   });
 });

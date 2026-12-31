@@ -2,11 +2,13 @@
    LinksScreen — Cluster D (esbuild bundle-d.js)
    ═══════════════════════════════════════════════════════════════════════ */
 
-import { useStoreVersion } from '../../hooks/use-store-version.js';
+import { useCorporaVersion, useStoreVersion } from '../../hooks/use-store-version.js';
+import { useStudies } from '../../hooks/use-lazy-corpus.js';
 import { UiIcon } from '../components/UiIcon.jsx';
 import { ActionSheet } from '../components/SelectField.jsx';
 import { EmptyState, Notice, UiButton } from '../components/UiParts.jsx';
 import { foldLower } from '../../utils/fold-accents.js';
+import { nearFound } from '../../utils/list-find.js';
 import { Found, ListLine, ListNone, ListSearch, MADE_SORTS, MadeList, keepOrder, keptOrder, useListView, useMadeList } from '../components/LibraryList.jsx';
 import { removeLinkWithUndo } from '../../utils/annotation-undo.js';
 import { sayPlaceGone } from '../../utils/place-gone.js';
@@ -74,20 +76,6 @@ function _endpointResolvesLoaded(/** @type {any} */ ep) {
     return !!(jid && JournalStore.get(jid));
   }
   return true;
-}
-
-/* Re-render the moment a lazy corpus lands (index.html's __makeLazyLoader
-   objects), so an "unknown" endpoint is checked for real (W49). */
-var LAZY_CORPORA = ['__bibleCorpus', '__matthewCorpus', '__votCorpus'];
-function _subscribeCorpora(/** @type {() => void} */ cb) {
-  var offs = LAZY_CORPORA.map(function(name) {
-    var c = /** @type {any} */ (window)[name];
-    return c && typeof c.subscribe === 'function' ? c.subscribe(cb) : null;
-  });
-  return function() { offs.forEach(function(off) { if (typeof off === 'function') off(); }); };
-}
-function _corpusSignature() {
-  return [_bibleLoaded(null), _bibleLoaded('matthew'), _votLoaded(), _studiesLoaded()].join('|');
 }
 
 /* Build a text string for the search index from an endpoint. */
@@ -184,12 +172,8 @@ export function LinksScreen(props) {
   var allLinks = useMemo(function() { return LinkStore.all().slice(); }, [linkVer]);
 
   // W49: an end whose corpus has not landed is unknown, never broken; the
-  // check re-runs when a corpus lands (the signature) or the studies load.
-  var corpusSig = React.useSyncExternalStore(_subscribeCorpora, _corpusSignature);
-  var _st = useState(0);
-  var studiesTick = _st[0];
-  var setStudiesTick = _st[1];
-  var checkKey = corpusSig + '|' + studiesTick;
+  // check re-runs when a corpus lands or the studies load.
+  var corpora = useCorporaVersion() + _studiesLoaded();
   var brokenCheck = useMemo(function() {
     var broken = [], needsStudies = false;
     allLinks.forEach(function(lnk) {
@@ -197,35 +181,20 @@ export function LinksScreen(props) {
       if (s === 'broken' || t === 'broken') broken.push(lnk);
       else if (s === STUDIES_PENDING || t === STUDIES_PENDING) needsStudies = true;
     });
-    return { broken: broken, needsStudies: needsStudies, checkedAt: checkKey };
-  }, [allLinks, checkKey]);
+    return { broken: broken, needsStudies: needsStudies, checkedAt: corpora };
+  }, [allLinks, corpora]);
   var brokenLinks = brokenCheck.broken;
-  var needsStudies = brokenCheck.needsStudies;
+  // Only the Bible Studies can say whether these study links still lead somewhere: load them, and check again.
+  // s21.5: a failed load (offline, a bad fetch) leaves the links as "unknown, assume OK".
+  useStudies(brokenCheck.needsStudies);
   // The notice's own: only the links it speaks of, which stand anywhere in a long list.
   var goneOnly = _v[0].gone && !searchQuery && brokenLinks.length > 0;
   var made = useMadeList({
     rows: allLinks, typed: searchQuery, sort: sortMode, shelf: _v[0].shelf, ends: 2, keysOf: linkKeys,
     timeOf: function(lnk) { return lnk.created || 0; }, textOf: function(lnk) { return _epSearchText(lnk.source) + '\n' + _epSearchText(lnk.target); },
-    only: goneOnly ? function(lnk) { return brokenLinks.includes(lnk); } : null, deps: [goneOnly && brokenLinks, checkKey, isTranslationLoaded(readersBible())],
+    only: goneOnly ? function(lnk) { return brokenLinks.includes(lnk); } : null, deps: [goneOnly && brokenLinks, corpora, isTranslationLoaded(readersBible())],
   });
   var displayLinks = made.shown;
-
-  // Only the Bible Studies can say whether these study links still lead
-  // somewhere: load them (once per need) and check again.
-  React.useEffect(function() {
-    if (!needsStudies) return undefined;
-    var w = /** @type {any} */ (window);
-    var load = typeof w.loadBibleStudies === 'function' ? w.loadBibleStudies : null;
-    if (!load) return undefined;
-    var live = true;
-    // s21.5: a failed load (offline, a bad fetch) leaves the links as
-    // "unknown, assume OK" instead of an unhandled rejection.
-    var loading;
-    try { loading = Promise.resolve(load()); } catch (err) { loading = Promise.reject(err); }
-    loading.then(function() { if (live) setStudiesTick(function(n) { return n + 1; }); })
-      .catch(function() { /* studies unavailable: nothing is called broken */ });
-    return function() { live = false; };
-  }, [needsStudies, setStudiesTick]);
 
   // (Pre-Q3.3f-dead: var sortLabels = {...} — defined but never referenced.)
 

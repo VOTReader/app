@@ -80,6 +80,15 @@ describe('buildPersonal', () => {
     ]);
   });
 
+  // the shelf's card said 'The False Doctrine of "The Trinity" Exposed' and "The Messiah's Passion", as the data writes them
+  it('a study and its chapters are named with the quotes their own pages have', () => {
+    g.READING_CHAIN = [];
+    g.BIBLE_STUDIES = [{ id: 'trinity-exposed', title: 'The False Doctrine of "The Trinity" Exposed', chapters: [{ id: 't1', title: "The Messiah's Passion" }, { id: 't2' }] }];
+    const { segments, nodes } = buildPersonal(GRAPH).votRail;
+    expect(segments.map((x) => x.label)).toEqual(['The False Doctrine of “The Trinity” Exposed']);
+    expect(nodes.map((x) => x.title)).toEqual(['The Messiah’s Passion', 'The False Doctrine of “The Trinity” Exposed']);
+  });
+
   it('is null before LinkStore exists, and never throws on a corpus with no studies', () => {
     delete g.LinkStore;
     expect(buildPersonal(GRAPH)).toBeNull();

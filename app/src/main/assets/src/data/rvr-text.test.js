@@ -11,12 +11,14 @@ import { readFileSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
+import { inTheApp } from '../../../../../../tools/translation-lines.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
-const RVR = vm.runInNewContext(readFileSync(resolve(here, 'bible-rvr.js'), 'utf8') + '\n;BIBLE_RVR');
+const HERE = inTheApp('rvr');
+const RVR = HERE && vm.runInNewContext(readFileSync(resolve(here, 'bible-rvr.js'), 'utf8') + '\n;BIBLE_RVR');
 const verse = (book, ch, n) => (RVR[book][String(ch)].find((v) => v.n === n) || {}).text;
 
-describe('RVR1960 registry row', () => {
+describe.skipIf(!HERE)('RVR1960 registry row', () => {
   const html = readFileSync(resolve(here, '../../index.html'), 'utf8');
   const row = (html.match(/\{ id: 'rvr',[^\n]*\}/) || [])[0] || '';
   it('is in TRANSLATION_OPTIONS with an id the loader accepts, a Spanish lang and a Spanish name', () => {
@@ -28,7 +30,7 @@ describe('RVR1960 registry row', () => {
   });
 });
 
-describe('bible-rvr.js text', () => {
+describe.skipIf(!HERE)('bible-rvr.js text', () => {
   it('reads the verses a reader checks first', () => {
     expect(verse('john', 3, 16)).toBe('Porque de tal manera amó Dios al mundo, que ha dado a su Hijo unigénito, para que todo aquel que en él cree, no se pierda, mas tenga vida eterna.');
     expect(verse('psalms', 23, 1)).toBe('Jehová es mi pastor; nada me faltará.');

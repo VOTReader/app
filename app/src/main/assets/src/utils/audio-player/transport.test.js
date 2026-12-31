@@ -155,7 +155,7 @@ vi.mock('./sections.js', () => ({
   _setSecLastT: h.setSecLastT,
 }));
 
-vi.mock('./sleep.js', () => ({ _clearSleepTimer: h.clearSleepTimer }));
+vi.mock('./sleep.js', () => ({ _clearSleepTimer: h.clearSleepTimer, _sleepOverInPause: () => {} }));
 
 vi.mock('./songs.js', () => ({ _repeatMode: () => h.repeatMode }));
 

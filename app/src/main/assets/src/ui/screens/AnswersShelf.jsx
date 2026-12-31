@@ -1,5 +1,3 @@
-/** @jsx h */
-/** @jsxFrag Fragment */
 /* ═══════════════════════════════════════════════════════════════════════
    AnswersShelf — Cluster D (esbuild bundle-d.js)
    ═══════════════════════════════════════════════════════════════════════
@@ -17,7 +15,6 @@
    site's chain.
    ═══════════════════════════════════════════════════════════════════════ */
 
-import { h, Fragment } from '../jsx-h.js';
 import { SEP, pl, answersRowSub, answersShelfByKey, ANSWERS_OTHER_LABEL } from '../../utils/answers-browse.js';
 import { ANSWERS_NOT_IN_MENU } from '../../utils/answers-site.js';
 import { ContentsHero } from '../components/UiParts.jsx';
@@ -52,11 +49,11 @@ export function AnswersShelf({ entries, groupKey, isRead: isReadRaw, pathOn = tr
             <button type="button" className="ui-link ans-textbtn" onClick={() => onOpenTopic(start.id, null, title)}>{`Read all ${topics.length} in order`}<Chev /></button>
           </div>
         ) : null}
-        {topics.map((e) => (
+        <div className="ans-box">{topics.map((e) => (
           <AnsRow key={e.id} title={<LeadTitle title={e.title} />}
             sub={<>{answersRowSub(e, meta && meta[e.id])}{notInMenu.has(e.id) ? <>{SEP}<em>{ANSWERS_NOT_IN_MENU}</em></> : null}</>}
             onClick={() => onOpenTopic(e.id, null, title)} />
-        ))}
+        ))}</div>
       </div>
     </ScreenLayout>
   );

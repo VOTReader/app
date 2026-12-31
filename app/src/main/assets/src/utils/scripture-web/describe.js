@@ -16,13 +16,14 @@
 
    ═══════════════════════════════════════════════════════════════════════ */
 
-import { refOfVerse, chapterRange, countTouching, pairsTouching } from './pick.js';
+import { refOfVerse, chapterRange, threadsTouching, threadsKept } from './pick.js';
 import { MY_WEB_SOURCES, LINK_KIND_NAMES } from './palette.js';
 import { prophecyIndexOf } from './focus-state.js';
 import { railUnit } from './personal-graph.js';
 import { endpointFor, collectionName, letterKeyOf, letterCiteSites, COLLECTION_NAMES } from './vot-citations.js';
 import { letterShelf, shelfLinks, describeShelf } from './shelves.js';
 import { chapterEndpoint, endpointLabel, rangeLabel } from './places.js';
+import { endRef, refTo } from './panel-model.js';
 import { chapterName, psalmName } from '../chapter-name.js';
 
 /** What the live region says when + does nothing because it can do nothing. */
@@ -102,9 +103,19 @@ export function followAnnouncement(label) {
 
 /* THE WORDS OF A VERSE AND OF THE PATH (verse-rows.jsx, path-view.jsx). */
 
-/** The head over the verses joined to this one: "Connected verses · 27". @param {number} n */
-export function connectedWords(n) {
-  return n ? 'Connected verses · ' + Number(n).toLocaleString() : 'Connected verses';
+/** "5 of ", where the filters hide the rest. */
+const partOf = (/** @type {number} */ n, /** @type {number} */ of) => (n < of ? n.toLocaleString() + ' of ' : '');
+
+/** The head over the verses joined to this one: "Connected verses · 27", and "· 5 of 27" where the filters
+ * hide the rest. @param {number} n @param {number} [of] */
+export function connectedWords(n, of = n) {
+  return of ? 'Connected verses · ' + partOf(n, of) + of.toLocaleString() : 'Connected verses';
+}
+
+/** "64 connections", "1 connection", and "5 of 64 connections" where the filters hide the rest.
+ * @param {number} n @param {number} [of] */
+export function connectionsText(n, of = n) {
+  return partOf(n, of) + plural(of, 'connection', 'connections');
 }
 
 /** A way to a verse, named with it: "Go to this verse: Psalms 103:3" begins with the button's own
@@ -124,13 +135,11 @@ export function backToLabel(label) {
   return 'Back to ' + label;
 }
 
-/** How many threads the canon web draws at this density (the topbar's count). */
-export function graphStats(graph, density) {
-  let shown = 0;
-  for (const b of graph.buckets) {
-    shown += density === 'essential' ? b.off20 : b.off10;
-  }
-  return { shown };
+/** A passage's threads as its card counts them: what the filters leave (`connections`) of all it has (`of`).
+ * @param {any} g @param {number} lo @param {number} hi @param {any} density */
+function connectionsAt(g, lo, hi, density) {
+  const all = threadsTouching(g, lo, hi, 'famous');
+  return { connections: threadsKept(g, all, density).length, of: all.length };
 }
 
 /**
@@ -164,7 +173,8 @@ export function describeFound(found, { g, personal, density }) {
     const edge = underlay && underlay.records && underlay.records[found.index];
     const node = p && p.votRail && p.votRail.nodes[underlay && underlay.votPos[found.index]];
     if (!underlay || !edge || !node) return null;
-    const source = refOfVerse(g, underlay.versePos[found.index]);
+    // the whole passage, where its letter first cites it: that is the place `cite` opens
+    const source = refTo(g, underlay.versePos[found.index], ((edge.at || [])[0] || {}).ve);
     // the citing paragraph of the edge, opened through vot-citations' endpointFor (the reader's
     // block key at that paragraph, the collection a reader knows): today's card opened every
     // letter at its top and named its collection by the raw volKey (digest item 15)
@@ -194,7 +204,7 @@ export function describeFound(found, { g, personal, density }) {
     };
   }
   if (found.kind === 'arc') {
-    const a = refOfVerse(g, found.hit.from), b = refOfVerse(g, found.hit.to);
+    const a = endRef(g, found.hit.from, found.hit.to), b = endRef(g, found.hit.to, found.hit.from);
     // whether it is a prophecy pair, and which (g.prophecy): GL's pickThreads names it on the hit
     // (a pair that is no OpenBible arc comes with index -1); a hit without the field is looked up
     const prophecyIndex = found.hit.prophecy != null ? (found.hit.prophecy >= 0 ? found.hit.prophecy : -1)
@@ -213,7 +223,7 @@ export function describeFound(found, { g, personal, density }) {
     const p = g.prophecy && g.prophecy[found.prophecy];
     if (!p) return null;
     const arc = arcJoining(g, p.a, p.b);
-    const a = refOfVerse(g, p.a), b = refOfVerse(g, p.b);
+    const a = endRef(g, p.a, p.b), b = endRef(g, p.b, p.a);
     return {
       kind: 'arc', a, b, votes: arc >= 0 ? g.votes[arc] : 0,
       span: Math.abs(p.b - p.a), index: arc, from: p.a, to: p.b,
@@ -230,8 +240,7 @@ export function describeFound(found, { g, personal, density }) {
     const r = refOfVerse(g, found.verse);
     // a range (the go-to's "John 3:16-18"): its threads are the range's, and it is named whole
     const end = found.verseEnd > found.verse && found.verseEnd < g.total ? found.verseEnd : found.verse;
-    const out = /** @type {any} */ ({ kind: 'verse', ref: r, verse: found.verse,
-      connections: countTouching(g, found.verse, end, density) + pairsTouching(g, found.verse, end, density).length });
+    const out = /** @type {any} */ ({ kind: 'verse', ref: r, verse: found.verse, ...connectionsAt(g, found.verse, end, density) });
     if (end > found.verse) { out.verseEnd = end; out.label = rangeLabel(r, refOfVerse(g, end)); }
     return out;
   }
@@ -239,7 +248,7 @@ export function describeFound(found, { g, personal, density }) {
   const ch = g.chapters[found.chapterIndex];
   return { kind: 'chapter', chapterIndex: found.chapterIndex,
     book: g.books[ch[0]], chapter: ch[1], verses: ch[3], lo, hi,
-    connections: countTouching(g, lo, hi, density) + pairsTouching(g, lo, hi, density).length,
+    ...connectionsAt(g, lo, hi, density),
     endpoint: chapterEndpoint(g.books[ch[0]], ch[1], ch[3]) };
 }
 
@@ -260,7 +269,7 @@ export function connectionTitle(info) {
 export function connectionMeta(info) {
   if (info.kind === 'arc') return info.prophecy ? 'Prophecy fulfilled' : '';
   if (info.kind === 'chapter') {
-    return plural(info.verses, 'verse', 'verses') + ' · ' + plural(info.connections, 'connection', 'connections');
+    return plural(info.verses, 'verse', 'verses') + ' · ' + connectionsText(info.connections, info.of);
   }
   if (info.kind === 'underlay') return info.joins;
   return LINK_KIND_NAMES[info.joins] || 'Your link';
@@ -302,8 +311,8 @@ export function summaryOf(found) {
     const n = typeof found.passages === 'number' ? found.passages : found.verses.length;
     return found.title + ', ' + plural(n, 'verse', 'verses') + (found.note ? '.' : ' it cites.');
   }
-  if (found.kind === 'verse') return (found.label || found.ref.label) + ', ' + plural(found.connections, 'connection', 'connections') + '.';
-  return chapterName(found.book.title, found.chapter) + ', ' + plural(found.connections, 'connection', 'connections') + '.';
+  if (found.kind === 'verse') return (found.label || found.ref.label) + ', ' + connectionsText(found.connections, found.of) + '.';
+  return chapterName(found.book.title, found.chapter) + ', ' + connectionsText(found.connections, found.of) + '.';
 }
 
 /** The Volumes rail's node at a rail position, with its Volume ("The Bride, Volume Two"); '' off the rail. */

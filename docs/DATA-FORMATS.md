@@ -196,6 +196,59 @@ Song of Solomon names who speaks (`<Friends>` in a verse's code): drawn above hi
 the code of a verse, "1TA18A25"); `tools/gen-verse-lines.test.js` fails when a verse's words change under its lines: run
 the generator again, or that verse's lines may begin at the wrong word. No CORPUS_VERSION bump: the texts are untouched.
 
+### One translation more, or one less
+
+The app's translations are one list, `TRANSLATION_OPTIONS` in `index.html`, a line each. The sheet "Bible translation", Compare, the
+downloads and their size, the credits on About, the service worker, the tools and the tests all read it.
+
+- **One less:** delete its line, then `npx vitest run tools/translation-lines.test.js`. The test names every file that is left of it, and
+  what was made from its words.
+- **One more:** put its text in `src/data/bible-<id>.js`, in the shape of the others and with the KJV's verse numbers, and add its line.
+  The same test names what is still missing, each with the command that makes it.
+- **Both:** then `npm run build`. Nobody downloads anything again: a text that only came or went leaves CORPUS_VERSION as it is.
+- **A line:** `id`; `label`, its short name; `desc`, "Name of the translation — what it is"; `mb`, the size of its files. Where they apply:
+  `base`, it holds only the verses that differ from that one; `ot: true`, it is only an Old Testament (a list is never that alone: the
+  NKJV stays with it); `lang`, it is in another language; `recommended: true`, a new reader
+  begins with it and the sheet's "Recommended" takes it (one with a `lang` only where the phone speaks that language); `credit`, what
+  About says of it, where `[words](https://…)` is a link (the NET's is what netbible.com/copyright asks for, word for word).
+- The NKJV and the KJV stay: the letters quote the one; the other is read aloud, and the KJV-R and search are built on it.
+- Which of them a reader has in his lists is his own choice (`settings.shownTranslations`: a list of ids; `'all'`, or nothing, is all of
+  them). A new line comes to everyone who has all of them; who has chosen his own, or began with the recommended ones, finds it under
+  "Edit".
+
+### The WEB, the BSB and the NET, as their publishers have them today
+
+`node tools/regen-bsb-web-net.mjs` writes the three whole, from bereanbible.com, ebible.org and the NET's own service (its
+header has the files, what stays out and how the verses are numbered). When a publisher has a newer text, begin with an empty
+source folder (`--from DIR`) and then, in this order:
+
+1. `node tools/gen-verse-lines.mjs --from DIR bsb web net`: the lines of their poetry, counted in the new words.
+2. `node tools/bible-mends.mjs --sums`, and `npm run check:bibles`.
+3. `npm run validate:data`: every footnote that names one of them has its words.
+4. The line of each in `index.html` `TRANSLATION_OPTIONS`: `mb`, the size of its files, and the length its `desc` names.
+5. `CORPUS_VERSION`, with its line in HISTORY.md.
+6. `node tools/build-kjv-twin.mjs`: search reads the BSB's words of the 6,000 most read verses.
+
+The WEB's recording reads the older words. Its timing is by the verse, so it holds as long as the verses keep their numbers.
+
+### The Septuagint (bible-lxx.js): a Bible with gaps
+
+`node tools/regen-lxx.mjs` writes it from `tools/_bibles-cache/LXX.json` (Brenton's English of 1851, public domain: eBible.org's
+eng-Brenton of 2026-12-02, compared with a second typed copy and the printed pages, on the KJV's numbers). It has the Old Testament
+alone (`ot: true` on its line). Of the KJV's 23,145 verses there 22,938 have a row. The words
+of 33 more stand in another verse, which names them: `{"n":17,"text":"…","has":["35:15"]}`. The other 174 are not in the Greek he
+translated. `SEPTUAGINT_LACKS` in `tools/validate-schemas.js` lists all 207.
+
+Whose words stand at a verse for its reader is one function, `wordsAt` in `src/data/translations.js`: the Septuagint's; in the New
+Testament those of the Bible he read before (`settings.bibleBefore`, else the NKJV); at the 207 nobody's, `{ code: null, text: '' }`,
+and the page says `gapWords` there ("Not in the Septuagint", "With verse 17"). A place that shows, names or copies a verse asks it, or
+`whoseWords` / `wordsOf` / `translateVerse`, which do. No NKJV words ever stand under the Septuagint's name.
+
+A chapter draws the 207 by `gapsIn`: a run as one line ("14-26 Not in the Septuagint"), outside `HighlightableText`, so it holds nothing
+to mark, copy or link, while a link to one of its verses still finds it (`#v-16`). A mark made there in another Bible stays where it is
+and shows again in that Bible. A New Testament chapter is wholly the other Bible's page (`bibleFor`), and `elseWhere` is the line over it.
+Compare, the related verses, the Scripture Web's panel and a journal entry's page do the same in their places.
+
 ### What was wrong in a Bible, and stays mended (tools/bible-mends/)
 
 Every verse of every edition was held against its publisher on 2026-12-24, the Geneva word by word against BibleGateway's
@@ -204,7 +257,8 @@ and the print of 1599 a day later. What differed by a slip is in
 the verse `*` is a sign the whole text has wrong, such as Young's two hyphens for a dash), and
 `tools/bible-mends.mjs` puts it on a text made anew. `npm run check:bibles` holds each book against its sum in
 `tools/bible-sums.json`: a word that changes unmeant is refused. An edition's file also carries `BIBLE_<CODE>_WAS`, the old
-wording of its mended verses, by which `utils/verse-was.js` finds a mark made on it.
+wording of its changed verses, by which `utils/verse-was.js` finds a mark made on it (a verse changed twice has the wording
+before the last at its key and a `~`).
 
 ## Format D: Bible Studies (bible-studies.js)
 
@@ -251,7 +305,7 @@ Counted from the data files (the arrays, by evaluation; 2026-09-25, n8-04): an "
 | Volume Six | 31 | ✅ |
 | Volume Seven | 66 + preface ("The Indignation of The Lord") | ✅ |
 | The Lord's Rebuke | 30 + preface ("A Warning") | ✅ |
-| Letters to the Flock | 66 + preface ("Be My Examples") | ✅ |
+| Letters to the Flock | 67 + preface ("Be My Examples") | ✅ |
 | Letters from Timothy | 14 + preface ("Put All Your Trust in The Holy One") | ✅ |
 | WTLB Part One | 148 + intro | ✅ |
 | WTLB Part Two | 203 (incl. intro) | ✅ |

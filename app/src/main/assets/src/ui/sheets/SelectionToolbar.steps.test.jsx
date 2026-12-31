@@ -92,7 +92,30 @@ describe('a verse chosen by keyboard', () => {
     expect(document.activeElement).toBe(step('Add the next verse'));
   });
 
+  // 2026-12-27: Safari let go of the words at the first Tab, and the sheet shut before one of its buttons could be reached
+  it('Tab goes on to the next button and the words stay chosen; a focus of any other kind lets them go as ever', async () => {
+    render(<Reader />);
+    openDoor();
+    fireEvent.keyDown(step('Next verse'), { key: 'Tab' });
+    act(() => { step('Add the next verse').focus(); });
+    expect(words()).toBe(V[0]);
+    await act(async () => { await new Promise((r) => setTimeout(r, 200)); });
+    expect(toolbar()).not.toBeNull();
+    act(() => { step('Next verse').focus(); });
+    expect(words()).toBe('');
+  });
+
   // lane marks 12-27: at the foot of a letter the door chose its first paragraph, off the glass, and marked it unseen
+  it('what stands in a closed section (hidden="until-found") is no verse to choose', () => {
+    render(<Reader />);
+    const first = /** @type {Element} */ (document.querySelector('.screen-layout > :last-child .verse'));
+    first.setAttribute('hidden', 'until-found');
+    openDoor();
+    expect(words()).toBe(V[1]);
+    expect(step('Previous verse').getAttribute('aria-disabled')).toBe('true');
+    first.removeAttribute('hidden');
+  });
+
   it('with every verse above the glass it takes the last one, and brings it back', () => {
     const rects = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(/** @this {Element} */ function () {
       const n = +(/:3:(\d)$/.exec(this.getAttribute('data-hl-key') || '') || [])[1];

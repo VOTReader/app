@@ -6,8 +6,7 @@
 
    A stop says how the tour gets there (`go`, a verb of hooks/use-tour.js),
    what it rings (`parts`) and its words. A part is a thing on the page: a
-   selector, a text where the selector alone is not enough (Home's cards can
-   be reordered), and, where a reader can switch the thing off, the sentence
+   selector, a text where the selector alone is not enough, and, where a reader can switch the thing off, the sentence
    that speaks of it. The ring goes around the parts that are there, and only
    their sentences are said.
 
@@ -40,7 +39,7 @@ export const FIRST_LETTER = Object.freeze({ volKey: 'one', id: 'chosen-by-god', 
 export const TOUR_STEPS = Object.freeze([
   {
     id: 'read', go: 'home',
-    parts: [{ selector: '.home-tile', text: 'The Volumes of Truth' }, { selector: '.home-tile', text: 'The Bible' }],
+    parts: [{ selector: '.home-volumes' }, { selector: '.home-scriptures' }],
     title: 'Read',
     text: 'Tap a book to open it.',
   },

@@ -92,3 +92,24 @@ export async function fetchServerBuildVersion() {
   }
 }
 
+/** Update pressed (Corbin 2026-12-27: "it should offer a button to update, instead of saying just open and close it"):
+    the new build is fetched now and takes over, and sw-register.js reloads the page onto it (controllerchange).
+    @returns {Promise<boolean>} false when it did not come: no signal, or an install that was refused. */
+export async function takeUpdate() {
+  try {
+    const reg = await navigator.serviceWorker.getRegistration();
+    if (!reg) return false;
+    if (!reg.installing && !reg.waiting) await reg.update();
+    const next = reg.installing || reg.waiting;
+    if (!next) return false;
+    return await new Promise((done) => {
+      const look = () => {
+        if (next.state === 'installed') next.postMessage({ type: 'SKIP_WAITING' });
+        else if (next.state === 'activated') done(true);
+        else if (next.state === 'redundant') done(false);
+      };
+      next.addEventListener('statechange', look);
+      look();
+    });
+  } catch (_e) { return false; }
+}

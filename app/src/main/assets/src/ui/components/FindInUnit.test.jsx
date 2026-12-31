@@ -126,6 +126,19 @@ describe('locate — where the landing excerpt starts', () => {
     expect(locate(flat, '')).toBe(-1);
     expect(locate(flat, 'not in this text at all, anywhere, ever')).toBe(-1);
   });
+
+  it('a prophecy looked up by its name opens at its own card, not at another whose name begins alike', () => {
+    // the index closes each name with a period and runs them together (index-builder.js); on the page the card's verses follow its names
+    const cards = [['YahuShua Is a Descendant of Isaac', 'The Messiah Would Be a Descendant of Isaac'], ['YahuShua Is a Descendant of Jacob', 'The Messiah Would Be a Descendant of Jacob'],
+      ['YahuShua Was Born of a Virgin', 'The Messiah Would Be Born of a Virgin'], ['YahuShua Was Born', 'The Messiah Would Be Born']];
+    const flat = cards.map((c) => c.join(' ') + ' And I will bless. - Genesis 12:3').join(' '), text = cards.flat().map((n) => n + '.').join(' ');
+    for (const [name, card] of cards) {
+      const said = text.indexOf(name + '. ' + card + '.'), stands = flat.indexOf(name + ' ' + card + ' And');
+      expect(locate(flat, text.slice(said, said + 48)), name).toBe(stands);
+      const last = name.lastIndexOf(' ') + 1;   // found by its last word, the excerpt begins there
+      expect(locate(flat, text.slice(said + last, said + last + 48)), name.slice(last)).toBe(stands + last);
+    }
+  });
 });
 
 describe('FindInUnit', () => {
@@ -279,6 +292,17 @@ describe('FindInUnit', () => {
     } finally { vi.useRealTimers(); }
   });
 
+  it('...and on one that stands where it was last left, the first place', () => {
+    vi.useFakeTimers();
+    try {
+      render(<Host anchor={anchor('words the page does not hold anywhere at all, not one')} />);
+      document.querySelector('.screen-scroll').scrollTop = 1200;   // the place kept, put back before the first look
+      act(() => { vi.advanceTimersByTime(3000); });
+      expect(Element.prototype.scrollTo).toHaveBeenCalledTimes(1);
+      expect(pill().textContent).toBe('flood1 of 3Done');
+    } finally { vi.useRealTimers(); }
+  });
+
   // Opened at the third place, stepped to the first, then Settings and Back: the page stood at the first and the pill said "3 of 3".
   it('a page come back to is at the place in view, else at none, and never moves', () => {
     vi.useFakeTimers();
@@ -369,7 +393,7 @@ describe('FindInUnit', () => {
     expect(pill()).toBeNull();
   });
 
-  it('one place: the pill says 1 of 1 and its arrows are off', () => {
+  it('one place: the pill says 1 of 1, and either arrow brings the page back to it', () => {
     function One() {
       const mainRef = React.useRef(null);
       return (
@@ -381,7 +405,12 @@ describe('FindInUnit', () => {
     }
     render(<One />);
     expect(pill().textContent).toContain('1 of 1');
-    expect(/** @type {HTMLButtonElement} */ (pill().querySelector('[aria-label="Next place"]')).disabled).toBe(true);
+    for (const [i, name] of ['Next place', 'Previous place'].entries()) {
+      fireEvent.click(pill().querySelector('[aria-label="' + name + '"]'));
+      expect(Element.prototype.scrollTo, name).toHaveBeenCalledTimes(i + 1);
+      expect(pill().textContent).toContain('1 of 1');
+      expect(marked('vot-find-current')).toEqual(['flood']);
+    }
   });
 
   it('without the Highlight API it still counts and steps, unmarked', () => {

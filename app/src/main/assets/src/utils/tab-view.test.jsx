@@ -96,6 +96,9 @@ describe('tab-view', () => {
     expect(viewsOver({ screen: 'bible-ch', navOrigin: null, views })).toBe('settings');
     expect(viewsOver({ screen: 'home', navOrigin: { screen: 'settings' }, views })).toBe('settings scriptures-home');
     expect(viewsOver({ screen: 'home' })).toBe('');
+    // A contents list he opens on another visit opens on the row he is in (utils/reader-row.js).
+    expect(viewsOver({ screen: 'search', views: { contents: { list: 'genesis', row: 3 } } })).toBe('');
+    for (const screen of ['home', 'scriptures-home', 'scripture-genre', 'volumes-home', 'studies-home']) expect(viewsOver({ screen, views: { contents: { list: 'genesis', row: 3 } } })).toBe('contents');
     expect(leadsBackTo({ screen: 'about', navOrigin: { screen: 'library', returnOrigin: { screen: 'settings' } } }, 'settings')).toBe(true);
   });
 });

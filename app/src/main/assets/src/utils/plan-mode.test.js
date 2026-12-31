@@ -115,11 +115,45 @@ describe('checking a reading off', () => {
     expect(host.unmarkRead).toHaveBeenCalledWith('genesis', 1);   // the mark this plan made
     list.onEnd(at('genesis:1'));
     expect(store().ticks).toEqual({});
+    // Nor the next morning, when the app opens again at that very end.
+    _resetPlanModeForTests(); setPlanHost(host);
+    list.onEnd(at('genesis:1'));
+    expect(store().ticks).toEqual({});
     openReading('r1', 0, 'genesis:1');
     list.onEnd(at('genesis:1'));
     expect(Object.keys(store().ticks)).toEqual(['genesis:1']);
   });
 
+  it('a circle of an earlier day tapped by mistake and tapped again keeps the day it was read on', () => {
+    plan({ ticks: { 'genesis:1': '2026-12-19', 'genesis:2': '', 'genesis:3': '2026-12-21', 'genesis:4': '2026-12-21' }, start: '2026-12-19' });
+    for (const k of ['genesis:1', 'genesis:2']) { const on = store().ticks[k]; toggleCheck('r1', k); expect(k in store().ticks).toBe(false); toggleCheck('r1', k); expect(store().ticks[k]).toBe(on); }
+    // Read again to its end, it is today's.
+    toggleCheck('r1', 'genesis:1');
+    openReading('r1', 0, 'genesis:1');
+    /** @type {any} */ (planDayList('r1:0')).onEnd(at('genesis:1'));
+    expect(store().ticks['genesis:1']).toBe('2026-12-22');
+  });
+
+  it('the last circle of a plan, tapped by mistake, can be taken back: its page has no circles then', () => {
+    plan();
+    const toast = () => /** @type {any} */ (document.querySelector('.vot-toast.show'));
+    for (const n of [1, 2, 3, 4, 5]) toggleCheck('r1', 'genesis:' + n);
+    expect(toast()).toBeNull();
+    toggleCheck('r1', 'genesis:6');
+    expect([store().status, toast().textContent]).toEqual(['finished', 'Genesis finishedUndo']);
+    toast().querySelector('button').click();
+    expect([store().status, store().finished, 'genesis:6' in store().ticks]).toEqual(['running', undefined, false]);
+    expect(host.unmarkRead).toHaveBeenCalledWith('genesis', 6);
+  });
+  it('a paused plan ended so is paused again: what is read elsewhere still leaves it alone', () => {
+    plan({ countAnywhere: true, ticks: Object.fromEntries([1, 2, 3, 4, 5].map((n) => ['genesis:' + n, '2026-12-21'])), status: 'paused', paused: '2026-12-22' });
+    toggleCheck('r1', 'genesis:6');
+    expect(store().status).toBe('finished');
+    /** @type {any} */ (document.querySelector('.vot-toast.show button')).click();
+    expect(store().status).toBe('paused');
+    ReadingPlanStore.noteRead('genesis', 6);
+    expect('genesis:6' in store().ticks).toBe(false);
+  });
   it('takes back no read mark that was there before', () => {
     plan(); host.isRead.mockReturnValue(true);
     toggleCheck('r1', 'genesis:2'); toggleCheck('r1', 'genesis:2');
@@ -132,6 +166,12 @@ describe('checking a reading off', () => {
     checkOff('r1', 'genesis:1'); checkOff('r1', 'genesis:2');
     expect(store().ticks).toEqual({ 'genesis:1': '2026-12-20', 'genesis:2': '2026-12-22' });
     expect(store().own).toEqual({});
+  });
+
+  it('a plan ended by counting an earlier reading is finished on the day of its last one', () => {
+    plan({ ticks: Object.fromEntries([1, 2, 3, 4, 5].map((n) => ['genesis:' + n, n < 5 ? '2026-12-17' : '2026-12-21'])), own: { 'genesis:6': '2026-12-18' } });
+    checkOff('r1', 'genesis:6');
+    expect([store().status, store().finished, store().ticks['genesis:6']]).toEqual(['finished', '2026-12-21', '2026-12-18']);
   });
 });
 

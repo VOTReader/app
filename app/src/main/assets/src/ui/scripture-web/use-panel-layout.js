@@ -16,12 +16,17 @@
 
 /** The root width below which the panel is a sheet at the foot (Q12). */
 export const SHEET_BELOW = 560;
+/** ...but a phone on its side has no height to share (an iPhone SE in Safari, 553 x 375: the web kept no thread). */
+const COMPACT_SHEET_BELOW = 480;
+/** What the web's top row takes: Back, the switch and the ⋯. */
+const TOP_ROW = 374;
 /** An upright root (a tablet held up) this narrow has no width to share either: its panel is the sheet. */
 export const UPRIGHT_SHEET_BELOW = 1000;
 
 /**
  * @typedef {{ w: number, h: number, compact: boolean, narrow: boolean, sheet: boolean,
- *   panelW: number, sheetH: number, gutter: number }} PanelLayout
+ *   tight: boolean, panelW: number, sheetH: number, gutter: number }} PanelLayout
+ *   tight: docked, and what is left is too narrow for the web's top row: the switch gives way (app.css)
  */
 
 /**
@@ -34,11 +39,11 @@ export const UPRIGHT_SHEET_BELOW = 1000;
 export function panelLayout(w, h) {
   if (!(w > 0) || !(h > 0)) return null;
   const compact = h <= 500;
-  const sheet = w < SHEET_BELOW || (h > w && w < UPRIGHT_SHEET_BELOW);
+  const sheet = w < (compact ? COMPACT_SHEET_BELOW : SHEET_BELOW) || (h > w && w < UPRIGHT_SHEET_BELOW);
   const panelW = sheet ? w : Math.round(compact ? Math.min(380, Math.max(280, 0.43 * w)) : Math.min(560, Math.max(400, 0.36 * w)));
   // the sheet: half of an upright root, never taller than a comfortable read
   const sheetH = sheet ? Math.round(Math.min(0.5 * h, 560)) : 0;
-  return { w, h, compact, narrow: w <= SHEET_BELOW, sheet, panelW, sheetH, gutter: compact ? 16 : 24 };
+  return { w, h, compact, narrow: w <= SHEET_BELOW, sheet, tight: !sheet && w - panelW < TOP_ROW, panelW, sheetH, gutter: compact ? 16 : 24 };
 }
 
 /**

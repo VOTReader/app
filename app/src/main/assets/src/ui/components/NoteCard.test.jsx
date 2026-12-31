@@ -9,9 +9,13 @@ import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { NoteCard } from './NoteCard.jsx';
 import { setReadingHost } from '../../utils/reading-list.js';
-import { pageLifted } from '../../hooks/use-note-place.js';
+import { pageLifted, leaveNote, useNoteReopen } from '../../hooks/use-note-place.js';
+import { reopenFrom } from '../../hooks/use-from-letter-stack.js';
+import { navHandoff } from '../../utils/nav-handoff.js';
 import { modalRegistry, useModalRegistry } from '../../hooks/use-modal-registry.js';
 import { splitCompoundRef } from '../../data/scripture-resolution.js';
+import { tellShown } from '../../data/translations.js';
+import { translationLines } from '../../../../../../../tools/translation-lines.js';
 
 const VERSES = {
   'John 14:15-17': '15. If you love Me, 16. keep 17. it.',
@@ -39,12 +43,13 @@ const NOTES = {
   13: { type: 'link', text: 'See: "A Bruised Reed"', link: { collection: 'Volume Five', letterTitle: 'A Bruised Reed', excerpt: 'I shall not break it' } },
 };
 const CITES = new Function(readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), '../../data/verse-cites.js'), 'utf8') + ';return VERSE_CITES;')();
-const STUBS = { ReactDOM, useModalRegistry, splitCompoundRef, COLLECTIONS: [{ key: 'five', kind: 'letter', label: 'Volume Five', registryLabel: 'Volume Five' }], findBook: (b) => String(b).toLowerCase() };
+const STUBS = { ReactDOM, useModalRegistry, splitCompoundRef, TRANSLATION_OPTIONS: translationLines(), COLLECTIONS: [{ key: 'five', kind: 'letter', label: 'Volume Five', registryLabel: 'Volume Five' }], findBook: (b) => String(b).toLowerCase() };
 let before, prevData;
 beforeAll(async () => { prevData = window.VotSearchData; await import('../../../search-data.js'); });   // a classic script: the reference parser's book names
 afterAll(() => { window.VotSearchData = prevData; });
 beforeEach(() => {
   modalRegistry._reset();
+  tellShown();
   before = Object.fromEntries(Object.keys(STUBS).map((k) => [k, Object.getOwnPropertyDescriptor(globalThis, k)]));
   Object.assign(globalThis, STUBS);
   Element.prototype.scrollBy = vi.fn();
@@ -74,11 +79,48 @@ function Page({ onInAppLink = () => {}, onGoToRef = () => {}, start = null, onLi
     </div>
   );
 }
+
+/** A letter whose note was left for a page: its card is open again on Back. */
+function Letter({ seen }) {
+  const [item, setItem] = React.useState({ num: '1' });
+  useNoteReopen('a-letter', false, setItem);
+  seen(item);
+  return <div className="screen-scroll"><p><span className="fn-ref" data-fn-num="1">1</span></p><NoteCard id="t-note" item={item} footnotes={NOTES} lookup={(r) => VERSES[r] || null} onClose={() => setItem(null)} /></div>;
+}
+
+describe('a page opened from a sheet over the card (a word in it, tapped)', () => {
+  afterEach(() => { vi.useRealTimers(); navHandoff.clear('reopenFootnote'); });
+
+  // "Letters" of the word's verse led to the letter he was in: the footnote stood on top of the passage he had chosen.
+  it('puts the card away and is told what it showed; with no card open there is nothing to tell', () => {
+    const seen = vi.fn();
+    render(<Letter seen={seen} />);
+    let was;
+    act(() => { was = leaveNote(); });
+    expect(was).toEqual({ num: '1' });
+    expect(card()).toBeNull();
+    expect(leaveNote()).toBeFalsy();
+  });
+
+  // No page changed, so the letter never looked: the card stayed shut, and opened by itself the next time the letter was read.
+  it('a link inside one page: Back opens the card again, and leaves nothing behind for later', () => {
+    vi.useFakeTimers();
+    window.navHandoff = navHandoff;
+    render(<Letter seen={() => {}} />);
+    act(() => { leaveNote(); });
+    act(() => { reopenFrom({ sourceScreen: 'vot-one-letter', sourceLetterId: 'a-letter', sourceNote: { num: '1' } }); vi.advanceTimersByTime(1); });
+    expect(card()).not.toBeNull();
+    expect(navHandoff.peek('reopenFootnote')).toBeNull();
+  });
+});
+
 const $ = (sel) => document.querySelector(sel);
 const num = (n) => $('.fn-ref[data-fn-num="' + n + '"]');
 const card = () => $('.note-card.open');
 const acts = () => [...document.querySelectorAll('.note-card .note-act')].map((b) => b.textContent);
 const press = (label) => fireEvent.click([...document.querySelectorAll('.note-card .note-act')].find((b) => b.textContent === label));
+/** A tap made a while after the last one: not the second of a double tap (use-note-place.js DOUBLE_TAP_MS). */
+const later = (tap) => { const now = vi.spyOn(performance, 'now').mockReturnValue(performance.now() + 600); tap(); now.mockRestore(); };
 const open = (n, props) => { const r = render(<Page {...props} />); fireEvent.click(num(n)); return r; };
 
 describe('what the card shows', () => {
@@ -91,7 +133,7 @@ describe('what the card shows', () => {
     expect([...document.querySelectorAll('.note-card .verse-sup')].map((s) => s.textContent)).toEqual(['15', '16', '17']);
     expect(acts()).toEqual(['Read chapter', 'Compare', 'Scripture Web']);
     press('Scripture Web');
-    expect(window.__openScriptureWeb.mock.calls.filter((c) => c.length === 1)).toEqual([[{ verse: { bookId: 'john', chapter: 14, verse: 15 } }]]);   // the others only asked
+    expect(window.__openScriptureWeb.mock.calls.filter((c) => c.length === 1)).toEqual([[{ verse: { bookId: 'john', chapter: 14, verse: 15, verseEnd: 17 } }]]);   // the others only asked
     expect(card()).toBeNull();
   });
   it('several passages: each under its own name, which opens its chapter', () => {
@@ -131,7 +173,6 @@ describe('what the card shows', () => {
   it('its Compare has the NKJV too, which the card itself does not show; a card in the NKJV does not repeat it (notes-15)', async () => {
     window.__ALL_BOOKS = { 'matthew-plain': { id: 'matthew-plain', title: 'Matthew', chapters: [
       { num: 6, sections: [{ verses: [{ n: 12, text: 'And forgive us our debts.' }] }] }, { num: 24, sections: [{ verses: [{ n: 30, text: 'The NKJV again.' }] }] }] } };
-    vi.stubGlobal('TRANSLATION_OPTIONS', [{ id: 'nkjv', label: 'NKJV', desc: 'New King James Version' }]);
     Element.prototype.scrollTo = vi.fn();
     try {
       open(9); press('Compare');
@@ -141,7 +182,19 @@ describe('what the card shows', () => {
       open(7); press('Compare');
       await act(async () => { await new Promise((r) => { setTimeout(r, 20); }); });
       expect(card().textContent).not.toContain('The NKJV again.');
-    } finally { delete window.__ALL_BOOKS; delete Element.prototype.scrollTo; vi.unstubAllGlobals(); }
+    } finally { delete window.__ALL_BOOKS; delete Element.prototype.scrollTo; }
+  });
+  it('a reader whose list is the NKJV alone finds nothing to compare it with, but what is in the study\'s own words', () => {
+    tellShown(['nkjv'], 'nkjv');
+    open(7);
+    expect(acts()).toEqual(['Read chapter']);
+    cleanup();
+    open(9);
+    expect(acts()).toEqual(['Read chapter', 'Compare']);
+    cleanup();
+    tellShown(['nkjv', 'kjv'], 'nkjv');
+    open(7);
+    expect(acts()).toEqual(['Read chapter', 'Compare']);
   });
   it('the other letters that quote the verse, where the file is here as the card opens', async () => {
     const asked = vi.fn();
@@ -250,6 +303,19 @@ describe('the card and the page', () => {
     expect($('[data-note-open]')).toBeNull();
     expect(document.activeElement).toBe(num(1));
   });
+  /* The card had the focus and gave it back to its number as it went: Safari lets go of chosen words then, and a mouse's drag
+     lost all but its last letters (both engines, 2026-12-27). */
+  it('words chosen in the page put it away and stay chosen', () => {
+    render(<Page />);
+    num(1).focus();
+    fireEvent.click(num(1));
+    expect(document.activeElement).toBe(card());
+    window.getSelection().selectAllChildren($('.a-link'));
+    act(() => { document.dispatchEvent(new Event('selectionchange')); });
+    expect(card()).toBeNull();
+    expect(String(window.getSelection())).toBe('a link');
+    window.getSelection().removeAllRanges();
+  });
 
   it('Tab past its last button, and Shift+Tab before its first, go to the number: the card stands after the whole page', () => {
     render(<Page />);
@@ -301,8 +367,20 @@ describe('the card and the page', () => {
     fireEvent.click(num(2));
     expect($('.note-card-num').textContent).toBe('2');
     expect([num(1), num(2)].map((e) => e.hasAttribute('data-note-open'))).toEqual([false, true]);
-    fireEvent.click(num(2));
+    later(() => fireEvent.click(num(2)));
     expect(card()).toBeNull();
+  });
+  /* A number high on the screen does not move when its card opens, so the second tap of a double tap landed on the lit
+     number and shut the card again: the reader saw nothing open (both engines, 2026-12-27). */
+  it('a double tap on a number leaves its card open, and its own click is not run twice', () => {
+    const seen = vi.fn();
+    render(<Page seen={seen} />);
+    fireEvent.click(num(2));
+    const shown = seen.mock.calls.length;
+    fireEvent.click(num(2));
+    expect($('.note-card-num').textContent).toBe('2');
+    expect(card()).not.toBeNull();
+    expect(seen.mock.calls.length).toBe(shown);
   });
   it('a link in the page does its own work, and the card goes', () => {
     const onLink = vi.fn();
@@ -343,9 +421,6 @@ describe('the card and the page', () => {
     page.scrollTop = up = 168; rest.mockReturnValue(540);
     grown();
     expect(pageLifted() - before).toBe(188);
-    page.scrollTop = up = 0; rest.mockReturnValue(600);                                       // back up, and the next number: a lift of its own
-    fireEvent.click(num(2));
-    expect(pageLifted() - before).toBe(188 + 128);
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
   });
@@ -355,6 +430,49 @@ describe('the card and the page', () => {
     fireEvent.click($('p'));
     expect(card()).not.toBeNull();
     delete window.__scrollLiftPending;
+  });
+  /* A phone on its side: the bar ends at 66, the card begins at 135, and a number could not rise above 138: it lay under its own
+     card, at 180 % nearly every one (both engines, 2026-12-27). */
+  it('little room between the bar and the card: the number stands in it, under the "Back to" row where one hangs there', () => {
+    const box = (top, bottom) => () => ({ top, bottom, left: 0, right: 9, width: 9, height: bottom - top });
+    const lift = (row, tapped) => {
+      const { unmount } = render(<Page />);
+      const page = $('.screen-scroll');
+      page.scrollBy = vi.fn();
+      page.getBoundingClientRect = box(66, 340);
+      const hung = document.createElement('div');
+      hung.className = row;
+      hung.getBoundingClientRect = box(66, 110);
+      page.prepend(hung);
+      const rest = vi.spyOn(HTMLElement.prototype, 'offsetTop', 'get').mockReturnValue(135);
+      num(1).getBoundingClientRect = box(200, 218);
+      fireEvent.click(tapped());
+      const by = page.scrollBy.mock.calls.map(([c]) => c.top);
+      unmount();
+      rest.mockRestore();
+      return by;
+    };
+    const number = () => num(1), inTheText = () => $('.footnote-list-item button');
+    expect(lift('', number)).toEqual([101]);                          // to 99-117: its usual air over the card
+    expect(lift('back-hint-row at-head', number)).toEqual([101]);     // that row goes up with the page
+    expect(lift('back-hint-row', number)).toEqual([86.5]);            // to 113.5-131.5, in the middle of 110 to 135
+    expect(lift('', inTheText)).toEqual([108.5]);                     // its middle, 209, to that of 66 to 135
+    expect(lift('mini-title', inTheText)).toEqual([86.5]);            // going up, the page's small title comes back
+  });
+  /* Safari's engine gives the card its new size first and says "resize" after, in which the page goes back to its place: the
+     number was under the card there at every place tried (2026-12-27). */
+  it('the phone turned: once the page is at its place again, the number is lifted clear of the card', () => {
+    open(1);
+    const page = $('.screen-scroll');
+    page.scrollBy = vi.fn();
+    Object.defineProperty($('.note-card'), 'offsetTop', { configurable: true, value: 186 });
+    num(1).getBoundingClientRect = () => ({ top: 186, bottom: 204, left: 0, right: 9, width: 9, height: 18 });
+    fireEvent(window, new Event('resize'));
+    expect(page.scrollBy).toHaveBeenCalledWith(expect.objectContaining({ top: 36 }));   // 204 + 18 - 186
+    fireEvent.click($('.note-card-x'));
+    page.scrollBy.mockClear();
+    fireEvent(window, new Event('resize'));
+    expect(page.scrollBy).not.toHaveBeenCalled();
   });
   it('"In the text", from the list, brings the number into view with its note, and "Back to the list" returns', () => {
     render(<Page />);
@@ -395,8 +513,22 @@ describe('in the companion rail', () => {
     expect(document.activeElement).toBe(num(1));
     fireEvent.click($('p'));
     expect(card()).not.toBeNull();
-    fireEvent.click(num(1));
+    later(() => fireEvent.click(num(1)));
     expect(card()).toBeNull();
+  });
+  /* It stands at the end of the document: "Read chapter" was 44 Tabs from its number, the page carried along (2026-12-27). */
+  it('Tab from its number goes into it, and past its last button on in the page', () => {
+    render(<Page />);
+    num(1).focus();
+    fireEvent.click(num(1));
+    const stops = [...card().querySelectorAll('button')];
+    expect(fireEvent.keyDown(num(2), { key: 'Tab' })).toBe(true);                      // from anywhere else the page's own way
+    expect(fireEvent.keyDown(num(1), { key: 'Tab', shiftKey: true })).toBe(true);
+    expect(fireEvent.keyDown(num(1), { key: 'Tab' })).toBe(false);
+    expect(document.activeElement).toBe(stops[0]);
+    stops[stops.length - 1].focus();
+    expect(fireEvent.keyDown(stops[stops.length - 1], { key: 'Tab' })).toBe(true);
+    expect(document.activeElement).toBe(num(1));
   });
   it('stands level with the number it was opened from, higher only where it would run off the foot', () => {
     render(<Page />);
@@ -405,7 +537,7 @@ describe('in the companion rail', () => {
       num(1).getBoundingClientRect = () => ({ top, bottom: top + 14, left: 0, right: 9, width: 9, height: 14 });
       fireEvent.click(num(1));
       const at = $('.note-card').style.getPropertyValue('--note-top');
-      fireEvent.click(num(1));
+      later(() => fireEvent.click(num(1)));
       return at;
     };
     window.innerHeight = 900;

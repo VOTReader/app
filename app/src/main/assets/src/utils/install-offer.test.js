@@ -44,6 +44,11 @@ describe('installFlow', () => {
      way to install has a flow, so the popup has something true to say there. */
   it('the other browsers that can install: Chrome on an iPhone, Firefox on Android, Safari on a Mac', () => {
     expect(installFlow(UA.iphoneChrome, {})).toBe('ios-other');
+    // Each says Safari too: they were told "In Safari: tap the ... button", which they have not. Their names of today beside those of before.
+    for (const name of ['OPiOS/16.0.15.124050', 'OPT/4.8.1', 'DuckDuckGo/7', 'Ddg/17.6', 'Brave/1.68', '(Ecosia ios@10.2.1.1945)', 'YaBrowser/24.6']) {
+      expect(installFlow(UA.iphoneSafari + ' ' + name, {}), name).toBeNull();
+    }
+    expect(installFlow(UA.macSafari + ' Ddg/17.6', {}), 'DuckDuckGo on a Mac has no Add to Dock').toBeNull();
     expect(installFlow(UA.firefoxAndroid, {})).toBe('firefox-android');
     expect(installFlow(UA.macSafari, {})).toBe('mac-safari');
   });
@@ -164,7 +169,7 @@ describe('capture', () => {
   /** @type {any} */ let win;
   beforeEach(() => { _resetInstallCapture(); win = new EventTarget(); });
 
-  it('keeps the browser\'s event (and its mini-infobar away), then prompts once', async () => {
+  it('keeps the browser\'s event, keeps Chrome\'s own banner from doubling ours, then prompts once', async () => {
     attachInstallCapture(win);
     attachInstallCapture(win);                      // idempotent
     const seen = vi.fn(); subscribeInstall(seen);

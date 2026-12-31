@@ -12,6 +12,8 @@ import { IDBAdapter } from '../stores/idb-adapter.js';
 import { CachedStore, _resetStoreRegistry, setStoreWriteFence } from '../stores/cached-store.js';
 import { StorageHealth } from './storage-health.js';
 import { watchOtherTabs, announceLibraryChange, heldByOtherTab, _resetOtherTabsForTests } from './other-tabs.js';
+import { BACKUP_LOCK } from './backup-lock.js';
+import { RESTORE_INFLIGHT_KEY, newRestoreMarker } from './restore-marker.js';
 
 /** An in-memory BroadcastChannel: a message reaches every OTHER channel of the same name, a task later. */
 const bus = new Set();
@@ -73,6 +75,7 @@ beforeEach(async () => {
   await history._hydrate();
   other = new FakeChannel('votreader-library');
   watchOtherTabs();
+  await tick();                             // its question to the tabs already open has gone by
 });
 
 afterEach(async () => {
@@ -286,5 +289,168 @@ describe('W8: two operations from one page', () => {
     await tick();
     expect(StorageHealth.getReport().libraryElsewhere).toBe('changed');
     expect(got.map((m) => [m.kind, m.op])).toEqual([['changing', restore], ['changing', imp], ['unchanged', imp], ['changed', restore]]);
+  });
+});
+
+/** The backup lock as the browser tells of it: held, until free(). @param {string | null} by */
+function lockOf(by) {
+  let held = by ? [{ name: BACKUP_LOCK, clientId: by }] : [];
+  vi.stubGlobal('navigator', Object.create(navigator, { locks: { value: Object.assign(Object.create(navigator.locks), {
+    request: navigator.locks.request.bind(navigator.locks), query: () => Promise.resolve({ held, pending: [] }) }) } }));
+  return { free() { held = []; } };
+}
+
+/* Refuter of that review: the tab that changed the library was closed in the middle of it. No word came any more, and this
+   tab said "is being changed" for good and saved nothing. */
+describe('the tab that was changing the library is gone', () => {
+  afterEach(() => { vi.useRealTimers(); });
+
+  it('once nobody holds the backup lock any more, this tab asks for a reload', async () => {
+    const locks = lockOf('tab-a');
+    vi.useFakeTimers();
+    other.postMessage({ kind: 'changing', from: 'tab-a', op: 'restore' });
+    await vi.advanceTimersByTimeAsync(60000);
+    expect(StorageHealth.getReport().libraryElsewhere, 'as long as it runs').toBe('changing');
+    locks.free();                             // the browser lets it go with the tab
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(StorageHealth.getReport().libraryElsewhere).toBe('changed');
+    expect(heldByOtherTab()).toBe(true);
+  });
+
+  it('one that stopped before writing anything, and said so, leaves nothing behind', async () => {
+    const locks = lockOf('tab-a');
+    vi.useFakeTimers();
+    other.postMessage({ kind: 'changing', from: 'tab-a', op: 'restore' });
+    await vi.advanceTimersByTimeAsync(3000);
+    other.postMessage({ kind: 'unchanged', from: 'tab-a', op: 'restore' });
+    locks.free();
+    await vi.advanceTimersByTimeAsync(10000);
+    expect(StorageHealth.getReport().libraryElsewhere).toBeFalsy();
+  });
+});
+
+/* Review of wave-b (2026-12-27): a tab opened while another one's restore ran was never told. An entry written and saved
+   in it went under the restore's own write, and since 0f306ec the editor, which had seen it on the disk, kept no copy. */
+describe('a tab that starts while another one changes the library', () => {
+  afterEach(() => { vi.useRealTimers(); });
+
+  /** Tab A: what other-tabs.js does there, by hand, its Restore under way. @param {string[]} ops */
+  const tabA = (ops) => other.addEventListener('message', (e) => { if (e.data.kind === 'asking') for (const op of ops) other.postMessage({ kind: 'changing', from: 'tab-a', op }); });
+
+  it('asks, is told, and writes nothing over the restore', async () => {
+    watchOtherTabs()();                      // this tab was not open yet
+    tabA(['restore']);
+    watchOtherTabs();                        // now it starts
+    await tick(); await tick();
+    expect(StorageHealth.getReport().libraryElsewhere).toBe('changing');
+    tabBSaves('h3');
+    await tick();
+    expect(ids(await onDisk('vot-history'))).toEqual(['h1', 'h2']);
+    other.postMessage({ kind: 'unchanged', from: 'tab-a', op: 'restore' });
+    await tick();
+    await history.whenSaved();
+    expect(ids(await onDisk('vot-history')), 'what it held is saved once the other tab stopped').toEqual(['h1', 'h2', 'h3']);
+  });
+
+  it('is held too when that one sleeps and answers nothing: its marker and its lock say it', async () => {
+    watchOtherTabs()();
+    const locks = lockOf('tab-a');
+    localStorage.setItem(RESTORE_INFLIGHT_KEY, newRestoreMarker('restore'));
+    vi.useFakeTimers();
+    watchOtherTabs();
+    await vi.advanceTimersByTimeAsync(1100);
+    vi.useRealTimers();
+    expect(StorageHealth.getReport().libraryElsewhere).toBe('changing');
+    tabBSaves('h3');
+    await tick();
+    expect(ids(await onDisk('vot-history'))).toEqual(['h1', 'h2']);
+    other.postMessage({ kind: 'changed', from: 'tab-a', op: 'restore' });   // it woke, and ended
+    locks.free();
+    await tick();
+    expect(StorageHealth.getReport().libraryElsewhere).toBe('changed');
+  });
+
+  /** This tab starts while tab A holds the lock, its marker set; `ops`: what A answers. */
+  const startBeside = async (ops) => {
+    watchOtherTabs()();
+    const locks = lockOf('tab-a');
+    localStorage.setItem(RESTORE_INFLIGHT_KEY, newRestoreMarker('undo'));
+    tabA(ops);
+    vi.useFakeTimers();
+    watchOtherTabs();
+    await vi.advanceTimersByTimeAsync(1100);
+    expect(StorageHealth.getReport().libraryElsewhere).toBe('changing');
+    return locks;
+  };
+
+  it('saves again once that one says it changed nothing (an Undo a full phone refused)', async () => {
+    const locks = await startBeside(['undo']);
+    other.postMessage({ kind: 'unchanged', from: 'tab-a', op: 'undo' });
+    await vi.advanceTimersByTimeAsync(50);
+    locks.free();
+    await vi.advanceTimersByTimeAsync(10000);
+    vi.useRealTimers();
+    expect(StorageHealth.getReport().libraryElsewhere).toBeFalsy();
+    tabBSaves('h3');
+    await history.whenSaved();
+    expect(ids(await onDisk('vot-history'))).toEqual(['h1', 'h2', 'h3']);
+  });
+
+  it('stays held by one that sleeps, though a third tab tried an import meanwhile and was refused', async () => {
+    await startBeside([]);
+    other.postMessage({ kind: 'changing', from: 'tab-c', op: 'import' });
+    other.postMessage({ kind: 'unchanged', from: 'tab-c', op: 'import' });
+    for (let ms = 0; ms < 1500; ms += 100) {
+      await vi.advanceTimersByTimeAsync(100);
+      expect(StorageHealth.getReport().libraryElsewhere, ms + ' ms on').toBe('changing');
+    }
+    vi.useRealTimers();
+  });
+
+  it('is not held by a tab that starts with it and tidies up after that dead restore for a moment', async () => {
+    watchOtherTabs()();
+    const locks = lockOf('tab-a');
+    localStorage.setItem(RESTORE_INFLIGHT_KEY, newRestoreMarker('restore'));
+    vi.useFakeTimers();
+    watchOtherTabs();
+    await vi.advanceTimersByTimeAsync(100);
+    const said = [StorageHealth.getReport().libraryElsewhere];
+    locks.free();
+    await vi.advanceTimersByTimeAsync(10000);
+    vi.useRealTimers();
+    said.push(StorageHealth.getReport().libraryElsewhere);
+    expect(said.map(Boolean), 'neither then nor later').toEqual([false, false]);
+  });
+
+  it('is not held by a marker alone (that restore died), nor by the lock alone (a tab that tidies up)', async () => {
+    watchOtherTabs()();
+    localStorage.setItem(RESTORE_INFLIGHT_KEY, newRestoreMarker('restore'));
+    lockOf(null);
+    watchOtherTabs();
+    await tick(); await tick();
+    expect(StorageHealth.getReport().libraryElsewhere).toBeFalsy();
+    watchOtherTabs()();
+    localStorage.removeItem(RESTORE_INFLIGHT_KEY);
+    lockOf('tab-a');
+    watchOtherTabs();
+    await tick(); await tick();
+    expect(StorageHealth.getReport().libraryElsewhere).toBeFalsy();
+  });
+
+  it('this page answers with each operation it has running, and with nothing when it has none', async () => {
+    const got = [];
+    other.addEventListener('message', (e) => got.push([e.data.kind, e.data.op]));
+    const ask = async () => { got.length = 0; other.postMessage({ kind: 'asking', from: 'tab-b' }); await tick(); await tick(); return got.slice(); };
+    expect(await ask()).toEqual([]);
+    const restore = announceLibraryChange('changing');
+    const imp = announceLibraryChange('changing');
+    await tick();
+    expect(await ask()).toEqual([['changing', restore], ['changing', imp]]);
+    announceLibraryChange('unchanged', imp);
+    await tick();
+    expect(await ask()).toEqual([['changing', restore]]);
+    announceLibraryChange('changed', restore);
+    await tick();
+    expect(await ask()).toEqual([]);
   });
 });

@@ -12,12 +12,7 @@
       token), because the classic-globals bundles reach exports as free variables and namespace members.
 
    ALLOWLIST: each entry names why. Adding one is a deliberate edit, like re-baselining the bundle budget.
-     - ui/jsx-inject.js `__jsx`: injected by esbuild's --inject for build:d; no file imports it,
-       and deleting them breaks bundle-d (the audit's thrown-out arch-6 sub-claim).
      - ui/a11y/axe-run.js: loaded by the accessibility tools into a live page, never bundled.
-     - the Journal namespace: ui/components/Journal*.jsx exports are spread into one namespace object
-       (`...JournalParts`-style), so a member is read as `Journal.X`; the loose `.name` search already finds
-       those, and any name it cannot is listed below rather than allowed wholesale.
 
    Usage: node tools/check-orphans.mjs [--json]   (exit 1 on any finding). tools/check-orphans.test.js runs it. */
 import { readFileSync, readdirSync, statSync } from 'node:fs';
@@ -34,10 +29,9 @@ export const ORPHAN_ALLOW = new Map([
   ['ui/a11y/axe-run.js', 'injected into a live page by the a11y tools, never bundled'],
 ]);
 
-/** "file name" pairs whose export is read by no file, with the reason it must stay. */
-export const EXPORT_ALLOW = new Map([
-  ['ui/jsx-inject.js __jsx', 'esbuild --inject (build:d jsx-factory)'],
-]);
+/** "file name" pairs whose export is read by no file, with the reason it must stay. ui/jsx-inject.js needs none: it takes its names out of
+ *  React and the others in one go (`export const { … } = React`), a form not read here; the build puts them into the files that use them. */
+export const EXPORT_ALLOW = new Map(/** @type {[string, string][]} */ ([]));
 
 const posix = (p) => p.split(sep).join('/');
 export const isTestish = (p) => /\.test\.|\.spec\.|(^|\/)__tests__\/|\.fixture\.|(^|\/)fixtures?\/|-harness\.|(^|\/)test-utils/.test(p);

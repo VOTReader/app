@@ -18,6 +18,7 @@ beforeEach(() => {
   full = null; shown = 'visible';
   Object.defineProperty(document, 'fullscreenElement', { configurable: true, get: () => full });
   Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => shown });
+  set(null);   // the case before may have gone in full screen
 });
 afterEach(() => {
   vi.useRealTimers();
@@ -66,6 +67,28 @@ describe('useForcedLandscape: the browser leaving fullscreen leaves the web', ()
     set(null);
     vi.advanceTimersByTime(EXIT_SETTLE_MS);
     expect(onLeave).not.toHaveBeenCalled();
+  });
+
+  it('the web in the tab looked at next is not left by the end of the first one\'s fullscreen, only by that of its own', () => {
+    const first = mount();
+    set(document.documentElement);
+    first.unmount();
+    const { onLeave } = mount();   // Safari has the first one's end still to do, and refuses this one's asking
+    set(null);
+    vi.advanceTimersByTime(EXIT_SETTLE_MS);
+    expect(onLeave).not.toHaveBeenCalled();
+    set(document.documentElement);
+    set(null);
+    vi.advanceTimersByTime(EXIT_SETTLE_MS);
+    expect(onLeave).toHaveBeenCalledTimes(1);
+  });
+
+  it('a web opened out of a letter read in fullscreen is left by its end', () => {
+    full = document.documentElement;
+    const { onLeave } = mount();
+    set(null);
+    vi.advanceTimersByTime(EXIT_SETTLE_MS);
+    expect(onLeave).toHaveBeenCalledTimes(1);
   });
 
   it('a web that is still up after it asks for fullscreen again at the next tap on the picture, once', () => {

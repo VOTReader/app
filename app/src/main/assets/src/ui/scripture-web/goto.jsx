@@ -40,9 +40,15 @@
    point. */
 
 import { goToRows, restRows, frameOf, startPlace, bookPlace, chapterPlace, chapterIndexOf } from '../../utils/scripture-web/ref-parse.js';
-import { arcsTouching, threadsTouching, refOfVerse, xToVerse } from '../../utils/scripture-web/pick.js';
+import { threadsTouching, threadsKept, refOfVerse, xToVerse } from '../../utils/scripture-web/pick.js';
+import { connectionsText } from '../../utils/scripture-web/describe.js';
 import { connectionFrame, threadsFrom } from '../../utils/scripture-web/panel-model.js';
-import { threadEnds, threadFocus } from '../../utils/scripture-web/focus-state.js';
+import { threadEnds, threadFocus, strengthOf } from '../../utils/scripture-web/focus-state.js';
+import { useStoreVersionByName } from '../../hooks/use-store-version.js';
+import { usePressOutside } from '../../hooks/use-press-outside.js';
+import { spendPress } from './gestures.js';
+import { Glyph } from './Glyph.jsx';
+import { isTranslationLoaded } from '../../data/translations.js';
 
 /**
  * @typedef {{ button: any, box: any, isOpen: boolean, open: (query?: string) => void, close: () => void,
@@ -55,6 +61,9 @@ import { threadEnds, threadFocus } from '../../utils/scripture-web/focus-state.j
 
 /** The hint under the rows (spec 4.5). */
 export const GOTO_HINT = 'Type a book, a chapter or a verse';
+
+/** The magnifying glass, on the bar's button and in the box's field. */
+const GLASS = 'M4 10.5a6.5 6.5 0 1013 0 6.5 6.5 0 10-13 0M15.5 15.5l5 5';
 
 /** At most this many rows: PC, and the phone (its keyboard takes the rest). */
 export const GOTO_ROWS = 5;
@@ -106,15 +115,6 @@ function offsetBox(el) {
   return { l: el.offsetLeft, t: el.offsetTop, r: el.offsetLeft + el.offsetWidth, b: el.offsetTop + el.offsetHeight };
 }
 
-/** The lazy Bible corpus's signal (window.__bibleCorpus), typeof-guarded: inert where it is absent. */
-const subscribeBible = (cb) => (typeof window.__bibleCorpus !== 'undefined' ? window.__bibleCorpus.subscribe(cb) : () => {});
-const bibleCorpusVersion = () => (typeof window.__bibleCorpus !== 'undefined' ? window.__bibleCorpus.getVersion() : 0);
-
-/** "64 connections", "1 connection". */
-export function connectionsText(n) {
-  return n.toLocaleString() + (n === 1 ? ' connection' : ' connections');
-}
-
 const NO_GOTO = Object.freeze({
   button: null, box: null, isOpen: false,
   open() {}, close() {}, selectCentre() { return false; }, step() { return false; }, back() { return false; }, forward() { return false; },
@@ -123,18 +123,18 @@ const NO_GOTO = Object.freeze({
 /**
  * The go-to. `web` is what it needs from the screen (CONTRACTS.md section 9): the graph, flyTo,
  * seekTo, openPanel, the journey, lightThreads, the live region's setAnnounce and the start prop; and
- * closePanel (a book opens nothing), openRow (the verse mode's own row, for [ and ]), the density and
- * mode, the camera's refs, the frame loop's onFrame and the root.
+ * closePanel (a book opens nothing), openRow (the verse mode's own row, for [ and ]), the density,
+ * the reader's translation and the mode, the camera's refs, the frame loop's onFrame and the root.
  * @param {{ graph?: any, flyTo?: Function, seekTo?: Function, openPanel?: Function, journey?: any,
  *   lightThreads?: Function, setAnnounce?: Function, start?: any, closePanel?: Function, openRow?: Function,
- *   density?: any, mode?: string, camRef?: any, viewRef?: any, focusRef?: any,
+ *   density?: any, translation?: string, mode?: string, camRef?: any, viewRef?: any, focusRef?: any,
  *   onFrame?: Function, rootRef?: any }} web
  * @returns {GoTo}
  */
 export function useGoTo(web) {
   const {
     graph, flyTo, seekTo, openPanel, journey, lightThreads, setAnnounce, start, closePanel, openRow,
-    density, mode, camRef, viewRef, focusRef, onFrame, rootRef,
+    density, translation, mode, camRef, viewRef, focusRef, onFrame, rootRef,
   } = web || {};
   const live = !!(camRef && viewRef && focusRef && flyTo && openPanel);
   const [isOpen, setOpen] = React.useState(false);
@@ -159,7 +159,7 @@ export function useGoTo(web) {
   const buttonRef = React.useRef(null);
   const openerRef = React.useRef(null);
   const edgeKeyRef = React.useRef('|');
-  const stepRef = React.useRef({ verse: -1, density: '', list: /** @type {number[]} */ ([]) });
+  const stepRef = React.useRef({ verse: -1, end: -1, all: /** @type {number[]} */ ([]) });
   const startedRef = React.useRef(false);
 
   const say = React.useCallback((s) => { if (typeof setAnnounce === 'function') setAnnounce(s); }, [setAnnounce]);
@@ -235,20 +235,13 @@ export function useGoTo(web) {
 
   // a press anywhere outside the box (and its button) closes it; Back (data-sw-goto-back) is the
   // box's own way out on the phone, and its click closes it (w4: the press closed the box and the
-  // click then left the web)
-  React.useEffect(() => {
-    if (!isOpen) return undefined;
-    const onDown = (e) => {
-      const t = e.target;
-      if (boxRef.current && boxRef.current.contains(t)) return;
-      if (buttonRef.current && buttonRef.current.contains(t)) return;
-      if (t && typeof t.closest === 'function' && t.closest('[data-sw-goto-back]')) return;
-      setOpen(false);
-      openerRef.current = null;
-    };
-    document.addEventListener('pointerdown', onDown, true);
-    return () => document.removeEventListener('pointerdown', onDown, true);
-  }, [isOpen, boxRef]);
+  // click then left the web). On the dimmed web it does nothing more, as the guide's shade takes the
+  // tap that closes the guide: it opened whatever thread lay under the finger
+  usePressOutside(isOpen, [boxRef, buttonRef, '[data-sw-goto-back]'], (e) => {
+    setOpen(false);
+    openerRef.current = null;
+    spendPress(e, rootRef && rootRef.current);
+  });
 
   /**
    * Take the reader to a place: the panel first (so it slides in while the camera flies and the fly
@@ -265,9 +258,9 @@ export function useGoTo(web) {
     const fly = how && how.instant ? { reduceMotion: true } : {};
     if (place.kind === 'verse' || place.kind === 'range') {
       openPanel(place.hi > place.lo ? { mode: 'verse', verse: place.lo, verseEnd: place.hi } : { mode: 'verse', verse: place.lo }, { frame: false });
-      const n = threadsTouching(graph, place.lo, place.hi, density).length;
+      const all = threadsTouching(graph, place.lo, place.hi, 'famous');
       if (typeof seekTo === 'function') seekTo(place.lo, -1, fly);
-      say(place.label + ', ' + connectionsText(n));
+      say(place.label + ', ' + connectionsText(threadsKept(graph, all, density).length, all.length));
       return true;
     }
     // a book opens nothing, so what was open closes, its lit set with it (w4: John 3:16's panel
@@ -280,18 +273,18 @@ export function useGoTo(web) {
   }, [graph, live, mode, openPanel, closePanel, camRef, viewRef, density, flyTo, seekTo, say]);
 
   // a verse row's text is the Bible corpus's, which loads lazily: a box open before it lands takes
-  // the text when it does (review 2026-10-18; the signal hooks/use-lazy-bundles.js reads). The
-  // version is a dependency the memo's body never names: verseTextFor reads the corpus itself
-  const bibleVersion = React.useSyncExternalStore(subscribeBible, bibleCorpusVersion);
+  // the text when it does (review 2026-10-18), and the chosen Bible's when that lands. Both are dependencies the
+  // memo's body never names: verseText reads them itself
+  const bibleVersion = useStoreVersionByName('__bibleCorpus');
   const rows = React.useMemo(() => {
     if (!isOpen || !graph) return [];
     const v = viewRef && viewRef.current;
     const compact = !!(v && v.H && v.H / (v.DPR || 1) <= 500);
     const limit = compact ? GOTO_ROWS_COMPACT : GOTO_ROWS;
-    if (query.trim()) return goToRows(graph, query, { density, limit });
+    if (query.trim()) return goToRows(graph, query, { density, limit, translation });
     const been = journey && journey.trail ? journey.trail.stops.map((s) => s.label).reverse() : [];
-    return restRows(graph, { been, density, limit: compact ? limit : limit - 1 });
-  }, [isOpen, graph, query, density, viewRef, journey, bibleVersion]); // eslint-disable-line react-hooks/exhaustive-deps
+    return restRows(graph, { been, density, limit: compact ? limit : limit - 1, translation });
+  }, [isOpen, graph, query, density, translation, isTranslationLoaded(translation || ''), viewRef, journey, bibleVersion]); // eslint-disable-line react-hooks/exhaustive-deps
   // with nothing typed the rows are offers: none is chosen until the arrows or the pointer choose it
   const selAt = rows.length && (moved || query.trim()) ? Math.min(sel, rows.length - 1) : -1;
   // the chosen row stays in view: a keyboard that leaves less than three rows scrolls the list
@@ -329,50 +322,53 @@ export function useGoTo(web) {
   }, [rows, selAt, choose, query, say, close]);
 
   /** Enter / Space: the line at the centre - the drawn thread with a foot nearest the view's
-   * centre, the strongest among the nearest. */
+   * centre, the strongest among the nearest, of those the filters keep. */
   const selectCentre = React.useCallback(() => {
     if (!graph || !live || !camRef.current || !viewRef.current.W || mode === 'personal') return false;
     const cam = camRef.current, v = viewRef.current;
     const c = centreVerse() + 0.5;
     const lo = Math.max(0, Math.floor(xToVerse(cam, v.W, 0))), hi = Math.min(graph.total - 1, Math.ceil(xToVerse(cam, v.W, v.W)));
     let best = -1, bestD = Infinity, bestW = -Infinity;
-    for (const i of arcsTouching(graph, lo, hi, density, 0)) {
-      const d = Math.min(Math.abs(graph.from[i] + 0.5 - c), Math.abs(graph.to[i] + 0.5 - c));
-      if (d < bestD || (d === bestD && graph.votes[i] > bestW)) { best = i; bestD = d; bestW = graph.votes[i]; }
+    for (const i of threadsKept(graph, threadsTouching(graph, lo, hi, density), density)) {
+      const [a, b] = threadEnds(graph, i), w = strengthOf(graph, i);
+      const d = Math.min(Math.abs(a + 0.5 - c), Math.abs(b + 0.5 - c));
+      if (d < bestD || (d === bestD && w > bestW)) { best = i; bestD = d; bestW = w; }
     }
     if (best < 0) { say('No thread in view'); return false; }
-    return !!openPanel({ mode: 'connection', arc: best });
+    return !!openPanel(Object.assign({ mode: 'connection' }, threadFocus(graph, best)));
   }, [graph, live, camRef, viewRef, mode, centreVerse, density, say, openPanel]);
 
-  /** [ and ]: the next or the previous line at the chosen verse (a verse open, or the end of the
-   * chosen line nearer the centre, or else the centre verse), the strongest first. */
+  /** [ and ]: the next or the previous line of the open card (a verse, a passage, a chapter), or at the
+   * end of the chosen line nearer the centre, or else at the centre verse, the strongest first. */
   const step = React.useCallback((dir) => {
     if (!graph || !live || !camRef.current || !viewRef.current.W || mode === 'personal') return false;
     const f = focusRef.current;
     const s = stepRef.current;
-    let verse;
-    // the list is the verse's at a density: a density change lists the verse again (s24.5: [ and ]
-    // walked the density it was first pressed at, through lines no longer drawn)
-    const kept = s.density === density;
+    const stands = f.scene === 'verse' && typeof openRow === 'function';
+    let verse, end;
     const chosen = f.prophecy ? graph.count + f.arc : f.arc;
-    if (kept && chosen >= 0 && s.verse >= 0 && s.list.indexOf(chosen) >= 0) verse = s.verse;
+    if (stands) [verse, end] = f.range;
+    else if (chosen >= 0 && s.verse >= 0 && s.all.indexOf(chosen) >= 0) verse = s.verse;
     else if (f.arc >= 0) {
       const c = centreVerse(), [a, b] = threadEnds(graph, chosen);
       verse = Math.abs(a - c) <= Math.abs(b - c) ? a : b;
-    } else if (f.range && f.range[0] === f.range[1]) verse = f.range[0];
-    else verse = centreVerse();
-    const list = kept && s.verse === verse && s.list.length ? s.list : threadsFrom(graph, verse, verse, density).rows.map((r) => r.index);
-    const stands = f.scene === 'verse' && typeof openRow === 'function';
-    stepRef.current = { verse, density, list };
-    if (!list.length) { say('No threads at ' + refOfVerse(graph, verse).label); return false; }
+    } else verse = centreVerse();
+    if (!stands) end = verse;
+    const all = s.verse === verse && s.end === end && s.all.length ? s.all : threadsFrom(graph, verse, end).rows.map((r) => r.index);
+    stepRef.current = { verse, end, all };
+    // of all its lines, those the card lists, which are the lit ones; with no card, those the
+    // Filters sheet leaves (s24.5: [ and ] walked lines no longer drawn)
+    const own = new Set(stands && f.lit ? f.lit : threadsKept(graph, all, density));
+    const list = all.filter((i) => own.has(i));
+    if (!list.length) { say(all.length ? 'No connections here with these filters.' : 'No threads at ' + refOfVerse(graph, verse).label); return false; }
     const at = list.indexOf(chosen);
     const next = at < 0 ? (dir > 0 ? 0 : list.length - 1) : (at + (dir > 0 ? 1 : list.length - 1)) % list.length;
-    // at the verse the reader stands on, its row opens: they stay there
+    // on an open card its row opens: they stay there
     if (stands) {
       const i = list[next];
       openRow(i);
       const [a, b] = threadEnds(graph, i);
-      say(refOfVerse(graph, a === verse ? b : a).label);
+      say(refOfVerse(graph, a >= verse && a <= end ? b : a).label);
       return true;
     }
     return !!openPanel(Object.assign({ mode: 'connection' }, threadFocus(graph, list[next])));
@@ -382,12 +378,9 @@ export function useGoTo(web) {
   const showBoth = React.useCallback((side) => {
     const e = edges[side];
     if (!e || !graph || !live) return;
-    // the name goes once that end is in view, and the keyboard with it to the body (review
-    // 2026-10-18): it goes home to the web first, which does not scroll the page
-    const root = rootRef && rootRef.current;
-    if (root && typeof root.focus === 'function') root.focus({ preventScroll: true });
-    flyTo(connectionFrame(graph.from[e.arc], graph.to[e.arc]));
-  }, [edges, graph, live, flyTo, rootRef]);
+    // (the name goes once that end is in view; the keyboard is the web's then, use-web-keys.js onFocus)
+    flyTo(connectionFrame(...threadEnds(graph, e.arc)));
+  }, [edges, graph, live, flyTo]);
 
   /** Backspace on the web: one step back along the trail (journey.back: the stop before, or the
    * stop the reader is at when the panel has moved on from it, its panel opened again there),
@@ -407,16 +400,18 @@ export function useGoTo(web) {
     return !!to;
   }, [journey, live, mode, say]);
 
-  /** One frame's reading: which end of the chosen thread is off the frame, and at which side. */
+  /** One frame's reading: which end of the chosen thread is off the frame, and at which side. Not on
+   * My Web, where what is chosen is numbered in another list (focus-state.js): the reader's first
+   * link was named by the big web's first thread. */
   const nameEdges = React.useCallback(() => {
     const cam = camRef && camRef.current, v = viewRef && viewRef.current;
     if (!graph || !cam || !v || !v.W || !focusRef) return;
     const f = focusRef.current;
     let left = null, right = null;
-    const i = f.prophecy ? -1 : f.arc;
-    if (i >= 0 && i < graph.count) {
+    const i = f.prophecy ? graph.count + f.arc : f.arc;
+    if (f.arc >= 0 && mode !== 'personal') {
       const vl = xToVerse(cam, v.W, 0), vr = xToVerse(cam, v.W, v.W);
-      const a = graph.from[i], b = graph.to[i];
+      const [a, b] = threadEnds(graph, i);
       const aIn = a + 0.5 >= vl && a + 0.5 <= vr, bIn = b + 0.5 >= vl && b + 0.5 <= vr;
       if (aIn !== bIn) {
         const out = aIn ? b : a;
@@ -428,7 +423,7 @@ export function useGoTo(web) {
     edgeKeyRef.current = key;
     const named = (e) => (e ? { arc: e.arc, verse: e.verse, label: refOfVerse(graph, e.verse).label } : null);
     setEdges({ left: named(left), right: named(right) });
-  }, [graph, camRef, viewRef, focusRef]);
+  }, [graph, camRef, viewRef, focusRef, mode]);
 
   /** The start prop, once: as soon as the camera exists. */
   const tryStart = React.useCallback(() => {
@@ -452,9 +447,7 @@ export function useGoTo(web) {
     <button type="button" ref={buttonRef} className="sw-btn sw-goto-btn"
       aria-label="Go to a book, chapter or verse" title="Go to ( / )" aria-haspopup="dialog" aria-expanded={isOpen}
       onClick={() => (isOpen ? close() : open())}>
-      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
-        <circle cx="10.5" cy="10.5" r="6.5" /><path d="M15.5 15.5L20.5 20.5" />
-      </svg>
+      <Glyph size={20} d={GLASS} />
       Go to
     </button>
   );
@@ -472,9 +465,7 @@ export function useGoTo(web) {
     <div className={'sw-goto' + (compact ? ' is-compact' : '')} ref={boxRef} role="dialog" aria-modal="true" aria-label="Go to"
       style={boxStyle}>
       <div className="sw-goto-field">
-        <svg className="sw-goto-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
-          <circle cx="10.5" cy="10.5" r="6.5" /><path d="M15.5 15.5L20.5 20.5" />
-        </svg>
+        <Glyph className="sw-goto-icon" size={20} d={GLASS} />
         <input ref={inputRef} className="sw-goto-input" type="search" value={query}
           placeholder="Book, chapter or verse" aria-label="Go to a book, chapter or verse"
           role="combobox" aria-expanded={rows.length > 0} aria-controls="sw-goto-list" aria-autocomplete="list"
@@ -485,7 +476,7 @@ export function useGoTo(web) {
         {query ? (
           <button type="button" className="sw-goto-clear" aria-label="Clear" onMouseDown={(e) => e.preventDefault()}
             onClick={() => { setQuery(''); setSel(0); if (inputRef.current) inputRef.current.focus(); }}>
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true"><path d="M17 7L7 17M7 7l10 10" /></svg>
+            <Glyph d="M17 7L7 17M7 7l10 10" />
           </button>
         ) : null}
       </div>
@@ -505,8 +496,7 @@ export function useGoTo(web) {
                 {row.sub ? <span className="sw-goto-sub">{row.sub.charAt(0).toUpperCase() + row.sub.slice(1)}</span> : null}
                 {row.text ? <span className="sw-goto-text">{row.text}</span> : null}
               </span>
-              <svg className="sw-goto-chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor"
-                strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
+              <Glyph className="sw-goto-chev" d="M9 6l6 6-6 6" />
             </li>,
           ])}
         </ul>

@@ -107,6 +107,22 @@ it('the phone turned with the tabs open: the page on screen is taken again at it
   } finally { width.mockRestore(); }
 });
 
+it('turned among many tabs, the overview stands at the same cards, though the list is a third as long; and so turned back', async () => {
+  let wide = 390;
+  const width = vi.spyOn(document.documentElement, 'clientWidth', 'get').mockImplementation(() => wide);
+  const long = vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(() => (wide === 390 ? 4800 : 1500));
+  const high = vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockImplementation(() => (wide === 390 ? 800 : 300));
+  try {
+    render(<Tabs ids="abcdefghijklmnopqrstuvwx" />); act(() => setTabsOpen(true)); await settled();
+    const list = /** @type {HTMLElement} */ (document.querySelector('.tab-switcher-scroll'));
+    const turn = (/** @type {number} */ to) => { wide = to; act(() => { window.dispatchEvent(new Event('resize')); }); };
+    list.scrollTop = 3000; fireEvent.scroll(list);
+    wide = 844; list.scrollTop = 1200; fireEvent.scroll(list);   // the browser's own, before the page knows: the list ends there now
+    turn(844); expect(list.scrollTop).toBe(900);
+    fireEvent.scroll(list); turn(390); expect(list.scrollTop).toBe(3000);
+  } finally { width.mockRestore(); long.mockRestore(); high.mockRestore(); }
+});
+
 it('turned back, the other cards have the page at once as it lay before, not one after the other', async () => {
   let wide = 390;
   const width = vi.spyOn(document.documentElement, 'clientWidth', 'get').mockImplementation(() => wide);
@@ -176,6 +192,17 @@ it('Undo of a closed tab is still there on the page he goes to, and leaves him o
   expect(undo.textContent).toBe('Undo');
   act(() => undo.click());
   expect(app).toEqual({ tabs: 'abcde', on: 'd' });
+});
+
+it('"Close all tabs" leaves the focus on the card that is left, not on the page behind', async () => {
+  render(<><button type="button">The page behind</button><Tabs ids="ab" /></>); act(() => setTabsOpen(true)); await settled();
+  const more = screen.getByRole('button', { name: 'Tab options' });
+  more.focus(); fireEvent.click(more); await settled();
+  fireEvent.click(screen.getByText('Close all tabs')); await settled();
+  screen.getByText('The page behind').focus();   // as the Home that comes behind takes it (hooks/use-route-focus.js)
+  for (let i = 0; i < 6; i++) await frame(() => true);
+  expect(document.querySelectorAll('.tab-switcher .tab-tile').length).toBe(1);
+  expect(document.activeElement).toBe(document.querySelector('.tab-switcher .tab-tile-open'));
 });
 
 it('a lone Home offers nothing to close; with a name of its own, or beside another tab, it does', async () => {

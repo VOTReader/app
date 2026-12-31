@@ -14,10 +14,19 @@ import { SheetGrab } from '../components/SheetHandle.jsx';
 import { UiIcon } from '../components/UiIcon.jsx';
 import { Tiles } from '../components/Tiles.jsx';
 import { quotesKept } from '../components/VerseLines.jsx';
+import { WrittenRefs } from '../components/WrittenRefs.jsx';
 import { NOT_IN_A_NOTEBOOK } from '../../data/notebook-label.js';
+import { selectionPlace } from './verse-tap.js';
 import {
   readNoteDraft, writeNoteDraft, clearNoteDraft, noteDraftRecoverable, clearNoteDraftWhenSaved, NOTE_DRAFT_DELAY_MS,
 } from '../../utils/note-draft.js';
+
+/** [13] focus trap — Tab stays inside the sheet (mounted = open). The note deleted, and its sign with it: the focus goes to
+ *  the verse it was on. @param {string} groupId @param {string} hlKey */
+function useNoteTrap(groupId, hlKey) {
+  const on = React.useRef({ hlKey });
+  return useFocusTrap(true, { returnFocus: () => (NoteStore.get(groupId) ? null : selectionPlace(on.current)) });
+}
 
 /**
  * @param {{ groupId: any, startInEditMode: any, freshGroup?: any, onClose: any, onOpenNotebookPicker?: any, onNavigate?: any }} props
@@ -81,7 +90,7 @@ export function NoteSheet({ groupId, startInEditMode, freshGroup, onClose, onOpe
   const bodyRef = React.useRef(body); bodyRef.current = body;
   const modeRef = React.useRef(mode); modeRef.current = mode;
   const discardedRef = React.useRef(false);   // Cancel's discard or Delete: the words go on purpose
-  const foundRef = React.useRef(/** @type {{ kind: any, color: string, next: { style: string, color: string } | null } | null} */ (null));   // the look he found, while he edits
+  const foundRef = React.useRef(/** @type {{ kind: any, color: string, next: { style: string, color: string } } | null} */ (null));   // the look he found, while he edits
   const keepDraft = React.useCallback(() => {
     if (discardedRef.current || modeRef.current !== 'edit') return;
     const cur = NoteStore.get(groupId);
@@ -115,19 +124,21 @@ export function NoteSheet({ groupId, startInEditMode, freshGroup, onClose, onOpe
     if (mode === 'edit' && !beatRef.current) beatRef.current = window.setTimeout(() => { beatRef.current = 0; keepDraft(); }, NOTE_DRAFT_DELAY_MS);
   }, [body, mode, keepDraft]);
   React.useEffect(() => () => { clearTimeout(beatRef.current); beatRef.current = 0; }, []);
-  // [13] focus trap — Tab stays inside the sheet (mounted = open).
-  const trapRef = useFocusTrap(true);
+  const trapRef = useNoteTrap(groupId, segs[0]?.key);
 
   if (!note) return null;   // Note record went missing — close. One whose mark is gone (taken away in another window) still opens
   const color = note.color || 'yellow';
   const anchor = noteAnchor(note, segs);
   const truncatedAnchor = quotesKept(anchor.length > 220 ? cutAtWord(anchor, 220) + '…' : anchor, segs.map((s) => s.key).join(' '));
 
-  // A "fresh" note = opened straight into edit mode with no saved body yet.
-  // Discarding one removes the NoteStore record; if this flow also CREATED
-  // the annotation group (freshGroup), the group goes too. When note-ness
-  // was attached to a PRE-EXISTING mark, that mark survives the discard.
-  const freshUnsaved = !!startInEditMode && !note.body;
+  // A "fresh" note = never saved: opened by the tap that made it (freshGroup, true or false), or its first words come back
+  // after a break and nothing has changed it since (a Save dates it on). Discarding one removes the NoteStore record; if its
+  // tap also CREATED the annotation group (freshGroup; after a break, one as old as the note), the group goes too (2).
+  // When note-ness was attached to a PRE-EXISTING mark, that mark survives the discard (1).
+  // "Edit note" in the list gives no freshGroup: a note may be kept without words, and Cancel leaves it (0).
+  const fresh = note.body ? 0
+    : startInEditMode && freshGroup !== undefined ? 1 + +freshGroup
+    : recovered && note.updated === note.created ? 1 + +(segs[0]?.ann.created > note.created - 1000) : 0;
   const dirty = body.trim() !== (note.body || '').trim();
 
   // s29.2: saving an edit of a note that already had words goes back to reading it; a new note closes as before.
@@ -137,17 +148,18 @@ export function NoteSheet({ groupId, startInEditMode, freshGroup, onClose, onOpe
     writeNoteDraft(groupId, body);
     NoteStore.update(groupId, { body });
     // lw-data-24.12: a write that fails keeps the note and its marks in the draft, to be put back at the next start.
-    clearNoteDraftWhenSaved(NoteStore, groupId, body, AnnotationStore);
-    if (edited) setMode('read'); else { NoteDefaultStore.set(curStyle, color); onClose(); sayNoteSaved(); }
+    // "Note saved" is said once it is: where saves fail, the banner says that and nothing else.
+    clearNoteDraftWhenSaved(NoteStore, groupId, body, AnnotationStore, edited ? undefined : sayNoteSaved);
+    if (edited) setMode('read'); else { NoteDefaultStore.set(curStyle, color); onClose(); }
   };
 
   // The style and the colors change the text at once, so that he sees them on it: Cancel puts back the look he found.
   if (mode !== 'edit') foundRef.current = null;
-  else if (!foundRef.current && segs[0]) foundRef.current = { kind: segs[0].ann.kind, color, next: typeof NoteDefaultStore !== 'undefined' ? NoteDefaultStore.get() : null };
+  else if (!foundRef.current && segs[0]) foundRef.current = { kind: segs[0].ann.kind, color, next: NoteDefaultStore.get() };
   const putLookBack = () => {
     const was = foundRef.current;
     if (!was) return;
-    if (was.next) NoteDefaultStore.set(was.next.style, was.next.color);
+    NoteDefaultStore.set(was.next.style, was.next.color);
     if (was.kind === segs[0]?.ann.kind && was.color === color) return;
     AnnotationStore.recolorGroup(groupId, was.color);
     AnnotationStore.convertGroup(groupId, was.kind);
@@ -161,8 +173,8 @@ export function NoteSheet({ groupId, startInEditMode, freshGroup, onClose, onOpe
     setConfirmingDiscard(null);
     if (intent === 'cancel' || dirty) putLookBack();   // a tap beside the sheet with nothing typed leaves what he chose
     setBody(note.body || '');
-    if (freshUnsaved) {
-      if (freshGroup) AnnotationStore.removeGroup(groupId);
+    if (fresh) {
+      if (fresh > 1) AnnotationStore.removeGroup(groupId);
       NoteStore.remove(groupId);
       onClose();
       return;
@@ -192,7 +204,7 @@ export function NoteSheet({ groupId, startInEditMode, freshGroup, onClose, onOpe
   }
 
   // The note's current visual style (legacy 'note' kind → 'highlight').
-  const _segKind = segs[0] && segs[0].ann ? segs[0].ann.kind : 'highlight';
+  const _segKind = segs[0]?.ann.kind;
   const curStyle = (_segKind === 'underline' || _segKind === 'squiggle') ? _segKind : 'highlight';
 
   const recolor = (c) => {
@@ -237,7 +249,7 @@ export function NoteSheet({ groupId, startInEditMode, freshGroup, onClose, onOpe
   // quote that stays in sight over his own (app.css), the text area, "Colour" (style switch, blank + ten), a Notebook row, Cancel | Save. Reading: the
   // colour dot, "Note" and a close, the quote, the note, "when · notebook", then Edit / Notebook / Share /
   // Delete as four worded buttons (no menu inside a menu).
-  const nbNames = (note.notebookIds || []).map(id => { const nb = NotebookStore.get(id); return nb ? nb.name : null; }).filter(Boolean);
+  const nbNames = (note.notebookIds || []).map(id => NotebookStore.get(id)?.name).filter(Boolean);
   const openPicker = () => { onOpenNotebookPicker && onOpenNotebookPicker(groupId); };
   const styleBtn = (id, label, word) => (
     <button key={id} type="button" className={'ui-seg-item sel-style-btn' + (id === 'highlight' ? '' : ' sel-style-btn-' + id) + (curStyle === id ? ' active' : '')} onClick={() => setStyle(id)} aria-label={label} role="radio" aria-checked={curStyle === id}>{word}</button>
@@ -254,7 +266,7 @@ export function NoteSheet({ groupId, startInEditMode, freshGroup, onClose, onOpe
       ))}
     </div>
   );
-  const when = (note.updated || note.created) ? relativeDate(note.updated || note.created) : '';
+  const when = relativeDate(note.updated || note.created);
   const where = nbNames.length ? nbNames.join(', ') : NOT_IN_A_NOTEBOOK;
 
   return (
@@ -299,7 +311,7 @@ export function NoteSheet({ groupId, startInEditMode, freshGroup, onClose, onOpe
             {confirmingDiscard ? (
               <ConfirmStrip
                 className="note-sheet-discard-confirm"
-                question={freshUnsaved ? 'Discard this note?' : 'Discard changes?'}
+                question={fresh ? 'Discard this note?' : 'Discard changes?'}
                 yesLabel="Yes, discard"
                 onCancel={() => setConfirmingDiscard(null)}
                 onConfirm={() => performDiscard(confirmingDiscard)}

@@ -8,15 +8,17 @@
    study-notes switch under a chapter title. `lead` stands at the row's
    left: how many prophecies there are, which opens their list. */
 
+import { IconFrame } from './UiIcon.jsx';
+
 /** @param {{ allExpanded: boolean, onToggle: (expand: boolean) => void, lead?: any }} props */
 export function ProphecyExpandToggle({ allExpanded, onToggle, lead = null }) {
   return (
     <div className="prophecy-expand-row">
       {lead}
       <button type="button" className="ui-link prophecy-expand-btn" aria-expanded={allExpanded} onClick={() => onToggle(!allExpanded)}>
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-          {allExpanded ? <polyline points="6 15 12 9 18 15" /> : <polyline points="6 9 12 15 18 9" />}
-        </svg>
+        <IconFrame w="1.8">
+          <polyline points={allExpanded ? '6 15 12 9 18 15' : '6 9 12 15 18 9'} />
+        </IconFrame>
         {allExpanded ? "Collapse all cards" : "Expand all cards"}
       </button>
     </div>

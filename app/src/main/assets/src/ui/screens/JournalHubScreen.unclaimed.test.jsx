@@ -5,11 +5,10 @@
    waits for the journal to load and also counts the entries on disk; a disk read that fails offers nothing. */
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { render, cleanup, act } from '@testing-library/react';
-import { JournalHubScreen, JournalCardMenu } from './JournalHubScreen.jsx';
+import { JournalHubScreen } from './JournalHubScreen.jsx';
 import { JournalHelpers } from '../../data/journal-helpers.js';
 import * as ReactDOM from 'react-dom';
 /** @type {any} */ (globalThis).ReactDOM = ReactDOM;
-/** @type {any} */ (globalThis).JournalCardMenu = JournalCardMenu;
 
 const MEMO = { id: 'm9', created: 1720000000000, duration: 3 };
 let ready, onDisk;

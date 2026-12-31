@@ -10,8 +10,10 @@ import { render, screen, fireEvent, cleanup, act } from '@testing-library/react'
 import { NoteSheet } from './NoteSheet.jsx';
 import { ConfirmStrip } from '../components/ConfirmStrip.jsx';
 import {
-  NOTE_DRAFT_KEY, NOTE_DRAFT_DELAY_MS, readNoteDraft, writeNoteDraft, clearNoteDraft, noteDraftRecoverable, clearNoteDraftWhenSaved,
+  NOTE_DRAFT_KEY, NOTE_DRAFT_DELAY_MS, NOTE_DRAFT_COPY_MS, readNoteDraft, writeNoteDraft, clearNoteDraft, noteDraftRecoverable,
+  clearNoteDraftWhenSaved, copyNoteDrafts, bringBackNoteDrafts,
 } from '../../utils/note-draft.js';
+import { IDBAdapter } from '../../stores/idb-adapter.js';
 
 /** @type {any} */ (globalThis).ConfirmStrip = ConfirmStrip;
 
@@ -117,6 +119,25 @@ describe('dl4 — a note being typed outlives a kill', () => {
     expect(/** @type {any} */ (window).NoteStore.update).toHaveBeenCalledWith('g1', { body: 'the words before the kill' });
   });
 
+  // A new note, its first words, a kill: they were offered again, and Cancel, "Yes, discard" left a note without words behind, with its sign.
+  it.each([
+    ['goes, and with it the mark its tap made', 100000, 99990, true, true],
+    ['goes, a highlight that stood before it stays', 100000, 40000, true, false],
+    ['stays, where it had been kept without words', 100001, 99990, false, false],
+  ])('Cancel on the words offered again: a new note %s', (_what, updated, marked, goes, markGoes) => {
+    setupStores({ body: '', updated });
+    saved.created = 100000;
+    /** @type {any} */ const w = window, segs = w.AnnotationStore.getByGroup(), onClose = vi.fn();
+    segs[0].ann.created = marked; w.AnnotationStore.getByGroup = () => segs;
+    writeNoteDraft('g1', 'the first words');
+    render(<NoteSheet groupId="g1" startInEditMode={false} freshGroup={false} onClose={onClose} />);
+    fireEvent.click(screen.getByText('Cancel'));
+    fireEvent.click(screen.getByText('Yes, discard'));
+    expect(w.NoteStore.remove).toHaveBeenCalledTimes(goes ? 1 : 0);
+    expect(w.AnnotationStore.removeGroup).toHaveBeenCalledTimes(markGoes ? 1 : 0);
+    expect(onClose).toHaveBeenCalledTimes(goes ? 1 : 0);
+  });
+
   it('a crash mid-edit (the sheet unmounted without Save or Cancel) writes them down', () => {
     setupStores({ body: '' });
     const { unmount } = render(<NoteSheet groupId="g1" startInEditMode={true} onClose={() => {}} />);
@@ -155,6 +176,77 @@ describe('dl4 — a note being typed outlives a kill', () => {
     fireEvent.click(screen.getByText('Save'));
     await act(async () => { landWrite(false); await Promise.resolve(); await Promise.resolve(); });
     expect(readNoteDraft('g1').body).toBe('after');
+  });
+
+  // 2026-12-27: Chrome puts localStorage on the disk many seconds later, so the death of the whole browser took the words.
+  describe('and the whole browser\'s', () => {
+    /** @type {any} */ let copy;
+    /** The next start after it: localStorage as the disk had it, nothing or a state from before. */
+    const nextStart = async (disk) => { cleanup(); localStorage.clear(); if (disk) localStorage.setItem(NOTE_DRAFT_KEY, disk); await bringBackNoteDrafts(); };
+    beforeEach(async () => {
+      copy = undefined;
+      vi.spyOn(IDBAdapter, 'put').mockImplementation(async (store, key, v) => { if (store === 'meta' && key === NOTE_DRAFT_KEY) copy = v; });
+      vi.spyOn(IDBAdapter, 'get').mockImplementation(async (store, key) => (store === 'meta' && key === NOTE_DRAFT_KEY ? copy : undefined));
+      await copyNoteDrafts();   // no timer of an earlier test
+      vi.useFakeTimers();
+      setupStores({ body: 'before', updated: 1000 });
+      render(<NoteSheet groupId="g1" startInEditMode={true} onClose={() => {}} />);
+      for (const w of ['before the', 'before the browser', 'before the browser died']) {
+        fireEvent.change(textarea(), { target: { value: w } });
+        act(() => { vi.advanceTimersByTime(NOTE_DRAFT_COPY_MS / 2); });
+      }
+      act(() => { vi.advanceTimersByTime(NOTE_DRAFT_COPY_MS); });
+    });
+    afterEach(() => { vi.restoreAllMocks(); });
+
+    it('what he typed is in the editor again when the note opens', async () => {
+      await nextStart();
+      render(<NoteSheet groupId="g1" startInEditMode={false} onClose={() => {}} />);
+      expect(textarea().value).toBe('before the browser died');
+    });
+
+    it('what he discarded stays gone', async () => {
+      const typed = localStorage.getItem(NOTE_DRAFT_KEY);
+      fireEvent.click(screen.getByText('Cancel'));
+      fireEvent.click(screen.getByText('Yes, discard'));
+      for (const disk of [null, typed]) { await nextStart(disk); expect(readNoteDraft('g1')).toBeNull(); }
+    });
+
+    it('what he saved is not offered again', async () => {
+      const typed = localStorage.getItem(NOTE_DRAFT_KEY);
+      fireEvent.click(screen.getByText('Save'));
+      await act(async () => { landWrite(true); await Promise.resolve(); await Promise.resolve(); });
+      for (const disk of [null, typed]) { await nextStart(disk); expect(readNoteDraft('g1')).toBeNull(); }
+    });
+  });
+
+  describe('all deleted or replaced in another tab, which dropped the draft and holds this page', () => {
+    /** @type {any} */ const g = globalThis;
+    const half = (/** @type {() => void} */ then) => {
+      vi.useFakeTimers(); setupStores({ body: 'Begun.' });
+      const { unmount } = render(<NoteSheet groupId="g1" startInEditMode={true} onClose={() => {}} />);
+      fireEvent.change(textarea(), { target: { value: 'Begun. And half' } });
+      act(() => { vi.advanceTimersByTime(NOTE_DRAFT_DELAY_MS); });
+      expect(readNoteDraft('g1')).toMatchObject({ body: 'Begun. And half' });
+      localStorage.clear(); g.isStoreWriteFenced = () => true;
+      then();
+      act(() => { window.dispatchEvent(new Event('pagehide')); }); unmount();
+      return readNoteDraft('g1');
+    };
+    afterEach(() => { delete g.isStoreWriteFenced; });
+
+    it('the words are not written down again as the page goes', () => {
+      expect(half(() => {})).toBeNull();
+    });
+    it('where he taps Save here after it, they are: the store keeps nothing', () => {
+      expect(half(() => fireEvent.click(screen.getByText('Save')))).toMatchObject({ body: 'Begun. And half' });
+    });
+    it('a draft older than the saved note is not made young again by opening that note', () => {
+      setupStores({ body: 'Saved since.', updated: 9 }); g.isStoreWriteFenced = () => true;
+      localStorage.setItem(NOTE_DRAFT_KEY, JSON.stringify({ v: 1, drafts: { g1: { body: 'older', ts: 5 } } }));
+      render(<NoteSheet groupId="g1" startInEditMode={false} onClose={() => {}} />);
+      expect(readNoteDraft('g1')).toEqual({ body: 'older', ts: 5 });
+    });
   });
 
   it('Cancel, then discard, lets the words go for good', () => {
@@ -226,7 +318,7 @@ describe('dl4 — utils/note-draft.js', () => {
     expect(readNoteDraft('a').body).toBe('first');
     clearNoteDraft('a', 'first');
     expect(readNoteDraft('a')).toBeNull();
-    expect(localStorage.getItem(NOTE_DRAFT_KEY)).toBeNull();
+    expect(localStorage.getItem(NOTE_DRAFT_KEY)).not.toContain('first');
   });
 
   it('recoverable: other words than the note, not older than its last save', () => {

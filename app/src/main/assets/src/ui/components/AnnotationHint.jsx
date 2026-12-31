@@ -23,36 +23,30 @@
      without them (bare tests) never shows the row.
    ═══════════════════════════════════════════════════════════════════════ */
 
+import { useStoreVersion } from '../../hooks/use-store-version.js';
 import { tapOpensVerse } from '../sheets/verse-tap.js';
-
-/** Re-render on a store's notify; a missing store (bare tests) never notifies. @param {any} store */
-function useVersion(store) {
-  const ok = !!(store && typeof store.subscribe === 'function' && typeof store.getVersion === 'function');
-  React.useSyncExternalStore(
-    React.useCallback((/** @type {() => void} */ cb) => (ok ? store.subscribe(cb) : () => {}), [store, ok]),
-    () => (ok ? store.getVersion() : 0)
-  );
-}
+import { MenuRow } from './MenuRow.jsx';
+import { IconFrame } from './UiIcon.jsx';
 
 /** True while the tip still has someone to teach. */
 export function useAnnotationHintWanted() {
   const has = typeof AnnotationStore !== 'undefined' && typeof NoteStore !== 'undefined'
     && typeof BookmarkStore !== 'undefined' && typeof TourController !== 'undefined';
   const flag = typeof AnnHintDismissedFlagStore !== 'undefined' ? AnnHintDismissedFlagStore : null;
-  useVersion(has ? AnnotationStore : null);
-  useVersion(has ? NoteStore : null);
-  useVersion(has ? BookmarkStore : null);
-  useVersion(flag);
+  useStoreVersion(has ? AnnotationStore : null);
+  useStoreVersion(has ? NoteStore : null);
+  useStoreVersion(has ? BookmarkStore : null);
+  useStoreVersion(flag);
   if (!has || !flag || flag.is()) return false;
   return !(Object.keys(AnnotationStore.all() || {}).length > 0 || NoteStore.count() > 0 || BookmarkStore.count() > 0);
 }
 
 const HAND = (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+  <IconFrame w="1.6" round>
     <path d="M9 11.5V5.5a1.5 1.5 0 0 1 3 0v5" />
     <path d="M12 10.5v-1a1.5 1.5 0 0 1 3 0v2" />
     <path d="M15 11.5v-.5a1.5 1.5 0 0 1 3 0v3.5c0 3.5-2 6-5.5 6S7.3 18.6 6 16l-1.8-3.5a1.4 1.4 0 0 1 2.4-1.4L8 13V7" />
-  </svg>
+  </IconFrame>
 );
 
 const VERSE_WORDS = 'Tap a verse to highlight it, write a note, copy it or see related verses.';
@@ -66,13 +60,7 @@ export function AnnotationHintItem({ onDone }) {
   if (!wanted) return null;
   const verses = tapOpensVerse() && [...document.querySelectorAll('.verses-block')].some((el) => !el.closest('[inert]'));
   return (
-    <button type="button" role="menuitem" className="more-menu-item more-menu-hint"
-      onClick={() => { AnnHintDismissedFlagStore.set(); onDone(); }}>
-      {HAND}
-      <span className="more-menu-item-text">
-        <span>{verses ? VERSE_WORDS : TourController.highlightWords()}</span>
-        <span className="more-menu-item-sub">Got it</span>
-      </span>
-    </button>
+    <MenuRow className=" more-menu-hint" icon={HAND} label={verses ? VERSE_WORDS : TourController.highlightWords()} sub="Got it"
+      onClick={() => { AnnHintDismissedFlagStore.set(); onDone(); }} />
   );
 }

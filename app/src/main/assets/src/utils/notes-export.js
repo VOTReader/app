@@ -15,24 +15,10 @@
    Blob download — the same primitive the W1.2 export flow shipped).
    =================================================================== */
 
-import { MONTHS } from './dates.js';
+import { dateWords, dayKey } from './day-words.js';
 import { normalizeExcerptDisplay } from './excerpt-display.js';
 import { passageSourceFor } from './passage-copy.js';
 import { inQuotes } from './share-ending.js';
-
-/**
- * Absolute local-time date label ("July 3, 2026"). Fixed English month
- * names (the app is English-only) so tests are locale-independent —
- * unlike toLocaleDateString, whose output varies with the host ICU.
- *
- * @param {number | null | undefined} ts  epoch ms; falsy → ''
- * @returns {string}
- */
-export function _absoluteDate(ts) {
-  if (!ts) return '';
-  const d = new Date(ts);
-  return MONTHS[d.getMonth()] + ' ' + d.getDate() + ', ' + d.getFullYear();
-}
 
 /**
  * A note record from NoteStore. Only the fields the composer reads are
@@ -92,7 +78,7 @@ export function composeNotesExport({ title, notes, resolveLabel, now }) {
   lines.push('');
   lines.push(
     list.length + (list.length === 1 ? ' note' : ' notes') +
-    ' · Exported ' + _absoluteDate(ts) + ' · VOTReader'
+    ' · Exported ' + dateWords(ts) + ' · VOTReader'
   );
   if (!list.length) {
     lines.push('');
@@ -122,7 +108,7 @@ export function composeNotesExport({ title, notes, resolveLabel, now }) {
       }
       const body = (note.body || '').trim();
       if (body) parts.push(body);
-      const date = _absoluteDate(note.updated || note.created);
+      const date = dateWords(note.updated || note.created);
       if (date) parts.push('— ' + date);
       if (parts.length) {
         lines.push('');
@@ -161,11 +147,7 @@ export function notesExportFilename(title, now) {
     .replace(/\s+/g, ' ')
     .trim() || 'Notes';
   const base = /notes/i.test(safe) ? safe : safe + ' notes';
-  const d = new Date(ts);
-  const stamp = d.getFullYear() + '-' +
-    String(d.getMonth() + 1).padStart(2, '0') + '-' +
-    String(d.getDate()).padStart(2, '0');
-  return base + ' ' + stamp + '.md';
+  return base + ' ' + dayKey(new Date(ts)) + '.md';
 }
 
 const _FAILED_TOAST = { id: 'vot-toast-info', className: 'vot-toast', text: 'Couldn’t save the file. Try again.', ariaLive: 'assertive' };

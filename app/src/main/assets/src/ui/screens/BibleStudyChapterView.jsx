@@ -15,6 +15,8 @@
    cluster.
    ═══════════════════════════════════════════════════════════════════════ */
 
+import { useLazyCorpus } from '../../hooks/use-lazy-corpus.js';
+
 export function BibleStudyChapterView({
   // Identity
   studyId, studyChapterId,
@@ -40,19 +42,9 @@ export function BibleStudyChapterView({
   // Common LetterView bundle (theme/search/history/settings/link/etc.)
   sharedViewProps,
 }) {
-  // The study's recordings are in AUDIO_MANIFEST, which rides bundle-a-vot — the
-  // LAZY letter corpus — so a study reached cold (Home > Studies > here) has no
-  // manifest and LetterView's hasAudio reads "no recording" for six that ship
-  // (ruling (4), 2026-09-11; caught by e2e-study-audio's first outing). Warm it
-  // the way the Listening Library does; App's useLazyBundles re-renders this
-  // route when it lands, so the pill appears without a subscription here. On an
-  // installed profile the bundle is precached (CORPUS_PRECACHE) — a cache read
-  // and a parse, no network. A study's letter links kick the same corpus anyway.
-  // First statement of the component: the early returns below must not skip it
-  // (rules-of-hooks), and a study still loading may as well warm the corpus too.
-  React.useEffect(() => {
-    if (typeof window.__loadVotCorpus === 'function') void window.__loadVotCorpus();
-  }, []);
+  // The study's recordings are listed with the letters, a lazy file: reached cold, without it, LetterView would say
+  // "no recording" for the ones that ship. Above the early returns: they must not skip it.
+  useLazyCorpus('vot');
   if (!studyId || !studyChapterId) return null;
   const study = getStudyById(studyId);
   const ch = getStudyChapter(study, studyChapterId);
@@ -61,12 +53,11 @@ export function BibleStudyChapterView({
   // Resource fields (audio/video/relatedTopics/etc.) fall back from
   // chapter → study, so the study can declare them once and every
   // chapter inherits. Chapter-level values override when present.
-  const pick = (chVal, studyVal, empty) => {
-    if (chVal === undefined || chVal === null) return studyVal != null ? studyVal : empty;
-    if (Array.isArray(chVal)) return chVal.length ? chVal : studyVal || empty;
-    return chVal;
-  };
   const c = ch;
+  const pick = (/** @type {string} */ field, /** @type {any} */ empty = null) => {
+    const own = c[field];
+    return (Array.isArray(own) && !own.length ? study[field] || empty : own ?? study[field]) ?? empty;
+  };
   const letterShim = {
     id: c.id,
     title: c.title,
@@ -79,16 +70,16 @@ export function BibleStudyChapterView({
     sectionIntro: c.sectionIntro || null,
     footnotes: c.footnotes || {},
     nkjv: c.nkjv || {},
-    relatedTopics: pick(c.relatedTopics, study.relatedTopics, []),
-    bibleStudies: pick(c.bibleStudies, study.bibleStudies, []),
-    videos: pick(c.videos, study.videos, []),
+    relatedTopics: pick('relatedTopics', []),
+    bibleStudies: pick('bibleStudies', []),
+    videos: pick('videos', []),
     channel: false,   // no study's page on the website has the author's channel, which a letter's with a film has
-    audioUrl: pick(c.audioUrl, study.audioUrl, null),
-    soundcloudUrl: pick(c.soundcloudUrl, study.soundcloudUrl, null),
-    videoVoiceUrl: pick(c.videoVoiceUrl, study.videoVoiceUrl, null),
-    videoVoiceLabel: pick(c.videoVoiceLabel, study.videoVoiceLabel, null),
-    videoMusicUrl: pick(c.videoMusicUrl, study.videoMusicUrl, null),
-    addendum: pick(c.addendum, study.addendum, null),
+    audioUrl: pick('audioUrl'),
+    soundcloudUrl: pick('soundcloudUrl'),
+    videoVoiceUrl: pick('videoVoiceUrl'),
+    videoVoiceLabel: pick('videoVoiceLabel'),
+    videoMusicUrl: pick('videoMusicUrl'),
+    addendum: pick('addendum'),
   };
 
   // Where a link tapped in THIS chapter came from, for the back-pill.

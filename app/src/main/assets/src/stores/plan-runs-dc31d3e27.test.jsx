@@ -37,18 +37,18 @@ describe('plan runs of 2026-11-16, opened by this build', () => {
   it('stand where they stood', () => {
     expect(Object.fromEntries(ReadingPlanStore.all().map((r) => [r.id.slice(3), planNow(r, NOW).line]))).toEqual({
       ontrack: 'Day 6 of 365 · finishes November 10, 2027', donetoday: 'Day 6 of 365 · finishes November 10, 2027', missed1: 'Day 5 of 365 · finishes November 11, 2027',
-      missed3: 'Day 6 of 365 · finishes November 10, 2027', paused: 'Paused on November 13, at day 8 of 365', notstarted: 'Starts November 20 · finishes November 19, 2027',
-      finished: 'Finished November 16', stopped: 'Stopped on November 10, at day 11 of 365', custom: 'Day 5 of 10 · finishes November 21',
+      missed3: 'Day 6 of 365 · finishes November 10, 2027', paused: 'Paused November 13 · day 8 of 365', notstarted: 'Starts November 20 · finishes November 19, 2027',
+      finished: 'Finished November 16', stopped: 'Stopped November 10 · day 11 of 365', custom: 'Day 5 of 10 · finishes November 21',
     });
   });
 
-  it('are listed, the ones followed and the earlier ones, and each opens; looking writes nothing', () => {
+  it('are listed, each under how it stands, and each opens; looking writes nothing', () => {
     const v = ReadingPlanStore.getVersion();
     const r = render(<PlansScreen isRead={() => false} onBack={() => {}} />);
-    expect(r.container.querySelectorAll('.pl-rows .ui-row').length).toBe(9);
-    expect(r.container.textContent).toMatch(/Earlier.*Ruth in four days/);
+    expect(r.container.querySelectorAll('.pl-card').length).toBe(9);
+    expect(r.container.textContent).toMatch(/Active.*Three short books.*Inactive.*Start.*Finished.*Ruth in four days/);
     fireEvent.click(r.getByRole('button', { name: /^Three short books/ }));
-    expect(r.container.querySelector('.pl-name').textContent).toBe('Three short books');
+    expect(r.container.querySelector('h1').textContent).toBe('Three short books');
     expect(ReadingPlanStore.getVersion()).toBe(v);
   });
 });

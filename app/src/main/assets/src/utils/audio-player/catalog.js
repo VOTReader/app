@@ -18,6 +18,7 @@ import {
   trackUrl,
 } from './core.js';
 import { chapterName } from '../chapter-name.js';
+import { collectionOf, lettersOfKey, openingOf, pagesIn } from '../collection-pages.js';
 
 /** @typedef {import('../audio-player.js').Track} Track */
 /** @typedef {import('../audio-player.js').Rendition} Rendition */
@@ -81,10 +82,8 @@ export function placeOf(track) {
   const items = _collectionItems(volKey, id) || [];
   const i = items.findIndex((it) => it && it.id === id);
   if (i < 0) return null;
-  const g = _g();
-  const col = g.COL_BY_KEY && g.COL_BY_KEY.get(volKey);
   // A study is no entry of COL_BY_KEY: its preface is its own chapter 0 (The Lamb of God said "4 of 16" on its Part 3).
-  const prefaced = volKey === 'study' ? items[0].num === 0 : col && typeof g.colPreface === 'function' && g.colPreface(col);
+  const prefaced = volKey === 'study' ? items[0].num === 0 : openingOf(collectionOf(volKey));
   const before = prefaced ? 1 : 0;
   return { at: i + 1 - before, of: items.length - before };
 }
@@ -176,16 +175,11 @@ export function syncedSections(raw) {
  * @returns {Array<any[]> | null}
  */
 function _syncedOrNull(raw) {
-  const g = _g();
-  const table = g.AUDIO_SYNC_SECTIONS || null;
+  const table = _g().AUDIO_SYNC_SECTIONS || null;
   if (!table) return null;
   const hit = _relabelled.get(raw);
   if (hit && hit.table === table) return hit.out;
-  const entriesOf = (/** @type {string} */ vk) => {
-    const col = g.COL_BY_KEY && typeof g.COL_BY_KEY.get === 'function' ? g.COL_BY_KEY.get(vk) : null;
-    return col && typeof g.colLetterArr === 'function' ? g.colLetterArr(col) : null;
-  };
-  const out = /** @type {any} */ (relabelOrNull(raw, table, entriesOf));
+  const out = /** @type {any} */ (relabelOrNull(raw, table, lettersOfKey));
   if (out) _relabelled.set(raw, { table, out });
   return out;
 }
@@ -491,16 +485,12 @@ export function _studyOfChapter(chapterId) {
  * @returns {Array<any> | null}
  */
 export function _collectionItems(volKey, itemId) {
-  const g = _g();
   if (volKey === 'study') {
     const study = _studyOfChapter(itemId);
     return study ? study.chapters : null;
   }
-  const col = typeof g.COL_BY_KEY !== 'undefined' && g.COL_BY_KEY ? g.COL_BY_KEY.get(volKey) : null;
-  if (!col || typeof g.colLetterArr !== 'function') return null;
-  const preface = typeof g.colPreface === 'function' ? g.colPreface(col) : null;
-  const letters = g.colLetterArr(col) || [];
-  return preface ? [preface, ...letters] : letters;
+  const col = collectionOf(volKey);
+  return col ? pagesIn(col) : null;
 }
 
 /**

@@ -2,18 +2,20 @@
    JournalInsertSheet — Cluster D (esbuild bundle-d.js)
    ═══════════════════════════════════════════════════════════════════════ */
 
+import { cutAtWord } from '../../utils/cut-at-word.js';
 import { normalizeExcerptDisplay } from '../../utils/excerpt-display.js';
 import { foldLower } from '../../utils/fold-accents.js';
 import { findInList } from '../../utils/list-find.js';
-import { psalmName } from '../../utils/chapter-name.js';
 import { UiIcon } from '../components/UiIcon.jsx';
 import { ListSearch } from '../components/LibraryList.jsx';
 import { SheetHandle } from '../components/SheetHandle.jsx';
+import { bookmarkWords } from '../screens/BookmarksScreen.jsx';
 import { openJournalLinkPicker } from '../../utils/journal-link-picker.js';
 import { NOT_IN_A_NOTEBOOK } from '../../data/notebook-label.js';
 import { countOf } from '../../utils/download-tree.js';
 import { noteSourceLabel } from '../../utils/note-source.js';
-import { _bookmarkSourceLabel, bookmarkPlace, saidAt } from '../../utils/bookmark-source.js';
+import { _bookmarkSourceLabel, bookmarkPlace, bookmarkSaid, saidAt } from '../../utils/bookmark-source.js';
+import { useMarkedCorpora } from '../../hooks/use-journal-studies.js';
 
 /** The note picker lists the newest this many (a long list is slow to draw). */
 var NOTE_PICKER_CAP = 200;
@@ -37,6 +39,7 @@ export function JournalInsertSheet(props) {
   var _drilled = useState(null);
   var drilledEntry = _drilled[0]; var setDrilledEntry = _drilled[1];
   var trapRef = useFocusTrap(true);
+  useMarkedCorpora();   // a mark made in a Bible study has its part's name in the lists below
 
   function close() { try { onClose && onClose(); } catch (_e) { /* helper may throw on malformed data; treat as missing */ } }
 
@@ -70,15 +73,13 @@ export function JournalInsertSheet(props) {
 
   function chooseBookmark(b) {
     if (!b || !b.id) { close(); return; }
-    // A card names one record, and a page can hold several of an older version's: one he searched for (by its words, else its
-    // verse; the page's own name is every one's), else one the row is called by (it shows two spaces as one), and of those the
-    // one the list opens at.
-    const recs = (b.ids || []).map((id) => BookmarkStore.own(id)).filter(Boolean);
-    const its = query && !filterByText([b], (r) => _bookmarkSourceLabel(r.hlKey)).length;
-    const found = its ? filterByText(recs, (r) => [r.label, r.thought, r.text].filter(Boolean).join('\n')) : [];
-    const verse = its && !found.length && recs.find((r) => r.hlKey === (bookmarkPlace(b, query) || {}).key);
-    const some = found.length ? found : recs.filter((r) => String(r.label).replace(/\s+/g, ' ').trim() === b.label);
-    const first = verse || (b.places || []).map((p) => some.find((r) => r.hlKey === p.key)).find(Boolean) || some.find((r) => r.id === b.id) || some[0] || b;
+    // A card names one record, and a page can hold several of an older version's: the one he searched for (the page's own name
+    // is every one's), else one the row is called by (it shows two spaces as one), and of those the one the list opens at.
+    const recs = (b.ids || []).map((id) => BookmarkStore.own(id)).filter(Boolean).sort(newestFirst);
+    const some = recs.filter((r) => String(r.label).replace(/\s+/g, ' ').trim() === b.label);
+    const first = (query && !filterByText([b], (r) => _bookmarkSourceLabel(r.hlKey)).length
+      && bookmarkPlace({ hlKey: b.hlKey, places: recs.map((r) => ({ id: r.id, key: r.hlKey, said: r.label + '\n' + r.text, his: bookmarkSaid(r) })) }, query))
+      || (b.places || []).map((p) => some.find((r) => r.hlKey === p.key)).find(Boolean) || some[0] || b;
     emitBlock(JournalHelpers.newBlock('bookmark-card', { bookmarkId: first.id }));
   }
   function chooseNote(n) {
@@ -185,7 +186,8 @@ export function JournalInsertSheet(props) {
     return found(filterByText(bms, function(b) {
       return [b.label, b.thought, _bookmarkSourceLabel(b.hlKey)].concat((b.places || []).map(saidAt)).filter(Boolean).join('\n');
     }).map(function(b) {
-      return pick(b.id, psalmName(b.label) || 'Bookmark', _bookmarkSourceLabel(b.hlKey), function() { chooseBookmark(b); });
+      var words = bookmarkWords(b, _bookmarkSourceLabel(b.hlKey));
+      return pick(b.id, words.name, words.where, function() { chooseBookmark(b); });
     }), bms.length, 'No bookmarks yet.');
   }
 
@@ -194,7 +196,8 @@ export function JournalInsertSheet(props) {
     var source = function(n) { return said(function() { return noteSourceLabel(n); }); };
     var filtered = filterByText(notes, function(n) { return (n.body || '') + ' ' + normalizeExcerptDisplay(n.fullText) + ' ' + source(n); });
     return found(filtered.slice(0, NOTE_PICKER_CAP).map(function(n) {
-      return pick(n.groupId, (n.body || '').substring(0, 60) || normalizeExcerptDisplay(n.fullText).substring(0, 80) || 'Note', source(n),
+      var words = n.body || normalizeExcerptDisplay(n.fullText), head = cutAtWord(words, n.body ? 60 : 80);
+      return pick(n.groupId, head === words ? head || 'Note' : head + '…', source(n),
         function() { chooseNote(n); }, '', { fontStyle: 'italic', textTransform: 'none', fontFamily: 'var(--font-body)' });
     }), notes.length, 'No notes yet.',
     // id-datasafe 129: the list stops at NOTE_PICKER_CAP; say so, and how to reach the rest.
@@ -207,7 +210,7 @@ export function JournalInsertSheet(props) {
     var entries = JournalStore.all().filter(function(e) { return e.id !== excludeJournalId; });
     var name = function(e) { return said(function() { return JournalHelpers.entryDisplayTitle(e); }); };
     var preview = function(e, most) { return said(function() { return JournalHelpers.previewText(e, most); }); };
-    return found(filterByText(entries, function(e) { return name(e) + ' ' + preview(e, 400) + ' ' + (e.tags || []).join(' '); }).map(function(e) {
+    return found(filterByText(entries, function(e) { return said(function() { return JournalHelpers.searchText(e); }) || name(e); }).map(function(e) {
       var words = preview(e, 80);
       return pick(e.id, name(e) || 'Untitled', said(function() { return JournalHelpers.shortDate(e.created); }) + (words ? ' · ' + words : ''), function() { chooseJournal(e); });
     }), entries.length, 'No other journal entries yet.');
@@ -230,7 +233,9 @@ export function JournalInsertSheet(props) {
         </div>
         <div className="jrn-ins-label">Or one part of it</div>
         {picks((fresh.blocks || []).filter(JournalHelpers.isEmbeddableBlock).map(function(b) {
-          return pick(b.id, b.type === 'image' ? 'Photo' : b.type === 'audio' ? 'Voice note' : 'Words', JournalHelpers.describeBlock(b), function() { chooseEntryBlock(fresh, b); });
+          var what = b.type === 'image' ? 'Photo' : b.type === 'audio' ? 'Voice note' : '';
+          var more = what ? [b.duration && JournalHelpers.formatDuration(b.duration), b.caption].filter(Boolean).join(' \xB7 ') : JournalHelpers.describeBlock(b);
+          return pick(b.id, what || 'Words', more, function() { chooseEntryBlock(fresh, b); });
         }), 'This entry has nothing in it yet.')}
       </>
     );

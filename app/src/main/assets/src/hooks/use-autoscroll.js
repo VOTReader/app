@@ -76,7 +76,7 @@
    with the sentinel at END_STOP_FRACTION down the viewport — people read
    around the MIDDLE of the screen, so the last lines must travel through
    the reading zone rather than halting at the bottom edge. Pressing play
-   again scrolls on through the footnotes to true bottom (startMetrics).
+   again scrolls on through the footnotes to true bottom.
 
    AUTO-ADVANCE turns the page as a swipe does (turnPage, utils/page-turn.js):
    the same slide, onto the same page, in the same order, a book or a volume
@@ -88,17 +88,16 @@
    whatever scrollTop that page stands at.
 
    RUNAWAY GUARDS (a phone in a pocket must not read the whole Bible):
-     - a page begun at its top is not over before the words on its first
-       screen can have been read (firstScreen; 4 s at the least): a short
-       poem has nowhere to scroll, and is read all the same.
+     - MIN_PAGE_MS floors time-on-page, so a run of short WTLB entries or
+       an unscrollable page cannot chain-advance at timer speed.
      - MAX_CHAIN caps consecutive advances with zero user interaction.
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { AudioPlayer } from '../utils/audio-player.js';
-import { isSongKey } from '../utils/audio-track.js';
 import { watchShareSheet } from '../utils/copy-share.js';
 import { listensFrom } from '../utils/listen-from.js';
 import { turnPage } from '../utils/page-turn.js';
+import { hearAll } from '../utils/reader-hand.js';
 import { pageCovered, pageLifted } from './use-note-place.js';
 
 // A stall or background tab must lose motion, not bank it.
@@ -123,8 +122,8 @@ const RAMP_IN_MS = 350;
 const RAMP_OUT_MS = 250;
 // Stillness before a run that a touch paused goes on: after the finger's lift, and after what it opened has closed.
 const RESUME_IDLE_MS = 1200;
-// The least a page stands before an auto-advance, in seconds.
-const MIN_PAGE_S = 4;
+// Floor on time-on-page before an auto-advance may fire.
+const MIN_PAGE_MS = 4000;
 // Consecutive auto-advances with no user interaction at all.
 const MAX_CHAIN = 20;
 // Metrics (line height + end target) are re-measured on this cadence rather
@@ -138,14 +137,12 @@ const MIN_LPM = 4;
 const MAX_LPM = 40;
 const DEFAULT_LPM = 16;
 
-/** A stored setting as a number from `min` to `max`, or `none` where it is no number. */
-function within(v, min, max, none) {
-  const n = parseFloat(String(v));
-  return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : none;
-}
-
 /** Clamp a lines-per-minute speed into the supported range. */
-export const clampLpm = (v) => within(v, MIN_LPM, MAX_LPM, DEFAULT_LPM);
+export function clampLpm(v) {
+  const n = parseFloat(String(v));
+  if (!Number.isFinite(n)) return DEFAULT_LPM;
+  return Math.min(MAX_LPM, Math.max(MIN_LPM, n));
+}
 
 /**
  * End-of-page dwell before an auto-advance, in ms, clamped to the range both
@@ -156,7 +153,11 @@ export const clampLpm = (v) => within(v, MIN_LPM, MAX_LPM, DEFAULT_LPM);
  * Lives here rather than with the provider that used to own it so the pill
  * can clamp its own stepper without importing its parent (a cycle).
  */
-export const clampEndDwell = (v) => within(v, 0, 15000, 2500);
+export function clampEndDwell(v) {
+  const n = parseFloat(String(v));
+  if (!Number.isFinite(n)) return 2500;
+  return Math.min(15000, Math.max(0, n));
+}
 
 /**
  * Resolve the reading line height (px) for a scroll container.
@@ -170,12 +171,12 @@ export const clampEndDwell = (v) => within(v, 0, 15000, 2500);
  * text on all four reading screens (verses, letter paragraphs, poetry
  * lines, WTLB entries) — so this is screen-agnostic. The longest of the first
  * twenty, not the first: a letter's header, or the question over an answer,
- * stands there in small lines of its own. So do a verse's notes, opened under it.
+ * stands there in small lines of its own.
  */
 export function measureLineHeight(el) {
   if (!el || typeof el.querySelectorAll !== 'function') return null;
   /** @type {Element | null} */ let text = null;
-  for (const node of [...el.querySelectorAll('[data-hl-key]:not(.inline-notes *)')].slice(0, 20)) {
+  for (const node of [...el.querySelectorAll('[data-hl-key]')].slice(0, 20)) {
     if (!text || node.textContent.length > text.textContent.length) text = node;
   }
   return lineHeightOf(text);
@@ -223,9 +224,6 @@ export function touchLiftEnds(e) {
   return !(e && e.touches && e.touches.length > 0);
 }
 
-/** The scrollTop of a page at its very bottom. */
-const bottomOf = (el) => Math.max(0, (el.scrollHeight || 0) - (el.clientHeight || 0));
-
 /**
  * scrollTop at which the `.reading-end` sentinel comes to rest at
  * END_STOP_FRACTION down the viewport — i.e. the last body-text line has
@@ -236,7 +234,7 @@ const bottomOf = (el) => Math.max(0, (el.scrollHeight || 0) - (el.clientHeight |
  */
 export function computeEndTarget(el) {
   if (!el) return 0;
-  const max = bottomOf(el);
+  const max = Math.max(0, (el.scrollHeight || 0) - (el.clientHeight || 0));
   const sentinel = typeof el.querySelector === 'function' ? el.querySelector('.reading-end') : null;
   if (!sentinel || typeof sentinel.getBoundingClientRect !== 'function') return max;
   const contentTop = (sentinel.getBoundingClientRect().top - el.getBoundingClientRect().top) + el.scrollTop;
@@ -244,23 +242,10 @@ export function computeEndTarget(el) {
   return Math.max(0, Math.min(max, Math.round(rest)));
 }
 
-/** The words in a block of the page's text. */
-export function wordsIn(node) {
-  return node.textContent.trim().split(/\s+/).filter(Boolean).length;
-}
-
-/**
- * How many full lines the words on the screen of a page at its top would fill, at 14 words a line: with the usual 16 lines a
- * minute they take what reading takes, some 220 words a minute, and less or more with the speed he set.
- */
-function firstScreen(el) {
-  const foot = el.getBoundingClientRect().top + el.clientHeight;
-  let words = 0;
-  for (const node of el.querySelectorAll('[data-hl-key]')) {
-    const box = node.getBoundingClientRect();
-    if (box.height && box.top < foot) words += wordsIn(node);
-  }
-  return words / 14;
+/** Smoothstep — eases the ramp without touching the steady-state velocity. */
+function smoothstep(t) {
+  const x = Math.min(1, Math.max(0, t));
+  return x * x * (3 - 2 * x);
 }
 
 /**
@@ -277,7 +262,7 @@ function firstScreen(el) {
  *   autoNext: () => boolean,
  *   endDwellMs: () => number,
  *   canAdvance: () => boolean,
- *   advance: () => void,
+ *   advance: (chain?: number) => void,
  *   isRestoring: () => boolean,
  *   isModalOpen: () => boolean,
  *   isCovered: () => boolean,
@@ -320,8 +305,7 @@ export function createAutoScroll(io) {
   let liftedAt = 0;       // pageLifted() as the page last moved by itself
 
   // Advance bookkeeping
-  // Of what stood on the screen as this page began, the lines he cannot have read yet (firstScreen); null before that.
-  let unread = null;
+  let pageStartedAt = 0;
   let chain = 0;
   let advanceAt = 0;
   // When the current end-dwell began. The anchor a re-arm measures from, so
@@ -343,6 +327,7 @@ export function createAutoScroll(io) {
       state,
       pauseReason,
       advanceAt: state === 'enddwell' ? advanceAt : 0,
+      speedLpm: clampLpm(io.getSpeedLpm()),
       running: state === 'running' || state === 'advancing',
     };
   }
@@ -374,11 +359,6 @@ export function createAutoScroll(io) {
     frameToken = cancel(frameToken, true);
     lastTs = null;
   }
-  /** Stand still at once, without a ramp. */
-  function halt() {
-    stopFrames();
-    gain = 0; gainTarget = 0; pendingState = null;
-  }
 
   function refreshMetrics(el, force) {
     const t = io.now();
@@ -387,24 +367,21 @@ export function createAutoScroll(io) {
     const lh = measureLineHeight(el);
     if (lh) lineHeight = lh;
     endTarget = computeEndTarget(el);
-    if (pastEnd) endTarget = Math.max(endTarget, bottomOf(el));
+    if (pastEnd) endTarget = Math.max(endTarget, Math.max(0, (el.scrollHeight || 0) - (el.clientHeight || 0)));
   }
 
   /** Metrics for a run starting at `pos` (W45: below the text's end = run to the bottom). `lift`: how much of that is not
-   *  the reader's doing. `again`: he pressed play where the text ends. The footnotes are left to read, if it has any; where
-   *  the page does not turn by itself it goes to the bottom in any case, or the button would do nothing. */
-  function startMetrics(el, lift = 0, again = false) {
+   *  the reader's doing. */
+  function startMetrics(el, lift = 0) {
     pastEnd = false;
     refreshMetrics(el, true);
-    if (unread == null) unread = Math.max(lpm() * MIN_PAGE_S / 60, pos > 1 ? 0 : firstScreen(el));
-    if (pos - lift > endTarget + 1 || (again && pos > endTarget - 1 && !(io.autoNext() && io.canAdvance() && !el.querySelector('.footnote-list')))) {
-      pastEnd = true;
-      refreshMetrics(el, true);
-    }
+    if (pos - lift > endTarget + 1) { pastEnd = true; refreshMetrics(el, true); }
   }
 
-  const lpm = () => clampLpm(io.getSpeedLpm());
-  const pxPerSec = () => lpm() * (lineHeight || 24) / 60;
+  function pxPerSec() {
+    const lh = lineHeight > 0 ? lineHeight : 24;
+    return clampLpm(io.getSpeedLpm()) * lh / 60;
+  }
 
   /** Resync the accumulator + metrics to a freshly-owned container. */
   function resetForPage(el) {
@@ -412,11 +389,11 @@ export function createAutoScroll(io) {
     lastWritten = pos;
     lastTs = null;
     metricsAt = 0;
-    unread = null;
     startMetrics(el);
+    pageStartedAt = io.now();
   }
 
-  function beginRunning(pressed = false) {
+  function beginRunning() {
     const el = io.getScrollEl();
     if (!el) { setState('ended', 'no-container'); return; }
     clearTimers();
@@ -424,7 +401,15 @@ export function createAutoScroll(io) {
     pos = el.scrollTop || 0;
     lastWritten = pos;
     lastTs = null;
-    startMetrics(el, owed() ? io.lifted() - liftedAt : 0, pressed && (pos > 1 || state === 'ended'));
+    startMetrics(el, owed() ? io.lifted() - liftedAt : 0);
+    // The FIRST page needs its clock started here too. resetForPage() stamps
+    // this for every auto-advanced page, but start() comes through
+    // beginRunning(), which left pageStartedAt at its 0 initializer — so
+    // armDwell()'s minimum-page-time remainder was measured from epoch zero
+    // (hugely negative) and the MIN_PAGE_MS floor silently didn't apply to
+    // page one. A short/unscrollable first page could chain onward
+    // immediately at dwell 0.
+    pageStartedAt = io.now();
     // A note's card lifted the page over the end of the text: that is the end, not a wish to read the footnotes.
     if (pos > endTarget + 1) { reachedEnd(); return; }
     liftedAt = io.lifted();
@@ -442,7 +427,8 @@ export function createAutoScroll(io) {
    * ramped stop reads as lag. Only a DELIBERATE stop — the control's own
    * pause button, or gliding into the end of the text — decelerates.
    */
-  function pause(reason, ramp = false) {
+  function pause(reason, opts) {
+    const instant = !(opts && opts.ramp) || io.reducedMotion();
     if (state !== 'running') {
       // Not moving, but a dwell countdown or a queued resume may still be
       // armed and would restart motion behind the pause. Kill both, and
@@ -453,8 +439,9 @@ export function createAutoScroll(io) {
       return;
     }
     resumeToken = cancel(resumeToken);
-    if (!ramp || io.reducedMotion()) {
-      halt();
+    if (instant) {
+      gain = 0; gainTarget = 0;
+      stopFrames();
       commitStop('paused', reason);
       return;
     }
@@ -470,8 +457,9 @@ export function createAutoScroll(io) {
       rampToken = null;
       if (destroyed || !pendingState) return;
       trace('ramp-out did not complete in time — forcing the stop');
+      gain = 0; gainTarget = 0;
+      stopFrames();
       const p = pendingState;
-      halt();
       commitStop(p.target, p.reason);
     }, RAMP_OUT_MS * 4);
   }
@@ -510,12 +498,18 @@ export function createAutoScroll(io) {
   /**
    * (Re)compute the end dwell and arm the advance timer.
    *
-   * Measured from `dwellStartedAt`, not from now, so a re-arm
+   * The dwell is whichever is longer: the configured end dwell, or the
+   * remainder of the minimum time-on-page. A page shorter than the viewport
+   * reaches "the end" immediately and would otherwise chain at timer speed.
+   *
+   * Everything is measured from `dwellStartedAt`, not from now, so a re-arm
    * lands on the same absolute deadline the reader's new setting describes.
    */
   function armDwell() {
     cancel(dwellToken);
-    advanceAt = dwellStartedAt + Math.max(0, io.endDwellMs());
+    const configured = Math.max(0, io.endDwellMs());
+    const minRemain = (pageStartedAt + MIN_PAGE_MS) - dwellStartedAt;
+    advanceAt = dwellStartedAt + Math.max(configured, minRemain, 0);
     dwellToken = io.schedule(doAdvance, Math.max(0, advanceAt - io.now()));
   }
 
@@ -524,7 +518,7 @@ export function createAutoScroll(io) {
     stopFrames();
     if (!io.autoNext()) { setState('ended', 'end-of-page'); return; }
     if (!io.canAdvance()) { setState('ended', 'boundary'); return; }
-    if (chain >= MAX_CHAIN) { trace('chain cap reached (' + chain + ') — stopping'); setState('paused', 'chain-cap'); return; }
+    if (chain >= MAX_CHAIN) { trace('chain cap reached (' + chain + ') — stopping'); setState('ended', 'chain-cap'); return; }
     dwellStartedAt = io.now();
     armDwell();
     setState('enddwell', 'end-of-page');
@@ -539,7 +533,7 @@ export function createAutoScroll(io) {
     chain += 1;
     setState('advancing');
     try {
-      io.advance();
+      io.advance(chain);
     } catch (e) {
       trace('advance threw: ' + e);
       setState('ended', 'advance-failed');
@@ -582,7 +576,7 @@ export function createAutoScroll(io) {
     // link, a bridge callback). Map.size — cheap enough per frame.
     if (io.isCovered()) { owe(); return; }
 
-    const t = Number.isFinite(ts) ? ts : io.now();
+    const t = (typeof ts === 'number' && Number.isFinite(ts)) ? ts : io.now();
     const dt = lastTs == null ? 0 : Math.min(Math.max(t - lastTs, 0), MAX_DT);
     lastTs = t;
 
@@ -596,10 +590,9 @@ export function createAutoScroll(io) {
       return;
     }
 
-    // READ-FIRST drift absorb (never a pause — see the module header). Measured anew at once: the phone was turned, say, and
-    // the page put back at its line in the longer layout. Past the end of the old one it is not at the end of this.
+    // READ-FIRST drift absorb (never a pause — see the module header).
     const actual = el.scrollTop || 0;
-    if (Math.abs(actual - lastWritten) > DRIFT_PX) { pos = actual; metricsAt = 0; }
+    if (Math.abs(actual - lastWritten) > DRIFT_PX) pos = actual;
 
     refreshMetrics(el, false);
 
@@ -607,22 +600,22 @@ export function createAutoScroll(io) {
     if (io.reducedMotion()) {
       gain = gainTarget;
     } else if (gain !== gainTarget) {
-      gain = gainTarget > gain ? Math.min(gainTarget, gain + dt / RAMP_IN_MS) : Math.max(gainTarget, gain - dt / RAMP_OUT_MS);
+      const rampMs = gainTarget > gain ? RAMP_IN_MS : RAMP_OUT_MS;
+      const step = rampMs > 0 ? (dt / rampMs) : 1;
+      gain = gainTarget > gain ? Math.min(gainTarget, gain + step) : Math.max(gainTarget, gain - step);
     }
 
     const speed = pxPerSec();
     const remaining = endTarget - pos;
-    unread -= lpm() * dt / 60000;
 
     // BRAKE — begin decelerating just before the end so the page glides to
     // rest exactly at the last line of body text instead of stopping dead.
-    // Not before the page can be read, where another follows by itself.
-    if (gainTarget === 1 && !(io.autoNext() && unread > 0) && remaining <= (speed * (RAMP_OUT_MS / 1000) * 0.5)) {
+    if (gainTarget === 1 && remaining <= (speed * (RAMP_OUT_MS / 1000) * 0.5)) {
       gainTarget = 0;
-      pendingState = { target: 'endreached' };
+      pendingState = { target: 'endreached', reason: 'end' };
     }
 
-    pos += speed * gain * gain * (3 - 2 * gain) * (dt / 1000);   // smoothstep: eases the ramp, not the steady speed
+    if (dt > 0 && gain > 0) pos += speed * smoothstep(gain) * (dt / 1000);
     if (pos >= endTarget) pos = endTarget;
     if (pos < 0) pos = 0;
 
@@ -635,6 +628,12 @@ export function createAutoScroll(io) {
       if (pendingState) { const p = pendingState; commitStop(p.target, p.reason); }
       else setState('paused', pauseReason || 'user');
       return;
+    }
+    // Reached the end without the brake having had room to run (a very
+    // short page, or a speed change mid-glide).
+    if (pos >= endTarget && gainTarget === 1) {
+      gainTarget = 0;
+      pendingState = { target: 'endreached', reason: 'end' };
     }
     frameToken = io.requestFrame(tick);
   }
@@ -651,13 +650,18 @@ export function createAutoScroll(io) {
         return;
       }
       chain = 0;
-      beginRunning(true);
+      beginRunning();
     },
     /** Deliberate stop — this one decelerates. */
     stop() {
       if (destroyed) return;
       clearTimers();
-      pause('user', true);
+      if (state === 'running') pause('user', { ramp: true });
+      else { stopFrames(); setState('paused', 'user'); }
+    },
+    toggle() {
+      if (state === 'running' || state === 'enddwell' || state === 'advancing') this.stop();
+      else this.start();
     },
     /**
      * A finger landed on the reader. Yield instantly — latency here is felt
@@ -705,8 +709,8 @@ export function createAutoScroll(io) {
     externalNav(reason = 'nav') {
       if (destroyed) return;
       clearTimers();
-      halt();
-      unread = null;
+      stopFrames();
+      gain = 0; gainTarget = 0; pendingState = null;
       if (state !== 'idle') setState('paused', reason);
     },
     /** Tab hidden. Pause and STAY paused — never resume motion unwatched, nor what a touch left owed. */
@@ -714,7 +718,8 @@ export function createAutoScroll(io) {
       if (destroyed) return;
       clearTimers();
       if (state === 'idle' || (state === 'paused' && pauseReason !== 'touch')) return;
-      halt();
+      gain = 0; gainTarget = 0; pendingState = null;
+      stopFrames();
       setState('paused', 'hidden');
     },
     /**
@@ -737,8 +742,14 @@ export function createAutoScroll(io) {
     },
     /** Remaining reading time at the current speed, for the control's readout. */
     getProgress() {
-      const remaining = io.getScrollEl() ? Math.max(0, endTarget - pos, io.autoNext() ? unread * lineHeight : 0) : 0;
-      return { remainingMs: Math.round(remaining / pxPerSec() * 1000) };
+      const el = io.getScrollEl();
+      if (!el) return { remainingMs: 0, atEnd: true };
+      const speed = pxPerSec();
+      const remaining = Math.max(0, endTarget - pos);
+      return {
+        remainingMs: speed > 0 ? Math.round((remaining / speed) * 1000) : 0,
+        atEnd: remaining <= 1,
+      };
     },
     getState() { return snapshot(); },
     destroy() {
@@ -772,7 +783,7 @@ export function useAutoScroll(scrollRef, viewRef, opts) {
   const optsRef = React.useRef(opts);
   optsRef.current = opts;
   const ctrlRef = React.useRef(null);
-  const [snap, setSnap] = React.useState({ state: 'idle', pauseReason: null, advanceAt: 0, running: false });
+  const [snap, setSnap] = React.useState({ state: 'idle', pauseReason: null, advanceAt: 0, speedLpm: DEFAULT_LPM, running: false });
   // Distinguishes our own auto-advance from a navigation the user drove.
   const selfNavRef = React.useRef(false);
 
@@ -789,8 +800,13 @@ export function useAutoScroll(scrollRef, viewRef, opts) {
     };
     const ctrl = createAutoScroll({
       getScrollEl: () => scrollRef.current,
-      requestFrame: (cb) => requestAnimationFrame(cb),
-      cancelFrame: (tok) => cancelAnimationFrame(tok),
+      requestFrame: (cb) => (typeof requestAnimationFrame === 'function'
+        ? requestAnimationFrame(cb)
+        : setTimeout(() => cb(Date.now()), 16)),
+      cancelFrame: (tok) => {
+        if (typeof cancelAnimationFrame === 'function') cancelAnimationFrame(tok);
+        clearTimeout(tok);
+      },
       schedule: (fn, ms) => setTimeout(fn, ms),
       cancelScheduled: (tok) => clearTimeout(tok),
       now: () => Date.now(),
@@ -810,8 +826,8 @@ export function useAutoScroll(scrollRef, viewRef, opts) {
       // What is being read aloud, or null: the first of what is queued, which stays while one recording follows another, and
       // the place he last sent it to. A song moves no page.
       voice: () => {
-        const { status, queue, qi } = AudioPlayer.getState();
-        return (status === 'playing' || status === 'loading') && !isSongKey(queue[qi].key) ? listensFrom + queue[0].url : null;
+        const { status, queue, sourceMode } = AudioPlayer.getState();
+        return (status === 'playing' || status === 'loading') && sourceMode !== 'songs' ? listensFrom + queue[0].url : null;
       },
       lifted: pageLifted,
       reducedMotion: () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches,
@@ -822,8 +838,12 @@ export function useAutoScroll(scrollRef, viewRef, opts) {
       setRunningClass: (on) => { document.body.classList.toggle('autoscroll-running', on); },
       onState: (s) => setSnap(s),
       trace: (msg) => {
-        console.warn('[autoscroll] ' + msg);
-        if (typeof DiagnosticLog !== 'undefined') DiagnosticLog.error?.('autoscroll', msg);
+        try { console.warn('[autoscroll] ' + msg); } catch (_e) { /* never wedge */ }
+        try {
+          if (typeof DiagnosticLog !== 'undefined' && DiagnosticLog && DiagnosticLog.error) {
+            DiagnosticLog.error('autoscroll', msg);
+          }
+        } catch (_e) { /* ignore */ }
       },
     });
     ctrlRef.current = ctrl;
@@ -836,13 +856,10 @@ export function useAutoScroll(scrollRef, viewRef, opts) {
     const onVis = () => { if (document.visibilityState === 'hidden') ctrl.hidden(); };
     // Capture phase, passive: the yield must not be starvable by the pager's
     // or the tap-suppressor's own handlers, and it never needs to cancel.
-    const off = new AbortController();
-    const hear = (/** @type {EventTarget} */ on, /** @type {string} */ types, /** @type {(e: any) => void} */ fn) => types.split(' ')
-      .forEach((type) => on.addEventListener(type, fn, { capture: true, passive: true, signal: off.signal }));
+    /** @type {(() => void)[]} */ const offs = [];
+    const hear = (/** @type {EventTarget} */ on, /** @type {string} */ types, /** @type {(e: any) => void} */ fn) => { offs.push(hearAll(on, types.split(' '), fn)); };
     hear(el, 'touchstart mousedown', onDown);
-    // Chosen words dragged with the mouse end in no mouseup. On the window: the guard against double taps lets a press through
-    // and stops its lift there, when the page has moved on under it (utils/tap-guard.js).
-    hear(window, 'touchend touchcancel mouseup dragend', onUp);
+    hear(document, 'touchend touchcancel mouseup dragend', onUp);   // chosen words dragged with the mouse end in no mouseup
     hear(el, 'contextmenu', () => ctrl.pointerUp('mouse'));         // on a Mac the browser's own menu takes the mouse's lift
     hear(document, 'visibilitychange', onVis);
     hear(el, 'scroll', () => ctrl.moved());
@@ -863,7 +880,7 @@ export function useAutoScroll(scrollRef, viewRef, opts) {
     }) : () => {};
 
     return () => {
-      unwatch(); unshare(); off.abort();
+      unwatch(); unshare(); offs.forEach((off) => off());
       ctrl.destroy();
       ctrlRef.current = null;
     };
@@ -892,10 +909,14 @@ export function useAutoScroll(scrollRef, viewRef, opts) {
     ctrlRef.current?.rearmDwell();
   }, [endDwellMs]);
 
-  const act = React.useMemo(() => ({
-    start: () => ctrlRef.current?.start(),
-    stop: () => ctrlRef.current?.stop(),
-    getProgress: () => ctrlRef.current?.getProgress() || { remainingMs: 0 },
-  }), []);
-  return { ...snap, ...act };
+  return {
+    state: snap.state,
+    running: snap.running,
+    advanceAt: snap.advanceAt,
+    pauseReason: snap.pauseReason,
+    toggle: React.useCallback(() => { ctrlRef.current?.toggle(); }, []),
+    start: React.useCallback(() => { ctrlRef.current?.start(); }, []),
+    stop: React.useCallback(() => { ctrlRef.current?.stop(); }, []),
+    getProgress: React.useCallback(() => ctrlRef.current?.getProgress() || { remainingMs: 0, atEnd: true }, []),
+  };
 }

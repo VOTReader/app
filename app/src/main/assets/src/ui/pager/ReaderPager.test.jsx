@@ -130,6 +130,19 @@ describe('ReaderPager', () => {
     expect(document.activeElement).toBe(live().querySelector('h1')); expect(document.activeElement.textContent).toBe('genesis 6');
   });
 
+  // It went to the title far above them, and the next Tab carried the page up there (both engines, 2026-12-27).
+  it('come back to a page read part way, the focus goes to the words in sight', async () => {
+    await open(); const col = live().querySelector('.screen-scroll');
+    col.insertAdjacentHTML('beforeend', '<p data-hl-key="a">Read</p><p data-hl-key="b">In sight</p>');
+    const [read, seen] = col.querySelectorAll('p');
+    read.getBoundingClientRect = () => ({ top: -300, bottom: -20, height: 280 }); seen.getBoundingClientRect = () => ({ top: 90, bottom: 200, height: 110 });
+    col.scrollTop = 700; live().querySelector('button').focus();
+    act(() => { turnPage('next'); }); await quiet();
+    act(() => { turnPage('prev'); }); await quiet();
+    expect(document.activeElement).toBe(seen);
+    seen.blur(); expect(seen.hasAttribute('tabindex')).toBe(false);
+  });
+
   it('leaves the focus alone where it stands in the bar, or nowhere', async () => {
     await open(); const search = document.querySelector('.top-nav button'); search.focus();
     act(() => { turnPage('next'); }); await quiet();
@@ -184,6 +197,18 @@ describe('ReaderPager', () => {
     expect(live().querySelector('h1').textContent).toBe('Day 1 is done'); expect(told.auto.canTurn).toBe(false);
     act(() => { turnPage('next'); }); await quiet();
     expect(live().querySelector('h1').textContent).toBe('genesis 6'); expect(told.auto.canTurn).toBe(false);   // nothing comes after it in this list
+  });
+
+  // A plan with a finish date shares its days out anew while a reading of it lies open: a morning has more than the evening before.
+  it('turns to the page the list has next now, not to the one that waited there', async () => {
+    let last = 5;
+    registerReadingList('trial', () => ({ id: 'trial:1', next: (p) => (p.bookId === 'exodus' ? null : p.chapter < last ? nextPlace(p) : placeOfKey('exodus:1')), prev: (p) => (p.chapter > 5 ? prevPlace(p) : null) }));
+    await open({ ...TAB, listId: 'trial:1', listAt: 'genesis:5' });
+    const here = live(); expect(page('exodus:1')).toBeTruthy();
+    last = 7; act(() => { draw((t) => ({ ...t })); }); await quiet();
+    expect(page('exodus:1')).toBeNull(); expect(live()).toBe(here);
+    act(() => { turnPage('next'); }); await quiet();
+    expect(live().querySelector('h1').textContent).toBe('genesis 6');
   });
 });
 

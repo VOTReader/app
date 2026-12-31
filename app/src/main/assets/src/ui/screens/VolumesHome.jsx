@@ -14,7 +14,7 @@ import { countOf } from '../../utils/download-tree.js';
 import { COL_BY_KEY as COLS, READING_CHAIN } from '../../data/scripture-resolution.js';
 import { itemNoun } from '../../utils/item-noun.js';
 import { VOLUME_YEARS } from '../../utils/volume-facts.js';
-import { useStoreVersionByName } from '../../hooks/use-store-version.js';
+import { useLazyCorpus } from '../../hooks/use-lazy-corpus.js';
 
 /** What a collection is, beside its count, in the words of the website's Main Page; one it says nothing of has its count alone. */
 const WHAT = {
@@ -27,16 +27,8 @@ const WHAT = {
  *   [k: string]: any }} props
  */
 export function VolumesHome({ onSelect, onBack, onSearch, history = null, onContinue }) {
-  // Q8.3: VOT corpus is lazy. Subscribe + pre-fire on mount so the
-  // letter-count details fill in once bundle-a-vot.js loads. Use
-  // colLetterArr (lazy-safe) for all collections — returns [] when
-  // the corresponding global isn't defined yet.
-  React.useEffect(() => {
-    if (typeof window.__loadVotCorpus === 'function') {
-      window.__loadVotCorpus().catch((e) => console.warn('VOT corpus pre-load failed', e));
-    }
-  }, []);
-  useStoreVersionByName('__votCorpus');
+  // The letters are a lazy file: how many each collection holds fills in as it lands. colLetterArr answers [] until then.
+  useLazyCorpus('vot');
   const _votReady = (typeof window.__votCorpus !== 'undefined') ? window.__votCorpus.loaded : false;
   const _cnt = (k) => colLetterArr(COLS.get(k)).length;
   // Q8.3: while corpus is still loading, NO tile is locked (we know they all

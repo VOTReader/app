@@ -64,10 +64,12 @@ export const ReadingPlanStore = extendStore(
   {
     /** @returns {PlanRun[]} */
     _load() {
-      if (this._cache) return this._cache;
+      if (Array.isArray(this._cache)) return this._cache;
       if (this._idb && this._state !== 'loaded') {
         return /** @type {PlanRun[]} */ (this._pendingCache !== null ? this._pendingCache : []);
       }
+      // a damaged record (anything but a list) is an empty one: Home reads this store, and it did not open
+      if (this._cache) return (this._cache = []);
       try { this._cache = JSON.parse(localStorage.getItem('vot-reading-plans') || '[]'); }
       catch (_e) { this._cache = []; }
       if (!Array.isArray(this._cache)) this._cache = [];
@@ -109,8 +111,8 @@ export const ReadingPlanStore = extendStore(
 
     /**
      * A chapter or letter was read (or listened to the end, or marked): tick it in every running run that holds it and
-     * counts it (a paused one counts nothing), and note its date in one that counts only its own reading. Dated by the
-     * reader's local date.
+     * counts it (a paused one counts only its own Listen, as it does a page read in it), and note its date in one that
+     * counts only its own reading. Dated by the reader's local date.
      * @param {string} bid @param {string | number} cid @param {Date} [now]
      * @param {{ run?: string, twin?: string }} [opts] run: heard to its end in that plan's own Listen (the player's queue names it,
      *   so it holds over a reload and past midnight); twin: the key it was read under, for the letter's other copy
@@ -125,7 +127,7 @@ export const ReadingPlanStore = extendStore(
       const holds = (/** @type {any} */ r, /** @type {string} */ k) => r.tracks.some((/** @type {any} */ t) => t.items.some((/** @type {any} */ it) => it.k === k));
       let changed = false;
       const next = this._load().map((r) => {
-        if (!_valid(r) || r.status !== 'running' || !_begun(r, key)) return r;
+        if (!_valid(r) || !(opts && opts.run === r.id || r.status === 'running' && _begun(r, key))) return r;
         const count = _countable(r, keys, opts && opts.run);
         let out = r;
         for (const k of count) out = tickItem(out, k, key, when.getTime());
@@ -146,9 +148,7 @@ export const ReadingPlanStore = extendStore(
      * run counts the readings it holds.
      * @param {PlanSitting | null} s
      */
-    setSitting(s) {
-      _sitting = s && typeof s.runId === 'string' && Array.isArray(s.keys) ? { runId: s.runId, keys: s.keys.slice() } : null;
-    },
+    setSitting(s) { _sitting = s; },
 
     /**
      * Whether a running or paused run that has started holds this chapter or letter (plans2: the reader keeps its read detector on for

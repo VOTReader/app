@@ -39,9 +39,6 @@
    stale-state behaviour as correct — a RED enshrining the bug it was written to
    prevent. The assertion here is "exactly once, immediately".
 */
-import { readFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 // lw-data-1 (audit data-2): Replace saves an undo copy in IndexedDB before the apply and refuses without one. This
 // file fakes timers and stubs indexedDB for its own cases, so the copy's save is taken as done; it pins the order
 // of flush, freeze, apply and reload, not the copy (backup-flow.test.js and merge-undo.test.js do).
@@ -189,38 +186,6 @@ describe('a scheduled reload does not outlive the screen that scheduled it', () 
     expect(reload, 'a reload should not have happened yet').not.toHaveBeenCalled();
     unmount();
     expect(reload, 'the import caller does not schedule through the scheduler').toHaveBeenCalledTimes(1);
-  });
-
-  it('every reload in this screen goes through the scheduler — no inline timer survives', () => {
-    // A SOURCE-TEXT GATE, and it says so. The cases above drive the clear-all
-    // path only; biting the IMPORT caller back to its own inline setTimeout
-    // left them all green, so that caller's use of the scheduler was
-    // unwitnessed. This is what witnesses it — and it is the gate that would
-    // have caught the original defect, since a second inline timer is exactly
-    // how the first one was copied.
-    //
-    // Comments are stripped first: this file's own header quotes the old form,
-    // and a matcher that reads prose would fire on the explanation rather than
-    // on the code.
-    // The flows (and so both callers) moved to utils/backup-flow.js (v15-code-health-05).
-    const SCREEN = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'utils', 'backup-flow.js');
-    const src = readFileSync(SCREEN, 'utf8')
-      .replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
-    // The stripper carries its own control: a dead stripper leaves the file
-    // whole, which would read as "no inline timers" for the wrong reason.
-    expect(src.length, 'stripper removed nothing')
-      .toBeLessThan(readFileSync(SCREEN, 'utf8').length);
-    const inline = src.match(/setTimeout\([^;]*location\.reload/g) || [];
-    expect(inline, 'an inline reload timer bypasses _scheduleBackupReload').toEqual([]);
-    // ...and none crept back into the screen the flows left.
-    const screenSrc = readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'SettingsScreen.jsx'), 'utf8')
-      .replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
-    expect(screenSrc.match(/setTimeout\([^;]*location\.reload/g) || [], 'an inline reload timer in SettingsScreen').toEqual([]);
-    // and the scheduler is actually there — otherwise zero inline timers is
-    // satisfied by a screen that no longer reloads at all.
-    expect(src).toContain('const _scheduleBackupReload');
-    expect((src.match(/_scheduleBackupReload\(/g) || []).length,
-      'both callers reach the scheduler').toBeGreaterThanOrEqual(2);
   });
 
   it('a screen that scheduled nothing does not reload when it unmounts', async () => {

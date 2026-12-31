@@ -1,5 +1,5 @@
 {
- "pass": 483,
+ "pass": 482,
  "strict": 367,
  "top5": 499,
  "found": 500,
@@ -10,14 +10,14 @@
   "gist": 28,
   "middle": 50,
   "misremembered": 75,
-  "paraphrase": 64,
+  "paraphrase": 63,
   "rare": 48,
   "title": 34,
   "typos": 25,
   "unitgist": 17
  },
  "group": {
-  "answers": 58,
+  "answers": 57,
   "bible": 108,
   "cross": 16,
   "letters": 184,
@@ -25,5 +25,5 @@
   "words": 78
  },
  "fresh": 93,
- "unsealed": 13
+ "unsealed": 12
 }

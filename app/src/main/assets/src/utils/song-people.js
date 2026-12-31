@@ -4,7 +4,9 @@
    (Corbin 2026-12-24: "understanding that there may be many people who have all done their own take on a specific letter") */
 
 import { bookTitle } from '../data/plan-catalog.js';
-import { basisOf, isSpokenSong, isVerbatimSong, songMixLabel, songSound } from './song-catalog.js';
+import { itemNoun } from './item-noun.js';
+import { basisOf, isSpokenSong, isVerbatimSong, songMixLabel, songSound, songTitle } from './song-catalog.js';
+import { collectionOf, lettersOfKey, pageIn } from './collection-pages.js';
 
 /** @typedef {import('./song-catalog.js').Song} Song */
 /** @typedef {{ name: string, songs: Song[] }} SongPerson `name` '': nobody knows who made these */
@@ -16,16 +18,38 @@ export const NAME_UNKNOWN = 'Name not known';
 export const personName = (person) => person.name || NAME_UNKNOWN;
 
 /**
- * The people who made these versions of a song, each with their own, in the order their first one stands; the ones
- * without a name together, last.
+ * The people who made these versions of a song, each with their own, in the order their first one stands (the catalog has
+ * those with a name first; the ones without go together).
  * @param {Song[]} versions @returns {SongPerson[]}
  */
 export function songPeople(versions) {
   /** @type {Map<string, Song[]>} */
   const by = new Map();
   for (const s of versions) { const n = s.cr || ''; const own = by.get(n); if (own) own.push(s); else by.set(n, [s]); }
-  const people = [...by].map(([name, songs]) => ({ name, songs }));
-  return people.filter((p) => p.name).concat(people.filter((p) => !p.name));
+  return [...by].map(([name, songs]) => ({ name, songs }));
+}
+
+/** @type {Map<string, string>} */
+const _plain = new Map();
+/** A title as it is compared; a song's page asks for every title there is, so each is worked out once. @param {string} t @returns {string} */
+export function plainTitle(t) {
+  let p = _plain.get(t);
+  if (p === undefined) _plain.set(t, p = t.toLowerCase().normalize('NFD').replace(/[^\p{L}\p{N}]+/gu, ''));
+  return p;
+}
+
+/**
+ * The takes a card shows, a cover each: a person's own stand together, but one by another name than the card's has its own.
+ * @param {Song[]} versions @param {string} title the card's @returns {(SongPerson & { key: string, title: string })[]} title: '' where it is the card's
+ */
+export function songFaces(versions, title) {
+  /** @type {Map<string, SongPerson & { key: string, title: string }>} */
+  const by = new Map();
+  for (const s of versions) {
+    const own = songTitle(s), t = plainTitle(own) === plainTitle(title) ? '' : own, key = (s.cr || '') + '|' + plainTitle(t), face = by.get(key);
+    if (face) face.songs.push(s); else by.set(key, { key, name: s.cr || '', title: t, songs: [s] });
+  }
+  return [...by.values()];
 }
 
 /** The language of a song that is not in English, '' for one that is. @param {Song} s */
@@ -36,9 +60,18 @@ export function versionWord(s) {
   return songTongue(s) || (isSpokenSong(s) ? 'Spoken' : songSound(s));
 }
 
-/** The line under a person's name: how many they made, or what the one is. @param {SongPerson} person @returns {string} */
-export function personWord(person) {
-  return person.songs.length > 1 ? person.songs.length + ' versions' : versionWord(person.songs[0]);
+/** What the pages call the text a song is from: a letter, an entry, a chapter. @param {Song} s @returns {string} */
+export function songUnit(s) {
+  const cols = /** @type {any} */ (globalThis).COL_BY_KEY;
+  return s.src.k === 'bible' ? 'chapter' : itemNoun(cols && cols.get(s.src.id.split(':')[0]), 1);
+}
+
+/** "Part of the letter", where it is measured that a version leaves some of it out; '' for the whole of it. @param {Song} s */
+export const songPart = (s) => (s.pt ? 'Part of the ' + songUnit(s) : '');
+
+/** The line under a person's name: how many they made, or what the one is. @param {SongPerson} person @param {(s: Song) => string} [word] @returns {string} */
+export function personWord(person, word = versionWord) {
+  return person.songs.length > 1 ? person.songs.length + ' versions' : word(person.songs[0]);
 }
 
 /**
@@ -57,12 +90,10 @@ export function songPlace(song) {
     return book ? { key: '', line: (book === 'Psalms' ? 'Psalm' : book) + ' ' + id, title: '' } : null;
   }
   if (src.k !== 'letter') return null;
-  const g = /** @type {any} */ (globalThis);
-  const col = g.COL_BY_KEY && typeof g.COL_BY_KEY.get === 'function' ? g.COL_BY_KEY.get(head) : null;
-  const letters = col && typeof g.colLetterArr === 'function' ? g.colLetterArr(col) || [] : [];
+  const col = collectionOf(head), letters = lettersOfKey(head) || [];
   const at = letters.findIndex((/** @type {any} */ l) => l && l.id === id);
-  const opening = at < 0 && col && typeof g.colPreface === 'function' ? g.colPreface(col) : null;
-  if (opening && opening.id === id) return { key: src.id, line: col.label + ' · Preface', title: opening.title || '' };
+  const opening = at < 0 && pageIn(col, id);
+  if (opening) return { key: src.id, line: col.label + ' · Preface', title: opening.title || '' };
   if (at < 0) return null;
   const n = Number(letters[at].num) > 0 ? Number(letters[at].num) : at + 1;
   return { key: src.id, line: col.label + ' · ' + n, title: letters[at].title || '' };

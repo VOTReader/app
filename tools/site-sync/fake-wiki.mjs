@@ -41,6 +41,7 @@ export function renderWiki(text) {
     if (h) { end(); out.push('<h' + h[1].length + '><span class="mw-headline" id="' + anchor(h[2]) + '">' + inline(h[2]) + '</span></h' + h[1].length + '>'); continue; }
     if (li) { const t = li[1] === '*' ? 'ul' : 'ol'; if (para) end(); if (list !== t) { end(); out.push('<' + t + '>'); list = t; } out.push('<li>' + inline(li[2]) + '</li>'); continue; }
     if (list) end();
+    if (/^-{4,}\s*$/.test(line)) { end(); out.push('<hr />'); continue; }
     if (!line.trim()) { if (para) end(); continue; }
     if (!para && !/^\s*<(p|div|center|ul|ol|li|blockquote|table)\b/i.test(line) && !/<p\b/i.test(line) && !inBlock(out)) { out.push('<p>'); para = true; }
     out.push(inline(line).replace(/<references\s*(?:\/>|><\/references>)/g, () => { shown = true; return foot(); }));

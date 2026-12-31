@@ -22,22 +22,24 @@
 */
 
 import { useStoreVersion } from '../../hooks/use-store-version.js';
-import { UiIcon } from './UiIcon.jsx';
+import { IconFrame, UiIcon } from './UiIcon.jsx';
 import { AudioPlayer } from '../../utils/audio-player.js';
 import { BIBLE_AUDIO_EDITIONS, STUDY_BIBLE_VOL, bibleAudioOffered, displayPartLabel, songIdOfKey } from '../../utils/audio-track.js';
 import { songById } from '../../utils/song-catalog.js';
 import { ShuffleIcon, RepeatIcon, NextIcon, PrevIcon } from './SongParts.jsx';
-import { SongPlayer } from './SongPlayer.jsx';
+import { SongNext, SongPlayer } from './SongPlayer.jsx';
 import { AudioSeekSlider, formatClock as formatTime } from './AudioSeekSlider.jsx';
 import { useDragToClose } from './SheetHandle.jsx';
 import { hasTextDestination, PlayIcon, PauseIcon, SpinnerIcon } from './AudioShelf.jsx';
 import { useStillLoading } from './AudioPlayButton.jsx';
 import { SpeedSheet, SleepSheet, VoiceSheet, UpNextSheet, placeWord, upNextLeft, useWholeQueue } from './PlayerSheets.jsx';
 import { PlayerWords } from './PlayerWords.jsx';
+import { toTheVoice } from './ReadAlongHighlight.jsx';
 import { toggleSavedRecording } from '../../utils/saved-shelf.js';
 import { deviceCopy } from '../../utils/device-word.js';
 import { WAITING_LINE } from './player-open.js';
 import { loadAudioSync, loadBibleSync } from '../../utils/sync-loaders.js';
+import { collectionOf, pagesIn } from '../../utils/collection-pages.js';
 
 /** @returns {any | null} */
 function libraryStore() {
@@ -56,23 +58,6 @@ function splitTrackKey(track) {
   const divider = key.indexOf(':');
   if (divider < 1 || divider >= key.length - 1) return null;
   return { volKey: key.slice(0, divider), id: key.slice(divider + 1) };
-}
-
-/**
- * A collection's caller-ordered items (preface first where one exists), read
- * from the lazy VOT registry globals. Null when that registry hasn't landed —
- * the caller then falls back to playLetter, which handles the lone letter.
- *
- * @param {string} volKey
- * @returns {Array<any> | null}
- */
-function collectionItems(volKey) {
-  const g = /** @type {any} */ (globalThis);
-  const col = typeof g.COL_BY_KEY !== 'undefined' && g.COL_BY_KEY ? g.COL_BY_KEY.get(volKey) : null;
-  if (!col || typeof g.colLetterArr !== 'function') return null;
-  const preface = typeof g.colPreface === 'function' ? g.colPreface(col) : null;
-  const letters = g.colLetterArr(col) || [];
-  return preface ? [preface, ...letters] : letters;
 }
 
 /**
@@ -166,9 +151,9 @@ function voiceChoices(current) {
       active: rendition.reader === current.readerCode,
       select: () => {
         // When the switch cannot be made in place (swap): the s4 album machinery, the chosen letter from its top in
-        // the chosen voice with the rest of the collection behind it.
-        const items = collectionItems(split.volKey);
-        if (items && items.some((item) => item && item.id === split.id)) {
+        // the chosen voice with the rest of the collection behind it; the lone letter where the letters are not loaded.
+        const items = pagesIn(collectionOf(split.volKey));
+        if (items.some((item) => item && item.id === split.id)) {
           AudioPlayer.playCollection({
             volKey: split.volKey, items, collectionLabel: current.sub,
             startId: split.id, startReader: rendition.reader, noResume: true,
@@ -186,23 +171,22 @@ function voiceChoices(current) {
 }
 
 /* ── icons (the pictures' line set) ─────────────────────────────────────── */
-const ICON = { viewBox: '0 0 24 24', 'aria-hidden': true, fill: 'none', stroke: 'currentColor', strokeWidth: 1.7, strokeLinecap: /** @type {'round'} */ ('round'), strokeLinejoin: /** @type {'round'} */ ('round') };
-function DownIcon() { return <svg {...ICON} strokeWidth={2}><path d="M5 9l7 7 7-7" /></svg>; }
-function PrevItemIcon() { return <svg {...ICON}><path d="M17 5L9 12l8 7z" /><path d="M6.5 5v14" /></svg>; }
-function NextItemIcon() { return <svg {...ICON}><path d="M7 5l8 7-8 7z" /><path d="M17.5 5v14" /></svg>; }
+function DownIcon() { return <IconFrame w="2" round><path d="M5 9l7 7 7-7" /></IconFrame>; }
+function PrevItemIcon() { return <IconFrame w="1.7" round><path d="M17 5L9 12l8 7z" /><path d="M6.5 5v14" /></IconFrame>; }
+function NextItemIcon() { return <IconFrame w="1.7" round><path d="M7 5l8 7-8 7z" /><path d="M17.5 5v14" /></IconFrame>; }
 /** A curved arrow round the skip step ("10"): back (dir -1) or forward (dir 1). @param {{ dir: number, sec: number }} props */
 function SkipIcon({ dir, sec }) {
   return (
-    <svg {...ICON} strokeWidth={1.6}>
+    <IconFrame w="1.6" round>
       {dir < 0
         ? <><path d="M9 4.5L6 7.5l3 3" /><path d="M6.5 7.5H13a6.5 6.5 0 1 1-6.4 7.6" /></>
         : <><path d="M15 4.5l3 3-3 3" /><path d="M17.5 7.5H11a6.5 6.5 0 1 0 6.4 7.6" /></>}
       <text x="12" y="17.4" textAnchor="middle" fontSize="7.6" fontWeight="600" fill="currentColor" stroke="none" fontFamily="inherit">{sec}</text>
-    </svg>
+    </IconFrame>
   );
 }
-function MoonIcon() { return <svg {...ICON}><path d="M19 14.5A7.5 7.5 0 0 1 9.5 5a7.5 7.5 0 1 0 9.5 9.5z" /></svg>; }
-function ListIcon() { return <svg {...ICON}><path d="M5 7h14M5 12h14M5 17h9" /></svg>; }
+function MoonIcon() { return <IconFrame w="1.7" round><path d="M19 14.5A7.5 7.5 0 0 1 9.5 5a7.5 7.5 0 1 0 9.5 9.5z" /></IconFrame>; }
+function ListIcon() { return <IconFrame w="1.7" round><path d="M5 7h14M5 12h14M5 17h9" /></IconFrame>; }
 
 /**
  * What the kicker counts this recording as: "Letter 3 of 30", "Chapter 3 of 50", "Recording 2 of 6".
@@ -245,9 +229,9 @@ function Tool({ label, word, value = '', onClick, children, on = false, disabled
 
 /**
  * The scrubber with elapsed time and the time it still takes at the speed it plays; a compilation's letters are ticks along it.
- * @param {{ state: any, marks: Array<{ key: string, start: number, title: string | null }> | null }} props
+ * @param {{ state: any, marks: Array<{ key: string, start: number, title: string | null }> | null, children?: any }} props children: what stands between the two times
  */
-function Scrubber({ state, marks }) {
+function Scrubber({ state, marks, children }) {
   const duration = Math.max(0, Number(state.duration) || 0);
   const time = Math.max(0, Number(state.time) || 0);
   // The clock stays hidden until the length is known (brief 3g): no "0:00 / 0:00" while it loads.
@@ -266,9 +250,10 @@ function Scrubber({ state, marks }) {
         </div>
       ) : null}
       <AudioSeekSlider className="audio-manager-seek" ariaLabel="Playback position" time={state.time} duration={state.duration} playing={state.status === 'playing'} />
-      <div className="audio-manager-time np-times" aria-hidden="true">{/* the slider says them */}
-        <span>{word || (known ? formatTime(time) : '')}</span>
-        <span>{known && !word ? '−' + formatTime(Math.max(0, duration - time) / (state.rate || 1)) : ''}</span>
+      <div className="audio-manager-time np-times">{/* the slider says them */}
+        <span aria-hidden="true">{word || (known ? formatTime(time) : '')}</span>
+        {children}
+        <span aria-hidden="true">{known && !word ? '−' + formatTime(Math.max(0, duration - time) / (state.rate || 1)) : ''}</span>
       </div>
       <p className="sr-only" role="status">{word}</p>
     </div>
@@ -355,7 +340,7 @@ export function AudioManagerSheet({ open, state, onClose }) {
     reader || null,   // readerLabel says it whole: 'Read by Benjamin', 'Text-to-speech'
   ].filter(Boolean).join(' · ');
   const canRead = hasTextDestination(current) && typeof window !== 'undefined' && typeof window.__openAudioText === 'function';
-  const openReading = () => { window.__openAudioText(current); onClose(); };
+  const openReading = () => { toTheVoice(); window.__openAudioText(current); onClose(); };
   // A queue the listener made (source mode 'custom': reordered, pruned, a lone saved recording, a plan's portion)
   // switches voice IN PLACE and keeps its shape (switchVoiceInPlace); only when that cannot be done does the rebuild,
   // which would drop it, ask first (owner directive 2026-08-10). Plain queues rebuild to themselves.
@@ -387,7 +372,7 @@ export function AudioManagerSheet({ open, state, onClose }) {
   const nextRepeat = repeat === 'off' ? 'all' : repeat === 'all' ? 'one' : 'off';
   const songDock = songId ? (
     <div className="np-dock">
-      <Scrubber state={state} marks={null} />
+      <Scrubber state={state} marks={null}>{known ? <SongNext song={song} queue={queue} qi={qi} onOpen={() => setSheet('upnext')} /> : null}</Scrubber>
       <div className="audio-manager-transport np-transport is-song" aria-label="Playback controls">
         <button type="button" className={'np-flat' + (state.shuffle ? ' is-on' : '')} role="switch" aria-checked={!!state.shuffle} aria-label="Shuffle" onClick={() => AudioPlayer.setShuffle(!state.shuffle)}><ShuffleIcon /></button>
         <button type="button" className="audio-manager-round" onClick={() => AudioPlayer.prev()} aria-label="Previous song"><PrevIcon /></button>

@@ -68,19 +68,21 @@ export function installFlow(ua, env) {
     return ios ? 'in-app-ios' : 'in-app-android';
   }
   if (env.hasPrompt) return 'prompt';
+  // Browsers that say Safari as well, by the names they had and have now, and are not known to put a page on the home screen.
+  const other = /OPiOS|OPT\/|DuckDuckGo|Ddg|Brave|Ecosia|YaBrowser/.test(ua);
   if (/SamsungBrowser\//.test(ua)) return 'samsung';
   if (ios) {
     if (!/AppleWebKit/.test(ua) || !/Safari/.test(ua)) return null;
     // Real Safari carries no other browser's token. Chrome, Firefox and Edge on an iPhone have had Add to Home
     // Screen in their own Share menu since iOS 16.4; the rest are not known to.
     if (/CriOS|FxiOS|EdgiOS/.test(ua)) return 'ios-other';
-    return /OPiOS|DuckDuckGo|YaBrowser/.test(ua) ? null : 'ios-safari';
+    return other ? null : 'ios-safari';
   }
   const chromium = /Chrome\//.test(ua) && !/OPR\/|YaBrowser/.test(ua);
   if (/Android/.test(ua)) return chromium ? 'android-chrome' : /Firefox\//.test(ua) ? 'firefox-android' : null;
   if (chromium) return 'desktop';   // Chrome / Edge on a computer
   // Safari on a Mac has File > Add to Dock since Safari 17. Firefox on a computer has no install.
-  const safari = /Macintosh/.test(ua) && /Safari\//.test(ua) && /Version\/(\d+)/.exec(ua);
+  const safari = !other && /Macintosh/.test(ua) && /Safari\//.test(ua) && /Version\/(\d+)/.exec(ua);
   return safari && Number(safari[1]) >= 17 ? 'mac-safari' : null;
 }
 
@@ -90,7 +92,8 @@ export function installFlow(ua, env) {
  * time this browser said the app was installed. haveAt: the last time the reader said so. never: written until 2026-11-21 for "installed", read by nothing
  * now: an install was ended "for good" on Chrome's word alone, and Chrome says yes on a phone before the icon
  * exists (and where the phone then added none, the reader was never asked again).
- * @typedef {{ dismissals?: number, pending?: boolean, snoozeUntil?: number, installedAt?: number, haveAt?: number, standaloneAt?: number, real?: boolean, never?: boolean }} InstallOfferState
+ * bannerAt: when the banner last stood.
+ * @typedef {{ dismissals?: number, pending?: boolean, snoozeUntil?: number, installedAt?: number, haveAt?: number, standaloneAt?: number, real?: boolean, never?: boolean, bannerAt?: number }} InstallOfferState
  */
 
 /**
@@ -184,7 +187,7 @@ export function seemsInstalled(state, ctx) {
   return true;
 }
 
-/* ── capture: Chromium fires beforeinstallprompt once, early; keep it ────── */
+/* ── capture: Chromium fires beforeinstallprompt once, early; hold on to it ────── */
 
 /* The capture runs in bundle-b at boot and the card reads it from bundle-d: each bundle carries its own copy of
    this module, so the captured event lives on the window, one slot both copies share. */
@@ -204,7 +207,9 @@ export function attachInstallCapture(win) {
   if (!win || win.__votInstallCapture) return;
   win.__votInstallCapture = true;
   win.addEventListener('beforeinstallprompt', (/** @type {any} */ e) => {
-    e.preventDefault();          // keep Chrome's mini-infobar away; our card asks at the right moment
+    // Our own banner speaks (InstallCard's InstallBanner). Left alone, Chrome 158 on Android draws one for other sites and
+    // none for a page with a service worker like ours (walked 2026-12-29: 0 of 8 visits with it, on the second without).
+    e.preventDefault();
     _slot().deferred = e; _notify();
   });
   win.addEventListener('appinstalled', () => { const s = _slot(); s.deferred = null; s.installed = true; _notify(); });

@@ -32,10 +32,11 @@ export const FOCUSABLE_SELECTOR = [
 ].map((sel) => sel + ':not([tabindex="-1"])').join(', ');
 
 /** Whether `el` is drawn, going up as far as `root` (or the page): focus() on what is not does nothing, and says nothing.
+ *  What a closed section of an Answers topic holds (hidden="until-found") has a box as if it were open.
  * @param {Element} el @param {Element | null} [root] @returns {boolean} */
 export function isShown(el, root = null) {
   if (getComputedStyle(el).visibility === 'hidden') return false;
-  for (let n = /** @type {Element | null} */ (el); n && n !== root; n = n.parentElement) if (getComputedStyle(n).display === 'none') return false;
+  for (let n = /** @type {Element | null} */ (el); n && n !== root; n = n.parentElement) if (getComputedStyle(n).display === 'none' || n.getAttribute('hidden') === 'until-found') return false;
   return true;
 }
 

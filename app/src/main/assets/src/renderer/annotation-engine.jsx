@@ -37,6 +37,7 @@ import { BLOCK_TAGS } from './icon-placement.js';
 import { ANNOTATION_CHROME, chromeAwareView, refindRange } from './anchor-view.js';
 import { makeIconButton, iconButtonProps, iconPoint } from './icon-button.js';
 import { annVisible, annAbove } from './mark-overlap.js';
+import { NOTE_NUMBER, alsoKeys, marksAt } from './mark-keys.js';
 
 /** An offset kept inside a text of `len` letters. @param {number} n @param {number} len */
 const within = (n, len) => Math.max(0, Math.min(n, len));
@@ -106,7 +107,7 @@ export function snapRangeToWords(text, start, end, boundaries) {
      • a <br> — WtlbEntryView turns each "\n" soft break into a <br> and drops the
        newline character, so the two lines abut in textContent.
    A Psalm's title over its verse (.verse-title, VerseLines.jsx) is a third, for chosenWords: "Alef" ends in no stop,
-   and the verse under it is a whole sentence all the same.
+   and the verse under it is a whole sentence all the same. So are the verses a study note is on, before its words.
    Walks children in document order, accumulating the running text offset, and
    records the offset at every such seam. Inline elements (em/strong/mark/span/
    fn-ref/note-icon…) are recursed WITHOUT a boundary — snapping across an inline
@@ -116,7 +117,7 @@ export function snapRangeToWords(text, start, end, boundaries) {
 export function blockBoundaryOffsets(container) {
   const set = new Set();
   if (!container || container.nodeType !== 1) return set;
-  const breaks = (el) => BLOCK_TAGS.test(el.tagName) || el.className === 'verse-title';
+  const breaks = (el) => BLOCK_TAGS.test(el.tagName) || el.matches('.verse-title, ' + NOTE_NUMBER);
   let off = 0;
   const walk = (node) => {
     for (let child = node.firstChild; child; child = child.nextSibling) {
@@ -139,12 +140,15 @@ export function blockBoundaryOffsets(container) {
    can't drag the highlight onto the next line (the "jumps tracks" bug). `text`
    is the container's flattened textContent (the same coordinate space computeOffset
    and applyDOMHighlights use); a null container (unmounted DOM) degrades to the
-   plain string snap. What is chosen on a page comes here through one door,
+   plain string snap. The verses a study note is on are no part of its mark, as a
+   verse's number is none: "16:18" chosen with the words after it is left out.
+   What is chosen on a page comes here through one door,
    chosenWords (ui/sheets/selection-word.js), which adds a sentence's close by the
    `seams` returned. */
 export function snapSelectionRange(container, text, start, end) {
-  const seams = container ? blockBoundaryOffsets(container) : null;
-  return { ...snapRangeToWords(text, start, end, seams), seams };
+  const seams = container ? blockBoundaryOffsets(container) : null, number = container && container.querySelector(NOTE_NUMBER);
+  const words = number ? number.textContent.length : 0;
+  return { ...snapRangeToWords(text, start < words && words < end ? words : start, end, seams), seams };
 }
 
 /* annVisible (does a mark paint anything?) and annAbove (the newest mark wins an
@@ -278,18 +282,32 @@ export function noteNotebookColor(gid) {
   } catch (_e) { return null; }
 }
 
+/**
+ * What the icon of the notes that end at one place says, wears and opens: the same in a chapter (renderNoteIcon) and in a
+ * letter (applyNoteIcons).
+ * @param {string[]} gids
+ */
+function noteIcon(gids) {
+  const n = gids.length, multi = n > 1, nb = noteNotebookColor(gids[0]);
+  return {
+    multi,
+    title: multi ? n + ' notes here' : 'Open note',
+    label: multi ? 'Open ' + n + ' notes' : 'Open note',
+    // [11b] a colored NOTEBOOK outranks the annotation color on the icon —
+    // the icon is note-organization chrome; the highlight underneath keeps
+    // the user's own marking color.
+    stroke: nb ? 'var(--nb-' + nb + ', var(--hl-' + nb + '))' : '',
+    open(x, y) {
+      if (multi && window.__showMultiNote) window.__showMultiNote(gids, x, y);
+      else if (window.__openNote) window.__openNote(gids[0]);
+    },
+  };
+}
+
 function renderNoteIcon(segIdx, entries, hlKey) {
   const gids = entries.map((e) => e.gid);
-  const multi = gids.length > 1;
+  const { multi, title, label, stroke, open } = noteIcon(gids);
   const color = entries[0].color ? ' hl-' + entries[0].color : '';
-  // [11b] a colored NOTEBOOK outranks the annotation color on the icon —
-  // the icon is note-organization chrome; the highlight underneath keeps
-  // the user's own marking color.
-  const nbColor = noteNotebookColor(gids[0]);
-  const open = (x, y) => {
-    if (multi && window.__showMultiNote) window.__showMultiNote(gids, x, y);
-    else if (window.__openNote) window.__openNote(gids[0]);
-  };
   return (
     // W65 (sweep 2026-10-13): a named button; Enter/Space open what a tap opens, a list under the icon (renderer/icon-button.js).
     <span
@@ -299,11 +317,11 @@ function renderNoteIcon(segIdx, entries, hlKey) {
       data-group-ids={gids.join(',')}
       data-hl-key={hlKey}
       data-count={multi ? String(gids.length) : undefined}
-      title={multi ? gids.length + ' notes here' : 'Open note'}
+      title={title}
       onClick={(e) => { e.stopPropagation(); open(e.clientX, e.clientY); }}
-      {...iconButtonProps(multi ? 'Open ' + gids.length + ' notes' : 'Open note', (e) => { const p = iconPoint(e.currentTarget); open(p.x, p.y); })}
+      {...iconButtonProps(label, (e) => { const p = iconPoint(e.currentTarget); open(p.x, p.y); })}
     >
-      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" style={nbColor ? { stroke: 'var(--nb-' + nbColor + ', var(--hl-' + nbColor + '))' } : undefined}>
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" style={stroke ? { stroke } : undefined}>
         <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
         <polyline points="14 2 14 8 20 8" />
         <line x1="8" y1="13" x2="16" y2="13" />
@@ -502,15 +520,17 @@ export const HighlightableText = React.memo(/** @param {{ text: string, hlKey: s
 export function findNoteIconInsertionPoint(mark) {
   const container = mark.closest('[data-hl-key]');
   let after = mark;
-  if (!container || /\s$/.test(mark.textContent) || blockBoundaryOffsets(container).has(_markCharEnd(mark))) return after;
+  if (!container || /\s$/.test(mark.textContent)) return after;
+  const lineEnds = blockBoundaryOffsets(container);
   const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT);
   walker.currentNode = mark;
-  let tn;
-  while ((tn = /** @type {Text} */ (walker.nextNode()))) {
+  let tn, at = _markCharEnd(mark);
+  while (!lineEnds.has(at) && (tn = /** @type {Text} */ (walker.nextNode()))) {
     if (mark.contains(tn)) continue;
     const n = tn.parentElement.closest(ANNOTATION_CHROME) ? 0 : /^[^\s.,;:!?…)\]"”’—-]*[.,;:!?…)\]"”’]*/.exec(tn.data)[0].length;
     if (n) after = tn;
     if (n < tn.length) { if (n) tn.splitText(n); break; }
+    at += n;   // a poem's line ends in a comma: behind it is the next line
   }
   return after;
 }
@@ -545,10 +565,15 @@ export function applyNoteIcons() {
   // applyDOMHighlights normalize. Runs before the insertion points are computed.
   document.querySelectorAll('[data-hl-dom]').forEach(c => c.normalize());
   // The last mark of a note, on each page that has one: the page beside is drawn too, and a note over two passages of a study
-  // can stand on both (a corpus edit put them in two chapters).
-  const pages = [...document.querySelectorAll('.screen-scroll')], lastByGroup = new Map();
+  // can stand on both (a corpus edit put them in two chapters). So can both copies of a study note
+  // (mark-keys.js): a copy of a block already met begins the note's marks anew, a second block beside it does not.
+  const pages = [...document.querySelectorAll('.screen-scroll')], lastByGroup = new Map(), met = /** @type {Record<string, any>} */ ({});
   document.querySelectorAll('[data-hl-dom] mark.hl-note[data-group-id]').forEach(mark => {
-    lastByGroup.set(pages.indexOf(/** @type {any} */ (mark.closest('.screen-scroll'))) + ' ' + mark.getAttribute('data-group-id'), mark);
+    const block = mark.closest('[data-hl-key]'), id = pages.indexOf(/** @type {any} */ (mark.closest('.screen-scroll'))) + ' ' + mark.getAttribute('data-group-id');
+    let run = met[id] ||= { n: 0, keys: [] };
+    if (alsoKeys(block).some((k) => run.keys.includes(k))) run = met[id] = { n: run.n + 1, keys: [] };
+    run.keys.push(block && block.getAttribute('data-hl-key'));
+    lastByGroup.set(id + ' ' + run.n, mark);
   });
   const groupsByTarget = new Map();
   lastByGroup.forEach((mark) => {
@@ -565,39 +590,28 @@ export function applyNoteIcons() {
   groupsByTarget.forEach(entries => {
     const primary = entries[0];
     const allGids = entries.map(e => e.gid);
+    const { multi, title, label, stroke, open } = noteIcon(allGids);
     const container = primary.mark.closest('[data-hl-key]');
     const hlKey = container ? container.getAttribute('data-hl-key') : '';
     const colorClass = (primary.mark.className.match(/\bhl-(yellow|green|pink|red|orange|blue|purple|teal|brown|gray|cyan)\b/) || [])[0] || '';
     const icon = document.createElement('span');
-    icon.className = 'hl-note-icon' + (colorClass ? ' ' + colorClass : '') + (entries.length > 1 ? ' hl-note-icon-badge' : '');
+    icon.className = 'hl-note-icon' + (colorClass ? ' ' + colorClass : '') + (multi ? ' hl-note-icon-badge' : '');
     icon.setAttribute('data-group-id', primary.gid);
     icon.setAttribute('data-group-ids', allGids.join(','));
     icon.setAttribute('data-hl-key', hlKey);
-    if (entries.length > 1) icon.setAttribute('data-count', String(entries.length));
-    icon.title = entries.length > 1 ? (entries.length + ' notes here') : 'Open note';
+    if (multi) icon.setAttribute('data-count', String(entries.length));
+    icon.title = title;
     icon.innerHTML = '<svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="16" y2="17"/></svg>';
-    // [11b] notebook color tag outranks the annotation color on the ICON
-    // (inline stroke beats every stylesheet rule, incl. body.light's).
-    var _nbColor = noteNotebookColor(primary.gid);
-    if (_nbColor) {
-      var _sv = icon.querySelector('svg');
-      if (_sv) _sv.style.stroke = 'var(--hl-' + _nbColor + ')';
-    }
-    var _openIcon = function(x, y) {
-      if (entries.length > 1 && window.__showMultiNote) {
-        window.__showMultiNote(allGids, x, y);
-      } else if (window.__openNote) {
-        window.__openNote(primary.gid);
-      }
-    };
+    // Inline, it beats every stylesheet rule, incl. body.light's.
+    if (stroke) icon.querySelector('svg').style.stroke = stroke;
     icon.addEventListener('click', function(e) {
       e.stopPropagation();
-      _openIcon(e.clientX, e.clientY);
+      open(e.clientX, e.clientY);
     });
     // W65: a named button; Enter/Space open what a tap opens, a list under the icon (renderer/icon-button.js).
-    makeIconButton(icon, entries.length > 1 ? 'Open ' + entries.length + ' notes' : 'Open note', function() {
+    makeIconButton(icon, label, function() {
       var p = iconPoint(icon);
-      _openIcon(p.x, p.y);
+      open(p.x, p.y);
     });
     if (primary.ip.parentNode) primary.ip.parentNode.insertBefore(icon, primary.ip.nextSibling);
     keepWithWord(icon, container);
@@ -630,12 +644,15 @@ function keepWithWord(icon, container) {
   const last = texts[texts.length - 1];
   // An icon after a space has no word to keep.
   if (!last || /\s/.test(last.nodeValue.charAt(last.nodeValue.length - 1))) return;
-  // Where the word starts: after the last space, which may sit a few text nodes back.
-  let node = texts[0], off = 0;
+  // Where the word starts: after the last space, which may sit a few text nodes back, or where its line does (a poem's
+  // lines meet with nothing between them).
+  const seams = blockBoundaryOffsets(container);
+  let node = texts[0], off = 0, at = texts.reduce((n, t) => n + t.nodeValue.length, 0);
   for (let ti = texts.length - 1; ti >= 0; ti--) {
     const v = texts[ti].nodeValue;
     const ws = v.search(/\s\S*$/);
-    if (ws < 0) continue;
+    at -= v.length;
+    if (ws < 0 && !seams.has(at)) continue;
     if (ws === v.length - 1) { node = texts[ti + 1]; off = 0; } else { node = texts[ti]; off = ws + 1; }
     break;
   }
@@ -714,7 +731,7 @@ export function applyDOMHighlights() {
   // happens in the selector, so unannotated containers cost nothing here.
   document.querySelectorAll('[data-hl-key][data-hl-dom]').forEach(function(container) {
     var hlKey = container.getAttribute('data-hl-key');
-    var anns = AnnotationStore.get(hlKey);
+    var anns = marksAt(container, hlKey);
 
     // A4: scope the re-apply. useDomAnnotationSync re-runs this over EVERY
     // [data-hl-dom] block on any of 4 store bumps; skip a block whose annotation

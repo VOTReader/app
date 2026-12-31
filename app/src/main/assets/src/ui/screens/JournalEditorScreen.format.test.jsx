@@ -70,6 +70,7 @@ describe('JournalEditorScreen — B / I / Scripture row (id-datasafe2 161)', () 
     select(ta, 2, 6);
     expect(row()).not.toBeNull();
     expect(row().getAttribute('role')).toBe('toolbar');
+    for (const el of [row(), ...row().querySelectorAll('button')]) expect(fireEvent.mouseDown(el), 'on a button or beside it: the words stay selected').toBe(false);
     select(ta, 4, 4);
     expect(row()).toBeNull();
   });
@@ -148,6 +149,16 @@ describe('JournalEditorScreen: marks are drawn until the part is written in', ()
       expect(TEXT.slice(at - 1).startsWith(w), w).toBe(true);
     }
     expect(jrnRawCaret(TEXT, 999)).toBe(TEXT.length);
+  });
+
+  it('and inside marks that stand in other marks', () => {
+    const text = 'Read **grace _alone_ and {{ref:John 3:16}} here** now', words = 'Read grace alone and John 3:16 here now';
+    openEntry(text);
+    expect(drawn().textContent).toBe(words);
+    for (const w of words.split(' ')) {
+      const at = jrnRawCaret(text, words.indexOf(w) + 1);
+      expect(text.slice(at - 1).startsWith(w), w).toBe(true);
+    }
   });
 
   it('a web address keeps its _, as text and for the caret; an italic word beside it is one', () => {

@@ -6,7 +6,7 @@
 import { describe, it, expect } from 'vitest';
 import { dayNum, dateOf, todayKey, dayItems, newRun, tickItem, streak, monthCells, runStatus, isReadingDay, hasEmptyDays, totalDays, creditRead, catchUp, spreadOut, changePace, changeWeekdays, startToday, pauseRun, resumeRun } from './plan-engine.js';
 import { planNow } from '../utils/plan-now.js';
-import { goOn } from '../utils/plan-runs.js';
+import { goOn } from '../utils/plan-acts.js';
 import * as base from './__fixtures__/plan-engine-03d0ea090.js';
 
 const at = (s, h = 9) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d, h); };
@@ -94,13 +94,13 @@ describe('a plan that reads one day after another behaves as on 03d0ea090', () =
     ['2026-11-24', '2026-11-25', '2026-11-26'].forEach((date, d) => { run = readDay(run, d, date); });
     const eve = at('2026-11-26', 21);
     run = pauseRun(run, eve);
-    expect(planNow(run, eve).line).toMatch(/^Paused .*, at day 4 of 7$/);
-    expect(planNow({ ...run, paused: undefined, status: 'stopped', stopped: '2026-11-26' }, eve).line).toMatch(/, at day 4 of 7$/);
+    expect(planNow(run, eve).line).toMatch(/^Paused .* · day 4 of 7$/);
+    expect(planNow({ ...run, paused: undefined, status: 'stopped', stopped: '2026-11-26' }, eve).line).toMatch(/ · day 4 of 7$/);
     expectSameAsBase(run, eve);
   });
 
   it('random reading histories (seeded) on plans of every pace and weekday set', () => {
-    let tried = 0, held = 0, recuts = 0, twoTrack = 0, oldCut = 0, finishedToday = 0, continued = 0, early = 0, startedToday = 0, resumedEarly = 0;
+    let tried = 0, held = 0, recuts = 0, twoTrack = 0, oldCut = 0, finishedToday = 0, continued = 0, early = 0, startedToday = 0, resumedEarly = 0, daysOff = 0;
     /** @type {Record<string, number>} */ const ops = {};
     for (let seed = 1; seed <= 240; seed++) {
       const r = rng(seed);
@@ -141,10 +141,15 @@ describe('a plan that reads one day after another behaves as on 03d0ea090', () =
       for (let n = startN; n <= Math.min(endN, startN + span - 1) && next < totalDays(run); n++) {
         if (n === recutAt) {
           // Catch me up or Spread it out, on the day the reader chose it (a cut that leaves a day empty is spread out).
-          const cut = begun(recut(mine, run, at(dateOf(n))));
-          if (!hasEmptyDays(cut)) {
-            expect(cut).toEqual(recut(base, run, at(dateOf(n))));
-            run = cut; recuts++; ops[op] = (ops[op] || 0) + 1; next = runStatus(run, at(dateOf(n))).day;
+          const cut = begun(recut(mine, run, at(dateOf(n)))), was = recut(base, run, at(dateOf(n)));
+          // A finish date further off than there are readings left is met early here, a reading a day: there it left days empty.
+          const early = op === 'finishBy' && totalDays(cut) < totalDays(was);
+          if (!hasEmptyDays(cut) && !early) {
+            // A weekday it did not read on and now does: the days off behind it are kept as that here, and were missed days there.
+            const { rested, ...rest } = cut;
+            if (rested) { expect([op, rested.ranges, (rested.off || []).flat().filter((d) => isReadingDay(run, dayNum(d)))]).toEqual(['weekdays', [], []]); daysOff++; }
+            expect(rest).toEqual(was);
+            run = rest; recuts++; ops[op] = (ops[op] || 0) + 1; next = runStatus(run, at(dateOf(n))).day;
           }
         }
         const p = r();
@@ -166,7 +171,7 @@ describe('a plan that reads one day after another behaves as on 03d0ea090', () =
         if (!hasEmptyDays(fresh)) {
           fresh = pauseRun({ ...fresh }, now);
           const was = base.runStatus(fresh, now);
-          expect(planNow(fresh, now).line).toMatch(new RegExp('^Paused .*, at day ' + (was.day + 1) + ' of ' + was.total + '$'));
+          expect(planNow(fresh, now).line).toMatch(new RegExp('^Paused .* · day ' + (was.day + 1) + ' of ' + was.total + '$'));
           expectSameAsBase(fresh, now);
           early++;
           // Start today instead; or resume after the start (the pause made before it counts from the start).
@@ -182,11 +187,11 @@ describe('a plan that reads one day after another behaves as on 03d0ea090', () =
       } else if (q < 0.25) {
         run = pauseRun(run, at(dateOf(heldOn), 21));
         const was = base.runStatus(run, now);
-        if (!was.finished) { expect(planNow(run, now).line).toMatch(new RegExp('^Paused .*, at day ' + (was.day + 1) + ' of ' + was.total + '$')); held++; }
+        if (!was.finished) { expect(planNow(run, now).line).toMatch(new RegExp('^Paused .* · day ' + (was.day + 1) + ' of ' + was.total + '$')); held++; }
       } else if (q < 0.45) {
         run = { ...run, status: /** @type {'stopped'} */ ('stopped'), stopped: dateOf(heldOn) };
         const was = base.runStatus(run, now);
-        expect(planNow(run, now).line.split(', at ').pop()).toBe('day ' + Math.min(was.total, was.day + 1) + ' of ' + was.total.toLocaleString('en-US'));
+        expect(planNow(run, now).line.split(' · ').pop()).toBe('day ' + Math.min(was.total, was.day + 1) + ' of ' + was.total.toLocaleString('en-US'));
         held++;
         if (r() < 0.5) {
           // Continue where I stopped, a few days later: the stopped days become a pause.
@@ -203,6 +208,6 @@ describe('a plan that reads one day after another behaves as on 03d0ea090', () =
     expect(recuts).toBeGreaterThan(5);
     expect(['catchUp', 'spreadOut', 'length', 'finishBy', 'weekdays'].map((o) => ops[o] || 0).every((c) => c >= 3)).toBe(true);
     expect([startedToday, resumedEarly].every((c) => c >= 3)).toBe(true);
-    expect([twoTrack, oldCut, finishedToday, continued, early].every((c) => c >= 3)).toBe(true);
+    expect([twoTrack, oldCut, finishedToday, continued, early, daysOff].every((c) => c >= 3)).toBe(true);
   });
 });

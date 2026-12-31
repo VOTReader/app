@@ -403,13 +403,14 @@ describe('MyProgressScreen — reading plans', () => {
     const now = new Date(), plan = (/** @type {string} */ id, /** @type {any[]} */ items) => ({ ...newRun({ plan: 'x', name: id, tracks: [{ kind: 'letters', by: 'count', items }], pace: { mode: 'days', n: 2 } }, now), id });
     const li = (/** @type {string} */ k) => ({ k, w: 9, t: k });
     const runs = [{ ...startPlan('volumes', now), id: 'v' }, plan('Mine', [li('volume-three:unleavened'), li('holy-days:unleavened')])];
+    const each = runs[0].tracks[0].items.length;   // 718 on 12-25; the site sync adds a letter as it is published
     setupGlobals();
     globalThis.ReadingPlanStore = mkStore({ all: () => runs, get: (/** @type {string} */ id) => runs.find((r) => r.id === id) });
     try {
       const { container } = renderScreen({ readItems: { 'v1:genesis:1': 1 } });
-      expect(container.textContent).toContain('0 of 718');
-      expect(container.textContent).not.toContain('734');
-      expect(container.textContent).toContain('0 of 718 read');   // both plans together
+      expect(container.textContent).toContain(`0 of ${each}`);
+      expect(container.textContent).not.toContain(String(each + 16));   // The Holy Days' sixteen, counted twice
+      expect(container.textContent).toContain(`0 of ${each} read`);   // both plans together
     } finally { delete globalThis.ReadingPlanStore; }
   });
 });

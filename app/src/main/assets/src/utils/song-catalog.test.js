@@ -8,6 +8,7 @@ import { isVotAudioUrl, normalizeAudioTrack, isSongKey, songIdOfKey } from './au
 import {
   SONGS_HOST,
   adoptSongCatalog,
+  areTakes,
   loadSongCatalog,
   familiesFor,
   familyById,
@@ -19,13 +20,14 @@ import {
   songById,
   songQueue,
   songsForLetter,
+  takesOf,
   songThumbUrl,
   songTrack,
   versionsOf,
   SongCatalog,
   _resetSongCatalogForTests,
 } from './song-catalog.js';
-import { SONG_FIXTURE, VERBATIM_FIXTURE, bigSongCatalog } from './song-catalog.fixture.js';
+import { SONG_FIXTURE, TAKES_FIXTURE, VERBATIM_FIXTURE, bigSongCatalog } from './song-catalog.fixture.js';
 
 beforeEach(() => {
   _resetSongCatalogForTests();
@@ -105,13 +107,14 @@ describe('the song trust boundary — ONE exact pattern, not a prefix', () => {
 describe('adopting a catalog', () => {
   it('adopts schema 1 and notifies subscribers', () => {
     let calls = 0;
+    const was = SongCatalog.getVersion();
     SongCatalog.subscribe(() => { calls++; });
     expect(SongCatalog.loaded).toBe(false);
     expect(adoptSongCatalog(SONG_FIXTURE)).toBe(true);
     expect(SongCatalog.loaded).toBe(true);
     expect(SongCatalog.catalogVersion()).toBe('2026-09-24.6');
     expect(calls).toBe(1);
-    expect(SongCatalog.getVersion()).toBe(1);
+    expect(SongCatalog.getVersion()).toBe(was + 1);
   });
 
   it('REFUSES an unknown schema major and keeps the copy it had', () => {
@@ -556,8 +559,8 @@ describe('song-catalog -- the verbatim gate', () => {
     expect(songsForLetter('three:born-again', { verbatim: true })).toEqual([]);
     expect(songsForLetter('three:born-again').map((s) => s.id)).toEqual(['620080f78d26']);
     expect(songsForLetter('wtlb1:come-love-awaits-you', { verbatim: true }).map((s) => s.id)).toEqual(['179aabfb6748']);
-    // a mixed family leads with its vfeat, and its interpretation is left out
-    expect(songsForLetter('wtlb1:the-kingdom').map((s) => s.id)).toEqual(['00000000cab1', '00000000cab2']);
+    // of one title the version in the letter's own words leads the interpretation the catalog features, and stands alone here
+    expect(songsForLetter('wtlb1:the-kingdom').map((s) => s.id)).toEqual(['00000000cab2', '00000000cab1']);
     expect(songsForLetter('wtlb1:the-kingdom', { verbatim: true }).map((s) => s.id)).toEqual(['00000000cab2']);
   });
 
@@ -565,5 +568,69 @@ describe('song-catalog -- the verbatim gate', () => {
     adoptSongCatalog({ ...VERBATIM_FIXTURE, version: 'y',
       songs: VERBATIM_FIXTURE.songs.map((s) => (s.id === '00000000cab1' ? { ...s, vs: true, vb: 0.7 } : s)) });
     expect(songsForLetter('wtlb1:the-kingdom', { verbatim: true }).map((s) => s.id)).toEqual(['00000000cab2', '00000000cab1']);
+  });
+});
+
+/* Corbin 2026-12-27: "I next-songed into more versions, but those versions weren't actually selectable on the letter itself
+   but the app clearly knew about [them] cuz when I clicked the next song button they came up". */
+describe('song-catalog -- the versions of a song', () => {
+  const ids = (/** @type {any[]} */ list) => list.map((s) => s.id.slice(0, 3) + s.id.slice(-1)).join(' ');
+  const of = (/** @type {string} */ id) => ids(takesOf(songById(id)));
+  beforeEach(() => { _resetSongCatalogForTests(); adoptSongCatalog(TAKES_FIXTURE); });
+  afterEach(() => { _resetSongCatalogForTests(); });
+
+  it('all who sing one letter in its own words are versions of one song, whatever they called it: the whole letter first, then the larger part', () => {
+    const all = 'ddd1 ccc1 bbb1 aaa1 aaa2';
+    for (const id of ['aaa000000001', 'aaa000000002', 'bbb000000001', 'ccc000000001', 'ddd000000001']) expect(of(id)).toBe(all);
+    expect(ids(songsForLetter('one:i-am', { verbatim: true }))).toBe(all);
+    expect(areTakes(songById('aaa000000001'), songById('ddd000000001'))).toBe(true);
+  });
+
+  it('in Spanish, read aloud, partly its words, in other words, on another letter: each a song of its own', () => {
+    for (const id of ['eee000000001', 'fff000000001', 'abc000000001', 'abd000000001', '200000000001']) {
+      expect(of(id)).toBe(id.slice(0, 3) + '1');
+      expect(areTakes(songById(id), songById('aaa000000001')), id).toBe(false);
+    }
+    expect(ids(songsForLetter('one:i-am', { verbatim: true, spoken: true }))).toBe('fff1');
+  });
+
+  it('the parts: half and more before the shorter ones, and these as the letter goes on, each person\'s together', () => {
+    const pt = { aaa000000001: [30, 60], aaa000000002: [10, 5], bbb000000001: [20, 0], ccc000000001: [55, 40], ddd000000001: [90, 5] };
+    adoptSongCatalog({ ...TAKES_FIXTURE, version: 'parts', songs: TAKES_FIXTURE.songs.map((s) => (pt[s.id] ? { ...s, cr: s.cr || 'Taylor', pt: pt[s.id] } : s)) });
+    expect(of('aaa000000001')).toBe('ddd1 ccc1 bbb1 aaa2 aaa1');
+  });
+
+  it('with a name before without one, and words that can be followed before words that cannot', () => {
+    const now = { aaa000000001: { lyr: 1 }, bbb000000001: { cr: null }, ddd000000001: { cr: 'Taylor', lyr: 1 }, ccc000000001: { lyr: 2 } };
+    adoptSongCatalog({ ...TAKES_FIXTURE, version: 'names', songs: TAKES_FIXTURE.songs.map((s) => ({ ...s, pt: 0, ...now[s.id] })) });
+    expect(of('aaa000000001'), 'the letter\'s own title, then that person\'s next').toBe('aaa2 aaa1 ccc1 ddd1 bbb1');
+    expect(ids(versionsOf(familyById('i-am')))).toBe('aaa2 aaa1 abd1');
+  });
+
+  it('a recording that came without words does not lead as if it sang the whole letter: nobody knows how much it sings', () => {
+    adoptSongCatalog({ ...TAKES_FIXTURE, version: 'mute', songs: TAKES_FIXTURE.songs.map((s) => ({ ...s, ...(s.id === 'ddd000000001' ? { lyr: 0 } : s.id === 'ccc000000001' ? { pt: [20, 0] } : { pt: 0 }) })) });
+    expect(of('aaa000000001')).toBe('aaa1 aaa2 bbb1 ccc1 ddd1');
+  });
+
+  it('a hidden one that somebody kept or was sent has the others beside it; nothing has none', () => {
+    adoptSongCatalog({ ...TAKES_FIXTURE, version: 'hid', songs: TAKES_FIXTURE.songs.map((s) => (s.id === 'aaa000000002' ? { ...s, hid: true, dup: 'aaa000000001' } : s)) });
+    expect(of('aaa000000002')).toBe('aaa2 ddd1 ccc1 bbb1 aaa1');
+    expect(of('aaa000000001')).toBe('ddd1 ccc1 bbb1 aaa1');
+    expect(takesOf(null)).toEqual([]);
+    expect(areTakes(null, songById('aaa000000001'))).toBe(false);
+  });
+
+  it('in every list one letter\'s songs stand together and in that order, the whole letter first, whatever their names', () => {
+    expect(ids(SongCatalog.songsForKey('only', false))).toBe('ddd1 ccc1 bbb1 aaa1 aaa2 eee1 fff1 2001');
+    expect(ids(SongCatalog.songsForKey('col:one', false)), 'a title\'s own words come with it').toBe('ddd1 ccc1 bbb1 aaa1 aaa2 abd1 eee1 fff1 abc1');
+    expect(SongCatalog.rankFamilies(['i-am', 'i-am-the-amen', 'you-are', 'and-he'].map(familyById)).map((f) => f.id), 'what a search finds').toEqual(['and-he', 'i-am-the-amen', 'i-am', 'you-are']);
+  });
+
+  it('a queue of one song each keeps the version chosen in a song\'s place, by any title; never another song', () => {
+    const at = (/** @type {any} */ swaps) => ids(songQueue({ filter: { col: 'one' }, one: true, swaps }));
+    expect(at(null)).toBe('aaa1 bbb1 abc1 ccc1 ddd1 eee1 fff1');
+    expect(at({ aaa000000001: 'ccc000000001', ccc000000001: 'aaa000000001' })).toBe('ccc1 bbb1 abc1 aaa1 ddd1 eee1 fff1');
+    expect(at({ aaa000000001: 'abd000000001' }), 'its own title, in other words').toBe('abd1 bbb1 abc1 ccc1 ddd1 eee1 fff1');
+    expect(at({ aaa000000001: 'abc000000001' })).toBe('aaa1 bbb1 abc1 ccc1 ddd1 eee1 fff1');
   });
 });

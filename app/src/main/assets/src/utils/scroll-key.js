@@ -103,7 +103,7 @@ export function landingMade(tab, byLetter, list) {
  *  @param {any} anchor @param {any} entry the way-back entry that is spent @returns {any} */
 export function anchorAfterBack(anchor, entry) {
   const d = entry && entry.destSnapshot, sheet = entry && entry.sourceSheet;
-  if (sheet && d && d.screen === entry.sourceScreen && d.bookId === entry.sourceBookId && d.chapterNum === entry.sourceChapterNum) {
+  if (sheet && d && d.chapterNum && d.screen === entry.sourceScreen && d.bookId === entry.sourceBookId && d.chapterNum === entry.sourceChapterNum) {
     return { type: 'verse', verses: [sheet.parts[0].verse] };
   }
   if (!anchor) return anchor;

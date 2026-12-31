@@ -61,10 +61,26 @@ describe('a search result as the place a link goes to', () => {
       }
     }
     expect(asked).toBeGreaterThan(2000);
-    // a study's prophecy cards are named in the index and are no words of the screen: such a hit opens at the top
-    expect(lost.filter((x) => !x.startsWith('bible-studies'))).toEqual([]);
-    expect(lost.length / asked).toBeLessThan(0.01);
+    expect(lost).toEqual([]);
     // what is left are runs from a heading or a date line into the words after it
     expect(off.length / asked).toBeLessThan(0.02);
+  });
+
+  it('the headings of a study and the names of its prophecies are found there too, each at its own line', () => {
+    let asked = 0;
+    /** @type {string[]} */ const wrong = [];
+    for (const d of docs.filter((x) => x.volumeId === 'bible-studies')) {
+      const blocks = excerptBlocks(entryOfNavItem(contentDocToNavItem(d))), reads = blocks.map((b) => readPlaces(b.pieces));
+      for (const name of new Set(blocks.filter((b) => b.head).map((b) => b.readText.replace(/\s+/g, ' ')))) {
+        const at = d.text.indexOf(name);
+        if (at < 0 || !/[a-z]/i.test(name)) continue;
+        asked++;
+        const p = landingOf(reads, { text: d.text.slice(at, at + 48), terms: (name.toLowerCase().match(/[a-z0-9]+/g) || []) });
+        if (!p || blocks[p.i].readText.replace(/\s+/g, ' ') !== name) wrong.push(name);
+      }
+    }
+    expect(asked).toBeGreaterThan(450);
+    // the few left are names that begin or repeat another of the chapter ("... Was Born", "... Was Born The Savior")
+    expect(wrong.length / asked).toBeLessThan(0.04);
   });
 });

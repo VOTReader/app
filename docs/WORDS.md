@@ -5,6 +5,7 @@ wording round of 2026-12-22; a new string keeps to this list. A string can be pi
 and `tools/` for the old words before changing one.
 The app says little of itself (Corbin, 2026-12-23: "only tight explanations"). A name says what a thing does. A line stands under it only where a reader would
 otherwise be wrong or miss something, and it is one short line; a poor name is mended, not explained. A warning before something is lost stays whole.
+`tools/check-ui-words.test.js` holds it: a sentence of ours over 15 words, or a text over 35, fails unless `tools/ui-words.allow.json` keeps it (`npm run check:ui-words`); that list only shrinks.
 Voice: plain, short, warm without chatter. Sentence case. Curly quotes ’ “ ”, one … character. No "please", no "sorry", no exclamation marks.
 American spelling, "A, B and C". A sentence ends with a period; a button, label or two-word toast does not.
 "Couldn’t", never "Could not", "Failed", "Unable", "Error:". An error says what happened, then what to do. An empty page says how to fill it.
@@ -21,8 +22,11 @@ A place in Settings is written "in Settings, under Your data" (no arrows). "Tap"
 ## Things
 - **the Letters**: all of them together, like "the Bible". **a letter**, **this letter**: one. "chapters and letters" in lower case.
 - **translation**: the words of a Bible (NKJV, KJV). Not edition or version. The two Restored Name editions keep their name.
-- **voice**: who reads a recording aloud, for letters and for the Bible alike. Not edition. **Part of the letter**: on a voice whose recording leaves some of the letter out.
+  Which of them stand in a reader's lists: **Recommended**, **All 16** (as many as there are), or his own by **Edit**. One he takes out is **removed**, never hidden.
+- A verse a translation has not: **"Not in the Septuagint"**, or **"With verse 17"** where its words stand in another. Its New Testament: "KJV text: the Septuagint has no New Testament".
+- **voice**: who reads a recording aloud, for letters and for the Bible alike. Not edition. **Part of the letter**: on a voice, and on a song's version, whose recording leaves some of the letter out; a song's row in a list says it after the place, "Volume One · 10, in part".
 - **Listen**: the button that has this page read aloud: a letter, a chapter, a whole volume or book. **Play all**: a list of recordings or songs, from its top.
+- **a reading plan** is **Active**, **Inactive** or **Finished** (Corbin, 2026-12-27): the list's headings. What is done with one: **New**, **Start**, **Pause**, **Change**, **Start over**, **Delete**; behind: **Catch up**; a day: **Read ahead**, **Skip today**; a new one not begun: **Keep for later**. What was done, in the toast: "Paused", "Started". Each stands once on a page, never in its menu as well. A **part**: what a plan reads side by side or in turn. What counts for it: "Only this plan" or "All I read". Not continue, stop, ended, earlier, archived.
 - **recording**: the sound of one chapter or letter. Not track, audio, reading. **song**: a song. **version**: one recording of it, by whoever made it ("20 versions"). **People**: who made the songs; one whose name nobody knows is "Name not known".
 - **Up next**: what plays after this. Not queue.
 - **bookmark**: a whole page a reader marked: a letter, an entry, a chapter, an answer. Never a line or a verse in one (Corbin, 2026-12-26); an old one made on a line still opens there, and a page with several offers each: "Open at verse 16".

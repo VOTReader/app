@@ -23,8 +23,10 @@
 import { parseReference } from '../../search/ref-parser.js';
 import { searchData } from '../../search/search-data.js';
 import { refOfVerse, chapterRange, arcsTouching } from './pick.js';
-import { verseTextFor } from './places.js';
+import { passageText } from './panel-model.js';
+import { rangeLabel } from './places.js';
 import { chapterName } from '../chapter-name.js';
+import { pageRef } from '../../data/translations.js';
 
 /**
  * @typedef {{ kind: 'verse'|'range'|'chapter'|'book', lo: number, hi: number, label: string,
@@ -128,16 +130,14 @@ export function placeOfRef(g, r) {
     const lo = vs ? Math.min(chi, clo + vs - 1) : clo;
     const hi = ve ? Math.min(ehi, elo + ve - 1) : ehi;
     const label = r.kind === 'named-passage' ? passageLabel(title, r)
-      : chapterName(title, r.chapter + (vs ? ':' + vs : '') + '-' + r.chapterEnd + (ve ? ':' + ve : ''));
+      : chapterName(title, r.chapter + (vs ? ':' + (lo - clo + 1) : '') + '-' + r.chapterEnd + (ve ? ':' + (hi - elo + 1) : ''));
     return { kind: 'range', lo, hi, chapterIndex: ci, label };
   }
   if (vs) {
     const v = clo + vs - 1;
     if (v > chi) return null;
-    if (ve && ve > vs) {
-      return { kind: 'range', lo: v, hi: Math.min(chi, clo + ve - 1), chapterIndex: ci,
-        label: chapterName(title, r.chapter + ':' + vs + '-' + Math.min(ve, chi - clo + 1)) };
-    }
+    const hi = Math.min(chi, clo + ve - 1);
+    if (hi > v) return { kind: 'range', lo: v, hi, chapterIndex: ci, label: chapterName(title, r.chapter + ':' + vs + '-' + (hi - clo + 1)) };
     return versePlace(g, v);
   }
   return chapterPlace(g, ci);
@@ -181,15 +181,13 @@ function countsIn(g, lo, hi, density) {
   return n;
 }
 
-/** A row for a place: its label, whether it is a whole chapter or book, the verse's words. */
-export function rowOf(g, place) {
+/** A row for a place: its label, whether it is a whole chapter or book, the verse's words in the
+ * reader's translation, as the panel it opens has them. */
+export function rowOf(g, place, translation) {
   let sub = '', text = '';
   if (place.kind === 'chapter') sub = 'whole chapter';
   else if (place.kind === 'book') sub = 'whole book';
-  else {
-    const r = refOfVerse(g, place.lo);
-    text = verseTextFor({ bookId: r.bookId, chapter: r.chapter, verse: r.verse });
-  }
+  else text = passageText(g, place.lo, undefined, translation);
   return { key: place.kind + ':' + place.lo + '-' + place.hi, label: place.label, sub, text, place };
 }
 
@@ -200,7 +198,7 @@ export function rowOf(g, place) {
  * for a book, its most connected chapters; for a book name not finished, the books it begins.
  * @param {any} g
  * @param {string} query
- * @param {{ density?: any, limit?: number }} [opts]  limit: 5 on PC, 3 on the phone
+ * @param {{ density?: any, limit?: number, translation?: string }} [opts]  limit: 5 on PC, 3 on the phone
  * @returns {GoToRow[]}
  */
 export function goToRows(g, query, opts) {
@@ -212,12 +210,12 @@ export function goToRows(g, query, opts) {
   const seen = new Set();
   const add = (place) => {
     if (!place || rows.length >= limit) return;
-    const row = rowOf(g, place);
+    const row = rowOf(g, place, opts && opts.translation);
     if (seen.has(row.key)) return;
     seen.add(row.key);
     rows.push(row);
   };
-  const r = parseReference(q, { corpus: 'scriptures' });
+  const r = pageRef(parseReference(q, { corpus: 'scriptures' }), opts && opts.translation);
   const place = placeOfRef(g, r);
   if (!place) {
     for (const bi of booksStarting(g, q)) add(bookPlace(g, bi));
@@ -280,7 +278,7 @@ function mostThreads(g, density, n) {
  * first), then the verses with the most threads, a way in for a reader with nowhere in mind. The
  * first row of each group carries the group's `head`.
  * @param {any} g
- * @param {{ been?: string[], density?: any, limit?: number }} [opts]  been: the stops' labels, newest first;
+ * @param {{ been?: string[], density?: any, limit?: number, translation?: string }} [opts]  been: the stops' labels, newest first;
  *   limit: rows a group
  * @returns {GoToRow[]}
  */
@@ -293,7 +291,7 @@ export function restRows(g, opts) {
     const rows = [];
     for (const place of places) {
       if (!place || rows.length >= limit) continue;
-      const row = rowOf(g, place);
+      const row = rowOf(g, place, opts && opts.translation);
       if (seen.has(row.key)) continue;
       seen.add(row.key);
       rows.push(rows.length ? row : Object.assign(row, { head }));
@@ -335,7 +333,8 @@ export function frameOf(g, place) {
  * The place a `start` prop names (CONTRACTS.md section 8), or a letter to open; null when the
  * web holds no such place.
  * @param {any} g
- * @param {any} start  { verse: { bookId, chapter, verse } } | { book, chapter? } | { letterKey }
+ * @param {any} start  { verse: { bookId, chapter, verse, verseEnd? } } | { book, chapter? } | { letterKey }. verseEnd: a
+ *   passage's last verse, counted on past the chapter's own last (John 3:35 to 4:2 is 35 to 38)
  * @returns {Place | { kind: 'letter', letterKey: string } | null}
  */
 export function startPlace(g, start) {
@@ -347,7 +346,9 @@ export function startPlace(g, start) {
     if (ci < 0) return null;
     const [lo, hi] = chapterRange(g, ci);
     const v = lo + Math.max(1, Number(s.verse) || 1) - 1;
-    return v <= hi ? versePlace(g, v) : chapterPlace(g, ci);
+    if (v > hi) return chapterPlace(g, ci);
+    const end = Math.min(v + (s.verseEnd || 0) - s.verse, g.total - 1);
+    return end > v ? { kind: 'range', lo: v, hi: end, chapterIndex: ci, label: rangeLabel(refOfVerse(g, v), refOfVerse(g, end)) } : versePlace(g, v);
   }
   if (start.book) {
     const bi = bookIndexOf(g, start.book);
@@ -364,9 +365,9 @@ export function startPlace(g, start) {
 /**
  * A reader's reference as the web's start (the doors in: a footnote's "Isaiah 13:11", a sheet's
  * cite), read by the app's own parser: its first passage (a compound's tail and a translation tag
- * read past), as a verse, or a chapter, or a book. Null when it names no Bible place.
+ * read past), as a verse, a passage within a chapter, a chapter, or a book. Null when it names no Bible place.
  * @param {string | null | undefined} refStr
- * @returns {{ verse: { bookId: string, chapter: number, verse: number } } | { book: string, chapter?: number } | null}
+ * @returns {{ verse: { bookId: string, chapter: number, verse: number, verseEnd?: number } } | { book: string, chapter?: number } | null}
  */
 export function webStartOfRef(refStr) {
   // Permanent Rule 1: a range's dash is a hyphen before anything parses it
@@ -378,6 +379,6 @@ export function webStartOfRef(refStr) {
   if (r.kind === 'ref-book') return { book: r.bookId };
   if (r.kind !== 'ref-bible' || !r.chapter) return null;
   return r.verseStart
-    ? { verse: { bookId: r.bookId, chapter: r.chapter, verse: r.verseStart } }
+    ? { verse: { bookId: r.bookId, chapter: r.chapter, verse: r.verseStart, verseEnd: r.chapterEnd ? undefined : r.verseEnd } }
     : { book: r.bookId, chapter: r.chapter };
 }

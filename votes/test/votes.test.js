@@ -6,7 +6,7 @@ import { handle, sweep, networkOf, ORIGINS, RATE_PER_HOUR, WINDOW_MS, MAX_AGE_MS
 import { webcrypto } from 'node:crypto';
 import { ReadableStream, CountQueuingStrategy } from 'node:stream/web';
 
-// the Worker runtime has Web Crypto; the hook's vmThreads pool (test:hook) does not
+// the Worker runtime has Web Crypto; the hook's vmThreads pool (test:fast) does not
 if (!globalThis.crypto || !globalThis.crypto.subtle) {
   Object.defineProperty(globalThis, 'crypto', { value: webcrypto, configurable: true });
 }

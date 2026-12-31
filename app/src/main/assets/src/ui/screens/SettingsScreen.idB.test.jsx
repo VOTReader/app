@@ -27,6 +27,12 @@ describe('the find box matches the start of a word (s23.3)', () => {
     expect(row('Search')).toBeUndefined();
   });
 
+  it('the Answers switch promises what there is: Continue, and no check marks, since none are drawn there', () => {
+    renderSettings();
+    expect(row('Answers progress').textContent).toContain('Continue in Answers');
+    expect(row('Answers progress').textContent).not.toMatch(/check marks/i);
+  });
+
   it('a word typed in part still finds its rows, and the middle of a word does not', () => {
     renderSettings({}, {}, { expandGroups: false });
     find('backu');
@@ -65,7 +71,7 @@ describe('Your data > Growth', () => {
   it('is drawn from two measurements on', async () => {
     await withSamples([{ d: '2026-11-09', b: 2e6 }, { d: '2026-11-10', b: 2.5e6 }]);
     expect(row('Growth')).toBeTruthy();
-    expect(row('Growth').textContent).toMatch(/grown by .* since /i);
+    expect(row('Growth').textContent).toMatch(/Grown by .* since November 9, 2026\./);   // it said "2026-11-09"
   });
 });
 

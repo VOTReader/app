@@ -71,8 +71,9 @@ export function miniApp(root) {
   list('holy-days.js', 'HOLY_DAYS', [{ id: 'hd-boats', num: 1, title: boats.title, type: 'wtlb', sourceLabel: 'Words To Live By: Part One', paragraphs: boats.paragraphs }]);
   pages['Regarding The Holy Days'] = contents([boats.title]);
   pages['Bible/Letter Studies'] = '==Table of Contents==\n* [[A Study of Lanterns]]\n* [[' + MATTHEW_STUDY_PAGE + ']]\n';
-  pages['A Study of Lanterns'] = section('Lanterns', 'A lantern was lit at dusk, and another at dawn, and a third at noon.');
-  list('bible-studies.js', 'BIBLE_STUDIES', [{ id: 'lanterns', title: 'A Study of Lanterns', chapters: [{ id: 'one', title: 'Lanterns', blocks: [{ type: 'para', segments: [{ t: 't', v: 'A lantern was lit at dusk, and another at dawn, and a third at noon.' }] }] }] }]);
+  // (a rule across the page, and a player's script, as the studies' pages have them)
+  pages['A Study of Lanterns'] = section('Lanterns', 'A lantern was lit at dusk, and another at dawn, and a third at noon.') + '----\n<script src="http://api.html5media.info/1.1.5/html5media.min.js"></script>\n<p>The wicks were trimmed.</p>\n';
+  list('bible-studies.js', 'BIBLE_STUDIES', [{ id: 'lanterns', title: 'A Study of Lanterns', chapters: [{ id: 'one', title: 'Lanterns', blocks: [{ type: 'para', segments: [{ t: 't', v: 'A lantern was lit at dusk, and another at dawn, and a third at noon.' }] }, { type: 'heading', level: 3, text: '❖' }, { type: 'para', segments: [{ t: 't', v: 'The wicks were trimmed.' }] }] }] }]);
   pages['MediaWiki:Sidebar'] = '* Navigate\n' + [...SHELVES.map((s) => s.index), 'Bible/Letter Studies'].map((t) => '** ' + t + ' | ' + t + '\n').join('');
 
   list('contents-links.js', 'CONTENTS_LINKS', { one: { videos: [] } });

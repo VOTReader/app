@@ -36,6 +36,16 @@ describe('ReadingPlanStore', () => {
     expect(() => ReadingPlanStore.noteRead('genesis', 1, at('2026-10-23'))).not.toThrow();
   });
 
+  it('a damaged record that is no list reads as no plans, and a new plan can still be saved (12-28: Home did not open)', () => {
+    for (const junk of ['x', {}, { a: null }, 7]) {
+      ReadingPlanStore._cache = /** @type {any} */ (junk);
+      expect(ReadingPlanStore.active()).toEqual([]);
+      const r = run(['genesis:1']);
+      ReadingPlanStore.put(r);
+      expect(ReadingPlanStore.all().map((x) => x.id)).toEqual([r.id]);
+    }
+  });
+
   it('noteRead ticks every running run that holds the chapter, dated today, and nothing else', () => {
     const a = run(['genesis:1', 'genesis:2']), b = run(['genesis:1', 'exodus:1']);
     ReadingPlanStore.put(a); ReadingPlanStore.put(b);

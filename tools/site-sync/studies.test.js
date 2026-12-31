@@ -97,6 +97,8 @@ describe('what a note opens', () => {
     expect(passageOf('https://www.biblestudytools.com/john/3-36-compare.html')).toBe('John 3:36');
     expect(passageOf('http://bit.ly/2BBO9mr')).toBe('John 7:37-39 (GNT)');
     expect(passageOf('http://answersonlygodcangive.com/Regarding_the_Second_Death')).toBe('');
+    expect(passageOf('https://www.biblegateway.com/passage/?search=Romans%206%3A23%3B%20Ezekiel%2018%3A4%2C%2020&version=NKJV')).toBe('Romans 6:23, Ezekiel 18:4, Ezekiel 18:20');
+    expect(passageOf('https://www.biblegateway.com/passage/?search=John%203%3A16%2C%2018-19&version=CJB')).toBe('John 3:16, John 3:18-19 (CJB)');
   });
 });
 

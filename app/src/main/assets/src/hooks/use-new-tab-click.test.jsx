@@ -10,9 +10,9 @@ vi.mock('../utils/tabs.js', () => ({ tabContentKey: (/** @type {any} */ t) => t.
 /** @type {any} */ let now;
 /** @type {string[]} */ let drawn;
 const arm = vi.fn(); const cancelDwell = vi.fn();
-function App({ on = true, max = 50, start = [{ id: 'a', screen: 'list' }] }) {
+function App({ on = true, max = 50, start = [{ id: 'a', screen: 'list' }], withLivePlace = (/** @type {any} */ t) => t }) {
   const [tabs, setTabs] = React.useState(/** @type {any[]} */ (start)); const [activeTabIdx, setActiveTabIdx] = React.useState(0);
-  useNewTabClick({ tabState: { tabs, activeTabIdx, setTabs, setActiveTabIdx }, switchToTab: setActiveTabIdx, cancelDwell, max, on });
+  useNewTabClick({ tabState: { tabs, activeTabIdx, setTabs, setActiveTabIdx }, switchToTab: setActiveTabIdx, cancelDwell, withLivePlace, max, on });
   const [plays, setPlays] = React.useState(0);
   now = { tabs, activeTabIdx, plays };
   const t = tabs[activeTabIdx]; drawn.push(t.screen + (t.letterId || ''));
@@ -22,8 +22,10 @@ function App({ on = true, max = 50, start = [{ id: 'a', screen: 'list' }] }) {
     <button id="verse" onClick={() => { navHandoff.set('pendingScrollHlKey', 'letter:x:3'); go({ screen: 'letter', letterId: 'x' }); }}>A verse</button>
     <button id="change" onClick={() => go({ plansAt: 'change' })}>Change plan</button>
     <button id="play" onClick={() => setPlays((n) => n + 1)}>Play</button>
+    <button id="next" onClick={() => go({ letterId: 'y', scrollPositions: { y: 0 } })}>Next</button>
     <button id="tab" onClick={() => setTabs((p) => [...p, { id: 'new', screen: 'home' }])}>New tab</button>
     <p id="words">Words</p><a id="link" href="#x">Site</a>
+    <p><a href="#" onClick={(e) => { e.preventDefault(); go({ screen: 'letter', letterId: 'y' }); }}>From <i id="source">a letter</i></a></p>
   </div>;
 }
 const mouse = (/** @type {string} */ sel, /** @type {string} */ type, over = {}) => {
@@ -50,6 +52,19 @@ describe('a place opened in a new tab', () => {
     expect(new Set(drawn)).toEqual(new Set(['list']));
     expect(arm).not.toHaveBeenCalled();   // a page nobody has seen is no resume place
   });
+  it('a link in the text that opens a page of the app is no different: the source of an answer, a letter named in a letter', () => {
+    render(<App />);
+    expect(mouse('#source', 'click', { ctrlKey: true }).defaultPrevented).toBe(true);
+    expect(mouse('#source', 'auxclick', { button: 1 }).defaultPrevented).toBe(true);
+    expect(now.tabs.map((/** @type {any} */ t) => t.screen + (t.letterId || ''))).toEqual(['list', 'lettery', 'lettery']);
+    expect(now.activeTabIdx).toBe(0);
+  });
+  it('the new tab does not take this page\'s remembered name along: its own may not be known yet', () => {
+    render(<App start={[{ id: 'a', screen: 'list', title: 'The Wide Path', subtitle: 'Volume Two' }]} />);
+    mouse('#letter', 'click', { ctrlKey: true });
+    expect(now.tabs[0].title).toBe('The Wide Path');
+    expect(now.tabs[1]).toMatchObject({ screen: 'letter', title: null, subtitle: null });
+  });
   it('the notice names it and goes there', () => {
     render(<App />);
     mouse('#letter', 'click', { ctrlKey: true });
@@ -66,11 +81,24 @@ describe('a place opened in a new tab', () => {
     expect(cancelDwell).toHaveBeenCalledTimes(1);
     expect(notice()).toBe('');
   });
-  it('a pin and a name given to this tab stay with it', () => {
-    render(<App start={[{ id: 'a', screen: 'list', pinned: true, customTitle: 'Mine' }]} />);
+  it('Back in it finds this page where it stands: scrolling reaches the tab only when the page is left', () => {
+    const start = [{ id: 'a', screen: 'letter', letterId: 'w', scrollPositions: { w: 40 } }];
+    render(<App start={start} withLivePlace={(t) => ({ ...t, scrollPositions: { ...t.scrollPositions, w: 2800 } })} />);
+    mouse('#verse', 'click', { ctrlKey: true });
+    expect(now.tabs[1]).toMatchObject({ letterId: 'x', scrollPositions: { w: 2800 } });
+    expect(now.tabs[0]).toBe(start[0]);
+  });
+  it('a page turned that way keeps the place the turn gave it', () => {
+    render(<App start={[{ id: 'a', screen: 'letter', letterId: 'x', scrollPositions: { x: 40, y: 700 } }]}
+      withLivePlace={(t) => ({ ...t, scrollPositions: { ...t.scrollPositions, x: 2800 } })} />);
+    mouse('#next', 'click', { ctrlKey: true });
+    expect(now.tabs[1]).toMatchObject({ letterId: 'y', scrollPositions: { y: 0 } });
+  });
+  it('a pin and a name given to this tab stay with it, and so does what its page was called', () => {
+    render(<App start={[{ id: 'a', screen: 'list', pinned: true, customTitle: 'Mine', title: 'A list', subtitle: 'Of letters' }]} />);
     mouse('#letter', 'click', { ctrlKey: true });
-    expect(now.tabs[0]).toMatchObject({ pinned: true, customTitle: 'Mine' });
-    expect(now.tabs[1]).toMatchObject({ screen: 'letter', pinned: false, customTitle: null });
+    expect(now.tabs[0]).toMatchObject({ pinned: true, customTitle: 'Mine', title: 'A list' });
+    expect(now.tabs[1]).toMatchObject({ screen: 'letter', pinned: false, customTitle: null, title: null, subtitle: null });
   });
 });
 

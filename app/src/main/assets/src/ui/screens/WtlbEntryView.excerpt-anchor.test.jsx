@@ -8,6 +8,7 @@ import { render, cleanup, act } from '@testing-library/react';
 import * as ReactDOM from 'react-dom';
 import { WtlbEntryView } from './WtlbEntryView.jsx';
 import { LibraryNav } from '../components/LibraryNav.jsx';
+import * as loaders from '../../utils/sync-loaders.js';
 
 // The code under test imports these; the test stubs them as globals (bridge-imports, v15-code-health-04).
 vi.mock('../../data/scripture-resolution.js', async (importOriginal) => { const real = /** @type {any} */ (await importOriginal()); return { ...real, get COL_BY_KEY() { return /** @type {any} */ (globalThis).COL_BY_KEY; } }; });
@@ -184,6 +185,37 @@ describe('WtlbEntryView — a section anchor lands on the section the link names
   });
 });
 
+/* On a slow line the topic's sidecar comes in while the page is still on its way to a search hit or a saved mark: the text is
+   laid anew, the way there ends where it is, and Regarding Pride stood 22,000 px above the passage found in it. */
+describe('WtlbEntryView — the sidecar that comes while a topic is on its way to a landing', () => {
+  const PRIDE = { id: 'regarding-pride', title: 'Regarding Pride', num: 105, prevEntry: null, nextEntry: null,
+    paragraphs: [{ align: 'justify', text: 'Pride goes before destruction.' }, { align: 'justify', text: 'A haughty spirit before a fall.' }] };
+  const open = async (/** @type {() => void} */ meanwhile) => {
+    let come = () => {};
+    const load = vi.spyOn(loaders, 'loadAnswersMeta').mockImplementation(() => new Promise((r) => { come = r; }));
+    try {
+      render(<WtlbEntryView entry={PRIDE} volKey="answers" partLabel="Answers" theme="dark" markAsReadEnabled={false} footnotesMode={false} onNavigate={() => {}} onHome={() => {}}
+        surpriseAnchor={{ type: 'excerpt', text: 'A haughty spirit before a fall', letterId: PRIDE.id }} />);
+      act(() => { vi.advanceTimersByTime(350); });
+      act(() => { vi.advanceTimersByTime(200); });
+      expect(scrolled).toEqual(['wtlb:regarding-pride:1']);
+      meanwhile();
+      await act(async () => { window.ANSWERS_META = {}; come(); await Promise.resolve(); });
+      act(() => { vi.advanceTimersByTime(200); });
+    } finally { load.mockRestore(); delete window.ANSWERS_META; }
+  };
+
+  it('the page goes on to the words', async () => {
+    await open(() => {});
+    expect(scrolled).toEqual(['wtlb:regarding-pride:1', 'wtlb:regarding-pride:1']);
+  });
+
+  it('it stays where the reader has taken it over', async () => {
+    await open(() => { document.body.dispatchEvent(new Event('touchstart', { bubbles: true })); });
+    expect(scrolled).toEqual(['wtlb:regarding-pride:1']);
+  });
+});
+
 describe('WtlbEntryView — an Answers topic renders before the letters have landed', () => {
   // WTLB_SCRIPTURES rides the VOT corpus; an Answers topic is its own corpus.
   // A restored tab reopened straight onto a topic after a reload threw
@@ -240,6 +272,22 @@ describe('WtlbEntryView — a named paragraph still places the words within it',
     act(() => { vi.advanceTimersByTime(200); });
     expect(seekToSeen.at(-1)).toBe('wtlb:matters-of-the-heart:1');
     expect(seekOffsetSeen.at(-1)).toBe('_**Come to Me,**_ All who are weary, And I will give you rest...'.indexOf('All who'));
+  });
+
+  it('a saved mark is landed on where it is painted: its words can stand earlier in the paragraph too', () => {
+    const landed = [];
+    vi.stubGlobal('CSS', { highlights: { set: (_k, h) => landed.push([h.r.toString(), h.r.startContainer.nodeName]), delete: () => {} } });
+    vi.stubGlobal('Highlight', class { constructor(r) { this.r = r; } });
+    try {
+      for (const mark of ['g2', 'gone']) {
+        cleanup();
+        renderEntry({ surpriseAnchor: { type: 'excerpt', text: 'you', para: 1, mark } });
+        const p = document.querySelector('[data-hl-key="wtlb:matters-of-the-heart:1"]');
+        p.innerHTML = 'I tell you, <mark data-group-id="g1">come</mark>: I will give <mark data-group-id="g2">you</mark><b><mark data-group-id="g2"> rest</mark></b>.';
+        act(() => { vi.advanceTimersByTime(200); });
+      }
+      expect(landed).toEqual([['you rest', 'P'], ['you', '#text']]);   // one no longer painted: its words, as before
+    } finally { vi.unstubAllGlobals(); }
   });
 
   it('words the named paragraph does not hold land on its head (offset null), as before', () => {

@@ -129,6 +129,7 @@
   R('.jrn-aud-waveform { height: 28px; max-width: 360px; display: flex; align-items: center; justify-content: space-between; gap: 2px; overflow: hidden; }');   // the bars fill what a tap seeks over
   R('.jrn-aud-waveform .bar { width: 2px; background: var(--gold-dim); border-radius: 1px; flex-shrink: 0; transition: background 0.1s; }');
   R('.jrn-aud-waveform .bar.is-played { background: var(--gold); }');
+  R(':is(.jrn-aud-waveform, .jrn-rec-waveform) .bar.is-played ~ .bar:not(.is-played) { opacity: 0.4; }');
   R('.jrn-aud-meta { font-family: var(--font-ui); font-size: var(--ts-meta); color: var(--text-2); display: flex; justify-content: space-between; gap: 8px; }');
   R('.jrn-aud-delete { position: relative; background: none; border: none; color: var(--gold-dim); width: 32px; height: 32px; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; transition: background 0.12s, color 0.12s; }');
   // 44px effective tap target (WL4 pattern) without growing the 32px visual.
@@ -157,7 +158,7 @@
 
   // Library / Note / Journal pickers (sheet shell + LinkPicker-style search)
   R('.jrn-picker-results { padding: 10px 0 24px; display: flex; flex-direction: column; gap: var(--sp-2); max-height: 50vh; overflow-y: auto; }');
-  R('.jrn-picker-item { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 9px 12px; border-radius: var(--r-card); cursor: pointer; background: var(--surface-1); border: 1px solid var(--line); width: 100%; text-align: left; transition: background 0.12s; }');
+  R('.jrn-picker-item { flex: none; display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 9px 12px; border-radius: var(--r-card); cursor: pointer; background: var(--surface-1); border: 1px solid var(--line); text-align: left; transition: background 0.12s; }');
   R('.jrn-picker-item:hover { background: var(--pressed); }');
   R('.jrn-picker-text { flex: 1; min-width: 0; }');
   R('.jrn-picker-label { font-family: var(--font-ui); font-size: var(--ts-control); font-weight: 500; line-height: 1.3; color: var(--text-1); display: block; overflow-wrap: break-word; }');
@@ -272,7 +273,8 @@
   R('.jrn-ebar .ui-btn { flex: 0 0 auto; gap: 6px; padding-inline: min(14px, 3.05vw); }');   // the four whole at 360 px
   R('.jrn-ebar-say { flex: 1; align-self: center; font-family: var(--font-ui); font-size: var(--ts-meta); line-height: var(--lh-meta); color: var(--text-2); }');
   // intuit-fix #68: at large text the bar still scrolls; its far edge fades so a cut button reads as more, not broken.
-  R('.vot-large-text .jrn-ebar { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); }');
+  // (Not the one for moving parts, which is no toolbar: it ends in Done.)
+  R('.vot-large-text .jrn-ebar[role="toolbar"] { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); }');
   // Insert: ten tiles in four groups, one view.
   R('.jrn-ins-groups { padding: 0 0 var(--sp-5); overflow-y: auto; }');
   // POL1: the mock's sheet: grabber on top, the gutter at the sides, tiles the sheet's full width.

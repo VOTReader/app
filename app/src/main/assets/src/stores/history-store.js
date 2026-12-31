@@ -13,7 +13,10 @@
        ...type-specific fields...,
        key: dedup key (used by pruneDay),
        ts: Date.now() at record time,
-       done: true once that page was read (or heard) to its end }
+       done: true once that page was read (or heard) to its end, false
+             where that was taken back (Undo),
+       aside: a link in the middle of another page opened it: true for a
+              look at it, false once he has stayed on it }
 
    Cap: 2000 entries, newest-first. The cap is enforced on every
    add(); pruneDay() additionally dedupes within one calendar day.
@@ -21,7 +24,7 @@
    API:
      HistoryStore.list()                    → HistoryEntry[]
      HistoryStore.add(entry)                → void  (prepend + cap)
-     HistoryStore.finish(bid, cid)          → void  (its newest visit is read to the end)
+     HistoryStore.finish(bid, cid, done)    → void  (its newest visit is read to the end; done false: it is not)
      HistoryStore.clear()                   → void
      HistoryStore.pruneDay(year,month,day)  → void  (dedup within day)
      HistoryStore.setAll(entries)           → void  (full replacement;
@@ -111,14 +114,22 @@ export const HistoryStore = extendStore(
      * @param {number} [at] the visit's time; the hook leaves it out (ds5 s10.5:
      *   a visit deferred while the store loads is replayed with the time it
      *   was made, not the time hydration landed, which can be a later day)
+     * @param {boolean} [again] the visit last added, told anew (a look that became
+     *   reading): one row still, with what it said of the page's end
      * @returns {void}
      */
-    add(entry, at) {
+    add(entry, at, again) {
       if (!entry) return;
       const ts = (typeof at === 'number' && isFinite(at)) ? at : Date.now();
-      if (this._shouldDefer('add', entry, ts)) return;
+      if (this._shouldDefer('add', entry, ts, again)) return;
+      /** @type {HistoryEntry} */
       const stamped = { ...entry, key: _historyKey(entry), ts: ts };
-      this._cache = [stamped, ...this._load()].slice(0, 2000);
+      let list = this._load();
+      if (again && list[0] && list[0].key === stamped.key) {
+        if (list[0].done != null) stamped.done = list[0].done;
+        list = list.slice(1);
+      }
+      this._cache = [stamped, ...list].slice(0, 2000);
       this._save();
       this._bump();
     },
@@ -128,14 +139,16 @@ export const HistoryStore = extendStore(
      * page after it (utils/next-visit.js). Named as the read record names it (reading-order.js readRefOf).
      * @param {string} bid
      * @param {string | number} cid
+     * @param {boolean} [done]  false: it was not, after all (Undo)
      * @returns {void}
      */
-    finish(bid, cid) {
-      if (this._shouldDefer('finish', bid, cid)) return;
-      const list = this._load(), id = String(cid), letter = 'lt:' + _letterKeyId(cid, COL_BY_READ_KEY.get(bid));
-      const i = list.findIndex((e) => !!e && (e.type === 'chapter' ? e.bookId === bid && String(e.chapterNum) === id : e.studyChapterId ? e.studyChapterId === id : _historyKey(e) === letter));
-      if (i < 0 || list[i].done) return;
-      this._cache = list.map((e, at) => (at === i ? { ...e, done: true } : e));
+    finish(bid, cid, done = true) {
+      if (this._shouldDefer('finish', bid, cid, done)) return;
+      const list = this._load();
+      const page = ['ch:' + bid + ':' + cid, bid.replace('bible-study-', 'st:') + ':' + cid, 'lt:' + _letterKeyId(cid, COL_BY_READ_KEY.get(bid))];
+      const i = list.findIndex((e) => !!e && page.includes(_historyKey(e)));
+      if (i < 0 || list[i].done === done) return;
+      this._cache = list.map((e, at) => (at === i ? { ...e, done } : e));
       this._save();
       this._bump();
     },

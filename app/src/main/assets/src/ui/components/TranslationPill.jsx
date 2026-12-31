@@ -2,9 +2,9 @@
    its short name ("NKJV New King James ▾"); a tap opens the "Bible translation" sheet (code, name, one plain line).
    Without a writer it is plain text. TRANSLATION_OPTIONS (index.html) is the one list. */
 
-import { translationName, translationSheetOptions, translationShortName } from '../../data/translations.js';
+import { translationName, translationShortName } from '../../data/translations.js';
 import { editionShownLabel, useOfflineEditions } from '../../utils/offline-editions.js';
-import { SelectSheet } from './SelectField.jsx';
+import { TranslationSheet } from './TranslationSheet.jsx';
 import { UiIcon } from './UiIcon.jsx';
 
 /** @param {{ translation?: string, onTranslation?: ((v: string) => void) | null }} props */
@@ -30,8 +30,7 @@ export function TranslationPill({ translation, onTranslation }) {
         aria-label={'Bible translation: ' + editionShownLabel(code, translationName(translation)) + '. Change'} onClick={() => setOpen(true)}>
         {inner}<UiIcon name="down" size="sm" />
       </button>
-      <SelectSheet open={open} onClose={close} portal title="Bible translation"
-        value={code} options={translationSheetOptions()} onChange={/** @type {(v: string) => void} */ (onTranslation)} />
+      <TranslationSheet open={open} onClose={close} portal value={code} onChange={/** @type {(v: string) => void} */ (onTranslation)} />
     </>
   );
 }

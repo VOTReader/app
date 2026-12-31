@@ -6,21 +6,21 @@
    real catalog module with the test fixture adopted. */
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import * as ReactDOM from 'react-dom';
-import { readFileSync } from 'node:fs';
-import { resolve, dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
 
-import { AudioPlayer } from '../../utils/audio-player.js';
+import { AudioPlayer, AUDIO_TOAST_ID } from '../../utils/audio-player.js';
 import { adoptSongCatalog, _resetSongCatalogForTests } from '../../utils/song-catalog.js';
-import { SONG_FIXTURE, VERBATIM_FIXTURE } from '../../utils/song-catalog.fixture.js';
+import { SONG_FIXTURE, TAKES_FIXTURE, VERBATIM_FIXTURE } from '../../utils/song-catalog.fixture.js';
 import { AudioPlayerBar } from './AudioPlayerBar.jsx';
 import { textKeyOf, hasTextDestination } from './AudioShelf.jsx';
 import { _resetSongLyricsForTests, lyricLineAt } from './SongParts.jsx';
 import { SongRows } from './SongRows.jsx';
 import { songLine } from '../../utils/song-places.js';
 import { songById } from '../../utils/song-catalog.js';
+
+/* What the app worked out itself: e0e0e0e0e0e1 sings the first line of its letter's three at second 5 and the third at 12 (shortTimes). */
+vi.mock('../../utils/song-times-table.js', () => ({ SUNG_LINES: '4ODgDU-ACc', SUNG_INSIDE: '' }));
 
 class FakeAudio extends EventTarget {
   constructor() {
@@ -78,6 +78,7 @@ beforeEach(() => {
     return body ? Promise.resolve({ ok: true, json: () => Promise.resolve(body) }) : Promise.reject(new TypeError('offline'));
   });
   globalThis.Audio = FakeAudio;
+  globalThis.AudioPlayer = AudioPlayer;   // the song lists hear it as it stands on the page (usePlayerShape)
   globalThis.ReactDOM = ReactDOM;
   globalThis.AudioLibraryStore = library();
   globalThis.COL_BY_KEY = new Map([['wtlb1', { volKey: 'wtlb1', label: 'Words to Live By, Part One', letterScreen: 'wtlb1-entry' }]]);
@@ -95,7 +96,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   AudioPlayer.stop();
-  for (const k of ['Audio', 'AudioLibraryStore', 'COL_BY_KEY', 'colLetterArr', 'AUDIO_MANIFEST']) delete globalThis[k];
+  for (const k of ['Audio', 'AudioPlayer', 'AudioLibraryStore', 'COL_BY_KEY', 'colLetterArr', 'AUDIO_MANIFEST']) delete globalThis[k];
   delete window.__openAudioText;
   globalThis.fetch = realFetch;
   _resetSongCatalogForTests();
@@ -195,15 +196,6 @@ describe('the mini-player song skin (final-08, player brief picture 03)', () => 
     expect(within(bar).getByRole('button', { name: 'Back 10 seconds' })).toBeTruthy();
     expect(within(bar).queryByRole('button', { name: 'Next song' })).toBeNull();
   });
-
-  it('the bar and desk buttons take the reading serif, and the journal button lifts over the bar (W3-07, W3-01)', () => {
-    const here = dirname(fileURLToPath(import.meta.url));
-    const css = readFileSync(resolve(here, '../../../app.css'), 'utf-8');
-    expect(css).toContain(':where(.audio-bar, .audio-manager-sheet, .np-sheet) button { font-family: inherit; }');
-    const journal = readFileSync(resolve(here, '../../styles/journal-styles.js'), 'utf-8');
-    // cz1: the FAB rides the bottom dock, whose player row is the bar plus its pull tab while one is open.
-    expect(journal).toContain('.jrn-fab { position: fixed; bottom: calc(16px + max(var(--dock-tabbar, 0px), var(--dock-sys, env(safe-area-inset-bottom, 0px))) + var(--dock-player, 0px));');
-  });
 });
 
 const openDesk = () => {
@@ -222,7 +214,7 @@ describe('a song\'s page, the player while it plays (SongPlayer)', () => {
     const desk = openDesk();
     expect(within(desk).getByRole('heading', { level: 2 }).textContent).toBe('Come, Love Awaits You');
     expect(desk.querySelector('.sp-card[data-d="0"] img').getAttribute('src')).toBe('https://votreader.github.io/songs/thumbs/256/aaaaaaaaaaa1.webp');
-    expect(desk.querySelector('.sp-name').textContent).toBe('hmarie777');
+    expect(desk.querySelector('.sp-name .sp-steady > :not([aria-hidden])').textContent).toBe('hmarie777');
     expect(desk.querySelector('.sp-what').textContent).toMatch(/^Country · \d+:\d\d2\u00a0versions$/);
     expect(desk.querySelector('.sp-people')).toBeNull();   // two versions: both covers are in sight already
     fireEvent.click(within(desk).getByRole('button', { name: 'Words to Live By, Part One · 1' }));
@@ -271,6 +263,7 @@ describe('a song\'s page, the player while it plays (SongPlayer)', () => {
       await settled();
       expect(playing()).toBe('song:aaaaaaaaaaa2');
       expect(AudioPlayer.getState().time).toBeCloseTo(40.85, 2);
+      expect(lit(desk)).toBe('The door is open wide');   // while it loads, too: not the line before
       at(41);
       expect(lit(desk)).toBe('The door is open wide');
     } finally { LYRICS.aaaaaaaaaaa2 = PLAIN; }
@@ -297,6 +290,57 @@ describe('a song\'s page, the player while it plays (SongPlayer)', () => {
     expect(AudioPlayer.getState().time).toBe(0);
     at(11);
     expect(lit(desk)).toBeNull();
+  });
+
+  const toast = () => (document.getElementById(AUDIO_TOAST_ID) || { textContent: '' }).textContent;
+  const sung = (/** @type {Element} */ desk) => [...desk.querySelectorAll('.sp-text .is-sung')].map((n) => n.textContent);
+
+  it('words without times do not look as if a tap went to them, and a tap says so', async () => {
+    adoptSongCatalog(catalog({ aaaaaaaaaaa1: { lyr: 2 }, aaaaaaaaaaa2: { lyr: 1 } }));
+    playFamilyA();
+    const desk = openDesk();
+    await settled();
+    expect(sung(desk)).toEqual(['Come, love awaits you', 'The door is open wide']);
+    fireEvent.click(within(desk).getByRole('button', { name: /^Next version: / }));
+    const line = await within(desk).findByText('Plain words one');
+    expect(sung(desk)).toEqual([]);
+    at(3);
+    fireEvent.click(line);
+    expect(toast()).toBe('This song can’t jump to a line yet');
+    expect(el().currentTime).toBe(3);
+  });
+
+  it('a line of the letter that this version leaves out is quiet, and a tap on it says so instead of doing nothing', async () => {
+    const para = (/** @type {string} */ v) => ({ type: 'para', segments: [{ t: 'text', v }] });
+    globalThis.colLetterArr = () => [{ id: 'the-wide-door', title: 'The Wide Door', blocks: [para('Come, love awaits you.'), para('Nobody is sent away.'), para('The door is open wide.')] }];
+    adoptSongCatalog(catalog({ aaaaaaaaaaa1: { src: { c: 'h', k: 'letter', id: 'wtlb1:the-wide-door' } } }));
+    playFamilyA();
+    const desk = openDesk();
+    const line = await within(desk).findByText('Nobody is sent away.');
+    expect(sung(desk)).toEqual(['Come, love awaits you.', 'The door is open wide.']);
+    at(3);
+    fireEvent.click(line);
+    expect(toast()).toBe('Not sung in this version');
+    expect(el().currentTime).toBe(3);
+  });
+
+  it('a song that came without words has its letter’s, by the app’s own times: the lines it sings can be tapped, and the others say they are not sung', async () => {
+    const para = (/** @type {string} */ v) => ({ type: 'para', segments: [{ t: 'text', v }] });
+    globalThis.colLetterArr = () => [{ id: 'the-narrow-gate', title: 'The Narrow Gate', blocks: [para('Come, love awaits you.'), para('The door is open wide.'), para('Nobody is sent away.')] }];
+    adoptSongCatalog({ ...SONG_FIXTURE, songs: [{ ...SONG_FIXTURE.songs[0], id: 'e0e0e0e0e0e1', f: 'the-narrow-gate', t: 'The Narrow Gate', w: 'only', k: 'letter', vs: true, lyr: 0, src: { c: 'h', k: 'letter', id: 'wtlb1:the-narrow-gate' } }] });
+    act(() => { AudioPlayer.playSongs({ filter: { family: 'the-narrow-gate' } }); });
+    const desk = openDesk();
+    expect(sung(desk)).toEqual(['Come, love awaits you.', 'Nobody is sent away.']);
+    expect(globalThis.fetch).not.toHaveBeenCalled();
+    el().duration = 60;
+    emit('durationchange');
+    at(12.5);
+    expect(lit(desk)).toBe('Nobody is sent away.');
+    fireEvent.click(within(desk).getByText('The door is open wide.'));
+    expect(toast()).toBe('Not sung in this version');
+    expect(el().currentTime).toBe(12.5);
+    fireEvent.click(within(desk).getByText('Come, love awaits you.'));
+    expect(el().currentTime).toBeCloseTo(4.85, 2);
   });
 
   it('"2 versions" lays all of them out by who made them; one plays, the sheet stays; a song\'s versions can all be played', async () => {
@@ -342,7 +386,8 @@ describe('a song\'s page, the player while it plays (SongPlayer)', () => {
       el().duration = 100;
       emit('durationchange');
       fireEvent.click(within(desk).getByText('The door is open wide'));
-      expect(el().currentTime).toBe(15);
+      expect(el().currentTime).toBeCloseTo(14.85, 2);   // a breath before it, and it is lit
+      expect(lit(desk)).toBe('The door is open wide');
     } finally { HTMLElement.prototype.scrollTo = prev; }
   });
 
@@ -432,12 +477,13 @@ describe('a song\'s page, the player while it plays (SongPlayer)', () => {
     expect(desk.querySelector('.sp-play')).toBeNull();
   });
 
-  /* Two songs sung by the same two people: x1, x2 and y1, y2 by Ann, x3 and y3 by Ben. */
+  /* Two songs of two letters, sung by the same two people: x1, x2 and y1, y2 by Ann, x3 and y3 by Ben. */
   const two = () => {
-    const as = (/** @type {string} */ id, f, cr) => ({ ...SONG_FIXTURE.songs[0], id, f, cr, t: 'Song ' + f, v: 'Folk', fs: '2026-01-01' });
+    const src = (/** @type {string} */ f) => ({ k: 'letter', id: 'wtlb1:' + f, c: 'h' });
+    const as = (/** @type {string} */ id, f, cr) => ({ ...SONG_FIXTURE.songs[0], id, f, cr, t: 'Song ' + f, v: 'Folk', fs: '2026-01-01', src: src(f) });
     const ids = { x1: 'eeeeeeeeeee1', x2: 'eeeeeeeeeee2', x3: 'eeeeeeeeeee3', y1: 'fffffffffff1', y2: 'fffffffffff2', y3: 'fffffffffff3' };
     adoptSongCatalog({ ...SONG_FIXTURE, songs: Object.entries(ids).map(([k, id]) => as(id, k[0], k[1] === '3' ? 'Ben' : 'Ann')),
-      families: ['x', 'y'].map((f) => ({ ...SONG_FIXTURE.families[0], id: f, t: 'Song ' + f, feat: ids[f + '1'], vfeat: ids[f + '1'], n: 3 })) });
+      families: ['x', 'y'].map((f) => ({ ...SONG_FIXTURE.families[0], id: f, t: 'Song ' + f, src: src(f), feat: ids[f + '1'], vfeat: ids[f + '1'], n: 3 })) });
     return ids;
   };
   const face = (/** @type {any} */ desk, /** @type {RegExp} */ name) => within(desk.querySelector('.sp-tile').parentElement).getByRole('radio', { name });
@@ -477,7 +523,9 @@ describe('a song\'s page, the player while it plays (SongPlayer)', () => {
 
   it('with no signal a song beside it plays the version that is on the phone', async () => {
     const { SongKeep } = await import('../../utils/song-keep.js'), { NetStatus } = await import('../../utils/net-status.js');
-    adoptSongCatalog({ ...SONG_FIXTURE, families: SONG_FIXTURE.families.map((f) => (f.id === 'fam-c' ? { ...f, t: 'Come, Love Awaits You' } : f)) });
+    const both = SONG_FIXTURE.songs.find((s) => s.id === 'ccccccccccc2');
+    adoptSongCatalog({ ...SONG_FIXTURE, songs: SONG_FIXTURE.songs.map((s) => (s.id === 'ccccccccccc1' ? { ...both, id: s.id } : s)),
+      families: SONG_FIXTURE.families.map((f) => (f.id === 'fam-c' ? { ...f, t: 'Come, Love Awaits You' } : f)) });
     const recs = new Map(['aaaaaaaaaaa1', 'ccccccccccc1'].map((id) => [id, { id, blob: new Blob([new Uint8Array(4)]), bytes: 4, sha256: '', keptAt: 1 }]));
     globalThis.OfflineSongsStore = { all: async () => [...recs.values()], get: async (id) => recs.get(id) || null, put: async () => {}, delete: async () => {} };
     if (!globalThis.indexedDB) globalThis.indexedDB = {};
@@ -507,6 +555,116 @@ describe('a song\'s page, the player while it plays (SongPlayer)', () => {
       expect(playing()).toBe('song:aaaaaaaaaaa1');
       expect(document.getElementById('vot-toast-song-offline').textContent).toContain('isn’t on this phone');
     } finally { NetStatus._reset(); }
+  });
+});
+
+describe('one letter that several people sing, each by a title of their own (12-27: "those versions weren\'t actually selectable")', () => {
+  const LETTERS = [{ id: 'i-am', num: 10, title: 'And He Shall Be Called I AM' }], raf = globalThis.requestAnimationFrame;
+  beforeEach(() => { globalThis.requestAnimationFrame = (cb) => setTimeout(() => cb(performance.now()), 16); });   // jsdom's own frames count from another start
+  afterEach(() => { globalThis.requestAnimationFrame = raf; });
+  /** Open the page of a song that plays with the others of its letter, as the letter's own button does. */
+  const open = async (/** @type {string} */ id, more = {}) => {
+    globalThis.COL_BY_KEY = new Map([['one', { volKey: 'one', kind: 'letter', label: 'Volume One', letterScreen: 'letter' }]]);
+    globalThis.colLetterArr = () => LETTERS;
+    globalThis.fetch = vi.fn(() => Promise.resolve({ ok: true, json: () => Promise.resolve(LYRICS.aaaaaaaaaaa1) }));
+    adoptSongCatalog({ ...TAKES_FIXTURE, version: 'page', ...more });
+    act(() => { AudioPlayer.playSongs({ ids: ['ddd000000001', 'ccc000000001', 'bbb000000001', 'aaa000000001', 'aaa000000002'], startId: id }); });
+    const desk = openDesk();
+    await settled();
+    return desk;
+  };
+  const seen = (/** @type {any} */ desk, /** @type {string} */ at) => desk.querySelector(at + ' .sp-steady > :not([aria-hidden])').textContent;
+  const title = (/** @type {any} */ desk) => seen(desk, '.sp-title');
+  const under = (/** @type {any} */ desk) => [seen(desk, '.sp-name'), desk.querySelector('.sp-what > span').textContent];
+
+  it('the page counts all of them, the whole letter first; each goes by its own name, its letter under it, and says when it is a part', async () => {
+    const desk = await open('ddd000000001');
+    expect(title(desk)).toBe('And He Shall Be Called I AM');
+    expect(desk.querySelector('.sp-from').textContent).toBe('Volume One · 10');   // its own name is the letter's: which one it is
+    expect(under(desk)).toEqual(['Name not known', 'Country · 11:40']);           // all of it: nothing to say
+    expect(desk.querySelector('.sp-count').textContent).toBe('5\u00a0versions');
+    fireEvent.click(within(desk).getByRole('button', { name: 'Next version: I am The I AM..., YahuShua & The Volumes of Truth, Folk, 8:03, Part of the letter' }));
+    await settled();
+    expect(playing()).toBe('song:ccc000000001');
+    await waitFor(() => { expect(title(desk)).toBe('I am The I AM...'); });   // the covers have moved
+    expect(desk.querySelector('.sp-from').textContent).toBe('And He Shall Be Called I AM');
+    expect(under(desk)).toEqual(['YahuShua & The Volumes of Truth', 'Folk · 8:03 · Part of the letter']);
+    expect(await within(desk).findByRole('button', { name: /^Previous version: And He Shall Be Called I AM, / })).toBeTruthy();
+    expect([...desk.querySelectorAll('.sp-tile, .sp-chip')].map((x) => x.getAttribute('aria-label'))).toEqual(
+      ['Name not known', 'YahuShua & The Volumes of Truth', 'SteadfastRepetition0776', 'Yah’s Beats, 2 versions']);
+  });
+
+  it('"5 versions" has them by name, the parts under that word, and is called as the letter is', async () => {
+    const desk = await open('ddd000000001');
+    fireEvent.click(within(desk).getByRole('button', { name: /versions$/ }));
+    const sheet = document.querySelector('.sp-versions');
+    expect(within(sheet).getByRole('heading', { name: 'And He Shall Be Called I AM' })).toBeTruthy();
+    const said = [...sheet.querySelectorAll('.sp-who, .ui-label, .sp-tile')].map((x) => (x.matches('.sp-tile') ? [...x.querySelectorAll('.sp-tile-name, .sp-tile-more')].map((y) => y.textContent).join(' | ') : x.textContent));
+    expect(said).toEqual(['Name not known', 'And He Shall Be Called I AM | Country · 11:40', 'Part of the letter',
+      'YahuShua & The Volumes of Truth', 'I am The I AM... | Folk · 8:03', 'SteadfastRepetition0776', 'I Am The Amen | Pop · 8:00', 'Yah’s Beats', 'I AM | Rock · 3:22', 'I AM | Metal · 3:59']);
+    fireEvent.click(within(sheet).getAllByRole('radio')[3]);
+    await settled();
+    expect(playing()).toBe('song:aaa000000001');
+    expect(AudioPlayer.getState().queue.map((t) => t.key.slice(5, 9))).toEqual(['ddd0', 'ccc0', 'bbb0', 'aaa0', 'aaa0']);   // it stands in the queue: nothing changes places
+  });
+
+  const nextUp = (/** @type {any} */ desk) => (desk.querySelector('.sp-next') || { textContent: null }).textContent;
+
+  it('says what Next will bring: its name, or by the same name who made it, or how it sounds and how long it is', async () => {
+    const desk = await open('ddd000000001');
+    const said = [];
+    for (let i = 0; i < 5; i++) {
+      said.push(nextUp(desk));
+      if (i < 4) fireEvent.click(within(desk).getByRole('button', { name: 'Next song' }));
+    }
+    expect(said).toEqual(['Next: I am The I AM...', 'Next: I Am The Amen', 'Next: I AM', 'Next: Metal · 3:59', null]);
+    act(() => { AudioPlayer.setRepeat('all'); });
+    expect(nextUp(desk)).toBe('Next: And He Shall Be Called I AM');
+    fireEvent.click(desk.querySelector('.sp-next'));
+    expect(screen.getByRole('dialog', { name: 'Up next' })).toBeTruthy();
+    cleanup();
+    AudioPlayer.stop();
+    AudioPlayer.setRepeat('off');
+    expect(nextUp(await open('ddd000000001', { songs: TAKES_FIXTURE.songs.map((s) => ({ ...s, f: 'i-am', t: 'I AM' })), version: 'same' }))).toBe('Next: YahuShua & The Volumes of Truth');
+  });
+
+  it('with no signal, what Next will bring is the next one on this phone', async () => {
+    const { SongKeep } = await import('../../utils/song-keep.js'), { NetStatus } = await import('../../utils/net-status.js');
+    const kept = vi.spyOn(SongKeep, 'isKept').mockImplementation((id) => id === 'bbb000000001');
+    try {
+      const desk = await open('ddd000000001');
+      act(() => { NetStatus.reportFailure(); });
+      expect(nextUp(desk)).toBe('Next: I Am The Amen');
+      kept.mockReturnValue(false);
+      act(() => { NetStatus._reset(); NetStatus.reportFailure(); });
+      expect(nextUp(desk)).toBeNull();
+    } finally { kept.mockRestore(); NetStatus._reset(); }
+  });
+
+  it('Up next tells two of the same name apart by how they sound', async () => {
+    const desk = await open('bbb000000001');
+    fireEvent.click(desk.querySelector('.sp-next'));
+    expect([...document.querySelectorAll('.np-upnext-list .audio-manager-queue-main')].map((r) => r.querySelector('strong').textContent + ' | ' + r.querySelector('small').textContent)).toEqual(['I AM | Yah’s Beats · Rock · 3:22', 'I AM | Yah’s Beats · Metal · 3:59']);
+  });
+
+  it('after the words: what is not a version of it, by whose words they are, and the other song of its name', async () => {
+    const desk = await open('aaa000000001');
+    expect([...desk.querySelectorAll('.sp-beside')].map((g) => [g.previousElementSibling.textContent, ...[...g.querySelectorAll('.ui-row')].map((r) => r.querySelector('.ui-row-title').textContent + ' | ' + r.querySelector('.ui-row-meta').textContent.replaceAll('\u00a0', ' '))])).toEqual([
+      ['More from this letter', 'YO SOY | EscrituraModerna · Spanish', 'The Letter, Read | Taylor · Spoken'],
+      ['With words from this letter', 'You Are | Yah’s Beats · Pop'],
+      ['Inspired by this letter', 'I AM | hmarie777 · Folk'],
+    ]);
+  });
+
+  it('one title for all of them stands once, and whole ones alone have no word about parts', async () => {
+    const songs = TAKES_FIXTURE.songs.map((s) => ({ ...s, pt: 0, f: 'i-am', t: 'I AM' }));
+    const desk = await open('ddd000000001', { songs, version: 'one' });
+    expect(desk.querySelector('.sp-title').textContent).toBe('I AM');
+    fireEvent.click(within(desk).getByRole('button', { name: /versions$/ }));
+    const sheet = document.querySelector('.sp-versions');
+    expect(within(sheet).getByRole('heading', { name: 'I AM' })).toBeTruthy();
+    expect(sheet.textContent).not.toContain('Part of the letter');
+    expect(sheet.querySelector('.sp-tile-name').textContent).toBe('Rock');
   });
 });
 

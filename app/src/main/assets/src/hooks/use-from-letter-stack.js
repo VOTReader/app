@@ -93,7 +93,7 @@ import { anchorAfterBack, getScrollKey } from '../utils/scroll-key.js';
 import { announceLanding, announcePlaced, atTextEnd, captureAnchor, placeTarget } from '../utils/scroll-place.js';
 import { readingPlaceKey } from '../utils/search-visit.js';
 import { openingUp } from '../utils/opening.js';
-import { hlDomChanged } from '../utils/hl-dom-changed.js';
+import { markedWordsDrawn } from '../renderer/mark-keys.js';
 
 /** How long a page a link opened is only looked at (the app on the screen). */
 const LOOK_MS = 180000;
@@ -145,6 +145,7 @@ export function reopenFrom(entry) {
     el.scrollTop = placeTarget(el, entry.sourcePlace).y;
     announcePlaced(el);
   }, 0);
+  if (note) setTimeout(() => window.dispatchEvent(new Event('vot:note-back')), 0);
 }
 
 /**
@@ -181,8 +182,8 @@ export function reopenFrom(entry) {
  *   backActive: boolean,
  *   inPage: number,
  *   backAt: (place: any, top?: any) => { backHint: any, backActive: boolean },
- *   aside: boolean
- * }}
+ *   aside: boolean | null
+ * }}  aside: null for a page he opened himself, true while the page a link opened is only looked at, false once that has lasted
  */
 export function useFromLetterStack({
   tabField,
@@ -208,8 +209,8 @@ export function useFromLetterStack({
       const el = column();
       // The app opened by a link to the page he had open: that page is not back at his line yet, which the tab has kept.
       if (openingUp()) entry.sourcePlace = places && places[getScrollKey(screen, bookId, chapterNum, letterId, studyId, studyChapterId, journalEntryId, null, COL_BY_LETTER_SC)];
-      else if (el && !pushed.sourceSheet) entry.sourcePlace = { y: el.scrollTop, ...captureAnchor(el) };
-      hlDomChanged();
+      else if (el && !(pushed.sourceSheet && pushed.destSnapshot.chapterNum)) entry.sourcePlace = { y: el.scrollTop, ...captureAnchor(el) };
+      markedWordsDrawn();
     }
     setFromLetterStack((prev) => { var next = [...prev, entry]; return next.length > 50 ? next.slice(-50) : next; });
   };
@@ -262,17 +263,18 @@ export function useFromLetterStack({
   // Back inside the detour is the detour's own.
   const [searchOrigin] = tabField('searchOrigin');
   const [navOrigin] = tabField('navOrigin');
+  // Does Back lead from this place to dest? It is dest itself, dest being written in (Save and Back both return to the entry),
+  // or a letter, study or part under dest, a contents page opened from Search or by a link.
+  const _leadsTo = (dest, at) => {
+    if (_matchesAt(dest, at.screen === 'journal-editor' ? { ...at, screen: 'journal-viewer' } : at)) return true;
+    const col = COL_BY_LETTER_SC.get(at.screen);
+    return col ? col.indexScreen === dest.screen
+      : dest.screen === 'answers-home' ? /^answers-/.test(at.screen)   // a group, Saved answers, Charts and videos
+      : /^bible-study-/.test(at.screen) && (dest.screen === 'studies-home' || dest.screen === 'bible-study-index' && dest.studyId === at.studyId);
+  };
   const _detourFrom = (dest) => {
-    if (!dest) return false;
-    if (searchOrigin && _matchesAt(dest, searchOrigin)) return true;
-    // A contents page opened from Search, with one of its letters or studies open: Back returns to it.
-    const col = COL_BY_LETTER_SC.get(screen);
-    if (col ? col.indexScreen === dest.screen : dest.screen === 'studies-home' && /^bible-study-/.test(screen)) return true;
-    // An entry being edited: Save and Back both return to it.
-    if (screen === 'journal-editor' && dest.screen === 'journal-viewer' && dest.journalEntryId === journalEntryId) return true;
-    for (let o = navOrigin, n = 0; o && n < 8; o = o.returnOrigin, n++) {
-      if (_matchesAt(dest, o.screen === 'journal-editor' ? { ...o, screen: 'journal-viewer' } : o)) return true;   // being written in, as above
-    }
+    if (_leadsTo(dest, { screen, studyId, journalEntryId }) || searchOrigin && _leadsTo(dest, searchOrigin)) return true;
+    for (let o = navOrigin, n = 0; o && n < 8; o = o.returnOrigin, n++) if (_leadsTo(dest, o)) return true;
     return false;
   };
 
@@ -299,13 +301,8 @@ export function useFromLetterStack({
   // the pill goes with the reader's page turns and nowhere else. Legacy entries without a
   // destSnapshot show the pill unconditionally (preserves the existing
   // letter→letter tap-through multi-level back behavior).
-  const _liveTop = fromLetterStack.length > 0 ?
-  (() => {
-    const top = fromLetterStack[fromLetterStack.length - 1];
-    if (top.destSnapshot && !_destMatches(top.destSnapshot)) return null;
-    return top;
-  })() :
-  null;
+  const _top = fromLetterStack[fromLetterStack.length - 1];
+  const _liveTop = _top && (!_top.destSnapshot || _destMatches(_top.destSnapshot)) ? _top : null;
   // A `silent` entry (History pushes them — the owner does NOT want a pill on
   // links tapped there) is still a live back target: back must return to
   // History. So the PILL is suppressed here while backActive stays true, and
@@ -319,7 +316,8 @@ export function useFromLetterStack({
   const to = _liveTop && _liveTop.destSnapshot;
   const inPage = to && Object.keys(to).every((k) => to[k] == null || to[k] === _liveTop['source' + k[0].toUpperCase() + k.slice(1)]) ? fromLetterStack.length : 0;
   // A page a link opened from the middle of another, not turned from since: a look at something in the page he is reading.
-  const look = _liveTop && _liveTop.midway && !_liveTop.turned ? _liveTop : null;
+  // Turned from (landed: also back on it), it is the page he reads: Continue went on with the one he had glanced at.
+  const look = _liveTop && _liveTop.midway && !_liveTop.landed ? _liveTop : null;
   // A look that lasts is reading: after three minutes on it, the app on the screen, it is the page he is on, and
   // Continue goes on with it, not with the page he left (back on that page, with that one again).
   const [readOn, setReadOn] = React.useState(/** @type {any} */ (null));
@@ -329,7 +327,7 @@ export function useFromLetterStack({
     const clock = setInterval(() => { if (document.visibilityState !== 'hidden' && --left <= 0) { clearInterval(clock); setReadOn(look); } }, 5000);
     return () => clearInterval(clock);
   }, [look, readOn]);
-  const aside = !!look && look !== readOn;
+  const aside = look && look !== readOn;
   // TABS3: the same two for ANOTHER place of this tab (a swipe neighbour, drawn as it will be): top is the entry as
   // the turn there would hand it on.
   /** @param {any} place @param {any} [top] @returns {{ backHint: any, backActive: boolean }} */

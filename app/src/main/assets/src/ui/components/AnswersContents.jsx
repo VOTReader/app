@@ -1,5 +1,3 @@
-/** @jsx h */
-/** @jsxFrag Fragment */
 /* ═══════════════════════════════════════════════════════════════════════
    AnswersContents — an Answers topic's "On this page" (Cluster D, bundle-d)
    ═══════════════════════════════════════════════════════════════════════
@@ -14,7 +12,6 @@
    Rows come from utils/answers-topic.js answersTocRows.
    ═══════════════════════════════════════════════════════════════════════ */
 
-import { h, Fragment } from '../jsx-h.js';
 import { AnsSheet } from '../sheets/AnswersSheets.jsx';
 import { Chev } from './AnswersParts.jsx';
 import { SEP } from '../../utils/answers-browse.js';

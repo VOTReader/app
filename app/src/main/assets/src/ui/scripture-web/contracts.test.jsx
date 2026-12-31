@@ -679,6 +679,23 @@ describe('a resting mouse over the open panel hovers nothing under it (spec sect
   });
 });
 
+describe('the hover chip names what the pointer is on', () => {
+  // kept for any move under 4 px while it was the same kind of thing: over the whole web a chapter is
+  // about a pixel wide, so the chip said Hosea 9 where a click opened Joel 1
+  it('three pixels on, over the next chapter, it names that one', () => {
+    vi.stubGlobal('requestAnimationFrame', (cb) => { cb(0); return 0; });
+    vi.stubGlobal('cancelAnimationFrame', () => {});
+    try {
+      const { get } = mount({ make: () => Object.assign(graph(), { chapters: [[0, 1, 0, 15551], [0, 2, 15551, TOTAL - 15551]], chapterOfVerse: Uint16Array.from({ length: TOTAL }, (_, i) => (i < 15551 ? 0 : 1)) }) });
+      const y = get().cam.viewFor().base + 6, on = (x) => { act(() => { get().sel.handlersRef.current.hover(x, y); }); return get().sel.tip; };
+      const first = on(399);
+      expect(first.info).toMatchObject({ kind: 'chapter', chapter: 1 });
+      expect(on(398), 'the same chapter: the chip stays where it is').toBe(first);
+      expect(on(402).info).toMatchObject({ kind: 'chapter', chapter: 2 });
+    } finally { vi.unstubAllGlobals(); }
+  });
+});
+
 describe('the mouse leaving the web, or resting on the chrome, hovers nothing (gestures.js leave)', () => {
   it('leave drops the chip and the hovered thread, and a second leave is a no-op', () => {
     const queue = [];
@@ -728,6 +745,26 @@ describe('a connected verse gone to, and the zoom row', () => {
     act(() => { get().sel.followRow({ index: id, hereVerse: 5, otherVerse: 9000 }); });
     expect(get().sel.detail).toMatchObject({ kind: 'verse', verse: 9000 });
     expect(get().journey.trail.stops.at(-1).via).toEqual({ arc: 0, prophecy: true });
+  });
+
+  it('a prophecy pair that is no arc is in the List with the rest, and counted', () => {
+    const { get } = mount();
+    act(() => { get().sel.setListOpen(true); });
+    const [head, ...rows] = get().sel.listItems;
+    expect(head).toMatchObject({ kind: 'chapter', listed: 3, connections: 3 });
+    expect(rows.map((r) => [r.index, r.prophecyIndex]), 'strongest first: 50 as its verse\'s card has it, 30, 7').toEqual([[-1, 0], [1, -1], [0, -1]]);
+  });
+
+  it('going along a prophecy opens the passage its study cites there, and the path keeps it whole', () => {
+    const site = (v, ve, part) => ({ v, studyId: 's', chapterId: 'c', key: 'study:s/c', at: [{ p: 4, ve, sub: [part, 0] }] });
+    const make = () => Object.assign(graph(), { prophecy: [{ a: 5, b: 9000, studyId: 's', chapterId: 'c', p: 4 }], votEdges: [site(5, 6, 'ot'), site(9000, 9003, 'nt')] });
+    const { get } = mount({ make });
+    act(() => { get().sel.openPanel({ mode: 'connection', arc: 0, prophecy: true }); });
+    act(() => { get().sel.followThread(Object.assign({}, get().sel.detail, { far: 'to' })); });
+    expect(get().sel.detail).toMatchObject({ kind: 'verse', verse: 9000, verseEnd: 9003, label: 'Genesis 1:9001-9004' });
+    expect(get().cam.focusRef.current.range).toEqual([9000, 9003]);
+    expect(get().journey.trail.stops.map((s) => [s.label, s.open])).toEqual([
+      ['Genesis 1:6-7', { mode: 'verse', verse: 5, verseEnd: 6 }], ['Genesis 1:9001-9004', { mode: 'verse', verse: 9000, verseEnd: 9003 }]]);
   });
 
   it("a row opened marks its line and moves nothing: not the verse, not the camera, not the path", () => {

@@ -106,7 +106,7 @@ describe('heart-5: a drawing keeps only the readers, named one by one', () => {
     'activeLetter', 'activeVolKey', 'audioColKey', 'backActive', 'backAt',
     'backHint', 'book', 'bookId', 'chapter', 'chapterNum', 'clearAllProgress', 'clearHistory',
     'beginJournalWith', 'clearReadForBook', 'createAndEditJournal', 'fromLetterRef', 'fromMatthewChRef', 'fromSearch', 'fromSearchIndex',
-    'fromStudies', 'fromSurprise', 'fromWtlb', 'gardenPage', 'genreId', 'goAbout', 'goBibleIdx', 'goBookmarksIndex',
+    'fromSurprise', 'fromWtlb', 'gardenPage', 'genreId', 'goAbout', 'goBibleIdx', 'goBookmarksIndex',
     'goColIdx', 'goGardenBack', 'goHighlightsIndex', 'goHistory', 'goHome', 'goJournalEditor', 'goJournalHub', 'goJournalViewer',
     'goLinksIndex', 'goMatthewIdx', 'goNavOrigin', 'goNotesIndex', 'goProgress', 'goReadingPlans',
     'goScripturesHome', 'goSearch', 'goSearchOrigin', 'goSettings', 'goStudiesHome',
@@ -116,12 +116,12 @@ describe('heart-5: a drawing keeps only the readers, named one by one', () => {
     'navigateToLink', 'openGardenFromHome', 'openInAppLetter', 'openLinkSidebar', 'prophecyCardStatesRef', 'pushFromLetter', 'readHistory',
     'readItems', 'retryStudies', 'saveProphecyCardStates', 'screen', 'searchContext', 'searchLanding', 'searchOrigin',
     'searchQuery', 'searchScope', 'selectBibleCh', 'selectMatthewCh', 'selectStudy', 'selectStudyChapter',
-    'setActiveReadKey', 'setAudioColKey', 'setBookId', 'setChapterNum', 'setFromSearch',
+    'setActiveReadKey', 'setAudioColKey', 'setBookId', 'setChapterNum', 'setFromMatthewCh', 'setFromSearch',
     'setFromSearchIndex', 'setFromStudies', 'setFromSurprise', 'setFromWtlb', 'setGardenPage', 'setGenreId',
     'setHeadingsFocusHidden', 'setLastReadChapters', 'setLastReadForVol', 'setLetterId', 'setMode', 'setNavOrigin',
     'setNoteSheetTarget', 'setNotebookPickerTarget', 'setScreen', 'setSearchQuery', 'setSearchScope', 'setShowStudy',
     'setStudyChapterId', 'setStudyId', 'setSurpriseAnchor', 'setTheme', 'setTitleFocusHidden', 'settings', 'showStudy',
-    'studiesError', 'studiesLoading', 'studyChapterId', 'studyId', 'surpriseAnchor', 'tapThroughBack', 'theme',
+    'studiesError', 'studiesLoading', 'studyChapterId', 'studyId', 'surpriseAnchor', 'tabId', 'tapThroughBack', 'theme',
     'titleFocusHidden', 'toggleSetting', 'unmarkRead', 'updateSetting',
   ]);
   it('every dep of App is classified as a reader or not; a new one fails here until someone decides', () => {

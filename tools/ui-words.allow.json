@@ -1,0 +1,52 @@
+{
+  "about": "Interface sentences over 15 words, and texts over 35, that stand on purpose (tools/check-ui-words.mjs). The list only shrinks.",
+  "allow": {
+    "ui/components/InstallCard.jsx": [
+      "You can also press and hold the icon in the box and drag it to your home screen.",
+      "When the box in the picture comes up, press and hold the icon in it and drag it onto your home screen.",
+      "At the right end of the address bar, or under the three dots, in Cast, save, and share.",
+      "Tap the three dots at the top right, then Install and create shortcut (or Add to Home screen), then Install.",
+      "Tap the menu at the bottom right, then Add page to, then Install as web app (or Home screen).",
+      "If the button does nothing, tap the three dots at the top of this screen, then Open in …."
+    ],
+    "ui/components/MovePhoneSheet.jsx": [
+      "Is VOTReader on your Home Screen? Open it there. Safari can’t see what you saved in it. What you saved in Safari itself may be deleted if you don’t open VOTReader for 7 days, and only a backup brings it back.",
+      "What you saved in Safari itself may be deleted if you don’t open VOTReader for 7 days, and only a backup brings it back."
+    ],
+    "ui/components/StorageHealthBanner.jsx": [
+      "Tap Back up now to keep what is here, then close the app and open it again.",
+      "Your work is still on the screen, but it is lost if you close the app.",
+      "Your data couldn’t open: this phone’s storage may be full. What you add now isn’t saved, so tap Back up now to keep it in a file. Then free some space, close the app and open it again.",
+      "What you add now isn’t saved, so tap Back up now to keep it in a file."
+    ],
+    "ui/screens/AboutScreen.jsx": [
+      "Every letter, the whole Bible and the studies, with the Letters and the Bible read aloud."
+    ],
+    "ui/screens/SettingsScreen.jsx": [
+      "This app can’t read what is marked “skipped”, so what you have of it on this phone stays as it is.",
+      "A newer version of VOTReader made this backup. … parts of it can’t be read here, so they are left out.",
+      "Hebrew never puts “Ha” on a possessed title: “His Mashiach” (Acts 4:26), “the Lord’s Mashiach” (Luke 2:26).",
+      "These editions restore the Name across the New Testament: 1,212 NKJV and 1,217 KJV verses, each checked against the Textus Receptus, the Greek text behind both versions.",
+      "Please note: the Restored Name editions were prepared with AI assistance (Claude Fable 5, 2026). Every change was rule-generated and machine-checked against the Greek, but errors are possible. Where a rendering matters, compare the base NKJV or KJV.",
+      "This deletes every note, highlight, notebook, journal entry, bookmark and link, your read marks, history and open tabs…, and the automatic copies of your data….… Settings go back to how they came. This can’t be undone.",
+      "This deletes every note, highlight, notebook, journal entry, bookmark and link, your read marks, history and open tabs…, and the automatic copies of your data….…",
+      "Your saved data couldn’t open, so that file holds only what you added since you opened the app.",
+      "This phone couldn’t read all of your data, so some of it is not in that backup."
+    ],
+    "ui/scripture-web/use-web-keys.js": [
+      "The arrow keys move the one you last touched, the plus and minus keys zoom it, and 0 resets both."
+    ],
+    "utils/answers-shelves.js": [
+      "“You shall not take the name of the LORD your God in vain, for the LORD will not hold him guiltless who takes His name in vain.",
+      "“Honor your father and your mother, that your days may be long upon the land which the LORD your God is giving you."
+    ],
+    "utils/backup-flow.js": [
+      "This backup is good, but your data is close to the most one backup can hold (16 MB).",
+      "This is not a full backup. Your saved data couldn’t open, so only what you added since you opened the app is in it. Once your data opens, restore this file and choose Add what is missing.",
+      "Your saved data couldn’t open, so only what you added since you opened the app is in it."
+    ],
+    "utils/backup-verify.js": [
+      "This is not a full backup: it holds only what was added while the saved data couldn’t open."
+    ]
+  }
+}

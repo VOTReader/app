@@ -61,7 +61,7 @@ describe('SrchCard translation badge (W0: registry label, never a raw id)', () =
   beforeEach(() => {
     /** @type {any} */ (globalThis).TRANSLATION_OPTIONS = [
       { id: 'nkjv', label: 'NKJV', desc: 'New King James Version — default' },
-      { id: 'rnkjv', label: 'NKJV-R', desc: 'NKJV Restored Name — His true Name restored in the New Testament' },
+      { id: 'rnkjv', label: 'NKJV-R', base: 'nkjv', desc: 'NKJV Restored Name — His true Name restored in the New Testament' },
       { id: 'kjv', label: 'KJV', desc: 'King James Version 1769 — traditional' },
     ];
   });
@@ -85,6 +85,35 @@ describe('SrchCard translation badge (W0: registry label, never a raw id)', () =
     const { container } = render(<SrchCard entry={e} terms={[]} onSelect={() => {}} isDirect={false} />);
     expect(container.textContent).not.toContain('XYZ');
     expect(container.textContent).toContain('NKJV');
+  });
+
+  it('a story names whose words it quotes: a verse the translation leaves out is the NKJV’s', () => {
+    /** @type {any} */ (globalThis).TRANSLATION_OPTIONS.push({ id: 'bsb', label: 'BSB', desc: 'Berean Standard Bible' });
+    /** @type {any} */ (globalThis).BIBLE_BSB = { 'matthew-plain': { 18: [10, 12, 13, 14].map((n) => ({ n, text: 'BSB 18:' + n })) } };
+    const loc = (/** @type {number} */ quotedTo) => {
+      const doc = { kind: 'passage', ref: 'Matthew 18:10-14', bookId: 'matthew-plain', chapterNum: 18, verseNum: 10, chapterEnd: 18, verseEnd: 14, quotedTo, heading: 'The Lost Sheep', text: 'See that you do not look down.', translation: 'bsb' };
+      const { container, unmount } = render(<SrchCard entry={{ score: 1, doc }} terms={[]} onSelect={() => {}} isDirect={false} />);
+      const said = container.querySelector('.srch-card-loc').textContent;
+      unmount();
+      return said;
+    };
+    expect([loc(12), loc(10)]).toEqual(['BSB; 11 NKJV · The Lost Sheep', 'BSB · The Lost Sheep']);
+    delete /** @type {any} */ (globalThis).BIBLE_BSB;
+  });
+
+  it('a verse of the Matthew Study Bible is that Bible’s, whichever its reader reads', () => {
+    /** @type {any} */ (globalThis).BIBLE_KJV = { 'matthew-plain': { 6: [{ n: 13, text: 'And lead us not into temptation' }] } };
+    const loc = (/** @type {any} */ more) => {
+      const doc = { kind: 'verse', ref: 'Matthew 6:13', bookId: 'matthew', chapterNum: 6, verseNum: 13, heading: 'How to Pray', text: 'Keep us from temptation', ...more };
+      const { container, unmount } = render(<SrchCard entry={{ score: 1, doc }} terms={[]} onSelect={() => {}} isDirect={false} />);
+      const said = container.querySelector('.srch-card-loc').textContent;
+      unmount();
+      return said;
+    };
+    try {
+      for (const translation of ['nkjv', 'kjv']) expect(loc({ translation }), translation).toBe('Study Bible · How to Pray');
+      expect(loc({ translation: 'kjv', bookId: 'matthew-plain' })).toBe('KJV · How to Pray');
+    } finally { delete /** @type {any} */ (globalThis).BIBLE_KJV; }
   });
 
   it('renders no translation badge for nkjv (default translation, existing behavior)', () => {

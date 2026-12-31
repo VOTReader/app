@@ -552,6 +552,19 @@ describe('data-2: the pre-import copy (web)', () => {
     expect(files().size).toBe(0);
   });
 
+  it('a place that never answers does not keep the import from beginning', async () => {
+    Object.defineProperty(navigator, 'storageBuckets', { configurable: true, value: { open: () => new Promise(() => {}) } });
+    vi.useFakeTimers();
+    try {
+      let kept = 'waiting';
+      snapshotSink().savePreImport('{"a":1}').then((v) => { kept = v; });
+      await vi.advanceTimersByTimeAsync(29000);
+      expect(kept).toBe('waiting');                 // after a clearing Chrome takes seconds over each call
+      await vi.advanceTimersByTimeAsync(2000);
+      expect(kept).toBe(false);
+    } finally { delete /** @type {any} */ (navigator).storageBuckets; }
+  });
+
   it('prunePreImportNames looks only at pre- names', () => {
     const now = Date.UTC(2026, 10, 30, 12);
     const old = snapshotName(now - PRE_KEEP_MS - DAY);

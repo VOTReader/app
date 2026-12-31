@@ -10,7 +10,7 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { act, cleanup, render } from '@testing-library/react';
 import React from 'react';
-import { readFileSync, readdirSync } from 'fs';
+import { readFileSync } from 'fs';
 import { join, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import { AudioPlayer } from '../../utils/audio-player.js';
@@ -170,14 +170,5 @@ describe('the header never lights: the wash starts at the body', () => {
     expect(painted()).toBeNull();
     clockTo(first + 0.5);
     expect(painted()).toBe('Verse 1 of psalms 23.');
-  });
-
-  it('source guard: no reading screen hands the read-along its heading (leadRef is gone)', () => {
-    const screens = join(HERE, '..', 'screens');
-    const hosts = readdirSync(screens).filter((f) => f.endsWith('.jsx') && !f.includes('.test.'))
-      .filter((f) => readFileSync(join(screens, f), 'utf8').includes('<ReadAlongHighlight'));
-    expect(hosts.length, 'the read-along hosts were found').toBeGreaterThanOrEqual(4);
-    for (const f of hosts) expect(readFileSync(join(screens, f), 'utf8'), f).not.toMatch(/leadRef/);
-    expect(readFileSync(join(HERE, 'ReadAlongHighlight.jsx'), 'utf8')).not.toMatch(/leadRef|_paintLead/);
   });
 });

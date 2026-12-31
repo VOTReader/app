@@ -1,16 +1,13 @@
 /* ═══════════════════════════════════════════════════════════════════════
-   HistoryScreen — Cluster G (bundle-d since lz1; lazy bundle-g before)
-   ═══════════════════════════════════════════════════════════════════════
-   Lazy since 2026-09-22 (landing 23). ReadingMinChip stays in bundle-d —
-   HistoryEntryCard, VolumeLetterIndex and ChapterIndex all render it on the
-   reading path — so this screen reads its two helpers from the window slots,
-   the cross-bundle contract every lazy bundle keeps. */
+   HistoryScreen — Cluster G (bundle-d)
+   ═══════════════════════════════════════════════════════════════════════ */
 
 import { BarMenu } from '../components/RootNav.jsx';
 import { ActionSheet } from '../components/SelectField.jsx';
 import { EmptyState } from '../components/UiParts.jsx';
 import { ListNone, ListSearch, monthOf, useListView } from '../components/LibraryList.jsx';
 import { foldLower } from '../../utils/fold-accents.js';
+import { findInList, typedWords } from '../../utils/list-find.js';
 import { entryReadRef, headingOf, historyEntryWords } from '../components/HistoryEntryCard.jsx';
 import { readingProgress } from '../components/ReadingMinChip.jsx';
 import { UiIcon } from '../components/UiIcon.jsx';

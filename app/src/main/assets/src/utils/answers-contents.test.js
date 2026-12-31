@@ -206,6 +206,13 @@ describe('passageSource', () => {
     ], 0, 4)).toEqual({ title: 'T', collection: 'C' });
   });
 
+  it('is null when a ✦ comes first: words of the site\'s own, or a verse it quotes, between two letters', () => {
+    const between = [P('~ [From “One” ~ C]', 'right'), P('"YahuShua" means…'), P('a note'), P('✦', 'center'), P('words'), P('~ [From “Two” ~ C]', 'right')];
+    expect([1, 2].map((i) => passageSource(between, i, i))).toEqual([null, null]);
+    expect(passageSource(between, 1, 2)).toBe(null);
+    expect(passageSource(between, 3, 4)).toEqual({ title: 'Two', collection: 'C' });   // chosen from the ✦ on: the letter's words
+  });
+
   it('is null when a section heading comes first', () => {
     expect(passageSource([
       P('words'),

@@ -66,8 +66,10 @@ var RANGE = /:(\d+)-(\d+)$/;
 /** The block types a mark can be painted on (JournalBlockView's hlProps). */
 var MARKABLE = { p: 1, h2: 1, quote: 1 };
 
-/** The inline markup jrnRenderInline draws: bold, italic, a scripture chip, an inline link; a web address stays as it is. */
-var INLINE = /https?:\/\/\S+|\*\*([\s\S]+?)\*\*|_([^_\n]+?)_|\{\{ref:([^}]+)\}\}|\[\[(letter|bookmark|journal):([^\]]+)\]\]/g;
+/** The marks an entry's text can carry: **bold**, _italic_, {{ref:John 3:16}} and [[letter:...]]. A web address (the link
+ *  a copied passage ends in has several _), an e-mail address, an @name and a line to fill in (____) are taken whole,
+ *  first: the _ in them are the reader's own. */
+export var JRN_MARKS = /(?:https?:\/\/|(?:\b[A-Za-z\d][\w.+-]*)?@(?=[A-Za-z\d]))\S+|__+|\*\*([\s\S]+?)\*\*|_([^_\n]+?)_|\{\{ref:([^}]+)\}\}|\[\[(letter|bookmark|journal):([^\]]+)\]\]/g;
 
 /**
  * The key every mark on a journal block carries.
@@ -117,9 +119,8 @@ export function inlineLinkLabel(kind, data) {
 export function blockPlainText(block, labelOf) {
   var t = block && typeof block.text === 'string' ? block.text : '';
   var titleOf = labelOf === undefined ? inlineLinkLabel : labelOf;
-  return t.replace(INLINE, function(_m, bold, ital, ref, kind, data) {
-    if (bold != null) return bold;
-    if (ital != null) return ital;
+  return t.replace(JRN_MARKS, function(_m, bold, ital, ref, kind, data) {
+    if (bold || ital) return blockPlainText({ text: bold || ital }, labelOf);   // marks inside marks are drawn too
     if (ref != null) return ref.trim();
     if (kind == null) return _m;
     var label = titleOf ? titleOf(kind, String(data).trim()) : null;

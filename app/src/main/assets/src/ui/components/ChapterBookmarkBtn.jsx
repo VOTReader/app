@@ -4,10 +4,13 @@
 
 import { useStoreVersionByName } from '../../hooks/use-store-version.js';
 import { showUndoToast } from '../../utils/toast.js';
+import { page as twinPage } from '../../utils/twin-letters.js';
+import { IconFrame } from './UiIcon.jsx';
 
 /* A bookmark is the whole page (Corbin 2026-12-26: "Bookmarks should be just a letter or a chapter, not a portion of
    either"). One tap saves it under its title; a toast says where it went, with Undo. The lit ribbon opens the
-   bookmark's menu. A page an earlier version marked by a line or a paragraph is lit too (BookmarkStore.ofPage). */
+   bookmark's menu. A page an earlier version marked by a line or a paragraph is lit too (BookmarkStore.ofPage), and a letter
+   marked in its other copy (utils/twin-letters.js). */
 /**
  * Whether the page is bookmarked, and what a press does: adds the bookmark, or opens its menu.
  * @param {{ hlKey: string, label: string } | null} chapterBookmark
@@ -21,13 +24,13 @@ export function useChapterBookmark(chapterBookmark) {
   useStoreVersionByName('BookmarkStore');
   const hlKey = chapterBookmark && chapterBookmark.hlKey;
   if (!hlKey || typeof BookmarkStore === 'undefined') return null;
-  const bkm = BookmarkStore.ofPage(hlKey);
+  const twin = twinPage(hlKey), bkm = BookmarkStore.ofPage(hlKey) || (twin && BookmarkStore.ofPage(twin));
 
   // The gesture itself; the Safari 7-day gate runs it again once its warning is answered (fix list #1).
   const create = () => {
     const id = (typeof bkmId === 'function') ? bkmId() : ('bkm_' + Date.now());
     BookmarkStore.add({ id, hlKey, label: chapterBookmark.label || 'Bookmark', thought: '', created: Date.now(), updated: Date.now() });
-    showUndoToast('vot-toast-bookmark-added', 'Bookmarked. In Yours, under Bookmarks.', () => BookmarkStore.remove(id));
+    showUndoToast('vot-toast-bookmark-added', 'Bookmarked. In Yours, under Bookmarks.', () => BookmarkStore.remove(id, true));
   };
   const press = () => {
     if (bkm) { if (window.__openBookmarkPopover) window.__openBookmarkPopover(bkm.id); return; }
@@ -58,7 +61,7 @@ export function ChapterBookmarkBtn({ chapterBookmark, room = false }) {
 
 /** The ribbon. Its fill comes and goes with the button's class (app.css), softly: as a page turns, the bar says what the new page has. */
 const ribbon = () => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+  <IconFrame w="1.6" round>
     <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
-  </svg>
+  </IconFrame>
 );

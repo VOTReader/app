@@ -11,17 +11,15 @@
    timestamp. It is now an INLINE glyph inside the date span — it flows
    with the text and can never overlap.
 
-   Screens read bare globals — stubbed below; JournalCardMenu is real
-   (imported from the hub module, exactly how the bundle globalizes it). */
+   Screens read bare globals — stubbed below; the menu is the real one. */
 
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { render, screen, fireEvent, cleanup, within } from '@testing-library/react';
 import { JournalViewerScreen } from './JournalViewerScreen.jsx';
-import { JournalHubScreen, JournalCardMenu } from './JournalHubScreen.jsx';
+import { JournalHubScreen } from './JournalHubScreen.jsx';
 import * as ReactDOM from 'react-dom';
 /** @type {any} */ (globalThis).ReactDOM = ReactDOM;   // the sheets portal
 
-/** @type {any} */ (globalThis).JournalCardMenu = JournalCardMenu;
 
 const ENTRY = {
   id: 'e1', title: 'Morning Reflection', pinned: true,

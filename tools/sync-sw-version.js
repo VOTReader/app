@@ -24,13 +24,21 @@ import { createHash } from 'crypto';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import { deriveRuntimeSrcAssets } from './list-runtime-src-assets.js';
+import { translationLines } from './translation-lines.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const assetsDir = resolve(root, 'app/src/main/assets');
 const swPath = resolve(assetsDir, 'service-worker.js');
 
 const version = JSON.parse(readFileSync(resolve(root, 'package.json'), 'utf-8')).version || '0';
-const sw = readFileSync(swPath, 'utf-8');
+const written = readFileSync(swPath, 'utf-8');
+
+// The poem lines of the translations stand in CORE_ASSETS as index.html's one list has them (TRANSLATION_OPTIONS): a line
+// more or less there is a file more or less here. One that is not on the disk yet is named by translation-lines.test.js.
+// A worker without the two marks (these tests' fixtures) is left as it is.
+const LINES = /( *\/\/ ── BEGIN GENERATED: lines-<translation>\.json [^\n]*\n)[\s\S]*?( *\/\/ ── END GENERATED: lines-<translation>\.json ──)/;
+const sw = LINES.test(written) ? written.replace(LINES, (_all, from, to) => from + translationLines(readFileSync(resolve(assetsDir, 'index.html'), 'utf-8'))
+  .map((o) => `lines-${o.id}.json`).filter((f) => existsSync(resolve(assetsDir, f))).map((f) => `  './${f}',\n`).join('') + to) : written;
 
 // Pull the CORE_ASSETS paths straight from the SW — single source of truth
 // for what the core cache holds, so the hash always covers exactly that set.
@@ -243,7 +251,7 @@ if (FP_RE.test(next)) {
   next = next.replace(FP_RE, `const WORKER_FINGERPRINT = '${fp}';`);
 }
 
-if (next === sw) {
+if (next === written) {
   console.log(`[sw-version] CACHE_VERSION already '${target}' (${counted} core assets, ${keys.length} integrity hashes) — no change.`);
 } else {
   writeFileSync(swPath, next);

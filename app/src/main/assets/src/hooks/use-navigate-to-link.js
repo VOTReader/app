@@ -148,6 +148,7 @@ export function tabActionCount() { return _navLinkTabActions; }
  *   setStudyChapterId: (val: any) => void,
  *   setSurpriseAnchor: (val: any) => void,
  *   setJournalEntryId: (val: any) => void,
+ *   setShowStudy: (val: any) => void,
  *   activeTabIdx?: number,
  *   tabCount?: number
  * }} args
@@ -157,7 +158,7 @@ export function useNavigateToLink({
   closeLinkSidebar, pushFromLetter,
   screen, bookId, chapterNum, letterId, studyId, studyChapterId, journalEntryId,
   setScreen, setBookId, setChapterNum, setLetterId, setStudyId, setStudyChapterId,
-  setSurpriseAnchor, setJournalEntryId, activeTabIdx, tabCount,
+  setSurpriseAnchor, setJournalEntryId, setShowStudy, activeTabIdx, tabCount,
 }) {
   // W39: "has the reader moved since the tap?" counts moves, not end states:
   // every render where the active tab index, the tab count or any of the 7
@@ -280,6 +281,7 @@ export function useNavigateToLink({
       silent: !!(meta && meta.silent),
       ...(meta && meta.midway ? { midway: true } : null),   // a look, wherever it was opened (use-from-letter-stack, aside)
       ...(meta && meta.picked ? { picked: true } : null),   // a chapter picked in the title's list
+      ...(meta && meta.resume ? { resume: true } : null),   // a page he comes back to (use-scroll-memory.js)
       sourceSheet: (meta && meta.sourceSheet) || null,   // the verse's sheet it was opened from: Back opens it again
       destSnapshot: destSnapshot
     };
@@ -335,7 +337,7 @@ export function useNavigateToLink({
     window.navHandoff.set('pendingScrollText', endpoint.text || null);
     if (meta && meta.lit) {   // a link's end: its words are shown (a verse has its own mark)
       window.navHandoff.set('pendingScrollFlash', scrollKey);
-      window.navHandoff.set('pendingScrollAt', endpoint.text ? endpoint.start : -1);
+      window.navHandoff.set('pendingScrollAt', endpoint.text || endpoint.verse ? endpoint.start : -1);
     }
     pushFromLetter(backEntry);
     if (toMatthew) {
@@ -349,6 +351,7 @@ export function useNavigateToLink({
       setChapterNum(endpoint.chapter);
       setScreen('matthew-ch');
       setSurpriseAnchor(verseAnchorFor(endpoint));
+      if (/-[sv]\d+$/.test(scrollKey || '')) setShowStudy(true);   // a mark on a study note: its words may be off the page
     } else if (toStudy) {
       setBookId(null); setChapterNum(null); setLetterId(null);
       setStudyId(endpoint.studyId);

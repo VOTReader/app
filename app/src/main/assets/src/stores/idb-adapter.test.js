@@ -348,31 +348,6 @@ describe('IDBAdapter - a database saved by a newer VOTReader (v04-03)', () => {
   });
 });
 
-describe('IDBAdapter — isQuotaError', () => {
-  it('true for an error with name=QuotaExceededError', () => {
-    const e = new Error('quota'); /** @type {any} */ (e).name = 'QuotaExceededError';
-    expect(IDBAdapter.isQuotaError(e)).toBe(true);
-  });
-
-  it('true for legacy DOMException code 22', () => {
-    expect(IDBAdapter.isQuotaError({ code: 22 })).toBe(true);
-  });
-
-  it('false for AbortError', () => {
-    const e = new Error('abort'); /** @type {any} */ (e).name = 'AbortError';
-    expect(IDBAdapter.isQuotaError(e)).toBe(false);
-  });
-
-  it('false for plain Error', () => {
-    expect(IDBAdapter.isQuotaError(new Error('random'))).toBe(false);
-  });
-
-  it('false for null / undefined', () => {
-    expect(IDBAdapter.isQuotaError(null)).toBe(false);
-    expect(IDBAdapter.isQuotaError(undefined)).toBe(false);
-  });
-});
-
 describe('IDBAdapter — _wrapRequest error preservation', () => {
   it('resolves with req.result on success', async () => {
     /** @type {any} */

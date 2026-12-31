@@ -6,6 +6,7 @@ import { setReadingHost } from '../../utils/reading-list.js';
 import { _forgetViewsForTests } from '../../utils/tab-view.js';
 import { captureAnchor } from '../../utils/scroll-place.js';
 import { splitCompoundRef } from '../../data/scripture-resolution.js';
+import { translationLines } from '../../../../../../../tools/translation-lines.js';
 
 /** @type {Record<string, any>} */
 const NOTES = {
@@ -22,12 +23,13 @@ const w = /** @type {any} */ (globalThis);
 /** @type {any[]} */
 let before;
 beforeAll(async () => {   // a classic script: the reference parser's book names
-  before = [w.VotSearchData, w.splitCompoundRef];
+  before = [w.VotSearchData, w.splitCompoundRef, w.TRANSLATION_OPTIONS];
   // @ts-ignore: it has no types
   await import('../../../search-data.js');
   w.splitCompoundRef = splitCompoundRef;
+  w.TRANSLATION_OPTIONS = translationLines();
 });
-afterAll(() => { [w.VotSearchData, w.splitCompoundRef] = before; });
+afterAll(() => { [w.VotSearchData, w.splitCompoundRef, w.TRANSLATION_OPTIONS] = before; });
 let pages = 0;
 const mount = ({ footnotes = NOTES, page = 'p' + (pages += 1) } = {}) => {
   const did = { onRef: vi.fn(), onSeeInText: vi.fn(), onGoToRef: vi.fn(), onInAppLink: vi.fn() };

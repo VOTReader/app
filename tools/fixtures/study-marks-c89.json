@@ -1,4 +1,5 @@
 {
+"since": {"letter:odds-chart-ch1:16": "the website corrected its number to 33,554,432 (Odds Chart, revision 8726, 2026-12-31): the words marked are not in the book any more"},
 "moved": {"letter:lamb-of-god-ch4:0":"letter:lamb-of-god-ch3:18","letter:lamb-of-god-ch4:1":"letter:lamb-of-god-ch3:19","letter:lamb-of-god-ch4:2":"letter:lamb-of-god-ch3:20","letter:lamb-of-god-ch4:3":"letter:lamb-of-god-ch3:21","letter:lamb-of-god-ch4:4":"letter:lamb-of-god-ch3:22","letter:lamb-of-god-ch4:5":"letter:lamb-of-god-ch3:23"},
 "gone": {"letter:odds-chart-ch1:47":"letter:odds-chart-ch1:46","letter:odds-chart-ch1:48":"letter:odds-chart-ch1:46","letter:odds-chart-ch1:49":"letter:odds-chart-ch1:46","letter:lamb-of-god-ch0:4":"letter:lamb-of-god-ch0:1","letter:lamb-of-god-ch0:5":"letter:lamb-of-god-ch0:1","letter:lamb-of-god-ch7:3":"letter:lamb-of-god-ch7:2","letter:lamb-of-god-ch7:10":"letter:lamb-of-god-ch7:9","letter:lamb-of-god-ch7:12":"letter:lamb-of-god-ch7:11"},
 "ours": ["letter:lamb-of-god-ch1:6","letter:lamb-of-god-ch9:7","letter:lamb-of-god-ch10:7","letter:lamb-of-god-ch11:16","letter:lamb-of-god-ch13:5","letter:lamb-of-god-ch14:4","letter:lamb-of-god-ch15:7"],

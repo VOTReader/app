@@ -66,9 +66,10 @@ export function ConfirmStrip({ question, yesLabel, cancelLabel = 'Cancel', lines
     if (b) b.focus({ preventScroll: true });
     return () => {
       if (!root || !root.contains(document.activeElement)) return;
-      const spot = spotOf(root);
+      const spot = spotOf(root), bar = root.closest('[role="toolbar"]');
       queueMicrotask(() => {
-        if (document.activeElement && document.activeElement !== document.body) return;
+        // The chosen words' own sheet, gone with the answer, gives the focus to its verse.
+        if ((document.activeElement && document.activeElement !== document.body) || (bar && !bar.isConnected)) return;
         if (asker instanceof HTMLElement && asker !== document.body && asker.isConnected) { asker.focus({ preventScroll: true }); return; }
         if (!(spot && spot.focus())) focusHeading(pageHeading());
       });

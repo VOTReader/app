@@ -56,7 +56,7 @@ import { mergeReadingStatsStore } from './store-merge.js';
  *   wordsByDay: Record<string, number>,
  *   wpmSamples: Array<{ w: number, ms: number }>,
  *   progress: Record<string, { b: number, c: number[], t: number,
- *                              w?: number, tw?: number }>,
+ *                              w?: number, tw?: number, ms?: number }>,
  *   milestonesUnlocked: string[]
  * }} ReadingStatsData
  */
@@ -76,6 +76,8 @@ var WPM_MIN = 30;
 var WPM_MAX = 1500;
 // A measured pace is only shown once it rests on this many samples.
 var WPM_MIN_SAMPLES = 5;
+/** The page whose reading was just counted, until it is left: with Mark as read off none is. */
+var _justCounted = '';
 
 /**
  * W10: a sample recordPaceSample would have kept: a positive word count and time
@@ -135,7 +137,7 @@ function _normalizeWordsByDay(raw) {
  * type + bounds check.
  *
  * @param {any} raw
- * @returns {Record<string, { b: number, c: number[], t: number, w?: number, tw?: number }>}
+ * @returns {Record<string, { b: number, c: number[], t: number, w?: number, tw?: number, ms?: number }>}
  */
 function _normalizeProgress(raw) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
@@ -165,6 +167,7 @@ function _normalizeProgress(raw) {
     var tw = Number(v.tw), w = Number(v.w);
     if (isFinite(tw) && tw > 0) entry.tw = tw;
     if (isFinite(w) && w >= 0) entry.w = entry.tw ? Math.min(w, entry.tw) : w;
+    if (_count(v.ms)) entry.ms = _count(v.ms);
     out[keys[i]] = entry;
   }
   _dropOldest(out);
@@ -213,6 +216,7 @@ export var ReadingStatsStore = extendStore(
       data.totalWordsRead = _count(data.totalWordsRead) + words;
       data.totalActiveMs = _count(data.totalActiveMs) + ms;
       data.totalCompletions = _count(data.totalCompletions) + 1;
+      _justCounted = args.key;
       if (args && args.wasReadBefore) data.rereads = _count(data.rereads) + 1;
 
       var day = _jrnDateStr(args && args.ts);
@@ -245,10 +249,11 @@ export var ReadingStatsStore = extendStore(
      * @param {number} blockCount
      * @param {number[]} creditedIdx
      * @param {number[]} [segmentWords] each segment's words, for word-weighted progress
+     * @param {number} [ms] the time on the page all of it took
      * @returns {void}
      */
-    recordProgress(key, blockCount, creditedIdx, segmentWords) {
-      if (this._shouldDefer('recordProgress', key, blockCount, creditedIdx, segmentWords)) return;
+    recordProgress(key, blockCount, creditedIdx, segmentWords, ms) {
+      if (this._shouldDefer('recordProgress', key, blockCount, creditedIdx, segmentWords, ms)) return;
       if (!key || !blockCount) return;
       var data = this._load();
       var map = data.progress || (data.progress = {});
@@ -256,12 +261,16 @@ export var ReadingStatsStore = extendStore(
       // A block-count change means the content re-rendered differently
       // (font change reflow doesn't alter segment COUNT — data edits or a
       // different translation do). Stale indices are useless: start over.
-      var credited = (prev && prev.b === blockCount) ? prev.c : [];
+      var same = prev && prev.b === blockCount;
+      var credited = same ? prev.c : [];
       var set = {};
       for (var i = 0; i < credited.length; i++) set[credited[i]] = true;
       for (var j = 0; j < (creditedIdx || []).length; j++) set[creditedIdx[j]] = true;
       var merged = Object.keys(set).map(Number).sort(function(a, b) { return a - b; });
+      /** @type {ReadingStatsData['progress'][string]} */
       var next = { b: blockCount, c: merged, t: Date.now() };
+      var took = Math.max(ms || 0, (same && prev.ms) || 0);
+      if (took) next.ms = took;
       if (segmentWords && segmentWords.length === blockCount) {
         next.tw = segmentWords.reduce(function(sum, w) { return sum + Math.max(0, Number(w) || 0); }, 0);
         next.w = merged.reduce(function(sum, idx) { return sum + Math.max(0, Number(segmentWords[idx]) || 0); }, 0);
@@ -276,7 +285,7 @@ export var ReadingStatsStore = extendStore(
     /**
      * In-progress data for one item, or null.
      * @param {string} key
-     * @returns {{ b: number, c: number[], t: number, w?: number, tw?: number } | null}
+     * @returns {{ b: number, c: number[], t: number, w?: number, tw?: number, ms?: number } | null}
      */
     getProgress(key) {
       var map = this._load().progress;
@@ -340,11 +349,23 @@ export var ReadingStatsStore = extendStore(
      * samples where the reader demonstrably kept reading past the minimum
      * become evidence.
      *
-     * @param {{ words: number, activeMs: number, requiredMs: number }} args
+     * No words: no evidence (a page read in two sittings).
+     * `moreMs`: how long the page stayed open after it was counted, which is
+     * time spent reading too (use-read-tracker.js).
+     *
+     * @param {{ words: number, activeMs: number, requiredMs: number, key?: string | null, moreMs?: number }} args
      * @returns {void}
      */
     recordPaceSample(args) {
       if (this._shouldDefer('recordPaceSample', args)) return;
+      var more = Math.round((args && args.moreMs) || 0);
+      if (more > 0 && args.key === _justCounted) {
+        var stats = this._load();
+        stats.totalActiveMs = _count(stats.totalActiveMs) + more;
+        this._save();
+        this._bump();
+      }
+      _justCounted = '';
       var words = Math.max(0, Math.round((args && args.words) || 0));
       var ms = Math.max(0, Math.round((args && args.activeMs) || 0));
       var required = Math.max(0, Math.round((args && args.requiredMs) || 0));

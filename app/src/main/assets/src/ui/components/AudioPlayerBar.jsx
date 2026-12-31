@@ -39,6 +39,7 @@ import { formatClock as fmt } from './AudioSeekSlider.jsx';
 import { onFullPlayerRequest, playerFailLine } from './player-open.js';
 import { useStoreVersion } from '../../hooks/use-store-version.js';
 import { deviceCopy } from '../../utils/device-word.js';
+import { IconFrame } from './UiIcon.jsx';
 
 /**
  * Offline, the player plays a unit of the queue when some reading of it is on the phone (playableNow, the rule its
@@ -147,37 +148,37 @@ function rateLabel(rate) {
 
 function BookMark() {
   return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" aria-hidden="true">
+    <IconFrame w="1.5" strokeLinejoin="round">
       <path d="M3 5.8c3.2-1.1 6.2-.8 9 1.1 2.8-1.9 5.8-2.2 9-1.1v12.6c-3.2-1.1-6.2-.8-9 1.1-2.8-1.9-5.8-2.2-9-1.1z" />
       <path d="M12 6.9v12.6" />
-    </svg>
+    </IconFrame>
   );
 }
 
 /** @param {{ sec: number }} props */
 function BackIcon({ sec }) {
   return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <IconFrame w="1.5" round>
       <path d="M11.5 4.1A8.4 8.4 0 1 1 4.3 9" />
       <path d="M13.9 1.7L11.4 4.1l2.5 2.4" />
       <text x="12.4" y="16" textAnchor="middle" fontSize="7.6" fill="currentColor" stroke="none">{sec}</text>
-    </svg>
+    </IconFrame>
   );
 }
 
 function MoonIcon() {
   return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true">
+    <IconFrame w="1.8" strokeLinejoin="round">
       <path d="M19.5 14.6A8 8 0 0 1 9.4 4.5a8 8 0 1 0 10.1 10.1z" />
-    </svg>
+    </IconFrame>
   );
 }
 
 function CloseGlyph() {
   return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+    <IconFrame w="1.8" cap>
       <path d="M6 6l12 12M18 6L6 18" />
-    </svg>
+    </IconFrame>
   );
 }
 

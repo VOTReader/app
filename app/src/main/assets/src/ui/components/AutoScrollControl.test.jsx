@@ -147,16 +147,6 @@ describe('measured reading rate', () => {
     expect(measureWordsPerLine(el)).toBe(1.5); // 6 words / 4 lines
   });
 
-  it('counts a verse\'s notes whole, opened under it: most of their words have no key', () => {
-    const el = document.createElement('div');
-    paintSpans(el, [['one two three four', 2], ['x', 1], ['five six', 1]]);
-    const notes = /** @type {any} */ (el.children[1]);
-    notes.className = 'inline-notes';
-    notes.removeAttribute('data-hl-key');
-    notes.innerHTML = '<div data-hl-key="v0">a keyed note</div> <button>and one to tap</button>';
-    expect(measureWordsPerLine(el)).toBe(13 / 4);
-  });
-
   it('ignores the note icon and anything the page has not laid out', () => {
     const el = document.createElement('div');
     paintSpans(el, [
@@ -207,25 +197,6 @@ describe('measured reading rate', () => {
       </AutoScrollContext.Provider>
     );
     await says(40);
-  });
-
-  it('and on the next page; once gone it hears no more of the window', async () => {
-    const says = (n) => waitFor(() => expect(screen.getByRole('status').textContent).toBe('About ' + n + ' words a minute'));
-    const cfg = makeCfg({ speedLpm: 20 });
-    const { rerender, unmount, scrollRef } = mount(cfg, { spans: [['a b c d e f g h', 2]] });
-    await says(80);
-    paintSpans(scrollRef.current, [['a b c d e f g h', 1]]);
-    rerender(
-      <AutoScrollContext.Provider value={cfg}>
-        <AutoScrollControl scrollRef={scrollRef} viewRef={scrollRef} canTurn placeKey="psalms-24" />
-      </AutoScrollContext.Provider>
-    );
-    await says(160);
-    unmount();
-    const asked = vi.spyOn(scrollRef.current, 'querySelectorAll');
-    fireEvent(window, new Event('resize'));
-    await new Promise((r) => setTimeout(r, 50));
-    expect(asked).not.toHaveBeenCalled();
   });
 
   it('measures again as the page starts: its text may have come after the pill', async () => {
@@ -347,23 +318,15 @@ describe('body-class handshake', () => {
   });
 });
 
-/** Frames that carry a page's four seconds past in no time. */
-function hurry() {
-  let t = 0;
-  vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => /** @type {any} */ (setTimeout(() => cb(t += 50), 0)));
-  vi.spyOn(window, 'cancelAnimationFrame').mockImplementation((id) => clearTimeout(id));
-}
-
 describe('dwell control during the countdown', () => {
   // peek('next') must resolve to a real screen or the controller stops at the
   // boundary instead of arming a dwell.
   const NEXT_PAGER = { peek: () => ({ kind: 'screen' }), onNext: vi.fn(), onPrev: vi.fn() };
 
   it('puts ± beside the countdown so the pause can be tuned while it runs', async () => {
-    // An empty jsdom container is zero-height, so the transport stands at "the
-    // end of the text" from its first frame on — which is exactly the state under
+    // An empty jsdom container is zero-height, so the transport reaches "the
+    // end of the text" on its first frame — which is exactly the state under
     // test. The controller-side re-arm is pinned in use-autoscroll.test.js.
-    hurry();
     const cfg = makeCfg({ autoNext: true, endDwellMs: 2500 });
     mount(cfg, { pager: NEXT_PAGER });
     fireEvent.click(screen.getByLabelText('Start auto-scroll'));
@@ -382,7 +345,6 @@ describe('auto-next across a book or volume edge', () => {
   const BOUNDARY = { kind: 'boundary', eyebrow: 'Next book', title: 'Volume One' };
 
   it('counts down to the next page at a boundary card, as a swipe would turn it', async () => {
-    hurry();
     const pager = { peek: () => BOUNDARY, onNext: vi.fn(), onPrev: vi.fn() };
     mount(makeCfg({ autoNext: true, endDwellMs: 2500 }), { canTurn: !!pager.peek() });
     fireEvent.click(screen.getByLabelText('Start auto-scroll'));
@@ -416,26 +378,5 @@ describe('accessibility', () => {
     expect(readout.getAttribute('aria-live')).toBe('polite');   // stopped: the pace, announced
     fireEvent.click(screen.getByLabelText('Start auto-scroll'));
     expect(readout.getAttribute('aria-live')).toBe('off');      // running: the countdown, not announced
-  });
-
-  it('a change of speed says the new pace also while the page runs, then the time left again', () => {
-    vi.useFakeTimers();
-    try {
-      const { rerender, scrollRef } = mount(makeCfg({ autoNext: true }));
-      const readout = document.querySelector('.ascroll-readout');
-      fireEvent.click(screen.getByLabelText('Start auto-scroll'));
-      expect(readout.textContent).not.toMatch(/a minute/);
-      fireEvent.click(screen.getByLabelText('Faster'));
-      rerender(
-        <AutoScrollContext.Provider value={makeCfg({ autoNext: true, speedLpm: 18 })}>
-          <AutoScrollControl scrollRef={scrollRef} viewRef={scrollRef} canTurn placeKey="psalms-23" />
-        </AutoScrollContext.Provider>
-      );
-      expect(readout.textContent).toBe('18 lines a minute');
-      expect(readout.getAttribute('aria-live')).toBe('polite');
-      act(() => { vi.advanceTimersByTime(2100); });
-      expect(readout.textContent).not.toMatch(/a minute/);
-      expect(readout.getAttribute('aria-live')).toBe('off');
-    } finally { vi.useRealTimers(); }
   });
 });

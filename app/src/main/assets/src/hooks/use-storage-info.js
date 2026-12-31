@@ -1,8 +1,6 @@
 /* ═══════════════════════════════════════════════════════════════════════
    useStorageInfo — storage estimate + persist binding for Settings
    ═══════════════════════════════════════════════════════════════════════
-   ES module. Bundled into bundle-b via _entry-b.js.
-
    W2.7d rewire: delegates to StorageHealth.getReport() for quota, usage,
    and persisted values. This eliminates duplicate navigator.storage.estimate()
    calls — StorageHealth owns the periodic assessment, and this hook

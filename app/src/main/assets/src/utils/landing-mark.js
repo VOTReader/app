@@ -76,19 +76,37 @@ export function fillsPage(el) {
 
 /**
  * The voice and the keyboard land where the eye does (2026-12-22, TalkBack on the S22): a search result opened at its
- * sentence, and the voice began at the title, screens above it. Only focus that is nowhere, or on the page's heading as
- * route focus leaves it, is moved: never a field, a sheet, or a place the reader went to since. An entry that is one
+ * sentence, and the voice began at the title, screens above it. Only focus that is nowhere, on the page's heading as
+ * route focus leaves it, or on a link's icon (he followed it to another place of the page, and its sheet gave the focus
+ * back) is moved: never a field, a sheet, or a place the reader went to since. An entry that is one
  * block many screens tall gives it to the line that holds the words; opened whole, it leaves it on the title. Under the
  * page a shared link opens with, the app takes no focus: it is given when that page has gone (12-23).
  * @param {Element} el @param {Range | null} range
  */
 function focusLanding(el, range) {
   const on = document.activeElement;
-  if (on && on !== document.body && on.isConnected && on !== pageHeading()) return;
+  if (on && on !== document.body && on.isConnected && on !== pageHeading() && !on.matches('.verse-link-icon, .inline-link-icon')) return;
   if (!range && fillsPage(el)) return;
   const words = range && range.startContainer.parentElement;
   const line = words && words.closest('p, div, li, blockquote');
   focusPlace(/** @type {HTMLElement} */ (line && el.contains(line) ? line : el), true);
+}
+
+/**
+ * Words in a prophecy card the reader has folded (ProphecyCard.jsx) are not drawn, so they can be neither scrolled to
+ * nor seen: the card opens for them, as by a tap on its name.
+ * @param {Element | null | undefined} at
+ * @returns {Element | false} the card's words, where it was folded
+ */
+export function openCardOf(at) {
+  const shut = at && at.closest('.prophecy-card-body.collapsed');
+  return !!shut && turnCard(shut);
+}
+/** Fold a card, or open it. @param {Element} words */
+export function turnCard(words) {
+  words.classList.toggle('collapsed');   // now: who asks measures it next, and React draws a moment later
+  /** @type {HTMLElement} */ (words.previousElementSibling).click();
+  return words;
 }
 
 /**
@@ -98,12 +116,13 @@ function focusLanding(el, range) {
  * page at its top are shown there, under the page's own title (newcomer, 12-22: a link
  * to a letter's first words opened just past the title and "From The Lord").
  * @param {Element} el @param {Range | null} range @param {ScrollBehavior} [behavior]
- * @param {boolean} [whole] a link to a whole letter, kept by its first passage: at its title, when the passage begins under it
+ * @param {boolean} [whole] a link to a whole letter, kept by its first passage: at its title
  */
 export function scrollLandingIntoView(el, range, behavior, whole) {
   // In a section of an Answers topic he keeps folded: it opens, as for the browser's own find (AnswersTopic.jsx).
   const shut = el.closest('[hidden="until-found"]');
   if (shut) { shut.removeAttribute('hidden'); shut.dispatchEvent(new Event('beforematch')); }
+  openCardOf(el);
   const sc = el.closest('.screen-scroll');
   announceLanding(el);
   whenOpened(() => focusLanding(el, range));
@@ -111,23 +130,25 @@ export function scrollLandingIntoView(el, range, behavior, whole) {
   const tall = !!(sc && range) && box.height > 0.6 * sc.clientHeight;
   const r = tall && range ? range.getBoundingClientRect() : null;
   const words = r && r.height ? r : box;
-  const first = whole && sc && el === sc.querySelector('[data-hl-key]');
-  if (sc && words.height && typeof sc.scrollTo === 'function'
-    && sc.scrollTop + (first ? words.top + 2 * FOOT : words.bottom) - sc.getBoundingClientRect().top <= sc.clientHeight - FOOT) { sc.scrollTo({ top: 0, behavior }); return; }
-  const over = /** @type {HTMLElement | null} */ (sc && sc.querySelector('.mini-title'));
-  // Centred, a block all but as tall as the page has its first line under the band.
-  const covered = !!sc && !!over && box.height > sc.clientHeight - 2 * over.offsetHeight;
-  if (sc && !r && (covered || fillsPage(el)) && typeof sc.scrollTo === 'function') {
-    // A whole Blessed entry is one block, many screens tall: a link to it opened in its middle. Its beginning, under
-    // the page's title, or the page itself where it begins on the first screen.
-    const from = sc.scrollTop + box.top - sc.getBoundingClientRect().top;
-    const band = /** @type {HTMLElement | null} */ (sc.querySelector('.mini-title'));
-    sc.scrollTo({ top: from < sc.clientHeight / 2 ? 0 : from - (band ? band.offsetHeight : 0) - 16, behavior });
+  const first = whole && sc && el === sc.querySelector('[data-hl-key]:not(.letter-meta)');
+  if (sc && typeof sc.scrollTo === 'function'
+    && (first || words.height && sc.scrollTop + words.bottom - sc.getBoundingClientRect().top <= sc.clientHeight - FOOT)) { sc.scrollTo({ top: 0, behavior }); return; }
+  // What stands over the first lines: the "Back to" row and the title band (an Answers topic's running head, where it hangs
+  // under the bar, covers as much: a landed paragraph began behind it).
+  const tallOf = (/** @type {any} */ over) => (over ? over.offsetHeight : 0);
+  const hid = sc ? tallOf(sc.querySelector('.back-hint-row:not(.at-head)')) + tallOf(sc.querySelector('.mini-title') || document.querySelector('.ans-runhead.is-under')) : 0;
+  // Centred, words all but as tall as the page have their first line under them.
+  if (sc && words.height > sc.clientHeight - 2 * hid) {
+    // A whole Blessed entry is one block, many screens tall: a link to it opened in its middle, and so did a highlight over
+    // a long paragraph. Its beginning, under the page's title, or the page itself where it begins on the first screen.
+    const from = sc.scrollTop + words.top - sc.getBoundingClientRect().top;
+    sc.scrollTo({ top: from < sc.clientHeight / 2 ? 0 : from - hid - 16, behavior });
     return;
   }
   if (!sc || !r || !r.height) { el.scrollIntoView({ behavior, block: 'center' }); return; }
-  const top = sc.scrollTop + (r.top + r.height / 2) - (sc.getBoundingClientRect().top + sc.clientHeight / 2);
-  sc.scrollTo({ top: Math.max(0, top), behavior });
+  // The words in the middle, their first line clear of what stands over it.
+  const from = sc.scrollTop + r.top - sc.getBoundingClientRect().top;
+  sc.scrollTo({ top: Math.max(0, Math.min(from + (r.height - sc.clientHeight) / 2, from - hid - 16)), behavior });
 }
 
 /** @returns {any} the highlight registry, or null on an engine without one */

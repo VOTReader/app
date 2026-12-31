@@ -108,13 +108,13 @@ const includedIn = onMain && !headIsLive ? laterCommitServing(live.cache) : null
 const problems = [];
 
 if (local.cache !== committed.cache || swDirty) {
-  problems.push('UNCOMMITTED: the working tree differs from HEAD. Commit (pre-commit rebuilds dist/ + the SW version) or these changes cannot reach anyone.');
+  problems.push('UNCOMMITTED: the working tree differs from HEAD. Commit, then npm run stack add, or these changes cannot reach anyone.');
 }
 if (!onMain) {
   problems.push(`NOT ON MAIN: HEAD is not contained in origin/main, so the deploy workflow will never publish it. ${unpushed !== '(unknown)' ? `${unpushed} commit(s) ahead of origin/main. ` : ''}The Pages deploy runs only after a green CI run of a push to main.`);
 }
 if (onMain && !headIsLive && !includedIn) {
-  problems.push('NOT DEPLOYED YET: HEAD is on origin/main but the live site still serves an older CACHE_VERSION. The deploy starts when CI on main finishes green (~10 min) and takes ~4 more — re-run this with --wait, or check: gh run list --workflow=deploy-web.yml');
+  problems.push('NOT DEPLOYED YET: HEAD is on origin/main but the live site still serves an older CACHE_VERSION. The deploy starts when CI on main finishes green (~5 min) and takes ~4 more — re-run this with --wait, or check: gh run list --workflow=deploy-web.yml');
 }
 
 // NOTE: this file sets process.exitCode and returns rather than calling
@@ -135,7 +135,7 @@ if (!problems.length && includedIn) {
   const blocked = problems.some((p) => p.startsWith('UNCOMMITTED') || p.startsWith('NOT ON MAIN'));
   if (wait && !blocked) {
     // The deploy starts only when CI finishes green (deploy-web.yml, workflow_run):
-    // CI ~10 min + deploy ~4 min + Pages' max-age=600 on service-worker.js.
+    // CI ~5 min + deploy ~4 min + Pages' max-age=600 on service-worker.js.
     const deadline = Date.now() + WAIT_MIN * 60 * 1000;
     let landed = false;
     process.stdout.write('waiting for the deploy');

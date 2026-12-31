@@ -63,6 +63,7 @@ var AUDIO_MANIFEST = {
 "flock:adorn-yourself-with-the-word-of-god":[["1tH5w-NpIXw5fNjOdloP2RPm74ZAFjHGU","V"]],
 "flock:all-things-fulfilled-and-restored-in-the-kingdom":[["1tFPzp2HDA7vIxTcHloukB4WDV-tUqX-N","V"]],
 "flock:all-things-were-ordained-from-the-beginning-no-other-name-is-given-by-which-you-must-be-saved":[["1va4m-1bbgJGW-jL-BX5AXXppaG_eMBYH","V"]],
+"flock:amplified":[["10LuhWyiXyqIJ_z5sEhNGHd8To1OfXljy","B"]],
 "flock:as-you-have-received-so-shall-you-give":[["1XSKcS5UGH7dN0wIi3nd0GIx-KRMZD6J_","V"]],
 "flock:be-my-examples":[["1TkrKgadrHWpolZ-vt2wxmcakz_-DjKbY","V"]],
 "flock:begin-again-in-me":[["1xKLVdj6SCVwKJGt130xEQTgzxWgfC3zm","V"]],

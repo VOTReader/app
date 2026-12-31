@@ -12,10 +12,11 @@ import { ANSWERS_GROUP_SHORT, ANSWERS_OTHER_LABEL } from './answers-site.js';
 import { answersRetiredPlace } from './answers-retired.js';
 import { SONGS_SCREEN, decodeSongsRoute } from './songs-route.js';
 import { scrollKeyForTabWith } from './scroll-key.js';
-import { placesUnder } from './reading-list.js';
+import { placeOfTab, placesUnder } from './reading-list.js';
+import { placeName, placeOfNav } from './reading-order.js';
 import { chapterName } from './chapter-name.js';
 import { planPageOf } from './plan-nav.js';
-import { planStore } from './plan-mode.js';
+import { pageIn } from './collection-pages.js';
 
 /**
  * The tab-state shape these helpers consume. Sourced from useTabs (P6k-A)
@@ -37,7 +38,7 @@ import { planStore } from './plan-mode.js';
  *   searchScope?: unknown,
  *   audioColKey?: string | null,
  *   journalEntryId?: string | null,
- *   plansAt?: { stack?: any[] } | null,
+ *   plansAt?: { stack?: any[], draft?: any } | null,
  *   views?: Record<string, Record<string, any>>
  * }} TabState
  */
@@ -112,17 +113,15 @@ export function describeTab(tab) {
   // Volumes & letter collections (via COLLECTIONS registry)
   const _ltrCol = COL_BY_LETTER_SC.get(s);
   if (_ltrCol) {
-    // A volume's preface lives outside its letters array (colPreface); without
-    // it the preface tab kept the previous letter's name (lw1, 2026-09-26).
-    const _pref = typeof colPreface === 'function' ? colPreface(_ltrCol) : null;
-    const l = colLetterArr(_ltrCol).find(e => e.id === tab.letterId)
-      || (_pref && _pref.id === tab.letterId ? _pref : null);
-    return { title: l?.title || (_ltrCol.kind === 'letter' ? 'Letter' : 'Entry'), subtitle: _ltrCol.label, resolved: !!l };
+    const l = pageIn(_ltrCol, tab.letterId);
+    // A topic's title is known before its file is here (answers-links.js): a tab opened behind this one is named at once.
+    const title = l?.title || (s === 'answers-entry' && window.__answersTitles?.[tab.letterId || '']);
+    return { title: title || (_ltrCol.kind === 'letter' ? 'Letter' : 'Entry'), subtitle: _ltrCol.label, resolved: !!title };
   }
   const _idxCol = COL_BY_INDEX_SC.get(s);
   if (_idxCol) return { title: _idxCol.label, subtitle: 'Contents', resolved: true };
   if (s === 'volumes-home') return { title: 'Volumes', subtitle: 'The Volumes of Truth', resolved: true };
-  if (s === 'audio-library') return { title: 'Listen', subtitle: 'What you saved and played last', resolved: true };   // the Listen tab's root (listen.html au-listen)
+  if (s === 'audio-library') return { title: 'Listen', subtitle: '', resolved: true };   // the Listen tab's root (listen.html au-listen)
   if (s === 'audio-library-volumes') return { title: 'Listen', subtitle: 'The Volumes of Truth', resolved: true };
   if (s === 'audio-library-collection') return { title: 'Listen', subtitle: 'The recordings', resolved: true };
   if (s === 'audio-library-saved') return { title: 'Listen', subtitle: 'Saved recordings', resolved: true };
@@ -131,26 +130,30 @@ export function describeTab(tab) {
   if (s === 'audio-library-offline') return { title: 'Listen', subtitle: 'Downloads', resolved: true };
   if (s === 'audio-library-songs') return { title: 'Songs of the Letters', subtitle: 'Made by the flock', resolved: true };
   if (s === 'reading-plans') return { title: 'Reading plans', subtitle: 'Your plans', resolved: true };
-  if (s === 'scripture-web') return { title: 'The Scripture Web', subtitle: 'How the verses connect', resolved: true };
+  // The page after a plan day's last reading ('plan-end:<run>:<day>'). Its plan's name stays out: the reader's own words, and
+  // "Send feedback" says this one (mailbox.js).
+  if (s === 'plan-end') return { title: 'Reading plan', subtitle: 'Day ' + (Number(String(tab.letterId).split(':').pop()) + 1 || 1).toLocaleString('en-US'), resolved: true };
+  if (s === 'plan-garden') return { title: 'A Return to The Garden', subtitle: 'Page ' + String(tab.letterId).split(':').pop(), resolved: true };
+  if (s === 'scripture-web') return { title: 'The Scripture Web', subtitle: '', resolved: true };
 
   // Studies
   if (s === 'studies-home') return { title: 'Studies', subtitle: 'Bible/Letter Studies · Matthew Study Bible', resolved: true };
   if (s === 'bible-study-index') {
     const _study = _studies().find(st => st.slug === tab.studyId);
-    return { title: _study?.title || 'Study', subtitle: 'Bible/Letter Study', resolved: !!_study };
+    return { title: studyShortTitle(_study?.title) || 'Study', subtitle: 'Bible/Letter Study', resolved: !!_study };
   }
   if (s === 'bible-study-chapter') {
     const _study = _studies().find(st => st.slug === tab.studyId);
     const _ch = _study && _study.chapters && _study.chapters.find(c => c.id === tab.studyChapterId);
-    return { title: _ch?.title || 'Study chapter', subtitle: _study?.title || 'Bible/Letter Study', resolved: !!_ch };
+    return { title: _ch?.title || 'Study chapter', subtitle: studyShortTitle(_study?.title) || 'Bible/Letter Study', resolved: !!_ch };
   }
 
   // Meta
   if (s === 'garden-door') return { title: 'A Return to The Garden', subtitle: 'The Garden', resolved: true };
   if (s === 'garden-view') return { title: `The Garden · Page ${tab.gardenPage ?? 1}`, subtitle: 'A Return to The Garden', resolved: true };
-  if (s === 'search') return { title: tab.searchQuery ? `"${tab.searchQuery}"` : 'Search', subtitle: 'Every word of the library', resolved: true };
-  if (s === 'history') return { title: 'History', subtitle: 'What you opened last', resolved: true };
-  if (s === 'settings') return { title: 'Settings', subtitle: 'How the app looks and works', resolved: true };
+  if (s === 'search') return { title: tab.searchQuery ? `"${tab.searchQuery}"` : 'Search', subtitle: tab.searchQuery ? 'Search' : '', resolved: true };
+  if (s === 'history') return { title: 'History', subtitle: '', resolved: true };
+  if (s === 'settings') return { title: 'Settings', subtitle: '', resolved: true };
 
   // Personal content (P1-8). These used to fall through to the Home default —
   // AND because that default is resolved:true, useTabTitleMemo trusted the
@@ -164,12 +167,12 @@ export function describeTab(tab) {
   if (s === 'journal-home') return { title: 'Journal', subtitle: 'Your entries', resolved: true };
   if (s === 'journal-viewer') return { title: 'Journal entry', subtitle: 'Journal', resolved: true };
   if (s === 'journal-editor') return { title: 'Journal entry', subtitle: 'Editing · Journal', resolved: true };
-  if (s === 'notes-index') return { title: 'Notes', subtitle: 'What you wrote as you read', resolved: true };
-  if (s === 'links-index') return { title: 'Links', subtitle: 'Passages you joined', resolved: true };
-  if (s === 'bookmarks-index') return { title: 'Bookmarks', subtitle: 'Letters and chapters you marked', resolved: true };
-  if (s === 'highlights-index') return { title: 'Highlights', subtitle: 'The words you marked', resolved: true };
-  if (s === 'library') return { title: 'Yours', subtitle: 'What you wrote and marked', resolved: true };
-  if (s === 'my-progress') return { title: 'Progress', subtitle: 'How far you are', resolved: true };
+  if (s === 'notes-index') return { title: 'Notes', subtitle: '', resolved: true };
+  if (s === 'links-index') return { title: 'Links', subtitle: '', resolved: true };
+  if (s === 'bookmarks-index') return { title: 'Bookmarks', subtitle: '', resolved: true };
+  if (s === 'highlights-index') return { title: 'Highlights', subtitle: '', resolved: true };
+  if (s === 'library') return { title: 'Yours', subtitle: '', resolved: true };
+  if (s === 'my-progress') return { title: 'Progress', subtitle: '', resolved: true };
   if (s === 'about') return { title: 'About', subtitle: 'VOTReader', resolved: true };
   if (s === 'write') return { title: 'Send feedback', subtitle: 'About this app', resolved: true };
 
@@ -186,9 +189,10 @@ export function describeTab(tab) {
  *
  * @param {TabState} tab
  * @param {string} screen
+ * @param {boolean} [shown] with what a reader has set or picked there and not saved
  * @returns {string}
  */
-function screenContentPart(tab, screen) {
+function screenContentPart(tab, screen, shown) {
   if (screen === 'search') {
     const q = typeof tab.searchQuery === 'string' ? tab.searchQuery.trim() : '';
     // searchScope is the scope chip's context ({ kind, bookId | volumeId, label }) or null.
@@ -206,10 +210,9 @@ function screenContentPart(tab, screen) {
     return top.k === 'hub' && !top.q && !top.st ? '' : JSON.stringify(top);
   }
   if (screen === 'journal-viewer' || screen === 'journal-editor') return tab.journalEntryId || '';
-  if (screen === 'reading-plans') {   // one screen with pages of its own (plan-nav.js): two plans are two pages, the start page adds nothing
-    const at = tab.plansAt && tab.plansAt.stack, plans = planStore();
-    const top = planPageOf((Array.isArray(at) && at[at.length - 1]) || { v: 'home' }, plans ? plans.active() : []);
-    return top.v === 'start' ? '' : JSON.stringify(top);
+  if (screen === 'reading-plans') {   // one screen with pages of its own (plan-nav.js): two plans are two pages, the list adds nothing
+    const { stack: at, draft } = tab.plansAt || {}, top = planPageOf((Array.isArray(at) && at[at.length - 1]) || { v: 'home' });
+    return top.v === 'list' ? '' : JSON.stringify(top) + (shown && draft && !['plan', 'days'].includes(top.v) ? JSON.stringify([draft.set, draft.picks]) : '');
   }
   return '';
 }
@@ -244,7 +247,7 @@ export function tabContentKey(tab, shown = false) {
   const of = (/** @type {string} */ f) => (shows.includes(f) ? /** @type {any} */ (tab)[f] ?? '' : f === 'gardenPage' && tab.gardenPage ? 1 : '');
   const base = [screen, ...['bookId', 'chapterNum', 'letterId', 'studyId', 'studyChapterId', 'genreId', 'gardenPage'].map(of)].join('|');
   const view = shown ? Object.entries((tab.views || {})[screen] || {}).filter(([, v]) => v && v.length !== 0) : [];
-  const part = screenContentPart(tab, screen).replace(/[\r\n]+/g, ' ') + (tab.listId ? tab.listId : '') + (view.length ? JSON.stringify(view) : '');
+  const part = screenContentPart(tab, screen, shown).replace(/[\r\n]+/g, ' ') + (tab.listId ? tab.listId : '') + (view.length ? JSON.stringify(view) : '');
   return part ? `${base}|${part}` : base;
 }
 
@@ -255,26 +258,27 @@ export function scrollKeyForTab(/** @type {TabState} */ tab) { const under = pla
 
 /**
  * The name a Back button speaks for a captured nav origin (n177): "Back to Psalm 23" rather
- * than a bare "Back". No origin means Back goes Home (goNavOrigin's fallback).
+ * than a bare "Back". No origin means Back goes Home (goNavOrigin's fallback). A page whose text is not here yet, the
+ * app just opened again on Settings, has its name from the reading index: a study's text never comes there.
  * @param {TabState | null | undefined} origin
  * @returns {string}
  */
 export function navOriginLabel(origin) {
   if (!origin || !origin.screen) return 'Read';
-  try { return describeTab(origin).title || 'Read'; } catch (_e) { return 'Read'; }
+  try { const d = describeTab(origin); return (!d.resolved && placeName(placeOfNav(/** @type {any} */ (origin))).title) || d.title || 'Read'; } catch (_e) { return 'Read'; }
 }
 
 /**
  * A tab's name and collection, as the switcher and its notices say them. The reader's own name for it comes first; then
  * the page's, or, while its text file has not loaded this session, the one remembered from the last visit
- * (useTabTitleMemo), so a tab never falls back to "Reading".
+ * (useTabTitleMemo), or for a tab opened aside the reading order's, so a tab never falls back to "Reading".
  * @param {any} tab
  * @returns {{ title: string, subtitle: string }}
  */
 export function tabLabel(tab) {
   const d = describeTab(tab);
   return {
-    title: String(tab.customTitle || (d.resolved ? d.title : (tab.title || d.title)) || 'Read'),
+    title: String(tab.customTitle || (d.resolved ? d.title : (tab.title || placeName(placeOfTab(tab)).title || d.title)) || 'Read'),
     subtitle: String((d.resolved ? d.subtitle : (tab.subtitle || d.subtitle)) || ''),
   };
 }

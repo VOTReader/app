@@ -2,6 +2,7 @@
 /* audio-player/sections — WTLB compilations: one file, many letters. Which letter the clock is in, and
    the follower that names it and credits one heard through. */
 
+import { assetIdOf } from '../audio-track.js';
 import { audioSyncSectionsStore, loadAudioSyncSections } from '../sync-loaders.js';
 import { _collectionItems, sectionTracks } from './catalog.js';
 import { _g, late, _notify, _sections, _state } from './core.js';
@@ -58,8 +59,7 @@ export function _refreshSectionTitles() {
 /** The section-table entry for a track, or null (keyed track, not a section asset, table not landed). */
 export function _sectionTableFor(track) {
   if (!track || track.key != null || typeof track.url !== 'string') return null;
-  const tail = track.url.slice(track.url.lastIndexOf('/') + 1);
-  const id = tail.slice(-4).toLowerCase() === '.mp3' ? tail.slice(0, -4) : '';
+  const id = assetIdOf(track.url);
   const sections = _sections();
   if (!id || !sections || !Object.keys(sections).some((vk) => (sections[vk] || []).some((sec) => sec && sec[1] === id))) return null;
   const all = _g().AUDIO_SYNC_SECTIONS;

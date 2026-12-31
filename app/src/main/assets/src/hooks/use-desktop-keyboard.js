@@ -59,12 +59,16 @@ function livePage() {
     .filter((el) => !el.closest('[inert]') && el.getClientRects().length > 0).pop() || null;
 }
 
+/** The Search page's own box, in its bar. Search opened anew from there forgot the page he had opened it from: Back led
+ *  to Search itself, and then Home. */
+const searchBox = () => document.querySelector('.search-input');
+
 /** Ctrl+F. @returns {boolean} whether anything here can find */
 function findOnPage() {
   const inUnit = (pageMenu() || []).find((it) => it.key === 'find-in-unit');
   if (inUnit) { inUnit.onSelect(); return true; }
   const page = livePage();
-  const field = page && /** @type {HTMLInputElement | null} */ (page.querySelector('input[type="search"], input[enterkeyhint="search"]'));
+  const field = /** @type {HTMLInputElement | null} */ (searchBox() || (page && page.querySelector('input[type="search"], input[enterkeyhint="search"]')));
   if (field) { field.focus(); field.select(); return true; }
   if (typeof window.__goSearch !== 'function') return false;
   window.__goSearch();
@@ -112,10 +116,10 @@ export function useDesktopKeyboard() {
 
       // '/' (vim-style) → open the app's full-text search.
       if (e.key === '/') {
-        if (typeof window.__goSearch === 'function') {
-          e.preventDefault();
-          window.__goSearch();
-        }
+        if (searchBox()) findOnPage();
+        else if (typeof window.__goSearch === 'function') window.__goSearch();
+        else return;
+        e.preventDefault();
         return;
       }
 

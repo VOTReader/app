@@ -4,6 +4,8 @@
 import { describe, it, expect } from 'vitest';
 import { contentsLinksOf, entryOf, mediaOf, segmentsOf } from './letter.mjs';
 import { carry } from './carry.mjs';
+import { putWords, wordEdits } from './words.mjs';
+import { tokenizer } from './tokens.mjs';
 import { proveLetter, proveCompilationEntry } from './proof.mjs';
 import { sectionsOf } from './bring.mjs';
 import { parse, findVar, valueOf, patchValue, applyEdits } from './patch.mjs';
@@ -166,6 +168,30 @@ describe('an edit is carried, and nothing else changes', () => {
     const page = entryOf('A Letter', OLD.replace('Amen.', 'Amen!'), { link });
     const { changes: [d] } = carry(was, page, {});
     expect(carry(was, page, { accepted: [d] }).entry).toEqual(was);
+  });
+});
+
+describe('dots that became a dash, and a line that is centred now', () => {
+  const blocks = (/** @type {any[]} */ b) => ({ title: 'L', blocks: b, footnotes: {} });
+  it('a dash that ends the italics keeps the space behind it', () => {
+    const was = blocks([{ type: 'para', segments: [{ t: 'italic', v: 'Remembered no more!...' }, { t: 'text', v: 'BEHOLD, I come.' }] }]);
+    const page = blocks([{ type: 'para', segments: [{ t: 'italic', v: 'Remembered no more!— ' }, { t: 'text', v: 'BEHOLD, I come.' }] }]);
+    const { entry, changes } = carry(was, page, {});
+    expect(changes.length).toBe(1);
+    expect(carry(entry, page, {}).changes).toEqual([]);
+  });
+  it('a paragraph set full is centred, under its own id', () => {
+    const was = blocks([{ bid: 7, type: 'para', segments: [{ t: 'text', v: 'THE LION!' }] }]);
+    const page = blocks([{ type: 'poetry', upright: true, lines: [[{ t: 'text', v: 'THE LION!' }]] }]);
+    const named = { kind: 'set', app: 'justify: THE LION!', site: 'center: THE LION!' };
+    expect(carry(was, page, {})).toMatchObject({ changes: [named], entry: { blocks: [{ bid: 7, ...page.blocks[0] }] } });
+    expect(carry(was, page, { accepted: [named] })).toMatchObject({ changes: [], kept: [named], entry: { blocks: was.blocks } });
+  });
+  it('in Words To Live By, the dash stands before the sign that opens the italics', () => {
+    const cell = { v: 'They are true, even as I am true... _Let none bring it._ Amen.' };
+    const words = (/** @type {string} */ text) => { const t = tokenizer(); [...text.matchAll(/_|[^_]+/g)].reduce((st, m) => { if (m[0] === '_') return st === 'i' ? 't' : 'i'; t.text(m[0], st, (k) => ({ c: 0, k: m.index + k })); return st; }, 't'); return t.out; };
+    putWords(words(cell.v), [{ get: () => cell.v, set: (v) => { cell.v = v; } }], wordEdits(words(cell.v), words('They are true, even as I am true—_Let none bring it._ Amen.')));
+    expect(cell.v).toBe('They are true, even as I am true—_Let none bring it._ Amen.');
   });
 });
 
@@ -409,6 +435,14 @@ describe('a file is changed in its own hand', () => {
 describe('read-along follows', () => {
   it('a mark put against a row\'s last word is not lit', () => {
     expect(carryRows('[[1, 0, 0, 10, 0], [2, 0, 11, 23, 0]]', { was: ['I AM COME! The time is.'], now: ['I AM COME!{{nav:note:*}} The time is.'] })).toBe('[[1, 0, 0, 10, 0], [2, 0, 25, 37, 0]]');
+  });
+  it('a capital that is small behind the dash now, and dots for a dash', () => {
+    expect(carryRows('[[1, 0, 0, 12, 0], [2, 0, 13, 25, 0]]', { was: ['Kin to Me... Or have you?'], now: ['Kin to Me—or have you?'] })).toBe('[[1, 0, 0, 10, 0], [2, 0, 10, 22, 0]]');
+    expect(carryRows('[[1, 0, 0, 7, 0], [2, 0, 8, 25, 0]]', { was: ['Broken! - Until only dust.'], now: ['Broken!... Until only dust.'] })).toBe('[[1, 0, 0, 10, 0], [2, 0, 11, 26, 0]]');
+  });
+  it('a paragraph that is three now: each line in its own', () => {
+    const was = ['Then it is done... Peace... One thousand years.', 'Amen.'], now = ['Then it is done...', 'Peace...', 'One thousand years.', 'Amen.'];
+    expect(carryRows('[[1, 0, 0, 18, 0], [2, 0, 19, 27, 0], [3, 0, 28, 47, 0], [4, 1, 0, 5, 0]]', { was, now })).toBe('[[1, 0, 0, 18, 0], [2, 1, 0, 8, 0], [3, 2, 0, 19, 0], [4, 3, 0, 5, 0]]');
   });
   it('a dash drawn tight, a paragraph put in before', () => {
     const was = ['Who I am - the Call. Amen.'], now = ['A new paragraph stands here first.', 'Who I am—the Call. Amen.'];

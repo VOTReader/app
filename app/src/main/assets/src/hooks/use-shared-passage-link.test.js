@@ -61,11 +61,16 @@ describe('openSharedPassage', () => {
     expect(web).toHaveBeenLastCalledWith({ verse: { bookId: 'john', chapter: 3, verse: 16 } });
     await go('&web=chapter&fbclid=x', { __openScriptureWeb: web });
     expect(web).toHaveBeenLastCalledWith({ book: 'john', chapter: 3 });
+    await go('&web=verses:3', { __openScriptureWeb: web });
+    expect(web, 'a passage: from that verse on').toHaveBeenLastCalledWith({ verse: { bookId: 'john', chapter: 3, verse: 16, verseEnd: 18 } });
+    web.mockClear();
+    await go('&web=verses%3A3&utm_source=x', { __openScriptureWeb: web });
+    expect(web, 'an address written anew on its way has its colons as %3A').toHaveBeenLastCalledWith({ verse: { bookId: 'john', chapter: 3, verse: 16, verseEnd: 18 } });
     expect(nav).not.toHaveBeenCalled();
     await go('&web=verse', {});
     await go('', { __openScriptureWeb: web });
     expect(nav).toHaveBeenCalledTimes(2);
-    expect(web).toHaveBeenCalledTimes(2);
+    expect(web).toHaveBeenCalledTimes(1);
   });
 
   it('ignores a verse in a book or chapter the Bible does not have', async () => {
@@ -117,10 +122,10 @@ describe('openSharedPassage', () => {
     let studiesIn = false;
     let releaseStudies;
     const studies = new Promise((r) => { releaseStudies = () => { studiesIn = true; r(undefined); }; });
-    /** @type {any} */ (globalThis).findEntryContext = (id) => (studiesIn && id === 'lamb-of-god-1'
-      ? { kind: 'study-letter', screen: 'bible-study-chapter', collection: 'Bible Studies', title: 'The Lamb of God', studyId: 'lamb-of-god', studyChapterId: 'lamb-of-god-1' }
+    /** @type {any} */ (globalThis).findEntryContext = (id) => (studiesIn && id === 'lamb-of-god-ch1'
+      ? { kind: 'study-letter', screen: 'bible-study-chapter', collection: 'Bible Studies', title: 'The Lamb of God', studyId: 'lamb-of-god', studyChapterId: 'lamb-of-god-ch1' }
       : null);
-    openSharedPassage(fakeWin('?p=letter%3Alamb-of-god-1%3A3', {
+    openSharedPassage(fakeWin('?p=letter%3Alamb-of-god-ch1%3A3', {
       __loadVotCorpus: () => Promise.resolve(),
       loadBibleStudies: () => studies,
     }).win, nav);
@@ -129,7 +134,7 @@ describe('openSharedPassage', () => {
     releaseStudies();
     await flush();
     expect(nav).toHaveBeenCalledTimes(1);
-    expect(nav.mock.calls[0][0]).toMatchObject({ type: 'study-letter', screen: 'bible-study-chapter', studyChapterId: 'lamb-of-god-1', key: 'letter:lamb-of-god-1:3' });
+    expect(nav.mock.calls[0][0]).toMatchObject({ type: 'study-letter', screen: 'bible-study-chapter', studyChapterId: 'lamb-of-god-ch1', key: 'letter:lamb-of-god-ch1:3' });
   });
 
   /* n6-03: a first-time visitor's first screen is the About welcome, and the jump
@@ -167,6 +172,15 @@ describe('openSharedPassage', () => {
     expect(studies).not.toHaveBeenCalled();
   });
 
+  /* 12-27: a link cut short or misspelled waited for the studies all the same, and where they did not come it said "Couldn’t load". */
+  it('a letter that is not there is said at once: only a study’s part waits for the studies', async () => {
+    const toasts = [], studies = vi.fn(() => new Promise(() => {}));
+    /** @type {any} */ (globalThis).findEntryContext = () => null;
+    openSharedPassage(fakeWin('?p=letter%3Athe-wide-pa%3A3', { __loadVotCorpus: () => Promise.resolve(), loadBibleStudies: studies, showToast: (o) => toasts.push(o.text) }).win, vi.fn());
+    await flush();
+    expect([studies.mock.calls.length, toasts[1]]).toEqual([0, 'Couldn’t find the words this link points to.']);
+  });
+
   it('says it could not load them, not that they are not there, when the connection fails', async () => {
     const toasts = [];
     const nav = vi.fn();
@@ -174,6 +188,75 @@ describe('openSharedPassage', () => {
     await flush();
     expect(nav).not.toHaveBeenCalled();
     expect(toasts[1]).toMatch(/^Couldn’t load these words\./);
+  });
+
+  it('and so when it is the studies that did not come: the link may well be whole, and Try again opens it', async () => {
+    const nav = vi.fn(), o = cover();
+    let comes = false;
+    /** @type {any} */ (globalThis).findEntryContext = (id) => (comes && id === 'lamb-of-god-ch1'
+      ? { kind: 'study-letter', screen: 'bible-study-chapter', collection: 'The Lamb of God', title: 'One', studyId: 'lamb-of-god', studyChapterId: id } : null);
+    const { win } = winOf('?p=letter%3Alamb-of-god-ch1%3A3', null, { __votOpening: o, __loadVotCorpus: () => Promise.resolve(), loadBibleStudies: () => Promise.resolve(comes) });
+    openSharedPassage(win, nav);
+    await flush();
+    expect(o.el.textContent).toBe('Couldn’t load these words. Check your connection.Try again');
+    comes = true;
+    o.el.querySelector('button').click();
+    await flush();
+    expect(nav).toHaveBeenCalledTimes(1);
+    expect(nav.mock.calls[0][0]).toMatchObject({ screen: 'bible-study-chapter', key: 'letter:lamb-of-god-ch1:3' });
+  });
+
+  it('and where they do not come the second time either, the page has a way into the app', async () => {
+    const nav = vi.fn(), o = cover();
+    /** @type {any} */ (globalThis).findEntryContext = () => null;
+    const { win } = winOf('?p=letter%3Alamb-of-god-ch1%3A3', null, { __votOpening: o, __loadVotCorpus: () => Promise.resolve(), loadBibleStudies: () => Promise.resolve(false) });
+    openSharedPassage(win, nav);
+    await flush();
+    o.el.querySelector('button').click();
+    await flush();
+    expect(o.el.textContent).toBe('Couldn’t load these words. Check your connection.Open VOTReader');
+    o.el.querySelector('button').click();
+    expect([o.el, nav.mock.calls.length]).toEqual([null, 0]);
+  });
+
+  /* 2026-12-27, on a 1.5 Mbit/s line: his first words came at 1.7 s, "Loading…" took their place at 14 s, and the answer then opened at
+     the link's line, not at the one he had read on to. */
+  it('under the opening page: a link to an answer waits for the answers too; the app already open says on the page that it is loading', async () => {
+    /** @type {any} */ (globalThis).findEntryContext = (id) => (id === 'regarding-pride' ? { kind: 'wtlb', screen: 'answers-entry', title: 'Regarding Pride', id } : { kind: 'wtlb', screen: 'wtlb-one-entry', title: 'Humble', id });
+    const nav = vi.fn();
+    let come = () => {};
+    const answers = vi.fn(() => new Promise((r) => { come = () => r(undefined); }));
+    const open = (id, o) => openSharedPassage(winOf('?p=wtlb%3A' + id + '%3A4', null, { __votOpening: o, __loadVotCorpus: () => Promise.resolve(), __loadAnswersCorpus: answers }).win, nav);
+    open('regarding-pride', cover());
+    await flush();
+    expect(nav, 'waits for the answers').not.toHaveBeenCalled();
+    come();
+    await flush();
+    expect(nav.mock.calls[0][0]).toMatchObject({ screen: 'answers-entry', key: 'wtlb:regarding-pride:4' });
+    open('humble', cover());
+    await flush();
+    expect([nav.mock.calls.length, answers.mock.calls.length], 'a Words to Live By letter does not').toEqual([2, 1]);
+    vi.stubGlobal('showToast', vi.fn());
+    open('regarding-pride', null);
+    await flush();
+    expect([nav.mock.calls.length, answers.mock.calls.length]).toEqual([3, 1]);
+    vi.unstubAllGlobals();
+  });
+
+  it('and where the answers do not come: Try again asks for them anew, and then there is a way into the app, to the answer\'s own page and its Try again', async () => {
+    /** @type {any} */ (globalThis).findEntryContext = (id) => ({ kind: 'wtlb', screen: 'answers-entry', title: 'Regarding Pride', id });
+    const nav = vi.fn(), o = cover(), answers = vi.fn(() => Promise.reject(new Error('offline')));
+    openSharedPassage(winOf('?p=wtlb%3Aregarding-pride%3A4', null, { __votOpening: o, __loadVotCorpus: () => Promise.resolve(), __loadAnswersCorpus: answers }).win, nav);
+    await flush();
+    expect(o.el.textContent).toBe('Couldn’t load these words. Check your connection.Try again');
+    o.el.querySelector('button').click();
+    await flush();
+    expect(answers).toHaveBeenLastCalledWith(true);
+    expect(o.el.textContent).toBe('Couldn’t load these words. Check your connection.Open VOTReader');
+    expect(nav).not.toHaveBeenCalled();
+    o.el.querySelector('button').click();   // it opened the Welcome page: the words were gone, and nothing named them any more
+    expect(nav).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ screen: 'answers-entry', key: 'wtlb:regarding-pride:4' }), { silent: true });
+    await vi.waitFor(() => expect(o.el).toBeNull());
   });
 
   /* The page index.html lays over the app for a link (utils/opening.js). */

@@ -12,6 +12,7 @@ import { prefersReducedMotion } from '../../utils/reduced-motion.js';
 import { shareAndSay } from '../../utils/copy-share.js';
 import { PUBLIC_APP_URL } from '../../utils/passage-link.js';
 import { useFullscreenExit } from '../../hooks/use-fullscreen-exit.js';
+import { useInnerBack } from '../../hooks/use-inner-back.js';
 import { COL_BY_KEY } from '../../data/scripture-resolution.js';
 import { gardenLetterAt, gardenLetters, gardenMayCrawl, gardenSizes, gardenSizesNote, gardenSmall, getGardenTier } from '../../utils/garden.js';
 
@@ -90,7 +91,7 @@ const GardenSlide = React.memo(function GardenSlide(/** @type {any} */ { page, t
       <div className={'garden-spread' + (pages.length > 1 ? ' is-two' : '')} ref={on ? imgRef : null}>
         {pages.map((p, i) => (
           <div key={p} className="garden-pic">
-            {state[i] === 'shown' ? null : <div className={'garden-small' + (state[i] === 'failed' ? ' is-dim' : '')} style={gardenSmall(p)} />}
+            <div className={'garden-small' + ({ failed: ' is-dim', shown: ' is-done' }[state[i]] || '')} style={gardenSmall(p)} />
             <img key={ticks[i]} src={on || !wait || state[i] !== 'loading' ? gardenUrl(p, tier) : undefined} alt={`Garden page ${p}` + wordsOn(letters, p)} className="garden-page-img"
               style={{ opacity: state[i] === 'shown' ? 1 : 0, transition: "opacity 0.3s" }}
               onLoad={() => mark(i, 'shown')} onError={() => mark(i, 'failed')} />
@@ -239,34 +240,30 @@ export function GardenView({ page, onPageChange, onBack, tier, onTier, onRead, a
     lastTapTime: 0, lastTapX: 0, lastTapY: 0,
   });
 
+  /** Draw the picture where the zoom has it, which goes no further than its edges. */
   const applyZoom = React.useCallback(() => {
-    const el = imgElRef.current;
-    if (!el) return;
-    const { scale, tx, ty } = zoomState.current;
-    if (scale <= 1) {
-      el.style.transform = '';
-      el.style.willChange = '';
-    } else {
-      el.style.willChange = 'transform';
-      el.style.transform = `translate(${tx}px, ${ty}px) scale(${scale})`;
+    const el = imgElRef.current, area = imgAreaRef.current, z = zoomState.current;
+    if (!area || !el || z.scale <= 1) z.tx = z.ty = 0;
+    else if (el.clientWidth && el.clientHeight) {
+      const maxTx = Math.max(0, (el.clientWidth * z.scale - area.clientWidth) / 2);
+      const maxTy = Math.max(0, (el.clientHeight * z.scale - area.clientHeight) / 2);
+      z.tx = Math.max(-maxTx, Math.min(maxTx, z.tx));
+      z.ty = Math.max(-maxTy, Math.min(maxTy, z.ty));
     }
+    if (area) area.style.cursor = z.scale > 1 ? 'grab' : '';
+    if (!el) return;
+    el.style.willChange = z.scale > 1 ? 'transform' : '';
+    el.style.transform = z.scale > 1 ? `translate(${z.tx}px, ${z.ty}px) scale(${z.scale})` : '';
   }, []);
 
-  const clampZoom = React.useCallback(() => {
-    const z = zoomState.current;
-    const container = imgAreaRef.current;
-    const img = imgElRef.current;
-    if (!container || !img || z.scale <= 1) { z.tx = 0; z.ty = 0; return; }
-    const cw = container.clientWidth;
-    const ch = container.clientHeight;
-    const ew = img.clientWidth;
-    const eh = img.clientHeight;
-    if (!ew || !eh) return;
-    const maxTx = Math.max(0, (ew * z.scale - cw) / 2);
-    const maxTy = Math.max(0, (eh * z.scale - ch) / 2);
-    z.tx = Math.max(-maxTx, Math.min(maxTx, z.tx));
-    z.ty = Math.max(-maxTy, Math.min(maxTy, z.ty));
-  }, []);
+  /** Zoom, and what is under a point stays under it. @param {number} to @param {number} [x] from the middle of the picture's place @param {number} [y] */
+  const zoomTo = React.useCallback((to, x = 0, y = 0) => {
+    const z = zoomState.current, scale = Math.max(1, Math.min(MAX_ZOOM, to));
+    z.tx = x - (x - z.tx) * (scale / z.scale);
+    z.ty = y - (y - z.ty) * (scale / z.scale);
+    z.scale = to < z.scale && scale < 1.02 ? 1 : scale;
+    applyZoom();
+  }, [applyZoom]);
 
   // Enter immersive mode on mount, exit on unmount
   React.useEffect(() => {
@@ -310,12 +307,10 @@ export function GardenView({ page, onPageChange, onBack, tier, onTier, onRead, a
 
   // Reset zoom on page/tier change
   React.useEffect(() => {
-    const z = zoomState.current;
-    z.scale = 1; z.tx = 0; z.ty = 0;
     gestureState.current.active = false;
     gestureState.current.type = null;
-    applyZoom();
-  }, [at, two, tier, applyZoom]);
+    zoomTo(1);
+  }, [at, two, tier, zoomTo]);
 
   // Priority preload: what is in view, and once that is there a per-tier look-ahead (no throttle). Asked for all at once,
   // a page of 1.2 MB shared a slow line with ten others and took a minute to come (12-23).
@@ -410,6 +405,8 @@ export function GardenView({ page, onPageChange, onBack, tier, onTier, onRead, a
     const top = typeof modalRegistry !== 'undefined' && modalRegistry.isAnyOpen() ? modalRegistry.peek() : null;
     if (top) top.dismiss('back'); else if (bare) setBare(false); else onBack();
   });
+  // Every other Back, and Escape, went out from under the hidden bars: they bring them back first too.
+  useInnerBack(bare ? () => setBare(false) : null);
 
   // A turned page is said ("Page 8 of 209, I AM GOD": the letter its words are from is all of it a voice can tell), a beat
   // after the press, when the voice has done with the button, and gone again so it is no stop of its own. Not while the
@@ -436,6 +433,19 @@ export function GardenView({ page, onPageChange, onBack, tier, onTier, onRead, a
     const area = imgAreaRef.current;
     if (!area) return;
     let tapped = 0;   // a tap that may yet be the first of two
+    /** A finger's, or two fingers', place from the middle of the area. @param {{ clientX: number, clientY: number }} a @returns {[number, number]} */
+    const fromMiddle = (a, b = a) => {
+      const rect = area.getBoundingClientRect();
+      return [(a.clientX + b.clientX) / 2 - rect.left - rect.width / 2, (a.clientY + b.clientY) / 2 - rect.top - rect.height / 2];
+    };
+    /** One finger moves the picture from here. @param {any} g @param {Touch} t */
+    const panFrom = (g, t) => {
+      g.type = 'pan';
+      g.panStartX = t.clientX;
+      g.panStartY = t.clientY;
+      g.startTx = zoomState.current.tx;
+      g.startTy = zoomState.current.ty;
+    };
 
     const onTouchStart = (e) => {
       const g = gestureState.current;
@@ -455,20 +465,14 @@ export function GardenView({ page, onPageChange, onBack, tier, onTier, onRead, a
         g.startScale = zoomState.current.scale;
         g.startTx = zoomState.current.tx;
         g.startTy = zoomState.current.ty;
-        const rect = area.getBoundingClientRect();
-        g.midX = (a.clientX + b.clientX) / 2 - rect.left - rect.width / 2;
-        g.midY = (a.clientY + b.clientY) / 2 - rect.top - rect.height / 2;
+        [g.midX, g.midY] = fromMiddle(a, b);
       } else if (e.touches.length === 1) {
         g.tapStartX = e.touches[0].clientX;
         g.tapStartY = e.touches[0].clientY;
         if (zoomState.current.scale > 1) {
           e.preventDefault();
           g.active = true;
-          g.type = 'pan';
-          g.panStartX = e.touches[0].clientX;
-          g.panStartY = e.touches[0].clientY;
-          g.startTx = zoomState.current.tx;
-          g.startTy = zoomState.current.ty;
+          panFrom(g, e.touches[0]);
         } else engine.start(e);
       }
     };
@@ -481,20 +485,16 @@ export function GardenView({ page, onPageChange, onBack, tier, onTier, onRead, a
         e.preventDefault();
         const [a, b] = e.touches;
         const dist = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
-        const rect = area.getBoundingClientRect();
-        const midX = (a.clientX + b.clientX) / 2 - rect.left - rect.width / 2;
-        const midY = (a.clientY + b.clientY) / 2 - rect.top - rect.height / 2;
+        const [midX, midY] = fromMiddle(a, b);
         const newScale = Math.max(1, Math.min(MAX_ZOOM, g.startScale * (dist / g.startDist)));
         z.tx = midX - (g.midX - g.startTx) * (newScale / g.startScale);
         z.ty = midY - (g.midY - g.startTy) * (newScale / g.startScale);
         z.scale = newScale;
-        clampZoom();
         applyZoom();
       } else if (g.type === 'pan' && e.touches.length === 1) {
         e.preventDefault();
         z.tx = g.startTx + (e.touches[0].clientX - g.panStartX);
         z.ty = g.startTy + (e.touches[0].clientY - g.panStartY);
-        clampZoom();
         applyZoom();
       }
     };
@@ -504,10 +504,7 @@ export function GardenView({ page, onPageChange, onBack, tier, onTier, onRead, a
       const z = zoomState.current;
       engine.end(e);
 
-      if (g.type === 'pinch' && z.scale < 1.05) {
-        z.scale = 1; z.tx = 0; z.ty = 0;
-        applyZoom();
-      }
+      if (g.type === 'pinch' && z.scale < 1.05) zoomTo(1);
 
       if (e.touches.length === 0) {
         // Read before clearing: a pinch whose fingers lift one at a time is not a tap.
@@ -522,18 +519,7 @@ export function GardenView({ page, onPageChange, onBack, tier, onTier, onRead, a
           if (!moved && !wasMultiTouch) {
             const now = Date.now();
             if (now - g.lastTapTime < DOUBLE_TAP_MS && Math.hypot(t.clientX - g.lastTapX, t.clientY - g.lastTapY) < 30) {
-              if (z.scale > 1) {
-                z.scale = 1; z.tx = 0; z.ty = 0;
-              } else {
-                const rect = area.getBoundingClientRect();
-                const pcx = t.clientX - rect.left - rect.width / 2;
-                const pcy = t.clientY - rect.top - rect.height / 2;
-                z.scale = DOUBLE_TAP_ZOOM;
-                z.tx = pcx * (1 - DOUBLE_TAP_ZOOM);
-                z.ty = pcy * (1 - DOUBLE_TAP_ZOOM);
-                clampZoom();
-              }
-              applyZoom();
+              zoomTo(z.scale > 1 ? 1 : DOUBLE_TAP_ZOOM, ...fromMiddle(t));
               g.lastTapTime = 0;
             } else {
               g.lastTapTime = now;
@@ -553,13 +539,7 @@ export function GardenView({ page, onPageChange, onBack, tier, onTier, onRead, a
         // touch-down point.
         g.tapStartX = e.touches[0].clientX;
         g.tapStartY = e.touches[0].clientY;
-        if (z.scale > 1) {
-          g.type = 'pan';
-          g.panStartX = e.touches[0].clientX;
-          g.panStartY = e.touches[0].clientY;
-          g.startTx = z.tx;
-          g.startTy = z.ty;
-        }
+        if (z.scale > 1) panFrom(g, e.touches[0]);
       }
     };
 
@@ -576,22 +556,21 @@ export function GardenView({ page, onPageChange, onBack, tier, onTier, onRead, a
       g.wasMultiTouch = false;
     };
 
-    const onWheel = (e) => {
+    // 15 % a notch, and by its part of one: a touch pad sends dozens of small turns (a pinch there comes as a wheel with Ctrl).
+    const onWheel = (/** @type {WheelEvent} */ e) => {
       e.preventDefault();
+      zoomTo(zoomState.current.scale * 1.15 ** (e.deltaY * (e.deltaMode ? 33 : 1) / (e.ctrlKey ? -10 : -100)), ...fromMiddle(e));
+    };
+
+    // A mouse moves an enlarged picture as a finger does.
+    let was = /** @type {MouseEvent | null} */ (null);
+    const onMouse = (/** @type {MouseEvent} */ e) => {
       const z = zoomState.current;
-      const rect = area.getBoundingClientRect();
-      const pcx = e.clientX - rect.left - rect.width / 2;
-      const pcy = e.clientY - rect.top - rect.height / 2;
-      const factor = e.deltaY < 0 ? 1.15 : 1 / 1.15;
-      const newScale = Math.max(1, Math.min(MAX_ZOOM, z.scale * factor));
-      if (newScale !== z.scale) {
-        z.tx = pcx - (pcx - z.tx) * (newScale / z.scale);
-        z.ty = pcy - (pcy - z.ty) * (newScale / z.scale);
-        z.scale = newScale;
+      if (z.scale > 1 && e.buttons === 1) {
+        e.preventDefault();   // the browser's own drag of a picture
+        if (was && e.type === 'mousemove') { z.tx += e.clientX - was.clientX; z.ty += e.clientY - was.clientY; applyZoom(); }
       }
-      if (z.scale < 1.02) { z.scale = 1; z.tx = 0; z.ty = 0; }
-      clampZoom();
-      applyZoom();
+      was = e;
     };
 
     area.addEventListener('touchstart', onTouchStart, { passive: false });
@@ -599,6 +578,8 @@ export function GardenView({ page, onPageChange, onBack, tier, onTier, onRead, a
     area.addEventListener('touchend', onTouchEnd);
     area.addEventListener('touchcancel', onTouchCancel);
     area.addEventListener('wheel', onWheel, { passive: false });
+    area.addEventListener('mousedown', onMouse);
+    area.addEventListener('mousemove', onMouse);
 
     return () => {
       clearTimeout(tapped);
@@ -607,18 +588,13 @@ export function GardenView({ page, onPageChange, onBack, tier, onTier, onRead, a
       area.removeEventListener('touchend', onTouchEnd);
       area.removeEventListener('touchcancel', onTouchCancel);
       area.removeEventListener('wheel', onWheel);
+      area.removeEventListener('mousedown', onMouse);
+      area.removeEventListener('mousemove', onMouse);
     };
-  }, [applyZoom, clampZoom, engine]);
+  }, [applyZoom, zoomTo, engine]);
 
   // The − and + buttons: the pinch's own zoom, about the centre, in steps.
-  const zoomBy = (/** @type {number} */ f) => {
-    const z = zoomState.current;
-    const ns = Math.max(1, Math.min(MAX_ZOOM, z.scale * f));
-    if (ns === z.scale) return;
-    z.tx *= ns / z.scale; z.ty *= ns / z.scale; z.scale = ns < 1.02 ? 1 : ns;
-    clampZoom();
-    applyZoom();
-  };
+  const zoomBy = (/** @type {number} */ f) => zoomTo(zoomState.current.scale * f);
 
   return (
     /* NOT LibraryNav (documented exception): this is the one screen that bypasses

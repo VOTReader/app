@@ -93,6 +93,7 @@ describe('filters: the masks in force, and their names', () => {
 
   it('the pill names what is on, in the sheet’s order', () => {
     const isa = book('Isaiah');
+    expect(F.filterLabels(g, { ...F.NO_FILTERS, fromBook: isa, toBook: isa }).map((l) => l.label), 'a book with itself').toEqual(['Within Isaiah']);
     expect(F.filterLabels(g, { ...F.NO_FILTERS, prophecy: true, fromBook: isa, distance: 'far' }).map((l) => l.label))
       .toEqual(['Prophecy fulfilled', 'Far', 'Isaiah']);
   });

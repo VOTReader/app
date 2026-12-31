@@ -2,9 +2,10 @@
 import path from 'node:path';
 import { describe, it, expect } from 'vitest';
 import { loadTexts, words } from './texts.mjs';
-import { Index, prove, runsOf, showAdded, songWords } from './proof.mjs';
+import { Index, lay, prove, runsOf, showAdded, songWords } from './proof.mjs';
 import { judge, languageOf } from './judge.mjs';
 import { genreOf, wordScores } from './genre.mjs';
+import { partIn, partOf } from './part.mjs';
 import { sortSongs } from './sort.mjs';
 
 const LETTER = 'Come to Me, all My children, and I will give you rest. For I am The Lord, and there is none beside Me. Whoever drinks of the water I give shall never thirst again, says The Lord. Immanu El is with you always, even to the end of this age.';
@@ -56,13 +57,52 @@ describe('whose words a song says', () => {
     expect(languageOf(words(lines.join(' ')))).toBe('es');
     expect(languageOf(words(LETTER))).toBe('en');
   });
+  it('a line that begins as the whole letter does is laid where it stands, not with its first word at the letter\'s head', () => {
+    const letter = 'come all those who are crippled come all those faithless'.split(' ');
+    expect(lay(['come', 'all', 'those', 'faithless'], [true, false, false, false], [letter])).toEqual([6, 7, 8, 9]);
+  });
   it('one spelling of a name, a number or a contraction is as good as another', () => {
     expect(words('Emmanuel, 7 times: don\u2019t! 144,000 [softly]')).toEqual(words('Immanu El seven times do not one hundred forty four thousand'));
   });
 });
 
+describe('how much of its text a song sings', () => {
+  const part = (lines, text = texts[0]) => partOf(songWords(lines), text).pt;
+  it('the whole letter, with its refrains and a few words said another way, is the whole letter', () => {
+    expect(part(LETTER.split('. '))).toBeNull();
+    expect(part(['Come to Me, all My children', ...LETTER.split('. '), 'Come to Me, all My children'])).toBeNull();
+    expect(part([LETTER.replace('Whoever drinks of the water I give shall never thirst again', 'Everyone who drinks the water that I give him will not thirst')])).toBeNull();
+  });
+  it('one that stops in the middle, or begins there, says how much it sings and where it begins', () => {
+    const [n, at] = part(['Come to Me, all My children, and I will give you rest.', 'For I am The Lord']);
+    expect(n).toBeGreaterThan(25); expect(n).toBeLessThan(40); expect(at).toBe(0);
+    expect(part(['Whoever drinks of the water I give shall never thirst again, says The Lord.', 'Immanu El is with you always, even to the end of this age.'])[1]).toBeGreaterThan(40);
+  });
+  it('two or three words that stand in the letter by chance do not say where the song begins', () => {
+    expect(part(['And I will give', 'Immanu El is with you always, even to the end of this age.'])[1]).toBeGreaterThan(60);
+  });
+  it('the page\'s own head, a heading and the question put to The Lord are not missed', () => {
+    const w = words('Rest 4/11/06 From The Lord ' + 'Lord, what is rest, and who is it for, and when shall we come to it in the end of days? ' + LETTER);
+    const text = { key: 'one:rest', kind: 'letter', title: 'Rest', w, head: 7, lead: 21 };
+    expect(partOf(songWords(LETTER.split('. ')), text)).toMatchObject({ pt: null, left: [] });
+    expect(partOf(songWords(LETTER.split('. ')), { ...text, lead: 0 }).pt).not.toBeNull();
+  });
+  it('a chapter is measured in the translation the song follows', () => {
+    const other = { ...texts[1], w: words('Yahweh is my shepherd: I shall lack nothing. He makes me lie down in green pastures. He leads me beside still waters. He restores my soul.') };
+    expect(partIn(songWords([PSALM]), [other, texts[1]], 'psalms:23')).toMatchObject({ pt: null });
+    expect(partIn(songWords([PSALM]), texts, 'psalms:24')).toBeNull();
+    expect(partIn(songWords(['Of my own words entirely']), texts, 'psalms:23')).toBeNull();
+  });
+});
+
 describe('the texts', () => {
   const all = loadTexts(path.resolve(__dirname, '../../app/src/main/assets/src/data'));
+  it('say where the question The Lord answers ends, and an entry\'s heading', () => {
+    const at = (key) => { const t = all.find((x) => x.key === key); return t.w.slice(t.head + t.lead, t.head + t.lead + 5).join(' '); };
+    expect(at('wtlb1:the-true-jew')).toBe('the definition of a true');
+    expect(at('blessed:introduction')).toBe('everything which comes from the');
+    expect(all.find((x) => x.key === 'one:and-he-shall-be-called-i-am').lead).toBeUndefined();
+  });
   it('are every Letter and every Bible chapter, and nothing that is kept out of every list', () => {
     expect(new Set(all.filter((t) => t.kind === 'letter').map((t) => t.key.split(':')[0]))).toEqual(
       new Set(['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'rebuke', 'flock', 'timothy', 'wtlb1', 'wtlb2', 'blessed', 'holydays']));
@@ -103,6 +143,13 @@ describe('sorting the catalog', () => {
     expect(out).not.toHaveProperty('b');
     expect(out.c).toMatchObject({ g: 'pop', n: 0 });
     expect(out.c).not.toHaveProperty('w');
+  });
+  it('says of a song that sings the Word only whether it is all of it', () => {
+    const half = (id) => (id === 'a' ? { lines: [{ t: LETTER.split('. ').slice(0, 2).join('. ') }] } : null);
+    expect(sortSongs({ songs, lyrics, texts }).a.pt).toBe(0);
+    expect(sortSongs({ songs, lyrics: half, texts }).a.pt).toEqual([expect.any(Number), 0]);
+    expect(sortSongs({ songs, lyrics, texts }).c).not.toHaveProperty('pt');
+    expect(sortSongs({ songs, lyrics: half, texts, reviewed: { a: { pt: 0 } } }).a.pt, 'a person has heard it').toBe(0);
   });
   it('a person\'s call wins', () => {
     expect(sortSongs({ songs, lyrics, texts, reviewed: { a: { w: 'part', k: 'letter', sure: 2 } } }).a.w).toBe('part');

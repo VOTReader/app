@@ -25,6 +25,7 @@ import { placeName } from './reading-order.js';
 import { pageKeyOf, sharedIdOf } from './hl-keys.js';
 import { foldLower } from './fold-accents.js';
 import { findInList, typedWords } from './list-find.js';
+import { placeNamed } from './made-place.js';
 import { BIBLE_BOOKS } from '../data/canon-books.js';
 
 /**
@@ -122,38 +123,47 @@ function _said(b, title) {
   return quoted ? { words: label } : { name: label };
 }
 
+/** @param {any[]} a @param {string} [sep] each of them once, the empty ones left out */
+const _once = (a, sep = '\n') => [...new Set(a.map((s) => String(s || '').trim()).filter(Boolean))].join(sep);
+
+/** What the reader wrote on one record, its name first, and none of the app's own words. @param {any} b @param {{ name?: string, words?: string }} [said] */
+export const bookmarkSaid = (b, said = _said(b, _bookmarkSourceLabel(pageKeyOf(b.hlKey)))) => _once([said.name, said.words, b.thought]);
+
 /**
  * A page's bookmark in words, from every record an older version may have kept on the page (stores/bookmark-store.js): the
  * names the reader gave them, or the page's title; what he wrote on them; and the lines and paragraphs they were made on,
- * for opening the page there, with what he said of each. Two in one paragraph are one place.
+ * for opening the page there, with what finds each (`said`) and what of that is his own (`his`). Two on one verse are one
+ * place. `whole`: what he said of the whole page.
  * @param {any[]} recs newest first @param {string} hlKey the page's
- * @returns {{ label: string, thought: string, places: { key: string, text: string, name: string, said: string }[] }}
+ * @returns {{ label: string, thought: string, whole: string, places: { key: string, text: string, name: string, said: string, his: string }[] }}
  */
 export function _bookmarkWords(recs, hlKey) {
   const title = _bookmarkSourceLabel(hlKey), said = recs.map((b) => _said(b, title));
-  /** @param {any[]} a @param {string} sep */
-  const once = (a, sep) => [...new Set(a.map((s) => String(s || '').trim()).filter(Boolean))].join(sep);
   /** @type {Map<string, any>} */ const places = new Map();
+  let whole = '';
   recs.forEach((b, i) => {
-    const parts = b.hlKey.replace(/:\d+-\d+$/, '').split(':'), at = parts.join(':'), verse = /^(bible|study)$/.test(parts[0]) && parseInt(parts[parts[0] === 'bible' ? 3 : 2], 10);
-    if (parts.length < (parts[0] === 'bible' ? 4 : 3)) return;
-    const his = once([said[i].name, said[i].words, said[i].line, b.thought], '\n'), here = places.get(at);
-    if (here) { here.said = once([here.said, his], '\n'); return; }
+    const parts = b.hlKey.replace(/:\d+-\d+$/, '').split(':'), verse = /^(bible|study)$/.test(parts[0]) && parseInt(parts[parts[0] === 'bible' ? 3 : 2], 10), at = verse ? parts.join(':') : b.hlKey;
+    const his = bookmarkSaid(b, said[i]), all = _once([said[i].line, his]), here = places.get(at);
+    if (parts.length < (parts[0] === 'bible' ? 4 : 3)) { whole = _once([whole, his]); return; }
+    if (here) { here.said = _once([here.said, all]); here.his = _once([here.his, his]); return; }
     const words = _line(b.text || said[i].words || said[i].name).split(' ').slice(0, 8).join(' '), name = verse ? 'verse ' + verse : words && '“' + words + '”';
-    places.set(at, { key: b.hlKey, text: b.text || '', said: his, name: name && ![...places.values()].some((p) => p.name === name) ? name : 'place ' + (places.size + 1) });
+    places.set(at, { key: b.hlKey, text: b.text || '', said: all, his, name: name && ![...places.values()].some((p) => p.name === name) ? name : 'place ' + (places.size + 1) });
   });
-  return { label: once(said.map((s) => s.name), '\u00a0· ') || title, thought: once(said.map((s) => s.words).concat(recs.map((b) => b.thought)), '\n'), places: [...places.values()] };
+  return { label: _once(said.map((s) => s.name), '\u00a0· ') || title, thought: _once(said.map((s) => s.words).concat(recs.map((b) => b.thought))), whole, places: [...places.values()] };
 }
 
 /**
- * Where on its page a bookmark opens: at the newest line it was made on, or the one whose own words were searched for (by
- * the lists' rule). None for one made on the whole page.
- * @param {any} bkm @param {string} typed @returns {{ key: string, text: string } | undefined}
+ * Where on its page a bookmark opens: at the newest line it was made on, or where the one searched for was made, a line or
+ * the whole page: the one called what was typed, else the one made there, else the first that says it (the lists' rule), his
+ * own words before the app's. None for one made on the whole page alone.
+ * @param {any} bkm @param {string} typed @returns {any}
  */
 export function bookmarkPlace(bkm, typed) {
-  const places = /** @type {any[]} */ (bkm.places || []);
-  const said = /\d\s*$/.test(typed) ? { words: () => '', said: typedWords(typed) } : undefined;   // "john 3:3" is not John 3:36
-  return findInList(places, typed, (p) => foldLower(saidAt(p)), said)[0] || places[0];
+  const places = /** @type {any[]} */ (bkm.places || []), all = [...places, { key: bkm.hlKey, his: bkm.whole }], q = typedWords(typed), place = placeNamed(typed);
+  const his = (/** @type {any} */ p) => foldLower(p.his || ''), said = /\d$/.test(q) ? { words: () => '', said: q } : undefined;   // "john 3:3" is not John 3:36
+  return (q && (all.find((p) => typedWords(his(p).split('\n')[0]) === q)
+    || (place && !place.is(bkm.hlKey) && places.find((p) => place.is(p.key)))
+    || findInList(all, typed, his)[0] || findInList(places, typed, (p) => foldLower(saidAt(p)), said)[0])) || places[0];
 }
 
 /** What finds a place an older version's bookmark was made on: what was said of it, the words it had there, and its verse. @param {any} p */
@@ -168,7 +178,9 @@ export function _bookmarkSourcePlace(hlKey) {
   var kind = parts[0];
   if (isTextKind(kind)) {
     var ctx = (typeof findEntryContext === 'function') ? findEntryContext(parts[1], kind) : null;
-    return ctx && ctx.collection ? ctx.collection : '';
+    if (!ctx || !ctx.collection) return '';
+    // The Odds Chart is one page: its name stands above.
+    return !ctx.studyId ? ctx.collection : ctx.collection === ctx.title ? 'Studies' : studyShortTitle(ctx.collection);
   }
   if (kind === 'bible') {
     return (typeof bookCategory === 'function') ? bookCategory(parts[1]) : '';

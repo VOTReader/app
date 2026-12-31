@@ -24,6 +24,8 @@ import { OWN_LETTER_COLS } from '../data/scripture-resolution.js';
 import { SONG_KEY_PREFIX, isSongId, isSongKey, isSongUrl, songIdOfKey } from './audio-track.js';
 import { NetStatus, isNetworkError } from './net-status.js';
 import { GENRES, basesOf, isGenre, songSort, versionName } from './song-sort.js';
+import { collectionOf, lettersOfKey, openingOf } from './collection-pages.js';
+import { hasSungLines } from './song-times.js';
 
 export { isSongKey };
 
@@ -62,13 +64,13 @@ const FILTER_KEYS = ['col', 'style', 'letter', 'family', 'q', 'lang', 'dl'];
  * @typedef {{ id: string, t: string, f: string, v: string, st: string[], dl: string, lang: string | null,
  *   src: SongSource, d: number, b: number, sh: number, cr: string | null, lyr: number, rd: string | null,
  *   fs: string, hid: boolean, dup: string | null, vb: number | null, vs: boolean, bs: string, bs2: string, dv: string,
- *   lu: number | null, w: string, k: string, g: string, g2: string }} Song  w, k, g, g2: song-sort.js
+ *   lu: number | null, w: string, k: string, g: string, g2: string, pt: [number, number] | null }} Song  w, k, g, g2, pt: song-sort.js
  * @typedef {{ id: string, t: string, feat: string, n: number, col: string, src: SongSource, lb: string,
  *   vs: boolean, vfeat: string, nvs: number }} SongFamily
  * @typedef {{ key: string, song: string | null, d: number }} SongReading
  * @typedef {{ schema: number, version: string, generated: string, songs: Song[], families: SongFamily[],
  *   readings: SongReading[], styles: Record<string, string>,
- *   byId: Map<string, Song>, famById: Map<string, SongFamily>, versions: Map<string, Song[]>,
+ *   byId: Map<string, Song>, famById: Map<string, SongFamily>, versions: Map<string, Song[]>, takes: Map<string, Song[]>,
  *   zips: Record<string, SongZip> }} SongCatalogData
  * @typedef {{ u: string, b: number, n: number, at: string, p: { u: string, b: number, n: number }[] }} SongZip  a playlist's
  *   ready-made zip ("Download the files"): one file (u), or a set over 1 GB in parts (p, in order; u ''), b and n the totals
@@ -147,7 +149,7 @@ function _song(raw) {
   const lang = _str(raw.lang, 12) || null;
   const src = _source(raw.src);
   // What its words were proved to be, and how it sounds (song-sort.js). The proof decides the bases every list reads.
-  const { w, k, g, g2, from, heard } = songSort(raw, st);
+  const { w, k, g, g2, from, heard, pt } = songSort(raw, st);
   const bases = basesOf(w, k, BASES.indexOf(raw.bs) >= 0 ? raw.bs : '', BASES.indexOf(raw.bs2) >= 0 ? raw.bs2 : '', vb);
   return {
     id: raw.id,
@@ -181,7 +183,7 @@ function _song(raw) {
     dv: typeof raw.dv === 'string' && /^[a-z-]{1,24}$/.test(raw.dv) ? raw.dv : '',
     // How loud it is (integrated, LUFS): the player brings the songs to one level (audio-player/level.js).
     lu: typeof raw.lu === 'number' && raw.lu > -70 && raw.lu < 0 ? raw.lu : null,
-    w, k, g, g2,
+    w, k, g, g2, pt,
   };
 }
 
@@ -241,6 +243,10 @@ export function normalizeSongCatalog(value) {
     const fam = /** @type {SongFamily} */ (famById.get(song.f));
     if ((fam.src.k === 'none' || !fam.col) && song.src.k === 'letter' && song.w === 'only') { fam.src = song.src; fam.col = song.src.id.split(':')[0]; }
   }
+  /** @type {Map<string, Song[]>} */
+  const takes = new Map();
+  for (const song of songs) if (_visible(song)) { const key = _takeKey(song), list = takes.get(key); if (list) list.push(song); else takes.set(key, [song]); }
+  for (const by of [versions, takes]) for (const [key, list] of by) if (list.length > 1) by.set(key, _inOrder(list, famById));
   // The sounds the songs have, by the app's own names, then what a catalog names beside them (Spanish, Instrumental).
   const sounds = new Set(songs.filter(_visible).map((s) => s.g));
   /** @type {Record<string, string>} */
@@ -271,7 +277,7 @@ export function normalizeSongCatalog(value) {
     .map((r) => ({ key: _str(r.key, 240), song: isSongId(r.song) ? r.song : null, d: _num(r.d) }));
   return {
     schema: SONG_CATALOG_SCHEMA, version: _str(raw.version, 64), generated: _str(raw.generated, 64),
-    songs, families: Array.from(famById.values()), readings, styles, byId, famById, versions, zips,
+    songs, families: Array.from(famById.values()), readings, styles, byId, famById, versions, takes, zips,
   };
 }
 
@@ -392,7 +398,7 @@ const SUNG_KEY = 'vot-sung-letters';
 let _sung = null;
 
 function _keepSung() {
-  const keys = new Set(songs().filter((s) => _visible(s) && _singsWords(s) && s.src.k === 'letter' && _shown(s.src)).map((s) => s.src.id));
+  const keys = new Set(songs().filter((s) => _visible(s) && isVerbatimSong(s) && !isSpokenSong(s) && s.src.k === 'letter' && _shown(s.src)).map((s) => s.src.id));
   if (_sung && _sung.size === keys.size && [...keys].every((k) => /** @type {Set<string>} */ (_sung).has(k))) return;
   _sung = keys;
   try { localStorage.setItem(SUNG_KEY, JSON.stringify([...keys])); } catch (_e) { /* no storage: the pill comes with the catalog */ }
@@ -542,22 +548,71 @@ export function familyById(id) {
 function _visible(song) { return !!song && !song.hid && !!song.sh; }
 
 /**
- * The visible versions of a family, FEATURED FIRST, then catalog order.
+ * The visible versions of a family, in their order (_inOrder).
  * @param {SongFamily | null | undefined} family @returns {Song[]}
  */
 export function versionsOf(family) {
-  const list = family && _catalog ? (_catalog.versions.get(family.id) || []).filter(_visible) : [];
-  const at = list.findIndex((s) => s.id === family.feat);
-  return at > 0 ? [list[at]].concat(list.slice(0, at), list.slice(at + 1)) : list;
+  return family && _catalog ? (_catalog.versions.get(family.id) || []).filter(_visible) : [];
 }
 
 /**
- * The family's featured version (the flock's first take), or its first
- * visible version when the featured one is hidden. Null when none is visible.
+ * The version a family leads with, its first. Null when none is visible.
  * @param {SongFamily | null | undefined} family @returns {Song | null}
  */
 export function featuredOf(family) {
   return versionsOf(family)[0] || null;
+}
+
+/* ── the versions of a song ─────────────────────────────────────────────
+   Many people sing the same Letter, some of them a part of it, each under a title of their own. To a listener these are
+   versions of one thing (Corbin 2026-12-27: "I next-songed into more versions, but those versions weren't actually
+   selectable"). So the versions of a song of the Lord's Word only are all the recordings of its words: of the same Letter
+   or chapter, in the same language, sung or read aloud as it is. Any other song has those of its own title. */
+
+/** What versions of one song have in common. @param {Song} s @returns {string} */
+function _takeKey(s) {
+  const word = _shown(s.src) && (isVerbatimSong(s) || (!!s.lang && s.lang !== 'en' && isWordOnly(s)));
+  return word ? [s.src.k, s.src.id, isSpokenSong(s) ? 'read' : 'sung', s.lang || 'en'].join(' ') : s.f || s.id;
+}
+
+/** Which take a version is, by its label ("Cinematic · Take 6"); the ones without a number come first. @param {Song} s */
+const _takeNo = (s) => Number((/\btake (\d+)/i.exec(s.v) || [])[1]) || 0;
+
+/**
+ * Versions in the one order they lead a list, their covers stand in, and they play in: closest to the Word first; of these
+ * the whole text before a part of it, and last those that came without words, for nobody knows how much they sing; the recordings
+ * without a name last; of the parts half and more before the shorter ones, and these as the text goes on; words that can be
+ * followed before words that cannot; the letter's own title, the catalog's own pick, and the takes as they are numbered.
+ * Each person's stand together.
+ * @param {Song[]} list @param {Map<string, SongFamily>} fams @returns {Song[]}
+ */
+function _inOrder(list, fams) {
+  const key = (/** @type {Song} */ s, /** @type {number} */ i) => {
+    const f = fams.get(s.f), [n, at] = s.pt || [100, 0], tier = SONG_SETS.indexOf(songTier(s));
+    return [tier < 0 ? SONG_SETS.length : tier, s.pt ? 1 : s.lyr ? 0 : 2, s.cr ? 0 : 1, n < 50 ? 1 : 0, n < 50 ? at : -n, -n, s.lyr === 2 || hasSungLines(s.id) ? 0 : 1, s.src.id.endsWith(':' + s.f) ? 0 : 1, f && s.id === (f.vfeat || f.feat) ? 0 : 1, _takeNo(s), i];
+  };
+  /** @type {Map<string, Song[]>} */
+  const by = new Map();
+  for (const { s, k } of list.map((x, i) => ({ s: x, k: key(x, i) })).sort((a, b) => _byPos(a.k, b.k))) {
+    const own = k[0] + ' ' + k[1] + ' ' + s.cr, mine = by.get(own);
+    if (mine) mine.push(s); else by.set(own, [s]);
+  }
+  return [...by.values()].flat();
+}
+
+/**
+ * All versions of a song, itself among them, in their order. A hidden one (kept, or shared by a link) stands before them.
+ * @param {Song | null | undefined} song @returns {Song[]}
+ */
+export function takesOf(song) {
+  if (!song) return [];
+  const list = (_catalog && _catalog.takes.get(_takeKey(song))) || [];
+  return list.some((s) => s.id === song.id) ? list : [song].concat(list);
+}
+
+/** Are these two versions of one song? @param {Song | null | undefined} a @param {Song | null | undefined} b @returns {boolean} */
+export function areTakes(a, b) {
+  return !!a && !!b && _takeKey(a) === _takeKey(b);
 }
 
 /**
@@ -634,46 +689,23 @@ export function isVerbatimSong(song) {
   return !!song && song.vs === true;
 }
 
-/** The letter's own words, sung. @param {Song} song */
-const _singsWords = (song) => isVerbatimSong(song) && !isSpokenSong(song);
-/** The letter's own words sung in another language. @param {Song} song */
-const _translates = (song) => !!song.lang && song.lang !== 'en' && song.bs === 'letter-words' && !isSpokenSong(song);
-/** The letter's own words, read aloud (over music). @param {Song} song */
-const _readsWords = (song) => isVerbatimSong(song) && isSpokenSong(song);
-
 /**
  * The songs made from one letter (`volKey:letterId`), medium or high
- * confidence only — low is never shown (README §1.4). Grouped by family,
- * featured first.
+ * confidence only — low is never shown (README §1.4), closest to the Word
+ * first, a title's versions together.
  *
- * `{ verbatim: true }` keeps only the songs that SING the letter's own words
- * (the "Hear it sung" pill and the letter's songs card): a family with none
- * drops out, and each family leads with its `vfeat` (the version "Hear it
- * sung" plays), then its other verbatim versions. A voice that reads the
- * letter over music is not singing it (Corbin 2026-12-23, Letter 63: "Hear it
- * sung is actually just the audio recording for this letter"): those come with
- * `{ verbatim: true, spoken: true }` instead, and only those. A translation of the words (no `vs`: they are not the
- * letter's English) stands with the version it goes with, never alone.
+ * `{ verbatim: true }`: only the recordings that SING the letter's own words, all of them versions of one song whatever
+ * their titles (takesOf): what "Hear it sung" plays, in the order it plays them, and what the letter's card shows. A voice
+ * that reads the letter over music is not singing it (Corbin 2026-12-23, Letter 63: "Hear it sung is actually just the
+ * audio recording for this letter"): those come with `{ verbatim: true, spoken: true }` instead, and only those.
  * @param {unknown} letterKey @param {{ verbatim?: boolean, spoken?: boolean }} [opts] @returns {Song[]}
  */
 export function songsForLetter(letterKey, opts) {
-  if (typeof letterKey !== 'string' || !letterKey) return [];
-  const verbatim = !!(opts && opts.verbatim === true);
+  if (typeof letterKey !== 'string' || !letterKey || !_catalog) return [];
+  if (opts && opts.verbatim) return (_catalog.takes.get(['letter', letterKey, opts.spoken ? 'read' : 'sung', 'en'].join(' ')) || []).slice();
   const f = { letter: letterKey };
-  /** @type {SongRows[]} */
-  const rows = [];
-  for (const fam of familiesFor(f)) {
-    let list = _matchingVersions(fam, f);
-    if (verbatim) {
-      const own = opts && opts.spoken === true ? _readsWords : _singsWords, any = list.some(own);
-      list = list.filter((s) => own(s) || (any && own === _singsWords && _translates(s)));
-      const at = list.findIndex((s) => s.id === fam.vfeat);
-      if (at > 0) list = [list[at]].concat(list.slice(0, at), list.slice(at + 1));
-    }
-    if (list.length) rows.push(_rows(fam, list));
-  }
   // One Letter's songs, closest to the Word first (Corbin 2026-12-02), then A to Z.
-  return _flat(rows.sort(_byWord));
+  return _flat(familiesFor(f).map((fam) => _rows(fam, _matchingVersions(fam, f))).sort(_byWord));
 }
 
 /**
@@ -807,12 +839,6 @@ export function songMixLabel(s) {
   return s.bs === 'letter-words' || s.bs2 === 'letter-words' ? 'Partly the Letter’s words' : 'Partly Bible words';
 }
 
-/** A family's versions with its `vfeat` (the version "Hear it sung" plays) moved first when it is among them. */
-function _vfeatFirst(fam, list) {
-  const at = list.findIndex((s) => s.id === fam.vfeat);
-  return at > 0 ? [list[at]].concat(list.slice(0, at), list.slice(at + 1)) : list;
-}
-
 /* ── the order of a list (Corbin 2026-12-02: "the sorting is also just sort of, poor") ───────────────────
    Every list of songs reads in one order, the same in the app and in a playlist's ready-made zip (the publisher's
    members come from songsForKey): closest to the Word first (a maker's songs, a search: the hub's set order), then
@@ -837,15 +863,13 @@ const _letterIdx = new Map();
  * @param {string} col @param {string} id @returns {number}
  */
 function _letterAt(col, id) {
-  const g = /** @type {any} */ (globalThis);
-  const entry = g.COL_BY_KEY && typeof g.COL_BY_KEY.get === 'function' ? g.COL_BY_KEY.get(col) : null;
-  const letters = entry && typeof g.colLetterArr === 'function' ? g.colLetterArr(entry) : null;
+  const letters = lettersOfKey(col);
   if (!Array.isArray(letters) || !letters.length) return -1;
   let idx = _letterIdx.get(col);
   if (!idx || idx.arr !== letters) {
     /** @type {Map<string, number>} */
     const at = new Map();
-    [typeof g.colPreface === 'function' ? g.colPreface(entry) : null, ...letters].forEach((l, i) => { if (l && typeof l.id === 'string' && !at.has(l.id)) at.set(l.id, i); });
+    [openingOf(collectionOf(col)), ...letters].forEach((l, i) => { if (l && typeof l.id === 'string' && !at.has(l.id)) at.set(l.id, i); });
     idx = { arr: letters, at };
     _letterIdx.set(col, idx);
   }
@@ -893,12 +917,13 @@ function _byTitle(a, b) {
   return lx < ly ? -1 : lx > ly ? 1 : 0;
 }
 
-/** @typedef {{ fam: SongFamily, list: Song[], rank: number, pos: number[] }} SongRows  a family and its songs in a list */
+/** @typedef {{ fam: SongFamily, list: Song[], rank: number, pos: number[], top: Song, at: number }} SongRows  a family and
+ *  its songs in a list; `top`, `at`: the first of all the versions of its song (takesOf), and how far down them it stands */
 
 /** @param {SongFamily} fam @param {Song[]} list @returns {SongRows} */
 function _rows(fam, list) {
-  const tier = songTier(list[0]);
-  return { fam, list, rank: Object.prototype.hasOwnProperty.call(TIER_RANK, tier) ? TIER_RANK[tier] : SONG_SETS.length, pos: _textPos(fam, list[0]) };
+  const tier = songTier(list[0]), all = takesOf(list[0]);
+  return { fam, list, rank: Object.prototype.hasOwnProperty.call(TIER_RANK, tier) ? TIER_RANK[tier] : SONG_SETS.length, pos: _textPos(fam, list[0]), top: all[0], at: all.indexOf(list[0]) };
 }
 
 /** @param {number[]} a @param {number[]} b */
@@ -907,12 +932,12 @@ function _byPos(a, b) {
   return 0;
 }
 
-/** @param {SongRows} a @param {SongRows} b */
-const _byId = (a, b) => (a.fam.id < b.fam.id ? -1 : a.fam.id > b.fam.id ? 1 : 0);
+/** A to Z; one Letter's versions, each by a name of its own, together and as its card has them: the whole Letter before a part. @param {SongRows} a @param {SongRows} b */
+const _bySong = (a, b) => _byTitle(a.top.t, b.top.t) || (a.top.id < b.top.id ? -1 : a.top.id > b.top.id ? 1 : a.at - b.at);
 /** A set, a maker, a search: closest to the Word, then the source, then the title. @param {SongRows} a @param {SongRows} b */
-const _byWord = (a, b) => a.rank - b.rank || _byPos(a.pos, b.pos) || _byTitle(a.fam.t, b.fam.t) || _byId(a, b);
+const _byWord = (a, b) => a.rank - b.rank || _byPos(a.pos, b.pos) || _bySong(a, b);
 /** A volume: its Letters in reading order, each Letter's songs closest to the Word first. @param {SongRows} a @param {SongRows} b */
-const _byLetter = (a, b) => _byPos(a.pos, b.pos) || a.rank - b.rank || _byTitle(a.fam.t, b.fam.t) || _byId(a, b);
+const _byLetter = (a, b) => _byPos(a.pos, b.pos) || a.rank - b.rank || _bySong(a, b);
 
 /** @param {SongRows[]} rows @returns {Song[]} */
 function _flat(rows) {
@@ -938,8 +963,8 @@ export function rankFamilies(fams) {
 }
 
 /**
- * The visible songs of one set in its order (above), grouped by family, each family's lead first: its `vfeat` when
- * that is in the set, otherwise its featured order. [] for a set this build does not know, or before the catalog loads.
+ * The visible songs of one set in its order (above), grouped by family, each family's versions in theirs. [] for a set
+ * this build does not know, or before the catalog loads.
  * @param {unknown} name @returns {Song[]}
  */
 export function songsInSet(name) {
@@ -948,7 +973,7 @@ export function songsInSet(name) {
   /** @type {SongRows[]} */
   const rows = [];
   for (const fam of families()) {
-    const own = versionsOf(fam).filter((x) => _inSet(key, x)), list = key === 'all' ? own : _vfeatFirst(fam, own);
+    const list = versionsOf(fam).filter((x) => _inSet(key, x));
     if (key === 'several' && new Set(list.map((x) => x.cr).filter(Boolean)).size < 2) continue;
     if (list.length) rows.push(_rows(fam, list));
   }
@@ -980,8 +1005,7 @@ export function songMakers() {
 /**
  * One volume's songs split by what their words are (the volume page's chips): 'words' the Letter's own words
  * (sung or spoken, a hybrid too), 'about' about the Letter in the maker's words; anything else gives every visible
- * version. Its Letters in reading order, each Letter's songs closest to the Word first, a family's versions together
- * (`vfeat` first among the Letter's words).
+ * version. Its Letters in reading order, each Letter's songs closest to the Word first, a family's versions together.
  * @param {unknown} col @param {unknown} split @returns {Song[]}
  */
 export function songsInVolume(col, split) {
@@ -991,8 +1015,7 @@ export function songsInVolume(col, split) {
   const rows = [];
   for (const fam of families()) {
     const list = versionsOf(fam).filter((s) => songVolume(s) === col).filter((s) => !want || basisOf(s) === want || s.bs2 === want);
-    // The Letter's words lead with the version "Hear it sung" plays; otherwise the family's featured order.
-    if (list.length) rows.push({ ..._rows(fam, want === 'letter-words' ? _vfeatFirst(fam, list) : list), pos: _srcPos(list[0].src) });
+    if (list.length) rows.push({ ..._rows(fam, list), pos: _srcPos(list[0].src) });
   }
   return _flat(rows.sort(_byLetter));
 }
@@ -1174,7 +1197,7 @@ function _fromStart(list, startId, shuffled, one, wrap) {
 
 /**
  * The listener's version choices in a described queue: {catalog version id: chosen version id}, kept only where
- * both are real songs of one family. At most 50.
+ * both are real songs (songQueue asks whether they are versions of one). At most 50.
  * @param {unknown} swaps @returns {Record<string, string> | null}
  */
 export function cleanSongSwaps(swaps) {
@@ -1242,7 +1265,7 @@ export function songQueue(desc) {
   if (!swaps) return ordered;
   return ordered.map((s) => {
     const to = swaps[s.id] ? songById(swaps[s.id]) : null;
-    return to && _visible(to) && to.f === s.f ? /** @type {Song} */ (to) : s;
+    return to && _visible(to) && (to.f === s.f || areTakes(to, s)) ? /** @type {Song} */ (to) : s;
   });
 }
 
@@ -1264,7 +1287,7 @@ export function _resetSongCatalogForTests() {
   _catalog = null;
   _loadPromise = null;
   _error = false;
-  _version = 0;
+  _version++;   // never back to a number something was worked out for (song-places.js once)
   _listeners.clear();
   _checkedAt = 0;
   _lastFailed = false;
@@ -1294,6 +1317,7 @@ export const SongCatalog = {
   familiesFor,
   versionsOf,
   featuredOf,
+  takesOf,
   songsForLetter,
   songsComing,
   songVolume,

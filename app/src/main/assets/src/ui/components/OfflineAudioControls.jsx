@@ -19,6 +19,7 @@ import { showToast, showUndoToast } from '../../utils/toast.js';
 import { useStoreVersion } from '../../hooks/use-store-version.js';
 import { deviceCopy } from '../../utils/device-word.js';
 import { phoneSize as formatBytes } from '../../utils/format-bytes.js';
+import { IconFrame } from './UiIcon.jsx';
 
 /** The phone keeps this much free beyond a download (OfflineAudioStore's SPACE_MARGIN). */
 export const SPACE_MARGIN = 200 * 1024 * 1024;
@@ -169,10 +170,10 @@ export function downloadWhenOnline(off, items) {
 }
 
 export function DownloadIcon() {
-  return <svg className="offline-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11" /><path d="M7 10.5l5 5 5-5" /><path d="M5 19.5h14" /></svg>;
+  return <IconFrame className="offline-icon"><path d="M12 4v11" /><path d="M7 10.5l5 5 5-5" /><path d="M5 19.5h14" /></IconFrame>;
 }
 export function AlertIcon() {
-  return <svg className="offline-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 7.5v5.5" /><path d="M12 16.5v.01" /></svg>;
+  return <IconFrame className="offline-icon"><circle cx="12" cy="12" r="9" /><path d="M12 7.5v5.5" /><path d="M12 16.5v.01" /></IconFrame>;
 }
 
 /** @param {any[][]} units each row's reading @returns {any[][]} the rows that have a recording */
@@ -190,11 +191,11 @@ export function OnPhoneRing({ share }) {
   const all = share >= 1;
   const c = 2 * Math.PI * 9;
   return (
-    <svg className="offline-ring" viewBox="0 0 24 24" aria-hidden="true">
+    <IconFrame className="offline-ring">
       <circle className="offline-ring-track" cx="12" cy="12" r="9" />
       {all ? <path className="offline-ring-tick" d="M8 12.3l2.7 2.7L16 9.6" />
         : <circle className="offline-ring-arc" cx="12" cy="12" r="9" strokeDasharray={(c * Math.max(0.04, share)).toFixed(2) + ' ' + c.toFixed(2)} transform="rotate(-90 12 12)" />}
-    </svg>
+    </IconFrame>
   );
 }
 
@@ -264,7 +265,7 @@ export function useListenMinutes(tracks, paced = false) {
 }
 
 export function CloudOffIcon() {
-  return <svg className="offline-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 18.5h9.8a3.7 3.7 0 0 0 .9-7.3 5.6 5.6 0 0 0-9.4-3" /><path d="M6.3 9.2A4.7 4.7 0 0 0 7.5 18.5" /><path d="M4 4l16 16" /></svg>;
+  return <IconFrame className="offline-icon"><path d="M7.5 18.5h9.8a3.7 3.7 0 0 0 .9-7.3 5.6 5.6 0 0 0-9.4-3" /><path d="M6.3 9.2A4.7 4.7 0 0 0 7.5 18.5" /><path d="M4 4l16 16" /></IconFrame>;
 }
 
 /** "4 of 10 MB": the unit said once when both halves share it. @param {number} done @param {number} total */

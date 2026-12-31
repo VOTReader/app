@@ -28,6 +28,7 @@
  *   C2     then the banner offers Back up now, and the backup holds the save the closed database refused (lw-engine-17).
  *
  * No reader's words are printed: the walk writes its own marker strings and reports counts.
+ * --part brim walks W1, E1 and G1, --part refused the rest (each waits out a store's retries, so side by side they take half).
  * RETRY_SPENT_MS (default 110000) shortens R1's wait for a quick look; below 105000 R1 no longer proves the fix.
  * Exit 0 PASS, 1 FAIL, 3 harness error (a refusal did not happen, a control was not found).
  */
@@ -43,6 +44,8 @@ installFailureReport(TAG);
 
 const MARK = 'zq' + 'storagefull';               // a string no letter contains
 const RETRY_SPENT_MS = Number(process.env.RETRY_SPENT_MS || 110000);   // STORE-4's 5+10+30+60 s, and a little
+const PART = process.argv.includes('--part') ? process.argv[process.argv.indexOf('--part') + 1] : '';   // brim: W1, E1, G1; refused: the rest; none: both
+if (!['', 'brim', 'refused'].includes(PART)) { console.error('--part brim or --part refused'); process.exit(3); }
 const STORES = ['AnnotationStore', 'NoteStore', 'BookmarkStore', 'JournalStore', 'ReadingPlanStore'];
 const TOLD = /couldn.t be saved|wasn.t saved/i;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -175,11 +178,41 @@ async function check(name, store, told, onScreen) {
 
 function readdirSafe(d) { try { return readdirSync(d); } catch (_e) { return []; } }
 
+/** A highlight through the selection bar; `just()` runs right before the colour tap. Resolves its id, and what was said after it. */
+async function highlight(just = async () => {}) {
+  const sel = await page.evaluate(() => {
+    const el = [...document.querySelectorAll('[data-hl-key]')].find((x) => !x.closest('[inert]') && (x.textContent || '').trim().length > 30);
+    if (!el) return null;
+    const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    let t = w.nextNode(); while (t && t.nodeValue.trim().length < 20) t = w.nextNode();
+    if (!t) return null;
+    el.scrollIntoView({ block: 'center' });
+    const r = document.createRange(); const a = t.nodeValue.search(/\S/);
+    r.setStart(t, a); r.setEnd(t, a + 20);
+    const s = getSelection(); s.removeAllRanges(); s.addRange(r);
+    return el.getAttribute('data-hl-key');
+  });
+  need(sel, 'no passage text to select');
+  await page.waitForSelector('.sel-toolbar .sel-color-btn', { timeout: 8000 });
+  await just();
+  await page.evaluate(() => { const b = document.querySelector('.sel-toolbar .sel-color-btn'); b && b.click(); });
+  const at = Date.now();
+  const told = await watch(4000);
+  const gid = await page.evaluate((key) => {
+    const host = [...document.querySelectorAll('[data-hl-key]')].find((x) => x.getAttribute('data-hl-key') === key && !x.closest('[inert]'));
+    const m = host && host.querySelector('[data-group-id]');
+    return m ? m.getAttribute('data-group-id') : null;
+  }, sel);
+  need(gid, 'W1 the colour tap made no highlight');
+  return { gid, at, told };
+}
+
 async function main() {
   const served = await serveOwnTree();
   url = served.url; origin = new URL(url).origin;
   const marks = {};
   try {
+    if (PART !== 'refused') {
     // ---- 1. a real full quota ------------------------------------------------------------------------------
     await launch(null);
     await openLetter();
@@ -204,30 +237,7 @@ async function main() {
     need(filled.n > 0, 'the filler landed nothing: the profile had no room to start with');
 
     // W1 a highlight through the selection bar, the moment the quota is full
-    const sel = await page.evaluate(() => {
-      const el = [...document.querySelectorAll('[data-hl-key]')].find((x) => !x.closest('[inert]') && (x.textContent || '').trim().length > 30);
-      if (!el) return null;
-      const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
-      let t = w.nextNode(); while (t && t.nodeValue.trim().length < 20) t = w.nextNode();
-      if (!t) return null;
-      el.scrollIntoView({ block: 'center' });
-      const r = document.createRange(); const a = t.nodeValue.search(/\S/);
-      r.setStart(t, a); r.setEnd(t, a + 20);
-      const s = getSelection(); s.removeAllRanges(); s.addRange(r);
-      return el.getAttribute('data-hl-key');
-    });
-    need(sel, 'no passage text to select');
-    await page.waitForSelector('.sel-toolbar .sel-color-btn', { timeout: 8000 });
-    await fill();
-    await page.evaluate(() => { const b = document.querySelector('.sel-toolbar .sel-color-btn'); b && b.click(); });
-    const w1At = Date.now();
-    const toldW1 = await watch(4000);
-    const gid = await page.evaluate((key) => {
-      const host = [...document.querySelectorAll('[data-hl-key]')].find((x) => x.getAttribute('data-hl-key') === key && !x.closest('[inert]'));
-      const m = host && host.querySelector('[data-group-id]');
-      return m ? m.getAttribute('data-group-id') : null;
-    }, sel);
-    need(gid, 'W1 the colour tap made no highlight');
+    const { gid, at: w1At, told: toldW1 } = await highlight(fill);
     marks.W1 = gid;
     await check('W1 highlight (full quota)', 'AnnotationStore', toldW1, async () => !!(await page.$(`[data-group-id="${gid}"]`)));
 
@@ -270,10 +280,13 @@ async function main() {
     if (indexLeft) fails.push('G1 the disk stayed full past every retry and the search index (rebuilt offline) kept its room');
     if (!hitG1) fails.push('G1 the search index gave way, yet the refused highlight is not on disk');
 
+    }
+    if (PART !== 'brim') {
     // ---- 2. the browser refuses the app's database ---------------------------------------------------------
-    await page.goBack().catch(() => {});
-    await sleep(800);
+    await launch(null);
     await openLetter();
+    const { gid } = await highlight();
+    marks.W1 = gid;
     await refuse(true);
     // W2 a note on W1's highlight
     await page.evaluate((g) => {
@@ -379,6 +392,7 @@ async function main() {
       const held = readFileSync(f).includes(Buffer.from(MARK + '-c'));
       note(`C2 the backup holds the bookmark the closed database refused: ${held}`);
       if (!held) fails.push('C2 the backup taken with the database closed lacks the bookmark on screen');
+    }
     }
   } catch (e) {
     if (e instanceof Harness) console.log(`[${TAG}] harness: ${e.message}`);

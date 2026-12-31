@@ -2,36 +2,26 @@
    scripture-web/places — what a place of the web is called and where it opens
    in the reader: a verse, a stretch of them, a chapter, a link's end. Below
    describe.js, shelves.js and panel-model.js, which all name places
-   (Cluster F, bundle-d). resolveVerseText is a free global, asked at call time.
+   (Cluster F, bundle-d).
    ═══════════════════════════════════════════════════════════════════════ */
 
-import { chapterName } from '../chapter-name.js';
+import { chapterName, psalmName } from '../chapter-name.js';
 
 /** A LinkEndpoint's own label, falling back to its key. */
 export function endpointLabel(ep) {
-  if (!ep) return '';
-  return ep.label || ep.key || '';
-}
-
-/** Verse text via the app's own resolver, once the Bible corpus has landed. */
-export function verseTextFor(ref) {
-  if (typeof resolveVerseText !== 'function') return '';
-  try {
-    const t = resolveVerseText({ type: 'bible', bookId: ref.bookId, chapter: ref.chapter, verse: ref.verse });
-    return t || '';
-  } catch (_e) { return ''; }
+  return ep ? psalmName(ep.label || ep.key) : '';
 }
 
 /**
- * The reader endpoint of one Bible verse the graph knows (the panel's "Open in reader ›" and a
- * row's Open): one verse, so the jump flashes that verse.
- * @param {{bookId:string, chapter:number, verse:number, label:string}} ref
+ * The reader endpoint of a Bible verse the graph knows (the panel's "Open in reader ›" and a row's
+ * Open), or of a passage, that verse and `more` after it: the jump flashes every one.
+ * @param {{bookId:string, chapter:number, verse:number, label:string}} ref @param {number} [more]  none for undefined or NaN
  */
-export function verseEndpoint(ref) {
+export function verseEndpoint(ref, more) {
   return {
     type: 'bible',
     key: 'bible:' + ref.bookId + ':' + ref.chapter + ':' + ref.verse,
-    bookId: ref.bookId, chapter: ref.chapter, verse: ref.verse, label: ref.label,
+    bookId: ref.bookId, chapter: ref.chapter, verse: ref.verse, verseEnd: more ? ref.verse + more : undefined, label: ref.label,
   };
 }
 

@@ -1,4 +1,4 @@
-/* TopBar — the bar over every screen: what the screen puts in it, then the parts the app adds (the resume dot, Tabs, the gear's
+/* TopBar — the bar over every screen: what the screen puts in it, then the parts the app adds (the Continue button, Tabs, the gear's
    slot, the ⋯ menu). Drawn by ScreenLayout, and by ReaderPager for the reading page on show. */
 import { ResumeReadingNavBtn } from './ResumeReadingNavBtn.jsx';
 import { MoreMenuBtn } from './MoreMenu.jsx';
@@ -15,6 +15,7 @@ export function TopBar({ navChildren, utility = null, root = false, hideTabsBtn 
       {utility ? (
         <nav className="top-nav top-nav-utility" ref={navRef}>
           {utilityNav(utility)}
+          <ResumeReadingNavBtn />
           {hideTabsBtn ? null : <TabsNavBtn />}
           {utility.menu || null}
         </nav>

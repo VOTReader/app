@@ -7,9 +7,9 @@
 
 import { normalizeExcerptDisplay } from '../../utils/excerpt-display.js';
 import { uncoveredLine } from '../../renderer/mark-overlap.js';
-import { snapshotGroups, offerUndoRemoved, changeMarks, hideMarkToasts } from '../../utils/annotation-undo.js';
+import { removeGroupsWithUndo, changeMarks, hideMarkToasts } from '../../utils/annotation-undo.js';
 import { copyText as copyToClipboard, shareText } from '../../utils/copy-share.js';
-import { markedWords, mendedWords, passageSourceFor } from '../../utils/passage-copy.js';
+import { markPieces, markedWords, markSource, mendedWords } from '../../utils/passage-copy.js';
 import { sharedText } from '../../utils/share-ending.js';
 import { SheetGrab } from '../components/SheetHandle.jsx';
 import { UiIcon } from '../components/UiIcon.jsx';
@@ -19,7 +19,9 @@ import { quotesKept } from '../components/VerseLines.jsx';
 
 /** The box around a mark on the page (all its lines), or the spot that was tapped. @param {any} chip */
 function markBox(chip) {
-  const marks = [...document.querySelectorAll('mark[data-group-id="' + CSS.escape(chip.groupId) + '"]')].map((m) => m.getBoundingClientRect()).filter((r) => r.width);
+  // of a study note that stands twice on the page, the copy tapped (renderer/mark-keys.js)
+  const here = (/** @type {Element} */ m) => { const copy = m.closest('[data-hl-also]'); return !copy || copy.getAttribute('data-hl-key') === chip.hlKey; };
+  const marks = markPieces(chip.groupId).filter(here).map((m) => m.getBoundingClientRect()).filter((r) => r.width);
   if (!marks.length) return { top: chip.y, bottom: chip.y, left: chip.x, right: chip.x };
   return { top: Math.min(...marks.map((r) => r.top)), bottom: Math.max(...marks.map((r) => r.bottom)),
     left: Math.min(...marks.map((r) => r.left)), right: Math.max(...marks.map((r) => r.right)) };
@@ -44,22 +46,20 @@ export function AnnotationActionChip({ chip, onClose, onNoteRequest }) {
   useNearWords(trapRef, !!chip, () => markBox(chip));
   if (!chip) return null;
   const { hlKey, groupId } = chip;
-  const ann = (AnnotationStore.get(hlKey) || []).find(h => h.groupId === groupId);
+  const segs = AnnotationStore.getByGroup ? AnnotationStore.getByGroup(groupId) : [];
+  // Tapped on another copy of a study note, it is kept under that note's other key (renderer/mark-keys.js).
+  const ann = (AnnotationStore.get(hlKey) || []).find(h => h.groupId === groupId) || (segs[0] && segs[0].ann);
   if (!ann) return null;
   const kind = ann.kind || 'highlight';
   const kindLabel = kind === 'underline' ? 'underline' : kind === 'squiggle' ? 'wavy underline' : 'highlight';
   // Note-ness is a NoteStore entry, not the kind.
   const isNote = !!NoteStore.get(groupId);
-  const segs = AnnotationStore.getByGroup ? AnnotationStore.getByGroup(groupId) : [];
   // Write-time normalize (see SelectionToolbar): old collapsed ann.text must not seed a fresh note's fullText.
   const words = mendedWords(groupId, normalizeExcerptDisplay((segs.length ? segs.map(s => s.ann.text || '') : [ann.text || '']).join(' … ')));
 
   const remove = () => {
-    const gone = snapshotGroups([groupId]);   // A06.6
-    AnnotationStore.removeGroup(groupId);
-    NoteStore.remove(groupId);
     onClose();
-    offerUndoRemoved(gone, isNote ? 'Note removed' : kindLabel.charAt(0).toUpperCase() + kindLabel.slice(1) + ' removed');
+    removeGroupsWithUndo([groupId], isNote ? 'Note removed' : kindLabel.charAt(0).toUpperCase() + kindLabel.slice(1) + ' removed');
   };
 
   const markKeys = [...new Set(segs.length ? segs.map((s) => s.key) : [hlKey])];
@@ -84,8 +84,7 @@ export function AnnotationActionChip({ chip, onClose, onNoteRequest }) {
   const toast = (/** @type {string} */ m) => { /** @type {any} */ (globalThis).showToast({ id: 'vot-toast-copy', className: 'vot-toast', text: m }); };
   // SHARE1 (Corbin 2026-11-12): a mark's Copy and Share add what Settings > Sharing says, as the selection's do.
   /** @param {'copy' | 'share'} action */
-  const textFor = (action) => sharedText(markedWords(groupId, words), passageSourceFor(markKeys.length > 1 ? [markKeys[0], markKeys[markKeys.length - 1]] : markKeys,
-    words.split(' … ').map((l) => l.split(/\s+/))), { action });
+  const textFor = (action) => sharedText(markedWords(groupId, words), markSource(markKeys, words), { action });
   const copy = () => { onClose(); copyToClipboard(textFor('copy')).then((r) => toast(r === 'copied' ? 'Copied' : 'Couldn’t copy')); };
   const share = () => { onClose(); shareText(textFor('share')).then((r) => { if (r === 'copied-instead') toast('Copied'); else if (r === 'failed') toast('Couldn’t share'); }); };
 

@@ -351,7 +351,7 @@ export function findBook(rawName) {
  */
 export function resolveVerseText(endpoint, say = (v) => v.text) {
   const { verse, verseEnd } = endpoint, words = (/** @type {any[]} */ verses) => (verses || [])
-    .filter((v) => v.n === verse || (v.n > Number(verse) && v.n <= Number(verseEnd))).map(say).join(' ');
+    .filter((v) => v.n === verse || (v.n > Number(verse) && v.n <= Number(verseEnd))).map(say).filter(Boolean).join(' ');
   if (endpoint.type === 'bible') {
     const book = endpoint.bookId ? _allBooks()[endpoint.bookId] : null;
     if (!book) return endpoint.preview || '';
@@ -489,13 +489,12 @@ export function lookupVersesFromBooks(ref) {
     const code = String(p.tag).toLowerCase();
     if (code !== 'nkjv') {
       const data = (typeof window !== 'undefined') ? window['BIBLE_' + code.toUpperCase()] : null;
-      const edKey = editionBookId(bookKey);
-      if (data && data[edKey] && data[edKey][p.chapter]) {
-        const altList = data[edKey][p.chapter].filter(v => v.n >= vStart && v.n <= vEnd);
-        if (altList.length) {
-          return altList.length === 1 ? altList[0].text : altList.map(v => `${v.n}. ${v.text}`).join(' ');
-        }
-      } else if (typeof loadTranslation === 'function') {
+      if (data) {
+        // Its own words or none: a verse it has not is never the NKJV's under its name.
+        const altList = ((data[editionBookId(bookKey)] || {})[p.chapter] || []).filter(v => v.n >= vStart && v.n <= vEnd);
+        return altList.length === 1 ? altList[0].text : altList.map(v => `${v.n}. ${v.text}`).join(' ') || null;
+      }
+      if (typeof loadTranslation === 'function') {
         // Fire-and-forget; user re-tap shows correct text next time.
         try { loadTranslation(code); } catch (e) {}
       }

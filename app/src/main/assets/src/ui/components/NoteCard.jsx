@@ -108,16 +108,27 @@ export function NoteCard({ id, item, footnotes = null, lookup, onClose, onInAppL
   /** What had focus when the card opened: the number. The card stands after the page, at the end of the document, so Tab
    *  past its last button left the app and Shift+Tab before its first went to the page's end; both go to the number. */
   const fromRef = React.useRef(/** @type {HTMLElement | null} */ (null));
+  const stopsOf = (/** @type {HTMLElement} */ card) => /** @type {HTMLElement[]} */ ([...card.querySelectorAll(FOCUSABLE_SELECTOR)]).filter((el) => isShown(el, card));
   const onTab = (/** @type {any} */ e) => {
     const card = cardRef.current;
     const from = fromRef.current;
     if (e.key !== 'Tab' || !card || !from || !from.isConnected) return;
-    const stops = [...card.querySelectorAll(FOCUSABLE_SELECTOR)].filter((el) => isShown(/** @type {HTMLElement} */ (el), card));
+    const stops = stopsOf(card);
     const on = document.activeElement;
     if (e.shiftKey ? on !== stops[0] && on !== card : on !== stops[stops.length - 1]) return;
     if (e.shiftKey) e.preventDefault();   // back on the number itself; Tab goes on from it, to what follows it in the text
     from.focus({ preventScroll: !e.shiftKey });
   };
+  // Beside the page it is not entered as it opens: Tab from the number goes in.
+  React.useEffect(() => {
+    if (!open || !rail) return undefined;
+    const into = (/** @type {KeyboardEvent} */ e) => {
+      const first = e.key === 'Tab' && !e.shiftKey && e.target === fromRef.current && cardRef.current && stopsOf(cardRef.current)[0];
+      if (first) { e.preventDefault(); first.focus(); }
+    };
+    document.addEventListener('keydown', into);
+    return () => document.removeEventListener('keydown', into);
+  }, [open, rail, cardRef]);
   const [shown, setShown] = React.useState(item);
   const seq = React.useRef(0);
   if (item && item !== shown) { seq.current += 1; setShown(item); }

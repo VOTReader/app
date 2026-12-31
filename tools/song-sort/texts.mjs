@@ -58,6 +58,18 @@ function blockText(b) {
   if (Array.isArray(b.lines)) return b.lines.map((ln) => (typeof ln === 'string' ? ln : segText(ln))).filter(Boolean).join('\n');
   return typeof b.text === 'string' ? b.text : '';
 }
+/** Where a question ends and His answer begins. */
+const ANSWER = /\[The Lord (?:answered|replied)/i;
+/** Lines wholly in bold at the top of an entry: its heading ("**The Blessed**", "**(Excerpts from The Volumes of Truth)**"). */
+const HEADING = /^(?:[_\s]*\*\*[^*\n]+\*\*[_\s]*(?:\n|$))+/;
+/** How many words stand before what is sung: a heading, or the question The Lord was asked. @param {any} x @param {string} all */
+function leadOf(x, all) {
+  const answer = all.search(ANSWER);
+  if (answer > 0) return words(all.slice(0, answer)).length;
+  const first = String((Array.isArray(x.paragraphs) && x.paragraphs[0] && x.paragraphs[0].text) || '');
+  const top = HEADING.exec(first);
+  return top && top[0].length < first.length ? words(paraText({ text: top[0] })).length : 0;
+}
 const paraText = (p) => String((p && p.text) || '').replace(/\{\{[^}]*\}\}/g, ' ').replace(/[*_]+/g, '');
 
 function run(dir, file) {
@@ -67,8 +79,9 @@ function run(dir, file) {
 }
 
 /**
- * @typedef {{ key: string, kind: 'letter' | 'bible', title: string, w: string[], head: number }} Text
- *   key 'volKey:letterId' or 'book:chapter'; w its words, the page's own head (title, date, who spoke) first; head = how many
+ * @typedef {{ key: string, kind: 'letter' | 'bible', title: string, w: string[], head: number, lead?: number }} Text
+ *   key 'volKey:letterId' or 'book:chapter'; w its words, the page's own head (title, date, who spoke) first; head = how many;
+ *   lead = how many words after it stand before what is sung: an entry's heading, or the question The Lord was asked
  * @param {string} dir the app's src/data @returns {Text[]}
  */
 export function loadTexts(dir) {
@@ -85,8 +98,8 @@ export function loadTexts(dir) {
         for (const p of Array.isArray(x.paragraphs) ? x.paragraphs : []) parts.push(paraText(p));
         const body = words(parts.join('\n'));
         if (!body.length) continue;
-        const head = words([x.title, x.date, x.from, x.spoken, x.forLine].filter(Boolean).join('\n'));
-        out.push({ key: col + ':' + x.id, kind: 'letter', title: String(x.title || x.id), w: head.concat(body), head: head.length });
+        const head = words([x.title, x.date, x.from, x.spoken, x.forLine].filter(Boolean).join('\n')), lead = leadOf(x, parts.join('\n'));
+        out.push({ key: col + ':' + x.id, kind: 'letter', title: String(x.title || x.id), w: head.concat(body), head: head.length, ...(lead ? { lead } : {}) });
       }
     }
   }

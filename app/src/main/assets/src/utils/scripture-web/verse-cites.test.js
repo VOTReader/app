@@ -9,7 +9,8 @@ import { fileURLToPath } from 'node:url';
 import { resolve, dirname } from 'node:path';
 import { decodeGraph } from './decode.js';
 import { citationsForVerse } from './vot-citations.js';
-import { citesGraph, verseIdOf, lettersCiting, lettersOf, ensureVerseCites, citedBy } from './verse-cites.js';
+import { letterOf } from './describe.js';
+import { citesGraph, verseIdOf, lettersCiting, lettersOf, ensureVerseCites, citedBy, onTheWeb } from './verse-cites.js';
 
 const DATA = resolve(dirname(fileURLToPath(import.meta.url)), '../../data');
 const raw = runInNewContext(readFileSync(resolve(DATA, 'scripture-web-data.js'), 'utf8') + ';SCRIPTURE_WEB_DATA', {});
@@ -43,6 +44,22 @@ describe('citedBy: a study is no letter (12-25)', () => {
     expect(by('study:man/1', 'study:man/2')).toEqual({ n: 1, said: '1 study', kinds: 'Studies' });
     expect(by('four/a', 'two/b')).toEqual({ n: 2, said: '2 letters', kinds: 'Letters' });
     expect(by()).toEqual({ n: 0, said: '', kinds: 'Letters' });
+  });
+});
+
+/* "Scriptures it quotes" stood over every selection in every letter, and in 491 of the 858 pages, each Answers topic
+   among them, it left the page for a web that showed nothing of it. */
+describe('onTheWeb: whether the web has anything of a page', () => {
+  afterEach(() => { delete window.VERSE_CITES; document.head.querySelectorAll('script').forEach((s) => s.remove()); });
+  it('is what the web itself says of it, once the file is in', () => {
+    window.VERSE_CITES = cites;
+    const keys = [...new Set(graph.votEdges.map((/** @type {any} */ e) => e.key))];
+    expect(keys.length).toBeGreaterThanOrEqual(431);   // a new letter that quotes joins them
+    for (const key of [...keys, 'wtlb1/crowning-glory', 'answers/there-is-no-other', 'study:lamb-of-god/nowhere']) expect(onTheWeb(key), key).toBe(!!letterOf(graph, key));
+  });
+  it('before it is in, a letter may be there and an Answers topic is not; asking brings the file', () => {
+    expect([onTheWeb('two/seven-hills'), onTheWeb('answers/there-is-no-other')]).toEqual([true, false]);
+    expect([...document.querySelectorAll('script')].filter((s) => /verse-cites\.js$/.test(s.src))).toHaveLength(1);
   });
 });
 

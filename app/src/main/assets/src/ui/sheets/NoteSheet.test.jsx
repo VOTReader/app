@@ -33,6 +33,7 @@ function setupStores({ body = '' } = {}) {
     get: () => ({ groupId: 'g1', color: 'yellow', body, fullText: 'anchor', keys: ['k'], notebookIds: [], created: 1, updated: 2 }),
     update: vi.fn(),
     remove: vi.fn(),
+    whenSaved: () => Promise.resolve(true),
   };
   window.AnnotationStore = {
     subscribe: () => () => {},
@@ -66,6 +67,24 @@ afterEach(() => {
 });
 
 describe('NoteSheet while reading', () => {
+  // 2026-12-27: the focus was on the note's sign, which goes with the note: it went on to "Previous chapter", and the Space
+  // that was to read on left the chapter.
+  it('the note is deleted: the focus goes to its verse; closed with the note still there, to where it was', () => {
+    document.body.insertAdjacentHTML('beforeend', '<div class="screen-layout"><h1>John 3</h1><p><span class="verse" id="v-16"><span data-hl-key="k">For God <button id="sign"></button></span></span></p><button>Previous chapter</button></div>');
+    const page = document.querySelector('.screen-layout'), sign = document.getElementById('sign');
+    setupStores({ body: 'Mine' });
+    sign.focus();
+    const first = render(<NoteSheet groupId="g1" startInEditMode={false} onClose={() => {}} />);
+    first.unmount();
+    expect(document.activeElement).toBe(sign);
+    const second = render(<NoteSheet groupId="g1" startInEditMode={false} onClose={() => {}} />);
+    window.NoteStore.get = () => null;
+    sign.remove();
+    second.unmount();
+    expect(document.activeElement).toBe(document.getElementById('v-16'));
+    page.remove();
+  });
+
   it('a place written in the note opens, with the note’s page to come back to', () => {
     setupStores({ body: 'Compare with Isa. 40:31.' });
     window._bookmarkSourceLabel = () => 'The Wide Path';
@@ -248,7 +267,7 @@ describe('NoteSheet honest-Save close semantics (2026-07-12)', () => {
     expect(onClose).not.toHaveBeenCalled();
   });
 
-  it('Save commits the typed body — the ONLY path that persists it', () => {
+  it('Save commits the typed body — the ONLY path that persists it', async () => {
     setupStores({ body: '' });
     const onClose = vi.fn();
     const { container } = render(
@@ -259,8 +278,21 @@ describe('NoteSheet honest-Save close semantics (2026-07-12)', () => {
     expect(window.NoteStore.update).toHaveBeenCalledWith('g1', { body: 'a finished thought' });
     expect(window.AnnotationStore.removeGroup).not.toHaveBeenCalled();
     expect(onClose).toHaveBeenCalled();
-    // the sheet is gone and a small sign is all the text shows: the app says it is kept, and where
+    // the sheet is gone and a small sign is all the text shows: the app says it is kept, and where, once it is
+    expect(document.getElementById('vot-toast-note-saved')).toBeNull();
+    await act(async () => {});
     expect(document.getElementById('vot-toast-note-saved').textContent).toBe('Note saved. In Yours, under Notes.');
+  });
+
+  // "Note saved" stood beside "Your last change wasn't saved" (Rook and Patch, 2026-12-26).
+  it('a note that could not be written is not said to be saved', async () => {
+    setupStores({ body: '' });
+    window.NoteStore.whenSaved = () => Promise.resolve(false);
+    const { container } = render(<NoteSheet groupId="g1" startInEditMode={true} freshGroup={true} onClose={vi.fn()} />);
+    fireEvent.change(container.querySelector('.note-sheet-textarea'), { target: { value: 'a finished thought' } });
+    fireEvent.click(screen.getByText('Save'));
+    await act(async () => {});
+    expect(document.getElementById('vot-toast-note-saved')).toBeNull();
   });
 
   it('the Escape/Android-back dispatcher routes through the SAME cancel semantics (registry-owned dismissal)', () => {

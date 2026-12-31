@@ -560,6 +560,19 @@ describe('buildV3Manifest', () => {
     expect(res.manifestBytes).toBe(new TextEncoder().encode(JSON.stringify(res.manifest)).length);
   });
 
+  it('a recording in no entry comes back as one: offered again, not left to the weekly sweep', async () => {
+    const b = blobOf('a take'), says = { id: 'lost', type: 'audio', mime: 'audio/webm', duration: 4, created: 't', unlinked: true, draftFor: 'j1', sourceName: 'take.webm' };
+    const res = await buildV3Manifest({ storesMap: {}, flagMap: {}, idbAdapter: fakeAdapter({}), mediaStore: fakeMedia({ lost: { ...says, blob: b } }), storageEstimate: noEstimate });
+    const media = JSON.parse(JSON.stringify(res.manifest)).media;
+    expect(media).toEqual([{ ...says, size: b.size }]);
+    const put = [];
+    await applyV3({ app: 'VOTReader', exportVersion: 3, media, stores: {}, data: {} }, [{ id: 'lost', meta: media[0], blob: b }], {
+      storesMap: {}, flagMap: {}, validateStorePayload: () => [],
+      mediaStore: { beginImportReplace: async () => {}, stageImportRecord: async (r) => { put.push(r); }, commitImportReplace: async () => {}, abortImportReplace: async () => {}, listIds: async () => [], list: async () => [], get: async () => null },
+    });
+    expect(put).toMatchObject([says]);
+  });
+
   it('uses the ACTUAL blob byte length for size (the container integrity contract)', async () => {
     const b = blobOf('exactly-these-bytes');
     const res = await buildV3Manifest({

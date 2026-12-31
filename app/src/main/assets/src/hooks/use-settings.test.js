@@ -106,6 +106,24 @@ describe('useSettings — defaults + migration', () => {
    The first boot persists the whole merged settings object, legacy key included, so `...migrated` put
    Chapter Titles and Section Headings back off at each reload: a reader whose old profile had
    showChrome:false could turn them on and see them gone again after the next launch. */
+describe('useSettings — the translations in a reader’s lists (shownTranslations)', () => {
+  const read = (/** @type {any} */ savedSettings) => mount({ savedSettings }).result.current.settings;
+  beforeEach(() => vi.stubGlobal('TRANSLATION_OPTIONS', [{ id: 'nkjv', recommended: true }, { id: 'web' }, { id: 'kjv', recommended: true }]));
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('a new reader begins with the recommended ones, and has chosen nothing', () => {
+    const s = read(null);
+    expect([s.shownTranslations, s.touched]).toEqual([['nkjv', 'kjv'], {}]);
+  });
+
+  it('whoever has a library keeps his: one that says nothing of them stays so, which is all of them', () => {
+    expect('shownTranslations' in read({ translation: 'web' })).toBe(false);
+    expect('shownTranslations' in read({})).toBe(false);
+    expect(read({ shownTranslations: ['nkjv', 'web'] }).shownTranslations).toEqual(['nkjv', 'web']);
+    expect(read({ shownTranslations: 'all' }).shownTranslations).toBe('all');
+  });
+});
+
 describe('useSettings — the legacy chrome keys translate once', () => {
   /** One launch: mount on what the last launch saved, let the reader act, return what this one saves. */
   function launch(saved, act_ = null) {
@@ -168,6 +186,13 @@ describe('useSettings — retired keys leave the profile', () => {
     expect([withoutRetired({ bibleAudio: 'tsot-matthew' }), withoutRetired({ bibleAudio: 'wop-nkjv' })]).toEqual([{}, { bibleAudio: 'wop-nkjv' }]);
   });
 
+  it('a translation that is in no line any more (index.html) is the NKJV again; one that is stays, and without the list nothing is judged', () => {
+    const read = (translation) => renderHook(() => useSettings({ savedSettings: { ...(translation && { translation }) }, theme: 'dark' })).result.current.settings.translation;
+    expect(read('gnv')).toBe('gnv');
+    vi.stubGlobal('TRANSLATION_OPTIONS', [{ id: 'nkjv' }, { id: 'web' }]);
+    try { expect([read('web'), read('gnv'), read(undefined)]).toEqual(['web', 'nkjv', 'nkjv']); } finally { vi.unstubAllGlobals(); }
+  });
+
   it('a first launch saves no retired key (haptic was a default nothing read)', () => {
     const { result } = mount();
     for (const key of RETIRED_SETTINGS) expect(key in result.current.settings).toBe(false);
@@ -187,6 +212,14 @@ describe('useSettings — mutators', () => {
     expect(result.current.settings.keepScreenOn).toBe(false);
     act(() => result.current.updateSetting('arrowLayout', 'split'));
     expect(result.current.settings.arrowLayout).toBe('split');
+  });
+
+  it('a Bible picked after another keeps which one it was, for the Septuagint\u2019s New Testament; the Septuagint and the Greek are no such Bible', () => {
+    const { result } = mount();
+    const pick = (code) => { act(() => result.current.updateSetting('translation', code)); return result.current.settings.bibleBefore; };
+    expect([pick('kjv'), pick('lxx'), pick('orig'), pick('lxx'), pick('bsb'), pick('lxx')]).toEqual(['nkjv', 'kjv', 'kjv', 'kjv', 'kjv', 'bsb']);
+    act(() => result.current.updateSetting('arrowLayout', 'split'));
+    expect(result.current.settings.bibleBefore).toBe('bsb');
   });
 });
 
@@ -230,8 +263,7 @@ describe('useSettings — body-class mirror', () => {
   });
 
   /* Settings hunt (2026-11-04): the mirror ran as a PASSIVE effect, i.e. after the App's first paint.
-     The body classes decide what that paint shows: `body:not(.arrows-nav):not(.arrows-off) .letter-body` adds 4rem of padding,
-     vot-large-text re-lays the large sizes. So each launch painted the default bar and arrows first,
+     The body classes decide what that paint shows: arrows-off takes the arrows off the words, vot-large-text re-lays the large sizes. So each launch painted the default bar and arrows first,
      and the scroll restore (a layout effect later in App) measured that wrong page. Probe: a layout
      effect after useSettings in the same component, which runs before any passive effect. */
   it('the classes are on before the first paint (a later layout effect already sees them)', () => {

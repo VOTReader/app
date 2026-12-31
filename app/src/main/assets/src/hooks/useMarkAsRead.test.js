@@ -9,8 +9,10 @@
 import 'fake-indexeddb/auto'; // the stores' real IDB write path, so no 'IndexedDB is not available' write failures (console-clean)
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
-import { useReadProgress } from './useMarkAsRead.js';
+import { useMarkAsRead, useReadProgress } from './useMarkAsRead.js';
+import { useReadTracker } from './use-read-tracker.js';
 import { HistoryStore } from '../stores/history-store.js';
+import { StateStore } from '../stores/state-store.js';
 
 // The code under test imports these; the test stubs them as globals (bridge-imports, v15-code-health-04).
 vi.mock('../stores/reading-streak-store.js', async (importOriginal) => { const real = /** @type {any} */ (await importOriginal()); return { ...real, get ReadingStreakStore() { return /** @type {any} */ (globalThis).ReadingStreakStore; } }; });
@@ -25,6 +27,22 @@ afterEach(() => {
   delete window.COL_BY_KEY;
   delete window.ReadingStreakStore;
   delete window.__votAudioListened;
+});
+
+describe('useMarkAsRead — what the read tracker is told', () => {
+  it('names the page on screen, and says whether he has read it before', () => {
+    const state = vi.spyOn(StateStore, 'get').mockReturnValue(/** @type {any} */ ({ readItems: { 'v1:jonah:1': 2 } }));
+    const { rerender, unmount } = renderHook(({ key }) => useMarkAsRead(true, () => {}, key), { initialProps: { key: 'v1:jonah:1' } });
+    expect(window.__readTrackerMeta).toEqual({ key: 'v1:jonah:1', read: true });
+    rerender({ key: 'v1:jonah:2' });
+    expect(window.__readTrackerMeta).toEqual({ key: 'v1:jonah:2', read: false });
+    state.mockReturnValue(/** @type {any} */ ({}));   // a new reader: no record yet
+    rerender({ key: 'v1:jonah:1' });
+    expect(window.__readTrackerMeta).toEqual({ key: 'v1:jonah:1', read: false });
+    unmount();
+    expect(window.__readTrackerMeta).toBeNull();
+    state.mockRestore();
+  });
 });
 
 describe('useReadProgress — audio listen bridge', () => {
@@ -108,15 +126,26 @@ describe('useReadProgress — audio listen bridge: Bible chapters', () => {
 
   it('adds on top of a chapter already read in the reader — one ledger', () => {
     const { result } = renderHook(() => useReadProgress({
-      savedReadItems: { 'v1:matthew:5': 2 }, markAsReadEnabled: true,
+      savedReadItems: { 'v1:jonah:4': 2 }, markAsReadEnabled: true,
     }));
-    act(() => window.__votAudioListened('bible-wop-nkjv', 'matthew', 5));
-    expect(result.current.readItems['v1:matthew:5']).toBe(3);
-    // One recording, two pages: the Bible's Matthew counts it too. The Scriptures of Truth is the Study Bible's alone.
-    expect(result.current.readItems['v1:matthew-plain:5']).toBe(1);
+    act(() => window.__votAudioListened('bible-wop-nkjv', 'jonah', 4));
+    expect(result.current.readItems['v1:jonah:4']).toBe(3);
+  });
+
+  /* 12-27: the KJV's Matthew 5, heard, was Matthew 5 of the Study Bible read as well: its page said "Read", My Progress counted it,
+     and Continue on the Studies page went on to Matthew 6. That text has a recording of its own and is heard in no other. */
+  it('Matthew: a recording of the Bible is read on the Bible\'s page alone, The Scriptures of Truth on the Study Bible\'s', () => {
+    HistoryStore._resetForTests({ forceLoaded: true });
+    const visit = (/** @type {string} */ bookId, /** @type {number} */ chapterNum) => HistoryStore.add({ type: 'chapter', bookId, chapterNum });
+    visit('matthew', 5); visit('matthew-plain', 5); visit('matthew', 6); visit('matthew-plain', 6);
+    const finished = () => HistoryStore.list().filter((e) => e.done).map((e) => e.bookId + ' ' + e.chapterNum);
+    const { result } = renderHook(() => useReadProgress({ savedReadItems: {}, markAsReadEnabled: true }));
+    act(() => window.__votAudioListened('bible-brm-kjv', 'matthew', 5));
+    expect(result.current.readItems).toEqual({ 'v1:matthew-plain:5': 1 });
+    expect(finished()).toEqual(['matthew-plain 5']);
     act(() => window.__votAudioListened('bible-tsot-matthew', 'matthew', 6));
-    expect(result.current.readItems).toMatchObject({ 'v1:matthew:6': 1 });
-    expect(result.current.readItems['v1:matthew-plain:6']).toBeUndefined();
+    expect(result.current.readItems).toEqual({ 'v1:matthew-plain:5': 1, 'v1:matthew:6': 1 });
+    expect(finished()).toEqual(['matthew 6', 'matthew-plain 5']);
   });
 
   it('claims nothing when no chapter is named (a whole-book recording)', () => {
@@ -141,6 +170,16 @@ describe('useReadProgress — a finished page is a finished visit in the History
     act(() => result.current.markRead('jonah', 1, { words: 400, activeMs: 90000 }));
     act(() => window.__votAudioListened('bible-brm-kjv', 'matthew', 5));
     expect(HistoryStore.list().map((e) => !!e.done)).toEqual([true, false, true]);
+  });
+
+  it('Undo makes the visit unfinished again', () => {
+    HistoryStore._resetForTests({ forceLoaded: true });
+    HistoryStore.add({ type: 'chapter', bookId: 'jonah', chapterNum: 1 });
+    const { result } = renderHook(() => useReadProgress({ savedReadItems: {}, markAsReadEnabled: true }));
+    act(() => result.current.markRead('jonah', 1));
+    expect(HistoryStore.list()[0].done).toBe(true);
+    act(() => result.current.unmarkRead('jonah', 1));
+    expect(HistoryStore.list()[0].done).toBe(false);
   });
 });
 
@@ -181,6 +220,70 @@ describe('useReadProgress — a first read claimed, then measured, is one read (
     act(() => result.current.markRead('genesis', 4, { words: 800, activeMs: 90000 }));
     expect(result.current.readItems['v1:genesis:4']).toBe(1);
     expect(st.recordCompletion).toHaveBeenLastCalledWith(expect.objectContaining({ wasReadBefore: false }));
+  });
+});
+
+describe('useReadProgress — a mark made by hand, or a full listen, tells the read tracker (2026-12-27)', () => {
+  afterEach(() => { delete window.__readClaimed; delete window.__readTrackerMeta; delete window.ReadingStatsStore; });
+
+  it('Mark as read and a full listen claim the key for this visit; Undo gives it back', () => {
+    window.ReadingStatsStore = { recordCompletion: vi.fn(), clearProgress: vi.fn() };
+    const { result } = renderHook(() => useReadProgress({ savedReadItems: {}, markAsReadEnabled: true }));
+    window.__readTrackerMeta = { key: 'v1:volume-two:the-seventh-day' };
+    act(() => result.current.markRead('volume-two', 'the-seventh-day'));
+    expect(window.__readClaimed).toBe('v1:volume-two:the-seventh-day');
+    act(() => result.current.unmarkRead('volume-two', 'the-seventh-day'));
+    expect(window.__readClaimed).toBeNull();
+    window.__readTrackerMeta = { key: 'v1:vol-one:the-wide-path' };
+    act(() => window.__votAudioListened('one', 'the-wide-path'));
+    expect(window.__readClaimed).toBe('v1:vol-one:the-wide-path');
+  });
+
+  it('Undo has the page on the screen count anew', () => {
+    vi.useFakeTimers();
+    window.ReadingStatsStore = { recordCompletion: vi.fn(), clearProgress: vi.fn(), getProgress: () => null };
+    window.__readTrackerMeta = { key: 'v1:volume-two:the-seventh-day' };
+    const complete = window.__onReadingComplete = vi.fn();
+    const root = document.body.appendChild(document.createElement('div'));
+    const box = /** @type {any} */ ({ top: 0, bottom: 100, height: 100, width: 100 });
+    root.innerHTML = '<p data-hl-key="a">' + 'word '.repeat(90) + '</p><div class="reading-end"></div>';
+    for (const el of [root, ...root.children]) el.getBoundingClientRect = () => box;
+    const visit = renderHook(() => useReadTracker({ current: root }, false, 'visit-1'));
+    const { result } = renderHook(() => useReadProgress({ savedReadItems: {}, markAsReadEnabled: true }));
+    act(() => { vi.advanceTimersByTime(8000); });
+    act(() => result.current.markRead('volume-two', 'the-seventh-day'));
+    act(() => result.current.unmarkRead('volume-two', 'the-seventh-day'));
+    act(() => { vi.advanceTimersByTime(60000); });
+    expect(complete).not.toHaveBeenCalled();
+    visit.unmount(); root.remove(); window.__onReadingComplete = null; window.__readTrackerMeta = null; vi.useRealTimers();
+  });
+
+  it('a recording of something else that ends leaves the claim of the page on the screen', () => {
+    window.ReadingStatsStore = { recordCompletion: vi.fn(), clearProgress: vi.fn() };
+    const { result } = renderHook(() => useReadProgress({ savedReadItems: {}, markAsReadEnabled: true }));
+    window.__readTrackerMeta = { key: 'v1:volume-two:the-seventh-day' };
+    act(() => result.current.markRead('volume-two', 'the-seventh-day'));
+    act(() => window.__votAudioListened('one', 'the-wide-path'));
+    expect(window.__readClaimed).toBe('v1:volume-two:the-seventh-day');
+    expect(result.current.readItems['v1:vol-one:the-wide-path']).toBe(1);
+  });
+
+  it('so does another reading checked, or its check taken off, in the day\u2019s sheet over that page (\u201c9% read\u201d stood beside it)', () => {
+    window.ReadingStatsStore = { recordCompletion: vi.fn(), clearProgress: vi.fn() };
+    const { result } = renderHook(() => useReadProgress({ savedReadItems: {}, markAsReadEnabled: true }));
+    window.__readTrackerMeta = { key: 'v1:volume-one:christmas' };
+    act(() => result.current.markRead('volume-one', 'christmas'));
+    act(() => result.current.markRead('volume-one', 'the-wide-path'));
+    expect(window.__readClaimed).toBe('v1:volume-one:christmas');
+    act(() => result.current.unmarkRead('volume-one', 'the-wide-path'));
+    expect(window.__readClaimed).toBe('v1:volume-one:christmas');
+  });
+
+  it('a read the detector measured claims nothing: its own completion already ends the visit\u2019s frontier', () => {
+    window.ReadingStatsStore = { recordCompletion: vi.fn(), clearProgress: vi.fn() };
+    const { result } = renderHook(() => useReadProgress({ savedReadItems: {}, markAsReadEnabled: true }));
+    act(() => result.current.markRead('genesis', 4, { words: 800, activeMs: 90000 }));
+    expect(window.__readClaimed).toBeUndefined();
   });
 });
 

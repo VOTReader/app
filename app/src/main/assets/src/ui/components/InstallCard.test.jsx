@@ -9,7 +9,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as ReactDOM from 'react-dom';
-import { InstallRow, InstallPopup, ownBrowserUrl, _resetInstallCardSession, _resetInstallPopupSession as _resetPopupOnly } from './InstallCard.jsx';
+import { InstallBanner, BANNER_STAYS_MS, InstallRow, InstallPopup, ownBrowserUrl, _resetInstallCardSession, _resetInstallPopupSession as _resetPopupOnly } from './InstallCard.jsx';
 import { _resetUnasked, markFirstRunSession } from '../../utils/unasked.js';
 
 /** A new session: the popup's own memory and the one-a-session gate both start again. */
@@ -192,6 +192,69 @@ describe('InstallSteps: the numbered steps', () => {
     act(() => { fireEvent.error(document.querySelectorAll('.install-step img')[1]); });
     expect([...document.querySelectorAll('.install-step img')].map((i) => i.getAttribute('src'))).toEqual(['install/android-2.jpg', 'install/android-4.jpg']);
     expect([...document.querySelectorAll('.install-step')].map((li) => li.classList.contains('install-step-plain'))).toEqual([true, false, true, false]);
+  });
+});
+
+/* Corbin 2026-12-29, of the banner Chrome drew over another site: "make our app do that". */
+describe('InstallBanner: one line as the app opens', () => {
+  const handOver = (outcome = 'accepted') => {
+    attachInstallCapture(window);
+    const e = new Event('beforeinstallprompt');
+    e.prompt = vi.fn(() => Promise.resolve()); e.userChoice = Promise.resolve({ outcome });
+    act(() => { window.dispatchEvent(e); });
+    return e;
+  };
+  const banner = () => document.querySelector('.install-banner');
+  const open = async (wait = 900) => { const v = render(<InstallBanner />); await act(async () => { await Promise.resolve(); await Promise.resolve(); vi.advanceTimersByTime(wait); }); return v; };
+  const again = async () => { cleanup(); _resetInstallPopupSession(); return open(); };
+  beforeEach(() => { vi.useFakeTimers(); _resetInstallPopupSession(); ua = UA.android; });
+  afterEach(() => { vi.useRealTimers(); });
+
+  it('comes with nothing read yet, is no dialog, and goes by itself; once a day', async () => {
+    handOver();
+    await open();
+    expect(banner().textContent).toContain('Install VOTReader');
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
+    act(() => { vi.advanceTimersByTime(BANNER_STAYS_MS + 100); });
+    expect(banner()).toBeNull();
+    await again();
+    expect(banner()).toBeNull();
+    vi.setSystemTime(Date.now() + 86400000);
+    await again();
+    expect(banner()).not.toBeNull();
+  });
+
+  it('Install opens the browser\'s own dialog, and a phone is told what comes next', async () => {
+    const e = handOver();
+    await open();
+    await act(async () => { fireEvent.click(banner().querySelector('.install-banner-go')); await Promise.resolve(); await Promise.resolve(); await Promise.resolve(); });
+    expect(e.prompt).toHaveBeenCalledTimes(1);
+    expect(banner()).toBeNull();
+    expect(document.querySelector('.install-steps-title').textContent).toBe('Almost done');
+  });
+
+  it('closed, it rests 21 days, and after two closes it does not come back', async () => {
+    handOver();
+    await open();
+    for (const back of [true, false]) {
+      act(() => { fireEvent.click(banner().querySelector('[aria-label="Not now"]')); });
+      vi.setSystemTime(Date.now() + 20 * 86400000);
+      await again();
+      expect(banner()).toBeNull();
+      vi.setSystemTime(Date.now() + 2 * 86400000);
+      await again();
+      expect(!!banner()).toBe(back);
+    }
+  });
+
+  it('not where the browser hands over no install, nor where the app was opened from its icon lately', async () => {
+    attachInstallCapture(window);
+    await open();
+    expect(banner()).toBeNull();
+    localStorage.setItem(KEY, JSON.stringify({ standaloneAt: Date.now() - 3600000 }));
+    handOver();
+    await again();
+    expect(banner()).toBeNull();
   });
 });
 
@@ -745,6 +808,27 @@ describe('InstallRow: Settings > Help > Install VOTReader', () => {
     expect(container.querySelector('.settings-help-install')).not.toBeNull();
     act(() => { fireEvent.click(getByRole('button', { name: /Install VOTReader/ })); });
     expect(document.querySelectorAll('.install-step').length).toBe(4);
+  });
+
+  // The browser's question takes a moment to come up. The second tap of a double tap laid the steps under it, and they stood there after his no.
+  it.each(['no', 'nothing'])('tapped twice, the browser asks once and nothing else opens; after its %s, the next tap has the steps', async (said) => {
+    ua = UA.android;
+    attachInstallCapture(window);
+    let answer;
+    const e = new Event('beforeinstallprompt');
+    e.prompt = vi.fn(() => Promise.resolve()); e.userChoice = new Promise((r) => { answer = r; });
+    act(() => { window.dispatchEvent(e); });
+    const { getByRole } = render(<InstallRow />);
+    const tap = () => act(async () => { fireEvent.click(getByRole('button', { name: /Install VOTReader/ })); await Promise.resolve(); await Promise.resolve(); });
+    await tap(); await tap();
+    expect(e.prompt).toHaveBeenCalledTimes(1);
+    expect(document.querySelector('.install-steps')).toBeNull();
+    if (said === 'no') await act(async () => { answer({ outcome: 'dismissed' }); await new Promise((r) => setTimeout(r)); });
+    else vi.spyOn(performance, 'now').mockReturnValue(performance.now() + 1500);
+    expect(document.querySelector('.install-steps')).toBeNull();
+    await tap();
+    vi.restoreAllMocks();
+    expect(document.querySelector('.install-steps')).not.toBeNull();
   });
 
   it('a computer, after Install: nothing more to say (Chrome opens the app in its own window)', async () => {

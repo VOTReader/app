@@ -19,7 +19,7 @@ beforeEach(() => {
   settings = { translation: 'rnkjv' };
   g._bookTitle = (/** @type {string} */ id) => ({ john: 'John', psalms: 'Psalms' })[id] || id;
   g.StateStore = { get: () => ({ settings }) };
-  g.TRANSLATION_OPTIONS = [{ id: 'nkjv', label: 'NKJV' }, { id: 'rnkjv', label: 'NKJV-R' }, { id: 'kjv', label: 'KJV' }];
+  g.TRANSLATION_OPTIONS = [{ id: 'nkjv', label: 'NKJV' }, { id: 'rnkjv', label: 'NKJV-R', base: 'nkjv' }, { id: 'kjv', label: 'KJV' }];
   g.findEntryContext = (/** @type {string} */ id) => ({
     'the-wide-path': { kind: 'letter', title: 'The Wide Path', collection: 'Volume Two', screen: 'vot-letter', entry: { id: 'the-wide-path', num: 1, date: '3/28/05' } },
     'v1-preface': { kind: 'letter', title: 'Preface', collection: 'Volume One', screen: 'vot-one-letter', entry: { id: 'v1-preface', num: 0 } },

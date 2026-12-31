@@ -26,6 +26,14 @@ describe('the words of an end', () => {
     reads('nkjv');
     expect(endWords(end({ preview: K28 }))).toBe(V28);
   });
+  it('a verse, or several, taken on the page by their numbers are whole too', () => {
+    reads('kjv');
+    expect(endWords(end({ start: 0, end: 71, text: V28 }))).toBe(K28);
+    expect(endWords(end({ key: 'bible:romans:8:28-29', verseEnd: 29, start: 0, end: 22, text: V28 + ' For whom He foreknew' }))).toBe(K28 + ' For whom he did foreknow');
+    delete window.__ALL_BOOKS;   // not there yet: what was kept
+    expect(endWords(end({ start: 0, end: 71, text: V28 }))).toBe(V28);
+    expect(endWords(end({ start: 0, end: 71 }))).toBe('');
+  });
   it('words chosen in a text stay the words that were chosen', () => {
     reads('kjv');
     expect(endWords(end({ start: 12, end: 23, text: 'all things work' }))).toBe('all things work');
@@ -42,6 +50,31 @@ describe('the words of an end', () => {
   it('beside the Hebrew and Greek, English, as Search and My Web have it', () => {
     reads('orig');
     expect(endWords(end({ preview: V28 }))).toBe(V28);
+  });
+});
+
+describe('beside the Septuagint (Corbin, 2026-12-27)', () => {
+  const at = (chapter, verse, over) => end({ key: `bible:jeremiah:${chapter}:${verse}`, bookId: 'jeremiah', chapter, verse, ...over });
+  beforeEach(() => {
+    const verses = [12, 13, 14, 15, 16, 17].map((n) => ({ n, text: 'nkjv ' + n }));
+    window.__ALL_BOOKS.jeremiah = { id: 'jeremiah', title: 'Jeremiah', chapters: [{ num: 33, sections: [{ verses }] }] };
+    window.TRANSLATION_OPTIONS = [{ id: 'nkjv', label: 'NKJV' }, { id: 'kjv', label: 'KJV' }, { id: 'lxx', label: 'LXX', ot: true, desc: 'Septuagint — in English' }];
+    window.BIBLE_LXX = { jeremiah: { 33: [{ n: 12, text: 'lxx 12' }, { n: 13, text: 'lxx 13' }, { n: 17, text: 'lxx 17', has: ['33:16'] }] } };
+    globalThis.StateStore = { get: () => ({ settings: { translation: 'lxx', bibleBefore: 'kjv' } }) };
+  });
+  afterEach(() => { delete window.BIBLE_LXX; delete window.TRANSLATION_OPTIONS; });
+  it('a verse it has not says so, and shows none of the words kept with the link', () => {
+    expect(endWords(at(33, 12, { preview: 'nkjv 12' }))).toBe('lxx 12');
+    expect(endWords(at(33, 14, { text: 'nkjv 14', preview: 'nkjv 14' }))).toBe('Not in the Septuagint');
+    expect(endWords(at(33, 14, { verseEnd: 15, preview: 'nkjv 14 nkjv 15' }))).toBe('Not in the Septuagint');
+    expect(endWords(at(33, 16, { preview: 'nkjv 16' }))).toBe('With verse 17');
+    expect(endWords(at(33, 12, { verseEnd: 17 }))).toBe('lxx 12 lxx 13 lxx 17');
+    expect(endWords(at(33, 14, { start: 2, end: 6, text: 'nkjv' }))).toBe('nkjv');   // words he chose stay his
+  });
+  it('a New Testament verse is in the Bible read before, and its place names that one', () => {
+    expect([endWords(end({ preview: V28 })), endPlace(end())]).toEqual([K28, 'New Testament \u00b7 KJV']);
+    expect(endPlace(end({ start: 12, end: 23, text: 'all things work' }))).toBe('New Testament');   // chosen words are whose they were
+    expect(endPlace(at(33, 12))).toBe('Old Testament');
   });
 });
 

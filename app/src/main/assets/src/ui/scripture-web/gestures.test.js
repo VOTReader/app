@@ -10,7 +10,7 @@
  * older jsdom would have needed.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { attachWebGestures, SW_CHROME_SELECTOR, isChromeTarget, LONG_PRESS_MS } from './gestures.js';
+import { attachWebGestures, SW_CHROME_SELECTOR, isChromeTarget, LONG_PRESS_MS, spendPress } from './gestures.js';
 import { createCamera, clampCamera, zoomAbout, xToVerse } from '../../utils/scripture-web/geometry.js';
 
 /** `.sw-root` containing one of every chrome surface the selector lists. */
@@ -36,6 +36,13 @@ function pointerEvent(type, opts) {
     bubbles: true, cancelable: true, pointerId: 1, pointerType: 'touch',
     clientX: 0, clientY: 0, ...opts,
   });
+}
+
+/** The same, `ms` by the finger's own clock (the event's timeStamp, which the browser stamps when the finger moved). */
+function at(ms, type, opts) {
+  const e = pointerEvent(type, opts);
+  Object.defineProperty(e, 'timeStamp', { value: ms });
+  return e;
 }
 
 /** Wires attachWebGestures onto `el` with a real, zoomed-in camera (fit-to-
@@ -388,6 +395,37 @@ describe('a double-tap is two taps close together, and it takes back its first t
     expect(handlers.tap).toHaveBeenCalledTimes(1);
   });
 
+  /* The press that closes the ⋯ menu or the Go to box was kept from the web whole: the second tap of a double opened
+     a card nobody chose, the second finger of a pinch dragged, and a drag only closed the menu. */
+  it('the press that closes a menu over the web opens nothing, and still begins a double tap, a drag or a pinch', () => {
+    const rig = () => {
+      const { root } = makeDom();
+      root.setPointerCapture = vi.fn();
+      const web = attach(root);
+      const spent = pointerEvent('pointerdown', { clientX: 300, clientY: 200 });
+      root.addEventListener('pointerdown', (e) => spendPress(e, root), { capture: true, once: true });   // the menu, closing
+      root.dispatchEvent(spent);
+      return { root, ...web };
+    };
+    const { root, handlers } = rig();
+    root.dispatchEvent(pointerEvent('pointerup', { clientX: 300, clientY: 200 }));
+    expect(handlers.tap).not.toHaveBeenCalled();
+    root.dispatchEvent(pointerEvent('pointerdown', { clientX: 305, clientY: 204 }));
+    root.dispatchEvent(pointerEvent('pointerup', { clientX: 305, clientY: 204 }));
+    expect(handlers.doubleTap).toHaveBeenCalledWith(305, 204);
+    expect(handlers.tap).not.toHaveBeenCalled();
+
+    const drag = rig(), x = drag.cam.x;
+    drag.root.dispatchEvent(pointerEvent('pointermove', { clientX: 200, clientY: 200 }));
+    drag.root.dispatchEvent(pointerEvent('pointerup', { clientX: 200, clientY: 200 }));
+    expect(drag.cam.x).toBeGreaterThan(x);
+
+    const pinch = rig(), ppv = pinch.cam.ppv;
+    pinch.root.dispatchEvent(pointerEvent('pointerdown', { pointerId: 2, clientX: 400, clientY: 200 }));
+    pinch.root.dispatchEvent(pointerEvent('pointermove', { pointerId: 2, clientX: 500, clientY: 200 }));
+    expect(pinch.cam.ppv).toBeCloseTo(ppv * 2, 5);
+  });
+
   it('two quick taps far apart are two taps on two lines, and nothing is rolled back', () => {
     const { root } = makeDom();
     root.setPointerCapture = vi.fn();
@@ -407,16 +445,62 @@ describe('a double-tap is two taps close together, and it takes back its first t
     const { root } = makeDom();
     root.setPointerCapture = vi.fn();
     const { handlers } = attach(root);
-    const now = vi.spyOn(Date, 'now');
-    now.mockReturnValue(1000);
-    root.dispatchEvent(pointerEvent('pointerdown', { clientX: 300, clientY: 200 }));
-    root.dispatchEvent(pointerEvent('pointerup', { clientX: 300, clientY: 200 }));
-    now.mockReturnValue(1400);
-    root.dispatchEvent(pointerEvent('pointerdown', { clientX: 300, clientY: 200 }));
-    root.dispatchEvent(pointerEvent('pointerup', { clientX: 300, clientY: 200 }));
-    now.mockRestore();
+    root.dispatchEvent(at(960, 'pointerdown', { clientX: 300, clientY: 200 }));
+    root.dispatchEvent(at(1000, 'pointerup', { clientX: 300, clientY: 200 }));
+    root.dispatchEvent(at(1260, 'pointerdown', { clientX: 300, clientY: 200 }));
+    root.dispatchEvent(at(1400, 'pointerup', { clientX: 300, clientY: 200 }));
     expect(handlers.tap).toHaveBeenCalledTimes(2);
     expect(handlers.doubleTap).not.toHaveBeenCalled();
+  });
+
+  /* The first tap opens a card, and a slow phone is busy with it for longer than a double may take: by the page's clock
+     the second tap came too late, and it opened another card where the reader zoomed. */
+  it('the finger\'s own clock decides: a double the page gets to late is a double', () => {
+    const { root } = makeDom();
+    root.setPointerCapture = vi.fn();
+    const { handlers } = attach(root);
+    const now = vi.spyOn(Date, 'now');
+    now.mockReturnValue(1000);
+    root.dispatchEvent(at(960, 'pointerdown', { clientX: 300, clientY: 200 }));
+    root.dispatchEvent(at(1000, 'pointerup', { clientX: 300, clientY: 200 }));
+    now.mockReturnValue(1900);
+    root.dispatchEvent(at(1130, 'pointerdown', { clientX: 300, clientY: 200 }));
+    root.dispatchEvent(at(1165, 'pointerup', { clientX: 300, clientY: 200 }));
+    now.mockRestore();
+    expect(handlers.doubleTap).toHaveBeenCalledTimes(1);
+    expect(handlers.tap).toHaveBeenCalledTimes(1);
+  });
+
+  /* On a phone the card opens over the right part of the web, so the second tap came down on it: nothing zoomed, and
+     whatever stood there was pressed ("Go to this verse", on a card the reader had not seen yet). */
+  it('the card its first tap opened under the finger is not pressed by its second: the web zooms, the card is taken back', () => {
+    const { root, listBtn } = makeDom();
+    root.setPointerCapture = vi.fn();
+    const undo = vi.fn();
+    const { handlers } = attach(root);
+    /** @type {any} */ (handlers).snapshot = () => undo;
+    root.dispatchEvent(at(960, 'pointerdown', { clientX: 700, clientY: 200 }));
+    root.dispatchEvent(at(1000, 'pointerup', { clientX: 700, clientY: 200 }));
+    listBtn.dispatchEvent(at(1130, 'pointerdown', { clientX: 706, clientY: 204 }));
+    listBtn.dispatchEvent(at(1165, 'pointerup', { clientX: 706, clientY: 204 }));
+    expect(undo).toHaveBeenCalledTimes(1);
+    expect(handlers.doubleTap).toHaveBeenCalledTimes(1);
+    expect(handlers.doubleTap).toHaveBeenCalledWith(706, 204);
+    expect(handlers.tap).toHaveBeenCalledTimes(1);
+  });
+
+  it('a press on the card a moment later, or elsewhere on it, is the card\'s own', () => {
+    const { root, listBtn } = makeDom();
+    root.setPointerCapture = vi.fn();
+    const { handlers } = attach(root);
+    root.dispatchEvent(at(960, 'pointerdown', { clientX: 700, clientY: 200 }));
+    root.dispatchEvent(at(1000, 'pointerup', { clientX: 700, clientY: 200 }));
+    listBtn.dispatchEvent(at(1130, 'pointerdown', { clientX: 760, clientY: 200 }));
+    listBtn.dispatchEvent(at(1165, 'pointerup', { clientX: 760, clientY: 200 }));
+    listBtn.dispatchEvent(at(1310, 'pointerdown', { clientX: 700, clientY: 200 }));
+    listBtn.dispatchEvent(at(1340, 'pointerup', { clientX: 700, clientY: 200 }));
+    expect(handlers.doubleTap).not.toHaveBeenCalled();
+    expect(handlers.tap).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -683,6 +767,49 @@ describe('a long press is handlers().hold, and a taken one is no tap', () => {
     expect(menu()).toBe(true);
     took = false;
     expect(menu()).toBe(false);
+  });
+
+  it('the wheel\'s button drags the web, as it always has, and its click is no tap', () => {
+    const { root } = makeDom();
+    root.setPointerCapture = vi.fn();
+    const { cam } = attach(root, { handlers: () => handlersWith(() => true) });
+    const x = cam.x, send = (/** @type {string} */ type, /** @type {number} */ clientX) => root.dispatchEvent(pointerEvent(type, { pointerType: 'mouse', button: 1, clientX, clientY: 500 }));
+    send('pointerdown', 300); send('pointerup', 300);
+    expect(cam.x).toBe(x);
+    send('pointerdown', 300); send('pointermove', 240); send('pointerup', 240);
+    expect(cam.x).toBeGreaterThan(x);
+    expect(TAPS.tap).not.toHaveBeenCalled();
+  });
+
+  // the strip that opens chapters runs on under the bottom bar: a press on the key's color bar opened Job 39, one on
+  // "63,526 connections" Psalm 68, and on My Web one on "Timothy's notes" the Psalms
+  it('a press on the key is no tap; the web can still be dragged from it, and is tapped beside it', () => {
+    const { root } = makeDom(), key = root.appendChild(document.createElement('div'));
+    key.className = 'sw-legend';
+    key.getBoundingClientRect = () => /** @type {any} */ ({ left: 200, right: 400, top: 550, bottom: 580, width: 200, height: 30 });
+    root.setPointerCapture = vi.fn();
+    const { cam } = attach(root, { handlers: () => handlersWith(() => true) });
+    const x = cam.x, send = (/** @type {string} */ type, /** @type {number} */ clientX, clientY = 565) => root.dispatchEvent(pointerEvent(type, { clientX, clientY }));
+    send('pointerdown', 300); send('pointerup', 300);
+    expect(TAPS.tap).not.toHaveBeenCalled();
+    send('pointerdown', 300); send('pointermove', 240); send('pointerup', 240);
+    expect(cam.x).toBeGreaterThan(x);
+    expect(TAPS.tap).not.toHaveBeenCalled();
+    send('pointerdown', 300, 540); send('pointerup', 300, 540);
+    expect(TAPS.tap).toHaveBeenCalledTimes(1);
+  });
+
+  // it was a tap as well: a right click on a book's name flew into the book, with its filter on besides, or (where the menu
+  // event comes before the button is up) with no filter and no menu
+  it('a right click is no tap, in either order browsers send it', () => {
+    const { root } = makeDom();
+    root.setPointerCapture = vi.fn();
+    const hold = vi.fn(() => true), spot = { pointerType: 'mouse', button: 2, clientX: 300, clientY: 500 };
+    attach(root, { handlers: () => handlersWith(hold) });
+    const send = { down: () => pointerEvent('pointerdown', spot), up: () => pointerEvent('pointerup', spot), menu: () => new MouseEvent('contextmenu', { bubbles: true, cancelable: true, ...spot }) };
+    ['down', 'menu', 'up', 'down', 'up', 'menu'].forEach((k) => root.dispatchEvent(send[k]()));
+    expect(hold, 'a Mac\'s and Linux\'s order, then Windows\'').toHaveBeenCalledTimes(2);
+    expect(TAPS.tap).not.toHaveBeenCalled();
   });
 });
 

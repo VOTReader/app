@@ -40,12 +40,13 @@
    Downloads run one at a time, while the app is open.
    ═══════════════════════════════════════════════════════════════════════ */
 
-import { songById, songAssetUrl, SONGS_HOST, SongCatalog, songsForKey, joinedSince } from './song-catalog.js';
+import { songById, songAssetUrl, SONGS_HOST, SongCatalog, songsForKey, joinedSince, leadsOf } from './song-catalog.js';
 import { isSongId, isSongUrl } from './audio-track.js';
 import { OfflineAudio } from './offline-audio.js';
 import { downloadsWait, onGateChange } from './download-gate.js';
 import { askToKeepStorage, inIosTab } from './keep-storage.js';
 import { phoneSize } from './format-bytes.js';
+import { isQuotaError } from './disk-full.js';
 
 /** Permanent Rule 5's guard: a song is 2-7 MB; nothing larger is ever read into memory to be kept. */
 const MAX_SONG_BYTES = 40e6;
@@ -463,6 +464,10 @@ async function _keepWords() {
   }
 }
 
+/** One version of each song of a list: what is on this phone before any other, so a list that is all here stays all here
+ *  when the catalog leads a song with another version. @param {import('./song-catalog.js').Song[]} list every version */
+export const oneOfEach = (list) => leadsOf(list.filter((s) => _kept.has(s.id)).concat(list));
+
 /**
  * Kept playlists that grow (songs-sort slice 2, the keep sheet's "Keep new songs as they join"): each kept set with
  * the switch on keeps its songs first seen after the day it was kept (one of each, or every version, as it was kept).
@@ -476,7 +481,8 @@ function keepGrowingSets() {
   let n = 0;
   for (const r of lib.songSets()) {
     if (!r || !r.grow) continue;
-    const ids = joinedSince(songsForKey(r.k, !r.all), r.at).map((s) => s.id).filter((id) => statusOf(id) === 'none');
+    const list = songsForKey(r.k, false);
+    const ids = joinedSince(r.all ? list : oneOfEach(list), r.at).map((s) => s.id).filter((id) => statusOf(id) === 'none');
     if (!ids.length) continue;
     n += ids.length;
     void keep(ids, 'keep-set-' + r.k);
@@ -631,8 +637,7 @@ async function _storeChecked(id, key, url, expected, st, stop) {
         await st.put({ id: k, blob, bytes: expected, sha256: sha, keptAt });
       } catch (e) {
         if (_halted) await stop(false);
-        const quota = !!(e && /** @type {any} */ (e).name === 'QuotaExceededError');
-        throw new Error(quota ? 'space' : 'check');
+        throw new Error(isQuotaError(e) ? 'space' : 'check');
       }
     };
     await putAt(key);

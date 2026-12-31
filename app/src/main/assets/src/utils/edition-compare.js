@@ -11,7 +11,7 @@
    device keeps nothing (a page no worker controls), each is fetched so.
    ═══════════════════════════════════════════════════════════════════════ */
 
-import { baseOf, editionVerse, readersBible } from '../data/translations.js';
+import { baseOf, bibleFor, editionVerse, gapsIn, isTranslationLoaded, readersBible, shownTranslations } from '../data/translations.js';
 import { OfflineEditions, editionCodes, editionUrl } from './offline-editions.js';
 import { editionBookId, findBook, splitCompoundRef } from '../data/scripture-resolution.js';
 
@@ -20,7 +20,7 @@ export const MAX_VERSES = 12;
 
 /**
  * @typedef {{ label: string, bookId: string, chapter: number, from: number, to: number }} ComparePart
- * @typedef {{ label: string, verses: { n: number, text: string | null }[] }[]} CompareText  one entry per part
+ * @typedef {{ label: string, verses: { n: number, text: string | null, gap?: import('../data/translations.js').Gap }[] }[]} CompareText  one entry per part
  * @typedef {{ code: string, label: string, name: string, text: CompareText | null }} CompareRow  text null: still reading
  */
 
@@ -67,7 +67,7 @@ function _nkjvVerse(bookId, chapter, n) {
 }
 
 /**
- * The parts' verses in one edition ('nkjv' is the Bible on the page).
+ * The parts' verses in one edition ('nkjv' is the Bible on the page). `gap`: what a run the Septuagint has not says instead, by its first verse.
  * @param {ComparePart[]} parts
  * @param {string} code
  * @param {Record<string, any>} [dataOf]
@@ -75,10 +75,13 @@ function _nkjvVerse(bookId, chapter, n) {
  */
 export function compareText(parts, code, dataOf) {
   return parts.map((p) => {
+    const bookId = editionBookId(p.bookId);
+    const gaps = gapsIn(bookId, p.chapter, Array.from({ length: p.to - p.from + 1 }, (_, i) => p.from + i), code, dataOf);
     const verses = [];
     for (let n = p.from; n <= p.to; n++) {
-      const nkjv = _nkjvVerse(p.bookId, p.chapter, n);
-      verses.push({ n, text: code === 'nkjv' ? nkjv : editionVerse(editionBookId(p.bookId), p.chapter, n, code, dataOf, nkjv) });
+      const nkjv = _nkjvVerse(p.bookId, p.chapter, n), gap = gaps[n];
+      if (gap && gap.from !== n) continue;
+      verses.push({ n, text: code === 'nkjv' ? nkjv : editionVerse(bookId, p.chapter, n, code, dataOf, nkjv), ...(gap && { gap }) });
     }
     return { label: p.label, verses };
   });
@@ -104,23 +107,22 @@ function _android() {
 function _inMemory(code) { return !!(/** @type {any} */ (window))['BIBLE_' + code.toUpperCase()]; }
 
 /**
- * Which editions a comparison can show, the reader's own first and the rest in the picker's order, and which are not on
+ * Which editions a comparison can show, the reader's own first and the rest in his list's order, and which are not on
  * the device. Reads the offline store as it stands; the caller asks it to check first.
- * @param {boolean} [nkjv] the NKJV is one of them (no verse of it stands above)
+ * @param {boolean} [nkjv] the NKJV is one of them, if it is in his list (no verse of it stands above)
+ * @param {ComparePart[]} [parts] what is compared: the Septuagint has no row beside the New Testament alone
  * @returns {{ shown: string[], missing: string[] }}
  */
-export function compareEditions(nkjv = false) {
+export function compareEditions(nkjv = false, parts = []) {
   const st = OfflineEditions.getState();
   const android = _android();
-  const there = (/** @type {string} */ c) => _inMemory(c) || android || st.have.includes(c);
-  const shown = nkjv ? ['nkjv'] : [];
-  const missing = [];
+  const shown = shownTranslations().filter((c) => nkjv && c === 'nkjv'), missing = /** @type {string[]} */ ([]);
   for (const code of editionCodes()) {
-    const base = baseOf(code);
-    if (there(code) && (!base || base === 'nkjv' || there(base))) shown.push(code);
-    else if (st.phase === 'unsupported' || st.missing.includes(code) || (base && st.missing.includes(base))) missing.push(code);
+    if (parts.length && parts.every((p) => bibleFor(code, p.bookId) !== code)) continue;
+    if (isTranslationLoaded(code) || android || st.have.includes(code)) shown.push(code);
+    else if (st.phase === 'unsupported' || st.missing.includes(code)) missing.push(code);
   }
-  const own = shown.indexOf(readersBible());
+  const own = shown.indexOf(parts.length ? bibleFor(readersBible(), parts[0].bookId) : readersBible());
   if (own > 0) shown.unshift(...shown.splice(own, 1));
   return { shown, missing };
 }

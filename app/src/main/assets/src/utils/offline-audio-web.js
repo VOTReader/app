@@ -50,6 +50,7 @@
 
 import { downloadsWait, networkType, onGateChange } from './download-gate.js';
 import { askToKeepStorage, inIosTab } from './keep-storage.js';
+import { isQuotaError } from './disk-full.js';
 
 export const RELAY = 'https://audio.votreader.workers.dev/';
 /* Past the browser's own cache: the copy that counts goes into Cache Storage. Its cache kept a second one for a day (the
@@ -285,12 +286,14 @@ function _load() {
   if (_loading) return _loading;
   _loading = (async () => {
     try {
-      const cache = await caches.open(OFFLINE_AUDIO_CACHE);
+      // Looked for, never made here: right after Chrome's clearing of a full phone, a cache made at the start could leave its count of the
+      // space without an answer, and every write waits on that count, the library's return first (about one clearing in fifteen).
+      const cache = await caches.has(OFFLINE_AUDIO_CACHE) && await caches.open(OFFLINE_AUDIO_CACHE);
       /** @type {Map<string, SavedItem>} */
       const items = new Map();
       // All at once, and the storage estimate beside them: one after another this was a moment per recording.
       const [entries] = await Promise.all([
-        cache.keys().then((reqs) => Promise.all(reqs.map((req) => cache.match(req).then((res) => /** @type {[string, Response | undefined]} */ ([req.url, res]))))),
+        cache ? cache.keys().then((reqs) => Promise.all(reqs.map((req) => cache.match(req).then((res) => /** @type {[string, Response | undefined]} */ ([req.url, res]))))) : [],
         _estimate(),
       ]);
       for (const [url, res] of entries) {
@@ -904,7 +907,7 @@ async function _run(it) {
     let reason = e instanceof Failed ? e.reason : 'network';
     const status = e instanceof Failed ? e.status : 0;
     // The browser refused the write for room, whatever its estimate said (lw-data-24.1).
-    const refusedWrite = !!(e && /** @type {any} */ (e).name === 'QuotaExceededError');
+    const refusedWrite = isQuotaError(e);
     if (refusedWrite) reason = 'space';
     if (job.stalled) reason = 'stalled';
     if (_items.has(it.url) && !it.update) { _landed(it, _items.get(it.url)?.bytes || 0); _persistQueue(); _emit({ type: 'done', url: it.url }); }

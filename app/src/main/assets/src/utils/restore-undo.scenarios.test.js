@@ -17,6 +17,8 @@ import { IDBFactory, IDBKeyRange as FakeKeyRange } from 'fake-indexeddb';
 import { createBackupFlow } from './backup-flow.js';
 import { MERGE_RESULT_KEY } from './merge-undo.js';
 import { forgetBootRestoreMarker } from './restore-marker.js';
+import { mergeForRestore } from './data-safety.js';
+import { migrateRp1 } from '../data/plan-catalog.js';
 import { useRestoreGuard } from '../hooks/use-restore-guard.js';
 import { readFileSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -51,11 +53,11 @@ const writeHalf = async (payload) => { LIB['vot-bookmarks'] = clone(payload.stor
 const writeAll = async (payload) => { for (const [k, v] of Object.entries(payload.stores)) LIB[k] = clone(v); return OK; };
 const REFUSED = () => new Error('another backup import is already in progress');
 
-/** One Replace of `file` from a fresh Settings screen (a new tab, or the same tab after a reload). */
-async function replace(file) {
+/** One Replace (`how` 'merge': one Add) of `file` from a fresh Settings screen (a new tab, or the same tab after a reload). */
+async function replace(file, how = true) {
   G.PlatformBridge.pickImportFile.mockResolvedValueOnce(new File([JSON.stringify(file)], 'b.json'));
   const ctx = { busyRef: { current: false }, reloadPendingRef: { current: false }, reloadTimerRef: { current: 0 },
-    setBusy: vi.fn(), setVerifyReport: vi.fn(), confirmImport: vi.fn(() => Promise.resolve(true)), diagnosticLog: [] };
+    setBusy: vi.fn(), setVerifyReport: vi.fn(), confirmImport: vi.fn(() => Promise.resolve(how)), diagnosticLog: [] };
   await createBackupFlow(ctx).importPersonalData();
 }
 /** A boot: the result sheet as the next page shows it. */
@@ -88,7 +90,7 @@ beforeEach(() => {
     put: async (store, key, v) => { if (key === 'v') LIB[store] = clone(v); },
     delete: async (store, key) => { if (key === 'v') delete LIB[store]; },
   });
-  put('JournalMediaStore', { allIds: async () => [], delete: async () => {} });
+  put('JournalMediaStore', { allIds: async () => [], list: async () => [], delete: async () => {} });
   put('showToast', vi.fn());
   put('hideToast', () => {});
   put('setStoreWriteFence', vi.fn());
@@ -206,6 +208,178 @@ describe('lw-data-16: Undo puts back the library from before the restore', () =>
     expect(LIB).toEqual(ORIGINAL);
   });
 
+  it('the phone dies right after a restore landed, before its note was on the disk: the next boot shows the same sheet, once', async () => {
+    const shown = () => (document.querySelector('.merge-result') || { textContent: '' }).textContent;
+    // What the disk still says in the note's place: nothing, or what an earlier try left there.
+    const older = JSON.stringify({ kind: 'replace', token: 'older', at: Date.now() - 60000, failed: true });
+    for (const [how, onDisk, close] of [[true, '', 'Undo'], ['merge', '', 'Undo'], [true, older, 'Done']]) {
+      LIB = clone(ORIGINAL);
+      await replace(fileA, how);
+      const landed = clone(LIB);
+      await boot();
+      const words = shown();
+      expect(words).toContain(how === true ? 'This phone now has the backup from July 1, 2026' : 'Added 1 ');
+      localStorage.clear();
+      if (onDisk) localStorage.setItem(MERGE_RESULT_KEY, onDisk);
+      await boot();
+      expect(shown()).toBe(words);
+      await tap(close);
+      if (close === 'Undo') await vi.waitFor(() => expect(localStorage.getItem('vot-merge-undone')).toBeTruthy(), { timeout: 3000 });
+      expect(LIB).toEqual(close === 'Undo' ? ORIGINAL : landed);
+      localStorage.clear();
+      await boot();
+      expect(shown()).toBe('');
+    }
+  });
+
+  /** Undo tapped, and the page dies between two parts: the write never returns, and the browser lets go of the lock with the tab. */
+  async function undoThatDies() {
+    await boot();
+    const undo = await screen.findByRole('button', { name: 'Undo' }, { timeout: 2000 });
+    const put0 = G.IDBAdapter.put, locks = navigator.locks;
+    const alone = { request: async (_n, o, fn) => (fn || o)({}), query: async () => ({ held: [], pending: [] }) };
+    Object.defineProperty(navigator, 'locks', { configurable: true, value: alone });
+    G.IDBAdapter.put = async (store, key, v) => (store === 'vot-notes' ? new Promise(() => {}) : put0(store, key, v));
+    await act(async () => { fireEvent.click(undo); await new Promise((r) => setTimeout(r, 120)); });
+    Object.defineProperty(navigator, 'locks', { configurable: true, value: locks });
+    G.IDBAdapter.put = put0;
+    expect(LIB).not.toEqual(ORIGINAL);          // half of each library
+  }
+  const sheet = () => (document.querySelector('.merge-result') || { textContent: '' }).textContent;
+
+  // Another tab saves nothing while the Undo runs: an entry written there is in its draft alone.
+  it('what was written down since the restore began stays through its Undo, beside the drafts from before', async () => {
+    const drafts = (o) => localStorage.setItem('vot-journal-draft', JSON.stringify({ v: 2, drafts: o }));
+    const before = { title: 'Before', blocks: [], ts: 1 }, since = { title: 'Since', blocks: [], ts: Date.now() + 60000 };
+    drafts({ j_1: before, j_2: before });
+    await replace(fileA);
+    drafts({ j_2: since });
+    await undoFromSheet('Undo');
+    expect(JSON.parse(localStorage.getItem('vot-journal-draft')).drafts).toEqual({ j_1: before, j_2: since });
+  });
+
+  // A photo put into that entry stands in the same draft, and a voice note may wait to be put in anywhere.
+  it('a photo or voice note made here since the restore began stays through its Undo; the backup\'s go', async () => {
+    const media = new Map([['m-mine', 1]]);
+    put('JournalMediaStore', { allIds: async () => [...media.keys()], delete: async (id) => { media.delete(id); },
+      list: async () => [...media].map(([id, created]) => ({ id, created })) });
+    G.applyImportPayload.mockImplementationOnce(writeHalf);
+    await replace(fileA);
+    media.set('m-A', 2).set('m-between', Date.now() + 1);   // after the try that stopped
+    await new Promise((r) => { setTimeout(r, 5); });
+    await replace(fileA);
+    media.set('m-since', Date.now());
+    await undoFromSheet('Undo');
+    expect([...media.keys()]).toEqual(['m-mine', 'm-between', 'm-since']);
+  });
+
+  it('an Undo the phone dies in is offered again at every boot until it is answered, though nothing it put in localStorage reached the disk', async () => {
+    await replace(fileA);
+    await undoThatDies();
+    for (let boots = 2; boots--;) {
+      localStorage.clear();   // Chrome writes it seconds late: neither the result nor the marker was on the disk
+      await boot();
+      expect(sheet()).toContain('Undo didn’t finish');
+    }
+    await undoFromSheet('Undo');
+    expect(LIB).toEqual(ORIGINAL);
+  });
+
+  it('an Undo cut short, then "Keep it as it is": the next restore, of the same file or another, goes back to the library he kept and went on with', async () => {
+    for (const next of [fileA, fileB]) {
+      LIB = clone(ORIGINAL);
+      await replace(fileA);
+      await undoThatDies();
+      await boot();
+      await tap('Keep it as it is');
+      delete LIB['vot-notes']['n-A'];                                          // he deletes one
+      LIB['vot-notes']['n-later'] = { text: 'later', updated: Date.now() };    // and writes one
+      const kept = clone(LIB);
+      await replace(next);
+      await undoFromSheet('Undo');
+      expect(LIB).toEqual(kept);
+      await boot();
+      expect(sheet()).toBe('');                                                // nothing older is offered after it
+    }
+  });
+
+  const beside = () => act(async () => { fireEvent.click(document.querySelector('.select-sheet-backdrop')); await new Promise((r) => setTimeout(r, 60)); });
+
+  it('a tap beside the sheet of a restore, or of an Undo, that was cut short answers nothing: it comes again at the next boot, with its Undo', async () => {
+    for (const cut of ['an Undo', 'a restore']) {
+      LIB = clone(ORIGINAL);
+      if (cut === 'an Undo') { await replace(fileA); await undoThatDies(); }
+      else { G.applyImportPayload.mockImplementationOnce(writeHalf); await replace(fileA).catch(() => {}); }
+      await boot();
+      expect(sheet(), cut).toContain('didn’t finish');
+      await beside();
+      expect(sheet(), cut).toBe('');
+      await undoFromSheet('Undo');
+      expect(LIB, cut).toEqual(ORIGINAL);
+    }
+  });
+
+  it('an Undo the phone dies in is offered at the next start however late that is, and until it is answered', async () => {
+    await replace(fileA);
+    await undoThatDies();
+    const now = Date.now.bind(Date), day = 24 * 3600 * 1000;
+    let later = 3 * day;
+    vi.spyOn(Date, 'now').mockImplementation(() => now() + later);
+    await boot();
+    expect(sheet()).toContain('Undo didn’t finish');
+    await beside();
+    later = 5 * day;
+    await undoFromSheet('Undo');
+    expect(LIB).toEqual(ORIGINAL);
+    await boot();
+    expect(sheet()).toBe('');
+  });
+
+  it('Done, or a tap beside the sheet, while its Undo still works is no answer: one a full phone then refuses is still on offer', async () => {
+    for (const close of [() => act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Done' })); }), beside]) {
+      LIB = clone(ORIGINAL);
+      await replace(fileA);
+      await boot();
+      const idb = G.IDBAdapter;
+      let refuse;
+      const full = () => new Promise((_, no) => { refuse = () => no(new DOMException('full', 'QuotaExceededError')); });
+      G.IDBAdapter = { ...idb, put: full, delete: full };
+      await tap('Undo');
+      await vi.waitFor(() => expect(refuse).toBeTypeOf('function'));
+      await close();
+      await act(async () => { refuse(); await new Promise((r) => setTimeout(r, 100)); });
+      G.IDBAdapter = idb;
+      await undoFromSheet('Undo');
+      expect(LIB).toEqual(ORIGINAL);
+    }
+  });
+
+  it('a restore that landed, its last word to the copy refused by a full disk, is still one that landed', async () => {
+    for (const close of ['Done', 'Undo']) {
+      LIB = clone(ORIGINAL);
+      await replace(fileA);
+      const { readUndoRecords, endRestoreUndo } = await import('./merge-undo.js');
+      await endRestoreUndo((await readUndoRecords())[0].id, 'running');
+      if (close === 'Undo') { await undoFromSheet('Undo'); expect(LIB).toEqual(ORIGINAL); continue; }
+      await boot();
+      expect(sheet()).toContain('This phone now has the backup from July 1, 2026');
+      await tap('Done');
+      expect(await vi.waitFor(async () => { const n = (await readUndoRecords()).length; expect(n).toBe(0); return n; })).toBe(0);
+    }
+  });
+
+  it('an Undo refused before it wrote anything stays on offer, now and at the next boot', async () => {
+    await replace(fileA);
+    await boot();
+    const put0 = G.IDBAdapter.put;
+    G.IDBAdapter.put = async () => { throw new DOMException('full', 'QuotaExceededError'); };
+    await tap('Undo');
+    expect(await screen.findByRole('button', { name: 'Undo' }, { timeout: 2000 })).toBeTruthy();
+    G.IDBAdapter.put = put0;
+    await undoFromSheet('Undo');
+    expect(LIB).toEqual(ORIGINAL);
+  });
+
   /** An old build (before lw-data-16) left its single copy under key 'pre' and the restore marker it set after it. */
   async function seedOldBuildCopy(at, markerAt) {
     const db = await new Promise((res, rej) => { const q = indexedDB.open('vot-merge-undo', 1); q.onupgradeneeded = () => q.result.createObjectStore('v'); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); });
@@ -298,6 +472,134 @@ describe('lw-data-16: Undo puts back the library from before the restore', () =>
     await boot();
     await act(async () => { await new Promise((r) => setTimeout(r, 100)); });
     expect(recordKeys(await rawUndoKeys()).length).toBe(1);
+  });
+});
+
+/* What the reader wrote after a restore began is his, not the backup's: its Undo leaves it. */
+describe('what was written since a restore stays through its Undo', () => {
+  const entry = (id, text, when = Date.now() + 1) => ({ id, title: '', created: when, updated: when, blocks: [{ id: id + 1, type: 'p', text }, { id: id + 2, type: 'image', mediaId: 'm-' + id }] });
+  const withEntry = (file, id) => ({ ...file, stores: { ...file.stores, 'vot-journal': { list: [entry(id, 'from backup ' + id, 2)] } } });
+  const A = withEntry(fileA, 'a'), B = withEntry(fileB, 'b');
+  const texts = () => LIB['vot-journal'].list.map((e) => e.blocks[0].text).sort();
+  let media;
+  const write = (e) => { LIB['vot-journal'].list.push(e); LIB['vot-journal-index'] = { 'letter:one:x': LIB['vot-journal'].list.map((x) => x.id) }; media.add('m-' + e.id); };
+  const land = async (payload) => { for (const e of payload.stores['vot-journal'].list) media.add('m-' + e.id); return writeAll(payload); };
+  beforeEach(() => {
+    media = new Set();
+    LIB['vot-journal'] = { list: [] };
+    write(entry('mine', 'his own', 1));
+    put('JournalMediaStore', { allIds: async () => [...media], list: async () => [...media].map((id) => ({ id })), delete: async (id) => { media.delete(id); } });
+    put('DataSafety', { mergeForRestore });
+    G.applyImportPayload.mockImplementation(land);
+  });
+  /** A Replace the phone broke off once the journal was written, and "Keep it as it is" at the next start. */
+  async function brokenOffAndKept() {
+    G.applyImportPayload.mockImplementationOnce(async (payload) => { await land({ stores: { 'vot-journal': payload.stores['vot-journal'] } }); throw new Error('power cut'); });
+    await replace(A).catch(() => {});
+    await boot();
+    await tap('Keep it as it is');
+    expect(texts()).toEqual(['from backup a']);
+  }
+
+  it('broken off, kept, an entry with a photo written, the same file again: Undo gives his library back, and that entry whole', async () => {
+    await brokenOffAndKept();
+    write(entry('new', 'written since'));
+    await replace(A);
+    expect(texts()).toEqual(['from backup a']);
+    await undoFromSheet('Undo');
+    expect(texts()).toEqual(['his own', 'written since']);
+    expect([...media].sort()).toEqual(['m-mine', 'm-new']);
+    expect(LIB['vot-journal-index']['letter:one:x'].sort()).toEqual(['mine', 'new']);
+    expect(LIB['vot-bookmarks']).toEqual(ORIGINAL['vot-bookmarks']);
+  });
+
+  it('the same with another file: neither of the two Undos takes it', async () => {
+    await brokenOffAndKept();
+    write(entry('new', 'written since'));
+    await replace(B);
+    await undoFromSheet('Undo');
+    expect(texts()).toEqual(['from backup a', 'written since']);
+    await undoFromSheet('Undo');
+    expect(texts()).toEqual(['his own', 'written since']);
+    expect([...media].sort()).toEqual(['m-mine', 'm-new']);
+  });
+
+  it('written in another window while the sheet still offers Undo: it stays', async () => {
+    await replace(A);
+    write(entry('other', 'in the other window'));
+    await undoFromSheet('Undo');
+    expect(texts()).toEqual(['his own', 'in the other window']);
+    expect([...media].sort()).toEqual(['m-mine', 'm-other']);
+  });
+
+  it('a plan of the oldest kind in the backup, made a run of today at the start after it, goes with the Undo; what he read in his own stays', async () => {
+    const run = (start, now) => migrateRp1([{ id: 'bible-year', start }], () => false, [], now)[0];
+    const his = run('2026-01-01', new Date(1000));
+    LIB['vot-reading-plans'] = [his];
+    await replace(A);
+    LIB['vot-reading-plans'] = [{ ...his, ticks: { 'genesis:1': '2026-12-27' }, updated: Date.now() + 1 }, run('2026-02-02', new Date(Date.now() + 1))];
+    await undoFromSheet('Undo');
+    expect(LIB['vot-reading-plans'].map((r) => [r.id, r.ticks])).toEqual([[his.id, { 'genesis:1': '2026-12-27' }]]);
+  });
+
+  it('an older copy of his own entry came back and he wrote on in that: Undo keeps the words of both', async () => {
+    LIB['vot-journal'].list = [entry('a', 'Monday.\nTuesday.', 5)];
+    await brokenOffAndKept();
+    LIB['vot-journal'].list = [entry('a', 'from backup a\nAnd more.')];
+    await replace(A);
+    await undoFromSheet('Undo');
+    const all = LIB['vot-journal'].list.flatMap((e) => e.blocks.map((b) => b.text || '')).join('\n');
+    for (const words of ['Tuesday.', 'And more.']) expect(all.split(words)).toHaveLength(2);
+  });
+
+  describe('an Add whose copy of his own entry and note was the newer one, and he wrote on in both', () => {
+    const NOTE = (body, updated) => ({ g1: { groupId: 'g1', body, keys: ['bible:john:3:16'], created: 1, updated } });
+    const THEIRS = { ...A, stores: { 'vot-journal': { list: [{ ...entry('mine', 'from backup', 9), created: 1 }] }, 'vot-notes': NOTE('theirs', 9) } };
+    const writtenOn = () => {
+      const e = LIB['vot-journal'].list.find((x) => x.id === 'mine');
+      expect([e.blocks[0].text, LIB['vot-notes'].g1.body]).toEqual(['from backup', 'theirs']);
+      LIB['vot-journal'].list = LIB['vot-journal'].list.map((x) => (x === e ? { ...entry('mine', 'from backup\nAnd more.'), created: 1 } : { ...x, blocks: [x.blocks[0]], updated: Date.now() + 1 }));
+      LIB['vot-notes'] = NOTE('theirs, and more', Date.now() + 1);
+    };
+    const all = () => LIB['vot-journal'].list.flatMap((e) => e.blocks.map((b) => b.text || '')).concat(LIB['vot-notes'].g1.body).join('\n');
+    beforeEach(() => {
+      LIB['vot-notes'] = NOTE('his note', 5);
+      LIB['vot-journal'].list.push({ ...entry('other', 'another', 1), blocks: [{ id: 'k', type: 'p', text: 'another' }, { id: 'gone', type: 'p', text: 'taken out since' }] });
+    });
+    const right = () => {
+      for (const words of ['his own', 'And more.', 'his note', 'theirs, and more', 'another']) expect(all().split(words)).toHaveLength(2);
+      expect(all()).not.toContain('taken out since');   // his own entry, which the Add never touched: his last word on it stands
+    };
+
+    it('Undo keeps the words of both; what he took out of another entry stays out', async () => {
+      await replace(THEIRS, 'merge');
+      writtenOn();
+      await undoFromSheet('Undo');
+      right();
+    });
+
+    it('the same when the phone died in the Add, he kept it, wrote on, and added the file again', async () => {
+      G.applyImportPayload.mockImplementationOnce(async (payload) => { await land(payload); throw new Error('power cut'); });
+      await replace(THEIRS, 'merge').catch(() => {});
+      await boot();
+      await tap('Keep it as it is');
+      writtenOn();
+      await replace(THEIRS, 'merge');
+      await undoFromSheet('Undo');
+      right();
+    });
+
+    it('and when a Replace that died brought them, and the file is added after', async () => {
+      G.applyImportPayload.mockImplementationOnce(async (payload) => { await land(payload); throw new Error('power cut'); });
+      await replace(THEIRS).catch(() => {});
+      await boot();
+      await tap('Keep it as it is');
+      await replace(THEIRS, 'merge');
+      LIB['vot-journal'].list = [{ ...entry('mine', 'from backup\nAnd more.'), created: 1 }];
+      LIB['vot-notes'] = NOTE('theirs, and more', Date.now() + 1);
+      await undoFromSheet('Undo');
+      for (const words of ['his own', 'And more.', 'his note', 'theirs, and more', 'another']) expect(all().split(words)).toHaveLength(2);
+    });
   });
 });
 
@@ -395,7 +697,7 @@ describe.each(BUILDS)('lw-data-17: a phone updated mid-restore from old build %s
 describe('an Undo that fails', () => {
   it('part way: the stores stay fenced, the other tabs hear it changed, and the page reloads to offer Undo again', async () => {
     await seedState(BUILDS[BUILDS.length - 1], 'landed');
-    G.JournalMediaStore.allIds = async () => { throw new Error('disk i/o'); };
+    G.JournalMediaStore.list = async () => { throw new Error('disk i/o'); };
     G.announceLibraryChange = vi.fn();
     await boot();
     await tap('Undo');
@@ -404,7 +706,7 @@ describe('an Undo that fails', () => {
     expect(G.announceLibraryChange).toHaveBeenLastCalledWith('changed', undefined);
     expect(G.showToast).toHaveBeenCalledWith(expect.objectContaining({ text: expect.stringMatching(/Undo didn’t finish/) }));
     await vi.waitFor(() => expect(window.location.reload).toHaveBeenCalledTimes(1), { timeout: PARTIAL_RELOAD_MS + 2000 });
-    G.JournalMediaStore.allIds = async () => [];
+    G.JournalMediaStore.list = async () => [];
     await undoFromSheet('Undo');
     expect(LIB).toEqual(ORIGINAL);
   });

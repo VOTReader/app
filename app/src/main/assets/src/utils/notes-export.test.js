@@ -6,7 +6,7 @@
    sheet and the SAF picker / Blob download — not reachable in jsdom). */
 
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { composeNotesExport, notesExportFilename, shareNotesExport, _absoluteDate, notesAsPlainText } from './notes-export.js';
+import { composeNotesExport, notesExportFilename, shareNotesExport, notesAsPlainText } from './notes-export.js';
 
 // Local-time construction keeps the absolute-date assertions independent
 // of the host timezone (the composer formats in local time).
@@ -14,14 +14,6 @@ const EXPORT_TS = new Date(2026, 6, 3).getTime();   // July 3, 2026
 const NOTE_TS = new Date(2026, 5, 12).getTime();    // June 12, 2026
 
 const label = (note) => note._label || 'Unknown';
-
-describe('_absoluteDate', () => {
-  it('formats an epoch as "Month D, YYYY" and empty for falsy', () => {
-    expect(_absoluteDate(EXPORT_TS)).toBe('July 3, 2026');
-    expect(_absoluteDate(0)).toBe('');
-    expect(_absoluteDate(null)).toBe('');
-  });
-});
 
 describe('composeNotesExport', () => {
   it('renders a header-only document with "No notes." for an empty notebook', () => {

@@ -2,7 +2,8 @@
 /* lw-data-16: merge-undo.js's records, one per restore id: who may continue one, and what may drop one. */
 import 'fake-indexeddb/auto';
 import { describe, it, expect, afterEach } from 'vitest';
-import { beginRestoreUndo, endRestoreUndo, confirmRestoreUndo, dropRestoreUndo, settleDeadTries, readUndoRecords, topUndo, saveMergeUndo, dropMergeUndo, dropOldUndo, MERGE_UNDO_KEEP_MS } from './merge-undo.js';
+import { beginRestoreUndo, endRestoreUndo, confirmRestoreUndo, dropRestoreUndo, settleDeadTries, readUndoRecords, topUndo, saveMergeUndo, dropMergeUndo, dropOldUndo, applyMergeUndo, MERGE_UNDO_KEEP_MS } from './merge-undo.js';
+import { mergeForRestore } from './data-safety.js';
 
 const T = Date.now() - 60000;
 let LIB = /** @type {Record<string, any>} */ ({});
@@ -23,6 +24,33 @@ describe('lw-data-16 records', () => {
     expect(again.pre).toEqual({ a: 'orig-a', b: 'now-b' });
     expect(again.ls).toEqual({ 'vot-state': 'S' });
     expect((await readUndoRecords()).length).toBe(1);
+  });
+
+  it('what was written between the two tries joins the copy, by the kind of restore it was; the rest of the half state does not', async () => {
+    const at = (id, body, updated) => ({ [id]: { groupId: id, body, created: 1, updated } });
+    LIB = { 'vot-notes': at('mine', 'my note', 5), 'vot-state': 'orig' };
+    const first = await beginRestoreUndo(['vot-notes', 'vot-state'], env, T + 1000, { kind: 'merge', file: 'F', took: [] });
+    await endRestoreUndo(first.id, 'failed');
+    LIB = { 'vot-notes': { ...at('mine', 'my', T + 1500), ...at('theirs', 'from the file', 7), ...at('new', 'since', T + 1600) }, 'vot-state': 'half' };
+    const joined = { ...at('mine', 'my', T + 1500), ...at('new', 'since', T + 1600) };
+    const again = await beginRestoreUndo(['vot-state'], { ...env, join: mergeForRestore }, T + 2000, { kind: 'merge', file: 'F', took: [] });
+    expect(again.pre).toEqual({ 'vot-notes': joined, 'vot-state': 'orig' });
+    expect((await readUndoRecords())[0].pre).toEqual({ 'vot-notes': joined, 'vot-state': 'orig' });
+  });
+
+  it('where the backup\'s newer copy stood in the place of his own note, or the copy does not say (an older build made it), the words of both stay', async () => {
+    const at = (body, updated) => ({ mine: { groupId: 'mine', body, created: 1, updated } });
+    for (const took of [['mine'], undefined]) {
+      LIB = { 'vot-notes': at('his own words', 5) };
+      const first = await beginRestoreUndo(['vot-notes'], env, T + 1000, { kind: 'merge', file: 'F', took });
+      expect((await readUndoRecords())[0].took).toEqual(took);
+      await endRestoreUndo(first.id, 'failed');
+      LIB = { 'vot-notes': at('from the file, and more', T + 1500) };
+      const again = await beginRestoreUndo(['vot-notes'], { ...env, join: mergeForRestore }, T + 2000, { kind: 'merge', file: 'F', took: [] });
+      expect(again.took).toEqual(took);
+      for (const words of ['his own words', 'from the file, and more']) expect(again.pre['vot-notes'].mine.body).toContain(words);
+      await dropMergeUndo();
+    }
   });
 
   it('a try that died (still running) is continued the same way; one that landed, or another file, starts its own record on top', async () => {
@@ -98,5 +126,65 @@ describe('lw-data-16 records', () => {
     globalThis.indexedDB = /** @type {any} */ ({ databases: async () => [{ name: 'votreader' }], open: (/** @type {string} */ name, /** @type {number} */ v) => { opened++; return real.open(name, v); } });
     try { await dropOldUndo(); } finally { globalThis.indexedDB = real; }
     expect(opened).toBe(0);
+  });
+
+  it('Undo on a phone the restore has filled: no write is let in until the photos it added are gone', async () => {
+    const media = new Set(['m1', 'added-1', 'added-2']);
+    const lib = /** @type {Record<string, any>} */ ({ a: 'restored', b: 'restored' });
+    const full = () => { if (media.size > 1) throw new DOMException('full', 'QuotaExceededError'); };
+    const phone = {
+      idb: { get: async () => undefined, put: async (/** @type {string} */ s, /** @type {string} */ _k, /** @type {any} */ v) => { full(); lib[s] = v; }, delete: async (/** @type {string} */ s) => { delete lib[s]; } },
+      mediaStore: { list: async () => [...media].map((id) => ({ id })), delete: async (/** @type {string} */ id) => { media.delete(id); } },
+    };
+    await applyMergeUndo({ token: 't', at: T, names: ['a', 'b'], pre: { a: 'orig-a', b: null }, mediaBefore: ['m1'], votes: null, kind: 'replace' }, phone);
+    expect(lib.a).toBe('orig-a');
+    expect('b' in lib).toBe(false);
+    expect([...media]).toEqual(['m1']);
+  });
+
+  it('Undo cut short while the added photos go: the library is back already, so no entry stands there without its photo', async () => {
+    const lib = /** @type {Record<string, any>} */ ({ a: 'restored', b: 'restored' });
+    let reached = () => {}; const dying = new Promise((r) => { reached = () => r(undefined); });
+    const phone = {
+      idb: { get: async () => undefined, put: async (/** @type {string} */ s, /** @type {string} */ _k, /** @type {any} */ v) => { lib[s] = v; }, delete: async (/** @type {string} */ s) => { delete lib[s]; } },
+      mediaStore: { list: async () => ['m1', 'added-1', 'added-2'].map((id) => ({ id })), delete: () => { reached(); return new Promise(() => {}); } },   // the phone dies at the first one
+    };
+    void applyMergeUndo({ token: 't', at: T, names: ['a', 'b'], pre: { a: 'orig-a', b: null }, mediaBefore: ['m1'], votes: null, kind: 'replace' }, phone);
+    await dying;
+    expect(lib).toEqual({ a: 'orig-a' });
+  });
+
+  it('Undo on a full phone waits for the room the photos leave: Chrome gives it back some seconds after they are gone', async () => {
+    const media = new Set(['m1', 'added-1']);
+    const lib = /** @type {Record<string, any>} */ ({ a: 'restored' });
+    let refusals = 0;
+    const phone = {
+      idb: { get: async () => undefined, put: async (/** @type {string} */ s, /** @type {string} */ _k, /** @type {any} */ v) => { if (media.size > 1 || refusals < 3) { refusals++; throw new DOMException('full', 'QuotaExceededError'); } lib[s] = v; }, delete: async () => {} },
+      mediaStore: { list: async () => [...media].map((id) => ({ id })), delete: async (/** @type {string} */ id) => { media.delete(id); } },
+    };
+    await applyMergeUndo({ token: 't', at: T, names: ['a'], pre: { a: 'orig-a' }, mediaBefore: ['m1'], votes: null, kind: 'merge' }, phone);
+    expect(lib.a).toBe('orig-a');
+    expect([...media]).toEqual(['m1']);
+  });
+
+  it('what was made since is no restore\'s: a voice note recorded in another tab stays', async () => {
+    const media = new Map([['m1', T - 9], ['added-1', T - 5000], ['recorded', T + 1]]);
+    const phone = { idb: { get: async () => undefined, put: async () => {}, delete: async () => {} }, mediaStore: { list: async () => [...media].map(([id, created]) => ({ id, created })), delete: async (/** @type {string} */ id) => { media.delete(id); } } };
+    await applyMergeUndo({ token: 't', at: T, names: [], pre: {}, mediaBefore: ['m1'], votes: null, kind: 'merge' }, phone);
+    expect([...media.keys()]).toEqual(['m1', 'recorded']);
+  });
+
+  it('an Undo refused for another reason than room takes no photo away', async () => {
+    const media = new Set(['m1', 'added-1']);
+    const phone = { idb: { get: async () => undefined, put: async () => { throw new DOMException('closed', 'InvalidStateError'); }, delete: async () => {} }, mediaStore: { list: async () => [...media].map((id) => ({ id })), delete: async (/** @type {string} */ id) => { media.delete(id); } } };
+    await expect(applyMergeUndo({ token: 't', at: T, names: ['a'], pre: { a: 'orig-a' }, mediaBefore: ['m1'], votes: null, kind: 'merge' }, phone)).rejects.toThrow('closed');
+    expect([...media]).toEqual(['m1', 'added-1']);
+  });
+
+  it('a refused Undo with no added photo to give room for says so at once', async () => {
+    const t0 = Date.now();
+    const phone = { idb: { get: async () => undefined, put: async () => { throw new DOMException('full', 'QuotaExceededError'); }, delete: async () => {} }, mediaStore: { list: async () => [{ id: 'm1' }], delete: async () => {} } };
+    await expect(applyMergeUndo({ token: 't', at: T, names: ['a'], pre: { a: 'orig-a' }, mediaBefore: ['m1'], votes: null, kind: 'merge' }, phone)).rejects.toThrow('full');
+    expect(Date.now() - t0).toBeLessThan(400);
   });
 });

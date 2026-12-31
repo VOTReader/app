@@ -18,7 +18,7 @@ import { findYours } from './search-yours.js';
 import { SEARCH_PLACES, placeNamed } from './search-places.js';
 import { UiIcon } from '../components/UiIcon.jsx';
 import { useRouteReturn, isFresh } from '../../hooks/use-route-focus.js';
-import { readingHost } from '../../utils/reading-list.js';
+import { tabNow } from '../../utils/reading-list.js';
 import { placeTarget } from '../../utils/scroll-place.js';
 import { recall, remember } from '../components/srch-memory.js';
 import { SelectSheet } from '../components/SelectField.jsx';
@@ -57,7 +57,7 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
      no keyboard and no suggestions over it, and at the place he was at once the list is there. */
   const [cameBack] = React.useState(() => {
     if (resumed || !qTrim || isFresh('search')) return null;
-    const host = readingHost(), tab = host && host.tab();
+    const tab = tabNow();
     return { memo, at: (tab && tab.scrollPositions && tab.scrollPositions.search) || null };
   });
   const keptList = recall(memo, 'list') || {};
@@ -246,7 +246,7 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
   // whenever the box is empty (mount / clear / back-to-empty) so the list also
   // reflects a "/clear history".
   React.useEffect(() => {
-    if (!query && typeof window.getRecentSearches === 'function') setRecents(window.getRecentSearches());
+    if (!query && typeof getRecentSearches === 'function') setRecents(getRecentSearches());
   }, [query]);
 
   // Record a query as "recent" only on an explicit commit (Enter or tapping a
@@ -257,7 +257,7 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
   const recordSearch = (q = qTrim) => {
     if (settings.historyEnabled === false || chars(q) < 2) return;
     if (q === qTrim && isDone && answered === q && !state.error && !state.results.length && !directEntries.length) return;
-    if (typeof window.addRecentSearch === 'function') setRecents(window.addRecentSearch(q));
+    if (typeof addRecentSearch === 'function') setRecents(addRecentSearch(q));
   };
 
   // The query's terms ride along so the dispatcher can cut the matched excerpt
@@ -274,9 +274,9 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the rest is read as the answer to what was entered stands.
   }, [entered, qTrim, state.phase, answered]);
   /* feat-audit 5 (hub ruling 11-28): the reader's own bookmarks, notes and journal entries that hold the search, read
-     from the stores on this device (search-yours.js), under All only; SrchYours draws them first. */
+     from the stores on this device (search-yours.js), under All only; SrchYours draws them first (under a named passage's card). */
   const yoursRows = React.useMemo(() => {
-    if (tab !== 'all' || state.phase !== 'done' || !state.parsed || state.parsed.kind !== 'text') return [];
+    if (tab !== 'all' || state.phase !== 'done' || !state.parsed || !/^(text|named-passage)$/.test(state.parsed.kind)) return [];
     const g = /** @type {any} */ (globalThis);
     return findYours(String(state.q || ''), {
       bookmarks: g.BookmarkStore && g.BookmarkStore.all ? g.BookmarkStore.all() : [],

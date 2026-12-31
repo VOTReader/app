@@ -11,13 +11,15 @@
  * at render time; it is stubbed per test so the "fills in when the Bible
  * lands" contract (digest B5) is visible: '' before, the words after.
  */
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { fileURLToPath } from 'node:url';
 import { resolve, dirname } from 'node:path';
 import { decodeGraph } from './decode.js';
+import { nearbyThreads, threadsTouching, threadsKept, chapterRange } from './pick.js';
 import { windowCorpus, endpointFor, letterKeyOf } from './vot-citations.js';
+import { rowOf } from './ref-parse.js';
 import * as pm from './panel-model.js';
 import * as ds from './describe.js';
 import { verseToX, fitPPV, maxZoomFor, END_GUTTER } from './geometry.js';
@@ -52,13 +54,11 @@ const arcInfo = () => ds.describeFound(
 
 let saved;
 beforeEach(() => {
-  saved = { r: globalThis.resolveVerseText, t: globalThis.translateVerse };
+  saved = { r: globalThis.resolveVerseText };
   globalThis.resolveVerseText = (ep) => 'TEXT ' + ep.bookId + ' ' + ep.chapter + ':' + ep.verse;
-  delete globalThis.translateVerse;
 });
 afterEach(() => {
   globalThis.resolveVerseText = saved.r;
-  globalThis.translateVerse = saved.t;
 });
 
 describe('the words (digest item 22)', () => {
@@ -83,11 +83,39 @@ describe('the words (digest item 22)', () => {
     expect(info.kind).toBe('arc');
     expect(info.prophecy).toBe(true);
     expect(info.prophecyIndex).toBe(k);
-    expect(ds.connectionTitle(info)).toBe('Isaiah 7:14 ↔ Matthew 1:22');
+    expect(ds.connectionTitle(info)).toBe('Isaiah 7:14 ↔ Matthew 1:22-23');
     // Isaiah 7:14 → Matthew 1:22 is not an OpenBible pair: no votes to quote, no arc index
     expect(info.index).toBe(-1);
     expect(ds.connectionMeta(info)).toBe('Prophecy fulfilled');
-    expect(ds.summaryOf(info)).toMatch(/a prophecy fulfilled\.$/);
+    expect(ds.summaryOf(info)).toBe('Isaiah 7:14 and Matthew 1:22-23, a prophecy fulfilled.');
+  });
+
+  // The data joins each passage's first verse; the study cites passages. Of 133 prophecies 95 lost an end: Micah 5:2 led
+  // to "Now after Jesus was born in Bethlehem ..." and not on to "But you, Bethlehem ..." (Matthew 2:1-6).
+  it('a prophecy is the passages its study cites, whole: named, read, listed and followed', () => {
+    let longer = 0;
+    g.prophecy.forEach((p, k) => {
+      const info = ds.describeFound({ kind: 'prophecy', prophecy: k }, { g, density: 'famous' });
+      const { ends } = pm.connectionModel(g, info, { corpus });
+      expect(ends.map((e) => [e.verse, e.ref.label]), 'in canon order, named as the title names them')
+        .toEqual(ds.endsOf(info).map((r, i) => [i ? Math.max(p.a, p.b) : Math.min(p.a, p.b), r.label]));
+      for (const e of ends) {
+        const last = e.ref.end || e.verse;
+        expect(e.ref.label).toBe(pm.passageLabel(g, e.verse, last));
+        expect(e.text).toBe(pm.passageText(g, e.verse, last));
+        expect(last - e.verse, e.ref.label).toBeLessThan(60);
+        expect(e.endpoint.verseEnd, 'and opened whole in the reader').toBe(last > e.verse ? e.endpoint.verse + last - e.verse : undefined);
+        // each is a passage the study cites, in the prophecy's own part of its chapter
+        const cited = pm.letterPassages(g, letterKeyOf(p));
+        expect(cited.some((c) => c.verse === e.verse && c.verseEnd === last), e.ref.label).toBe(true);
+        if (last > e.verse) longer++;
+      }
+    });
+    expect(longer, 'passages of more than one verse').toBe(131);
+    const row = pm.threadsFrom(g, ISA_7_14, ISA_7_14).rows.find((r) => r.other.label === 'Matthew 1:22-23');
+    expect(row).toMatchObject({ prophecy: true, otherVerse: MATT_1_23 - 1, other: { verse: 22, end: MATT_1_23 }, here: { label: 'Isaiah 7:14' } });
+    // the thread beside it (Matthew 1:23) is no prophecy's own, and names its verse
+    expect(ds.connectionTitle(arcInfo())).toBe('Isaiah 7:14 ↔ Matthew 1:23');
   });
 
   it('a letter opens as its own mode: its title, its collection, the verses it cites', () => {
@@ -183,6 +211,10 @@ describe('the words of a verse and of the path', () => {
   it('the head over the connected verses, the ways to one, and a stop kept before 12-23', () => {
     expect(ds.connectedWords(1234)).toBe('Connected verses · 1,234');
     expect(ds.connectedWords(0)).toBe('Connected verses');
+    expect(ds.connectedWords(5, 1048), 'the filters hide the rest').toBe('Connected verses · 5 of 1,048');
+    expect(ds.connectedWords(0, 48)).toBe('Connected verses · 0 of 48');
+    expect([ds.connectionsText(1), ds.connectionsText(1234), ds.connectionsText(0, 1), ds.connectionsText(5, 48)])
+      .toEqual(['1 connection', '1,234 connections', '0 of 1 connection', '5 of 48 connections']);
     expect(ds.goToVerseLabel('Go to this verse', 'Luke 1:31')).toBe('Go to this verse: Luke 1:31');
     expect(ds.backToLabel('Isaiah 7:14')).toBe('Back to Isaiah 7:14');
     expect(ds.stopName({ label: 'Isaiah 7:14' })).toBe('Isaiah 7:14');
@@ -199,12 +231,28 @@ describe('group mode', () => {
     const { rows, ids } = pm.threadsFrom(g, lo, hi, 'famous');
     expect(rows).toHaveLength(67);
     expect(rows[0].other.label).toBe('Matthew 1:23');
-    expect(rows.filter((r) => r.prophecy).map((r) => r.other.label).sort()).toEqual(['John 1:14', 'Matthew 1:18', 'Matthew 1:22']);
+    expect(rows.filter((r) => r.prophecy).map((r) => r.other.label).sort()).toEqual(['John 1:14', 'Matthew 1:18', 'Matthew 1:22-23']);
     expect(ids.filter((i) => i >= g.count)).toHaveLength(2);
     expect(ds.describeFound({ kind: 'chapter', chapterIndex: ci }, { g, density: 'famous', v: {}, viewFor: () => null }).connections, 'counted as listed').toBe(67);
     expect(pm.chapterName(g, ci)).toBe('Isaiah 7');
     const f = pm.chapterFrame(g, ci);
     expect((hi + 1 - lo) / (f.x1 - f.x0)).toBeCloseTo(0.7, 6);
+  });
+
+  // The List read the OpenBible threads alone: Genesis 3 said 178 where its card says 179, and in 115 chapters the
+  // prophecies that are no such thread were missing, gold on the web beside it.
+  it('the List of a chapter holds what its card counts, prophecies and all, at either strength', () => {
+    const sorted = (/** @type {number[]} */ ids) => [...ids].sort((a, b) => a - b);
+    let more = 0;
+    for (let ci = 0; ci < g.chapters.length; ci += 1) {
+      const [lo, hi] = chapterRange(g, ci);
+      if (!g.prophecy.some((p) => [p.a, p.b].some((v) => v >= lo && v <= hi))) continue;
+      const all = threadsTouching(g, lo, hi, 'famous');
+      expect(sorted(nearbyThreads(g, lo, hi, 'famous')), pm.chapterName(g, ci)).toEqual(sorted(all));
+      expect(sorted(nearbyThreads(g, lo, hi, 'essential')), pm.chapterName(g, ci)).toEqual(sorted(threadsKept(g, all, 'essential')));
+      more += Number(all.some((i) => i >= g.count));
+    }
+    expect(more).toBe(115);
   });
 
 });
@@ -218,6 +266,7 @@ describe('letter mode', () => {
       // a run of verses is read whole, each with its number
       expect(r.text).toMatch(r.verseEnd > r.verse ? /^\d+ TEXT .* \d+ TEXT / : /^TEXT /);
       expect(r.endpoint.type).toBe('bible');
+      expect(r.endpoint.verseEnd).toBe(r.verseEnd > r.verse ? r.endpoint.verse + r.verseEnd - r.verse : undefined);
       expect(r.label).not.toMatch(/[–—]/);
     }
   });
@@ -245,6 +294,32 @@ describe('a corpus thread opens its letter AT the citing paragraph (B4, item 15)
   });
 });
 
+/* 1,101 of My Web's 2,710 threads go to a passage of several verses, and each was named, read and opened by its first
+   verse alone: Matthew 5:23 over a letter that "cites Matthew 5:23-24". */
+describe("one of Timothy's notes on My Web goes to the whole passage its letter cites", () => {
+  const note = (/** @type {any} */ e) => ds.describeFound({ kind: 'underlay', index: 0 }, { g, density: 'famous', personal: {
+    underlay: { records: [e], versePos: [e.v], votPos: [0] }, votRail: { nodes: [{ title: e.title }], segments: [], total: 1 } } });
+  it('its name, its words, the reader and the way to it', () => {
+    const e = g.votEdges.find((/** @type {any} */ x) => x.v === vid('matthew-plain', 5, 23) && x.at[0].ve === x.v + 1);
+    const d = note(e), { ends: [end], cited } = pm.myThreadModel(g, d, { corpus });
+    expect([ds.connectionTitle(d), d.source.label]).toEqual(['Matthew 5:23-24 ↔ ' + e.title, 'Matthew 5:23-24']);
+    expect(end).toMatchObject({ verse: e.v, verseEnd: e.v + 1, ref: { label: 'Matthew 5:23-24' }, endpoint: { verse: 23, verseEnd: 24 } });
+    expect(end.text).toBe('23 TEXT matthew-plain 5:23 24 TEXT matthew-plain 5:24');
+    expect(cited[0]).toMatchObject({ letterKey: letterKeyOf(e), cites: 'Matthew 5:23-24' });
+  });
+  // the Holy Days hold letters of the Volumes, and the verse's places name such a letter by its Volume
+  it('and to its letter first, also where the thread goes to that letter among the Holy Days', () => {
+    for (const [book, ch, v] of /** @type {[string, number, number][]} */ ([['isaiah', 58, 13], ['matthew-plain', 16, 6], ['romans', 6, 23]])) {
+      const e = g.votEdges.find((/** @type {any} */ x) => x.v === vid(book, ch, v) && letterKeyOf(x).startsWith('holydays/'));
+      expect(pm.myThreadModel(g, note(e), { corpus }).cited[0].title).toBe(e.title);
+    }
+  });
+  it('of one verse, that verse', () => {
+    const e = g.votEdges.find((/** @type {any} */ x) => x.v === JOHN_3_16 && !(x.at[0].ve > x.v));
+    expect(pm.myThreadModel(g, note(e), { corpus }).ends[0]).toMatchObject({ verseEnd: undefined, text: 'TEXT john 3:16', endpoint: { verse: 16, verseEnd: undefined } });
+  });
+});
+
 describe('shared pieces', () => {
   it('passage labels take an ASCII hyphen', () => {
     expect(pm.passageLabel(g, JOHN_3_16, JOHN_3_16 + 2)).toBe('John 3:16-18');
@@ -257,13 +332,39 @@ describe('shared pieces', () => {
   });
 
   it('reads the chosen translation when it has the verse, the base when it does not', () => {
-    globalThis.translateVerse = (bookId, ch, v, tr) => (tr === 'kjv' ? 'KJV ' + v.text : null);
+    vi.stubGlobal('BIBLE_KJV', { john: { 3: [{ n: 16, text: 'KJV TEXT john 3:16' }] } });
     const ref = { bookId: 'john', chapter: 3, verse: 16 };
     expect(pm.verseText(ref, 'kjv')).toBe('KJV TEXT john 3:16');
     expect(pm.verseText(ref, 'web')).toBe('TEXT john 3:16');
     expect(pm.verseText(ref, 'nkjv')).toBe('TEXT john 3:16');
-    globalThis.translateVerse = () => 'οὕτως γὰρ ἠγάπησεν';
+    vi.stubGlobal('BIBLE_ORIG', { john: { 3: [{ n: 16, text: 'οὕτως γὰρ ἠγάπησεν' }] } });
     expect(pm.verseText(ref, 'orig'), 'beside the Hebrew and Greek the web stays in English').toBe('TEXT john 3:16');
+    vi.unstubAllGlobals();
+  });
+
+  it('the Septuagint\u2019s reader: another Bible\u2019s words by its name, and what stands for a verse that is nobody\u2019s', () => {
+    vi.stubGlobal('TRANSLATION_OPTIONS', [{ id: 'nkjv', label: 'NKJV' }, { id: 'kjv', label: 'KJV' }, { id: 'lxx', label: 'LXX', ot: true, desc: 'Septuagint — in English' }]);
+    vi.stubGlobal('StateStore', { get: () => ({ settings: { translation: 'lxx', bibleBefore: 'kjv' } }) });
+    vi.stubGlobal('BIBLE_KJV', { john: { 3: [{ n: 16, text: 'kjv 16' }, { n: 17, text: 'kjv 17' }] } });
+    vi.stubGlobal('BIBLE_LXX', { jeremiah: { 33: [{ n: 13, text: 'lxx 13' }] } });
+    const JER = vid('jeremiah', 33, 13), text = (from, to) => pm.passageText(g, from, to, 'lxx');
+    expect([text(JOHN_3_16, JOHN_3_16), text(JOHN_3_16, JOHN_3_16 + 1)]).toEqual(['(KJV) kjv 16', '(KJV) 16 kjv 16 17 kjv 17']);
+    expect(pm.passageText(g, JOHN_3_16, undefined, 'lxx', true), 'for what names them itself').toBe('kjv 16');
+    expect([text(JER, JER), text(JER, JER + 1), text(JER + 1, JER + 1), text(JER + 1, JER + 3)]).toEqual(['lxx 13', '13 lxx 13', 'Not in the Septuagint', 'Not in the Septuagint']);
+    expect(pm.verseText({ bookId: 'jeremiah', chapter: 33, verse: 14 }, 'lxx'), 'no words, and never the NKJV\u2019s').toBe('');
+    vi.unstubAllGlobals();
+  });
+
+  it('a verse his Bible leaves out says whose words it has, on the card and in Go to; what is sent has the words alone', () => {
+    globalThis.BIBLE_BSB = { mark: { 9: [43, 45].map((n) => ({ n, text: 'BSB ' + n })) } };
+    const at = vid('mark', 9, 43);
+    try {
+      expect(pm.passageText(g, at + 1, undefined, 'bsb')).toBe('(NKJV) TEXT mark 9:44');
+      expect(pm.passageText(g, at, at + 2, 'bsb')).toBe('43 BSB 43 44 (NKJV) TEXT mark 9:44 45 BSB 45');
+      expect(rowOf(g, { kind: 'verse', lo: at + 1, hi: at + 1, label: 'Mark 9:44' }, 'bsb').text).toBe('(NKJV) TEXT mark 9:44');
+      expect(pm.passageText(g, at, at + 2, 'bsb', true)).toBe('43 BSB 43 44 TEXT mark 9:44 45 BSB 45');
+      expect(pm.passageText(g, at + 1), 'no Bible chosen').toBe('TEXT mark 9:44');
+    } finally { delete globalThis.BIBLE_BSB; }
   });
 });
 

@@ -51,13 +51,11 @@ function mkReport(overrides) {
 }
 
 /** Render the banner with a fixed report. */
-function renderBanner(reportOverrides, props = {}) {
+function renderBanner(reportOverrides) {
   const report = mkReport(reportOverrides);
   const origGetReport = StorageHealth.getReport;
   StorageHealth.getReport = () => report;
-  const result = render(
-    <StorageHealthBanner onNavigateSettings={props.onNavigateSettings || vi.fn()} />
-  );
+  const result = render(<StorageHealthBanner />);
   StorageHealth.getReport = origGetReport;
   return { ...result, report };
 }
@@ -228,7 +226,7 @@ describe('StorageHealthBanner — scenario 6 (warning)', () => {
   it('shows amber banner with remaining space', () => {
     const { container } = renderBanner({
       tier: StorageHealth.TIER.WARNING,
-      remaining: 50 * 1024 * 1024,
+      remaining: 50e6,
     });
     const banner = container.querySelector('.sh-banner');
     expect(banner.className).toContain('sh-banner-amber');
@@ -246,19 +244,10 @@ describe('StorageHealthBanner — scenario 6 (warning)', () => {
     expect(container.querySelector('.sh-banner .ui-notice-x')).toBeNull();
   });
 
-  it('Export button calls onNavigateSettings', () => {
-    const spy = vi.fn();
-    const { container } = renderBanner(
-      { tier: StorageHealth.TIER.WARNING, remaining: 30e6 },
-      { onNavigateSettings: spy },
-    );
-    /** @type {HTMLElement} */ (container.querySelector('.sh-banner .ui-btn')).click();
-    expect(spy).toHaveBeenCalledOnce();
-  });
-
-  it('Back up now asks for Your data, where the backup button is (PL-SETTINGS 2)', () => {
+  // the shell hears the ask and goes to Settings: AppShellOverlays.test.jsx
+  it.each(['WARNING', 'CRITICAL'])('Back up now asks for Your data, where the backup button is (PL-SETTINGS 2): %s', (tier) => {
     delete (/** @type {any} */ (window)).__votOpenYourData;
-    const { container } = renderBanner({ tier: StorageHealth.TIER.CRITICAL, remaining: 1e6 });
+    const { container } = renderBanner({ tier: StorageHealth.TIER[tier], remaining: 1e6 });
     /** @type {HTMLElement} */ (container.querySelector('.sh-banner .ui-btn')).click();
     expect(/** @type {any} */ (window).__votOpenYourData).toBe(true);
     delete (/** @type {any} */ (window)).__votOpenYourData;
@@ -291,7 +280,7 @@ describe('StorageHealthBanner — scenario 7 (critical)', () => {
   it('shows danger banner for critical quota', () => {
     const { container } = renderBanner({
       tier: StorageHealth.TIER.CRITICAL,
-      remaining: 10 * 1024 * 1024,
+      remaining: 10e6,
     });
     const banner = container.querySelector('.sh-banner');
     expect(banner.className).toContain('sh-banner-danger');

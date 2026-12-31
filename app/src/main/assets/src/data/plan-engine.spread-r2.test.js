@@ -50,7 +50,7 @@ describe('a paused or stopped spread-out plan keeps its day', () => {
     const mon = at('2026-11-30');
     const resumed = resumeRun(run, mon);
     expect([...days, runStatus(resumed, mon).todayDay + 1]).toEqual([2, 2, 2, 2]);
-    expect(planNow({ ...run }, at('2026-11-29')).line).toMatch(/^Paused .*, at day 2 of 7$/);
+    expect(planNow({ ...run }, at('2026-11-29')).line).toMatch(/^Paused .* · day 2 of 7$/);
   });
 
   it('Ruth 1 read Thursday, stopped Friday: the stopped day stays Day 2 a week later', () => {
@@ -132,12 +132,12 @@ describe('a plan paused or stopped before its start', () => {
   it('paused Dec 2: Day 1 before the start and after it, never Day 0 or Day 2', () => {
     const run = pauseRun(early(), at('2026-12-02'));
     for (const d of ['2026-12-03', '2026-12-06', '2026-12-12']) {
-      expect(planNow({ ...run }, at(d)).line).toMatch(/^Paused .*, at day 1 of 7$/);
+      expect(planNow({ ...run }, at(d)).line).toMatch(/^Paused .* · day 1 of 7$/);
     }
   });
   it('stopped Dec 2: "day 1 of 7" a week later', () => {
     const run = { ...early(), status: /** @type {'stopped'} */ ('stopped'), stopped: '2026-12-02' };
-    expect(planNow({ ...run }, at('2026-12-10')).line).toMatch(/, at day 1 of 7$/);
-    expect(planNow({ ...run }, at('2026-12-03')).line).toMatch(/, at day 1 of 7$/);
+    expect(planNow({ ...run }, at('2026-12-10')).line).toMatch(/ · day 1 of 7$/);
+    expect(planNow({ ...run }, at('2026-12-03')).line).toMatch(/ · day 1 of 7$/);
   });
 });

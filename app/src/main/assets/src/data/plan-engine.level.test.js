@@ -8,7 +8,8 @@ import { describe, it, expect } from 'vitest';
 import { newRun, planDays, dayItems, itemsWords, totalDays, levelCuts, changePace, markDay, runStatus, tickItem } from './plan-engine.js';
 import { PLAN_KINDS, LETTER_CHAIN, startPlan, collectionItems } from './plan-catalog.js';
 import { picksTracks, OLD_TESTAMENT, NEW_TESTAMENT } from './plan-builder.js';
-import { changeContents, withNewLetters } from '../utils/plan-edit.js';
+import { withNewLetters } from '../utils/plan-edit.js';
+import { settingsOf, withSet } from '../utils/plan-set.js';
 import { startAgain } from '../utils/plan-runs.js';
 import * as base from './__fixtures__/plan-engine-03d0ea090.js';
 
@@ -21,6 +22,11 @@ const begun = (/** @type {any} */ run) => ({ ...run, segs: run.segs.map((/** @ty
 const days = (/** @type {any} */ run) => planDays(run).map((_, d) => dayItems(run, d));
 const keys = (/** @type {any} */ run) => days(run).map((d) => d.map((it) => it.k));
 
+/** The plan reading these lines from here on, as its reader changes what it reads: a line it has stays the one it was. @param {any} run @param {any[][]} lines */
+function reads(run, lines) {
+  const s = settingsOf(run, NOW), of = lines.map((picks) => run.tracks.findIndex((/** @type {any} */ t) => JSON.stringify(t.items.map((/** @type {any} */ it) => it.k)) === JSON.stringify(picksTracks(picks).flatMap((x) => x.items.map((it) => it.k)))));
+  return withSet(run, { ...s, parts: lines.map((picks, i) => ({ name: 'Line ' + i, ...(of[i] < 0 ? { picks } : { of: of[i] }), n: 1, at: null })) }, NOW);
+}
 /** What a reader meets: empty days, days with both kinds, and the longest day over the shortest. @param {any} run */
 function look(run) {
   const all = days(run), words = all.map(itemsWords).filter(Boolean);
@@ -63,7 +69,7 @@ describe('level days', () => {
     expect(keys(run).filter((d) => d.some(nt) && !d.every(nt)).length).toBeGreaterThan(250);
     let read = run;
     for (let d = 0; d < 4; d++) read = markDay(read, d, true, NOW);
-    const next = changeContents(read, { tracks: picksTracks(books([...OLD_TESTAMENT.slice(1), ...NEW_TESTAMENT])) }, NOW), left = keys(next);
+    const next = reads(read, [books(OLD_TESTAMENT.slice(1)), books(NEW_TESTAMENT)]), left = keys(next);
     expect(left.slice(0, 4)).toEqual(keys(run).slice(0, 4));
     expect(left.slice(4).flat().filter((k) => k.startsWith('genesis:'))).toEqual([]);
     expect(left.slice(4).filter((d) => d.some(nt) && !d.every(nt)).length).toBeGreaterThan(240);
@@ -75,8 +81,8 @@ describe('level days', () => {
     for (let d = 0; d < 10; d++) run = markDay(run, d, true, NOW);
     const nt = (/** @type {any} */ it) => NEW_TESTAMENT.includes(it.k.split(':')[0]), order = run.tracks.map((t) => t.items.map((it) => it.k));
     const without = OLD_TESTAMENT.filter((b) => b !== 'leviticus');
-    for (const picks of [books([...without, ...NEW_TESTAMENT]), [...vols(['one']), ...books([...OLD_TESTAMENT, ...NEW_TESTAMENT])]]) {
-      const next = startAgain(changeContents(run, { tracks: picksTracks(picks) }, NOW), NOW), bible = next.tracks.filter((t) => t.kind === 'bible');
+    for (const lines of [[books(without), books(NEW_TESTAMENT)], [books(OLD_TESTAMENT), books(NEW_TESTAMENT), vols(['one'])]]) {
+      const picks = lines.flat(), next = startAgain(reads(run, lines), NOW), bible = next.tracks.filter((t) => t.kind === 'bible');
       expect(bible.map((t) => t.items.filter(nt).length)).toEqual([0, order[1].length]);
       expect(bible[0].items.map((it) => it.k)).toEqual(order[0].filter((k) => picks.some((p) => p.id === k.split(':')[0])));
       expect(bible[1].items.map((it) => it.k)).toEqual(order[1]);
@@ -189,7 +195,7 @@ describe('a plan that is begun', () => {
     const short = { ...full, tracks: full.tracks.map((/** @type {any} */ t) => ({ ...t, items: t.items.filter((/** @type {any} */ it) => it.k !== last) })), segs: full.segs.map((/** @type {any} */ s) => ({ ...s, to: s.to.map((/** @type {number} */ n) => n - 1) })) };
     const joined = (/** @type {any} */ run) => { const next = withNewLetters(run, NOW); expect(next.tracks[0].items.some((/** @type {any} */ it) => it.k === last)).toBe(true); return !!next.segs[next.segs.length - 1].level; };
     expect([joined(begun(short)), joined(short)]).toEqual([false, true]);
-    const changed = changeContents(begun(full), { tracks: [{ kind: 'letters', by: 'words', items: collectionItems('one') }] }, NOW);
+    const changed = reads(begun(full), [vols(['one'])]);
     expect(changed.segs[changed.segs.length - 1].level).toBe(true);
   });
 

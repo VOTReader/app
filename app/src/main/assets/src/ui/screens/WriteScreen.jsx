@@ -85,7 +85,6 @@ export function WriteScreen({ onBack, backLabel, origin, settings }) {
               <UiButton kind="primary" disabled={!facts || (!words.trim() && !pics.length)} onClick={send}>Send</UiButton>
               <input ref={file} type="file" accept="image/*" multiple hidden onChange={(e) => { add(e.target.files); e.target.value = ''; }} />
             </div>
-            <p className="ws3-about-line">The page you were on, the app version and your device type go with it.</p>
             <p className="ws3-about-line" role="status">{note || (!Mailbox.keeps() ? 'This browser can’t keep what you write. Send it before you leave.' : online ? '' : 'You’re offline. ' + later)}</p>
             {waiting.length ? <SectionLabel>Not sent yet</SectionLabel> : null}
             {waiting.map((/** @type {any} */ m) => (

@@ -3,8 +3,8 @@
    the voice change (Corbin 2026-12-24: "an intuitive feel for switching versions"). Pure: the page hands in the lyrics
    (SongParts.jsx loadSongLyrics) and the letter's paragraphs (PlayerWords.jsx unitParas).
 
-   A line is lit, and a change of version goes on at it, only by times that were proved (`synced`); without them the words
-   stand still and the other version begins at its beginning. */
+   A line is lit, and a change of version goes on at it, only by times that were proved (`synced`, or song-times.js); without
+   them the words stand still and the other version begins at its beginning. */
 
 /** @typedef {{ t: string, s: number, e: number }} LyricLine */
 /** @typedef {{ kind: string, tight?: boolean, verse: boolean, lines: { t: string, c: number }[][] }} WordsPara its lines, each cut into the clauses
@@ -81,17 +81,28 @@ function findLine(line, text, from) {
   return found;
 }
 
+/** The letter's own lines, with the seconds at which they are sung. A long letter is sung in part: only the paragraphs a song
+ *  goes through. A short one stands whole. @param {LetterLines} letter @param {SongWords['at']} at @param {boolean} proved @returns {SongWords} */
+function onLetter(letter, at, proved) {
+  const has = letter.paras.map((p) => p.lines.some((ln) => ln.some((x) => at.some((y) => y.c === x.c))));
+  const whole = letter.paras.every((p) => p.verse || p.kind);
+  return { of: letter.of, clauses: letter.clauses, paras: whole ? letter.paras : letter.paras.slice(has.indexOf(true), has.lastIndexOf(true) + 1), at: proved ? at : [] };
+}
+
 /**
  * A recording's words. On the letter's lines when it sings them (a song of the letter's words alone is taken at its word;
  * any other must be nearly all there, or what the songwriter added would be missing), else as they were heard.
  * @param {{ synced: boolean, lines: LyricLine[] } | null | undefined} lyrics @param {LetterLines | null} letter @param {boolean} [only]
+ * @param {import('./song-times.js').SungTimes | null} [sung] what was worked out of its times
  * @returns {SongWords | null} null when there are none
  */
-export function songWords(lyrics, letter, only = false) {
+export function songWords(lyrics, letter, only = false, sung = null) {
+  const own = letter && sung && sung.n === letter.clauses.length % 64 ? sung : null;
+  if (letter && own && !own.inside && !(lyrics && lyrics.synced)) {
+    return onLetter(letter, own.at.map((x, i) => ({ ...x, e: Math.min(x.s + 1 + words(letter.clauses[x.c]).length * 0.9, own.at[i + 1] ? own.at[i + 1].s : Infinity) })), true);
+  }
   const lines = ((lyrics && lyrics.lines) || []).map((l) => ({ ...l, t: sungLine(l.t) })).filter((l) => l.t);
   if (!lyrics || !lines.length) return null;
-  /** @param {{ s: number, e: number, c: number }[]} at */
-  const proved = (at) => (lyrics.synced ? at : []);
   if (letter) {
     /** @type {string[]} */
     const text = [];
@@ -101,6 +112,8 @@ export function songWords(lyrics, letter, only = false) {
     let end = -1, hit = 0, all = 0;
     /** @type {{ s: number, e: number, c: number }[]} */
     const at = [];
+    /** What begins inside a line of the recording's, and where that line does. @type {{ x: { s: number, e: number }, from: number }[]} */
+    const inside = [];
     for (const l of lines) {
       const line = words(l.t);
       if (!line.length) continue;
@@ -110,20 +123,22 @@ export function songWords(lyrics, letter, only = false) {
       hit += map.length;
       end = map[map.length - 1][1] + 1;
       let last = -1;
-      for (const [a, z] of map) if (clause[z] !== last) { last = clause[z]; at.push({ s: l.s + (l.e - l.s) * (a / line.length), e: l.e, c: last }); }
+      for (const [a, z] of map) if (clause[z] !== last) {
+        last = clause[z];
+        const x = { s: l.s + (l.e - l.s) * (a / line.length), e: l.e, c: last };
+        at.push(x);
+        if (a) inside.push({ x, from: l.s });
+      }
     }
-    if (all && hit / all >= (only ? 0.6 : 0.85)) {
-      // A long letter is sung in part: only the paragraphs it goes through. A short one stands whole.
-      const has = letter.paras.map((p) => p.lines.some((ln) => ln.some((x) => at.some((y) => y.c === x.c))));
-      const whole = letter.paras.every((p) => p.verse || p.kind);
-      return { of: letter.of, clauses: letter.clauses, paras: whole ? letter.paras : letter.paras.slice(has.indexOf(true), has.lastIndexOf(true) + 1), at: proved(at) };
-    }
+    if (own && own.inside && own.at.length === inside.length && own.at.every(({ s }, i) => s > inside[i].from && s < inside[i].x.e)) inside.forEach(({ x }, i) => { x.s = own.at[i].s; });
+    if (all && hit / all >= (only ? 0.6 : 0.85)) return onLetter(letter, at, lyrics.synced);
   }
-  return { of: '', clauses: lines.map((l) => l.t), paras: [{ kind: '', verse: true, lines: lines.map((l, c) => [{ t: l.t, c }]) }], at: proved(lines.map((l, c) => ({ s: l.s, e: l.e, c }))) };
+  return { of: '', clauses: lines.map((l) => l.t), paras: [{ kind: '', verse: true, lines: lines.map((l, c) => [{ t: l.t, c }]) }], at: lyrics.synced ? lines.map((l, c) => ({ s: l.s, e: l.e, c })) : [] };
 }
 
-/** A breath before the line, so its first word is not cut. */
-const LEAD = 0.15;
+/** A breath before the line, so its first word is not cut (six of ten published times stand after the voice, three by more
+ *  than this: eight songs measured, 12-27); a line lights as early. */
+export const LEAD = 0.15;
 
 /**
  * Where version `b` sings what `a` sings at second `t`: the same line, the same time round. 0, its beginning, where it
@@ -135,11 +150,11 @@ export function sameLine(a, t, b) {
   let k = -1;
   while (k + 1 < a.at.length && a.at[k + 1].s <= t + LEAD + 0.05) k++;   // begun a breath before its line, a version is at that line
   if (k < 0) return 0;
-  const c = a.at[k].c;
-  const round = a.at.slice(0, k).filter((x) => x.c === c).length;
+  const c = a.at[k].c, letter = !!a.of && a.of === b.of, line = (/** @type {number} */ i) => (letter ? i : words(a.clauses[i]).join(' '));
+  const round = a.at.slice(0, k).filter((x) => line(x.c) === line(c)).length;
   /** @type {{ s: number }[]} */
   let same = [];
-  if (a.of && a.of === b.of) {
+  if (letter) {
     // The line itself, or the one right after it where this version passes over it.
     for (let d = 0; d < 3 && !same.length; d++) same = b.at.filter((x) => x.c === c + d);
   } else {

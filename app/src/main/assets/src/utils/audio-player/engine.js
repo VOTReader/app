@@ -62,7 +62,7 @@ import {
 import { _giveSpare, _maybePrefetchNext, _readySpare, _takeAhead, _takeBack } from './prefetch.js';
 import { _seamHold, _seamStop, _seamTick } from './seam.js';
 import { _followSectionLetter, _resetSectionFollow, _setSecLastT } from './sections.js';
-import { _sleepAtTrackEndFire, _sleepEnded, _sleepOnPlay, _sleepTimerFire, _sleepsAtThisEnd, _syncVolume } from './sleep.js';
+import { _sleepAtTrackEndFire, _sleepEnded, _sleepOnPlay, _sleepOverInPause, _sleepTimerFire, _sleepsAtThisEnd, _syncVolume } from './sleep.js';
 import { sayingStart } from './voice-place.js';
 import { _endWait, _waitForConnection } from './wait.js';
 
@@ -81,6 +81,8 @@ let _offlineSkipTimer = /** @type {ReturnType<typeof setTimeout> | null} */ (nul
 /* Bumped by every start. A `loadedmetadata` seek captures it when armed and
    refuses to fire once it has moved — see _seekOnMetadata. */
 let _seekGen = 0;
+/** The start (its _seekGen) whose place still waits for metadata: until it goes there, the clock is the place it goes to. */
+let _armed = -1;
 /** A place still waiting for metadata is off: the listener went to the very start (transport.js seek). */
 export function _dropArmedSeek() { _seekGen++; }
 /** The place _start handed the native element for the track it started (seconds), -1 for none: _startAt's seek is
@@ -98,6 +100,8 @@ export function _setErrorTime(v) { _errorTime = v; }
 /** The stall watchdogs: a start that gets no data (_start), a recording that ran dry (_watchDry). One at a time. */
 let _stallTimer = /** @type {ReturnType<typeof setTimeout> | null} */ (null);
 const STALL_MS = 20000;
+/** Where the element last stood still, waiting for data or on its way to another place (seconds). */
+let _dryAt = 0;
 /** When the element last got data (its 'progress'), epoch ms. */
 let _lastData = 0;
 /** Letter key whose first track is pre-warmed in the idle element (prewarm). */
@@ -201,7 +205,7 @@ function _listen(el) {
     // A streamed recording playing is the network answering (NetStatus: the app's own requests are the probe).
     if (_streamed(_state.queue[_state.qi])) NetStatus.reportOk();
   });
-  on('waiting', () => { _setStatus('loading'); _watchDry(); });
+  on('waiting', () => { _dryAt = el.currentTime; _setStatus('loading'); _watchDry(); });
   // Only downgrade a genuinely-playing element: our own stop()/track-switch
   // pauses fire this too, and they've already set the status they want.
   on('pause', () => {
@@ -221,13 +225,16 @@ function _listen(el) {
   });
   // A seek from outside the page (native: the lock screen, Bluetooth, a car) never went through seek(): a jump is
   // never heard time, so the compilation follower re-bases on the next tick (sweep n1-07).
-  on('seeking', () => _setSecLastT(-1));
+  on('seeking', () => { _dryAt = el.currentTime; _setSecLastT(-1); });
   on('timeupdate', () => {
     if (_state.waiting) return;   // a try's src swap reads 0: the place is what the listener waits at
     // A src swap and a pause fire one too (the HTML spec): with nothing loaded its 0 is no place, and the clock keeps
     // the one asked for. Pause in a slow load lost the listener's place, in the bar and in what the next visit reads.
-    if (el.readyState < 1 && !el.currentTime) return;
+    // Nor is the bit of its beginning that Safari plays before it goes to the place asked for.
+    if ((_armed === _seekGen && el.currentTime < _state.time) || (el.readyState < 1 && !el.currentTime)) return;
     _state.time = el.currentTime || 0;
+    // A clock that goes on is a sound that plays: after a jump, WebKit can say that it waits and nothing more.
+    if (_state.status === 'loading' && !el.paused && !el.seeking && _state.time > _dryAt + 0.4) el.dispatchEvent(new Event('playing'));
     if (el.duration) _state.duration = el.duration;
     // The place to come back to follows the recording that sounded (its queue too: an edit or an extension
     // replaces the array under it).
@@ -589,6 +596,7 @@ export function _start(placeOf) {
   // PREVIOUS track is no longer this element's business.
   _seekGen++;
   _nativePlaced = -1;
+  _sleepOverInPause();
   _clearOfflineSkip();
   _endWait();
   _resetSectionFollow();   // a new file: no letter under its clock yet, nothing heard
@@ -845,9 +853,10 @@ export function _seekOnMetadata(at, placed = false) {
      element is replaced when a recording was loaded ahead (_start), and two mechanisms deciding which seek is current is one
      more than can be kept in step. `{ once: true }` means a stale listener
      costs one no-op call and then unregisters itself. */
-  const gen = _seekGen;
+  const gen = _armed = _seekGen;
   el.addEventListener('loadedmetadata', () => {
     if (gen !== _seekGen) return;              // a later start owns the element now
+    _armed = -1;
     try { /** @type {HTMLAudioElement} */ (el).currentTime = at; } catch (_e) { /* unseekable — start over */ }
   }, { once: true });
 }
@@ -879,13 +888,14 @@ export function _startAt(placeOf) {
  * intent is already the store's clock (_seekOnMetadata). A null must not
  * impersonate a value; the frame loop would paint sentence one for the
  * length of the metadata gap. HAVE_METADATA (1) is the same line
- * _seekOnMetadata draws for the seek itself. And while the bar is a restored
+ * _seekOnMetadata draws for the seek itself, and until that seek is made the
+ * intent stands (versions changed quickly one after another went on at 0). And while the bar is a restored
  * one: an element there (a prewarm the durable snapshot was adopted over)
  * holds another recording, never the bar's (sweep v83).
  *
  * @returns {number}
  */
-export function getPreciseTime() { return _el && !_pendingRestore && _el.readyState >= 1 ? (_el.currentTime || 0) : _state.time; }
+export function getPreciseTime() { return _el && !_pendingRestore && _el.readyState >= 1 && _armed !== _seekGen ? (_el.currentTime || 0) : _state.time; }
 
 
 // This module's verbs that the modules below it call (core.js `late`).

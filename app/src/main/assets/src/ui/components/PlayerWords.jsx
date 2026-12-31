@@ -15,7 +15,8 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { AudioPlayer } from '../../utils/audio-player.js';
-import { holdTranslation, isTranslationLoaded, loadTranslation, translateVerse } from '../../data/translations.js';
+import { editionChapter } from '../../data/translations.js';
+import { useHeldEdition } from '../../hooks/use-held-edition.js';
 import { STUDY_BIBLE_VOL, resolveBibleAudio } from '../../utils/audio-track.js';
 import { editionBookId } from '../../data/scripture-resolution.js';
 import { segmentsDomPieces } from '../../utils/segment-dom-text.js';
@@ -27,6 +28,7 @@ import { useFollowWords, useLiveIndex } from '../../hooks/use-live-words.js';
 import { pageWord } from '../../utils/reading-order.js';
 import { UiIcon } from './UiIcon.jsx';
 import { quotesKept } from './VerseLines.jsx';
+import { collectionOf, pageIn } from '../../utils/collection-pages.js';
 
 /** About how many characters a voice reads a second: where the last row ends when no row follows it. */
 const CHARS_PER_SECOND = 14;
@@ -53,11 +55,7 @@ export function unitOfKey(key) {
     }
     return null;
   }
-  const col = g.COL_BY_KEY && typeof g.COL_BY_KEY.get === 'function' ? g.COL_BY_KEY.get(key.slice(0, at)) : null;
-  if (!col || typeof g.colLetterArr !== 'function') return null;
-  const list = g.colLetterArr(col) || [];
-  const pre = typeof g.colPreface === 'function' ? g.colPreface(col) : null;
-  return list.find((/** @type {any} */ l) => l && l.id === id) || (pre && pre.id === id ? pre : null);
+  return pageIn(collectionOf(key.slice(0, at)), id);
 }
 
 /**
@@ -184,25 +182,23 @@ function bibleTextEdition(track) {
 const isStudyKey = (/** @type {string} */ key) => key.startsWith(STUDY_BIBLE_VOL + ':');
 
 /**
- * A Bible chapter's words, verse by verse, in the edition its recording reads (the NKJV base until that edition
- * loads); empty until the Bible lands.
+ * A Bible chapter's words, verse by verse, as the edition its recording reads has them (the NKJV base until that edition
+ * loads): the WEB has no Acts 8:37, and the end of Romans at 14:24-26. Empty until the Bible lands.
  * @param {any} track @param {any[] | null} rows @returns {Para[]}
  */
 export function chapterParas(track, rows) {
-  const g = /** @type {any} */ (globalThis);
-  if (typeof g.resolveVerseText !== 'function') return [];
+  if (typeof resolveVerseText !== 'function') return [];
   const type = isStudyKey(track.key) ? 'study' : 'bible', bookId = editionBookId(track.key.slice(track.key.indexOf(':') + 1));
   const chapter = AudioPlayer.bibleChapterOfTrack(track);
-  const edition = bibleTextEdition(track);
+  const own = editionChapter(bookId, chapter, bibleTextEdition(track));
   const rowOf = new Map((rows || []).map((r, i) => [r[1], i]));
-  const last = Math.max(0, ...rowOf.keys());
+  const last = Math.max(0, ...(own ? own.map((v) => v.n) : rowOf.keys()));
   /** @type {Para[]} */
   const out = [];
   for (let n = 1; ; n++) {
     let t = '';
     try {
-      t = g.resolveVerseText({ type, bookId, chapter, verse: n }) || '';
-      if (t && edition) t = translateVerse(bookId, chapter, { n, text: t }, edition) || t;
+      t = (own ? own.find((v) => v.n === n)?.text : resolveVerseText({ type, bookId, chapter, verse: n })) || '';
     } catch (_e) { t = ''; }
     if (!t && n > last) return out;
     if (t) out.push({ kind: '', n, pieces: [{ t: String(t).replace(/\{\{ref:([^}]*)\}\}/g, '$1').replace(/\s+/g, ' ').trim(), row: rowOf.has(n) ? rowOf.get(n) : -1 }] });
@@ -242,13 +238,7 @@ export function PlayerWords({ track, time, title, onOpen }) {
     if (key && typeof want === 'function') Promise.resolve(want()).then(() => setLanded((n) => n + 1), () => {});
   }, [key, bible]);
   React.useEffect(() => { if (bibleVolKey) void loadBibleSync(bibleVolKey); }, [bibleVolKey]);
-  // Held while the box shows it, so a translation switch does not free the edition underneath.
-  React.useEffect(() => {
-    if (!edition) return undefined;
-    const letGoOf = holdTranslation(edition);
-    if (!isTranslationLoaded(edition)) Promise.resolve(loadTranslation(edition)).then(() => setLanded((n) => n + 1), () => {});
-    return letGoOf;
-  }, [edition]);
+  const editionHere = useHeldEdition(edition);
   const { rows, paras, find } = React.useMemo(() => {
     const got = !track ? null : bible ? liveBibleFragments(track) : liveFragments(track, sectionKey);
     const unit = bible ? null : unitOfKey(key);
@@ -258,7 +248,7 @@ export function PlayerWords({ track, time, title, onOpen }) {
       find: got ? (/** @type {number} */ t) => fragmentAt(got, t) : null,
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the stores' versions stand for the files read here
-  }, [track && track.url, key, chapter, timings, corpora, landed]);
+  }, [track && track.url, key, chapter, timings, corpora, landed, editionHere]);
   const now = useLiveIndex(find, at);
   // How far the voice is through the lit row, 0..1: from its onset to the next row's.
   const through = () => {

@@ -225,6 +225,79 @@ describe('SelectionToolbar — a press in a sheet that lies over it is that shee
   });
 });
 
+/* 2026-12-27: Ctrl+A with a note open took the chapter behind it, and this sheet ("John 3:1-36") came up over the note. */
+describe('SelectionToolbar — words chosen behind an open sheet', () => {
+  const chosen = async (/** @type {any} */ over) => {
+    const page = readingContainer('bible:test:1:1', 'The Revelation of the Lord');
+    const c = over.holds ? over.el.appendChild(page) : page;
+    document.body.appendChild(over.el);
+    mount();
+    stubSelection(rangeOver(c, 0, 14));
+    await act(async () => { document.dispatchEvent(new Event('selectionchange')); await vi.advanceTimersByTimeAsync(700); });
+    over.el.remove();
+    return !!document.querySelector('.sel-color-btn');
+  };
+  const sheet = (/** @type {string} */ name) => { const el = document.createElement('div'); el.className = name; el.setAttribute('aria-modal', 'true'); return el; };
+
+  it('raise nothing over it', async () => { expect(await chosen({ el: sheet('note-sheet') })).toBe(false); });
+  it('raise it when they are the open sheet\'s own', async () => { expect(await chosen({ el: sheet('verse-sheet'), holds: true })).toBe(true); });
+  it('raise it beside the computer\'s player', async () => { expect(await chosen({ el: sheet('audio-manager-sheet') })).toBe(true); });
+});
+
+/* 2026-12-27: a tap on the sheet's heading, or a click between two colors, let go of the words in Safari: the sheet stood there
+   for words no longer gray, and Ctrl+C took nothing. */
+describe('SelectionToolbar — a press beside its buttons', () => {
+  it('leaves the words chosen; a button takes the focus as ever', async () => {
+    const c = readingContainer('bible:test:1:1', 'The Revelation of the Lord');
+    mount();
+    stubSelection(rangeOver(c, 0, 14));
+    act(() => { fire(c, 'pointerdown', { clientX: 5, clientY: 5 }); });
+    await act(async () => { fire(c, 'pointerup', { clientX: 80, clientY: 5 }); await vi.advanceTimersByTimeAsync(250); });
+    const goesOn = (/** @type {string} */ on) => /** @type {Element} */ (document.querySelector('.sel-toolbar ' + on)).dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
+    expect(goesOn('.rd-colors')).toBe(false);
+    expect(goesOn('.sel-color-btn')).toBe(true);
+  });
+});
+
+/* 2026-12-27: pressed on the chosen words and dragged, the browser takes the words along and tells no lift: the sheet had gone
+   down for the press and never came back, the words gray, and Escape then left the page. */
+describe('SelectionToolbar — the chosen words dragged with the mouse', () => {
+  it('brings the sheet back as they are let go', async () => {
+    const c = readingContainer('bible:test:1:1', 'The Revelation of the Lord');
+    mount();
+    stubSelection(rangeOver(c, 0, 14));
+    const up = () => !!document.querySelector('.sel-color-btn');
+    act(() => { fire(c, 'pointerdown', { clientX: 5, clientY: 5 }); });
+    await act(async () => { fire(c, 'pointerup', { clientX: 80, clientY: 5 }); await vi.advanceTimersByTimeAsync(250); });
+    expect(up()).toBe(true);
+    act(() => { fire(c, 'pointerdown', { clientX: 40, clientY: 5 }); fire(c, 'dragstart', { clientX: 44, clientY: 5 }); fire(c, 'pointercancel', {}); });
+    expect(up()).toBe(false);
+    await act(async () => { fire(c, 'dragend', { clientX: 200, clientY: 40 }); await vi.advanceTimersByTimeAsync(250); });
+    expect(up()).toBe(true);
+  });
+});
+
+/* 2026-12-27: the words of a note chosen with a drag that ended beside its sheet asked "Discard this note?". */
+describe('SelectionToolbar — a drag that began in an open sheet', () => {
+  it('is no tap beside it; a tap beside it still is, and so is one after it', () => {
+    mount();
+    const overlay = document.body.appendChild(document.createElement('div')), beside = vi.fn();
+    overlay.innerHTML = '<div aria-modal="true"><textarea></textarea></div>';
+    overlay.addEventListener('click', beside);
+    const box = overlay.querySelector('textarea');
+    fire(box, 'pointerdown', { clientX: 5, clientY: 5 });
+    fire(overlay, 'click', { clientX: 500, clientY: 5 });   // the browser's: on what holds both
+    expect(beside).not.toHaveBeenCalled();
+    fire(box, 'pointerdown', { clientX: 5, clientY: 5 });
+    fire(box, 'click', { clientX: 5, clientY: 5 });
+    expect(beside).toHaveBeenCalledTimes(1);
+    fire(overlay, 'pointerdown', { clientX: 500, clientY: 5 });
+    fire(overlay, 'click', { clientX: 500, clientY: 5 });
+    expect(beside).toHaveBeenCalledTimes(2);
+    overlay.remove();
+  });
+});
+
 describe('SelectionToolbar — zero-width annotation guard (annotation-selection-4)', () => {
   it('does not persist a highlight for a punctuation-only selection (single container)', async () => {
     const c = readingContainer('bible:test:1:1', 'He said — and the crowd, "Amen," — went away.');
@@ -396,6 +469,36 @@ describe('SelectionToolbar — annotation tap and click routing', () => {
   // `click` in the WebView, so MainActivity's GestureDetector hit-tests the tap
   // point through window.__nativeTapAnnotation(cssX, cssY). elementFromPoint is
   // stubbed because jsdom has no layout engine.
+  it('a reference inside marked words keeps its own tap; a mark on the reference alone opens its menu', () => {
+    mount();
+    const p = document.createElement('p');
+    p.setAttribute('data-hl-key', 'wtlb:regarding-marriage:13');
+    p.innerHTML = '<mark class="hl-mark" data-group-id="g1">two of one flesh </mark><a href="#" class="wtlb-cite"><mark class="hl-mark" data-group-id="g1">(Genesis 2:21-24)</mark></a> '
+      + '<a href="#" class="wtlb-cite"><mark class="hl-mark" data-group-id="g2">(Mark 10:8)</mark></a>';
+    document.body.appendChild(p);
+    const [words, first, alone] = p.querySelectorAll('mark');
+    act(() => { fire(first, 'click', { clientX: 40, clientY: 60 }); });
+    p.insertAdjacentHTML('beforeend', '<span role="link" class="letter-link-ref"><mark class="hl-mark" data-group-id="g1">The Wide Path</mark></span>');   // a study's
+    act(() => { fire(p.querySelector('span mark'), 'click', { clientX: 60, clientY: 60 }); });
+    expect(window.__showAnnChip).not.toHaveBeenCalled();
+    act(() => { fire(words, 'click', { clientX: 10, clientY: 60 }); });
+    expect(window.__showAnnChip).toHaveBeenLastCalledWith(10, 60, 'wtlb:regarding-marriage:13', 'g1');
+    act(() => { fire(alone, 'click', { clientX: 90, clientY: 60 }); });
+    expect(window.__showAnnChip).toHaveBeenLastCalledWith(90, 60, 'wtlb:regarding-marriage:13', 'g2');
+  });
+
+  it('a link among marked words that has led to another page leaves no menu over it', () => {
+    mount();
+    const p = document.createElement('p');
+    p.setAttribute('data-hl-key', 'wtlb:regarding-pride:109');
+    p.innerHTML = '<mark class="hl-mark" data-group-id="g1">From </mark><a href="#" class="letter-link-ref"><mark class="hl-mark" data-group-id="g1">Let All in the Earth Be Brought Down</mark></a>';
+    document.body.appendChild(p);
+    const link = p.querySelector('a');
+    link.addEventListener('click', () => p.remove());   // React has drawn the letter by the time the document hears of the click
+    act(() => { fire(link.firstChild, 'click', { clientX: 40, clientY: 60 }); });
+    expect(window.__showAnnChip).not.toHaveBeenCalled();
+  });
+
   it('routes a native tap (__nativeTapAnnotation) on a highlight mark to __showAnnChip', () => {
     const c = readingContainer(
       'bible:test:1:2',
@@ -840,6 +943,44 @@ describe('SelectionToolbar — the raised sheet never sits on the selected words
     expect(col.scrollTop).toBe(1650);
   });
 
+  /** A finger that scrolls the page to y, and lifts. */
+  const scrollTo = (/** @type {HTMLElement} */ block, /** @type {HTMLElement} */ col, /** @type {number} */ y) => {
+    act(() => { fire(block, 'pointerdown', { clientX: 60, clientY: 300 }); });
+    vi.advanceTimersByTime(800);
+    col.scrollTop = y;
+    act(() => { fire(block, 'touchend'); vi.advanceTimersByTime(300); });
+    expect(document.querySelector('.sel-toolbar')).not.toBeNull();
+  };
+
+  it('words held: the page moves once for them, and is not pulled back to them as he scrolls up from there', () => {
+    const { col, block } = column(1000);
+    mount();
+    selectAt(block, 710, 763);
+    expect(col.scrollTop).toBe(1200);
+    for (const y of [900, 600]) { scrollTo(block, col, y); expect(col.scrollTop).toBe(y); }
+    act(() => { stubSelection(null); window.__hideSelectionToolbar && window.__hideSelectionToolbar(); });
+    expect(col.scrollTop).toBe(600);
+    selectAt(block, 710, 763);               // held anew: once more
+    expect(col.scrollTop).toBe(800);
+  });
+
+  it('the phone turned: the page is put back at his place, and the words are brought clear of the sheet again', () => {
+    const { col, block } = column(1000), wide = window.innerWidth;
+    const turn = (/** @type {number} */ width, /** @type {number} */ y) => act(() => {
+      window.innerWidth = width; col.scrollTop = y;   // use-scroll-memory.js
+      window.dispatchEvent(new Event('resize')); vi.advanceTimersByTime(1);
+    });
+    mount();
+    try {
+      selectAt(block, 710, 763);
+      turn(844, 500); expect(col.scrollTop).toBe(700);
+      turn(390, 1000); expect(col.scrollTop).toBe(1200);
+      turn(390, 1190); expect(col.scrollTop, 'the address bar came or went').toBe(1190);
+      scrollTo(block, col, 600);
+      turn(844, 300); expect(col.scrollTop, 'he had gone on from them').toBe(300);
+    } finally { window.innerWidth = wide; }
+  });
+
   it('keeps the words off the player too: the sheet covers the bar, and the words clear the sheet', () => {
     // main's "keeps the toolbar off the player": the docked sheet sits over the mini player (z-index), so clearing
     // the sheet's top clears the dock as well; the words never end up between the two.
@@ -855,9 +996,9 @@ describe('SelectionToolbar — ANN2 remove-confirm discloses note deletion', () 
   // Raise the toolbar over an EXISTING highlight (so the ✕ shows), then press ✕.
   async function raiseAndPressClear({ noted }) {
     const c = readingContainer('bible:test:1:1', 'The Revelation of Jesus Christ');
-    const ann = [{ start: 0, end: 14, groupId: 'g1', kind: 'highlight', color: 'yellow' }];
+    const ann = [{ id: 'a1', start: 0, end: 14, groupId: 'g1', kind: 'highlight', color: 'yellow' }];
     /** @type {any} */ (globalThis).HighlightStore.get = () => ann;   // covers [0,14] → existingHl → ✕ shows
-    /** @type {any} */ (globalThis).AnnotationStore.get = () => ann;  // selectionGroups finds g1
+    Object.assign(/** @type {any} */ (globalThis).AnnotationStore, { get: () => ann, getByGroup: () => [{ key: 'bible:test:1:1', ann: ann[0] }], remove: vi.fn() });
     /** @type {any} */ (globalThis).NoteStore.get = (g) => (noted && g === 'g1' ? { groupId: 'g1' } : null);
     mount();
     stubSelection(rangeOver(c, 0, 14)); // "The Revelation"
@@ -888,7 +1029,7 @@ describe('SelectionToolbar — ANN2 remove-confirm discloses note deletion', () 
     const call = /** @type {any} */ (globalThis).ConfirmStrip.mock.calls.find((c) => c[0] && typeof c[0].onConfirm === 'function');
     expect(call).toBeTruthy();
     act(() => { call[0].onConfirm(); });
-    expect(/** @type {any} */ (globalThis).AnnotationStore.removeGroup).toHaveBeenCalledWith('g1');
+    expect(/** @type {any} */ (globalThis).AnnotationStore.remove).toHaveBeenCalledWith('bible:test:1:1', 'a1');
     expect(/** @type {any} */ (globalThis).NoteStore.remove).toHaveBeenCalledWith('g1');
   });
 });
@@ -1397,7 +1538,7 @@ describe('SelectionToolbar — a copied passage names itself (cp1)', () => {
     origClipboard = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
     g._bookTitle = (/** @type {string} */ id) => (id === 'john' ? 'John' : id);
     g.StateStore = { get: () => ({ settings: { translation: 'rnkjv' } }) };
-    g.TRANSLATION_OPTIONS = [{ id: 'nkjv', label: 'NKJV' }, { id: 'rnkjv', label: 'NKJV-R' }];
+    g.TRANSLATION_OPTIONS = [{ id: 'nkjv', label: 'NKJV' }, { id: 'rnkjv', label: 'NKJV-R', base: 'nkjv' }];
   });
   afterEach(() => {
     if (origClipboard) Object.defineProperty(navigator, 'clipboard', origClipboard);
@@ -1925,6 +2066,18 @@ describe('SelectionToolbar — the Scripture Web door', () => {
     expect(door(await raise(c, 0, 10))).toBeNull();
   });
 
+  it('several verses are asked for whole: it opened on the first of them', () => {
+    const open = /** @type {any} */ (window).__openScriptureWeb = vi.fn(() => true);
+    const vs = ['bible:john:3:16', 'bible:john:3:17', 'bible:john:3:18'].map((k) => readingContainer(k, 'For God so loved the world'));
+    mount();
+    const r = document.createRange();
+    r.setStart(/** @type {any} */ (vs[0].firstChild), 3);
+    r.setEnd(/** @type {any} */ (vs[2].firstChild), 10);
+    stubSelection(r);
+    act(() => { fire(vs[0], 'contextmenu', { clientX: 5, clientY: 5 }); });
+    expect(open).toHaveBeenLastCalledWith({ verse: { bookId: 'john', chapter: 3, verse: 16, verseEnd: 18 } }, { check: true });
+  });
+
   it('a letter: "Scriptures it cites", for the page\'s own letter (intuit-fix #47)', async () => {
     const open = vi.fn(() => true);
     /** @type {any} */ (window).__openScriptureWeb = open;
@@ -1934,6 +2087,16 @@ describe('SelectionToolbar — the Scripture Web door', () => {
     expect(btn.textContent.trim()).toBe('Scriptures it quotes');
     act(() => { btn.click(); });
     expect(open).toHaveBeenCalledWith('this-letter');
+  });
+
+  it('a door that is shown is asked, though the page has since been found to have nothing there: the routes say so', async () => {
+    const open = /** @type {any} */ (window).__openScriptureWeb = vi.fn(() => true);
+    const c = readingContainer('wtlb:crowning-glory:0', 'A crown upon your head');
+    mount();
+    const btn = door(await raise(c, 0, 9));
+    open.mockImplementation(() => false);
+    act(() => { btn.click(); });
+    expect(open.mock.calls.filter((/** @type {any[]} */ c) => c.length === 1), 'the others only asked').toEqual([['this-letter']]);
   });
 
   it('the pair row under the six actions, which stay two rows of three', async () => {
@@ -2056,7 +2219,7 @@ describe('SelectionToolbar — Share as a card (Answers)', () => {
     } finally { delete /** @type {any} */ (window).__openScriptureWeb; }
   });
 
-  it('a selection across two passages is cited by the passage it starts in', async () => {
+  it('a selection across two passages is signed with the topic, as its copy is: its words are of two letters', async () => {
     const w = /** @type {any} */ (window);
     w.ANSWERS = [{ id: 'there-is-no-other', title: 'THERE IS NO OTHER', paragraphs: [
       { text: 'For I am a Great King! Says The Lord.' }, { text: '~ [From “The Alarm of War” ~ Volume 7]' },
@@ -2074,8 +2237,7 @@ describe('SelectionToolbar — Share as a card (Answers)', () => {
     act(() => { /** @type {HTMLElement} */ (door(/** @type {HTMLElement} */ (document.querySelector('.sel-toolbar')))).click(); });
     const label = document.querySelector('[role="dialog"][aria-label="Share as a card"] canvas').getAttribute('aria-label');
     expect(label.startsWith('I am a Great King!')).toBe(true);
-    expect(label.endsWith('“The Alarm of War” · Volume 7')).toBe(true);
-    expect(label).not.toContain('A Second Letter');
+    expect(label).toMatch(/\n\nBe still\W*THERE IS NO OTHER$/);
   });
 
   it('not on a selection with no words in it (nothing to set on a card)', async () => {

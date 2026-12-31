@@ -23,12 +23,16 @@ import 'fake-indexeddb/auto'; // the stores' real IDB write path, so no 'Indexed
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, cleanup, act, fireEvent } from '@testing-library/react';
 import { JournalEditorScreen, restoreJournalDrafts } from './JournalEditorScreen.jsx';
+import { clearJournalDraft } from '../../utils/journal-drafts.js';
 import { JournalAudioBlock } from './JournalViewerScreen.jsx';
 import { JournalStore } from '../../stores/journal-store.js';
+import { setRemoteWriteFence, isStoreWriteFenced } from '../../stores/cached-store.js';
+import { IDBAdapter } from '../../stores/idb-adapter.js';
 import { JournalHelpers } from '../../data/journal-helpers.js';
 import { createPressDrag } from '../../utils/press-drag.js';
 import { navHandoff } from '../../utils/nav-handoff.js';
 import { modalRegistry } from '../../hooks/use-modal-registry.js';
+import { holdUpdateReload, updateHolds } from '../../utils/update-hold.js';
 
 // The code under test imports these; the test stubs them as globals (bridge-imports, v15-code-health-04).
 vi.mock('../../data/journal-helpers.js', async (importOriginal) => { const real = /** @type {any} */ (await importOriginal()); return { ...real, get JournalHelpers() { return 'JournalHelpers' in globalThis ? /** @type {any} */ (globalThis).JournalHelpers : real.JournalHelpers; } }; });
@@ -224,6 +228,273 @@ describe('JournalEditorScreen — background-kill data safety', () => {
   });
 });
 
+// Refuter, 2026-12-27: a tab opened while another one restores is held from its start (utils/other-tabs.js), so no save of
+// its own ever told it what is on the disk. An entry only open there left a draft all the same: it put the entry back after
+// the other tab had deleted it, and its old words over those written there since.
+describe('JournalEditorScreen — in a tab held from its start', () => {
+  const part = (id, text) => ({ id, type: 'p', text });
+  const entry = (...blocks) => ({ id: 'j_1', title: 'A', blocks, mood: null, created: 1, updated: 2 });
+  const words = () => (JournalStore.get('j_1') || { blocks: [] }).blocks.map((b) => b.text);
+  /** This tab loaded, with these entries on the disk. */
+  const load = async (list, gone) => {
+    setRemoteWriteFence(false);
+    await JournalStore.whenSaved();   // an earlier test's save
+    await IDBAdapter.put('vot-journal', 'v', { list, gone });
+    JournalStore._resetForTests();
+    await JournalStore._hydrate();
+  };
+  /** The entry stands open in the held tab and `typed` is written there, one after the other; then the tab is loaded again,
+   *  with what the other tab left on the disk. */
+  const held = async (typed, left) => {
+    await load([entry(part('b_1', 'a body'))]);
+    setRemoteWriteFence(true);
+    const page = render(<JournalEditorScreen entryId="j_1" onBack={() => {}} />);
+    await act(async () => { await JournalStore.whenSaved(); });
+    for (const value of [null, ...typed]) {
+      if (value !== null) fireEvent.change(document.querySelector('.jrn-block-textarea'), { target: { value } });
+      await act(async () => { window.dispatchEvent(new Event('pagehide')); await JournalStore.whenSaved(); });
+    }
+    page.unmount();
+    await load(left);
+    restoreJournalDrafts();
+    await JournalStore.whenSaved();
+  };
+  beforeEach(() => { globalThis.isStoreWriteFenced = isStoreWriteFenced; });
+  afterEach(() => { setRemoteWriteFence(false); delete globalThis.isStoreWriteFenced; });
+
+  it('an entry only open there: deleted in the other tab it stays deleted, and what was written there stays', async () => {
+    await held([], []);
+    expect(JournalStore.get('j_1')).toBeFalsy();
+    await held([], [entry(part('b_1', 'a body, and there'))]);
+    expect(words()).toEqual(['a body, and there']);
+    expect(JournalStore.get('j_1').updated).toBe(2);
+  });
+
+  it('words typed there and taken back are nothing new either', async () => {
+    await held(['a body, and more', 'a body'], []);
+    expect(JournalStore.get('j_1')).toBeFalsy();
+    await held(['a body, and more', 'a body'], [entry(part('b_1', 'a body, and there'))]);
+    expect(words()).toEqual(['a body, and there']);
+    expect(JournalStore.get('j_1').updated).toBe(2);
+  });
+
+  it('an entry closed there and opened again keeps its draft, the only copy of those words: the browser may die now', async () => {
+    await load([entry(part('b_1', 'a body'))]);
+    setRemoteWriteFence(true);
+    const first = render(<JournalEditorScreen entryId="j_1" onBack={() => {}} />);
+    fireEvent.change(document.querySelector('.jrn-block-textarea'), { target: { value: 'a body, and more' } });
+    await act(async () => { first.unmount(); });
+    const again = render(<JournalEditorScreen entryId="j_1" onBack={() => {}} />);
+    await act(async () => { await JournalStore.whenSaved(); });
+    const onDisk = localStorage.getItem('vot-journal-draft');
+    again.unmount();
+    localStorage.setItem('vot-journal-draft', onDisk || '');   // it died with the page open: nothing was written after that
+    await load([entry(part('b_1', 'a body'))]);
+    restoreJournalDrafts();
+    expect(words()).toEqual(['a body, and more']);
+  });
+
+  // The second refuter, 2026-12-27: the other tab's start puts the draft of the held one into the library. What was
+  // corrected in either after that stood there twice, and what was deleted in the other one came back.
+  describe('once the other tab\'s start has put its words into the library', () => {
+    let library, page;
+    const type = (value) => fireEvent.change(document.querySelector('.jrn-block-textarea'), { target: { value } });
+    const hide = () => act(async () => { window.dispatchEvent(new Event('pagehide')); await JournalStore.whenSaved(); });
+    const write = async (value) => { type(value); await hide(); };
+    const heard = () => act(async () => { window.dispatchEvent(new StorageEvent('storage', { key: 'vot-journal-draft', newValue: localStorage.getItem('vot-journal-draft') })); });
+    /** The entry stands open in the held tab. */
+    const open = async (list = [entry(part('b_1', 'a body'))]) => {
+      localStorage.clear();   // a page of its own
+      await load(list);
+      if (!list.length) JournalStore.add(entry(part('b_1', '')));   // begun there: on no disk
+      setRemoteWriteFence(true);
+      page = render(<JournalEditorScreen entryId="j_1" onBack={() => {}} />);
+      library = { list };
+    };
+    /** What `run` does in the other tab, whose journal is the library as it stands on the disk. */
+    const there = async (run) => {
+      const held = JournalStore, store = { isReady: () => true, _lastWrite: 1, whenSaved: async () => true, deletedAt: () => 0, cameIn: held.cameIn,
+        get: (id) => library.list.find((e) => e.id === id) || null,
+        add: (e) => { library.list = [...library.list, { ...e, updated: Date.now() }]; },
+        update: (id, words) => { library.list = library.list.map((e) => (e.id === id ? { ...e, ...words, updated: Date.now() } : e)); } };
+      const other = () => { globalThis.JournalStore = store; globalThis.isStoreWriteFenced = () => false; };
+      const here = () => { globalThis.JournalStore = held; globalThis.isStoreWriteFenced = isStoreWriteFenced; };
+      other();
+      try { await run({ other, here, store }); await act(async () => { await Promise.resolve(); }); } finally { here(); }
+      await heard();
+    };
+    const taken = (meanwhile) => there(async ({ other, here, store }) => {
+      let saved;
+      store.whenSaved = () => new Promise((res) => { saved = res; });
+      restoreJournalDrafts();
+      if (meanwhile) { here(); await meanwhile(); other(); }
+      await act(async () => { saved(true); });
+    });
+    const corrected = (from, to) => there(async ({ store }) => { store.update('j_1', { blocks: store.get('j_1').blocks.map((b) => ({ ...b, text: b.text.replace(from, to) })) }); });
+    const deleted = () => there(async () => { library = { list: [], gone: { j_1: Date.now() } }; localStorage.removeItem('vot-journal-draft'); });
+    /** The held tab is loaded again, as its banner asks. @returns the entry's words then */
+    const again = async () => {
+      await hide();
+      page.unmount();
+      await load(library.list, library.gone);
+      restoreJournalDrafts();
+      await JournalStore.whenSaved();
+      return words();
+    };
+
+    for (const [entryIs, list, was] of [['an entry of the library', undefined, 'a body, '], ['a new one', [], '']]) {
+      it(`${entryIs}: a word corrected in the held tab stands there once`, async () => {
+        await open(list);
+        await write(was + 'by the river');
+        await taken();
+        await write(was + 'by the sea');
+        expect(await again()).toEqual([was + 'by the sea']);
+      });
+
+      it(`${entryIs}: a word corrected in the other tab stands there once, and so does one written on in the held one`, async () => {
+        await open(list);
+        await write(was + 'by the river');
+        await taken();
+        await corrected('river', 'sea');
+        expect(await again()).toEqual([was + 'by the sea']);
+        await open(list);
+        await write(was + 'by the river');
+        await taken();
+        await corrected('by', 'near');
+        await write(was + 'by the river in May');
+        expect(await again()).toEqual([was + 'near the river in May']);
+      });
+
+      it(`${entryIs}: written on in the held tab while the other one saved it: corrected words stand there once`, async () => {
+        await open(list);
+        await write(was + 'by the rivver');
+        await taken(() => write(was + 'by the river, and'));
+        await write(was + 'by the river, and we sang');
+        expect(await again()).toEqual([was + 'by the river, and we sang']);
+      });
+
+      it(`${entryIs}: deleted in the other tab it stays deleted; written on in the held one after that, it is there`, async () => {
+        await open(list);
+        await write(was + 'by the river');
+        await taken();
+        await deleted();
+        expect(await again()).toEqual([]);
+        await open(list);
+        await write(was + 'by the river');
+        await taken();
+        await write(was + 'by the river, and more');   // and that the other tab did not show when it was deleted there
+        await deleted();
+        expect(await again()).toEqual([]);
+        await open(list);
+        await write(was + 'by the river');
+        await taken();
+        await deleted();
+        await new Promise((r) => { setTimeout(r, 5); });
+        await write(was + 'by the river, and more');
+        expect(await again()).toEqual([was + 'by the river, and more']);
+      });
+    }
+
+    it('the other tab writes in another entry then, which drops the draft of this one: a corrected word stands there once', async () => {
+      await open();
+      await write('a body, by the river');
+      await taken();
+      await there(async () => { localStorage.removeItem('vot-journal-draft'); });
+      await write('a body, by the sea');
+      expect(await again()).toEqual(['a body, by the sea']);
+    });
+
+    it('closed there with Done and opened again, a corrected word stands there once', async () => {
+      await open();
+      await write('a body, by the river');
+      page.unmount();
+      await taken();
+      page = render(<JournalEditorScreen entryId="j_1" onBack={() => {}} />);
+      await write('a body, by the sea');
+      expect(await again()).toEqual(['a body, by the sea']);
+    });
+
+    it('taken in before the hold began, and saved here since: it goes on from what was saved', async () => {
+      await open();
+      setRemoteWriteFence(false);
+      type('a body, by the river');
+      await act(async () => { await new Promise((r) => { setTimeout(r, 300); }); });   // in the draft, not saved yet
+      await taken();
+      await write('a body, by the river, and we sang');
+      library = { list: [entry(part('b_1', 'a body, by the river, and we sang'))] };
+      setRemoteWriteFence(true);
+      await write('a body, by the river, and we prayed');
+      expect(await again()).toEqual(['a body, by the river, and we prayed']);
+    });
+
+    it('a start whose save failed has put nothing in: every word of the held tab is there', async () => {
+      await open();
+      await write('a body, by the river');
+      await there(async ({ store }) => { const before = library; store.whenSaved = async () => false; restoreJournalDrafts(); library = before; });
+      library = { list: [entry(part('b_1', 'a body'))] };
+      await write('a body, by the river, and more');
+      expect(await again()).toEqual(['a body, by the river, and more']);
+    });
+
+    it('an entry changed in the other tab after the draft was written keeps both: that draft was not put in', async () => {
+      await open();
+      await write('a body, by the river');
+      library = { list: [{ ...entry(part('b_1', 'a body'), part('b_2', 'Written there.')), updated: Date.now() + 1000 }] };
+      await there(async () => { restoreJournalDrafts(); });
+      expect(library.list[0].blocks.map((b) => b.text)).toEqual(['a body', 'Written there.']);
+      library.list[0].updated = 3;
+      expect(await again()).toEqual(['a body, by the river', 'Written there.']);
+    });
+  });
+
+  it('new words there are joined to those written in the other tab', async () => {
+    await held(['a body, and here'], [entry(part('b_1', 'a body'), part('b_2', 'And there.'))]);
+    expect(words()).toEqual(['a body, and here', 'And there.']);
+  });
+
+  it('what was put in there without a key, a voice note say, stays too when the editor is left; looking at an entry leaves nothing', async () => {
+    const leave = async (put) => {
+      await load([entry(part('b_1', 'a body'))]);
+      setRemoteWriteFence(true);
+      const page = render(<JournalEditorScreen entryId="j_1" onBack={() => {}} />);
+      for (const button of put) fireEvent.click(document.querySelector(button));
+      page.unmount();
+      await load([entry(part('b_1', 'a body, and there'))]);
+      restoreJournalDrafts();
+      await JournalStore.whenSaved();
+      return JournalStore.get('j_1').blocks.map((b) => b.mediaId || b.text).filter(Boolean);
+    };
+    expect(await leave([])).toEqual(['a body, and there']);
+    expect(localStorage.getItem('vot-journal-draft')).toBeNull();
+    expect(await leave(['.jrn-ebar-insert', '[data-testid="open-rec"]', '[data-testid="rec-save"]'])).toEqual(['a body, and there', 'm_test']);
+  });
+
+  it('one the other tab had deleted before leaves no draft either', async () => {
+    await load([entry(part('b_1', 'a body'))]);
+    const page = render(<JournalEditorScreen entryId="j_1" onBack={() => {}} />);
+    await act(async () => { await JournalStore.whenSaved(); });
+    await IDBAdapter.put('vot-journal', 'v', { list: [] });
+    await act(async () => { JournalStore.add({ title: 'Another', blocks: [] }); await JournalStore.whenSaved(); });   // this save takes the deletion in
+    expect(JournalStore.get('j_1')).toBeFalsy();
+    setRemoteWriteFence(true);
+    await act(async () => { window.dispatchEvent(new Event('pagehide')); });
+    expect(localStorage.getItem('vot-journal-draft')).toBeNull();
+    page.unmount();
+  });
+
+  it('so is an entry begun there, which the other tab found in its draft and wrote on in', async () => {
+    await load([]);
+    setRemoteWriteFence(true);
+    const begun = JournalStore.add({ title: '', blocks: [part('b_n', 'Begun here')] });
+    render(<JournalEditorScreen entryId={begun.id} onBack={() => {}} />);
+    await act(async () => { window.dispatchEvent(new Event('pagehide')); });
+    await load([{ ...begun, blocks: [part('b_n', 'Begun here, and written on there.')], updated: Date.now() }]);
+    restoreJournalDrafts();
+    await JournalStore.whenSaved();
+    expect(JournalStore.get(begun.id).blocks.map((b) => b.text)).toEqual(['Begun here, and written on there.']);
+  });
+});
+
 /* sweep mw13 (T3 data loss): JRNL-1 kept ONE draft slot for every entry. The WebView is
    killed while entry A is backgrounded, before A's IDB write lands; after the restart the
    reader opens and backgrounds entry B before going back to A, and B's draft overwrote
@@ -370,6 +641,25 @@ describe('JournalEditorScreen — JRNL-1 drafts are kept per entry (sweep mw13)'
       await act(async () => { confirm.forEach((res) => res(true)); await Promise.resolve(); });
       expect(durable()).toBe(true);
       r.unmount();
+    } finally { delete globalThis.isStoreWriteFenced; }
+  });
+
+  // Everything deleted in another tab while the entry stood open here, unchanged: leaving this tab wrote a draft that
+  // could not be marked, and the next start put the deleted entry back.
+  it('an entry open with nothing new in it leaves no draft; new words do', async () => {
+    let fence = false;
+    globalThis.isStoreWriteFenced = () => fence;
+    JournalStore.whenSaved = () => Promise.resolve(true);
+    try {
+      const a = JournalStore.add({ title: 'A', blocks: p('a body') });
+      render(<JournalEditorScreen entryId={a.id} onBack={() => {}} />);
+      await act(async () => { await Promise.resolve(); });
+      fence = true;                                   // another tab's Clear All
+      act(() => { window.dispatchEvent(new Event('pagehide')); });
+      expect(localStorage.getItem('vot-journal-draft')).toBeNull();
+      fireEvent.change(document.querySelector('.jrn-editor-title'), { target: { value: 'A after' } });
+      act(() => { window.dispatchEvent(new Event('pagehide')); });
+      expect(JSON.parse(localStorage.getItem('vot-journal-draft')).drafts[a.id].title).toBe('A after');
     } finally { delete globalThis.isStoreWriteFenced; }
   });
 
@@ -606,6 +896,76 @@ describe('JournalEditorScreen — an image insert keeps edits made while it save
     // The writing caret still lands in the new trailing paragraph below the photo.
     const tas = document.querySelectorAll('.jrn-block-textarea');
     expect(document.activeElement).toBe(tas[tas.length - 1]);
+  });
+});
+
+/* 12-27 (a refuter's): photos that landed after he had left the app were in no copy of the library: after Chrome's clearing they stood in no
+   entry, though their bytes were there. */
+describe('JournalEditorScreen — a photo that lands behind another app goes into the copy', () => {
+  afterEach(() => { delete globalThis.DataSafety; delete (/** @type {any} */ (document)).hidden; });
+
+  it('once its entry is on the disk, the editor left or not; in front nothing more is copied', async () => {
+    const entry = JournalStore.add({ title: 't', blocks: [JournalHelpers.newBlock('p', { text: 'first' })] });
+    const order = [];
+    globalThis.DataSafety = { saveLatest: () => { order.push('copy'); } };
+    const link = vi.spyOn(JournalStore, 'linkMediaWhenSaved').mockImplementation(async (ids) => { order.push('on the disk ' + ids.length); return ids; });
+    globalThis.JournalMediaStore.compressImage.mockResolvedValue({ blob: new Blob(['y']), width: 1, height: 1 });
+    globalThis.JournalMediaStore.put.mockResolvedValue('m_1');
+    const land = async (/** @type {boolean} */ behind, /** @type {boolean} */ left) => {
+      order.length = 0;
+      render(<JournalEditorScreen entryId={entry.id} onBack={() => {}} />);
+      const input = document.querySelector('input[type="file"]');
+      fireEvent.change(input, { target: { files: [new File(['x'], 'p.jpg')] } });
+      Object.defineProperty(document, 'hidden', { value: behind, configurable: true });
+      if (left) cleanup();
+      await act(async () => { await new Promise((ok) => setTimeout(ok, 50)); });
+      cleanup();
+      return order.join(', ');
+    };
+    expect(await land(true, false)).toMatch(/on the disk 1, copy/);
+    expect(await land(true, true)).toMatch(/on the disk 1, copy/);
+    expect(await land(false, false)).not.toMatch(/copy/);
+    link.mockRestore();
+  });
+});
+
+/* 12-27 (a refuter's): an update reloaded the page while the photo picker stood open, or while the photos were being made smaller, and none
+   of them came into the entry, with nothing said. */
+describe('JournalEditorScreen — an update waits for a photo', () => {
+  const photo = () => [...document.querySelectorAll('.jrn-ebar button')].find((b) => /Photo/.test(b.textContent || ''));
+  const input = () => /** @type {HTMLInputElement} */ (document.querySelector('input[type="file"]'));
+  beforeEach(() => {
+    vi.useFakeTimers();
+    globalThis.holdUpdateReload = holdUpdateReload;
+    render(<JournalEditorScreen entryId={JournalStore.add({ title: 't', blocks: [JournalHelpers.newBlock('p', { text: 'first' })] }).id} onBack={() => {}} />);
+  });
+  afterEach(() => { vi.useRealTimers(); delete globalThis.holdUpdateReload; });
+
+  it('from the tap on Photo until the last one picked is in the entry, the editor left meanwhile or not', async () => {
+    for (const leave of [false, true]) {
+      const done = [];
+      globalThis.JournalMediaStore.compressImage.mockImplementation(() => new Promise((res) => { done.push(() => res({ blob: new Blob(['y']), width: 1, height: 1 })); }));
+      globalThis.JournalMediaStore.put.mockImplementation(() => Promise.resolve('m_' + leave + done.length));
+      fireEvent.pointerDown(photo()); fireEvent.click(photo());
+      expect(updateHolds()).toEqual(['photo']);                       // the picker is open
+      fireEvent.change(input(), { target: { files: [new File(['x'], '1.jpg'), new File(['x'], '2.jpg')] } });
+      fireEvent.pointerDown(document.body);                            // he goes on in the entry
+      if (leave) cleanup();
+      for (let i = 0; i < 2; i++) { expect(updateHolds()).toEqual(['photo']); await act(async () => { done[i](); await vi.advanceTimersByTimeAsync(1); }); }
+      await act(() => vi.advanceTimersByTimeAsync(600));
+      expect(updateHolds()).toEqual([]);
+      expect(JournalStore.all()[0].blocks.filter((b) => b.type === 'image').length).toBe(leave ? 4 : 2);
+    }
+  });
+
+  it('and no longer than the picker is open when he picks none', async () => {
+    fireEvent.click(photo());
+    fireEvent(input(), new Event('cancel'));
+    expect(updateHolds()).toEqual([]);
+    fireEvent.click(photo());                                          // a browser that says nothing about it
+    expect(updateHolds()).toEqual(['photo']);
+    fireEvent.pointerDown(document.body);
+    expect(updateHolds()).toEqual([]);
   });
 });
 
@@ -1128,6 +1488,22 @@ describe("JournalEditorScreen — the 'Saved' chip waits for the write (ds5 s20.
     expect(canArrange()).toBe(true);
   });
 
+  it("the menu calls an entry without a title by its first words, as the list and the opened entry do", () => {
+    const entry = JournalStore.add({ title: '', blocks: [JournalHelpers.newBlock('p', { text: 'The lake lay **still**.' })] });
+    render(<JournalEditorScreen entryId={entry.id} onBack={() => {}} />);
+    const named = () => {
+      fireEvent.click(document.querySelector('button[aria-label="Entry options"]'));
+      const name = document.querySelector('.ui-sheet-title').textContent;
+      act(() => { modalRegistry.peek().dismiss(); });
+      return name;
+    };
+    expect(named()).toBe('The lake lay still.');
+    fireEvent.change(document.querySelector('.jrn-block-textarea'), { target: { value: 'The wind rose.' } });
+    expect(named()).toBe('The wind rose.');   // as it stands on the page, saved or not
+    fireEvent.change(document.querySelector('.jrn-editor-title'), { target: { value: 'By the lake' } });
+    expect(named()).toBe('By the lake');
+  });
+
   // lw-check-7 #12 (TalkBack): the chip itself was role=status, so every autosave pause while typing said
   // "Saving… Saved". Only a failure, and the 'Saved' that clears it, are said; the chip stays readable.
   it("says nothing on an ordinary save; says 'Not saved' and the 'Saved' after it", async () => {
@@ -1186,17 +1562,22 @@ describe("JournalEditorScreen — the 'Saved' chip waits for the write (ds5 s20.
     } finally { vi.useRealTimers(); }
   });
 
-  it('who writes without a pause is saved all the same, never more than some seconds behind', async () => {
+  it("who writes without a pause is saved all the same, never more than two seconds behind; the chip says 'Saved' at the pause", async () => {
     const entry = JournalStore.add({ title: 't', blocks: [JournalHelpers.newBlock('p', { text: 'body' })] });
     render(<JournalEditorScreen entryId={entry.id} onBack={() => {}} />);
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
     try {
+      JournalStore.whenSaved = () => Promise.resolve(true);
       for (let i = 1; i <= 30; i++) {   // a key every 0.5 s, for 15 s
         fireEvent.change(document.querySelector('.jrn-editor-title'), { target: { value: 'word ' + i } });
         await act(async () => { vi.advanceTimersByTime(500); await Promise.resolve(); });
-        if (i === 8) expect(JournalStore.get(entry.id).title).toBe('t');
+        if (i === 3) expect(JournalStore.get(entry.id).title).toBe('t');
+        if (i > 5) expect(Number(JournalStore.get(entry.id).title.slice(5))).toBeGreaterThanOrEqual(i - 5);
+        expect(chip()).toBe('Saving…');
       }
-      expect(JournalStore.get(entry.id).title).toMatch(/^word (1[5-9]|2\d|30)$/);
+      await act(async () => { vi.advanceTimersByTime(800); await Promise.resolve(); await Promise.resolve(); });
+      expect(JournalStore.get(entry.id).title).toBe('word 30');
+      expect(chip()).toBe('Saved');
     } finally { vi.useRealTimers(); }
   });
 
@@ -1221,6 +1602,26 @@ describe("JournalEditorScreen — the 'Saved' chip waits for the write (ds5 s20.
       JournalStore.remove(entry.id);
       restoreJournalDrafts();
       expect(JournalStore.get(entry.id)).toBeFalsy();
+    } finally { vi.useRealTimers(); }
+  });
+
+  // 2026-12-27: a page that goes writes no draft of words the disk holds. These it held once, and a save of others is on its way there.
+  it('a change taken back as the page goes: the draft has the words as they stand, whatever the save before it does', async () => {
+    const entry = JournalStore.add({ title: 't', blocks: [JournalHelpers.newBlock('p', { text: 'body' })] });
+    const type = (/** @type {string} */ value) => fireEvent.change(document.querySelector('.jrn-block-textarea'), { target: { value } });
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
+    try {
+      JournalStore.whenSaved = () => Promise.resolve(true);
+      render(<JournalEditorScreen entryId={entry.id} onBack={() => {}} />);
+      await act(async () => { await Promise.resolve(); await Promise.resolve(); });
+      JournalStore.whenSaved = () => new Promise(() => {});
+      type('body, and a slip'); await act(async () => { vi.advanceTimersByTime(1300); await Promise.resolve(); });
+      expect(JournalStore.get(entry.id).blocks[0].text).toBe('body, and a slip');
+      type('body');
+      act(() => { window.dispatchEvent(new Event('pagehide')); });
+      const draft = JSON.parse(localStorage.getItem('vot-journal-draft')).drafts[entry.id];
+      expect(draft.blocks[0].text).toBe('body');
+      expect(draft.durable).toBeUndefined();
     } finally { vi.useRealTimers(); }
   });
 
@@ -1269,6 +1670,26 @@ describe("JournalEditorScreen — the 'Saved' chip waits for the write (ds5 s20.
     const given = JournalStore.add({ title: 'Morning of day 3', blocks: [JournalHelpers.newBlock('p')] });
     localStorage.setItem('vot-journal-new-entry-stats', given.id);
     expect(await leaveAndDelete(given, () => { type('x')(); type('')(); })).toBeFalsy();
+  });
+
+  it('left and deleted at once: neither of its two timers comes after that, and no draft of it is written again', async () => {
+    const entry = JournalStore.add({ title: 't', blocks: [JournalHelpers.newBlock('p', { text: 'body' })] });
+    const { unmount } = render(<JournalEditorScreen entryId={entry.id} onBack={() => {}} />);
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
+    try {
+      JournalStore.whenSaved = () => Promise.resolve(true);
+      fireEvent.change(document.querySelector('.jrn-block-textarea'), { target: { value: 'the last words' } });
+      unmount();
+      expect(JournalStore.get(entry.id).blocks[0].text).toBe('the last words');
+      JournalStore.remove(entry.id);
+      clearJournalDraft(entry.id);   // as the Journal's list and the opened entry do
+      for (const ms of [300, 900, 1500]) {   // past the draft's quarter second, the save's pause, its two seconds
+        await act(async () => { vi.advanceTimersByTime(ms); await Promise.resolve(); await Promise.resolve(); });
+        expect(localStorage.getItem('vot-journal-draft') || '').not.toContain(entry.id);
+      }
+      restoreJournalDrafts();
+      expect(JournalStore.get(entry.id)).toBeFalsy();
+    } finally { vi.useRealTimers(); }
   });
 
   // id-datasafe 76: before the store loads (or while writes are fenced) a save is only queued,
@@ -1417,6 +1838,54 @@ describe('JournalEditorScreen — writing on the page', () => {
     open([{ id: 'x', type: 'image', mediaId: 'm' }, P('', 'y')]);
     backspaceAt0(areas()[0]);
     expect(areas()).toHaveLength(1);
+  });
+
+  describe('a tap on the blank paper', () => {
+    /** Each part 80 high, 20 apart; the finger takes the focus with it before its click. */
+    const paper = (sel, y) => { act(() => { document.activeElement.blur(); fireEvent.click(document.querySelector(sel), { clientY: y }); }); };
+    const stand = () => [...document.querySelectorAll('.jrn-block')].forEach((part, i) => {
+      for (const el of [part, ...part.querySelectorAll('textarea')]) el.getBoundingClientRect = () => ({ top: 100 * i, bottom: 100 * i + 80 });
+    });
+    const caret = () => { const on = document.activeElement; return on.value + ' ' + on.selectionStart; };
+
+    it('goes to the words nearest to it, not to the end of the entry; under the page too, where a second tap on New entry lands', () => {
+      open([P('one', 'a'), { id: 'q', type: 'quote', text: 'two' }, P('three', 'c')]);
+      stand();
+      paper('.jrn-blocks', 85);
+      expect(caret()).toBe('one 3');
+      paper('.jrn-blocks', 95);
+      expect(caret()).toBe('two 0');
+      paper('[data-block-id="a"]', 81);   // a part's own margin
+      expect(caret()).toBe('one 3');
+      paper('.jrn-editor', 700);
+      expect(caret()).toBe('three 5');
+    });
+
+    it('or a press beside the buttons at the bottom takes no caret away: at a desktop\u2019s size a double click on New entry ends there', () => {
+      open([P('one', 'a')]);
+      const bar = document.querySelector('.jrn-ebar');
+      expect(fireEvent.mouseDown(bar), 'kept from taking the focus').toBe(false);
+      expect(fireEvent.mouseDown(bar.querySelector('.jrn-ebar-insert')), 'a button takes it').toBe(true);
+    });
+
+    it('that ends a selection drawn with the mouse leaves the words selected', () => {
+      open([P('one', 'a'), P('two', 'b')]);
+      stand();
+      areas()[0].focus(); areas()[0].setSelectionRange(1, 3);
+      act(() => { fireEvent.click(document.querySelector('.jrn-blocks'), { clientY: 85 }); });
+      expect(document.activeElement).toBe(areas()[0]);
+      expect([areas()[0].selectionStart, areas()[0].selectionEnd]).toEqual([1, 3]);
+    });
+
+    it('under a photo that stands last begins a line there', () => {
+      open([P('one', 'a'), { id: 'x', type: 'image', mediaId: 'm' }]);
+      stand();
+      paper('.jrn-blocks', 90);   // over the photo: the words above it
+      expect(caret()).toBe('one 3');
+      paper('.jrn-blocks', 300);
+      expect(areas().map((t) => t.value)).toEqual(['one', '']);
+      expect(document.activeElement).toBe(areas()[1]);
+    });
   });
 
   it('Enter in a heading starts the paragraph under it', () => {

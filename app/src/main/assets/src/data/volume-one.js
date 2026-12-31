@@ -181,7 +181,7 @@ var LETTERS_V1 = [
           },
           {
             "t": "text",
-            "v": "Many things you must overcome in the years ahead; many things will I show you, many things will I teach you. And though you feel weak and helpless, as a young child struggling to gain his feet, I will strengthen you, for I am with you. For the years draw short, Timothy, and soon all things must come to pass. Therefore be steadfast, My son; strengthen your faith, and I shall make you an immovable stone for My name. For I am your God, and you are one of My chosen sons of the Gentiles, for the Gentiles, living in their midst..."
+            "v": "Many things you must overcome in the years ahead; many things will I show you, many things will I teach you. And though you feel weak and helpless, as a young child struggling to gain his feet, I will strengthen you, for I am with you. For the years draw short, Timothy, and soon all things must come to pass. Therefore be steadfast, My son; strengthen your faith, and I shall make you an immovable stone for My name. For I am your God, and you are one of My chosen sons of the Gentiles, for the Gentiles, living in their midst—"
           },
           {
             "t": "italic",
@@ -248,7 +248,7 @@ var LETTERS_V1 = [
           },
           {
             "t": "text",
-            "v": "In regards to the day in which your land celebrates “the Day of the Dead,” those who hear not, speak not, think not nor pray, for all their thoughts have perished with them, I say this: To honor this day is to honor nothing, and is contemptible. And to honor death and darkness is to cast your lot with satan; it is to partake in the works of demons..."
+            "v": "In regards to the day in which your land celebrates “the Day of the Dead,” those who hear not, speak not, think not nor pray, for all their thoughts have perished with them, I say this: To honor this day is to honor nothing, and is contemptible. And to honor death and darkness is to cast your lot with satan; it is to partake in the works of demons—"
           },
           {
             "t": "italic",
@@ -664,7 +664,7 @@ var LETTERS_V1 = [
           },
           {
             "t": "text",
-            "v": "Those who say the Jews killed The Messiah speak rightly. For I know all the works of men, and in that day did I harden their hearts to accomplish My purpose. For in the days of Abraham, even unto Moses, did I establish My people as the chosen to give sacrifice for the cleansing of sin..."
+            "v": "Those who say the Jews killed The Messiah speak rightly. For I know all the works of men, and in that day did I harden their hearts to accomplish My purpose. For in the days of Abraham, even unto Moses, did I establish My people as the chosen to give sacrifice for the cleansing of sin—"
           },
           {
             "t": "italic",
@@ -1782,7 +1782,7 @@ var LETTERS_V1 = [
           },
           {
             "t": "text",
-            "v": "If as you say, there is no death and all continue on as living spirits, whether it be in Heaven or in hell or in some other place, then you also say there is no God and no Savior who was sent to save you from the penalty of sin, which is death.\nWhere then does that leave you? You are lost, a people without hope, multitudes of deceived people waiting for their own inevitable destruction, a creation wrought in vain! Yet The Messiah did indeed pay the penalty for your sins, even unto death..."
+            "v": "If as you say, there is no death and all continue on as living spirits, whether it be in Heaven or in hell or in some other place, then you also say there is no God and no Savior who was sent to save you from the penalty of sin, which is death.\nWhere then does that leave you? You are lost, a people without hope, multitudes of deceived people waiting for their own inevitable destruction, a creation wrought in vain! Yet The Messiah did indeed pay the penalty for your sins, even unto death—"
           },
           {
             "t": "italic",
@@ -2351,7 +2351,7 @@ var LETTERS_V1 = [
           },
           {
             "t": "text",
-            "v": "\nTherefore, Beloved, listen to your husband with all attentiveness and humility, for he is the head. You together are of one body, yet Timothy is the head. For he is your husband, and he speaks for Me..."
+            "v": "\nTherefore, Beloved, listen to your husband with all attentiveness and humility, for he is the head. You together are of one body, yet Timothy is the head. For he is your husband, and he speaks for Me—"
           },
           {
             "t": "italic",
@@ -2783,7 +2783,7 @@ var LETTERS_V1 = [
           },
           {
             "t": "text",
-            "v": "How is it you have not recognized that which comes from The Father? For that which is of the devil is made plain and surrounds you on every side. Therefore the things of God become that much more precious, even as you, My son, are most precious in My sight..."
+            "v": "How is it you have not recognized that which comes from The Father? For that which is of the devil is made plain and surrounds you on every side. Therefore the things of God become that much more precious, even as you, My son, are most precious in My sight—"
           },
           {
             "t": "italic",
@@ -3057,7 +3057,7 @@ var LETTERS_V1 = [
         "segments": [
           {
             "t": "text",
-            "v": "For Salvation had come and has remained in the midst of you, even from the beginning, freely offered to all people since the time of Immanu El on earth. Yet the people refuse to see, nor will they listen; their eyes are blinded, their ears deaf. For the nations have no love for the Truth, for they barter for falsehoods and set up their exchange upon lies. They are lost, wandering aimlessly in a forest without hope, amongst many tall trees of abomination, with darkness and deceit on every side.\nYet those who have received eyes to see, see the way ahead clearly and without obstruction, and follow it. And those who have received ears to hear, hear the Truth and obey it. For the way of the upright is well lit, it is not at all hidden, though the men of this world cease not from trying to cover it. Yet the more they strive to push it down, hide it by force and cover it over, the greater will it shine forth..."
+            "v": "For Salvation had come and has remained in the midst of you, even from the beginning, freely offered to all people since the time of Immanu El on earth. Yet the people refuse to see, nor will they listen; their eyes are blinded, their ears deaf. For the nations have no love for the Truth, for they barter for falsehoods and set up their exchange upon lies. They are lost, wandering aimlessly in a forest without hope, amongst many tall trees of abomination, with darkness and deceit on every side.\nYet those who have received eyes to see, see the way ahead clearly and without obstruction, and follow it. And those who have received ears to hear, hear the Truth and obey it. For the way of the upright is well lit, it is not at all hidden, though the men of this world cease not from trying to cover it. Yet the more they strive to push it down, hide it by force and cover it over, the greater will it shine forth—"
           },
           {
             "t": "italic",
@@ -3190,7 +3190,7 @@ var LETTERS_V1 = [
           },
           {
             "t": "text",
-            "v": "Yet how can one remain in My love, if they do not obey My teaching? For My grace descends upon all who repent in sincerity and in truth, and My spirit dwells within those who keep The Commandments and testify to My glory. Therefore, My son, receive of Me; then will that which you seek become clear. For your heart’s true desire can not be found in the world..."
+            "v": "Yet how can one remain in My love, if they do not obey My teaching? For My grace descends upon all who repent in sincerity and in truth, and My spirit dwells within those who keep The Commandments and testify to My glory. Therefore, My son, receive of Me; then will that which you seek become clear. For your heart’s true desire can not be found in the world—"
           },
           {
             "t": "italic",
@@ -3962,7 +3962,7 @@ var LETTERS_V1 = [
           },
           {
             "t": "text",
-            "v": "yet they remain in their innocence..."
+            "v": "yet they remain in their innocence—"
           },
           {
             "t": "italic",
@@ -3999,7 +3999,7 @@ var LETTERS_V1 = [
           },
           {
             "t": "text",
-            "v": "from The Kingdom of Heaven!..."
+            "v": "from The Kingdom of Heaven!—"
           },
           {
             "t": "italic",
@@ -4469,7 +4469,7 @@ var LETTERS_V1 = [
           },
           {
             "t": "text",
-            "v": "Let My beloved first be baptized in spirit and in truth, filled with the knowledge of The Holy, nourished by the Word of Truth. Let them come to Me in sincere repentance, and receive forgiveness of sins in The Messiah’s name..."
+            "v": "Let My beloved first be baptized in spirit and in truth, filled with the knowledge of The Holy, nourished by the Word of Truth. Let them come to Me in sincere repentance, and receive forgiveness of sins in The Messiah’s name—"
           },
           {
             "t": "italic",
@@ -4831,7 +4831,7 @@ var LETTERS_V1 = [
           },
           {
             "t": "text",
-            "v": "Timothy, lift up your head toward Heaven and embrace the prophet’s reward. For you have been chosen to stand up in the face of adversity and speak; to persevere through much persecution, to endure contemptible speech on every side, as you strike down all these abominations in My name. Fear not, for The Lord is your Shepherd; He will be your confidence and keep you safe from harm. Behold, in the day I send you, My presence shall overshadow you, with the glory of The Holy One of Israel shining through you in His strength.\nYes, this work is indeed difficult, service wrought with much heartache and pain, evil on every side. For many shall come forth from their hiding places to bar your way, in an attempt to halt your steps and squelch your spirit, even to take away your life. Yet fear not, Timothy. For The Shepherd has complete authority, even over all these ravaging wolves..."
+            "v": "Timothy, lift up your head toward Heaven and embrace the prophet’s reward. For you have been chosen to stand up in the face of adversity and speak; to persevere through much persecution, to endure contemptible speech on every side, as you strike down all these abominations in My name. Fear not, for The Lord is your Shepherd; He will be your confidence and keep you safe from harm. Behold, in the day I send you, My presence shall overshadow you, with the glory of The Holy One of Israel shining through you in His strength.\nYes, this work is indeed difficult, service wrought with much heartache and pain, evil on every side. For many shall come forth from their hiding places to bar your way, in an attempt to halt your steps and squelch your spirit, even to take away your life. Yet fear not, Timothy. For The Shepherd has complete authority, even over all these ravaging wolves—"
           },
           {
             "t": "italic",
@@ -5598,7 +5598,7 @@ var LETTERS_V1 = [
           },
           {
             "t": "text",
-            "v": "Tremble, O heavens! Shake, O earth! Let the seas rage and the mountains crumble before the coming of The Lord! Let the whole earth be bowed down before The Holy One of Israel, for My Kingdom comes!..."
+            "v": "Tremble, O heavens! Shake, O earth! Let the seas rage and the mountains crumble before the coming of The Lord! Let the whole earth be bowed down before The Holy One of Israel, for My Kingdom comes!—"
           },
           {
             "t": "italic",
@@ -5687,7 +5687,7 @@ var LETTERS_V1 = [
           },
           {
             "t": "text",
-            "v": "\nAgain I say, watch. For The One who ascended is about to descend..."
+            "v": "\nAgain I say, watch. For The One who ascended is about to descend—"
           },
           {
             "t": "italic",

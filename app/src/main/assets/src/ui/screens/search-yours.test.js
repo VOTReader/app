@@ -75,6 +75,8 @@ describe('findYours', () => {
     ];
     const bookmarks = [{ id: 'b', hlKey: 'bible:john:3', ..._bookmarkWords(recs, 'bible:john:3') }];
     expect(['zebra in the garden', 'anna read', 'otter'].map((typed) => findYours(typed, { bookmarks })[0].endpoint.verse)).toEqual([3, 16, 30]);
+    const whole = [{ id: 'b', hlKey: 'bible:john:3', ..._bookmarkWords([{ hlKey: 'bible:john:3', label: 'Falcon chapter' }, ...recs], 'bible:john:3') }];
+    expect(['falcon', 'otter'].map((typed) => findYours(typed, { bookmarks: whole })[0].endpoint.verse), 'the whole chapter was named so').toEqual([null, 30]);
   });
   it('a psalm\'s bookmark is found by either name, and named as the app names it', () => {
     const bookmarks = [{ id: 'b', hlKey: 'bible:psalms:23:1', label: 'Psalms 23:1' }];   // kept before the app said "Psalm 23"

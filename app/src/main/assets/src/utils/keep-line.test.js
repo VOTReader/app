@@ -55,6 +55,15 @@ describe('the line, not the block', () => {
     expect(p.at(0, 1200)).toBeGreaterThan(-25);
   });
 
+  it('other words in the same place (another Bible, longer or shorter): the verse stays, by its top', () => {
+    for (const [first, second] of [['longer '.repeat(500), long], ['short '.repeat(20), 'short '.repeat(20)]]) {
+      const p = lines([long, long]);
+      p.col.scrollTop = 1100;                       // five lines into the second
+      keepReadersLine(() => { for (const [i, t] of [first, second].entries()) /** @type {Text} */ (p.col.children[i].firstChild).data = t; });
+      expect(p.at(1, 0)).toBe(-100);
+    }
+  });
+
   it('past the letter\'s last paragraph too: what stands there stays', () => {
     const p = lines([long, '#Mark as read', '#A footnote']);
     p.col.scrollTop = 1000;                         // the button is the first thing on screen
@@ -124,6 +133,30 @@ describe('keepReadersLine', () => {
     scroller.scrollTop = 900;                       // in b's note
     keepReadersLine(() => redraw(scroller, 0));
     expect(scroller.querySelector('[data-hl-key="b"]').getBoundingClientRect().top).toBe(100);
+  });
+
+  it('what stands in a closed section of a topic is no place, though it has a box as if it were open', () => {
+    const { scroller } = page();
+    redraw(scroller, 0);
+    const c = scroller.querySelector('[data-hl-key="c"]');
+    c.insertAdjacentHTML('beforebegin', '<div hidden="until-found"><p data-hl-key="shut"></p></div>');
+    scroller.querySelector('[data-hl-key="shut"]').getBoundingClientRect = () => c.getBoundingClientRect();   // on top of what comes after it
+    scroller.scrollTop = 850;                       // 50 px into c
+    keepReadersLine(() => redraw(scroller, 0, ['a', 'b', 'shut', 'c']));   // every section open
+    expect(scroller.querySelector('[data-hl-key="c"]').getBoundingClientRect().top).toBe(50);
+  });
+
+  it('a section closed over the line leaves him at its own heading, also where no heading has a key', () => {
+    const { scroller } = page();
+    const at = (/** @type {Element} */ el, /** @type {number} */ y) => { el.getBoundingClientRect = () => /** @type {any} */ ({ top: 100 + y - scroller.scrollTop, bottom: 140 + y - scroller.scrollTop, height: 40 }); };
+    scroller.scrollTop = 850;                       // 50 px into c
+    keepReadersLine(() => {
+      scroller.innerHTML = '<h2>One</h2><button>Show</button><div hidden="until-found"><p data-hl-key="a"></p><p data-hl-key="b"></p></div>'
+        + '<h2>Two</h2><button>Show</button><div hidden="until-found"><p data-hl-key="c"></p></div><button>Next topic</button>';
+      [...scroller.children].forEach((el, i) => at(el, i * 40));
+      for (const p of scroller.querySelectorAll('p')) at(p, 240);
+    });
+    expect(scroller.querySelectorAll('h2')[1].getBoundingClientRect().top).toBe(100);
   });
 
   it('on the strip it is the page being read that keeps its line, not the one before it', () => {
