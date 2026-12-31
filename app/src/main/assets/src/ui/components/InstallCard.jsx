@@ -342,7 +342,7 @@ function _tellAfter(show) {
 function _screenTaken() {
   const g = /** @type {any} */ (globalThis);
   try { if (g.TourController && g.TourController.getState().active) return true; } catch (_e) { /* no tour on this page */ }
-  try { if (g.ModalRegistry && g.ModalRegistry.isAnyOpen()) return true; } catch (_e) { /* no registry on this page */ }
+  try { if (g.modalRegistry && g.modalRegistry.isAnyOpen()) return true; } catch (_e) { /* no registry on this page */ }
   return typeof document !== 'undefined' && !!document.querySelector('[aria-modal="true"]');
 }
 
