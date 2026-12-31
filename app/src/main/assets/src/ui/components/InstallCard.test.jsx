@@ -11,6 +11,7 @@ import { fileURLToPath } from 'node:url';
 import * as ReactDOM from 'react-dom';
 import { InstallBanner, BANNER_STAYS_MS, InstallRow, InstallPopup, ownBrowserUrl, _resetInstallCardSession, _resetInstallPopupSession as _resetPopupOnly } from './InstallCard.jsx';
 import { _resetUnasked, markFirstRunSession } from '../../utils/unasked.js';
+import { modalRegistry } from '../../hooks/use-modal-registry.js';
 
 /** A new session: the popup's own memory and the one-a-session gate both start again. */
 const _resetInstallPopupSession = () => { _resetPopupOnly(); _resetUnasked(); };
@@ -268,7 +269,7 @@ describe('InstallPopup: it comes up by itself', () => {
   };
   const ask = () => document.querySelector('.install-ask');
   beforeEach(() => { vi.useFakeTimers(); _resetInstallPopupSession(); ua = UA.android; readItems = EARNED; });
-  afterEach(() => { vi.useRealTimers(); delete globalThis.TourController; });
+  afterEach(() => { vi.useRealTimers(); delete globalThis.TourController; delete globalThis.modalRegistry; });
 
   it('on Home, a moment after the browser says the app can be installed: the icon, one line, Install and Not now', () => {
     handOver();
@@ -435,6 +436,20 @@ describe('InstallPopup: it comes up by itself', () => {
     act(() => { vi.advanceTimersByTime(5000); });
     expect(ask()).toBeNull();
     globalThis.TourController = { getState: () => ({ active: false }) };
+    v.rerender(<InstallPopup screen="settings" />);
+    v.rerender(<InstallPopup screen="home" />);
+    act(() => { vi.advanceTimersByTime(1600); });
+    expect(ask()).not.toBeNull();
+  });
+
+  it('not over a note card or a "Delete?" question, which are no dialogs but have the screen', () => {
+    handOver();
+    globalThis.modalRegistry = modalRegistry;   // as _entry-b.js puts it there
+    modalRegistry.register({ id: 'note-card', dismiss: () => {} });
+    const v = render(<InstallPopup screen="home" />);
+    act(() => { vi.advanceTimersByTime(5000); });
+    expect(ask()).toBeNull();
+    modalRegistry.unregister('note-card');
     v.rerender(<InstallPopup screen="settings" />);
     v.rerender(<InstallPopup screen="home" />);
     act(() => { vi.advanceTimersByTime(1600); });
