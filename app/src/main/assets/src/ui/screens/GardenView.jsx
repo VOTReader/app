@@ -376,7 +376,10 @@ export function GardenView({ page, onPageChange, onBack, tier, onTier, onRead, a
     if (pagesOpen || sizing) return undefined;
     const onKey = (/** @type {KeyboardEvent} */ e) => {
       if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
-      if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') engine.turn(e.key === 'ArrowRight' ? 'next' : 'prev');
+      if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+      const on = document.activeElement;
+      if (on && on.matches('.garden-title')) on.setAttribute('data-turned', '');   // no ring round the title for a page turned (app.css), as in the reader
+      engine.turn(e.key === 'ArrowRight' ? 'next' : 'prev');
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
