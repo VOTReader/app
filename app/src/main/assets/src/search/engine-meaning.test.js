@@ -20,6 +20,8 @@ const VOT_DATA = {
 const CREATOR = 'Hear Me, says The Lord. Remember now your Creator in the days of your youth, before the difficult days come.';
 // a letter long enough for its runs to be counted, and an Answers topic that reprints it after its own opening
 const VINEYARD = 'Thus says The Lord: I planted a vineyard on a fruitful hill, and I dug it and cleared out its stones, and I built a tower in the midst of it, and I looked for it to bring forth good grapes, but it brought forth wild grapes; therefore I will take away its hedge and break down its wall, and it shall be trampled, and I will lay it waste, and I will command the clouds that they rain no rain upon it, says The Lord of hosts.';
+// ...and another letter that says one line of it, among the words a reader may type
+const FARMER = 'A farmer gave up on his land, for the crop went sour. ' + VINEYARD.slice(VINEYARD.indexOf('I planted'), VINEYARD.indexOf(', and I looked')) + ', says the farmer.';
 const TOPIC_OPEN = 'Many have asked about fruit and fields and what is owed for them. ';
 // a letter the typed words find at its opening, whose described passage sits further down
 const REST_OPEN = 'Everyone come, and everyone come again, says the keeper of the gate. ';
@@ -50,6 +52,7 @@ const GLOBALS = {
     { id: 'obey', num: 7, title: 'Obey God', blocks: [{ segments: [{ v: OBEY }] }] },
     { id: 'keepers', num: 8, title: 'The Keepers', blocks: [{ segments: [{ v: KEEPERS }] }] },
     { id: 'wisdom', num: 9, title: 'The Word of Wisdom', blocks: [{ segments: [{ v: 'The fields lie still under the evening sky. '.repeat(12) + WISDOM }] }] },
+    { id: 'farmer', num: 11, title: 'The Field', blocks: [{ segments: [{ v: FARMER }] }] },
     // a title, and a sentence past the first ones saying a word of its collection's name
     { id: 'strayed', num: 10, title: 'The Fold', blocks: [{ segments: [{ v: 'Where does a shepherd spend his days? Pray in like manner. For the one who strays from the flock shall not be forsaken.' }] }] },
   ],
@@ -147,6 +150,16 @@ describe('meaning first', () => {
     said.near = 'fields';
     const r = await first('a farmer whose crop went sour and so he gave up on his land');
     expect(r.doc.letterId).toBe('vineyard');
+  });
+
+  /* THE ORIGINAL SHARES THE PASSAGE, NOT A LINE OF IT (2026-12-31). "Regarding the 144,000 Witnesses" gave its place to whichever of five
+     letters ranked highest: all say "to root out and to pull down, to build and to plant", one alone the passage about it. */
+  it('...the letter it is printed from, not one that says a line of it and more of the typed words', async () => {
+    said.near = 'fields';
+    const { results } = await VotSearchMini.search('a farmer whose crop went sour and so he gave up on his land');
+    const at = (/** @type {string} */ id) => results.findIndex((e) => e.doc.letterId === id || e.doc.title === id);
+    expect(at('farmer')).toBeGreaterThan(-1);
+    expect(at('vineyard')).toBeLessThan(at('Regarding Fields'));
   });
 
   /* A LETTER'S HEADING IS NO ONE'S WORDS (sr11, 2026-10-15). The passage the model matched in an Answers topic ran on

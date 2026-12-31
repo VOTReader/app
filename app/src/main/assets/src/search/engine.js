@@ -1942,12 +1942,14 @@ function typedAlts(/** @type {Array<{term:string, origin:number, literal?:boolea
   for (const t of filtered) for (const w of kjvEncode(t)) add(w, nearWords(w).flatMap((x) => kjvEncode(x)));
   return m;
 }
-/** The originals a reprint's passage is printed from, by the runs they share, most first.
+/** The originals a reprint's passage is printed from, by the runs they share, most first: those sharing half as many as the first, at least
+ *  ("root out and pull down, build and plant" is a line of five letters, the passage about it of one).
  * @param {string} text  @param {number} start  @param {(ids:string[]|undefined) => string[]} lower  the originals among some texts */
 function passageFrom(text, start, lower) {
   /** @type {Map<string, number>} */ const votes = new Map();
   eachShingle(kjvEncode(text.slice(start, start + MEANING_SPAN)), (h) => { for (const x of lower(textsUnder(SHINGLES, h))) votes.set(x, (votes.get(x) || 0) + 1); });
-  return [...votes].filter(([, n]) => n >= MEANING_VOTES).sort((a, b) => b[1] - a[1]).map(([x]) => x);
+  const most = Math.max(MEANING_VOTES, ...[...votes.values()].map((n) => n / 2));
+  return [...votes].filter(([, n]) => n >= most).sort((a, b) => b[1] - a[1]).map(([x]) => x);
 }
 /**
  * Move each original ahead of a reprint of it near the top (in place).
