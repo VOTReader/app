@@ -55,6 +55,17 @@ describe('the lines of a verse', () => {
     expect(container.querySelector('.verse-num-at').getAttribute('aria-hidden')).toBe('true');
   });
 
+  it('take the LSV\'s own mark for a line\'s end with them: it stands in the break, and in the verse that runs on as printed', () => {
+    const text = 'He refreshes my soul, || He leads me || For His sake;', code = 'AA25A15';
+    const box = (poem) => render(<HighlightableText text={text} hlKey={KEY} lines={mod.linesFrom(code, 3, text, poem)} />).container.querySelector('[data-hl-key]');
+    const inLines = box(true);
+    expect(inLines.textContent).toBe(text);
+    expect([...inLines.querySelectorAll('.vl-next')].map((s) => s.textContent)).toEqual([' || ', ' || ']);
+    cleanup();
+    const runs = box(false);
+    expect([runs.textContent, runs.querySelector('.vl')]).toEqual([text, null]);
+  });
+
   it('have one number, whoever speaks in them, and marks leave no second one behind (HNV, Song of Solomon 1:4)', () => {
     const text = 'Take me away with you. Friends We will be glad. Beloved They are right to love you.';
     const { container } = render(<HighlightableText text={text} hlKey={KEY} lines={mod.linesFrom('A+T23A8+T17A8', 4, text)} />);
@@ -285,7 +296,7 @@ describe('the lines of a chapter', () => {
   });
 });
 
-/* The Geneva, Young, Rotherham, the LSV, the KJV and the Reina-Valera mark no lines, but have words that stand on a row of their own. */
+/* The Geneva, Young, Rotherham, the KJV and the Reina-Valera mark no lines, but have words that stand on a row of their own. */
 describe('a verse that runs on with a row of its own', () => {
   const draw = (code, text, poem) => { const lines = mod.linesFrom(code, 1, text, poem); return { lines, box: render(<HighlightableText text={text} hlKey={KEY} lines={lines} />).container }; };
 

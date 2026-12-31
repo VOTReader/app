@@ -13,9 +13,11 @@
    it is in the verse.
 
    The KJV marks no lines, and its text here lacks the titles its Psalms are printed with (the Reina-Valera's too): its file holds those, and the
-   page sets one above verse 1 (titleOf), outside every verse, so no mark moves. It, the Geneva, Young, Rotherham, the LSV and the Reina-Valera have
+   page sets one above verse 1 (titleOf), outside every verse, so no mark moves. It, the Geneva, Young, Rotherham and the Reina-Valera have
    no lines but what stands on a row of its own (tools/bible-rows.tsv): a title, a letter of Psalm 119, the note at the end of a letter.
    Under or over it the verse runs on, lines asked for or not.
+
+   The LSV's own mark for a line's end, "||", is in its verses: where the lines are drawn it goes into the break, unseen.
 
    A line that would begin inside a word (words changed since the file was made) leaves its verse a paragraph.
 
@@ -171,8 +173,8 @@ export function linesFrom(code, n, text, poem = true) {
     else if (!i || who || kind === 'T' || before === 'T') at.set(i, { kind: kind === 'T' ? 'T' : 'A', gap: false, who, after: before });
     before = kind;
   }
-  /** @type {Set<number>} where the space that parts two lines begins (the KJV has two before the note at the end of a letter) */
-  const spaces = new Set([...at.keys()].filter((k) => k && /\s/.test(text[k - 1])).map((k) => text.slice(0, k).trimEnd().length));
+  /** @type {Set<number>} where what parts two lines begins: the space (the KJV has two before the note at the end of a letter), the LSV's own "||" */
+  const spaces = new Set([...at.keys()].filter((k) => k && /\s/.test(text[k - 1])).map((k) => text.slice(0, k).replace(/\s*(?:\|\|)?\s*$/, '').length));
   const first = at.get(0);
   if (!first || !own) return null;
   /** @param {[number, any][]} parts the verse's pieces, each with its place: a piece starts at every cut */
