@@ -187,11 +187,15 @@ function mergeScrollPosition(map, key, record) {
 /** Is the page where a resize or a sheet put it (`until`: or on its way there), not scrolled since? Its place is still the one it had before. @param {any} el */
 function heldAt(el) { const h = el.votHeld; return !!h && (Math.abs(h.y - el.scrollTop) < 1 || Date.now() < h.until); }
 
+/** A page that still says "Loading…", or that it could not be loaded: he has no place in it, and it is not at the one it is
+ *  kept at. @param {any} el */
+const noWordsYet = (el) => !!el && !!el.querySelector('.sc-sheet-loading, .route-fallback');
+
 // The scroller's position AS IT STANDS: pixel y, fraction, and the content anchor.
 // One reader for the debounced flush and the update reload's synchronous write,
 // so the two can never disagree about what "where the reader is" means.
 function liveScrollRecord() {
-  if (!__scrollEl) return null;
+  if (!__scrollEl || noWordsYet(__scrollEl)) return null;
   if (heldAt(__scrollEl)) return /** @type {any} */ (__scrollEl).votHeld.rec;
   const { scrollTop, scrollHeight, clientHeight } = __scrollEl;
   const max = Math.max(scrollHeight - clientHeight, 1);
@@ -229,7 +233,8 @@ function recordOf({ key: _key, onWay: _way, ...rec }) { return Date.now() - setO
 // shows, and even once mounted the verses (and the anchor element) still have to
 // render in. The effect runs once (deps are the nav keys), so we re-attempt
 // across animation frames until the anchor element appears (or, for the pixel
-// fallback, the container is tall enough), or a bounded deadline passes.
+// fallback, the container is tall enough), or a bounded deadline passes. A page
+// that says "Loading…" is waited for as long as it says so.
 var HOLD_MS = 6000;
 /** Told when a link lands on the page (the hook's own `vot:landing` listener), for the restore that still runs. */
 var __landRestore = function () {};
@@ -313,9 +318,23 @@ function startRestore(saved, onRead) {
   // Not before: a finger already moving when the words came was heard first, and the page stood at its top.
   var hand = false, put = false;
   var notMoved = hearAll(document, PAGE_MOVED, function () { hand = put; });
-  var over = function () { notMoved(); document.body.classList.remove('scroll-restoring'); };
+  /** @type {MutationObserver | null} */ var words = null;
+  var over = function () { notMoved(); if (words) words.disconnect(); document.body.classList.remove('scroll-restoring'); };
   var land = function () {
     if (landed) { settle(); return; }
+    if (noWordsYet(__scrollEl)) {
+      // The letters are on their way, on a slow line for longer than any count of frames: he is put at his place as they
+      // come, in the moment that drew them.
+      document.body.classList.remove('scroll-restoring');
+      words = new MutationObserver(function (_m, /** @type {MutationObserver} */ seen) {
+        if (!__scrollEl || noWordsYet(__scrollEl)) return;
+        seen.disconnect();
+        document.body.classList.add('scroll-restoring');
+        land();
+      });
+      words.observe(document.body, { childList: true, subtree: true });
+      return;
+    }
     tries += 1;
     var deadline = tries >= MAX_TRIES;
     if (hand || (deadline && !__scrollEl)) { over(); return; }
