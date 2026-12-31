@@ -136,6 +136,8 @@ describe('a topic\'s name as a word', () => {
     expect(topicWords()).toEqual(['insecurity', 'adhd']);
     expect([isTopicWord('ADHD'), isTopicWord('insecurities'), isTopicWord('light')]).toEqual([true, true, false]);
     expect([worthOf('matthew', 1, 1) > 0, worthOf('matthew', 1, 9), worthOf('nahum', 1, 1)]).toEqual([true, 0, 0]);
+    // Matthew's chapters are "matthew-plain" in the search's texts, whose lines were taken for verses nobody reads (2026-12-31)
+    expect(worthOf('matthew-plain', 1, 1)).toBe(worthOf('matthew', 1, 1));
     setWorth(null);
     expect([isTopicWord('adhd'), topicWords(), worthOf('matthew', 1, 1)]).toEqual([false, [], 0]);
   });

@@ -115,9 +115,9 @@ export function isTopicWord(w) {
   return WORDS.has(lemma(w.toLowerCase()));
 }
 
-/** What a verse is worth (0 and up). @param {string} book @param {number} ch @param {number} v */
+/** What a verse is worth (0 and up); of Matthew by either of his names, the search's own too. @param {string} book @param {number} ch @param {number} v */
 export function worthOf(book, ch, v) {
-  const s = TABLE && TABLE.worth[book] && TABLE.worth[book][ch - 1];
+  const at = TABLE && TABLE.worth[book === 'matthew-plain' ? 'matthew' : book], s = at && at[ch - 1];
   return s && v <= s.length ? parseInt(s[v - 1], 36) * WORTH_STEP : 0;
 }
 
@@ -176,7 +176,7 @@ export function byWorth(ctx) {
     }
   }
   const worth = (/** @type {any} */ d, /** @type {number} */ words) => {
-    const w = worthOf(bookOf(d), d.chapterNum, d.verseNum);
+    const w = worthOf(d.bookId, d.chapterNum, d.verseNum);
     const k = rank.get(keyOf(d));
     return Math.sqrt(words) * (k ? (1 + IN_TOPIC * w) * (TOPIC_LEAD + TOPIC * k) : 1 + WORTH * w);
   };

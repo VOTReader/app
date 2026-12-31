@@ -54,7 +54,7 @@ export function* nameSteps(ms) {
       if (d.corpus !== 'scriptures') continue;
       const h = d.heading ? d.bookId + d.chapterNum + d.heading : '';
       if (h && !headings.has(h)) headings.set(h, { kind: 'heading', label: d.heading, doc: d, t: plain(d.heading), u: plain(chapterHeading(d.bookId, d.chapterNum, d.heading)) });
-      const worth = worthOf(d.bookId.replace('-plain', ''), d.chapterNum, d.verseNum);
+      const worth = worthOf(d.bookId, d.chapterNum, d.verseNum);
       // (u: its clauses, so a line typed from where one starts is known for it: "A Psalm of David. The LORD is my shepherd")
       if (worth >= KNOWN) verses.push({ kind: 'verse', label: d.text, doc: d, t: plain(d.text), u: d.text.split(/[.;:,!?]+/).map(plain).join('|'), worth });
     } else if (d.title) {
