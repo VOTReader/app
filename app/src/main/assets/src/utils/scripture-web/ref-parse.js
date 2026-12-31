@@ -348,7 +348,7 @@ export function startPlace(g, start) {
     const v = lo + Math.max(1, Number(s.verse) || 1) - 1;
     if (v > hi) return chapterPlace(g, ci);
     const end = Math.min(v + (s.verseEnd || 0) - s.verse, g.total - 1);
-    return end > v ? { kind: 'range', lo: v, hi: end, chapterIndex: ci, label: rangeLabel(refOfVerse(g, v), refOfVerse(g, end)) } : versePlace(g, v);
+    return end > v ? { kind: 'range', lo: v, hi: end, chapterIndex: ci, label: rangeLabel(refOfVerse(g, v), refOfVerse(g, end), g) } : versePlace(g, v);
   }
   if (start.book) {
     const bi = bookIndexOf(g, start.book);

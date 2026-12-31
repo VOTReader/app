@@ -71,7 +71,7 @@ export function passageText(g, verse, verseEnd, translation = 'nkjv', bare) {
  */
 export function passageLabel(g, v, ve) {
   const a = refOfVerse(g, v);
-  return ve > v ? rangeLabel(a, refOfVerse(g, ve)) : a.label;
+  return ve > v ? rangeLabel(a, refOfVerse(g, ve), g) : a.label;
 }
 
 /**
