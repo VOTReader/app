@@ -33,12 +33,11 @@
  *   5. colour-vision pairs from the dark overview PNG (decoded in a scratch
  *      canvas, never getImageData on the app canvas): Machado 2009 severity 1.0
  *      deuteranopia and protanopia, `<frame>-cvd-deutan.png`, `<frame>-cvd-protan.png`
- *   6. THE ZOOM LADDER (call 07's adjust, 2026-09-12): the top rail wheeled at MTAM to
+ *   6. THE ZOOM LADDER (call 07's adjust, 2026-09-12): the top rail wheeled at "More Than a Man" to
  *      1x, 6x, 16x and its ceiling under the one law, `<frame>-ladder-<z>x.png`, the band
- *      under the rail scanned at each; gate: mean luminance must not rise from 16x to the
- *      ceiling (the plateau leg). Then, only with --ceilings a,b (the knob comparison):
+ *      under the rail scanned at each (its numbers are information). Then, only with --ceilings a,b (the knob comparison):
  *      THE CORRIDOR PAIR (the Orchestrator's gate on the 0.45 -> 0.70 ceiling):
- *      the top rail wheeled at the Study Bible's segment (MTAM) until its
+ *      the top rail wheeled at the Study Bible's segment until its
  *      camera reads >= 40x fit, then the same view drawn under each ceiling in
  *      --ceilings (the screen's walk knob globalThis.__swContextCeiling, unset
  *      in the app): `<frame>-corridor-<ceiling>.png`. On each capture a 40 CSS px
@@ -71,6 +70,7 @@ const OUT = arg('out', '');
 const FRAME_LIST = arg('frames', 'phoneLand,pixelLand,desktop').split(',');
 const CEILINGS = arg('ceilings', '').split(',').filter(Boolean).map(Number);   // opt-in: the knob comparison (call 07's first pictures)
 const LADDER = arg('ladder', '1,6,16,ceil').split(',');                          // the zoom ladder under the ONE law (call 07's adjust)
+const LADDER_BAND = 'More Than a Man';   // the collection the ladder zooms to, by the name on the rail (personal-build.js SHORT_STUDY)
 const N_LINKS = Number(arg('links', '20'));
 const NAV_MS = 60000;
 const MIN_PLACED = 15;
@@ -405,6 +405,15 @@ async function zoomTopTo(page, c, r0, label, factor, vFit) {
   return { ok: false, why: `ran out of notches at ${(Number(await attr(page, 'data-ppv-vot')) / v0).toFixed(1)}x fit` };
 }
 
+/** The picture the ladder and the corridor measure: the web alone, without the buttons that lie over it when it is zoomed
+ *  ("Reset Volumes" stood in the measured band, and more than half of what was counted there was its words). */
+async function inkShot(page) {
+  await page.evaluate(() => { const s = document.createElement('style'); s.id = 'ink-only'; s.textContent = 'button, button * { visibility: hidden !important; transition: none !important; }'; document.head.append(s); });
+  await sleep(60);
+  try { return await page.screenshot({ encoding: 'base64' }); }
+  finally { await page.evaluate(() => { document.getElementById('ink-only')?.remove(); }); }
+}
+
 async function walk(page, url, fname) {
   const f = FRAMES[fname];
   const tag = `[${fname} ${f.w}x${f.h}]`;
@@ -453,47 +462,41 @@ async function walk(page, url, fname) {
   note(`${tag} O-dark, O-light, legend, cvd-deutan, cvd-protan written`);
   if (!r0) { fails.push(`${tag} ladder: no data-rails`); return; }
   // THE ZOOM LADDER (call 07's adjust, Corbin 2026-09-12: "brighter and brighter ... odd"): the top rail wheeled
-  // at the MTAM band to 1x, 6x, 16x and its ceiling under the ONE law; at each step the 40 CSS px band under the
-  // rail is scanned (mean luminance, strokes per row, lit share). The plateau leg is the gate: from 16x to the
-  // ceiling the alpha is flat and the band only thins, so its mean luminance must not rise (5 % noise margin).
+  // at the band to 1x, 6x, 16x and its ceiling under the ONE law; at each step the 40 CSS px band under the
+  // rail is scanned (mean luminance, strokes per row, lit share).
   const vFit = Number(await attr(page, 'data-ppv-vot'));
   const rungs = {};
   for (const step of LADDER) {
     const want = step === 'ceil' ? 1e6 : Number(step);
-    let zl = { ok: true, band: r0.top.find((b) => b.label.toLowerCase().startsWith('mtam')), steps: 0, zoom: 1, saturated: false };
-    if (want > 1) zl = await zoomTopTo(page, c, r0, 'MTAM', want, vFit);
-    if (!zl.ok || !zl.band) { fails.push(`${tag} ladder ${step}: ${zl.why || 'MTAM band not on the rail'}`); break; }
+    let zl = { ok: true, band: r0.top.find((b) => b.label.toLowerCase().startsWith(LADDER_BAND.toLowerCase())), steps: 0, zoom: 1, saturated: false };
+    if (want > 1) zl = await zoomTopTo(page, c, r0, LADDER_BAND, want, vFit);
+    if (!zl.ok || !zl.band) { fails.push(`${tag} ladder ${step}: ${zl.why || LADDER_BAND + ' not on the rail'}`); break; }
     await settle(page, { x: c.l + c.w / 2, y: c.t + r0.topY + 12 });
     await clearHover(page);
-    const b64 = await page.screenshot({ encoding: 'base64' });
+    const b64 = await inkShot(page);
     if (OUT) writeFileSync(resolve(OUT, `${fname}-ladder-${step}x.png`), Buffer.from(b64, 'base64'));
     const x0 = Math.round(Math.max(0, zl.band.x0) * f.dpr), x1 = Math.round(Math.min(c.w, zl.band.x1) * f.dpr);
     const y0 = Math.round((c.t + r0.topY + 4) * f.dpr), y1 = Math.round((c.t + r0.topY + 44) * f.dpr);
     const row = await scanBand(page, b64, x0, x1, y0, y1);
     rungs[step] = Object.assign({ zoom: zl.zoom, saturated: zl.saturated }, row);
-    note(`${tag} ladder ${step}x: top rail at ${zl.zoom}x fit${zl.saturated ? ' (the rail\'s ceiling)' : ''}, MTAM band ${Math.round(zl.band.x0)}..${Math.round(zl.band.x1)} CSS px: mean luminance ${row.meanLum}, lit-pixel mean ${row.litMean}, median ${row.medianRuns} strokes per row, lit share ${row.litShare}`);
+    note(`${tag} ladder ${step}x: top rail at ${zl.zoom}x fit${zl.saturated ? ' (the rail\'s ceiling)' : ''}, band ${Math.round(zl.band.x0)}..${Math.round(zl.band.x1)} CSS px: mean luminance ${row.meanLum}, lit-pixel mean ${row.litMean}, median ${row.medianRuns} strokes per row, lit share ${row.litShare}`);
   }
   if (rungs['16'] && rungs.ceil) {
-    // THE GATE reads the ink, not the band: the band's x-range is the MTAM segment, which widens with zoom until it
-    // spans the frame, and the strokes crossing it per pixel RISE (measured on the old law, phoneLand: 20 strokes
-    // over 565 px at 16x, 78 over 1,364 px at the ceiling, x1.6 per px), so the band mean climbs under a flat
-    // alpha and would fail the right law. The lit-pixel mean is the per-stroke brightness; it may rise a little
-    // on the plateau leg because the stroke widens 1.43 -> 1.6 px and a wider stroke has more fully-covered
-    // core per anti-aliased edge - 10 % is that allowance. The old law (alpha 0.35 -> 0.68 on this leg) must
-    // FAIL this gate, or the instrument cannot see the complaint: the BEFORE run is its positive control.
+    // Information, no verdict: the picture cannot tell a brighter law. With the alpha forced from 0.30 to 0.70 at the
+    // ceiling the lit-pixel mean FELL (92 to 82: more dim edge is lit), and the brightest points stay where bundles
+    // of threads pile up (130 either way). rail-renderer-myweb.test.js holds the law's plateau.
     // No ink at either rung is no measurement (the band off-frame, a hover card over it): fail it, never read 0 as flat.
     const inked = rungs['16'].litMean > 0 && rungs.ceil.litMean > 0;
-    if (!inked) fails.push(`${tag} ladder: no ink measured at ${rungs['16'].litMean > 0 ? 'the ceiling' : '16x'} (lit-pixel mean 0); the plateau gate measured nothing`);
+    if (!inked) fails.push(`${tag} ladder: no ink measured at ${rungs['16'].litMean > 0 ? 'the ceiling' : '16x'} (lit-pixel mean 0); the plateau leg measured nothing`);
     const rel = inked ? rungs.ceil.litMean / rungs['16'].litMean : 0;
     const relBand = rungs['16'].meanLum > 0 ? rungs.ceil.meanLum / rungs['16'].meanLum : 0;
-    note(`${tag} ladder plateau leg 16x -> ceiling: lit-pixel mean x${rel.toFixed(3)} (the gate: the ink must not brighten; <= 1.10 allows the 1.43 -> 1.6 px width); band mean x${relBand.toFixed(3)} (information: it also counts how many strokes cross the band)`);
-    if (rel > 1.10) fails.push(`${tag} ladder: the ink got BRIGHTER from 16x to the ceiling (lit-pixel mean x${rel.toFixed(3)}); the plateau is not holding`);
+    note(`${tag} ladder plateau leg 16x -> ceiling: lit-pixel mean x${rel.toFixed(3)}, band mean x${relBand.toFixed(3)} (information)`);
   }
   if (!CEILINGS.length) return;
   // the corridor pair through the knob (opt-in, --ceilings a,b): the plateau forced to each value at the ceiling
-  const z = await zoomTopTo(page, c, r0, 'MTAM', 40, vFit);
+  const z = await zoomTopTo(page, c, r0, LADDER_BAND, 40, vFit);
   if (!z.ok) { fails.push(`${tag} corridor: ${z.why}`); return; }
-  note(`${tag} corridor: top rail at ${z.zoom}x fit after ${z.steps} notches${z.saturated ? ' (the rail\'s own ceiling; the wheel stopped moving it)' : ''}, MTAM band ${Math.round(z.band.x0)}..${Math.round(z.band.x1)} CSS px`);
+  note(`${tag} corridor: top rail at ${z.zoom}x fit after ${z.steps} notches${z.saturated ? ' (the rail\'s own ceiling; the wheel stopped moving it)' : ''}, band ${Math.round(z.band.x0)}..${Math.round(z.band.x1)} CSS px`);
   // the ceiling only BINDS where the depth alpha law reaches it (0.45 from ~25.5x fit, 0.70 from ~45x);
   // below that the two ceilings paint one alpha by the law, the pair cannot differ, and the gate is not
   // a measurement on this frame (run 3: the desktop rail caps at 18.2x, alpha 0.352 under both)
@@ -505,7 +508,7 @@ async function walk(page, url, fname) {
     await page.evaluate((v) => { globalThis.__swContextCeiling = v; }, ceil);
     await settle(page, { x: c.l + c.w / 2, y: c.t + r0.topY + 12 });
     await clearHover(page);
-    const b64 = await page.screenshot({ encoding: 'base64' });
+    const b64 = await inkShot(page);
     if (OUT) writeFileSync(resolve(OUT, `${fname}-corridor-${ceil}.png`), Buffer.from(b64, 'base64'));
     const x0 = Math.round(Math.max(0, z.band.x0) * f.dpr), x1 = Math.round(Math.min(c.w, z.band.x1) * f.dpr);
     const y0 = Math.round((c.t + r0.topY + 4) * f.dpr), y1 = Math.round((c.t + r0.topY + 44) * f.dpr);

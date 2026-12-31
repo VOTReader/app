@@ -69,7 +69,7 @@ async function seed() {
   tryDo('recent nav', () => G.RecentNavStore.add({ kind: 'chapter', bookId: 'psalms', chapter: 23, title: 'Psalm 23' }));
   tryDo('history 1', () => G.HistoryStore.add({ type: 'chapter', bookId: 'psalms', chapterNum: 23 }));
   tryDo('history 2', () => G.HistoryStore.add({ type: 'letter', letterId: 'the-wide-path', letterTitle: 'The Wide Path' }));
-  tryDo('prophecy card', () => G.ProphecyCardsStore.setOne('matthew-1:0:prophecy', true));
+  tryDo('prophecy card', () => G.ProphecyCardsStore.setAll({ 'matthew-1:0:prophecy': true }));
   if (G.GardenPosStore) tryDo('garden pos', () => G.GardenPosStore.set(12));
   tryDo('home order', () => G.HomeOrderStore.set(['library', 'volumes', 'scriptures']));
   if (G.LibraryOrderStore) tryDo('library order', () => G.LibraryOrderStore.set(['journal', 'notes']));

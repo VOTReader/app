@@ -617,7 +617,7 @@ async function walk(page, url, fname, attempt) {
     if (!(Math.abs(z.b - p1.before.b) <= p1.before.b * 0.01 && Math.abs(z.v - p1.before.v) <= p1.before.v * 0.01)) fails.push(`${tag} T1: "Reset the view" did not return both cameras to fit (${JSON.stringify(z)} vs ${JSON.stringify(p1.before)})`);
   }
   await resetBoth(page); await sleep(500);
-  await pairing(page, tag, fname, c, r0, 'Vol I', 'Revelation', /^Vol I$/, /^Revelation\b/, '2');
+  await pairing(page, tag, fname, c, r0, 'Vol I', 'Revelation', /^Volume One$/, /^Revelation\b/, '2');
   await resetBoth(page); await sleep(300);
 }
 
