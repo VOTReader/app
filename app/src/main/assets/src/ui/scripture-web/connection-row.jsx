@@ -19,6 +19,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { quotesKept } from '../components/VerseLines.jsx';
+import { useLangOf } from './verse-rows.jsx';
 
 /**
  * @param {{
@@ -31,7 +32,7 @@ export function ConnectionRow({ title, text, quote, skin = 'panel', onMain, main
   const fallback = skin === 'fallback';
   // a named row keeps its verse: the name replaces the button's words, so the preview is its
   // description (ideas audit s24.1)
-  const textId = React.useId();
+  const textId = React.useId(), lang = useLangOf(quote || (fallback ? text : ''));   // the list's text is a verse, the panel's a line of ours
   const described = mainLabel && text ? textId : undefined;
   const c = fallback
     ? { li: undefined, main: 'swf-row', top: 'swf-row-top', ref: 'swf-ref', text: 'swf-snip' }
@@ -49,8 +50,8 @@ export function ConnectionRow({ title, text, quote, skin = 'panel', onMain, main
         <span className={c.top}>
           <span className={c.ref}>{title}</span>
         </span>
-        {text ? <span className={c.text} id={described}>{text}</span> : null}
-        {quote ? <span className={c.text + ' sw-row-quote'}>{quotesKept(quote)}</span> : null}
+        {text ? <span className={c.text} id={described} lang={quote ? undefined : lang}>{text}</span> : null}
+        {quote ? <span className={c.text + ' sw-row-quote'} lang={lang}>{quotesKept(quote)}</span> : null}
       </button>
     </li>
   );

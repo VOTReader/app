@@ -60,7 +60,7 @@ import { scrollBehavior } from '../../utils/reduced-motion.js';
 import { openingUp, whenOpened } from '../../utils/opening.js';
 import { visitedOf, endOf } from './use-journey.js';
 import { showsStop } from './use-web-selection.js';
-import { CardPlace, OpenInReader, VerseActs, VerseList, VerseRow, useKept } from './verse-rows.jsx';
+import { BibleLang, CardPlace, OpenInReader, VerseActs, VerseList, VerseRow, bibleLang, langOf, useKept, useLangOf } from './verse-rows.jsx';
 import { BackLink, PathBar, PathView, parentOf, pathBarOver } from './path-view.jsx';
 import { psalmName } from '../../utils/chapter-name.js';
 import { UiIcon } from '../components/UiIcon.jsx';
@@ -229,7 +229,7 @@ function metaItems(meta) {
  * reader's link that stands in the Volumes (`from`) is no verse to go to. `named` false: the panel's
  * own title names it. */
 function VerseCard({ block, onOpen, onGo, named = true }) {
-  const inVolumes = block.verse < 0;
+  const inVolumes = block.verse < 0, lang = useLangOf(block.text);
   const acts = (/** @type {any} */ more) => (
     <VerseActs label={block.ref.label} onGo={inVolumes ? null : onGo} onOpen={() => onOpen(block.endpoint)}>{more}</VerseActs>
   );
@@ -238,9 +238,9 @@ function VerseCard({ block, onOpen, onGo, named = true }) {
       {named ? <h3 className="sw-verse-ref">{block.ref.label}</h3> : null}
       {block.from ? <div className="sw-cite-source">{block.from}</div> : null}
       {/* seven verses or more, 1 Kings 22 whole: its beginning and "More", for its buttons and what cites it stood ten screens down */}
-      {block.text && block.verseEnd > block.verse + 5 ? <Quote text={block.text} title={block.ref.label} acts={acts} /> : (
+      {block.text && block.verseEnd > block.verse + 5 ? <Quote text={block.text} title={block.ref.label} lang={lang} acts={acts} /> : (
         <React.Fragment>
-          {block.text || !inVolumes ? <p className={'sw-verse-text' + (block.text ? '' : ' is-pending')}>{block.text || 'The verse is still loading.'}</p> : null}
+          {block.text || !inVolumes ? <p className={'sw-verse-text' + (block.text ? '' : ' is-pending')} lang={lang}>{block.text || 'The verse is still loading.'}</p> : null}
           {acts(null)}
         </React.Fragment>
       )}
@@ -252,7 +252,7 @@ function VerseCard({ block, onOpen, onGo, named = true }) {
  * A citing passage's quote: two lines (r2-02), then "more" when the clamp cuts it (use-cut-text.js; w4: by its length alone a
  * 150-character quote was cut on a phone with no way to read the rest).
  */
-function Quote({ text, title, children = null, acts = null }) {
+function Quote({ text, title, children = null, acts = null, lang = undefined }) {
   const [open, setOpen] = useKept('quote ' + title, false);
   const [ref, cut] = useCutText(text, open, QUOTE_LONG);
   const long = cut || open;
@@ -265,7 +265,7 @@ function Quote({ text, title, children = null, acts = null }) {
   ) : null;
   return (
     <React.Fragment>
-      <p ref={ref} className={(acts ? 'sw-verse-text' : 'sw-cite-quote') + (open ? '' : ' is-clamped')}>{text}</p>
+      <p ref={ref} className={(acts ? 'sw-verse-text' : 'sw-cite-quote') + (open ? '' : ' is-clamped')} lang={lang}>{text}</p>
       {/* "more" ends the passage's own row of links (w4: on a row of its own it cost a line a quote); `acts` draws a
           passage's row of buttons with it */}
       {acts ? acts(more) : <div className="sw-acts">{children}{more}</div>}
@@ -420,7 +420,7 @@ export function WebPanel(props) {
 
   // the mode's model, read at render; read again when a corpus, the chosen Bible (use-translation-loader.js draws
   // the app again) or the Studies land (one shape per mode, so typed loosely here; panel-model.js types each)
-  const inEdition = isTranslationLoaded(translation || '');
+  const inEdition = isTranslationLoaded(translation || ''), lang = bibleLang(translation);
   const model = /** @type {any} */ (React.useMemo(() => {
     if (!g || !detail || mode === 'list' || mode === 'path') return null;
     const opts = { translation, corpus: corpusNow() };
@@ -631,7 +631,7 @@ export function WebPanel(props) {
       <React.Fragment>
         <PanelHead over={null} title={detail.label || model.ref.label} meta={null} />
         <div className="sw-sec sw-verses">
-          <p className={'sw-verse-text' + (model.text ? '' : ' is-pending')}>{model.text || 'The verse is still loading.'}</p>
+          <p className={'sw-verse-text' + (model.text ? '' : ' is-pending')} lang={langOf(lang, model.text)}>{model.text || 'The verse is still loading.'}</p>
           <VerseActs label={detail.label || model.ref.label} onOpen={() => onOpen(model.endpoint)} />
         </div>
         <CitedSection g={g} cited={cited} showCites={(c) => c.cites !== (detail.label || model.ref.label)} startOpen={false}
@@ -749,7 +749,7 @@ export function WebPanel(props) {
           panel exists to show read only in browse mode, which a document turns back on */}
       <div className="sw-panel-body" ref={bodyRef} onScroll={onBodyScroll} role="document">
         {parent ? <BackLink name={parentName} onBack={() => onChoose(parent, { frame: false })} className=" sw-back-link" /> : null}
-        <CardPlace.Provider value={place}><div className="sw-panel-content" key={key}>{body}</div></CardPlace.Provider>
+        <BibleLang.Provider value={lang}><CardPlace.Provider value={place}><div className="sw-panel-content" key={key}>{body}</div></CardPlace.Provider></BibleLang.Provider>
       </div>
     </div>
   );
