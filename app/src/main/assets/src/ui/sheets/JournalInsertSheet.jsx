@@ -6,6 +6,7 @@ import { cutAtWord } from '../../utils/cut-at-word.js';
 import { normalizeExcerptDisplay } from '../../utils/excerpt-display.js';
 import { foldLower } from '../../utils/fold-accents.js';
 import { findInList } from '../../utils/list-find.js';
+import { placeNamed } from '../../utils/made-place.js';
 import { UiIcon } from '../components/UiIcon.jsx';
 import { ListSearch } from '../components/LibraryList.jsx';
 import { SheetHandle } from '../components/SheetHandle.jsx';
@@ -152,9 +153,11 @@ export function JournalInsertSheet(props) {
       : 'Search notes'} />;
   }
 
-  function filterByText(items, getText) {
+  /** `keysOf`: where an item was made, so that "jn 3:30" finds it, as the list of bookmarks does (LibraryList.jsx useMadeList). */
+  function filterByText(items, getText, keysOf) {
+    const named = keysOf && placeNamed(query);
     // accents off on both sides (i18n-text-n4)
-    return findInList(items, query, function(item) { return foldLower(getText(item) || ''); });
+    return findInList(items, query, function(item) { return foldLower(getText(item) || ''); }, named ? { words: () => '', is: (i) => keysOf(i).some(named.is), said: named.said } : undefined);
   }
 
   /** What a part of malformed data says when it is read: nothing. @param {() => any} say */
@@ -185,7 +188,7 @@ export function JournalInsertSheet(props) {
     var bms = BookmarkStore.all().slice().sort(newestFirst);
     return found(filterByText(bms, function(b) {
       return [b.label, b.thought, _bookmarkSourceLabel(b.hlKey)].concat((b.places || []).map(saidAt)).filter(Boolean).join('\n');
-    }).map(function(b) {
+    }, (b) => [b.hlKey, ...(b.places || []).map((p) => p.key)]).map(function(b) {
       var words = bookmarkWords(b, _bookmarkSourceLabel(b.hlKey));
       return pick(b.id, words.name, words.where, function() { chooseBookmark(b); });
     }), bms.length, 'No bookmarks yet.');
@@ -194,7 +197,7 @@ export function JournalInsertSheet(props) {
   function renderNotePicker() {
     var notes = NoteStore.list().sort(newestFirst);
     var source = function(n) { return said(function() { return noteSourceLabel(n); }); };
-    var filtered = filterByText(notes, function(n) { return (n.body || '') + ' ' + normalizeExcerptDisplay(n.fullText) + ' ' + source(n); });
+    var filtered = filterByText(notes, function(n) { return (n.body || '') + ' ' + normalizeExcerptDisplay(n.fullText) + ' ' + source(n); }, (n) => n.keys || []);
     return found(filtered.slice(0, NOTE_PICKER_CAP).map(function(n) {
       var words = n.body || normalizeExcerptDisplay(n.fullText), head = cutAtWord(words, n.body ? 60 : 80);
       return pick(n.groupId, head === words ? head || 'Note' : head + '…', source(n),
