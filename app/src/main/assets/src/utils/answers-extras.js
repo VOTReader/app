@@ -218,12 +218,13 @@ export function answersCardWords(passage) {
  */
 export function answersCardFor(entry, item, index, passage, sections, last = index) {
   let at = answersParaSource(item, index, sections);
+  while (last > index && entry && /^\s*✦?\s*$/.test((entry.paragraphs[last] || {}).text || '')) last--;   // the sign between two passages is no words of either
   if (at.src >= 0 && last > at.src) at = { index, src: -1, date: '', sec: '' };
   const p = at.src >= 0 && entry && entry.paragraphs ? entry.paragraphs[at.src] : null;
   const sp = answersSourceNamed(p);
   const title = entry ? entry.title : '';
   const cite = sp ? [sp.title, sp.collection].filter(Boolean).join(' · ') : p && isAttribution(p.text) ? answersShownText(p.text).split('\n').join(' ') : at.sec && at.sec !== title ? at.sec + ' · ' + title : title;
-  return { passage: String(passage || '').trim(), cite, date: at.date };
+  return { passage: String(passage || '').replace(/[\s✦]+$/, '').trim(), cite, date: at.date };
 }
 
 /**

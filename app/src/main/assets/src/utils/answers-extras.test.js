@@ -204,6 +204,9 @@ describe('tests-9 item 12 — uncovered branches', () => {
     const e = byId('there-is-no-other'), item = idx.find((t) => t.entry === e), sec = META[e.id].sections;
     expect(answersCardFor(e, item, 1, 'words', sec, 2)).toMatchObject({ cite: '“The Alarm of War” · Volume 7', date: '7/5/10' });
     expect(answersCardFor(e, item, 1, 'words', sec, 5)).toMatchObject({ cite: 'THERE IS NO OTHER', date: '' });
+    // the ✦ under the source line, taken along by the finger, is of no other letter
+    expect(e.paragraphs[3].text).toBe('✦');
+    expect(answersCardFor(e, item, 1, 'words\n\n✦', sec, 3)).toEqual({ passage: 'words', cite: '“The Alarm of War” · Volume 7', date: '7/5/10' });
   });
 
   it('the dated line over a passage is of its letter too: the card and the mark that begin there say so', () => {
