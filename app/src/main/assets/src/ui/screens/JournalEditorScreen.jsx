@@ -642,6 +642,10 @@ export function JournalEditorScreen(props) {
     if (loaded.draftAction === 'keep' && loaded.initial && loaded.initial.blocks) {
       loaded.initial.blocks.forEach(function(b) { if (b && b.mediaId) pendingLinkRef.current.add(b.mediaId); });
     }
+    // Its words are what this page goes on from: a start that put them in after the page had looked seemed to be another
+    // window's, and a word corrected in them stood there twice.
+    if (loaded.draftAction === 'keep' && _journalStoreSettled()) saveWords(entryId);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- saveWords reads the always-fresh refs
   }, [loaded, entryId]);
 
   // P1-5 — record New-Entry stats (entry count, journal streak) on the FIRST

@@ -294,6 +294,19 @@ describe('JournalEditorScreen — in a tab held from its start', () => {
     expect(words()).toEqual(['a body, and more']);
   });
 
+  it('one tab: the last words had reached the draft alone when the app was closed; a word corrected in them then stands there once', async () => {
+    localStorage.clear();
+    await load([entry(part('b_1', 'a body'))]);
+    localStorage.setItem('vot-journal-draft', JSON.stringify({ v: 2, drafts: { j_1: { title: 'A', blocks: [part('b_1', 'a body, by the river')], mood: null, was: { title: 'A', blocks: [part('b_1', 'a body')] }, ts: Date.now(), n: 'x.1.the-page-before' } } }));
+    const page = render(<JournalEditorScreen entryId="j_1" onBack={() => {}} />);
+    await act(async () => { restoreJournalDrafts(); await JournalStore.whenSaved(); });
+    fireEvent.change(document.querySelector('.jrn-block-textarea'), { target: { value: 'a body, by the sea' } });
+    await act(async () => { window.dispatchEvent(new Event('pagehide')); await JournalStore.whenSaved(); });
+    expect(document.querySelector('.jrn-block-textarea').value).toBe('a body, by the sea');
+    expect(words()).toEqual(['a body, by the sea']);
+    page.unmount();
+  });
+
   // The second refuter, 2026-12-27: the other tab's start puts the draft of the held one into the library. What was
   // corrected in either after that stood there twice, and what was deleted in the other one came back.
   describe('once the other tab\'s start has put its words into the library', () => {
