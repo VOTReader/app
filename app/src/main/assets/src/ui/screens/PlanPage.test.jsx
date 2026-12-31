@@ -187,4 +187,13 @@ describe('the next week\u2019s audio', () => {
     await press(row()); await press(button('Save'));
     expect(saved().autoAudio).toBe(false);
   });
+  it('has none in a plan of Answers alone, which has no recordings; with a chapter in it, it does', async () => {
+    const row = () => screen.queryByRole('switch', { name: /^Download the next week/ }), answers = { name: 'Answers', picks: [{ t: 'a', id: 'answers', some: null }], n: 1, at: null };
+    connection({ type: 'wifi' });
+    for (const [parts, there] of [[[answers], false], [[answers, { name: 'Ruth', picks: [{ t: 'b', id: 'ruth', some: null }], n: 1, at: null }], true]]) {
+      await open({ ...planOfSet({ ...newSet(), parts }, NOW), id: 'two' }); await press(button('Change'));
+      expect([parts.length, !!row()]).toEqual([parts.length, there]);
+      cleanup(); _resetPlanNavForTests();
+    }
+  });
 });
