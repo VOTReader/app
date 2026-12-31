@@ -8277,6 +8277,8 @@ a[target="_blank"]:has(svg.ans-ico,svg.ans-ext)::after,:is(.ans-linkrow,.ans-als
 .ans-k,.ans-landing .ans-sechead .ans-h2{display:block;margin:0;font-family:var(--font-ui);font-size:var(--ts-label);line-height:var(--lh-label);font-weight:500;letter-spacing:var(--track-label);text-transform:uppercase;color: var(--label)}
 .ans-landing .ans-ask{margin-top:18px}
 .ans-landing .ans-search-input{height:var(--field-h);padding:0 48px 0 46px;border: 1px solid var(--line);border-radius:var(--r-pill);background:var(--surface-1);color:var(--text-1);font-family:var(--font-ui);font-size:var(--ts-control)}
+.vot-large-text .ans-landing .ans-search-input{height:auto;min-height:var(--field-h);line-height:normal}   /* its words are taller than the field from about 210 % */
+.vot-large-text .ans-landing .ans-search-btn{height:100%}
 .ans-landing .ans-search-input::placeholder{font-style:normal;color:var(--text-2)}
 .ans-landing .ans-search-btn{width:48px;height:var(--field-h);color:var(--text-2)}
 .ans-landing .ans-search-btn svg{width:22px;height:22px}
@@ -8516,6 +8518,7 @@ section+.ans-saved-note{margin-top:24px} /* it speaks of the marks below, not of
 .ans-sheet .ans-cmd-t{text-wrap:wrap}
 .ans-bar-field .ans-search-lead{position:absolute;top:0;left:0;width:40px;height:var(--tap);display:grid;place-items:center;color:var(--text-2);pointer-events:none}
 .ans-bar-field .ans-search-lead+.ans-search-input{padding-left:40px}
+.vot-large-text .ans-bar-field .ans-search-input{font-size:min(var(--ts-control),30px);line-height:normal}   /* as Search's: the feet of g, y and p were cut */
 .ans-sheet .ans-card{max-width:min(100%,280px)}
 .ans-saved-surprise{margin:12px auto 0}
 /* ── end FA answers ── */
@@ -8622,9 +8625,9 @@ body.light .install-ask-go { color: #fff; }
 .vot-large-text .bottom-nav { gap: 10px; }
 /* search200 wave 3: at 300% on a 320 px phone the search box's rem padding (36 px a side), its row gap and the
    ✕'s 60 px glyph left about three letters of the query in view. Held to phone px, and the box's own words to 36 px
-   ("fear not" fits whole); the ✕ stays a 44 px target. */
+   ("fear not" fits whole); the ✕ stays a 44 px target. 30 px is what the 44 px pill holds: above it the feet of g, y and p were cut */
 .vot-large-text .srch-input-row { gap: 4px; }
-.vot-large-text .search-input { padding-left: 42px; padding-right: 48px; font-size: min(var(--fs-16), 36px); }
+.vot-large-text .search-input { padding-left: 42px; padding-right: 48px; font-size: min(var(--fs-16), 30px); }
 .vot-large-text .srch-clear-btn { min-width: 44px; font-size: min(var(--fs-20), 28px); }
 
     /* ── THE LISTEN FAMILY (W3-listen, 2026-11-11; R/mock/v2/listen.html au-*). Built on the shared rows, sheets and
