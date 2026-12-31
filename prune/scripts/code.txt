@@ -1,0 +1,117 @@
+== exports no shipped code reads: 101, 24584 bytes of source
+2615 monthCells data/plan-engine.js:723 
+2181 encodeKjvTwin search/kjv-twin.js:86 (a tool names it)
+1534 announceUpdateIfAny utils/update-toast.js:197 
+1149 linkPath ui/scripture-web/rail-renderer.js:419 
+736 _resetToasts utils/toast.js:265 
+667 formatLexicon search/lexicon.js:30 (a tool names it)
+626 attachInstallCapture utils/install-offer.js:206 
+545 markDay data/plan-engine.js:1040 
+464 textWaitsForLines ui/components/VerseLines.jsx:69 
+450 countAnchored utils/scripture-web/pick.js:400 
+428 placeRailLabels utils/scripture-web/rail-labels.js:30 
+415 creditRead data/plan-engine.js:949 (a tool names it)
+412 twinHits search/kjv-twin.js:367 
+382 shortTimes utils/song-times.js:52 
+379 picksTracks data/plan-builder.js:114 (a tool names it)
+375 _resetSongCatalogForTests utils/song-catalog.js:1286 
+373 registerServiceWorker utils/sw-register.js:67 
+365 visibleArcs utils/scripture-web/pick.js:274 
+354 seriousViolations ui/a11y/axe-run.js:25 
+338 resetSyncLoadersForTests utils/sync-loaders.js:195 
+337 resetSemantic search/semantic.js:485 
+335 markOn data/plan-engine.js:1057 
+335 _resetOtherTabsForTests utils/other-tabs.js:212 
+327 _resetSongVotesForTests utils/song-votes.js:373 
+304 lengthText utils/plan-now.js:73 
+301 _reset utils/root-exit-toast.js:183 
+280 pageOrder search/page-order.js:55 (a tool names it)
+261 saveMergeUndo utils/merge-undo.js:503 
+259 startMediaHeal utils/media-heal.js:68 
+252 _resetLegacyLsFlag stores/cached-store.js:1633 
+248 _resetDownloadGate utils/download-gate.js:88 
+242 centreEmphasis utils/scripture-web/web-frame.js:275 
+223 moveIntroductionMarks utils/introduction-marks.js:62 
+217 resetSearchWorker search/worker-client.js:124 
+216 arcPointAt utils/scripture-web/geometry.js:531 
+209 spanFitHalf utils/scripture-web/geometry.js:734 (a tool names it)
+202 joinFootnoteNote utils/footnote-note.js:170 
+147 spanHalfWidth utils/scripture-web/geometry.js:743 (a tool names it)
+138 hasAnyPendingStores stores/cached-store.js:1360 (a tool names it)
+134 loadAnswers utils/sync-loaders.js:176 
+133 setTitleCoverage search/titles.js:239 
+133 MERGE_PHONE_ONLY utils/backup-merge.js:46 
+133 flyOverWidth utils/scripture-web/geometry.js:637 
+131 _resetHistoryEntries hooks/use-history-sync.js:247 
+129 _resetWebPlace ui/screens/ScriptureWebScreen.jsx:107 
+122 readMergeUndo utils/merge-undo.js:512 
+120 _resetInstallPopupSession ui/components/InstallCard.jsx:325 
+119 answersPlainOf utils/answers-topic.js:315 
+117 gardenClearCache utils/garden.js:169 
+112 _resetPlanModeForTests utils/plan-mode.js:350 
+111 notesSearcher search/notes-index.js:111 
+110 RESTORE_LS_KEYS_TOUCHED utils/backup.js:546 
+110 _resetInstallCapture utils/install-offer.js:239 
+110 _resetNativeMemoRecoveryForTest utils/native-memo-recovery.js:133 
+108 dropMergeUndo utils/merge-undo.js:517 
+107 pickArc utils/scripture-web/pick.js:97 
+105 _forgetViewsForTests utils/tab-view.js:145 
+104 segmentsDomText utils/segment-dom-text.js:92 (a tool names it)
+98 changeWeekdays data/plan-engine.js:1117 
+95 _endpointResolves ui/screens/LinksScreen.jsx:60 
+95 shortPart utils/song-sort.js:45 
+94 bestMatch search/snippet.js:335 
+94 _resetUnasked utils/unasked.js:159 
+94 _resetUpdateToast utils/update-toast.js:169 
+90 _resetStoreRegistry stores/cached-store.js:1444 
+86 _resetPlanNavForTests utils/plan-nav.js:169 
+82 _resetInstallCardSession ui/components/InstallCard.jsx:29 
+81 centreShortness utils/scripture-web/geometry.js:710 
+79 piecesDomText utils/excerpt-pieces.js:89 
+78 getUserDataSamples utils/user-data-size.js:174 
+77 arcPush utils/scripture-web/geometry.js:411 
+77 spanShortness utils/scripture-web/geometry.js:705 (a tool names it)
+76 parseLexicon search/lexicon.js:52 
+75 passageReference utils/passage-copy.js:288 
+69 spanGain utils/scripture-web/geometry.js:715 (a tool names it)
+68 spreadOut data/plan-engine.js:1111 (a tool names it)
+68 _resetAutoDownload utils/auto-download.js:293 
+66 forgetBootRestoreMarker utils/restore-marker.js:78 
+64 _resetProgressClearForTests stores/store-merge.js:1161 
+63 _resetSharedPassagePark hooks/use-shared-passage-link.js:49 
+62 pendingSongVotes utils/song-votes.js:368 
+60 TOP_SHADER_SOURCE ui/scripture-web/web-renderer.js:343 
+56 chunkText stores/idb-chunks.js:175 
+56 _resetSongLyricsForTests ui/components/SongParts.jsx:247 
+55 _setWebPlace ui/screens/ScriptureWebScreen.jsx:112 
+51 _resetCompareForTests utils/edition-compare.js:177 
+49 excerptsHeld search/engine.js:3623 
+49 _resetCorpusRemap stores/corpus-mark-remap.js:259 
+49 _resetFallbackPlace ui/scripture-web/WebFallbackList.jsx:40 
+48 _resetReadingTip ui/components/ReadingTip.jsx:18 
+48 SHADER_SOURCE ui/scripture-web/web-renderer.js:271 
+45 forgetTestament ui/screens/ScripturesHome.jsx:28 
+45 _resetCoverArt utils/audio-player/cover-art.js:122 
+45 _resetDeviceWord utils/device-word.js:57 
+45 webFontReady utils/scripture-web/label-engine.js:230 
+41 titleIndex search/titles.js:391 (a tool names it)
+39 isArmed utils/root-exit-toast.js:173 
+32 HighlightStore stores/annotation-store.js:247 
+27 planNavStack utils/plan-nav.js:91 
+26 LEGACY_SEARCH_DB search/cache.js:148 
+18 AnswersPara ui/components/AnswersTopic.jsx:1040 
+== methods no shipped code calls: 13, 3557 bytes of source
+1071 _reset utils/offline-audio-web.js:1165 
+854 _reset utils/offline-audio.js:747 
+450 _reset utils/song-keep.js:901 
+302 _reset utils/offline-library.js:211 
+184 _reset utils/mailbox.js:373 
+138 entriesReferencing stores/journal-index-store.js:50 
+132 releaseObjectUrls stores/journal-media-store.js:843 
+126 _reset utils/offline-editions.js:193 
+91 setPinned stores/journal-store.js:620 
+67 _reset utils/net-status.js:88 
+61 catalogVersion utils/song-catalog.js:1309 
+49 _setTiming utils/offline-audio-web.js:1163 
+32 _setStall utils/song-keep.js:899 
+unparsed 0

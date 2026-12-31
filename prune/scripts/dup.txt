@@ -1,0 +1,101 @@
+app source 10870248 comments 4202285 39% comments with a code number or date 2020 | tests { n: 1143, b: 13953564, c: 2005472 }
+most comment
+111011 of 224973 74 src/search/engine.js
+56611 of 85238 64 src/stores/cached-store.js
+52558 of 122986 50 service-worker.js
+49077 of 112970 29 src/ui/screen-routes.jsx
+47148 of 102472 32 src/utils/backup-flow.js
+46048 of 115156 25 src/ui/sheets/SelectionToolbar.jsx
+45273 of 79363 14 src/ui/components/ReadAlongHighlight.jsx
+42649 of 114322 3 src/ui/scripture-web/overlay-renderer.js
+41461 of 112744 35 src/ui/screens/JournalEditorScreen.jsx
+38845 of 74280 3 src/ui/scripture-web/rail-renderer.js
+37413 of 65470 19 src/utils/backup.js
+35534 of 130300 40 src/ui/screens/SettingsScreen.jsx
+33115 of 47387 5 src/utils/scripture-web/geometry.js
+32713 of 64175 25 src/utils/song-catalog.js
+31838 of 64506 8 src/data/plan-engine.js
+31720 of 52047 9 src/hooks/use-scroll-memory.js
+31129 of 61720 11 src/stores/store-merge.js
+31104 of 53775 18 src/utils/platform-bridge.js
+29967 of 66972 26 src/utils/data-safety.js
+29217 of 52127 14 src/stores/journal-media-store.js
+28042 of 47514 18 src/utils/audio-player/engine.js
+27357 of 58505 11 src/ui/sheets/JournalRecordingSheet.jsx
+26793 of 50343 12 src/search/snippet.js
+26204 of 61270 15 src/ui/screens/ScriptureWebScreen.jsx
+24325 of 58394 10 src/utils/offline-audio-web.js
+
+same function in several files (app and tools): 78
+382 tokens x2 tools/perf-first-paint.mjs:61  tools/perf-scroll-pause.mjs:54
+189 tokens x3 tools/e2e-device-writes.mjs:255  tools/e2e-storage-full.mjs:183  tools/e2e-update-pushes.mjs:342
+304 tokens x2 tools/e2e-restore-top.mjs:104  tools/e2e-update-reload.mjs:264
+136 tokens x3 tools/e2e-restore-fresh.mjs:52  tools/e2e-route-focus.mjs:25  tools/e2e-study-audio.mjs:41
+130 tokens x3 tools/perf-first-paint.mjs:49  tools/perf-scroll-pause.mjs:41  tools/perf-store-write.mjs:30
+125 tokens x3 tools/e2e-contrast.mjs:468  tools/e2e-never-official.mjs:109  tools/e2e-textzoom.mjs:403
+118 tokens x3 search/ranking.js:208  tools/search-bench/rules.mjs:91  tools/search-bench/tri/lex.mjs:116
+116 tokens x3 tools/e2e-annotations-persist.mjs:73  tools/e2e-device-writes.mjs:74  tools/e2e-storage-full.mjs:92
+56 tokens x5 tools/e2e-myweb-colour.mjs:175  tools/e2e-myweb-r2.mjs:224  tools/e2e-sw-chrome.mjs:87  tools/e2e-sw-legend.mjs:66  tools/measure-s22-frame-time.mjs:68
+220 tokens x2 tools/e2e-restore-top.mjs:108  tools/e2e-update-reload.mjs:268
+108 tokens x3 tools/e2e-contrast.mjs:468  tools/e2e-never-official.mjs:109  tools/e2e-textzoom.mjs:403
+108 tokens x3 tools/e2e-phone-fit.mjs:203  tools/e2e-tabs-true.mjs:197  tools/e2e-tabs-upgrade.mjs:139
+196 tokens x2 tools/e2e-device-writes.mjs:98  tools/e2e-storage-full.mjs:119
+196 tokens x2 tools/e2e-study-audio.mjs:52  tools/e2e-update-reload.mjs:176
+65 tokens x4 tools/e2e-annotations-persist.mjs:75  tools/e2e-device-writes.mjs:76  tools/e2e-storage-full.mjs:94  tools/e2e-undo-deletes.mjs:60
+48 tokens x5 tools/e2e-myweb-colour.mjs:160  tools/e2e-myweb-r2.mjs:218  tools/e2e-sw-chrome.mjs:81  tools/e2e-sw-legend.mjs:60  tools/measure-s22-frame-time.mjs:55
+179 tokens x2 tools/e2e-restore-fresh.mjs:51  tools/e2e-study-audio.mjs:40
+84 tokens x3 tools/e2e-myweb-r2.mjs:220  tools/e2e-sw-chrome.mjs:83  tools/e2e-sw-legend.mjs:62
+55 tokens x4 tools/e2e-annotations-persist.mjs:90  tools/e2e-device-writes.mjs:89  tools/e2e-device-writes.mjs:319  tools/e2e-storage-full.mjs:109
+78 tokens x3 tools/search-bench/make-fresh.mjs:27  tools/search-bench/make-targets.mjs:24  tools/search-bench/tri/make-tri.mjs:50
+77 tokens x3 tools/block-ids.mjs:145  tools/check-mark-anchors.mjs:108  tools/gen-mark-shifts.mjs:76
+154 tokens x2 tools/e2e-phone-fit.mjs:219  tools/e2e-tabs-true.mjs:211
+76 tokens x3 tools/search-bench/make-fresh.mjs:28  tools/search-bench/make-targets.mjs:26  tools/search-bench/tri/make-tri.mjs:51
+37 tokens x5 tools/e2e-myweb-colour.mjs:175  tools/e2e-myweb-r2.mjs:224  tools/e2e-sw-chrome.mjs:87  tools/e2e-sw-legend.mjs:66  tools/measure-s22-frame-time.mjs:68
+147 tokens x2 tools/search-bench.mjs:116  tools/search-bench/tri/lex.mjs:110
+72 tokens x3 tools/e2e-device-writes.mjs:363  tools/e2e-storage-full.mjs:250  tools/e2e-storage-full.mjs:378
+143 tokens x2 tools/perf-first-paint.mjs:69  tools/perf-scroll-pause.mjs:62
+70 tokens x3 tools/perf-first-paint.mjs:51  tools/perf-scroll-pause.mjs:43  tools/perf-store-write.mjs:32
+69 tokens x3 tools/e2e-contrast.mjs:296  tools/e2e-never-official.mjs:116  tools/e2e-textzoom.mjs:396
+45 tokens x4 tools/e2e-contrast.mjs:298  tools/e2e-contrast.mjs:298  tools/e2e-never-official.mjs:118  tools/e2e-textzoom.mjs:398
+63 tokens x3 tools/e2e-device-writes.mjs:271  tools/e2e-storage-full.mjs:201  tools/e2e-update-pushes.mjs:356
+61 tokens x3 tools/e2e-myweb-colour.mjs:196  tools/e2e-myweb-r2.mjs:253  tools/e2e-myweb.mjs:189
+115 tokens x2 tools/e2e-device-writes.mjs:102  tools/e2e-storage-full.mjs:123
+115 tokens x2 tools/e2e-device-writes.mjs:282  tools/e2e-storage-full.mjs:292
+57 tokens x3 tools/e2e-phone-fit.mjs:206  tools/e2e-tabs-true.mjs:199  tools/e2e-tabs-upgrade.mjs:141
+37 tokens x4 tools/contrast-sweep.mjs:51  tools/e2e-restore-fresh.mjs:93  tools/e2e-restore-top.mjs:156  tools/e2e-textzoom.mjs:123
+109 tokens x2 tools/contrast-sweep.mjs:76  tools/e2e-contrast.mjs:78
+101 tokens x2 tools/e2e-restore-top.mjs:112  tools/e2e-update-reload.mjs:273
+49 tokens x3 tools/e2e-contrast.mjs:469  tools/e2e-never-official.mjs:110  tools/e2e-textzoom.mjs:404
+49 tokens x3 tools/e2e-phone-fit.mjs:264  tools/smoke-ci.js:428  tools/smoke-ci.js:502
+47 tokens x3 tools/contrast-sweep.mjs:59  tools/e2e-study-audio.mjs:128  tools/e2e-textzoom.mjs:133
+91 tokens x2 tools/e2e-phone-fit.mjs:222  tools/e2e-tabs-true.mjs:214
+85 tokens x2 tools/e2e-tabs-true.mjs:67  tools/e2e-tabs-upgrade.mjs:61
+77 tokens x2 search/semantic.js:477  tools/search-bench/corpus.mjs:97
+76 tokens x2 tools/contrast-sweep.mjs:57  tools/e2e-textzoom.mjs:131
+
+in tests: 202 extra copies 351 tokens 22497
+43 tokens x28 search/align-clear.test.js:70  search/align-held.test.js:43  search/align-near-added.test.js:42
+43 tokens x15 search/apostrophe-names.test.js:77  search/coverage.test.js:55  search/names.test.js:27
+534 tokens x2 ui/screen-routes.link-doors.test.jsx:10  ui/screen-routes.scripture-web-door.test.jsx:23
+66 tokens x9 ui/components/AudioPlayerBar.sections-live.test.jsx:15  ui/components/ReadAlongHighlight.bible-tap.test.jsx:44  ui/components/ReadAlongHighlight.double-tap.test.jsx:26
+515 tokens x2 ui/screen-routes.songs-back.test.jsx:13  ui/screen-routes.studyaudio.test.jsx:25
+415 tokens x2 data/__fixtures__/plan-engine-03d0ea090.js:402  data/plan-engine.js:636
+205 tokens x3 ui/screens/LetterView.answers-link.test.jsx:18  ui/screens/LetterView.end.test.jsx:15  ui/screens/LetterView.related-cap.test.jsx:16
+202 tokens x3 stores/main-store-upgrade.test.jsx:140  utils/offline-audio-web.test.js:12  utils/offline-audio-web.two-tabs.test.js:14
+167 tokens x3 ui/scripture-web/rail-renderer-budget.test.js:26  ui/scripture-web/rail-renderer-picture.test.js:565  ui/scripture-web/rail-renderer-r2.test.js:143
+79 tokens x5 ui/screen-routes.back-to-results.test.jsx:99  ui/screen-routes.breadcrumbs.test.jsx:69  ui/screen-routes.dead-study.test.jsx:61
+38 tokens x9 data/plan-engine.base-diff.test.js:12  data/plan-engine.fixb.test.js:10  data/plan-engine.past-probe.test.js:9
+54 tokens x6 search/engine-kjv-twin-phrase.test.js:50  search/engine-kjv-twin-pool.test.js:51  search/engine-kjv-twin-rank.test.js:59
+90 tokens x4 utils/audio-player.pickup.test.js:8  utils/audio-player.place.test.js:9  utils/audio-player.voice.test.js:8
+266 tokens x2 utils/backup-merge-apply.test.js:45  utils/backup-roundtrip-matrix.test.js:73
+88 tokens x4 data/plan-engine.base-diff.test.js:20  data/plan-engine.past-probe.test.js:11  data/plan-engine.upgrade.test.js:17
+253 tokens x2 stores/main-store-upgrade.test.jsx:138  utils/offline-audio-web.test.js:10
+40 tokens x7 ui/screens/JournalEditorScreen.format.test.jsx:19  ui/screens/JournalEditorScreen.kept-memo.test.jsx:18  ui/screens/JournalEditorScreen.page.test.jsx:17
+74 tokens x4 data/plan-engine.base-diff.test.js:22  data/plan-engine.past-probe.test.js:13  data/plan-engine.upgrade.test.js:19
+72 tokens x4 ui/components/PlayerWords.test.jsx:11  utils/audio-player.level.test.js:11  utils/audio-player.sleep-fade.test.js:14
+43 tokens x6 search/engine.test.js:48  search/fuzzy-fallback.test.js:70  search/fuzzy-fallback.test.js:138
+214 tokens x2 data/__fixtures__/plan-engine-03d0ea090.js:409  data/plan-engine.js:643
+212 tokens x2 data/__fixtures__/plan-engine-03d0ea090.js:786  data/plan-engine.js:1015
+211 tokens x2 data/__fixtures__/plan-engine-03d0ea090.js:642  data/plan-engine.js:917
+68 tokens x4 search/engine-meaning-gate.test.js:36  utils/download-gate.test.js:15  utils/offline-audio-web.test.js:34
+201 tokens x2 ui/screens/hub-screens.axe.test.jsx:185  ui/screens/hub-screens.leak.test.jsx:148

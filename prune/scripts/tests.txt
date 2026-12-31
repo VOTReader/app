@@ -1,0 +1,57 @@
+1148 files 14082353 bytes 17843 its
+--- read sources, run nothing (no import of app code, no render/spawn)
+14073 tools/deploy-workflow.test.js its 14 expects 65 reads 1 srcmatch 10
+11599 app/src/main/assets/src/utils/answers-meta.test.js its 15 expects 39 reads 3 srcmatch 0
+11321 app/src/main/assets/src/styles/app-css.contrast.test.js its 11 expects 19 reads 1 srcmatch 2
+10183 app/src/main/assets/src/ui/scripture-web/sw-chrome-light.test.js its 6 expects 19 reads 2 srcmatch 0
+8529 tools/bundle-membership.test.js its 7 expects 17 reads 7 srcmatch 0
+7867 tools/docs-facts.test.js its 7 expects 21 reads 9 srcmatch 0
+4884 app/src/main/assets/src/styles/app-css.answers-tablets.test.js its 7 expects 18 reads 1 srcmatch 1
+4494 app/src/main/assets/src/utils/privacy-page.test.js its 9 expects 25 reads 4 srcmatch 9
+4036 app/src/main/assets/src/utils/toast-css.test.js its 1 expects 2 reads 1 srcmatch 0
+3232 tools/bundle-a-search-data.test.js its 4 expects 5 reads 3 srcmatch 0
+2547 app/src/main/assets/src/styles/app-css.match-cost.test.js its 3 expects 3 reads 1 srcmatch 0
+2450 tools/react-version.test.js its 5 expects 10 reads 6 srcmatch 0
+2379 tools/android-daily-build.test.js its 2 expects 4 reads 1 srcmatch 0
+2276 tools/vot-glyphs.test.js its 3 expects 8 reads 3 srcmatch 0
+1747 app/src/main/assets/src/data/bible-study-rows.test.js its 1 expects 5 reads 1 srcmatch 0
+1666 app/src/main/assets/src/styles/app-css.reduced-motion.test.js its 2 expects 5 reads 2 srcmatch 0
+1629 app/src/main/assets/src/utils/undo-wiring.test.js its 2 expects 3 reads 1 srcmatch 1
+1585 tools/build-targets.test.js its 3 expects 4 reads 1 srcmatch 0
+1325 tools/semantic-units-hashes.test.js its 1 expects 3 reads 1 srcmatch 0
+1321 tools/android-version-name.test.js its 3 expects 5 reads 2 srcmatch 0
+1012 tools/manifest-facts.test.js its 1 expects 2 reads 2 srcmatch 0
+877 app/src/main/assets/src/ui/sheets/safari-gate-callers.test.jsx its 1 expects 2 reads 1 srcmatch 2
+--- run something too, but match source words
+14 of 32 tools/e2e-read-harness.test.js
+13 of 58 app/src/main/assets/src/ui/scripture-web/guide-words.test.jsx
+12 of 78 tools/link-pages.test.js
+8 of 21 tools/merge-generated.test.js
+7 of 182 app/src/main/assets/src/utils/scripture-web/vot-citations.test.js
+4 of 12 app/src/main/assets/src/data/bible-studies.published.test.js
+4 of 40 tools/block-ids.test.js
+3 of 35 app/src/main/assets/src/data/matthew-study.corpus.test.js
+3 of 307 app/src/main/assets/src/ui/scripture-web/web-panel.test.jsx
+3 of 46 app/src/main/assets/src/utils/answers-as-the-site.test.js
+2 of 25 app/src/main/assets/src/ui/components/near.test.jsx
+2 of 125 app/src/main/assets/src/utils/answers-browse.test.js
+2 of 33 app/src/main/assets/src/utils/reading-fonts.test.js
+2 of 55 app/src/main/assets/src/utils/study-mark-moves.test.js
+2 of 11 tools/e2e-faces.test.js
+2 of 8 tools/hone-bible-sample.test.js
+--- biggest
+261395 app/src/main/assets/src/utils/audio-player.test.js 293
+160757 app/src/main/assets/src/ui/screens/ScriptureWebScreen.test.jsx 129
+125613 app/src/main/assets/src/utils/backup.test.js 104
+120888 app/src/main/assets/src/ui/sheets/SelectionToolbar.test.jsx 113
+120345 app/src/main/assets/src/ui/screens/SettingsScreen.test.jsx 131
+119435 app/src/main/assets/service-worker.test.js 140
+116359 app/src/main/assets/src/hooks/use-scroll-memory.test.js 135
+111558 app/src/main/assets/src/stores/cached-store.test.js 128
+111294 app/src/main/assets/src/ui/screens/JournalEditorScreen.test.jsx 108
+107013 app/src/main/assets/src/utils/data-safety.test.js 122
+105925 app/src/main/assets/src/utils/platform-bridge.test.js 140
+95917 app/src/main/assets/src/ui/scripture-web/overlay-canvas.test.js 66
+93321 app/src/main/assets/src/hooks/use-autoscroll.test.js 137
+87626 app/src/main/assets/src/ui/components/AudioManagerSheet.test.jsx 78
+80549 app/src/main/assets/src/ui/screens/SearchScreen.test.jsx 89

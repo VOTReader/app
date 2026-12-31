@@ -1,0 +1,379 @@
+test_align_commit.py	6464	live	test:test_align_supervisor.py
+test_align_pipeline.py	32917	live	test:test_align_supervisor.py
+test_align_supervisor.py	12145	live	
+test_alignlib.py	32815	live	
+test_audio_archive_hashes.py	8230	live	
+test_audit_bible_belts.py	10042	live	
+test_batch_align_bible_drive_index.py	8023	live	
+test_batch_align_bible_ship.py	46262	live	doc:HISTORY.md; tool:tools/batch-align-bible.py
+test_batch_align_sections.py	8997	live	doc:HISTORY.md; tool:tools/fixtures/audio-sync-sections.fixture.js
+test_batch_align_ship.py	26300	live	doc:HISTORY.md; tool:tools/align-supervisor.py,tools/check-audio-sync.js
+test_build_semantic.py	2671	live	
+test_check_balance.py	9337	live	test:test_preview_server.py,test_requirements.py; doc:docs/ARCHITECTURE-OVERVIEW.md,docs/archive/AUDIT-PLAN.txt
+test_css_dead_base.py	10475	live	
+test_extract_occasion_lines.py	7131	live	
+test_fetch_answers.py	23816	live	
+test_gen_audio_lengths.py	1572	live	
+test_gen_vot_glyphs.py	5530	live	doc:requirements-dev.txt
+test_msb_pdf_diff.py	17854	live	gates.mjs:tools/gates.mjs
+test_preview_server.py	4952	live	test:tools/hooks.test.js; tool:tools/preview-server.py; doc:CLAUDE.md,docs/ARCHITECTURE-OVERVIEW.md
+test_requirements.py	7846	live	doc:requirements-dev.txt
+test_restamp_bible_belts.py	13593	live	
+test_slim_audio_release.py	9477	live	
+test_tx_anchor.py	10725	live	test:test_alignlib.py
+test_validate_bible_sync.py	22006	live	
+test_vot_app_vs_pdf.py	10089	live	
+test_vot_es_report.py	10440	live	
+test_vot_pdf_adjudicate.py	9153	live	
+test_vot_pdf_crosscheck.py	7528	live	
+test_vot_pdf_extract.py	12955	live	gates.mjs:tools/gates.mjs
+test_vot_pdf_fidelity.py	8229	live	
+test_vot_pdf_render.py	4705	live	gates.mjs:tools/gates.mjs
+test_wordnet_pairs.py	5520	live	
+tools/SMOKE.md	4890	DEAD?	doc:FABLE5-BACKLOG.txt,README.md,docs/ARCHITECTURE-OVERVIEW.md,docs/FILE-STRUCTURE.md; test:app/src/main/assets/src/search/reprints-shown.test.js
+tools/_alignlib.py	86162	live	tool:tools/audit-bible-belts.py,tools/batch-align-bible.py,tools/batch-align.py,tools/hone-align.py,tools/hone-bible.py; test:test_align_commit.py,test_align_pipeline.py,test_alignlib.py,test_audit_bible_belts.py,test_batch_align_bible_ship.py; doc:HISTORY.md
+tools/_mp3_tag.py	1536	live	test:test_requirements.py,test_slim_audio_release.py; tool:tools/mirror-audio-release.py,tools/slim-audio-release.py
+tools/_reading-fonts-report.json	1458	live	tool:tools/gen-reading-fonts.mjs
+tools/align-audio.py	12879	live	tool:tools/batch-align.py,tools/hone-align.py; doc:FABLE5-BACKLOG.txt; test:test_align_pipeline.py
+tools/align-supervisor.py	14572	live	test:test_align_commit.py,test_align_pipeline.py,test_align_supervisor.py,test_batch_align_ship.py; tool:tools/batch-align-bible.py,tools/batch-align.py,tools/check-audio-sync.js,tools/run-bible-campaign.py
+tools/android-daily-build.test.js	2565	live	
+tools/android-version-name.test.js	1321	live	
+tools/audio-archive-hashes.py	10089	live	test:test_audio_archive_hashes.py; tool:tools/gen-audio-manifest.mjs
+tools/audio-fragments-lib.mjs	15604	live	tool:tools/check-audio-sync.js,tools/collection-lists.js,tools/extract-audio-fragments.mjs,tools/hone-sample.mjs,tools/site-sync/derive.mjs; test:app/src/main/assets/src/ui/components/ReadAlongHighlight.test.jsx,app/src/main/assets/src/utils/format-b-dom-text.test.js,tools/audio-fragments-lib.test.js,tools/extract-audio-fragments.test.js; doc:ARCHITECTURE.md; app:app/src/main/assets/src/ui/components/PlayerWords.jsx,app/src/main/assets/src/utils/format-b-dom-text.js; gates.mjs:tools/gates.mjs
+tools/audio-fragments-lib.test.js	10244	live	tool:tools/e2e-readalong.mjs; test:tools/extract-audio-fragments.test.js
+tools/audio-manifest-coverage.json	179214	live	tool:tools/check-audio-manifest.js,tools/flock-audio-sync.py,tools/gen-audio-manifest.mjs; test:tools/check-audio-manifest.test.js,tools/gen-audio-manifest.test.js
+tools/audio-renditions-lib.mjs	16622	live	gates.mjs:tools/gates.mjs; test:test_batch_align_bible_drive_index.py,tools/audio-renditions-lib.test.js,tools/check-audio-manifest.test.js,tools/gen-audio-manifest.test.js; tool:tools/batch-align-bible.py,tools/check-audio-manifest.js,tools/gen-audio-manifest.mjs,tools/gen-bible-audio-manifest.mjs
+tools/audio-renditions-lib.test.js	18932	live	tool:tools/gen-audio-manifest.mjs
+tools/audio-sync-measured.json	18149	live	tool:tools/batch-align.py; test:test_batch_align_ship.py
+tools/audio-sync-provenance.json	56169	live	tool:tools/batch-align.py,tools/check-audio-sync.js; test:test_batch_align_ship.py,tools/check-audio-sync.test.js
+tools/audit-bible-belts.py	4323	DEAD?	test:test_audit_bible_belts.py; doc:HISTORY.md
+tools/audit-footnotes.js	12714	live	test:tools/audit-footnotes.test.js; tool:tools/collection-lists.js,tools/corpus-links.js; gates.mjs:tools/gates.mjs; package.json:package.json; doc:docs/archive/FLEET-AUDIT-2026-06-06.txt
+tools/audit-footnotes.test.js	4168	live	test:tools/integrity-gates.test.js
+tools/batch-align-bible.py	34306	live	tool:tools/audit-bible-belts.py,tools/batch-align.py,tools/e2e-readalong.mjs,tools/gen-bible-audio-manifest.mjs,tools/restamp-bible-belts.py; doc:ARCHITECTURE.md,HISTORY.md; test:app/src/main/assets/src/utils/audio-track.editions.test.js,test_align_pipeline.py,test_audit_bible_belts.py,test_batch_align_bible_drive_index.py,test_batch_align_bible_ship.py; app:app/src/main/assets/src/utils/audio-track.js
+tools/batch-align-sections.py	17839	live	test:test_batch_align_sections.py; doc:HISTORY.md; tool:tools/audio-sync-measured.json,tools/check-audio-sync.js,tools/fixtures/audio-sync-sections.fixture.js
+tools/batch-align.py	24779	live	doc:ARCHITECTURE.md,HISTORY.md; tool:tools/align-audio.py,tools/align-supervisor.py,tools/audio-sync-measured.json,tools/audio-sync-provenance.json,tools/batch-align-bible.py; test:test_align_pipeline.py,test_batch_align_ship.py; app:app/src/main/assets/src/ui/components/ReadAlongHighlight.jsx
+tools/beacon-web-only.test.js	3663	live	app:app/src/main/assets/index.html
+tools/bible-mends.mjs	16996	live	doc:HISTORY.md,docs/DATA-FORMATS.md; test:app/src/main/assets/src/utils/verse-was.test.js,tools/bible-mends.test.js,tools/translation-lines.test.js; tool:tools/gen-original-words.py,tools/regen-bsb-web-net.mjs,tools/regen-ebr-gnv.py,tools/regen-kjv.js,tools/regen-lxx.mjs; app:app/src/main/assets/src/utils/verse-was.js; gates.mjs:tools/gates.mjs; package.json:package.json
+tools/bible-mends.test.js	8341	live	
+tools/bible-rows.tsv	40752	live	app:app/src/main/assets/lines-ebr.json,app/src/main/assets/lines-gnv.json,app/src/main/assets/lines-kjv.json,app/src/main/assets/lines-lsv.json,app/src/main/assets/lines-lxx.json; tool:tools/gen-verse-lines.mjs,tools/regen-lxx.mjs; doc:docs/DATA-FORMATS.md
+tools/bible-sums.json	32664	live	tool:tools/bible-mends.mjs; doc:docs/DATA-FORMATS.md; test:tools/translation-lines.test.js
+tools/block-ids.lock.json	51201	live	test:tools/block-ids.test.js; tool:tools/block-ids.mjs
+tools/block-ids.mjs	21681	live	app:app/src/main/assets/src/utils/hl-keys.js,app/src/main/assets/src/utils/study-mark-moves.js; tool:tools/check-mark-anchors.mjs,tools/fetch-answers.py,tools/gen-mark-shifts.mjs,tools/mark-history-proof.mjs,tools/site-sync/audio-offsets.mjs; gates.mjs:tools/gates.mjs; test:tools/block-ids.test.js,tools/hooks.test.js; doc:docs/DATA-FORMATS.md
+tools/block-ids.test.js	11186	live	
+tools/boot-too-old.test.js	3051	live	app:app/src/main/assets/index.html; doc:CLAUDE.md
+tools/bridge-imports.mjs	11193	DEAD?	test:app/src/main/assets/src/components/HydrationGate.rekey.test.jsx,app/src/main/assets/src/hooks/use-android-back.test.js,app/src/main/assets/src/hooks/use-bible-studies.test.js,app/src/main/assets/src/hooks/use-dom-annotation-sync.test.js,app/src/main/assets/src/hooks/use-journal-media-sweep.test.js; tool:tools/bridge-skip.json
+tools/bridge-imports.test.js	2749	live	tool:tools/bridge-skip.json
+tools/bridge-scan.mjs	5642	live	tool:tools/check-bridges.mjs,tools/gen-eslint-globals.py,tools/kt-events-check.mjs; test:tools/check-bridges.test.js,tools/gen-eslint-globals.test.js
+tools/bridge-skip.json	7892	DEAD?	test:tools/bridge-imports.test.js; tool:tools/bridge-imports.mjs; app:app/src/main/assets/src/stores/_entry-b.js,app/src/main/assets/src/ui/_entry-d.js
+tools/build-kjv-twin.mjs	3339	live	test:app/src/main/assets/src/search/kjv-twin-shipped.test.js,tools/build-kjv-twin.test.js,tools/translation-lines.test.js; app:app/src/main/assets/src/search/kjv-twin.js; doc:docs/DATA-FORMATS.md,docs/SEARCH-MAINTENANCE.md; CI:.github/workflows/ci.yml
+tools/build-kjv-twin.test.js	6250	live	test:tools/build-slips.test.js,tools/gen-restored-nt.test.js
+tools/build-real-words.mjs	26491	DEAD?	tool:tools/build-wordnet-lex.mjs; test:app/src/main/assets/src/search/lexicon-shipped.test.js,tools/build-wordnet-lex.test.js; app:app/src/main/assets/search-lexicon.json,app/src/main/assets/src/search/engine.js,app/src/main/assets/src/search/near-word.js; doc:docs/SEARCH-MAINTENANCE.md
+tools/build-search-worth.mjs	12447	DEAD?	app:app/src/main/assets/search-worth.json,app/src/main/assets/src/search/worth.js; doc:docs/SEARCH-MAINTENANCE.md,tools/letter-topics/README.md
+tools/build-semantic.py	12068	DEAD?	test:app/src/main/assets/src/search/semantic.test.js,test_build_semantic.py,tools/semantic-units-hashes.test.js; app:app/src/main/assets/src/search/semantic.js; tool:tools/semantic-units.mjs,tools/site-sync/derive.mjs; doc:docs/SEARCH-MAINTENANCE.md
+tools/build-slips.mjs	12780	DEAD?	test:tools/build-slips.test.js; tool:tools/lexicon-lib.mjs,tools/search-bench/corpus.mjs
+tools/build-slips.test.js	11272	live	test:tools/build-wordnet-lex.test.js
+tools/build-targets.test.js	1585	live	
+tools/build-wordnet-lex.mjs	10179	DEAD?	test:app/src/main/assets/src/search/lexicon-shipped.test.js,tools/build-wordnet-lex.test.js; tool:tools/build-real-words.mjs,tools/build-slips.mjs,tools/lexicon-lib.mjs,tools/search-bench/corpus.mjs,tools/wordnet-pairs.py; app:app/src/main/assets/search-lexicon.json,app/src/main/assets/src/search/engine.js; doc:ARCHITECTURE.md
+tools/build-wordnet-lex.test.js	13162	live	test:tools/build-slips.test.js
+tools/build.py	14528	live	doc:ARCHITECTURE.md,BACKUP-STREAMING-PLAN.txt,BRIDGES.md,CLAUDE.md,CONTRIBUTING.md; test:app/src/main/assets/lazy-loader-ran.test.js,app/src/main/assets/service-worker-1.contract.test.js,app/src/main/assets/service-worker.test.js,app/src/main/assets/src/hooks/use-from-letter-stack.test.js,app/src/main/assets/src/hooks/use-nav.test.js; app:app/build.gradle.kts,app/proguard-rules.pro,app/src/main/assets/app.css,app/src/main/assets/index.html,app/src/main/assets/privacy.html; tool:.gitattributes,.gitignore,journal-scaffolding.html,tools/block-ids.mjs,tools/build-search-worth.mjs; CI:.github/dependabot.yml,.github/workflows/ci.yml,.github/workflows/deploy-web.yml; gates.mjs:tools/gates.mjs; stack.mjs:tools/stack.mjs; vitest.config.js:vitest.config.js; walks.mjs:tools/walks.mjs; push-checks.mjs:tools/push-checks.mjs; built.mjs:tools/built.mjs; package.json:package.json
+tools/built.mjs	6624	live	test:app/src/main/assets/service-worker.test.js,app/src/main/assets/src/components/RouteSlot.test.jsx,app/src/main/assets/src/hooks/use-navigate-to-link.test.js,app/src/main/assets/src/search/asked-not-quoted.test.js,app/src/main/assets/src/search/cache.test.js; doc:ARCHITECTURE.md,BACKUP-STREAMING-PLAN.txt,BRIDGES.md,CLAUDE.md,CONTRIBUTING.md; tool:eslint.config.js,tools/_alignlib.py,tools/answers-questions/build.mjs,tools/audio-fragments-lib.mjs,tools/batch-align-bible.py; app:app/src/main/assets/app.css,app/src/main/assets/index.html,app/src/main/assets/search-words.json,app/src/main/assets/service-worker.js,app/src/main/assets/src/app.jsx; CI:.github/workflows/ci.yml,.github/workflows/deploy-web.yml; gates.mjs:tools/gates.mjs; stack.mjs:tools/stack.mjs; commit-checks.mjs:tools/commit-checks.mjs; walks.mjs:tools/walks.mjs; package.json:package.json
+tools/bundle-a-search-data.test.js	3376	live	doc:README.md
+tools/bundle-membership.test.js	8830	live	app:app/src/main/assets/src/search/vendor/minisearch.js,app/src/main/assets/src/utils/history-undo.js; doc:README.md,VENDORED-LIBS.md,docs/ARCHITECTURE-OVERVIEW.md,docs/perf/lighthouse-2026-09.md; test:app/src/main/assets/src/stores/discard-queue-flag.test.js
+tools/check-apk-assets.js	12237	live	doc:ARCHITECTURE.md,FABLE5-BACKLOG.txt,HISTORY.md,docs/ARCHITECTURE-OVERVIEW.md,docs/archive/REVIEW-FIX-2026-07-22.txt; test:app/src/main/assets/src/utils/sync-loaders.test.js,tools/check-apk-assets.test.js; gates.mjs:tools/gates.mjs; app:app/build.gradle.kts,app/src/main/assets/src/search/data-file.js,app/src/main/assets/src/ui/_entry-d.js,app/src/main/assets/src/utils/add-script.js,app/src/main/assets/src/utils/sync-loaders.js; package.json:package.json
+tools/check-apk-assets.test.js	13897	live	test:tools/check-corpus-version.test.js,tools/check-drive-edition-routing.test.js; tool:tools/check-apk-assets.js
+tools/check-app-size.js	1678	live	doc:ARCHITECTURE.md,docs/ARCHITECTURE-OVERVIEW.md,docs/archive/FLEET-AUDIT-2026-06-06.txt; app:app/src/main/assets/src/utils/active-content.js; gates.mjs:tools/gates.mjs; package.json:package.json; test:test_validate_bible_sync.py,tools/check-app-size.test.js,tools/search-bench/make-targets.test.js
+tools/check-app-size.test.js	4145	live	test:tools/build-kjv-twin.test.js,tools/minify-bundle.test.js,tools/nkjv-verses.test.js,tools/search-bench/check-queries.test.js,tools/sync-sw-version.test.js
+tools/check-asset-integrity.js	7677	live	test:tools/integrity-gates.test.js; doc:HISTORY.md,docs/ARCHITECTURE-OVERVIEW.md; gates.mjs:tools/gates.mjs; package.json:package.json
+tools/check-audio-manifest.js	21633	live	tool:tools/audio-manifest-coverage.json,tools/audio-renditions-lib.mjs,tools/gen-audio-manifest.mjs; test:tools/check-audio-manifest.test.js,tools/check-audio-sync.test.js; gates.mjs:tools/gates.mjs; package.json:package.json; doc:HISTORY.md
+tools/check-audio-manifest.test.js	18893	live	
+tools/check-audio-sync.js	30882	live	doc:ARCHITECTURE.md,HISTORY.md; test:test_batch_align_sections.py,test_batch_align_ship.py,tools/audio-fragments-lib.test.js,tools/check-audio-sync.test.js; gates.mjs:tools/gates.mjs; tool:tools/audio-sync-provenance.json,tools/batch-align.py,tools/fixtures/audio-sync-sections.fixture.js,tools/validate-bible-sync.py; package.json:package.json; app:app/src/main/assets/src/ui/components/ReadAlongHighlight.jsx
+tools/check-audio-sync.test.js	19146	live	
+tools/check-bridges.mjs	3069	live	tool:tools/bridge-scan.mjs,tools/gen-eslint-globals.py,tools/smoke-lite.js; doc:BRIDGES.md; test:tools/check-bridges.test.js
+tools/check-bridges.test.js	6174	live	
+tools/check-build-committed.mjs	4169	live	test:tools/check-build-committed.test.js; gates.mjs:tools/gates.mjs; package.json:package.json; CI:.github/workflows/deploy-web.yml
+tools/check-build-committed.test.js	4400	live	
+tools/check-bundle-budget.js	18921	live	doc:ARCHITECTURE.md,CLAUDE.md,FABLE5-BACKLOG.txt,HISTORY.md,README.md; test:app/src/main/assets/src/utils/audio-track.editions.test.js,tools/check-bundle-budget.test.js; gates.mjs:tools/gates.mjs; package.json:package.json
+tools/check-bundle-budget.test.js	24303	live	tool:tools/check-bundle-budget.js
+tools/check-bundle-state.js	11379	live	app:app/src/main/assets/src/hooks/use-shared-passage-link.js,app/src/main/assets/src/utils/metered-link.js,app/src/main/assets/src/utils/restore-marker.js,app/src/main/assets/src/utils/shared-state.js; doc:BRIDGES.md; package.json:package.json; test:tools/check-bundle-state.test.js
+tools/check-bundle-state.test.js	6988	live	app:app/src/main/assets/src/utils/day-words.js; doc:CONTRIBUTING.md; test:tools/esbuild-lent.test.js; tool:tools/check-bundle-state.js
+tools/check-corpus-version.js	15926	live	tool:tools/gen-bible-audio-manifest.mjs,tools/list-runtime-src-assets.js,tools/site-sync/derive.mjs,tools/sync-sw-version.js; doc:ARCHITECTURE.md,CLAUDE.md,docs/ARCHITECTURE-OVERVIEW.md,docs/FILE-STRUCTURE.md,docs/archive/BLIND-AUDIT-2026-06-04.txt; gates.mjs:tools/gates.mjs; test:app/src/main/assets/service-worker.test.js,app/src/main/assets/src/search/cache.test.js,tools/check-corpus-version.test.js; app:app/src/main/assets/service-worker.js,app/src/main/assets/src/search/cache.js; built.mjs:tools/built.mjs; package.json:package.json; vitest.config.js:vitest.config.js
+tools/check-corpus-version.test.js	9974	live	test:tools/check-audio-manifest.test.js,tools/check-live-version.test.js
+tools/check-css-tokens.js	7256	live	tool:tools/check-type-scale.js,tools/test-spawn.js; test:tools/check-css-tokens.test.js,tools/check-type-scale.test.js; app:app/src/main/assets/app.css; gates.mjs:tools/gates.mjs; package.json:package.json; doc:ARCHITECTURE.md,FABLE5-BACKLOG.txt
+tools/check-css-tokens.test.js	6914	live	
+tools/check-drive-edition-routing.mjs	9569	live	test:tools/check-drive-edition-routing.test.js; gates.mjs:tools/gates.mjs
+tools/check-drive-edition-routing.test.js	10467	live	
+tools/check-live-version.js	8073	live	test:tools/check-live-version.test.js; package.json:package.json
+tools/check-live-version.test.js	5999	live	
+tools/check-mark-anchors.mjs	8341	live	app:app/src/main/assets/src/stores/corpus-mark-remap.js; tool:tools/block-ids.mjs,tools/gen-mark-shifts.mjs; test:tools/check-mark-anchors.test.js
+tools/check-mark-anchors.test.js	4640	live	
+tools/check-node-modules.js	3297	live	test:tools/check-node-modules.test.js; built.mjs:tools/built.mjs; stack.mjs:tools/stack.mjs
+tools/check-node-modules.test.js	2253	live	
+tools/check-orphans.mjs	6318	DEAD?	test:tools/check-orphans.test.js
+tools/check-orphans.test.js	1776	live	tool:tools/check-orphans.mjs
+tools/check-s22-frame-time.js	9643	live	test:tools/check-s22-frame-time.test.js; gates.mjs:tools/gates.mjs; package.json:package.json; tool:tools/measure-s22-frame-time.mjs
+tools/check-s22-frame-time.test.js	7403	live	
+tools/check-search-index-version.js	9770	live	test:tools/check-search-index-version.test.js; doc:HISTORY.md; app:app/src/main/assets/src/search/number-words.js; gates.mjs:tools/gates.mjs; package.json:package.json
+tools/check-search-index-version.test.js	4139	live	
+tools/check-type-scale.js	5713	live	tool:tools/check-css-tokens.js,tools/test-spawn.js; test:tools/check-css-tokens.test.js,tools/check-type-scale.test.js; doc:ARCHITECTURE.md,HISTORY.md; app:app/src/main/assets/app.css; gates.mjs:tools/gates.mjs; package.json:package.json
+tools/check-type-scale.test.js	8888	live	
+tools/check-ui-words.mjs	12411	live	test:tools/check-ui-words.test.js; package.json:package.json; tool:tools/ui-words.allow.json
+tools/check-ui-words.test.js	4696	live	doc:docs/WORDS.md
+tools/ci-state.mjs	2929	live	stack.mjs:tools/stack.mjs; push-checks.mjs:tools/push-checks.mjs
+tools/clock-shift.js	4153	live	tool:tools/clock-shift.setup.js,tools/e2e-clock.mjs,tools/e2e-plans-lib.mjs,tools/test-clock.mjs; test:tools/clock-shift.test.js
+tools/clock-shift.setup.js	472	live	vitest.config.js:vitest.config.js
+tools/clock-shift.test.js	2355	live	
+tools/clock-sweep.mjs	11650	DEAD?	test:tools/clock-sweep.test.js
+tools/clock-sweep.test.js	13145	live	
+tools/collection-lists.js	10629	DEAD?	doc:ARCHITECTURE.md,docs/DATA-FORMATS.md; test:tools/collection-lists.test.js
+tools/collection-lists.test.js	2130	live	tool:tools/collection-lists.js
+tools/commit-checks.mjs	5352	live	hook:.githooks/pre-commit; doc:CONTRIBUTING.md; test:tools/hooks.test.js; gates.mjs:tools/gates.mjs; tool:tools/gen-eslint-globals.py
+tools/contrast-sweep.mjs	13122	DEAD?	test:app/src/main/assets/src/styles/app-css.contrast.test.js
+tools/corpus-links.js	48594	DEAD?	test:tools/corpus-links.test.js; tool:tools/collection-lists.js,tools/e2e-reading-chain.mjs,tools/site-sync/links.mjs,tools/site-sync/mini-app.mjs,tools/site-sync/sync.mjs; doc:HISTORY.md,docs/DATA-FORMATS.md
+tools/corpus-links.test.js	21981	live	tool:tools/corpus-links.js,tools/site-sync/derive.mjs,tools/validate-schemas.js; doc:HISTORY.md
+tools/corpus-version.lock	9770	live	doc:CONTRIBUTING.md,docs/archive/BLIND-AUDIT-2026-06-04.txt,docs/archive/UPLIFT-PLAN.txt; built.mjs:tools/built.mjs; test:tools/check-corpus-version.test.js; tool:.gitattributes,tools/check-corpus-version.js
+tools/css-dead-base.py	8564	DEAD?	test:test_css_dead_base.py
+tools/deploy-target.mjs	11452	live	test:tools/deploy-target.test.js,tools/deploy-workflow.test.js; doc:CONTRIBUTING.md,docs/ARCHITECTURE-OVERVIEW.md; tool:tools/list-runtime-src-assets.js,tools/release-window.mjs; CI:.github/workflows/deploy-web.yml
+tools/deploy-target.test.js	11321	live	test:tools/deploy-workflow.test.js
+tools/deploy-workflow.test.js	14259	live	
+tools/docs-facts.test.js	7867	live	
+tools/download-gate-bundle.test.js	1902	live	
+tools/e2e-annotations-persist.mjs	12330	live	tool:tools/e2e-restore-top.mjs; walks.mjs:tools/walks.mjs
+tools/e2e-clock.mjs	8399	live	walks.mjs:tools/walks.mjs; package.json:package.json
+tools/e2e-contrast-lib.mjs	2590	live	tool:tools/e2e-contrast.mjs; test:tools/e2e-contrast-lib.test.js
+tools/e2e-contrast-lib.test.js	2707	live	
+tools/e2e-contrast.mjs	54766	live	test:tools/e2e-contrast-lib.test.js,tools/e2e-walk-lib.test.js; app:app/src/main/assets/app.css; package.json:package.json; walks.mjs:tools/walks.mjs; tool:tools/e2e-contrast-lib.mjs,tools/e2e-textzoom.mjs
+tools/e2e-device-writes.mjs	31191	DEAD?	
+tools/e2e-dock-geometry.mjs	14234	live	test:tools/e2e-walk-lib.test.js; package.json:package.json; walks.mjs:tools/walks.mjs
+tools/e2e-exit.mjs	767	live	tool:tools/e2e-restore-top.mjs,tools/e2e-songs.mjs,tools/e2e-study-audio.mjs; test:tools/e2e-exit.test.js
+tools/e2e-exit.test.js	936	live	
+tools/e2e-faces.mjs	15567	live	tool:tools/e2e-device-writes.mjs,tools/e2e-home-tiles.mjs,tools/e2e-looks-faces.mjs,tools/e2e-textzoom.mjs,tools/fixtures/whats-new-97bda7084-9dac09be4.json; doc:tools/fixtures/android-fonts/OFL.txt; test:tools/e2e-faces.test.js
+tools/e2e-faces.test.js	2431	live	
+tools/e2e-home-tiles.mjs	8164	live	walks.mjs:tools/walks.mjs; package.json:package.json
+tools/e2e-looks-faces.mjs	10050	DEAD?	
+tools/e2e-myweb-colour.mjs	40563	DEAD?	app:app/src/main/assets/src/ui/scripture-web/use-web-renderer.js
+tools/e2e-myweb-r2.mjs	50092	DEAD?	tool:tools/e2e-myweb-colour.mjs; test:app/src/main/assets/src/ui/scripture-web/rail-renderer-picture.test.js; app:app/src/main/assets/src/ui/scripture-web/rail-renderer.js
+tools/e2e-myweb.mjs	37954	DEAD?	test:app/src/main/assets/src/ui/scripture-web/rail-renderer-myweb.test.js,app/src/main/assets/src/ui/scripture-web/rail-renderer-picture.test.js; app:app/src/main/assets/src/ui/scripture-web/rail-renderer.js,app/src/main/assets/src/ui/scripture-web/use-web-renderer.js
+tools/e2e-never-official.mjs	20268	live	walks.mjs:tools/walks.mjs; package.json:package.json
+tools/e2e-page-turn-lib.mjs	17252	live	tool:tools/e2e-page-turn.mjs,tools/e2e-plans-lib.mjs
+tools/e2e-page-turn.mjs	29799	live	tool:tools/e2e-page-turn-lib.mjs; doc:ARCHITECTURE.md
+tools/e2e-phone-fit.mjs	24545	live	app:app/src/main/assets/app.css; tool:tools/e2e-textzoom.mjs,tools/gen-vot-glyphs.py; package.json:package.json; walks.mjs:tools/walks.mjs
+tools/e2e-plans-lib.mjs	15700	live	tool:tools/e2e-plans.mjs
+tools/e2e-plans.mjs	48340	live	tool:tools/e2e-plans-lib.mjs; package.json:package.json
+tools/e2e-read-detector.mjs	26937	live	package.json:package.json; test:tools/e2e-read-harness.test.js; walks.mjs:tools/walks.mjs; tool:tools/e2e-read-serve.mjs,tools/e2e-readalong.mjs; doc:ARCHITECTURE.md
+tools/e2e-read-harness.test.js	16032	live	tool:tools/e2e-read-serve.mjs
+tools/e2e-read-serve.mjs	7812	live	tool:tools/contrast-sweep.mjs,tools/e2e-annotations-persist.mjs,tools/e2e-clock.mjs,tools/e2e-contrast.mjs,tools/e2e-device-writes.mjs; test:tools/e2e-read-harness.test.js
+tools/e2e-readalong.mjs	58976	live	package.json:package.json; tool:tools/e2e-read-detector.mjs,tools/e2e-read-serve.mjs,tools/preview-server.py; walks.mjs:tools/walks.mjs; app:app/src/main/assets/src/ui/_entry-d.js; test:test_preview_server.py; doc:ARCHITECTURE.md
+tools/e2e-reading-chain.mjs	14347	DEAD?	doc:ARCHITECTURE.md
+tools/e2e-restore-fresh.mjs	39332	live	walks.mjs:tools/walks.mjs; doc:docs/ARCHITECTURE-OVERVIEW.md; package.json:package.json
+tools/e2e-restore-top.mjs	23001	live	test:tools/e2e-exit.test.js; walks.mjs:tools/walks.mjs
+tools/e2e-route-focus.mjs	13846	live	tool:tools/e2e-tabs-true.mjs
+tools/e2e-search.cases.json	11575	live	tool:tools/e2e-search.mjs
+tools/e2e-search.mjs	8929	live	app:app/src/main/assets/src/search/stage-titles.js; doc:ARCHITECTURE.md,HISTORY.md; tool:tools/e2e-search.cases.json; package.json:package.json; walks.mjs:tools/walks.mjs
+tools/e2e-select.mjs	19569	live	app:app/src/main/assets/app.css,app/src/main/assets/src/ui/sheets/selection-drag.js; test:app/src/main/assets/src/ui/sheets/hold-aim.test.js; tool:tools/select-driver.mjs; package.json:package.json; walks.mjs:tools/walks.mjs
+tools/e2e-songs.mjs	21120	live	walks.mjs:tools/walks.mjs; package.json:package.json
+tools/e2e-storage-full.mjs	27151	live	walks.mjs:tools/walks.mjs; package.json:package.json; tool:tools/e2e-device-writes.mjs
+tools/e2e-study-audio.mjs	17279	live	test:app/src/main/assets/src/ui/screens/BibleStudyChapterView.test.jsx,tools/e2e-exit.test.js; tool:tools/e2e-exit.mjs
+tools/e2e-sw-chrome.mjs	21232	DEAD?	doc:docs/ARCHITECTURE-OVERVIEW.md
+tools/e2e-sw-goto.mjs	12936	DEAD?	test:app/src/main/assets/src/ui/scripture-web/goto.test.jsx
+tools/e2e-sw-legend.mjs	12302	DEAD?	test:app/src/main/assets/src/ui/screens/ScriptureWebScreen.test.jsx,app/src/main/assets/src/ui/screens/sw-chrome-header.test.jsx
+tools/e2e-sw-refused.mjs	18835	live	package.json:package.json
+tools/e2e-tabs-frames.mjs	5906	live	test:tools/e2e-tabs-frames.test.js; tool:tools/e2e-tabs-true.mjs
+tools/e2e-tabs-frames.test.js	3382	live	tool:tools/e2e-tabs-frames.mjs
+tools/e2e-tabs-true.mjs	76576	live	test:tools/e2e-walk-lib.test.js; tool:tools/e2e-tabs-frames.mjs,tools/e2e-tabs-upgrade.mjs; app:app/src/main/assets/src/utils/page-picture.js; package.json:package.json; walks.mjs:tools/walks.mjs
+tools/e2e-tabs-upgrade.mjs	27741	live	tool:tools/e2e-tabs-frames.mjs,tools/e2e-tabs-true.mjs; walks.mjs:tools/walks.mjs
+tools/e2e-textzoom.android-more.baseline.json	132	live	package.json:package.json
+tools/e2e-textzoom.android-side-more.baseline.json	263	live	package.json:package.json
+tools/e2e-textzoom.android-side.baseline.json	4	live	package.json:package.json
+tools/e2e-textzoom.android-tablet-more.baseline.json	3	live	package.json:package.json
+tools/e2e-textzoom.android-tablet.baseline.json	3	live	package.json:package.json
+tools/e2e-textzoom.android.baseline.json	75	live	package.json:package.json
+tools/e2e-textzoom.baseline.json	3	live	tool:tools/e2e-textzoom.mjs
+tools/e2e-textzoom.mjs	46413	live	test:app/src/main/assets/src/ui/scripture-web/legend-fit.test.js,app/src/main/assets/src/utils/fit-words.test.js; walks.mjs:tools/walks.mjs; package.json:package.json; tool:tools/contrast-sweep.mjs,tools/e2e-home-tiles.mjs,tools/fixtures/whats-new-97bda7084-9dac09be4.json
+tools/e2e-tour.mjs	23423	DEAD?	test:app/src/main/assets/src/ui/components/TourOverlay.test.jsx,tools/e2e-walk-lib.test.js,tools/whats-new.test.js
+tools/e2e-undo-deletes.mjs	12251	live	walks.mjs:tools/walks.mjs; app:app/src/main/assets/src/utils/history-undo.js; test:tools/whats-new.test.js
+tools/e2e-update-pushes.mjs	49233	live	walks.mjs:tools/walks.mjs; package.json:package.json; tool:tools/e2e-update-reload.mjs
+tools/e2e-update-reload.mjs	67598	live	doc:docs/ARCHITECTURE-OVERVIEW.md; test:app/src/main/assets/src/utils/audio-player.test.js; walks.mjs:tools/walks.mjs; app:app/src/main/assets/src/utils/audio-player/engine.js
+tools/e2e-update-siblings.mjs	18389	DEAD?	app:app/src/main/assets/src/utils/sw-register.js
+tools/e2e-walk-lib.mjs	16470	live	tool:tools/check-bundle-budget.js,tools/e2e-annotations-persist.mjs,tools/e2e-contrast-lib.mjs,tools/e2e-contrast.mjs,tools/e2e-dock-geometry.mjs; test:tools/check-bundle-budget.test.js,tools/e2e-contrast-lib.test.js,tools/e2e-walk-lib.test.js,tools/smoke-ci.test.js
+tools/e2e-walk-lib.test.js	14425	live	
+tools/esbuild-lent.mjs	21322	live	test:tools/build-targets.test.js,tools/check-bundle-state.test.js,tools/esbuild-lent.test.js; tool:tools/check-bundle-state.js; doc:BRIDGES.md,README.md; package.json:package.json; app:app/src/main/assets/src/stores/_entry-b.js,app/src/main/assets/src/ui/jsx-inject.js
+tools/esbuild-lent.test.js	14848	live	tool:tools/esbuild-lent.mjs
+tools/eslint-config.test.js	5312	live	
+tools/eslint-globals.generated.js	14573	live	tool:eslint.config.js,tools/gen-eslint-globals.py,tools/smoke-lite.js; built.mjs:tools/built.mjs; test:tools/eslint-config.test.js,tools/gen-eslint-globals.test.js,tools/translation-lines.test.js; commit-checks.mjs:tools/commit-checks.mjs; doc:docs/archive/BLIND-AUDIT-2026-06-04.txt
+tools/eslint-stub-global.test.js	2907	live	
+tools/eslint-sync-store.test.js	3541	live	
+tools/extract-audio-fragments.mjs	2972	live	test:app/src/main/assets/src/utils/segment-dom-text.test.js,tools/extract-audio-fragments.test.js; tool:tools/align-audio.py,tools/study-cut.py; app:app/src/main/assets/src/utils/segment-dom-text.js
+tools/extract-audio-fragments.test.js	11347	live	
+tools/extract-bible-verses.mjs	8974	live	test:test_batch_align_bible_ship.py,tools/extract-bible-verses.test.js,tools/gen-scripture-web.test.js; tool:tools/batch-align-bible.py,tools/scripture-web-lib.mjs,tools/validate-bible-sync.py
+tools/extract-bible-verses.test.js	2823	live	
+tools/extract-occasion-lines.py	2211	DEAD?	test:test_extract_occasion_lines.py
+tools/fetch-answers.py	113558	live	test:app/src/main/assets/src/utils/answers-meta.test.js,test_check_balance.py,test_fetch_answers.py; app:app/src/main/assets/src/utils/answers-links.js,app/src/main/assets/src/utils/answers-shelves.js,app/src/main/assets/src/utils/answers-site.js,app/src/main/assets/src/utils/answers-topic.js,app/src/main/assets/src/utils/answers-url-index.js; doc:ARCHITECTURE.md,HISTORY.md; tool:tools/check-mark-anchors.mjs,tools/site-sync/derive.mjs,tools/site-sync/letter.mjs,tools/site-sync/look.mjs
+tools/fetch-drive-audio.py	1314	live	doc:requirements-dev.txt; tool:.gitignore,tools/flock-audio-sync.py,tools/gen-audio-manifest.mjs,tools/mirror-audio-release.py; test:test_requirements.py
+tools/fetch-site-pages.py	4166	live	doc:ARCHITECTURE.md,CONTRIBUTING.md; CI:.github/workflows/site-links.yml; app:app/src/main/assets/src/utils/site-link.js; tool:tools/site-pages.json; test:app/src/main/assets/src/utils/site-link.test.js
+tools/first-run.mjs	4624	live	doc:CLAUDE.md,HISTORY.md,docs/archive/AUDIT-PLAN.txt; app:app/src/main/assets/app.css,app/src/main/assets/src/hooks/use-focus-trap.js,app/src/main/assets/src/stores/app-flag-stores.js,app/src/main/assets/src/stores/cached-store.js,app/src/main/assets/src/ui/components/AutoScrollControl.jsx; test:app/src/main/assets/src/hooks/use-focus-trap.test.js,app/src/main/assets/src/ui/components/AnnotationHint.test.jsx,app/src/main/assets/src/ui/components/TabBar.test.jsx,app/src/main/assets/src/utils/app-sections.test.js,app/src/main/assets/src/utils/tour-controller.test.js; tool:tools/contrast-sweep.mjs,tools/e2e-contrast.mjs,tools/e2e-dock-geometry.mjs,tools/e2e-home-tiles.mjs,tools/e2e-looks-faces.mjs
+tools/first-words.mjs	8938	live	doc:BRIDGES.md,CONTRIBUTING.md; test:tools/deploy-workflow.test.js,tools/first-words.test.js,tools/link-pages.test.js; app:app/src/main/assets/index.html,app/src/main/assets/src/utils/opening.js; CI:.github/workflows/deploy-web.yml
+tools/first-words.test.js	10278	live	app:app/src/main/assets/index.html; tool:tools/first-words.mjs
+tools/flock-audio-sync.py	13279	DEAD?	doc:requirements-dev.txt; test:test_requirements.py
+tools/flock-readings.json	1877	live	tool:tools/audio-renditions-lib.mjs,tools/check-audio-manifest.js,tools/gen-audio-manifest.mjs; test:tools/check-audio-manifest.test.js,tools/gen-audio-manifest.test.js
+tools/floor-shim.js	3490	live	test:tools/floor-shim.test.js; tool:tools/smoke-ci.js
+tools/floor-shim.test.js	2245	live	tool:tools/smoke-ci.js
+tools/garden-cards.mjs	2729	live	CI:.github/workflows/deploy-web.yml; tool:tools/link-pages.mjs
+tools/gates.mjs	8277	live	doc:AGENTS.md,ARCHITECTURE.md,BACKUP-STREAMING-PLAN.txt,CLAUDE.md,CONTRIBUTING.md; test:app/src/main/assets/src/hooks/use-android-back.test.js,app/src/main/assets/src/hooks/use-read-tracker.test.js,app/src/main/assets/src/hooks/use-reading-dwell.test.js,app/src/main/assets/src/search/align.test.js,app/src/main/assets/src/search/folding.test.js; push-checks.mjs:tools/push-checks.mjs; package.json:package.json; commit-checks.mjs:tools/commit-checks.mjs; CI:.github/workflows/ci.yml,.github/workflows/deploy-web.yml; stack.mjs:tools/stack.mjs; app:app/src/main/assets/app.css,app/src/main/assets/search-words.json,app/src/main/assets/service-worker.js,app/src/main/assets/src/app.jsx,app/src/main/assets/src/hooks/use-read-tracker.js; tool:tools/batch-align.py,tools/bridge-scan.mjs,tools/check-corpus-version.js,tools/check-node-modules.js,tools/check-s22-frame-time.js; vitest.config.js:vitest.config.js; build.py:tools/build.py
+tools/gates.test.js	2290	live	
+tools/gen-audio-lengths.py	8502	DEAD?	test:app/src/main/assets/src/utils/audio-lengths.test.js,app/src/main/assets/src/utils/offline-audio.test.js,test_gen_audio_lengths.py; app:app/src/main/assets/src/utils/audio-lengths.js,app/src/main/assets/src/utils/sync-loaders.js; doc:requirements-dev.txt; tool:tools/slim-audio-release.py
+tools/gen-audio-manifest.mjs	43296	live	tool:tools/audio-archive-hashes.py,tools/audio-manifest-coverage.json,tools/audio-renditions-lib.mjs,tools/check-audio-manifest.js,tools/fetch-drive-audio.py; doc:ARCHITECTURE.md,docs/ARCHITECTURE-OVERVIEW.md,requirements-dev.txt; test:app/src/main/assets/src/utils/audio-player.test.js,test_requirements.py,tools/check-audio-manifest.test.js,tools/gen-audio-manifest.test.js; app:app/src/main/assets/src/ui/components/ReadAlongHighlight.jsx; build.py:tools/build.py
+tools/gen-audio-manifest.test.js	28129	live	
+tools/gen-bible-audio-manifest.mjs	17325	live	tool:tools/batch-align-bible.py,tools/check-drive-edition-routing.mjs,tools/validate-bible-sync.py; test:app/src/main/assets/src/utils/audio-track.editions.test.js,test_batch_align_bible_drive_index.py,test_batch_align_bible_ship.py,tools/check-drive-edition-routing.test.js,tools/gen-bible-audio-manifest.test.js; app:app/src/main/assets/src/utils/audio-coverage.js,app/src/main/assets/src/utils/audio-track.js; doc:ARCHITECTURE.md
+tools/gen-bible-audio-manifest.test.js	1536	live	
+tools/gen-bible-words.mjs	3471	live	tool:tools/gen-verse-lines.mjs; test:tools/gen-bible-words.test.js
+tools/gen-bible-words.test.js	5133	live	
+tools/gen-eslint-globals.py	21000	live	doc:HISTORY.md,README.md,docs/ARCHITECTURE-OVERVIEW.md,docs/archive/AUDIT-PLAN.txt; test:tools/gen-eslint-globals.test.js; built.mjs:tools/built.mjs; tool:eslint.config.js,tools/eslint-globals.generated.js,tools/globals.generated.d.ts,tools/hook-globals.any.generated.d.ts,tools/hook-globals.generated.d.ts; gates.mjs:tools/gates.mjs; package.json:package.json; commit-checks.mjs:tools/commit-checks.mjs
+tools/gen-eslint-globals.test.js	9030	live	tool:tools/gen-eslint-globals.py; doc:HISTORY.md
+tools/gen-garden-small.py	1592	DEAD?	app:app/src/main/assets/src/utils/garden.js
+tools/gen-mark-shifts.mjs	9806	live	test:tools/gen-mark-shifts.test.js; tool:tools/check-mark-anchors.mjs,tools/mark-history-proof.mjs; app:app/src/main/assets/src/stores/corpus-mark-remap.js,app/src/main/assets/src/stores/mark-shifts.js
+tools/gen-mark-shifts.test.js	3382	live	
+tools/gen-original-words.py	39468	live	doc:HISTORY.md; tool:tools/bible-mends.mjs; test:app/src/main/assets/src/utils/original-words.test.js; app:app/src/main/assets/src/ui/screens/AboutScreen.jsx,app/src/main/assets/src/utils/original-words.js
+tools/gen-reading-fonts.mjs	6526	live	app:app/src/main/assets/app.css,app/src/main/assets/service-worker.js,app/src/main/assets/src/utils/reading-fonts.js; test:tools/gen-reading-fonts.test.js; tool:tools/check-corpus-version.js
+tools/gen-reading-fonts.test.js	3604	live	
+tools/gen-reading-index.mjs	9525	live	test:app/src/main/assets/src/utils/garden-pages.corpus.test.js,app/src/main/assets/src/utils/reading-order.test.js,app/src/main/assets/src/utils/volume-facts.test.js,tools/gen-reading-index.test.js; tool:tools/fetch-answers.py,tools/gen-reading-words.mjs,tools/link-pages.mjs; app:app/src/main/assets/src/utils/reading-order.js,app/src/main/assets/src/utils/title-slug.js; package.json:package.json; doc:ARCHITECTURE.md
+tools/gen-reading-index.test.js	2029	live	tool:tools/gen-reading-index.mjs,tools/site-sync/derive.mjs
+tools/gen-reading-words.mjs	5060	live	package.json:package.json; test:tools/gen-reading-words.test.js
+tools/gen-reading-words.test.js	1752	live	tool:tools/gen-reading-words.mjs
+tools/gen-restored-nt.mjs	13201	live	test:tools/gen-restored-nt.test.js; doc:CLAUDE.md,HISTORY.md,docs/archive/RESTORED-NAMES-PLAN.txt,docs/archive/RESTORED-NAMES-V2-BRIEF.txt; tool:tools/bible-mends.mjs,tools/validate-schemas.js; app:app/src/main/assets/src/ui/screens/SettingsScreen.jsx
+tools/gen-restored-nt.test.js	17431	live	test:tools/build-slips.test.js,tools/extract-audio-fragments.test.js,tools/gen-audio-manifest.test.js,tools/mark-footnote-verses.test.js
+tools/gen-scripture-web.mjs	21823	live	tool:tools/scripture-web-cites.mjs,tools/scripture-web-lib.mjs,tools/site-sync/derive.mjs,tools/validate-schemas.js; app:app/src/main/assets/service-worker.js,app/src/main/assets/src/utils/scripture-web/verse-cites.js,app/src/main/assets/src/utils/scripture-web/vot-citations.js,app/src/main/assets/src/utils/scripture-web/web-data.js,app/src/main/assets/src/utils/verse-about.js; test:tools/gen-scripture-web.test.js,tools/scripture-web-cites.test.js; doc:VENDORED-LIBS.md
+tools/gen-scripture-web.test.js	13071	live	tool:tools/gen-scripture-web.mjs,tools/scripture-web-lib.mjs
+tools/gen-verse-lines.mjs	37409	live	app:app/src/main/assets/lines-asv.json,app/src/main/assets/lines-bsb.json,app/src/main/assets/lines-ebr.json,app/src/main/assets/lines-gnv.json,app/src/main/assets/lines-hnv.json; test:tools/gen-verse-lines.test.js,tools/translation-lines.test.js; doc:docs/DATA-FORMATS.md; tool:tools/regen-bsb-web-net.mjs,tools/regen-lxx.mjs
+tools/gen-verse-lines.test.js	6304	live	doc:docs/DATA-FORMATS.md
+tools/gen-vot-glyphs.py	5625	DEAD?	app:app/src/main/assets/app.css,app/src/main/assets/service-worker.js; doc:requirements-dev.txt; test:test_gen_vot_glyphs.py,tools/vot-glyphs.test.js
+tools/git-env.test.js	2134	live	tool:vitest.setup.js
+tools/globals.generated.d.ts	28720	live	built.mjs:tools/built.mjs; test:app/src/main/assets/src/hooks/use-nav-history-tracking.test.js,app/src/main/assets/src/hooks/use-nav.test.js,tools/gen-eslint-globals.test.js,tools/react-version.test.js; tool:tools/bridge-imports.mjs,tools/gen-eslint-globals.py,tools/smoke-lite.js,tsconfig.json,tsconfig.strict-data.json; doc:BRIDGES.md; commit-checks.mjs:tools/commit-checks.mjs; app:app/src/main/assets/src/utils/audio-player.js,app/src/main/assets/src/utils/platform-bridge.js
+tools/greek-words.tsv	12619	live	tool:tools/gen-original-words.py
+tools/hone-align.py	29666	live	test:test_align_pipeline.py; tool:tools/_alignlib.py,tools/align-audio.py,tools/batch-align-sections.py,tools/batch-align.py,tools/study-cut.py
+tools/hone-bible-sample.mjs	6534	live	test:tools/audit-footnotes.test.js,tools/check-search-index-version.test.js,tools/hone-bible-sample.test.js; tool:tools/check-search-index-version.js,tools/hone-sample.mjs; app:app/src/main/assets/src/ui/components/ReadAlongHighlight.jsx
+tools/hone-bible-sample.test.js	2547	live	
+tools/hone-bible.py	10460	live	test:test_align_pipeline.py,test_restamp_bible_belts.py; tool:tools/batch-align-bible.py,tools/hone-align.py; doc:HISTORY.md
+tools/hone-sample.mjs	16657	live	tool:tools/audio-fragments-lib.mjs,tools/e2e-readalong.mjs; app:app/src/main/assets/src/ui/components/ReadAlongHighlight.jsx; doc:ARCHITECTURE.md
+tools/hone-verify.py	34546	live	test:test_align_pipeline.py; tool:tools/_alignlib.py
+tools/hook-globals.any.generated.d.ts	2151	live	built.mjs:tools/built.mjs; test:tools/gen-eslint-globals.test.js; tool:tools/gen-eslint-globals.py,tools/hook-globals.generated.d.ts,tsconfig.strict-data.json; commit-checks.mjs:tools/commit-checks.mjs
+tools/hook-globals.generated.d.ts	6653	live	built.mjs:tools/built.mjs; test:tools/gen-eslint-globals.test.js; tool:tools/gen-eslint-globals.py,tsconfig.json; commit-checks.mjs:tools/commit-checks.mjs
+tools/hooks.test.js	6052	live	
+tools/index-link-preview.test.js	1637	live	test:tools/corpus-links.test.js
+tools/install-merge-drivers.sh	943	live	doc:CONTRIBUTING.md; tool:.gitattributes,tools/merge-generated.mjs; test:tools/merge-generated.test.js
+tools/integrity-gates.test.js	8354	live	tool:tools/check-asset-integrity.js,tools/sync-csp-hashes.js
+tools/kt-events-check.mjs	3024	live	tool:tools/bridge-scan.mjs,tools/smoke-lite.js; doc:BRIDGES.md; test:tools/check-bridges.test.js
+tools/leak-walk.mjs	8393	DEAD?	tool:tools/leak-walk/instrument.js,tools/leak-walk/walk.js
+tools/lexicon-lib.mjs	7366	DEAD?	test:tools/build-slips.test.js,tools/build-wordnet-lex.test.js,tools/lexicon-lib.test.js; tool:tools/build-slips.mjs,tools/build-wordnet-lex.mjs
+tools/lexicon-lib.test.js	4837	live	
+tools/link-pages.mjs	14788	live	doc:CONTRIBUTING.md; test:tools/deploy-workflow.test.js,tools/link-pages.test.js; app:app/src/main/assets/index.html,app/src/main/assets/src/utils/chapter-heading.js,app/src/main/assets/src/utils/passage-link.js,app/src/main/assets/src/utils/scripture-web/vot-citations.js; CI:.github/workflows/deploy-web.yml; tool:tools/garden-cards.mjs
+tools/link-pages.test.js	14159	live	
+tools/list-runtime-src-assets.js	11271	live	app:app/src/main/assets/service-worker.js,app/src/main/assets/src/utils/sync-loaders.js; doc:ARCHITECTURE.md,HISTORY.md; test:app/src/main/assets/src/utils/sync-loaders.test.js,tools/check-apk-assets.test.js,tools/check-corpus-version.test.js,tools/deploy-workflow.test.js,tools/site-root-allowlist.test.js; tool:tools/check-apk-assets.js,tools/check-corpus-version.js,tools/sync-sw-version.js; gates.mjs:tools/gates.mjs; package.json:package.json; CI:.github/workflows/deploy-web.yml
+tools/louder-audio-release.py	12650	DEAD?	
+tools/manifest-facts.test.js	1012	live	
+tools/mark-footnote-verses.js	5923	live	doc:docs/archive/AUDIT-PLAN.txt; test:tools/extract-audio-fragments.test.js,tools/mark-footnote-verses.test.js; tool:tools/validate-schemas.js
+tools/mark-footnote-verses.test.js	15641	live	
+tools/mark-history-proof.mjs	7468	live	gates.mjs:tools/gates.mjs
+tools/measure-cold-index.mjs	11787	DEAD?	
+tools/measure-s22-frame-time.mjs	10282	live	tool:tools/check-s22-frame-time.js; package.json:package.json
+tools/merge-generated.mjs	5298	live	tool:tools/install-merge-drivers.sh; built.mjs:tools/built.mjs; test:tools/merge-generated.test.js,tools/record-flakes.test.js; stack.mjs:tools/stack.mjs
+tools/merge-generated.test.js	7746	live	
+tools/minify-bundle.mjs	2084	live	test:tools/minify-bundle.test.js; doc:CLAUDE.md,docs/ARCHITECTURE-OVERVIEW.md,docs/archive/AUDIT-PLAN.txt,docs/archive/BLIND-AUDIT-2026-06-04.txt,docs/archive/FLEET-AUDIT-2026-06-06.txt; build.py:tools/build.py
+tools/minify-bundle.test.js	4495	live	
+tools/mirror-audio-release.py	19276	live	doc:docs/AUDIO-MANAGER.md,requirements-dev.txt; tool:tools/_mp3_tag.py,tools/check-audio-manifest.js,tools/flock-audio-sync.py,tools/gen-audio-manifest.mjs,tools/mirror-bible-audio-release.py; test:test_align_pipeline.py,test_requirements.py; app:app/src/main/assets/src/utils/audio-player/core.js
+tools/mirror-bible-audio-release.py	4187	DEAD?	
+tools/mirror-wop-release.py	4439	live	tool:tools/batch-align-bible.py
+tools/msb-pdf-diff.py	12417	DEAD?	test:test_msb_pdf_diff.py; doc:HISTORY.md
+tools/n1-smoke-walk.md	12373	DEAD?	doc:FABLE5-BACKLOG.txt,README.md,docs/ARCHITECTURE-OVERVIEW.md,docs/archive/BLIND-AUDIT-2026-06-04.txt,docs/archive/FLEET-AUDIT-2026-06-06.txt; app:app/build.gradle.kts,app/src/test/kotlin/com/votreader/sacredui/MainViewModelTest.kt,app/src/test/kotlin/com/votreader/sacredui/NativeAudioRecorderTest.kt
+tools/nkjv-verses.js	2437	DEAD?	test:tools/nkjv-verses.test.js
+tools/nkjv-verses.test.js	4237	live	
+tools/no-machine-facts.test.js	5965	live	doc:HISTORY.md
+tools/perf-first-paint.mjs	7133	DEAD?	tool:tools/perf-scroll-pause.mjs
+tools/perf-scroll-pause.mjs	6596	DEAD?	
+tools/perf-store-write.mjs	6083	DEAD?	app:app/src/main/assets/src/hooks/use-scroll-memory.js
+tools/plan-states.mjs	5041	DEAD?	app:app/src/main/assets/src/stores/plan-runs-dc31d3e27.fixture.json; test:tools/plan-states.test.js
+tools/plan-states.test.js	5278	live	
+tools/play-bundle.ps1	2516	DEAD?	app:app/build.gradle.kts; doc:docs/PLAY.md
+tools/preview-server.py	2661	live	test:app/src/main/assets/service-worker.test.js,test_preview_server.py,tools/hooks.test.js; doc:CLAUDE.md,CONTRIBUTING.md,README.md,docs/ARCHITECTURE-OVERVIEW.md,docs/FILE-STRUCTURE.md; tool:.claude/launch.json,tools/e2e-read-detector.mjs
+tools/push-checks.mjs	5378	live	doc:CONTRIBUTING.md; test:tools/hooks.test.js; hook:.githooks/pre-push
+tools/react-version.test.js	2450	live	tool:tools/gen-eslint-globals.py; CI:.github/dependabot.yml
+tools/record-flakes.js	5214	live	test:tools/record-flakes.test.js; test-fast.mjs:tools/test-fast.mjs
+tools/record-flakes.test.js	6224	live	
+tools/regen-bsb-web-net.mjs	6542	live	doc:HISTORY.md,docs/DATA-FORMATS.md; tool:tools/bible-mends.mjs,tools/gen-verse-lines.mjs,tools/regen-ebr-gnv.py; app:app/src/main/assets/src/utils/verse-was.js
+tools/regen-ebr-gnv.py	10100	DEAD?	
+tools/regen-kjv.js	4032	DEAD?	tool:tools/regen-rvr.js
+tools/regen-lxx.mjs	4903	live	doc:HISTORY.md,docs/DATA-FORMATS.md; tool:tools/validate-schemas.js
+tools/regen-rvr.js	11568	DEAD?	tool:tools/regen-ebr-gnv.py; doc:HISTORY.md
+tools/release-window.mjs	7595	live	doc:CONTRIBUTING.md; test:tools/deploy-workflow.test.js,tools/release-window.test.js; CI:.github/workflows/deploy-web.yml; tool:tools/whats-new.mjs
+tools/release-window.test.js	8669	live	
+tools/restamp-bible-belts.py	5673	DEAD?	test:test_restamp_bible_belts.py
+tools/run-bible-campaign.py	6824	live	tool:tools/align-supervisor.py
+tools/scripture-web-cites.mjs	30344	live	tool:tools/gen-scripture-web.mjs,tools/validate-schemas.js; test:tools/gen-scripture-web.test.js,tools/scripture-web-cites.test.js; app:app/src/main/assets/src/utils/scripture-web/vot-citations.js
+tools/scripture-web-cites.test.js	32677	live	test:tools/gen-scripture-web.test.js; tool:tools/gen-scripture-web.mjs
+tools/scripture-web-lib.mjs	15498	live	tool:tools/build-search-worth.mjs,tools/gen-scripture-web.mjs,tools/validate-schemas.js; test:tools/gen-scripture-web.test.js,tools/scripture-web-cites.test.js; app:app/src/main/assets/src/utils/scripture-web/decode.js
+tools/search-bench.mjs	36070	live	tool:tools/answers-questions/score.mjs,tools/build-kjv-twin.mjs,tools/build-real-words.mjs,tools/build-search-worth.mjs,tools/build-semantic.py; app:app/src/main/assets/src/search/engine.js,app/src/main/assets/src/search/page-order.js,app/src/main/assets/src/search/passages.js,app/src/main/assets/src/search/seen.js,app/src/main/assets/src/search/semantic.js; test:tools/answers-questions/score.test.js,tools/build-kjv-twin.test.js,tools/build-slips.test.js,tools/build-wordnet-lex.test.js,tools/check-css-tokens.test.js; doc:docs/SEARCH-MAINTENANCE.md,tools/search-bench/ladder/README.md; package.json:package.json
+tools/search-index-version.lock	53	live	tool:tools/check-search-index-version.js
+tools/select-driver.mjs	7942	live	tool:tools/e2e-select.mjs,tools/e2e-tour.mjs; doc:ARCHITECTURE.md
+tools/semantic-units-hashes.test.js	1325	live	
+tools/semantic-units.hashes	879536	DEAD?	tool:tools/build-semantic.py; test:test_build_semantic.py,tools/semantic-units-hashes.test.js
+tools/semantic-units.mjs	5622	DEAD?	test:tools/semantic-units.test.js; tool:tools/build-semantic.py,tools/site-sync/derive.mjs; app:app/src/main/assets/src/search/engine.js; doc:docs/SEARCH-MAINTENANCE.md
+tools/semantic-units.test.js	5119	live	doc:vitest.isolated.txt
+tools/site-pages.json	28932	live	doc:ARCHITECTURE.md,CONTRIBUTING.md; tool:tools/fetch-site-pages.py,tools/site-sync/derive.mjs,tools/site-sync/mini-app.mjs,tools/site-sync/sync.mjs; CI:.github/workflows/site-links.yml; app:app/src/main/assets/src/utils/site-link.js; test:app/src/main/assets/src/utils/site-link.test.js
+tools/site-root-allowlist.test.js	4377	live	
+tools/slim-audio-release.py	11494	DEAD?	test:app/src/main/assets/src/utils/offline-audio-web.test.js,test_slim_audio_release.py; tool:tools/louder-audio-release.py; doc:docs/AUDIO-MANAGER.md; app:app/src/main/assets/src/utils/audio-player/engine.js,app/src/main/assets/src/utils/offline-audio-web.js,app/src/main/java/com/votreader/sacredui/OfflineAudioStore.kt
+tools/smoke-ci.js	32140	live	test:app/src/main/assets/src/ui/screens/hub-screens.axe.test.jsx,test_preview_server.py,tools/floor-shim.test.js,tools/smoke-ci.test.js,tools/smoke.test.js; app:app/src/main/assets/app.css,app/src/main/assets/src/ui/a11y/axe-run.js; doc:FABLE5-BACKLOG.txt,HISTORY.md,docs/ARCHITECTURE-OVERVIEW.md,docs/FILE-STRUCTURE.md,docs/archive/AUDIT-PLAN.txt; tool:tools/e2e-read-detector.mjs,tools/e2e-readalong.mjs,tools/floor-shim.js,tools/preview-server.py; package.json:package.json; walks.mjs:tools/walks.mjs
+tools/smoke-ci.test.js	15799	live	tool:tools/smoke-ci.js
+tools/smoke-lite.js	9879	live	doc:BRIDGES.md,HISTORY.md,VOTREADER-REVIEW-NOTES.md,docs/archive/AUDIT-PLAN.txt,docs/archive/PLAN.txt; test:tools/check-apk-assets.test.js,tools/deploy-workflow.test.js,tools/smoke-lite.test.js; tool:tools/bridge-imports.mjs,tools/check-apk-assets.js,tools/check-bridges.mjs,tools/gen-eslint-globals.py,tools/kt-events-check.mjs; app:app/src/main/assets/src/utils/audio-player.js,app/src/main/assets/src/utils/audio-player/core.js; CI:.github/workflows/deploy-web.yml; package.json:package.json; gates.mjs:tools/gates.mjs
+tools/smoke-lite.test.js	663	live	
+tools/smoke.js	53495	live	test:app/src/main/assets/src/hooks/use-ref-mirror.test.js,app/src/main/assets/src/hooks/use-search.test.js,app/src/main/assets/src/hooks/use-tabs.test.js,app/src/main/assets/src/search/ranking.test.js,app/src/main/assets/src/search/reprints-shown.test.js; tool:eslint.config.js,tools/check-audio-sync.js,tools/esbuild-lent.mjs,tools/fixtures/study-marks-c89.json,tools/gen-eslint-globals.py; doc:ARCHITECTURE.md,BRIDGES.md,CLAUDE.md,FABLE5-BACKLOG.txt,HISTORY.md; app:app/src/main/assets/index.html,app/src/main/assets/search-lexicon.json,app/src/main/assets/src/hooks/use-tabs.js,app/src/main/assets/src/search/engine.js,app/src/main/assets/src/ui/_entry-d.js; CI:.github/dependabot.yml,.github/workflows/ci.yml,.github/workflows/deploy-web.yml; walks.mjs:tools/walks.mjs; package.json:package.json; vitest.config.js:vitest.config.js
+tools/smoke.test.js	6707	live	tool:tools/smoke.js
+tools/stack.mjs	17713	live	doc:ARCHITECTURE.md,BRIDGES.md,CLAUDE.md,CONTRIBUTING.md,FABLE5-BACKLOG.txt; app:app/build.gradle.kts,app/src/main/assets/app.css,app/src/main/assets/index.html,app/src/main/assets/react-dom.min.js,app/src/main/assets/search-lexicon.json; test:app/src/main/assets/src/components/ErrorBoundary.test.jsx,app/src/main/assets/src/components/RouteSlot.test.jsx,app/src/main/assets/src/hooks/use-android-back.test.js,app/src/main/assets/src/hooks/use-audio-follow.test.js,app/src/main/assets/src/hooks/use-from-letter-stack.test.js; tool:tools/align-supervisor.py,tools/bridge-imports.mjs,tools/check-corpus-version.js,tools/check-live-version.js,tools/check-orphans.mjs; built.mjs:tools/built.mjs; CI:.github/workflows/ci.yml; push-checks.mjs:tools/push-checks.mjs; package.json:package.json
+tools/stack.test.js	8149	live	
+tools/stamp-worker.mjs	1720	live	app:app/src/main/assets/src/search/worker-ops.js; package.json:package.json; test:tools/stamp-worker.test.js
+tools/stamp-worker.test.js	1712	live	
+tools/store-version-census.test.js	4459	live	
+tools/strongs-mends.tsv	5652	live	tool:tools/gen-original-words.py
+tools/study-cut-plan.json	16147	live	tool:tools/gen-audio-manifest.mjs,tools/study-cut.py; test:tools/gen-audio-manifest.test.js
+tools/study-cut.py	22329	live	test:test_align_pipeline.py; tool:tools/gen-audio-manifest.mjs
+tools/study-marks-view.mjs	1104	DEAD?	test:app/src/main/assets/src/utils/study-mark-moves.test.js,tools/study-marks.test.js
+tools/study-marks.test.js	2648	live	
+tools/sw-ink-readback.mjs	16863	DEAD?	
+tools/sync-csp-hashes.js	6248	live	test:tools/integrity-gates.test.js; doc:CONTRIBUTING.md,docs/ARCHITECTURE-OVERVIEW.md,docs/FILE-STRUCTURE.md,docs/archive/UPLIFT-PLAN.txt; gates.mjs:tools/gates.mjs; app:app/src/main/assets/index.html; package.json:package.json
+tools/sync-sw-version.js	15469	live	test:app/src/main/assets/service-worker.test.js,test_validate_bible_sync.py,tools/sync-sw-version.test.js; app:app/src/main/assets/service-worker.js,app/src/main/assets/src/utils/build-version.js; doc:CONTRIBUTING.md,HISTORY.md,docs/ARCHITECTURE-OVERVIEW.md,docs/FILE-STRUCTURE.md,docs/archive/BLIND-AUDIT-2026-06-04.txt; tool:tools/check-asset-integrity.js,tools/check-corpus-version.js,tools/e2e-sw-refused.mjs,tools/sync-csp-hashes.js,tools/translation-books.js; package.json:package.json
+tools/sync-sw-version.test.js	22450	live	test:tools/build-kjv-twin.test.js,tools/minify-bundle.test.js,tools/nkjv-verses.test.js,tools/search-bench/check-queries.test.js
+tools/temp-folder.setup.js	1051	live	test:tools/temp-folder.setup.test.js; vitest.config.js:vitest.config.js
+tools/temp-folder.setup.test.js	955	live	
+tools/test-clock.mjs	2468	live	tool:tools/clock-shift.js,tools/clock-shift.setup.js; package.json:package.json
+tools/test-fast.mjs	1954	live	package.json:package.json; tool:tools/record-flakes.js; test:tools/record-flakes.test.js
+tools/test-spawn.js	4112	DEAD?	test:tools/answers-questions/cases.test.js,tools/answers-questions/score.test.js,tools/bridge-imports.test.js,tools/build-kjv-twin.test.js,tools/build-slips.test.js
+tools/test-spawn.test.js	1960	live	
+tools/translation-books.js	467	live	test:app/src/main/assets/src/utils/edition-compare.test.jsx,tools/translation-lines.test.js; tool:tools/validate-schemas.js
+tools/translation-lines.js	1799	live	test:app/src/main/assets/src/search/kjv-twin-shipped.test.js,app/src/main/assets/src/search/ref-edge.test.js,app/src/main/assets/src/search/spanish-edition.test.js,app/src/main/assets/src/ui/components/FootnoteListSection.test.jsx,app/src/main/assets/src/ui/components/NoteCard.test.jsx; tool:tools/bible-mends.mjs,tools/gen-verse-lines.mjs,tools/sync-sw-version.js,tools/translation-books.js,tools/validate-schemas.js
+tools/translation-lines.test.js	11166	live	test:app/src/main/assets/src/utils/offline-editions.test.jsx; app:app/src/main/assets/index.html; doc:docs/DATA-FORMATS.md; tool:tools/sync-sw-version.js,tools/translation-lines.js
+tools/ui-words.allow.json	5440	live	test:tools/check-ui-words.test.js; doc:docs/WORDS.md; tool:tools/check-ui-words.mjs
+tools/validate-bible-sync.py	20539	live	doc:HISTORY.md; test:test_align_pipeline.py,test_validate_bible_sync.py,tools/extract-bible-verses.test.js; tool:tools/batch-align-bible.py,tools/extract-bible-verses.mjs,tools/gen-bible-audio-manifest.mjs,tools/restamp-bible-belts.py; gates.mjs:tools/gates.mjs
+tools/validate-schemas.corpus-gates.test.js	15218	live	
+tools/validate-schemas.js	138814	live	doc:ARCHITECTURE.md,HISTORY.md,docs/DATA-FORMATS.md,docs/FILE-STRUCTURE.md,docs/archive/AUDIT-PLAN.txt; test:app/src/main/assets/src/utils/original-words.test.js,app/src/main/assets/src/utils/scripture-parse.test.js,app/src/main/assets/src/utils/word-count.test.js,tools/validate-schemas.corpus-gates.test.js,tools/validate-schemas.test.js; tool:tools/audit-footnotes.js,tools/check-audio-sync.js,tools/collection-lists.js,tools/corpus-links.js,tools/gen-audio-manifest.mjs; app:app/src/main/assets/src/ui/components/FootnoteNoteText.jsx,app/src/main/assets/src/utils/scripture-parse.js,app/src/main/assets/src/utils/scripture-web/decode.js,app/src/main/assets/src/utils/word-count.js; gates.mjs:tools/gates.mjs; package.json:package.json
+tools/validate-schemas.test.js	65150	live	
+tools/verify-audio-release.py	4126	DEAD?	test:test_align_pipeline.py,test_requirements.py; doc:requirements-dev.txt
+tools/verify-live-deploy.mjs	4424	live	test:tools/deploy-workflow.test.js,tools/verify-live-deploy.test.js; CI:.github/workflows/deploy-web.yml; doc:CONTRIBUTING.md
+tools/verify-live-deploy.test.js	4771	live	
+tools/vitest-isolated-list.test.js	1687	live	
+tools/vot-app-dump.mjs	4130	DEAD?	tool:tools/collection-lists.js; test:tools/vot-app-dump.test.js
+tools/vot-app-dump.test.js	5480	live	
+tools/vot-app-vs-pdf.py	7730	DEAD?	test:test_vot_app_vs_pdf.py; tool:tools/msb-pdf-diff.py
+tools/vot-es-fetch.mjs	4009	DEAD?	tool:tools/vot-es-report.py
+tools/vot-es-membership.mjs	2736	DEAD?	test:test_vot_es_report.py
+tools/vot-es-pages.mjs	2731	DEAD?	test:test_vot_es_report.py
+tools/vot-es-report.py	7013	DEAD?	test:test_vot_es_report.py
+tools/vot-glyphs.test.js	2276	live	
+tools/vot-pdf-adjudicate.py	7666	DEAD?	tool:tools/vot-pdf-extract.py; test:test_vot_pdf_adjudicate.py; doc:docs/OCR-PIPELINE.md
+tools/vot-pdf-crosscheck.py	7577	DEAD?	tool:tools/vot-app-vs-pdf.py; doc:docs/OCR-PIPELINE.md; test:test_vot_pdf_crosscheck.py
+tools/vot-pdf-extract.py	14576	DEAD?	test:test_requirements.py,test_vot_pdf_extract.py; doc:docs/OCR-PIPELINE.md,requirements-ocr.txt; tool:tools/vot-pdf-adjudicate.py
+tools/vot-pdf-fetch.py	3736	DEAD?	tool:.gitignore; doc:docs/OCR-PIPELINE.md
+tools/vot-pdf-fidelity.py	7659	DEAD?	test:test_vot_pdf_fidelity.py; doc:docs/OCR-PIPELINE.md
+tools/vot-pdf-render.py	1759	DEAD?	test:test_requirements.py,test_vot_pdf_render.py; doc:docs/OCR-PIPELINE.md,requirements-ocr.txt
+tools/walks.mjs	9341	live	test:app/src/main/assets/src/hooks/use-audio-follow.test.js,app/src/main/assets/src/hooks/use-autoscroll.test.js,app/src/main/assets/src/hooks/use-focus-trap.test.js,app/src/main/assets/src/hooks/use-settings.audio-turn-page.test.js,app/src/main/assets/src/renderer/annotation-engine.test.jsx; doc:ARCHITECTURE.md,BRIDGES.md,CLAUDE.md,CONTRIBUTING.md,HISTORY.md; tool:.gitignore,tools/align-supervisor.py,tools/batch-align-bible.py,tools/bridge-imports.mjs,tools/bridge-scan.mjs; app:app/src/main/assets/index.html,app/src/main/assets/search-words.json,app/src/main/assets/src/hooks/use-audio-follow.js,app/src/main/assets/src/hooks/use-focus-trap.js,app/src/main/assets/src/hooks/use-journal-media-sweep.js; CI:.github/workflows/ci.yml; push-checks.mjs:tools/push-checks.mjs; package.json:package.json
+tools/whats-new.mjs	12205	live	app:app/build.gradle.kts,app/src/main/assets/src/utils/unasked.js,app/src/main/assets/src/utils/update-toast.js,app/src/main/assets/src/utils/whats-new.js; test:app/src/main/assets/src/ui/components/ReadingTip.test.jsx,app/src/main/assets/src/ui/components/unasked-surfaces.test.jsx,app/src/main/assets/src/utils/unasked.test.js,app/src/main/assets/src/utils/update-toast.test.js,tools/deploy-workflow.test.js; CI:.github/workflows/deploy-web.yml
+tools/whats-new.test.js	14016	live	tool:tools/site-sync/derive.mjs
+tools/word-count-baseline.json	81339	live	tool:tools/validate-schemas.js; doc:ARCHITECTURE.md
+tools/wordnet-pairs.py	5256	DEAD?	test:test_wordnet_pairs.py,tools/build-wordnet-lex.test.js; tool:tools/build-wordnet-lex.mjs,tools/lexicon-lib.mjs; app:app/src/main/assets/search-lexicon.json
