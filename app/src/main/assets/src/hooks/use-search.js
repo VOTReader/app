@@ -318,7 +318,7 @@ export function useSearch({
   React.useEffect(() => warmSearchAtLaunch({ engine: () => window.VotSearchMini, translation: () => searchEditionRef.current }), [searchEditionRef]);   // a stable ref: once, on mount
   // ── Search tabFields (per-tab state) ────────────────────────────────────
   const [searchQuery, setSearchQuery] = tabField('searchQuery');
-  const [searchOrigin, setSearchOrigin] = tabField('searchOrigin');
+  const [searchOrigin, setSearchOrigin] = tabField('searchOrigin'), [fromSearch] = tabField('fromSearch');
   const [searchScope, setSearchScope] = tabField('searchScope');
   const [searchContext, setSearchContext] = tabField('searchContext');
   const [fromSearchIndex, setFromSearchIndex] = tabField('fromSearchIndex');
@@ -338,7 +338,9 @@ export function useSearch({
     // The study fields ride along: a bible-study hit overwrites them, and Back
     // to a 'bible-study-chapter' origin would otherwise open the hit's study
     // (sweep v060). So does the journal entry, as one of its words is searched for.
-    setSearchOrigin({ screen, bookId, chapterNum, letterId, studyId, studyChapterId, journalEntryId });
+    // Searched from a result: where the first search was opened stays its way back.
+    const before = fromSearch && searchOrigin ? { before: { ...searchOrigin, before: null } } : null;
+    setSearchOrigin({ screen, bookId, chapterNum, letterId, studyId, studyChapterId, journalEntryId, ...before });
     // Compute the reading-position context so SearchScreen can offer an
     // optional "In {Book/Volume}" scope chip. null = opened outside a
     // reading screen (home/indexes/settings) → no chip shown.
@@ -394,7 +396,8 @@ export function useSearch({
     setSurpriseAnchor(null);
     const o = searchOriginRef.current;
     if (o) {
-      setSearchOrigin(null);
+      setSearchOrigin(o.before || null);
+      if (o.before) setFromSearch(true);   // that place is a result itself: its Back is the results
       setScreen(o.screen);
       if (o.bookId !== undefined) setBookId(o.bookId);
       if (o.chapterNum !== undefined) setChapterNum(o.chapterNum);
