@@ -345,10 +345,34 @@ function _those(v, is) {
  *  @param {any} v @param {number} t */
 const _since = (v, t) => _those(v, (r) => (+r.updated || +r.created) > t && !(r.from === 'rp1' && r.created > t));
 
+/** The entries of his own he has deleted since the latest try began go from the copy too.
+ *  @param {MergeUndoCopy & { seq?: number, took?: string[] }} rec @param {any} now the journal as it stands @param {string[]} changed */
+function _dropDeleted(rec, now, changed) {
+  const { list = [], gone = {} } = now || {}, took = rec.took, his = rec.pre['vot-journal'], refs = rec.pre['vot-journal-index'];
+  const stays = (/** @type {string} */ id) => !(gone[id] > (rec.seq || rec.at)) || !took || took.indexOf(id) >= 0 || list.some((/** @type {any} */ e) => e.id === id);
+  if (!his || !Array.isArray(his.list) || his.list.every((/** @type {any} */ e) => stays(e.id))) return;
+  rec.pre['vot-journal'] = { ...his, list: his.list.filter((/** @type {any} */ e) => stays(e.id)) };
+  for (const [k, ids] of Object.entries(refs || {})) if (Array.isArray(ids)) refs[k] = ids.filter(stays);
+  changed.push('vot-journal', ...(refs ? ['vot-journal-index'] : []));
+}
+
+/** After a try that did not finish: the entries and notes the backup's copy stands in the place of. One that is on the disk as
+ *  the copy holds it was never reached: what he writes in it goes on from his own words, and those of the copy are not joined
+ *  to them again (a sentence he took out was back, 12-31). @param {UndoRecord} r @param {{ get: (s: string, k: string) => Promise<any> }} idb */
+async function _tookInFact(r, idb) {
+  /** @type {string[]} */ const took = [];
+  for (const name of ['vot-journal', 'vot-notes']) {
+    /** @type {Record<string, any>} */ const his = {};
+    _those(r.pre[name], (x, id) => { his[id] = x.updated; return false; });
+    _those(await idb.get(name, 'v'), (x, id) => { if (id in his && his[id] !== x.updated && (!r.took || r.took.indexOf(id) >= 0)) took.push(id); return false; });
+  }
+  return took;
+}
+
 /** What the reader wrote since this restore's latest try began is his, not the backup's: it is joined to the library
  *  the copy holds, as one he picks himself is (`join`: data-safety.js mergeForRestore), before a retry writes over it and
  *  before an Undo does. Where the backup's copy of an entry or a note stood in the place of his own, he wrote on in that
- *  one: the words of both stay. In one the restore never touched, his last word on it does.
+ *  one: the words of both stay. In one the restore never touched, his last word on it does, and one he deleted stays so.
  *  @param {MergeUndoCopy & { seq?: number, took?: string[] }} rec its `pre` changes
  *  @param {{ idb: { get: (s: string, k: string) => Promise<any> }, join?: (name: string, ours: any, theirs: any, opts?: any) => any }} env
  *  @returns {Promise<string[]>} the parts that changed */
@@ -368,6 +392,7 @@ async function _keepWritten(rec, env) {
     const mine = _since(await env.idb.get(name, 'v'), rec.seq || rec.at);
     put(name, _those(mine, theirs), true);
     put(name, _those(mine, (r, id) => !theirs(r, id)));
+    if (name === 'vot-journal') _dropDeleted(rec, await env.idb.get(name, 'v'), changed);
     if (name !== 'vot-journal' || !mine || !has('vot-journal-index')) continue;
     // The letters and chapters these entries name go on naming them.
     const ids = new Set(mine.list.map((/** @type {any} */ e) => e.id));
@@ -439,11 +464,11 @@ export async function beginRestoreUndo(names, env, now, opts = {}) {
 
 /** The restore's last step, under the same lock: landed or failed. An Undo's first: undoing, so the next boot finds one
  *  the phone died in. `note`: what the sheet says of a landed one, kept here too, for the phone that dies before
- *  localStorage is on its disk. @param {string} id @param {UndoRecord['status']} status @param {any} [note] */
-export async function endRestoreUndo(id, status, note) {
+ *  localStorage is on its disk. @param {string} id @param {UndoRecord['status']} status @param {any} [note] @param {string[]} [took] */
+export async function endRestoreUndo(id, status, note, took) {
   const hit = (await _all()).find((x) => x.rec.id === id);
   if (!hit) return;
-  await _writeSt(hit.key, { ...(hit.st || {}), status, ...(note ? { note } : null) });
+  await _writeSt(hit.key, { ...(hit.st || {}), status, ...(note ? { note } : null), ...(took ? { took } : null) });
 }
 
 /** Drop one restore's record (a finished Undo). @param {string} id */
@@ -472,8 +497,9 @@ const ANY_FILE = '*';
  *  marker; this build's markers have another shape, so a try of this build that failed never counts - refuter r3). The second is
  *  settled as a dead try, so the boot shows its 'did not finish' sheet. lw-data-25: the copy stays under 'pre' (moving
  *  a few MB is the one big transaction this file must not write); pre#st says what it is now.
- *  @param {string | null} [bootMarker] the restore marker as this page found it at boot (default: as it is now) */
-export async function settleDeadTries(bootMarker) {
+ *  @param {string | null} [bootMarker] the restore marker as this page found it at boot (default: as it is now)
+ *  @param {{ get: (s: string, k: string) => Promise<any> }} [idb] the library as that try left it (_tookInFact) */
+export async function settleDeadTries(bootMarker, idb) {
   try {
     await _sweepOrphans().catch(() => {});
     const legacy = (await _all()).find((x) => x.key === KEY && !x.st);
@@ -490,10 +516,14 @@ export async function settleDeadTries(bootMarker) {
     if (legacy && ((ownNote && note.failed) || killed)) {
       await _writeSt(KEY, { status: killed ? 'running' : 'failed', seq: legacy.rec.seq, tries: 1, file: ANY_FILE });
     }
-    const dead = (await _all()).map((x) => x.rec).filter((r) => (r.status === 'running' || r.status === 'undoing') && _keeps(r));
-    for (const r of dead) {
-      r.status = r.status === 'undoing' ? 'cut' : note && note.token === r.id && !note.failed ? 'landed' : 'failed';
-      await endRestoreUndo(r.id, r.status).catch(() => { /* a full disk: offered all the same */ });
+    const recs = (await _all()).map((x) => x.rec).filter(_keeps);
+    const dead = recs.filter((r) => r.status === 'running' || r.status === 'undoing');
+    for (const r of recs) {
+      const was = r.status;
+      if (was === 'landed' || was === 'cut') continue;
+      r.status = was === 'undoing' ? 'cut' : note && note.token === r.id && !note.failed ? 'landed' : 'failed';
+      const took = r.status === 'failed' && idb ? await _tookInFact(r, idb).catch(() => r.took) : r.took;
+      if (r.status !== was || String(took) !== String(r.took)) await endRestoreUndo(r.id, r.status, null, took).catch(() => { /* a full disk: offered all the same */ });
     }
     return dead;
   } catch (_e) { return []; }
