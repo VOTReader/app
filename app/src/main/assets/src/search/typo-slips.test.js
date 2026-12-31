@@ -83,7 +83,7 @@ describe('typos the way readers make them', () => {
   it('a name the text spells in parts is found typed whole', async () => {
     const r = await VotSearchMini.search('kirjathjearim');
     expect(refs(r)[0]).toBe('Psalms 78:60');
-    expect(r.corrections).toEqual([{ from: 'kirjathjearim', to: 'kirjath jearim' }]);
+    expect(r.corrections).toEqual([]);   // (the King James prints it so: no slip)
   });
 
   it('a name it writes with a hyphen is that word: no slip (hyphened-words.test.js)', async () => {

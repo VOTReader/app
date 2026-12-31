@@ -1,5 +1,6 @@
-/* A SPACE LEFT OUT, A SLIP THAT BEGINS A WORD (2026-12-31). "the lordis my shepherd" was searched for lords and "inthe beginning" for
-   nothing; "chosen by godd" kept its slip, for a goddess the other words have nothing to do with. Fixture texts only (no bench query). */
+/* A SPACE LEFT OUT, A NAME PRINTED IN TWO, A SLIP THAT BEGINS A WORD (2026-12-31). "the lordis my shepherd" was searched for lords
+   and "inthe beginning" for nothing; "endor" missed the verse that prints "En Dor"; and "chosen by godd" kept its slip, for a goddess
+   the other words have nothing to do with. Fixture texts only (no bench query). */
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { VotSearchMini as E } from './engine.js';
 
@@ -40,6 +41,11 @@ describe('a space left out', () => {
   it('...and nowhere else: a slip that falls into two words is still that slip', async () => {
     expect(await said('the house of isreal')).toEqual([TEXTS[8], ['isreal: israel'], []]);
   });
+});
+
+it('a name some text prints in two words is found typed as one', async () => {
+  expect(await said('the water at endor')).toEqual([TEXTS[4], [], []]);   // (both words of it, before the water)
+  expect(await said('endor')).toEqual([TEXTS[4], [], []]);
 });
 
 describe('a last word that is none, and begins a longer one', () => {

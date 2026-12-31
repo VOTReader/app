@@ -946,6 +946,16 @@ function runIds(S, run) {
 /** @type {Map<string, string[]|null>} */ const PARTS = new Map();
 /** Of the texts that have a word, as many as are read for one that prints it so. */
 const PARTS_READ = 200;
+/** A name some text prints in two words ("En Dor"), typed as one. @param {string} w @returns {string[]|null} */
+function nameInTwo(w) {
+  const S = storeNow();
+  for (let i = 2; S && i < w.length - 1; i++) {
+    const two = [w.slice(0, i), w.slice(i)], at = two.every((x) => S.ids.has(x)) && runHolders(two, 2);
+    const name = two.map((x) => x[0].toUpperCase() + x.slice(1)).join(' ');
+    if (at && [...at.keys()].slice(0, PARTS_READ).some((id) => msIndex.getStoredFields(id).text.includes(name))) return two;
+  }
+  return null;
+}
 /** The words some text prints `w` by ("nay", "sayers"); null when none does. @param {string} w @returns {string[]|null} */
 function partsOf(w) {
   const S = storeNow();
@@ -964,22 +974,24 @@ function partsOf(w) {
       }
       if (parts || n < 1) break;
     }
+    if (!parts && !termExists(w)) parts = nameInTwo(w);   // (the King James's "Endor" is not how his own has it)
     PARTS.set(w, parts);
   }
   return parts;
 }
 /** A row of typed words with those words in their parts; the same row when it has none. @param {string[]} run */
 const inParts = (run) => { const apart = run.flatMap((w) => partsOf(w) || [w]); return apart.length > run.length ? apart : run; };
-/** A line as the texts print it: a word none of them writes as one is typed in its parts ("naysayers": nay sayers). Alone it is found whole.
+/** A line as the texts print it: a word none of them writes as one is typed in its parts ("naysayers": nay sayers). Alone it is found whole, unless it is a name of two words ("endor").
  *  @param {string} query */
 function asPrinted(query) {
-  const S = storeNow();
-  if (!S || kjvEncode(query).length < 2) return query;
-  return query.replace(/(?<![\p{L}'\u2019+-])\p{L}{4,}(?![\p{L}'\u2019-])/gu, (w) => { const t = kjvEncode(w), parts = t.length === 1 && !S.ids.has(t[0]) ? partsOf(t[0]) : null; return parts ? parts.join(' ') : w; });
+  const S = storeNow(), toks = kjvEncode(query);
+  if (!S || (toks.length < 2 && toks.every(termExists))) return query;
+  return query.replace(/(?<![\p{L}'\u2019+-])\p{L}{4,}(?![\p{L}'\u2019-])/gu, (w) => { const t = kjvEncode(w), parts = t.length === 1 && !(S.ids.has(t[0]) && termExists(t[0])) ? partsOf(t[0]) : null; return parts ? parts.join(' ') : w; });
 }
 /** The typed words as the texts have them in a row: a word some of them print whole stays so when one of those says the line.
  *  @param {string[]} run  joined tokens @returns {string[]} */
 function rowOf(run) {
+  if (run.length > 1) run = run.flatMap((w) => (termExists(w) ? [w] : partsOf(w) || [w]));   // (his own Bible never prints "Endor")
   const S = storeNow(), apart = run.length > 1 ? inParts(run) : run;
   if (!S || apart === run) return run;
   const said = (/** @type {string[]} */ r) => { const at = runHolders(r, 2); return !at || at.size > 0; };
@@ -2847,7 +2859,7 @@ async function searchWords(query, options) {
   const oneBook = parsed.kind === 'named-passage' && options.scope && options.scope.bookId;
   if (oneBook && String(parsed.bookId).replace('-plain', '') !== String(oneBook).replace('-plain', '')) parsed = parseTextQuery(query);
   const typedQ = typeof parsed.text === 'string' && parsed.text.trim() ? parsed.text : query;
-  const textQ = undescribed(typedQ);
+  const textQ = parsed.kind === 'named-passage' ? asPrinted(undescribed(typedQ)) : undescribed(typedQ);
   /* A question read by its frame (questionFrame), for the gates that turn the meaning on. Not a query some text holds
      word for word, whole ("who do men say that i am" is Mark 8:27 asked, not a question about men): that is a quote.
      Nor a run too common to settle it (runHolders null): a short question of common words is more likely a quote than
