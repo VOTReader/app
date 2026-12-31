@@ -80,6 +80,7 @@
 import { disarm as _disarmRootExit } from '../utils/root-exit-toast.js';
 import { PlatformBridge } from '../utils/platform-bridge.js';
 import { openingUp, plainAddress, whenOpened } from '../utils/opening.js';
+import { modalRegistry } from './use-modal-registry.js';
 
 // Module-level suppress flag — set by suppressNextHistoryPush(), consumed
 // by the next effect run. Persists across renders intentionally; the
@@ -98,6 +99,8 @@ let _ownEntries = 0;
 let _bootSeeded = false;
 // The page a link opened the app on: Back from it goes back to the chat, so it needs no entry of ours.
 let _opened = '';
+// The page he is on, and its key.
+let _screen = /** @type {string | null | undefined} */ (null), _key = '', _heard = false;
 // The app itself is stepping back over an entry (noteOwnBack): the popstate that comes of it is no Back to answer.
 let _stepping = false;
 
@@ -213,8 +216,33 @@ export function noteHistoryPop(state) {
  * @returns {void}
  */
 export function keepBackEntry(screen) {
-  if (PlatformBridge.isAndroid || !screen || screen === 'home' || _ownEntries > 0) return;
+  if (PlatformBridge.isAndroid || !screen || screen === 'home' || _onLinksPage() || _ownEntries > 0) return;
   pushHistoryEntry();
+}
+
+/** @returns {boolean} he is on the page a link opened the app on */
+const _onLinksPage = () => !!_opened && _key === _opened;
+
+/**
+ * A Back has come down to the entry of the page a link opened, and nothing is open over it: it is the way back to the chat.
+ *
+ * @returns {boolean}
+ */
+export function backLeadsOut() {
+  return _onLinksPage() && !_ownEntries && !modalRegistry.isAnyOpen();
+}
+
+/** Chrome on an Android phone: use-back-watch.js hears its Back over an open layer, no entry used. @returns {boolean} */
+export function backIsWatched() {
+  return typeof /** @type {any} */ (window).CloseWatcher === 'function' && /Android/i.test(navigator.userAgent);
+}
+
+/** Every other browser: a menu, a card or a sheet that opens has an entry for the Back that closes it. Without one that Back
+ *  left the app from Home and from a link's page, and anywhere else it used up the page's own. */
+export function keepLayerEntries() {
+  if (!window.__historyReady || !_screen || openingUp() || backIsWatched()) return;
+  const layers = modalRegistry.openIds().length, page = _screen === 'home' || _onLinksPage() ? 0 : 1;
+  if (layers) while (_ownEntries < layers + page && pushHistoryEntry());
 }
 
 /**
@@ -247,7 +275,8 @@ function appIsBehind() {
 export function _resetHistoryEntries() {
   _suppressNextPush = _bootSeeded = _stepping = false;
   _ownEntries = _at = 0;
-  _opened = '';
+  _opened = _key = '';
+  _screen = null;
 }
 
 /**
@@ -297,6 +326,13 @@ export function useHistorySync({
     // so without it entry A to B pushed nothing and web Back ran out of entries early.
     // inPage the same: a link to another place of the page has a Back of its own, which used up the page's entry; so has a page inside Songs.
     const key = `${screen}|${bookId}|${chapterNum}|${letterId}|${studyId}|${studyChapterId}|${genreId}|${gardenPage}|${journalEntryId}|${inPage}`;
+
+    _screen = screen;
+    _key = key;
+    if (!_heard) {
+      _heard = true;
+      modalRegistry.subscribe(keepLayerEntries);
+    }
 
     if (lastKeyRef.current === null) {
       // Initial mount. Don't push — the bootstrap state is already the
