@@ -802,10 +802,11 @@ describe('SelectionToolbar — the raised sheet never sits on the selected words
   });
   afterEach(() => { restore(); });
 
+  /** As a browser has it: the room added under the words makes it longer, and a column is never less long than high. */
   function column(scrollTop, scrollHeight = 6000) {
     const s = document.createElement('div');
     s.className = 'screen-scroll';
-    Object.defineProperty(s, 'scrollHeight', { configurable: true, get: () => scrollHeight });
+    Object.defineProperty(s, 'scrollHeight', { configurable: true, get: () => Math.max(800, scrollHeight + (parseFloat(s.style.paddingBottom) || 0)) });
     Object.defineProperty(s, 'clientHeight', { configurable: true, get: () => 800 });
     let st = scrollTop;
     Object.defineProperty(s, 'scrollTop', { configurable: true, get: () => st, set: (v) => { st = Math.max(0, v); } });
@@ -920,6 +921,17 @@ describe('SelectionToolbar — the raised sheet never sits on the selected words
     expect(document.querySelector('.sel-toolbar')).toBeNull();
     expect(col.style.paddingBottom).toBe('');
     expect(col.scrollTop).toBe(5200);
+  });
+
+  it('a page shorter than its column (Psalm 117): the room under the words is filled first, and then the verse has its way up', () => {
+    const { col, block } = column(0, 726);   // 74 px empty under the words
+    mount();
+    selectAt(block, 638, 658);
+    expect(col.style.paddingBottom).toBe('169px');   // 95 to go up, as above, and the 74
+    expect(col.scrollTop).toBe(95);
+    act(() => { stubSelection(null); window.__hideSelectionToolbar && window.__hideSelectionToolbar(); });
+    expect(col.style.paddingBottom).toBe('');
+    expect(col.scrollTop).toBe(0);
   });
 
   it('closed again, the reader stands where he was; not once he has read on, nor on another page', () => {
