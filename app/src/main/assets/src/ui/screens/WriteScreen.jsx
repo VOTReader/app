@@ -19,14 +19,19 @@ import { continueLabel } from './HomeScreen.jsx';
 
 const NOT_ADDED = { full: 'Four pictures is the most.', unread: 'Couldn’t open that picture.' };
 
+/** The next picture comes to stand where the one taken away was: a tap this soon after is the same tap, and takes no other. */
+const TWICE_MS = 350;
+let goneAt = -TWICE_MS;
+
 /** @param {{ blob: Blob, n: number }} props */
 function Picture({ blob, n }) {
+  const remove = () => { if (performance.now() - goneAt < TWICE_MS) return; goneAt = performance.now(); Mailbox.removePicture(n - 1); };
   const url = React.useMemo(() => URL.createObjectURL(blob), [blob]);
   React.useEffect(() => () => URL.revokeObjectURL(url), [url]);
   return (
     <span className="wm-pic">
       <img src={url} alt={'Picture ' + n} />
-      <button type="button" onClick={() => Mailbox.removePicture(n - 1)} aria-label={'Remove picture ' + n}><UiIcon name="x" size="sm" /></button>
+      <button type="button" onClick={remove} aria-label={'Remove picture ' + n}><UiIcon name="x" size="sm" /></button>
     </span>
   );
 }

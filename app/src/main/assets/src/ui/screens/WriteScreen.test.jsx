@@ -73,6 +73,20 @@ describe('WriteScreen', () => {
     expect(Mailbox.facts.mock.calls[1][2]).toBe('');
   });
 
+  it('a doubled tap on a picture\u2019s \u00d7 takes that one, not the next that slides under it', async () => {
+    vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: () => 'blob:x', revokeObjectURL: () => {} }));
+    let pics = ['a', 'b', 'c'].map((t) => new Blob([t])), now = 1000;
+    vi.spyOn(performance, 'now').mockImplementation(() => now);
+    vi.spyOn(Mailbox, 'pictures').mockImplementation(() => pics);
+    const gone = vi.spyOn(Mailbox, 'removePicture').mockImplementation((i) => { pics = pics.filter((_p, n) => n !== i); });
+    await draw();
+    const x = () => fireEvent.click(button('Remove picture 1'));
+    x(); now += 250; x();
+    expect(gone).toHaveBeenCalledTimes(1);
+    now += 600; x();
+    expect(gone).toHaveBeenCalledTimes(2);
+  });
+
   it('offline it says when it goes, and one that waits can be taken back', async () => {
     offline = true;
     vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('Failed to fetch'); }));
