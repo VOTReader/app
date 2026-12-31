@@ -1516,6 +1516,7 @@
         .np-body.np-body-spoken { gap: 6px; padding-top: 0; padding-bottom: 0; }
         .np-body-spoken .np-title { font-size: min(var(--fs-17), 26px); }
         .np-body-spoken > .song-lyrics-card { min-height: 7em; padding: 6px 12px; }
+        .np-body-spoken .np-words-lines { font-size: min(var(--fs-18), 4.3vw); }   /* half the width: "unrighteousness" stays whole */
       }
       @media (max-height: 330px) and (min-width: 600px) {   /* a browser tab on its side: the Voice tile names the voice, and the words take the room */
         .np-byrow { display: none; }
