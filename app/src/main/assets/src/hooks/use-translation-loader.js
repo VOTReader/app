@@ -36,9 +36,9 @@ export const TRANSLATION_MISSING_TOAST_ID = 'vot-toast-translation-missing';
 const optionOf = (code) => (typeof TRANSLATION_OPTIONS !== 'undefined' && TRANSLATION_OPTIONS.find((o) => o.id === code)) || {};
 
 /** True when the edition's text never arrived: its bible-<code>.js global is absent, or that of the edition it is laid
- *  over (KJV-R over the KJV: alone, its few verses stood among the NKJV's). @param {string} code */
+ *  over (KJV-R over the KJV: alone, its few verses stood among the NKJV's). The NKJV is always here and has none. @param {string} code */
 function translationMissing(code) {
-  return typeof window !== 'undefined' && [code, optionOf(code).base || code].some((c) => !(/** @type {any} */ (window))['BIBLE_' + c.toUpperCase()]);
+  return typeof window !== 'undefined' && [code, optionOf(code).base || code].some((c) => c !== 'nkjv' && !(/** @type {any} */ (window))['BIBLE_' + c.toUpperCase()]);
 }
 
 /** The edition's short label, else its code in capitals. @param {string} code */

@@ -184,6 +184,16 @@ describe('useTranslationLoader — an edition that never arrived (mw16 O1)', () 
     } finally { delete g().BIBLE_RKJV; delete g().BIBLE_KJV; }
   });
 
+  it('NKJV-R is laid over the NKJV, which is always here: once its own file is, there is no notice', async () => {
+    g().TRANSLATION_OPTIONS.push({ id: 'rnkjv', label: 'NKJV-R', base: 'nkjv' });
+    g().BIBLE_RNKJV = {};
+    try {
+      renderHook(() => useTranslationLoader('rnkjv', vi.fn()));
+      resolveLoad(); await flush();
+      expect(showToast).not.toHaveBeenCalled();
+    } finally { delete g().BIBLE_RNKJV; }
+  });
+
   it('the connection returning while the first load is still failing is not missed (refuter)', async () => {
     renderHook(() => useTranslationLoader('rvr', vi.fn()));
     onLine.mockReturnValue(true);
