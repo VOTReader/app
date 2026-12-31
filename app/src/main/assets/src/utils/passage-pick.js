@@ -179,14 +179,23 @@ export function passageWords(info) {
   return (place && place + ': ') + cut;
 }
 
-/** @type {(() => void) | null} */
+/** @type {((tapped: boolean) => void) | null} */
 let raise = null;
-/** The toolbar's way in. @param {(() => void) | null} fn */
+/** The toolbar's way in; `tapped`: as a tap on the verses raises it. @param {((tapped: boolean) => void) | null} fn */
 export function onPassageChosen(fn) { raise = fn; }
 /** The door's press, or Enter on the verse focus came back to (`own`): chosen, and the toolbar over it.
  *  @param {Element | null} [own] @returns {boolean} */
 export function openPassage(own = null) {
   if (!raise || !choosePassage(own)) return false;
-  raise();
+  raise(false);
   return true;
+}
+
+/** The verses of a note, from its card (NoteSheet.jsx): chosen together, and the toolbar over them.
+ *  @param {Element[]} verses @param {boolean} tapped */
+export function openVerses(verses, tapped) { if (raise && choosePassages(verses)) raise(tapped); }
+
+/** The verses of these keys that stand on the page being read, first to last. @param {string[]} keys @returns {Element[]} */
+export function versesHere(keys) {
+  return blocksOf(liveColumn()).filter((el) => isVerse(el) && keys.includes(el.getAttribute('data-hl-key') || ''));
 }

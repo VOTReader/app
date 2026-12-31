@@ -16,6 +16,7 @@ import { Tiles } from '../components/Tiles.jsx';
 import { quotesKept } from '../components/VerseLines.jsx';
 import { WrittenRefs } from '../components/WrittenRefs.jsx';
 import { NOT_IN_A_NOTEBOOK } from '../../data/notebook-label.js';
+import { openVerses, versesHere } from '../../utils/passage-pick.js';
 import { selectionPlace } from './verse-tap.js';
 import {
   readNoteDraft, writeNoteDraft, clearNoteDraft, noteDraftRecoverable, clearNoteDraftWhenSaved, NOTE_DRAFT_DELAY_MS,
@@ -245,6 +246,10 @@ export function NoteSheet({ groupId, startInEditMode, freshGroup, onClose, onOpe
   // The note stays open on screen, so a refused share can point the reader at its text (utils/share-note.js).
   const share = () => { void shareNote(note, segs); };
 
+  // The verse's own sheet (Copy, Compare, Listen, …), which a tap on a verse with a note does not open: by its name here.
+  const verses = mode === 'edit' ? [] : versesHere(segs.map((s) => s.key));
+  const toVerses = (/** @type {any} */ e) => { const tapped = e.detail > 0; onClose(); setTimeout(() => openVerses(verses, tapped), 0); };
+
   // r-note / r-note-view (the UI pass, mock v2 readers): one bottom sheet. Writing: the place, its words as a
   // quote that stays in sight over his own (app.css), the text area, "Colour" (style switch, blank + ten), a Notebook row, Cancel | Save. Reading: the
   // colour dot, "Note" and a close, the quote, the note, "when · notebook", then Edit / Notebook / Share /
@@ -335,6 +340,7 @@ export function NoteSheet({ groupId, startInEditMode, freshGroup, onClose, onOpe
             <div className="rd-note-middle">
             {showColors && colours}
             <div className="rd-quote note-sheet-anchor">{truncatedAnchor}</div>
+            {!!verses.length && <button type="button" className="ui-link rd-note-verse" onClick={toVerses} aria-haspopup="dialog">{noteSourceLabel(note)}<UiIcon name="chev" /></button>}
             {note.body
               ? <div className="note-sheet-body"><WrittenRefs text={note.body} onRef={onNavigate && ((to) => { onClose(); onNavigate(to, { sourceLetterTitle: _bookmarkSourceLabel(segs[0]?.key || note.keys[0]) }); })} /></div>
               : <button type="button" className="ui-btn is-text note-sheet-empty-btn" onClick={() => setMode('edit')}><UiIcon name="pen" size="sm" />Write a note</button>}
