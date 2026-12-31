@@ -161,7 +161,9 @@ green:
 Only `meta` (bookkeeping, and a copy of note drafts) and `offline-songs` (bytes that can be fetched again) are left
 out of the backup, by name, in that test.
 
-**Elsewhere:** the database `vot-journal-media` (photos and voice memos, `journal-media-store.js`), the database
+**Elsewhere:** the database `vot-journal-media` (photos and voice memos, `journal-media-store.js`; in Chrome also one
+of the same name in the storage bucket `vot-copies`, which outlives Chrome's clearing of a nearly full phone: new ones
+go there, and `src/utils/media-move.js` moves the older ones, once `src/stores/kept-step.js` says so), the database
 `vot-thumbs` (pictures of tabs) and the cache `vot-search-index` (the built search index, `src/search/cache.js`).
 The last two can be thrown away at any time.
 
