@@ -14,6 +14,7 @@ import { removeLinkWithUndo } from '../../utils/annotation-undo.js';
 import { sayPlaceGone } from '../../utils/place-gone.js';
 import { endName, endPlace, endWords } from '../../utils/link-end.js';
 import { verseKeyParts } from '../../utils/hl-keys.js';
+import { cutAtWord } from '../../utils/cut-at-word.js';
 import { isTranslationLoaded, readersBible } from '../../data/translations.js';
 
 /* ── Helpers ─────────────────────────────────────────────────────── */
@@ -127,11 +128,13 @@ export function LinkRowActionSheet({ lnk, onClose, onNavigateSource, onNavigateT
   var from = endName(lnk.source);
   var to = endName(lnk.target);
   var when = (typeof relativeDate === 'function') ? relativeDate(lnk.created) : '';
+  // Two places in one page have one name: each row says its own words then.
+  var row = function(ep, name) { var words = from === to ? endWords(ep) : ''; return 'Open ' + (words ? '“' + (words.length > 40 ? cutAtWord(words, 40) + '…' : words) + '”' : name); };
   /** @type {any[]} */
   var actions = [
     // intuit-fix #85: both ends open the same way, so they wear the same icon
-    { id: 'from', icon: 'book', label: 'Open ' + from, onSelect: function() { onNavigateSource(lnk); } },
-    { id: 'to', icon: 'book', label: 'Open ' + to, onSelect: function() { onNavigateTarget(lnk); } },
+    { id: 'from', icon: 'book', label: row(lnk.source, from), onSelect: function() { onNavigateSource(lnk); } },
+    { id: 'to', icon: 'book', label: row(lnk.target, to), onSelect: function() { onNavigateTarget(lnk); } },
   ];
   if (onMyWeb) actions.push({ id: 'web', icon: 'web', label: 'See in My Web', onSelect: function() { onMyWeb(lnk); } });
   actions.push({ id: 'delete', icon: 'trash', label: 'Delete link', danger: true, onSelect: function() { onDelete(lnk); } });
