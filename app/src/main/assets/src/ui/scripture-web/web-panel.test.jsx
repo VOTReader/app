@@ -803,8 +803,10 @@ describe('the path: its bar, its list, the way back to it', () => {
   });
 
   it('Share this path sends each verse on it with its words, and says when it could only copy', async () => {
-    const t = forked(), text = 'Isaiah 7:14\nTEXT isaiah 7:14\n\nLuke 1:31\nTEXT luke 1:31';
-    expect(pathText(g, pathTree(t), 'nkjv', 'share'), 'the side path stays out').toBe(text);
+    const t = forked(), verses = 'Isaiah 7:14\nTEXT isaiah 7:14\n\nLuke 1:31\nTEXT luke 1:31';
+    const text = verses + '\n\nhttps://votreader.github.io/app/scripture-web?p=bible:isaiah:7:14&web=verse';
+    expect(pathText(g, pathTree(t), 'nkjv', 'share'), 'the side path stays out; one link, to where it begins').toBe(text);
+    expect(pathText(g, pathTree(t), 'nkjv', 'copy')).toBe(verses);
     const share = vi.fn(() => Promise.resolve()), was = navigator.share;
     Object.defineProperty(navigator, 'share', { value: share, configurable: true });
     try {
@@ -836,7 +838,8 @@ describe('the path: its bar, its list, the way back to it', () => {
     const whole = '14 TEXT isaiah 7:14 15 TEXT isaiah 7:15';
     const { panel } = mount({ detail: { kind: 'path' }, journey: journeyOf(t), pathStop: pathTree(t).rows[0].stop.id });
     expect(panel.querySelector('.sw-vr.is-open .sw-vr-full').textContent).toBe(whole);
-    expect(pathText(g, pathTree(t), 'nkjv', 'share').split('\n\n')[0]).toBe('Isaiah 7:14-15\n' + whole);
+    const sent = pathText(g, pathTree(t), 'nkjv', 'share').split('\n\n');
+    expect([sent[0], sent.pop()]).toEqual(['Isaiah 7:14-15\n' + whole, 'https://votreader.github.io/app/scripture-web?p=bible:isaiah:7:14&web=verses:2']);
   });
 
   // The web reads the Hebrew and Greek's readers the NKJV (panel-model.js verseText): a path came out as "John 3:16 (Greek)" over English

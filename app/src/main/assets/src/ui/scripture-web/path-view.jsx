@@ -22,9 +22,10 @@ import { refOfVerse } from '../../utils/scripture-web/pick.js';
 import { passageText } from '../../utils/scripture-web/panel-model.js';
 import { backToLabel, plural, stopName } from '../../utils/scripture-web/describe.js';
 import { verseEndpoint } from '../../utils/scripture-web/places.js';
+import { webLink } from '../../utils/scripture-web/web-link.js';
 import { passageSourceFor } from '../../utils/passage-copy.js';
 import { bibleFor, isTranslationLoaded } from '../../data/translations.js';
-import { namedPassage } from '../../utils/share-ending.js';
+import { endingChoice, liveSettings, namedPassage } from '../../utils/share-ending.js';
 import { canShareText, copyNow, shareText } from '../../utils/copy-share.js';
 import { isVerseStop, stopOf, endOf } from './use-journey.js';
 import { showsStop } from './use-web-selection.js';
@@ -134,19 +135,23 @@ export function PathPill({ journey, put, onPut, onPath }) {
 }
 
 /**
- * The path as a friend reads it: every verse on it in order, its name (as Settings > Sharing says) over its words.
+ * The path as a friend reads it: every verse on it in order, its name (as Settings > Sharing says) over its words. Where
+ * links go with verses, one at the end opens the web where the path begins: one under each was a row of cards in a chat.
  * The side paths stay out, and so does what an earlier version kept that is no place in the Bible.
  * @param {any} g @param {any} tree  use-journey.js pathTree @param {string | undefined} translation
  * @param {'copy' | 'share'} action
  */
 export function pathText(g, tree, translation, action) {
-  return tree.rows.map((/** @type {any} */ r) => r.stop).filter((/** @type {any} */ s) => s.open || s.via).map((/** @type {any} */ s) => {
-    if (!isVerseStop(s) || !(s.verse >= 0 && s.verse < g.total)) return stopName(s);
+  const isVerse = (/** @type {any} */ s) => isVerseStop(s) && s.verse >= 0 && s.verse < g.total;
+  const stops = tree.rows.map((/** @type {any} */ r) => r.stop).filter((/** @type {any} */ s) => s.open || s.via), first = stops.find(isVerse);
+  const link = first && endingChoice(liveSettings(), action, 'scripture') === 'link' ? [webLink({ ref: refOfVerse(g, first.verse), verses: endOf(first) - first.verse + 1 })] : [];
+  return stops.map((/** @type {any} */ s) => {
+    if (!isVerse(s)) return stopName(s);
     const words = passageText(g, s.verse, endOf(s), translation, true);
     const src = passageSourceFor([s.verse, endOf(s)].map((v) => verseEndpoint(refOfVerse(g, v)).key));
     if (src && (translation === 'orig' || !isTranslationLoaded(bibleFor(translation || 'nkjv', refOfVerse(g, s.verse).bookId)))) src.translation = 'NKJV';   // whose words these are (panel-model.js verseText)
-    return src ? namedPassage(src, action, [words]) : stopName(s) + '\n' + words;
-  }).join('\n\n');
+    return src ? namedPassage({ ...src, siteLink: '', appLink: '' }, action, [words]) : stopName(s) + '\n' + words;
+  }).concat(link).join('\n\n');
 }
 
 /** Send the path to a friend; where there is no share sheet, copy it. The button says what became of it. */
