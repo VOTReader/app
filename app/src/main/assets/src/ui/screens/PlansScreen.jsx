@@ -26,7 +26,7 @@ import { planStore } from '../../utils/plan-mode.js';
 import { useRouteSubpage } from '../../hooks/use-route-focus.js';
 import { useInnerBack } from '../../hooks/use-inner-back.js';
 import { usePlanNav, planNavMounted, planPageOf, pushPlanView, popPlanView, goPlanViews, resetPlanViews, planNavGone, keptHere, keepTop, keptDraft, keepDraft, takeLeft } from '../../utils/plan-nav.js';
-import { announcePlaced } from '../../utils/scroll-place.js';
+import { announcePlaced, captureAnchor, placeTarget } from '../../utils/scroll-place.js';
 import { partsOf, nameOf, shelves, workOf, workKey } from '../../data/plan-shelves.js';
 import { picksOfRun } from '../../data/plan-builder.js';
 import { runName } from '../../data/plan-catalog.js';
@@ -123,7 +123,7 @@ export function PlansScreen({ onBack, backLabel = 'Yours', isRead, over = false 
   React.useLayoutEffect(() => {
     const el = /** @type {any} */ (typeof __scrollEl === 'undefined' ? null : __scrollEl);
     if (!el) return undefined;
-    const put2 = () => { el.scrollTop = place.top; announcePlaced(el); }, keep = () => keepTop(place, el.scrollTop);
+    const put2 = () => { el.scrollTop = placeTarget(el, { ...place.by, y: place.top }).y; announcePlaced(el); }, keep = () => keepTop(place, el.scrollTop, captureAnchor(el));
     el.votPlaced = true; put2();
     let raf = requestAnimationFrame(() => {
       put2();

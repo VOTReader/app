@@ -39,7 +39,8 @@ const OLD_PAGES = { start: () => ({ v: 'add', id: 'new' }), choose: () => ({ v: 
 
 /** @type {PlanView[]} */
 let _stack = [{ v: 'home' }];
-/** What each page of the stack keeps, bottom first. @typedef {{ key: string, top: number, open: Record<string, any> }} Kept @type {Kept[]} */
+/** What each page of the stack keeps, bottom first: how far down he was, and by which row (scroll-place.js), for the text can have another size by then.
+ *  @typedef {{ key: string, top: number, by?: any, open: Record<string, any> }} Kept @type {Kept[]} */
 let _kept = [];
 /** A plan being put together, not started yet. @type {any} */
 let _draft = null;
@@ -79,7 +80,7 @@ function _of(tab) {
   const stack = at.stack.map((/** @type {any} */ x) => (x && OLD_PAGES[x.v] ? OLD_PAGES[x.v](x) : x))
     .filter((/** @type {any} */ x, /** @type {number} */ i, /** @type {any[]} */ all) => !i || JSON.stringify(x) !== JSON.stringify(all[i - 1]));   // two old pages, one page now
   if (!stack.every((/** @type {any} */ x) => x && PAGES.has(x.v))) return null;
-  const kept = (Array.isArray(at.kept) ? at.kept : []).map((/** @type {any} */ k) => ({ key: String((k && k.key) || ''), top: Number(k && k.top) || 0, open: { ...(k && k.open) } }));
+  const kept = (Array.isArray(at.kept) ? at.kept : []).map((/** @type {any} */ k) => ({ key: String((k && k.key) || ''), top: Number(k && k.top) || 0, ...(k && k.by && { by: k.by }), open: { ...(k && k.open) } }));
   return { stack, kept, draft: at.draft || null, visit: Number(at.visit) || 0 };
 }
 /** The page a view stands for: the bottom one is the list. @param {any} view @returns {any} */
@@ -148,8 +149,8 @@ export function keptHere(key) {
   if (was && (key === undefined || was.key === key)) return was;
   return (_kept[i] = { key: key || '', top: 0, open: {} });
 }
-/** The page on top was scrolled. @param {Kept} page @param {number} top */
-export function keepTop(page, top) { page.top = top; _saveSoon(); }
+/** The page on top was scrolled. @param {Kept} page @param {number} top @param {any} [by] captureAnchor's */
+export function keepTop(page, top, by) { page.top = top; page.by = by; _saveSoon(); }
 /** State of a page that is still so when the reader comes back to it: a list that stood open. @template T @param {string} name @param {T} first @returns {[T, (v: T | ((was: T) => T)) => void]} */
 export function useKept(name, first) {
   const [at] = React.useState(() => keptHere());

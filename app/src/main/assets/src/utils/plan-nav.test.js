@@ -25,11 +25,11 @@ describe('plan-nav', () => {
   });
   it('a reload on a plan\'s own page comes back to that page, where it stood, with what was open', () => {
     pushPlanView({ v: 'list' }); pushPlanView(PLAN);
-    keepTop(keptHere('plan:r1'), 300); keptHere('plan:r1').open.all = true;
+    keepTop(keptHere('plan:r1'), 300, { anchorKey: '2027-01-04', anchorOff: 12 }); keptHere('plan:r1').open.all = true;
     vi.advanceTimersByTime(400);
     reload();
     expect(planNavStack()).toEqual([HOME, { v: 'list' }, PLAN]);
-    expect(keptHere('plan:r1')).toMatchObject({ top: 300, open: { all: true } });
+    expect(keptHere('plan:r1')).toMatchObject({ top: 300, by: { anchorKey: '2027-01-04', anchorOff: 12 }, open: { all: true } });
     expect(popPlanView()).toBe(true); expect(planNavStack()).toEqual([HOME, { v: 'list' }]);
   });
   it('a plan being put together comes back with its page; opened by a caller, a page has none', () => {

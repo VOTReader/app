@@ -64,7 +64,7 @@ export function PlanDays({ run, now, onBreak }) {
         // This month begins with this week; the days before it are behind Earlier.
         const begin = !past && !i && week > first + '01' ? Number(week.slice(8)) : 1;
         return (
-          <section key={m} aria-label={MONTHS[m % 12] + ' ' + y}>
+          <section key={m} data-place={first} aria-label={MONTHS[m % 12] + ' ' + y}>
             <h2 className="pl-month">{MONTHS[m % 12] + ' ' + y}</h2>
             <div className="pl-cal">
               {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((l, j) => <span key={'w' + j} aria-hidden="true">{l}</span>)}

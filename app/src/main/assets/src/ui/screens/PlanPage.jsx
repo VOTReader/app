@@ -88,17 +88,17 @@ export function PlanPage({ run, now, onChange, onBreak, onOver }) {
       <div className="pl-two"><PlanSwitch run={run} onOver={onOver} />{over ? null : <UiButton icon="pen" onClick={onChange}>Change</UiButton>}</div>
       {facts ? <><SectionLabel>Read</SectionLabel><div className="ui-group is-whole pl-ahead"><p className="pl-ahead-row">{facts.amount}</p><p className="pl-ahead-row">{facts.dates}</p></div></> : (<>
         <SectionLabel aside={rows.length && !waits ? read + ' of ' + rows.length : null}>{waits ? 'Next' : v.state === 'soon' ? dayDate(run.start) : 'Today'}</SectionLabel>
-        {rows.length ? <div className="ui-group is-whole pl-day"><DayReadings key={run.id + day + rows.length} readings={rows} now={now} onOpen={(r) => openReading(run.id, /** @type {number} */ (day), r.k)} onToggle={(r) => toggleCheck(run.id, r.k)} /></div>
+        {rows.length ? <div className="ui-group is-whole pl-day" data-place="day"><DayReadings key={run.id + day + rows.length} readings={rows} now={now} onOpen={(r) => openReading(run.id, /** @type {number} */ (day), r.k)} onToggle={(r) => toggleCheck(run.id, r.k)} /></div>
           : <p className="pl-none">{(run.dates || {})[today] === 0 ? 'Skipped' : 'Nothing today'}</p>}
         {waits ? null : <div className="pl-two">{dates.end > today || v.state === 'rest' ? <UiButton onClick={more}>{v.state === 'soon' ? 'Start today' : 'Read ahead'}</UiButton> : null}{v.state === 'today' ? <UiButton onClick={() => act(run, (r, at) => skipDate(r, today, at), 'Skipped')}>Skip today</UiButton> : null}</div>}
       </>)}
       {ahead.length ? <SectionLabel aside="All days" onAside={() => pushPlanView({ v: 'days', id: run.id })}>Ahead</SectionLabel> : null}
       {ahead.length ? <ul className="ui-group is-whole pl-ahead">{ahead.slice(0, 5).map((d) => (
-        <li key={d.key}><button type="button" className="pl-ahead-row" onClick={() => setSheet(d.key)}>
+        <li key={d.key} data-place={d.key}><button type="button" className="pl-ahead-row" onClick={() => setSheet(d.key)}>
           <span className="pl-ahead-what">{d.items.length ? asRead(readingsLabel(d.items)) : d.why === 'break' ? 'Break' : 'Skipped'}</span><span className="pl-ahead-when">{weekDate(d.key, now)}</span>
         </button></li>
       ))}</ul> : <button type="button" className="ui-link pl-all" onClick={() => pushPlanView({ v: 'days', id: run.id })}>All days</button>}
-      {parts.length > 1 ? <><SectionLabel>Parts</SectionLabel><ul className="ui-group is-whole pl-steps">{parts.map((p, i) => <li key={p.name + i} className="pl-step-row"><span className="pl-step-name">{p.name}<Meter percent={p.percent} /></span><span className="pl-ahead-when">{p.percent}%</span></li>)}</ul></> : null}
+      {parts.length > 1 ? <><SectionLabel>Parts</SectionLabel><ul className="ui-group is-whole pl-steps">{parts.map((p, i) => <li key={p.name + i} data-place={'part ' + i} className="pl-step-row"><span className="pl-step-name">{p.name}<Meter percent={p.percent} /></span><span className="pl-ahead-when">{p.percent}%</span></li>)}</ul></> : null}
       <LateSheet run={run} now={now} open={sheet === 'late'} onClose={() => setSheet('')} />
       <DateSheet run={run} now={now} date={/^\d/.test(sheet) ? sheet : ''} onClose={() => setSheet('')} onBreak={onBreak} />
     </div>
