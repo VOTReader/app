@@ -173,7 +173,7 @@ export function describeTab(tab) {
   if (s === 'highlights-index') return { title: 'Highlights', subtitle: '', resolved: true };
   if (s === 'library') return { title: 'Yours', subtitle: '', resolved: true };
   if (s === 'my-progress') return { title: 'Progress', subtitle: '', resolved: true };
-  if (s === 'about') return { title: 'About', subtitle: 'VOTReader', resolved: true };
+  if (s === 'about') return { title: typeof AboutSeenFlagStore === 'undefined' || AboutSeenFlagStore.is() ? 'About' : 'Welcome', subtitle: 'VOTReader', resolved: true };   // the welcome, until it was left once
   if (s === 'write') return { title: 'Send feedback', subtitle: 'About this app', resolved: true };
 
   // Default → Home

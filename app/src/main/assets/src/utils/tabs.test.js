@@ -6,7 +6,7 @@
    tab content. The bare-name globals the helpers read (COL_BY_LETTER_SC,
    colLetterArr, …) are stubbed on globalThis. */
 
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { describeTab, tabContentKey, tabLabel, scrollKeyForTab, navOriginLabel } from './tabs.js';
 import { encodeSongsRoute } from './songs-route.js';
 
@@ -306,6 +306,9 @@ describe('navOriginLabel', () => {
   it('no origin is Read; a corpus-free screen is named as its tab would be', () => {
     expect(navOriginLabel(null)).toBe('Read');
     expect(navOriginLabel({ screen: 'reading-plans' })).toBe('Reading plans');
+    // A new reader on a shared verse was offered "Back to About", over the welcome.
+    vi.stubGlobal('AboutSeenFlagStore', { is: () => false });
+    expect(navOriginLabel({ screen: 'about' })).toBe('Welcome'); vi.unstubAllGlobals();
     expect(navOriginLabel({ screen: 'volumes-home' })).toBe('Volumes');
   });
 });
