@@ -5,6 +5,7 @@
 import { normalizeExcerptDisplay } from '../../utils/excerpt-display.js';
 import { relativeDate } from '../../utils/dates.js';
 import { nearFound } from '../../utils/list-find.js';
+import { noteWritten } from '../../utils/note-draft.js';
 import { ExpandableText } from '../../components/ExpandableText.jsx';
 import { IconFrame, UiIcon } from './UiIcon.jsx';
 import { Found } from './LibraryList.jsx';
@@ -69,7 +70,7 @@ export function NoteRow({ note, onTap, onTapSegment, hideNotebookId, menu = null
     .filter(id => id !== hideNotebookId)
     .map(id => NotebookStore.get(id)).filter(Boolean);
   const swatchBg = noteColor(note);
-  const bodyText = note.body || '';
+  const bodyText = noteWritten(note);
   const anchorText = normalizeExcerptDisplay(note.fullText);
   // intuit-fix #72: the bar beside the quoted words wears the colour they are marked in (none for No color), set on
   // the row as --note-mark so the long-quote ExpandableText (no style prop) wears it too
