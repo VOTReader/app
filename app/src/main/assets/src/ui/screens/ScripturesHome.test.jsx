@@ -80,6 +80,20 @@ describe('ScripturesHome — every book of a testament, one tap away', () => {
     } finally { setReadingHost(null); _forgetViewsForTests(); }
   });
 
+  it('a tab left as it opened stays on that testament, whatever is picked in another tab since', () => {
+    let tab = { id: 'a', screen: 'scriptures-home' };
+    setReadingHost({ tab: () => tab, patch: (p) => { tab = { ...tab, ...(typeof p === 'function' ? p(tab) : p) }; } });
+    try {
+      renderAt(); cleanup();
+      tab = { id: 'b', screen: 'scriptures-home' };
+      const other = renderAt();
+      act(() => { fireEvent.click(other.getByRole('radio', { name: 'New Testament' })); });
+      cleanup();
+      tab = { id: 'a', screen: 'scriptures-home' };
+      expect(books(renderAt().container)).toEqual(['Genesis', 'Exodus']);
+    } finally { setReadingHost(null); _forgetViewsForTests(); }
+  });
+
   it('drawn for another tab\'s card, it is as that tab was left, not as the one on screen; so is the study Bible\'s introduction', () => {
     setReadingHost({ tab: () => ({ id: 'on-screen', screen: 'scriptures-home' }), patch: () => {} });
     const drawn = (views, page) => render(<BgDrawContext.Provider value={{ restore: null, views }}>{page}</BgDrawContext.Provider>).container;

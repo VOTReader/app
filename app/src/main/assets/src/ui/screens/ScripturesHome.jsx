@@ -46,6 +46,8 @@ export function ScripturesHome({ onSelect, onBack, onSearch, translation, onTran
   const last = read.find((e) => !studyBibleOf(e)) || read[0];
   const [half, setHalf] = React.useState(() => keptHalf(drawn) || (group ? (SCRIPTURE_GENRES.nt.some((g) => g.id === group) ? 'nt' : 'ot')
     : picked || (last ? testamentOf(last.bookId) : 'ot')));
+  // The one it opens on is the tab's too: what is picked in another tab afterwards is not this one's.
+  React.useEffect(() => { if (!drawn && !keptHalf(null)) keepView('scriptures-home', { half }); }, []);   // eslint-disable-line react-hooks/exhaustive-deps -- as it opens
   /** @param {any} id */
   const pick = (id) => { picked = id; keepView('scriptures-home', { half: id }); setHalf(id); };
   const canPick = typeof onTranslation === 'function'
