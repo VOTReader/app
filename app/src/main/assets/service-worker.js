@@ -48,12 +48,12 @@
  * responses, which no URL scheme can detect.
  */
 
-const CACHE_VERSION = 'v1.0.2-2be46bb44d';
+const CACHE_VERSION = 'v1.0.2-df7b4e3bac';
 const CORPUS_VERSION = 'c98'; // c97->c98 (2026-12-31): feat(bible): the Hebrew Names and the Literal Standard are their publishers' present texts [skip ci]; fix(bible): the King James has its hyphens: "Beth-el", "Beer-sheba" [skip ci]; fix(tools): regen-rvr.js reads bible.com's pages as they are built now [skip ci]; fix(studies): "Audio recording" under Purity opens the album with its six parts. Every bump's full note: HISTORY.md, "CORPUS_VERSION changelog".
 // lw-engine-22b: a hash of this whole file with this line blanked (tools/sync-sw-version.js writes it). CACHE_VERSION
 // hashes only the core assets, so a publish that changes only this worker's code, the corpus or a generated map keeps
 // it; a refused build is remembered by BUILD_KEY so any such publish is tried at once.
-const WORKER_FINGERPRINT = '5ab4e093a069';
+const WORKER_FINGERPRINT = 'afca2ada5dda';
 const BUILD_KEY = CACHE_VERSION + '/' + CORPUS_VERSION + '/' + WORKER_FINGERPRINT;
 
 const CORE_CACHE = `vot-core-${CACHE_VERSION}`;
@@ -378,8 +378,8 @@ const ASSET_INTEGRITY = {
   './dist/bundle-a.js': '08f2491b82005339ac23e82132d9b7d5fcf59d41df3ae0f8972c613ba750aeca',
   './dist/bundle-b.js': 'f64823681157285882f1e59a50b950d6eaa65d51aa0c769883c7b2e3f1d540af',
   './dist/bundle-c.js': 'db80972daba248920cfe1c4eae4500bcb91c39b118c8b9f529d34f89f065415c',
-  './dist/bundle-d.js': '0b52a1e5d127ea93f04ad0d828fa45b5b7097d6071669b699d1833178d503a8d',
-  './dist/bundle-w.js': '4ded94c3e020dafd57ac90bc4585d4ef219e374f2707049e07e1b717f90b3130',
+  './dist/bundle-d.js': '82741a65fcb6c32c511f3e2013c4ba64eefb798855140d2e6c32d2f6131bc77b',
+  './dist/bundle-w.js': '4d4b6740159aa63c767c9c247ca19af748ef19a3c8ac7ebaf08099e66978be1a',
   './fonts/reading/source-serif-4-latin-wght-italic.woff2': '68e834b9c19811c711a145be68f690a4441dc603811dcc38be284c72ef6080c5',
   './fonts/reading/source-serif-4-latin-wght-normal.woff2': 'a4788060054b8098f2e9ed76c38d8ae19ccbd19c7687c2f5ee3fbeecf4d8777b',
   './garden-pages.json': 'bbd1da8fda043eac15b8d780f31ab07827088eb7cac2bf518dcd65220cdb833c',
