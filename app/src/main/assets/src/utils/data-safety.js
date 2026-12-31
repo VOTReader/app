@@ -1208,4 +1208,5 @@ export async function weeklyCopy(p) {
   return 'failed';
 }
 
-export const DataSafety = { bringBack, savePreImport, whenJudged, judgedHealthy, weeklyStatus, setWeeklyOn, clearWeeklyCopies, run, saveLatest, freshDatabase, restoreMissing, acceptCurrent, beginClear, abortClear, clearSnapshots, status, _resetForTests };
+// bundle-d reads these off `window`, so a search for an import finds no reader (mergeForRestore: a restore's Undo).
+export const DataSafety = { bringBack, savePreImport, whenJudged, judgedHealthy, weeklyStatus, setWeeklyOn, clearWeeklyCopies, run, saveLatest, freshDatabase, restoreMissing, acceptCurrent, beginClear, abortClear, clearSnapshots, status, mergeForRestore, _resetForTests };

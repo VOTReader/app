@@ -17,7 +17,7 @@ import { IDBFactory, IDBKeyRange as FakeKeyRange } from 'fake-indexeddb';
 import { createBackupFlow } from './backup-flow.js';
 import { MERGE_RESULT_KEY } from './merge-undo.js';
 import { forgetBootRestoreMarker } from './restore-marker.js';
-import { mergeForRestore } from './data-safety.js';
+import { DataSafety } from './data-safety.js';
 import { migrateRp1 } from '../data/plan-catalog.js';
 import { useRestoreGuard } from '../hooks/use-restore-guard.js';
 import { readFileSync, readdirSync } from 'node:fs';
@@ -489,7 +489,7 @@ describe('what was written since a restore stays through its Undo', () => {
     LIB['vot-journal'] = { list: [] };
     write(entry('mine', 'his own', 1));
     put('JournalMediaStore', { allIds: async () => [...media], list: async () => [...media].map((id) => ({ id })), delete: async (id) => { media.delete(id); } });
-    put('DataSafety', { mergeForRestore });
+    put('DataSafety', { mergeForRestore: DataSafety.mergeForRestore });   // as the app has it: off the shared list, not from the module
     G.applyImportPayload.mockImplementation(land);
   });
   /** A Replace the phone broke off once the journal was written, and "Keep it as it is" at the next start. */
