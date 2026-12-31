@@ -125,6 +125,17 @@ describe('guardDoubleTaps', () => {
     expect(clicks()).toBe(4);
   });
 
+  it('a button that deletes answers one question at a press, though the next one stands in its place', () => {
+    const go = put('<button class="ui-btn is-danger">Continue</button>');
+    press(go);
+    vi.advanceTimersByTime(180);
+    press(go);
+    expect(clicks()).toBe(1);
+    vi.advanceTimersByTime(421);
+    press(go);
+    expect(clicks()).toBe(2);
+  });
+
   it('a card that slides away with its page is pressed once; a button that a growing sheet lifts, as often as it is hit', () => {
     const card = put('<button>Next chapter</button>');
     let left = 0, top = 640;

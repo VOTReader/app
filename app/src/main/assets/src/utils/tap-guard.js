@@ -53,7 +53,8 @@ const leftOf = (/** @type {Element} */ el) => el.getBoundingClientRect().left;
 
 /**
  * The second press of a double tap acts only where what was pressed first still stands, or its like does: + and + again, the
- * bar's arrow, Back and Back again. A card that slides away with its page does not stand. How many presses the browser
+ * bar's arrow, Back and Back again. A card that slides away with its page does not stand. Nor does what deletes: its button
+ * may be asking the next question by now (a journal entry's three have one place). How many presses the browser
  * counts says nothing: an iPhone counts every one as the first.
  * @param {Window} [win] @returns {() => void} takes it off again
  */
@@ -65,7 +66,7 @@ export function guardDoubleTaps(win = window) {
   /** @type {HTMLElement | null} */ let shade = null;
   const stands = (/** @type {NonNullable<typeof first>} */ f) => {
     const now = controlOf(doc.elementFromPoint(f.x, f.y));
-    return !!now && (now === f.control ? Math.abs(leftOf(now) - f.left) < 2 : kindOf(now) === f.kind);
+    return !!now && !now.matches('.is-danger') && (now === f.control ? Math.abs(leftOf(now) - f.left) < 2 : kindOf(now) === f.kind);
   };
   const hear = (/** @type {MouseEvent} */ e) => {
     if (e.type === 'pointerdown') {
