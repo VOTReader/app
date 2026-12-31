@@ -256,6 +256,14 @@ describe('behind', () => {
     const r = settle(OLD.missedOne || Object.values(OLD).find((x) => planNow(settle(x, NOW), NOW).missed), NOW);
     expect(aimRun(r, NOW).aimed).toBe(1);
   });
+  it('more on a day read through already: today takes the next readings, and tomorrow has its own amount', () => {
+    for (const o of [{}, { order: 'serial' }, { pace: { mode: 'minutes', n: 20, date: '' } }]) {
+      const run = readDay(mixed(o), at(0)), n = keysOn(run, 0).length, next = settle(setDate(run, key(0), n + 2, at(0)), at(0));
+      sound(next);
+      expect([dayToday(told(next, at(0)), at(0)), keysOn(next, 0).length, keysOn(next, 0).filter((k) => next.ticks[k] === key(0)).length]).toEqual([0, n + 2, n]);
+      expect(on(readDay(next, at(0)), at(0), key(1))).toBe(on(run, at(0), key(1)));
+    }
+  });
   it('paused for ten days it is no more behind than it was, and each weekday has its amount', () => {
     const run = missed({ week: [2, 1, 1, 1, 1, 1, 1] }), waits = pauseRun(run, at(6)), next = goOn(waits, at(16));
     expect([lateOf(waits, at(16)), lateOf(next, at(16))]).toEqual([0, 3]);
