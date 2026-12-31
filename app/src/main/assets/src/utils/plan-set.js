@@ -16,6 +16,7 @@
 
 import {
   WORDS_PER_MIN, dayNum, dateOf, todayKey, isReadingDay, runStatus, planDays, remainingFrom, minutesFor, newRun, finishIfDone, pinRests, tickedOn,
+  itemsWords, nthReadingDay, weekdayOf,
 } from '../data/plan-engine.js';
 import { layOut, packDays, frozen, wordsADay, byCount, dayCount, endOf } from '../data/plan-lay.js';
 import { PLAN_KINDS, countChoice, runName, wholeCollections, collectionItems } from '../data/plan-catalog.js';
@@ -204,6 +205,24 @@ export function withSet(given, set, now) {
   return { ...run, updated: now.getTime() };
 }
 
+/**
+ * How long a plan by words is once it reads other things at the same pace: the days it has, and as many more or fewer as what came or went
+ * takes. Counted anew from all that is left, a book put in and taken out again could move the finish by a day.
+ * @param {PlanRun} as told @param {number} day @param {number} date the first there is to read on @param {PlanTrack[]} tracks what it reads now
+ * @param {number[]} pos @param {number} usual the words a day it has @param {Date} now
+ * @returns {{ per: number, aim?: number, up?: boolean } | null} null: it goes by count or a date, or its days were not all alike by the week
+ */
+function daysKept(as, day, date, tracks, pos, usual, now) {
+  const mode = as.pace && as.pace.mode, key = todayKey(now), left = (/** @type {PlanTrack[]} */ ts, /** @type {number[]} */ at) => itemsWords(ts.flatMap((t, i) => t.items.slice(at[i])));
+  if (mode === 'items' || mode === 'by' || (as.more || []).some((m) => m.until >= key) || Object.entries(as.dates || {}).some(([k, n]) => n > 0 && k >= key)) return null;
+  const per = mode === 'minutes' ? Math.max(1, Number(/** @type {any} */ (as.pace).n) || 1) * WORDS_PER_MIN : usual, live = { ...as, paused: undefined };
+  let days = 0;
+  for (let i = planDays(as).length - day, n = date; i > 0; i--, n++) { n = nthReadingDay(live, n, 0); days += (as.week && Number(as.week[weekdayOf(n)])) || 1; }
+  const words = left(tracks, pos), aim = days * per + words - left(as.tracks, remainingFrom(as, day));
+  // Far from what the pace asks (one long reading is a day of its own), the pace decides.
+  return Math.abs(aim - words) > 2 * per ? { per, up: mode === 'minutes' } : { per, aim };
+}
+
 /** @param {PlanRun} run @param {PlanSet} was @param {PlanSet} set @param {Date} now @returns {PlanRun} */
 function laidBy(run, was, set, now) {
   const as = told(run, now), st = runStatus(as, now), day = Math.min(st.day, st.total), differs = (/** @type {keyof PlanSet} */ k) => JSON.stringify(was[k]) !== JSON.stringify(set[k]);
@@ -220,7 +239,12 @@ function laidBy(run, was, set, now) {
   const aside = (/** @type {PlanRun} */ r) => ({ ...r, ticks: { ...Object.fromEntries(Object.entries(run.ticks || {}).filter(([k]) => !(k in (as.ticks || {})) && !(gone && gone.has(k)))), ...r.ticks } });
   if (out.tracks.every((t, i) => next.pos[i] >= t.items.length)) return finishIfDone(aside({ ...out, updated: now.getTime() }), run.start);
   const on = run.week ? run.week.filter((w) => w > 0) : [], usual = (run.laid && run.laid.per) || wordsADay(run, day) / (on.length ? sum(on) / on.length : 1);
-  out = layOut(out, now, { day: next.day, pos: next.pos, date: firstDate(as, now, out.ticks), per: set.pace.mode === 'minutes' && differs('pace') ? set.pace.n * WORDS_PER_MIN : usual, up: differs('pace') });
+  const paced = differs('pace'), date = firstDate(as, now, out.ticks), kept = paced || differs('week') ? null : daysKept(as, day, date, out.tracks, next.pos, usual, now);
+  /** @type {{ per: number, up?: boolean, aim?: number }} */ const o = kept || { per: set.pace.mode === 'minutes' && paced ? set.pace.n * WORDS_PER_MIN : usual, up: paced };
+  out = layOut(out, now, { day: next.day, pos: next.pos, date, ...o });
+  // The first day laid is one read before today: the next is the first, or the plan would be done a day sooner.
+  const at = runStatus(out, now);
+  if (at.day > next.day && !at.doneToday && !at.finished && !st.doneToday) out = layOut(out, now, { date, ...o, aim: o.aim && o.aim - o.per * (at.day - next.day) });
   if (out.pace && out.pace.mode === 'by') out.pace = { mode: 'by', date: out.pace.date, words: Math.round((out.laid && out.laid.per) || 0) };
   return pinRests(run, aside(aimed(out, st.behind, now)), now);
 }
