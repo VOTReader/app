@@ -3,7 +3,7 @@
    and "last page". They step one page, so they wear the plain ‹ › chevrons the rest of the app uses for back
    and forward. */
 import { describe, it, expect, afterEach } from 'vitest';
-import { render, cleanup, screen } from '@testing-library/react';
+import { render, cleanup, screen, fireEvent } from '@testing-library/react';
 import { GardenView } from './GardenView.jsx';
 import { UI_ICONS } from '../components/UiIcon.jsx';
 
@@ -38,5 +38,19 @@ describe('Garden page buttons (intuit-fix #34)', () => {
     expect(pathsOf(next)).toEqual(iconPaths('chev'));
     // no bar: neither path draws a vertical stroke (the "|" of |◁ ▷|)
     for (const d of [...pathsOf(prev), ...pathsOf(next)]) expect(d).not.toMatch(/v\d/);
+  });
+});
+
+describe('A page turned with the arrow keys', () => {
+  it('draws no ring round the title, which has the focus since the Garden was opened with a mouse', () => {
+    setup();
+    render(<GardenView page={5} onPageChange={() => {}} onBack={() => {}} tier="std" />);
+    const title = screen.getByRole('heading', { level: 1 });
+    title.setAttribute('tabindex', '-1');
+    title.focus();
+    fireEvent.keyDown(title, { key: 'a' });
+    expect(title.hasAttribute('data-turned')).toBe(false);
+    fireEvent.keyDown(title, { key: 'ArrowRight' });
+    expect(title.hasAttribute('data-turned')).toBe(true);   // app.css: [data-turned] has no ring
   });
 });
