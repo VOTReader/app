@@ -3224,6 +3224,13 @@ async function askedOfOthers(list, others, line, query, options) {
   const meant = slips && (got.found.every((f) => f.how === 'near') || list.corrections.every((/** @type {any} */ c) => c.to.replace(/ /g, '') === c.from)) ? applyCorrections(expandContractions(query), list.corrections) : '';
   const again = meant ? otherBibles(meant, options) : null;
   if (again) return inOtherBibles(list, await again(signal), null, meant, true);
+  // a line typed with its book ("the lord will keep your life in psalms") is asked for without it, there
+  const at = got.late || got.found.some((f) => f.how !== 'words') || (options && options.scope) ? null : scopeWord(query), books = (at && at.books) || [];
+  const there = books.length ? otherBibles(/** @type {any} */ (at).rest, { ...options, scope: { bookId: books.length > 1 ? undefined : books[0] } }) : null;
+  if (there) {
+    const g = await there(signal), found = g.found.filter((f) => f.how !== 'words' && books.includes(f.place[0]));
+    if (g.late || found.length) return inOtherBibles(list, { ...g, found }, null, /** @type {any} */ (at).rest);
+  }
   // ...and a word another Bible prints is none: "shofar" was searched for suffer
   const own = slips && !meant && !line ? await searchTopic(query, { ...options, _printed: true }) : list;
   return own.aborted ? own : inOtherBibles(own, got, line, query);

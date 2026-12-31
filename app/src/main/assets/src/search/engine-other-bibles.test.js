@@ -85,6 +85,11 @@ describe('a line in another Bible’s words', () => {
     expect(corrections || []).toEqual([]);
   });
 
+  it('is found when its book is typed with it, there and nowhere else', async () => {
+    for (const q of ['the lord will keep your life in psalms', 'psalms the lord will keep your life']) expect(name((await search(q)).results[0])).toBe('Psalms 1:1 ebr');
+    expect((await search('the lord will keep your life in matthew')).results.filter((/** @type {any} */ e) => e.wording)).toEqual([]);
+  });
+
   it('that is the name of a story: the story’s own verses first, unless it is one of them', async () => {
     const named = async (/** @type {string} */ bookId) => {
       VOT_DATA.NAMED_PASSAGES = [{ keys: ['lamp gleamed in the tower'], bookId, chapter: 1, verseStart: 2, verseEnd: 3 }];
