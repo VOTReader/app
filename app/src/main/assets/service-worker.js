@@ -48,12 +48,12 @@
  * responses, which no URL scheme can detect.
  */
 
-const CACHE_VERSION = 'v1.0.2-b11c7141ee';
+const CACHE_VERSION = 'v1.0.2-2733bc879f';
 const CORPUS_VERSION = 'c97'; // c96->c97 (2026-12-31): the website's corrections to “The State of the Dead and The Fate of the Wicked”, “Grace AND The Law”, “Purity” and the Odds Chart, carried by hand. Every bump's full note: HISTORY.md, "CORPUS_VERSION changelog".
 // lw-engine-22b: a hash of this whole file with this line blanked (tools/sync-sw-version.js writes it). CACHE_VERSION
 // hashes only the core assets, so a publish that changes only this worker's code, the corpus or a generated map keeps
 // it; a refused build is remembered by BUILD_KEY so any such publish is tried at once.
-const WORKER_FINGERPRINT = 'b1511ffc76c1';
+const WORKER_FINGERPRINT = 'cfd78829a5e7';
 const BUILD_KEY = CACHE_VERSION + '/' + CORPUS_VERSION + '/' + WORKER_FINGERPRINT;
 
 const CORE_CACHE = `vot-core-${CACHE_VERSION}`;
@@ -374,11 +374,11 @@ const LETTERS = './dist/bundle-a-vot.js';
 // ── BEGIN GENERATED: ASSET_INTEGRITY (tools/sync-sw-version.js) ──
 const ASSET_INTEGRITY = {
   './': 'daef97f61ebd5e639460bda0174b545b58279c8342be70009733499f9ecc10cf',
-  './dist/app.min.css': 'cf6e330e5842dfef74f59359963bced9764943d1edffa38f086db3edcb43b46d',
+  './dist/app.min.css': '70c2eb4b937f468ef6b70aa7dc230540f4fa71825b9363e8121c4ca5b7d1e640',
   './dist/bundle-a.js': '08f2491b82005339ac23e82132d9b7d5fcf59d41df3ae0f8972c613ba750aeca',
-  './dist/bundle-b.js': '32e156e2601dafc2b32cae2fcbbe6ff1702493abdfe292a2a42e24aacf3d4a3f',
-  './dist/bundle-c.js': 'a5692187dc391ede344b61651450e3038d40cd31595f598b9000c48b637e0d0e',
-  './dist/bundle-d.js': 'f68b0f3ecc49093663d31971c9ff9ba05396913dba6e28db62343634def298f6',
+  './dist/bundle-b.js': '8781d793f950932c3c6d12fb84c200478693a6533ca676ec399632294f1f5fd5',
+  './dist/bundle-c.js': '73bbce30077ad4793c807daf729bf1676ff1c979aea3b5712731dcb173236dbd',
+  './dist/bundle-d.js': '31555d261b40047cf34f0e418477177570e6880fdb517ec5e9e43cca6fbfb1e0',
   './dist/bundle-w.js': '4ded94c3e020dafd57ac90bc4585d4ef219e374f2707049e07e1b717f90b3130',
   './fonts/reading/source-serif-4-latin-wght-italic.woff2': '68e834b9c19811c711a145be68f690a4441dc603811dcc38be284c72ef6080c5',
   './fonts/reading/source-serif-4-latin-wght-normal.woff2': 'a4788060054b8098f2e9ed76c38d8ae19ccbd19c7687c2f5ee3fbeecf4d8777b',

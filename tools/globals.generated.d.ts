@@ -8,7 +8,7 @@
 // known bare-name global as `any`, and on Window every property the
 // page, the Kotlin host or a tool sets. NOT proper types — that's a
 // separate project.
-// Total: 466 distinct identifiers.
+// Total: 465 distinct identifiers.
 
 // Cross-bundle bare-name globals — `any` by design, except React and
 // ReactDOM, typed from @types/react 18 (TYPED_GLOBALS in the generator).
@@ -137,7 +137,6 @@ declare const JournalBlockView: any;
 declare const JournalEditorScreen: any;
 declare const JournalHubScreen: any;
 declare const JournalImageBlock: any;
-declare const JournalIndexStore: any;
 declare const JournalInsertSheet: any;
 declare const JournalNotebookStore: any;
 declare const JournalRecordingSheet: any;
@@ -377,7 +376,7 @@ declare const noteSourceSegments: any;
 declare const onIdle: any;
 declare const parseRefStr: any;
 declare const persistLink: any;
-declare const placeInMended: any;
+declare const placeOnPage: any;
 declare const playerIsActive: any;
 declare const readContainer: any;
 declare const readingFontById: any;
@@ -564,7 +563,6 @@ interface Window {
   JournalHelpers: any;
   JournalHubScreen: any;
   JournalImageBlock: any;
-  JournalIndexStore: any;
   JournalInsertSheet: any;
   JournalMediaStore: any;
   JournalNotebookStore: any;
@@ -893,7 +891,7 @@ interface Window {
   onIdle: any;
   parseRefStr: any;
   persistLink: any;
-  placeInMended: any;
+  placeOnPage: any;
   playerIsActive: any;
   readContainer: any;
   readingFontById: any;
