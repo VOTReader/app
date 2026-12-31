@@ -85,6 +85,19 @@ describe('a line in another Bible’s words', () => {
     expect(corrections || []).toEqual([]);
   });
 
+  it('that is the name of a story: the story’s own verses first, unless it is one of them', async () => {
+    const named = async (/** @type {string} */ bookId) => {
+      VOT_DATA.NAMED_PASSAGES = [{ keys: ['lamp gleamed in the tower'], bookId, chapter: 1, verseStart: 2, verseEnd: 3 }];
+      return (await search('lamp gleamed in the tower')).results.map(name).filter((/** @type {string} */ n) => /^(?:Psalms|Matthew)/.test(n));
+    };
+    try {
+      expect((await named('matthew'))[0]).toBe('Matthew 1:2 ebr');
+      const other = await named('psalms');
+      expect(other[0]).toMatch(/^Psalms 1:[23]$/);
+      expect(other).toContain('Matthew 1:2 ebr');
+    } finally { VOT_DATA.NAMED_PASSAGES = []; }
+  });
+
   it('a word no text of his has is no unknown word when another Bible has it', async () => {
     const r = await search('watchtower');
     expect(name(r.results[0])).toBe('Psalms 1:3 ebr');

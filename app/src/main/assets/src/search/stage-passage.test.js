@@ -77,7 +77,7 @@ describe('under a passage opened by its name', () => {
 });
 
 describe('toldAgain', () => {
-  const S = [['matthew-plain', 8, 23, 27, 'The Storm Calmed'], ['matthew', 8, 23, 27, 'The Storm Calmed'], ['mark', 4, 35, 41, 'The Storm Calmed'], ['mark', 4, 1, 9, 'Introduction'], ['luke', 1, 1, 4, 'Introduction']]
+  const S = [['matthew-plain', 8, 23, 27, 'The Storm Calmed'], ['matthew', 8, 23, 27, 'The Storm Calmed'], ['mark', 4, 35, 41, 'The Storm Calmed'], ['mark', 4, 1, 9, 'Introduction'], ['luke', 1, 1, 4, 'Introduction'], ['psalms', 1, 1, 6, 'The Way of the Righteous'], ['proverbs', 4, 10, 19, 'The Way of the Righteous']]
     .map(([bookId, ch, v, ve, heading]) => /** @type {any} */ ({ bookId, ch, v, ve, heading }));
   it('another book\'s section under the same heading, by its first verse', () => {
     expect(toldAgain(S, { bookId: 'mark', chapter: 4, verseStart: 38 })).toEqual(['matthew:8:23']);
@@ -86,6 +86,9 @@ describe('toldAgain', () => {
   it('none for a heading many books open with, and for a place with no section', () => {
     expect(toldAgain(S, { bookId: 'luke', chapter: 1 })).toEqual([]);
     expect(toldAgain(S, { bookId: 'john', chapter: 1 })).toEqual([]);
+  });
+  it('a psalm and a proverb under one heading tell no one story', () => {
+    expect(toldAgain(S, { bookId: 'psalms', chapter: 1 })).toEqual([]);
   });
 });
 

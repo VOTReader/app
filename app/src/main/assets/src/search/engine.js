@@ -3256,6 +3256,9 @@ function inOtherBibles(r, got, line, query, mended = false) {
   const [first, second] = readsIn({ translation: stats.translation }), own = (/** @type {[string, number, number]} */ p) => ((searchData().NT_BOOK_IDS || []).includes(p[0]) ? second : first);
   const found = got.found.filter((f) => (f.how === 'line' ? f.in !== own(f.place) : !(named || quoted)));
   if (!found.length || !msIndex) return r;
+  // (a story's name that a verse elsewhere says as well, "the first fruits of the Spirit": after the story's own)
+  const story = r.parsed && r.parsed.kind === 'named-passage' ? r.parsed : null, inStory = (/** @type {[string, number, number]} */ [b, c, v]) => b === String(story.bookId).replace('-plain', '')
+    && c * 1000 + v >= story.chapter * 1000 + (story.verseStart || 0) && c * 1000 + v <= (story.chapterEnd || story.chapter) * 1000 + (story.verseEnd || 999);
   const at = (/** @type {[string, number, number]} */ p) => p.join(':'), ids = verseIds();
   const content = lineAsCompared(query).filter((w) => !isStopTerm(w)).map(lemma), run = joinApostropheS(kjvEncode(expandContractions(query)));
   // the texts that say it: those the line found, else any that has the words in a row; words too common to tell are in his own
@@ -3273,6 +3276,7 @@ function inOtherBibles(r, got, line, query, mended = false) {
   const results = withOthers(r.unquoted ? [] : r.results, found, {
     long: run.length >= LINE_LEADS && content.length > 3,
     few: run.length < 3,
+    aside: !!story && !found.some((f) => inStory(f.place)),
     words: run.length,
     telling: content.length,
     lacks,

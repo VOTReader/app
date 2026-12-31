@@ -26,6 +26,8 @@ import { worthOf } from './worth.js';
 const bookOf = (/** @type {string} */ id) => String(id).replace('-plain', '');
 /** A heading many books open with: no story's. */
 const NO_STORY = 'Introduction';
+/** Two of these under one heading say alike, they do not tell one story ("The Way of the Righteous and the Wicked": Psalm 1, Proverbs 4). */
+const POETRY = new Set(['job', 'psalms', 'proverbs', 'ecclesiastes', 'songofsolomon']);
 /** How far down the ranking a text is read for the name. */
 const REACH = 60;
 /** The passage's own verses that stand with the first, at most. */
@@ -42,7 +44,7 @@ export function toldAgain(list, p) {
   const book = bookOf(p.bookId), v = p.verseStart || 1;
   const own = list.find((s) => bookOf(s.bookId) === book && s.ch === p.chapter && s.v <= v && v <= s.ve);
   if (!own || own.heading === NO_STORY) return [];
-  return [...new Set(list.filter((s) => s.heading === own.heading && bookOf(s.bookId) !== book).map((s) => bookOf(s.bookId) + ':' + s.ch + ':' + s.v))];
+  return [...new Set(list.filter((s) => s.heading === own.heading && bookOf(s.bookId) !== book && !(POETRY.has(book) && POETRY.has(bookOf(s.bookId)))).map((s) => bookOf(s.bookId) + ':' + s.ch + ':' + s.v))];
 }
 
 /**
