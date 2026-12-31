@@ -1304,7 +1304,7 @@ export function buildScreenRoutes({
           _startNewTrail();
           // A friend's link brought him: he begins with what he was sent, where he left it, not with Volume One.
           if (readHistory?.[0]) {
-            openHistoryEntry({ screen, setSurpriseAnchor, setGenreId, setActiveReadKey, setLastReadForVol, setLastReadChapters, getStudyById, studyReadKey,
+            openHistoryEntry({ screen, bookId, letterId, studyId, setSurpriseAnchor, setGenreId, setActiveReadKey, setLastReadForVol, setLastReadChapters, getStudyById, studyReadKey,
               navigateToLink: (/** @type {any} */ to) => {
                 if (to.studyId) { selectStudyChapter(to.studyId, to.studyChapterId); return; }
                 if (to.bookId) { setBookId(to.bookId); setChapterNum(to.chapter); setScreen(to.bookId === 'matthew' ? 'matthew-ch' : 'bible-ch'); return; }
