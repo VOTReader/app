@@ -82,6 +82,16 @@ describe('BibleChapterView — the KJV for this visit (idea A)', () => {
     expect(row().querySelector('button').textContent).toBe('Read in NKJV-R');
   });
 
+  it('the visit ends where another Bible is picked while the page is away, in Settings', () => {
+    const anchor = { type: 'verse', verses: [13], edition: 'kjv', over: 'nkjv', landed: true };
+    render(at(20, anchor));
+    expect(row(), 'the same Bible as before').not.toBeNull();
+    cleanup();
+    render(at(20, anchor, { translation: 'rnkjv' }));
+    expect(verse(13)).toContain('You shall not murder.');
+    expect(row()).toBeNull();
+  });
+
   it('the visit ends with the chapter: the next one, and this one again, read the reader’s edition', () => {
     const anchor = { type: 'verse', verses: [13], edition: 'kjv' };
     const { rerender } = render(at(20, anchor));

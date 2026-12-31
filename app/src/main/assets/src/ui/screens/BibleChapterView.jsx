@@ -57,7 +57,7 @@ export function BibleChapterView(props) {
   // FIXC: a translation the reader picks here (the ⋯ menu's "Bible translation", which says so with
   // vot:translation-pick) is shown at once, though this book's recording is loaded or a search showed the KJV: the
   // pick did nothing while either held the page. It holds while that recording stays loaded, from chapter to chapter.
-  const [visit, setVisit] = React.useState(/** @type {{ key: string, ed: string, verse: number, from: number[] } | null} */ (null));
+  const [visit, setVisit] = React.useState(/** @type {{ key: string, ed: string, verse: number, from: number[], over?: string } | null} */ (null));
   const recId = recording ? book.id + ':' + recording : '';
   const [, setPicked] = React.useState(0);
   const ownPick = !!recId && pickedOver === recId;
@@ -81,7 +81,7 @@ export function BibleChapterView(props) {
   const chapterKey = book.id + ':' + chapter.num;
   const chapterKeyRef = React.useRef(chapterKey);
   chapterKeyRef.current = chapterKey;
-  const asked = !inert && !matchingRecording && visit && visit.key === chapterKey ? visit.ed : picked;
+  const asked = !inert && !matchingRecording && visit && visit.key === chapterKey && (visit.over || picked) === picked ? visit.ed : picked;   // over: another Bible picked since, in Settings too, is shown
   const visitEdition = asked !== picked && bibleFor(asked, book.id) !== readerTranslation ? bibleFor(asked, book.id) : null;
   const translation = visitEdition || recordingEdition;
   const altShown = translation !== picked;
@@ -205,7 +205,7 @@ export function BibleChapterView(props) {
     if (!surpriseAnchor || surpriseAnchor.type !== "verse") return;
     const vs = surpriseAnchor.verses;
     // idea A: the edition the search found the verse in, for this visit of this chapter
-    const found = surpriseAnchor.edition && !ownAgain.has(vs) ? { key: chapterKeyRef.current, ed: surpriseAnchor.edition, verse: vs[0], from: vs } : null;
+    const found = surpriseAnchor.edition && !ownAgain.has(vs) ? { key: chapterKeyRef.current, ed: surpriseAnchor.edition, verse: vs[0], from: vs, over: surpriseAnchor.over } : null;
     setVisit(found);
     if (surpriseAnchor.landed) { visitCentredRef.current = found; return; }   // made before: the page opens where it was left (utils/scroll-key.js)
     setHighlightedVerses(vs);

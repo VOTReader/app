@@ -646,7 +646,7 @@ describe('useSearch — handleSearchSelect (Orama doc results)', () => {
   it('a verse its KJV wording found opens in the KJV: the anchor names the edition', () => {
     const { result, props } = setup();
     act(() => { result.current.handleSearchSelect({ doc: { kind: 'verse', bookId: 'exodus', chapterNum: 20, verseNum: 13, translation: 'nkjv' }, kjvWording: true }); });
-    expect(props.setSurpriseAnchor).toHaveBeenLastCalledWith({ type: 'verse', verses: [13], edition: 'kjv' });
+    expect(props.setSurpriseAnchor).toHaveBeenLastCalledWith({ type: 'verse', verses: [13], edition: 'kjv', over: 'nkjv' });
     act(() => { result.current.handleSearchSelect({ doc: { kind: 'verse', bookId: 'exodus', chapterNum: 20, verseNum: 13, translation: 'kjv' }, kjvWording: true }); });
     expect(props.setSurpriseAnchor).toHaveBeenLastCalledWith({ type: 'verse', verses: [13] });
     act(() => { result.current.handleSearchSelect({ doc: { kind: 'verse', bookId: 'matthew', chapterNum: 5, verseNum: 3 }, kjvWording: true }); });
@@ -659,9 +659,9 @@ describe('useSearch — handleSearchSelect (Orama doc results)', () => {
     const { result, props } = setup();
     const open = (/** @type {any} */ ref) => act(() => { result.current.handleSearchSelect({ __direct: true, __corpus: 'all', ref: { kind: 'ref-bible', edition: 'kjv', ...ref } }); });
     open({ bookId: 'exodus', chapter: 20, verseStart: 13 });
-    expect(props.setSurpriseAnchor).toHaveBeenLastCalledWith({ type: 'verse', verses: [13], edition: 'kjv' });
+    expect(props.setSurpriseAnchor).toHaveBeenLastCalledWith({ type: 'verse', verses: [13], edition: 'kjv', over: 'nkjv' });
     open({ bookId: 'psalms', chapter: 23 });
-    expect(props.setSurpriseAnchor).toHaveBeenLastCalledWith({ type: 'verse', verses: [1], edition: 'kjv', landed: true });
+    expect(props.setSurpriseAnchor).toHaveBeenLastCalledWith({ type: 'verse', verses: [1], edition: 'kjv', over: 'nkjv', landed: true });
     open({ bookId: 'matthew', chapter: 5, verseStart: 3 });
     expect(props.setBookId).toHaveBeenLastCalledWith('matthew-plain');
   });
