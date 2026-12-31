@@ -2039,7 +2039,7 @@
       .sg-rail.sg-people > .sg-tile { width: calc(92px * var(--font-scale, 1)); }   /* wider with the reader's text: at 130 % it said "YahuShu / a" */
       .sg-rail.sg-people .sg-cv { width: 84px; margin: 0 auto; }
       .sg-tile.is-current .sg-tile-name, .sg-face.is-current :is(.sg-face-name, .sg-face-title), .sg-row.is-current .sg-row-title { color: var(--accent); }
-      @media (min-width: 700px) { .sg-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); } .sg-tiles:has(> :nth-child(3):last-child) { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+      @media (min-width: 700px) { .sg-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); } .sg-tiles:has(> :nth-child(3):last-child) { grid-template-columns: repeat(3, minmax(min-content, 1fr)); } }
       .vot-large-text .sg-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       /* every name whole, two across at 300 % too ("Scriptu / re"): it stops growing where a row's title does */
       .vot-large-text .sg-tile-name { font-size: min(var(--fs-16), 8vw); }
