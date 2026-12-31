@@ -59,3 +59,7 @@ describe('no journal screen still says voice memo, voice recording or image (int
     });
   }
 });
+
+it('a length counts as every clock does: a second shows when it is over', () => {
+  expect([0, 0.9, 12.6, 59.9, 60, 605].map((s) => JournalHelpers.formatDuration(s))).toEqual(['0:00', '0:00', '0:12', '0:59', '1:00', '10:05']);
+});

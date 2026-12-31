@@ -6,6 +6,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, act, cleanup } from '@testing-library/react';
 import { downsampleWave, JournalRecordingSheet } from './JournalRecordingSheet.jsx';
 import { ConfirmStrip } from '../components/ConfirmStrip.jsx';
+import { JournalHelpers } from '../../data/journal-helpers.js';
 import { takeInHand } from '../../utils/memo-draft.js';
 import { _resetNativeMemoRecoveryForTest, MEMOS_RECOVERED_EVENT, recoverNativeMemos } from '../../utils/native-memo-recovery.js';
 /* The sheet reads PlatformBridge as a free global (it rides the lazy
@@ -251,6 +252,26 @@ describe('JournalRecordingSheet — durable before preview (journal-3)', () => {
     cleanup();
     vi.useRealTimers();
     delete window.JournalMediaStore;
+  });
+
+  it('the length saved is the one the clock stopped on; the recorder\'s own count stands where the clock had none', async () => {
+    for (const [ms, own, length] of [[12900, 13040, 12], [12600, 12600, 12], [13020, 12950, 13], [1300, 60700, 60]]) {
+      const { puts } = stubMediaStore();
+      const onSave = vi.fn();
+      const { container } = render(<JournalRecordingSheet onSave={onSave} onClose={() => {}} />);
+      act(() => { vi.advanceTimersByTime(10); });
+      act(() => { vi.advanceTimersByTime(ms - 10); });
+      fireEvent.click(screen.getByText('Finish'));
+      await act(async () => {
+        window.__onNativeRecordingComplete(null, own, 'audio/webm', new Blob([new Uint8Array([1, 2, 3])], { type: 'audio/webm' }));
+        await Promise.resolve(); await Promise.resolve();
+      });
+      expect(puts[0].duration, ms + ' ms').toBe(length);
+      expect(container.querySelector('.jrn-rec-time-total').textContent).toBe('/ ' + JournalHelpers.formatDuration(length));
+      fireEvent.click(screen.getByText('Save'));
+      expect(onSave.mock.calls[0][0].duration).toBe(length);
+      cleanup();
+    }
   });
 
   it('R1: the blob is in the media store, marked unlinked, by the time preview renders', async () => {

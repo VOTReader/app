@@ -282,7 +282,7 @@ export var JournalHelpers = (function() {
 
   function formatDuration(seconds) {
     if (!seconds && seconds !== 0) return '';
-    seconds = Math.round(seconds);
+    seconds = Math.floor(seconds);   // as every clock counts: 0:13 comes when 13 seconds are over
     var m = Math.floor(seconds / 60);
     var s = String(seconds % 60).padStart(2, '0');
     return m + ':' + s;

@@ -74,7 +74,7 @@ async function _recover(deps) {
       type: 'audio',
       blob,
       mime: blob.type || 'audio/mp4',
-      duration: row.dur > 0 ? Math.max(1, Math.round(row.dur / 1000)) : 0,
+      duration: row.dur > 0 ? Math.max(1, Math.floor(row.dur / 1000)) : 0,
       unlinked: true,
       sourceName: name,
     };

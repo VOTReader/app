@@ -140,7 +140,7 @@ export function createMemoDraft(opts) {
         type: 'audio',
         blob: s.blob,
         mime: s.blob.type || s.mime || 'audio/webm',
-        duration: Math.max(1, Math.round((s.durMs || 0) / 1000)),
+        duration: Math.max(1, Math.floor((s.durMs || 0) / 1000)),
         created,
         unlinked: true,
         draftFor: opts.owner || '',
