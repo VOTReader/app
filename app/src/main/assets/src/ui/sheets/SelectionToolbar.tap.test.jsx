@@ -227,6 +227,8 @@ describe('a finger held between two lines, where Chrome chooses no word', () => 
     click(1);
     expect(words()).toBe(V[1]);
     expect(/** @type {HTMLElement} */ (sheet()).style.pointerEvents, 'the second click goes through the sheet, to the word').toBe('none');
+    act(() => { vi.advanceTimersByTime(310); });
+    expect(/** @type {HTMLElement} */ (sheet()).style.pointerEvents, 'a slow one too, up to half a second').toBe('none');
     click(2);
     expect(words()).toBe('man');
     expect(sheet()).toBeTruthy();
