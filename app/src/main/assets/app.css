@@ -4485,7 +4485,7 @@
     /* What moves between the page and its card: the picture at full size, above everything. */
     .tab-hero { position:absolute; left:0; top:0; z-index:10; overflow:hidden; transform-origin:0 0; background:var(--bg); will-change:transform, opacity; }
 
-    .tab-switcher-foot { position:absolute; left:0; right:0; bottom:0; z-index:3; display:flex; justify-content:center; padding:28px var(--gutter) calc(20px + var(--dock-sys)); background:linear-gradient(to top, var(--bg) 45%, transparent); pointer-events:none; }
+    .tab-switcher-foot { position:absolute; left:0; right:0; bottom:0; z-index:3; display:flex; justify-content:center; padding:28px var(--gutter) calc(20px + var(--dock-sys)); background:linear-gradient(to top, var(--bg) calc(100% - 28px), transparent); pointer-events:none; }   /* the cards end above the button: on a phone on its side their names ran into it */
     .tab-switcher-foot > * { pointer-events:auto; }
     .tab-switcher-new { min-width:min(11rem, 100%); }
     /* What was closed is said above the New tab button, never over it. */
