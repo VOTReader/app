@@ -6,6 +6,7 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, cleanup, act } from '@testing-library/react';
 import { ConfirmStrip } from '../components/ConfirmStrip.jsx';
 import { AnnotationStore } from '../../stores/annotation-store.js';
+import { mergeAnnotationsStore, mergeNotesStore } from '../../stores/store-merge.js';
 import { NoteStore } from '../../stores/note-store.js';
 import { NoteDefaultStore } from '../../stores/note-default-store.js';
 import { NoteSheet } from './NoteSheet.jsx';
@@ -115,6 +116,19 @@ describe('NoteSheet: a note whose mark is gone', () => {
     fireEvent.click(screen.getByText('Edit'));
     act(() => { AnnotationStore.replaceAll(marks); });
     fireEvent.click(screen.getByText('Cancel'));
+    expect(look()).toBe('highlight yellow');
+  });
+
+  it('a note deleted in the other window and saved here comes back with its mark, as it looked', () => {
+    note('My words');
+    const before = JSON.parse(JSON.stringify({ marks: AnnotationStore.all(), notes: NoteStore.all() }));
+    render(<NoteSheet groupId="g" startInEditMode={false} onClose={() => {}} />);
+    fireEvent.click(screen.getByText('Edit'));
+    fireEvent.change(document.querySelector('.note-sheet-textarea'), { target: { value: 'Other words' } });
+    fireEvent.click(screen.getByText('Save'));
+    // What this window writes once it finds the other's delete on the disk (cached-store.js).
+    expect(mergeNotesStore(before.notes, NoteStore.all(), {}).g.body).toBe('Other words');
+    expect(mergeAnnotationsStore(before.marks, AnnotationStore.all(), {})['bible:john:3:16']).toHaveLength(1);
     expect(look()).toBe('highlight yellow');
   });
 });
