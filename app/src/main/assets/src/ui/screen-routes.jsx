@@ -582,7 +582,7 @@ export function buildScreenRoutes({
   })();
   // `plain`: "results" is a word, not a title, so the pill reads it in its label's case (Track D).
   const _readerBackHint = _searchBack ? { title: RESULTS_LABEL, volumeLabel: null, plain: true } : backHint;
-  const _searchLook = isSearchLook({ fromSearch, searchLanding, screen, bookId, chapterNum, letterId, studyId, studyChapterId });
+  const _searchLook = isSearchLook({ fromSearch, fromSurprise, searchLanding, screen, bookId, chapterNum, letterId, studyId, studyChapterId });
   // plans2: following a plan is asking for its reads to count, so a plan's chapter or letter keeps the read detector on
   // with Mark as read off (only reads outside plans stay unmarked).
   // A place: { bookId, chapterNum } (a Bible or Matthew chapter) or { volKey, letterId } (a letter-shaped page).

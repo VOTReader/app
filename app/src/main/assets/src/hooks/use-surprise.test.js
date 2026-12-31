@@ -61,9 +61,9 @@ const baseProps = () => ({
   setChapterNum: vi.fn(),
   setScreen: vi.fn(),
   setLetterId: vi.fn(),
-  setActiveReadKey: vi.fn(),
-  setLastReadForVol: vi.fn(),
-  selectStudyChapter: vi.fn(),
+  setStudyId: vi.fn(),
+  setStudyChapterId: vi.fn(),
+  setSearchLanding: vi.fn(),
 });
 
 // Force _randomIndex to deterministically return `idx` for any pool. Stubs
@@ -105,15 +105,16 @@ describe('useSurprise — branch dispatch', () => {
     expect(props.setScreen).toHaveBeenCalledWith('bible-ch');
   });
 
-  it('study branch: delegates to selectStudyChapter', () => {
+  it('study branch: the study and its part, as a look', () => {
     const props = baseProps();
     const { result } = renderHook(() => useSurprise(props));
     setRandomIndex(3, 5);  // 4th item: study s-ok / ok-1
     act(() => { result.current.handleSurprise(); });
-    expect(props.selectStudyChapter).toHaveBeenCalledWith('s-ok', 'ok-1');
+    expect(props.setStudyChapterId).toHaveBeenCalledWith('ok-1');
+    expect(props.setSearchLanding).toHaveBeenCalledWith('bible-study-chapter:s-ok:ok-1');
   });
 
-  it('col-letter branch: setLetterId + activeReadKey w/ commit + setScreen', () => {
+  it('col-letter branch: the letter, as a look (his place moves once he reads it)', () => {
     const props = baseProps();
     const { result } = renderHook(() => useSurprise(props));
     setRandomIndex(4, 5);  // 5th item: col two / wide
@@ -121,10 +122,7 @@ describe('useSurprise — branch dispatch', () => {
     expect(props.setLetterId).toHaveBeenCalledWith('wide');
     expect(props.setFromSurprise).toHaveBeenCalledWith(true); // UX1: flagged on every branch
     expect(props.setScreen).toHaveBeenCalledWith('vot-letter');
-    expect(props.setActiveReadKey).toHaveBeenCalledWith('vol:two', expect.any(Function));
-    const commitFn = props.setActiveReadKey.mock.calls[0][1];
-    commitFn();
-    expect(props.setLastReadForVol).toHaveBeenCalledWith('two', 'wide');
+    expect(props.setSearchLanding).toHaveBeenCalledWith('vot-letter:wide');
   });
 });
 
@@ -138,7 +136,8 @@ describe('useSurprise — pool filtering', () => {
     const { result } = renderHook(() => useSurprise(props));
     setRandomIndex(3, 5);
     act(() => { result.current.handleSurprise(); });
-    expect(props.selectStudyChapter).toHaveBeenCalledWith('s-ok', 'ok-1');
+    expect(props.setStudyChapterId).toHaveBeenCalledWith('ok-1');
+    expect(props.setSearchLanding).toHaveBeenCalledWith('bible-study-chapter:s-ok:ok-1');
   });
 
   it('collections without surpriseType are filtered (no-surprise excluded)', () => {
@@ -180,7 +179,6 @@ describe('useSurprise — pool filtering', () => {
     act(() => { result.current.handleSurprise(); });
     expect(props.setLetterId).toHaveBeenCalledWith('passover');
     expect(props.setScreen).toHaveBeenCalledWith('holy-days-entry');
-    expect(props.setActiveReadKey).toHaveBeenCalledWith('vol:holydays', expect.any(Function));
   });
 
   it('a collection with surpriseType: null stays out of the pool', () => {
@@ -240,7 +238,7 @@ describe('useSurprise — pool filtering', () => {
     act(() => { result.current.handleSurprise(); });
     expect(props.setBookId).not.toHaveBeenCalled();
     expect(props.setScreen).not.toHaveBeenCalled();
-    expect(props.selectStudyChapter).not.toHaveBeenCalled();
+    expect(props.setStudyId).not.toHaveBeenCalled();
     expect(bibleLoad).toHaveBeenCalledTimes(1);
     expect(matthewLoad).toHaveBeenCalledTimes(1);
     expect(votLoad).toHaveBeenCalledTimes(1);

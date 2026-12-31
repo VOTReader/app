@@ -26,13 +26,12 @@
      setBookId,           Nav setters.
        setChapterNum,
        setScreen,
-       setLetterId
-     setActiveReadKey     From useReadingDwell. Sets the dwell-timer
-                          gate + last-read commit for the col-letter
-                          branch.
-     setLastReadForVol    From useReadingPositionNav. Same branch.
-     selectStudyChapter   From useBibleStudies. The 'study' branch
-                          delegates to it.
+       setLetterId,
+       setStudyId,
+       setStudyChapterId
+     setSearchLanding     From useReadingPositionNav. The page picked is a
+                          look, as a hit of Search is (utils/search-visit.js):
+                          the reader's place moves to it once he reads it.
 
    RETURNS: { handleSurprise }
 
@@ -53,6 +52,7 @@
  */
 import { COLLECTIONS, COL_BY_KEY, _studies, colLetterArr, colPreface } from '../data/scripture-resolution.js';
 import { tabActionCount } from './use-navigate-to-link.js';
+import { readingPlaceKey } from '../utils/search-visit.js';
 import { noteLoading, noteDone, noteGaveUp } from '../utils/wait-notice.js';
 
 function _randomIndex(max) {
@@ -80,17 +80,18 @@ function _randomIndex(max) {
  *   setChapterNum: (v: any) => void,
  *   setScreen: (v: any) => void,
  *   setLetterId: (v: any) => void,
- *   setActiveReadKey: (key: string, commitFn?: (() => void) | null) => void,
- *   setLastReadForVol: (volKey: string, id: string) => void,
- *   selectStudyChapter: (sid: string, chId: string) => void
+ *   setStudyId: (v: any) => void,
+ *   setStudyChapterId: (v: any) => void,
+ *   setSearchLanding: ((v: string | null) => void) | null
  * }} args
  * @returns {{ handleSurprise: () => void }}
  */
 export function useSurprise({
   setSurpriseAnchor, setFromSurprise,
-  setBookId, setChapterNum, setScreen, setLetterId,
-  setActiveReadKey, setLastReadForVol, selectStudyChapter,
+  setBookId, setChapterNum, setScreen, setLetterId, setStudyId, setStudyChapterId, setSearchLanding,
 }) {
+  /** Open the page, as a look. @param {Parameters<typeof readingPlaceKey>[0]} place */
+  const open = (place) => { if (setSearchLanding) setSearchLanding(readingPlaceKey(place)); setScreen(place.screen); };
   const handleSurprise = () => {
     // Q8 lazy-load made MATTHEW / BIBLE_BOOK_LIST undefined until their loaders
     // resolve. Guard each source so the pool builds cleanly during the load
@@ -136,17 +137,16 @@ export function useSurprise({
     // a book the user never chose. The back router consumes + clears the flag.
     setFromSurprise(true);
     if (pick._k === 'matthew') {
-      setBookId('matthew'); setChapterNum(pick.num); setScreen('matthew-ch');
+      setBookId('matthew'); setChapterNum(pick.num); open({ screen: 'matthew-ch', chapterNum: pick.num });
     } else if (pick._k === 'bible') {
-      setBookId(pick.bookId); setChapterNum(pick.num); setScreen('bible-ch');
+      setBookId(pick.bookId); setChapterNum(pick.num); open({ screen: 'bible-ch', bookId: pick.bookId, chapterNum: pick.num });
     } else if (pick._k === 'study') {
-      selectStudyChapter(pick.studyId, pick.chId);
+      setStudyId(pick.studyId); setStudyChapterId(pick.chId); open({ screen: 'bible-study-chapter', studyId: pick.studyId, studyChapterId: pick.chId });
     } else {
       const col = COL_BY_KEY.get(pick.volKey);
       if (!col) return;
       setLetterId(pick.id);
-      setActiveReadKey('vol:' + col.volKey, () => setLastReadForVol(col.volKey, pick.id));
-      setScreen(col.letterScreen);
+      open({ screen: col.letterScreen, letterId: pick.id });
     }
   };
 

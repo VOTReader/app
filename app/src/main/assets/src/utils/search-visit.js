@@ -31,6 +31,9 @@
       the place arms and tracks like any other read, so a letter found by
       search and read to the end is marked read and becomes the resume point.
       A tap in and out still records nothing.
+
+   A page Surprise me picked (use-surprise.js, fromSurprise) is such a look too: the page he was reading stays his place
+   until he reads the new one.
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { COL_BY_LETTER_SC } from '../data/scripture-resolution.js';
@@ -70,12 +73,12 @@ export const SEARCH_LOOK_MS = 8000;
  * Whether the reader is on the place a search hit opened, with the search
  * breadcrumb live and the look not yet retired (searchLanding is null once
  * they read). The arm and the routes' read-tracker gate both ask this.
- * @param {{ fromSearch?: boolean, searchLanding?: string | null, screen?: string | null, bookId?: string | null,
+ * @param {{ fromSearch?: boolean, fromSurprise?: boolean, searchLanding?: string | null, screen?: string | null, bookId?: string | null,
  *   chapterNum?: number | string | null, letterId?: string | null, studyId?: string | null, studyChapterId?: string | null }} s
  * @returns {boolean}
  */
-export function isSearchLook({ fromSearch, searchLanding, ...place }) {
-  return !!fromSearch && !!searchLanding && searchLanding === readingPlaceKey(place);
+export function isSearchLook({ fromSearch, fromSurprise, searchLanding, ...place }) {
+  return !!(fromSearch || fromSurprise) && !!searchLanding && searchLanding === readingPlaceKey(place);
 }
 
 /**

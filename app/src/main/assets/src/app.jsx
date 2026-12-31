@@ -362,7 +362,7 @@ function App() {
     setBookId, setChapterNum, setScreen, setGenreId,
     setActiveReadKey,
     setLastReadLetterMap, setLastReadChapters,
-    getStudyById, tabField, fromSearch, inList: onTour || !!under, aside,
+    getStudyById, tabField, fromSearch, fromSurprise, inList: onTour || !!under, aside,
   });
 
   /* Tap-through openers (P7f). goToLetterFromMatthew + openInAppLetter
@@ -541,8 +541,7 @@ function App() {
   /* handleSurprise → src/hooks/use-surprise.js (P7j). */
   const { handleSurprise } = useSurprise({
     setSurpriseAnchor, setFromSurprise,
-    setBookId, setChapterNum, setScreen, setLetterId,
-    setActiveReadKey, setLastReadForVol, selectStudyChapter,
+    setBookId, setChapterNum, setScreen, setLetterId, setStudyId, setStudyChapterId, setSearchLanding,
   });
 
   /* Search domain — state + helpers + handlers + window.__goSearch bridge.
