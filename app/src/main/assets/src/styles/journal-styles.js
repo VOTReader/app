@@ -75,6 +75,8 @@
   R('.jrn-passage .jrn-expand-body.is-clamped { -webkit-line-clamp: 14; }');
   R('.jrn-source { display: inline-flex; align-items: center; gap: 4px; position: relative; margin: 6px 0 0; padding: 0; border: 0; background: none; color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-meta); line-height: var(--lh-meta); text-align: left; overflow-wrap: anywhere; }');
   R('button.jrn-source { cursor: pointer; }');
+  R('.jrn-embed-image > .jrn-source { margin: 8px 56px 8px 14px; }');   // in the editor it stands over the photo, in its frame, beside the photo's x
+  R('.jrn-source:has(+ .jrn-embed-audio) { margin-bottom: 6px; }');
   R('button.jrn-source::after { content: ""; position: absolute; inset: -12px -10px; }');
   R('button.jrn-source:active { color: var(--accent); }');
 
