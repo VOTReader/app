@@ -6009,6 +6009,7 @@
     .wm .ws3-about-line:empty { display:none; }
     /* ── end Send feedback ── */
     /* ── WS4 settings (st-find, st-restored, st-verify, fr-1, fr-2) ── */
+    .about-year { white-space: nowrap; }   /* the dash stays with its year: at 393 to 480 px it began the next line */
     .about-whole { display: inline-block; max-width: 100%; text-wrap: balance; }   /* the site's address, and the line quoted, each whole on its line */
     /* what a search of Settings finds: the same cards, apart, without the groups they live in */
     .ws4-found-card { padding:0; border:0; border-radius:0; background:none; overflow:visible; }
