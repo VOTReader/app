@@ -155,6 +155,37 @@ function dropFrontier(key) {
 }
 
 /**
+ * A mark made, taken back or cleared in one window shows in the app's other windows at once: they learned of it after a reload.
+ * Each tells what changed; what it heard itself it does not tell again (`told`). The stores' merge keeps the marks as before.
+ * @param {Record<string, any>} readItems @param {(change: (p: Record<string, any>) => Record<string, any>) => void} setReadItems
+ */
+function useMarksOfOtherWindows(readItems, setReadItems) {
+  const told = React.useRef(readItems);
+  const line = React.useRef(/** @type {BroadcastChannel | null} */ (null));
+  React.useEffect(() => {
+    if (typeof BroadcastChannel !== 'function') return undefined;
+    const ch = line.current = new BroadcastChannel('votreader-read');
+    ch.onmessage = ({ data }) => {
+      const take = (/** @type {Record<string, any>} */ p) => {
+        const next = { ...p, ...data.now };
+        for (const k of data.gone) delete next[k];
+        return next;
+      };
+      told.current = take(told.current);
+      setReadItems(take);
+    };
+    return () => { line.current = null; ch.close(); };
+  }, [setReadItems]);
+  React.useEffect(() => {
+    const was = told.current;
+    told.current = readItems;
+    const now = Object.fromEntries(Object.entries(readItems).filter(([k, n]) => was[k] !== n));
+    const gone = Object.keys(was).filter((k) => !(k in readItems));
+    if (line.current && (gone.length || Object.keys(now).length)) line.current.postMessage({ now, gone });
+  }, [readItems]);
+}
+
+/**
  * App-level read-progress state. Owns readItems (the per-collection
  * cursor map) + the mark/unmark/clear helpers. Returns readItems for
  * consumers (sharedViewProps + the bookmarks sheet) but NOT setReadItems
@@ -176,6 +207,7 @@ function dropFrontier(key) {
  */
 export function useReadProgress({ savedReadItems, markAsReadEnabled }) {
   const [readItems, setReadItems] = React.useState(savedReadItems || {});
+  useMarksOfOtherWindows(readItems, setReadItems);
   // Mirror the markAsRead gate so markRead's closure sees the latest
   // value without recreating the function each render.
   const enabledRef = useRefMirror(markAsReadEnabled);

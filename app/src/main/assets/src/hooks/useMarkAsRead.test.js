@@ -306,3 +306,28 @@ describe('useReadProgress — reading plans tick even with Mark as read off (mw1
     expect(result.current.readItems).toEqual({});
   });
 });
+
+describe('useReadProgress — two windows of the app', () => {
+  it('a mark made, taken back or cleared in one shows in the other, and is said once', () => {
+    const lines = /** @type {any[]} */ ([]), said = vi.fn();
+    vi.stubGlobal('BroadcastChannel', class {
+      constructor() { lines.push(this); }
+      postMessage(/** @type {any} */ data) { said(data); for (const l of lines) if (l !== this) l.onmessage({ data: structuredClone(data) }); }
+      close() { lines.splice(lines.indexOf(this), 1); }
+    });
+    const open = () => renderHook(() => useReadProgress({ savedReadItems: { 'v1:jonah:1': true }, markAsReadEnabled: true }));
+    const a = open(), b = open();
+    expect(said).not.toHaveBeenCalled();
+    act(() => a.result.current.markRead('jonah', 2));
+    expect(b.result.current.readItems).toEqual({ 'v1:jonah:1': true, 'v1:jonah:2': 1 });
+    act(() => b.result.current.markRead('jonah', 3));
+    act(() => b.result.current.unmarkRead('jonah', 2));
+    expect(a.result.current.readItems).toEqual({ 'v1:jonah:1': true, 'v1:jonah:3': 1 });
+    expect(said).toHaveBeenCalledTimes(3);
+    act(() => a.result.current.clearAllProgress());
+    expect(b.result.current.readItems).toEqual({});
+    a.unmount(); b.unmount();
+    expect(lines).toEqual([]);
+    vi.unstubAllGlobals();
+  });
+});
