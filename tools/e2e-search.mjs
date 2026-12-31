@@ -11,8 +11,10 @@
    A case names a query and what must surface for it:
      q          the query as typed
      corpus     'all' (default) | 'scriptures' | 'volumes': the tab, that side's texts of the one search
+     reads      the Bible the reader has chosen ('bsb'); the NKJV when it is not said
      top        the intended result must rank within this many
      ref / title / letterId   what the intended result is (any given must match)
+     wording    the translation it is shown in, found by its words ('ebr'); null = in his own
      parse      the reference parse must carry these fields ({ kind, bookId, ... })
      corrected  the word a typo must be corrected to; null = no correction at all
      places     { minimum: n }: the intended result's text must hold at least n
@@ -72,9 +74,14 @@ try {
     };
     const matches = (doc, c) => (!c.ref || doc.ref === c.ref) && (!c.title || doc.title === c.title) && (!c.letterId || doc.letterId === c.letterId);
     const out = [];
-    for (const c of cases) {
-      const res = { q: c.q, corpus: c.corpus || 'all', problems: [] };
+    let reads = 'nkjv';
+    // (the other translations are read once, while the first search waits a little for them)
+    const search = async (q, o) => { const r = await E.search(q, o); return r.othersLate && await E.whenWordings() ? E.search(q, o) : r; };
+    // each Bible's cases together: one index for each
+    for (const c of [...cases].sort((a, b) => (a.reads || '').localeCompare(b.reads || ''))) {
+      const res = { q: c.q, corpus: c.corpus || 'all', reads: c.reads, problems: [] };
       try {
+        if ((c.reads || 'nkjv') !== reads) await E.init({ translation: reads = c.reads });
         if (c.parse) {
           const p = E.parse(c.q) || {};
           for (const k of Object.keys(c.parse)) {
@@ -83,11 +90,12 @@ try {
         }
         if (c.top || c.corrected !== undefined || c.places || c.close || c.loose) {
           // one search fills every tab (SearchScreen); a side's tab is that side's texts of it
-          const r = await E.search(c.q, { limit: 6000, perVolume: 400, corpus: 'all', allWords: true });
+          const r = await search(c.q, { translation: reads, limit: 6000, perVolume: 400, corpus: 'all', allWords: true });
           if (c.corpus && c.corpus !== 'all') r.results = r.results.filter((h) => (h.doc.kind === 'verse' || h.doc.corpus === 'scriptures') === (c.corpus === 'scriptures'));
           const results = r.results || [];
           const at = (c.ref || c.title || c.letterId) ? results.findIndex((x) => matches(x.doc, c)) : -1;
           res.rank = at < 0 ? null : at + 1;
+          if (c.wording !== undefined && at >= 0 && (results[at].wording || null) !== c.wording) res.problems.push('shown in ' + (results[at].wording || 'his own') + ', want ' + (c.wording || 'his own'));
           res.top3 = results.slice(0, 3).map((x) => x.doc.ref + (x.doc.kind !== 'verse' && x.doc.title ? ' (' + x.doc.title + ')' : ''));
           if (c.top && (at < 0 || at >= c.top)) res.problems.push('rank ' + (at < 0 ? 'absent' : at + 1) + ', want top ' + c.top);
           if (c.corrected !== undefined) {

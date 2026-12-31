@@ -69,6 +69,14 @@
     { "q": "solomon cut the baby in half", "parse": { "kind": "named-passage", "bookId": "1kings", "chapter": 3 }, "why": "a story by its name in any order and form: Song of Solomon 1:1 led" },
     { "q": "our fathers", "parse": { "kind": "text" }, "why": "two words are a name as written alone" },
     { "q": "winner", "corrected": null, "top": 3, "title": "The Victory", "why": "a real word no text has: searched as inner" },
-    { "q": "letters about loneliness", "top": 1, "title": "The Voice of Truth", "why": "asked for letters, 48 subjects whose word no letter says showed verses alone" }
+    { "q": "letters about loneliness", "top": 1, "title": "The Voice of Truth", "why": "asked for letters, 48 subjects whose word no letter says showed verses alone" },
+    { "q": "The lord will keep your life", "reads": "bsb", "top": 1, "ref": "Psalms 121:7", "wording": "ebr", "why": "a line as another translation has it, typed by a reader of the BSB (\"He will guard your soul\"): it stood last (Corbin, 12-31)" },
+    { "q": "suffer the little children forbid", "top": 1, "ref": "Matthew 19:14", "wording": "kjv", "why": "the King James's words, remembered by a reader of the NKJV" },
+    { "q": "you cannot partake of the lords table", "top": 1, "ref": "1 Corinthians 10:21", "wording": null, "why": "his own Bible has it: no other is shown" },
+    { "q": "moses was eighty years old when he died", "top": 1, "ref": "Deuteronomy 34:7", "wording": null, "why": "a story with a slip in it is no line of another Bible" },
+    { "q": "when is jesus coming back", "top": 1, "ref": "Matthew 24:36", "wording": null, "why": "a question is no line of a verse that tells" },
+    { "q": "love thy neighbor as thyself", "reads": "kjv", "top": 1, "ref": "Matthew 19:19", "wording": null, "why": "the King James spells it \"neighbour\": another Bible was shown to its own reader" },
+    { "q": "today if ye will hear his voice", "reads": "kjv", "top": 1, "ref": "Hebrews 3:7", "wording": null, "why": "the King James prints it \"To day\"" },
+    { "q": "for these have already passed from judgment into life", "corpus": "volumes", "top": 1, "title": "Judgment, Transgression, and The Word", "why": "the letter before the entry of The Blessed that has its line" }
   ]
 }
