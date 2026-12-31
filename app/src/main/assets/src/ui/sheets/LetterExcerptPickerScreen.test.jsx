@@ -530,6 +530,21 @@ describe('LetterExcerptPickerScreen opened from a search', () => {
     expect(buttons(c)).toEqual(['Link the whole chapter']);
   });
 
+  it('a selection begun in a heading: the words chosen begin under it, and end where he ended', async () => {
+    const c = study(null), heading = /** @type {any} */ (c.querySelector('h3')).firstChild, under = c.querySelector('[data-block-key="1"]');
+    const end = /** @type {Text} */ (document.createTreeWalker(/** @type {Element} */ (under), NodeFilter.SHOW_TEXT).nextNode());
+    const select = async (/** @type {number} */ to) => {
+      act(() => { /** @type {Selection} */ (window.getSelection()).setBaseAndExtent(heading, 4, end, to); });
+      await act(async () => { document.dispatchEvent(new Event('selectionchange')); await new Promise((r) => setTimeout(r, 180)); });
+    };
+    await select(0);
+    expect(chosen(c), 'the heading alone, as three quick taps take it').toBe('');
+    await select(15);
+    expect(chosen(c)).toBe('But He answered');
+    fireEvent.click(c.querySelector('.picker-footer-btn'));
+    expect(target().key).toBe('letter:more-ch8:1:0-15');
+  });
+
   it('a journal is given the words, or the whole of it', () => {
     const onClose = vi.fn(), c = at(WIND, { onClose, returnTargetInsteadOfLink: true });
     expect(buttons(c)).toEqual(['Add these words', 'Add the whole letter']);
