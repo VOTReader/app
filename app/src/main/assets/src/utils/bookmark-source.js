@@ -185,7 +185,7 @@ export function _bookmarkSourcePlace(hlKey) {
   if (kind === 'bible') {
     return (typeof bookCategory === 'function') ? bookCategory(parts[1]) : '';
   }
-  if (kind === 'study') return 'Studies';
+  if (kind === 'study') return 'Study Bible';
   if (kind === 'journal') return 'Journal';
   return '';
 }
