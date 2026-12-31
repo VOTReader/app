@@ -471,4 +471,17 @@ describe('lw-data-21: each capped join keeps Merge\'s rule (the phone\'s side ne
     const r = run({ [AL]: { saved: [rec('a', 1)], songSaved: ['s1'] } }, { [AL]: { saved: [rec('b', 2)], songSaved: ['s2'] } });
     expect(r.counts.full).toEqual({ recordings: 0, songs: 0, playlists: 0, places: 0 });
   });
+
+  /* 12-31: he put a photo and a voice note into an entry on the phone, later wrote a line in it on the tablet, and added the tablet's
+     backup on the phone: both were gone from the entry, and a week later from the phone. */
+  it('an entry changed later in the file takes its words from there and keeps the photos and voice notes only the phone has', () => {
+    const p = (/** @type {string} */ id, /** @type {string} */ text) => ({ id, type: 'p', text }), m = (/** @type {string} */ id, type = 'image') => ({ id: 'b-' + id, type, mediaId: id });
+    const journal = (/** @type {number} */ updated, /** @type {any[]} */ blocks) => ({ 'vot-journal': { list: [{ id: 'e', created: 1, updated, blocks }] } });
+    const phone = journal(5, [m('first'), p('a', 'words'), m('both'), m('photo'), p('b', 'phone'), m('note', 'audio')]), file = journal(9, [p('a', 'words, and a line'), m('both'), m('tablet')]);
+    const once = mergeBackup(phone, file).stores['vot-journal'], [e] = once.list;
+    expect(e.blocks.map((/** @type {any} */ b) => b.mediaId || b.text)).toEqual(['first', 'words, and a line', 'both', 'photo', 'tablet', 'note']);
+    expect(mergeBackup({ 'vot-journal': once }, file).stores).toEqual({});                                      // the same file again: nothing twice
+    expect(mergeBackup(file, { 'vot-journal': once }).stores['vot-journal'].list[0].blocks).toEqual(e.blocks);  // and the tablet gets them too
+    expect(mergeBackup(phone, journal(4, [m('older')])).stores).toEqual({});
+  });
 });

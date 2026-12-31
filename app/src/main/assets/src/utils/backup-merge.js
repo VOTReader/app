@@ -13,7 +13,8 @@
    2. Records with ids (highlights by group, notes, bookmarks, links, notebooks, journal entries and notebooks,
       reading plans): the union by id, the phone's order first and the file's new ones after.
    3. One id on both sides with different content: the copy edited later (`updated`, else `created`) wins; equal
-      or no time, the phone's. A highlight is judged as its whole group (its segments go together).
+      or no time, the phone's. A highlight is judged as its whole group (its segments go together). A journal entry
+      taken from the file keeps the photos and voice notes that only the phone's copy names.
    4. The same thing made twice under two ids is one copy, the phone's: a highlight group with the same style on the
       same ranges; a bookmark on the same place, with the same name; a link with the same two ends. Only when nothing would be lost: a
       twin that holds a note (or a bookmark thought) the phone's copy does not hold word for word is kept.
@@ -210,6 +211,21 @@ function mergeBookmarks(phone, file, counts, kept) {
 const end = (e) => { const o = obj(e); return [o.type, o.key, o.start, o.end, o.verseEnd].map((x) => (x == null ? '' : String(x))).join('|'); };
 /** @param {any} l */
 const linkTwin = (l) => (l && l.source && l.target ? end(l.source) + '>' + end(l.target) : '');
+
+/** The photos and voice notes that only the phone's copy of an entry names stay in the file's copy of it, each after the part it
+ *  followed: they were deleted with the week (rule 1). A moment newer then, so the other device takes them from here.
+ *  @param {any} entry @param {any} phone */
+function keepMedia(entry, phone) {
+  const blocks = arr(entry.blocks).slice(), named = new Set(blocks.map((b) => b && b.mediaId));
+  arr(phone.blocks).forEach((b, i, all) => {
+    if (!b || !b.mediaId || named.has(b.mediaId)) return;
+    const at = i ? blocks.findIndex((x) => x && all[i - 1] && x.id === all[i - 1].id) : -1;
+    blocks.splice(i && at < 0 ? blocks.length : at + 1, 0, copy(b));
+  });
+  if (blocks.length === arr(entry.blocks).length) return;
+  entry.blocks = blocks;
+  entry.updated = stamp(entry) + 1;
+}
 
 /* ── reading plans (rules 5, 6) ──────────────────────────────────────── */
 /** @param {any} p */
@@ -442,6 +458,8 @@ export function mergeBackup(phone, file, opts) {
   /** @type {any[]} */ let journalFromFile = [];
   if (has('vot-journal')) {
     const j = mergeById(arr(obj(P['vot-journal']).list), arr(obj(F['vot-journal']).list), idField, null, counts, 'journal');
+    const theirs = new Set(j.fromFile.map(idField)), phones = new Map(arr(obj(P['vot-journal']).list).map((e) => [idField(e), e]));
+    for (const e of j.list) if (theirs.has(idField(e)) && phones.has(idField(e))) keepMedia(e, phones.get(idField(e)));
     // A card in an entry follows its bookmark or note to the phone's copy: under the twin's id it read "deleted".
     for (const e of j.list) for (const b of arr(e.blocks)) for (const f of ['bookmarkId', 'noteGroupId']) if (b && kept.has(b[f])) b[f] = kept.get(b[f]);
     merged['vot-journal'] = { ...copy(obj(P['vot-journal'])), list: j.list };
