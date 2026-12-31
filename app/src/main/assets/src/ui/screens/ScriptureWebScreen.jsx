@@ -95,6 +95,10 @@ import { tabOnScreen } from '../../utils/tab-view.js';
    scope the flag means. */
 const CHROME_HIDDEN_KEY = 'vot-sw-chrome-hidden';
 
+/** The dot between the key's count and its credit, drawn on their space (app.css): where the credit takes a line of its
+ * own the space at the line's end is no longer there, nor the dot. */
+const KEY_DOT = <span className="sw-legend-dot"> </span>;
+
 /** How long the one "turn your phone" line stays up (walk #16), ms; app.css fades it over the same time. */
 const TURN_LINE_MS = 6000;
 
@@ -890,9 +894,9 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
             .filter((/** @type {any} */ el) => !(el && el.key === 'credit'))}</div>
           {/* WA5: the count its own span, so a card open can let it go and keep the credit (app.css WA5 web) */}
           <div className="sw-legend-sub">{mode !== 'personal' && graph ? (
-            <span className="sw-legend-count">{web.shown.toLocaleString() + (web.on ? ' shown' : ' connections') + '\u00a0· '}</span>
+            <span className="sw-legend-count">{web.shown.toLocaleString() + (web.on ? ' shown' : ' connections')}{KEY_DOT}</span>
           ) : null}{mode === 'personal' && graph && !(personalCount + skippedCount) ? (
-            <span className="sw-legend-count">No links of yours yet&nbsp;· </span>
+            <span className="sw-legend-count">No links of yours yet{KEY_DOT}</span>
           ) : null}<span className="sw-credit">{creditLine((graph && graph.attribution) || '', sideOpen)}</span></div>
         </div>
         <div className="sw-wbot-end">
