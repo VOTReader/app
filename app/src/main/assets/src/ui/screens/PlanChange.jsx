@@ -39,10 +39,14 @@ function nextDays(as, now, many) {
   return [...(d.items.some((it) => !(it.k in as.ticks)) ? [d] : []), ...dates.next(many + 9).filter((x) => x.items.length)].slice(0, many);
 }
 
+/** What has no recordings: Answers, and the Garden's pictures. */
+const NO_SOUND = /^(answers|garden):/;
+
 /** @param {Editing & { children?: any }} props children: a new plan's Keep for later */
 export function PlanChange({ id, run, set, as, now, edit, children }) {
   const to = (/** @type {any} */ v) => pushPlanView({ v, id }), row = (/** @type {string} */ v, /** @type {string} */ icon, /** @type {string} */ title, /** @type {string} */ value) => <ListRow icon={icon} title={title} value={value} onClick={() => to(v)} className="pl-set" />;
   const [name, setName] = React.useState(set.name), days = React.useMemo(() => nextDays(as, now, 3), [as, now]);
+  const heard = React.useMemo(() => set.parts.some((p) => partItems(p, run).some((it) => !NO_SOUND.test(it.k))), [set.parts, run]);
   return (
     <div className="root-screen pl-page">
       <ListGroup label="Reading" className="pl-sets-list">
@@ -59,10 +63,10 @@ export function PlanChange({ id, run, set, as, now, edit, children }) {
       <SectionLabel><label htmlFor="pl-name">Name</label></SectionLabel>
       <input id="pl-name" type="text" className="pl-field" autoComplete="off" maxLength={60} value={name} onChange={(e) => { const v = e.target.value; setName(v); edit((s) => ({ ...s, name: v })); }} />
       {run ? null : <><SectionLabel>Starts</SectionLabel><DateBox label="" said="Starts" value={set.start || todayKey(now)} min={todayKey(now)} onChange={(day) => edit((s) => ({ ...s, start: day > todayKey(now) ? day : '' }))} /></>}
-      {/* It waits for Wi-Fi (auto-download.js): only where the phone can tell. A reminder is for whoever still has one; none can be set any more. */}
-      {canTell() || (set.remind && canRemind()) ? (
+      {/* It waits for Wi-Fi (auto-download.js): only where the phone can tell, and with something to hear. A reminder is for whoever still has one; none can be set any more. */}
+      {(heard && canTell()) || (set.remind && canRemind()) ? (
         <ListGroup label={deviceCopy('On this phone')}>
-          {canTell() ? <ListRow noLead title="Download the next week’s audio" meta="On Wi-Fi only" switchOn={set.audio} onClick={() => edit((s) => ({ ...s, audio: !s.audio }))} /> : null}
+          {heard && canTell() ? <ListRow noLead title="Download the next week’s audio" meta="On Wi-Fi only" switchOn={set.audio} onClick={() => edit((s) => ({ ...s, audio: !s.audio }))} /> : null}
           {set.remind && canRemind() ? <ListRow noLead title={'Daily reminder at ' + set.remind} switchOn onClick={() => edit((s) => ({ ...s, remind: '' }))} /> : null}
         </ListGroup>
       ) : null}
