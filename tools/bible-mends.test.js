@@ -39,6 +39,7 @@ describe('the Bibles as shipped', () => {
   it('no Bible holds a typewriter\'s dash or a misspelling its publisher has mended', () => {
     const wrong = [], look = (codes, at) => { for (const code of of(...codes)) for (const [k, t] of versesOf(code)) if (at.test(t)) wrong.push(code + ' ' + k); };
     look(['ylt'], /--|`/);
+    look(['kjv', 'rkjv'], /\p{L}–\p{L}/u);      // "Beth-el", with a hyphen as it is printed
     // the stroke over a vowel for an n or m, lost: "coutrey", "childre", "whe"
     look(['gnv'], /(?<!\p{L})(whe|childre|brethre|amog|coutrey|hudreth|theselues|foud|seruats?|roud|aud|sones?|com(?:au?n|en|un)\p{L}+|baners|dume)(?!\p{L})/iu);
     look(['web', 'ylt'], /(?<=[\p{L}]\.) \p{Ll}|posession|gulit|siezed/u);
