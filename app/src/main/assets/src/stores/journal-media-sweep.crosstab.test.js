@@ -65,6 +65,26 @@ describe('orphan sweep vs a sibling tab', () => {
     expect((await JournalMediaStore.unclaimed([])).map((r) => r.id)).toEqual(['a-old']);
   });
 
+  /* 12-31: "Discard" with a storage place that never answers held the journal's save lock for good, and no tab saved an entry again. */
+  it('a delete that never answers keeps no tab from saving its journal, and one that takes its time is still waited for', async () => {
+    vi.useFakeTimers();
+    let last = Promise.resolve();
+    Object.defineProperty(navigator, 'locks', { configurable: true, value: { request: (/** @type {string} */ _n, /** @type {() => any} */ fn) => { const p = last.then(fn); last = p.catch(() => {}); return p; } } });
+    try {
+      let saved = 0, end = (/** @type {string} */ _x) => {};
+      const deleting = JournalStore.withSavesHeld(() => new Promise((ok) => { end = ok; }));
+      const save = navigator.locks.request('vot-store:vot-journal', async () => { saved++; });
+      await vi.advanceTimersByTimeAsync(5000);
+      expect(saved).toBe(0);                                   // no tab links it while it goes
+      await vi.advanceTimersByTimeAsync(15000);
+      expect(saved).toBe(1);
+      end('deleted');
+      expect(await deleting).toBe('deleted');
+      await save;
+      await expect(JournalStore.withSavesHeld(async () => { throw new Error('refused'); })).rejects.toThrow('refused');
+    } finally { delete (/** @type {any} */ (navigator).locks); vi.useRealTimers(); }
+  });
+
   it('clears a marker only once the stored journal names the media', async () => {
     await JournalMediaStore.put({ id: 'p-link', type: 'image', blob: new Blob([new Uint8Array([6])], { type: 'image/jpeg' }), mime: 'image/jpeg', size: 1, unlinked: true });
     expect(await JournalStore.linkMediaWhenSaved(['p-link'])).toEqual([]);   // not on disk yet: stays marked

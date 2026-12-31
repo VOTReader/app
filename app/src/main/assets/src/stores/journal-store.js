@@ -735,12 +735,17 @@ export var JournalStore = extendStore(
 
     /**
      * Run `fn` while no tab can save the journal (the cross-tab save lock, cached-store _saveMerged), so what
-     * mediaIdsOnDisk read stays true until `fn` settles. Runs it unlocked where navigator.locks is missing.
+     * mediaIdsOnDisk read stays true until `fn` settles, but ten seconds at most: a delete that a storage place never
+     * answered kept every tab from saving. Runs it unlocked where navigator.locks is missing.
      * @template T @param {() => Promise<T>} fn @returns {Promise<T>}
      */
     withSavesHeld(fn) {
       if (typeof navigator !== 'undefined' && navigator.locks && typeof navigator.locks.request === 'function') {
-        return navigator.locks.request('vot-store:vot-journal', fn);
+        /** @type {any} */ var out;
+        return navigator.locks.request('vot-store:vot-journal', function() {
+          out = fn();
+          return Promise.race([out, new Promise(function(ok) { setTimeout(ok, 10000); })]);
+        }).then(function() { return out; });
       }
       return fn();
     },
