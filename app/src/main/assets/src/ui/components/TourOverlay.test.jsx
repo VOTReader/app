@@ -209,6 +209,20 @@ describe('TourOverlay', () => {
       expect(page.querySelector('.home-tile')).toBeTruthy();
     });
 
+    it('Listen is ringed, never the Pause of the page being read nor the song beside it', () => {
+      const pill = (/** @type {string} */ more, /** @type {string} */ words, /** @type {string} */ box) => `<button class="hero-play-pill ${more}" data-box="${box}">${words}</button>`;
+      const letter = (/** @type {string} */ html) => TourController.attachNav({ hold: () => () => {}, home: () => show(HOME), letter: () => show(html) });
+      const playing = pill('letter-listen-pill is-playing', 'Pause', '100 120 160 40') + pill('letter-sung-pill', 'Hear it sung', '100 170 160 40');
+      letter(playing + pill('', 'Listen', '100 300 160 40'));
+      open();
+      expect(rings()).toEqual(['94 294 172 52']);
+      wait(); press('Done');
+      letter(playing);
+      act(() => TourController.show('hear')); wait(3200);
+      expect(title()).toBe('Hear a page read aloud');
+      expect(rings()).toEqual([]);
+    });
+
     it('a finger in its ring ends the card at once and leaves him there: the thing has the tap', () => {
       open(); wait();
       expect(shade().classList.contains('is-live')).toBe(true);
