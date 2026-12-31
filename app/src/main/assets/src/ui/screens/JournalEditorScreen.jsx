@@ -69,9 +69,27 @@ function _draftWords(eid, d) {
 var _journalDraftPage = Math.random().toString(36).slice(2, 10);
 /** @param {any} d */
 function _draftPage(d) { return String(d.n).split('.')[2]; }
-/** Of a draft this page load wrote, the words another tab's start has put into the library (_markJournalDraftDurableWhenSaved).
- *  @param {any} d */
-function _takenOf(d) { return d && d.was && d.was.taken && _draftPage(d) === _journalDraftPage ? d.was : null; }
+/** By entry, the draft this page load recovered and goes on from: what a reload left behind. @type {Record<string, string>} */
+var _recovered = {};
+/** Of a draft this page load wrote or goes on from, the words another tab's start has put into the library
+ *  (_markJournalDraftDurableWhenSaved). @param {string} eid @param {any} d */
+function _takenOf(eid, d) { return d && d.was && d.was.taken && (_draftPage(d) === _journalDraftPage || (d.n && d.n === _recovered[eid])) ? d.was : null; }
+/** Those words by entry, for as long as this tab is held: its store reads and writes nothing then, so `base` stays the same
+ *  object. Heard of whichever entry stands open: the next draft of another one drops this one's.
+ *  @type {Record<string, { was: any, base: any }>} */
+var _taken = {};
+function _heardTaken(drafts) {
+  Object.keys(drafts).forEach(function(eid) {
+    var was = _takenOf(eid, drafts[eid]);
+    if (was) _taken[eid] = { was: was, base: /** @type {any} */ (JournalStore)._base };
+  });
+}
+var _listens = false;
+function _listenForTaken() {
+  if (_listens) return;
+  _listens = true;
+  window.addEventListener('storage', function(e) { if (e.key === JOURNAL_DRAFT_KEY && e.newValue) _heardTaken(readJournalDrafts()); });
+}
 /** Writes this entry's draft; returns its token `n` ('' when nothing could be stored). The
  *  token, not the ts, names one write: two hides can share a millisecond (refuter r2).
  *  @param {string} eid @param {string} title @param {any[]} blocks @param {any} mood
@@ -317,6 +335,7 @@ export function JournalEditorScreen(props) {
     var draft = _readJournalDraft(entryId);
     if (!draft) return { initial: entry, draftAction: 'none' };
     if (_journalDraftRecoverable(draft, entry)) {
+      _recovered[entryId] = draft.n;
       return { initial: Object.assign({}, entry, _draftWords(entryId, draft)), draftAction: 'keep' };
     }
     return { initial: entry, draftAction: 'clear' };
@@ -699,24 +718,16 @@ export function JournalEditorScreen(props) {
   }
 
   // While another tab's restore holds this one: its words that a start there has put into the library.
-  var takenRef = useRef(/** @type {any} */ (undefined));
-  if (takenRef.current === undefined) takenRef.current = _takenOf(readJournalDrafts()[entryId]);
-  useEffect(function() {
-    function onStorage(e) {
-      if (e.key !== JOURNAL_DRAFT_KEY || !e.newValue) return;
-      try { takenRef.current = _takenOf(JSON.parse(e.newValue).drafts[entryIdRef.current]) || takenRef.current; } catch (_e) { /* no drafts */ }
-    }
-    window.addEventListener('storage', onStorage);
-    return function() { window.removeEventListener('storage', onStorage); };
-  }, []);
+  useEffect(function() { _listenForTaken(); _heardTaken(readJournalDrafts()); }, []);
 
   /** What the words on the page go on from, when that is known to be on the disk. A tab another one's restore holds saves
    *  nothing and takes nothing in: there it is what of them another tab has put there, or what its store last read from the
    *  disk, or wrote there, and no words at all for an entry the disk never had. */
   function goneOnFrom() {
     var base = /** @type {any} */ (JournalStore)._base;
-    if (!base || _journalStoreSettled()) { takenRef.current = null; return keptRef.current === seenRef.current ? keptRef.current : null; }
-    return takenRef.current || (base.list || []).find(function(e) { return e.id === entryIdRef.current; }) || keptRef.current || { title: '', blocks: [] };
+    var taken = _taken[entryIdRef.current];
+    if (!base || _journalStoreSettled()) { delete _taken[entryIdRef.current]; return keptRef.current === seenRef.current ? keptRef.current : null; }
+    return (taken && taken.base === base && taken.was) || (base.list || []).find(function(e) { return e.id === entryIdRef.current; }) || keptRef.current || { title: '', blocks: [] };
   }
   /** The words on the page into this entry's draft, now. @param {number} [at] when they last changed, if that is not now
    *  @returns {string} its token */

@@ -427,6 +427,35 @@ describe('JournalEditorScreen — in a tab held from its start', () => {
       expect(await again()).toEqual(['a body, by the sea']);
     });
 
+    it('another entry written in the held tab then, which drops the draft of this one: a corrected word stands there once', async () => {
+      await open([entry(part('b_1', 'a body')), { ...entry(part('b_2', 'another')), id: 'j_2' }]);
+      await write('a body, by the river');
+      await taken();
+      page.unmount();
+      page = render(<JournalEditorScreen entryId="j_2" onBack={() => {}} />);
+      await write('another, and more');
+      page.unmount();
+      page = render(<JournalEditorScreen entryId="j_1" onBack={() => {}} />);
+      await write('a body, by the sea');
+      expect(await again()).toEqual(['a body, by the sea']);
+    });
+
+    it('the held tab loaded again while the other one restores, and taken in after that: a corrected word stands there once', async () => {
+      await open();
+      await write('a body, by the river');
+      page.unmount();
+      const drafts = JSON.parse(localStorage.getItem('vot-journal-draft'));
+      drafts.drafts.j_1.n = 'x.1.the-page-before';
+      localStorage.setItem('vot-journal-draft', JSON.stringify(drafts));
+      await load(library.list);
+      setRemoteWriteFence(true);
+      page = render(<JournalEditorScreen entryId="j_1" onBack={() => {}} />);
+      expect(document.querySelector('.jrn-block-textarea').value).toBe('a body, by the river');
+      await taken();
+      await write('a body, by the sea');
+      expect(await again()).toEqual(['a body, by the sea']);
+    });
+
     it('taken in before the hold began, and saved here since: it goes on from what was saved', async () => {
       await open();
       setRemoteWriteFence(false);
