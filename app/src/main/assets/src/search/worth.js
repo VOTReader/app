@@ -27,7 +27,10 @@ const IN_TOPIC = 0.2;
 const TOPIC = 8;
 const TOPIC_LEAD = 4;
 /** A line this many verses say is known by the best known of them. */
-const MANY = 4;
+const MANY = 3;
+/** ...a verse that says it only in another wording than the one shown worth this much of itself ("be fruitful and multiply":
+ *  Genesis 1:28 before Jeremiah 23:3, that says "increase" here). */
+const NOT_SHOWN = 0.5, BEGINS = 1.5;
 /** ...and by this many or fewer, it is those verses' own. */
 const FEW = 2;
 /** The words' part of a topic's verse that does not say the word, beside the best that do. */
@@ -121,6 +124,13 @@ export function worthOf(book, ch, v) {
   return s && v <= s.length ? parseInt(s[v - 1], 36) * WORTH_STEP : 0;
 }
 
+/** What a verse is worth for a line it says: how much it is read, how much of it the line is ("Thou shalt not kill." before the list
+ *  of commandments in Romans 13:9), and whether it begins with it, or with it after "for" or "and" ("You shall not covet your neighbor’s
+ *  house"). @param {number} worth @param {number} typed @param {number} words  the verse's @param {boolean} begins */
+export const asLine = (worth, typed, words, begins) => (1 + worth) * Math.min(1, typed / Math.max(1, words)) ** 0.25 * (begins ? BEGINS : 1);
+/** The texts a verse may begin as: a psalm's first also without the title some Bibles print in it ("A Psalm of David. The LORD is my shepherd").
+ *  @param {string} text @param {string} book @param {number} verse */
+export const openings = (text, book, verse) => (book === 'psalms' && verse === 1 ? text.split(/(?<=[.”])\s+/).map((_, i, all) => all.slice(i).join(' ')) : [text]);
 /** What a chapter, or a verse of it, is worth: over 0 when the book has it, null with no table. @param {string} book @param {number} ch @param {number|null} [v] */
 export function placeWorth(book, ch, v) {
   if (!TABLE) return null;
@@ -131,25 +141,26 @@ export function placeWorth(book, ch, v) {
 
 /**
  * Put a word's or a topic's verses in the order they matter (above).
- * READS ctx.p, ctx.keyword, ctx.options, ctx.wanted, ctx.typedTokens, ctx.heldWhole, ctx.docLookup, ctx.units,
+ * READS ctx.p, ctx.keyword, ctx.options, ctx.wanted, ctx.typedTokens, ctx.heldWhole, ctx.runInKjv, ctx.docLookup, ctx.units,
  * ctx.runAt, ctx.eng. RE-SCORES ctx.scoreMap; adds a topic's verses to ctx.rankedIds and ctx.docLookup. WRITES, for a
  * known topic, ctx.topicWorth (a result's worth) and ctx.inTopic (whether it is one of the topic's verses).
  * @param {any} ctx
  */
 export function byWorth(ctx) {
   const { p, scoreMap, rankedIds, docLookup, matchedTerms } = ctx;
-  if (!TABLE || p.phrase || p.must.length || p.mustNot.length || !(ctx.keyword || ctx.options._topic)) return;
+  if (!TABLE || p.phrase || p.must.length || p.mustNot.length) return;
   // three words or more some text holds in a row are a line of it ("do you love me"), not a topic; a line MANY verses or
   // more say ("do not be afraid") is the best known of them, and only they trade places
   const line = !ctx.options._topic && ctx.typedTokens.length > 2 && ctx.heldWhole.length > 0;
+  if (!line && !(ctx.keyword || ctx.options._topic)) return;
   const say = new Set(line ? ctx.heldWhole : []);
-  if (line && rankedIds.filter((/** @type {string} */ id) => say.has(id) && docLookup[id].kind === 'verse').length < MANY) return;
+  const bookOf = (/** @type {any} */ d) => (d.bookId === 'matthew-plain' ? 'matthew' : d.bookId);
+  const keyOf = (/** @type {any} */ d) => bookOf(d) + ':' + d.chapterNum + ':' + d.verseNum;
+  if (line && new Set(rankedIds.filter((/** @type {string} */ id) => say.has(id) && docLookup[id].kind === 'verse').map((/** @type {string} */ id) => keyOf(docLookup[id]))).size < MANY) return;
   /** @type {Map<string, number>} */ const rank = new Map();
   // an everyday word's verses are its own, whatever the letters call it (engine.js everyday)
   const own = topicVerses(ctx.options._typed);
   (line ? [] : own.length ? own : topicVerses(ctx.wanted)).forEach((k, i) => rank.set(k, 1 / (1 + i)));
-  const bookOf = (/** @type {any} */ d) => (d.bookId === 'matthew-plain' ? 'matthew' : d.bookId);
-  const keyOf = (/** @type {any} */ d) => bookOf(d) + ':' + d.chapterNum + ':' + d.verseNum;
   // two words that are no known topic ("zacchaeus tree"): only the verses holding them in a row ("fear not") trade places
   const content = ctx.units.filter((/** @type {any} */ u) => u.literal && !ctx.eng.isStopTerm(u.term));
   const free = rank.size > 0 || content.length < 2;
@@ -185,7 +196,13 @@ export function byWorth(ctx) {
   const told = content.reduce((/** @type {number} */ m, /** @type {any} */ u) => m | (1 << u.origin), 0);
   const faint = (/** @type {string} */ id) => content.length < 2 || !((((ctx.termMask || {})[id] || 0) | ((ctx.kjvMask || {})[id] || 0)) & told);
   const said = (/** @type {string} */ id) => (rank.has(keyOf(docLookup[id])) && faint(id) ? Math.max(scoreMap[id], joins) : scoreMap[id]);
-  const by = new Map(verses.map((/** @type {string} */ id) => [id, worth(docLookup[id], said(id))]));
+  const lineWorth = (/** @type {string} */ id) => {
+    const d = docLookup[id], words = openings(d.text || '', d.bookId, d.verseNum).map((t) => kjvEncode(t).length);
+    const from = words.find((n) => { const at = ctx.runAt[id] - (words[0] - n); return at >= 0 && at < 2; });
+    return asLine(worthOf(d.bookId, d.chapterNum, d.verseNum), ctx.typedTokens.length, from || words[0], !!from) * (ctx.runInKjv.has(id) ? NOT_SHOWN : 1);
+  };
+  rungs.forEach((x, i) => { if (i && x >= rungs[i - 1]) rungs[i] = rungs[i - 1] * (1 - 1e-9); });   // (two that scored the same stand in the new order as well)
+  const by = new Map(verses.map((/** @type {string} */ id) => [id, line ? lineWorth(id) : worth(docLookup[id], said(id))]));
   verses.sort((/** @type {string} */ a, /** @type {string} */ b) => by.get(b) - by.get(a)).forEach((/** @type {string} */ id, /** @type {number} */ i) => { scoreMap[id] = rungs[i]; });
   if (!rank.size) return;
   ctx.inTopic = (/** @type {any} */ e) => e.doc.kind === 'verse' && rank.has(keyOf(e.doc));

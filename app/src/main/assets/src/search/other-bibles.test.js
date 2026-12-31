@@ -12,13 +12,13 @@ afterEach(() => vi.useRealTimers());
 /** @typedef {[string, number, number]} Place */
 const verse = (/** @type {string} */ place, /** @type {any} */ more = {}) => ({ doc: { kind: 'verse', place }, ...more });
 const letter = (/** @type {string} */ place, /** @type {any} */ more = {}) => ({ doc: { kind: 'letter', place }, ...more });
-const other = (/** @type {string} */ place, /** @type {any} */ more = {}) => ({ place: /** @type {Place} */ (place.split(' ')), in: 'net', text: `the NET's ${place}`, how: 'line', cov: 1, span: 6, names: [], ...more });
+const other = (/** @type {string} */ place, /** @type {any} */ more = {}) => ({ place: /** @type {Place} */ (place.split(' ')), in: 'net', text: `the NET's ${place}, and what more it says there`, how: 'line', cov: 1, span: 6, names: [], ...more });
 /** The list with what the others found, for a line of six words, four of them telling; `says`: his texts that say it. */
 function placed(/** @type {any[]} */ results, /** @type {any[]} */ found, /** @type {any} */ { says = [], ...more } = {}) {
   const has = (/** @type {any} */ e) => says.includes(e.doc.place);
   return B.withOthers(results, found, {
     long: true, few: false, words: 6, telling: 4, lacks: '', own: () => 'nkjv', key: (e) => e.doc.place, keyOf: (p) => p.join(' '),
-    entry: (f) => verse(f.place.join(' ')), holds: has, all: has, worth: (p) => Number(p[1]) || 0, ...more,
+    entry: (f) => verse(f.place.join(' ')), holds: has, all: has, worth: (p) => Number(p[1]) || 0, begins: () => 0, ...more,
   });
 }
 const order = (/** @type {any[]} */ list) => list.map((e) => e.doc.place + (e.wording ? ' ' + e.wording : ''));
@@ -28,12 +28,16 @@ describe('where another Bible’s verse stands', () => {
   it('a line no verse of his own says: it leads, in the words it was found by, before the letter that quotes it', () => {
     const list = placed([letter('L 1'), verse('b 1')], [other('a 9')], { says: ['L 1'] });
     expect(order(list)).toEqual(['a 9 net', 'L 1', 'b 1']);
-    expect(list[0]).toMatchObject({ wording: 'net', words: 'the NET\'s a 9', close: true, says: true });
+    expect(list[0]).toMatchObject({ wording: 'net', words: 'the NET\'s a 9, and what more it says there', close: true, says: true });
   });
 
   it('five of them at most, the most read first; the rest among his verses', () => {
     const list = placed([letter('L 1'), verse('b 1')], [1, 2, 3, 4, 5, 6, 7].map((n) => other('a ' + n)));
     expect(order(list)).toEqual(['a 7 net', 'a 6 net', 'a 5 net', 'a 4 net', 'a 3 net', 'L 1', 'a 2 net', 'a 1 net', 'b 1']);
+  });
+
+  it('of two read as much, the one that begins with the line first', () => {
+    expect(order(placed([verse('b 1')], [other('a 8'), other('c 8', { text: 'And so it begins, and what more is said' })], { begins: (/** @type {string} */ t) => (t.startsWith('And so') ? 9 : 0) }))).toEqual(['c 8 net', 'a 8 net', 'b 1']);
   });
 
   it('a letter whose name is what he typed stays first', () => {
@@ -48,6 +52,19 @@ describe('where another Bible’s verse stands', () => {
   it('a short line a letter says keeps the letter first; else one verse leads', () => {
     expect(order(placed([letter('L 1'), verse('b 1')], [other('a 9'), other('a 8')], { long: false, says: ['L 1'] }))).toEqual(['L 1', 'a 9 net', 'a 8 net', 'b 1']);
     expect(order(placed([letter('L 1'), verse('b 1')], [other('a 9'), other('a 8')], { long: false }))).toEqual(['a 9 net', 'L 1', 'a 8 net', 'b 1']);
+    // (a study says it because it quotes a Bible)
+    const study = { doc: { kind: 'bible-study', place: 'S 1' } };
+    expect(order(placed([study, verse('b 1')], [other('a 9')], { long: false, says: ['S 1'] }))).toEqual(['a 9 net', 'S 1', 'b 1']);
+  });
+
+  it('a verse that is the line and no more leads, before his own that only has it in it and a letter that says it ("Thou shalt not kill.")', () => {
+    const whole = other('a 2', { text: 'One two three four five six.' }), own = (/** @type {string} */ text) => { const v = verse('b 1'); v.doc.text = text; return v; };
+    expect(order(placed([own('One two three four five six of them, said the king to his servant.'), letter('L 1')], [other('a 9'), whole], { long: false, says: ['b 1', 'L 1'] }))).toEqual(['a 2 net', 'b 1', 'L 1', 'a 9 net']);
+    expect(order(placed([own('One two three four five six!'), letter('L 1')], [other('a 9'), whole], { long: false, says: ['b 1', 'L 1'] }))).toEqual(['b 1', 'L 1', 'a 9 net', 'a 2 net']);
+  });
+
+  it('the name of a story, which a verse elsewhere says too: after his own first five ("fruits of the spirit")', () => {
+    expect(order(placed([letter('L 1'), ...verses(6)], [other('a 9')], { long: false, aside: true }))).toEqual(['L 1', 'his 1', 'his 2', 'his 3', 'his 4', 'his 5', 'a 9 net', 'his 6']);
   });
 
   it('a verse of his list another Bible words so is there once, in those words; the KJV’s mark goes', () => {

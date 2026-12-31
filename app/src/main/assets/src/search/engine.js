@@ -37,10 +37,10 @@
 
 import MiniSearch from './vendor/minisearch.js';
 import { searchData, setSearchEdition, setReaderWordsSource, readerWords, takeReaderWords } from './search-data.js';
-import { byWorth, isTopicWord, keepTopic, setWorth, setWorthSource, saidOf, subjectOf, topicVerses, topicWords, versesOf, worthOf, worthReady } from './worth.js';
+import { byWorth, isTopicWord, keepTopic, openings, setWorth, setWorthSource, saidOf, subjectOf, topicVerses, topicWords, versesOf, worthOf, worthReady } from './worth.js';
 import { lineHolders, LINE_MIN, LINE_LEADS } from './typed-line.js';
 import { askOthers, withOthers, setWordings, setWordingsSource, readyWordings, whenWordings } from './other-bibles.js';
-import { lineAsCompared } from './compared.js';
+import { lineAsCompared, textAsCompared } from './compared.js';
 import { suggest as offered, suggestNames, nameSteps } from './suggest.js';
 import { buildMiniSearchOptions, HYPHENED, MS_STORE_FIELDS, MS_SEARCH_DEFAULTS } from './search-config.js';
 import { buildDocs } from './index-builder.js';
@@ -3263,7 +3263,11 @@ function inOtherBibles(r, got, line, query, mended = false) {
   if (!line && !inRow && found[0].how === 'line') return r;
   const none = (/** @type {any[]} */ ...xs) => xs.every((x) => !x || !x.length);
   const lacks = mended ? '' : !none(r.corrections, r.absent, r.lost) ? 'texts' : !none((r.lacks || {}).scriptures) ? 'verses' : '';
-  const held = line ? line.held : new Set([...(inRow || new Map()).keys()].map((id) => docKey(msIndex.getStoredFields(id))));
+  // (a phrase the Study Bible's Matthew alone has is none of his own Bible's: "do not be afraid" beside the King James)
+  const held = line ? line.held : new Set([...(inRow || new Map()).keys()].flatMap((id) => {
+    const f = msIndex.getStoredFields(id);
+    return f.kind === 'verse' && f.bookId === 'matthew' && ids.get(at(['matthew', f.chapterNum, f.verseNum])) !== id ? [] : [docKey(f)];
+  }));
   if (found[0].how === 'near' && held.size) return r;   // (a text of his own says it as typed)
   // (words in quotes that only another Bible says in a row are its verses, and nothing else)
   const results = withOthers(r.unquoted ? [] : r.results, found, {
@@ -3272,6 +3276,10 @@ function inOtherBibles(r, got, line, query, mended = false) {
     words: run.length,
     telling: content.length,
     lacks,
+    begins: (text, [book, , verse]) => {
+      const l = lineAsCompared(query), all = openings(text, book, verse).map((t) => textAsCompared(t.split(/\s+/)).toks);
+      return (all.find((t) => [0, 1].some((i) => l.every((w, k) => t[i + k] === w))) || []).length;
+    },
     own,
     key: (e) => docKey(e.doc),
     keyOf: (p) => 'v|' + at(p),

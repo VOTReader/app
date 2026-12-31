@@ -12,7 +12,7 @@ const run = (/** @type {any} */ over = {}) => {
   const stored = { m1: verse('matthew-plain', 1, 1), p2: verse('psalms', 1, 2) };
   return {
     p: { phrase: null, must: [], mustNot: [] }, keyword: true, options: {}, wanted: 'light',
-    scoreMap: { l: 20, g1: 10, g2: 9, p1: 8, x: 1 }, docLookup: { ...docs }, rankedIds: ['l', 'g1', 'g2', 'p1', 'x'], matchedTerms: {}, units: [{ term: 'light', literal: true }], runAt: {}, typedTokens: ['light'], heldWhole: [],
+    scoreMap: { l: 20, g1: 10, g2: 9, p1: 8, x: 1 }, docLookup: { ...docs }, rankedIds: ['l', 'g1', 'g2', 'p1', 'x'], matchedTerms: {}, units: [{ term: 'light', literal: true }], runAt: {}, typedTokens: ['light'], heldWhole: [], runInKjv: new Set(),
     eng: { isStopTerm: (w) => w === 'the', index: () => ({ getStoredFields: (id) => stored[id] }), verseIds: () => new Map([['matthew:1:1', 'm1'], ['psalms:1:2', 'p2']]) },
     ...over,
   };
@@ -99,12 +99,37 @@ describe('byWorth', () => {
   it('a line many verses say ("do not be afraid") is the best known of them, the others left where they stand', () => {
     const verse = (chapterNum, verseNum, bookId = 'genesis') => ({ kind: 'verse', bookId, chapterNum, verseNum });
     const line = (/** @type {string[]} */ heldWhole) => run({ heldWhole, wanted: 'do not fear', typedTokens: ['do', 'not', 'fear'], keyword: true, docLookup: { a: verse(1, 1), b: verse(1, 3), c: verse(1, 2), d: verse(1, 4), e: verse(1, 1, 'psalms') }, scoreMap: { e: 9, a: 5, b: 4, c: 3, d: 2 }, rankedIds: ['e', 'a', 'b', 'c', 'd'] });
-    const c = line(['a', 'b', 'c', 'd']);
+    const c = line(['a', 'b', 'c']);
     byWorth(c);
     expect(order(c).slice(0, 2)).toEqual(['e', 'c']);
-    const few = line(['a', 'b', 'c']);
+    const few = line(['a', 'c']);
     byWorth(few);
     expect(order(few)).toEqual(['e', 'a', 'b', 'c', 'd']);
+    // (Matthew stands in the index twice, his Bible's and the Study Bible's: one verse of the three)
+    const twice = line(['a', 'c', 'd']);
+    Object.assign(twice.docLookup, { c: verse(1, 2, 'matthew'), d: verse(1, 2, 'matthew-plain') });
+    byWorth(twice);
+    expect(order(twice)).toEqual(['e', 'a', 'b', 'c', 'd']);
+  });
+  it('one that begins with the line before a better known one that has it further on; one that says it in a wording not shown after', () => {
+    const verse = (chapterNum, verseNum, bookId = 'psalms') => ({ kind: 'verse', bookId, chapterNum, verseNum, text: 'you shall not covet your neighbors house or wife or ox' });
+    const line = (/** @type {any} */ over) => { const c = run({ heldWhole: ['a', 'b', 'c', 'd'], wanted: 'you shall not covet', typedTokens: ['you', 'shall', 'not', 'covet'], docLookup: { a: verse(1, 2, 'genesis'), b: verse(1, 1), c: verse(1, 2), d: verse(1, 1, 'genesis') }, scoreMap: { a: 9, b: 8, c: 7, d: 6 }, rankedIds: ['a', 'b', 'c', 'd'], ...over }); byWorth(c); return order(c); };
+    const T1 = { worth: { genesis: ['0a'], psalms: ['88'] }, topics: {} };
+    setWorth(T1);
+    const at = { a: 9, b: 9, c: 9, d: 9 };
+    expect(line({ runAt: at })).toEqual(['a', 'b', 'c', 'd']);
+    expect(line({ runAt: { ...at, c: 1 } })[0]).toBe('c');
+    expect(line({ runAt: at, runInKjv: new Set(['a']) })).toEqual(['b', 'c', 'a', 'd']);
+    // (a psalm begins after the title some Bibles print in its first verse)
+    const psalm = { a: verse(1, 2, 'genesis'), b: { ...verse(1, 1), text: 'For the choirmaster. A Psalm of David. You shall not covet, nor steal.' }, c: verse(1, 2), d: verse(1, 1, 'genesis') };
+    expect(line({ docLookup: psalm, runAt: { ...at, b: 7 } })[0]).toBe('b');
+  });
+  it('a longer line as well ("honour thy father and thy mother"); a verse that is the line before one that has it in it ("Thou shalt not kill.")', () => {
+    const verse = (chapterNum, verseNum, text = 'honor your father and mother and live long') => ({ kind: 'verse', bookId: 'genesis', chapterNum, verseNum, text });
+    const line = (/** @type {any} */ docLookup) => { const c = run({ heldWhole: Object.keys(docLookup), wanted: 'honor your father and mother', typedTokens: ['honor', 'your', 'father', 'and', 'mother'], keyword: false, docLookup, scoreMap: { a: 9, b: 9, c: 7, d: 6 }, rankedIds: ['a', 'b', 'c', 'd'] }); byWorth(c); return order(c); };
+    expect(line({ a: verse(1, 1), b: verse(1, 3), c: verse(1, 2), d: verse(1, 4) })).toEqual(['c', 'a', 'b', 'd']);
+    // (verse 2 is read a good deal more than 4, and says it among hundreds of words)
+    expect(line({ a: verse(1, 1), b: verse(1, 3), c: verse(1, 2, 'one '.repeat(900) + 'honor your father and mother'), d: verse(1, 4, 'Honor your father and mother.') })[0]).toBe('d');
   });
   it('a word no text holds: the topic\'s verses in their order, and an everyday word its own', () => {
     const c = run({ wanted: 'something else', options: { _topic: true, _typed: 'worry' }, scoreMap: {}, docLookup: {}, rankedIds: [] });

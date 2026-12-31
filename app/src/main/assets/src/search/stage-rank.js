@@ -361,6 +361,6 @@ export async function rankWords(ctx) {
       if (!literalHit[rankedIds[i]]) scoreMap[rankedIds[i]] *= SYNONYM_DEMOTION;
     }
   }
-  Object.assign(ctx, { rankedIds, typedTokens, typedNum, STOP, fixedTo, nearOf, runAt, says, heldWhole, run, ownShare, readInKjv, pool, maskOwn, titleScore });
+  Object.assign(ctx, { rankedIds, typedTokens, typedNum, STOP, fixedTo, nearOf, runAt, says, heldWhole, runInKjv, run, ownShare, readInKjv, pool, maskOwn, titleScore });
   return null;
 }

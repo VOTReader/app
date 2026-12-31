@@ -17,6 +17,8 @@
 import { searchWorker } from './worker-client.js';
 import { KEPT_MS } from './wordings.js';
 import { alignClasses, alignScore } from './align.js';
+import { REPRINT_KINDS } from './ranking.js';
+import { asLine } from './worth.js';
 import { lineAsCompared, textAsCompared, asTyped, printsAs, namesIn } from './compared.js';
 
 /** @typedef {import('./wordings.js').Ask} Ask */
@@ -42,6 +44,8 @@ const PAGE = 100;
 const LINES_LEAD = 5;
 /** The words apart are the line with gaps when they stand this close; scattered, they add a few verses below his own first ones. */
 const GAPS = 2, WORDS_FROM = 5, WORDS_MOST = 3;
+/** How much of a verse a line is to be the verse. */
+const WHOLE = 0.8;
 /** A word or two in a row is a subject, and his own search's first verses for it stay the first. */
 const SUBJECT_FROM = 10;
 /** The longest a search waits for the Bibles to be read, once, and for an answer when they are. */
@@ -147,10 +151,10 @@ function shownIn(ask, line, cls, a) {
  * The finished list with what the others found in it. His own list keeps its order, every letter its place; the others' verses come
  * among his after the last of them that says it, and what leads the whole page is said below.
  * @param {any[]} results @param {Other[]} found
- * @param {{ long: boolean, few: boolean, words: number, telling: number, lacks: ''|'verses'|'texts', own: (place: [string, number, number]) => string, key: (e: any) => string, keyOf: (place: [string, number, number]) => string, entry: (f: Other) => any,
- *   holds: (e: any) => boolean, all: (e: any) => boolean, worth: (place: [string, number, number]) => number }} eng
- *   `long`: a line, more than a phrase; `few`: a word or two; `words`, `telling`: how many, and those that say something; `lacks`: a typed word is in none of his texts, or in letters and no verse; `own`: the Bible he reads there;
- *   `entry`: the verse as a result, when the list has none of it; `holds`: a text says the line; `all`: a verse has every typed word; `worth`: how much a verse is read
+ * @param {{ long: boolean, few: boolean, aside?: boolean, words: number, telling: number, lacks: ''|'verses'|'texts', own: (place: [string, number, number]) => string, key: (e: any) => string, keyOf: (place: [string, number, number]) => string, entry: (f: Other) => any,
+ *   holds: (e: any) => boolean, all: (e: any) => boolean, worth: (place: [string, number, number]) => number, begins: (text: string, place: [string, number, number]) => number }} eng
+ *   `long`: a line, more than a phrase; `few`: a word or two; `aside`: the name of a story, and none of them is in it; `words`, `telling`: how many, and those that say something; `lacks`: a typed word is in none of his texts, or in letters and no verse; `own`: the Bible he reads there;
+ *   `entry`: the verse as a result, when the list has none of it; `holds`: a text says the line; `all`: a verse has every typed word; `worth`: how much a verse is read; `begins`: how many words a text has from the line on that it begins with, 0 when it does not
  * @returns {any[]}
  */
 export function withOthers(results, found, eng) {
@@ -162,7 +166,7 @@ export function withOthers(results, found, eng) {
   const at = new Map(results.map((e, i) => [eng.key(e), i])), own = new Set(results.slice(0, PAGE).filter(says));
   /** @type {Map<any, any>} his own Bible's that say it, in another's words */ const worded = new Map();
   // the words standing nearest together first, then the most read (the near ones are in order)
-  const by = how === 'near' ? found : found.map((f) => ({ f, s: how === 'words' ? f.span : 0, w: eng.worth(f.place) })).sort((a, b) => a.s - b.s || b.w - a.w).map((x) => x.f);
+  const by = how === 'near' ? found : found.map((f) => ({ f, s: how === 'words' ? f.span : 0, w: how === 'line' ? asLine(eng.worth(f.place), f.span, eng.begins(f.text, f.place) || f.text.split(/\s+/).length, !!eng.begins(f.text, f.place)) : eng.worth(f.place) })).sort((a, b) => a.s - b.s || b.w - a.w).map((x) => x.f);
   /** @type {Array<{ e: any, base: any }>} */ const others = [];
   for (const f of line ? by : by.slice(0, WORDS_MOST)) {
     const i = at.get(eng.keyOf(f.place)), base = i === undefined ? eng.entry(f) : results[i];
@@ -174,6 +178,10 @@ export function withOthers(results, found, eng) {
     if (own.has(base)) { worded.set(base, e); continue; }
     others.push({ e, base });
   }
+  // a verse that is the line and no more ("Thou shalt not kill.") is the one meant, before his own that only have it in them ("You shall not kill them")
+  const whole = (/** @type {string} */ t) => eng.words > 2 && eng.words >= WHOLE * String(t).trim().split(/\s+/).length;
+  const is = how === 'line' && !eng.aside && ![...own].some((e) => whole(e.doc.text)) ? others.filter((o) => whole(o.e.words || o.e.doc.text)) : [];
+  if (is.length) others.unshift(...is, ...others.splice(0).filter((o) => !is.includes(o)));
   const given = new Set(others.map((o) => o.base));
   /** How many of the others lead the page, and after how many of its first. */
   let lead = 0, after = 0;
@@ -186,14 +194,16 @@ export function withOthers(results, found, eng) {
     // ...and never further down than it stood
     const was = Math.min(...found.map((f) => at.get(eng.keyOf(f.place)) ?? PAGE));
     while (after < 10 && after < was && rest[after] && ((!after && first.titled) || (rest[after].held || 0) > found[0].cov + (isVerse(rest[after]) ? 0 : ALIKE))) after++;
-  } else if (!own.size) {
+  } else if (is.length) {
+    lead = Math.min(is.length, LINES_LEAD); after = first && first.titled ? 1 : 0;
+  } else if (!own.size && !eng.aside) {
     if (how === 'line' && eng.long) { lead = LINES_LEAD; after = first && first.titled ? 1 : 0; }
-    else if (line && !topic && !(word && eng.lacks === 'verses') && !(first && (first.titled || (how === 'line' && eng.holds(first))))) lead = 1;
+    else if (line && !topic && !(word && eng.lacks === 'verses') && !(first && (first.titled || (how === 'line' && eng.holds(first) && !REPRINT_KINDS.has(first.doc.kind))))) lead = 1;   // (a study that says it quotes a Bible)
   }
   const top = others.splice(0, lead), lifted = new Set(top.map((o) => o.base)), kept = results.filter((e) => !lifted.has(e)), his = kept.filter(isVerse);
   let from = his.reduce((n, e, i) => (own.has(e) ? i + 1 : n), Math.min(topic, SUBJECT_FROM));
   if (own.size && eng.few) from = Math.max(from, SUBJECT_FROM);
-  if (!line) from = Math.max(from, WORDS_FROM);
+  if (!line || eng.aside) from = Math.max(from, WORDS_FROM);
   // (one his own search has sooner stays there: nothing ever goes further down for being found twice)
   const sooner = new Set(his.slice(0, from)), late = others.filter((o) => !sooner.has(o.base)), moved = new Set(late.map((o) => o.base));
   for (const o of others) if (sooner.has(o.base)) worded.set(o.base, o.e);
