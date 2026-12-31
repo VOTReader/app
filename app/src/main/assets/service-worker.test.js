@@ -3,7 +3,7 @@
 // run it with mocked self / caches / fetch (mirroring the real Cache.add
 // semantics: a non-ok response rejects, and addAll is all-or-nothing), capture
 // the registered handlers, and drive 'install'.
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { IDBFactory, IDBKeyRange as FakeIDBKeyRange } from 'fake-indexeddb';
 // Node's Blob: jsdom's replaces the global one, and Node's Response cannot read a jsdom Blob (cf1's range tests).
 import { Blob as NodeBlob, Buffer } from 'buffer';
@@ -1754,6 +1754,118 @@ describe('service-worker — the meaning search’s files, kept (path to 500, 20
     const sw = bootSW({ fetchImpl: async (req) => { n++; if (n === 1) throw new Error('offline'); return { ok: true, status: 200, redirected: false, body: 'net', clone() { return { body: 'stored' }; } }; } });
     expect((await fetchEvent(sw, getReq(MODEL))).status).toBe(503);
     expect((await fetchEvent(sw, getReq(MODEL))).body).toBe('net');
+  });
+
+  /* WHAT HE TAPS COMES FIRST (2026-12-31): on a line of 0.8 Mbit/s a letter was silent 70 s after his tap beside these files. */
+  describe('while something he asked for needs the line', () => {
+    const FILE = Uint8Array.from({ length: 4000 }, (_, i) => i % 251);
+    /** A line that sends FILE 100 bytes every 100 ms until its ask is cut. `answers`: how it takes an ask for the rest. */
+    function slowLine(answers = 'part') {
+      const asks = [];
+      const impl = async (req, _install, init = {}) => {
+        const url = typeof req === 'string' ? req : req.url;
+        if (!url.includes('/semantic/')) return new Promise((res) => { asks.push({ url, res }); });
+        const from = Number((/bytes=(\d+)-/.exec((init.headers || {}).Range || '') || [])[1] || 0);
+        const ask = { url, from, cut: false };
+        asks.push(ask);
+        let at = answers === 'part' ? from : 0;
+        const body = new ReadableStream({
+          start(c) {
+            const t = setInterval(() => {
+              if (init.signal.aborted) { ask.cut = true; clearInterval(t); c.error(new DOMException('cut', 'AbortError')); return; }
+              c.enqueue(FILE.slice(at, at += 100));
+              if (at >= FILE.length) { clearInterval(t); c.close(); }
+            }, 100);
+          },
+        });
+        const part = from && answers !== 'whole';
+        const headers = part ? { 'Content-Range': 'bytes ' + from + '-3999/4000', ...(answers === 'packed' ? { 'Content-Encoding': 'gzip' } : {}) } : { 'Content-Type': 'application/wasm' };
+        return new Response(body, { status: part ? 206 : 200, headers });
+      };
+      return { asks, impl };
+    }
+    /** The bytes a page has got of an answer so far. */
+    function reading(res) {
+      const r = { bytes: [], done: false, failed: false };
+      (async () => { const rd = res.body.getReader(); for (;;) { const { done, value } = await rd.read(); if (done) { r.done = true; return; } r.bytes.push(...value); } })().catch(() => { r.failed = true; });
+      return r;
+    }
+    const hold = (sw) => sw.handlers.message({ data: { type: 'HOLD_OFFLINE' } });
+    const run = (ms) => vi.advanceTimersByTimeAsync(ms);
+    beforeEach(() => { vi.useFakeTimers(); });
+    afterEach(() => { vi.useRealTimers(); });
+
+    for (const answers of ['part', 'whole', 'packed']) {
+      it('the file is cut and goes on after, every byte once (the server answers with ' + answers + ')', async () => {
+        const line = slowLine(answers);
+        const sw = bootSW({ fetchImpl: line.impl });
+        const p = fetchEvent(sw, getReq(MODEL));
+        await run(1000);
+        const page = reading(await p);
+        expect(sw.postedMessages, 'the page is asked whether a recording needs the line').toContainEqual({ type: 'LINE' });
+        hold(sw);
+        await run(600);
+        expect(line.asks.map((a) => a.cut)).toEqual([true]);
+        const had = page.bytes.length;
+        expect(had).toBeGreaterThan(0);
+        await run(2000);
+        expect([line.asks.length, page.bytes.length]).toEqual([1, had]);
+        await run(20000);
+        expect(line.asks[1].from).toBeGreaterThan(had - 1);
+        expect(page.done).toBe(true);
+        expect(page.bytes).toEqual([...FILE]);
+        expect(new Uint8Array(await (await (await sw.caches.open('vot-semantic-v1')).match(MODEL)).arrayBuffer())).toEqual(FILE);
+      });
+    }
+
+    it('another Bible he chose goes first too, and one that never comes holds it a minute, no longer', async () => {
+      const line = slowLine();
+      const sw = bootSW({ fetchImpl: line.impl });
+      const p = fetchEvent(sw, getReq(MODEL));
+      await run(1000);
+      const page = reading(await p);
+      void fetchEvent(sw, getReq('https://app.test/app/src/data/bible-kjv.js'));
+      await run(600);
+      expect(line.asks[0].cut).toBe(true);
+      const had = page.bytes.length;
+      await run(50000);
+      expect(page.bytes.length, 'a byte now and then: the page gives a silent file up after 45 s').toBe(had + 2);
+      expect(line.asks.filter((a) => a.from)).toEqual([]);
+      await run(30000);
+      expect(page.bytes).toEqual([...FILE]);
+    });
+
+    it('asked for while the line is taken, it waits before its first byte', async () => {
+      const line = slowLine();
+      const sw = bootSW({ fetchImpl: line.impl });
+      hold(sw);
+      void fetchEvent(sw, getReq(MODEL));
+      await run(2500);
+      expect(line.asks).toEqual([]);
+      await run(1000);
+      expect(line.asks).toHaveLength(1);
+    });
+
+    it('the signal gone when it would go on: a failed download, nothing kept, and the next ask tries again', async () => {
+      const line = slowLine();
+      let gone = false;
+      const sw = bootSW({ fetchImpl: (...a) => (gone ? Promise.reject(new TypeError('Failed to fetch')) : line.impl(...a)) });
+      const store = await sw.caches.open('vot-semantic-v1');
+      const put = store.put.bind(store);
+      store.put = async (req, res) => put(req, new Response(await res.arrayBuffer()));   // as a browser's: a body that breaks off is not kept
+      const p = fetchEvent(sw, getReq(MODEL));
+      await run(1000);
+      const page = reading(await p);
+      gone = true;
+      hold(sw);
+      await run(5000);
+      expect([page.done, page.failed]).toEqual([false, true]);
+      expect(await (await sw.caches.open('vot-semantic-v1')).match(MODEL)).toBeUndefined();
+      gone = false;
+      const again = fetchEvent(sw, getReq(MODEL));
+      await run(500);
+      expect((await again).status).toBe(200);
+    });
   });
 
   it('activate never deletes them', async () => {
