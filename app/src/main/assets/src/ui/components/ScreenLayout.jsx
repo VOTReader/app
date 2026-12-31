@@ -75,12 +75,12 @@ export function ScreenLayout({ navChildren, children, hideTabsBtn, placeKey = ''
   useReadTracker(scrollRef, idle || touring(), placeKey);
 
   const notchRef = React.useRef(/** @type {any} */ (null));
-  /* C2-C [C4]: the scroll-notch marker is an OPT-IN reading aid
+  /* C2-C [C4]: the scroll-notch marker is a reading aid he can turn off
      (Settings → Reading, mirrored onto `body.scroll-notch` by use-settings).
      Its machinery below — a ResizeObserver plus a 500 ms re-attach interval —
      used to be built unconditionally on every screen for every reader: the
      interval fired twice a second forever and update() bailed on the body
-     class at its first line, so a reader with the notch OFF (the default) paid
+     class at its first line, so a reader with the notch off paid
      a 2 Hz timer to do nothing, on every screen, for the life of the app.
 
      The class is now WATCHED instead of polled. A MutationObserver on <body>'s
