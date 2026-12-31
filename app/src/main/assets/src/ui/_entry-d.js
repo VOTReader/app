@@ -208,7 +208,7 @@ VotSearchMini.setAlignLexiconSource('search-lexicon.json');
 // Every verse's KJV wording, read beside the reader's edition (search200 fix1 "ed", kjv-twin.js): loaded the same way.
 VotSearchMini.setKjvTwinSource('search-kjv-twin.json');
 // Every verse as each translation prints it, for a line typed in another Bible's words (wordings.js): read by the search worker (tools/build-wordings.mjs writes the name).
-VotSearchMini.setWordingsSource('semantic/wordings-08e47287.bin');
+VotSearchMini.setWordingsSource('semantic/wordings-d86f18ce.bin');
 // What readers type for what the texts say: synonyms, the names passages go by (search-data.js takeReaderWords).
 VotSearchMini.setReaderWordsSource('search-words.json');
 // Which verses matter most, and which are read for a topic (search/worth.js).

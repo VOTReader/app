@@ -223,7 +223,8 @@ header has the files, what stays out and how the verses are numbered). When a pu
 source folder (`--from DIR`) and then, in this order:
 
 1. `node tools/gen-verse-lines.mjs --from DIR bsb web net hnv lsv`: the lines of their poetry, counted in the new words.
-2. `node tools/bible-mends.mjs --sums`, and `npm run check:bibles`.
+2. `node tools/bible-mends.mjs --sums`, and `npm run check:bibles`. A word in a title or an end note: its row in `tools/bible-rows.tsv` as well.
+   `node tools/gen-verse-lines.mjs --rows` (the editions with sources: `--from DIR`), for the lines of its verses.
 3. `npm run validate:data`: every footnote that names one of them has its words.
 4. The line of each in `index.html` `TRANSLATION_OPTIONS`: `mb`, the size of its files, and the length its `desc` names.
 5. `CORPUS_VERSION`, with its line in HISTORY.md.

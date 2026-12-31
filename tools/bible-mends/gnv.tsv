@@ -1,5 +1,5 @@
 # Geneva Bible (1599)
-# BibleGateway's 1599 Geneva (Tolle Lege), which writes every word in full, word by word beside the whole text, and the print of 1599 (archive.org geneva-bible-1599-original): the electronic text every copy goes back to lost the stroke over a vowel that stands for an n or m ("coutrey", "the" for them or then), and has a typist's misprints and words written twice. A spelling of the time or a form of a name stands in no list
+# BibleGateway's 1599 Geneva (Tolle Lege), which writes every word in full, word by word beside the whole text, and the print of 1599 (archive.org geneva-bible-1599-original): the electronic text every copy goes back to lost the stroke over a vowel that stands for an n or m ("coutrey", "the" for them or then), and has a typist's misprints and words written twice. The 38 places of 12-31 (a letter lost or misread: "the eues" for theeues, "yee" for yce) stand so in the Patriot's Edition of the 1599 too, and all but three in BibleGateway's. A spelling of the time or a form of a name stands in no list
 genesis 4:15	seue	seuen
 genesis 7:11	seuetenth	seuententh
 genesis 12:8	moutaine	mountaine
@@ -10,10 +10,12 @@ genesis 24:3	who	whom
 genesis 24:4	sone	sonne
 genesis 24:48	sone	sonne
 genesis 24:51	Rebehak	Rebekah
+genesis 24:63	went out. to	went out to
 genesis 25:21	vuto	vnto
 genesis 27:7	vension	venison
 genesis 27:37	brethre	brethren
 genesis 27:41	may	my
+genesis 28:6	to set him a wife	to fet him a wife
 genesis 29:23	whe	when
 genesis 30:7	coceiued	conceiued
 genesis 31:19	Whe	When
@@ -36,6 +38,7 @@ genesis 34:30	theselues	themselues
 genesis 35:5	roud	round
 genesis 35:17	whe	when
 genesis 37:17	hece	hence
+genesis 38:21	no whore here	no whore there
 genesis 39:12	garmet	garment
 genesis 39:17	seruat	seruant
 genesis 40:11	the into	them into
@@ -60,6 +63,7 @@ exodus 3:16	the, The	them, The
 exodus 5:8	nober	nomber
 exodus 5:9	the not	them not
 exodus 6:3	the.	them.
+exodus 7:11	enchantmens	enchantments
 exodus 7:22	Phraoh	Pharaoh
 exodus 8:14	the together	them together
 exodus 8:22	Goshe	Goshen
@@ -116,6 +120,7 @@ leviticus 8:28	the out	them out
 leviticus 10:3	the that	them that
 leviticus 10:4	brethre	brethren
 leviticus 10:5	comaunded	commaunded
+leviticus 11:17	connorant	cormorant
 leviticus 11:29	amog	among
 leviticus 11:37	sowe	sowen
 leviticus 13:30	pronouce	pronounce
@@ -213,6 +218,7 @@ numbers 18:30	couted	counted
 numbers 19:14	Whe	When
 numbers 20:4	his	this
 numbers 20:20	The	Then
+numbers 21:11	lie-abarim	Iie-abarim
 numbers 22:10	set	sent
 numbers 24:6	gardes	gardens
 numbers 26:4	childre	children
@@ -243,6 +249,7 @@ numbers 36:1	sones	sonnes
 numbers 36:9	childre	children
 numbers 36:9	inheritace	inheritance
 deuteronomy 1:2	mout	mount
+deuteronomy 5:1	Israiel	Israel
 deuteronomy 5:16	comanded	commanded
 deuteronomy 8:16	and and	and
 deuteronomy 9:14	heaue	heauen
@@ -274,6 +281,7 @@ deuteronomy 26:14	comaded	commanded
 deuteronomy 27:1	comandements	commandements
 deuteronomy 28:6	whe thou	when thou
 deuteronomy 28:7	leuen	seuen
+deuteronomy 28:12	thy kind	thy land
 deuteronomy 28:57	childre	children
 deuteronomy 28:59	The	Then
 deuteronomy 29:10	eue al	euen al
@@ -306,6 +314,7 @@ joshua 21:9	Simeo	Simeon
 joshua 23:13	giue	giuen
 joshua 23:15	giue	giuen
 judges 1:16	childre of	children of
+judges 1:35	Ammonites	Amorites
 judges 2:20	commaded	commanded
 judges 4:12	mout	mount
 judges 5:13	dominio ouer	dominion ouer
@@ -340,6 +349,8 @@ ruth 4:5	mnst	must
 1samuel 8:7	the.	them.
 1samuel 8:21	the	them
 1samuel 9:4	the not.	them not.
+1samuel 9:13	straightway yet	straightway yer
+1samuel 12:11	Iphtaph	Iphtah
 1samuel 13:18	bad	band
 1samuel 13:22	whe	when
 1samuel 15:2	the in	them in
@@ -387,6 +398,8 @@ ruth 4:5	mnst	must
 2samuel 21:14	coutrey	countrey
 2samuel 22:50	amog	among
 2samuel 23:16	The	Then
+2samuel 23:33	Hamrite	Hararite
+2samuel 23:37	Becrothite	Beerothite
 2samuel 24:15	pestilece	pestilence
 1kings 2:46	comanded	commanded
 1kings 3:8	nobred	nombred
@@ -406,8 +419,10 @@ ruth 4:5	mnst	must
 1kings 12:1	Sheche, to	Shechem, to
 1kings 12:2	whe	when
 1kings 13:2	comandement	commandement
+1kings 14:15	of his good	of this good
 1kings 14:15	lad	land
 1kings 14:25	Ierusale	Ierusalem
+1kings 15:20	smote lion	smote Iion
 1kings 16:23	bega	began
 1kings 17:1	inhabitats	inhabitants
 1kings 17:4	comanded	commanded
@@ -450,8 +465,10 @@ ruth 4:5	mnst	must
 1chronicles 5:18	viliant	valiant
 1chronicles 8:8	coutrey	countrey
 1chronicles 9:13	brethre	brethren
+1chronicles 12:3	Asinaueth	Asmaueth
 1chronicles 12:21	bad	band
 1chronicles 15:19	fingers	singers
+1chronicles 16:42	Ioduthun	Ieduthun
 1chronicles 17:5	childre	children
 1chronicles 17:13	aud	and
 1chronicles 17:17	seruaut	seruaunt
@@ -463,6 +480,7 @@ ruth 4:5	mnst	must
 1chronicles 26:3	Ichohanan	Iehohanan
 1chronicles 26:14	couseller	counseller
 1chronicles 27:14	eleueth	eleuenth
+1chronicles 27:17	Remuel	Kemuel
 1chronicles 27:23	nober	nomber
 1chronicles 29:15	stragers	strangers
 2chronicles 4:4	about	aboue
@@ -511,6 +529,7 @@ ezra 9:15	canot	cannot
 ezra 10:4	belogeth	belongeth
 ezra 10:9	theselues	themselues
 ezra 10:19	hads	hands
+nehemiah 1:2	Hanam	Hanani
 nehemiah 1:6	attet	attent
 nehemiah 1:6	seruat, which	seruant, which
 nehemiah 1:6	childre of	children of
@@ -539,6 +558,7 @@ esther 9:29	cofirme	confirme
 job 1:2	seue	seuen
 job 4:9	cosumed	consumed
 job 6:15	brethre	brethren
+job 6:16	yee	yce
 job 7:20	me, why	men, why
 job 9:19	strog	strong
 job 11:15	The	Then
@@ -551,6 +571,7 @@ job 24:8	moutaines	mountaines
 job 24:20	broke	broken
 job 30:20	Whe	When
 job 37:18	heaues	heauens
+job 38:29	yee	yce
 job 38:37	heaue	heauen
 job 39:15	the, or	them, or
 job 39:15	the.	them.
@@ -567,6 +588,7 @@ psalms 18:1	form	from
 psalms 18:1	and of saul	hand of Saul
 psalms 27:9	seruat	seruant
 psalms 29:7	sire	fire
+psalms 30:1	my foe	my foes
 psalms 36:2	foud	found
 psalms 36:6	moutaines	mountaines
 psalms 39:2	silece	silence
@@ -574,6 +596,8 @@ psalms 39:12	strager	stranger
 psalms 44:10	theselues	themselues
 psalms 45:9	daugthers	daughters
 psalms 50:22	cosider	consider
+psalms 55:15	death sense	death sease
+psalms 62:1	excelletn	excellent
 psalms 70:1	him excelleth	him that excelleth
 psalms 72:5	generatio to	generation to
 psalms 77:9	teder	tender
@@ -581,6 +605,7 @@ psalms 78:23	comanded	commanded
 psalms 78:55	heathe	heathen
 psalms 79:2	seruats	seruants
 psalms 81:12	cousels	counsels
+psalms 82:1	Aspah	Asaph
 psalms 83:11	Zalmuna	Zalmunna
 psalms 107:15	cofesse	confesse
 psalms 107:21	cofesse	confesse
@@ -652,10 +677,13 @@ jeremiah 18:20	the, and	them, and
 jeremiah 19:9	the with	them with
 jeremiah 20:17	wobe	wombe
 jeremiah 21:5	eue	euen
+jeremiah 22:14	feeling	seeling
 jeremiah 25:38	indignatio	indignation
 jeremiah 26:2	Sande	Stande
 jeremiah 27:3	Ierusale	Ierusalem
 jeremiah 27:5	groud	ground
+jeremiah 32:29	rouses	roufes
+jeremiah 34:1	cites	cities
 jeremiah 35:17	spoke	spoken
 jeremiah 36:24	garmets	garments
 jeremiah 43:9	Tanpanhes	Tahpanhes
@@ -669,6 +697,7 @@ jeremiah 48:15	chose	chosen
 jeremiah 48:20	cofouded	confounded
 jeremiah 48:30	dissimulatios	dissimulations
 jeremiah 48:32	somer	sommer
+jeremiah 49:11	fathers	fatherles
 jeremiah 49:16	thece	thence
 jeremiah 49:27	cosume	consume
 jeremiah 50:1	cocerning	concerning
@@ -688,6 +717,7 @@ ezekiel 5:13	spoke	spoken
 ezekiel 8:3	had	hand
 ezekiel 8:17	The	Then
 ezekiel 10:2	the ouer	them ouer
+ezekiel 10:17	lifted the selues	lifted them selues
 ezekiel 11:23	moutaine	mountaine
 ezekiel 13:6	cofirme	confirme
 ezekiel 13:23	diuinatios	diuinations
@@ -729,6 +759,7 @@ ezekiel 42:13	The said	Then said
 ezekiel 43:13	had	hand
 ezekiel 43:17	log	long
 ezekiel 43:18	Sone	Sonne
+ezekiel 44:10	astray from thee	astray from me
 ezekiel 44:12	had	hand
 ezekiel 44:12	the, saith	them, saith
 ezekiel 44:13	comitted	committed
@@ -757,7 +788,9 @@ daniel 12:8	the said	then said
 daniel 12:11	take	taken
 daniel 12:11	desolatio	desolation
 hosea 5:7	begotte	begotten
+hosea 6:9	the eues	the theeues
 hosea 7:15	boud	bound
+hosea 10:7	the some	the fome
 hosea 11:12	copasseth	compasseth
 joel 2:11	strog	strong
 joel 2:14	is	if
@@ -843,6 +876,7 @@ luke 15:29	commadement	commandement
 luke 16:6	hudreth	hundreth
 luke 18:2	reuereced	reuerenced
 luke 18:20	comandements	commandements
+luke 18:31	writttn	written
 luke 18:39	Sone	Sonne
 john 7:15	saving	saying
 john 7:53	wet	went
@@ -865,6 +899,7 @@ acts 13:19	lad	land
 acts 14:3	woders	wonders
 acts 14:26	comended	commended
 acts 16:33	straigthway	straightway
+acts 16:36	gouerness	gouernours
 acts 16:37	vncodemned	vncondemned
 acts 16:38	whe	when
 acts 17:5	whe	when
@@ -901,6 +936,7 @@ romans 15:4	writte for	written for
 romans 16:23	Gains	Gaius
 1corinthians 7:5	incontinecie	incontinencie
 1corinthians 7:10	comand	command
+1corinthians 7:22	being. a	being a
 1corinthians 10:15	iugde	iudge
 1corinthians 14:3	me	men
 1corinthians 14:14	togue	tongue
@@ -919,11 +955,13 @@ philippians 4:8	brethre	brethren
 colossians 1:6	eue	euen
 colossians 1:6	amog	among
 colossians 2:7	abouding	abounding
+colossians 3:20	all thing for	all things: for
 colossians 4:2	fame	same
 2thessalonians 1:4	tribulatios	tribulations
 1timothy 4:2	cosciences	consciences
 1timothy 6:18	comunicate	communicate
 1timothy 6:20	oppositios	oppositions
+1timothy 6:21	Pacaciana	Pacatiana
 2timothy 3:14	who	whom
 titus 2:2	teperate	temperate
 philemon 1:21	eue	euen
