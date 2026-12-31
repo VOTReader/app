@@ -1538,6 +1538,23 @@ describe('useScrollMemory — index screens key per book / study / genre (sweep 
     expect(go('alpha', [])).toBe(1200);
   });
 
+  it('a result on the very page Search was opened from takes nothing: Back past the results finds the page where it was left', () => {
+    const { rerender } = renderHook((p) => useScrollMemory(p), { initialProps: baseProps() });
+    settleRestoreRaf();
+    const go = (/** @type {any} */ over, /** @type {any} */ more) => { Object.assign(tab, more); rerender(baseProps(over)); settleRestoreRaf(); rerender(baseProps(over)); return el.scrollTop; };
+    for (const [letterId, y] of /** @type {[string, number][]} */ ([['alpha', 1200], ['gamma', 0]])) {   // read on, and just opened
+      go({ letterId }, {});
+      if (y) scrollTo(y);
+      go({ screen: 'search' }, { searchOrigin: { screen: 'test-letter', letterId } });
+      for (const at of [300, 80]) {                         // two results, one after the other
+        go({ letterId }, { fromSearch: true });
+        scrollTo(at);
+        go({ screen: 'search' }, { fromSearch: false });
+      }
+      expect(go({ letterId }, { searchOrigin: null }), letterId).toBe(y);
+    }
+  });
+
   it('a page left without a scroll keeps its place, marked as where he has just been', () => {
     tab.scrollPositions['letter-alpha'] = { y: 700, pct: 0.5, anchorKey: null, anchorOff: 0, at: 5 };
     const { rerender } = renderHook((p) => useScrollMemory(p), { initialProps: baseProps() });

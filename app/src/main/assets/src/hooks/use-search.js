@@ -324,6 +324,7 @@ export function useSearch({
   const [fromSearchIndex, setFromSearchIndex] = tabField('fromSearchIndex');
   const [journalEntryId, setJournalEntryId] = tabField('journalEntryId');
   const [, setShowStudy] = tabField('showStudy');
+  const [, setFromLetterStack] = tabField('fromLetterStack');
 
   // searchOriginRef so goSearchOrigin's closure reads the latest origin
   // without recreating the function each render (same pattern as the
@@ -482,6 +483,7 @@ export function useSearch({
    *  @param {string[]} [stopTyped] the small words typed (SearchScreen state.stopTyped) */
   const handleSearchSelect = (entry, terms, query, stopTyped) => {
     setFromSearch(true);
+    setFromLetterStack((/** @type {any[]} */ way) => (way && way.length ? [...way.slice(0, -1), { ...way[way.length - 1], searched: true }] : way));   // the way back it was opened over waits (use-from-letter-stack.js)
     // v01-04: this unit came from search, so its Back returns to search. A Surprise
     // breadcrumb left from earlier outranks fromSearch in the letter screens' Back
     // and sent it Home instead.

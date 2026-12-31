@@ -195,6 +195,7 @@ export function useFromLetterStack({
   const [fromLetterStack, setFromLetterStack] = tabField('fromLetterStack');
   const [, setSurpriseAnchor] = tabField('surpriseAnchor');
   const [places] = tabField('scrollPositions');
+  const [fromSearch] = tabField('fromSearch');
   // Mirror so call-time reads (tapThroughBack, App()'s handleAndroidBack)
   // always see the current stack — tabField setters run their updater fns
   // async, so a stale closure would pop the wrong entry.
@@ -302,7 +303,8 @@ export function useFromLetterStack({
   // destSnapshot show the pill unconditionally (preserves the existing
   // letter→letter tap-through multi-level back behavior).
   const _top = fromLetterStack[fromLetterStack.length - 1];
-  const _liveTop = _top && (!_top.destSnapshot || _destMatches(_top.destSnapshot)) ? _top : null;
+  // A result Search opened after it (searched, use-search.js) goes back to the results first, also where it is on this very page.
+  const _liveTop = _top && !(fromSearch && _top.searched) && (!_top.destSnapshot || _destMatches(_top.destSnapshot)) ? _top : null;
   // A `silent` entry (History pushes them — the owner does NOT want a pill on
   // links tapped there) is still a live back target: back must return to
   // History. So the PILL is suppressed here while backActive stays true, and
