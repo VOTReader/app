@@ -25,12 +25,14 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { blockId } from './hl-keys.js';
+import { excerptBlocks } from './excerpt-pieces.js';
 import { segmentsDomPieces } from './segment-dom-text.js';
 import { navHandoff } from './nav-handoff.js';
 
 /** @typedef {{ key: string, start: number, end: number, text: string, gone?: 1 }} Range  gone: his words are not in the book; this is where they stood */
-/** @typedef {{ rangesOf: (key: string, text?: any, start?: any, end?: any) => Range[] | null, endOf: (e: any) => any, order: string[] }} Places
- *   rangesOf: what a mark covers now, null where it stays; endOf: a link's end or a bookmark, itself where it stays; order: the keys as they are read */
+/** @typedef {{ rangesOf: (key: string, text?: any, start?: any, end?: any) => Range[] | null, endOf: (e: any) => any, order: string[], linkEndOf?: (e: any) => any }} Places
+ *   rangesOf: what a mark covers now, null where it stays; endOf: a link's end or a bookmark, itself where it stays; order: the keys as they are read;
+ *   linkEndOf: endOf for a link's end, which can be a whole chapter */
 
 /** A range at the end of a bookmark's or a link end's key. */
 export const RANGE = /:(\d+)-(\d+)$/;
@@ -127,14 +129,27 @@ export function studyPlaces(studies) {
     const { key, ...at } = to[0], id = key.split(':')[1];
     return { ...e, key: key + (r ? ':' + at.start + '-' + at.end : ''), ...(at.end && at), ...(id !== own.split(':')[1] && { letterId: id, studyChapterId: id, label: chapters[id].title }) };
   }
-  return { rangesOf, endOf, order: [...blocks.keys()] };
+  /**
+   * A whole chapter linked before 12-27 is kept by its first block. In 49 of the 72 that is a heading, a picture or a prophecy, which has no
+   * place for the link's icon: it goes to the chapter's first words, by which one is kept today (nav-index.js topBlockIdOf).
+   * @param {any} e
+   */
+  function linkEndOf(e) {
+    const [, id, at, more] = String(e?.key).split(':'), c = chapters[id];
+    // a first block that is gone (the heading over section 1) is no passage and in no table
+    const top = at === String(blockId(c?.blocks[0], 0)) || !blocks.has(e?.key) && !moved[id + ':' + at];
+    if (!c || !top || more || e.text || e.end || e.gone) return endOf(e);
+    const key = 'letter:' + id + ':' + excerptBlocks(c).find((b) => !b.head)?.key;
+    return key === e.key ? e : { ...e, key };
+  }
+  return { rangesOf, endOf, linkEndOf, order: [...blocks.keys()] };
 }
 
 /**
  * The four stores' data with every mark of the studies on its words again; only what changed is given (changed copies).
  * @param {Places} places @param {any} data annotations, notes, bookmarks, links
  */
-export function studyMarksMoved({ rangesOf, endOf, order }, data) {
+export function studyMarksMoved({ rangesOf, endOf, order, linkEndOf = endOf }, data) {
   /** @type {any} */ const out = { moved: 0 };
   // Half a millisecond past its own stamp: the move wins over the same record in another window, his next edit over the move.
   const now = (/** @type {any} */ was, /** @type {any} */ changes) => { out.moved++; return { ...was, ...changes, updated: (was.updated || was.created || 0) + 0.5 }; };
@@ -168,7 +183,7 @@ export function studyMarksMoved({ rangesOf, endOf, order }, data) {
     if (to) (out[name] ||= [...data[name]])[i] = now(x, to);
   });
   each('bookmarks', (b) => { const { key, text, gone } = endOf({ ...b, key: b.hlKey }); return key !== b.hlKey && { hlKey: key, text, gone }; });
-  each('links', (l) => { const source = endOf(l.source), target = endOf(l.target); return (source !== l.source || target !== l.target) && { source, target }; });
+  each('links', (l) => { const source = linkEndOf(l.source), target = linkEndOf(l.target); return (source !== l.source || target !== l.target) && { source, target }; });
   return out;
 }
 
