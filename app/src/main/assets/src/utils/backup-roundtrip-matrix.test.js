@@ -41,7 +41,6 @@ import { LinkStore } from '../stores/link-store.js';
 import { NotebookStore } from '../stores/notebook-store.js';
 import { ReadingPlanStore } from '../stores/reading-plan-store.js';
 import { JournalStore, JournalNotebookStore } from '../stores/journal-store.js';
-import { JournalIndexStore } from '../stores/journal-index-store.js';
 import { JournalStatsStore } from '../stores/journal-stats-store.js';
 import { ReadingStreakStore } from '../stores/reading-streak-store.js';
 import { ReadingStatsStore } from '../stores/reading-stats-store.js';
@@ -79,7 +78,6 @@ const storesMap = () => ({
   'vot-notebooks':         { store: NotebookStore,        method: 'replaceAll' },
   'vot-journal':           { store: JournalStore,         method: 'replaceAll' },
   'vot-journal-notebooks': { store: JournalNotebookStore, method: 'replaceAll' },
-  'vot-journal-index':     { store: JournalIndexStore,    method: 'replaceAll' },
   'vot-journal-stats':     { store: JournalStatsStore,    method: 'replaceAll' },
   'vot-reading-streak':    { store: ReadingStreakStore,   method: 'replaceAll' },
   'vot-reading-stats':     { store: ReadingStatsStore,    method: 'replaceAll' },
@@ -267,7 +265,6 @@ function libraryRecords(opts = {}) {
     'vot-notebooks': { list: [{ id: 'nb_1', name: 'Prayers 🙏', sortIndex: 0, created: T, updated: T }] },
     'vot-journal': { list: entries },
     'vot-journal-notebooks': { list: [{ id: 'jnb_1', name: 'Mornings', sortIndex: 0, created: T, updated: T }] },
-    'vot-journal-index': { 'chapter:psalms:23': ['j_0'] },
     'vot-journal-stats': { totalEntries: entries.length, currentStreak: 2, longestStreak: 9, lastEntryDate: DAY, milestonesUnlocked: ['first'] },
     'vot-reading-streak': { currentStreak: 4, longestStreak: 21, lastReadDate: DAY, totalDays: 88 },
     'vot-reading-stats': { totalWordsRead: 123456, totalActiveMs: 7200000, totalCompletions: 57, rereads: 3,
@@ -312,9 +309,9 @@ beforeEach(async () => {
    The matrix: every store, every format, deep-equal on disk after a relaunch
    ═══════════════════════════════════════════════════════════════════════ */
 describe('round-trip matrix: Export, wipe, Import, relaunch, compare (every store)', () => {
-  it('covers every store the database declares except meta and offline-songs', () => {
+  it('covers every store the database declares except meta, offline-songs and the retired journal index', () => {
     const covered = new Set([...STORE_NAMES, ...FLAG_NAMES]);
-    const declared = IDBAdapter.STORE_NAMES.filter((n) => n !== 'meta' && n !== 'offline-songs');
+    const declared = IDBAdapter.STORE_NAMES.filter((n) => n !== 'meta' && n !== 'offline-songs' && n !== 'vot-journal-index');
     expect(declared.filter((n) => !covered.has(n))).toEqual([]);
     expect([...covered].filter((n) => !declared.includes(n))).toEqual([]);
   });

@@ -2,7 +2,7 @@
    JOURNAL STORE — entries CRUD + auto-index updates
    ═══════════════════════════════════════════════════════════════
    Bundled into bundle-b via _entry-b.js.
-   Depends on: CachedStore, JournalIndexStore, JournalHelpers
+   Depends on: CachedStore, JournalHelpers
      (collectRefs, defaultBlocks).
 
    Data model — vot-journal:
@@ -49,7 +49,6 @@ import { BookmarkStore } from './bookmark-store.js';
 import { DiagnosticLog } from '../utils/diagnostic-log.js';
 import { keepListMembers } from './list-members.js';
 import { JournalHelpers } from '../data/journal-helpers.js';
-import { JournalIndexStore } from './journal-index-store.js';
 import { JournalStatsStore } from './journal-stats-store.js';
 import { LinkStore } from './link-store.js';
 import { NoteStore } from './note-store.js';
@@ -220,7 +219,6 @@ export var JournalStore = extendStore(
       data.list.push(entry);
       this._save();
       this._bump();
-      if (!this._applyingPending) this._reindex(entry);
       return entry;
     },
 
@@ -259,7 +257,6 @@ export var JournalStore = extendStore(
       list[idx] = Object.assign({}, cur, patch, { updated: stamp });
       this._save();
       this._bump();
-      if (patch.blocks && !this._applyingPending) this._reindex(list[idx]);
       return list[idx];
     },
 
@@ -575,7 +572,6 @@ export var JournalStore = extendStore(
       this._save();
       this._bump();
       if (!this._applyingPending) {
-        JournalIndexStore.removeEntry(id);
         if (!(opts && opts.skipStats)) JournalStatsStore.recordDeletion();
       }
     },
@@ -773,38 +769,7 @@ export var JournalStore = extendStore(
     },
 
     /**
-     * Rebuild the JournalIndexStore reverse-index for an entry. Called
-     * automatically on add() and on update() when blocks change.
-     * @param {JournalEntry} entry
-     * @returns {void}
-     */
-    _reindex(entry) {
-      try {
-        var refs = JournalHelpers.collectRefs(entry);
-        JournalIndexStore.rebuildForEntry(entry.id, refs);
-      } catch (e) { console.warn('Journal index update failed', e); }
-    },
-
-    /**
-     * Rebuild the whole JournalIndexStore reverse-index from the entries, as _reindex builds it per entry. The
-     * restore calls it when it writes a journal without its index (backup.js _rebuildJournalIndexIfLeft).
-     * @returns {void}
-     */
-    rebuildIndex() {
-      /** @type {Record<string, string[]>} */
-      var map = {};
-      (this._load().list || []).forEach(function(entry) {
-        if (!entry || !entry.id) return;
-        JournalHelpers.collectRefs(entry).forEach(function(r) {
-          if (!map[r]) map[r] = [];
-          if (map[r].indexOf(entry.id) < 0) map[r].push(entry.id);
-        });
-      });
-      JournalIndexStore.replaceAll(map);
-    },
-
-    /**
-     * Wipe everything (entries + reverse-index). Used by "Clear All
+     * Wipe everything. Used by "Clear All
      * Personal Data" in Settings.
      * @returns {void}
      */
@@ -813,14 +778,11 @@ export var JournalStore = extendStore(
       this._cache = { list: [] };
       this._save();
       this._bump();
-      if (!this._applyingPending) JournalIndexStore.clear();
     },
 
     /**
      * Replace the entire journal-entry list (W2.6 import path). The
-     * imported payload is presumed self-consistent: the backup's own
-     * index is written beside it, and when the restore writes the
-     * journal without that index it calls rebuildIndex() (backup.js).
+     * imported payload is presumed self-consistent.
      * @param {JournalStoreData | null | undefined} data
      * @returns {void}
      */

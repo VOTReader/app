@@ -21,7 +21,6 @@ describe('validateStorePayload', () => {
     });
     it('accepts keys mapping to arrays', () => {
       expect(validateStorePayload('vot-annotations', { 'letter:x:1': [{ id: 'a' }] })).toEqual([]);
-      expect(validateStorePayload('vot-journal-index', { 'chapter:genesis:1': ['j1'] })).toEqual([]);
     });
     it('rejects an array at top level', () => {
       expect(validateStorePayload('vot-annotations', [])[0]).toContain('expected an object');

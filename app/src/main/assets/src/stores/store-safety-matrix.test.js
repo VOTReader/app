@@ -49,8 +49,6 @@ const ROWS = [
     write: (s, t) => s.add({ id: 'j_' + t, title: 'Entry ' + t, blocks: [{ id: 'p_' + t, type: 'p', text: t }] }), has: (s, t) => !!s.get('j_' + t) },
   { name: 'vot-journal-notebooks', mod: './journal-store.js', exp: 'JournalNotebookStore', merge: true,
     write: (s, t) => s.add('Journal book ' + t), has: (s, t) => s.list().some((n) => n.name === 'Journal book ' + t) },
-  { name: 'vot-journal-index', mod: './journal-index-store.js', exp: 'JournalIndexStore', merge: true,
-    write: (s, t) => s.rebuildForEntry('j_' + t, ['chapter:psalms:' + t.length]), has: (s, t) => s.entriesReferencing('chapter:psalms:' + t.length).includes('j_' + t) },
   { name: 'vot-journal-stats', mod: './journal-stats-store.js', exp: 'JournalStatsStore', merge: true, tally: true,
     write: (s) => s.recordNewEntry(D0), count: (s) => s.get().totalEntries || 0 },
   { name: 'vot-reading-streak', mod: './reading-streak-store.js', exp: 'ReadingStreakStore', merge: true, tally: true,

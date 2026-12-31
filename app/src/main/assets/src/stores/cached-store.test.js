@@ -2135,7 +2135,7 @@ describe('CachedStore W70 — a burst of edits is one write; the cold start stil
     expect(putsOf(get, 'vot-test-w70-burst')).toHaveLength(1);
   });
 
-  // Refuter r1: a skipped unchanged save (JournalIndexStore.rebuildForEntry) reads this flag.
+  // Refuter r1: a skipped unchanged save reads this flag.
   it('_lastWriteFailed follows the last settled write, on the plain and the merge write path', async () => {
     vi.useFakeTimers();
     vi.spyOn(console, 'error').mockImplementation(() => {});

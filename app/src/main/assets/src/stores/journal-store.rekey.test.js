@@ -12,7 +12,6 @@ import { AnnotationStore } from './annotation-store.js';
 import { NoteStore } from './note-store.js';
 import { BookmarkStore } from './bookmark-store.js';
 import { LinkStore } from './link-store.js';
-import { JournalIndexStore } from './journal-index-store.js';
 import { JournalStatsStore } from './journal-stats-store.js';
 import { JOURNAL_REKEY_STAMP } from './journal-mark-rekey.js';
 
@@ -22,7 +21,6 @@ vi.mock('./note-store.js', async (importOriginal) => { const real = /** @type {a
 vi.mock('./bookmark-store.js', async (importOriginal) => { const real = /** @type {any} */ (await importOriginal()); return { ...real, get BookmarkStore() { return 'BookmarkStore' in globalThis ? /** @type {any} */ (globalThis).BookmarkStore : real.BookmarkStore; } }; });
 vi.mock('./link-store.js', async (importOriginal) => { const real = /** @type {any} */ (await importOriginal()); return { ...real, get LinkStore() { return 'LinkStore' in globalThis ? /** @type {any} */ (globalThis).LinkStore : real.LinkStore; } }; });
 vi.mock('../utils/diagnostic-log.js', async (importOriginal) => { const real = /** @type {any} */ (await importOriginal()); return { ...real, get DiagnosticLog() { return 'DiagnosticLog' in globalThis ? /** @type {any} */ (globalThis).DiagnosticLog : real.DiagnosticLog; } }; });
-vi.mock('./journal-index-store.js', async (importOriginal) => { const real = /** @type {any} */ (await importOriginal()); return { ...real, get JournalIndexStore() { return 'JournalIndexStore' in globalThis ? /** @type {any} */ (globalThis).JournalIndexStore : real.JournalIndexStore; } }; });
 vi.mock('./journal-stats-store.js', async (importOriginal) => { const real = /** @type {any} */ (await importOriginal()); return { ...real, get JournalStatsStore() { return 'JournalStatsStore' in globalThis ? /** @type {any} */ (globalThis).JournalStatsStore : real.JournalStatsStore; } }; });
 
 beforeEach(() => {
@@ -36,13 +34,11 @@ beforeEach(() => {
   NoteStore._resetForTests({ forceLoaded: true });
   BookmarkStore._resetForTests({ forceLoaded: true });
   LinkStore._resetForTests({ forceLoaded: true });
-  JournalIndexStore._resetForTests({ forceLoaded: true });
   JournalStatsStore._resetForTests({ forceLoaded: true });
   globalThis.AnnotationStore = AnnotationStore;
   globalThis.NoteStore = NoteStore;
   globalThis.BookmarkStore = BookmarkStore;
   globalThis.LinkStore = LinkStore;
-  globalThis.JournalIndexStore = JournalIndexStore;
   globalThis.JournalStatsStore = JournalStatsStore;
 });
 afterEach(() => { vi.restoreAllMocks(); });

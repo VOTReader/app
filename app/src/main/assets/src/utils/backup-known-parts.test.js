@@ -10,7 +10,7 @@ it('isKnownBackupPart knows every store and flag the backup writes', () => {
   const src = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), 'backup-flow.js'), 'utf8');
   const body = src.slice(src.indexOf('const _exportableStores'), src.indexOf('const _flagStores') + 1200);
   const names = [...new Set([...body.matchAll(/'(vot-[a-z-]+)'\s*:|stores\['(vot-[a-z-]+)'\]/g)].map((m) => m[1] || m[2]))];
-  expect(names.length).toBeGreaterThanOrEqual(27);
+  expect(names.length).toBeGreaterThanOrEqual(26);
   expect(names.filter((n) => !isKnownBackupPart(n))).toEqual([]);
   expect(isKnownBackupPart('vot-from-later')).toBe(false);
 });

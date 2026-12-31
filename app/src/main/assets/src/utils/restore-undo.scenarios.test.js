@@ -30,7 +30,7 @@ G.React = React; G.ReactDOM = ReactDOM;
 
 const STORE_NAMES = [
   'AnnotationStore', 'NoteStore', 'BookmarkStore', 'LinkStore', 'ReadingPlanStore', 'NotebookStore', 'JournalStore',
-  'JournalNotebookStore', 'JournalIndexStore', 'JournalStatsStore', 'ReadingStreakStore', 'ReadingStatsStore',
+  'JournalNotebookStore', 'JournalStatsStore', 'ReadingStreakStore', 'ReadingStatsStore',
   'GardenPosStore', 'RecentNavStore', 'HistoryStore', 'ProphecyCardsStore', 'HomeOrderStore',
   'LibraryOrderStore', 'NoteDefaultStore', 'StateStore',
   'WelcomedFlagStore', 'AboutSeenFlagStore', 'GardenWarningFlagStore', 'AnnHintDismissedFlagStore', 'TourDoneFlagStore',
@@ -481,7 +481,7 @@ describe('what was written since a restore stays through its Undo', () => {
   const A = withEntry(fileA, 'a'), B = withEntry(fileB, 'b');
   const texts = () => LIB['vot-journal'].list.map((e) => e.blocks[0].text).sort();
   let media;
-  const write = (e) => { LIB['vot-journal'].list.push(e); LIB['vot-journal-index'] = { 'letter:one:x': LIB['vot-journal'].list.map((x) => x.id) }; media.add('m-' + e.id); };
+  const write = (e) => { LIB['vot-journal'].list.push(e); media.add('m-' + e.id); };
   const land = async (payload) => { for (const e of payload.stores['vot-journal'].list) media.add('m-' + e.id); return writeAll(payload); };
   beforeEach(() => {
     media = new Set();
@@ -508,7 +508,6 @@ describe('what was written since a restore stays through its Undo', () => {
     await undoFromSheet('Undo');
     expect(texts()).toEqual(['his own', 'written since']);
     expect([...media].sort()).toEqual(['m-mine', 'm-new']);
-    expect(LIB['vot-journal-index']['letter:one:x'].sort()).toEqual(['mine', 'new']);
     expect(LIB['vot-bookmarks']).toEqual(ORIGINAL['vot-bookmarks']);
   });
 

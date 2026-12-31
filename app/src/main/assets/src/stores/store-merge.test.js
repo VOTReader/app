@@ -15,7 +15,7 @@ import { describe, it, expect } from 'vitest';
 import {
   mergeRecordsById, mergeMapByKey, unionStrings,
   mergeArrayStore, mergeListStore, mergeMapStore,
-  mergeAnnotationsStore, mergeJournalIndexStore,
+  mergeAnnotationsStore,
   mergeRecentNavStore, mergeHistoryStore, mergeReadingStatsStore, mergeReadingStreakStore, mergeJournalStatsStore,
   mergeAudioLibraryStore, mergeAudioPositionsStore, putBackJournal, putBackNotes,
 } from './store-merge.js';
@@ -387,14 +387,6 @@ describe('pre-built per-store strategies', () => {
     const theirs = { 'bible:gen:1:1': [seg('s1', 1)] };       // sibling unchanged
     const out = mergeAnnotationsStore(base, ours, theirs);
     expect(out['bible:gen:1:1']).toBeUndefined();             // honored delete, no empty bucket left behind
-  });
-
-  it('mergeJournalIndexStore unions entry-id lists per refKey', () => {
-    const base = { 'verse:gen:1:1': ['e0'] };
-    const ours = { 'verse:gen:1:1': ['e0', 'eY'] };   // our entry references it
-    const theirs = { 'verse:gen:1:1': ['e0', 'eX'] }; // sibling's entry references it
-    const out = mergeJournalIndexStore(base, ours, theirs);
-    expect(out['verse:gen:1:1'].sort()).toEqual(['e0', 'eX', 'eY']);
   });
 });
 

@@ -348,12 +348,11 @@ const _since = (v, t) => _those(v, (r) => (+r.updated || +r.created) > t && !(r.
 /** The entries of his own he has deleted since the latest try began go from the copy too.
  *  @param {MergeUndoCopy & { seq?: number, took?: string[] }} rec @param {any} now the journal as it stands @param {string[]} changed */
 function _dropDeleted(rec, now, changed) {
-  const { list = [], gone = {} } = now || {}, took = rec.took, his = rec.pre['vot-journal'], refs = rec.pre['vot-journal-index'];
+  const { list = [], gone = {} } = now || {}, took = rec.took, his = rec.pre['vot-journal'];
   const stays = (/** @type {string} */ id) => !(gone[id] > (rec.seq || rec.at)) || !took || took.indexOf(id) >= 0 || list.some((/** @type {any} */ e) => e.id === id);
   if (!his || !Array.isArray(his.list) || his.list.every((/** @type {any} */ e) => stays(e.id))) return;
   rec.pre['vot-journal'] = { ...his, list: his.list.filter((/** @type {any} */ e) => stays(e.id)) };
-  for (const [k, ids] of Object.entries(refs || {})) if (Array.isArray(ids)) refs[k] = ids.filter(stays);
-  changed.push('vot-journal', ...(refs ? ['vot-journal-index'] : []));
+  changed.push('vot-journal');
 }
 
 /** After a try that did not finish: the entries and notes the backup's copy stands in the place of. One that is on the disk as
@@ -393,15 +392,6 @@ async function _keepWritten(rec, env) {
     put(name, _those(mine, theirs), true);
     put(name, _those(mine, (r, id) => !theirs(r, id)));
     if (name === 'vot-journal') _dropDeleted(rec, await env.idb.get(name, 'v'), changed);
-    if (name !== 'vot-journal' || !mine || !has('vot-journal-index')) continue;
-    // The letters and chapters these entries name go on naming them.
-    const ids = new Set(mine.list.map((/** @type {any} */ e) => e.id));
-    /** @type {Record<string, string[]>} */ const refs = {};
-    for (const [k, on] of Object.entries((await env.idb.get('vot-journal-index', 'v')) || {})) {
-      const his = Array.isArray(on) ? on.filter((id) => ids.has(id)) : [];
-      if (his.length) refs[k] = his;
-    }
-    put('vot-journal-index', Object.keys(refs).length ? refs : null);
   }
   return changed;
 }

@@ -26,7 +26,6 @@ import { LinkStore } from '../stores/link-store.js';
 import { NotebookStore } from '../stores/notebook-store.js';
 import { ReadingPlanStore } from '../stores/reading-plan-store.js';
 import { JournalStore, JournalNotebookStore } from '../stores/journal-store.js';
-import { JournalIndexStore } from '../stores/journal-index-store.js';
 import { JournalStatsStore } from '../stores/journal-stats-store.js';
 import { ReadingStreakStore } from '../stores/reading-streak-store.js';
 import { ReadingStatsStore } from '../stores/reading-stats-store.js';
@@ -47,7 +46,7 @@ const storesMap = () => ({
   'vot-bookmarks': { store: BookmarkStore, method: 'replaceAll' }, 'vot-links': { store: LinkStore, method: 'replaceAll' },
   'vot-reading-plans': { store: ReadingPlanStore, method: 'replaceAll' }, 'vot-notebooks': { store: NotebookStore, method: 'replaceAll' },
   'vot-journal': { store: JournalStore, method: 'replaceAll' }, 'vot-journal-notebooks': { store: JournalNotebookStore, method: 'replaceAll' },
-  'vot-journal-index': { store: JournalIndexStore, method: 'replaceAll' }, 'vot-journal-stats': { store: JournalStatsStore, method: 'replaceAll' },
+  'vot-journal-stats': { store: JournalStatsStore, method: 'replaceAll' },
   'vot-reading-streak': { store: ReadingStreakStore, method: 'replaceAll' }, 'vot-reading-stats': { store: ReadingStatsStore, method: 'replaceAll' },
   'vot-garden-pos': { store: GardenPosStore, method: 'replaceAll' }, 'vot-recent-nav': { store: RecentNavStore, method: 'replaceAll' },
   'vot-history': { store: HistoryStore, method: 'setAll' }, 'vot-prophecy-cards': { store: ProphecyCardsStore, method: 'setAll' },
@@ -132,7 +131,7 @@ async function mergeIn(/** @type {any} */ manifest, /** @type {any} */ entries, 
   const phoneMedia = await JournalMediaStore.allIds();
   const fileMedia = Array.isArray(manifest.media) ? manifest.media.map((/** @type {any} */ m) => m.id) : Object.keys(manifest.media || {});
   const res = mergeBackup(phone, backupStoresOf(manifest, STORE_NAMES), { validate: validateStorePayload, phoneMediaIds: phoneMedia, fileMediaIds: fileMedia });
-  const names = Object.keys(res.stores).concat('vot-journal' in res.stores ? ['vot-journal-index'] : []);
+  const names = Object.keys(res.stores);
   expect(await saveMergeUndo(await takeMergeUndo(names, { idb: IDBAdapter, mediaStore: JournalMediaStore }, T))).toBe(true);
   const ctx = { storesMap: storesMap(), flagMap: flagMap(), mediaStore: JournalMediaStore, idbAdapter: IDBAdapter, validateStorePayload, validateMediaRecord, merge: { keepMediaIds: phoneMedia } };
   const merged = { ...manifest, exportVersion: apply === 'v3' ? 3 : 2, stores: res.stores, counts: undefined };
@@ -157,8 +156,6 @@ describe('Merge through the restore path (real stores)', () => {
     expect(d.stores['vot-notes'].ph1.body).toBe('phone thought');
     expect(d.stores['vot-bookmarks'].map((/** @type {any} */ b) => b.id)).toEqual(['bk1', 'bk-old']);
     expect(d.stores['vot-journal'].list.map((/** @type {any} */ e) => e.id)).toEqual(['jp', 'jo']);
-    // the journal index is rebuilt from the merged entries, not merged
-    expect(d.stores['vot-journal-index']).toMatchObject({ 'chapter:gen:1': ['jo'] });
     // photos: the phone's bytes kept under its id; the file's own photo added; none removed
     expect(d.media).toEqual({ 'm-old': [7, 7], 'm-shared': [1, 2, 3] });
     // the phone's session and setup

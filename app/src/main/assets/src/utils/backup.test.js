@@ -56,7 +56,6 @@ import { BookmarkStore } from '../stores/bookmark-store.js';
 import { LinkStore } from '../stores/link-store.js';
 import { NotebookStore } from '../stores/notebook-store.js';
 import { JournalStore, JournalNotebookStore } from '../stores/journal-store.js';
-import { JournalIndexStore } from '../stores/journal-index-store.js';
 import { JournalStatsStore } from '../stores/journal-stats-store.js';
 import { ReadingStreakStore } from '../stores/reading-streak-store.js';
 import { ReadingStatsStore } from '../stores/reading-stats-store.js';
@@ -74,7 +73,6 @@ vi.mock('../stores/annotation-store.js', async (importOriginal) => { const real 
 vi.mock('../stores/note-store.js', async (importOriginal) => { const real = /** @type {any} */ (await importOriginal()); return { ...real, get NoteStore() { return 'NoteStore' in globalThis ? /** @type {any} */ (globalThis).NoteStore : real.NoteStore; } }; });
 vi.mock('../stores/bookmark-store.js', async (importOriginal) => { const real = /** @type {any} */ (await importOriginal()); return { ...real, get BookmarkStore() { return 'BookmarkStore' in globalThis ? /** @type {any} */ (globalThis).BookmarkStore : real.BookmarkStore; } }; });
 vi.mock('../stores/link-store.js', async (importOriginal) => { const real = /** @type {any} */ (await importOriginal()); return { ...real, get LinkStore() { return 'LinkStore' in globalThis ? /** @type {any} */ (globalThis).LinkStore : real.LinkStore; } }; });
-vi.mock('../stores/journal-index-store.js', async (importOriginal) => { const real = /** @type {any} */ (await importOriginal()); return { ...real, get JournalIndexStore() { return 'JournalIndexStore' in globalThis ? /** @type {any} */ (globalThis).JournalIndexStore : real.JournalIndexStore; } }; });
 vi.mock('../stores/journal-stats-store.js', async (importOriginal) => { const real = /** @type {any} */ (await importOriginal()); return { ...real, get JournalStatsStore() { return 'JournalStatsStore' in globalThis ? /** @type {any} */ (globalThis).JournalStatsStore : real.JournalStatsStore; } }; });
 
 /* ─────────────────────────────────────────────────────────────────────
@@ -1541,7 +1539,7 @@ describe('applyV3', () => {
 describe('export → wipe → import → reload round-trip (real stores + fake IDB)', () => {
   const ALL_STORES = [
     AnnotationStore, NoteStore, BookmarkStore, LinkStore, NotebookStore,
-    JournalStore, JournalNotebookStore, JournalIndexStore, JournalStatsStore,
+    JournalStore, JournalNotebookStore, JournalStatsStore,
     ReadingStreakStore, GardenPosStore,
     RecentNavStore, HistoryStore, ProphecyCardsStore, HomeOrderStore, StateStore,
     WelcomedFlagStore, AboutSeenFlagStore, GardenWarningFlagStore,
@@ -1555,7 +1553,6 @@ describe('export → wipe → import → reload round-trip (real stores + fake I
     'vot-notebooks':         { store: NotebookStore,        method: 'replaceAll' },
     'vot-journal':           { store: JournalStore,         method: 'replaceAll' },
     'vot-journal-notebooks': { store: JournalNotebookStore, method: 'replaceAll' },
-    'vot-journal-index':     { store: JournalIndexStore,    method: 'replaceAll' },
     'vot-journal-stats':     { store: JournalStatsStore,    method: 'replaceAll' },
     'vot-reading-streak':    { store: ReadingStreakStore,   method: 'replaceAll' },
     'vot-garden-pos':        { store: GardenPosStore,       method: 'replaceAll' },
@@ -1626,7 +1623,6 @@ describe('export → wipe → import → reload round-trip (real stores + fake I
       { id: 'j1', title: 'Entry One', blocks: [{ type: 'image', mediaId: 'media_1' }], mood: null, tags: [], notebookIds: ['jnb_a'], pinned: false, created: 1, updated: 1 },
     ] });
     JournalNotebookStore.replaceAll({ list: [{ id: 'jnb_a', name: 'Daily', sortIndex: 0, created: 1, updated: 1 }] });
-    JournalIndexStore.replaceAll({ 'chapter:matthew:5': ['j1'] });
     JournalStatsStore.replaceAll({ totalEntries: 42, currentStreak: 7, longestStreak: 14, lastEntryDate: today, milestonesUnlocked: ['first', 'streak-7'] });
     ReadingStreakStore.replaceAll({ currentStreak: 3, longestStreak: 9, lastReadDate: today, totalDays: 50 });
     GardenPosStore.replaceAll({ lastPage: 137 });
@@ -1663,7 +1659,7 @@ describe('export → wipe → import → reload round-trip (real stores + fake I
     // ── WIPE the device (clear caches + durable IDB rows + media + LS) ──
     AnnotationStore.replaceAll(null); NoteStore.replaceAll(null); BookmarkStore.replaceAll(null);
     LinkStore.replaceAll(null); NotebookStore.replaceAll(null); JournalStore.replaceAll(null);
-    JournalNotebookStore.replaceAll(null); JournalIndexStore.replaceAll(null); JournalStatsStore.replaceAll(null);
+    JournalNotebookStore.replaceAll(null); JournalStatsStore.replaceAll(null);
     ReadingStreakStore.replaceAll(null); GardenPosStore.replaceAll(null);
     RecentNavStore.replaceAll(null); HistoryStore.setAll(null); ProphecyCardsStore.setAll(null);
     HomeOrderStore.set([]); StateStore.set({});
@@ -1701,7 +1697,6 @@ describe('export → wipe → import → reload round-trip (real stores + fake I
     expect(JournalStore.count()).toBe(1);
     expect(JournalStore.get('j1').title).toBe('Entry One');
     expect(JournalNotebookStore.get('jnb_a').name).toBe('Daily');
-    expect(JournalIndexStore.entriesReferencing('chapter:matthew:5')).toEqual(['j1']);
     const stats = JournalStatsStore.get();
     expect(stats.totalEntries).toBe(42);
     expect(stats.longestStreak).toBe(14);

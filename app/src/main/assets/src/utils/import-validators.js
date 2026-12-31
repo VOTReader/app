@@ -70,7 +70,6 @@ export function findUnsafeKey(value, path = '') {
 // carries it, so nothing is ever restored into it (user-data-parity.test.js).
 const STORE_SHAPES = {
   'vot-annotations': 'objectOfArrays',     // hlKey → annotation[]
-  'vot-journal-index': 'objectOfArrays',   // refKey → entryId[]
   'vot-notes': 'objectOfObjects',          // groupId → note
   'vot-prophecy-cards': 'object',          // "id:idx:type" → boolean
   'vot-journal-stats': 'object',           // {totalEntries, currentStreak, …}
@@ -100,13 +99,23 @@ const FLAG_PARTS = ['vot-welcomed', 'vot-about-seen', 'vot-garden-warning-acked'
 export const BACKUP_PARTS = Object.keys(STORE_SHAPES).concat(FLAG_PARTS);
 
 /**
+ * A part older builds put into a backup and nothing keeps any more: which entries name a page (vot-journal-index), taken from
+ * the entries themselves since 2026-12-31. A backup that carries it is a whole one; the restore writes it nowhere.
+ * @param {string} name
+ * @returns {boolean}
+ */
+export function isRetiredBackupPart(name) {
+  return name === 'vot-journal-index';
+}
+
+/**
  * data-4: whether this build has a place for a part of a backup's stores block. A part it has none for was written
- * by a newer build (no store has ever been retired), and the restore leaves it out.
+ * by a newer build, and the restore leaves it out.
  * @param {string} name
  * @returns {boolean}
  */
 export function isKnownBackupPart(name) {
-  return BACKUP_PARTS.includes(name);
+  return BACKUP_PARTS.includes(name) || isRetiredBackupPart(name);
 }
 
 /**

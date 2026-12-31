@@ -158,8 +158,9 @@ const SHAPED = votLiterals(sliceBetween(
 const BACKED_UP = [...EXPORTABLE, ...FLAGS];
 
 /** Leg 4 — every `vot-*` store the IDB schema declares. `meta` is excluded
- *  here (it is bookkeeping, not content) and asserted separately below. */
-const SCHEMA = IDBAdapter.STORE_NAMES.filter((n) => n.startsWith('vot-'));
+ *  here (it is bookkeeping, not content) and asserted separately below. So is `vot-journal-index`: nothing writes or
+ *  reads it since 2026-12-31, and what it held is in the journal's entries; its name stays, or the schema would change. */
+const SCHEMA = IDBAdapter.STORE_NAMES.filter((n) => n.startsWith('vot-') && n !== 'vot-journal-index');
 
 /* ── reporting ──────────────────────────────────────────────────────── */
 

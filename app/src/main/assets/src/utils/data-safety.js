@@ -75,7 +75,7 @@
 import { IDBAdapter } from '../stores/idb-adapter.js';
 import { storesNotLoaded, storesUnreadable, registeredStores, setStoreWriteFence, isStoreWriteFenced, LS_CLEANUP_DONE_KEY } from '../stores/cached-store.js';
 import {
-  mergeAnnotationsStore, mergeMapStore, mergeArrayStore, mergePlanStore, mergeListStore, mergeJournalIndexStore, mergeStateStore, putBackJournal, putBackNotes,
+  mergeAnnotationsStore, mergeMapStore, mergeArrayStore, mergePlanStore, mergeListStore, mergeStateStore, putBackJournal, putBackNotes,
 } from '../stores/store-merge.js';
 import { DiagnosticLog } from './diagnostic-log.js';
 import { StorageHealth } from './storage-health.js';
@@ -886,7 +886,6 @@ export function mergeForRestore(name, live, snap, opts) {
     case 'vot-links': case 'vot-bookmarks': return mergeArrayStore(null, live, snap);
     case 'vot-reading-plans': return mergePlanStore(null, live, snap);
     case 'vot-notebooks': case 'vot-journal': case 'vot-journal-notebooks': return mergeListStore(null, live, snap);
-    case 'vot-journal-index': return mergeJournalIndexStore(null, live, snap);
     case 'vot-state': {
       const st = mergeStateStore(null, live, snap, { noGuard: true });
       if (wiped) for (const f of SESSION_FIELDS) if (f in obj(snap)) st[f] = snap[f];

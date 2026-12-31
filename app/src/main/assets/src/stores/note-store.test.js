@@ -4,7 +4,7 @@
    deletion via NotebookStore.remove cascades through
    NoteStore.pruneNotebook to strip that notebookId from every note
    that referenced it. The silent failure mode is the same as Q5.5's
-   JournalIndexStore: over-eager pruning removes a note's OTHER
+   JournalStore: over-eager pruning removes a note's OTHER
    notebookIds, or under-eager pruning leaves dangling references.
 
    Plus the set/update/remove CRUD surface — set's "upsert with

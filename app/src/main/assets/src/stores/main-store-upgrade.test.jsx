@@ -51,7 +51,6 @@ import { WelcomedFlagStore, AboutSeenFlagStore, GardenWarningFlagStore, AnnHintD
 import { RecentNavStore } from './recent-nav-store.js';
 import { ProphecyCardsStore } from './prophecy-cards-store.js';
 import { JournalStore, JournalNotebookStore } from './journal-store.js';
-import { JournalIndexStore } from './journal-index-store.js';
 import { JournalStatsStore } from './journal-stats-store.js';
 import { HomeOrderStore } from './home-order-store.js';
 import { LibraryOrderStore } from './library-order-store.js';
@@ -156,7 +155,7 @@ let caches;
 const STORES = [StateStore, BookmarkStore, AnnotationStore, NoteStore, NotebookStore, HistoryStore, ReadingPlanStore,
   ReadingStatsStore, ReadingStreakStore, AudioLibraryStore, AudioPositionsStore, LinkStore, NoteDefaultStore,
   WelcomedFlagStore, AboutSeenFlagStore, GardenWarningFlagStore, AnnHintDismissedFlagStore, TourDoneFlagStore,
-  RecentNavStore, ProphecyCardsStore, JournalStore, JournalNotebookStore, JournalIndexStore, JournalStatsStore,
+  RecentNavStore, ProphecyCardsStore, JournalStore, JournalNotebookStore, JournalStatsStore,
   HomeOrderStore, LibraryOrderStore, GardenPosStore];
 
 /* The day main wrote the fixture (its streaks' lastReadDate). The streak stores break a streak 2 days after it, and the
@@ -216,6 +215,7 @@ describe("everything main 53ae2f891 kept for a reader, opened by this build", ()
     const byName = new Map(registeredStores().map((s) => [s._idbStoreName, s]));
     for (const [name, d] of Object.entries(MAIN.databases['votreader'].stores)) {
       if (name === 'meta' || name === 'offline-songs') continue;   // read through their own modules, below
+      if (name === 'vot-journal-index') continue;                  // read by nothing since 2026-12-31
       const store = byName.get(name);
       expect(store, name + ' has no store in this build').toBeTruthy();
       expect(store._state, name).toBe('loaded');
@@ -289,11 +289,10 @@ describe("everything main 53ae2f891 kept for a reader, opened by this build", ()
     expect(HomeOrderStore.get().filter((id) => keptOrder.includes(id))).toEqual(keptOrder);
     expect(LibraryOrderStore.get().length).toBeGreaterThan(0);
     expect(GardenPosStore.get()).toBe(4);
-    // Journal: the entry, its notebook, index and stats, the mark on its block, and its photo's bytes.
+    // Journal: the entry, its notebook and stats, the mark on its block, and its photo's bytes.
     const [entry] = JournalStore.all();
     expect(entry.title).toBe('Psalm 23 this morning');
     expect(JournalNotebookStore.list().map((n) => n.name)).toEqual(['Morning']);
-    expect(JournalIndexStore.entriesReferencing('bible:psalms:23')).toContain(entry.id);
     expect(JournalStatsStore.get().totalEntries).toBe(1);
     expect(AnnotationStore.get('journal:' + entry.id + ':' + entry.blocks[0].id).map((a) => a.text)).toEqual(['Lord']);
     const photo = await JournalMediaStore.get(entry.blocks[1].mediaId);

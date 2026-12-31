@@ -63,7 +63,7 @@
     stores: [
       'AnnotationStore', 'NoteStore', 'LinkStore',
       'BookmarkStore', 'NotebookStore', 'RecentNavStore',
-      'JournalStore', 'JournalStatsStore', 'JournalIndexStore',
+      'JournalStore', 'JournalStatsStore',
       'JournalMediaStore'
     ],
     dataRegistry: ['COLLECTIONS', 'COL_BY_KEY', 'colLetterArr', 'colPreface'],

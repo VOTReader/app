@@ -150,7 +150,6 @@ describe('mergeBackup: the laws (generated libraries)', () => {
         else expect(B[name] == null || (Array.isArray(B[name]) ? B[name].length === 0 : Object.keys(B[name].list || B[name]).length === 0)).toBe(true);
       }
       for (const name of MERGE_PHONE_ONLY) expect(name in out).toBe(false);
-      expect('vot-journal-index' in out).toBe(false);   // rebuilt from the merged journal by the restore path
       const st = out['vot-state'];
       expect(st.readItems).toEqual(B['vot-state'].readItems);
       for (const f of ['tabs', 'activeTabIdx', 'theme', 'settings', 'activeReadKey']) expect(f in st).toBe(false);
