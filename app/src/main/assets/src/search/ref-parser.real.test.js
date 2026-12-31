@@ -194,6 +194,12 @@ describe('Bible references as readers type them', () => {
     expect(at('John 3:16 KJV')).toBe('john 3:16');
     expect(at('John 3:16 (NKJV)')).toBe('john 3:16');
     expect(/** @type {any} */ (parseReference('John 3:16,17'))).toMatchObject({ chapter: 3, verseStart: 16, verseEnd: 17 });
+    // a comma for the colon, as much of the world writes it; with the next number it is two chapters
+    for (const [q, verseStart, verseEnd] of /** @type {[string, number, number?][]} */ ([['John 3, 16', 16], ['Juan 3,16', 16], ['1 John 4, 8', 8], ['Romans 8, 28-30', 28, 30]])) {
+      const r = /** @type {any} */ (parseReference(q));
+      expect([q, r.chapterEnd, r.verseStart, r.verseEnd]).toEqual([q, undefined, verseStart, verseEnd]);
+    }
+    expect(/** @type {any} */ (parseReference('Romans 8, 9'))).toMatchObject({ chapter: 8, chapterEnd: 9 });
     expect(/** @type {any} */ (parseReference('Psalm 23:1–6'))).toMatchObject({ bookId: 'psalms', chapter: 23, verseStart: 1, verseEnd: 6 });
   });
 

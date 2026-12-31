@@ -265,6 +265,7 @@ export function refShape(lower) {
     .replace(/([a-z]\.?\s*)\b(?:chapter|chap|ch)\.?\s*(?=\d)/g, '$1')   // after a book's name: "1 ch 29" is Chronicles
     .replace(/(\d)\s*(?:verses|verse|vv|vs|v)\.?\s*(?=\d)/g, '$1:')
     .replace(/(\d);(?=\d)/g, '$1:')   // the key beside it ("gen 1;1")
+    .replace(/^([^:]*[a-z][^:\d]*)(\d+)\s*,\s*(\d+)(?=\s*(?:-\s*\d+)?$)/, (m, book, c, v) => (+v === +c + 1 ? m : book + c + ':' + v))   // "John 3, 16" is the verse; "Romans 8, 9" two chapters
     .replace(/(\d)\s*,\s*(?=\d)/g, '$1-');
 }
 
