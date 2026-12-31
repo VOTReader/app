@@ -24,6 +24,10 @@ import { JournalStore } from '../../stores/journal-store.js';
 import { JournalHelpers } from '../../data/journal-helpers.js';
 import { createPressDrag } from '../../utils/press-drag.js';
 
+/** What a press is given: a finger's own time, or a key's and TalkBack's 20 s while the press is still going on. */
+const press = vi.hoisted(() => ({ byKey: false }));
+vi.mock('../../utils/toast.js', async (importOriginal) => ({ .../** @type {any} */ (await importOriginal()), offerMs: (ms) => (press.byKey ? 20000 : ms) }));
+
 // The code under test imports these; the test stubs them as globals (bridge-imports, v15-code-health-04).
 vi.mock('../../data/journal-helpers.js', async (importOriginal) => { const real = /** @type {any} */ (await importOriginal()); return { ...real, get JournalHelpers() { return 'JournalHelpers' in globalThis ? /** @type {any} */ (globalThis).JournalHelpers : real.JournalHelpers; } }; });
 
@@ -222,6 +226,22 @@ describe('JournalEditorScreen - a deleted block takes its marks (n4-06)', () => 
     flushTimers(1000);
     expect(document.querySelectorAll('.jrn-block-del-btn'), 'the editor still holds one block').toHaveLength(1);
     expect(JournalStore.get(entry.id).blocks.map((b) => b.text)).toEqual(['second']);
+  });
+  it('deleted with a key or TalkBack, Undo stays 20 s and still brings the block back at its end', () => {
+    const purge = vi.spyOn(JournalStore, 'purgeBlockMarks').mockReturnValue(0);
+    openEntry([JournalHelpers.newBlock('p', { text: 'first' }), JournalHelpers.newBlock('p', { text: 'second' })]);
+    arrange();
+    fireEvent.click(document.querySelectorAll('.jrn-block-del-btn')[0]);
+    press.byKey = true;
+    try { fireEvent.click(document.querySelector('[data-testid="confirm-del"]')); } finally { press.byKey = false; }
+    flushTimers(1);
+    expect(globalThis.showToast).toHaveBeenCalledWith(expect.objectContaining({ id: 'vot-toast-undo-journal', durationMs: 20000 }));
+    flushTimers(19000);
+    expect(document.querySelectorAll('.jrn-block-del-btn')).toHaveLength(1);
+    act(() => { document.querySelector('#vot-toast-undo-journal .vot-undo-btn').click(); });
+    flushTimers(2000);
+    expect(document.querySelectorAll('.jrn-block-del-btn')).toHaveLength(2);
+    expect(purge).not.toHaveBeenCalled();
   });
   it('an Undo keeps them', () => {
     const purge = vi.spyOn(JournalStore, 'purgeBlockMarks').mockReturnValue(0);

@@ -34,6 +34,7 @@ import { JRN_MARKS } from '../../stores/journal-mark-rekey.js';
 import { jrnRawCaret, jrnRenderInline } from './JournalViewerScreen.jsx';
 import { JOURNAL_DRAFT_KEY, readJournalDrafts, storeJournalDrafts, clearJournalDraft } from '../../utils/journal-drafts.js';
 import { isQuotaError } from '../../utils/disk-full.js';
+import { offerMs } from '../../utils/toast.js';
 
 /** The entry being written now: { eid, put(change of its blocks) }. A delete's Undo may come from an editor that has
  *  closed, over the same entry opened again. */
@@ -860,12 +861,13 @@ export function JournalEditorScreen(props) {
   }
   function deleteBlock(idx) {
     // [16] SESSION UNDO: a confirmed block delete (text, image, or voice
-    // memo) gets the same 6s Undo toast the tab-close uses — snapshot the
+    // memo) gets an Undo toast (6 s, a key or TalkBack 20) — snapshot the
     // removed block + index, splice it back on Undo. The media blob's
     // cleanup is DEFERRED past the undo window (a restored block must not
     // point at a deleted blob) and re-evaluated at fire time against the
     // CURRENT blocks (blocksRef), so a re-add inside the window survives.
     var removedSnap = null;
+    var stays = offerMs(6000);       // asked here: in the timer below the press is over, and a key or TalkBack got a finger's 6 s
     var before = historyRef.current.now;
     setBlocks(function(arr) {
       var next = arr.slice();
@@ -945,7 +947,7 @@ export function JournalEditorScreen(props) {
         id: 'vot-toast-undo-journal',
         className: 'vot-toast vot-toast-undo',
         html: label + ' <button type="button" class="vot-undo-btn">Undo</button>',
-        durationMs: 6000,
+        durationMs: stays,
       });
       toastPartRef.current = removed.id;
       var el = (typeof document !== 'undefined') && document.getElementById('vot-toast-undo-journal');
@@ -957,7 +959,7 @@ export function JournalEditorScreen(props) {
         expired = true;
         cutPartsRef.current.push(removed);
         if (!mountedRef.current) letPartsGo();
-      }, 6500);
+      }, stays + 500);
       // W16: the window closes (armed last, so it runs after the timers above):
       // this Undo is dead, and once no window is open an entry the exit prune
       // removed in one is gone for good, so its kept marks go too.
@@ -972,7 +974,7 @@ export function JournalEditorScreen(props) {
         if (pr.counted && !JournalStore.get(pr.entry.id)) {
           try { JournalStatsStore.recordDeletion(); } catch (_e) { /* stats are best-effort */ }
         }
-      }, 6500);
+      }, stays + 500);
     }, 0);
   }
   function insertBlockAt(idx, block) {
