@@ -87,6 +87,8 @@ export function setDate(run, key, n, now) {
     if (st.finished) return null;
     const next = withDate(as, key, n);
     if (key === todayKey(now) && n) {
+      const day = st.doneToday ? dayToday(as, now) : null, done = day == null ? 0 : sum(heldOn(as, day));
+      if (day != null && n > done) return goesOn(as, day, st.day) ? more(as, day, n - done, st, now) : null;   // read already: it takes the next ones too
       const has = heldOn(as, st.day), left = remainingFrom(as, st.day).map((a, t) => as.tracks[t].items.length - a);
       return aimed(withToday(as, st.day, take(n, left, sum(has) ? shareOut(1000, has) : left, as.share === 'serial'), now), st.behind, now);
     }
@@ -95,14 +97,19 @@ export function setDate(run, key, n, now) {
   });
 }
 
+/** Today, which is on day `day`, with the next `n` readings beside its own. @param {PlanRun} as @param {number} day @param {number} n @param {ReturnType<typeof runStatus>} st @param {Date} now
+ *  @param {number[] | null} [has] its own @param {number[]} [each] a day's share of each part */
+function more(as, day, n, st, now, has = heldOn(as, day), each = heldOn(as, st.day)) {
+  const left = remainingFrom(as, day).map((a, t) => as.tracks[t].items.length - a - (has ? has[t] : 0)), next = take(n, left, sum(each) ? shareOut(1000, each) : left, as.share === 'serial');
+  return aimed(withToday(as, day, has ? add(has, next) : next, now), st.behind, now);
+}
+
 /** A date's readings read today, and none on it. @param {PlanRun} run @param {string} key @param {number} n how many they are @param {Date} now @returns {PlanRun} */
 export function readToday(run, key, n, now) {
   return press(run, now, (as, st) => {
     const day = dayToday(as, now), has = day == null ? null : heldOn(as, day), at = day ?? st.day;
     if (st.finished || (st.doneToday && !goesOn(as, day, st.day))) return null;
-    const left = remainingFrom(as, at).map((a, t) => as.tracks[t].items.length - a - (has ? has[t] : 0)), each = heldOn(as, st.day);
-    const more = take(n, left, sum(each) ? shareOut(1000, each) : left, as.share === 'serial');
-    return aimed(withToday(withDate(as, key, 0), at, has ? add(has, more) : more, now), st.behind, now);
+    return more(withDate(as, key, 0), at, n, st, now, has, heldOn(as, st.day));
   });
 }
 
