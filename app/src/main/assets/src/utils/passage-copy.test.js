@@ -288,6 +288,37 @@ describe('passageCopy — letters and poems', () => {
     } finally { g.AnnotationStore = had; delete g.BIBLE_ASV_WAS; }
   });
 
+  /* From Yours, where no page is: "it is the gift of God … not of works" had lost its comma and read as if words were left out. */
+  it('off the page a mark’s words are as their Bible or their letter has them, each verse and each paragraph on its own', () => {
+    const had = g.AnnotationStore;
+    const EPH = { 8: 'For by grace you have been saved through faith, and that not of yourselves; it is the gift of God,', 9: 'not of works, lest anyone should boast.' };
+    /** @type {Record<string, any[]>} */
+    const groups = {
+      whole: [['bible:ephesians:2:8', { whole: 'nkjv', start: 0, end: 97 }], ['bible:ephesians:2:9', { whole: 'nkjv', start: 0, end: 39 }]],
+      part: [['bible:ephesians:2:8', { start: 76, end: 97 }], ['bible:ephesians:2:9', { start: 0, end: 12 }]],
+      one: [['bible:ephesians:2:8', { start: 76, end: 97 }]],
+      kjv: [['bible:ephesians:2:8', { whole: 'kjv', start: 0, end: 27, text: 'For by grace are ye saved' }], ['bible:ephesians:2:9', { whole: 'kjv', start: 0, end: 12, text: 'Not of works' }]],
+      kjvPart: [['bible:ephesians:2:8', { start: 60, end: 80, text: 'it is the gift of God' }], ['bible:ephesians:2:9', { whole: 'kjv', start: 0, end: 12, text: 'Not of works' }]],
+      letter: [['letter:the-wide-path:1', { start: 4, end: 22, text: 'Thus says The Lord' }], ['letter:the-wide-path:2', { start: 1, end: 8, text: 'Hear Me' }]],
+      lost: [['letter:gone:1', { start: 0, end: 18, text: 'Thus says The Lord' }], ['letter:gone:2', { start: 0, end: 7, text: 'Hear Me' }]],
+    };
+    g.AnnotationStore = { getByGroup: (/** @type {string} */ id) => (groups[id] || []).map(([key, ann]) => ({ key, ann: { text: /** @type {any} */ (EPH)[key.slice(-1)]?.slice(ann.start, ann.end), ...ann } })) };
+    g.resolveVerseText = (/** @type {any} */ e) => (e.type === 'bible' && e.bookId === 'ephesians' && e.chapter === 2 && /** @type {any} */ (EPH)[e.verse]) || '';
+    const para = (/** @type {string} */ v) => ({ segments: [{ t: 'text', v }] });
+    g.findEntryContext = (/** @type {string} */ id) => (id === 'the-wide-path' ? { title: 'The Wide Path', entry: { blocks: [para('Beloved'), para('So: Thus says The Lord:'), para('“Hear Me,” says The Lord.')] } } : null);
+    const kept = (/** @type {string} */ id) => g.AnnotationStore.getByGroup(id).map((/** @type {any} */ s) => s.ann.text).join(' … ');
+    try {
+      expect(markedWords('whole', kept('whole'))).toBe('8 ' + EPH[8] + '\n9 ' + EPH[9]);
+      expect(markedWords('part', kept('part'))).toBe('it is the gift of God,\n9 not of works');
+      expect(markedWords('one', kept('one'))).toBe('it is the gift of God');
+      expect(markedWords('kjv', kept('kjv'))).toBe('8 For by grace are ye saved\n9 Not of works');   // that Bible is not at hand
+      expect(markedWords('kjvPart', kept('kjvPart'))).toBe('it is the gift of God\n9 Not of works');   // nor does the NKJV lend it its comma
+      expect(markedWords('letter', kept('letter'))).toBe('Thus says The Lord:\n\n“Hear Me');
+      expect(markedWords('lost', kept('lost'))).toBe('Thus says The Lord\n\nHear Me');
+      expect(markedWords('whole', 'Other words')).toBe('Other words');
+    } finally { g.AnnotationStore = had; delete g.resolveVerseText; }
+  });
+
   it('the KJV’s psalm title, which stands over verse 1, goes out when it is chosen with it', () => {
     bibleChapter([[1, 'The LORD <i>is</i> my shepherd; I shall not want.'], [2, 'He maketh me to lie down in green pastures.']], 'psalms:23')
       .insertAdjacentHTML('afterbegin', '<p class="psalm-title">A Psalm of David.</p>');
