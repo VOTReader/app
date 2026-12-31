@@ -497,6 +497,23 @@ export var JournalMediaStore = (function() {
   var drop = (p, id, mark) => ask(p, (t) => { if (mark) t.objectStore(GONE).put({ id: id }); return t.objectStore(STORE).delete(id); }, true);
 
   /**
+   * Changes what a record says of itself. Read and written back in one transaction: a delete between the two would have been undone. The
+   * same bytes, so a cached URL stays good, and in the place they stand in: the mover alone moves, and proves what it moved.
+   * @param {string} id
+   * @param {(rec: any) => any} change  falsy: nothing to write
+   * @returns {Promise<void>}
+   */
+  function remark(id, change) {
+    return both((p) => ask(p, (t) => {
+      var req = t.objectStore(STORE).get(id);
+      req.onsuccess = () => {
+        if (req.result && change(req.result)) t.objectStore(STORE).put(req.result);
+        commitNow(t);
+      };
+    }, true));
+  }
+
+  /**
    * The record of an id. Both places are asked at once, for either may be gone, refuse or never answer: a photo is shown as soon as one
    * has it. Of a recording one may have the beginning only, so the other gets a moment, and the longer one is played. Null only when both
    * have said so, and the kept one once more: it may have been moved between the two questions.
@@ -779,24 +796,20 @@ export var JournalMediaStore = (function() {
      * @returns {Promise<void>}
      */
     markLinked: function(id) {
-      if (!id) return Promise.resolve();
-      // Read and written back in one transaction: a delete between the two would have been undone. The same bytes, so a
-      // cached URL stays good, and in the place they stand in: the mover alone moves, and proves what it moved.
-      return both((p) => {
-        return ask(p, (t) => {
-          var req = t.objectStore(STORE).get(id);
-          req.onsuccess = () => {
-            var rec = req.result;
-            if (rec && (rec.unlinked || rec.draftFor !== undefined)) {
-              delete rec.unlinked;
-              delete rec.draftFor;   // lw-data-13: in an entry now, no longer a take to offer back
-              t.objectStore(STORE).put(rec);
-            }
-            commitNow(t);
-          };
-        }, true);
-      });
+      return id ? remark(id, (rec) => {
+        var was = rec.unlinked || rec.draftFor !== undefined;
+        delete rec.unlinked;
+        delete rec.draftFor;   // lw-data-13: in an entry now, no longer a take to offer back
+        return was;
+      }) : Promise.resolve();
     },
+
+    /**
+     * The entry each of these stood in was lost (the journal came back short): a recording is in no entry again, and is offered.
+     * @param {string[]} ids
+     * @returns {Promise<any>}
+     */
+    markLost: function(ids) { return Promise.all(ids.map((id) => remark(id, (rec) => rec.type !== 'image' && (rec.unlinked = true)))); },
 
     /**
      * The served native memo names (`sourceName`) of every stored record.
