@@ -274,11 +274,13 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the rest is read as the answer to what was entered stands.
   }, [entered, qTrim, state.phase, answered]);
   /* feat-audit 5 (hub ruling 11-28): the reader's own bookmarks, notes and journal entries that hold the search, read
-     from the stores on this device (search-yours.js), under All only; SrchYours draws them first (under a named passage's card). */
+     from the stores on this device (search-yours.js), under All only; SrchYours draws them first (under the card of a place typed by its name or its reference). */
   const yoursRows = React.useMemo(() => {
-    if (tab !== 'all' || state.phase !== 'done' || !state.parsed || !/^(text|named-passage)$/.test(state.parsed.kind)) return [];
+    const kind = state.phase === 'done' && state.parsed ? state.parsed.kind : '';
+    if (tab !== 'all' || !/^(?:text|named-passage|ref-)/.test(kind)) return [];
     const g = /** @type {any} */ (globalThis);
     return findYours(String(state.q || ''), {
+      place: kind.startsWith('ref-'),
       bookmarks: g.BookmarkStore && g.BookmarkStore.all ? g.BookmarkStore.all() : [],
       notes: g.NoteStore && g.NoteStore.list ? g.NoteStore.list() : [],
       journal: g.JournalStore && g.JournalStore.all ? g.JournalStore.all() : [],

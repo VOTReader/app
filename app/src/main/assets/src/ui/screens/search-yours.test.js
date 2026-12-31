@@ -82,6 +82,12 @@ describe('findYours', () => {
     const bookmarks = [{ id: 'b', hlKey: 'bible:psalms:23:1', label: 'Psalms 23:1' }];   // kept before the app said "Psalm 23"
     for (const typed of ['psalm 23', 'psalms 23', 'psalm 23:1']) expect(findYours(typed, { bookmarks }).map((x) => [x.title, x.where]), typed).toEqual([['Psalm 23:1', 'Bookmark']]);
   });
+  it('under a typed place, a bookmark that only names it again is left out; its thought is his own', () => {
+    const bookmarks = [{ id: 'a', hlKey: 'bible:psalms:23:1', label: 'Psalms 23', created: 3 }, { id: 'b', hlKey: 'bible:psalms:23:1', label: 'Psalms 23', thought: 'psalm 23 at the funeral', created: 2 }, { id: 'c', hlKey: 'bible:john:10:11', label: 'as in psalm 23', created: 1 }];
+    expect(findYours('psalm 23', { bookmarks, place: true }).map((x) => [x.id, x.title])).toEqual([['b', 'psalm 23 at the funeral'], ['c', 'as in psalm 23']]);
+    expect(findYours('psalm 23', { bookmarks }).map((x) => x.id)).toEqual(['a', 'b', 'c']);
+  });
+
   it('a mark in the study Bible says so: its Matthew is not the Bible page\'s', () => {
     const marks = (key) => ({ notes: [{ groupId: 'n', body: 'pure in heart', keys: [key] }], bookmarks: [{ id: 'b', hlKey: key, label: 'Pure in heart' }] });
     const where = (key) => findYours('pure in heart', marks(key)).map((x) => x.where).sort();

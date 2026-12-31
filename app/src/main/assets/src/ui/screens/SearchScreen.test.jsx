@@ -514,6 +514,18 @@ describe('All', () => {
     expect(texts('.srch-yours .ui-row-title')).toEqual(['The great flood, and the ark']);
   });
 
+  it('...and under the card of a place typed by its reference, or a book', async () => {
+    window.BookmarkStore = { all: () => [{ id: 'b1', hlKey: 'bible:psalms:23:1', label: 'Evening', thought: 'The 23rd psalm again', created: 90 }, { id: 'b2', hlKey: 'bible:genesis:14:1', label: 'Two kings went out against him', created: 80 }] };
+    const p = props();
+    finds({ parsed: { kind: 'ref-bible', bookId: 'psalms', bookTitle: 'Psalms', chapter: 23 } });
+    const r = await typeIn(p, 'the 23rd psalm');
+    expect(texts('.srch-yours .ui-row-title')).toEqual(['The 23rd psalm again']);
+    finds({ parsed: { kind: 'ref-book', bookId: '2kings', bookTitle: '2 Kings' } });
+    r.rerender(<SearchScreen {...p} query="two kings" />);
+    await settle();
+    expect(texts('.srch-yours .ui-row-title')).toEqual(['Two kings went out against him']);
+  });
+
   /* PL-SEARCH 7; search walk item 3 (2026-12-02): the row is the last search's, and only for words the find pill counts. */
   it('opened from a letter that holds the words, a row finds them in it, on the first place', async () => {
     const at = { letterId: 'v1-0', bookId: null, chapterNum: null };

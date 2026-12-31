@@ -66,7 +66,8 @@ const at = (endpoint, text) => (endpoint && text ? Object.assign({}, endpoint, {
 /**
  * The reader's own records that hold the query, newest first.
  * @param {string} query
- * @param {{ bookmarks?: any[], notes?: any[], journal?: any[], entryTitle?: (e: any) => string }} kept
+ * @param {{ bookmarks?: any[], notes?: any[], journal?: any[], entryTitle?: (e: any) => string, place?: boolean }} kept  `place`: the
+ *   query is a reference, whose card stands over these: a bookmark that has only the place's own name says nothing more
  * @returns {YoursRow[]}
  */
 export function findYours(query, kept) {
@@ -76,10 +77,12 @@ export function findYours(query, kept) {
   const rows = [];
   for (const b of kept.bookmarks || []) {
     if (!b || !b.hlKey) continue;
-    const label = typedWords(b.label || '').includes(typedWords(q)) ? psalmName(b.label).trim() : matchedLine(b.thought, q)
+    const page = _bookmarkSourceLabel(b.hlKey) || '', name = psalmName(b.label || '').trim();
+    const named = typedWords(b.label || '').includes(typedWords(q)) && !(kept.place && (psalmName(page) + ':').startsWith(name + ':'));
+    const label = named ? name : matchedLine(b.thought, q)
       || matchedLine((b.places || []).map((/** @type {any} */ p) => p.said).join('\n'), q);
     if (!label) continue;
-    const src = (_bookmarkSourceLabel(b.hlKey) || '') + studyTag(b.hlKey);
+    const src = page + studyTag(b.hlKey);
     const place = placeOf(b.hlKey);
     const where = [src && fold(src) !== fold(label) ? src : '', place === src ? '' : place].filter(Boolean).join(' · ');
     rows.push({ kind: 'bookmark', id: b.id, title: label, where: 'Bookmark' + (where ? ' · ' + where : ''), ts: b.updated || b.created || 0, endpoint: bookmarkEndpoint(b, bookmarkPlace(b, q)) });
