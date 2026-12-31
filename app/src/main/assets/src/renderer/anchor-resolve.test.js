@@ -89,6 +89,28 @@ describe('resolveAnchor — tier 2: same words, moved', () => {
   });
 });
 
+describe('resolveAnchor — never on words he did not mark', () => {
+  /** @param {string} from the verse he marked @param {string} mine @param {number} nth @param {string} to the verse now */
+  const moved = (from, mine, nth, to) => {
+    let start = -1;
+    for (let i = 0; i < nth; i++) start = from.indexOf(mine, start + 1);
+    const at = resolveAnchor(to, { start, end: start + mine.length, text: mine });
+    return at && [at.start, to.slice(at.start, at.end)];
+  };
+  it('the Name is not the title "Lord" beside it (Psalm 8:1)', () => {
+    const nkjv = 'O LORD, our Lord, How excellent is Your name in all the earth';
+    expect(moved(nkjv, 'LORD', 1, 'O Jehovah, our Lord, How excellent is thy name in all the earth')).toBeNull();
+    expect(moved(nkjv, 'Lord', 1, 'O Jehovah, our Lord, How excellent is thy name in all the earth')).toEqual([15, 'Lord']);
+    expect(moved(nkjv, 'LORD', 1, 'O Lord our Lord, how excellent is thy Name in all the worlde!'), 'a Bible that writes both so').toEqual([2, 'Lord']);
+  });
+  it('the second of two like phrases stays the second, though it begins no sentence there (Ecclesiastes 1:2)', () => {
+    const nkjv = '“Vanity of vanities,” says the Preacher; “Vanity of vanities, all is vanity.”';
+    const kjv = 'Vanity of vanities, saith the Preacher, vanity of vanities; all is vanity.';
+    expect(moved(nkjv, 'Vanity of vanities', 2, kjv)).toEqual([40, 'vanity of vanities']);
+    expect(moved(nkjv, 'Vanity of vanities', 1, kjv)).toEqual([0, 'Vanity of vanities']);
+  });
+});
+
 describe('resolveAnchor — tier 3: punctuation-insensitive', () => {
   it('re-anchors a phrase whose only difference is an inserted comma', () => {
     // NKJV "the world that He gave" vs KJV "the world, that he gave".

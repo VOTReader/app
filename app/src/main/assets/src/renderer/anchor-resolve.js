@@ -45,7 +45,8 @@
                  mark kept before 2026-12-23 over a <br>, whose two lines were
                  recorded as one ("proceedsFrom").
      Tiers 2 and 3 accept only an occurrence on word boundaries
-     (i18n-text-n1): "the" never lands inside "there".
+     (i18n-text-n1): "the" never lands inside "there". And "LORD" is never
+     the title "Lord" in a verse that has the Name itself.
 
    No tier matches ⇒ return null: the wording genuinely differs (the YLT
    case) and there is nothing honest to paint. The caller keeps
@@ -119,13 +120,8 @@ function nearestIndex(hay, needle, target, ok) {
  * @returns {(rawStart: number, rawEnd: number) => boolean}
  */
 function wordBounded(text, stored) {
-  var checkLeft = isLetterOrDigit(stored.charAt(0));
-  var checkRight = isLetterOrDigit(stored.charAt(stored.length - 1));
-  return function (rawStart, rawEnd) {
-    if (checkLeft && rawStart > 0 && isLetterOrDigit(text.charAt(rawStart - 1))) return false;
-    if (checkRight && rawEnd < text.length && isLetterOrDigit(text.charAt(rawEnd))) return false;
-    return true;
-  };
+  const inWord = (/** @type {string} */ one, /** @type {string} */ next) => isLetterOrDigit(one) && isLetterOrDigit(next);   // no letter past an end: false
+  return (rawStart, rawEnd) => !inWord(stored[0], text[rawStart - 1]) && !inWord(stored[stored.length - 1], text[rawEnd]);
 }
 
 /** Every gap between words as one space. @param {string} t */
@@ -140,23 +136,23 @@ const oneSpace = (t) => t.replace(/\s+/g, ' ');
  *   null ⇒ this mark cannot be placed in this rendering; do not paint it.
  */
 export function resolveAnchor(text, ann) {
-  if (typeof text !== 'string' || !text.length || !ann) return null;
+  if (!text || !ann) return null;
   var inText = (/** @type {any} */ n) => Math.max(0, Math.min(Number(n) || 0, text.length)), s = inText(ann.start), e = inText(ann.end);
-  var stored = typeof ann.text === 'string' ? ann.text : '';
+  var stored = ann.text || '';
 
   // Tier 1 — the offsets still describe the recorded words.
-  var here = text.slice(s, e);
-  if (stored && (here === stored || oneSpace(here) === oneSpace(stored))) return { start: s, end: e, exact: true };
+  if (stored && oneSpace(text.slice(s, e)) === oneSpace(stored)) return { start: s, end: e, exact: true };
 
   // A record with no stored text predates the text field (or came from an
   // old backup). Clamped offsets are the only information available; keep
   // the historical behavior rather than dropping the reader's mark.
   if (!stored) return s < e ? { start: s, end: e, exact: false } : null;
 
-  // Tier 2 — exact search.
-  var bounded = wordBounded(text, stored);
-  var at = nearestIndex(text, stored, s, function (i) { return bounded(i, i + stored.length); });
-  if (at >= 0) return { start: at, end: at + stored.length, exact: true };
+  // Tier 2 — exact search. A phrase may begin a sentence in one place and not in the other ("Vanity of vanities, saith the
+  // Preacher, vanity of vanities"): its first letter is asked without its case, so the nearer one is found.
+  var bounded = wordBounded(text, stored), len = stored.length, k = / /.test(stored) ? 1 : 0;
+  var at = nearestIndex(text, stored.slice(k), s + k, (i) => bounded(i -= k, i + len) && (!k || text[i].toLowerCase() === stored[0].toLowerCase())) - k;
+  if (at >= 0) return { start: at, end: at + len, exact: true };
 
   // Tier 3 — punctuation/case/whitespace-insensitive search.
   return loose(text, stored, s, bounded, false) || loose(text, stored, s, bounded, true);
@@ -175,14 +171,15 @@ function loose(text, stored, s, bounded, bare) {
   // Map the stored offset into folded space so "nearest" stays meaningful. A
   // start past the last letter maps to the END of folded space, not to 0 (sweep
   // mw14: that sent the mark to the first occurrence).
-  var foldedTarget = ft.map.findIndex((at) => at >= s);
-  if (foldedTarget < 0) foldedTarget = ft.map.length;
+  var foldedTarget = ft.map.filter((at) => at < s).length;
   var fLen = fs.folded.length;
-  var f = nearestIndex(ft.folded, fs.folded, foldedTarget, function (i) {
-    return i + fLen - 1 < ft.map.length && bounded(ft.map[i], ft.map[i + fLen - 1] + 1);
-  });
+  var f = nearestIndex(ft.folded, fs.folded, foldedTarget, (i) => i + fLen <= ft.map.length && bounded(ft.map[i], ft.map[i + fLen - 1] + 1));
   if (f < 0) return null;
-  return withSigns(text, stored, ft.map[f], ft.map[f + fLen - 1] + 1);
+  var start = ft.map[f], end = ft.map[f + fLen - 1] + 1;
+  // The Name is not the title "Lord" beside it ("O Jehovah, our Lord" for "O LORD, our Lord").
+  const name = /LORD|GOD/;
+  if (name.test(stored) && !name.test(text.slice(start, end)) && /LORD|GOD|Jeh|Yahw|YH/.test(text)) return null;
+  return withSigns(text, stored, start, end);
 }
 
 /**
