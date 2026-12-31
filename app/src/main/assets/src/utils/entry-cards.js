@@ -5,6 +5,7 @@
    bare title and for a note by "[Note]": whoever got an evening of three letters and two chapters had to look each
    one up. A card says here what it holds, and its link opens it (Settings > Sharing decides, as for any passage). */
 
+import { _bookmarkSourceLabel, bookmarkSaid } from './bookmark-source.js';
 import { normalizeExcerptDisplay } from './excerpt-display.js';
 import { markSource } from './passage-copy.js';
 import { inQuotes, namedPassage } from './share-ending.js';
@@ -35,8 +36,8 @@ export function cardText(b, action) {
     const mark = BookmarkStore.own(b.bookmarkId);
     if (!mark) return '';
     keys = [mark.hlKey || ''];
-    title = JournalHelpers.resolveBookmarkCard(b.bookmarkId).title;
-    words = [mark.text, (mark.thought || '').trim()];
+    title = _bookmarkSourceLabel(mark.hlKey);
+    words = [mark.text, bookmarkSaid(mark)];
   }
   const src = markSource(keys, made);
   const said = words && [inQuotes(normalizeExcerptDisplay(words[0]), src?.excerpts).replace(/\s+/g, ' '), words[1] || ''].filter(Boolean);

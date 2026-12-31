@@ -77,7 +77,7 @@ describe("a journal entry's menu: Copy as text and Share", () => {
     BookmarkStore.replaceAll([{ id: 'a', hlKey: 'letter:the-holy-spirit:4', label: 'My turning point', thought: 'Read with mother', created: 1, updated: 1 }, { id: 'b', hlKey: 'letter:the-holy-spirit:9', label: 'Later', text: 'Come', created: 2, updated: 2 }]);
     const names = { COL_BY_KEY, findEntryContext, _bookTitle, _bookmarkWords, BookmarkStore, LETTERS: [{ id: 'the-holy-spirit', num: 5, title: 'The Holy Spirit', blocks: [{ t: 'x' }] }] };
     Object.assign(g, names, { StateStore: { get: () => ({ settings: {} }) } });
-    expect(['a', 'b'].map((id) => cardText({ type: 'bookmark-card', bookmarkId: id }, 'copy'))).toEqual(['Read with mother', '\u201cCome\u201d'].map((said) => 'The Holy Spirit\n' + said + '\nhttps://www.thevolumesoftruth.com/The_Holy_Spirit'));
+    expect(['a', 'b'].map((id) => cardText({ type: 'bookmark-card', bookmarkId: id }, 'copy'))).toEqual(['My turning point\nRead with mother', '\u201cCome\u201d\nLater'].map((said) => 'The Holy Spirit\n' + said + '\nhttps://www.thevolumesoftruth.com/The_Holy_Spirit'));
     [...Object.keys(names), 'StateStore'].forEach((n) => { delete g[n]; });
   });
 
