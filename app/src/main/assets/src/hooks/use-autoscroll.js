@@ -87,6 +87,10 @@
    app itself puts a page at its place), then RESYNCS its accumulator from
    whatever scrollTop that page stands at.
 
+   A page's TITLE passes in the time it takes to read, until the first line of
+   text stands at mid-screen (speedHere): on its side, or with large text, a
+   phone showed nothing but the title for up to half a minute.
+
    RUNAWAY GUARDS (a phone in a pocket must not read the whole Bible):
      - a page begun at its top is not over before the words on its first
        screen can have been read (firstScreen; 4 s at the least): a short
@@ -124,8 +128,10 @@ const RAMP_IN_MS = 350;
 const RAMP_OUT_MS = 250;
 // Stillness before a run that a touch paused goes on: after the finger's lift, and after what it opened has closed.
 const RESUME_IDLE_MS = 1200;
-// The least a page stands before an auto-advance, in seconds.
+// The least a page stands before an auto-advance, and the least its title takes to pass, in seconds.
 const MIN_PAGE_S = 4;
+// The words of a full line, for what no line of the page measures: its first screen, its title.
+const WORDS_A_LINE = 14;
 // Consecutive auto-advances with no user interaction at all.
 const MAX_CHAIN = 20;
 // Metrics (line height + end target) are re-measured on this cadence rather
@@ -250,18 +256,37 @@ export function wordsIn(node) {
   return node.textContent.trim().split(/\s+/).filter(Boolean).length;
 }
 
+/** The first block of a page's text. What stands above it is its title. */
+const firstText = (el) => [...el.querySelectorAll('[data-hl-key]')].find((node) => node.getBoundingClientRect().height);
+
+/** The scrollTop at which the first line of text stands at mid-screen, where people read. Below 0 where it opens higher up. */
+function titleEnd(el) {
+  const text = firstText(el);
+  return text ? text.getBoundingClientRect().top - el.getBoundingClientRect().top + (el.scrollTop || 0) - el.clientHeight / 2 : 0;
+}
+
+/** The words of a page's title, without its buttons and the small copy of it that shows only once it has gone. */
+function titleWords(el) {
+  const range = document.createRange();
+  range.setStart(el, 0);
+  range.setEndBefore(firstText(el));
+  const part = range.cloneContents();
+  part.querySelectorAll('button,.mini-title').forEach((node) => node.remove());
+  return wordsIn(part);
+}
+
 /**
- * How many full lines the words on the screen of a page at its top would fill, at 14 words a line: with the usual 16 lines a
- * minute they take what reading takes, some 220 words a minute, and less or more with the speed he set.
+ * How many full lines the words on the screen of a page at its top would fill once it has gone `past` px, at WORDS_A_LINE:
+ * with the usual 16 lines a minute they take what reading takes, some 220 words a minute, and less or more with the speed he set.
  */
-function firstScreen(el) {
-  const foot = el.getBoundingClientRect().top + el.clientHeight;
+function firstScreen(el, past) {
+  const foot = el.getBoundingClientRect().top + el.clientHeight + past;
   let words = 0;
   for (const node of el.querySelectorAll('[data-hl-key]')) {
     const box = node.getBoundingClientRect();
     if (box.height && box.top < foot) words += wordsIn(node);
   }
-  return words / 14;
+  return words / WORDS_A_LINE;
 }
 
 /**
@@ -309,6 +334,8 @@ export function createAutoScroll(io) {
   // Metrics cache
   let lineHeight = 0;
   let endTarget = 0;
+  let title = 0;          // where the title has passed (titleEnd)
+  let titleLines = 0;     // the lines its words would fill
   let metricsAt = 0;
   // W45: this run began below the end of the text (the reader was in the
   // footnotes): it runs on to the real bottom instead of clamping back up.
@@ -388,6 +415,7 @@ export function createAutoScroll(io) {
     const lh = measureLineHeight(el);
     if (lh) lineHeight = lh;
     endTarget = computeEndTarget(el);
+    title = Math.min(titleEnd(el), endTarget);
     if (pastEnd) endTarget = Math.max(endTarget, bottomOf(el));
   }
 
@@ -397,7 +425,10 @@ export function createAutoScroll(io) {
   function startMetrics(el, lift = 0, again = false) {
     pastEnd = false;
     refreshMetrics(el, true);
-    if (unread == null) unread = Math.max(lpm() * MIN_PAGE_S / 60, pos > 1 ? 0 : firstScreen(el));
+    if (unread == null) {
+      titleLines = title > pos ? titleWords(el) / WORDS_A_LINE : 0;
+      unread = Math.max(lpm() * MIN_PAGE_S / 60, pos > 1 ? 0 : titleLines + firstScreen(el, Math.max(0, title)));
+    }
     if (pos - lift > endTarget + 1 || (again && pos > endTarget - 1 && !(io.autoNext() && io.canAdvance() && !el.querySelector('.footnote-list')))) {
       pastEnd = true;
       refreshMetrics(el, true);
@@ -406,6 +437,14 @@ export function createAutoScroll(io) {
 
   const lpm = () => clampLpm(io.getSpeedLpm());
   const pxPerSec = () => lpm() * (lineHeight || 24) / 60;
+
+  /** The speed at `pos`. A title that keeps the text off the screen (a phone on its side, large text) passes in the time it
+   *  takes to read, and eases into the pace he set; never slower than that. */
+  function speedHere() {
+    const pace = pxPerSec();
+    if (pos >= title) return pace;
+    return Math.max(pace, Math.min(title / Math.max(MIN_PAGE_S, titleLines * 60 / lpm()), pace + (title - pos) * 2));
+  }
 
   /** Resync the accumulator + metrics to a freshly-owned container. */
   function resetForPage(el) {
@@ -611,7 +650,7 @@ export function createAutoScroll(io) {
       gain = gainTarget > gain ? Math.min(gainTarget, gain + dt / RAMP_IN_MS) : Math.max(gainTarget, gain - dt / RAMP_OUT_MS);
     }
 
-    const speed = pxPerSec();
+    const speed = speedHere();
     const remaining = endTarget - pos;
     unread -= lpm() * dt / 60000;
 

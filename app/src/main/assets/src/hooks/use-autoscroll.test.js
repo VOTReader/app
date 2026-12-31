@@ -472,6 +472,65 @@ describe('end of page', () => {
     ctrl.destroy();
   });
 
+  describe('a title that fills the screen', () => {
+    /** A page 400 px high whose text begins at `top`, under a title of `words` words. */
+    function page(top, words = 28, scrollHeight = 5000) {
+      const el = document.createElement('div');
+      el.innerHTML = '<div class="mini-title">' + 'copy '.repeat(200) + '</div><h1>' + 'title '.repeat(words) + '</h1><button>' + 'Listen '.repeat(50) + '</button><p data-hl-key="1">' + 'word '.repeat(300) + '</p>';
+      Object.defineProperties(el, { clientHeight: { value: 400 }, scrollHeight: { value: scrollHeight } });
+      const at = (y, height) => () => /** @type {any} */ ({ top: y - el.scrollTop, bottom: y - el.scrollTop + height, height });
+      el.getBoundingClientRect = () => /** @type {any} */ ({ top: 0, bottom: 400, height: 400 });
+      /** @type {any} */ (el.querySelector('p')).getBoundingClientRect = at(top, 3000);
+      /** @type {any} */ (el.querySelector('p')).__lh = 30;
+      return el;
+    }
+    /** The place it has come to after each of `seconds` from play, at 16 lines a minute: 8 px a second. */
+    function placesOf(el, seconds, more = {}) {
+      const { io, state } = makeIo();
+      Object.assign(state, { lpm: 16, el }, more);
+      const ctrl = createAutoScroll(io);
+      ctrl.start();
+      let now = 0;
+      const places = seconds.map((sec) => { runFrames(state, (sec - now) * 20, 50); now = sec; return el.scrollTop; });
+      ctrl.destroy();
+      return places;
+    }
+
+    it('passes in the time it takes to read, and the text goes at the pace set', () => {
+      const [half, passed, later] = placesOf(page(700), [4, 9, 19]);   // 500 px to go, 28 words at 14 a line: 7.5 s
+      expect(half).toBeGreaterThan(200);
+      expect(half).toBeLessThan(290);
+      expect(passed).toBeGreaterThan(480);
+      expect(passed).toBeLessThan(520);
+      expect(later - passed).toBeCloseTo(80, -1);
+    });
+
+    it('a short title takes four seconds all the same', () => {
+      const [early] = placesOf(page(700, 2), [2]);
+      expect(early).toBeLessThan(260);
+    });
+
+    it('a text that opens above mid-screen goes at the pace set from the start', () => {
+      const [ten] = placesOf(page(190), [10]);
+      expect(ten).toBeGreaterThan(75);
+      expect(ten).toBeLessThanOrEqual(80);
+    });
+
+    it('takes no time from a short text under it: that stands until it can be read', () => {
+      const el = page(700, 28, 850);
+      /** @type {any} */ (el.querySelector('p')).textContent = 'word '.repeat(56);   // 15 s, after the title's 7.5
+      const { io, state } = makeIo();
+      Object.assign(state, { lpm: 16, autoNext: true, endDwell: 0, el });
+      const ctrl = createAutoScroll(io);
+      ctrl.start();
+      runFrames(state, 430, 50);
+      expect(ctrl.getState().state).toBe('running');
+      runFrames(state, 40, 50);
+      expect(ctrl.getState().state).toBe('enddwell');
+      ctrl.destroy();
+    });
+  });
+
   describe('a page that fits the screen', () => {
     // On a tablet held upright a poem of fifty words was turned after four seconds.
     const poem = (words) => makeEl({ scrollHeight: 800, clientHeight: 800, endTop: 500, blocks: [block(24, 'word '.repeat(words))] });
