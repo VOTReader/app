@@ -136,10 +136,9 @@
       .copy-fallback {
         box-sizing: border-box; width: 100%; max-width: 32rem;
         padding: 10px 20px calc(env(safe-area-inset-bottom, 0px) + 24px);
-        border-top: 1px solid var(--gold-border); border-radius: 18px 18px 0 0;
-        background: var(--bg3); box-shadow: 0 -12px 30px rgba(0,0,0,0.38);
+        border-top: 1px solid var(--line); border-radius: var(--r-sheet) var(--r-sheet) 0 0;
+        background: var(--sheet); box-shadow: 0 -12px 30px rgba(0,0,0,0.38);
       }
-      body.light .copy-fallback { background: #faf8f4; }
       /* Fix list #53: title, words and buttons are the app's sheet parts (ui-sheet-title, ui-sheet-body, ui-btn);
          these rules keep only the spacing, and the box is a field like the app's others. */
       .copy-fallback-title { margin: 0 2px 7px; }
