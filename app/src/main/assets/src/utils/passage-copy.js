@@ -95,6 +95,7 @@ import { OFF_PAGE, VERSE_NUMBER, readingBlocksIn, clipTo, readingRange, fromFirs
 import { tongueAt } from './book-category.js';
 import { bibleFor, isTranslationLoaded, readersBible, translateVerse, translationOptions, wordsOf } from '../data/translations.js';
 import { verseText } from './scripture-web/panel-model.js';
+import { blockTextAt } from './scripture-web/vot-citations.js';
 import { placeInMended } from './verse-was.js';
 import { normalizeExcerptDisplay } from './excerpt-display.js';
 
@@ -370,15 +371,15 @@ export function passageSourceFor(keys, quote) {
   const site = siteUrl(origin.target, quote && highlightLinks() ? quote : undefined);
   const source = sourceOf(origin, site, list[0]);
   if (!source || !quote || !isVerseKey(list[0]) || !list[0].startsWith('bible:')) return source;
-  const own = readersBible(), bare = (/** @type {string | null | undefined} */ s) => (s || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
+  const own = readersBible();
   let lent = false;   // his Bible is not at hand, and the NKJV's words stand for it
   // the verses as the page shows them, or, shared from a list, as the reader's own Bible has them
   const has = list.map((key) => {
     const [, bookId, ch, v] = key.split(':'), chapter = Number(ch), verse = Number(v), el = keyedBlock(document, key);
     if (!el && !isTranslationLoaded(bibleFor(own, bookId))) lent = true;
-    return bare(el ? el.textContent : translateVerse(bookId, chapter, { n: verse, text: verseText({ bookId, chapter, verse }) }, own));
+    return lettersOf(el ? el.textContent || '' : translateVerse(bookId, chapter, { n: verse, text: verseText({ bookId, chapter, verse }) }, own));
   }).join('');
-  if (!quote.every((words) => has.includes(bare(words.join(''))))) source.translation = '';
+  if (!quote.every((words) => has.includes(lettersOf(words.join(''))))) source.translation = '';
   else if (lent) source.translation = 'NKJV';
   return source;
 }
@@ -629,21 +630,52 @@ function runsOf(marks) {
   return runs;
 }
 
+/** @param {string} s */
+const lettersOf = (s) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
+
+/** A block's words as its page has them, wherever the reader is: a verse in the Bible `code`, a paragraph out of its letter ('' where it is not at hand).
+ *  @param {string} key @param {string} code @returns {string} */
+function blockIn(key, code) {
+  const [, type, bookId, chapter, verse] = /^(bible|study):(.+)[:-](\d+):(\d+)$/.exec(key) || [], [kind, id, n, part] = key.split(':');
+  if (!type) {
+    const entry = !part && typeof findEntryContext === 'function' && findEntryContext(id, kind)?.entry;
+    return (entry && blockTextAt(entry, blockIndexOf(entry.blocks || entry.paragraphs, Number(n)))?.text) || '';
+  }
+  if (type === 'bible') return isTranslationLoaded(bibleFor(code, bookId)) ? verseText({ bookId, chapter: +chapter, verse: +verse }, code) : '';
+  return typeof resolveVerseText === 'function' ? resolveVerseText({ type, bookId, chapter: +chapter, verse: +verse }) : '';
+}
+
+/** A mark's kept words, each block on its own. A mark leaves out the sign its verse or its paragraph ends with ("it is the gift of God,"): where the
+ *  next one follows, it is taken from the text they were marked in. @param {string} groupId @param {string} words */
+function offThePage(groupId, words) {
+  const segs = typeof AnnotationStore === 'undefined' ? [] : AnnotationStore.getByGroup(groupId), last = segs.length - 1;
+  const made = segs.map((s) => s.ann.whole).find(Boolean);
+  const bible = (made ? [String(made)] : [readersBible(), 'nkjv']).find((code) => segs.every(({ key, ann }) => blockIn(key, code).includes(ann.text || '')));
+  const blocks = segs.map(({ key, ann }, i) => {
+    const kept = ann.text || '', all = bible ? blockIn(key, bible) : (ann.start ? 'x' : '') + kept;
+    const at = i < last ? all.lastIndexOf(kept) : all.indexOf(kept), before = all.slice(0, at), verse = isVerseKey(key);
+    const sign = (/** @type {unknown} */ next, /** @type {string} */ s) => (next && !lettersOf(s) ? s : '');
+    const number = verse && last && (i || ann.whole || !lettersOf(before)) ? key.split(':').pop() + ' ' : '';
+    return [i ? (verse ? '\n' : '\n\n') : '', number, normalizeExcerptDisplay(sign(i, before) + kept + sign(i < last, all.slice(at + kept.length))).trim()];
+  });
+  return lettersOf(blocks.map((b) => b[2]).join('')) === lettersOf(words) ? blocks.flat().join('') : words;
+}
+
 /**
  * A mark's words as its Copy and Share send them, the way a selection of them goes out: a psalm and a poem in their
  * lines, each verse on its own. That is read off the page, so only while the mark is on it and still stands on the
- * words it was made with (none of it under a newer mark); else the words as they were kept.
+ * words it was made with (none of it under a newer mark); else (from Yours, under another Bible) the words as they
+ * were kept.
  * @param {string} groupId @param {string} words
  * @returns {string}
  */
 export function markedWords(groupId, words) {
   const marks = markPieces(groupId);
-  if (!marks.length) return words;
-  const bare = (/** @type {string} */ s) => s.replace(/[^\p{L}\p{N}]+/gu, '');
+  if (!marks.length) return offThePage(groupId, words);
   for (const run of runsOf(marks)) {
     const range = rangeOver(run);
     const plain = passageCopy(range, { numbers: false, quote: false });
-    if (plain && bare(plain.body) === bare(words)) return /** @type {{ body: string }} */ (passageCopy(range, { quote: false })).body;
+    if (plain && lettersOf(plain.body) === lettersOf(words)) return /** @type {{ body: string }} */ (passageCopy(range, { quote: false })).body;
   }
-  return words;
+  return offThePage(groupId, words);
 }
