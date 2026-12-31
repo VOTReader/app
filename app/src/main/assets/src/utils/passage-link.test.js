@@ -21,6 +21,17 @@ describe('passage-link: which keys may travel', () => {
     expect(publicPassageKey('letter:' + 'a'.repeat(201) + ':1')).toBeNull();
   });
 
+  it('a passage in the card of a prophecy keeps its place in the card', () => {
+    for (const k of ['letter:more-than-a-man-ch2:2:ot:1', 'letter:more-than-a-man-ch5:24:nt:38', 'letter:more-than-a-man-ch2:2:intro:0', 'letter:more-than-a-man-ch2:2:vot:5']) {
+      expect(publicPassageKey(k), k).toBe(k);
+      expect(publicPassageKey(k + ':3-9'), k).toBe(k);
+      const link = passageLinkFor(k) || '';
+      expect(link).toBe(PUBLIC_APP_URL + k.split(':')[1] + '?p=' + k);
+      expect(sharedPassageKey(link.slice(link.indexOf('?')))).toBe(k);
+    }
+    for (const k of ['letter:a:2:xx:1', 'letter:a:2:ot', 'letter:a:2:ot:12345', 'bible:john:3:16:ot:1']) expect((publicPassageKey(k) || '').includes('ot:') || (publicPassageKey(k) || '').includes('xx'), k).toBe(false);
+  });
+
   it('drops a character range and keeps the block', () => {
     expect(publicPassageKey('bible:john:3:16:4-19')).toBe('bible:john:3:16');
     expect(publicPassageKey('letter:the-wide-path:3:10-42')).toBe('letter:the-wide-path:3');

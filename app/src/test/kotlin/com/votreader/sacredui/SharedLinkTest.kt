@@ -94,6 +94,13 @@ class SharedLinkTest {
     }
 
     @Test
+    fun `a card of a prophecy shares its passages`() {
+        assertEquals("letter:more-than-a-man-ch2:2:ot:1",
+            SharedLink.keyOf("https://votreader.github.io/app/more-than-a-man-ch2?p=letter:more-than-a-man-ch2:2:ot:1&r=5-abc-k3f"))
+        assertNull(SharedLink.keyOf("https://votreader.github.io/app/?p=letter:more-than-a-man-ch2:2:xx:1"))
+    }
+
+    @Test
     fun `the running page is asked through its hook, and says whether it was there`() {
         val js = SharedLink.openInPageJs("letter:c62:12")
         assertTrue(js.contains("window.__votOpenSharedPassage"))

@@ -29,7 +29,8 @@ export const PUBLIC_APP_URL = 'https://votreader.github.io/app/';
 // Seven; the Holy Days "I Shall Remove My Hand..." letter is 139). The cap only
 // bounds a hostile ?p=; passage-link.corpus.test.js holds every corpus id under
 // it, and holds the APK's copy of this rule (SharedLink.kt) to the same ids.
-const PUBLIC_KEY = /^(?:bible:[a-z0-9-]{2,40}:\d{1,3}:\d{1,3}|study:[a-z0-9-]{2,60}:[a-z0-9-]{1,16}|(?:letter|wtlb|blessed|holy-days):[A-Za-z0-9._-]{1,200}:\d{1,4})$/;
+// A prophecy's cards (YAHUSHUA More Than a Man) hold their passages one step deeper: letter:<id>:<prophecy>:<card>:<passage>.
+const PUBLIC_KEY = /^(?:bible:[a-z0-9-]{2,40}:\d{1,3}:\d{1,3}|study:[a-z0-9-]{2,60}:[a-z0-9-]{1,16}|(?:letter|wtlb|blessed|holy-days):[A-Za-z0-9._-]{1,200}:\d{1,4}(?::(?:intro|ot|nt|vot):\d{1,4})?)$/;
 
 /**
  * The key a link may carry, or null. A trailing character range
@@ -103,8 +104,8 @@ export function wordsNow(text, sum, start, letters) {
   return null;
 }
 
-/** The page a key stands on: the key without its block. @param {string} key */
-const pageOf = (key) => key.replace(/:[^:]*$/, '');
+/** The page a key stands on: the key without its passage. @param {string} key */
+const pageOf = (key) => key.split(':').slice(0, key.startsWith('bible:') ? 3 : 2).join(':');
 
 /** The words, if they are some on the page of `key`; null else. Bounded: an address can say anything.
  * @param {string} key @param {any} words @returns {SentWords | null} */
