@@ -151,7 +151,7 @@ export function resolveAnchor(text, ann) {
   // Tier 2 — exact search. A phrase may begin a sentence in one place and not in the other ("Vanity of vanities, saith the
   // Preacher, vanity of vanities"): its first letter is asked without its case, so the nearer one is found.
   var bounded = wordBounded(text, stored), len = stored.length, k = / /.test(stored) ? 1 : 0;
-  var at = nearestIndex(text, stored.slice(k), s + k, (i) => bounded(i -= k, i + len) && (!k || text[i].toLowerCase() === stored[0].toLowerCase())) - k;
+  var at = nearestIndex(text, stored.slice(k), s + k, (i) => bounded(i -= k, i + len) && (!k || text[i]?.toLowerCase() === stored[0].toLowerCase())) - k;
   if (at >= 0) return { start: at, end: at + len, exact: true };
 
   // Tier 3 — punctuation/case/whitespace-insensitive search.

@@ -103,6 +103,11 @@ describe('resolveAnchor — never on words he did not mark', () => {
     expect(moved(nkjv, 'Lord', 1, 'O Jehovah, our Lord, How excellent is thy name in all the earth')).toEqual([15, 'Lord']);
     expect(moved(nkjv, 'LORD', 1, 'O Lord our Lord, how excellent is thy Name in all the worlde!'), 'a Bible that writes both so').toEqual([2, 'Lord']);
   });
+  it('words taken from the opening quotation mark on are found where the verse begins without one (John 3:16)', () => {
+    const at = resolveAnchor('For God so loved the world, that he gave his only begotten Son', { start: 0, end: 27, text: '“For God so loved the world' });
+    expect(at).toMatchObject({ start: 0, end: 26 });
+  });
+
   it('the second of two like phrases stays the second, though it begins no sentence there (Ecclesiastes 1:2)', () => {
     const nkjv = '“Vanity of vanities,” says the Preacher; “Vanity of vanities, all is vanity.”';
     const kjv = 'Vanity of vanities, saith the Preacher, vanity of vanities; all is vanity.';
