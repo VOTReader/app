@@ -153,7 +153,7 @@ describe('a verse, word by word', () => {
     expect(said('1timothy', 3, 16)).toContain('θεὸς ἐφανερώθη ἐν σαρκί');
     expect(said('psalms', 3, 1)).toMatch(/^מִזְמוֹר לְדָוִד/);       // a title is part of verse 1, as in the KJV
     // the whole blessing, and no "written from Philippi" after it
-    expect(said('2corinthians', 13, 14)).toBe('Ἡ χάρις τοῦ κυρίου Ἰησοῦ Χριστοῦ καὶ ἡ ἀγάπη τοῦ θεοῦ καὶ ἡ κοινωνία τοῦ ἁγίου πνεύματος μετὰ πάντων ὑμῶν ἀμήν.');
+    expect(said('2corinthians', 13, 14)).toBe('Ἡ χάρις τοῦ κυρίου Ἰησοῦ Χριστοῦ καὶ ἡ ἀγάπη τοῦ θεοῦ καὶ ἡ κοινωνία τοῦ ἁγίου πνεύματος μετὰ πάντων ὑμῶν. ἀμήν.');
   });
 
   it.skipIf(!inTheApp('orig'))('has the Received Text’s words, all of them and no others, and its marks where they belong', () => {

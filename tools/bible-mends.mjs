@@ -10,10 +10,11 @@
  * is a sign the whole text has wrong (Young's "--"): every one is mended, before the other rows are looked for.
  * The WEB, the BSB, the NET, the HNV and the LSV have no list: they are their publishers' present files, verse for verse
  * (tools/regen-publishers-text.mjs).
- * The Hebrew and Greek (orig) come from their generator as they should be (tools/gen-original-words.py, which calls this at
- * its end); their list is only the way back to the words that stood there before.
+ * Nor have the Hebrew and Greek (orig): they come from their generator as they should be (tools/gen-original-words.py, which
+ * calls this at its end).
  *
- *   node tools/bible-mends.mjs [code ...]   put the lists on a text that is still as it came (after a regen-*)
+ *   node tools/bible-mends.mjs [code ...]   put the lists on a text that is still as it came (after a regen-*); for the orig,
+ *                                           what its verses had until the last commit into its file
  *   node tools/bible-mends.mjs --check      each book against its sum in tools/bible-sums.json, without the sources
  *   node tools/bible-mends.mjs --sums       write the sums, after a change that was meant
  *
@@ -24,6 +25,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { translationLines } from './translation-lines.js';
@@ -43,11 +45,13 @@ const nameOf = (/** @type {string} */ code) => 'BIBLE_' + code.toUpperCase();
 
 /** The editions taken whole from their publishers' present files. */
 export const TAKEN = ['web', 'bsb', 'net', 'hnv', 'lsv'];
+/** Those without a list, whose file alone knows the words its verses had. */
+export const CARRIED = [...TAKEN, 'orig'];
 
 /** @typedef {Map<string, string>} Verses 'genesis 1:1' -> its words, in the file's order */
 
-/** @param {string} code @returns {Verses} */
-export function versesOf(code) {
+/** @param {string} code @param {string} [src] its file, where that is not the one here @returns {Verses} */
+export function versesOf(code, src) {
   const out = new Map();
   if (code === 'nkjv') {
     const books = pick(read('books.js'), 'BOOKS');
@@ -56,7 +60,7 @@ export function versesOf(code) {
     }
     return out;
   }
-  for (const [b, chapters] of Object.entries(pick(read(filesOf(code)[0]), nameOf(code)))) {
+  for (const [b, chapters] of Object.entries(pick(src ?? read(filesOf(code)[0]), nameOf(code)))) {
     for (const [c, verses] of Object.entries(chapters)) for (const v of verses) out.set(`${b} ${c}:${v.n}`, v.text);
   }
   return out;
@@ -173,13 +177,40 @@ export const wasLine = (/** @type {string} */ code, /** @type {Record<string, an
 
 /** What stands after a verse's key in the table, for each wording a mark can be made on, the newest first (utils/verse-was.js). */
 export const OLDER = ['', '~', '~~', '~~~'];
-/** The wordings a file carries beside its own, the newest first: each verse as it was, in its words. @param {string} code @returns {Verses[]} */
-export function wordingsOf(code) {
-  const was = pick(read(filesOf(code)[0]), nameOf(code) + '_WAS') || {}, now = [...versesOf(code)];
+/** The wordings a file carries beside its own, the newest first: each verse as it was, in its words.
+ *  @param {string} code @param {string} [src] its file, where that is not the one here @returns {Verses[]} */
+export function wordingsOf(code, src) {
+  const was = pick(src ?? read(filesOf(code)[0]), nameOf(code) + '_WAS') || {}, now = [...versesOf(code, src)];
   return OLDER.slice(0, Math.max(1, ...Object.keys(was).map((key) => 1 + (/~*$/.exec(key) || [''])[0].length))).map((_, nth) => new Map(now.map(([verse, text]) => {
     const places = OLDER.slice(0, nth + 1).map((o) => was[verse.replace(/[ :]/g, ':') + o]).findLast((w) => w);
     return [verse, places ? String(unmend(text, places)) : text];
   })));
+}
+/**
+ * What a file carries once its verses have the words of `now`: the places of every wording its readers may have marked.
+ * @param {string} code @param {Verses} now @param {string} src its file as readers have it @returns {Record<string, [number, string, string][]>}
+ */
+export function wasOf(code, now, src) {
+  const last = versesOf(code, src), older = src.includes('_WAS = ') ? wordingsOf(code, src) : [];
+  const between = (/** @type {Verses} */ w, /** @type {string} */ k) => (w.has(k) && placesBetween(String(w.get(k)), String(now.get(k)))) || [];
+  const wordings = !older.length || [...now.keys()].some((k) => between(last, k).length) ? [last, ...older] : older;
+  if (wordings.length > OLDER.length) throw new Error(`${code}: utils/verse-was.js looks for ${OLDER.length} wordings`);
+  /** @type {Record<string, [number, string, string][]>} */ const was = {};
+  for (const k of now.keys()) {
+    const places = wordings.map((w) => between(w, k));
+    // A wording is there where it is not the one after it.
+    places.forEach((p, i) => { if (JSON.stringify(p) !== JSON.stringify(places[i - 1] || [])) was[k.replace(/[ :]/g, ':') + OLDER[i]] = p; });
+  }
+  return was;
+}
+/** The generator's Hebrew and Greek with the words their verses had: held against the last commit, for it runs more than once
+ *  before its words are right. @returns {number} the verses that had others */
+function carry() {
+  const [file] = filesOf('orig'), root = path.join(HERE, '..');
+  const had = execFileSync('git', ['show', 'HEAD:' + path.relative(root, path.join(DATA, file)).replaceAll(path.sep, '/')], { cwd: root, encoding: 'utf8', maxBuffer: 2 ** 28 });
+  const was = wasOf('orig', versesOf('orig'), had);
+  fs.writeFileSync(path.join(DATA, file), read(file).split(`var ${nameOf('orig')}_WAS`)[0] + wasLine('orig', was));
+  return new Set(Object.keys(was).map((k) => k.replace(/~+$/, ''))).size;
 }
 /** The sums of those wordings: their words alone, for no mark is found by a comma. @param {string} code */
 const oldSums = (code) => wordingsOf(code).map((v) => sumsOf(new Map([...v].map(([k, t]) => [k, words(t)]))));
@@ -194,16 +225,13 @@ function apply(code) {
     if (now !== text) changed[verse] = [text, now];
   }
   for (const [verse, places] of Object.entries(list)) {
-    let text = verses.get(verse);
+    const text = verses.get(verse);
     if (text === undefined) throw new Error(`${code} ${verse}: no such verse`);
-    if (code === 'orig') text = mendVerse(text, places.map(([before, after]) => [after, before]), code + ' ' + verse).text;
     const m = mendVerse(changed[verse]?.[1] ?? text, places, code + ' ' + verse);
     changed[verse] = [text, m.text];
     if (m.was) was[verse.replace(/[ :]/g, ':')] = m.was;
   }
-  if (code === 'orig') {
-    fs.writeFileSync(path.join(DATA, filesOf(code)[0]), read(filesOf(code)[0]).split(`var ${nameOf(code)}_WAS`)[0] + wasLine(code, was));
-  } else if (code === 'nkjv') {
+  if (code === 'nkjv') {
     for (const file of filesOf(code)) {
       let src = read(file);
       for (const [verse, [before, after]] of Object.entries(changed)) {
@@ -241,7 +269,7 @@ export function problems(codes = EDITIONS) {
       const before = was[key] ? unmend(now, was[key]) : null;
       if (was[key] ? before === null || mendVerse(before, places, verse).text !== now : places.some(([, after]) => !now.includes(after))) out.push(`${code} ${verse}: not as its list has it`);
     }
-    if (TAKEN.includes(code)) {
+    if (CARRIED.includes(code)) {
       oldSums(code).forEach((sums, i) => { for (const b of Object.keys(sums)) if (sums[b] !== want[code + ' before']?.[i]?.[b]) out.push(`${code} ${b}: a wording readers have marked is not the one it was`); });
     } else for (const key of Object.keys(was)) if (!list[key.replace(':', ' ')]) out.push(`${code} ${key}: an old wording no list knows`);
   }
@@ -251,14 +279,15 @@ export function problems(codes = EDITIONS) {
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const args = process.argv.slice(2), codes = args.filter((a) => a[0] !== '-');
   if (args.includes('--sums')) {
-    const all = Object.fromEntries([...EDITIONS.map((code) => [code, sumsOf(versesOf(code))]), ...TAKEN.map((code) => [code + ' before', oldSums(code)])]);
+    const all = Object.fromEntries([...EDITIONS.map((code) => [code, sumsOf(versesOf(code))]), ...CARRIED.map((code) => [code + ' before', oldSums(code)])]);
     fs.writeFileSync(SUMS, '{\n' + Object.entries(all).map(([c, s]) => `"${c}": ${JSON.stringify(s)}`).join(',\n') + '\n}\n');
     console.log(`[bible-mends] the sums of ${EDITIONS.length} Bibles, ${EDITIONS.reduce((n, code) => n + Object.keys(all[code]).length, 0)} books`);
   } else if (!args.includes('--check')) {
     const want = recorded();
     for (const code of codes.length ? codes : EDITIONS) {
+      if (codes.length && code === 'orig') console.log(`[bible-mends] orig: ${carry()} verses had other words`);
       if (!Object.keys(listOf(code)).length) continue;
-      if (code !== 'orig' && JSON.stringify(sumsOf(versesOf(code))) === JSON.stringify(want[code])) { console.log(`[bible-mends] ${code}: mended already`); continue; }
+      if (JSON.stringify(sumsOf(versesOf(code))) === JSON.stringify(want[code])) { console.log(`[bible-mends] ${code}: mended already`); continue; }
       console.log(`[bible-mends] ${code}: ${apply(code)} verses mended`);
     }
   } else {

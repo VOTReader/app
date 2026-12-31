@@ -105,6 +105,8 @@ describe('marks on a verse whose words were mended', () => {
     expect(first).toContain('prophesies');
     expect(mended.web.find(([k]) => k === key)?.[1] || versesOf('web').get('1thessalonians 5:20')).toContain('prophecies');
     expect(nowOn('web', key, 'prophesies', first)).toBe('prophecies');
+    const greek = wordingsOf('orig').map((v) => v.get('mark 5:41'));
+    expect([nowOn('orig', 'mark:5:41', 'ταλιθα κοῦμι', greek[0]), nowOn('orig', 'mark:5:41', 'ταλιθα κουμ', greek[1])]).toEqual(['ταλιθὰ κοῦμι', 'ταλιθὰ κοῦμι']);
   });
 
   it('asks the Bible on the page, not every Bible: a mend that only took words out would fit them all', () => {

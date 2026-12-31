@@ -17,12 +17,12 @@ The credits are on the Credits page (AboutScreen.jsx).
 
 THE GREEK IS THE RECEIVED TEXT, which the NKJV and the KJV translate: Scrivener's words (1894) as Robinson's Textus Receptus
 lists them, in his order, each with TAGNT's spelling, English and grammar. Words only the older manuscripts have are left
-out, and so are the printed notes at the end of the letters ("written from Philippi"). What TAGNT lacks, and a few forms and
-marks, are in tools/greek-words.tsv.
+out, and so are the printed notes at the end of the letters ("written from Philippi"). What TAGNT lacks, what it spells
+wrong, and a few forms and marks, are in tools/greek-words.tsv. In another order a word's accent is another (`accents`).
 THE HEBREW leaves out the words TAHOT supplies from the Greek (Genesis 4:8), and the cantillation marks: they are for
 chanting, and many phones stack them wrongly. The vowels stay. A sound that has lost a letter of its word is made anew from it.
 STRONG'S entries lose the slips of the copy (tools/strongs-mends.tsv).
-A mark a reader made is found by its words: when words change here, the old ones go into tools/bible-mends/orig.tsv.
+A mark a reader made is found by its words, so bible-orig.js goes on carrying the ones its verses had (tools/bible-mends.mjs).
 Verses stand at the KJV's numbers (TAHOT and TAGNT carry both); a Psalm's title goes in front of its verse 1.
 
 Usage: python tools/gen-original-words.py [--cache DIR]
@@ -328,14 +328,80 @@ OPEN = set('o h to oi ai ta tou thv twn tw th toiv taiv ton thn touv tav kai de 
            'dia kata meta upo uper para peri sun pro apo alla oute mhte oude mhde h'.split())
 
 
-def accent(word, mark, had, after):
-    """Greek writes an accent on the last syllable down inside a sentence (αὐτὸς) and up before a mark (αὐτός.)."""
-    d = unicodedata.normalize('NFD', word)
-    if mark:
-        d = d.replace('\u0300', '\u0301')
-    elif had and (letters(after) in OPEN or re.search('[᾽\u0300\u0301\u0342]', unicodedata.normalize('NFD', after))):      # no word leans on it
-        d = re.sub('\u0301(?=[^αεηιουω]*$)', '\u0300', d)
-    return unicodedata.normalize('NFC', d)
+ACUTE, GRAVE, ROUND = '\u0301', '\u0300', '\u0342'
+ACCENT = re.compile('[\u0300\u0301\u0342]')
+# The vowels of a syllable with their marks: two sound as one, unless the first has a mark of its own or the second has two dots.
+# (No re.I: with it an "ι" counts as the small one that is written under a vowel, U+0345.)
+SYLLABLE = re.compile('(?:[αεουΑΕΟΥ]ι(?![\u0300-\u0345]*\u0308)|[αεηοωΑΕΗΟΩ]υ(?![\u0300-\u0345]*\u0308)|[αεηιουωΑΕΗΙΟΥΩ])[\u0300-\u0345]*')
+# Words that lean on the one before them, as "my", "is" and "someone" do, and lose their accent to it
+LEANS = set('mou moi me sou soi se tiv ti tinov tini tina tinev tinwn tisin tisi tinav eimi estin esti esmen este eisin eisi '
+            'fhmi fhsin fhsi fasin fasi te ge pou pwv pote pw toi'.split())
+SAYS, STRESSED = {'fhmi', 'fhsin', 'fhsi', 'fasin', 'fasi'}, {'sou', 'soi', 'se'}
+BEHIND = {'kai', 'ei', 'idou', 'a', 'egw'}                      # behind these "is", "are", "am" may keep it ("and we are": καὶ ἐσμέν)
+WHO = 5101                                                      # τίς, τίνες: "who", with an accent of their own
+BARE = {3588: 'o h oi ai', 1722: 'en', 1519: 'eiv', 1537: 'ek ex', 1487: 'ei', 3756: 'ou ouk ouc', 5613: 'wv'}     # these have none of their own
+
+
+def accented(d):
+    """A word's accents, each with the place of its syllable from the end: 'αὐτός' -> [(1, acute)]"""
+    found = [ACCENT.search(m[0]) for m in SYLLABLE.finditer(d)]
+    return [(len(found) - i, m[0]) for i, m in enumerate(found) if m]
+
+
+def ending(d, accent):
+    """The word with this accent on its last syllable, or with none there."""
+    last = list(SYLLABLE.finditer(d))[-1]
+    return d[:last.start()] + re.sub('\u0345?$', lambda m: accent + m[0], ACCENT.sub('', last[0]), count=1) + d[last.end():]
+
+
+def accents(line):
+    """A verse's words with the accents their places here ask for. An accent on the last syllable goes down inside a sentence
+    (αὐτὸς) and up before a mark (αὐτός.) or a word that leans on it (αὐτός ἐστιν). A word that leans gives its accent to the one
+    before, which may then have a second one (ἄνθρωπός τις) or its only one (εἴ τις). It keeps it where it has nothing to lean on:
+    behind a mark, a word cut short or "οὐκ", and with two syllables behind an accent on the last but one (λόγος ἐστίν).
+    `line`: [word, mark, number, whether a mark stood behind it in the table, whether it is set by hand]."""
+    words = []                                                  # [place in the line, the word, its mark, number, had, by hand]
+    for k, (word, mark, no, had, by_hand) in enumerate(line):
+        parts = unicodedata.normalize('NFD', word).split('\u00a0')
+        words += [[k, d, mark if d is parts[-1] else '', no if len(parts) == 1 else 0, had, by_hand] for d in parts]
+    said = [letters(w[1]) for w in words]
+    n, lean = len(words), [False] * (len(words) + 1)
+    for i in range(n - 1, 0, -1):
+        (_, before, mark, no, had, _), (_, d, own_mark, own_no, own_had, by_hand) = words[i - 1:i + 1]
+        own, there = accented(d), accented(before)
+        if said[i] not in LEANS or own_no == WHO or own and (len(own) > 1 or own[0][0] > 1 or own[0][1] == ROUND):
+            continue                                            # not such a word, or its other half: "τίνος", "ποῦ", "ἔστιν"
+        if mark or before[-1] == '᾽' or said[i - 1] in ('ouk', 'ouc'):
+            continue
+        if len(list(SYLLABLE.finditer(d))) > 1 and there == [(2, ACUTE)] and (no == WHO or said[i - 1] not in LEANS):
+            continue
+        if own and not (own[0][1] == ACUTE and lean[i + 1] and not own_mark):       # it has one that no word behind it gave
+            asked = len(there) > 1 or there and there[0] == (1, ACUTE) and no != WHO and not had
+            stands = own[0][1] == GRAVE or own_mark or own_had or i == n - 1 or said[i - 1:i + 1] == ['kai', 'soi']
+            if by_hand or not asked and stands and (said[i] in SAYS | STRESSED or said[i - 1] in BEHIND):
+                continue
+        lean[i] = True
+    out = [''] * len(line)
+    for i, (k, d, mark, no, _, _) in enumerate(words):
+        leaned, own = lean[i + 1] and not mark, accented(d)
+        if d[-1] != '᾽' and SYLLABLE.search(d):
+            if lean[i]:
+                d = ending(d, ACUTE if leaned else '')
+            elif said[i] == 'estin' and not own and i and said[i - 1] in ('ouk', 'ouc'):
+                d = unicodedata.normalize('NFD', 'ἔστιν')
+            else:
+                if len(own) > 1:
+                    d = ending(d, '')
+                at, kind = accented(d)[0] if accented(d) else (1, '')
+                if said[i] in BARE.get(no, '').split() and kind in ('', ACUTE) and not mark:
+                    d = ending(d, ACUTE if leaned else '')
+                elif at == 1 and kind != ROUND and (kind or leaned or said[i] in LEANS):
+                    asks = no == WHO and said[i] in ('tiv', 'ti') or said[i] == 'inati'     # "who", "what", "why": always up
+                    d = ending(d, ACUTE if leaned or mark or asks else GRAVE if i < n - 1 else kind or ACUTE)
+                elif leaned and (at == 3 or at == 2 and kind == ROUND):
+                    d = ending(d, ACUTE)
+        out[k] += ('\u00a0' if out[k] else '') + d + mark
+    return [unicodedata.normalize('NFC', w) for w in out]
 
 
 def in_order(words, marks, order):
@@ -368,13 +434,45 @@ def in_order(words, marks, order):
             if whole and n == len(line) != closed[-1]:
                 ends.setdefault(closed[-1], weak)
     ends = {n: mark for n, mark in ends.items() if n not in bare}
-    had = {i - 1 for i, *_ in marks}
-    line = [(n, i, words[line[n]][0] if n < len(line) else '') for n, i in enumerate(line, 1)]
-    return [(accent(words[i][0], ends.get(n), i in had, after) + ends.get(n, ''), *words[i][1:]) for n, i, after in line]
+    if len(line) > 1 and letters(words[line[-1]][0]) == 'amhn':     # the "Amen" only the Received Text has at the end
+        ends.setdefault(len(line) - 1, '.')
+    had, by_hand = {i - 1 for i, *_ in marks}, {i - 1 for i, _, by in marks if by}
+    said = accents([(words[i][0], ends.get(n, ''), words[i][3], i in had, i in by_hand) for n, i in enumerate(line, 1)])
+    return [(word, *words[i][1:]) for word, i in zip(said, line)]
+
+
+# Words of two that Strong's Greek counts as one ("and I", "no longer"), where the table numbers each half
+JOINED = {'kagw': 2504, 'kamoi': 2504, 'kame': 2504, 'kakei': 2546, 'kakeiqen': 2547, 'kan': 2579, 'kaitoi': 2543, 'kaitoige': 2544,
+          'ouketi': 3765, 'mhpote': 3379, 'mhpw': 3380, 'inati': 2444, 'eiper': 1512, 'dhpou': 1222, 'uperperisswv': 5249,
+          'prosabbaton': 4315, 'katamonav': 2651, 'apepnixan': 638, 'diaugash': 1306,
+          **{'kakein' + end: 2548 for end in 'ov oi a on ouv'.split()}}
+
+
+def numbered(word, parts):
+    """The Strong's number and the grammar of a word: "κἀκεῖνος" is no "and" but 2548, with the case of its second half."""
+    halves = [p.partition('=')[::2] for p in re.split(r'\s*\+\s*', parts)]
+    if len(halves) == 1 or len(word.split()) > 1:               # one word, or two written apart: the card tells of the first
+        return halves[0]
+    whole = JOINED.get(letters(word))
+    code = max((code for _, code in halves), key=lambda c: (bool(re.match('[A-Z]-(?!NUI)', c)), c in ('ADV', 'COND')))
+    return f'G{whole}' if whole else halves[0][0], code
 
 
 def greek(cache):
     verses, table = collections.OrderedDict(), collections.OrderedDict()
+    by_hand, spelled, used = {}, {}, set()
+    with open(os.path.join(HERE, 'greek-words.tsv'), encoding='utf-8') as f:
+        for verse, *word in (x.rstrip('\n').split('\t') for x in f if x[0] != '#'):
+            if verse == '*':
+                spelled[word[0]] = word[1:]
+            else:
+                by_hand.setdefault(verse, []).extend([word] if word else [])
+
+    def form(word, sound, *more):
+        """One form as the table has it, or as it is spelled right."""
+        used.update(set(word.split(' ')) & set(spelled))
+        right = [spelled.get(w, [w]) for w in word.split(' ')]
+        return (' '.join(r[0] for r in right), right[0][1] if len(right[0]) > 1 else sound, *more)
     for part in ('Mat-Jhn', 'Act-Rev'):
         text = source(cache, f'step_TAGNT_{part}.txt', STEP + urllib.parse.quote(f'Translators Amalgamated OT+NT/TAGNT {part} - Translators Amalgamated Greek NT - STEPBible.org CC-BY.txt'))
         for line in text.split('\n'):
@@ -387,23 +485,21 @@ def greek(cache):
             # marks of the printed editions go; the Greek question mark and the high dot are written two ways
             word = unicodedata.normalize('NFC', re.sub(r'[¶¬\[\]]', '', g[1] if g else f[1])).strip()
             mark = re.search(r'[,.;·]*$', word)[0][:1]
-            forms, tr = [(word.rstrip(',.;·'), g[2] if g else '', f[2], f[3])], bool(re.search(r'\bTR\b', f[5]))
+            forms, tr = [form(word.rstrip(',.;·'), g[2] if g else '', f[2], f[3])], bool(re.search(r'\bTR\b', f[5]))
             took = 0 if re.search('[Kk]', outside) else None
             for other in f[6].split(' ¦ '):                     # the forms other editions have there
                 a = re.match(r'\s*(.+?) \((?:\w=)?([^)]*)\) (.*?) - (G\d.*?) in: (.*)$', other)
                 if a and number(a[4]) < 9000:                   # not its letters for a number (Revelation 7:4)
-                    forms.append((unicodedata.normalize('NFC', re.sub(r'[¶¬\[\]]', '', a[1])).strip(' ,.;·'), a[2], a[3], a[4]))
+                    forms.append(form(unicodedata.normalize('NFC', re.sub(r'[¶¬\[\]]', '', a[1])).strip(' ,.;·'), a[2], a[3], a[4]))
                     if took is None and re.search('[Kk]', inside) and 'TR' in a[5]:
                         took, tr = len(forms) - 1, True
             if took is None and re.search('[Kk]', inside):
                 took, tr = 0, False                             # the next row has the whole word, or it is a number
             table.setdefault((m[1].upper(), int(m[6] or m[2]), int(m[7] or m[3])), []).append(
                 [forms, took, tr, mark, not re.search('[NnOo]', kind)])
+    if set(spelled) - used:
+        raise SystemExit(f"greek-words.tsv: the table has no {', '.join(sorted(set(spelled) - used))}")
     order, other = robinson(cache)
-    by_hand = {}
-    with open(os.path.join(HERE, 'greek-words.tsv'), encoding='utf-8') as f:
-        for verse, *word in (x.rstrip('\n').split('\t') for x in f if x[0] != '#'):
-            by_hand.setdefault(verse, []).extend([word] if word else [])
     for key, rows in table.items():
         # the printed note at the end of a letter: the last words, in the Received Text alone, from "to the ..." on
         took = [r for r in rows if r[1] is not None]
@@ -415,7 +511,7 @@ def greek(cache):
         for r in rows:
             if id(r) in kept:
                 word, sound, english, parts = r[0][r[1]]
-                tag, _, code = re.split(r'\s*\+\s*', parts)[0].partition('=')
+                tag, code = numbered(word, parts)
                 if '\u0314' in unicodedata.normalize('NFD', word)[:5] and not re.match('[HhRr]', sound):     # a rough breathing: "hina"
                     sound = ('H' + sound.lower()) if sound[:1].isupper() else 'h' + sound
                 words.append((word.replace(' ', '\u00a0'), latin(sound), gloss(english), RENUMBERED.get(number(tag), number(tag)), code))

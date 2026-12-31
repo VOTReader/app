@@ -261,6 +261,9 @@ the verse `*` is a sign the whole text has wrong, such as Young's two hyphens fo
 wording of its changed verses, by which `utils/verse-was.js` finds a mark made on it (a verse changed twice has the wording
 before the last at its key and a `~`).
 
+The Hebrew and Greek have no list there: `tools/gen-original-words.py` makes them from their sources each time. What STEPBible's
+Greek table lacks or spells wrong is in `tools/greek-words.tsv`, and each word gets the accent it has beside its neighbors.
+
 ## Format D: Bible Studies (bible-studies.js)
 
 Multi-part studies with chapters. Each study has `parts[].chapterIds[]` referencing chapter entries. Lazy-loaded, so its megabytes cost no cold boot.

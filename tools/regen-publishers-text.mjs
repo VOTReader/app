@@ -30,7 +30,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { OLDER, TAKEN, placesBetween, versesOf, wasLine, wordingsOf } from './bible-mends.mjs';
+import { TAKEN, placesBetween, versesOf, wasLine, wasOf } from './bible-mends.mjs';
 import { fetchSources, sourcesOf, USFM } from './gen-verse-lines.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -76,14 +76,7 @@ function write(code, theirs) {
   if (gone.length || come.length) console.log(`${code}: verses it no longer has: ${gone.join(', ') || 'none'}; new ones: ${come.join(', ') || 'none'}`);
 
   const other = order.filter((k) => now.has(k) && now.get(k) !== theirs.get(k)), reworded = other.filter((k) => placesBetween(now.get(k), theirs.get(k)));
-  const file = path.join(DATA, `bible-${code}.js`), carried = fs.readFileSync(file, 'utf8').includes('_WAS = ') ? wordingsOf(code) : [];
-  const wordings = reworded.length || !carried.length ? [now, ...carried] : carried, was = {};
-  if (wordings.length > OLDER.length) throw new Error(`${code}: utils/verse-was.js looks for ${OLDER.length} wordings`);
-  for (const k of order) {
-    const places = wordings.map((w) => (w.has(k) && placesBetween(w.get(k), theirs.get(k))) || []);
-    // A wording is there where it is not the one after it.
-    places.forEach((p, i) => { if (JSON.stringify(p) !== JSON.stringify(places[i - 1] || [])) was[k.replace(/[ :]/g, ':') + OLDER[i]] = p; });
-  }
+  const file = path.join(DATA, `bible-${code}.js`), was = wasOf(code, new Map(order.map((k) => [k, theirs.get(k)])), fs.readFileSync(file, 'utf8'));
   fs.writeFileSync(file, `var BIBLE_${code.toUpperCase()} = ${JSON.stringify(data)};\n` + wasLine(code, was));
   console.log(`${code}: ${order.length} verses, ${other.length} changed, ${reworded.length} of them in their words; ${fs.statSync(file).size} bytes`);
 }

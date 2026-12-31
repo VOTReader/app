@@ -1,7 +1,7 @@
 // @ts-nocheck
 /* Every Bible keeps its publisher's words: the sums, the lists, and a text that drifts is found (tools/bible-mends.mjs). */
 import { describe, it, expect } from 'vitest';
-import { EDITIONS, TAKEN, placesBetween, problems, versesOf, sumsOf, listOf, mendVerse, unmend, wordingsOf } from './bible-mends.mjs';
+import { CARRIED, EDITIONS, placesBetween, problems, versesOf, sumsOf, listOf, mendVerse, unmend, wordingsOf } from './bible-mends.mjs';
 import { inTheApp, translationLines } from './translation-lines.js';
 
 /** Those of these that the app has: a test of one translation's words stands down with its line. */
@@ -88,6 +88,9 @@ describe('the Bibles taken anew', () => {
     expect([before.get('numbers 31:35'), last.get('numbers 31:35')].map((t) => /women ?who/.exec(t)[0])).toEqual(['womenwho', 'women who']);
     expect(bsb.get('genesis 2:14')).toContain('Hiddekel');
     expect(none).toEqual([]);
+    // the Greek: with the words of the older manuscripts, then with the accents its words have beside others
+    const [accents, words] = wordingsOf('orig');
+    expect([words, accents, versesOf('orig')].map((v) => /ταλιθ\S+ \p{L}+/u.exec(v.get('mark 5:41'))[0])).toEqual(['ταλιθα κουμ', 'ταλιθα κοῦμι', 'ταλιθὰ κοῦμι']);
   });
 });
 
@@ -106,9 +109,9 @@ describe('the lists', () => {
     expect(() => mendVerse('a man', [['ox', 'cow']], 'x')).toThrow(/once/);
   });
 
-  it('each names its source, and an edition taken whole from its publisher has none', () => {
-    for (const code of TAKEN) expect(listOf(code), code).toEqual({});
-    for (const code of of('nkjv', 'kjv', 'asv', 'ylt', 'ebr', 'rvr', 'gnv', 'orig')) expect(Object.keys(listOf(code)).length, code).toBeGreaterThan(0);
+  it('each names its source, and an edition made whole from its sources has none', () => {
+    for (const code of CARRIED) expect(listOf(code), code).toEqual({});
+    for (const code of of('nkjv', 'kjv', 'asv', 'ylt', 'ebr', 'rvr', 'gnv')) expect(Object.keys(listOf(code)).length, code).toBeGreaterThan(0);
   });
 
   it('a verse that drifts, moves or goes changes its book\'s sum', () => {
