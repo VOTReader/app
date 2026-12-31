@@ -36,16 +36,19 @@ const count = (k, one, many) => n(k) + ' ' + (k === 1 ? one : many);
 /** "a, b and c" @param {string[]} xs */
 const list = (xs) => (xs.length < 2 ? xs.join('') : xs.slice(0, -1).join(', ') + ' and ' + xs[xs.length - 1]);
 
+/** What Undo does, unless its copy is gone. @param {any} r */
+const undoWords = (r) => (r && r.noUndo ? '' : deviceCopy(' Undo puts this phone back as it was before.'));
+
 /**
  * The sheet's words for a stored result.
- * @param {any} r
+ * @param {any} r (`noUndo`: it can no longer be undone)
  * @returns {{ title: string, lines: string[] }}
  */
 export function mergeResultWords(r) {
-  if (r && r.undo) return { title: 'Undo didn’t finish', lines: [deviceCopy('Some of the backup may still be here. Undo puts this phone back as it was before.')] };
+  if (r && r.undo) return { title: 'Undo didn’t finish', lines: ['Some of the backup may still be here.' + undoWords(r)] };
   if (r && r.kind === 'replace') return replaceResultWords(r);
   if (!r || r.failed) {
-    return { title: 'Not all of the backup was added', lines: [deviceCopy('Some of it may be here now. Undo puts this phone back as it was before.')] };
+    return { title: 'Not all of the backup was added', lines: ['Some of it may be here now.' + undoWords(r)] };
   }
   const a = (r.counts && r.counts.added) || {};
   const kinds = [];
@@ -88,7 +91,7 @@ const day = (iso) => {
  */
 export function replaceResultWords(r) {
   if (r.failed) {
-    return { title: 'The restore didn’t finish', lines: [deviceCopy('Some of it may be here now. Undo puts this phone back as it was before.')] };
+    return { title: 'The restore didn’t finish', lines: ['Some of it may be here now.' + undoWords(r)] };
   }
   const now = Array.isArray(r.now) ? r.now : [];
   const was = Array.isArray(r.was) ? r.was : [];
@@ -166,8 +169,7 @@ export async function runMergeUndo(copy, { waitMs = UNDO_WAIT_MS } = {}) {
   }, waitMs);
   if (ok) { (g.location || window.location).reload(); return true; }
   if (typeof showToast === 'function') {
-    const what = copy && copy.kind === 'replace' ? 'restore' : 'backup';
-    const text = moved ? 'Nothing was undone: another ' + what + ' ran after it. Close the app and open it again to see how things stand.'
+    const text = moved ? 'Nothing was undone. Close the app and open it again to see how things stand.'
       : partialWrite ? 'Undo didn’t finish. The app opens again now. Then try once more.'
       : ran ? 'Couldn’t undo it just now. Try again.' : deviceCopy('Something else on this phone is still saving. Try again in a moment.');
     showToast({ id: 'vot-toast-merge', className: 'vot-toast', text, durationMs: 6000 });
@@ -234,7 +236,7 @@ export function MergeResultSheet() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- read once at boot: the note and the marker as this page found them
   }, []);
   if (!result || !checked) return null;
-  const words = mergeResultWords(result);
+  const words = mergeResultWords({ ...result, noUndo: !undoable });
   // A cut restore's copy stays (a retry keeps it); a landed one, or a cut Undo's, goes. While its Undo works nothing
   // closes the sheet: one a full phone refuses must still be there to try again.
   const done = () => {
