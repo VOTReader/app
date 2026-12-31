@@ -33,6 +33,34 @@ function sound(run) {
   for (const t of run.tracks) { let last = -1; t.items.forEach((_it, j) => { const d = seen.get(run.tracks.indexOf(t) + '|' + j); if (d != null) { expect(d).toBeGreaterThanOrEqual(last); last = d; } }); }
 }
 
+describe('a book put in and taken out again', () => {
+  const paced = (o) => planOfSet({ ...SET, ...o }, at(0, 9));
+  const put = (run, now) => { const s = settingsOf(run, now); return withSet(run, { ...s, parts: [...s.parts, book('romans')] }, now); };
+  const out = (run, now) => { const s = settingsOf(run, now); return withSet(run, { ...s, parts: s.parts.filter((p) => p.name !== 'romans') }, now); };
+
+  it('leaves the finish where it was, at so many minutes a day, that morning or after two more days of the book before it', () => {
+    const moved = [];
+    for (const id of ['john', 'mark', 'acts', 'proverbs', 'isaiah', 'psalms']) for (const n of [5, 6, 8, 12, 20]) for (const read of [0, 1, 2, 4]) for (const more of [0, 2]) {
+      let run = paced({ parts: [book(id)], order: 'serial', pace: { mode: 'minutes', n, date: '' } });
+      for (let d = 0; d < read; d++) run = readDay(run, at(d));
+      let was = run, now = put(run, at(read));
+      for (let d = 0; d < more; d++) { was = readDay(was, at(read + d)); now = readDay(now, at(read + d)); }
+      const back = out(now, at(read + more));
+      sound(back);
+      if (endOf(back, at(read + more)) !== endOf(was, at(read + more))) moved.push([id, n, read, more].join(' '));
+    }
+    expect(moved).toEqual([]);
+  });
+
+  it('is done on its finish date, when today had only that book left to read', () => {
+    let run = put(paced({ parts: [book('luke')], pace: { mode: 'by', n: 0, date: key(17) } }), at(0, 9));
+    run = settle(tickItem(run, 'luke:1', key(0), at(0).getTime()), at(2));
+    const back = out(run, at(2));
+    sound(back);
+    expect(endOf(back, at(2))).toBe(key(17));
+  });
+});
+
 describe('a new plan', () => {
   it('of so many readings a day holds exactly so many, each part its own', () => {
     const run = mixed();

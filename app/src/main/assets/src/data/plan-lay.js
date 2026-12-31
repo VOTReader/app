@@ -86,20 +86,20 @@ function countDays(run, left, n) {
 const inLine = (tracks, pos) => ({ kind: 'mixed', by: 'words', items: tracks.flatMap((t, i) => t.items.slice(pos[i])) });
 
 /** The days by words, over the reading dates from `n` on: how many of each part on each, and at how many words a day. A finish date is
- *  kept; else as many days as `per` words on each make, to the nearest (`up`: or fewer words).
- *  @param {PlanRun} run @param {number[]} pos @param {number} n @param {number} per @param {boolean} up */
-function wordDays(run, pos, n, per, up) {
+ *  kept; else as many days as `per` words on each make of `aim` words, to the nearest (`up`: or fewer words).
+ *  @param {PlanRun} run @param {number[]} pos @param {number} n @param {number} per @param {boolean} up @param {number} [aim] all that is left, else */
+function wordDays(run, pos, n, per, up, aim) {
   const serial = run.share === 'serial' && run.tracks.length > 1, by = run.pace && run.pace.mode === 'by' ? dayNum(run.pace.date || '') : null;
-  const size = run.tracks.map((t) => t.items.length), items = run.tracks.flatMap((t, i) => t.items.slice(pos[i])), words = itemsWords(items);
+  const size = run.tracks.map((t) => t.items.length), items = run.tracks.flatMap((t, i) => t.items.slice(pos[i])), words = itemsWords(items), goal = aim ?? words;
   // A date with an amount of its own weighs what that many readings do.
   const own = (/** @type {number} */ d) => (run.dates || {})[dateOf(d)] || 0, each = words / items.length;
   const weight = (/** @type {number} */ d) => (own(d) ? own(d) * each / per : weightOn(run, d) + adds(run, d) / per);
   /** @type {number[]} */ let dates = [];
   for (let guard = 0, got = 0; guard < 40000 && dates.length < items.length; guard++, n++) {
-    if (by != null ? n > by : got * per >= words * (1 - 1e-9)) break;
+    if (by != null ? n > by : got * per >= goal * (1 - 1e-9)) break;
     if (!isReadingDay(run, n)) continue;
     const w = weight(n);
-    if (by == null && !up && dates.length && (words - got * per) < w * per / 2) break;
+    if (by == null && !up && dates.length && (goal - got * per) < w * per / 2) break;
     dates.push(n); got += w;
   }
   if (!dates.length) dates = [n];
@@ -153,9 +153,10 @@ export function wordsADay(run, day) {
 /**
  * The run with its days laid out anew from `day` on, by what is set in it; the days before stand as they were.
  * @param {PlanRun} was @param {Date} now
- * @param {{ day?: number, date?: number, per?: number, up?: boolean, pos?: number[] }} [o] day: the first not read, else; date: the day
+ * @param {{ day?: number, date?: number, per?: number, up?: boolean, pos?: number[], aim?: number }} [o] day: the first not read, else; date: the day
  *   number it falls on or after, the first it can be read on, else; per: the words a day, those it has, else; up: never more words than
- *   those (what the reader set), else the nearest; pos: where each part goes on
+ *   those (what the reader set), else the nearest; pos: where each part goes on; aim: the
+ *   words the number of days is counted by, all that is left, else
  * @returns {PlanRun}
  */
 export function layOut(was, now, o = {}) {
@@ -164,7 +165,7 @@ export function layOut(was, now, o = {}) {
   const pos = o.pos || remainingFrom(run, day), to = run.tracks.map((t) => t.items.length), left = pos.map((a, t) => to[t] - a);
   if (!left.some(Boolean)) return { ...frozen(was, day), updated: now.getTime() };
   const date = nthReadingDay(run, o.date ?? recutStart(run, now), 0);
-  const w = byCount(run) ? null : wordDays(run, pos, date, o.per || (run.laid && run.laid.per) || wordsADay(run, day), !!o.up);
+  const w = byCount(run) ? null : wordDays(run, pos, date, o.per || (run.laid && run.laid.per) || wordsADay(run, day), !!o.up, o.aim);
   const at = pos.slice(), got = w ? w.got : countDays(run, left, date);
   const days = got.map((g) => g.flatMap((n, t) => { const a = at[t]; at[t] += n; return n ? [[t, a, a + n]] : []; }));
   // A plan by words with every day the same is one stretch, as it always was.
