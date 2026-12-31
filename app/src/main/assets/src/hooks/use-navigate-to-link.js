@@ -150,15 +150,16 @@ export function tabActionCount() { return _navLinkTabActions; }
  *   setJournalEntryId: (val: any) => void,
  *   setShowStudy: (val: any) => void,
  *   activeTabIdx?: number,
- *   tabCount?: number
- * }} args
+ *   tabCount?: number,
+ *   isAside?: () => boolean
+ * }} args isAside: the click is one for a new tab (use-new-tab-click)
  * @returns {{ navigateToLink: (endpoint: any, meta?: any) => void }}
  */
 export function useNavigateToLink({
   closeLinkSidebar, pushFromLetter,
   screen, bookId, chapterNum, letterId, studyId, studyChapterId, journalEntryId,
   setScreen, setBookId, setChapterNum, setLetterId, setStudyId, setStudyChapterId,
-  setSurpriseAnchor, setJournalEntryId, setShowStudy, activeTabIdx, tabCount,
+  setSurpriseAnchor, setJournalEntryId, setShowStudy, activeTabIdx, tabCount, isAside,
 }) {
   // W39: "has the reader moved since the tap?" counts moves, not end states:
   // every render where the active tab index, the tab count or any of the 7
@@ -302,7 +303,8 @@ export function useNavigateToLink({
         setScreen('bible-ch');
         setSurpriseAnchor(verseAnchorFor(endpoint));
       };
-      if (_BOOKS && _BOOKS[endpoint.bookId]) {
+      // A new tab's page asks for the Bible itself once it is seen: to wait here would open it in this tab after all.
+      if (_BOOKS ? _BOOKS[endpoint.bookId] : isAside && isAside()) {
         goBible();
       } else if (typeof window.__loadBibleCorpus === 'function') {
         // W39: the back entry, scroll key and jump all wait for the corpus. Pushed

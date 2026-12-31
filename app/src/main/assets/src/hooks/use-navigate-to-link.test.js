@@ -50,6 +50,22 @@ describe('useNavigateToLink — bible nav corpus-await', () => {
     expect(p.setSurpriseAnchor).toHaveBeenCalledWith({ type: 'verse', verses: [3] });
   });
 
+  // The wheel's button on Home's "Continue John 4", the app just opened: Home was gone and John 4 stood in its place.
+  it('a click for a new tab waits for no text, so the place is there when the tab is made', () => {
+    window.__loadBibleCorpus = vi.fn(() => new Promise(() => {}));
+    let aside = true;
+    const p = makeParams({ isAside: () => aside });
+    const { result } = renderHook(() => useNavigateToLink(p));
+    act(() => { result.current.navigateToLink({ type: 'bible', bookId: 'john', chapter: 4 }); });
+    expect(p.setScreen).toHaveBeenCalledWith('bible-ch'); expect(p.setChapterNum).toHaveBeenCalledWith(4);
+    p.setScreen.mockClear(); aside = false;
+    act(() => { result.current.navigateToLink({ type: 'bible', bookId: 'john', chapter: 5 }); });
+    expect(p.setScreen).not.toHaveBeenCalled();
+    window.BOOKS = { john: {} }; aside = true;
+    act(() => { result.current.navigateToLink({ type: 'bible', bookId: 'nahum-2', chapter: 1 }); });
+    expect(p.setScreen).not.toHaveBeenCalled();   // no such book
+  });
+
   it('awaits __loadBibleCorpus then navigates when BOOKS is not loaded yet', async () => {
     // BOOKS undefined at tap time — the cold-boot / direct-entry case that
     // used to silently drop the navigation.

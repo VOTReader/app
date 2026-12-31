@@ -32,6 +32,8 @@ import { clearSuppressNextHistoryPush } from './use-history-sync.js';
 let aside = '';
 /** @template {(...args: any[]) => void} F @param {F} arm useReadingDwell's setActiveReadKey @returns {F} */
 export const unlessAside = (arm) => /** @type {F} */ ((...args) => { if (!aside) arm(...args); });
+/** For what would wait for a text before it opens (use-navigate-to-link). */
+export const isAside = () => !!aside;
 /** The tab that what is opened now stands in: the new one while a click is sent on for it. @param {string} tab  the one on screen */
 export const tabItOpensIn = (tab) => aside || tab;
 

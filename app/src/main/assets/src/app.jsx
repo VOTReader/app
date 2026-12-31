@@ -35,7 +35,7 @@ import { placesUnder, readingHost } from './utils/reading-list.js';
 import { useTour, touring } from './hooks/use-tour.js';
 import { guardDoubleTaps } from './utils/tap-guard.js';
 import { useDesktopKeyboard } from './hooks/use-desktop-keyboard.js';
-import { unlessAside, useNewTabClick } from './hooks/use-new-tab-click.js';
+import { isAside, unlessAside, useNewTabClick } from './hooks/use-new-tab-click.js';
 import { useBackWatch } from './hooks/use-back-watch.js';
 import { useOneReadMark } from './hooks/use-one-read-mark.js';
 import { openHistoryEntry } from './utils/open-history-entry.js';
@@ -444,7 +444,7 @@ function App() {
     closeLinkSidebar: closeForLink, pushFromLetter,
     screen, bookId, chapterNum, letterId, studyId, studyChapterId, journalEntryId,
     setScreen, setBookId, setChapterNum, setLetterId, setStudyId, setStudyChapterId,
-    setSurpriseAnchor, setJournalEntryId, setShowStudy, activeTabIdx, tabCount: tabs.length,
+    setSurpriseAnchor, setJournalEntryId, setShowStudy, activeTabIdx, tabCount: tabs.length, isAside,
   });
   // A8: a shared link (…/app/?p=<public passage key>) opens that passage once,
   // at boot, over whatever route the app restored.
