@@ -250,6 +250,7 @@ export function switchSongVersion(id, opts) {
   _forgetPosition(track.url);
   const at = Math.max(0, Number(opts && opts.at) || 0);
   _startAt((t) => (t.key === track.key ? at : 0));
+  _countPlay();
   _setLastPersistSec(-1);
   _persist();
   return true;

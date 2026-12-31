@@ -117,8 +117,8 @@ function _countCompletion() {
 
 /**
  * One listening DECISION: one lifetime play (My Progress's "Recordings played" reads this)
- * and one row at the top of the recent shelf. Called only from the four entry
- * points a listener actually taps — never from _start(), which also runs for
+ * and one row at the top of the recent shelf. Called only from the entry
+ * points a listener actually taps (another version of the song too) — never from _start(), which also runs for
  * auto-advance, next/prev, playAt and the boot-resume rebuild.
  *
  * recordPlayed moved here on 2026-08-10 for exactly the reason countPlay was
