@@ -227,7 +227,7 @@ function occurrences(text, terms, marks = false, cap = 400) {
     if (!n) for (const hit of only) { at.set(hit.idx, hit); n++; }
     if (!n) unmet.push(t);
   }
-  const joined = unmet.length && (APOSTROPHE.test(lower) || DIGIT_GROUPED.test(lower)) ? joinedNames(lower) : null;
+  const joined = unmet.length && (APOSTROPHE.test(lower) || DIGIT_GROUPED.test(lower) || HYPHENED.test(lower)) ? joinedNames(lower) : null;
   if (joined) {
     for (const t of unmet) {
       const f = /** @type {{ fam: string, primary: boolean }} */ (fams.get(t));
@@ -260,10 +260,13 @@ const DIGIT_GROUP = /\d(,)(?=\d{3}(?!\d))/g;
 const DIGIT_GROUPED = /\d,\d{3}(?!\d)/;
 /** A number's thousands commas out ("144,000": 144000). @param {string} s */
 const ungroup = (s) => s.replace(/(\d),(?=\d{3}(?!\d))/g, '$1');
+/* ...AND A WORD WRITTEN WITH A HYPHEN (2026-12-31): a typed "bethlehem" is the King James's "Beth-lehem" (search-config.js). */
+const HYPHENED = /\p{L}-\p{L}/u;
+const INNER_HYPHEN = /(?<=\p{L})-(?=\p{L})/gu;
 const INNER_APOSTROPHE = /(?<=[a-z])['’‘ʼ]([a-z]+)(?![a-z0-9])/g;
 const CLITICS = new Set(['s', 't', 'll', 're', 've', 'd', 'm']);
 /**
- * `lower` with each inner apostrophe the tokenizer joins a name across taken out (`view`), and where a place in the
+ * `lower` with each inner apostrophe the tokenizer joins a name across taken out (`view`), and each hyphen, and where a place in the
  * view sits in `lower` (`at`); null when it has none.
  * @param {string} lower
  * @returns {{ view: string, at: (v: number) => number } | null}
@@ -275,6 +278,7 @@ function joinedNames(lower) {
   // ...and a number's thousands commas, as the tokenizer joins them: "144,000" is the word 144000 (search W2, 2026-12-02)
   DIGIT_GROUP.lastIndex = 0;
   for (let m = DIGIT_GROUP.exec(lower); m; m = DIGIT_GROUP.exec(lower)) cut.push(m.index + 1);
+  for (const m of lower.matchAll(INNER_HYPHEN)) cut.push(/** @type {number} */ (m.index));
   if (!cut.length) return null;
   cut.sort((a, b) => a - b);
   let view = '';
@@ -749,9 +753,9 @@ export function findPlaces(text, terms, maxLen, typed) {
   }));
 }
 
-/** Lowercase, apostrophes out, spaces as one: a hit and a typed word read alike ("Tz’va’ot", tzvaot). @param {string} s */
+/** Lowercase, apostrophes and hyphens out, spaces as one: a hit and a typed word read alike ("Tz’va’ot", tzvaot; "Beth-el", bethel). @param {string} s */
 function bare(s) {
-  return foldAccents(String(s || '').toLowerCase()).replace(/['’‘ʼ]/g, '').replace(/\s+/g, ' ').trim();
+  return foldAccents(String(s || '').toLowerCase()).replace(/['’‘ʼ]/g, '').replace(INNER_HYPHEN, '').replace(/\s+/g, ' ').trim();
 }
 
 /**
@@ -814,9 +818,10 @@ function foldedSpans(text, terms, typed) {
   }
   if (!tokens.length) return [{ text, hit: false }];
   // a phrase's words may wrap or sit two spaces apart in the text
-  // a number may be written with its thousands commas ("144000" marks "144,000")
+  // a number may be written with its thousands commas ("144000" marks "144,000"), a word with a hyphen ("bethel" marks "Beth-el")
+  const hyphened = HYPHENED.test(text);
   const escape = (/** @type {string} */ t) => (/^\d{4,}$/.test(t) ? t.replace(/\B(?=(?:\d{3})+$)/g, ',?')
-    : t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+'));
+    : hyphened && /^[a-z]{4,}$/.test(t) ? t.split('').join('-?') : t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+'));
   const longerFirst = (/** @type {string} */ a, /** @type {string} */ b) => b.length - a.length;
   // a hit starts a word and runs to its end: "love" marks "loves" whole, never "Be-love-d";
   // a short word or a stop word marks only itself ("ye", never "Yet"; "who", never "whom")

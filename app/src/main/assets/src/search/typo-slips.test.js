@@ -28,7 +28,7 @@ const GLOBALS = {
       { num: 23, sections: [{ heading: '', verses: [verse(1, 'The LORD is my shepherd; I shall not want.')] }] },
       { num: 24, sections: [{ heading: '', verses: [verse(1, 'The earth is the LORD’s, and all its fullness, the world and those who dwell therein.')] }] },
       { num: 90, sections: [{ heading: '', verses: [verse(11, 'Who knows the power of Your anger? For as the fear of You, so is Your wrath.'), verse(7, 'For we have been consumed by Your anger, and by Your wrath we are terrified.')] }] },
-      { num: 78, sections: [{ heading: '', verses: [verse(49, 'He cast on them the fierceness of His anger, wrath, indignation, and trouble.'), verse(52, 'But He made His own people go forth like sheep, and guided them like a shepherd.')] }] },
+      { num: 78, sections: [{ heading: '', verses: [verse(49, 'He cast on them the fierceness of His anger, wrath, indignation, and trouble.'), verse(60, 'So He forsook the tabernacle, and the ark came to Kirjath Jearim.'), verse(52, 'But He made His own people go forth like sheep, and guided them like a shepherd.')] }] },
     ] },
     matthew: { id: 'matthew', title: 'Matthew', chapters: [
       { num: 5, sections: [{ heading: '', verses: [verse(3, 'Blessed are the poor in spirit, for theirs is the kingdom of heaven.')] }] },
@@ -81,17 +81,24 @@ describe('typos the way readers make them', () => {
   });
 
   it('a name the text spells in parts is found typed whole', async () => {
-    const r = await VotSearchMini.search('abednego');
-    expect(refs(r)).toContain('Daniel 3:12');
-    expect(r.corrections).toEqual([{ from: 'abednego', to: 'abed nego' }]);
+    const r = await VotSearchMini.search('kirjathjearim');
+    expect(refs(r)[0]).toBe('Psalms 78:60');
+    expect(r.corrections).toEqual([{ from: 'kirjathjearim', to: 'kirjath jearim' }]);
   });
 
-  /* search benchmark 2026-10-05: "abednigo" is the split plus a slip, beyond either alone; "isreal"
+  it('a name it writes with a hyphen is that word: no slip (hyphened-words.test.js)', async () => {
+    const r = await VotSearchMini.search('abednego');
+    expect(refs(r)).toContain('Daniel 3:12');
+    expect(r.corrections).toEqual([]);
+    expect((await VotSearchMini.search('abednigo')).corrections).toEqual([{ from: 'abednigo', to: 'abednego' }]);
+  });
+
+  /* search benchmark 2026-10-05: "abednigo" was the split plus a slip, beyond either alone; "isreal"
      split into "is real", a stop word and a word, instead of Israel a pair swapped. */
   it('a name split in the text and typed a letter off is still found', async () => {
-    const r = await VotSearchMini.search('abednigo');
-    expect(refs(r)).toContain('Daniel 3:12');
-    expect(r.corrections).toEqual([{ from: 'abednigo', to: 'abed nego' }]);
+    const r = await VotSearchMini.search('kirjathjerim');
+    expect(refs(r)[0]).toBe('Psalms 78:60');
+    expect(r.corrections).toEqual([{ from: 'kirjathjerim', to: 'kirjath jearim' }]);
   });
 
   it('a split into a little word waits for the nearest word: "isreal" is Israel, not "is real"', async () => {

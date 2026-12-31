@@ -4,7 +4,7 @@
    READS ctx.p (the text parse), ctx.filtered (its words, small words dropped past four), ctx.options (synonyms),
    ctx.D (searchData()), ctx.eng (the engine's own: termExists, restoredNameOf, NAME_FORMS).
    WRITES ctx.units (one BM25 search each: the literal words, their synonyms and forms, a name or number typed in
-   parts) and ctx.didExpand (some unit is not a word as typed: the synonym-only demotion applies). */
+   parts, a word typed with a hyphen as one) and ctx.didExpand (some unit is not a word as typed: the synonym-only demotion applies). */
 
 import { expandQueryTerms } from './synonyms.js';
 import { wordForms } from './word-forms.js';
@@ -57,6 +57,14 @@ export function searchUnits(ctx) {
       if (joined.length < 5 || had.has(joined) || !termExists(joined)) continue;
       had.add(joined);
       units.push({ term: joined, origin: i, cover: (1 << i) | (1 << (i + 1)), literal: false, joined: true });
+      didExpand = true;
+    }
+    // A word typed with a hyphen is its parts, and the one word a text may write for them ("first-born", "firstborn")
+    for (let i = 0; i < filtered.length && i < 31; i++) {
+      const one = filtered[i].includes('-') ? kjvEncode(filtered[i].replace(/-/g, '')) : [];
+      if (one.length !== 1 || had.has(one[0]) || !termExists(one[0])) continue;
+      had.add(one[0]);
+      units.push({ term: one[0], origin: i, literal: false, joined: true });
       didExpand = true;
     }
     // His names: each typed name is searched as its other forms too, under its own word (NAME_FORMS)

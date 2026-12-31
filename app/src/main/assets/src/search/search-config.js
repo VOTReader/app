@@ -42,6 +42,9 @@ export const MS_SEARCH_DEFAULTS = {
   maxFuzzy: 2,
 };
 
+/** A word with a hyphen: "Beth-el", "to-day". */
+const HYPHENED = /\p{L}+(?:-\p{L}+)+/gu;
+
 /**
  * Build the options object passed to `new MiniSearch(...)`.
  * @returns {Object}
@@ -57,8 +60,11 @@ export function buildMiniSearchOptions() {
     // both run through the SAME tokenize.
     /** @param {string} term */
     processTerm: (term) => term || null,
+    /* A WORD WITH A HYPHEN is found by its parts and as one (2026-12-31): the King James prints "Beth-lehem", the American
+       Standard "to-day" and "first-born", and who types "bethlehem" or "today" means the same word. That is a text's side of it:
+       a typed one asks for its parts, and as one word beside them (stage-units.js). */
     /** @param {string} text */
-    tokenize: (text) => kjvEncode(text),
-    searchOptions: MS_SEARCH_DEFAULTS,
+    tokenize: (text) => kjvEncode(text).concat((text.includes('-') && text.match(HYPHENED) || []).flatMap((w) => kjvEncode(w.replace(/-/g, '')))),
+    searchOptions: { ...MS_SEARCH_DEFAULTS, tokenize: kjvEncode },
   };
 }
