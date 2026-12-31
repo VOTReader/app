@@ -415,15 +415,25 @@ export async function buildV3Manifest(ctx) {
   /** Those left out because the disk gives them back broken: one of them stopped every backup, for good. */
   let broken = 0;
   try {
-    const ids = await deadline.race(mediaStore.allIds(), 'journal media');
-    for (const id of ids) {
+    /** Adds one; false when it cannot be read. @param {string} id */
+    const add = async (id) => {
       const rec = await deadline.race(mediaStore.get(id), 'journal media');
-      if (!rec || !rec.blob) continue;
-      if (!(await deadline.race(readable(rec.blob), 'journal media'))) { broken++; continue; }
+      if (!rec || !rec.blob) return true;
+      if (!(await deadline.race(readable(rec.blob), 'journal media'))) return false;
       // All it says but the bytes, the mark of a recording in no entry too: without it a restore left it to the weekly sweep, never offered.
       mediaMeta.push({ ...rec, id, size: rec.blob.size, blob: undefined });
       mediaEntries.push({ id: id, blob: rec.blob });
+      return true;
+    };
+    /** @type {string[]} */ let ids = await deadline.race(mediaStore.allIds(), 'journal media');
+    // Safari refuses a file for some seconds now and then (4.5 s measured): asked for again before it is left out.
+    for (const wait of [0, 1000, 2000, 4000]) {
+      if (wait && ids.length) await new Promise((ok) => setTimeout(ok, wait));
+      /** @type {string[]} */ const refused = [];
+      for (const id of ids) if (!(await add(id))) refused.push(id);
+      ids = refused;
     }
+    broken = ids.length;
   } catch (e) {
     backupWarn('media export failed', e);
     // lw-engine-17: with the database closed (the stores came from the screen) the photos and memos are out of reach
