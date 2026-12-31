@@ -89,7 +89,7 @@
 import { useRefMirror } from './use-ref-mirror.js';
 import { noteOwnBack } from './use-history-sync.js';
 import { COL_BY_LETTER_SC } from '../data/scripture-resolution.js';
-import { anchorAfterBack, getScrollKey } from '../utils/scroll-key.js';
+import { anchorAfterBack, getScrollKey, sheetOfPage } from '../utils/scroll-key.js';
 import { announceLanding, announcePlaced, atTextEnd, captureAnchor, placeTarget } from '../utils/scroll-place.js';
 import { readingPlaceKey } from '../utils/search-visit.js';
 import { openingUp } from '../utils/opening.js';
@@ -209,7 +209,7 @@ export function useFromLetterStack({
       const el = column();
       // The app opened by a link to the page he had open: that page is not back at his line yet, which the tab has kept.
       if (openingUp()) entry.sourcePlace = places && places[getScrollKey(screen, bookId, chapterNum, letterId, studyId, studyChapterId, journalEntryId, null, COL_BY_LETTER_SC)];
-      else if (el && !(pushed.sourceSheet && pushed.destSnapshot.chapterNum)) entry.sourcePlace = { y: el.scrollTop, ...captureAnchor(el) };
+      else if (el && !(pushed.destSnapshot.chapterNum && sheetOfPage(pushed))) entry.sourcePlace = { y: el.scrollTop, ...captureAnchor(el) };
       markedWordsDrawn();
     }
     setFromLetterStack((prev) => { var next = [...prev, entry]; return next.length > 50 ? next.slice(-50) : next; });
