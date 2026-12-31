@@ -139,6 +139,12 @@ export function cardOnWay(way, key) {
   return way[way.length - 1];
 }
 
+/** Whether any of one box shows in another, whichever way the phone is held. @param {Element} a @param {Element} b */
+function overlaps(a, b) {
+  const p = a.getBoundingClientRect(), q = b.getBoundingClientRect();
+  return p.right > q.left && p.left < q.right && p.bottom > q.top && p.top < q.bottom;
+}
+
 function Chevron({ open }) {
   return <Glyph className={'sw-chev' + (open ? ' is-open' : '')} d="M9 6l6 6-6 6" />;
 }
@@ -356,7 +362,10 @@ export function WebPanel(props) {
   const place = cardOnWay(way, key);
   const onBodyScroll = React.useCallback((/** @type {any} */ e) => {
     const top = e.currentTarget.scrollTop;
-    way[way.length - 1].top = top;
+    const at = way[way.length - 1], open = e.currentTarget.querySelector('.sw-vr.is-open');
+    at.top = top;
+    // the open row the reader has scrolled on past: the way back leaves them where they read, not at it
+    at.past = open && !overlaps(open, e.currentTarget) ? open.querySelector('.sw-vr-ref').textContent : '';
     const el = ref.current;
     if (el) el.style.setProperty('--sw-scrolled', String(Math.min(1, Math.max(0, top) / bandH)));
     const s = top > 1;
@@ -366,12 +375,13 @@ export function WebPanel(props) {
   React.useEffect(() => {
     const body = bodyRef.current;
     place.row = body ? [...body.querySelectorAll('.sw-vr')].findIndex((r) => r.classList.contains('is-open')) : -1;
+    place.past = '';
   }, [place, row, pathStop]);
   React.useLayoutEffect(() => {
     const body = bodyRef.current;
     if (!body) return;
     body.scrollTop = place.top;
-    const r = place.row >= 0 ? body.querySelectorAll('.sw-vr')[place.row] : null;
+    const r = place.row >= 0 && !place.past ? body.querySelectorAll('.sw-vr')[place.row] : null;
     if (r && typeof r.scrollIntoView === 'function') r.scrollIntoView({ block: 'nearest' });
   }, [place]);
   const firstRef = React.useRef(true);

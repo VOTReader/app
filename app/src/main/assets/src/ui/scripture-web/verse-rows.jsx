@@ -109,9 +109,13 @@ export function VerseRow({ title, note = '', text, open, onToggle, onLight, mark
   const ref = React.useRef(/** @type {HTMLLIElement | null} */ (null)), lang = useLangOf(text);
   // a row that opens is brought into view whole: from its own tap at the panel's foot, and from a tap
   // on its thread on the web, wherever in the list it is
+  // (not the way back to a card left scrolled on past it: web-panel.jsx)
+  const place = React.useContext(CardPlace);
   React.useEffect(() => {
     const el = ref.current;
+    if (open && place && place.past === title) { place.past = ''; return; }
     if (open && el && typeof el.scrollIntoView === 'function') el.scrollIntoView({ block: 'nearest', behavior: scrollBehavior() });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- its opening is the trigger
   }, [open]);
   return (
     <li className={'sw-vr' + (open ? ' is-open' : '') + className} ref={ref} data-thread={thread} {...lightProps(onLight)}>
