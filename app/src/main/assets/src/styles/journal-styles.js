@@ -220,7 +220,6 @@
   R('.jrn-rec-requesting { font-family: var(--font-ui); font-style: italic; color: var(--cream-dim); font-size: var(--fs-14); padding: 20px 0; }');
   R('.jrn-rec-status.is-paused { color: var(--gold-dim); }');
   R('.jrn-rec-status.is-paused::before { background: var(--gold-dim); animation: none; }');
-  R('@keyframes jrnPulseRec { 0%,100% { opacity: 1; } 50% { opacity: 0.4; } }');
   R('.jrn-rec-time-total { display: inline-block; color: var(--gold-dim); font-size: .67em; font-weight: 400; }');   // lw-ui-8: drops under the time as one piece
   R('.jrn-rec-waveform .bar.is-played { background: var(--gold); }');
   R('.jrn-rec-waveform.is-scrubbable { cursor: pointer; padding: 0 6px; }');

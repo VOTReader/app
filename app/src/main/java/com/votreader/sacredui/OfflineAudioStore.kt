@@ -41,13 +41,13 @@ import java.util.concurrent.TimeUnit
  *   ([Item.pri]: one the listener tapped by itself, then a set, then automatic ones and kept songs), in the order asked
  *   within each.
  * - One that does not fit in the free space (plus [SPACE_MARGIN], minus what the others still need) is stepped over;
- *   the queue holds as 'space' only when nothing left fits ([reasonNow], with the shortfall in the state's `need`).
+ *   the queue holds as 'space' only when nothing left fits ([reasonNowLocked], with the shortfall in the state's `need`).
  * - A failed download is tried again after [retryDelays], then moves to the "will try again" list (`later`): never
  *   dropped. That list is tried again by itself with growing gaps ([laterDelays], capped at 30 min), whenever the
  *   network changes, and at every start, until [STOP_AFTER_REFUSED] tries from it on a 4xx refusal or [STOP_AFTER_OTHER]
  *   otherwise; then it stays on the list (`stopped`) untried until Retry or asked again. A GitHub 404 or 5xx is recorded as the server's answer ('server' and its
  *   status), not as no network.
- * - Waiting, never silent: when nothing can start the state says why ([reasonNow]: paused, wifi, offline, space,
+ * - Waiting, never silent: when nothing can start the state says why ([reasonNowLocked]: paused, wifi, offline, space,
  *   retrying, later), and a timer ([timer]) or a change (a network, a removal, Resume) looks again.
  *
  * Why native: the release assets answer without Access-Control-Allow-Origin (both the github.com 302 and the
@@ -509,9 +509,6 @@ class OfflineAudioStore(
     /** Something is queued, downloading or on the "will try again" list. */
     fun busy(): Boolean = synchronized(lock) { pending.isNotEmpty() }
 
-    /** Why the queue is not moving now (paused, wifi, offline, space, retrying, later), or null when it is, or is empty. */
-    fun reasonNow(): String? = synchronized(lock) { reasonNowLocked() }
-
     /** The batch for the notification (DownloadJobService). */
     fun summary(): Summary {
         val listings = synchronized(sizeLock) { sizeCache.mapValues { it.value.second } }
@@ -529,6 +526,7 @@ class OfflineAudioStore(
 
     private fun isLaterLocked(url: String): Boolean = waits[url]?.later == true
 
+    /** Why the queue is not moving now (paused, wifi, offline, space, retrying, later), or null when it is, or is empty. */
     private fun reasonNowLocked(): String? = when {
         pending.isEmpty() -> null
         actives.isEmpty() && queued.all { isLaterLocked(it) } -> "later"
