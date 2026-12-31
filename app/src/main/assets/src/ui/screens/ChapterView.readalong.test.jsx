@@ -94,6 +94,17 @@ describe('ChapterView — the read-along mount (§5.2)', () => {
     expect(mounts.length, 'no ReadAlongHighlight on the Matthew screen').toBe(1);
   });
 
+  it('a landing on a verse names the place the recording goes to; one on the whole chapter names none', () => {
+    const had = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = () => {};
+    show({ surpriseAnchor: { type: 'verse', verses: [2] } });
+    expect(mounts.at(-1).seekTo).toBe('study:matthew-1:2');
+    cleanup();
+    show({ surpriseAnchor: { type: 'verse', verses: [1, 2, 3] } });
+    expect(mounts.at(-1).seekTo).toBe(null);
+    Element.prototype.scrollIntoView = had;
+  });
+
   it('resolves the key the screen ACTUALLY rendered, not the Bible key shape', () => {
     // §7's correction, and the only case that catches a mount wired with
     // bibleHlKey — which would resolve 'bible:matthew:1:1' against a DOM that

@@ -420,7 +420,7 @@ export function BibleChapterView(props) {
           hlKeyFn={bibleKeyFn}
           readAlongOn={readAlongOn}
           readAlongFollow={readAlongFollow}
-          seekTo={highlightedVerses.length ? bibleKeyFn(book.id, highlightedVerses[0]) : null}
+          seekTo={highlightedVerses.length && highlightedVerses.length < chapter.sections.flatMap((s) => s.verses).length ? bibleKeyFn(book.id, highlightedVerses[0]) : null /* a whole chapter names no place in it */}
           textKey={shownTranslation + ':' + textTick}
         />
       )}
