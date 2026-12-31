@@ -176,10 +176,12 @@ describe('restoreMissing(): a merge, never a replace', () => {
     await IDBAdapter.put('vot-links', 'v', []);
     await IDBAdapter.put('vot-state', 'v', { theme: 'light', readItems: { new1: 1 }, tabs: [{ id: 'now' }] });
     expect(await DataSafety.run({ sink })).toBe('damaged');
-    history.replaceState({ n: 1 }, '');                // as a friend's link that has opened leaves it
+    const was = document.URL;
+    history.replaceState({ n: 1 }, '', '?p=bible:john:3:16');   // as a friend's link that has opened leaves it
     const reload = vi.fn(() => { expect(history.state, 'the link opens again after this reload').toBeNull(); });
     expect(await DataSafety.restoreMissing({ sink, reload })).toBe(true);
     expect(reload).toHaveBeenCalled();
+    history.replaceState(null, '', was);
     const ann = await IDBAdapter.get('vot-annotations', 'v');
     expect(Object.keys(ann).sort()).toEqual(['bible:gen:1:1', 'bible:john:3:16', 'letter:x:1']);
     expect(Object.keys(await IDBAdapter.get('vot-notes', 'v')).sort()).toEqual(['a1', 'a2']);

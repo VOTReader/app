@@ -37,6 +37,7 @@ import { guardDoubleTaps } from './utils/tap-guard.js';
 import { useDesktopKeyboard } from './hooks/use-desktop-keyboard.js';
 import { isAside, unlessAside, useNewTabClick } from './hooks/use-new-tab-click.js';
 import { useBackWatch } from './hooks/use-back-watch.js';
+import { usePageAddress } from './hooks/use-page-address.js';
 import { useOneReadMark } from './hooks/use-one-read-mark.js';
 import { openHistoryEntry } from './utils/open-history-entry.js';
 
@@ -430,8 +431,6 @@ function App() {
     screen, bookId, chapterNum, letterId, studyId, studyChapterId,
     genreId, gardenPage, journalEntryId, inPage: inPage + songsDepth(screen, audioColKey),
   });
-  // The window's title is the page's name (W4.6). After its entry: the one he leaves keeps its own in the browser's list.
-  useDocumentTitle({ activeTab });
 
   /* useBibleStudies() call → moved UP to right after useReadingDwell
      (P7h) so its returns are in scope for useReadingPositionNav. */
@@ -451,6 +450,10 @@ function App() {
   useSharedPassageLink(navigateToLink, activeTab);
   // songs-sort: a shared playlist link (…/app/?songs=<key>) opens Songs on it, once, at boot.
   useSharedSongsLink();
+  // The entry's address is the page's own (after the links have read theirs), and then the window's title is the page's name (W4.6): the
+  // browser puts a title to the address it finds, so the entry he leaves keeps its own in its list.
+  usePageAddress(onTour ? null : activeTab);
+  useDocumentTitle({ activeTab });
 
   const { createAndEditJournal, beginJournalWith } = useJournalMutations({
     setJournalEntryId, setScreen,

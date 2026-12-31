@@ -12,7 +12,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { songsFrameOfKey } from '../utils/songs-route.js';
-import { openingUp, settleAddress, closeOpening, failOpening } from '../utils/opening.js';
+import { askedFor, openingUp, settleAddress, closeOpening, failOpening } from '../utils/opening.js';
 
 const WAIT_MS = 250;
 const TRIES = 40;
@@ -30,9 +30,9 @@ export function sharedSongsKey(search) {
  * Open the ?songs= playlist, if the address names one. @param {any} win @returns {string} the key, or ''
  */
 export function openSharedSongs(win) {
-  const key = sharedSongsKey(win.location && win.location.search);
+  const asked = askedFor(win), key = sharedSongsKey(asked);
   if (!key && !openingUp(win, 'songs')) return '';
-  const song = /[?&]song=([0-9a-f]{12})(&|$)/.exec(win.location.search);
+  const song = /[?&]song=([0-9a-f]{12})(&|$)/.exec(asked);
   settleAddress(win);
   const opened = () => {   // the page over the app goes once the songs are drawn (utils/opening.js)
     if (openingUp(win)) win.requestAnimationFrame(() => win.requestAnimationFrame(() => closeOpening(win)));
@@ -52,18 +52,19 @@ export function openSharedSongs(win) {
 }
 
 /**
- * ?garden=<page> (Share on a picture of the Garden) and ?plan=<plan> (Share on a reading plan, utils/plan-link.js): each
- * has its own door in ui/screen-routes.jsx, which says no to what the app does not have. @param {any} win
+ * ?garden=<page> (Share on a picture of the Garden), ?plan=<plan> (Share on a reading plan, utils/plan-link.js) and ?page=<name> (an
+ * address of the app's other pages, utils/page-names.js): each has its own door in ui/screen-routes.jsx, which says no to what
+ * the app does not have. @param {any} win
  */
 export function openSharedPlace(win) {
-  const m = /[?&](garden|plan)=([\w:-]+)/.exec(win.location.search);
-  if (!m) return;
+  const q = new URLSearchParams(askedFor(win).split('#')[0]), kind = ['garden', 'plan', 'page'].find((k) => q.get(k));
+  if (!kind || q.get('p')) return;   // `page` beside a passage: its page as a whole (use-shared-passage-link.js)
   settleAddress(win);
   let tries = 0;
   const go = () => {
-    const door = m[1] === 'plan' ? win.__openPlan : win.__openGarden;
+    const door = kind === 'plan' ? win.__openPlan : kind === 'page' ? win.__openPage : win.__openGarden;
     if (typeof door !== 'function' && ++tries < TRIES) win.setTimeout(go, WAIT_MS);
-    else if (door && door(m[2])) win.requestAnimationFrame(() => win.requestAnimationFrame(() => closeOpening(win)));
+    else if (door && door(q.get(kind))) win.requestAnimationFrame(() => win.requestAnimationFrame(() => closeOpening(win)));
     else failOpening({ text: 'Couldn’t find what this link points to. Part of the link may be missing.', button: 'Open VOTReader', onTap: () => closeOpening(win) }, win);
   };
   go();

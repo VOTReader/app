@@ -33,6 +33,7 @@ import sys
 import tempfile
 import time
 import unittest
+import urllib.error
 import urllib.request
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
@@ -80,6 +81,9 @@ class PreviewServerBindsLoopbackOnly(unittest.TestCase):
         cls.tmp = tempfile.TemporaryDirectory()
         with open(os.path.join(cls.tmp.name, "hello.txt"), "w", encoding="utf-8") as f:
             f.write("hello")
+        with open(os.path.join(cls.tmp.name, "index.html"), "w", encoding="utf-8") as f:
+            f.write("the app")
+        os.mkdir(os.path.join(cls.tmp.name, "dist"))
         cls.port = free_port()
         # -u: the banner must reach the pipe unbuffered, or readline() below hangs.
         cls.proc = subprocess.Popen(
@@ -115,6 +119,19 @@ class PreviewServerBindsLoopbackOnly(unittest.TestCase):
             self.assertEqual(r.status, 200)
             self.assertEqual(r.read(), b"hello")
             self.assertIn("no-store", r.headers.get("Cache-Control", ""))
+
+    def test_a_pages_own_address_is_the_app(self):
+        """/the-wide-path (src/utils/page-names.js) is index.html; a file that is missing and a folder are what they were."""
+        get = lambda at: urllib.request.urlopen("http://127.0.0.1:%d/%s" % (self.port, at), timeout=5)
+        for at in ("the-wide-path", "john-3?p=bible:john:3:16"):
+            with get(at) as r:
+                self.assertEqual((r.status, r.read()), (200, b"the app"), at)
+        for at in ("dist/bundle-b.js", "missing.js"):
+            with self.assertRaises(urllib.error.HTTPError) as cm:
+                get(at)
+            self.assertEqual(cm.exception.code, 404, at)
+        with get("dist/") as r:
+            self.assertNotEqual(r.read(), b"the app")
 
     def test_lan_address_is_refused(self):
         ip = lan_ipv4()

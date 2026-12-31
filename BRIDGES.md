@@ -412,8 +412,20 @@ The Kotlin host calls these through `JsBridge.callOptional` (`window.__x && wind
 - **Setter:** `index.html`'s head — only for a `?p=` link on a first visit by the web: `{ key, page }`, `page` a promise of `first/<kind>/<id>.json` (`{ html }`, written at the deploy by `tools/first-words.mjs`) or null
 - **Consumers:** `index.html`'s opening script, which shows it over the app until the app stands on the same words
 
+### `__votAsk`, `__votPage`
+- **Setter:** `index.html`'s head, from the address: `__votAsk` is what a page's own name asks for (`?page=the-wide-path#3`), as a link's `?` does; `__votPage` (`the-wide-path#3`) is the page the address named where the page was loaded again
+- **Consumers:** `src/utils/opening.js` (`askedFor`), `src/hooks/use-page-address.js`: it turns `__votAsk` into a passage's ask, empties it once the app stands on it, and reads `__votPage` once
+
+### `__votHush`, the event `vot:names`
+- **Setter:** `index.html`'s last script: true for the moment Cloudflare's beacon runs, with the app's own address in place of the page's; the event says it is over
+- **Consumers:** `src/hooks/use-page-address.js` writes no name meanwhile
+
+### `__cfBeacon`
+- **Setter:** Cloudflare's own script; `index.html`'s last script sets it to null once the visit is counted, so nothing is sent as he leaves
+- **Consumers:** Cloudflare's script
+
 ### `__votOpening`
-- **Setter:** `index.html` — only where the address is a link somebody sent (`?p=`, `?songs=`): the page over the app until it stands on what the link names. `{ el, kind: 'p' | 'songs', after: [], words, held, moved, said, wait(), say(text, button, onTap, under), close() }`; `el` is null once it has gone; `said` is what went wrong, said again under words that come after it; `words` is the column of the page `__votFirst` brought, once it shows, `held`/`moved` the reader's finger on it and its last scroll
+- **Setter:** `index.html` — only where the address asks for something (`?p=`, `?songs=`, `?garden=`, `?plan=`, or a page by its name): the page over the app until it stands on what is asked for. `{ el, kind: 'p' | 'songs' | 'garden' | 'plan' | 'page', after: [], words, held, moved, said, wait(), say(text, button, onTap, under), close() }`; `el` is null once it has gone; `said` is what went wrong, said again under words that come after it; `words` is the column of the page `__votFirst` brought, once it shows, `held`/`moved` the reader's finger on it and its last scroll
 - **Consumers:** `src/utils/opening.js` (the only reader: `openingUp`, `whenOpened`, `landOpening`, `failOpening`, `closeOpening`, `settleAddress`); `index.html`'s mount script closes it when the app did not arrive
 
 ### `__finishBibleInit`
@@ -456,9 +468,13 @@ The Kotlin host calls these through `JsBridge.callOptional` (`window.__x && wind
 - **Setter:** `src/ui/screen-routes.jsx` — opens the Downloads tree at a collection or edition (downloads brief D3b); Back returns to the page it came from
 - **Consumers:** `src/ui/screens/AudioCollectionScreen.jsx`, `src/ui/screens/SettingsScreen.jsx`
 
-### `__openGarden`, `__openPlan`
-- **Setter:** `src/ui/screen-routes.jsx` — `(page) => boolean` opens A Return to The Garden at a page; `(value) => boolean` opens Start a reading plan with the plan and the pace of a link (`src/utils/plan-link.js` `planOfLink`). False: the app has no such page or plan
-- **Consumers:** `src/hooks/use-shared-songs-link.js` (`?garden=`, `?plan=`)
+### `__openGarden`, `__openPlan`, `__openPage`
+- **Setter:** `src/ui/screen-routes.jsx` — `(page) => boolean` opens A Return to The Garden at a page; `(value) => boolean` opens Start a reading plan with the plan and the pace of a link (`src/utils/plan-link.js` `planOfLink`); `(name) => boolean` opens a page that is not for reading by its address (`src/utils/page-names.js`). False: the app has no such page or plan
+- **Consumers:** `src/hooks/use-shared-songs-link.js` (`?garden=`, `?plan=`, `?page=`)
+
+### `appWillBeReplaced`
+- **Setter:** `src/components/HydrationGate.jsx`, through bundle-b — true while an App stands that will be drawn anew once the last store is in
+- **Consumers:** `src/hooks/use-page-address.js` (bundle-d, which must not take the gate along)
 
 ### `__votOpenYourData`
 - **Setter:** `src/utils/your-data-link.js` — a flag: show Settings with Your Data open on the next Settings mount; the value `'move'` opens "Move to a new phone" there too (the welcome page's "I have used VOTReader before")

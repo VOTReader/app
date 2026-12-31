@@ -343,6 +343,17 @@ describe('the busy lock', () => {
     expect(reload).toHaveBeenCalledTimes(1);
   });
 
+  it('it opens the library that was put in, not the page Settings had the address of (hooks/use-page-address.js)', () => {
+    const was = document.URL;
+    history.replaceState({ n: 2 }, '', '/app/settings');
+    Object.defineProperty(window, 'location', { configurable: true, value: { ...window.location, href: document.URL, reload } });
+    createBackupFlow(ctx)._scheduleBackupReload(600);
+    expect(new URL(document.URL).pathname).toBe('/app/settings');
+    vi.advanceTimersByTime(600);
+    expect([reload.mock.calls.length, new URL(document.URL).pathname]).toEqual([1, '/app/']);
+    history.replaceState(null, '', was);
+  });
+
   it('another tab holding the backup lock gets its own message', async () => {
     put('withBackupLock', () => Promise.reject(new Error('backup already in progress')));
     const flow = createBackupFlow(ctx);

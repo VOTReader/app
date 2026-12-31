@@ -48,6 +48,7 @@ import { bookTitle } from '../data/plan-catalog.js';
 import { setPlanHost, notePlanPage, planGoesOnWith, planStore } from '../utils/plan-mode.js';
 import { openPlanNav, planNavNow, planNavOpens } from '../utils/plan-nav.js';
 import { planOfLink } from '../utils/plan-link.js';
+import { askOfPage } from '../utils/page-names.js';
 import { setOfKind } from '../utils/plan-set.js';
 import { inListNow, tabNow, readingOf } from '../utils/reading-list.js';
 import { removeHistoryRow } from '../utils/history-undo.js';
@@ -283,7 +284,7 @@ export function buildScreenRoutes({
   screen, setScreen, tabId,
   bookId, setBookId, chapterNum, setChapterNum,
   letterId, setLetterId,
-  studyId, studyChapterId, setStudyChapterId,
+  studyId, setStudyId, studyChapterId, setStudyChapterId,
   setFromStudies,
   fromSearch, setFromSearch, setFromSurprise,
   mode, setMode, showStudy, setShowStudy,
@@ -830,6 +831,18 @@ export function buildScreenRoutes({
     const plansAt = planNavNow();
     _openPlansAt([{ v: 'change', id: 'new' }], { id: 'new', set, was: JSON.stringify(set), picks: [] });   // that plan, ready to start; Back is where he was
     setNavOrigin(_hereOrigin({ plansAt }));
+    return true;
+  };
+  // One of the app's pages by its address (utils/page-names.js). Back is the page he was on.
+  if (!bgDraw) window.__openPage = (/** @type {string} */ name) => {
+    const page = (askOfPage(name) || {}).nav;
+    if (!page) return false;
+    setNavOrigin(_hereOrigin());
+    if (page.bookId) setBookId(page.bookId);
+    if (page.studyId && setStudyId) setStudyId(page.studyId);
+    if (page.letterId) setLetterId(page.letterId);
+    if (page.audioColKey) setAudioColKey(page.audioColKey);
+    setScreen(page.screen);
     return true;
   };
   if (!bgDraw) window.__openSongs = (frames, label) => {

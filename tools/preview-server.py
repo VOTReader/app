@@ -9,6 +9,9 @@ pick the rebuild up. That cost real verification time more than once.
 This server sends `Cache-Control: no-store` on every response, so every
 reload fetches fresh bytes. Dev-only; never shipped to the Android APK.
 
+A page's own address (/the-wide-path, src/utils/page-names.js) answers with
+index.html, as the app's worker and the website's link files do.
+
 It listens on 127.0.0.1 ONLY. Until 2026-09-03 it bound `("", PORT)`, and an
 empty host is INADDR_ANY: the whole served tree, directory listings included,
 answered on every interface for anyone on the Wi-Fi. A dev server that can
@@ -22,6 +25,8 @@ Usage (see .claude/launch.json):
 """
 
 import http.server
+import os
+import re
 import sys
 
 HOST = "127.0.0.1"  # loopback only, by contract -- see the module docstring
@@ -32,6 +37,12 @@ DIRECTORY = sys.argv[2] if len(sys.argv) > 2 else "."
 class NoCacheHandler(http.server.SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=DIRECTORY, **kwargs)
+
+    def send_head(self):
+        name = self.path.split("?")[0]
+        if re.fullmatch(r"/[\w-]+", name) and not os.path.exists(self.translate_path(name)):
+            self.path = "/index.html"
+        return super().send_head()
 
     def end_headers(self):
         # Force a full fetch on every request — no heuristic caching, no

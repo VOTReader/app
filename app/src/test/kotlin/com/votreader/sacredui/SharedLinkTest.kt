@@ -94,6 +94,16 @@ class SharedLinkTest {
     }
 
     @Test
+    fun `a page's own address opens that page, at the place it names`() {
+        fun opens(link: String) = SharedLink.placeUrlOf("https://votreader.github.io/app/" + link)?.removePrefix(SharedLink.PAGE)
+        assertEquals("?page=the-wide-path", opens("the-wide-path"))
+        assertEquals("?page=john-3#16", opens("john-3#16"))
+        assertEquals("?page=more-than-a-man-ch2#2-ot-1", opens("more-than-a-man-ch2?fbclid=x#2-ot-1"))
+        assertEquals("?page=The_Wide_Path", opens("The_Wide_Path#top"))
+        for (none in listOf("privacy", "offline", "privacy.html", "john-3/", "a%27b", "john-3?p=bible:john:3:16")) assertEquals(null, opens(none), none)
+    }
+
+    @Test
     fun `a card of a prophecy shares its passages`() {
         assertEquals("letter:more-than-a-man-ch2:2:ot:1",
             SharedLink.keyOf("https://votreader.github.io/app/more-than-a-man-ch2?p=letter:more-than-a-man-ch2:2:ot:1&r=5-abc-k3f"))

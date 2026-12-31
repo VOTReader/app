@@ -17,6 +17,7 @@ import { NAME_UNKNOWN, plainTitle, songClock, songFromLine, songPart, songPeople
 import { GENRES } from './song-sort.js';
 import { SongVotes } from './song-votes.js';
 import { collectionOf } from './collection-pages.js';
+import { songsKeyOf } from './songs-route.js';
 
 /** @typedef {import('./song-catalog.js').Song} Song */
 /** @typedef {import('./songs-route.js').SongsFrame} SongsFrame */
@@ -115,9 +116,7 @@ export function placeName(v, full = false) {
 /** The key a list is kept, shared and downloaded by; '' for one that has none (a reader's own, a letter's, New) or is narrowed.
  *  @param {SongsFrame} f @returns {string} */
 export function keyOf(f) {
-  const v = f.v || '';
-  if (f.st || f.by || f.w || f.vol) return '';
-  const key = v.startsWith('set:') ? v.slice(4) : /^(snd|col):/.test(v) ? v + (f.sp && v.startsWith('col:') ? ':' + f.sp : '') : '';
+  const key = songsKeyOf(f);
   return SongCatalog.isPlaylistKey(key) ? key : '';
 }
 

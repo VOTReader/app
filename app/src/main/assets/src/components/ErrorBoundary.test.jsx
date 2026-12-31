@@ -89,6 +89,24 @@ describe('ErrorBoundary: Send feedback (ov3-mail)', () => {
   });
 });
 
+// Every page has its own address (hooks/use-page-address.js), and a page loaded again is the page its address names: one that keeps failing was asked for again.
+describe('ErrorBoundary: the way out leaves the page’s address too', () => {
+  it('Go to the Read tab and Send feedback leave it; Reload app comes back to it', () => {
+    const was = document.URL, stub = window.location;
+    for (const [label, want] of [['Go to the Read tab', '/app/'], ['Send feedback', '/app/'], ['Reload app', '/app/john-3']]) {
+      history.replaceState(null, '', '/app/john-3');
+      Object.defineProperty(window, 'location', { configurable: true, value: { ...stub, href: document.URL } });
+      sessionStorage.setItem('vot-crash-count', '5'); sessionStorage.setItem('vot-crash-first-ms', String(Date.now()));
+      const { getByText } = render(<ErrorBoundary><Boom /></ErrorBoundary>);
+      fireEvent.click(getByText(label));
+      expect(new URL(document.URL).pathname, label).toBe(want);
+      cleanup(); sessionStorage.clear();
+    }
+    Object.defineProperty(window, 'location', { configurable: true, value: stub });
+    history.replaceState(null, '', was);
+  });
+});
+
 describe('ErrorBoundary — ERR3 custom fallback (AppShell chrome boundaries)', () => {
   it('fallback={null} renders nothing on a crash — no nuclear panel, but still logged', () => {
     const { container, queryByText } = render(<ErrorBoundary fallback={null}><Boom /></ErrorBoundary>);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { decodeSongsRoute, encodeSongsRoute, pushSongsFrame, popSongsFrame, replaceSongsTop, songsFrameOfKey, SONGS_SCREEN } from './songs-route.js';
+import { decodeSongsRoute, encodeSongsRoute, pushSongsFrame, popSongsFrame, replaceSongsTop, songsFrameOfKey, songsKeyOf, SONGS_SCREEN } from './songs-route.js';
 
 describe('songs-route: the Songs stack in audioColKey', () => {
   it('reads anything that is not ours as the hub, never a throw', () => {
@@ -25,6 +25,12 @@ describe('songs-route: the Songs stack in audioColKey', () => {
     expect(['words', 'all', 'snd:hip-hop', 'maker:Yah’s Beats', 'col:one', 'col:one:about'].map(songsFrameOfKey)).toEqual([{ k: 'list', v: 'set:words' }, { k: 'list', v: 'set:all' },
       { k: 'list', v: 'snd:hip-hop' }, { k: 'list', v: 'set:maker:Yah’s Beats' }, { k: 'list', v: 'col:one' }, { k: 'list', v: 'col:one', sp: 'about' }]);
     expect(['', 'maker:', 'snd:', 'col:one:x', 'a\u0000b', 'Words!'].map(songsFrameOfKey)).toEqual([null, null, null, null, null, null]);
+  });
+
+  it('and back: the key of a list’s frame; one he narrowed, a letter’s songs, his own list and a song have none', () => {
+    for (const key of ['words', 'all', 'snd:hip-hop', 'maker:Yah’s Beats', 'col:one', 'col:one:about']) expect(songsKeyOf(/** @type {any} */ (songsFrameOfKey(key))), key).toBe(key);
+    for (const f of [{ k: 'hub' }, { k: 'song', v: 'fam' }, { k: 'list' }, { k: 'list', v: 'mine:x' }, { k: 'list', v: 'set:words', st: 'folk' }, { k: 'list', v: 'set:words', by: 'Sky' },
+      { k: 'list', v: 'set:words', w: '1' }, { k: 'list', v: 'set:only', vol: 'two' }]) expect(songsKeyOf(/** @type {any} */ (f)), JSON.stringify(f)).toBe('');
   });
 
   it('drops unreadable frames and bounds the strings', () => {

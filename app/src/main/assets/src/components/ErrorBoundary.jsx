@@ -17,7 +17,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { DiagnosticLog } from '../utils/diagnostic-log.js';
-import { closeOpening } from '../utils/opening.js';
+import { closeOpening, leaveAddress } from '../utils/opening.js';
 
 const CRASH_COUNT_KEY = 'vot-crash-count';
 const CRASH_FIRST_MS_KEY = 'vot-crash-first-ms';
@@ -109,7 +109,7 @@ export class ErrorBoundary extends React.Component {
           </button>
           {looping && (
             <button type="button" className="ui-btn vot-crash-home" style={{ marginTop: 10 }}
-              onClick={() => { try { sessionStorage.setItem(CRASH_RECOVER_KEY, '1'); } catch (_e) { /* non-fatal */ } location.reload(); }}>
+              onClick={() => { try { sessionStorage.setItem(CRASH_RECOVER_KEY, '1'); } catch (_e) { /* non-fatal */ } leaveAddress(); location.reload(); }}>
               <svg {...svg} className="ui-i"><path d="M4 11l8-7 8 7M6 10v10h12V10" /></svg>Go to the Read tab
             </button>
           )}
@@ -120,7 +120,7 @@ export class ErrorBoundary extends React.Component {
           )}
           {/* ov3-mail: whoever sees this has something to tell him; the app opens again on that page, clear of this one. */}
           <button type="button" className="ui-btn is-text" style={{ marginTop: 10 }}
-            onClick={() => { try { sessionStorage.setItem(MAIL_CRASH_KEY, String(this.state.error).slice(0, 200)); sessionStorage.setItem(CRASH_RECOVER_KEY, 'write'); } catch (_e) { /* non-fatal */ } location.reload(); }}>
+            onClick={() => { try { sessionStorage.setItem(MAIL_CRASH_KEY, String(this.state.error).slice(0, 200)); sessionStorage.setItem(CRASH_RECOVER_KEY, 'write'); } catch (_e) { /* non-fatal */ } leaveAddress(); location.reload(); }}>
             Send feedback
           </button>
         </div>

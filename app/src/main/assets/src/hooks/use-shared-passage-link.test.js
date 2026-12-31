@@ -39,7 +39,7 @@ describe('openSharedPassage', () => {
     const nav = vi.fn();
     const { win, replaced } = fakeWin('?p=bible%3Ajohn%3A3%3A16', { __loadBibleCorpus: () => Promise.resolve() });
     expect(openSharedPassage(win, nav)).toBe('bible:john:3:16');
-    expect(replaced).toEqual([{ st: { s: 1 }, url: '/app/#top' }]);
+    expect(replaced).toEqual([{ st: { s: 1 }, url: '/app/' }]);
     await flush();
     expect(nav).toHaveBeenCalledTimes(1);
     const [ep, meta] = nav.mock.calls[0];
@@ -47,10 +47,19 @@ describe('openSharedPassage', () => {
     expect(meta).toEqual({ silent: true });         // no name of its own: the arrow names the page he was on
   });
 
-  it('keeps any other query parameter on the address', () => {
+  // 12-31: the page's own name comes there next (use-page-address.js), so nothing of the link stays, nor what a messenger added
+  it('leaves the app’s own address behind, whatever came with the link', () => {
     const { win, replaced } = fakeWin('?utm=x&p=bible%3Ajohn%3A3%3A16', { __loadBibleCorpus: () => Promise.resolve() });
     openSharedPassage(win, vi.fn());
-    expect(replaced[0].url).toBe('/app/?utm=x#top');
+    expect(replaced[0].url).toBe('/app/');
+  });
+
+  it('&page= is the page as a whole (its own address): where he left off or at its top, no verse of it marked', async () => {
+    /** @type {any} */ (globalThis).BOOKS = JOHN;
+    const nav = vi.fn();
+    openSharedPassage(fakeWin('?p=bible:john:3:1&page=john-3', { __loadBibleCorpus: () => Promise.resolve() }).win, nav);
+    await flush();
+    expect(nav.mock.calls[0][0]).toMatchObject({ bookId: 'john', chapter: 3, verse: null, key: 'bible:john:3' });
   });
 
   it('&web= opens the verse’s card on the Scripture Web, or its chapter’s; with no web there the verse itself (share)', async () => {

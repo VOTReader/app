@@ -51,6 +51,7 @@ import { useInnerPlace } from '../../hooks/use-inner-place.js';
 import { useSlider } from '../../hooks/use-slider.js';
 import { keepView, viewOf } from '../../utils/tab-view.js';
 import { canFullScreen } from '../../utils/fullscreen-gesture-event.js';
+import { leaveAddress } from '../../utils/opening.js';
 
 /* WS1 settings: the root's group titles (U 8.7, X-hidden 6 "Groups"), and the bar title of each group's screen. */
 const GROUP_TITLES = {
@@ -1097,6 +1098,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
     }
     if (backupReloadPendingRef.current) {
       backupReloadPendingRef.current = false;
+      leaveAddress();
       window.location.reload();
     }
   }, []);

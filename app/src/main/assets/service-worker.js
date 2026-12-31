@@ -1629,10 +1629,12 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // A shared link (…/app/the-wide-path?p=letter:the-wide-path:3, src/utils/passage-link.js): the small file at that name
-  // is for the messenger's card. Here the app opens on it at once, with no signal too.
-  if (event.request.mode === 'navigate' && url.pathname.startsWith(SW_DIR) && LINK_NAME.test(url.pathname.slice(SW_DIR.length)) && LINK_ASK.test(url.search)) {
-    event.respondWith(Response.redirect(new URL(SW_DIR + url.search, url).href));
+  // A shared link (…/app/the-wide-path?p=letter:the-wide-path:3, src/utils/passage-link.js) and a page's own address
+  // (…/app/the-wide-path, src/utils/page-names.js): the small file at that name is for the messenger's card. Here the app opens on
+  // it at once, with no signal too; index.html's head reads the name.
+  if (event.request.mode === 'navigate' && url.pathname.startsWith(SW_DIR) && PAGE_NAME.test(url.pathname.slice(SW_DIR.length))) {
+    event.respondWith(LINK_ASK.test(url.search) ? Response.redirect(new URL(SW_DIR + url.search, url).href)
+      : asked(matchCurrent('./index.html', { ignoreSearch: true }).then((shell) => shell || coreFirst(event.request))));
     return;
   }
 
@@ -2131,8 +2133,8 @@ async function semanticResponse(event, networkFirst) {
    loop. Only this worker's own dist/ (another folder of the origin keeps its files). Keep it while older builds can still
    be open; a future file must not reuse these names. */
 const SW_DIR = (self.location.pathname || '/').replace(/[^/]*$/, '');
-/* A shared link: a page's name, and what it asks the app for. privacy.html and the other pages here have neither. */
-const LINK_NAME = /^[\w-]+$/;
+/* A page's name, and what a shared link asks the app for. GitHub shows privacy.html at /app/privacy, offline.html at /app/offline. */
+const PAGE_NAME = /^(?!(privacy|offline)$)[\w-]+$/;
 const LINK_ASK = /[?&](p|songs|garden|plan)=./;
 const RETIRED_SCREEN_FILE = /^dist\/(?:bundle-[e-h]\.js|screens-[e-h]\.min\.css)$/;
 const RETIRED_BUNDLE_RELOAD = [

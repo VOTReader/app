@@ -29,6 +29,7 @@ import { beginRestoreUndo, endRestoreUndo, MERGE_RESULT_KEY, MERGE_UNDO_DB, REPL
 import { dayKey } from './day-words.js';
 import { deviceCopy } from './device-word.js';
 import { pagesMarked } from './hl-keys.js';
+import { leaveAddress } from './opening.js';
 import { RESTORE_INFLIGHT_KEY, newRestoreMarker } from './restore-marker.js';
 
 // Set immediately before an import applies; removed only when the apply
@@ -205,6 +206,7 @@ export function createBackupFlow(ctx) {
     backupReloadTimerRef.current = window.setTimeout(() => {
       backupReloadTimerRef.current = 0;
       backupReloadPendingRef.current = false;
+      leaveAddress();
       window.location.reload();
     }, ms);
   };

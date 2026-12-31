@@ -54,7 +54,7 @@ import { JournalStore, JournalNotebookStore } from './journal-store.js';
 
 // ── Components ──────────────────────────────────────────────────────────
 import { ErrorBoundary } from '../components/ErrorBoundary.jsx';
-import { HydrationGate } from '../components/HydrationGate.jsx';
+import { HydrationGate, appWillBeReplaced } from '../components/HydrationGate.jsx';
 import { DataSafety } from '../utils/data-safety.js';
 import { announceLibraryChange, heldByOtherTab } from '../utils/other-tabs.js';
 
@@ -179,6 +179,7 @@ Object.assign(window, {
   // Components
   ErrorBoundary,
   HydrationGate,
+  appWillBeReplaced,
   // Hooks
   useMarkAsRead, useReadProgress,
   useSavedState,

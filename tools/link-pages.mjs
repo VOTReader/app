@@ -9,7 +9,8 @@
  * no script. Every link was /app/?p=<key>, one file, so John 3 and The Wide Path arrived as the same card: "VOTReader".
  * So a link names its page before the "?" (src/utils/passage-link.js), and the file of that name says the page's title,
  * where it is from and its opening words, as published, and sends a reader on to /app/?p=<key> before anything is drawn.
- * 404.html does the same for a name with no file here (a link sent by a newer build than the site has).
+ * Every page's own address is its name alone (/app/the-wide-path#3, src/utils/page-names.js): its file sends him on to the same.
+ * 404.html does so for a name with no file here (a page of a newer build than the site has, a name typed another way).
  *
  * The names are the app's own (utils/reading-order.js), the words the corpus's: nothing is written here, and no
  * sentence is cut. Search engines are asked to leave these
@@ -20,7 +21,8 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { loadGlobals } from './gen-reading-index.mjs';
-import { COL_BY_KEY } from '../app/src/main/assets/src/data/scripture-resolution.js';
+import { COL_BY_INDEX_SC, COL_BY_KEY, COL_BY_LETTER_SC } from '../app/src/main/assets/src/data/scripture-resolution.js';
+import { BIBLE_BOOKS } from '../app/src/main/assets/src/data/canon-books.js';
 import { readingOrder, gatheredFrom, placeName, MATTHEW_STUDY } from '../app/src/main/assets/src/utils/reading-order.js';
 import { chapterHeading } from '../app/src/main/assets/src/utils/chapter-heading.js';
 import { PLAN_KINDS } from '../app/src/main/assets/src/data/plan-catalog.js';
@@ -29,13 +31,15 @@ import { entryHlBase, keyIdOf } from '../app/src/main/assets/src/utils/hl-keys.j
 import { answersContents } from '../app/src/main/assets/src/utils/answers-contents.js';
 import { formatAText, formatBText, cleanExcerpt } from '../app/src/main/assets/src/utils/scripture-web/vot-citations.js';
 import { passageLinkFor, PUBLIC_APP_URL } from '../app/src/main/assets/src/utils/passage-link.js';
+import { askOfPage, namedPages } from '../app/src/main/assets/src/utils/page-names.js';
+import { describeTab } from '../app/src/main/assets/src/utils/tabs.js';
 
 const ASSETS = resolve(dirname(fileURLToPath(import.meta.url)), '../app/src/main/assets');
 /** The opening words: whole sentences until there are this many letters (a question before them not counted). A messenger shows 80 to 350 of them. */
 const ENOUGH = 140;
 
-/** @typedef {{ path: string, ask: string, title: string, text: string, image?: string, size?: number[] }} LinkPage
- *   path: its name after /app/ · ask: what a link that lost its own asks for, the page's top · image: a file of the app, or a whole address and its size */
+/** @typedef {{ path: string, ask: string, title: string, text: string, base?: string, image?: string, size?: number[] }} LinkPage
+ *   path: its name after /app/ · ask: what the name alone asks for, the page's top · base: what its passages' keys begin with ("#3": base:3) · image: a file of the app, or a whole address and its size */
 
 /** The date and the lines under it that stand over a letter, where the corpus keeps them in the text (Answers; Atonement, by its year). */
 const HEAD_LINES = /^(\d+\/\d+\/\d+|\d{4})\s[^.!?]*$/;
@@ -87,11 +91,29 @@ export function openingWords(entry) {
   return [entry.preamble, words].filter(Boolean).join('\n');
 }
 
+/** The corpus, once. @type {any} */ let _data = null;
+function corpus() {
+  if (_data) return _data;
+  _data = loadGlobals([...[...COL_BY_KEY.values()].flatMap((c) => [c.globalName, c.prefaceGlobal]).filter(Boolean), 'BOOKS', 'BOOKS_RESTORED', 'MATTHEW', 'MATTHEW_PLAIN', 'BIBLE_STUDIES']);
+  _data.BOOKS['matthew-plain'] = _data.MATTHEW_PLAIN;
+  return _data;
+}
+
+/** The app's other pages, each as its tab is called (utils/tabs.js). @returns {LinkPage[]} */
+export function appPages() {
+  const studies = new Map(readingOrder().flatMap((p) => p.kind === 'study' ? [[p.studyId, placeName(p).collection]] : []));
+  Object.assign(globalThis, corpus(), { window: globalThis, COL_BY_LETTER_SC, COL_BY_INDEX_SC, OT_BOOK_IDS: new Set(BIBLE_BOOKS.slice(0, 39).map(([id]) => id)), studyShortTitle: String,
+    _studies: () => [...studies].map(([slug, title]) => ({ slug, title })) });   // what the page has by those names
+  return [...namedPages()].map(([path, nav]) => {
+    const { title, subtitle } = describeTab(nav), col = COL_BY_KEY.get(nav.audioColKey || '');
+    const study = nav.audioColKey && describeTab({ screen: 'bible-study-index', studyId: nav.audioColKey.replace('study:', '') });
+    return { path, ask: '?page=' + path, title, text: col ? col.label : study && study.resolved ? study.title : subtitle, image: path === 'garden' ? 'garden-cover.jpg' : '' };
+  });
+}
+
 /** Every page of the reading order a link may name, first block's key each. @returns {LinkPage[]} */
 export function readingPages() {
-  const cols = [...COL_BY_KEY.values()];
-  const data = loadGlobals([...cols.flatMap((c) => [c.globalName, c.prefaceGlobal]).filter(Boolean), 'BOOKS', 'BOOKS_RESTORED', 'MATTHEW', 'MATTHEW_PLAIN', 'BIBLE_STUDIES']);
-  data.BOOKS['matthew-plain'] = data.MATTHEW_PLAIN;
+  const cols = [...COL_BY_KEY.values()], data = corpus();
   /** @type {Map<string, any>} */ const entries = new Map();
   for (const c of cols) for (const e of [].concat(data[c.prefaceGlobal] || [], data[c.globalName])) entries.set(c.volKey + ':' + /** @type {any} */ (e).id, e);
   for (const s of data.BIBLE_STUDIES) for (const e of s.chapters || []) entries.set('study:' + e.id, { ...e, cover: s.coverImage });
@@ -115,8 +137,8 @@ export function readingPages() {
     if (/^(Introduction|Preface)$/.test(title)) { from = [title]; title = name.collection; }
     const link = key && passageLinkFor(key);
     if (!link) continue;
-    const [path, ask] = link.slice(PUBLIC_APP_URL.length).split('?');
-    if (!out.has(path)) out.set(path, { path, ask: '?' + ask, title, text: [...from, words].filter((s) => s && s !== title).join(' · '), image });
+    const [path] = link.slice(PUBLIC_APP_URL.length).split('?'), ask = /** @type {any} */ (askOfPage(path)).search;
+    if (!out.has(path)) out.set(path, { path, ask, base: key.replace(/:\d+$/, ''), title, text: [...from, words].filter((s) => s && s !== title).join(' · '), image });
   }
   return [...out.values()];
 }
@@ -126,7 +148,7 @@ const SONGS = 'https://votreader.github.io/songs/';
 export function songPages(cat) {
   const from = 'Songs of the Letters', shown = new Map();
   for (const s of cat.songs) if (!s.hid && s.sh) shown.set(s.f, [...(shown.get(s.f) || []), s]);
-  /** @type {LinkPage[]} */ const out = [{ path: 'songs', ask: '?songs=words', title: from, text: shown.size.toLocaleString('en-US') + ' songs' }];
+  /** @type {LinkPage[]} */ const out = [{ path: 'songs', ask: '?page=songs', title: from, text: shown.size.toLocaleString('en-US') + ' songs' }];
   for (const f of cat.families) {
     const all = shown.get(f.id);
     if (!all || !/^[a-z0-9-]+$/.test(f.id)) continue;
@@ -149,7 +171,7 @@ export function placePages(site = '') {
       text: ['Page ' + page, ...(l ? [l.title, /** @type {any} */ (COL_BY_KEY.get(l.vol)).label] : [])].join(' · '),
       image: cut ? own : 'garden-cover.jpg', size: cut ? [300, 384] : undefined };
   });
-  const web = { path: 'scripture-web', ask: '?p=bible:genesis:1:1&web=chapter', title: 'The Scripture Web', text: 'A map of how the verses connect' };
+  const web = { path: 'scripture-web', ask: '?page=scripture-web', title: 'The Scripture Web', text: 'A map of how the verses connect' };
   return [...pictures, web, ...PLAN_KINDS.map((k) => ({ path: 'plan-' + k.id, ask: '?plan=' + k.id, title: k.name, text: 'Reading plan · ' + k.line }))];
 }
 
@@ -179,8 +201,12 @@ const sizeOf = (file) => { if (!sizes.has(file)) sizes.set(file, pictureSize(rea
 
 /** What the app is asked for (service-worker.js LINK_ASK). */
 const ASKS = '/[?&](p|songs|garden|plan)=./.test(location.search)';
+/** A place on the page, after its name (utils/page-names.js). */
+const AT = '/^#\\d{1,4}(-[a-z]+-\\d{1,4})?$/';
+/** Where he came from, for the app's page, which would hear only of this one (index.html's last script). */
+const FROM = "try{sessionStorage.setItem('vot-from',document.referrer)}catch(e){}";
 /** A crawler that does run scripts must stay on the card (iMessage's says it is Facebook's and Twitter's). */
-const GO = (/** @type {string} */ to) => `<script>/bot|externalhit/i.test(navigator.userAgent)||location.replace(${to})</script>`;
+const GO = (/** @type {string} */ to) => `<script>if(!/bot|externalhit/i.test(navigator.userAgent)){${FROM}location.replace(${to})}</script>`;
 
 /** One page's file. @param {LinkPage} p @returns {string} */
 export function pageHtml(p) {
@@ -188,7 +214,7 @@ export function pageHtml(p) {
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${attr(p.title)} · VOTReader</title>
-<meta name="robots" content="noindex">
+<meta name="robots" content="noindex"><meta name="referrer" content="origin">
 <meta name="description" content="${attr(p.text.replace(/\n/g, ' '))}">
 <meta property="og:site_name" content="VOTReader">
 <meta property="og:type" content="article">
@@ -198,26 +224,26 @@ export function pageHtml(p) {
 <meta property="og:image:width" content="${w}"><meta property="og:image:height" content="${h}">
 <meta name="twitter:card" content="summary">
 <style>html{background:#000}a{color:#f5ecdb}</style>
-${GO(`'./'+(${ASKS}?location.search:${JSON.stringify(p.ask)})`)}
+${GO(`'./'+(${ASKS}?location.search:${p.base ? `${AT}.test(location.hash)?${JSON.stringify('?p=' + p.base + ':')}+location.hash.slice(1).replace(/-/g,':'):` : ''}${JSON.stringify(p.ask)})`)}
 </head><body><noscript><a href="./${attr(p.ask)}">${attr(p.title)}</a></noscript></body></html>
 `;
 }
 
-/** The page GitHub answers with where there is no file: a link's address goes on to the app, any other says so. */
+/** The page GitHub answers with where there is no file: a link's address and a page's name go on to the app, any other says so. */
 export function notFoundHtml() {
   const base = new URL(PUBLIC_APP_URL).pathname;
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>VOTReader</title><meta name="robots" content="noindex">
+<title>VOTReader</title><meta name="robots" content="noindex"><meta name="referrer" content="origin">
 <style>html{background:#000;color:#f5ecdb;font:18px/1.5 Georgia,serif;text-align:center}body{margin:30vh 24px 0}a{color:#d9b65c}</style>
-<script>if(${ASKS})location.replace('${base}'+location.search)</script>
+<script>(function(){${FROM}var n=/^${base.replace(/\//g, '\\/')}([\\w%,'-]+)\\/?$/.exec(location.pathname);if(${ASKS})location.replace('${base}'+location.search);else if(n)location.replace('${base}?page='+n[1]+location.hash)})()</script>
 </head><body><p>This page is not here.</p><p><a href="${base}">Open VOTReader</a></p></body></html>
 `;
 }
 
 async function main() {
   const i = process.argv.indexOf('--site'), site = resolve(i < 0 ? '_site' : process.argv[i + 1]);
-  const pages = [...readingPages(), ...placePages(site)];
+  const pages = [...appPages(), ...readingPages(), ...placePages(site)];   // of two with one name the later is written
   // The songs are another site's: without them a song's link still opens, through 404.html, and shows no card of its own.
   try {
     const res = await fetch(SONGS + 'catalog.json', { signal: AbortSignal.timeout(30000) });

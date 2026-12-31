@@ -6,20 +6,22 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { readingPages, songPages, placePages, openingWords, pageHtml, pictureSize, notFoundHtml } from './link-pages.mjs';
+import { appPages, readingPages, songPages, placePages, openingWords, pageHtml, pictureSize, notFoundHtml } from './link-pages.mjs';
 import { everyPage } from './first-words.mjs';
 import { passageLinkFor, PUBLIC_APP_URL } from '../app/src/main/assets/src/utils/passage-link.js';
+import { askOfPage, namedPages } from '../app/src/main/assets/src/utils/page-names.js';
 
 const ASSETS = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../app/src/main/assets');
 const pages = readingPages();
 const page = (p) => pages.find((x) => x.path === p);
 const meta = (html, name) => (html.match(new RegExp('<meta (?:name|property)="' + name + '" content="([^"]*)"')) || [])[1];
 /** Where the file sends a phone that opens it at `address`. */
-function sent(html, address, agent = 'Mozilla/5.0 (Linux; Android 15)') {
+function sent(html, address, agent = 'Mozilla/5.0 (Linux; Android 15)', from = null) {
   const at = new URL(address, PUBLIC_APP_URL);
   let to = null;
-  const location = { search: at.search, pathname: at.pathname, replace: (u) => { to = new URL(u, at).href; } };
-  new Function('location', 'navigator', html.split('<script>')[1].split('</script>')[0])(location, { userAgent: agent });
+  const location = { search: at.search, pathname: at.pathname, hash: at.hash, replace: (u) => { to = new URL(u, at).href; } };
+  const session = { setItem: (k, v) => { if (!from) throw new Error('denied'); from[k] = v; } };
+  new Function('location', 'navigator', 'document', 'sessionStorage', html.split('<script>')[1].split('</script>')[0])(location, { userAgent: agent }, { referrer: 'https://l.facebook.com/' }, session);
   return to;
 }
 
@@ -47,7 +49,7 @@ describe('the pages', () => {
       text: expect.stringMatching(/^Volume Two · Letter 1 · Thus says The Lord: Peoples of the earth, why do you corrupt and pollute My garden\?!/) });
     expect(page('john-3')).toMatchObject({ title: 'John 3', text: 'The Bible · Nicodemus and the New Birth · John the Baptist’s Final Witness' });
     expect(page('john-17').text, 'with the Names restored, as its page has it').toMatch(/^The Bible · YahuShua Prays/);
-    expect(page('matthew-5')).toMatchObject({ title: 'Matthew 5', ask: '?p=bible:matthew-plain:5:1' });
+    expect(page('matthew-5')).toMatchObject({ title: 'Matthew 5', ask: '?p=bible:matthew-plain:5:1&page=matthew-5' });
     expect(page('study-matthew-5').text).toMatch(/^Matthew Study Bible · The Beatitudes/);
     // not "Introduction", and each of the three its own page
     expect(['introduction', 'wtlb2-introduction', 'blessed-introduction'].map((id) => page('wtlb-' + id).title)).toEqual(['Words To Live By: Part One', 'Words To Live By: Part Two', 'The Blessed']);
@@ -124,10 +126,38 @@ describe('a page’s file', () => {
       for (const more of ['', '&fbclid=IwAR0_x']) expect(sent(html, link + more)).toBe(PUBLIC_APP_URL + '?p=' + key + more);
     }
     const html = pageHtml(page('john-3'));
-    expect(sent(html, 'john-3')).toBe(PUBLIC_APP_URL + '?p=bible:john:3:1');
-    expect(sent(html, 'john-3?fbclid=IwAR0_x')).toBe(PUBLIC_APP_URL + '?p=bible:john:3:1');
     expect(sent(html, 'john-3?p=bible:john:3:16', 'Safari/601.2.4 facebookexternalhit/1.1 Facebot Twitterbot/1.0')).toBeNull();
-    expect(html).toContain('<noscript><a href="./?p=bible:john:3:1">');
+    expect(html).toContain('<noscript><a href="./?p=bible:john:3:1&amp;page=john-3">');
+  });
+
+  it('a page’s own address: the file asks what the app itself asks for that name, at its top and at a place', () => {
+    for (const p of pages) for (const at of ['', '7']) expect(sent(pageHtml(p), p.path + (at && '#' + at))).toBe(PUBLIC_APP_URL + askOfPage(p.path, at).search);
+    expect(sent(pageHtml(page('john-3')), 'john-3?fbclid=IwAR0_x#16')).toBe(PUBLIC_APP_URL + '?p=bible:john:3:16');
+    expect(sent(pageHtml(page('more-than-a-man-ch2')), 'more-than-a-man-ch2#2-ot-2')).toBe(PUBLIC_APP_URL + '?p=letter:more-than-a-man-ch2:2:ot:2');
+    expect(sent(pageHtml(page('john-3')), 'john-3#comments')).toBe(PUBLIC_APP_URL + '?p=bible:john:3:1&page=john-3');
+  });
+});
+
+it('each file keeps where he came from for the app’s page, which hears only of the file', () => {
+  for (const html of [pageHtml(page('john-3')), notFoundHtml()]) { const kept = {}; sent(html, '/app/john-3', undefined, kept); expect(kept).toEqual({ 'vot-from': 'https://l.facebook.com/' }); }
+});
+
+describe('the app’s other pages', () => {
+  const made = appPages(), of = (p) => made.find((x) => x.path === p);
+  it('each has a file by its name, called as its tab is, which asks for it by that name', () => {
+    expect(made.map((p) => p.path)).toEqual([...namedPages().keys()]);
+    for (const p of made) { expect(p.title, p.path).toBeTruthy(); expect(sent(pageHtml(p), p.path)).toBe(PUBLIC_APP_URL + '?page=' + p.path); }
+    expect(of('settings').title).toBe('Settings');
+    expect(of('john')).toMatchObject({ title: 'John', text: 'New Testament' });
+    expect(of('purity')).toMatchObject({ title: 'Purity', text: 'Bible/Letter Study' });
+    expect(of('matthew-study-bible')).toMatchObject({ title: 'Matthew', text: 'Matthew Study Bible' });
+    expect(of('listen-two')).toMatchObject({ title: 'Listen', text: 'Volume Two' });
+    expect(of('listen-study-purity')).toMatchObject({ title: 'Listen', text: 'Purity' });
+  });
+  it('none of them has the name of a page for reading; the web’s own card and the songs’ stand in for theirs', () => {
+    const own = new Set(made.map((p) => p.path));
+    expect(pages.filter((p) => own.has(p.path))).toEqual([]);
+    expect(placePages().filter((p) => own.has(p.path)).map((p) => [p.path, p.ask])).toEqual([['scripture-web', '?page=scripture-web']]);
   });
 });
 
@@ -175,7 +205,12 @@ describe('404.html', () => {
   const html = notFoundHtml();
   it('takes a link with no file here to the app all the same, and says so for any other address', () => {
     expect(sent(html, 'a-letter-of-tomorrow?p=letter:a-letter-of-tomorrow:7&fbclid=x')).toBe(PUBLIC_APP_URL + '?p=letter:a-letter-of-tomorrow:7&fbclid=x');
-    for (const a of ['nothing', 'nothing?x=1', 'letter/a/b?p=']) expect(sent(html, a), a).toBeNull();
+    for (const a of ['build-sha.txt', 'letter/a/b?p=', 'fonts/none.woff2', '']) expect(sent(html, a), a).toBeNull();
+  });
+  it('a page’s name with no file here goes to the app, which knows it or says so', () => {
+    expect(sent(html, 'a-letter-of-tomorrow#7')).toBe(PUBLIC_APP_URL + '?page=a-letter-of-tomorrow#7');
+    expect(sent(html, 'The_Wide_Path/?x=1')).toBe(PUBLIC_APP_URL + '?page=The_Wide_Path');
+    expect(sent(html, 'Do_This_in_Remembrance,_of_Me')).toBe(PUBLIC_APP_URL + '?page=Do_This_in_Remembrance,_of_Me');
     expect(html).toContain('<a href="/app/">Open VOTReader</a>');
   });
 

@@ -887,6 +887,18 @@ describe('service-worker fetch + activate runtime (TEST-2)', () => {
     expect(res.status).toBe(503);
   });
 
+  it('a page’s own address opens the app with no signal; the site’s own two pages and a file are not taken for one', async () => {
+    const seen = [];
+    const sw = bootSW({ fetchImpl: async (/** @type {any} */ r) => { seen.push(new URL(r.url || r).pathname); throw new Error('offline'); } });
+    const shell = { body: 'app-shell' };
+    await (await sw.caches.open(CURRENT_CORE)).put('./index.html', shell);
+    const go = (/** @type {string} */ at, mode = 'navigate') => fetchEvent(sw, { url: 'https://app.test/' + at, method: 'GET', mode });
+    for (const at of ['the-wide-path', 'john-3?fbclid=x', 'settings', 'The_Wide_Path', 'no-such-page']) expect(await go(at), at).toBe(shell);
+    expect(seen, 'nothing was asked of the network').toEqual([]);
+    for (const at of ['privacy', 'offline']) { await go(at); expect(seen.pop(), at).toBe('/' + at); }
+    expect((await go('john-3', 'cors')).status, 'the same name asked for by a page').toBe(503);
+  });
+
   it('serves offline.html when navigating offline with no cached shell', async () => {
     const sw = bootSW({ fetchImpl: async () => { throw new Error('offline'); } });
     const core = await sw.caches.open('vot-core-seed');

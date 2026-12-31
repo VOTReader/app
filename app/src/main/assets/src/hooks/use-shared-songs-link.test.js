@@ -37,7 +37,7 @@ describe('?songs=', () => {
     const win = fakeWin('?songs=col%3Awtlb1%3Awords&x=1', open);
     expect(openSharedSongs(win)).toBe('col:wtlb1:words');
     expect(open).toHaveBeenCalledWith([{ k: 'hub' }, { k: 'list', v: 'col:wtlb1', sp: 'words' }], '');
-    expect(win.history.replaceState).toHaveBeenCalledWith({ s: 1 }, '', '/app/?x=1');
+    expect(win.history.replaceState).toHaveBeenCalledWith({ s: 1 }, '', '/app/');
   });
 
   it('&song= opens that song\'s page over the list it is in (an app from before 12-23 opens the list alone)', () => {
@@ -45,7 +45,7 @@ describe('?songs=', () => {
     const win = fakeWin('?songs=col:wtlb1&song=27009c0316ce&fbclid=x', open);
     openSharedSongs(win);
     expect(open).toHaveBeenCalledWith([{ k: 'hub' }, { k: 'list', v: 'col:wtlb1' }, { k: 'song', v: '27009c0316ce' }], '');
-    expect(win.history.replaceState).toHaveBeenCalledWith({ s: 1 }, '', '/app/?fbclid=x');
+    expect(win.history.replaceState).toHaveBeenCalledWith({ s: 1 }, '', '/app/');
     openSharedSongs(fakeWin('?songs=col:wtlb1&song=%3Cscript', open));
     expect(open).toHaveBeenLastCalledWith([{ k: 'hub' }, { k: 'list', v: 'col:wtlb1' }], '');
   });
@@ -88,7 +88,7 @@ describe('?garden= and ?plan=', () => {
     const win = { ...fakeWin('?garden=9&fbclid=x'), requestAnimationFrame: (f) => f(), __openGarden: vi.fn(() => true), __openPlan: vi.fn(() => true) };
     openSharedPlace(win);
     expect(win.__openGarden).toHaveBeenCalledWith('9');
-    expect(win.history.replaceState).toHaveBeenCalledWith({ s: 1 }, '', '/app/?fbclid=x');
+    expect(win.history.replaceState).toHaveBeenCalledWith({ s: 1 }, '', '/app/');
     win.location.search = '?plan=volumes:20m';
     openSharedPlace(win);
     expect(win.__openPlan).toHaveBeenCalledWith('volumes:20m');
@@ -96,6 +96,21 @@ describe('?garden= and ?plan=', () => {
     win.location.search = '?songs=words';
     openSharedPlace(win);
     expect(win.history.replaceState).toHaveBeenCalledTimes(2);
+  });
+
+  it('?page= opens the app’s other pages by their own door', () => {
+    const doors = { requestAnimationFrame: (/** @type {any} */ f) => f(), __openPage: vi.fn(() => true), __openGarden: vi.fn(() => true) };
+    for (const ask of ['?page=settings', '?page=john', '?p=letter:the-wide-path:0&page=the-wide-path']) openSharedPlace({ ...fakeWin(ask), ...doors });
+    expect(doors.__openPage.mock.calls, 'a passage’s page is use-shared-passage-link’s').toEqual([['settings'], ['john']]);
+    expect(doors.__openGarden).not.toHaveBeenCalled();
+  });
+
+  it('a name no page has is said, however it is written', () => {
+    for (const name of ['no-such-page', '%E2%80%99', 'Do_This%2C']) {
+      const say = vi.fn();
+      openSharedPlace({ ...fakeWin('?page=' + name), __openPage: () => false, __votOpening: { el: {}, kind: 'page', after: [], say, close: vi.fn() } });
+      expect(say.mock.calls[0].slice(0, 2), name).toEqual(['Couldn’t find what this link points to. Part of the link may be missing.', 'Open VOTReader']);
+    }
   });
 
   it('what the app does not have is said, with a way into the app', () => {

@@ -999,6 +999,19 @@ describe('useAndroidBack — W1.5(d) popstate + root double-tap exit (web only)'
     err.mockRestore();
   });
 
+  it('a place changed by hand after the "#" of the address is no Back (utils/opening.js)', () => {
+    const was = location.pathname, props = baseProps({ screen: 'settings' });
+    renderHook(() => useAndroidBack(props));
+    history.replaceState({ n: 1 }, '', '/app/#x');   // (a page without a name: nothing to load)
+    pushSpy.mockClear();
+    pop();
+    expect([suppress, props.goNavOrigin, pushSpy].map((f) => f.mock.calls.length)).toEqual([0, 0, 0]);
+    history.replaceState({ n: 1 }, '', '/app/');
+    pop();
+    expect(props.goNavOrigin).toHaveBeenCalledTimes(1);
+    history.replaceState(null, '', was);
+  });
+
   it('a navigating back arms suppress and pushes nothing', () => {
     const props = baseProps({ screen: 'settings' });
     renderHook(() => useAndroidBack(props));

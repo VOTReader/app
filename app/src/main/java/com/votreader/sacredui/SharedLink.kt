@@ -26,6 +26,8 @@ object SharedLink {
             "|(?:letter|wtlb|blessed|holy-days):[A-Za-z0-9._-]{1,200}:\\d{1,4}(?::(?:intro|ot|nt|vot):\\d{1,4})?)$",
     )
     private val RANGE = Regex(":\\d+-\\d+$")
+    private val PAGE_NAME = Regex("^/app/(?!(?:privacy|offline)$)([A-Za-z0-9_-]{1,200})$")
+    private val PAGE_AT = Regex("^[0-9]{1,4}(?:-[a-z]{2,5}-[0-9]{1,4})?$")
     private val PLACE_ASK = Regex("^(?:songs|song|garden|plan|web)=[A-Za-z0-9%:._~!*'()-]{1,200}$")
 
     /**
@@ -57,14 +59,22 @@ object SharedLink {
 
     /**
      * share (12-23): the page to load for a link to songs, one picture of the Garden, a reading plan or a verse on the
-     * Scripture Web (a passage's key and web=), or null for any other address. The page reads these when it boots (use-shared-songs-link.js), so a running one is loaded again.
+     * Scripture Web (a passage's key and web=), and for a page's own address (/app/the-wide-path#3, utils/page-names.js); null for any
+     * other. The page reads these when it boots (use-shared-songs-link.js), so a running one is loaded again.
      */
     fun placeUrlOf(url: String?): String? {
-        val raw = appLinkUri(url)?.rawQuery ?: return null
+        val uri = appLinkUri(url) ?: return null
+        val raw = uri.rawQuery ?: return pageUrlOf(uri)
         val asks = raw.split('&').filter { PLACE_ASK.matches(it) }
         val web = asks.firstOrNull { it.startsWith("web=") }
         if (web != null) return keyOf(url)?.let { bootUrl(it) + "&" + web }
-        return if (asks.isEmpty()) null else PAGE + "?" + asks.joinToString("&")
+        return if (!asks.isEmpty()) PAGE + "?" + asks.joinToString("&") else if (keyOf(url) == null) pageUrlOf(uri) else null
+    }
+
+    private fun pageUrlOf(uri: URI): String? {
+        val name = PAGE_NAME.find(uri.rawPath ?: "")?.groupValues?.get(1) ?: return null
+        val at = uri.rawFragment?.takeIf { PAGE_AT.matches(it) }
+        return PAGE + "?page=" + name + (if (at == null) "" else "#$at")
     }
 
     /** The page's boot address, carrying the key the way openSharedPassage reads it. */

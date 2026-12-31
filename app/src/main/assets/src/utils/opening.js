@@ -20,6 +20,7 @@
      closeOpening     take it away now
      settleAddress    what the address says once it has gone
      linkAgain        the app's own reload opens the link's words again
+     leaveAddress     the app's own reload does not come back to this page
 
    Without the page (an ordinary open, the installed app handed a link while it runs) every one of them does nothing
    or runs at once. One object on the window, because each bundle has its own copy of this module.
@@ -91,11 +92,24 @@ function whenLettersHere(fn, win) {
   }, win);
 }
 
-/** The address without the part that names a link's words. @param {any} [win] */
-export function plainAddress(win = _win()) {
-  const u = new URL(win.location.href);
-  for (const k of ['p', 'web', 'songs', 'song', 'garden', 'plan']) u.searchParams.delete(k);
-  return u.pathname + u.search + u.hash;
+/** What the address asked for as the app came up, as a link's "?" says it: a page's own name asks for that page (index.html's head).
+ *  @param {any} [win] @returns {string} */
+export function askedFor(win = _win()) { return win.__votAsk || (win.location && win.location.search) || ''; }
+
+/** The app's own address, which names no page and asks for no words. @param {any} [win] */
+export function plainAddress(win = _win()) { return new URL(win.location.href).pathname.replace(/\/[\w-]+$/, '/'); }
+
+/** A page is asked for by its name (utils/page-names.js), as if by a link: a new document, for the entries under this one belong to the old.
+ *  @param {any} win @param {string} name @param {string} at the place on it, or '' */
+export function askForPage(win, name, at) { win.location.replace(plainAddress(win) + '?page=' + name + (at && '#' + at)); }
+
+/** What stands after the "#" of the address was changed by hand: no Back of his, but that place asked for.
+ *  @param {any} win @param {any} state the entry's own @returns {boolean} */
+export function placeTyped(win, state) {
+  const { pathname, hash } = win.location, name = pathname.slice(pathname.lastIndexOf('/') + 1);
+  if (state || !hash) return false;
+  if (/^[\w-]+$/.test(name)) askForPage(win, name, hash.slice(1));
+  return true;
 }
 
 /**
@@ -114,12 +128,20 @@ export function settleAddress(win = _win()) {
 
 /**
  * The app loads itself again, not he: where the address still names the link's words they open once more. The mark goes, and
- * what waits for the page over the app, which would set it again before the reload comes. @param {any} [win]
+ * what waits for the page over the app, which would set it again before the reload comes. (A page's own address needs none of
+ * this: loaded again, it is that page.) @param {any} [win]
  */
 export function linkAgain(win = _win()) {
   const o = cover(win);
   if (o) o.after.length = 0;
+  if (!/[?&](p|songs|garden|plan|page)=/.test(askedFor(win))) return;
   try { win.history.replaceState(null, ''); } catch (_e) { /* no history: the app opens where he was */ }
+}
+
+/** The app loads itself again and is not to come back to this page: one that keeps failing, or another library in the place of his.
+ *  @param {any} [win] */
+export function leaveAddress(win = _win()) {
+  try { win.history.replaceState(win.history.state, '', plainAddress(win)); } catch (_e) { /* no history: no address either */ }
 }
 
 /** The page being read, over the app's own copy of it: put the app's at the same line. @param {any} o @param {any} doc */
@@ -129,7 +151,7 @@ function sameLine(o, doc) {
   app.querySelectorAll('[data-led-to]').forEach((e) => e.setAttribute('data-led-to', 'still'));   // its line is drawn already
   // The first block that begins on the screen; where one fills it, that one.
   const box = o.words.getBoundingClientRect();
-  let line = null, at = 0;
+  let line = /** @type {any} */ (null), at = 0;
   for (const b of o.words.querySelectorAll('[data-k]')) {
     const r = b.getBoundingClientRect();
     if (r.bottom <= box.top + 1) continue;
@@ -144,14 +166,15 @@ function sameLine(o, doc) {
 /**
  * Take the page away two frames after the app has announced its landing (utils/scroll-place.js), so what shows is the
  * words in their place and never the way there. Where he is already reading them, the change waits until they stand
- * still, and the app comes in at the same line. @param {any} [win]
+ * still, and the app comes in at the same line. A page as a whole (`whole`) announces none: it is there as soon as it is drawn.
+ * @param {any} [win] @param {boolean} [whole]
  */
-export function landOpening(win = _win()) {
+export function landOpening(win = _win(), whole = false) {
   const o = cover(win);
   if (!o) return;
   const doc = win.document;
   const t0 = Date.now();
-  let landed = 0;
+  let landed = whole ? t0 : 0;
   const onLand = () => { landed = Date.now(); };
   doc.addEventListener('vot:landing', onLand, true);
   const still = () => {

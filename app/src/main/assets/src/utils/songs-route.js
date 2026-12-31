@@ -101,6 +101,15 @@ export function popSongsFrame(key) {
   return frames.length > 1 ? encodeSongsRoute(frames.slice(0, -1)) : null;
 }
 
+/** The key a list is kept, shared and downloaded by (songsFrameOfKey's way back); '' for a frame without one: a reader's own list, one letter's
+ *  songs, a list he has narrowed. @param {SongsFrame} f @returns {string} */
+export function songsKeyOf(f) {
+  const v = f.v || '';
+  if (f.k !== 'list' || f.st || f.by || f.w || f.vol) return '';
+  const key = v.startsWith('set:') ? v.slice(4) : /^(snd|col):/.test(v) ? v + (f.sp && v.startsWith('col:') ? ':' + f.sp : '') : '';
+  return songsFrameOfKey(key) ? key : '';
+}
+
 /**
  * How deep in the Songs screens a tab stands: each page of theirs is a step for the browser's Back (use-history-sync).
  * A song's own frame is none: the screen opens the list it is in, and the frame goes.

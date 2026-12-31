@@ -2,6 +2,8 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
+  <!-- A page the app goes on to hears the site and no page's name (every page has an address of its own): Cloudflare's script says what it heard. -->
+  <meta name="referrer" content="strict-origin" />
   <!-- maximum-scale/user-scalable: the app is deliberately non-zoomable (the
        APK already disables WebView zoom — setSupportZoom(false) — and text
        size has its own Settings control). Without these, the INSTALLED PWA
@@ -132,11 +134,17 @@
        w-toast-reload-flag 2026-09-11). Identity, not URL: A and B share one. */
     try { window.__votController0 = (navigator.serviceWorker && navigator.serviceWorker.controller) || null; } catch (e) { window.__votController0 = null; }
 (function () {
-  /* a reload of a link that has opened (its history entry carries a state): back to where he was reading, not to the link's words again. Not where the same link was tapped again: that comes as a "replace", with the state still there */
+  /* THE ADDRESS (src/utils/page-names.js: every page has its own, .../app/the-wide-path#3).
+     Opened: __votAsk asks the app for that page, as what stands after a link's "?" does for its words.
+     Loaded again (its history entry carries a state): back to where he was reading, not to a link's words again; __votPage is the page the address named, which the app then holds its own to (src/hooks/use-page-address.js). Not where the same link was tapped again: that comes as a "replace", with the state still there. */
   try {
-    var nav = window.navigation, how = nav && nav.activation;
-    if (history.state && !(how && how.navigationType === 'replace') && /[?&](p|songs|garden|plan)=/.test(location.search)) { var u = new URL(location.href); ['p', 'web', 'songs', 'song', 'garden', 'plan'].forEach(function (k) { u.searchParams['delete'](k); }); history.replaceState(history.state, '', u.pathname + u.search + u.hash); }
-  } catch (e) { /* no URL, or a page that may not rewrite its address */ }
+    var nav = window.navigation, how = nav && nav.activation, name = /[^\/]*$/.exec(location.pathname)[0], ask = /[?&](p|songs|garden|plan|page)=/.test(location.search);
+    if (!/^[\w-]+$/.test(name)) name = '';
+    if (history.state && !(how && how.navigationType === 'replace')) {
+      if (name) window.__votPage = name + location.hash;
+      if (ask) history.replaceState(history.state, '', location.pathname);
+    } else if (name && !ask) window.__votAsk = '?page=' + name + location.hash;
+  } catch (e) { /* a page that may not rewrite its address */ }
   var m = /[?&]p=([^&#]+)/.exec(location.search), k = [];
   try { k = decodeURIComponent(m[1]).split(':'); } catch (e) { return; }
   var bible = k[0] === 'bible', key = k.slice(0, bible ? 4 : 3).join(':').replace(/^wtlb:(introduction:[3-7])$/, 'wtlb:wtlb2-$1');   // as publicPassageKey does
@@ -208,7 +216,7 @@
        HydrationGate.jsx; HydrationGate.boot-splash.test.jsx fails if it
        drifts. -->
   <div id="root"><div class="hydration-loading" role="status" aria-live="polite"><div class="hydration-loading-text">VOTReader</div></div></div>
-  <!-- A LINK SOMEBODY SENT (?p= a passage, ?songs= songs, ?garden= a picture, ?plan= a reading plan): this page lies over the app from before the app has
+  <!-- A LINK SOMEBODY SENT (?p= a passage, ?songs= songs, ?garden= a picture, ?plan= a reading plan, ?page= a page by its name): this page lies over the app from before the app has
        loaded until the app stands on what the link names, so he never sees another page first (newcomer, 12-22;
        src/utils/opening.js is the app's side of it). A passage's own page is small (window.__votFirst, in the head), so
        its words stand here long before the app does: the app's markup under the app's stylesheet, at the block the
@@ -216,7 +224,7 @@
        cannot run at all, the words still show. tools/first-words.test.js, src/utils/opening.test.js. -->
   <script>
 (function () {
-  var m = /[?&](p|songs|garden|plan)=[^&#]/.exec(location.search);
+  var ask = window.__votAsk || location.search, m = /[?&](p|songs|garden|plan|page)=[^&#]/.exec(ask);
   if (!m) return;
   var root = document.getElementById('root'), el = document.createElement('div'), splash = root.innerHTML;
   el.id = 'opening';
@@ -252,7 +260,7 @@
       mark();
     }
     land();
-    if (at && at.offsetHeight <= sc.clientHeight) (at.closest('.verse, .verse-row') || at).setAttribute('data-led-to', '');
+    if (at && at.offsetHeight <= sc.clientHeight && !/[?&]page=/.test(ask)) (at.closest('.verse, .verse-row') || at).setAttribute('data-led-to', '');
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(land);
     ['touchstart', 'touchend', 'touchcancel', 'wheel', 'keydown', 'mousedown'].forEach(function (t) {
       sc.addEventListener(t, function (e) { own = true; o.held = !!(e.touches && e.touches.length); o.moved = Date.now(); }, { passive: true });
@@ -933,17 +941,40 @@ else (function () {
        site once with ?nostats=1 marks that browser (the S22 keeper's Chrome does). -->
   <script>
 (function (host) {
+  /* EVERY PAGE HAS ITS OWN ADDRESS, AND CLOUDFLARE HEARS OF NONE (Corbin 09-26: visits and where from, nothing beyond it). The beacon
+     sends the address it finds as it runs on the loaded page, and again, with its timings, when he leaves, as long as __cfBeacon is there.
+     So its file comes first; for the moment it runs the address is the app's own (__votHush: src/hooks/use-page-address.js
+     waits), and then __cfBeacon is gone. */
+  var file = 'https://static.cloudflareinsights.com/beacon.min.js';
   if (host !== 'votreader.github.io') return;
   if (navigator.webdriver) return;
   try {
     if (/[?&]nostats=1(&|$)/.test(location.search)) localStorage.setItem('vot-no-stats', '1');
     if (localStorage.getItem('vot-no-stats')) return;
   } catch (e) { /* storage blocked: count the visit */ }
-  var s = document.createElement('script');
-  s.defer = true;
-  s.src = 'https://static.cloudflareinsights.com/beacon.min.js';
-  s.setAttribute('data-cf-beacon', '{"token": "4daaa3064b7d4d93851405bf00114c92", "spa": false}');
-  document.body.appendChild(s);
+  function count() {
+    var s = document.createElement('script'), was = location.href, own = location.pathname.replace(/[^\/]+$/, ''), named = own !== location.pathname, state;
+    try { if (named) history.replaceState(history.state, '', own); } catch (e) { return; }
+    /* by a link: from where, as its small file heard it (tools/link-pages.mjs), which sent him on */
+    try { var from = sessionStorage.getItem('vot-from'); if (from !== null) { sessionStorage.removeItem('vot-from'); Object.defineProperty(document, 'referrer', { value: from, configurable: true }); } } catch (e) { /* storage blocked: the site itself, then */ }
+    window.__votHush = true;
+    state = JSON.stringify(history.state);
+    s.onload = s.onerror = function () { setTimeout(function () { setTimeout(function () {
+      window.__cfBeacon = null;
+      window.__votHush = false;
+      if (named && location.pathname === own && JSON.stringify(history.state) === state) history.replaceState(history.state, '', was);
+      window.dispatchEvent(new Event('vot:names'));
+    }); }); };
+    s.src = file;
+    s.setAttribute('data-cf-beacon', '{"token": "4daaa3064b7d4d93851405bf00114c92", "spa": false}');
+    document.body.appendChild(s);
+  }
+  window.addEventListener('load', function () {
+    var l = document.createElement('link');
+    if (!l.relList || !l.relList.supports || !l.relList.supports('preload')) return count();
+    l.rel = 'preload'; l.as = 'script'; l.href = file; l.onload = count;
+    document.head.appendChild(l);
+  });
 })(location.hostname);
 </script>
 </body>

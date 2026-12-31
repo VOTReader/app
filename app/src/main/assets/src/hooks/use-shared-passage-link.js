@@ -20,8 +20,9 @@
 
 import { sharedPassageKey, sharedPassageWords, publicPassageKey } from '../utils/passage-link.js';
 import { showToast } from '../utils/toast.js';
-import { openingUp, settleAddress, landOpening, failOpening, closeOpening } from '../utils/opening.js';
+import { askedFor, openingUp, settleAddress, landOpening, failOpening, closeOpening } from '../utils/opening.js';
 import { appWillBeReplaced } from '../components/HydrationGate.jsx';
+import { pageKeyOf } from '../utils/hl-keys.js';
 
 /* buildSourceEndpoint by its global (bundle-d's, as App is): imported here, nav-index.js would bring a second copy of
    translations.js and its state into bundle-b (tools/check-bundle-state.js). */
@@ -46,9 +47,11 @@ let _parkedSharedWords = null;
 /** &web= with it: the words' card on the Scripture Web, not their page (utils/scripture-web/web-link.js): which card,
  * and a passage's verses. @type {any[]} */
 let _web = [];
+/** &page= with it: the page's own address, which names no words of it: it opens at its top, with no line beside them. */
+let _whole = false;
 
 /** Tests only: forget a parked key. */
-export function _resetSharedPassagePark() { _parkedSharedKey = null; _parkedSharedWords = null; }
+export function _resetSharedPassagePark() { _parkedSharedKey = null; _parkedSharedWords = null; _whole = false; }
 
 /**
  * @param {any} win   window (injected for the tests)
@@ -57,7 +60,7 @@ export function _resetSharedPassagePark() { _parkedSharedKey = null; _parkedShar
  * @returns {string | null} the key it is opening, or null
  */
 export function openSharedPassage(win, navigateToLink, final = true) {
-  const key = sharedPassageKey(win.location && win.location.search);
+  const asked = askedFor(win), key = sharedPassageKey(asked);
   if (!key) {
     // W41: a mount after one that was replaced: the key it parked.
     const parked = _parkedSharedKey;
@@ -65,8 +68,9 @@ export function openSharedPassage(win, navigateToLink, final = true) {
     else if (openingUp(win, 'p')) { settleAddress(win); notFound(win); }   // a link cut short on its way
     return parked;
   }
-  _web = /[?&]web=(verse|chapter)(?:s(?::|%3A)(\d+))?(?:&|$)/i.exec(win.location.search) || [];
-  _parkedSharedWords = sharedPassageWords(win.location.search);
+  _web = /[?&]web=(verse|chapter)(?:s(?::|%3A)(\d+))?(?:&|$)/i.exec(asked) || [];
+  _whole = /[?&]page=/.test(asked);
+  _parkedSharedWords = sharedPassageWords(asked);
   settleAddress(win);
   _parkedSharedKey = key;
   openKey(win, key, navigateToLink, final);
@@ -120,14 +124,15 @@ function openKey(win, key, navigateToLink, final) {
     // U07.6: mark the passage a friend sent, and light the words themselves. The Bible's chapter does both by its verse
     // anchor; any other passage asks the scroll that finds its block to (use-dom-annotation-sync).
     const sent = _parkedSharedWords;
-    if (ep && ep.type !== 'bible' && win.navHandoff) {
+    if (_whole && ep) Object.assign(ep, { verse: null, key: pageKeyOf(key) });   // where he left off, or its top, as every page opens
+    else if (ep && ep.type !== 'bible' && win.navHandoff) {
       win.navHandoff.set('pendingScrollFlash', ep.key || key);
       win.navHandoff.set('pendingScrollRange', sent);
     } else if (ep && sent && typeof TRANSLATION_OPTIONS !== 'undefined' && TRANSLATION_OPTIONS.some((/** @type {any} */ o) => o.id === sent.ed)) {
       ep.sent = { ...sent, key };
       if (sent.endKey) ep.verseEnd = +sent.endKey.split(':')[3];
     }
-    landOpening(win);
+    landOpening(win, _whole);
     navigateToLink(ep, { silent: true });
   };
   const load = kind === 'bible' ? win.__loadBibleCorpus
@@ -183,6 +188,7 @@ export function installSharedPassageHook(win, navigateToLink, final = true) {
     const key = publicPassageKey(k);
     if (!key) return false;
     _web = [];
+    _whole = false;
     _parkedSharedWords = null;   // the installed app hands over the key alone
     _parkedSharedKey = key; // W41: handed to a mount that is then replaced, it outlives it too
     openKey(win, key, navigateToLink, final);

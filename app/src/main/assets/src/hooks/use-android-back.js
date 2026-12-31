@@ -32,6 +32,7 @@ import {
   isArmed as _rootExitIsArmed,
 } from '../utils/root-exit-toast.js';
 import { modalRegistry } from './use-modal-registry.js';
+import { placeTyped } from '../utils/opening.js';
 import { AboutSeenFlagStore } from '../stores/app-flag-stores.js';
 import { answersFromSearch } from '../utils/answers-from-search.js';
 import { COL_BY_INDEX_SC, COL_BY_LETTER_SC, LETTER_SCREEN_SET } from '../data/scripture-resolution.js';
@@ -298,6 +299,7 @@ export function useAndroidBack({
       // ignore — calling handleAndroidBack at boot would jump the user
       // to home / library / wherever before the app finished mounting.
       if (!window.__historyReady) return;
+      if (placeTyped(window, e.state)) return;   // an address changed by hand is no Back
 
       if (noteHistoryPop(e.state)) return;   // Forward: the page stays
       if (backLeadsOut()) { leaveApp(); return; }

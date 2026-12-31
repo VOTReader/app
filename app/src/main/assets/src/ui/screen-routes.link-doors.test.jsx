@@ -126,3 +126,21 @@ describe('a link to a plan', () => {
     expect(popPlanView()).toBe(false);
   });
 });
+
+describe('one of the app\'s pages by its address', () => {
+  it('opens it, with Back to the page he was on; a name no page has opens nothing', () => {
+    const { props } = makeRoutes(LETTER);
+    expect(window.__openPage('settings')).toBe(true);
+    expect(props.setScreen).toHaveBeenLastCalledWith('settings');
+    expect(props.setNavOrigin.mock.calls.pop()[0]).toMatchObject({ screen: 'vot-letter', letterId: 'the-wide-path' });
+    for (const [name, screen, set, id] of [['book-of-revelation', 'bible-idx', 'setBookId', 'revelation'], ['purity', 'bible-study-index', 'setStudyId', 'purity'],
+      ['answers-3', 'answers-group', 'setLetterId', '3'], ['listen-bible-web', 'audio-library-collection', 'setAudioColKey', 'bible-web']]) {
+      expect(window.__openPage(name), name).toBe(true);
+      expect(props.setScreen, name).toHaveBeenLastCalledWith(screen);
+      expect(props[set], name).toHaveBeenLastCalledWith(id);
+    }
+    props.setScreen.mockClear();
+    for (const name of ['no-such-page', '', 'the-wide-path']) expect(window.__openPage(name), name).toBe(false);   // (a reading page opens as a link does)
+    expect(props.setScreen).not.toHaveBeenCalled();
+  });
+});

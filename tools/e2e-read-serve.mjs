@@ -59,6 +59,7 @@ export function startServer() {
   const server = http.createServer((req, res) => {
     let urlPath = decodeURIComponent((req.url || '/').split('?')[0]);
     if (urlPath === '/' || urlPath === '') urlPath = '/index.html';
+    if (/^\/[\w-]+$/.test(urlPath) && !existsSync(resolve(ASSETS, '.' + urlPath))) urlPath = '/index.html';   // a page's own address (src/utils/page-names.js)
     const filePath = normalize(resolve(ASSETS, '.' + urlPath));
     if (!filePath.startsWith(ASSETS) || !existsSync(filePath) || !statSync(filePath).isFile()) {
       res.writeHead(404); res.end('not found'); return;

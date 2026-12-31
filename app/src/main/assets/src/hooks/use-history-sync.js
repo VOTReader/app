@@ -79,7 +79,7 @@
 
 import { disarm as _disarmRootExit } from '../utils/root-exit-toast.js';
 import { PlatformBridge } from '../utils/platform-bridge.js';
-import { openingUp, plainAddress, whenOpened } from '../utils/opening.js';
+import { askedFor, openingUp, plainAddress, whenOpened } from '../utils/opening.js';
 import { modalRegistry } from './use-modal-registry.js';
 
 // Module-level suppress flag — set by suppressNextHistoryPush(), consumed
@@ -180,7 +180,7 @@ export function isHistoryPushSuppressed() {
 export function pushHistoryEntry() {
   try {
     // The entry a link opened keeps the link's address (settleAddress); every later one has the app's plain one.
-    const link = /[?&](p|songs|garden|plan)=/.test(location.search);
+    const link = /[?&](p|songs|garden|plan|page)=/.test(askedFor());
     // Not where the app was in this window already: what lies under the link's page there is the page he was on, and an
     // address that still named the link took every reload after a Back to its words again.
     if (link && !history.state) history.replaceState({ n: _at }, '', plainAddress());
