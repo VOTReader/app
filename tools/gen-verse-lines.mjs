@@ -10,12 +10,13 @@
      NKJV            the pages of BibleGateway, which print Thomas Nelson's lines and stanzas (that edition has no
                      deeper level: every line starts at the same edge)
      WEB HNV ASV BSB the publishers' own USFM files (\q1 \q2 \q3 \b \d \li)
+     LSV             its publisher's file too, where "||" in the verse parts two lines
      NET             the chapters of its publisher's own service, labs.bible.org
-   The WEB, the BSB and the NET have their words from the same files (tools/regen-bsb-web-net.mjs).
-   The restored-name NKJV follows the NKJV, place by place in its own strings. KJV, Geneva, Young, LSV and Rotherham
+   All of these but the NKJV and the ASV have their words from the same files (tools/regen-publishers-text.mjs).
+   The restored-name NKJV follows the NKJV, place by place in its own strings. KJV, Geneva, Young and Rotherham
    mark no lines in theirs. The KJV's file holds the 116 titles of its Psalms, which its text here lacks: words beside
    the verses, not in them, so no verse and no mark moves; the Reina-Valera's likewise. A verse whose words are not the source's is listed, not repaired.
-   What stands on a row of its own in those five and the Reina-Valera (a Psalm's title in the verse, a letter of Psalm 119, the note at
+   What stands on a row of its own in those four and the Reina-Valera (a Psalm's title in the verse, a letter of Psalm 119, the note at
    the end of a letter) is in tools/bible-rows.tsv, word for word, with where it was read.
 
    Usage:  node tools/gen-verse-lines.mjs --fetch DIR [web ...]   (the sources, at the sites' own pace: about an hour for all)
@@ -49,6 +50,7 @@ export const SOURCES = {
   hnv: { engwmb: EBIBLE + 'engwmb_usfm.zip' },
   asv: { 'eng-asv': EBIBLE + 'eng-asv_usfm.zip' },
   bsb: { 'bsb-usfm': 'https://bereanbible.com/bsb_usfm.zip' },
+  lsv: { englsv: EBIBLE + 'englsv_usfm.zip' },
   net: { 'net-labs': 'https://labs.bible.org/api/?type=text&formatting=full&passage=' },   // a chapter at a time
 };
 /** The KJV marks no lines; its Psalms' titles, which the app's text lacks, are taken from the file its text agrees with. */
@@ -139,13 +141,6 @@ export function readGateway(html) {
   return out.verses;
 }
 
-/** Verses the words themselves cannot place, because the app's differ just at a line's edge. Read beside the source, one
- *  by one; ' | ' is a line's end. */
-const BY_HAND = {
-  hnv: { 'psalms 119:81': '+T KAPF | A My soul faints for your salvation. | B I hope in your word.' },
-};
-const handLines = (/** @type {string} */ s) => s.split(' | ').map((l) => { const m = /^(\+?)([TPABC]) (.*)$/.exec(l); return { gap: !!m[1], kind: m[2], text: m[3] }; });
-
 const LEVEL = { q: 'A', q1: 'A', q2: 'B', q3: 'C', q4: 'C', qr: 'B', qm: 'A', qm1: 'A', qm2: 'B', li: 'A', li1: 'A', li2: 'B', li3: 'C' };
 const LIST = /^li/;   // a list's lines (the families of Ezra 2): lines where a verse holds two or more
 
@@ -157,7 +152,7 @@ export function readUsfm(usfm, named = false) {
   const out = collector();
   let c = null, n = null, skip = false, name = null;
   const body = usfm.replace(/\r/g, '').replace(/\\(f|x|fe)\s[\s\S]*?\\\1\*/g, '')
-    .replace(/\\\+?w\s+([^|\\]*)(?:\|[^\\]*)?\\\+?w\*/g, '$1').replace(/\\\+?(?:wj|nd|add|qs|qt|it|bd|sc|bk|k|tl|em)\*?(?=\W) ?/g, (m) => (m.endsWith('* ') ? ' ' : ''));
+    .replace(/\\\+?w\s+([^|\\]*)(?:\|[^\\]*)?\\\+?w\*/g, '$1').replace(/\\\+?(?:wj|nd|add|qs|qt|it|bd|sc|bk|k|tl|em)(?:\*|(?=\W)) ?/g, (m) => (m.endsWith('* ') ? ' ' : ''));
   for (const raw of body.split('\n')) {
     let rest = raw;
     const m = /^\\([a-z]+\d*)\s*/.exec(rest);
@@ -432,7 +427,7 @@ export function sourcesOf(code, dir) {
       out[BIBLE_BOOKS[i][0]] = readUsfm(usfm);
       if (/\\qc\b/.test(usfm)) named[BIBLE_BOOKS[i][0]] = readUsfm(usfm, true);
     }
-    return [out, named];
+    return code === 'lsv' ? [layLsv(out)] : [out, named];
   });
 }
 
@@ -449,16 +444,29 @@ function layNet(books) {
   return books;
 }
 
+/**
+ * The LSV has one mark for a poem, "||" where a line ends without a stop, and no row for a title: those are its first words, in capitals,
+ * and so are "[BETH]" and "[ALEPH-BET]". The mark is its own and stays in the verse. A verse numbered in it without words has none here.
+ */
+function layLsv(books) {
+  for (const [b, chapters] of Object.entries(books)) for (const verses of Object.values(chapters)) for (const [n, pieces] of Object.entries(verses)) {
+    const text = pieces.map((p) => p.text).join(' ').replace(/\s+/g, ' ').trim();
+    if (!/\p{L}/u.test(text)) { delete verses[n]; continue; }
+    const [head] = (b === 'psalms' ? /^(?:[^a-z]*(?:[.:!?]”?|\]) )?/ : /^(?:\[ALEPH-BET\] )?/).exec(text), lines = text.slice(head.length).split(/(?<=\|\|) /);
+    const kind = b === 'psalms' || lines.length > 1 ? 'A' : 'P';
+    verses[n] = [...(head ? [{ kind: 'T', gap: false, text: head }] : []), ...lines.map((line) => ({ kind, gap: false, text: line }))];
+  }
+  return books;
+}
+
 export function build(code, dir) {
   const text = appText(code), sources = sourcesOf(code, dir);
-  const verses = {}, rep = { code, checked: 0, inLines: 0, lines: 0, differ: [], byHand: [], lost: [], absent: [] };
+  const verses = {}, rep = { code, checked: 0, inLines: 0, lines: 0, differ: [], lost: [], absent: [] };
   for (const [b, , chapters] of BIBLE_BOOKS) for (let c = 1; c <= chapters; c++) for (const [n, t] of Object.entries(text[b]?.[c] || {})) {
     const ref = `${b} ${c}:${n}`, found = sources.map((s) => s[b]?.[c]?.[n]).filter(Boolean);
     if (!found.length) { rep.absent.push(ref); continue; }
     rep.checked++;
-    const hand = BY_HAND[code]?.[ref];
-    const tried = (hand ? [handLines(hand)] : found).map((pieces) => ({ ...place(pieces, t), same: sameWords(pieces, t) }));
-    if (hand) rep.byHand.push(ref);
+    const tried = found.map((pieces) => ({ ...place(pieces, t), same: sameWords(pieces, t) }));
     const p = tried.find((x) => x.same) || tried.find((x) => x.lost && !x.lost.length) || tried.find((x) => x.lines) || tried[0];
     if (!p.lines) continue;
     if (!SAID.includes(code)) for (const l of p.lines) delete l.who;

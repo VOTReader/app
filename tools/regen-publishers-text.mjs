@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // @ts-nocheck
 /**
- * regen-bsb-web-net.mjs: three Bibles as their publishers have them today (2026-12-27).
+ * regen-publishers-text.mjs: five Bibles as their publishers have them today (2026-12-27; the HNV and the LSV 2026-12-31).
  *
  *   src/data/bible-bsb.js  the Berean Standard Bible   https://bereanbible.com/bsb.txt, one verse a row; public domain
  *   src/data/bible-web.js  the World English Bible Classic (the edition that says "Yahweh")   https://ebible.org/Scriptures/eng-web_usfm.zip;
@@ -10,17 +10,21 @@
  *                          Copyright Biblical Studies Press; the verse text is free in free, non-commercial work with its credit line, and an
  *                          app with internet links "NET" to netbible.org (netbible.com/copyright, read 2026-12-27): AboutScreen.jsx has both.
  *                          The copies at ebible.org (engnet), biblehub.com and MySword are an older text ("Listen, Israel").
+ *   src/data/bible-hnv.js  the Hebrew Names Version, its present name the World Messianic Bible   https://ebible.org/Scriptures/engwmb_usfm.zip;
+ *                          public domain
+ *   src/data/bible-lsv.js  the Literal Standard Version   https://ebible.org/Scriptures/englsv_usfm.zip; Covenant Press, CC BY-SA 4.0. Its "||" is
+ *                          its own mark for the end of a poem's line and stays in the verse
  *
  * Every word and every mark is the publisher's. What is no verse stays out: notes, headings, the names over the Song of Solomon's
  * speeches, the Hebrew Bible's own numbers "(63:19b)" of the NET. A Psalm's title opens its verse 1 and a letter of Psalm 119 its
- * verse, as in the app's other Bibles; the BSB's file has no letters. Verse numbers follow the KJV: the NET divides three chapters
+ * verse, as in the app's other Bibles; the BSB's file has no letters. A verse the LSV numbers without words (3 John 1:15) is none. Verse numbers follow the KJV: the NET divides three chapters
  * otherwise (gen-verse-lines.mjs layNet), and the WEB's doxology stays at Romans 14:24-26 (translations.js _VERSIFICATION_ALIAS).
  *
  * A highlight or a note made on the words a verse had is found again by them (utils/verse-was.js), so the file goes on carrying them.
  *
- *   node tools/regen-bsb-web-net.mjs [bsb web net] [--from DIR]   DIR: the sources, fetched when they are not there (tools/_bibles-cache, git-ignored).
+ *   node tools/regen-publishers-text.mjs [bsb web net hnv lsv] [--from DIR]   DIR: the sources, fetched when they are not there (tools/_bibles-cache, git-ignored).
  *                                                                For what stands there today, begin with an empty one.
- *   then: node tools/gen-verse-lines.mjs --from DIR bsb web net     the lines of their poetry, counted in the new words
+ *   then: node tools/gen-verse-lines.mjs --from DIR bsb web net hnv lsv     the lines of their poetry, counted in the new words
  *         node tools/bible-mends.mjs --sums                         and what else reads them: docs/DATA-FORMATS.md
  */
 import fs from 'node:fs';
@@ -53,8 +57,8 @@ function readBsb(dir) {
   return out;
 }
 function readPieces(code, dir) {
-  const out = new Map();
-  for (const [book, chapters] of Object.entries(sourcesOf(code, dir)[0])) for (const [c, verses] of Object.entries(chapters)) for (const [n, pieces] of Object.entries(verses)) out.set(`${book} ${c}:${n}`, run(pieces));
+  const out = new Map(), [books, lettered] = sourcesOf(code, dir);   // lettered: the HNV's Psalms with the letters of the 119th
+  for (const [book, chapters] of Object.entries({ ...books, ...lettered })) for (const [c, verses] of Object.entries(chapters)) for (const [n, pieces] of Object.entries(verses)) out.set(`${book} ${c}:${n}`, run(pieces));
   return out;
 }
 

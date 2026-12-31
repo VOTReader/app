@@ -1,6 +1,6 @@
 // @ts-nocheck — reads the shipped edition files and index.html as text
 /* The NET Bible, Rotherham's Emphasized Bible and the Geneva Bible of 1599 as shipped (2026-12-23,
-   tools/regen-bsb-web-net.mjs, tools/regen-ebr-gnv.py). validate-schemas owns the verse set. This file pins what that gate cannot see: the
+   tools/regen-publishers-text.mjs, tools/regen-ebr-gnv.py). validate-schemas owns the verse set. This file pins what that gate cannot see: the
    registry rows, the verses Geneva and the NET divide elsewhere standing at the KJV's numbers, and the slips the
    sources carry (the NET's Hebrew numbers, "Babel[=" Confusion"]", "his way., or not.", "toAsaph"). */
 import { describe, it, expect } from 'vitest';
