@@ -157,6 +157,13 @@ describe('the Studies screen (listen.html au-studies)', () => {
     expect(screen.getByText('15 parts · 14 recorded')).toBeTruthy();
   });
 
+  it('a study of one page counts no parts (the Odds Chart said "1 part")', () => {
+    globalThis.BIBLE_STUDIES = [{ ...STUDIES[0], chapters: STUDIES[0].chapters.slice(0, 1) }]; globalThis.AUDIO_MANIFEST = {};
+    render(<AudioStudiesScreen onBack={noop} onOpenStudy={noop} onReadStudy={noop} />);
+    expect(titles('To read')).toEqual([STUDIES[0].title]);
+    expect(document.querySelector('.ui-row-meta')).toBeNull();
+  });
+
   it('the Matthew Study Bible is among them: 28 chapters, all recorded, played as his own reading (matthew-13)', () => {
     globalThis.AUDIO_MANIFEST = { ...MANIFEST, 'bible-tsot-matthew:matthew': [['m1', 'B', 'Chapter 1']] };
     const onOpenStudy = vi.fn();
