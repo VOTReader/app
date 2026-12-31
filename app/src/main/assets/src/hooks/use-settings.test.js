@@ -432,7 +432,7 @@ describe('useSettings — PlatformBridge mirror', () => {
    never overwritten. Nothing recorded `touched` before tonight, so for older profiles "switched
    off" and "never touched" are the same bytes and both flip — stated, not hidden. */
 /** How many default-flip rounds have shipped: a booted profile is stamped with it. */
-const ROUNDS = 3;
+const ROUNDS = 4;
 
 describe('useSettings — the 2026-09-10 default flips reach every profile that never chose', () => {
   // showReadingDot left the round with the three tabs (2026-11-10): its own case is at the end of this block.
@@ -526,13 +526,10 @@ describe('useSettings — the 2026-09-10 default flips reach every profile that 
 /* Round 2 (share-fn, Corbin 2026-10-25: "Make the share settings in VOTReader share the website
    link the default one"). Share Includes was 'app' for everyone since cp3 (09-27) and every
    profile saved it; it moves to 'site' unless the reader picked App Link (touched). */
-describe('useSettings — the 2026-10-25 flip makes the website link the default for Share', () => {
-  it('a fresh profile shares the website link', () => {
-    expect(mount().result.current.settings.shareLink).toBe('site');
-  });
-  it('a saved profile still at the old default (app, never chosen) moves to the website link, once', () => {
+describe('useSettings — the 2026-10-25 flip made the website link the default for Share, and round 4 took it back', () => {
+  it('a profile from before both, never chosen, ends on the app link', () => {
     const s = mount({ savedSettings: { shareLink: 'app', defaultsRev: 1, translation: 'kjv' } }).result.current.settings;
-    expect(s.shareLink).toBe('site');
+    expect(s.shareLink).toBe('app');
     expect(s.defaultsRev).toBe(ROUNDS);
     expect(s.translation).toBe('kjv');
   });
@@ -563,6 +560,46 @@ describe("useSettings — the 2026-12-22 flip makes the app's own face the readi
       expect(font({ fontStyle: id, defaultsRev: 2 }), id).toBe(id);
       expect(font({ fontStyle: id }), id).toBe(id);
     }
+  });
+});
+
+/* Round 4 (Corbin 2026-12-29): Share points to the app and opens at the shared words by
+   default; a reader who picked the website / switched the highlight off keeps that. A copy
+   "should still simply point to TVOT proper": it has two settings of its own since. */
+describe('useSettings — the 2026-12-29 flip makes Share open the app at the shared words', () => {
+  const s = (savedSettings) => mount({ savedSettings }).result.current.settings;
+  const link = (/** @type {any} */ x) => ['shareLink', 'linkHighlight', 'shareScripture', 'copyLink', 'copyHighlight'].map((k) => x[k]);
+  it('a fresh profile shares the app link at the words, a verse with it too, and copies the website\'s page', () => {
+    expect(link(s(null))).toEqual(['app', true, 'link', 'site', false]);
+  });
+  it('a saved profile at the old defaults, never chosen, moves once', () => {
+    const got = s({ shareLink: 'site', linkHighlight: false, shareScripture: 'reference', defaultsRev: 3, translation: 'kjv' });
+    expect(link(got)).toEqual(['app', true, 'link', 'site', false]);
+    expect(got.defaultsRev).toBe(ROUNDS);
+    expect(got.translation).toBe('kjv');
+  });
+  it('what he picked for a verse stays: only the reference, if that is his own choice', () => {
+    expect(s({ shareScripture: 'reference', defaultsRev: 3, touched: { shareScripture: true } }).shareScripture).toBe('reference');
+    for (const own of ['translation', 'none']) expect(s({ shareScripture: own, defaultsRev: 3 }).shareScripture).toBe(own);
+  });
+  it('his copies stay as he set them while Copy and Share had one setting, and only then', () => {
+    const touched = { shareLink: true, linkHighlight: true };
+    expect(link(s({ shareLink: 'app', linkHighlight: true, defaultsRev: 3, touched })).slice(3)).toEqual(['app', true]);
+    expect(link(s({ shareLink: 'app', linkHighlight: false, defaultsRev: 3, touched: { shareLink: true } }))).toEqual(['app', true, 'link', 'app', false]);
+    expect(link(s({ shareLink: 'site', linkHighlight: false, defaultsRev: 3, touched })).slice(3)).toEqual(['site', false]);
+    expect(link(s({ shareLink: 'app', linkHighlight: true, defaultsRev: 3 })).slice(3), 'nobody chose it').toEqual(['site', false]);
+    // afterwards each is its own: a share set to the app moves no copy
+    expect(link(s({ shareLink: 'app', linkHighlight: true, copyLink: 'site', copyHighlight: false, defaultsRev: ROUNDS, touched })).slice(3)).toEqual(['site', false]);
+  });
+  it('a reader who picked the website and highlight off keeps both', () => {
+    const got = s({ shareLink: 'site', linkHighlight: false, defaultsRev: 3, touched: { shareLink: true, linkHighlight: true } });
+    expect(got.shareLink).toBe('site');
+    expect(got.linkHighlight).toBe(false);
+  });
+  it('a profile through round 4 set back to the website is not flipped again', () => {
+    const got = s({ shareLink: 'site', linkHighlight: false, defaultsRev: 4 });
+    expect(got.shareLink).toBe('site');
+    expect(got.linkHighlight).toBe(false);
   });
 });
 

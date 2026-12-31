@@ -4,7 +4,7 @@
 
 import { normalizeExcerptDisplay } from '../../utils/excerpt-display.js';
 import { annAbove, annVisible, uncoveredLine } from '../../renderer/mark-overlap.js';
-import { copyNow, shareText, shareLinkSetting } from '../../utils/copy-share.js';
+import { copyNow, shareText } from '../../utils/copy-share.js';
 import { CopyFallbackSheet } from './CopyFallbackSheet.jsx';
 import { AnswersCardSheet } from './AnswersCardSheet.jsx';
 import { VerseSheet } from './VerseSheet.jsx';
@@ -16,7 +16,7 @@ import { _bookmarkSourceLabel } from '../../utils/bookmark-source.js';
 import { verseKeyParts } from '../../utils/hl-keys.js';
 import { verseToKeep } from '../../utils/verse-beside.js';
 import { isVerseKey, passageCopy, passageLabel, passageSourceFor, pageEdition, plainText } from '../../utils/passage-copy.js';
-import { sharedText, canSwapLink, canCite, ownChoice } from '../../utils/share-ending.js';
+import { sharedText, canSwapLink, canCite, ownChoice, shareLinkSetting } from '../../utils/share-ending.js';
 import { readingBlocksIn, readingRange } from '../../utils/reading-range.js';
 import { listenFromTarget, startListenFrom } from '../../utils/listen-from.js';
 // A dragged selection stays in the reading column and scrolls it gently at the edges (rs1); the bottom dock's top.
@@ -1530,7 +1530,11 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
     // SHARE1 (Corbin 2026-11-12): what follows the words is Settings > Sharing > When I share, for Scripture or the
     // letters (utils/share-ending.js), with the link `w`. A selection passageCopy could not read is named by its blocks.
     const keys = selInfo.multiVerse ? selInfo.multiSpans.map((/** @type {any} */ s) => s.key) : [selInfo.hlKey];
-    const source = share && share.source ? share.source : passageSourceFor(keys.length > 1 ? [keys[0], keys[keys.length - 1]] : keys);
+    const spans = selInfo.multiSpans || [];
+    const picked = selInfo.multiVerse && spans.length > 1
+      ? { start: spans[0].start, end: spans[spans.length - 1].end, endKey: spans[spans.length - 1].key }
+      : { start: selInfo.start, end: selInfo.end };
+    const source = share && share.source ? share.source : passageSourceFor(keys.length > 1 ? [keys[0], keys[keys.length - 1]] : keys, undefined, undefined, picked);
     const words = share && share.body ? share.body : selInfo.shareText || selInfo.text;
     // cited ("With title and date"): its citation over the link, whatever the setting adds.
     const text = sharedText(words, cited || source, { action: 'share', target: which, ...(cited ? { choice: 'citation' } : {}) });
@@ -1544,8 +1548,8 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
   }, [selInfo, confirmCopied, closeSheet]);
 
   // Share's choices, in a row above the actions as it is tapped (until 12-27 only a hold showed them): the app's link and the
-  // website's, when the passage has both, and "With title and date", Settings > Sharing's full citation for this one share, with
-  // the website's link, so a passage sent to others can say where it is from and when it was given. With nothing to choose the
+  // website's, when the passage has both, and "With title and date", Settings > Sharing's full citation for this one share, over
+  // the link it gives, so a passage sent to others can say where it is from and when it was given. With nothing to choose the
   // tap shares.
   const shareSource = selInfo && selInfo.share ? selInfo.share.source : null;
   const canChooseLink = canSwapLink(shareSource, 'share');
@@ -1648,7 +1652,7 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
         onApp={canChooseLink ? () => handleShare('app') : null}
         onSite={canChooseLink ? () => handleShare('site') : null}
         onOwn={canChooseLink ? null : () => handleShare(shareLinkSetting())}
-        onCite={cited ? () => handleShare('site', cited) : null}
+        onCite={cited ? () => handleShare(shareLinkSetting(), cited) : null}
         citeLabel={cited && cited.citation !== cited.place ? 'With title and date' : 'With title'}
         onCancel={() => { setChoosingLink(false); focusOff(shareRef.current); }}
       />

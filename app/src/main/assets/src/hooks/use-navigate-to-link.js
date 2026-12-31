@@ -95,8 +95,11 @@ const BIBLE_LOAD_FAILED_MSG = 'Couldn’t load the Bible. Check your connection,
  * (the longest chapter, Psalm 119) so a malformed range can't build an
  * absurd array.
  *
- * @param {{ verse?: number|null, verseEnd?: number|null }} endpoint
- * @returns {{ type: 'verse', verses: number[] } | null}
+ * The words somebody picked in it and sent (use-shared-passage-link.js) come with it, and the Bible they are of: the
+ * chapter is shown in that one for this visit, as it is for a verse the search found in another's words.
+ *
+ * @param {{ verse?: number|null, verseEnd?: number|null, sent?: any }} endpoint
+ * @returns {{ type: 'verse', verses: number[], sent?: any, edition?: string, over?: string } | null}
  */
 export function verseAnchorFor(endpoint) {
   if (!endpoint || endpoint.verse == null) return null;
@@ -106,7 +109,9 @@ export function verseAnchorFor(endpoint) {
     : start;
   const verses = [];
   for (let v = start; v <= end; v++) verses.push(v);
-  return { type: 'verse', verses };
+  if (!endpoint.sent) return { type: 'verse', verses };
+  const s = typeof StateStore !== 'undefined' && StateStore ? StateStore.get() : null;
+  return { type: 'verse', verses, sent: endpoint.sent, edition: endpoint.sent.ed, over: (s && s.settings && s.settings.translation) || 'nkjv' };
 }
 
 /* Endpoint kinds whose navigation is driven by a resolved `screen` (set from

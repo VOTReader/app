@@ -21,11 +21,14 @@
      citation     "Volume Two, Letter 1: The Wide Path · 3/28/05"
      siteLink     its page on the website ('' where it has none: the Bible)
      appLink      the link that opens it in the app ('' for the journal)
+     siteAt, appAt  the same two, opening at the words themselves ('' where nothing says which: a whole page)
 
    Settings (Settings > Sharing), each its own key for Copy and for Share:
      copyScripture / shareScripture: reference | translation | link | none
      copyLetters / shareLetters:     link | title | citation | none
-   and shareLink ('site' | 'app'), the link added wherever one is.
+     copyLink / shareLink:           site | app, the link that is added
+     copyHighlight / linkHighlight:  that link opens at the words themselves
+   Share opens VOTReader at the words; a copy names the page on the website (Corbin 2026-12-29).
 
    Where the chosen link does not exist the other one stands in (the Bible
    has no page on the website: its link is the app's); where neither does,
@@ -33,7 +36,7 @@
    =================================================================== */
 
 /** @typedef {{ kind: 'scripture' | 'letter', place: string, translation: string, title: string, citation: string,
-     siteLink: string, appLink: string, excerpts?: boolean }} PassageSource  excerpts: words of an Answers page (quotedPassage) */
+     siteLink: string, appLink: string, siteAt?: string, appAt?: string, excerpts?: boolean }} PassageSource  excerpts: words of an Answers page (quotedPassage) */
 /** @typedef {'copy' | 'share'} ShareAction */
 
 /** Settings > Sharing > From the Scriptures. */
@@ -52,7 +55,7 @@ export const LETTER_CHOICES = Object.freeze([
 ]);
 /** The settings keys and their defaults. */
 export const SHARE_ENDING_DEFAULTS = Object.freeze({
-  copyScripture: 'reference', copyLetters: 'link', shareScripture: 'reference', shareLetters: 'link',
+  copyScripture: 'reference', copyLetters: 'link', shareScripture: 'link', shareLetters: 'link',
 });
 
 /** The settings key for an action and a kind.
@@ -117,16 +120,30 @@ export const inQuotes = (text, excerpts) => quotedPassage(text, excerpts, '“�
 /** The link to add: the chosen one, else the other, else ''. The whole address, https:// included: Discord makes a
     link only of text that starts with it, so a bare "thevolumesoftruth.com/..." (11-28 to 12-21) could not be tapped,
     and it is how the flock's own links read (Corbin 12-21: "make sure that our links look like everyone else's").
-    @param {PassageSource} src @param {'site' | 'app'} target */
-export function sourceLink(src, target) {
-  return target === 'app' ? (src.appLink || src.siteLink || '') : (src.siteLink || src.appLink || '');
+    @param {PassageSource} src @param {'site' | 'app'} target @param {boolean} [at]  at the words themselves */
+export function sourceLink(src, target, at) {
+  const site = (at && src.siteAt) || src.siteLink, app = (at && src.appAt) || src.appLink;
+  return (target === 'app' ? app || site : site || app) || '';
+}
+
+/** The link an action adds (Settings > Sharing > Link opens). @param {Record<string, any> | null | undefined} settings
+    @param {ShareAction} action @returns {'site' | 'app'} */
+export function linkTarget(settings, action) {
+  if (action === 'copy') return settings && settings.copyLink === 'app' ? 'app' : 'site';
+  return settings && settings.shareLink === 'site' ? 'site' : 'app';
+}
+/** The one Share adds: of chosen words it is the first of the two a tap offers. */
+export const shareLinkSetting = () => linkTarget(liveSettings(), 'share');
+/** Does that link open at the words themselves (Settings > Sharing)? @param {Record<string, any> | null | undefined} settings @param {ShareAction} action */
+export function linkAtWords(settings, action) {
+  return action === 'copy' ? !!(settings && settings.copyHighlight) : !settings || settings.linkHighlight !== false;
 }
 
 /** What goes after the words for this source and choice ('' for nothing).
-    @param {PassageSource} src @param {string} choice @param {'site' | 'app'} target */
-export function endingFor(src, choice, target) {
+    @param {PassageSource} src @param {string} choice @param {'site' | 'app'} target @param {boolean} [at] */
+export function endingFor(src, choice, target, at) {
   if (choice === 'none') return '';
-  const link = sourceLink(src, target);
+  const link = sourceLink(src, target, at);
   /** @param {string} a @param {string} b */
   const lines = (a, b) => [a, b].filter(Boolean).join('\n');
   if (src.kind === 'scripture') {
@@ -153,8 +170,8 @@ export function sharedText(words, src, opts) {
   if (!src) return [String(words || '').trim(), note].filter(Boolean).join('\n\n');
   const settings = opts.settings !== undefined ? opts.settings : liveSettings();
   const choice = opts.choice || endingChoice(settings, opts.action, src.kind);
-  const target = opts.target || (settings && settings.shareLink === 'app' ? 'app' : 'site');
-  const end = endingFor(src, choice, target);
+  const target = opts.target || linkTarget(settings, opts.action);
+  const end = endingFor(src, choice, target, linkAtWords(settings, opts.action));
   if (!end && !note) return String(words || '').trim();
   return [quotedPassage(words, src.excerpts), note ? 'My note: ' + note : '', end].filter(Boolean).join('\n\n');
 }
@@ -166,7 +183,7 @@ export function sharedPage(src) {
   const settings = liveSettings();
   const choice = endingChoice(settings, 'share', src.kind);
   if (src.kind === 'scripture') return endingFor(src, choice === 'translation' ? choice : 'reference', 'app') + '\n' + sourceLink(src, 'app');
-  return endingFor(src, choice === 'none' ? 'link' : choice, settings && settings.shareLink === 'app' ? 'app' : 'site');
+  return endingFor(src, choice === 'none' ? 'link' : choice, linkTarget(settings, 'share'));
 }
 
 /** A passage named inside a longer text (a card in a journal entry): its name, the `words` that go with it, then its
@@ -179,7 +196,7 @@ export function namedPassage(src, action, words) {
   const scripture = src.kind === 'scripture';
   const name = scripture ? endingFor(src, choice === 'translation' ? choice : 'reference', 'app') : choice === 'citation' ? src.citation || src.title : src.title;
   const link = choice !== 'none' && (!scripture || choice === 'link' || !words);
-  return [name, ...(words || []), link ? sourceLink(src, scripture || (settings && settings.shareLink === 'app') ? 'app' : 'site') : ''].filter(Boolean).join('\n');
+  return [name, ...(words || []), link ? sourceLink(src, scripture ? 'app' : linkTarget(settings, action), linkAtWords(settings, action)) : ''].filter(Boolean).join('\n');
 }
 
 /** Can this source be shared with its citation as well (the letter's title and date over the link, "With title and

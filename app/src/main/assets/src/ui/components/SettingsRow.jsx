@@ -1,7 +1,7 @@
 /* ═══════════════════════════════════════════════════════════════════════
    SettingsRow — Cluster D (esbuild bundle-d.js)
-   The settings row kit: every row on the Settings screen is built from these parts (vot-ui 11-15; DataRow,
-   DataNavRow and RadioRows lived in SettingsScreen.jsx and each drew the name block by hand).
+   The settings row kit: every row on the Settings screen is built from these parts (vot-ui 11-15; DataRow and
+   DataNavRow lived in SettingsScreen.jsx and each drew the name block by hand).
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { useSettingsFind } from './settings-find.jsx';
@@ -102,23 +102,6 @@ export function DataRow({ label, desc = null, value = null, pill = false, childr
         {value != null && value !== '' ? <span className={pill ? 'ws3-pill' : 'settings-row-value'}>{value}</span> : null}
         {children}
       </div>
-    </div>
-  );
-}
-
-/** WS2 settings (st-share): a short choice drawn as rows with a radio each, right on the screen (no sheet). */
-export function RadioRows({ label, value, options, onChange, find = '' }) {
-  const f = useSettingsFind(label + ' ' + find + ' ' + options.map((/** @type {any} */ o) => o.label + ' ' + o.desc).join(' '));
-  if (!f.show) return null;
-  return (
-    <div role="radiogroup" aria-label={label} className="ws2-radios" data-found={f.place ? '' : undefined}>
-      {f.place ? <span className="ws2-place ws2-place-pad">{f.place}</span> : null}
-      {options.map((/** @type {any} */ o) => (
-        <button key={o.id} type="button" role="radio" aria-checked={value === o.id} className="settings-row ws2-radio" onClick={() => onChange(o.id)}>
-          <SetRowText label={o.label} desc={o.desc} />
-          <span className={'ws2-radio-dot' + (value === o.id ? ' is-on' : '')} aria-hidden="true" />
-        </button>
-      ))}
     </div>
   );
 }

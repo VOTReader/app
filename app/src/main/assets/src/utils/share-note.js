@@ -5,9 +5,9 @@
    (utils/notes-export.js); one note is a passage and what the reader wrote about it. */
 
 import { normalizeExcerptDisplay } from './excerpt-display.js';
-import { shareText, shareLinkSetting, LINK_NAME, offerOtherLink } from './copy-share.js';
+import { shareText, LINK_NAME, offerOtherLink } from './copy-share.js';
 import { markedWords, markSource, mendedWords } from './passage-copy.js';
-import { sharedText, canSwapLink } from './share-ending.js';
+import { sharedText, canSwapLink, shareLinkSetting } from './share-ending.js';
 
 /** The words a note stands on, as they read on the page.
     @param {{ groupId?: string, fullText?: string }} note @param {{ ann: { text?: string } }[]} segs */

@@ -68,6 +68,50 @@ export function landingRange(el, text, near = 0) {
   return null;
 }
 
+/** The Range over characters [start, end) of a block's own text, clamped to the block, or null where they name nothing in
+ *  it. Every text node counts, in order, as for the selection that made them (passage-copy.js clipOffset).
+ *  @param {Element} el @param {number} start @param {number} end
+ *  @returns {Range | null} */
+export function offsetRange(el, start, end) {
+  if (!(end > start) || start < 0) return null;
+  const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+  let at = 0, from = null, to = null;
+  for (let n = /** @type {Text | null} */ (walker.nextNode()); n; n = /** @type {Text | null} */ (walker.nextNode())) {
+    if (!from && start < at + n.data.length) from = [n, start - at];
+    if (from && end <= at + n.data.length) { to = [n, end - at]; break; }
+    at += n.data.length;
+  }
+  if (!from) return null;
+  const r = document.createRange();
+  r.setStart(from[0], from[1]);
+  if (to) r.setEnd(to[0], to[1]); else r.setEndAfter(el.lastChild || el);
+  return r.toString() ? r : null;
+}
+
+/** The blocks from one to another further down the same page; the first alone where the other is not there.
+ *  @param {Element} first @param {Element | null} [last] @returns {Element[]} */
+export function blocksTo(first, last) {
+  const all = last ? Array.from((first.closest('.screen-scroll') || document).querySelectorAll('[data-hl-key]')) : [];
+  const from = all.indexOf(first), to = all.indexOf(/** @type {Element} */ (last));
+  return from >= 0 && to > from ? all.slice(from, to + 1) : [first];
+}
+
+/** The words a shared link was made of (utils/passage-link.js), a Range for each block they stand in: what is between the
+ *  blocks, a chapter's headings and a verse's number, is not of them.
+ *  @param {Element[]} blocks  blocksTo's @param {{ start: number, end: number, endKey?: string }} at @returns {Range[]} */
+export function sentWords(blocks, { start, end, endKey }) {
+  const last = blocks.length - 1;
+  return /** @type {Range[]} */ (blocks.map((el, i) => offsetRange(el, i ? 0 : start, i < last || (endKey && !last) ? Infinity : end)).filter(Boolean));
+}
+
+/** One Range from the first of some words to the last. @param {Range[]} words @returns {Range | null} */
+export function spanOf(words) {
+  if (!words.length) return null;
+  const r = words[0].cloneRange(), end = words[words.length - 1];
+  r.setEnd(end.endContainer, end.endOffset);
+  return r;
+}
+
 /** A block taller than the page it stands on: a mark on it says nothing, and its middle is no place to begin. @param {Element} el */
 export function fillsPage(el) {
   const sc = el.closest('.screen-scroll');
@@ -127,7 +171,7 @@ export function scrollLandingIntoView(el, range, behavior, whole) {
   announceLanding(el);
   whenOpened(() => focusLanding(el, range));
   const box = el.getBoundingClientRect();
-  const tall = !!(sc && range) && box.height > 0.6 * sc.clientHeight;
+  const tall = !!(sc && range) && (box.height > 0.6 * sc.clientHeight || !el.contains(range.endContainer));   // or they go on in the blocks after it
   const r = tall && range ? range.getBoundingClientRect() : null;
   const words = r && r.height ? r : box;
   const first = whole && sc && el === sc.querySelector('[data-hl-key]:not(.letter-meta)');
@@ -158,6 +202,37 @@ const registry = () => (canHighlight() ? CSS.highlights : null);
 export function markLanding(...ranges) {
   const reg = registry(), words = /** @type {Range[]} */ (ranges.filter(Boolean));
   if (reg && words.length) reg.set(HIGHLIGHT, new Highlight(...words));
+}
+
+/**
+ * The words somebody sent stay lit until he taps (Corbin 12-29: "so the shared to person gets the app and the highlighted
+ * portion"), where a landing of the app's own fades: he may look up late, or read on to their end two screens below. They
+ * are found again when the page is drawn anew under them (a poem's lines that came late, a mark, another Bible's words).
+ * @param {() => Range[]} find @param {Element} on  what they stand in
+ * @returns {() => void} takes them down now
+ */
+export function keepLanding(find, on) {
+  const reg = registry();
+  /** @type {any} */ let mine = null;
+  const others = () => reg.has(HIGHLIGHT) && reg.get(HIGHLIGHT) !== mine;   // a later landing's words
+  const light = () => {
+    if (others()) { end(); return; }
+    const words = find();
+    mine = words.length ? new Highlight(...words) : null;
+    if (mine) reg.set(HIGHLIGHT, mine); else reg.delete(HIGHLIGHT);
+  };
+  const anew = new MutationObserver(light);
+  const end = () => {
+    anew.disconnect();
+    document.removeEventListener('click', end, true);
+    if (reg && !others()) reg.delete(HIGHLIGHT);
+  };
+  if (!reg) return end;
+  reg.delete(HIGHLIGHT);
+  light();
+  anew.observe(on, { childList: true, characterData: true, subtree: true });
+  document.addEventListener('click', end, true);
+  return end;
 }
 
 const PLACE = 'data-led-to';

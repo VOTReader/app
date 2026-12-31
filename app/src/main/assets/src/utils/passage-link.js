@@ -46,13 +46,39 @@ export function publicPassageKey(key) {
 }
 
 /**
+ * The words picked (Corbin 12-29, "so the shared to person gets the app and the highlighted portion"), beside the key and
+ * never in it, so that an older app opens at their first block all the same:
+ *   &r=START-END  characters of the block's text, END those of the last block where they go on into others
+ *   &e=KEY        that last block, on the same page
+ *   &t=EDITION    a chapter of the Bible: the one they were picked in (none: the NKJV); in another the same
+ *                 characters are other words
+ * @typedef {{ start: number, end: number, endKey?: string, ed?: string }} SentWords
+ */
+
+/** The page a key stands on: the key without its block. @param {string} key */
+const pageOf = (key) => key.replace(/:[^:]*$/, '');
+
+/** The words, if they are some on the page of `key`; null else. Bounded: an address can say anything.
+ * @param {string} key @param {any} words @returns {SentWords | null} */
+function wordsOn(key, words) {
+  const { start, end, endKey, ed } = words || {}, last = endKey == null || endKey === key ? null : publicPassageKey(endKey);
+  const count = (/** @type {any} */ n) => Number.isInteger(n) && n >= 0 && n <= 999999;
+  if (!count(start) || !count(end) || (last ? !end || pageOf(last) !== pageOf(key) : end <= start || (endKey != null && endKey !== key))) return null;
+  return { start, end, ...(last && { endKey: last }), ...(key.startsWith('bible:') && { ed: ed && /^[a-z0-9-]{2,12}$/.test(ed) ? ed : 'nkjv' }) };
+}
+
+/**
  * @param {unknown} key
+ * @param {SentWords | null} [words]  the words picked in it
  * @returns {string | null} the public address that opens this passage
  */
-export function passageLinkFor(key) {
-  const k = publicPassageKey(key);
+export function passageLinkFor(key, words) {
+  const k = publicPassageKey(key), w = k && wordsOn(k, words);
+  if (!k) return null;
   // Letters and chapters go by their bare name; ten names are both a letter's and a Word To Live By's, so the rest say which.
-  return k ? PUBLIC_APP_URL + k.replace(/:[^:]*$/, '').replace(/^(bible|letter):/, '').replace(/:/g, '-').replace('matthew-plain', 'matthew') + '?p=' + k : null;   // PUBLIC_KEY holds nothing an address must escape, so "John 3:16" reads as itself in it
+  const name = pageOf(k).replace(/^(bible|letter):/, '').replace(/:/g, '-').replace('matthew-plain', 'matthew');
+  return PUBLIC_APP_URL + name + '?p=' + k   // PUBLIC_KEY holds nothing an address must escape, so "John 3:16" reads as itself in it
+    + (w ? '&r=' + w.start + '-' + w.end + (w.endKey ? '&e=' + w.endKey : '') + (w.ed && w.ed !== 'nkjv' ? '&t=' + w.ed : '') : '');
 }
 
 /**
@@ -64,5 +90,17 @@ export function sharedPassageKey(search) {
   let p = null;
   try { p = new URLSearchParams(search || '').get('p'); } catch (_e) { return null; }
   return publicPassageKey(p);
+}
+
+/**
+ * The words an address names beside its key, or null.
+ * @param {string} search  location.search
+ * @returns {SentWords | null}
+ */
+export function sharedPassageWords(search) {
+  const key = sharedPassageKey(search);
+  if (!key) return null;
+  const at = new URLSearchParams(search), m = /^(\d{1,6})-(\d{1,6})$/.exec(at.get('r') || '');
+  return m ? wordsOn(key, { start: Number(m[1]), end: Number(m[2]), endKey: at.get('e'), ed: at.get('t') }) : null;
 }
 

@@ -126,18 +126,6 @@ function appShareSheet(text) {
   }
 }
 
-/** The link Share attaches: Settings › Copy & Share › Share Includes (cp3,
-    Corbin 2026-09-27). 'site' (the passage's page on thevolumesoftruth.com, where
-    it has one) unless the reader chose 'app' (Corbin 2026-10-25: "share the
-    website link the default one"). Read by the selection's Share and a note's.
-    @returns {'app' | 'site'} */
-export function shareLinkSetting() {
-  try {
-    const s = typeof StateStore !== 'undefined' && StateStore ? StateStore.get() : null;
-    return s && s.settings && s.settings.shareLink === 'app' ? 'app' : 'site';
-  } catch (_e) { return 'site'; }
-}
-
 /** @type {Set<(up: boolean) => void>} */
 const _watchers = new Set();
 /** Hear the phone's own share sheet come up over the page (true) and go (false). @param {(up: boolean) => void} cb @returns {() => void} the way to stop */

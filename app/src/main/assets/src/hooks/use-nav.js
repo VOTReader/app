@@ -187,6 +187,7 @@ export function useNav({
     window.navHandoff.clear('pendingHighlight');
     window.navHandoff.clear('pendingScrollHlKey');
     window.navHandoff.clear('pendingScrollText');
+    window.navHandoff.clear('pendingScrollRange');
     setScreen('home');
     setBookId(null);
     setChapterNum(null);

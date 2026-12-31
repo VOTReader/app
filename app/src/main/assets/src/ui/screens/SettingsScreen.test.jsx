@@ -301,44 +301,42 @@ describe('read-along settings disclosure', () => {
   });
 });
 
-/* Copy & Share (cp3, Corbin 2026-09-27): the Share link choice had to be reachable
-   without a long press ("on PC and others"), and a website link that highlights the
-   copied words is "an option, not the default". */
+/* Sharing. Share opens VOTReader at the words, a copy names the page on the website (Corbin 2026-12-29), and each is
+   set on its own, where he looks for it. */
 describe('Copy & Share group', () => {
-  // WS2 settings (st-share): the link choice is an on-screen radiogroup, "Links I share point to", website first.
-  const linkGroup = () => screen.getByRole('radiogroup', { name: 'Links open' });
+  const link = (/** @type {'share' | 'copy'} */ action) => screen.getByRole('button', { name: new RegExp('^When I ' + action + ', the link opens: ') });
+  const at = (/** @type {string} */ what) => within(row('Open at the words you ' + what)).getByRole('switch');
+  const says = () => [link('share').getAttribute('aria-label'), at('shared').getAttribute('aria-checked'), link('copy').getAttribute('aria-label'), at('copied').getAttribute('aria-checked')];
 
-  it('holds Links I share point to (the website link by default, share-fn 2026-10-25) and Highlight the passage (off by default)', () => {
+  it('a share opens VOTReader at the words, a copy the website', () => {
     renderSettings();
-    const labels = groupRowLabels('Sharing');
-    expect(labels).toEqual(expect.arrayContaining(['The website', 'VOTReader', 'Open at the words you shared']));
-    const radios = within(linkGroup()).getAllByRole('radio');
-    expect(radios.map((r) => r.querySelector('.settings-row-label').textContent)).toEqual(['The website', 'VOTReader']);
-    expect(within(linkGroup()).getByRole('radio', { name: /^The website/ }).getAttribute('aria-checked')).toBe('true');
-    expect(within(linkGroup()).getByRole('radio', { name: /^VOTReader/ }).getAttribute('aria-checked')).toBe('false');
-    expect(within(row('Open at the words you shared')).getByRole('switch').getAttribute('aria-checked')).toBe('false');
-    expect(groupHead('Sharing').textContent).toMatch(/Links open the website$/);
+    expect(says()).toEqual(['When I share, the link opens: VOTReader', 'true', 'When I copy, the link opens: The website', 'false']);
+    expect(groupHead('Sharing').textContent).toMatch(/Links open VOTReader, at the words you shared$/);
   });
 
-  it('writes through the keys Copy and Share read', () => {
-    const onToggle = vi.fn();
-    const onSetting = vi.fn();
-    renderSettings({ shareLink: 'site', linkHighlight: true }, { onToggle, onSetting });
-    expect(groupHead('Sharing').textContent).toContain('Links open the website, at the words you shared');
-    fireEvent.click(within(row('Open at the words you shared')).getByRole('switch'));
-    expect(onToggle).toHaveBeenCalledWith('linkHighlight');
-    fireEvent.click(within(linkGroup()).getByRole('radio', { name: /^VOTReader/ }));
-    expect(onSetting).toHaveBeenCalledWith('shareLink', 'app');
+  it('each says what is set for it and writes its own key', () => {
+    const onToggle = vi.fn(), onSetting = vi.fn();
+    renderSettings({ shareLink: 'site', linkHighlight: false, copyLink: 'app', copyHighlight: true }, { onToggle, onSetting });
+    expect(says()).toEqual(['When I share, the link opens: The website', 'false', 'When I copy, the link opens: VOTReader', 'true']);
+    expect(groupHead('Sharing').textContent).toMatch(/Links open the website$/);
+    fireEvent.click(at('shared'));
+    fireEvent.click(at('copied'));
+    expect(onToggle.mock.calls.map((c) => c[0])).toEqual(['linkHighlight', 'copyHighlight']);
+    fireEvent.click(link('share'));
+    fireEvent.click(screen.getByRole('radio', { name: /^VOTReader/ }));
+    fireEvent.click(link('copy'));
+    fireEvent.click(screen.getByRole('radio', { name: /^The website/ }));
+    expect(onSetting.mock.calls).toEqual([['shareLink', 'app'], ['copyLink', 'site']]);
   });
 
   // 2026-12-22: "Shared links open" needed a paragraph (the Bible has no page on the website; three ways to send the
   // other link once). The choice itself says where a Bible passage opens and what a friend without the app gets.
   it('the choice of link needs no paragraph under it', () => {
     renderSettings();
-    const group = document.querySelector('[data-settings-group="share"]');
-    expect(group.querySelector('.ws1-note')).toBeNull();
-    expect(within(linkGroup()).getByRole('radio', { name: /^The website/ }).textContent).toContain('Bible passages still open in VOTReader');
-    expect(within(linkGroup()).getByRole('radio', { name: /^VOTReader/ }).textContent).toContain('Anyone can read it in the browser');
+    expect(document.querySelector('[data-settings-group="share"] .ws1-note')).toBeNull();
+    fireEvent.click(link('share'));
+    expect(screen.getByRole('radio', { name: /^The website/ }).textContent).toContain('Bible passages still open in VOTReader');
+    expect(screen.getByRole('radio', { name: /^VOTReader/ }).textContent).toContain('Anyone can read it in the browser');
   });
 
   // SHARE1 (Corbin 2026-11-12, "make it controllable"): When I copy and When I share each have From the
@@ -349,26 +347,36 @@ describe('Copy & Share group', () => {
     const app = 'https://votreader.github.io/app/the-wide-path?p=letter:the-wide-path:1';
     const cases = [
       [{}, 'copy', 'letter', '"The words you picked"\n\n' + site],
-      [{ shareLink: 'app' }, 'share', 'letter', '"The words you picked"\n\n' + app],
-      [{ shareLetters: 'title' }, 'share', 'letter', '"The words you picked"\n\nThe Wide Path\n' + site],
+      [{}, 'share', 'letter', '"The words you picked"\n\n' + app + '&r=0-20'],
+      [{ linkHighlight: false }, 'share', 'letter', '"The words you picked"\n\n' + app],
+      [{ shareLink: 'site', linkHighlight: false, shareLetters: 'title' }, 'share', 'letter', '"The words you picked"\n\nThe Wide Path\n' + site],
       [{ copyLetters: 'citation' }, 'copy', 'letter', '"The words you picked"\n\nVolume Two, Letter 1: The Wide Path · 3/28/05\n' + site],
       [{ shareLetters: 'none' }, 'share', 'letter', 'The words you picked'],
-      [{ linkHighlight: true }, 'share', 'letter', '"The words you picked"\n\n' + site + '#:~:text=The%20words%20you%20picked'],
+      [{ shareLink: 'site' }, 'share', 'letter', '"The words you picked"\n\n' + site + '#:~:text=The%20words%20you%20picked'],
+      [{ copyHighlight: true }, 'copy', 'letter', '"The words you picked"\n\n' + site + '#:~:text=The%20words%20you%20picked'],
+      [{ copyLink: 'app' }, 'copy', 'letter', '"The words you picked"\n\n' + app],
     ];
     for (const [settings, action, kind, want] of cases) {
       expect(sharePreviewText(/** @type {any} */ (action), /** @type {any} */ (kind), settings), JSON.stringify(settings)).toBe(want);
     }
-    // Scripture: the reference by default, its translation, its link (the app's: the Bible has no page on the site), nothing.
+    // Scripture: the reference by default, its translation (the NKJV's words are never called another Bible's), its link (the app's: the Bible has no page on the site), nothing.
     expect(sharePreviewText('copy', 'scripture', {})).toMatch(/^"For God so loved the world that He gave His only begotten Son"\n\n\S.* 3:16$/);
-    expect(sharePreviewText('share', 'scripture', { shareScripture: 'translation' })).toMatch(/ 3:16 \([A-Z][A-Za-z-]*\)$/);
-    expect(sharePreviewText('share', 'scripture', { shareScripture: 'link' })).toMatch(/ 3:16\nhttps:\/\/votreader\.github\.io\/app\/john-3\?p=bible:john:3:16$/);
+    const g = /** @type {any} */ (globalThis), had = [g.TRANSLATION_OPTIONS, g.StateStore];
+    g.TRANSLATION_OPTIONS = [{ id: 'nkjv', label: 'NKJV' }, { id: 'bsb', label: 'BSB' }];
+    g.StateStore = { get: () => ({ settings: { translation: 'bsb' } }) };
+    try {
+      expect(sharePreviewText('share', 'scripture', { shareScripture: 'translation' })).toMatch(/ 3:16 \(NKJV\)$/);
+      const link = 'https://votreader.github.io/app/john-3?p=bible:john:3:16';
+      expect(sharePreviewText('share', 'scripture', {}).split('\n').pop()).toBe(link + '&r=0-61');
+      expect(sharePreviewText('share', 'scripture', { linkHighlight: false }).split('\n').pop()).toBe(link);
+    } finally { [g.TRANSLATION_OPTIONS, g.StateStore] = had; }
     expect(sharePreviewText('copy', 'scripture', { copyScripture: 'none' })).toBe('For God so loved the world that He gave His only begotten Son');
     // The cards show exactly those texts, both kinds in each: one card while a copy is the same as a share, else one for each.
-    for (const settings of [{}, { copyScripture: 'link', shareLetters: 'citation', shareLink: 'app' }]) {
+    for (const settings of [{ copyScripture: 'link', shareLink: 'site', linkHighlight: false }, {}]) {
       cleanup();
       const { container } = renderSettings(settings);
       const cards = Array.from(container.querySelectorAll('.ws2-share-preview'));
-      expect(cards.length).toBe(Object.keys(settings).length ? 2 : 1);
+      expect(cards.length).toBe(Object.keys(settings).length ? 1 : 2);
       cards.forEach((card, i) => {
         const action = i === 0 ? 'share' : 'copy';
         const samples = Array.from(card.querySelectorAll('.ws2-share-sample')).map((el) =>
@@ -383,7 +391,7 @@ describe('Copy & Share group', () => {
     renderSettings({}, { onSetting });
     // lw-check-a11y: each row is heard with its section (When I copy / When I share), so the two are told apart.
     const field = (/** @type {string} */ name) => screen.getAllByRole('button', { name: new RegExp('^When I (copy|share), ' + name + ': ') });
-    expect(field('from the Bible').map((b) => b.getAttribute('aria-label'))).toEqual(['When I share, from the Bible: Reference', 'When I copy, from the Bible: Reference']);
+    expect(field('from the Bible').map((b) => b.getAttribute('aria-label'))).toEqual(['When I share, from the Bible: Reference and link', 'When I copy, from the Bible: Reference']);
     expect(field('from the letters').map((b) => b.getAttribute('aria-label'))).toEqual(['When I share, from the letters: Link', 'When I copy, from the letters: Link']);
     fireEvent.click(field('from the Bible')[0]);
     fireEvent.click(screen.getByRole('radio', { name: /^Reference and translation/ }));

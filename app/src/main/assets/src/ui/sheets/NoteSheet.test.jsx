@@ -448,21 +448,20 @@ describe('NoteSheet Share outcome (A15)', () => {
     expect(sent.length).toBe(2);
     // U07.2: quoted and cited, the note marked as the reader's own, so it can't read as Scripture.
     // 2026-11-11: the link stands in for the reference ("Append only the link itself").
-    // SHARE1 (2026-11-12): quoted as every share is (ASCII), then My note, then Settings' Scripture choice (the reference).
-    expect(sent[0].text).toBe('"anchor"\n\nMy note: Saved note\n\nJohn 3:16');
+    // SHARE1 (2026-11-12): quoted as every share is (ASCII), then My note, then Settings' Scripture choice (the reference and its link).
+    expect(sent[0].text).toBe('"anchor"\n\nMy note: Saved note\n\nJohn 3:16\nhttps://votreader.github.io/app/john-3?p=bible:john:3:16');
     expect(sent[1].text).toBe('anchor\n\nSaved note');
   });
 
-  /* share-fn (Corbin 2026-10-25, "share the website link the default one"): a note on a letter
-     sends the letter's page on the website, as the selection's Share does; Share Includes App
-     Link sends the app's. */
-  it('a note on a letter shares the website link by default, the app link under App Link', async () => {
+  /* A note on a letter sends the app's link (Corbin 2026-12-29, "'share' should point more to the app"), as the
+     selection's Share does, or the letter's page on the website where he set that. */
+  it('a note on a letter shares the app link by default, the website\'s where he chose it', async () => {
     const g = /** @type {any} */ (globalThis);
     const sent = /** @type {any[]} */ ([]);
     setNav('share', (d) => { sent.push(d); return Promise.resolve(); });
     g.findEntryContext = () => ({ kind: 'letter', screen: 'vot-letter', collection: 'Volume Two', title: 'The Wide Path' });
     try {
-      for (const settings of [{}, { shareLink: 'app' }]) {
+      for (const settings of [{ shareLink: 'site', linkHighlight: false }, {}]) {
         g.StateStore = { get: () => ({ settings }) };
         setupStores({ body: 'Saved note' });
         window.AnnotationStore.getByGroup = () => [{ key: 'letter:the-wide-path:1', ann: { id: 'g1', groupId: 'g1', kind: 'highlight', color: 'yellow', text: 'anchor' } }];
@@ -492,15 +491,15 @@ describe('NoteSheet Share outcome (A15)', () => {
       render(<NoteSheet groupId="g1" startInEditMode={false} onClose={() => {}} />);
       fireEvent.click(screen.getByText('Share'));
       await act(async () => { for (let i = 0; i < 5; i++) await new Promise((r) => setTimeout(r, 0)); });
-      expect(g.showToast.mock.calls[0][0].html).toMatch(/^Not shared\. Share sends the website link\. .*Use the app link/);
+      expect(g.showToast.mock.calls[0][0].html).toMatch(/^Not shared\. Share sends the app link\. .*Use the website link/);
       const btn = /** @type {HTMLElement} */ (document.querySelector('#vot-toast-share-link button'));
       btn.click();
       await act(async () => { for (let i = 0; i < 5; i++) await new Promise((r) => setTimeout(r, 0)); });
     } finally { delete g.findEntryContext; delete g.StateStore; delete g.hideToast; document.getElementById('vot-toast-share-link')?.remove(); }
     expect(sent.length).toBe(2);
     // MERGE8: quoted as SHARE1 quotes every share (ASCII), then Settings' letters choice (the link alone).
-    expect(sent[0].text).toBe('"anchor"\n\nMy note: Saved note\n\nhttps://www.thevolumesoftruth.com/The_Wide_Path');
-    expect(sent[1].text).toBe('"anchor"\n\nMy note: Saved note\n\nhttps://votreader.github.io/app/the-wide-path?p=letter:the-wide-path:1');
+    expect(sent[0].text).toBe('"anchor"\n\nMy note: Saved note\n\nhttps://votreader.github.io/app/the-wide-path?p=letter:the-wide-path:1');
+    expect(sent[1].text).toBe('"anchor"\n\nMy note: Saved note\n\nhttps://www.thevolumesoftruth.com/The_Wide_Path#:~:text=anchor');
   });
 
   it('a share the reader cancels stays quiet', async () => {

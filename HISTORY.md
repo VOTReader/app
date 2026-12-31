@@ -10,6 +10,7 @@ Reverse-chronological; each landed CI-green + deployed. Each landing adds its on
 detailed entry to the "Detailed session log" below. Until 2026-09-22 this index lived in CLAUDE.md; it moved here
 verbatim so the briefing that auto-loads into every session stays short.
 
+- **Share opens the app at the words** (12-31, overhaul) — Corbin, 12-29: "so the shared to person gets the app and the highlighted portion", "copy pasting should still simply point to TVOT proper". The words stay lit until a tap, a verse opens in the Bible it was picked in, and Settings › Sharing has the link for Share and for Copy apart.
 - **What Timothy asked for, and twenty chats' second wave** (12-31, overhaul and search) — reading begins at "A Word of Warning", the welcome and the credits in his words; 220 mends in storage, marks, Search, Find, auto scroll, page turns, songs and the Scripture Web. `604e093d8`, `124bf1313`.
 - **Change after change on one update** (12-27) — `npm run stack add`, `npm run stack ship`: built, tested and landed once for all of them; CI in about 5 minutes instead of 30, a commit checked in seconds, and the tests that only read the source are gone.
 - **The whole app, gone over by twenty chats** (12-27, overhaul and search) — some six hundred mends joined in one night: everyone who sings a letter under it, Google's bar kept off the sheet, the reader's own choice of translations, one guard for a second tap; the safer place for photos comes later in two updates.

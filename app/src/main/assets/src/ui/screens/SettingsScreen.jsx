@@ -20,13 +20,13 @@ import { passageLinkFor, PUBLIC_APP_URL } from '../../utils/passage-link.js';
 import { siteUrl, pageTarget } from '../../utils/site-link.js';
 import { passageSourceFor } from '../../utils/passage-copy.js';
 import { gardenSizes, gardenSizesNote } from '../../utils/garden.js';
-import { SCRIPTURE_CHOICES, LETTER_CHOICES, endingChoice, endingKey, sharedText } from '../../utils/share-ending.js';
+import { SCRIPTURE_CHOICES, LETTER_CHOICES, endingChoice, endingKey, linkAtWords, linkTarget, sharedText } from '../../utils/share-ending.js';
 import { AudioPlayer } from '../../utils/audio-player.js';
 import { UiIcon } from '../components/UiIcon.jsx';
 import { ListRow, Segmented, SectionLabel, UiButton, whole } from '../components/UiParts.jsx';
 import { ActionSheet, SelectSheet } from '../components/SelectField.jsx';
 import { TranslationSheet } from '../components/TranslationSheet.jsx';
-import { SettingsNavRow, SettingsStepRow, SetRowText, DataRow, RadioRows, Toggle } from '../components/SettingsRow.jsx';
+import { SettingsNavRow, SettingsStepRow, SetRowText, DataRow, Toggle } from '../components/SettingsRow.jsx';
 import { settingsFindContext, SettingsSection, Findable, findMatches, typedWords, useSettingsFind } from '../components/settings-find.jsx';
 import { InstallRow, InstallSteps, installFlowNow } from '../components/InstallCard.jsx';
 import { MovePhoneSheet, moveTitle } from '../components/MovePhoneSheet.jsx';
@@ -751,44 +751,37 @@ function _platformLabel(platform) {
 
 // Search groups by the reader's vocabulary, including controls hidden behind
 // dependencies. A match opens its group; dependent rows still obey their toggles.
-/** Settings › Sharing › Links open (cp3): the link Copy and Share add. WS2 settings (st-share): website first. The Bible
-    has no page there, so its line says where that link goes (it was a paragraph under the choice). */
+/** Settings › Sharing › Link opens: the link Share adds, and the one a copy does. The Bible has no page on the website, so
+    its line says where that link goes (it was a paragraph under the choice). */
 const SHARE_LINK_OPTIONS = [
-  { id: 'site', label: 'The website', desc: 'Bible passages still open in VOTReader' },
   { id: 'app', label: 'VOTReader', desc: 'Anyone can read it in the browser' },
+  { id: 'site', label: 'The website', desc: 'Bible passages still open in VOTReader' },
 ];
-/** The link the preview shows under its words: the one Share would send for The Wide Path's first paragraph,
-    from passage-link (the app) or site-link (the website, the words as a text fragment when Highlight is on).
-    @param {'app' | 'site'} which @param {boolean} highlight */
-export function sharePreviewLink(which, highlight) {
-  if (which === 'app') return passageLinkFor('letter:the-wide-path:1') || PUBLIC_APP_URL;
-  return siteUrl(pageTarget('The Wide Path'), highlight ? [['The', 'words', 'you', 'picked']] : undefined);
-}
+/** What the preview sends: words of John 3:16, the NKJV's, and as if they were some of The Wide Path's first paragraph; and where they stand there. */
+export const SHARE_PREVIEW_VERSE = 'For God so loved the world that He gave His only begotten Son';
+const PREVIEW_VERSE = 'bible:john:3:16', PREVIEW_VERSE_AT = { start: 0, end: SHARE_PREVIEW_VERSE.length };
+const PREVIEW_KEY = 'letter:the-wide-path:1', PREVIEW_WORDS = [['The', 'words', 'you', 'picked']], PREVIEW_AT = { start: 0, end: 20 };
 
-/** SHARE1: the preview's two passages, named by the same functions Copy and Share use (utils/passage-copy.js
-    passageSourceFor, with the reader's translation), so the preview says what the real text will. The Wide Path is
-    named from its data when Volume Two is loaded, else from the same parts written out.
-    @param {Record<string, any>} settings */
-function previewSources(settings) {
-  const highlight = !!settings.linkHighlight;
-  const words = [['The', 'words', 'you', 'picked']];
+/** SHARE1: the preview's two passages, named by the same function Copy and Share use (utils/passage-copy.js
+    passageSourceFor), so the preview says what the real text will. The Wide Path is
+    named from its data when Volume Two is loaded, else from the same parts written out. */
+function previewSources() {
   let scripture = null, letter = null;
-  try { scripture = passageSourceFor(['bible:john:3:16']); } catch (_e) { scripture = null; }
-  try { letter = passageSourceFor(['letter:the-wide-path:1'], words); } catch (_e) { letter = null; }
+  try { scripture = passageSourceFor([PREVIEW_VERSE], [[SHARE_PREVIEW_VERSE]], 'nkjv', PREVIEW_VERSE_AT); } catch (_e) { scripture = null; }
+  try { letter = passageSourceFor([PREVIEW_KEY], PREVIEW_WORDS, undefined, PREVIEW_AT); } catch (_e) { letter = null; }
+  const page = pageTarget('The Wide Path');
   return {
     scripture: scripture || { kind: /** @type {'scripture'} */ ('scripture'), place: 'John 3:16', translation: 'NKJV', title: 'John 3:16',
-      citation: 'John 3:16 (NKJV)', siteLink: '', appLink: passageLinkFor('bible:john:3:16') || PUBLIC_APP_URL },
+      citation: 'John 3:16 (NKJV)', siteLink: '', appLink: passageLinkFor(PREVIEW_VERSE) || PUBLIC_APP_URL },
     letter: letter || { kind: /** @type {'letter'} */ ('letter'), place: 'Volume Two, Letter 1: The Wide Path', translation: '',
       title: 'The Wide Path', citation: 'Volume Two, Letter 1: The Wide Path \u00B7 3/28/05',
-      siteLink: sharePreviewLink('site', highlight), appLink: sharePreviewLink('app', highlight) },
+      siteLink: siteUrl(page), siteAt: siteUrl(page, PREVIEW_WORDS), appLink: passageLinkFor(PREVIEW_KEY) || '', appAt: passageLinkFor(PREVIEW_KEY, PREVIEW_AT) || '' },
   };
 }
-export const SHARE_PREVIEW_VERSE = 'For God so loved the world that He gave His only begotten Son';
-
 /** SHARE1: exactly what Copy or Share sends for the preview's passage of this kind, with these settings.
     @param {'copy' | 'share'} action @param {'scripture' | 'letter'} kind @param {Record<string, any>} settings */
 export function sharePreviewText(action, kind, settings) {
-  const src = previewSources(settings)[kind];
+  const src = previewSources()[kind];
   return sharedText(kind === 'scripture' ? SHARE_PREVIEW_VERSE : 'The words you picked', src, { action, settings });
 }
 
@@ -810,12 +803,12 @@ function SharePreviewSample({ text }) {
   );
 }
 
-/** Settings > Sharing > When I copy / When I share: From the Scriptures and From the letters (the shared select
-    rows), then what it sends for a sample passage. @param {{ action: 'copy' | 'share', settings: Record<string, any>,
-    onSetting: (k: string, v: any) => void, preview: boolean }} props */
-function ShareEndingSection({ action, settings, onSetting, preview }) {
-  const heading = action === 'copy' ? 'When I copy' : 'When I share';
-  const verb = action === 'copy' ? 'copy copied clipboard paste' : 'share shared send friend message email whatsapp facebook';
+/** Settings > Sharing > When I copy / When I share: From the Scriptures and From the letters, the link and whether it goes to
+    the words themselves, then what it sends for a sample passage. @param {{ action: 'copy' | 'share', settings: Record<string, any>,
+    onSetting: (k: string, v: any) => void, onToggle: (k: string) => void, preview: boolean }} props */
+function ShareEndingSection({ action, settings, onSetting, onToggle, preview }) {
+  const copy = action === 'copy', heading = copy ? 'When I copy' : 'When I share';
+  const verb = copy ? 'copy copied clipboard paste' : 'share shared send friend message email whatsapp facebook';
   return (
     <SettingsSection label={heading}>
       <SelectField title={heading + ', from the Bible'} label="From the Bible" heard={heading + ', from the Bible'}
@@ -826,8 +819,15 @@ function ShareEndingSection({ action, settings, onSetting, preview }) {
         find={verb + ' letter letters other writings page title citation date volume link website'}
         value={endingChoice(settings, action, 'letter')} options={LETTER_CHOICES}
         onChange={(v) => onSetting(endingKey(action, 'letter'), v)} />
+      <SelectField title={heading + ', the link opens'} label="Link opens" heard={heading + ', the link opens'}
+        find={verb + ' links open point to website app'}
+        value={linkTarget(settings, action)} options={SHARE_LINK_OPTIONS}
+        onChange={(v) => onSetting(copy ? 'copyLink' : 'shareLink', v)} />
+      <SettingsRow label={copy ? 'Open at the words you copied' : 'Open at the words you shared'}
+        find="link words highlight goes straight marks"
+        checked={linkAtWords(settings, action)} onToggle={() => onToggle(copy ? 'copyHighlight' : 'linkHighlight')} />
       {preview ? (
-        <div className="ws2-share-preview" aria-label={action === 'copy' ? 'What a copy looks like' : 'What a share looks like'}>
+        <div className="ws2-share-preview" aria-label={copy ? 'What a copy looks like' : 'What a share looks like'}>
           <SharePreviewSample text={sharePreviewText(action, 'scripture', settings)} />
           <SharePreviewSample text={sharePreviewText(action, 'letter', settings)} />
         </div>
@@ -1672,28 +1672,16 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
           </SettingsSection>
         </SettingsGroup>
 
-        {/* Sharing (cp3, Corbin 2026-09-27). A copy of a letter ends with its link on thevolumesoftruth.com
-            (utils/site-link.js); so does Share, unless the reader picks the app's. WS2 settings (st-share): the choice
-            as two rows on the screen, and Open at the words you shared (intuit-fix #43: "highlight" is kept for the
-            reader's own marks). The other one for once: a tap on Share offers both. */}
+        {/* Sharing. Share gives VOTReader's link, a copy of a letter its page on thevolumesoftruth.com (Corbin 2026-12-29);
+            each is set on its own. "Open at the words", for "highlight" is kept for the reader's own marks. The other link
+            for once: a tap on Share offers both. */}
         <SettingsGroup sub={glance.share} {...groupProps('share')}>
           {/* SHARE1 (Corbin 2026-11-12, "For links, make it controllable ... Share should be a different thing"): what
               Copy and Share add after the words, each set on its own, with what it sends under each. */}
-          <ShareEndingSection action="share" settings={settings} onSetting={onSetting} preview={mode === 'screen'} />
+          <ShareEndingSection action="share" settings={settings} onSetting={onSetting} onToggle={onToggle} preview={mode === 'screen'} />
           {/* The copy's sample only where a copy differs: the same card twice said nothing the second time. */}
-          <ShareEndingSection action="copy" settings={settings} onSetting={onSetting} preview={mode === 'screen'
+          <ShareEndingSection action="copy" settings={settings} onSetting={onSetting} onToggle={onToggle} preview={mode === 'screen'
             && ['scripture', 'letter'].some((/** @type {any} */ k) => sharePreviewText('copy', k, settings) !== sharePreviewText('share', k, settings))} />
-          <SettingsSection label="Links open">
-            <RadioRows label="Links open" find="links I share point to shared link copy website app"
-              value={settings.shareLink === 'app' ? 'app' : 'site'} options={SHARE_LINK_OPTIONS}
-              onChange={(v) => onSetting("shareLink", v)} />
-            <SettingsRow
-              label="Open at the words you shared"
-              find="share link words highlight website goes straight marks"
-              checked={!!settings.linkHighlight}
-              onToggle={() => onToggle("linkHighlight")}
-            />
-          </SettingsSection>
         </SettingsGroup>
 
         {/* WS2 settings (st-quality): on the root the Garden row opens this picker directly; it ends in a door to

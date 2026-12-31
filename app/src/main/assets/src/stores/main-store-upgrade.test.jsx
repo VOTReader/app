@@ -253,13 +253,14 @@ describe("everything main 53ae2f891 kept for a reader, opened by this build", ()
     for (const k of RETIRED_BY_OVERHAUL) expect(RETIRED_SETTINGS).toContain(k);
     for (const [k, v] of Object.entries(saved)) {
       if (RETIRED_BY_OVERHAUL.includes(k)) { expect(k in now, k).toBe(false); continue; }
-      if (k === 'fontStyle' || k === 'defaultsRev') continue;   // the default-flip round of 12-22, below
+      if (['fontStyle', 'shareLink', 'linkHighlight', 'defaultsRev'].includes(k)) continue;   // the default-flip rounds of 12-22 and 12-29, below
       expect(now[k], k).toEqual(v);
     }
     expect([saved.fontStyle, saved.touched && saved.touched.fontStyle, now.fontStyle]).toEqual(['classic', undefined, 'source-serif-4']);
     const picked = renderHook(() => useSettings({ savedSettings: { ...clone(saved), touched: { ...saved.touched, fontStyle: true } }, theme: 'light' }));
     expect(picked.result.current.settings.fontStyle).toBe('classic');
-    expect(Object.keys(now).filter((k) => !(k in saved)).sort()).toEqual(['copyLetters', 'copyScripture', 'googleBar', 'keepStarred', 'shareLetters', 'shareScripture', 'tapVerse']);
+    expect([saved.shareLink, saved.touched && saved.touched.shareLink, now.shareLink, now.linkHighlight, now.copyLink, now.copyHighlight]).toEqual(['site', undefined, 'app', true, 'site', false]);
+    expect(Object.keys(now).filter((k) => !(k in saved)).sort()).toEqual(['copyHighlight', 'copyLetters', 'copyLink', 'copyScripture', 'googleBar', 'keepStarred', 'shareLetters', 'shareScripture', 'tapVerse']);
     expect(now.tapVerse).toBe(true);
     expect(now.showReadingDot).toBe(true);   // a stored choice stands; the off default is for an empty profile
     expect([now.fontScale, now.showScrollNotch, now.answersReadingPath, now.dwellMs]).toEqual(['1.3', false, false, '45000']);

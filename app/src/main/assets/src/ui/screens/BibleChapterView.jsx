@@ -8,7 +8,7 @@ import { HeroListen, bibleHero } from '../components/AudioPlayButton.jsx';
 import { ReadAlongHighlight } from '../components/ReadAlongHighlight.jsx';
 import { FindInUnit } from '../components/FindInUnit.jsx';
 import { scrollBehavior } from '../../utils/reduced-motion.js';
-import { scrollLandingIntoView, markPlace } from '../../utils/landing-mark.js';
+import { blocksTo, keepLanding, markPlace, scrollLandingIntoView, sentWords, spanOf } from '../../utils/landing-mark.js';
 import { EndNav, usePageEnds } from '../components/EndNav.jsx';
 import { ChapterLetters } from '../components/ChapterLetters.jsx';
 import { tapToggle } from '../../utils/tap-guard.js';
@@ -18,6 +18,7 @@ import { recordingTranslationFor, textForRecording } from '../../utils/audio-tex
 import { BackHintPill } from '../components/BackHintPill.jsx';
 import { MiniTitleBand } from '../components/MiniTitleBand.jsx';
 import { OfflineEditions } from '../../utils/offline-editions.js';
+import { markedBlock } from '../../renderer/mark-keys.js';
 import { usePageActive } from '../pager/page-context.js';
 import { pageArrows } from '../pager/page-ends.js';
 import { UiIcon } from '../components/UiIcon.jsx';
@@ -171,7 +172,7 @@ export function BibleChapterView(props) {
     if (!visitShown || !visit || visitCentredRef.current === visit) return;
     visitCentredRef.current = visit;
     const el = bodyRef.current ? /** @type {HTMLElement | null} */ (bodyRef.current.querySelector('#v-' + visit.verse)) : null;
-    if (el && typeof el.scrollIntoView === 'function') scrollLandingIntoView(el, null, 'instant');
+    if (el && typeof el.scrollIntoView === 'function') scrollLandingIntoView(el, spanOf(wordsRef.current()), 'instant');
   }, [visitShown, visit]);
   /* "Book · Chapter N" is what the narrator announces before verse 1: the
      read-along's lead-in sits there (ReadAlongHighlight, 2026-09-22). */
@@ -188,6 +189,12 @@ export function BibleChapterView(props) {
   // The book as its recordings name it: they have one Matthew (utils/audio-track.js recordedBookId).
   const heard = bibleAudio && bibleAudio.bookId && bibleAudio.bookId !== book.id ? { ...book, id: bibleAudio.bookId } : book;
   const unmark = React.useRef(() => {});   // takes the landing's line down (markPlace)
+  /** The words of a shared link (use-shared-passage-link.js), and where they stand on this page, in the Bible they are of. */
+  const sent = (surpriseAnchor && surpriseAnchor.sent) || null, wordsRef = React.useRef(/** @type {() => Range[]} */ (() => []));
+  wordsRef.current = () => {
+    const at = (/** @type {string} */ key) => markedBlock(/** @type {HTMLElement} */ (bodyRef.current), key), first = sent && sent.ed === shownTranslation && at(sent.key);
+    return first ? sentWords(blocksTo(first, sent.endKey && at(sent.endKey)), sent) : [];
+  };
   // Restored-Name chrome lookup. When settings.restoredNames is on and
   // books-restored.js has an entry for this chapter, swap the chrome.
   // Fall back silently to the standard chrome otherwise.
@@ -214,7 +221,7 @@ export function BibleChapterView(props) {
     unmark.current = markPlace(verseEls());
     const timer = setTimeout(() => {
       const el = verseEls()[0];
-      if (el) scrollLandingIntoView(el, null, scrollBehavior());
+      if (el) scrollLandingIntoView(el, spanOf(wordsRef.current()), scrollBehavior());
     }, 150);
     const fadeTimer = setTimeout(() => setHighlightedVerses([]), 4000);
     // v01-02: the cleanup cancels the fade, so it must also clear the landing: the
@@ -226,6 +233,9 @@ export function BibleChapterView(props) {
   // v01-02: a landing belongs to the chapter it landed in, even on a way of moving
   // that leaves the anchor set.
   React.useEffect(() => () => { setHighlightedVerses([]); setVisit(null); unmark.current(); }, [book.id, chapter.num]);
+  // The words somebody sent are lit once the Bible they were picked in is on the page.
+  const lit = !!sent && !surpriseAnchor.landed && !inert && sent.ed === shownTranslation;
+  React.useEffect(() => (lit && bodyRef.current ? keepLanding(() => wordsRef.current(), bodyRef.current) : undefined), [lit, sent, chapterKey]);
   /* A tap on one heading hides every heading of the chapter, and the button that brings them back stands at its top,
      out of sight from the middle: the tap says what it did and offers it back where the reader is. */
   const hideHeadings = () => {
@@ -273,7 +283,7 @@ export function BibleChapterView(props) {
         // idea A's row hangs in the "Back to" band, under the pill: the band's own hairline is the one below it
         const visitRow = visitShown ? (
           <div className="visit-ed-row">
-            <span className="visit-ed-note">Shown in {translationLabel(visitEdition)}, as you searched</span>
+            <span className="visit-ed-note">Shown in {translationLabel(visitEdition)}, {sent ? 'as it was shared' : 'as you searched'}</span>
             <button type="button" className="ui-link visit-ed-btn" onClick={readOwnEdition}>Read in {translationLabel(readerTranslation)}</button>
           </div>
         ) : null;

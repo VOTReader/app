@@ -194,3 +194,63 @@ describe('BibleChapterView — a translation picked during the visit shows at on
     }
   });
 });
+
+/* Corbin 12-29: "open at the words you shared and the VOTReader app, so the shared to person gets the app and the highlighted
+   portion". The link says which characters of the verse, and of which Bible (use-shared-passage-link.js). */
+describe('BibleChapterView — the words somebody sent', () => {
+  const had = [globalThis.CSS, globalThis.Highlight];
+  beforeEach(() => {
+    globalThis.HighlightableText = ({ text, hlKey }) => <span data-hl-key={hlKey}>{text}</span>;
+    globalThis.Highlight = class extends Set { constructor(...words) { super(words); } };
+    globalThis.CSS = { highlights: new Map(), supports: () => true };
+  });
+  afterEach(() => { [globalThis.CSS, globalThis.Highlight] = had; });
+  const lit = () => [...(globalThis.CSS.highlights.get('vot-landing') || [])].map(String);
+  const sent = (words, more = {}) => ({ type: 'verse', verses: [13], edition: words.ed, over: 'nkjv', sent: { key: 'bible:exodus:20:13', ...words }, ...more });
+
+  it('are lit in the Bible he reads too, and stay so until he taps', () => {
+    render(at(20, sent({ start: 10, end: 20, ed: 'nkjv' })));
+    act(() => { vi.advanceTimersByTime(60000); });
+    expect(lit()).toEqual(['not murder']);
+    expect(row()).toBeNull();
+    fireEvent.click(document.querySelector('#v-14'));
+    expect(lit()).toEqual([]);
+  });
+
+  it('of another Bible show the chapter in that one for this visit, and go with it', () => {
+    render(at(20, sent({ start: 11, end: 19, ed: 'kjv' })));
+    expect(lit()).toEqual(['not kill']);
+    expect(row().textContent).toContain('Shown in KJV, as it was shared');
+    fireEvent.click(row().querySelector('button'));
+    expect(verse(13)).toContain('You shall not murder.');
+    expect(lit()).toEqual([]);
+  });
+
+  it('wait for a Bible that is still on its way: the same characters of the NKJV are other words', () => {
+    const kjv = globalThis.BIBLE_KJV, anchor = sent({ start: 11, end: 19, ed: 'kjv' });
+    delete globalThis.BIBLE_KJV;
+    const { rerender } = render(at(20, anchor));
+    act(() => { vi.advanceTimersByTime(500); });
+    expect(lit()).toEqual([]);
+    globalThis.BIBLE_KJV = kjv;
+    rerender(at(20, anchor));
+    expect(lit()).toEqual(['not kill']);
+  });
+
+  it('go on into the next verse, without its number', () => {
+    render(at(20, { ...sent({ start: 14, end: 13, endKey: 'bible:exodus:20:14', ed: 'nkjv' }), verses: [13, 14] }));
+    expect(lit()).toEqual(['murder.', 'You shall not']);
+  });
+
+  it('are of that chapter and that landing alone', () => {
+    const anchor = sent({ start: 10, end: 20, ed: 'nkjv' }), { rerender } = render(at(20, anchor));
+    rerender(at(21, anchor));
+    expect(lit()).toEqual([]);
+    cleanup();
+    render(at(20, { ...anchor, landed: true }));
+    expect(lit()).toEqual([]);
+    cleanup();
+    render(<OnStrip active={false}>{at(20, anchor)}</OnStrip>);
+    expect(lit()).toEqual([]);
+  });
+});

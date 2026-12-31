@@ -86,6 +86,9 @@ import { recommendedTranslations } from '../utils/recommended-translations.js';
    Round 2: Corbin, 2026-10-25, "Make the share settings in VOTReader share the website link the
    default one": Share Includes moves from the app's link to the website's, for every reader who
    never picked one (a reader who chose App Link in Settings is touched and keeps it).
+   Round 4: Corbin, 2026-12-29, "open at the words you shared and the VOTReader app ... these features should be
+   default, copy pasting should still simply point to TVOT proper": Share gives the app's link, at the words, a verse's
+   too; a copy has settings of its own from here on (copyLinkFor).
    @type {ReadonlyArray<Readonly<Record<string, any[]>>>}  key → [old default, new default] */
 const DEFAULT_FLIPS = Object.freeze([
   // showReadingDot left round 1 with the three tabs (2026-11-10): the marker is off by default now (Continue is a
@@ -95,6 +98,7 @@ const DEFAULT_FLIPS = Object.freeze([
   // Round 3 (the lead, 12-22): the text a reader never chose a font for moves from the phone's serif to the app's own face,
   // so a page is one family. Whoever picked System Serif is `touched` and keeps it.
   Object.freeze({ fontStyle: ['classic', DEFAULT_READING_FONT] }),
+  Object.freeze({ shareLink: ['site', 'app'], linkHighlight: [false, true], shareScripture: ['reference', 'link'] }),
 ]);
 
 /** The text scale from which the app lays out for large text (the root class vot-large-text). */
@@ -171,11 +175,24 @@ export function defaultFlipsFor(savedS, flips = DEFAULT_FLIPS) {
   const out = {};
   for (let i = Number(savedS.defaultsRev) || 0; i < flips.length; i++) {
     for (const [key, [from, to]] of Object.entries(flips[i])) {
-      if (!touched[key] && (!(key in savedS) || savedS[key] === from)) out[key] = to;
+      // As the earlier rounds of this pass left it: round 4 takes back what round 2 did.
+      const cur = key in out ? out[key] : savedS[key];
+      if (!touched[key] && (!(key in savedS) || cur === from)) out[key] = to;
     }
   }
   out.defaultsRev = flips.length;
   return out;
+}
+
+/**
+ * Until round 4 a copy's link had Share's two settings. Where he had chosen one of them himself, his copies stay as he set them.
+ * @param {Record<string, any>} savedS
+ * @returns {Record<string, any>}
+ */
+export function copyLinkFor(savedS) {
+  const touched = (savedS.touched && typeof savedS.touched === 'object') ? savedS.touched : {};
+  if ('copyLink' in savedS) return {};
+  return { ...(touched.shareLink && savedS.shareLink === 'app' && { copyLink: 'app' }), ...(touched.linkHighlight && savedS.linkHighlight && { copyHighlight: true }) };
 }
 
 /**
@@ -203,7 +220,7 @@ export function useSettings({ savedSettings, theme }) {
     // Section Headings went back off at every reload for a reader who had turned them on again.
     const migrated = legacyChromeFor(savedS);
     // Default flips (DEFAULT_FLIPS above): every round this profile has not been through.
-    Object.assign(migrated, defaultFlipsFor(savedS));
+    Object.assign(migrated, defaultFlipsFor(savedS), copyLinkFor(savedS));
     // #24 (held4, hub ruling 11-28): a profile that has never held a Text size starts from the phone's font size
     // (utils/phone-text-scale.js), clamped and snapped to the app's steps. Every profile written since WL1 holds
     // fontScale (the mount write persists the whole merged object), so existing installs count as having chosen and
@@ -264,16 +281,12 @@ export function useSettings({ savedSettings, theme }) {
       // `...savedS` cannot shadow it, so every profile starts ON, as the row's desc says.
       searchSynonyms: true,
       showBookmarkNav: true,
-      // Copy & Share (cp3, Corbin 2026-09-27): the link Share attaches ('app' | 'site'; of
-      // chosen words it is the first of the two a tap offers), and whether a website link also quotes the copied words
-      // so the site opens on them highlighted (off: the link names the letter alone). The website's
-      // link is the default since 2026-10-25 (DEFAULT_FLIPS round 2 carries it to older profiles).
-      shareLink: "site",
-      linkHighlight: false,
-      // SHARE1 (Corbin 2026-11-12, "For links, make it controllable"): what Copy and Share add after the words, each
-      // set on its own (utils/share-ending.js SHARE_ENDING_DEFAULTS): Scripture its reference without the translation,
-      // the letters their page on the website alone. New keys, so every profile starts on these.
-      copyScripture: "reference", copyLetters: "link", shareScripture: "reference", shareLetters: "link",
+      // Sharing (utils/share-ending.js), each set on its own for Share and for Copy (Corbin 2026-11-12, "For links, make it
+      // controllable"): the link ('app' | 'site'; of chosen words Share's is the first of the two a tap offers), whether it
+      // opens at the words themselves, and what is added after a verse and after a letter's words. Share opens VOTReader at
+      // the words, a copy names the page on the website (Corbin 2026-12-29; DEFAULT_FLIPS round 4).
+      shareLink: "app", linkHighlight: true, copyLink: "site", copyHighlight: false,
+      copyScripture: "reference", copyLetters: "link", shareScripture: "link", shareLetters: "link",
       showScrollNotch: true,
       // Settings › Reading › Answers Reading Path (AOGCG, 2026-10-22): the Answers landing's ticks,
       // "N read" counts and Continue row. A new key, so every profile starts on, as the row says.

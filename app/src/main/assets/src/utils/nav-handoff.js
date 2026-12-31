@@ -58,6 +58,10 @@
      webMine            true | string (a link's id: My Web opens on its card) | null
         writer: screen-routes (__openScriptureWeb's opts.mine; Yours > Links)
         reader: ScriptureWebScreen (peek + clear as it opens)
+     pendingScrollRange the words a shared link was made of (SentWords, utils/passage-link.js) | null
+        writer: use-shared-passage-link
+        reader: use-dom-annotation-sync (take, with pendingScrollFlash: they are lit until he taps, not saved)
+        cleared by: with pendingScrollHlKey
      pendingScrollFlash string (the pendingScrollHlKey to flash) | null
         writer: use-shared-passage-link (a shared letter passage, U07.6); use-navigate-to-link (a link's end, meta.lit)
         reader: use-dom-annotation-sync (take when the scroll finds the block: the line beside it, and the words of pendingScrollText)

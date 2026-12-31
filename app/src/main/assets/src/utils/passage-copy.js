@@ -89,7 +89,7 @@ import { passageSource, isQuotedWords } from './answers-contents.js';
 import { blockId, blockIndexOf } from './hl-keys.js';
 import { passageLinkFor } from './passage-link.js';
 import { gatheredFrom, placeName } from './reading-order.js';
-import { liveSettings, quotedPassage, sharedText } from './share-ending.js';
+import { quotedPassage, sharedText } from './share-ending.js';
 // Which blocks a range covers, and where its ends sit on a verse number (rs1): one definition with the toolbar's.
 import { OFF_PAGE, VERSE_NUMBER, readingBlocksIn, clipTo, readingRange, fromFirstWord, toWholeWords } from './reading-range.js';
 import { tongueAt } from './book-category.js';
@@ -171,18 +171,6 @@ export function pageEdition(key) {
     @param {string} label */
 export function citedLabel(label) {
   return String(label).replace(/[-\s]R$/, '');
-}
-
-/** cp3 (Corbin 2026-09-27): "the attached link actually HIGHLIGHTS the shared
-    text on the website proper. Great idea, but that should be an option, not
-    the default. Default should just be the link to the main letter." A website
-    link names the letter's page (a compilation entry's section) unless
-    Settings › Copy & Share › Highlight the Passage is on; then it quotes the
-    copied words as well (#:~:text=), and the site opens on them highlighted.
-    Read from Settings at the moment of the copy, like the translation.
-    @returns {boolean} */
-export function highlightLinks() {
-  return !!liveSettings()?.linkHighlight;
 }
 
 /** Does the Bible reader show this book in the reader's translation? Every
@@ -345,12 +333,34 @@ function firstOf(key) {
   return entry ? key + ':' + blockId((entry.blocks || entry.paragraphs || [])[0], 0) : key;
 }
 
-/** SHARE1: an origin as a share-ending source (null when it names nothing), with its website link and the app's
-    link for `key` (the first block, or the page).
-    @param {Origin} origin @param {string} siteLink @param {string | null | undefined} key
+/** SHARE1: an origin as a share-ending source (null when it names nothing), with its link on the website and the app's own for
+    `key` (the first block, or the page), and each of them at the words themselves.
+    @param {Origin} origin @param {string | null | undefined} key @param {string[][]} [words]  the words, line by line
+    @param {import('./passage-link.js').SentWords | null} [range]  where they stand, from the block `key` on
     @returns {import('./share-ending.js').PassageSource | null} */
-function sourceOf({ reference, kind, place = '', translation = '', title = '', citation = '', quoteKeys }, siteLink, key) {
-  return reference && kind ? { kind, place, translation, title, citation, excerpts: quoteKeys && true, siteLink, appLink: (key && passageLinkFor(firstOf(key))) || '' } : null;
+function sourceOf({ reference, kind, place = '', translation = '', title = '', citation = '', quoteKeys, target }, key, words, range) {
+  return reference && kind ? { kind, place, translation, title, citation, excerpts: quoteKeys && true,
+    siteLink: siteUrl(target), siteAt: words && siteUrl(target, words),
+    appLink: (key && passageLinkFor(firstOf(key))) || '', appAt: (key && range && passageLinkFor(key, range)) || '' } : null;
+}
+
+/** Where a clip's boundary stands in its block's text, every text node counted in order.
+    @param {Element} el @param {Node} node @param {number} offset */
+function clipOffset(el, node, offset) {
+  const r = document.createRange();
+  r.selectNodeContents(el);
+  r.setEnd(node, offset);
+  return r.toString().length;
+}
+
+/** Where the picked words stand, for the app's link to them (utils/passage-link.js).
+    @param {{ el: Element, key?: string | null, clip: Range }[]} parts @returns {import('./passage-link.js').SentWords | null} */
+function pickedRange(parts) {
+  const keyed = parts.filter((p) => p.key), first = keyed[0], last = keyed[keyed.length - 1];
+  return first ? {
+    start: clipOffset(first.el, first.clip.startContainer, first.clip.startOffset), end: clipOffset(last.el, last.clip.endContainer, last.clip.endOffset),
+    endKey: String(last.key), ed: first.el.closest('[data-translation]')?.getAttribute('data-translation') || undefined,
+  } : null;
 }
 
 /** The data-copy-key a range's words are declared under, or ''. @param {Range} range */
@@ -363,20 +373,20 @@ function hostKey(range) {
  * SHARE1: where these blocks are from, as Copy and Share name them (utils/share-ending.js), for a passage
  * that is not a selection on screen: a note's, a mark's. null for words no reader can open (the journal).
  * @param {string[]} keys  the blocks' keys, in reading order
- * @param {string[][]} [quote]  the words, block by block: for a website link's text fragment (Highlight the passage), and a
+ * @param {string[][]} [quote]  the words, block by block: for a website link's text fragment, and a
  *   mark's or a note's may be another Bible's than the page's, which is named only when all of them are its own; else the
  *   NKJV, which is always at hand, if they are that one's
  * @param {string} [bible]  the edition the words were marked in, where the mark kept it: that one is named
+ * @param {import('./passage-link.js').SentWords | null} [range]  where the words stand, for the app's link to them
  * @returns {import('./share-ending.js').PassageSource | null}
  */
-export function passageSourceFor(keys, quote, bible) {
+export function passageSourceFor(keys, quote, bible, range) {
   const list = (keys || []).map((k) => String(k || '').replace(/:\d+-\d+$/, '')).filter(Boolean);
   if (!list.length) return null;
-  const origin = passageOrigin(list);
-  const site = siteUrl(origin.target, quote && highlightLinks() ? quote : undefined);
-  const source = sourceOf(origin, site, list[0]);
-  if (!source || !quote || !isVerseKey(list[0]) || !list[0].startsWith('bible:')) return source;
-  if (translationOptions().some((o) => o.id === bible)) {
+  const origin = passageOrigin(list), ofBible = isVerseKey(list[0]) && list[0].startsWith('bible:'), known = translationOptions().some((o) => o.id === bible);
+  const source = sourceOf(origin, list[0], quote, range && ofBible ? known ? { ...range, ed: bible } : null : range);   // of a Bible nobody knows, they would be other words
+  if (!source || !quote || !ofBible) return source;
+  if (known) {
     source.translation = bareTag(translationTag(list[0], list[list.length - 1], bible));
     return source;
   }
@@ -397,11 +407,14 @@ export function passageSourceFor(keys, quote, bible) {
 }
 
 /** The same for a mark or a note: from its first block to its last, with the words it was made on, as they are kept (' … ' between blocks).
- *  @param {string[]} keys @param {string} [words] @param {{ ann: { bible?: string, whole?: number | string } }[]} [segs] its marks: they
- *  keep the Bible they were made in (since 2026-12-31; one on a whole verse since 12-25) */
+ *  @param {string[]} keys @param {string} [words] @param {{ key: string, ann: { bible?: string, whole?: number | string, start?: number,
+ *  end?: number, text?: string } }[]} [segs] its marks: they keep the Bible they were made in (since 2026-12-31; one on a whole verse since
+ *  12-25), and where the words stand, for the app's link: only while each still covers exactly the words it kept (an older text's do not) */
 export const markSource = (keys, words, segs = []) => {
-  const [bible, ...others] = new Set(segs.map(({ ann }) => ann.bible || ann.whole));
-  return passageSourceFor(keys, words ? words.split(' … ').map((l) => l.split(/\s+/)) : undefined, others.length ? undefined : String(bible));
+  const [bible, ...others] = new Set(segs.map(({ ann }) => ann.bible || ann.whole)), last = segs[segs.length - 1];
+  const kept = last && segs.length === (keys || []).length && segs.every(({ key, ann }, i) => key === keys[i] && ann.text && Number(ann.end) - Number(ann.start) === ann.text.length);
+  return passageSourceFor(keys, words ? words.split(' … ').map((l) => l.split(/\s+/)) : undefined, others.length ? undefined : String(bible),
+    kept ? { start: Number(segs[0].ann.start), end: Number(last.ann.end), endKey: last.key } : null);
 };
 
 /** The reading page on screen, for the ⋯ menu: its name, its place on the site (a letter's page, a compilation
@@ -415,10 +428,8 @@ export function pageOnScreen(root = document) {
   const key = host ? host.getAttribute('data-copy-key') || '' : '';
   const origin = key ? passageOrigin([key]) : null;
   if (!host || !origin || (!origin.reference && !origin.target)) return null;
-  const link = siteUrl(origin.target);
   const first = host.querySelector('[data-hl-key]');
-  return { link, reference: origin.reference,
-    source: sourceOf(origin, link, first ? first.getAttribute('data-hl-key') : null) };
+  return { link: siteUrl(origin.target), reference: origin.reference, source: sourceOf(origin, first ? first.getAttribute('data-hl-key') : null) };
 }
 
 /** Does the boundary at `offset` in `node` fall inside a word ("Bel|oved")?
@@ -524,17 +535,16 @@ function verseNumberOf(el) {
  * `text` quotes `body`, leaves a blank line, then gives the `link` (its place
  * on thevolumesoftruth.com, cp2) alone, or the `reference` where there is no
  * link (cp4; Corbin 2026-11-11). Without one, `text` is `body`, then the link. With `numbers` false the verse numbers are left
- * out, and a single verse never has one. The link
- * names the letter's page (a compilation entry's section) and quotes the copied
- * words only with `quote` (by default the reader's Highlight the Passage, cp3).
+ * out, and a single verse never has one. The link names the letter's page (a compilation entry's section); whether it also goes
+ * to the words themselves is the reader's setting (share-ending.js linkAtWords).
  * The range is read as the reading text it covers (rs1, utils/reading-range.js):
  * a selection of one verse number alone copies its verse.
  * @param {Range} selected
- * @param {{ numbers?: boolean, quote?: boolean }} [opts]
+ * @param {{ numbers?: boolean }} [opts]
  * @returns {{ text: string, source: import('./share-ending.js').PassageSource | null, body: string, reference: string,
- *   link: string, keys: string[], isPublic: boolean } | null}
+ *   keys: string[], isPublic: boolean } | null}
  */
-export function passageCopy(selected, { numbers = true, quote = highlightLinks() } = {}) {
+export function passageCopy(selected, { numbers = true } = {}) {
   if (!selected || selected.collapsed) return null;
   const covered = readingRange(selected);
   const range = covered ? covered.range : selected;
@@ -559,8 +569,8 @@ export function passageCopy(selected, { numbers = true, quote = highlightLinks()
   // SHARE1 (Corbin 2026-11-12, "make it controllable"): what follows the words is the reader's Copy setting for
   // Scripture or the letters (utils/share-ending.js); the source carries both links for Share's own setting.
   const done = (/** @type {string} */ body, /** @type {Origin} */ origin, /** @type {Range[]} */ clips, /** @type {string} */ key, /** @type {string[]} */ keys, isPublic = true) => {
-    const link = siteUrl(origin.target, quote ? quoteLines(clips) : undefined), source = sourceOf(origin, link, key);
-    return { text: sharedText(body, source, { action: 'copy' }), source, body, reference: origin.reference, link, keys, isPublic };
+    const source = sourceOf(origin, key, quoteLines(clips), pickedRange(parts));
+    return { text: sharedText(body, source, { action: 'copy' }), source, body, reference: origin.reference, keys, isPublic };
   };
   const keys = parts.map((p) => p.key).filter((k) => k !== null);
   if (!keys.length) {
@@ -690,8 +700,8 @@ export function markedWords(groupId, words) {
   if (!marks.length) return offThePage(groupId, words);
   for (const run of runsOf(marks)) {
     const range = rangeOver(run);
-    const plain = passageCopy(range, { numbers: false, quote: false });
-    if (plain && lettersOf(plain.body) === lettersOf(words)) return /** @type {{ body: string }} */ (passageCopy(range, { quote: false })).body;
+    const plain = passageCopy(range, { numbers: false });
+    if (plain && lettersOf(plain.body) === lettersOf(words)) return /** @type {{ body: string }} */ (passageCopy(range)).body;
   }
   return offThePage(groupId, words);
 }

@@ -42,10 +42,11 @@ describe('A whole page, from the ⋯ menu', () => {
     expect(page('bible:john:3', { shareScripture: 'translation' })).toBe('John 3 (NKJV)\n' + link);
   });
   it('a letter goes as the reader set it, and is never empty', () => {
-    expect(page('letter:the-wide-path:0')).toBe(SITE);
-    expect(page('letter:the-wide-path:0', { shareLetters: 'none' })).toBe(SITE);
-    expect(page('letter:the-wide-path:0', { shareLetters: 'title' })).toBe('The Wide Path\n' + SITE);
-    expect(page('letter:the-wide-path:0', { shareLink: 'app' })).toBe(app('the-wide-path', 'letter:the-wide-path:0'));
+    const link = app('the-wide-path', 'letter:the-wide-path:0');
+    expect(page('letter:the-wide-path:0')).toBe(link);
+    expect(page('letter:the-wide-path:0', { shareLetters: 'none' })).toBe(link);
+    expect(page('letter:the-wide-path:0', { shareLetters: 'title' })).toBe('The Wide Path\n' + link);
+    expect(page('letter:the-wide-path:0', { shareLink: 'site' })).toBe(SITE);
   });
 });
 
@@ -54,8 +55,9 @@ describe('From the Scriptures, on Copy and on Share, each set on its own', () =>
   const link = app('john-3', 'bible:john:3:16');
   for (const action of /** @type {const} */ (['copy', 'share'])) {
     const key = action + 'Scripture';
-    it(action + ': Reference (the default), Reference and translation, Reference and link, Nothing', () => {
-      expect(text(action, range)).toBe('"' + W + '"\n\nJohn 3:16-18');
+    it(action + ': Reference (a copy\'s default), Reference and translation, Reference and link (a share\'s), Nothing', () => {
+      expect(text(action, range)).toBe('"' + W + '"\n\nJohn 3:16-18' + (action === 'share' ? '\n' + link : ''));
+      expect(text(action, range, { [key]: 'reference' })).toBe('"' + W + '"\n\nJohn 3:16-18');
       expect(text(action, range, { [key]: 'translation' })).toBe('"' + W + '"\n\nJohn 3:16-18 (NKJV)');   // cite-r: NKJV-R cited as NKJV
       expect(text(action, range, { [key]: 'link' })).toBe('"' + W + '"\n\nJohn 3:16-18\n' + link);
       expect(text(action, range, { [key]: 'none' })).toBe(W);
@@ -80,32 +82,48 @@ describe('From the Scriptures, on Copy and on Share, each set on its own', () =>
 
 describe('From the letters, on Copy and on Share, each set on its own', () => {
   const key = ['letter:the-wide-path:1'];
+  const APP = app('the-wide-path', 'letter:the-wide-path:1');
   for (const action of /** @type {const} */ (['copy', 'share'])) {
-    const k = action + 'Letters';
+    const k = action + 'Letters', own = action === 'copy' ? SITE : APP;
     it(action + ': Link (the default), Title and link, Full citation and link, Nothing', () => {
-      expect(text(action, key)).toBe('"' + W + '"\n\n' + SITE);
-      expect(text(action, key, { [k]: 'title' })).toBe('"' + W + '"\n\nThe Wide Path\n' + SITE);
-      expect(text(action, key, { [k]: 'citation' })).toBe('"' + W + '"\n\nVolume Two, Letter 1: The Wide Path · 3/28/05\n' + SITE);
+      expect(text(action, key)).toBe('"' + W + '"\n\n' + own);
+      expect(text(action, key, { [k]: 'title' })).toBe('"' + W + '"\n\nThe Wide Path\n' + own);
+      expect(text(action, key, { [k]: 'citation' })).toBe('"' + W + '"\n\nVolume Two, Letter 1: The Wide Path · 3/28/05\n' + own);
       expect(text(action, key, { [k]: 'none' })).toBe(W);
     });
   }
-  it('Links I share point to: The app puts the app\'s link in every tier (an old stored value keeps working)', () => {
-    const link = app('the-wide-path', 'letter:the-wide-path:1');
-    expect(text('copy', key, { shareLink: 'app' })).toBe('"' + W + '"\n\n' + link);
-    expect(text('share', key, { shareLink: 'app', shareLetters: 'title' })).toBe('"' + W + '"\n\nThe Wide Path\n' + link);
+  it('Share gives the app\'s link and Copy the website\'s, each till its own setting says else (Corbin 2026-12-29)', () => {
+    const [share, copy] = /** @type {const} */ (['share', 'copy']).map((action) => (/** @type {any} */ set) => text(action, key, set).split('\n').pop());
+    for (const set of [{}, { copyLink: 'site' }, { copyLink: 'app' }]) expect(share(set)).toBe(APP);
+    expect(share({ shareLink: 'site' })).toBe(SITE);
+    for (const set of [{}, { shareLink: 'site' }, { shareLink: 'app' }]) expect(copy(set)).toBe(SITE);
+    expect(copy({ copyLink: 'app' })).toBe(APP);
+  });
+  it('a share\'s link opens at the words themselves, a copy\'s at their page, each till its own setting says else', () => {
+    const src = passageSourceFor(key, [['Beloved', 'walk']], undefined, { start: 10, end: 22 });
+    const link = (/** @type {'copy' | 'share'} */ action, /** @type {any} */ set) => { settings = { translation: 'rnkjv', ...set }; return sharedText(W, src, { action }).split('\n').pop(); };
+    const there = { app: APP + '&r=10-22', site: SITE + '#:~:text=Beloved%20walk' };
+    expect(link('share', {})).toBe(there.app);
+    expect(link('share', { shareLink: 'site' })).toBe(there.site);
+    expect(link('share', { linkHighlight: false })).toBe(APP);
+    expect(link('share', { linkHighlight: false, shareLink: 'site', copyHighlight: true })).toBe(SITE);
+    expect(link('copy', {})).toBe(SITE);
+    expect(link('copy', { copyHighlight: true })).toBe(there.site);
+    expect(link('copy', { copyHighlight: true, copyLink: 'app' })).toBe(there.app);
+    expect(link('copy', { copyLink: 'app' })).toBe(APP);
   });
   it('every link it writes is one Discord links: the last line, whole, starting https:// (Corbin 12-21)', () => {
     for (const action of /** @type {const} */ (['copy', 'share'])) {
       for (const choice of ['link', 'title', 'citation']) {
-        for (const shareLink of ['site', 'app']) {
-          const last = text(action, key, { [action + 'Letters']: choice, shareLink }).split('\n').pop();
-          expect(last, action + ' ' + choice + ' ' + shareLink).toMatch(/^https:\/\/[a-z.]+\/\S*[^\s<.,:;"'\])]$/);
+        for (const to of ['site', 'app']) {
+          const last = text(action, key, { [action + 'Letters']: choice, [action + 'Link']: to }).split('\n').pop();
+          expect(last, action + ' ' + choice + ' ' + to).toMatch(/^https:\/\/[a-z.]+\/\S*[^\s<.,:;"'\])]$/);
         }
       }
     }
   });
   it('a letter without a number (a preface) is cited by its title and collection', () => {
-    expect(text('share', ['letter:v1-preface:0'], { shareLetters: 'citation' })).toMatch(/^"For God so loved the world"\n\nPreface \(Volume One\)\nhttps:\/\/www\.thevolumesoftruth\.com\//);
+    expect(text('share', ['letter:v1-preface:0'], { shareLetters: 'citation' })).toMatch(/^"For God so loved the world"\n\nPreface \(Volume One\)\nhttps:\/\/votreader\.github\.io\/app\/v1-preface\?p=/);
   });
   it('a page the website does not have (an Answers topic with no address) gets the app\'s link; the journal travels as the words alone', () => {
     const src = passageSourceFor(['wtlb:prayer:0']);
@@ -130,13 +148,13 @@ describe('From the letters, on Copy and on Share, each set on its own', () => {
 describe('a note\'s Share and the settings', () => {
   it('a note keeps "My note:" between the quote and what is added', () => {
     settings = {};
-    expect(sharedText(W, passageSourceFor(['bible:john:3:16']), { action: 'share', note: 'Mine' })).toBe('"' + W + '"\n\nMy note: Mine\n\nJohn 3:16');
+    expect(sharedText(W, passageSourceFor(['bible:john:3:16']), { action: 'share', note: 'Mine' })).toBe('"' + W + '"\n\nMy note: Mine\n\nJohn 3:16\n' + app('john-3', 'bible:john:3:16'));
     settings = { shareLetters: 'none' };
     expect(sharedText(W, passageSourceFor(['letter:the-wide-path:1']), { action: 'share', note: 'Mine' })).toBe('"' + W + '"\n\nMy note: Mine');
     expect(sharedText(W, null, { action: 'share', note: 'Mine' })).toBe(W + '\n\nMine');
   });
   it('defaults and unknown stored values', () => {
-    expect(SHARE_ENDING_DEFAULTS).toEqual({ copyScripture: 'reference', copyLetters: 'link', shareScripture: 'reference', shareLetters: 'link' });
+    expect(SHARE_ENDING_DEFAULTS).toEqual({ copyScripture: 'reference', copyLetters: 'link', shareScripture: 'link', shareLetters: 'link' });
     expect(endingChoice({ copyScripture: 'bogus' }, 'copy', 'scripture')).toBe('reference');
     expect(endingChoice(null, 'share', 'letter')).toBe('link');
     expect(SCRIPTURE_CHOICES.map((o) => o.label)).toEqual(['Reference', 'Reference and translation', 'Reference and link', 'Nothing']);

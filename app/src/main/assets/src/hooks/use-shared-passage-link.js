@@ -18,7 +18,7 @@
    that is already open.
    =================================================================== */
 
-import { sharedPassageKey, publicPassageKey } from '../utils/passage-link.js';
+import { sharedPassageKey, sharedPassageWords, publicPassageKey } from '../utils/passage-link.js';
 import { showToast } from '../utils/toast.js';
 import { openingUp, settleAddress, landOpening, failOpening, closeOpening } from '../utils/opening.js';
 import { appWillBeReplaced } from '../components/HydrationGate.jsx';
@@ -41,12 +41,14 @@ function books() { return (typeof BOOKS !== 'undefined') ? BOOKS : null; }
    decided, even before App rendered or its effect ran, is still remounted for. */
 /** @type {string | null} */
 let _parkedSharedKey = null;
+/** The words picked in it, parked with it. @type {import('../utils/passage-link.js').SentWords | null} */
+let _parkedSharedWords = null;
 /** &web= with it: the words' card on the Scripture Web, not their page (utils/scripture-web/web-link.js): which card,
  * and a passage's verses. @type {any[]} */
 let _web = [];
 
 /** Tests only: forget a parked key. */
-export function _resetSharedPassagePark() { _parkedSharedKey = null; }
+export function _resetSharedPassagePark() { _parkedSharedKey = null; _parkedSharedWords = null; }
 
 /**
  * @param {any} win   window (injected for the tests)
@@ -64,6 +66,7 @@ export function openSharedPassage(win, navigateToLink, final = true) {
     return parked;
   }
   _web = /[?&]web=(verse|chapter)(?:s(?::|%3A)(\d+))?(?:&|$)/i.exec(win.location.search) || [];
+  _parkedSharedWords = sharedPassageWords(win.location.search);
   settleAddress(win);
   _parkedSharedKey = key;
   openKey(win, key, navigateToLink, final);
@@ -114,9 +117,16 @@ function openKey(win, key, navigateToLink, final) {
       closeSoon();
       return;
     }
-    // U07.6: mark the passage a friend sent. A Bible verse flashes by its verse anchor; any other passage asks the
-    // scroll that finds its block to flash it once (use-dom-annotation-sync).
-    if (ep && ep.type !== 'bible' && win.navHandoff) win.navHandoff.set('pendingScrollFlash', ep.key || key);
+    // U07.6: mark the passage a friend sent, and light the words themselves. The Bible's chapter does both by its verse
+    // anchor; any other passage asks the scroll that finds its block to (use-dom-annotation-sync).
+    const sent = _parkedSharedWords;
+    if (ep && ep.type !== 'bible' && win.navHandoff) {
+      win.navHandoff.set('pendingScrollFlash', ep.key || key);
+      win.navHandoff.set('pendingScrollRange', sent);
+    } else if (ep && sent && typeof TRANSLATION_OPTIONS !== 'undefined' && TRANSLATION_OPTIONS.some((/** @type {any} */ o) => o.id === sent.ed)) {
+      ep.sent = { ...sent, key };
+      if (sent.endKey) ep.verseEnd = +sent.endKey.split(':')[3];
+    }
     landOpening(win);
     navigateToLink(ep, { silent: true });
   };
@@ -173,6 +183,7 @@ export function installSharedPassageHook(win, navigateToLink, final = true) {
     const key = publicPassageKey(k);
     if (!key) return false;
     _web = [];
+    _parkedSharedWords = null;   // the installed app hands over the key alone
     _parkedSharedKey = key; // W41: handed to a mount that is then replaced, it outlives it too
     openKey(win, key, navigateToLink, final);
     return true;

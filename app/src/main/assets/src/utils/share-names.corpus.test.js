@@ -57,8 +57,7 @@ describe('a card in a journal, copied', () => {
   it('and its link is the page’s, the app’s at its first words', () => {
     const topic = { type: 'letter-card', volKey: 'answers', letterId: 'god-speaks-about-idolatry' };
     expect(cardText(topic, 'copy')).toBe('God Speaks About Idolatry\nhttps://answersonlygodcangive.com/God_Speaks_About_Idolatry');
-    settings = { shareLink: 'app' };
-    expect(cardText(topic, 'copy')).toMatch(/^God Speaks About Idolatry\nhttps:\/\/votreader\.github\.io\/app\/wtlb-god-speaks-about-idolatry\?p=wtlb:god-speaks-about-idolatry:\d+$/);
+    expect(cardText(topic, 'share')).toMatch(/^God Speaks About Idolatry\nhttps:\/\/votreader\.github\.io\/app\/wtlb-god-speaks-about-idolatry\?p=wtlb:god-speaks-about-idolatry:\d+$/);
     expect(cardText({ type: 'chapter-card', bookId: 'john', chapter: 3 }, 'copy')).toMatch(/^John 3(\n|$)/);
   });
   it('an excerpt that has marks of its own gets no second pair', () => {

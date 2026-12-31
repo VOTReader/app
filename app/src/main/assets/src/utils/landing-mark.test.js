@@ -1,7 +1,102 @@
-import { describe, it, expect, vi } from 'vitest';
-import { landingRange, scrollLandingIntoView, fillsPage, markPlace, markAgain } from './landing-mark.js';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { blocksTo, clearLanding, keepLanding, landingRange, markLanding, offsetRange, sentWords, spanOf, scrollLandingIntoView, fillsPage, markPlace, markAgain } from './landing-mark.js';
 
 const block = (html) => { const el = document.createElement('p'); el.innerHTML = html; return el; };
+
+describe('offsetRange: the shared words by their place in the block', () => {
+  it('names exactly the characters the sender picked, across inline marks', () => {
+    const el = block('alpha <b>bravo</b> charlie');
+    expect(offsetRange(el, 6, 11).toString()).toBe('bravo');
+    expect(offsetRange(el, 3, 14).toString()).toBe('ha bravo ch');
+  });
+
+  it('clamps to the block and refuses an empty or backwards range', () => {
+    const el = block('alpha bravo');
+    expect(offsetRange(el, 6, 999).toString()).toBe('bravo');
+    expect(offsetRange(el, 5, 5)).toBeNull();
+    expect(offsetRange(el, 9, 4)).toBeNull();
+    expect(offsetRange(el, 50, 60)).toBeNull();
+  });
+});
+
+describe('the words somebody sent', () => {
+  const page = (inner = '') => {
+    document.body.innerHTML = '<div class="screen-scroll">' + (inner || '<p data-hl-key="a:1">alpha bravo</p><h2>A heading</h2><p data-hl-key="a:2">charlie delta</p><p data-hl-key="a:3">echo foxtrot</p>')
+      + '</div><div class="screen-scroll"><p data-hl-key="b:1">a page beside</p></div>';
+    return (/** @type {string} */ key) => /** @type {HTMLElement} */ (document.querySelector('[data-hl-key="' + key + '"]'));
+  };
+  const read = (words) => words.map(String);
+
+  it('go from their first block to their last, without what stands between the blocks', () => {
+    const at = page(), blocks = blocksTo(at('a:1'), at('a:3'));
+    expect(blocks).toEqual([at('a:1'), at('a:2'), at('a:3')]);
+    const words = sentWords(blocks, { start: 6, end: 4, endKey: 'a:3' });
+    expect(read(words)).toEqual(['bravo', 'charlie delta', 'echo']);
+    expect(spanOf(words).toString()).toBe('bravoA headingcharlie deltaecho');
+    expect(read(sentWords([at('a:2')], { start: 0, end: 7 }))).toEqual(['charlie']);
+    expect(spanOf([])).toBeNull();
+  });
+
+  it('end with their first block where the last one is not on the page any more, or stands before it', () => {
+    const at = page();
+    for (const last of [null, at('b:1'), at('a:1')]) {
+      const blocks = blocksTo(at('a:2'), last);
+      expect(blocks).toEqual([at('a:2')]);
+      expect(read(sentWords(blocks, { start: 8, end: 2, endKey: 'a:9' }))).toEqual(['delta']);
+    }
+    expect(sentWords([at('a:2')], { start: 80, end: 90 }), 'a text cut short since').toEqual([]);
+  });
+
+  describe('stay lit', () => {
+    const g = /** @type {any} */ (globalThis), lit = () => { const h = g.CSS.highlights.get('vot-landing'); return h ? [...h].map(String) : []; };
+    const drawn = () => new Promise((r) => { setTimeout(r, 0); });
+    const had = [g.CSS, g.Highlight];
+    beforeEach(() => { g.Highlight = class extends Set { constructor(...r) { super(r); } }; g.CSS = { highlights: new Map(), supports: () => true }; });
+    afterEach(() => { [g.CSS, g.Highlight] = had; document.body.innerHTML = ''; });
+    const keep = (at) => keepLanding(() => (at('a:1') ? sentWords([at('a:1')], { start: 6, end: 11 }) : []), document.querySelector('.screen-scroll'));
+
+    it('until he taps', () => {
+      const at = page();
+      keep(at);
+      expect(lit()).toEqual(['bravo']);
+      document.dispatchEvent(new Event('scroll'));
+      expect(lit()).toEqual(['bravo']);
+      at('a:3').dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      expect(lit()).toEqual([]);
+    });
+    it('or their page is left', () => {
+      const end = keep(page());
+      end();
+      expect(lit()).toEqual([]);
+    });
+    it('when the page is drawn anew under them, and not after that tap', async () => {
+      const at = page();
+      keep(at);
+      at('a:1').innerHTML = 'alpha <mark>bravo</mark>';
+      await drawn();
+      expect(lit()).toEqual(['bravo']);
+      at('a:1').click();
+      at('a:1').textContent = 'alpha bravo';
+      await drawn();
+      expect(lit()).toEqual([]);
+    });
+    it('till another landing has its words lit, which they never take down', async () => {
+      const at = page(), end = keep(at), other = offsetRange(at('a:3'), 0, 4);
+      markLanding(other);
+      at('a:1').textContent = 'alpha bravo';
+      await drawn();
+      end();
+      at('a:1').click();
+      expect(lit()).toEqual(['echo']);
+      clearLanding(other);
+      expect(lit()).toEqual([]);
+    });
+    it('and an engine that cannot light words is left alone', () => {
+      g.CSS = {};
+      expect(() => keep(page())()).not.toThrow();
+    });
+  });
+});
 
 describe('scrollLandingIntoView: the words a link or a search hit points to', () => {
   const page = (top, height) => {

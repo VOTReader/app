@@ -60,16 +60,30 @@ describe("a journal entry's menu: Copy as text and Share", () => {
       { type: 'bookmark-card', bookmarkId: 'gone' },
     ];
     expect(cards.map((b) => cardText(b, 'share'))).toEqual([
-      'The Holy Spirit\nhttps://www.thevolumesoftruth.com/The_Holy_Spirit',
+      'The Holy Spirit\nhttps://votreader.github.io/app/the-holy-spirit?p=letter:the-holy-spirit:0',
       'Exodus 12\nhttps://votreader.github.io/app/exodus-12?p=bible:exodus:12:1',
-      'John 3:16\n\u201cFor God so loved the world\u201d\nMy note: Read it aloud.',
+      'John 3:16\n\u201cFor God so loved the world\u201d\nMy note: Read it aloud.\nhttps://votreader.github.io/app/john-3?p=bible:john:3:16',
       '',
     ]);
-    g.StateStore = { get: () => ({ settings: { shareLetters: 'none', shareScripture: 'link', shareLink: 'app' } }) };
+    expect(cardText(cards[0], 'copy')).toBe('The Holy Spirit\nhttps://www.thevolumesoftruth.com/The_Holy_Spirit');
+    g.StateStore = { get: () => ({ settings: { shareLetters: 'none', shareScripture: 'reference' } }) };
     expect(cards.slice(0, 3).map((b) => cardText(b, 'share').split('\n').pop())).toEqual([
-      'The Holy Spirit', 'https://votreader.github.io/app/exodus-12?p=bible:exodus:12:1', 'https://votreader.github.io/app/john-3?p=bible:john:3:16']);
+      'The Holy Spirit', 'https://votreader.github.io/app/exodus-12?p=bible:exodus:12:1', 'My note: Read it aloud.']);
     note.mockRestore();
     [...Object.keys(names), 'StateStore'].forEach((n) => { delete g[n]; });
+  });
+
+  it('a note or bookmark card in an entry shares a link that opens at its words', () => {
+    const names = { COL_BY_KEY, findEntryContext, _bookTitle, _bookmarkWords, NoteStore, BookmarkStore, LETTERS: [{ id: 'the-holy-spirit', num: 5, title: 'The Holy Spirit', blocks: [{ t: 'x' }] }] };
+    Object.assign(g, names, { StateStore: { get: () => ({ settings: {} }) }, TRANSLATION_OPTIONS: [{ id: 'bsb', label: 'BSB' }] });
+    const note = vi.spyOn(NoteStore, 'get').mockReturnValue(/** @type {any} */ ({ keys: ['bible:john:3:16'], fullText: 'God so loved the', body: '' }));
+    g.AnnotationStore = { getByGroup: () => [{ key: 'bible:john:3:16', ann: { start: 4, end: 20, text: 'God so loved the', bible: 'bsb' } }] };
+    BookmarkStore._resetForTests({ forceLoaded: true });
+    BookmarkStore.replaceAll([{ id: 'r', hlKey: 'letter:the-holy-spirit:4:10-14', label: 'Come', text: 'Come', created: 1, updated: 1 }]);
+    expect(cardText({ type: 'note-card', noteGroupId: 'n1' }, 'share')).toContain('&r=4-20&t=bsb');
+    expect(cardText({ type: 'bookmark-card', bookmarkId: 'r' }, 'share')).toContain('&r=10-14');
+    note.mockRestore();
+    [...Object.keys(names), 'StateStore', 'AnnotationStore', 'TRANSLATION_OPTIONS'].forEach((n) => { delete g[n]; });
   });
 
   it('two old bookmarks of one page go out each as itself, not each with what was written on both', () => {

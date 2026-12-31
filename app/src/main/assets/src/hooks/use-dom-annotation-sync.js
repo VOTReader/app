@@ -68,7 +68,7 @@ import { LinkStore } from '../stores/link-store.js';
 import { NoteStore } from '../stores/note-store.js';
 import { NotebookStore } from '../stores/notebook-store.js';
 import { useStoreVersion, useStoreVersionByName } from './use-store-version.js';
-import { clearLanding, landingRange, scrollLandingIntoView, fillsPage, markLanding, markPlace } from '../utils/landing-mark.js';
+import { blocksTo, clearLanding, keepLanding, landingRange, sentWords, spanOf, scrollLandingIntoView, fillsPage, markLanding, markPlace } from '../utils/landing-mark.js';
 import { announceLanding } from '../utils/scroll-place.js';
 import { markedBlock } from '../renderer/mark-keys.js';
 import { hearAll, PAGE_MOVED } from '../utils/reader-hand.js';
@@ -87,7 +87,7 @@ const TO = 'pendingScrollHlKey';
  * @returns {void}
  */
 function endScrollWait(sk, missRef) {
-  if (left().peek(TO) === sk) { left().clear(TO); left().clear('pendingScrollText'); }
+  if (left().peek(TO) === sk) { left().clear(TO); left().clear('pendingScrollText'); left().clear('pendingScrollRange'); }
   const miss = missRef.current;
   missRef.current = null;
   if (miss) miss.stop();
@@ -147,13 +147,15 @@ function scrollToPendingMark(sk, placeRef, missRef, loaded) {
   } catch (_e) { /* DOM access — selector unsupported */ }
   if (el) {
     const lit = left().peek('pendingScrollFlash') === sk, at = lit && left().take('pendingScrollAt');
-    const words = landingRange(el, left().peek('pendingScrollText'), at || 0);
+    // a shared link's own words, in one block or in several
+    const sent = lit && left().take('pendingScrollRange'), blocks = blocksTo(el, sent && sent.endKey ? markedBlock(document, sent.endKey) : null);
+    const words = sent ? spanOf(sentWords(blocks, sent)) : landingRange(el, left().peek('pendingScrollText'), at || 0);
     if (!waiting || loaded) {
       // A whole Blessed or WTLB entry is one block, many screens tall: its middle is not the mark.
       try { scrollLandingIntoView(el, words, undefined, at === -1); } catch (_e) { /* scrollIntoView unsupported */ }
     }
     if (lit) {
-      left().clear('pendingScrollFlash'); flashBlock(el, words);
+      left().clear('pendingScrollFlash'); flashBlocks(blocks, words, sent && { ...sent, key: sk });
       // The voice that reads this page goes along (ReadAlongHighlight); not for a link to the whole of it.
       if (at !== -1) el.dispatchEvent(new CustomEvent('vot:linked', { bubbles: true, detail: words }));
     }
@@ -172,12 +174,22 @@ function scrollToPendingMark(sk, placeRef, missRef, loaded) {
   }
 }
 
+/** Takes down the words somebody sent, once their page is left. */
+let letGo = () => {};
+
 /** The line beside a passage somebody was sent (U07.6; landing-mark.js markPlace) or a link's end, and that end's own words
- *  as a landing shows them. @param {Element} el @param {Range | null} words */
-function flashBlock(el, words) {
+ *  as a landing shows them; those somebody sent stay lit until he taps. @param {Element[]} blocks @param {Range | null} words
+ *  @param {any} sent the shared link's words (passage-link.js), from the block `key` on */
+function flashBlocks(blocks, words, sent) {
   try {
-    if (!fillsPage(el)) markPlace([el]);
-    if (words) { markLanding(words); setTimeout(() => clearLanding(words), 4000); }
+    markPlace(blocks.filter((el) => !fillsPage(el)));
+    if (words && sent) {
+      const on = blocks[0].closest('.screen-scroll') || document.body;
+      letGo = keepLanding(() => {
+        const first = markedBlock(on, sent.key);
+        return first ? sentWords(blocksTo(first, sent.endKey ? markedBlock(on, sent.endKey) : null), sent) : [];
+      }, on);
+    } else if (words) { markLanding(words); setTimeout(() => clearLanding(words), 4000); }
   } catch (_e) { /* the jump itself already happened */ }
 }
 
@@ -264,6 +276,8 @@ export function useDomAnnotationSync({ screen, letterId, placeKey, studiesLoadin
     const t = setTimeout(() => { followUpsRef.current.delete(t); fn(); }, ms);
     followUpsRef.current.add(t);
   };
+
+  React.useEffect(() => () => letGo(), [placeKey]);
 
   const marks = annV + noteV + linkV + nbV + placeKey, drawnRef = React.useRef('');
   React.useEffect(() => {

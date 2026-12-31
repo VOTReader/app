@@ -1318,16 +1318,14 @@ describe('SelectionToolbar — Copy / Share outcomes are reported (A15)', () => 
     act(() => { fire(c, 'contextmenu', { clientX: 5, clientY: 5 }); });
     expect(document.querySelector('.sel-toolbar')).not.toBeNull();
   }
-  // SHARE1 (Corbin 2026-11-12): a Bible passage's Share adds its reference by default; the link is a setting.
-  it('Share sends the quote, then its reference (SHARE1 default for Scripture)', async () => {
+  it('Share sends the quote, its reference, and the app\'s link at those words', async () => {
     const sent = /** @type {any[]} */ ([]);
     setShare((d) => { sent.push(d); return Promise.resolve(); });
     raiseToolbarOn('bible:john:3:16');
     tapAction('Share');
     await settle();
     expect(sent.length).toBe(1);
-    expect(sent[0].text.startsWith('"' + QUOTE + '"')).toBe(true);
-    expect(sent[0].text.endsWith('"\n\nJohn 3:16')).toBe(true);
+    expect(sent[0].text).toBe('"' + QUOTE + '"\n\nJohn 3:16\nhttps://votreader.github.io/app/john-3?p=bible:john:3:16&r=0-' + QUOTE.length);
   });
 
   /* n6-10 (sweep 2): a quote across three verses was labelled with its
@@ -1347,7 +1345,7 @@ describe('SelectionToolbar — Copy / Share outcomes are reported (A15)', () => 
     await settle();
     expect(sent.length).toBe(1);
     // ASCII hyphen: Permanent Rule 1 (verse ranges never take an en dash, labels included; cp1).
-    expect(sent[0].text).toMatch(/"\n\nJohn 3:16-18$/);   // SHARE1 default: the reference with its range
+    expect(sent[0].text).toMatch(/"\n\nJohn 3:16-18\nhttps:\/\/votreader\.github\.io\/app\/john-3\?p=bible:john:3:16&r=3-16&e=bible:john:3:18$/);   // whole words
     expect(sent[0].text).not.toMatch(/[–—]/);
   });
 
@@ -1646,7 +1644,7 @@ describe('SelectionToolbar — a copied passage names itself (cp1)', () => {
         .find((sp) => sp.textContent === 'Share')?.closest('.sel-action-btn'));
       act(() => { fire(shareBtn, 'click'); });
       await act(async () => { for (let i = 0; i < 5; i++) await vi.advanceTimersByTimeAsync(0); });
-      expect(sent[0].text).toBe(`"37 ${V37}\n38 ${V38}\n39 ${V39}"\n\nJohn 7:37-39`);   // SHARE1 default for Scripture
+      expect(sent[0].text).toBe(`"37 ${V37}\n38 ${V38}\n39 ${V39}"\n\nJohn 7:37-39\nhttps://votreader.github.io/app/john-7?p=bible:john:7:37&r=0-${V39.length}&e=bible:john:7:39`);
     } finally {
       if (origShare) Object.defineProperty(navigator, 'share', origShare);
       else delete /** @type {any} */ (navigator).share;
@@ -1678,10 +1676,8 @@ describe('SelectionToolbar — a copied passage names itself (cp1)', () => {
     }
   });
 
-  /* cp2 (Corbin 2026-09-27): a letter's Copy ends with its name and its link on
-     thevolumesoftruth.com; its Share sends the same words and name. share-fn (Corbin
-     2026-10-25, "share the website link the default one"): Share's link is the
-     website's too, unless Share Includes says App Link. */
+  /* A letter's Copy ends with its page on thevolumesoftruth.com; its Share offers that and
+     the app's link, each at the words themselves (Corbin 2026-12-29). */
   it('a letter: Copy links the website, Share the website or the app, as it is chosen', async () => {
     g.findEntryContext = () => ({ kind: 'letter', screen: 'vot-letter', collection: 'Volume Two', title: 'The Wide Path' });
     const p = readingContainer('letter:the-wide-path:1', 'Yet in your arrogance, you continue to forsake your Maker.');
@@ -1710,12 +1706,12 @@ describe('SelectionToolbar — a copied passage names itself (cp1)', () => {
       press('Share');
       pick('Website link');
       await act(async () => { for (let i = 0; i < 5; i++) await vi.advanceTimersByTimeAsync(0); });
-      expect(sent[0].text).toBe('"' + words + '"\n\nhttps://www.thevolumesoftruth.com/The_Wide_Path');
+      expect(sent[0].text).toBe('"' + words + '"\n\nhttps://www.thevolumesoftruth.com/The_Wide_Path#:~:text=Yet%20in%20your%20arrogance%2C,to%20forsake%20your%20Maker%2E');
       raise();
       press('Share');
       pick('App link');
       await act(async () => { for (let i = 0; i < 5; i++) await vi.advanceTimersByTimeAsync(0); });
-      expect(sent[1].text).toBe('"' + words + '"\n\nhttps://votreader.github.io/app/the-wide-path?p=letter:the-wide-path:1');
+      expect(sent[1].text).toBe('"' + words + '"\n\nhttps://votreader.github.io/app/the-wide-path?p=letter:the-wide-path:1&r=0-' + words.length);
     } finally {
       delete g.findEntryContext; delete g.StateStore;
       if (origShare) Object.defineProperty(navigator, 'share', origShare);
@@ -1884,9 +1880,8 @@ describe('SelectionToolbar — steps aside while the selection or the page is mo
 describe('SelectionToolbar — a tap on Share shows what can go along', () => {
   const g = /** @type {any} */ (globalThis);
   const WORDS = 'Yet in your arrogance, you continue to forsake your Maker.';
-  // cp3: a website link names the letter alone unless Highlight the Passage is on.
   const SITE = 'https://www.thevolumesoftruth.com/The_Wide_Path';
-  const APP = 'https://votreader.github.io/app/the-wide-path?p=letter:the-wide-path:1';
+  const APP = 'https://votreader.github.io/app/the-wide-path?p=letter:the-wide-path:1&r=0-' + WORDS.length;   // at the words themselves
   /** @type {any[]} */ let sent;
   /** @type {PropertyDescriptor | undefined} */ let origShare;
   beforeEach(() => {
@@ -1920,21 +1915,22 @@ describe('SelectionToolbar — a tap on Share shows what can go along', () => {
     expect(document.querySelector('.sel-link-choice')).toBeNull();
     expect(shareBtn().getAttribute('aria-expanded')).toBe('false');
     tapShare();
-    expect(choices()).toEqual(['Website link', 'App link', 'With title', 'Cancel']);
+    expect(choices()).toEqual(['App link', 'Website link', 'With title', 'Cancel']);
     expect(shareBtn().getAttribute('aria-expanded')).toBe('true');
-    expect(document.activeElement, 'the keyboard and the voice go on there').toBe(choice('Website link'));
+    expect(document.activeElement, 'the keyboard and the voice go on there').toBe(choice('App link'));
     await settle();
     expect(sent).toEqual([]);
     tapShare();
     expect(document.querySelector('.sel-link-choice')).toBeNull();
     again();
-    g.StateStore = { get: () => ({ settings: { shareLink: 'app' } }) };
+    g.StateStore = { get: () => ({ settings: { shareLink: 'site' } }) };
     raise('letter:the-wide-path:1', WORDS);
     tapShare();
-    expect(choices().slice(0, 2)).toEqual(['App link', 'Website link']);
+    expect(choices().slice(0, 2)).toEqual(['Website link', 'App link']);
   });
 
-  it('"Website link" shares Copy\'s own text: the words, the name, the thevolumesoftruth.com link; with Highlight the Passage it quotes them', async () => {
+  it('"Website link" shares the words and their page on thevolumesoftruth.com, at them; with "Open at the words you shared" off, the page alone', async () => {
+    g.StateStore = { get: () => ({ settings: { linkHighlight: false } }) };
     raise('letter:the-wide-path:1', WORDS);
     tapShare();
     act(() => { fire(choice('Website link'), 'click'); });
@@ -1942,7 +1938,7 @@ describe('SelectionToolbar — a tap on Share shows what can go along', () => {
     expect(sent.map((d) => d.text)).toEqual(['"' + WORDS + '"\n\n' + SITE]);
     expect(document.querySelector('.sel-toolbar')).toBeNull();
     again();
-    g.StateStore = { get: () => ({ settings: { linkHighlight: true } }) };
+    g.StateStore = { get: () => ({ settings: {} }) };
     raise('letter:the-wide-path:1', WORDS);
     tapShare();
     act(() => { fire(choice('Website link'), 'click'); });
@@ -1961,10 +1957,10 @@ describe('SelectionToolbar — a tap on Share shows what can go along', () => {
   });
 
   /* A passage sent to others can carry its source, a direct link and the letter's date. */
-  it('"With title and date" sends the citation over the website link, whatever the Sharing settings are', async () => {
+  it('"With title and date" sends the citation over the link Share gives, whatever goes with the words otherwise', async () => {
     g.findEntryContext = () => ({ kind: 'letter', screen: 'vot-letter', collection: 'Volume Two', title: 'The Wide Path', entry: { num: 1, date: '3/28/05' } });
-    const full = '"' + WORDS + '"\n\nVolume Two, Letter 1: The Wide Path · 3/28/05\n' + SITE;
-    for (const settings of [{}, { shareLink: 'app' }, { shareLetters: 'none' }]) {
+    const full = '"' + WORDS + '"\n\nVolume Two, Letter 1: The Wide Path · 3/28/05\n';
+    for (const settings of /** @type {any[]} */ ([{}, { shareLink: 'site', linkHighlight: false }, { shareLetters: 'none' }])) {
       sent.length = 0;
       g.StateStore = { get: () => ({ settings }) };
       raise('letter:the-wide-path:1', WORDS);
@@ -1972,7 +1968,7 @@ describe('SelectionToolbar — a tap on Share shows what can go along', () => {
       expect(!!choice('App link'), JSON.stringify(settings)).toBe(settings.shareLetters !== 'none');
       act(() => { fire(choice('With title and date'), 'click'); });
       await settle();
-      expect(sent.map((d) => d.text), JSON.stringify(settings)).toEqual([full]);
+      expect(sent.map((d) => d.text), JSON.stringify(settings)).toEqual([full + (settings.shareLink ? SITE : APP)]);
       cleanup(); document.body.innerHTML = '';
     }
   });
@@ -1992,12 +1988,12 @@ describe('SelectionToolbar — a tap on Share shows what can go along', () => {
     tapShare();
     act(() => { fire(choice('With title'), 'click'); });
     await settle();
-    expect(sent.map((d) => d.text)).toEqual(['"' + WORDS + '"\n\nThe Wide Path (Volume Two)\n' + SITE]);
+    expect(sent.map((d) => d.text)).toEqual(['"' + WORDS + '"\n\nThe Wide Path (Volume Two)\n' + APP]);
     again();
     g.StateStore = { get: () => ({ settings: { shareLetters: 'citation' } }) };
     raise('letter:the-wide-path:1', WORDS);
     tapShare();
-    expect(choices()).toEqual(['Website link', 'App link', 'Cancel']);
+    expect(choices()).toEqual(['App link', 'Website link', 'Cancel']);
   });
 
   it('Cancel closes them and leaves the sheet, the focus on Share; with nothing to choose (the Bible) the tap shares', async () => {
@@ -2012,7 +2008,7 @@ describe('SelectionToolbar — a tap on Share shows what can go along', () => {
     tapShare();
     expect(document.querySelector('.sel-link-choice')).toBeNull();
     await settle();
-    expect(sent.map((d) => d.text)).toEqual(['"For God so loved the world"\n\nJohn 3:16']);   // SHARE1 default
+    expect(sent.map((d) => d.text)).toEqual(['"For God so loved the world"\n\nJohn 3:16\nhttps://votreader.github.io/app/john-3?p=bible:john:3:16&r=0-26']);
   });
 
   it('a share closed again says nothing more: both links stood there; one that could only copy says so', async () => {
@@ -2221,7 +2217,7 @@ describe('SelectionToolbar — Share as a card (Answers)', () => {
       const cite = [...document.querySelectorAll('.sel-link-choice-btn')].find((b) => /^With title/.test(b.textContent));
       expect(cite.textContent).toBe('With title and date');
       await act(async () => { fire(cite, 'click'); await vi.advanceTimersByTimeAsync(0); });
-      expect(sent).toEqual(['"For I am a Great King! Says The Lord."\n\nThe Alarm of War (Volume Seven) · 4/8/10\nhttps://www.thevolumesoftruth.com/The_Alarm_of_War']);
+      expect(sent).toEqual(['"For I am a Great King! Says The Lord."\n\nThe Alarm of War (Volume Seven) · 4/8/10\nhttps://votreader.github.io/app/wtlb-there-is-no-other?p=wtlb:there-is-no-other:1&r=0-37']);
     } finally {
       delete w.findEntryContext;
       if (was) Object.defineProperty(navigator, 'share', was); else delete (/** @type {any} */ (navigator)).share;

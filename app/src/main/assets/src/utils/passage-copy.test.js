@@ -156,7 +156,7 @@ describe('passageCopy — letters and poems', () => {
     document.body.appendChild(p);
     const out = /** @type {any} */ (passageCopy(range(p, 0, p, p.childNodes.length)));
     expect(out.reference).toBe('Volume One, Letter 1: Chosen by God');
-    expect(out.text).toBe('"You are chosen."\n\n' + out.link);   // the link stands in for the reference (2026-11-11)
+    expect(out.text).toBe('"You are chosen."\n\n' + out.source.siteLink);   // the link stands in for the reference (2026-11-11)
     const q = document.createElement('p');
     q.className = 'letter-para';
     q.setAttribute('data-hl-key', 'letter:v1-preface:0');
@@ -183,8 +183,7 @@ describe('passageCopy — letters and poems', () => {
     document.body.appendChild(p);
     const out = /** @type {any} */ (passageCopy(range(p, 0, p, p.childNodes.length)));
     expect(out.body).toBe('I am The I AM.\nI am The Lord Your God.\n\nYet you who call.');
-    const { link } = /** @type {any} */ (passageCopy(range(p, 0, p, p.childNodes.length), { quote: true }));
-    expect(decodeURIComponent(link)).not.toMatch(/AM\. I am|God\. Yet/);
+    expect(decodeURIComponent(out.source.siteAt)).not.toMatch(/AM\. I am|God\. Yet/);
   });
 
   it('<br> soft breaks (WTLB) are line breaks, not glued words', () => {
@@ -547,7 +546,7 @@ describe('labels', () => {
   it('a mark that kept the Bible it was made in goes out under that name, whatever he reads in now', () => {
     g.TRANSLATION_OPTIONS.push({ id: 'web', label: 'WEB' });
     g.StateStore = { get: () => ({ settings: { translation: 'kjv' } }) };
-    const named = (/** @type {any[]} */ ...anns) => /** @type {any} */ (markSource(['bible:john:3:17', 'bible:john:3:18'], 'some words', anns.map((ann) => ({ ann })))).translation;
+    const named = (/** @type {any[]} */ ...anns) => /** @type {any} */ (markSource(['bible:john:3:17', 'bible:john:3:18'], 'some words', anns.map((ann) => ({ key: '', ann })))).translation;
     expect(named({ bible: 'web' }, { bible: 'web' })).toBe('WEB');
     expect(named({ bible: 'web' }, { whole: 'web' }), 'a part of one verse, the next one whole').toBe('WEB');
     expect(named({ bible: 'rnkjv' })).toBe('NKJV');
@@ -688,7 +687,9 @@ describe('passageCopy — always ends with where the words are from', () => {
    reader pasting it never hunts for the link: the letter's page (or its
    section of a compilation page) and the copied words as a text fragment. */
 describe('passageCopy — the link to the passage on thevolumesoftruth.com', () => {
-  const SITE = 'https://www.thevolumesoftruth.com/';   // .link is the full address (an href); the copied text reads it bare
+  const SITE = 'https://www.thevolumesoftruth.com/';
+  /** The link to the words themselves, as a copy has it with "Open at the words you copied" on. @param {any} out */
+  const linkOf = (out) => out.source.siteAt;
   const ABORTION = {
     siteUrl: 'https://answersonlygodcangive.com/Thus_Says_The_Lord_Regarding_Abortion',
     paragraphs: [
@@ -701,8 +702,8 @@ describe('passageCopy — the link to the passage on thevolumesoftruth.com', () 
     ],
   };
   beforeEach(() => {
-    // These pin the quote itself: Highlight the Passage on (cp3; off by default, see below).
-    g.StateStore = { get: () => ({ settings: { copyScripture: 'translation', translation: 'rnkjv', linkHighlight: true } }) };
+    // These pin the quote itself: off by default, see below.
+    g.StateStore = { get: () => ({ settings: { copyScripture: 'translation', translation: 'rnkjv', copyHighlight: true } }) };
     const base = g.findEntryContext;
     g.findEntryContext = (/** @type {string} */ id, /** @type {string} */ kind) => ({
       abortion: { kind: 'wtlb', screen: 'answers-entry', collection: 'Answers Only God Can Give', title: 'Thus Says The Lord Regarding Abortion', entry: ABORTION },
@@ -727,8 +728,8 @@ describe('passageCopy — the link to the passage on thevolumesoftruth.com', () 
     expect(out.body).toBe('Beloved, walk the narrow way. Few are they who find it.');
     expect(out.reference).toBe('The Wide Path (Volume Two)');
     // "eloved," was copied until 12-23; "way. Few" runs across the site's "[3]".
-    expect(out.link).toBe(SITE + 'The_Wide_Path#:~:text=Beloved%2C%20walk%20the%20narrow,they%20who%20find%20it%2E');
-    expect(out.text).toBe('"' + out.body + '"\n\n' + out.link);   // the whole address, so Discord links it (Corbin 12-21)
+    expect(linkOf(out)).toBe(SITE + 'The_Wide_Path#:~:text=Beloved%2C%20walk%20the%20narrow,they%20who%20find%20it%2E');
+    expect(out.text).toBe('"' + out.body + '"\n\n' + linkOf(out));   // the whole address, so Discord links it (Corbin 12-21)
   });
 
   it('marks left alone past a footnote ("dunghill³...") are not quoted: the quote ends on words', () => {
@@ -736,14 +737,14 @@ describe('passageCopy — the link to the passage on thevolumesoftruth.com', () 
     c.setAttribute('data-hl-key', 'letter:the-wide-path:3');
     c.innerHTML = '<div class="poetry-line">He who raises the poor from the dust</div><div class="poetry-line">And lifts the needy out of the dunghill<span class="fn-ref">3</span>...</div>';
     document.body.appendChild(c);
-    expect(/** @type {any} */ (passageCopy(range(c, 0, c, c.childNodes.length))).link)
+    expect(linkOf(passageCopy(range(c, 0, c, c.childNodes.length))))
       .toBe(SITE + 'The_Wide_Path#:~:text=He%20who%20raises%20the,out%20of%20the%20dunghill');
   });
 
   it('the Bible has no page on the site: a verse keeps its reference alone', () => {
     const w = bibleChapter([[16, 'For God so loved the world']], 'john:3');
     const out = /** @type {any} */ (passageCopy(range(w, 0, w, w.childNodes.length)));
-    expect(out.link).toBe('');
+    expect(linkOf(out)).toBe('');
     expect(out.text).toBe('"For God so loved the world"\n\nJohn 3:16 (NKJV)');
   });
 
@@ -754,7 +755,7 @@ describe('passageCopy — the link to the passage on thevolumesoftruth.com', () 
     document.body.appendChild(p);
     const out = /** @type {any} */ (passageCopy(range(p, 0, p, 1)));
     expect(out.reference).toBe('Embracing The Gift (Words To Live By: Part One)');
-    expect(out.link).toBe(SITE + 'Words_To_Live_By:_Part_One#Embracing_The_Gift:~:text=Receive%20the%20gift%2E');
+    expect(linkOf(out)).toBe(SITE + 'Words_To_Live_By:_Part_One#Embracing_The_Gift:~:text=Receive%20the%20gift%2E');
   });
 
   it('a Letter Study links its study\'s page; the Matthew Study Bible its page, which holds the PDF, quoting nothing', () => {
@@ -762,13 +763,13 @@ describe('passageCopy — the link to the passage on thevolumesoftruth.com', () 
     p.setAttribute('data-hl-key', 'letter:purity-ch1:2');
     p.textContent = 'Blessed are the pure in heart.';
     document.body.appendChild(p);
-    expect(/** @type {any} */ (passageCopy(range(p, 0, p, 1))).link)
+    expect(linkOf(passageCopy(range(p, 0, p, 1))))
       .toBe(SITE + 'Purity_-_Bible/Letter_Study#:~:text=Blessed%20are%20the%20pure%20in%20heart%2E');
     document.body.innerHTML = '';
     const w = document.createElement('div');
     w.innerHTML = '<span class="verse-num">3</span><span data-hl-key="study:matthew-5:3">Blessed are the poor in spirit</span>';
     document.body.appendChild(w);
-    expect(/** @type {any} */ (passageCopy(range(w, 0, w, w.childNodes.length))).link)
+    expect(linkOf(passageCopy(range(w, 0, w, w.childNodes.length))))
       .toBe(SITE + 'The_Volumes_of_Truth_New_Testament_Study_Bible_-_The_Book_of_Matthew');
   });
 
@@ -776,14 +777,14 @@ describe('passageCopy — the link to the passage on thevolumesoftruth.com', () 
     const page = topic('abortion', ABORTION.paragraphs.map((p) => p.text));
     const out = /** @type {any} */ (passageCopy(range(page, 1, page, 3)));
     expect(out.reference).toBe('Abortion: Murder of the Innocent (Volume Two)');
-    expect(out.link).toBe(SITE + 'Abortion:_Murder_of_the_Innocent#:~:text=Therefore%2C%20thus%20says%20The,death%20of%20the%20guilty%2E');
+    expect(linkOf(out)).toBe(SITE + 'Abortion:_Murder_of_the_Innocent#:~:text=Therefore%2C%20thus%20says%20The,death%20of%20the%20guilty%2E');
   });
 
   it('words across Answers passages name the topic and link its own page', () => {
     const page = topic('abortion', ABORTION.paragraphs.map((p) => p.text));
     const out = /** @type {any} */ (passageCopy(range(page, 1, page, 5)));
     expect(out.reference).toBe('Thus Says The Lord Regarding Abortion (Answers Only God Can Give)');
-    expect(out.link).toBe('https://answersonlygodcangive.com/Thus_Says_The_Lord_Regarding_Abortion#:~:text=Therefore%2C%20thus%20says%20The,Another%20passage%20from%20Pentecost%2E');
+    expect(linkOf(out)).toBe('https://answersonlygodcangive.com/Thus_Says_The_Lord_Regarding_Abortion#:~:text=Therefore%2C%20thus%20says%20The,Another%20passage%20from%20Pentecost%2E');
   });
 
   it('an Answers excerpt in marks of its own, chosen with its source line or the next one, gets no second pair', () => {
@@ -810,7 +811,7 @@ describe('passageCopy — the link to the passage on thevolumesoftruth.com', () 
     const entry = { siteUrl: 'https://answersonlygodcangive.com/A_Topic', paragraphs };
     g.findEntryContext = (/** @type {string} */ id, /** @type {string} */ kind) => (id === 'credited' ? { kind: 'wtlb', screen: 'answers-entry', collection: 'Answers Only God Can Give', title: 'A Topic', entry } : base(id, kind));
     const page = topic('credited', paragraphs.map((p) => p.text));
-    const copied = (/** @type {number} */ i) => { const out = /** @type {any} */ (passageCopy(range(page.children[i], 0, page.children[i], 1))); return [out.reference, out.link.split('#')[0]]; };
+    const copied = (/** @type {number} */ i) => { const out = /** @type {any} */ (passageCopy(range(page.children[i], 0, page.children[i], 1))); return [out.reference, out.source.siteLink]; };
     expect(copied(0)).toEqual(['Addendum to “Obey God” (Volume Four)', SITE + 'Obey_God']);
     expect(copied(2)).toEqual(['A Topic (Answers Only God Can Give)', entry.siteUrl]);
     expect(copied(4)).toEqual(['A Topic (Answers Only God Can Give)', entry.siteUrl]);
@@ -834,11 +835,12 @@ describe('passageCopy — the link to the passage on thevolumesoftruth.com', () 
     p.textContent = 'Beloved, walk the narrow way.';
     document.body.appendChild(p);
     const r = range(/** @type {Node} */ (p.firstChild), 0, /** @type {Node} */ (p.firstChild), 29);
-    expect(/** @type {any} */ (passageCopy(r)).link).toBe(SITE + 'The_Wide_Path');
-    expect(/** @type {any} */ (passageCopy(r, { quote: true })).link).toBe(SITE + 'The_Wide_Path#:~:text=Beloved%2C%20walk%20the%20narrow%20way%2E');
-    g.StateStore = { get: () => ({ settings: { copyScripture: 'translation', translation: 'rnkjv', linkHighlight: true } }) };
-    expect(/** @type {any} */ (passageCopy(r)).link).toBe(SITE + 'The_Wide_Path#:~:text=Beloved%2C%20walk%20the%20narrow%20way%2E');
-    expect(/** @type {any} */ (passageCopy(r, { quote: false })).link).toBe(SITE + 'The_Wide_Path');
+    const link = () => /** @type {any} */ (passageCopy(r)).text.split('\n').pop();
+    expect(link()).toBe(SITE + 'The_Wide_Path');
+    g.StateStore = { get: () => ({ settings: { translation: 'rnkjv', linkHighlight: true } }) };
+    expect(link(), 'a share\'s own setting').toBe(SITE + 'The_Wide_Path');
+    g.StateStore = { get: () => ({ settings: { translation: 'rnkjv', copyHighlight: true } }) };
+    expect(link()).toBe(SITE + 'The_Wide_Path#:~:text=Beloved%2C%20walk%20the%20narrow%20way%2E');
   });
 
   it('the reader\'s journal never gets a link', () => {
@@ -846,7 +848,7 @@ describe('passageCopy — the link to the passage on thevolumesoftruth.com', () 
     p.setAttribute('data-hl-key', 'journal:e1:b1');
     p.textContent = 'What I learned today';
     document.body.appendChild(p);
-    expect(/** @type {any} */ (passageCopy(range(p, 0, p, 1))).link).toBe('');
+    expect(/** @type {any} */ (passageCopy(range(p, 0, p, 1)))).toMatchObject({ source: null, text: 'What I learned today' });
   });
 });
 /* tests-9 item 13: the branches the first three suites never took — an empty
@@ -958,12 +960,30 @@ describe('tests-9 item 13 — the uncovered branches', () => {
     expect(passageSourceFor([''])).toBeNull();
   });
 
-  it('passageSourceFor: a quote is highlighted only when the setting is on', () => {
-    g.StateStore = { get: () => ({ settings: { copyScripture: 'translation', translation: 'rnkjv', linkHighlight: true } }) };
-    expect(/** @type {any} */ (passageSourceFor(['letter:the-wide-path:0'], [['Beloved']])).siteLink)
-      .toBe('https://www.thevolumesoftruth.com/The_Wide_Path#:~:text=Beloved');
-    expect(/** @type {any} */ (passageSourceFor(['letter:the-wide-path:0'])).siteLink)
-      .toBe('https://www.thevolumesoftruth.com/The_Wide_Path');
+  it('passageSourceFor: each link comes plain and at the words themselves', () => {
+    const src = (/** @type {any[]} */ ...a) => /** @type {any} */ (passageSourceFor(.../** @type {[any]} */ (a)));
+    const site = 'https://www.thevolumesoftruth.com/The_Wide_Path', app = 'https://votreader.github.io/app/the-wide-path?p=letter:the-wide-path:3';
+    expect(src(['letter:the-wide-path:3'], [['Beloved']], undefined, { start: 10, end: 42 }))
+      .toMatchObject({ siteLink: site, siteAt: site + '#:~:text=Beloved', appLink: app, appAt: app + '&r=10-42' });
+    expect(src(['letter:the-wide-path:3', 'letter:the-wide-path:4'], undefined, undefined, { start: 10, end: 5, endKey: 'letter:the-wide-path:4' }).appAt)
+      .toBe(app + '&r=10-5&e=letter:the-wide-path:4');
+    for (const none of [src(['letter:the-wide-path:3']), src(['letter:the-wide-path'], undefined, undefined, null)]) expect([none.siteAt || '', none.appAt]).toEqual(['', '']);
+  });
+
+  it('markSource: a saved mark sends its words in the app link, a verse\'s with the Bible they were marked in', () => {
+    const seg = (/** @type {string} */ key, /** @type {number} */ start, /** @type {string} */ text, more = {}) => ({ key, ann: { start, end: start + text.length, text, ...more } });
+    const at = (/** @type {string[]} */ keys, /** @type {string} */ words, /** @type {any[]} */ segs = undefined) => /** @type {any} */ (markSource(keys, words, segs)).appAt.split('&').slice(1).join('&');
+    const w = 'letter:the-wide-path:';
+    expect(at([w + 3], 'picked words', [seg(w + 3, 10, 'picked words')])).toBe('r=10-22');
+    expect(at([w + 3, w + 4], 'picked … words', [seg(w + 3, 10, 'picked'), seg(w + 4, 0, 'words')])).toBe('r=10-5&e=' + w + 4);
+    // offsets that no longer span the kept words, and a mark nobody has: the block alone
+    expect(at([w + 3, w + 4], 'picked … words', [seg(w + 3, 10, 'picked'), { key: w + 4, ann: { start: 0, end: 3, text: 'words' } }])).toBe('');
+    expect(at([w + 3], 'picked words', [{ key: w + 3, ann: { start: 10, end: 15, text: 'picked words' } }])).toBe('');
+    expect(at([w + 3], 'picked words')).toBe('');
+    const v = 'bible:john:3:16';
+    expect(at([v], 'so loved', [seg(v, 4, 'so loved', { bible: 'kjv' })])).toBe('r=4-12&t=kjv');
+    expect(at([v], 'so loved', [seg(v, 4, 'so loved', { bible: 'nkjv' })])).toBe('r=4-12');
+    expect(at([v], 'so loved', [seg(v, 4, 'so loved')]), 'made before marks kept their Bible: they might be other words in his').toBe('');
   });
 
   it('pageOnScreen: the page on screen, or nothing when there is none', () => {
@@ -991,9 +1011,9 @@ describe('tests-9 item 13 — the uncovered branches', () => {
     p.setAttribute('data-hl-key', 'letter:the-wide-path:4');
     p.innerHTML = 'Beloved, <!-- a note --> walk the narrow way.';
     document.body.appendChild(p);
-    const out = /** @type {any} */ (passageCopy(range(p, 0, p, p.childNodes.length), { quote: true }));
+    const out = /** @type {any} */ (passageCopy(range(p, 0, p, p.childNodes.length)));
     expect(out.body).toBe('Beloved, walk the narrow way.');
-    expect(out.link).toBe('https://www.thevolumesoftruth.com/The_Wide_Path#:~:text=Beloved%2C%20walk%20the%20narrow%20way%2E');
+    expect(out.source.siteAt).toBe('https://www.thevolumesoftruth.com/The_Wide_Path#:~:text=Beloved%2C%20walk%20the%20narrow%20way%2E');
   });
 
   it('quoteLines: a word cut in two at the end is whole in the words and in the quote', () => {
@@ -1002,9 +1022,9 @@ describe('tests-9 item 13 — the uncovered branches', () => {
     p.textContent = 'Beloved, walk the narrow way.';
     document.body.appendChild(p);
     const t = /** @type {Text} */ (p.firstChild);
-    const out = /** @type {any} */ (passageCopy(range(t, 0, t, 20), { quote: true }));
+    const out = /** @type {any} */ (passageCopy(range(t, 0, t, 20)));
     expect(out.body).toBe('Beloved, walk the narrow');
-    expect(out.link).toBe('https://www.thevolumesoftruth.com/The_Wide_Path#:~:text=Beloved%2C%20walk%20the%20narrow');
+    expect(out.source.siteAt).toBe('https://www.thevolumesoftruth.com/The_Wide_Path#:~:text=Beloved%2C%20walk%20the%20narrow');
   });
 
   it('plainText: an empty verse number adds nothing', () => {
@@ -1049,14 +1069,15 @@ describe('tests-9 item 13 — the uncovered branches', () => {
     expect(out.isPublic).toBe(false);
   });
 
-  it('a heading on a letter page links the page alone when the quote is off', () => {
+  it('a heading on a letter page links the page, or its own words there', () => {
     const page = document.createElement('div');
     page.setAttribute('data-copy-key', 'letter:the-wide-path');
     page.innerHTML = '<h1 class="letter-title">The Wide Path</h1>';
     document.body.appendChild(page);
     const h = /** @type {Element} */ (page.firstElementChild);
-    const out = /** @type {any} */ (passageCopy(range(h, 0, h, 1), { quote: false }));
-    expect(out.link).toBe('https://www.thevolumesoftruth.com/The_Wide_Path');
+    const out = /** @type {any} */ (passageCopy(range(h, 0, h, 1)));
+    const site = 'https://www.thevolumesoftruth.com/The_Wide_Path';
+    expect(out.source).toMatchObject({ siteLink: site, siteAt: site + '#:~:text=The%20Wide%20Path' });
   });
 
   it('a gutter number with no digits numbers nothing', () => {

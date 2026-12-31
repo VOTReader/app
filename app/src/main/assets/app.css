@@ -5800,7 +5800,7 @@
     /* ── end WS1 settings (st-root, st-find, st-look, st-read) ── */
     /* ── WS2 settings (st-find rows, st-read sections, st-font, st-restored, st-arrows, st-quality, st-listen, st-auto, st-tools, st-share) ── */
     .ws2-place { display:block; color:var(--accent); font-family:var(--font-ui); font-size:var(--ts-label); line-height:var(--lh-label); }
-    .ws2-place-pad, .ws2-found > .ws2-place { padding:var(--sp-3) var(--card-pad) 0; }
+    .ws2-found > .ws2-place { padding:var(--sp-3) var(--card-pad) 0; }
     .ws2-found > .ws2-found-name { padding:0 var(--card-pad); }
     .ws2-found > .ui-seg { width:auto; margin:var(--sp-2) var(--card-pad) var(--sp-3); }
     .ws1-settings .settings-section.is-search { margin:0; }
@@ -5820,15 +5820,6 @@
     .settings-step-btn:active { background:var(--accent-soft); }
     .settings-step-btn:disabled { opacity:0.35; cursor:default; }
     .ws2-speed .txtsize-controls { gap:var(--sp-3); padding:0 var(--card-pad) var(--sp-3); }
-    .ws2-radio { display:flex; flex-direction:row; align-items:center; gap:var(--sp-3); width:100%; min-height:var(--row-h); padding:var(--sp-3) var(--card-pad); border:1px solid var(--line); border-radius:var(--r-card); background:var(--surface-1); color:inherit; font:inherit; text-align:left; cursor:pointer; }
-    .ws2-radios { display:grid; gap:var(--apart); }
-    .ws1-settings .settings-card:has(> .ws2-radios) { border:0; border-radius:0; background:none; overflow:visible; }
-    .ws1-settings .ws2-radios + .settings-row { margin:var(--apart) 0 0; border:1px solid var(--line); border-radius:var(--r-card); background:var(--surface-1); }
-    .ws2-radio[aria-checked="true"] { border-color:var(--accent-ring); }
-    .ws2-radio[aria-checked="true"] .settings-row-label { color:var(--accent); }
-    .ws2-radio .settings-row-text { flex:1; min-width:0; }
-    .ws2-radio-dot { flex:none; width:22px; height:22px; border:2px solid var(--text-3); border-radius:50%; }
-    .ws2-radio-dot.is-on { border-color:var(--accent); background:var(--accent); box-shadow:inset 0 0 0 4px var(--surface-1); }
     /* FSET (st-read, st-tools, st-data2, st-quality, ab-about): a button inside a card is a grey pill (mock .btn.in). */
     .ws2-text-btn.ui-btn, .ws2-pill-btn.ui-btn, .ws3-danger-btn.ui-btn, .ws2-garden-door.ui-btn { flex:none; }
     .ws2-text-btn.ui-btn.is-danger, .ws3-danger-btn.ui-btn.is-danger { color:var(--tone-danger); }
@@ -8809,7 +8800,7 @@ body.light .install-ask-go { color: #fff; }
       .home-tile.is-lifted, .home-tile.is-lifted *, .tab-tile.is-lifted * { cursor: grabbing; }
       :is(.ui-btn, .ui-chip, .ui-seg-item, .note-row, .jrn-card, .ans-row, .ans-tile-btn, .ans-tablet, .book-cell, .pl-read-open, .rd-trans-pill, button.srch-card, .srch-row,
         .srch-suggest-item, .srch-corpus-btn, .srch-quick-chip, .select-sheet-option, .settings-group-head.ui-row, .home-half, .link-half, .ui-row-lead.is-play, .footnote-list-item, .pl-card-open, .pl-pick-main, .pl-pick-open, .pl-read-open, .pl-ahead-row, .pl-num, .pl-title, .pl-cell, .pl-part-act, .navpick-row, .navpick-ch-btn, .prophecy-card-header,
-        .voice-pill, .inline-echo-pill, .ws2-radio, .ws2-nav.settings-row-head, .ans-group-topic, .note-act, .dl-range, .rd-tile, .rd-pair-btn, .ui-stepper > button, .ans-hero .ans-contents-line, .garden-back-btn, .garden-arrow-btn, .garden-page-counter):hover:not(:active, :disabled, .is-primary, .is-text, [data-open],
+        .voice-pill, .inline-echo-pill, .ws2-nav.settings-row-head, .ans-group-topic, .note-act, .dl-range, .rd-tile, .rd-pair-btn, .ui-stepper > button, .ans-hero .ans-contents-line, .garden-back-btn, .garden-arrow-btn, .garden-page-counter):hover:not(:active, :disabled, .is-primary, .is-text, [data-open],
         .is-on, .active, .selected, .is-read, [aria-checked="true"], [aria-selected="true"], [aria-current="true"]) { background-color: var(--hover); }
       .ui-row:has(> .ui-row-main:hover), .hlx-row-wrap:has(> .hlx-row:hover), .dl-row:has(> .dl-row-main:hover), :is(.more-menu-step, .more-menu-seg) > button:hover:not(:active, :disabled, .on) { background-color: var(--hover); }
       :is(.hlx-row-menu, .note-row-menu, .ui-row-menu, .ui-row-star, .jrn-card-menu-btn, .srch-clear-btn, .sheet-handle-back, .tab-tile-x, .ans-search-btn, .np-close, .np-star, .np-flat:not(.is-on),
