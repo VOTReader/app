@@ -38,6 +38,7 @@ function setupStores({ body = '' } = {}) {
   window.AnnotationStore = {
     subscribe: () => () => {},
     getVersion: () => 1,
+    get: () => [],
     getByGroup: () => [{ key: 'k', ann: { id: 'g1', groupId: 'g1', kind: 'highlight', color: 'yellow', text: 'anchor' } }],
     removeGroup: vi.fn(),
     recolorGroup: vi.fn(),

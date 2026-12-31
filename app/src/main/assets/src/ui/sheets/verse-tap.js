@@ -195,6 +195,24 @@ export function marksOn(block, marks) {
 /** Every mark on a block, where it is drawn. @param {any} block @param {string} key its own @returns {any[]} */
 export const marksDrawn = (block, key) => marksOn(block, marksAt(block, key));
 
+/** A verse's words on the page. @param {string} key @returns {HTMLElement | null | undefined} */
+const verseOn = (key) => (isVerseKey(key) ? /** @type {HTMLElement[]} */ ([...document.querySelectorAll('[data-hl-key="' + CSS.escape(key) + '"]')]).find((e) => !e.closest(OFF_PAGE) && !e.matches('.hl-note-icon')) : null);
+
+/** The marks as this page draws them, for what a question says of them (mark-overlap.js uncoveredLine): kept in two Bibles, two marks
+ *  can have one place by their numbers and lie apart here, or the other way about. The dotted lines under a verse are all in one
+ *  place, which no painted mark has. Off the page, a mark is where it is kept. */
+export const marksHere = {
+  /** @param {string} key @returns {any[]} */
+  get(key) {
+    const all = AnnotationStore.get(key), el = verseOn(key), drawn = el ? marksOn(el, all) : all;
+    return all.map((ann) => drawn.find((h) => h.id === ann.id && !h.dotted) || { ...ann, start: 1e6, end: 1e6 + 1 });
+  },
+  /** @param {{ key: string, ann: any }[]} segs */
+  of: (segs) => segs.map(({ key, ann }) => ({ key, ann: marksHere.get(key).find((h) => h.id === ann.id) || ann })),
+  /** @param {string} groupId */
+  getByGroup: (groupId) => marksHere.of(AnnotationStore.getByGroup(groupId)),
+};
+
 /** The verses a mark covers whole, first to last, when the mark is on nothing else; null for a mark on some of the words.
  *  A tap on such a mark is a tap on its verses: the sheet then says which, with the mark's colour and Remove.
  *  @param {string} groupId @returns {HTMLElement[] | null} */
@@ -203,11 +221,11 @@ export function versesOfMark(groupId) {
   const out = [];
   const parts = AnnotationStore.getByGroup(groupId) || [];
   for (const { key, ann } of parts) {
-    const el = isVerseKey(key) ? [...document.querySelectorAll('[data-hl-key="' + CSS.escape(key) + '"]')].find((e) => !e.closest(OFF_PAGE) && !e.matches('.hl-note-icon')) : null;
+    const el = verseOn(key);
     const [h] = el ? marksOn(el, [ann]) : [];
     // A passage that is on some words of a verse (a dotted line here) is not a mark on whole verses.
     if (!el || !h || (h.dotted && parts.length > 1) || !allWords(el, el.textContent || '', h.start, h.end)) return null;
-    out.push(/** @type {HTMLElement} */ (el));
+    out.push(el);
   }
   return out.length ? out.sort((a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1)) : null;
 }
