@@ -2621,6 +2621,12 @@
     :where(:root[style*="--google-bar"]) .audio-bar { transition:transform 0.18s ease, opacity 0.18s ease, bottom 0.2s ease; }
     :where(:root[style*="--google-bar"]) .tabbar { transition:height 0.2s ease, padding 0.2s ease; }
     .note-card:has(.sc-compare) { max-height:calc(72vh - var(--dock-player)); }
+    /* A phone on its side: over the player a note had room for one line. It stands in the player's place until it is closed; the voice goes on. */
+    @media (max-height: 500px) {
+      body.audio-bar-open:has(.note-card.open:not(.rail)) { --dock-player:0px; }
+      body.audio-bar-open:has(.note-card.open:not(.rail)) .audio-bar { visibility:hidden; }
+      body.audio-bar-open .note-card { box-shadow:var(--shadow-float), 0 var(--under) 0 0 var(--bg); }
+    }
     .note-card-head { display:flex; flex:none; align-items:flex-start; gap:10px; padding:4px 4px 0 18px; touch-action:none; }
     .note-card-num, .note-card-title { padding:11px 0 7px; font-size:var(--ts-headline); line-height:1.35; }
     .note-card-num { flex:none; color:var(--accent); font-family:var(--font-ui); font-weight:600; font-variant-numeric:tabular-nums lining-nums; }
