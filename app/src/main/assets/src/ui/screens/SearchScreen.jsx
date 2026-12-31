@@ -390,7 +390,7 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
       </>
     }>
       <div className="search-screen" ref={screenRef} onKeyDown={(e) => { if (stepResult(e, screenRef.current, inputRef.current)) e.preventDefault(); }}>
-        <div className="sr-only" role="status" aria-live="polite" aria-atomic="true">{a.live(picked)}</div>
+        <div className="sr-only" role="status" aria-live="polite" aria-atomic="true">{a.live(picked, yoursRows.length > 0)}</div>
 
         <SrchTabs a={a} tabs={[['all', 'All'], ['scriptures', 'Bible'], ['volumes', 'Volumes'], ...(here ? [['here', here.short]] : [])]} onPick={pickTab} />
 

@@ -233,7 +233,8 @@ export function useSearchAnswer(run, { tab, side, here = null, searchScope = nul
     : lacked.length ? (tab === 'scriptures' ? 'No verse has ' : 'Nothing in the Volumes has ') + quoted(lacked) + '.' + about
     : 'Nothing for “' + answered + '” in ' + (tab === 'here' && here ? here.label : SIDE[tab]) + '.' + about;
   const nothing = words && !state.results.length && !named && !without.length;
-  const noneLine = /** @type {Line} */ (!nothing ? [] : [absent.length && absent.length === state.said ? 'No text has ' + quoted(absent) + '. ' : 'Nothing for “' + answered + '”. ',
+  /** @param {boolean} own  notes and bookmarks of his own that hold the words stand over it @returns {Line} */
+  const noneLine = (own) => (!nothing ? [] : [own ? 'Nothing else for “' + answered + '”. ' : absent.length && absent.length === state.said ? 'No text has ' + quoted(absent) + '. ' : 'Nothing for “' + answered + '”. ',
     ...(bookMeant ? ['Did you mean ', toTap(bookMeant), '?'] : instead ? ['Search ', toTap(instead), ' instead.'] : near ? ['Did you mean ', toTap(near), '?']
       : got.fewer ? ['Try fewer words: ', toTap(got.fewer)] : ['Try another word for it, or a place such as John 3:16.'])]);
 
@@ -244,13 +245,13 @@ export function useSearchAnswer(run, { tab, side, here = null, searchScope = nul
   const listed = (/** @type {number} */ n, /** @type {string} */ label) => label + ' ' + (ofBible ? (n === 1 ? 'verse' : 'verses') : n === 1 ? 'match' : 'matches');
   /** @param {any[]} [picked]  the list as the page narrowed it */
   const listCount = (picked = list) => listed(picked.length, matchCountLabel(picked.length, picked === mine && tab !== 'all' && cut(tab)));
-  const live = (/** @type {any[]} */ picked = list) => {
+  const live = (/** @type {any[]} */ picked = list, own = false) => {
     if (qTrim && !/[\p{L}\p{N}]/u.test(qTrim)) return TYPE_SOMETHING;
     if (qTrim && buildInfo.ready && (state.phase === 'searching' || pending)) return 'Searching…';
     if (!isDone) return '';
     if (state.error) return 'Search didn’t work: ' + state.error;
     const found = (/** @type {string} */ k) => (tabs[/** @type {'here'} */ (k)].length ? count(k) + ' in ' + SIDE[k] : '');
-    return directEntries.map((d) => d.__label + '.').concat(citing.length ? citedBy(citing).said + '.' : uncited ? 'Couldn’t load the letters.' : unread ? notLoaded(without) + '.' : '', lineText(line), sideLine, lineText(noneLine),
+    return directEntries.map((d) => d.__label + '.').concat(citing.length ? citedBy(citing).said + '.' : uncited ? 'Couldn’t load the letters.' : unread ? notLoaded(without) + '.' : '', lineText(line), sideLine, lineText(noneLine(own)),
       tab !== 'all' ? (list.length ? listCount(picked) + '.' : '') : [found('scriptures'), found('volumes')].filter(Boolean).join(', ') + (state.results.length ? '.' : '')).filter(Boolean).join(' ');
   };
   const quiet = unsaid ? { why: '' } : {};   // the line over the list says how they matched
@@ -375,7 +376,7 @@ export function SrchAnswer({ a, card, direct, onSelect, onOpenCite, onTab, more 
 
       {children}
 
-      {a.nothing ? <p className="srch-line search-no-results">{lineOf(a.noneLine)}</p> : null}
+      {a.nothing ? <p className="srch-line search-no-results">{lineOf(a.noneLine(!!yours))}</p> : null}
       {a.near.length ? (
         <>
           {a.nothing ? <SectionLabel>Nearest by meaning</SectionLabel> : null}

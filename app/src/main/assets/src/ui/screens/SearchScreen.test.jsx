@@ -514,6 +514,19 @@ describe('All', () => {
     expect(texts('.srch-yours .ui-row-title')).toEqual(['The great flood, and the ark']);
   });
 
+  it('where only his own words hold them, the line under those says "Nothing else"', async () => {
+    window.NoteStore = { list: () => [{ groupId: 'n1', body: 'Flurb, as Grandpa said it', keys: ['bible:genesis:7:1'], updated: 80 }] };
+    finds({ results: [] });
+    const r = await typeIn(props(), 'flurb');
+    expect(texts('.srch-yours .ui-row-title')).toEqual(['Flurb, as Grandpa said it']);
+    expect(texts('.search-no-results')).toEqual(['Nothing else for “flurb”. Try another word for it, or a place such as John 3:16.']);
+    expect(document.querySelector('[role=status]').textContent).toContain('Nothing else for “flurb”.');
+    window.NoteStore = { list: () => [] };
+    r.rerender(<SearchScreen {...props()} query="flurbs" />);
+    await settle();
+    expect(texts('.search-no-results')[0]).toContain('Nothing for “flurbs”.');
+  });
+
   it('...and under the card of a place typed by its reference, or a book', async () => {
     window.BookmarkStore = { all: () => [{ id: 'b1', hlKey: 'bible:psalms:23:1', label: 'Evening', thought: 'The 23rd psalm again', created: 90 }, { id: 'b2', hlKey: 'bible:genesis:14:1', label: 'Two kings went out against him', created: 80 }] };
     const p = props();
