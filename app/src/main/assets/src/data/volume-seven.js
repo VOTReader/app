@@ -678,6 +678,10 @@ var LETTERS_V7 = [
       {
         "label": "Regarding Hell and Eternal Torment",
         "url": "https://answersonlygodcangive.com/Regarding_Hell_and_Eternal_Torment"
+      },
+      {
+        "label": "Come Out and Fight Against Me",
+        "url": "https://answersonlygodcangive.com/Come_Out_and_Fight_Against_Me"
       }
     ],
     "num": 2
@@ -9202,6 +9206,10 @@ var LETTERS_V7 = [
       {
         "label": "Regarding the Day of The Lord",
         "url": "https://answersonlygodcangive.com/Regarding_the_Day_of_The_Lord"
+      },
+      {
+        "label": "Come Out and Fight Against Me",
+        "url": "https://answersonlygodcangive.com/Come_Out_and_Fight_Against_Me"
       }
     ],
     "num": 39
@@ -11434,6 +11442,10 @@ var LETTERS_V7 = [
       {
         "label": "Regarding the Day of The Lord",
         "url": "https://answersonlygodcangive.com/Regarding_the_Day_of_The_Lord"
+      },
+      {
+        "label": "Come Out and Fight Against Me",
+        "url": "https://answersonlygodcangive.com/Come_Out_and_Fight_Against_Me"
       }
     ],
     "num": 53
@@ -11496,6 +11508,10 @@ var LETTERS_V7 = [
       {
         "label": "Regarding the Day of The Lord",
         "url": "https://answersonlygodcangive.com/Regarding_the_Day_of_The_Lord"
+      },
+      {
+        "label": "Come Out and Fight Against Me",
+        "url": "https://answersonlygodcangive.com/Come_Out_and_Fight_Against_Me"
       }
     ],
     "num": 54

@@ -48,12 +48,12 @@
  * responses, which no URL scheme can detect.
  */
 
-const CACHE_VERSION = 'v1.0.2-0cf23b634f';
-const CORPUS_VERSION = 'c98'; // c97->c98 (2026-12-31): feat(bible): the Hebrew Names and the Literal Standard are their publishers' present texts [skip ci]; fix(bible): the King James has its hyphens: "Beth-el", "Beer-sheba" [skip ci]; fix(tools): regen-rvr.js reads bible.com's pages as they are built now [skip ci]; fix(studies): "Audio recording" under Purity opens the album with its six parts. Every bump's full note: HISTORY.md, "CORPUS_VERSION changelog".
+const CACHE_VERSION = 'v1.0.2-728594867d';
+const CORPUS_VERSION = 'c99'; // c98->c99 (2026-12-31): its edits to “Desolations Are Determined”, “Freedom Comes By Sacrifice”, “Punishment”, “Enemies of Israel, Come Forth”, “A Day of Slaughter”, “I Will Defend My People, Israel”, “EVERY IDLE WORD”, “Enemies of The Lord, Come Forth”, “Amplified”; Answers Only God Can Give: “Regarding Religion”, “God Speaks Regarding Those Who Bear False Witness in His Name”, “God Speaks Regarding Those Who Bear False Witness Against His Servants”, “Woe to Those Who...”, “New Heights in Wickedness”, “Come Out and Fight Against Me”, “Nature Shall Rise Up and Fight Against This Generation”, “Regarding What is an Abomination to The Lord”, “Regarding the Day of The Lord”, “Regarding Sodom and Gomorrah Revived”, “Regarding Prophets (False)”, “Regarding the United States”, “Regarding Israel”, “Regarding The True Church”, “Regarding the Mistranslation and Misinterpretation of the Scriptures”, “Regarding Scoffers”. Every bump's full note: HISTORY.md, "CORPUS_VERSION changelog".
 // lw-engine-22b: a hash of this whole file with this line blanked (tools/sync-sw-version.js writes it). CACHE_VERSION
 // hashes only the core assets, so a publish that changes only this worker's code, the corpus or a generated map keeps
 // it; a refused build is remembered by BUILD_KEY so any such publish is tried at once.
-const WORKER_FINGERPRINT = '6f32ad2ae9b5';
+const WORKER_FINGERPRINT = '3d1e61c8bd57';
 const BUILD_KEY = CACHE_VERSION + '/' + CORPUS_VERSION + '/' + WORKER_FINGERPRINT;
 
 const CORE_CACHE = `vot-core-${CACHE_VERSION}`;
@@ -378,7 +378,7 @@ const ASSET_INTEGRITY = {
   './dist/bundle-a.js': '08f2491b82005339ac23e82132d9b7d5fcf59d41df3ae0f8972c613ba750aeca',
   './dist/bundle-b.js': 'f2aa262062725e4fca633769f5a424a3ad2276f6ceed3ab633ca6b50f1f5b06a',
   './dist/bundle-c.js': 'db80972daba248920cfe1c4eae4500bcb91c39b118c8b9f529d34f89f065415c',
-  './dist/bundle-d.js': 'cb669731a77a7cea9b56edaa5bce371c7d97c1528f065b2da0f9f9f95a9e91fb',
+  './dist/bundle-d.js': '611eb10df255c9c1a5b0c3efa39ad9d115c7024a92487b3b7613a79cf80220f5',
   './dist/bundle-w.js': '0ce6a816187f89390b80256001baa365d8929d73995d3a2e6355e6ea71c06192',
   './fonts/reading/source-serif-4-latin-wght-italic.woff2': '68e834b9c19811c711a145be68f690a4441dc603811dcc38be284c72ef6080c5',
   './fonts/reading/source-serif-4-latin-wght-normal.woff2': 'a4788060054b8098f2e9ed76c38d8ae19ccbd19c7687c2f5ee3fbeecf4d8777b',
@@ -418,7 +418,7 @@ const ASSET_REVISIONS = {
   './answers-holidays-vs-holy-days.jpg': '0296a9dc6ff328490fb85efec648da6326b2aee649d79e71b67ee1918c417c93',
   './dist/bundle-a-bible.js': '2594d7ba93b9f837233a08e9256ca8d119d5b358798cf2bef22fdcd347d4167c',
   './dist/bundle-a-matthew.js': '4f43a45255814e7ebca67dcfa7022c8eeb89bcfbe0b83108c712fd606cc0d160',
-  './dist/bundle-a-vot.js': '5d68dcfde795e3d284357426d2eda6e0d4f606e8cdba56b12a5c381601c3554d',
+  './dist/bundle-a-vot.js': '2ab2a61b2c97e407eac38bdd67242fb1e462bd659eda56cede1b391d0aebfa25',
   './fonts/eb-garamond-latin-wght-italic.woff2': 'db33b9782c179176a605f32f73f570d2d2d248336b158751563d269da44dcc68',
   './fonts/eb-garamond-latin-wght-normal.woff2': '06a500fa681930a277281821b8b30e3af9ecd882e933ffe7c851cae410f6579d',
   './fonts/reading/alegreya-latin-wght-italic.woff2': 'd59e0fe386637fa9111ab7d7d4879b6592d3b53ad127b2f9ac1c38ceeae99bb8',
@@ -497,8 +497,8 @@ const ASSET_REVISIONS = {
   './icons/icon-32.png': 'e79011a9ee98ec5879701677a1fa9b549bdbb09b79aefb53923e67f6ed4b2173',
   './icons/icon-512-maskable.png': 'c953729a8a01888086eb21c4f87ed859392a700777e43a11be8137f4536afd13',
   './icons/icon-512.png': 'c1a735e2d7a9d211d711288cd60a90f5a8fe7de5db63dc4a86c371673130ed15',
-  './src/data/answers-meta.js': '4c00d71b71e9a1f53ca7c90c6dbae6df615de1fc6fdd648146433ebc674e296f',
-  './src/data/answers.js': '3c8cdf69321c6924ec0eba899cc2c052cced5fd5ef83ff7f766e5e17c30d6bb1',
+  './src/data/answers-meta.js': '6963a18dd907558884df4c07dbcc9a73ba3f2f5a25276c4ae475a0dfef4a1a70',
+  './src/data/answers.js': 'd29a0aa56bef1c8314663ce1ccbaa37b72ed49c01e61f06de39b63883c900e74',
   './src/data/audio-lengths.js': '06192bf64da79cc14b319aaba5d9fd52e2f5e3e299b96b6f972259f192f41125',
   './src/data/audio-sync-sections.js': '643427e550f4308845e7c47fccac000fb5e480dae1e0f78a66204124626bc293',
   './src/data/audio-sync.js': 'b52c34bcdb3272fe7f564a56e8d1f4b8cb48f15bf4d8f3fa93c7375e3d2ac37c',

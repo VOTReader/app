@@ -1,7 +1,7 @@
 {
  "made": "tools/answers-questions/build.mjs from src/data/answers.js + answers-meta.js (do not hand-edit)",
- "titles": 123,
- "headings": 295,
+ "titles": 124,
+ "headings": 297,
  "cases": [
   {
    "id": "t-there-is-no-other-words",
@@ -1929,6 +1929,39 @@
    ]
   },
   {
+   "id": "t-regarding-religion-words",
+   "kind": "title",
+   "form": "words",
+   "q": "regarding religion",
+   "targets": [
+    {
+     "id": "regarding-religion"
+    }
+   ]
+  },
+  {
+   "id": "t-regarding-religion-question",
+   "kind": "title",
+   "form": "question",
+   "q": "what does the bible say about religion",
+   "targets": [
+    {
+     "id": "regarding-religion"
+    }
+   ]
+  },
+  {
+   "id": "t-regarding-religion-short",
+   "kind": "title",
+   "form": "short",
+   "q": "religion",
+   "targets": [
+    {
+     "id": "regarding-religion"
+    }
+   ]
+  },
+  {
    "id": "t-regarding-the-mistranslation-and-misinterpretation-of-the-scriptures-words",
    "kind": "title",
    "form": "words",
@@ -1943,7 +1976,7 @@
    "id": "t-regarding-the-mistranslation-and-misinterpretation-of-the-scriptures-question",
    "kind": "title",
    "form": "question",
-   "q": "what does the bible say about the mistranslation and misinterpretation of the scriptures",
+   "q": "what does god say about the mistranslation and misinterpretation of the scriptures",
    "targets": [
     {
      "id": "regarding-the-mistranslation-and-misinterpretation-of-the-scriptures"
@@ -1976,7 +2009,7 @@
    "id": "t-regarding-adding-to-or-taking-away-from-the-word-of-god-question",
    "kind": "title",
    "form": "question",
-   "q": "what does god say about adding to or taking away from the word of god",
+   "q": "what does the bible say about adding to or taking away from the word of god",
    "targets": [
     {
      "id": "regarding-adding-to-or-taking-away-from-the-word-of-god"
@@ -2009,7 +2042,7 @@
    "id": "t-regarding-the-ten-commandments-question",
    "kind": "title",
    "form": "question",
-   "q": "what does the bible say about the ten commandments",
+   "q": "what does god say about the ten commandments",
    "targets": [
     {
      "id": "regarding-the-ten-commandments"
@@ -2042,7 +2075,7 @@
    "id": "t-regarding-the-holy-spirit-question",
    "kind": "title",
    "form": "question",
-   "q": "what does god say about the holy spirit",
+   "q": "what does the bible say about the holy spirit",
    "targets": [
     {
      "id": "regarding-the-holy-spirit"
@@ -2075,7 +2108,7 @@
    "id": "t-regarding-the-trinity-question",
    "kind": "title",
    "form": "question",
-   "q": "what does the bible say about the trinity",
+   "q": "what does god say about the trinity",
    "targets": [
     {
      "id": "regarding-the-trinity"
@@ -2108,7 +2141,7 @@
    "id": "t-regarding-hell-and-eternal-torment-question",
    "kind": "title",
    "form": "question",
-   "q": "what does god say about hell and eternal torment",
+   "q": "what does the bible say about hell and eternal torment",
    "targets": [
     {
      "id": "regarding-hell-and-eternal-torment"
@@ -2141,7 +2174,7 @@
    "id": "t-regarding-childrens-inheritance-on-earth-and-in-heaven-question",
    "kind": "title",
    "form": "question",
-   "q": "what does the bible say about children's inheritance on earth and in heaven",
+   "q": "what does god say about children's inheritance on earth and in heaven",
    "targets": [
     {
      "id": "regarding-childrens-inheritance-on-earth-and-in-heaven"
@@ -2174,7 +2207,7 @@
    "id": "t-regarding-who-killed-the-messiah-question",
    "kind": "title",
    "form": "question",
-   "q": "what does god say about who killed the messiah",
+   "q": "what does the bible say about who killed the messiah",
    "targets": [
     {
      "id": "regarding-who-killed-the-messiah"
@@ -2207,7 +2240,7 @@
    "id": "t-regarding-sacred-names-question",
    "kind": "title",
    "form": "question",
-   "q": "what does the bible say about sacred names",
+   "q": "what does god say about sacred names",
    "targets": [
     {
      "id": "regarding-sacred-names"
@@ -2240,7 +2273,7 @@
    "id": "t-regarding-the-holy-days-of-god-question",
    "kind": "title",
    "form": "question",
-   "q": "what does god say about the holy days of god",
+   "q": "what does the bible say about the holy days of god",
    "targets": [
     {
      "id": "regarding-the-holy-days-of-god"
@@ -2273,7 +2306,7 @@
    "id": "t-regarding-the-crucifixion-question",
    "kind": "title",
    "form": "question",
-   "q": "what does the bible say about the crucifixion",
+   "q": "what does god say about the crucifixion",
    "targets": [
     {
      "id": "regarding-the-crucifixion"
@@ -2306,7 +2339,7 @@
    "id": "t-regarding-crucifying-the-messiah-in-your-heart-question",
    "kind": "title",
    "form": "question",
-   "q": "what does god say about crucifying the messiah in your heart",
+   "q": "what does the bible say about crucifying the messiah in your heart",
    "targets": [
     {
      "id": "regarding-crucifying-the-messiah-in-your-heart"
@@ -2339,7 +2372,7 @@
    "id": "t-regarding-the-resurrection-question",
    "kind": "title",
    "form": "question",
-   "q": "what does the bible say about the resurrection",
+   "q": "what does god say about the resurrection",
    "targets": [
     {
      "id": "regarding-the-resurrection"
@@ -2372,7 +2405,7 @@
    "id": "t-regarding-the-first-and-second-resurrection-question",
    "kind": "title",
    "form": "question",
-   "q": "what does god say about the first and second resurrection",
+   "q": "what does the bible say about the first and second resurrection",
    "targets": [
     {
      "id": "regarding-the-first-and-second-resurrection"
@@ -2405,7 +2438,7 @@
    "id": "t-regarding-the-ascension-and-the-blessed-hope-question",
    "kind": "title",
    "form": "question",
-   "q": "what does the bible say about the ascension and the blessed hope",
+   "q": "what does god say about the ascension and the blessed hope",
    "targets": [
     {
      "id": "regarding-the-ascension-and-the-blessed-hope"
@@ -2438,7 +2471,7 @@
    "id": "t-regarding-the-holidays-of-men-question",
    "kind": "title",
    "form": "question",
-   "q": "what does god say about the holidays of men",
+   "q": "what does the bible say about the holidays of men",
    "targets": [
     {
      "id": "regarding-the-holidays-of-men"
@@ -2471,7 +2504,7 @@
    "id": "t-regarding-forgiveness-question",
    "kind": "title",
    "form": "question",
-   "q": "what does the bible say about forgiveness",
+   "q": "what does god say about forgiveness",
    "targets": [
     {
      "id": "regarding-forgiveness"
@@ -2504,7 +2537,7 @@
    "id": "t-regarding-unforgiveness-question",
    "kind": "title",
    "form": "question",
-   "q": "what does god say about unforgiveness",
+   "q": "what does the bible say about unforgiveness",
    "targets": [
     {
      "id": "regarding-unforgiveness"
@@ -2537,7 +2570,7 @@
    "id": "t-regarding-true-repentance-question",
    "kind": "title",
    "form": "question",
-   "q": "what does the bible say about true repentance",
+   "q": "what does god say about true repentance",
    "targets": [
     {
      "id": "regarding-true-repentance"
@@ -2570,7 +2603,7 @@
    "id": "t-regarding-being-born-again-question",
    "kind": "title",
    "form": "question",
-   "q": "what does god say about being born again",
+   "q": "what does the bible say about being born again",
    "targets": [
     {
      "id": "regarding-being-born-again"
@@ -2603,7 +2636,7 @@
    "id": "t-regarding-salvation-question",
    "kind": "title",
    "form": "question",
-   "q": "what does the bible say about salvation",
+   "q": "what does god say about salvation",
    "targets": [
     {
      "id": "regarding-salvation"
@@ -2636,7 +2669,7 @@
    "id": "t-regarding-the-day-and-hour-unknown-question",
    "kind": "title",
    "form": "question",
-   "q": "what does god say about the day and hour unknown",
+   "q": "what does the bible say about the day and hour unknown",
    "targets": [
     {
      "id": "regarding-the-day-and-hour-unknown"
@@ -2669,7 +2702,7 @@
    "id": "t-regarding-the-gathering-up-rapture-question",
    "kind": "title",
    "form": "question",
-   "q": "what does the bible say about the gathering up rapture",
+   "q": "what does god say about the gathering up rapture",
    "targets": [
     {
      "id": "regarding-the-gathering-up-rapture"
@@ -2702,7 +2735,7 @@
    "id": "t-regarding-the-first-and-second-harvest-question",
    "kind": "title",
    "form": "question",
-   "q": "what does god say about the first and second harvest",
+   "q": "what does the bible say about the first and second harvest",
    "targets": [
     {
      "id": "regarding-the-first-and-second-harvest"
@@ -2735,7 +2768,7 @@
    "id": "t-regarding-the-end-sign-question",
    "kind": "title",
    "form": "question",
-   "q": "what does the bible say about the end sign",
+   "q": "what does god say about the end sign",
    "targets": [
     {
      "id": "regarding-the-end-sign"
@@ -2768,7 +2801,7 @@
    "id": "t-regarding-the-kingdom-and-heaven-question",
    "kind": "title",
    "form": "question",
-   "q": "what does god say about the kingdom and heaven",
+   "q": "what does the bible say about the kingdom and heaven",
    "targets": [
     {
      "id": "regarding-the-kingdom-and-heaven"
@@ -2801,7 +2834,7 @@
    "id": "t-regarding-pets-in-the-kingdom-question",
    "kind": "title",
    "form": "question",
-   "q": "what does the bible say about pets in the kingdom",
+   "q": "what does god say about pets in the kingdom",
    "targets": [
     {
      "id": "regarding-pets-in-the-kingdom"
@@ -2834,7 +2867,7 @@
    "id": "t-regarding-spiritual-warfare-question",
    "kind": "title",
    "form": "question",
-   "q": "what does god say about spiritual warfare",
+   "q": "what does the bible say about spiritual warfare",
    "targets": [
     {
      "id": "regarding-spiritual-warfare"
@@ -2867,7 +2900,7 @@
    "id": "t-regarding-demons-question",
    "kind": "title",
    "form": "question",
-   "q": "what does the bible say about demons",
+   "q": "what does god say about demons",
    "targets": [
     {
      "id": "regarding-demons"
@@ -2900,7 +2933,7 @@
    "id": "t-regarding-angels-question",
    "kind": "title",
    "form": "question",
-   "q": "what does god say about angels",
+   "q": "what does the bible say about angels",
    "targets": [
     {
      "id": "regarding-angels"
@@ -2933,7 +2966,7 @@
    "id": "t-regarding-aliens-question",
    "kind": "title",
    "form": "question",
-   "q": "what does the bible say about aliens",
+   "q": "what does god say about aliens",
    "targets": [
     {
      "id": "regarding-aliens"
@@ -2966,7 +2999,7 @@
    "id": "t-regarding-the-antichrist-question",
    "kind": "title",
    "form": "question",
-   "q": "what does god say about the antichrist",
+   "q": "what does the bible say about the antichrist",
    "targets": [
     {
      "id": "regarding-the-antichrist"
@@ -2999,7 +3032,7 @@
    "id": "t-regarding-the-mark-of-the-beast-question",
    "kind": "title",
    "form": "question",
-   "q": "what does the bible say about the mark of the beast",
+   "q": "what does god say about the mark of the beast",
    "targets": [
     {
      "id": "regarding-the-mark-of-the-beast"
@@ -3032,7 +3065,7 @@
    "id": "t-regarding-sin-question",
    "kind": "title",
    "form": "question",
-   "q": "what does god say about sin",
+   "q": "what does the bible say about sin",
    "targets": [
     {
      "id": "regarding-sin"
@@ -3065,7 +3098,7 @@
    "id": "t-regarding-the-first-death-question",
    "kind": "title",
    "form": "question",
-   "q": "what does the bible say about the first death",
+   "q": "what does god say about the first death",
    "targets": [
     {
      "id": "regarding-the-first-death"
@@ -3098,7 +3131,7 @@
    "id": "t-regarding-the-second-death-question",
    "kind": "title",
    "form": "question",
-   "q": "what does god say about the second death",
+   "q": "what does the bible say about the second death",
    "targets": [
     {
      "id": "regarding-the-second-death"
@@ -3131,7 +3164,7 @@
    "id": "t-regarding-the-final-judgment-question",
    "kind": "title",
    "form": "question",
-   "q": "what does the bible say about the final judgment",
+   "q": "what does god say about the final judgment",
    "targets": [
     {
      "id": "regarding-the-final-judgment"
@@ -3164,7 +3197,7 @@
    "id": "t-regarding-patience-question",
    "kind": "title",
    "form": "question",
-   "q": "what does god say about patience",
+   "q": "what does the bible say about patience",
    "targets": [
     {
      "id": "regarding-patience"
@@ -3197,7 +3230,7 @@
    "id": "t-regarding-faith-question",
    "kind": "title",
    "form": "question",
-   "q": "what does the bible say about faith",
+   "q": "what does god say about faith",
    "targets": [
     {
      "id": "regarding-faith"
@@ -3230,7 +3263,7 @@
    "id": "t-regarding-doubt-question",
    "kind": "title",
    "form": "question",
-   "q": "what does god say about doubt",
+   "q": "what does the bible say about doubt",
    "targets": [
     {
      "id": "regarding-doubt"
@@ -3263,7 +3296,7 @@
    "id": "t-regarding-healing-question",
    "kind": "title",
    "form": "question",
-   "q": "what does the bible say about healing",
+   "q": "what does god say about healing",
    "targets": [
     {
      "id": "regarding-healing"
@@ -3296,7 +3329,7 @@
    "id": "t-regarding-baptism-question",
    "kind": "title",
    "form": "question",
-   "q": "what does god say about baptism",
+   "q": "what does the bible say about baptism",
    "targets": [
     {
      "id": "regarding-baptism"
@@ -3329,7 +3362,7 @@
    "id": "t-regarding-prayer-question",
    "kind": "title",
    "form": "question",
-   "q": "what does the bible say about prayer",
+   "q": "what does god say about prayer",
    "targets": [
     {
      "id": "regarding-prayer"
@@ -3362,7 +3395,7 @@
    "id": "t-regarding-fasting-question",
    "kind": "title",
    "form": "question",
-   "q": "what does god say about fasting",
+   "q": "what does the bible say about fasting",
    "targets": [
     {
      "id": "regarding-fasting"
@@ -3395,7 +3428,7 @@
    "id": "t-regarding-tithing-question",
    "kind": "title",
    "form": "question",
-   "q": "what does the bible say about tithing",
+   "q": "what does god say about tithing",
    "targets": [
     {
      "id": "regarding-tithing"
@@ -3428,7 +3461,7 @@
    "id": "t-regarding-obedience-question",
    "kind": "title",
    "form": "question",
-   "q": "what does god say about obedience",
+   "q": "what does the bible say about obedience",
    "targets": [
     {
      "id": "regarding-obedience"
@@ -3461,7 +3494,7 @@
    "id": "t-regarding-staying-separate-question",
    "kind": "title",
    "form": "question",
-   "q": "what does the bible say about staying separate",
+   "q": "what does god say about staying separate",
    "targets": [
     {
      "id": "regarding-staying-separate"
@@ -3494,7 +3527,7 @@
    "id": "t-regarding-scoffers-question",
    "kind": "title",
    "form": "question",
-   "q": "what does god say about scoffers",
+   "q": "what does the bible say about scoffers",
    "targets": [
     {
      "id": "regarding-scoffers"
@@ -3527,7 +3560,7 @@
    "id": "t-regarding-pride-question",
    "kind": "title",
    "form": "question",
-   "q": "what does the bible say about pride",
+   "q": "what does god say about pride",
    "targets": [
     {
      "id": "regarding-pride"
@@ -3560,7 +3593,7 @@
    "id": "t-regarding-health-question",
    "kind": "title",
    "form": "question",
-   "q": "what does god say about health",
+   "q": "what does the bible say about health",
    "targets": [
     {
      "id": "regarding-health"
@@ -3593,7 +3626,7 @@
    "id": "t-regarding-sex-question",
    "kind": "title",
    "form": "question",
-   "q": "what does the bible say about sex",
+   "q": "what does god say about sex",
    "targets": [
     {
      "id": "regarding-sex"
@@ -3626,7 +3659,7 @@
    "id": "t-regarding-homosexuality-question",
    "kind": "title",
    "form": "question",
-   "q": "what does god say about homosexuality",
+   "q": "what does the bible say about homosexuality",
    "targets": [
     {
      "id": "regarding-homosexuality"
@@ -3659,7 +3692,7 @@
    "id": "t-regarding-marriage-question",
    "kind": "title",
    "form": "question",
-   "q": "what does the bible say about marriage",
+   "q": "what does god say about marriage",
    "targets": [
     {
      "id": "regarding-marriage"
@@ -3692,7 +3725,7 @@
    "id": "t-regarding-parenting-question",
    "kind": "title",
    "form": "question",
-   "q": "what does god say about parenting",
+   "q": "what does the bible say about parenting",
    "targets": [
     {
      "id": "regarding-parenting"
@@ -3725,7 +3758,7 @@
    "id": "t-regarding-the-wearing-of-jewelry-question",
    "kind": "title",
    "form": "question",
-   "q": "what does the bible say about the wearing of jewelry",
+   "q": "what does god say about the wearing of jewelry",
    "targets": [
     {
      "id": "regarding-the-wearing-of-jewelry"
@@ -3758,7 +3791,7 @@
    "id": "t-regarding-the-book-of-ezekiel-question",
    "kind": "title",
    "form": "question",
-   "q": "what does god say about the book of ezekiel",
+   "q": "what does the bible say about the book of ezekiel",
    "targets": [
     {
      "id": "regarding-the-book-of-ezekiel"
@@ -3791,7 +3824,7 @@
    "id": "t-regarding-the-apostle-paul-question",
    "kind": "title",
    "form": "question",
-   "q": "what does the bible say about the apostle paul",
+   "q": "what does god say about the apostle paul",
    "targets": [
     {
      "id": "regarding-the-apostle-paul"
@@ -3824,7 +3857,7 @@
    "id": "t-regarding-judas-iscariot-question",
    "kind": "title",
    "form": "question",
-   "q": "what does god say about judas iscariot",
+   "q": "what does the bible say about judas iscariot",
    "targets": [
     {
      "id": "regarding-judas-iscariot"
@@ -3857,7 +3890,7 @@
    "id": "t-regarding-noah-ham-and-canaan-genesis-9-20-27-question",
    "kind": "title",
    "form": "question",
-   "q": "what does the bible say about noah ham and canaan genesis 9 20 27",
+   "q": "what does god say about noah ham and canaan genesis 9 20 27",
    "targets": [
     {
      "id": "regarding-noah-ham-and-canaan-genesis-9-20-27"
@@ -3890,7 +3923,7 @@
    "id": "t-regarding-creation-question",
    "kind": "title",
    "form": "question",
-   "q": "what does god say about creation",
+   "q": "what does the bible say about creation",
    "targets": [
     {
      "id": "regarding-creation"
@@ -3923,7 +3956,7 @@
    "id": "t-regarding-science-question",
    "kind": "title",
    "form": "question",
-   "q": "what does the bible say about science",
+   "q": "what does god say about science",
    "targets": [
     {
      "id": "regarding-science"
@@ -3956,7 +3989,7 @@
    "id": "t-regarding-dinosaurs-question",
    "kind": "title",
    "form": "question",
-   "q": "what does god say about dinosaurs",
+   "q": "what does the bible say about dinosaurs",
    "targets": [
     {
      "id": "regarding-dinosaurs"
@@ -3989,7 +4022,7 @@
    "id": "t-regarding-the-flat-earth-theory-question",
    "kind": "title",
    "form": "question",
-   "q": "what does the bible say about the flat earth theory",
+   "q": "what does god say about the flat earth theory",
    "targets": [
     {
      "id": "regarding-the-flat-earth-theory"
@@ -4022,7 +4055,7 @@
    "id": "t-false-doctrines-within-the-churches-of-men-regarding-question",
    "kind": "title",
    "form": "question",
-   "q": "what does god say about false doctrines within the churches of men regarding",
+   "q": "what does the bible say about false doctrines within the churches of men regarding",
    "targets": [
     {
      "id": "false-doctrines-within-the-churches-of-men-regarding"
@@ -6680,6 +6713,90 @@
      "id": "new-heights-in-wickedness",
      "from": 90,
      "to": 98
+    }
+   ]
+  },
+  {
+   "id": "s-enemies-of-god-come-out-and-fight-against-me-words",
+   "kind": "section",
+   "form": "words",
+   "q": "enemies of god come out and fight against me",
+   "heading": "Enemies of God, Come Out and Fight Against Me!",
+   "targets": [
+    {
+     "id": "come-out-and-fight-against-me",
+     "from": 0,
+     "to": 30
+    }
+   ]
+  },
+  {
+   "id": "s-enemies-of-god-come-out-and-fight-against-me-question",
+   "kind": "section",
+   "form": "question",
+   "q": "what does god say about enemies of god come out and fight against me",
+   "heading": "Enemies of God, Come Out and Fight Against Me!",
+   "targets": [
+    {
+     "id": "come-out-and-fight-against-me",
+     "from": 0,
+     "to": 30
+    }
+   ]
+  },
+  {
+   "id": "s-enemies-of-god-come-out-and-fight-against-me-short",
+   "kind": "section",
+   "form": "short",
+   "q": "enemies god",
+   "heading": "Enemies of God, Come Out and Fight Against Me!",
+   "targets": [
+    {
+     "id": "come-out-and-fight-against-me",
+     "from": 0,
+     "to": 30
+    }
+   ]
+  },
+  {
+   "id": "s-enemies-of-israel-come-forth-words",
+   "kind": "section",
+   "form": "words",
+   "q": "enemies of israel come forth",
+   "heading": "Enemies of Israel, Come Forth!",
+   "targets": [
+    {
+     "id": "come-out-and-fight-against-me",
+     "from": 30,
+     "to": 55
+    }
+   ]
+  },
+  {
+   "id": "s-enemies-of-israel-come-forth-question",
+   "kind": "section",
+   "form": "question",
+   "q": "what does the bible say about enemies of israel come forth",
+   "heading": "Enemies of Israel, Come Forth!",
+   "targets": [
+    {
+     "id": "come-out-and-fight-against-me",
+     "from": 30,
+     "to": 55
+    }
+   ]
+  },
+  {
+   "id": "s-enemies-of-israel-come-forth-short",
+   "kind": "section",
+   "form": "short",
+   "q": "enemies israel",
+   "heading": "Enemies of Israel, Come Forth!",
+   "targets": [
+    {
+     "id": "come-out-and-fight-against-me",
+     "from": 30,
+     "to": 55
     }
    ]
   },

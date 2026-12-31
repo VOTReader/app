@@ -7209,8 +7209,32 @@ var LETTERS_FLOCK = [
     "channel": true,
     "relatedTopics": [
       {
-        "label": "Answers Only God Can Give",
-        "url": "https://answersonlygodcangive.com"
+        "label": "Regarding Obedience",
+        "url": "https://answersonlygodcangive.com/Regarding_Obedience"
+      },
+      {
+        "label": "Regarding Faith",
+        "url": "https://answersonlygodcangive.com/Regarding_Faith"
+      },
+      {
+        "label": "The Volumes of Truth",
+        "url": "https://answersonlygodcangive.com/The_Volumes_of_Truth"
+      },
+      {
+        "label": "Regarding the Voice of The Lord",
+        "url": "https://answersonlygodcangive.com/Regarding_the_Voice_of_The_Lord"
+      },
+      {
+        "label": "I Am The Lord, I Do Not Change",
+        "url": "https://answersonlygodcangive.com/I_Am_The_Lord,_I_Do_Not_Change"
+      },
+      {
+        "label": "Regarding the Gathering Up (Rapture)",
+        "url": "https://answersonlygodcangive.com/Regarding_the_Gathering_Up_(Rapture)"
+      },
+      {
+        "label": "Regarding the Day of The Lord",
+        "url": "https://answersonlygodcangive.com/Regarding_the_Day_of_The_Lord"
       }
     ],
     "num": 64

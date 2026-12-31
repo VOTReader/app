@@ -1565,6 +1565,10 @@ var LETTERS_V3 = [
       {
         "label": "Regarding the Day of The Lord",
         "url": "https://answersonlygodcangive.com/Regarding_the_Day_of_The_Lord"
+      },
+      {
+        "label": "Come Out and Fight Against Me",
+        "url": "https://answersonlygodcangive.com/Come_Out_and_Fight_Against_Me"
       }
     ],
     "num": 7

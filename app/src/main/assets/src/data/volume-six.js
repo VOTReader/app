@@ -1608,6 +1608,10 @@ var LETTERS_V6 = [
       {
         "label": "God Speaks Regarding Those Who Bear False Witness Against His Servants",
         "url": "https://answersonlygodcangive.com/God_Speaks_Regarding_Those_Who_Bear_False_Witness_Against_His_Servants"
+      },
+      {
+        "label": "Come Out and Fight Against Me",
+        "url": "https://answersonlygodcangive.com/Come_Out_and_Fight_Against_Me"
       }
     ],
     "num": 13

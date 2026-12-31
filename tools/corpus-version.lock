@@ -1,12 +1,12 @@
 {
-  "version": "c98",
-  "hash": "0a53a117480be698",
+  "version": "c99",
+  "hash": "c5844f663f15a17e",
   "files": {
     "dist/bundle-a-bible.js": "2594d7ba93b9f837",
     "dist/bundle-a-matthew.js": "4f43a45255814e7e",
-    "dist/bundle-a-vot.js": "5d68dcfde795e3d2",
-    "src/data/answers-meta.js": "4c00d71b71e9a1f5",
-    "src/data/answers.js": "3c8cdf69321c6924",
+    "dist/bundle-a-vot.js": "2ab2a61b2c97e407",
+    "src/data/answers-meta.js": "6963a18dd9075588",
+    "src/data/answers.js": "d29a0aa56bef1c83",
     "src/data/audio-lengths.js": "06192bf64da79cc1",
     "src/data/audio-sync-sections.js": "643427e550f43088",
     "src/data/audio-sync.js": "b52c34bcdb3272fe",
