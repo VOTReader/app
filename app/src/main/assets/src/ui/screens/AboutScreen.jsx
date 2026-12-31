@@ -33,7 +33,7 @@ function useSongCatalog() {
 import { useStoreVersion } from '../../hooks/use-store-version.js';
 import { ListGroup, ListRow, SectionLabel, UiButton } from '../components/UiParts.jsx';
 import { UiIcon } from '../components/UiIcon.jsx';
-import { useBuildInfo, versionWords, LinkRow, SourceRow } from '../components/about-parts.jsx';
+import { useBuildInfo, versionWords, LinkRow, SourceRow, addressLines } from '../components/about-parts.jsx';
 import { InstallRow } from '../components/InstallCard.jsx';
 import { TOUR_LENGTH, TOUR_TASKS } from '../../utils/tour-steps.js';
 import { openWhatsNew } from '../../utils/whats-new.js';
@@ -194,10 +194,6 @@ function AboutHome({ onBack, onYourData, able }) {
   );
 }
 
-/** A narrow phone at 180% breaks the site's address before ".com", not mid-word (hub 18:05). @param {string} t */
-const breakBeforeCom = (t) => { const m = /\S+\.com\S*/.exec(t); if (!m) return t; const i = m[0].indexOf('.com');
-  return <>{t.slice(0, m.index)}<span className="about-whole">{m[0].slice(0, i)}<wbr />{m[0].slice(i)}</span>{t.slice(m.index + m[0].length)}</>; };
-
 /* The first run's points (fr-1). newcomer (2026-11-27, mock 3-first-run-B, cleared by the hub): the welcome is one
    page, and the two points that keep the app from passing for the official site stay on it, without that word: the app calls nothing
    official, not even to say what it is not (Corbin 11-18 02:09, DECISIONS; e2e:official). */
@@ -245,7 +241,7 @@ export function AboutScreen({ onContinue, onBack, firstRun = true, onYourData = 
           {WELCOME_POINTS.map(([icon, head, text]) => (
             <div key={icon} className="ws4-fr-point">
               <span className="ui-row-lead" aria-hidden="true"><UiIcon name={icon} /></span>
-              <p><b>{head}</b> {breakBeforeCom(text)}</p>
+              <p><b>{head}</b> {addressLines(text)}</p>
             </div>
           ))}
         </div>

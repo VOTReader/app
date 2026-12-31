@@ -89,14 +89,16 @@ export function versionWords(b) {
   return { title, line, build, update };
 }
 
+/** At the largest text the site's address takes two lines: it breaks between words, not one letter short. @param {string} t */
+export const addressLines = (t) => { const [a, b] = t.split(/(?=truth\.com)/i); return b ? <span className="about-whole">{a}<wbr />{b}</span> : t; };
+
 /** A list row that is a link out (opens in the browser). @param {{ href: string, title: string, meta?: string }} props */
 export function LinkRow({ href, title, meta }) {
   return (
     <div className="ui-row no-lead ws3-link-row">
       <a className="ui-row-main" href={href} target="_blank" rel="noopener noreferrer">
         <span className="ui-row-text">
-          {/* At the largest text the address takes two lines: it breaks between words, not one letter short. */}
-          <span className="ui-row-title">{title.split(/(?=truth\.com)/i).map((s, i) => <React.Fragment key={s}>{i ? <wbr /> : null}{s}</React.Fragment>)}</span>
+          <span className="ui-row-title">{addressLines(title)}</span>
           {meta ? <span className="ui-row-meta">{meta}</span> : null}
         </span>
         <UiIcon name="out" className="ui-row-chev" />

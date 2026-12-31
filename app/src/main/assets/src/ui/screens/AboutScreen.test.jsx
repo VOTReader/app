@@ -78,6 +78,16 @@ describe('AboutScreen — the one-page welcome', () => {
     expect(container.textContent).not.toMatch(/What you can do|Highlights, underlines|Search in every word/);
   });
 
+  it('the address takes a second line between its words only, on the welcome and on About', () => {
+    setupGlobals();
+    for (const firstRun of [true, false]) {
+      const { container } = renderAbout({ firstRun });
+      const breaks = [...container.querySelectorAll('wbr')].map((w) => w.previousSibling.textContent + '|' + w.nextSibling.textContent);
+      expect(breaks, String(firstRun)).toEqual(['TheVolumesof|Truth.com']);
+      cleanup();
+    }
+  });
+
   it('the welcome, About and Credits carry the Volumes\' copyright, and it goes on with the year', () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     try {
