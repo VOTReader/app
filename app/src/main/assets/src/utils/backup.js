@@ -360,6 +360,12 @@ async function _allSavedWithin(targets, ms) {
   } finally { clearTimeout(timer); }
 }
 
+/** Whether a photo or voice note can be read to its end: its record can stand while its file is gone or cut short (the power went
+ *  while it was being written). @param {any} blob @returns {Promise<boolean>} */
+export function readable(blob) {
+  return !blob.size || !blob.slice ? Promise.resolve(true) : blob.slice(-1).arrayBuffer().then((/** @type {ArrayBuffer} */ b) => b.byteLength > 0, () => false);
+}
+
 /**
  * Build a v3 streaming-export MANIFEST + the ordered media blob list
  * (BACKUP-STREAMING-PLAN.txt). Unlike the v2 writer (backup-v2.fixture.js), media is NOT
@@ -381,7 +387,7 @@ async function _allSavedWithin(targets, ms) {
  * only the media half differs.
  *
  * @param {BuildExportCtx} ctx
- * @returns {Promise<{ ok:true, manifest:any, manifestBytes:number, mediaEntries: Array<{id:string, blob:Blob}>, problems:string[], unreadable?:string[] }
+ * @returns {Promise<{ ok:true, manifest:any, manifestBytes:number, mediaEntries: Array<{id:string, blob:Blob}>, problems:string[], unreadable?:string[], broken?:number }
  *   | { ok:false, reason:'read-failure', problems:string[] }>}
  */
 export async function buildV3Manifest(ctx) {
@@ -406,11 +412,14 @@ export async function buildV3Manifest(ctx) {
   const mediaMeta = [];
   /** @type {Array<{id:string, blob:Blob}>} */
   const mediaEntries = [];
+  /** Those left out because the disk gives them back broken: one of them stopped every backup, for good. */
+  let broken = 0;
   try {
     const ids = await deadline.race(mediaStore.allIds(), 'journal media');
     for (const id of ids) {
       const rec = await deadline.race(mediaStore.get(id), 'journal media');
       if (!rec || !rec.blob) continue;
+      if (!(await deadline.race(readable(rec.blob), 'journal media'))) { broken++; continue; }
       // All it says but the bytes, the mark of a recording in no entry too: without it a restore left it to the weekly sweep, never offered.
       mediaMeta.push({ ...rec, id, size: rec.blob.size, blob: undefined });
       mediaEntries.push({ id: id, blob: rec.blob });
@@ -456,7 +465,7 @@ export async function buildV3Manifest(ctx) {
   // exposing the size lets the export UI warn while the data still lives on
   // this device instead of at restore time on a wiped phone.
   const manifestBytes = new TextEncoder().encode(JSON.stringify(manifest)).length;
-  return { ok: true, manifest, manifestBytes, mediaEntries, problems: staleProblems, unreadable, ...(sessionOnly.length ? { sessionOnly } : {}) };
+  return { ok: true, manifest, manifestBytes, mediaEntries, problems: staleProblems, unreadable, broken, ...(sessionOnly.length ? { sessionOnly } : {}) };
   } finally { deadline.stop(); }
 }
 
@@ -1105,7 +1114,7 @@ async function _applyV3Unlocked(manifest, entries, ctx) {
         const rec = { ...m, id: entry.id, blob: new Blob([blob.arrayBuffer ? await blob.arrayBuffer() : blob], { type: m.mime || blob.type || '' }) };
         // A backup made while it was being recorded has its beginning; the phone has it all, and Undo brings no bytes back.
         const mine = m.type === 'audio' && await mediaStore.get(entry.id).catch(() => null);
-        await mediaStore.stageImportRecord(mine && mine.blob.size > rec.blob.size ? { ...rec, ...mine } : rec);
+        await mediaStore.stageImportRecord(mine && mine.blob.size > rec.blob.size && await readable(mine.blob) ? { ...rec, ...mine } : rec);
         stagedIds.add(entry.id);
         mediaApplied += 1;
       } catch (e) {

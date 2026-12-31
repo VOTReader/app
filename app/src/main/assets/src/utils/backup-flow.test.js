@@ -196,6 +196,19 @@ describe('Import: Merge', () => {
     await vi.waitFor(() => expect(reload).toHaveBeenCalledTimes(1), { timeout: 8000 });
   });
 
+  it('a photo the phone has but cannot read any more comes from the file', async () => {
+    const blob = (/** @type {boolean} */ good) => ({ size: 3, slice: () => ({ arrayBuffer: () => (good ? Promise.resolve(new ArrayBuffer(1)) : Promise.reject(new Error('gone'))) }) });
+    const recs = { 'm-phone': { blob: blob(true) }, 'm-cut': { blob: blob(false) }, 'm-only': { blob: blob(false) } };
+    put('JournalMediaStore', { allIds: async () => Object.keys(recs), get: async (/** @type {string} */ id) => { if (id === 'm-only') throw new Error('not asked for: the file has none of it'); return recs[id]; } });
+    const img = { type: 'image', mime: 'image/jpeg', size: 3, data: 'AAAA' };
+    bridge.pickImportFile.mockResolvedValue(fileOf([JSON.stringify({ ...FILE, media: { 'm-phone': img, 'm-cut': img, 'm-new': img } })], 'photos.json'));
+    await run();
+    expect(globalThis.applyImportPayload.mock.calls[0][1].merge).toEqual({ keepMediaIds: ['m-phone', 'm-only'] });
+    expect(JSON.parse(localStorage.getItem(MERGE_RESULT_KEY)).newMedia).toBe(2);
+    expect((await readMergeUndo()).mediaBefore).toEqual(['m-phone', 'm-cut', 'm-only']);      // Undo deletes none of the reader's own
+    await vi.waitFor(() => expect(reload).toHaveBeenCalledTimes(1), { timeout: 8000 });
+  });
+
   it('a merge cut off mid-write leaves the restore marker (the boot guard warns) and the next boot offers Undo', async () => {
     globalThis.applyImportPayload.mockRejectedValueOnce(new Error('power cut'));
     await run();
@@ -302,6 +315,8 @@ describe('_savedBackupToast', () => {
     expect(_savedBackupToast(['a'], false).text).toContain('1 recent change may be missing from it');
     expect(_savedBackupToast(['a', 'b'], false).text).toContain('2 recent changes may be missing from it. Back up again in a moment');
     expect(_savedBackupToast(['a'], false).sticky).toBe(true);
+    expect(_savedBackupToast([], false, [], undefined, 1)).toEqual({ text: 'Backup saved, but 1 photo or voice note couldn’t be read.', sticky: true });
+    expect(_savedBackupToast([], false, [], 'Backup saved in Downloads', 2).text).toBe('Backup saved in Downloads, but 2 photos or voice notes couldn’t be read.');
   });
   it('warns when the backup nears the Android import limit', () => {
     const t = _savedBackupToast(undefined, true);
@@ -392,6 +407,14 @@ describe('Export (web)', () => {
     await createBackupFlow(ctx).exportPersonalData();
     expect(bridge.openExportSink).not.toHaveBeenCalled();
     expect(lastToast()).toContain('more than one backup can hold');
+  });
+
+  it('a backup that lacks what the disk gave back broken says so, counts as made, and is not called the whole library', async () => {
+    globalThis.buildV3Manifest.mockResolvedValue({ ok: true, manifest: MANIFEST, mediaEntries: [], manifestBytes: 100, problems: [], unreadable: [], broken: 1 });
+    bridge.openExportSink.mockResolvedValue({ write: async () => {}, close: async () => {}, abort: async () => {} });
+    expect(await createBackupFlow(ctx).exportPersonalData()).toBe('partial');
+    expect(lastToast()).toBe('Backup saved, but 1 photo or voice note couldn’t be read.');
+    expect(Number(localStorage.getItem(LAST_EXPORT_KEY))).toBeGreaterThan(0);
   });
 
   it('a cancelled save picker stays quiet', async () => {

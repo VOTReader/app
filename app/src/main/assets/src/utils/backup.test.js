@@ -301,6 +301,24 @@ describe('buildExportPayload', () => {
     expect(res.unreadable).toContain('journal media');
   });
 
+  /* 12-27 (A13): one voice note the power had cut while it was being written ("Couldn’t save the backup. Try again."), and there was
+     never a backup again. */
+  it('a photo or voice note the disk gives back broken is left out and counted; all the others are in it', async () => {
+    const whole = (/** @type {number} */ size) => ({ size, slice: (/** @type {number} */ at) => ({ arrayBuffer: async () => new ArrayBuffer(at < 0 ? 1 : size) }) });
+    const cut = { size: 9, slice: () => ({ arrayBuffer: async () => { throw new DOMException('gone', 'NotFoundError'); } }) };
+    const short = { size: 9, slice: () => ({ arrayBuffer: async () => new ArrayBuffer(0) }) };
+    const recs = { a: whole(5), b: cut, c: whole(0), d: short, e: whole(7) };
+    const res = await buildV3Manifest({
+      storesMap: {}, flagMap: {}, idbAdapter: fakeAdapter({}), storageEstimate: noEstimate,
+      mediaStore: { allIds: async () => Object.keys(recs), get: async (/** @type {string} */ id) => ({ id, type: 'audio', blob: recs[id] }) },
+    });
+    expect(res.ok).toBe(true);
+    expect(res.mediaEntries.map((/** @type {any} */ m) => m.id)).toEqual(['a', 'c', 'e']);
+    expect(res.manifest.media.map((/** @type {any} */ m) => m.id)).toEqual(['a', 'c', 'e']);
+    expect(res.manifest.counts._media).toBe(3);
+    expect(res.broken).toBe(2);
+  });
+
   it('lw-data-18 refuter: Liked Songs it cannot read are named (the file is not the whole library), not left out quietly', async () => {
     const store = { store: { getState: () => 'loaded', whenSaved: () => Promise.resolve(true), exportValue: () => ({ k: [1] }) }, method: 'replaceAll' };
     const broken = Object.assign(new Error('broken record'), { name: 'DataError' });
