@@ -318,6 +318,21 @@ export function runsOf(flat, hits, label) {
   return runs;
 }
 
+/**
+ * The steps of what was typed into the field. Where the page says it as typed, each time is one, as in a browser's find ("God" in
+ * four verses in a row is four, "God said" is not every "God"); where it does not, a single word's runs are, or the places several meet.
+ * @param {string} flat
+ * @param {Array<{ start: number, span: number, hits: Array<{ idx: number, len: number, rel?: boolean }> }>} places  findPlaces' own
+ * @param {{ label: string, typed: string[] }} find  typedFind's
+ */
+export function typedSteps(flat, places, find) {
+  const met = places.map((p) => ({ start: p.start, span: p.span, runs: runsOf(flat, p.hits, find.label) }));
+  const each = met.flatMap((p) => p.runs.map((w) => ({ start: w.from, span: w.to - w.from, runs: [w] })));
+  const label = wordsOf(find.label).trimEnd();
+  const said = label.lastIndexOf(' ') > 0 ? each.filter((s) => wordsOf(flat.slice(s.start, s.start + s.span)).startsWith(label)) : [];
+  return said.length ? said : new Set(find.typed).size < 2 ? each : met;
+}
+
 /** The API is there (chrome 105+, Safari 17.2+). */
 function canMark() {
   return canHighlight();
@@ -590,10 +605,11 @@ export function FindInUnit({ anchor, unitId, mainRef, beforeRef, noun = 'letter'
       /** @type {Array<{ start: number, span: number, ranges: Range[], rel: Range[] }>} */
       const found = [];
       // `typed`: the words the reader typed, so a hit says whether it is one of them (findPlaces' `rel`)
-      for (const p of sm.findPlaces(flat, find.terms, PLACE_LEN, Array.isArray(find.typed) ? find.typed : undefined)) {
+      const hit = sm.findPlaces(flat, find.terms, PLACE_LEN, Array.isArray(find.typed) ? find.typed : undefined);
+      for (const p of fromSearch ? hit.map((/** @type {any} */ a) => ({ ...a, runs: runsOf(flat, a.hits, find.label || '') })) : typedSteps(flat, hit, find)) {
         /** @type {Range[]} */ const ranges = [];
         /** @type {Range[]} */ const rel = [];
-        for (const w of runsOf(flat, p.hits, find.label || '')) {
+        for (const w of p.runs) {
           const r = rangeFor(segs, w.from, w.to);
           if (r) (w.rel ? rel : ranges).push(r);
         }

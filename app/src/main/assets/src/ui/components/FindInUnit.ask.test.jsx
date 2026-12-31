@@ -168,7 +168,40 @@ describe('Find in this letter: the field feeds the same pill', () => {
     typeIn('flood of water');
     expect(count()).toBe('1 of 1');
     // the place where the words run together is the one counted, its run marked whole
-    expect(marked('vot-find-current')).toContain('flood of water');
+    expect(marked('vot-find-current')).toEqual(['flood of water']);
+  });
+
+  it('steps a match at a time, however close together they stand', () => {
+    render(<Host />);
+    openFromMenu();
+    typeIn('word');
+    expect(count()).toBe('1 of 24');
+    expect(marked('vot-find-current')).toEqual(['word']);
+    expect(marked('vot-find')).toHaveLength(23);
+    // a line of words too, its last one still being typed
+    typeIn('word wen');
+    expect(count()).toBe('1 of 24');
+    expect(marked('vot-find-current')).toEqual(['word went']);
+  });
+
+  it('words the page says as typed are found there alone; else each word is, where it stands', () => {
+    /** @type {any} */ (window).VotSearchData = { STOP_WORDS: new Set(['of', 'the', 'a', 'be']) };
+    render(<Host />);
+    openFromMenu();
+    typeIn('be a flood');
+    expect(count()).toBe('1 of 1');
+    expect(marked('vot-find-current')).toEqual(['Be a flood']);
+    expect(marked('vot-find')).toEqual([]);
+    typeIn('the flood');
+    expect(count()).toBe('1 of 3');
+  });
+
+  it('words that stand apart are found where they meet, as one', () => {
+    render(<Host />);
+    openFromMenu();
+    typeIn('deluge upon');
+    expect(count()).toBe('1 of 1');
+    expect(marked('vot-find-current')).toEqual(['upon', 'deluge']);
   });
 });
 
