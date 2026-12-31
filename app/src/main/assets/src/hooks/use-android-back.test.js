@@ -470,10 +470,10 @@ describe('useAndroidBack — history-push suppress flag (navigation-tabs-2)', ()
 
   it('a registered modal dismiss does not strand the flag either', () => {
     const sync = renderHook(({ k }) => useHistorySync(k), { initialProps: { k: navKey('library') } });
-    const booted = _pushCalls.length;
     const props = baseProps({ screen: 'library' });
     renderHook(() => useAndroidBack(props));
     modalRegistry.register({ id: 'note-sheet', dismiss: vi.fn() });
+    const booted = _pushCalls.length;   // the sheet's own entry with it
 
     suppressNextHistoryPush();
     expect(window.handleAndroidBack()).toBe('true');
@@ -1237,6 +1237,84 @@ describe('useAndroidBack + useHistorySync — W38 browser Back never runs out on
     modalRegistry.register({ id: 'note-sheet', dismiss: vi.fn() });
     pop();
     expect(pushes).toBe(before);
+  });
+
+  // 2026-12-31: Safari, Firefox and any browser on a computer. Home as the app opens and the page a friend's link opened have
+  // no entry of the app's, so the Back meant for the menu or the sheet over them was the browser's own, and left.
+  describe('what is open over a page that has no entry has one, for the Back that closes it', () => {
+    /** @type {any} */ let leave;
+    beforeEach(() => { modalRegistry._reset(); history.replaceState(null, ''); leave = vi.spyOn(history, 'go').mockImplementation(() => {}); });
+    afterEach(() => { modalRegistry._reset(); delete /** @type {any} */ (window).__votOpening; delete /** @type {any} */ (window).CloseWatcher; vi.restoreAllMocks(); });
+    const open = (/** @type {string} */ id) => { const dismiss = vi.fn(() => modalRegistry.unregister(id)); modalRegistry.register({ id, dismiss }); return dismiss; };
+    const onPage = (/** @type {any} */ over) => { const props = baseProps(over); renderHook((p) => useAndroidBack(p), { initialProps: props }); return props; };
+    /** The page a link opened, on John 3. */
+    const byLink = () => {
+      const w = /** @type {any} */ (window);
+      w.__votOpening = { el: document.createElement('div') };
+      const sync = renderHook(({ k }) => useHistorySync(k), { initialProps: { k: { ...navKey('bible-ch'), bookId: 'john', chapterNum: 3 } } });
+      w.__votOpening.el = null;
+      return sync;
+    };
+
+    it('at Home, a card over a sheet: one Back each', () => {
+      renderHook(({ k }) => useHistorySync(k), { initialProps: { k: navKey('home') } });
+      onPage({ screen: 'home' });
+      const sheet = open('sheet'), card = open('card');
+      expect(pushes).toBe(2);
+      pop();
+      expect(card).toHaveBeenCalledWith('back');
+      expect(sheet).not.toHaveBeenCalled();
+      pop();
+      expect(sheet).toHaveBeenCalledWith('back');
+      expect(pushes).toBe(2);
+    });
+
+    it('on a link’s page: Back closes the menu, the next Back is to the chat', () => {
+      byLink();
+      const props = onPage({ screen: 'bible-ch', bookId: 'john' }), menu = open('menu');
+      expect(pushes).toBe(1);
+      pop();
+      expect(menu).toHaveBeenCalledWith('back');
+      expect(pushes, 'no entry put under the link’s page').toBe(1);
+      expect(props.setScreen).not.toHaveBeenCalled();
+      expect(leave).not.toHaveBeenCalled();
+    });
+
+    it('on a link’s page, the menu closed by its own button: Back is still to the chat', () => {
+      byLink();
+      const props = onPage({ screen: 'bible-ch', bookId: 'john' });
+      open('menu')();
+      pop();
+      expect(props.setScreen).not.toHaveBeenCalled();
+      expect(leave).toHaveBeenCalledWith(-1);
+    });
+
+    it('one that asks to stay has the next Back too', async () => {
+      byLink();
+      onPage({ screen: 'bible-ch', bookId: 'john' });
+      const ask = vi.fn();
+      modalRegistry.register({ id: 'note-sheet', dismiss: ask });
+      pop();
+      await new Promise((r) => { setTimeout(r, 5); });
+      expect(pushes).toBe(2);
+      pop();
+      expect(ask).toHaveBeenCalledTimes(2);
+      expect(leave).not.toHaveBeenCalled();
+    });
+
+    it('one closed by its own button leaves its entry for the next: they do not pile up', () => {
+      renderHook(({ k }) => useHistorySync(k), { initialProps: { k: navKey('home') } });
+      for (let i = 0; i < 5; i++) open('sheet')();
+      expect(pushes).toBe(1);
+    });
+
+    it('Chrome on an Android phone hears that Back without an entry (use-back-watch)', () => {
+      vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (Linux; Android 15) Chrome/159.0.0.0 Mobile');
+      /** @type {any} */ (window).CloseWatcher = class {};
+      renderHook(({ k }) => useHistorySync(k), { initialProps: { k: navKey('home') } });
+      open('sheet');
+      expect(pushes).toBe(0);
+    });
   });
 
   it('popping a Songs frame keeps the screen an entry and does not strand the push flag', () => {

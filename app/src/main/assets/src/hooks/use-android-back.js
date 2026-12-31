@@ -36,8 +36,8 @@ import { AboutSeenFlagStore } from '../stores/app-flag-stores.js';
 import { answersFromSearch } from '../utils/answers-from-search.js';
 import { COL_BY_INDEX_SC, COL_BY_LETTER_SC, LETTER_SCREEN_SET } from '../data/scripture-resolution.js';
 import {
-  clearSuppressNextHistoryPush, suppressNextHistoryPush, isHistoryPushSuppressed,
-  hasWayOut, keepBackEntry, leaveApp, noteHistoryPop, noteOwnBack, pushHistoryEntry,
+  backLeadsOut, clearSuppressNextHistoryPush, suppressNextHistoryPush, isHistoryPushSuppressed,
+  hasWayOut, keepBackEntry, keepLayerEntries, leaveApp, noteHistoryPop, noteOwnBack, pushHistoryEntry,
 } from './use-history-sync.js';
 
 /**
@@ -300,6 +300,7 @@ export function useAndroidBack({
       if (!window.__historyReady) return;
 
       if (noteHistoryPop(e.state)) return;   // Forward: the page stays
+      if (backLeadsOut()) { leaveApp(); return; }
       suppressNextHistoryPush();
       // handleAndroidBack returns the STRING "true" / "false" (not
       // boolean) — it's an @JavascriptInterface return value originally
@@ -319,6 +320,7 @@ export function useAndroidBack({
         // level, songs frame) cleared the flag itself: the screen stays, and
         // the entry this pop used was a screen's, so keep it one (W38).
         if (!isHistoryPushSuppressed()) keepBackEntry(screenRef.current);
+        setTimeout(keepLayerEntries);   // one that asked to stay open has the next press
         return;
       }
 
