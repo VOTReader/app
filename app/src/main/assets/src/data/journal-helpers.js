@@ -254,13 +254,13 @@ export var JournalHelpers = (function() {
 
   /* Short summary of embeds for the attachment chip row on entry cards. */
   function attachmentSummary(entry) {
-    var counts = { image: 0, audio: 0, letter: 0, chapter: 0, verse: 0, bookmark: 0, note: 0, journal: 0 };
+    var counts = { image: 0, audio: 0, letter: 0, answer: 0, chapter: 0, verse: 0, bookmark: 0, note: 0, journal: 0 };
     var blocks = (entry && entry.blocks) || [];
     for (var i = 0; i < blocks.length; i++) {
       var b = blocks[i];
       if (b.type === 'image') counts.image++;
       else if (b.type === 'audio') counts.audio++;
-      else if (b.type === 'letter-card') counts.letter++;
+      else if (b.type === 'letter-card') counts[b.volKey === 'answers' ? 'answer' : 'letter']++;
       else if (b.type === 'chapter-card') counts.chapter++;
       else if (b.type === 'verse-block') counts.verse++;
       else if (b.type === 'bookmark-card') counts.bookmark++;
@@ -269,6 +269,7 @@ export var JournalHelpers = (function() {
     }
     var out = [];
     if (counts.letter) out.push({ kind: 'letter', label: counts.letter + (counts.letter === 1 ? ' letter' : ' letters') });
+    if (counts.answer) out.push({ kind: 'letter', label: counts.answer + (counts.answer === 1 ? ' answer' : ' answers') });
     if (counts.chapter) out.push({ kind: 'chapter', label: counts.chapter + (counts.chapter === 1 ? ' chapter' : ' chapters') });
     if (counts.verse) out.push({ kind: 'verse', label: counts.verse + (counts.verse === 1 ? ' scripture' : ' scriptures') });
     if (counts.bookmark) out.push({ kind: 'bookmark', label: counts.bookmark + (counts.bookmark === 1 ? ' bookmark' : ' bookmarks') });
