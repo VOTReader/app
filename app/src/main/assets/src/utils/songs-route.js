@@ -14,7 +14,7 @@
    Frames:
      { k: 'hub' }            Songs, its first page
      { k: 'find', q? }       finding: the words typed
-     { k: 'list', v, … }     a list. v: 'set:<name>' a sorted set (SongCatalog.songsInSet), 'set:maker:<name>' one person,
+     { k: 'list', v, … }     a list. v: 'set:<name>' a sorted set (song-catalog.js songsInSet), 'set:maker:<name>' one person,
                              'snd:<sound>', 'col:<volKey>' a volume, 'top:new', the reader's own 'saved', 'liked', 'recent',
                              'kept' (on this phone), 'letter:<volKey:letterId>' one letter's songs and 'sung:<…>' only those
                              that sing its words; 'makers' is everybody. How it is narrowed rides beside it, so Back returns

@@ -1502,8 +1502,8 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
               value={settings.bibleAudio || "brm-kjv"}
               options={[
                 /* Registry source of truth: utils/audio-track.js
-                   (BIBLE_AUDIO_EDITIONS, published as a global for this
-                   classic-globals screen, and bibleAudioOffered beside it —
+                   (BIBLE_AUDIO_EDITIONS, read as a global here, and
+                   bibleAudioOffered beside it —
                    an edition whose assets are not on the release is offered
                    at no door, this one included); the Study Bible's own recording
                    is no voice of the Bible. 'Off' is appended locally. */

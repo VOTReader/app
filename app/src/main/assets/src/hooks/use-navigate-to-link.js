@@ -233,7 +233,7 @@ export function useNavigateToLink({
     // reads below would throw ReferenceError if the user taps an in-app
     // bible-link before __loadBibleCorpus resolves (e.g. cold-boot saved-tab
     // sitting in a letter that has scripture-ref tap-throughs). Match the
-    // App.jsx + W1.6 hardening pattern. When BOOKS isn't loaded, the bible-
+    // app.jsx + W1.6 hardening pattern. When BOOKS isn't loaded, the bible-
     // type branch is skipped and we fall through — the matthew + study + screen
     // branches don't need BOOKS, so they still work.
     const _BOOKS = (typeof BOOKS !== 'undefined') ? BOOKS : null;

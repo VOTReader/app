@@ -14,7 +14,6 @@
 
    Coverage:
      - entriesReferencing: defensive copy + empty fallback
-     - hasReferences: cheap-path predicate
      - rebuildForEntry: remove-from-old + add-to-new with SHARED keys
      - removeEntry: cascade across multiple buckets
      - Empty-bucket cleanup (key deleted when last entry removed)

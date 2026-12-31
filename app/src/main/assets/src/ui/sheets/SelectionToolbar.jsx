@@ -1601,8 +1601,6 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
   }
   if (!visible || !selInfo) return null;
 
-  // (Pre-Q3.3f-dead a styleAClass(color) helper lived here; no caller.)
-
   // Remove shows where it has something to remove: a mark the chosen words touch, not any in those verses.
   const gone = selInfo.existingHl || selInfo.multiVerse ? marksToRemove(selInfo) : [], marked = gone.length > 0;
 

@@ -394,8 +394,6 @@ export function createRouteFocus(doc) {
       while (i > 0 && bareKey(st[i].key) !== s && screenOf(st[i].key) === screenOf(lastKey)) i--;   // readings gone through on the way
       return lastKey !== null && bareKey(lastKey) !== s && i >= 0 && bareKey(st[i].key) === s;
     },
-    /** For tests: what the tab's page stack holds. @param {string} t */
-    _stack(t) { return (stacks.get(t || '') || []).map((e) => e.key); },
   };
 }
 
