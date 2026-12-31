@@ -61,6 +61,17 @@ describe('words that repeat in their verse, in another Bible', () => {
       .toEqual([undefined, undefined, undefined, undefined]);
   });
 
+  it('a verse marked whole is whole where the Bible on the page has a word more', () => {
+    const his = verse('web', 'luke:24:48'), mark = { start: 0, end: his.length, text: his }, here = verse('nkjv', 'luke:24:48');
+    expect(here).toBe('And you are witnesses of these things.');
+    const place = (text, more, page) => placeOnPage(text, { ...mark, ...more }, 'bible:luke:24:48', page);
+    expect(place(here, { whole: 'web' }, 'nkjv'), 'nowhere in particular: the engine draws the whole of it').toBe(null);
+    expect(place(his, { whole: 'web' }, 'web')).toMatchObject({ start: 0, end: his.length });
+    expect(place(here, { bible: 'web' }, 'nkjv'), 'words of a verse stay those words').toMatchObject({ start: 4, end: here.length });
+    // a psalm's title is before the verse, in the Bible he marked it in too
+    expect(placeOnPage('A Psalm of David. The LORD is my shepherd', { start: 18, end: 41, text: 'The LORD is my shepherd', whole: 'nkjv' }, 'bible:psalms:23:1', 'nkjv')).toMatchObject({ start: 18 });
+  });
+
   it('words that stand once in both, or are not there, are not its business', () => {
     expect(placeBeside('In the beginning God', 'At first God', { start: 17, text: 'God' })).toBe(undefined);
     expect(placeBeside('holy, holy, holy', 'sacred', { start: 6, text: 'holy' })).toBe(undefined);
