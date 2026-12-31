@@ -459,6 +459,8 @@ export function SongPlayer({ state, track, song, dock, onClose, onSheet, sleepVa
     : versions.map((s) => ({ key: s.id, song: s, name: names.length > 1 ? SongCatalog.songTitle(s) : versionWord(s) || songClock(s.d), songs: [s], on: !!near && near.id === s.id }));
   const versionsOf = (/** @type {{ songs: Song[] }} */ c) => (c.songs.length > 1 ? c.songs.length + ' versions' : '');
   const rowLabel = (/** @type {{ name: string, songs: Song[] }} */ c) => [c.name, versionsOf(c)].filter(Boolean).join(', ');
+  /** A tap goes to that one; on the person who is playing already it shows what else there is of theirs. */
+  const pick = (/** @type {{ on: boolean, song: Song, songs: Song[] }} */ c) => { if (!c.on) go(c.song); else if (c.songs.length > 1) setSheet('versions'); };
   const strip = React.useRef(/** @type {HTMLDivElement | null} */ (null));
   const onKey = (row.find((c) => c.on) || {}).key;
   React.useLayoutEffect(() => {
@@ -529,7 +531,7 @@ export function SongPlayer({ state, track, song, dock, onClose, onSheet, sleepVa
           {row.length && !tight ? (
             <div className="sp-people" ref={reading ? undefined : strip} role="radiogroup" aria-label={byPerson ? 'Who made it' : 'Versions'}>
               {row.map((c) => <VersionTile key={c.key} song={c.song} name={c.name} more={versionsOf(c)} others={c.songs.filter((s) => s !== c.song).slice(0, 2)} on={c.on} off={isOff(c.song)}
-                label={rowLabel(c)} onClick={() => { if (!c.on) go(c.song); }} />)}
+                label={rowLabel(c)} onClick={() => pick(c)} />)}
             </div>
           ) : null}
         </div>
@@ -537,7 +539,7 @@ export function SongPlayer({ state, track, song, dock, onClose, onSheet, sleepVa
       {row.length && (reading || tight) ? (
         <div className="sp-chips" ref={strip} role="radiogroup" aria-label={byPerson ? 'Who made it' : 'Versions'}>
           {row.map((c) => (
-            <button key={c.key} type="button" className={'sp-chip' + (c.on ? ' is-on' : '') + (isOff(c.song) ? ' is-off' : '')} role="radio" aria-checked={c.on} aria-label={rowLabel(c)} onClick={() => { if (!c.on) go(c.song); }}>
+            <button key={c.key} type="button" className={'sp-chip' + (c.on ? ' is-on' : '') + (isOff(c.song) ? ' is-off' : '')} role="radio" aria-checked={c.on} aria-label={rowLabel(c)} onClick={() => pick(c)}>
               <SongCover song={c.song} className="sp-cover" />{c.name}{c.songs.length > 1 ? <span className="sp-n">{c.songs.length}</span> : null}
             </button>
           ))}

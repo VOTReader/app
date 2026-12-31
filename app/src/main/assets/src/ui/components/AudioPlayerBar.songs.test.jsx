@@ -608,6 +608,18 @@ describe('one letter that several people sing, each by a title of their own (12-
     expect(AudioPlayer.getState().queue.map((t) => t.key.slice(5, 9))).toEqual(['ddd0', 'ccc0', 'bbb0', 'aaa0', 'aaa0']);   // it stands in the queue: nothing changes places
   });
 
+  it('a tap on the person who is playing already shows the versions, where that person made several', async () => {
+    const desk = await open('aaa000000001');
+    const tile = (/** @type {RegExp} */ name) => within(desk).getByRole('radio', { name });
+    fireEvent.click(tile(/^Yah’s Beats, 2 versions/));
+    expect(playing()).toBe('song:aaa000000001');
+    expect(document.querySelector('.sp-versions')).toBeTruthy();
+    cleanup();
+    const one = await open('ccc000000001');
+    fireEvent.click(within(one).getByRole('radio', { name: /^YahuShua & The Volumes of Truth/ }));
+    expect(document.querySelector('.sp-versions')).toBeNull();
+  });
+
   const nextUp = (/** @type {any} */ desk) => (desk.querySelector('.sp-next') || { textContent: null }).textContent;
 
   it('says what Next will bring: its name, or by the same name who made it, or how it sounds and how long it is', async () => {
