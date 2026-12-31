@@ -979,7 +979,7 @@ var LETTERS_FLOCK = [
         "url": "https://answersonlygodcangive.com/Regarding_Faith"
       },
       {
-        "label": "Regarding_Sin",
+        "label": "Regarding Sin",
         "url": "https://answersonlygodcangive.com/Regarding_Sin"
       }
     ],
@@ -3197,7 +3197,7 @@ var LETTERS_FLOCK = [
         "url": "https://answersonlygodcangive.com/Regarding_The_Holy_Days_of_God#Pentecost"
       },
       {
-        "label": "Regarding_Prayer",
+        "label": "Regarding Prayer",
         "url": "https://answersonlygodcangive.com/Regarding_Prayer"
       },
       {
