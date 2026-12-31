@@ -339,6 +339,8 @@ describe('buildDocs — defaults, missing corpora and fallback shapes', () => {
     G.BIBLE_STUDIES = [{ slug: 's', title: 'Study', chapters: [{ id: 's1', num: 1, title: 'One', sectionIntro: [para('My name is one.')], blocks: [para('The study begins.')] }] }];
     const at = (/** @type {string} */ kind) => (buildDocs({ translation: 'nkjv' }).find((d) => d.kind === kind) || {}).text;
     expect(at('letter')).toBe('Thus says The Lord. A Dream of a Storm. I saw a storm coming.');
+    G.LETTERS_V1 = [{ id: 'q', num: 1, title: 'Asked', preamble: 'Lord, may we give gifts?', blocks: [para('Thus says The Lord.')] }];
+    expect(at('letter')).toBe('Thus says The Lord. Lord, may we give gifts?');
     expect(at('bible-study')).toBe('The study begins.');
   });
 

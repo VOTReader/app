@@ -78,7 +78,10 @@ export async function blocks() {
   const VC = g.VotSearchData.VOLUME_COLLECTIONS.filter((v) => !['wtlb1', 'wtlb2', 'blessed', 'holydays'].includes(v.id));
   for (const V of VC) {
     const arr = (V.prefaceVar && g[V.prefaceVar] ? [g[V.prefaceVar]] : []).concat(g[V.dataVar] || []);
-    for (const L of arr) (L.blocks || []).forEach((b, i) => push(V.id, L, i, b.type, blockReadText(b)));
+    for (const L of arr) {
+      (L.blocks || []).forEach((b, i) => push(V.id, L, i, b.type, blockReadText(b)));
+      if (L.preamble) push(V.id, L, (L.blocks || []).length, 'para', L.preamble);   // the question it answers, printed above it (index-builder.js)
+    }
   }
   for (const [col, arr] of [['wtlb1', g.WTLB_ONE], ['wtlb2', g.WTLB_TWO], ['blessed', g.THE_BLESSED], ['holydays', g.HOLY_DAYS], ['answers', g.ANSWERS]]) {
     for (const en of arr) {

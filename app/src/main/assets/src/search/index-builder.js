@@ -45,12 +45,12 @@ function bookGenre(bookId) {
     string, in the reader's text (utils/segment-dom-text.js): no footnote
     numbers, a letter-link's label, the renderer's spacing. LetterView lands a
     search excerpt in this same domain. What stands before a letter (its
-    sectionIntro: the dream before "Recompense") is found with it, after its own words.
+    sectionIntro: the dream before "Recompense"; the question it answers, preamble) is found with it, after its own words.
     A study's is not in the index: it quotes letters, found there, and names them. */
 function letterText(letter) {
   if (!letter || !letter.blocks) return '';
   const before = (letter.sectionIntro || []).map((/** @type {any} */ b) => (b.type === 'heading' ? b.text + '.' : blockReadText(b)));
-  return letter.blocks.map(blockReadText).concat(before).join(' ').replace(/\s+/g, ' ').trim();
+  return letter.blocks.map(blockReadText).concat(before, letter.preamble || []).join(' ').replace(/\s+/g, ' ').trim();
 }
 
 /** A Format B paragraph (WTLB, The Blessed, Holy Days, Answers) in the words
@@ -69,7 +69,7 @@ function formatBReadText(text) {
   }).join('');
 }
 
-/** What each card of a prophecy is called (ProphecyGroup.jsx CARD_TAGS), when it has no name of its own. */
+/** What each card of a prophecy is called (utils/prophecy-cards.js CARD_TAGS), when it has no name of its own. */
 const CARD_TAG = /^(?:Old Testament Prophecy|Fulfilled in the New Testament|Fulfillment in the Volumes of Truth)$/;
 
 /** Recursively collect text from a Bible-study chapter's nested content tree. */
