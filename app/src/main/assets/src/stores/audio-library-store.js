@@ -345,20 +345,22 @@ export const AudioLibraryStore = extendStore(
      *
      * @param {unknown} track
      * @param {boolean} on
+     * @param {number} [savedAt] an Undo's: when it had been saved, so it stands where it stood
      * @returns {boolean} whether it is saved after the call
      */
-    setSaved(track, on) {
+    setSaved(track, on, savedAt = 0) {
       const normalized = normalizeAudioTrack(track);
       if (!normalized) return false;
       const songId = songIdOfKey(normalized.key);
       if (songId) return this.setSongSaved(songId, on);
       const want = !!on;
-      if (this._shouldDefer('setSaved', normalized, want)) return want;
+      if (this._shouldDefer('setSaved', normalized, want, savedAt)) return want;
       const data = _writeableData(this);
       const at = data.saved.findIndex((item) => item.url === normalized.url);
       if ((at >= 0) === want && !this._lastWriteFailed) return want;   // already so (W70: unless a write failed)
       if (want && at < 0) {
-        data.saved.unshift({ ...normalized, savedAt: Date.now() });
+        const older = savedAt ? data.saved.findIndex((item) => item.savedAt < savedAt) : 0;
+        data.saved.splice(older < 0 ? data.saved.length : older, 0, { ...normalized, savedAt: savedAt || Date.now() });
         data.saved = data.saved.slice(0, MAX_SAVED_AUDIO_TRACKS);
       } else if (!want && at >= 0) {
         data.saved.splice(at, 1);
@@ -615,17 +617,18 @@ export const AudioLibraryStore = extendStore(
      * setSaved, so a tap queued before the library loads lands as tapped.
      * @param {unknown} id
      * @param {boolean} on
+     * @param {number} [place] an Undo's: where in the list it stood
      * @returns {boolean} whether it is saved after the call
      */
-    setSongSaved(id, on) {
+    setSongSaved(id, on, place = 0) {
       if (!isSongId(id)) return false;
       const songId = /** @type {string} */ (id);
       const want = !!on;
-      if (this._shouldDefer('setSongSaved', songId, want)) return want;
+      if (this._shouldDefer('setSongSaved', songId, want, place)) return want;
       const data = _writeableData(this);
       const at = data.songSaved.indexOf(songId);
       if ((at >= 0) === want && !this._lastWriteFailed) return want;   // already so (W70: unless a write failed)
-      if (want && at < 0) data.songSaved = [songId].concat(data.songSaved).slice(0, MAX_SAVED_SONGS);
+      if (want && at < 0) data.songSaved = [...data.songSaved.slice(0, place), songId, ...data.songSaved.slice(place)].slice(0, MAX_SAVED_SONGS);
       else if (!want && at >= 0) data.songSaved.splice(at, 1);
       this._cache = data;
       this._save();
