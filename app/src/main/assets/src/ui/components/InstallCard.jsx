@@ -17,7 +17,7 @@ import { isIpad } from '../../utils/ipad.js';
 
 const STATE_KEY = 'vot-install-offer';
 
-/** Whether this session has shown "Almost done" (one sheet, whoever saw the install first). */
+/** Whether this session has said where the icon is (one sheet, whoever saw the install first). */
 let _afterTold = false;
 /** whether this session has written down that the browser said "installed" */
 let _installNoted = false;
@@ -98,6 +98,15 @@ const STEPS = {
     ['install/android-3.jpg', 'Tap Install', 'Not Create shortcut. If a box asks again, tap Install again.'],
     ['install/android-4.jpg', 'Tap Add to home screen', deviceCopy('Your phone may ask this last. Cancel leaves no icon. You can also press and hold the icon in the box and drag it to your home screen.')],
   ),
+  /* After Install, once Chrome sees the app itself. A Samsung puts it in the list of apps only (S22, 2027-01-01). */
+  'android-installed': {
+    title: 'VOTReader is installed',
+    intro: '',
+    steps: [
+      [null, 'Look on your home screen', null],
+      [null, 'Not there?', 'Swipe up to your list of apps. Press and hold VOTReader to drag it to the home screen.'],
+    ],
+  },
   /* After Install in Chrome's dialog. Chrome calls that installed, but where the phone asks in a second box there is
      no icon before that is answered; a real app may land only in the list of apps; and some launchers show the
      button's icon late, while one dragged out of the box is there at once. */
@@ -275,16 +284,27 @@ const _standalone = () => {
 const _eventMayCome = (/** @type {string | null} */ f) => f === 'android-chrome' || f === 'samsung' || f === 'desktop';
 let _popupSeen = false;
 
+/** Chrome sees the app it installs about 5 s after the tap (S22, Wi-Fi); so long it waits, and so long it may still come (ms). */
+const SEEN_WITHIN = 8000, SEEN_AT_ALL = 60000;
 /**
- * After Install on a phone, however it was started: what the phone asks next and where the icon lands, once.
- * @param {(flow: string) => void} show the caller's own setStepsFor
+ * After Install on a phone, however it was started: where the icon is, once Chrome sees the app; where it sees none the
+ * phone may be asking in a box of its own, and the steps say so. Once.
+ * @param {(flow: any) => void} show the caller's own setStepsFor
  */
 function _tellAfter(show) {
   if (_afterTold) return;
   _afterTold = true;
   _popupSeen = true;
   _noteInstalled();
-  show('android-after');
+  const from = Date.now();
+  let told = false;
+  const look = () => void _askRelated().then((sees) => {
+    const late = Date.now() - from;
+    if (sees) { show(told ? (/** @type {string | null} */ open) => (open === 'android-after' ? 'android-installed' : open) : 'android-installed'); return; }
+    if (!told && (sees === null || late >= SEEN_WITHIN)) { told = true; show('android-after'); }
+    if (sees === false && late < SEEN_AT_ALL) setTimeout(look, 500);
+  });
+  look();
 }
 
 /** The tour or another dialog has the screen. */
@@ -342,7 +362,7 @@ export function InstallPopup({ screen }) {
   }, [due, offer]);
   // It belongs to Home: when the screen changes it goes, and that is no answer.
   React.useEffect(() => { if (screen !== 'home') setKind(null); }, [screen]);
-  /* An install from Chrome's own menu only fires appinstalled: on a phone the same "Almost done" follows. */
+  /* An install from Chrome's own menu only fires appinstalled: on a phone the same words follow. */
   const installed = React.useSyncExternalStore(subscribeInstall, wasInstalled);
   React.useEffect(() => {
     if (!installed || _standalone()) return;
@@ -464,7 +484,7 @@ export function InstallSteps({ flow, onDone, onClose, onHave = null }) {
       {/* Focus to the sheet, not to Done at its foot: that would scroll a tall sheet to its last step. */}
       <div className="install-steps" ref={trapRef} role="dialog" aria-modal="true" aria-labelledby={'install-steps-title-' + id} data-focus-self="">
         <h2 className="install-steps-title" id={'install-steps-title-' + id}>{s.title}</h2>
-        <p className="install-steps-intro">{s.intro}</p>
+        {s.intro ? <p className="install-steps-intro">{s.intro}</p> : null}
         <ol className="install-steps-list">
           {s.steps.map(([pic, title, note], i) => {
             const src = lost.includes(pic) ? null : pic;
