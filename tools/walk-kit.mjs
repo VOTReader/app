@@ -211,7 +211,12 @@ export async function openApp(o = {}) {
     /** The walk's own text size again, when a button has changed it: loads the page anew for it, and says so. */
     async keepSize() {
       if (await page.evaluate((s) => Math.abs(parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--font-scale')) - s) < 0.01, scale)) return false;
-      await page.evaluate((s) => /** @type {any} */ (window).__flushPersistState((/** @type {any} */ u) => ({ ...u, settings: { ...u.settings, fontScale: s } }), { reload: true }), String(scale));
+      await page.evaluate((s) => {
+        const w = /** @type {any} */ (window);
+        w.__flushPersistState((/** @type {any} */ u) => ({ ...u, settings: { ...u.settings, fontScale: s } }));
+        w.__freezePersistState(true);   // or the page, drawn once more before it goes, writes its own size over it
+        return w.StateStore.whenSaved();
+      }, String(scale));
       await page.reload({ waitUntil: 'domcontentloaded', timeout: 2 * PATIENCE });
       await app.up(); await app.rest(); return true;
     },
