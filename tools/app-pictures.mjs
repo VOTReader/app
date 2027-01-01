@@ -290,7 +290,7 @@ function microphone() {
 /** In the page: every text it may still be fetching. */
 const texts = () => { const w = /** @type {any} */ (window); return Promise.all([w.__loadBibleCorpus, w.__loadVotCorpus, w.__loadMatthewCorpus].map((f) => f().catch(() => null))).then(() => null); };
 /** In the page: nothing on the glass is still to come, no words and no picture. */
-const there = () => !document.querySelector('.srch-busy') && ![/** @type {any} */ (window).__look.root(), ...document.querySelectorAll('.vot-toast.show')].some((e) => /(loading|getting [\w ]+ ready)(…|\.\.\.)/i.test(e.innerText)) && [...document.images].every((i) => { const r = i.getBoundingClientRect(); return i.complete || !r.width || r.bottom < 0 || r.top > innerHeight || r.right < 0 || r.left > innerWidth; });
+const there = () => !document.querySelector('.srch-busy') && ![/** @type {any} */ (window).__look.root(), ...document.querySelectorAll('.vot-toast.show')].some((e) => /(\bloading\b.{0,40}|getting [\w ]+ ready)(…|\.\.\.)/i.test(e.innerText)) && [...document.images].every((i) => { const r = i.getBoundingClientRect(); return i.complete || !r.width || r.bottom < 0 || r.top > innerHeight || r.right < 0 || r.left > innerWidth; });
 
 /** In the page: where these words stand. `choose`: they are chosen too, as by a hold and a drag. @param {string} said @param {boolean} choose */
 function words(said, choose) {
