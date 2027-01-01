@@ -91,7 +91,7 @@ const STEPS = {
      before), Chrome asks once more, and where it can't build a real app (no Google Play) the launcher asks last. Only
      that last tap makes the icon. */
   'android-chrome': homeSheet('In Chrome:',
-    [null, 'Tap the menu', 'The three dots at the top right.'],
+    [null, 'Tap the menu', 'Chrome’s three dots, at the top right.'],
     ['install/android-2.jpg', 'Tap Install and create shortcut', 'Scroll down to it. It may say Add to Home screen or Install app.'],
     ['install/android-3.jpg', 'Tap Install', 'Not Create shortcut. If a box asks again, tap Install again.'],
     ['install/android-4.jpg', 'Tap Add to home screen', deviceCopy('Your phone may ask this last. Cancel leaves no icon. You can also press and hold the icon in the box and drag it to your home screen.')],
@@ -141,7 +141,7 @@ const STEPS = {
     [null, 'Tap Add', null],
   ),
   'firefox-android': homeSheet('In Firefox:',
-    [null, 'Tap the menu', 'The three dots.'],
+    [null, 'Tap the menu', 'Firefox’s three dots.'],
     [null, 'Tap More', null],
     [null, 'Tap Add app to Home screen', 'It may say Install.'],
     [null, 'Tap Add to home screen', deviceCopy('Your phone may ask this last. Cancel leaves no icon.')],
@@ -156,11 +156,11 @@ const STEPS = {
     ],
   },
   desktop: computerSheet('In Chrome:',
-    [null, 'Click Install', 'At the right end of the address bar, or under the three dots, in Cast, save, and share. If it says Open in app, you have it already.'],
+    [null, 'Click Install', 'At the right end of the address bar, or under Chrome’s three dots, in Cast, save, and share. If it says Open in app, you have it already.'],
     [null, 'Click Install again', 'In the box that opens. It may say Next first.'],
   ),
   edge: computerSheet('In Edge:',
-    [null, 'Click the install button', 'Squares and a plus, at the right end of the address bar. Or open the three dots, then More tools, then Apps.'],
+    [null, 'Click the install button', 'Squares and a plus, at the right end of the address bar. Or open Edge’s three dots, then More tools, then Apps.'],
     [null, 'Click Install', null],
     [null, 'Click Allow', 'Edge may ask this last. It puts VOTReader on the taskbar.'],
   ),
@@ -240,9 +240,9 @@ export function InstallRow({ Row = ListRow }) {
    Safari and Firefox hand a page no install, so there it says in a line where theirs is. */
 const ASK_HOW = {
   'ios-other': 'In your browser, tap Share, then Add to Home Screen.',
-  'android-chrome': 'Tap the three dots at the top right, then Install and create shortcut (or Add to Home screen), then Install.',
+  'android-chrome': 'Tap Chrome’s three dots at the top right, then Install and create shortcut (or Add to Home screen), then Install.',
   samsung: 'Tap the menu at the bottom right, then Add page to, then Install as web app (or Home screen).',
-  'firefox-android': 'Tap the three dots, then More, then Add app to Home screen. It may say Install.',
+  'firefox-android': 'Tap Firefox’s three dots, then More, then Add app to Home screen. It may say Install.',
   'mac-safari': 'In the menu bar, choose File, then Add to Dock.',
 };
 /** Safari's line, by where this iPhone or iPad has its Share button. */
