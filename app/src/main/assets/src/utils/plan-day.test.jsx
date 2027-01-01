@@ -338,7 +338,7 @@ describe('the runs', () => {
 
   describe('usePlanKeeper', () => {
     it('leaves alone every plan nothing has to move in: no save, no new version', () => {
-      // As they stand once a letter that left the app on 12-25 is out of them (plan-edit.test.js).
+      // As they stand once a letter that left the app on 12-25 is out of them.
       const same = FIX.runs.filter((r) => !['st-byDateMissed', 'st-byDatePassed', 'st-neverRead'].includes(r.id)).map((r) => withNewLetters(r, NOW));
       ReadingPlanStore.replaceAll(clone(same));
       const v = ReadingPlanStore.getVersion();

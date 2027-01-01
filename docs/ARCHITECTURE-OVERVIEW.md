@@ -185,7 +185,7 @@ design document, and the summary is:
   reader cannot see.
 - **CSP.** `index.html` locks `script-src` to sha256 hashes of its inline scripts. `npm run build` (`build:csp`,
   `tools/sync-csp-hashes.js`) re-hashes them, so never edit the tokens by hand, because drift causes a black screen.
-- Tests: `assets/service-worker.test.js`, `assets/service-worker-1.contract.test.js`, and the
+- Tests: `assets/service-worker.test.js`, `assets/service-worker.sync.test.js`, and the
   `update-*` walks (`npm run walks -- update`).
 
 The APK loads the same files from its bundled assets through the WebView. `tools/check-apk-assets.js` checks that
@@ -218,7 +218,7 @@ every runtime asset survives the APK's ignore list.
 | Kind | Location | Runner |
 |---|---|---|
 | JS unit and component | `*.test.js` / `*.test.jsx` next to the source under `assets/src/` | `npm test` (jsdom; setup in `vitest.setup.js`) |
-| Service worker | `assets/service-worker*.test.js`, `assets/lazy-css-loader.test.js` | `npm test` |
+| Service worker | `assets/service-worker*.test.js`, `assets/lazy-loader.test.js` | `npm test` |
 | Build and gate tools, bundle membership | `tools/*.test.js` | `npm test` |
 | Search quality (thousands of remembered lines and questions, each bench with its floor) | `tools/search-bench.mjs` and `tools/search-bench/` | `npm run bench:search`, `bench:tri`, `bench:hunt`, `bench:ladder`, `bench:answers` |
 | Headless smoke | `tools/smoke.js`, `tools/smoke-ci.js`; described in `tools/SMOKE.md` | `npm run smoke:ci` |

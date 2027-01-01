@@ -641,7 +641,7 @@ describe('history', () => {
   /** Build a timestamp for (year, monthIdx, day, hour). Default hour=0
    *  so a boundary call like `_ts(2026, 0, 15)` returns Jan 15 00:00 —
    *  matching what pruneDay's `new Date(year, month, day)` (dayStart)
-   *  computes. Mirrors the helper convention in use-history.test.js. */
+   *  computes. */
   function _ts(y, m, d, h = 0) {
     return new Date(y, m, d, h).getTime();
   }

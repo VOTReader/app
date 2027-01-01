@@ -173,7 +173,7 @@ describe('offerListeningResume — the update toast carries the tap', () => {
        has to be added to the element, not passed. Measured (walk r5, refused policy): the click
        fell through the toast and "sound never came back"; this unit test had passed by calling
        the offer's callback directly. jsdom cannot see the stylesheet, so the class is the
-       witness here and app-css.test.js pins the rule it names. */
+       witness here. */
     expect(el.classList.contains('vot-toast-action'), 'the tap toast must be hittable: .vot-toast alone is pointer-events:none').toBe(true);
     el.click();
     expect(onTap).toHaveBeenCalledTimes(1);

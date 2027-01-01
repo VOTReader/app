@@ -74,12 +74,12 @@ const SUBSCRIBE_SYNTAX = (() => {
    unforgeable (non-configurable), so vi.stubGlobal on one throws "Cannot redefine property", while the default pool
    (CI, the hook's fallback) passes: a test red on the first run and green on the second. Measured in both pools
    2026-11-26: self and navigator stub fine, so they are not refused. Fake one property of the real object instead,
-   as utils/audio-player/sleep.test.js and utils/song-catalog.test.js do. Not caught: a name held in a variable. */
+   as utils/audio-player.test.js does. Not caught: a name held in a variable. */
 const STUB_GLOBAL_SYNTAX = {
   selector: "CallExpression[callee.object.name='vi'][callee.property.name='stubGlobal']" +
     ':matches([arguments.0.value=/^(document|window|location|top)$/], ' +
     '[arguments.0.type=TemplateLiteral][arguments.0.quasis.0.value.cooked=/^(document|window|location|top)$/])',
-  message: "vi.stubGlobal can't replace document, window, location or top: in the vmThreads pool (npm run test:fast) they are jsdom's unforgeable properties and it throws \"Cannot redefine property\". Fake the one property you need on the real object instead: Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => v }), and put the saved descriptor back (or Reflect.deleteProperty) in afterEach. See utils/audio-player/sleep.test.js.",
+  message: "vi.stubGlobal can't replace document, window, location or top: in the vmThreads pool (npm run test:fast) they are jsdom's unforgeable properties and it throws \"Cannot redefine property\". Fake the one property you need on the real object instead: Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => v }), and put the saved descriptor back (or Reflect.deleteProperty) in afterEach. See utils/audio-player.test.js.",
 };
 
 export default [

@@ -70,7 +70,7 @@ describe('registerServiceWorker — P7pwa visibility-gated reload', () => {
     // Reload toast) is gone; the app's own state restore across the reload is
     // the safety. No toast is offered. The takeover flag IS set, before the
     // reload: reload() does not unload the page in the same tick, and a lazy
-    // load in that gap must refuse (service-worker-1.contract.test.js drives
+    // load in that gap must refuse (lazy-loader.test.js drives
     // the loader itself; this pins the flag's ordering).
     vi.useFakeTimers();
     try {

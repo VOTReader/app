@@ -545,7 +545,7 @@ describe('on the real stores', () => {
 
   // The phone's streak fixture last read on 2026-11-27, and ReadingStreakStore breaks a streak two days old when it
   // loads: pin the day after (noon local), or this file fails from 2026-11-29 on. Only Date is faked; IndexedDB and
-  // timers keep the real clock (the pattern of journal-stats-store.test.js).
+  // timers keep the real clock.
   beforeAll(() => { vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-11-28T12:00:00') }); });
   afterAll(() => { vi.useRealTimers(); });
 

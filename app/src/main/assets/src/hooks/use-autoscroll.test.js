@@ -368,7 +368,7 @@ describe('end of page', () => {
 
   it('stops at a dead end: there is no next page to turn to', () => {
     // A book or volume edge is NOT a dead end: the wrapper's canAdvance says yes
-    // to a boundary card the way a swipe commits one (AutoScrollControl.test.jsx).
+    // to a boundary card the way a swipe commits one.
     const { io, state } = makeIo();
     state.autoNext = true;
     state.canAdv = false; // nothing after this page: the end of the reading order

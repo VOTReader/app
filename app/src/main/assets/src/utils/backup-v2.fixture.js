@@ -1,7 +1,6 @@
 /* The v2 JSON backup every build before v3 wrote (audit data-8, 12-02). No build writes it any more: Back up
    writes v3 (buildV3Manifest + the container), and nothing in the app called this. A v2 FILE is still restored
-   (applyImportPayload reads it), so the tests keep the writer here to make real v2 files; it ships in no bundle
-   (backup-known-parts.test.js pins that no app source imports it). */
+   (applyImportPayload reads it), so the tests keep the writer here to make real v2 files; it ships in no bundle. */
 import {
   DEFAULT_MEDIA_LIMIT_BYTES, DEFAULT_DATA_LS_KEYS, COUNTS_VERSION, countStoreRecords,
   _collectStoresForExport, _defaultStorageEstimate,

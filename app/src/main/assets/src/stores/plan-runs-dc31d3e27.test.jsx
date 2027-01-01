@@ -1,7 +1,7 @@
 // @ts-nocheck
 /* Plan runs written by a build of 2026-11-16 (dc31d3e27, plan-runs-dc31d3e27.fixture.json) load in this one record for
    record, every check kept, and open in the plans' pages. (The 36 states of the build before the redesign, 31a76523e, are
-   utils/plan-now.test.js.) And a note somebody wrote after a plan day: it is a Journal entry, and stays one. */
+   utils/plans.test.js.) And a note somebody wrote after a plan day: it is a Journal entry, and stays one. */
 import 'fake-indexeddb/auto';
 import { describe, it, expect, beforeAll, beforeEach, afterEach } from 'vitest';
 import { render, cleanup, fireEvent } from '@testing-library/react';

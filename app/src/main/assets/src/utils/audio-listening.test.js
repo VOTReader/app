@@ -964,7 +964,7 @@ describe('the letter under the clock', () => {
     removeAttribute(name) { if (name === 'src') this._src = ''; }
   }
 
-  /* The align lane's two-asset fixture (as in audio-player.test.js / ReadAlongHighlight.sections.test.jsx). */
+  /* The align lane's two-asset fixture (as in audio-player.test.js). */
   const PART1_ID = '1U0xmOIDAo6Q99aZMeKh-3CYVDninq62g';
   const SECTIONS_FIXTURE = {
     [PART1_ID]: {
@@ -1673,7 +1673,7 @@ describe('a signal that goes', () => {
       expect(main().loads.length).toBe(before);
       AudioPlayer.toggle();                  // and Play goes on from the place
       sounds();
-      expect(main().currentTime).toBe(195);   // a minute on, a few words back (audio-player.pickup.test.js)
+      expect(main().currentTime).toBe(195);   // a minute on, a few words back
     });
 
     it('gives up after ten minutes: paused at the place, with the reason', () => {

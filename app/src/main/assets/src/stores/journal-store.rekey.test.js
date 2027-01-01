@@ -124,7 +124,7 @@ describe('JournalStore.rekeyMarks()', () => {
 });
 
 /* The refutation's store-level counterexamples, through the real save path: the stores hydrate from one IDB (an
-   in-memory stand-in, as cross-tab-merge.test.js uses) and every save is the cross-tab merge the app runs. */
+   in-memory stand-in, as two-windows.test.js uses) and every save is the cross-tab merge the app runs. */
 describe('JournalStore.rekeyMarks() on hydrated stores (refutation F1, F8)', () => {
   const STORES = () => [JournalStore, AnnotationStore, NoteStore, BookmarkStore, LinkStore];
   const clone = (v) => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)));

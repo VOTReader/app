@@ -366,7 +366,7 @@ signal; the controls are `ui/components/SongKeepParts.jsx`.
   Remove from this phone, is in the ⋯ of a song's page. There a version that cannot play is dim.
 - A song goes on Recently played when it first really plays ('playing'), not at the tap: an
   offline skip over a song that never played does not file it (K3, device check 09-25).
-- The bytes never ride the backup (user-data-parity exempts `offline-songs` by name); the
+- The bytes never ride the backup (`backup-roundtrip-matrix.test.js` exempts `offline-songs` by name); the
   ids do, as `songKept` in `vot-audio-library`, so after a restore the Kept list offers
   "Download your N songs again (X MB)".
 
@@ -423,7 +423,7 @@ bridge, only setting the ViewModel flag and asking for notifications.
 Focused checks for this module:
 
 ```powershell
-npm.cmd run test -- app/src/main/assets/src/utils/audio-player.test.js app/src/main/assets/src/stores/audio-library-store.test.js app/src/main/assets/src/stores/audio-positions-store.test.js app/src/main/assets/src/stores/idb-adapter.test.js
+npm.cmd run test -- app/src/main/assets/src/utils/audio-player.test.js app/src/main/assets/src/utils/audio-listening.test.js app/src/main/assets/src/stores/records.test.js app/src/main/assets/src/stores/idb-adapter.test.js
 npm.cmd run typecheck
 npm.cmd run lint
 npm.cmd run build
@@ -446,6 +446,6 @@ queue-shape-dependent action registration, and the durable-resume rules (the
 attribution, and the write throttle). Store tests cover caps, deduplication,
 LRU eviction, backup-import normalization, and URL rejection.
 
-`user-data-parity.test.js` is the canary for the registration legs: it fails
-by name if a store reaches the backup, the "Your Data" size, or the import
-trust boundary without reaching the other two.
+`backup-roundtrip-matrix.test.js` is the canary for the registration legs: it
+names a store the database declares and the backup does not carry, and takes
+each one through Export, a wiped device and Import.

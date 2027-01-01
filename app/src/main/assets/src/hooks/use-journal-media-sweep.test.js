@@ -25,7 +25,7 @@ import { heldLongEnough, ORPHANS_SEEN_KEY, ORPHAN_HOLD_MS } from './use-journal-
 vi.mock('../stores/journal-media-store.js', async (importOriginal) => { const real = /** @type {any} */ (await importOriginal()); return { ...real, get JournalMediaStore() { return /** @type {any} */ (globalThis).JournalMediaStore; } }; });
 vi.mock('../stores/journal-store.js', async (importOriginal) => { const real = /** @type {any} */ (await importOriginal()); return { ...real, get JournalStore() { return /** @type {any} */ (globalThis).JournalStore; } }; });
 // data-1: the prune waits for this boot's health verdict; healthy unless a case says otherwise.
-// MED 4: the native memo recovery rides this timer; spied here, tested in utils/native-memo-recovery.test.js.
+// MED 4: the native memo recovery rides this timer; spied here, tested in utils/memo-draft.test.js.
 vi.mock('../utils/native-memo-recovery.js', () => ({ recoverNativeMemos: vi.fn(() => Promise.resolve(0)) }));
 import { recoverNativeMemos } from '../utils/native-memo-recovery.js';
 vi.mock('../utils/data-safety.js', () => ({

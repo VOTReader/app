@@ -223,7 +223,7 @@ describe('where Back goes', () => {
     // History onSelect routes through navigateToLink, which pushes a
     // { sourceScreen: 'history' } entry onto the fromLetter stack. Back from
     // the destination must unwind it — the same machinery the Library index
-    // screens already use (what the pop restores: use-from-letter-stack.test.js).
+    // screens already use (what the pop restores: below).
     it('back from a letter entered via History pops the stack, not to the letter\'s list', () => {
       const props = baseProps({ backActive: true, screen: 'vot-one-letter' });
       renderHook(() => useAndroidBack(props));

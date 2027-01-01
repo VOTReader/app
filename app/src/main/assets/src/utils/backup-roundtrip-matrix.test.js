@@ -2,7 +2,7 @@
 /* The reader's data through Export and Import, store by store (dl matrix, 2026-11-04).
    ─────────────────────────────────────────────────────────────────────────────────
    Every store the backup carries (backup-flow.js _exportableStores + _flagStores,
-   which user-data-parity.test.js holds to IDBAdapter.STORE_NAMES), filled the way the
+   held below to IDBAdapter.STORE_NAMES), filled the way the
    app fills it, saved, exported, the device wiped (database deleted, media emptied,
    localStorage cleared), imported, then every cache and connection dropped and read
    back from disk. What is on disk after must deep-equal what was on disk before, store

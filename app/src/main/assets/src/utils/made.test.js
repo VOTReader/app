@@ -241,7 +241,7 @@ describe('bookmarks', () => {
   });
 
   /* What a page's bookmark is called, and where on the page an older version made it (Corbin 12-26: a bookmark is a whole letter or
-     chapter). More of it, through the store, in stores/bookmark-store.test.js. */
+     chapter). More of it, through the store, in stores/records.test.js. */
   describe('_bookmarkWords', () => {
     const named = (recs, page) => _bookmarkWords(recs.map((r) => ({ thought: '', ...r })), page).places.map((p) => p.name);
 

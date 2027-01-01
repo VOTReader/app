@@ -26,7 +26,7 @@ describe('a copied passage', () => {
   const g = /** @type {any} */ (globalThis);
 
   // SHARE1: these pin the naming machinery, so Copy is set to "Reference and translation" (the default names the
-  // place alone; every tier is in share-ending.test.js).
+  // place alone).
   beforeEach(() => {
     g._bookTitle = (/** @type {string} */ id) => ({ john: 'John', psalms: 'Psalms', 'matthew-plain': 'Matthew' })[id] || id;
     g.StateStore = { get: () => ({ settings: { copyScripture: 'translation', translation: 'rnkjv' } }) };

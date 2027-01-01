@@ -199,8 +199,7 @@ BookmarkCreateSheet; `AppShellOverlays.jsx`: TabActionSheet).
   the end of the day".
 
 (`__onDwellCommit` — DELETED 2026-08-03. It had no callers since the 07-19
-position-is-immediate change; use-reading-dwell.test.js carries a tombstone
-asserting it stays gone. The identity-guarded-cleanup pattern it pioneered
+position-is-immediate change. The identity-guarded-cleanup pattern it pioneered
 lives on in `__flushPersistState` below.)
 
 ---

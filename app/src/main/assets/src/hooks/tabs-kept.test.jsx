@@ -25,7 +25,7 @@ const own = vi.hoisted(() => (/** @type {any} */ real, /** @type {string} */ k) 
 vi.mock('../stores/reading-streak-store.js', async (importOriginal) => { const real = /** @type {any} */ (await importOriginal()); return { ...real, get ReadingStreakStore() { return own(real, 'ReadingStreakStore'); } }; });
 
 describe('what he does with a tab', () => {
-  // useReadingDwell reads ReadingStreakStore as a global (the same idiom as use-reading-dwell.test.js).
+  // useReadingDwell reads ReadingStreakStore as a global.
 
   const G = /** @type {any} */ (globalThis);
   const tab = (/** @type {string} */ id, over = {}) => ({ id, screen: 'letter', letterId: id, ...over });

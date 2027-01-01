@@ -114,7 +114,7 @@ on them through the same corpus objects. The contract and its one race class are
 | some of it, by name: a check, a walk, a test file | `npm run check -- lint tabs`, `npm run check -- list` for the names |
 | all of it | `npm run check -- all` (runs every night on `main`) |
 | all JS tests | `npm run test` (vitest; jsdom, fake-indexeddb, Testing Library) |
-| one file | `npx vitest run app/src/main/assets/src/stores/note-store.test.js` |
+| one file | `npx vitest run app/src/main/assets/src/stores/records.test.js` |
 | the built app walked in a real browser | `npm run walks -- NAME` |
 | Kotlin unit tests | `./gradlew :app:testDebugUnitTest` (JDK 21) |
 

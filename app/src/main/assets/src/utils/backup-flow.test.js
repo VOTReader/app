@@ -18,7 +18,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { createBackupFlow, canSendBackup, LAST_EXPORT_KEY } from './backup-flow.js';
 import { IDBFactory, IDBKeyRange as FakeKeyRange } from 'fake-indexeddb';
 import { readMergeUndo, MERGE_RESULT_KEY } from './merge-undo.js';
-// held4: Clear all's downloaded-audio switch passes the remover in; the store side is downloaded-audio.test.js
+// held4: Clear all's downloaded-audio switch passes the remover in
 const clearDownloadedAudio = vi.fn(async () => {});
 import { writeContainer, readContainer, isContainerMagic } from './backup-container.js';
 import { validateImportEnvelope, isNewerBackup } from './import-validators.js';
