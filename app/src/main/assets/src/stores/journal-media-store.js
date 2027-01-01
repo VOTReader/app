@@ -74,8 +74,8 @@
        have said so, and no list is ever given in part (Undo deletes by it).
        But what one place has is shown, whatever the other does.
      - The same id in both (a move cut short by a kill, an older build) is one
-       item: of a recording the longer one is played, and it is unlinked only
-       if both say so.
+       item: of a recording the longer one is played, and it is unlinked if
+       either says so.
      - A delete takes both, the old place first; in the kept one it leaves its
        id in `gone`, so that a move already under way does not bring it back.
        A Replace leaves '*' there. The next run of the mover empties it.
@@ -414,14 +414,15 @@ export var JournalMediaStore = (function() {
   /** Writes that mark down. @param {number} at */
   function begin(at) { try { localStorage.setItem(KEPT_SINCE_KEY, String(at)); } catch (_e) { /* nothing goes there, then */ } }
   /** The mark is a note only, and can be lost: on a really full disk Chromium throws all of localStorage away. What stands in the kept
-   *  place says so itself. None is made there for the question. */
+   *  place says so itself. None is made there for the question. @returns {Promise<boolean>} false: it cannot say */
   async function remind() {
-    if (since() || !buckets()) return;
+    if (since() || !buckets()) return true;
     try {
       var b = await within(KEPT_WAIT, Promise.resolve(keptBucket())), from = b.indexedDB;
       var all = await within(KEPT_WAIT, from.databases());
-      if (all.some((d) => d.name === DB_NAME) && from && (await idsAt(KEPT)).length) begin(_found = 1);   // `from` is held, as in place()
-    } catch (_e) { /* it cannot say now: asked again at the next start */ }
+      if (all.some((d) => d.name === DB_NAME) && from && (await within(KEPT_WAIT, idsAt(KEPT))).length) begin(_found = 1);   // `from` is held, as in place()
+      return true;
+    } catch (_e) { return false; /* asked again at the next start */ }
   }
 
   /** Whether the browser granted the kept place. Yes stays yes; no is asked again, for the grant can come at any time. One that cannot say,

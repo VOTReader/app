@@ -567,8 +567,8 @@ export async function applyMergeUndo(copy, env) {
     wrote();
   };
   let gone = 0;
-  // A copy without the '+' in its token (takeMergeUndo) is an older build's, which did not see the photos and voice notes in the kept place
-  // (journal-media-store.js, TWO PLACES) and would have them deleted: what its restore brought is left to the weekly sweep.
+  // A copy without the '+' in its token (takeMergeUndo) did not see the photos and voice notes in the kept place (journal-media-store.js, TWO
+  // PLACES: an older build's, or it could not say) and would have them deleted: what its restore brought is left to the weekly sweep.
   const sawAll = copy.token.includes('+') || !(/** @type {any} */ (navigator).storageBuckets);
   // What was made after the copy is the reader's own (a voice note recorded in another tab), which no restore brought.
   const photos = async () => { if (sawAll) for (const { id, created } of await env.mediaStore.list()) if (!before.has(id) && !(created > copy.at)) { await env.mediaStore.delete(id); gone++; wrote(); } };
@@ -598,7 +598,7 @@ export async function applyMergeUndo(copy, env) {
 /**
  * Read what Undo needs before a merge's first write.
  * @param {readonly string[]} names the parts the merge will write
- * @param {{ idb: { get: (s: string, k: string) => Promise<any> }, mediaStore: { allIds: () => Promise<string[]> } }} env
+ * @param {{ idb: { get: (s: string, k: string) => Promise<any> }, mediaStore: { allIds: () => Promise<string[]>, remind?: () => Promise<boolean> } }} env
  * @param {number} now
  * @param {{ kind?: 'merge' | 'replace', lsKeys?: readonly string[] }} [opts] a Replace's copy also keeps these localStorage keys
  * @returns {Promise<MergeUndoCopy>}
@@ -610,8 +610,10 @@ export async function takeMergeUndo(names, env, now, opts = {}) {
     pre[name] = v === undefined ? null : v;
   }
   const votes = await env.idb.get('meta', VOTES_META);
+  // The mark of the kept place can be lost. Where that place cannot say what stands in it, the '+' is left out: this copy did not see all.
+  const all = !env.mediaStore.remind || await env.mediaStore.remind();
   /** @type {MergeUndoCopy} */ const copy = {
-    token: now + ':+' + Math.random().toString(36).slice(2),
+    token: now + (all ? ':+' : ':') + Math.random().toString(36).slice(2),
     at: now, names: names.slice(), pre,
     mediaBefore: (await env.mediaStore.allIds()).slice(),
     votes: votes === undefined ? null : votes,

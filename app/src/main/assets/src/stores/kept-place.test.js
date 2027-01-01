@@ -11,6 +11,14 @@ const mark = () => localStorage.getItem('vot-media-kept');
 /** `job` within so many ms, or 'nothing'. */
 const soon = (job, ms = 1000) => Promise.race([job, new Promise((r) => { setTimeout(r, ms, 'nothing'); })]);
 const said = (job) => job.then((v) => v, (e) => 'cannot say: ' + e.message);
+/** Undo's copy as a restore takes it, and nobody waits for a place that never answers. */
+async function undoCopy(mediaStore, at, ails) {
+  const never = ails.slow === 'never';
+  if (never) vi.useFakeTimers({ toFake: ['setTimeout'] });
+  const taking = takeMergeUndo([], { idb: { get: async () => undefined }, mediaStore }, at);
+  if (never) { await turn(); await vi.advanceTimersByTimeAsync(9000); vi.useRealTimers(); }
+  return taking;
+}
 const AILS = [['is well', {}], ['refuses', { refuse: new Error('Internal error.') }], ['never answers', { slow: 'never' }], ['is slow', { slow: 400 }]];
 
 async function before(b, ...recs) {
@@ -26,7 +34,7 @@ describe('the first update alone', () => {
   afterEach(() => { b.end(); URL.createObjectURL = make; });
 
   /** A reader's day with his photos and voice notes, and all that was answered on it. */
-  async function day(p) {
+  async function day(p, ails) {
     const s = p.store, out = [];
     const say = async (what, job) => { out.push([what, await soon(said(job))]); };
     await s.put(rec('a', 9));
@@ -46,7 +54,7 @@ describe('the first update alone', () => {
     await say('ids', s.allIds());
     await say('delete', s.delete('a'));
     await say('ids then', s.allIds());
-    const copy = await takeMergeUndo([], { idb: { get: async () => undefined }, mediaStore: s }, 1790000000000);
+    const copy = await undoCopy(s, 1790000000000, ails);
     await say('import', s.beginImportReplace().then(() => s.stageImportRecord(rec('z', 5))).then(() => s.commitImportMerge()));
     await say('ids after it', s.allIds());
     navigator.storageBuckets = {};
@@ -61,15 +69,37 @@ describe('the first update alone', () => {
   }
 
   it.each(AILS)('is the app as it was, and the kept place is not even asked: it %s', async (_how, ails) => {
-    const as = await day(await b.page({ older: true }));
+    const as = await day(await b.page({ older: true }), {});
     b.end(); b = browser({ marked: null });
     Object.assign(b, ails);
-    const now = await day(await b.page({ step: 1 }));
+    const now = await day(await b.page({ step: 1 }), ails);
+    // Only a restore asks it, for the copy behind Undo. Where it cannot say what stands in it, Undo leaves what the file brought to the weekly sweep.
+    const undone = now.find((x) => x[0] === 'ids after that');
+    if (ails.refuse || ails.slow === 'never') expect(undone[1].splice(undone[1].indexOf('z'), 1)).toEqual(['z']);
     expect(now).toEqual(as);
     expect(as.filter((x) => x[1] === 'nothing' || /^cannot say/.test(x[1]))).toEqual([]);
-    expect(b.asked).toBe(0);
+    expect(b.asked).toBe(1);
     expect(await b.kept.databases()).toEqual([]);                // not even an empty one is made there
     expect(mark()).toBeNull();
+  });
+});
+
+describe('Undo of a restore, where the mark of the kept place is lost (a really full disk takes all of localStorage)', () => {
+  let b;
+  beforeEach(() => { b = browser(); });
+  afterEach(() => { b.end(); });
+
+  it.each([['it is found again', {}, 'mine'], ['it never answers', { slow: 'never' }, 'mine,new'], ['it refuses', { refuse: new Error('Internal error.') }, 'mine,new']])('takes away no photo of his: %s', async (_how, ails, left) => {
+    await (await b.page()).store.put(rec('mine', 9));
+    localStorage.removeItem('vot-media-kept');
+    const p = await b.page();
+    Object.assign(b, ails);
+    const copy = await undoCopy(p.store, Date.now(), ails);
+    Object.assign(b, { slow: 0, refuse: null });
+    await p.store.remind();
+    await p.store.put(rec('new', 5));                              // what the file brought
+    await applyMergeUndo(copy, { idb: { put: async () => {}, delete: async () => {} }, mediaStore: p.store });
+    expect((await p.store.allIds()).sort().join()).toBe(left);      // one left over goes with the weekly sweep
   });
 });
 

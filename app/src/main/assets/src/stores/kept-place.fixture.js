@@ -93,7 +93,7 @@ export function browser({ granted = true, marked = 1 } = {}) {
         for (const db of [...p.dbs.old, ...p.dbs.kept]) db.close();
       };
       vi.resetModules();
-      vi.doMock('../utils/snapshot-sink.js', () => ({ buckets: () => (window.AndroidBridge ? null : navigator.storageBuckets), keptBucket: () => {
+      vi.doMock('../utils/snapshot-sink.js', () => ({ buckets: () => (window.AndroidBridge || older ? null : navigator.storageBuckets), keptBucket: () => {
         if (older) return null;
         b.asked++;
         const it = b.refuse ? Promise.reject(b.refuse) : Promise.resolve({ persisted: async () => b.granted, indexedDB: door('kept') });
