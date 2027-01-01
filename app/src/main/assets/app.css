@@ -4572,8 +4572,9 @@
     .prg-row { position: relative; display: flex; flex-direction: column; padding: 12px var(--card-pad) 13px; }
     button.prg-row { width: 100%; text-align: left; }
     .prg-row-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 var(--sp-3); }
-    .prg-row-tally { flex: 0 1 auto; min-width: 0; margin-left: auto; text-align: right; }
-    .prg-row-head > .ui-row-chev { align-self: center; margin-right: calc(-1 * var(--sp-1)); }
+    .prg-row-tally { flex: 0 1 auto; min-width: 0; text-align: right; }
+    .prg-row-end { display: flex; align-items: center; gap: var(--sp-3); min-width: 0; margin-left: auto; }
+    .prg-row-end > .ui-row-chev { margin-right: calc(-1 * var(--sp-1)); }
     .prg-row-label { min-width: 0; font-family: var(--font-serif); font-size: var(--ts-body); font-weight: 500; color: var(--text-1); }
     .prg-row .ui-progress { margin-top: var(--sp-2); background: var(--surface-3); }
     .prg-fact .ui-row-title, .prg-history-row.is-one .ui-row-title { font-family: var(--font-ui); font-size: var(--ts-body); font-weight: 500; }
@@ -5065,7 +5066,7 @@
     .vot-large-text .settings-group-head.ui-row:has(> .ws1-tag) > .ui-row-chev { grid-column: 3; grid-row: 1 / span 2; }
     .ws1-settings .settings-section.is-screen { margin:0; }
     .ws1-settings .settings-section.is-screen > .settings-group-body { margin:0; }
-    .ws1-settings .settings-group-body > .ui-label:first-child { margin-top:var(--sp-2); }
+    .ws1-settings .settings-group-body > :is(.ui-label, .ui-label-row):first-child { margin-top:var(--sp-2); }
     .ws1-settings .settings-card { margin-bottom:var(--sp-3); border: 1px solid var(--line); border-radius:var(--r-card); background:var(--surface-1); }
     .ws1-settings .settings-card:has(> .settings-row + :is(.settings-row, .ws2-share-preview)) { display:grid; grid-template-columns:minmax(0, 1fr); gap:var(--apart); border:0; border-radius:0; background:none; overflow:visible; }
     .ws1-settings .settings-card:has(> .settings-row + :is(.settings-row, .ws2-share-preview)) > :is(.settings-row, .ws2-share-preview) { margin:0; border:1px solid var(--line); border-radius:var(--r-card); background:var(--surface-1); }

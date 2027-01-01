@@ -5,7 +5,7 @@
    letter of the book, each with its status ("Read 13 times", "62% read"),
    and each opening to all this phone keeps about it — times read, the
    unfinished read the tracker is holding, and every day History saw it
-   opened — with Open and Mark read / Mark not read. The counts left the
+   opened — with Open and Mark as read / Mark not read. The counts left the
    index screens' rows for here. Facts come from utils/read-item-facts.js.
    ═══════════════════════════════════════════════════════════════════════ */
 
@@ -97,7 +97,7 @@ function ItemFacts({ name, f, historyOn, onOpen, onMark, onUnmark }) {
       ) : (
         <div className="ws3-item-acts">
           {onOpen ? <button type="button" className="ui-btn is-small is-outline" aria-label={'Open ' + name} onClick={onOpen}>Open</button> : null}
-          {f.count === 0 ? <button type="button" className="ui-btn is-small is-primary" onClick={onMark}>Mark read</button> : null}
+          {f.count === 0 ? <button type="button" className="ui-btn is-small is-primary" onClick={onMark}>Mark as read</button> : null}
           {f.count > 0 || f.part ? (
             <button type="button" className="ui-btn is-small is-outline" onClick={() => setAsking(true)}>
               {f.count > 0 ? 'Mark not read' : 'Forget this read'}
@@ -129,14 +129,12 @@ export function ReadProgressItems({ bookId, readItems, progress, history, histor
   const readN = facts.filter((x) => x.f.count > 0).length;
   const partN = facts.filter((x) => x.f.part).length;
   const reads = facts.reduce((n, x) => n + x.f.count, 0);
+  // The row above says how many of them are read; here only what it can't.
+  const more = [reads > readN ? reads.toLocaleString('en-US') + ' reads in all' : '', partN ? partN + ' part read' : ''].filter(Boolean).join(' · ');
   if (!rows.length) return <p className="ws3-items-sum">Loading…</p>;
   return (
     <div className="ws3-items">
-      <p className="ws3-items-sum">
-        {readN.toLocaleString('en-US')} of {rows.length.toLocaleString('en-US')} read
-        {reads > readN ? ' · ' + reads.toLocaleString('en-US') + ' reads in all' : ''}
-        {partN ? ' · ' + partN + ' part read' : ''}
-      </p>
+      {more ? <p className="ws3-items-sum">{more}</p> : null}
       <ul className="ws3-item-list">
         {facts.map(({ row, name, f }) => {
           const k = String(row.key);
