@@ -94,7 +94,7 @@ export const OriginalText = {
         if (in_ < held) continue;
         const forms = new Set(lists.flatMap((l) => l.filter((x) => x.is === is).map((x) => x.said.toLowerCase())));
         const more = in_ / lists.length / [...forms].reduce((sum, f) => sum + share(f), 0);
-        if (more > oftener) tells.set(is, in_ * Math.log(more));
+        if (more > (held > 1 && in_ < 3 ? 4 * oftener : oftener)) tells.set(is, in_ * Math.log(more));   // (what only two verses share is often chance)
       }
       return lists.map((l) => {
         const best = l.reduce((b, x) => ((tells.get(x.is) || 0) > (tells.get(b) || 0) ? x.is : b), '');

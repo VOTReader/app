@@ -70,6 +70,7 @@ describe('where else a word stands', () => {
     const share = (t) => ({ love: 0.02, loved: 0.01, immorality: 0.001, sexual: 0.001 })[t] || 0.2;
     expect(OriginalText.putSo(['For God so loved the world', 'You shall love your neighbor', 'the disciple whom He knew'], '(be-)love(-ed).', share)).toEqual([['loved'], ['love'], []]);
     expect(OriginalText.putSo(['Flee sexual immorality.', 'abstain from sexual immorality', 'fornication and wrath'], 'fornication.', (t) => (t === 'fornication' ? 0.001 : share(t))).map((x) => x[0])).toEqual(['sexual', 'sexual', 'fornication']);
+    expect(OriginalText.putSo(['a great throng shall return from the north', 'the crowd of the north', 'the assembly'], 'assembly, company.', (t) => ({ north: 0.02, assembly: 0.01 })[t] || 0.2)).toEqual([[], [], ['assembly']]);   // (two verses share a word by chance)
   });
 });
 
