@@ -147,6 +147,27 @@ describe('a note whose mark is gone', () => {
   });
 });
 
+describe('written in another window meanwhile', () => {
+  const there = (body) => act(() => NoteStore.update('g', { body }));   // as that window's save comes in here
+  it('Edit begins with what the note says now', () => {
+    note('My words.');
+    open();
+    there('My words. Theirs.');
+    tap(EDIT);
+    expect(box().value).toBe('My words. Theirs.');
+  });
+
+  it('Save keeps what came in while he wrote', () => {
+    note('My words.');
+    open();
+    tap(EDIT);
+    write('My words. Mine.');
+    there('My words. Theirs.');
+    tap(SAVE);
+    expect(words()).toBe('My words. Mine. Theirs.');
+  });
+});
+
 describe('Delete', () => {
   it('the note alone: its highlight stays, and Undo puts the note back as it was', () => {
     note('My words');

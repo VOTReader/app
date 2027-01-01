@@ -6,7 +6,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { CachedStore, extendStore } from './cached-store.js';
-import { mergeNotesStore } from './store-merge.js';
+import { mergeBody, mergeNotesStore } from './store-merge.js';
 import { clearNoteDraft } from '../utils/note-draft.js';
 
 /**
@@ -118,6 +118,18 @@ export const NoteStore = extendStore(
       data[groupId] = { ...was, ...patch, updated: patch && patch.body !== undefined && patch.body !== was.body ? Date.now() : (was.updated || was.created || 0) + 1 };
       this._save();
       this._bumpKeys(data[groupId]);
+    },
+
+    /**
+     * What an open sheet saves: its words, with what another window wrote into the note since the sheet took them.
+     * @param {string} groupId
+     * @param {string} had the words the sheet took
+     * @param {string} body
+     * @returns {string}
+     */
+    joined(groupId, had, body) {
+      const is = (this.get(groupId) || {}).body || '';
+      return is === had || is === body ? body : mergeBody(had, body, is);
     },
 
     /**

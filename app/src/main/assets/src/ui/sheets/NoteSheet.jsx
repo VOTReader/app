@@ -83,6 +83,7 @@ export function NoteSheet({ groupId, startInEditMode, freshGroup, onClose, onOpe
   // The words being typed are written down a moment after a key, when the page is hidden, and when the sheet goes
   // without Save or Cancel. Refs, so the listeners read the latest.
   const bodyRef = React.useRef(body); bodyRef.current = body;
+  const hadRef = React.useRef(note ? note.body || '' : '');   // the words the editing began with: what the store has besides came from another window
   const modeRef = React.useRef(mode); modeRef.current = mode;
   const discardedRef = React.useRef(false);   // Cancel's discard or Delete: the words go on purpose
   const foundRef = React.useRef(/** @type {{ kind: any, color: string, next: { style: string, color: string } } | null} */ (null));   // the look he found, while he edits
@@ -92,7 +93,7 @@ export function NoteSheet({ groupId, startInEditMode, freshGroup, onClose, onOpe
     if (!cur) return;
     // Unchanged words write nothing, unless a draft is there already: that one follows, or older words would be
     // offered.
-    if (bodyRef.current !== (cur.body || '') || readNoteDraft(groupId)) writeNoteDraft(groupId, bodyRef.current);
+    if (bodyRef.current !== hadRef.current || readNoteDraft(groupId)) writeNoteDraft(groupId, bodyRef.current);
   }, [groupId]);
   React.useEffect(() => {
     // A draft with nothing new goes once the store's last write is on disk: after a Save that failed it is the only
@@ -130,20 +131,22 @@ export function NoteSheet({ groupId, startInEditMode, freshGroup, onClose, onOpe
   const fresh = note.body ? 0
     : startInEditMode && freshGroup !== undefined ? 1 + +freshGroup
     : recovered && note.updated === note.created ? 1 + +(segs[0]?.ann.created > note.created - 1000) : 0;
-  const dirty = body.trim() !== (note.body || '').trim();
+  const dirty = body.trim() !== hadRef.current.trim();
+  const edit = () => { hadRef.current = note.body || ''; setBody(hadRef.current); setMode('edit'); };
 
   // s29.2: saving an edit of a note that already had words goes back to reading it; a new note closes as before.
   const save = () => {
     const edited = !!(note.body || '').trim();
+    const words = NoteStore.joined(groupId, hadRef.current, body);
     // dl4: the words stay written down until the save that carries them is on disk.
-    writeNoteDraft(groupId, body);
+    writeNoteDraft(groupId, words);
     // Deleted in another window meanwhile: the words saved here bring the note back, and its mark with it
     // (store-merge.js).
     if (segs[0]) AnnotationStore.convertGroup(groupId, segs[0].ann.kind);
-    NoteStore.update(groupId, { body });
+    NoteStore.update(groupId, { body: words });
     // A write that fails keeps the note and its marks in the draft, put back at the next start. "Note saved" is said
     // only once it is.
-    clearNoteDraftWhenSaved(NoteStore, groupId, body, AnnotationStore, edited ? undefined : sayNoteSaved);
+    clearNoteDraftWhenSaved(NoteStore, groupId, words, AnnotationStore, edited ? undefined : sayNoteSaved);
     if (edited) setMode('read'); else { NoteDefaultStore.set(curStyle, color); onClose(); }
   };
 
@@ -328,7 +331,7 @@ export function NoteSheet({ groupId, startInEditMode, freshGroup, onClose, onOpe
             {!!verses.length && <button type="button" className="ui-link rd-note-verse" onClick={toVerses} aria-haspopup="dialog">{noteSourceLabel(note)}<UiIcon name="chev" /></button>}
             {note.body
               ? <div className="note-sheet-body"><WrittenRefs text={note.body} onRef={onNavigate && ((to) => { onClose(); onNavigate(to, { sourceLetterTitle: _bookmarkSourceLabel(segs[0]?.key || note.keys[0]) }); })} /></div>
-              : <button type="button" className="ui-btn is-text note-sheet-empty-btn" onClick={() => setMode('edit')}><UiIcon name="pen" size="sm" />Write a note</button>}
+              : <button type="button" className="ui-btn is-text note-sheet-empty-btn" onClick={edit}><UiIcon name="pen" size="sm" />Write a note</button>}
             <div className="note-sheet-date">{[when, where].filter(Boolean).join(' · ')}</div>
             </div>
             {confirmDelete ? (
@@ -338,7 +341,7 @@ export function NoteSheet({ groupId, startInEditMode, freshGroup, onClose, onOpe
               </div>
             ) : (
               <Tiles>
-                <button type="button" className="rd-tile" onClick={() => setMode('edit')}><UiIcon name="pen" /><span>Edit</span></button>
+                <button type="button" className="rd-tile" onClick={edit}><UiIcon name="pen" /><span>Edit</span></button>
                 <button type="button" className="rd-tile" onClick={openPicker} aria-haspopup="dialog"><UiIcon name="journal" /><span>Notebook</span></button>
                 <button type="button" className="rd-tile" onClick={share}><UiIcon name="share" /><span>Share</span></button>
                 <button type="button" className="rd-tile is-danger" onClick={() => setConfirmDelete(true)}><UiIcon name="trash" /><span>Delete</span></button>
