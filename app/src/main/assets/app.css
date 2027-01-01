@@ -4980,14 +4980,14 @@
     .link-card-preview { margin: 12px 0 0; padding-left: 14px; border-left-color: var(--surface-3); color: var(--text-1); font-size: var(--ts-value); }
     .link-card-preview.is-open { display: block; -webkit-line-clamp: unset; overflow: visible; }
     .link-card-from-label { font-style: normal; color: var(--text-2); }
-    .link-card-show-more { margin: 4px 0 -6px -8px; }
+    .link-card-show-more { margin-top: 10px; }
     .link-card-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
     .link-card-actions.is-2 { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
     .vot-large-text .link-card-actions { display: flex; flex-wrap: wrap; }
     .vot-large-text .link-card-actions > .ui-btn { flex: 1 1 auto; max-width: 100%; }
-    .link-card-actions .ui-btn { min-width: 0; border-radius: var(--r-pill); }
+    .link-card-actions .ui-btn { min-width: 0; padding-inline: 8px; border-radius: var(--r-pill); }
     .link-card-web, .link-card-remove { background: var(--surface-2); }
-    .link-card-web svg { flex: none; margin-right: 6px; color: var(--accent); }
+    .link-card-web svg { flex: none; color: var(--accent); }
     .link-card-remove { color: var(--tone-danger); }
     /* ── READERS: the bottom sheet and the reader menu ── */
     .fn-sheet { background: var(--sheet); border-top: 1px solid var(--line); border-radius: var(--r-sheet) var(--r-sheet) 0 0; }
