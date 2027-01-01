@@ -10,7 +10,7 @@
    ship has (--built). A check is one line below:
    `on` names the files that wake it. Walks are in walks.mjs, unit tests beside their files (touched.mjs picks them). */
 import { execFileSync, spawn } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
@@ -71,10 +71,13 @@ const sh = (/** @type {string} */ cwd, /** @type {string} */ line, /** @type {Re
 
 /** The unit tests. A file that fails runs once more by itself: a fault of the app fails again, one of a busy machine does not. */
 async function unit(/** @type {string} */ root, /** @type {string[]} */ files) {
-  const dir = mkdtempSync(join(tmpdir(), 'vot-check-')), report = join(dir, 'run.json');
-  const vitest = (/** @type {string[]} */ some, /** @type {Record<string, string>} */ env = {}) => sh(root, 'npx vitest run --reporter=dot --reporter=json --outputFile.json="' + report + '" --silent=passed-only ' + some.map((f) => '"' + f + '"').join(' '), env);
+  const dir = mkdtempSync(join(tmpdir(), 'vot-check-')), report = join(dir, 'run.json'), list = join(dir, 'files.json');
+  const vitest = (/** @type {string[]} */ some, /** @type {Record<string, string>} */ env = {}) => {
+    if (some[0] !== 'all') { writeFileSync(list, JSON.stringify(some)); env.VOT_VITEST_FILES = list; }
+    return sh(root, 'npx vitest run --reporter=dot --reporter=json --outputFile.json="' + report + '" --silent=passed-only', env);
+  };
   try {
-    const first = await vitest(files[0] === 'all' ? [] : files);
+    const first = await vitest(files);
     if (first.code === 0) return first;
     /** @type {any[]} */ const red = existsSync(report) ? JSON.parse(readFileSync(report, 'utf8')).testResults.filter((/** @type {any} */ f) => f.status === 'failed') : [];
     if (!red.length || red.length > 12) return first;

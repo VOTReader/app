@@ -140,7 +140,7 @@ export class Ship {
       say('built (' + secs(began) + ' s)');
       const red = await this.check(this.own, main);
       if (red && on.length > 1) { say('not all of it passes together: each by itself'); for (const x of on) await this.put([x.ask], answer); return; }
-      if (red) { answer(on[0].ask, false, red + '\nnot on main. Put it right in the branch, commit, and ship again.'); return; }
+      if (red) { answer(on[0].ask, false, (on[0].ask.pid === process.pid ? '' : red + '\n\n') + 'not on main. Put the above right in the branch, commit, and ship again.'); return; }
       if (dry) { answer(on[0].ask, true, 'it fits and passes, ' + secs(began) + ' s (a try: not on main)'); return; }
       const sha = this.g('rev-parse', 'HEAD');
       try { git(this.own, '-c', 'core.hooksPath=/dev/null', 'push', '-q', 'origin', 'HEAD:refs/heads/main'); } catch (e) {

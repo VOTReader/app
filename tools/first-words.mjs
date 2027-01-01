@@ -3,7 +3,7 @@
 /**
  * tools/first-words.mjs — the page a shared link names, written out beside the app, one small file a page.
  *
- *   node tools/first-words.mjs --site _site            (the deploy, after staging)
+ *   tools/publish.mjs runs it on the site it is about to publish; by hand:
  *   node tools/first-words.mjs --site app/src/main/assets --out <a folder of your own> --only letter:the-wide-path,bible:john:3
  *
  * Why (newcomer, 12-22): somebody taps a link to one letter. Until he can read it his phone has 1.7 MB of app and
@@ -14,14 +14,16 @@
  * What is in a file: the very markup the app drew for that page (this tool drives the built app in headless Chrome
  * and copies it), up to the end of the reading: nothing written here, nothing cut out of the words. Controls that need
  * the app keep their room and are not shown.
- * A page this tool could not write is simply not there: the link then opens as it did, under the splash.
+ * So every letter, entry, study and chapter is opened in the very files readers will get, half a minute before they do:
+ * when the app does not open, or not one page in fifty does, nothing is published. That is the publish's own test.
  */
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
-import { createServer } from 'node:http';
-import { dirname, extname, join, normalize, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { runInNewContext } from 'node:vm';
 import { entryHlBase, keyIdOf } from '../app/src/main/assets/src/utils/hl-keys.js';
+import { chrome } from './chrome.mjs';
+import { serve } from './serve.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const DATA = resolve(HERE, '../app/src/main/assets/src/data');
@@ -63,7 +65,7 @@ async function copyPage(key) {
   const base = key.slice(0, key.lastIndexOf(':') + 1);
   const page = () => { const s = document.querySelector('.pager-page.is-active .screen-scroll'); return s && s.querySelector('[data-hl-key^="' + CSS.escape(base).replace(/\\([:.-])/g, '$1') + '"]') ? s : null; };
   if (w.__votOpenSharedPassage(key) === false) return null;
-  for (let i = 0; i < 100 && !page(); i++) await new Promise((r) => setTimeout(r, 20));
+  for (let i = 0; i < 1000 && !page(); i++) await new Promise((r) => { setTimeout(r, 4); });
   await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
   const live = page();
   if (!live) return null;
@@ -78,64 +80,57 @@ async function copyPage(key) {
   for (const e of c.querySelectorAll('*')) {
     const k = e.getAttribute('data-hl-key');
     if (k) e.setAttribute('data-k', k);   // not the app's own name for it: the app looks its blocks up by that, page-wide
-    for (const a of [...e.attributes]) if (/^(id|href|role|title|on.*|aria-.*|data-(?!k$).*)$/.test(a.name)) e.removeAttribute(a.name);
+    for (const a of [...e.attributes]) if (/^(id|href|role|title|on.*|aria-.*|data-(?!k$).*)$/.test(a.name) || (a.name === 'tabindex' && e.tagName !== 'BUTTON')) e.removeAttribute(a.name);
     if (e.getAttribute('class') === '') e.removeAttribute('class');
   }
   return c.innerHTML;
 }
 /* c8 ignore stop */
 
-const MIME = /** @type {Record<string, string>} */ ({ '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.woff2': 'font/woff2' });
-/** @param {string} root @returns {Promise<{ url: string, close: () => void }>} */
-async function serve(root) {
-  const server = createServer((req, res) => {
-    const p = decodeURIComponent((req.url || '/').split('?')[0]);
-    const file = normalize(join(root, p.endsWith('/') ? p + 'index.html' : p));
-    try {
-      if (!file.startsWith(normalize(root))) throw new Error('outside');
-      const body = readFileSync(file);
-      res.writeHead(200, { 'Content-Type': MIME[extname(file)] || 'application/octet-stream' }).end(body);
-    } catch { res.writeHead(404).end(); }
-  });
-  await new Promise((r) => server.listen(0, '127.0.0.1', () => r(null)));
-  return { url: 'http://127.0.0.1:' + /** @type {any} */ (server.address()).port + '/', close: () => { server.closeAllConnections(); server.close(); } };
-}
-
-async function main() {
-  const arg = (/** @type {string} */ n) => { const i = process.argv.indexOf('--' + n); return i < 0 ? '' : process.argv[i + 1] || ''; };
-  const site = resolve(arg('site') || '_site');
-  const dir = resolve(arg('out') || join(site, 'first'));
-  const only = arg('only').split(',').filter(Boolean);
-  const t0 = Date.now();
-  const { default: puppeteer } = await import('puppeteer');
-  const { url, close } = await serve(site);
-  const browser = await puppeteer.launch({ headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage'] });
-  let written = 0, bytes = 0;
-  /** @type {string[]} */ const missed = [];
+/** Writes them. @param {string} site the staged site @param {{ out?: string, only?: string[], tabs?: number, browser?: Awaited<ReturnType<typeof chrome>> }} [o]
+ *  @returns {Promise<{ written: number, missed: string[] }>} */
+export async function firstWords(site, { out = join(site, 'first'), only = [], tabs = 4, browser } = {}) {
+  const own = browser ? null : await chrome({ args: FAST }), b = /** @type {Awaited<ReturnType<typeof chrome>>} */ (browser || own), { url, close } = await serve(site);
+  const missed = /** @type {string[]} */ ([]);
+  let written = 0;
   try {
-    const page = await browser.newPage();
-    await page.setViewport({ width: 412, height: 915, isMobile: true, hasTouch: true });
-    await page.goto(url, { waitUntil: 'load' });
-    await page.waitForFunction(() => typeof (/** @type {any} */ (window).__votOpenSharedPassage) === 'function', { timeout: 60000 });
-    const chapters = await page.evaluate(async () => {
-      const w = /** @type {any} */ (window);
-      await w.__loadBibleCorpus(); await w.__loadVotCorpus();
-      return w.BIBLE_BOOK_LIST.flatMap((/** @type {any} */ b) => Array.from({ length: w.BOOKS[b.id].chapters.length }, (_, i) => 'bible:' + b.id + ':' + (i + 1) + ':1'));
-    });
-    const keys = [...everyPage(), ...chapters].filter((k) => !only.length || only.some((o) => (k + ':').startsWith(o + ':')));
-    for (const key of keys) {
-      const html = await page.evaluate(copyPage, key).catch(() => null);
-      if (!html) { missed.push(key); continue; }
-      const out = join(dir, pageOf(key) + '.json');
-      mkdirSync(dirname(out), { recursive: true });
-      const body = JSON.stringify({ html });
-      writeFileSync(out, body);
-      written++; bytes += body.length;
-    }
-  } finally { await browser.close(); close(); }
-  console.log('[first-words] ' + written + ' pages, ' + (bytes / 1048576).toFixed(1) + ' MB, ' + Math.round((Date.now() - t0) / 1000) + ' s'
-    + (missed.length ? '; not written: ' + missed.length + ' (' + missed.slice(0, 8).join(', ') + ')' : ''));
-  if (!written) process.exitCode = 1;
+    const open = async () => {
+      const tab = await b.tab();
+      await tab.open(url);
+      const ready = await tab.run(async () => {
+        const w = /** @type {any} */ (window);
+        for (let i = 0; i < 600 && typeof w.__votOpenSharedPassage !== 'function'; i++) await new Promise((r) => { setTimeout(r, 50); });
+        if (typeof w.__votOpenSharedPassage !== 'function') return null;
+        await w.__loadBibleCorpus(); await w.__loadVotCorpus();
+        await Promise.race([w.SongCatalog.load(), new Promise((r) => { setTimeout(r, 5000); })]);   // a letter with songs keeps the room of their button
+        return w.BIBLE_BOOK_LIST.flatMap((/** @type {any} */ x) => Array.from({ length: w.BOOKS[x.id].chapters.length }, (_, i) => 'bible:' + x.id + ':' + (i + 1) + ':1'));
+      });
+      if (!ready) throw new Error('the app does not open: ' + (b.faults[0] || 'no fault was thrown') + '\n' + await tab.run('document.body.innerText.slice(0, 400)'));
+      return { tab, chapters: /** @type {string[]} */ (ready) };
+    };
+    const first = await open();
+    const keys = [...everyPage(), ...first.chapters].filter((k) => !only.length || only.some((o) => (k + ':').startsWith(o + ':')));
+    const todo = [...keys];
+    const work = async (/** @type {{ tab: import('./chrome.mjs').Tab }} */ { tab }) => {
+      for (let key = todo.shift(); key; key = todo.shift()) {
+        const html = await tab.run(copyPage, key).catch(() => null);
+        if (!html) { missed.push(key); continue; }
+        const file = join(out, pageOf(key) + '.json');
+        mkdirSync(dirname(file), { recursive: true });
+        writeFileSync(file, JSON.stringify({ html }));
+        written++;
+      }
+    };
+    await Promise.all([work(first), ...Array.from({ length: Math.min(tabs, Math.ceil(keys.length / 20)) - 1 }, async () => work(await open()))]);
+  } finally { close(); if (own) await own.close(); }
+  return { written, missed };
 }
+/** Frames as fast as the machine draws them: a page is copied when it stands, not at the next sixtieth of a second. */
+export const FAST = ['--disable-frame-rate-limit', '--disable-gpu-vsync'];
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) await main();
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const arg = (/** @type {string} */ n) => { const i = process.argv.indexOf('--' + n); return i < 0 ? '' : process.argv[i + 1] || ''; };
+  const t = Date.now(), { written, missed } = await firstWords(resolve(arg('site') || '_site'), { ...(arg('out') ? { out: resolve(arg('out')) } : {}), only: arg('only').split(',').filter(Boolean), tabs: Number(arg('tabs')) || 4 });
+  console.log(written + ' pages, ' + Math.round((Date.now() - t) / 1000) + ' s' + (missed.length ? '; not written: ' + missed.length + ' (' + missed.slice(0, 8).join(', ') + ')' : ''));
+  process.exitCode = written ? 0 : 1;
+}
