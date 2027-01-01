@@ -36,7 +36,7 @@ export const listedName = (no, names) => Object.keys(names).find((n) => names[n]
  */
 export async function wordFor({ tongue, english }, verseAt, share, of) {
   await Promise.all([OriginalText.loadEntry(tongue), OriginalText.loadPlaces(tongue)]);
-  const own = of[tongue + ' ' + english], all = /\s/.test(english) ? [] : OriginalText.forEnglish(tongue, english, (place) => { const e = verseAt(place); return e ? e.doc.text : ''; });
+  const own = of[tongue + ' ' + english] || of[tongue + ' ' + english.replace(/s$/, '')], all = /\s/.test(english) ? [] : OriginalText.forEnglish(tongue, english, (place) => { const e = verseAt(place); return e ? e.doc.text : ''; });
   const [no, ...rest] = own ? [own, ...all.filter((n) => n !== own)] : all;
   const word = no ? await wordsVerses(no, verseAt, share) : null;
   if (!word) return null;

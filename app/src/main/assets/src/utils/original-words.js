@@ -30,11 +30,20 @@ const IRREGULAR = Object.fromEntries('came come,went go,gone go,spake speak,spok
 /** English words, each without its ending: the King James and a plain rendering write one word two ways ("maketh", "makes"; "saviour", "savior").
  *  @param {string} text @returns {string[]} */
 const stems = (text) => (text.toLowerCase().replace(/[\u2019']s\b/g, '').match(/[a-z]+/g) || [])
-  .map((t) => (IRREGULAR[t] || t).replace(/^(.{2,})our/, '$1or').replace(/^(.{3,}?)(?:eth|est|ing|ies|ied|ed|es|s|e|y)$/, '$1').replace(/([^aeiouls])\1$/, '$1'));
+  .map((t) => (IRREGULAR[t] || t).replace(/^(.{2,})our/, '$1or').replace(/^(.{3,}?)(?:eth|ests?|ings?|ies|ied|ed|es|s|e|y)$/, '$1').replace(/([^aeiouls])\1$/, '$1'));
 /** Words too small to ask after, unless they are all there is. */
 const LITTLE = new Set(stems('a also am an and are art as at be been but by did didst do dost doth even for from had has hast hath have he her him himself his i in into is it its let may mayest me might mightest mine my nor not o of on or our out shall shalt she should so that the thee their them themselves then there therefore these they thine this those thou thy to unto up upon us was we were wert when wherefore which who whom whose will wilt with would yea ye you your'));
 /** What the King James has for a word, as its entry lists it: "(be-)love(-ed)" is "love" and "beloved". @param {string} kjv */
-const putBy = (kjv) => new Set(stems(kjv + ' ' + kjv.replace(/-\) |[()-]/g, '')));
+function putBy(kjv) {
+  const words = [kjv, kjv.replace(/-\) |[()-]/g, '')];
+  // (and with each ending he gives: "commanded(-ment)", "save(-iour)", "right(-eous) (cause, -ly, -ness)")
+  for (const [, word, ends] of kjv.matchAll(/([a-z]+)((?: ?\([^)]*-[^)]*\))+)/gi)) {
+    let forms = [word];
+    for (const [, group] of ends.matchAll(/\(([^)]*)\)/g)) forms = forms.concat([...group.matchAll(/(?:^|, ?)-([a-z]+)/g)].flatMap(([, end]) => forms.flatMap((f) => [f + end, stems(f)[0] + end])));
+    words.push(...forms);
+  }
+  return new Set(stems(words.join(' ')));
+}
 const w = /** @type {any} */ (window);
 /** A tongue's entries, a line each; undefined until its dictionary is on the page. @param {string} tongue @returns {string[]|undefined} */
 const linesOf = (tongue) => w.STRONGS?.[tongue] && (w.STRONGS[tongue].entries ||= w.STRONGS[tongue].e.split('\n'));
