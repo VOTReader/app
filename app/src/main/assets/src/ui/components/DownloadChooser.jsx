@@ -607,7 +607,7 @@ export function DownloadChooser({ off, bibleAudio, focus, pick: pickUnit = null,
           <SectionLabel>The Bible</SectionLabel>
           {bibles.length > 1 ? (
             <div className="ui-chips dl-editions" role="group" aria-label="Bible voice">
-              {bibles.map((b) => <Chip key={b.id} on={b.id === shownBible.id} onClick={() => setEditionId(b.id)}>{chipName(b)}</Chip>)}
+              {bibles.map((b) => <Chip key={b.id} on={b.id === shownBible.id} onClick={() => setEditionId(b.id)}><span>{whole(chipName(b))}</span></Chip>)}
             </div>
           ) : null}
           <div className="ui-group dl-tree" data-node={shownBible.edition.volKey}>

@@ -32,7 +32,7 @@ import { useDragToClose } from './SheetHandle.jsx';
 import { playerFailLine } from './player-open.js';
 import { sayDone } from './queue-menu.js';
 import { ActionSheet } from './SelectField.jsx';
-import { ListGroup, ListRow, SectionLabel } from './UiParts.jsx';
+import { ListGroup, ListRow, SectionLabel, whole } from './UiParts.jsx';
 import { UiIcon } from './UiIcon.jsx';
 
 /** @typedef {import('../../utils/song-catalog.js').Song} Song */
@@ -222,7 +222,7 @@ function VersionTile({ song, name, more = '', others = [], on, off, label, onCli
     <button type="button" className={'sp-tile' + (on ? ' is-on' : '') + (off ? ' is-off' : '')} role="radio" aria-checked={on} aria-label={label} onClick={onClick}>
       <CoverStack song={song} others={others} className="sp-tile-pic" />
       <span className="sp-tile-name"><Name>{name}</Name></span>
-      {more ? <span className="sp-tile-more">{more}</span> : null}
+      {more ? <span className="sp-tile-more">{whole(more)}</span> : null}
     </button>
   );
 }

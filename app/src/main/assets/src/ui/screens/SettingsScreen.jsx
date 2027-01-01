@@ -386,7 +386,7 @@ function SongsKeptRow() {
         <span className="settings-row-label" aria-hidden="true">{deviceCopy("Songs on this phone")}</span>
         <span className="settings-row-grow" />
         <button type="button" className="settings-select-trigger" aria-label={deviceCopy('Songs on this phone: ') + value + '. Manage'} onClick={(e) => { e.stopPropagation(); manage(); }}>
-          <span className="settings-row-value">{value + ' · Manage'}</span>
+          <span className="settings-row-value">{whole(value + ' · Manage')}</span>
           <UiIcon name="chev" className="ui-row-chev" />
         </button>
       </div>

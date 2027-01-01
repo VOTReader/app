@@ -4,6 +4,7 @@
 
 import { READING_CHAIN } from '../../data/scripture-resolution.js';
 import { useOnline } from '../components/OfflineAudioControls.jsx';
+import { dotted } from '../components/UiParts.jsx';
 import { lengthsStore } from '../../utils/audio-lengths.js';
 import { useStoreVersion } from '../../hooks/use-store-version.js';
 import { tracksSeconds } from './AudioCollectionScreen.jsx';
@@ -95,7 +96,7 @@ export function ReadWithMusic({ state }) {
             <div key={row.key} className={'reading-row' + (here ? ' is-current' : '') + (off ? ' is-unavailable' : '')}>
               <SongPlayButton playing={here && active} label={row.title + ', read with music'} onClick={() => play(row)} disabled={off} />
               <button type="button" className="songs-row-main reading-row-main" onClick={() => play(row)} disabled={off}>
-                <span className="songs-row-copy"><strong>{row.title}</strong><small>{[row.colLabel, row.d ? songClock(row.d) : '', row.note].filter(Boolean).join(' · ')}</small></span>
+                <span className="songs-row-copy"><strong>{row.title}</strong><small>{dotted([row.colLabel, row.d ? songClock(row.d) : '', row.note])}</small></span>
               </button>
               <button type="button" className="reading-along" onClick={() => readAlong(row)} disabled={off} aria-label={'Read along with ' + row.title}>Read-along</button>
             </div>

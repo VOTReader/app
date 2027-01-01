@@ -13,7 +13,7 @@ import { altArrowReorder, swapShown } from '../../utils/keyboard-reorder.js';
 import { entryReadRef, historyEntryWords, studyBibleOf } from '../components/HistoryEntryCard.jsx';
 import { readingChipWpm, readingProgress } from '../components/ReadingMinChip.jsx';
 import { isGone, nextVisit, recordOf } from '../../utils/next-visit.js';
-import { DoorCard } from '../components/UiParts.jsx';
+import { DoorCard, whole } from '../components/UiParts.jsx';
 import { UiIcon } from '../components/UiIcon.jsx';
 import { chapterTitleParts } from '../../utils/study-titles.js';
 import { chapterName } from '../../utils/chapter-name.js';
@@ -231,7 +231,7 @@ export function HomeScreen({ onSelect, onSurprise, showSurprise, onSettings, onS
                   {halves.map((half) => (
                     <button key={half.id} type="button" className={'home-half home-' + half.id} aria-describedby={hint} onClick={() => { if (!hold.held()) half.open(); }}>
                       <span className="home-half-label">{half.label}</span>
-                      <span className="home-half-name">{half.name}</span>
+                      <span className="home-half-name">{whole(half.name)}</span>
                       {half.more ? <span className="home-half-more sr-only">{half.more}</span> : null}
                     </button>
                   ))}
