@@ -496,7 +496,8 @@ async function _run(opts) {
         StorageHealth.setDataMissing({ ...missing, coming: !!token });
         if (token) {
           let back = false;
-          try { back = await restoreMissing({ sink, reload: opts && opts.reload, auto: true }); } finally { if (!back) StorageHealth.setDataMissing(missing); }
+          const late = setTimeout(() => StorageHealth.setDataMissing(missing), 20000);   // a storage that was just cleared may never answer
+          try { back = await restoreMissing({ sink, reload: opts && opts.reload, auto: true }); } finally { clearTimeout(late); if (!back) StorageHealth.setDataMissing(missing); }
           if (back) return 'restored';
           _refundAutoRestore(token);
         }

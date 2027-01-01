@@ -822,6 +822,21 @@ describe('damage, copies, restore', () => {
         expect({ theme, tabs, settings }, 'his own, not what a new database begins with').toEqual({ theme: SNAP_STATE.theme, tabs: SNAP_STATE.tabs, settings: SNAP_STATE.settings });
       });
 
+      it('a restore of its own that comes to no end is no secret', async () => {
+        const sink = memorySink(), read = sink.read.bind(sink), timer = vi.spyOn(globalThis, 'setTimeout');
+        await snapshotYesterday(sink);
+        await wipe();
+        let asked = 0;
+        sink.read = (/** @type {string} */ name) => (asked++ ? new Promise(() => {}) : read(name));   // Chrome, its storage just cleared: one answer, and no second
+        void DataSafety.run({ sink, reload: vi.fn() });
+        const missing = () => StorageHealth.getReport().dataMissing;
+        await vi.waitFor(() => { expect(asked).toBe(2); });
+        expect(missing()).toMatchObject({ coming: true });
+        /** @type {any} */ (timer.mock.calls.find((c) => c[1] === 20000)?.[0])?.();
+        expect(missing()).toBeTruthy();
+        expect(missing().coming).toBeFalsy();
+      });
+
       it("Clear All's own token holds on the fresh database Clear All made: a copy its delete left goes now, or is no more the newest", async () => {
         for (const goes of [true, false]) {
           const sink = memorySink();
