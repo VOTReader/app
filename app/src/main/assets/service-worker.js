@@ -48,12 +48,12 @@
  * responses, which no URL scheme can detect.
  */
 
-const CACHE_VERSION = 'v1.0.2-d5fdc2b1e9';
+const CACHE_VERSION = 'v1.0.2-77c6300f53';
 const CORPUS_VERSION = 'c101'; // c100->c101 (2026-12-31): fix(bibles): 38 misread words of the Geneva Bible. Every bump's full note: HISTORY.md, "CORPUS_VERSION changelog".
 // lw-engine-22b: a hash of this whole file with this line blanked (tools/sync-sw-version.js writes it). CACHE_VERSION
 // hashes only the core assets, so a publish that changes only this worker's code, the corpus or a generated map keeps
 // it; a refused build is remembered by BUILD_KEY so any such publish is tried at once.
-const WORKER_FINGERPRINT = 'ee27c481f3ce';
+const WORKER_FINGERPRINT = 'efafac7b2331';
 const BUILD_KEY = CACHE_VERSION + '/' + CORPUS_VERSION + '/' + WORKER_FINGERPRINT;
 
 const CORE_CACHE = `vot-core-${CACHE_VERSION}`;
@@ -101,6 +101,7 @@ const CORE_ASSETS = [
   './lines-ebr.json',
   './lines-rvr.json',
   './lines-lxx.json',
+  './lines-orig.json',
   // ── END GENERATED: lines-<translation>.json ──
   // The screens bundles e-h and their four screens-*.min.css sheets were
   // lazy and precached best-effort here until lz1 (2026-10-13); their code is
@@ -374,29 +375,30 @@ const LETTERS = './dist/bundle-a-vot.js';
 // ── BEGIN GENERATED: ASSET_INTEGRITY (tools/sync-sw-version.js) ──
 const ASSET_INTEGRITY = {
   './': 'fe63273e8d8a8f85f12e8f217644689e5b1f300b49be8adee5849b07149ce5ab',
-  './dist/app.min.css': '0e6ea169d99b5c1073970286278a2c95365f8bc0f2acfcef24d7289681f02aa1',
+  './dist/app.min.css': '7f520a02f1070eeb4004027279b1f3829ec15fc12af51b390423c58a0ef53ca7',
   './dist/bundle-a.js': '08f2491b82005339ac23e82132d9b7d5fcf59d41df3ae0f8972c613ba750aeca',
-  './dist/bundle-b.js': '22a90a3f468436484e0b95f93dc8ea5727289f27cd79879e87943f38d8e6bad6',
+  './dist/bundle-b.js': 'f1bfdcaa1fd8f6b31a916f3d6d729f7cfcb54eac357f90020ac58fb6363cbc0f',
   './dist/bundle-c.js': 'db80972daba248920cfe1c4eae4500bcb91c39b118c8b9f529d34f89f065415c',
-  './dist/bundle-d.js': 'b6ed6ea7ca0e747f2d74a4450fa34278134cef667ccb66142e52bbf0f35ab6fe',
+  './dist/bundle-d.js': '05e961a4c10060855eb14719c73535f1b55e3a62431f8b328b8181aee81093e1',
   './dist/bundle-w.js': '6302f3d1f9b318467a0f8207295dcfc1a2c282691f2b42dee16b0f87954daeb1',
   './fonts/reading/source-serif-4-latin-wght-italic.woff2': '68e834b9c19811c711a145be68f690a4441dc603811dcc38be284c72ef6080c5',
   './fonts/reading/source-serif-4-latin-wght-normal.woff2': 'a4788060054b8098f2e9ed76c38d8ae19ccbd19c7687c2f5ee3fbeecf4d8777b',
   './garden-pages.json': 'bbd1da8fda043eac15b8d780f31ab07827088eb7cac2bf518dcd65220cdb833c',
   './index.html': 'fe63273e8d8a8f85f12e8f217644689e5b1f300b49be8adee5849b07149ce5ab',
-  './lines-asv.json': 'dc4b612fb2302a177bdc0b199ad90d801c17bb58630932af3ebeceb5c6db139c',
-  './lines-bsb.json': '3fdb6acfdc2b080b371c9c649622752f7a3d5bdf45e8e4a29905b48d348ff7d6',
-  './lines-ebr.json': 'ff519415ac131c3bb0d15e2112d66daa47b728626c064460f1619e115d8faa61',
-  './lines-gnv.json': 'ffb4f7224309493bcc1a161f31589d68be4d564bb16327c69ad5a6f22ab4182a',
-  './lines-hnv.json': 'fd551d7708ae2344f8458f4659bfbeeb31100d59efc5077de8476b4829782b7d',
-  './lines-kjv.json': '14b35ab179c493c7c616a8041e8200921bd853ebaa68de4527ca5a1d0574a4e3',
-  './lines-lsv.json': '04f0ac1cfeac92f50c5f85c2b6cb5cb8a2bb77c826d59de17903d7c02b5c4b3d',
-  './lines-lxx.json': 'e5460b30765514d6a22a74bff4126e09984d4a71c64ae54df008c6d9d60633d7',
-  './lines-net.json': '3bead65fc29f86a0bd431e42d6d0270af5eb2831e67f971f2324dfa444fcfaca',
-  './lines-nkjv.json': 'a6f644516664b670457dc870235b5fa6922c18cbc69bdd262db870a33aed0e08',
-  './lines-rvr.json': '5d8a3165b5f340a6074cee2203145a8425e069719ef2387451f502e63676a43f',
-  './lines-web.json': 'f0cdf7d1cfb94a69e597453f80f72a8852396b7877436ad27510cd518e5ba4a8',
-  './lines-ylt.json': '933fa799e43520c16d147b1c08c74f9084569c68059c1957bdbdd1571a3bccb1',
+  './lines-asv.json': 'ee026521d9a4cda8e80a8432dc36f5e4e53631a85a11b63e06335cdbbcbb8133',
+  './lines-bsb.json': 'fd9e8c4bb7e99875f82813d880b1bcb986525375d9754df397507fb67f8e628c',
+  './lines-ebr.json': '9e661c7b7f0b1a084ed4dcaeb248b5d1149de822b27bf01f0f68c832707ae18d',
+  './lines-gnv.json': '3ce9eaf12557c5dd84a4cf49e0e72e4a1ced2992fdc5f478b64a2bad6187374c',
+  './lines-hnv.json': 'ca062b4652a5544c9a2e4a3ef35ce0a4b7fe1f91ba035fd75f34eaab6f076fab',
+  './lines-kjv.json': '101fb3931d17f7a0bb0e50ccec404c65840ff3c5a7bfd01072b6d90bea27c9bc',
+  './lines-lsv.json': '63dc969e0bb3a11004327f1f00bbc6c095be236f1d9804dc9b598be9ac9a6d50',
+  './lines-lxx.json': 'ad1da112e2ea725dcd311043bf6cffddb62916d825fe8f76b3347717472ba28d',
+  './lines-net.json': '7daf28a7e81c119f7b7b33eb3e124ffab75568be363be5f07cc88abdce88cb96',
+  './lines-nkjv.json': '8bd8906521e3af1edd7cd99a3e01b9c1a511de7441fb61c444369c0290a6f393',
+  './lines-orig.json': 'ab7935fbd58660882d1edf7eceda203875c95d52f88fc1635eef92f23849efef',
+  './lines-rvr.json': 'b390a8000dc07646a5e59557f244a345d1462249b3a892c4a4b53fe168840117',
+  './lines-web.json': '5e7859b96eeff12bfb7b957b96b7f89c3ad57d786071543c2c31166ed3a786a7',
+  './lines-ylt.json': '30cb2d01ae210507321e41abfa90c9e725af4428fd44bbbc89ef119c534f9b7d',
   './manifest.json': 'c3392c54bec4cbf2f296ca41f4e66b2b0b02adc72580e5c137f85c432777a242',
   './offline.html': 'def0e9d73ab563037b153eeb1536d9df6eb2e1853c2f9329abc6a64dbb5ee7c8',
   './search-kjv-twin.json': '7a1a2206ad4631c19f3ead7850c9c24274b62eec965b7bc262a335b8e40d17b0',
