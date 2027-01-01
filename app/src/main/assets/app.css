@@ -82,22 +82,18 @@
       }
       .vot-toast.show { opacity: 1; }
       /* A toast with Undo. The base .vot-toast is pointer-events:none, so it opts back in. */
-      .vot-toast-undo { pointer-events:auto; display:flex; align-items:center; justify-content:space-between; gap:0.4em; padding-top:4px; padding-bottom:4px; padding-right:8px; }
-      .vot-large-text .vot-toast-undo { flex-wrap:wrap; }   /* Undo goes under the words where both have no room */
+      .vot-toast-undo { pointer-events:auto; display:flex; flex-wrap:var(--toast-wrap, nowrap); align-items:center; justify-content:space-between; gap:0 calc(0.4em + 10px); padding-top:var(--toast-top, 4px); padding-bottom:4px; padding-right:8px; }
+      .vot-large-text { --toast-wrap:wrap; --toast-top:8px; }   /* Undo goes under the words where both have no room */
       /* hideToast only drops .show, so a faded Undo took a late tap. */
       .vot-toast-undo:not(.show) { pointer-events:none; }
-      .vot-toast-undo .vot-undo-btn { flex:none; background:none; border:none; padding:0 10px; min-height:44px; display:inline-flex; align-items:center; vertical-align:middle; color:var(--accent); font:inherit; font-weight:500; cursor:pointer; }
+      .vot-toast-undo .vot-undo-btn { flex:none; background:none; border:none; padding:0 10px 0 0; min-height:44px; display:inline-flex; align-items:center; vertical-align:middle; color:var(--accent); font:inherit; font-weight:500; cursor:pointer; }
 
       /* "Save the usual way", when the save picker never settles. Its button opts back in to taps, with its own 44 px
          box. */
-      .vot-toast-action { pointer-events:auto; display:flex; align-items:center; justify-content:space-between; gap:4px; padding-top:2px; padding-bottom:2px; padding-right:6px; }
+      .vot-toast-action { pointer-events:auto; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:0 calc(0.7em + 16px); padding-top:8px; padding-bottom:4px; padding-right:6px; }
       /* As above: a faded "Tap to continue listening" took a late tap. */
       .vot-toast-action:not(.show) { pointer-events:none; }
-      .vot-toast-action .vot-escape-btn, .vot-toast-action .vot-toast-link { margin-left:0.7em; min-height:44px; display:inline-flex; align-items:center; background:none; border:none; padding:0 12px; color:var(--accent); font:inherit; font-weight:500; text-decoration:none; cursor:pointer; vertical-align:middle; flex:0 0 auto; }
-      .vot-toast-action .vot-toast-link { white-space:nowrap; }
-      /* At large text the button goes under the words: it was pushed off the side. */
-      .vot-large-text .vot-toast-action { flex-wrap:wrap; }
-      .vot-large-text .vot-toast-action .vot-escape-btn, .vot-large-text .vot-toast-action .vot-toast-link { margin-left:0; padding-left:0; max-width:100%; white-space:normal; text-align:start; }
+      .vot-toast-action .vot-escape-btn, .vot-toast-action .vot-toast-link { flex:0 0 auto; max-width:100%; min-height:44px; display:inline-flex; align-items:center; background:none; border:none; padding:6px 12px 6px 0; color:var(--accent); font:inherit; font-weight:500; text-align:start; text-decoration:none; cursor:pointer; vertical-align:middle; }
 
       /* The passage a Copy or Share could not deliver, in a sheet with a retry (CopyFallbackSheet.jsx). Above the
          selection toolbar (9000), under the toasts (9998), so its "Copied" can follow it. */
@@ -563,7 +559,7 @@
       /* On a wide window a toast stands in the corner, no wider than the margin beside the words, whatever is open;
          beside the tour card it stands in the middle. */
       @media (min-width: 1280px) and (min-height: 500px) {
-        body:not(:has(:where(.tour-card))), body:has(.sel-toolbar) { --toast-left: auto; --toast-right: 24px; --toast-shift: none; --toast-max: clamp(13rem, calc((100vw - var(--col-max)) / 2 + 16px), 20rem); --dock-toast-bottom: var(--dock-message); --dock-toast-top: auto; }
+        body:not(:has(:where(.tour-card))), body:has(.sel-toolbar) { --toast-left: auto; --toast-right: 24px; --toast-shift: none; --toast-max: clamp(13rem, calc((100vw - var(--col-max)) / 2 + 16px), 20rem); --toast-wrap: wrap; --toast-top: 8px; --dock-toast-bottom: var(--dock-message); --dock-toast-top: auto; }
       }
 
       /* ── THE LIGHT THEME ──
