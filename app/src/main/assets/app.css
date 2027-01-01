@@ -4202,7 +4202,7 @@
     }
     .rd-seg .sel-style-btn { width: auto; height: auto; min-height: var(--seg-h); border: 0; background: none; color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-value); font-weight: 500; }
     .rd-seg .sel-style-btn.active { border: 0; background: var(--accent-soft); color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent-ring); }
-    .rd-colors { display: flex; justify-content: space-between; margin: 14px 1px; }
+    .rd-colors { display: flex; justify-content: space-between; gap: 5px; margin: 14px 1px; }
     .rd-colors .sel-color-btn { position: relative; flex: 0 1 28px; width: 28px; min-width: 0; height: auto; aspect-ratio: 1; padding: 0; }   /* eleven at 320 px: a little smaller, none past the edge */
     .rd-colors .sel-color-btn:not(.sel-color-underline):not(.sel-color-squiggle) { border: 0; }
     .rd-colors .sel-color-btn::before { content: ''; position: absolute; inset: -8px -4px; }
