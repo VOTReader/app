@@ -3,8 +3,8 @@
    ═══════════════════════════════════════════════════════════════════════
 
    The journal viewer carried its own ⋮ (Edit / Pin / Delete) beside the top
-   bar's ⋯: two overflow glyphs side by side. It now shows a pencil for Edit
-   and hands Pin and Delete to the ⋯ menu through here. MoreMenu reads the
+   bar's ⋯: two overflow glyphs side by side. Its bar shows Edit, and the
+   rest goes to the ⋯ menu through here. MoreMenu reads the
    list as it opens (as it reads the page's website link), so a screen only
    says what it offers while it is mounted.
 

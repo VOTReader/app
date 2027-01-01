@@ -8,13 +8,15 @@ import { quotesKept } from '../components/VerseLines.jsx';
 import { ExpandableText } from '../../components/ExpandableText.jsx';
 import { WrittenRefs } from '../components/WrittenRefs.jsx';
 import { pressAt, isSliding } from '../../hooks/use-slider.js';
-import { BarTextAction, BarMenu } from '../components/RootNav.jsx';
+import { BarTextAction } from '../components/RootNav.jsx';
+import { MoreMenuBtn } from '../components/MoreMenu.jsx';
 import { IconFrame, UiIcon } from '../components/UiIcon.jsx';
 import { DeleteVoiceNote } from '../components/KeptTake.jsx';
 import { WayBackTitle } from '../components/BackHintPill.jsx';
 import { clearJournalDraft } from '../../utils/journal-drafts.js';
 import { focusHeading, pageHeading } from '../../utils/focus-return.js';
-import { JournalCardMenu } from './JournalHubScreen.jsx';
+import { JournalCardMenu, useEntryActions } from './JournalHubScreen.jsx';
+import { usePageMenu } from '../../utils/page-menu.js';
 import { JRN_MARKS, blockPlainText } from '../../stores/journal-mark-rekey.js';
 import { placeName, readingOrder } from '../../utils/reading-order.js';
 import { normalizeExcerptDisplay } from '../../utils/excerpt-display.js';
@@ -639,12 +641,10 @@ export function JournalViewerScreen(props) {
   var entry = entryId ? JournalStore.get(entryId) : null;
   useJournalStudies([entry]);
 
-  // The ⋯ sheet: pin and delete, as the bar has room for one icon only.
-  var _menuOpen = useState(false);
-  var menuOpen = _menuOpen[0]; var setMenuOpen = _menuOpen[1];
-  var _menuStep = useState(0);   // 1: the sheet opens on Delete's first confirm
-  var menuStep = _menuStep[0]; var setMenuStep = _menuStep[1];
-
+  // The ⋯ is every reading page's, with the entry's own rows at its top; Edit stands in the bar.
+  const [asking, setAsking] = useState(false);   // Delete's questions
+  const rows = useEntryActions(entry, { onTogglePin: () => JournalStore.togglePin(entry.id), onDelete: () => setAsking(true) });
+  usePageMenu(rows.map((a) => ({ ...a, key: a.id })));
 
   // A reference tapped before the Bible is here waits for it, and goes nowhere once he has left (use-go-to-ref.js).
   // Above the early return below, as hooks must be.
@@ -665,12 +665,11 @@ export function JournalViewerScreen(props) {
     onBack && onBack();
   }
 
-  // The bar: Back, Edit, and the entry's own menu (JournalCardMenu).
   function utilityBar(withEntry) {
     return {
       title: '', onBack: jrnGoBack, backLabel: backTo,
       actions: withEntry && onEdit ? [<BarTextAction key="edit" label="Edit" onClick={function() { onEdit(); }} />] : [],
-      menu: withEntry ? <BarMenu label="Entry options" expanded={menuOpen} onClick={function() { setMenuOpen(true); }} /> : null
+      menu: withEntry ? <MoreMenuBtn /> : null
     };
   }
 
@@ -733,9 +732,6 @@ export function JournalViewerScreen(props) {
     }
   };
 
-  function togglePin() {
-    JournalStore.togglePin(entry.id);
-  }
   function doDelete() {
     JournalStore.remove(entry.id);
     clearJournalDraft(entry.id);
@@ -793,17 +789,7 @@ export function JournalViewerScreen(props) {
         </div>
         {pages.length > 1 ? <div className="bottom-nav jrn-turn">{turnTo(pages[here - 1], 'Earlier', false)}{turnTo(pages[here + 1], 'Later', true)}</div> : null}
       </div>
-      {menuOpen && (
-        <JournalCardMenu
-          entry={entry}
-          hideOpen
-          startStep={menuStep}
-          onClose={function() { setMenuOpen(false); setMenuStep(0); }}
-          onEdit={onEdit}
-          onTogglePin={togglePin}
-          onDelete={doDelete}
-        />
-      )}
+      {asking && <JournalCardMenu entry={entry} startStep={1} onClose={function() { setAsking(false); }} onDelete={doDelete} />}
     </ScreenLayout>
   );
 }

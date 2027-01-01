@@ -104,10 +104,11 @@ CONNECT
 SHARE
   words, a verse                      select words, or tap a verse › Share, Copy            utils/passage-copy.js, utils/passage-link.js
   a page, its website link            ⋯ › Share, Copy website link, Copy link               MoreMenu, utils/site-link.js
+  a page on paper, as a PDF           ⋯ › Print or save as PDF                              printItem in utils/copy-share.js
   what goes with it                   Settings › Sharing                                    utils/share-ending.js
   a topic's words, as a card          Answers: select words, or ⋯ › Share as a card         AnswersCardSheet
   a song, a list of songs, a plan     its ⋯ › Share                                         utils/song-link.js, utils/plan-link.js
-  notes and journal: text, print      Yours › Notes › ⋯ · an entry › ⋯                      utils/notes-export.js, utils/share-note.js
+  notes and journal, as text          Yours › Notes › ⋯ · an entry › ⋯                      utils/notes-export.js, utils/share-note.js
   the app itself                      Read › the emblem                                     RootNav
 
 KEEP SAFE

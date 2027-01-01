@@ -7,6 +7,7 @@ import { JournalHubScreen } from './JournalHubScreen.jsx';
 import { JournalViewerScreen, JournalBlockView } from './JournalViewerScreen.jsx';
 import { JournalEditorScreen } from './JournalEditorScreen.jsx';
 import { ConfirmStrip } from '../components/ConfirmStrip.jsx';
+import { NavMenuContext } from '../components/MoreMenu.jsx';
 import { JournalHelpers } from '../../data/journal-helpers.js';
 import { JournalStore } from '../../stores/journal-store.js';
 import { JournalStatsStore } from '../../stores/journal-stats-store.js';
@@ -17,7 +18,7 @@ import { holdTake, letTakeGo } from '../../utils/memo-draft.js';
 import { _resetToasts } from '../../utils/toast.js';
 import { tap, controls, settle, memoryDisk } from '../test-utils.js';
 
-const TAKE = /put it in|add it/i, DELETE = /^delete$/i, YES = /^yes/i, OPTIONS = /entry options/i, DELETE_ENTRY = /^delete entry/i, GO_ON = /^(continue|yes|delete)/i;
+const TAKE = /put it in|add it/i, DELETE = /^delete$/i, YES = /^yes/i, OPTIONS = /^(entry options|more$)/i, DELETE_ENTRY = /^delete entry/i, GO_ON = /^(continue|yes|delete)/i;
 const MEMO = { id: 'm7', type: 'audio', duration: 4, created: 1720000000000, unlinked: true, draftFor: 'j1' };
 const G = {
   ReactDOM, ConfirmStrip, JournalHelpers, JournalStore, JournalStatsStore, createPressDrag, showToast() {}, hideToast() {},
@@ -26,7 +27,7 @@ const G = {
 };
 const entry = (id, ...blocks) => ({ id, title: 'Title', blocks: [{ id: 'p-' + id, type: 'p', text: 'words' }, ...blocks], tags: [], notebookIds: [], created: 1, updated: 2 });
 const holding = { id: 'b2', type: 'audio', mediaId: 'm7', duration: 4 };
-const HUB = <JournalHubScreen onBack={() => {}} onOpenEntry={() => {}} onCreateEntry={() => {}} />, VIEWER = <JournalViewerScreen entryId="j1" onBack={() => {}} onEdit={() => {}} />, EDITOR = <JournalEditorScreen entryId="j1" onBack={() => {}} />;
+const HUB = <JournalHubScreen onBack={() => {}} onOpenEntry={() => {}} onCreateEntry={() => {}} />, VIEWER = <NavMenuContext.Provider value={{ enabled: true }}><JournalViewerScreen entryId="j1" onBack={() => {}} onEdit={() => {}} /></NavMenuContext.Provider>, EDITOR = <JournalEditorScreen entryId="j1" onBack={() => {}} />;
 let disk, memos;
 
 beforeEach(() => {

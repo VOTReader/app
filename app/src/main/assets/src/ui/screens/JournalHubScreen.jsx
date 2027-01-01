@@ -4,7 +4,7 @@ import { UiIcon } from '../components/UiIcon.jsx';
 import { ActionSheet } from '../components/SelectField.jsx';
 import { EmptyState } from '../components/UiParts.jsx';
 import { Found, ListLine, ListNone, ListSearch, MadeList, SORT_OPTIONS, keepOrder, keptOrder, useListView, useMadeList } from '../components/LibraryList.jsx';
-import { canPrint, canShareFiles, canShareText, copyNow, printPage, shareText, shareWithFiles } from '../../utils/copy-share.js';
+import { canShareFiles, canShareText, copyNow, printItem, shareText, shareWithFiles } from '../../utils/copy-share.js';
 import { foundSpans, typedWords } from '../../utils/list-find.js';
 import { cardText } from '../../utils/entry-cards.js';
 import { inQuotes } from '../../utils/share-ending.js';
@@ -13,14 +13,11 @@ import { dropMedia, letTakeGo, notInHand, takeUp } from '../../utils/memo-draft.
 import { KeptTake } from '../components/KeptTake.jsx';
 import { clearJournalDraft } from '../../utils/journal-drafts.js';
 
-/* The entry's menu, and Delete in three steps: the only thing that guards it. Typing DELETE is for Settings' wipe alone
-   (the owner's choice). `startStep` 1 opens on Delete's first step (the viewer's Delete). */
 /** lw-data-3: say how a Copy as text or Share went (a Share the phone took is its own feedback). @param {string} r */
 function sayCopyShare(r) {
   var show = /** @type {any} */ (globalThis).showToast;
   var text = r === 'copied' ? 'Copied' : r === 'copied-instead' ? 'Copied. Paste it where you want to share it.'
-    : r === 'failed' ? 'Couldn’t copy' : r === 'share-failed' ? 'Couldn’t share'
-    : r === 'no-print' ? 'Couldn’t print here. Share it, and print it from there.' : '';
+    : r === 'failed' ? 'Couldn’t copy' : r === 'share-failed' ? 'Couldn’t share' : '';
   if (text && typeof show === 'function') show({ id: 'vot-toast-copy', className: 'vot-toast', text: text });
 }
 
@@ -31,6 +28,9 @@ function sayCopyShare(r) {
 function entryText(entry, action) {
   return JournalHelpers.entryAsText(entry, (b) => cardText(b, action), inQuotes);
 }
+
+/** @param {any} entry */
+const entryName = (entry) => JournalHelpers.entryDisplayTitle(entry) || 'Untitled';
 
 /** The entry's photos as files for the share sheet. @param {any} entry @returns {Promise<File[]>} */
 function photoFiles(entry) {
@@ -51,24 +51,22 @@ const DELETE_STEPS = [
   { ask: 'Delete it now?', go: 'Delete entry' },
 ];
 
-export function JournalCardMenu(props) {
-  var entry = props.entry;
-  var _step = React.useState(props.startStep || 0);
-  var step = _step[0]; var setStep = _step[1];
-  // The photos are read as the menu opens: a share sheet answers the tap itself, not what comes after a wait.
+/**
+ * What can be done with an entry: the rows of its card's sheet, and of the ⋯ on its own page (`onOpen` is the card's).
+ * @param {any} entry @param {{ onOpen?: () => void, onEdit?: () => void, onTogglePin: () => void, onDelete: () => void }} on
+ */
+export function useEntryActions(entry, on) {
+  // The photos are read beforehand: a share sheet answers the tap itself, not what comes after a wait.
   const [photos, setPhotos] = React.useState(/** @type {File[]} */ ([]));
   React.useEffect(function() {
     var live = true;
     if (entry) photoFiles(entry).then(function(files) { if (live && canShareFiles(files)) setPhotos(files); });
     return function() { live = false; };
   }, [entry]);
-  if (!entry) return null;
-  function close() { setStep(0); props.onClose && props.onClose(); }
-  var title = JournalHelpers.entryDisplayTitle(entry) || 'Untitled';
-  var when = JournalHelpers.shortDate(entry.created || entry.updated) + ' \xB7 ' + JournalHelpers.shortTime(entry.created || entry.updated);
-  var actions = [
-    !props.hideOpen ? { id: 'open', icon: 'book', label: 'Open', onSelect: function() { props.onOpen(); } } : null,
-    { id: 'edit', icon: 'pen', label: 'Edit', onSelect: function() { props.onEdit(); } },
+  if (!entry) return [];
+  return [
+    on.onOpen ? { id: 'open', icon: 'book', label: 'Open', onSelect: on.onOpen } : null,
+    on.onEdit ? { id: 'edit', icon: 'pen', label: 'Edit', onSelect: on.onEdit } : null,
     { id: 'copy', icon: 'copy', label: 'Copy as text', onSelect: function() { copyNow(entryText(entry, 'copy')).then(sayCopyShare); } },
     canShareText() ? { id: 'share', icon: 'share', label: 'Share', onSelect: function() {
       shareText(entryText(entry, 'share')).then(function(r) { if (r === 'failed') sayCopyShare('share-failed'); else sayCopyShare(r); });
@@ -76,11 +74,25 @@ export function JournalCardMenu(props) {
     photos.length ? { id: 'share-photos', icon: 'img', label: photos.length === 1 ? 'Share with the photo' : 'Share with the photos', onSelect: function() {
       shareWithFiles(entryText(entry, 'share'), photos).then(function(r) { if (r === 'failed') sayCopyShare('share-failed'); });
     } } : null,
-    // From the entry itself, for what is printed is the page on the screen; the menu has to be off it first.
-    props.hideOpen && canPrint() ? { id: 'print', icon: 'pdf', label: 'Print or save as PDF', onSelect: function() { setTimeout(function() { printPage(title, function() { sayCopyShare('no-print'); }); }, 80); } } : null,
-    { id: 'pin', icon: 'pin', label: entry.pinned ? 'Unpin' : 'Pin to the top', onSelect: function() { props.onTogglePin(); } },
-    { id: 'del', icon: 'trash', label: 'Delete entry', danger: true, keepOpen: true, onSelect: function() { setStep(1); } },
+    on.onOpen ? null : printItem(entryName(entry)),
+    { id: 'pin', icon: 'pin', label: entry.pinned ? 'Unpin' : 'Pin to the top', onSelect: on.onTogglePin },
+    { id: 'del', icon: 'trash', label: 'Delete entry', danger: true, keepOpen: true, dialog: true, onSelect: on.onDelete },
   ].filter(Boolean);
+}
+
+/**
+ * The sheet of an entry's card, and Delete in three steps: the only thing that guards it. Typing DELETE is for Settings'
+ * wipe alone (the owner's choice). `startStep` 1 opens on Delete's first step (the entry's own page).
+ */
+export function JournalCardMenu(props) {
+  var entry = props.entry;
+  var _step = React.useState(props.startStep || 0);
+  var step = _step[0]; var setStep = _step[1];
+  var actions = useEntryActions(entry, { onOpen: props.onOpen, onEdit: props.onEdit, onTogglePin: props.onTogglePin, onDelete: function() { setStep(1); } });
+  if (!entry) return null;
+  function close() { setStep(0); props.onClose && props.onClose(); }
+  var title = entryName(entry);
+  var when = JournalHelpers.shortDate(entry.created || entry.updated) + ' \xB7 ' + JournalHelpers.shortTime(entry.created || entry.updated);
   var summary = step > 0 ? JournalStore.associatedDataSummary(entry.id) : null;
   var st = DELETE_STEPS[step];
   return step === 0 ? (
