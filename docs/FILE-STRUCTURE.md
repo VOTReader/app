@@ -21,6 +21,7 @@ D:/VOTReader-studio/
 │   ├── build.py                       # emits bundle-a.js
 │   ├── preview-server.py              # serves with Cache-Control: no-store
 │   ├── walks.mjs                      # the browser walks: the one list, and what runs them
+│   ├── behind.py                      # runs a walk, browser and all, behind whatever he is doing on this PC
 │   ├── validate-schemas.js            # Format A/B/C/D/E data validator + CLI runner
 │   ├── sync-sw-version.js             # content-hash CACHE_VERSION (build:sw)
 │   ├── check-corpus-version.js        # U3 — CORPUS_VERSION enforcement gate

@@ -63,11 +63,13 @@ export function choose(names, walks = WALKS) {
   return walks.filter((w) => out.has(w));
 }
 
-/** Runs one walk; its words are kept and shown only when it fails. */
-function walk(/** @type {string} */ root, /** @type {typeof WALKS[number]} */ w) {
+/** Runs one walk; its words are kept and shown only when it fails. On Windows it stays behind whatever he is doing, browser and
+ *  all (behind.py); the second try does not: a busy PC can hold a walk up until it gives up waiting. */
+function walk(/** @type {string} */ root, /** @type {typeof WALKS[number]} */ w, /** @type {boolean} */ last) {
   return new Promise((/** @type {(r: {w: typeof WALKS[number], ok: boolean, secs: number, said: string}) => void} */ done) => {
     const began = Date.now(), said = [], cap = Math.max(90, w.secs * 8);
-    const p = spawn(process.execPath, w.run.split(' ').map((a, i) => (i ? a : join('tools', a))), { cwd: root, stdio: ['ignore', 'pipe', 'pipe'], detached: process.platform !== 'win32' });
+    const line = [...(process.platform === 'win32' && !last ? ['python', join('tools', 'behind.py')] : []), process.execPath, ...w.run.split(' ').map((a, i) => (i ? a : join('tools', a)))];
+    const p = spawn(line[0], line.slice(1), { cwd: root, stdio: ['ignore', 'pipe', 'pipe'], detached: process.platform !== 'win32' });
     p.stdout.on('data', (d) => said.push(d)); p.stderr.on('data', (d) => said.push(d));
     let late = false;
     const clock = setTimeout(() => { late = true; try { if (process.platform === 'win32') spawn('taskkill', ['/PID', String(p.pid), '/T', '/F']); else process.kill(-Number(p.pid), 'SIGKILL'); } catch (_e) { /* it ended */ } }, cap * 1000);
@@ -81,7 +83,7 @@ export async function runWalks(todo, { root = ROOT, jobs = Math.max(2, Math.min(
   const queue = [...todo].sort((a, b) => b.secs - a.secs), again = /** @type {typeof WALKS} */ ([]), bad = /** @type {string[]} */ ([]);
   mkdirSync(join(root, 'e2e-shots'), { recursive: true });
   const go = async (/** @type {typeof WALKS[number]} */ w, /** @type {boolean} */ last) => {
-    const r = await walk(root, w);
+    const r = await walk(root, w, last);
     writeFileSync(join(root, 'e2e-shots', w.id + '.log'), r.said);
     if (!r.ok && !last) { again.push(w); return; }
     say((r.ok ? 'ok     ' : 'FAILED ') + w.id.padEnd(15) + r.secs.toFixed(1).padStart(5) + ' s  ' + w.proves + (last ? ' (second try)' : ''));
