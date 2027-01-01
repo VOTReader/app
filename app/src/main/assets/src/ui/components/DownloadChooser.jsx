@@ -21,6 +21,7 @@ import { useStoreVersion } from '../../hooks/use-store-version.js';
 import { useLazyCorpus, useStudies } from '../../hooks/use-lazy-corpus.js';
 import { askedByHand } from '../../utils/auto-download.js';
 import { deviceCopy } from '../../utils/device-word.js';
+import { offerFocusReturn } from '../../utils/focus-return.js';
 import { collectionOf, openingOf, pagesIn } from '../../utils/collection-pages.js';
 import { IconFrame } from './UiIcon.jsx';
 
@@ -653,7 +654,10 @@ export function DownloadChooser({ off, bibleAudio, focus, pick: pickUnit = null,
 
       {after}
       {/* listen.html au-dl: no bar until something is ticked or unticked */}
-      {plan.add.length || plan.remove.length ? <Footer plan={plan} free={free} told={told} onApply={() => setAsking(true)} /> : null}
+      {plan.add.length || plan.remove.length ? <Footer plan={plan} free={free} told={told} onApply={() => {
+        offerFocusReturn(document.querySelector('.dl-tab.is-on'));   // the bar goes with its answer: under the card of what downloads
+        setAsking(true);
+      }} /> : null}
       {/* off Wi-Fi it asks in place */}
       <ApplySheet open={asking} plan={plan} groups={groups} off={off} free={told} voice={voice} pick={pick} onPick={setPick}
         onCancel={() => setAsking(false)} onApply={run} />

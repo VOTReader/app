@@ -114,8 +114,9 @@ export function DownloadStrip({ off, name = '', onMakeRoom }) {
   const title = name || rest || head;
   const sub = [name ? rest : '', line2].filter(Boolean).join(' · ');
   return (
-    <div className={'ui-card dl-strip ' + cls} role="status" aria-live="polite">
-      <p className="dl-strip-head">{head}</p>
+    <div className={'ui-card dl-strip ' + cls}>
+      {/* heard when it changes (Paused, Waiting for Wi-Fi), never at each count */}
+      <p className="dl-strip-head" role="status">{head}</p>
       <p className="dl-strip-line1">{title}</p>
       {sub ? <p className="dl-strip-line2">{sub}</p> : null}
       {pct != null && (reason == null || reason === 'paused') ? (
