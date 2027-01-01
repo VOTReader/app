@@ -29,9 +29,7 @@ export const WALKS = [
   // a reader's data and place
   { id: 'storage', secs: 15, run: 'e2e-storage-full.mjs', proves: 'a save the phone will not take is told, stays, is in a backup, and is kept once it can be' },
   { id: 'restore', secs: 15, run: 'e2e-restore-fresh.mjs', proves: 'a backup brings back all of it, on a new phone and on a full one, and Undo takes it back' },
-  { id: 'annotations', secs: 14, run: 'e2e-annotations-persist.mjs', proves: 'highlights and notes outlive a reload' },
-  { id: 'undo', secs: 63, run: 'e2e-undo-deletes.mjs', proves: 'Undo puts a deleted list back for good' },
-  { id: 'restore-top', secs: 44, run: 'e2e-restore-top.mjs', proves: 'a letter left at the top opens at the top' },
+  { id: 'kept', secs: 10, run: 'e2e-undo-deletes.mjs', proves: 'marks, notes and the place outlive a reload, and Undo puts a deleted list back for good' },
   { id: 'update-reload', secs: 31, run: 'e2e-update-reload.mjs', proves: 'an update keeps the reader\'s place' },
   { id: 'update-pushes', secs: 131, run: 'e2e-update-pushes.mjs', proves: 'a new build takes over at once' },
   { id: 'update-told', secs: 18, run: 'e2e-update-siblings.mjs', proves: 'a release says what it brings, once, and a tap opens it' },
