@@ -1,8 +1,7 @@
 /* Where a menu or a small sheet stands in a window with room. On a phone they rise from the foot, by the thumb; on a
    computer that is far from the click, so there (app.css "A WINDOW WITH ROOM", the same query as ROOM below) a menu
-   drops from its button and a mark's sheet stands by its words. These hooks only write --near-top / --near-right /
-   --near-left, which the stylesheet reads in that window
-   alone. */
+   drops from its button and a mark's sheet stands by its words. These hooks only write the --near-* places, which the
+   stylesheet reads in that window alone. */
 
 import { barRoom } from '../sheets/google-bar.js';
 
@@ -35,6 +34,20 @@ export function useUnderButton(btnRef, open) {
     return () => window.removeEventListener('resize', place);
   }, [open, btnRef]);
   return style;
+}
+
+/** The last thing pressed, and where it stood then: it may go with the menu before. By a right click, the place of that.
+ * @type {{ box: { top: number, bottom: number, left: number, right: number }, at: number } | null} */
+let pressed = null;
+const PRESSED_MS = 1000;   // what opens later opened by itself
+if (typeof document !== 'undefined') {
+  const note = (/** @type {MouseEvent} */ e) => {
+    const el = e.target instanceof Element ? e.target.closest('button, a, mark, [role="button"], [role="link"]') : null;
+    const box = e.type === 'contextmenu' ? { top: e.clientY, bottom: e.clientY, left: e.clientX, right: e.clientX } : el && el.getBoundingClientRect();
+    pressed = box && hasRoom() ? { box, at: performance.now() } : null;
+  };
+  document.addEventListener('click', note, true);
+  document.addEventListener('contextmenu', note, true);
 }
 
 /** The foot of the window, or the top of Google's search bar over it (google-bar.js). */
@@ -101,4 +114,49 @@ export function useNearWords(ref, on, wordsOf, stays) {
       document.removeEventListener('scroll', place, true);
     };
   });
+}
+
+/**
+ * Under what was pressed, or over it; where neither side holds the whole menu, beside it. It lines up with the pressed
+ * thing on the side of the window that one stands on.
+ * @param {{ top: number, bottom: number, left: number, right: number }} from
+ * @param {{ width: number, height: number }} sheet
+ * @param {{ top: number, bottom: number, left: number, right: number }} room
+ */
+export function dropSpot(from, sheet, room) {
+  const gap = 6, under = from.bottom + gap, over = from.top - gap - sheet.height;
+  const onRight = from.left + from.right > room.left + room.right;
+  const fits = under + sheet.height <= room.bottom || over >= room.top;
+  const top = !fits ? from.top : under + sheet.height <= room.bottom ? under : over;
+  const left = onRight ? (fits ? from.right : from.left - gap) - sheet.width : fits ? from.left : from.right + gap;
+  const hold = (/** @type {number} */ v, /** @type {number} */ min, /** @type {number} */ max) => Math.round(Math.max(min, Math.min(v, max)));
+  return { top: hold(top, room.top, room.bottom - sheet.height), left: hold(left, room.left, room.right - sheet.width) };
+}
+
+/**
+ * Drops a menu from what was pressed to open it. False: there is nothing to stand by, and it stands in the middle.
+ * @param {{ current: HTMLElement | null }} ref
+ * @param {boolean} on
+ */
+export function useAtPress(ref, on) {
+  const from = React.useMemo(() => (on && pressed && performance.now() - pressed.at < PRESSED_MS ? pressed.box : null), [on]);
+  React.useLayoutEffect(() => {
+    if (!from) return undefined;
+    const place = () => {
+      const el = ref.current;
+      if (!el) return;
+      const side = sideEdge(), past = from.left >= side;   // pressed in what stands beside the page: there it stays
+      const room = { top: EDGE, bottom: foot() - EDGE, left: (past ? side : 0) + EDGE, right: (past ? document.documentElement.clientWidth : side) - EDGE };
+      const put = (/** @type {string} */ name, /** @type {number} */ px) => el.style.setProperty('--near-' + name, px + 'px');
+      put('width', room.right - room.left);
+      put('height', room.bottom - room.top);
+      const at = dropSpot(from, { width: el.offsetWidth, height: el.offsetHeight }, room);
+      put('top', at.top);
+      put('left', at.left);
+    };
+    place();
+    window.addEventListener('resize', place);
+    return () => window.removeEventListener('resize', place);
+  });
+  return !!from;
 }

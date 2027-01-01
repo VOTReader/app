@@ -3530,7 +3530,7 @@
     .select-sheet-group { align-items:center; gap:0.6rem; }
     .select-sheet-group::after { flex:1; height:1px; background:var(--gold-border); }
     /* At large text the sheet keeps px gutters and a long font name wraps inside its card. */
-    .vot-large-text .select-sheet:not(.ans-sheet) { padding-left:12px; padding-right:12px; }
+    .vot-large-text .select-sheet:not(.ans-sheet) { --gutter:12px; }
     .vot-large-text .select-sheet-option { padding:10px 12px; }
     .vot-large-text :is(.select-sheet-option-label, .select-sheet-group, .select-sheet-title) { overflow-wrap:anywhere; min-width:0; }
     .vot-large-text .select-sheet-option-label { font-size:min(var(--ts-body), 10vw); }
@@ -7620,6 +7620,8 @@ body.light .install-ask-go { color: #fff; }
       .rd-sheet { top: var(--near-top, auto); left: var(--near-left, 0); right: auto; bottom: auto; width: min(28rem, calc(100vw - 24px)); max-height: calc(100dvh - 24px); margin: 0; padding: var(--sp-4); }
       .note-sheet-overlay, .nb-picker-overlay, .link-sidebar-overlay, .link-picker-overlay { align-items: center; }
       .select-sheet { top: 0; bottom: var(--keyboard-height, 0px); height: fit-content; max-height: min(80vh, 48rem); max-width: 36rem; margin: auto; padding-bottom: var(--sp-6); transform: none; }
+      .select-sheet.is-near { top: var(--near-top, 0); left: var(--near-left, 0); right: auto; bottom: auto; width: max-content; min-width: min(17rem, var(--near-width, 100vw)); max-width: min(23rem, var(--near-width, 100vw)); max-height: min(var(--near-height, 100vh), 48rem); margin: 0; padding-bottom: var(--sp-4); }
+      .select-sheet-backdrop.open.is-near { background: none; }
       .link-picker-sheet { max-height: min(80vh, 48rem); }
       .select-sheet-option.has-code { grid-template-columns: 4rem 1fr; }   /* "NKJV-R" broke in two at the larger words */
       .more-menu.rd-menu-sheet, .rd-sheet, .select-sheet, .note-sheet, .rd-nb-sheet, .link-sidebar, .link-picker-sheet { border: 1px solid var(--line); border-radius: var(--r-sheet); box-shadow: var(--shadow-float); animation: roomIn 0.14s ease-out; }
@@ -7647,8 +7649,11 @@ body.light .install-ask-go { color: #fff; }
     /* On its side a phone's keyboard leaves room for the words only. */
     @media (orientation: landscape) and (max-height: 500px) { html.kb-up .jrn-ebar { display: none; } }
     @media (min-width: 900px) and (min-height: 500px) and (hover: hover) { body .jrn-ebar { padding-inline: calc((100% - var(--col-max)) / 2 + 32px); } }
-    /* Where the player is a panel at the right, its Speed, Sleep and Up next rise in the panel. */
-    @media (min-width: 900px) and (min-height: 500px) { .np-sheet { left: auto; right: 0; width: 440px; transform: none; animation: roomIn 0.14s ease-out; } }
+    /* Where the player is a panel at the right, its own sheets rise in the panel. */
+    @media (min-width: 900px) and (min-height: 500px) {
+      .np-sheet, .select-sheet:is(.np-voice-sheet, .audio-manager-voice-confirm, .sp-versions) { left: auto; right: 0; width: var(--beside, 440px); transform: none; animation: roomIn 0.14s ease-out; }
+      .select-sheet:is(.np-voice-sheet, .audio-manager-voice-confirm, .sp-versions) { top: auto; margin: 0; border-width: 1px 0 0; border-radius: var(--r-sheet) var(--r-sheet) 0 0; }
+    }
     @keyframes roomIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 
     /* ── THE PLAYER BESIDE THE PAGE (body.player-beside: AudioManagerSheet.jsx, from 1260 px) ──
@@ -7673,7 +7678,7 @@ body.light .install-ask-go { color: #fff; }
       }
       .audio-manager-sheet.is-beside { z-index: 150; width: var(--beside); box-shadow: none; animation-name: audio-manager-fade; }
       .player-beside .audio-bar { display: none; }
-      .player-beside .np-sheet-backdrop { background: linear-gradient(to left, var(--scrim) var(--beside), transparent 0); }
+      .player-beside :is(.np-sheet-backdrop, .select-sheet-backdrop:has(+ :is(.np-voice-sheet, .audio-manager-voice-confirm, .sp-versions))) { background: linear-gradient(to left, var(--scrim) var(--beside), transparent 0); }
       .player-beside .sh-banner { left: var(--col-mid); width: calc(var(--col-right) - var(--col-left)); }
       .player-beside :is(.ascroll-pill, .voice-pill) { left: var(--col-mid); max-width: calc(var(--col-right) - var(--col-left) - 24px); }
       .player-beside .note-card { left: calc(var(--col-left) + 8px); right: calc(100vw - var(--col-right) + 8px); }

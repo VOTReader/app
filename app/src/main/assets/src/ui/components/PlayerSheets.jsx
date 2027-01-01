@@ -203,7 +203,7 @@ export function VoiceSheet({ voices, needsConfirm, single, onClose }) {
     );
   }
   return (
-    <VoicePickSheet open portal id="np-voice" className="np-voice-sheet" title="Voice"
+    <VoicePickSheet open portal near={false} id="np-voice" className="np-voice-sheet" title="Voice"
       value={active ? active.id : ''} options={options} onChange={pick} onClose={close}
       note={single ? '' : edition ? 'The chapters after it use this voice too.' : 'Up next uses this voice too, where it has a recording.'} />
   );

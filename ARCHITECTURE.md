@@ -193,7 +193,8 @@ app.
 - **An open sheet closes first.** A new sheet registers with `useModalRegistry({ id, dismiss, active })` and never
   listens for Escape itself: two listeners would close the sheet and go back with one press.
 - **On a window with room** the open player stands beside the page, which goes on (`beside` in the registry;
-  `AudioManagerSheet.jsx`).
+  `AudioManagerSheet.jsx`), and a menu drops from what was pressed (`near.js`). What asks or takes words stands in the
+  middle.
 - **Three things bring a reader back where he was, and there is not to be a fourth.** `navOrigin` (`use-nav.js`) is
   where a page of the app was opened from (Settings, History, the pages of Yours and Listen), with up to eight such
   pages behind it; `navOriginLabel` (`src/utils/tabs.js`) names it on ‹. `fromLetterStack`

@@ -138,7 +138,7 @@ GET AROUND
   a long book's chapter, by number    Go to a chapter, over its list, in Read and in Listen ChapterPicker
   every page has an address           the address bar · a shared link                       utils/page-names.js, hooks/use-page-address.js
   a keyboard                          / · Ctrl+F · arrows · Escape                          hooks/use-desktop-keyboard.js
-  a wide window                       notes and the player stand beside the words           hooks/use-rail-mode.js, AudioManagerSheet
+  a wide window                       notes, the player and menus stand beside the words    hooks/use-rail-mode.js, near.js, AudioManagerSheet
 
 HELP
   show me around                      Settings · the first page                             TourOverlay, utils/tour-steps.js

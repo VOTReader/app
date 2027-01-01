@@ -601,7 +601,7 @@ function VersionsSheet({ title, named, versions, now, line, first, isOff, sayAs,
   const can = SongKeep.availability() === 'ok' && !left.some(isOff) && left.length > 0;
   const from = Math.max(0, ids.indexOf(now));
   return (
-    <ActionSheet open portal title={title} onClose={onClose} className="sp-versions" actions={[
+    <ActionSheet open portal near={false} title={title} onClose={onClose} className="sp-versions" actions={[
       { id: 'all', icon: 'play', label: 'Play all ' + ids.length, onSelect: () => { AudioPlayer.playSongs({ ids: ids.slice(from).concat(ids.slice(0, from)), label: title }); } },
       ...(can ? [{ id: 'keep', icon: 'dl', label: left.length < ids.length ? 'Download the other ' + left.length : 'Download all ' + ids.length,
         sub: formatSongBytes(left.reduce((n, s) => n + s.b, 0)) + ' · plays here offline',

@@ -2,6 +2,7 @@ import { ListRow, UiButton, whole } from './UiParts.jsx';
 import { useSettingsFind } from './settings-find.jsx';
 import { SetRowText } from './SettingsRow.jsx';
 import { UiIcon } from './UiIcon.jsx';
+import { useAtPress } from './near.js';
 
 /* A row that opens its choices. An option: { id, label, desc?, labelStyle? (a font's name in that font), meta? (small,
    at the right), group? (a heading above the first of its run) }. `valueStyle`: for the value in the closed row;
@@ -49,19 +50,20 @@ export function SelectField({ title = '', label, desc, value, options, onChange,
 }
 
 /* SelectField's sheet by itself, for a picker opened from somewhere else. Picking calls onChange, then onClose.
-   `portal`: into <body>, for callers inside the bar. */
+   `portal`: into <body>, for callers inside the bar. `near`: on a computer it drops from what was pressed; false: in the middle. */
 /** @param {{ id?: string, open: boolean, onClose: () => void, title: string, value: string, many?: string[], stays?: string[], back?: () => void,
-     options: any[], onChange: (v: string) => void, portal?: boolean, note?: string, sub?: any, top?: any, children?: any, className?: string }} props
+     options: any[], onChange: (v: string) => void, portal?: boolean, near?: boolean, note?: string, sub?: any, top?: any, children?: any, className?: string }} props
    `many`: the options are checks, these are on, and a tap leaves the sheet open (TranslationSheet). `stays`: those of them that no tap takes out.
    `back`: what Back and Escape do instead of closing.
    `note`: one muted line under the options (listen.html au-voicepref: "Your pick is used wherever that reading exists.").
    `className`: added to the sheet (VoicePicker's voice-pick-sheet). */
-export function SelectSheet({ id, open, onClose, title, value, options, onChange, many, stays, back, portal = false, note = '', sub = null, top = null, children = null, className = '' }) {
+export function SelectSheet({ id, open, onClose, title, value, options, onChange, many, stays, back, portal = false, near = true, note = '', sub = null, top = null, children = null, className = '' }) {
   const ownId = React.useId();
   const sheetId = id || `select-sheet-${ownId}`;
   const titleId = `select-sheet-title-${ownId}`;
   useModalRegistry({ id: sheetId, dismiss: back || onClose, active: open });
   const trapRef = useFocusTrap(open), role = many ? 'checkbox' : 'radio', hasTop = !!top;
+  const by = useAtPress(trapRef, open && near) ? ' is-near' : '';
   // A long list opens at what is picked, unless that takes the buttons over the rows out of sight (large text: app.css
   // .trans-lists).
   React.useEffect(() => {
@@ -86,8 +88,8 @@ export function SelectSheet({ id, open, onClose, title, value, options, onChange
   };
   const sheet = (
     <>
-      <div className="select-sheet-backdrop open" aria-hidden="true" onClick={onClose} />
-      <div id={sheetId} className={'select-sheet' + (className ? ' ' + className : '')} ref={trapRef} role="dialog" aria-modal="true" aria-labelledby={titleId} onClick={(e) => e.stopPropagation()}>
+      <div className={'select-sheet-backdrop open' + by} aria-hidden="true" onClick={onClose} />
+      <div id={sheetId} className={'select-sheet' + by + (className ? ' ' + className : '')} ref={trapRef} role="dialog" aria-modal="true" aria-labelledby={titleId} onClick={(e) => e.stopPropagation()}>
         <SheetHandle onClose={onClose} />
         <div className="select-sheet-title" id={titleId}>{title}</div>
         {/* WS2 settings (st-quality, st-font): a plain line under the title, and one preview above the options. */}
@@ -138,13 +140,14 @@ export function SelectSheet({ id, open, onClose, title, value, options, onChange
    onClose (unless keepOpen).
    a question `confirm: { label, onConfirm, danger, disabled }` draws [Cancel] [label], `children` is the body.
    onConfirm returning false keeps it open. `alt: { label, onClick }` in Cancel's place; `only` drops Cancel.
-   `sub`: one muted line under the title; `lead`: a small picture beside them. Nothing stands over a title. */
+   `sub`: one muted line under the title; `lead`: a small picture beside them. Nothing stands over a title.
+   `near`, as SelectSheet's: a menu, unless it says no. */
 /** @param {{ id?: string, open: boolean, onClose: () => void, title: any, sub?: any, lead?: any,
      actions?: Array<{ id: string, label: any, sub?: any, icon?: string, lead?: any, value?: any, danger?: boolean, onSelect: () => void, keepOpen?: boolean }>,
      confirm?: { label: string, onConfirm: () => (void | boolean), danger?: boolean, disabled?: boolean,
        alt?: { label: string, onClick: () => (void | boolean) } | null, only?: boolean, stacked?: boolean } | null, cancelLabel?: string, onCancel?: () => void,
-     children?: any, portal?: boolean, className?: string }} props */
-export function ActionSheet({ id, open, onClose, title, sub, lead = null, actions = [], confirm = null, cancelLabel = 'Cancel', onCancel, children, portal = false, className = '' }) {
+     children?: any, portal?: boolean, near?: boolean, className?: string }} props */
+export function ActionSheet({ id, open, onClose, title, sub, lead = null, actions = [], confirm = null, cancelLabel = 'Cancel', onCancel, children, portal = false, near = actions.length > 0 && !confirm, className = '' }) {
   const ownId = React.useId();
   const sheetId = id || `action-sheet-${ownId}`;
   const titleId = `action-sheet-title-${ownId}`;
@@ -152,6 +155,7 @@ export function ActionSheet({ id, open, onClose, title, sub, lead = null, action
   const bodyId = `action-sheet-body-${ownId}`;
   useModalRegistry({ id: sheetId, dismiss: onClose, active: open });
   const trapRef = useFocusTrap(open);
+  const by = useAtPress(trapRef, open && near) ? ' is-near' : '';
   if (!open) return null;
   /* The title is the question, so the focus lands there (a field with autoFocus keeps it): Enter alone answers nothing. */
   const ask = confirm ? { tabIndex: -1, 'data-autofocus': '' } : {};
@@ -165,8 +169,8 @@ export function ActionSheet({ id, open, onClose, title, sub, lead = null, action
   };
   const sheet = (
     <>
-      <div className="select-sheet-backdrop open" aria-hidden="true" onClick={onClose} />
-      <div id={sheetId} className={'select-sheet ui-sheet' + (confirm ? ' has-foot' : '') + (className ? ' ' + className : '')} ref={trapRef} role="dialog" aria-modal="true"
+      <div className={'select-sheet-backdrop open' + by} aria-hidden="true" onClick={onClose} />
+      <div id={sheetId} className={'select-sheet ui-sheet' + by + (confirm ? ' has-foot' : '') + (className ? ' ' + className : '')} ref={trapRef} role="dialog" aria-modal="true"
         aria-labelledby={titleId} aria-describedby={sub ? subId : confirm && typeof children === 'string' ? bodyId : undefined} onClick={(e) => e.stopPropagation()}>
         <SheetHandle onClose={onClose} />
         {/* `lead`: a small picture beside the title (the song menu's cover, listen.html au-songmenu) */}
