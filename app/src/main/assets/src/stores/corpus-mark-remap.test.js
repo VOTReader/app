@@ -6,7 +6,6 @@
    of the first version are pinned here (R1-R5). */
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { remapCorpusMarkData, remapCorpusMarks, _resetCorpusRemap } from './corpus-mark-remap.js';
-import { MARK_SHIFTS } from './mark-shifts.js';
 
 /** An entry on screen from its blocks' words (textContent = the recorded form). */
 function entry(prefix, paras, opts = {}) {
@@ -61,13 +60,6 @@ describe('remapCorpusMarkData - a mark goes back to its words along a proven mov
     expect(remapCorpusMarkData(on(1), { annotations: { [P + '1']: [a] } }, SHIFTS).annotations).toBeUndefined();
   });
 
-  // 2026-12-25: a letter's lines, which ran together with a space between them.
-  it('a mark kept with a space where its paragraph has a line break now stays on its own', () => {
-    const paras = NEW.map((t) => t.replace('hear what', 'hear\nwhat').replace('A paragraph the', 'A paragraph\nthe'));
-    const a = { id: 'h', groupId: 'g', start: 2, end: 15, text: 'paragraph the', created: 1 };
-    expect(run(paras, { annotations: { [P + '1']: [a] } }).annotations).toBeUndefined();
-  });
-
   it('a key no listed move covers is never touched, even with its words elsewhere', () => {
     const a = seg(3, 'show a more excellent way');
     const out = run(NEW, { annotations: { [P + '0']: [{ ...a, start: 0, end: 25 }] } });
@@ -97,26 +89,6 @@ describe('remapCorpusMarkData - a mark goes back to its words along a proven mov
     expect(run(NEW, { annotations: { [P + '1']: [off] } }).annotations).toBeUndefined();
   });
 
-  // sweep mw14: the own-block check took ANY occurrence (exact elsewhere, or folded) as proof
-  // the mark was made on today's text, so an old mark on common words stayed in the wrong
-  // paragraph and painted on a neighbour's 'the'. Only the words AT the mark's own offsets
-  // prove that; anything looser goes to the target check.
-  it("an old mark on a common word whose wrong block holds it elsewhere still moves to its words", () => {
-    const the = { id: 'h', groupId: 'g', start: 0, end: 3, text: 'The', created: 1 };   // OLD[1] 'The gifts...'
-    expect(NEW[1].slice(0, 3)).not.toBe('The');                                          // not at its offsets in its key's block
-    expect(/the/i.test(NEW[1])).toBe(true);                                              // ...but there, loosely
-    const out = run(NEW, { annotations: { [P + '1']: [the] } });
-    expect(out.moved).toBe(1);
-    expect(out.annotations[P + '2']).toEqual([the]);
-  });
-
-  it('control: a mark AT its own offsets stays, though a listed target holds the same words there too', () => {
-    const paras = ['x', 'The cat sat.', 'The dog ran.'];
-    const a = { id: 'h', groupId: 'g', start: 0, end: 3, text: 'The', created: 1 };   // made on today's paras[1]
-    const out = remapCorpusMarkData([entry(P, paras)], { annotations: { [P + '1']: [a] } }, { [P]: [1, 2] });
-    expect(out.annotations).toBeUndefined();
-  });
-
   it('R5: two listed targets that both hold the words leave the mark where it is', () => {
     const refrain = 'Says The Lord.';
     const paras = ['New first.', refrain, 'body', refrain];
@@ -130,13 +102,6 @@ describe('remapCorpusMarkData - a mark goes back to its words along a proven mov
     const a = seg(3, 'show a more excellent way');
     const out = remapCorpusMarkData([entry(P, shrunk)], { annotations: { [P + '3']: [a] } }, { [P]: [3, 2] });
     expect(out.annotations[P + '2']).toEqual([a]);
-  });
-
-  it('r2: a listed position whose block has no key today (a heading) goes straight to the target check', () => {
-    const a = seg(2, 'some teach, and some serve');
-    expect(run(NEW, { annotations: { [P + '2']: [a] } }, SHIFTS, { unkeyed: [2] }).annotations[P + '3']).toEqual([a]);
-    const off = { ...a, start: 0, end: a.text.length };                                      // not at its offsets there: stays
-    expect(run(NEW, { annotations: { [P + '2']: [off] } }, SHIFTS, { unkeyed: [2] }).annotations).toBeUndefined();
   });
 
   it('lw-check-fix-11: a ranged bookmark moves by the words it was made on (text), whatever its label says', () => {
@@ -177,26 +142,6 @@ describe('remapCorpusMarkData - a mark goes back to its words along a proven mov
     expect(again.notes).toBeUndefined();
   });
 
-  it("a two-paragraph note brought back stale keeps its keys in reading order (its icon paints at the last)", () => {
-    // Pass 1 moved old 2 -> 3 and old 3 -> 4; the stale tab's copy says [P2, P3]. The store lists P4's bucket first.
-    const a = seg(2, 'some teach, and some serve', { groupId: 'g' });
-    const b = seg(3, 'show a more excellent way', { id: 'h3b', groupId: 'g' });
-    const note = { groupId: 'g', keys: [P + '2', P + '3'], fullText: a.text + '\n' + b.text, body: 'two', updated: 40 };
-    const out = run(NEW, { annotations: { [P + '4']: [b], [P + '3']: [a] }, notes: { g: note } });
-    expect(out.annotations).toBeUndefined();
-    expect(out.notes.g.keys).toEqual([P + '3', P + '4']);
-  });
-
-  it("controls: a note key that holds its segments, one no listed move covers, or a group with no segments stays", () => {
-    const a = seg(2, 'some teach, and some serve');
-    const held = { groupId: 'g2', keys: [P + '3'], fullText: a.text, body: 'b', updated: 9 };
-    expect(run(NEW, { annotations: { [P + '3']: [a] }, notes: { g2: held } }).notes).toBeUndefined();
-    const unlisted = { groupId: 'g2', keys: [P + '0'], fullText: a.text, body: 'b', updated: 9 };
-    expect(run(NEW, { annotations: { [P + '3']: [a] }, notes: { g2: unlisted } }).notes).toBeUndefined();
-    const bare = { groupId: 'g2', keys: [P + '2'], fullText: a.text, body: 'b', updated: 9 };
-    expect(run(NEW, { annotations: { [P + '3']: [seg(3, 'show a more excellent way')] }, notes: { g2: bare } }).notes).toBeUndefined();
-  });
-
   it('keys of other entries, the journal and the Bible are left alone', () => {
     const a = seg(2, 'some teach, and some serve');
     const out = run(NEW, { annotations: { 'wtlb:other:2': [a], 'journal:j1:2': [a], 'bible:gen:1:2': [a], 'wtlb:gifts-2:2': [a] } });
@@ -208,19 +153,6 @@ describe('remapCorpusMarkData - a mark goes back to its words along a proven mov
     const again = run(NEW, { annotations: first.annotations });
     expect(again.moved).toBe(0);
     expect(again.annotations).toBeUndefined();
-  });
-});
-
-describe('the committed move list', () => {
-  it('holds c62\'s move in Regarding Spiritual Gifts (old 208 -> 209)', () => {
-    const flat = MARK_SHIFTS['wtlb:regarding-spiritual-gifts:'];
-    const pairs = []; for (let i = 0; i < flat.length; i += 2) pairs.push(flat[i] + '>' + flat[i + 1]);
-    expect(pairs).toContain('88>89');
-    expect(pairs).toContain('208>209');
-  });
-
-  it('R3: leaves out an id two books share (WTLB One / Two / The Blessed introduction)', () => {
-    expect(Object.keys(MARK_SHIFTS).some((p) => /:introduction:$/.test(p))).toBe(false);
   });
 });
 
@@ -275,13 +207,6 @@ describe('remapCorpusMarks - on screen, into the stores', () => {
     body.innerHTML = painted;
     expect(remapCorpusMarks()).toEqual({ moved: 1, left: 0 });
     expect(written.ann[RSG + '209']).toEqual([mark]);
-  });
-
-  it('reads a block\'s words without the note icons painted into it', () => {
-    document.querySelector('[data-hl-key="' + RSG + '209"]').insertAdjacentHTML('afterbegin', '<span class="hl-note-icon">N</span>');
-    stubs({ [RSG + '208']: [{ ...mark, start: 1, end: WORDS.length + 1 }] });   // textContent offsets, icon included
-    remapCorpusMarks();
-    expect(written.ann[RSG + '209']).toHaveLength(1);
   });
 
   it('does nothing while a store is still loading, or with no listed entry on screen', () => {

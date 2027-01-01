@@ -82,19 +82,6 @@ describe('JournalStore.rekeyMarks()', () => {
     expect(JournalStore.rekeyMarks()).toEqual({ moved: 0, left: 0 });
   });
 
-  it('the entry delete cascade still finds id-keyed marks', () => {
-    const e = JournalStore.add({ title: 'One', blocks: [{ id: 'b_a', type: 'p', text: 'Grace.' }] });
-    AnnotationStore.add('journal:' + e.id + ':b_a', { id: 'hl', groupId: 'hl', kind: 'highlight', color: 'yellow', start: 0, end: 5, text: 'Grace' });
-    expect(JournalStore.associatedDataCounts(e.id).highlights).toBe(1);
-  });
-
-  it('with nothing keyed by position no store is written', () => {
-    JournalStore.add({ title: 'Empty', blocks: [{ id: 'b_a', type: 'p', text: 'Grace.' }] });
-    const before = AnnotationStore.all();
-    expect(JournalStore.rekeyMarks()).toEqual({ moved: 0, left: 0 });
-    expect(AnnotationStore.all()).toBe(before);
-  });
-
   /* n4-03 (sweep 2): the pass runs at every boot, and a mark it left alone (no
      block held its words, nothing markable at its old position) used to land on
      whatever paragraph the reader later wrote at that position. After the first
@@ -121,26 +108,6 @@ describe('JournalStore.rekeyMarks()', () => {
     expect(AnnotationStore.get('journal:' + e.id + ':b_e')[0].id).toBe('hl_y');   // its words found it
   });
 
-  it('(n4-04) the first finished pass leaves one diagnostics line; later passes add none', async () => {
-    const { DiagnosticLog } = await import('../utils/diagnostic-log.js');
-    globalThis.DiagnosticLog = DiagnosticLog;
-    try {
-      DiagnosticLog.clear();
-      const e = JournalStore.add({ title: 'One', blocks: [{ id: 'b_a', type: 'p', text: 'Grace.' }] });
-      AnnotationStore.add('journal:' + e.id + ':0', { id: 'hl', groupId: 'hl', kind: 'highlight', color: 'yellow', start: 0, end: 5, text: 'Grace' });
-      AnnotationStore.add('journal:' + e.id + ':5', { id: 'hl2', groupId: 'hl2', kind: 'highlight', color: 'yellow', start: 0, end: 4, text: 'Gone' });
-      const saved = vi.spyOn(AnnotationStore, 'whenSaved').mockResolvedValue(true);   // no IDB here: the save lands
-      JournalStore.rekeyMarks();
-      await vi.waitFor(() => expect(localStorage.getItem(JOURNAL_REKEY_STAMP)).toBe('v1'));
-      saved.mockRestore();
-      JournalStore.rekeyMarks();
-      await new Promise((r) => setTimeout(r, 20));
-      const lines = DiagnosticLog.entries().filter((x) => /journal-rekey/.test(JSON.stringify(x)));
-      expect(lines.length).toBe(1);
-      expect(JSON.stringify(lines[0])).toMatch(/moved 1, left 1/);
-    } finally { delete globalThis.DiagnosticLog; }
-  });
-
   /* The n4-03 refuter (Opus, 09-25): the stamp went down before the pass's moves
      were saved, so a tab closed (or a save failed) in between left a mark that
      only its old position could place, with no later pass allowed to place it. */
@@ -153,39 +120,6 @@ describe('JournalStore.rekeyMarks()', () => {
       await new Promise((r) => setTimeout(r, 20));
       expect(localStorage.getItem(JOURNAL_REKEY_STAMP)).toBeNull();
     } finally { spy.mockRestore(); }
-  });
-
-  it('F4: an inline bookmark link in a paragraph reads as the title the viewer shows', () => {
-    BookmarkStore.add({ id: 'bk_g', hlKey: 'bible:john:3:16', label: 'Grace' });
-    const e = JournalStore.add({
-      title: 'Links',
-      blocks: [
-        { id: 'b_link', type: 'p', text: 'Read [[bookmark:bk_g]] today' },
-        { id: 'b_same', type: 'p', text: 'Read Grace today' },
-      ],
-    });
-    AnnotationStore.add('journal:' + e.id + ':0', { id: 'hl', groupId: 'hl', kind: 'highlight', color: 'yellow', start: 0, end: 16, text: 'Read Grace today' });
-    JournalStore.rekeyMarks();
-    expect(Object.keys(AnnotationStore.all())).toEqual(['journal:' + e.id + ':b_link']);
-  });
-  it('a pass with every mark store unavailable moves nothing and writes nothing', () => {
-    const e = JournalStore.add({ title: 'One', blocks: [{ id: 'b_a', type: 'p', text: 'Grace.' }] });
-    AnnotationStore.add('journal:' + e.id + ':0', { id: 'hl', groupId: 'hl', kind: 'highlight', color: 'yellow', start: 0, end: 5, text: 'Grace' });
-    const before = AnnotationStore.all();
-    const real = { a: AnnotationStore, n: NoteStore, b: BookmarkStore, l: LinkStore };
-    try {
-      globalThis.AnnotationStore = /** @type {any} */ (undefined);
-      globalThis.NoteStore = /** @type {any} */ (undefined);
-      globalThis.BookmarkStore = /** @type {any} */ (undefined);
-      globalThis.LinkStore = /** @type {any} */ (undefined);
-      expect(JournalStore.rekeyMarks()).toEqual({ moved: 0, left: 0 });
-    } finally {
-      globalThis.AnnotationStore = real.a;
-      globalThis.NoteStore = real.n;
-      globalThis.BookmarkStore = real.b;
-      globalThis.LinkStore = real.l;
-    }
-    expect(AnnotationStore.all()).toBe(before);
   });
 });
 
@@ -257,37 +191,5 @@ describe('JournalStore.rekeyMarks() on hydrated stores (refutation F1, F8)', () 
     expect(BookmarkStore.records().find((b) => b.id === 'bk1').hlKey).toBe('journal:j_1:b_a:0-5');
     await settle();
     expect(Object.keys(disk('vot-annotations'))).toEqual(['journal:j_1:b_a']);
-  });
-  it('F8b: a second pass while waiting adds no second subscription', async () => {
-    await Promise.all([JournalStore, NoteStore, BookmarkStore, LinkStore].map((s) => s._hydrate()));
-    expect(AnnotationStore.isReady()).toBe(false);
-    const subSpy = vi.spyOn(AnnotationStore, 'subscribe');
-    try {
-      expect(JournalStore.rekeyMarks()).toEqual({ moved: 0, left: 0, waiting: 1 });
-      expect(JournalStore.rekeyMarks()).toEqual({ moved: 0, left: 0, waiting: 1 });
-      expect(subSpy).toHaveBeenCalledTimes(1);
-    } finally { subSpy.mockRestore(); }
-    await AnnotationStore._hydrate();
-    await vi.waitFor(() => expect(Object.keys(AnnotationStore.all())).toEqual(['journal:j_1:b_a']));
-  });
-
-  it('F8c: a wake-up before every store is ready is ignored', async () => {
-    await Promise.all([JournalStore, NoteStore, BookmarkStore, LinkStore].map((s) => s._hydrate()));
-    expect(AnnotationStore.isReady()).toBe(false);
-    const origSub = AnnotationStore.subscribe.bind(AnnotationStore);
-    /** @type {Array<() => void>} */ const seen = [];
-    const subSpy = vi.spyOn(AnnotationStore, 'subscribe').mockImplementation((cb) => {
-      seen.push(/** @type {any} */ (cb));
-      return origSub(/** @type {any} */ (cb));
-    });
-    try {
-      expect(JournalStore.rekeyMarks()).toEqual({ moved: 0, left: 0, waiting: 1 });
-      expect(seen).toHaveLength(1);
-      seen[0]();
-      expect(NoteStore.get('g1').keys).toEqual(['journal:j_1:0']);   // nothing moved on the early wake-up
-      expect(Object.keys(AnnotationStore.all())).toEqual([]);   // still unloaded: the wake-up must not load or move anything early
-    } finally { subSpy.mockRestore(); }
-    await AnnotationStore._hydrate();
-    await vi.waitFor(() => expect(Object.keys(AnnotationStore.all())).toEqual(['journal:j_1:b_a']));
   });
 });

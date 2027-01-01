@@ -1,5 +1,5 @@
 // @ts-nocheck — rows reach each store through a loose table
-/* Every store the reader writes, against the three things that interrupt a save (dl matrix, 2026-11-04).
+/* Every store the reader writes, against what interrupts a save or arrives damaged (dl matrix, 2026-11-04).
    ───────────────────────────────────────────────────────────────────────────────────────────
    The round trip through Export and Import is utils/backup-roundtrip-matrix.test.js. This is the
    rest of the matrix, one row per store, each a real store module over fake-indexeddb:
@@ -16,6 +16,8 @@
              reader adds to keeps both tabs' additions (the merge stores, dl2 included). A store
              that holds one choice (a position, an arrangement, a preference) keeps the last
              tab's choice whole, by design. The audio library and positions merge too (h1104-16).
+     junk    a backup whose part for this store is damaged (nothing, text, a list of nulls) is put in: the store
+             takes the reader's next change as if it were new, and never throws.
 
    Each "tab" or "launch" is a fresh copy of the store modules (vi.resetModules) with its own
    IndexedDB connection, over one shared database: the topology of real browser tabs. */
@@ -187,5 +189,33 @@ describe('store safety matrix — two tabs write the same store', () => {
     if (row.tally) { expect(row.count(C.store)).toBe(2); return; }
     expect(row.has(C.store, 'b')).toBe(true);
     if (row.merge) expect(row.has(C.store, 'a')).toBe(true);
+  });
+});
+
+describe('store safety matrix — junk: a damaged part of a backup is put in', () => {
+  const JUNK = [null, undefined, 'text', 7, [null, 1, {}], { a: null, list: [null, 3], positions: [null] }];
+  const rows = ROWS.filter((r) => !r.flag && r.name !== 'vot-state');   // those two are set, not replaced from a record
+  it.each(rows.map((r) => [r.name, r]))('%s: nothing throws, and the next change is kept', async (_n, row) => {
+    const tab = await openTab(row);
+    const put = tab.store.replaceAll || tab.store.setAll || tab.store.set;
+    for (const junk of JUNK) {
+      if (row.name === 'vot-recent-nav' && Array.isArray(junk)) continue;   // the recents keep whatever a list holds
+      put.call(tab.store, junk);
+      expect(row.tally ? row.count(tab.store) : row.has(tab.store, 'b')).toBeFalsy();
+    }
+    row.write(tab.store, 'b');
+    expect(row.tally ? row.count(tab.store) : row.has(tab.store, 'b')).toBeTruthy();
+  });
+});
+
+describe('every store has its place in the database', () => {
+  // A store whose name is not in the list never loads: what is written to it is gone at the next start.
+  // vite replaces import.meta.glob by its literal name, so no cast around it
+  const modules = import.meta.glob(['./*.js', '!./*.test.js'], { eager: true });
+  it('every one the app builds is in STORE_NAMES', async () => {
+    const { IDBAdapter } = await import('./idb-adapter.js');
+    const names = Object.values(modules).flatMap((m) => Object.values(m)).filter((v) => v && typeof v === 'object' && v._idb === true).map((v) => v._idbStoreName);
+    expect(names.length).toBeGreaterThan(15);
+    expect(names.filter((n) => !IDBAdapter.STORE_NAMES.includes(n))).toEqual([]);
   });
 });

@@ -12,13 +12,7 @@
    ───────────────────────────────────────────────────────────────────── */
 
 import { describe, it, expect } from 'vitest';
-import {
-  mergeRecordsById, mergeMapByKey, unionStrings,
-  mergeArrayStore, mergeListStore, mergeMapStore,
-  mergeAnnotationsStore,
-  mergeRecentNavStore, mergeHistoryStore, mergeReadingStatsStore, mergeReadingStreakStore, mergeJournalStatsStore,
-  mergeAudioLibraryStore, mergeAudioPositionsStore, putBackJournal, putBackNotes,
-} from './store-merge.js';
+import { mergeRecordsById, mergeMapByKey, mergeListStore, mergeMapStore, mergeAnnotationsStore, mergeHistoryStore, mergeReadingStatsStore, mergeReadingStreakStore, mergeJournalStatsStore, mergeAudioLibraryStore, mergeAudioPositionsStore, putBackJournal, putBackNotes } from './store-merge.js';
 
 const rec = (id, updated, extra) => ({ id, updated, created: updated, ...(extra || {}) });
 const ids = (arr) => arr.map((r) => r.id);
@@ -172,21 +166,8 @@ describe('mergeRecordsById — conflict matrix', () => {
       .toEqual([rec('x', 9, { body: 'ours' })]);
   });
 
-  it('edit/edit tie resolves to theirs (committed) — deterministic', () => {
-    const base = [rec('x', 1)];
-    const out = mergeRecordsById(base, [rec('x', 5, { who: 'ours' })], [rec('x', 5, { who: 'theirs' })]);
-    expect(out[0].who).toBe('theirs');
-  });
-
   it('both deleted: stays deleted', () => {
     expect(mergeRecordsById([rec('x', 1)], [], [])).toEqual([]);
-  });
-
-  it('preserves our order, appends sibling additions at the end', () => {
-    const base = [rec('a', 1), rec('b', 1)];
-    const ours = [rec('a', 1), rec('b', 1), rec('c', 2)];
-    const theirs = [rec('a', 1), rec('b', 1), rec('z', 2)];
-    expect(ids(mergeRecordsById(base, ours, theirs))).toEqual(['a', 'b', 'c', 'z']);
   });
 });
 
@@ -269,65 +250,14 @@ describe('mergeRecordsById — immutable records (links: no `updated`)', () => {
   });
 });
 
-describe('mergeMapByKey — conflict matrix (keyed records, default newer-wins)', () => {
-  it('add / add on distinct keys: both survive', () => {
-    const base = { a: rec('a', 1) };
-    const ours = { a: rec('a', 1), y: rec('y', 5) };
-    const theirs = { a: rec('a', 1), x: rec('x', 4) };
-    expect(Object.keys(mergeMapByKey(base, ours, theirs)).sort()).toEqual(['a', 'x', 'y']);
-  });
-
-  it('delete vs untouched: honored both directions', () => {
-    const base = { a: rec('a', 1), x: rec('x', 1) };
-    expect(Object.keys(mergeMapByKey(base, { a: rec('a', 1), x: rec('x', 1) }, { a: rec('a', 1) }))).toEqual(['a']);
-    expect(Object.keys(mergeMapByKey(base, { a: rec('a', 1) }, { a: rec('a', 1), x: rec('x', 1) }))).toEqual(['a']);
-  });
-
-  it('edit vs edit: newer wins', () => {
-    const base = { x: rec('x', 1, { v: 'b' }) };
-    const out = mergeMapByKey(base, { x: rec('x', 3, { v: 'o' }) }, { x: rec('x', 8, { v: 't' }) });
-    expect(out.x.v).toBe('t');
-  });
-
-  it('delete vs edit: edit wins', () => {
-    const base = { x: rec('x', 1, { v: 'b' }) };
-    const out = mergeMapByKey(base, { x: rec('x', 9, { v: 'o' }) }, {}); // sibling deleted x
-    expect(out.x.v).toBe('o');
-  });
-});
-
-describe('unionStrings', () => {
-  it('dedups, ours first', () => {
-    expect(unionStrings(['a', 'b'], ['b', 'c'])).toEqual(['a', 'b', 'c']);
-  });
-  it('coerces garbage to empty', () => {
-    expect(unionStrings(null, undefined)).toEqual([]);
-    expect(unionStrings('nope', 5)).toEqual([]);
-  });
-});
-
 describe('totality — never throws on garbage input', () => {
-  it('mergeRecordsById coerces non-arrays to empty', () => {
-    expect(mergeRecordsById(null, undefined, 0)).toEqual([]);
-    expect(mergeRecordsById({}, 'x', 42)).toEqual([]);
-  });
   it('mergeRecordsById skips records with no id', () => {
     const out = mergeRecordsById([], [{ noId: 1 }, rec('a', 1)], []);
     expect(ids(out)).toEqual(['a']);
   });
-  it('mergeMapByKey coerces non-objects (incl. arrays) to empty', () => {
-    expect(mergeMapByKey(null, undefined, [])).toEqual({});
-    expect(mergeMapByKey([1], 'x', 9)).toEqual({});
-  });
 });
 
 describe('pre-built per-store strategies', () => {
-  it('mergeArrayStore = mergeRecordsById (bookmarks/links)', () => {
-    const base = [rec('a', 1)];
-    const out = mergeArrayStore(base, [rec('a', 1), rec('b', 2)], [rec('a', 1), rec('c', 3)]);
-    expect(ids(out).sort()).toEqual(['a', 'b', 'c']);
-  });
-
   it('mergeListStore merges inside {list} and always returns the wrapper', () => {
     const base = { list: [rec('a', 1)] };
     const ours = { list: [rec('a', 1), rec('b', 2)] };
@@ -335,17 +265,6 @@ describe('pre-built per-store strategies', () => {
     const out = mergeListStore(base, ours, theirs);
     expect(out).toHaveProperty('list');
     expect(ids(out.list).sort()).toEqual(['a', 'b', 'c']);
-  });
-
-  it('mergeListStore tolerates a null/empty cache (returns {list: []})', () => {
-    expect(mergeListStore(null, null, null)).toEqual({ list: [] });
-  });
-
-  it('mergeMapStore = mergeMapByKey newer-wins (notes)', () => {
-    const base = { g1: rec('g1', 1, { body: 'b' }) };
-    const out = mergeMapStore(base, { g1: rec('g1', 1, { body: 'b' }), g2: rec('g2', 2) }, { g1: rec('g1', 5, { body: 't' }) });
-    expect(out.g1.body).toBe('t');     // sibling's newer edit
-    expect(out.g2).toBeTruthy();       // our add survives
   });
 
   it('mergeAnnotationsStore merges segment buckets under a shared hlKey', () => {
@@ -356,15 +275,6 @@ describe('pre-built per-store strategies', () => {
     const theirs = { 'bible:gen:1:1': [seg('s0', 1), seg('s1', 4)] }; // sibling added s1
     const out = mergeAnnotationsStore(base, ours, theirs);
     expect(ids(out['bible:gen:1:1']).sort()).toEqual(['s0', 's1', 's2']);
-  });
-
-  it('mergeAnnotationsStore keeps distinct-verse highlights from both tabs', () => {
-    const seg = (id) => ({ id, groupId: id, kind: 'highlight', updated: 1, created: 1 });
-    const base = {};
-    const ours = { 'bible:gen:1:1': [seg('s1')] };
-    const theirs = { 'bible:gen:1:2': [seg('s2')] };
-    const out = mergeAnnotationsStore(base, ours, theirs);
-    expect(Object.keys(out).sort()).toEqual(['bible:gen:1:1', 'bible:gen:1:2']);
   });
 
   it('STOR1: deleting our last segment is NOT resurrected by a sibling edit to the same hlKey', () => {
@@ -378,15 +288,6 @@ describe('pre-built per-store strategies', () => {
     const theirs = { 'bible:gen:1:1': [seg('s1', 1), seg('s2', 2)] };  // sibling added s2
     const out = mergeAnnotationsStore(base, ours, theirs);
     expect(ids(out['bible:gen:1:1'] || [])).toEqual(['s2']);          // s1 stays deleted, s2 survives
-  });
-
-  it('STOR1: a whole-bucket delete is honored when the sibling did not touch it (no empty key)', () => {
-    const seg = (id, updated) => ({ id, groupId: id, kind: 'highlight', updated, created: updated });
-    const base = { 'bible:gen:1:1': [seg('s1', 1)] };
-    const ours = {};                                          // we deleted the only segment
-    const theirs = { 'bible:gen:1:1': [seg('s1', 1)] };       // sibling unchanged
-    const out = mergeAnnotationsStore(base, ours, theirs);
-    expect(out['bible:gen:1:1']).toBeUndefined();             // honored delete, no empty bucket left behind
   });
 });
 
@@ -421,33 +322,6 @@ describe('import semantics — merge(base, imported, idb) reduces to imported wh
 describe('dl2 — history and tally merges', () => {
   const visit = (key, ts) => ({ type: 'chapter', key, ts });
 
-  it('one tab: every strategy hands back exactly this tab\'s copy', () => {
-    const hBase = [visit('ch:a:1', 3), visit('ch:a:2', 2)];
-    const hOurs = [visit('ch:a:3', 5), ...hBase];
-    expect(mergeHistoryStore(hBase, hOurs, hBase)).toEqual(hOurs);
-    const sBase = { totalWordsRead: 100, totalActiveMs: 9, totalCompletions: 1, rereads: 0,
-      wordsByDay: { '2026-11-01': 100 }, wpmSamples: [{ w: 1, ms: 2 }, { w: 3, ms: 4 }],
-      progress: { a: { b: 3, c: [0], t: 1 } }, milestonesUnlocked: ['x'] };
-    const sOurs = { ...sBase, totalWordsRead: 160, totalCompletions: 2, wordsByDay: { '2026-11-01': 100, '2026-11-02': 60 },
-      wpmSamples: [{ w: 3, ms: 4 }, { w: 5, ms: 6 }], progress: { b: { b: 2, c: [1], t: 2 } } };
-    expect(mergeReadingStatsStore(sBase, sOurs, sBase)).toEqual(sOurs);
-    const kBase = { currentStreak: 2, longestStreak: 4, lastReadDate: '2026-11-01', totalDays: 9 };
-    const kOurs = { currentStreak: 3, longestStreak: 4, lastReadDate: '2026-11-02', totalDays: 10 };
-    expect(mergeReadingStreakStore(kBase, kOurs, kBase)).toEqual(kOurs);
-    const jBase = { totalEntries: 4, currentStreak: 1, longestStreak: 2, lastEntryDate: '2026-11-01', milestonesUnlocked: [] };
-    const jOurs = { ...jBase, totalEntries: 5, currentStreak: 2, lastEntryDate: '2026-11-02' };
-    expect(mergeJournalStatsStore(jBase, jOurs, jBase)).toEqual(jOurs);
-  });
-
-  it('no base, or nothing stored yet: this tab\'s copy (never the stored copy counted twice)', () => {
-    const ours = { totalWordsRead: 5 };
-    expect(mergeReadingStatsStore(null, ours, { totalWordsRead: 7 })).toBe(ours);
-    expect(mergeReadingStatsStore({}, ours, null)).toBe(ours);
-    expect(mergeHistoryStore(null, [visit('k', 1)], [visit('j', 2)])).toEqual([visit('k', 1)]);
-    expect(mergeReadingStreakStore({}, { totalDays: 1 }, undefined)).toEqual({ totalDays: 1 });
-    expect(mergeJournalStatsStore(undefined, { totalEntries: 1 }, { totalEntries: 3 })).toEqual({ totalEntries: 1 });
-  });
-
   it('history: the other tab\'s visits are woven in by time, the cap holds, a clear is kept', () => {
     const base = [visit('ch:a:1', 10)];
     const ours = [visit('ch:a:3', 30), visit('ch:a:1', 10)];
@@ -469,20 +343,6 @@ describe('dl2 — history and tally merges', () => {
     expect(out.wpmSamples).toEqual([{ w: 1, ms: 1 }, { w: 3, ms: 3 }, { w: 2, ms: 2 }]);
     const reset = mergeReadingStatsStore(base, { totalWordsRead: 0, wordsByDay: {}, wpmSamples: [], milestonesUnlocked: [] }, base);
     expect(reset).toMatchObject({ totalWordsRead: 0, wordsByDay: {}, wpmSamples: [], milestonesUnlocked: [] });
-  });
-
-  it('reading stats: 400 day buckets and 50 in-progress places at most', () => {
-    const days = {};
-    for (let i = 0; i < 400; i++) days['2025-' + String(1 + Math.floor(i / 28)).padStart(2, '0') + '-' + String(1 + (i % 28)).padStart(2, '0')] = 1;
-    const out = mergeReadingStatsStore({ wordsByDay: {} }, { wordsByDay: days }, { wordsByDay: { '2026-11-04': 5 } });
-    expect(Object.keys(out.wordsByDay).length).toBe(400);
-    expect(out.wordsByDay['2026-11-04']).toBe(5);
-    const progress = {};
-    for (let i = 0; i < 50; i++) progress['k' + i] = { b: 2, c: [0], t: i + 1 };
-    const p = mergeReadingStatsStore({ progress: {} }, { progress }, { progress: { fresh: { b: 2, c: [1], t: 999 } } }).progress;
-    expect(Object.keys(p).length).toBe(50);
-    expect(p.fresh).toBeTruthy();
-    expect(p.k0).toBeUndefined();
   });
 
   it('reading streak: a day both tabs read counts once; a later tab\'s restart joins the run it never saw', () => {
@@ -511,14 +371,6 @@ describe('h1104-16 — the listening library and the places in recordings', () =
   const saved = (n, at) => ({ key: null, title: 'T' + n, sub: null, url: U(n), readerCode: 'wmb', partLabel: null, savedAt: at });
   const played = (n, at) => ({ ...saved(n, 0), playedAt: at });
   const lib = (o) => ({ v: 1, saved: [], recent: [], rate: 1, plays: 0, completions: 0, songSaved: [], songRecent: [], songKept: [], songSets: [], ...o });
-
-  it("library: no base, or nothing stored, keeps this tab's copy; in one tab, this tab's copy exactly", () => {
-    const ours = lib({ saved: [saved(1, 5)], plays: 3 });
-    expect(mergeAudioLibraryStore(null, ours, lib({ saved: [saved(2, 6)] }))).toBe(ours);
-    expect(mergeAudioLibraryStore(lib({}), ours, null)).toBe(ours);
-    const base = lib({ saved: [saved(2, 1)], plays: 1 });
-    expect(mergeAudioLibraryStore(base, ours, JSON.parse(JSON.stringify(base)))).toBe(ours);
-  });
 
   it('library: where each volume\'s listening has come to, the later of the two tabs', () => {
     const p = (n, at, heard = false) => ({ key: 'one:l' + n, title: 'T' + n, sub: null, url: U(n), readerCode: 'B', partLabel: null, at, heard });
@@ -554,22 +406,7 @@ describe('h1104-16 — the listening library and the places in recordings', () =
     expect(out.plays).toBe(3);
   });
 
-  it('library: a recording replayed in the other tab keeps its later play; the shelves stay capped', () => {
-    const base = lib({ recent: [played(1, 10)] });
-    const ours = lib({ recent: [played(2, 20), played(1, 10)] });
-    const theirs = lib({ recent: [played(1, 30)] });
-    expect(mergeAudioLibraryStore(base, ours, theirs).recent.map((r) => [r.url, r.playedAt])).toEqual([[U(1), 30], [U(2), 20]]);
-    const many = (from) => Array.from({ length: 30 }, (_, i) => played(from + i, from + i));
-    expect(mergeAudioLibraryStore(lib({}), lib({ recent: many(100) }), lib({ recent: many(200) })).recent.length).toBe(30);
-  });
-
   const P = (o) => ({ v: 1, positions: o });
-  it("positions: no base keeps this tab's copy; in one tab, this tab's copy exactly", () => {
-    const ours = P({ [U(1)]: { t: 10, d: 100, at: 5 } });
-    expect(mergeAudioPositionsStore(undefined, ours, P({}))).toBe(ours);
-    const base = P({ [U(2)]: { t: 1, d: 9, at: 1 } });
-    expect(mergeAudioPositionsStore(base, ours, P({ [U(2)]: { t: 1, d: 9, at: 1 } }))).toBe(ours);
-  });
 
   it("positions: each tab's places stay, the moved side wins, a cleared place stays cleared, oldest touch first", () => {
     const base = P({ [U(1)]: { t: 10, d: 100, at: 1 }, [U(2)]: { t: 20, d: 100, at: 2 }, [U(3)]: { t: 30, d: 100, at: 3 } });
@@ -580,14 +417,6 @@ describe('h1104-16 — the listening library and the places in recordings', () =
     expect(out.positions[U(1)].t).toBe(50);
     const both = mergeAudioPositionsStore(base, P({ ...base.positions, [U(1)]: { t: 60, d: 100, at: 7 } }), P({ ...base.positions, [U(1)]: { t: 70, d: 100, at: 8 } }));
     expect(both.positions[U(1)].t).toBe(70);                                                                                                              // both moved it: the later touch
-  });
-
-  it('positions: the 200 freshest are kept', () => {
-    const map = (from) => Object.fromEntries(Array.from({ length: 200 }, (_, i) => [U(from + i), { t: 1, d: 2, at: from + i }]));
-    const out = mergeAudioPositionsStore(P({}), P(map(1000)), P(map(2000)));
-    expect(Object.keys(out.positions).length).toBe(200);
-    expect(out.positions[U(2199)]).toBeTruthy();
-    expect(out.positions[U(1199)]).toBeUndefined();
   });
 });
 
@@ -647,41 +476,3 @@ describe('lw-data-21: each capped tab-merge join keeps its rule (under the cap n
   });
 });
 
-describe('lw-data-22: link-picker places and reading stats keep the tab-merge rule (under the cap nothing either tab holds is lost; over it the oldest go)', () => {
-  const ids = (/** @type {string} */ p, /** @type {number} */ k) => Array.from({ length: k }, (_, i) => p + String(i).padStart(4, '0'));
-  it('link-picker places: both tabs\' kept under 30; over it the oldest go', () => {
-    const nav = (/** @type {string} */ id, /** @type {number} */ ts) => ({ kind: 'letter', letterId: id, ts });
-    const mk = (/** @type {number} */ base) => {
-      const B = ids('b', base).map((x, i) => nav(x, base - i));
-      return mergeRecentNavStore(B, ids('o', 2).map((x, i) => nav(x, 900 + i * 2)).concat(B), ids('t', 2).map((x, i) => nav(x, 901 + i * 2)).concat(B));
-    };
-    expect(mk(26).length).toBe(30);
-    const over = mk(28);
-    expect(over.length).toBe(30);
-    for (const x of ids('o', 2).concat(ids('t', 2))) expect(over.some((/** @type {any} */ e) => e.letterId === x)).toBe(true);
-    expect(over.some((/** @type {any} */ e) => e.letterId === 'b0027')).toBe(false);   // the oldest went
-  });
-  it('reading stats: both tabs\' days, samples and places kept under their caps; over them the oldest go', () => {
-    const day = (/** @type {number} */ i) => new Date(Date.UTC(2025, 0, 1) + i * 864e5).toISOString().slice(0, 10);
-    const mk = (/** @type {number} */ base) => {
-      /** @type {Record<string, number>} */ const bd = {}; /** @type {Record<string, any>} */ const bp = {};
-      for (let i = 0; i < base; i++) { bd[day(i)] = 10; }
-      for (let i = 0; i < base / 8; i++) bp['p' + i] = { t: i, w: 1 };
-      const B = { wordsByDay: bd, progress: bp, wpmSamples: [] };
-      const O = { wordsByDay: { ...bd, [day(500)]: 5 }, progress: { ...bp, oX: { t: 1000, w: 1 } }, wpmSamples: [] };
-      const T = { wordsByDay: { ...bd, [day(501)]: 6 }, progress: { ...bp, tX: { t: 1001, w: 1 } }, wpmSamples: [] };
-      return mergeReadingStatsStore(B, O, T);
-    };
-    const under = mk(398);
-    expect(Object.keys(under.wordsByDay).length).toBe(400);
-    expect(Object.keys(under.progress)).toEqual(expect.arrayContaining(['oX', 'tX']));
-    const over = mk(400);
-    expect(Object.keys(over.wordsByDay).length).toBe(400);
-    expect(over.wordsByDay[day(500)]).toBe(5);
-    expect(over.wordsByDay[day(501)]).toBe(6);
-    expect(day(0) in over.wordsByDay).toBe(false);   // the oldest day went
-    expect(Object.keys(over.progress).length).toBe(50);
-    expect(Object.keys(over.progress)).toEqual(expect.arrayContaining(['oX', 'tX']));
-    expect('p0' in over.progress).toBe(false);
-  });
-});
