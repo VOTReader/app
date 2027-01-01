@@ -7784,6 +7784,9 @@ body.light .install-ask-go { color: #fff; }
       /* It cannot push a row sideways: the row goes on in the next line. */
       :is(.sg-rail, .srch-kinds.ui-chips, .ui-chips.dl-editions) { flex-wrap: wrap; }
       .sg-rail { row-gap: 18px; }
+      .ans-landing .ans-az-strip { display: grid; grid-template-columns: repeat(14, 1fr); gap: 0; }   /* # and A to M, N to Z */
+      .ans-landing .ans-az-strip .ans-az-key { min-width: 0; height: max(36px, 1.5em); }
+      .ans-landing [data-az] { scroll-margin-top: calc(8px + 2 * max(36px, 1.5 * var(--ts-meta))); }
       :is(.ui-btn, .ui-chip, .ui-seg-item, .note-row, .jrn-card, .ans-row, .ans-tile-btn, .ans-tablet, .book-cell, .pl-read-open, .rd-trans-pill, button.srch-card, .srch-row,
         .srch-suggest-item, .srch-corpus-btn, .srch-quick-chip, .select-sheet-option, .settings-group-head.ui-row, .home-half, .link-half, .ui-row-lead.is-play, .footnote-list-item, .pl-card-open, .pl-pick-main, .pl-pick-box, .pl-read-open, .pl-ahead-row, .pl-num, .pl-title, .pl-cell, .pl-part-act, .navpick-row, .navpick-ch-btn, .prophecy-card-header,
         .voice-pill, .inline-echo-pill, .ws2-nav.settings-row-head, .ans-group-topic, .note-act, .dl-range, .rd-tile, .rd-pair-btn, .ui-stepper > button, .ans-hero .ans-contents-line, .garden-back-btn, .garden-arrow-btn, .garden-page-counter):hover:not(:active, :disabled, .is-primary, .is-text, [data-open],
