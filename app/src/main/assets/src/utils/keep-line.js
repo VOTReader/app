@@ -18,7 +18,7 @@
    for as long as the reader has not scrolled, so it ends where it began, at the very end of a page as well.
    ═══════════════════════════════════════════════════════════════════════ */
 
-import { BLOCKS, firstLine, showsFrom, boxAt } from './page-line.js';
+import { BLOCKS, blockOf, firstLine, lineNow, showsFrom, boxAt } from './page-line.js';
 
 /** @typedef {import('./page-line.js').Line} Line */
 
@@ -41,16 +41,20 @@ function placeOf(column) {
     keys.push(el.getAttribute('data-hl-key'));
     if (r.bottom > top) { off = r.top - top; break; }
   }
-  return { column, line, text: line && line.node.nodeType === 3 ? /** @type {Text} */ (line.node).data : null, keys, off };
+  const own = line && blockOf(line);
+  return { column, line, text: line && line.node.nodeType === 3 ? /** @type {Text} */ (line.node).data : null, keys, off, at: own ? own.at : 0, said: own ? own.block.textContent : null, key: own ? own.block.getAttribute('data-hl-key') : null };
 }
 
 /** Put a column back at its place after the change. @param {NonNullable<ReturnType<typeof placeOf>>} place */
-function putBack({ column, line, text, keys, off }) {
+function putBack({ column, line, text, keys, off, at, said, key }) {
   if (!column.isConnected) return;
   const top = column.getBoundingClientRect().top;
   let moved = 0;
   // Other words in its place (another Bible's): its verse goes by the verse, not by a character of it.
-  const box = line && line.node.isConnected && (text == null || /** @type {Text} */ (line.node).data === text) ? boxAt(line.node, line.at) : undefined;
+  let box = line && line.node.isConnected && (text == null || /** @type {Text} */ (line.node).data === text) ? boxAt(line.node, line.at) : undefined;
+  // The same words drawn anew (one Bible where there were two): the line by its character all the same.
+  const again = !box && said != null && [...column.querySelectorAll(BLOCKS)].find((el) => el.getAttribute('data-hl-key') === key && el.textContent === said && el.getBoundingClientRect().height > 0);
+  if (again) box = lineNow(again, at);
   if (line && box) moved = box.top - top - line.off;
   else {
     /** @type {Map<string | null, Element>} */

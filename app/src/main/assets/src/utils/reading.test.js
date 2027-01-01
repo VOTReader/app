@@ -223,6 +223,15 @@ describe('a range', () => {
       expect(keys(readingRange(range(words(15), words(15).length, words(16), 4)))).toEqual([KEY(16)]);
     });
 
+    it('of two Bibles side by side a choice is in one: where it begins, or where it ends if it was dragged up past both', () => {
+      const verses = wrap.innerHTML;
+      wrap.innerHTML = '<h2>John 3</h2><div class="two-col">' + verses + '</div><div class="two-col is-beside">' + verses + '</div>';
+      const [left, right] = wrap.querySelectorAll('.two-col'), at = (col, n) => col.querySelector(`[data-hl-key="${KEY(n)}"]`).firstChild;
+      const of = (r) => readingRange(r).blocks.map((b) => (right.contains(b) ? 'right ' : 'left ') + b.getAttribute('data-hl-key').slice(-2));
+      expect(of(range(at(left, 16), 0, at(right, 15), 5))).toEqual(['left 16', 'left 17']);
+      expect(of(range(wrap.querySelector('h2').firstChild, 0, at(right, 16), 5))).toEqual(['right 15', 'right 16']);
+    });
+
     it('a number alone is its verse; a number of a page beside, or no reading text, is nothing', () => {
       const res = readingRange(range(num(16), 0, num(16), 2));
       expect(keys(res)).toEqual([KEY(16)]);

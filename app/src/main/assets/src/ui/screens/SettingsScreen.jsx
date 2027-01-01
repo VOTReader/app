@@ -24,6 +24,7 @@ import { UiIcon } from '../components/UiIcon.jsx';
 import { ListRow, Segmented, SectionLabel, UiButton, whole } from '../components/UiParts.jsx';
 import { ActionSheet, SelectSheet } from '../components/SelectField.jsx';
 import { TranslationSheet } from '../components/TranslationSheet.jsx';
+import { useMedia } from '../../hooks/use-media.js';
 import { SettingsNavRow, SettingsStepRow, SetRowText, DataRow, Toggle } from '../components/SettingsRow.jsx';
 import { settingsFindContext, SettingsSection, Findable, findMatches, typedWords, useSettingsFind } from '../components/settings-find.jsx';
 import { InstallRow, InstallSteps, installFlowNow } from '../components/InstallCard.jsx';
@@ -1147,6 +1148,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
   const readerLabel = readerCode !== 'auto' && Object.prototype.hasOwnProperty.call(readersById, readerCode)
     ? String(readersById[readerCode]).replace(/^Read by /, '') : null;
   const gardenTier = GARDEN_TIERS.find((t) => t.id === (settings.gardenTier || GARDEN_DEFAULT_TIER));
+  const wide = useMedia('(min-width: 768px)');
   const translationOpt = TRANSLATION_OPTIONS.find((/** @type {any} */ o) => o.id === (settings.translation || 'nkjv'));
   const glance = settingsGlance({
     settings, theme, translationLabel: translationOpt ? translationOpt.label : null, textPercent: textScalePercent, fontLabel: selectedFontLabel,
@@ -1234,6 +1236,15 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
               onChange={(v) => onSetting("translation", v)}
             />
             <OfflineEditionsRow translation={settings.translation || "nkjv"} />
+            {(settings.twoBibles || wide) && (
+              <SettingsRow
+                label="Two Bibles side by side"
+                desc="In a wide window"
+                find="parallel second translation compare columns"
+                checked={!!settings.twoBibles}
+                onToggle={() => onToggle("twoBibles")}
+              />
+            )}
             <SettingsRow
               label="Chapter titles"
               desc="Under the chapter number, like “The Creation Week”"

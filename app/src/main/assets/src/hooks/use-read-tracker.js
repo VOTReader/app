@@ -111,7 +111,7 @@ export function useReadTracker(scrollRef, inert, placeKey) {
       for (var el of nodes) {
         // A mark's icon can repeat its block's key: only the outermost counts, or the places would shift as marks come
         // and go.
-        if (el.closest('[inert], .inline-notes, .ans-foot') || el.parentElement?.closest(SEG_SEL)) continue;
+        if (el.closest('[inert], .inline-notes, .ans-foot, .is-beside') || el.parentElement?.closest(SEG_SEL)) continue;
         // Read-only segments get a namespaced key so they can never collide
         // with an annotation key (which is what the frontier records under).
         out.push({ el, key: el.dataset.hlKey ?? 'seg:' + el.dataset.readSeg, top: 0, bottom: 0 });

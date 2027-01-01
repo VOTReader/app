@@ -203,7 +203,7 @@ export function marksOn(block, marks) {
 export const marksDrawn = (block, key) => marksOn(block, marksAt(block, key));
 
 /** A verse's words on the page. @param {string} key @returns {HTMLElement | null | undefined} */
-const verseOn = (key) => (isVerseKey(key) ? /** @type {HTMLElement[]} */ ([...document.querySelectorAll('[data-hl-key="' + CSS.escape(key) + '"]')]).find((e) => !e.closest(OFF_PAGE) && !e.matches('.hl-note-icon')) : null);
+const verseOn = (key) => { const el = isVerseKey(key) ? keyedBlock(document, key) : null; return el && !el.closest(OFF_PAGE) ? el : null; };
 
 /**
  * The same for mark-overlap.js's question (uncoveredLine): two marks kept in two Bibles can have the same numbers and

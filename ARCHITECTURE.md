@@ -336,6 +336,9 @@ character for character:
   on the next line. A link's icon stands at the end of the linked words, not of the paragraph.
 - A choice is widened to whole words, with a sentence's close (`chosenWords` in `selection-word.js`).
 - **Printed lines of a poem** (`VerseLines.jsx`) are layout only: the characters of a verse stay as they are.
+- **Two Bibles side by side** (`TwoBibles.jsx`): the second one's verses carry the same keys. What goes through a page's
+  verses in order leaves `.is-beside` out (`BLOCKS`, `page-line.js`); what looks a chosen verse up by its key asks
+  `inSecond` (`mark-keys.js`). A choice is in one of the two.
 - An action over several blocks reaches only `readingBlocksIn(range)` (`reading-range.js`): never an icon, which
   carries a key too, and never a page beside.
 

@@ -120,7 +120,11 @@ export function readUnitText(root, keyPrefix, before) {
     return false;
   };
   if (before) { walk(before); sep(); }
-  for (const b of root.querySelectorAll('[data-hl-key], ' + NAMES + ', ' + QUOTED)) {
+  const blocks = [...root.querySelectorAll('[data-hl-key], ' + NAMES + ', ' + QUOTED)];
+  // Two Bibles side by side are found in row by row: a verse, then the same one beside it.
+  const verse = (/** @type {Element} */ b) => Number((b.getAttribute('data-hl-key') || '').split(':').pop()) || 0;
+  if (root.querySelector('.is-beside')) blocks.sort((a, b) => verse(a) - verse(b));
+  for (const b of blocks) {
     if (!b.matches(NAMES + ', ' + QUOTED) && !(b.getAttribute('data-hl-key') || '').startsWith(keyPrefix)) continue;
     const outer = b.parentElement && b.parentElement.closest('[data-hl-key]');
     if (outer && root.contains(outer)) continue;

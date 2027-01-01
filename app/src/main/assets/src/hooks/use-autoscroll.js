@@ -131,7 +131,7 @@ export const clampEndDwell = (v) => within(v, 0, 15000, 2500);
 export function measureLineHeight(el) {
   if (!el || typeof el.querySelectorAll !== 'function') return null;
   /** @type {Map<number | null, number>} */ const letters = new Map([[null, 0]]);
-  for (const node of [...el.querySelectorAll('[data-hl-key]:not(.inline-notes *)')].slice(0, 20)) {
+  for (const node of [...el.querySelectorAll('[data-hl-key]:not(.inline-notes *, .is-beside *)')].slice(0, 20)) {
     const lh = lineHeightOf(node);
     letters.set(lh, (letters.get(lh) || 0) + node.textContent.length);
   }
@@ -231,7 +231,7 @@ function titleWords(el) {
 function firstScreen(el, past) {
   const foot = el.getBoundingClientRect().top + el.clientHeight + past;
   let words = 0;
-  for (const node of el.querySelectorAll('[data-hl-key]')) {
+  for (const node of el.querySelectorAll('[data-hl-key]:not(.is-beside *)')) {
     const box = node.getBoundingClientRect();
     if (box.height && box.top < foot) words += wordsIn(node);
   }

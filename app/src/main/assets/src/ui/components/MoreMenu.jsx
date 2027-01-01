@@ -14,6 +14,7 @@ import { editionShownLabel, useOfflineEditions } from '../../utils/offline-editi
 import { CopyFallbackSheet } from '../sheets/CopyFallbackSheet.jsx';
 import { TranslationSheet } from './TranslationSheet.jsx';
 import { translationName } from '../../data/translations.js';
+import { roomForTwo } from '../../utils/two-bibles.js';
 import { pageMenu } from '../../utils/page-menu.js';
 import { hearAll, PAGE_MOVED } from '../../utils/reader-hand.js';
 import { useBarMenu } from './bar-menu.js';
@@ -41,6 +42,9 @@ export { stepFontScale };
  * @property {boolean} [translationHere] a Bible chapter: the menu offers the translation picker
  * @property {string} [translation]      settings.translation
  * @property {(v: string) => void} [onTranslation]
+ * @property {boolean} [twoBibles]      settings.twoBibles: a second Bible beside it, where the page is wide enough
+ * @property {(on: boolean) => void} [onTwoBibles]
+ * @property {(v: string) => void} [onSecondBible]
  * @property {boolean} [autoScroll]      settings.autoScroll (r-menu's Auto-scroll row says On / Off)
  * @property {(on: boolean) => void} [onAutoScroll]
  * @property {string} [screen]          the screen on show: a door back to it is left out (QuickSettings.jsx)
@@ -85,6 +89,7 @@ export function MoreMenuBtn() {
   const [pickOpen, setPickOpen] = React.useState(false);
   // Read as the menu opens: elsewhere the row would turn the setting on and do nothing.
   const [canAutoScroll, setCanAutoScroll] = React.useState(false);
+  const [room, setRoom] = React.useState(false);   // for two Bibles side by side
   const closePick = React.useCallback(() => setPickOpen(false), []);
 
   React.useLayoutEffect(() => {
@@ -95,6 +100,7 @@ export function MoreMenuBtn() {
     setPageItems(pageMenu());
     const layout = btnRef.current.closest('.screen-layout');
     setCanAutoScroll(!!(layout && layout.classList.contains('reader')));
+    setRoom(roomForTwo());
   }, [open, btnRef]);
 
   React.useEffect(() => {
@@ -196,7 +202,10 @@ export function MoreMenuBtn() {
           {/* The look and the doors out: the same block the gear's Quick settings sheet draws (QuickSettings.jsx, GEAR1). */}
           {/* PO2 item 26 (main 3526b4a9a): choosing Light or Dark closes the menu, focus back on ⋯. */}
           <QuickSettingsRows ctx={ctx} go={go} onThemePicked={() => close(true)} lookLead={canPickTranslation ? (
-            <MenuRow icon="book" label="Bible translation" sub={<TranslationShown code={ctx.translation} />} dialog onClick={go(() => setPickOpen(true))} />
+            <>
+              <MenuRow icon="book" label="Bible translation" sub={<TranslationShown code={ctx.translation} />} dialog onClick={go(() => setPickOpen(true))} />
+              {room ? <MenuRow icon="two" label="Two Bibles side by side" sub={ctx.twoBibles ? 'On' : 'Off'} onClick={() => { close(true); ctx.onTwoBibles(!ctx.twoBibles); }} /> : null}
+            </>
           ) : null} />
         </div>
         {/* Beside the menu, as a role=menu may hold only its items. */}

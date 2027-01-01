@@ -25,6 +25,8 @@ import { OriginalText } from '../../utils/original-words.js';
 import { useChapterPicker } from '../components/ChapterPicker.jsx';
 import { linesBeside, linesKept, linesOf, numHeld, partedAt, startsOf, titleOf, useChapterLines, wantLines } from '../components/VerseLines.jsx';
 import { useVersePrint } from '../components/VersePrint.jsx';
+import { BibleHead, pressedIn, useSecondBible } from '../components/TwoBibles.jsx';
+import { rowsOf } from '../../utils/two-bibles.js';
 import { keepReadersLine, holdReadersLine } from '../../utils/keep-line.js';
 import { HeadingPassages, HeroHeadings, Restore } from '../components/Headings.jsx';
 import { HEADING_PASSAGES } from '../../data/heading-passages.js';
@@ -44,7 +46,7 @@ const ownAgain = new WeakSet();
 const leaveVisit = (visit) => { if (visit) ownAgain.add(visit.from); return null; };
 
 export function BibleChapterView(props) {
-  const { book, chapter, onIndex, indexLabel = '', onPickChapter = null, onSearch, onSettings, onHistory, theme, onThemeChange, surpriseAnchor, onMarkRead, readTrackKey, markAsReadEnabled, translation: picked = 'nkjv', restoredNames, showChapterTitle, showSectionHeadings, poemLines = false, paragraphs = false, verseNumbers = true, redLetters = false, addedItalics = false, bibleNotes = false, titleFocusHidden, setTitleFocusHidden, headingsFocusHidden, setHeadingsFocusHidden, onLinkOpen, backHint, onTapThroughBack, navBack = null, bibleAudio = null, readAlongOn = true, readAlongFollow = true, onStudyNotes = null, onNavigateToLink, onWriteInJournal } = props;
+  const { book, chapter, onIndex, indexLabel = '', onPickChapter = null, onSearch, onSettings, onHistory, theme, onThemeChange, surpriseAnchor, onMarkRead, readTrackKey, markAsReadEnabled, translation: picked = 'nkjv', restoredNames, showChapterTitle, showSectionHeadings, poemLines = false, paragraphs = false, verseNumbers = true, redLetters = false, addedItalics = false, bibleNotes = false, twoBibles = false, secondBible = '', titleFocusHidden, setTitleFocusHidden, headingsFocusHidden, setHeadingsFocusHidden, onLinkOpen, backHint, onTapThroughBack, navBack = null, bibleAudio = null, readAlongOn = true, readAlongFollow = true, onStudyNotes = null, onNavigateToLink, onWriteInJournal } = props;
   const journal = { card: { type: 'chapter-card', bookId: book.id, chapter: chapter.num }, from: { sourceLetterTitle: chapterName(book.title, chapter.num) }, onNavigateToLink, onWriteInJournal };
   // The Septuagint has no New Testament: there it is the Bible he read before, and one line says so.
   const readerTranslation = bibleFor(picked, book.id);
@@ -197,12 +199,15 @@ export function BibleChapterView(props) {
   const displayChapterTitle = restoredCh && restoredCh.title || chapter.title;
   /** Where its paragraphs begin (Settings > Reading > Verses in paragraphs). */
   const starts = paragraphs ? startsOf(chapterLines) : null;
-  const linesAt = (/** @type {any} */ v, vText = translateVerse(book.id, chapter.num, v, translation)) => linesOf(chapterLines, v.n, vText, !!poemLines, !!starts);
-  const isLent = (/** @type {number} */ n) => translation !== 'nkjv' && whoseWords(book.id, chapter.num, n, translation) === 'nkjv';
+  const isLent = (/** @type {number} */ n, code = translation) => code !== 'nkjv' && whoseWords(book.id, chapter.num, n, code) === 'nkjv';
   /** The words of YahuShua, the added ones and the notes, as the publisher has them (Settings > Reading). */
-  const dress = useVersePrint(shownTranslation, book.id, chapter.num, [redLetters && 'jesus', addedItalics && 'added', bibleNotes && 'notes'].filter(Boolean),
-    (redLetters || addedItalics || bibleNotes) && chapter.sections.some((/** @type {any} */ s) => s.verses.some((/** @type {any} */ v) => isLent(v.n))), openNote);
-  const gaps = gapsIn(book.id, chapter.num, chapter.sections.flatMap((/** @type {any} */ s) => s.verses.map((/** @type {any} */ v) => v.n)), translation);
+  const kinds = /** @type {string[]} */ ([redLetters && 'jesus', addedItalics && 'added', bibleNotes && 'notes'].filter(Boolean)), numbers = chapter.sections.flatMap((/** @type {any} */ s) => s.verses.map((/** @type {any} */ v) => v.n));
+  const dress = useVersePrint(shownTranslation, book.id, chapter.num, kinds, kinds.length > 0 && numbers.some((/** @type {number} */ n) => isLent(n)), openNote);
+  const gaps = gapsIn(book.id, chapter.num, numbers, translation);
+  /** The Bible on the page, and the one beside it if he has two (TwoBibles.jsx). */
+  const first = { code: translation, shown: shownTranslation, lines: chapterLines, starts, dress, gaps, beside: false };
+  const second = useSecondBible({ on: !!twoBibles, saved: secondBible, own: picked, first: shownTranslation, bookId: book.id, chapter: chapter.num, verses: numbers, paragraphs: !!paragraphs, kinds, onNote: openNote, body: bodyRef });
+  const linesAt = (/** @type {any} */ v, of = first, vText = translateVerse(book.id, chapter.num, v, of.code)) => linesOf(of.lines, v.n, vText, !!poemLines, !!of.starts);
   /**
    * Is a section's heading drawn? Not where the verses of Psalm 119 open with their letter themselves, nor over verses
    * none of which is there.
@@ -250,7 +255,7 @@ export function BibleChapterView(props) {
   const heroRef = React.useRef(null);
   const pick = useChapterPicker({ name: chapterName(book.title, chapter.num), bookId: book.id, chapter: chapter.num, onPick: onPickChapter, onBook: onIndex });
   const miniTitle = (
-    <MiniTitleBand heroRef={heroRef} pageKey={chapterKey} title={chapterName(book.title, chapter.num)} onOpen={pick.open} />
+    <MiniTitleBand heroRef={heroRef} pageKey={chapterKey} title={chapterName(book.title, chapter.num)} onOpen={pick.open} ends={second && [translationLabel(shownTranslation), translationLabel(second.code)]} />
   );
 
   // Only the page being read counts as read.
@@ -260,7 +265,7 @@ export function BibleChapterView(props) {
     <ScreenLayout
       /* What is on the screen: a change makes useReadTracker and the auto-scroll measure anew. Translation and restored
          names change the words under the same keys, so they are in it. */
-      placeKey={(book && book.id) + '-' + (chapter && chapter.num) + '-' + (translation || 'nkjv') + (restoredNames ? '-r' : '') + (starts ? '-p' : '')}
+      placeKey={(book && book.id) + '-' + (chapter && chapter.num) + '-' + (translation || 'nkjv') + (restoredNames ? '-r' : '') + (starts ? '-p' : '') + (second ? '-' + second.shown : '')}
       navChildren={LibraryNav({
         // The ‹ leads to what opened this page (screen-routes _navBack), else up to the book. onIndex, not onBack: that
         // is the pill's.
@@ -325,48 +330,50 @@ menu. */}
 
           {(() => {
             const headingsVisible = showSectionHeadings && !headingsFocusHidden;
-            const psalmTitle = titleOf(chapterLines);
-            const renderVerse = (v, vi) => {
+            /** The verses as one of the Bibles on the page has them. */
+            const versesOf = (/** @type {typeof first} */ of) => (/** @type {any} */ v, /** @type {number} */ vi) => {
               // A verse the edition doesn't have: its number and why, a run of them in one line. Not Scripture, so
               // nothing to mark or copy. It counts as a verse without words (use-read-tracker.js), so a chapter has as
               // many in every edition.
-              const gap = gaps[v.n];
+              const gap = of.gaps[v.n];
               if (gap) return gap.from < v.n ? null : (
                 <span key={vi} className="verse is-gap">
                   <span className="verse-num">{gapSpan(gap)}{' '}</span>
-                  {Array.from({ length: gap.to - v.n + 1 }, (_, i) => <span key={i} id={'v-' + (v.n + i)} data-read-seg={v.n + i} />)}
+                  {of.beside ? null : Array.from({ length: gap.to - v.n + 1 }, (_, i) => <span key={i} id={'v-' + (v.n + i)} data-read-seg={v.n + i} />)}
                   {gap.words}
                 </span>
               );
               const vHlKey = bibleHlKey(book.id, chapter.num, v.n);
-              const vText = translateVerse(book.id, chapter.num, v, translation);
+              const vText = translateVerse(book.id, chapter.num, v, of.code);
               // The language of the verse, once its text is here; until then it is the English NKJV.
-              const lent = isLent(v.n);
-              const verseLang = translationLang(lent ? 'nkjv' : shownTranslation, vText);
-              const own = linesAt(v, vText), inside = !lent && starts && starts.get(v.n), lines = inside ? partedAt(own, inside.inside, vText) : own;
+              const lent = isLent(v.n, of.code);
+              const verseLang = translationLang(lent ? 'nkjv' : of.shown, vText);
+              const own = linesAt(v, of, vText), inside = !lent && of.starts && of.starts.get(v.n), lines = inside ? partedAt(own, inside.inside, vText) : own;
               const verse = (
-                <span key={vi} id={`v-${v.n}`} lang={verseLang} dir={verseLang === 'he' ? 'rtl' : undefined} tabIndex={verseLang === 'he' || verseLang === 'el' ? 0 : undefined} className={'verse' + (lent ? ' is-lent' : '') + (lines ? ' verse-lines' + (lines.gap ? ' is-stanza' : '') + (lines.run ? ' is-run' : '') + (lines.on ? ' runs-on' : '') + (lines.title ? ' has-title' : '') : '')}>
+                <span key={vi} id={of.beside ? undefined : `v-${v.n}`} lang={verseLang} dir={verseLang === 'he' ? 'rtl' : undefined} tabIndex={verseLang === 'he' || verseLang === 'el' ? 0 : undefined} className={'verse' + (lent ? ' is-lent' : '') + (lines ? ' verse-lines' + (lines.gap ? ' is-stanza' : '') + (lines.run ? ' is-run' : '') + (lines.on ? ' runs-on' : '') + (lines.title ? ' has-title' : '') : '')}>
                   {/* The space ends the number's word, or a long-press on the first word would take the number too; white-space: pre (app.css) keeps it at
 the end of its box. */}
                   <span className={'verse-num' + numHeld(vText)}>{v.n}{' '}</span>
-                  <HighlightableText text={vText} hlKey={vHlKey} edition={shownTranslation} lines={dress(linesKept(lines, vText), v.n, vText, lent)} />
-                  <LinkIcon hlKey={vHlKey} onClick={onLinkOpen} />
+                  <HighlightableText text={vText} hlKey={vHlKey} edition={of.shown} beside={of.beside} lines={of.dress(linesKept(lines, vText), v.n, vText, lent)} />
+                  {of.beside ? null : <LinkIcon hlKey={vHlKey} onClick={onLinkOpen} />}
                   {' '}
                 </span>
               );
               // A title that comes late, with its Bible, stands over the same verse: a new one would be without its
               // marks and its line.
+              const psalmTitle = v.n === 1 && titleOf(of.lines);
               return v.n === 1 ? [psalmTitle && <p key="title" className="psalm-title" lang={verseLang}>{psalmTitle}</p>, verse] : verse;
             };
 
             /** Verses one under the other, or run together in their Bible's paragraphs. */
-            const block = (/** @type {any[]} */ verses) => {
+            const block = (/** @type {any[]} */ verses, of = first) => {
+              const renderVerse = versesOf(of), starts = of.starts;
               if (!starts) return <div className="verses-block">{verses.map(renderVerse)}</div>;
               const paras = /** @type {{ n: number, line: boolean, hebrew: boolean, verses: any[] }[]} */ ([]);
               verses.forEach((v, vi) => {
                 const verse = renderVerse(v, vi), { begins } = starts.get(v.n) || { begins: null };
                 if (!verse) return;
-                if (!paras.length || begins !== null) paras.push({ n: v.n, line: begins === 'v', hebrew: translationLang(shownTranslation, translateVerse(book.id, chapter.num, v, translation)) === 'he', verses: [] });
+                if (!paras.length || begins !== null) paras.push({ n: v.n, line: begins === 'v', hebrew: translationLang(of.shown, translateVerse(book.id, chapter.num, v, of.code)) === 'he', verses: [] });
                 paras[paras.length - 1].verses.push(verse);
               });
               return (
@@ -376,11 +383,9 @@ the end of its box. */}
               );
             };
 
-            // Without the headings all the chapter's verses are one block.
-            if (!headingsVisible) return block(chapter.sections.flatMap((s) => s.verses));
             const also = HEADING_PASSAGES[book.id] || {};
-            return chapter.sections.map((sec, si) => (
-              <div key={si} className="section-block">
+            const heading = (/** @type {any} */ sec, /** @type {number} */ si) => (
+              <>
                 {headed(sec) && !saidAbove ? (
                   /* A heading, not a button, so a screen reader can go by it. A tap hides them; Settings has the way
                      without one. */
@@ -394,6 +399,39 @@ the end of its box. */}
                   </div>
                 ) : null}
                 {headed(sec) ? <HeadingPassages refs={also[chapter.num + ':' + sec.verses[0].n]} onRef={openRef} /> : null}
+              </>
+            );
+            // Without the headings all the chapter's verses are one block.
+            const parts = headingsVisible ? chapter.sections : [{ verses: chapter.sections.flatMap((s) => s.verses) }];
+            if (second) {
+              /** Every row of the page, a heading's or some verses'. */
+              const rows = parts.flatMap((/** @type {any} */ sec, /** @type {number} */ si) => [
+                ...(headingsVisible && headed(sec) ? [{ key: 'h' + si, sec, si, verses: [], near: '' }] : []),
+                ...rowsOf(sec.verses, first.starts, second.starts).map((verses) => {
+                  const both = [first, second], line = both.every((of) => of.starts && (of.starts.get(verses[0].n) || {}).begins === 'v'), gap = both.some((of) => (linesAt(verses[0], of) || {}).gap);
+                  return { key: String(verses[0].n), sec: null, si, verses, near: gap ? ' is-stanza' : line ? ' is-line' : '' };
+                }),
+              ]);
+              const cell = (/** @type {number} */ i) => ({ gridRow: i + 2 });
+              return (
+                <div className="two-bibles" onPointerDownCapture={pressedIn}>
+                  <div className="two-col">
+                    <BibleHead code={shownTranslation} value={picked} other={second.code} />
+                    {rows.map((r, i) => (r.sec ? <div key={r.key} className="two-cell is-heading" style={cell(i)}>{heading(r.sec, r.si)}</div>
+                      : <div key={r.key} className={'two-cell' + r.near} style={cell(i)}>{block(r.verses)}</div>))}
+                  </div>
+                  <div className="two-col is-beside" data-copy-key={'bible:' + book.id + ':' + chapter.num} data-translation={second.shown || undefined}>
+                    <BibleHead code={second.code} value={second.code} other={shownTranslation} second />
+                    {second.shown ? rows.map((r, i) => (r.sec ? null : <div key={r.key} className={'two-cell' + r.near} style={cell(i)}>{block(r.verses, second)}</div>))
+                      : <p className="two-wait" role="status" style={cell(0)}>{second.wait}</p>}
+                  </div>
+                </div>
+              );
+            }
+            if (!headingsVisible) return block(parts[0].verses);
+            return chapter.sections.map((sec, si) => (
+              <div key={si} className="section-block">
+                {heading(sec, si)}
                 {block(sec.verses)}
               </div>
             ));

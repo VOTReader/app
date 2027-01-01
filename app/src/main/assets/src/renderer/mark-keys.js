@@ -5,6 +5,8 @@
    (ui/components/VerseNotes.jsx noteKeys), and a mark kept under any of them is on the words. What is kept stays where it is.
    So it is with three letters that have another id in The Holy Days than in their volume (utils/twin-letters.js). */
 
+import { sharedState } from '../utils/shared-state.js';
+
 /** @returns {typeof import('../utils/twin-letters.js') | undefined} */
 const twins = () => /** @type {any} */ (window).twinLetters;
 
@@ -17,8 +19,17 @@ export const marksAt = (el, key) => [key, ...alsoKeys(el)].flatMap((k) => Annota
 /** Every link on a letter block's words. @param {string} key @returns {any[]} */
 export const linksAt = (key) => twins()?.links(key) || LinkStore.getForKeyPrefix(key);
 
+/** Two Bibles side by side (ui/components/TwoBibles.jsx) have every verse twice. Which one a key on the page means is said by
+ *  whoever takes words up, a tap, a choice or a copy: the one they stand in. */
+const _st = sharedState('mark-keys', () => ({ second: false }));
+/** @param {any} el @returns {boolean} */
+export const inSecond = (el) => (_st.second = el instanceof Element && !!el.closest('.is-beside'));
+
 /** The block whose own key it is. @param {ParentNode} root @param {string} key @returns {HTMLElement | null} */
-export const keyedBlock = (root, key) => root.querySelector('[data-hl-key="' + key.replace(/"/g, '\\"') + '"]');
+export const keyedBlock = (root, key) => {
+  const is = '[data-hl-key="' + key.replace(/"/g, '\\"') + '"]';
+  return /** @type {HTMLElement | null} */ ((_st.second && root === document && root.querySelector('.is-beside ' + is)) || root.querySelector(is));
+};
 
 /** The block with a mark's words, under whichever of its keys. @param {ParentNode} root @param {string} key @returns {Element | null} */
 export const markedBlock = (root, key) => {

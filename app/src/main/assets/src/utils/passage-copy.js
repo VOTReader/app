@@ -24,7 +24,7 @@
 
 import { _bookmarkSourceLabel } from './bookmark-source.js';
 import { ANNOTATION_CHROME } from '../renderer/anchor-view.js';
-import { NOTE_NUMBER, alsoKeys, keyedBlock } from '../renderer/mark-keys.js';
+import { NOTE_NUMBER, alsoKeys, inSecond, keyedBlock } from '../renderer/mark-keys.js';
 import { siteTarget, sourceTarget, pageTarget, siteUrl, collectionName, MATTHEW_STUDY_PAGE } from './site-link.js';
 import { passageSource, isQuotedWords } from './answers-contents.js';
 import { blockId, blockIndexOf } from './hl-keys.js';
@@ -487,6 +487,7 @@ function verseNumberOf(el) {
 export function passageCopy(selected, { numbers = true } = {}) {
   if (!selected || selected.collapsed) return null;
   const covered = readingRange(selected);
+  if (covered) inSecond(covered.blocks[0]);
   const range = covered ? covered.range : selected;
   /** @type {{ el: Element, key: string, clip: Range, fromTop: boolean }[]}  key: null for the words that have none (UNKEYED) */
   const parts = [];

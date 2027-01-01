@@ -44,7 +44,7 @@ export function measureWordsPerLine(el) {
   let words = 0;
   let top = Infinity;
   let bottom = -Infinity;
-  for (const node of el ? el.querySelectorAll('[data-hl-key]:not(.inline-notes *),.inline-notes,.study-heading') : []) {
+  for (const node of el ? el.querySelectorAll('[data-hl-key]:not(.inline-notes *, .is-beside *),.inline-notes,.study-heading') : []) {
     const n = wordsIn(node);
     const box = node.getBoundingClientRect();
     if (!n || !box.height) continue;

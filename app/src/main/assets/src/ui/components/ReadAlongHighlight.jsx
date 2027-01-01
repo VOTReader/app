@@ -280,7 +280,7 @@ export function fragmentAtPoint(frags, mainEl, letterId, hlKeyFn, x, y, offsetMa
   const blockEl = host && host.closest ? host.closest('[data-hl-key]') : null;
   if (!blockEl || !mainEl.contains(blockEl)) return -1;
   const hlKey = blockEl.getAttribute('data-hl-key');
-  const off = offsetIn(blockEl, caret.node, caret.offset);
+  const off = blockEl.closest('.is-beside') ? 0 : offsetIn(blockEl, caret.node, caret.offset);   // beside, other words: the verse from its start
   if (off < 0) return -1;
   let best = -1;
   for (let i = 0; i < frags.length; i++) {
@@ -1070,7 +1070,7 @@ export function ReadAlongHighlight({ volKey, letterId, mainRef, hlKeyFn, readAlo
       start: (/** @type {string | null} */ hlKey, /** @type {number | null} */ offset, /** @type {(() => any) | undefined} */ play) => {
         if (!hlKey) {
           const top = _scrollerOf(mainRef).getBoundingClientRect().top + 24;   // a last line half gone is not "here"
-          const all = /** @type {HTMLElement[]} */ ([...mainRef.current.querySelectorAll('[data-hl-key]')]);
+          const all = /** @type {HTMLElement[]} */ ([...mainRef.current.querySelectorAll('[data-hl-key]:not(.is-beside *)')]);
           const b = all.find((x) => x.getBoundingClientRect().bottom > top) || all[all.length - 1];   // below the words: the last of them, then the next reading
           if (!b) return false;
           const r = b.getBoundingClientRect();

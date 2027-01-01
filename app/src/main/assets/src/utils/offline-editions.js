@@ -166,6 +166,7 @@ export const OfflineEditions = {
     if (!_supported()) return;
     const s = _settings(), voice = _spoken(s);
     if (voice && (voice !== 'kjv' || s.touched?.bibleAudio)) keep = keep.concat(voice);   // the KJV's is the one everyone begins with
+    if (s?.twoBibles) keep = keep.concat(s.secondBible || 'kjv');   // the one beside it on a wide page
     const needed = new Set(shownTranslations().concat(keep).flatMap(editionFiles));
     const gone = translationOptions().map((o) => o.id).filter((id) => id !== 'nkjv' && !needed.has(editionUrl(id)));
     if (gone.includes('orig')) _asked = null;

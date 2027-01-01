@@ -1464,6 +1464,8 @@ export function buildScreenRoutes({
         redLetters={settings.redLetters}
         addedItalics={settings.addedItalics}
         bibleNotes={settings.bibleNotes}
+        twoBibles={settings.twoBibles}
+        secondBible={settings.secondBible}
         titleFocusHidden={titleFocusHidden}
         setTitleFocusHidden={setTitleFocusHidden}
         headingsFocusHidden={headingsFocusHidden}

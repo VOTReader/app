@@ -20,10 +20,11 @@ export const LOOK_BACK = 1 / 3;
 export const LANDED = 200;
 
 /**
- * @param {{ heroRef: { current: Element | null }, eyebrow?: string, title?: string, pageKey?: string, onOpen?: (() => void) | null }} props
- *   heroRef: the page's `.hero`; pageKey: the page shown (a view kept mounted from one page to the next); onOpen: what a tap does.
+ * @param {{ heroRef: { current: Element | null }, eyebrow?: string, title?: string, pageKey?: string, onOpen?: (() => void) | null, ends?: string[] | null }} props
+ *   heroRef: the page's `.hero`; pageKey: the page shown (a view kept mounted from one page to the next); onOpen: what a tap does;
+ *   ends: the names at its two ends (two Bibles side by side).
  */
-export function MiniTitleBand({ heroRef, eyebrow = '', title = '', pageKey = '', onOpen = null }) {
+export function MiniTitleBand({ heroRef, eyebrow = '', title = '', pageKey = '', onOpen = null, ends = null }) {
   const bandRef = React.useRef(/** @type {HTMLDivElement | null} */ (null));
   const [gone, setGone] = React.useState(false);      // the hero has scrolled up out of sight
   const [reading, setReading] = React.useState(false);  // the page is being read down
@@ -109,6 +110,7 @@ export function MiniTitleBand({ heroRef, eyebrow = '', title = '', pageKey = '',
     <div ref={bandRef} className={'mini-title' + (onOpen ? ' opens' : '') + (shown ? ' shown' : '')} aria-hidden="true" onClick={onOpen || undefined}>
       {eyebrow ? <div className="mini-title-eyebrow">{eyebrow}</div> : null}
       <div className="mini-title-name">{title}{onOpen ? <UiIcon name="down" size="sm" /> : null}</div>
+      {ends ? <div className="mini-title-ends">{ends.map((name) => <span key={name}>{name}</span>)}</div> : null}
     </div>
   );
 }

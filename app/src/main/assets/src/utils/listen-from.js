@@ -52,6 +52,7 @@ export function listenFromTarget(selection) {
   if (!block || !timed(block)) block = covered.blocks.find(timed) || null;
   const hlKey = block ? block.getAttribute('data-hl-key') : null;
   if (!block || !hlKey) return null;
+  if (block.closest('.is-beside')) return { hlKey, offset: null };   // the second of two Bibles has other words than the voice
   let offset = 0;
   if (block.contains(range.startContainer)) {
     try {

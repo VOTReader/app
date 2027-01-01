@@ -72,7 +72,7 @@ function choose(first, last) {
 function chosen(info) {
   const sel = window.getSelection();
   const at = sel && sel.rangeCount ? readingRange(sel.getRangeAt(0)) : null;
-  const col = at ? at.blocks[0].closest('.screen-scroll') : liveColumn();
+  const col = at ? at.blocks[0].closest('.is-beside, .screen-scroll') : liveColumn();
   const all = blocksOf(col), keys = keysOf(info);
   const index = (/** @type {string} */ key) => all.findIndex((el) => el.getAttribute('data-hl-key') === key);
   const from = at ? all.indexOf(at.blocks[0]) : index(keys[0]);
@@ -130,7 +130,7 @@ export function choosePassage(own = null) {
  *  @param {Element} own @param {any} [info] @returns {boolean} false: no verse is chosen any more */
 export function tapPassage(own, info = null) {
   const keys = keysOf(info);
-  if (!blocksOf(own.closest('.screen-scroll')).includes(own) || (keys.length === 1 && keys[0] === own.getAttribute('data-hl-key'))) return false;
+  if (!blocksOf(own.closest('.is-beside, .screen-scroll')).includes(own) || (keys.length === 1 && keys[0] === own.getAttribute('data-hl-key'))) return false;
   return choose(own, own);
 }
 

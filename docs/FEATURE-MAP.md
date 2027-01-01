@@ -12,6 +12,7 @@ READ
   the Bible translation               The Bible › its name · ⋯ · Settings › Reading         TranslationSheet, data/translations.js
   which translations are listed       Bible translation › Edit                              TranslationSheet
   compare translations                a verse or a footnote › Compare                       EditionCompare
+  two Bibles side by side             ⋯ · Settings › Reading, where the page is wide enough TwoBibles, utils/two-bibles.js
   Hebrew and Greek, word by word      a verse › Hebrew, Greek                               OriginalWords
   Matthew's study notes               the switch under the chapter's title · ⋯              ModeToggle, InlineNotes, StudyPanels
   section headings, shown or hidden   tap one · Settings › Reading                          BibleChapterView
@@ -166,7 +167,8 @@ Drawn by `SettingsScreen`, kept by `src/hooks/use-settings.js`.
 
 ```text
 Appearance                 Theme · Text size · Line spacing · Reading font
-Reading   The Bible        Bible translation · Translations on this phone · Chapter titles · Section headings ·
+Reading   The Bible        Bible translation · Translations on this phone · Two Bibles side by side (in a wide window) ·
+                           Chapter titles · Section headings ·
                            Verses in paragraphs · Verse numbers · Poetry in lines · Words of YahuShua in red ·
                            Added words in italics · Translators’ notes · Restored names
           The page         Previous and next arrows · Auto-scroll · Keep screen on while reading · Tap a verse to open it ·

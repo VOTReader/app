@@ -45,7 +45,7 @@ import { offsetIn } from '../components/ReadAlongHighlight.jsx';
 
 // A mark records its words in the form applyDOMHighlights looks for them in: one reading of the block for both.
 import { chromeAwareView, viewText } from '../../renderer/anchor-view.js';
-import { alsoKeys, keyedBlock } from '../../renderer/mark-keys.js';
+import { alsoKeys, inSecond, keyedBlock } from '../../renderer/mark-keys.js';
 import { snapshotGroups, offerUndoRemoved, changeMarks, hideMarkToasts } from '../../utils/annotation-undo.js';
 
 /** The words chosen on the page are let go. */
@@ -61,7 +61,7 @@ const dropThenMark = (change) => {
 
 /** Does the page show this verse in Hebrew or Greek? Its own lang says so: the Study Bible's Matthew, and a verse whose
  *  edition is still on its way, are in English under the same setting. @param {string} key */
-const isOriginal = (key) => !!document.querySelector(['he', 'el'].map((l) => '[lang=' + l + '] [data-hl-key="' + key + '"]').join());
+const isOriginal = (key) => !!keyedBlock(document, key)?.closest('[lang=he], [lang=el]');
 
 /** The sign of the reader's own link, in the text and after a verse. */
 const LINK_SIGN = '.inline-link-icon, .verse-link-icon';
@@ -905,6 +905,7 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
       })();
       const selShareText = selShare.text;
       const container = findHlContainer(range.startContainer);
+      inSecond(container || (covered && covered.blocks[0]));
       // annotation-selection-8: Chrome's triple-click ends the range at child 0
       // of the NEXT block, so the end boundary names a container the selection
       // does not actually include a character of. Taken literally that is two
@@ -1145,6 +1146,7 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
       // In the Hebrew and Greek a tap opens the word it is on, once no second tap (full screen) has come: a press
       // clears the timer. A hold chooses words, as anywhere.
       const key = verse && !up ? verse.getAttribute('data-hl-key') || '' : '';
+      if (verse) inSecond(verse);
       if (key && isOriginal(key)) {
         const word = wordAbout(verse, x, y);
         wordTapAt = performance.now();

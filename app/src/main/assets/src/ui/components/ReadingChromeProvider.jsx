@@ -67,6 +67,9 @@ export function ReadingChromeProvider({ screen, history = [], lastRead = () => n
     // A Bible chapter's menu also switches the translation (mw17 A02.1).
     translationHere: screen === 'bible-ch',
     translation: String(s.translation || 'nkjv'),
+    twoBibles: !!s.twoBibles,
+    onTwoBibles: (on) => { if (updateSetting) updateSetting('twoBibles', !!on); },
+    onSecondBible: (v) => { if (updateSetting) updateSetting('secondBible', v); },
     // r-menu: Auto-scroll starts (and stops) from the reader menu; the pill shows while it is on.
     autoScroll: !!s.autoScroll,
     onAutoScroll: (on) => { if (updateSetting) updateSetting('autoScroll', !!on); },

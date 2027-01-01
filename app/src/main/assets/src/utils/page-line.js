@@ -8,8 +8,9 @@
 
 /** The blocks of a reading text, each by its own key. A note's or a bookmark's icon inside one carries the key too, and is a
  *  button: a place kept by the icon came back the height of its paragraph away. What stands in a closed section of an Answers
- *  topic (hidden="until-found") has a box as if it were open, on top of what comes after it. */
-export const BLOCKS = '[data-hl-key]:not([role="button"], [hidden] *)';
+ *  topic (hidden="until-found") has a box as if it were open, on top of what comes after it. The second of two Bibles side by side
+ *  has the same keys once more (ui/components/TwoBibles.jsx). */
+export const BLOCKS = '[data-hl-key]:not([role="button"], [hidden] *, .is-beside *)';
 
 /** Words in a section he has folded (hidden="until-found", an Answers topic) have a box all the same, over what follows them:
  *  no place of his. @param {Element} el */
@@ -32,6 +33,15 @@ const OVER = '.back-hint-row:not(.at-head), .mini-title';
 /** An empty line between two others: it has no character to be found again by. @param {Node} n @returns {boolean} */
 const emptyLine = (n) => n.nodeName === 'BR' || (n.childNodes.length > 0 && [...n.childNodes].every(emptyLine));
 
+/** What stands in an element, and in one of it that has no box of its own (display: contents, each of two Bibles side by side).
+ *  @param {Element} el @returns {Generator<Node>} */
+function* within(el) {
+  for (const n of el.childNodes) {
+    if (n.nodeType === 1 && !/** @type {Element} */ (n).getClientRects().length && getComputedStyle(/** @type {Element} */ (n)).display === 'contents') yield* within(/** @type {Element} */ (n));
+    else yield n;
+  }
+}
+
 /** Where a column's lines begin to show: below its top, and below what stands over it. @param {Element} column @param {number} edge  the column's top */
 export const showsFrom = (column, edge) => Math.max(edge, ...[...column.querySelectorAll(OVER)].map((el) => el.getBoundingClientRect().bottom));
 
@@ -41,7 +51,7 @@ export function firstLine(column, edge) {
   let inside = column;
   for (;;) {
     let next = /** @type {Text | Element | null} */ (null);
-    for (const n of inside.childNodes) {
+    for (const n of within(inside)) {
       if (n.nodeType === 3 ? !/** @type {Text} */ (n).data.trim() : n.nodeType !== 1 || emptyLine(n)) continue;
       const box = n.nodeType === 1 ? /** @type {Element} */ (n).getBoundingClientRect() : [...rects(/** @type {Text} */ (n))].pop();
       if (!box || !(box.height > 0) || box.bottom <= top + 1) continue;
@@ -77,12 +87,17 @@ function rects(text) {
  * @param {Element} column @param {number} edge @returns {[string, number, number, 1] | null}
  */
 export function lineToKeep(column, edge) {
-  const line = firstLine(column, edge);
-  const block = line && line.node.nodeType === 3 && /** @type {Element} */ (line.node.parentElement).closest('[data-hl-key]');
-  if (!line || !block) return null;
+  const line = firstLine(column, edge), own = line && blockOf(line);
+  return line && own ? [String(own.block.getAttribute('data-hl-key')), own.at, Math.round(line.off), 1] : null;
+}
+
+/** A line's paragraph, and the character of the paragraph's text it starts with. @param {Line} line @returns {{ block: Element, at: number } | null} */
+export function blockOf(line) {
+  const block = line.node.nodeType === 3 && /** @type {Element} */ (line.node.parentElement).closest('[data-hl-key]');
+  if (!block) return null;
   let at = line.at;
   for (const t of textsOf(block)) { if (t === line.node) break; at += t.length; }
-  return [String(block.getAttribute('data-hl-key')), at, Math.round(line.off), 1];
+  return { block, at };
 }
 
 /** Where a kept line stands on screen now, in its paragraph as it is now. @param {Element} block @param {number} at @returns {DOMRect | undefined} */

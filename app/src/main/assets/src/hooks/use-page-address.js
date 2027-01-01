@@ -80,7 +80,7 @@ const onScreen = (win) => win.document.querySelector('#root .pager-page.is-activ
 
 /** The passages of the page on screen, down the page: [what its address calls it, where it stands]. @param {string} base @param {Element} page */
 function* passages(base, page) {
-  for (const el of page.querySelectorAll('[data-hl-key^="' + base + ':"]')) {
+  for (const el of page.querySelectorAll('[data-hl-key^="' + base + ':"]:not(.is-beside *)')) {
     const at = placeOfKeyIn(el.getAttribute('data-hl-key') || '', base), r = at ? el.getBoundingClientRect() : null;
     if (r && r.height) yield /** @type {[string, DOMRect]} */ ([at, r]);   // no height: in a card that is shut
   }

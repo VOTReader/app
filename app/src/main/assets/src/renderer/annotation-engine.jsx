@@ -243,7 +243,7 @@ function renderNoteIcon(segIdx, entries, hlKey) {
 }
 
 /* `lines` (VerseLines.jsx): a poem's verse is cut where its lines begin too, and `arrange` sets the pieces out. */
-export const HighlightableText = React.memo(/** @param {{ text: string, hlKey: string, edition?: string, lines?: { cuts: number[], title?: boolean, arrange: (parts: [number, any][]) => any } | null }} props */ function HighlightableText({ text, hlKey, edition, lines = null }) {
+export const HighlightableText = React.memo(/** @param {{ text: string, hlKey: string, edition?: string, beside?: boolean, lines?: { cuts: number[], title?: boolean, arrange: (parts: [number, any][]) => any } | null }} props */ function HighlightableText({ text, hlKey, edition, beside = false, lines = null }) {
   // By the version of this KEY: a change to one verse draws that verse, not the whole chapter. What changes everything
   // counts for every key.
   React.useSyncExternalStore(
@@ -271,7 +271,8 @@ export const HighlightableText = React.memo(/** @param {{ text: string, hlKey: s
       // Its words are not in this text, but the verse is: a mark of the whole verse is drawn over it; one on some of
       // its words becomes a dotted line under it (notHere).
       if (marksWholeVerse(hlKey, a, edition)) return { ann: { ...a, _whole: 1 }, s, e };
-      return annVisible(a) || isNoted(a) ? { ann: notHere(a), s, e } : null;
+      // (not in the second of two Bibles: the first one shows it)
+      return !beside && (annVisible(a) || isNoted(a)) ? { ann: notHere(a), s, e } : null;
     })
     .filter(v => v && v.s < v.e);
   if (valid.length === 0 && !lines) {

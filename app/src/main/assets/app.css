@@ -841,6 +841,10 @@
         :root { --col-max: 1040px; }
         html { font-size: calc(125% * var(--font-scale, 1)); }   /* 20px base */
       }
+      /* Two Bibles side by side (TwoBibles.jsx) take a wider one, clear of the rail and of the arrows in the margins. */
+      @media (min-width: 768px) { .screen-layout:is(.for-two, :has(.two-bibles)) { --col-max: clamp(760px, 100vw - 200px, 860px); } }
+      @media (min-width: 1100px) { .screen-layout:is(.for-two, :has(.two-bibles)) { --col-max: clamp(860px, 100vw - var(--beside, 0px) - 320px, 1080px); } }
+      @media (min-width: 1600px) { .screen-layout:is(.for-two, :has(.two-bibles)) { --col-max: clamp(1040px, 100vw - var(--beside, 0px) - 320px, 1240px); } }
       .top-nav {
         flex-shrink: 0; z-index: 100;
         display: flex; align-items: center; 
@@ -2520,6 +2524,7 @@
     .mini-title-name { white-space: normal; overflow-wrap: break-word; text-wrap: balance; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
       max-width: calc(100% + 1em); margin-inline: -0.5em; padding-inline: 0.5em; }   /* a cut name's "…" hangs up to half its width past the line: here is its room */
     @media (prefers-reduced-motion: reduce) { .mini-title, .mini-title.shown { transition: none; transform: none; } }
+    .mini-title-ends { position: absolute; inset: 0; display: flex; align-items: center; justify-content: space-between; padding-inline: inherit; color: var(--label); font-family: var(--font-ui); font-size: var(--fsc-13); }
     /* A chapter's name opens the sheet of chapters (ChapterPicker); the mark after it leaves the name in the middle. */
     .mini-title.opens { min-height: var(--tap); cursor: pointer; }
     .hero-title-pick { position: relative; max-width: 100%; margin: 0; padding: 0 14px; border: 0; background: none; color: inherit; font: inherit; line-height: inherit; text-align: center; overflow-wrap: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
@@ -3633,6 +3638,33 @@
     .vr-c { --in:calc(2 * var(--step)); }
     .vr-p { padding:0; text-indent:0; }
     .verse-para .verse-row.is-stanza:not(:first-child) { margin-top:0.5em; }
+
+    /* Two Bibles side by side (TwoBibles.jsx). In the page the whole of the first comes before the whole of the second; the
+       grid sets each verse on its row, so that both stand level. */
+    .screen-layout:is(.for-two, :has(.two-bibles)) .page-wrapper { max-width:none; }
+    .two-bibles { --two-gap:clamp(28px, 4vw, 56px); display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); column-gap:var(--two-gap); }
+    .two-col { display:contents; }
+    .two-col > * { grid-column:1; min-width:0; }
+    .is-beside > * { grid-column:2; }
+    .two-head { display:flex; align-items:center; justify-content:space-between; grid-row:1; margin-bottom:0.9rem; border-bottom:1px solid var(--gold-border); }
+    .two-name, .two-close { display:inline-flex; align-items:center; gap:6px; min-height:var(--tap); padding:0; border:0; background:none; color:var(--accent); font-family:var(--font-ui); font-size:var(--ts-value); cursor:pointer; -webkit-tap-highlight-color:transparent; }
+    .two-close { justify-content:center; min-width:var(--tap); margin-inline-end:-12px; color:var(--text-2); }
+    .two-name:active, .two-close:active { color:var(--text-1); }
+    .two-wait { margin:0; color:var(--text-2); font-family:var(--font-ui); font-size:var(--ts-value); }
+    .two-again { min-height:var(--tap); padding:0 6px; border:0; background:none; color:var(--accent); font:inherit; cursor:pointer; }
+    .two-name:focus-visible, .two-close:focus-visible, .two-again:focus-visible { outline:2px solid var(--accent); outline-offset:-4px; border-radius:var(--r-chip); }
+    .two-cell.is-heading:not(.two-head + *) { padding-top:1.3rem; }
+    .two-cell.is-heading > .section-also:last-child { margin-bottom:0.7rem; }
+    .two-cell.is-stanza { padding-top:1.3rem; }
+    .two-cell + .two-cell:not(.is-heading, .is-heading + *) > .in-paras { margin-top:0.85em; }
+    .two-cell + .two-cell.is-line:not(.is-heading + *) > .in-paras { margin-top:0.35em; }
+    .two-bibles .verse-lines { --hang:calc(1.5 * var(--fs-18)); --step:calc(0.8 * var(--fs-18)); }
+    .two-bibles .verse-title { vertical-align:top; }   /* level with a title that stands outside its verse */
+    /* A choice stays in the Bible it began in: the other takes none, and while an end is dragged the whole width is its own. */
+    .two-bibles[data-in="first"] .is-beside, .two-bibles[data-in="second"] .two-col:not(.is-beside) { -webkit-user-select:none; user-select:none; }
+    body.sel-dragging :is(.two-bibles[data-in="first"] .is-beside, .two-bibles[data-in="second"] .two-col:not(.is-beside)) > * { pointer-events:none; }
+    body.sel-dragging .two-bibles[data-in="first"] .two-col:not(.is-beside) > .two-cell { grid-column:1 / -1; padding-right:calc(50% + var(--two-gap) / 2); }
+    body.sel-dragging .two-bibles[data-in="second"] .is-beside > .two-cell { grid-column:1 / -1; padding-left:calc(50% + var(--two-gap) / 2); }
 
     /* ── SEARCH ── */
     .search-input::-webkit-search-cancel-button { -webkit-appearance:none; appearance:none; display:none; }
@@ -7669,7 +7701,7 @@ body.light .install-ask-go { color: #fff; }
        moves over until it is clear of the panel; what floats over the page goes by the column. */
     @media screen {
       body.player-beside { --beside: min(440px, calc(100vw - 860px)); --toast-left: var(--col-mid); --toast-right: auto; --toast-shift: translateX(-50%); --toast-max: min(32rem, calc(var(--col-right) - var(--col-left) - 32px)); }
-      body.player-beside, .player-beside .ans-wide {
+      body.player-beside, .player-beside :is(.ans-wide, .screen-layout:is(.for-two, :has(.two-bibles))) {
         --col-left: max(var(--tabbar-rail, 0px), min(calc((100vw - var(--col-max)) / 2), calc(100vw - var(--beside) - var(--col-max))));
         --col-right: min(calc(var(--col-left) + var(--col-max)), calc(100vw - var(--beside)));
         --col-mid: calc((var(--col-left) + var(--col-right)) / 2);
@@ -7698,7 +7730,7 @@ body.light .install-ask-go { color: #fff; }
     }
     /* The two in the margins: narrow, between the words and the page's scroll bar. */
     @media screen and (hover: hover) and (pointer: fine) {
-      .player-beside .ans-page:has(> .ans-topic), .vot-large-text .player-beside .page-wrapper { padding-inline: 42px; }   /* as the words of a letter stand */
+      .player-beside :is(.ans-page:has(> .ans-topic), .screen-layout:is(.for-two, :has(.two-bibles)) .page-wrapper), .vot-large-text .player-beside .page-wrapper { padding-inline: 42px; }   /* as the words of a letter stand */
       body.player-beside.arrows-off .chapter-nav-sticky { left: max(16px, calc(var(--col-left) - 56px)); right: max(calc(var(--beside) + 16px), calc(100vw - var(--col-right) - 56px)); }
       body.player-beside.arrows-off .chapter-nav-sticky-arrow { width: 32px; }
     }
@@ -7720,7 +7752,7 @@ body.light .install-ask-go { color: #fff; }
         position: static !important; display: block !important; width: auto !important; height: auto !important; min-height: 0 !important; max-width: none !important;
         margin: 0 !important; padding: 0 !important; overflow: visible !important; contain: none !important; transform: none !important; background: none !important;
       }
-      body > :not(#root), .screen-layout > :not(.screen-scroll, .pager-viewport), .garden-top-bar, .garden-bottom-bar, .pager-page[inert], .screen-scroll ~ *, .tabbar, .audio-bar, :is(.jrn-fab, .jrn-ebar), .mini-title-anchor, .hero-play-row, .hero svg, .footnote-list-all, .verse-link-icon, .verse-notes-mark, .rd-study-switch,
+      body > :not(#root), .screen-layout > :not(.screen-scroll, .pager-viewport), .garden-top-bar, .garden-bottom-bar, .pager-page[inert], .screen-scroll ~ *, .tabbar, .audio-bar, :is(.jrn-fab, .jrn-ebar), .mini-title-anchor, .hero-play-row, .hero svg, .two-head svg, .two-close, .footnote-list-all, .verse-link-icon, .verse-notes-mark, .rd-study-switch,
       .prophecy-expand-row, .prophecy-card-chevron, .study-figure-hint, .scripture-ref-chevron, .vot-note-chevron, .inline-vot-chevron, .inline-note-chevron,
       .reading-end ~ :not(.footnote-list), .bottom-nav, .off-paper, .ans-hero :is(.hero-eyebrow, .ans-meta), .ans-topic :is(.ans-chev, .ans-disc, .ans-ico, .ans-bare, .ans-figcap, .ui-inline-chev) { display: none !important; }
       .page-wrapper, .jrn-viewer, .jrn-viewer-blocks { padding-bottom: 0 !important; }

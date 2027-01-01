@@ -52,6 +52,6 @@ export function usePageEnd({ at, id, column, still }) {
     the least its words take, as the read tracker has it (600 a minute). Down at the end of a longer one he has come to it. @param {any} col */
 function leastLook(col) {
   let words = 0;
-  if (col && col.scrollTop <= 8) for (const el of col.querySelectorAll('[data-hl-key]')) words += (el.textContent.match(/\S+/g) || []).length;
+  if (col && col.scrollTop <= 8) for (const el of col.querySelectorAll('[data-hl-key]:not(.is-beside *)')) words += (el.textContent.match(/\S+/g) || []).length;
   return words * 100;
 }
