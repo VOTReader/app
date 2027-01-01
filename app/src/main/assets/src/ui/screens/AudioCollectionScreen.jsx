@@ -412,7 +412,7 @@ export function AudioCollectionScreen({ volKey, onBack, backLabel = 'Back to Lis
                     className={'listen-rec' + (unavailable ? ' is-unavailable' : '') + (chapters ? ' listen-book' : '') + (chaptersOpen ? ' is-open' : '')}
                     // A book opens its chapters; a letter's title plays it, as Up next's rows do (walk #17).
                     onClick={chapters ? () => (chaptersOpen ? show({ book: null }) : openBook(item.id)) : unavailable ? undefined : () => playFrom(item)} chevron={!!chapters}
-                    ariaLabel={chapters ? (chaptersOpen ? 'Hide the chapters of ' : 'Show the chapters of ') + name : undefined}
+                    expanded={chapters ? chaptersOpen : undefined}
                     current={isCurrent}
                     lead={<RowPlay label={(rowPlaying ? 'Pause ' : 'Play ') + (item.title || 'this recording')} playing={rowPlaying} onClick={() => playFrom(item)} />}
                     title={item.title}

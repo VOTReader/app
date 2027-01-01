@@ -171,7 +171,7 @@ export function ListRow({ icon, lead, over, title, meta, value, mark = null, men
       <div className={rowCls} data-place={spot}>
         {split ? leading : null}
         {onClick
-          ? <button type="button" className="ui-row-main" onClick={onClick} aria-label={ariaLabel} aria-current={aria}>{body}</button>
+          ? <button type="button" className="ui-row-main" onClick={onClick} aria-label={ariaLabel} aria-current={aria} aria-expanded={expanded}>{body}</button>
           : <span className="ui-row-main" aria-current={aria}>{body}</span>}
         {star ? (
           <button type="button" className={cx('ui-row-star', star.on && 'is-on')} onClick={star.onClick} aria-label={star.label}

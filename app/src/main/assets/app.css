@@ -2954,10 +2954,8 @@
     .vot-large-text .listen-edition > .ui-row-text { grid-area: text; }
     .vot-large-text .listen-edition > .ui-row-mark { grid-area: mark; justify-self: start; }
     .listen-edition .ui-row-meta { white-space: normal; }
-    /* An edition's books: a book's chevron points down, up once open. */
+    /* An edition's books. */
     .listen-coll > .ui-seg { margin-bottom: var(--sp-3); }
-    .listen-book .ui-row-chev { transform: rotate(90deg); }
-    .listen-book.is-open .ui-row-chev { transform: rotate(-90deg); }
     .listen-chapters .ui-row-lead.is-play { width: 30px; height: 30px; }
     .listen-chapters .ui-row-title { font-family: var(--font-ui); font-size: var(--ts-control); font-weight: var(--fw-name); }
     .listen-chapters-all { display: flex; width: fit-content; margin: var(--sp-2) auto var(--sp-3); }
