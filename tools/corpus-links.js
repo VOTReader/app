@@ -1,76 +1,31 @@
-/* ─────────────────────────────────────────────────────────────────────────
-   corpus-links.js — every cross-reference in the corpus, resolved the way the
-   app resolves it at runtime. The walk behind tools/corpus-links.test.js.
+/* Every cross-reference in the texts, resolved as the app resolves it: the walk behind tools/corpus-links.test.js. A
+   link that does not resolve is rarely loud (a plain row, or another translation's words under a tag), so the app's OWN
+   lookups are used here; where one lives in a component or in index.html it is copied, and a test holds the copy to it.
 
-   A link that does not resolve is rarely loud: openInAppLetter returns when
-   resolveVotLetter finds nothing, a Matthew note whose letter is missing
-   renders as a plain row, a WTLB source line whose collection is unknown
-   renders as text, a cite missing from its dict quietly shows the NKJV under
-   another translation's label. So this walk reads the data with the app's
-   OWN lookups (imported where a module exports them; mirrored, and held to
-   the original by a test, where it lives inside a component or index.html)
-   and lists every link that would not land where its words say it goes.
+   KINDS:
+   letter-link every {collection, letterTitle}, and the Answers letter links: by exact title in index.html's registry.
+   letter-id a segment's letterId + screen. With a `link` the tap follows that, so both must name one letter; and the
+   label no other.
+   excerpt the words a link quotes stand in the letter it opens. Flagged only when they are missing there AND most of
+   them are in one other letter.
+   also-read metaAddendum / addendum: it has a target, and its words name the letter that opens.
+   attribution a source line [From "Title" ~ Collection]: the collection is known and holds the title.
+   holy-days-source an entry's sourceLabel names a collection that holds an item of that title.
+   footnote the footnote exists, and its ref finds a verse as LetterView does: the owner's nkjv dict, tag included, then
+   for a ref without a tag the NKJV.
+   inline-cite a {{ref:…}} as its reader looks it up; a ref with another translation's tag that is in no dict would show
+   the NKJV under it.
+   bible-nav {{nav:bookId:chapter}}: that chapter exists. ({{nav:note:*}} is a footnote.)
+   matthew-note a letter named by the Matthew Study Bible resolves.
+   matthew-cite a Matthew scripture row that is a reference has its MATTHEW_NKJV key.
+   hidden-manna no collection holds a letter of index.html's HIDDEN_MANNA_TITLES, and nothing links to one.
+   verse-range every reference parses by the app's own parser: ASCII hyphen, ascending, and the verses exist. Once per
+   item.
 
-   KINDS (what is walked, and what "resolves" means for it):
-     letter-link     every {collection, letterTitle} object anywhere (footnote
-                     link / seeAlso, metaAddendumLink, addendumLink, a
-                     bibleStudies row, a letter-link segment at any depth in
-                     the studies and the Matthew preface) and every Answers
-                     sidecar letter link → the registry index.html builds.
-                     Lookup is by exact title, so "target exists" and "its
-                     real title matches letterTitle" are one test.
-     letter-id       a letter-link segment's letterId + screen: the path a
-                     segment WITHOUT a `link` takes (Segments' onLetterClick).
-                     With a `link`, the tap follows the link (LetterView hands
-                     every study chapter onInAppLink), so letterId must name
-                     the same letter or one of the two is a misattribution;
-                     and a label must not name a different letter.
-     excerpt         the words a link quotes (a study excerpt, a Matthew note,
-                     an Answers or WTLB passage, a footnote excerpt, a Holy
-                     Days copy) are in the letter it opens. Flagged only on
-                     positive evidence: the words are (all but) absent from the
-                     target AND most of them are in one other original letter
-                     — which is then what the link should open.
-     also-read       metaAddendum / addendum ("Addendum to" / "Also Read"): it
-                     has a target (link, same-volume id, or URL), and the words
-                     the reader taps name the letter it opens.
-     attribution     a Format B source line [From "Title" ~ Collection] (WTLB,
-                     The Blessed, Holy Days, Answers): the collection is one the
-                     reader maps, and that collection holds the title.
-     holy-days-source  each Holy Days entry's sourceLabel names a collection
-                     that holds an item of the same title (the original).
-     footnote        an fn bubble's footnote exists; a scripture footnote's ref
-                     finds its verse text the way LetterView does: the
-                     owner's nkjv dict, key exact (translation tag included),
-                     then for an untagged ref the bundled NKJV Bible.
-     inline-cite     a {{ref:…}} cite, the way its reader looks it up
-                     (WtlbEntryView: entry.scriptures, WTLB_SCRIPTURES;
-                     LetterView: the item's nkjv), then the bundled Bible for an
-                     untagged ref. A ref tagged with another translation and
-                     missing from those dicts shows NKJV text under the tag.
-     bible-nav       {{nav:bookId:chapter}} → BOOKS[bookId] has that chapter.
-                     ({{nav:note:*}} is an entry's own footnote: see footnote.)
-     matthew-note    a Matthew Study Bible VOT note → resolveVotLetter(vol,
-                     letter): a note that misses renders as a plain row.
-     matthew-cite    a Matthew scripture row whose cite is a reference → a
-                     MATTHEW_NKJV key (StudyPanels: else untappable commentary).
-     hidden-manna    no collection holds a letter index.html's
-                     HIDDEN_MANNA_TITLES names, and nothing links to one: the
-                     notes of the Matthew study that name them are plain rows.
-     verse-range     every reference at a link site (footnote refs, cites, dict
-                     keys, Matthew anchors) parses with the app's own parser:
-                     ASCII hyphen, an ascending range, and the book, chapter
-                     and verses exist in the bundled Bible. Once per item.
+   Checked elsewhere: shapes (validate-schemas.js), verse markers (audit-footnotes.js), dashes and quotes
+   (check_balance.py), the Answers' addresses (answers-links.test.js), note footnotes (footnote-note.test.js).
 
-   NOT re-checked here (owned elsewhere, see the test's header): schema shapes
-   (validate-schemas.js), footnote verse-marker rendering (audit-footnotes.js,
-   validateFootnoteMarkers), dashes and smart quotes in raw text
-   (check_balance.py), bundled-translation wording (validateTaggedDictValues),
-   Answers site URLs (answers-links.test.js), note footnotes' source letters
-   and site pages (footnote-note.test.js).
-
-   Usage: node tools/corpus-links.js        prints counts and every break
-   ───────────────────────────────────────────────────────────────────────── */
+   node tools/corpus-links.js counts, and every break */
 
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
@@ -118,9 +73,7 @@ export const BLESSED_INTRO_KEY = 'null::The Blessed: More Declarations of Blesse
 // ── loading ──────────────────────────────────────────────────────────────
 
 /**
- * Every global the walk reads, each file run once in a fresh VM context (the
- * way validate-schemas.js and audit-footnotes.js load the corpus), plus
- * index.html's HIDDEN_MANNA_TITLES.
+ * Each file is run once in a new VM context, and HIDDEN_MANNA_TITLES is taken from index.html.
  * @param {{ dataDir?: string, indexHtml?: string | null }} [opts]
  */
 export function loadCorpus({ dataDir = DATA_DIR, indexHtml = null } = {}) {
@@ -166,10 +119,9 @@ export function finishVotInitSource(html) {
 // ── the registry (index.html window.__finishVotInit, step 3) ─────────────
 
 /**
- * VOT_LETTER_REGISTRY, built as index.html builds it: every collection's
- * preface and items keyed "<registryLabel>::<title>", The Blessed's introduction under BLESSED_INTRO_KEY, each
- * study "<title>::<title>" (its first chapter). `dupes` lists keys two items
- * share: the registry keeps the last, so a link can never reach the first.
+ * VOT_LETTER_REGISTRY as index.html builds it: "<registryLabel>::<title>", The Blessed's introduction under
+ * BLESSED_INTRO_KEY, a study "<title>::<title>" (its first chapter). `dupes`: keys of two items, where a link can never
+ * reach the first.
  * @param {Record<string, any>} g corpus globals
  */
 export function buildRegistry(g) {
@@ -211,10 +163,8 @@ export function resolveIn(reg, vol, letter) {
 }
 
 /**
- * WtlbEntryView's _attrCollectionLabel: a source line's collection words
- * ("7", "Seven", "Volume 7", a COLLECTIONS label or registryLabel, any case)
- * → the registryLabel the tap resolves under, or null (the line renders as
- * plain text). The test runs the component's own function beside this one.
+ * WtlbEntryView's _attrCollectionLabel: "7", "Seven", "Volume 7" or a label, in any case, to the registryLabel, or
+ * null. The test runs the component's own beside it.
  * @param {string | null | undefined} volStr
  * @returns {string | null}
  */
@@ -247,11 +197,8 @@ const TAG_RE = /\(([A-Za-z0-9]+)\)\s*$/;
 const NOT_TEXT = new Set(['footnotes', 'nkjv', 'scriptures',
   'relatedTopics', 'bibleStudies', 'link', 'seeAlso', 'metaAddendumLink', 'addendumLink', 'videos', 'id', 'url',
   'audioUrl', 'soundcloudUrl', 'videoVoiceUrl', 'videoMusicUrl', 'metaAddendumUrl', 'addendumUrl']);
-// Excerpt evidence: 5-word shingles; at least 8 of them to judge; "absent" below
-// 15 % of them in the target; "present" from 60 % in one other original letter.
-// The fix is named only when it is clear: that letter has the link's own title
-// (a right title in the wrong collection), or it holds 75 % of the words (a
-// passage stitched from two letters, the one case below that, names neither).
+// For the excerpts: runs of 5 words, at least 8 of them to judge; missing below 15 % in the target, present from 60 %
+// in another letter. That one is named as the cure only when it has the link's title or 75 % of the words.
 const SHINGLE = 5;
 const MIN_SHINGLES = 8;
 const ABSENT = 0.15;
@@ -378,7 +325,6 @@ function locusOf(path) {
  */
 
 /**
- * Walk every cross-reference in the corpus.
  * @param {{ globals: Record<string, any>, hiddenMannaTitles: string[] | null }} corpus
  * @returns {{ checked: Record<string, number>, breaks: Break[] }}
  */
@@ -526,9 +472,10 @@ export function checkCorpusLinks(corpus) {
         checkExcerpt(quoted, opens, where, seg.link ? `${seg.link.collection}::${seg.link.letterTitle}` : `${seg.screen}/${seg.letterId}`, seg.link ? seg.link.letterTitle : opens.title);
       }
     };
-    /** A run of segments: in a study each letter-link quotes the text since the previous one; in a letter the
-        text before a link is the letter's own ("... in the Letter “Transgression” ..."), so nothing is quoted.
-        A poem's lines are read as one run first, so a segment is checked once. */
+    /**
+     * In a study each letter-link quotes the text since the one before; in a letter that text is the letter's own, and
+     * nothing is quoted. A poem's lines are read as one.
+     */
     const segsDone = new Set();
     const LETTER_FILE = /^(volume-|letters-|lords-rebuke|holy-days)/;
     const walkSegments = (segs, where) => {
@@ -733,9 +680,8 @@ export function checkCorpusLinks(corpus) {
     };
 
     /**
-     * A cite's verse text the way the sheets find it: the dicts in order (exact
-     * key), then lookupVersesFromBooks, which shows the NKJV for a ref tagged
-     * with another translation unless that translation is already in memory.
+     * As the sheets find it: the dicts in order, by the exact key, then lookupVersesFromBooks, which gives the NKJV for
+     * a tag whose translation is not loaded.
      * @returns {string | null} why it fails, or null
      */
     const citeProblem = (ref, dicts) => {
@@ -856,8 +802,7 @@ export function checkCorpusLinks(corpus) {
         checkRange(cite, 'matthew.js', where);
       }
     }
-    // A page the site keeps with no contents page naming it is Hidden Manna, not a letter an index forgot: one stood in
-    // Volume Seven as Letter 67 from 2026-09-20 to 12-25 (Timothy had taken it out of the volume on 2022-09-26).
+    // A page the site keeps without a contents page that names it is Hidden Manna, and not a letter an index forgot.
     for (const o of owners) {
       if (!o.col || !o.owner) continue;
       checked['hidden-manna']++;

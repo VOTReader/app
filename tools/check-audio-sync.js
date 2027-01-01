@@ -1,47 +1,20 @@
 /**
- * check-audio-sync — the read-along offsets address the right characters.
+ * Do the read-along's offsets stand at the right characters? They were reckoned long before, in the text as it was
+ * then, and a shift of one character (a space that Segments puts between two pieces) moves every later wash into the
+ * clause before.
  *
- * Read-along paints a clause by CHARACTER OFFSET into a block's DOM
- * textContent (ReadAlongHighlight's rangeIn walks text nodes). The offsets are
- * computed offline, months before the paint, so the two domains can silently
- * drift apart. They did: Segments injects a collision-guard space between
- * adjacent segments and the extractor once joined them with '', so every
- * segment boundary shifted the DOM one character further from the timing data
- * — up to 13 characters by the end of a block. The wash slid into the previous
- * clause and resnapped at each new block (owner report 2026-08-12).
+ * It asks that each span starts and ends where a word does, in the text as the page has it now. Not that it equals a
+ * fragment cut today: Volume Two's are right but coarser, and would have to be aligned again for nothing. A shift of
+ * one character breaks it almost everywhere, and a new way of cutting does not.
  *
- * Nothing caught it. The smoke walk of then checked only that the row's BLOCK exists;
- * validate-schemas has no AUDIO_SYNC coverage at all; the unit suite drives a
- * hand-written 3-row fixture. This gate is the missing assertion.
+ * Lines of a poem are separate <div>s, and their text joins without a space ("drossAnd"): audio-fragments-lib's
+ * lineBounds say where.
  *
- * WHAT IT ASSERTS, and why it is not "regenerate the fragments and compare".
- * Exact membership in a freshly extracted fragment set sounds stricter and is
- * useless as a gate: Volume Two's offsets are CORRECT but coarser (they predate
- * the clause split), so membership fails them at 66% and demands a GPU re-align
- * of data that is already right. A gate that asks for that gets bypassed.
- *
- * Instead: WORD-BOUNDARY WELL-FORMEDNESS in the current domain. A span must
- * start and end where a word does. That is exactly the property that makes
- * rangeIn paint a whole word run, and it is independent of extractor version —
- * clause-split, digit-merge and sentence-regex changes cannot move it, while a
- * one-character domain shift breaks it almost everywhere. Measured on the tree
- * that shipped the bug it separates perfectly: volumes one and two and all 20
- * alternate timelines score 100%, the six stale volumes fail on 349 blocks.
- *
- * Poetry needs lineBounds. Consecutive poetry lines are separate <div>s whose
- * textContent concatenates with NO separator ("their dross" + "And take away"
- * reads "drossAnd"), so a legal boundary there sits between two word
- * characters. audio-fragments-lib owns that knowledge; without it this gate
- * would false-positive on every poetry line in the corpus.
- *
- * Usage:
- *   node tools/check-audio-sync.js               check; non-zero exit on fail
- *   node tools/check-audio-sync.js --json        machine-readable report
- *   node tools/check-audio-sync.js --emit-probe-text
- *       writes _align-work/sync-probe-text.json — every shipped row with the
- *       exact characters the app will wash, so the ASR verifier probes the
- *       file that SHIPS rather than a belt intermediate. One text domain,
- *       three consumers.
+ * node tools/check-audio-sync.js non-zero exit on a fault
+ * node tools/check-audio-sync.js --json for a machine
+ * node tools/check-audio-sync.js --emit-probe-text
+ * writes _align-work/sync-probe-text.json: every row with its very characters, for the speech check to probe what
+ * SHIPS.
  */
 
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'fs';
@@ -57,11 +30,8 @@ const DATA = resolve(ROOT, 'app', 'src', 'main', 'assets', 'src', 'data');
 const WORK = resolve(HERE, '_align-work');
 
 /**
- * Keys whose timings are known stale and are QUEUED for re-alignment. A debt
- * register, not an exemption: it may only shrink, the gate FAILS if it lists a
- * key that now passes, and when it empties the file is deleted and the gate
- * becomes unconditional. A quiet report-only mode would have made this debt
- * invisible, which is how it accumulated unnoticed in the first place.
+ * Keys known to be stale that wait for a new alignment. It may only shrink: one that passes now and still stands here
+ * FAILS.
  */
 const ALLOW_PATH = resolve(HERE, 'audio-sync-stale.allow');
 const ALLOWED = new Set(
@@ -95,10 +65,7 @@ const AUDIO_MANIFEST = manifestCtx.AUDIO_MANIFEST || {};
 const AUDIO_ALTERNATES = manifestCtx.AUDIO_ALTERNATES || {};
 
 const corpusCtx = {};
-// STUDY_FILE too: the Bible/Letter Studies are a Format-A collection keyed
-// study:<chapterId> (c48 manifest rows, BibleStudyChapterView over LetterView),
-// and until 2026-09-11 a study timeline read NO-SUCH-ITEM here because ITEMS
-// was built from the fourteen letter files alone.
+// The studies too: their chapters are letters to the reader, study:<chapterId>.
 for (const f of [...CORPUS_FILES, STUDY_FILE]) {
   runInNewContext(readFileSync(resolve(DATA, f), 'utf8'), corpusCtx, { filename: f });
 }
@@ -111,9 +78,7 @@ for (const [vk, arr] of Object.entries(B_COLS)) for (const it of arr.filter(Bool
 for (const e of holyDays) ITEMS.set('holydays:' + e.id, e);
 
 /**
- * assetId -> the letter key whose alternate rendition it is.
- * AUDIO_ALTERNATES[key] = [[readerCode, [[assetId, ...], ...]], ...] — one
- * entry per second reading, each carrying that reading's parts.
+ * assetId -> the letter whose other reading it is. AUDIO_ALTERNATES[key] = [[readerCode, [[assetId, ...], ...]], ...].
  */
 const ALT_OWNER = new Map();
 for (const [key, rends] of Object.entries(AUDIO_ALTERNATES)) {
@@ -129,10 +94,8 @@ for (const [key, rends] of Object.entries(AUDIO_ALTERNATES)) {
 const RENDERS_NOTHING = 'stanza-break';
 
 /**
- * The LEGACY domain: segments joined with '' instead of through the collision
- * guard. Used ONLY to classify a failure — a span that is clean here and dirty
- * in the real domain is stale timing data, not corrupt prose, and the fix is a
- * re-align rather than a corpus edit. Never a source of truth.
+ * The pieces joined without the space, as the old extractor did. ONLY to name a fault: clean here and not in the real
+ * text means stale timings, not a wrong text.
  */
 function legacySegText(segs) {
   if (!segs) return '';
@@ -159,18 +122,8 @@ function legacyBlockText(b) {
 
 // ------------------------------------------------------------- the checks --
 /**
- * THE span invariant, verified exhaustively against the extractor: all 18,079
- * Format-A fragments in the corpus start at the block start, immediately after
- * whitespace, or at a poetry line join — and end symmetrically — and none
- * carries edge whitespace. A coarser span (a pre-clause-split sentence, which
- * is the union of adjacent clauses) satisfies it just as exactly, which is why
- * this can gate correct-but-old data that exact fragment membership would
- * wrongly condemn.
- *
- * An em dash is a boundary too: since 2026-11-25 the website sets it tight ("who I really am—the Trumpet Call"),
- * and a clause ends with its dash or begins after it (site-sync 2026-12-22).
- *
- * A one-character domain shift breaks it almost everywhere; nothing else does.
+ * A span starts at the block's start, after a space, or where two lines of a poem meet, and ends likewise, with no
+ * space at its edges; an em dash is such a place too, for the site sets it tight. A coarser span passes just as well.
  */
 function spanClean(text, cs, ce, lineBounds) {
   if (!(cs >= 0 && ce > cs && ce <= text.length)) return false;
@@ -204,9 +157,7 @@ function checkTimeline(key, itemKey, rows) {
   const item = ITEMS.get(itemKey);
   if (!item) { note(failures, key, 'NO-SUCH-ITEM', { detail: itemKey + ' is not in the corpus' }); return; }
 
-  // Monotonicity is per (part), not per array: the app filters frags by
-  // partIndex BEFORE binary-searching, so a part boundary is a legal reset. A
-  // naive whole-array scan reports two false positives on today's data.
+  // Times rise within a PART: the app takes one part before it searches.
   const lastT = new Map();
   const spansByBlock = new Map();
   const blockCache = new Map();
@@ -230,12 +181,8 @@ function checkTimeline(key, itemKey, rows) {
       note(failures, key, 'PART-OUT-OF-RANGE', { row, parts: parts.length });
     }
 
-    // Format B. `bi` is a paragraph index, and the offsets live in the CORPUS
-    // domain rather than the rendered one, so they are checked against the
-    // SPOKEN text -- same length as the corpus text, with everything the
-    // reader does not say blanked to spaces. Checking against the raw text
-    // would reject a legal boundary sitting beside a stripped marker, which is
-    // punctuation there and whitespace in the domain that was measured.
+    // Format B: `bi` is a paragraph, and the offsets count in the text AS SPOKEN, as long as the original, with what is
+    // not said blanked to spaces.
     if (item.paragraphs && !item.blocks) {
       const paras = item.paragraphs.length;
       if (!(bi >= 0 && bi < paras)) { note(failures, key, 'PARA-OUT-OF-RANGE', { row, paras }); continue; }
@@ -275,10 +222,7 @@ function checkTimeline(key, itemKey, rows) {
 
     const { text, lineBounds } = dom;
     const inBounds = cs >= 0 && ce > cs && ce <= text.length;
-    // Coverage measures how much of the page has a timing at all, so it counts
-    // any in-bounds span. Whether that span is well-formed is a separate
-    // question with its own verdict — conflating them would let a re-align
-    // that fixes every offset look like a coverage regression.
+    // How much of the page has a timing at all, well formed or not: that is another question.
     if (inBounds) {
       timedChars += ce - cs;
       // The probe text is what the app WILL wash, drift included: an ASR pass
@@ -319,9 +263,7 @@ function checkTimeline(key, itemKey, rows) {
     const dom = blockCache.get(bi);
     if (dom) touchedChars += dom.text.length;
   }
-  // Format B's denominator, counted once per paragraph rather than once per
-  // row -- adding it per row would grow the numerator and not the denominator,
-  // and the reported coverage would climb past 100% as soon as WTLB shipped.
+  // Once for a paragraph and not for each row, or it would pass 100 %.
   for (const spoken of paraCache.values()) touchedChars += spoken.length;
 }
 
@@ -341,15 +283,9 @@ for (const [assetId, rows] of Object.entries(AUDIO_SYNC_ALT)) {
 
 // ------------------------------------------------- the WTLB compilations --
 /**
- * AUDIO_SYNC_SECTIONS[sectionAssetId][letterKey] = rows in the AUDIO_SYNC shape
- * on the SECTION file's clock (tools/batch-align-sections.py; one recording
- * reads many letters). Every letter's rows take the checks above verbatim --
- * same item, same text domain -- plus two facts only this shape has: the asset
- * must be one AUDIO_SECTIONS can play (a shipped id that resolves to nothing
- * is fifteen guaranteed nothings), and the letters must START in key order,
- * because the page-follow reads the next key's first row as the boundary and
- * a key out of order navigates backwards. The file is optional until it lands;
- * AUDIO_SYNC_SECTIONS_FILE points the leg at a fixture (tests only).
+ * AUDIO_SYNC_SECTIONS[sectionAssetId][letterKey]: the rows of one recording with many letters, on its own clock.
+ * Checked as above, and two things more: AUDIO_SECTIONS plays the asset, and the letters START in the order of the
+ * keys, for the page follows that. AUDIO_SYNC_SECTIONS_FILE: a fixture, for tests.
  */
 const SECTIONS_FILE = process.env.AUDIO_SYNC_SECTIONS_FILE || 'audio-sync-sections.js';
 const AUDIO_SYNC_SECTIONS = existsSync(resolve(DATA, SECTIONS_FILE))
@@ -376,22 +312,10 @@ for (const [assetId, letters] of Object.entries(AUDIO_SYNC_SECTIONS)) {
 
 // ------------------------------------------------------- provenance --
 /**
- * A primary timeline is keyed by LETTER, but it was aligned against one
- * RECORDING — and the manifest can change which recording is primary without
- * touching audio-sync.js at all. It did: one:and-he-shall-be-called-i-am was
- * aligned against the text-to-speech asset in August; a later manifest run
- * made Benjamin's reading the primary (rank B > V), so the app played his
- * voice under TTS pacing for a month. Every offset was word-clean, so every
- * check above stayed green; batch-align's resume (settings + fragments hash)
- * called the belt current, so a re-run would not have touched it either.
- *
- * Alternates cannot drift this way: AUDIO_SYNC_ALT is keyed by asset id.
- *
- * The belts that know the answer are gitignored, so batch-align.py's shipper
- * writes what they say into tools/audio-sync-provenance.json — per key, the
- * asset ids of the parts the rows were aligned against — and this leg compares
- * that to what AUDIO_MANIFEST plays today. A key the sidecar cannot vouch for
- * fails too: unknown provenance is the state the bug hid in.
+ * A letter's timings belong to one RECORDING, and the manifest can make another the letter's own without touching them:
+ * then one voice runs on another's times, and all above stays green. batch-align.py writes which assets they were made
+ * from into tools/audio-sync-provenance.json; it is compared with what AUDIO_MANIFEST plays now, and a key it does not
+ * know fails too.
  */
 const PROV_PATH = resolve(HERE, process.env.AUDIO_SYNC_PROVENANCE_FILE || 'audio-sync-provenance.json');
 let provenanceChecked = 0;
@@ -417,31 +341,9 @@ if (!existsSync(PROV_PATH)) {
 
 // -------------------------------------------------- the coverage floor --
 /**
- * Read-along coverage only goes UP.
- *
- * batch-align.py rebuilds this file volume by volume from its run report: it
- * drops every key of the volumes in the run and re-adds the ones the report
- * carries. A letter that RAISED (the twelve-section rendition's CTC failure) or
- * that tools/align-supervisor.py skipped for exceeding the RSS ceiling never
- * reaches that report, so it was DELETED -- one crash or one memory spike
- * silently became a coverage regression. Nothing here saw it: every check above
- * validates the rows that ARE present, so a shorter audio-sync.js is green.
- *
- * The shipper carries such a key forward now (test_batch_align_ship.py), but
- * that protects one writer. This protects every future one -- a hand edit, a
- * bad merge, a second generator -- because it reads the shipped file rather
- * than trusting whoever wrote it.
- *
- * A timeline may only leave together with the reason it existed: its
- * audio-manifest entry. A letter pulled from the corpus drops freely; a letter
- * still on offer that lost its timings is the regression, and fails here.
- *
- * Or with the shipper's recorded reason (W20, 2026-10-13): batch-align.py drops
- * an EXCLUDED unit on purpose (owner policy: never a wrong highlight) and a
- * re-run with no rows, for primaries and alternates alike, and names each in the
- * sidecar's `excluded`. Without that record this floor refused every such drop,
- * so the shipper's own policy could never pass pre-commit. A hand edit cannot
- * hide behind it without writing the sidecar too, and both sit in the diff.
+ * Timings never get fewer. Whoever writes the file can drop a letter without a word (an alignment that crashed), and
+ * every check above only looks at what is there. A letter's may go only with its entry in the manifest, or when
+ * batch-align.py names it in the sidecar's `excluded` (never a wrong highlight).
  */
 function lostTimings() {
   let head;
@@ -457,8 +359,7 @@ function lostTimings() {
   for (const k of Object.keys(ctx.AUDIO_SYNC || {})) {
     if (!(k in AUDIO_SYNC) && k in AUDIO_MANIFEST && !(k in EXCLUDED)) lost.push(k);
   }
-  // Every second voice on offer, timed at HEAD or not: "Letters read with music" says the words light up as they are
-  // read, and 11 of its 25 readings had no timeline at all (shipped so in c79; r11, 2026-12-25).
+  // Every other reading must have timings, for the app says the words light up as they are read.
   for (const a of ALT_OWNER.keys()) {
     if (!(a in AUDIO_SYNC_ALT) && !(('alt:' + a) in EXCLUDED)) lost.push('alt:' + a);
   }

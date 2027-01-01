@@ -1,23 +1,13 @@
 /**
- * scripture-web-cites — the Volumes' own citations of scripture, for the
- * Scripture Web asset (tools/gen-scripture-web.mjs). Pure: the shell loads
- * the corpus and injects it with the two resolvers below; tests feed it
- * fixtures and real corpus slices.
+ * The Volumes' own citations of Scripture, for the Scripture Web's file (tools/gen-scripture-web.mjs). Pure: the corpus
+ * and two resolvers are handed in.
  *
- * WHAT IT RECORDS. One SITE per place a verse is cited: which entry (a
- * letter, a preface, a Words To Live By / Blessed / Holy Days entry, a Bible
- * Study chapter), which block of it (the paragraph the reader should land
- * on), and which citation in that block: the footnote number, the r-th
- * inline {{ref:}}, or for a Matthew Study Bible note the span of the
- * letter's own words the note quotes. Sites are then grouped one ENTRY per
- * letter (reading order) and one EDGE per (verse, letter), so a letter that
- * cites a verse twice is one thread on the web with two sites, and the
- * corpus-edge count no longer moves with how often a letter repeats itself.
+ * One SITE for each place a verse is cited: the entry, its block, and which citation there (a footnote's number, the
+ * r-th {{ref:}}, or the words a Matthew note quotes). Then one ENTRY for each letter, in reading order, and one EDGE
+ * for each verse and letter: cited twice in a letter is one thread with two sites.
  *
- * Offsets live in the citation text domain defined by
- * app/src/main/assets/src/utils/scripture-web/vot-citations.js (formatAText
- * / formatBText). This file imports those functions rather than restating
- * them, so the generator and the runtime excerpt cannot disagree.
+ * Offsets count in the text of utils/scripture-web/vot-citations.js, whose functions are imported, so that the file and
+ * the app cannot disagree.
  */
 import {
   formatAText, formatBText, CITE_KINDS, ENTRY_COLLECTIONS,
@@ -58,9 +48,7 @@ export function* formatABlocks(entry) {
 /** @type {WeakMap<object, Array<{p:number, sub:[string, number]|null, text:string}>>} */
 const BLOCK_TEXTS = new WeakMap();
 /**
- * Every citable block of any entry in the citation text domain:
- * `{ p, sub, text }` (Format B paragraphs, Format A blocks and their
- * prophecy-group parts). Computed once per entry.
+ * `{ p, sub, text }` for every block that can hold a citation, with the parts of prophecy groups.
  * @param {any} entry
  */
 export function blockTexts(entry) {
@@ -92,12 +80,8 @@ function wordsOf(x) {
 }
 
 /**
- * Find the words a study note quotes inside the letter it quotes. The note's
- * excerpt may join passages with an ellipsis; the FIRST passage of at least
- * three words is located by its words alone (punctuation, dashes, line breaks
- * and quote forms between them do not count, nor does case), and a shorter
- * head of it is tried when the passage runs past its paragraph or was quoted
- * loosely; a passage that runs across paragraphs is tried sentence by sentence.
+ * The words a note quotes, in the letter. Of a quotation with an ellipsis the FIRST passage of three words or more, by
+ * its words alone; then a shorter beginning of it, or sentence by sentence when it runs over paragraphs.
  * @param {any} entry  a letter or entry (Format A or B)
  * @param {string} excerpt
  * @returns {{p:number, sub:[string, number]|null, o:number, n:number, whole:boolean}|null}
@@ -137,11 +121,8 @@ function findWords(texts, words, mayBeWhole) {
 }
 
 /**
- * A Bible Study quotes scripture and names it on a plain source line at the
- * block's end: '... for the mouth of The Lord has spoken." - Isaiah 40:3-5'.
- * The tail after the last spaced dash is a citation when the whole of it
- * parses as references (book, chapter, verses; compound lists allowed); the
- * quotation is everything before the dash.
+ * A study names its source on a line at the block's end: '... has spoken." - Isaiah 40:3-5'. What stands after the last
+ * dash is a citation when all of it parses as references.
  * @param {string} text  a block in the citation text domain
  * @param {(raw:string) => RefPart[]} refParts
  * @returns {{raw:string, o:number, n:number}|null}  o/n: the quoted span
@@ -158,15 +139,9 @@ export function trailingRef(text, refParts) {
 }
 
 /**
- * The generator's reference parser over the app's own (data/
- * scripture-resolution.js splitCompoundRef + findBook, injected so this file
- * stays pure): one RefPart per passage of a compound ref, the book carried
- * across its parts, the Study Bible's "matthew" read as the plain Matthew of
- * the verse table. Ref strings in the corpus occasionally carry prose the
- * parser can't eat, a leading gloss ("(which means \"God with us\") -
- * Matthew 1:23") or a bare translation tag ("Amos 3:7 CJB"), so trimmed
- * candidates are tried after the raw string. parseRefStr stays untouched:
- * its single-object return is a pinned contract.
+ * The app's own parser (splitCompoundRef and findBook, handed in): one RefPart for each passage, the study's "matthew"
+ * read as the Bible's. When the raw string fails, again without a gloss before it or a bare tag after it ("Amos 3:7
+ * CJB").
  * @param {(raw:string) => Array<{parsed:any}>} splitCompoundRef
  * @param {(rawBook:string) => (string|null)} findBook  returns the book KEY
  * @returns {(raw:string) => RefPart[]}
@@ -207,9 +182,7 @@ export function makeRefParts(splitCompoundRef, findBook) {
  */
 
 /**
- * Verse ids a ref part covers: [first, last]. A chapter-only cite covers the
- * chapter (its first verse is where the web draws it, as before); a range
- * stays inside its chapter; a verse past the chapter's end clamps to it.
+ * [first, last]. A chapter alone is the whole chapter; a range stays in its chapter; a verse past the end is the last.
  * @param {RefPart} part
  * @param {{chapterStart:Map<string, {start:number, verses:number}>}} table
  * @returns {[number, number]|null}
@@ -226,18 +199,16 @@ export function verseSpan(part, table) {
 }
 
 /**
- * Extract every citation site from the corpus.
- *
  * @param {{
- *   collections: Map<string, {letters:any[]}>,   // volKey -> entries (preface included)
- *   studies: any[],                                // BIBLE_STUDIES
- *   matthew: any,                                  // MATTHEW (the Study Bible)
- *   table: any,                                    // buildVerseTable output
- *   refParts: (raw:string) => RefPart[],           // compound-aware ref parser
- *   resolveLetter: (vol:string|null, title:string) => ({volKey:string, letterId:string}|null),
- *   resolveCollection: (label:string) => (string|null),   // a collection label -> volKey
- *   resolveScreen?: (screen:string) => (string|null),     // a letter screen -> volKey
- *   skip?: Set<string>,                            // volKeys to leave out (Hidden Manna)
+ * collections: Map<string, {letters:any[]}>,   // volKey -> entries (preface included)
+ * studies: any[],                                // BIBLE_STUDIES
+ * matthew: any,                                  // MATTHEW (the Study Bible)
+ * table: any,                                    // buildVerseTable output
+ * refParts: (raw:string) => RefPart[],           // compound-aware ref parser
+ * resolveLetter: (vol:string|null, title:string) => ({volKey:string, letterId:string}|null),
+ * resolveCollection: (label:string) => (string|null),   // a collection label -> volKey
+ * resolveScreen?: (screen:string) => (string|null),     // a letter screen -> volKey
+ * skip?: Set<string>,                            // volKeys to leave out (Hidden Manna)
  * }} input
  */
 export function extractCites(input) {
@@ -323,8 +294,8 @@ export function extractCites(input) {
       }
     }
   };
-  // A letter that answers a question about a verse may name it only in the note it opens with, in italics: "This question was
-  // asked regarding John 3:13, where YahuShua said, ...". The cite is the note's words from that sentence on (bibles-23).
+  // A letter that answers a question may name its verse only in the note it opens with, in italics. The cite is the
+  // note from that sentence on.
   const openingSites = (entry, target) => {
     const note = entry.blocks[0];
     if (!note || !Array.isArray(note.segments) || !note.segments.every((s) => s && (s.t === 'italic' || s.t === 'fn'))) return;
@@ -389,9 +360,8 @@ export function extractCites(input) {
             const hit = !seg.letterId && seg.link && seg.link.letterTitle && byLabel
               ? resolveLetter(seg.link.collection, seg.link.letterTitle) : null;
             const letterId = seg.letterId || (hit && hit.letterId);
-            // the label names the collection a reader sees; the screen is what
-            // the tap opens. When they disagree, the one holding the letter wins
-            // (and the disagreement is reported: the label is wrong in the data).
+            // The label names the collection the reader sees, the screen what a tap opens. Where they differ the one
+            // that has the letter wins, and it is reported.
             const volKey = [byLabel, byScreen].find((k) => k && letterId && entryOf(k, letterId)) || null;
             if (!volKey) {
               problems.push({ kind: 'study-letter-link', where, what: `${byLabel || byScreen || '?'} / ${letterId || (seg.link && seg.link.letterTitle) || seg.label}` });
@@ -464,13 +434,8 @@ export function extractCites(input) {
 }
 
 /**
- * Regarding The Holy Days is a ghost album: each entry re-presents a letter or
- * a Words To Live By entry from another collection (`sourceLabel` names it).
- * Map each Holy Days entry to its source, so a verse cited by both reads as
- * one citation in its own collection, not two. Match by title, then by id,
- * then by the source's title or id opening the Holy Days one ("I Am The
- * Passover" / "I Am The Passover and The Lamb, ...").
- *
+ * Each entry of The Holy Days to the letter it came from, so that a verse cited by both counts once. By title, then id,
+ * then when one begins with the other.
  * @param {any[]} hdEntries
  * @param {Map<string, {letters:any[]}>} collections
  * @param {(label:string) => (string|null)} resolveCollection
@@ -515,13 +480,11 @@ function siteKey(s) {
 }
 
 /**
- * Group sites into entries in reading order and dedupe them.
- *
  * @param {Site[]} sites
  * @param {(key:string, target:object) => {order:number, title:string}|null} describe
- *   the entry's place in reading order and its title
+ * the entry's place in reading order and its title
  * @returns {{ entries: Array<{key:string, target:object, order:number, title:string,
- *   sites:Site[]}>, duplicateSites:number, edges:number }}
+ * sites:Site[]}>, duplicateSites:number, edges:number }}
  */
 export function groupCites(sites, describe) {
   /** @type {Map<string, any>} */
@@ -557,25 +520,23 @@ const SUB_RANK = { intro: 0, ot: 1, nt: 2, vot: 3 };
 function subRank(s) { return s.sub ? (SUB_RANK[s.sub[0]] + 1) * 10000 + s.sub[1] : 0; }
 
 /**
- * The shipped form of the grouped citations (`votCites` in the asset):
+ * As it ships (`votCites`):
  *
- *   [{ c, id, sid?, t, s: [site, ...] }, ...]   in reading order, where
- *     c   collection volKey, or "studies"
- *     id  the letter / entry / study chapter id; sid the study id
- *     t   its title (cards name a citation before the corpus has loaded)
- *     s   its sites, each a small array:
- *         [v, k, p, extra?, sub?, ve?]
- *           v     verse id (the start of the cited passage)
- *           k     kind: 0 footnote, 1 votNote, 2 wtlb, 3 study (CITE_KINDS)
- *           p     block (Format A) or paragraph (Format B) index
- *           extra footnote number (string), or the inline-ref ordinal r
- *                 (number), or a votNote's quoted span [o, n]; null if none
- *           sub   [part, index] inside a prophecy group, or null
- *           ve    last verse id when the cite covers more than one verse
- *         trailing nulls are dropped.
+ * [{ c, id, sid?, t, s: [site, ...] }, ...] in reading order
+ * c collection volKey, or "studies"
+ * id the letter / entry / study chapter; sid the study
+ * t its title, for a card before the corpus is loaded
+ * s its sites:
+ * [v, k, p, extra?, sub?, ve?]
+ * v verse id, the start of the passage
+ * k kind: 0 footnote, 1 votNote, 2 wtlb, 3 study (CITE_KINDS)
+ * p block (Format A) or paragraph (Format B)
+ * extra a footnote's number (string), an inline ref's ordinal (number), a votNote's span [o, n], or null
+ * sub [part, index] in a prophecy group, or null
+ * ve the last verse id, when there are several
+ * nulls at the end are left out.
  *
- * decode.js expands this back to one edge per (verse, entry) — the shape
- * every consumer has read since 2026-08 — each carrying its sites in `at`.
+ * decode.js makes of it one edge for each (verse, entry), with the sites in `at`.
  */
 export function encodeCites(entries) {
   return entries.map((e) => {
@@ -594,16 +555,14 @@ export function encodeCites(entries) {
 }
 
 /**
- * The shipped form of the Bible Studies' prophecy pairs and letter-links
- * (`studyLinks` in the asset), one row per study chapter in study order:
+ * As it ships (`studyLinks`), a row for each study chapter:
  *
- *   [{ sid, id, pr?: [[p, a, b], ...], l?: [[p, volKey, letterId, sub?], ...] }, ...]
- *     pr  prophecy groups: block p pairs Old Testament verse a with its New
- *         Testament fulfilment b (the first passage each part cites)
- *     l   letter-links: block p (sub inside a prophecy group) links the letter
+ * [{ sid, id, pr?: [[p, a, b], ...], l?: [[p, volKey, letterId, sub?], ...] }, ...]
+ * pr prophecy groups: in block p the Old Testament verse a and its fulfillment b (the first passage of each)
+ * l letter-links: block p links the letter
  *
- * decode.js expands it to graph.prophecy [{a, b, studyId, chapterId, p}] and
- * graph.votLinks [{kind:'studyLetter', studyId, chapterId, volKey, letterId, p, sub?}].
+ * decode.js makes of it graph.prophecy [{a, b, studyId, chapterId, p}] and graph.votLinks [{kind:'studyLetter',
+ * studyId, chapterId, volKey, letterId, p, sub?}].
  * @param {Array<{a:number, b:number, studyId:string, chapterId:string, p:number}>} prophecy
  * @param {Array<{studyId:string, chapterId:string, volKey:string, letterId:string, p:number, sub?:[string, number]}>} votLinks
  * @param {(studyId:string, chapterId:string) => number} orderOf  the chapter's place in study order
@@ -627,9 +586,7 @@ export function encodeStudyLinks(prophecy, votLinks, orderOf) {
 }
 
 /**
- * A Bible Study's name as a citation card's collection line: its title up to
- * the first subtitle break (": ", " - ", " ("), so "YAHUSHUA More Than a Man:
- * YahuShua Is The Fulfillment of ..." reads "YAHUSHUA More Than a Man".
+ * Up to the first ": ", " - " or " (", so "YAHUSHUA More Than a Man: ..." reads "YAHUSHUA More Than a Man".
  * @param {string} title
  */
 export function shortStudyTitle(title) {

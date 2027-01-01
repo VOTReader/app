@@ -1,21 +1,7 @@
 /**
- * audio-renditions-lib — THE rules that turn a pile of mapped audio-letter
- * candidates into the renditions a listener can choose between.
- *
- * Pure: no fs, no vm, no writes. gen-audio-manifest.mjs does the Drive-listing
- * parsing and the corpus matching and hands the result here; the gate
- * (check-audio-manifest.js) and the tests read the same functions, so the
- * shipped manifest and the thing that checks it cannot drift apart.
- *
- * WHY THIS FILE EXISTS (2026-09-04, Corbin's request via FlockSync v2 §5).
- * The composition rules used to live inline in the generator, and one of them
- * silently threw work away: a reader's rendition was discarded when it had
- * fewer main tracks than the primary. Timothy reading two of a letter's five
- * sections simply did not exist as far as the app was concerned. The archive
- * has 72 Timothy and 38 Benjamin distinct recordings; every one of them is
- * supposed to reach the reader, partial or not. A rendition is now dropped for
- * exactly ONE reason — it is the same set of assets as the primary — and a
- * partial one ships with a note saying what it is.
+ * Which readings of a letter a listener can choose from, out of all the recordings found for it. Pure, and used by
+ * gen-audio-manifest.mjs, its check and the tests alike. A reading is left out for ONE reason only, that it is exactly
+ * the primary's recordings; a part of a letter is offered with a note that says so.
  */
 
 import { createHash } from 'node:crypto';
@@ -27,16 +13,14 @@ export const READER_RANK = Object.freeze({ B: 3, T: 2, V: 1, M: 0 });
 export const READER_CODES = Object.freeze(['B', 'T', 'V', 'M']);
 
 /**
- * How a recording that is not in the app is named in this public repository: by a mark of its Drive id, because the id
- * itself opens the file for whoever reads it, and the folders are the flock's own.
+ * For this public repository: a Drive id opens the file for whoever reads it.
  * @param {string} id
  * @returns {string}
  */
 export const idMark = (id) => createHash('sha256').update(String(id)).digest('hex').slice(0, 16);
 
 /**
- * The reader a filename claims. "(read by text-to-speech - Benjamin)" is
- * BENJAMIN: he produced it, and his rank is what makes his readings supersede.
+ * "(read by text-to-speech - Benjamin)" is BENJAMIN: he made it.
  * @param {string} name  a file name or a path ending in one
  * @returns {'B'|'T'|'V'|'M'}
  */
@@ -50,17 +34,11 @@ export function readerFromFilename(name) {
   return 'V';
 }
 
-/**
- * The Drive folders that hold LETTER audio. Everything else is a different
- * surface and never enters this manifest: the AI song variants, the Gospel of
- * John movie audio, the Bible-Letter Studies (tracks span several study
- * chapters) and the TSOT New Testament (Bible chapters).
- */
+/** The Drive folders WITHOUT letters: songs, the Gospel of John, the studies, the New Testament. */
 export const NON_LETTER_ROOT =
   /^(AI Songs of the Letters|The Gospel of John Movie Audio|(\d+\. )?Bible-Letter Studies|(\d+\. )?TSOT New Testament)/;
 
-/** Benjamin's own folder at the top of the Drive, whatever number it carries. A stale copy of it lies INSIDE folder 10
- *  ("10. …/19. Audio Letters - Read by Benjamin/"), so the start of the path is part of the rule. */
+/** At the top of the Drive only, whatever its number: an old copy lies within another folder. */
 export const BENJAMIN_ROOT = /^(\d+\. )?Audio Letters - Read by Benjamin\//;
 
 /** The completeness note of a reading that leaves out some of its letter where no part count can say it: a flock
@@ -73,31 +51,18 @@ export function isLetterAudio(path) {
 }
 
 /**
- * The Bible-Letter Studies folder, the ONLY place a study recording is looked
- * for. The scope is load-bearing, not tidiness: a Bible/Letter Study is BUILT
- * from letters, so its chapter titles are letter titles verbatim —
- * `lamb-of-god-ch13` is "Wisdom Regarding Those Who Killed The Messiah…", which
- * is letter V1.004. Measured 2026-09-05: matching titles across the whole
- * listing claims 25 LETTER recordings as study chapters, in nine folders plus
- * the AI songs. A stolen id is a real recording that reaches nothing, which
- * looks exactly like a dropped one.
+ * The ONLY place where a study's recording is looked for: a study is made from letters and its chapters have their
+ * titles, so over the whole listing they would take letters' recordings. The folder's number is Timothy's order and can
+ * change.
  */
 // The folder number is Tim's ordering, not part of the rule: he renumbered 17 -> 18 by 2026-10-21 (align al8).
 export const STUDY_ROOT = /^(\d+\. )?Bible-Letter Studies\//;
 
-/** Title text reduced to what survives punctuation, case and spacing drift:
- *  the archive writes "Purity Part One_Purity is Important to God_1.1-1.4"
- *  where the corpus says "Purity Part One: Purity is Important to God". */
+/** Without punctuation, case and spaces. */
 const _normTitle = (s) => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '');
 
 /**
- * The study chapter a recording in the studies folder IS, or null.
- *
- * EXACTLY ONE match, by owner rule: zero (a PDF, or a reading of something not
- * in the corpus) and many (one track spanning a whole study — the Lamb of God
- * file covers fifteen chapters and must be CUT, not mapped) both mean "not a
- * one-to-one study chapter" and are the caller's problem, not this function's.
- *
+ * EXACTLY ONE chapter, or null: one recording over a whole study must be cut, not mapped.
  * @param {string} path      listing path, e.g. "17. Bible-Letter Studies/Purity Part One_….mp3"
  * @param {Array<{id: string, title: string}>} chapters  every study chapter in the corpus
  * @returns {string|null} the studyChapterId, e.g. "purity-ch1"
@@ -110,15 +75,12 @@ export function studyChapterFor(path, chapters) {
 }
 
 /**
- * Compose reader R's own standalone rendition of a letter from its candidate
- * pool: same precedence as the primary flatten (full > sections > parts, one
- * addendum last), restricted to R's files, first-seen per slot (which is what
- * silently drops same-reader duplicate uploads).
- *
+ * One reader's own reading of a letter, put together as the primary is (full, then sections, then parts, one addendum
+ * last); the first of each, so a second upload is dropped.
  * @param {Array<{kind:string, n:number, id:string, reader:string}>} cands
  * @param {string} reader
  * @returns {{ kind: 'full'|'sections'|'parts', rows: Array<{id:string, label:string|null}> }}
- *   `rows` is empty when R recorded nothing usable.
+ * `rows` is empty when R recorded nothing usable.
  */
 export function renditionFor(cands, reader) {
   const seen = new Set();
@@ -149,18 +111,12 @@ export function renditionFor(cands, reader) {
   if (!list.length) return { kind, rows: [] };   // an addendum alone is not a rendition
   const add = firsts.find((c) => c.kind === 'addendum');
   if (add) list.push({ id: add.id, label: 'Addendum' });
-  // NOTE: a lone row keeps its ordinal here. Dropping it is a display choice
-  // that only composeAlternates can make, because only it knows whether the
-  // rendition is COMPLETE — "Part 1" alone is noise when that is the whole
-  // letter and load-bearing when it is one part of five.
+  // One row alone keeps its number: only composeAlternates knows whether that is the whole letter.
   return { kind, rows: list };
 }
 
 /**
- * How many distinct slots of one shape the WHOLE candidate pool knows about —
- * the only ground truth available for "how long is this letter". Used to say
- * "2 of 5 sections" instead of the useless bare "2 sections".
- *
+ * Over ALL candidates, for that is all there is to tell how long a letter is ("2 of 5 sections").
  * @param {Array<{kind:string, n:number}>} cands
  * @param {'section'|'part'} kind
  * @returns {number}
@@ -170,11 +126,7 @@ export function slotCount(cands, kind) {
 }
 
 /**
- * The note that marks a rendition as SHORTER than what the archive proves the
- * letter has. `null` for a complete rendition: a single full-letter recording
- * is always complete, and a section/part composition that covers every slot the
- * pool knows about is complete too.
- *
+ * For a reading SHORTER than what is known of the letter; null for a whole one.
  * @param {Array<{kind:string, n:number, id:string, reader:string}>} cands  the whole pool
  * @param {{kind:string, rows:Array<{label:string|null}>}} rend
  * @returns {string|null} e.g. "2 of 5 sections"
@@ -189,20 +141,12 @@ export function completenessNote(cands, rend) {
 }
 
 /**
- * Every reader rendition of one letter that is worth offering beside the
- * primary, rank-ordered (B > T > V > M).
- *
- * The ONE suppression rule (FlockSync v2 §5.3): a rendition is dropped only
- * when its complete asset-ID set is EXACTLY the primary's. Not a superset, not
- * a subset — exactly. A distinct reader is never suppressed, and a partial
- * track is never suppressed for being shorter than the primary; it ships with
- * a completeness note instead. Subset used to be the rule, and it hid every
- * reader who contributed some-but-not-all of a mixed-reader primary.
- *
+ * Everyone's reading beside the primary, by rank (B > T > V > M). Left out only when its asset ids are EXACTLY the
+ * primary's: not for being fewer, which once hid readers.
  * @param {Array<{kind:string, n:number, id:string, reader:string}>} cands
  * @param {Array<{id:string, label:string|null}>} primaryList  the flattened primary
  * @returns {Array<[string, Array<[string]|[string,string]>, string?]>}
- *   `[readerCode, rows, completenessNote?]`; rows are `[id]` or `[id, label]`.
+ * `[readerCode, rows, completenessNote?]`; rows are `[id]` or `[id, label]`.
  */
 export function composeAlternates(cands, primaryList) {
   const primaryIds = new Set(primaryList.map((t) => t.id));
@@ -215,12 +159,8 @@ export function composeAlternates(cands, primaryList) {
     const ids = r.rows.map((row) => row.id);
     if (ids.length === primaryIds.size && ids.every((id) => primaryIds.has(id))) continue;
     const note = completenessNote(cands, r);
-    // One MAIN row and nothing missing: the ordinal is noise, drop it. One row
-    // out of five: the ordinal is the point, and it is also what lets the gate
-    // tell a whole-letter reading from a fragment by looking at the data alone.
-    // The addendum never counts — it is appended after the reading, so a lone
-    // part plus an addendum is still a lone part (`one:christmas` shipped a
-    // meaningless "Part 1" chip until this filter matched completenessNote's).
+    // A single row that is the whole letter needs no number; one of five does, and the check tells a part by it. An
+    // addendum does not count.
     const bare = !note && r.rows.filter((row) => row.label !== 'Addendum').length === 1;
     const rows = r.rows.map((row) => {
       // "Addendum" is not an ordinal — it names what the row IS, and the reader
@@ -234,22 +174,9 @@ export function composeAlternates(cands, primaryList) {
 }
 
 /**
- * Collapse listing records that carry the SAME audio under different Drive
- * ids. Compare audio, not names (Machine Ops, 2026-09-03): 67 files in
- * `D:\VOT-Archive` are byte-identical copies of another file — six Benjamin
- * readings live in both his aggregate folder and their volume folder, and all
- * 21 Gospel of John chapters exist twice. A record with no `hash` is never
- * collapsed, so a listing produced before hashes existed behaves exactly as it
- * always did.
- *
- * The survivor is the one a listener should get. An id the CURRENT manifest
- * already ships wins first: the copies are byte-identical audio, so re-picking
- * between them changes nothing a listener hears and costs a fresh ~10 MB mirror
- * upload for every regeneration. After that a real collection folder beats
- * "0. ALL LETTERS", then the higher reader rank (the same audio labelled two
- * ways is one recording, and the stronger attribution is the true one), then
- * the id, so the choice is deterministic.
- *
+ * The same audio under several Drive ids, by its hash and never by name; without a hash nothing is joined. What stays:
+ * the id that is in the app already (or it would be uploaded anew), then a collection's folder before "0. ALL LETTERS",
+ * the higher reader, the id.
  * @template {{id:string, hash?:string|null, fill?:boolean, reader?:string}} T
  * @param {T[]} records
  * @param {Set<string>} [incumbent] ids the current manifest already ships
@@ -282,8 +209,10 @@ export function dedupeByAudioHash(records, incumbent) {
   return { records: out, collapsed };
 }
 
-/** What a manifest plays: its asset ids, and which one stands for each (letter or compilation list, reader, part).
- *  @param {any} m the manifest's globals @returns {{ ids: Set<string>, slots: Map<string, string> }} */
+/**
+ * Its asset ids, and which one stands for each letter or compilation, reader and part.
+ * @param {any} m the manifest's globals @returns {{ ids: Set<string>, slots: Map<string, string> }}
+ */
 function _plays(m) {
   const ids = new Set(), slots = new Map();
   const put = (/** @type {string} */ id, /** @type {any[]} */ ...slot) => {
@@ -298,10 +227,8 @@ function _plays(m) {
 }
 
 /**
- * AUDIO_REPLACED: the recordings an earlier manifest played and this one does not, each with the one that took its
- * place (the same letter, reader and part). A listener's place, star and history are kept by the recording's address,
- * so without it a better reading of a letter empties its star and starts from 0:00 (r11, 2026-12-25). What was replaced
- * before stays in, led on to the recording that plays now.
+ * The recordings played before and no more, each with the one in its place. A listener's place, star and history go by
+ * the address, and would be lost with it. Earlier ones stay in, led on to what plays now.
  * @param {any} before the globals of the manifest being overwritten @param {any} after the same, of the new one
  * @returns {Record<string, string>} old asset id -> the id that plays now
  */
@@ -324,7 +251,7 @@ export function replacedAssets(before, after) {
 }
 
 /**
- * Count reader codes across a flat list of `[id, reader, label?]` rows.
+ * Of rows `[id, reader, label?]`.
  * @param {Array<{reader?:string}|Array<any>>} rows
  * @param {(row:any)=>string|undefined} readerOf
  * @returns {Record<string, number>}
