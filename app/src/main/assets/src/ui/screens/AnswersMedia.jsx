@@ -68,7 +68,7 @@ export function AnswersMedia({ entries, site, fontScale, onBack, onSearch, onOpe
             <div className="ans-gallery">
               {idx.charts.map((c) => (
                 <button key={c.src} type="button" className="ans-thumb" aria-haspopup="dialog" onClick={() => setChart(c)}>
-                  <img src={c.src} alt={c.title + ', a chart'} loading="lazy" />
+                  <img src={c.src} alt="" loading="lazy" />
                   <span className="ans-thumb-t">{c.title}</span>
                   <span className="ans-row-sub">{dotted(c.ids.map(place))}</span>
                 </button>
