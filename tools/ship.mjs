@@ -221,14 +221,18 @@ export async function publish(cwd, sha) {
   const began = Date.now(), repo = (/github\.com[:/]([^/]+\/[^/]+?)(?:\.git)?\/?$/.exec(git(cwd, 'remote', 'get-url', 'origin')) || [])[1];
   const has = async () => { const live = await liveSha(); if (live === sha) return true; try { git(cwd, 'merge-base', '--is-ancestor', sha, live); return true; } catch (_e) { return false; } };
   if (await has()) { say('live already'); return; }
-  gh('workflow', 'run', PUBLISH, '-R', repo, '--ref', 'main');
+  const ask = () => gh('workflow', 'run', PUBLISH, '-R', repo, '--ref', 'main');
+  let failed = 0;
+  ask();
   say('publishing');
   for (let i = 0; secs(began) < 900; i++) {
     await sleep(2000);
     if (await has()) { say('live after ' + secs(began) + ' s: ' + SITE); return; }
     if (i % 8 !== 7) continue;
     const run = JSON.parse(gh('run', 'list', '-R', repo, '--workflow', PUBLISH, '--limit', '1', '--json', 'databaseId,status,conclusion,url,createdAt'))[0];
-    if (run && Date.parse(run.createdAt) > began - 60000 && run.status === 'completed' && run.conclusion !== 'success') throw new Error('the publish failed, the site is as it was: ' + run.url + '\n' + gh('run', 'view', String(run.databaseId), '-R', repo, '--log-failed').split('\n').slice(-30).join('\n'));
+    if (!run || run.databaseId === failed || Date.parse(run.createdAt) < began - 60000 || run.status !== 'completed' || run.conclusion === 'success') continue;
+    if (!failed) { failed = run.databaseId; ask(); say('GitHub did not take it, once more: ' + run.url); continue; }   // (its own step can lose the package it was just handed)
+    throw new Error('the publish failed, the site is as it was: ' + run.url + '\n' + gh('run', 'view', String(run.databaseId), '-R', repo, '--log-failed').split('\n').slice(-30).join('\n'));
   }
   throw new Error('not live after 15 minutes: gh run list -R ' + repo + ' --workflow ' + PUBLISH);
 }
