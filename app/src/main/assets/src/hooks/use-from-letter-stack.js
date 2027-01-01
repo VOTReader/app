@@ -46,7 +46,8 @@ export function reopenFootnoteOf(entry) {
   const note = entry && (entry.sourceNote || (entry.sourceFootnote != null ? { num: entry.sourceFootnote } : null));
   if (!note) return null;
   const page = entry.sourceScreen === 'bible-study-chapter' ? entry.sourceStudyChapterId
-    : entry.sourceScreen === 'matthew-ch' ? 'matthew-' + entry.sourceChapterNum : entry.sourceLetterId;
+    : entry.sourceScreen === 'matthew-ch' ? 'matthew-' + entry.sourceChapterNum
+      : entry.sourceScreen === 'bible-ch' ? entry.sourceBookId + '-' + entry.sourceChapterNum : entry.sourceLetterId;
   return page ? { page, note } : null;
 }
 

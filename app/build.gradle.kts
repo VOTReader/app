@@ -213,7 +213,7 @@ android {
             "plan-bible-words.js", "plan-builder.js", "plan-catalog.js", "plan-engine.js", "plan-lay.js", "plan-shelves.js",
             "vot-note-label.js",
             // ...and the reading order's tables (utils/reading-order.js, data/plan-catalog.js).
-            "canon-books.js", "reading-index.js", "reading-words.js",
+            "canon-books.js", "heading-passages.js", "reading-index.js", "reading-words.js",
             // bible-audio-manifest.js rides bundle-a too, but the gate reads it as one of the "src/data/bible-" +
             // code translations (a family match) and refuses to see it excluded: it stays, the one dead file left.
             "*.test.jsx",

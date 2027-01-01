@@ -196,6 +196,10 @@ Song of Solomon names who speaks (`<Friends>` in a verse's code): drawn above hi
 the code of a verse, "1TA18A25"); `tools/gen-verse-lines.test.js` fails when a verse's words change under its lines: run
 the generator again, or that verse's lines may begin at the wrong word. No CORPUS_VERSION bump: the texts are untouched.
 
+`src/data/heading-passages.js`: the passages the NKJV prints under its headings (Matthew 14, Mark 6 and Luke 9 over John 6:1), by the first
+verse of the app's own section. `node tools/gen-heading-passages.mjs DIR` writes it from the pages `gen-verse-lines.mjs --fetch DIR nkjv` brings; after a
+heading moved, run it again.
+
 `paras` in the same file says which verses begin a paragraph, for Settings > Reading > Verses in paragraphs: "4 7-9v 10:45" is a
 paragraph at 4, verses 7 to 9 each on a line of their own (a poem's), and a paragraph inside 10, at its 45th character. The NKJV's, WEB's,
 HNV's, ASV's, BSB's and NET's come out of the same pages and files as their lines. The others' stand in `tools/bible-paragraphs.tsv`, whose

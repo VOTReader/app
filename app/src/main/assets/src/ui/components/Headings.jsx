@@ -5,6 +5,8 @@
 
 import { apostrophes } from '../../utils/chapter-heading.js';
 import { tapToggle } from '../../utils/tap-guard.js';
+import { RefName } from './RefName.jsx';
+import { WordLink } from './WrittenRefs.jsx';
 
 /** @param {{ text: string }} props */
 export function Headings({ text }) {
@@ -14,6 +16,13 @@ export function Headings({ text }) {
     <React.Fragment key={i}>{i ? <span className="heading-dot"> </span> : null}<span className="one-heading">{t}{i < all.length - 1 ? <span className="sr-only">,</span> : null}</span></React.Fragment>
   ))}</>;
 }
+
+/** The same told elsewhere, under a section's heading: "Matthew 14:13-21 · Mark 6:30-44". @param {{ refs?: string, onRef: (ref: string) => void }} props */
+export const HeadingPassages = ({ refs, onRef }) => (refs ? (
+  <div className="section-also">{refs.split('; ').map((ref, i) => (
+    <React.Fragment key={ref}>{i ? <span className="heading-dot"> </span> : null}<span className="one-heading"><WordLink onGo={() => onRef(ref)}><RefName name={ref} /></WordLink></span></React.Fragment>
+  ))}</div>
+) : null);
 
 /** What a tap put away, offered back. @param {{ what: string, show: () => void, className?: string }} props */
 export const Restore = ({ what, show, className = '' }) => <button className={'hero-subtitle-restore' + className} onClick={tapToggle(show)} title={'Show ' + what} aria-label={'Show ' + what}>{'+ Show ' + what}</button>;

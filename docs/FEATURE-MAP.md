@@ -15,6 +15,7 @@ READ
   Hebrew and Greek, word by word      a verse › Hebrew, Greek                               OriginalWords
   Matthew's study notes               the switch under the chapter's title · ⋯              ModeToggle, InlineNotes, StudyPanels
   section headings, shown or hidden   tap one · Settings › Reading                          BibleChapterView
+  the same told in another book        under a section heading: "Mark 6:30-44"                HeadingPassages, data/heading-passages.js
   a prophecy and its fulfillment      Studies › More Than a Man › a part                    ProphecyCard, ProphecyGroup
   a group of topics, in order         Answers › a group › Read all in order                 AnswersHome, AnswersShelf
   charts, videos, PDFs                Answers › Charts and videos                           AnswersMedia

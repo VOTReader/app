@@ -2204,7 +2204,7 @@
     @media (hover: hover) { .fn-ref:not([data-note-open]):hover { border-color:var(--accent); } }
     .hl-mark .fn-ref:not([data-note-open]) { border-color:currentColor; background:none; color:inherit; }
     :is(.inline-scrip-ref, .wtlb-cite)[data-note-open] { border-radius:4px; background:var(--accent-soft); color:var(--accent); box-shadow:0 0 0 3px var(--accent-soft); }
-    :is(.scripture-ref, .inline-note-scripture)[data-note-open] { background:var(--accent-soft); }
+    :is(.scripture-ref, .inline-note-scripture, .written-ref)[data-note-open] { background:var(--accent-soft); }
 
     /* It floats over the player where one is open; the page is not dimmed, but no cut-off line shows in the gap under
        it (the second shadow). In the page only while open or on its way out (NoteCard.jsx, LEAVE_MS). */
@@ -3548,6 +3548,8 @@
        the marks work; "auto" remembers each section's real height after its first paint. */
     .section-block { margin-bottom:1.8rem; content-visibility:auto; contain-intrinsic-size:auto 500px; }
     .section-heading { font-family: var(--font-ui); font-size: var(--ts-label); letter-spacing: var(--track-label); text-transform:uppercase; color: var(--label); margin-bottom:0.8rem; } /* no underline (Corbin) */
+    .section-also { margin:-0.5rem 0 0.7rem; font-family: var(--font-ui); font-size: var(--ts-meta); line-height:1.9; color: var(--label); }   /* the same told elsewhere (Headings.jsx) */
+    .section-also .written-ref { color: var(--gold-dim); text-decoration:none; }
     /* A poem's verse in its publisher's lines (VerseLines.jsx), inline all the way: every row hangs at --hang, and .vl,
        before a line, breaks and pulls it back out (its ::after is a joiner of no width). .vl holds the space between
        two lines, kept by pre-wrap, or a copy would join their words. The largest text takes a smaller --hang: 12vw

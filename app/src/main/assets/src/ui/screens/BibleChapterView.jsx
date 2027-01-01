@@ -25,7 +25,10 @@ import { OriginalText } from '../../utils/original-words.js';
 import { useChapterPicker } from '../components/ChapterPicker.jsx';
 import { linesBeside, linesKept, linesOf, partedAt, startsOf, titleOf, useChapterLines, wantLines } from '../components/VerseLines.jsx';
 import { keepReadersLine, holdReadersLine } from '../../utils/keep-line.js';
-import { HeroHeadings, Restore } from '../components/Headings.jsx';
+import { HeadingPassages, HeroHeadings, Restore } from '../components/Headings.jsx';
+import { HEADING_PASSAGES } from '../../data/heading-passages.js';
+import { NoteCard } from '../components/NoteCard.jsx';
+import { useNoteReopen } from '../../hooks/use-note-place.js';
 import { apostrophes, restoredBook } from '../../utils/chapter-heading.js';
 import { chapterName } from '../../utils/chapter-name.js';
 import { JournalHere, JournalHereMenu } from '../components/JournalHere.jsx';
@@ -48,6 +51,11 @@ export function BibleChapterView(props) {
   const inert = !usePageActive();
   const ends = usePageEnds();
   const bodyRef = React.useRef(null);
+  /* The passage open from under a heading (NoteCard.jsx). */
+  const [note, setNote] = React.useState(/** @type {import('../components/NoteCard.jsx').NoteItem | null} */ (null));
+  useNoteReopen(book.id + '-' + chapter.num, inert, setNote);
+  const openRef = React.useCallback((/** @type {string} */ ref) => setNote({ ref }), []);
+  const goToRef = onNavigateToLink ? (/** @type {any} */ endpoint) => { setNote(null); onNavigateToLink(endpoint, { ...journal.from, sourceNote: note }); } : null;
   // The words match the voice: while this book's recording is loaded, the chapter shows its translation
   // (utils/audio-text-edition.js). A string, so the clock's ticks don't render the chapter.
   const recording = React.useSyncExternalStore(React.useCallback((cb) => AudioPlayer.subscribe(cb), []), () => recordingTranslationFor(AudioPlayer, book.id));
@@ -364,6 +372,7 @@ the end of its box. */}
 
             // Without the headings all the chapter's verses are one block.
             if (!headingsVisible) return block(chapter.sections.flatMap((s) => s.verses));
+            const also = HEADING_PASSAGES[book.id] || {};
             return chapter.sections.map((sec, si) => (
               <div key={si} className="section-block">
                 {headed(sec) && !saidAbove ? (
@@ -378,6 +387,7 @@ the end of its box. */}
                     {getSectionHeading(si, sec)}
                   </div>
                 ) : null}
+                {headed(sec) ? <HeadingPassages refs={also[chapter.num + ':' + sec.verses[0].n]} onRef={openRef} /> : null}
                 {block(sec.verses)}
               </div>
             ));
@@ -408,6 +418,7 @@ the end of its box. */}
         />
       )}
       {pick.sheet}
+      {!inert && <NoteCard id="bible-note" item={note} lookup={lookupVersesFromBooks} onClose={() => setNote(null)} onGoToRef={goToRef} />}
     </ScreenLayout>
   );
 }
