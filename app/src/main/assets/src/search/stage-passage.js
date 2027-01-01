@@ -3,6 +3,7 @@
 
    "rich young ruler" opens Matthew 19:16-30, and under its card stood the typed words' best verses anywhere: Ruth 3:10 says
    "young" and "rich". Under 159 of the 428 names a verse of another story came first. Now the story's own come first:
+     - its verse that says the name word for word ("fishers of men", "more than conquerors", "the number of the beast");
      - where it is told again: another book's section under the same heading (Mark 10:17, Luke 18:18);
      - its verse most read (worth.js), one that says the name before one that does not ("Well done, good and faithful servant");
      - the verses elsewhere that say the name ("Remember Lot's wife", Luke 17:32), and more of its own: these before those when
@@ -93,18 +94,19 @@ export function passageStage(ctx) {
   const found = new Set(out), secs = (passagesNow() || { list: [] }).list, ids = verseIds();
   const told = toldAgain(secs, p).map((key) => take(ids.get(key))).filter(Boolean);
   // its verses, the most read first, but the one the card quotes
-  /** @type {Array<{ id: string, worth: number }>} */ const best = [];
+  /** @type {Array<{ id: string, worth: number, line: boolean }>} */ const best = [];
   for (const s of secs) {
     if (bookOf(s.bookId) !== book || s.ch < p.chapter || s.ch > (p.chapterEnd || p.chapter)) continue;
     for (let v = s.v; v <= s.ve; v++) {
       const at = s.ch * 1000 + v, id = ids.get(book + ':' + s.ch + ':' + v);
       if (!inPassage(p, book, s.ch, v) || !id || (short && p.verseStart && at === from)) continue;
-      const toks = new Set(docTokens(id, index().getStoredFields(id)).map(lemma));
+      const said = docTokens(id, index().getStoredFields(id)), toks = new Set(said.map(lemma)), line = nearPhrase(said, typedTokens, STOP) >= 1;
       const worth = worthOf(book, s.ch, v) + name.filter((w) => toks.has(w)).length;
-      if (worth) best.push({ id, worth });
+      if (worth) best.push({ id, worth, line });
     }
   }
-  const own = [...new Set(best.sort((a, b) => b.worth - a.worth).slice(0, OWN + 1).map((x) => take(x.id)))].filter(Boolean).slice(0, OWN);
+  const read = best.sort((a, b) => +b.line - +a.line || b.worth - a.worth).slice(0, OWN + 1).map((x) => ({ e: take(x.id), line: x.line })).filter((x) => x.e);
+  const own = [...new Set(read.map((x) => x.e))].slice(0, OWN), line = read[0]?.line ? 1 : 0;
   const others = out.filter((/** @type {any} */ e) => inside(e.doc) && !own.includes(e) && !(short && p.verseStart && verse(e.doc) === from));
   /** @type {any[]} */ const titled = [], says = [], loose = [], vouched = [], whole = [], rest = [];
   for (const e of new Set([...out, ...rankedIds.slice(0, REACH).map(take)])) {
@@ -117,7 +119,7 @@ export function passageStage(ctx) {
   }
   const on = (/** @type {any[]} */ l, /** @type {string} */ side) => l.filter((e) => sideOf(e.doc) === side);
   const said = on(says, 'scriptures'), few = said.length <= FEW;
-  const bible = [...told, ...own.slice(0, 1), ...(few ? said : []), ...own.slice(1), ...(few ? [] : said), ...on(loose, 'scriptures'), ...others, ...on(vouched, 'scriptures')];
+  const bible = [...own.slice(0, line), ...told, ...own.slice(line, 1), ...(few ? said : []), ...own.slice(1), ...(few ? [] : said), ...on(loose, 'scriptures'), ...others, ...on(vouched, 'scriptures')];
   const texts = [...titled, ...on(says, 'volumes'), ...on(loose, 'volumes'), ...on(vouched, 'volumes'), ...whole, ...on(rest, 'volumes')];
   if (!bible.length && !texts.length) return;
   // the first screen's (page-order.js), the side that led still leading, then all the others

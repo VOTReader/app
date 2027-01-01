@@ -23,8 +23,8 @@ beforeAll(async () => {
       nehemiah: { 1: ['Lanterns were carried to the wall, lanterns of brass.', 'The lanterns hung by the gate.', 'They wrote to confirm this second letter about the feast.', 'He lit the lanterns in the dark.', 'I have lost my lantern, he said.'] },
       psalms: { 23: ['The LORD is my shepherd; I shall not want.', 'He makes me to lie down in green pastures.'], 118: { 14: 'The LORD is my strength and song, the LORD is my shield.' } },
       proverbs: { 31: ['Marriage is held in honor, marriage and the marriage bed.'] },
-      matthew: { 19: { 'The Rich Young Ruler': { 16: 'Now behold, one came and said to Him, Good Teacher, what shall I do?', 22: 'But when the young man heard that saying, he went away sorrowful.' } } },
-      mark: { 10: { 'The Rich Young Ruler': { 17: 'As He was going out on the road, one came running.', 22: 'He was sad at this word, for he had great possessions.' } } },
+      matthew: { 4: { 'Fishermen Called': { 18: 'And Jesus, walking by the Sea of Galilee, saw two brothers.', 19: 'Follow Me, and I will make you fishers of men.' } }, 19: { 'The Rich Young Ruler': { 16: 'Now behold, one came and said to Him, Good Teacher, what shall I do?', 22: 'But when the young man heard that saying, he went away sorrowful.' } } },
+      mark: { 1: { 'Fishermen Called': { 16: 'And as He walked by the Sea of Galilee, He saw Simon.' } }, 10: { 'The Rich Young Ruler': { 17: 'As He was going out on the road, one came running.', 22: 'He was sad at this word, for he had great possessions.' } } },
       luke: { 17: { 'The Kingdom': { 32: 'Remember Lot’s wife.' } }, 18: { 'The Rich Young Ruler': { 18: 'Now a certain ruler asked Him, saying, Good Teacher.' } }, },
       acts: { 12: { 'Rhoda at the Door': { 13: 'As Peter knocked, a girl named Rhoda came to answer.', 15: 'But they said to her, You are beside yourself.' } } },
     },
@@ -119,6 +119,7 @@ describe('a story', () => {
     expect(refs(r)).not.toContain('Ruth 3:10');
     expect(await texts('rich young ruler', { allWords: true })).toContain('Ruth 3:10');
     expect((await texts("lot's wife")).slice(0, 2)).toEqual(['Genesis 19:26', 'Luke 17:32']);
+    expect((await texts('fishers of men')).slice(0, 2)).toEqual(['Matthew 4:19', 'Mark 1:16']);   // (its own verse that says the name, before all)
   });
 });
 
