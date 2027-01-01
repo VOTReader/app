@@ -30,19 +30,19 @@ function WorkRow({ id, w, picks, onPicks, has }) {
 function WorkPages({ w, picks, onPicks }) {
   const items = wholeItems(w), p = picks.find((x) => x.t === w.t && x.id === w.id), on = (/** @type {any} */ id) => !!p && (!p.some || p.some.includes(id)), unit = unitOf(w);
   return (<>
-    <ul className="ui-group is-whole pl-picks"><PickRow on={stateOf(picks, [w])} name="All" amount={count(items.length, unit)} onToggle={() => onPicks((q) => setAll(q, [w], stateOf(q, [w]) !== true))} /></ul>
+    <ul className="ui-group pl-picks"><PickRow on={stateOf(picks, [w])} name="All" amount={count(items.length, unit)} onToggle={() => onPicks((q) => setAll(q, [w], stateOf(q, [w]) !== true))} /></ul>
     {w.t === 'b' || w.t === 'g' ? (
       <div className="pl-grid" role="group" aria-label={w.name}>
         {items.map((it, i) => { const id = itemId(it); return <button key={it.k} type="button" role="switch" className="pl-num" aria-checked={on(id)} aria-label={w.t === 'b' ? chapterName(w.name, i + 1) : 'Page ' + (i + 1)} onClick={() => onPicks((q) => toggleOne(q, w, id))}>{i + 1}</button>; })}
       </div>
-    ) : <ul className="ui-group is-whole pl-picks">{items.map((it) => <PickRow key={it.k} on={on(itemId(it))} name={readingName(it).name} onToggle={() => onPicks((q) => toggleOne(q, w, itemId(it)))} />)}</ul>}
+    ) : <ul className="ui-group pl-picks">{items.map((it) => <PickRow key={it.k} on={on(itemId(it))} name={readingName(it).name} onToggle={() => onPicks((q) => toggleOne(q, w, itemId(it)))} />)}</ul>}
   </>);
 }
 
 /** @param {{ id: string, shelf?: string, work?: string, picks: Pick[], onPicks: OnPicks, has: Set<string> }} props */
 export function PlanPick({ id, shelf, work, picks, onPicks, has }) {
   const [find, setFind] = useKept('find', ''), row = { id, picks, onPicks, has }, w = work ? workOf(work) : null, on = shelves().find((s) => s.id === shelf);
-  const rows = (/** @type {Work[]} */ works) => <ul className="ui-group is-whole pl-picks">{works.map((x) => <WorkRow key={workKey(x)} w={x} {...row} />)}</ul>;
+  const rows = (/** @type {Work[]} */ works) => <ul className="ui-group pl-picks">{works.map((x) => <WorkRow key={workKey(x)} w={x} {...row} />)}</ul>;
   const hits = React.useMemo(() => (w || on ? { works: [], pages: [] } : findWorks(find)), [find, w, on]);
   if (w) return <div className="root-screen pl-page"><WorkPages w={w} picks={picks} onPicks={onPicks} /></div>;
   if (on) {
@@ -60,18 +60,18 @@ export function PlanPick({ id, shelf, work, picks, onPicks, has }) {
       <ListSearch placeholder="Find a book or letter" value={find} onChange={setFind} />
       {finding ? (<>
         {hits.works.length ? <div className="pl-hits">{rows(hits.works)}</div> : null}
-        {hits.pages.length ? <ul className="ui-group is-whole pl-picks pl-hits">{hits.pages.map((h) => { const p = picks.find((x) => x.t === h.w.t && x.id === h.w.id); return (
+        {hits.pages.length ? <ul className="ui-group pl-picks pl-hits">{hits.pages.map((h) => { const p = picks.find((x) => x.t === h.w.t && x.id === h.w.id); return (
           <PickRow key={workKey(h.w) + h.id} on={!!p && (!p.some || p.some.includes(h.id))} name={h.name} sub={h.w.t === 'b' ? null : h.w.name} onToggle={() => onPicks((q) => toggleOne(q, h.w, h.id))} />
         ); })}</ul> : null}
         {hits.works.length + hits.pages.length ? null : <p className="pl-none pl-hits">None</p>}
       </>) : (<>
         <SectionLabel>What to read</SectionLabel>
-        <ul className="ui-group is-whole pl-picks">{shelves().map((s) => {
+        <ul className="ui-group pl-picks">{shelves().map((s) => {
           const st = stateOf(picks, s.works), some = s.works.reduce((n, x) => n + pickedIn(picks, x), 0);
           return <PickRow key={s.id} on={st} name={s.name} sub={st === 'some' ? all(some) + ' chosen' : s.sub} openLabel={'Open ' + s.name}
             onToggle={() => onPicks((p) => setAll(p, s.works, stateOf(p, s.works) !== true))} onOpen={() => pushPlanView(s.works.length > 1 ? { v: 'add', id, shelf: s.id } : { v: 'add', id, work: workKey(s.works[0]) })} />;
         })}</ul>
-        <ul className="ui-group is-whole pl-picks pl-every"><PickRow on={stateOf(picks, every)} name="Everything" amount={count(every.reduce((n, x) => n + wholeItems(x).length, 0), 'reading')} onToggle={() => onPicks((p) => setAll(p, every, stateOf(p, every) !== true))} /></ul>
+        <ul className="ui-group pl-picks"><PickRow on={stateOf(picks, every)} name="Everything" amount={count(every.reduce((n, x) => n + wholeItems(x).length, 0), 'reading')} onToggle={() => onPicks((p) => setAll(p, every, stateOf(p, every) !== true))} /></ul>
       </>)}
     </div>
   );
