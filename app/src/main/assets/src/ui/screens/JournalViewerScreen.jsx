@@ -760,7 +760,6 @@ export function JournalViewerScreen(props) {
         {backHint ? (
           <div className="back-hint-row">
             <button className="back-hint-pill" onClick={jrnGoBack} aria-label={backTo}>
-              <span className="back-hint-lead"><UiIcon name="back" size="sm" className="back-hint-arrow" />Back to</span>{' '}
               <WayBackTitle title={backHint.title} volumeLabel={backHint.volumeLabel} />
             </button>
           </div>

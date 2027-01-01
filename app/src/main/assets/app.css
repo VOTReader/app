@@ -2531,12 +2531,13 @@
       background:none; border:0; color:var(--text-2); font-family:var(--font-ui); font-size:var(--fs-14);
       cursor:pointer; -webkit-tap-highlight-color:transparent; touch-action:manipulation;
       /* "Back to" never wraps; the title ellipsizes beside it, or takes a second line at a large Text Size. */
-      white-space:nowrap; flex-wrap:wrap; row-gap:0.1rem;
+      white-space:nowrap;
     }
+    .back-hint-words { display:flex; flex-wrap:wrap; align-items:center; gap:0.1rem 0.25em; min-width:0; }
     .back-hint-pill:active { opacity:0.7; }
     @media (hover: hover) { .back-hint-pill:hover { color:var(--text-1); } }
-    .back-hint-pill .back-hint-arrow { color:var(--accent); margin:0 -0.1rem 0 -0.2rem; }
-    .back-hint-pill .back-hint-lead { display:inline-flex; align-items:center; gap:0.35rem; flex:0 0 auto; }
+    .back-hint-pill .back-hint-arrow { color:var(--accent); margin:0 0 0 -0.2rem; }
+    .back-hint-pill .back-hint-lead { flex:0 0 auto; }
     .back-hint-pill .back-hint-title { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:max(56vw, 100% - 6.2em); }
     .vot-large-text .back-hint-pill .back-hint-title { max-width:100%; }   /* longer than the room beside "Back to", it has the next line whole */
     /* The volume and the letter on one line where both fit, else the letter alone (the line above it is out of the

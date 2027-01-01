@@ -9,7 +9,7 @@ import { deleteNoteWithUndo, noteCanKeepHighlight } from '../../utils/annotation
 import { uncoveredLine } from '../../renderer/mark-overlap.js';
 import { NoteDeleteChoice } from '../components/NoteDeleteChoice.jsx';
 import { countOf } from '../../utils/download-tree.js';
-import { UiIcon } from '../components/UiIcon.jsx';
+import { WayBackTitle } from '../components/BackHintPill.jsx';
 import { relativeDate } from '../../utils/dates.js';
 import { foldLower } from '../../utils/fold-accents.js';
 import { BarMenu } from '../components/RootNav.jsx';
@@ -316,8 +316,7 @@ export function NotesIndexScreen({ onBack, onOpenNote, onEditNote, onMoveNote, o
               onClick={() => { setBackPill(null); onBack(); }}
               aria-label={'Back to ' + backPill.title}
             >
-              <span className="back-hint-lead"><UiIcon name="back" size="sm" className="back-hint-arrow" />Back to</span>{' '}
-              <span className="back-hint-title">{backPill.title}</span>
+              <WayBackTitle title={backPill.title} />
             </button>
           </div>
         )}

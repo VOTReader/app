@@ -7,10 +7,19 @@
 
 import { UiIcon } from './UiIcon.jsx';
 
-/** The page the way back leads to, as its pill shows it. @param {{ title: string, volumeLabel?: string | null }} props */
+/** "‹ Back to" and the page the way back leads to, as its pill shows it. @param {{ title: string, volumeLabel?: string | null }} props */
 export function WayBackTitle({ title, volumeLabel }) {
-  if (!volumeLabel) return <span className="back-hint-title">{title}</span>;
-  return <span className="back-hint-title is-pair"><span>{volumeLabel + ' · '}</span><span>{title}</span></span>;
+  return (
+    <>
+      <UiIcon name="back" size="sm" className="back-hint-arrow" />
+      <span className="back-hint-words">
+        <span className="back-hint-lead">Back to</span>{' '}
+        {volumeLabel
+          ? <span className="back-hint-title is-pair"><span>{volumeLabel + ' · '}</span><span>{title}</span></span>
+          : <span className="back-hint-title">{title}</span>}
+      </span>
+    </>
+  );
 }
 
 /**
@@ -23,9 +32,8 @@ export function BackHintPill({ backHint, onClick, children }) {
   const pill = (
     <button className="back-hint-pill" onClick={onClick} aria-label={'Back to ' + place}>
       {backHint.plain
-        ? <span className="back-hint-lead"><UiIcon name="back" size="sm" className="back-hint-arrow" />Back to {place}</span>
-        : <><span className="back-hint-lead"><UiIcon name="back" size="sm" className="back-hint-arrow" />Back to</span>{' '}
-          <WayBackTitle title={backHint.title} volumeLabel={backHint.volumeLabel} /></>}
+        ? <><UiIcon name="back" size="sm" className="back-hint-arrow" /><span className="back-hint-lead">Back to {place}</span></>
+        : <WayBackTitle title={backHint.title} volumeLabel={backHint.volumeLabel} />}
     </button>
   );
   if (backHint.turned) return <><div className="back-hint-row at-head">{pill}</div>{children ? <div className="mini-title-anchor">{children}</div> : null}</>;
