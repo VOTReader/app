@@ -10,7 +10,7 @@
 
 import MiniSearch from './vendor/minisearch.js';
 import { searchData, setSearchEdition, setReaderWordsSource, readerWords, takeReaderWords } from './search-data.js';
-import { byWorth, isOf, isTopicWord, keepTopic, openings, setWorth, setWorthSource, saidOf, subjectOf, topicVerses, topicWords, unsaid, versesOf, worthOf, worthReady } from './worth.js';
+import { byWorth, isOf, isTopicWord, keepTopic, ofSelf, openings, setWorth, setWorthSource, saidOf, subjectOf, topicVerses, topicWords, unsaid, versesOf, worthOf, worthReady } from './worth.js';
 import { lineHolders, readAs, LINE_MIN, LINE_LEADS } from './typed-line.js';
 import { askOthers, withOthers, setWordings, setWordingsSource, readyWordings, whenWordings } from './other-bibles.js';
 import { bibleTyped, inItsBible, COMES_MS } from './other-tongues.js';
@@ -62,7 +62,7 @@ import { buildTitles, titleSteps, titleWords, nearWords } from './titles.js';
 import { lexiconSteps } from './lexicon.js';
 import { buildNoteDocs, notesSearcherAsync } from './notes-index.js';
 import { passageTable, bestPassage, toldIn } from './passages.js';
-import { afterDeath, otherWays, plainTopics, readAsk, undone } from './ask.js';
+import { afterDeath, bareOf, otherWays, plainTopics, readAsk, undone } from './ask.js';
 import { roundNumbers } from './numbers.js';
 import { lettersOf, readDate } from './letter-dates.js';
 import { sideOf } from './page-order.js';
@@ -3249,6 +3249,12 @@ async function searchTopic(query, options) {
   }
   const own = self && (await ownWords(query, plain, self, options));
   if (own) return own;
+  // "my mom died when i was ten" is of a mother's death, as "my mom died" is
+  const bare = free && !scope && !ask && ofSelf(plain) ? bareOf(asName(plain)) : '';
+  if (bare && bare !== asName(plain) && ofSelf(bare)) {
+    const r = await searchTopic(bare, options);
+    if (r.aborted || (r.asked && !(runHolders(run) || { size: 1 }).size)) return r.asked ? { ...r, asked: { ...r.asked, from: query.trim() } } : r;
+  }
   // a plain question ("how do i pray", "is it a sin to drink alcohol") about a topic readers voted on, or an everyday word ("is getting drunk a sin")
   const plainly = free && !ask ? plainTopics(plain) : [];
   const known = plainly.find((t) => topicVerses(t.topic).length > 2 || everyday(t.topic)) || plainly.map((t) => ({ topic: undone(t.topic), whole: false })).find((t) => topicVerses(t.topic).length > 2 || everyday(t.topic));

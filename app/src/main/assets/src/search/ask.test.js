@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { afterDeath, otherWays, plainTopics, readAsk, undone } from './ask.js';
+import { afterDeath, bareOf, otherWays, plainTopics, readAsk, undone } from './ask.js';
 
 const topic = (q) => { const a = readAsk(q); return a && a.topic; };
 const side = (q) => { const a = readAsk(q); return a && a.side; };
@@ -94,6 +94,14 @@ it('a question asked another way is asked the way the subjects have it too', () 
   asks('is it wrong for a christian to get a tattoo', 'can i get a tattoo');
   asks('do we have to keep the law', 'should i keep the law');
   for (const q of ['how great is our god', 'can the blind lead the blind', 'is it not written', 'should he ask for bread', 'keep the sabbath']) expect([q, otherWays(q)]).toEqual([q, []]);
+});
+
+it('what a reader says of himself is the same whenever it was and whoever did it', () => {
+  const is = (/** @type {string} */ bare, /** @type {string[]} */ list) => expect(list.map((q) => [q, bareOf(q)])).toEqual(list.map((q) => [q, bare]));
+  is('my mom died', ['my mom died when i was ten', 'my mom died last year', 'my mom died two years ago', 'my mom died in 2019', 'when i was 12 my mom died', 'last night my mom died', 'my mom died a few weeks ago', 'my mom died on christmas']);
+  is('my uncle touched me', ['my uncle touched me when i was little', 'my uncle touched me as a little kid', 'when i was a kid my uncle touched me', 'my uncle touched me when i was only five years old']);
+  is('i was raped', ['i was raped by my ex', 'i was raped by a friend of mine', 'i was raped by my uncle when i was ten', 'last summer i was raped by some guy']);
+  for (const q of ['while we were still sinners christ died for us', 'we were slaves in egypt', 'this is my body', 'in the last days', 'i was young and now am old', 'my husband drinks every night', 'i was healed by his stripes']) expect(bareOf(q)).toBe(q);
 });
 
 describe('plainTopics: what a plain question may be about, the whole of it first', () => {

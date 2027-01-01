@@ -147,6 +147,18 @@ export function otherWays(q) {
   return way ? way[1].map((w) => w + rest).filter((w) => w !== q) : [];
 }
 
+/* When it was, and who it was: "my mom died when i was ten", "last night my dog died", "i was raped by my ex". */
+const AGED = '(?:(?:about|around|just|only|still|very|an?|in|little|years?|high|old|\\d+|(?:six|seven|eigh|nine|thir|four|fif)teen|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|twenty|young|small|kids?|child|children|baby|boys?|girls?|teen(?:ager)?s?|school|college|asleep|sleeping|drunk|pregnant)(?: |$))+';
+const AGO = '(?:(?:about|almost|over|just|an?|few|couple|of|many|several|\\d+|one|two|three|four|five|six|seven|eight|nine|ten|twenty|thirty) )*(?:day|week|month|year)s? ago';
+const DAY = `(?:last|this) (?:night|morning|week|weekend|month|year|spring|summer|fall|winter|christmas|\\w+day)|yesterday|recently|${AGO}|in (?:19|20)\\d\\d|on (?:christmas|easter|\\w+day)|at (?:age )?\\d+`;
+const WHEN = new RegExp(` (?:when (?:i was|we were) ${AGED}|as an? (?:little |young )?(?:baby|child|kid|boy|girl|teen(?:ager)?)|${DAY})$|^(?:when (?:i was|we were) ${AGED}(?=(?:my|he|she|someone|i|we) )|(?:${DAY}) )`);
+const WHOM = / by (?:my|an?|some) (?:\S+ ){0,2}\S+$/;
+/** What a reader says of himself without these; any other line as it is. @param {string} q  its words alone @returns {string} */
+export function bareOf(q) {
+  const bare = q.replace(WHEN, '').replace(WHOM, '').trim();
+  return / /.test(bare) ? bare : q;
+}
+
 /** What a reader does with a thing, off it: "take the vaccine" is of the vaccine. Only to look for an everyday word or a topic: "believe in god" and
  *  "watch and pray" are of more than god and prayer. @param {string} q @returns {string} */
 export const undone = (q) => q.replace(USING, '');
