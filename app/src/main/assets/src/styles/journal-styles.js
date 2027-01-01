@@ -59,7 +59,7 @@
   R('.jrn-grow-title { font-family: var(--font-serif); font-size: min(var(--ts-display), 10vw); line-height: 1.2; font-weight: 500; }');  R('.jrn-block-textarea { background: none; color: var(--text-1); outline: none; }');
   R('.jrn-block-quote textarea { background: none; color: var(--cream); outline: none; }');
   R('.jrn-block-quote-cite { width: 100%; background: none; border: none; outline: none; font-family: var(--font-ui); font-size: var(--ts-meta); color: var(--text-2); margin-top: 8px; }');
-  // id-datasafe2 161: B / I / Scripture, in the bottom bar's place while words are selected.
+  // id-datasafe2 161: B / I, in the bottom bar's place while words are selected.
   R('.jrn-fmt-btn { min-width: 44px; min-height: 44px; padding: 0 12px; border-radius: var(--r-card); background: var(--surface-1); border: 1px solid var(--line); color: var(--gold); font-family: var(--font-ui); font-size: var(--fs-14); cursor: pointer; }');
   R('.jrn-fmt-bold { font-weight: 500; }');
   R('.jrn-fmt-italic { font-style: italic; }');

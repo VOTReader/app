@@ -7,7 +7,7 @@
    a page is drawn the same before the Bible has loaded as after.
 
    Sure rather than clever: a name written whole, or a usual short one with a
-   verse ("Rom 8:28"). "Mark 7 boxes" is a chapter to it; "mark 7" and
+   verse ("Rom 8:28"), and "Ps 23". "Mark 7 boxes" is a chapter to it; "mark 7" and
    "my job 2" are not, and neither is a chapter the book does not have.
    ═══════════════════════════════════════════════════════════════════════ */
 
@@ -34,7 +34,7 @@ export function writtenRefs(text) {
     const [, before, whole, nth, roman, word, dot, ch, v, end, far] = m;
     const name = (roman ? roman.length : nth || '') + word.toLowerCase().replace(/ /g, '');
     const written = BOOKS.get(WHOLE[name] || name);
-    const short = !written && v && /^[A-Z]/.test(word) && (dot || word.length > 2 || TWO_LETTERS.test(name)) ? BOOKS.get(BOOK_ALIASES[name]) : undefined;
+    const short = !written && (v || word === 'Ps') && /^[A-Z]/.test(word) && (dot || word.length > 2 || TWO_LETTERS.test(name)) ? BOOKS.get(BOOK_ALIASES[name]) : undefined;
     const book = written || short;
     // "Jude 3" is its verse 3: the book has one chapter.
     const only = book && book.chapters === 1 && !v;

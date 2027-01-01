@@ -80,20 +80,21 @@ export function stepEdit(h, dir) {
 }
 
 /** Where the caret belongs after a step: behind what changed. An id of a text part, 'title', or a card's id with caret -1;
- *  a part the step took away sends it to the end of the text above. @param {EntryState} was @param {EntryState} is
+ *  a part the step took away sends it to the end of the text above. `textOf`: a part's text as its field shows it.
+ *  @param {EntryState} was @param {EntryState} is @param {(part: any) => string} [textOf]
  *  @returns {{ id: string, caret: number } | null} */
-export function placeOfStep(was, is) {
+export function placeOfStep(was, is, textOf = (part) => part.text || '') {
   if (was.title !== is.title) return { id: 'title', caret: is.title.length - alike(was.title, is.title).tail };
   const isText = (/** @type {any} */ b) => b.type === 'p' || b.type === 'h2' || b.type === 'quote';
   const before = new Map(was.blocks.map((b) => [b.id, b]));
   const changed = is.blocks.find((b) => before.get(b.id) !== b) || is.blocks.find((b, i) => b !== was.blocks[i] && was.blocks.length === is.blocks.length);
   if (changed) {
-    const old = before.get(changed.id), text = changed.text || '';
-    return { id: changed.id, caret: !isText(changed) ? -1 : old ? text.length - alike(old.text || '', text).tail : text.length };
+    const old = before.get(changed.id), text = textOf(changed);
+    return { id: changed.id, caret: !isText(changed) ? -1 : old ? text.length - alike(textOf(old), text).tail : text.length };
   }
   const gone = was.blocks.findIndex((b, i) => b !== is.blocks[i]);
   const above = is.blocks.slice(0, Math.max(gone, 1)).reverse().find(isText);
-  return above ? { id: above.id, caret: (above.text || '').length } : null;
+  return above ? { id: above.id, caret: textOf(above).length } : null;
 }
 
 /* Parts deleted from an entry whose page is in the background, { partId: [entryId, when] }. Undo can still bring one back,

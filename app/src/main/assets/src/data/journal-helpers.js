@@ -14,8 +14,8 @@
    { id, type:'image', mediaId, caption?:string }
    { id, type:'audio', mediaId, caption?:string, duration?:number }
 
-   In the `text` of p, h2 and quote: **bold**, _italic_, {{ref:Book X:Y}}, [[letter:<volKey>/<letterId>]],
-   [[bookmark:<id>]], [[journal:<id>]]. */
+   In the `text` of p, h2 and quote: **bold**, _italic_, [[letter:<volKey>/<letterId>]], [[bookmark:<id>]],
+   [[journal:<id>]]; in entries from before 2027 also {{ref:Book X:Y}} (fieldText). */
 
 import { cutAtWord } from '../utils/cut-at-word.js';
 import { normalizeExcerptDisplay } from '../utils/excerpt-display.js';
@@ -28,6 +28,7 @@ import { NotebookStore } from '../stores/notebook-store.js';
 import { NOT_IN_A_NOTEBOOK } from './notebook-label.js';
 import { chapterName, psalmName } from '../utils/chapter-name.js';
 import { MONTHS, dateWords } from '../utils/day-words.js';
+import { writtenRefs } from '../utils/written-refs.js';
 import { JRN_MARKS, blockPlainText } from '../stores/journal-mark-rekey.js';
 
 export var JournalHelpers = (function() {
@@ -536,11 +537,21 @@ export var JournalHelpers = (function() {
     return h12 + ':' + (m < 10 ? '0' + m : m) + ' ' + ap;
   }
 
-  /* For the editor's B / I / Scripture: marks the chosen [start, end) as **bold**, _italic_ or {{ref:John 3:16}}, with
-     its outer spaces left out. Pressed again it takes the mark off, also through the other's (**_two_**). Italic and
-     Scripture end with the line: italic marks each line, Scripture over several is refused. { text, start, end } within
-     the marks, or null. */
-  var FORMAT_MARKS = { bold: ['**', '**'], italic: ['_', '_'], ref: ['{{ref:', '}}'] };
+  /* A part's text as the editor's field shows it. A place of Scripture needs no signs, written plainly it opens by itself
+     (written-refs.js); until 2027 a button put {{ref:John 3:16}} around one. Where the place is known without them they
+     are not shown, and the entry loses them when he writes in that part. */
+  function fieldText(block) {
+    var text = (block && block.text) || '';
+    return text.replace(/\{\{ref:\s*([^}]*?)\s*\}\}/g, function(signs, ref, at) {
+      var before = text.slice(Math.max(0, at - 20), at), end = at + signs.length;
+      return writtenRefs(before + ref + text.slice(end, end + 9)).some((r) => r.at === before.length) ? ref : signs;
+    });
+  }
+
+  /* For the editor's B / I: marks the chosen [start, end) as **bold** or _italic_, with its outer spaces left out.
+     Pressed again it takes the mark off, also through the other's (**_two_**). Italic ends with the line: each gets its
+     own. { text, start, end } within the marks, or null. */
+  var FORMAT_MARKS = { bold: ['**', '**'], italic: ['_', '_'] };
   function formatSelection(text, start, end, kind) {
     var marks = FORMAT_MARKS[kind];
     if (!marks || typeof text !== 'string') return null;
@@ -552,7 +563,7 @@ export var JournalHelpers = (function() {
     // Marks taken in with the words ("Select all") stand around them: what counts is the words.
     ['**', '_', '**'].forEach(function(m) {
       var words = text.slice(s + m.length, e - m.length);
-      if (kind !== 'ref' && words.trim() && words.indexOf(m) < 0 && text.slice(s, e) === m + words + m) { s += m.length; e -= m.length; }
+      if (words.trim() && words.indexOf(m) < 0 && text.slice(s, e) === m + words + m) { s += m.length; e -= m.length; }
     });
     var inner = text.slice(s, e);
     if (kind === 'italic' && /\n/.test(inner)) {
@@ -565,8 +576,8 @@ export var JournalHelpers = (function() {
       return { text: text.slice(0, s) + set + text.slice(e), start: s, end: s + set.length };
     }
     // Marked already, the other marks between: **_two_** with B pressed, _**two**_ with I.
-    var other = kind === 'bold' ? '_' : kind === 'italic' ? '**' : '';
-    if (other && text.slice(s - other.length - open.length, s) === open + other && text.slice(e, e + other.length + close.length) === other + close) {
+    var other = kind === 'bold' ? '_' : '**';
+    if (text.slice(s - other.length - open.length, s) === open + other && text.slice(e, e + other.length + close.length) === other + close) {
       return {
         text: text.slice(0, s - other.length - open.length) + other + inner + other + text.slice(e + other.length + close.length),
         start: s - open.length, end: e - open.length
@@ -583,7 +594,6 @@ export var JournalHelpers = (function() {
       var bare = inner.slice(open.length, inner.length - close.length);
       return { text: text.slice(0, s) + bare + text.slice(e), start: s, end: s + bare.length };
     }
-    if (kind === 'ref' && /\n/.test(inner)) return null;
     return { text: text.slice(0, s) + open + inner + close + text.slice(e), start: s + open.length, end: e + open.length };
   }
 
@@ -614,6 +624,7 @@ export var JournalHelpers = (function() {
     describeBlock: describeBlock,
     isEmbeddableBlock: isEmbeddableBlock,
     embedBlockFromJournal: embedBlockFromJournal,
+    fieldText: fieldText,
     formatSelection: formatSelection
   };
 })();

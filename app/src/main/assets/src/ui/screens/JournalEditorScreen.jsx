@@ -403,7 +403,7 @@ export function JournalEditorScreen(props) {
   // sized for the play-button row.
   const [confirmDelIdx, setConfirmDelIdx] = useState(null);
   // id-datasafe2 161: { idx, start, end } while a text block holds a selection;
-  // it brings the slim B / I / Scripture row under that block.
+  // it brings the slim B / I row under that block.
   const [fmtSel, setFmtSel] = useState(null);
   const [writing, setWriting] = useState('');   // the part the caret is in: it alone shows the signs of its marks
   // The page is for writing: a part's handle and × show only while the reader arranges the parts (the bar's ⋯).
@@ -494,7 +494,7 @@ export function JournalEditorScreen(props) {
   var blocksContainerRef = useRef(null);
   var pendingFocusRef = useRef(null);  // { id, caret, end? } to focus after the next render
   var putBelowRef = useRef({ anchor: '', ids: /** @type {string[]} */ ([]) });   // what went in below one paragraph (insertBlockBelow)
-  var fmtPressRef = useRef(false);     // a finger is on the B / I / Scripture row
+  var fmtPressRef = useRef(false);     // a finger is on the B / I row
   var firstRunRef = useRef(true);
   // Set true right before inserting a media block so the next auto-save is
   // IMMEDIATE (not the 1.2s debounce) — see the auto-save effect below and
@@ -829,7 +829,7 @@ export function JournalEditorScreen(props) {
     if (dragIdxRef.current >= 0) return;
     var was = historyRef.current.now, is = stepEdit(historyRef.current, dir);
     if (!is) return;
-    var to = placeOfStep(was, is);
+    var to = placeOfStep(was, is, JournalHelpers.fieldText);
     var on = document.activeElement;
     var idx = to && to.caret >= 0 ? is.blocks.findIndex(function(b) { return b.id === to.id; }) : -1;
     blocksRef.current = is.blocks;
@@ -1281,7 +1281,7 @@ export function JournalEditorScreen(props) {
           var below = next[at + 1];
           if (!writesHere && !below) { below = { id: tailId, type: 'p', text: '' }; next.push(below); }
           if (writesHere) focusTarget = { id: block.id, caret: 0 };
-          else if (caret >= (here.text || '').length && below.type === 'p' && !(below.text || '').trim()) focusTarget = { id: below.id, caret: 0 };
+          else if (caret >= JournalHelpers.fieldText(here).length && below.type === 'p' && !(below.text || '').trim()) focusTarget = { id: below.id, caret: 0 };
         }
       } else {
         // No caret context (e.g. picker insert with no focused textarea).
@@ -1520,13 +1520,13 @@ export function JournalEditorScreen(props) {
   }
   function blurText(idx, e) {
     trackCaret(idx, e.target);
-    // Focus moving onto the B / I / Scripture row keeps it; anywhere else ends it.
+    // Focus moving onto the B / I row keeps it; anywhere else ends it.
     var to = e.relatedTarget;
     if (!fmtPressRef.current && !(to && to.closest && to.closest('.jrn-fmt-row'))) { setFmtSel(null); setWriting(''); }
     commitSave();
   }
 
-  // ─── B / I / Scripture (id-datasafe2 161) ────────────────────
+  // ─── B / I (id-datasafe2 161) ────────────────────────────────
   // Marks the selection in the markup the viewer renders (jrnRenderInline);
   // the same button on marked words takes the marks off. The selection comes
   // back over the words, so a second mark can follow.
@@ -1534,13 +1534,7 @@ export function JournalEditorScreen(props) {
     var sel = fmtSel;
     var cur = sel && blocks[sel.idx];
     if (!cur) return;
-    var text = cur.text || '';
-    var out = JournalHelpers.formatSelection(text, sel.start, sel.end, kind);
-    var adding = !!out && out.text.length > text.length;
-    if (kind === 'ref' && (!out || (adding && !(typeof parseRefStr === 'function' && parseRefStr(out.text.slice(out.start, out.end)))))) {
-      showToast({ id: 'vot-toast-journal-fmt', className: 'vot-toast', text: 'Select a reference first, like John 3:16.', ariaLive: 'polite' });
-      return;
-    }
+    var out = JournalHelpers.formatSelection(JournalHelpers.fieldText(cur), sel.start, sel.end, kind);
     if (!out) return;
     patchBlock(sel.idx, { text: out.text });
     pendingFocusRef.current = { id: cur.id, caret: out.start, end: out.end };
@@ -1558,7 +1552,6 @@ export function JournalEditorScreen(props) {
         onMouseDown={keep} onPointerDown={press} onPointerUp={lift} onPointerCancel={lift}>
         <button type="button" className="jrn-fmt-btn jrn-fmt-bold" onClick={function() { applyFormat('bold'); }} aria-label="Bold" title="Bold">B</button>
         <button type="button" className="jrn-fmt-btn jrn-fmt-italic" onClick={function() { applyFormat('italic'); }} aria-label="Italic" title="Italic">I</button>
-        <button type="button" className="jrn-fmt-btn jrn-fmt-ref" onClick={function() { applyFormat('ref'); }} title="Mark as a Scripture reference">Scripture</button>
       </div>
     );
   }
@@ -1574,7 +1567,7 @@ export function JournalEditorScreen(props) {
     var arr = blocksRef.current;
     var cur = arr[idx], above = arr[idx - 1];
     if (!cur || !above) return false;
-    var words = cur.text || '';
+    var words = JournalHelpers.fieldText(cur);
     var aboveIsText = above.type === 'p' || above.type === 'h2';
     if (!aboveIsText && (words || idx === arr.length - 1)) return false;   // below a photo there is always a line to write on
     var eid = entryIdRef.current;
@@ -1582,9 +1575,9 @@ export function JournalEditorScreen(props) {
     var next = arr.slice();
     next.splice(idx, 1);
     if (aboveIsText) {
-      var at = (above.text || '').length;
-      next[idx - 1] = Object.assign({}, above, { text: (above.text || '') + words });
-      pendingFocusRef.current = { id: above.id, caret: at };
+      var aboveWords = JournalHelpers.fieldText(above);
+      next[idx - 1] = Object.assign({}, above, { text: aboveWords + words });
+      pendingFocusRef.current = { id: above.id, caret: aboveWords.length };
       activeTextareaRef.current = null;
     }
     blocksRef.current = next;
@@ -1730,7 +1723,8 @@ export function JournalEditorScreen(props) {
     // paragraph goes by its own Backspace. A photo, a voice note or a card keeps its ×. Arranging shows every × and handle.
     var isText = b.type === 'p' || b.type === 'h2' || b.type === 'quote';
     var textDeleteUI = arranging && (blocks.length > 1 || b.text || b.cite) ? blockDeleteUI(idx) : null;
-    var drawn = isText && b.id !== writing && (b.text || '').search(JRN_MARKS) >= 0;
+    var text = isText ? JournalHelpers.fieldText(b) : '';
+    var drawn = b.id !== writing && text.search(JRN_MARKS) >= 0;
     var common = {
       key: b.id,
       className: 'jrn-block jrn-block-edit' + (isText ? ' is-text' : '') + (idx === dragIdx ? ' dragging' : ''),
@@ -1751,12 +1745,12 @@ export function JournalEditorScreen(props) {
       var invites = idx === 0 || (idx === 1 && begunWithRef.current.has(blocks[0].id)) ? 'Start writing…' : b.type === 'h2' ? 'Heading' : 'Keep writing…';
       return (
         <div {...common}>
-          <div className={'jrn-grow ' + (b.type === 'h2' ? 'jrn-grow-h2' : 'jrn-grow-p') + (drawn ? ' is-drawn' : '')} data-rep={b.text || invites}>
-            {drawn ? <DrawnWords text={b.text} /> : null}
+          <div className={'jrn-grow ' + (b.type === 'h2' ? 'jrn-grow-h2' : 'jrn-grow-p') + (drawn ? ' is-drawn' : '')} data-rep={text || invites}>
+            {drawn ? <DrawnWords text={text} /> : null}
             <textarea
               className={'jrn-block-textarea' + (b.type === 'h2' ? ' h2' : '')}
               rows={1}
-              value={b.text || ''}
+              value={text}
               placeholder={invites}
               readOnly={arranging}
               aria-label={(b.type === 'h2' ? 'Heading ' : 'Paragraph ') + sameKind}
@@ -1778,11 +1772,11 @@ export function JournalEditorScreen(props) {
       return (
         <div {...common}>
           <div className="jrn-block-quote">
-            <div className={'jrn-grow jrn-grow-quote' + (drawn ? ' is-drawn' : '')} data-rep={b.text || ''}>
-              {drawn ? <DrawnWords text={b.text} /> : null}
+            <div className={'jrn-grow jrn-grow-quote' + (drawn ? ' is-drawn' : '')} data-rep={text}>
+              {drawn ? <DrawnWords text={text} /> : null}
               <textarea
                 rows={1}
-                value={b.text || ''}
+                value={text}
                 placeholder="Quoted text…"
                 readOnly={arranging}
                 aria-label="Quoted text"

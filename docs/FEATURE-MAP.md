@@ -57,6 +57,8 @@ WRITE
   notebooks                           a note › Notebook · Yours › Notes › Notebooks         NotebookPickerSheet, NotesIndexScreen
   the journal                         Yours › Journal › New entry · ⋯                       JournalEditorScreen, utils/journal-drafts.js
   photo, voice note, passage, card    an entry › Insert                                     JournalInsertSheet, JournalRecordingSheet
+  bold, italic                        an entry: select words                                JournalEditorScreen
+  a verse you name opens              by itself, in a note or an entry: "John 3:16"         WrittenRefs, utils/written-refs.js
   what you wrote about this page      In your journal, at the end of a page                 JournalHere, utils/journal-here.js
 
 LISTEN
