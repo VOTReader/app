@@ -537,10 +537,11 @@ export function FindInUnit({ anchor, unitId, mainRef, beforeRef, noun = 'letter'
     return () => clearTimeout(t);
   }, [q, asking]);
 
-  const openAsk = () => {
+  /** The field opens empty from the ⋯ menu; a tap on the words of a search opens it with them, marked to be typed over. */
+  const openAsk = (words = '') => {
     const root = mainRef.current;
     fromRef.current = root ? readingAt(root, readUnitText(root, keyPrefix, beforeRef && beforeRef.current).segs) : 0;
-    setQ('');
+    setQ(words);
     setTyped(null);
     setAsking(true);
     lent = false;
@@ -574,7 +575,7 @@ export function FindInUnit({ anchor, unitId, mainRef, beforeRef, noun = 'letter'
   useModalRegistry({ id: 'find-in-unit', dismiss: closeAsk, active: asking });
   // The field takes the focus as it opens (the menu that opened it has closed).
   React.useEffect(() => {
-    if (asking && inputRef.current) inputRef.current.focus();
+    if (asking && inputRef.current) { inputRef.current.focus(); inputRef.current.select(); }
   }, [asking]);
 
   /** The place he is on, kept on the landing itself: Back finds it among those in view. @param {number} i -1: on none */
@@ -772,10 +773,11 @@ export function FindInUnit({ anchor, unitId, mainRef, beforeRef, noun = 'letter'
   const counted = related.only ? (cur < 0 ? count + ' related' : (cur + 1) + ' of ' + count + ' related')
     : cur < 0 ? count + (count === 1 ? ' place' : ' places') : (cur + 1) + ' of ' + count;
   const aside = !related.only && related.n ? related.n + ' related' : '';
+  const words = find.label || find.terms[0];
   return ReactDOM.createPortal(
     <div className="find-pill" role="toolbar" aria-label={'Search words in this ' + noun}>
       <div className="find-pill-field">
-        <span className="find-pill-word">{find.label || find.terms[0]}</span>
+        <button type="button" className="find-pill-word" aria-label={words + ', change the words'} onClick={() => openAsk(words)}>{words}</button>
         <span className="find-pill-count" role="status" aria-live="polite">{counted}{aside ? <span className="find-pill-related"><span> · </span>{aside}</span> : null}</span>
       </div>
       <button type="button" className="find-pill-btn" aria-label="Previous place" onClick={() => go(-1)}><UiIcon name="up" /></button>

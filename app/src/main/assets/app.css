@@ -5471,7 +5471,8 @@
       background: var(--sheet); border: 1px solid var(--line); border-radius: var(--r-pill);
     }
     .find-pill:focus-within .find-pill-field { border-color: var(--accent); }
-    .find-pill-word { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-1); font-family: var(--font-ui); font-size: var(--fsc-15); }
+    .find-pill-word { flex: 1 1 auto; min-width: 0; height: 100%; padding: 0; border: 0; background: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: start; color: var(--text-1); font-family: var(--font-ui); font-size: var(--fsc-15); cursor: text; }
+    .find-pill-word:focus-visible { outline: none; }   /* the field's own ring */
     .find-pill-count { flex: none; color: var(--text-2); font-family: var(--font-ui); font-size: var(--fsc-12); white-space: nowrap; }
     /* "· 4 related": the places holding only what search matched for a typed word. */
     .find-pill-related { color: var(--text-2); }
