@@ -144,7 +144,7 @@ reading in the plan
   Its books and letters               ~^The Volumes
   A letter in it                      ~^The Volumes › Volume Two › ~^The Wide Path
 /notes
-  A note                              All notes › Open note
+  A note                              All notes › ~^Open note: The Seventh Day
   Its ⋯                               All notes › Note options
   Writing it                          All notes › Note options › Edit note
   Move to a notebook                  All notes › Note options › Notebook
