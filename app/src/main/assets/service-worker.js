@@ -15,11 +15,11 @@
  * checked against the hash this build names for it (ASSET_INTEGRITY): an install whose bytes disagree is refused.
  */
 
-const CACHE_VERSION = 'v1.0.2-f0adcd24f8';
+const CACHE_VERSION = 'v1.0.2-1dc7ed8f8e';
 const CORPUS_VERSION = 'c103'; // c102->c103 (2027-01-01): fix(words): a Hebrew or Greek root is written as people say it: "shem", not "shame". Every bump's full note: HISTORY.md, "CORPUS_VERSION changelog".
 // A hash of this whole file, this line blanked (tools/sync-sw-version.js). CACHE_VERSION hashes only the core files;
 // BUILD_KEY tells a refused build from any later publish.
-const WORKER_FINGERPRINT = 'b0818bf45c76';
+const WORKER_FINGERPRINT = '4dc6012dd54b';
 const BUILD_KEY = CACHE_VERSION + '/' + CORPUS_VERSION + '/' + WORKER_FINGERPRINT;
 
 const CORE_CACHE = `vot-core-${CACHE_VERSION}`;
@@ -265,8 +265,8 @@ const ASSET_INTEGRITY = {
   './offline.html': 'def0e9d73ab563037b153eeb1536d9df6eb2e1853c2f9329abc6a64dbb5ee7c8',
   './search-kjv-twin.json': '7a1a2206ad4631c19f3ead7850c9c24274b62eec965b7bc262a335b8e40d17b0',
   './search-lexicon.json': '25074024ca4f90f4f1556bd354bf9ab333ceccba20b20ab2af1c934341c8f778',
-  './search-words.json': '8bbc1ff20fdc5b954a47a1581fdd9fe643938deb769b890ac6dc173837382e34',
-  './search-worth.json': '18170a79408a4848ce5c9fb00ffbac588cc33cd01642088cbc346a19a0336d33',
+  './search-words.json': '31c0f51f82bf9270beefd174870f248ece55ed644ebe6213a014d6357438ce18',
+  './search-worth.json': '941364479d448daa4dadc7ef0a3b85b1fc1ac908652f783dbf26c511636dea75',
 };
 // ── END GENERATED: ASSET_INTEGRITY ──
 
