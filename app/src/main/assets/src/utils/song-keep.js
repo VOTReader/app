@@ -12,7 +12,7 @@
 
    The LIST of ids also goes into vot-audio-library (`songKept`) and so into a backup, the sound never: after a restore
    missing() names them, and the app offers to download them again. On the web a kept song keeps its words too
-   (_keepWords). One download at a time, while the app is open. */
+   (_keepWords). One download at a time, while the app is open; what is left of it goes on at the next start. */
 
 import { songById, songAssetUrl, SONGS_HOST, SongCatalog, songsForKey, joinedSince, leadsOf } from './song-catalog.js';
 import { isSongId, isSongUrl } from './audio-track.js';
@@ -56,6 +56,17 @@ const LINE_MS = [5000, 20000, 60000];
 let _lineRun = 0;
 /** @type {Map<string, number>} id → how often it failed with the browser saying online */
 const _lineTries = new Map();
+/** What was asked for since nothing was on its way, here by now or not. */
+const _asked = new Set();
+/** The same, saved while some of it is still to come: an update reloads the page, a phone ends it. [id, the button it was asked by][] */
+const WAITING_KEY = 'vot-song-queue';
+/** The last visit left some, and this one has not gone on with them yet. */
+let _leftOver = _waitingSaved().length > 0;
+let _goingOn = false;
+/** Of two windows one goes on with them, the other when that one is through or closed (navigator.locks). @type {Promise<void> | null} */
+let _turn = null;
+/** @type {(() => void) | null} */
+let _endTurn = null;
 /** A keep waits before its songs are queued, where no Cancel finds them: it drops what was stopped since it began. */
 let _stopSeq = 0;
 let _allStoppedAt = 0;
@@ -342,7 +353,7 @@ async function keep(ids, key = '') {
     if (!isSongId(id) || seen.has(id)) continue;
     seen.add(id);
     const s = songById(id);
-    if (!s || s.hid || !s.sh || !(s.b > 0) || s.b > MAX_SONG_BYTES || !songAssetUrl(s)) continue;
+    if (!_toBeHad(s)) continue;
     const st = statusOf(id);
     if (st === 'none' || st === 'failed') todo.push(s);
   }
@@ -357,7 +368,8 @@ async function keep(ids, key = '') {
   if (_allStoppedAt > began) return _say(key, '');
   for (let i = todo.length - 1; i >= 0; i--) if ((_stoppedAt.get(todo[i].id) || 0) > began) todo.splice(i, 1);
   if (!todo.length) return _say(key, '');
-  for (const s of todo) { _failed.delete(s.id); _lineTries.delete(s.id); }
+  if (!_onTheirWay().length) _asked.clear();
+  for (const s of todo) { _failed.delete(s.id); _lineTries.delete(s.id); _asked.add(s.id); }
   if (_native()) {
     for (const s of todo) _retried.delete(s.id);
     OfflineAudio.download(todo.map(_nativeItem));
@@ -370,8 +382,66 @@ async function keep(ids, key = '') {
     if (_queue.indexOf(s.id) < 0 && _active !== s.id) _queue.push(s.id);
   }
   _say(key, '');
+  void _takeTurn();
+  _saveWaiting();
   void _pump();
   return { ok: true, text: '' };
+}
+
+/** @param {any} s a song of the catalog @returns {boolean} its sound can be fetched */
+function _toBeHad(s) { return !!s && !s.hid && !!s.sh && s.b > 0 && s.b <= MAX_SONG_BYTES && !!songAssetUrl(s); }
+
+/** @returns {string[]} */
+function _onTheirWay() { return _native() ? [..._nativeOnTheirWay().keys()] : (_active ? [_active] : []).concat(_queue).filter((id) => !_kept.has(id)); }
+
+/** What is on its way, with what is here of it already: "4 of 23", over a restart too. @returns {string[]} */
+function batch() {
+  const on = _onTheirWay();
+  return on.length ? [...new Set([..._asked, ...on])] : [];
+}
+
+/** @returns {[string, string][]} */
+function _waitingSaved() {
+  try {
+    const v = JSON.parse(localStorage.getItem(WAITING_KEY) || '[]');
+    return Array.isArray(v) ? v.filter((r) => Array.isArray(r) && isSongId(r[0])) : [];
+  } catch (_e) { return []; }
+}
+function _saveWaiting() {
+  if (_leftOver || _native()) return;   // another window is at it, and writes
+  const left = batch().map((id) => [id, _askedBy.get(id) || '']);
+  try {
+    if (left.length) localStorage.setItem(WAITING_KEY, JSON.stringify(left)); else localStorage.removeItem(WAITING_KEY);
+  } catch (_e) { /* full or blocked: for this visit only */ }
+  if (!left.length && _endTurn) { _endTurn(); _endTurn = _turn = null; }
+}
+/** Resolves when it is this window's turn. It lasts until nothing is left or the window is closed. */
+function _takeTurn() {
+  const locks = typeof navigator !== 'undefined' ? /** @type {any} */ (navigator).locks : null;
+  if (!_turn) _turn = new Promise((ok) => {
+    if (!locks) { ok(); return; }
+    locks.request(WAITING_KEY, () => new Promise((end) => { _endTurn = () => end(undefined); ok(); _saveWaiting(); })).catch(() => ok());
+  });
+  return _turn;
+}
+/** Once a start, when the catalog is in: the songs still to come when the page was closed. */
+async function _goOn() {
+  if (_native() || !_leftOver || _goingOn || availability() !== 'ok') return;
+  _goingOn = true;
+  await _takeTurn();
+  _loaded = false; _loading = null;   // another window may have fetched some since
+  await _ensureLoaded();
+  _leftOver = false;
+  for (const [id, key] of _waitingSaved()) {
+    if (!_toBeHad(songById(id))) continue;
+    _asked.add(id);
+    if (statusOf(id) !== 'none') continue;
+    if (key) _askedBy.set(id, String(key));
+    _queue.push(id);
+  }
+  _saveWaiting();
+  _notify();
+  void _pump();
 }
 
 /** Kept songs fetched again this run because their file changed (lw-data-24.9): each at most once per start. */
@@ -410,7 +480,7 @@ function _refreshChanged() {
   const failed = _refreshFailed();
   for (const [id, rec] of _kept) {
     const s = songById(id);
-    if (!s || s.hid || !s.sh || !(s.b > 0) || s.b > MAX_SONG_BYTES || !songAssetUrl(s)) continue;
+    if (!_toBeHad(s)) continue;
     if (!(rec.bytes > 0) || rec.bytes === s.b || _refreshTried.has(id) || _active === id || _queue.indexOf(id) >= 0) continue;
     if (failed[id] === s.b) continue;
     _refreshTried.add(id);
@@ -469,7 +539,8 @@ let _growHooked = false;
 function _hookGrow() {
   if (_growHooked || typeof SongCatalog.subscribe !== 'function') return;
   _growHooked = true;
-  SongCatalog.subscribe(() => { setTimeout(() => { if (SongCatalog.loaded) { keepGrowingSets(); _refreshChanged(); } }, 0); });
+  SongCatalog.subscribe(() => { setTimeout(() => { if (SongCatalog.loaded) { void _goOn(); keepGrowingSets(); _refreshChanged(); } }, 0); });
+  if (_leftOver) setTimeout(() => { void SongCatalog.load(); }, 4000);
 }
 _hookGrow();
 
@@ -742,6 +813,7 @@ async function _pump() {
     _abort = null;
     _halted = false;
     _held = false;
+    _saveWaiting();
     _notify();
   }
   if (wait) _waitForLine(wait);
@@ -758,7 +830,7 @@ function cancel(ids) { _cancel(ids, false); }
  */
 function _cancel(ids, kept) {
   const set = new Set(Array.isArray(ids) ? ids : []);
-  for (const id of set) _stoppedAt.set(id, ++_stopSeq);
+  for (const id of set) { _stoppedAt.set(id, ++_stopSeq); _asked.delete(id); }
   if (_native()) {
     const busy = _nativeOnTheirWay();
     const urls = [];
@@ -771,6 +843,7 @@ function _cancel(ids, kept) {
     _halted = true;   // past the download, the keep stops at its next wait (W64)
     if (_abort) { try { _abort.abort(); } catch (_e) { /* done already */ } }
   }
+  _saveWaiting();
   _notify();
 }
 
@@ -804,10 +877,11 @@ async function remove(ids) {
 /** Every kept song off this phone, and nothing more on its way. */
 async function removeAll() {
   _allStoppedAt = ++_stopSeq;
+  _leftOver = false;
+  _saveWaiting();
   await _ensureLoaded();   // what a cold start's stored list holds is kept too (W64 refuter round 3)
   // "Remove all" takes those on their way too; in the phone app they wait in its store, not in this page's queue.
-  const busy = _native() ? [..._nativeOnTheirWay().keys()] : _queue.concat(_active ? [_active] : []);
-  return remove(keptIds().concat(busy));
+  return remove(keptIds().concat(_onTheirWay()));
 }
 
 /**
@@ -879,6 +953,7 @@ export const SongKeep = {
   statusOf,
   bytesOf,
   progressOf,
+  batch,
   keep,
   cancel,
   remove,
@@ -899,7 +974,7 @@ export const SongKeep = {
     _listeners.clear();
     _kept.clear(); _failed.clear(); _refreshTried.clear(); _worded.clear(); _notes.clear(); _askedBy.clear(); _retried.clear(); _listed.clear(); _dropping.clear(); _redo.clear();
     _queue = []; _active = null; _abort = null; _live = null; _held = false;
-    _endLineWait(); _lineRun = 0; _lineTries.clear();
+    _endLineWait(); _lineRun = 0; _lineTries.clear(); _leftOver = _goingOn = false; _turn = _endTurn = null; _asked.clear();
     if (_unhookGate) _unhookGate();
     _unhookGate = null;
     _loaded = false; _loading = null; _nativeHooked = false; _nativeIndex = null; _version = 0;

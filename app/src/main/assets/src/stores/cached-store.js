@@ -1025,6 +1025,7 @@ export const LS_SKIP_LIST = Object.freeze([
   'vot-journal-cut',              // utils/edit-history.js — parts deleted from an entry left in the background
   'vot-note-draft',               // utils/note-draft.js — a note's words typed before a kill (dl4)
   'vot-song-refresh-tried',       // utils/song-keep.js — a kept song's new copy that failed, by catalog size (lw-data-24b)
+  'vot-song-queue',               // utils/song-keep.js — the songs still to be downloaded when the page was closed
   'vot-sung-letters',             // utils/song-catalog.js — which letters are sung, so "Hear it sung" is there when one opens
   'vot-journal-new-entry-stats',  // use-journal-mutations → JournalEditorScreen
   'vot-restore-inflight',         // use-restore-guard

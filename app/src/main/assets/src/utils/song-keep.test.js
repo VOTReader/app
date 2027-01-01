@@ -88,6 +88,7 @@ beforeEach(async () => {
   Object.defineProperty(window.navigator, 'onLine', { configurable: true, get: () => true });
   if (!globalThis.indexedDB) globalThis.indexedDB = {};
   localStorage.removeItem('vot-song-refresh-tried');
+  localStorage.removeItem('vot-song-queue');
   await load();
   Songs.adoptSongCatalog(smallCatalog());
 });
@@ -97,6 +98,7 @@ afterEach(() => {
   delete globalThis.AudioLibraryStore;
   delete window.AndroidBridge;
   delete window.navigator.standalone;
+  delete window.navigator.locks;
   vi.useRealTimers();
 });
 
@@ -351,6 +353,30 @@ describe('song-keep on the web: the line goes in the middle', () => {
     await settled();
     expect(SongKeep.keptIds().sort()).toEqual([A1, A2, B1].sort());
     expect(SongKeep.lineLost()).toBe(false);
+  });
+});
+
+// An update reloads the page, a phone ends it: of 8.6 GB what was still to come was gone without a word.
+describe('song-keep on the web: the app is closed in the middle', () => {
+  it('the songs still to come go on at the next start, a cancelled one does not', async () => {
+    let close = () => {}, last = Promise.resolve();
+    const request = (/** @type {string} */ _name, /** @type {() => Promise<void>} */ hold) => { const turn = last.then(hold); last = Promise.race([turn, new Promise((ok) => { close = ok; })]); return turn; };
+    Object.defineProperty(window.navigator, 'locks', { configurable: true, value: { request } });
+    const here = async (/** @type {string} */ url) => ({ ok: true, arrayBuffer: async () => bytes(1000, url.length).buffer });
+    fetchMock.mockImplementation((url) => (String(url).includes(A1) ? here(url) : new Promise(() => {})));
+    await SongKeep.keep([A1, A2, B1], 'k');
+    await vi.waitFor(() => expect(SongKeep.keptIds()).toEqual([A1]));
+    SongKeep.cancel([B1]);
+    let answer = () => {};
+    const answered = new Promise((ok) => { answer = ok; });
+    fetchMock.mockImplementation((url) => answered.then(() => here(url)));
+    close();
+    await load();
+    Songs.adoptSongCatalog(smallCatalog());
+    await vi.waitFor(() => expect(SongKeep.progressOf(SongKeep.batch())).toMatchObject({ total: 2, kept: 1, busy: 1 }));
+    answer();
+    await vi.waitFor(() => expect(SongKeep.keptIds().sort()).toEqual([A1, A2].sort()));
+    await vi.waitFor(() => expect(localStorage.getItem('vot-song-queue')).toBe(null));
   });
 });
 

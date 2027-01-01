@@ -177,7 +177,7 @@ export function SongsDownload({ library }) {
       </button>
     );
   };
-  const total = facts(on), name = on.length > 2 ? on.length + ' lists' : on.map((v) => (v === EVERYTHING ? 'Everything' : placeName(v))).join(', ');
+  const going = keep.batch(), total = facts(on), name = on.length > 2 ? on.length + ' lists' : on.map((v) => (v === EVERYTHING ? 'Everything' : placeName(v))).join(', ');
   const four = ['snd:worship', 'snd:folk', 'set:partly', 'snd:rock'];
   const way = (/** @type {string} */ id, /** @type {string} */ a, /** @type {string} */ b) => ({ id, label: <span className="sg-way"><b>{a}</b><small>{b}</small></span> });
   return (
@@ -199,7 +199,7 @@ export function SongsDownload({ library }) {
       {/* The flock's own folder (Corbin 12-26: "Flock resources ... linked somewhere appropriate in the app"): a job keeps it up with the songs here. */}
       <div className="ui-group"><LinkRow href="https://drive.google.com/drive/folders/1o9TkotyHDYsOqXg7z5Q56ql5oxxgTiIg" title="All the songs as MP3 files" meta="Google Drive" /></div>
       <FootBar className="dl-footer">
-        {mp3 ? null : <TakeLine songs={songs} noteKey="keep-down" />}
+        {mp3 ? null : <SongKeepAction quiet ids={going.length ? going : idsOf(songs)} noteKey="keep-down" label="" />}
         <div className="dl-footer-text" role="status">
           <p>{name || 'Nothing picked'}</p>
           {name ? <p className="dl-footer-sub">{online ? counted(total.n) + ' · ' + size(total.b) : 'Go online to download'}</p> : null}
