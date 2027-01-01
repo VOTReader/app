@@ -118,7 +118,8 @@ function SongRowPlain({ row, mark = 0, keep = '', off = false, onOpen, onMenu, a
         <span className="sg-row-text">
           <span className="sg-row-title">{title}</span>
           {line ? <span className="sg-row-line">{here}{whole(line)}</span> : null}
-          {row.sub ? <span className="sg-row-line is-quiet">{line ? null : here}{whole(row.sub.replace(/ · (?=\d)/, '\u00a0·\u00a0'))}</span> : null}
+          {row.sung ? <span className="sg-row-line is-sung">“{row.sung}”</span>
+            : row.sub ? <span className="sg-row-line is-quiet">{line ? null : here}{whole(row.sub.replace(/ · (?=\d)/, '\u00a0·\u00a0'))}</span> : null}
         </span>
       </button>
       {action ? action(lead) : null}
@@ -146,6 +147,7 @@ function PeopleCardPlain({ row, playingId = '', active = false, offline = false,
       <button type="button" className="sg-card-head" disabled={!first} onClick={() => first && onOpen(first, row)}>
         <span className="sg-card-title">{row.title}</span>
         {n ? <span className="sg-card-n">{n}</span> : null}
+        {row.sung ? <span className="sg-row-line is-sung">“{row.sung}”</span> : null}
       </button>
       <div className={'sg-rail sg-faces' + (faces.some((p) => p.title) ? ' is-named' : '')} role="group" aria-label={'Versions of ' + row.title}>
         {faces.map((p) => {

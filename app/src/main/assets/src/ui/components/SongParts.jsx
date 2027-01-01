@@ -14,6 +14,7 @@
 import { songThumbUrl, songById, SONGS_HOST, SongCatalog, songTrack } from '../../utils/song-catalog.js';
 import { songClock } from '../../utils/song-people.js';
 import { songIdOfKey } from '../../utils/audio-track.js';
+import { SongLines, lineOf, wordsOf } from '../../utils/song-lines.js';
 import { PlayIcon, PauseIcon, audioLibraryStore } from './AudioShelf.jsx';
 import { SongKeep } from '../../utils/song-keep.js';
 import { shareSongs, songLink } from '../../utils/song-link.js';
@@ -270,19 +271,8 @@ export function lyricLineAt(lines, time) {
 /** `sung`: each family's letter as Find compares it, filled when a line is first looked for.
  *  @type {{ key: string, map: Map<string, string>, sung: Map<string, string> | null } | null} */
 let _hay = null;
-
-/**
- * n3-07: what Find compares - lowercase, every apostrophe the straight one
- * (the live catalog writes "God’s Glory"; a keyboard types '), accents gone.
- * @param {string} s @returns {string}
- */
-function foldSongText(s) {
-  return String(s || '').toLocaleLowerCase().replace(/[‘’ʼ`´]/g, "'")
-    .normalize('NFD').replace(/[̀-ͯ]/g, '');
-}
-
-/** Words alone, a space on either side: a line is found whatever its commas and line breaks. @param {string} s */
-const wordsOf = (s) => ' ' + foldSongText(s).replace(/'/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim() + ' ';
+/** What was found last, and for what: a screen asks at every draw. @type {{ key: string, found: FoundSongs } | null} */
+let _last = null;
 
 /** The words of the letter behind each family whose song sings nothing else. @param {{ sung: Map<string, string> | null }} hay */
 function sungWords(hay) {
@@ -327,36 +317,38 @@ function songHaystacks() {
     if (letter) parts.push(letter.title, letter.colLabel);
     const col = fam.col && reg && typeof reg.get === 'function' ? reg.get(fam.col) : null;
     if (col && col.label) parts.push(col.label);
-    map.set(fam.id, foldSongText(parts.join(' ')));
+    map.set(fam.id, wordsOf(parts.join(' ')));
   }
   _hay = { key, map, sung: null };
   return _hay;
 }
 
+/** @typedef {{ named: any[], sung: Map<string, string>, letters: any[], n: number }} FoundSongs  named: the typed words are in what the song goes
+ *    by (its title, a version, a maker, its letter); sung: the others that sing them, by their family, with the line; letters: those left
+ *    that sing a letter's words alone, and the letter has them; n: how many in all */
 /**
- * The song families a query finds (every word must appear somewhere in the
- * song's words: its title, a version, a maker, its letter), optionally within
- * one style; then the songs of a letter's words alone whose letter has the line
- * typed (two words or more). An in-memory filter over the loaded catalog; no
- * index, nothing fetched. [] before the catalog is in.
- * @param {unknown} query @param {string} [style] @param {any[]} [sung] filled with the ones found by a line
- * @returns {any[]}
+ * The songs a typed text finds. An in-memory filter over the loaded catalog; no index, nothing fetched. None before the catalog is in.
+ * Three words or more are a line: where songs go by them or sing them in a row, one that only has each of them somewhere, and not all
+ * in its title, is none.
+ * @param {unknown} query @returns {FoundSongs}
  */
-export function findSongFamilies(query, style, sung = []) {
-  if (!SongCatalog.loaded) return [];
-  const words = foldSongText(String(query || '').trim()).split(/\s+/).filter(Boolean);
-  const list = SongCatalog.familiesFor(style ? { style } : {});
-  if (!words.length) return list;
-  const hay = songHaystacks();
-  const line = words.length > 1 ? wordsOf(words.join(' ')).trimEnd() : '';
-  const lines = line.length > 8 ? sungWords(hay) : null;
-  const found = list.filter((fam) => {
-    const h = hay.map.get(fam.id) || '';
-    if (words.every((w) => h.indexOf(w) >= 0)) return true;
-    if (lines && (lines.get(fam.id) || '').indexOf(line) >= 0) sung.push(fam);
-    return false;
-  });
-  return found.concat(sung);
+export function findSongs(query) {
+  const typed = String(query || '').trim(), words = wordsOf(typed).split(' ').filter(Boolean), line = lineOf(typed);
+  if (!SongCatalog.loaded || !words.length) return { named: [], sung: new Map(), letters: [], n: 0 };
+  const hay = songHaystacks(), key = [hay.key, SongLines.getVersion(), typed].join('|');
+  if (_last && _last.key === key) return _last.found;
+  const fams = SongCatalog.familiesFor({}), by = (/** @type {any} */ fam) => hay.map.get(fam.id) || '';
+  const has = (/** @type {string} */ t, start = ' ') => words.every((w) => t.indexOf(start + w) >= 0);
+  const each = (/** @type {string} */ start) => fams.filter((fam) => has(by(fam), start));
+  let named = each(words.length > 1 ? ' ' : ''), sung = SongLines.singing(line, fams, true);
+  const asTyped = named.filter((fam) => line && (by(fam).indexOf(line) >= 0 || has(wordsOf(fam.t))));
+  if (words.length > 2 && (asTyped.length || sung.size)) named = asTyped;
+  if (!named.length && !sung.size) { sung = SongLines.singing(line, fams, false); if (!sung.size) named = each(''); }
+  for (const fam of named) sung.delete(fam.id);
+  const from = line ? sungWords(hay) : null;
+  const letters = from ? fams.filter((fam) => !sung.has(fam.id) && named.indexOf(fam) < 0 && (from.get(fam.id) || '').indexOf(line) >= 0) : [];
+  _last = { key, found: { named, sung, letters, n: named.length + sung.size + letters.length } };
+  return _last.found;
 }
 
 /** Whether a song or a songwriter goes by the name typed. @param {string} name @param {string} query @param {boolean} [part] */

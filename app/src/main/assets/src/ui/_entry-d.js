@@ -54,7 +54,8 @@ import { SongCatalog } from '../utils/song-catalog.js';
 // The one store of the votes; data-safety.js (bundle-b) reads it as a global.
 import { SongVotes } from '../utils/song-votes.js';
 // The shared song pieces, which the song screens read as globals.
-import { playerIsActive, SongPlayButton, findSongFamilies } from './components/SongParts.jsx';
+import { playerIsActive, SongPlayButton, findSongs } from './components/SongParts.jsx';
+import { SongLines } from '../utils/song-lines.js';
 import { songClock } from '../utils/song-people.js';
 // The one store of the songs kept on the phone; the song screens and Settings read it as a global.
 import { SongKeep, formatSongBytes } from '../utils/song-keep.js';
@@ -249,7 +250,7 @@ Object.assign(window, {
   runV3AndroidExport, classifyV3ImportBegin, v3AndroidImportEntries,
   summarizeBackupManifest, formatVerifyReport, describeBackupKinds,
   AudioPlayer, OfflineAudio, AudioLengths, SongCatalog, SongVotes,
-  songClock, playerIsActive, SongPlayButton, findSongFamilies,
+  songClock, playerIsActive, SongPlayButton, findSongs, SongLines,
   SongKeep, formatSongBytes, NetStatus,
   // …and the shelf parts + audio tables the Listening Library reads as free globals.
   BIBLE_AUDIO_EDITIONS, bibleAudioOffered,

@@ -41,6 +41,7 @@ export const SONGS_HOST = Object.freeze({
   id: 'pages',
   origin: 'https://votreader.github.io',
   catalogUrl: 'https://votreader.github.io/songs/catalog.json',
+  wordsUrl: 'https://votreader.github.io/songs/words.json',
 });
 
 /** Shelf labels for the family collections that are not a letter collection. */
@@ -68,7 +69,7 @@ const FILTER_KEYS = ['col', 'style', 'letter', 'family', 'q', 'lang', 'dl'];
  * @typedef {{ id: string, t: string, feat: string, n: number, col: string, src: SongSource, lb: string,
  *   vs: boolean, vfeat: string, nvs: number }} SongFamily
  * @typedef {{ key: string, song: string | null, d: number }} SongReading
- * @typedef {{ schema: number, version: string, generated: string, songs: Song[], families: SongFamily[],
+ * @typedef {{ schema: number, version: string, generated: string, words: string, songs: Song[], families: SongFamily[],
  *   readings: SongReading[], styles: Record<string, string>,
  *   byId: Map<string, Song>, famById: Map<string, SongFamily>, versions: Map<string, Song[]>, takes: Map<string, Song[]>, n: number,
  *   zips: Record<string, SongZip> }} SongCatalogData
@@ -276,7 +277,7 @@ export function normalizeSongCatalog(value) {
     .filter((r) => r && typeof r.key === 'string' && r.key)
     .map((r) => ({ key: _str(r.key, 240), song: isSongId(r.song) ? r.song : null, d: _num(r.d) }));
   return {
-    schema: SONG_CATALOG_SCHEMA, version: _str(raw.version, 64), generated: _str(raw.generated, 64),
+    schema: SONG_CATALOG_SCHEMA, version: _str(raw.version, 64), generated: _str(raw.generated, 64), words: _str(raw.words, 64),
     songs, families: Array.from(famById.values()), readings, styles, byId, famById, versions, takes, zips, n: leadsOf(songs.filter(_visible)).length,
   };
 }
@@ -353,15 +354,16 @@ function _print(s) {
   return s.length + ':' + (h >>> 0).toString(36);
 }
 
-/** @returns {Promise<{ raw: unknown, print: string, stale: boolean } | null>} the catalog JSON, its print, and
+/** One of the publisher's files. @param {string} url @param {number} [ms] how long it may take
+    @returns {Promise<{ raw: unknown, print: string, stale: boolean } | null>} its JSON, its print, and
     whether it is the service worker's copy rather than the network's; null when there is none */
-async function _fetchCatalog() {
+export async function fetchSongsFile(url, ms = FETCH_TIMEOUT_MS) {
   const f = /** @type {any} */ (globalThis).fetch;
   if (typeof f !== 'function') return null;
   const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
-  const timer = ctrl ? setTimeout(() => ctrl.abort(), FETCH_TIMEOUT_MS) : null;
+  const timer = ctrl ? setTimeout(() => ctrl.abort(), ms) : null;
   try {
-    const res = await f(SONGS_HOST.catalogUrl, { cache: 'no-cache', credentials: 'omit', signal: ctrl ? ctrl.signal : undefined });
+    const res = await f(url, { cache: 'no-cache', credentials: 'omit', signal: ctrl ? ctrl.signal : undefined });
     if (!res || !res.ok) return null;
     const text = await res.text();
     const stale = !!(res.headers && typeof res.headers.get === 'function' && res.headers.get(FALLBACK_HEADER) === '1');
@@ -376,18 +378,18 @@ async function _fetchCatalog() {
   }
 }
 
-/** @returns {Promise<unknown>} */
-async function _readLastGood() {
+/** The last good copy of one of the publisher's files. @param {string} key @returns {Promise<unknown>} */
+export async function readLastGood(key) {
   const idb = _idb();
   if (!idb || typeof idb.get !== 'function') return null;
-  try { return await idb.get(LAST_GOOD_STORE, LAST_GOOD_KEY); } catch (_e) { return null; }
+  try { return await idb.get(LAST_GOOD_STORE, key); } catch (_e) { return null; }
 }
 
-/** @param {unknown} raw */
-function _keepLastGood(raw) {
+/** @param {string} key @param {unknown} raw */
+export function keepLastGood(key, raw) {
   const idb = _idb();
   if (!idb || typeof idb.put !== 'function') return;
-  try { Promise.resolve(idb.put(LAST_GOOD_STORE, LAST_GOOD_KEY, raw)).catch(() => {}); } catch (_e) { /* best-effort */ }
+  try { Promise.resolve(idb.put(LAST_GOOD_STORE, key, raw)).catch(() => {}); } catch (_e) { /* best-effort */ }
 }
 
 /* WHICH LETTERS ARE SUNG, KEPT ON THIS PHONE (12-22). The catalog lands after a letter is drawn (up to seconds, on a slow
@@ -432,7 +434,7 @@ function _adoptFresh(fresh) {
   }
   if (!adoptSongCatalog(fresh.raw)) return false;
   _adoptedPrint = fresh.print;
-  _keepLastGood(fresh.raw);
+  keepLastGood(LAST_GOOD_KEY, fresh.raw);
   _keepSung();
   return true;
 }
@@ -463,7 +465,7 @@ function _recheckSoon(force) {
   /** @type {Promise<void>} */
   const run = (async () => {
     try {
-      const fresh = await _fetchCatalog();
+      const fresh = await fetchSongsFile(SONGS_HOST.catalogUrl);
       if (gen !== _gen) return;
       _settle(fresh);
       if (fresh) _adoptFresh(fresh);
@@ -505,13 +507,13 @@ export function loadSongCatalog() {
   }
   const run = (async () => {
     _checkedAt = Date.now();
-    const fresh = await _fetchCatalog();
+    const fresh = await fetchSongsFile(SONGS_HOST.catalogUrl);
     _settle(fresh);
     if (fresh && _adoptFresh(fresh)) return true;
     // The network failed or published a catalog this build refuses: the copy
     // already in memory stands; else the last good one from IDB.
     if (!_catalog) {
-      const last = await _readLastGood();
+      const last = await readLastGood(LAST_GOOD_KEY);
       if (last) adoptSongCatalog(last);
     }
     if (!_catalog) {
@@ -1340,6 +1342,8 @@ export const SongCatalog = {
   getVersion() { return _version; },
   /** The publisher's version stamp of the loaded catalog, or ''. */
   catalogVersion() { return _catalog ? _catalog.version : ''; },
+  /** Which file of the songs' words goes with the loaded catalog (song-lines.js), or ''. */
+  wordsId() { return _catalog ? _catalog.words : ''; },
   load: loadSongCatalog,
   songs,
   /** How many songs there are, as the lists count them (bySong). @returns {number} */

@@ -22,12 +22,12 @@ import { songsKeyOf } from './songs-route.js';
 /** @typedef {import('./song-catalog.js').Song} Song */
 /** @typedef {import('./songs-route.js').SongsFrame} SongsFrame */
 /** @typedef {{ v: string, name: string }} SongPlace  a list: its frame's v, and its name */
-/** @typedef {{ id: string, lead: Song, list: Song[], all: Song[], lit: Song[], title: string, count: string, line: string, sub: string, part: string, word: (s: Song) => string, others: Song[], people: boolean, label: string }} SongLine
+/** @typedef {{ id: string, lead: Song, list: Song[], all: Song[], lit: Song[], title: string, count: string, line: string, sub: string, part: string, word: (s: Song) => string, others: Song[], people: boolean, label: string, sung?: string }} SongLine
  *   one song in a list. lead: the version that plays (leadNow); list: its versions that belong here; all: the lead's versions
  *   (SongCatalog.takesOf) that go by its name; count: how many versions its page has, where these are all of them; lit: those
  *   that light its row while they play; others: the ones behind its cover; line: who made it; sub: where its words come from;
  *   part: "Part of the letter", when every one of them sings only that; word: what one is told from another by;
- *   people: two or more made it, each their own way; label: the heading it stands under */
+ *   people: two or more made it, each their own way; label: the heading it stands under; sung: the line it was found by */
 /** @typedef {{ way: string, any: string, options: { k: string, name: string, n: number }[] }} SongWay  one way to narrow a list */
 
 export const WORD_ONLY = 'The Lord’s Word only';

@@ -5,6 +5,7 @@ import { SONG_FIXTURE, bigSongCatalog } from './song-catalog.fixture.js';
 import { isVotAudioUrl, normalizeAudioTrack } from './audio-track.js';
 import { adoptSongCatalog, loadSongCatalog, normalizeSongCatalog, songById, songQueue, SongCatalog, _resetSongCatalogForTests, songsInSet, songsInVolume, basisOf, SONG_SETS, songsForKey, leadsOf, isPlaylistKey, songTier } from './song-catalog.js';
 import { SongFiles, songFileName } from './song-files.js';
+import { SongLines, lineOf, _resetSongLinesForTests } from './song-lines.js';
 import * as TABLE from './song-times-table.js';
 import { hasSungLines, shortTimes, sungTimes } from './song-times.js';
 import { shortId } from './song-sort.js';
@@ -612,6 +613,54 @@ describe('the catalog', () => {
       expect(SongCatalog.loaded).toBe(true);
       expect(SongCatalog.error).toBe(false);
     });
+  });
+});
+
+describe('a song by a line of it', () => {
+  const WORDS = 'https://votreader.github.io/songs/words.json';
+  const file = (id, more = {}) => ({ schema: 1, id, words: {
+    'fam-a': 'Come, love awaits you\nI left the ninety-nine\n\nwhen the sky caved in',
+    'fam-b': 'You don’t have to stand alone\nEvery wall falls in between\nHe went out for the one of ninety, and nine stayed', ...more } });
+  const ok = (body) => Promise.resolve({ ok: true, status: 200, text: async () => JSON.stringify(body) });
+  const sung = (typed, inARow = true) => Object.fromEntries(SongLines.singing(lineOf(typed), SongCatalog.families(), inARow));
+  let kept;
+  beforeEach(() => {
+    _resetSongCatalogForTests(); _resetSongLinesForTests(); vi.useRealTimers();
+    kept = new Map();
+    globalThis.IDBAdapter = { get: async (store, key) => kept.get(key), put: async (store, key, v) => { kept.set(key, v); } };
+    adoptSongCatalog({ ...SONG_FIXTURE, words: 'w1' });
+  });
+  afterEach(() => { delete globalThis.IDBAdapter; delete globalThis.fetch; });
+
+  it('is found by the words in a row, whatever its marks, the last as far as it is typed, and over a line’s end', async () => {
+    globalThis.fetch = vi.fn(() => ok(file('w1')));
+    expect(sung('dont have to stand')).toEqual({});
+    await SongLines.load();
+    expect(sung('dont have to stand al')).toEqual({ 'fam-b': 'You don’t have to stand alone' });
+    expect(sung('ninety nine when the sky')).toEqual({ 'fam-a': 'I left the ninety-nine / when the sky caved in' });
+    expect(sung('ninety')).toEqual({});   // (one word is a name, not a line)
+  });
+  it('or by all its words in a line or two', async () => {
+    globalThis.fetch = vi.fn(() => ok(file('w1', { 'fam-c': 'Nine ' + 'and on it went '.repeat(20) + 'until ninety left' })));
+    await SongLines.load();
+    expect(sung('left ninety nine', false)).toEqual({ 'fam-a': 'I left the ninety-nine' });
+    expect(sung('wall falls alone', false)).toEqual({ 'fam-b': 'You don’t have to stand alone / Every wall falls in between' });
+    expect(sung('left ninety camels', false)).toEqual({});
+  });
+  it('the words are asked for once, kept, and asked for again only when the catalog names others', async () => {
+    globalThis.fetch = vi.fn(() => ok(file('w1')));
+    await Promise.all([SongLines.load(), SongLines.load()]);
+    await SongLines.load();
+    expect(globalThis.fetch.mock.calls.map((c) => c[0])).toEqual([WORDS]);
+    // the next launch, with no connection: the kept ones
+    _resetSongLinesForTests();
+    globalThis.fetch = vi.fn(() => Promise.reject(new TypeError('Failed to fetch')));
+    await SongLines.load();
+    expect([globalThis.fetch.mock.calls.length, Object.keys(sung('every wall falls'))]).toEqual([0, ['fam-b']]);
+    // a word changed: the old ones stand until the new are in, and a refused ask is not made again at every key
+    adoptSongCatalog({ ...SONG_FIXTURE, words: 'w2' });
+    await SongLines.load(); await SongLines.load();
+    expect([globalThis.fetch.mock.calls.length, Object.keys(sung('every wall falls'))]).toEqual([1, ['fam-b']]);
   });
 });
 

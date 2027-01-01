@@ -22,7 +22,7 @@
     "READ_VERSION_ID": "read as a free global by SettingsScreen.jsx, HistoryScreen.jsx; its tests stub the global",
     "GARDEN_TIERS": "read as a free global by SettingsScreen.jsx; its tests stub the global",
     "GARDEN_DEFAULT_TIER": "read as a free global by SettingsScreen.jsx; its tests stub the global",
-    "findSongFamilies": "read as a free global by SearchScreen.jsx, AudioSongsScreen.jsx; its tests stub the global",
+    "findSongs": "read as a free global by SearchScreen.jsx",
     "SRCH_CANONICAL_BOOK_INDEX": "read as a free global by SearchScreen.jsx; its tests stub the global",
     "srchGroupKey": "read as a free global by SearchScreen.jsx; its tests stub the global",
     "srchSortCanonical": "read as a free global by SearchScreen.jsx; its tests stub the global",

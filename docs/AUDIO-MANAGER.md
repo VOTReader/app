@@ -314,6 +314,10 @@ boot rebuild both call.
   `songs-catalog`, outside the backup), and refuses an unknown schema major
   (the old copy stays). It is never a `src/data` corpus file, so it never moves
   `CORPUS_VERSION`.
+- What the songs sing is a file beside it, `words.json` (730 KB: `{ schema, id, words: { <family>: "line\nline" } }`), and the
+  catalog's `words` is the id of the one that goes with it. `utils/song-lines.js` (`SongLines`) asks for it when a line is first
+  typed in Songs' Find, or in Search when no text says the line, keeps it in `meta` / `songs-words`, and asks again only when the
+  catalog names another. A song is found by the typed words in a row, or, where none has them so, by all of them in a line or two.
 - CSP names `https://votreader.github.io` in `media-src`, `img-src` and
   `connect-src` (it is `'self'` in the PWA, not in the APK). The service worker
   lets `/songs-<n>/` mp3s pass straight through and serves `/songs/catalog.json`,

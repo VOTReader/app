@@ -74,7 +74,7 @@ export function SongsFront({ onPush }) {
   const openToday = useLatestFn((/** @type {any} */ song) => openSong(song, several, placeName('set:several')));
   return (
     <div className="sg-front">
-      <button type="button" className="sg-find" onClick={() => onPush({ k: 'find' })}><UiIcon name="search" />Song, letter or person</button>
+      <button type="button" className="sg-find" onClick={() => onPush({ k: 'find' })}><UiIcon name="search" />Song, letter, line or person</button>
       {only.length ? <SongsPart title={WORD_ONLY} onOpen={() => list('set:only')} onPlay={() => playList(only, WORD_ONLY)} /> : null}
       {card ? <SongPeopleCard row={card} playingId={playingId} active={active} offline={offline} onOpen={openToday} /> : null}
       {several.length > 1 ? <button type="button" className="ui-link sg-more" onClick={() => list('set:several')}>All sung by several</button> : null}

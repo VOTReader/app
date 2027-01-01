@@ -171,7 +171,7 @@ export const HANDED_FUNCTIONS = ['findEntryContext', 'showToast', 'hideToast', '
   // bundle-d's own
   'loadBibleStudies', '_bookmarkSourceEndpoint', '_bookmarkSourceLabel', 'countItemWords', 'relativeDate', 'readingMinutes', '_bookTitle', 'noteSourceNav',
   'loadTranslation', 'bookCategory', 'noteSourceLabel', 'groupWordStats', 'releaseTranslationsExcept', 'bibleAudioOffered', 'noteSourceSegments',
-  'srchGroupKey', 'ScreenLayout', 'LibraryNav', 'bookItemsFor', 'countTextWords', 'findSongFamilies', 'translateVerse', 'getRecentSearches', 'addRecentSearch', 'withImportLock',
+  'srchGroupKey', 'ScreenLayout', 'LibraryNav', 'bookItemsFor', 'countTextWords', 'findSongs', 'translateVerse', 'getRecentSearches', 'addRecentSearch', 'withImportLock',
   'isNewerBackup',
   ...OF_THE_PAGE.slice(1)];
 /** What some of them can do, where the source asks for it: a test's stand-in has only what that test needs. */

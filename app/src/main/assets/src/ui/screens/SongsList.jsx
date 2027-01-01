@@ -7,8 +7,10 @@
    finding are the same page. */
 
 import { deviceCopy } from '../../utils/device-word.js';
+import { nearFound } from '../../utils/list-find.js';
 import { SongCatalog, bySong } from '../../utils/song-catalog.js';
 import { formatSongBytes, oneOfEach } from '../../utils/song-keep.js';
+import { SongLines, lineOf } from '../../utils/song-lines.js';
 import { SongVotes } from '../../utils/song-votes.js';
 import { playlistLink, shareSongs } from '../../utils/song-link.js';
 import { songsFrameOfKey } from '../../utils/songs-route.js';
@@ -20,7 +22,7 @@ import { UiIcon } from '../components/UiIcon.jsx';
 import { ActionSheet } from '../components/SelectField.jsx';
 import { ListNone, ListSearch } from '../components/LibraryList.jsx';
 import { SongKeepAction, useSongKeep, useSongsOnline } from '../components/SongKeepParts.jsx';
-import { findSongFamilies, songCountLabel, songNameIs } from '../components/SongParts.jsx';
+import { findSongs, songCountLabel, songNameIs } from '../components/SongParts.jsx';
 import { CoverStack, SongRows, playList, starOff, useLatestFn } from '../components/SongRows.jsx';
 import { SongsTake, TakeLine, keptSets } from './SongsDownload.jsx';
 import { readingLetters } from './ReadWithMusic.jsx';
@@ -216,25 +218,28 @@ export function SongsFindField({ value, onChange }) {
     if (input) input.focus({ preventScroll: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- as it opens, and never again
   }, []);
-  return <div className="sg-bar-find" ref={ref}><h1 className="sr-only">Find a song</h1><ListSearch label="Find a song" placeholder="Song, letter or person" value={value} onChange={onChange} /></div>;
+  return <div className="sg-bar-find" ref={ref}><h1 className="sr-only">Find a song</h1><ListSearch label="Find a song" placeholder="Song, letter, line or person" value={value} onChange={onChange} /></div>;
 }
 
-/** What is found: people, lists, then songs, the ones of just that name first. @param {{ query: string, onPush: (f: any) => void }} props */
+/** What is found: people, lists, then songs: the ones of just that name first, the ones that sing what is typed, with the line, and the ones
+ *  of a letter that says it. @param {{ query: string, onPush: (f: any) => void }} props */
 export function SongsFind({ query, onPush }) {
   const near = useNear(), q = query.trim(), letters = typeof window.__votCorpus !== 'undefined' ? window.__votCorpus.getVersion() : 0;
+  const line = lineOf(q), sings = useStoreVersion(SongLines);
+  React.useEffect(() => { if (line) void SongLines.load(); }, [line]);
   const found = React.useMemo(() => {
-    /** @type {any[]} */
-    const sung = [];
-    const named = SongCatalog.rankFamilies((q ? findSongFamilies(q, '', sung) : []).filter((f) => sung.indexOf(f) < 0));
-    const lines = (/** @type {any[]} */ fams, /** @type {string} */ label) => fams.flatMap((f) => bySong(SongCatalog.versionsOf(f)).map((l) => songLine(l, { group: 'find', several: true, label })));
-    const exact = named.filter((f) => songNameIs(f.t, q));
+    const by = findSongs(q), named = SongCatalog.rankFamilies(by.named), exact = named.filter((f) => songNameIs(f.t, q));
+    const lines = (/** @type {any[]} */ fams, /** @type {string} */ label) => fams.flatMap((f) => bySong(SongCatalog.versionsOf(f))
+      .map((l) => ({ ...songLine(l, { group: 'find', several: true, label }), sung: nearFound((by.sung.get(f.id) || '').replace(/^[“"]+|[”"]+$/g, ''), q, 80) })));
     const has = (/** @type {string} */ g) => (q ? placesIn(g).filter((p) => p.v !== 'set:noname' && songNameIs(p.name, q, true)) : []);
     return {
       people: has('person'), lists: ['word', 'sound', 'own', 'col'].flatMap(has),
-      rows: tellApart(lines([...exact, ...named.filter((f) => exact.indexOf(f) < 0)], 'Songs').concat(lines(SongCatalog.rankFamilies(sung), 'From a letter with these words'))),
+      rows: tellApart([...lines([...exact, ...named.filter((f) => exact.indexOf(f) < 0)], 'Songs'),
+        ...lines(SongCatalog.rankFamilies([...by.sung.keys()].map(SongCatalog.familyById)), 'With these words'),
+        ...lines(SongCatalog.rankFamilies(by.letters), 'From a letter with these words')]),
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- the catalog and the letters by their versions
-  }, [q, SongCatalog.getVersion(), letters, near]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the catalog, the lines and the letters by their versions
+  }, [q, SongCatalog.getVersion(), sings, letters, near]);
   if (!q) return null;
   const places = (/** @type {string} */ label, /** @type {any[]} */ list, round = '') => (list.length ? (
     <ListGroup label={label} className={'sg-places' + round}>
@@ -246,7 +251,9 @@ export function SongsFind({ query, onPush }) {
       {places('People', found.people, ' is-people')}
       {places('Lists', found.lists)}
       {found.rows.length ? <SongRows key={q} rows={found.rows} label="Songs" heading={(t, n) => <SectionLabel aside={n.toLocaleString('en-US')} asideLive>{t}</SectionLabel>} /> : null}
-      {found.rows.length || found.people.length || found.lists.length ? null : <ListNone noun="songs" typed={query} />}
+      {found.rows.length || found.people.length || found.lists.length ? null
+        : line && !SongLines.loaded && SongLines.loading ? <div className="songs-skeleton" role="status" aria-label="Looking in the songs’ words"><span /><span /><span /></div>
+          : <ListNone noun="songs" typed={query} />}
     </>
   );
 }

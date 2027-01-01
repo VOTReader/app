@@ -41,13 +41,13 @@ const page = { last: null };
 
 export function SearchScreen({ query, onQueryChange, settings, onSettingsChange, onSelect, onBack, backLabel = 'Read', searchScope, searchContext, onToggleScope, onCommand, onOpenPlace = null, onOpenSongs = null, onOpenPlans = null, onOpenAnswers = null, listenRef = null, onOpenCite = null, onOpenJournal = null }) {
   // Songs of the Letters (L8): ONE row when the LOADED song catalog matches the query — a pure in-memory filter
-  // (findSongFamilies, bundle-d). Songs never join the MiniSearch index, so a daily catalog change never forces the
+  // (findSongs, bundle-d). Songs never join the MiniSearch index, so a daily catalog change never forces the
   // index rebuild. A catalog not yet loaded is asked for once a search under All has answered (below).
   const songCatalog = typeof SongCatalog !== 'undefined' ? SongCatalog : null;
   useStoreVersion(songCatalog);
   const qTrim = (query || '').trim();
-  // Re-read on every render (the catalog's version re-renders this screen): findSongFamilies caches its words.
-  const songsFound = qTrim.length >= 2 && typeof findSongFamilies === 'function' ? findSongFamilies(qTrim).length : 0;
+  useStoreVersion(typeof SongLines !== 'undefined' ? SongLines : null);
+  const songs = qTrim.length >= 2 && typeof findSongs === 'function' ? findSongs(qTrim) : null, songsFound = songs ? songs.n : 0;
   const inputRef = React.useRef(null);
   const screenRef = React.useRef(/** @type {HTMLDivElement|null} */ (null));
   const scroller = () => screenRef.current && screenRef.current.closest('.screen-scroll');
@@ -144,9 +144,21 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
   const a = useSearchAnswer(run, { tab, side, here, searchScope, suggestOpen, closeSuggest, searchFor: (q) => searchFor(q) });
   const { directEntries, words, list, listCard } = a;
   const wantSongs = isDone && tab === 'all';
+  // A line no text says may be a song's: what the songs sing is asked for then, and a song that sings it stands first, unless the
+  // list was there before the songs' words were: it does not move under a thumb.
+  const unsaid = wantSongs && !!state.parsed && state.parsed.kind === 'text' && !state.asked && qTrim.split(/\s+/).length > 2 && !state.results.some((/** @type {any} */ e) => e.says);
+  const inSongs = songCatalog && songCatalog.loaded;
   React.useEffect(() => {
     if (wantSongs && songCatalog && !songCatalog.loaded && !songCatalog.error) void songCatalog.load();
-  }, [wantSongs, songCatalog]);
+    else if (unsaid && inSongs && typeof SongLines !== 'undefined') void SongLines.load();
+  }, [wantSongs, songCatalog, inSongs, unsaid]);
+  const atHand = React.useMemo(() => typeof SongLines !== 'undefined' && SongLines.loaded, [state.memo]);   // eslint-disable-line react-hooks/exhaustive-deps -- as the list came
+  const songFirst = unsaid && atHand && !!songs && songs.sung.size > 0;
+  const songsRow = wantSongs && songsFound && typeof onOpenSongs === 'function' ? (
+    <ListGroup ariaLabel="Songs" className={songFirst ? 'srch-place-named' : ''}>
+      <ListRow noLead one title={songsFound.toLocaleString('en-US') + (songsFound === 1 ? ' song matches' : ' songs match') + ' “' + qTrim + '”'} onClick={() => onOpenSongs(qTrim)} />
+    </ListGroup>
+  ) : null;
   const pickTab = (/** @type {string} */ k) => {
     if ((k === 'here') !== !!searchScope) onToggleScope();
     if (k !== 'here' && k !== (settings.searchCorpus || 'all')) onSettingsChange('searchCorpus', k);
@@ -406,7 +418,7 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
             <ListGroup ariaLabel="Go to" className="srch-place-named">
               <ListRow noLead one title={place.label} value="Open" onClick={() => { if (onOpenPlace) onOpenPlace(place.go); }} />
             </ListGroup>
-          ) : null}
+          ) : songFirst ? songsRow : null}
           yours={yoursRows.length > 0 ? <SrchYours key={'yours|' + listMemo} rows={yoursRows} onOpen={openYours} /> : null}>
           {tab !== 'all' && list.length ? (
             <>
@@ -451,7 +463,7 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
 
         {/* What else holds the words: the letter or chapter he came from, and under All the songs and the study notes and
             headings (the tab of one volume holds that volume alone). */}
-        {isDone && (tab === 'all' ? findHere || songsFound || noteItems.length : tab === 'here' && findHere) ? (
+        {isDone && (tab === 'all' ? findHere || (songsRow && !songFirst) || noteItems.length : tab === 'here' && findHere) ? (
           <>
             <SectionLabel>Also</SectionLabel>
             <div className="srch-groups">
@@ -462,11 +474,7 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
                     onClick={() => handleSelect({ ...findHere.entry, placeStart: undefined })} />
                 </ListGroup>
               ) : null}
-              {tab === 'all' && songsFound && typeof onOpenSongs === 'function' ? (
-                <ListGroup ariaLabel="Songs" className="srch-songs">
-                  <ListRow noLead one title={songsFound.toLocaleString('en-US') + (songsFound === 1 ? ' song matches' : ' songs match') + ' “' + qTrim + '”'} onClick={() => onOpenSongs(qTrim)} />
-                </ListGroup>
-              ) : null}
+              {songFirst ? null : songsRow}
               {tab === 'all' && noteItems.length ? (
                 <SrchGroup key={'notes|' + listMemo} gkey="notes" items={noteItems} terms={state.terms} stopTyped={state.stopTyped} onSelect={handleSelect}
                   memo={listMemo} view="relevance" defaultOpen={false} />
