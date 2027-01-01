@@ -1476,7 +1476,7 @@
       .dl-voice-line { margin:0 2px var(--sp-2); color:var(--text-2); font-family:var(--font-ui); font-size:var(--ts-meta); line-height:var(--lh-meta); }
       .dl-part { margin-top:var(--sp-4); }
       .dl-tree { padding:0; }
-      .dl-tree > * { overflow:hidden; }   /* each set is a card; what it opens to is inside it */
+      .dl-tree > *, .dl-kept { overflow:hidden; }   /* each set is a card; what it opens to is inside it */
       .dl-children > .dl-group + .dl-group, .dl-unit + .dl-unit { border-top:1px solid var(--hairline); }
       .dl-children { background:var(--surface-2); }
       .dl-level-2 > .dl-children { background:none; padding:0 var(--card-pad) var(--sp-3); }
