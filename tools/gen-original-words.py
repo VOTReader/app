@@ -636,9 +636,9 @@ def strongs(cache, lang):
     with open(os.path.join(HERE, 'strongs-mends.tsv'), encoding='utf-8') as f:           # slips of the copy, one by one
         for no, was, now in (x.rstrip('\n').split('\t') for x in f if x[0] == lang):
             e = out[int(no[1:])]
-            if not any(was in x for x in e[2:]):
+            if not any(was in x for x in e):
                 raise SystemExit(f'strongs-mends.tsv: {no} does not say "{was}"')
-            e[2:] = [x.replace(was, now, 1) for x in e[2:]]
+            e[:] = [x.replace(was, now, 1) for x in e]
     for e in out.values():
         # the copyists' notes on the words an entry points to: "H1346 (גַּאֲוָה)xlit gaʻăvâh corrected to gaʼăvâh"
         e[2:] = [re.sub(r'(?:lemma [^;]*?corrected to [^;,.)A-Za-z]*|xlit [^;]*?corrected to [^\s;,.)]+)', ' ', x) for x in e[2:]]
