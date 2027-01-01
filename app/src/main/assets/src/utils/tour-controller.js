@@ -54,8 +54,10 @@ function goTo(index) {
   bump();
 }
 function hold() {
-  // A sheet he opened it from, or any other: the stops are pages.
+  // A sheet he opened it from, or any other, and the player beside the page: the stops are pages.
   for (const id of modalRegistry.openIds().reverse()) modalRegistry.dismiss(id);
+  const beside = modalRegistry.beside();
+  if (beside) beside.dismiss();
   putBack = call('hold');
 }
 function end(stay = false) {

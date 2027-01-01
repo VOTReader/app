@@ -310,10 +310,11 @@ function useRoom(/** @type {any} */ ref) {
 }
 
 /**
- * @param {{ state: any, track: any, song: Song | null, dock: any, onClose: () => void, onSheet: (name: 'sleep' | 'upnext') => void, sleepValue: string, upValue: string }} props
+ * @param {{ state: any, track: any, song: Song | null, dock: any, onClose: () => void, onLeave: () => void, onSheet: (name: 'sleep' | 'upnext') => void, sleepValue: string, upValue: string }} props
+ *   onLeave: it has opened a page
  *   song: null until the catalog is here; dock: the slider and the buttons under everything
  */
-export function SongPlayer({ state, track, song, dock, onClose, onSheet, sleepValue, upValue }) {
+export function SongPlayer({ state, track, song, dock, onClose, onLeave, onSheet, sleepValue, upValue }) {
   const id = songIdOfKey(track.key) || '';
   const library = audioLibraryStore();
   useStoreVersion(library);
@@ -475,8 +476,8 @@ export function SongPlayer({ state, track, song, dock, onClose, onSheet, sleepVa
   const [book, chapter] = place && !place.key && song ? song.src.id.split(':') : [];
   const text = !place ? null : place.key ? { key: place.key, title: place.title } : { key: 'bible-kjv:' + book, partLabel: 'Chapter ' + chapter, title: place.line };
   const openLetter = text && typeof window !== 'undefined' && typeof window.__openAudioText === 'function'
-    ? () => { window.__openAudioText(text); onClose(); } : null;
-  const openPerson = (/** @type {string} */ name) => { const open = personPage(name); return open ? () => { setSheet(''); open(); onClose(); } : null; };
+    ? () => { window.__openAudioText(text); onLeave(); } : null;
+  const openPerson = (/** @type {string} */ name) => { const open = personPage(name); return open ? () => { setSheet(''); open(); onLeave(); } : null; };
   const saved = !!(library && typeof library.isSongSaved === 'function' && library.isSongSaved(id));
   const kind = !song ? '' : SongCatalog.isWordOnly(song) ? 'The Lord’s Word only' : SongCatalog.songMixLabel(song) ? 'Partly the Word' : '';
   const failLine = playerFailLine(state);

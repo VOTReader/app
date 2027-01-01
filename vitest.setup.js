@@ -39,7 +39,7 @@ import { useFocusTrap } from './app/src/main/assets/src/hooks/use-focus-trap.js'
 import { useUpdateHold } from './app/src/main/assets/src/hooks/use-update-hold.js';
 import { holdUpdateReload, beforeLazyReload, flushBeforeLazyReload } from './app/src/main/assets/src/utils/update-hold.js';
 import { useReadTracker } from './app/src/main/assets/src/hooks/use-read-tracker.js';
-import { useRailMode } from './app/src/main/assets/src/hooks/use-rail-mode.js';
+import { usePlayerBeside, useRailMode } from './app/src/main/assets/src/hooks/use-rail-mode.js';
 import { suppressNextHistoryPush, clearSuppressNextHistoryPush } from './app/src/main/assets/src/hooks/use-history-sync.js';
 import { SheetHandle } from './app/src/main/assets/src/ui/components/SheetHandle.jsx';
 import { lastPlace, withPlacesOf } from './app/src/main/assets/src/utils/tab-places.js';
@@ -86,11 +86,11 @@ Object.assign(globalThis, { lastPlace, withPlacesOf });
 //      bridge, so it is inert in ordinary screen tests, and a test that
 //      wants the detector live just sets the bridge + fake timers.
 globalThis.useReadTracker = useReadTracker;
-// (1f) useRailMode — WhatsNewSheet calls it as a free variable
+// (1f) useRailMode — WhatsNewSheet calls it as a free variable, AnswersTopic usePlayerBeside
 //      (2026-08-03 companion rail). The REAL hook: without matchMedia
 //      (jsdom default) it returns false, so every existing sheet test keeps
 //      bottom-sheet modality; rail tests stub matchMedia wide.
-globalThis.useRailMode = useRailMode;
+Object.assign(globalThis, { usePlayerBeside, useRailMode });
 // (1f') TabsContext — TabsNavBtn reads it as a free variable (ScreenLayout's bar and the Scripture Web's own bar
 //      both render the button). No tabs by default, so the button is not there; a test that wants it gives its own.
 globalThis.TabsContext = React.createContext(null);

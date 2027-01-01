@@ -45,8 +45,8 @@ const EDGE = 12;   // between the sheet and the window
 /** The foot of the page's top bar, which no sheet covers: Search stands in it. 0 where the bar is away (full screen). */
 const barFoot = () => Math.max(0, ...Array.from(document.querySelectorAll('.top-nav'), (bar) => bar.getBoundingClientRect().bottom));
 
-/** The window's right edge, or that of the footnote standing beside the page (NoteCard's rail), which no sheet covers. */
-const sideEdge = () => document.querySelector('.note-card.rail.open')?.getBoundingClientRect().left || document.documentElement.clientWidth;
+/** The window's right edge, or that of the footnote or the player standing beside the page, which no sheet covers. */
+const sideEdge = () => document.querySelector('.note-card.rail.open, .audio-manager-sheet.is-beside')?.getBoundingClientRect().left || document.documentElement.clientWidth;
 
 /**
  * Can a sheet this high stand under the words or over them, clear of the bar? Else it stands at the foot, and the page

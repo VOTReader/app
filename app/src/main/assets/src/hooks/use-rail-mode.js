@@ -27,6 +27,8 @@
 
    Escape/Back dismissal is unchanged in rail mode — the sheets' existing
    registrations still close them; only the MODALITY is dropped.
+
+   The open player stands in that gutter (usePlayerBeside): then there is none.
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { useMedia } from './use-media.js';
@@ -34,6 +36,19 @@ import { useMedia } from './use-media.js';
 export var RAIL_MIN_WIDTH_PX = 1420;
 var QUERY = '(min-width: ' + RAIL_MIN_WIDTH_PX + 'px)';
 var LARGE_TEXT_QUERY = '(min-width: 1800px)';
+
+/** Whether the open player stands beside the page (AudioManagerSheet.jsx, which sends a resize with it). @returns {boolean} */
+export function usePlayerBeside() {
+  var there = () => document.body.classList.contains('player-beside');
+  var [is, setIs] = React.useState(there);
+  React.useEffect(() => {
+    var look = () => setIs(there());
+    look();
+    window.addEventListener('resize', look);
+    return () => window.removeEventListener('resize', look);
+  }, []);
+  return is;
+}
 
 /**
  * True when the viewport has a usable right-hand gutter for docked
@@ -43,6 +58,7 @@ var LARGE_TEXT_QUERY = '(min-width: 1800px)';
  * @returns {boolean}
  */
 export function useRailMode() {
+  var taken = usePlayerBeside();
   // Asked at each render: the text size may have changed since the last one.
-  return useMedia(document.documentElement.classList.contains('vot-large-text') ? LARGE_TEXT_QUERY : QUERY);
+  return useMedia(document.documentElement.classList.contains('vot-large-text') ? LARGE_TEXT_QUERY : QUERY) && !taken;
 }

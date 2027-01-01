@@ -809,7 +809,8 @@ export function AnswersTopic({ entry, entries, meta, metaAll, metaFailed, site, 
   const passages = answersPassageCount(entry);
   const sheetMeta = entry.id === ANSWERS_FD_INDEX_ID ? pl(top, 'category') : [pl(top, 'part'), passages ? pl(passages, 'passage') : ''].filter(Boolean).join(SEP);   // intuit-fix #41: 'part', the page's word
 
-  const railed = useMedia('(min-width: 1024px)') && !ts2 && rows.length > 0;   // as .ans-rail in app.css
+  const beside = usePlayerBeside();
+  const railed = useMedia(beside ? '(min-width: 1560px)' : '(min-width: 1024px)') && !ts2 && rows.length > 0;   // as .ans-rail in app.css
 
   return (
     <div className="ans-page">

@@ -508,8 +508,8 @@
         /* A phone on its side: the notch and the round corners, for what runs the whole width. */
         --inset-side: max(env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
       }
-      body.audio-bar-open { --dock-player: var(--audio-bar-h, 65px); }   /* measured by AudioPlayerBar; 64 + its top border */
-      body.audio-bar-open:not(.tabbar-on) { --dock-player: calc(var(--audio-bar-h, 65px) + 4px); }   /* with no tab bar it floats 8 px over the screen's foot */
+      body.audio-bar-open:not(.player-beside) { --dock-player: var(--audio-bar-h, 65px); }   /* measured by AudioPlayerBar; 64 + its top border */
+      body.audio-bar-open:not(.tabbar-on, .player-beside) { --dock-player: calc(var(--audio-bar-h, 65px) + 4px); }   /* with no tab bar it floats 8 px over the screen's foot */
       /* The tab bar is the dock's bottom row while it shows: it owns the gesture-bar inset, the mini player sits
          directly on it, and every row above starts from its top. */
       body.tabbar-on {
@@ -522,7 +522,7 @@
       /* A sticky bottom counts from the scroller's padding edge, and the padding already clears the bar (+16px) and the
          player: this lands the footer on them. */
       body.tabbar-on .dl-footer, body.tabbar-on .pl-foot { bottom: -16px; }
-      body.tabbar-on.audio-bar-open :is(.dl-footer, .pl-foot) { bottom: calc(-0.75rem - 2px); }
+      body.tabbar-on.audio-bar-open:not(.player-beside) :is(.dl-footer, .pl-foot) { bottom: calc(-0.75rem - 2px); }
       body.autoscroll-on { --dock-transport: 60px; }
       body.autoscroll-on:has(.ascroll-pill.is-expanded) { --dock-transport: 106px; }
       body:has(.find-pill) { --dock-find: 58px; }
@@ -1131,6 +1131,7 @@
       .np-words-lines .is-now { color: var(--cream); }
       .vot-large-text .np-words .song-lyrics-head > span { display: none; }   /* its line is the words' */
       .vot-large-text .np-words .song-lyrics-head { justify-content: flex-end; }
+      .vot-large-text .np-words .song-lyrics-head:not(:has(button)) { display: none; }
       .np-words-p { margin: 0 0 0.75em; padding: 0 2px; white-space: pre-line; overflow-wrap: break-word; }
       .np-words-p.is-head { font-style: italic; }
       .np-words-p.is-title { font-weight: 600; }
@@ -3229,7 +3230,7 @@
     .pl-foot { position: sticky; bottom: calc(var(--dock-player) + var(--dock-sys)); z-index: 3; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; width: 100%; max-width: 36rem; margin: auto auto 0; padding: 10px var(--gutter); border-top: 1px solid var(--hairline); box-sizing: border-box; background: var(--bg); font-family: var(--font-ui); }
     /* The column ends a little over the bar (or the player): the foot stands on it all the way down. */
     body.tabbar-on .pl-foot { margin-bottom: -16px; }
-    body.tabbar-on.audio-bar-open .pl-foot { margin-bottom: calc(-0.75rem - 2px); }
+    body.tabbar-on.audio-bar-open:not(.player-beside) .pl-foot { margin-bottom: calc(-0.75rem - 2px); }
     /* The words take what the button leaves; with less than 8.5rem of it the button has a line of its own. */
     .pl-foot > .ui-btn { flex: 1 0 auto; min-width: 104px; }
     .pl-foot-text { flex: 999 1 8.5rem; min-width: 0; margin: 0; color: var(--text-1); font-size: var(--fs-16); line-height: 1.3; }
@@ -5472,7 +5473,7 @@
       background: var(--bg);
     }
     /* The row's ground runs on down to the screen's foot, so no line shows under it (a player keeps its place). */
-    body:not(.audio-bar-open) .find-pill::after { content: ''; position: absolute; left: 0; right: 0; top: 100%; height: var(--dock-floor); background: var(--bg); pointer-events: none; }
+    body:is(:not(.audio-bar-open), .player-beside) .find-pill::after { content: ''; position: absolute; left: 0; right: 0; top: 100%; height: var(--dock-floor); background: var(--bg); pointer-events: none; }
     .find-pill-field {
       flex: 1 1 auto; min-width: 0; height: var(--field-h);
       display: flex; align-items: center; gap: var(--sp-2);
@@ -7649,6 +7650,45 @@ body.light .install-ask-go { color: #fff; }
     /* Where the player is a panel at the right, its Speed, Sleep and Up next rise in the panel. */
     @media (min-width: 900px) and (min-height: 500px) { .np-sheet { left: auto; right: 0; width: 440px; transform: none; animation: roomIn 0.14s ease-out; } }
     @keyframes roomIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+    /* ── THE PLAYER BESIDE THE PAGE (body.player-beside: AudioManagerSheet.jsx, from 1260 px) ──
+       The page goes on in the rest of the window, its scroll bar at the panel's edge. Its column stays where it was, or
+       moves over until it is clear of the panel; what floats over the page goes by the column. */
+    @media screen {
+      body.player-beside { --beside: min(440px, calc(100vw - 860px)); --toast-left: var(--col-mid); --toast-right: auto; --toast-shift: translateX(-50%); --toast-max: min(32rem, calc(var(--col-right) - var(--col-left) - 32px)); }
+      body.player-beside, .player-beside .ans-wide {
+        --col-left: max(var(--tabbar-rail, 0px), min(calc((100vw - var(--col-max)) / 2), calc(100vw - var(--beside) - var(--col-max))));
+        --col-right: min(calc(var(--col-left) + var(--col-max)), calc(100vw - var(--beside)));
+        --col-mid: calc((var(--col-left) + var(--col-right)) / 2);
+      }
+      .player-beside #root { width: calc(100% - var(--beside)); }
+      .player-beside :is(.screen-layout > .top-nav, .screen-scroll) { --side: var(--col-left); }
+      .player-beside .screen-layout > .top-nav-root { --side: calc(var(--col-mid) - var(--col-max) / 2); }
+      /* A topic's contents and its words want 1120 px: with less he has the words, and the contents by their own line. */
+      @media (max-width: 1559.98px) {
+        .player-beside .ans-wide:has(.ans-topic) { --col-max: 860px; }
+        .player-beside .ans-topic { display: block; }
+        .player-beside .ans-rail { display: none; }
+        .player-beside .ans-runhead:not(.is-under) { display: flex; }
+      }
+      .audio-manager-sheet.is-beside { z-index: 150; width: var(--beside); box-shadow: none; animation-name: audio-manager-fade; }
+      .player-beside .audio-bar { display: none; }
+      .player-beside .np-sheet-backdrop { background: linear-gradient(to left, var(--scrim) var(--beside), transparent 0); }
+      .player-beside .sh-banner { left: var(--col-mid); width: calc(var(--col-right) - var(--col-left)); }
+      .player-beside :is(.ascroll-pill, .voice-pill) { left: var(--col-mid); max-width: calc(var(--col-right) - var(--col-left) - 24px); }
+      .player-beside .note-card { left: calc(var(--col-left) + 8px); right: calc(100vw - var(--col-right) + 8px); }
+      .player-beside .install-banner { right: calc(var(--beside) + 12px); }
+      .player-beside .find-pill { right: var(--beside); padding-left: max(var(--sp-3), var(--col-left)); padding-right: max(var(--sp-2), calc(100vw - var(--beside) - var(--col-right))); }
+      body.player-beside .jrn-ebar { right: var(--beside); padding-left: calc(var(--col-left) + 32px); padding-right: calc(100vw - var(--beside) - var(--col-right) + 32px); }
+      body.player-beside .jrn-fab { right: calc(100vw - var(--col-mid) - min(45rem, var(--col-right) - var(--col-left)) / 2 + var(--gutter)); }
+      body.player-beside .chapter-nav-sticky { left: var(--col-left); right: calc(100vw - var(--col-right)); max-width: none; margin: 0; }
+    }
+    /* The two in the margins: narrow, between the words and the page's scroll bar. */
+    @media screen and (hover: hover) and (pointer: fine) {
+      .player-beside .ans-page:has(> .ans-topic), .vot-large-text .player-beside .page-wrapper { padding-inline: 42px; }   /* as the words of a letter stand */
+      body.player-beside.arrows-off .chapter-nav-sticky { left: max(16px, calc(var(--col-left) - 56px)); right: max(calc(var(--beside) + 16px), calc(100vw - var(--col-right) - 56px)); }
+      body.player-beside.arrows-off .chapter-nav-sticky-arrow { width: 32px; }
+    }
 
     /* ── ON PAPER (Ctrl+P): the whole page, in ink on white ──
        On a screen a page is a box that scrolls inside itself, which paper cuts at one sheet. What is there to be
