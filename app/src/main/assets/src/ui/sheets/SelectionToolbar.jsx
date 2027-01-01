@@ -220,6 +220,15 @@ function losesVoice({ col, at, top: to }) {
   return shows(at) && !shows(to);
 }
 
+/** Would the page, back at `top`, show none of the words chosen last? With the sheet up he went on from verse to verse, and the
+ *  page with him: he stands at the last one now. @param {any} info selInfo @param {{ col: HTMLElement, top: number }} home */
+function losesWords(info, { col, top: to }) {
+  const { top, bottom } = readingEdges(col), by = col.scrollTop - to;
+  const boxes = (info.hlKey ? [keyedBlock(document, info.hlKey)] : info.multiSpans.map((/** @type {any} */ s) => s.container))
+    .map((/** @type {Element | null} */ el) => el && el.getBoundingClientRect()).filter((/** @type {DOMRect | null} */ r) => r && r.height);
+  return boxes.length > 0 && boxes.every((/** @type {DOMRect} */ r) => r.bottom + by <= top || r.top + by >= bottom);
+}
+
 /** A raised toolbar steps aside while its selection is being changed (a
     handle drag, Shift+arrows) and comes back this long after it settles. */
 const SETTLE_MS = 350;
@@ -696,8 +705,8 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
   // hands it a new selInfo), the reading column scrolls them clear of its top; at a chapter's foot the column first gets
   // the room it lacks. A finger's tap may be the first of two (full screen): the page waits until it is not.
   // One write, after the finger has lifted (the toolbar raises only then), so it fights no other scrollTop writer.
-  // Closed again, the reader stands where he was (goHome), unless he has read on under the sheet, the voice has gone on, or
-  // the page is another. Until then his kept place is that one too (lendPlace): he may leave with the sheet still up.
+  // Closed again, the reader stands where he was (goHome), unless he has read on under the sheet, or gone on from verse to
+  // verse with it, the voice has gone on, or the page is another. Until then his kept place is that one too (lendPlace): he may leave with the sheet still up.
   const homeRef = React.useRef(/** @type {{ col: HTMLElement, block: Element, key: string | null, words: string, top: number, from: number, at: number, t: number } | null} */ (null));
   const homeTimerRef = React.useRef(/** @type {any} */ (null));
   const padRef = React.useRef(/** @type {{ col: HTMLElement, was: string, base: number, extra: number } | null} */ (null));
@@ -717,7 +726,7 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
     if (visibleRef.current || (sel && !sel.isCollapsed)) return;   // lowered by a press, the words still chosen
     homeRef.current = null;
     const still = !!h && h.top !== h.at && h.block.isConnected && h.block.getAttribute('data-hl-key') === h.key && liveColumnOf(h.block) === h.col && unmoved(h);
-    const back = still && !losesVoice(h);
+    const back = still && !losesVoice(h) && !losesWords(selInfoRef.current, h);
     if (h && still) lendPlace(h.col, back ? h.top : undefined);
     if (h && back) { if (atOnce) h.col.scrollTop = h.top; else glide(h.col, h.top); }
     clearTimeout(homeTimerRef.current);
