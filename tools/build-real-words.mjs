@@ -1,46 +1,37 @@
 #!/usr/bin/env node
-/* ═══════════════════════════════════════════════════════════════════════
-   tools/build-real-words.mjs — the real words no text of the app holds (2026-12-22)
-   ═══════════════════════════════════════════════════════════════════════
-   The search reads a typed word nothing holds as a slip of the nearest word some text holds. "york" and "pork" are no
-   slips, and "new york" was searched as "new work". This writes the words the search knows to be words, the `words` of
-   search-lexicon.json (the file the engine already fetches beside its index): one string, a space around each word. The
-   engine (searchCorrected) never searches one of them as another word, and says that no text holds it.
-   Some are typed by a reader who meant a word the texts do hold ("dessert", desert). Those carry it, "dessert>desert"
-   (read by search/near-word.js realWord), and the page offers it: "Search desert instead".
+/* tools/build-real-words.mjs — the real words no text of the app holds: the `words` of search-lexicon.json, one string, a space around
+   each. The search reads a typed word nothing holds as a slip of the nearest word some text holds; "york" and "pork" are no slips. The
+   engine (searchCorrected) never searches one of these as another word, and says that no text holds it. Some are typed by a reader who
+   meant a word the texts do hold: those carry it, "dessert>desert" (near-word.js realWord), and the page offers it.
 
    A word is on the list when it is:
-     common   an English word in everyday use: in WordNet in small letters, itself or its base form, and either a whole
-              word of the meaning model's vocabulary (semantic/vocab.txt, the most used words of English) or one WordNet's
-              own counted texts use (cntlist.rev);
+     common   an English word in everyday use: in WordNet in small letters, itself or its base form, and either a whole word of the
+              meaning model's vocabulary (semantic/vocab.txt, the most used words of English) or one WordNet's own counted texts use
+              (cntlist.rev);
      a name   of four letters or more, in WordNet and in that vocabulary (york, texas);
      newer    than WordNet and the vocabulary (NEWER below);
      a start  of a word some text holds, among the USED most used words ("jim", "cat").
    and is not:
      held by a letter, a study or an Answers topic, title or text (every edition's index has those, so it is found);
      another spelling of a word some text holds: a WordNet synonym at most two letters away, heard the same (colour, color);
-     a name heard as a word some text holds: the same first letter and consonants, three or more (shepard, shepherd),
-     unless it is among the MEANT most used words (texas, no taxes);
+     a name heard as a word some text holds: the same first letter and consonants, three or more (shepard, shepherd), unless it is
+     among the MEANT most used words (texas, no taxes);
      a word of praise in the other spelling (hallelujah, the texts' Halleluyah);
      another form of the held word it would be searched as (FORMS below): "repentant" is searched as repentance.
-   The word it is most often a slip of (SLIPS below) is a held word that sounds the same (whine, wine), or is a letter
-   or so away (satin, satan), where the held word is in many texts and the typed one is little used.
-   A word only the Bible holds stays on the list: which verses are indexed depends on the edition, and a word the index
-   holds is found before the list is asked.
+   The word it is most often a slip of (SLIPS below) is a held word that sounds the same (whine, wine), or is a letter or so away (satin,
+   satan), where the held word is in many texts and the typed one is little used.
+   A word only the Bible holds stays on the list: which verses are indexed depends on the edition, and a word the index holds is found
+   before the list is asked.
    After them come the words the Bible or the letters say only in another form, each with it: "protection=protect", "revival=revive"
-   (read by search/near-word.js otherForm; 2026-12-23). The letters say "protect" and "revived": a search for the noun
-   found none of them. A pair is a word and one WordNet derives from it at once, no opposite, their endings alone
-   different (TAIL below).
+   (near-word.js otherForm). A pair is a word and one WordNet derives from it at once, no opposite, their endings alone different (TAIL).
    Deterministic: sorted, every step a fixed order.
 
-   Source and license: WordNet 3.1, Princeton University (tools/build-wordnet-lex.mjs names the download, its sha256 and
-   the license, which the file carries). How words sound: the CMU Pronouncing Dictionary, Carnegie Mellon University
-   (BSD license), https://raw.githubusercontent.com/cmusphinx/cmudict/master/cmudict.dict, put into the same folder;
-   only read here, none of it is in the file.
+   Source and license: WordNet 3.1, Princeton University (tools/build-wordnet-lex.mjs names the download, its sha256 and the license, which
+   the file carries). How words sound: the CMU Pronouncing Dictionary, Carnegie Mellon University (BSD license),
+   https://raw.githubusercontent.com/cmusphinx/cmudict/master/cmudict.dict, put into the same folder; none of it is in the file.
 
    Usage:  node tools/build-real-words.mjs <wordnet dict dir>            (write `words` into search-lexicon.json)
-           node tools/build-real-words.mjs <wordnet dict dir> --check    (exit 1 when they are stale)
-   ═══════════════════════════════════════════════════════════════════════ */
+           node tools/build-real-words.mjs <wordnet dict dir> --check    (exit 1 when they are stale) */
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';

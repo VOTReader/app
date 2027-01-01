@@ -1,22 +1,18 @@
 #!/usr/bin/env node
-/* ═══════════════════════════════════════════════════════════════════════
-   tools/build-search-worth.mjs — which verses matter most, and which are read for a topic (2026-12-23)
-   ═══════════════════════════════════════════════════════════════════════
-   Writes search-worth.json at the assets root, read by src/search/worth.js (a search for a word or a topic lists the
-   verses holding it; without this the shortest and densest came first, and the verses people look for nowhere near).
+/* tools/build-search-worth.mjs — which verses matter most, and which are read for a topic. Writes search-worth.json at the assets root,
+   read by src/search/worth.js: without it a word or a topic had the shortest and densest verses first, and those people look for nowhere near.
 
-   worth   every verse of the Bible, one character each (base 36, 0 least): how often other verses are read beside it
-           (the Scripture Web's cross references, OpenBible.info) and how many of the letters cite it.
-   topics  a topic's verses, best first, by the votes of readers (OpenBible.info's Topical Bible), or ours where a subject
-           names them (`ours`), under the topic's words as the search reads them (topicKey). A long passage is its own best verse. Names of one stem that are
-           of two things have a row each besides, as they are typed ("=smoke", "=smoking").
-   subjects  the letters' subjects (letter-topics/subjects.json, README there): each by the names it is typed by, and the texts of the
-           Volumes that speak to it, best first, with the words each opens on.
-   words   the one-word names of topics and subjects no text holds ("bragging", "adhd"): words all the same, no slips of another.
+     worth     every verse of the Bible, one character each (base 36, 0 least): how often other verses are read beside it (the Scripture
+               Web's cross references, OpenBible.info) and how many of the letters cite it.
+     topics    a topic's verses, best first, by the votes of readers (OpenBible.info's Topical Bible), or ours where a subject names them
+               (`ours`), under the topic's words as the search reads them (topicKey). A long passage is its own best verse. Names of one
+               stem that are of two things have a row each besides, as they are typed ("=smoke", "=smoking").
+     subjects  the letters' subjects (letter-topics/subjects.json, README there): each by the names it is typed by, and the texts of the
+               Volumes that speak to it, best first, with the words each opens on.
+     words     the one-word names of topics and subjects no text holds ("bragging", "adhd"): words all the same, no slips of another.
 
    Usage:  node tools/build-search-worth.mjs          (write)
-           node tools/build-search-worth.mjs --check  (exit 1 when the file is stale)
-   ═══════════════════════════════════════════════════════════════════════ */
+           node tools/build-search-worth.mjs --check  (exit 1 when the file is stale) */
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';

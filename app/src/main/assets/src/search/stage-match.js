@@ -1,5 +1,5 @@
 /* search/stage-match.js — the words matched: one BM25 search per search unit, each text's score and coverage added up.
-   A stage of engine.js searchWords (audit 232: one stage per module, the run's state in one context object).
+   A stage of engine.js searchWords.
 
    READS ctx.units (stage-units.js), ctx.keyword, ctx.spent / ctx.pause (the page's turn), ctx.eng (searchUnit,
    prefixable, isStopTerm, otherForm).
@@ -29,15 +29,9 @@ export function accumulate(ctx, unit, res, among) {
     if (unit.literal || unit.joined) literalHit[id] = true;   // a text found only through a form or a synonym is demoted below: the typed form first
     if ((unit.literal || unit.form || unit.joined || unit.other) && !(contentTyped && isStopTerm(unit.term))) {
       if (!unit.other) saidIn[sideOf(hit)] |= unit.cover || (1 << unit.origin);
-      // hit.terms is the DOC-side vocabulary that matched (MiniSearch derives
-      // it from the match map), so for a fuzzy/prefix hit it's the corrected
-      // word — query "sheperd" carries "shepherd" here. The snippet
-      // highlighter only knows the literal typed terms, so these ride along
-      // on the result for the UI to merge in (v1.1 gap: corrected words
-      // rendered unmarked). A word-form unit's hit ("flood" for a typed
-      // "flooding") rides the same way, or its snippet would show no mark.
-      // Not synonym units: they match exactly, and SRCH4's
-      // expandSnippetTerms already covers those.
+      // hit.terms is the text's side of the match: for a slip, a prefix or a word form it is the word the text has ("shepherd" for
+      // "sheperd", "flood" for "flooding"). The snippet's marks know only the typed words, so these ride along. Not a synonym's:
+      // expandSnippetTerms has those.
       if (hit.terms) {
         const mt = matchedTerms[id] || (matchedTerms[id] = []);
         for (let t = 0; t < hit.terms.length && mt.length < 12; t++) {
@@ -110,8 +104,8 @@ export async function matchWords(ctx) {
     if (rest.length && told.length > 1) accumulate(ctx, { term: unit.term, origin: unit.origin, form: true }, rest, among);
     if (res && res.length) { heard[unit.origin] = true; if (!unit.form) heardOwn[unit.origin] = true; accumulate(ctx, unit, res, among); } else if (unit.literal) unheard.push(unit);
   };
-  /* THE SMALL WORDS LAST (2026-12-23): "the" is in 26,000 texts, and a text that holds only the small words of a search is
-     no answer (engine.js `small`). They add their part to the texts the other words found, and none of their own. */
+  /* THE SMALL WORDS LAST: "the" is in 26,000 texts, and a text that holds only the small words of a search is no answer
+     (engine.js `small`). They add their part to the texts the other words found, and none of their own. */
   const little = new Set(contentTyped ? units.filter((/** @type {any} */ u) => u.literal && isStopTerm(u.term)).map((/** @type {any} */ u) => u.origin) : []);
   const isLittle = (/** @type {any} */ u) => !u.joined && little.has(u.origin);
   for (const unit of units) {
@@ -119,9 +113,9 @@ export async function matchWords(ctx) {
     if (spent()) { const r = await pause(); if (r) return r; }
     run(unit, false);
   }
-  /* A WORD ONE SIDE SAYS ONLY IN ANOTHER FORM (2026-12-23). "protection", "revival" and "encouragement" are in no letter,
-     which say protect, revived and encourage: the Volumes had nothing. The other form is searched too, for that side.
-     In a line half remembered it is a slip instead ("and said quietly blessed are the eyes": Luke says privately). */
+  /* A WORD ONE SIDE SAYS ONLY IN ANOTHER FORM. "protection", "revival" and "encouragement" are in no letter: they say protect,
+     revived and encourage. The other form is searched too, for that side. In a line half remembered it is a slip instead ("and
+     said quietly blessed are the eyes": Luke says privately). */
   for (const unit of otherForm && told.length <= FEW_WORDS ? told : []) {
     const { saidIn } = ctx;
     const term = saidIn.scriptures & saidIn.volumes & (1 << unit.origin) ? '' : otherForm(unit.term);

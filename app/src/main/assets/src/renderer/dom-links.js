@@ -1,27 +1,7 @@
-/* ═══════════════════════════════════════════════════════════════
-   DOM LINK ICONS — inline chain icon injection for [data-hl-dom] containers
-   ═══════════════════════════════════════════════════════════════
-   Bundled into bundle-c.
-   Depends on: LinkStore (defined in src/stores/link-store.js).
-
-   applyDOMLinks() is called from the post-render useEffect in
-   useDomAnnotationSync whenever the annotation stores change (W7.3). It:
-     1. Removes any existing .inline-link-icon elements
-     2. Finds all links that touch each [data-hl-dom] container
-     3. Inserts a chain icon at (or near) each linked text range endpoint
-     4. Applies visual distinction: source icons (user originated the link)
-        render at --gold; target icons (destination of a link from elsewhere)
-        render at --gold-dim.
-
-   Icon placement logic ("slide-off" rules):
-     1. Mid-word → slide forward to word boundary
-     2. Closing punctuation → slide past (., ; : ! ? etc.)
-     3. Adjacent skip elements (fn-ref, tap-ref, letter-link-ref, note-icon,
-        verse-link-icon) → jump past to keep their tap targets clear
-
-   CSS: .inline-link-icon and .inline-link-icon-source are defined in
-   the main index.html CSS block (part of the const CSS template literal).
-═══════════════════════════════════════════════════════════════ */
+/* DOM LINK ICONS: the chain icon in [data-hl-dom] containers. Bundled into bundle-c; reads LinkStore (stores/link-store.js).
+   applyDOMLinks() runs in the post-render useEffect of useDomAnnotationSync whenever the annotation stores change: it takes the
+   .inline-link-icon elements away, finds the links that touch each [data-hl-dom] container, and puts an icon at (or near) the end of
+   each linked text range: --gold where the reader made the link (.inline-link-icon-source), --gold-dim at its target. */
 
 import { chromeAwareView, refindRange } from './anchor-view.js';
 import { makeIconButton } from './icon-button.js';
@@ -31,32 +11,14 @@ import { linksAt } from './mark-keys.js';
 /* Inject inline chain icons at the end of each linked text range inside
    [data-hl-dom] containers. Re-runs on store changes. Click → onLinkOpen(blockKey)
    which opens the sidebar showing all links touching that block. */
-/* Inline link icons — placed at (or as close as possible to) the END
-   of each linked text range. The icon "slides off" three kinds of bad
-   placement so it never interrupts content:
-
-     1. Mid-word — slide forward to the end of the current word.
-        (Defensive: snapRangeToWords now snaps BOTH ends to word
-        boundaries — and trims trailing punctuation — so a fresh mark
-        won't end mid-word; this stays as belt-and-suspenders for any
-        range that bypassed the snap or predates it.)
-     2. Closing punctuation — slide past `.,;:!?)...` and friends so
-        the icon reads as belonging to the word, not splitting the
-        punctuation off ("word."[icon] instead of "word"[icon]".").
-     3. Adjacent fn-ref / scripture-ref / letter-link / note-icon /
-        verse-link-icon — slide PAST these inline elements so the
-        icon never lands directly before one (where, on Android, the
-        icon would block the tap target — the original bug that drove
-        the parallel session to end-of-paragraph placement).
-
-   Multiple links ending at the same offset merge into one icon with
-   a `title` count; tapping any icon opens the link sidebar for the
-   block, which lists every link touching it.
-
-   CSS: `.inline-link-icon` no longer sets `user-select: none` — the
-   span is empty (SVG paths can't be selected anyway), and dropping
-   the `none` lets drag-selection pass across the icon on Android
-   without breaking. */
+/* Inline link icons — placed at (or as close as possible to) the END of each linked text range. The icon "slides off" three kinds of
+   bad placement so it never interrupts content:
+     1. Mid-word: forward to the end of the current word (snapRangeToWords snaps new marks to words; older ones may end inside one).
+     2. Closing punctuation: past `.,;:!?)...` and friends, so the icon does not split the punctuation off.
+     3. An fn-ref, scripture-ref, letter-link, note-icon or verse-link-icon beside it: PAST them, so the icon never stands directly
+        before one (on Android it would block the tap target).
+   Links ending at the same offset merge into one icon with a `title` count; tapping any icon opens the link sidebar for the block,
+   which lists every link touching it. `.inline-link-icon` sets no `user-select: none`: a finger's selection passes across it. */
 export function applyDOMLinks() {
   document.querySelectorAll('[data-hl-key][data-hl-dom]').forEach(function(container) {
     container.querySelectorAll('.inline-link-icon').forEach(function(el) { el.remove(); });
@@ -126,8 +88,7 @@ function _linkIcons(container, hlKey) {
         endPos = ep.end;
       }
       if (endPos == null) return;
-      // W48: an end that recorded its words follows them, as a highlight
-      // does, when text before it was edited; otherwise the stored offset.
+      // An end that recorded its words follows them, as a highlight does, when text before it was edited; otherwise the stored offset.
       if (typeof ep.text === 'string' && ep.text) {
         if (!view) view = chromeAwareView(container);
         var found = refindRange(view, startPos, endPos, ep.text);
@@ -165,7 +126,7 @@ function _buildLinkIcon(hlKey, began) {
     if (window.__openLinkSidebar) window.__openLinkSidebar(hlKey);
   };
   icon.addEventListener('click', openSidebar);
-  // W65: a named button, Enter/Space opening what a tap opens (renderer/icon-button.js).
+  // a named button, Enter/Space opening what a tap opens (renderer/icon-button.js)
   makeIconButton(icon, count === 1 ? 'Open link' : 'Open ' + count + ' links', openSidebar);
   return icon;
 }

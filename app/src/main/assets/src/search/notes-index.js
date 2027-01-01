@@ -1,20 +1,15 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   search/notes-index.js — study notes, chapter summaries and headings
-   ═══════════════════════════════════════════════════════════════════════
-   Corbin 2026-10-23 (DECISIONS item 5): search lists study notes, chapter summaries and headings as their own results
-   group, and leaves footnote refs out. They are indexed HERE, in a small index of their own, not in the main one
-   (index-builder.js): added there they would move every text's BM25 weights and the ranked list with them. Kept apart,
-   the main index, its cache and its ranking are exactly what they were, and the screen shows these as one group after
-   the collections (SearchScreen), where they never push a Best Match or a verse or letter down.
+/* search/notes-index.js — study notes, chapter summaries and headings, listed as a results group of their own (Corbin); footnote
+   references are left out. They have a small index of their own: in the main one (index-builder.js) they would move every text's BM25
+   weights and the ranked list with them. The screen shows them after the collections (SearchScreen), where they never push a Best
+   Match or a verse or letter down.
 
      heading        a Bible chapter's section heading (BOOKS, matthew-plain included), opening at the section's first verse
      chapter-title  a chapter's summary line (the hero subtitle), BOOKS and the Matthew Study Bible
      study-note     a Matthew Study Bible note (votNotes: a letter's excerpt beside a verse), opening at its verse
    NOT emitted: footnote refs (the Study Bible's `scriptures` cites), cross-references, Hidden Manna (owner policy).
 
-   The index is small (about 4,500 short docs) and built in memory on the first search that asks for it, from the
-   corpora the main index already loaded; nothing is cached, so no index version moves with it.
-   ═══════════════════════════════════════════════════════════════════════ */
+   About 4,500 short docs, built in memory on the first search that asks for them, from the corpora the main index already loaded;
+   nothing is cached, so no index version moves with it. */
 
 import MiniSearch from './vendor/minisearch.js';
 import { buildMiniSearchOptions } from './search-config.js';

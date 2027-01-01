@@ -1,6 +1,4 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   scripture-web/focus-state — what is chosen, hovered and lit. Cluster F (bundle-d)
-   ═══════════════════════════════════════════════════════════════════════
+/* scripture-web/focus-state — what is chosen, hovered and lit. Cluster F (bundle-d)
 
    The focus is the per-frame state every part of the web shares:
    use-web-camera.js holds it in focusRef, use-web-selection.js writes it,
@@ -17,19 +15,18 @@
      prophecy  which list `arc` indexes (above).
      underlay  My Web's other list: with it true `arc` indexes Timothy's
                notes (the rail renderer's underlay), false the reader's
-               links. Always false on the canon web (fix-review #4: a
-               tapped Timothy thread had no spotlight).
+               links. Always false on the canon web.
      range     a verse range kept lit, [lo, hi] inclusive verse ids, or null
                (a verse, a run of them, a chapter)
      shelf     what is open on one of My Web's two shelves, { rail, lo, hi } (shelves.js), its
                threads lit; null on the canon web
      hover     the thread under a resting pointer, -1 for none. Hover dims
-               nothing (C3). Written IN PLACE (the hover rAF, dropHover): it
+               nothing. Written IN PLACE (the hover rAF, dropHover): it
                changes per pointer move.
      hoverProphecy  the prophecy pair under a resting pointer when no
                OpenBible arc is (hover -1): its index in g.prophecy, or -1.
                107 of the asset's pairs are no arc, so `hover` cannot name
-               them (GL review 2026-10-18). Written in place with `hover`.
+               them. Written in place with `hover`.
      hoverUnderlay  which My Web list `hover` indexes, as `underlay` for
                `arc`; written in place with hover.
      lit       Int32Array of OpenBible arc ids drawn in the lit ink in the

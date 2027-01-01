@@ -1,33 +1,18 @@
 // @ts-check
-/* ═══════════════════════════════════════════════════════════════════════
-   reading-range — the reading text a selection covers (rs1, 2026-10-22)
-   ═══════════════════════════════════════════════════════════════════════
-   Bundled into bundle-d: SelectionToolbar, utils/passage-copy.js and
+/* reading-range — the reading text a selection covers. Bundled into bundle-d: SelectionToolbar, utils/passage-copy.js and
    utils/listen-from.js read a selection through it.
 
-   A reading block is an element with a data-hl-key: a verse, a letter's
-   paragraph, a study note. A selection also takes in what sits around the
-   blocks: a verse's number, which BibleChapterView and ChapterView put in the
-   gutter BESIDE the verse's block, not in it; the space after a verse; a
-   heading. Corbin, 2026-10-22: "if I highlight a verse denoter number, the
-   listen from here and repeat features disappear from the popup menu
-   completely, meaning I can't highlight across multiple verses because the
-   numbers get lumped in." A selection that started on a number started
-   outside every block, so the toolbar found no block to listen from. Each end
-   of a selection is now read as the reading text it reaches:
-   - an end outside the blocks moves to the near edge of the first or last
-     block the selection covers: a start on verse 16's number starts at its
-     first word, an end on 17's number ends after 16;
-   - a block the selection only touches (an end at its very edge, where a
-     triple-click leaves one) is not covered;
-   - a selection of one verse number alone (a long-press on "16") is its verse;
-   - an end inside a word goes to the word's edge (12-23). A mark was always
-     kept in whole words, but Copy, Share and the journal took what lay between
-     the handles, and an iPhone's go letter by letter: "alm of David. The LORD
-     is my shepherd". A part of one single word stays that part.
-   Nothing here changes the live selection: the callers act on the range this
-   returns.
-   ═══════════════════════════════════════════════════════════════════════ */
+   A reading block is an element with a data-hl-key: a verse, a letter's paragraph, a study note. A selection also takes in what sits
+   around the blocks: a verse's number, which BibleChapterView and ChapterView put in the gutter BESIDE the verse's block, not in it; the
+   space after a verse; a heading. Corbin: "if I highlight a verse denoter number, the listen from here and repeat features disappear
+   from the popup menu completely". So each end of a selection is read as the reading text it reaches:
+     - an end outside the blocks moves to the near edge of the first or last block the selection covers: a start on verse 16's number
+       starts at its first word, an end on 17's number ends after 16;
+     - a block the selection only touches (an end at its very edge, where a triple-click leaves one) is not covered;
+     - a selection of one verse number alone (a long-press on "16") is its verse;
+     - an end inside a word goes to the word's edge: an iPhone's handles go letter by letter ("alm of David. The LORD is my shepherd").
+       A part of one single word stays that part.
+   Nothing here changes the live selection: the callers act on the range this returns. */
 
 import { ANNOTATION_CHROME } from '../renderer/anchor-view.js';
 import { isWordChar } from '../renderer/word-char.js';

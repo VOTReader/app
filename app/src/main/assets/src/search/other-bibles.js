@@ -1,18 +1,14 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   search/other-bibles.js — what another translation words as typed, in its place on the page (2026-12-31)
-   ═══════════════════════════════════════════════════════════════════════
-   Corbin (2026-12-31): "Searches should also sprawl across all translations ... if there's a word for word match for a
-   different translation, that's okay and expected and should be handled with grace, maybe displaying that particular
-   search (both in results and after opening) in their searched translation".
+/* search/other-bibles.js — what another translation words as typed, in its place on the page. Corbin: "Searches should also sprawl across
+   all translations ... if there's a word for word match for a different translation, that's okay and expected and should be handled with
+   grace, maybe displaying that particular search (both in results and after opening) in their searched translation".
 
-   The search itself reads the reader's own Bible (and the KJV's words, kjv-twin.js). Beside it every English translation of
-   the app is asked for the typed line (wordings.js, on the search worker), and what they find goes into the finished list:
-     - the line word for word, or with its slips, as a Bible not here has it (align.js): first of all, when no verse of his own
-       says it, before the letters that quote it;
+   The search itself reads the reader's own Bible (and the KJV's words, kjv-twin.js). Beside it every English translation of the app is
+   asked for the typed line (wordings.js, on the search worker), and what they find goes into the finished list:
+     - the line word for word, or with its slips, as a Bible not here has it (align.js): first of all, when no verse of his own says it,
+       before the letters that quote it;
      - a phrase, or a few words: after his own Bible's verses that have it, before those that do not. A letter keeps its place.
-   Such a result carries `wording`, the translation, and `words`, the verse in it: its card shows them, and it opens in that
-   translation for the visit (utils/found-in.js). A search that asks for a place, a command or a date asks nobody.
-   ═══════════════════════════════════════════════════════════════════════ */
+   Such a result carries `wording`, the translation, and `words`, the verse in it: its card shows them, and it opens in that translation
+   for the visit (utils/found-in.js). A search that asks for a place, a command or a date asks nobody. */
 
 import { searchWorker } from './worker-client.js';
 import { KEPT_MS } from './wordings.js';

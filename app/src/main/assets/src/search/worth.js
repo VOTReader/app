@@ -1,16 +1,11 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   search/worth.js — the verses that matter most come first (2026-12-23)
-   ═══════════════════════════════════════════════════════════════════════
-   A verse is a line or two, so for a word or a topic ("anxiety", "money", "peace") the words cannot say which verse is
-   meant: the shortest one led, and the verses people know were nowhere near ("money" had 1 Timothy 6:10 at #99; of 28
-   such words none had one of the hundred most read verses in its first five).
+/* search/worth.js — the verses that matter most come first.
+   A verse is a line or two, so for a word or a topic ("anxiety", "money", "peace") the words cannot say which verse is meant: the
+   shortest one led, and the verses people know were nowhere near ("money" had 1 Timothy 6:10 at #99).
 
-   search-worth.json (tools/build-search-worth.mjs) says how much each verse is read beside others and cited by the
-   letters, and which verses readers chose for a topic. A search for a word or two, or a topic taken out of its question
-   (ask.js), puts its verses in that order. They change places among themselves only: the letters keep theirs, and a
-   quote, a name typed with a verse's words or a longer search never comes here. A topic's verse that does not say the
-   word joins them (Philippians 4:6 for "worry").
-   ═══════════════════════════════════════════════════════════════════════ */
+   search-worth.json (tools/build-search-worth.mjs) says how much each verse is read beside others and cited by the letters, and which
+   verses readers chose for a topic. A search for a word or two, or a topic taken out of its question (ask.js), puts its verses in
+   that order. They change places among themselves only: the letters keep theirs, and a quote, a name typed with a verse's words or a
+   longer search never comes here. A topic's verse that does not say the word joins them (Philippians 4:6 for "worry"). */
 import { searchData } from './search-data.js';
 import { dataFile } from './data-file.js';
 import { lemma } from './passage.js';
@@ -85,10 +80,9 @@ export function versesOf(list) {
   return !list ? [] : list.split(' ').map((r) => { const [b, c, v] = r.split('.'); return books[parseInt(b, 36)] + ':' + c + ':' + v; });
 }
 
-/* THE LETTERS HAVE THEIR SUBJECTS TOO (2026-12-23). Readers' votes put the right verses first for a word; the letters had only
-   their words, so "lonely" was the letter on the shape of the earth ("the lone island"). search-worth.json `subjects`
-   (tools/letter-topics): each subject by the names it is typed by, and the few letters that speak to it, best first, with the
-   words each opens on. */
+/* THE LETTERS HAVE THEIR SUBJECTS TOO. By their words alone "lonely" was the letter on the shape of the earth ("the lone island").
+   search-worth.json `subjects` (tools/letter-topics): each subject by the names it is typed by, and the few letters that speak to it,
+   best first, with the words each opens on. */
 /** @typedef {{ name: string, topic: number, verses: string, texts: string[][] }} Subject  `topic`: 0 for one of the reader's own life, 2 where its letters lead whatever says the word; a text: its unit, the words it opens on */
 /* A name is matched whole: only words that say nothing are left off, for "my hope is you" and "they said to him" are lines, not
    the subjects hope and comfort. */
@@ -106,8 +100,8 @@ export function subjectKey(q) {
 }
 /** Whether it is said of oneself. @param {string} q */
 export const ofSelf = (q) => /\b(?:i|im|ive|id|me|my|myself|mine|we|our|us)\b/i.test(q.replace(/['\u2018\u2019]/g, ''));
-/* WHAT A READER SAYS OF HIMSELF (2026-12-23) is looked up whole too: "im scared", "my wife left me". A sentence is on the list only when no
-   remembered line reads like it (tools/letter-topics), so any other is searched as ever. */
+/* WHAT A READER SAYS OF HIMSELF is looked up whole too: "im scared", "my wife left me". A sentence is on the list only when no remembered
+   line reads like it (tools/letter-topics); what one on no list speaks of, the meaning model may hear (engine.js ofItsSubject). */
 /** What one is or has, without the word that says so ("being lonely", "getting married", "having an affair"). @param {string} topic */
 export const isOf = (topic) => topic.replace(/^\s*(?:being|feeling|getting|becoming|having)\s+(?:an?\s+)?/i, '');
 /** The subject a word or a topic names, or a sentence about oneself. @param {string} topic @returns {Subject|undefined} */

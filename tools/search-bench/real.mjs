@@ -1,29 +1,24 @@
-/* The bench of REAL SEARCHES (2026-12-23): does a reader find again what they have read?
-   ─────────────────────────────────────────────────────────────────
-   Corbin (2026-12-23): "most people are using search to find actual content they've seen before, not necessarily querying
-   it as if it were a place to ask open ended questions." The five other benches ask for one text by a line of it, most of
-   them six words or more; of their 3,772 searches 25 are a single word. Here a search is what a hand types on a phone.
+/* The bench of REAL SEARCHES: does a reader find again what he has read? Corbin: "most people are using search to find actual content
+   they've seen before, not necessarily querying it as if it were a place to ask open ended questions." The others ask for one text by
+   a line of it, most of six words or more; here a search is what a hand types on a phone.
 
-   refind.json  219 texts, each asked for three ways by a writer who read it and never saw the engine: s the shortest
-                first try, g what it was about, w a bit of its wording half remembered. 40 % of the texts are HELD: they
-                are counted and never printed (tuning reads the open ones).
-   asked.json   the recon's own lists, all open: topics, stories, questions, letters by title, lines, typos, a side named
-                in the words, a topic asked in a sentence (frames), everyday words, the most read verses by one word, and topics whose
-                verses everyone knows (known).
+   refind.json  219 texts, each asked for three ways by a writer who read it and never saw the engine: s the shortest first try, g what
+                it was about, w a bit of its wording half remembered. 40 % of the texts are HELD: counted and never printed.
+   asked.json   all open: topics, stories, questions, letters by title, lines, typos, a side named in the words, a topic asked in a
+                sentence (frames), everyday words, the most read verses by one word, and topics whose verses everyone knows (known).
 
-   A row is right when the text looked for is on the page, and WHERE it is is the score: the first thing shown, among the
-   first three, the first five (what a reader sees without scrolling), the first ten. The page is the app's own order
-   (src/search/page-order.js): the cards, then the results as the screen lists them.
+   A row's score is WHERE the text looked for is on the page: the first thing shown, among the first three, the first five (what a reader
+   sees without scrolling), the first ten. The page is the app's own order (src/search/page-order.js): the cards, then the results as
+   the screen lists them.
 
      node tools/search-bench/real.mjs                    run and print
      node tools/search-bench/real.mjs --json out.json    also write every open row (held rows: id and place only)
      node tools/search-bench/real.mjs --only refind      one part (refind, asked)
      node tools/search-bench/real.mjs --record           write the floor (real/baseline.json)
-     node tools/search-bench/real.mjs --seen             the refind searches again, by a reader who has opened a twentieth, a fifth
-                                                         or half of all the texts, the one looked for among them or not (seen.js)
+     node tools/search-bench/real.mjs --seen             the refind searches again, by a reader who has opened a twentieth, a fifth or
+                                                         half of all the texts, the one looked for among them or not (seen.js)
      node tools/search-bench/real.mjs --compare a.json b.json   what moved between two runs
-   Exit 1 when a part falls below its floor.
-   ─────────────────────────────────────────────────────────────────── */
+   Exit 1 when a part falls below its floor. */
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';

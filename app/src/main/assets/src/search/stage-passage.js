@@ -1,8 +1,7 @@
-/* search/stage-passage.js — what stands under a passage opened by its name (2026-12-27).
-   A stage of engine.js searchWords (one stage per module, the run's state in one context object).
+/* search/stage-passage.js — what stands under a passage opened by its name. A stage of engine.js searchWords.
 
-   "rich young ruler" opens Matthew 19:16-30, and under its card stood the typed words' best verses anywhere: Ruth 3:10 says
-   "young" and "rich". Under 159 of the 428 names a verse of another story came first. Now the story's own come first:
+   "rich young ruler" opens Matthew 19:16-30, and the typed words' best verses are of other stories (Ruth 3:10 says "young" and "rich").
+   The story's own come first:
      - its verse that says the name word for word ("fishers of men", "more than conquerors", "the number of the beast");
      - where it is told again in another book (Mark 10:17, Luke 18:18): toldAgain;
      - its verse most read (worth.js), one that says the name before one that does not ("Well done, good and faithful servant");
@@ -11,8 +10,8 @@
      - what a topic or the meaning vouches for.
    A verse that holds only some of the words comes last; under the card, where five are shown, it is left to "All". The letters
    keep their places: those named so first, those that say the name, those that hold all its words with most of it in the title, then
-   the rest. One leads the page when it did, and is of the first three ("sinful woman forgiven" began with the letter on homosexuality).
-   A single verse's name is a line of it, and its list is the words' as before.
+   the rest. One leads the page when it did, and is of the first three.
+   A single verse's name is a line of it, and its list is the words' own.
 
    A person or a place typed by name alone ("solomon", search-words.json `people`) has the same under the passage that tells of him,
    which stands first among the verses (passages.js toldIn): the letters that lead still do.

@@ -1,43 +1,29 @@
-/* Bench fairness rules (path to ~475, step 1, 2026-10-15): pure.
-   ─────────────────────────────────────────────────────────────────
-   CONTAINMENT  a whole-text target's class also takes any text that holds 80% of its word 3-grams in one place:
-                a letter that a Words To Live By entry excerpts under another title is that entry's original.
-   RECURRING    a sentence the Bible holds and at least 3 letters repeat has no one original (Corbin 10-14: "I am The
-                Lord and I do not change ... It's in the bible and all throughout TVOT too"): any text holding it answers.
-   REPRINT      when the original leads, its reprint shows too (Corbin 10-14: "both should surface, with WTLB being
-                second"): another member of the class is among the search's first five, one card per text, so a copy
-                with the same title and opening is the same card and counts as shown. (2026-12-23) Or among the five the
-                page shows, a side at a time (src/search/page-order.js): the hunt's par-63, "with the holy spirit and
-                with fire", has Matthew 3:11, then letters, and Luke 3:16 sixth of all but second of the Bible's.
-   NEAR COPY    a recurring line with a word or two changed ("the pride of man shall be bowed down" / "is bowed down"),
-                which breaks a third of its 3-grams: 80% of its words AND of its content words in order, within a
-                stretch at most 4 words longer (sr11 t276, 2026-10-15). Such a text answers the sentence too but is no
-                original of it (Corbin 10-14: a phrase that recurs has no single original).
-   NEAR QUOTE   (errata 2026-10-18, a blind 3-judge review of tri m246, 3 of 3) a sentence quoting a verse with a word or
-                two changed ("seek, and you shall find" for the NKJV's "you will find") breaks too many 3-grams for the
-                80% rule but holds the verse by NEAR COPY's measure, or the verse holds it. Such a verse answers the
-                sentence as a near member: any holder of a recurring line counts, and the class's original is unchanged.
-   NAMED COLLECTION  (errata 2026-10-18, tri n344, 3 of 3) a query naming the target's collection ("capital punishment
-                answers only god can give") asks for that collection's own text: the target's own unit may lead though a
-                better-tier text holds the same words (the original-first and reprint-shown checks yield). A name counts
-                only where the query holds it and the target's title and sentence do not.
-   PARALLEL     (errata 2026-10-19, the 500's t043 Matthew 9:38, b500 review: both its judges call Luke 10:2 a fair
-                answer, "says the same thing almost word for word" and "a parallel the rules could accept") another verse holding a
-                verse target's whole text word for word says the same sentence (Luke 10:2 holds "therefore pray the Lord
-                of the harvest to send out laborers into His harvest"): it answers the verse as a near member, as a near
-                copy does, and the target stays the original. A verse of fewer than 8 words is a formula with no one
-                parallel; a two-verse target is the pair, which no one verse says (counter-case cB07); a query naming
-                the verse (its book, or its chapter and verse: the hunt's refwords family) asks for that verse alone.
-                (errata 2026-10-22, the panel on the 500's sealed f001, both judges) for a query in the KJV's words (a
-                crossover/kjv case) the verse's KJV wording is read too: Ezra 2:64 and Nehemiah 7:66 are one sentence
-                word for word in the KJV, and the NKJV reorders the first words of one (classes.mjs parallels).
-   QUOTED BLOCK (errata 2026-10-22, the panel on the 500's sealed f064 and f091, both judges of each) a block target's
-                sentence quoting a verse (as a sentence target's would: word for word, 80% of 3-grams, or NEAR QUOTE)
-                has that verse answer a gist of the block as a near member; the block stays the original. A sentence
-                target's quoted verse is its original, as before.
-   A NAME OF BOTH (errata 2026-12-25, hunt rt2-04 and rt2-07) a letter's title that is a passage's name too ("Lost Sheep"):
-                the passage's card, with the letter the first text under it, answers a title case (search-bench.mjs judge).
-   ─────────────────────────────────────────────────────────────────── */
+/* What counts as the right answer (search-bench.mjs). Pure.
+   CONTAINMENT  a whole-text target's class also takes any text that holds 80% of its word 3-grams in one place: a letter that a Words
+                To Live By entry excerpts under another title is that entry's original.
+   RECURRING    a sentence the Bible holds and at least 3 letters repeat has no one original ("I am The Lord and I do not change"):
+                any text holding it answers.
+   REPRINT      when the original leads, its reprint shows too: another member of the class is among the search's first five, or among
+                the five the page shows, a side at a time (src/search/page-order.js). One card per text: a copy with the same title
+                and opening is the same card and counts as shown.
+   NEAR COPY    a recurring line with a word or two changed ("the pride of man shall be bowed down" / "is bowed down"), which breaks a
+                third of its 3-grams: 80% of its words AND of its content words in order, within a stretch at most 4 words longer.
+                Such a text answers the sentence too but is no original of it.
+   NEAR QUOTE   a sentence quoting a verse with a word or two changed ("seek, and you shall find" for the NKJV's "you will find") holds
+                the verse by NEAR COPY's measure, or the verse holds it. Such a verse answers the sentence as a near member: any holder
+                of a recurring line counts, and the class's original is unchanged.
+   NAMED COLLECTION  a query naming the target's collection ("capital punishment answers only god can give") asks for that
+                collection's own text: the target's own unit may lead though a better-tier text holds the same words (the checks on
+                original and reprint yield). A name counts only where the query holds it and the target's title and sentence do not.
+   PARALLEL     another verse holding a verse target's whole text word for word (Luke 10:2 holds Matthew 9:38) answers it as a near
+                member, and the target stays the original. A verse of fewer than 8 words is a formula with no one parallel; a two-verse
+                target is the pair, which no one verse says; a query naming the verse (its book, or its chapter and verse) asks for
+                that verse alone. For a query in the KJV's words the verse's KJV wording is read too: Ezra 2:64 and Nehemiah 7:66 are
+                one sentence there, and the NKJV reorders the first words of one (classes.mjs parallels).
+   QUOTED BLOCK a block target's sentence quoting a verse (word for word, 80% of 3-grams, or NEAR QUOTE) has that verse answer a gist
+                of the block as a near member; the block stays the original. A sentence target's quoted verse is its original.
+   A NAME OF BOTH  a letter's title that is a passage's name too ("Lost Sheep"): the passage's card, with the letter the first text
+                under it, answers a title case (search-bench.mjs judge). */
 
 const gram = (w, i) => w[i] + ' ' + w[i + 1] + ' ' + w[i + 2];
 
@@ -120,10 +106,9 @@ export function nearCopy(sentence, text, stop, anchor) {
   return false;
 }
 
-/* SHORT TITLE (tri bench, PLAN 1.6, fixed before any tri run): a study chapter is "Study — Chapter" on its card, and
-   a reader types the chapter's own title. classOf files a study chapter under both, so a title target links it by the
-   part after the first " — " ("Without Spot or Blemish" is a v4 letter and a Lamb of God chapter). Other units keep
-   their one title. */
+/* SHORT TITLE: a study chapter is "Study — Chapter" on its card, and a reader types the chapter's own title. classOf files a study
+   chapter under both, so a title target links it by the part after the first " — " ("Without Spot or Blemish" is a v4 letter and a
+   Lamb of God chapter). Other units keep their one title. */
 /** The titles a unit is filed under: its whole title, and for a study chapter the chapter title alone. */
 export function titleForms(/** @type {string} */ title, /** @type {boolean} */ isStudy) {
   const t = String(title || '');

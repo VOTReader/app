@@ -1,17 +1,9 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   anchor-view — a container's text as the reader selected it (v05-02)
-   ═══════════════════════════════════════════════════════════════════════
-   An annotation's `text` is recorded by SelectionToolbar (hlDisplayText) out
-   of this view (viewText): footnote digits and icon glyphs (the chrome below)
-   left out, and a line break wherever the selection crosses from one DIV / P
-   block into another or over a <br>. (The <br> since 2026-12-23: two lines of
-   Words To Live By were kept as one word, "proceedsFrom". Marks from before
-   are found all the same, resolveAnchor's last tier.)
-   Its offsets are in container.textContent coordinates, chrome included.
-   To re-find that text in a container, applyDOMHighlights needs the
-   container's text in the SAME form, plus a map from each character of it
-   back to a textContent offset. Pure DOM reading; no state.
-   ═══════════════════════════════════════════════════════════════════════ */
+/* anchor-view — a container's text as the reader selected it.
+   An annotation's `text` is recorded by SelectionToolbar (hlDisplayText) out of this view (viewText): footnote digits and icon glyphs
+   (the chrome below) left out, and a line break wherever the selection crosses from one DIV / P block into another or over a <br>.
+   (Marks made before the <br> counted are found by resolveAnchor's last tier.) Its offsets are in container.textContent coordinates,
+   chrome included. To re-find that text in a container, applyDOMHighlights needs the container's text in the SAME form, plus a map
+   from each character of it back to a textContent offset. Pure DOM reading; no state. */
 
 import { resolveAnchor, resolveEdited } from './anchor-resolve.js';
 
@@ -93,12 +85,10 @@ export function viewText(view, start, end) {
 }
 
 /**
- * Where a stored range's recorded words sit in the container now: the marks of
- * applyDOMHighlights, and the link icons (W48). Words an edit
+ * Where a stored range's recorded words sit in the container now: the marks of applyDOMHighlights, and the link icons. Words an edit
  * changed are followed too (resolveEdited), so a mark never ends inside a word.
- * `start`/`end` are the textContent offsets it was made at, `text` the words in
- * hlDisplayText's form. Returns textContent offsets, or null when there are no
- * words or they are nowhere (the caller keeps the stored offsets).
+ * `start`/`end` are the textContent offsets it was made at, `text` the words in hlDisplayText's form. Returns textContent offsets, or
+ * null when there are no words or they are nowhere (the caller keeps the stored offsets).
  * @param {{ text: string, at: number[] }} view - chromeAwareView(container)
  * @param {number} start
  * @param {number} end

@@ -1,23 +1,16 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   search/wordings.js — a line in any translation's words (2026-12-31)
-   ═══════════════════════════════════════════════════════════════════════
-   Corbin (2026-12-31): "Searches should also sprawl across all translations ... if there's a word for word match for a
-   different translation, that's okay and expected and should be handled with grace, maybe displaying that particular
-   search (both in results and after opening) in their searched translation". He had typed "The lord will keep your life"
-   reading the BSB, and Psalm 121:7 stood last on the page.
+/* search/wordings.js — a line in any translation's words (other-bibles.js says what becomes of it).
 
-   The index holds the reader's own Bible (and the KJV's words, kjv-twin.js). This holds every verse as each of the app's
-   English translations prints it, in one file (semantic/wordings-<sha8>.bin, written by tools/build-wordings.mjs, 7 MB): the words to
-   search and the text a card shows are the same data, so a verse found in another Bible is shown in it at once, with no
-   signal too. The search worker reads it (worker-ops.js) and lets it go when nobody searches; node reads it in place.
+   The index holds the reader's own Bible (and the KJV's words, kjv-twin.js). This holds every verse as each of the app's English
+   translations prints it, in one file (semantic/wordings-<sha8>.bin, written by tools/build-wordings.mjs, 7 MB): the words to search and
+   the text a card shows are the same data, so a verse found in another Bible is shown in it at once, with no signal too. The search
+   worker reads it (worker-ops.js) and lets it go when nobody searches; node reads it in place.
 
    THE FILE, unpacked: a line of JSON (what is in it, in which order), the printed words, the old spellings, the verses.
    A verse is its wordings one after the other, each as what it changes in an earlier one of the same verse: a byte naming
    that one (ALONE: none, NONE: the translation lacks the verse), then
      0          the rest of that one, and the end      1          the end
      2..63      n-1 words of that one                  64..79     n-63 of its words left out
-     80..207    a word (n-80)                          208..251   a word, two bytes      252..255   a word, three bytes
-   ═══════════════════════════════════════════════════════════════════════ */
+     80..207    a word (n-80)                          208..251   a word, two bytes      252..255   a word, three bytes */
 
 import { ARCHAIC_NORMALIZE, spelt, NUMBER_FOLD, PRONOUN_BARE } from './tokenize.js';
 import { NAMES, isLord, comparedAs, lineAsCompared, bare, asTyped, printsAs } from './compared.js';
@@ -33,7 +26,8 @@ export const TWO = 128, THREE = TWO + (252 - 208) * 256;
 
 const utf8 = (/** @type {Uint8Array} */ b) => new TextDecoder().decode(b);
 
-/** The most words a wording has; the longest verse here has 97. */
+/** A wording's places. None has more than 100 words but the Septuagint's (1,266 in one): it is the last, and runs on into the free
+ *  places after it, so a Bible added goes before it. */
 const LONGEST = 256;
 /** A verse's wordings as they are read: translation by translation, LONGEST places each, and how many words each has (-1: none). */
 const ROOM = { words: new Int32Array(LONGEST * 16), size: new Int32Array(16) };

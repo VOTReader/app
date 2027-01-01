@@ -1,20 +1,9 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   scripture-web/describe — Cluster F (bundle-d)
-
-   Every word the Scripture Web computes about what is under the finger, and
-   the cards behind it: what a tapped thread, chapter, verse, link,
-   corpus thread, prophecy pair or letter is (describeFound), the chooser's
-   and Nearby's rows (connectionTitle / connectionMeta), the panel's eyebrow
-   and meta lines, what the live region announces, the density's line (what a
-   place is called and where it opens: places.js). Moved out of ScriptureWebScreen in F0
-   (2026-10-18); the panel stream (w3) fixed the drift the digest named
-   (item 22): plurals
-   everywhere ("1 verse apart"), and "↔" between the two ends, because the
-   data has no direction. Copy that is plain markup (the guide's lines, the
-   empty-web notice) stays in the JSX; the docked panel's own words are in
-   panel-model.js.
-
-   ═══════════════════════════════════════════════════════════════════════ */
+/* scripture-web/describe — Cluster F (bundle-d)
+   Every word the Scripture Web computes about what is under the finger, and the cards behind it: what a tapped thread, chapter, verse,
+   link, corpus thread, prophecy pair or letter is (describeFound), the chooser's and Nearby's rows (connectionTitle / connectionMeta),
+   the panel's eyebrow and meta lines, what the live region announces, the density's line (what a place is called and where it opens:
+   places.js). Plurals everywhere ("1 verse apart"), and "↔" between the two ends, because the data has no direction. Copy that is plain
+   markup (the guide's lines, the empty-web notice) stays in the JSX; the docked panel's own words are in panel-model.js. */
 
 import { refOfVerse, chapterRange, threadsTouching, threadsKept } from './pick.js';
 import { MY_WEB_SOURCES, LINK_KIND_NAMES } from './palette.js';
@@ -41,8 +30,7 @@ export function creditLine(credit, short) {
   return short && c.startsWith(CREDIT_LEAD) ? c.slice(CREDIT_LEAD.length) : c;
 }
 
-/** What a path saved before 12-23 calls the rest view, the whole canon in sight, as one of its stops
- * (stopName reads it). */
+/** What an old saved path calls the rest view, the whole canon in sight, as one of its stops (stopName reads it). */
 export const WHOLE_WEB = 'the whole web';
 
 /** What a failed load says to the reader (item 24): the data file that never arrived is the
@@ -78,9 +66,8 @@ export function timesWord(n) {
 }
 
 /**
- * A connection's meta line: "Prophecy fulfilled · 5,371 verses apart". The prophecy words only for a
- * prophecy pair (spec 4.6), and always the distance. The votes that order every list are not said: a
- * reader has no scale to read "980 votes" on (12-23).
+ * A connection's meta line: "Prophecy fulfilled · 5,371 verses apart". The prophecy words only for a prophecy pair, and always the
+ * distance. The votes that order every list are not said: a reader has no scale to read "980 votes" on.
  * @param {{ prophecy?: boolean, span: number }} info
  */
 export function arcLine(info) {
@@ -90,8 +77,8 @@ export function arcLine(info) {
   return parts.join(' · ');
 }
 
-/** Open's name, everywhere it is drawn: it begins with the words the button shows ("Open in
- * reader", a row's "Open"), so a voice saying what it sees finds it (ideas audit A10.4). */
+/** Open's name, everywhere it is drawn: it begins with the words the button shows ("Open in reader", a row's "Open"), so a voice
+ *  saying what it sees finds it. */
 export function openInReaderLabel(label) {
   return 'Open in reader: ' + label;
 }
@@ -124,8 +111,8 @@ export function goToVerseLabel(words, label) {
   return words + ': ' + label;
 }
 
-/** A stop's name. A path saved before 12-23 can hold a place that is no verse: the web itself had one.
- * @param {{ label?: string }} stop */
+/** A stop's name. An old saved path can hold a place that is no verse: the web itself had one.
+ *  @param {{ label?: string }} stop */
 export function stopName(stop) {
   return stop.label === WHOLE_WEB ? 'Whole web' : stop.label || '';
 }
@@ -265,7 +252,7 @@ export function connectionTitle(info) {
   return psalmName((info.kind === 'underlay' ? info.source.label : endpointLabel(info.source)) + ' ↔ ' + endpointLabel(info.target));
 }
 
-/** A described hit's row meta line in a list. A thread's length is seen on the web, so its row has none (12-23). */
+/** A described hit's row meta line in a list. A thread's length is seen on the web, so its row has none. */
 export function connectionMeta(info) {
   if (info.kind === 'arc') return info.prophecy ? 'Prophecy fulfilled' : '';
   if (info.kind === 'chapter') {
@@ -397,9 +384,7 @@ export function letterOf(g, letterKey) {
    next, as the studies landed). */
 
 /**
- * My Web's subtitle: "25 links · 2,095 from Timothy’s notes". With no links
- * yet it is the invitation, never a count of zero (R3, design-perf
- * 2026-09-10: "0 links you have made" under a fog read as a dead screen).
+ * My Web's subtitle: "25 links · 2,095 from Timothy’s notes". With no links yet it is the invitation, never a count of zero.
  * @param {number} links the reader's links on the web
  * @param {number} timothy Timothy's threads on the web (the curated underlay)
  */

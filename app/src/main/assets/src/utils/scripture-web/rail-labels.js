@@ -1,48 +1,28 @@
-/* rail-labels — where a rail's names may be printed without printing over each other.
-   ─────────────────────────────────────────────────────────────────────────────────
-   In bundle-d. ONE rule for both rails. The scripture rail
-   (drawRuler, now in ui/scripture-web/overlay-renderer.js) always had it inline: two rows, prefer the
-   top, fall to the second, and a book that fits on neither goes unlabelled
-   rather than overprinting. The Volumes rail (drawPersonalWeb, rail-renderer.js)
-   had an ALTERNATION instead — a name up to twice its band flipped rows — which
-   tracked nothing about where the previous name on that row ended, so the short
-   collections at the right end (TIMOTHY, HOLY DAYS, MTAM, LAMB, FLOCK) printed
-   over one another at 1920 and at the phone's landscape width (Design & Perf's
-   captures, 2026-09-11). Two definitions that must agree is the root; this is
-   the one that stays.
+/* rail-labels — where a rail's names may be printed without printing over each other. In bundle-d.
+   ONE rule for the scripture rail (drawRuler, ui/scripture-web/overlay-renderer.js) and the Volumes rail (drawPersonalWeb,
+   rail-renderer.js): a name takes the first row with room for it, and one that fits on none goes unprinted rather than over another.
 
-   Pure: takes measured boxes, hands back rows. The caller keeps every tick
-   whether or not the name was placed — a skipped label is the rule working,
-   and the band is still marked. */
+   Pure: takes measured boxes, hands back rows. The caller keeps every tick whether or not the name was placed: the band is still
+   marked. */
 
 /**
- * The same law with a rank (w3, the canvas stream): the major books (GEN,
- * PSALMS, ISAIAH, MATT, JOHN, REV) are placed before their neighbours, so a
- * crowd at the right end gives way to REV and not the other way round. A
- * label takes the first row where it keeps `pad` from every label already on
- * that row; -1 when no row has room.
+ * The law with a rank: the major books (GEN, PSALMS, ISAIAH, MATT, JOHN, REV) are placed before their neighbours, so a crowd at the
+ * right end gives way to REV and not the other way round. A label takes the first row where it keeps `pad` from every label already
+ * on that row; -1 when no row has room.
  *
- * A box may carry the range its left edge may slide over (`lo`..`hi`: the
- * canon's names, along their own books, w4 review 2): where it meets a
- * neighbour on every row at its own place, it takes the nearest place in
- * that range a pad clear of every name on the row (beside one of them), the
- * row order as before; `at` is handed each placed box's left. Given `roomy`
- * (a wider gap), a slide first looks for the nearest place that far clear, so
- * a slid name does not sit hard against its neighbour where its range has
- * room ("LUKE |JOHN| ACTS"), and only then for one a pad clear. A box with no
- * range is placed exactly as before.
+ * A box may carry the range its left edge may slide over (`lo`..`hi`: the canon's names, along their own books): where it meets a
+ * neighbour on every row at its own place, it takes the nearest place in that range a pad clear of every name on the row (beside one
+ * of them), the row order as before; `at` is handed each placed box's left. Given `roomy` (a wider gap), a slide first looks for the
+ * nearest place that far clear, so a slid name does not sit hard against its neighbour where its range has room ("LUKE |JOHN|
+ * ACTS"), and only then for one a pad clear.
  *
- * Given `at` as well, a box with no free place on a row, at its own or a slid
- * place, may make one (w4 readdown: JUDG, MARK and ROM went on a PC's one row
- * where their neighbours had taken the middle of their own books): the row's
- * names move along their own ranges, the box the roomy gap from each where the
- * ranges allow it, else a pad, and every other pair the roomy gap apart staying
- * that far apart. Only a box marked `squeeze` (on a PC, the names r2-01a's row
- * draws) may then close those cells to a pad as well. The box takes the place
- * nearest its own; each name keeps as near where it stood as the room allows.
- * A name without a range holds; one that would move onto a blocked place holds
- * there and the rest try again; with no room left the box goes as before. `at`
- * is how each moved name learns its new left edge, so without it nothing moves.
+ * Given `at` as well, a box with no free place on a row, at its own or a slid place, may make one (JUDG, MARK and ROM on a PC's one
+ * row, where their neighbours had taken the middle of their own books): the row's names move along their own ranges, the box the
+ * roomy gap from each where the ranges allow it, else a pad, and every other pair the roomy gap apart staying that far apart. Only a
+ * box marked `squeeze` may then close those cells to a pad as well. The box takes the place nearest its own; each name keeps as near
+ * where it stood as the room allows. A name without a range holds; one that would move onto a blocked place holds there and the rest
+ * try again; with no room left the box goes unprinted. `at` is how each moved name learns its new left edge, so without it nothing
+ * moves.
  *
  * @param {ReadonlyArray<{left:number, right:number, lo?:number, hi?:number, squeeze?:boolean}>} boxes  left to right
  * @param {number} pad
@@ -141,16 +121,10 @@ export function placeRailLabelsRanked(boxes, pad, rows = 2, rank, blocked, at, r
 }
 
 /**
- * The law for names that may slide (the Volumes rail, w4): a label stands
- * centred over its band on the first row with room for it there; only when no
- * row has, it moves right, over its own band, as far as its bound, to the row
- * that needs the least slide, keeping `pad` from that row's last label. A name
- * that cannot is -1 (draw the tick, not the name). Through w3 the slide looked
- * only at the previous name, whichever row it sat on, so on a phone a slide
- * could leave the next name no room on either row; the first w4 law asked each
- * row in turn but took the first one a slide reached, so on a PC "TIMOTHY HOLY
- * DAYS MTAM" slid off their slots into one string while the second row stood
- * empty (w4 review).
+ * The law for names that may slide (the Volumes rail): a label stands centred over its band on the first row with room for it there;
+ * only when no row has, it moves right, over its own band, as far as its bound, to the row that needs the least slide, keeping `pad`
+ * from that row's last label. A name that cannot is -1 (draw the tick, not the name). The least slide of all rows: taking the first
+ * row a slide reached, "TIMOTHY HOLY DAYS MTAM" slid into one string while the second row stood empty.
  *
  * @param {ReadonlyArray<{x:number, w:number, max:number}>} items  each label's
  *   centre, width and rightmost centre, left to right (device px)

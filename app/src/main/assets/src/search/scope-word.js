@@ -1,18 +1,13 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   search/scope-word.js — a book or collection named beside the words (search200 sweep)
-   ═══════════════════════════════════════════════════════════════════════
-   A reader types where a thing is with what it says: "malachi tithes", "faith in hebrews", "answers only god can
-   give hell", "does suicide get saved volume 2". The book's or the collection's name was searched as a word the text
-   must hold, so only texts saying "Malachi" or "Answers Only God Can Give" scored on it, never the verses in that book
-   or the topics in that collection: Nehemiah 10:38 led "malachi tithes", the Answers front page led its topics. The
-   edge reading (ref-edge.js) reads a reference with a chapter only.
+/* search/scope-word.js — a book or collection named beside the words.
+   A reader types where a thing is with what it says: "malachi tithes", "faith in hebrews", "answers only god can give hell", "does
+   suicide get saved volume 2". Searched as words the text must hold, the book's or the collection's name scored only in texts saying
+   it: Nehemiah 10:38 led "malachi tithes", the Answers front page led its topics. (ref-edge.js reads a reference with a chapter.)
 
-   scopeWord reads a book's name (as the Bible titles it) or a collection's full name at the query's start or end, and
-   the rest of the words. The engine (engine.js search) searches the rest kept to that book or collection beside the
-   query as typed, and the kept search's best leads only when it holds as many of the rest's words as the plain
-   lead and the plain lead is not already in the book: a soft scope, the plain reading its fallback. A book name that is
-   an English word in this corpus's prose (the mark of the beast, a revelation, acts, numbers) needs more than a tie.
-   ═══════════════════════════════════════════════════════════════════════ */
+   scopeWord reads a book's name (as the Bible titles it) or a collection's full name at the query's start or end, and the rest of the
+   words. The engine (engine.js search) searches the rest kept to that book or collection beside the query as typed, and the kept
+   search's best leads only when it holds as many of the rest's words as the plain lead and the plain lead is not already in the
+   book: a soft scope, the plain reading its fallback. A book name that is an English word in this corpus's prose (the mark of the
+   beast, a revelation, acts, numbers) needs more than a tie. */
 
 import { searchData } from './search-data.js';
 import { CARDINALS } from './number-words.js';
@@ -76,7 +71,7 @@ function bookNames() {
 
 /**
  * A collection's full name typed alone ("the" before it allowed): its volume ids and the name's words; null when the
- * query is anything else (search200 wave 3, U02.5: the engine opens the collection's front page first).
+ * query is anything else. The engine opens the collection's front page first.
  * @param {string} query
  * @returns {{ volumes: string[], name: string }|null}
  */

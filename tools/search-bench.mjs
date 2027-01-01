@@ -1,67 +1,41 @@
-/* The search benchmark: 500 things real readers remember, through the real engine (2026-10-05).
-   ─────────────────────────────────────────────────────────────────
-   Corbin (2026-10-05): search should surface "500/500 of real, searchable quotes, sentences,
-   blocks, unique phrases, ways that actual humans search by remembering something specific".
-   tools/search-bench/cases.json holds 500 targets (seeded, stratified by collection)
-   and the one query a blind writer wrote for each, in one of ten styles: the
-   writers never saw the engine. Node only: the shipped corpus and src/search/engine.js, no browser.
+/* The search benchmarks: things real readers remember, searched through the real engine (Node only: the shipped corpus and
+   src/search/engine.js, no browser). docs/SEARCH-MAINTENANCE.md says which to run when.
 
-   A case PASSES when what the screen shows first is right and the reader lands where they meant:
-     1. First on screen: a reference card when the query parses as one (SearchScreen directEntries),
-        else the engine's first hit (the Best Matches row and the lone-group list both open on it).
-     2. It belongs to the target's EQUIVALENCE CLASS: every unit whose text holds the remembered
-        sentence, or a near copy of it with 80% of its word 3-grams (75-100% of letter sentences are
-        reprinted elsewhere), the verse a sentence quotes (word for word or such a near copy),
-        Matthew Study and plain Matthew c:v as
-        one, a unit-level target's own unit and its same-titled reprints.
-     3. It is the class's ORIGINAL: no member of a better tier exists (letters > Words To Live By and
-        The Blessed > Holy Days > studies > Answers; the verse itself for a verse). A query naming the target's
-        collection asks for that text itself: the target's own unit may lead (rules.mjs NAMED COLLECTION).
-     4. Sentence targets: the landing the screen makes (use-search.js excerptAnchor: matchExcerpt over
-        the card's terms, then excerpt-landing.js excerptLanding over the unit's blocks) is the block
-        holding the sentence, and the excerpt overlaps the sentence. A verse lands on itself.
-   STRICT: a pass whose first hit is the target's own unit. Also reported: the class's best rank,
-   top 5, found. 100 cases are HELD OUT: counted, never printed (tuning must not read them).
-   FRESH: 100 more (search-bench/fresh-cases.json), written by another model family that
-   never saw the engine or this bench, sealed the same way and scored on their own line (path to ~475,
-   2026-10-15): a change ships only when the unseen sets, held + fresh, rise with it.
+   cases.json: 500 targets (seeded, stratified by collection), each with the one query a writer who never saw the engine wrote for
+   it, in one of ten styles; 100 are held out. fresh-cases.json: 100 more by a writer of another model family, sealed as well.
 
-     node tools/search-bench.mjs              run, print the score, failures of the open cases
-     node tools/search-bench.mjs --json out   also write every case's outcome
-     node tools/search-bench.mjs --record     write the score as the new floor (search-bench/baseline.json)
-   Exit 1 when the pass count falls below the recorded floor, or any style or collection loses ground.
+   A case PASSES when what the screen shows first is right and the reader lands where he meant:
+     1. First on screen: a reference card when the query parses as one (SearchScreen directEntries), else the engine's first hit.
+     2. It belongs to the target's EQUIVALENCE CLASS: every unit whose text holds the remembered sentence, or a near copy of it with
+        80% of its word 3-grams (most sentences of the letters are reprinted elsewhere), the verse a sentence quotes, Matthew Study
+        and plain Matthew c:v as one, a unit-level target's own unit and its same-titled reprints.
+     3. It is the class's ORIGINAL: no member of a better tier exists (letters > Words To Live By and The Blessed > Holy Days >
+        studies > Answers; the verse itself for a verse). A query naming the target's collection asks for that text itself: the
+        target's own unit may lead (rules.mjs NAMED COLLECTION).
+     4. Sentence targets: the landing the screen makes (use-search.js excerptAnchor: matchExcerpt over the card's terms, then
+        excerpt-landing.js excerptLanding over the unit's blocks) is the block holding the sentence, and the excerpt overlaps the
+        sentence. A verse lands on itself.
+   STRICT: a pass whose first hit is the target's own unit. Also reported: the class's best rank, top 5, found.
 
-   TRI (search200, 2026-10-18; PLAN 1.6): 200 exact, 200 misremembered and 200 title cases, each tiered easy, medium,
-   hard from its query alone, plus held (counted, never printed) and fresh (tri/fresh-cases.json).
-     node tools/search-bench.mjs --set tri [--json out] [--record]   tri/cases.json (+ tri/fresh-cases.json); floor tri/baseline.json
-     node tools/search-bench.mjs --set tri --show-sealed-ids        also print the held and fresh failures by id (never while tuning)
-   The pass rule above is unchanged. Exact and misremembered score at sentence or verse level; a boundary or merged
-   case's sentence is the two-sentence span; a merged Bible misquote names two adjacent verses (uk, uk2) and either
-   passes (rules.mjs pairHolds). Titles score at unit level (a study chapter by its chapter title alone, rules.mjs
-   titleForms); an Answers section heading at sentence level. SEARCH_BENCH_CASES replaces tri/cases.json and skips fresh.
+     node tools/search-bench.mjs [--set tri | hunt | ladder] [--json out] [--record]
+       --json    every case's outcome (a sealed one without its query)
+       --record  the score is the new floor (baseline.json beside the cases)
+       --show-sealed-ids  the sealed failures by id (never while tuning)
+     Exit 1 when the pass count falls below the floor, or any style, collection, family or level loses ground.
+     SEARCH_BENCH_CASES: another cases file in the set's place; a ladder-shaped one is compared with no floor.
 
-   HUNT (search200 fix1, 2026-10-19): the fault hunt's 850 queries in 11 families (D:/Swarm/lanes/search200/out/hunt) and
-   the ship1 red team's 174 in 3 more (rt1-rules, rt1-shapes, rt1-editions; out/ship1, 2026-10-20), all open, each with
-   its hunt's verdict (confirmed / disputed by its two judges, or pass); the 16 both judges rejected are out.
-     node tools/search-bench.mjs --set hunt [--json out] [--record]   hunt/cases.json; floor hunt/baseline.json
-   The pass rule above, per case: a scoped case runs once per search in its `modes` (unscoped, a corpus, a book or volume
-   chip), the class cut to what each scope shows, and passes when every run does; a text in its `alt` passes as the target.
+   SEALED rows (held, fresh) are counted and never printed: tuning must not read them. 'unsealed' rows were sealed, failed, and were
+   opened with two judges' word on each: they score on a line of their own, so open, held and fresh stay comparable.
 
-   UNSEALED (search200 sealed2, 2026-10-22): the sealed cases still failing after fix2 (37: the 500's 7 held and 23
-   fresh, the tri's 5 held and 2 fresh) went to a judge panel and are OPEN now (set 'unsealed', origin, panel; a case
-   both judges corrected carries its errata). They sit in cases.json with held false and score
-   on their own line, so open (400, 600) stays comparable and held and fresh are the sealed cases left (93 and 77, 175
-   and 88) until the writers' replacements are added. Their failures print with the open ones; their floor is their own.
-   LADDER (search200 W1, 2026-12-02): 1,000 user-like searches at ten measured levels, d01..d10, 100 each (search-bench/ladder,
-   README there; built in D:/Swarm/lanes/search200/out/ladder). Splits: train 480 and dev 192 open, sealed 328 (held: counted,
-   never printed; no query kept in --json). The pass rule above, unchanged.
-     node tools/search-bench.mjs --set ladder [--json out] [--record]   ladder/cases.json; floor ladder/baseline.json
-     node tools/search-bench/ladder/compare.mjs A.json B.json           paired wins / losses per level, McNemar exact p
-   Report: overall, open (train, dev), held as counts, by level, by target (verse / sentence / unit), by form, and the
-   landing (a sentence target whose first hit is right: on the sentence, or the right unit opened off it). Exit 1 when
-   open or held falls below the floor or any level's open pass loses ground. SEARCH_BENCH_CASES naming a ladder-shaped
-   file (every tier d01..d10) runs this report too, and compares no floor (the 500's floors never apply to it).
-   ─────────────────────────────────────────────────────────────────── */
+   TRI: 200 exact, 200 misremembered and 200 title cases, each easy, medium or hard by its query alone. A boundary or merged case's
+   sentence is the two-sentence span; a merged Bible misquote names two adjacent verses (uk, uk2) and either passes (rules.mjs
+   pairHolds). Titles score at unit level (a study chapter by its chapter title alone, rules.mjs titleForms); an Answers section
+   heading at sentence level.
+   HUNT: queries in families, each a fault two judges confirmed or disputed, or a pass. A scoped case runs once per search in its
+   `modes` (unscoped, a corpus, a book or volume chip), the class cut to what each scope shows, and passes when every run does; a
+   text in its `alt` passes as the target.
+   LADDER: 1,000 searches at ten measured levels (README there). Splits: train and dev open, sealed held.
+     node tools/search-bench/ladder/compare.mjs A.json B.json   paired wins / losses per level, McNemar exact p */
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -108,10 +82,9 @@ async function ready() {
   return { ask, about: { initMs: started.initMs, status: started.meaning.status, failure: started.meaning.failure && String(started.meaning.failure) } };
 }
 
-/* FAIR TO ASK? (path to 500, step 3, 2026-10-05). `--audit <out.json>`: for every case, the texts outside its
-   equivalence class that hold the typed words word for word (prose units, and every verse in the NKJV and the KJV).
-   A query several unrelated texts hold verbatim has no one right answer: it needs a better query, not a lower bar.
-   Held-out rows carry only their id and counts (their queries are never printed). The engine is not run. */
+/* FAIR TO ASK? `--audit <out.json>`: for every case, the texts outside its equivalence class that hold the typed words word for word
+   (prose units, and every verse in the NKJV and the KJV). A query several unrelated texts hold verbatim has no one right answer: it
+   needs a better query, not a lower bar. Held-out rows carry only their id and counts. The engine is not run. */
 if (val('--audit')) {
   await ready();
   const allVerses = D.filter((d) => d.kind === 'verse').map((d) => [unitKey(d), norm(d.text)]);
@@ -259,7 +232,7 @@ function judge(c, r, cls, ms) {
   /** @type {string | null} a sentence target whose first hit is in its class: 'on' the sentence, or 'off' it (the ladder's landed count) */
   let landing = null;
   if (!f) why = 'no results';
-  // A NAME OF BOTH (rules.mjs, errata 2026-12-25): the passage's card, and the letter so titled the first text under it
+  // A NAME OF BOTH (rules.mjs): the passage's card, and the letter so titled the first text under it
   else if (f.card) { pass = cardPasses(f, c) || (f.card === 'bible' && f.p.kind === 'named-passage' && c.style === 'title' && rank === 1); strict = pass; if (!pass) why = 'a ' + f.card + ' card leads'; }
   else {
     const k = unitKey(f.hit.doc);
@@ -269,14 +242,14 @@ function judge(c, r, cls, ms) {
     // REPRINT (rules.mjs): among the search's first five, or the five the page shows, a side at a time
     const shown = () => reprintShown(keyed(res), rest, k, twin) || reprintShown(keyed(pageOrder(r).filter((e) => e.doc && e.doc.kind !== 'passage')), rest, k, twin);
     const twin = (a, b) => matthewTwin(a).includes(b);
-    // NAMED COLLECTION (rules.mjs, errata 2026-10-18): the target's own unit leads a query naming its collection
+    // NAMED COLLECTION (rules.mjs): the target's own unit leads a query naming its collection
     const own = matthewTwin(c.uk).includes(k) || k === c.uk;
     const named = own && namesCollection(norm(c.q), norm([((unitBlocks[c.uk] || [])[0] || {}).title, c.title, c.sentence].filter(Boolean).join(' ')), c.uk.slice(0, c.uk.indexOf('/')));
     // a hunt or ladder case's alt: texts as right as the target (its family's NOTES.md, the ladder README say why); one leading passes
     if ((HUNT || LADDER) && (c.alt || []).some((a) => a === k || matthewTwin(a).includes(k))) pass = true;
     else if (!cls.members.has(k)) why = 'first hit is not the target (' + (f.hit.doc.ref || k) + ')';
     else if (!cls.recurring && !named && TIER(k) > cls.best) why = 'a reprint leads the original (' + (f.hit.doc.ref || k) + ')';
-    // A heading's own text has no heading line: the heading is its title, on the card and atop the page (sr11, t405).
+    // A heading's own text has no heading line: the heading is its title, on the card and atop the page.
     else if (c.level === 'sentence' && (landing = cls.titled.has(k) || lands(f.hit, cardTerms(r), c, cls.sectioned.get(k)) ? 'on' : 'off') === 'off') why = 'lands off the sentence';
     else if (!cls.recurring && !named && !shown()) why = 'its reprint is not in the Best Matches';
     else { pass = true; strict = matthewTwin(c.uk).includes(k) || k === c.uk || (!!c.uk2 && (matthewTwin(c.uk2).includes(k) || k === c.uk2)); }
@@ -348,7 +321,7 @@ function triReport() {
   for (const st of styles) for (const t of TIERS) { const f = (o) => o.style === st && o.tier === t; row(st + '/' + t, open.filter(f), held.filter(f), sealedFresh.filter(f)); }
   head('by style x group');
   for (const st of styles) for (const gr of [...new Set(out.filter((o) => o.style === st).map((o) => o.group))].sort()) { const f = (o) => o.style === st && o.group === gr; row(st + '/' + gr, open.filter(f), held.filter(f), sealedFresh.filter(f)); }
-  // sanity (PLAN 1.7 step 6): does the pass rate fall from easy to hard? Printed, never used to re-tier.
+  // does the pass rate fall from easy to hard? Printed, never used to re-tier.
   const rate = (st, t) => { const s = sum(open.filter((o) => o.style === st && o.tier === t)); return s.n ? Math.round((100 * s.pass) / s.n) : null; };
   console.log('sanity (open pass %, easy/medium/hard): ' + styles.map((st) => { const r = TIERS.map((t) => rate(st, t)); return `${st} ${r.map((x) => (x == null ? '-' : x)).join('/')}${r[0] >= r[1] && r[1] >= r[2] ? '' : ' (not falling)'}`; }).join('; '));
   if (!flag('--quiet')) {
@@ -358,7 +331,7 @@ function triReport() {
     if (unsealedT.length) console.log(`unsealed failures (open since 2026-10-22; ${su.n - su.pass} of ${su.n}):`);
     for (const o of unsealedT.filter((x) => !x.pass)) console.log(`  ${o.id} [${o.style}/${o.tier}/${o.form}/${o.col}] ${JSON.stringify(o.q)} -> ${o.why}${o.rank ? ' (target at #' + o.rank + ')' : ' (not found)'}`);
     const ids = (rows) => rows.filter((x) => !x.pass).map((x) => x.id).sort().join(' ') || '-';
-    // the sealed ids only on request (search200 fix2): a builder reading this report never sees which unseen cases fail
+    // the sealed ids only on request: who reads this report while tuning never sees which unseen cases fail
     if (flag('--show-sealed-ids')) console.log('sealed failures (ids only): held ' + ids(held) + '; fresh ' + ids(sealedFresh));
   }
   if (val('--json')) fs.writeFileSync(val('--json'), JSON.stringify(out, null, 1));
@@ -380,9 +353,8 @@ function triReport() {
   process.exit(0);
 }
 
-/** The hunt report (search200 fix1): every case open; by family, with how many of the judges' confirmed and disputed
-    faults and of the hunt's own passes pass now; the failures by id. Floors in hunt/baseline.json: the pass count and
-    each family's. */
+/** The hunt report: by family, with how many of the judges' confirmed and disputed faults and of the hunt's own passes pass now; the
+ *  failures by id. Floors in hunt/baseline.json: the pass count and each family's. */
 function huntReport() {
   const s = sum(out);
   console.log(`hunt ${s.pass}/${s.n} (strict ${s.strict}, top5 ${s.top5}, found ${s.found}) · median ${pct(0.5)}/p95 ${pct(0.95)} ms`);
@@ -413,8 +385,8 @@ function huntReport() {
   process.exit(0);
 }
 
-/** The ladder report (search200 W1): ladder/report.mjs turns the rows into the tables; sealed rows are counts only and
-    lose their query in --json. Floor in ladder/baseline.json (none when SEARCH_BENCH_CASES names another file). */
+/** The ladder report: ladder/report.mjs turns the rows into the tables; sealed rows are counts only and lose their query in --json.
+ *  Floor in ladder/baseline.json (none when SEARCH_BENCH_CASES names another file). */
 async function ladderRun() {
   const { ladderReport, ladderScore, floorDrops, formatReport, publicRow } = await import('./search-bench/ladder/report.mjs');
   const rep = ladderReport(out);

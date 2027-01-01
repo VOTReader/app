@@ -1,31 +1,19 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   filters — what the reader keeps of the web, and the rest as a ghost
-   Cluster F (bundle-d): read by the renderer, the picker and the overlay.
-   ═══════════════════════════════════════════════════════════════════════
+/* filters — what the reader keeps of the web, and the rest as a ghost. Cluster F (bundle-d): read by the renderer, the picker and the
+   overlay. The legend's cues are chips that filter at a tap, a Filters sheet holds the rest, and a pill at the top names what is on
+   (Corbin's choice).
 
-   Corbin, 2026-10-22: "should be able to tap the prophecy full filled legend
-   que and filter out everything else. Maybe should add various kinds of nice
-   filters to explore". He chose the mix of the three mockups
-   (lanes/sweb/out/mockups/filters/r1-*): the legend's cues are chips that
-   filter at a tap, a Filters sheet holds the rest, and a pill at the top
-   names what is on.
-
-   A filter KEEPS threads; the rest stay on screen as a ghost (FILTER_GHOST of
-   their ink), so the reader keeps their bearings. Kinds combine (all must
-   pass):
-     distance   a third of the threads by the colour scale (geometry.spanT):
-                nearby (about a book apart or less), middle, far
+   A filter KEEPS threads; the rest stay on screen as a ghost (FILTER_GHOST of their ink), so the reader keeps their bearings. Kinds
+   combine (all must pass):
+     distance   a third of the threads by the colour scale (geometry.spanT): nearby (about a book apart or less), middle, far
      cited      a foot on a verse the Volumes cite (graph.votEdges)
-     prophecy   the Bible Studies' prophecy pairs only (graph.prophecy): no
-                OpenBible thread is kept, the pairs that pass are drawn gold
+     prophecy   the Bible Studies' prophecy pairs only (graph.prophecy): no OpenBible thread is kept, the pairs that pass are drawn gold
      testament  Old to Old, Old to New, New to New
      book       a foot in one book, or one in each of two
      strength   readers' votes: strong 50 or more, strongest 100 or more
 
-   The masks are held per graph (setFilterMasks) so the picker, the overlay
-   and the renderer read the one answer: the renderer still draws a ghost (it
-   is in the frame's visible set), but the picker, the label feeds and the
-   badge counts skip it, so a ghost is never tapped, labelled or counted. */
+   The masks are held per graph (setFilterMasks) so the picker, the overlay and the renderer read the one answer: the renderer still
+   draws a ghost (it is in the frame's visible set), but the picker, the label feeds and the badge counts skip it, so a ghost is never
+   tapped, labelled or counted. */
 
 import { spanT } from './geometry.js';
 

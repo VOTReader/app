@@ -1,5 +1,5 @@
 /* search/stage-units.js — the search units: the words of a text query, each with what it is searched as too.
-   A stage of engine.js searchWords (audit 232: one stage per module, the run's state in one context object).
+   A stage of engine.js searchWords.
 
    READS ctx.p (the text parse), ctx.filtered (its words, small words dropped past four), ctx.options (synonyms),
    ctx.D (searchData()), ctx.eng (the engine's own: termExists, restoredNameOf, NAME_FORMS).
@@ -23,13 +23,9 @@ export function searchUnits(ctx) {
     const ex = expandQueryTerms(filtered, { enabled: options.synonyms !== false });
     units = ex.units;
     didExpand = ex.didExpand;
-    /* WORD FORMS (2026-09-26). A literal word reaches only forward through its
-       prefix ("flood" finds flooding; "flooding" never finds flood), so typing
-       "prayed" missed 397 of the 463 pray-family results. Each one-word literal
-       adds its family (word-forms.js) as exact, non-literal units under the
-       same origin: they count toward the word's coverage, a doc found only
-       through them takes the synonym demotion, so the typed form ranks first,
-       and a form not in the index finds nothing. Never for a phrase. */
+    /* WORD FORMS. A literal word reaches only forward through its prefix, so each one-word literal adds its family (word-forms.js) as
+       exact, non-literal units under the same origin: they count toward the word's coverage, a doc found only through them takes the
+       synonym demotion, so the typed form ranks first, and a form not in the index finds nothing. Never for a phrase. */
     const had = new Set(units.map((u) => String(u.term).toLowerCase()));
     const forms = [];
     for (const u of units) {
@@ -43,10 +39,8 @@ export function searchUnits(ctx) {
       }
     }
     if (forms.length) { units = units.concat(forms); didExpand = true; }
-    /* A NAME TYPED IN PARTS (search audit 2026-09-27). The Volumes write HaMashiach
-       and YahuShua as one word, so "Ha Mashiach" found only the texts that split it.
-       Two typed words side by side that the index holds as one word are searched as
-       that word too, standing for both (its `cover`). */
+    /* A NAME TYPED IN PARTS. The Volumes write HaMashiach and YahuShua as one word, so "Ha Mashiach" found only the texts that split
+       it. Two typed words side by side that the index holds as one word are searched as that word too, standing for both (its `cover`). */
     for (let i = 0; i + 1 < filtered.length && i + 1 < 31; i++) {
       const a = kjvEncode(filtered[i]);
       const b = kjvEncode(filtered[i + 1]);
@@ -80,9 +74,8 @@ export function searchUnits(ctx) {
         didExpand = true;
       }
     }
-    /* A NUMBER TYPED IN WORDS (search200 fix1): typed words reading as one number ("six hundred sixty six",
-       numbers.js; "twenty four", which kjvEncode reads as 24) are searched as that number too, standing for
-       them all, as a name typed in parts is: one by one, "six" "hundred" never meet a text's 666. */
+    /* A NUMBER TYPED IN WORDS: typed words reading as one number ("six hundred sixty six", numbers.js; "twenty four", which kjvEncode
+       reads as 24) are searched as that number too, standing for them all: one by one, "six" "hundred" never meet a text's 666. */
     for (let i = 0; i < filtered.length && i < 31; i++) {
       for (let j = Math.min(filtered.length, i + 9, 31); j > i + 1; j--) {
         const toks = numberReading(kjvEncode(filtered.slice(i, j).join(' ')));

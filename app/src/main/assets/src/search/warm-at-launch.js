@@ -1,18 +1,11 @@
-/* THE SEARCH INDEX IS BUILT AT LAUNCH, IN IDLE TIME (search200 wave 3, U10.3).
-   ─────────────────────────────────────────────────────────────────────────────
-   The index was built the first time Search opened, so after a cold start a reader's
-   first search sat behind "Building search index…" (a cold build is 2 s on
-   the S22, 12-23, and was 10). The app now asks for it once at launch, out of the reader's way:
-   after the first frame is painted, after a pause that leaves the first chapter the
-   page to itself (its corpus, its layout, the scroll restore), and then at an idle
-   turn (bounded by a timeout, so a page never idle still gets it). The build itself
-   runs a chunk per idle turn (engine.js init `background`); opening Search meanwhile
-   joins it and takes it to full speed. Reference jumps never waited for it.
-   Opened by a link somebody sent, it waits until that link's words are on the page
-   (utils/opening.js, 12-22): on a slow line it loaded the whole library beside them.
-   On a very first visit it waits until the letters are here, or will not come (12-23): the first
-   letter took 25 s beside it at 700 kbps, and 6 s without. Search opened meanwhile builds at once.
-   It asks again as it starts, and before each file it loads (engine.js loadCorpora), for a recording he asked for (12-24).
+/* THE SEARCH INDEX IS BUILT AT LAUNCH, IN IDLE TIME: built only as Search opened, the first search after a cold start sat behind
+   "Building search index…". It is asked for once, out of the reader's way: after the first frame is painted, after a pause that leaves
+   the first chapter the page to itself (its corpus, its layout, the scroll restore), and then at an idle turn (bounded by a timeout,
+   so a page never idle still gets it). The build runs a chunk per idle turn (engine.js init `background`); opening Search meanwhile
+   joins it and takes it to full speed. Reference jumps never wait for it.
+   Opened by a link somebody sent, it waits until that link's words are on the page (utils/opening.js). On a very first visit it waits
+   until the letters are here, or will not come: on a slow line the first letter took 25 s beside it, and 6 s without. It asks again as
+   it starts, and before each file it loads (engine.js loadCorpora), for a recording he asked for.
    Where the phone has little memory it is built when Search opens: the index holds 80 MB, and Android ends the pages that hold most
    first, so he came back to an app that began anew.
    A failed build says nothing here: Search builds again, and reports, when it opens. */

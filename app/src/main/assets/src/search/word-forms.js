@@ -1,27 +1,15 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   search/word-forms.js — the other forms of a typed word (query side only)
-   ═══════════════════════════════════════════════════════════════════════
-   A literal term is searched exact + prefix, so it reaches only FORWARD:
-   "flood" finds flooding, floods, flooded; "flooding" never finds flood.
-   Measured on the shipped corpus (2026-09-26), typing the inflected form
-   missed most of the family: "prayed" 397 of the 463 pray-family results,
-   "repented" 889 of 921, "loving" 833 of 862, "flooding" 85 of 101, "wept"
-   139 of 151.
+/* search/word-forms.js — the other forms of a typed word (query side only).
+   A typed word is searched exact + prefix, so it reaches only FORWARD: "flood" finds flooding, floods, flooded; "flooding" never
+   finds flood, and "prayed" missed 397 of the 463 texts of its family.
 
-   wordForms() names the rest of the family: strip one inflection to a base
-   ("flooding" -> flood, "loving" -> love, "cried" -> cry, "sinned" -> sin),
-   then inflect the base, the King James endings included (loveth, lovest,
-   crieth), plus a short table of the strong verbs the Scriptures and the
-   letters use (wept/weep, spake/spoke/speak, fled/flee...). The engine
-   searches each form EXACTLY, never as a prefix (a prefix of "cry" is
-   crystal), as a demoted unit under the typed word's origin, so the typed
-   form's own hits still rank first and a form that is not in the index
-   simply finds nothing. No index change: the index stays unstemmed.
+   wordForms() names the rest of the family: strip one inflection to a base ("flooding" -> flood, "loving" -> love, "cried" -> cry,
+   "sinned" -> sin), then inflect the base, the King James endings included (loveth, lovest, crieth), plus a short table of the strong
+   verbs the Scriptures and the letters use (wept/weep, spake/spoke/speak, fled/flee...). The engine searches each form EXACTLY, never
+   as a prefix (a prefix of "cry" is crystal), as a demoted unit under the typed word's origin: the typed form's own hits still rank
+   first, and a form that is not in the index finds nothing. The index stays unstemmed.
 
-   Deliberately conservative: one strip, no -er/-ness/-ly (a sinner is not
-   to sin, earnest is not earn), bases under three letters dropped, stop
-   words never produced.
-   ═══════════════════════════════════════════════════════════════════════ */
+   One strip, no -er/-ness/-ly (a sinner is not to sin, earnest is not earn), bases under three letters dropped, stop words never
+   produced. */
 
 /* Strong verbs: base -> its irregular forms. Both directions are looked up,
    so "wept" reaches weep and "weep" reaches wept. Left out on purpose, for the
@@ -33,7 +21,7 @@ const SOEVER = Object.create(null);
 for (const [kjv, modern] of [['whosoever', 'whoever'], ['whomsoever', 'whomever'], ['whatsoever', 'whatever'],
   ['wheresoever', 'wherever'], ['whensoever', 'whenever'], ['howsoever', 'however']]) { SOEVER[kjv] = modern; SOEVER[modern] = kjv; }
 
-/* A table of its own keys: a plain object gave 'constructor' Object's function as its forms (sweep W24). */
+/* A table of its own keys alone: a plain object has something for "constructor" too. */
 const IRREGULAR = Object.assign(Object.create(null), {
   weep: ['wept'], flee: ['fled'], speak: ['spake', 'spoke', 'spoken'], give: ['gave', 'given'],
   take: ['took', 'taken'], forsake: ['forsook', 'forsaken'], shake: ['shook', 'shaken'],
@@ -150,10 +138,10 @@ export function wordForms(word, isStop) {
   return out;
 }
 
-/* A SHORT WORD IS ITSELF (2026-12-24). A typed word also finds every longer one it starts, and a word of three or four
-   letters starts many that are nothing to it: "man" found many, "sea" search, "war" warn, "fig" fight. One the texts say
-   whole reaches its own alone: its forms, and the words made of it (sinful, kingdom, burnt). One they do not say, or
-   hardly, is a word half typed ("shep", "com") and reaches as before (stage-match.js; the card's marks, snippet.js). */
+/* A SHORT WORD IS ITSELF. A typed word also finds every longer one it starts, and a word of three or four letters starts many that are
+   nothing to it: "man" found many, "sea" search, "war" warn, "fig" fight. One the texts say whole reaches its own alone: its forms,
+   and the words made of it (sinful, kingdom, burnt). One they do not say, or hardly, is a word half typed ("shep", "com") and
+   reaches forward (stage-match.js; the card's marks, snippet.js). */
 const MADE = /^(?:er|ful|less|ness|ly|li(?=ness)|hood|ship|dom|ish|wards?|en|ed|ing|able|i?tes?|ern|ren|like|s)+$/;
 const ALSO = /^(?:burnt|dealt|idolat.+|justi.+|fully|needy|safety|knowledge|health|actions?|mankind|evildoer.?|lampstands?|vineyards?|freed|yahu.+)$/;
 const LOOKALIKE = /^(?:ever|mother|listen|master|manner|bitter|letter|early|hunger|asher|summer|tender|supper|render|flower|barren|laden|ladder|hammer|litter|flatter|stagger|offer|gather|random|ruthless|siren|wilderness)/;

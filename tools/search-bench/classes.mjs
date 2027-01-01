@@ -53,8 +53,8 @@ export function makeClasses({ D, B, KJV }) {
   for (let i = verseNorm.length - 1; i >= 0; i--) if (verseNorm[i][1].split(' ').length < 8) verseNorm.splice(i, 1);
   // ...with His name restored too: a study quotes Luke 7:9 as "When YahuShua heard these things".
   const named = (t) => t.replace(/ (?:yahushua|yeshua|yahshua|yahusha|yeshu) /g, ' jesus ').replace(/ (?:yahushua|yeshua|yahshua|yahusha|yeshu) /g, ' jesus ');
-  // ...or as a near copy, the same 80%-of-3-grams rule as a prose holder, either way round (a study quotes Acts 20:16 as
-  // "for he hurried" where the KJV has "for he hasted"; a sentence holds a verse with a word changed). sr11, 2026-10-15.
+  // ...or as a near copy, the same 80%-of-3-grams rule as a prose holder, either way round (a study quotes Acts 20:16 as "for he hurried"
+  // where the KJV has "for he hasted"; a sentence holds a verse with a word changed).
   const verseWords = verseNorm.map(([, t]) => t.trim().split(' '));
   const verseGrams = new Map();
   verseWords.forEach((w, i) => { for (let j = 0; j + 3 <= w.length; j++) { const g = w[j] + ' ' + w[j + 1] + ' ' + w[j + 2]; const a = verseGrams.get(g); if (!a) verseGrams.set(g, [i]); else if (a[a.length - 1] !== i) a.push(i); } });
@@ -72,8 +72,8 @@ export function makeClasses({ D, B, KJV }) {
     for (const [i, k] of shared) if (k >= 4 && (heldShare(w, verseWords[i]) >= 0.8 || heldShare(verseWords[i], w) >= 0.8)) out.add(verseNorm[i][0]);
     return [...out];
   };
-  /** PARALLEL (rules.mjs, errata 2026-10-19): the other verses holding verse `uk`'s whole text (Luke 10:2 for Matthew
-      9:38), looked for among the verses holding its first 3-gram. */
+  /** PARALLEL (rules.mjs): the other verses holding verse `uk`'s whole text (Luke 10:2 for Matthew 9:38), looked for among the verses
+   *  holding its first 3-gram. */
   /** The KJV wording of verse `uk` (normalized), or null. */
   const kjvText = (uk) => {
     const m = /^(?:bible|matthew-study)\/([^:]+):(\d+):(\d+)$/.exec(uk);
@@ -81,9 +81,8 @@ export function makeClasses({ D, B, KJV }) {
     const v = m && ((KJV[book] || {})[m[2]] || []).find((x) => String(x.n) === m[3]);
     return v ? norm(v.text) : null;
   };
-  /* ...and for a query typed in the KJV's words (the 500's crossover/kjv cases), in the KJV wording too (errata
-     2026-10-22, sealed2 f001: both judges; Ezra 2:64 and Nehemiah 7:66 are word for word one sentence in the KJV, and
-     the NKJV reorders the first words of one). */
+  /* ...and for a query typed in the KJV's words, in the KJV wording too (Ezra 2:64 and Nehemiah 7:66 are word for word one sentence
+     there, and the NKJV reorders the first words of one). */
   const parallels = (uk, kjv = false) => {
     const own = matthewTwin(uk);
     const d = own.map((k) => unitDoc[k]).find(Boolean) || unitDoc[uk];
@@ -127,8 +126,8 @@ export function makeClasses({ D, B, KJV }) {
     for (const x of rare) for (const i of wordUnits.get(x)) if (!out.has(proseKeys[i]) && nearCopy(w, proseWords[i], stop, x)) out.add(proseKeys[i]);
     return out;
   };
-  /** NEAR QUOTE (rules.mjs, errata 2026-10-18): verses the sentence holds, or that hold it, with a word or two changed
-      ("given you" / "given to you", "shall find" / "will find"), among those sharing 4+ of its 3-grams. */
+  /** NEAR QUOTE (rules.mjs): verses the sentence holds, or that hold it, with a word or two changed ("given you" / "given to you",
+   *  "shall find" / "will find"), among those sharing 4+ of its 3-grams. */
   const versesNear = (sentence) => {
     const w = named(norm(sentence)).trim().split(' ');
     const stop = g.VotSearchData.STOP_WORDS_TRIMMED;
@@ -137,10 +136,9 @@ export function makeClasses({ D, B, KJV }) {
     for (const [i, k] of sharedGrams(w)) if (k >= 4 && nearQuote(w, verseWords[i], stop, rank)) out.push(verseNorm[i][0]);
     return out;
   };
-  /* AN ANSWERS HEADING OVER ONE CITED EXCERPT (sr11, 2026-10-15). A topic labels a passage it reprints with a heading of
-     its own words ("The Religions of Men Are an Abomination to The Lord" heads three passages of "The Truth Absolute" ~
-     Volume 3), and the citation closing the section names the text it comes from. That text is the heading's original
-     (Corbin, DECISIONS 10-14: the original first, the reprint second). The section runs to the next ✦; one text cited. */
+  /* AN ANSWERS HEADING OVER ONE CITED EXCERPT. A topic labels a passage it reprints with a heading of its own words ("The Religions of
+     Men Are an Abomination to The Lord" heads three passages of "The Truth Absolute" ~ Volume 3), and the citation closing the section
+     names the text it comes from: the heading's original. The section runs to the next ✦; one text cited. */
   const CITE_LINE = /^~\s*\[From\s*[“"](.+)[”"]\s*~\s*(.+?)\]\s*$/;
   const CITE_COL = { "the lord's rebuke": 'rebuke', 'words to live by: part one': 'wtlb1', 'words to live by: part two': 'wtlb2',
     "letters to the lord's little flock": 'flock', 'letters from timothy': 'timothy', 'the blessed': 'blessed' };
@@ -216,16 +214,16 @@ export function makeClasses({ D, B, KJV }) {
         // ...and one it quotes with a word or two changed answers it too, as a near member (rules.mjs NEAR QUOTE)
         for (const k of versesNear(c.sentence)) for (const t of matthewTwin(k)) if (!members.has(t)) { members.add(t); near.add(t); }
       } else if (c.level === 'block') {
-        // A block's sentence quoting a verse (word for word or by NEAR QUOTE) answers a gist of the block too, as a near
-        // member: the block stays the original (rules.mjs QUOTED BLOCK, errata 2026-10-22, sealed2 f064 and f091)
+        // A block's sentence quoting a verse (word for word or by NEAR QUOTE) answers a gist of the block too, as a near member: the block
+        // stays the original (rules.mjs QUOTED BLOCK)
         for (const k of [...versesQuoted(c.sentence), ...versesNear(c.sentence)]) for (const t of matthewTwin(k)) if (!members.has(t)) { members.add(t); near.add(t); }
       }
       // An Answers heading that cites a letter ("Excerpt from: Let All in the Earth Be Brought into...") has that letter as its original.
       const cited = /^excerpt from:\s*(.+)$/i.exec(c.sentence.trim());
       if (cited) for (const k of titleNorm[norm(cited[1])] || []) members.add(k);
-      // So does a heading that is a text's own title, with or without a note after it ("Stop Lying to Your Children
-      // (Regarding Santa, the Easter Bunny...)" heads the Words To Live By entry the topic reprints under it), or its kind
-      // before it ("Chart: The TRUE Chronology of..." is the study's own chapter, t422, errata 2026-12-25).
+      // So does a heading that is a text's own title, with or without a note after it ("Stop Lying to Your Children (Regarding Santa, the
+      // Easter Bunny...)" heads the Words To Live By entry the topic reprints under it), or its kind before it ("Chart: The TRUE Chronology
+      // of..." is the study's own chapter).
       const head = norm(c.sentence.trim().replace(/^Chart:\s+/, '').replace(/\s*\([^()]*\)$/, ''));
       if (head.trim().split(' ').length >= 3) for (const k of titleNorm[head] || []) if (k !== c.uk) { members.add(k); titled.add(k); }
       // And a heading over one cited excerpt has the text it cites.

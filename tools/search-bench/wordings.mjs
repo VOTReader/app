@@ -1,10 +1,8 @@
-/* The bench of LINES FROM ANY BIBLE (2026-12-31): is a verse found by the words of a Bible the reader is not reading?
-   ─────────────────────────────────────────────────────────────────
-   Corbin (2026-12-31): "Searches should also sprawl across all translations ... if there's a word for word match for a
-   different translation, that's okay and expected". wordings.json holds 400 lines as people type them: 200 as the NIV, NLT,
-   ESV, NASB, CSB, NRSV and the Message have them, written from memory, 180 from the app's own Bibles where they part from the
-   NKJV and the KJV, 20 from the Reina-Valera; one in five has a slip in it. Whoever wrote them never saw the search. Half are
-   HELD: counted, never printed, never read; tuning reads the others.
+/* The bench of LINES FROM ANY BIBLE: is a verse found by the words of a Bible the reader is not reading? Corbin: "Searches should also
+   sprawl across all translations ... if there's a word for word match for a different translation, that's okay and expected".
+   wordings.json holds 400 lines as people type them: 200 as the NIV, NLT, ESV, NASB, CSB, NRSV and the Message have them, written from
+   memory, 180 from the app's own Bibles where they part from the NKJV and the KJV, 20 from the Reina-Valera; one in five has a slip in
+   it. Whoever wrote them never saw the search. Half are HELD: counted, never printed, never read; tuning reads the others.
 
    Asked by a reader of the NKJV and by one of the BSB. A row's score is where its verse stands on the page (page-order.js).
 
@@ -14,8 +12,7 @@
      node tools/search-bench/wordings.mjs --json out.json   every open row's place (held rows: id and place only)
      node tools/search-bench/wordings.mjs --compare a.json b.json   what moved between two runs
      node tools/search-bench/wordings.mjs --record        write the floor (wordings-floor.json)
-   Exit 1 when a count falls below its floor.
-   ─────────────────────────────────────────────────────────────────── */
+   Exit 1 when a count falls below its floor. */
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';

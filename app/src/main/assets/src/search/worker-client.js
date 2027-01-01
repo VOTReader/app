@@ -1,22 +1,15 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   search/worker-client.js — the page's side of the search worker (sr9, 2026-10-14)
-   ═══════════════════════════════════════════════════════════════════════
-   One module worker (dist/bundle-w.js, built from worker.js) reads the warm
-   index and runs the meaning model off the page's thread (worker-ops.js).
+/* search/worker-client.js — the page's side of the search worker.
+   One module worker (dist/bundle-w.js, built from worker.js) reads the warm index and runs the meaning model off the page's thread
+   (worker-ops.js).
 
-   A page that cannot have it gets null and does the work itself, as before:
-   node and jsdom (no Worker), a worker that fails to load (an engine without
-   module workers, a WebView that does not hand a worker the app's files) or
-   that does not answer its first message within HELLO_TIMEOUT_MS, or one that
-   dies or goes quiet on a request past that request's limit. Every request it
-   had open is refused then, so each caller falls back at once instead of
-   waiting on an answer that will not come.
+   A page that cannot have it gets null and does the work itself: node and jsdom (no Worker), a worker that fails to load (an engine
+   without module workers, a WebView that does not hand a worker the app's files) or that does not answer its first message within
+   HELLO_TIMEOUT_MS, or one that dies or goes quiet on a request past that request's limit. Every request it had open is refused
+   then, so each caller falls back at once.
 
-   A WORKER THAT RAN COMES BACK (search200 audit n48, L3.6). One error used to keep every search on the page's
-   thread for the rest of the session. A worker that answered its hello and then failed is started again on the
-   next use after a cooldown (30 s, doubling), at most COMEBACK_MAX times a session. One that never ran (it cannot
-   load here) stays off. The meaning model is still held once: semantic.js keeps it on the page for the session
-   once the page has taken it, and never asks a worker that came back to run it. */
+   A WORKER THAT RAN COMES BACK: one that answered its hello and then failed is started again on the next use after a cooldown (30 s,
+   doubling), at most COMEBACK_MAX times a session. One that never ran (it cannot load here) stays off. The meaning model is held
+   once: semantic.js keeps it on the page for the session once the page has taken it, and never asks a worker that came back. */
 
 import { messagesInShares } from './shares.js';
 
@@ -51,9 +44,9 @@ function fail(/** @type {string} */ why) {
  * @param {string} op
  * @param {Record<string, any>} [data]
  * @param {(m: any) => void} [onPart]
- * @param {number} [quietMs]  refuse it (and give up the worker) when the worker has sent nothing for it this
- *   long: every part, and every `alive` a long job sends (worker-ops.js), starts the wait again, so a slow
- *   phone's restore or a slow line's model download is not cut off while it is still coming (sr9 refuter r1)
+ * @param {number} [quietMs]  refuse it (and give up the worker) when the worker has sent nothing for it this long: every part, and
+ *   every `alive` a long job sends (worker-ops.js), starts the wait again, so a slow phone's restore or a slow line's model download
+ *   is not cut off while it is still coming
  * @returns {Promise<any>}
  */
 function request(op, data, onPart, quietMs) {
