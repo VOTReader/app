@@ -125,7 +125,7 @@ export function AudioCollectionScreen({ volKey, onBack, backLabel = 'Back to Lis
   // A study also needs its own lazy file, the studies registry.
   useStudies(!!study);
 
-  // The row whose menu sheet is open (listen.html au-rowmenu), by item id.
+  // The row whose menu sheet is open (listen.html au-rowmenu), by item id; a chapter's with its number.
   const [menuFor, setMenuFor] = React.useState(/** @type {string | null} */ (null));
   // The Save star on every row (X-hidden-decisions: "Save a recording" was hidden in the player's menu).
   const library = audioLibraryStore();
@@ -163,6 +163,15 @@ export function AudioCollectionScreen({ volKey, onBack, backLabel = 'Back to Lis
   };
   // The long book whose numbers are open in a sheet (ChapterIndex has the same).
   const [picking, setPicking] = React.useState(/** @type {string | null} */ (null));
+  /** A chapter picked by its number plays, and the list stands at its row. @param {string} id @param {number} n */
+  const goTo = (id, n) => {
+    AudioPlayer.playBibleBook({ volKey, bookId: id, label, chapterNum: n });
+    show({ all: id });
+    requestAnimationFrame(() => {
+      const list = document.getElementById('audio-chapters-' + id), row = list && list.querySelectorAll('.ui-row')[n - 1];
+      if (row && row.scrollIntoView) row.scrollIntoView({ block: 'center', behavior: scrollBehavior() });
+    });
+  };
 
   const missing = items.length - playable.length;
   const sections = useSyncedSections(bible || study ? null : AudioPlayer.sectionsFor(volKey));
@@ -416,16 +425,29 @@ export function AudioCollectionScreen({ volKey, onBack, backLabel = 'Back to Lis
                         <button type="button" className="ui-link listen-chapters-all" onClick={() => setPicking(item.id)}>Go to a {piece}</button>
                       ) : null}
                       {(allChapters === item.id ? chapters : chapters.slice(0, CHAPTERS_SHOWN)).map((/** @type {any} */ track, /** @type {number} */ index) => {
-                        const chapterNum = index + 1;
+                        const chapterNum = index + 1, chapter = chapterName(name, chapterNum), sheet = item.id + ':' + chapterNum;
                         const playingThis = !!(current && current.url === track.url);
                         // A tap on the row plays it, as a letter's title does; on the one that plays, it pauses.
                         const play = () => { if (playingThis) AudioPlayer.toggle(); else AudioPlayer.playBibleBook({ volKey, bookId: item.id, label, chapterNum }); };
-                        // listen.html au-chapters: the number, its headings under it, the length at the right.
+                        const time = secondsOf(track.url) ? formatClock(secondsOf(track.url)) : '';
+                        // The book's menu, for the one chapter.
+                        if (menuFor === sheet) {
+                          const saved = !!(library && library.isSaved(track));
+                          sheets[sheet] = {
+                            title: chapter, sub: [label, reader, time].filter(Boolean).join(' · '),
+                            actions: [
+                              ...(opensText ? [{ id: 'open', icon: 'book', label: 'Open the ' + piece, onSelect: () => onOpenText(track) }] : []),
+                              ...(offline && !AudioPlayer.playableNow(srcKey, item.id, chapterNum) ? [] : queueMenuItems({ tracks: [track], name: chapter })),
+                              ...(library ? [{ id: 'save', icon: 'star', label: saved ? 'Remove from Saved' : 'Save', onSelect: () => toggleSavedRecording(library, track) }] : []),
+                            ],
+                          };
+                        }
+                        // listen.html au-chapters: the number, its headings and its length under it, as Up next has them.
                         return (
                           <ListRow key={track.url} current={playingThis} onClick={play} chevron={false}
-                            lead={<RowPlay label={(playingThis && live ? 'Pause ' : 'Play ') + chapterName(name, chapterNum)} playing={playingThis && live} onClick={play} />}
-                            title={piece === 'psalm' ? 'Psalm ' + chapterNum : track.partLabel || 'Chapter ' + chapterNum} meta={chapterTitleOf(track) || null}
-                            value={secondsOf(track.url) ? formatClock(secondsOf(track.url)) : ''} />
+                            lead={<RowPlay label={(playingThis && live ? 'Pause ' : 'Play ') + chapter} playing={playingThis && live} onClick={play} />}
+                            title={piece === 'psalm' ? 'Psalm ' + chapterNum : track.partLabel || 'Chapter ' + chapterNum} meta={[chapterTitleOf(track), time].filter(Boolean).join(' · ') || null}
+                            menu={{ label: 'More for ' + chapter, onClick: () => setMenuFor(sheet) }} />
                         );
                       })}
                       {allChapters !== item.id && chapters.length > CHAPTERS_SHOWN ? (
@@ -449,7 +471,7 @@ export function AudioCollectionScreen({ volKey, onBack, backLabel = 'Back to Lis
       ) : null}
       {picking ? (
         <ChapterSheet only bookId={picking} chapter={current && current.key === srcKey + ':' + picking ? AudioPlayer.bibleChapterOfTrack(current) : null}
-          onPick={(id, n) => AudioPlayer.playBibleBook({ volKey, bookId: id, label, chapterNum: n })} onClose={() => setPicking(null)} />
+          onPick={goTo} onClose={() => setPicking(null)} />
       ) : null}
     </ScreenLayout>
   );
