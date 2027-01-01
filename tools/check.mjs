@@ -65,7 +65,7 @@ export function planFor(root, files) {
 }
 /** All of it. @param {string} root */
 const whole = (root) => ({ checks: CHECKS.filter((c) => c.on !== NEVER), lint: ['app/src/main/assets/src', 'app/src/main/assets/service-worker.js', 'tools'], tests: ['all'], walks: WALKS,
-  python: readdirSync(root).filter((f) => /^test_.*\.py$/.test(f)).map((f) => f.slice(0, -3)).filter((m) => !['test_msb_pdf_diff', 'test_vot_pdf_extract', 'test_vot_pdf_render'].includes(m)) });   // those three read PDFs (requirements-ocr.txt)
+  python: readdirSync(root).filter((f) => /^test_.*\.py$/.test(f)).map((f) => f.slice(0, -3)).filter((m) => m !== 'test_msb_pdf_diff') });   // reads a PDF (requirements-ocr.txt)
 
 /** Runs a line; resolves its exit code and its words. */
 const sh = (/** @type {string} */ cwd, /** @type {string} */ line, /** @type {Record<string, string>} */ env = {}) => new Promise((/** @type {(r: {code: number, said: string}) => void} */ done) => {

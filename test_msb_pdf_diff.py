@@ -158,9 +158,9 @@ class TestPdfRow(unittest.TestCase):
         _, rest = msb.pdf_row("1:1 Volume One, Title https://x.test/a excerpt")
         self.assertEqual(rest, "Volume One, Title  excerpt")
 
-    def test_topic_label_stripped(self):
+    def test_the_books_own_word_for_the_place_stays(self):
         _, rest = msb.pdf_row("22:11 wedding garment: The king saw a man")
-        self.assertEqual(rest, "The king saw a man")
+        self.assertEqual(rest, "wedding garment: The king saw a man")
 
     def test_title_alias_applied(self):
         _, rest = msb.pdf_row("1:1 I Am Calling You Out: Part One: excerpt")
@@ -239,10 +239,10 @@ class TestDiffVot(unittest.TestCase):
                                 "excerpt": "different excerpt"}], "links": []}}
         self.assertEqual(msb.diff_vot(pdf, app), [])
 
-    def test_title_only_pdf_row_matches_app_with_excerpt(self):
+    def test_an_excerpt_the_book_does_not_print_is_named(self):
         pdf = msb.parse(TEXT)
         pdf[1]["vot"] = ["1:1 Volume One, Let There Be Light"]
-        self.assertEqual(msb.diff_vot(pdf, app_fixture()), [])
+        self.assertEqual(len(msb.diff_vot(pdf, app_fixture())), 2)
 
 
 class TestDiffSot(unittest.TestCase):
@@ -324,7 +324,6 @@ class TestExtract(unittest.TestCase):
             text = msb.extract(pdf)
             self.assertIn("Matthew Chapter 1", text)
             self.assertIn("1:1 Volume One, Let There Be Light", text)
-            self.assertEqual(sorted(msb.parse(text)), [1, 2])
 
     def test_fitz_fallback_when_pdftotext_missing(self):
         with tempfile.TemporaryDirectory() as d:

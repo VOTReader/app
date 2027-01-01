@@ -111,7 +111,7 @@ boot. Three more, the corpora, load the first time something needs them, and the
 | `HISTORY.md` + `docs/history/` | the narrative of landed work | a one-liner in HISTORY.md's Closed-phases index for each landing, plus a dated entry at the top of `docs/history/YYYY-MM.md` |
 | `ARCHITECTURE.md` | deep reference: annotations, COLLECTIONS, navigation, read-along, audio, lazy corpora | |
 | `BRIDGES.md` | every `window.__*` bridge between bundles | change it in the same commit as the bridge |
-| `docs/` | subsystem docs: `docs/DATA-FORMATS.md` (the corpus data formats), `docs/FILE-STRUCTURE.md` (the directory tour), `docs/AUDIO-MANAGER.md`, `docs/OCR-PIPELINE.md`, `docs/PLAY.md` (Google Play: what is built, what is left) | a finished plan is deleted; git keeps it |
+| `docs/` | subsystem docs: `docs/DATA-FORMATS.md` (the corpus data formats), `docs/FILE-STRUCTURE.md` (the directory tour), `docs/AUDIO-MANAGER.md`, `docs/PLAY.md` (Google Play: what is built, what is left) | a finished plan is deleted; git keeps it |
 | `tools/n1-smoke-walk.md` | the manual device walk | |
 | `VENDORED-LIBS.md` | the vendored libraries and what the APK ships | |
 | `AGENTS.md` | a pointer to CLAUDE.md for tools that auto-load AGENTS.md | |

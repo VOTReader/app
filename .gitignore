@@ -26,7 +26,7 @@ Thumbs.db
 # but lives under /app/build/ which is already ignored. Belt-and-suspenders.
 app/build/intermediates/
 
-# ─── OCR pipeline output (~121 MB, generated; not source) ────────
+# ─── What was read out of a PDF (generated; not source) ────────
 _ocr_out/
 
 # ─── Backup files (37 MB; git history is the proper backup now) ──
@@ -115,10 +115,8 @@ quality-uplift-plan.txt
 tools/_audit-app.json
 tools/_audit-html.json
 
-# ─── VOT source PDFs (780 MB, re-downloadable via tools/vot-pdf-fetch.py) ──
-# MANIFEST.json is tracked so the exact set + sha256 of every PDF is in git.
-source-pdfs/*.pdf
-_ocr_out/spanish/
+# ─── The Matthew book's PDF (tools/msb-pdf-diff.py --fetch) ──
+source-pdfs/
 
 # Audio-manifest pipeline: regenerable Drive listing (fetch-drive-audio.py output)
 tools/_audio-drive-listing.json

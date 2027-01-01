@@ -58,7 +58,6 @@ export const ON_PURPOSE = {
   'tools/audit-footnotes.js FILES': ['wtlb1 wtlb2 blessed', 'Words To Live By and The Blessed carry no footnotes'],
   'tools/site-sync/corpus.mjs SHELVES': [ENTRIES, 'Words To Live By and The Blessed are one page each, in the list after it; The Holy Days holds copies'],
   'tools/validate-schemas.js FORMAT_A_FILES': [ENTRIES, 'they are Format B, checked by their own validator'],
-  'tools/vot-app-dump.mjs FILES': ['holydays', 'its letters stand in the other collections'],
 };
 
 const kids = (node) => Object.entries(node).flatMap(([k, v]) => (k === 'parent' ? [] : Array.isArray(v) ? v : [v])).filter((v) => v && typeof v.type === 'string');

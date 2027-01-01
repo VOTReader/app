@@ -90,7 +90,7 @@ The full flow is CONTRIBUTING.md §5; `npm run check -- list` names every check 
 | Black screen at app start | Smart quotes used as delimiters (`“t”: “text”`) | `check_balance.py` |
 | Verse numbers render as **white inline text** | En dash in a verse range (`Exodus 12:18–20`) | `check_balance.py` dash check |
 | The note card has no words for a cite | Translation tag mismatch in the `nkjv` dict key (`"John 14:6 (CJB)"`) | by hand |
-| Tap-through to the wrong letter | Letter-link `letterTitle` misattributed | `tools/ocr/misattribution_check.py` |
+| Tap-through to the wrong letter | Letter-link `letterTitle` misattributed | by hand, against the page |
 
 ## Working-directory health check
 

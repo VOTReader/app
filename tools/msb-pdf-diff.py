@@ -6,9 +6,8 @@
     python tools/msb-pdf-diff.py --text-dir DIR      # read page transcripts DIR/pNNNN.txt instead (vision leg)
     python tools/msb-pdf-diff.py path/to/other.pdf
 
-Tim revises this PDF (more Volumes of Truth references, corrected cites). vot-app-vs-pdf.py counts
-words and cannot see a note filed under the wrong chapter or naming the wrong letter, so this tool
-lines the two up STRUCTURALLY, chapter by chapter:
+Tim revises this PDF (more Volumes of Truth references, corrected cites). The two are lined up
+chapter by chapter, so a note filed under the wrong chapter or naming the wrong letter shows:
 
   vot     every "The Volumes of Truth:" row (ref, collection, letter, excerpt) vs matthew.js votNotes
   sot     the "The Scriptures of Truth:" cites and notes vs chapter.scriptures
@@ -19,12 +18,8 @@ Differences already examined are listed in KNOWN with the reason, so a run print
 Exit 1 when anything new differs. The PDF's own text layer is clean (an InDesign export): pdftotext
 gives one paragraph per line; PyMuPDF is the fallback. No OCR is needed.
 
-First run 2026-10-20 (PDF of 2025-12-02): 627 notes on each side, verse text identical; six fixes
-landed in c73 (see HISTORY.md). Vision leg, same day: every page rendered with fitz at 150 dpi
-(_ocr_out/vot/New_Testament_Study_Bible-Matthew/_haiku55/png/), eight Haiku 5.5 subagents (Agent tool,
-model haiku, medium effort, about 24 pages each, ~12 min) transcribed them to _haiku55/text/pNNNN.txt
-(OCR-MISSION.md's recipe). Their reading agreed with the text layer on all 627 rows, every cite, link and
-verse (letters and digits compared), and --text-dir on it reports the same 0 new differences.
+On the PDF of 2025-12-02 there are 627 notes on each side and the verse text is identical; page pictures
+transcribed by a model agreed with the text layer on every row.
 """
 import argparse, hashlib, json, pathlib, re, shutil, subprocess, sys, unicodedata, urllib.request
 
@@ -230,6 +225,7 @@ def main():
         new = hashlib.sha256(data).hexdigest()
         print(f"live PDF {len(data):,} B sha256 {new[:16]} - " + ("UNCHANGED" if new == old else "NEW VERSION"))
         if new != old:
+            pdf.parent.mkdir(parents=True, exist_ok=True)
             pdf.write_bytes(data)
     if args.text_dir:
         pages = sorted(pathlib.Path(args.text_dir).glob("p*.txt"))

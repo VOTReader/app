@@ -60,7 +60,7 @@ D:/VOTReader-studio/
 │       ├── BoundedLogTree.kt            # Release-build Timber tree — ring buffer of last 200 WARN+
 │       ├── NativeAudioRecorder.kt       # MediaRecorder lifecycle for journal voice memos
 │       └── StorageManager.kt            # File I/O: import readUriAsBase64 + SAF export writeTextToUri
-└── check_balance.py, tools/ocr/, etc.  # data validators; the OCR-era scripts (output to _ocr_out/, gitignored)
+└── check_balance.py                     # the data validator
 ```
 
 **CRITICAL:** Only edit files in `app/src/main/`. Never touch `app/build/`. Never edit an `app.OLD-*` backup.
