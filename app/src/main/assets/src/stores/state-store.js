@@ -21,7 +21,8 @@
      localStorage['vot-state'] = JSON.stringify({
        theme: full?.theme,
        settings: { fontStyle: full?.settings?.fontStyle,
-                   fontScale: full?.settings?.fontScale },
+                   fontScale: full?.settings?.fontScale,
+                   lineSpacing: full?.settings?.lineSpacing },
      });
 
    The reduced shape is grepped from the literal boot-script code —
@@ -83,15 +84,16 @@ import { mergeStateStore } from './store-merge.js';
 
 /**
  * Reduce the full state to the paths the boot script reads pre-mount —
- * `s.theme`, `s.settings.fontStyle`, and `s.settings.fontScale` (WL1
+ * `s.theme`, `s.settings.fontStyle`, `s.settings.fontScale` (WL1
  * text-size: applied to the --font-scale CSS var before React mounts so
- * larger text does not flash in at the standard size). Anything else is
+ * larger text does not flash in at the standard size) and
+ * `s.settings.lineSpacing` (--lh-k, for the same reason). Anything else is
  * kept in IDB only. Returning these as a stable shape (always `theme` +
  * always `settings.fontStyle` + `settings.fontScale` keys, even when
  * undefined) keeps the LS payload predictable for the boot script.
  *
  * @param {VotState | null | undefined} full
- * @returns {{ theme: string | null | undefined, settings: { fontStyle: string | undefined, fontScale: string | undefined } }}
+ * @returns {{ theme: string | null | undefined, settings: { fontStyle: string | undefined, fontScale: string | undefined, lineSpacing: string | undefined } }}
  */
 function _bootScriptShim(full) {
   return {
@@ -99,6 +101,7 @@ function _bootScriptShim(full) {
     settings: {
       fontStyle: full && full.settings && full.settings.fontStyle,
       fontScale: full && full.settings && full.settings.fontScale,
+      lineSpacing: full && full.settings && full.settings.lineSpacing,
     },
   };
 }

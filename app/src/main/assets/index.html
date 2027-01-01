@@ -203,7 +203,7 @@
   body.light { background: #f5ecdb; }</style>
 </head>
 <body>
-  <script>try{var s=JSON.parse(localStorage.getItem("vot-state")||"{}");if(s.theme==="light"){document.body.classList.add("light");var tc=document.querySelector('meta[name="theme-color"]');if(tc)tc.setAttribute("content","#f5ecdb");}var cf=document.getElementById("custom-fonts");if(cf&&s.settings&&s.settings.fontStyle==="classic")cf.disabled=true;var fsc=parseFloat(s.settings&&s.settings.fontScale);if(isFinite(fsc)&&fsc!==1){fsc=Math.min(3,Math.max(0.8,fsc));document.documentElement.style.setProperty("--font-scale",String(fsc));}}catch(e){}</script>
+  <script>try{var s=JSON.parse(localStorage.getItem("vot-state")||"{}");if(s.theme==="light"){document.body.classList.add("light");var tc=document.querySelector('meta[name="theme-color"]');if(tc)tc.setAttribute("content","#f5ecdb");}var cf=document.getElementById("custom-fonts");if(cf&&s.settings&&s.settings.fontStyle==="classic")cf.disabled=true;var fsc=parseFloat(s.settings&&s.settings.fontScale);if(isFinite(fsc)&&fsc!==1){fsc=Math.min(3,Math.max(0.8,fsc));document.documentElement.style.setProperty("--font-scale",String(fsc));}var lk={compact:0.87,roomy:1.16}[s.settings&&s.settings.lineSpacing];if(lk>0)document.documentElement.style.setProperty("--lh-k",lk);}catch(e){}</script>
   <!-- THE FIRST PIXEL. This is the same splash HydrationGate renders, written
        statically so the browser has something to paint the moment
        dist/app.min.css (in <head>) lands — before a byte of bundle-a..d has

@@ -57,6 +57,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { keepReadersLine } from '../utils/keep-line.js';
+import { lineSpacingStep } from '../utils/line-spacing.js';
 import { PlatformBridge } from '../utils/platform-bridge.js';
 import { DEFAULT_READING_FONT, readingFontCss, askReadingFaces } from '../utils/reading-fonts.js';
 import { phoneTextScale, seedTextScale } from '../utils/phone-text-scale.js';
@@ -293,6 +294,7 @@ export function useSettings({ savedSettings, theme }) {
       answersReadingPath: true,
       arrowLayout: "off", // "split" | "right" | "left" | "nav" | "off"
       fontScale: "1", // WL1 — text-size multiplier, a continuous 0.8–3 (the Settings slider); drives --font-scale on <html>
+      lineSpacing: "normal", // "compact" | "normal" | "roomy" (utils/line-spacing.js)
       // Autoscroll. Speed is stored in LINES PER MINUTE, never px/s: the text-
       // size slider spans 80–300%, and a px/s speed would silently change
       // reading pace by up to 3.75× when the reader resizes text. The controller
@@ -413,6 +415,8 @@ export function useSettings({ savedSettings, theme }) {
       root.classList.toggle("vot-large-text", _fsSafe >= largeTextFrom());
     };
     if (_fsNow !== String(_fsSafe)) keepReadersLine(_setSize); else _setSize();
+    const _space = lineSpacingStep(settings.lineSpacing);
+    if (_space) keepReadersLine(_space);
     // Platform mirror — bridge owns the platform branch. Android passes
     // through to native window flags; web is a CSS-only no-op for the
     // status bar + navigator.wakeLock fire-and-forget for the screen-on

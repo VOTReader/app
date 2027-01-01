@@ -20,6 +20,7 @@ import { passageLinkFor, PUBLIC_APP_URL, wordsPicked } from '../../utils/passage
 import { siteUrl, pageTarget } from '../../utils/site-link.js';
 import { passageSourceFor } from '../../utils/passage-copy.js';
 import { gardenSizes, gardenSizesNote } from '../../utils/garden.js';
+import { LINE_SPACINGS, lineSpacingOf } from '../../utils/line-spacing.js';
 import { SCRIPTURE_CHOICES, LETTER_CHOICES, endingChoice, endingKey, linkAtWords, linkTarget, sharedText } from '../../utils/share-ending.js';
 import { AudioPlayer } from '../../utils/audio-player.js';
 import { UiIcon } from '../components/UiIcon.jsx';
@@ -1306,6 +1307,11 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
                 onChange={(v) => onSetting("fontScale", v)}
               />
             </div>
+          </Findable>
+          <Findable label="Line spacing" text="leading lines between space gap compact roomy tight loose close apart row height">
+            <SectionLabel>Line spacing</SectionLabel>
+            <Segmented label="Line spacing" className="ws1-theme" options={LINE_SPACINGS.map((o) => ({ id: o.id, label: o.label }))}
+              value={lineSpacingOf(settings.lineSpacing).id} onChange={(v) => onSetting("lineSpacing", v)} />
           </Findable>
           {/* Reading Font (2026-07-31) — replaces the two-state "Modern
               Fonts" toggle. settings.fontStyle now holds any READING_FONTS
