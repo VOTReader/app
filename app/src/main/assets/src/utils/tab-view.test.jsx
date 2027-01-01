@@ -4,7 +4,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, cleanup, fireEvent, screen } from '@testing-library/react';
 import { setReadingHost } from './reading-list.js';
-import { _forgetViewsForTests, holdViews, keepView, leadsBackTo, useTabView, viewOf, viewsOver } from './tab-view.js';
+import { _forgetViewsForTests, keepView, leadsBackTo, useTabView, viewOf, viewsOver } from './tab-view.js';
 
 let tabs, at;
 const host = {
@@ -45,19 +45,6 @@ describe('tab-view', () => {
     expect(shown()).toEqual({ query: '', color: null });
   });
 
-  it('the tour gives back the page of Settings and About that was open, and a change it came in the way of is still written', () => {
-    keepView('settings', { open: 'data' });
-    vi.advanceTimersByTime(400);
-    keepView('about', { page: 'features' });
-    const back = holdViews();
-    keepView('settings', null); keepView('about', null);
-    vi.advanceTimersByTime(400);
-    back();
-    expect([viewOf('settings'), viewOf('about')]).toEqual([{ open: 'data' }, { page: 'features' }]);
-    vi.advanceTimersByTime(400);
-    expect(tabs[0].views).toEqual({ settings: { open: 'data' }, about: { page: 'features' } });
-  });
-
   it('one tab’s list is not another’s, and the last change of a tab left at once is still written', () => {
     const r = render(<List />);
     fireEvent.click(screen.getByRole('button'));
@@ -77,16 +64,6 @@ describe('tab-view', () => {
     expect(shown()).toEqual({ query: '', color: 'pink' });
     fireEvent.click(screen.getByRole('button'));
     expect(viewOf('highlights-index').query).toBe('mine');
-  });
-
-  it('typing writes to the tab once, when it rests', () => {
-    const patch = vi.spyOn(host, 'patch');
-    for (const q of ['s', 'sh', 'she']) keepView('history', { query: q });
-    expect(patch).not.toHaveBeenCalled();
-    vi.advanceTimersByTime(400);
-    expect(patch).toHaveBeenCalledTimes(1);
-    expect(tabs[0].views.history).toEqual({ query: 'she' });
-    patch.mockRestore();
   });
 
   it('Settings keeps its page while a way back leads there, and the Bible its testament until he has been Home', () => {

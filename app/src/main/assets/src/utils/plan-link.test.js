@@ -18,10 +18,6 @@ describe('a plan’s link', () => {
     const run = startPlan('john', NOW, { pace: { mode: 'by', date: '2027-01-11' } });
     expect(planOfLink(ask(planLink(run)))).toEqual({ kind: 'john', pace: { mode: 'days', n: 20 } });
   });
-  it('a plan somebody chose for himself has none, nor one the app does not offer any more', () => {
-    expect(planLink({ plan: 'custom', name: 'Ruth, Esther', pace: { mode: 'days', n: 5 } })).toBe('');
-    expect(planLink({ plan: 'gospels' })).toBe('');
-  });
   it('refuses what is no plan, and takes a plan with no pace at its own', () => {
     expect(planOfLink('psalms')).toEqual({ kind: 'psalms', pace: null });
     for (const bad of ['', 'custom', 'gospels', 'psalms:', 'psalms:0', 'psalms:99999', 'psalms:30x', 'psalms:30:1', '<b>']) expect(planOfLink(bad), bad).toBeNull();

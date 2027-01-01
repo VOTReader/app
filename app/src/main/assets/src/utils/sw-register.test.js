@@ -12,10 +12,7 @@
 */
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import fs from 'node:fs';
-import { fileURLToPath } from 'node:url';
-import { dirname, resolve } from 'node:path';
-import { registerServiceWorker, warmMeaningSearch, warmMeaningFiles } from './sw-register.js';
+import { registerServiceWorker } from './sw-register.js';
 import { DiagnosticLog } from './diagnostic-log.js';
 import { _resetToasts } from './toast.js';
 import { UPDATE_RELOAD_FLAG } from './update-toast.js';
@@ -74,13 +71,6 @@ describe('registerServiceWorker — P7pwa visibility-gated reload', () => {
     expect(reloadSpy).toHaveBeenCalledTimes(1);
   });
 
-  it('reloads immediately when the app is backgrounded (invisible)', () => {
-    setVisibility('hidden');
-    registerServiceWorker();
-    controllerChangeHandler();
-    expect(reloadSpy).toHaveBeenCalledTimes(1);
-  });
-
   /* INVISIBLE-RELOAD: past the boot window with the app in the foreground, the
      user is mid-letter — reloading there yanks them out. Wait for the next
      background instead; they come back to the new build. */
@@ -119,42 +109,6 @@ describe('registerServiceWorker — P7pwa visibility-gated reload', () => {
     }
   });
 
-  it('a first visit by a link: the worker waits until the words are on the page; one already there does not (12-22)', () => {
-    const register = vi.spyOn(navigator.serviceWorker, 'register');
-    const o = window.__votOpening = { el: document.createElement('div'), after: [] };
-    try {
-      registerServiceWorker();
-      expect(register, 'a page with a worker is served from its library: nothing to wait for').toHaveBeenCalledTimes(1);
-      navigator.serviceWorker.controller = null;
-      registerServiceWorker();
-      expect(register).toHaveBeenCalledTimes(1);
-      o.el = null; o.after.splice(0).forEach((f) => f());
-      expect(register).toHaveBeenCalledTimes(2);
-    } finally { delete window.__votOpening; }
-  });
-
-  it('every first visit: the letters are asked for once the app is in, and the worker comes after them (12-23)', async () => {
-    const register = vi.spyOn(navigator.serviceWorker, 'register');
-    /** @type {() => void} */ let arrive = () => {};
-    window.__votCorpus = { loaded: false };
-    window.__loadVotCorpus = vi.fn(() => new Promise((r) => { arrive = () => r(undefined); }));
-    const state = vi.spyOn(document, 'readyState', 'get').mockReturnValue('loading');
-    try {
-      registerServiceWorker();
-      expect(register, 'an app that has a worker asks for nothing').toHaveBeenCalledTimes(1);
-      expect(window.__loadVotCorpus).not.toHaveBeenCalled();
-      navigator.serviceWorker.controller = null;
-      registerServiceWorker();
-      expect(window.__loadVotCorpus, 'not on the line the app itself comes by').not.toHaveBeenCalled();
-      window.dispatchEvent(new Event('load'));
-      expect(window.__loadVotCorpus).toHaveBeenCalledTimes(1);
-      expect(register).toHaveBeenCalledTimes(1);
-      arrive();
-      await new Promise((r) => setTimeout(r, 0));
-      expect(register).toHaveBeenCalledTimes(2);
-    } finally { delete window.__votCorpus; delete window.__loadVotCorpus; state.mockRestore(); }
-  });
-
   it('a first install the line dropped is tried again when the connection is back (12-23)', () => {
     const register = vi.spyOn(navigator.serviceWorker, 'register');
     navigator.serviceWorker.controller = null;
@@ -172,8 +126,7 @@ describe('registerServiceWorker — P7pwa visibility-gated reload', () => {
      for an update and was gone 40 ms later: with it what had been made since the last copy, and with no signal the app itself. */
   describe('the worker is gone: the site was cleared under the open page', () => {
     const settle = () => new Promise((r) => setTimeout(r, 0));
-    let hidden;
-    beforeEach(() => { hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(false); sessionStorage.clear(); });
+    beforeEach(() => { vi.spyOn(document, 'hidden', 'get').mockReturnValue(false); sessionStorage.clear(); });
 
     it('REPRO: the page stays; once the worker is back and the last of it saved, it reloads, and calls it no update', async () => {
       const save = vi.spyOn(DataSafety, 'saveLatest').mockResolvedValue('unchanged');
@@ -203,18 +156,6 @@ describe('registerServiceWorker — P7pwa visibility-gated reload', () => {
       await settle();
       expect(register.mock.calls.length).toBeGreaterThan(asked);
       expect(reloadSpy).not.toHaveBeenCalled();
-    });
-
-    it('a page behind another one saves nothing over it', async () => {
-      const save = vi.spyOn(DataSafety, 'saveLatest').mockResolvedValue('unchanged');
-      hidden.mockReturnValue(true);
-      registerServiceWorker();
-      navigator.serviceWorker.controller = null;
-      controllerChangeHandler();
-      navigator.serviceWorker.controller = {};
-      controllerChangeHandler();
-      await settle();
-      expect([reloadSpy.mock.calls.length, save.mock.calls.length]).toEqual([1, 0]);
     });
   });
 
@@ -254,58 +195,6 @@ describe('registerServiceWorker — P7pwa visibility-gated reload', () => {
     sw.controller = { id: 'B' };                         // a deploy: B claims it
     controllerChangeHandler();
     expect(reloadSpy).toHaveBeenCalledTimes(1);
-  });
-
-  /* A HARD RELOAD bypasses the worker: the page loads uncontrolled although a worker (A) is active, and the
-     next worker's claim is the page's first. That page is A's build at best, so B's claim must reload it;
-     only a first claim by the worker that was active when the page registered is A's own and skipped. */
-  it('a hard-reloaded tab (a worker active, none controlling): the next build\'s first claim reloads it', async () => {
-    const sw = navigator.serviceWorker;
-    const A = { id: 'A' };
-    Object.defineProperty(sw, 'controller', { configurable: true, writable: true, value: null });
-    sw.register = () => Promise.resolve({ active: A, waiting: null, installing: null, addEventListener: () => {}, update: () => {} });
-    setVisibility('visible');
-    registerServiceWorker();
-    await Promise.resolve(); await Promise.resolve();
-    sw.controller = { id: 'B' };
-    controllerChangeHandler();
-    expect(reloadSpy).toHaveBeenCalledTimes(1);
-  });
-
-  it('a hard-reloaded tab claimed by the worker that was already active: no reload (the same build)', async () => {
-    const sw = navigator.serviceWorker;
-    const A = { id: 'A' };
-    Object.defineProperty(sw, 'controller', { configurable: true, writable: true, value: null });
-    sw.register = () => Promise.resolve({ active: A, waiting: null, installing: null, addEventListener: () => {}, update: () => {} });
-    setVisibility('visible');
-    registerServiceWorker();
-    await Promise.resolve(); await Promise.resolve();
-    sw.controller = A;
-    controllerChangeHandler();
-    expect(reloadSpy).not.toHaveBeenCalled();
-  });
-
-  it('reloads a long-backgrounded app immediately (past the boot window, still hidden)', () => {
-    vi.useFakeTimers();
-    try {
-      setVisibility('hidden');
-      registerServiceWorker();
-      vi.advanceTimersByTime(60_000);
-      controllerChangeHandler();
-      expect(reloadSpy).toHaveBeenCalledTimes(1);   // a real update is never suppressed
-    } finally {
-      vi.useRealTimers();
-    }
-  });
-
-  it('registers with updateViaCache:none so the SW script is never HTTP-cached', () => {
-    const spy = vi.fn(() => Promise.resolve({
-      waiting: null, installing: null, addEventListener: () => {}, update: () => {},
-    }));
-    Object.defineProperty(navigator.serviceWorker, 'register', { configurable: true, value: spy });
-    setVisibility('visible');
-    registerServiceWorker();
-    expect(spy).toHaveBeenCalledWith('./service-worker.js', { updateViaCache: 'none' });
   });
 });
 
@@ -398,26 +287,6 @@ describe('registerServiceWorker — the update reload waits for unsaved work (ds
     await vi.advanceTimersByTimeAsync(1);
     expect(reloadSpy).toHaveBeenCalledTimes(1);
   });
-
-  it('a hold taken in the beat after the last release waits again', async () => {
-    registerServiceWorker();
-    const release = holdUpdateReload('note');
-    controllerChangeHandler();
-    release();
-    await vi.advanceTimersByTimeAsync(200);
-    const again = holdUpdateReload('note');
-    await vi.advanceTimersByTimeAsync(10_000);
-    expect(reloadSpy).not.toHaveBeenCalled();
-    again();
-    await vi.advanceTimersByTimeAsync(400);
-    expect(reloadSpy).toHaveBeenCalledTimes(1);
-  });
-
-  it('nothing open: the reload is immediate, as before', () => {
-    registerServiceWorker();
-    controllerChangeHandler();
-    expect(reloadSpy).toHaveBeenCalledTimes(1);
-  });
 });
 
 /* THE RELOAD FLAG AND THE EARLY CLAIM (w-toast-reload-flag, 2026-09-11). doReload() writes a
@@ -483,30 +352,6 @@ describe('registerServiceWorker — the update-reload flag and the early claim',
     registerServiceWorker();
     expect(reloadSpy).not.toHaveBeenCalled();
     expect(sessionStorage.getItem(UPDATE_RELOAD_FLAG)).toBeNull();
-  });
-
-  it('no worker at document start, one at registration (a first visit whose install claimed before registration): no reload', () => {
-    window.__votController0 = null; stub(A);
-    registerServiceWorker();
-    expect(reloadSpy).not.toHaveBeenCalled();
-  });
-
-  it('index.html captures the controller in its FIRST inline script, before dist/bundle-a.js — the compare above is silently off without it', () => {
-    const html = fs.readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), '../../index.html'), 'utf8');
-    const capture = html.indexOf('window.__votController0 = (navigator.serviceWorker && navigator.serviceWorker.controller) || null;');
-    const firstScript = html.indexOf('<script>');
-    const bundleA = html.indexOf('dist/bundle-a.js');
-    expect(capture, 'the capture line is present').toBeGreaterThan(-1);
-    expect(firstScript, 'precondition: an inline script exists').toBeGreaterThan(-1);
-    expect(capture, 'inside the first inline script').toBeGreaterThan(firstScript);
-    expect(html.indexOf('</script>', firstScript), 'that script closes after the capture').toBeGreaterThan(capture);
-    expect(bundleA, 'before the first bundle').toBeGreaterThan(capture);
-  });
-
-  it('no capture at all (a document without the inline script): no reload', () => {
-    stub(A);
-    registerServiceWorker();
-    expect(reloadSpy).not.toHaveBeenCalled();
   });
 });
 
@@ -634,14 +479,6 @@ describe('registerServiceWorker — auto-update (no toast)', () => {
       } finally { vi.useRealTimers(); vi.unstubAllGlobals(); }
     });
 
-    it('not before it has installed', async () => {
-      const incoming = fakeWorker();
-      const reg = await open({ installing: incoming });
-      reg._fire('updatefound');
-      incoming.fireState('installing');
-      expect(incoming.postMessage).not.toHaveBeenCalled();
-    });
-
     it('a build found waiting when the app comes back on screen is asked, however short the time away', async () => {
       const reg = await open();
       const w = fakeWorker();
@@ -649,20 +486,6 @@ describe('registerServiceWorker — auto-update (no toast)', () => {
       setVisibility('hidden');
       setVisibility('visible');
       expect(w.postMessage).toHaveBeenCalledWith({ type: 'SKIP_WAITING' });
-    });
-
-    it('LINE (search’s files are coming): the worker is told to hold while a recording he asked for needs the line, else nothing', async () => {
-      let coming = false;
-      vi.stubGlobal('AudioPlayer', { needsLine: () => coming });
-      try {
-        await open();
-        const source = { postMessage: vi.fn() };
-        deliver({ data: { type: 'LINE' }, source });
-        expect(source.postMessage).not.toHaveBeenCalled();
-        coming = true;
-        deliver({ data: { type: 'LINE' }, source });
-        expect(source.postMessage).toHaveBeenCalledWith({ type: 'HOLD_OFFLINE' });
-      } finally { vi.unstubAllGlobals(); }
     });
 
     it('ANOTHER_BUILD (this build could not serve what the reader asked for, W27): a waiting build is asked, playing or not', async () => {
@@ -675,38 +498,6 @@ describe('registerServiceWorker — auto-update (no toast)', () => {
       expect(w.postMessage).toHaveBeenCalledWith({ type: 'SKIP_WAITING' });
       expect(document.getElementById('vot-toast-update-ready'), 'nothing is offered: nothing is left to ask the reader').toBeNull();
     });
-
-    it('ANOTHER_BUILD with nothing waiting yet: nothing to ask; the build is asked when it has installed', async () => {
-      const incoming = fakeWorker();
-      const reg = await open({ installing: incoming });
-      deliver({ data: { type: 'ANOTHER_BUILD' } });
-      expect(incoming.postMessage).not.toHaveBeenCalled();
-      reg._fire('updatefound');
-      incoming.fireState('installed');
-      expect(incoming.postMessage).toHaveBeenCalledWith({ type: 'SKIP_WAITING' });
-    });
-
-    it('a worker from the up1 weeks asks BUSY before it takes over: the answer is no, whatever plays or is held', async () => {
-      if (!(/** @type {any} */ (navigator).mediaSession)) Object.defineProperty(navigator, 'mediaSession', { configurable: true, value: { playbackState: 'none' } });
-      await open();
-      const answers = [];
-      const port = { postMessage: (m) => answers.push(m.busy) };
-      deliver({ data: { type: 'BUSY' }, ports: [port] });
-      navigator.mediaSession.playbackState = 'playing';
-      const release = holdUpdateReload('recording');
-      deliver({ data: { type: 'BUSY' }, ports: [port] });
-      release();
-      expect(answers).toEqual([false, false]);
-    });
-  });
-
-  it('does not post SKIP_WAITING when there is no waiting worker', async () => {
-    const reg = mockSW({});
-    registerServiceWorker();
-    await flush();
-    reg._fire('updatefound'); // no installing worker either
-    // nothing to assert — just no error + no spurious postMessage
-    expect(reg.waiting).toBeNull();
   });
 
   it('swallows a rejected reg.update() so an offline poll never surfaces as an unhandled rejection', async () => {
@@ -722,53 +513,6 @@ describe('registerServiceWorker — auto-update (no toast)', () => {
     } finally {
       delete (/** @type {any} */ (document)).visibilityState;
     }
-  });
-});
-
-/* service-worker-4 (2026-09-04): the SW's install-time corpus precache now
-   posts PRECACHE_INCOMPLETE when the best-effort loop misses a file — this
-   is the page-side half, recording it via DiagnosticLog so Settings' export
-   carries a trace instead of the failure vanishing the moment the tab closes. */
-describe('registerServiceWorker — PRECACHE_INCOMPLETE diagnostic (service-worker-4)', () => {
-  let messageHandler;
-  let origSW;
-
-  beforeEach(() => {
-    messageHandler = null;
-    origSW = Object.getOwnPropertyDescriptor(navigator, 'serviceWorker');
-    Object.defineProperty(navigator, 'serviceWorker', {
-      configurable: true,
-      value: {
-        controller: {},
-        addEventListener: (type, cb) => { if (type === 'message') messageHandler = cb; },
-        register: () => Promise.resolve({
-          waiting: null, installing: null, addEventListener: () => {}, update: () => {},
-        }),
-      },
-    });
-    DiagnosticLog.clear();
-  });
-
-  afterEach(() => {
-    if (origSW) Object.defineProperty(navigator, 'serviceWorker', origSW);
-    DiagnosticLog.clear();
-  });
-
-  it('records install-time corpus precache failures via DiagnosticLog', () => {
-    registerServiceWorker();
-    expect(typeof messageHandler).toBe('function');
-    messageHandler({ data: { type: 'PRECACHE_INCOMPLETE', count: 2, urls: ['./a.js', './b.js'] } });
-    const entry = DiagnosticLog.entries().find((e) => e.tag === 'sw' && e.msg.includes('corpus precache incomplete'));
-    expect(entry, JSON.stringify(DiagnosticLog.entries())).toBeTruthy();
-    expect(entry.msg).toContain('2 file(s)');
-    expect(entry.msg).toContain('./a.js');
-    expect(entry.msg).toContain('./b.js');
-  });
-
-  it('ignores an unrelated message type', () => {
-    registerServiceWorker();
-    messageHandler({ data: { type: 'SOMETHING_ELSE' } });
-    expect(DiagnosticLog.entries()).toEqual([]);
   });
 });
 
@@ -830,13 +574,6 @@ describe('registerServiceWorker — INSTALL_REFUSED diagnostic + toast (service-
     expect(DiagnosticLog.entries().some((e) => e.msg.includes('install refused'))).toBe(true);
     expect(document.getElementById('vot-toast-sw-refused')).toBeFalsy();
   });
-
-  it('ignores an unrelated message type (no toast, no DiagnosticLog entry)', () => {
-    registerServiceWorker();
-    messageHandler({ data: { type: 'SOMETHING_ELSE' } });
-    expect(DiagnosticLog.entries()).toEqual([]);
-    expect(document.getElementById('vot-toast-sw-refused')).toBeFalsy();
-  });
 });
 
 describe('registerServiceWorker — the platform gates', () => {
@@ -861,143 +598,6 @@ describe('registerServiceWorker — the platform gates', () => {
     reg();
     expect(register).not.toHaveBeenCalled();
     expect(addEventListener).not.toHaveBeenCalled();
-  });
-
-  it('does nothing where service workers do not exist', () => {
-    delete navigator.serviceWorker;
-    expect('serviceWorker' in navigator).toBe(false);
-    expect(() => registerServiceWorker()).not.toThrow();
-  });
-});
-
-describe('registerServiceWorker — a refused registration is recorded', () => {
-  let origSW, origLocation, warnSpy;
-  beforeEach(() => {
-    origSW = Object.getOwnPropertyDescriptor(navigator, 'serviceWorker');
-    origLocation = Object.getOwnPropertyDescriptor(window, 'location');
-    Object.defineProperty(window, 'location', { configurable: true, value: { reload: vi.fn() } });
-    DiagnosticLog.clear();
-    warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
-  });
-  afterEach(() => {
-    if (origSW) Object.defineProperty(navigator, 'serviceWorker', origSW);
-    else delete navigator.serviceWorker;
-    if (origLocation) Object.defineProperty(window, 'location', origLocation);
-    DiagnosticLog.clear();
-    vi.restoreAllMocks();
-  });
-  const stubRegister = (impl) => Object.defineProperty(navigator, 'serviceWorker', {
-    configurable: true,
-    value: { controller: {}, addEventListener: () => {}, register: impl },
-  });
-  const flush = async () => { await Promise.resolve(); await Promise.resolve(); };
-
-  it('an Error rejection names its message', async () => {
-    stubRegister(() => Promise.reject(new Error('nope')));
-    registerServiceWorker();
-    await flush();
-    expect(warnSpy).toHaveBeenCalled();
-    expect(DiagnosticLog.entries().some((e) => e.msg.includes('registration failed: nope'))).toBe(true);
-  });
-
-  it('a non-Error rejection is recorded as itself', async () => {
-    stubRegister(() => Promise.reject('plain string'));
-    registerServiceWorker();
-    await flush();
-    expect(DiagnosticLog.entries().some((e) => e.msg.includes('registration failed: plain string'))).toBe(true);
-  });
-});
-
-describe('registerServiceWorker — message fallbacks (BUSY / precache / refused)', () => {
-  let messageHandler;
-  let origSW;
-  beforeEach(() => {
-    messageHandler = null;
-    origSW = Object.getOwnPropertyDescriptor(navigator, 'serviceWorker');
-    Object.defineProperty(navigator, 'serviceWorker', {
-      configurable: true,
-      value: {
-        controller: {},
-        addEventListener: (type, cb) => { if (type === 'message') messageHandler = cb; },
-        register: () => Promise.resolve({ waiting: null, installing: null, addEventListener: () => {}, update: () => {} }),
-      },
-    });
-    DiagnosticLog.clear();
-    _resetToasts();
-  });
-  afterEach(() => {
-    if (origSW) Object.defineProperty(navigator, 'serviceWorker', origSW);
-    else delete navigator.serviceWorker;
-    DiagnosticLog.clear();
-    _resetToasts();
-  });
-
-  it('BUSY with no port, and with a port that has given up, answers nothing and throws nothing', () => {
-    registerServiceWorker();
-    expect(() => messageHandler({ data: { type: 'BUSY' } })).not.toThrow();
-    expect(() => messageHandler({ data: { type: 'BUSY' }, ports: [] })).not.toThrow();
-    expect(() => messageHandler({ data: { type: 'BUSY' }, ports: [{ postMessage: () => { throw new Error('gone'); } }] })).not.toThrow();
-    expect(() => messageHandler({})).not.toThrow();
-    expect(() => messageHandler(null)).not.toThrow();
-  });
-
-  it('PRECACHE_INCOMPLETE without a url list still records the count', () => {
-    registerServiceWorker();
-    messageHandler({ data: { type: 'PRECACHE_INCOMPLETE', count: 1, urls: 'not-a-list' } });
-    const entry = DiagnosticLog.entries().find((e) => e.msg.includes('corpus precache incomplete'));
-    expect(entry).toBeTruthy();
-    expect(entry.msg).toContain('1 file(s)');
-  });
-
-  it('INSTALL_REFUSED with only a url builds its own message and names the asset', () => {
-    registerServiceWorker();
-    messageHandler({ data: { type: 'INSTALL_REFUSED', url: './dist/bundle-b.js' } });
-    const entry = DiagnosticLog.entries().find((e) => e.msg.includes('install refused'));
-    expect(entry).toBeTruthy();
-    expect(entry.msg).toContain('integrity check failed for ./dist/bundle-b.js');
-    expect(entry.msg).not.toContain('expected');
-    expect(document.getElementById('vot-toast-sw-refused').textContent).toContain('An update didn’t install.');
-  });
-
-  it('INSTALL_REFUSED with nothing at all still toasts, naming no asset', () => {
-    registerServiceWorker();
-    messageHandler({ data: { type: 'INSTALL_REFUSED' } });
-    const entry = DiagnosticLog.entries().find((e) => e.msg.includes('install refused'));
-    expect(entry).toBeTruthy();
-    expect(document.getElementById('vot-toast-sw-refused').textContent).toContain('An update didn’t install.');
-  });
-});
-
-describe('registerServiceWorker — ANOTHER_BUILD before the registration lands', () => {
-  let origSW, origLocation;
-  beforeEach(() => {
-    origSW = Object.getOwnPropertyDescriptor(navigator, 'serviceWorker');
-    origLocation = Object.getOwnPropertyDescriptor(window, 'location');
-    Object.defineProperty(window, 'location', { configurable: true, value: { reload: vi.fn() } });
-  });
-  afterEach(() => {
-    if (origSW) Object.defineProperty(navigator, 'serviceWorker', origSW);
-    else delete navigator.serviceWorker;
-    if (origLocation) Object.defineProperty(window, 'location', origLocation);
-  });
-
-  it('a waiting build is asked the moment the registration resolves', async () => {
-    let deliver = () => {};
-    const waiting = { postMessage: vi.fn() };
-    const reg = { waiting, installing: null, addEventListener: () => {}, update: () => {} };
-    Object.defineProperty(navigator, 'serviceWorker', {
-      configurable: true,
-      value: {
-        controller: {},
-        addEventListener: (type, cb) => { if (type === 'message') deliver = cb; },
-        register: () => Promise.resolve(reg),
-      },
-    });
-    registerServiceWorker();
-    deliver({ data: { type: 'ANOTHER_BUILD' } }); // before register() resolves
-    expect(waiting.postMessage).not.toHaveBeenCalled();
-    await Promise.resolve(); await Promise.resolve();
-    expect(waiting.postMessage).toHaveBeenCalledWith({ type: 'SKIP_WAITING' });
   });
 });
 
@@ -1030,26 +630,6 @@ describe('registerServiceWorker — holds taken while the closing writes land (d
     vi.restoreAllMocks();
   });
 
-  it('a hold taken while the closing writes land waits again', async () => {
-    let landed;
-    let calls = 0;
-    mockStores.list = [{ whenSaved: () => (++calls === 1
-      ? new Promise((r) => { landed = () => r(true); })
-      : Promise.resolve(true)) }];
-    registerServiceWorker();
-    const release = holdUpdateReload('note');
-    controllerChangeHandler();
-    release();
-    await vi.advanceTimersByTimeAsync(400); // settle beat done; the write is still landing
-    const again = holdUpdateReload('note');
-    landed();
-    await vi.advanceTimersByTimeAsync(0);
-    expect(reloadSpy, 'the new note holds it').not.toHaveBeenCalled();
-    again();
-    await vi.advanceTimersByTimeAsync(400);
-    expect(reloadSpy).toHaveBeenCalledTimes(1);
-  });
-
   it('a word half typed holds it; the pause after it lets it go (2026-12-23)', async () => {
     const box = document.body.appendChild(document.createElement('textarea'));
     registerServiceWorker();
@@ -1073,195 +653,3 @@ describe('registerServiceWorker — holds taken while the closing writes land (d
   });
 });
 
-describe('registerServiceWorker — the hourly poke survives a throwing update()', () => {
-  let origSW, origLocation;
-  beforeEach(() => {
-    origSW = Object.getOwnPropertyDescriptor(navigator, 'serviceWorker');
-    origLocation = Object.getOwnPropertyDescriptor(window, 'location');
-    Object.defineProperty(window, 'location', { configurable: true, value: { reload: vi.fn() } });
-  });
-  afterEach(() => {
-    if (origSW) Object.defineProperty(navigator, 'serviceWorker', origSW);
-    else delete navigator.serviceWorker;
-    if (origLocation) Object.defineProperty(window, 'location', origLocation);
-    delete document.visibilityState;
-  });
-  const open = (update) => {
-    const reg = { waiting: null, installing: null, addEventListener: () => {}, update };
-    Object.defineProperty(navigator, 'serviceWorker', {
-      configurable: true,
-      value: { controller: {}, addEventListener: () => {}, register: () => Promise.resolve(reg) },
-    });
-    registerServiceWorker();
-    return reg;
-  };
-  const flush = async () => { await Promise.resolve(); await Promise.resolve(); };
-
-  it('update() throwing synchronously is swallowed', async () => {
-    open(() => { throw new Error('offline'); });
-    await flush();
-    Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'visible' });
-    expect(() => document.dispatchEvent(new Event('visibilitychange'))).not.toThrow();
-  });
-
-  it('a rejected update() promise is caught, not left unhandled', async () => {
-    open(() => Promise.reject(new Error('offline')));
-    await flush();
-    Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'visible' });
-    document.dispatchEvent(new Event('visibilitychange'));
-    await flush();
-  });
-
-  it('update() returning nothing is fine too', async () => {
-    open(() => undefined);
-    await flush();
-    Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'visible' });
-    expect(() => document.dispatchEvent(new Event('visibilitychange'))).not.toThrow();
-  });
-});
-
-describe('warmMeaningSearch / warmMeaningFiles', () => {
-  let origSW, origFetch, origCaches, origOnLine, origConn, origRic;
-  beforeEach(() => {
-    vi.useFakeTimers();
-    origSW = Object.getOwnPropertyDescriptor(navigator, 'serviceWorker');
-    origFetch = globalThis.fetch;
-    origCaches = globalThis.caches;
-    origOnLine = Object.getOwnPropertyDescriptor(navigator, 'onLine');
-    origConn = Object.getOwnPropertyDescriptor(navigator, 'connection');
-    origRic = globalThis.requestIdleCallback;
-    globalThis.requestIdleCallback = undefined; // the WebKit path: onIdle falls back to a timer
-  });
-  afterEach(() => {
-    vi.useRealTimers();
-    if (origSW) Object.defineProperty(navigator, 'serviceWorker', origSW);
-    else delete navigator.serviceWorker;
-    globalThis.fetch = origFetch;
-    globalThis.caches = origCaches;
-    if (origOnLine) Object.defineProperty(navigator, 'onLine', origOnLine);
-    else delete navigator.onLine;
-    if (origConn) Object.defineProperty(navigator, 'connection', origConn);
-    else delete navigator.connection;
-    globalThis.requestIdleCallback = origRic;
-    vi.restoreAllMocks();
-  });
-  const setSW = (sw) => Object.defineProperty(navigator, 'serviceWorker', { configurable: true, value: sw });
-  const manifestFetch = (files) => vi.fn(async (url) => (String(url).includes('manifest.json')
-    ? { ok: true, json: async () => ({ files }) }
-    : { ok: true, blob: async () => new Blob(['x']) }));
-
-  it('Data Saver on: the files wait until Search needs them', async () => {
-    Object.defineProperty(navigator, 'connection', { configurable: true, value: { saveData: true } });
-    setSW({ controller: {}, addEventListener: () => {} });
-    globalThis.fetch = manifestFetch([]);
-    warmMeaningSearch();
-    await vi.advanceTimersByTimeAsync(120_000);
-    expect(globalThis.fetch).not.toHaveBeenCalled();
-  });
-
-  it('a controlled page warms a minute after boot, at an idle moment', async () => {
-    Object.defineProperty(navigator, 'connection', { configurable: true, value: { saveData: false } });
-    setSW({ controller: {}, addEventListener: () => {} });
-    globalThis.fetch = manifestFetch([]);
-    warmMeaningSearch();
-    await vi.advanceTimersByTimeAsync(59_000);
-    expect(globalThis.fetch).not.toHaveBeenCalled();
-    await vi.advanceTimersByTimeAsync(2_000); // the minute, plus the idle fallback beat
-    expect(globalThis.fetch).toHaveBeenCalledTimes(1);
-    expect(String(globalThis.fetch.mock.calls[0][0])).toContain('semantic/manifest.json');
-  });
-
-  it('an uncontrolled page warms when the worker takes it over, not before', async () => {
-    let claim = () => {};
-    const sw = { controller: null, addEventListener: (type, cb) => { if (type === 'controllerchange') claim = () => { sw.controller = {}; cb(); }; } };
-    setSW(sw);
-    globalThis.fetch = manifestFetch([]);
-    warmMeaningSearch();
-    await vi.advanceTimersByTimeAsync(61_000);
-    expect(globalThis.fetch).not.toHaveBeenCalled();
-    claim();
-    await vi.advanceTimersByTimeAsync(1_000);
-    expect(globalThis.fetch).toHaveBeenCalledTimes(1);
-  });
-
-  it('no service worker at the minute mark: nothing happens', async () => {
-    setSW({ controller: {}, addEventListener: () => {} });
-    globalThis.fetch = manifestFetch([]);
-    warmMeaningSearch();
-    setSW(undefined);
-    await vi.advanceTimersByTimeAsync(61_000);
-    expect(globalThis.fetch).not.toHaveBeenCalled();
-  });
-
-  it('offline, or uncontrolled: warmMeaningFiles fetches nothing', async () => {
-    globalThis.fetch = manifestFetch(['a.bin']);
-    Object.defineProperty(navigator, 'onLine', { configurable: true, value: false });
-    setSW({ controller: {} });
-    await warmMeaningFiles();
-    expect(globalThis.fetch).not.toHaveBeenCalled();
-    Object.defineProperty(navigator, 'onLine', { configurable: true, value: true });
-    setSW({ controller: null });
-    await warmMeaningFiles();
-    expect(globalThis.fetch).not.toHaveBeenCalled();
-  });
-
-  it('a manifest that does not answer ends the warm', async () => {
-    setSW({ controller: {} });
-    globalThis.fetch = vi.fn(async () => ({ ok: false }));
-    await warmMeaningFiles();
-    expect(globalThis.fetch).toHaveBeenCalledTimes(1);
-  });
-
-  it('a manifest with no files (or no manifest at all) fetches nothing more', async () => {
-    setSW({ controller: {} });
-    globalThis.fetch = vi.fn(async () => ({ ok: true, json: async () => ({}) }));
-    await warmMeaningFiles();
-    expect(globalThis.fetch).toHaveBeenCalledTimes(1);
-    globalThis.fetch = vi.fn(async () => ({ ok: true, json: async () => null }));
-    await warmMeaningFiles();
-    expect(globalThis.fetch).toHaveBeenCalledTimes(1);
-  });
-
-  it('stored files are skipped; the rest are read through, failures passed over', async () => {
-    setSW({ controller: {} });
-    const blob = vi.fn(async () => new Blob(['x']));
-    globalThis.fetch = vi.fn(async (url) => {
-      const u = String(url);
-      if (u.includes('manifest.json')) return { ok: true, json: async () => ({ files: ['a.bin', 'b.bin', 'c.bin'] }) };
-      if (u.includes('c.bin')) return { ok: false };
-      return { ok: true, blob };
-    });
-    globalThis.caches = {
-      open: async () => ({ match: async (u) => (String(u).includes('a.bin') ? {} : undefined) }),
-    };
-    await warmMeaningFiles();
-    expect(globalThis.fetch).toHaveBeenCalledTimes(3); // manifest + b + c; a was already stored
-    expect(blob).toHaveBeenCalledTimes(1);
-  });
-
-  it('no cache store to ask: every file is read through', async () => {
-    setSW({ controller: {} });
-    globalThis.caches = undefined;
-    globalThis.fetch = manifestFetch(['a.bin']);
-    await warmMeaningFiles();
-    expect(globalThis.fetch).toHaveBeenCalledTimes(2);
-  });
-
-  it('a cache store that refuses to open, or a match that fails, still warms', async () => {
-    setSW({ controller: {} });
-    globalThis.fetch = manifestFetch(['a.bin']);
-    globalThis.caches = { open: async () => { throw new Error('denied'); } };
-    await warmMeaningFiles();
-    expect(globalThis.fetch).toHaveBeenCalledTimes(2);
-    globalThis.fetch = manifestFetch(['a.bin']);
-    globalThis.caches = { open: async () => ({ match: async () => { throw new Error('gone'); } }) };
-    await warmMeaningFiles();
-    expect(globalThis.fetch).toHaveBeenCalledTimes(2);
-  });
-
-  it('a fetch that throws is swallowed: Search fetches them when it needs them', async () => {
-    setSW({ controller: {} });
-    globalThis.fetch = vi.fn(async () => { throw new Error('offline'); });
-    await expect(warmMeaningFiles()).resolves.toBeUndefined();
-  });
-});

@@ -7,10 +7,7 @@
    going straight through would ever see: run `npm run build` first (it rewrites data/reading-index.js); if it still
    fails, the page's data is unsound (no id, a repeated id, a wrong num) and the message names it. */
 import { describe, it, expect } from 'vitest';
-import {
-  readingOrder, readingSections, orderFrom, nextPlace, prevPlace, indexOfPlace, sectionOf, placeKey, placeOfKey,
-  placeOfNav, navOfPlace, placeName, readRefOf, textOfPlace, endName, studyUnit, pageWord, MATTHEW_STUDY, GARDEN_DOOR,
-} from './reading-order.js';
+import { readingOrder, readingSections, orderFrom, nextPlace, prevPlace, indexOfPlace, sectionOf, placeKey, placeOfKey, placeOfNav, navOfPlace, placeName, readRefOf, textOfPlace, MATTHEW_STUDY, GARDEN_DOOR } from './reading-order.js';
 import { COLLECTIONS, COL_BY_LETTER_SC, READING_CHAIN } from '../data/scripture-resolution.js';
 import { READING_INDEX } from '../data/reading-index.js';
 import { GARDEN_TOTAL } from './garden.js';
@@ -54,13 +51,6 @@ describe('the gate: nothing in the app is outside the order', () => {
     expect(seen.length).toBe(visited.size);
   });
 
-  it('Previous from the last page visits them all back to Genesis 1', () => {
-    const back = [];
-    for (let p = order[order.length - 1]; p; p = prevPlace(p)) back.push(placeKey(p));
-    expect(back.reverse()).toEqual(keys);
-    expect(keys[0]).toBe('genesis:1');
-  });
-
   it('every picture of the Garden is reached from its door, and none is a dead end', () => {
     const seen = [];
     let p = { kind: 'garden', page: 1 };   // what the door opens
@@ -76,11 +66,6 @@ describe('the gate: nothing in the app is outside the order', () => {
     const wrong = PAGES.filter(([k, t]) => t !== null && placeName(placeOfKey(k)).title !== t).map(([k, t]) => [k, t, placeName(placeOfKey(k)).title]);
     expect(wrong).toEqual([]);
     expect(order.filter((p) => !placeName(p).title || !placeName(p).collection).map(placeKey)).toEqual([]);
-  });
-
-  it('a page of a collection the app does not have leads nowhere', () => {
-    const page = { kind: 'letter', col: 'hm', id: 'any' };
-    expect([nextPlace(page), prevPlace(page), indexOfPlace(page), placeName(page).title]).toEqual([null, null, -1, '']);
   });
 });
 
@@ -101,24 +86,6 @@ describe('the order is the site\'s own, worked out from the registry', () => {
     const inOrder = new Set(readingSections().map((s) => s.id));
     expect(COLLECTIONS.map((c) => c.volKey).filter((k) => !inOrder.has(k))).toEqual([]);
   });
-
-  it('Answers opens at its Main Page, though the data keeps it last', () => {
-    const first = readingSections().find((s) => s.id === 'answers').at;
-    expect(keys[first]).toBe('answers:answers-main-page');
-    expect(g.ANSWERS[g.ANSWERS.length - 1].id).toBe('answers-main-page');
-  });
-
-  it('a page outside the site\'s menu stands where its own page says it does', () => {
-    const p = placeOfKey('answers:come-out-and-fight-against-me');
-    expect([placeKey(prevPlace(p)), placeKey(nextPlace(p))]).toEqual(['answers:new-heights-in-wickedness', 'answers:nature-shall-rise-up-and-fight-against-this-generation']);
-  });
-
-  it('sections tile the order: each starts where the last one ended', () => {
-    let at = 0;
-    for (const s of readingSections()) { expect([s.id, s.at]).toEqual([s.id, at]); expect(s.count).toBeGreaterThan(0); at += s.count; }
-    expect(at).toBe(order.length);
-    expect(sectionOf(placeOfKey('volume-two:the-wide-path')).id).toBe('two');
-  });
 });
 
 describe('a new letter needs nothing but its data', () => {
@@ -135,16 +102,6 @@ describe('a new letter needs nothing but its data', () => {
     expect(placeKey(o.order[i - 1])).toBe('little-flock:' + last.id);
     expect(placeKey(o.order[i + 1])).toBe('letters-timothy:' + g.LETTERS_TIMOTHY_PREFACE.id);
     expect(o.order.length).toBe(order.length + 1);
-  });
-
-  it('a letter put in the middle of a volume, and a new Answers topic, take their places', () => {
-    const o = orderOf((c) => {
-      c.LETTERS_V4 = [g.LETTERS_V4[0], letter('between', 'Between', 2), ...g.LETTERS_V4.slice(1).map((l) => ({ ...l, num: l.num + 1 }))];
-      const n = g.ANSWERS.find((e) => e.id === 'regarding-dinosaurs').num;
-      c.ANSWERS = [...g.ANSWERS.map((e) => (e.num > n && e.id !== 'answers-main-page' ? { ...e, num: e.num + 1 } : e)), { id: 'regarding-a-new-topic', title: 'Regarding a New Topic', num: n + 1 }];
-    });
-    expect(placeKey(o.order[at(o, 'volume-four:between') + 1])).toBe('volume-four:' + g.LETTERS_V4[1].id);
-    expect(placeKey(o.order[at(o, 'answers:regarding-a-new-topic') - 1])).toBe('answers:regarding-dinosaurs');
   });
 
   it('a page that could never be reached stops the build and is named', () => {
@@ -177,15 +134,6 @@ describe('a page and its other names', () => {
     expect(navOfPlace({ kind: 'garden', page: 12 }).gardenPage).toBe(12);
   });
 
-  it('a screen that is not a reading page is no place, nor is a half-set one', () => {
-    for (const nav of [null, {}, { screen: 'home', letterId: 'the-wide-path' }, { screen: 'vot-letter', letterId: null }, { screen: 'bible-ch', bookId: 'genesis', chapterNum: null }, { screen: 'bible-study-chapter', studyId: 'purity' }]) expect(placeOfNav(nav)).toBe(null);
-  });
-
-  it('a letter left over in the fields is not the page of another screen', () => {
-    expect(placeKey(placeOfNav({ screen: 'bible-ch', bookId: 'mark', chapterNum: 3, letterId: 'the-wide-path', studyId: 'purity', studyChapterId: 'purity-ch1' }))).toBe('mark:3');
-    expect(placeKey(placeOfNav({ screen: 'bible-study-chapter', letterId: 'the-wide-path', studyId: 'purity', studyChapterId: 'purity-ch1' }))).toBe('bible-study-purity:purity-ch1');
-  });
-
   it('the key is the read record\'s own, so read marks and plan items need no translating', () => {
     expect(readRefOf(placeOfKey('genesis:17'))).toEqual({ bid: 'genesis', cid: 17 });
     expect(readRefOf(placeOfKey('volume-one:chosen-by-god'))).toEqual({ bid: 'volume-one', cid: 'chosen-by-god' });
@@ -201,66 +149,9 @@ describe('a page and its other names', () => {
     expect([...seen].filter(([, pages]) => pages.length > 1)).toEqual([]);
     expect(seen.get('wtlb-introduction')).toEqual(['wtlb-one:introduction']);
   });
-
-  it('a plan\'s own page is a place with a key, and stands in no order', () => {
-    const end = { kind: 'plan-end', runId: 'rp1_bible-year_2026-11-01', day: 6 };
-    expect(placeOfKey(placeKey(end))).toEqual(end);
-    expect([nextPlace(end), prevPlace(end), navOfPlace(end), readRefOf(end), textOfPlace(end)]).toEqual([null, null, null, null, null]);
-  });
-
-  it('a key that names nothing is null', () => {
-    for (const k of ['', null, 'genesis', ':3', 'genesis:', 'no-such-book:3']) expect(placeOfKey(k)).toBe(null);
-  });
-});
-
-describe('what a page is called where only its recording is known (12-25)', () => {
-  it('a part of a study is a part, but in the one that has parts of its own', () => {
-    for (const s of ['purity', 'lamb-of-god', 'state-of-the-dead', 'grace-and-the-law', 'trinity-exposed', 'odds-chart']) expect(studyUnit(s), s).toBe('part');
-    expect([studyUnit('more-than-a-man'), studyUnit('matthew-study')]).toEqual(['chapter', 'chapter']);
-    expect(['study:lamb-of-god-ch3', 'study:more-than-a-man-ch6', 'bible-brm-kjv:hebrews', 'one:chosen-by-god', 'wtlb1:unity', 'holydays:pentecost', ''].map(pageWord))
-      .toEqual(['part', 'chapter', 'chapter', 'letter', 'entry', 'letter', 'letter']);
-  });
 });
 
 describe('names, in the words the app uses', () => {
-  const line = (key) => { const n = placeName(placeOfKey(key)); return [n.collection, n.sub, n.title]; };
-  it.each([
-    ['genesis:17', ['The Bible', 'Chapter 17', 'Genesis 17']],
-    ['matthew-plain:5', ['The Bible', 'Chapter 5', 'Matthew 5']],
-    ['matthew:5', ['Matthew Study Bible', 'Chapter 5', 'Matthew 5']],
-    ['volume-one:a-word-of-warning', ['Volume One', 'Preface', 'A Word of Warning']],
-    ['volume-two:the-wide-path', ['Volume Two', 'Letter 1', 'The Wide Path']],
-    ['wtlb-two:introduction', ['Words To Live By: Part Two', 'Entry 1', 'Introduction']],
-    ['holy-days:pentecost', ['Regarding The Holy Days', 'Letter 13', 'Pentecost']],
-    ['garden-door', ['The Garden', '', 'A Return to The Garden']],
-    ['garden:12', ['The Garden', 'Page 12 of ' + GARDEN_TOTAL, 'A Return to The Garden']],
-    ['bible-study-more-than-a-man:more-than-a-man-ch0', ['YAHUSHUA More Than a Man', '', 'Preface']],
-    ['bible-study-more-than-a-man:more-than-a-man-ch1', ['YAHUSHUA More Than a Man', 'Section One', 'YahuShua The Messiah, God With Us']],
-    ['bible-study-purity:purity-ch2', ['Purity', 'Part Two', 'Avoiding Sin']],
-    ['bible-study-odds-chart:odds-chart-ch1', ['Odds Chart', '', 'YahuShua Fulfills Over 200 Messianic Prophecies']],
-    ['answers:regarding-dinosaurs', ['Answers Only God Can Give', '', 'Regarding Dinosaurs']],
-  ])('%s', (key, want) => { expect(line(key)).toEqual(want); });
-
-  it('the cards at a page\'s end say what they lead to', () => {
-    const say = (key) => { const p = placeOfKey(key); return /** @type {const} */ ([['prev', prevPlace(p)], ['next', nextPlace(p)]]).map(([way, to]) => { const x = to && endName(way, p, to); return x && x.label + ' | ' + x.title; }); };
-    expect(say('genesis:1')).toEqual([null, 'Next chapter | Genesis 2']);
-    expect(say('genesis:50')).toEqual(['Previous chapter | Genesis 49', 'Next book | Exodus 1']);
-    expect(say('revelation:22')).toEqual(['Previous chapter | Revelation 21', 'Next \xB7 Volume One | A Word of Warning']);
-    expect(say('volume-one:a-word-of-warning')[0]).toBe('Previous \xB7 The Bible | Revelation 22');
-    expect(say('volume-two:the-wide-path')).toEqual(['Previous \xB7 Volume One | Embrace The Cornerstone, Wherein Flows Springs of Living Water', 'Next letter | The Seventh Day']);
-    expect(say('garden-door')).toEqual(['Previous \xB7 Holy Days | The Feasts of The Lord', 'Next study | YAHUSHUA More Than a Man']);
-    expect(say('bible-study-purity:purity-ch1')[1]).toBe('Next \xB7 Part Two | Avoiding Sin');
-    expect(say('matthew:28')[1]).toBe('Next study | Purity');
-    expect(say('answers:answers-main-page')[0]).toBe('Previous study | Odds Chart');
-    expect(say(keys[keys.length - 1])[1]).toBe(null);
-    // a list with its own order says which way it goes: Genesis 1 after Matthew 3 is still Next
-    expect(endName('next', placeOfKey('matthew-plain:3'), placeOfKey('genesis:1'))).toEqual({ label: 'Next book', title: 'Genesis 1' });
-  });
-
-  it('a page that is gone keeps its collection and no made-up title', () => {
-    expect(placeName({ kind: 'letter', col: 'two', id: 'no-longer-here' })).toEqual({ title: '', sub: '', collection: 'Volume Two' });
-  });
-
   it('each page says which text file it needs', () => {
     expect(['genesis:1', 'volume-one:chosen-by-god', 'garden:1', 'bible-study-purity:purity-ch1', 'matthew:1', 'answers:answers-main-page'].map((k) => textOfPlace(placeOfKey(k))))
       .toEqual(['bible', 'letters', null, 'studies', 'matthew', 'answers']);

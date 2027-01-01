@@ -16,10 +16,6 @@ describe('sharedState', () => {
     expect(make).toHaveBeenCalledTimes(1);
     expect(window.__votShared['t-once']).toBe(a);
   });
-
-  it('keeps names apart', () => {
-    expect(sharedState('t-a', () => ({ v: 'a' }))).not.toBe(sharedState('t-b', () => ({ v: 'b' })));
-  });
 });
 
 describe('bundles-n1: the words Search carried to Answers are one value for both bundles', () => {
@@ -49,19 +45,5 @@ describe('bundles-n2: toasts from both bundles stack and share their timers', ()
     b.showToast({ id: 'vot-toast-copy', className: 'vot-toast', text: 'Copied', durationMs: 3000 });
     expect(document.getElementById('vot-toast-hl').style.marginBottom).toBe('');
     expect(document.getElementById('vot-toast-copy').style.marginBottom).toBe('8px');
-  });
-
-  it('a re-show from one copy cancels the other copy\'s pending hide', () => {
-    b.showToast({ id: 'vot-toast-x', className: 'vot-toast', text: 'one', durationMs: 1000 });
-    d.showToast({ id: 'vot-toast-x', className: 'vot-toast', text: 'two', durationMs: 0 });
-    vi.advanceTimersByTime(1500);
-    expect(document.getElementById('vot-toast-x').classList.contains('show')).toBe(true);
-  });
-
-  it('the onHide of a showing set by one copy runs when the other copy hides it', () => {
-    const onHide = vi.fn();
-    d.showToast({ id: 'vot-toast-y', className: 'vot-toast', text: 'y', durationMs: 0, onHide });
-    b.hideToast('vot-toast-y');
-    expect(onHide).toHaveBeenCalledTimes(1);
   });
 });

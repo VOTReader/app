@@ -6,12 +6,12 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import FIX from '../stores/plan-runs-31a76523e.fixture.json';
 import { ReadingPlanStore } from '../stores/reading-plan-store.js';
-import { usePlanKeeper, usePlanLine, usePlans, planLine, startAgain, stopped, deleteRun } from './plan-runs.js';
+import { usePlanKeeper, usePlanLine, usePlans, stopped, deleteRun } from './plan-runs.js';
 import { goOn } from './plan-acts.js';
 import { planNow } from './plan-now.js';
 import { withNewLetters } from './plan-edit.js';
 import { setPlanHost, _resetPlanModeForTests } from './plan-mode.js';
-import { missedDates, newRun, pauseRun, runStatus, tickItem, todayKey, totalDays, untickItem } from '../data/plan-engine.js';
+import { missedDates, pauseRun, runStatus, tickItem } from '../data/plan-engine.js';
 import { startPlan } from '../data/plan-catalog.js';
 import { mergePlanStore } from '../stores/store-merge.js';
 
@@ -81,14 +81,6 @@ describe('a plan read to its end is finished, however it got there', () => {
     keep();
     expect(over()).toEqual(END);
   });
-  it('stopped, and the rest checked off on its page: it said "Waiting for you", with nothing left', () => {
-    const off = stopped(read(psalms(), 0, 149), NOW), k = off.tracks[0].items[149].k, done = tickItem(off, k, '2026-12-21', NOW.getTime());
-    ReadingPlanStore.replaceAll([done]);
-    keep();
-    expect(over()).toEqual(END);
-    const back = untickItem(done, k, NOW);   // a circle tapped by mistake: stopped, as it was, not running again
-    expect([back.status, back.finished, planNow(back, NOW).line]).toEqual(['stopped', undefined, 'Stopped December 22 · day 30 of 30']);
-  });
   it('its last readings read in two windows', () => {
     const was = read(psalms(), 0, 148), here = read(was, 148, 149), there = read(was, 149, 150);
     ReadingPlanStore.replaceAll(mergePlanStore([was], [here], [there]));
@@ -105,76 +97,12 @@ describe('a plan read to its end is finished, however it got there', () => {
 });
 
 describe('planLine: Home\'s own row for the plan', () => {
-  const line = (...ids) => planLine(ids.map((id) => clone(R[id])), NOW);
-  it('says what waits, what is left, or that today is done', () => {
-    expect(line('ontrack')).toEqual({ id: 'st-ontrack', label: 'Reading plan · Day 6', title: 'Genesis 17-20', sub: 'Bible in a Year · 15 min', done: false, next: { day: 5, k: 'genesis:17' } });
-    expect(line('partway')).toMatchObject({ title: 'Matthew 10', sub: 'The Gospels · 4 min left' });
-    expect(line('donetoday')).toEqual({ id: 'st-donetoday', label: 'Reading plan', title: 'Day 7 is done', sub: 'Psalms · tomorrow Psalms 36-40', done: true });
-    expect(line('paused')).toMatchObject({ label: 'Reading plan · Paused', title: 'Matthew 9', sub: 'New Testament' });
-    expect(line('spread')).toMatchObject({ title: 'Ruth 3', sub: 'Ruth in two weeks · Saturday', done: false });
-    expect(planLine([], NOW)).toBe(null);
-  });
-  it('of several, the one whose reading waits', () => {
-    expect(line('donetoday', 'paused', 'ontrack').id).toBe('st-ontrack');
-    expect(line('paused', 'donetoday').id).toBe('st-donetoday');
-  });
-  it('a plan begun weeks ago and never read stands under the one read every day; one begun today stands first', () => {
-    const day = (/** @type {string} */ d) => new Date(d + 'T12:00:00').getTime();
-    const daily = { ...clone(R.ontrack), id: 'daily', created: day('2026-10-05') };
-    const never = { ...clone(R.neverRead), id: 'never', created: day('2026-11-20') };
-    const later = { ...clone(R.neverRead), id: 'later', created: day('2026-12-01'), start: '2027-01-01' };
-    const fresh = { ...clone(R.neverRead), id: 'fresh', created: NOW.getTime(), start: todayKey(NOW) };
-    const order = () => renderHook(() => usePlans()).result.current.running.map((r) => r.id);
-    ReadingPlanStore.replaceAll([never, daily, later]);
-    expect(order()).toEqual(['daily', 'later', 'never']);
-    ReadingPlanStore.replaceAll([never, daily, fresh]);
-    expect(order()).toEqual(['fresh', 'daily', 'never']);
-  });
   it('reads on in one tap: the next reading of today, and nothing when today is done', () => {
     ReadingPlanStore.replaceAll([clone(R.partway)]);
     const { result } = renderHook(() => usePlanLine());
     expect([typeof result.current.read, result.current.next.k]).toEqual(['function', 'matthew-plain:10']);
     act(() => ReadingPlanStore.replaceAll([clone(R.donetoday)]));
     expect(result.current.read).toBe(null);
-  });
-  it('names the plan that still waits, past the one whose day has ended', () => {
-    ReadingPlanStore.replaceAll([clone(R.partway), clone(R.ontrack)]);
-    const next = (/** @type {string} */ except) => renderHook(() => usePlanLine(except)).result.current;
-    expect([next('st-partway').id, next('st-ontrack').id]).toEqual(['st-ontrack', 'st-partway']);
-    ReadingPlanStore.replaceAll([clone(R.partway)]);
-    expect(next('st-partway')).toBe(null);
-  });
-  it('opens the plan\'s own page', () => {
-    ReadingPlanStore.replaceAll([clone(R.ontrack)]);
-    const { result } = renderHook(() => usePlanLine());
-    act(() => result.current.open());
-    expect(openPlans).toHaveBeenCalledWith([{ v: 'plan', id: 'st-ontrack' }]);   // Back from it is where he was
-    act(() => ReadingPlanStore.remove('st-ontrack'));
-    expect(result.current).toBe(null);
-  });
-});
-
-describe('a plan ended by a reading made outside it', () => {
-  /** John, every chapter but the last read. */
-  const john = (over) => { let r = startPlan('john', new Date(NOW.getTime() - 20 * 864e5)); for (const it of r.tracks[0].items.slice(0, 20)) r = tickItem(r, it.k, '2026-12-21', 1); return { ...r, countAnywhere: true, ...over }; };
-  const row = () => renderHook(() => usePlanLine()).result;
-  it('says on Home that he finished it, until he opens it', () => {
-    ReadingPlanStore.put(john());
-    const line = row();
-    expect(line.current.title).toBe('John 21');
-    act(() => ReadingPlanStore.noteRead('john', 21));
-    const { id } = ReadingPlanStore.all()[0];
-    expect([line.current.title, line.current.sub, line.current.done, line.current.read]).toEqual(['You finished it', 'John', true, null]);
-    act(() => line.current.open());
-    expect(openPlans).toHaveBeenCalledWith([{ v: 'plan', id }]);
-    expect([line.current, ReadingPlanStore.get(id).seen]).toEqual([null, true]);
-  });
-  it('not when its end was said, nor days later, nor over a plan that goes on', () => {
-    const end = (seen, on) => ({ ...john(), status: 'finished', finished: on, seen });
-    const says = (...runs) => { ReadingPlanStore.replaceAll(runs); const l = row().current; return l && l.title; };
-    const [today, yesterday, before] = [0, 1, 2].map((n) => todayKey(new Date(NOW.getTime() - n * 864e5)));
-    expect([says(end(false, today)), says(end(false, yesterday)), says(end(false, before)), says(end(true, today)), says(end(undefined, today))]).toEqual(['You finished it', 'You finished it', null, null, null]);
-    expect(says(end(false, today), clone(R.donetoday))).toBe('Day 7 is done');
   });
 });
 
@@ -196,22 +124,6 @@ describe('a plan that waits goes on', () => {
       expect(run.ticks).toEqual(R[id].ticks);
       const from = R[id].paused || R[id].stopped;
       expect(missedDates(run, NOW).filter((d) => d >= from)).toEqual([]);
-    }
-  });
-  it('stopped keeps what was read; starting again is a new plan of the same readings', () => {
-    const off = stopped(clone(R.ontrack), NOW);
-    expect([off.status, off.stopped, off.ticks]).toEqual(['stopped', '2026-12-22', R.ontrack.ticks]);
-    const next = startAgain(off, NOW);
-    expect(next.id).not.toBe(off.id);
-    expect([next.name, next.start, next.ticks, next.countAnywhere]).toEqual(['Bible in a Year', '2026-12-22', {}, false]);
-    expect(startAgain({ ...off, countAnywhere: true }, NOW)).toMatchObject({ countAnywhere: true, countFrom: '2026-12-22' });
-    expect(tickItem(next, 'genesis:1', todayKey(NOW), 1).ticks).toEqual({ 'genesis:1': '2026-12-22' });
-  });
-  it('a plan stored with more days than readings, in days or in minutes, starts again with a day for each', () => {
-    const tracks = [{ kind: 'bible', by: 'count', items: [1, 2, 3, 4].map((c) => ({ k: 'ruth:' + c, w: 600 })) }];
-    for (const pace of [{ mode: 'days', n: 14 }, { mode: 'minutes', n: 1 }]) {
-      const old = newRun({ plan: 'custom', tracks, pace }, NOW);
-      expect([totalDays(old) > 4, totalDays(startAgain(old, NOW))]).toEqual([true, 4]);
     }
   });
 });

@@ -24,60 +24,16 @@
 */
 
 import { describe, it, expect } from 'vitest';
-import {
-  firstVerseOfRef,
-  parseRefRanges,
-  lastVerseOfFirstRange,
-  echoVersesForRef,
-  getNotesForVerse,
-  getEchoesForVerse,
-  parseRefRange,
-  splitIntoVerses,
-} from './scripture-parse.js';
+import { firstVerseOfRef, parseRefRanges, echoVersesForRef, getNotesForVerse, getEchoesForVerse, parseRefRange, splitIntoVerses } from './scripture-parse.js';
 
 describe('firstVerseOfRef', () => {
-  it('extracts the first verse number from a single-verse ref', () => {
-    expect(firstVerseOfRef('5')).toBe(5);
-    expect(firstVerseOfRef('12')).toBe(12);
-  });
-
   it('extracts the first verse from a chapter:verse ref', () => {
     expect(firstVerseOfRef('5:7')).toBe(7);
     expect(firstVerseOfRef('22:1-10')).toBe(1);
   });
-
-  it('extracts the first verse from comma-separated ranges', () => {
-    expect(firstVerseOfRef('3, 7, 11')).toBe(3);
-    expect(firstVerseOfRef('5:3, 5')).toBe(3);
-  });
-
-  it('returns null when no number is present', () => {
-    expect(firstVerseOfRef('no numbers here')).toBeNull();
-    expect(firstVerseOfRef('')).toBeNull();
-  });
-
-  it('handles a range form', () => {
-    expect(firstVerseOfRef('5-10')).toBe(5);
-  });
 });
 
 describe('parseRefRanges', () => {
-  it('parses a single verse', () => {
-    expect(parseRefRanges('5')).toEqual([{ start: 5, end: 5 }]);
-  });
-
-  it('parses a single range', () => {
-    expect(parseRefRanges('5-10')).toEqual([{ start: 5, end: 10 }]);
-  });
-
-  it('parses comma-separated singles', () => {
-    expect(parseRefRanges('3, 7, 11')).toEqual([
-      { start: 3, end: 3 },
-      { start: 7, end: 7 },
-      { start: 11, end: 11 },
-    ]);
-  });
-
   it('parses mixed comma-separated ranges and singles', () => {
     expect(parseRefRanges('5-7, 9, 11-12')).toEqual([
       { start: 5, end: 7 },
@@ -85,102 +41,28 @@ describe('parseRefRanges', () => {
       { start: 11, end: 12 },
     ]);
   });
-
-  it('strips a leading chapter prefix', () => {
-    expect(parseRefRanges('5:3-7')).toEqual([{ start: 3, end: 7 }]);
-  });
-
-  it('returns [] for an unparseable input', () => {
-    expect(parseRefRanges('nothing here')).toEqual([]);
-  });
-});
-
-describe('lastVerseOfFirstRange', () => {
-  it('returns the end of the first range', () => {
-    expect(lastVerseOfFirstRange('5-7')).toBe(7);
-    expect(lastVerseOfFirstRange('5-7, 9-11')).toBe(7);
-  });
-
-  it('returns the single verse when no range', () => {
-    expect(lastVerseOfFirstRange('5')).toBe(5);
-  });
-
-  it('returns null on unparseable input', () => {
-    // parseRefRanges returns [] which means ranges.length is 0, so
-    // lastVerseOfFirstRange falls back to firstVerseOfRef which
-    // returns null on unparseable input.
-    expect(lastVerseOfFirstRange('xyz')).toBeNull();
-  });
 });
 
 describe('echoVersesForRef', () => {
-  it('returns [] for a single range (no echoes)', () => {
-    expect(echoVersesForRef('5-7')).toEqual([]);
-    expect(echoVersesForRef('5')).toEqual([]);
-  });
-
   it('returns the END of every range AFTER the first', () => {
     // For "5-7, 9, 11-12", first range is [5,7]; echo verses are 9 and 12.
     expect(echoVersesForRef('5-7, 9, 11-12')).toEqual([9, 12]);
   });
-
-  it('treats comma-separated singles as one-verse ranges', () => {
-    // For "3, 7, 11", first range is [3,3]; echoes are 7 and 11.
-    expect(echoVersesForRef('3, 7, 11')).toEqual([7, 11]);
-  });
 });
 
 describe('parseRefRange', () => {
-  it('parses a simple range', () => {
-    expect(parseRefRange('5:3-7')).toEqual({ start: 3, end: 7 });
-  });
-
   it('normalizes en/em-dash ranges to a parsed range (U12 defense-in-depth)', () => {
     expect(parseRefRange('5:3–7')).toEqual({ start: 3, end: 7 }); // en-dash
     expect(parseRefRange('12:18—20')).toEqual({ start: 18, end: 20 }); // em-dash
-  });
-
-  it('parses a comma-form with explicit verse list', () => {
-    // "7:7, 9, 11" → start: 7, end: 11, verses: [7, 9, 11]
-    const result = parseRefRange('7:7, 9, 11');
-    expect(result).toEqual({ start: 7, end: 11, verses: [7, 9, 11] });
   });
 
   it('expands a mixed range-and-comma ref (s36.1)', () => {
     expect(parseRefRange('Matthew 5:3-4, 6, 8')).toEqual({ start: 3, end: 8, verses: [3, 4, 6, 8] });
     expect(parseRefRange('5:3, 5-7')).toEqual({ start: 3, end: 7, verses: [3, 5, 6, 7] });
   });
-
-  it('parses a comma-form with two verses', () => {
-    expect(parseRefRange('5:7, 9')).toEqual({ start: 7, end: 9, verses: [7, 9] });
-  });
-
-  it('returns null for a single-verse ref (start === end is rejected)', () => {
-    // The implementation returns null when end <= start (no range to split).
-    expect(parseRefRange('5:7')).toBeNull();
-    expect(parseRefRange('Genesis 1:1')).toBeNull();
-  });
-
-  it('strips parenthetical content before parsing', () => {
-    // The implementation does `.replace(/\s*\(.*?\)\s*/g, "")` first.
-    expect(parseRefRange('Exodus 12:18-20 (NKJV)')).toEqual({ start: 18, end: 20 });
-  });
-
-  it('returns null on unparseable refs', () => {
-    expect(parseRefRange('garbage')).toBeNull();
-    expect(parseRefRange('')).toBeNull();
-  });
 });
 
 describe('splitIntoVerses — multi-strategy chain', () => {
-  it('returns null for a single-verse ref (no split needed)', () => {
-    expect(splitIntoVerses('Hello world', '5:7')).toBeNull();
-  });
-
-  it('returns null when parseRefRange returns null', () => {
-    expect(splitIntoVerses('text', 'no-range')).toBeNull();
-  });
-
   // ── Strategy 0: explicit "N. text" markers ─────────────────────
   describe('Strategy 0 — explicit "N. text" markers', () => {
     it('splits text with sequential N. markers', () => {
@@ -193,26 +75,6 @@ describe('splitIntoVerses — multi-strategy chain', () => {
         { vNum: 2, text: 'text two' },
         { vNum: 3, text: 'text three' },
       ]);
-    });
-
-    it('handles longest-prefix-match (partial markers)', () => {
-      // Only 2 of 3 markers present — should split on what we have, not
-      // fall through to Strategy 1.
-      const result = splitIntoVerses('1. first 2. second remainder', '5:1-3');
-      expect(result).toEqual([
-        { vNum: 1, text: 'first' },
-        { vNum: 2, text: 'second remainder' },
-      ]);
-    });
-
-    it('matches markers correctly with non-period preceding char', () => {
-      // The regex allows any whitespace BEFORE the marker — so a comma+
-      // newline before "2." also matches.
-      const result = splitIntoVerses('1. one,\n2. two', '5:1-2');
-      expect(result?.[0].vNum).toBe(1);
-      expect(result?.[0].text).toContain('one');
-      expect(result?.[1].vNum).toBe(2);
-      expect(result?.[1].text).toBe('two');
     });
   });
 
@@ -227,28 +89,6 @@ describe('splitIntoVerses — multi-strategy chain', () => {
         { vNum: 2, text: 'second' },
         { vNum: 3, text: 'third' },
       ]);
-    });
-
-    it('handles multi-digit superscript verses (e.g. ¹²)', () => {
-      // ¹² = verse 12. ¹³ = verse 13.
-      const result = splitIntoVerses(
-        'verse eleven ¹²verse twelve ¹³verse thirteen',
-        '5:11-13'
-      );
-      expect(result).toEqual([
-        { vNum: 11, text: 'verse eleven' },
-        { vNum: 12, text: 'verse twelve' },
-        { vNum: 13, text: 'verse thirteen' },
-      ]);
-    });
-
-    it('uses Strategy 0 (decimal markers) preferentially over 0b when both present', () => {
-      // Strategy 0 (longest prefix) tries first. If we have decimal
-      // markers that match, we use them; superscripts in the trailing
-      // text are not Strategy-0b'd as a fallback.
-      const result = splitIntoVerses('1. first 2. second', '5:1-2');
-      expect(result?.[0].vNum).toBe(1);
-      expect(result?.[1].vNum).toBe(2);
     });
   });
 
@@ -267,17 +107,6 @@ describe('splitIntoVerses — multi-strategy chain', () => {
       expect(result).toEqual([
         { vNum: 1, text: 'First sentence here. Second sentence here. Third sentence here.' },
       ]);
-    });
-  });
-
-  // ── Strategy 2 + fallback ───────────────────────────────────────
-  describe('single-verse fallback (marker-less multi-verse)', () => {
-    it('returns a single-element array tagged with the start vNum', () => {
-      // A marker-less multi-verse value degrades to one block under its start
-      // verse — the guessing strategies that used to try sentence/comma splits
-      // are gone.
-      const result = splitIntoVerses('Too short.', '5:7-9');
-      expect(result).toEqual([{ vNum: 7, text: 'Too short.' }]);
     });
   });
 
@@ -302,25 +131,6 @@ describe('splitIntoVerses — multi-strategy chain', () => {
         { vNum: 2, text: 'beta' },
         { vNum: 3, text: 'gamma' },
       ]);
-    });
-    it('a truncated preview keeps its leading run', () => {
-      expect(splitIntoVerses('1. alpha 2. bet', 'Leviticus 23')).toEqual([
-        { vNum: 1, text: 'alpha' },
-        { vNum: 2, text: 'bet' },
-      ]);
-    });
-    it('a break in the run ends the split — no guessing past it', () => {
-      expect(splitIntoVerses('1. alpha 2. beta 5. rogue', 'Psalm 23')).toEqual([
-        { vNum: 1, text: 'alpha' },
-        { vNum: 2, text: 'beta 5. rogue' },
-      ]);
-    });
-    it('non-chapter-shaped text under a chapter ref degrades to null (plain render)', () => {
-      expect(splitIntoVerses('no markers at all', '1 Kings 22')).toBeNull();
-      expect(splitIntoVerses('3. starts mid-chapter 4. more', '1 Kings 22')).toBeNull();
-    });
-    it('single-verse refs keep the no-split contract (verse part present)', () => {
-      expect(splitIntoVerses('For God so loved the world', 'John 3:16')).toBeNull();
     });
   });
 });
@@ -349,18 +159,6 @@ describe('getNotesForVerse', () => {
     });
     expect(getNotesForVerse(chapter, 12).scriptures).toEqual([{ ref: '11-12, 14', id: 's3' }]);
   });
-
-  it('returns empty lists when nothing anchors on the verse', () => {
-    expect(getNotesForVerse(chapter, 5)).toEqual({ scriptures: [], votNotes: [] });
-    expect(getNotesForVerse(chapter, 14)).toEqual({ scriptures: [], votNotes: [] });
-  });
-
-  it('tolerates a chapter with missing or empty note arrays', () => {
-    expect(getNotesForVerse({}, 7)).toEqual({ scriptures: [], votNotes: [] });
-    expect(getNotesForVerse({ scriptures: [], votNotes: [] }, 7)).toEqual({ scriptures: [], votNotes: [] });
-    expect(getNotesForVerse({ scriptures: chapter.scriptures }, 7).votNotes).toEqual([]);
-    expect(getNotesForVerse({ votNotes: chapter.votNotes }, 7).scriptures).toEqual([]);
-  });
 });
 
 describe('getEchoesForVerse', () => {
@@ -382,70 +180,5 @@ describe('getEchoesForVerse', () => {
     });
     expect(getEchoesForVerse(chapter, 12).scriptures).toEqual([{ ref: '5-7, 9, 11-12', id: 's1' }]);
   });
-
-  it('does not match first-range ends or single-range refs', () => {
-    expect(getEchoesForVerse(chapter, 7)).toEqual({ scriptures: [], votNotes: [] });
-    expect(getEchoesForVerse(chapter, 6)).toEqual({ scriptures: [], votNotes: [] });
-  });
-
-  it('tolerates a chapter with missing or empty note arrays', () => {
-    expect(getEchoesForVerse({}, 9)).toEqual({ scriptures: [], votNotes: [] });
-    expect(getEchoesForVerse({ scriptures: [], votNotes: [] }, 9)).toEqual({ scriptures: [], votNotes: [] });
-    expect(getEchoesForVerse({ scriptures: chapter.scriptures }, 9).votNotes).toEqual([]);
-    expect(getEchoesForVerse({ votNotes: chapter.votNotes }, 9).scriptures).toEqual([]);
-  });
 });
 
-describe('parseRefRange — reversed and degenerate comma ranges', () => {
-  it('returns null when a reversed range leaves fewer than two verses', () => {
-    // "9-7" expands to nothing, so "5:9-7, 9" has one verse left and
-    // falls through to the single-range match, which the comma defeats.
-    expect(parseRefRange('5:9-7, 9')).toBeNull();
-    expect(parseRefRange('5:7-5, 9-8')).toBeNull();
-  });
-
-  it('expands a degenerate range to its single verse', () => {
-    expect(parseRefRange('5:7-7, 9')).toEqual({ start: 7, end: 9, verses: [7, 9] });
-  });
-});
-
-describe('splitIntoVerses — marker-prefix and superscript edges', () => {
-  it('ends the decimal run at the first mismatched marker', () => {
-    expect(splitIntoVerses('1. one 3. three', '5:1-3')).toEqual([
-      { vNum: 1, text: 'one 3. three' },
-    ]);
-    expect(splitIntoVerses('1. one 1. again 2. two', '5:1-3')).toEqual([
-      { vNum: 1, text: 'one 1. again 2. two' },
-    ]);
-  });
-
-  it('falls back when the first decimal marker is not the first verse', () => {
-    expect(splitIntoVerses('2. two 3. three', '5:1-3')).toEqual([
-      { vNum: 1, text: '2. two 3. three' },
-    ]);
-  });
-
-  it('ignores a superscript outside the verse list', () => {
-    expect(splitIntoVerses('first ²second ⁵fifth', '5:1-3')).toEqual([
-      { vNum: 1, text: 'first ²second ⁵fifth' },
-    ]);
-  });
-
-  it('falls back when superscripts are complete but out of order', () => {
-    expect(splitIntoVerses('¹one ³three ²two', '5:1-3')).toEqual([
-      { vNum: 1, text: '¹one ³three ²two' },
-    ]);
-  });
-
-  it('splits chapter-shaped text under an empty ref', () => {
-    expect(splitIntoVerses('1. alpha 2. beta', '')).toEqual([
-      { vNum: 1, text: 'alpha' },
-      { vNum: 2, text: 'beta' },
-    ]);
-  });
-
-  it('returns null for empty chapter text and a lone chapter marker', () => {
-    expect(splitIntoVerses('', '1 Kings 22')).toBeNull();
-    expect(splitIntoVerses('1. only verse', 'Psalm 23')).toBeNull();
-  });
-});

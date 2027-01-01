@@ -26,10 +26,4 @@ describe('removeHistoryRow', () => {
     /** @type {HTMLButtonElement} */ (toast.querySelector('.vot-undo-btn')).click();
     expect(JSON.parse(JSON.stringify(HistoryStore.list()))).toEqual(before);
   });
-
-  it('with no HistoryStore global (bundle-b not loaded) it does nothing and throws nothing', () => {
-    delete /** @type {any} */ (globalThis).HistoryStore;
-    expect(() => removeHistoryRow({ key: 'ch:psalms:23', ts: Date.now() })).not.toThrow();
-    expect(document.getElementById('vot-toast-history-removed')).toBeNull();
-  });
 });

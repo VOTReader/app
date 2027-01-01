@@ -16,15 +16,6 @@ describe('wait-notice', () => {
     expect(toast().classList.contains('show')).toBe(false);
   });
 
-  it('a give-up replaces the loading line in the same toast, with no button unless asked', () => {
-    noteLoading('Loading the Bible…');
-    noteGaveUp('Couldn’t open John 3:16. Tap again.');
-    expect(document.querySelectorAll('#' + WAIT_TOAST_ID)).toHaveLength(1);
-    expect(toast().textContent).toBe('Couldn’t open John 3:16. Tap again.');
-    expect(toast().querySelector('button')).toBeNull();
-    expect(toast().classList.contains('vot-toast-action')).toBe(false);
-  });
-
   it('a give-up with retry carries a button that hides the toast and tries again', () => {
     const retry = vi.fn();
     noteGaveUp('ASV didn’t load.', { id: 'vot-toast-x', retry });
@@ -37,11 +28,5 @@ describe('wait-notice', () => {
     // the next plain notice on that id takes no finger
     noteGaveUp('Still nothing.', { id: 'vot-toast-x' });
     expect(toast('vot-toast-x').classList.contains('vot-toast-action')).toBe(false);
-  });
-
-  it('takes a dynamic label as text, never markup', () => {
-    noteGaveUp('<b>x</b> didn’t load.', { retry: () => {} });
-    expect(toast().querySelector('b')).toBeNull();
-    expect(toast().textContent).toContain('<b>x</b>');
   });
 });

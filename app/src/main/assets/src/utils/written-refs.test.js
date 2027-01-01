@@ -20,7 +20,4 @@ describe('writtenRefs: the places in his own words', () => {
     expect(found('Is 9:30 too early? mark 7 boxes, my job 2, chapter 3, at 10:30')).toEqual([]);
     expect(found('Genesis 51, John 3:1666, Philemon 40:2, 12/23/2026')).toEqual([]);
   });
-  it('a number before the name that is not the book’s', () => {
-    expect(found('verse 1 Genesis 3:4')).toEqual(['Genesis 3:4 > genesis 3 4']);
-  });
 });

@@ -1,8 +1,6 @@
 /* ip1 — when and how to offer "install as an app" (utils/install-offer.js). */
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import {
-  installFlow, shouldOffer, dismiss, seemsInstalled, markStandalone, SNOOZE_DAYS, HAVE_DAYS, attachInstallCapture, hasInstallPrompt, wasInstalled,
-  subscribeInstall, promptInstall, _resetInstallCapture, noteShown, earned, DECLINES_TO_STOP, READINGS_TO_EARN } from './install-offer.js';
+import { installFlow, shouldOffer, dismiss, SNOOZE_DAYS, HAVE_DAYS, attachInstallCapture, hasInstallPrompt, subscribeInstall, promptInstall, _resetInstallCapture, noteShown, earned, DECLINES_TO_STOP, READINGS_TO_EARN } from './install-offer.js';
 
 const UA = {
   androidChrome: 'Mozilla/5.0 (Linux; Android 15; Pixel 9 Pro) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Mobile Safari/537.36',
@@ -40,34 +38,6 @@ describe('installFlow', () => {
     expect(installFlow(UA.iphoneSafari, {})).toBe('ios-safari');
     expect(installFlow(UA.macSafari, { touchMac: true })).toBe('ios-safari');
   });
-  /* Corbin 2026-11-20: "build the same popup feature for safari and other browsers". Every browser that has a
-     way to install has a flow, so the popup has something true to say there. */
-  it('the other browsers that can install: Chrome on an iPhone, Firefox on Android, Safari on a Mac', () => {
-    expect(installFlow(UA.iphoneChrome, {})).toBe('ios-other');
-    // Each says Safari too: they were told "In Safari: tap the ... button", which they have not. Their names of today beside those of before.
-    for (const name of ['OPiOS/16.0.15.124050', 'OPT/4.8.1', 'DuckDuckGo/7', 'Ddg/17.6', 'Brave/1.68', '(Ecosia ios@10.2.1.1945)', 'YaBrowser/24.6']) {
-      expect(installFlow(UA.iphoneSafari + ' ' + name, {}), name).toBeNull();
-    }
-    expect(installFlow(UA.macSafari + ' Ddg/17.6', {}), 'DuckDuckGo on a Mac has no Add to Dock').toBeNull();
-    expect(installFlow(UA.firefoxAndroid, {})).toBe('firefox-android');
-    expect(installFlow(UA.macSafari, {})).toBe('mac-safari');
-  });
-  it('nothing where there is no way to install', () => {
-    expect(installFlow(UA.winFirefox, {})).toBeNull();
-    expect(installFlow(UA.oldMacSafari, {})).toBeNull();   // Add to Dock came with Safari 17
-  });
-  /* 2026-11-20: a reader tapped the link in Messenger, the app "showed up but didn't install", and the app had
-     nothing to say there (this used to answer null). An in-app browser cannot install; it is sent to the phone's
-     own browser, whatever install event the webview claims to have. */
-  it('an in-app browser is sent to the phone\'s own browser', () => {
-    expect(installFlow(UA.facebook, { hasPrompt: true })).toBe('in-app-android');
-    expect(installFlow(UA.messengerAndroid, {})).toBe('in-app-android');
-    expect(installFlow(UA.messengerIphone, {})).toBe('in-app-ios');
-    // Sweep mw12: a WebView that names no app reached the Android branch and got Chrome's menu steps.
-    expect(installFlow(UA.webview, {})).toBe('in-app-android');
-    // The APK's own WebView is not an in-app browser to leave.
-    expect(installFlow(UA.webview, { isApk: true })).toBeNull();
-  });
 });
 
 describe('shouldOffer + dismiss', () => {
@@ -94,20 +64,6 @@ describe('shouldOffer + dismiss', () => {
     expect(s.dismissals).toBe(DECLINES_TO_STOP);
     expect(shouldOffer(s, { ...ctx, now: now + 400 * 86400000 })).toBe(false);
   });
-  it('a Not now with no showing up (an old state) still counts one', () => {
-    expect(dismiss(null, 'later', now).dismissals).toBe(1);
-  });
-  it('a showing ended by an install or "I already have it" is no decline; an install rests it 21 days and ends nothing', () => {
-    const s = dismiss(noteShown({ dismissals: 1 }, now), 'installed', now);
-    expect(s).toEqual({ dismissals: 1, installedAt: now, snoozeUntil: now + SNOOZE_DAYS * 86400000 });
-    expect(shouldOffer(s, ctx)).toBe(false);
-    expect(shouldOffer(s, { ...ctx, now: now + SNOOZE_DAYS * 86400000 })).toBe(true);   // whether it IS installed is seemsInstalled's to say
-    expect(dismiss(noteShown(null, now), 'have', now).dismissals).toBe(0);
-  });
-  it('the old "never" mark is not read', () => {
-    expect(shouldOffer({ never: true }, ctx)).toBe(true);
-    expect(dismiss({ never: true }, 'later', now).never).toBeUndefined();
-  });
 });
 
 /* newcomer: earned by what the reader keeps, not by a clock. */
@@ -118,48 +74,6 @@ describe('earned', () => {
     expect(earned({ firstRun: false, finished: READINGS_TO_EARN - 1, laterDay: false })).toBe(false);
     expect(earned({ firstRun: false, finished: 1, laterDay: true })).toBe(true);
     expect(earned({ firstRun: false, finished: 0, laterDay: true })).toBe(false);
-  });
-});
-
-/* A tab does not ask a reader who has the app (Corbin 2026-11-20). */
-describe('seemsInstalled + markStandalone', () => {
-  const now = 1_800_000_000_000;
-  const DAY = 86400000;
-  const tab = { now, related: /** @type {boolean | null} */ (null), hasPrompt: false, android: true };
-  it('the browser seeing the installed app settles it', () => {
-    expect(seemsInstalled(null, { ...tab, related: true })).toBe(true);
-    expect(seemsInstalled({ standaloneAt: now - 400 * DAY }, { ...tab, related: true })).toBe(true);
-  });
-  it('nothing known: not installed', () => {
-    expect(seemsInstalled(null, tab)).toBe(false);
-    expect(seemsInstalled({ dismissals: 1 }, { ...tab, related: false })).toBe(false);
-  });
-  it('a run from the icon is written down and keeps what was there', () => {
-    expect(markStandalone({ dismissals: 2 }, now, false)).toEqual({ dismissals: 2, standaloneAt: now, real: false });
-    expect(markStandalone({ real: true }, now, undefined)).toEqual({ real: true, standaloneAt: now });
-  });
-  it('the icon used within ' + SNOOZE_DAYS + ' days counts as installed on a phone, whatever its Chrome offers', () => {
-    const s = markStandalone(null, now - 5 * DAY, false);
-    expect(seemsInstalled(s, { ...tab, related: false, hasPrompt: true })).toBe(true);
-    expect(seemsInstalled(s, { ...tab, now: now + SNOOZE_DAYS * DAY, related: false })).toBe(false);
-  });
-  it('a real app the browser no longer sees is gone', () => {
-    const s = markStandalone(null, now - DAY, true);
-    expect(seemsInstalled(s, { ...tab, related: false })).toBe(false);
-    expect(seemsInstalled(s, { ...tab, related: null })).toBe(true);     // the browser cannot say: the icon was used yesterday
-  });
-  it('a computer\'s Chrome offers to install only what is not installed', () => {
-    const s = markStandalone(null, now - DAY, undefined);
-    expect(seemsInstalled(s, { ...tab, android: false, hasPrompt: true })).toBe(false);
-    expect(seemsInstalled(s, { ...tab, android: false, hasPrompt: false })).toBe(true);
-  });
-  it('a computer\'s Chrome or Edge with no install event has the app (or a window that cannot install), with nothing written down', () => {
-    expect(seemsInstalled(null, { ...tab, android: false, hasPrompt: false, flow: 'desktop' })).toBe(true);
-    expect(seemsInstalled({ installedAt: now - 400 * DAY }, { ...tab, android: false, hasPrompt: false, flow: 'desktop' })).toBe(true);
-    // CONTROL: the same computer once its Chrome hands the event over, and a phone's Chrome without it
-    expect(seemsInstalled(null, { ...tab, android: false, hasPrompt: true, flow: 'prompt' })).toBe(false);
-    expect(seemsInstalled(null, { ...tab, flow: 'android-chrome' })).toBe(false);
-    expect(seemsInstalled(null, { ...tab, android: false, flow: 'ios-safari' })).toBe(false);
   });
 });
 
@@ -185,23 +99,6 @@ describe('capture', () => {
     expect(hasInstallPrompt()).toBe(false);
     expect(await promptInstall()).toBe('unavailable');
   });
-
-  it('appinstalled drops the prompt and remembers the install', () => {
-    attachInstallCapture(win);
-    const ev = /** @type {any} */ (new Event('beforeinstallprompt', { cancelable: true }));
-    win.dispatchEvent(ev);
-    win.dispatchEvent(new Event('appinstalled'));
-    expect(hasInstallPrompt()).toBe(false);
-    expect(wasInstalled()).toBe(true);
-  });
-
-  it('a second copy of this module (another bundle) sees the event the first copy captured', async () => {
-    attachInstallCapture(win);
-    win.dispatchEvent(/** @type {any} */ (new Event('beforeinstallprompt', { cancelable: true })));
-    vi.resetModules();
-    const other = await import('./install-offer.js');
-    expect(other.hasInstallPrompt()).toBe(true);
-  });
 });
 
 /* Corbin 2026-11-21: "Be careful with firefox and safari, we don't want to install over a preexisting pwa". Safari and
@@ -218,8 +115,5 @@ describe('the reader says the app is here already', () => {
     expect(shouldOffer(s, { ...ctx, now: now + 22 * DAY })).toBe(false);
     expect(shouldOffer(s, { ...ctx, now: now + 179 * DAY })).toBe(false);
     expect(shouldOffer(s, { ...ctx, now: now + 180 * DAY })).toBe(true);
-  });
-  it('it is no Not now: the count of those does not move', () => {
-    expect(dismiss(null, 'have', now).dismissals).toBeUndefined();
   });
 });

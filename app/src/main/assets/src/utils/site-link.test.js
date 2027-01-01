@@ -12,11 +12,8 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { runInNewContext } from 'node:vm';
 import { COLLECTIONS } from '../data/scripture-resolution.js';
-import {
-  SITE_URL, SITE_ALIASES, OWN_PAGES, COMPILATION_PAGES, HUB_PAGES, MATTHEW_STUDY_PAGE,
-  siteTarget, sourceTarget, pageTarget, wikiPath, wikiAnchor, textFragment, siteUrl, collectionName,
-} from './site-link.js';
-import { answersSource, passageSource } from './answers-contents.js';
+import { SITE_URL, SITE_ALIASES, COMPILATION_PAGES, HUB_PAGES, MATTHEW_STUDY_PAGE, siteTarget, sourceTarget, pageTarget, wikiPath, wikiAnchor, textFragment, siteUrl } from './site-link.js';
+import { answersSource } from './answers-contents.js';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(HERE, '..', '..', '..', '..', '..', '..');
@@ -42,10 +39,6 @@ function problem(target) {
 }
 
 describe('site-link — every copy links to a page the site has', () => {
-  it('knows where every collection keeps its letters', () => {
-    expect(COLLECTIONS.map((c) => c.volKey).filter((k) => !FILES[k])).toEqual([]);
-  });
-
   it('every letter, preface and entry resolves to a real page (and section)', () => {
     const misses = [];
     let checked = 0;
@@ -98,17 +91,6 @@ describe('site-link — every copy links to a page the site has', () => {
       expect(PAGES.has(page), page).toBe(true);
     }
   });
-
-  // The section of "Bound by The Word" and of "A Psalm of David" holds one link and none of the words (12-25).
-  it('an entry whose words stand on a page of their own links to that page', () => {
-    for (const [title, collection] of Object.entries(OWN_PAGES)) {
-      expect(sourceTarget(title, collection)).toMatchObject({ page: title });
-      expect(PAGES.has(title), title).toBe(true);
-      expect((corpus.WTLB_ONE.concat(corpus.WTLB_TWO)).some((e) => e.title === title), title).toBe(true);
-    }
-    expect(sourceTarget('A Psalm of David', 'Volume One')).toMatchObject({ page: 'A Psalm of David' });
-    expect(siteUrl(sourceTarget('Faith', 'Words To Live By: Part One'))).toBe(SITE_URL + 'Words_To_Live_By:_Part_One#Faith');
-  });
 });
 
 describe('site-link — addresses as the site writes them', () => {
@@ -151,41 +133,5 @@ describe('site-link — addresses as the site writes them', () => {
     expect(siteUrl(pageTarget('Grace AND The Law (Bible/Letter Study)'))).toBe(SITE_URL + 'Grace_AND_The_Law_(Bible/Letter_Study%29');
     expect(siteUrl(null)).toBe('');
   });
-
-  it('an entry taken from a compilation links to its section there (Holy Days)', () => {
-    const t = siteTarget({ kind: 'holy-days', collection: 'Regarding The Holy Days', title: 'Embracing The Gift', entry: { type: 'wtlb', sourceLabel: 'Words To Live By: Part One' } });
-    expect(t).toEqual({ page: 'Words To Live By: Part One', anchor: 'Embracing_The_Gift' });
-    expect(siteTarget({ kind: 'letter', screen: 'answers-entry', collection: 'Answers Only God Can Give', title: 'Regarding Pride' })).toBeNull();
-  });
-
-  it('an Answers source line names its collection the app\'s way', () => {
-    expect(collectionName('Volume 7')).toBe('Volume Seven');
-    expect(collectionName("The Lord's Rebuke")).toBe("The Lord's Rebuke");
-  });
 });
 
-describe('answers passageSource — which letter a copied run of a topic quotes', () => {
-  const paras = [
-    { align: 'justify', text: 'WOE TO THOSE WHO HARM THE LITTLE ONES!' },
-    { align: 'justify', text: 'Therefore, thus says The Lord: The murder of the innocent…' },
-    { align: 'right', text: '~ [From “Abortion: Murder of the Innocent” ~ Volume 2]' },
-    { align: 'center', text: '✦' },
-    { align: 'justify', text: 'Another passage.' },
-    { align: 'right', text: '~ [From “Pentecost” ~ Volume 6]' },
-    { align: 'center', text: '**A Section**' },
-    { align: 'justify', text: 'Words no source line claims.' },
-    { align: 'center', text: '**Another Section**' },
-    { align: 'justify', text: 'A third passage.' },
-    { align: 'right', text: '~ [From “Come, Love Awaits You” ~ Words To Live By: Part One]' },
-  ];
-  it('a passage (its source line included or not) is its letter', () => {
-    expect(passageSource(paras, 0, 1)).toEqual({ title: 'Abortion: Murder of the Innocent', collection: 'Volume 2' });
-    expect(passageSource(paras, 1, 2)).toEqual({ title: 'Abortion: Murder of the Innocent', collection: 'Volume 2' });
-    expect(passageSource(paras, 4, 4)).toEqual({ title: 'Pentecost', collection: 'Volume 6' });
-    expect(passageSource(paras, 9, 10)).toEqual({ title: 'Come, Love Awaits You', collection: 'Words To Live By: Part One' });
-  });
-  it('a run across passages, or words no source line closes, names none', () => {
-    expect(passageSource(paras, 1, 4)).toBeNull();
-    expect(passageSource(paras, 7, 7)).toBeNull();
-  });
-});

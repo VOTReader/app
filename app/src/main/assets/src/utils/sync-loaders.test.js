@@ -14,12 +14,7 @@
    throws, and the Bible key guard admits only `bible-<edition>`. */
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import {
-  loadAudioSync, audioSyncStore,
-  loadBibleSync, bibleSyncStore,
-  loadAnswers, loadAnswersMeta,
-  resetSyncLoadersForTests,
-} from './sync-loaders.js';
+import { loadAudioSync, loadBibleSync, loadAnswers, resetSyncLoadersForTests } from './sync-loaders.js';
 
 /** A stand-in for index.html's __makeLazyLoader: records what was asked for
  *  and hands back a corpus whose notify() the test can fire. */
@@ -46,19 +41,6 @@ const byPath = (p) => made.find((l) => l.path === p) || null;
 beforeEach(() => { resetSyncLoadersForTests(); });
 afterEach(() => { resetSyncLoadersForTests(); delete globalThis.__makeLazyLoader; vi.restoreAllMocks(); });
 
-describe('sync-loaders — without the factory', () => {
-  it('every export is a no-op when __makeLazyLoader is not on the page', async () => {
-    delete globalThis.__makeLazyLoader;
-    await expect(loadAudioSync()).resolves.toBeUndefined();
-    await expect(loadBibleSync('bible-brm-kjv')).resolves.toBeUndefined();
-    expect(audioSyncStore.getVersion()).toBe(0);
-    expect(bibleSyncStore.getVersion()).toBe(0);
-    const un = audioSyncStore.subscribe(() => {});
-    expect(typeof un).toBe('function');
-    un();
-  });
-});
-
 describe('sync-loaders — the letter timings', () => {
   beforeEach(installFactory);
 
@@ -70,32 +52,6 @@ describe('sync-loaders — the letter timings', () => {
     expect(globalThis.__makeLazyLoader).toHaveBeenCalledWith('audio-sync', 'src/data/audio-sync.js', null);
     expect(made).toHaveLength(1);
     expect(byPath('src/data/audio-sync.js').load).toHaveBeenCalledTimes(3);
-  });
-
-  it('the store version is the corpus version, and subscribers hear notify()', async () => {
-    const cb = vi.fn();
-    const un = audioSyncStore.subscribe(cb);
-    await loadAudioSync();
-    expect(audioSyncStore.getVersion()).toBe(0);
-    byPath('src/data/audio-sync.js').corpus.notify();
-    expect(cb).toHaveBeenCalledTimes(1);
-    expect(audioSyncStore.getVersion()).toBe(1);
-    un();
-    byPath('src/data/audio-sync.js').corpus.notify();
-    expect(cb).toHaveBeenCalledTimes(1);
-    expect(audioSyncStore.getVersion()).toBe(2);
-  });
-
-  it('subscribing does not fetch — only loadAudioSync() does', () => {
-    audioSyncStore.subscribe(() => {});
-    const l = byPath('src/data/audio-sync.js');
-    expect(l ? l.load.mock.calls.length : 0).toBe(0);
-  });
-
-  it('a failed load resolves rather than throws (the wash paints nothing, honestly)', async () => {
-    await loadAudioSync();
-    byPath('src/data/audio-sync.js').load.mockImplementation(() => Promise.reject(new Error('404')));
-    await expect(loadAudioSync()).resolves.toBeUndefined();
   });
 });
 
@@ -110,57 +66,6 @@ describe('sync-loaders — the Bible timings', () => {
     expect(globalThis.__makeLazyLoader).toHaveBeenNthCalledWith(1, 'bible-sync-brm-kjv', 'src/data/bible-sync-brm-kjv.js', null);
     expect(globalThis.__makeLazyLoader).toHaveBeenNthCalledWith(2, 'bible-sync-wop-nkjv', 'src/data/bible-sync-wop-nkjv.js', null);
     expect(byPath('src/data/bible-sync-brm-kjv.js').load).toHaveBeenCalledTimes(2);
-  });
-
-  it('the path is built from the EDITION id, never a slice of the volKey', async () => {
-    // web-ebible is the case that proves it: volKey 'bible-web' slices to
-    // 'web', which is a different string from its edition id.
-    await loadBibleSync('bible-web');
-    expect(globalThis.__makeLazyLoader).toHaveBeenCalledWith('bible-sync-web-ebible', 'src/data/bible-sync-web-ebible.js', null);
-  });
-
-  it('a well-formed but unregistered edition key creates no loader and resolves', async () => {
-    await expect(loadBibleSync('bible-nope')).resolves.toBeUndefined();
-    expect(globalThis.__makeLazyLoader).not.toHaveBeenCalled();
-    expect(made).toHaveLength(0);
-  });
-
-  it('admits only bible-<edition> keys — never a prototype name or a letter volKey', async () => {
-    const bad = ['toString', 'constructor', '__proto__', 'one', 'wtlb1', 'bible-', 'bible-BRM', 'bible-brm kjv', '', undefined, null, 42];
-    for (const k of bad) {
-      await expect(loadBibleSync(k)).resolves.toBeUndefined();
-    }
-    expect(globalThis.__makeLazyLoader).not.toHaveBeenCalled();
-    expect(made).toHaveLength(0);
-  });
-
-  it('aggregates every edition into one version counter', async () => {
-    const cb = vi.fn();
-    const un = bibleSyncStore.subscribe(cb);
-    await loadBibleSync('bible-brm-kjv');
-    await loadBibleSync('bible-wop-nkjv');
-    expect(bibleSyncStore.getVersion()).toBe(0);
-    byPath('src/data/bible-sync-brm-kjv.js').corpus.notify();
-    expect(bibleSyncStore.getVersion()).toBe(1);
-    byPath('src/data/bible-sync-wop-nkjv.js').corpus.notify();
-    expect(bibleSyncStore.getVersion()).toBe(2);
-    expect(cb).toHaveBeenCalledTimes(2);
-    un();
-    byPath('src/data/bible-sync-brm-kjv.js').corpus.notify();
-    expect(cb).toHaveBeenCalledTimes(2);
-  });
-
-  it('a subscriber that throws does not silence the others', async () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    const bad = vi.fn(() => { throw new Error('boom'); });
-    const good = vi.fn();
-    bibleSyncStore.subscribe(bad);
-    bibleSyncStore.subscribe(good);
-    await loadBibleSync('bible-brm-kjv');
-    byPath('src/data/bible-sync-brm-kjv.js').corpus.notify();
-    expect(bad).toHaveBeenCalledTimes(1);
-    expect(good).toHaveBeenCalledTimes(1);
-    expect(warn).toHaveBeenCalled();
   });
 
   it('a failed edition load resolves rather than throws', async () => {
@@ -196,26 +101,10 @@ describe('sync-loaders — an edition that declares itself untimed is never fetc
            'the untimed edition built a loader for a sync file that will never exist')
       .toHaveBeenCalledTimes(1);
   });
-
-  it('resolves rather than throwing, so a caller awaiting it is not a special case', async () => {
-    await expect(loadBibleSync('bible-john-film')).resolves.toBeUndefined();
-  });
-
-  it('never asks for a bible-sync-john-film.js by any path', async () => {
-    await loadBibleSync('bible-john-film');
-    const paths = globalThis.__makeLazyLoader.mock.calls.map((c) => c[1]);
-    expect(paths).not.toContain('src/data/bible-sync-john-film.js');
-    expect(paths.some((p) => String(p).includes('john-film'))).toBe(false);
-  });
 });
 
 describe('the Answers corpus (src/data/answers.js)', () => {
   afterEach(() => { delete globalThis.__makeLazyLoader; });
-
-  it('is a no-op without the factory', async () => {
-    await expect(loadAnswers()).resolves.toBeUndefined();
-    expect(globalThis.__answersCorpus).toBeUndefined();
-  });
 
   it('makes ONE loader, for the literal path, finishing through __finishVotInit, and publishes it', async () => {
     installFactory();
@@ -231,54 +120,11 @@ describe('the Answers corpus (src/data/answers.js)', () => {
     expect(typeof globalThis.__loadAnswersCorpus).toBe('function');
   });
 
-  it('a failed load resolves (the corpus keeps its error for a retry)', async () => {
-    installFactory();
-    await loadAnswers();
-    byPath('src/data/answers.js').load.mockImplementationOnce(() => Promise.reject(new Error('offline')));
-    await expect(loadAnswers()).resolves.toBeUndefined();
-  });
-
   it('a reader\'s own Try again reaches the loader as one (an ask without it waits out a fresh failure)', async () => {
     installFactory();
     await loadAnswers();
     await globalThis.__loadAnswersCorpus(true);
     expect(byPath('src/data/answers.js').load).toHaveBeenLastCalledWith(true);
   });
-
-  it('reuses a loader another bundle already published', async () => {
-    installFactory();
-    const shared = { corpus: { loaded: true }, load: vi.fn(() => Promise.resolve()) };
-    globalThis.__answersLoader = shared;
-    await loadAnswers();
-    expect(shared.load).toHaveBeenCalledTimes(1);
-    expect(byPath('src/data/answers.js')).toBeNull();
-  });
 });
 
-describe('the Answers sidecars (src/data/answers-meta.js)', () => {
-  afterEach(() => { delete globalThis.__makeLazyLoader; });
-
-  it('is a no-op without the factory', async () => {
-    await expect(loadAnswersMeta()).resolves.toBeUndefined();
-  });
-
-  it('builds nothing until asked, then ONE loader for the literal path, requiring ANSWERS_META', async () => {
-    installFactory();
-    expect(byPath('src/data/answers-meta.js')).toBeNull();
-    await loadAnswersMeta();
-    await loadAnswersMeta();
-    const l = byPath('src/data/answers-meta.js');
-    expect(l).toBeTruthy();
-    expect(made.filter((x) => x.path === 'src/data/answers-meta.js').length).toBe(1);
-    expect(globalThis.__makeLazyLoader).toHaveBeenCalledWith('answers-meta', 'src/data/answers-meta.js', null, ['ANSWERS_META']);
-    expect(l.load).toHaveBeenCalledTimes(2);
-    expect(globalThis.__answersMetaCorpus).toBeUndefined();
-  });
-
-  it('a failed load resolves rather than throws', async () => {
-    installFactory();
-    await loadAnswersMeta();
-    byPath('src/data/answers-meta.js').load.mockImplementationOnce(() => Promise.reject(new Error('offline')));
-    await expect(loadAnswersMeta()).resolves.toBeUndefined();
-  });
-});

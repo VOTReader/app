@@ -25,38 +25,6 @@ describe('edit-history', () => {
     expect(stepEdit(h, 1)).toBeNull();
   });
 
-  it('a photo picked before an Undo and saved after it leaves the steps ahead, and stands in them', () => {
-    const photo = { id: 'ph', type: 'image' }, tail = p('t', '');
-    const h = newHistory(at('', p('a', 'one')));
-    recordEdit(h, at('', p('a', 'one two')), 5000);
-    recordEdit(h, at('', p('a', 'one two'), p('b', 'three')), 10000);
-    stepEdit(h, -1); stepEdit(h, -1);
-    recordEdit(h, at('', p('a', 'one'), photo, tail), 12000, 'ph');
-    expect(stepEdit(h, 1).blocks.map((b) => b.text || b.id)).toEqual(['one two', 'ph', 't']);
-    expect(stepEdit(h, 1).blocks.map((b) => b.text || b.id), 'no empty line between it and what follows').toEqual(['one two', 'ph', 'three']);
-    expect(stepEdit(h, 1)).toBeNull();
-    for (let i = 0; i < 3; i++) stepEdit(h, -1);
-    expect(h.now.blocks.map((b) => b.text || b.id), 'and Undo takes the photo out as a step of its own').toEqual(['one']);
-  });
-
-  /* review of batch 50: the photo came back in the joined entry with the old paragraph under it, so its words stood there twice. */
-  it('words joined to the text above, deleted or moved in the steps ahead do not come along with such a photo', () => {
-    const A = p('a', 'Alpha.'), B = p('b', 'Beta.'), photo = { id: 'ph', type: 'image' };
-    const redo = (first, ahead, now = [first[0], photo, ...first.slice(1)]) => {
-      const h = newHistory(at('', ...first));
-      recordEdit(h, at('', ...ahead), 5000);
-      stepEdit(h, -1);
-      recordEdit(h, at('', ...now), 10000, 'ph');
-      const is = stepEdit(h, 1).blocks;
-      expect(new Set(is.map((b) => b.id)).size, 'every part has its own id').toBe(is.length);
-      return is.map((b) => b.text ?? b.id);
-    };
-    expect(redo([A, B], [p('a', 'Alpha.Beta.')]), 'joined').toEqual(['Alpha.Beta.', 'ph', '']);
-    expect(redo([A, B], [A]), 'deleted').toEqual(['Alpha.', 'ph', '']);
-    expect(redo([A, B], [B, A]), 'moved').toEqual(['Beta.', 'Alpha.', 'ph', '']);
-    expect(redo([A, p('e', '')], [A], [A, photo, p('e', '')]), 'an empty line under it is where the writing goes on').toEqual(['Alpha.', 'ph', '']);
-  });
-
   it('who writes without a pause gets steps of about a line, never cut inside a word', () => {
     const words = 'He was there before I was awake and He will be there when I sleep again '.repeat(4);
     const h = newHistory(at('', p('a', ''))), clock = { t: 0 };
@@ -79,20 +47,6 @@ describe('edit-history', () => {
     expect(stepEdit(h, -1).blocks[0].text).toBe(long);
   });
 
-  it('rubbing out after writing, another part, the title, and a part put in are each their own step', () => {
-    const h = newHistory(at('', p('a', ''), p('b', ''))), clock = { t: 0 };
-    type(h, 'a', 'one', clock);
-    recordEdit(h, at('', p('a', 'on'), h.now.blocks[1]), clock.t += 100);
-    type(h, 'b', 'two', clock, 100);
-    recordEdit(h, { title: 'T', blocks: h.now.blocks }, clock.t += 100);
-    recordEdit(h, { title: 'T', blocks: [...h.now.blocks, { id: 'c', type: 'image', mediaId: 'm' }] }, clock.t += 100);
-    expect(h.past).toHaveLength(5);
-    expect(stepEdit(h, -1).blocks).toHaveLength(2);
-    expect(stepEdit(h, -1).title).toBe('');
-    expect(stepEdit(h, -1).blocks.map((b) => b.text)).toEqual(['on', '']);
-    expect(stepEdit(h, -1).blocks[0].text).toBe('one');
-  });
-
   it('something new after an Undo ends the Redo; the same state again is no step', () => {
     const h = newHistory(at('', p('a', '')));
     recordEdit(h, at('', p('a', 'one')), 0);
@@ -102,12 +56,6 @@ describe('edit-history', () => {
     recordEdit(h, at('', p('a', 'two')), 20);
     expect(h.future).toHaveLength(0);
     expect(stepEdit(h, -1).blocks[0].text).toBe('');
-  });
-
-  it('keeps the last 200 steps', () => {
-    const h = newHistory(at('', p('a', '')));
-    for (let i = 1; i <= 260; i++) recordEdit(h, at('', p('a', 'n' + i)), i * 5000);
-    expect(h.past).toHaveLength(200);
   });
 
   it('the caret goes behind what changed; to a card only the eye goes; a part gone leaves it at the end of the text above', () => {

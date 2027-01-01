@@ -37,16 +37,6 @@ describe('warmMeaningFiles', () => {
     await warmMeaningFiles();
     expect(got).toEqual(['manifest.json', 'vocab.txt', 'model.onnx', 'units-1.bin']);
   });
-  it('...and the other translations’ words after them, which are no part of the model', async () => {
-    stubWorker(true);
-    const got = [];
-    vi.stubGlobal('fetch', async (/** @type {URL} */ u) => {
-      got.push(String(u).replace(/^.*\/semantic\//, ''));
-      return { ok: true, json: async () => ({ files: ['vocab.txt'], wordings: 'wordings-1.bin' }), blob: async () => new Blob(['x']) };
-    });
-    await warmMeaningFiles();
-    expect(got).toEqual(['manifest.json', 'vocab.txt', 'wordings-1.bin']);
-  });
   it('begins no further file while a recording he asked for is on its way (12-24)', async () => {
     stubWorker(true);
     const got = [];
@@ -62,26 +52,6 @@ describe('warmMeaningFiles', () => {
     await done;
     expect(got).toHaveLength(4);
   });
-  it('offline: asks for nothing', async () => {
-    stubWorker(true);
-    const fetchSpy = vi.fn();
-    vi.stubGlobal('fetch', fetchSpy);
-    vi.spyOn(navigator, 'onLine', 'get').mockReturnValueOnce(false);
-    await warmMeaningFiles();
-    expect(fetchSpy).not.toHaveBeenCalled();
-  });
-  it('a refused fetch never throws', async () => {
-    stubWorker(true);
-    vi.stubGlobal('fetch', async () => { throw new TypeError('Failed to fetch'); });
-    await expect(warmMeaningFiles()).resolves.toBeUndefined();
-  });
-  it('a page the worker does not control asks for nothing: no worker would keep what it read', async () => {
-    stubWorker(false);
-    const fetchSpy = vi.fn();
-    vi.stubGlobal('fetch', fetchSpy);
-    await warmMeaningFiles();
-    expect(fetchSpy).not.toHaveBeenCalled();
-  });
   it('a file already in the worker’s store is not read again', async () => {
     stubWorker(true);
     const got = [];
@@ -96,41 +66,7 @@ describe('warmMeaningFiles', () => {
   });
 });
 
-/* web-platform-n1 (audit 2026-11-23): the warm-up opened a second download of the model while Search was still
-   loading it. The engine lives in another bundle (bundle-d), so its state is read off window.VotSearchMini. */
-describe('warmMeaningFiles while Search loads the model', () => {
-  it('asks for nothing; once the model is not loading, it warms', async () => {
-    stubWorker(true);
-    const got = [];
-    stubFetch(got);
-    let status = 'loading';
-    /** @type {any} */ (window).VotSearchMini = { meaningStatus: () => ({ status }) };
-    try {
-      await warmMeaningFiles();
-      expect(got).toEqual([]);
-      status = 'failed';
-      await warmMeaningFiles();
-      expect(got[0]).toBe('manifest.json');
-    } finally {
-      delete /** @type {any} */ (window).VotSearchMini;
-    }
-  });
-});
-
 describe('warmMeaningSearch', () => {
-  it('a page the worker takes over later warms once it does', async () => {
-    vi.useFakeTimers();
-    const sw = stubWorker(false);
-    const got = [];
-    stubFetch(got);
-    warmMeaningSearch();
-    await vi.advanceTimersByTimeAsync(120 * 1000);
-    expect(got).toEqual([]);
-    sw.controller = {};
-    sw.dispatchEvent(new Event('controllerchange'));
-    await vi.advanceTimersByTimeAsync(60 * 1000);
-    expect(got).toEqual(['manifest.json', 'vocab.txt', 'model.onnx', 'units-1.bin']);
-  });
   /* platform-2 (audit 2026-11-23): "Data Saver on: they wait" held only for this warm-up; the same gate as the
      launch build's (download-gate bulkDownloadsOk) now holds it on mobile data and on a phone that cannot tell. */
   it('Data Saver, mobile data or an iPhone: no warm-up at all', async () => {

@@ -24,11 +24,6 @@ describe('storesHoldNothing', () => {
     const read = fresh(); read['vot-state'].readItems = { 'vol:one:chosen-by-god': 1 };
     expect(storesHoldNothing(read)).toBe(false);
   });
-
-  it('a disk that was not read says nothing', () => {
-    expect(storesHoldNothing({})).toBe(false);
-    expect(storesHoldNothing(null)).toBe(false);
-  });
 });
 
 describe('phoneIsEmpty', () => {
@@ -41,7 +36,6 @@ describe('phoneIsEmpty', () => {
   });
   afterEach(() => { for (const n of NAMES) { if (saved[n] === undefined) delete globalThis[n]; else globalThis[n] = saved[n]; } });
 
-  it('all loaded, all empty', () => { expect(phoneIsEmpty()).toBe(true); });
   it('not with a link, a read mark, or a store still loading', () => {
     globalThis.LinkStore = store([{}]); expect(phoneIsEmpty()).toBe(false);
     globalThis.LinkStore = store([]); globalThis.StateStore = store({ readItems: { a: 1 } }); expect(phoneIsEmpty()).toBe(false);

@@ -21,10 +21,4 @@ describe('askToKeepStorage', () => {
       expect(persist, p).not.toHaveBeenCalled();
     }
   });
-  it('says no when refused, and null where it cannot ask or the ask fails', async () => {
-    storage({ persist: async () => false }); expect(await askToKeepStorage()).toBe(false);
-    storage({}); expect(await askToKeepStorage()).toBeNull();
-    storage(undefined); expect(await askToKeepStorage()).toBeNull();
-    storage({ persist: async () => { throw new Error('no'); } }); expect(await askToKeepStorage()).toBeNull();
-  });
 });

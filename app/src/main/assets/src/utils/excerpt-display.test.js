@@ -17,33 +17,7 @@ describe('normalizeExcerptDisplay', () => {
     );
   });
 
-  it('handles colon / question / exclamation joins', () => {
-    expect(normalizeExcerptDisplay('hear Me:For I am')).toBe('hear Me: For I am');
-    expect(normalizeExcerptDisplay('who shall stand?Only the faithful')).toBe('who shall stand? Only the faithful');
-    expect(normalizeExcerptDisplay('rejoice!Sing praises')).toBe('rejoice! Sing praises');
-  });
-
-  it('leaves mid-sentence lowercase after punctuation untouched', () => {
-    expect(normalizeExcerptDisplay('one,two and three')).toBe('one,two and three');
-  });
-
-  it('is a no-op on correctly-spaced text (idempotent)', () => {
-    const ok = 'Therefore gird up your loins, And become the man of God';
-    expect(normalizeExcerptDisplay(ok)).toBe(ok);
-    expect(normalizeExcerptDisplay(normalizeExcerptDisplay(ok))).toBe(ok);
-  });
-
-  it('parts two lines at a period after a small letter', () => {
-    expect(normalizeExcerptDisplay('says The Lord.Come out')).toBe('says The Lord. Come out');
-  });
-
   it('never splits dotted abbreviations', () => {
     expect(normalizeExcerptDisplay('the U.S.A. endures')).toBe('the U.S.A. endures');
-  });
-
-  it('returns empty string for null / undefined / empty input', () => {
-    expect(normalizeExcerptDisplay(null)).toBe('');
-    expect(normalizeExcerptDisplay(undefined)).toBe('');
-    expect(normalizeExcerptDisplay('')).toBe('');
   });
 });

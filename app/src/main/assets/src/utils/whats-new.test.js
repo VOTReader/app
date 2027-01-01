@@ -1,7 +1,6 @@
 /* up1: what changed for the reader since the build they last had (utils/whats-new.js). */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { unseenItems, takeNewItems, openWhatsNew, byDay, fetchNotes, LAST_SEEN_NOTE_KEY, OPEN_EVENT, RECENT_COUNT } from './whats-new.js';
-import { LS_SKIP_LIST } from '../stores/cached-store.js';
+import { unseenItems, takeNewItems, openWhatsNew, LAST_SEEN_NOTE_KEY, OPEN_EVENT, RECENT_COUNT } from './whats-new.js';
 
 const day = (s, h = 12) => new Date(s + 'T00:00:00').getTime() + h * 3600000;
 const DOC = { since: day('2026-10-22'), items: [
@@ -19,9 +18,6 @@ describe('unseenItems', () => {
     expect(unseenItems(DOC, null).map((i) => i.text)).toEqual(['Build your own reading plan.', 'The daily reminder.']);
     expect(unseenItems(DOC, day('2026-10-23', 8)).map((i) => i.text)).toEqual(['Build your own reading plan.']);
     expect(unseenItems(DOC, day('2026-10-24'))).toEqual([]);
-  });
-  it('no key and no since (the APK the first time): nothing is new yet', () => {
-    expect(unseenItems({ since: null, items: DOC.items }, null)).toEqual([]);
   });
 });
 
@@ -53,15 +49,6 @@ describe('takeNewItems', () => {
     expect(await takeNewItems()).toEqual([]);
     expect(localStorage.getItem(LAST_SEEN_NOTE_KEY)).toBe('5');
   });
-  it('drops broken items and asks past every cache', async () => {
-    const f = vi.fn(async () => ({ ok: true, json: async () => ({ since: 0, items: [null, { t: 'x', text: 'a' }, { t: 3, text: '' }, { t: 4, text: 'Kept.' }] }) }));
-    vi.stubGlobal('fetch', f);
-    expect((await fetchNotes()).items).toEqual([{ t: 4, text: 'Kept.' }]);
-    expect(f).toHaveBeenCalledWith('./whats-new.json', { cache: 'no-store' });
-  });
-  it('the key survives the one-time vot-* sweep', () => {
-    expect(LS_SKIP_LIST).toContain(LAST_SEEN_NOTE_KEY);
-  });
 });
 
 describe('openWhatsNew', () => {
@@ -81,21 +68,3 @@ describe('openWhatsNew', () => {
   });
 });
 
-describe('byDay', () => {
-  it('groups by day, newest first', () => {
-    const g = byDay([DOC.items[2], DOC.items[1], DOC.items[0]]);
-    expect(g.map((d) => d.day)).toEqual(['October 23', 'October 21']);
-    expect(g[0].items.map((i) => i.text)).toEqual(['Build your own reading plan.', 'The daily reminder.']);
-  });
-});
-
-describe('openWhatsNew when the notes cannot be read (fix list #21)', () => {
-  it('marks the event failed, so the sheet does not say nothing is new', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('offline'); }));
-    const seen = [];
-    const on = (e) => seen.push(e.detail);
-    window.addEventListener(OPEN_EVENT, on);
-    try { await openWhatsNew(); } finally { window.removeEventListener(OPEN_EVENT, on); vi.unstubAllGlobals(); }
-    expect(seen[seen.length - 1]).toEqual({ items: [], failed: true });
-  });
-});

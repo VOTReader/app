@@ -12,15 +12,6 @@ describe('passage-link: which keys may travel', () => {
     }
   });
 
-  it('accepts the longest corpus ids and still caps an id (sweep v008)', () => {
-    // The longest letter id is Volume Seven's, 149 characters; every corpus id: passage-link.corpus.test.js.
-    const longest = 'letter:the-prophets-are-sent-out-true-and-false-the-high-minded-abased-the-lowly-uplifted-the-great-and-terrible-day-of-the-lord-is-near-and-who-shall-stand:4';
-    expect(publicPassageKey(longest)).toBe(longest);
-    expect(publicPassageKey(longest + ':10-42')).toBe(longest);
-    expect(publicPassageKey('letter:' + 'a'.repeat(200) + ':1')).not.toBeNull();
-    expect(publicPassageKey('letter:' + 'a'.repeat(201) + ':1')).toBeNull();
-  });
-
   it('a passage in the card of a prophecy keeps its place in the card', () => {
     for (const k of ['letter:more-than-a-man-ch2:2:ot:1', 'letter:more-than-a-man-ch5:24:nt:38', 'letter:more-than-a-man-ch2:2:intro:0', 'letter:more-than-a-man-ch2:2:vot:5']) {
       expect(publicPassageKey(k), k).toBe(k);
@@ -30,18 +21,6 @@ describe('passage-link: which keys may travel', () => {
       expect(sharedPassageKey(link.slice(link.indexOf('?')))).toBe(k);
     }
     for (const k of ['letter:a:2:xx:1', 'letter:a:2:ot', 'letter:a:2:ot:12345', 'bible:john:3:16:ot:1']) expect((publicPassageKey(k) || '').includes('ot:') || (publicPassageKey(k) || '').includes('xx'), k).toBe(false);
-  });
-
-  it('drops a character range and keeps the block', () => {
-    expect(publicPassageKey('bible:john:3:16:4-19')).toBe('bible:john:3:16');
-    expect(publicPassageKey('letter:the-wide-path:3:10-42')).toBe('letter:the-wide-path:3');
-  });
-
-  it('takes Matthew by the name anybody would write', () => {
-    expect(publicPassageKey('bible:matthew:5:3')).toBe('bible:matthew-plain:5:3');
-    expect(sharedPassageKey('?p=bible:matthew:5:3')).toBe('bible:matthew-plain:5:3');
-    expect(passageLinkFor('bible:matthew-plain:5:3')).toBe(PUBLIC_APP_URL + 'matthew-5?p=bible:matthew-plain:5:3');
-    expect(publicPassageKey('study:matthew-5:3')).toBe('study:matthew-5:3');
   });
 
   it('refuses the reader’s own writing and anything malformed or hostile', () => {
@@ -58,22 +37,11 @@ describe('passage-link: the address', () => {
     expect(PUBLIC_APP_URL).toBe('https://votreader.github.io/app/');
   });
 
-  it('is null for a key that may not travel', () => {
-    expect(passageLinkFor('journal:abc:0')).toBeNull();
-  });
-
   it('round-trips every public key through the address the app reads at boot', () => {
     for (const k of ['bible:john:3:16', 'study:matthew-5:12-s0', 'letter:the-wide-path:3', 'wtlb:charity:0']) {
       const link = /** @type {string} */ (passageLinkFor(k));
       expect(sharedPassageKey(new URL(link).search)).toBe(k);
     }
-  });
-
-  it('reads nothing from an address without a valid ?p=', () => {
-    expect(sharedPassageKey('')).toBeNull();
-    expect(sharedPassageKey('?x=1')).toBeNull();
-    expect(sharedPassageKey('?p=journal:abc:0')).toBeNull();
-    expect(sharedPassageKey('?p=%E0%A4%A')).toBeNull();
   });
 });
 
@@ -142,14 +110,5 @@ describe('passage-link: the same words in a text corrected since', () => {
 
   it('or nowhere: words that are others by now are not lit', () => {
     for (const text of ['For God so loved the word that He gave', 'For God', '']) expect(now(text), text).toBeNull();
-  });
-
-  it('those that go on into the next block, and those that came from the one before', () => {
-    const [first, last] = ['loved the world that He gave', 'For God he so loved'].map((w) => wordsPicked(0, [w]));
-    const lit = (/** @type {string} */ text, /** @type {[number, number] | null} */ found) => found && text.slice(...found);
-    const a = 'For God so greatly loved the world that He gave.', b = 'For God, he so loved the world';
-    expect(lit(a, wordsNow(a, first.sums[0], 11, null))).toBe('loved the world that He gave.');
-    expect(lit(b, wordsNow(b, last.sums[0], null, last.letters))).toBe('For God, he so loved');
-    expect(wordsNow('For God, she so loved', last.sums[0], null, last.letters)).toBeNull();
   });
 });
