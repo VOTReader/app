@@ -10,7 +10,7 @@
    2026-08-06 "always exactly Listen"; the player bar carries the reader
    attribution).
 
-   HeroListen wraps the pill in its hero row for the Bible screens:
+   HeroListen wraps the pill in its hero row for the Bible screens and the contents pages:
    offline (Corbin 2026-10-05) a chapter whose recording is not on the phone
    gets a disabled pill and one calm line why (NetStatus via useSongsOnline).
    While its own chapter is the recording in the player it says what the audio
@@ -214,6 +214,20 @@ export function HeroListen({ onClick, canPlay, resume, here, tracks, name = '', 
       </div>
       {other ? <p className="hero-alt-line">{'Playing ' + other.short + deviceCopy(', the copy on this phone')}</p> : null}
     </>
+  );
+}
+
+/**
+ * The Listen of a volume's, a collection's or a study's contents page: the whole of it, from its first page on, and Pause
+ * while any of it plays, as a Bible book's is.
+ * @param {{ volKey: string, items: Array<{ id?: string, title?: string }>, label: string }} props
+ */
+export function CollectionListen({ volKey, items, label }) {
+  return (
+    <HeroListen name={label}
+      onClick={() => AudioPlayer.playCollection({ volKey, items, collectionLabel: label })}
+      canPlay={() => items.some((item) => AudioPlayer.playableNow(volKey, item.id))}
+      here={() => items.some((letter) => AudioPlayer.listenHere({ volKey, letter }))} />
   );
 }
 
