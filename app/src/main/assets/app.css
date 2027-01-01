@@ -560,10 +560,10 @@
       body:has(:where([aria-modal="true"]:not(.tab-switcher, .picker-screen))) { --dock-toast-bottom: auto; --dock-toast-top: calc(var(--inset-top, 0px) + 8px); }
       /* While the selection bar is up a toast sits 12 px above it (SelectionToolbar sets --sel-sheet-h). */
       body:has(.sel-toolbar) { --dock-toast-bottom: calc(var(--sel-sheet-h, 0px) + 12px); --dock-toast-top: auto; }
-      /* On a wide window a toast stands in the corner, where it covers no words; over a sheet and beside the tour card
-         in the middle. */
+      /* On a wide window a toast stands in the corner, no wider than the margin beside the words, whatever is open;
+         beside the tour card it stands in the middle. */
       @media (min-width: 1280px) and (min-height: 500px) {
-        body:not(:has(:where([aria-modal="true"]:not(.tab-switcher, .picker-screen)))) { --toast-left: auto; --toast-right: 24px; --toast-shift: none; --toast-max: min(20rem, 28vw); --dock-toast-bottom: var(--dock-message); --dock-toast-top: auto; }
+        body:not(:has(:where(.tour-card))), body:has(.sel-toolbar) { --toast-left: auto; --toast-right: 24px; --toast-shift: none; --toast-max: clamp(13rem, calc((100vw - var(--col-max)) / 2 + 16px), 20rem); --dock-toast-bottom: var(--dock-message); --dock-toast-top: auto; }
       }
 
       /* ── THE LIGHT THEME ──
