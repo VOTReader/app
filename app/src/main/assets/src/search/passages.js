@@ -169,7 +169,6 @@ export function bestPassage(ms, T, units, o) {
   while (joins(a - 1, a)) a--;
   while (joins(b + 1, b)) b++;
   const from = T.list[a];
-  const to = T.list[b];
   const secs = T.list.slice(a, b + 1);
   const fields = secs.flatMap((x) => x.ids).map((short) => ms._storedFields.get(short));
   const texts = fields.map((f) => String(f.text || ''));
@@ -183,17 +182,24 @@ export function bestPassage(ms, T, units, o) {
   const alone = forms.length === 1 && (!named || inHeading < 1 || said > ONE_NAME);
   if (!o.story && (alone || inAll < HELD || !(inHeading >= 0.5 || named || inOne < inAll))) return null;
   const lead = o.story || (named && (forms.length === 1 || (!o.together && (inOne < inAll || inHeading >= 0.5))));
-  // the card quotes the opening, which is where it opens
-  let quote = '';
-  let quoted = 0;
-  while (quoted < texts.length && quote.length <= 160) quote += (quote ? ' ' : '') + texts[quoted++];
+  return { place: lead ? 0 : o.together ? 3 : 1, doc: cardOf(from, fields), terms: forms.flatMap((f) => [...f]) };
+}
+
+/** A passage as a result: it quotes its opening, which is where it opens. @param {Section} s  the section it starts in @param {any[]} fields  its verses */
+function cardOf(s, fields) {
+  const from = fields[0], to = fields[fields.length - 1];
+  let quote = '', quoted = 0;
+  while (quoted < fields.length && quote.length <= 160) quote += (quote ? ' ' : '') + String(fields[quoted++].text || '');
   return {
-    place: lead ? 0 : o.together ? 3 : 1,
-    doc: {
-      kind: 'passage', corpus: 'scriptures', volumeId: 'bible', bookId: from.bookId, chapterNum: from.ch, verseNum: from.v,
-      chapterEnd: to.ch, verseEnd: to.ve, quotedTo: fields[quoted - 1]?.verseNum, translation: (fields[0] && fields[0].translation) || 'nkjv', testament: (fields[0] && fields[0].testament) || '', title: '', letterId: '', heading: from.heading, text: quote,
-      ref: from.title + ' ' + from.ch + ':' + from.v + '-' + (to.ch !== from.ch ? to.ch + ':' : '') + to.ve,
-    },
-    terms: forms.flatMap((f) => [...f]),
+    kind: 'passage', corpus: 'scriptures', volumeId: 'bible', bookId: s.bookId, chapterNum: from.chapterNum, verseNum: from.verseNum,
+    chapterEnd: to.chapterNum, verseEnd: to.verseNum, quotedTo: fields[quoted - 1].verseNum, translation: from.translation || 'nkjv', testament: from.testament || '', title: '', letterId: '', heading: s.heading, text: quote,
+    ref: s.title + ' ' + from.chapterNum + ':' + from.verseNum + '-' + (to.chapterNum !== from.chapterNum ? to.chapterNum + ':' : '') + to.verseNum,
   };
+}
+
+/** The passage a name alone is told in (search-words.json `people`), before every verse. @param {any} ms @param {Table} T @param {(book: string, ch: number, v: number) => boolean} within @param {string[]} terms */
+export function toldIn(ms, T, within, terms) {
+  const s = T.list.find((x) => Array.from({ length: x.ve - x.v + 1 }, (_, i) => x.v + i).some((v) => within(x.bookId, x.ch, v)));
+  const fields = s ? T.list.filter((x) => x.bookId === s.bookId).flatMap((x) => x.ids).map((short) => ms._storedFields.get(short)).filter((f) => within(f.bookId, f.chapterNum, f.verseNum)) : [];
+  return s && fields.length ? { place: 0, doc: cardOf(s, fields), terms } : null;
 }

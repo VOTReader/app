@@ -18,7 +18,8 @@ beforeAll(async () => {
       exodus: { 13: ['The leaders lead, and lead on, and would lead.', 'Now he leads them by the way of the sea.'], 23: ['One who is blind, and one who you are.', 'Let one who refuses a bribe be judge.'],
         28: ['You shall make tunics, and you shall make sashes, and you shall make hats.', 'You shall make two rings of gold.'] },
       ruth: { 3: { 'At the Threshing Floor': { 10: 'You did not go after young men, whether poor or rich.' } } },
-      '1kings': { 21: {
+      '1kings': { 3: { 'Solomon Asks for Wisdom': { 5: 'At Gibeon the LORD appeared to Solomon in a dream.', 12: 'See, I have given you a wise heart.' } },
+        11: { 'The Heart of Solomon': { 1: 'But King Solomon loved many; so Solomon did, and Solomon clung to these.', 4: 'When Solomon was old, the heart of Solomon was turned.' } }, 21: {
         'Naboth Is Murdered for His Vineyard': { 1: 'Naboth had a vineyard in Jezreel, beside the palace.', 4: 'So Ahab went into his house sullen.', 13: 'And they stoned Naboth.' },
         'Ahab in the Vineyard of Naboth': { 17: 'Arise, go down to Ahab, who is in the vineyard of Naboth.', 20: 'So Ahab said to Elijah, Have you found me?' } } },
       '2kings': { 9: { 'Jehu Rides': { 21: 'They met him on the field of Naboth, where the vineyard was.', 24: 'Now Jehu drew his bow.', 30: 'And Jehu came to the city.' } } },
@@ -123,6 +124,7 @@ it('"I want to die" is answered with hope', () => {
 describe('a story', () => {
   it.each(Object.entries({
     'naboth vineyard': ['Naboth Is Murdered for His Vineyard', '1 Kings 21:1-20'],   // (told on under the next heading; a verse of another story says both words)
+    'solomon': ['Solomon Asks for Wisdom', '1 Kings 3:5-12'], 'who was king solomon': ['Solomon Asks for Wisdom', '1 Kings 3:5-12'],   // (by his name alone: the passage that tells of him, not the one that says it most)
     'rhoda': ['Rhoda at the Door', 'Acts 12:13-15'], 'rhoda peter': ['Rhoda at the Door', 'Acts 12:13-15'],
   }))('%s', async (q, [heading, ref]) => {
     expect((await E.search(q)).passage).toMatchObject({ doc: { heading, ref } });

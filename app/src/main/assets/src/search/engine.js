@@ -61,7 +61,7 @@ import { dataFile } from './data-file.js';
 import { buildTitles, titleSteps, titleWords, nearWords } from './titles.js';
 import { lexiconSteps } from './lexicon.js';
 import { buildNoteDocs, notesSearcherAsync } from './notes-index.js';
-import { passageTable, bestPassage } from './passages.js';
+import { passageTable, bestPassage, toldIn } from './passages.js';
 import { afterDeath, plainTopics, readAsk, undone } from './ask.js';
 import { roundNumbers } from './numbers.js';
 import { lettersOf, readDate } from './letter-dates.js';
@@ -1251,6 +1251,8 @@ function passagesNow() {
 function passageFor(/** @type {any} */ ctx, /** @type {string} */ corpus) {
   const T = corpus === 'volumes' || ctx.scopeVolumeId || ctx.p.phrase || ctx.navAlso ? null : passagesNow();
   if (!T) return null;
+  const own = ctx.story && toldIn(msIndex, T, (b, c, v) => inPassage(ctx.story, b, c, v), ctx.filtered);
+  if (own) return own;
   const verse = ctx.out.find((/** @type {any} */ e) => e.doc.kind === 'verse');
   const together = !!verse && (verse.close === true || (ctx.nearOf[ctx.idOf.get(verse) || ''] || 0) >= NEAR_PHRASE_MIN);
   return bestPassage(msIndex, T, ctx.units, { isStop: isStopTerm, meant: ctx.sem, together, story: !!ctx.options._story, bookId: ctx.scopeBookId });
@@ -2786,7 +2788,7 @@ async function searchWords(query, options) {
   keepTopic(ctx);   // (and once an original has taken its reprint's place)
   sureMeaning(ctx);
   // UNDER A PASSAGE OPENED BY ITS NAME, the story's own first: search/stage-passage.js
-  Object.assign(ctx, { limit, told, short: navAlso && !options.allWords });
+  Object.assign(ctx, { limit, told, short: navAlso && !options.allWords, story: navAlso || scope || corpus === 'volumes' ? null : storyOf(textQ) });
   if (!scope) passageStage(ctx);
   // THE RESULTS FINISHED, cut to the limit, landed and marked: search/stage-finish.js
   Object.assign(ctx, { limit, phraseToks, S, sem, byWords });
@@ -2832,6 +2834,8 @@ const asName = (q) => (/["\u201C-\u201F]/.test(q) ? '' : nameWords(q));
  * @param {string} q @returns {[string, string?]|undefined}  the letters' word, and the verses' topic
  */
 const everyday = (q) => (searchData().EVERYDAY || {})[asName(q)];
+/** The passage a person or a place typed by name alone is told in (search-words.json `people`). @param {string} q */
+const storyOf = (q) => (searchData().PEOPLE || {})[asName(q)] || null;
 /** The most words of a name on the list. */
 const EVERYDAY_LONGEST = 5;
 /**
@@ -3217,10 +3221,11 @@ async function searchTopic(query, options) {
   }
   if (free) await Promise.all([readerWords(), worthReady()]);
   // (a passage named in a question's words is that passage: "what did jesus look like")
-  let ask = free && (readReference(query, options || {}) || {}).kind !== 'named-passage' ? readAsk(plain) : null;
+  const passage = (readReference(query, options || {}) || {}).kind === 'named-passage';
+  let ask = free && !passage ? readAsk(plain) : null;
   const named = free ? nameSlip(plain) : null;
   const run = joinApostropheS(kjvEncode(plain));
-  if (!(options && options._slip) && (named || (free && run.length > 1 && run.some((w) => (searchData().ALIKE || {})[w])))) {
+  if (!(options && options._slip) && !passage && !storyOf(plain) && (named || (free && run.length > 1 && run.some((w) => (searchData().ALIKE || {})[w])))) {
     await ensureReady(options);
     // (null: words too common to look for in a row)
     const texts = msIndex && (run.some((w) => !docFreq(w)) ? new Map() : runHolders(run, 2));

@@ -1,5 +1,5 @@
 {
- "about": "What a reader types for what the texts say, read by the search beside its index (src/search/search-data.js, takeReaderWords). synonyms: words searched for one another, both ways. titles: words a title is remembered by for its own, met by titles alone (src/search/titles.js). everyday: a word or title the letters use, and what a reader types for it, searched as it (the verses stay the typed word's: src/search/worth.js). passages: a passage and the names it goes by. alike: words that sound the same, one read for another where only that makes a line some text says (src/search/engine.js heardSlip). original: a Hebrew or Greek word by Strong's number, and its name in our letters (src/search/original-word.js).",
+ "about": "What a reader types for what the texts say, read by the search beside its index (src/search/search-data.js, takeReaderWords). synonyms: words searched for one another, both ways. titles: words a title is remembered by for its own, met by titles alone (src/search/titles.js). everyday: a word or title the letters use, and what a reader types for it, searched as it (the verses stay the typed word's: src/search/worth.js). passages: a passage and the names it goes by. people: the passage that tells of a person or a place first, and the name typed alone (src/search/stage-passage.js). alike: words that sound the same, one read for another where only that makes a line some text says (src/search/engine.js heardSlip). original: a Hebrew or Greek word by Strong's number, and its name in our letters (src/search/original-word.js).",
  "alike": [
   "son, sun", "sons, suns", "peace, piece", "altar, alter", "altars, alters", "prophet, profit", "prophets, profits", "pilate, pilot",
   "great, grate", "idol, idle", "idols, idles", "reign, rain, rein", "reigns, rains, reins", "reigned, rained", "soul, sole", "souls, soles",
@@ -741,7 +741,19 @@
   ["luke 13:6-9", "barren fig tree, parable of the barren fig tree"],
   ["matthew 13:47-50", "parable of the net, parable of the dragnet, dragnet"],
   ["john 19:30", "tetelestai"],
-  ["genesis 2:18", "ezer kenegdo"]
+  ["genesis 2:18", "ezer kenegdo"], ["revelation 18", "fall of babylon"], ["revelation 18:4", "come out of babylon"]
+ ],
+ "people": [
+  ["genesis 2:4-17", "eden"], ["genesis 5:21-24", "enoch"], ["genesis 5:25-27", "methuselah"], ["genesis 22:1-19", "isaac"],
+  ["genesis 24:10-67", "rebekah"], ["genesis 28:10-22", "bethel"], ["exodus 3:1-22", "moses"], ["exodus 5:1-5", "pharaoh"],
+  ["exodus 19:1-25", "sinai, mount sinai, mt sinai"], ["exodus 28:1-5", "aaron"], ["numbers 16:1-35", "korah"], ["1samuel 3:1-21", "samuel, prophet samuel"],
+  ["1samuel 18:1-5", "jonathan"], ["2samuel 5:1-5", "king david"], ["2samuel 11:1-27", "bathsheba"], ["2samuel 12:1-14", "nathan, prophet nathan, nathan the prophet"],
+  ["2samuel 13:1-22", "tamar"], ["2samuel 15:1-12", "absalom"], ["1kings 3:1-28", "solomon, king solomon"], ["1kings 12:1-24", "rehoboam, king rehoboam"],
+  ["1kings 12:25-33", "jeroboam, king jeroboam"], ["1kings 18:17-46", "carmel, mount carmel, mt carmel"], ["2kings 2:1-25", "elisha, prophet elisha, elisha the prophet"], ["2kings 9:1-37", "jehu, king jehu"],
+  ["2kings 22:1-20", "josiah, king josiah"], ["2chronicles 26:1-23", "uzziah, king uzziah"], ["2chronicles 33:1-20", "manasseh, king manasseh"], ["daniel 5:1-31", "belshazzar, king belshazzar"],
+  ["matthew 3:1-12", "john the baptist, john the baptizer"], ["matthew 23:1-36", "pharisees, scribes and pharisees"], ["matthew 26:47-56", "judas"], ["luke 1:5-25", "zacharias"],
+  ["luke 1:26-38", "mary, virgin mary, mary the mother of jesus, mary mother of jesus"], ["john 20:11-18", "mary magdalene"], ["acts 7:54-60", "stephen"], ["acts 9:1-19", "paul"],
+  ["acts 9:36-43", "joppa"], ["acts 16:6-10", "macedonia"], ["revelation 2:1-7", "ephesus"], ["revelation 18:1-24", "babylon"]
  ],
  "original": [
   ["G25", "agapao"], ["G26", "agape"], ["G32", "angelos, aggelos"], ["G38", "hagiasmos"], ["G40", "hagios"], ["G129", "haima"], ["G165", "aion"],

@@ -13,7 +13,10 @@
    keep their places, those named so first, then those that say the name, then those that hold all its words.
    A single verse's name is a line of it, and its list is the words' as before.
 
-   READS ctx.parsed, ctx.out, ctx.idOf, ctx.rankedIds, ctx.docLookup, ctx.matchedTerms, ctx.typedTokens, ctx.STOP, ctx.allowed,
+   A person or a place typed by name alone ("solomon", search-words.json `people`) has the same under the passage that tells of him,
+   which stands first among the verses (passages.js toldIn): the letters that lead still do.
+
+   READS ctx.parsed, ctx.story, ctx.out, ctx.idOf, ctx.rankedIds, ctx.docLookup, ctx.matchedTerms, ctx.typedTokens, ctx.STOP, ctx.allowed,
    ctx.fresh, ctx.termMask, ctx.told (the name's words the texts say, a bit each), ctx.limit, ctx.short (few are shown, under the card).
    WRITES ctx.out (in place), ctx.leftOut (texts were left to "All"). */
 
@@ -67,9 +70,10 @@ export function saysName(toks, name) {
 
 /** The story's texts first. @param {any} ctx */
 export function passageStage(ctx) {
-  const { parsed: p, out, idOf, rankedIds, docLookup, matchedTerms, typedTokens, STOP, allowed, fresh, limit, short, termMask, told: all } = ctx;
+  const { parsed, story, out, idOf, rankedIds, docLookup, matchedTerms, typedTokens, STOP, allowed, fresh, limit, short, termMask, told: all } = ctx;
   const { docTokens, passagesNow, reshapeDoc, verseIds, index } = ctx.eng;
-  if (p.kind !== 'named-passage' || (p.verseStart && !p.verseEnd)) return;
+  const p = story || parsed;
+  if ((!story && p.kind !== 'named-passage') || (p.verseStart && !p.verseEnd)) return;
   const name = [...new Set(typedTokens.filter((/** @type {string} */ w) => !STOP.has(w) && !TELLING.test(w)).map(lemma))];
   if (!name.length) return;
   const book = bookOf(p.bookId), from = p.chapter * 1000 + (p.verseStart || 0);

@@ -28,6 +28,7 @@ read. Topics, everyday words and questions are served too, and never at its cost
 | what a passage says, in other words | the passage the model means | `semantic.js`, `stage-meaning.js` |
 | a title | the text, the original before its reprint | `titles.js`, `stage-titles.js`, `stage-originals.js` |
 | a story, a passage's name, a heading typed whole | the passage, one card | `passages.js`, `stage-passage.js` |
+| a person or a place alone ("solomon") | the passage that tells of him, then its verses; a letter on him still leads | `people` in search-words.json |
 | a reference, with words or a translation beside it | the place, in that translation | `ref-parser.js`, `ref-edge.js`, `search-model.js` `editionAsked` |
 | a word or a topic ("anxiety") | the verses that matter most | `worth.js`, `search-worth.json` |
 | two words, one small ("love me") | the known verse that says so | `worth.js` `asTyped` |
@@ -107,6 +108,8 @@ until it shipped, the right text was first in 370 (352 before), in the first fiv
 - `titles`: words a title is remembered by for its own. They match titles alone.
 - `passages`: a passage and every name it goes by, what a reader says of it too ("jesus feeds the four thousand"). Only the whole name opens it, in
   any order and form, so a name added touches no other search. A heading of the Bible needs no row.
+- `people`: a name typed alone and the passage that tells of him first. Only where the page began with a verse that does not
+  ("solomon" gave 1 Kings 11:12); a name in `passages` is left out here.
 - `alike`: real words heard for one another.
 - `everyday`: the letters' word, what readers type for it, and the topic whose verses stand beside it. **Read the letters before adding one**: the page tells
   the reader that the one stands for the other.

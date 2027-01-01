@@ -85,6 +85,7 @@ describe('the shipped search-words.json', () => {
     takeReaderWords(WORDS);
     expect(searchData().NAMED_PASSAGES).toHaveLength(WORDS.passages.length);
     const seen = new Map();
-    for (const [at, names] of WORDS.passages) for (const n of names.split(',').map((x) => x.trim())) { expect(seen.get(n) || at, n).toBe(at); seen.set(n, at); }
+    for (const [at, names] of WORDS.passages.concat(WORDS.people)) for (const n of names.split(',').map((x) => x.trim())) { expect(seen.get(n) || at, n).toBe(at); seen.set(n, at); }
+    expect(Object.entries(searchData().PEOPLE || {}).filter(([, p]) => !p)).toEqual([]);
   });
 });
