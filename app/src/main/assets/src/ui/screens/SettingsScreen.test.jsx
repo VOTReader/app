@@ -13,12 +13,14 @@ import { clampEndDwell } from '../components/ReadingChromeProvider.jsx';
 import { clampLpm } from '../../hooks/use-autoscroll.js';
 import { useSettings } from '../../hooks/use-settings.js';
 import { createBackupFlow } from '../../utils/backup-flow.js';
+import { leaveAddress } from '../../utils/opening.js';
 import { downloadedAudioSummary, clearDownloadedAudio } from '../../utils/downloaded-audio.js';
 import { READING_FONTS, readingFontById } from '../../utils/reading-fonts.js';
 import { AUDIO_PLAYBACK_RATES, AUDIO_READERS, BIBLE_AUDIO_EDITIONS, bibleAudioOffered } from '../../utils/audio-track.js';
 import { tap, controls, back, write, settle } from '../test-utils.js';
 
 vi.mock('../../utils/backup-flow.js', async (real) => ({ ...(await real()), createBackupFlow: vi.fn() }));
+vi.mock('../../utils/opening.js', async (real) => ({ ...(await real()), leaveAddress: vi.fn() }));
 vi.mock('../../utils/downloaded-audio.js', async (real) => ({ ...(await real()), downloadedAudioSummary: vi.fn(), clearDownloadedAudio: vi.fn() }));
 
 const MERGE = /add what is missing/i, REPLACE = /^replace/i, CANCEL = /^cancel$/i;
@@ -125,14 +127,11 @@ describe('Delete all my data', () => {
 });
 
 it('a library replaced or deleted, and Settings left before the app begins again: it begins again at once, once', () => {
-  const begun = vi.fn(), jsdom = window._virtualConsole, said = jsdom.listeners('jsdomError');   // it cannot load a page again, and says so each time
-  jsdom.removeAllListeners('jsdomError').on('jsdomError', (e) => begun(e.message));
   show(['data']).unmount();
-  expect(begun).not.toHaveBeenCalled();
+  expect(leaveAddress).not.toHaveBeenCalled();
   const at = show(['data']);
   ctx.reloadPendingRef.current = true; at.unmount();
-  expect(begun.mock.calls).toEqual([[expect.stringMatching(/navigation/)]]);
-  jsdom.removeAllListeners('jsdomError'); said.forEach((l) => jsdom.on('jsdomError', l));
+  expect(leaveAddress).toHaveBeenCalledTimes(1);   // what the app does as it loads itself again; the load itself cannot be watched here
 });
 
 it('read marks are cleared for the book he says, or all of them, and only once he has said yes', async () => {
