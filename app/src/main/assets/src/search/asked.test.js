@@ -126,9 +126,9 @@ it('a line he types keeps its verse first from letter to letter, and into the ne
 });
 
 describe('the page', () => {
-  /** "L1 V1 V2": letters and verses in the order a search gives them; "P" the story found whole, after none. */
+  /** "L1 V1 V2": letters and verses in the order a search gives them, "V1!" one that says the typed line; "P" the story found whole, after none. */
   const found = (/** @type {string} */ s) => ({
-    results: s.split(' ').filter((t) => t && t !== 'P').map((t) => ({ doc: { kind: t[0] === 'L' ? 'letter' : 'verse', corpus: t[0] === 'V' ? 'scriptures' : 'volumes', t } })),   // (M: the Study Bible's verse, kept with the Volumes)
+    results: s.split(' ').filter((t) => t && t !== 'P').map((t) => ({ says: t[2] === '!', doc: { kind: t[0] === 'L' ? 'letter' : 'verse', corpus: t[0] === 'V' ? 'scriptures' : 'volumes', t: t.slice(0, 2) } })),   // (M: the Study Bible's verse, kept with the Volumes)
     passage: / ?\bP\b/.test(s) ? { place: 0, doc: { kind: 'passage', corpus: 'scriptures', t: 'P' } } : null,
   });
   const names = (/** @type {any[]} */ list) => list.map((e) => (e.card ? 'card' : e.doc.t)).join(' ');
@@ -141,6 +141,9 @@ describe('the page', () => {
       ['L1 V1 V2 V3 L2', 'V1 V2 V3 | L1 L2', { side: 'scriptures' }], ['V1 L1 V2 L2 L3', 'L1 L2 L3 | V1 V2', { asked: { side: 'volumes' } }],   // (the side he named)
       ['V1 V2 V3 V4 L1 L2 L3 V5', 'V1 V2 V3 V4 | L1 L2', { added: true }],   // (letters only its subject brings take no verse's place)
       ['L1 V1 V2 L2 V3 P', 'L1 L2 | P V1 V2 V3'], ['L1 P', 'L1 | P'], ['M1 L1', 'M1 | L1'],
+      // five that say the line he typed, a side that has it once: no place for one that does not
+      ['V1! L1! L2! L3! L4! V2', 'V1 | L1 L2 L3 L4'], ['V1! L1! L2! L3! L4! L5 V2!', 'V1 V2 | L1 L2 L3'], ['L1! L2! L3! L4! L5! V1 V2', 'L1 L2 L3 | V1 V2'],
+      ['V1! V2! V3! V4! V5! L1! L2', 'V1 V2 V3 V4 | L1'], ['V1! V2! V3! V4! V5! L1 L2', 'V1 V2 V3 | L1 L2'], ['V1! L1! L2! L3! L4 V2', 'V1 V2 | L1 L2 L3'],
     ])) expect([results, screen(results, more)]).toEqual([results, is]);
   });
   it('a card, the first screen, then the rest of each side; a side alone is all of its own', () => {
