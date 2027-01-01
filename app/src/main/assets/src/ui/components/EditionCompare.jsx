@@ -4,7 +4,7 @@
    it is open, nothing is fetched unasked. */
 
 import { gapSpan, translationLabel, translationName, translationLang } from '../../data/translations.js';
-import { OfflineEditions, editionCodes, editionsSize } from '../../utils/offline-editions.js';
+import { OfflineEditions, editionCodes, editionsSize, stoppedWords } from '../../utils/offline-editions.js';
 import { useStoreVersion, useStoreVersionByName } from '../../hooks/use-store-version.js';
 import { focusPlace } from '../../utils/focus-return.js';
 import { citedLabel } from '../../utils/passage-copy.js';
@@ -69,7 +69,7 @@ function CompareAll({ missing }) {
   if (phase === 'unsupported' || missing.length < 2) return null;
   return (
     <p className="sc-compare-note">
-      {phase === 'stopped' ? 'The download stopped. Check your connection, then try again. ' : null}
+      {phase === 'stopped' ? stoppedWords() + ' ' : null}
       <button type="button" className="note-card-link" onClick={() => { void OfflineEditions.downloadAll(); }}>
         {(phase === 'stopped' ? 'Try again' : 'Download all') + ' (' + editionsSize(missing) + ')'}
       </button>

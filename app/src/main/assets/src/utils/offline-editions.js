@@ -23,6 +23,7 @@
 import { baseOf, besideOf, isTranslationLoaded, shownTranslations, translationLabel, translationOptions } from '../data/translations.js';
 import { BIBLE_BOOKS } from '../data/canon-books.js';
 import { bibleAudioEdition } from './audio-track.js';
+import { deviceCopy } from './device-word.js';
 import { useStoreVersion } from '../hooks/use-store-version.js';
 
 /** @param {string} code */
@@ -48,12 +49,12 @@ export function editionsSize(codes) {
 }
 
 /**
- * @typedef {{ phase: string, have: string[], missing: string[], done: number, total: number }} EditionsState
- * done / total count the files of the download running (or stopped).
+ * @typedef {{ phase: string, have: string[], missing: string[], done: number, total: number, full: boolean }} EditionsState
+ * done / total count the files of the download running (or stopped); full: it stopped because the device had no room for one.
  */
 
 /** @type {EditionsState} */
-let _state = { phase: 'unknown', have: [], missing: [], done: 0, total: 0 };
+let _state = { phase: 'unknown', have: [], missing: [], done: 0, total: 0, full: false };
 let _version = 0;
 /** @type {Promise<string> | null} */
 let _running = null;
@@ -98,6 +99,7 @@ async function _bring(code) {
       const res = await fetch(url);
       if (res.body && typeof res.body.cancel === 'function') { try { await res.body.cancel(); } catch (_e) { /* done with it */ } }
       if (!res.ok) return false;
+      if (res.headers?.get('X-VOT-No-Room')) { _set({ full: true }); return false; }   // the worker's word: it came, and there was no room
     }
     return await _cached(code);
   } catch (_e) { return false; }
@@ -139,7 +141,7 @@ export const OfflineEditions = {
       if (!_supported()) { _set({ phase: 'unsupported' }); return _state.phase; }
       for (const came = /** @type {string[]} */ ([]); ;) {   // his list may change while it runs
         const { have, missing } = await _read(), code = missing.find((c) => !came.includes(c)), done = came.length;
-        _set({ phase: code ? 'downloading' : missing.length ? 'stopped' : 'complete', have, missing, done, total: done + missing.length });
+        _set({ phase: code ? 'downloading' : missing.length ? 'stopped' : 'complete', have, missing, done, total: done + missing.length, full: false });
         if (!code) return _state.phase;
         if (await _bring(code)) came.push(code);
         else if (editionCodes().includes(code)) { await OfflineEditions.check(); _set({ phase: 'stopped' }); return _state.phase; }
@@ -191,8 +193,11 @@ export const OfflineEditions = {
   },
 
   /** Tests only. */
-  _reset() { _state = { phase: 'unknown', have: [], missing: [], done: 0, total: 0 }; _running = _asked = null; _version += 1; },
+  _reset() { _state = { phase: 'unknown', have: [], missing: [], done: 0, total: 0, full: false }; _running = _asked = null; _version += 1; },
 };
+
+/** Why the download stopped, as Settings and Compare say it. */
+export const stoppedWords = () => (_state.full ? deviceCopy('Not enough room on this phone.') : 'The download stopped. Check your connection, then try again.');
 
 /* ── The picked edition as the reader sees it (U09.2 / s05.1, id-myweb B 2026-10-23) ──────────────────────────────
    Offline, with WEB picked and never downloaded, the Bible shows NKJV (translateVerse answers NKJV until the

@@ -9,7 +9,7 @@
 
 import { useSettingsFind } from './settings-find.jsx';
 import { SetRowText } from './SettingsRow.jsx';
-import { OfflineEditions, editionCodes, editionsSize, useOfflineEditions } from '../../utils/offline-editions.js';
+import { OfflineEditions, editionCodes, editionsSize, stoppedWords, useOfflineEditions } from '../../utils/offline-editions.js';
 import { deviceCopy } from '../../utils/device-word.js';
 
 /** @param {{ translation?: string }} props the picked edition: a new pick re-reads the caches */
@@ -34,7 +34,7 @@ export function OfflineEditionsRow({ translation }) {
   if (phase === 'complete') line = 'All ' + count + ' open offline.';
   else if (phase === 'downloading') line = 'Downloading ' + Math.min(done + 1, total) + ' of ' + total + '…';
   else if (phase === 'stopped') {
-    line = have.length + ' of ' + count + '. The download stopped. Check your connection, then try again.';
+    line = have.length + ' of ' + count + '. ' + stoppedWords();
     action = 'Try again · ' + size;
     actionName = 'Try the download again, ' + size;
   } else {

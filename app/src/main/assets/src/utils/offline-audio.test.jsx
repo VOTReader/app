@@ -731,6 +731,15 @@ describe('the translations', () => {
       expect(await OfflineEditions.downloadAll()).toBe('complete');
       expect(w.fetched).toEqual([editionUrl('kjv'), editionUrl('rkjv')]);
     });
+
+    // The worker hands a file on that a full store could not keep: the row sent its reader to look at his connection.
+    it('no room for the next one: it says so, and not that the connection failed', async () => {
+      stubWorld({ held: ['web'] });
+      vi.mocked(globalThis.fetch).mockImplementation(async () => /** @type {any} */ ({ ok: true, headers: new Headers({ 'X-VOT-No-Room': '1' }) }));
+      expect(await OfflineEditions.downloadAll()).toBe('stopped');
+      await act(async () => { render(<OfflineEditionsRow translation="nkjv" />); });
+      expect(screen.getByRole('status').textContent).toBe('1 of 3. Not enough room on this phone.');
+    });
   });
 
   // U09.2 / s05.1: Home and Settings said "WEB" while the Bible showed NKJV (WEB picked offline, never downloaded).

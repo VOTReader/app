@@ -1517,11 +1517,12 @@ async function pruneSongFiles(catalogResponse) {
    the next ask. */
 const SONGS_CATALOG_WAIT_MS = 4000;
 
-/* Marked X-VOT-Fallback: 1, so that the page (song-catalog.js) asks again when the link returns. */
-function markedCopy(cached) {
+/* Marked X-VOT-Fallback: 1, so that the page (song-catalog.js) asks again when the link returns; or X-VOT-No-Room: 1, one a
+   full store could not keep (offline-editions.js says so). */
+function markedCopy(cached, mark = 'X-VOT-Fallback') {
   try {
     const headers = new Headers(cached.headers);
-    headers.set('X-VOT-Fallback', '1');
+    headers.set(mark, '1');
     return new Response(cached.body, { status: cached.status, statusText: cached.statusText, headers });
   } catch (_e) {
     return cached;
@@ -1636,7 +1637,7 @@ async function corpusFirst(request) {
       }
       const cache = await caches.open(CORPUS_CACHE);
       // Awaited, or the worker may be stopped mid-write. A full store still serves what we hold.
-      try { await cache.put(request, response.clone()); } catch (_e) { /* still serve */ }
+      try { await cache.put(request, response.clone()); } catch (e) { if (e && e.name === 'QuotaExceededError') return markedCopy(response, 'X-VOT-No-Room'); }
     }
     return response;
   } catch (_e) {
