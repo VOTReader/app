@@ -65,6 +65,13 @@ describe('a new note', () => {
     expect(closed).toHaveBeenCalled();
   });
 
+  it.each([['Cancel', () => tap(CANCEL)], ['Back', back]])('one he kept without words, opened from his list and left by %s, stays', (_way, leave) => {
+    note('');
+    open({ startInEditMode: true });
+    leave();
+    expect(words()).toBe('');
+  });
+
   it('with words in it, closing asks first: Cancel goes on writing, yes gives them up', () => {
     fresh(true);
     write('half a thought');
