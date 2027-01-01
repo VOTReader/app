@@ -46,7 +46,6 @@ import { canHighlight } from '../../utils/css-highlight.js';
 import { useRouteSubpage } from '../../hooks/use-route-focus.js';
 import { useInnerBack } from '../../hooks/use-inner-back.js';
 import { useInnerPlace } from '../../hooks/use-inner-place.js';
-import { announceLanding } from '../../utils/scroll-place.js';
 import { useSlider } from '../../hooks/use-slider.js';
 import { keepView, viewOf } from '../../utils/tab-view.js';
 import { canFullScreen } from '../../utils/fullscreen-gesture-event.js';
@@ -630,8 +629,8 @@ function ProgressRow({ label, read, total, canClear, onClear, question, open = f
           {name}{tally}
         </button>
       ) : <>{name}{tally}</>}
-      <button type="button" className={'settings-clear-btn ws3-clear' + (sub ? ' is-text' : '')} aria-label={'Clear ' + label}
-        disabled={!canClear} onClick={(e) => { e.stopPropagation(); setConfirming(true); }}>Clear</button>
+      {onClear ? <button type="button" className={'settings-clear-btn ws3-clear' + (sub ? ' is-text' : '')} aria-label={'Clear ' + label}
+        disabled={!canClear} onClick={(e) => { e.stopPropagation(); setConfirming(true); }}>Clear</button> : null}
     </div>
   );
 }
@@ -841,19 +840,14 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
   const [foundBy, setFoundBy] = React.useState(/** @type {{ id: string, words: string } | null} */ (null));
   // The page a search for "backup" opened: Back from it leaves Settings.
   const [straight, setStraight] = React.useState(typeof kept.straight === 'string' ? kept.straight : '');
-  const alone = !!straight && openGroups.size === 1 && openGroups.has(straight);
+  // 'read': a line of Progress opened what he has read, a list by itself, without the settings and without Clear.
+  const readList = straight === 'read' && openGroups.size === 1 && openGroups.has('progress');
+  const alone = readList || (!!straight && openGroups.size === 1 && openGroups.has(straight));
   React.useEffect(() => {
     if (!alone) setStraight('');
     keepView('settings', { open: [...openGroups], find: settingsQuery, ...(alone ? { straight } : {}),
       ...(openSections.size ? { sections: [...openSections] } : {}), ...(openItem ? { item: openItem } : {}) });
   }, [openGroups, settingsQuery, alone, straight, openSections, openItem]);
-  // From a line of Progress (screen-routes) the page opens at the table, where that line is open.
-  React.useEffect(() => {
-    const at = kept.table ? document.getElementById('read-so-far') : null;
-    if (!at || !at.scrollIntoView) return;
-    announceLanding(at);
-    at.scrollIntoView({ block: 'start' });
-  }, [kept]);
   const settingsFindRef = React.useRef(null);
   const queryWords = typedWords(settingsQuery);
   const searching = queryWords.length > 0;
@@ -880,7 +874,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
   };
   const foundHere = mode === 'screen' && !!foundBy && openGroups.has(foundBy.id);
   const inReading = openGroups.has('autoscroll') && openGroups.size === 1 && !foundHere;
-  const screenTitle = mode === 'screen' ? GROUP_TITLES[[...openGroups][0]] || 'Settings' : 'Settings';
+  const screenTitle = readList ? 'Read so far' : mode === 'screen' ? GROUP_TITLES[[...openGroups][0]] || 'Settings' : 'Settings';
   // A group's screen is a page for the focus: its heading on opening, its row again on Back.
   useRouteSubpage(mode === 'screen' ? [...openGroups][0] : null);
   useInnerPlace('settings', mode === 'screen' ? [...openGroups][0] : '');
@@ -1168,7 +1162,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
 
   return (
     <ScreenLayout
-      hideTabsBtn
+      hideTabsBtn={!readList}
       utility={{
         title: screenTitle, onBack: goUp,
         backLabel: mode === 'screen' && !alone ? (inReading ? 'Back to Reading' : 'Back to Settings') : backLabel,
@@ -1820,7 +1814,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
         })()}
 
         <SettingsGroup sub={glance.progress} {...groupProps('progress')}>
-          <div className="settings-card">
+          {readList ? null : <div className="settings-card">
             <SettingsRow
               label="Mark as read"
               find="scroll end progress read unread marks checked tick check mark chapters letters"
@@ -1856,11 +1850,11 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
             {onOpenProgress ? (
               <SettingsNavRow icon="chart" label="See your progress" find="tab progress totals streaks statistics stats days in a row library yours" onClick={onOpenProgress} />
             ) : null}
-          </div>
+          </div>}
           {settings.markAsRead && !searching && (
             <>
               {/* the total beside the label; sections open to their books */}
-              <SectionLabel id="read-so-far" aside={totalItems ? totalRead.toLocaleString('en-US') + ' of ' + totalItems.toLocaleString('en-US') : undefined}>Read so far</SectionLabel>
+              <SectionLabel aside={totalItems ? totalRead.toLocaleString('en-US') + ' of ' + totalItems.toLocaleString('en-US') : undefined}>{readList ? 'Chapters and letters' : 'Read so far'}</SectionLabel>
               <div className="ws3-progs">
                 {PROGRESS_GROUPS.map((grp) => {
                   const isOpen = openSections.has(grp.id);
@@ -1870,7 +1864,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
                       <ProgressRow label={grp.label} read={sRead} total={sTotal} words={wordStats && wordStats[grp.id]} open={isOpen} onToggle={() => toggleSection(grp.id)}
                         canClear={sRead > 0 || sectionBooks(grp).some((b) => hasFrontierFor(b.id))}
                         question={`Clear the read marks and saved places in “${grp.label}”?`}
-                        onClear={() => sectionBooks(grp).forEach((b) => onClearBook(b.id))} />
+                        onClear={readList ? null : () => sectionBooks(grp).forEach((b) => onClearBook(b.id))} />
                       {isOpen ? (
                         <div className="ws3-prog-books">
                           {grp.genres.map((genre) => (
@@ -1885,7 +1879,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
                                       open={bookOpen} onToggle={() => toggleSection('book:' + src.id)}
                                       canClear={countFor(src.id) > 0 || hasFrontierFor(src.id)}
                                       question={`Clear the read marks and saved places in “${src.label}”?` + (twinRead(readItems, src.id) ? ' Letters that stand in two places are cleared in both.' : '')}
-                                      onClear={() => onClearBook(src.id)} />
+                                      onClear={readList ? null : () => onClearBook(src.id)} />
                                     {bookOpen ? (
                                       <ReadProgressItems bookId={src.id} readItems={readItems}
                                         progress={(frontierData && frontierData.progress) || null}
@@ -1906,7 +1900,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
                   );
                 })}
               </div>
-              <ClearAllMarks canClear={hasAnyMark || frontierKeys.length > 0} onClearAll={onClearAll} />
+              {readList ? null : <ClearAllMarks canClear={hasAnyMark || frontierKeys.length > 0} onClearAll={onClearAll} />}
             </>
           )}
         </SettingsGroup>

@@ -242,8 +242,7 @@ export function MyProgressScreen({ onBack, backLabel = 'Yours', onSearch, onHist
         <span className="prg-row-head">
           <span className="prg-row-label">{name}</span>
           <span className="sr-only">{',\u00A0'}</span>
-          <span className="ui-row-value prg-row-tally">{value}</span>
-          {open ? <UiIcon name="chev" className="ui-row-chev" /> : null}
+          <span className="prg-row-end"><span className="ui-row-value prg-row-tally">{value}</span>{open ? <UiIcon name="chev" className="ui-row-chev" /> : null}</span>
         </span>
         <span className="ui-progress prg-bar" aria-hidden="true"><span className="prg-bar-fill" style={{ width: pct + '%' }} /></span>
         {sub ? <><span className="sr-only">{',\u00A0'}</span><span className="ui-row-meta prg-words-note">{sub}</span></> : null}

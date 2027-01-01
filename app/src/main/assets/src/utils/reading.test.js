@@ -373,7 +373,7 @@ describe('Progress', () => {
     it('builds the 4 groups with live corpus totals when ready', () => {
       seedCorpora();
       const groups = buildProgressGroups();
-      expect(groups.map((g) => g.id)).toEqual(['volumes', 'nt', 'ot', 'studies']);
+      expect(groups.map((g) => g.id)).toEqual(['volumes', 'ot', 'nt', 'studies']);
 
       const volumes = groupBooks(groups[0]);
       // Empty collections are dropped; present ones carry their lengths.
@@ -384,10 +384,9 @@ describe('Progress', () => {
       expect(volumes.find((b) => b.id === 'lords-rebuke').total).toBe(2);
       expect(volumes.find((b) => b.id === 'wtlb-one').total).toBe(3);
 
-      // NT/OT read chapter counts straight off BOOKS (2 each in the fixture).
-      const nt = groupBooks(groups[1]);
-      expect(nt.find((b) => b.id === 'revelation').total).toBe(2);
-      expect(groupBooks(groups[2]).find((b) => b.id === 'psalms').total).toBe(2);
+      // OT/NT read chapter counts straight off BOOKS (2 each in the fixture).
+      expect(groupBooks(groups[1]).find((b) => b.id === 'psalms').total).toBe(2);
+      expect(groupBooks(groups[2]).find((b) => b.id === 'revelation').total).toBe(2);
 
       // Studies: Matthew Study Bible + unlocked letter studies only.
       const studies = groupBooks(groups[3]);

@@ -1154,7 +1154,7 @@ export function buildScreenRoutes({
         onStartReading={() => _openFirstLetter('Progress')}
         onEnableMarkAsRead={() => updateSetting('markAsRead', true)}
         onOpenRead={(id) => {
-          keepView('settings', { open: ['progress'], straight: 'progress', sections: [id], table: true });
+          keepView('settings', { open: ['progress'], straight: 'read', sections: [id] });
           _goFrom({ screen: 'my-progress' }, 'settings');
         }}
         onOpenNotes={goNotesIndex}

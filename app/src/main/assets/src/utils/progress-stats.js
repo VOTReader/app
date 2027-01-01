@@ -83,43 +83,6 @@ export function buildProgressGroups() {
     { label: "Books & Collections", books: colBooks(READING_CHAIN.filter((k) => !isVolume(k))) }]
   },
   {
-    id: "nt", label: "New Testament",
-    genres: [
-    { label: "Gospels", books: [
-      { id: "matthew-plain", label: "Matthew", total: BOOKS["matthew-plain"].chapters.length },
-      { id: "mark", label: "Mark", total: BOOKS.mark.chapters.length },
-      { id: "luke", label: "Luke", total: BOOKS.luke.chapters.length },
-      { id: "john", label: "John", total: BOOKS.john.chapters.length }]
-    },
-    { label: "Acts", books: [{ id: "acts", label: "Acts", total: BOOKS.acts.chapters.length }] },
-    { label: "Paul’s Epistles", books: [
-      { id: "romans", label: "Romans", total: BOOKS.romans.chapters.length },
-      { id: "1corinthians", label: "1 Corinthians", total: BOOKS["1corinthians"].chapters.length },
-      { id: "2corinthians", label: "2 Corinthians", total: BOOKS["2corinthians"].chapters.length },
-      { id: "galatians", label: "Galatians", total: BOOKS.galatians.chapters.length },
-      { id: "ephesians", label: "Ephesians", total: BOOKS.ephesians.chapters.length },
-      { id: "philippians", label: "Philippians", total: BOOKS.philippians.chapters.length },
-      { id: "colossians", label: "Colossians", total: BOOKS.colossians.chapters.length },
-      { id: "1thessalonians", label: "1 Thessalonians", total: BOOKS["1thessalonians"].chapters.length },
-      { id: "2thessalonians", label: "2 Thessalonians", total: BOOKS["2thessalonians"].chapters.length },
-      { id: "1timothy", label: "1 Timothy", total: BOOKS["1timothy"].chapters.length },
-      { id: "2timothy", label: "2 Timothy", total: BOOKS["2timothy"].chapters.length },
-      { id: "titus", label: "Titus", total: BOOKS.titus.chapters.length },
-      { id: "philemon", label: "Philemon", total: BOOKS.philemon.chapters.length },
-      { id: "hebrews", label: "Hebrews", total: BOOKS.hebrews.chapters.length }]
-    },
-    { label: "General Epistles", books: [
-      { id: "james", label: "James", total: BOOKS.james.chapters.length },
-      { id: "1peter", label: "1 Peter", total: BOOKS["1peter"].chapters.length },
-      { id: "2peter", label: "2 Peter", total: BOOKS["2peter"].chapters.length },
-      { id: "1john", label: "1 John", total: BOOKS["1john"].chapters.length },
-      { id: "2john", label: "2 John", total: BOOKS["2john"].chapters.length },
-      { id: "3john", label: "3 John", total: BOOKS["3john"].chapters.length },
-      { id: "jude", label: "Jude", total: BOOKS.jude.chapters.length }]
-    },
-    { label: "Revelation", books: [{ id: "revelation", label: "Revelation", total: BOOKS.revelation.chapters.length }] }]
-  },
-  {
     id: "ot", label: "Old Testament",
     genres: [
     { label: "The Law", books: [
@@ -171,6 +134,43 @@ export function buildProgressGroups() {
       { id: "zechariah", label: "Zechariah", total: BOOKS.zechariah.chapters.length },
       { id: "malachi", label: "Malachi", total: BOOKS.malachi.chapters.length }]
     }]
+  },
+  {
+    id: "nt", label: "New Testament",
+    genres: [
+    { label: "Gospels", books: [
+      { id: "matthew-plain", label: "Matthew", total: BOOKS["matthew-plain"].chapters.length },
+      { id: "mark", label: "Mark", total: BOOKS.mark.chapters.length },
+      { id: "luke", label: "Luke", total: BOOKS.luke.chapters.length },
+      { id: "john", label: "John", total: BOOKS.john.chapters.length }]
+    },
+    { label: "Acts", books: [{ id: "acts", label: "Acts", total: BOOKS.acts.chapters.length }] },
+    { label: "Paul’s Epistles", books: [
+      { id: "romans", label: "Romans", total: BOOKS.romans.chapters.length },
+      { id: "1corinthians", label: "1 Corinthians", total: BOOKS["1corinthians"].chapters.length },
+      { id: "2corinthians", label: "2 Corinthians", total: BOOKS["2corinthians"].chapters.length },
+      { id: "galatians", label: "Galatians", total: BOOKS.galatians.chapters.length },
+      { id: "ephesians", label: "Ephesians", total: BOOKS.ephesians.chapters.length },
+      { id: "philippians", label: "Philippians", total: BOOKS.philippians.chapters.length },
+      { id: "colossians", label: "Colossians", total: BOOKS.colossians.chapters.length },
+      { id: "1thessalonians", label: "1 Thessalonians", total: BOOKS["1thessalonians"].chapters.length },
+      { id: "2thessalonians", label: "2 Thessalonians", total: BOOKS["2thessalonians"].chapters.length },
+      { id: "1timothy", label: "1 Timothy", total: BOOKS["1timothy"].chapters.length },
+      { id: "2timothy", label: "2 Timothy", total: BOOKS["2timothy"].chapters.length },
+      { id: "titus", label: "Titus", total: BOOKS.titus.chapters.length },
+      { id: "philemon", label: "Philemon", total: BOOKS.philemon.chapters.length },
+      { id: "hebrews", label: "Hebrews", total: BOOKS.hebrews.chapters.length }]
+    },
+    { label: "General Epistles", books: [
+      { id: "james", label: "James", total: BOOKS.james.chapters.length },
+      { id: "1peter", label: "1 Peter", total: BOOKS["1peter"].chapters.length },
+      { id: "2peter", label: "2 Peter", total: BOOKS["2peter"].chapters.length },
+      { id: "1john", label: "1 John", total: BOOKS["1john"].chapters.length },
+      { id: "2john", label: "2 John", total: BOOKS["2john"].chapters.length },
+      { id: "3john", label: "3 John", total: BOOKS["3john"].chapters.length },
+      { id: "jude", label: "Jude", total: BOOKS.jude.chapters.length }]
+    },
+    { label: "Revelation", books: [{ id: "revelation", label: "Revelation", total: BOOKS.revelation.chapters.length }] }]
   },
   {
     id: "studies", label: "Studies",
