@@ -13,6 +13,7 @@
 /* AudioPlayer, CoverageBadge, ArrowIcon and the COVERAGE_* states are read as free globals at call time (tests put
    stand-ins there): one player, one shelf. */
 
+import { BarAction } from '../components/RootNav.jsx';
 import { EmptyState, ListGroup, ListRow, RowPlay } from '../components/UiParts.jsx';
 import { studyTitleParts } from '../../utils/study-titles.js';
 import { usePlayerShape } from '../../hooks/use-store-version.js';
@@ -74,6 +75,7 @@ function studyCountLine(study) {
  * @param {{
  *   onBack: () => void,
  *   backLabel?: string,
+ *   onSearch?: () => void,
  *   onOpenStudy: (studyId: string) => void,
  *   onReadStudy?: (studyId: string) => void,
  * }} props
@@ -84,7 +86,7 @@ function studyRowTitle(study) {
   return <>{t.head}{t.tail ? <span className="sty-sub">{t.tail}</span> : null}</>;
 }
 
-export function AudioStudiesScreen({ onBack, backLabel = 'Back to Listen', onOpenStudy, onReadStudy }) {
+export function AudioStudiesScreen({ onBack, backLabel = 'Back to Listen', onSearch, onOpenStudy, onReadStudy }) {
   // Not the 1 Hz clock: nothing here draws it (s18.3).
   usePlayerShape();
   // The recordings ride the lazy VOT corpus (the manifest) and the studies are
@@ -106,7 +108,7 @@ export function AudioStudiesScreen({ onBack, backLabel = 'Back to Listen', onOpe
   // listen.html au-studies: "With audio" first (play, title, "16 parts · 14 recorded", opens the study's
   // recordings), then "To read" (a book chip; opens the study in the reader).
   return (
-    <ScreenLayout utility={{ title: 'Studies', onBack, backLabel }}>
+    <ScreenLayout utility={{ title: 'Studies', onBack, backLabel, actions: [onSearch ? <BarAction key="s" icon="search" label="Search" onClick={onSearch} /> : null] }}>
       <div className="root-screen listen-studies">
         {heard.length ? (
           <ListGroup label="With audio" aside={studiesWord(heard.length)}>

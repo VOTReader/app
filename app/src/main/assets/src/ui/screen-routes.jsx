@@ -1523,6 +1523,7 @@ export function buildScreenRoutes({
       <AudioVolumesScreen
         onBack={goNavOrigin}
         backLabel="Back to Listen"
+        onSearch={searchDoor}
         letterReader={settings.letterReader}
         onSetLetterReader={(/** @type {string} */ v) => updateSetting('letterReader', v)}
         onOpenCollection={_openRecordings('audio-library-volumes')}
@@ -1546,6 +1547,7 @@ export function buildScreenRoutes({
       <AudioBibleScreen
         onBack={goNavOrigin}
         backLabel="Back to Listen"
+        onSearch={searchDoor}
         onOpenEdition={_openRecordings('audio-library-bible')}
       />
     ),
@@ -1553,6 +1555,7 @@ export function buildScreenRoutes({
       <AudioStudiesScreen
         onBack={goNavOrigin}
         backLabel="Back to Listen"
+        onSearch={searchDoor}
         onOpenStudy={(studyId) => {
           // A study opens the same recordings screen a collection does, as 'study:<id>'; Matthew's is a Bible edition's.
           _openRecordings('audio-library-studies')(studyId === MATTHEW_STUDY ? STUDY_BIBLE_VOL : 'study:' + studyId);
@@ -1583,11 +1586,12 @@ export function buildScreenRoutes({
       const way = { onBack: goNavOrigin, backLabel: from === 'bible-study-index' && navOrigin.label ? navOrigin.label
         : 'Back to ' + ({ 'audio-library-volumes': 'The Volumes of Truth', 'audio-library-studies': 'Studies', 'audio-library-bible': 'The Bible' }[from] || 'Listen') };
       // Which letters are recorded is known with the letters' file: until it is here a volume said "0 recordings", "No recordings here yet" (12-26).
-      if (col && !_votReady) return _corpusView(window.__votCorpus, window.__loadVotCorpus, 'Loading the recordings…', undefined, () => ({ title: col.label, ...way }));
+      if (col && !_votReady) return _corpusView(window.__votCorpus, window.__loadVotCorpus, 'Loading the recordings…', undefined, () => ({ ..._barTo(goNavOrigin, '')(), title: col.label, ...way }));
       return (
         <AudioCollectionScreen
           volKey={audioColKey}
           {...way}
+          onSearch={searchDoor}
           onOpenText={(track) => _openAudioText(track, 'audio-library-collection')}
           isItemRead={settings.markAsRead ? (id, chapterNum) => _audioItemRead(audioColKey, id, chapterNum) : null}
         />

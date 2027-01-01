@@ -18,6 +18,7 @@ import { OfflineCollectionMark, OfflineNote, rowOnPhone, useOfflineAudio, useOnl
 import { CollectionDownload } from '../components/CollectionDownload.jsx';
 import { ActionSheet } from '../components/SelectField.jsx';
 import { useListView } from '../components/LibraryList.jsx';
+import { BarAction } from '../components/RootNav.jsx';
 import { EmptyState, ListGroup, ListRow, RowPlay, SectionLabel, Segmented, UiButton } from '../components/UiParts.jsx';
 import { studyTitleParts } from '../../utils/study-titles.js';
 import { editionName, editionReading } from './AudioBibleScreen.jsx';
@@ -115,11 +116,12 @@ export function tracksSeconds(tracks) {
  *   volKey: string,
  *   onBack: () => void,
  *   backLabel?: string,
+ *   onSearch?: () => void,
  *   onOpenText: (track: any) => void,
  *   isItemRead?: ((itemId: string, chapterNum?: number) => boolean) | null,
  * }} props isItemRead: read, or heard to the end (one mark for both, not shown while a hearing is begun); null while the reader keeps no marks
  */
-export function AudioCollectionScreen({ volKey, onBack, backLabel = 'Back to Listen', onOpenText, isItemRead = null }) {
+export function AudioCollectionScreen({ volKey, onBack, backLabel = 'Back to Listen', onSearch, onOpenText, isItemRead = null }) {
   // Not the 1 Hz clock: nothing here draws it (s18.3).
   usePlayerShape();
   useAudioPositions();
@@ -189,7 +191,8 @@ export function AudioCollectionScreen({ volKey, onBack, backLabel = 'Back to Lis
   const edition = bible ? Object.values(BIBLE_AUDIO_EDITIONS).find((entry) => entry && entry.volKey === volKey) || null : null;
   // A study's bar says its own name ("Purity"); what it is goes on the line under it (listen.html au-study).
   const studyName = study && label ? studyTitleParts(label).head || label : '';
-  const utility = { title: (edition ? editionName(edition) : studyName || label) || 'Recordings', onBack, backLabel };
+  const utility = { title: (edition ? editionName(edition) : studyName || label) || 'Recordings', onBack, backLabel,
+    actions: [onSearch ? <BarAction key="s" icon="search" label="Search" onClick={onSearch} /> : null] };
 
   if (!label && !items.length) {
     return (
