@@ -1314,7 +1314,7 @@ describe('Up next changed by hand', () => {
     });
   });
 
-  describe('Play next / Add to queue', () => {
+  describe('Play next, Add to Up next', () => {
     it('Play next lands after the playing letter, after all its parts', () => {
       playRun();
       expect(AudioPlayer.playNext(trackOf('two', 'd'))).toBe(true);
@@ -1323,10 +1323,11 @@ describe('Up next changed by hand', () => {
       expect(AudioPlayer.getState().sourceMode).toBe('custom');
     });
 
-    it('Add to queue lands at the end', () => {
+    it('Add to Up next lands behind what was added before, ahead of the rest of the volume', () => {
       playRun();
       expect(AudioPlayer.addToQueue(trackOf('two', 'd'))).toBe(true);
-      expect(keys()).toEqual(['one:a#Part 1', 'one:a#Part 2', 'one:b', 'one:c', 'two:d']);
+      AudioPlayer.addToQueue(trackOf('one', 'c'));
+      expect(keys()).toEqual(['one:a#Part 1', 'one:a#Part 2', 'two:d', 'one:c', 'one:b', 'one:c']);
     });
   });
 

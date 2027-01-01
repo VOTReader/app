@@ -128,6 +128,7 @@ import {
  * @property {string} url              - immutable VOT release-asset stream URL
  * @property {string} readerCode       - 'B' | 'T' | 'V' | 'M'
  * @property {string | null} partLabel - "Part 2" / "Addendum" on multi-part letters
+ * @property {boolean} [added]         - in a queue: the listener put it there, ahead of the rest of the book or volume
  */
 
 /**

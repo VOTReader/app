@@ -399,6 +399,16 @@ export function normalizeAudioTrack(value) {
 }
 
 /**
+ * The same in a queue, where it also keeps that the listener put it there himself (queue.js _enqueue).
+ * @param {unknown} value
+ * @returns {(NonNullable<ReturnType<typeof normalizeAudioTrack>> & { added?: boolean }) | null}
+ */
+export function normalizeQueuedTrack(value) {
+  const track = normalizeAudioTrack(value);
+  return track && /** @type {any} */ (value).added === true ? { ...track, added: true } : track;
+}
+
+/**
  * The part label to print beside a title, or null when it would only say the title again: "Chapter 2" beside "Genesis
  * 2". Only when the title ends with that very number as a word of its own. The data keeps its label, for the jump to
  * the text and the read mark go by it.

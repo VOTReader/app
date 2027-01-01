@@ -72,7 +72,9 @@ that engine rather than creating independent `<audio>` elements or queues.
   rebuilding the queue; the playing row is a marker with no controls at all
   (the desk's own transport owns play/pause) and stays protected from
   destructive queue actions; upcoming rows still move earlier/later, leave, or
-  clear as a block. With a per-chapter Bible edition this list IS the chapter
+  clear as a block. What the listener adds (Play next, Add to Up next) stands
+  ahead of the rest of the book or volume, in the order he added it; the track
+  says so (`added`), over a restart too. With a per-chapter Bible edition this list IS the chapter
   picker, so the desk centres the playing row when it opens.
 - Reach any position in a very long queue. A book queues up to 150 chapters, so
   the desk renders a WINDOW of current ± 40 rows with "Show N earlier / later"

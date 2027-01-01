@@ -2,7 +2,7 @@
 /* audio-player/restore — the restored bar's real queue, rebuilt on its first tap; and resuming across
    the update's self-reload and a close (the snapshot flushed on hide). */
 
-import { AUDIO_BIBLE_RELEASE_PREFIX, normalizeAudioTrack, rewindAfter } from '../audio-track.js';
+import { AUDIO_BIBLE_RELEASE_PREFIX, normalizeQueuedTrack, rewindAfter } from '../audio-track.js';
 import { loadSongCatalog, songQueue } from '../song-catalog.js';
 import {
   _collectionItems,
@@ -230,7 +230,7 @@ function _queueOf(r) {
   /** @type {Track[]} */
   let queue = [];
   if (r.mode === 'custom') {
-    queue = Array.isArray(r.queue) ? r.queue.map(normalizeAudioTrack).filter(Boolean) : [];
+    queue = Array.isArray(r.queue) ? r.queue.map(normalizeQueuedTrack).filter(Boolean) : [];
   } else if (r.mode === 'songs') {
     // The same pure order a fresh playSongs used, replayed from the descriptor.
     queue = _songTracks(songQueue(r));
