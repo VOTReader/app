@@ -1,15 +1,5 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   backup-verify — read-only .votbak inspection (FABLE5-BACKLOG [15])
-   ═══════════════════════════════════════════════════════════════════════
-   Pure helpers behind Settings → Your data → "Verify a Backup". The heavy
-   lifting (magic/frame/CRC checks) is the EXISTING import read path —
-   readContainer on web, the v3ImportBegin/NextBlob/ReadChunk/Verify bridge
-   walk on Android — run WITHOUT the apply step. These helpers only turn a
-   parsed manifest (or a legacy v1/v2 payload — same envelope fields) into
-   the human-readable report the row shows.
-
-   Bundled into dist/bundle-d.js (imported by _entry-d alongside the other
-   backup utils). */
+/* What "Verify a Backup" says of a file: a parsed manifest (or an old v1/v2 payload) as sentences. The reading itself
+   is the import's own path without the last step. In bundle-d. */
 
 import { formatBytes } from './format-bytes.js';
 import { countStoreRecords, readsStoresBlock } from './backup.js';
@@ -20,56 +10,32 @@ import { countMarks } from './mark-kinds.js';
 import { pagesMarked } from './hl-keys.js';
 
 /**
- * Summarize a backup manifest (v3) or whole payload (legacy v1/v2 — same
- * envelope fields; `media` is an object map instead of an array).
- * Defensive throughout: a malformed field yields zeros, never a throw —
- * the envelope validator has already accepted the file by the time this
- * runs, so anything odd here is cosmetic.
+ * What a backup holds. Nothing here throws: what is malformed counts as zero, for the envelope was accepted before.
  *
- * Records are counted from the store data the file CARRIES (`stores`, by the
- * exporter's own countStoreRecords), not from the `counts` its writer
- * declared: every backup written before countsVersion 2 declares 1 journal
- * entry however many it holds, and those files are the ones people verify
- * before they need them. `counts` stands in only when there is no `stores`
- * block.
+ * Counted from the stores the file carries, by countStoreRecords, and not from its `counts`: an old backup says 1
+ * journal entry however many it has. `counts` stands in only where there are no stores. Which block is the restore's
+ * own choice (readsStoresBlock): a v1 file, or a v2 one without stores, is restored from the JSON strings in `data`. A
+ * store the restore would skip (validateStorePayload) is in `skipped`.
  *
- * Which block it counts is the restore's own choice (readsStoresBlock, shared
- * with applyImportPayload): a v1 file, or a v2 file without a stores block, is
- * restored from the JSON strings in `data` (the V1 fallback), so it is counted
- * from there too, whatever `stores` or `counts` it also carries. Each store is
- * run past validateStorePayload as the restore runs it; one the restore will
- * skip is listed in `skipped` and counted as nothing.
+ * Highlights are counted by marks (`highlights`); a file with counts only can just say how many passages are marked
+ * (`annotatedPassages`). Never both.
  *
- * Annotations are the one store whose record count is not the reader's unit.
- * vot-annotations persists hlKey → [marks], so the store rule counts annotated
- * passages, and five highlights in two verses are 2 records. With `stores` in
- * hand the summary counts the marks (`highlights`, the sum data-safety's
- * summarize and the storage banner print). A `counts`-only file cannot say how
- * many marks it holds, so its figure stays in its own unit
- * (`annotatedPassages`) and the report names it that way. Exactly one of the
- * two is ever non-zero.
- *
- * `absent` names the fields whose kind the file does not carry at all (no
- * store, no count): a restore leaves those kinds on the phone untouched, so a
- * "0" there would read as a wipe. `unknown` names the fields whose kind it
- * carries but cannot count: a counts-only file's highlights and read marks.
- * The counts sheet shows a dash for both, and 0 only for a kind the file
- * carries empty.
- *
+ * `absent`: kinds the file does not carry; the phone's stay as they are, so a 0 would read as a wipe. `unknown`: kinds
+ * it carries but cannot count. A dash for both.
  * @param {any} manifest
  * @returns {{
- *   date: string | null,
- *   records: number, storeCount: number,
- *   mediaCount: number, mediaBytes: number,
- *   notes: number, highlights: number, annotatedPassages: number,
- *   journal: number, bookmarks: number,
- *   links: number, plans: number, notebooks: number, journalNotebooks: number, readMarks: number,
- *   absent: string[], skipped: string[], skippedStores: string[], unknown: string[], alsoReplaced: string[]
+ * date: string | null,
+ * records: number, storeCount: number,
+ * mediaCount: number, mediaBytes: number,
+ * notes: number, highlights: number, annotatedPassages: number,
+ * journal: number, bookmarks: number,
+ * links: number, plans: number, notebooks: number, journalNotebooks: number, readMarks: number,
+ * absent: string[], skipped: string[], skippedStores: string[], unknown: string[], alsoReplaced: string[]
  * }}
  */
 /**
- * intuit-fix #45: the parts of a backup with no row on the counts sheet, grouped as a reader knows them, in the order
- * the restore confirm names them. Parts that only serve another (the journal's stats) are not named.
+ * The parts without a row on the counts sheet, in the order the restore's question names them. What only serves another
+ * part is not named.
  * @type {Array<[string, string[]]>}
  */
 export const ALSO_REPLACED = [
@@ -115,18 +81,15 @@ export function summarizeBackupManifest(manifest) {
     for (const k of storesSkippedWith([...skippedStores], (n) => n in block)) skippedStores.add(k);
     stores = block;
   } else if (exportVersion === 1 || exportVersion === 2) {
-    // The restore's V1 fallback (applyImportPayload): a v1 file, or a v2 file with no stores block, is
-    // restored from the localStorage JSON strings in `data`, whatever its `stores` or `counts` say. Only
-    // objects and arrays are stores; a flag ('1') is not a reader's record, and a string that does not
-    // parse is a store the restore fails to write.
+    // Only objects and arrays are stores, a flag ('1') is none; a string that cannot be parsed is a store the restore
+    // fails to write.
     /** @type {Record<string, any>} */ const fromData = {};
     if (manifest && isMap(manifest.data)) {
       for (const k of Object.keys(manifest.data)) {
         const raw = manifest.data[k];
         if (k.indexOf('vot-') !== 0 || isRetiredBackupPart(k) || typeof raw !== 'string') continue;
         let v;
-        // A store the restore knows (validateStorePayload has a shape for it: it refuses undefined) and cannot parse
-        // is one it fails to write; a name it does not know it ignores.
+        // A store the restore knows and cannot parse fails; a name it does not know is passed over.
         try { v = JSON.parse(raw); } catch (_e) { if (validateStorePayload(k, undefined).length) skippedStores.add(k); continue; }
         if (validateStorePayload(k, v).length) skippedStores.add(k);
         else if (v && typeof v === 'object') fromData[k] = v;
@@ -136,8 +99,7 @@ export function summarizeBackupManifest(manifest) {
     for (const k of storesSkippedWith([...skippedStores], (n) => n in fromData)) { skippedStores.add(k); delete fromData[k]; }
     stores = fromData;
   }
-  // Otherwise a v3 manifest without its stores block: applyV3 restores `manifest.stores || {}`, which writes no
-  // store, so every row is absent whatever `counts` it declares (its media is still restored).
+  // A v3 manifest without stores restores none, whatever its `counts` say.
   let records = 0;
   let storeCount = 0;
   /** @type {Map<string, number>} */
@@ -164,9 +126,8 @@ export function summarizeBackupManifest(manifest) {
   }
   const writes = (/** @type {string} */ k) => byStore.has(k) && !skippedStores.has(k);
   const pick = (/** @type {string} */ k) => (writes(k) ? byStore.get(k) || 0 : 0);
-  // lw-data-6: photos and voice notes apart (journal-media-store type 'image' | 'audio'), and whether every one the
-  // journal shows is in the file. The exporter skips a media record it cannot read while the entry still points at it
-  // (backup.js buildV3Manifest), so a file can read back whole and still restore an entry with an empty photo.
+  // Photos and voice notes apart, and whether every one the journal shows is in the file: the exporter leaves out what
+  // it cannot read, while the entry still points at it.
   /** @type {Array<{ id: string, type?: string }>} */
   const mediaList = Array.isArray(media) ? media.filter((m) => m && typeof m === 'object')
     : media && typeof media === 'object' ? Object.keys(media).map((id) => ({ ...(media[id] || {}), id }))
@@ -208,9 +169,7 @@ export function summarizeBackupManifest(manifest) {
     const items = st && typeof st === 'object' && !Array.isArray(st) ? st.readItems : null;
     if (items && typeof items === 'object' && !Array.isArray(items)) readMarks = Object.keys(items).length;
   }
-  // Each row's state, by what the restore will do with its store: absent (not in the file: left untouched),
-  // skipped (in the file, refused by the restore: left untouched), unknown (written, but the file cannot say
-  // how many: a counts-only file's highlights and read marks). The sheet shows a dash for all three.
+  // Absent, skipped or unknown: a dash on the sheet for all three.
   /** @type {string[]} */ const absent = [];
   /** @type {string[]} */ const skipped = [];
   /** @type {string[]} */ const unknown = [];
@@ -232,8 +191,7 @@ export function summarizeBackupManifest(manifest) {
   row('vot-journal-notebooks', ['journalNotebooks']);
   row('vot-state', ['readMarks'], !!stores);
   if (!(Array.isArray(media) || (media && typeof media === 'object') || (exportVersion !== 1 && typeof counts._media === 'number'))) absent.push('mediaCount');
-  // intuit-fix #45: the other kinds the restore writes, those with no count row, in a reader's words (the restore confirm
-  // names them); a group is named when the file carries any of its parts and the restore writes it.
+  // The kinds without a row, in a reader's words; a group is named when any of its parts is written.
   const alsoReplaced = ALSO_REPLACED.filter(([, names]) => names.some((n) => writes(n))).map(([words]) => words);
   return {
     date: (manifest && typeof manifest.exportDate === 'string') ? manifest.exportDate : null,
@@ -245,8 +203,7 @@ export function summarizeBackupManifest(manifest) {
     mediaBytes,
     photos,
     voiceNotes,
-    // lw-data-6: the journal's own photo and voice-note blocks against the media in the file (mediaChecked: the file
-    // carries a journal the restore writes and a media list to compare it with).
+    // True when the file has both a journal and a list of media to compare.
     mediaChecked,
     journalMedia,
     missingPhotos,
@@ -274,9 +231,7 @@ export function summarizeBackupManifest(manifest) {
 }
 
 /**
- * The reader's kinds a summary holds, each named for a sentence ("2 notes", "1 link"); a kind it holds none of
- * is left out. Shared by the Verify line and the restore confirm's fallback text, so both name the same kinds
- * as the counts sheet.
+ * "2 notes", "1 link"; what it holds none of is left out. For the Verify line and the restore's question.
  * @param {ReturnType<typeof summarizeBackupManifest>} s
  * @returns {string[]}
  */
@@ -300,8 +255,7 @@ export function describeBackupKinds(s) {
 }
 
 /**
- * lw-data-6: a backup's media in the app's words: "2 photos and 1 voice note" when every item says its kind, else
- * "3 photos and voice notes" (an older file's media carries no type).
+ * "2 photos and 1 voice note" when each item says its kind, else "3 photos and voice notes".
  * @param {{ mediaCount: number, photos?: number, voiceNotes?: number }} s
  */
 export function mediaWords(s) {
@@ -317,8 +271,7 @@ export function mediaWords(s) {
 const _mediaNoun = (n) => (n === 1 ? ' photo or voice note' : ' photos and voice notes');
 
 /**
- * lw-data-6: the line about the photos and voice notes the journal shows: a warning naming the ones the file lacks,
- * the all-inside sentence when it can say so, or '' (no journal to compare, or none in it).
+ * A warning about those the file lacks, the sentence that all are there, or ''.
  * @param {ReturnType<typeof summarizeBackupManifest>} s
  * @returns {{ text: string, warn: boolean }}
  */
@@ -336,33 +289,31 @@ export function describeMissingMedia(s) {
 }
 
 /**
- * Compose the user-facing verify report.
- *
  * @param {ReturnType<typeof summarizeBackupManifest>} s
  * @param {string} integrity  'ok' | 'absent' | 'mismatch' | 'malformed' |
- *                            'trailing' | 'truncated' — web readContainer /
- *                            native verify vocabularies both map onto these.
- *                            ANY OTHER VALUE reports that the check did not
- *                            complete, and never a defect in the file. The
- *                            native bridge returns `error:<reason>` when its
- *                            own verify session fails, and guessing on its
- *                            behalf is how an owner gets told a good backup is
- *                            corrupt.
+ * 'trailing' | 'truncated' — web readContainer /
+ * native verify vocabularies both map onto these.
+ * ANY OTHER VALUE reports that the check did not
+ * complete, and never a defect in the file. The
+ * native bridge returns `error:<reason>` when its
+ * own verify session fails, and guessing on its
+ * behalf is how an owner gets told a good backup is
+ * corrupt.
  * @param {'v3'|'legacy'} kind
  * @param {{ count: number, bytes: number } | null} [salvaged]
- *   REQUIRED when `integrity` is 'truncated': the media frames the reader
- *   actually got back, from its own entries array. storage-backup-1 made
- *   readContainer SALVAGE a damaged media stream instead of throwing, which
- *   is right for import — but the manifest still declares every frame the
- *   export wrote, so `s.mediaCount` becomes a claim about bytes this file can
- *   no longer produce. Verify exists to tell the owner what the file can give
- *   back; reporting the claim instead of the salvage is how someone keeps a
- *   gutted backup and deletes the source. readContainer is the only producer
- *   of 'truncated' and its caller has `entries` in hand, so this is always
- *   available on the path a reader can reach. Omitting it does NOT default the
- *   salvage to zero: the line drops its numbers and says some media could not
- *   be read back, because a caller that forgot an argument must not be able to
- *   tell the owner their media is gone.
+ * REQUIRED when `integrity` is 'truncated': the media frames the reader
+ * actually got back, from its own entries array. storage-backup-1 made
+ * readContainer SALVAGE a damaged media stream instead of throwing, which
+ * is right for import — but the manifest still declares every frame the
+ * export wrote, so `s.mediaCount` becomes a claim about bytes this file can
+ * no longer produce. Verify exists to tell the owner what the file can give
+ * back; reporting the claim instead of the salvage is how someone keeps a
+ * gutted backup and deletes the source. readContainer is the only producer
+ * of 'truncated' and its caller has `entries` in hand, so this is always
+ * available on the path a reader can reach. Omitting it does NOT default the
+ * salvage to zero: the line drops its numbers and says some media could not
+ * be read back, because a caller that forgot an argument must not be able to
+ * tell the owner their media is gone.
  * @returns {{ message: string, level: 'ok' | 'warn' }}
  */
 export function formatVerifyReport(s, integrity, kind, salvaged) {
@@ -381,14 +332,7 @@ export function formatVerifyReport(s, integrity, kind, salvaged) {
       mediaBit = ', plus ' + salvaged.count + ' of ' + s.mediaCount + _mediaNoun(s.mediaCount)
         + ' that can still be read' + (salvaged.bytes ? ' (' + formatBytes(salvaged.bytes) + ')' : '');
     } else {
-      // No count means NO NUMBER. Defaulting the salvage to 0 here would print
-      // "0 of 42 media files still readable" about a backup that may be almost
-      // whole — a caller that forgot an argument would be telling the owner
-      // their media is gone. Unreachable on the web path (readContainer is the
-      // only producer of 'truncated' and its caller passes the count), and
-      // written this way because it will not stay unreachable: the Android
-      // verify path calls with three arguments today only because
-      // v3ImportVerify cannot return 'truncated' yet.
+      // Without a count no number: a 0 would say that all the media are gone.
       mediaBit = ', and some of its ' + s.mediaCount + _mediaNoun(s.mediaCount)
         + ' can’t be read';
     }
@@ -398,8 +342,7 @@ export function formatVerifyReport(s, integrity, kind, salvaged) {
   }
   const body = 'Backup from ' + when + ': ' + detail + mediaBit + '. ';
 
-  // A store the restore will skip is a warning whatever the checksum says: the file reads back, but that part of it
-  // will not restore. Named in plain words, here and on the sheet, not only to screen readers.
+  // A warning whatever the checksum says: that part will not be restored.
   const skippedLine = describeSkipped(s);
   const missing = describeMissingMedia(s);
   let tail;
@@ -415,12 +358,8 @@ export function formatVerifyReport(s, integrity, kind, salvaged) {
   } else if (integrity === 'absent') {
     tail = 'Everything in it can be read. It is an older kind of backup, so make a new one when you can.';
   } else if (integrity === 'truncated') {
-    // Its own branch, not the catch-all below: that one diagnoses the OPPOSITE
-    // failure — bytes appended after the last frame. This file is short, or a
-    // frame disagrees with its manifest entry; either way the media stream
-    // could not be walked to the end. Saying 'unexpected bytes at the end'
-    // about a file that is merely cut off sends the owner looking for the
-    // wrong thing.
+    // Cut short, or a frame that disagrees with the manifest. Not the sentence about bytes at the end, which is the
+    // opposite.
     tail = 'Some photos or voice notes in this file can’t be read. '
       + 'What is counted here can still be restored. '
       + 'Make a new backup.';
@@ -430,25 +369,12 @@ export function formatVerifyReport(s, integrity, kind, salvaged) {
     tail = 'This file may be damaged. It can still be restored, but make a new backup as soon as you can.';
     level = 'warn';
   } else if (integrity === 'malformed' || integrity === 'trailing') {
-    // Structure read fine, the trailer did not. Named explicitly rather than
-    // left as a catch-all: this is a claim about the FILE, and it must only be
-    // made for the two values that actually mean it.
+    // The structure read well, the trailer did not. Only for the two values that mean it.
     tail = 'This file may have been cut short or changed. Make a new backup to be safe.';
     level = 'warn';
   } else {
-    // Anything this function does not recognise, and it is reachable today.
-    // `StorageManager.v3ImportVerify()` returns `error:<reason>` when the
-    // NATIVE verify session itself fails (AppInterface.kt's Failure branch),
-    // and `SettingsScreen`'s Android verify hands that straight through. Until
-    // this arm existed it fell into the trailing-bytes wording above: the
-    // app's own check had failed to run, and the owner was told his backup had
-    // unexpected bytes appended and to make a fresh Export — about a file that
-    // may be perfectly good.
-    //
-    // A value the report does not understand is not evidence about the file.
-    // Say that. The summary above is still real: the manifest was read and
-    // envelope-validated before this ran, so the counts are as good here as
-    // anywhere.
+    // Anything unknown, as v3ImportVerify's `error:<reason>` when the check itself failed: that says nothing about the
+    // file.
     tail = 'The check didn’t finish, so the app can’t say whether this file is damaged. Check it again. If that keeps happening, make a new backup.';
     level = 'warn';
   }
@@ -466,8 +392,7 @@ const ROW_STORES = ['vot-notes', 'vot-annotations', 'vot-journal', 'vot-bookmark
   'vot-notebooks', 'vot-journal-notebooks', 'vot-state'];
 
 /**
- * The visible warning for the parts of a backup the restore will skip (they fail its shape check), or '' when
- * there are none. "This app can't read", not "damaged": a newer app's shape is skipped the same way.
+ * The parts the restore will skip, or ''. "This app can't read", not "damaged": a newer app's shape is skipped as well.
  * @param {ReturnType<typeof summarizeBackupManifest>} s
  * @returns {string}
  */

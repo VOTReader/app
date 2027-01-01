@@ -1,40 +1,16 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   scripture-web/vot-citations — the Volumes' own citations of scripture
-   Cluster F (bundle-d since lz1). Pure: every corpus read goes through the
-   `corpus` argument, never a global.
+/* The Volumes' own citations of Scripture, for the cards of the Scripture Web. In bundle-d. Pure: the corpus comes as
+   an argument, never from a global.
 
-   The Scripture Web asset ships a few thousand curated edges between a Bible verse
-   and a place in the Volumes of Truth (a letter's footnote, a Matthew Study
-   Bible note, a {{ref:}} in Words To Live By, a Bible Study's citation). Since
-   2026-10-18 each edge also says WHERE it was cited: the paragraph (block) of
-   the letter, the footnote number, the n-th inline reference in that block,
-   or the span a study note quotes. This module turns those anchors into what
-   a reader wants on a card:
+   The web's asset says for each edge where it is cited: the block of the letter, and the footnote's number, the n-th
+   inline reference, or the span a study note quotes. Here those become what a reader sees (citationsForVerse,
+   letterCiteSites, excerptFor).
 
-     citationsForVerse(graph, verseId, corpus)  the Volumes' words that cite
-       this verse, in reading order (collection, then letter, then paragraph),
-       each with the citing sentence(s) and a reader key that opens the letter
-       AT that paragraph;
-     letterCiteSites(graph, key)  every place one letter (or study chapter)
-       cites a verse, in reading order;
-     excerptFor(corpus, letterKey, paragraph, cite)  the sentence(s) around
-       one citation, clean (no footnote numbers, no inline references, no
-       emphasis markers), at most EXCERPT_MAX characters.
+   The asset holds places and never words: those are read from the corpus, so no old quotation outlives a correction.
+   Before the corpus is here every citation comes back with its title and `excerpt: ''`; ask again once it is.
 
-   The asset stores anchors, never text: the words are read at runtime from
-   the corpus the reader already loaded (the Volumes bundle and the Bible
-   Studies), so a corrected letter never leaves a stale quotation behind and
-   the asset stays small (the measurement is in the generator's header).
-   When the corpus has not landed yet every citation still comes back, with
-   its title from the asset's own index and `excerpt: ''`; re-run once it has.
-
-   THE TEXT DOMAIN. Offsets in the asset (a votNote's quoted span) are offsets
-   into `formatAText` / `formatBText` below, and tools/gen-scripture-web.mjs
-   imports these same functions to compute them, so the two cannot drift. The
-   domain is the reader's text (utils/segment-dom-text.js segmentsReadText:
-   the collision guard, letter-link labels, no footnote numbers) with every
-   {{ref:}} token removed and poetry lines joined by '\n'.
-   ═══════════════════════════════════════════════════════════════════════ */
+   THE TEXT DOMAIN. The asset's offsets count in `formatAText` / `formatBText` below, and tools/gen-scripture-web.mjs
+   imports these same functions. It is the reader's text (segment-dom-text.js segmentsReadText) without the {{ref:}}
+   tokens, a poem's lines joined by '\n'. */
 
 import { COLLECTIONS, READING_CHAIN } from '../../data/scripture-resolution.js';
 import { segmentRenderText } from '../segment-dom-text.js';
@@ -69,11 +45,9 @@ export function collectionName(volKey) {
 const REF_TOKEN = /\{\{ref:([^}]+)\}\}/g;
 
 /**
- * One run of Format A segments as the reader reads it, with every footnote
- * marker and inline {{ref:}} removed and the place each stood recorded.
- * Mirrors segmentsReadText (segment-dom-text.js): the collision guard runs
- * over the run without its footnote markers, a letter-link prints its label,
- * a stanza break reads as a space (after a line break, as nothing more).
+ * One run of segments as the reader reads it, without footnote markers and {{ref:}}, and where each of them stood. As
+ * segmentsReadText does it: the collision guard runs without the markers, a letter-link gives its label, a stanza break
+ * is a space (nothing more after a line break).
  * @param {Array<any>} segments
  * @param {{text:string, fn:Array<[string, number]>, refs:Array<[string, number]>}} acc
  */
@@ -107,10 +81,10 @@ function appendRun(segments, acc) {
 }
 
 /**
- * A Format A block (a letter's or a Bible Study's) in the citation text domain.
+ * A Format A block (a letter's, a Bible Study's) in the text domain.
  * @param {any} block
  * @returns {{text:string, fn:Array<[string, number]>, refs:Array<[string, number]>}}
- *   fn: [footnote number, offset]; refs: [reference, offset], in document order
+ * fn: [footnote number, offset]; refs: [reference, offset], in document order
  */
 export function formatAText(block) {
   const acc = { text: '', fn: [], refs: [] };
@@ -127,9 +101,8 @@ export function formatAText(block) {
 }
 
 /**
- * A Format B paragraph (Words To Live By, The Blessed, Holy Days) in the
- * citation text domain: emphasis markers gone, {{ref:}} and {{nav:}} tokens
- * removed, a source line ("[From “…” ~ Volume 7]") removed, line breaks kept.
+ * A Format B paragraph in the text domain: without emphasis markers, {{ref:}}, {{nav:}} and the source line ("[From “…”
+ * ~ Volume 7]"); line breaks stay.
  * @param {string} raw paragraph text
  * @returns {{text:string, fn:Array<[string, number]>, refs:Array<[string, number]>}}
  */
@@ -153,10 +126,8 @@ export function formatBText(raw) {
 /* ── addressing a block ────────────────────────────────────────────────── */
 
 /**
- * The block a citation sits in. `p` is the block index in a Format A entry's
- * `blocks` (or the paragraph index in a Format B entry's `paragraphs`); `sub`
- * reaches inside a Bible Study's prophecy group: [part, index] with part one
- * of intro / ot / nt / vot.
+ * The block a citation stands in: `p` is its place in `blocks` or `paragraphs`; `sub` reaches into a study's prophecy
+ * group: [part, index], the part one of intro / ot / nt / vot.
  * @param {any} entry @param {number} p @param {[string, number]|null|undefined} [sub]
  * @returns {{text:string, fn:Array<[string, number]>, refs:Array<[string, number]>}|null}
  */
@@ -176,11 +147,9 @@ export function blockTextAt(entry, p, sub) {
 }
 
 /**
- * The tail of the reader's key for the block a citation sits in (address stage): the block's id
- * (utils/hl-keys.js blockId), and inside a prophecy group the group's id, the part and the inner
- * block's id. The graph names blocks by place (made with the corpus); the key names them by id.
- * Without the entry (the corpus not landed) the places stand in: an id is its place until an
- * edit reshapes the entry.
+ * The end of the reader's key for that block: its id (utils/hl-keys.js blockId); in a prophecy group the group's id,
+ * the part and the inner block's id. The graph goes by place, the key by id. Without the entry the places stand in, for
+ * an id is its place until an edit reshapes the entry.
  * @param {any} entry @param {number} p @param {[string, number]|null|undefined} [sub]
  * @returns {string}
  */
@@ -226,11 +195,8 @@ function sentences(text) {
 }
 
 /**
- * Tidy a slice of the citation domain for a card: line breaks become `line` (tools/link-pages.mjs keeps them),
- * else a space after a sentence's end and " / " inside one (the way verse is
- * quoted in prose), what a removed reference leaves (" - ", " · ", "()", "(Also see )",
- * ";,, )", "~ ( NKJV)") goes, before the words too,
- * and whitespace collapses.
+ * A slice made fit for a card: a line break becomes `line` (tools/link-pages.mjs keeps them), else a space after a
+ * sentence and " / " within one; what a removed reference leaves behind goes (" - ", "()", "(Also see )", "~ ( NKJV)").
  * @param {string} s @param {string} [line]
  */
 export function cleanExcerpt(s, line) {
@@ -239,9 +205,7 @@ export function cleanExcerpt(s, line) {
     .replace(/([,;])(?:\s*[,;])+/g, (m) => (m.includes(';') ? ';' : ','))
     .replace(/\((?:\s|[,;]|also|see|quotes|i\.e\.)*\)/gi, '')   // brackets with only the words that led to one
     .replace(/[,;\s]+\)/g, ')').replace(/\(\s+/g, '(')
-    // only the dash a removed reference left: one with nothing after it but punctuation or the
-    // line's end ("\s*" before a lookahead that took "\s" let it back off to nothing, so every
-    // spaced dash between two words went too: "the Lord — He is good" lost its dash)
+    // Only a dash with nothing after it but punctuation or the line's end: one between two words stays.
     .replace(/\s+[-–—·~][ \t]*(?=[,.;:!?)\]]|\n|$)/g, '')
     .replace(/\s*\n[\s\n]*/g, (m, off, all) => line || (/[.!?:;…,”’"]$/.test(all.slice(0, off)) ? ' ' : ' / '))
     .replace(/[ \t\u00a0]+/g, ' ')
@@ -265,10 +229,8 @@ function clip(s, max, keep) {
 }
 
 /**
- * The excerpt for a cite point in one block's text: the sentence the cite
- * closes (the words a footnote marker or an inline reference follows), with
- * the sentence before it when that one is short and the pair fits, clipped to
- * EXCERPT_MAX on a word boundary with an ellipsis on the side that was cut.
+ * The sentence a footnote or reference closes, with the one before it when that is short and both fit; cut at a word to
+ * EXCERPT_MAX, with an ellipsis where it was cut.
  * @param {string} text @param {number} at offset of the cite in `text`
  */
 export function excerptAround(text, at) {
@@ -303,8 +265,7 @@ export function excerptAround(text, at) {
 }
 
 /**
- * The excerpt for a quoted span (a Matthew Study Bible note quotes the
- * letter's own words): those words, clipped to EXCERPT_MAX.
+ * The letter's own words that a study note quotes, cut to EXCERPT_MAX.
  * @param {string} text @param {number} at @param {number} len
  */
 export function excerptSpan(text, at, len) {
@@ -323,8 +284,8 @@ export function excerptSpan(text, at, len) {
 
 /**
  * @typedef {{
- *   letter?: (volKey:string, id:string) => any,
- *   studyChapter?: (studyId:string, chapterId:string) => any,
+ * letter?: (volKey:string, id:string) => any,
+ * studyChapter?: (studyId:string, chapterId:string) => any,
  * }} CitationCorpus
  * Two lookups, both optional, both returning null until their corpus lands:
  * `letter` finds an entry (a letter, a preface, a WTLB / Blessed / Holy Days
@@ -333,8 +294,7 @@ export function excerptSpan(text, at, len) {
  */
 
 /**
- * Parse a letter key: "two/the-wide-path", "wtlb1/devotion",
- * "study:more-than-a-man/mtm-ch5". The shape the edges are indexed by.
+ * "two/the-wide-path", "wtlb1/devotion", "study:more-than-a-man/mtm-ch5": what the edges go by.
  * @param {string} key
  * @returns {{volKey?:string, id?:string, studyId?:string, chapterId?:string}|null}
  */
@@ -366,16 +326,13 @@ function entryFor(corpus, key) {
 }
 
 /**
- * The sentence(s) around one citation, or '' when the corpus has not landed
- * (or the anchor no longer fits the text: the asset is regenerated with the
- * corpus, so that means the reader holds a newer letter than the asset).
- *
+ * '' when the corpus is not here, or the place no longer fits: the reader then has a newer letter than the asset.
  * @param {CitationCorpus|null|undefined} corpus
  * @param {string} letterKey  as letterKeyOf builds it
  * @param {number} paragraph  the block (Format A) or paragraph (Format B) index
  * @param {{fn?:string, r?:number, o?:number, n?:number, sub?:[string, number]}} [cite]
- *   which citation in that block: a footnote number, the r-th inline
- *   reference, or a quoted span [o, o+n); none means the block's opening
+ * which citation in that block: a footnote number, the r-th inline
+ * reference, or a quoted span [o, o+n); none means the block's opening
  * @returns {string}
  */
 export function excerptFor(corpus, letterKey, paragraph, cite) {
@@ -412,10 +369,8 @@ export function excerptFor(corpus, letterKey, paragraph, cite) {
 export const ENTRY_COLLECTIONS = new Set(['wtlb1', 'wtlb2', 'blessed', 'holydays']);
 
 /**
- * One shipped site tuple `[v, k, p, extra?, sub?, ve?]` (encodeCites in
- * tools/scripture-web-cites.mjs) as the cite excerptFor takes: extra is a
- * footnote number (string), an inline-ref ordinal (number) or a quoted span
- * [o, n].
+ * One site of the asset, `[v, k, p, extra?, sub?, ve?]` (tools/scripture-web-cites.mjs encodeCites), as excerptFor
+ * takes it: extra is a footnote's number (string), an inline reference's place (number) or a quoted span [o, n].
  * @param {Array<any>} site
  * @returns {{fn?:string, r?:number, o?:number, n?:number, sub?:[string, number]}}
  */
@@ -432,22 +387,21 @@ export function siteCite(site) {
 
 /**
  * @typedef {{ kind:string, p:number, ve:number, fn?:string, r?:number,
- *   o?:number, n?:number, sub?:[string, number] }} CiteSite
- *   one place a verse is cited: kind, block / paragraph, the last verse the
- *   cite covers, and which citation in the block
+ * o?:number, n?:number, sub?:[string, number] }} CiteSite
+ * one place a verse is cited: kind, block / paragraph, the last verse the
+ * cite covers, and which citation in the block
  * @typedef {{ v:number, ve:number, kind:string, key:string, title:string,
- *   ord:number, volKey?:string, letterId?:string, entryId?:string,
- *   studyId?:string, chapterId?:string, studyTitle?:string,
- *   at:CiteSite[] }} CuratedEdge
- *   one edge per (verse, letter), the shape graph.votEdges has carried since
- *   2026-08 (v, kind, volKey + letterId / entryId, or studyId + chapterId)
- *   plus its anchors; `kind` is the first of its sites' kinds in CITE_KINDS
- *   order, `ord` the letter's place in reading order
+ * ord:number, volKey?:string, letterId?:string, entryId?:string,
+ * studyId?:string, chapterId?:string, studyTitle?:string,
+ * at:CiteSite[] }} CuratedEdge
+ * one edge per (verse, letter), the shape graph.votEdges has carried since
+ * 2026-08 (v, kind, volKey + letterId / entryId, or studyId + chapterId)
+ * plus its anchors; `kind` is the first of its sites' kinds in CITE_KINDS
+ * order, `ord` the letter's place in reading order
  */
 
 /**
- * The asset's votCites rows expanded to one edge per (verse, letter), in
- * reading order. decodeGraph calls this; a row it cannot read is skipped.
+ * The asset's votCites as one edge for each verse and letter, in reading order. What it cannot read it skips.
  * @param {Array<any>|null|undefined} rows
  * @returns {CuratedEdge[]}
  */
@@ -532,27 +486,22 @@ const collectionRank = (c) => {
 
 /**
  * @typedef {{
- *   letterKey:string, title:string, collection:string, collectionName:string,
- *   paragraph:number, sub:[string, number]|null, kind:string, kinds:string[],
- *   verse:number, verseEnd:number, excerpt:string, keyTail?:string,
- *   volKey?:string, letterId?:string, entryId?:string, studyId?:string, chapterId?:string,
- *   cite:{fn?:string, r?:number, o?:number, n?:number, sub?:[string, number]},
+ * letterKey:string, title:string, collection:string, collectionName:string,
+ * paragraph:number, sub:[string, number]|null, kind:string, kinds:string[],
+ * verse:number, verseEnd:number, excerpt:string, keyTail?:string,
+ * volKey?:string, letterId?:string, entryId?:string, studyId?:string, chapterId?:string,
+ * cite:{fn?:string, r?:number, o?:number, n?:number, sub?:[string, number]},
  * }} VotCitation
- *   collection: a volKey, or 'studies' (collectionName is then the study's
- *   title); kinds: every kind of citation at that paragraph (a footnote and a
- *   Study Bible note on the same words are one citation); verse..verseEnd:
- *   the passage the citation names, which contains the asked verse
+ * collection: a volKey, or 'studies' (collectionName is then the study's
+ * title); kinds: every kind of citation at that paragraph (a footnote and a
+ * Study Bible note on the same words are one citation); verse..verseEnd:
+ * the passage the citation names, which contains the asked verse
  */
 
 /**
- * The Volumes' words that cite one verse, one per (letter, paragraph), in
- * reading order: collection (READING_CHAIN order, then the Bible Studies),
- * then the letter's place in its collection, then the paragraph. A cite of a
- * range or a whole chapter counts for every verse it covers. A Holy Days
- * entry that re-presents a letter already listed is left out (the album is
- * the same words). Without a corpus (or before it lands) every citation
- * still comes back, with `excerpt: ''`.
- *
+ * The words that cite one verse, one for each letter and paragraph, in reading order (READING_CHAIN, then the Bible
+ * Studies). A cited range or chapter counts for each of its verses. A Holy Days entry whose letter is listed already is
+ * left out: the same words.
  * @param {any} graph  decodeGraph output
  * @param {number} verseId
  * @param {CitationCorpus|null} [corpus]
@@ -629,9 +578,7 @@ function letterIndex(edges) {
 }
 
 /**
- * Every citation site of one letter in reading order (paragraph, then the
- * place in it): what a "verses this letter cites" list draws, each row able
- * to open the letter at its paragraph.
+ * Every place one letter cites a verse, in reading order; each can open the letter there.
  * @param {any} graph @param {string} letterKey
  * @returns {Array<{verse:number, verseEnd:number, paragraph:number, sub:[string, number]|null, kind:string}>}
  */
@@ -650,12 +597,9 @@ export function letterCiteSites(graph, letterKey) {
 /* ── opening a citation ────────────────────────────────────────────────── */
 
 /**
- * The navigateToLink endpoint that opens a citation's letter AT its
- * paragraph: the endpoint's `key` is the reader's block key for that
- * paragraph (letter:<id>:<block>, wtlb:<id>:<paragraph>, a Bible Study's
- * letter:<chapterId>:<block>, or inside a prophecy group
- * letter:<chapterId>:<group>:<part>:<index>), which the reader scrolls to on
- * open. `collection` is the name a reader knows, never the raw volKey.
+ * The navigateToLink endpoint that opens the letter at that paragraph, by the reader's key for the block
+ * (letter:<id>:<block>, wtlb:<id>:<paragraph>, in a prophecy group letter:<chapterId>:<group>:<part>:<index>).
+ * `collection` is the name a reader knows, never the raw volKey.
  * @param {any} c  a VotCitation (or any object with its address fields)
  * @returns {any}
  */
@@ -674,9 +618,8 @@ export function endpointFor(c) {
   }
   const volKey = c.volKey || c.collection;
   const collection = c.collectionName || collectionName(volKey);
-  // The landing a search hit makes (the hub's seam walk F1, 2026-10-22): the citation's own
-  // block, pulsed, with its citing sentence placing the words in it. The key alone centred the
-  // block, and a sentence near a long paragraph's end sat under the bottom edge, unmarked.
+  // As a search hit lands: the block pulses, and the citing sentence places the words in it. By the key alone a
+  // sentence at a long paragraph's end stood below the edge.
   const landing = (unit) => ({
     type: 'excerpt', text: String(c.excerpt || '').replace(/^…|…$/g, ''), letterId: unit, para: p,
   });
@@ -721,9 +664,7 @@ function findById(list, id) {
 }
 
 /**
- * A CitationCorpus over the reader's globals (the Volumes bundle's letter
- * arrays and prefaces, the lazily loaded BIBLE_STUDIES). Reads them at call
- * time, so one corpus object keeps working as bundles land.
+ * The corpus read from the page's globals at the moment of asking, so one object keeps working as bundles land.
  * @param {any} [win] the global object (window); defaults to globalThis
  * @returns {CitationCorpus}
  */
@@ -746,12 +687,11 @@ export function windowCorpus(win) {
 }
 
 /**
- * The asset's studyLinks rows (encodeStudyLinks in tools/scripture-web-cites.mjs)
- * expanded to the graph's prophecy pairs and study letter-links.
+ * The asset's studyLinks (encodeStudyLinks) as the graph's prophecy pairs and study links.
  * @param {Array<any>|null|undefined} rows
  * @returns {{ prophecy: Array<{a:number, b:number, studyId:string, chapterId:string, p:number}>,
- *   votLinks: Array<{kind:'studyLetter', studyId:string, chapterId:string, volKey:string,
- *     letterId:string, p:number, sub?:[string, number]}> }}
+ * votLinks: Array<{kind:'studyLetter', studyId:string, chapterId:string, volKey:string,
+ * letterId:string, p:number, sub?:[string, number]}> }}
  */
 export function expandStudyLinks(rows) {
   /** @type {any[]} */
