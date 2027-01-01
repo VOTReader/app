@@ -408,9 +408,9 @@ the end of its box. */}
               /** Every row of the page, a heading's or some verses'. */
               const rows = parts.flatMap((/** @type {any} */ sec, /** @type {number} */ si) => [
                 ...(headingsVisible && headed(sec) ? [{ key: 'h' + si, sec, si, verses: [], near: '' }] : []),
-                ...rowsOf(sec.verses, first.starts, second.starts).map((verses) => {
+                ...rowsOf(sec.verses, first.starts, second.starts).map((verses, vi) => {
                   const both = [first, second], line = both.every((of) => of.starts && (of.starts.get(verses[0].n) || {}).begins === 'v'), gap = both.some((of) => (linesAt(verses[0], of) || {}).gap);
-                  return { key: String(verses[0].n), sec: null, si, verses, near: gap ? ' is-stanza' : line ? ' is-line' : '' };
+                  return { key: String(verses[0].n), sec: null, si, verses, near: (gap ? ' is-stanza' : line ? ' is-line' : '') + (!vi && headingsVisible && headed(sec) ? ' is-under' : '') };   // under a heading, which only the first column has
                 }),
               ]);
               const cell = (/** @type {number} */ i) => ({ gridRow: i + 2 });

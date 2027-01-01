@@ -3649,8 +3649,8 @@
     .two-cell.is-heading:not(.two-head + *) { padding-top:1.3rem; }
     .two-cell.is-heading > .section-also:last-child { margin-bottom:0.7rem; }
     .two-cell.is-stanza { padding-top:1.3rem; }
-    .two-cell + .two-cell:not(.is-heading, .is-heading + *) > .in-paras { margin-top:0.85em; }
-    .two-cell + .two-cell.is-line:not(.is-heading + *) > .in-paras { margin-top:0.35em; }
+    .two-cell + .two-cell:not(.is-heading, .is-under) > .in-paras { margin-top:0.85em; }
+    .two-cell + .two-cell.is-line:not(.is-under) > .in-paras { margin-top:0.35em; }
     .two-bibles .verse-lines { --hang:calc(1.5 * var(--fs-18)); --step:calc(0.8 * var(--fs-18)); }
     .two-bibles .verse-title { vertical-align:top; }   /* level with a title that stands outside its verse */
     /* A choice stays in the Bible it began in: the other takes none, and while an end is dragged the whole width is its own. */
