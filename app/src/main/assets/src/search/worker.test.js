@@ -89,6 +89,17 @@ describe('the page and a worker that may fail', () => {
     expect(searchWorker()).toBeNull();
   });
 
+  it('gone quiet on a meaning search, and given up by its caller as well, it is there again all the same', async () => {
+    answers['meaning-start'] = (post) => post(READY);
+    expect(await startSemantic()).toBe(true);
+    const quiet = made, asked = watch(semanticDocs('love', (k) => k));
+    await pass(20000);
+    expect(asked.state).toEqual({ value: null });
+    await pass(31000);
+    expect(searchWorker()).not.toBeNull();
+    expect([made === quiet, made.gone]).toEqual([false, false]);
+  });
+
   it('where no worker can run, none is asked for again', async () => {
     answers = {};   // the first: its file never loads, so it never answers
     for (const W of [WorkerHere, undefined, class { constructor() { throw new Error('no workers here'); } }]) {

@@ -73,11 +73,8 @@ function request(op, data, onPart, quietMs) {
   });
 }
 
-/** Give the worker up: what it held is done on the page from now on, and its open requests are refused. */
-const close = (/** @type {string} */ why) => fail(why);
-
 /** One per worker started, so a caller can tell a worker that came back from the one it used before. */
-let client = { request, close };
+let client = { request, close: fail };
 
 /** The search worker, started on first use; null where this page cannot have one (or while one that failed cools down). */
 export function searchWorker() {
@@ -96,7 +93,8 @@ export function searchWorker() {
       return null;
     }
     const w = worker;
-    client = { request, close };
+    // close gives this worker up: what it held is done on the page from now on. (Once: one the wait already gave up is not running, and failed again it would stay off for the session.)
+    client = { request, close: (why) => { if (worker === w) fail(why); } };
     worker.onmessage = messagesInShares((e) => {
       const m = e.data || {};
       const p = pending.get(m.id);
