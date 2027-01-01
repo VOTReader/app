@@ -429,10 +429,12 @@ export function AudioCollectionScreen({ volKey, onBack, backLabel = 'Back to Lis
                       {(allChapters === item.id ? chapters : chapters.slice(0, CHAPTERS_SHOWN)).map((/** @type {any} */ track, /** @type {number} */ index) => {
                         const chapterNum = index + 1;
                         const playingThis = !!(current && current.url === track.url);
+                        // A tap on the row plays it, as a letter's title does; on the one that plays, it pauses.
+                        const play = () => { if (playingThis) AudioPlayer.toggle(); else AudioPlayer.playBibleBook({ volKey, bookId: item.id, label, chapterNum }); };
                         // listen.html au-chapters: the number, its headings under it, the length at the right.
                         return (
-                          <ListRow key={track.url} current={playingThis}
-                            lead={<RowPlay label={'Play ' + chapterName(name, chapterNum)} onClick={() => AudioPlayer.playBibleBook({ volKey, bookId: item.id, label, chapterNum })} />}
+                          <ListRow key={track.url} current={playingThis} onClick={play} chevron={false}
+                            lead={<RowPlay label={(playingThis && live ? 'Pause ' : 'Play ') + chapterName(name, chapterNum)} playing={playingThis && live} onClick={play} />}
                             title={track.partLabel || ('Chapter ' + chapterNum)} meta={chapterTitleOf(track) || null}
                             value={secondsOf(track.url) ? formatClock(secondsOf(track.url)) : ''} />
                         );
