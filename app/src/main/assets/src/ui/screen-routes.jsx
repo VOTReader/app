@@ -1607,11 +1607,7 @@ export function buildScreenRoutes({
         onPush={(frame) => setAudioColKey((key) => pushSongsFrame(key, frame))}
         onReplaceTop={(frame) => setAudioColKey((key) => replaceSongsTop(key, frame))}
         onBack={_songsBack}
-        rootBackLabel={navOrigin && navOrigin.label ? navOrigin.label
-          : !navOrigin || navOrigin.screen === 'home' ? 'Read'
-          : navOrigin.screen === 'audio-library' ? 'Listen'
-          : navOrigin.screen === 'search' ? 'Search'
-          : 'Back'}
+        rootBackLabel={(navOrigin && navOrigin.label) || navOriginLabel(navOrigin)}
       />
     ),
     'audio-library-saved': () => (
