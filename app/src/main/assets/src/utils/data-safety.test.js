@@ -553,7 +553,7 @@ describe('damage, copies, restore', () => {
       const reload = vi.fn();
       expect(await DataSafety.run({ sink, reload })).toBe('damaged');
       expect(reload).not.toHaveBeenCalled();
-      expect(StorageHealth.getReport().dataMissing).not.toBeNull();
+      expect(StorageHealth.getReport().dataMissing).toMatchObject({ coming: false });
     });
 
     it('REPRO: a nearly full phone that Chrome clears every half hour gets its library back every time', async () => {
@@ -730,6 +730,36 @@ describe('damage, copies, restore', () => {
           expect(notes().sort()).toEqual(['a1', 'a2', 'mine', 'theirs']);
         });
 
+        it('an entry of the journal that one of two tabs deleted does not come back by the other one, whichever saves last', async () => {
+          const e = (/** @type {string} */ id, updated = 5) => ({ id, title: id, blocks: [], created: 1, updated });
+          const entries = () => JSON.parse(sink.save.mock.calls.at(-1)[0]).stores['vot-journal'].list.map((/** @type {any} */ x) => x.id).sort();
+          const journal = CachedStore('vot-journal', { list: [] }, { idb: true });
+          await IDBAdapter.put('vot-journal', 'v', { list: [e('a')] });
+          await journal._hydrate();
+          await healthyBoot(sink);
+          journal._cache = { list: [e('a'), e('deleted'), e('back'), e('written', 90)] };        // it never heard of the deletions
+          await gone();
+          await saved();
+          const theirs = JSON.parse(sink.save.mock.calls.at(-1)[0]);
+          theirs.stores = { ...theirs.stores, 'vot-journal': { list: [e('a'), e('back'), e('theirs')], gone: { deleted: 50, back: 40, written: 50 } } };
+          await sink.save(JSON.stringify(theirs));
+          expect(await DataSafety.saveLatest({ sink })).toBe('snapshotted');
+          expect(entries()).toEqual(['a', 'back', 'theirs', 'written']);
+          journal._cache = { list: [e('a'), e('back')], gone: { theirs: 60, back: 60 } };        // and the other way about
+          await DataSafety.saveLatest({ sink });
+          expect(entries()).toEqual(['a', 'back']);
+          // The later time of each deletion, from either of the two: an older one let the entry come back by a third tab.
+          journal._cache = { list: [e('a'), e('back')], gone: { theirs: 60, back: 60, deleted: 20 } };
+          await DataSafety.saveLatest({ sink });
+          expect(JSON.parse(sink.save.mock.calls.at(-1)[0]).stores['vot-journal'].gone).toEqual({ deleted: 50, written: 50, theirs: 60, back: 60 });
+          // He once deleted all his data, so '*' is in both: an entry written since and deleted in the other tab is no entry put back.
+          journal._cache = { list: [e('a', 200), e('x', 200)], gone: { '*': 100 } };
+          theirs.stores['vot-journal'] = { list: [e('a', 200)], gone: { '*': 100, x: 300 } };
+          await sink.save(JSON.stringify(theirs));
+          await DataSafety.saveLatest({ sink });
+          expect(entries()).toEqual(['a']);
+        });
+
         it('the reader cleared the site himself (localStorage went too): nothing is kept, now or later', async () => {
           await healthyBoot(sink);
           byName('vot-notes')._cache = { ...NOTES, a4: note('a4') };
@@ -776,6 +806,18 @@ describe('damage, copies, restore', () => {
           vi.mocked(IDBAdapter.openInfo).mockReturnValue(null);
           localStorage.clear(); DataSafety._resetForTests(); setStoreWriteFence(false); StorageHealth.setDataMissing(null);
         }
+      });
+
+      it('where the database is new, the library comes back by itself beside what was made since', async () => {
+        const sink = memorySink(), marks = (/** @type {string[]} */ ids) => ({ 'vot-notes': Object.fromEntries(ids.map((id) => [id, { id, text: id }])) });
+        await snapshotYesterday(sink, marks(['one', 'two', 'three']));
+        await wipe();
+        await seed(marks(['since']));
+        const reload = vi.fn(() => { expect(StorageHealth.getReport().dataMissing.coming).toBe(true); }), ids = async () => Object.keys(await IDBAdapter.get('vot-notes', 'v')).sort();
+        await IDBAdapter.put('meta', 'new', 1);
+        expect(await DataSafety.run({ sink, reload })).toBe('restored');
+        expect(await ids()).toEqual(['one', 'since', 'three', 'two']);
+        expect(reload).toHaveBeenCalledTimes(1);
       });
 
       it("Clear All's own token holds on the fresh database Clear All made: a copy its delete left goes now, or is no more the newest", async () => {

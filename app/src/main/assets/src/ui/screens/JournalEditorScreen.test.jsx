@@ -277,7 +277,9 @@ describe('photos', () => {
     expect(updateHolds()).toHaveLength(1);
     await ms(5000);
     expect([updateHolds(), words().filter(Boolean)]).toEqual([[], ['words', 'one', 'two']]);
-    open(); tap(PHOTO); fireEvent.pointerDown(document.body);   // he picks none
+    open(); tap(PHOTO); fireEvent.pointerDown(document.body);   // he picks none, in a browser that does not say so
+    expect(updateHolds()).toHaveLength(1);
+    vi.spyOn(document, 'hasFocus').mockReturnValue(true); await ms(10000);
     expect(updateHolds()).toEqual([]);
   });
 });

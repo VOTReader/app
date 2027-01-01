@@ -594,6 +594,17 @@ describe('the media store', () => {
       spy.mockRestore();
     });
 
+    it('a question that hears only an error as the browser closes the database gets its no, and is not waited for forever', async () => {
+      await JournalMediaStore.put({ id: 'one', type: 'image', blob: makeBlob(8, 'image/jpeg') });
+      const t = Object.assign(new EventTarget(), { error: null, objectStore: () => ({ getAllKeys: () => ({}) }) });
+      const spy = vi.spyOn(IDBDatabase.prototype, 'transaction').mockReturnValueOnce(t), asked = JournalMediaStore.allIds();
+      await vi.waitFor(() => expect(spy).toHaveBeenCalled());
+      t.dispatchEvent(new Event('error'));
+      await expect(asked).rejects.toBeTruthy();
+      spy.mockRestore();
+      expect(await JournalMediaStore.allIds()).toContain('one');
+    });
+
     it('closes on versionchange so Clear All can delete and then reopen the database', async () => {
       await JournalMediaStore.put({ id: 'before-clear', type: 'image', blob: makeBlob(8, 'image/jpeg') });
 

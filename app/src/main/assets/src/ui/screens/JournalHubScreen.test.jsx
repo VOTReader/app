@@ -30,7 +30,7 @@ const HUB = <JournalHubScreen onBack={() => {}} onOpenEntry={() => {}} onCreateE
 let disk, memos;
 
 beforeEach(() => {
-  vi.restoreAllMocks(); disk = memoryDisk(); memos = [MEMO];
+  vi.restoreAllMocks(); disk = memoryDisk(); memos = [MEMO]; letTakeGo('m7');
   Object.assign(globalThis, G, {
     JournalMediaStore: {
       get: async (id) => memos.find((m) => m.id === id) || null, unclaimed: async (held) => memos.filter((m) => !held.includes(m.id)),
