@@ -439,12 +439,13 @@ export function mergeWords(base, ours, theirs) {
 
 /**
  * The journal `here` without the entries that `there` deleted ('*': all of them) after they were last written. One that `here`
- * knows to have been deleted, and holds all the same, was put back: it stays.
+ * knows to have been deleted after that, and holds all the same, was put back: it stays. (An entry written after "Delete all my
+ * data" is not one that was put back, though '*' names it too.)
  * @param {any} here @param {any} there @param {(id: string) => boolean} [only]
  */
 export function withoutDeleted(here, there, only) {
   const at = (/** @type {any} */ j, /** @type {string} */ id) => { const g = _obj(_obj(j).gone); return Math.max(g[id] || 0, g['*'] || 0); };
-  return { ..._obj(here), list: _arr(_obj(here).list).filter((r) => !(r && at(there, r.id) > 0 && at(there, r.id) >= _stamp(r) && !at(here, r.id) && (!only || only(r.id)))) };
+  return { ..._obj(here), list: _arr(_obj(here).list).filter((r) => !(r && at(there, r.id) > 0 && at(there, r.id) >= _stamp(r) && !(at(here, r.id) && at(here, r.id) >= _stamp(r)) && (!only || only(r.id)))) };
 }
 
 /** What either of two journals says was deleted: the last fifty, each with the later of its two times. Null when there is none.
