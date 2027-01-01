@@ -1534,6 +1534,7 @@ export const LS_SKIP_LIST = Object.freeze([
   'vot-sw-spot',                  // ScriptureWebScreen: where the web was left (the Scripture Web lane's key)
   'vot-auto-downloads',           // utils/auto-download.js (the offline downloads lane's keys)
   'vot-auto-gone',
+  'vot-meaning-looked',           // utils/sw-register.js: when a phone never known to be on Wi-Fi last looked for newer meaning files
   // data-rest-n3 (audit 2026-11-23): the website's analytics opt-out, set by index.html's beacon script
   // (?nostats=1). Swept, a marked browser started counting as a visitor again.
   'vot-no-stats',

@@ -45,7 +45,7 @@ import { DiagnosticLog } from './diagnostic-log.js';
 import { showToast } from './toast.js';
 import { markUpdateReload } from './update-toast.js';
 import { onIdle } from './on-idle.js';
-import { bulkDownloadsOk } from './metered-link.js';
+import { bulkDownloadsOk, _connection } from './metered-link.js';
 import { updateHolds, whenUpdateUnheld } from './update-hold.js';
 import { registeredStores } from '../stores/cached-store.js';
 import { DataSafety } from './data-safety.js';
@@ -320,12 +320,26 @@ export async function olderTabs() {
    all again later. Such a page warms when the worker takes it over, or not at all. */
 const WARM_AFTER_MS = 60 * 1000;
 const SEMANTIC_STORE = 'vot-semantic-v1';
+/* NEVER ON WI-FI, AS FAR AS ANYONE CAN TELL (vm-41, 2026-12-31): an iPhone cannot say, and some phones have mobile data alone. The files
+   such a phone held went on for good, and a letter added since was found there by its words alone. Holding them, it looks for newer ones
+   once in two weeks: one small list, and only the files that changed. Not on Data Saver, nor with Download only on Wi-Fi. */
+const LOOK_EVERY_MS = 14 * 24 * 60 * 60 * 1000, LOOKED_KEY = 'vot-meaning-looked';
+async function dueOffWifi() {
+  try {
+    const c = _connection(), settings = (typeof StateStore !== 'undefined' && StateStore.get().settings) || {};
+    if ((c && c.saveData) || settings.downloadWifiOnly === true || Date.now() - (Number(localStorage.getItem(LOOKED_KEY)) || 0) < LOOK_EVERY_MS) return false;
+    return (await (await caches.open(SEMANTIC_STORE)).keys()).some((r) => /\/units-/.test(r.url));
+  } catch (_e) { return false; }
+}
 export function warmMeaningSearch() {
-  if (!bulkDownloadsOk()) return;
   const warm = () => onIdle(() => { void warmMeaningFiles(); }, { timeout: 30000, fallbackDelay: 1000 });
-  setTimeout(() => {
+  setTimeout(async () => {
     const sw = navigator.serviceWorker;
-    if (!sw || !bulkDownloadsOk()) return; // the link can change in the minute
+    if (!sw) return;
+    if (!bulkDownloadsOk()) {
+      if (!await dueOffWifi()) return;
+      try { localStorage.setItem(LOOKED_KEY, String(Date.now())); } catch (_e) { return; /* it would look at every start */ }
+    }
     if (sw.controller) warm();
     else sw.addEventListener('controllerchange', warm, { once: true });
   }, WARM_AFTER_MS);

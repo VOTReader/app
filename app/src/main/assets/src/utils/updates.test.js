@@ -726,6 +726,29 @@ describe('the files of the meaning search', () => {
       }
       delete /** @type {any} */ (navigator).connection;
     });
+    it('an iPhone, or a phone with mobile data alone, that holds the files looks once in two weeks for what changed; not on Data Saver or with Download only on Wi-Fi', async () => {
+      const DAY = 24 * 60 * 60 * 1000, looks = async (/** @type {any} */ conn, /** @type {any} */ settings = {}) => {
+        Object.defineProperty(navigator, 'connection', { value: conn, configurable: true });
+        vi.stubGlobal('StateStore', { get: () => ({ settings }) });
+        const got = [];
+        stubFetch(got);
+        warmMeaningSearch();
+        await vi.advanceTimersByTimeAsync(120 * 1000);
+        return got;
+      };
+      vi.useFakeTimers();
+      stubWorker(true);
+      localStorage.removeItem('vot-meaning-looked');
+      vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('iPhone');
+      vi.stubGlobal('caches', { open: async () => ({ keys: async () => [{ url: 'https://x/semantic/units-0.bin' }], match: async (/** @type {string} */ u) => (/\/(vocab\.txt|model\.onnx)$/.test(String(u)) ? { ok: true } : undefined) }) });
+      for (const [conn, set] of [[{ type: 'cellular', saveData: true }, {}], [{ type: 'cellular' }, { downloadWifiOnly: true }]]) expect(await looks(conn, set)).toEqual([]);
+      expect(await looks(undefined)).toEqual(['manifest.json', 'units-1.bin']);
+      expect(await looks(undefined)).toEqual([]);
+      await vi.advanceTimersByTimeAsync(14 * DAY);
+      expect(await looks({ type: 'cellular' })).toEqual(['manifest.json', 'units-1.bin']);
+      delete /** @type {any} */ (navigator).connection;
+      localStorage.removeItem('vot-meaning-looked');
+    });
   });
 });
 
