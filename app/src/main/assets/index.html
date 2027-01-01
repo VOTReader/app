@@ -81,7 +81,7 @@
      (src/hooks/use-page-address.js). The same link tapped again comes as a "replace" with the state still there. */
   try {
     var nav = window.navigation, how = nav && nav.activation, name = /[^\/]*$/.exec(location.pathname)[0], ask = /[?&](p|songs|garden|plan|page)=/.test(location.search);
-    if (!/^[\w-]+$/.test(name)) name = '';
+    if (!/^[\w%:,'-]+$/.test(name)) name = '';
     if (history.state && !(how && how.navigationType === 'replace')) {
       if (name) window.__votPage = name + location.hash;
       if (ask) history.replaceState(history.state, '', location.pathname);

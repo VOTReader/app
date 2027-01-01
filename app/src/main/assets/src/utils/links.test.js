@@ -303,7 +303,7 @@ describe("a page's own name", () => {
       const WRITTEN = {
         'psalm-121': '?p=bible:psalms:121:1&page=psalms-121', Psalm_121: '?p=bible:psalms:121:1&page=psalms-121', '1-john-3': '?p=bible:1john:3:1&page=1john-3', 'i-samuel-3': '?p=bible:1samuel:3:1&page=1samuel-3',
         'rev-21': '?p=bible:revelation:21:1&page=revelation-21', 'matt-5': '?p=bible:matthew-plain:5:1&page=matthew-5', 'song-of-solomon-2': '?p=bible:songofsolomon:2:1&page=songofsolomon-2',
-        'john-3-16': '?p=bible:john:3:16', 'jude-3': '?p=bible:jude:1:3',
+        'john-3-16': '?p=bible:john:3:16', 'john3:16': '?p=bible:john:3:16', 'John 3:16': '?p=bible:john:3:16', 'jude-3': '?p=bible:jude:1:3',
       };
       for (const [typed, asks] of Object.entries(WRITTEN)) expect(askOfPage(typed).search, typed).toBe(asks);
       expect(askOfPage('psalm-121', '7').search).toBe('?p=bible:psalms:121:7');

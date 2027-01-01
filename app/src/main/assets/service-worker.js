@@ -1789,8 +1789,8 @@ async function semanticResponse(event, networkFirst) {
    old build's own update reload does (mark it, let the page save, reload), at most once a minute per tab. Only this
    worker's own dist/. No future file may take these names. */
 const SW_DIR = (self.location.pathname || '/').replace(/[^/]*$/, '');
-/* A page's name. GitHub shows privacy.html at /app/privacy, offline.html at /app/offline. */
-const PAGE_NAME = /^(?!(privacy|offline)$)[\w-]+$/;
+/* A page's name, or a verse as people write one (John%203:16). GitHub shows privacy.html at /app/privacy, offline.html at /app/offline. */
+const PAGE_NAME = /^(?!(privacy|offline)$)[\w%:,'-]+$/;
 const LINK_ASK = /[?&](p|songs|garden|plan)=./;
 const RETIRED_SCREEN_FILE = /^dist\/(?:bundle-[e-h]\.js|screens-[e-h]\.min\.css)$/;
 const RETIRED_BUNDLE_RELOAD = [

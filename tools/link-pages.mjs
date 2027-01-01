@@ -236,7 +236,7 @@ export function notFoundHtml() {
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>VOTReader</title><meta name="robots" content="noindex"><meta name="referrer" content="origin">
 <style>html{background:#000;color:#f5ecdb;font:18px/1.5 Georgia,serif;text-align:center}body{margin:30vh 24px 0}a{color:#d9b65c}</style>
-<script>(function(){${FROM}var n=/^${base.replace(/\//g, '\\/')}([\\w%,'-]+)\\/?$/.exec(location.pathname);if(${ASKS})location.replace('${base}'+location.search);else if(n)location.replace('${base}?page='+n[1]+location.hash)})()</script>
+<script>(function(){${FROM}var n=/^${base.replace(/\//g, '\\/')}([\\w%:,'-]+)\\/?$/.exec(location.pathname);if(${ASKS})location.replace('${base}'+location.search);else if(n)location.replace('${base}?page='+n[1]+location.hash)})()</script>
 </head><body><p>This page is not here.</p><p><a href="${base}">Open VOTReader</a></p></body></html>
 `;
 }
