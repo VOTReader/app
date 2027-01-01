@@ -73,7 +73,7 @@ export function _srcFor(track) {
  * @param {Track} track @returns {boolean}
  */
 export function _holdsOtherForm(track) {
-  return !_native && !!_el && !_el.error && OfflineAudio.webSameRecording(track.url, _el.src);
+  return !_native && !!_el && !_el.error && (OfflineAudio.webSameRecording(track.url, _el.src) || SongKeep.isCopyOf(songIdOfKey(track.key), _el.src));
 }
 
 /**

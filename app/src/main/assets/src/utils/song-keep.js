@@ -88,6 +88,8 @@ const _notes = new Map();
 const _askedBy = new Map();
 /** @type {{ id: string, url: string } | null} the one object URL alive */
 let _live = null;
+/** @type {Map<string, string>} every object URL made here, and its song: the player may still hold one whose copy has gone */
+const _made = new Map();
 let _nativeHooked = false;
 /** @type {{ v: number, map: Map<string, { url: string, bytes: number, savedAt: number }> } | null} */
 let _nativeIndex = null;
@@ -843,11 +845,15 @@ function objectUrlFor(id) {
   if (!rec) return '';
   if (_live && _live.id === id) return _live.url;
   const url = URL.createObjectURL(rec.blob);
+  _made.set(url, /** @type {string} */ (id));
   const old = _live;
   _live = { id: /** @type {string} */ (id), url };
   if (old) _revokeLater(old.url);
   return url;
 }
+
+/** Whether `src` is this song's kept copy, also one that has gone. @param {unknown} id @param {string} src */
+const isCopyOf = (id, src) => _made.get(src) === id;
 
 /** The track moved off a kept song: let its object URL go. */
 function releaseObjectUrl() {
@@ -890,6 +896,7 @@ export const SongKeep = {
   removeAll,
   missing,
   objectUrlFor,
+  isCopyOf,
   releaseObjectUrl,
   noteFor,
   waiting,
