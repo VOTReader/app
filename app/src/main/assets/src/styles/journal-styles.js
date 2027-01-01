@@ -257,7 +257,7 @@
 
   // ── W2c (mock v2 l-jview, l-jedit, l-jins, l-jrec) ─────────────────────────────
   // The entry's head: the title in the reader's face, the date as a plain meta line.
-  R('.jrn-viewer-title, .jrn-editor-title { font-family: var(--font-serif); font-size: var(--ts-display); line-height: 1.2; font-weight: 500; color: var(--text-1); margin: 0; }');
+  R('.jrn-viewer-title, .jrn-editor-title { font-family: var(--font-serif); font-size: min(var(--ts-display), 10vw); overflow-wrap: break-word; line-height: 1.2; font-weight: 500; color: var(--text-1); margin: 0; }');
   R('.jrn-editor-title { background: none; outline: none; }');
   R('.jrn-viewer-date, .jrn-editor-date { font-family: var(--font-ui); font-size: var(--ts-meta); line-height: var(--lh-meta); color: var(--text-2); margin-top: var(--sp-1); }');
   R('.jrn-viewer-date .jrn-card-time { white-space: nowrap; }');

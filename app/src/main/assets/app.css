@@ -121,7 +121,7 @@
       /* lw-data-7: at large text an action toast's words took one line each and pushed its button off the side; the
          button goes under the words instead (the write-failure, unreadable-store and listening toasts). */
       .vot-large-text .vot-toast-action { flex-wrap:wrap; }
-      .vot-large-text .vot-toast-action .vot-escape-btn, .vot-large-text .vot-toast-action .vot-toast-link { margin-left:0; padding-left:0; }
+      .vot-large-text .vot-toast-action .vot-escape-btn, .vot-large-text .vot-toast-action .vot-toast-link { margin-left:0; padding-left:0; max-width:100%; white-space:normal; text-align:start; }
 
       /* copy-fallback (A15) — the passage a Copy / Share could not deliver,
          kept on screen in a bottom sheet with a retry (CopyFallbackSheet.jsx;
@@ -1278,7 +1278,7 @@
         color: var(--text-1); font-family: var(--font-serif); font-size: var(--ts-body); font-weight: 500; line-height: 1.25;
         overflow-wrap: break-word;   /* no text-wrap: balance: it evens out all the lines of a long name, and the clamp then shows less of it */
       }
-      .vot-large-text .audio-bar-title { font-size: min(var(--ts-body), 22px); hyphens: auto; hyphenate-limit-chars: 12 5 5; }   /* on a 360 px phone "Recompense" broke inside the word */
+      .vot-large-text .audio-bar-title { font-size: min(var(--ts-body), 22px); }
       .audio-bar-part { color: var(--cream-muted); }
       /* Line 2 is one line of whole parts: what has no room wraps to a second line nobody sees (on a 360 px phone it
          read "1 of 28 · 2 min le…"), at large text too: three lines of it took a fifth of the page. Each part's dot hangs in front of it, and the
@@ -2317,10 +2317,11 @@
       .study-panels .scripture-ref:active { background: var(--pressed); }
       .study-panels .scripture-ref:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
       .scripture-ref-tag, .inline-note-tag { flex: none; min-width: 3.4em; color: var(--accent); font-family: var(--font-ui); font-size: var(--ts-meta); font-variant-numeric: tabular-nums; }
-      .scripture-ref-text { flex: 1; min-width: 0; color: var(--text-1); font-size: var(--fs-16); font-weight: 500; line-height: 1.35; overflow-wrap: break-word; }
+      .scripture-ref-text { flex: 1 1 min-content; min-width: 0; color: var(--text-1); font-size: min(var(--fs-16), 10vw); font-weight: 500; line-height: 1.35; overflow-wrap: break-word; }
       .study-panels .scripture-ref-note { align-items: baseline; cursor: default; }
       .study-panels .scripture-ref-note:active { background: none; }
       .scripture-ref-note .scripture-ref-text { color: var(--text-2); font-family: var(--font-serif); font-style: italic; font-weight: 400; }
+      .vot-large-text .study-panels .scripture-ref { flex-wrap: wrap; }
       .scripture-ref-chevron { flex: none; color: var(--accent); }   /* the kit chev (UiIcon), vot-ui */
       .study-panels .vot-note { display: block; width: 100%; margin: 0; padding: 14px var(--card-pad); border: 0; border-radius: 0; background: none; color: inherit; font: inherit; text-align: left; box-sizing: border-box; }
       .vot-note-tappable { cursor: pointer; }
@@ -2330,7 +2331,7 @@
       .vot-note-ref, .inline-vot-ref { color: var(--accent); }
       :is(.vot-note-ref, .inline-vot-ref):has(+ :is(.vot-note-vol, .inline-vot-vol))::after { content: '\00a0\00b7  '; }   /* (the first space ends the escape) one running line: the volume's name goes on where the verses end, and breaks between its words */
       .vot-note-chevron, .inline-vot-chevron { position: absolute; right: 0; top: 0; height: calc(var(--lh-meta) * 1em); color: var(--accent); }
-      .vot-note-letter, .inline-vot-letter { margin-top: 2px; color: var(--text-1); font-family: var(--font-serif); font-size: var(--ts-headline); font-weight: 500; line-height: 1.3; }
+      .vot-note-letter, .inline-vot-letter { margin-top: 2px; color: var(--text-1); font-family: var(--font-serif); font-size: min(var(--ts-headline), 10vw); font-weight: 500; line-height: 1.3; }
       .vot-note-excerpt { white-space: pre-line; overflow-wrap: break-word; margin-top: var(--sp-1); color: var(--text-2); font-family: var(--font-serif); font-size: var(--ts-body); line-height: 1.5; }
       .footnote-list-item.is-letter { grid-template-columns: 0 minmax(0, 1fr) 24px; padding-inline: var(--card-pad); }
       .is-letter .footnote-list-name { grid-column: 1 / -1; }   /* the letter's name goes on under the arrow, as wide as its words: at large text the longest words need it */
@@ -2383,7 +2384,7 @@
       .inline-note-plain .inline-note-cite { color: var(--text-2); font-family: var(--font-serif); font-style: italic; font-weight: 400; line-height: 1.5; }
       .inline-note-chevron { flex: none; color: var(--accent); }
       .inline-vot-note { display: block; width: 100%; margin: 0; padding: 14px var(--card-pad); border: 0; border-radius: 0; background: none; color: inherit; font: inherit; text-align: left; box-sizing: border-box; }
-      .inline-vot-excerpt { white-space: pre-line; margin-top: var(--sp-1); color: var(--text-2); font-family: var(--font-serif); font-size: var(--ts-body); line-height: 1.55; }
+      .inline-vot-excerpt { white-space: pre-line; overflow-wrap: break-word; margin-top: var(--sp-1); color: var(--text-2); font-family: var(--font-serif); font-size: var(--ts-body); line-height: 1.55; }
       .inline-vot-note-tappable { cursor: pointer; }
       .inline-vot-note-tappable:active { background: var(--pressed); }
       .inline-vot-note-tappable:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
@@ -2700,8 +2701,8 @@
     .verse-sheet .sc-compare { margin-top:0; }
     .verse-sheet .sc-compare-row:first-child { box-shadow:none; }
     .verse-sheet .ui-seg-item { flex:1 1 auto; }
-    .vot-large-text .verse-sheet .sc-compare-row { grid-template-columns:1fr; }
-    .vot-large-text .verse-sheet .sc-compare-body { grid-column:1; }
+    .vot-large-text .sc-compare-row { grid-template-columns:1fr; }
+    .vot-large-text .sc-compare-row > :is(.sc-compare-text, .sc-compare-body) { grid-column:1; }
     .verse-sheet .ui-row { width:calc(100% + 2 * var(--card-pad)); margin:0 calc(-1 * var(--card-pad)); padding-right:var(--card-pad); }
     .verse-sheet .ui-row + .ui-row::before { left:var(--card-pad); right:var(--card-pad); }
     .verse-sheet-row .ui-row-title { color:var(--accent); white-space:normal; overflow-wrap:break-word; }
@@ -2791,7 +2792,8 @@
     .vot-large-text :is(.note-card:not(.rail), .footnote-list-more) .note-acts:has(> :nth-child(4)) .note-act { flex-direction:row; justify-content:flex-start; gap:8px; min-height:48px; padding:6px 10px; text-align:left; }
     .vot-large-text .footnote-list { --fold:5; }
     .vot-large-text .footnote-list-top { flex-wrap:wrap; padding-bottom:8px; }
-    .vot-large-text .footnote-list-item { grid-template-columns:1.6em minmax(0, 1fr) 24px; }
+    .vot-large-text .footnote-list-item { grid-template-columns:1.3em minmax(0, 1fr) 24px; }
+    .vot-large-text .footnote-list-name { font-size:min(1em, 9.6vw); }
     .vot-large-text .footnote-list-item > .footnote-list-words { grid-area:2 / 1 / auto / -1; margin-top:4px; }
     @media print {
       .footnote-list-words, .footnote-list-words[data-long] { max-height:none; -webkit-mask:none; mask:none; }
@@ -3029,7 +3031,7 @@
     /* Parenthetical inline scripture cite (WTLB/Blessed/trailing refs) */
     .wtlb-cite {
       font-family: var(--font-ui); font-style:italic;
-      font-size:0.82em; color:var(--gold-dim);
+      font-size:min(0.82em, 11.5vw); color:var(--gold-dim);
       text-decoration:none; letter-spacing:0.04em;
       margin:0 0.15em; padding:0 0.08em;
       /* One unit, as nowrap made it: an atomic inline box moves to the next
@@ -3065,13 +3067,12 @@
        over a hairline. Shared by every reader's .hero (letters, studies, Bible, Words To Live By).
        The letter's own text keeps its typography. ═══ */
     .hero { position: relative; overflow: hidden; text-align: center; padding: var(--sp-2) min(1.8rem, max(var(--gutter), 7vw)) 18px; }
-    .hero-eyebrow { font-family: var(--font-ui); font-size: var(--ts-meta); line-height: var(--lh-meta); color: var(--text-2); margin-bottom: 5px; overflow-wrap: break-word; }
+    .hero-eyebrow { font-family: var(--font-ui); font-size: min(var(--ts-meta), 8.5vw); line-height: var(--lh-meta); color: var(--text-2); margin-bottom: 5px; overflow-wrap: break-word; }
     /* The whole name, on two balanced lines where one is too short: "Words To Live By: Part…" could be Part One or Part Two (360 px at
        130 %, 440 pages). The line may end after the dot; the place is never broken. Safari 16 has no balance: there the name wraps first. */
     .hero-eyebrow.has-col { text-wrap: balance; }
     .hero-eyebrow-pos { white-space: pre; }
     body:not(.arrows-off, .arrows-nav, .arrows-left, .arrows-right) button.hero-eyebrow { max-width: calc(100% - 88px); }   /* between the page arrows */
-    .hero-eyebrow.is-bible { font-size: min(var(--ts-meta), 8.5vw); }   /* "The Bible · NKJV": one line on a small phone at every text size (320 px, 300 %); the chapter's name under it holds to 10vw */
     /* It opens what the page is part of: the volume's letters, the book's chapters (HeroPlace.jsx). */
     button.hero-eyebrow { position: relative; display: block; width: fit-content; max-width: 100%; margin: 0 auto 5px; padding: 0; border: 0; background: none; cursor: pointer; text-wrap: balance; }   /* balance: its arrow never stands on a line alone */
     button.hero-eyebrow::before { content: ''; position: absolute; inset: -14px; }   /* 44 px under a finger */
@@ -3226,6 +3227,8 @@
        instead of squeezing. All under .vot-large-text (1.8 and up), so standard size is untouched. */
     /* lw-ui-13: a word longer than the line (Deuteronomy at 360 px / 300 %) breaks inside itself rather than being cut to "Deute…". */
     .vot-large-text .ui-row-title, .vot-large-text .ui-row-meta { white-space: normal; overflow-wrap: break-word; }
+    .vot-large-text .ui-row-meta { font-size: min(var(--ts-meta), 9.6vw); }   /* "September 26, 2009" stays whole */
+    .vot-large-text .ui-chip { max-width: 100%; white-space: normal; text-align: start; }
     .vot-large-text .ui-row:has(> .ui-row-value) {
       display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "lead text chev" "lead val chev"; column-gap: calc(6px + var(--tight)); row-gap: 2px;   /* .ui-row's own gap: a row with a value starts its words where the others do */
     }
@@ -3250,6 +3253,7 @@
     .vot-large-text input { text-overflow: ellipsis; }
     .vot-large-text .note-row-source-line { flex-wrap: wrap; row-gap: 2px; }
     .vot-large-text .note-row-source { white-space: normal; flex: 1 1 calc(100% - 24px); }
+    .vot-large-text .note-row-menu { margin-block: 0; }
     .vot-large-text .note-row-preview { line-height: 1.35; }
     .vot-large-text .note-row-anchor { line-height: 1.35; }
     .vot-large-text .ans-media-page .ans-gallery { grid-template-columns: minmax(0, 1fr); }
@@ -4052,6 +4056,7 @@
     .vot-large-text .select-sheet:not(.ans-sheet) { padding-left:12px; padding-right:12px; }
     .vot-large-text .select-sheet-option { padding:10px 12px; }
     .vot-large-text :is(.select-sheet-option-label, .select-sheet-group, .select-sheet-title) { overflow-wrap:anywhere; min-width:0; }
+    .vot-large-text .select-sheet-option-label { font-size:min(var(--ts-body), 10vw); }
     .vot-large-text .select-sheet-group { letter-spacing:0.04em; }
     .vot-large-text .select-sheet-title { font-size:min(var(--ts-sheet), 15vw); }   /* 'translation' is one word: above 200 % it broke in two */
     .vot-large-text .trans-lists .ui-chip { font-size:min(var(--fs-15), 11vw); }   /* and 'Recommended' ran past the edge */
@@ -4201,7 +4206,7 @@
     .srch-row:active, .srch-suggest-item:active, .srch-suggest-item.active, .srch-recent-go:active, .srch-quick-chip:active { background-color:var(--pressed); }
     .srch-row-ic { flex:none; display:inline-flex; align-items:center; justify-content:center; width:var(--icon-chip); height:var(--icon-chip); color:var(--accent); }
     .srch-row-ic svg { width:24px; height:24px; }
-    .srch-row-t { flex:1; min-width:0; }
+    .srch-row-t { text-wrap:pretty; flex:1; min-width:0; }
     .srch-row > svg:last-child { flex:none; color:var(--text-3); }
     /* What is offered as it is typed (SrchSuggest.jsx): the thing, and where it is; a long hint goes under a long name. */
     .srch-suggest-label { flex:1 1 auto; min-width:0; font-family:var(--font-serif); font-size:var(--ts-body); font-weight:500; line-height:1.35; }
@@ -5230,6 +5235,7 @@
     .lib-search-clear { flex: none; display: grid; place-items: center; width: var(--tap); height: var(--tap); margin-right: calc(-1 * var(--sp-3)); padding: 0; border: 0; background: none; color: var(--text-2); cursor: pointer; }
     .lib-qline { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--sp-2); margin: 14px 2px var(--sp-2); color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-meta); line-height: var(--lh-meta); }
     .vot-large-text .lib-qline { row-gap: 6px; }
+    .vot-large-text .lib-qline-count { overflow-wrap: normal; }
     /* the number always, what is counted where there is room for it (it wraps under the one line shown): the title says it too */
     .lib-qline-count { flex: 1 1 0; min-width: min-content; height: calc(1em * var(--lh-meta)); overflow: hidden; overflow-wrap: anywhere; }
     .lib-qline-count > span { white-space: nowrap; }
@@ -5575,7 +5581,7 @@
     .jrn-card-mood.silver { background: #b8b8b8; }
     .jrn-card-mood.deep { background: #a8543f; }
     .jrn-card-mood.quiet { background: #6b8593; }
-    .jrn-card-attachments > span { white-space: nowrap; }
+    html:not(.vot-large-text) .jrn-card-attachments > span { white-space: nowrap; }
     .jrn-tags { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 6px; }
     .jrn-tag { color: var(--accent); font-style: italic; font-family: var(--font-serif); font-size: var(--ts-value); }
     .jrn-empty { padding: 60px 30px; text-align: center; }
@@ -5688,6 +5694,8 @@
     .link-card-show-more { margin: 4px 0 -6px -8px; }
     .link-card-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
     .link-card-actions.is-2 { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+    .vot-large-text .link-card-actions { display: flex; flex-wrap: wrap; }
+    .vot-large-text .link-card-actions > .ui-btn { flex: 1 1 auto; max-width: 100%; }
     .link-card-actions .ui-btn { min-width: 0; border-radius: var(--r-pill); }
     .link-card-web, .link-card-remove { background: var(--surface-2); }
     .link-card-web svg { flex: none; margin-right: 6px; color: var(--accent); }
@@ -5858,7 +5866,7 @@
     .move-step { display:flex; gap:var(--sp-3); padding:var(--sp-3) 0; }
     .move-step + .move-step { border-top:1px solid var(--hairline); }
     .move-step-n { flex:none; display:flex; align-items:center; justify-content:center; width:2em; height:2em; border:1px solid var(--line); border-radius:50%; color:var(--accent); font-family:var(--font-ui); font-size:var(--ts-meta); }
-    .move-step-text { flex:1; min-width:0; }
+    .move-step-text { flex:1; min-width:0; overflow-wrap:break-word; }
     .move-step-text b { color:var(--text-1); font-family:var(--font-serif); font-size:var(--ts-headline); line-height:var(--lh-headline); font-weight:500; }
     .move-step-text p, .move-note { margin:0; color:var(--text-2); font-family:var(--font-ui); font-size:var(--ts-meta); line-height:var(--lh-meta); text-wrap:pretty; }
     .move-step-text > .ui-btn { margin-top:var(--sp-3); }
@@ -6013,7 +6021,8 @@
     /* ── end Send feedback ── */
     /* ── WS4 settings (st-find, st-restored, st-verify, fr-1, fr-2) ── */
     .about-year { white-space: nowrap; }   /* the dash stays with its year: at 393 to 480 px it began the next line */
-    .about-whole { display: inline-block; max-width: 100%; text-wrap: balance; }   /* the site's address, and the line quoted, each whole on its line */
+    .about-whole { display: inline-block; max-width: 100%; text-wrap: balance; }
+    .about-whole:has(wbr) { font-size: min(1em, 12.5vw); }   /* the site's address, and the line quoted, each whole on its line */
     /* what a search of Settings finds: the same cards, apart, without the groups they live in */
     .ws4-found-card { padding:0; border:0; border-radius:0; background:none; overflow:visible; }
     .ws4-found-card:not(:has([data-found])) { display:none; }
@@ -7906,6 +7915,7 @@ a.ans-row .ans-row-sub{overflow-wrap:anywhere}
 .ans-sechead,.ans-az-head{align-items:baseline}
 .ans-sechead{margin:40px 0 8px}
 .ans-count{white-space:nowrap;font-variant-numeric:tabular-nums}
+.vot-large-text .ans-sheet .ans-count{white-space:normal}
 .ans-note{margin:0 0 8px}
 
 /* A-Z */
@@ -8023,8 +8033,6 @@ body.light .ans-btn{color:var(--gold-bright)} /* --gold on the faint fill over -
    ts2 layout from the app's large-text step (1.8, .vot-large-text) on (intuit-fix-180: two columns put one word per line) */
 .ans-ts2 .ans-reading .is-center, .ans-ts2 .ans-reading .letter-poetry{text-align:left}
 .ans-ts2 .ans-reading .letter-poetry{display:block;margin-left:0}
-.ans-ts2 .ans-reading{-webkit-hyphens:auto;hyphens:auto} /* heads inherit it, but Blink hyphenates only lowercase English words
-   (5+ letters, 2+2), so this serves the body; heads keep words whole by size (the 10vw stop above) */
 .ans-ts2 .ans-display:not(.is-long){font-size:min(var(--fs-36),10vw)} /* r2: the title meets the heads' 10vw stop at Text Size 2+
    (36 at 360, was 32.4), so no head outgrows its page title; every word of the 120 titles fits ("Commandments" 280 of 312px) */
 .ans-ts2 .ans-tablets,.vot-large-text .ans-tablets{grid-template-columns:1fr;grid-template-rows:none;grid-auto-flow:row}
@@ -8416,7 +8424,7 @@ body.arrows-left .ans-runhead.is-under{padding-inline:calc(1.5rem + 92px) 16px}
 /* #11 (hub 02:39): the x last in the row, after the count, muted, and at the top when the kicker wraps (180%) */
 .select-sheet.ans-sheet .sheet-handle-back{order:1;align-self:flex-start;flex:none;width:var(--tap);height:48px;color:var(--text-2)}
 .ans-sheet-head>h2.ans-row-title{flex:1;min-width:0}
-.ans-sh-t{flex:1;min-width:0;margin:0;font-family:var(--font-serif);font-size:var(--ts-sheet);line-height:1.2;font-weight:500;color:var(--text-1)}
+.ans-sh-t{flex:1;min-width:0;margin:0;font-family:var(--font-serif);font-size:min(var(--ts-sheet),10vw);line-height:1.2;font-weight:500;color:var(--text-1)}
 .ans-sheet-head .ans-sh-k{flex:1;min-width:0}
 .ans-sh-m{flex:none;padding-right:0;font-family:var(--font-ui);font-size:var(--ts-meta);line-height:var(--lh-meta);color:var(--text-2)}
 /* #11 (hub 02:39: the x level with the first title line at 180%): the x keeps the row's top, and the kicker, count and
@@ -8425,7 +8433,7 @@ body.arrows-left .ans-runhead.is-under{padding-inline:calc(1.5rem + 92px) 16px}
 .ans-sheet .ans-sheet-head>.ans-sh-k{align-self:flex-start;margin-top:max(0px,calc(24px - var(--ts-label) * var(--lh-label) / 2))}
 .ans-sheet .ans-sheet-head>.ans-sh-m{align-self:flex-start;margin-top:max(0px,calc(24px - var(--ts-meta) * var(--lh-meta) / 2))}
 .vot-large-text .ans-sheet .ans-sheet-head>.ans-sh-t + .ans-sh-m{order:2;flex:1 0 100%;margin-top:0} /* beside the count "On this page" stood a word a line */
-.ans-sheet .ans-sheet-head>.ans-sh-t{align-self:flex-start;margin-top:max(0px,calc(24px - var(--ts-sheet) * 0.6))}
+.ans-sheet .ans-sheet-head>.ans-sh-t{align-self:flex-start;margin-top:max(0px,calc(24px - min(var(--ts-sheet),10vw) * 0.6))}
 .ans-sheet-head+.ans-box{margin-top:8px}
 .ans-sheet .ans-box .ans-row-title{font-size:var(--ts-body)}
 .ans-sheet .ans-box .ans-row-sub,.ans-sheet .ans-head .ans-meta,.ans-sheet .ans-count{font-family:var(--font-ui);font-size:var(--ts-meta);line-height:var(--lh-meta);font-style:normal;color:var(--text-2)}
@@ -8480,12 +8488,12 @@ body.arrows-left .ans-runhead.is-under{padding-inline:calc(1.5rem + 92px) 16px}
 .ans-media-page .ans-gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,max(8.5rem,34%)),1fr));gap:var(--grid-gap)} /* two across while a title's longest word fits: at 150 % "Resurrection" was cut off */
 .ans-media-page .ans-thumb{display:flex;flex-direction:column;justify-content:flex-start;overflow:hidden;border: 1px solid var(--line); border-radius:var(--r-card);background:var(--surface-1);color:var(--text-1)}
 .ans-media-page .ans-thumb img{display:block;width:100%;height:112px;object-fit:cover}
-.ans-media-page .ans-thumb .ans-thumb-t{display:block;padding:10px 12px 0;font-family:var(--font-serif);font-size:var(--ts-body);line-height:1.25;font-weight:var(--fw-name)}
+.ans-media-page .ans-thumb .ans-thumb-t{display:block;padding:10px 12px 0;font-family:var(--font-serif);font-size:min(var(--ts-body),10vw);line-height:1.25;font-weight:var(--fw-name)}
 .ans-media-page .ans-thumb .ans-row-sub{display:block;padding:4px 12px 12px;font-family:var(--font-ui);font-size:var(--ts-meta);color:var(--text-2)}
 :is(.ans-media-page,.ans-foot) .ans-box .ans-media{display:flex;align-items:center;gap:12px;min-height:var(--row-h);padding:10px 12px 10px 14px;color:var(--text-1)}
 .ans-media-sub{overflow-wrap:anywhere}
 :is(.ans-media-page,.ans-foot) .ans-disc{display:flex;align-items:center;justify-content:center;flex:none;width:var(--icon-chip);height:var(--icon-chip);border-radius:50%;background:var(--surface-2);color:var(--accent)}
-.ans-media-page .ans-media-sub{display:block;font-family:var(--font-ui);font-size:var(--ts-meta);color:var(--text-2)}
+.ans-media-page .ans-media-sub{display:block;font-family:var(--font-ui);font-size:min(var(--ts-meta),8.5vw);color:var(--text-2)}
 .ans-media-page .ans-box>.ans-row{gap:12px;padding-left:14px}
 .ans-saved-note{margin:6px 0 0;font-family:var(--font-ui);font-size:var(--ts-meta);line-height:var(--lh-meta);color:var(--text-2)}
 section+.ans-saved-note{margin-top:24px} /* it speaks of the marks below, not of the bookmarked topic above */
@@ -8537,7 +8545,7 @@ section+.ans-saved-note{margin-top:24px} /* it speaks of the marks below, not of
   border-radius: 16px 16px 0 0; background: var(--bg); color: var(--cream); font-family: var(--font-ui);
 }
 @media (min-width: 700px) { .install-steps-backdrop { align-items: center; } .install-steps { border: 1px solid var(--gold-border); border-radius: 16px; } }
-.install-steps-title { margin: 0 0 0.25rem; text-align: center; font-size: var(--fs-24); font-weight: 500; color: var(--gold); }
+.install-steps-title { margin: 0 0 0.25rem; text-align: center; font-size: min(var(--fs-24), 10vw); font-weight: 500; color: var(--gold); }
 .install-steps-intro { margin: 0 0 0.75rem; text-align: center; font-size: var(--fs-18); color: var(--cream-dim); }
 .install-steps-list { list-style: none; margin: 0; padding: 0; }
 .install-step { display: grid; grid-template-columns: 2.25rem 1fr 44%; gap: 0.6rem; align-items: start; padding: 0.7rem 0; border-top: 1px solid var(--gold-border); }
@@ -8606,7 +8614,7 @@ body.light .install-ask-go { color: #fff; }
 .vot-large-text .pill-left { display: none; }   /* RC.8: "RESUME · 1 MIN LE" was cut at both screen edges at 300%; a contents list's "about 1 min each" took three lines */
 /* U05.5: the verse number sits inline before its words; its 1.8rem gutter (86 px at 300%) left 8 to 10 letters a line. */
 .vot-large-text .verses-block .verse { padding-inline-start: 0; }
-.vot-large-text .verses-block .verse .verse-num { position: static; margin-inline-end: 0.35em; vertical-align: 0.15em; }
+.vot-large-text .verses-block .verse .verse-num { position: static; white-space: normal; margin-inline-end: 0.35em; vertical-align: 0.15em; }
 .vot-large-text .psalm-title { padding-inline-start: 0; }
 .vot-large-text .verses-block .verse-lines { --gut: 0px; padding-inline-start: var(--hang); }
 .vot-large-text .verses-block .has-title > .verse-num { position: absolute; }
@@ -8614,7 +8622,10 @@ body.light .install-ask-go { color: #fff; }
 .vot-large-text .verse-num-at { width: auto; margin-inline-end: calc(0.35em + var(--in, 0px)); vertical-align: 0.15em; }
 /* J-w3g1.1: spaced capitals (eyebrows, headers) spread a fifth of an em per letter, which at 300% pushed short labels
    onto three lines. Their gaps are held to 1 px at large sizes; every other word is set as its face has it. */
-.vot-large-text { --track-label: min(0.04em, 1px); }
+/* At 300 % a 360 px phone has twelve letters a line, and a longer word lost its last one to the next ("resurrectio / n"). It parts at a
+   syllable now, with a hyphen, and only a word about as long as the line does: nine letters at 300 %, fourteen at 200 %. Chrome parts no
+   English word that begins with a capital. */
+.vot-large-text { --track-label: min(0.04em, 1px); --part: calc(13 / var(--font-scale, 1)); hyphens: auto; hyphenate-limit-chars: calc(28 / var(--font-scale, 1)) 2 3; -webkit-hyphenate-limit-before: var(--part); -webkit-hyphenate-limit-after: var(--part); }
 .vot-large-text :is(.home-head > *, .picker-letter-subtitle, .ans-num) { letter-spacing: min(0.04em, 1px) !important; }
 /* J-w3g1.1: card padding in rem tripled with the text (a 48 px inset each side at 300%); held to phone px. */
 .vot-large-text .bottom-nav-card { padding: 12px 14px; }

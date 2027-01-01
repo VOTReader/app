@@ -144,7 +144,7 @@ async function explore(app, path, here) {
   }
 }
 
-await share(PART === 'web' ? 1 : PART === 'read' ? 7 : 4, { scale: 1.8, android: true, drawn3d: PART === 'web' }, [...starts], async (app, name) => {
+await share(PART === 'web' ? 1 : PART === 'read' ? 7 : 4, { scale: Number(arg('scale')) || 1.8, android: true, drawn3d: PART === 'web' }, [...starts], async (app, name) => {
   app.at(name);
   const here = await app.hands.go([name]); seen.add(here.page + '|' + here.head);
   tell(name); await app.look();

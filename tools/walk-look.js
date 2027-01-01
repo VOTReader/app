@@ -91,6 +91,17 @@ export function installLook() {
     return out.filter((it) => it.lines.length && it.lines.some((/** @type {DOMRect} */ q) => q.right > 0 && q.left < innerWidth * 1.5) && shown(it.e).width > 1 && shown(it.e).height > 1);
   };
 
+  /** At large text the browser parts a word as long as the line at a syllable, with a hyphen: no fault of ours. Nor is a word of the
+      reading that is wider than its whole line and begins with a capital: Chrome parts none of those. @param {Element} e @param {string} word */
+  const parts = (e, word) => {
+    if (css(e).hyphens !== 'auto') return false;
+    const d = document.createElement('span'), rg = document.createRange(); d.style.cssText = 'position:absolute;width:0;white-space:normal;overflow-wrap:normal'; d.textContent = word; e.append(d);
+    rg.selectNodeContents(/** @type {Node} */ (d.firstChild)); const many = rg.getClientRects().length > 1;
+    d.style.cssText = 'position:absolute;white-space:nowrap'; const wide = d.getBoundingClientRect().width; d.remove();
+    const line = [e, ...above(e)].find((p) => css(p).display !== 'inline');
+    return many || (!!line && !!e.closest('p, .verse, .letter-body, .vot-note-excerpt, .inline-vot-excerpt, .note-card-words') && /^[^a-z]*[A-Z]/.test(word) && wide > line.clientWidth);
+  };
+
   const fit = () => {
     styles.clear();
     /** @type {string[]} */ const bad = [];
@@ -112,7 +123,7 @@ export function installLook() {
           if (m[0].length < 2 || m[0].length > 15) return false;   // longer is no word but a name run together (a channel's), and has nowhere else to break
           const rg = document.createRange(); rg.setStart(n, m.index); rg.setEnd(n, m.index + m[0].length);
           const q = [...rg.getClientRects()].filter((r) => r.width > 0.5);
-          return q.length > 1 && q.some((r) => r.top >= q[0].bottom - 1);
+          return q.length > 1 && q.some((r) => r.top >= q[0].bottom - 1) && !parts(e, m[0]);
         });
         if (split) { bad.push(`${kindOf(e)} breaks the word “${split[0]}” over two lines`); break; }
       }
@@ -162,7 +173,8 @@ export function installLook() {
     for (let i = 0; i < inOrder.length; i++) for (let j = i + 1; j < inOrder.length && inOrder[j].r.top < inOrder[i].r.bottom - 6; j++) {
       const a = { ...inOrder[i], r: inOrder[i].now }, b = { ...inOrder[j], r: inOrder[j].now };
       if (a.on !== b.on || a.e.contains(b.e) || b.e.contains(a.e)) continue;   // (the same one too: two lines of a link)
-      if (Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left) > 6 && Math.min(a.r.bottom, b.r.bottom) - b.r.top > 6 && !meant(a, b)) bad.push(`the buttons ${nameOf(a.e)} and ${nameOf(b.e)} lie on each other`);
+      const near = css(a.e).display === 'inline' && css(b.e).display === 'inline' ? Math.max(6, parseFloat(css(a.e).fontSize) / 4) : 6;   // two links on two lines: the font's own box is taller than its line
+      if (Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left) > 6 && Math.min(a.r.bottom, b.r.bottom) - b.r.top > near && !meant(a, b)) bad.push(`the buttons ${nameOf(a.e)} and ${nameOf(b.e)} lie on each other`);
     }
     // What is fixed to the glass must be on it, or in a box that can bring it there.
     for (const { e, r } of controls) {

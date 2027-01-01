@@ -90,7 +90,7 @@ export function versionWords(b) {
 }
 
 /** At the largest text the site's address takes two lines: it breaks between words, not one letter short. @param {string} t */
-export const addressLines = (t) => { const [a, b] = t.split(/(?=truth\.com)/i); return b ? <span className="about-whole">{a}<wbr />{b}</span> : t; };
+export const addressLines = (t) => { const p = t.split(/(?=of ?truth\.com)|(?=truth\.com)/i); return p.length > 1 ? <span className="about-whole">{p.map((w, i) => <React.Fragment key={w}>{i ? <wbr /> : null}{w}</React.Fragment>)}</span> : t; };
 
 /** A list row that is a link out (opens in the browser). @param {{ href: string, title: string, meta?: string }} props */
 export function LinkRow({ href, title, meta }) {

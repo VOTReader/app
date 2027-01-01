@@ -31,7 +31,7 @@ export function FontPickerRow({ value, onSelect }) {
     desc: def.sub && deviceCopy(def.sub),   // only what the face itself cannot show
     group,
     // 'classic' has no family — the system serif IS its own preview.
-    labelStyle: { fontFamily: def.css || 'serif', fontSize: 'var(--fs-18)', letterSpacing: 0 },
+    labelStyle: { fontFamily: def.css || 'serif', fontSize: 'min(var(--fs-18), 11.5vw)', letterSpacing: 0 },
   });
   const options = [
     ...READING_FONTS.filter((def) => def.id === OWN_FACE).map((def) => toOption(def, 'The app’s own')),
