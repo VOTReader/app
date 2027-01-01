@@ -1,33 +1,9 @@
-/* ══════════════════════════════════════════════════════════════════════
-   CachedStore — shared cache factory (localStorage or IndexedDB)
-   ══════════════════════════════════════════════════════════════════════
-   In bundle-b, through _entry-b.js. It imports the adapter, the health
-   report and the diagnostic log, and none of them imports a store.
+/* CachedStore: the one cache every store is built on (localStorage, or IndexedDB with { idb: true }). A store adds its
+   methods with extendStore(CachedStore(key, default, opts), {...}). In bundle-b, through _entry-b.js; imports no store.
 
-   Q4 TYPE ROOT — this is the type seed for the entire store layer. All
-   11 stores extend it via Object.assign. The CachedStoreBase<T> type below
-   is the canonical interface; individual stores layer their methods on
-   top via extendStore(CachedStore(...), {...}).
-
-   W2.2 ADDITIONS — opt-in IndexedDB backing:
-
-     CachedStore(key, defaultVal, { idb: true, storeName, lsShim,
-                                    hydrationTimeoutMs })
-
-   When opts.idb is true, the store goes through a per-store state
-   machine: 'pending' → 'loaded' (hydration succeeded) OR 'degraded'
-   (hydration timed out). The pending/degraded states preserve user
-   writes in a separate _queue + _pendingCache; on transition to
-   'loaded', the queue is REBASED on top of IDB-loaded data — current-
-   session writes apply atop previous-session truth. NEVER "cache wins
-   on conflict" (that's the documented data-loss vector). See
-   [[w2-hydration-data-loss]] for the full rationale.
-
-   When opts.idb is false (default), behavior is byte-identical to the
-   pre-W2.2 localStorage-only implementation. ALL existing call sites
-   are 2-arg `CachedStore(key, default)` — they pay zero cost from
-   the W2.2 additions until W2.3 opts them in tier by tier.
-   ═══════════════════════════════════════════════════════════════════════ */
+   An IndexedDB store is 'pending' until its record is read, then 'loaded', or 'degraded' when that took too long or
+   failed. Writes made before 'loaded' wait in _queue and show from _pendingCache; on loading they are replayed on top
+   of what was read. Never the other way round (the cache wins): that loses data. */
 
 import { IDBAdapter } from './idb-adapter.js';
 import { DiagnosticLog } from '../utils/diagnostic-log.js';
@@ -35,73 +11,53 @@ import { StorageHealth } from '../utils/storage-health.js';
 import { dropForRoom } from '../search/cache.js';
 
 /**
- * Module-private registry of IDB-backed stores. Populated automatically
- * when CachedStore() is called with opts.idb=true. Read by
- * hydrateAllStores() so App's HydrationGate can await every IDB store
- * with one Promise.allSettled.
- *
+ * Every IndexedDB store, for hydrateAllStores().
  * @type {Set<CachedStoreBase<any>>}
  */
 const _idbStoreRegistry = new Set();
 
 /**
- * v04-02 (improvement sweep 2026-09-22): the Clear-All write fence. While it is
- * up, every store's `_save()` / `_saveMerged()` is a no-op — no localStorage
- * write (LS mode or the vot-state boot shim), no IDB put, no STORE-4 retry.
- * Clear All raises it BEFORE deleting the databases and holds it through the
- * reload: a write after deleteDatabase() reopens 'votreader', recreates every
- * store and puts whatever was still in memory back, so a wiped device came back
- * with its old data. Lowered only by the path that does not reload (a delete
- * that failed). Bundle-d reaches it through the window global _entry-b.js
- * publishes; the flag itself lives here, in the one bundle that has stores.
+ * While up, no store saves anything. Clear All raises it before it deletes the databases and holds it through the
+ * reload: a write after deleteDatabase() would make 'votreader' again and put the old data back. Lowered only where no
+ * reload follows (a delete that failed).
  */
 let _writeFence = false;
 /** Whether this page's own fence also closes the adapter's door (not for the snapshot restore's storesOnly). */
 let _writeFenceAtAdapter = false;
 
 /**
- * W8 (sweep 2026-10-13): the fence ANOTHER tab raised. Its Clear All, Import or snapshot Restore
- * made the database the library, and this page's memory is the old one: a whole-value save
- * from here recreated a deleted database or wrote the old copy over the import.
- * utils/other-tabs.js raises it (and lowers it when that operation wrote nothing). It is held
- * apart from this page's own fence, so neither page's operation can lower the other's.
+ * The fence another tab raised (utils/other-tabs.js): its Clear All, Import or Restore made the database the library,
+ * and this page's memory is the old one. Apart from this page's own, so neither tab lowers the other's.
  */
 let _remoteFence = false;
 
-/** Is any save held: this page's Clear All / Restore, or another tab's change? */
+/** Is any save held? */
 function _fenced() { return _writeFence || _remoteFence; }
 
-/** Stores whose save the fence skipped: each is saved again the moment the fence comes down. */
+/** The stores whose save the fence skipped: saved as soon as it comes down. */
 /** @type {Set<any>} */
 const _fencedDirty = new Set();
 
-/* lw-engine-16: a failed save is retried on STORE-4's schedule (5 s to 60 s), then given up, and the change lived only in
-   memory until that same store changed again, even after the reader freed space (Make room, or photos deleted in the
-   phone's settings): the banner went on saying it would not be kept, and closing the app lost it. A landed save of
-   another store proves there is room, and the reader coming back to the app is when space freed outside it shows:
-   each saves once more every store whose last save failed. Once, not a new chain, and on another store's save at most
-   every 30 s per store and not while its own retry is pending: a store too big for the room left (a long note on a
-   nearly full phone) must not re-put itself at every page turn's place save. The return to the app always tries, at
-   once: the retry pending may be a minute off, and the reader gone again before it. */
+/* After its retries a failed save waits for a sign of room: another store's landed save (at most every 30 s a store,
+   and not while its own retry is pending: a store too big for the room left must not try at every page turn) or the
+   reader coming back to the app (always, at once). */
 const SAVE_AGAIN_EVERY_MS = 30000;
 /** @param {any} except the store whose save just landed (null: the reader came back to the app) */
-/* lw-engine-17: a save the full disk refused has spent its retries. What the app can rebuild by itself gives way to
-   what it cannot: the search index (~21 MB, rebuilt offline from the corpus in ~10 s; search/cache.js dropForRoom),
-   once a session, then every failed store is saved again. A full disk only: room does nothing for a closed database.
-   The meaning files (vot-semantic-v1) need a download to come back, and the reader's own downloads are theirs to
-   remove (the banner's Make room): neither is touched. */
+/* Once a session, when a save has spent its retries on a full disk: the search index (~21 MB, rebuilt offline in ~10 s;
+   search/cache.js dropForRoom) gives way, and every failed store is saved again. Not the meaning files nor the reader's
+   downloads: those need the network to come back. */
 let _gaveWayForRoom = false;
 function _giveWayForRoom() {
   if (_gaveWayForRoom) return;
   const r = StorageHealth.getReport();
-  // lw-engine-20: or room may help though the kind does not say full (Chrome's UnknownError, then its close).
+  // Chrome's UnknownError, then its close, can be a full disk too.
   const mayHelp = StorageHealth.roomMayHelp();
   if (!r || (r.writeFailKind !== 'full' && !mayHelp)) return;
   _gaveWayForRoom = true;
   dropForRoom().then(function (had) {
     if (!had) return;
     try { DiagnosticLog.warn('data-health', 'disk full: search index dropped, failed saves tried again'); } catch (_e) { /* logging never stops a save */ }
-    // A fresh retry chain each: in Chrome the freed room counted a moment after the drop, not at once (walk G1).
+    // A fresh retry chain each: in Chrome the freed room counts a moment later.
     for (const s of _idbStoreRegistry) if (s._lastWriteFailed && s._writeRetryTimer == null) s._writeRetryAttempt = 0;
     _saveFailedAgain(null);
   }, function () { /* nothing freed */ });
@@ -117,7 +73,7 @@ function _saveFailedAgain(except) {
   }
 }
 let _listeningForReturn = false;
-/** From the first failed save on: the reader coming back to the app saves the failed ones again. */
+/** From the first failed save on. */
 function _listenForReturn() {
   if (_listeningForReturn || typeof document === 'undefined') return;
   _listeningForReturn = true;
@@ -126,19 +82,17 @@ function _listenForReturn() {
   });
 }
 
-/** W11 refuter: what a merge save's lock callback returns when the fence stopped it - the save
- *  settles (whenSaved stays true, as before) but is no landed write, so it never tells
- *  StorageHealth it succeeded or cancels the STORE-4 retry. */
+/**
+ * What a merge save returns when the fence stopped it: it settles, but is no landed write, so it tells StorageHealth
+ * nothing and cancels no retry.
+ */
 const _NOT_WRITTEN = /** @type {any} */ (Object.freeze({ notWritten: true }));
 
 /**
- * Raise or lower the Clear-All write fence - this module's and IDBAdapter's together (the adapter's
- * stops the writers that bypass the stores). Lowered means the wipe did NOT happen (a delete failed,
- * no reload): an edit made while the fence was up is still only in memory, so every store whose
- * save was skipped is saved now, or that edit would be lost at the next launch (the rs23
- * refutation's HIGH finding).
- * `storesOnly` (datasafe 10-05, the snapshot restore): fence the stores but leave the adapter open,
- * so the restore's own IDBAdapter.put calls land while no store can write over them.
+ * Raise or lower this page's fence, the adapter's with it (for the writers that bypass the stores). Lowered means the
+ * wipe did not happen: every save it skipped runs now, or that edit would be lost.
+ * `storesOnly` (the snapshot restore): the adapter stays open, so the restore's own puts land while no store can write
+ * over them.
  * @param {boolean} on
  * @param {{ storesOnly?: boolean }} [opts]
  */
@@ -149,9 +103,7 @@ export function setStoreWriteFence(on, opts) {
 }
 
 /**
- * W8: raise or lower the other tab's fence (see _remoteFence). The adapter refuses every write
- * while it is up (its hold check, above): nothing on this page may write into a library another
- * tab is making.
+ * Raise or lower the other tab's fence. While it is up the adapter refuses every write.
  * @param {boolean} on
  */
 export function setRemoteWriteFence(on) {
@@ -159,14 +111,13 @@ export function setRemoteWriteFence(on) {
   _applyFences();
 }
 
-/* The other tab's fence reaches the writers that bypass the stores through the adapter's hold
-   check: they are REFUSED (WriteFenced), never resolved unwritten like behind Clear All's door. */
+/* The writers that bypass the stores are refused (WriteFenced), never resolved as if written. */
 IDBAdapter.setHoldCheck(function () { return _remoteFence; });
 
 /** @type {Record<string, boolean>} store names already warned about (ds5 s10.3) */
 const _unlistedWarned = {};
 
-/** This page's fence onto the adapter's door; once neither fence holds, every save they skipped runs now. */
+/** This page's fence onto the adapter; once neither holds, every save they skipped runs. */
 function _applyFences() {
   IDBAdapter.setWriteFence(_writeFenceAtAdapter);
   if (_fenced()) return;
@@ -181,10 +132,7 @@ function _applyFences() {
 export function isStoreWriteFenced() { return _fenced(); }
 
 /**
- * v04-03: a store met a database that a NEWER VOTReader upgraded (IDB VersionError).
- * Tell StorageHealth - its banner says so plainly: nothing on the device is lost,
- * install the latest build, changes here cannot be saved - and trace it once per
- * store for the diagnostic export.
+ * A newer VOTReader upgraded the database (IDB VersionError): StorageHealth's banner says so, traced once a store.
  * @param {string} storageKey
  */
 function _reportNewerDatabase(storageKey) {
@@ -197,8 +145,7 @@ function _reportNewerDatabase(storageKey) {
 const _toldNewer = new Set();
 
 /**
- * W8: did this write meet a database a newer VOTReader upgraded? That is not full storage
- * and a retry can never land (v04-03), so a save says so once and stops.
+ * No retry can ever land then.
  * @param {unknown} err
  */
 function _isNewerDatabase(err) {
@@ -206,11 +153,7 @@ function _isNewerDatabase(err) {
 }
 
 /**
- * STORE-1: is the Web Locks API present? The cross-tab-safe flush serializes
- * its read-merge-write through `navigator.locks`. Native on the chrome108
- * floor; if a host lacks it (very old PWA browser, or a bare test env without
- * the shim), merge stores fall back to the blob write — no crash, just the
- * pre-STORE-1 last-writer-wins on that host.
+ * Without the Web Locks API a merge store writes blind (the last writer wins).
  * @returns {boolean}
  */
 function _locksAvailable() {
@@ -218,11 +161,7 @@ function _locksAvailable() {
 }
 
 /**
- * STORE-1: a deep, independent snapshot of a store value, used for the 3-way
- * merge `_base` ancestor (which must NOT alias the live `_cache`, since stores
- * mutate it in place). Prefers structuredClone (native on the chrome108 floor,
- * one pass, no string intermediary) over a JSON round-trip. Store values are
- * IDB-persisted, so they are structured-cloneable by construction.
+ * An independent deep copy, for the merge's ancestor: the stores change `_cache` in place.
  * @param {any} v
  * @returns {any}
  */
@@ -250,118 +189,80 @@ function _cloneSnapshot(v) {
  */
 
 /**
- * State machine value for an IDB-backed store. LS-only stores stay at
- * 'loaded' for life.
- *
+ * LS-only stores stay 'loaded' for life.
  * @typedef {'pending' | 'loaded' | 'degraded'} StoreState
  */
 
 /**
- * The shape returned by CachedStore(). Internal `_cache`/`_load`/`_save`
- * are exposed deliberately — stores invoke them from their methods via
- * `this._load()` / `this._save()`. The `_` prefix is convention, not
- * access modifier; treat as the load-on-first-call lazy cache contract.
+ * What CachedStore() returns. `_cache`, `_load` and `_save` are for the stores' own methods.
  *
- * Mutation signaling: each store mutation should call `this._bump()` AFTER
- * `this._save()`. `_bump` increments `_version` and notifies subscribers.
- * `subscribe(cb)` + `getVersion()` together form the React 18 reactivity
- * contract for `useSyncExternalStore`.
- *
- * W2.2 extensions: when opts.idb is true, the store gains a state
- * machine (`_state`), a write queue (`_queue`), a pending overlay
- * (`_pendingCache`), and async hydration (`_hydrate()`). Store mutation
- * methods opt in to deferred-replay semantics by gating with
- * `_shouldDefer(opName, ...args)`.
- *
+ * After a change: `this._save()`, then `this._bump()`, which tells the subscribers. `subscribe` and `getVersion` are
+ * what useSyncExternalStore reads. A method of an IndexedDB store begins with `if (this._shouldDefer(opName, ...args))
+ * return;`.
  * @template T
  * @typedef {{
- *   _cache: T | null,
- *   _pendingCache: T | null,
- *   _defaultRef: T | null,
- *   _idb: boolean,
- *   _idbStoreName: string,
- *   _idbLsShim: ((full: T | null) => any) | null,
- *   _backgroundRetryDelays: number[],
- *   _unreadable: boolean,
- *   isUnreadable(): boolean,
- *   _state: StoreState,
- *   _queue: Array<{ op: string, args: any[] }>,
- *   _replaying: boolean,
- *   _applyingPending: boolean,
- *   _hydratePromise: Promise<void> | null,
- *   _load(): T,
- *   _save(): void,
- *   _saveMerged(): void,
- *   _crossTabMerge: ((base: T | null, ours: T | null, theirs: T | null) => T) | null,
- *   _discardQueueOnRebase: boolean,
- *   _warnedNoLocks: boolean,
- *   _exactNextSave: boolean,
- *   replaceExact(method: string, data: any): void,
- *   exportValue(disk: T | null | undefined, opts?: { noDisk?: boolean }): T,
- *   _base: T | null,
- *   _lastWrite: Promise<any> | null,
- *   raw(): T,
- *   _version: number,
- *   _keyVersions: Record<string, number>,
- *   _crossKeyVersion: number,
- *   _listeners: Set<() => void> | null,
- *   _bump(): void,
- *   _bumpKey(key: string): void,
- *   _notifySubscribers(): void,
- *   subscribe(callback: () => void): () => void,
- *   getVersion(): number,
- *   getVersionForKey(key: string): number,
- *   isReady(): boolean,
- *   getState(): StoreState,
- *   whenSaved(): Promise<boolean>,
- *   _shouldDefer(opName: string, ...args: any[]): boolean,
- *   _hydrate(): Promise<void>,
- *   _replayQueueOnto(): void,
- *   _rebaseAndPromote(loadedData: T | undefined | null): void,
- *   _applyToPendingCache(opName: string, args: any[]): void,
- *   _backgroundRetry(): void,
- *   _scheduleWriteRetry(): void,
- *   _clearWriteRetry(): void,
- *   _writeRetryTimer: any,
- *   _writeRetryAttempt: number,
- *   _mergeQueued: object | null,
- *   _foldedSaves: number,
- *   _lastWriteFailed: boolean,
- *   _savedAgainAt?: number,
- *   _resetForTests(opts?: { forceLoaded?: boolean }): void,
+ * _cache: T | null,
+ * _pendingCache: T | null,
+ * _defaultRef: T | null,
+ * _idb: boolean,
+ * _idbStoreName: string,
+ * _idbLsShim: ((full: T | null) => any) | null,
+ * _backgroundRetryDelays: number[],
+ * _unreadable: boolean,
+ * isUnreadable(): boolean,
+ * _state: StoreState,
+ * _queue: Array<{ op: string, args: any[] }>,
+ * _replaying: boolean,
+ * _applyingPending: boolean,
+ * _hydratePromise: Promise<void> | null,
+ * _load(): T,
+ * _save(): void,
+ * _saveMerged(): void,
+ * _crossTabMerge: ((base: T | null, ours: T | null, theirs: T | null) => T) | null,
+ * _discardQueueOnRebase: boolean,
+ * _warnedNoLocks: boolean,
+ * _exactNextSave: boolean,
+ * replaceExact(method: string, data: any): void,
+ * exportValue(disk: T | null | undefined, opts?: { noDisk?: boolean }): T,
+ * _base: T | null,
+ * _lastWrite: Promise<any> | null,
+ * raw(): T,
+ * _version: number,
+ * _keyVersions: Record<string, number>,
+ * _crossKeyVersion: number,
+ * _listeners: Set<() => void> | null,
+ * _bump(): void,
+ * _bumpKey(key: string): void,
+ * _notifySubscribers(): void,
+ * subscribe(callback: () => void): () => void,
+ * getVersion(): number,
+ * getVersionForKey(key: string): number,
+ * isReady(): boolean,
+ * getState(): StoreState,
+ * whenSaved(): Promise<boolean>,
+ * _shouldDefer(opName: string, ...args: any[]): boolean,
+ * _hydrate(): Promise<void>,
+ * _replayQueueOnto(): void,
+ * _rebaseAndPromote(loadedData: T | undefined | null): void,
+ * _applyToPendingCache(opName: string, args: any[]): void,
+ * _backgroundRetry(): void,
+ * _scheduleWriteRetry(): void,
+ * _clearWriteRetry(): void,
+ * _writeRetryTimer: any,
+ * _writeRetryAttempt: number,
+ * _mergeQueued: object | null,
+ * _foldedSaves: number,
+ * _lastWriteFailed: boolean,
+ * _savedAgainAt?: number,
+ * _resetForTests(opts?: { forceLoaded?: boolean }): void,
  * }} CachedStoreBase
  */
 
 /**
- * Build a cache for a single storage key. Default mode (no opts or
- * `opts.idb === false`) is localStorage-backed exactly as before.
- * Opt-in IDB mode (`opts.idb === true`) adds the W2.2 state machine.
- *
- * Internal invariants (LS mode):
- *   - `_cache` is `null` until first `_load()` (lazy init).
- *   - `_load()` writes `_cache` then returns it; subsequent calls return
- *     the cached object directly (no re-parse).
- *   - `_save()` JSON-stringifies `_cache` and writes to localStorage;
- *     quota-exceeded errors are caught and logged, not thrown.
- *   - `raw()` returns a shallow-FROZEN COPY of the cache (W7.2) — a
- *     point-in-time snapshot for inspection/export. Mutating it throws;
- *     the write path is the store's named methods. It is NOT the live
- *     object (freezing the live `_cache` would break in-place mutations).
- *
- * Internal invariants (IDB mode):
- *   - `_state` starts at 'pending'. Transitions to 'loaded' on
- *     successful hydration within `hydrationTimeoutMs`, or 'degraded'
- *     on timeout / IDB rejection.
- *   - During 'pending' and 'degraded': `_load()` returns a session-
- *     local overlay (`_pendingCache`) seeded by `_shouldDefer` — so the
- *     UI keeps showing user-added items even if IDB is slow.
- *   - During 'pending' and 'degraded': store mutation methods call
- *     `this._shouldDefer(opName, ...args)`. The op is recorded on
- *     `_queue` (for rebase) AND applied to `_pendingCache` (for UI).
- *   - On transition to 'loaded': `_cache = idbLoaded`; `_queue` ops
- *     replay onto `_cache` with `_save()`+`_bump()` SUPPRESSED;
- *     finally ONE `_save()` (flush rebased state) and ONE `_bump()`.
- *
+ * The cache for one storage key.
+ * `_load()` returns the live cache (read once); `raw()` a frozen shallow copy. Before 'loaded', `_load()` returns the
+ * overlay `_pendingCache`; on loading `_cache` is the record, the queued changes are replayed onto it with `_save` and
+ * `_bump` held back, and one of each follows.
  * @template T
  * @param {string} storageKey   storage key (e.g. 'vot-annotations')
  * @param {T} defaultVal        value used when the key is unset or unparseable
@@ -372,77 +273,38 @@ export function CachedStore(storageKey, defaultVal, opts) {
   opts = opts || {};
   const useIdb = opts.idb === true;
   const idbStoreName = opts.storeName || storageKey;
-  // ds5 s10.3: a name missing from STORE_NAMES has no object store, so the
-  // store degrades at the timeout and queues every write for the session.
-  // Say so once (store-names-parity.test.js holds every real store to the list).
+  // A name missing from STORE_NAMES has no object store: the store would stay degraded. Said once.
   if (useIdb && Array.isArray(IDBAdapter.STORE_NAMES) && IDBAdapter.STORE_NAMES.indexOf(idbStoreName) < 0 && !_unlistedWarned[idbStoreName]) {
     _unlistedWarned[idbStoreName] = true;
     try { DiagnosticLog.warn('store', idbStoreName + ' is not in STORE_NAMES: it cannot load or save'); } catch (_e) { /* logging must never break a store */ }
   }
   const lsShim = opts.lsShim || null;
   const hydrationTimeoutMs = (opts.hydrationTimeoutMs != null) ? opts.hydrationTimeoutMs : 3000;
-  /**
-   * Legacy localStorage key to consult on first hydration when IDB
-   * returns empty. Defaults to `storageKey` (the existing LS key has
-   * the same name as the new IDB store). Set to `null` to disable —
-   * e.g. for stores that have no pre-W2 LS data. This is the
-   * transparent per-store migration path: each IDB-backed store
-   * self-migrates its previous-deploy data on first hydration so the
-   * Tier commit ships safely without waiting for the explicit W2.4
-   * bulk-migration step.
-   */
+  /** The localStorage key read once when IndexedDB has nothing (data from before IndexedDB); null for none. */
   const legacyLsKey = (opts.legacyLsKey === null) ? null : (opts.legacyLsKey || storageKey);
   /**
-   * STORE-1 cross-tab-safe flush strategy. When set (precious stores only),
-   * `_save()` re-reads the freshly-committed IDB value and 3-way-merges the
-   * local cache onto it under a per-store navigator.locks mutex, instead of
-   * blind whole-cache last-writer-wins (which silently clobbers a sibling
-   * tab's committed records). Signature `(base, ours, theirs) => merged`,
-   * returning the store's native cache shape. Absent ⇒ today's exact blob
-   * write (zero behavior change for the low-stakes stores). See store-merge.js.
+   * `(base, ours, theirs) => merged`: before it saves, the store reads what is on disk and merges under a lock, so
+   * another tab's records survive. Without it the whole cache is written. See store-merge.js.
    * @type {((base: any, ours: any, theirs: any) => any) | null}
    */
   const crossTabMerge = (typeof opts.crossTabMerge === 'function') ? opts.crossTabMerge : null;
   /**
-   * 2nd-tab stale merge (sweep 2): for a store whose writer keeps its OWN copy and
-   * never reads the merged value back (StateStore: usePersistedState writes the
-   * React union, which never absorbs a sibling's keys), the next merge's ancestor
-   * must be what this tab wrote, not the merged result. Otherwise a key only a
-   * sibling added sits in the base, is missing from ours, and this tab's next
-   * write deletes it. With `ours` as the ancestor, the merge applies exactly this
-   * tab's own changes since its last write onto the committed value. `_cache`
-   * stays the tab's own copy too (not the merge), so overlapping saves and the
-   * STORE-4 retry merge what the tab wrote. The store's writer must hand set()
-   * its WHOLE copy each time: a partial write would become the next ancestor.
+   * For a store whose writer keeps its own copy and never reads the merge back (StateStore): the next ancestor must be
+   * what this tab wrote. With the merge as ancestor, a key only another tab added would be missing from ours, and be
+   * deleted by the next write. `_cache` stays this tab's copy too. Its writer must hand set() the whole copy each time.
    * @type {boolean}
    */
   const baseIsOurs = opts.baseIsOurs === true;
   /**
-   * storage-backup-3: opt-in for stores whose mutation contract is
-   * FULL-REPLACEMENT (StateStore.set(fullState) is the only example today),
-   * not incremental (add/remove/update). For those, a queue accumulated
-   * before the FIRST successful hydration can never be safely replayed onto
-   * real loaded data: every queued op was built from the pending/degraded
-   * overlay's synthetic defaults (useSavedState returns {} while this store
-   * isn't 'loaded' yet — see use-saved-state.js), never from the record
-   * _rebaseAndPromote just loaded. "Replaying" it is really "overwrite the
-   * just-recovered truth with stale defaults" (the degraded-then-recovered
-   * data-loss finding). See _rebaseAndPromote for the discard condition —
-   * it only applies when real prior data was actually loaded, so a fresh
-   * install (nothing to protect) keeps today's replay-on-top behavior.
-   * Default false/unset: every other store keeps replaying its queue
-   * exactly as before (Vector 1 — late-stomp prevention — is untouched).
+   * For a store that is replaced whole (StateStore.set): what was queued before the first load was built from defaults,
+   * so replaying it would put defaults over the reader's record. Discarded then, if there was a record.
    * @type {boolean}
    */
   const discardQueueOnRebase = opts.discardQueueOnRebase === true;
-  /** Linear-backoff schedule (ms) for background IDB retries when
-   *  degraded. Exposed via `_backgroundRetryDelays` for test control. */
   const backgroundRetryDelays = [5000, 10000, 30000, 60000];
 
   /**
-   * Fresh, mutation-safe copy of the default value. Returned from
-   * `_load()` when the store has no real data yet — keeps consumers
-   * from accidentally cross-contaminating defaults via shared refs.
+   * A fresh copy, so no two callers share the default.
    * @returns {T}
    */
   function copyDefault() {
@@ -452,14 +314,7 @@ export function CachedStore(storageKey, defaultVal, opts) {
   }
 
   /**
-   * Write the reduced boot-script copy to localStorage, if this store has an
-   * `lsShim`. Hoisted out of `_save`'s IDB branch in C2-D [D4]: that branch
-   * returned early for merge stores on the documented assumption that "no
-   * merge store uses lsShim", and vot-state then became both. Leaving it
-   * inside would have skipped the LS write on every vot-state flush —
-   * invisible to every store assertion and loud on the next cold boot, since
-   * index.html reads theme + fontStyle + fontScale from this key BEFORE
-   * React mounts and a stale copy is a wrong-theme flash.
+   * The few boot fields index.html reads before React (theme, face, size).
    * @param {any} value the cache value being persisted
    * @returns {void}
    */
@@ -470,9 +325,8 @@ export function CachedStore(storageKey, defaultVal, opts) {
   }
 
   /**
-   * review 12-03 data #4: the boot copy written BEFORE a merge store's merge. A boot field this window has not
-   * changed since its last sync (`base`) keeps the copy already there (another window may have changed it since);
-   * only the fields this window changed go in at once. The merge's own write (_saveMerged) brings the rest.
+   * Before the merge: only the boot fields this window changed since its last sync (`base`) go in, for another window
+   * may have changed the rest. The merge's own write brings those.
    * @param {any} value this window's cache @param {any} base its merge ancestor
    * @returns {void}
    */
@@ -485,8 +339,7 @@ export function CachedStore(storageKey, defaultVal, opts) {
     if (!there || typeof there !== 'object' || !base) { writeLsShim(value); return; }
     const sub = (/** @type {any} */ o, /** @type {string} */ k) => (o && typeof o === 'object' ? o[k] : undefined);
     const same = (/** @type {any} */ x, /** @type {any} */ y) => JSON.stringify(x) === JSON.stringify(y);
-    // A field is this window's own change when it differs from the base OR from this window's own value at its last
-    // early write (refuter 15b: flipped and flipped back before the merge, it equals the base but not what went in).
+    // This window's own change: differs from the base, or from its own last early write (flipped and flipped back).
     /** @param {any} ours @param {any} was @param {any} disk @param {any} before @returns {any} */
     const pick = (ours, was, disk, before) => {
       if (ours && typeof ours === 'object' && !Array.isArray(ours) && disk && typeof disk === 'object' && !Array.isArray(disk)) {
@@ -500,7 +353,7 @@ export function CachedStore(storageKey, defaultVal, opts) {
     try { localStorage.setItem(storageKey, JSON.stringify(pick(lsShim(value), lsShim(base), there, prev))); }
     catch (e) { console.warn('LS shim write failed for', storageKey, e); }
   }
-  /** This window's own boot fields as of its last early write (never the other window's, never the merge's). */
+  /** This window's own boot fields as of its last early write. */
   /** @type {any} */ let lastOwnShim;
   /** @param {any} value */
   function rememberOwnShim(value) {
@@ -513,31 +366,23 @@ export function CachedStore(storageKey, defaultVal, opts) {
     _cache: null,
     _pendingCache: null,
     /**
-     * Stable defaults reference used during pending/degraded states.
-     * Lazy-allocated on first _load(); cleared by _rebaseAndPromote +
-     * _resetForTests so a re-entered pending state allocates fresh.
+     * The default handed out while nothing is loaded; see _load.
      * @type {T | null}
      */
     _defaultRef: null,
-    /** Internal mirror of useIdb so tests / consumers can ask. */
     _idb: useIdb,
     _idbStoreName: idbStoreName,
     _idbLsShim: lsShim,
     _backgroundRetryDelays: backgroundRetryDelays,
-    /** data-3: hydration met a DataError (a record whose pieces are gone): not slow, unreadable. */
+    /** The record is broken (its pieces are gone), not slow. */
     _unreadable: false,
-    /** data-3: true while this store could not be read because its record is broken. */
     isUnreadable() { return this._state !== 'loaded' && this._unreadable; },
     _crossTabMerge: crossTabMerge,
     _discardQueueOnRebase: discardQueueOnRebase,
-    _warnedNoLocks: false,   // STOR5: one-shot guard for the locks-unavailable trace
-    /** n4-01: true only while replaceExact runs its replace method; the one
-     *  _saveMerged that method makes writes the data as given, no merge. */
+    _warnedNoLocks: false,   // said once
+    /** True only while replaceExact runs: that save is written as given, no merge. */
     _exactNextSave: false,
-    /** STORE-1: the IDB snapshot this tab last synced with — the common
-     *  ancestor for the 3-way cross-tab merge (set at hydrate + after each
-     *  merge-flush, via _cloneSnapshot). Null until first hydrate, and forever
-     *  for non-merge stores. */
+    /** What this tab last synced with: the merge's ancestor. */
     _base: /** @type {any} */ (null),
     _state: /** @type {StoreState} */ (useIdb ? 'pending' : 'loaded'),
     _queue: [],
@@ -545,45 +390,25 @@ export function CachedStore(storageKey, defaultVal, opts) {
     _applyingPending: false,
     _hydratePromise: /** @type {Promise<void> | null} */ (null),
     _lastWrite: /** @type {Promise<any> | null} */ (null),
-    /** STORE-4: a single pending write-retry timer + its attempt counter. A
-     *  failed fire-and-forget write schedules a bounded re-flush; a success
-     *  clears it. Null when no retry is pending. */
+    /** One retry pending at a time, and its count. */
     _writeRetryTimer: /** @type {any} */ (null),
     _writeRetryAttempt: 0,
-    /** W70: the ordinary merge save of this store that is waiting for its lock
-     *  and has not begun, or null. That save reads `_cache` when its turn comes,
-     *  so every edit until then rides on it (see _saveMerged). */
+    /** The merge save that waits for its lock and has not read `_cache` yet: later edits ride on it. */
     _mergeQueued: /** @type {object | null} */ (null),
-    /** W70: how many saves were folded into that queued save. A caller that asks
-     *  whether its edit started a write (usePersistedState) counts a fold as one:
-     *  the queued save, which `_lastWrite` already is, carries the edit. */
+    /** How many saves rode on it: usePersistedState counts one as a write begun. */
     _foldedSaves: 0,
-    /** W70: the last write of this store that settled failed (a storage error, not
-     *  the fence), so IndexedDB may lack what `_cache` holds. A method that skips
-     *  an unchanged save must save anyway while this is set, as every call did
-     *  before W70; once the STORE-4 retries are spent, nothing else will. */
+    /**
+     * The last write failed, so the disk may lack what `_cache` holds: a method that skips an unchanged save must save
+     * anyway.
+     */
     _lastWriteFailed: false,
 
-    /**
-     * Sync read. LS-mode: lazy init from localStorage. IDB-mode loaded:
-     * return `_cache`. IDB-mode pending/degraded: return `_pendingCache`
-     * if populated (so UI shows current-session writes even while IDB
-     * is slow), else a fresh defaults copy.
-     */
     _load() {
       if (this._cache !== null) return this._cache;
       if (useIdb && this._state !== 'loaded') {
-        // Pending or degraded — surface the queue overlay if any.
         if (this._pendingCache !== null) return /** @type {T} */ (this._pendingCache);
-        // Memoize the default reference so `useSyncExternalStore`
-        // consumers don't see a fresh `[]` / `{}` per getSnapshot call.
-        // Without this, a degraded-state store (hydration timeout, no
-        // user writes yet → _pendingCache null) returns a new
-        // reference on every render, and `Object.is` comparison in
-        // useSyncExternalStore triggers an infinite re-render loop on
-        // any subscribing component (reachable in production on a
-        // budget device where IDB is slow enough to time out). Cleared
-        // in `_rebaseAndPromote` once the real cache takes over.
+        // The same object every time: useSyncExternalStore would otherwise see a change at each read and render without
+        // end.
         if (!this._defaultRef) this._defaultRef = /** @type {any} */ (copyDefault());
         return /** @type {T} */ (this._defaultRef);
       }
@@ -593,15 +418,8 @@ export function CachedStore(storageKey, defaultVal, opts) {
     },
 
     /**
-     * n4-01: Import & Overwrite. Call this store's own replace method
-     * (`replaceAll` / `setAll` / `set`, so its shape rules still apply) and
-     * write the result AS IS. A plain replace on a merge store goes through
-     * the cross-tab merge with the device's copy as `theirs`, and that merge
-     * keeps the NEWER of two copies of a record: a restore could not undo an
-     * edit made after the backup. Here the backup is the truth; the merge
-     * ancestor becomes the written data, so the next ordinary save merges
-     * from it. A store with no merge writes blind already, so the flag is
-     * never read there.
+     * Import & Overwrite: this store's own replace method, written as it is. Through the merge the newer of two copies
+     * would win, and a restore could not undo an edit made after the backup.
      * @param {string} method
      * @param {any} data
      */
@@ -612,41 +430,19 @@ export function CachedStore(storageKey, defaultVal, opts) {
     },
 
     /**
-     * Persist the current cache. LS-mode: write JSON to localStorage.
-     * IDB-mode: write to IDB (async, fire-and-forget; QuotaExceededError
-     * is logged but not thrown — W2.7 will route to StorageHealth). If
-     * `lsShim` is configured (vot-state), also writes a reduced copy to
-     * localStorage for the synchronous boot-script read at index.html.
-     *
-     * Suppressed during `_replaying` (batched single flush at end of
-     * replay) and during `_applyingPending` (pending-mode writes are
-     * not durable until the eventual rebase).
-     *
-     * STORE-1: a store with `crossTabMerge` set routes through `_saveMerged`
-     * (serialized read-merge-write) instead of this blind blob write, so a
-     * second PWA tab can't clobber committed records. Both paths call
-     * `writeLsShim` — vot-state is now both a merge store AND the one lsShim
-     * store ([D4]), so the LS branch is no longer exclusive to this one.
+     * Write the cache: localStorage, or IndexedDB without waiting (a merge store through _saveMerged). Held back while
+     * queued changes are replayed or shown from the overlay.
      */
     _save() {
-      if (_fenced()) { _fencedDirty.add(this); return; }   // v04-02 + W8: nothing may land between Clear All's deletes and its reload, or over another tab's
+      if (_fenced()) { _fencedDirty.add(this); return; }   // nothing lands between Clear All's deletes and its reload
       if (this._replaying || this._applyingPending) return;
       if (useIdb) {
-        // The boot-script copy is written SYNCHRONOUSLY here, before either
-        // flush path, because that is the timing it has always had: a reader
-        // who flips the theme and immediately closes the tab must not reopen
-        // into the old one. lw-data-8: `ours` and the merge no longer agree on
-        // the fields it reads (a session field this window did not change takes
-        // the other window's copy), so _saveMerged writes it again from the
-        // merge it puts; this early copy only covers a close before that.
+        // At once, before the flush: a theme changed just before closing must not flash the old one at the next start.
         if (this._crossTabMerge && this._base && !this._exactNextSave) writeLsShimOwnChanges(this._cache, this._base);
         else { rememberOwnShim(this._cache); writeLsShim(this._cache); }
         if (this._crossTabMerge) {
           if (_locksAvailable()) { this._saveMerged(); return; }
-          // STOR5: navigator.locks missing → this merge store silently degrades to
-          // the pre-STORE-1 blind blob write (a 2nd tab can clobber). Native on the
-          // chrome108 floor, so unreachable today; trace it ONCE per store if a
-          // sub-floor host ever hits it, instead of degrading with no record.
+          // Traced once: without locks a second tab can write over this one.
           if (!this._warnedNoLocks) {
             this._warnedNoLocks = true;
             try { DiagnosticLog.warn('store', 'no navigator.locks: no cross-tab merge'); } catch (_e) { /* logging must never break a save */ }
@@ -654,37 +450,28 @@ export function CachedStore(storageKey, defaultVal, opts) {
         }
         const cacheToWrite = this._cache;
         if (cacheToWrite !== null) {
-          // U1: keep the raw put promise so whenSaved() can await durability
-          // before the import path reloads. The .catch below is a separate
-          // branch for health/logging — it does NOT consume `_lastWrite`, so an
-          // awaiter still observes whether the write succeeded or failed.
+          // Kept for whenSaved(); the .catch below does not consume it.
           const writePromise = IDBAdapter.put(idbStoreName, 'v', cacheToWrite);
           this._lastWrite = writePromise;
           const self = this;
           writePromise.then(function () {
-            // STORE-4: the latest cache is durable — cancel any pending failure-retry.
             self._clearWriteRetry();
             self._lastWriteFailed = false;
-            // A landed write lifts StorageHealth's READONLY override from an
-            // earlier failure — nothing else ever reports a success to it.
-            // W11: named, so it lifts only this store's failure, never another's.
+            // By name: it lifts only this store's failure.
             StorageHealth.onWriteSuccess(storageKey);
-            _saveFailedAgain(self);   // lw-engine-16: room proven - what failed elsewhere is saved again
+            _saveFailedAgain(self);   // there is room: what failed elsewhere is saved again
           }, function (err) {
-            // Waited in the adapter's write queue until Clear All's fence rose (refuter
-            // 10-11): not saved, not a storage failure. Saved again if the fence comes
-            // down without a reload, exactly like a save the fence stopped up front.
+            // It waited in the adapter's queue until the fence rose: not a storage failure, and saved when the fence
+            // comes down.
             if (err && err.name === 'WriteFenced') { _fencedDirty.add(self); return; }
-            // W8: a newer build upgraded the database under this tab: its banner, no "storage is full", no retry.
+            // No retry, and no "storage is full".
             if (_isNewerDatabase(err)) { _reportNewerDatabase(storageKey); return; }
             console.error('IDB write failed for', idbStoreName, err);
             DiagnosticLog.warn('store', 'IDB write failed: ' + idbStoreName + ' — ' + ((err && err.name) || err));
             StorageHealth.onWriteFailure(err, storageKey);
-            self._lastWriteFailed = true;   // W70
-            _listenForReturn();             // lw-engine-16
-            // STORE-4: a fire-and-forget write that fails used to drop the edit
-            // silently if no later mutation re-flushed it. Schedule a bounded
-            // re-flush of the LATEST cache so a transient quota/abort blip recovers.
+            self._lastWriteFailed = true;
+            _listenForReturn();
+            // Written again from the cache as it is then.
             self._scheduleWriteRetry();
           });
         }
@@ -698,108 +485,61 @@ export function CachedStore(storageKey, defaultVal, opts) {
     },
 
     /**
-     * STORE-1: cross-tab-safe IDB flush for stores with a `crossTabMerge`
-     * strategy. Serializes a read-merge-write under a per-store
-     * navigator.locks mutex (so two PWA tabs can't interleave a
-     * read-modify-write) and 3-way-merges the local cache onto the FRESHLY
-     * committed IDB value (so a sibling tab's records survive instead of being
-     * clobbered by this tab's stale whole-cache). `_base` is the common
-     * ancestor that lets the merge tell a delete apart from a never-seen add.
-     *
-     * Reached only in the 'loaded' state (pending/degraded writes are queued by
-     * `_shouldDefer` and never call `_save`), so `_base` is always set first by
-     * `_rebaseAndPromote`. Worst case (merge throws) degrades to writing the
-     * local cache — identical to the pre-STORE-1 behavior, never worse.
+     * The save of a merge store: read what is on disk, merge onto it, write, all under one lock for the store. `_base`
+     * tells a record deleted here from one another tab added. If the merge throws, this tab's cache is written.
      */
     _saveMerged() {
-      // n4-01: read (and spend) the exact-write flag NOW, synchronously inside
-      // replaceExact, not in the lock callback that runs later.
+      // Read now: the lock's callback runs later.
       const exact = this._exactNextSave;
       this._exactNextSave = false;
       if (_fenced()) { if (exact) this._exactNextSave = true; _fencedDirty.add(this); return; }
-      // W70 (sweep 2026-10-13): an ordinary save of this store already waiting
-      // for the lock has not read `_cache` yet; it reads it when its turn comes,
-      // so it carries this edit too. N edits in one tick (a highlight across N
-      // verses, a journal entry's delete cascade) are one read-merge-write of
-      // the whole store, not N. Never an exact save: it writes the snapshot it
-      // takes here, so nothing may ride on it, and it is never absorbed.
+      // A waiting save reads `_cache` when its turn comes, so many edits in one tick are one write. Never with an exact
+      // save: it writes what it took here.
       if (!exact && this._mergeQueued) { this._foldedSaves += 1; return; }
-      // ...and take the data NOW: a save already waiting on the lock merges
-      // into `_cache` (and replaces it) before this callback gets its turn.
+      // Taken now: a save already waiting may replace `_cache` before this one's turn.
       const exactData = exact ? _cloneSnapshot(this._cache) : null;
       const self = this;
       const name = idbStoreName;
-      // An exact save leaves nothing queued to ride on: an edit after it gets a
-      // save of its own, queued behind it.
+      // An edit after an exact save gets a save of its own.
       const ticket = exact ? null : {};
       this._mergeQueued = ticket;
-      /** This save no longer carries later edits: it has begun, or it settled without running. */
+      /** It carries no later edits any more. */
       const begun = function () { if (ticket && self._mergeQueued === ticket) self._mergeQueued = null; };
       const p = navigator.locks.request('vot-store:' + name, function () {
-        // From here the merge below may already have read `_cache`: an edit made
-        // now needs a save of its own (W70).
         begun();
-        // v04-02: a merge queued behind this lock may run after the fence went
-        // up; its get would reopen the deleted database and its put refill it.
+        // The fence may have risen while this waited: its read would make the deleted database again.
         if (_fenced()) { _fencedDirty.add(self); return _NOT_WRITTEN; }
-        // Its pieces are gone (a save cut short in Safari, idb-chunks.js sweep): what this tab last knew to be there stands for
-        // it, so all this tab holds is written, instead of every save failing on a record that cannot be read.
+        // Its pieces are gone: what this tab last knew to be there stands for it, and all this tab holds is written.
         return IDBAdapter.get(name, 'v').catch(function (err) {
           if (!_isBrokenRecord(err)) throw err;
           return _cloneSnapshot(self._base);
         }).then(function (theirsRaw) {
           if (_fenced()) { _fencedDirty.add(self); return _NOT_WRITTEN; }
           const theirs = (theirsRaw === undefined) ? null : theirsRaw;
-          // ── synchronous merge + adopt: no `await` between reading `_cache`
-          //    and reassigning it, so a concurrent in-place mutation of the old
-          //    cache object is captured by this merge, never silently dropped.
+          // No `await` from reading `_cache` to setting it, or an edit made in between would be lost.
           const ours = self._cache;
           let merged;
           try {
-            // _saveMerged runs only for a store that has a merge (both callers check).
             merged = exact ? exactData : /** @type {NonNullable<typeof self._crossTabMerge>} */ (self._crossTabMerge)(self._base, ours, theirs);
           } catch (e) {
             console.warn('cross-tab merge failed for', name, '— writing local cache', e);
             merged = ours;
           }
-          // baseIsOurs (a writer that never reads the merge back): `_cache` stays the
-          // tab's own copy, so a second save already waiting on the lock, and the
-          // STORE-4 retry, merge what this tab wrote, never this merge's result
-          // (the n4-05 refuter's R2-1: sibling keys leaked into the ancestor).
+          // `_cache` stays this tab's own: a save waiting behind this one must merge what this tab wrote, not this
+          // merge's result.
           const ownCopy = baseIsOurs && !exact;
           if (!ownCopy) self._cache = /** @type {any} */ (merged);
-          // lw-data-8: the boot copy follows what goes to disk (see _save): a stale window that wrote must not
-          // leave its old theme or text size for the next cold boot to flash.
+          // The boot fields follow what goes to disk.
           if (merged !== ours) writeLsShim(merged);
-          // dl3: the disk gets THIS merge, taken now, never the live cache. The put waits
-          // its turn in the adapter's write queue (a busy boot queues every store's), and
-          // the stores edit `_cache` in place meanwhile, so the disk got edits the
-          // ancestor below lacked: harmless for records (both sides then hold the same
-          // copy), but a total merged as "the stored figure plus what this tab added"
-          // counted such an edit twice. The ancestor is exactly what was written, and never
-          // the cache itself: an exact save's data has just become `_cache` above, so taking
-          // it uncloned made `_base === _cache`, and the first in-place edit after an Import
-          // & Overwrite went into the ancestor too and was dropped as unchanged (review,
-          // 2026-11-04). An own-copy store's ancestor is not the merge at all, so its write
-          // keeps the merge as it is.
+          // The disk gets this merge as it is now, never the live cache: the put waits its turn while the stores edit
+          // `_cache` in place, and the ancestor must be exactly what was written, or an edit would count twice (a
+          // total) or be dropped as unchanged.
           const written = ownCopy ? merged : _cloneSnapshot(merged);
-          // the next merge's ancestor: what this tab wrote (ownCopy), else the merge
           const nextBase = /** @type {any} */ (ownCopy ? _cloneSnapshot(ours) : written);
-          // ── end synchronous section
-          // No subscriber re-render here: STORE-1 is LOSS-PREVENTION, not live
-          // cross-tab sync. A sibling's pulled-in records are now in `_cache`
-          // (consistent + safe) and surface on the next ordinary bump / reload.
-          // Skipping the bump keeps the hot path cheap — no per-save full-store
-          // serialization, and the F1+F2 keyed-annotation isolation is preserved.
-          // The ancestor moves only once the put has landed (R2-2): after a failed
-          // put the disk lacks this write, and an ancestor holding it would read a
-          // record this tab just added as a sibling's delete on the next merge.
-          // The lock is held until this promise settles, so no merge sees it early.
-          // On a failed put the disk still holds exactly `theirs`: a store whose
-          // cache took the merge adopts it as the ancestor (R3-1: else a record a
-          // sibling deleted next sat in ours but in neither base nor theirs, and came
-          // back as 'our add'); an own-copy store keeps its ancestor (`theirs` would
-          // hand it sibling keys it never had, R2-1).
+          // No bump: another tab's records show at the next ordinary one.
+          // The ancestor moves only once the put has landed: after a failed one the next merge would take a record just
+          // added for another tab's delete. The disk then still holds `theirs`, which becomes the ancestor of a store
+          // whose cache took the merge.
           return IDBAdapter.put(name, 'v', written).then(function (r) { self._base = nextBase; return r; }, function (err) {
             if (!ownCopy) self._base = /** @type {any} */ (_cloneSnapshot(theirs));
             throw err;
@@ -808,44 +548,29 @@ export function CachedStore(storageKey, defaultVal, opts) {
       });
       this._lastWrite = p;
       p.then(function (r) {
-        begun();   // a request the lock settled without running its callback must not keep absorbing edits
+        begun();   // settled without running: later edits need a save of their own
         if (r === _NOT_WRITTEN) { if (exact && self._lastWrite === p) self._exactNextSave = true; return; }   // the fence stopped it: saved again when the fence comes down
-        self._clearWriteRetry();   // STORE-4: merged write durable — cancel any pending retry
+        self._clearWriteRetry();
         self._lastWriteFailed = false;
-        StorageHealth.onWriteSuccess(storageKey);   // W11: this store's only
-        _saveFailedAgain(self);   // lw-engine-16, see _save
+        StorageHealth.onWriteSuccess(storageKey);
+        _saveFailedAgain(self);   // see _save
       }, function (err) {
-        begun();   // W70: e.g. an aborted lock request - the edits it absorbed are saved by the retry below
+        begun();   // the edits it carried are saved by the retry below
         if (err && err.name === 'WriteFenced') { if (exact && self._lastWrite === p) self._exactNextSave = true; _fencedDirty.add(self); return; }   // see _save
-        if (_isNewerDatabase(err)) { _reportNewerDatabase(storageKey); return; }        // W8, see _save
+        if (_isNewerDatabase(err)) { _reportNewerDatabase(storageKey); return; }        // see _save
         console.error('IDB merged write failed for', name, err);
         DiagnosticLog.warn('store', 'IDB merged write failed: ' + name + ' — ' + ((err && err.name) || err));
         StorageHealth.onWriteFailure(err, storageKey);
         if (exact && self._lastWrite === p) self._exactNextSave = true;
-        self._lastWriteFailed = true;   // W70
-        _listenForReturn();             // lw-engine-16
-        self._scheduleWriteRetry();   // STORE-4: bounded re-flush on a transient failure
+        self._lastWriteFailed = true;
+        _listenForReturn();
+        self._scheduleWriteRetry();
       });
     },
 
     /**
-     * Public read accessor — returns a shallow-FROZEN COPY of the cache,
-     * NOT the live object (W7.2 mutation safety). Attempting to mutate the
-     * result throws a TypeError (ES modules run in strict mode), so the only
-     * write path is the store's named methods (add/remove/update/set), which
-     * call `_save()` + `_bump()`.
-     *
-     * Why a copy, not `Object.freeze(this._load())`: `_load()` returns the
-     * LIVE `_cache`, and stores mutate it in place (`this._load().push(...)`,
-     * etc.). Freezing it directly would freeze the working object and break
-     * every subsequent mutation. Freezing a *copy* isolates the guard from
-     * the live cache. Shallow only — nested objects/arrays are shared refs
-     * (named methods are the write path; deep-freeze is unnecessary cost).
-     * Primitive-valued stores return the value as-is.
-     *
-     * Cost: O(top-level keys), not O(bytes) — and raw() has no render-path
-     * callers (reactive reads go through subscribe()+getVersion() + named
-     * getters). Treat the result as a snapshot, not a live reactive view.
+     * A frozen shallow copy for reading; the store's methods are the only way to write. Not the live cache: the stores
+     * change that in place.
      */
     raw() {
       const d = this._load();
@@ -855,43 +580,21 @@ export function CachedStore(storageKey, defaultVal, opts) {
       return /** @type {T} */ (Object.freeze(copy));
     },
 
-    /* ─── React 18 reactivity contract (subscribe + getSnapshot) ─── */
     _version: 0,
-    /* F1+F2: per-hlKey version map + a cross-key "generation" counter. A keyed
-       getSnapshot (getVersionForKey) lets a verse re-render ONLY when ITS key
-       changed, or on a whole-data op — instead of every verse re-rendering on
-       any store mutation (176 re-renders on Psalm 119 → ~1). */
+    /* A verse renders again only when its own key changed (_bumpKey) or the whole store did (_bump). */
     _keyVersions: /** @type {Record<string, number>} */ ({}),
     _crossKeyVersion: 0,
     _listeners: /** @type {Set<() => void> | null} */ (null),
 
-    /**
-     * Increment version + notify all subscribers. Suppressed during
-     * `_replaying` (the single end-of-replay `_bump` covers the batch).
-     * Fires during `_applyingPending` so the UI updates immediately
-     * when a user adds a bookmark / note / etc during pending or
-     * degraded states.
-     */
+    /** A change for everybody. Held back during a replay, not while the overlay is shown. */
     _bump() {
       if (this._replaying) return;
       this._version += 1;
-      this._crossKeyVersion += 1; // F1+F2: a whole-store bump re-renders every keyed verse
+      this._crossKeyVersion += 1;
       this._notifySubscribers();
     },
 
-    /**
-     * Iterate `_listeners` with try/catch isolation. Shared by `_bump`
-     * (data-change notification) and the state-transition notification
-     * sites in `_hydrate` (timeout → degraded, error → degraded) and
-     * `_rebaseAndPromote` (post-replay). All three sites need the
-     * same "increment + iterate with isolated try/catch" sequence; this
-     * helper is the single place to maintain that loop.
-     *
-     * Does NOT touch `_version` — the caller decides when to bump.
-     * Does NOT respect `_replaying` — state-transition callers need to
-     * fire notifications even when an immediately-preceding replay
-     * suppressed bumps; the replaying flag is reset before they call in.
-     */
+    /** Call every subscriber, each on its own; the caller bumps the version. */
     _notifySubscribers() {
       if (!this._listeners) return;
       for (const cb of this._listeners) {
@@ -907,17 +610,9 @@ export function CachedStore(storageKey, defaultVal, opts) {
 
     getVersion() { return this._version; },
 
-    /* F1+F2: keyed reactivity. getVersionForKey(key) changes when key's own
-       records change (via _bumpKey) OR on any whole-data op (_crossKeyVersion,
-       bumped by _bump + the rebase/degraded transitions). So a verse subscribed
-       to its hlKey re-renders on its own edits + bulk ops, but NOT on a single-
-       key edit to a DIFFERENT verse. */
     getVersionForKey(key) { return (this._keyVersions[key] || 0) + this._crossKeyVersion; },
 
-    /* Single-key sibling of _bump: bumps the per-key counter + the global
-       _version (so whole-store getVersion() consumers still update), but NOT
-       _crossKeyVersion — that omission is what isolates other keys. Respects
-       _replaying like _bump (the end-of-replay _bump covers the batch). */
+    /* A change of one key: leaves _crossKeyVersion alone, and that keeps the other verses still. No replay bumps. */
     _bumpKey(key) {
       if (this._replaying) return;
       this._keyVersions[key] = (this._keyVersions[key] || 0) + 1;
@@ -925,22 +620,13 @@ export function CachedStore(storageKey, defaultVal, opts) {
       this._notifySubscribers();
     },
 
-    /* ─── W2.2 IDB-backing API ─── */
-
-    /** True iff the store has successfully hydrated. */
     isReady() { return this._state === 'loaded'; },
 
-    /** Current state-machine state. */
     getState() { return this._state; },
 
     /**
-     * Resolves `true` once this store's most recent IDB write has durably
-     * landed, `false` if that write failed. localStorage-mode and a
-     * never-written store both resolve `true` immediately. NEVER rejects (so a
-     * stray caller can't trip an unhandled rejection). The import path awaits
-     * this across every store before reloading, so a fire-and-forget `_save()`
-     * can't be torn down mid-transaction and silently drop the imported data
-     * (U1 — Export/Import is the only backup).
+     * True once the last write has landed, false if it failed; never rejects. The import waits for it before it
+     * reloads.
      * @returns {Promise<boolean>}
      */
     whenSaved() {
@@ -949,50 +635,22 @@ export function CachedStore(storageKey, defaultVal, opts) {
     },
 
     /**
-     * Deferred-write guard called by mutation methods as their first
-     * line in IDB-backed stores:
-     *
-     *   add(item) {
-     *     if (this._shouldDefer('add', item)) return;
-     *     this._load().push(item); this._save(); this._bump();
-     *   }
-     *
-     * Returns `true` when the op is queued (caller exits early).
-     * Returns `false` when the caller should proceed normally
-     * (LS-mode, loaded state, or already inside a replay / pending
-     * application).
-     *
-     * Side effect when returning true: pushes onto `_queue` (for
-     * future rebase) AND applies the op to `_pendingCache` (for
-     * UI continuity).
+     * The first line of every method that writes. True when the change was queued (and shown from the overlay): the
+     * caller stops there.
      */
     _shouldDefer(opName, ...args) {
-      // Never defer in LS-only mode.
       if (!useIdb) return false;
-      // While replaying queued ops or already applying a pending op
-      // (recursive re-entry from _applyToPendingCache), pass through.
       if (this._replaying || this._applyingPending) return false;
-      // Loaded state: normal write-through.
       if (this._state === 'loaded') return false;
-      // lw-data-7 (data-3): a store whose record cannot be read takes no changes. Queued, a change showed on screen
-      // and was gone at the next reload (the audit's journal entry: count 1, then 0). Refused here instead: nothing
-      // appears that will vanish, and the reader is told which part cannot take changes (StorageHealth's toast).
+      // A record that cannot be read takes no changes: queued, one would show and be gone at the next start. The reader
+      // is told.
       if (this._unreadable) { _refuseUnreadableWrite(this._idbStoreName || storageKey); return true; }
-      // Pending or degraded: queue + apply to overlay.
       this._queue.push({ op: opName, args: args });
       this._applyToPendingCache(opName, args);
       return true;
     },
 
-    /**
-     * Apply an op to `_pendingCache` by re-invoking the store's own
-     * method with the swap trick: temporarily point `_cache` at
-     * `_pendingCache` so the method's normal `this._load()` /
-     * `this._cache = ...` semantics work, then restore. `_save()` is
-     * suppressed during this (pending writes aren't durable until
-     * rebase) but `_bump()` fires so subscribers re-render with the
-     * overlay.
-     */
+    /** The store's own method runs with `_cache` pointed at the overlay. */
     _applyToPendingCache(opName, args) {
       const method = /** @type {any} */ (this)[opName];
       if (typeof method !== 'function') return;
@@ -1005,8 +663,6 @@ export function CachedStore(storageKey, defaultVal, opts) {
       } catch (e) {
         console.warn('pending-overlay apply failed for', storageKey, opName, e);
       } finally {
-        // Capture any reassignment of _cache from inside the method
-        // (e.g. `this._cache = filtered` in remove() patterns).
         this._pendingCache = this._cache;
         this._cache = savedCache;
         this._applyingPending = false;
@@ -1014,15 +670,8 @@ export function CachedStore(storageKey, defaultVal, opts) {
     },
 
     /**
-     * Begin async hydration. Idempotent — returns the same in-flight
-     * promise if already running. Resolves when state transitions to
-     * 'loaded' or 'degraded'. No-op for LS-only stores (resolves
-     * immediately).
-     *
-     * Times out per `hydrationTimeoutMs` (default 3000ms). On timeout,
-     * state transitions to 'degraded' and a background retry chain
-     * kicks off; the original IDB request continues, and whichever
-     * succeeds first promotes the store back to 'loaded'.
+     * Read the record. The same promise for every caller. After `hydrationTimeoutMs` the store is degraded and retries
+     * run, while the first read goes on: whichever succeeds first loads it.
      */
     _hydrate() {
       if (!useIdb) return Promise.resolve();
@@ -1035,24 +684,16 @@ export function CachedStore(storageKey, defaultVal, opts) {
           settled = true;
           resolve();
         };
-        // Race: IDB.get vs hydration timeout.
         const timeoutId = setTimeout(function () {
           if (settled) return;
           if (self._state !== 'loaded') {
             self._state = 'degraded';
-            // E5: trace the degraded transition. Under the no-telemetry policy
-            // the exported diagnostic log is the ONLY signal that a store's
-            // hydration timed out (and is now serving copyDefault snapshots).
+            // The diagnostic log is the only trace of it.
             DiagnosticLog.warn('hydration', storageKey + ' degraded (hydration timed out @' + hydrationTimeoutMs + 'ms)');
-            // E5: surface a low-key "storage is slow" banner via StorageHealth
-            // (the banner subscribes to StorageHealth, not to the stores).
             StorageHealth.setStoresDegraded(true);
-            // Wake subscribers so any "Storage temporarily unavailable"
-            // UI mounts. Increment _version manually + notify — _bump()
-            // would semantically mean "data changed" but really only the
-            // state-machine state changed (no cache write).
+            // The state changed, not the data: so not _bump().
             self._version += 1;
-            self._crossKeyVersion += 1; // F1+F2: keyed verses re-render on a degraded transition too
+            self._crossKeyVersion += 1;
             self._notifySubscribers();
             self._backgroundRetry();
           }
@@ -1061,12 +702,7 @@ export function CachedStore(storageKey, defaultVal, opts) {
         IDBAdapter.get(idbStoreName, 'v').then(function (loadedData) {
           clearTimeout(timeoutId);
           if (self._state === 'loaded') { settle(); return; }
-          // Transparent per-store migration: if IDB is empty AND the
-          // legacy LS key has data from a pre-W2 deploy, seed cache
-          // from LS AND flush to IDB so subsequent boots read from
-          // IDB. W2.4 will eventually clear the LS keys; until then
-          // this preserves user data across the W2.3 → W2.4 deploy
-          // window without a separate one-time migration step.
+          // IndexedDB has nothing and localStorage has: the data of a build from before IndexedDB, taken over once.
           if ((loadedData === undefined || loadedData === null) && legacyLsKey) {
             try {
               const lsRaw = localStorage.getItem(legacyLsKey);
@@ -1085,24 +721,18 @@ export function CachedStore(storageKey, defaultVal, opts) {
           clearTimeout(timeoutId);
           if (self._state === 'loaded') { settle(); return; }
           console.warn('IDB hydration failed for', storageKey, err);
-          // v04-03: a database a NEWER VOTReader upgraded can never be opened by this
-          // build, so retrying only loops (5/10/30/60 s, then every minute, forever)
-          // behind a banner promising the edits "will be saved automatically". It is
-          // terminal: degraded once, StorageHealth told (its own banner), no retry.
+          // A newer VOTReader upgraded the database: this build can never open it, so no retry.
           const newerDb = IDBAdapter.isVersionError(err);
           if (newerDb) _reportNewerDatabase(storageKey);
           if (_isBrokenRecord(err)) _markUnreadable(self);
-          // review 12-03 data #5: refused, not slow (also after the timeout already marked it degraded): only this
-          // lets the banner say a full phone's library cannot open.
+          // Refused, not slow: only this lets the banner say that a full phone's library cannot open.
           StorageHealth.noteStoreOpenRefused();
           if (self._state !== 'degraded') {
             self._state = 'degraded';
-            // E5: trace the degraded transition (see the timeout path above).
             DiagnosticLog.warn('hydration', storageKey + ' degraded (IDB hydration rejected: ' + ((err && err.name) || err) + ')');
-            // E5: surface the "storage is slow" banner (see the timeout path).
             StorageHealth.setStoresDegraded(true);
             self._version += 1;
-            self._crossKeyVersion += 1; // F1+F2: keyed verses re-render on a degraded transition too
+            self._crossKeyVersion += 1;
             self._notifySubscribers();
             if (!newerDb) self._backgroundRetry();
           }
@@ -1112,66 +742,36 @@ export function CachedStore(storageKey, defaultVal, opts) {
       return this._hydratePromise;
     },
 
-    /**
-     * Promote from any pre-loaded state to 'loaded' by rebasing the
-     * queue on top of `loadedData` (the IDB snapshot). Discards
-     * `_pendingCache` because the real cache is now authoritative.
-     */
+    /** Loaded: the record, with the queued changes replayed on top. */
     _rebaseAndPromote(loadedData) {
       const hadRealData = (loadedData !== undefined && loadedData !== null);
       this._cache = /** @type {any} */ (hadRealData ? loadedData : copyDefault());
-      // STORE-1: snapshot the just-synced IDB state as the 3-way merge base
-      // BEFORE the queue replays onto _cache (a CLONE, so replay's in-place
-      // mutation of _cache can't bleed into base). For non-merge stores this
-      // is a no-op. From here every flush merges its delta onto fresh IDB.
+      // The ancestor is what was read, before the replay changes the cache.
       if (this._crossTabMerge) {
         this._base = _cloneSnapshot(this._cache);
-        lastOwnShim = undefined;   // synced: the base alone says what this window changes from here
+        lastOwnShim = undefined;   // the base alone says what this window changes from here
       }
       this._state = 'loaded';
       if (this._unreadable) { this._unreadable = false; _reportUnreadable(); }
-      // E5: this store recovered — clear the degraded banner ONLY if no other
-      // store is still degraded (the setter no-ops when unchanged).
+      // Cleared only when no store is degraded any more.
       StorageHealth.setStoresDegraded(_anyStoreDegraded());
       this._pendingCache = null;
       this._defaultRef = null;
-      // storage-backup-3: a full-replacement store (_discardQueueOnRebase)
-      // discards rather than replays when there is real prior data to
-      // protect — every queued op predates this store's FIRST successful
-      // load, so it was built from synthetic pending/degraded defaults, not
-      // from `loadedData`. Replaying it would overwrite the just-recovered
-      // record with those defaults (the data-loss this finding is about).
-      // A fresh install (hadRealData false) has nothing to protect, so it
-      // keeps the ordinary replay-on-top path — the queue there holds the
-      // FIRST real write, not a stale echo. Every other store (the flag is
-      // unset) is completely unaffected: Vector 1 late-stomp prevention
-      // (cached-store.test.js) still replays incremental ops on top of a
-      // freshly-loaded record exactly as before.
+      // What was queued was built from defaults (discardQueueOnRebase above). On a fresh install there is nothing to
+      // protect, and the queue holds the first real write.
       if (this._discardQueueOnRebase && hadRealData) {
         this._queue = [];
       } else {
         this._replayQueueOnto();
       }
-      // Flush the rebased state (single batched save). Even with nothing queued
-      // it is load-bearing (W70 refuter r3): it gives a store never written its
-      // IndexedDB record, which a backup needs to carry the blank store, and it
-      // goes through _save's write fence, the boot-script copy included.
+      // Needed even with nothing queued: a store never written gets its record, which a backup carries.
       this._save();
-      // Single batched bump. _replayQueueOnto already cleared _replaying,
-      // so a plain _bump() would work, but we go through the manual
-      // increment + _notifySubscribers split here for symmetry with the
-      // degraded-transition sites and to make the "one bump per rebase"
-      // intent explicit at the call site.
       this._version += 1;
-      this._crossKeyVersion += 1; // F1+F2: keyed verses re-render after a rebase
+      this._crossKeyVersion += 1;
       this._notifySubscribers();
     },
 
-    /**
-     * Replay every queued op on top of `_cache`. `_save()` and
-     * `_bump()` are suppressed during the loop (via `_replaying`); the
-     * caller is responsible for the single end-of-replay save + bump.
-     */
+    /** The caller saves and bumps once afterwards. */
     _replayQueueOnto() {
       const queue = this._queue;
       this._queue = [];
@@ -1192,19 +792,13 @@ export function CachedStore(storageKey, defaultVal, opts) {
     },
 
     /**
-     * TEST-ONLY: reset the full state machine. Tests that assign
-     * `_cache = null` need to also clear `_pendingCache`, `_queue`,
-     * `_state`, and `_hydratePromise` — otherwise stale overlay data
-     * leaks between cases. Use this helper instead of poking fields
-     * directly so the reset stays consistent with future state
-     * additions. Do NOT call from production code.
-     *
+     * For tests only: the whole state back to the start.
      * @param {{ forceLoaded?: boolean }} [opts]
-     *   `forceLoaded: true` skips the IDB-mode 'pending' default and
-     *   sets state to 'loaded' — used by store tests that exercise
-     *   LS-side fallback migration paths synchronously (e.g.
-     *   link-store.test's legacy {a,b} → {source,target} cases),
-     *   bypassing the async _hydrate roundtrip.
+     * `forceLoaded: true` skips the IDB-mode 'pending' default and
+     * sets state to 'loaded' — used by store tests that exercise
+     * LS-side fallback migration paths synchronously (e.g.
+     * link-store.test's legacy {a,b} → {source,target} cases),
+     * bypassing the async _hydrate roundtrip.
      */
     _resetForTests(opts) {
       this._cache = null;
@@ -1214,22 +808,16 @@ export function CachedStore(storageKey, defaultVal, opts) {
       this._replaying = false;
       this._applyingPending = false;
       this._hydratePromise = null;
-      this._base = null;          // STORE-1: clear the merge ancestor
-      if (this._writeRetryTimer != null) { clearTimeout(this._writeRetryTimer); this._writeRetryTimer = null; }  // STORE-4
+      this._base = null;
+      if (this._writeRetryTimer != null) { clearTimeout(this._writeRetryTimer); this._writeRetryTimer = null; }
       this._writeRetryAttempt = 0;
-      this._mergeQueued = null;   // W70
+      this._mergeQueued = null;
       this._lastWriteFailed = false;
       const forceLoaded = opts && opts.forceLoaded === true;
       this._state = (forceLoaded || !useIdb) ? 'loaded' : 'pending';
     },
 
-    /**
-     * Schedule a chain of background IDB retries while in 'degraded'
-     * state. Each tick attempts `IDBAdapter.get`; on success, promotes
-     * to 'loaded' via rebase. On failure, schedules the next tick from
-     * `_backgroundRetryDelays`. Idempotent — bails early if already
-     * loaded.
-     */
+    /** Read again until it works, in growing steps. */
     _backgroundRetry() {
       if (!this._backgroundRetryDelays.length) return;
       const self = this;
@@ -1238,9 +826,6 @@ export function CachedStore(storageKey, defaultVal, opts) {
         if (self._state === 'loaded') return;
         IDBAdapter.get(idbStoreName, 'v').then(function (loadedData) {
           if (self._state === 'loaded') return;
-          // Same legacy-LS seed as initial hydration — every retry
-          // attempt checks for pre-W2 LS data so data isn't lost if
-          // the first hydration fired before IDB came up.
           if ((loadedData === undefined || loadedData === null) && legacyLsKey) {
             try {
               const lsRaw = localStorage.getItem(legacyLsKey);
@@ -1253,7 +838,6 @@ export function CachedStore(storageKey, defaultVal, opts) {
           }
           self._rebaseAndPromote(/** @type {any} */ (loadedData));
         }).catch(function (err) {
-          // v04-03: a newer app's database never becomes openable; stop, do not loop.
           if (IDBAdapter.isVersionError(err)) {
             _reportNewerDatabase(storageKey);
             return;
@@ -1269,75 +853,50 @@ export function CachedStore(storageKey, defaultVal, opts) {
     },
 
     /**
-     * STORE-4: schedule a bounded re-flush after a failed IDB write. A
-     * fire-and-forget `_save()` that rejects used to drop the edit silently
-     * unless a LATER mutation happened to re-flush the whole cache; a transient
-     * quota/abort blip that then cleared lost that edit. This re-runs `_save()`
-     * (which re-flushes the CURRENT cache, not the failed snapshot) on the linear-
-     * backoff schedule, deduped to one chain and capped at the schedule length.
-     * A successful write clears it (`_clearWriteRetry`). After the cap we give up;
-     * StorageHealth (READONLY tier + toast) and whenSaved() at export still report
-     * a persistent failure. No-op for LS-only stores.
+     * Save again after a failed write, a few times in growing steps, always the cache as it is then. StorageHealth
+     * reports one that goes on failing.
      */
     _scheduleWriteRetry() {
       if (!useIdb) return;
-      if (this._writeRetryTimer != null) return;   // a retry chain is already pending
+      if (this._writeRetryTimer != null) return;
       const delays = this._backgroundRetryDelays;
       if (!delays.length) return;
       const attempt = this._writeRetryAttempt || 0;
-      if (attempt >= delays.length) { _giveWayForRoom(); return; }   // bounded — stop after the schedule (lw-engine-17: caches give way)
+      if (attempt >= delays.length) { _giveWayForRoom(); return; }   // enough: caches give way
       const self = this;
       this._writeRetryTimer = setTimeout(function () {
         self._writeRetryTimer = null;
         self._writeRetryAttempt = attempt + 1;
-        self._save();   // re-flush latest cache; its success/failure clears or re-schedules
+        self._save();   // its outcome clears this or comes back here
       }, delays[attempt]);
     },
 
     /**
-     * lw-engine-16: what this store's save would write now - for a backup taken while its saves fail (a full disk).
-     * The export reads stores from disk, so it carried everything except the work the banner says is "still on
-     * screen" and offers Back up now to keep. A merge store's copy is merged with the disk's (`disk`: another tab's
-     * work stays), exactly as its save would; a plain store's is its own. A copy, never the live cache.
+     * What this store's save would write now, for a backup taken while its saves fail. A merge store's is merged with
+     * the disk's, so another tab's work stays. A copy.
      * @param {any} disk the store's value as read from disk (undefined when it has none)
      */
     exportValue(disk, opts) {
       const ours = this._load();
       let out = ours;
-      // lw-engine-17: the disk could not be read at all (the browser closed the database): this page's copy, unmerged.
-      // Merging with an absent copy would read every record missing there as another tab's delete.
+      // The disk could not be read at all: unmerged, or every record missing there would read as another tab's delete.
       if (this._crossTabMerge && !(opts && opts.noDisk)) {
         try { out = this._crossTabMerge(this._base, ours, disk === undefined ? null : disk); } catch (_e) { out = ours; }
       }
       return /** @type {any} */ (_cloneSnapshot(out));
     },
 
-    /** STORE-4: a durable write cancels the pending retry + resets the counter. */
     _clearWriteRetry() {
       if (this._writeRetryTimer != null) { clearTimeout(this._writeRetryTimer); this._writeRetryTimer = null; }
       this._writeRetryAttempt = 0;
     },
   };
-  // Auto-register IDB-backed stores so HydrationGate / hydrateAllStores
-  // can await them. LS-only stores don't participate.
   if (useIdb) _idbStoreRegistry.add(inst);
   return inst;
 }
 
 /**
- * Kick off async hydration on every IDB-backed store registered to
- * date. Returns a Promise that resolves when every store has
- * transitioned to either 'loaded' or 'degraded' (i.e., its hydration
- * settled — successful or timed out into background retry).
- *
- * Uses Promise.allSettled so one degraded store doesn't block the
- * others — a store whose IDB is broken stays in degraded mode while
- * the others fully load. HydrationGate awaits this exactly once at
- * mount; the resolved promise unlocks the loading screen.
- *
- * For LS-only stores (opts.idb !== true), this is a no-op — they
- * aren't in the registry.
- *
+ * Read every IndexedDB store; resolves when each is loaded or degraded. HydrationGate waits for it once.
  * @returns {Promise<void>}
  */
 export function hydrateAllStores() {
@@ -1347,12 +906,7 @@ export function hydrateAllStores() {
 }
 
 /**
- * True iff at least one IDB-backed store is still in 'pending' state
- * (hydration in flight or not yet started). Useful as a sync test
- * helper / a synchronous read for components that want to skip the
- * loading screen when nothing's pending (the registry happens to be
- * empty at mount time, e.g. in test environments with no IDB stores).
- *
+ * For tests: is a store still being read?
  * @returns {boolean}
  */
 export function hasAnyPendingStores() {
@@ -1363,8 +917,7 @@ export function hasAnyPendingStores() {
 }
 
 /**
- * Every registered IDB store (utils/data-safety.js snapshots each one's record).
- *
+ * Every IndexedDB store (utils/data-safety.js copies each one's record).
  * @returns {any[]}
  */
 export function registeredStores() {
@@ -1372,10 +925,7 @@ export function registeredStores() {
 }
 
 /**
- * The registered IDB stores that have not loaded their real data yet
- * ('pending' or 'degraded'). HydrationGate watches these after it lets App in
- * on a slow start, and remounts App when they load (datasafe 2026-10-05).
- *
+ * The stores not loaded yet. HydrationGate mounts App again when they are, after it let it in on a slow start.
  * @returns {any[]}
  */
 export function storesNotLoaded() {
@@ -1383,24 +933,21 @@ export function storesNotLoaded() {
 }
 
 /**
- * data-3: the registered stores whose record could not be read at all (a chunk manifest
- * whose pieces are gone: idb-chunks throws a DataError). Unlike a slow store they will
- * not load by waiting, so export and the snapshot pass go on without them and say so.
+ * The stores whose record could not be read at all. Waiting does not help, so export and the snapshot go on without
+ * them and say so.
  * @returns {Array<any>}
  */
 export function storesUnreadable() {
   return Array.from(_idbStoreRegistry).filter(function (s) { return s._state !== 'loaded' && s._unreadable; });
 }
 
-/** data-3: a read error that waiting will not fix: the record is broken. @param {any} err */
+/** Waiting will not mend it. @param {any} err */
 function _isBrokenRecord(err) {
   return !!err && err.name === 'DataError';
 }
 
 /**
- * data-3: this store's record is broken. Said once. A store the hydration timeout already
- * degraded has told its subscribers nothing new since, and HydrationGate stops waiting on a
- * store (so the safety pass runs) only when it hears from it: tell them (refute b2, 11-26).
+ * Said once. Its subscribers are told too: HydrationGate stops waiting for it only when it hears.
  * @param {any} self
  */
 function _markUnreadable(self) {
@@ -1410,7 +957,6 @@ function _markUnreadable(self) {
   if (self._state === 'degraded') { self._version += 1; self._notifySubscribers(); }
 }
 
-/** data-3: tell StorageHealth (its banner names them) which stores cannot be read. */
 /** lw-data-7: a change was refused because its store cannot be read; StorageHealth tells the reader. @param {string} name */
 function _refuseUnreadableWrite(name) {
   try { StorageHealth.noteUnreadableWrite(name); } catch (_e) { /* the refusal stands without its toast */ }
@@ -1421,10 +967,7 @@ function _reportUnreadable() {
 }
 
 /**
- * E5: true iff any registered IDB store is currently in the degraded tier.
- * Used to clear the "storage is slow" banner only once NO store remains
- * degraded (a single store recovering must not hide a still-broken one).
- *
+ * One store recovering must not hide another that is still broken.
  * @returns {boolean}
  */
 function _anyStoreDegraded() {
@@ -1434,58 +977,17 @@ function _anyStoreDegraded() {
   return false;
 }
 
-/**
- * TEST-ONLY: clear the module-private IDB-store registry. Used by
- * tests that construct fresh stores per case to avoid cross-test
- * pollution. Do NOT call from production code.
- */
+/** For tests only. */
 export function _resetStoreRegistry() {
   _idbStoreRegistry.clear();
   _gaveWayForRoom = false;
 }
 
-/* ═══════════════════════════════════════════════════════════════════
-   W2.4 — One-time legacy localStorage cleanup
-   ═══════════════════════════════════════════════════════════════════
-   By the time `hydrateAllStores()` resolves, every IDB-backed store
-   has self-seeded from its legacy LS key (per the W2.2 legacy-LS-
-   fallback path inside `_hydrate`). The original `vot-*` LS payloads
-   are now wasted quota — IDB owns the truth.
+/* The one clean-up of the old localStorage keys: what the stores have taken over into IndexedDB goes, whatever else
+   begins with vot- and is not in LS_SKIP_LIST too. After hydrateAllStores(): the stores read those keys while they
+   load. */
 
-   `clearLegacyLs()` removes them on first post-W2.4 boot. It is a
-   CLEANUP function, not a migration function (W2.3+W2.3b already
-   did the data move). Idempotent via a flag in the meta store; safe
-   to call on every boot.
-
-   ORDERING: must run AFTER `hydrateAllStores()` resolves. The
-   per-store self-seed reads the legacy LS key; clearing LS first
-   would null those reads and produce empty IDB stores for pre-W2.4
-   users (catastrophic — looks like a wipe).
-
-   SKIP_LIST: keys that stay in LS permanently — they are LIVE storage,
-   not pre-W2.4 leftovers, so "legacy cleanup" must never see them:
-     'vot-state'             — reduced theme+fontStyle shim for the sync
-                               boot-script read in index.html. Cannot
-                               wait on async IDB.
-     'vot-audio-pos'         — the audio player's resume snapshot
-                               (utils/audio-player.js PERSIST_KEY): current
-                               track, position, queue, forward-only horizon.
-                               Written every few seconds while playing.
-   Both audio keys post-date W2.4 and are deliberately LS (sync reads on the
-   player's hot path). A sweep can still meet them: one deferred past a
-   session (a store not loaded at the first boot), or the boot after Clear
-   All. Without the skip it would eat the reader's place in a 90-minute
-   recording. (A failed meta write no longer means a second sweep: the
-   localStorage flag records the sweep once it has swept, 2026-11-04.)
-   Every live vot-* key belongs on the list; ls-skip-list.gate.test.js finds
-   them in the source and fails on one that is missing.
-   (W7.1 retired an earlier exception, 'vot-ann-migrated' — its only reader,
-   the pre-W2 annotation bootstrap migration, was deleted, so W2.4 now
-   clears the orphaned flag like any other legacy vot-* key.)
-   ═══════════════════════════════════════════════════════════════════ */
-
-/** localStorage keys NOT cleared by W2.4. Frozen + exported so tests
- *  + the Settings export path can reference the canonical list. */
+/** The keys that live in localStorage for good. Every live vot-* key belongs here, or a late clean-up deletes it. */
 export const LS_SKIP_LIST = Object.freeze([
   'vot-state',
   'vot-audio-pos',
@@ -1503,10 +1005,8 @@ export const LS_SKIP_LIST = Object.freeze([
   'vot-health-skip',              // utils/data-safety.js — an import / Clear All's reload is not a data loss
   'vot-health-progress',          // utils/data-safety.js PROGRESS_RESET_KEY — a progress reset's read marks (W9)
   'vot-last-export',              // utils/backup-flow.js LAST_EXPORT_KEY — Your Data's "Last backup" line
-  // 2026-10-11: the cleanup's done-flag lives in IndexedDB, so a WebView that throws the
-  // database away runs this cleanup again. These must survive that: the reader's weekly-copy
-  // choice, the once-an-hour auto-restore guard (without it a store that keeps coming back
-  // empty would restore and reload forever) and the note that says what was restored.
+  // These must outlive a WebView that throws the database away (the clean-up's mark goes with it and it runs again):
+  // without the hourly guard a store that comes back empty would restore and reload for ever.
   'vot-weekly-copy-off',          // utils/data-safety.js WEEKLY_OFF_KEY
   'vot-auto-restore',             // utils/data-safety.js AUTO_RESTORE_KEY
   'vot-media-orphans-seen',       // hooks/use-journal-media-sweep.js ORPHANS_SEEN_KEY (data-1)
@@ -1515,15 +1015,11 @@ export const LS_SKIP_LIST = Object.freeze([
   'vot-merge-result',             // utils/merge-undo.js MERGE_RESULT_KEY — a merge's result, shown on the boot after
   'vot-merge-undone',             // utils/merge-undo.js MERGE_UNDONE_KEY — "Merge undone", said once
   'vot-ls-cleanup-done',          // LS_CLEANUP_DONE_KEY below
-  // AOGCG (2026-10-22): the Answers landing's reading path (the topic finished last) and its
-  // recent searches, both kept on this device only (ui/components/AnswersParts.jsx, AnswersHome.jsx).
+  // The Answers reading path and recent searches.
   'vot-answers-path',
   'vot-answers-recent',
-  // Settings hunt (2026-11-04): every live key this list did not name. A sweep that runs late (a
-  // fresh profile whose first boot had a store not loaded, the boot after Clear All) met them and
-  // deleted them; ls-skip-list.gate.test.js now finds each live key in the source and fails here.
   'vot-notes-tab',                // NotesIndexScreen: the Notes tab the reader last chose
-  'vot-list-orders',              // LibraryList.jsx: the order the reader last gave each of his lists
+  'vot-list-orders',              // LibraryList.jsx: the order the reader last gave each list
   'vot-answers-fold',             // AnswersTopic: the sections the reader folded
   'vot-install-offer',            // InstallCard: the reader's answer to the install offer
   'vot-offline-told',             // utils/offline-library.js: when the strip last said the library is not all saved
@@ -1535,16 +1031,12 @@ export const LS_SKIP_LIST = Object.freeze([
   'vot-auto-downloads',           // utils/auto-download.js (the offline downloads lane's keys)
   'vot-auto-gone',
   'vot-meaning-looked',           // utils/sw-register.js: when a phone never known to be on Wi-Fi last looked for newer meaning files
-  // data-rest-n3 (audit 2026-11-23): the website's analytics opt-out, set by index.html's beacon script
-  // (?nostats=1). Swept, a marked browser started counting as a visitor again.
+  // The mark ?nostats=1 leaves (index.html).
   'vot-no-stats',
 ]);
 
-/** Meta-store key holding the W2.4 cleanup-complete flag. */
 const LS_MIGRATION_FLAG_KEY = 'migrated-v1';
-/** The same flag in localStorage (2026-10-11): the meta flag goes with a database the
- *  WebView throws away, and the cleanup it then re-ran deleted live keys (the reader's
- *  weekly-copy choice, hint and tour flags). localStorage survives that wipe. */
+/** The same mark in localStorage, which outlives a WebView that throws the database away. */
 export const LS_CLEANUP_DONE_KEY = 'vot-ls-cleanup-done';
 
 function _markLsCleanupDone() {
@@ -1552,36 +1044,13 @@ function _markLsCleanupDone() {
 }
 
 /**
- * One-time legacy LS cleanup. Idempotent — checks the meta-store
- * flag; if already set, returns immediately. Otherwise iterates
- * `localStorage`, removes every `vot-*` key not in `LS_SKIP_LIST`,
- * then writes the flag.
- *
- * MUST run after `hydrateAllStores()` resolves so the per-store
- * legacy-LS-fallback path has read the LS keys it needs.
- *
- * Best-effort: any individual error (meta read, LS iteration, LS
- * removeItem, meta write) is logged but does not throw. A cleanup
- * that never swept (a deferral, a meta read or LS iteration that
- * failed) runs at the next boot; one that swept is done, and says so
- * in localStorage even when the meta write fails.
- *
+ * Runs once. After hydrateAllStores(). Nothing in it throws; one that never swept runs at the next start.
  * @returns {Promise<void>}
  */
 export async function clearLegacyLs() {
   try { if (localStorage.getItem(LS_CLEANUP_DONE_KEY)) return; } catch (_e) { /* no storage: the meta flag decides */ }
-  // SAFETY (U19): never wipe legacy LS while any IDB store has not loaded.
-  // The per-store legacy-LS fallback reads these vot-* keys DURING hydration to
-  // migrate pre-W2.4 data into IDB — clearing them first would destroy it.
-  // HydrationGate already awaits hydrateAllStores() before calling us; this
-  // turns the "MUST run after hydration" comment into a real guard, so a future
-  // reorder fails SAFE (defers to next boot) instead of wiping un-migrated data.
-  // W11 (sweep 2026-10-13): 'degraded' counts too. hydrateAllStores() resolves
-  // with a store degraded when its first read failed or timed out; that store
-  // seeds from its legacy key only when a background retry reads it later, so
-  // the old 'pending'-only guard deleted its one copy and it stayed empty.
-  // And it comes before anything is asked of the database: one that never answered the stores would not answer here either,
-  // and the first start hung on its opening screen for good (2026-12-31).
+  // Not while any store is unread, 'degraded' included: it reads its old key when a retry succeeds, and would find it
+  // gone. Asked before the database is: one that never answers would hold the opening screen for good.
   const notLoaded = storesNotLoaded();
   if (notLoaded.length > 0) {
     console.warn('clearLegacyLs: ' + notLoaded.length + ' store(s) not loaded yet; deferring cleanup to next boot');
@@ -1613,9 +1082,7 @@ export async function clearLegacyLs() {
     try { localStorage.removeItem(k); }
     catch (_e) { /* per-key non-fatal */ }
   }
-  // Swept: that is done whatever the meta write below does (settings hunt, 2026-11-04). The retry a
-  // failed meta write used to leave found only the keys written since, all of them live, and deleted
-  // every one this list did not name. Without localStorage the meta flag still decides.
+  // Swept is done, whatever the write below does: a second sweep would meet only live keys.
   _markLsCleanupDone();
 
   try {
@@ -1626,15 +1093,7 @@ export async function clearLegacyLs() {
 }
 
 /**
- * Compose a CachedStore base with store-specific methods. Identical at
- * runtime to `Object.assign(base, methods)` — the only purpose is to give
- * TypeScript a `ThisType<B & M>` annotation so `this` inside the methods
- * literal correctly resolves to BOTH the base (with `_load`/`_save`/`_cache`)
- * AND the sibling methods. Without this helper, plain `Object.assign` loses
- * the base type through TS's narrow inference of object-literal methods.
- *
- * All 11 stores import + use this instead of `Object.assign`.
- *
+ * Object.assign(base, methods), with the types: `this` in the methods is the base and the methods.
  * @template B, M
  * @param {B} base
  * @param {M & ThisType<B & M>} methods
