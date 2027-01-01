@@ -6811,7 +6811,7 @@
 .ans-display{font-weight:400;font-size:min(var(--fs-36),9vw);line-height:1.1;letter-spacing:-.005em;color:var(--cream);margin:0;overflow-wrap:break-word;text-wrap:balance}
 .ans-display.is-long{font-size:min(var(--fs-30),8vw);line-height:1.15;letter-spacing:0}
 
-.ans-h2,.ans-az-letter{font-weight:400;font-size:min(var(--fs-24),8vw);line-height:1.25;color:var(--cream);margin:0;text-wrap:balance}
+.ans-h2,.ans-az-letter{min-width:0;font-weight:400;font-size:min(var(--fs-24),8vw);line-height:1.25;color:var(--cream);margin:0;text-wrap:balance;overflow-wrap:anywhere}
 .ans-row-title,.ans-tab,.ans-btn,.ans-num,.ans-search-input {font-size:min(var(--fs-18),7vw);line-height:1.35}
 .ans-row-sub,.ans-meta,.ans-metarow,.ans-chip,.ans-count,.ans-note,.ans-src,.ans-contents-line,.ans-hit-src,.ans-credit,.ans-figcap,.ans-thumb-t,.ans-rail .ans-row-title{font-size:min(var(--fs-15),5.6vw);line-height:1.45}
 .ans-label{font-family: var(--font-ui);font-weight:500;font-size:var(--ts-label);line-height:var(--lh-label);letter-spacing: var(--track-label);text-transform:uppercase;color: var(--label);margin:0}
