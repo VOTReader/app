@@ -226,6 +226,7 @@ export function createRouteFocus(doc) {
   /** @param {Event} e */
   const onInput = (e) => {
     interacted = true;
+    if (/** @type {KeyboardEvent} */ (e).key === 'Escape') pressed++;   // what it closes gives the focus back itself: onPress, still looking back, was there first with the bar's Back
     if (e.type === 'pointerdown') byTap(true);
     else if (/** @type {KeyboardEvent} */ (e).key === 'Tab' || !(e.target instanceof Element && e.target.matches(EDITABLE))) byTap(false);
   };
