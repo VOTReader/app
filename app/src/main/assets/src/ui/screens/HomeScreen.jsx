@@ -71,12 +71,12 @@ function stayed(visits, visit) {
 /**
  * The visit Continue goes on with: the newest that is `here` (a place's own Continue), of pages the app has. A page a
  * link opened in the middle of another (aside, hooks/use-nav-history-tracking.js) was a look: the page he was reading
- * goes on. One read to its end gives the page after it, while that is `here` too.
+ * goes on, and after looks alone there is none. One read to its end gives the page after it, while that is `here` too.
  * @param {any[]} visits @param {(entry: any) => boolean} [here]
  */
 export function continueEntry(visits, here = () => true) {
-  const all = visits.filter((v) => v && !isGone(v)), kept = all.filter((v) => here(v));
-  let at = kept.find((v) => !v.aside && !(stayed(all, v) && justRead(all, v))) || kept[0] || null;
+  const all = visits.filter((v) => v && !isGone(v)), kept = all.filter((v) => here(v) && !v.aside);
+  let at = kept.find((v) => !(stayed(all, v) && justRead(all, v))) || kept[0] || null;
   while (at && justRead(all, at)) {
     const next = nextVisit(at);
     if (!next || !here(next)) break;
