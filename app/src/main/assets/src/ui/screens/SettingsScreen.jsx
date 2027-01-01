@@ -871,15 +871,15 @@ const BACKUP_WORDS = 'keep backup back up export save copy safe restore';
 /** What people look for in Settings and is somewhere else: its name, the place, the words it is asked for with, and the
     prop that opens it (none: the row only says where it is). Shown under Also while finding. */
 const ELSEWHERE = [
-  { title: 'Reading plans', where: 'In the Yours tab', opens: 'onOpenPlans', find: 'reading plans library yours plan schedule daily year reminder remind notification notifications alarm' },
+  { title: 'Reading plans', where: 'In the Yours tab', opens: 'onOpenPlans', find: 'reading plans library yours plan schedule daily year' },
   { title: 'History', where: 'What you have opened', opens: 'onHistory', find: 'see history recent recently read opened last visited' },
   { title: 'Sleep timer', where: 'In the player, while something plays', opens: null, find: 'sleep timer stop playing bedtime night' },
   { title: 'The order of the cards', where: byHand('Press and hold a card', 'Drag a card') + ' on the Read tab', opens: null, find: 'home screen read tab reorder rearrange move sort arrange cards tiles first page' },
-  { title: 'Notes, highlights and journal', where: 'In the Yours tab', opens: null, find: 'see find list all bookmarks notebooks diary entries saved' },
+  { title: 'Notes, highlights and journal', where: 'In the Yours tab', opens: 'onOpenYours', find: 'see find list all bookmarks notebooks diary entries saved' },
   { title: 'Highlight colors', where: byHand('Press and hold', 'Drag across') + ' words on a page', opens: null, find: 'highlight highlighter highlighting underline color colors colour colours marker pen' },
 ];
 
-export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabel, onHistory = null, theme, onThemeChange, readItems, onClearBook, onClearAll, onClearHistory, historyCount, onAbout = null, onTasks = null, initialGroups = null, onSearchLibrary = null, onOpenPlans = null, onOpenGarden = null, onOpenProgress = null, history = null, onMarkItem = null, onUnmarkItem = null }) {
+export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabel, onHistory = null, theme, onThemeChange, readItems, onClearBook, onClearAll, onClearHistory, historyCount, onAbout = null, onTasks = null, initialGroups = null, onSearchLibrary = null, onOpenPlans = null, onOpenYours = null, onOpenGarden = null, onOpenProgress = null, history = null, onMarkItem = null, onUnmarkItem = null }) {
   // U09.2: the Bible Translation value says "· NKJV until it downloads" while that is what the Bible shows. The
   // Editions row beside it reads the caches; this only re-renders when it does.
   useStoreVersion(OfflineEditions);
@@ -938,7 +938,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
   // instead of leaving Settings (window.__screenBack, the screen-internal level hooks/use-android-back.js calls).
   useInnerBack(mode === 'screen' ? goUp : null, mode !== 'screen' ? 0 : openGroups.has('autoscroll') && openGroups.size === 1 ? 2 : 1);
   const backupHit = searching && findMatches(queryWords, BACKUP_WORDS);
-  const doors = /** @type {Record<string, (() => void) | null>} */ ({ onOpenPlans, onHistory: settings.historyEnabled !== false ? onHistory : null });
+  const doors = /** @type {Record<string, (() => void) | null>} */ ({ onOpenPlans, onOpenYours, onHistory: settings.historyEnabled !== false ? onHistory : null });
   const elsewhere = searching ? ELSEWHERE.filter((e) => (!e.opens || doors[e.opens]) && findMatches(queryWords, e.title + ' ' + e.find)) : [];
   const progressOpen = !searching && openGroups.has('progress');
   // Only the progress table needs the corpora. Changing a font or exporting

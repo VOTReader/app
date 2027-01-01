@@ -1243,6 +1243,7 @@ export function buildScreenRoutes({
         onSearchLibrary={settings.searchEnabled !== false ? (q) => { setSearchQuery(q); goSearch(); } : null}
         onOpenPlans={goReadingPlans}
         onOpenGarden={() => _toGarden({ screen: 'settings' })}
+        onOpenYours={() => _goFrom({ screen: 'settings' }, 'library')}
         onOpenProgress={() => { _goFrom({ screen: 'settings' }, 'my-progress'); }}
         history={readHistory}
         onMarkItem={(bid, cid) => markRead(bid, cid)}
