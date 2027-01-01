@@ -100,6 +100,13 @@ export function _setAudioActive(active) {
    gap without creating another playback store or changing their components. */
 let _mediaArbiterInstalled = false;
 
+/** And one voice in all the windows he has open: the one that begins to play pauses the others. @type {BroadcastChannel | null} */
+let _windows = null;
+/** @returns {void} */
+export function _hushOtherWindows() { if (_windows) _windows.postMessage('playing'); }
+/** @returns {void} */
+export function _leaveWindows() { if (_windows) _windows.close(); _windows = null; }
+
 /** @param {HTMLMediaElement | null} except */
 export function _pauseOtherDomAudio(except) {
   if (typeof document === 'undefined' || !document.querySelectorAll) return;
@@ -125,6 +132,9 @@ export function _installMediaArbiter() {
   g.__votAudioArbiter = handler;
   _mediaArbiterInstalled = true;
   document.addEventListener('play', handler, true);
+  if (typeof BroadcastChannel !== 'function') return;
+  _windows = new BroadcastChannel('votreader-listen');
+  _windows.onmessage = () => late.pauseIfPlaying();
 }
 
 export function _mediaSession(track) {

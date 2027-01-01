@@ -39,6 +39,7 @@ import {
   _cardArtist,
   _cardKind,
   _cardTitle,
+  _hushOtherWindows,
   _installMediaArbiter,
   _mediaSession,
   _nativeMeta,
@@ -136,7 +137,7 @@ function _setStatus(next) {
   if (next === 'playing') { _clearStallWatchdog(); _songSkips = 0; _state.failed = null; }
   // The keep-alive stands for the session, not for playing: on a pause it stays, or Play on the lock screen would find
   // no page. Only 'idle' lets it go. Nor does 'loading': the phone would end the very playback that waits.
-  if (next === 'playing') { _raiseKeepAlive(); _sleepOnPlay(); }   // audio-1: a Play soon after a sleep end re-arms
+  if (next === 'playing') { _raiseKeepAlive(); _hushOtherWindows(); _sleepOnPlay(); }   // audio-1: a Play soon after a sleep end re-arms
   else if (next === 'idle') _setAudioActive(false);
   if (next === 'paused' || next === 'idle') _seamStop();   // nothing to bridge into (rv4)
   _syncMediaSessionState(next);

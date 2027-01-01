@@ -72,7 +72,7 @@ import { carryShelves } from './audio-player/carry.js';
 import { _g, getShapeVersion, getState, getVersion, subscribe } from './audio-player/core.js';
 import { playableNow } from './audio-player/offline.js';
 import { getPreciseTime, needsLine, prewarm } from './audio-player/engine.js';
-import { _onVisible } from './audio-player/media-session.js';
+import { _leaveWindows, _onVisible } from './audio-player/media-session.js';
 import { _adoptDurableSnapshot, _restoreFromSaved } from './audio-player/persist.js';
 import {
   addToQueue,
@@ -193,6 +193,7 @@ if (typeof window !== 'undefined') {
   void carryShelves();   // the manifest may be in already
   g.__votAudioPlayerRetire = () => {
     uncarry();
+    _leaveWindows();
     window.removeEventListener('vot:before-update-reload', _onBeforeUpdateReload);
     window.removeEventListener('pagehide', _flushOnHide);
     document.removeEventListener('visibilitychange', onVisibility);
