@@ -24,8 +24,6 @@ import { useLazyCorpus } from '../../hooks/use-lazy-corpus.js';
 
 /** @type {'ot' | 'nt' | null} the reader's own pick */
 let picked = null;
-/** For tests. */
-export function forgetTestament() { picked = null; }
 
 /** The pick this tab was left on. @param {any} drawn BgDrawContext's value @returns {'ot' | 'nt' | null} */
 const keptHalf = (drawn) => { const v = viewOf('scriptures-home', drawn); return v && (v.half === 'ot' || v.half === 'nt') ? v.half : null; };

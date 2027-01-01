@@ -193,7 +193,7 @@ void main(){
   halfW *= flyOverWidth(arcAnchored(x0, x1, uRes.x), uFlyLocalize, ${glslFloat(FLYOVER_LEG_WIDTH)});
   // The centre chapter (spec 4.4, Q2): its own arcs, a foot inside it, are
   // wider and brighter as the reader settles in (uCentreT eases 6x -> 24x);
-  // the rest of the web is left exactly as it is (web-frame.centreEmphasis).
+  // the rest of the web is left exactly as it is.
   // Its LOCAL arcs: the lift rides on the span-ink law's shortness, so a long
   // leg through the chapter stays a hairline like every other (w4 INK review:
   // Isaiah 53's reaches to the New Testament were the brightest fan on screen).

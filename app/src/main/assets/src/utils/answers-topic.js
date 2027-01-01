@@ -311,11 +311,6 @@ export function answersChars(raw) {
   return { chars, cites };
 }
 
-/** The plain render's textContent of a paragraph (line breaks draw nothing). */
-export function answersPlainOf(raw) {
-  return answersChars(raw).chars.filter((c) => c.c !== '\n').map((c) => c.c).join('');
-}
-
 /**
  * @typedef {string | { t: string, d?: any, k?: AnsNode[] }} AnsNode
  * t: 'a' (a sidecar link; d.L, d.n), 'cite' (d.ref, d.n: 1-based in the paragraph), 'sup' (a note

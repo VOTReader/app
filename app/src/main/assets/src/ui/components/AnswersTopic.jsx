@@ -1046,5 +1046,3 @@ function Foot({ entry, entries, meta, metaAll, byId, nav, onLetter, tc, journal 
   return <section className="ans-foot">{journal}{parts}</section>;
 }
 
-/** Test seam: the paragraph renderer. */
-export const AnswersPara = Para;

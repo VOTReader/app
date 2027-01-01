@@ -12,7 +12,6 @@
 import {
   fitPPV, localizeFactor, squashFactor, MAX_STRETCH, deepZoomFor, flightCapFor, LOCALIZE_START, plateShare, smoothstep,
 } from './geometry.js';
-import { CENTRE_BRIGHT, CENTRE_WIDTH } from './sw-ink.js';
 import { restOf } from './focus-state.js';
 
 /**
@@ -224,7 +223,7 @@ export function webViewArgs(v, cam, f, density, focus, path) {
  *   x0, x1        its canon x range, half-open: verse v spans [v, v + 1), so x0 is
  *                 its first verse id and x1 one past its last (verseToX maps both)
  *   t             the emphasis ease, 0..1: the GL draws the chapter's own arcs
- *                 at centreEmphasis(t) and the overlay the wash at t
+ *                 wider and brighter by it (web-renderer.js, uCentreT), the overlay the wash
  */
 
 /** The centre chapter's hold (spec §4.4): a chapter stays the centre while the view's
@@ -262,29 +261,12 @@ export function centreRange(g, cam, width, prev) {
 }
 
 /**
- * The centre chapter's emphasis on its own arcs (a foot inside it) at ease t: alpha x bright and
- * width x width, both eased from 1 so no + press is a jump (C20). Its LOCAL arcs: the ease is
- * scaled by the thread's centre shortness (geometry.centreShortness: 10 to 56 verses, the w4 reach,
- * inside the span-ink plateau's), so a long leg through the chapter keeps the
- * hairline every long leg has and its 1-4 chapter arches are inked like any other. The shader's
- * twin is in web-renderer.js (uCentreT, cT); the rest of the web is left exactly as it is.
- * @param {number} t  CentreChapter.t, 0..1
- * @param {number} [shortness]  the thread's geometry.centreShortness, 1 (a local arc) by default
- * @returns {{ bright: number, width: number }}
- */
-export function centreEmphasis(t, shortness = 1) {
-  const s = shortness > 0 ? (shortness < 1 ? shortness : 1) : 0;
-  const k = (t > 0 ? (t < 1 ? t : 1) : 0) * s;
-  return { bright: 1 + (CENTRE_BRIGHT - 1) * k, width: 1 + (CENTRE_WIDTH - 1) * k };
-}
-
-/**
  * The centre chapter (the Q2 lens replacement, spec §4.4) for one frame, or
  * null below the zoom where it applies. `lens` is the chapter's inclusive
  * verse range: centreRange() (the canvas area's centre, with the hold), or
  * pick.lensRange() (the frame's centre, no hold). t is localizeFactor(zoom),
  * the log-zoom ease from 6x to full at 24x. GL draws the chapter's own arcs
- * at centreEmphasis(t); the overlay paints the band from it; nothing dims.
+ * wider and brighter by it; the overlay paints the band from it; nothing dims.
  * @param {any} g  the decoded graph
  * @param {[number, number] | null} lens  the chapter's inclusive verse range
  * @param {number} zoom  as a multiple of fit

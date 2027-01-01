@@ -25,8 +25,6 @@ const STATE_KEY = 'vot-install-offer';
 let _afterTold = false;
 /** Whether this session has written down that the browser said "installed" (once, whoever heard it first). */
 let _installNoted = false;
-/** Tests only. */
-export function _resetInstallCardSession() { _afterTold = false; _installNoted = false; }
 
 /** @returns {import('../../utils/install-offer.js').InstallOfferState} */
 function _readState() {
@@ -321,8 +319,6 @@ const _standalone = () => {
 };
 const _eventMayCome = (/** @type {string | null} */ f) => f === 'android-chrome' || f === 'samsung' || f === 'desktop';
 let _popupSeen = false;
-/** Tests only. */
-export function _resetInstallPopupSession() { _popupSeen = false; _related = null; _afterTold = false; _installNoted = false; }
 
 /**
  * After Install on a phone, however it was started (our popup, the Settings row, or Chrome's own menu): say once

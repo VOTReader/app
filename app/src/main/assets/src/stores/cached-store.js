@@ -1626,17 +1626,6 @@ export async function clearLegacyLs() {
 }
 
 /**
- * TEST-ONLY: clear the W2.4 cleanup flag so the next clearLegacyLs()
- * call performs the cleanup again. Used by tests to exercise both
- * the first-run and idempotent paths.
- * @returns {Promise<void>}
- */
-export function _resetLegacyLsFlag() {
-  try { localStorage.removeItem(LS_CLEANUP_DONE_KEY); } catch (_e) { /* test helper — best effort */ }
-  return IDBAdapter.delete('meta', LS_MIGRATION_FLAG_KEY).catch(function (_e) { /* test helper — best effort */ });
-}
-
-/**
  * Compose a CachedStore base with store-specific methods. Identical at
  * runtime to `Object.assign(base, methods)` — the only purpose is to give
  * TypeScript a `ThisType<B & M>` annotation so `this` inside the methods

@@ -166,16 +166,6 @@ async function _readSamples() {
 }
 
 /**
- * The recorded series, oldest first. Always an array — IDBAdapter REJECTS
- * on failure (unlike CachedStore, which absorbs it), so this swallows.
- *
- * @returns {Promise<Array<{ d: string, b: number }>>}
- */
-export async function getUserDataSamples() {
-  return (await _readSamples()) || [];
-}
-
-/**
  * Record today's total. Overwrites today's point if one exists, so opening
  * Settings twice in a day keeps one (current) sample rather than two.
  * If the stored series can't be read, nothing is written (the history is

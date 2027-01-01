@@ -57,11 +57,6 @@ export function _endpointState(/** @type {any} */ ep) {
   return 'broken';
 }
 
-/* "Is this endpoint still navigable?" — false only when it is known broken. */
-export function _endpointResolves(/** @type {any} */ ep) {
-  return _endpointState(ep) !== 'broken';
-}
-
 /* The checks for the endpoints whose corpus is always there or that judge
    their own loading (Matthew, the journal). */
 function _endpointResolvesLoaded(/** @type {any} */ ep) {

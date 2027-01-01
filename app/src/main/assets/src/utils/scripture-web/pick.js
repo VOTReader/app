@@ -259,29 +259,6 @@ export function pickThreads(g, cam, view, px, py, tol, limit) {
 }
 
 /**
- * The drawn threads, in draw order: the set a label pass walks (Corbin's
- * brief, 2026-09-11: "when zoomed close, each line shows its source and
- * target beside it"). It IS the frame's visible set (frame-set.frameSet,
- * the renderer's), widest first, so a label is written for a line the
- * reader can see and never for one the shader skipped.
- *
- * @param {import('./decode.js').ScriptureGraph} g
- * @param {{x:number, y?:number, ppv:number, total:number}} cam
- * @param {{width:number, base:number, squash:number, density:import('./decode.js').Density, dpr?:number}} view
- * @param {number} limit — at most this many, so a dense screen bounds its own pass
- * @returns {number[]} instance indices
- */
-export function visibleArcs(g, cam, view, limit) {
-  const set = frameSet(g, cam, view);
-  const cap = Math.max(0, Math.floor(limit));
-  /** @type {number[]} */
-  const out = [];
-  // a ghost (filters.js) is drawn but not seen: it is not in the list
-  for (let k = 0; k < set.count && out.length < cap; k++) if (kept(g, set.list[k])) out.push(set.list[k]);
-  return out;
-}
-
-/**
  * @typedef {{ i:number, x0:number, x1:number, A:number, fromOn:boolean, toOn:boolean, anchored:boolean }} FeedThread
  *   i: the instance; x0, x1: its feet as drawn (footX), device px; A: its apex
  *   height (arcShape); fromOn / toOn: that foot stands on the frame (0..width);
@@ -299,12 +276,8 @@ export function visibleArcs(g, cam, view, limit) {
  * higher end, when the apex is off the frame), and that range must meet
  * [camY, base + camY - inset]. A foot on the frame at camY 0 is always seen.
  *
- * This replaces walking visibleArcs for labels: that list is the CROSSING
- * set in bucket order, cut at a limit, so at the ceiling the label pass
- * stopped among fly-overs whose bodies were in the sky far above the frame
- * and labelled 22 of the 86 threads on screen (digest item 3). Here nothing
- * is cut by order: fly-overs (both feet off the frame) come only when asked
- * for, and only those whose bodies are in the frame.
+ * Nothing is cut by order: fly-overs (both feet off the frame) come only when
+ * asked for, and only those whose bodies are in the frame.
  *
  * @param {import('./decode.js').ScriptureGraph} g
  * @param {{x:number, y?:number, ppv:number, total:number}} cam
@@ -378,34 +351,6 @@ export function eachLabelThread(g, cam, view, opts, visit) {
       return false;
     });
     if (full) break;
-  }
-  return n;
-}
-
-/**
- * How many DRAWN arcs are anchored to the passage on screen.
- *
- * Not `stats.instances`, which counts what was submitted to the GPU: chunk
- * extents overlapping the viewport, 18,944 on desktop at the ceiling against
- * the 336 that actually paint — 50x off the population the eye sees. This
- * applies the shader's own arcAnchored law to the same instances the shader
- * draws, so the style law is fed the number a reader is looking at.
- *
- * @param {import('./decode.js').ScriptureGraph} g
- * @param {{x:number, ppv:number, total:number}} cam
- * @param {number} width — viewport width, device px
- * @param {import('./decode.js').Density} density
- * @returns {number}
- */
-export function countAnchored(g, cam, width, density) {
-  let n = 0;
-  const { fanA, fanB } = fansOf(g);
-  for (const bucket of g.buckets) {
-    const end = bucket.off + bucketDrawCount(bucket, density);
-    for (let i = bucket.off; i < end; i++) {
-      // the feet as drawn (geometry.footX), so the count is the shader's
-      if (arcAnchored(footX(cam, width, g.from[i], fanA[i]), footX(cam, width, g.to[i], fanB[i]), width)) n++;
-    }
   }
   return n;
 }

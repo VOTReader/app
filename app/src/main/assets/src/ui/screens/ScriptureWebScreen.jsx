@@ -109,13 +109,6 @@ const TURN_LINE_MS = 6000;
    one-shot: the next mount takes it, the way WebFallbackList keeps its chapter. One for each of the
    app's tabs, by its id: the web opened in a second tab took the first one's place from under its Back. */
 let resumeWeb = /** @type {Record<string, any>} */ ({});
-/** Tests only: forget the resume point between cases. */
-export function _resetWebPlace() {
-  resumeWeb = {};
-  try { localStorage.removeItem('vot-sw-spot'); } catch (_e) { /* no storage */ }
-}
-/** Tests only: stand a resume point, as leaving for the reader does. @param {any} place */
-export function _setWebPlace(place) { resumeWeb[''] = place; }
 /* THE SAVED SPOT (2026-10-23, the deep dive's third add): the filters the reader had on and their
    paths through the web, kept on this device for the next visit. localStorage, this device's alone
    (never in a backup, never counted); a door in (start) and a resume point win over it.

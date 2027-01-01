@@ -69,14 +69,6 @@ export function dayWord(key, now) {
 /** "1 day", "1,189 days", "149 entries". @param {number} n @param {string} one @param {string} [many] */
 export const count = (n, one, many = one === 'entry' ? 'entries' : one + 's') => n.toLocaleString('en-US') + ' ' + (n === 1 ? one : many);
 
-/** How long a plan is, as one would say it: "30 days", "about 7 months", "a year". @param {number} days */
-export function lengthText(days) {
-  if (days === 365 || days === 366) return 'a year';
-  if (days <= 100) return count(days, 'day');
-  const months = Math.round(days / 30.4);
-  return months === 12 ? 'about a year' : months < 24 ? 'about ' + months + ' months' : 'about ' + Math.round(days / 365) + ' years';
-}
-
 /** "Apr 13, 2027", the year always. @param {string} key */
 export function fullDate(key) { const p = parts(key); return !p ? '' : p.m.slice(0, 3) + ' ' + p.d + ', ' + p.y; }
 /** "Tue, Dec 29"; with its year while that is not at hand. @param {string} key @param {Date} now */

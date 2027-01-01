@@ -36,9 +36,6 @@ const plural = (n, one) => n + ' ' + one + (n === 1 ? '' : 's');
 /** @type {{ ci: number, start: any } | null} */
 let resume = null;
 
-/** Tests only: forget the resume point between cases. */
-export function _resetFallbackPlace() { resume = null; }
-
 /**
  * @param {{ graph: any, initialChapter: number, onOpen: (ref: any) => void,
  *   onRetry: () => void, onBack: () => void, verseText: (ref: any) => string,

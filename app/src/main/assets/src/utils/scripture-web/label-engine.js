@@ -226,9 +226,6 @@ let faceReady = false;
 /** @type {Set<() => void>} who repaints when the face arrives (the screens' frame schedulers) */
 const faceListeners = new Set();
 
-/** True once the web's face has loaded (until then the canvas draws in the fallbacks). */
-export function webFontReady() { return faceReady; }
-
 /**
  * Be told once when the web's face has loaded: every width changes then (the
  * measure cache is cleared first), so the screen schedules a frame. The

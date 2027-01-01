@@ -53,5 +53,3 @@ export function deviceCopy(s) {
  *  a card is dragged, a tab right-clicked. @param {string} finger @param {string} mouse @returns {string} */
 export const byHand = (finger, mouse) => (deviceWord() === 'computer' ? mouse : finger);
 
-/** Tests only: forget the decided word, so the next call looks again. */
-export function _resetDeviceWord() { _word = null; }

@@ -14,8 +14,6 @@ import { byHand } from '../../utils/device-word.js';
 
 /** The page the tip came up on this session; null until it has. */
 let _tipUnit = /** @type {string | null} */ (null);
-/** Tests only. */
-export function _resetReadingTip() { _tipUnit = null; }
 
 function _done() {
   const g = /** @type {any} */ (globalThis);

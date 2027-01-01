@@ -404,49 +404,6 @@ export function endpointPoint(side, opts, rails) {
 }
 
 /**
- * Sample a link's whole curve (the overview shape, both feet in view).
- * Inter-rail links are the S-curve cubic, intra-rail links a half-ellipse;
- * threadPath() below is the same curve sampled over its visible part.
- *
- * @param {number} ax
- * @param {number} ay
- * @param {number} bx
- * @param {number} by
- * @param {boolean} crossRail
- * @param {number|{n?:number, up?:boolean, maxRy?:number}} [steps]
- * @returns {Array<[number, number]>}
- */
-export function linkPath(ax, ay, bx, by, crossRail, steps) {
-  const pts = [];
-  const opts = (typeof steps === 'number' || steps == null) ? {} : steps;
-  const n = (typeof steps === 'number' ? steps : opts.n) || 24;
-  if (crossRail) {
-    const dy = by - ay;
-    const c1 = [ax, ay + dy * RIBBON_BOW];
-    const c2 = [bx, by - dy * RIBBON_BOW];
-    for (let i = 0; i <= n; i++) {
-      const t = spacing(i / n, true, true), u = 1 - t;
-      const x = u * u * u * ax + 3 * u * u * t * c1[0] + 3 * u * t * t * c2[0] + t * t * t * bx;
-      const y = u * u * u * ay + 3 * u * u * t * c1[1] + 3 * u * t * t * c2[1] + t * t * t * by;
-      pts.push([x, y]);
-    }
-    return pts;
-  }
-  // Same-rail: a half-ellipse bulging INTO the gap between the rails — up
-  // from the bottom rail, down from the top.
-  const rx = Math.abs(bx - ax) / 2;
-  const cx = (ax + bx) / 2;
-  const dir = opts.up === false ? 1 : -1;
-  const maxRy = opts.maxRy || rx;
-  const ry = Math.min(rx, maxRy);
-  for (let i = 0; i <= n; i++) {
-    const th = Math.PI * (1 - spacing(i / n, true, true));
-    pts.push([cx + rx * Math.cos(th), ay + dir * ry * Math.sin(th)]);
-  }
-  return pts;
-}
-
-/**
  * Where an off-screen foot is drawn (fix-review #1, C16/C17). A foot on screen
  * (within EDGE_MARGIN) is its true x. Past the margin the distance d is drawn
  * as k ln(1 + d / k), k = scale * width: the same slope at the margin (C1, so
@@ -585,9 +542,8 @@ function localArcHeight(span, gap) {
  * Where sample f (0..1) of a visible range falls. A line turns fastest at its
  * feet (from the rail's vertical to its heading), so the samples crowd toward
  * each visible foot and the drawn polyline keeps the curve's own smooth turn
- * instead of a corner: both feet in view, an even ease (linkPath's spacing,
- * so the overview is linkPath's curve); one foot, quadratically toward it,
- * where a far foot makes the turn a few px tall; a fly-over, even.
+ * instead of a corner: both feet in view, an even ease; one foot, quadratically
+ * toward it, where a far foot makes the turn a few px tall; a fly-over, even.
  * @param {number} f
  * @param {boolean} first the range's first end is a visible foot
  * @param {boolean} last the range's last end is a visible foot

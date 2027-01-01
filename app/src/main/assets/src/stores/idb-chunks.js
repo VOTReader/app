@@ -166,16 +166,6 @@ function plan(value) {
   return jsonExact(value) ? { text: json, inexact: false } : { text: null, inexact: true };
 }
 
-/**
- * The JSON text to store in pieces, or null to store `value` as it is (small,
- * or something JSON would not carry exactly).
- * @param {any} value
- * @returns {string | null}
- */
-export function chunkText(value) {
-  return plan(value).text;
-}
-
 /** Keys already reported as too big but not plain JSON (once a page each). */
 const _toldInexact = new Set();
 

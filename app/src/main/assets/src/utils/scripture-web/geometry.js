@@ -319,8 +319,8 @@ const HALF_PI = Math.PI / 2;
 
 /**
  * THE PIECE OF A THREAD THE FRAME SHOWS (E1): its parameter interval
- * [out[0], out[1]] (0..pi, the ellipse's angle from the left foot, as
- * arcPointAt reads it), or false when no part of its body touches the frame.
+ * [out[0], out[1]] (0..pi, the ellipse's angle from the left foot), or false
+ * when no part of its body touches the frame.
  *
  * The frame is x in [-CLIP_MARGIN, width + CLIP_MARGIN] and a height in
  * [hLo, hHi] (frameHeights). The x window cuts the parameter at the window's
@@ -398,19 +398,6 @@ export function frameSegments(t0, t1, r, A, dpr) {
   const tol = TESS_TOL_CSS * (dpr > 0 ? dpr : 1);
   const n = Math.ceil((t1 - t0) / (4 * Math.atan(Math.sqrt(tol / m))));
   return n < 1 ? 1 : (n > TESS_CAP ? TESS_CAP : n);
-}
-
-/**
- * How far a sample is pushed out from the ellipse's centre, as a share of
- * its own distance from it: tan^2(dTau / 4) for a parameter step dTau, so
- * each chord straddles the curve instead of cutting inside it
- * (frameSegments has the derivation). MUST stay identical to arcPush in
- * arcFrameGLSL below.
- * @param {number} dTau
- */
-export function arcPush(dTau) {
-  const t = Math.tan(dTau * 0.25);
-  return t * t;
 }
 
 /**
@@ -504,10 +491,9 @@ export function arcShape(rx, squash) {
 }
 
 /**
- * Parameter (0..pi, the ellipse's angle from the left foot) at a given x -
- * the inverse of arcPointAt, so a caller can clip the parameter range to
- * the part of the arc that is on screen. MUST stay identical to arcTau in
- * arcShapeGLSL.
+ * Parameter (0..pi, the ellipse's angle from the left foot) at a given x, so a
+ * caller can clip the parameter range to the part of the arc that is on
+ * screen. MUST stay identical to arcTau in arcShapeGLSL.
  */
 export function arcTauOf(x, left, right) {
   const rx = (right - left) / 2;
@@ -519,24 +505,8 @@ export function arcTauOf(x, left, right) {
 }
 
 /**
- * The point on the curve at parameter tau and the tangent the ribbon
- * offsets along - in SCREEN space, where y runs down: the curve is
- * (x, base - h), so its tangent is (dx, -dh). The ribbon's normal is that
- * turned a quarter, and a tangent read in height space instead (dx, +dh)
- * is off by twice the slope's angle: the ribbon thins to nothing where the
- * curve runs at 45 degrees (the refuter, 2026-09-22 00:1x). MUST stay
- * identical to arcAt in arcShapeGLSL.
- * @returns {{x:number, h:number, tx:number, ty:number}} x, height above the baseline, the screen tangent
- */
-export function arcPointAt(tau, left, right, A) {
-  const r = right - left > 0 ? (right - left) / 2 : 0;
-  return { x: left + r * (1 - Math.cos(tau)), h: A * Math.sin(tau), tx: r * Math.sin(tau), ty: -A * Math.cos(tau) };
-}
-
-/**
- * Height of the drawn curve at x - the analytic form of arcPointAt that the
- * hit test and the label placer need. The two are ONE curve
- * (structure-law.test.js walks arcPointAt and checks this at every sample).
+ * Height at x of the curve arcAt draws in arcShapeGLSL, in closed form, for the
+ * hit test and the label placer.
  * @param {number} x - device px
  * @param {number} left @param {number} right - the feet
  * @param {number} A - apex height from arcShape()
@@ -618,27 +588,6 @@ export function arcAnchored(x0, x1, width, margin = FLYOVER_MARGIN) {
   return /** @type {0|1} */ (Math.max(near(x0), near(x1)));
 }
 
-/**
- * The width multiplier the shader applies to a fly-over (Q3 ii): 1 while the
- * reader is at the overview, easing to `leg` (sw-ink FLYOVER_LEG_WIDTH, 0.7)
- * for a thread with neither foot near the viewport as they localize. Its
- * ALPHA is left alone: the old law faded fly-overs to a floor, and a line
- * zoomed into the middle of (both feet carried off screen) is exactly the
- * line the reader is chasing. Thinner legs let the anchored weave read
- * without taking any line away. `leg` is a parameter, not an import, so this
- * module stays free of the ink table (sw-ink.js imports glslFloat from here).
- *
- * MUST stay identical to flyOverWidth in flyOverGLSL below.
- *
- * @param {number} anchored - arcAnchored(), 0 or 1
- * @param {number} localize - the fly-over's localize (skyLocalize)
- * @param {number} leg - the fly-over's share of its width, 0..1
- */
-export function flyOverWidth(anchored, localize, leg) {
-  const target = leg + (1 - leg) * anchored;
-  return 1 + (target - 1) * localize;
-}
-
 /** GLSL's smoothstep, for the two laws that must mirror the shader exactly. */
 export function smoothstep(e0, e1, x) {
   let t = (x - e0) / (e1 - e0);
@@ -684,7 +633,7 @@ export const SPAN_T_EXP = 0.40;
  *  curtain); the centre chapter's lift keeps the old 10 to 56-verse reach (CENTRE_T0 / CENTRE_T1). */
 export const SHORT_T0 = 0.085;
 export const SHORT_T1 = 0.105;
-/** The ramp's t over which the centre chapter's lift (web-frame.centreEmphasis) eases out: about 10
+/** The ramp's t over which the centre chapter's lift eases out: about 10
  *  verses to 56, the w4 reach, so a 1-4 chapter arch is inked like any other and not lifted past it. */
 export const CENTRE_T0 = 0.04;
 export const CENTRE_T1 = 0.08;
@@ -693,7 +642,7 @@ export const SHORT_GAIN = 4;
 
 /**
  * A span's place on the distance ramp, 0..1: the t the shader colours it by.
- * MUST stay identical to spanT in spanInkGLSL below (span-ink.test.js runs the twin).
+ * MUST stay identical to spanT in spanInkGLSL below.
  * @param {number} span  to - from, verses (either sign)
  * @param {number} total  verses in the canon
  */
@@ -701,51 +650,12 @@ export function spanT(span, total) {
   return Math.pow(Math.abs(span) / total, SPAN_T_EXP);
 }
 
-/** How short a thread is, 1 (up to ~65 verses) .. 0 (~111 and more), eased (C20). @param {number} t spanT */
-export function spanShortness(t) {
-  return 1 - smoothstep(SHORT_T0, SHORT_T1, t);
-}
-
-/** The centre chapter's lift by span, 1 (up to ~10 verses) .. 0 (~56 and more). @param {number} t spanT */
-export function centreShortness(t) {
-  return 1 - smoothstep(CENTRE_T0, CENTRE_T1, t);
-}
-
-/** The alpha multiplier of a thread that short: 1 + SHORT_GAIN at the shortest, 1 for a long one. */
-export function spanGain(shortness) {
-  return 1 + SHORT_GAIN * shortness;
-}
-
 /** The narrowest half width the span-ink law holds a long thread to, device px: one whole device px
  *  of line. Under it the shader's thin-line hygiene pays the lost width in alpha, and at the ceiling
  *  that took a lone low-vote leg on a DPR 1 screen under D1's 0.83 (0.85 x 0.9 = 0.765). */
 export const HAIRLINE_MIN_HALF = 0.5;
 
-/**
- * The half width a long thread is held to: the overview's hairline (widthFit = STROKE_FIT_CSS
- * device px a CSS px), widened by the share of the deep stroke its votes earned (wScale over the
- * lowest vote's, at the voteMix the stroke law has reached), so the lowest-vote leg keeps the
- * overview's hairline at every zoom and the best-voted at most STROKE_DEEP / STROKE_MIN of it;
- * never under one device px (HAIRLINE_MIN_HALF), so a held leg is always drawn whole (D1).
- * @param {number} widthFit  STROKE_FIT_CSS x dpr, device px
- * @param {number} wScale  the main pass's vote width share (1 at the overview)
- * @param {number} voteMix  ribbonStyle's voteMix
- */
-export function spanFitHalf(widthFit, wScale, voteMix) {
-  const fit = (widthFit * 0.5 * wScale) / (1 + (STROKE_MIN_CSS / STROKE_DEEP_CSS - 1) * voteMix);
-  return fit > HAIRLINE_MIN_HALF ? fit : HAIRLINE_MIN_HALF;
-}
-
-/**
- * A thread's half width under the law: a short one keeps the stroke law's (halfW), a long one is
- * held to fitHalf, eased between by its shortness. Never wider than halfW.
- */
-export function spanHalfWidth(halfW, fitHalf, shortness) {
-  const held = halfW < fitHalf ? halfW : fitHalf;
-  return held + (halfW - held) * shortness;
-}
-
-/** The same six functions as GLSL ES 3.00, for the vertex shader to inline. */
+/** The law as GLSL ES 3.00, for the vertex shader to inline. */
 export const spanInkGLSL = `
 float spanT(float span, float total){
   return pow(abs(span)/total, ${glslFloat(SPAN_T_EXP)});

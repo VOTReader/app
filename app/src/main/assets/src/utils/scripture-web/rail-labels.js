@@ -16,37 +16,11 @@
    and the band is still marked. */
 
 /**
- * Place labels on up to `rows` rows without overlap, in the order given (the
- * caller sorts by x). A label takes the first row whose last occupant ends at
- * least `pad` before the label's left edge; a label that fits on no row is
- * returned as -1 (draw the tick, not the name).
- *
- * @param {ReadonlyArray<{left:number, right:number}>} boxes  label extents in
- *   draw units (device px), left to right
- * @param {number} pad  the gap two neighbours on one row must keep
- * @param {number} [rows=2]
- * @returns {number[]}  row per box: 0..rows-1, or -1 when it does not fit
- */
-export function placeRailLabels(boxes, pad, rows = 2) {
-  const rowEnd = new Array(Math.max(1, rows | 0)).fill(-Infinity);
-  const out = new Array(boxes.length).fill(-1);
-  for (let i = 0; i < boxes.length; i++) {
-    const b = boxes[i];
-    if (!b || !(b.right > b.left)) continue;
-    for (let r = 0; r < rowEnd.length; r++) {
-      if (b.left >= rowEnd[r] + pad) { rowEnd[r] = b.right; out[i] = r; break; }
-    }
-  }
-  return out;
-}
-
-/**
  * The same law with a rank (w3, the canvas stream): the major books (GEN,
  * PSALMS, ISAIAH, MATT, JOHN, REV) are placed before their neighbours, so a
  * crowd at the right end gives way to REV and not the other way round. A
  * label takes the first row where it keeps `pad` from every label already on
- * that row; -1 when no row has room. With one rank for every box this is
- * placeRailLabels exactly: boxes in x order meet only the last on a row.
+ * that row; -1 when no row has room.
  *
  * A box may carry the range its left edge may slide over (`lo`..`hi`: the
  * canon's names, along their own books, w4 review 2): where it meets a
@@ -176,8 +150,7 @@ export function placeRailLabelsRanked(boxes, pad, rows = 2, rank, blocked, at, r
  * could leave the next name no room on either row; the first w4 law asked each
  * row in turn but took the first one a slide reached, so on a PC "TIMOTHY HOLY
  * DAYS MTAM" slid off their slots into one string while the second row stood
- * empty (w4 review). With every bound at the label's own centre it is
- * placeRailLabels exactly.
+ * empty (w4 review).
  *
  * @param {ReadonlyArray<{x:number, w:number, max:number}>} items  each label's
  *   centre, width and rightmost centre, left to right (device px)

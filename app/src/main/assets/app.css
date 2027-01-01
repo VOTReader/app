@@ -403,7 +403,6 @@
         --cream:       #ece6db;   /* was #ffffff: warm off-white, 16.8:1 on #000 (the calmer dark, above) */
         --cream-dim:   var(--ink-cream-dim);
         --cream-muted: var(--ink-cream-muted);
-        --reading-wash: transparent;   /* read along: the words being read turn gold (::highlight(vot-reading)); in light a wash */
         --find-wash:    transparent;   /* a searched word on the page is gold and underlined; in light a wash */
         --radius:      6px;
         --transition:  0.2s ease;
@@ -494,7 +493,6 @@
         --nb-red: #e2776b; --nb-orange: #e79a52; --nb-yellow: #f2d024; --nb-green: #7fbf86;
         --nb-teal: #5fb6c9; --nb-blue: #7d93e0; --nb-purple: #b487d6;
         /* ── Semantic accent tokens ── */
-        --danger:           #ef9a9a;   /* destructive action text/icon color */
         --input-text:       var(--cream);  /* light mode override below */
       }
       /* ══ THE LOOK (12-22; D:/VOTReader-designs/2026-12-21-home/1b-lamplight-column, picked by Corbin) ══
@@ -720,12 +718,10 @@
         --cream:       #152325;
         --cream-dim:   #2a383a;
         --cream-muted: #525c56;
-        --reading-wash: rgba(128,87,15,0.17);
         --find-wash:    rgba(128,87,15,0.19);
         --tap-ref:        var(--gold-dim);
         --tap-ref-sub:    var(--gold-border);
         --tap-ref-active: var(--gold);
-        --danger:      #a02622;   /* a11y-ux-1: :root's #ef9a9a is the dark theme's; here 6.4 / 6.0 / 5.4 */
         --input-text:  #152325;
         /* a card is one step deeper than the page here, not lighter; a sheet is the page's own parchment over the scrim */
         --surface-1:   #f0e4cd;
@@ -1366,7 +1362,7 @@
       }
       body.light .audio-seek-bubble { box-shadow: 0 2px 9px rgba(0, 0, 0, 0.14); }
       /* ── SONGS OF THE LETTERS: a song's lyrics card in the full player (picture 09), whose current line takes the
-         read-along wash (--reading-wash, the ::highlight colour). ── */
+         read-along's colour. ── */
       .song-lyrics-card { margin: 14px 0; padding: 12px 14px; border: 1px solid var(--gold-border); border-radius: 10px; background: var(--bg3); }
       .song-lyrics-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 36px; }
       .song-lyrics-head > span { color: var(--label); font-family: var(--font-ui); font-size: var(--ts-label); font-weight: 500; letter-spacing: var(--track-label); text-transform: uppercase; }
@@ -2997,12 +2993,10 @@
 
     /* Read-along: the sentence currently being read aloud (CSS Custom
        Highlight API — no DOM mutation; only these properties apply). */
-    /* LITERAL colours in the three ::highlight rules, repeated per theme, never
-       var(): an Android WebView before ~Chrome 118 resolves no custom property
-       inside a highlight pseudo, so var(--reading-wash) went invalid at computed
-       time and the wash painted NOTHING (ed1, emulator WebView 113, 2026-10-05:
-       the verse was lit in the API, blank on screen; the literal painted). Keep
-       them equal to --reading-wash / --find-wash above.
+    /* LITERAL colours in the ::highlight rules, repeated per theme, never var():
+       before about Chrome 118 a custom property inside a highlight pseudo is
+       invalid, and nothing is painted. Keep the found words' equal to
+       --find-wash above.
        ON THE ROOT, never on every element (2026-12-23): a highlight passes its colours down to the elements inside it
        since Chrome 134. Written "::highlight(x)", each rule gave every element of a page four or five more styles to
        work out, more than half the time it takes to style a page on a phone. An engine that does not pass them down
@@ -6515,13 +6509,12 @@
       --sw-font: var(--font-ui);
     }
     /* THE GLASS'S INSETS, BY THE FRAME'S OWN EDGES. The web's chrome reads its safe-area
-       insets from these four and never from env() directly, so the rotated root
+       insets from these and never from env() directly, so the rotated root
        (.sw-rotated, below) can remap them in one place. */
     .sw-root {
       --sw-safe-top: max(env(safe-area-inset-top), var(--inset-top, 0px));
       --sw-safe-right: env(safe-area-inset-right, 0px);
       --sw-safe-bottom: max(env(safe-area-inset-bottom), var(--inset-bottom, 0px));
-      --sw-safe-left: env(safe-area-inset-left, 0px);
     }
     /* ONE PALETTE, ONE CANVAS. The canvas is black in both themes (SW_PALETTE,
        palette.js: "this screen has one palette") and this chrome floats over it,
@@ -6562,7 +6555,6 @@
       --sw-safe-top: env(safe-area-inset-right, 0px);
       --sw-safe-right: max(env(safe-area-inset-bottom), var(--inset-bottom, 0px));
       --sw-safe-bottom: env(safe-area-inset-left, 0px);
-      --sw-safe-left: max(env(safe-area-inset-top), var(--inset-top, 0px));
       --sw-chrome-top: calc(10px + var(--sw-safe-top));
     }
     .sw-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
