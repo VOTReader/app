@@ -507,13 +507,14 @@ function Switcher({ tabs, activeTabIdx, look, actions }) {
  *   blank  one tab, on Home, with neither pin nor name: closing it would put the same back */
 function Sheets({ sheet, setSheet, tabs, actions, twice, loose, blank, close, note }) {
   const [name, setName] = React.useState('');
+  const [moved, setMoved] = React.useState('');   // said to a screen reader alone: the eye sees the card go
   const i = sheet && sheet.id ? tabs.findIndex((t) => t.id === sheet.id) : -1;
   const t = i >= 0 ? tabs[i] : null;
   const label = t ? tabLabel(t) : { title: '', subtitle: '' };
-  const done = () => setSheet(null);
+  const done = () => { setSheet(null); setMoved(''); };
   const pinned = tabs.length > loose ? 'Pinned tabs stay open' : undefined;
   const others = tabs.filter((x) => x !== t && !x.pinned).length;
-  const shift = (/** @type {number} */ d) => { note(); actions.reorderTabs(i, i + d); };
+  const shift = (/** @type {number} */ d) => { note(); actions.reorderTabs(i, i + d); setMoved(label.title + ': ' + (i + d + 1) + ' of ' + tabs.length); };
   const rename = () => { actions.renameTab(i, name); };
   const pin = { id: 'pin', icon: 'pin', label: t && t.pinned ? 'Unpin' : 'Pin', sub: t && t.pinned ? undefined : 'Stays when you close all', onSelect: () => { note(); actions.togglePinTab(i); } };
   const named = { id: 'name', icon: 'pen', label: t && t.customTitle ? 'Change its name' : 'Give it a name', keepOpen: true, onSelect: () => { setName((t && t.customTitle) || ''); setSheet({ kind: 'name', id: sheet.id }); } };   // in the tap itself: an iPhone brings its keyboard up for no other focus
@@ -536,7 +537,7 @@ function Sheets({ sheet, setSheet, tabs, actions, twice, loose, blank, close, no
   return (
     <>
       <ActionSheet open={!!sheet && sheet.kind === 'all'} onClose={done} title={tabs.length === 1 ? 'One tab' : `${tabs.length} tabs`} actions={all} />
-      <ActionSheet open={!!t && sheet.kind === 'tab'} onClose={done} title={label.title} sub={label.subtitle || undefined} actions={one} />
+      <ActionSheet open={!!t && sheet.kind === 'tab'} onClose={done} title={label.title} sub={label.subtitle || undefined} actions={one}><p className="sr-only" role="status">{moved}</p></ActionSheet>
       <ActionSheet open={!!t && sheet.kind === 'name'} onClose={done} title="Name this tab" className="tab-name-sheet" confirm={{ label: 'Save', onConfirm: rename }}>
         <label className="ui-field is-square">
           <input type="text" value={name} maxLength={60} placeholder={t ? tabLabel({ ...t, customTitle: '' }).title : ''} aria-label="Name" autoFocus

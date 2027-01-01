@@ -189,7 +189,8 @@ export function HomeScreen({ onSelect, onSurprise, showSurprise, onSettings, onS
   const saveOrder = (next, id, up) => {
     if (typeof HomeOrderStore !== 'undefined') HomeOrderStore.set(next);
     setOrder(next);
-    setMoved(CARDS[id].name + ' moved ' + (up ? 'up.' : 'down.'));
+    const now = readTileOrder(next).filter((card) => CARDS[card]);
+    setMoved(CARDS[id].name + ' moved ' + (up ? 'up, ' : 'down, ') + (now.indexOf(id) + 1) + ' of ' + now.length + '.');   // the same words a second time are not said
   };
   // The cards on the page change places among themselves; one that is not there today keeps its own.
   const hold = useHoldToMove(shown, (ids, id) => {
