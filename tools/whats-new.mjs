@@ -106,8 +106,9 @@ export function prevItemsOf(doc) {
   return doc.items.map((/** @type {any} */ i) => (i && /^IP(hone|ad)/.test(i.text) ? { ...i, text: 'i' + i.text.slice(1) } : i));   // published with a capital I on 2026-12-24
 }
 
-/** Lines already in the commits, in the app's own words (docs/WORDS.md: American spelling, no arrows). */
-const REWORDED = [['misspelt', 'misspelled'], ['Settings > Reading > Poetry in lines sets', 'Poetry in lines, in Settings under Reading, sets']];
+/** Lines already in the commits, in the app's own words (docs/WORDS.md: American spelling, no arrows); '' takes a line out. */
+const REWORDED = [['misspelt', 'misspelled'], ['Settings > Reading > Poetry in lines sets', 'Poetry in lines, in Settings under Reading, sets'],
+  ['“My son died last night” opens its comfort in Search', '']];
 
 /** Capitalised, one line, its quotes curly, ending in a full stop (a question or an exclamation keeps its own mark). @param {string} s */
 function sentence(s) {
