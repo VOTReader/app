@@ -18,21 +18,22 @@ const HAND_HOLD_MS = 5000;
 export function useLiveIndex(find, time) {
   const playing = AudioPlayer.getState().status === 'playing';
   // null = no frame reading yet; -1 is a real answer (a gap between lines) and must not fall back to the page's
-  // older time, which still names the last line for up to a second (sweep 2026-10-13).
-  const [live, setLive] = React.useState(/** @type {number | null} */ (null));
+  // older time, which still names the last line for up to a second (sweep 2026-10-13). Kept with the lines it was found
+  // in: in the next recording's the last one's number is another line, far down, and the box stood there.
+  const [live, setLive] = React.useState(/** @type {{ find: (t: number) => number, i: number } | null} */ (null));
   React.useEffect(() => {
     if (!find || !playing || typeof requestAnimationFrame !== 'function' || typeof AudioPlayer.getPreciseTime !== 'function') return undefined;
     let raf = 0;
     const tick = () => {
       const i = find(AudioPlayer.getPreciseTime());
-      setLive((prev) => (prev === i ? prev : i));
+      setLive((prev) => (prev && prev.find === find && prev.i === i ? prev : { find, i }));
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
     return () => { cancelAnimationFrame(raf); setLive(null); };
   }, [find, playing]);
   if (!find) return -1;
-  return playing && live !== null ? live : find(time);
+  return playing && live && live.find === find ? live.i : find(time);
 }
 
 /**
