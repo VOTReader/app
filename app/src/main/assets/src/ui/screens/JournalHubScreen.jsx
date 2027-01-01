@@ -2,7 +2,7 @@ import { useCorporaVersion, useStoreVersion, useStoreVersionByName } from '../..
 import { useJournalStudies } from '../../hooks/use-journal-studies.js';
 import { UiIcon } from '../components/UiIcon.jsx';
 import { ActionSheet } from '../components/SelectField.jsx';
-import { EmptyState } from '../components/UiParts.jsx';
+import { EmptyState, dotted } from '../components/UiParts.jsx';
 import { Found, ListLine, ListNone, ListSearch, MadeList, SORT_OPTIONS, keepOrder, keptOrder, useListView, useMadeList } from '../components/LibraryList.jsx';
 import { canShareFiles, canShareText, copyNow, printItem, shareText, shareWithFiles } from '../../utils/copy-share.js';
 import { foundSpans, typedWords } from '../../utils/list-find.js';
@@ -300,9 +300,8 @@ export function JournalHubScreen(props) {
                 <path d="M8 12 L3 19" />
               </svg>
             )}
-            {(sort === 'edited' && editedAt(entry) - writtenAt(entry) > 60000 ? 'Edited ' : '') + JournalHelpers.shortDate(when)}
-            <span className="jrn-card-time">{' \xB7 ' + JournalHelpers.shortTime(when)}</span>
-            {attachments.length > 0 && <>{' \xB7 '}<span className="jrn-card-attachments">{attachments.map(function(a, i) { return <React.Fragment key={i}>{i > 0 && ' \xB7 '}<span>{a.label}</span></React.Fragment>; })}</span></>}
+            {dotted([(sort === 'edited' && editedAt(entry) - writtenAt(entry) > 60000 ? 'Edited ' : '') + JournalHelpers.shortDate(when),
+              <span key="time" className="jrn-card-time">{JournalHelpers.shortTime(when)}</span>].concat(attachments.map(function(a) { return a.label; })))}
           </span>
         </div>
         <button

@@ -255,7 +255,7 @@ export function queueRowWords(track, twin = false) {
   const n = part.match(/^Part (\d+)$/);
   const title = trackLabel(track.title) + (n && Number(n[1]) > 1 ? ', part ' + n[1] : '');
   const label = n ? '' : displayPartLabel(track.title, track.partLabel);
-  const sub = [label, chapterTitleOf(track) || track.sub, secs ? formatClock(secs) : ''].filter(Boolean).join('\u00a0· ');   // no line starts with the dot
+  const sub = [label, chapterTitleOf(track) || track.sub, secs ? formatClock(secs) : ''].filter(Boolean).join(' · ');
   return { title, sub };
 }
 

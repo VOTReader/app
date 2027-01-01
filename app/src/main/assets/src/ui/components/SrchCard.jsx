@@ -13,7 +13,7 @@ import { formsToMark } from '../../utils/marked-forms.js';
 import { cutAtWord } from '../../utils/cut-at-word.js';
 import { snippetText, markSpans } from './SrchSnippet.jsx';
 import { UiIcon } from './UiIcon.jsx';
-import { ListGroup, ListRow } from './UiParts.jsx';
+import { ListGroup, ListRow, dotted, whole } from './UiParts.jsx';
 import { useLettersCiting } from '../../hooks/use-letters-citing.js';
 import { endpointFor } from '../../utils/scripture-web/vot-citations.js';
 import { webDoorsOf } from '../../utils/web-doors.js';
@@ -190,7 +190,7 @@ export function CitingLetters({ letters, onOpenCite }) {
     <button key={l.letterKey} type="button" className="srch-card srch-cite"
       onClick={() => { const to = endpointFor(l.first); if (to && onOpenCite) onOpenCite(to, l.first.excerpt); }}>
       <div className="srch-card-top"><span className="srch-card-ref">{l.title}</span></div>
-      <div className="srch-card-loc">{l.collectionName + (l.places > 1 ? ' · ' + countOf(l.places, 'place') : '')}</div>
+      <div className="srch-card-loc">{dotted([l.collectionName, l.places > 1 && countOf(l.places, 'place')])}</div>
       <div className="srch-card-snippet">{l.first.excerpt || 'Paragraph ' + (l.first.paragraph + 1)}</div>
     </button>
   )} />;
@@ -348,9 +348,9 @@ export function SrchCard({ entry, terms, onSelect, isDirect, memo = '', where = 
       <div className="srch-card-top">
         <span className="srch-card-ref">{headSpans ? markSpans(headSpans) : headline}</span>
         <span className="sr-only">{' ' + meta.label}</span>
-        {isVerse && metaLine ? <span className="srch-card-loc is-inline">{metaLine}</span> : null}
+        {isVerse && metaLine ? <span className="srch-card-loc is-inline">{whole(metaLine)}</span> : null}
       </div>
-      {!isVerse && metaLine ? <div className="srch-card-loc">{metaLine}</div> : null}
+      {!isVerse && metaLine ? <div className="srch-card-loc">{whole(metaLine)}</div> : null}
       <div className="srch-card-snippet" lang={lang} dir={lang === 'he' ? 'rtl' : undefined}>
         <SrchSnippet marks={other ? entry.marks : undefined} text={body || ''} terms={hlTerms} typed={terms} start={story ? 0 : titled ? undefined : placeStart} around={titled || other ? null : spot} />
       </div>
@@ -382,7 +382,7 @@ export function SrchCard({ entry, terms, onSelect, isDirect, memo = '', where = 
               <li key={docKey(r.doc)}>
                 <button type="button" className="srch-also-item" onClick={() => onSelect(r)}>
                   <span className="srch-also-title">{h.headline}</span>
-                  <span className="srch-also-where">{h.locLine || (kind && kind.label) || ''}</span>
+                  <span className="srch-also-where">{whole(h.locLine || (kind && kind.label) || '')}</span>
                 </button>
               </li>
             );

@@ -3,7 +3,7 @@ export const studyBibleOf = (entry) => (entry.type === 'chapter' && entry.bookId
 
 /* `chip` (ReadingMinChip.jsx) is passed in: the screen resolves a book once per render, not once per row. */
 import { calendarDaysAgo, timeAgo } from '../../utils/dates.js';
-import { ListRow, whole } from './UiParts.jsx';
+import { ListRow, dotted } from './UiParts.jsx';
 import { itemNumber } from '../../utils/item-noun.js';
 import { placeName } from '../../utils/reading-order.js';
 import { chapterName } from '../../utils/chapter-name.js';
@@ -74,13 +74,7 @@ export function HistoryEntryCard({ entry, onSelect, chip = null, onRemove = null
   /* The title, then one line "Volume One · Letter 1 · 40% read · 5 min ago"; the day stands in the heading above. An
      untitled row is named by its number already, and a collection that can't be resolved drops out. */
   const numLabel = title ? words.num : null;
-  const parts = [
-    cardLabel ? <span key="l" className="history-entry-label">{cardLabel}</span> : null,
-    numLabel ? <span key="n" className="history-entry-num">{whole(numLabel)}</span> : null,
-    chip ? <React.Fragment key="c">{chip}</React.Fragment> : null,
-    calendarDaysAgo(entry.ts, Date.now()) < 1 ? whole(timeAgo(entry.ts)) : null,
-  ].filter(Boolean);
-  const meta = parts.length ? parts.flatMap((p, i) => (i ? ['\u00a0\xB7 ', p] : [p])) : null;
+  const meta = dotted([cardLabel, numLabel, chip, calendarDaysAgo(entry.ts, Date.now()) < 1 && timeAgo(entry.ts)]);
   return (
     <ListRow noLead className="history-entry-card" place={'visit ' + entry.ts} title={title || fallback} meta={meta}
       onClick={() => onSelect(entry)} chevron={false}

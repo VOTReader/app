@@ -8,7 +8,7 @@ import { verseEndpoint } from '../../utils/scripture-web/places.js';
 import { scrollBehavior } from '../../utils/reduced-motion.js';
 import { isTranslationLoaded, translationLang } from '../../data/translations.js';
 import { quotesKept } from '../components/VerseLines.jsx';
-import { nowrap } from '../components/UiParts.jsx';
+import { nowrap, whole } from '../components/UiParts.jsx';
 import { Glyph } from './Glyph.jsx';
 
 /** A list longer than this can be put in the Bible's order; a shorter one is seen whole. */
@@ -44,25 +44,6 @@ export const bibleLang = (translation) => (translation !== 'orig' && isTranslati
 export const langOf = (lang, text) => (text && !text.startsWith('(NKJV)') ? lang : undefined);
 /** @param {string | undefined} text */
 export const useLangOf = (text) => langOf(React.useContext(BibleLang), text);
-
-/**
- * A line of items joined by " · " that breaks only between them, with no "·" left hanging. Each item after the first
- * carries its dot at its own head, in a padding the row is pulled left by and the line clips (app.css .sw-dots), so an
- * item that starts a line hides its dot.
- * @param {any} meta  a string, or anything else to render as it is
- */
-export function metaItems(meta) {
-  if (typeof meta !== 'string' || meta.indexOf(' · ') < 0) return meta;
-  return (
-    <span className="sw-dots">
-      {meta.split(' · ').map((item, i) => (
-        <span key={i} className="sw-dot-item">
-          {i ? <span className="sw-dot-sep"> · </span> : null}{refKept(item)}
-        </span>
-      ))}
-    </span>
-  );
-}
 
 /** A place, its verses kept on one line ("Song of Solomon / 2:10-13"): a line broke at their hyphen. @param {any} label */
 export const refKept = (label) => (typeof label === 'string' ? nowrap(label, /(\d+:\d+-[\d:]+)/) : label);
@@ -195,7 +176,7 @@ export function VerseList({ g, rows, translation, openRow, onRow, onGo, onOpen, 
   return (
     <section className="sw-sec sw-vlist">
       <div className="sw-vlist-head">
-        <h3 className="sw-vlist-title">{metaItems(connectedWords(rows.length, of))}</h3>
+        <h3 className="sw-vlist-title">{whole(connectedWords(rows.length, of))}</h3>
         {rows.length >= ORDER_FROM ? (
           <button type="button" className="sw-vlist-order" onClick={() => setInOrder(!inOrder)}
             aria-label={(inOrder ? 'Bible order' : 'Strongest first') + ', change the order'}>

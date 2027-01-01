@@ -7,7 +7,7 @@ import { ActionSheet } from '../components/SelectField.jsx';
 import { ChapterSheet, LONG_BOOK } from '../components/ChapterPicker.jsx';
 import { useListView } from '../components/LibraryList.jsx';
 import { BarAction } from '../components/RootNav.jsx';
-import { EmptyState, ListGroup, ListRow, RowPlay, SectionLabel, Segmented, UiButton } from '../components/UiParts.jsx';
+import { EmptyState, ListGroup, ListRow, RowPlay, SectionLabel, Segmented, UiButton, whole } from '../components/UiParts.jsx';
 import { studyTitleParts } from '../../utils/study-titles.js';
 import { editionName, editionReading } from './AudioBibleScreen.jsx';
 import { UiIcon } from '../components/UiIcon.jsx';
@@ -281,7 +281,7 @@ export function AudioCollectionScreen({ volKey, onBack, backLabel = 'Back to Lis
     <ScreenLayout utility={utility}>
       <div className="audio-library-screen listen-screen listen-coll">
         {offline ? <OfflineNote text={deviceCopy('You’re offline. Showing what’s on this phone.')} /> : null}
-        <p className="listen-sum">{heroLine}{voiceLine ? <>{' · '}<span className="listen-sum-voice">{voiceLine}</span></> : null}</p>
+        <p className="listen-sum">{whole([heroLine, voiceLine].filter(Boolean).join(' · '))}</p>
         {offline && !bible && playable.length && !wholeOnPhone ? <OfflineCollectionMark units={playable.map(ownTracks)} /> : null}
         {textOnly.length ? (
           <p className="audio-collection-text-only">

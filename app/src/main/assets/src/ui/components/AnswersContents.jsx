@@ -5,7 +5,7 @@
 
 import { AnsSheet } from '../sheets/AnswersSheets.jsx';
 import { Chev } from './AnswersParts.jsx';
-import { SEP } from '../../utils/answers-browse.js';
+import { dotted } from './UiParts.jsx';
 import { Toggle } from './SettingsRow.jsx';
 
 /** f10b: the Fold switch (the kit toggle), off by default, remembered per topic by the page. */
@@ -41,7 +41,7 @@ export function TocRows({ rows, cur, withEx, onSection, onExcerpt }) {
           <span className="ans-num">{r.num}</span>
           <span className="ans-row-body">
             <span className="ans-row-title">{r.title}</span>
-            {r.sub || current ? <span className="ans-row-sub">{current ? <><span className="ans-now">You are here</span>{r.sub ? SEP : ''}</> : null}{r.sub}</span> : null}
+            {r.sub || current ? <span className="ans-row-sub">{dotted([current && <span className="ans-now">You are here</span>, r.sub])}</span> : null}
           </span>
         </a>
         {shown.map((x) => (

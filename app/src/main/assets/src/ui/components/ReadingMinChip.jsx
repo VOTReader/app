@@ -1,6 +1,7 @@
 /* The reading chip of every index card and History row: "7 min" at the reader's own pace, or "62% read · 3 min left".
    The word counter and ReadingStatsStore are read as globals at call time; without one there is no chip, never a wrong
    number. */
+import { dotted } from './UiParts.jsx';
 
 /**
  * His measured words a minute, or null (then readingMinutes' default). Asked once per render, not per row.
@@ -65,7 +66,7 @@ export function readingMinChip(item, progressKey = null, wpm = null, usual = 0) 
   const words = countItemWords(item);
   if (words <= 0) return null;
   const at = readingProgress(progressKey, wpm, words);
-  if (at && !at.done) return <span className="idx-min-chip in-progress">{at.pct}% read · {at.left} min left</span>;
+  if (at && !at.done) return <span className="idx-min-chip in-progress">{dotted([at.pct + '% read', at.left + ' min left'])}</span>;
   const m = readingMinutes(words, wpm);
   return m > 0 && m !== usual ? <span className="idx-min-chip">{m}{'\u00a0'}min read</span> : null;
 }

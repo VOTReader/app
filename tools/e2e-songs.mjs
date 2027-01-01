@@ -213,7 +213,7 @@ try {
 
   console.log('7. The Lord’s Word only');
   await page.goto(BASE + '?songs=only', { waitUntil: 'load' });
-  await until('the list, its letters named', () => document.querySelectorAll('.sg-row').length > 2 && /Volume One/.test((/** @type {any} */ (document.querySelector('.sg-row'))).textContent));
+  await until('the list, its letters named', () => document.querySelectorAll('.sg-row').length > 2 && /Volume\sOne/.test((/** @type {any} */ (document.querySelector('.sg-row'))).textContent));
   const rows = await page.evaluate(() => [...document.querySelectorAll('.sg-row')].map((r) => [/** @type {any} */ (r.querySelector('.sg-row-title')).textContent, ([...r.querySelectorAll('.sg-row-line')].pop() || { textContent: '' }).textContent.replace(/\u00a0/g, ' ')]));
   same('the letter’s songs in the same order, a part says so', rows.slice(0, 3), [[TITLE, 'Volume One · 10'], ['I Am The Amen', 'Volume One · 10, in part'], ['I AM', 'Volume One · 10, in part']]);
   await shot('7-list');

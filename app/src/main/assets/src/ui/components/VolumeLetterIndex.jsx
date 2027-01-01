@@ -4,7 +4,7 @@
    marked here (the owner's choice): Settings > Reading progress has it. Longer recordings are on Listen's page. */
 
 import { readingChipWpm, readingMinChip, usualMinutes } from './ReadingMinChip.jsx';
-import { ContentsHero, ListGroup, ListRow, NextCard } from './UiParts.jsx';
+import { ContentsHero, ListGroup, ListRow, NextCard, dotted } from './UiParts.jsx';
 import { CollectionListen } from './AudioPlayButton.jsx';
 import { BgDrawContext } from './bg-draw.js';
 import { countOf } from '../../utils/download-tree.js';
@@ -41,17 +41,11 @@ export function VolumeLetterIndex({ volumeTitle, eyebrow, sub, noun = 'letter', 
   /** Where the item sits: "Letter 12", or "Preface" (the first fact on its row and on the next card). */
   const overOf = (item) => (item === preface ? 'Preface' : item.num != null ? cap(noun) + ' ' + item.num : null);
   /** Its facts: the book it is from (a Holy Days letter), the date in words and the reading time. */
-  const factsOf = (item) => {
-    const facts = [item.sourceLabel, item === preface ? '' : letterDate(item.date), minChip(item)].filter(Boolean);
-    return facts.length ? facts.map((f, i) => <React.Fragment key={i}>{i ? '\u00a0· ' : null}{f}</React.Fragment>) : null;
-  };
+  const factsOf = (item) => [item.sourceLabel, item === preface ? '' : letterDate(item.date), minChip(item)];
   /** The next card's line: "Letter 12 · April 18, 2005 · 7 min read". */
-  const nextFacts = (item) => {
-    const o = overOf(item), f = factsOf(item);
-    return o || f ? <>{o}{o && f ? '\u00a0· ' : null}{f}</> : null;
-  };
+  const nextFacts = (item) => dotted([overOf(item), ...factsOf(item)]);
   /** A row's line: its number is in the gutter, so the date and the time, and "Preface" for the one without a number. */
-  const rowFacts = (item) => (overOf(item) && item.num == null || item === preface ? nextFacts(item) : factsOf(item));
+  const rowFacts = (item) => (overOf(item) && item.num == null || item === preface ? nextFacts(item) : dotted(factsOf(item)));
   const open = (item) => (item === preface ? (onSelectPreface && onSelectPreface(item.id)) : onSelect(item.id));
 
   return (
@@ -63,7 +57,7 @@ export function VolumeLetterIndex({ volumeTitle, eyebrow, sub, noun = 'letter', 
         <NextCard step={next.k} title={next.ch.title}
           meta={nextFacts(next.ch)} onClick={() => open(next.ch)} />
       ) : null}
-      <ListGroup label="Contents" aside={<>{countOf(letters.length, noun)}{usual ? <span className="pill-left">{' \u00b7 about ' + usual + ' min read\u00a0each'}</span> : null}</>} numbers={letters.length}>
+      <ListGroup label="Contents" aside={dotted([countOf(letters.length, noun), usual > 0 && <span className="pill-left">{'about ' + usual + ' min read each'}</span>])} numbers={letters.length}>
         {order.map((item) => (
           <ListRow key={item.id} noLead one={!dated} className="sty-row" title={item.title}
             num={item === preface || item.num == null ? '' : item.num} numLabel={cap(noun)}

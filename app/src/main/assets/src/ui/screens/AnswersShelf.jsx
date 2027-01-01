@@ -15,9 +15,9 @@
    site's chain.
    ═══════════════════════════════════════════════════════════════════════ */
 
-import { SEP, pl, answersRowSub, answersShelfByKey, ANSWERS_OTHER_LABEL } from '../../utils/answers-browse.js';
+import { pl, answersRowSub, answersShelfByKey, ANSWERS_OTHER_LABEL } from '../../utils/answers-browse.js';
 import { ANSWERS_NOT_IN_MENU } from '../../utils/answers-site.js';
-import { ContentsHero } from '../components/UiParts.jsx';
+import { ContentsHero, dotted } from '../components/UiParts.jsx';
 import { BarAction } from '../components/RootNav.jsx';
 import { AnsRow, Chev, LeadTitle, useAnswersMeta, answersLayoutClass } from '../components/AnswersParts.jsx';
 
@@ -51,7 +51,7 @@ export function AnswersShelf({ entries, groupKey, isRead: isReadRaw, pathOn = tr
         ) : null}
         <div className="ans-box">{topics.map((e) => (
           <AnsRow key={e.id} title={<LeadTitle title={e.title} />}
-            sub={<>{answersRowSub(e, meta && meta[e.id])}{notInMenu.has(e.id) ? <>{SEP}<em>{ANSWERS_NOT_IN_MENU}</em></> : null}</>}
+            sub={dotted([answersRowSub(e, meta && meta[e.id]), notInMenu.has(e.id) && <em>{ANSWERS_NOT_IN_MENU}</em>])}
             onClick={() => onOpenTopic(e.id, null, title)} />
         ))}</div>
       </div>

@@ -122,7 +122,7 @@ function SongRowPlain({ row, mark = 0, keep = '', off = false, onOpen, onMenu, a
           <span className="sg-row-title">{title}</span>
           {line ? <span className="sg-row-line">{here}{whole(line)}</span> : null}
           {row.sung ? <span className="sg-row-line is-sung">“{row.sung}”</span>
-            : row.sub ? <span className="sg-row-line is-quiet">{line ? null : here}{whole(row.sub.replace(/ · (?=\d)/, '\u00a0·\u00a0'))}</span> : null}
+            : row.sub ? <span className="sg-row-line is-quiet">{line ? null : here}{whole(row.sub)}</span> : null}
         </span>
       </button>
       {action ? action(lead) : null}

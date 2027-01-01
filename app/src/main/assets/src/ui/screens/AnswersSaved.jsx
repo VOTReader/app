@@ -4,7 +4,7 @@
 import { answersSavedSum, answersParaSource, answersIsTopicKey } from '../../utils/answers-extras.js';
 import { answersHitSource, answersOpenablePool } from '../../utils/answers-browse.js';
 import { answersIndexOf, answersPlainText } from '../../utils/answers-search.js';
-import { EmptyState } from '../components/UiParts.jsx';
+import { EmptyState, dotted } from '../components/UiParts.jsx';
 import { UiIcon } from '../components/UiIcon.jsx';
 import { ActionSheet } from '../components/SelectField.jsx';
 import { copyNow } from '../../utils/copy-share.js';
@@ -98,7 +98,7 @@ export function AnswersSaved({ entries, fontScale, onBack, onSearch, onOpenTopic
                         <span className="ans-hit-snip">{inQuotes(it.text, true)}</span>
                         {it.note ? <span className="ans-hit-src ans-hit-note">{it.note}</span> : null}
                         {/* ODDS1 (a-saved): the source, then when it was marked */}
-                        {src || it.created ? <span className="ans-hit-src">{[src, relativeDate(it.created)].filter(Boolean).join(' · ')}</span> : null}
+                        {src || it.created ? <span className="ans-hit-src">{dotted([src, it.created && relativeDate(it.created)])}</span> : null}
                       </button>
                       <button type="button" className="ans-saved-menu" aria-haspopup="dialog" aria-label={'Highlight options: ' + it.text.replace(/^“|”$/g, '').slice(0, 60)}
                         onClick={() => setMenu({ id, it, title: t.entry.title })}><UiIcon name="more" /></button>

@@ -1,6 +1,6 @@
 /* A study's contents: the hero, where to go next, one list; a part is a row that opens its sections under it. */
 
-import { ContentsHero, ListGroup, ListRow, NextCard } from '../components/UiParts.jsx';
+import { ContentsHero, ListGroup, ListRow, NextCard, dotted } from '../components/UiParts.jsx';
 import { CollectionListen } from '../components/AudioPlayButton.jsx';
 import { BarAction } from '../components/RootNav.jsx';
 import { useListView } from '../components/LibraryList.jsx';
@@ -12,7 +12,6 @@ import { studyTime, cardChapterLength } from '../../utils/study-length.js';
 import { useLazyCorpus } from '../../hooks/use-lazy-corpus.js';
 
 /** Between a row's facts: a line that wraps ends with the dot, and never begins with one. */
-const DOT = '\u00a0· ';
 
 export function BibleStudyIndex({ study, onSelect, onBack, onSearch, currentChapter, isRead, progressKeyFor, markAsReadEnabled, backHint = null, onTapThroughBack, listen = null }) {
   // The part that is open: the one he opened (kept with the tab), until he has read on in another; first, the part he reads in.
@@ -64,12 +63,12 @@ export function BibleStudyIndex({ study, onSelect, onBack, onSearch, currentChap
       const chip = minChip(ch);
       return (
         <ListRow key={'p' + part.num} noLead className="sty-row" num={part.num} numLabel="Part" title={part.title}
-          meta={part.subtitle || chip ? <>{part.subtitle}{part.subtitle && chip ? DOT : null}{chip}</> : null}
+          meta={dotted([part.subtitle, chip])}
           current={ch.id === currentChapter} onClick={() => onSelect(ch.id)} />
       );
     }
     const isOpen = expandedPart === part.num;
-    const facts = [part.subtitle, countOf(partChapters.length, 'section').replace(' ', '\u00a0'), studyTime(partChapters, _wpm)].filter(Boolean).join(DOT);
+    const facts = dotted([part.subtitle, countOf(partChapters.length, 'section'), studyTime(partChapters, _wpm)]);
     return (
       <React.Fragment key={'p' + part.num}>
         <ListRow noLead className="sty-row sty-part" num={part.num} numLabel="Part" title={part.title} meta={facts}
@@ -85,10 +84,8 @@ export function BibleStudyIndex({ study, onSelect, onBack, onSearch, currentChap
     if (!next || (next.k !== 'Continue' && next.k !== 'Up next')) return null;
     const t = names(next.ch);
     const part = study.parts ? study.parts.find((p) => p.chapterIds.includes(next.ch.id)) : null;
-    const where = [part ? 'Part ' + part.num : '', t.over].filter(Boolean).join(DOT);
-    const chip = minChip(next.ch);
     return (
-      <NextCard step={next.k} title={t.name} meta={where || chip ? <>{where}{where && chip ? DOT : null}{chip}</> : null}
+      <NextCard step={next.k} title={t.name} meta={dotted([part ? 'Part ' + part.num : '', t.over, minChip(next.ch)])}
         onClick={() => onSelect(next.ch.id)} />
     );
   };

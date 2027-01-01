@@ -7,7 +7,7 @@ import { dotLine } from '../../utils/dot-line.js';
 import { useMarkedCorpora } from '../../hooks/use-journal-studies.js';
 import { foldLower } from '../../utils/fold-accents.js';
 import { Found, ListSearch, ListLine, ListNone, MADE_SORTS, MadeList, keepOrder, keptOrder, useListView, useMadeList } from '../components/LibraryList.jsx';
-import { Chip, EmptyState, Segmented, UiButton } from '../components/UiParts.jsx';
+import { Chip, EmptyState, Segmented, UiButton, whole } from '../components/UiParts.jsx';
 import { UiIcon } from '../components/UiIcon.jsx';
 import { _HL_COLOR_HEX, _hlColorHex } from '../components/NoteRow.jsx';
 
@@ -81,7 +81,7 @@ export function HighlightRow(props) {
       <span className="hlx-swatch" style={{ background: line }} aria-hidden="true" />
       <span className="hlx-body">
         {m.text && <span className="hlx-text"><span className="hlx-mark" style={markStyle}><Found text={m.text} typed={props.typed} /></span></span>}
-        <span className="hlx-meta">{dotLine([sourceLabel, props.note ? 'With a note' : ''], date)}</span>
+        <span className="hlx-meta">{whole(dotLine([sourceLabel, props.note ? 'With a note' : ''], date))}</span>
       </span>
     </button>
   );

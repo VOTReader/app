@@ -2837,7 +2837,11 @@
     .ui-row-text.has-num:has(> .ui-row-over) > .ui-row-num { grid-row: 2; }
     .ui-row-title { color: var(--text-1); font-family: var(--font-ui); font-size: var(--ts-headline); font-weight: var(--fw-name); line-height: var(--lh-headline); overflow: hidden; overflow-wrap: break-word; text-wrap: pretty; }   /* whole, over more lines when long: never cut */
     .ui-row-meta { margin-top: 1px; color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-meta); font-style: normal; line-height: var(--lh-meta); overflow: hidden; overflow-wrap: break-word; }
-    .ui-meta-keep { white-space: pre; } .vot-large-text .ui-meta-keep { white-space: normal; }   /* a date's words stay together */
+    /* Facts in a line (dotted in UiParts.jsx): each goes to the next line whole, and the dot is painted on the space between two. */
+    .ui-fact { display: inline-block; max-width: 100%; }
+    .ui-fact > i { font-size: 0; letter-spacing: 0; }
+    .ui-dot { word-spacing: .5em; background: radial-gradient(circle at 50% 52%, currentColor .055em, transparent .09em); print-color-adjust: exact; }
+    .hero-eyebrow > .ui-dot { word-spacing: 1em; }
     .ui-row-value { flex: none; color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-value); }
     /* Below large text a row's value gives way and wraps, and the words keep their longest word, never more than half
        the row: width: 50% with min-width: auto is that min(min-content, 50%), which min() cannot take. The basis stays
@@ -4885,7 +4889,6 @@
     .jrn-card-mood.silver { background: #b8b8b8; }
     .jrn-card-mood.deep { background: #a8543f; }
     .jrn-card-mood.quiet { background: #6b8593; }
-    html:not(.vot-large-text) .jrn-card-attachments > span { white-space: nowrap; }
     .jrn-tags { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 6px; }
     .jrn-tag { color: var(--accent); font-style: italic; font-family: var(--font-serif); font-size: var(--ts-value); }
     .jrn-empty { padding: 60px 30px; text-align: center; }
@@ -6070,12 +6073,6 @@
     }
     .sw-panel-title { margin: 4px 0 0; font-size: calc(var(--fsc-30) * var(--sw-ts)); font-weight: 500; line-height: 1.15; color: var(--sw-title); }
     .sw-sheet-meta, .sw-panel-meta { margin-top: 4px; font-size: calc(var(--fsc-16) * var(--sw-ts)); line-height: 1.3; color: var(--sw-text-meta); }
-    /* A line of items (verse-rows.jsx metaItems) never starts or ends with "·": each item after the first carries its
-       dot in a 1.1em head the row is pulled left by, and the line clips that strip. */
-    .sw-panel-meta, .sw-cite-source, .sw-sec-title, .sw-vlist-title { overflow: hidden; }
-    .sw-dots { display: flex; flex-wrap: wrap; margin-left: -1.1em; }
-    .sw-dot-item { position: relative; flex: 0 1 auto; min-width: 0; padding-left: 1.1em; }
-    .sw-dot-sep { position: absolute; left: 0; top: 0; width: 1.1em; text-align: center; }
     /* The 44 px head already carries 14 px over its words and a link 6 px under its own, so the box adds only the rest
        of the 20. */
     .sw-sec { margin-top: 14px; padding-top: 6px; border-top: 1px solid var(--sw-hairline); }
@@ -7069,7 +7066,7 @@ body.light .ans-btn{color:var(--gold-bright)} /* --gold on this fill reads 4.22:
 .ans-foot-nav{margin-top:32px}
 
 /* The chevron sits on the text, not the baseline. */
-.ans-contents-line .ans-more{display:inline-flex;align-items:center;gap:2px}
+.ans-contents-line .ans-more .ans-chev{margin-left:4px;vertical-align:middle}
 
 /* The paragraph's own link fills the whole row (one tap target) and wears the row's look, not the kit's inline-link
    look. */
@@ -7250,12 +7247,10 @@ a[target="_blank"]:has(svg.ans-ico,svg.ans-ext)::after,:is(.ans-linkrow,.ans-als
 .ans-ask .ans-ask-label{display:block;margin:0 0 6px}
 .ans-group-all{margin:2px 0 0 28px}
 /* The topic's one quiet line under its title, which opens the parts. */
-.ans-hero .ans-contents-line{display:inline-flex;align-items:center;gap:4px;width:auto;min-height:var(--chip-h);margin:8px 0 0;padding:var(--sp-1) 10px var(--sp-1) 14px;border:1px solid var(--line);border-radius:var(--r-pill);background:none;color:var(--text-2);font-family:var(--font-ui);font-size:var(--ts-meta);text-align:left}
-.vot-large-text .ans-hero .ans-contents-line{flex-wrap:wrap;justify-content:center;max-width:100%;border-radius:var(--r-card)}
-.vot-large-text .ans-contents-line .ans-sep{display:none}   /* Contents has a line of its own: no dot hangs before it */
+.ans-hero .ans-contents-line{display:inline-flex;align-items:center;width:auto;min-height:var(--chip-h);margin:8px 0 0;padding:var(--sp-1) 10px var(--sp-1) 14px;border:1px solid var(--line);border-radius:var(--r-pill);background:none;color:var(--text-2);font-family:var(--font-ui);font-size:var(--ts-meta);text-align:left}
+.vot-large-text .ans-hero .ans-contents-line{max-width:100%;border-radius:var(--r-card)}
 .ans-hero .ans-contents-line:active{background:var(--pressed)}
 .ans-hero .ans-contents-line .ans-chev{color:var(--accent)}
-.ans-hero .ans-contents-line .ans-sep{margin-left:-4px}   /* the dot has a space of its own before it; the gap made two */
 .ans-part-foot{margin:28px 0 4px;font-family:var(--font-ui);font-size:var(--ts-meta);line-height:var(--lh-meta);color:var(--text-2)}
 .ans-bar-field{position:relative;flex:1;min-width:0;margin:0 var(--sp-4) 0 4px}
 .ans-bar-field .ans-search-input{display:block;width:100%;height:var(--tap);padding:0 44px 0 16px;border: 1px solid var(--line);border-radius:var(--r-pill);background:var(--surface-1);color:var(--text-1);font-family:var(--font-ui);font-size:var(--ts-control);outline:none;-webkit-appearance:none}
@@ -7533,7 +7528,6 @@ body.light .install-ask-go { color: #fff; }
     .listen-screen, .dl-screen { padding-top: var(--sp-1); }
     .listen-coll .offline-mark { margin: 0 2px var(--sp-4); }
     .listen-sum { margin: var(--sp-1) 2px var(--sp-4); color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-meta); line-height: var(--lh-meta); }
-    .listen-sum-voice { display: inline-block; }   /* it goes to the next line whole, not "text-to- / speech" */
     /* Two even halves; "Continue Genesis 12" takes the width its words need, and Download the next line where both do
        not fit. */
     .listen-coll-actions { display: flex; flex-wrap: wrap; margin-bottom: var(--sp-4); }

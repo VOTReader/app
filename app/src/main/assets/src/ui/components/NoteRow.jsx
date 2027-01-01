@@ -6,6 +6,7 @@ import { ExpandableText } from '../../components/ExpandableText.jsx';
 import { IconFrame, UiIcon } from './UiIcon.jsx';
 import { Found } from './LibraryList.jsx';
 import { quotesKept } from './VerseLines.jsx';
+import { dotted } from './UiParts.jsx';
 
 /** Up to this many letters a note, or the words it is on, stands whole on its row. */
 const SHORT = 160;
@@ -84,17 +85,15 @@ export function NoteRow({ note, onTap, onTapSegment, hideNotebookId, menu = null
           {anchorText ? null : <NoteDot color={swatchBg} />}
           {segments.length > 0 ? (
             <span className="note-row-source">
-              {segments.map((seg, i) => (
-                <React.Fragment key={i}>
-                  {i > 0 && " · "}
-                  <button
-                    type="button"
-                    className="note-row-source-seg"
-                    title={"Go to " + seg.label}
-                    onClick={(e) => tapSegment(e, seg.nav)}
-                  >{seg.label}</button>
-                </React.Fragment>
-              ))}
+              {dotted(segments.map((seg, i) => (
+                <button
+                  key={i}
+                  type="button"
+                  className="note-row-source-seg"
+                  title={"Go to " + seg.label}
+                  onClick={(e) => tapSegment(e, seg.nav)}
+                >{seg.label}</button>
+              )))}
             </span>
           ) : (
             <span className="note-row-source">{sourceLabel}</span>
