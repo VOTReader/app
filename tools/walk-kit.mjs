@@ -178,7 +178,7 @@ export async function openApp(o = {}) {
     await page.goto(url + (q.at || at), { waitUntil: 'domcontentloaded', timeout: 2 * PATIENCE });
     return page;
   };
-  let page = await open(), last = { x: 0, y: 0, t: 0 };
+  let page = await open(), last = { x: 0, y: 0 };
 
   const app = {
     page, url, fault, open,
@@ -231,10 +231,11 @@ export async function openApp(o = {}) {
       if (rest) await app.rest();
       return spot.name;
     },
-    /** A finger there and up again. Two in one place would be a double tap, which turns the whole screen on: the second one waits. @param {number} x @param {number} y */
+    /** A finger there and up again. Two in one place would be a double tap: the second one waits, and from now on, since the app counts from
+     *  when the first one's page stood there (tap-guard.js), which a busy machine draws late. @param {number} x @param {number} y */
     async touch(x, y) {
-      if (Math.hypot(x - last.x, y - last.y) < 40) await new Promise((r) => setTimeout(r, Math.max(0, last.t + 450 - Date.now())));
-      await page.touchscreen.tap(x, y); last = { x, y, t: Date.now() };
+      if (Math.hypot(x - last.x, y - last.y) < 40) await new Promise((r) => setTimeout(r, 450));
+      await page.touchscreen.tap(x, y); last = { x, y };
     },
     /** What would look wrong here. @param {string} [at] */
     async look(at = where) {
