@@ -416,10 +416,10 @@ function _left() {
   return { count, bytes, unknown };
 }
 
-/** Save the queue (what is on its way first), paused and the batch; nothing when there is nothing to come back to. */
+/** Save the queue in the order asked, paused and the batch; nothing when there is nothing to come back to. */
 function _persistQueue() {
   try {
-    const q = [..._actives.values()].map((j) => j.it).concat(_queue);
+    const q = [..._actives.values()].map((j) => j.it).concat(_queue).sort((a, b) => (a.seq || 0) - (b.seq || 0));
     if (!q.length) { localStorage.removeItem(QUEUE_KEY); return; }
     localStorage.setItem(QUEUE_KEY, JSON.stringify({
       v: 2,
