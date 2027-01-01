@@ -89,7 +89,7 @@ export function AudioSavedScreen({ onBack, backLabel = 'Back to Listen', onOpenT
       <ScreenLayout utility={utility}>
         <div className="root-screen listen-saved">
           <EmptyState icon="star" title="Nothing saved yet"
-            text="Tap the star beside a recording, or Save in a song’s menu."
+            text="Tap the star beside a recording, or Save in its menu."
             action={onOpenVolumes ? { label: 'Browse The Volumes of Truth', onClick: onOpenVolumes } : undefined} />
         </div>
       </ScreenLayout>
@@ -99,16 +99,15 @@ export function AudioSavedScreen({ onBack, backLabel = 'Back to Listen', onOpenT
   // The row a song has on every list, and its star, which takes it off this one.
   const songRows = shownSongs.length ? (
     <SongRows single rows={tellApart(shownSongs.map((s) => songLine([s], { group: 'yours', one: true })))} leads={songs} label="Saved" action={starOff}
-      heading={() => <SectionLabel aside="Newest first">{shownTracks.length ? 'Songs' : savedLabel(shown, total)}</SectionLabel>} />
+      heading={() => (shownTracks.length ? <SectionLabel aside={shownSongs.length}>Songs</SectionLabel> : <SectionLabel>{savedLabel(shown, total)}</SectionLabel>)} />
   ) : null;
   return (
     <ScreenLayout utility={utility}>
       <div className="root-screen listen-saved">
         <ListSearch placeholder="Search what you saved" value={query} onChange={setQuery} />
 
-        {/* Fix list 30: songs carry no saved time, so they cannot merge into the recordings' order; each kind is its own
-            group, newest first, and with both the songs have their own heading. */}
-        {shownTracks.length ? <ListGroup label={savedLabel(shown, total)} aside={shownSongs.length ? 'Recordings, newest first' : 'Newest first'}>
+        {/* Songs carry no saved time, so they cannot merge into the recordings' order: each kind is a group, newest first. */}
+        {shownTracks.length ? <ListGroup {...(shownSongs.length ? { label: 'Recordings', aside: shownTracks.length } : { label: savedLabel(shown, total) })}>
           {shownTracks.map((track) => {
             const name = trackName(track);
             const playing = !!(current && current.url === track.url && active);

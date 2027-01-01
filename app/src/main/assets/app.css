@@ -1449,7 +1449,7 @@
       }
 
       /* ── THE LISTENING LIBRARY: the hub, the saved shelf, a source's recordings ── */
-      .audio-library-screen { width:100%; max-width:860px; margin:0 auto; padding:1.4rem var(--gutter) 3rem; background:var(--bg); }
+      .audio-library-screen { width:100%; max-width:36rem; margin:0 auto; padding:1.4rem var(--gutter) 3rem; background:var(--bg); }
       /* The head's listen/read split, and a partly recorded study's text-only chapters. */
       .audio-collection-text-only { position:relative; z-index:1; margin:var(--sp-2) 2px var(--sp-3); color:var(--text-2); font-family:var(--font-ui); font-size:var(--ts-meta); line-height:var(--lh-meta); }
       .audio-collection-text-only-link { background:none; border:0; padding:.2rem 0; min-height:24px; color:var(--accent); font:inherit; text-align:left; text-decoration:underline; text-decoration-color:var(--gold-border); text-underline-offset:.18em; cursor:pointer; }
@@ -7534,7 +7534,6 @@ body.light .install-ask-go { color: #fff; }
     .listen-coll-actions > .ui-btn { flex: 1 1 0; min-width: max-content; }
     .listen-coll-sections { margin-bottom: var(--sp-4); }
     .listen-coll-sections .ui-chip .ui-i { color: var(--accent); }
-    .listen-rec-num { margin-right: .45em; color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-value); font-variant-numeric: tabular-nums; }
     .listen-read { display: inline-flex; margin-right: 5px; color: var(--accent); vertical-align: -2px; }
     .listen-read svg { width: 14px; height: 14px; stroke-width: 2.4; }
     .listen-rec.is-unavailable .ui-row-title { color: var(--text-2); }
@@ -7547,6 +7546,9 @@ body.light .install-ask-go { color: #fff; }
     .vot-large-text .listen-coll .listen-rec > .ui-row-main { flex: 1 1 100%; }
     .vot-large-text .listen-coll .listen-rec.is-split > .ui-row-main { flex: 1 1 calc(100% - var(--icon-chip) - 14px); }
     .vot-large-text .listen-coll .listen-rec > .ui-row-main + :is(.ui-row-star, .ui-row-menu) { margin-left: auto; }
+    /* They end the line of facts, which keeps clear of them. */
+    .vot-large-text .listen-coll .listen-rec .ui-row-meta { padding-right: calc(2 * var(--tap)); }
+    .vot-large-text .listen-coll .listen-rec:has(.ui-row-meta) > :is(.ui-row-star, .ui-row-menu) { margin-top: calc(-6px - var(--tap)); }
     /* Each row wraps its star and menu under the name at the width where its longest word no longer fits: the name's
        flex basis is its min-content. The star's right margin holds the menu's room, which the menu takes back, so both
        wrap together or not at all. */
