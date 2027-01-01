@@ -23,7 +23,8 @@
    Each page keeps its own place while it is in the stack: how far down it
    was, and what stood open on it. A page opened anew starts at its top
    (audit A10, 12-22: one place for all of them opened a plan's page with its
-   title cut off). A plan being put together comes back too (keepDraft).
+   title cut off), Where you are at the reading chosen on it. A plan being put
+   together comes back too (keepDraft).
    Bundle-d only.
    ═══════════════════════════════════════════════════════════════════════ */
 import { readingHost, tabNow } from './reading-list.js';
