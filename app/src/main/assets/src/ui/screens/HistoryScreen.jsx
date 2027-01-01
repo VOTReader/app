@@ -72,7 +72,8 @@ export function HistoryScreen({ history, onBack, backLabel, onHome, onSelect, on
   const capped = !!q && !search.all && matches.length > SEARCH_DRAW_CAP;
   const drawn = React.useMemo(() => (capped ? matches.slice(0, SEARCH_DRAW_CAP) : matches), [matches, capped]);
 
-  // This month's days stand by themselves; every month before it is one heading over its own days.
+  // This month's days stand by themselves, and the last seven whatever their month: on the 1st, "December 2026" stood between
+  // Today and Yesterday. The rest of a month before this one is one heading over its days.
   const { days, months } = React.useMemo(() => {
     const byDay = new Map();   // the day's midnight → { at, year, month, day, entries }
     // ONE ROW PER READING PER CALENDAR DAY (journey row 3, 2026-09-12). The store keeps every
@@ -90,9 +91,9 @@ export function HistoryScreen({ history, onBack, backLabel, onHome, onSelect, on
       if (prior) prior.visits += 1;
       else entries.push({ ...entry, visits: 1 });
     }
-    const days = [], months = /** @type {any[]} */ ([]);
+    const days = [], months = /** @type {any[]} */ ([]), week = new Date(curY, curM, curD - 6).getTime();
     for (const dg of [...byDay.values()].sort((a, b) => b.at - a.at)) {
-      if (dg.year === curY && dg.month === curM) { days.push(dg); continue; }
+      if ((dg.year === curY && dg.month === curM) || dg.at >= week) { days.push(dg); continue; }
       const id = `ym:${dg.year}-${dg.month}`;
       let mg = months[months.length - 1];
       if (!mg || mg.id !== id) months.push(mg = { id, label: monthOf(dg.at), count: 0, days: [] });
@@ -100,7 +101,7 @@ export function HistoryScreen({ history, onBack, backLabel, onHome, onSelect, on
       mg.count += dg.entries.length;
     }
     return { days, months };
-  }, [drawn, curY, curM]);
+  }, [drawn, curY, curM, curD]);
 
   // Open: today, yesterday and the newest day there is (he may have been away), with the month that holds it. The rest is a tap away.
   const yest = new Date(curY, curM, curD - 1);
@@ -108,7 +109,7 @@ export function HistoryScreen({ history, onBack, backLabel, onHome, onSelect, on
   const dayId = (dg) => `${dg.year === curY && dg.month === curM ? 'cd' : 'ymd'}:${dg.year}-${dg.month}-${dg.day}`;
   const newest = days[0] || (months[0] && months[0].days[0]);
   const defaultOpen = (id) => id === `cd:${curY}-${curM}-${curD}` || id === `cd:${yestY}-${yestM}-${yestD}`
-    || id === `ymd:${yestY}-${yestM}-${yestD}` || id === `ym:${yestY}-${yestM}` || (!!newest && (id === dayId(newest) || (!days.length && id === months[0].id)));
+    || id === `ymd:${yestY}-${yestM}-${yestD}` || (!!newest && (id === dayId(newest) || (!days.length && id === months[0].id)));
   // While a query is active every surviving group HOLDS a match, so the
   // default flips to open — a match hidden inside a collapsed 2019 is the
   // same as no match at all. The chevrons still work: an explicit toggle
