@@ -153,8 +153,9 @@ export function suggest(query, { ms = null, names = null, side = '', places = []
   if (word && word !== words[0]) put(0.8, { kind: 'word', label: word.charAt(0).toUpperCase() + word.slice(1), hint: 'Search the word', query: word });
   /** @type {Map<string, number>} */ const topic = new Map(word ? topicVerses(word).map((k, i) => [k.replace(':', ' '), i]) : []);
 
+  const small = (D.STOP_WORDS || D.STOP_WORDS_TRIMMED).has(typed.trim());   // ("the" is no beginning of "theme")
   for (const p of places) {
-    const n = plains(p, [p.label, ...p.names.split(',')]).map((t) => (t.startsWith(typed) ? 0.75 + 0.25 * Math.min(1, typed.length / t.length) : 0));
+    const n = plains(p, [p.label, ...p.names.split(',')]).slice(0, small ? 1 : undefined).map((t) => (t.startsWith(typed) ? 0.75 + 0.25 * Math.min(1, typed.length / t.length) : 0));
     put(Math.max(...n), { kind: 'place', label: p.label, hint: 'Open', go: p.go, page: p.page });
   }
   const bible = side !== 'volumes';

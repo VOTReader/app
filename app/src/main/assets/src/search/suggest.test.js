@@ -115,6 +115,11 @@ describe('suggest', () => {
     const last = names.titles[0].doc;
     expect(offer('sabbath', { seen: (/** @type {any} */ d) => (d === last ? 2 : 0) }).filter((s) => s.kind === 'title')[0].doc).toBe(last);
   });
+  it('"the" is no beginning of another name a place goes by ("theme"), and is of its own', () => {
+    const places = [{ label: 'Appearance', names: 'dark mode,theme', go: 'settings' }, { label: 'The Garden', names: 'garden', go: 'garden' }];
+    const open = (/** @type {string} */ q) => offer(q, { places }).filter((s) => s.kind === 'place').map((s) => s.label);
+    expect([open('the'), open('them')]).toEqual([['The Garden'], ['Appearance']]);
+  });
   it('before the index is ready the passages, the books and the places answer', () => {
     expect(suggest('sab', {})).toEqual([]);
     expect(suggest('gen', {})[0].label).toBe('Genesis');
