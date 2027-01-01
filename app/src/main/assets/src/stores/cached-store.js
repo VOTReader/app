@@ -34,6 +34,11 @@ let _remoteFence = false;
 /** Is any save held? */
 function _fenced() { return _writeFence || _remoteFence; }
 
+/** @type {((name: string) => void) | null} */
+let _tellSaved = null;
+/** Who hears of each merge save that landed (utils/other-tabs.js, for the other windows). @param {typeof _tellSaved} fn */
+export function onMergeSaved(fn) { _tellSaved = fn; }
+
 /** The stores whose save the fence skipped: saved as soon as it comes down. */
 /** @type {Set<any>} */
 const _fencedDirty = new Set();
@@ -218,6 +223,7 @@ function _cloneSnapshot(v) {
  * _load(): T,
  * _save(): void,
  * _saveMerged(): void,
+ * _takeIn(): Promise<void>,
  * _crossTabMerge: ((base: T | null, ours: T | null, theirs: T | null) => T) | null,
  * _discardQueueOnRebase: boolean,
  * _warnedNoLocks: boolean,
@@ -251,6 +257,7 @@ function _cloneSnapshot(v) {
  * _writeRetryTimer: any,
  * _writeRetryAttempt: number,
  * _mergeQueued: object | null,
+ * _taking: boolean,
  * _foldedSaves: number,
  * _lastWriteFailed: boolean,
  * _savedAgainAt?: number,
@@ -395,6 +402,8 @@ export function CachedStore(storageKey, defaultVal, opts) {
     _writeRetryAttempt: 0,
     /** The merge save that waits for its lock and has not read `_cache` yet: later edits ride on it. */
     _mergeQueued: /** @type {object | null} */ (null),
+    /** A reading of another window's save waits for the lock (_takeIn). */
+    _taking: false,
     /** How many saves rode on it: usePersistedState counts one as a write begun. */
     _foldedSaves: 0,
     /**
@@ -554,6 +563,7 @@ export function CachedStore(storageKey, defaultVal, opts) {
         self._lastWriteFailed = false;
         StorageHealth.onWriteSuccess(storageKey);
         _saveFailedAgain(self);   // see _save
+        if (_tellSaved) _tellSaved(name);
       }, function (err) {
         begun();   // the edits it carried are saved by the retry below
         if (err && err.name === 'WriteFenced') { if (exact && self._lastWrite === p) self._exactNextSave = true; _fencedDirty.add(self); return; }   // see _save
@@ -566,6 +576,25 @@ export function CachedStore(storageKey, defaultVal, opts) {
         _listenForReturn();
         self._scheduleWriteRetry();
       });
+    },
+
+    /**
+     * Another window saved this store: its records join this window's as they would at the next save, and show now.
+     * Writes nothing.
+     */
+    _takeIn() {
+      const merge = this._crossTabMerge, self = this;
+      if (!merge || baseIsOurs || this._taking || this._state !== 'loaded' || !_locksAvailable()) return Promise.resolve();
+      this._taking = true;
+      return navigator.locks.request('vot-store:' + idbStoreName, function () {
+        self._taking = false;   // what is saved from here on asks for a reading of its own
+        return _fenced() ? undefined : IDBAdapter.get(idbStoreName, 'v').then(function (theirs) {
+          if (_fenced() || !theirs || JSON.stringify(theirs) === JSON.stringify(self._base)) return;
+          self._cache = merge(self._base, self._cache, theirs);
+          self._base = _cloneSnapshot(theirs);
+          self._bump();
+        });
+      }).catch(function () { self._taking = false; });   // the next save merges it
     },
 
     /**

@@ -137,7 +137,9 @@ they say in short:
   changed goes to that side; what both changed goes to the newer `updated`; what one deleted and the other left
   alone is gone; what one deleted and the other edited stays. `_saveMerged` writes exactly the snapshot that becomes
   the next `base`: written from the live cache, later edits would reach the disk and not the ancestor, and totals
-  would count twice.
+  would count twice. What the reader made himself (marks, links, notes, bookmarks, journal, plans) shows in the other
+  window at once: `other-tabs.js` says which store was saved, `_takeIn` reads and merges it, but never while a note or
+  an entry is being written there.
 - **`vot-state` merges field by field** (`mergeStateStore`). A session field (theme, a single setting, the strip of
   tabs as one unit) goes to the window that changed it; two strips of tabs are never merged into one. The maps that
   grow (`readItems` and the last-read places) are merged with `base`, so an unmarked page stays unmarked, and a

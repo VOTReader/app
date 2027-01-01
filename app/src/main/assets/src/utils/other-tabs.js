@@ -23,7 +23,8 @@
      lock together say it too, once the lock is held for a second (a tab that tidies up
      after a dead restore holds it for a moment). And one that is closed in the middle says
      no more: once nobody holds the lock, what was changing has changed.
-   Told either, tab B raises the remote write fence (stores/cached-store.js): no save
+   The same channel carries 'saved' with a store's name, for a mark made in one window to show in the other (SHOWN).
+   Told either of the two, tab B raises the remote write fence (stores/cached-store.js): no save
    reaches the database, so nothing old lands on the new library, and StorageHealth's
    banner asks for a reload. Every announcement names its operation (one page can start
    two); once every operation that said 'changing' said 'unchanged', the fence comes down
@@ -42,7 +43,7 @@
 ═══════════════════════════════════════════════════════════════ */
 
 import { IDBAdapter } from '../stores/idb-adapter.js';
-import { setRemoteWriteFence } from '../stores/cached-store.js';
+import { setRemoteWriteFence, onMergeSaved, registeredStores } from '../stores/cached-store.js';
 import { StorageHealth } from './storage-health.js';
 import { DiagnosticLog } from './diagnostic-log.js';
 import { backupLockBusy, whenBackupLockFree } from './backup-lock.js';
@@ -82,7 +83,18 @@ let _held = null;
 /** @type {(() => void) | null} */
 let _stop = null;
 
-/** @param {'changing' | 'changed' | 'unchanged' | 'asking'} kind @param {string} [op] */
+/** What the reader made himself shows in every window at once; the rest (history, totals) joins at a window's next save. */
+const SHOWN = new Set(['vot-annotations', 'vot-links', 'vot-notes', 'vot-notebooks', 'vot-bookmarks', 'vot-journal', 'vot-journal-notebooks', 'vot-reading-plans']);
+/** Saved by another window and not taken in yet. @type {Set<string>} */
+const _saved = new Set();
+/** Not while nobody looks at this window, nor while he writes in it: a note or an entry deleted over there would close with his words in it. */
+function _takeSaved() {
+  if (!_saved.size || document.visibilityState === 'hidden' || document.querySelector('textarea')) return;
+  for (const s of registeredStores()) if (_saved.has(s._idbStoreName)) void s._takeIn();
+  _saved.clear();
+}
+
+/** @param {'changing' | 'changed' | 'unchanged' | 'asking' | 'saved'} kind @param {string} [op] */
 function _tell(kind, op) {
   const ch = _getChannel();
   if (ch) { try { ch.postMessage({ kind: kind, from: _pageId(), op: op }); } catch (_e) { /* best-effort: their versionchange still covers a Clear All */ } }
@@ -155,6 +167,7 @@ function _look(first) {
 function _onMessage(data) {
   if (!data || typeof data !== 'object' || typeof data.from !== 'string' || data.from === _pageId()) return;
   if (data.kind === 'asking') { for (const op of _ownOps) _tell('changing', op); return; }
+  if (data.kind === 'saved') { _saved.add(data.op); _takeSaved(); return; }
   const key = data.from + '|' + (typeof data.op === 'string' ? data.op : '');
   /** End the operation named, or every one of that page's when none is named. */
   const end = () => {
@@ -197,12 +210,16 @@ export function watchOtherTabs() {
   const onMessage = (e) => _onMessage(e && e.data);
   if (ch) ch.addEventListener('message', onMessage);
   _tell('asking');
+  onMergeSaved((name) => { if (SHOWN.has(name)) _tell('saved', name); _takeSaved(); });
+  document.addEventListener('visibilitychange', _takeSaved);
   let marker = null;
   try { marker = localStorage.getItem(RESTORE_INFLIGHT_KEY); } catch (_e) { /* no storage */ }
   if (marker) _look(1);
   _stop = () => {
     if (offVersion) offVersion();
     if (ch) ch.removeEventListener('message', onMessage);
+    onMergeSaved(null);
+    document.removeEventListener('visibilitychange', _takeSaved);
     _stop = null;
   };
   return _stop;

@@ -10,6 +10,7 @@ import 'fake-indexeddb/auto';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { IDBAdapter } from '../stores/idb-adapter.js';
 import { CachedStore, _resetStoreRegistry, setStoreWriteFence } from '../stores/cached-store.js';
+import { mergeArrayStore } from '../stores/store-merge.js';
 import { StorageHealth } from './storage-health.js';
 import { watchOtherTabs, announceLibraryChange, heldByOtherTab, _resetOtherTabsForTests } from './other-tabs.js';
 import { BACKUP_LOCK } from './backup-lock.js';
@@ -151,6 +152,38 @@ describe('W8: another tab imported a backup (or restored a snapshot) into the sa
     tabBSaves('h3');
     await history.whenSaved();
     expect(ids(await onDisk('vot-history'))).toEqual(['h1', 'h2', 'h3']);
+  });
+});
+
+describe('a link (a mark, a note, a bookmark) made in another window', () => {
+  it('shows here at once beside one this window has not saved yet, or when it is looked at again and no note is being written in it; this one tells of its own', async () => {
+    const links = CachedStore('vot-links', [], { idb: true, crossTabMerge: mergeArrayStore });
+    await links._hydrate();
+    await links.whenSaved();
+    await tick();
+    const said = [], shown = vi.fn(), put = vi.spyOn(IDBAdapter, 'put'), sight = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible');
+    other.onmessage = (e) => said.push(e.data.op);
+    links.subscribe(shown);
+    links._load().push({ id: 'mine', created: 1 });
+    const otherSaves = async (list) => { await tabAWrites('vot-links', list); other.postMessage({ kind: 'saved', from: 'tab-a', op: 'vot-links' }); await tick(); await tick(); };
+    await otherSaves([{ id: 'l1', created: 2 }]);
+    expect(ids(links._load())).toEqual(['mine', 'l1']);
+    sight.mockReturnValue('hidden');
+    await otherSaves([{ id: 'l2', created: 3 }]);
+    expect(ids(links._load())).toEqual(['mine', 'l1']);
+    sight.mockReturnValue('visible');
+    const sheet = document.body.appendChild(document.createElement('textarea'));
+    const back = async () => { document.dispatchEvent(new Event('visibilitychange')); await tick(); await tick(); return ids(links._load()); };
+    expect(await back()).toEqual(['mine', 'l1']);
+    sheet.remove();
+    expect(await back()).toEqual(['mine', 'l2']);
+    expect(shown).toHaveBeenCalledTimes(2);
+    expect(put).not.toHaveBeenCalled();
+    links._save();
+    await links.whenSaved();
+    await tick();
+    expect(said).toEqual(['vot-links']);
+    expect(ids(await onDisk('vot-links'))).toEqual(['mine', 'l2']);
   });
 });
 
