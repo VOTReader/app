@@ -7,6 +7,7 @@
 import { end, openApp, PATIENCE } from './walk-kit.mjs';
 import { holdWord } from './select-driver.mjs';
 import { TOUR_STEPS, TOUR_TASKS } from '../app/src/main/assets/src/utils/tour-steps.js';
+import { escapeRe } from '../app/src/main/assets/src/utils/escape-re.js';
 
 const SMALL = { width: 360, height: 640, scale: 1.8 }, SIDE = { width: 800, height: 360, scale: 1.8 };
 
@@ -91,7 +92,7 @@ const DOES = {
   journal: () => !!document.querySelector('[contenteditable="true"], textarea'), backup: () => true,   // with nothing written there is nothing to save
 };
 const list = async (/** @type {any} */ app) => { await app.tap({ name: /^What you can do/ }); };
-const row = (/** @type {any} */ t) => ({ name: new RegExp('^' + t.title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')) });
+const row = (/** @type {any} */ t) => ({ name: new RegExp('^' + escapeRe(t.title)) });
 
 /** @type {(() => Promise<void>)[]} */
 const todo = [

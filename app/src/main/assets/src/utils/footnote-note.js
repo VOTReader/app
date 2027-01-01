@@ -25,6 +25,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { BIBLE_BOOKS } from '../data/canon-books.js';
+import { escapeRe } from './escape-re.js';
 
 /**
  * @typedef {{ t: 'text', v: string }
@@ -40,8 +41,7 @@ import { BIBLE_BOOKS } from '../data/canon-books.js';
 /** @type {Map<string, number>} */
 const CHAPTERS = new Map(BIBLE_BOOKS.map((b) => [String(b[1]), Number(b[2])]));
 CHAPTERS.set('Psalm', 150);
-const esc = (/** @type {string} */ s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-const BOOK_ALT = [...CHAPTERS.keys()].sort((a, b) => b.length - a.length).map(esc).join('|');
+const BOOK_ALT = [...CHAPTERS.keys()].sort((a, b) => b.length - a.length).map(escapeRe).join('|');
 /* "Acts 17:30", "Zechariah 6:9-13", "John 9:6-7", a whole chapter "Matthew 3".
    A book name only at a word's start, and no digit or ':' straight after. */
 const REF = new RegExp('(?<![A-Za-z0-9])(' + BOOK_ALT + ') (\\d{1,3})(?::(\\d{1,3})(?:[-–]\\d{1,3})?)?(?![\\d:])', 'g');

@@ -12,6 +12,7 @@ import { readFileSync, writeFileSync } from 'fs';
 import { runInNewContext } from 'vm';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
+import { escapeRe } from '../app/src/main/assets/src/utils/escape-re.js';
 
 const dataDir = resolve(dirname(fileURLToPath(import.meta.url)), '..', 'app', 'src', 'main', 'assets', 'src', 'data');
 const WRITE = process.argv.includes('--write');
@@ -38,7 +39,6 @@ function nkjvVerses(book, chap) {
   (ch.sections || []).forEach((s) => (s.verses || []).forEach((v) => out.push(v)));
   return out;
 }
-const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /** The marker-less multi-verse footnote values to normalize (NKJV only). */
 // ONLY the still-unmarked cases. The values already marked in earlier runs are
@@ -73,7 +73,7 @@ function mark(ref, value) {
     // flexibly (case-insensitive, any whitespace) somewhere after the prior verse.
     // First ~6 alphanumeric tokens of NKJV verse n, joined by "any non-word"
     // and matched case-insensitively — robust to punctuation/quote/case diffs.
-    const tokens = v.text.split(/[^A-Za-z0-9]+/).filter(Boolean).slice(0, 6).map(esc);
+    const tokens = v.text.split(/[^A-Za-z0-9]+/).filter(Boolean).slice(0, 6).map(escapeRe);
     const rx = new RegExp(tokens.join('[^A-Za-z0-9]+'), 'i');
     const sub = value.slice(from);
     const hit = sub.search(rx);

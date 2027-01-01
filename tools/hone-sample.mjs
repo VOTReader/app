@@ -29,6 +29,7 @@ import { runInNewContext } from 'vm';
 import { resolve, dirname, join, extname } from 'path';
 import { fileURLToPath } from 'url';
 import { blockDomainText } from './audio-fragments-lib.mjs';
+import { escapeRe } from '../app/src/main/assets/src/utils/escape-re.js';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ASSETS = resolve(HERE, '..', 'app', 'src', 'main', 'assets');
@@ -123,7 +124,7 @@ function manifestRow(k) {
   const text = readFileSync(resolve(ASSETS, 'src', 'data', 'audio-manifest.js'), 'utf8');
   const block = text.match(/var AUDIO_MANIFEST = \{([\s\S]*?)\n\};/);
   if (!block) return null;
-  const m = block[1].match(new RegExp('"' + k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '":(\\[\\[.*?\\]\\])'));
+  const m = block[1].match(new RegExp('"' + escapeRe(k) + '":(\\[\\[.*?\\]\\])'));
   return m ? JSON.parse(m[1]) : null;
 }
 

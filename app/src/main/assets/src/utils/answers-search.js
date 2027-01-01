@@ -30,6 +30,7 @@
 
 import { isAttribution, headDate, afterDateHead, isTrumpetSection, answersShortTitle, ANSWERS_SUBJECTS } from './answers-shelves.js';
 import { ANSWERS_URL_ALIASES } from './answers-url-index.js';
+import { escapeRe } from './escape-re.js';
 
 /** What a question wraps around its subject; dropped only in the second pass. */
 export const QUESTION_WORDS = new Set([
@@ -112,8 +113,6 @@ function queryWords(query) {
   // "144000" -> "144 000", the groups the site's "144,000" splits into (years, under 5 digits, stay whole).
   return words.flatMap((w) => (/^\d{5,}$/.test(w) ? w.replace(/\B(?=(\d{3})+(?!\d))/g, ' ').split(' ') : [w]));
 }
-
-function escapeRe(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
 
 function wordRe(word, flags) { return new RegExp('(^|[^a-z0-9])' + escapeRe(word), flags || ''); }
 
