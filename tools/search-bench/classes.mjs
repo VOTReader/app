@@ -1,7 +1,6 @@
-/* The benchmark's EQUIVALENCE CLASSES, shared by search-bench.mjs and the tri bench's gates (tri/check-tri.mjs).
+/* The benchmark's EQUIVALENCE CLASSES, shared by search-bench.mjs, real.mjs and suggest.mjs.
    ─────────────────────────────────────────────────────────────────
-   Moved here from search-bench.mjs (search200, 2026-10-18) so a collision screen and the bench judge "the target's
-   class" by one definition. The rules are search-bench.mjs's header §2-3; the pure parts are rules.mjs (tested). One
+   The rules are search-bench.mjs's header §2-3; the pure parts are rules.mjs. One
    rule was added with the tri bench (PLAN 1.6, fixed before any tri run): titleNorm also files a study chapter under
    its chapter title alone (rules.mjs titleForms), so a title target links it by its short title.
    ─────────────────────────────────────────────────────────────────── */

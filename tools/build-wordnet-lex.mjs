@@ -30,7 +30,7 @@
    tier came in the second round, after the open misses showed a reader trading
    a word for a kind of it (tread for walk), which no synset holds; like the
    rest it was judged on the whole open set (tools/search-bench) and on the
-   distractors it lifts (align-probe.mjs), and --no-hyp builds the lexicon
+   distractors it lifts, and --no-hyp builds the lexicon
    without it for that comparison.
    Deterministic: the input is sorted, every step a fixed order.
 

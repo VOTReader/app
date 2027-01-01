@@ -1,9 +1,8 @@
 # The 500's errata
 
-Corrections to the 500 bench (`cases.json`, `targets.json`) after it froze, each with the judges' reasons. A rule change
+Corrections to the 500 bench (`cases.json`) after it froze, each with the judges' reasons. A rule change
 lives in `rules.mjs` (its header names the errata) and applies to every set; a case correction keeps the retired query
-in the case's `retired` field. The tri bench's errata are in `tri/judgment.md`, except the sealed2 panel's tri cases
-(2026-10-22, below), which are logged here with the 500's.
+in the case's `retired` field. The sealed2 panel's tri cases (2026-10-22, below) are logged here with the 500's.
 
 ## 2026-10-19: the b500 review
 

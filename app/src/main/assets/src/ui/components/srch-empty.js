@@ -8,7 +8,7 @@
    the model is guessing, and a guess is not shown.
    ═══════════════════════════════════════════════════════════════════════ */
 
-/* The model's cosine a nearest text must reach (tools/search-bench/nearest-floor.mjs, 2026-10-22). Of the 262 open
+/* The model's cosine a nearest text must reach (measured 2026-10-22). Of the 262 open
    cases written by what a text means, 180 had the target among the nearest three, at a cosine of 0.614 to 0.95
    (median 0.788); twenty queries nothing here is about ("zxqvw", "photosynthesis", "wifi password") topped out at
    0.661. At 0.70 the floor keeps 171 of the 180 and none of the twenty, 0.04 clear of the highest guess. */
