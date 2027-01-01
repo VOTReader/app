@@ -1,6 +1,6 @@
 {
-  "version": "c102",
-  "hash": "dc5aa438b9e90516",
+  "version": "c103",
+  "hash": "d41b286eb9b7f7f2",
   "files": {
     "dist/bundle-a-bible.js": "2594d7ba93b9f837",
     "dist/bundle-a-matthew.js": "4f43a45255814e7e",
@@ -30,9 +30,15 @@
     "src/data/bible-sync-wop-nkjv.js": "0177d77f19afb9cf",
     "src/data/bible-web.js": "0acdd6841c6af360",
     "src/data/bible-ylt.js": "10463cd2364b3562",
+    "src/data/print-asv.js": "2b569ea1c36f27b4",
+    "src/data/print-bsb.js": "980c183a533a298c",
+    "src/data/print-hnv.js": "7adc612ca51ce17d",
+    "src/data/print-kjv.js": "7739aeeee3280654",
+    "src/data/print-nkjv.js": "b47fd9e3a6c334d0",
+    "src/data/print-web.js": "abbcd882b1e21562",
     "src/data/scripture-web-data.js": "bb54d370600f7214",
-    "src/data/strongs-greek.js": "10155e252149df29",
-    "src/data/strongs-hebrew.js": "a15a99ce35baa664",
+    "src/data/strongs-greek.js": "daaaa2d1938478c5",
+    "src/data/strongs-hebrew.js": "adafd230a1a021e9",
     "src/data/strongs-where-greek.js": "fee27e0ef1f556b8",
     "src/data/strongs-where-hebrew.js": "b9f9a31c8201f1b6",
     "src/data/verse-cites.js": "39303caea73bf6b4",
@@ -160,12 +166,6 @@
     "fonts/reading/spectral-latin-400-normal.woff2": "7c683b1f910d159f",
     "fonts/reading/spectral-latin-600-normal.woff2": "a07d6ee59b6000b0",
     "fonts/reading/vollkorn-latin-wght-italic.woff2": "9994058df2f712d8",
-    "fonts/reading/vollkorn-latin-wght-normal.woff2": "40a805a97fee6022",
-    "src/data/print-asv.js": "2b569ea1c36f27b4",
-    "src/data/print-bsb.js": "980c183a533a298c",
-    "src/data/print-hnv.js": "7adc612ca51ce17d",
-    "src/data/print-kjv.js": "7739aeeee3280654",
-    "src/data/print-nkjv.js": "b47fd9e3a6c334d0",
-    "src/data/print-web.js": "abbcd882b1e21562"
+    "fonts/reading/vollkorn-latin-wght-normal.woff2": "40a805a97fee6022"
   }
 }

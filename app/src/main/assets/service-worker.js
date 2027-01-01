@@ -15,11 +15,11 @@
  * checked against the hash this build names for it (ASSET_INTEGRITY): an install whose bytes disagree is refused.
  */
 
-const CACHE_VERSION = 'v1.0.2-f2a09df3fc';
-const CORPUS_VERSION = 'c102'; // c101->c102 (2027-01-01): fix(words): the Greek word for hospitality is spelled right; feat(search): a Hebrew or Greek word is every verse it stands in. Every bump's full note: HISTORY.md, "CORPUS_VERSION changelog".
+const CACHE_VERSION = 'v1.0.2-14596be993';
+const CORPUS_VERSION = 'c103'; // c102->c103 (2027-01-01): fix(words): a Hebrew or Greek root is written as people say it: "shem", not "shame". Every bump's full note: HISTORY.md, "CORPUS_VERSION changelog".
 // A hash of this whole file, this line blanked (tools/sync-sw-version.js). CACHE_VERSION hashes only the core files;
 // BUILD_KEY tells a refused build from any later publish.
-const WORKER_FINGERPRINT = '526641c41894';
+const WORKER_FINGERPRINT = '22224a2f91a1';
 const BUILD_KEY = CACHE_VERSION + '/' + CORPUS_VERSION + '/' + WORKER_FINGERPRINT;
 
 const CORE_CACHE = `vot-core-${CACHE_VERSION}`;
@@ -241,7 +241,7 @@ const ASSET_INTEGRITY = {
   './dist/bundle-a.js': '08f2491b82005339ac23e82132d9b7d5fcf59d41df3ae0f8972c613ba750aeca',
   './dist/bundle-b.js': '78698e014b6ce01f755350afa29986c55d3b87a2ef4dee50e6fcb9ee6e0cea72',
   './dist/bundle-c.js': 'b4c582d2c7e191b13e26ba372238ad226b46659609433150fc8b9c89b29e6692',
-  './dist/bundle-d.js': 'ff6f12674878d64fe99f24e80c0cbeaa9083507552d30ad44ae1c7c639ce53d9',
+  './dist/bundle-d.js': 'e0508fb8b1e9898142c20830fb176f57ffa546d7bb1a40c4b1b5d04f18788d91',
   './dist/bundle-w.js': '6302f3d1f9b318467a0f8207295dcfc1a2c282691f2b42dee16b0f87954daeb1',
   './fonts/reading/source-serif-4-latin-wght-italic.woff2': '68e834b9c19811c711a145be68f690a4441dc603811dcc38be284c72ef6080c5',
   './fonts/reading/source-serif-4-latin-wght-normal.woff2': 'a4788060054b8098f2e9ed76c38d8ae19ccbd19c7687c2f5ee3fbeecf4d8777b',
@@ -265,8 +265,8 @@ const ASSET_INTEGRITY = {
   './offline.html': 'def0e9d73ab563037b153eeb1536d9df6eb2e1853c2f9329abc6a64dbb5ee7c8',
   './search-kjv-twin.json': '7a1a2206ad4631c19f3ead7850c9c24274b62eec965b7bc262a335b8e40d17b0',
   './search-lexicon.json': '25074024ca4f90f4f1556bd354bf9ab333ceccba20b20ab2af1c934341c8f778',
-  './search-words.json': 'c284f56828f3cda601b9c404f91fa112090c5182234f2d06f0bb675704fbd46e',
-  './search-worth.json': 'fc5a8cb0302ce948bdcaf5ec194ae63b47612159d63dbb94beee155fd09f2d72',
+  './search-words.json': 'dc8e29f01af7d15fccc7664e9accef6cd7c2ed06bf7549e55ef7a5940871990b',
+  './search-worth.json': 'ef5859b52eb94fa637d9d1ec4c8ce8e370e0c55c6ba118ae3444f77edd3bd7a1',
 };
 // ── END GENERATED: ASSET_INTEGRITY ──
 
@@ -390,8 +390,8 @@ const ASSET_REVISIONS = {
   './src/data/print-nkjv.js': 'b47fd9e3a6c334d02dbb4f6f9478e3d0a90734f2acf4ff5fdc4fe7415817c9fd',
   './src/data/print-web.js': 'abbcd882b1e215626a6abcf0ba25cc72d61a1ee6c60b93534250dea579759d84',
   './src/data/scripture-web-data.js': 'bb54d370600f7214bcc4586745f7afacaaba8b8f2be0766fd1c93987c4c4f189',
-  './src/data/strongs-greek.js': '10155e252149df297608b68b3a801b784f84da87cece9c758e20676111260689',
-  './src/data/strongs-hebrew.js': 'a15a99ce35baa66480a0cf01a75537975ba672cfcddba01fa637b42db7f0d56b',
+  './src/data/strongs-greek.js': 'daaaa2d1938478c56fa87f2099ff72717cab2c3017ce156076a3d1fa3d6151d1',
+  './src/data/strongs-hebrew.js': 'adafd230a1a021e94306c918c5befb07eb4e369c3d7fdbb933fea86a7d9df146',
   './src/data/strongs-where-greek.js': 'fee27e0ef1f556b8eb91eed1bf7b1fdad1f24b4d01e5450a7d3ad4b012613396',
   './src/data/strongs-where-hebrew.js': 'b9f9a31c8201f1b6c32c0ac588eff23cac06403eb4d29c5a5b4402ee6b568c0c',
   './src/data/verse-cites.js': '39303caea73bf6b4d7fb4046ec86d9a2e8d3aec9453e19a869130149f9eb7862',
