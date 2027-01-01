@@ -4074,11 +4074,11 @@
     .hl-approx { text-decoration-line: underline; text-decoration-style: dotted; text-decoration-color: var(--gold-dim); text-decoration-thickness: max(2px, .09em); text-underline-offset: .28em; }
 
     /* .hl-note says that a mark's group has a note: it drives the icon (applyNoteIcons) and, while the note's sheet is
-       open (.is-active), a faint wash. Its look is its own style class. First and last piece carry classes too. */
+       open (.is-active), a faint wash under words that have no color of their own. Its look is its own style class.
+       First and last piece carry classes too. */
     .hl-note { color: inherit; }
-    /* The !important is LOAD-BEARING: the wash must beat .hl-underline's and .hl-squiggle's own, by its specificity
-       (0,2,0). */
-    .hl-note.is-active {
+    /* The !important is LOAD-BEARING: the wash must beat .hl-underline's and .hl-squiggle's own. */
+    .hl-note.is-active:is(.hl-underline, .hl-squiggle, .hl-blank) {
       background: var(--gold-faint) !important;
       border-radius: 2px;
     }
@@ -7627,6 +7627,8 @@ body.light .install-ask-go { color: #fff; }
       .rd-menu-scrim { background: none; }
       .rd-sheet { top: var(--near-top, auto); left: var(--near-left, 0); right: auto; bottom: auto; width: min(28rem, calc(100vw - 24px)); max-height: calc(100dvh - 24px); margin: 0; padding: var(--sp-4); }
       .note-sheet-overlay, .nb-picker-overlay, .link-sidebar-overlay, .link-picker-overlay { align-items: center; }
+      .note-sheet-overlay:has(> .note-sheet.is-near) { background: none; }
+      .note-sheet.is-near { position: absolute; top: var(--near-top, 0); left: var(--near-left, 0); max-height: calc(100dvh - 24px); }
       .select-sheet { top: 0; bottom: var(--keyboard-height, 0px); height: fit-content; max-height: min(80vh, 48rem); max-width: 36rem; margin: auto; padding-bottom: var(--sp-6); transform: none; }
       .select-sheet.is-near { top: var(--near-top, 0); left: var(--near-left, 0); right: auto; bottom: auto; width: max-content; min-width: min(17rem, var(--near-width, 100vw)); max-width: min(23rem, var(--near-width, 100vw)); max-height: min(var(--near-height, 100vh), 48rem); margin: 0; padding-bottom: var(--sp-4); }
       .select-sheet-backdrop.open.is-near { background: none; }

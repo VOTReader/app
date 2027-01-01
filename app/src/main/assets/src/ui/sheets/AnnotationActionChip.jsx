@@ -6,24 +6,14 @@ import { uncoveredLine } from '../../renderer/mark-overlap.js';
 import { marksHere } from './verse-tap.js';
 import { removeGroupsWithUndo, changeMarks, hideMarkToasts } from '../../utils/annotation-undo.js';
 import { copyText as copyToClipboard, shareText } from '../../utils/copy-share.js';
-import { markPieces, markedWords, markSource, mendedWords } from '../../utils/passage-copy.js';
+import { markedWords, markSource, mendedWords } from '../../utils/passage-copy.js';
 import { sharedText } from '../../utils/share-ending.js';
 import { SheetGrab } from '../components/SheetHandle.jsx';
 import { UiIcon } from '../components/UiIcon.jsx';
 import { MARK_ROOM } from '../components/UiParts.jsx';
 import { Tiles } from '../components/Tiles.jsx';
-import { useNearWords } from '../components/near.js';
+import { markBox, useNearWords } from '../components/near.js';
 import { quotesKept } from '../components/VerseLines.jsx';
-
-/** The box around a mark on the page (all its lines), or the spot that was tapped. @param {any} chip */
-function markBox(chip) {
-  // of a study note that stands twice on the page, the copy tapped (renderer/mark-keys.js)
-  const here = (/** @type {Element} */ m) => { const copy = m.closest('[data-hl-also]'); return !copy || copy.getAttribute('data-hl-key') === chip.hlKey; };
-  const marks = markPieces(chip.groupId).filter(here).map((m) => m.getBoundingClientRect()).filter((r) => r.width);
-  if (!marks.length) return { top: chip.y, bottom: chip.y, left: chip.x, right: chip.x };
-  return { top: Math.min(...marks.map((r) => r.top)), bottom: Math.max(...marks.map((r) => r.bottom)),
-    left: Math.min(...marks.map((r) => r.left)), right: Math.max(...marks.map((r) => r.right)) };
-}
 
 const STYLES = [['highlight', 'Highlight', 'Highlighter'], ['underline', 'Underline', 'Underline'], ['squiggle', 'Wavy underline', 'Wavy']];
 
@@ -39,7 +29,7 @@ export function AnnotationActionChip({ chip, onClose, onNoteRequest }) {
   }, [chip]);
   // before the early returns (the rule of hooks)
   const trapRef = useFocusTrap(!!chip);
-  useNearWords(trapRef, !!chip, () => markBox(chip));
+  useNearWords(trapRef, !!chip, () => markBox(chip.groupId, chip.hlKey) || { top: chip.y, bottom: chip.y, left: chip.x, right: chip.x });
   if (!chip) return null;
   const { hlKey, groupId } = chip;
   const segs = AnnotationStore.getByGroup ? AnnotationStore.getByGroup(groupId) : [];
