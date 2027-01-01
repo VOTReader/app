@@ -22,7 +22,7 @@ const src = (names, ...others) => new RegExp('^app/src/main/assets/(?:src/(?!dat
 export const WALKS = [
   { id: 'start', secs: 16, run: 'e2e-start.mjs', on: src('app\\.jsx|components/|screen-routes|platform-bridge|use-first|About', 'index\\.html'), proves: 'somebody new gets to the first letter and Home, a verse somebody sent opens, and words are marked with a finger' },
   { id: 'read', secs: 27, run: 'e2e-read-detector.mjs', on: src('use-read|reading-dwell|MarkAsRead|page-end|read-mark|reading-stats|reading-streak'), proves: 'a page read to its end counts as read' },
-  { id: 'readalong', secs: 12, run: 'e2e-readalong.mjs --synth --pixel-proof --keys one:regarding-the-celebration-of-christmas,wtlb1:a-heavy-stone,study:purity-ch1 --bible brm-kjv/psalms:23', on: src('audio-follow|audio-player|sync-loaders|css-highlight'), proves: 'the voice lights the words it reads' },
+  { id: 'readalong', secs: 12, run: 'e2e-readalong.mjs --synth --pixel-proof --keys timothy:atonement,wtlb1:a-heavy-stone,study:purity-ch1 --bible brm-kjv/psalms:23', on: src('audio-follow|audio-player|sync-loaders|css-highlight'), proves: 'the voice lights the words it reads' },
   { id: 'select', secs: 28, run: 'e2e-select.mjs', on: src('elect|highlight|annotation|anchor|segment-dom|passage-pick|whole-verse|marked-forms'), proves: 'a selection follows the finger, a held word stays chosen with its menu, and a resting finger finds the word under it' },
   { id: 'songs', secs: 5, run: 'e2e-songs.mjs', on: src('song|Song'), proves: 'the versions of one letter\'s song' },
   { id: 'search', secs: 9, run: 'e2e-search.mjs', on: src('search|Search|answers-ranked'), proves: 'the queries readers type find their page' },

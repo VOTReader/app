@@ -689,7 +689,7 @@ async function run() {
             const refs = scan(fm);
             const badB = [];
             (entry.paragraphs || []).forEach((p, pi) => {
-              const el = document.querySelector('[data-hl-key="wtlb:' + id + ':' + pi + '"]');
+              const el = document.querySelector('[data-hl-key="wtlb:' + id + ':' + (p.bid ?? pi) + '"]');
               if (!el) return;
               const got = el.textContent || '';
               const want = proj(p.text, { refs: refs[pi] || [], footnotesMode: fm });
@@ -705,7 +705,7 @@ async function run() {
         if (typeof seg !== 'function') return { err: 'segmentsDomText not on window' };
         const bad = [];
         (letter.blocks || []).forEach((b, bi) => {
-          const el = document.querySelector('[data-hl-key="letter:' + id + ':' + bi + '"]');
+          const el = document.querySelector('[data-hl-key="letter:' + id + ':' + (b.bid ?? bi) + '"]');
           if (!el) return;                       // headings etc. render no container
           let want = null;
           if (b.type === 'para' || b.type === 'intro' || b.type === 'closing-fn') want = seg(b.segments);
@@ -779,7 +779,10 @@ async function run() {
           AudioPlayer.seek(Math.max(0, t - lead + 0.02));
           await frame();
           const p = readPaint();
-          const el = document.querySelector('[data-hl-key="' + (formatB ? 'wtlb:' : 'letter:') + id + ':' + rowsIn[i][1] + '"]');
+          // A row names a block by its place, the page by its id (utils/hl-keys.js blockId): they differ where a block was taken out.
+          const block = (formatB ? window.__votE2EEntry.paragraphs : window.__votE2ELetter.blocks)[rowsIn[i][1]];
+          const wantKey = (formatB ? 'wtlb:' : 'letter:') + id + ':' + (block?.bid ?? rowsIn[i][1]);
+          const el = document.querySelector('[data-hl-key="' + wantKey + '"]');
           // FORMAT B: the offsets count in the corpus's text, and are projected first, as the painting does.
           let cs = rowsIn[i][2];
           let ce = rowsIn[i][3];
@@ -790,7 +793,7 @@ async function run() {
             ce = mp.toDom(rowsIn[i][3], true);
             lineJoins = mp.lineBounds;
           }
-          // Offsets must fall at a word's edge in the LIVE text: at a space, or where two lines of a poem meet.
+          // Offsets must fall at a word's edge in the LIVE text: never between two letters, but where two lines of a poem meet.
           let edgeOk = true;
           if (el) {
             const full = el.textContent || '';
@@ -800,7 +803,7 @@ async function run() {
             for (let k = 0; k < plines.length; k++) { acc += (plines[k].textContent || '').length; joins[acc] = 1; }
             const okAt = (off) => off <= 0 || off >= full.length || joins[off]
               || (lineJoins && lineJoins.has(off))
-              || /\s/.test(full.charAt(off - 1)) || /\s/.test(full.charAt(off));
+              || !/[\p{L}\p{N}]/u.test(full.charAt(off - 1)) || !/[\p{L}\p{N}]/u.test(full.charAt(off));
             edgeOk = okAt(cs) && okAt(ce);
           }
           out.push({
@@ -811,6 +814,7 @@ async function run() {
             size: p.size,
             names: p.names || [],
             edgeOk,
+            wantKey,
           });
         }
         return out;
@@ -819,14 +823,13 @@ async function run() {
       let painted = 0;
       for (const s of sampled) {
         const row = rows[s.i];
-        const wantKey = (isB ? 'wtlb:' : 'letter:') + letterId + ':' + row[1];
         if (s.got == null) { failures.push({ key, kind: 'NOTHING-PAINTED', detail: `row ${s.i} at t=${row[0]}` }); continue; }
         painted++;
         if (s.size !== 1) failures.push({ key, kind: 'MULTI-RANGE', detail: `row ${s.i}: ${s.size} ranges registered` });
         if (s.names.length !== 1 || s.names[0] !== 'vot-reading') {
           failures.push({ key, kind: 'HIGHLIGHT-NAME', detail: `registered: ${JSON.stringify(s.names)}` });
         }
-        if (s.key !== wantKey) failures.push({ key, kind: 'WRONG-BLOCK', detail: `row ${s.i}: painted ${s.key}, expected ${wantKey}` });
+        if (s.key !== s.wantKey) failures.push({ key, kind: 'WRONG-BLOCK', detail: `row ${s.i}: painted ${s.key}, expected ${s.wantKey}` });
         if (s.want != null && s.got !== s.want) {
           failures.push({ key, kind: 'WRONG-TEXT', detail: `row ${s.i}\n      painted:  ${JSON.stringify(s.got.slice(0, 70))}\n      expected: ${JSON.stringify(s.want.slice(0, 70))}` });
         }
