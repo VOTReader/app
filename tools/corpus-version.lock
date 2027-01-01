@@ -1,6 +1,6 @@
 {
-  "version": "c100",
-  "hash": "c210b3eb5fe33e09",
+  "version": "c101",
+  "hash": "c833e91f7036f024",
   "files": {
     "dist/bundle-a-bible.js": "2594d7ba93b9f837",
     "dist/bundle-a-matthew.js": "4f43a45255814e7e",
@@ -13,7 +13,7 @@
     "src/data/bible-asv.js": "cc7a4c8b406e7527",
     "src/data/bible-bsb.js": "c64ae46a5d854ef9",
     "src/data/bible-ebr.js": "1b00e764969943c5",
-    "src/data/bible-gnv.js": "663170931bea74d6",
+    "src/data/bible-gnv.js": "180655182a8625d7",
     "src/data/bible-hnv.js": "d54aa00354ba239a",
     "src/data/bible-kjv.js": "d8599af12a9c83bf",
     "src/data/bible-lsv.js": "9c74bbbae9c7f5d5",
