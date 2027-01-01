@@ -8,6 +8,7 @@ import {
   AUDIO_RESUME_REWIND_SEC,
   isSongId,
   normalizeAudioTrack,
+  normalizeQueuedTrack,
   songIdOfKey,
 } from '../audio-track.js';
 import { neutralSections } from '../section-labels.js';
@@ -198,7 +199,7 @@ function _snapshot() {
 let _customSaved = /** @type {{ queue: Track[] | null, saved: any[] }} */ ({ queue: null, saved: [] });
 /** @param {Track[]} queue @returns {any[]} */
 function _savedCustomQueue(queue) {
-  if (_customSaved.queue !== queue) _customSaved = { queue, saved: queue.map(normalizeAudioTrack).filter(Boolean) };
+  if (_customSaved.queue !== queue) _customSaved = { queue, saved: queue.map(normalizeQueuedTrack).filter(Boolean) };
   return _customSaved.saved;
 }
 
@@ -312,7 +313,7 @@ function _applySnapshot(s) {
     if (mode === 'songs' && !_isSong(track)) return false;
     const songIds = mode === 'songs' && Array.isArray(s.ids) ? s.ids.filter(isSongId).slice(0, SONG_IDS_PERSIST) : null;
     const customQueue = mode === 'custom' && Array.isArray(s.customQueue)
-      ? s.customQueue.map(normalizeAudioTrack).filter(Boolean)
+      ? s.customQueue.map(normalizeQueuedTrack).filter(Boolean)
       : [];
     if (mode === 'custom' && !customQueue.length) return false;
     _setPendingRestore({

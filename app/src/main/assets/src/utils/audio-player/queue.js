@@ -365,9 +365,9 @@ function _crossInto(track) {
     if (back && sectionTracks(back.volKey, back.label).some((t) => t.url === track.url)) _setSource(back);
     return;
   }
-  // A song lined up among letters is no collection to go into: the run stays the reader's own list, its versions can be
-  // changed, and a restart brings back what comes after it.
-  if (volKey === _source.volKey || _isSong(track)) return;
+  // What he lined up himself, or a song among letters, is no collection to go into: the run stays the reader's own list,
+  // a song's versions can be changed, and a restart brings back what comes after it.
+  if (volKey === _source.volKey || track.added || _isSong(track)) return;
   _setSource({ mode: 'collection', volKey, label: track.sub || null, startKey: null, startReader: null, startPartIndex: 0,
     fromSection: _source.mode === 'section' ? _source : back || null });
 }
@@ -443,7 +443,7 @@ export function portionTracks(items) {
  */
 export function playPortion(opts) {
   const o = opts || /** @type {any} */ ({});
-  const queue = portionTracks(o.items);
+  const queue = portionTracks(o.items).map(_added);
   if (!queue.length) return false;
   if (_offlineRefuses(queue)) { _toast(OFFLINE_MSG); return false; }
   _leaveQueue();
@@ -615,15 +615,19 @@ export function undoClearUpcoming(token) {
   return true;
 }
 
+/** The listener's own choice, as against the rest of a book or volume, which is there by itself. @param {Track} t @returns {Track} */
+const _added = (t) => ({ ...t, added: true });
+
 /**
- * Play next, after all parts of the one that plays, or at the end. With nothing playing they start. Refused while the
- * bar is a restored one whose queue is not built yet.
+ * After all parts of the one that plays: Play next right there, Add to Up next behind what he added before. The rest of
+ * the book or volume comes after both (Romans 8 added to Psalm 91 stood behind 59 psalms). With nothing playing they
+ * start. Refused while the bar is a restored one whose queue is not built yet.
  * @param {unknown} tracks a track or tracks (a letter's parts, a chapter, a song)
- * @param {'next'|'end'} where
+ * @param {'next'|'last'} where
  * @returns {boolean}
  */
 function _enqueue(tracks, where) {
-  const list = /** @type {Track[]} */ ((Array.isArray(tracks) ? tracks : [tracks]).map(normalizeAudioTrack).filter(Boolean));
+  const list = /** @type {Track[]} */ ((Array.isArray(tracks) ? tracks : [tracks]).map(normalizeAudioTrack).filter(Boolean)).map(_added);
   if (!list.length || _pendingRestore) return false;
   const q = _state.queue;
   const cur = q[_state.qi];
@@ -638,12 +642,10 @@ function _enqueue(tracks, where) {
     _startAt(_resumeAt);
     return true;
   }
-  let at = q.length;
-  if (where === 'next') {
-    at = _state.qi + 1;
-    // A letter's parts share its key; so do a book's chapters, which are recordings of their own.
-    while (at < q.length && cur.key && !_isBibleVol(_volKeyOf(cur.key)) && q[at].key === cur.key) at++;
-  }
+  let at = _state.qi + 1;
+  // A letter's parts share its key; so do a book's chapters, which are recordings of their own.
+  while (at < q.length && cur.key && !_isBibleVol(_volKeyOf(cur.key)) && q[at].key === cur.key) at++;
+  if (where === 'last') while (at < q.length && q[at].added) at++;
   const queue = q.slice();
   queue.splice(at, 0, ...list);
   _commitQueueEdit(queue);
@@ -654,7 +656,10 @@ function _enqueue(tracks, where) {
 export function playNext(tracks) { return _enqueue(tracks, 'next'); }
 
 /** @param {unknown} tracks @returns {boolean} */
-export function addToQueue(tracks) { return _enqueue(tracks, 'end'); }
+export function addToQueue(tracks) { return _enqueue(tracks, 'last'); }
+
+/** In another voice it is his choice, or not, as before. @param {Track[]} tracks @param {Track} was @returns {Track[]} */
+const _asBefore = (tracks, was) => (was.added ? tracks.map(_added) : tracks);
 
 /**
  * The letters still to come in the voice just picked, where there are such recordings. One the listener took a part out
@@ -674,7 +679,7 @@ function _inVoice(rest, reader) {
       ? renditionsFor(volKey, { id: String(key).slice(volKey.length + 1), title }, sub) : [];
     const theirs = all.find((r) => r.reader === reader);
     const whole = all.some((r) => r.tracks.length === run.length && r.tracks.every((t, n) => t.url === run[n].url));
-    out.push(...(theirs && whole ? theirs.tracks : run));
+    out.push(...(theirs && whole ? _asBefore(theirs.tracks, rest[i]) : run));
     i = j;
   }
   return out;
@@ -724,13 +729,13 @@ export function switchVoiceInPlace(opts) {
     };
     const first = chapterIn(cur);
     if (!first) return false;
-    run = [first];
-    queue = q.map((t, i) => (i > _state.qi && _volKeyOf(t.key) === oldVol && _chapterOfTrack(t) > 0 ? chapterIn(t) || t : t));
-    queue[_state.qi] = first;
+    run = _asBefore([first], cur);
+    queue = q.map((t, i) => (i > _state.qi && _volKeyOf(t.key) === oldVol && _chapterOfTrack(t) > 0 ? _asBefore([chapterIn(t) || t], t)[0] : t));
+    queue[_state.qi] = run[0];
   } else {
     const item = { id: itemId, title: cur.title };
     const chosen = o.reader ? _renditionByReader(o.volKey, item, cur.sub, o.reader) : null;
-    run = chosen ? chosen.tracks : _tracksFor(o.volKey, item, cur.sub);
+    run = _asBefore(chosen ? chosen.tracks : _tracksFor(o.volKey, item, cur.sub), cur);
     if (!run.length) return false;
     while (a > 0 && q[a - 1].key === cur.key) a--;
     while (b + 1 < q.length && q[b + 1].key === cur.key) b++;
