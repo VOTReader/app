@@ -1,23 +1,16 @@
 /**
- * VOTReader data schema validators (Formats A-E + cross-reference)
+ * Checks every data file under src/data/:
+ * A letters volumes 1-7, Lord's Rebuke, Flock, Timothy
+ * B WTLB / Blessed simple paragraph entries
+ * C Bible books books.js, matthew-plain.js, books-restored.js (titles and headings only)
+ * D Bible Studies bible-studies.js
+ * E translations bible-*.js; matthew.js (Study Bible); matthew-nkjv.js (ref->text)
+ * and the verse counts of C against the KJV.
  *
- * Validates every structured data shape under src/data/:
- *   A  letters         volumes 1-7, Lord's Rebuke, Flock, Timothy
- *   B  WTLB / Blessed  simple paragraph entries
- *   C  Bible books     books.js, matthew-plain.js, books-restored.js (chrome)
- *   D  Bible Studies   bible-studies.js
- *   E  translations    bible-*.js verse maps; matthew.js Study Bible;
- *                      matthew-nkjv.js ref->text dict
- *   + cross-reference  Format C verse counts vs the complete KJV
+ * node tools/validate-schemas.js [--strict] [--report-only] [--update-wordcounts]
+ * Exits 1 on any error; --report-only prints the totals and exits 0.
  *
- * Usage:
- *   node tools/validate-schemas.js [--strict] [--report-only]
- *   Exits 1 on any error; --report-only prints the totals and exits 0 instead.
- *
- * Exports: validateFormatA / validateFormatB / validateHolyDays /
- *   validateFormatC / validateFormatD / validateAgainstReference /
- *   validateTranslationMap / validateScriptureDict / validateStudyBible
- *   — each => { errors: string[], warnings: string[] }.
+ * Each validate* export returns { errors: string[], warnings: string[] }.
  */
 
 import { readFileSync, writeFileSync, existsSync } from 'fs';
@@ -36,11 +29,8 @@ import { countItemWords, countTextWords } from '../app/src/main/assets/src/utils
 import { booksOf } from './translation-books.js';
 import { translationLines } from './translation-lines.js';
 
-// Consume Format B inline markup the SAME way WtlbEntryView.renderLine does
-// (same splitter → no drift), returning the VISIBLE text. A leftover `_` or `**`
-// in that result means a marker that won't pair — it would render literally on
-// screen (the cross-newline-underscore class of bug). Recurses for nested
-// **bold**/_italic_; ref/nav/attribution markers become chips, so they drop out.
+// Takes the markup away as WtlbEntryView.renderLine does, with the same splitter, and returns what is seen: a `_` or
+// `**` left over would stand on the screen. Refs and the like become chips, so they drop out.
 function visibleFormatBText(text) {
   return splitFormatBInline(text).map((seg) => {
     if (!seg) return '';
@@ -51,18 +41,14 @@ function visibleFormatBText(text) {
   }).join('');
 }
 
-// ── Blank-footnote guards (the 2026-07-19 owner report) ──────────
-// A chapter-only scripture ref ("1 Kings 22") deliberately has NO nkjv dict
-// entry — letter dicts never embed whole chapters; lookupVersesFromBooks
-// resolves the full chapter from the bundled Bible at runtime. Existence of
-// the book/chapter is enforced by the runner's Bible-ref resolution pass.
+// ── No blank footnotes ──
+// A reference to a whole chapter ("1 Kings 22") has no nkjv entry: lookupVersesFromBooks takes it from the Bible. That
+// it exists the Bible-ref pass at the end checks.
 function isChapterOnlyRef(ref) {
   const p = parseRefStr(ref);
   return !!(p && p.verse == null);
 }
-// A note-type footnote whose entire text is a scripture reference renders as
-// bare text — no verse content, no Go-to-Scripture — i.e. a blank sheet to the
-// reader. Such footnotes must be type "scripture" so the verse pipeline runs.
+// A note that is nothing but a reference shows an empty sheet: it must be of type "scripture".
 const BARE_REF_SHAPE = /^[1-3]?\s?[A-Za-z. ']+\s\d+(:\d+([-,]\d+)*)?(\s*\(\w+\))?$/;
 function isBareScriptureRef(text) {
   const t = String(text || '').trim();
@@ -70,17 +56,10 @@ function isBareScriptureRef(text) {
   return !!parseRefStr(t);
 }
 
-// ── Compound-ref completeness (the 2026-08-04 owner report) ──────
-// "If 3 different passages from Revelation fall under one footnote ref, there
-// must be a tap-through link for each one." Every surface that makes a ref
-// tappable per-passage decomposes it with splitCompoundRef, so a chunk the
-// splitter drops is a passage the reader cannot reach. An audit found 35 of
-// the corpus's 66 compound refs lossy this way — 56 unreachable passages —
-// because comma tails that spelled out their own book were never parsed.
-// This gate keeps that closed: every `;`/`,` chunk that is ENTIRELY a
-// reference (BARE_REF_SHAPE — so prose containing commas is not checked, and
-// bookless numeric tails like ", 7" are covered by the splitter's own tests)
-// must show up in the splitter's output.
+// ── Every passage of a compound reference can be opened ──
+// "If 3 different passages from Revelation fall under one footnote ref, there must be a tap-through link for each one"
+// (Corbin). What splitCompoundRef drops cannot be reached. So every `;` or `,` piece that is nothing but a reference
+// must be in what it returns.
 const _norm = (s) => String(s).replace(/\s*\([^)]*\)\s*$/, '').replace(/\s+/g, ' ').trim();
 function compoundRefGaps(ref) {
   if (typeof ref !== 'string' || !/[;,]/.test(ref)) return [];
@@ -88,48 +67,27 @@ function compoundRefGaps(ref) {
   const gaps = [];
   for (const raw of ref.replace(/[–—]/g, '-').split(';').flatMap((s) => s.split(','))) {
     const chunk = raw.trim();
-    // Entirely-a-reference AND carrying an explicit chapter:verse. The colon
-    // requirement is the prose guard: BARE_REF_SHAPE alone also matches a
-    // chapter-only phrase like "through the 144" (out of "…the 144,000…"),
-    // which would flag a sentence as an unreachable passage. Every real
-    // compound tail in the corpus is Book C:V.
+    // With a chapter and verse: without the colon "through the 144" (out of "the 144,000") would count.
     if (!chunk || !BARE_REF_SHAPE.test(chunk) || !/\d+\s*:\s*\d+/.test(chunk)) continue;
     if (!parts.includes(_norm(chunk))) gaps.push(chunk);
   }
   return gaps;
 }
 
-// ── CORP-2: cross-reference resolution ───────────────────────────
-// The in-app letter registry (built at index.html runtime) keys every letter by
-// `registryLabel + '::' + title`, and resolveVotLetter looks up `collection +
-// '::' + letterTitle` from a cross-ref. A cross-ref whose `collection` is the
-// DISPLAY label instead of the registryLabel silently fails to resolve — the
-// CORP-1 dead "Also read" ("The Lord's Rebuke" vs "A Testament Against The World:
-// The Lord's Rebuke"). The validator never checked this, so it shipped green.
-// GLOBAL_TO_REGISTRY is the faithful registry-label map (off COLLECTIONS, the
-// single source); walkLetterXrefs collects every structured cross-ref a letter
-// carries; the runner registers all titles, then ERRORs on any that won't resolve.
+// ── Links between letters ──
+// The app finds a letter by `registryLabel + '::' + title`. A `collection` with the DISPLAY label ("The Lord's Rebuke")
+// finds nothing, and the link is dead. All titles are registered here, and every link must resolve.
 const GLOBAL_TO_REGISTRY = new Map(COLLECTIONS.map((c) => [c.globalName, c.registryLabel]));
-// A cross-ref is a VOT-LETTER link only when its `collection` names a real VOT
-// collection (by registryLabel OR display label). Links whose collection is
-// neither — e.g. a Bible-Study reference `{collection,letterTitle}` that is just
-// a study title + an external `url` — resolve through a DIFFERENT path and are
-// NOT checked here (else they false-positive). A display-label collection IS a
-// VOT collection but the WRONG key — the CORP-1 class — and must fail.
+// A link is to a letter when its `collection` names a collection by either label; by the display label it is wrong.
+// Others (a study with an external `url`) go another way and are not checked here.
 const VOT_REGISTRY_LABELS = new Set(COLLECTIONS.map((c) => c.registryLabel));
 const VOT_DISPLAY_LABELS = new Set(COLLECTIONS.map((c) => c.label));
-// Casing- + apostrophe-insensitive registry, for catching near-miss labels:
-// "A Testament Against the World..." (lowercase 'the'), "Words to Live By..."
-// (lowercase 'to'), "Letters From Timothy", a curly apostrophe, etc. — which
-// match neither the exact registryLabel nor the display label, but are clearly
-// a mistyped registryLabel (the CORP-1 class).
+// Without regard to capitals and apostrophes, to catch a label mistyped.
 const _normLabel = (s) => String(s).toLowerCase().replace(/[‘’ʼ]/g, "'");
 const NORM_TO_REGISTRY = new Map(COLLECTIONS.map((c) => [_normLabel(c.registryLabel), c.registryLabel]));
 
 /**
- * Recursively collect every letter-link segment's {collection, letterTitle}
- * anywhere in a nested structure — Format-D studies nest blocks several levels
- * deep, so a flat block/segment walk misses them.
+ * At any depth, for a study nests its blocks.
  * @param {any} node
  * @param {Array<{collection:string, letterTitle:string, where:string}>} out
  */
@@ -144,9 +102,8 @@ function collectLetterLinksDeep(node, out) {
 }
 
 /**
- * Every (collection, letterTitle) cross-reference a letter carries: footnote
- * `seeAlso` / footnote `link` / `metaAddendumLink` / `letter-link` segments.
- * External (url-only) links are skipped — only internal letter targets resolve.
+ * Every letter a letter links to: `seeAlso` and `link` of a footnote, `metaAddendumLink`, `letter-link` segments. Links
+ * to the web are left out.
  * @param {any} letter
  * @returns {Array<{ collection: string, letterTitle: string, where: string }>}
  */
@@ -270,10 +227,7 @@ export function validateFormatA(letters, opts = {}) {
         errors.push(`${prefix}: "${optStr}" must be a string if present`);
       }
     }
-    // from / spoken / forLine / noteLine may be a plain string OR a segments
-    // array — a header line can carry a footnote bubble (e.g. The Shadow of The
-    // Almighty's attribution "The Interpretation of the Vision Given to Timothy[1]",
-    // or Death and Awakening's "(Regarding the state of the dead[1])").
+    // A string, or segments, for these lines can carry a footnote.
     for (const optMeta of ['from', 'spoken', 'forLine', 'noteLine']) {
       if (letter[optMeta] !== undefined && typeof letter[optMeta] !== 'string' && !Array.isArray(letter[optMeta])) {
         errors.push(`${prefix}: "${optMeta}" must be a string or a segments array if present`);
@@ -343,10 +297,7 @@ export function validateFormatA(letters, opts = {}) {
             break;
 
           case 'scripture':
-            // B6: a scripture block must carry SOME content — at least one of
-            // segments (array), text (string), or lines (array). The spec allows
-            // varied structure, but "none of the three" is a valid schema that
-            // renders BLANK. (No shipped block is type=scripture today; forward guard.)
+            // One with none of the three passes as valid and shows nothing.
             if (!Array.isArray(block.segments) && typeof block.text !== 'string' && !Array.isArray(block.lines)) {
               errors.push(`${bp}: type="scripture" needs at least one of segments/text/lines`);
             }
@@ -377,9 +328,7 @@ export function validateFormatA(letters, opts = {}) {
           if (typeof fn.ref !== 'string' || fn.ref.length === 0) {
             errors.push(`${fp}: scripture footnote missing "ref" (string)`);
           } else if (nkjv && typeof nkjv === 'object' && !Array.isArray(nkjv)) {
-            // Chapter-only refs are exempt: the runtime resolves the whole
-            // chapter from the bundled Bible (letter dicts never embed one);
-            // the runner's Bible-ref resolution pass proves the ref exists.
+            // The Bible-ref pass at the end proves that it exists.
             if (!(fn.ref in nkjv) && !isChapterOnlyRef(fn.ref)) {
               errors.push(`${fp}: ref "${fn.ref}" not found in nkjv dict`);
             }
@@ -401,11 +350,7 @@ export function validateFormatA(letters, opts = {}) {
         }
       }
 
-      // Any header meta line (from / spoken / forLine / noteLine) may be a
-      // segments array carrying an fn bubble — e.g. noteLine "(Regarding the
-      // state of the dead[1])" or the Timothy attribution "The Interpretation of
-      // the Vision Given to Timothy[1]". Scan those for fn refs too, or the
-      // footnote looks orphaned.
+      // These lines can carry a footnote too, or it would look orphaned.
       for (const field of ['from', 'spoken', 'forLine', 'noteLine']) {
         if (Array.isArray(letter[field])) {
           validateSegments(letter[field], `${prefix} ${field}`, errors, fnRefsUsed);
@@ -508,8 +453,9 @@ function validateSegments(segments, pathPrefix, errors, fnRefsUsed) {
 
 const HAND_NEIGHBOURS = ['prevLetter', 'nextLetter', 'prevEntry', 'nextEntry', 'nextLetterExternal'];
 
-/** Next and Previous come from the order the letters stand in (utils/reading-order.js). Written into the letters too, they
- *  were a second list to keep, and a new letter could be in the app and out of the chain. */
+/**
+ * The order gives the neighbors (utils/reading-order.js); written into the letters it would be a second list to keep.
+ */
 function refuseHandNeighbours(item, prefix, errors) {
   for (const k of HAND_NEIGHBOURS) {
     if (item[k] !== undefined) errors.push(`${prefix}: delete "${k}": Next and Previous are worked out from the order the letters stand in (utils/reading-order.js)`);
@@ -521,8 +467,8 @@ function refuseHandNeighbours(item, prefix, errors) {
 /**
  * @param {object[]} entries - array of Format B entry objects
  * @param {{ strict?: boolean, fileName?: string, scriptures?: object }} [opts]
- *   opts.scriptures - dict of "Ref" → text used to cross-check {{ref:…}}
- *   (WTLB/Blessed store this in a separate module-level variable).
+ * opts.scriptures - dict of "Ref" → text used to cross-check {{ref:…}}
+ * (WTLB/Blessed store this in a separate module-level variable).
  * @returns {{ errors: string[], warnings: string[] }}
  */
 export function validateFormatB(entries, opts = {}) {
@@ -555,8 +501,8 @@ export function validateFormatB(entries, opts = {}) {
 }
 
 /**
- * What the website has around the words: its recordings and films, its topics and studies. The same fields stand on a letter,
- * on an entry (Format B) and under a collection's contents (contents-links.js).
+ * What the website has around the words: recordings and films, topics and studies. The same fields on a letter, an
+ * entry and under a contents list (contents-links.js).
  * @param {any} o @param {string} prefix @param {string[]} errors
  */
 function validateAround(o, prefix, errors) {
@@ -645,10 +591,7 @@ function validateFormatBEntry(entry, prefix, errors, warnings, scriptures) {
       errors.push(`${pp}: missing "text" (string)`);
     } else {
       validateInlineRefs(para.text, pp, errors, warnings, refDict, entry.footnotes);
-      // Marker-balance guard: after consuming every _italic_/**bold** span the
-      // way the renderer does, no literal `_` or `**` may remain — an unpaired
-      // marker renders on screen (the underscore-"underline" bug). Catches a
-      // future edit that drops a closing marker before it can ship.
+      // An _italic_ or **bold** without its partner stands on the screen as a sign.
       const visible = visibleFormatBText(para.text);
       if (visible.includes('_') || visible.includes('**')) {
         errors.push(`${pp}: unpaired emphasis marker — "${para.text.slice(0, 60).replace(/\n/g, '\\n')}…" would render a literal _ or ** (close the _italic_ / **bold** span)`);
@@ -658,8 +601,8 @@ function validateFormatBEntry(entry, prefix, errors, warnings, scriptures) {
 }
 
 /**
- * `versions`: the edition the website opens for a cite, { "Romans 10:4": "CJB" }. The cite stands in the text without it,
- * and the words of that edition stand in the dictionary under "Romans 10:4 (CJB)".
+ * `versions`: the edition the website opens for a cite, { "Romans 10:4": "CJB" }; its words stand in the dictionary
+ * under "Romans 10:4 (CJB)".
  */
 function validateVersions(entry, prefix, errors, scriptures) {
   if (entry.versions === undefined) return;
@@ -676,12 +619,8 @@ function validateVersions(entry, prefix, errors, scriptures) {
 }
 
 /**
- * Validate inline {{nav:…}} and {{ref:…}} patterns in Format B text.
- * - {{nav:bookId:chapter}} → must be 2 colon-separated parts, chapter numeric (ERROR if not)
- * - {{nav:note:*}} → a footnote of the entry's own, which must exist (ERROR if not)
- * - {{ref:Book Ch:V}} → non-empty (ERROR if empty); existence checked against
- *   the scriptures dict only when one is provided AND non-empty (WARNING on miss,
- *   since some refs may resolve through a global resolver rather than the dict).
+ * {{nav:bookId:chapter}}: two parts, the chapter a number. {{nav:note:*}}: a footnote of this entry. {{ref:Book Ch:V}}:
+ * not empty, and looked up in the dictionary where there is one (a warning only, for some resolve elsewhere).
  */
 function validateInlineRefs(text, prefix, errors, warnings, scriptures, footnotes = {}) {
   const navRe = /\{\{nav:([^}]*)\}\}/g;
@@ -754,10 +693,10 @@ export function validateHolyDays(entries, opts = {}) {
 
 /**
  * @param {object|object[]} books - object-of-books (BOOKS), single book
- *   (MATTHEW_PLAIN), or array of books.
+ * (MATTHEW_PLAIN), or array of books.
  * @param {{ strict?: boolean, fileName?: string, chromeOnly?: boolean }} [opts]
- *   opts.chromeOnly - books-restored.js carries chapter/section chrome only
- *   (verses live in books.js); skip the verse-level requirements.
+ * opts.chromeOnly - books-restored.js carries chapter/section chrome only
+ * (verses live in books.js); skip the verse-level requirements.
  * @returns {{ errors: string[], warnings: string[] }}
  */
 export function validateFormatC(books, opts = {}) {
@@ -772,10 +711,8 @@ export function validateFormatC(books, opts = {}) {
     bookList = books.map((b, i) => [String(i), b]);
   } else if (books && typeof books === 'object' &&
              ('chapters' in books || 'id' in books || 'title' in books)) {
-    // Single book — identified by its own top-level book fields. (An
-    // object-of-books is keyed by book id, so it has none of these.)
-    // Detect by field presence, not by chapters being a valid array, so a
-    // malformed single book still reports "missing chapters" cleanly.
+    // One book, by its own fields and not by a good list of chapters, so that a broken one still says what it lacks. An
+    // object of books has none of these fields.
     bookList = [[books.id || '0', books]];
   } else if (books && typeof books === 'object') {
     bookList = Object.entries(books);                // object-of-books
@@ -790,9 +727,7 @@ export function validateFormatC(books, opts = {}) {
       errors.push(`${prefix}: not a plain object`);
       continue;
     }
-    // Chrome-only files (books-restored) key each book by its id in the
-    // enclosing object and carry no per-book id/title — those live in
-    // books.js. Require them only for full book files.
+    // books-restored has only ids as keys; its books carry no id or title.
     if (!chromeOnly) {
       if (typeof book.id !== 'string' || book.id.length === 0) {
         errors.push(`${prefix}: missing or empty "id" (string)`);
@@ -887,10 +822,8 @@ export function validateFormatC(books, opts = {}) {
 
 // ── Format D (Bible Studies: bible-studies.js) ───────────────────
 
-// STUDY1 (sweep-2 v14-corpus-02, 2026-09-26): the site import left 57 spaces
-// before punctuation ("not a person , nor") and 3 doubled cites
-// ("{{ref:X}} ({{ref:X}})") the live site does not have. A digit or a dot after
-// the mark is left alone ("4 .5", "word ...").
+// A space before a punctuation mark and a cite written twice, as an import once left them. Not before a digit or a dot
+// ("4 .5", "word ...").
 const STRAY_SPACE_RE = /[\w'"”’}] +[,;:?.!)](?![.\d])/;
 const DOUBLED_REF_RE = /\{\{ref:([^}]+)\}\} \(\{\{ref:\1\}\}\)/;
 
@@ -1024,30 +957,24 @@ export function validateFormatD(studies, opts = {}) {
   return { errors, warnings };
 }
 
-// ── Format E (translations / Study Bible / ref dicts) ───────────
-// Three distinct shapes that postdate the original A-D spec, all now
-// web-served — so a malformed one is a black-screen risk to web clients,
-// not just an APK-bundle concern.
+// ── Format E ──
 
 const VALID_STUDY_BLOCK_TYPES = new Set(['heading', 'para', 'poetry']);
 
 /**
- * Validate a flat verse array [{ n, text }] — shared by the Format E
- * translation maps and the Study Bible's sectionless chapters. (Format C's
- * verses live under sections and keep their own inline check, whose message
- * contract is pinned by tests.) Non-ascending n is an ERROR (structural
- * corruption); a gap is a WARNING (legitimate versification differences).
+ * [{ n, text }], for the translations and the Study Bible's chapters. Numbers out of order are an error; a gap is a
+ * warning, for versification differs. (Format C has its own check, whose messages the tests know.)
  * @param {any[]} verses
  * @param {string} prefix
  * @param {string[]} errors
  * @param {string[]} warnings
  * @param {boolean} [sparse] - sparse overlay (bible-rnkjv/rkjv): verse gaps
- *   are the DESIGN (only changed verses are present), so the gap warning is
- *   suppressed; ascending order stays an error.
+ * are the DESIGN (only changed verses are present), so the gap warning is
+ * suppressed; ascending order stays an error.
  * @param {boolean} [quietGaps] - the caller runs validateTranslationVerseSet
- *   against the KJV reference, which sees every missing verse (both chapter
- *   edges included) and errors unless allowlisted — so the adjacent-pair
- *   warning here would only repeat the 36 allowlisted Textus Receptus gaps.
+ * against the KJV reference, which sees every missing verse (both chapter
+ * edges included) and errors unless allowlisted — so the adjacent-pair
+ * warning here would only repeat the 36 allowlisted Textus Receptus gaps.
  */
 function validateVerseArray(verses, prefix, errors, warnings, sparse, quietGaps) {
   let lastN = null;
@@ -1077,12 +1004,10 @@ function validateVerseArray(verses, prefix, errors, warnings, sparse, quietGaps)
 }
 
 /**
- * Format E — translation verse map (bible-asv/bsb/hnv/kjv/lsv/web/ylt, and
- * the sparse Restored-Name overlays bible-rnkjv/rkjv).
- * Shape: { bookId: { "<chapNum>": [ { n: number, text: string } ] } }
+ * { bookId: { "<chapNum>": [ { n: number, text: string } ] } }
  * @param {object} map
  * @param {{ strict?: boolean, fileName?: string, sparse?: boolean, quietGaps?: boolean }} [opts]
- *   quietGaps: the caller also runs validateTranslationVerseSet (see validateVerseArray)
+ * quietGaps: the caller also runs validateTranslationVerseSet (see validateVerseArray)
  * @returns {{ errors: string[], warnings: string[] }}
  */
 export function validateTranslationMap(map, opts = {}) {
@@ -1121,11 +1046,8 @@ export function validateTranslationMap(map, opts = {}) {
 }
 
 /**
- * Sparse-overlay subset check (bible-rnkjv/rkjv): a sparse overlay may only
- * carry verses that EXIST in the complete reference translation — an unknown
- * book id, chapter, or verse number means the generator mis-keyed something
- * and that verse would silently never render. Inverse of
- * validateTranslationCompleteness, which sparse files intentionally skip.
+ * The restored-name overlays (bible-rnkjv, bible-rkjv) hold only what differs: every verse in them must exist in the
+ * whole translation, or it would never be shown.
  * @param {object} map - sparse overlay
  * @param {object} ref - complete reference map (BIBLE_KJV)
  * @param {{ fileName?: string }} [opts]
@@ -1155,10 +1077,7 @@ export function validateOverlaySubset(map, ref, opts = {}) {
 }
 
 /**
- * Format E — ref->text scripture dict (matthew-nkjv.js, and any { ref: text }
- * lookup). Keys are scripture refs; values are verse text. Compound values
- * (multiple refs joined with " | " and em-dashes) are legitimate per the
- * project's permanent rules, so only the top-level value type is constrained.
+ * matthew-nkjv.js and any other { ref: text }. A value can hold several passages (" | " and em dashes).
  * @param {object} dict
  * @param {{ strict?: boolean, fileName?: string }} [opts]
  * @returns {{ errors: string[], warnings: string[] }}
@@ -1188,18 +1107,9 @@ export function validateScriptureDict(dict, opts = {}) {
 }
 
 /**
- * Footnote verse-marker integrity. Every MULTI-verse footnote scripture value
- * must render fully gold from its own EXPLICIT markers — splitIntoVerses (the
- * real renderer path) must return one segment per verse, not the single-element
- * degraded fallback. A marker-less multi-verse value is an ERROR: it would
- * render white / duplicated / mis-numbered. The renderer's guessing heuristics
- * (sentence-split / genealogy-comma) were deleted, so THIS gate is what keeps
- * footnote data honest going forward.
- *
- * `dict` is a ref->text map. Compound values ("Ref A — text | Ref B — text")
- * are split into parts (mirroring utils/note-view.js versePassages) and each part validated
- * against its own label-ref.
- *
+ * A footnote with several verses must say where each begins: splitIntoVerses, which draws it, must give one piece for
+ * each. Without the markers it would be white or wrongly numbered, and the renderer no longer guesses. Parts ("Ref A —
+ * text | Ref B — text") are split as utils/note-view.js versePassages does, each against its own reference.
  * @param {Record<string, string>} dict
  * @param {{ fileName?: string }} [opts]
  * @returns {{ errors: string[], warnings: string[] }}
@@ -1228,12 +1138,8 @@ export function validateFootnoteMarkers(dict, opts = {}) {
       const segs = splitIntoVerses(part.text, part.ref);
       if (!segs) continue;
       if (segs.length < count) {
-        // A short split only renders WHITE if un-consumed DECIMAL markers
-        // ("16. ") remain in the text — the renderer STRIPS Unicode
-        // superscripts (so abbreviated Study-Bible excerpts like Isaiah 53:2-12
-        // render gold-first + clean prose), and marker-less prose just renders
-        // under the start verse with no stray numbers. So flag the decimal case
-        // specifically — that's the visible white / duplicated eyesore.
+        // It is white only where decimal markers ("16. ") are left in the text. Superscripts are taken out, and prose
+        // without markers stands under its first verse.
         if (/(?:^|[\s“‘"'(])\d+\.\s/.test(part.text)) {
           errors.push(`${fileName}: "${ref}" — decimal verse markers don't fully split (${segs.length}/${count}); the leftovers render WHITE. Ensure verses ${range.start}..${range.end} each carry an "N. " marker (tools/mark-footnote-verses.js).`);
         }
@@ -1244,10 +1150,8 @@ export function validateFootnoteMarkers(dict, opts = {}) {
 }
 
 /**
- * Format E — Study Bible (matthew.js MATTHEW). A single annotated book: a
- * preface (heading/para/poetry blocks) plus sectionless chapters (verses live
- * directly on the chapter; scriptures/votNotes/links are the annotation
- * layers).
+ * matthew.js: a preface, and chapters without sections, whose verses lie on the chapter beside scriptures, votNotes and
+ * links.
  * @param {object} study
  * @param {{ strict?: boolean, fileName?: string }} [opts]
  * @returns {{ errors: string[], warnings: string[] }}
@@ -1329,9 +1233,7 @@ export function validateStudyBible(study, opts = {}) {
 }
 
 /**
- * Validate a Study Bible preface block list (heading / para / poetry).
- * Reuses the Format A segment validator — the preface's segment vocabulary
- * (text / italic / letter-link) is a subset of VALID_SEGMENT_TYPES.
+ * By the same check as a letter's segments.
  * @param {any[]} blocks
  * @param {string} prefix
  * @param {string[]} errors
@@ -1384,11 +1286,8 @@ function validateStudyBlocks(blocks, prefix, errors) {
 }
 
 /**
- * Validate an optional array of annotation records. `spec` maps each field to
- * its kind: 'string' = required non-empty string; 'string?' = optional, and if
- * present must be a string or null. (votNotes.vol is null when the source is a
- * non-volume collection whose name is already carried in `letter` — e.g. "The
- * Blessed".) Shared by the Study Bible's scriptures / votNotes / links layers.
+ * `spec`: 'string' must be there and not empty; 'string?' may be missing or null (votNotes.vol, where `letter` names
+ * the collection).
  * @param {any} arr
  * @param {string} fieldName
  * @param {Record<string, 'string'|'string?'>} spec
@@ -1441,32 +1340,20 @@ function compressRanges(nums) {
 }
 
 /**
- * Compare a Format C structure's verse NUMBERS per chapter against a complete
- * reference translation. Catches MISSING verses that validateFormatC's
- * per-file contiguity check structurally cannot — it only flags internal
- * jumps, not a chapter that stops early (trailing gap) or starts late. This
- * is the check that would have caught the Hebrews 10/12 trailing gaps on the
- * first pass instead of via a manual audit.
- *
+ * The verse NUMBERS of each chapter against a whole translation: a chapter that ends early or starts late has no gap
+ * inside, so the other check does not see it.
  * @param {object|object[]} books - Format C (object-of-books / single book / array)
  * @param {object} reference - translation map { bookId: { chapNum: [{n,…}] } } (e.g. BIBLE_KJV)
  * @param {{ fileName?: string, exceptions?: string[], singleBookId?: string }} [opts]
- *   opts.singleBookId - reference key for a single-book input (e.g. "matthew-plain")
- *   opts.exceptions  - "<bookId> <chap>" entries to skip (known versification
- *                      differences, e.g. apocryphal additions present in one
- *                      text but not the other)
+ * opts.singleBookId - reference key for a single-book input (e.g. "matthew-plain")
+ * opts.exceptions  - "<bookId> <chap>" entries to skip (known versification
+ * differences, e.g. apocryphal additions present in one
+ * text but not the other)
  * @returns {{ errors: string[], warnings: string[] }}
  */
 /**
- * Scripture Web graph asset (src/data/scripture-web-data.js, generated by
- * tools/gen-scripture-web.mjs).
- *
- * The renderer trusts this file's invariants at 60 fps without re-checking
- * them: it draws sub-ranges of the baked bucket layout and indexes verse ids
- * straight into the chapter table. A bad offset silently draws the wrong arcs;
- * an out-of-range verse id reads past the end of the layout tables. So the
- * gate proves them here, once, at build time.
- *
+ * scripture-web-data.js (tools/gen-scripture-web.mjs). The renderer trusts it blindly at 60 frames a second: a wrong
+ * offset draws the wrong arcs, a wrong verse reads past the table. So it is proved here.
  * @param {any} data — the decoded SCRIPTURE_WEB_DATA object
  * @param {object} [opts]
  * @param {(b64: string) => Uint8Array} [opts.decode] — base64 → bytes
@@ -1492,9 +1379,7 @@ export function validateScriptureWeb(data, opts = {}) {
   if (!/openbible/i.test(String(data.attribution))) {
     errors.push(`${file}: attribution must name OpenBible.info (CC-BY requires it)`);
   }
-  // The shipped Web is intentionally the famous ~64k-link view. A larger
-  // weak-tail asset recreates the laggy complete mode this gate is meant to
-  // keep out of the Android/PWA build.
+  // The web holds the strongest 64,000 or so; with the weak rest it was slow.
   if (!Array.isArray(data.densityTiers) || data.densityTiers[0] !== 20 || data.densityTiers[1] !== 7) {
     errors.push(`${file}: expected density tiers [20, 7] (Essential / Famous)`);
   }
@@ -1564,9 +1449,7 @@ export function validateScriptureWeb(data, opts = {}) {
         const key = from * (data.total + 1) + to;
         if (seen.has(key)) { if (dupes++ === 0) errors.push(`${file}: duplicate pair at arc ${i} (${from} -> ${to})`); }
         else seen.add(key);
-        // Density tiers must stay contiguous — the UI draws [off, off+off20)
-        // and [off, off+off10) as sub-ranges, so a stray weak arc inside the
-        // essential run would be drawn as if it were strong.
+        // The web draws [off, off+off20) and [off, off+off10): a weak arc in there would be drawn as a strong one.
         const rel = i - b.off;
         const tier = rel < b.off20 ? 0 : rel < b.off10 ? 1 : 2;
         const minVotes = tier === 0 ? data.densityTiers[0] : tier === 1 ? data.densityTiers[1] : -Infinity;
@@ -1582,9 +1465,8 @@ export function validateScriptureWeb(data, opts = {}) {
   if (dupes > 1) errors.push(`${file}: ${dupes} duplicate pairs total`);
   if (tierBreaks > 1) errors.push(`${file}: ${tierBreaks} arcs total in the wrong density tier`);
 
-  // The Volumes' citations (votCites; encodeCites in tools/scripture-web-cites.mjs):
-  // every site on a real verse with a known kind and block, a range inside its
-  // own chapter, and no Hidden Manna anywhere (it is never publicly indexed).
+  // votCites (tools/scripture-web-cites.mjs encodeCites): a real verse, a known kind and block, a range within its
+  // chapter, and no Hidden Manna, which is never listed.
   const CITE_COLLECTIONS = new Set([...READING_CHAIN, 'studies']);
   const PARTS = new Set(['intro', 'ot', 'nt', 'vot']);
   const chapterEnd = new Int32Array(data.total);
@@ -1712,15 +1594,8 @@ export function validateAgainstReference(books, reference, opts = {}) {
 }
 
 /**
- * CORP2 — a translation MAP (Format E: `{ bookId: { chapNum: [{n,…}] } }`) must
- * contain every BOOK + CHAPTER the reference (BIBLE_KJV) has. The per-chapter
- * contiguity check (validateTranslationMap) iterates the translation's OWN
- * chapters, so it can't see a wholly-MISSING chapter; and now that the
- * alt-translations are offline-cached (SW1) a dropped chapter would ship + serve
- * offline. Presence-only: single-verse critical-text omissions are legitimate
- * variants (validateTranslationMap already WARNs on those gaps) and are NOT
- * errored here.
- *
+ * Every BOOK and CHAPTER of the KJV must be there, for validateTranslationMap only looks at the chapters the file has.
+ * Single verses may differ.
  * @param {any} map        the translation map under test
  * @param {any} reference  BIBLE_KJV (same `{ bookId: { chapNum: verses[] } }` shape)
  * @param {{ fileName?: string }} [opts]
@@ -1756,37 +1631,22 @@ export function validateTranslationCompleteness(map, reference, opts = {}) {
   return { errors, warnings };
 }
 
-// ── c43 corpus gates (2026-09-03) ────────────────────────────────────────
-// Three holes the 2026-09-01 review found in the translation data and its
-// footnote quotations, closed here as pure functions the CLI runner wires in:
-//   validateKjvInvariants      — the KJV reference keeps its canon AND its
-//                                small-caps divine name (LORD / GOD / JEHOVAH)
-//   validateTranslationVerseSet — every translation carries the reference's
-//                                verse set, at BOTH chapter edges, allowlisted
-//                                only with a named versification reason
-//   validateTaggedDictValues   — a footnote value tagged with a bundled
-//                                translation is that translation's text
+// The KJV as shipped: 66 books, 1,189 chapters, 31,102 verses.
 
 /** The KJV as shipped: 66 books, 1,189 chapters, 31,102 verses. */
 export const KJV_CANON = Object.freeze({ books: 66, chapters: 1189, verses: 31102 });
 
 /**
- * Floors on the KJV's small-caps divine name. The 1769 text prints LORD for
- * the Tetragrammaton ~6,600 times, GOD in "Lord GOD" ~300 times and JEHOVAH
- * four times; the 2026-05-28 regeneration from getbible v2 (case-flattened)
- * collapsed them to 6 / 2 / 1 and no gate noticed for three months. Measured
- * after the c43 restore: LORD 6,574, GOD 310, JEHOVAH 5. The floors sit a
- * little under that so a future regeneration from a faithful source (which may
- * differ by a handful of gloss / superscription cases) still passes — a source
- * that flattens case fails by thousands. Never lower these to make a regen pass.
+ * The KJV prints LORD, GOD and JEHOVAH in capitals for the divine Name. A source that has lost them fails here by
+ * thousands; the floors lie a little under what ours has. Never lower them to let a new file through.
  */
 export const KJV_DIVINE_NAME_FLOORS = Object.freeze({ LORD: 6500, GOD: 300, JEHOVAH: 4 });
 
 /**
- * The KJV reference's own invariants: canonical totals + the divine-name floors.
+ * Its totals, and the floors of the divine Name.
  * @param {any} map  BIBLE_KJV
  * @param {{ fileName?: string, canon?: {books:number,chapters:number,verses:number}|null,
- *           floors?: Record<string, number> }} [opts]  canon:null skips the totals (fixtures)
+ * floors?: Record<string, number> }} [opts]  canon:null skips the totals (fixtures)
  * @returns {{ errors: string[], warnings: string[], counts: Record<string, number> }}
  */
 export function validateKjvInvariants(map, opts = {}) {
@@ -1833,10 +1693,8 @@ export function validateKjvInvariants(map, opts = {}) {
 }
 
 /**
- * The sixteen verses the Textus Receptus carries and the critical-text
- * translations (ASV, BSB, NET, EBR, and four of them the WEB / HNV) omit or leave empty.
- * Keyed `bookId chapter:verse` in the Format E ids (Matthew is matthew-plain).
- * Any translation may lack these; nothing else is allowlisted for every file.
+ * The sixteen verses that only the Textus Receptus has: any translation may lack these, as `bookId chapter:verse`
+ * (Matthew is matthew-plain).
  */
 export const TEXTUS_RECEPTUS_ONLY_VERSES = Object.freeze([
   'matthew-plain 17:21', 'matthew-plain 18:11', 'matthew-plain 23:14',
@@ -1848,16 +1706,9 @@ export const TEXTUS_RECEPTUS_ONLY_VERSES = Object.freeze([
 ]);
 
 /**
- * Real versification differences, ruled on by the owner (review finding
- * data-corpus-4, decided 2026-09-04: route A). Recorded here so they stay
- * VISIBLE on every run instead of silently absent: the WEB and HNV print the
- * Romans doxology at 14:24-26, so their 16:25-27 have no text (the HNV ships
- * 16:25 as an empty string). The reader does NOT lose the doxology —
- * translations.js `_VERSIFICATION_ALIAS` renders those 14:24-26 rows under the
- * 16:25-27 references — so the verse-set difference is permanent and expected,
- * allowed for exactly these two files and nothing else. Add a row only for a
- * genuine versification difference with a `why` that names the evidence; a
- * translation that is simply MISSING a verse must error, not be listed here.
+ * Real differences of versification, decided by Corbin: the WEB and HNV have Romans 16:25-27 at 14:24-26, and
+ * translations.js `_VERSIFICATION_ALIAS` shows them in both places. A new row needs a `why` with its evidence; a verse
+ * that is simply MISSING must fail.
  */
 export const VERSIFICATION_DIFFERENCES = Object.freeze([
   { file: 'bible-web.js', missing: ['romans 16:25', 'romans 16:26', 'romans 16:27'], extra: ['romans 14:24', 'romans 14:25', 'romans 14:26'], why: 'WEB prints the doxology at 14:24-26; translations.js _VERSIFICATION_ALIAS renders those rows at 16:25-27 (data-corpus-4, decided)' },
@@ -1865,9 +1716,8 @@ export const VERSIFICATION_DIFFERENCES = Object.freeze([
 ]);
 
 /**
- * The 207 verses of the KJV's Old Testament that have no row in the Septuagint (tools/regen-lxx.mjs). The words of 33 stand in another
- * verse, which names them in its `has`; the Greek Brenton translated lacks the other 174. translations.js wordsAt gives nobody's words
- * for all of them, and the page says so.
+ * The 207 verses of the Old Testament without a row in the Septuagint (tools/regen-lxx.mjs). The words of 33 stand in
+ * another verse, which names them in its `has`; Brenton's Greek lacks the other 174, and the page says so.
  * @type {Readonly<Record<string, string>>}
  */
 export const SEPTUAGINT_LACKS = Object.freeze({
@@ -1888,8 +1738,7 @@ export const SEPTUAGINT_LACKS = Object.freeze({
 });
 
 /**
- * The verse-set allowlist for one translation file: the Textus Receptus verses
- * (every file) plus that file's own versification differences.
+ * The Textus Receptus verses, and this file's own differences.
  * @param {string} fileName  e.g. 'bible-web.js'
  * @returns {{ missing: Set<string>, extra: Set<string> }}
  */
@@ -1909,17 +1758,8 @@ export function verseSetAllowlist(fileName) {
 }
 
 /**
- * A translation map must carry the reference's VERSE SET, chapter by chapter —
- * not just its books and chapters (validateTranslationCompleteness) and not
- * just "no gap between two verses it does have" (validateVerseArray). That gap
- * check starts its comparison at the second verse and never looks past the
- * last, so a chapter that begins at verse 2 or stops one verse short passed
- * for months (ASV Song of Solomon 1:1, WEB/HNV Romans 16:25-27), and its 36
- * standing warnings for the Textus Receptus verses buried anything new. Here:
- * every reference verse must be present with non-empty text and every verse
- * present must be in the reference; an exception is an ERROR unless the
- * allowlist names it with a versification reason.
- *
+ * Every verse of the KJV is there with words, and no other, chapter by chapter, at both ends too. Any exception is an
+ * ERROR unless the allowlist names it.
  * @param {any} map        the translation under test
  * @param {any} reference  BIBLE_KJV
  * @param {{ fileName?: string, allow?: { missing: Set<string>, extra: Set<string> } }} [opts]
@@ -1957,13 +1797,8 @@ export function validateTranslationVerseSet(map, reference, opts = {}) {
         checked++;
         const key = `${bookId} ${chNum}:${rv.n}`;
         const tv = have.get(rv.n);
-        // A BLANK verse is NEVER allowlistable (data-corpus-6, 2026-09-04).
-        // The allowlist grants permission to be ABSENT, and the two are not the
-        // same thing: an absent verse falls through to the alias, the base hop
-        // and finally the NKJV, while a blank one used to be handed back and
-        // rendered as a numbered row with no scripture in it. Storing "we do
-        // not carry this verse" as an empty string also makes the file claim a
-        // verse it does not have. Leave the row out instead.
+        // The allowlist lets a verse be ABSENT, never BLANK: an absent one is taken from elsewhere, a blank one is a
+        // number without words.
         if (tv && (typeof tv.text !== 'string' || tv.text.trim() === '')) {
           errors.push(`${fileName}: ${key} is present but BLANK — a verse this translation does not carry must be LEFT OUT, not stored as an empty string. The allowlist permits absence, never blankness; delete the row (${allow.missing.has(key) ? 'it is already allowlisted, so nothing else changes' : 'and allowlist the absence with a versification reason'}).`);
           continue;
@@ -1997,9 +1832,8 @@ function _normVerseText(s) {
   return String(s).replace(/[‘’ʼ]/g, "'").replace(/[“”]/g, '"').replace(/\s+/g, ' ').trim();
 }
 /**
- * Verses whose words are the ones the website's link opens, not our file's: it links to blueletterbible.org and
- * biblestudytools.com, which print an older Hebrew Names Version than bible-hnv.js (read there 2026-12-25). Exactly these
- * words, or the bundled ones.
+ * Verses whose words are those the website's link opens, which prints an older Hebrew Names Version than bible-hnv.js.
+ * Exactly these, or ours.
  * @type {Record<string, string>}
  */
 export const LINKED_TEXTS = Object.freeze({
@@ -2029,23 +1863,15 @@ function _bundledPassage(map, bookId, chapter, verse, verseEnd) {
 }
 
 /**
- * A footnote dict value whose KEY carries a bundled-translation tag
- * ("1 Corinthians 3:11 (HNV)") must be that translation's own text for that
- * passage — the sheet header names the translation, so the body must be it.
- * Three HNV-tagged values shipped WEB/NKJV wording ("Jesus Christ" for
- * "Yeshua the Messiah", "Hades" for "Sheol", "Yahweh" for "the LORD") and
- * nothing noticed. Compared after collapsing whitespace, unifying curly quotes
- * and dropping the "N. " verse markers a multi-verse value carries; a literal
- * newline in the value is its own error. Compound keys ("Psalm 40:7-8, Hebrews
- * 10:7 (KJV)") are split the way the renderer splits them; each " | " part may
- * carry a "Label — " prefix whose OWN tag decides its translation, and a
- * labelled part without a tag is the key's edition; one that says (NKJV) is not checked here.
- *
+ * A value under "1 Corinthians 3:11 (HNV)" must be the HNV's own words, for the sheet names it. Compared without regard
+ * to spaces, curly quotes and "N. " markers; a line break in it is an error. Keys with several passages are split as
+ * the renderer splits them; a " | " part with its own label and tag goes by that, without a tag by the key's. (NKJV) is
+ * not checked here.
  * @param {any[]} dicts  the owner's ref->text dicts (nkjv / scriptures)
  * @param {{ where?: string, translation: (tag: string) => any,
- *           bookIdFor?: (rawBook: string) => string|null }} opts
- *   translation: returns the bundled map for a tag (or null → skipped with a warning)
- *   bookIdFor:   raw book name → Format E book id (defaults to findBook)
+ * bookIdFor?: (rawBook: string) => string|null }} opts
+ * translation: returns the bundled map for a tag (or null → skipped with a warning)
+ * bookIdFor:   raw book name → Format E book id (defaults to findBook)
  * @returns {{ errors: string[], warnings: string[], checked: number, skipped: number }}
  */
 export function validateTaggedDictValues(dicts, opts) {
@@ -2138,13 +1964,9 @@ const FORMAT_D_FILES = [
   { file: 'bible-studies.js', arrayVar: 'BIBLE_STUDIES' },
 ];
 
-// Format E — distinct shapes from A-D, all now web-served. The translation
-// verse maps share one shape (table below); matthew.js (MATTHEW Study Bible)
-// and matthew-nkjv.js (ref->text dict) are single objects handled inline in
-// the CLI Format E section.
-// Every translation of the app's one list but the NKJV (Format C above). All follow the KJV's verse numbering. One with a
-// base is a Restored-Name NT overlay (tools/gen-restored-nt.mjs) — sparse: only changed verses; completeness is
-// skipped, subset-vs-reference is enforced.
+// Every translation of the app's list but the NKJV, which is Format C. One with a base is a restored-name overlay
+// (tools/gen-restored-nt.mjs), which holds only what differs: it is held against its base and not for completeness.
+// matthew.js and matthew-nkjv.js are handled by themselves below.
 const FORMAT_E_TRANSLATIONS = translationLines().filter((o) => o.id !== 'nkjv')
   .map((o) => ({ file: `bible-${o.id}.js`, varName: 'BIBLE_' + o.id.toUpperCase(), sparse: !!o.base, books: booksOf(o) }));
 
@@ -2177,24 +1999,14 @@ function emit(result, label, count, noun, extra) {
   console.log(`  ${label}: ${count} ${noun}${extra || ''} — ${status} (${result.errors.length} errors, ${result.warnings.length} warnings)`);
 }
 
-/* ── Word-count baseline (2026-08-03) ─────────────────────────────────
-   A per-item word-count ledger built while the collections load anyway,
-   compared against tools/word-count-baseline.json. Any unintended
-   content loss or duplication in a corpus edit shifts a count, so this
-   catches the c9–c18 class of defect (eaten paragraphs, dropped header
-   lines, doubled refs) BETWEEN full audits, at zero runtime cost — the
-   baseline never ships in a bundle. Deliberate edits regenerate with:
-     node tools/validate-schemas.js --update-wordcounts
-   Scope: hand-edited prose (Formats A/B/D + Holy Days + Matthew study)
-   plus the NKJV base + matthew-plain + books-restored text. Generated
-   translation maps are excluded — validateTranslationCompleteness
-   already guards those, and their generator owns their content. */
+/* ── Counted words ──
+   Every item's words against tools/word-count-baseline.json, so that text lost or doubled in an edit is seen. After an
+   edit that was meant: node tools/validate-schemas.js --update-wordcounts
+   For A, B, D, the Holy Days, Matthew, the NKJV and books-restored. The translations are made by tools and checked
+   above. */
 /**
- * Word-ledger keys for a Format C file: `[bookKey:chapterNum, chapter]` per
- * chapter. A file is an array of books, one book (matthew-plain.js), or an
- * object keyed by book id whose books carry no `id` (books-restored.js), so
- * the key is the book's id, else its object key (W75: Object.values dropped
- * the key and every restored chapter collapsed onto "?:N").
+ * `[bookKey:chapterNum, chapter]` for each chapter: by the book's id, else by its key in the object
+ * (books-restored.js).
  * @param {any} books
  * @returns {Array<[string, any]>}
  */
@@ -2215,10 +2027,7 @@ export function formatCChapterKeys(books) {
 }
 
 /**
- * Words of a Format C chapter's chrome: its title plus every section heading.
- * The ledger's measure for chromeOnly files (books-restored.js), whose
- * chapters hold no verses; countItemWords counts verse text only, so it
- * weighed every restored chapter 0 and no chrome edit moved the gate (W75).
+ * The title and the section headings: all the words a chapter of books-restored.js has.
  * @param {any} ch
  * @returns {number}
  */
@@ -2270,18 +2079,11 @@ function runCli() {
   const xrefRegistry = new Set();
   /** @type {Array<{ collection: string, letterTitle: string, where: string }>} */
   const xrefs = [];
-  // Format-D (Bible Studies) letter-link cross-refs. Checked as WARNINGS here.
-  // The study renderer DOES follow seg.link (LetterView hands every study
-  // chapter onInAppLink, so Segments takes path a; letterId+screen is only the
-  // fallback for a segment with no link), so a variant label is a live dead
-  // link: tools/corpus-links.test.js resolves every study link's title too,
-  // and holds the ones broken today in its known-breaks list.
+  // The studies' links, as WARNINGS here: tools/corpus-links.test.js resolves them all and lists those known to be
+  // broken.
   /** @type {Array<{ collection: string, letterTitle: string, where: string }>} */
   const studyXrefs = [];
-  // Blank-footnote gate: every content owner (letter / entry / study chapter)
-  // is collected here so the Bible-ref resolution pass (runs last, once the
-  // Bible corpus is loaded) can prove its scripture footnotes + inline
-  // {{ref:…}} cites all produce verse content at runtime.
+  // Every letter, entry and study chapter, for the Bible-ref pass at the end, when the Bible is loaded.
   /** @type {Array<{ where: string, owner: any, dicts: any[] }>} */
   const refOwners = [];
   const registerTitle = (rl, item) => { if (rl && item && typeof item.title === 'string') xrefRegistry.add(rl + '::' + item.title); };
@@ -2388,9 +2190,7 @@ function runCli() {
     const n = Array.isArray(books) ? books.length : (books.chapters ? 1 : Object.keys(books).length);
     add(result, n);
     emit(result, label, n, 'books', entry.chromeOnly ? ' (chrome)' : '');
-    // Word ledger: one entry per chapter. chromeOnly files count their
-    // title/heading chrome (that overlay text is audited content too), which
-    // countItemWords leaves out, so they go through formatCChromeWords.
+    // books-restored by its titles and headings, which countItemWords leaves out.
     for (const [key, ch] of formatCChapterKeys(books)) {
       wordLedger.add(label, key, entry.chromeOnly ? formatCChromeWords(ch) : countItemWords(ch));
     }
@@ -2438,16 +2238,11 @@ function runCli() {
     try { map = loadVar(resolve(dataDir, entry.file), entry.varName); }
     catch (e) { loadErr(label, e.message); continue; }
     if (!map || typeof map !== 'object' || Array.isArray(map)) { loadErr(label, `variable "${entry.varName}" is not an object`); continue; }
-    // c43: a full translation checked against the KJV reference gets the
-    // verse-set gate below, which owns every gap (both edges) with an
-    // allowlist — so the adjacent-pair warning is silenced for it.
+    // The verse-set check sees to every gap, so the other's warning is not needed.
     const fullVsRef = !!xlatRef && entry.varName !== 'BIBLE_KJV' && !entry.sparse;
     const result = validateTranslationMap(map, { strict, fileName: label, sparse: entry.sparse, quietGaps: fullVsRef });
     let verseSetNote = '';
-    // CORP2: also require every KJV book/chapter to be present (kjv-vs-kjv is
-    // trivially complete, so skip it; sparse overlays are incomplete BY DESIGN
-    // and get the inverse subset check instead). Merged into `result` so it
-    // counts + prints on the same line.
+    // Not the KJV against itself, and not the overlays.
     if (fullVsRef) {
       const ref = Object.fromEntries(entry.books.map((book) => [book, xlatRef[book]]));
       const comp = validateTranslationCompleteness(map, ref, { fileName: label });
@@ -2505,9 +2300,7 @@ function runCli() {
     }
   }
 
-  // ── Cross-reference (Format C verse counts vs the complete KJV) ──
-  // Catches MISSING verses the per-file contiguity check can't (trailing /
-  // leading gaps). Errors here count toward the strict-mode exit.
+  // ── Verse counts against the KJV ──
   console.log('\nCross-reference (verse counts vs KJV):');
   {
     let reference = null;
@@ -2606,14 +2399,9 @@ function runCli() {
   totals.warnings += studyWarns;
   console.log(`  ${studyXrefs.length} Format-D study links checked — ${studyWarns} casing/label warning(s).`);
 
-  // ── Bible-ref resolution (blank-footnote gate, 2026-07-19) ──────
-  // Every scripture footnote ref and inline {{ref:…}} cite must produce verse
-  // content at runtime: either its owner's dict carries non-empty text, or the
-  // ref resolves against the bundled NKJV Bible (book + chapter + every named
-  // verse exist — the lookupVersesFromBooks chain, incl. its whole-chapter
-  // path for chapter-only refs). Catches the "Matthew 19:36" class (a typo'd
-  // verse with an empty dict value → a blank sheet) and proves the pure
-  // validator's chapter-only nkjv exemption safe.
+  // ── Every reference has words ──
+  // Each scripture footnote and {{ref:…}} has words in its owner's dictionary, or stands in the Bible with its book,
+  // chapter and every verse named (lookupVersesFromBooks). Or its sheet would be empty.
   console.log('\nBible-ref resolution (footnote + inline {{ref}} content):');
   {
     let books = null;
@@ -2667,9 +2455,7 @@ function runCli() {
             if (gaps.length) failCompound(fn.ref, 'scripture footnote', gaps);
           }
         }
-        // inline {{ref:…}} anywhere in the owner's rendered content (block
-        // segments, paragraphs, headers) — the dict subtrees themselves are
-        // skipped (verse text, not markup).
+        // Anywhere in what is shown; not in the dictionaries, which hold verse text.
         const seen = new Set();
         (function walk(n) {
           if (n == null) return;
