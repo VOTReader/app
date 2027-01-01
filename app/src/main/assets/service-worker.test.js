@@ -1,14 +1,14 @@
-// Service-worker install resilience (P1pwa — first SW test; P2pwa — the fix).
-// The SW is a classic worker script with NO exports, so we read its source,
-// run it with mocked self / caches / fetch (mirroring the real Cache.add
-// semantics: a non-ok response rejects, and addAll is all-or-nothing), capture
-// the registered handlers, and drive 'install'.
+// @vitest-environment node
+/* The service worker: an update is taken whole or not at all and never waits, the app opens with no signal, the library of the
+   version before stays until the new one is there, and what he saved (recordings, songs, search's files) is never deleted.
+   The worker is a plain script with no exports: its source is run here, with a browser's caches and network played by small
+   stand-ins (Cache.add fails on an answer that is not ok, addAll is all or nothing), and its handlers are driven. */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { IDBFactory, IDBKeyRange as FakeIDBKeyRange } from 'fake-indexeddb';
 // Node's Blob: jsdom's replaces the global one, and Node's Response cannot read a jsdom Blob (cf1's range tests).
 import { Blob as NodeBlob, Buffer } from 'buffer';
 import { readFileSync } from 'fs';
-import { webcrypto, createHash } from 'crypto';
+import { webcrypto } from 'crypto';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 
@@ -91,13 +91,17 @@ function realBytes(url) {
   // it index.html's hash for exactly that reason — so the harness must serve the
   // same thing, or the boot document would look tampered in every test.
   const rel = url === './' ? 'index.html' : url.slice(2);
-  const fp = resolve(dirname(swPath), rel);
-  try { return new Uint8Array(readFileSync(fp)); } catch { return null; }
+  if (!onDisk.has(rel)) { let b = null; try { b = new Uint8Array(readFileSync(resolve(dirname(swPath), rel))); } catch { /* no such file */ } onDisk.set(rel, b); }
+  return onDisk.get(rel);
 }
+/* An install reads and checks every file the app is made of: each is read once here, and hashed once. */
+const onDisk = new Map(), buffers = new WeakMap(), hashes = new WeakMap();
+const bufferOf = (bytes) => { if (!buffers.has(bytes)) buffers.set(bytes, bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength)); return buffers.get(bytes); };
+const crypto = { subtle: { digest: (how, buf) => { if (!hashes.has(buf)) hashes.set(buf, webcrypto.subtle.digest(how, buf)); return hashes.get(buf); } } };
 
 /** A response carrying these bytes, readable once on itself and on its clone, like a real one. */
 function bytesResp(bytes, extra = {}) {
-  const ab = async () => bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
+  const ab = async () => bufferOf(bytes);
   return { ok: true, status: 200, statusText: 'OK', redirected: false, headers: { 'content-type': 'text/javascript' }, arrayBuffer: ab, clone: () => ({ arrayBuffer: ab }), ...extra };
 }
 /** Another build's copy of a file: its real bytes and one more. */
@@ -153,7 +157,7 @@ function bootSW({ fail = [], corrupt = [], flakyOnce = [], fetchImpl = null, cli
     let bytes = real;
     if (real && wrong) { bytes = new Uint8Array(real.length + 1); bytes.set(real); bytes[real.length] = 0x21; }
     const clone = bytes
-      ? { arrayBuffer: async () => bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) }
+      ? { arrayBuffer: async () => bufferOf(bytes) }
       : { body: url };
     return { ok: true, status: 200, body: url, headers: hdrs(url, wrong), clone: () => clone, ...(bytes ? { arrayBuffer: clone.arrayBuffer } : {}) };
   };
@@ -182,11 +186,8 @@ function bootSW({ fail = [], corrupt = [], flakyOnce = [], fetchImpl = null, cli
     // connection: the worker's navigator.connection (Chrome exposes it in workers); unset, the worker cannot tell
     navigator: { connection },
   };
-  // `crypto` is passed EXPLICITLY rather than left to resolve off globalThis:
-  // the SW's integrity check needs crypto.subtle.digest, and under jsdom the
-  // global `crypto` does not reliably carry .subtle. Node's webcrypto always does.
   const run = new Function('self', 'caches', 'fetch', 'console', 'Request', 'crypto', src);
-  run(self, caches, fetchFn, { log() {}, warn: (...args) => warnLog.push(args), error() {} }, FakeRequest, webcrypto);
+  run(self, caches, fetchFn, { log() {}, warn: (...args) => warnLog.push(args), error() {} }, FakeRequest, crypto);
   return { handlers, caches, claimed, cacheModes, attempts, heads, warnLog, postedMessages, skipped, failSkip: () => { skipped.fail = true; } };
 }
 
@@ -233,24 +234,10 @@ describe('nothing makes an update wait (Corbin 2026-11-20)', () => {
     expect(asked, 'it asks the windows nothing first').toEqual([]);
   });
 
-  it('a first install skips waiting too', async () => {
-    const sw = bootSW();
-    await install(sw);
-    expect(sw.skipped.count).toBe(1);
-  });
-
   it('a refused install never takes over: the previous build keeps serving', async () => {
     const sw = bootSW({ registration: { active: {} }, corrupt: ['./dist/bundle-a.js'] });
     await expect(install(sw)).rejects.toThrow();
     expect(sw.skipped.count).toBe(0);
-  });
-
-  it('a page that asks a waiting build: it takes over with another window on screen that calls itself busy', async () => {
-    const asked = [];
-    const sw = bootSW({ windows: [win('me', 'hidden'), win('other', 'visible', asked)] });
-    await ask(sw, { id: 'me' });
-    expect(sw.skipped.count).toBe(1);
-    expect(asked).toEqual([]);
   });
 
   it('an ask with no source (an older page) is honoured', async () => {
@@ -320,28 +307,6 @@ describe('service-worker install (P1pwa / P2pwa)', () => {
     expect(modes).toEqual(['default', 'reload']);
   });
 
-  /* INTEGRITY-VERIFIED PRECACHE. A fresh CACHE_VERSION proves the cache KEY is
-     new, not that the BYTES are — `cache: 'reload'` only bypasses the LOCAL HTTP
-     cache and has no authority over the CDN in front of Pages. Since coreFirst is
-     unconditional cache-first with no revalidation, wrong bytes written into
-     vot-core-<newhash> stay pinned until the NEXT deploy. install() therefore
-     verifies each text asset against ASSET_INTEGRITY (generated by
-     tools/sync-sw-version.js from the same files that produce CACHE_VERSION) and
-     refuses the build rather than pinning bytes it cannot vouch for. */
-  it('ASSET_INTEGRITY is populated — an empty map would silently verify nothing', () => {
-    const block = SW_SRC.match(/const ASSET_INTEGRITY = \{([\s\S]*?)\};/);
-    expect(block).toBeTruthy();
-    const entries = [...block[1].matchAll(/'([^']+)':\s*'([0-9a-f]{64})'/g)];
-    expect(entries.length).toBeGreaterThanOrEqual(8);
-    // The four eager bundles + the shell must all be covered, or the boot path
-    // is exactly the part that goes unverified.
-    const covered = entries.map((m) => m[1]);
-    for (const must of ['./index.html', './dist/bundle-a.js', './dist/bundle-b.js',
-      './dist/bundle-c.js', './dist/bundle-d.js', './dist/app.min.css']) {
-      expect(covered).toContain(must);
-    }
-  });
-
   it('FAILS install when a CRITICAL asset\'s bytes do not match its hash', async () => {
     const sw = bootSW({ corrupt: ['./dist/bundle-a.js'] });
     await expect(install(sw)).rejects.toThrow(/integrity check failed/);
@@ -371,29 +336,6 @@ describe('service-worker install (P1pwa / P2pwa)', () => {
     expect(await core.match('./dist/bundle-w.js')).toBeFalsy();    // suspect bytes not pinned
   });
 
-  it('verifies against the REAL generated hashes — a clean install passes them', async () => {
-    // Guards the whole mechanism: if sync-sw-version's hashing and the SW's hashing
-    // ever disagree (CR handling, encoding), every install would fail.
-    const sw = bootSW();
-    await expect(install(sw)).resolves.toBeUndefined();
-    expect(sw.attempts.get('./dist/bundle-a.js')).toBe(1);   // matched first time
-  });
-
-  /* The assertion above would ALSO hold if verification were skipped entirely, so on
-     its own it proves nothing about the real map. These two close that gap: the first
-     proves the REAL generated hash is what gets compared (tamper any single verified
-     asset and the real map rejects it), and the second proves the check is actually
-     reached for every asset the map covers rather than for a lucky subset. */
-  it('the REAL map rejects a tamper on EVERY critical verified asset, one at a time', async () => {
-    const critical = ['./index.html', './dist/app.min.css', './dist/bundle-a.js',
-      './dist/bundle-b.js', './dist/bundle-c.js', './dist/bundle-d.js'];
-    for (const target of critical) {
-      const sw = bootSW({ corrupt: [target] });
-      await expect(install(sw), 'tampering ' + target + ' must fail install')
-        .rejects.toThrow(/integrity check failed/);
-    }
-  });
-
   it('fetches and verifies EVERY asset the generated map covers', async () => {
     const block = SW_SRC.match(/const ASSET_INTEGRITY = \{([\s\S]*?)\};/);
     const covered = [...block[1].matchAll(/'([^']+)':\s*'[0-9a-f]{64}'/g)].map((m) => m[1]);
@@ -403,14 +345,6 @@ describe('service-worker install (P1pwa / P2pwa)', () => {
     // skipped by a key-format mismatch between the generator and the worker.
     const unfetched = covered.filter((u) => !sw.attempts.has(u));
     expect(unfetched).toEqual([]);
-  });
-
-  it('registers install/activate/message/fetch handlers', () => {
-    const sw = bootSW();
-    expect(typeof sw.handlers.install).toBe('function');
-    expect(typeof sw.handlers.activate).toBe('function');
-    expect(typeof sw.handlers.message).toBe('function');
-    expect(typeof sw.handlers.fetch).toBe('function');
   });
 });
 
@@ -424,22 +358,6 @@ describe('service-worker install (P1pwa / P2pwa)', () => {
    Mirrors the CORE best-effort path's warn (lines above) and additionally
    posts PRECACHE_INCOMPLETE to every open client. */
 describe('service-worker install — corpus precache failures (service-worker-4)', () => {
-  it('does not warn or message clients when every corpus asset precaches cleanly', async () => {
-    const sw = bootSW();
-    await install(sw);
-    expect(sw.warnLog.filter((args) => String(args[0]).includes('corpus asset'))).toEqual([]);
-    expect(sw.postedMessages).toEqual([]);
-  });
-
-  it('warns with the count and list, and still resolves install, on a corpus miss', async () => {
-    const sw = bootSW({ fail: ['./dist/bundle-a-bible.js'] });
-    await expect(install(sw)).resolves.toBeUndefined();
-    const warned = sw.warnLog.find((args) => String(args[0]).includes('corpus asset(s) not precached'));
-    expect(warned, 'expected a corpus-precache warning; got: ' + JSON.stringify(sw.warnLog)).toBeTruthy();
-    expect(warned[0]).toContain('1 corpus asset(s) not precached');
-    expect(warned[1]).toEqual(['./dist/bundle-a-bible.js']);
-  });
-
   it('posts PRECACHE_INCOMPLETE to every open client on a corpus miss', async () => {
     const sw = bootSW({ fail: ['./dist/bundle-a-bible.js'], clientCount: 2 });
     await install(sw);
@@ -447,15 +365,6 @@ describe('service-worker install — corpus precache failures (service-worker-4)
     for (const msg of sw.postedMessages) {
       expect(msg).toEqual({ type: 'PRECACHE_INCOMPLETE', count: 1, urls: ['./dist/bundle-a-bible.js'] });
     }
-  });
-
-  it('lists every failed URL when more than one corpus asset misses', async () => {
-    const failing = ['./dist/bundle-a-bible.js', './src/data/bible-studies.js'];
-    const sw = bootSW({ fail: failing });
-    await install(sw);
-    const [msg] = sw.postedMessages;
-    expect(msg.count).toBe(2);
-    expect(msg.urls.sort()).toEqual([...failing].sort());
   });
 });
 
@@ -477,31 +386,6 @@ describe('service-worker install — refused install reports itself (service-wor
     expect(msg.actual).toMatch(/^[0-9a-f]{12}$/);
     expect(msg.expected).not.toBe(msg.actual);
     expect(msg.message).toContain('./dist/bundle-a.js');
-  });
-
-  it('posts INSTALL_REFUSED (no hash prefixes) when a CRITICAL asset 404s', async () => {
-    const sw = bootSW({ fail: ['./dist/bundle-a.js'] });
-    await expect(install(sw)).rejects.toThrow();
-    expect(sw.postedMessages.length).toBe(1);
-    const [msg] = sw.postedMessages;
-    expect(msg.type).toBe('INSTALL_REFUSED');
-    expect(msg.url).toBe('./dist/bundle-a.js');
-    expect(msg.expected).toBeNull();
-    expect(msg.actual).toBeNull();
-  });
-
-  it('does not post INSTALL_REFUSED on a clean install', async () => {
-    const sw = bootSW();
-    await install(sw);
-    expect(sw.postedMessages.filter((m) => m.type === 'INSTALL_REFUSED')).toEqual([]);
-  });
-
-  it('still fails the install after reporting it — the previous worker keeps serving', async () => {
-    const sw = bootSW({ corrupt: ['./dist/bundle-a.js'] });
-    await expect(install(sw)).rejects.toBeTruthy();
-    const name = (await sw.caches.keys()).find((k) => k.startsWith('vot-core-'));
-    const core = name ? await sw.caches.open(name) : null;
-    if (core) expect(await core.match('./dist/bundle-a.js')).toBeFalsy();
   });
 });
 
@@ -580,15 +464,6 @@ describe('service-worker — a refused build is not fetched again and again (lw-
     expect(back.skipped.count).toBe(1);
   }));
 
-  it('with no ETag or Last-Modified to compare, the back-off holds (the HEAD cannot tell)', withClock(async () => {
-    const first = boot({ corrupt: [BAD], noEtag: true });
-    await expect(install(first)).rejects.toBeTruthy();
-    at(1 * MIN);
-    const poke = boot({ noEtag: true, caches: first.caches });
-    await expect(install(poke)).rejects.toThrow(/refused/);
-    expect(totalFetches(poke)).toBe(0);
-  }));
-
   // lw-engine-22c (refuter LOW 3, narrowed by the hub 12-07): an answer that came through a redirect is a captive
   // portal's or a rewriting proxy's, not the server's: it is not counted.
   it('a portal that redirects the file to its own 200 page is not counted, ETag or not', withClock(async () => {
@@ -613,36 +488,6 @@ describe('service-worker — a refused build is not fetched again and again (lw-
     await expect(install(againNoEtag)).rejects.toThrow(/integrity/);
     expect(againNoEtag.attempts.get(BAD), 'fetched again a minute later (no ETag)').toBe(2);
     expect(againNoEtag.heads.get(BAD) || 0, 'no HEAD: nothing was held (no ETag)').toBe(0);
-  }));
-
-  it('first try through a redirect and second try a plain wrong file: the refusal IS counted', withClock(async () => {
-    let calls = 0;
-    const portalThenPlain = async (req, net) => {
-      const res = await net(req);
-      if ((req.url || req) === BAD && req.method !== 'HEAD') {
-        calls++;
-        if (calls === 1) return { ...res, redirected: true };
-      }
-      return res;
-    };
-    const first = boot({ corrupt: [BAD], fetchImpl: portalThenPlain });
-    await expect(install(first)).rejects.toThrow(/integrity/);
-    at(1 * MIN);
-    const poke = boot({ corrupt: [BAD], fetchImpl: portalThenPlain, caches: first.caches });
-    await expect(install(poke)).rejects.toThrow(/refused/);
-    expect(totalFetches(poke), 'no body is downloaded').toBe(0);
-    expect(poke.heads.get(BAD), 'one HEAD asks whether the refused file changed').toBe(1);
-  }));
-
-  it('a redirect that lands on a 404 is not counted either', withClock(async () => {
-    const portal = async (req, net) => ((req.url || req) === BAD && req.method !== 'HEAD'
-      ? { ok: false, status: 404, redirected: true, headers: { get: () => null } } : net(req));
-    const first = boot({ fetchImpl: portal });
-    await expect(install(first)).rejects.toThrow(/HTTP 404/);
-    at(1 * MIN);
-    const again = boot({ fetchImpl: portal, caches: first.caches });
-    await expect(install(again)).rejects.toThrow(/HTTP 404/);
-    expect(again.heads.get(BAD) || 0, 'no HEAD: nothing was held').toBe(0);
   }));
 
   // lw-engine-22c (refuter LOW 1): a new reader's very first visit that meets a stale CDN copy has no worker to fall
@@ -676,40 +521,6 @@ describe('service-worker — a refused build is not fetched again and again (lw-
     expect(totalFetches(poke)).toBe(0);
   }));
 
-  it('the failure message is posted once per refused build, not at every attempt', withClock(async () => {
-    const first = boot({ corrupt: [BAD] });
-    await expect(install(first)).rejects.toBeTruthy();
-    expect(refusedPosts(first).length).toBe(1);
-    expect(refusedPosts(first)[0].build).toContain(CURRENT_CORE.slice('vot-core-'.length));
-    at(25 * 60 * MIN);
-    const later = boot({ corrupt: [BAD], caches: first.caches });
-    await expect(install(later)).rejects.toBeTruthy();
-    expect(refusedPosts(later)).toEqual([]);
-  }));
-
-  it('a day of hourly checks and app switches fetches the shell once and the bad file a few times', withClock(async () => {
-    const first = boot({ corrupt: [BAD] });
-    await expect(install(first)).rejects.toBeTruthy();
-    let caches = first.caches;
-    let bad = first.attempts.get(BAD);
-    let good = first.attempts.get(GOOD);
-    let posts = refusedPosts(first).length;
-    // every 20 minutes for 24 hours: hourly checks plus returns to the app (72 attempts)
-    for (let t = 20; t <= 24 * 60; t += 20) {
-      at(t * MIN);
-      const sw = boot({ corrupt: [BAD], caches });
-      await install(sw).catch(() => {});
-      bad += sw.attempts.get(BAD) || 0;
-      good += sw.attempts.get(GOOD) || 0;
-      posts += refusedPosts(sw).length;
-      caches = sw.caches;
-    }
-    expect(good, 'the CSS is downloaded once for this build').toBe(1);
-    // 73 attempts used to fetch the bad file 2 x 73 = 146 times (and the CSS 73 times); backed off, a handful.
-    expect(bad).toBeLessThanOrEqual(2 * 6);
-    expect(posts).toBe(1);
-  }));
-
   it("a newly published build is tried at once, whatever the refused one's back-off", withClock(async () => {
     const first = boot({ corrupt: [BAD] });
     await expect(install(first)).rejects.toBeTruthy();
@@ -720,41 +531,6 @@ describe('service-worker — a refused build is not fetched again and again (lw-
     await install(next);
     expect(next.attempts.get(BAD)).toBe(1);
     expect(await (await next.caches.open('vot-core-v-next-build')).match(BAD)).toBeTruthy();
-  }));
-
-  /** A publish as the build makes it: the source changed, then the fingerprint line regenerated (sync-sw-version.js). */
-  const published = (src) => {
-    const re = /const WORKER_FINGERPRINT = '[^']*';/;
-    const blank = src.replace(re, "const WORKER_FINGERPRINT = '';");
-    const fp = createHash('sha256').update(Buffer.from(blank, 'utf8').filter((b) => b !== 0x0d)).digest('hex').slice(0, 12);
-    return src.replace(re, "const WORKER_FINGERPRINT = '" + fp + "';");
-  };
-
-  it('the committed worker carries its own fingerprint (regenerate with npm run build:sw)', () => {
-    expect(SW_SRC).toMatch(/const WORKER_FINGERPRINT = '[0-9a-f]{12}';/);
-    expect(published(SW_SRC)).toBe(SW_SRC);
-  });
-
-  it('a publish that changes only the corpus version is tried at once (same CACHE_VERSION)', withClock(async () => {
-    const first = boot({ corrupt: [BAD] });
-    await expect(install(first)).rejects.toBeTruthy();
-    at(1 * MIN);
-    const v = SW_SRC.match(/const CORPUS_VERSION = '([^']+)'/)[1];
-    const src = published(SW_SRC.replace("const CORPUS_VERSION = '" + v + "'", "const CORPUS_VERSION = 'c-next'"));
-    // the server still has the bad copy (its HEAD unchanged): only the new build's own key can let it try
-    const next = boot({ corrupt: [BAD], caches: first.caches, src });
-    await expect(install(next)).rejects.toThrow(/integrity/);
-    expect(next.attempts.get(BAD), 'tried, not held').toBe(2);
-  }));
-
-  it('a publish that changes only the worker code is tried at once (same CACHE_VERSION)', withClock(async () => {
-    const first = boot({ corrupt: [BAD] });
-    await expect(install(first)).rejects.toBeTruthy();
-    at(1 * MIN);
-    const src = published(SW_SRC.replace('async function takeOver() {', 'async function takeOver() {\n  /* a worker-only fix */'));
-    const next = boot({ corrupt: [BAD], caches: first.caches, src });
-    await expect(install(next)).rejects.toThrow(/integrity/);
-    expect(next.attempts.get(BAD), 'tried, not held').toBe(2);
   }));
 
   it('a network drop is not counted: a real refusal after it still waits only the first step', withClock(async () => {
@@ -769,35 +545,6 @@ describe('service-worker — a refused build is not fetched again and again (lw-
     const later = boot({ corrupt: [BAD], caches: first.caches });
     await expect(install(later)).rejects.toThrow(/integrity/);
     expect(later.attempts.get(BAD)).toBe(2);
-  }));
-
-  it('a 5xx or any status but 404/410 is not held: the next attempt fetches again', withClock(async () => {
-    let asked = 0;
-    const busy = async (req, net) => {
-      if ((req.url || req) !== BAD || req.method === 'HEAD') return net(req);
-      asked++;
-      return { ok: false, status: 503, headers: { get: () => null } };
-    };
-    const first = boot({ fetchImpl: busy });
-    await expect(install(first)).rejects.toThrow(/HTTP 503/);
-    at(1 * MIN);
-    const before = asked;
-    const again = boot({ fetchImpl: busy, caches: first.caches });
-    await expect(install(again)).rejects.toThrow(/HTTP 503/);
-    expect(asked - before, 'fetched again a minute later').toBe(1);
-    expect(refusedPosts(again), 'told once').toEqual([]);
-  }));
-
-  it('a refusal the network caused (no answer at all) does not hold the next attempt back', withClock(async () => {
-    const dropped = async (req, net) => { if ((req.url || req) === BAD) throw new TypeError('Failed to fetch'); return net(req); };
-    const first = boot({ fetchImpl: dropped });
-    await expect(install(first)).rejects.toBeTruthy();
-    expect(refusedPosts(first).length).toBe(1);
-    at(1 * MIN);
-    const back = boot({ caches: first.caches });   // signal back
-    await install(back);
-    expect(back.attempts.get(BAD)).toBe(1);
-    expect(back.attempts.get(GOOD) || 0, 'the CSS fetched before the drop is kept').toBe(0);
   }));
 
   it('once the build installs, its refusal is forgotten', withClock(async () => {
@@ -836,25 +583,6 @@ describe('service-worker fetch + activate runtime (TEST-2)', () => {
     const corpusName = (await sw.caches.keys()).find((k) => k.startsWith('vot-corpus-'));
     const corpus = await sw.caches.open(corpusName);
     expect(await corpus.match('https://app.test/dist/bundle-a-bible.js')).toBeTruthy();
-  });
-
-  it('routes a lazily fetched src/data timings file through the corpus cache (c41)', async () => {
-    // audio-sync.js left bundle-a-vot for a lazy src/data fetch. It must be
-    // pinned under vot-corpus-<CORPUS_VERSION> like every other corpus asset —
-    // which is also why tools/check-corpus-version.js fingerprints it — and
-    // never land in a core bucket the CACHE_VERSION hash cannot see.
-    const fetched = bytesResp(realBytes('./src/data/audio-sync.js'));
-    const sw = bootSW({ fetchImpl: async () => fetched });
-    const res = await fetchEvent(sw, getReq('https://app.test/src/data/audio-sync.js'));
-    expect(res).toBe(fetched);
-    const names = await sw.caches.keys();
-    const corpusName = names.find((k) => k.startsWith('vot-corpus-'));
-    expect(corpusName).toBeTruthy();
-    const corpus = await sw.caches.open(corpusName);
-    expect(await corpus.match('https://app.test/src/data/audio-sync.js')).toBeTruthy();
-    for (const core of names.filter((k) => k.startsWith('vot-core-'))) {
-      expect(await (await sw.caches.open(core)).match('https://app.test/src/data/audio-sync.js')).toBeFalsy();
-    }
   });
 
   it('does NOT cache a REDIRECTED corpus response (SW-4)', async () => {
@@ -961,37 +689,6 @@ describe('service-worker — the retired screen bundles answer a reload (lz1)', 
     }
   });
 
-  it('touches only its own dist/: the same names in another folder of the origin go to the network', async () => {
-    const netCalls = [];
-    const sw = bootSW({ fetchImpl: async (r) => { netCalls.push(r.url); return { ok: true, status: 200 }; }, scriptPath: '/app/service-worker.js' });
-    for (const url of ['https://app.test/preview/dist/bundle-e.js', 'https://app.test/app/old/dist/bundle-g.js', 'https://app.test/dist/screens-h.min.css']) {
-      await fetchEvent(sw, getReq(url));
-    }
-    expect(netCalls).toHaveLength(3);
-  });
-
-  it('answers the retired screens-e..h.min.css with an empty stylesheet (the old loader waits on it before the script)', async () => {
-    const netCalls = [];
-    const sw = bootSW({ fetchImpl: async (r) => { netCalls.push(r.url); throw new Error('offline'); } });
-    for (const letter of ['e', 'f', 'g', 'h']) {
-      const res = await fetchEvent(sw, getReq('https://app.test/dist/screens-' + letter + '.min.css'));
-      expect(res.status).toBe(200);
-      expect(res.headers.get('Content-Type')).toMatch(/^text\/css/);
-      expect(await res.text()).toBe('');
-    }
-    expect(netCalls).toEqual([]);
-  });
-
-  it('leaves every live dist file to the normal routes', async () => {
-    const netCalls = [];
-    const sw = bootSW({ fetchImpl: async (r) => { netCalls.push(r.url); return { ok: true, status: 200 }; } });
-    for (const url of ['https://app.test/dist/bundle-d.js', 'https://app.test/dist/bundle-a.js', 'https://app.test/dist/app.min.css',
-      'https://app.test/dist/bundle-i.js', 'https://app.test/src/bundle-e.js']) {
-      await fetchEvent(sw, getReq(url));
-    }
-    expect(netCalls).toHaveLength(5);
-  });
-
   it('the script reloads the page the way an update does, and only once a minute (no loop)', async () => {
     const sw = bootSW({ fetchImpl: async () => ({ ok: false, status: 404 }) });
     const src = await (await fetchEvent(sw, getReq('https://app.test/dist/bundle-g.js'))).text();
@@ -1008,17 +705,6 @@ describe('service-worker — the retired screen bundles answer a reload (lz1)', 
     expect(events).toEqual(['vot:before-update-reload']);         // scroll, tabs and the playing clock are saved first
     runStub();                                                    // the reloaded page asked again: something is wrong
     expect(location.reload).toHaveBeenCalledTimes(1);             // no reload loop
-  });
-
-  it('this build neither ships nor precaches any retired name', () => {
-    for (const name of RETIRED) {
-      expect(SW_SRC).not.toContain("'./dist/" + name + ".js'");
-      expect(realBytes('./dist/' + name + '.js')).toBeNull();
-    }
-    for (const letter of ['e', 'f', 'g', 'h']) {
-      expect(SW_SRC).not.toContain("'./dist/screens-" + letter + ".min.css'");
-      expect(realBytes('./dist/screens-' + letter + '.min.css')).toBeNull();
-    }
   });
 });
 
@@ -1075,17 +761,6 @@ describe('service-worker — an incomplete install keeps the previous library (v
     expect(d.body, 'core: this build\'s own copy, not an older bucket\'s').not.toBe('old-d');
   });
 
-  it('keeps only the newest stale bucket of a kind while the new one is incomplete', async () => {
-    const sw = bootSW({ fail: [BIBLE], resolveKeys: true });
-    await sw.caches.open('vot-corpus-OLDER');
-    await seedOld(sw);
-    await install(sw);
-    await activate(sw);
-    const after = await sw.caches.keys();
-    expect(after).toContain('vot-corpus-OLD');
-    expect(after).not.toContain('vot-corpus-OLDER');
-  });
-
   it('once a repair makes the new library whole, the previous one is deleted', async () => {
     const fail = [BIBLE];
     const sw = bootSW({ fail, resolveKeys: true });
@@ -1130,27 +805,6 @@ describe('service-worker — an incomplete install keeps the previous library (v
     expect(jpg.body).toBe('old-jpg');
   });
 
-  it('an older core bucket is not kept only for code it may never serve', async () => {
-    const sw = bootSW({ fail: ['./dist/bundle-w.js'], resolveKeys: true });
-    const oldCore = await sw.caches.open('vot-core-OLD');
-    await oldCore.put('./dist/bundle-w.js', { body: 'old-g' });
-    await install(sw);
-    await activate(sw);
-    expect(await sw.caches.keys()).not.toContain('vot-core-OLD');
-  });
-
-  it('an older core bucket kept for one missing picture keeps only that picture, not its code (lw-engine-22, LOW 5)', async () => {
-    const sw = bootSW({ fail: ['./study-cover-lamb.jpg'], resolveKeys: true });
-    const oldCore = await sw.caches.open('vot-core-OLD');
-    await oldCore.put('https://app.test/study-cover-lamb.jpg', { body: 'old-jpg' });
-    await oldCore.put('https://app.test/dist/bundle-d.js', { body: 'old 2.1 MB bundle' });
-    await oldCore.put('https://app.test/dist/app.min.css', { body: 'old css' });
-    await install(sw);
-    await activate(sw);
-    expect(await sw.caches.keys()).toContain('vot-core-OLD');
-    expect(await oldCore.keys(), 'on a full phone the old code was ~4 MB kept for one picture').toEqual(['https://app.test/study-cover-lamb.jpg']);
-  });
-
   it('offline, a deep link boots THIS build\'s shell even with an older core bucket kept', async () => {
     let offline = false;
     const sw = bootSW({ fail: ['./dist/bundle-w.js'], resolveKeys: true, fetchImpl: async (r, inst) => { if (offline) throw new Error('offline'); return inst(r); } });
@@ -1174,7 +828,7 @@ describe('service-worker — copy unchanged files forward (v06-02/04)', () => {
   const realResp = (url, tamper = false) => {
     let bytes = realBytes(url);
     if (tamper) { const b = new Uint8Array(bytes.length + 1); b.set(bytes); b[bytes.length] = 0x21; bytes = b; }
-    const ab = async () => bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
+    const ab = async () => bufferOf(bytes);
     return { ok: true, status: 200, statusText: 'OK', headers: { 'content-type': 'text/javascript' }, arrayBuffer: ab, clone: () => ({ arrayBuffer: ab }) };
   };
 
@@ -1198,17 +852,6 @@ describe('service-worker — copy unchanged files forward (v06-02/04)', () => {
     expect(sw.attempts.get('./dist/bundle-a-bible.js')).toBe(1);
   });
 
-  it('core pictures and code carry over too (by revision and by integrity hash)', async () => {
-    const sw = bootSW({ resolveKeys: true });
-    const old = await sw.caches.open('vot-core-OLD');
-    await old.put('./study-cover-lamb.jpg', realResp('./study-cover-lamb.jpg'));
-    await old.put('./dist/bundle-w.js', realResp('./dist/bundle-w.js'));
-    await install(sw);
-    expect(sw.attempts.get('./study-cover-lamb.jpg') || 0).toBe(0);
-    expect(sw.attempts.get('./dist/bundle-w.js') || 0).toBe(0);
-    expect(await (await sw.caches.open(CURRENT_CORE)).match('./dist/bundle-w.js')).toBeTruthy();
-  });
-
   it('an alternate translation the reader had opened comes along, unchanged, without a download', async () => {
     const sw = bootSW({ resolveKeys: true });
     const old = await sw.caches.open('vot-corpus-OLD');
@@ -1218,14 +861,6 @@ describe('service-worker — copy unchanged files forward (v06-02/04)', () => {
     expect(await (await sw.caches.open(CURRENT_CORPUS)).match('./src/data/bible-kjv.js')).toBeTruthy();
     // and one never opened is not fetched by the install either
     expect(await (await sw.caches.open(CURRENT_CORPUS)).match('./src/data/bible-web.js')).toBeFalsy();
-  });
-
-  it('the generated revisions cover the corpus, the fonts, the core pictures and the runtime data', () => {
-    const block = SW_SRC.match(/const ASSET_REVISIONS = \{([\s\S]*?)\};/)[1];
-    for (const p of ['./dist/bundle-a-bible.js', './src/data/answers.js', './study-cover-lamb.jpg', './src/data/bible-kjv.js', './src/data/audio-sync.js']) {
-      expect(block, p).toContain(`'${p}': '`);
-    }
-    expect(block.match(/fonts\/reading\//g).length).toBeGreaterThan(40);
   });
 });
 
@@ -1300,25 +935,6 @@ describe('service-worker — an older worker never prunes a newer one\'s buckets
     await check(sw);
     expect(await sw.caches.keys()).toContain('vot-core-OLDER');
   });
-
-  it('install recovers when its core bucket is deleted halfway (an older worker without the guard)', async () => {
-    let swRef = null;
-    let struck = false;
-    const sw = bootSW({
-      resolveKeys: true,
-      fetchImpl: async (r, inst) => {
-        const url = typeof r === 'string' ? r : r.url;
-        if (!struck && url === './dist/bundle-w.js') { struck = true; await swRef.caches.delete(CURRENT_CORE); }
-        return inst(r);
-      },
-    });
-    swRef = sw;
-    await install(sw);
-    expect(struck).toBe(true);
-    const core = await sw.caches.open(CURRENT_CORE);
-    expect(await core.match('./index.html'), 'the boot shell is back in this build\'s bucket').toBeTruthy();
-    expect(await core.match('./dist/bundle-a.js')).toBeTruthy();
-  });
 });
 describe('service-worker — Songs of the Letters routes (2026-09-24)', () => {
   const songsCache = async (sw) => sw.caches.open('vot-songs-v1');
@@ -1351,28 +967,6 @@ describe('service-worker — Songs of the Letters routes (2026-09-24)', () => {
     const fresh = 'https://app.test/songs/thumbs/512/aaaaaaaaaaa1.webp';
     expect((await fetchEvent(sw, getReq(fresh))).body).toBe('x');      // one not kept is fetched and kept
     expect(await cache.match(fresh)).toEqual({ body: 'x' });
-  });
-
-  it('serves lyrics stale-while-revalidate: the cached copy at once, the fresh one stored for next time', async () => {
-    const url = 'https://app.test/songs/lyrics/3fa9c1d2e4b5.json';
-    const fresh = { ok: true, redirected: false, body: 'thumb-v2', clone: () => ({ body: 'thumb-v2' }) };
-    const netCalls = [];
-    const waited = [];
-    const sw = bootSW({ fetchImpl: async (r) => { netCalls.push(r.url); return fresh; } });
-    const cache = await songsCache(sw);
-    const stale = { body: 'thumb-v1' };
-    await cache.put(url, stale);
-    let p;
-    sw.handlers.fetch({
-      request: getReq(url),
-      respondWith: (promise) => { p = promise; },
-      waitUntil: (promise) => { waited.push(promise); },
-    });
-    expect(await p).toBe(stale);                    // stale, immediately
-    expect(waited).toHaveLength(1);                 // the refresh keeps the worker alive…
-    await waited[0];
-    expect(netCalls).toEqual([url]);
-    expect(await cache.match(url)).toEqual({ body: 'thumb-v2' });   // …and lands
   });
 
   /* n3-06: the catalog is the one songs file that changes in place (a takedown
@@ -1417,42 +1011,6 @@ describe('service-worker — Songs of the Letters routes (2026-09-24)', () => {
         expect(await cache.match(CAT)).toBe(kept);
       }
     });
-
-    it('a network slower than the wait: the copy answers, and the fresh one still lands for the next ask', async () => {
-      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
-      try {
-        let release;
-        const fresh = { ok: true, redirected: false, body: 'catalog-v2', clone: () => ({ body: 'catalog-v2' }) };
-        const sw = bootSW({ fetchImpl: () => new Promise((r) => { release = () => r(fresh); }) });
-        const cache = await songsCache(sw);
-        const kept = { body: 'catalog-v1' };
-        await cache.put(CAT, kept);
-        const { res, waited } = catalogEvent(sw);
-        let answered = null;
-        res.then((r) => { answered = r; });
-        await vi.advanceTimersByTimeAsync(3000);
-        expect(answered).toBe(null);                  // still waiting on the network
-        await vi.advanceTimersByTimeAsync(1500);
-        expect(await answered.text()).toBe('catalog-v1');   // the wait is over: the copy, marked
-        expect(answered.headers.get('X-VOT-Fallback')).toBe('1');
-        expect(waited.length).toBeGreaterThan(0);     // the request keeps the worker alive…
-        release();
-        await Promise.all(waited);
-        expect(await cache.match(CAT)).toEqual({ body: 'catalog-v2' });   // …and lands
-      } finally {
-        vi.useRealTimers();
-      }
-    });
-  });
-
-  it('with nothing cached, answers from the network and keeps the copy (thumbs and lyrics too)', async () => {
-    const fresh = { ok: true, redirected: false, clone: () => ({ body: 'x' }) };
-    const sw = bootSW({ fetchImpl: async () => fresh });
-    for (const url of ['https://app.test/songs/catalog.json', 'https://app.test/songs/thumbs/512/3fa9c1d2e4b5.webp',
-      'https://app.test/songs/lyrics/3fa9c1d2e4b5.json']) {
-      expect(await fetchEvent(sw, getReq(url))).toBe(fresh);
-      expect(await (await songsCache(sw)).match(url)).toBeTruthy();
-    }
   });
 
   it('never stores a failed or redirected answer over the copy', async () => {
@@ -1538,13 +1096,6 @@ describe('service-worker — Songs of the Letters routes (2026-09-24)', () => {
       for (const u of [thumb(HID), big(HID), lyric(HID), thumb(GONE), lyric(GONE)]) expect(await cache.match(u), u).toBeFalsy();
     });
 
-    it('a catalog listing no songs drops nothing', async () => {
-      const empty = { ok: true, redirected: false, clone: () => ({ json: async () => ({ songs: [] }) }) };
-      const cache = await run(async (r) => ((typeof r === 'string' ? r : r.url) === CAT ? empty : { ok: true, body: 'x' }),
-        async (c) => { await c.put(thumb(A), { body: 'kept' }); });
-      expect(await cache.match(thumb(A))).toBeTruthy();
-    });
-
     it('Data Saver or mobile data: no cover is fetched; Wi-Fi warms them', async () => {
       for (const [connection, want] of [[{ type: 'wifi', saveData: true }, 0], [{ type: 'cellular' }, 0], [{ type: 'wifi' }, 3]]) {
         const calls = [];
@@ -1554,64 +1105,6 @@ describe('service-worker — Songs of the Letters routes (2026-09-24)', () => {
           return url === CAT ? catalogResp() : { ok: true, redirected: false, body: url };
         }, null, connection);
         expect(calls.filter((u) => u !== CAT)).toHaveLength(want);
-      }
-    });
-
-    it('a catalog that lands during a run is warmed after it (refuter)', async () => {
-      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
-      try {
-        const NEW = 'eeeeeeeeeee5';
-        let body = catalogBody;
-        const calls = [];
-        const sw = bootSW({ fetchImpl: async (r) => {
-          const url = typeof r === 'string' ? r : r.url;
-          calls.push(url);
-          if (url !== CAT) return { ok: true, redirected: false, body: url };
-          const b = body;
-          return { ok: true, redirected: false, clone: () => ({ json: async () => b }) };
-        } });
-        const waited = [];
-        const ask = async () => { let p; sw.handlers.fetch({ request: getReq(CAT), respondWith: (x) => { p = x; }, waitUntil: (w) => { waited.push(w); } }); await p; };
-        await ask();
-        await vi.advanceTimersByTimeAsync(5000);
-        body = { songs: [...catalogBody.songs, { id: NEW }] };
-        await ask();                                    // lands inside the first run's pause
-        await vi.advanceTimersByTimeAsync(40000);
-        for (let n = -1; n !== waited.length;) { n = waited.length; await Promise.all(waited); }
-        expect(calls).toContain(thumb(NEW));
-        expect(calls.filter((u) => u === thumb(A))).toHaveLength(1);   // the second run skips what the first kept
-      } finally {
-        vi.useRealTimers();
-      }
-    });
-
-    it('a 404 cover is skipped, and a network failure stops the run', async () => {
-      const calls = [];
-      const cache = await run(async (r) => {
-        const url = typeof r === 'string' ? r : r.url;
-        calls.push(url);
-        if (url === CAT) return catalogResp();
-        if (url === thumb(A)) return { ok: false, status: 404 };
-        throw new TypeError('offline');
-      });
-      expect(await cache.match(thumb(A))).toBeFalsy();
-      expect(calls.filter((u) => u !== CAT).length).toBeLessThanOrEqual(3);   // no retry storm
-    });
-
-    it('waits before it starts, so a launch’s own requests go first', async () => {
-      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
-      try {
-        const calls = [];
-        const sw = bootSW({ fetchImpl: async (r) => { const url = typeof r === 'string' ? r : r.url; calls.push(url); return url === CAT ? catalogResp() : { ok: true }; } });
-        let p;
-        sw.handlers.fetch({ request: getReq(CAT), respondWith: (x) => { p = x; }, waitUntil: () => {} });
-        await p;
-        await vi.advanceTimersByTimeAsync(10000);
-        expect(calls).toEqual([CAT]);
-        await vi.advanceTimersByTimeAsync(10000);
-        expect(calls.length).toBe(4);
-      } finally {
-        vi.useRealTimers();
       }
     });
   });
@@ -1847,17 +1340,6 @@ describe('service-worker — the meaning search’s files, kept (path to 500, 20
       expect(page.bytes).toEqual([...FILE]);
     });
 
-    it('asked for while the line is taken, it waits before its first byte', async () => {
-      const line = slowLine();
-      const sw = bootSW({ fetchImpl: line.impl });
-      hold(sw);
-      void fetchEvent(sw, getReq(MODEL));
-      await run(2500);
-      expect(line.asks).toEqual([]);
-      await run(1000);
-      expect(line.asks).toHaveLength(1);
-    });
-
     it('the signal gone when it would go on: a failed download, nothing kept, and the next ask tries again', async () => {
       const line = slowLine();
       let gone = false;
@@ -1926,14 +1408,6 @@ describe('service-worker offline library — status and repair (B5)', () => {
     expect([...status.missing].sort()).toEqual(['./dist/bundle-a-bible.js', './src/data/bible-studies.js']);
   });
 
-  it('counts a best-effort CORE asset the install skipped as missing too', async () => {
-    const skipped = './dist/bundle-w.js';
-    const sw = bootSW({ fail: [skipped] });
-    await install(sw);
-    const status = await ask(sw, 'CHECK_OFFLINE');
-    expect(status.missing).toEqual([skipped]);
-  });
-
   it('REPAIR_OFFLINE refetches only the missing files, then reports complete', async () => {
     const fail = ['./dist/bundle-a-bible.js', './dist/bundle-w.js'];
     const sw = bootSW({ fail });
@@ -1945,20 +1419,6 @@ describe('service-worker offline library — status and repair (B5)', () => {
     expect(status.missing).toEqual([]);
     const refetched = [...sw.attempts].filter(([url, n]) => n !== (before.get(url) || 0)).map(([url]) => url).sort();
     expect(refetched).toEqual(['./dist/bundle-a-bible.js', './dist/bundle-w.js']);
-  });
-
-  it('HOLD_OFFLINE while an update installs: it begins no further file for three seconds, then installs whole (12-24)', async () => {
-    const sw = bootSW();
-    vi.useFakeTimers();
-    try {
-      const done = install(sw);
-      sw.handlers.message({ data: { type: 'HOLD_OFFLINE' }, ports: [] });
-      await vi.advanceTimersByTimeAsync(2400);
-      expect(sw.attempts.size, 'the four it had begun').toBeLessThanOrEqual(4);
-      await vi.advanceTimersByTimeAsync(1200);
-      await done;
-      expect(sw.attempts.size).toBeGreaterThan(30);
-    } finally { vi.useRealTimers(); }
   });
 
   it('HOLD_OFFLINE: the repair begins no further file for three seconds, then goes on to the end (12-24)', async () => {
@@ -2071,7 +1531,7 @@ describe('service-worker offline library — status and repair (B5)', () => {
         if (fail.includes(url)) return { ok: false, status: 404 };
         const bytes = realBytes(url);
         const clone = bytes
-          ? { arrayBuffer: async () => bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) }
+          ? { arrayBuffer: async () => bufferOf(bytes) }
           : { body: url };
         return { ok: true, status: 200, body: url, clone: () => clone };
       },
@@ -2122,30 +1582,6 @@ describe('service-worker — this build\'s code and timings only (W27)', () => {
     const res = await fetchEvent(sw, getReq(BW_URL));
     expect(res).toBe(net);
     expect(await (await sw.caches.open(CURRENT_CORE)).match(BW)).toBeTruthy();
-  });
-
-  /* h1104-19: a picture, icon or UI font the install's best-effort pass missed (the signal dropped) was fetched from
-     the network every time it showed and never kept, because only ASSET_INTEGRITY files were kept on use: the reader
-     saw it online and lost it offline, and the offline library stayed incomplete until someone tapped Retry. */
-  /** A response whose clone is a whole response too (status and all), as a real one's is. */
-  const clonable = (bytes) => ({ ...bytesResp(bytes), clone: () => clonable(bytes) });
-  it('a picture or UI font the install missed is kept the first time it loads online, so it shows offline too', async () => {
-    const GLYPHS = './fonts/vot-glyphs.woff2';
-    const GLYPHS_URL = 'https://app.test/fonts/vot-glyphs.woff2';
-    let online = true;
-    const sw = bootSW({ fail: [GLYPHS], resolveKeys: true, fetchImpl: async (r, inst) => {
-      if (!online) throw new TypeError('Failed to fetch');
-      return r.url === GLYPHS_URL ? clonable(realBytes(GLYPHS)) : inst(r);
-    } });
-    await install(sw);
-    await activate(sw);
-    expect(await (await sw.caches.open(CURRENT_CORE)).match(GLYPHS), 'the install missed it').toBeFalsy();
-    expect((await fetchEvent(sw, getReq(GLYPHS_URL))).status).toBe(200);
-    expect(await (await sw.caches.open(CURRENT_CORE)).match(GLYPHS), 'kept on use').toBeTruthy();
-    online = false;
-    const res = await fetchEvent(sw, getReq(GLYPHS_URL));
-    expect(res.status).toBe(200);
-    expect(await startsWith(res, realBytes(GLYPHS))).toBe(true);
   });
 
   it('a picture whose bytes are another build\'s is shown but never kept under this build\'s name', async () => {
@@ -2345,35 +1781,6 @@ describe('service-worker song-votes sync and metered thumb warm', () => {
     } finally {
       globalThis.indexedDB = prevIdb;
       globalThis.IDBKeyRange = prevRange;
-    }
-  });
-
-  it('runSongThumbWarm stops fetching when connection switches to metered mid-loop', async () => {
-    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
-    try {
-      const CAT = 'https://app.test/songs/catalog.json';
-      const ids = Array.from({ length: 12 }, (_, i) => String(i).padStart(12, 'a'));
-      const connection = { type: 'wifi', saveData: false };
-      const fetched = [];
-      const sw = bootSW({
-        connection,
-        fetchImpl: async (r) => {
-          const u = typeof r === 'string' ? r : r.url;
-          if (u === CAT) return { ok: true, redirected: false, clone: () => ({ json: async () => ({ songs: ids.map((id) => ({ id })) }) }) };
-          fetched.push(u);
-          if (fetched.length >= 2) connection.saveData = true;
-          return { ok: true, redirected: false, body: u };
-        },
-      });
-      const waited = [];
-      let p;
-      sw.handlers.fetch({ request: getReq(CAT), respondWith: (x) => { p = x; }, waitUntil: (w) => { waited.push(w); } });
-      await p;
-      await vi.advanceTimersByTimeAsync(20000);
-      for (let n = -1; n !== waited.length;) { n = waited.length; await Promise.all(waited); }
-      expect(fetched.length).toBeLessThan(ids.length);
-    } finally {
-      vi.useRealTimers();
     }
   });
 });

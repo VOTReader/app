@@ -2,7 +2,8 @@
 # per file. Everything else runs in vmThreads (a fresh VM context per file, jsdom set up once per worker). These fail
 # there - cross-context instanceof, globals the VM context does not carry - and pass in forks. A file that fails only
 # under VOT_VITEST_FAST=1 belongs here. One path per line; see the end of vitest.config.js (network ln1, 2026-10-05).
-app/src/main/assets/service-worker-1.contract.test.js
+app/src/main/assets/lazy-loader.test.js
+app/src/main/assets/service-worker.test.js
 app/src/main/assets/src/components/ErrorBoundary.test.jsx
 app/src/main/assets/src/search/cache.test.js
 app/src/main/assets/src/search/semantic.test.js
