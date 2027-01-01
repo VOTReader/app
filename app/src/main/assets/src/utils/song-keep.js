@@ -965,6 +965,8 @@ export const SongKeep = {
   noteFor,
   waiting,
   lineLost,
+  /** Whether what is kept is known yet: a cold start reads it first. */
+  isRead: () => _loaded || _native(),
   /** Resolves once the web's kept songs are read (tests, the boot restore). */
   ready: () => _ensureLoaded(),
   /** Tests only: the stall time, shortened. @param {number} ms */

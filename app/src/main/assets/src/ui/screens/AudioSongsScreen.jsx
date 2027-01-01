@@ -120,7 +120,7 @@ export function AudioSongsScreen({ route, onPush, onReplaceTop, onBack, rootBack
   return (
     <ScreenLayout utility={utility} hideTabsBtn={strip || top.k === 'find'}>
       <div className={'songs-screen is-' + top.k}>
-        <OfflineNote text={deviceCopy('You’re offline. ' + (SongKeep.keptIds().length ? 'The songs on this phone still play.' : 'No songs are on this phone yet.'))} />
+        <OfflineNote text={deviceCopy('You’re offline.' + (SongKeep.keptIds().length ? ' The songs on this phone still play.' : SongKeep.isRead() ? ' No songs are on this phone yet.' : ''))} />
         {body}
       </div>
     </ScreenLayout>
