@@ -30,6 +30,7 @@ import { dataFile } from './data-file.js';
  * @property {Object<string,string[]>} [ALIKE]  a word -> the others that sound the same
  * @property {Object<string,any>} [PEOPLE]  a person or a place, by name -> the passage that tells of him first
  * @property {Object<string,string>} [ORIGINAL]  a Hebrew or Greek word's name in our letters -> its Strong's number
+ * @property {Object<string,string>} [ORIGINAL_OF]  "G rapture": its tongue and the English it is asked for by -> its number
  * @property {Array<Object>} NAMED_PASSAGES
  * @property {Object<string,Object>} NAMED_PASSAGE_INDEX
  * @property {Object<string,number>} WORD_NUMS
@@ -83,7 +84,8 @@ export function searchData() {
 never at boot. `synonyms` go both ways (a word in two groups reads the last; 'lord', 'god' and 'father' are in none, being in
 every search); `everyday` words are searched as the letters' own for them (engine.js search), their verses those of the topic
 a row names third; `passages` are the names a passage goes by, `people` the passage a name alone is told in; `original` the names
-of Hebrew and Greek words in our letters, by Strong's number (original-word.js). */
+of Hebrew and Greek words in our letters, by Strong's number, and the English one is asked for by where its verses would not tell
+(original-word.js). */
 const FILE = dataFile((json) => takeReaderWords(json));
 /** Name the file (ui/_entry-d.js); readerWords() resolves once its words are in the tables (data-file.js). */
 export const setReaderWordsSource = FILE.source;
@@ -125,6 +127,7 @@ export function takeReaderWords(file) {
   D.EVERYDAY = everyday;
   D.PEOPLE = Object.assign(bare(), ...(file.people || []).map(([at, names]) => Object.fromEntries(list(names).map((n) => [n, passageAt(at)]))));
   D.ORIGINAL = Object.assign(bare(), ...(file.original || []).map(([no, names]) => Object.fromEntries(list(names).map((n) => [n, no]))));
+  D.ORIGINAL_OF = Object.assign(bare(), ...(file.original || []).map(([no, , english]) => Object.fromEntries(list(english || '').map((w) => [no[0] + ' ' + w, no]))));
   D.NAMED_PASSAGES = passages;
   D.NAMED_PASSAGE_INDEX = index;
   VIEWS.delete(D);

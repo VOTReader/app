@@ -14,7 +14,7 @@ import { byWorth, isTopicWord, keepTopic, openings, setWorth, setWorthSource, sa
 import { lineHolders, readAs, LINE_MIN, LINE_LEADS } from './typed-line.js';
 import { askOthers, withOthers, setWordings, setWordingsSource, readyWordings, whenWordings } from './other-bibles.js';
 import { bibleTyped, inItsBible, COMES_MS } from './other-tongues.js';
-import { inTheOriginal, nameTyped, numberTyped, wordsVerses } from './original-word.js';
+import { askedFor, inTheOriginal, listedName, nameTyped, numberTyped, wordFor, wordsVerses } from './original-word.js';
 import { lineAsCompared, textAsCompared } from './compared.js';
 import { saidFirst } from './said-first.js';
 import { suggest as offered, suggestNames, nameSteps } from './suggest.js';
@@ -2908,23 +2908,25 @@ function searchDate(query, when) {
  * typed (`options.asTyped`: always so).
  * @param {string} query
  * @param {Parameters<typeof searchWords>[1] & { asTyped?: boolean }} [options]
- * @returns {Promise<Awaited<ReturnType<typeof searchWords>> & { asked?: { topic: string, side: string | null, from?: string, says?: string }, dated?: { label: string, exact: boolean, n: number, end?: boolean }, word?: { no: string, root: string, times: number }, added?: boolean, without?: string[] }>}
+ * @returns {Promise<Awaited<ReturnType<typeof searchWords>> & { asked?: { topic: string, side: string | null, from?: string, says?: string }, dated?: { label: string, exact: boolean, n: number, end?: boolean }, word?: { no: string, root: string, said: string, times: number, also?: { no: string, said: string }[] }, added?: boolean, without?: string[] }>}
  *   `asked`: the topic searched in place of what was typed (`from`: the everyday word it stands for) and the side it named,
  *   which the page shows first. `word`: the Hebrew or Greek word whose verses these are. `without`: the sides whose texts did not load.
  */
 async function search(query, options) {
   const spoken = await inTongue(query, options);
   if (spoken) return spoken;
-  const names = searchData().ORIGINAL || {}, name = nameTyped(asName(query), names), no = numberTyped(query) || names[name], word = no ? await originalWord(no, options) : null;
+  const names = searchData().ORIGINAL || {}, typed = asName(query), no = numberTyped(query) || names[nameTyped(typed, names)], sought = no || (/^["\u201C-\u201F]/.test(query) ? null : askedFor(nameWords(query)));
+  const word = sought ? await originalWord(sought, options) : null;
   if (!word) return inEnglish(query, options);
   if (options && options.signal && options.signal.aborted) return { parsed: null, results: [], aborted: true };
+  const name = nameTyped(typed, names) || (sought === no ? '' : listedName(word.no, names));
   const r = name ? await inEnglish(name, options) : { parsed: parseTextQuery(query), results: [], parsedTerms: [], textQuery: null, capped: [], corrections: [] };
   return r.aborted ? r : word.verses ? inTheOriginal(r, word) : name ? r : { ...r, without: ['scriptures'] };
 }
 
-/** A word of the Hebrew or Greek by Strong's number (original-word.js); null when he has no such word, or the Bible is not searched. No `verses`: its
- *  files did not come. @param {string} no @param {any} options @returns {Promise<any>} */
-async function originalWord(no, options) {
+/** A word of the Hebrew or Greek by Strong's number or its English (original-word.js); null when there is no such word, or the Bible is not searched.
+ *  No `verses`: its files did not come. @param {string|{ tongue: string, english: string }} sought @param {any} options @returns {Promise<any>} */
+async function originalWord(sought, options) {
   const o = options || {}, at = o.scope || {};
   if (o.corpus === 'volumes' || (at.volumeId && at.volumeId !== 'bible')) return null;
   await ensureReady(o);
@@ -2935,7 +2937,8 @@ async function originalWord(no, options) {
   };
   /** @type {any} */ let timer = 0;
   const late = new Promise((done) => { timer = setTimeout(() => done({}), COMES_MS); });
-  return Promise.race([wordsVerses(no, verseAt, (w) => docFreq(w) / msIndex.documentCount).catch((e) => { othersFault(e); return {}; }), late]).finally(() => clearTimeout(timer));
+  const share = (/** @type {string} */ w) => docFreq(w) / msIndex.documentCount, found = typeof sought === 'string' ? wordsVerses(sought, verseAt, share) : wordFor(sought, verseAt, share, searchData().ORIGINAL_OF || {});
+  return Promise.race([found.catch((e) => { othersFault(e); return {}; }), late]).finally(() => clearTimeout(timer));
 }
 
 /** A search of the English texts: everything but a line in another tongue, or a word of the original's.

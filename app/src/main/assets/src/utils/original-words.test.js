@@ -73,6 +73,13 @@ describe('where else a word stands', () => {
   });
 });
 
+it('the word an English one stands for is the one his Bible puts so, whichever way he spells it', () => {
+  const kjv = new Function(text('bible-kjv.js') + ';return BIBLE_KJV;')(), textAt = ([b, c, v]) => kjv[b][c].find((x) => x.n === v).text;
+  const want = { G: { peace: 'G1515', grace: 'G5485', sin: 'G266', church: 'G1577', word: 'G3056', savior: 'G4990', neighbor: 'G4139', repentance: 'G3341' }, H: { peace: 'H7965', law: 'H8451', spirit: 'H7307', mercy: 'H2617', covenant: 'H1285' } };
+  for (const [tongue, asked] of Object.entries(want)) expect(Object.fromEntries(Object.keys(asked).map((q) => [q, OriginalText.forEnglish(tongue, q, textAt)[0]]))).toEqual(asked);
+  expect([OriginalText.forEnglish('H', 'church', textAt), OriginalText.forEnglish('G', 'the', textAt)]).toEqual([[], []]);
+});
+
 describe('a verse, word by word', () => {
   it('Genesis 1:1, from the right: the word, its sound, its English and Strong’s entry', () => {
     const [{ n, words: v }] = words('genesis', 1, 1);

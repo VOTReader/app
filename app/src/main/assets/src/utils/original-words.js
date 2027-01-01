@@ -27,13 +27,17 @@ const wordsOf = (id) => (id === 'matthew' ? 'matthew-plain' : id);
 /** Words whose past or plural has other letters, each with the one it goes by. @type {Record<string, string>} */
 const IRREGULAR = Object.fromEntries('came come,went go,gone go,spake speak,spoke speak,spoken speak,saith say,said say,begat beget,begotten beget,bare bear,bore bear,born bear,borne bear,made make,gave give,given give,took take,taken take,saw see,seen see,knew know,known know,sent send,slew slay,slain slay,smote smite,fell fall,fallen fall,stood stand,sat sit,ate eat,eaten eat,brought bring,found find,left leave,kept keep,sought seek,taught teach,wrote write,written write,chose choose,chosen choose,built build,told tell,thought think,sware swear,sworn swear,men man,women woman,children child,brethren brother,feet foot,wives wife,lives life,forever ever'
   .split(',').map((x) => x.split(' ')));
-/** English words, each without its ending: the King James and a plain rendering write one word two ways ("maketh", "makes").
+/** English words, each without its ending: the King James and a plain rendering write one word two ways ("maketh", "makes"; "saviour", "savior").
  *  @param {string} text @returns {string[]} */
 const stems = (text) => (text.toLowerCase().replace(/[\u2019']s\b/g, '').match(/[a-z]+/g) || [])
-  .map((t) => (IRREGULAR[t] || t).replace(/^(.{3,}?)(?:eth|est|ing|ies|ied|ed|es|s|e|y)$/, '$1').replace(/([^aeiouls])\1$/, '$1'));
+  .map((t) => (IRREGULAR[t] || t).replace(/^(.{2,})our/, '$1or').replace(/^(.{3,}?)(?:eth|est|ing|ies|ied|ed|es|s|e|y)$/, '$1').replace(/([^aeiouls])\1$/, '$1'));
 /** Words too small to ask after, unless they are all there is. */
 const LITTLE = new Set(stems('a also am an and are art as at be been but by did didst do dost doth even for from had has hast hath have he her him himself his i in into is it its let may mayest me might mightest mine my nor not o of on or our out shall shalt she should so that the thee their them themselves then there therefore these they thine this those thou thy to unto up upon us was we were wert when wherefore which who whom whose will wilt with would yea ye you your'));
+/** What the King James has for a word, as its entry lists it: "(be-)love(-ed)" is "love" and "beloved". @param {string} kjv */
+const putBy = (kjv) => new Set(stems(kjv + ' ' + kjv.replace(/-\) |[()-]/g, '')));
 const w = /** @type {any} */ (window);
+/** A tongue's entries, a line each; undefined until its dictionary is on the page. @param {string} tongue @returns {string[]|undefined} */
+const linesOf = (tongue) => w.STRONGS?.[tongue] && (w.STRONGS[tongue].entries ||= w.STRONGS[tongue].e.split('\n'));
 /** @param {(done: () => void, fail: () => void) => void} put @returns {Promise<void>} */
 const once = (put) => new Promise((done, fail) => put(/** @type {any} */ (done), fail));
 
@@ -50,9 +54,9 @@ export const OriginalText = {
   /** Strong's entry for a number ("G25"): null when he has none, undefined until its dictionary is on the page.
    *  @param {string} no @returns {any} */
   entry(no) {
-    const dict = w.STRONGS?.[no[0]];
-    if (!dict) return undefined;
-    const [root, said, entry, kjv, count] = ((dict.entries ||= dict.e.split('\n'))[no.slice(1)] || '').split('|');
+    const lines = linesOf(no[0]);
+    if (!lines) return undefined;
+    const [root, said, entry, kjv, count] = (lines[Number(no.slice(1))] || '').split('|');
     return root ? { no, root, said, entry, kjv, count } : null;
   },
 
@@ -72,7 +76,7 @@ export const OriginalText = {
    *  many of these and in few others; where none is, one that many of the rest have ("sexual immorality", fornication in the King James).
    *  @param {string[]} texts @param {string} kjv @param {(word: string) => number} share how much of all texts has a word @returns {string[][]} */
   putSo(texts, kjv, share) {
-    const its = new Set(stems(kjv + ' ' + kjv.replace(/-\) |[()-]/g, '')));
+    const its = putBy(kjv);
     const words = texts.map((t) => (t.match(/[a-z]+/gi) || []).map((said) => ({ said, is: stems(said)[0] })));
     const told = (/** @type {typeof words} */ lists, /** @type {(is: string) => boolean} */ may, /** @type {number} */ held, /** @type {number} */ oftener) => {
       /** @type {Map<string, number>} */ const n = new Map(), tells = new Map();
@@ -90,6 +94,29 @@ export const OriginalText = {
     };
     const put = told(words, (is) => its.has(is), 1, 3.5), rest = words.filter((_, i) => !put[i].length), others = told(rest, (is) => !LITTLE.has(is), Math.max(2, rest.length * 0.15), 20);
     return put.map((p) => (p.length ? p : /** @type {string[]} */ (others.shift())));
+  },
+
+  /** Whether two English words are one but for the ending. @param {string} a @param {string} b */
+  alike: (a, b) => stems(a)[0] === stems(b)[0],
+
+  /** The words of a tongue an English one stands for, the surest first, by their numbers: of those the King James puts so, the one most of whose
+   *  verses say it in his Bible; where none does ("witchcraft"), the most used. Its entries and places are on the page.
+   *  @param {string} tongue 'G' or 'H' @param {string} english @param {(place: [string, number, number]) => string} textAt @returns {string[]} */
+  forEnglish(tongue, english, textAt) {
+    const is = stems(english)[0] || '', like = is.slice(0, 3);
+    if (!is || LITTLE.has(is)) return [];
+    /** @type {Map<any, boolean>} */ const read = new Map();
+    const says = (/** @type {[string, number, number]} */ place) => {
+      if (!read.has(place)) { const t = textAt(place); read.set(place, t.toLowerCase().includes(like) && stems(t).includes(is)); }
+      return read.get(place);
+    };
+    const all = (linesOf(tongue) || []).flatMap((line, n) => {
+      const kjv = line.split('|')[3] || '';
+      if (!kjv.toLowerCase().includes(like) || !putBy(kjv).has(is)) return [];
+      const at = OriginalText.places(tongue + n), said = at.filter(says).length;
+      return at.length ? [{ no: tongue + n, at: at.length, sure: said * said / at.length }] : [];
+    }).sort((a, b) => b.sure - a.sure || b.at - a.at);
+    return all.filter((x) => x === all[0] || x.sure > all[0].sure / 10).map((x) => x.no);
   },
 
   /**

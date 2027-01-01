@@ -48,8 +48,9 @@ const lineOf = (/** @type {Line} */ line) => line.map((/** @type {any} */ p, i) 
 /** The line over the letters of a date (search/letter-dates.js). @param {{ label: string, exact: boolean, n: number, end?: boolean }} d @returns {Line} */
 const datedLine = (d) => (d.end ? ['The ', { b: d.label + ' letters' }, '.'] : d.exact ? [d.n === 1 ? 'The letter of ' : 'The ' + d.n + ' letters of ', { b: d.label }, '.'] : ['No letter is from ', { b: d.label }, '. These are the nearest.']);
 
-/** The line over the verses of a Hebrew or Greek word (search/original-word.js). @param {{ no: string, root: string, times: number }} w @returns {Line} */
-const wordLine = (w) => [{ b: w.root }, ' (' + w.no + '): ' + (w.times === 1 ? 'once' : w.times.toLocaleString('en-US') + ' times') + ' in the ' + (w.no[0] === 'G' ? 'New' : 'Old') + ' Testament.'];
+/** The line over the verses of a Hebrew or Greek word (search/original-word.js). @param {{ no: string, root: string, said: string, times: number, also?: { no: string, said: string }[] }} w @param {(q: string) => void} search @returns {Line} */
+const wordLine = (w, search) => [{ b: w.root }, ', ' + w.said + ' (' + w.no + '): ' + (w.times === 1 ? 'once' : w.times.toLocaleString('en-US') + ' times') + ' in the ' + (w.no[0] === 'G' ? 'New' : 'Old') + ' Testament.',
+  ...(w.also || []).flatMap((x, i) => [i ? ', ' : ' Also ', { say: x.said, go: () => search(x.no) }]), ...((w.also || []).length ? ['.'] : [])];
 
 /** A list, ten at a time; how far it was opened is kept with the search (srch-memory). @param {{ entries: any[], memo: string, slot: string, card: (e: any, i: number) => any }} props */
 export function PagedList({ entries, memo, slot, card }) {
@@ -211,7 +212,7 @@ export function useSearchAnswer(run, { tab, side, here = null, searchScope = nul
     : state.stopWordsOnly ? ['“' + answered + '” is in nearly every verse and letter. Add another word to search.']
     : !state.results.length ? []
     : state.dated ? datedLine(state.dated)
-    : state.word ? wordLine(state.word)
+    : state.word ? wordLine(state.word, searchFor)
     : state.asked ? ['Showing ', { b: state.asked.says || state.asked.topic }, state.asked.from ? ' for “' + state.asked.from + '”. ' : '. ',
       { say: state.asked.from ? 'Search “' + state.asked.from + '” itself' : 'Search all the words', go: () => { closeSuggest(); setTypedFor(qTrim); } }]
     : gone.length ? [gone.length > 3 ? 'No text has most of these words. ' : 'No text has ' + quoted(gone) + '. ', ...(instead ? ['Search ', toTap(instead), ' instead.'] : [unsaid ? 'These are the nearest by meaning.' : 'Showing results for the other words.'])]

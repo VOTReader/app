@@ -23,7 +23,7 @@ read. Topics, everyday words and questions are served too, and never at its cost
 | a line a verse says whole ("it is finished") | that verse, before the letters that quote it | `said-first.js` |
 | a line as another translation has it | the verse, shown and opened in that translation | `wordings.js`, `other-bibles.js` |
 | a line in Spanish, Greek or Hebrew | the verse, shown and opened in that Bible | `other-tongues.js` |
-| a Hebrew or Greek word by Strong's number ("G25") or its name ("hesed", `original` in search-words.json) | every verse it stands in, its English marked | `original-word.js` |
+| a Hebrew or Greek word by Strong's number ("G25"), its name ("hesed") or its English ("the greek word for love") | every verse it stands in, its English marked | `original-word.js`, `original` in search-words.json |
 | a quote with slips in it | the text holding most of it | `align.js`, `stage-align.js` |
 | what a passage says, in other words | the passage the model means | `semantic.js`, `stage-meaning.js` |
 | a title | the text, the original before its reprint | `titles.js`, `stage-titles.js`, `stage-originals.js` |
@@ -108,6 +108,8 @@ until it shipped, the right text was first in 370 (352 before), in the first fiv
 - `titles`: words a title is remembered by for its own. They match titles alone.
 - `passages`: a passage and every name it goes by, what a reader says of it too ("jesus feeds the four thousand"). Only the whole name opens it, in
   any order and form, so a name added touches no other search. A heading of the Bible needs no row.
+- `original`: a Hebrew or Greek word's names in our letters. Its English is found by itself (the word whose verses say it, in the Bible he reads);
+  a third item is for what that misses ("rapture", harpazo).
 - `people`: a name typed alone and the passage that tells of him first. Only where the page began with a verse that does not
   ("solomon" gave 1 Kings 11:12); a name in `passages` is left out here.
 - `alike`: real words heard for one another.
