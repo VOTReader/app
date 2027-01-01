@@ -46,7 +46,7 @@ export const CHECKS = [
   { id: 'hashes', run: 'node tools/check-asset-integrity.js && node tools/sync-csp-hashes.js --check', on: APP },
   { id: 'versions', run: 'node tools/check-corpus-version.js --check && node tools/check-search-index-version.js --check', on: APP },
   { id: 'files', run: 'node tools/list-runtime-src-assets.js --check && node tools/check-apk-assets.js', on: /^app\/(build\.gradle\.kts$|src\/main\/assets\/(?!.*\.test\.jsx?$))/ },
-  { id: 'kotlin', run: (WIN ? 'gradlew.bat' : './gradlew') + ' -q :app:testDebugUnitTest', on: KOTLIN },
+  { id: 'kotlin', run: (WIN ? '.\\gradlew.bat' : './gradlew') + ' -q :app:testDebugUnitTest', on: KOTLIN },
   // by name only, Mondays at night (D:/Swarm/tools/vot-publish.py): the websites' pages as they are today, and every test with the clock 400 days ahead
   { id: 'site-links', run: 'python tools/fetch-site-pages.py && npx vitest run app/src/main/assets/src/utils/site-link.test.js', on: NEVER },
   { id: 'clock', run: 'npm run -s test:clock -- +400d --tz America/Denver', on: NEVER },
