@@ -2,7 +2,7 @@
    never from here. */
 
 import { UiIcon } from './UiIcon.jsx';
-import { whole, nowrap } from './UiParts.jsx';
+import { FootBar, whole, nowrap } from './UiParts.jsx';
 import { longDate, dayWord } from '../../utils/plan-now.js';
 import { useDateField } from '../../hooks/use-date-field.js';
 
@@ -106,9 +106,9 @@ export function DateBox({ label, said, value, min, max, onChange }) {
 /** The foot that stays: what stands now, and the one thing to press. @param {{ label?: string, was?: string, value: any, children: any }} props was: what it was before the change */
 export function PlanFoot({ label, was, value, children }) {
   return (
-    <div className="pl-foot">
+    <FootBar className="pl-foot">
       <p className="pl-foot-text" aria-live="polite">{label ? <span className="pl-foot-sub">{label}</span> : null}{was ? <s><span className="sr-only">was </span>{was}</s> : null}<span>{whole(value)}</span></p>
       {children}
-    </div>
+    </FootBar>
   );
 }

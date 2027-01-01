@@ -9,7 +9,7 @@
 import { formatBytes, SPACE_MARGIN } from './OfflineAudioControls.jsx';
 import { VoicePickSheet } from './VoicePicker.jsx';
 import { DownloadConfirmSheet, holdForWifi, heldForWifi, subscribeHeld } from './DownloadConfirm.jsx';
-import { ListGroup, ListRow, SectionLabel, Chip, whole } from './UiParts.jsx';
+import { FootBar, ListGroup, ListRow, SectionLabel, Chip, whole } from './UiParts.jsx';
 import { downloadVoiceOptions } from './CollectionDownload.jsx';
 import { formatClock } from '../../utils/format-clock.js';
 import {
@@ -386,10 +386,10 @@ function Footer({ plan, free, told, onApply }) {
   else if (both) line2 = <><span className="dl-footer-warn">{removeLine}</span>{freeText ? ' · ' + freeText : ''}</>;
   const label = short || removing ? 'Apply' : 'Download';
   return (
-    <div className="dl-footer" role="region" aria-label="What Apply does">
+    <FootBar className="dl-footer" role="region" aria-label="What Apply does">
       <div className="dl-footer-text"><p>{line1}</p>{line2 ? <p className="dl-footer-sub">{line2}</p> : null}</div>
       <button type="button" className="dl-footer-go" disabled={!!short} onClick={onApply}>{label}</button>
-    </div>
+    </FootBar>
   );
 }
 

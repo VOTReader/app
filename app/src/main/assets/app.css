@@ -498,6 +498,7 @@
         --dock-sys: calc(max(env(safe-area-inset-bottom, 0px), var(--inset-bottom, 0px)) + var(--google-bar, 0px));   /* and Google's search bar over chosen words with no sheet (google-bar.js) */
         --dock-floor: max(22.4px, calc(var(--dock-sys) + 6.4px));   /* no text: at 180% a cut-off line showed under the pill */
         --dock-player: 0px; --dock-transport: 0px; --dock-context: 0px; --dock-find: 0px;
+        --dock-foot: 0px;   /* a page's own bar at the foot says its height (FootBar) */
         --dock-tabbar: 0px;
         /* The top bar's bottom edge. --bar-h is its 44px row + 2 x 6px. */
         --dock-nav-bottom: calc(var(--inset-top, 0px) + var(--bar-h));
@@ -543,7 +544,7 @@
       }
       /* Where a toast's edge goes: --dock-toast-bottom or --dock-toast-top; exactly one of them is auto. */
       body {
-        --dock-message: calc(var(--dock-floor) + var(--dock-player) + var(--dock-transport) + var(--dock-find) + var(--dock-context) + 0.6rem);
+        --dock-message: calc(var(--dock-floor) + var(--dock-player) + var(--dock-transport) + var(--dock-find) + var(--dock-context) + var(--dock-foot) + 0.6rem);
         --dock-toast-bottom: var(--dock-message); --dock-toast-top: auto;
         --dock-under-nav: calc(var(--dock-nav-bottom) + var(--offline-strip-h, 0px) + 8px);
       }
@@ -553,8 +554,6 @@
         body:has(.find-pill) .ascroll-dwell-row { display: none; }
         body.autoscroll-on:has(.ascroll-pill.is-expanded):has(.find-pill) { --dock-transport: 60px; }
       }
-      /* A plan's foot is a bar the lane does not know the height of: a toast goes under the top bar. */
-      body:has(:where(.pl-foot)) { --dock-toast-bottom: auto; --dock-toast-top: var(--dock-under-nav); }
       /* While a bottom sheet is open a toast takes the top lane, never the sheet's Discard / Save row. Full-screen
          layers keep the bottom one; the selection bar's rule below still wins (:where keeps this at body weight). */
       body:has(:where([aria-modal="true"]:not(.tab-switcher, .picker-screen))) { --dock-toast-bottom: auto; --dock-toast-top: calc(var(--inset-top, 0px) + 8px); }
