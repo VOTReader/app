@@ -1357,6 +1357,21 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
               onToggle={() => onToggle("showSectionHeadings")}
             />
             <SettingsRow
+              label="Verses in paragraphs"
+              desc="Like a printed page"
+              find="paragraph verse numbers hide no numbers continuous flowing text prose book layout one line each"
+              checked={!!settings.bibleParagraphs}
+              onToggle={() => onToggle("bibleParagraphs")}
+            />
+            {settings.bibleParagraphs && (
+              <SettingsRow
+                label="Verse numbers"
+                find="hide"
+                checked={settings.verseNumbers !== false}
+                onToggle={() => onToggle("verseNumbers")}
+              />
+            )}
+            <SettingsRow
               label="Poetry in lines"
               desc="The Psalms and the prophets, set as in a printed Bible"
               find="psalm psalms poem poems song songs isaiah verse lines paragraph line break print"

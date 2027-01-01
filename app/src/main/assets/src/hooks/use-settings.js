@@ -295,6 +295,7 @@ export function useSettings({ savedSettings, theme }) {
       arrowLayout: "off", // "split" | "right" | "left" | "nav" | "off"
       fontScale: "1", // WL1 — text-size multiplier, a continuous 0.8–3 (the Settings slider); drives --font-scale on <html>
       lineSpacing: "normal", // "compact" | "normal" | "roomy" (utils/line-spacing.js)
+      bibleParagraphs: false, verseNumbers: true,   // a chapter of the Bible in paragraphs, its numbers in the line or left out
       // Autoscroll. Speed is stored in LINES PER MINUTE, never px/s: the text-
       // size slider spans 80–300%, and a px/s speed would silently change
       // reading pace by up to 3.75× when the reader resizes text. The controller

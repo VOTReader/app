@@ -25,6 +25,10 @@
    looking weird lol, they weren't like that before"). On a phone nearly every printed line is a word or two too long, and
    the leftovers hung in the middle of the page. Without it a verse runs on as it always did, and only a Psalm's title, and
    who speaks, keep a row of their own (`poem` false).
+
+   The same file says where the chapter's paragraphs begin (startsOf), for Settings > Reading > Verses in paragraphs: BibleChapterView
+   draws one block for each, its verses inline in it. There a verse that begins as prose and goes on as a poem runs on too, and the lines
+   of the poem are boxes in it (`on`): a block of its own would have torn it from the words before it.
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { keepReadersLine } from '../../utils/keep-line.js';
@@ -32,9 +36,9 @@ import { hearAll, HAND_DOWN } from '../../utils/reader-hand.js';
 import { nowrap } from './UiParts.jsx';
 import { baseOf } from '../../data/translations.js';
 
-/** An edition's file: one written over another reads that one's, the Hebrew and Greek have none. @param {string} edition */
-const fileOf = (edition) => (edition && edition !== 'orig' ? `lines-${baseOf(edition) || edition}.json` : '');
-/** @typedef {{ books: Record<string, string[]>, restored?: Record<string, string[]>, titles?: Record<string, string[]> }} LinesFile */
+/** An edition's file: one written over another reads that one's. @param {string} edition */
+const fileOf = (edition) => (edition ? `lines-${baseOf(edition) || edition}.json` : '');
+/** @typedef {Record<string, string[]>} Chapters @typedef {{ books: Chapters, paras?: Chapters, restored?: Chapters, restoredParas?: Chapters, titles?: Chapters }} LinesFile */
 /** @type {Map<string, LinesFile>} */ const files = new Map();
 /** @type {Map<string, Promise<void>>} */ const asked = new Map();
 /** @type {Map<string, Map<number, any>>} */ let chapters = new Map();
@@ -91,8 +95,10 @@ function chapterLines(edition, bookId, chapter) {
   let verses = chapters.get(key);
   if (!verses) {
     verses = read((file.books[bookId] || [])[chapter - 1], new Map());
-    if (file.restored && baseOf(edition)) read((file.restored[bookId] || [])[chapter - 1], verses);
-    if (file.titles) verses.set(0, (file.titles[bookId] || [])[chapter - 1]);
+    const its = (/** @type {Chapters | undefined} */ of) => (of && of[bookId] || [])[chapter - 1];
+    if (file.restored && baseOf(edition)) read(its(file.restored), verses);
+    verses.set(0, its(file.titles));
+    verses.set(-1, file.paras ? (baseOf(edition) && its(file.restoredParas)) || its(file.paras) || '' : null);
     chapters.set(key, verses);
   }
   return verses;
@@ -142,26 +148,45 @@ export function useChapterLines(edition, bookId, chapter, active = true, lay = k
 }
 
 /**
+ * Where the chapter's paragraphs begin: a verse that does not run on from the one before it `begins` '' a paragraph or 'v' a line of its own
+ * (a poem's verse, a list's row), and one may begin `inside` a verse. That verse 1 begins one is understood. Null while its file is not here, or where it tells none: each verse stands by itself.
+ * @param {Map<number, any> | null} verses @returns {Map<number, { begins: string | null, inside: number[] }> | null}
+ */
+export function startsOf(verses) {
+  const code = verses && verses.get(-1);
+  if (!verses || typeof code !== 'string') return code || null;
+  const starts = new Map();
+  for (const [, from, to, line, at] of code.matchAll(/(\d+)(?:-(\d+))?(v?)(?::(\d+))?/g)) for (let n = Number(from); n <= Number(to || from); n++) {
+    const had = starts.get(n) || { begins: null, inside: [] };
+    if (at) had.inside.push(Number(at)); else had.begins = line;
+    starts.set(n, had);
+  }
+  verses.set(-1, starts);
+  return starts;
+}
+
+/**
  * A verse's lines, or null for a paragraph: `cuts` where one begins, `arrange` for HighlightableText. The same object
  * while the verse has the same words, so a verse is drawn again only when its marks change.
  * @param {Map<number, any> | null} verses @param {number} n @param {string} text @param {boolean} [poem] in lines; else it runs on
- * @returns {{ cuts: number[], arrange: (parts: [number, any][]) => any, gap: boolean, title: boolean, run: boolean } | null}
+ * @param {boolean} [on] it stands in a paragraph
+ * @returns {{ cuts: number[], arrange: (parts: [number, any][]) => any, gap: boolean, title: boolean, run: boolean, on: boolean } | null}
  */
-export function linesOf(verses, n, text, poem = true) {
+export function linesOf(verses, n, text, poem = true, on = false) {
   const had = verses && verses.get(n);
   if (!verses || !had) return null;
-  if (had.text === text && had.poem === poem) return had.lines;
+  if (had.text === text && had.poem === poem && had.on === on) return had.lines;
   const code = typeof had === 'string' ? had : had.code;
-  const lines = linesFrom(code, n, text, poem);
-  verses.set(n, { code, text, poem, lines });
+  const lines = linesFrom(code, n, text, poem, on);
+  verses.set(n, { code, text, poem, on, lines });
   return lines;
 }
 
 /** The title that stands above verse 1 and is no part of it (the KJV's and the RVR's Psalms), or ''. @param {Map<number, any> | null} verses */
 export const titleOf = (verses) => (verses && verses.get(0)) || '';
 
-/** @param {string} code "TA18A29" (tools/gen-verse-lines.mjs) @param {number} n @param {string} text @param {boolean} [poem] */
-export function linesFrom(code, n, text, poem = true) {
+/** @param {string} code "TA18A29" (tools/gen-verse-lines.mjs) @param {number} n @param {string} text @param {boolean} [poem] @param {boolean} [on] */
+export function linesFrom(code, n, text, poem = true, on = false) {
   /** @type {Map<number, { kind: string, gap: boolean, who?: string, after: string }>} */ const at = new Map();
   poem = poem && /[ABC+]/.test(code);   // a title and prose: no poem, the verse runs on
   let i = 0, before = '', own = poem;
@@ -177,6 +202,7 @@ export function linesFrom(code, n, text, poem = true) {
   const spaces = new Set([...at.keys()].filter((k) => k && /\s/.test(text[k - 1])).map((k) => text.slice(0, k).replace(/\s*(?:\|\|)?\s*$/, '').length));
   const first = at.get(0);
   if (!first || !own) return null;
+  on = on && poem && first.kind === 'P';
   /** @param {[number, any][]} parts the verse's pieces, each with its place: a piece starts at every cut */
   const arrange = (parts) => {
     const out = [];
@@ -185,10 +211,11 @@ export function linesFrom(code, n, text, poem = true) {
       const start = parts[k][0], line = at.get(start), inside = [];
       if (!line) { space = [space, parts[k++][1]]; continue; }
       do inside.push(parts[k++][1]); while (k < parts.length && !at.has(parts[k][0]) && !spaces.has(parts[k][0]));
-      const { kind, gap, who, after } = line, box = kind === 'T' ? 'verse-title' : kind === 'P' ? 'verse-prose' : '';
+      const { kind, gap, who, after } = line;
+      const box = kind === 'T' ? 'verse-title' : on && !start ? '' : on ? 'verse-row vr-' + kind.toLowerCase() + (gap ? ' is-stanza' : '') : kind === 'P' ? 'verse-prose' : '';
       out.push(<span key={'l' + start} className={'vl vl-' + kind.toLowerCase() + (start ? ' vl-next' : '')}>{space}</span>);
       space = null;
-      if (gap && start && after !== 'T') out.push(<span key={'g' + start} className="vl-gap" aria-hidden="true" />);
+      if (gap && start && after !== 'T' && !on) out.push(<span key={'g' + start} className="vl-gap" aria-hidden="true" />);
       if (who) out.push(<span key={'s' + start} className="verse-said" data-said={who} />, <span key={'b' + start} className={'vl vl-next vl-' + kind.toLowerCase()} />);
       if ((after === 'T' || who) && !numbered) {
         numbered = true;
@@ -198,7 +225,19 @@ export function linesFrom(code, n, text, poem = true) {
     }
     return out;
   };
-  return { cuts: [...at.keys(), ...spaces], arrange, gap: first.gap, title: !!first.who || (first.kind === 'T' && at.size > 1), run: !poem };
+  return { cuts: [...at.keys(), ...spaces], arrange, gap: first.gap, title: !!first.who || (first.kind === 'T' && at.size > 1), run: !poem, on };
+}
+
+/**
+ * A verse with a paragraph's space at each of `places` in it; one whose lines are drawn has it from them.
+ * @param {ReturnType<typeof linesFrom>} lines @param {number[]} places @param {string} text @returns {ReturnType<typeof linesFrom>}
+ */
+export function partedAt(lines, places, text) {
+  const at = places.filter((i) => i < text.length && /[\s—–]/.test(text[i - 1]));
+  if (!at.length || (lines && !lines.run)) return lines;
+  const lay = lines ? lines.arrange : (/** @type {[number, any][]} */ parts) => parts.map((p) => p[1]);
+  return { gap: false, title: false, run: true, on: false, ...lines, cuts: [...(lines ? lines.cuts : []), ...at], arrange: (/** @type {[number, any][]} */ parts) => lay(parts.map(([i, piece]) => (
+    at.includes(i) ? [i, <React.Fragment key={'in' + i}><span className="para-in" />{piece}</React.Fragment>] : [i, piece]))) };
 }
 
 /** Quotation marks that close or open one inside the other ("’ ”"), and the stop before them: a row never begins or ends between them. */

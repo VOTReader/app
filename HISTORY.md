@@ -10,6 +10,7 @@ Reverse-chronological; each landed CI-green + deployed. Each landing adds its on
 detailed entry to the "Detailed session log" below. Until 2026-09-22 this index lived in CLAUDE.md; it moved here
 verbatim so the briefing that auto-loads into every session stays short.
 
+- **The Bible in paragraphs** (01-01, overhaul) — Corbin: "read a Bible chapter run together like a printed page, with small verse numbers or none", with "real paragraphs, a new one every few verses". Settings › Reading, off until turned on; each Bible has its own publisher's paragraphs wherever it prints any.
 - **Search in every English Bible, the verse that is meant first** (12-31, search) — Corbin: "Searches should also sprawl across all translations". A line in any English Bible's words finds its verse and opens in that Bible; "honour" and "honor" are one word; a space left out is put back; a topic's name brings the topic. The Greek New Testament and the Geneva Bible were gone over word by word as well.
 - **Every page has its own address** (12-31, overhaul) — Corbin, 12-29: "I want all pages to have their own URL, short URL, like TVOT proper does". `874d34d7c`.
 - **Share opens the app at the words** (12-31, overhaul) — Corbin, 12-29: "so the shared to person gets the app and the highlighted portion", "copy pasting should still simply point to TVOT proper". The words stay lit until a tap, a verse opens in the Bible it was picked in, and Settings › Sharing has the link for Share and for Copy apart.
@@ -199,6 +200,7 @@ The dated narrative of each landing lives in one file per month, newest entries 
 entry at the top of its month's file (`docs/history/YYYY-MM.md`, made if new) and a one-liner to the
 Closed-phases index above.
 
+- [2027-01](docs/history/2027-01.md)
 - [2026-12](docs/history/2026-12.md)
 - [2026-11](docs/history/2026-11.md)
 - [2026-10](docs/history/2026-10.md)

@@ -6,7 +6,7 @@
 const endOf = (col) => col.querySelector('.reading-end') || col.querySelector('.bottom-nav');
 /** Is he down at its last lines? A chapter ends with its last verse, whatever notes stand under it. @param {any} col */
 function atItsEnd(col) {
-  const verses = col.querySelectorAll('.verses-block > .verse'), end = verses[verses.length - 1] || endOf(col);
+  const verses = col.querySelectorAll('.verses-block .verse'), end = verses[verses.length - 1] || endOf(col);
   return !end || end.getBoundingClientRect().bottom <= col.getBoundingClientRect().bottom + col.clientHeight / 4;
 }
 

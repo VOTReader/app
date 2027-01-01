@@ -27,7 +27,7 @@ import { citedLabel } from '../../utils/passage-copy.js';
 import { tongueAt } from '../../utils/book-category.js';
 import { OriginalText } from '../../utils/original-words.js';
 import { useChapterPicker } from '../components/ChapterPicker.jsx';
-import { linesBeside, linesKept, linesOf, titleOf, useChapterLines, wantLines } from '../components/VerseLines.jsx';
+import { linesBeside, linesKept, linesOf, partedAt, startsOf, titleOf, useChapterLines, wantLines } from '../components/VerseLines.jsx';
 import { keepReadersLine, holdReadersLine } from '../../utils/keep-line.js';
 import { HeroHeadings, Restore } from '../components/Headings.jsx';
 import { apostrophes, restoredBook } from '../../utils/chapter-heading.js';
@@ -42,7 +42,7 @@ const ownAgain = new WeakSet();
 const leaveVisit = (visit) => { if (visit) ownAgain.add(visit.from); return null; };
 
 export function BibleChapterView(props) {
-  const { book, chapter, onIndex, indexLabel = '', onPickChapter = null, onSearch, onSettings, onHistory, theme, onThemeChange, surpriseAnchor, onMarkRead, readTrackKey, markAsReadEnabled, translation: picked = 'nkjv', restoredNames, showChapterTitle, showSectionHeadings, poemLines = false, titleFocusHidden, setTitleFocusHidden, headingsFocusHidden, setHeadingsFocusHidden, onLinkOpen, backHint, onTapThroughBack, navBack = null, bibleAudio = null, readAlongOn = true, readAlongFollow = true, onStudyNotes = null, onNavigateToLink, onWriteInJournal } = props;
+  const { book, chapter, onIndex, indexLabel = '', onPickChapter = null, onSearch, onSettings, onHistory, theme, onThemeChange, surpriseAnchor, onMarkRead, readTrackKey, markAsReadEnabled, translation: picked = 'nkjv', restoredNames, showChapterTitle, showSectionHeadings, poemLines = false, paragraphs = false, verseNumbers = true, titleFocusHidden, setTitleFocusHidden, headingsFocusHidden, setHeadingsFocusHidden, onLinkOpen, backHint, onTapThroughBack, navBack = null, bibleAudio = null, readAlongOn = true, readAlongFollow = true, onStudyNotes = null, onNavigateToLink, onWriteInJournal } = props;
   const journal = { card: { type: 'chapter-card', bookId: book.id, chapter: chapter.num }, from: { sourceLetterTitle: chapterName(book.title, chapter.num) }, onNavigateToLink, onWriteInJournal };
   // The Septuagint has no New Testament: that is the Bible he read before, wholly, and one line says so.
   const readerTranslation = bibleFor(picked, book.id);
@@ -201,7 +201,9 @@ export function BibleChapterView(props) {
   const restored = restoredBook(restoredNames, book.id);
   const restoredCh = restored && restored.chapters.find((c) => c.num === chapter.num) || null;
   const displayChapterTitle = restoredCh && restoredCh.title || chapter.title;
-  const linesAt = (/** @type {any} */ v, vText = translateVerse(book.id, chapter.num, v, translation)) => linesOf(chapterLines, v.n, vText, !!poemLines);
+  /** Where its paragraphs begin, when the verses stand in them (Settings > Reading > Verses in paragraphs). */
+  const starts = paragraphs ? startsOf(chapterLines) : null;
+  const linesAt = (/** @type {any} */ v, vText = translateVerse(book.id, chapter.num, v, translation)) => linesOf(chapterLines, v.n, vText, !!poemLines, !!starts);
   const gaps = gapsIn(book.id, chapter.num, chapter.sections.flatMap((/** @type {any} */ s) => s.verses.map((/** @type {any} */ v) => v.n)), translation);
   /** Is a section's heading drawn? In eight Bibles the verses of Psalm 119 open with their letter: it stands once, theirs. Not over verses none of which is there. */
   const headed = (/** @type {any} */ sec) => !!sec.heading && !sec.verses.every((/** @type {any} */ v) => gaps[v.n]) && !(book.id === 'psalms' && chapter.num === 119 && (linesAt(sec.verses[0]) || {}).title);
@@ -269,7 +271,7 @@ export function BibleChapterView(props) {
          required dwell, coverage weights, frontier weights, and the displayed
          WPM describing the PREVIOUS translation. They are part of the
          identity of what is on screen. */
-      placeKey={(book && book.id) + '-' + (chapter && chapter.num) + '-' + (translation || 'nkjv') + (restoredNames ? '-r' : '')}
+      placeKey={(book && book.id) + '-' + (chapter && chapter.num) + '-' + (translation || 'nkjv') + (restoredNames ? '-r' : '') + (starts ? '-p' : '')}
       navChildren={LibraryNav({
         // onIndex — NOT onBack. onBack is the in-content back-hint pill.
         // navBack (screen-routes _navBack): from a search hit the ‹ returns to the results in
@@ -364,9 +366,9 @@ export function BibleChapterView(props) {
               // answers with the English NKJV).
               const lent = translation !== 'nkjv' && whoseWords(book.id, chapter.num, v.n, translation) === 'nkjv';
               const verseLang = translationLang(lent ? 'nkjv' : shownTranslation, vText);
-              const lines = linesAt(v, vText);
+              const own = linesAt(v, vText), inside = !lent && starts && starts.get(v.n), lines = inside ? partedAt(own, inside.inside, vText) : own;
               const verse = (
-                <span key={vi} id={`v-${v.n}`} lang={verseLang} dir={verseLang === 'he' ? 'rtl' : undefined} tabIndex={verseLang === 'he' || verseLang === 'el' ? 0 : undefined} className={'verse' + (lent ? ' is-lent' : '') + (lines ? ' verse-lines' + (lines.gap ? ' is-stanza' : '') + (lines.run ? ' is-run' : '') + (lines.title ? ' has-title' : '') : '')}>
+                <span key={vi} id={`v-${v.n}`} lang={verseLang} dir={verseLang === 'he' ? 'rtl' : undefined} tabIndex={verseLang === 'he' || verseLang === 'el' ? 0 : undefined} className={'verse' + (lent ? ' is-lent' : '') + (lines ? ' verse-lines' + (lines.gap ? ' is-stanza' : '') + (lines.run ? ' is-run' : '') + (lines.on ? ' runs-on' : '') + (lines.title ? ' has-title' : '') : '')}>
                   {/* The space ends the number's word (rs1): "16For" was one word, so a long-press on a verse's
                       first word took its number too. app.css keeps it from collapsing at the end of the gutter
                       box (white-space: pre), where it shows nothing. */}
@@ -380,16 +382,25 @@ export function BibleChapterView(props) {
               return v.n === 1 ? [psalmTitle && <p key="title" className="psalm-title" lang={verseLang}>{psalmTitle}</p>, verse] : verse;
             };
 
-            if (!headingsVisible) {
-              // Flat render: concatenate all verses from all sections into one
-              // continuous verses-block — no section-block wrapping, no gaps.
-              const allVerses = chapter.sections.flatMap((s) => s.verses);
+            /** Verses one under the other, each by itself; or run together in the paragraphs their Bible has. */
+            const block = (/** @type {any[]} */ verses) => {
+              if (!starts) return <div className="verses-block">{verses.map(renderVerse)}</div>;
+              const paras = /** @type {{ n: number, line: boolean, hebrew: boolean, verses: any[] }[]} */ ([]);
+              verses.forEach((v, vi) => {
+                const verse = renderVerse(v, vi), { begins } = starts.get(v.n) || { begins: null };
+                if (!verse) return;
+                if (!paras.length || begins !== null) paras.push({ n: v.n, line: begins === 'v', hebrew: translationLang(shownTranslation, translateVerse(book.id, chapter.num, v, translation)) === 'he', verses: [] });
+                paras[paras.length - 1].verses.push(verse);
+              });
               return (
-                <div className="verses-block">
-                  {allVerses.map(renderVerse)}
+                <div className={'verses-block in-paras' + (verseNumbers ? '' : ' no-nums')}>
+                  {paras.map((p) => <div key={p.n} className={'verse-para' + (p.line ? ' is-line' : '')} dir={p.hebrew ? 'rtl' : undefined}>{p.verses}</div>)}
                 </div>
               );
-            }
+            };
+
+            // Without the headings all the chapter's verses are one block.
+            if (!headingsVisible) return block(chapter.sections.flatMap((s) => s.verses));
             return chapter.sections.map((sec, si) => (
               <div key={si} className="section-block">
                 {headed(sec) && !saidAbove ? (
@@ -405,9 +416,7 @@ export function BibleChapterView(props) {
                     {getSectionHeading(si, sec)}
                   </div>
                 ) : null}
-                <div className="verses-block">
-                  {sec.verses.map(renderVerse)}
-                </div>
+                {block(sec.verses)}
               </div>
             ));
           })()}

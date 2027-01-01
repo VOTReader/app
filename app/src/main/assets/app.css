@@ -2416,12 +2416,13 @@
          text moves when it comes or goes, and it lies over no word. Drawn once, from the top down. */
       [data-led-to], .letter-para.pulse, .letter-poetry.pulse { position: relative; }
       [data-led-to]::before, .letter-para.pulse::before, .letter-poetry.pulse::before {
-        content: ''; position: absolute; inset-block: 0.35em; inset-inline-start: -12px; width: 2px;
+        content: ''; position: absolute; inset-block: 0.35em; inset-inline-start: calc(0px - var(--led-out, 12px)); width: 2px;
         background: var(--accent); transform-origin: top; pointer-events: none;
         animation: landed-in 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both;
       }
       .letter-para.pulse::before, .letter-poetry.pulse::before { animation: landed-in 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both, landed-out 0.5s ease-in 3.5s forwards; }
       .letter-meta:not(:has(> :not(:empty)))::before { content: none; }   /* a page with nothing over its first words (a study's part): its header's lines are all empty */
+      .verse-para > [data-led-to]::before { inset-block: 0; inset-inline-start: calc(0px - var(--led-out, 12px) - var(--led-x, 0px)); }   /* beside the rows a verse runs through, from the paragraph's side (landing-mark.js) */
       [data-led-to="still"]::before { animation: none; }   /* the app taking over from a page that shows the line already (utils/opening.js) */
       @keyframes landed-in { from { transform: scaleY(0); } }
       @keyframes landed-out { to { opacity: 0; } }
@@ -4121,6 +4122,29 @@
     .vl-b + .verse-num-at { --in:var(--step); }
     .vl-c + .verse-num-at { --in:calc(2 * var(--step)); }
     .verse-num-at::before { content:attr(data-n); }
+    /* Verses in paragraphs (Settings > Reading): they run on as on a printed page, the number small and raised in the line, or left out. Each is
+       still a span of its own, so a mark, a choice, the voice and a link find it as they do one that stands by itself. A poem's verse does stand
+       by itself (.is-line), its lines drawn or not; where one begins as prose, the lines after it are boxes in the paragraph (.verse-row). */
+    .verse-para > .verse { display:inline; margin:0; padding:0; }
+    .verse-para + .verse-para { margin-top:0.85em; }
+    .verse-para + .is-line { margin-top:0.35em; }
+    .para-in { display:block; height:0.85em; }
+    .in-paras .psalm-title { padding-inline-start:0; }
+    .in-paras .verse .verse-num { position:static; font-size:0.62em; vertical-align:0.42em; margin-inline-end:0.28em; }
+    .in-paras .verse-num::after { content:'\2060'; }   /* held to the verse's first word */
+    .in-paras .is-gap .verse-num { display:inline; min-width:0; padding:0; }
+    .in-paras .has-title > .verse-num { position:absolute; }
+    .in-paras .verse-lines { --gut:0px; }
+    .in-paras .verse-num-at { width:auto; font-size:0.62em; vertical-align:0.42em; margin-inline-end:calc(0.55em + var(--in, 0px)); }
+    .no-nums .verse .verse-num, .no-nums .verse .verse-num-at { display:none; }
+    .verse-para > .verse-lines:not(.is-run):not(.runs-on) { display:block; padding-inline-start:var(--hang); }
+    .verses-block .verse-para > .verse.runs-on { padding:0; }
+    .runs-on .vl::after { content:none; }
+    .verse-row { display:inline-block; box-sizing:border-box; width:100%; padding-inline-start:calc(var(--hang) + var(--in, 0px)); text-indent:calc(-1 * var(--hang)); }
+    .vr-b { --in:var(--step); }
+    .vr-c { --in:calc(2 * var(--step)); }
+    .vr-p { padding:0; text-indent:0; }
+    .verse-para .verse-row.is-stanza:not(:first-child) { margin-top:0.5em; }
 
     /* ── SEARCH ── */
     .search-input::-webkit-search-cancel-button { -webkit-appearance:none; appearance:none; display:none; }
@@ -8613,6 +8637,7 @@ body.light .install-ask-go { color: #fff; }
 .vot-large-text .verses-block .has-title > .verse-num { position: absolute; }
 .vot-large-text .vl:not(.vl-next) + .verse-prose { display: inline; }   /* beside its number, not under it */
 .vot-large-text .verse-num-at { width: auto; margin-inline-end: calc(0.35em + var(--in, 0px)); vertical-align: 0.15em; }
+.vot-large-text .in-paras .verse :is(.verse-num, .verse-num-at) { vertical-align: 0.42em; }   /* in a paragraph it stays the small raised one */
 /* J-w3g1.1: spaced capitals (eyebrows, headers) spread a fifth of an em per letter, which at 300% pushed short labels
    onto three lines. Their gaps are held to 1 px at large sizes; every other word is set as its face has it. */
 /* At 300 % a 360 px phone has twelve letters a line, and a longer word lost its last one to the next ("resurrectio / n"). It parts at a
@@ -8621,7 +8646,8 @@ body.light .install-ask-go { color: #fff; }
 .vot-large-text { --track-label: min(0.04em, 1px); --part: calc(13 / var(--font-scale, 1)); hyphens: auto; hyphenate-limit-chars: calc(28 / var(--font-scale, 1)) 2 3; -webkit-hyphenate-limit-before: var(--part); -webkit-hyphenate-limit-after: var(--part); }
 /* and where the line holds so few letters, the sides give it theirs: "strongholds" and "watchmen,", which Chrome knows no place to part, stand whole at 300 % on 360 px. */
 .vot-large-text .page-wrapper, .vot-large-text .ans-page { padding-inline: calc(8px + var(--tight)); }
-.vot-large-text .verse-sup::after { content: '\200b'; }   /* a first word as long as the line goes under its number, whole */
+.vot-large-text { --led-out: 6px; }   /* the line beside the place a link led to, in those narrow sides: it stood off the glass */
+.vot-large-text .verse-sup::after, .vot-large-text .in-paras .verse-num::after { content: '\200b'; }   /* a first word as long as the line goes under its number, whole */
 .vot-large-text :is(.home-head > *, .picker-letter-subtitle, .ans-num) { letter-spacing: min(0.04em, 1px) !important; }
 /* J-w3g1.1: card padding in rem tripled with the text (a 48 px inset each side at 300%); held to phone px. */
 .vot-large-text .bottom-nav-card { padding: 12px 14px; }
@@ -8791,7 +8817,7 @@ body.light .install-ask-go { color: #fff; }
       .heading-dot { word-spacing: normal; background: none; }
       .one-heading:not(:last-child)::after { content: "\00a0·"; }
       .screen-scroll * { content-visibility: visible !important; animation: none !important; }
-      :is(p, .letter-para, .letter-poetry, li) { orphans: 3; widows: 3; }
+      :is(p, .letter-para, .letter-poetry, .verse-para, li) { orphans: 3; widows: 3; }
       :is(h1, h2, h3, .section-heading, .footnote-list-top) { break-after: avoid; }
       :is(.footnote-list-item, .ui-row, .letter-closing) { break-inside: avoid; }
       /* a journal entry: its words and photos, of a voice note the words under it, nothing that is only there to be tapped, and no passage folded */

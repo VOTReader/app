@@ -1714,6 +1714,8 @@ export function buildScreenRoutes({
         showChapterTitle={settings.showChapterTitle !== false}
         showSectionHeadings={settings.showSectionHeadings !== false}
         poemLines={settings.poemLines}
+        paragraphs={settings.bibleParagraphs}
+        verseNumbers={settings.verseNumbers}
         titleFocusHidden={titleFocusHidden}
         setTitleFocusHidden={setTitleFocusHidden}
         headingsFocusHidden={headingsFocusHidden}

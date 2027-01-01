@@ -240,6 +240,11 @@ export function keepLanding(find, on) {
 }
 
 const PLACE = 'data-led-to';
+/** A verse that runs on in its paragraph begins in the middle of a row: how far from the paragraph's side, where its line stands. @param {HTMLElement} el */
+function fromSide(el) {
+  const para = el.closest('.verse-para'), box = para && para.getBoundingClientRect(), row = el.getClientRects()[0];
+  if (box && row) el.style.setProperty('--led-x', Math.max(0, getComputedStyle(el).direction === 'rtl' ? box.right - row.right : row.left - box.left) + 'px');
+}
 /**
  * The place a link, a search or a letter led to: a thin gold line down the margin beside it (app.css [data-led-to]).
  * It stays while the place is on the screen, so a reader who looks up late still sees which words were meant, and goes
@@ -249,14 +254,20 @@ const PLACE = 'data-led-to';
  * @returns {() => void} takes it down now (the same nodes may show another chapter next)
  */
 export function markPlace(els, how = '') {
-  const on = new Set(Array.from(els, (el) => el.closest('.verse') || el));
+  const on = /** @type {Set<HTMLElement>} */ (new Set(Array.from(els, (el) => el.closest('.verse') || el)));
   /** @type {Set<Element>} */ const seen = new Set(how ? on : []);
-  /** @param {Element} el */
-  const drop = (el) => { el.removeAttribute(PLACE); on.delete(el); if (io) io.unobserve(el); };
+  const wide = typeof ResizeObserver === 'function' ? new ResizeObserver(() => on.forEach(fromSide)) : null;   // another text size, or the phone turned
+  /** @param {HTMLElement} el */
+  const drop = (el) => { el.removeAttribute(PLACE); el.style.removeProperty('--led-x'); on.delete(el); if (io) io.unobserve(el); if (wide && !on.size) wide.disconnect(); };
   const io = typeof IntersectionObserver !== 'function' ? null : new IntersectionObserver((entries) => {
-    for (const e of entries) if (e.isIntersecting) seen.add(e.target); else if (seen.has(e.target)) drop(e.target);
+    for (const e of entries) if (e.isIntersecting) seen.add(e.target); else if (seen.has(e.target)) drop(/** @type {HTMLElement} */ (e.target));
   });
-  on.forEach((el) => { el.setAttribute(PLACE, how); if (io) io.observe(el); });
+  on.forEach((el) => {
+    const para = el.closest('.verse-para');
+    if (para) { fromSide(el); if (wide) wide.observe(para); }
+    el.setAttribute(PLACE, how);
+    if (io) io.observe(el);
+  });
   return () => { on.forEach(drop); if (io) io.disconnect(); };
 }
 
