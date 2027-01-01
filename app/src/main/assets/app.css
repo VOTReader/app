@@ -1397,7 +1397,7 @@
       .np-upnext-now { display: flex; align-items: center; gap: 10px; padding: 10px var(--sp-3); border: 1px solid var(--accent-ring); border-radius: var(--r-card); background: var(--surface-1); }
       .np-upnext-now-copy { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
       .np-upnext-now-copy strong { color: var(--text-1); font-family: var(--font-serif); font-size: var(--ts-body); font-weight: 500; overflow-wrap: anywhere; }
-      .np-upnext-now-copy small { color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-meta); }
+      .np-upnext-now-copy small { color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-meta); overflow-wrap: anywhere; }
       .np-upnext-now .audio-manager-round { width: 44px; height: 44px; }
       .np-upnext-play { border-color: var(--accent); }
       .np-upnext-earlier { width: 100%; min-height: 44px; margin: var(--sp-2) 0 0; padding: 0 var(--sp-3); text-align: left; border: 0; border-radius: var(--r-field); background: var(--surface-2); color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-value); cursor: pointer; }
@@ -1433,7 +1433,7 @@
       /* Three lines: at two, 15 of Volume Seven's 67 titles are still cut. Rows differ in height, so a grip drag counts
          each by its own. */
       .vot-large-text .audio-manager-queue-main strong { -webkit-line-clamp: unset; }   /* at 300 % the whole name, as Songs' rows */
-      .audio-manager-queue-main small { color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-meta); line-height: var(--lh-meta); }
+      .audio-manager-queue-main small { color: var(--text-2); font-family: var(--font-ui); font-size: var(--ts-meta); line-height: var(--lh-meta); overflow-wrap: anywhere; }   /* a singer's name is one long word */
       @media (hover: hover) { .audio-manager-queue-main:hover strong { color: var(--accent); } }
       .audio-manager-queue li.is-played .audio-manager-queue-main strong { color: var(--text-2); }
       .audio-manager-queue-page {

@@ -250,12 +250,12 @@ function trackSeconds(track) {
  */
 export function queueRowWords(track, twin = false) {
   const secs = trackSeconds(track), id = songIdOfKey(track.key), song = twin && id ? songById(id) : null;
-  if (id) return { title: trackLabel(track.title), sub: [songwriterOf(track), song && versionWord(song), secs ? formatClock(secs) : ''].filter(Boolean).join(' · ') };
+  if (id) return { title: trackLabel(track.title), sub: [songwriterOf(track), song && versionWord(song), secs ? formatClock(secs) : ''].filter(Boolean).join('\u00a0· ') };
   const part = typeof track.partLabel === 'string' ? track.partLabel : '';
   const n = part.match(/^Part (\d+)$/);
   const title = trackLabel(track.title) + (n && Number(n[1]) > 1 ? ', part ' + n[1] : '');
   const label = n ? '' : displayPartLabel(track.title, track.partLabel);
-  const sub = [label, chapterTitleOf(track) || track.sub, secs ? formatClock(secs) : ''].filter(Boolean).join(' · ');
+  const sub = [label, chapterTitleOf(track) || track.sub, secs ? formatClock(secs) : ''].filter(Boolean).join('\u00a0· ');
   return { title, sub };
 }
 
@@ -508,7 +508,7 @@ export function UpNextSheet({ state, onClose }) {
       <div className="np-upnext-now" aria-current="true">
         <span className="np-upnext-now-copy">
           <strong>{queueRowWords(current).title}</strong>
-          <small>{[known ? place : '', songIdOfKey(current.key) ? songwriterOf(current) : current.sub, curLeft > 0 ? formatClock(curLeft) + ' left' : ''].filter(Boolean).join(' · ')}<TrackOnPhone url={current.url} /></small>
+          <small>{[known ? place : '', songIdOfKey(current.key) ? songwriterOf(current) : current.sub, curLeft > 0 ? formatClock(curLeft) + ' left' : ''].filter(Boolean).join('\u00a0· ')}<TrackOnPhone url={current.url} /></small>
         </span>
         <button type="button" className="audio-manager-round np-upnext-play" onClick={() => AudioPlayer.toggle()} aria-label={playing ? 'Pause' : 'Play'}>
           {playing ? <PauseIcon /> : <PlayIcon />}
