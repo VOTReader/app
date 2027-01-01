@@ -6,9 +6,9 @@
   "of": 190
  },
  "nkjv open Spanish": {
-  "first": 1,
-  "three": 1,
-  "five": 1,
+  "first": 10,
+  "three": 10,
+  "five": 10,
   "of": 10
  },
  "nkjv held": {
@@ -18,9 +18,9 @@
   "of": 190
  },
  "nkjv held Spanish": {
-  "first": 0,
-  "three": 0,
-  "five": 0,
+  "first": 9,
+  "three": 9,
+  "five": 9,
   "of": 10
  },
  "bsb open": {
@@ -30,9 +30,9 @@
   "of": 190
  },
  "bsb open Spanish": {
-  "first": 1,
-  "three": 1,
-  "five": 1,
+  "first": 10,
+  "three": 10,
+  "five": 10,
   "of": 10
  },
  "bsb held": {
@@ -42,11 +42,11 @@
   "of": 190
  },
  "bsb held Spanish": {
-  "first": 0,
-  "three": 0,
-  "five": 0,
+  "first": 9,
+  "three": 9,
+  "five": 9,
   "of": 10
  },
- "misses": "nkjv:w025 nkjv:w027 nkjv:w043 nkjv:w091 nkjv:w103 nkjv:w119 nkjv:w131 nkjv:w133 nkjv:w137 nkjv:w147 nkjv:w149 nkjv:w157 nkjv:w171 nkjv:w173 nkjv:w181 nkjv:w189 nkjv:w195 nkjv:w197 nkjv:w245 nkjv:w381 nkjv:w383 nkjv:w385 nkjv:w387 nkjv:w389 nkjv:w393 nkjv:w395 nkjv:w397 nkjv:w399 bsb:w001 bsb:w025 bsb:w027 bsb:w043 bsb:w091 bsb:w103 bsb:w119 bsb:w133 bsb:w137 bsb:w149 bsb:w157 bsb:w171 bsb:w173 bsb:w175 bsb:w189 bsb:w197 bsb:w245 bsb:w381 bsb:w383 bsb:w385 bsb:w387 bsb:w389 bsb:w393 bsb:w395 bsb:w397 bsb:w399",
- "quick": "nkjv:w009 nkjv:w010 nkjv:w011 nkjv:w014 nkjv:w024 nkjv:w026 nkjv:w039 nkjv:w041 nkjv:w045 nkjv:w052 nkjv:w054 nkjv:w055 nkjv:w060 nkjv:w066 nkjv:w068 nkjv:w072 nkjv:w074 nkjv:w075 nkjv:w077 nkjv:w081 nkjv:w083 nkjv:w084 nkjv:w096 nkjv:w097 nkjv:w101 nkjv:w106 nkjv:w111 nkjv:w123 nkjv:w129 nkjv:w140 nkjv:w145 nkjv:w154 nkjv:w162 nkjv:w165 nkjv:w167 nkjv:w169 nkjv:w175 nkjv:w180 nkjv:w184 nkjv:w185 nkjv:w198 nkjv:w202 nkjv:w206 nkjv:w207 nkjv:w209 nkjv:w212 nkjv:w213 nkjv:w214 nkjv:w215 nkjv:w216 nkjv:w217 nkjv:w218 nkjv:w220 nkjv:w221 nkjv:w222 nkjv:w223 nkjv:w224 nkjv:w225 nkjv:w227 nkjv:w228 nkjv:w229 nkjv:w230 nkjv:w231 nkjv:w232 nkjv:w233 nkjv:w234 nkjv:w235 nkjv:w236 nkjv:w238 nkjv:w239 nkjv:w240 nkjv:w241 nkjv:w242 nkjv:w243 nkjv:w246 nkjv:w248 nkjv:w250 nkjv:w253 nkjv:w254 nkjv:w255 nkjv:w256 nkjv:w258 nkjv:w259 nkjv:w261 nkjv:w262 nkjv:w263 nkjv:w264 nkjv:w265 nkjv:w268 nkjv:w269 nkjv:w272 nkjv:w273 nkjv:w277 nkjv:w279 nkjv:w280 nkjv:w281 nkjv:w284 nkjv:w287 nkjv:w288 nkjv:w289 nkjv:w291 nkjv:w295 nkjv:w296 nkjv:w297 nkjv:w298 nkjv:w299 nkjv:w300 nkjv:w302 nkjv:w303 nkjv:w304 nkjv:w305 nkjv:w306 nkjv:w307 nkjv:w308 nkjv:w309 nkjv:w310 nkjv:w311 nkjv:w312 nkjv:w313 nkjv:w314 nkjv:w315 nkjv:w318 nkjv:w320 nkjv:w321 nkjv:w322 nkjv:w323 nkjv:w325 nkjv:w326 nkjv:w330 nkjv:w332 nkjv:w333 nkjv:w334 nkjv:w338 nkjv:w341 nkjv:w344 nkjv:w345 nkjv:w346 nkjv:w348 nkjv:w350 nkjv:w351 nkjv:w353 nkjv:w359 nkjv:w361 nkjv:w362 nkjv:w364 nkjv:w366 nkjv:w369 nkjv:w370 nkjv:w371 nkjv:w372 nkjv:w373 nkjv:w377 nkjv:w379 nkjv:w391 bsb:w010 bsb:w011 bsb:w022 bsb:w026 bsb:w031 bsb:w039 bsb:w041 bsb:w044 bsb:w045 bsb:w052 bsb:w054 bsb:w055 bsb:w058 bsb:w065 bsb:w068 bsb:w074 bsb:w076 bsb:w084 bsb:w088 bsb:w092 bsb:w099 bsb:w101 bsb:w111 bsb:w114 bsb:w124 bsb:w125 bsb:w129 bsb:w141 bsb:w153 bsb:w164 bsb:w176 bsb:w181 bsb:w182 bsb:w188 bsb:w199 bsb:w202 bsb:w206 bsb:w207 bsb:w209 bsb:w212 bsb:w213 bsb:w214 bsb:w216 bsb:w217 bsb:w219 bsb:w220 bsb:w221 bsb:w222 bsb:w223 bsb:w224 bsb:w225 bsb:w227 bsb:w228 bsb:w229 bsb:w230 bsb:w232 bsb:w233 bsb:w234 bsb:w235 bsb:w236 bsb:w239 bsb:w240 bsb:w241 bsb:w246 bsb:w247 bsb:w248 bsb:w249 bsb:w250 bsb:w253 bsb:w254 bsb:w255 bsb:w256 bsb:w258 bsb:w259 bsb:w261 bsb:w262 bsb:w264 bsb:w265 bsb:w268 bsb:w269 bsb:w273 bsb:w274 bsb:w277 bsb:w279 bsb:w280 bsb:w286 bsb:w287 bsb:w289 bsb:w291 bsb:w295 bsb:w296 bsb:w297 bsb:w298 bsb:w299 bsb:w300 bsb:w304 bsb:w305 bsb:w306 bsb:w308 bsb:w310 bsb:w312 bsb:w313 bsb:w315 bsb:w318 bsb:w319 bsb:w321 bsb:w322 bsb:w323 bsb:w325 bsb:w326 bsb:w327 bsb:w332 bsb:w333 bsb:w338 bsb:w344 bsb:w345 bsb:w349 bsb:w350 bsb:w351 bsb:w353 bsb:w358 bsb:w362 bsb:w363 bsb:w366 bsb:w369 bsb:w371 bsb:w372 bsb:w373 bsb:w377 bsb:w378"
+ "misses": "nkjv:w025 nkjv:w027 nkjv:w043 nkjv:w091 nkjv:w103 nkjv:w119 nkjv:w131 nkjv:w133 nkjv:w137 nkjv:w147 nkjv:w149 nkjv:w157 nkjv:w171 nkjv:w173 nkjv:w181 nkjv:w189 nkjv:w195 nkjv:w197 nkjv:w245 bsb:w001 bsb:w025 bsb:w027 bsb:w043 bsb:w091 bsb:w103 bsb:w119 bsb:w133 bsb:w137 bsb:w149 bsb:w157 bsb:w171 bsb:w173 bsb:w175 bsb:w189 bsb:w197 bsb:w245",
+ "quick": "nkjv:w009 nkjv:w010 nkjv:w011 nkjv:w014 nkjv:w024 nkjv:w026 nkjv:w039 nkjv:w041 nkjv:w045 nkjv:w052 nkjv:w054 nkjv:w055 nkjv:w060 nkjv:w066 nkjv:w068 nkjv:w072 nkjv:w074 nkjv:w075 nkjv:w077 nkjv:w081 nkjv:w083 nkjv:w084 nkjv:w096 nkjv:w097 nkjv:w101 nkjv:w106 nkjv:w111 nkjv:w123 nkjv:w129 nkjv:w140 nkjv:w145 nkjv:w154 nkjv:w162 nkjv:w165 nkjv:w167 nkjv:w169 nkjv:w175 nkjv:w180 nkjv:w184 nkjv:w185 nkjv:w198 nkjv:w202 nkjv:w206 nkjv:w207 nkjv:w209 nkjv:w212 nkjv:w213 nkjv:w214 nkjv:w215 nkjv:w216 nkjv:w217 nkjv:w218 nkjv:w220 nkjv:w221 nkjv:w222 nkjv:w223 nkjv:w224 nkjv:w225 nkjv:w227 nkjv:w228 nkjv:w229 nkjv:w230 nkjv:w231 nkjv:w232 nkjv:w233 nkjv:w234 nkjv:w235 nkjv:w236 nkjv:w238 nkjv:w239 nkjv:w240 nkjv:w241 nkjv:w242 nkjv:w243 nkjv:w246 nkjv:w248 nkjv:w250 nkjv:w253 nkjv:w254 nkjv:w255 nkjv:w256 nkjv:w258 nkjv:w259 nkjv:w261 nkjv:w262 nkjv:w263 nkjv:w264 nkjv:w265 nkjv:w268 nkjv:w269 nkjv:w272 nkjv:w273 nkjv:w277 nkjv:w279 nkjv:w280 nkjv:w281 nkjv:w284 nkjv:w287 nkjv:w288 nkjv:w289 nkjv:w291 nkjv:w295 nkjv:w296 nkjv:w297 nkjv:w298 nkjv:w299 nkjv:w300 nkjv:w302 nkjv:w303 nkjv:w304 nkjv:w305 nkjv:w306 nkjv:w307 nkjv:w308 nkjv:w309 nkjv:w310 nkjv:w311 nkjv:w312 nkjv:w313 nkjv:w314 nkjv:w315 nkjv:w318 nkjv:w320 nkjv:w321 nkjv:w322 nkjv:w323 nkjv:w325 nkjv:w326 nkjv:w330 nkjv:w332 nkjv:w333 nkjv:w334 nkjv:w338 nkjv:w341 nkjv:w344 nkjv:w345 nkjv:w346 nkjv:w348 nkjv:w350 nkjv:w351 nkjv:w353 nkjv:w359 nkjv:w361 nkjv:w362 nkjv:w364 nkjv:w366 nkjv:w369 nkjv:w370 nkjv:w371 nkjv:w372 nkjv:w373 nkjv:w377 nkjv:w379 nkjv:w381 nkjv:w383 nkjv:w385 nkjv:w387 nkjv:w389 nkjv:w391 nkjv:w393 nkjv:w395 nkjv:w397 nkjv:w399 bsb:w010 bsb:w011 bsb:w022 bsb:w026 bsb:w031 bsb:w039 bsb:w041 bsb:w044 bsb:w045 bsb:w052 bsb:w054 bsb:w055 bsb:w058 bsb:w065 bsb:w068 bsb:w074 bsb:w076 bsb:w084 bsb:w088 bsb:w092 bsb:w099 bsb:w101 bsb:w111 bsb:w114 bsb:w124 bsb:w125 bsb:w129 bsb:w141 bsb:w153 bsb:w164 bsb:w176 bsb:w181 bsb:w182 bsb:w188 bsb:w199 bsb:w202 bsb:w206 bsb:w207 bsb:w209 bsb:w212 bsb:w213 bsb:w214 bsb:w216 bsb:w217 bsb:w219 bsb:w220 bsb:w221 bsb:w222 bsb:w223 bsb:w224 bsb:w225 bsb:w227 bsb:w228 bsb:w229 bsb:w230 bsb:w232 bsb:w233 bsb:w234 bsb:w235 bsb:w236 bsb:w239 bsb:w240 bsb:w241 bsb:w246 bsb:w247 bsb:w248 bsb:w249 bsb:w250 bsb:w253 bsb:w254 bsb:w255 bsb:w256 bsb:w258 bsb:w259 bsb:w261 bsb:w262 bsb:w264 bsb:w265 bsb:w268 bsb:w269 bsb:w273 bsb:w274 bsb:w277 bsb:w279 bsb:w280 bsb:w286 bsb:w287 bsb:w289 bsb:w291 bsb:w295 bsb:w296 bsb:w297 bsb:w298 bsb:w299 bsb:w300 bsb:w304 bsb:w305 bsb:w306 bsb:w308 bsb:w310 bsb:w312 bsb:w313 bsb:w315 bsb:w318 bsb:w319 bsb:w321 bsb:w322 bsb:w323 bsb:w325 bsb:w326 bsb:w327 bsb:w332 bsb:w333 bsb:w338 bsb:w344 bsb:w345 bsb:w349 bsb:w350 bsb:w351 bsb:w353 bsb:w358 bsb:w362 bsb:w363 bsb:w366 bsb:w369 bsb:w371 bsb:w372 bsb:w373 bsb:w377 bsb:w378 bsb:w381 bsb:w383 bsb:w385 bsb:w387 bsb:w389 bsb:w393 bsb:w395 bsb:w397 bsb:w399"
 }

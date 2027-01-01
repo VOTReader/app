@@ -50,6 +50,12 @@ export function bsbVerses() {
   return g.BIBLE_BSB || null;
 }
 
+/** The Spanish Bible, which a line in Spanish is looked for in. */
+export function spanishBible() {
+  loadCorpus();
+  if (!g.BIBLE_RVR) run(path.join(DATA, 'bible-rvr.js'));
+}
+
 export async function docs(translation = 'nkjv') {
   loadCorpus();
   const { buildDocs } = await import(pathToFileURL(path.join(ASSETS, 'src/search/index-builder.js')).href);

@@ -46,6 +46,7 @@ const rows = read(path.join(HERE, 'wordings.json')), readers = val('--own') ? [v
 async function ready() {
   C.loadCorpus();
   C.bsbVerses();
+  C.spanishBible();
   const { E } = await C.engine();
   const placeOf = (/** @type {string} */ ref) => { const p = E.parse(ref, {}); return [p.bookId, p.chapter, p.verseStart].join(':').replace('matthew-plain', 'matthew'); };
   let reads = '';
