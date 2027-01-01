@@ -45,6 +45,7 @@ import { canHighlight } from '../../utils/css-highlight.js';
 import { useRouteSubpage } from '../../hooks/use-route-focus.js';
 import { useInnerBack } from '../../hooks/use-inner-back.js';
 import { useInnerPlace } from '../../hooks/use-inner-place.js';
+import { announceLanding } from '../../utils/scroll-place.js';
 import { useSlider } from '../../hooks/use-slider.js';
 import { keepView, viewOf } from '../../utils/tab-view.js';
 import { canFullScreen } from '../../utils/fullscreen-gesture-event.js';
@@ -818,14 +819,16 @@ const ELSEWHERE = [
   { title: 'Highlight colors', where: byHand('Press and hold', 'Drag across') + ' words on a page', opens: null, find: 'highlight highlighter highlighting underline color colors colour colours marker pen' },
 ];
 
-export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabel, onHistory = null, theme, onThemeChange, readItems, onClearBook, onClearAll, onClearHistory, historyCount, onAbout = null, onTasks = null, initialGroups = null, onSearchLibrary = null, onOpenPlans = null, onOpenYours = null, onOpenGarden = null, onOpenProgress = null, history = null, onMarkItem = null, onUnmarkItem = null }) {
+export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabel, onHistory = null, theme, onThemeChange, readItems, onClearBook, onClearAll, onClearHistory, historyCount, onAbout = null, onTasks = null, initialGroups = null, onSearchLibrary = null, onOpenPlans = null, onOpenYours = null, onOpenGarden = null, onOpenProgress = null, history = null, onOpenItem = null, onMarkItem = null, onUnmarkItem = null }) {
   // The Bible Translation value says "NKJV until it downloads" while that is what the Bible shows.
   useStoreVersion(OfflineEditions);
   useStoreVersionByName('ReadingStatsStore');
-  const [openSections, setOpenSections] = React.useState(new Set());
   // The open group IS the screen: none, the root; one, its screen. A reload and a way back find the page he was on
   // (utils/tab-view.js). initialGroups opens groups on arrival.
   const [kept] = React.useState(() => (initialGroups ? null : viewOf('settings')) || {});
+  // What is open in Reading progress: the groups and the books, and the one letter or chapter ('volume-two:on-the-sabbath').
+  const [openSections, setOpenSections] = React.useState(() => new Set(Array.isArray(kept.sections) ? kept.sections : []));
+  const [openItem, setOpenItem] = React.useState(typeof kept.item === 'string' ? kept.item : '');
   const [openGroups, setOpenGroups] = React.useState(() => new Set(initialGroups || (Array.isArray(kept.open) ? kept.open.filter((id) => GROUP_TITLES[id]) : [])));
   const [settingsQuery, setSettingsQuery] = React.useState(typeof kept.find === 'string' ? kept.find : '');
   // The page a search for "backup" opened: Back from it leaves Settings.
@@ -833,8 +836,16 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
   const alone = !!straight && openGroups.size === 1 && openGroups.has(straight);
   React.useEffect(() => {
     if (!alone) setStraight('');
-    keepView('settings', { open: [...openGroups], find: settingsQuery, ...(alone ? { straight } : {}) });
-  }, [openGroups, settingsQuery, alone, straight]);
+    keepView('settings', { open: [...openGroups], find: settingsQuery, ...(alone ? { straight } : {}),
+      ...(openSections.size ? { sections: [...openSections] } : {}), ...(openItem ? { item: openItem } : {}) });
+  }, [openGroups, settingsQuery, alone, straight, openSections, openItem]);
+  // From a line of Progress (screen-routes) the page opens at the table, where that line is open.
+  React.useEffect(() => {
+    const at = kept.table ? document.getElementById('read-so-far') : null;
+    if (!at || !at.scrollIntoView) return;
+    announceLanding(at);
+    at.scrollIntoView({ block: 'start' });
+  }, [kept]);
   const settingsFindRef = React.useRef(null);
   const queryWords = typedWords(settingsQuery);
   const searching = queryWords.length > 0;
@@ -1811,7 +1822,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
           {settings.markAsRead && !searching && (
             <>
               {/* the total beside the label; sections open to their books */}
-              <SectionLabel aside={totalItems ? totalRead.toLocaleString('en-US') + ' of ' + totalItems.toLocaleString('en-US') : undefined}>Read so far</SectionLabel>
+              <SectionLabel id="read-so-far" aside={totalItems ? totalRead.toLocaleString('en-US') + ' of ' + totalItems.toLocaleString('en-US') : undefined}>Read so far</SectionLabel>
               <div className="ws3-progs">
                 {PROGRESS_GROUPS.map((grp) => {
                   const isOpen = openSections.has(grp.id);
@@ -1841,6 +1852,8 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
                                       <ReadProgressItems bookId={src.id} readItems={readItems}
                                         progress={(frontierData && frontierData.progress) || null}
                                         history={history} historyOn={settings.historyEnabled !== false}
+                                        openAt={openItem.startsWith(src.id + ':') ? openItem.slice(src.id.length + 1) : null}
+                                        onOpenAt={(key) => setOpenItem(key === null ? '' : src.id + ':' + key)} onOpen={onOpenItem || undefined}
                                         onMark={(bid, key) => onMarkItem && onMarkItem(bid, key)}
                                         onUnmark={(bid, key) => onUnmarkItem && onUnmarkItem(bid, key)} />
                                     ) : null}

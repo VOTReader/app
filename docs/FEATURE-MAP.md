@@ -50,7 +50,7 @@ MARK
   bookmark a page, name it            the bar's bookmark · Yours › Bookmarks                ChapterBookmarkBtn, BookmarkCreateSheet
   saved answers                       Answers › Saved answers                               AnswersSaved
   save a recording or a song          its star · Listen › Saved                             AudioSavedScreen, utils/saved-shelf.js
-  mark as read                        by reading · the end of a letter                      ReadingEndRow, hooks/useMarkAsRead.js
+  mark as read                        by reading · the end of a letter · Progress › a line  ReadingEndRow, hooks/useMarkAsRead.js
 
 WRITE
   a note on words or a verse          select words, or tap a verse › Note                   NoteSheet, stores/annotation-store.js
@@ -87,7 +87,8 @@ PLAN
   ahead, skip, catch up, all days     a plan                                                PlanPage, PlanDays, utils/plan-now.js
   pause, start over, delete           a plan · its ⋯                                        PlanPage
   your progress                       Yours › Progress                                      MyProgressScreen, utils/progress-stats.js
-  read marks, days in a row           Settings › Reading progress                           ReadProgressItems, stores/reading-streak-store.js
+  what is read, letter by letter      Progress › a line · Settings › Reading progress       ReadProgressItems, utils/read-item-facts.js
+  days in a row                       Progress · Settings › Reading progress                stores/reading-streak-store.js
 
 CONNECT
   link two passages                   select words, or tap a verse › Link                   LinkPicker, LinkSidebar

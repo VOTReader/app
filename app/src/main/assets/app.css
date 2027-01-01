@@ -5195,6 +5195,7 @@
     .ws3-count.is-head .ws3-count-n { color:var(--text-2); font-size:var(--ts-meta); }
     .ws3-verify-acts { display:grid; margin-top:0; }
     .ws3-verify-acts > .ui-btn { min-width:0; height:auto; white-space:normal; text-align:center; text-wrap:balance; padding:6px 12px; }
+    #read-so-far { scroll-margin-top:var(--sp-3); }   /* a line of Progress opens the page here */
     .ws3-progs { display:grid; gap:var(--apart); margin-bottom:var(--sp-3); }
     .ws1-settings .ws3-prog { margin:0; }
     .ws3-prog .progress-row { flex-wrap:nowrap; gap:var(--sp-3); padding:var(--sp-2) var(--card-pad); border-bottom:0; background:none; }

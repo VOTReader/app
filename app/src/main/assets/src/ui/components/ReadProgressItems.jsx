@@ -5,8 +5,8 @@
    letter of the book, each with its status ("Read 13 times", "62% read"),
    and each opening to all this phone keeps about it — times read, the
    unfinished read the tracker is holding, and every day History saw it
-   opened — with Mark read / Mark not read. The counts left the index
-   screens' rows for here. Facts come from utils/read-item-facts.js.
+   opened — with Open and Mark read / Mark not read. The counts left the
+   index screens' rows for here. Facts come from utils/read-item-facts.js.
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { UiIcon } from './UiIcon.jsx';
@@ -41,10 +41,10 @@ function Fact({ label, children }) {
 }
 
 /**
- * One item's facts and its two actions.
- * @param {{ name: string, f: ReturnType<typeof itemFacts>, historyOn: boolean, onMark: () => void, onUnmark: () => void }} props
+ * One item's facts and its actions.
+ * @param {{ name: string, f: ReturnType<typeof itemFacts>, historyOn: boolean, onOpen?: () => void, onMark: () => void, onUnmark: () => void }} props
  */
-function ItemFacts({ name, f, historyOn, onMark, onUnmark }) {
+function ItemFacts({ name, f, historyOn, onOpen, onMark, onUnmark }) {
   const [allDays, setAllDays] = React.useState(false);
   const [asking, setAsking] = React.useState(false);
   const days = allDays ? f.days : f.days.slice(0, DAYS_SHOWN);
@@ -96,6 +96,7 @@ function ItemFacts({ name, f, historyOn, onMark, onUnmark }) {
           yesLabel="Mark not read" onCancel={() => setAsking(false)} onConfirm={() => { setAsking(false); onUnmark(); }} />
       ) : (
         <div className="ws3-item-acts">
+          {onOpen ? <button type="button" className="ui-btn is-small is-outline" aria-label={'Open ' + name} onClick={onOpen}>Open</button> : null}
           {f.count === 0 ? <button type="button" className="ui-btn is-small is-primary" onClick={onMark}>Mark read</button> : null}
           {f.count > 0 || f.part ? (
             <button type="button" className="ui-btn is-small is-outline" onClick={() => setAsking(true)}>
@@ -109,12 +110,15 @@ function ItemFacts({ name, f, historyOn, onMark, onUnmark }) {
 }
 
 /**
+ * `openAt`: the item whose facts are open as the list comes up (Back from the letter he opened here); `onOpenAt` hears each change.
  * @param {{ bookId: string, readItems: Record<string, any>, progress: Record<string, any> | null,
- *   history: any[] | null, historyOn: boolean,
+ *   history: any[] | null, historyOn: boolean, openAt?: string | null, onOpenAt?: (key: string | null) => void,
+ *   onOpen?: (bookId: string, key: string | number) => void,
  *   onMark: (bookId: string, key: string | number) => void, onUnmark: (bookId: string, key: string | number) => void }} props
  */
-export function ReadProgressItems({ bookId, readItems, progress, history, historyOn, onMark, onUnmark }) {
-  const [openKey, setOpenKey] = React.useState(/** @type {string | null} */ (null));
+export function ReadProgressItems({ bookId, readItems, progress, history, historyOn, openAt = null, onOpenAt, onOpen, onMark, onUnmark }) {
+  const [openKey, setOpenKey] = React.useState(openAt);
+  const turn = (/** @type {string | null} */ key) => { setOpenKey(key); if (onOpenAt) onOpenAt(key); };
   const rows = React.useMemo(() => bookItemsFor(bookId), [bookId]);
   const visits = React.useMemo(() => (historyOn ? visitsByItem(history, bookId, rows.map((r) => r.key)) : new Map()),
     [history, historyOn, bookId, rows]);
@@ -139,7 +143,7 @@ export function ReadProgressItems({ bookId, readItems, progress, history, histor
           const open = openKey === k;
           return (
             <li key={k} className={'ws3-item' + (open ? ' is-open' : '')}>
-              <button type="button" className="ws3-item-head" aria-expanded={open} onClick={() => setOpenKey(open ? null : k)}>
+              <button type="button" className="ws3-item-head" aria-expanded={open} onClick={() => turn(open ? null : k)}>
                 <span className="ws3-item-text">
                   <span className="ws3-item-name">{name}</span>
                   <span className={'ws3-item-status' + (f.count > 0 ? ' is-read' : '')}>{itemStatus(f)}</span>
@@ -148,7 +152,7 @@ export function ReadProgressItems({ bookId, readItems, progress, history, histor
                 <span className="ws3-prog-chev" aria-hidden="true"><UiIcon name={open ? 'down' : 'chev'} size="sm" /></span>
               </button>
               {open ? (
-                <ItemFacts name={name} f={f} historyOn={historyOn}
+                <ItemFacts name={name} f={f} historyOn={historyOn} onOpen={onOpen && (() => onOpen(bookId, row.key))}
                   onMark={() => onMark(bookId, row.key)} onUnmark={() => onUnmark(bookId, row.key)} />
               ) : null}
             </li>
