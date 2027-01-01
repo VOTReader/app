@@ -725,6 +725,19 @@ describe('a passage somebody sent', () => {
       expect(nav).toHaveBeenCalledTimes(1);
     });
 
+    it('under the opening page: a study whose file will not come opens its own page, which tries again', async () => {
+      /** @type {any} */ (globalThis).findEntryContext = () => null;
+      const o = cover(); const nav = vi.fn();
+      openSharedPassage(winOf('?p=letter%3Apurity-ch2%3A3', null, { __votOpening: o, __loadVotCorpus: () => Promise.resolve(), loadBibleStudies: () => Promise.resolve(false) }).win, nav);
+      await flush();
+      o.el.querySelector('button').click();
+      await flush();
+      expect(nav).not.toHaveBeenCalled();
+      o.el.querySelector('button').click();
+      expect(nav.mock.calls[0][0]).toMatchObject({ type: 'study-letter', studyId: 'purity', studyChapterId: 'purity-ch2', key: 'letter:purity-ch2:3' });
+      await vi.waitFor(() => expect(o.el).toBeNull(), { timeout: 5000 });
+    });
+
     it('never reads the reader’s own writing from an address, and leaves such an address alone', () => {
       const nav = vi.fn();
       const { win, replaced } = fakeWin('?p=journal%3Aabc%3A0', {});

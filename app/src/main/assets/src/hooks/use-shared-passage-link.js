@@ -159,10 +159,11 @@ function openKey(win, key, navigateToLink, final) {
         button: inside ? 'Open VOTReader' : 'Try again',
         onTap: () => {
           if (!inside) { ask(true); return; }
-          const ep = buildSourceEndpoint(key, null, null, null, null);
+          const part = /^letter:((.+)-ch\d+):/.exec(key);
+          const ep = part ? { type: 'study-letter', studyId: part[2], studyChapterId: part[1], key: _whole ? null : key } : buildSourceEndpoint(key, null, null, null, null);
           settled();
-          if (!ep || !ep.screen) { closeOpening(win); return; }
-          navigateToLink(ep, { silent: true });   // an answer: its own page says the same, and tries again
+          if (!ep || !(part || ep.screen)) { closeOpening(win); return; }
+          navigateToLink(ep, { silent: true });   // an answer or a study: its own page says the same, and tries again
           closeSoon();
         },
       }, win);
