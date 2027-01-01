@@ -469,7 +469,7 @@ export function AudioOfflineScreen({ onBack, backLabel = 'Back to Listen', bible
           {off ? <DownloadQueue off={off} /> : null}
           {/* The browser refused persistent storage (brief section 7 item 3): say plainly what that can mean. */}
           {items.length && off.evictable && off.evictable() ? (
-            <p className="listen-dl-note audio-offline-evictable">{deviceCopy("This browser may clear downloads when the phone runs low on space. Add VOTReader to your Home Screen to help keep them.")}</p>
+            <p className="listen-dl-note audio-offline-evictable">Add VOTReader to your Home Screen to keep them.</p>
           ) : null}
           {stale.length > 1 ? (
             <p className="listen-dl-note dl-updates">

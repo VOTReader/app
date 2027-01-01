@@ -265,7 +265,7 @@ export function StorageHealthBanner() {
       return {
         id: 'storage-slow',
         style: 'amber',
-        text: 'Your data is slow to open. It appears here as soon as it is ready. Until then, your place and any setting you change may not be kept.',
+        text: 'Your data is still opening. Wait with changes until it is here.',
         dismissable: false,
         buttons: [],
       };

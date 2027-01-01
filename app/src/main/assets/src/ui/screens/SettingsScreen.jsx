@@ -654,9 +654,7 @@ function TranslationInfoDesc() {
           {all ? 'Fewer rules' : 'Three more rules'}<UiIcon name="down" size="sm" />
         </button>
       </div>
-      <p><strong>Please note:</strong> the Restored Name editions were prepared with AI assistance (Claude Fable 5, 2026).
-        Every change was rule-generated and machine-checked against the Greek, but errors are possible. Where a rendering
-        matters, compare the base NKJV or KJV.</p>
+      <p>They were made with AI and checked against the Greek, and may contain errors.</p>
     </>
   );
 }
@@ -998,32 +996,31 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
   }, []);
   // WS3 settings (st-data): Protection is a line and a pill; "Protect now" stays the button where the browser can be asked.
   // Somebody who looks for "privacy" or "account" lands on this row, so it answers that too.
-  const priv = ' Nobody else sees your notes.';
+  const priv = 'Nobody else sees your notes.', here = deviceCopy('On this phone');
   const protection = (() => {
     if (storageInfo.status === 'loading') return { line: 'Checking…', pill: null };
     // Before the rest: a tab in Safari said "kept on this phone" (2026-12-23), and Safari clears it after a week away.
     if (storageInfo.safariWeek) {
-      return { line: 'Safari may delete what you save here if you don’t open VOTReader for 7 days. Back up now, add VOTReader to your '
-        + (installFlowNow() === 'mac-safari' ? 'Dock' : 'Home Screen') + ', and restore the backup there.', pill: 'Not protected' };
+      return { line: 'Safari keeps it for 7 days after your last visit. On your ' + (installFlowNow() === 'mac-safari' ? 'Dock' : 'Home Screen')
+        + ' it stays: back up, add VOTReader there, and restore.', pill: '7 days' };
     }
     // On the Home Screen (or a Mac's Dock) Safari clears nothing by itself, whatever estimate() can say there.
     if (StorageHealth.getPlatform() === 'safari-pwa') {
-      return { line: deviceCopy('If you delete VOTReader from this phone, your data goes too, so keep a backup.'), pill: deviceCopy('On this phone') };
+      return { line: priv, pill: here };
     }
-    const may = { line: 'This browser may clear your data by itself. Back up regularly to keep it safe.', pill: null };
+    const may = { line: 'Back up now and then.', pill: here };
     if (storageInfo.status === 'unavailable') return may;
     // On Android it clears a nearly full phone, whatever persisted() says there. With that yes the copies stand apart from it (snapshot-sink.js dir), else they go too.
     if (/Android/.test(navigator.userAgent) && ['chrome', 'edge'].includes(StorageHealth.getPlatform()) && (storageInfo.persisted || !(storageInfo.persistDenied || storageInfo.persistable))) {
-      return !storageInfo.persisted || !('storageBuckets' in navigator) ? may : { pill: deviceCopy('On this phone'),
-        line: deviceCopy('If this phone is nearly full, the browser may clear what you saved here. The automatic copies bring it back' + (safety && safety.kept ? '' : ', all but photos and voice notes') + '.') + priv };
+      return !storageInfo.persisted || !('storageBuckets' in navigator) ? may : { line: priv, pill: here };
     }
-    if (storageInfo.persisted) return { line: 'The browser won’t clear your data by itself.' + priv, pill: 'Protected' };
-    if (storageInfo.persistDenied) return { line: 'The browser said no. Back up regularly to keep your data safe.', pill: 'Not protected' };
-    if (storageInfo.persistable) return { line: 'Ask the browser never to clear your data by itself.', pill: null };
+    if (storageInfo.persisted) return { line: priv, pill: 'Protected' };
+    if (storageInfo.persistDenied) return { line: 'The browser said no. ' + may.line, pill: here };
+    if (storageInfo.persistable) return { line: 'Ask the browser to keep it for good.', pill: null };
     // No lever here (installed app / Android APK / a Chromium browser that auto-decided / Safari): the data still
     // lives on this device, and the card above says to keep a backup.
     // The pill names where the data is, not a protection: this row cannot see whether anything backs it up.
-    return { line: priv.trim(), pill: deviceCopy('On this phone') };
+    return { line: priv, pill: here };
   })();
   const [installSteps, setInstallSteps] = React.useState(false);
   const showProtectButton = storageInfo.status === 'ready' && storageInfo.persistable;

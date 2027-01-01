@@ -108,7 +108,7 @@ export const TOUR_TASKS = Object.freeze([
   { id: 'journal', group: 'What you write', go: 'journal', parts: [{ selector: '.jrn-fab-newentry, .jrn-hub .ui-empty .ui-btn' }],
     title: 'Write in your journal', text: 'Tap here to begin. Photos and voice notes can go in too.' },
   { id: 'backup', group: 'What you write', go: 'data', parts: [{ selector: '.ws3-backup .ui-btn', text: 'Back up now' }],
-    title: 'Make a backup', meta: 'What you write is only on this phone', text: 'Tap here, then save the file. It holds all you made in the app.' },
+    title: 'Make a backup', meta: 'All you made, in one file', text: 'Tap here, then save the file.' },
 ]);
 
 /** How long it takes, for the rows that offer it. */

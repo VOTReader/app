@@ -1083,7 +1083,7 @@ describe('damage, copies, restore', () => {
         await DataSafety.bringBack({ sink: memorySink() });
         expect(stores[4].getState()).toBe('loaded');
         expect(stores[4]._load()).toEqual([]);
-        expect(said()).toMatch(/reading history.*no copy.*backup/i);
+        expect(said()).toMatch(/reading history.*empty.*backup/i);
         stores[4]._cache = HIST; stores[4]._save();
         expect(await stores[4].whenSaved()).toBe(true);
         expect(await IDBAdapter.get('vot-history', 'v')).toEqual(HIST);
