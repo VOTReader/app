@@ -92,6 +92,23 @@ describe('whatever is typed', () => {
     expect([cards(), said()]).toEqual([[], expect.stringMatching(/zorbplex/)]);
   });
 
+  it('as he types on the page keeps still: what was said and shown stays until the next answer, and a subject until he rests', async () => {
+    await search('humble');
+    const now = () => [...all('.srch-line'), ...cards()], humble = await E.search('humble'), other = await E.search('begotten');
+    const answer = vi.spyOn(E, 'search').mockResolvedValue({ ...humble, asked: { topic: 'stealing', side: null } });
+    await search('my roommate steals');
+    expect(now()).toEqual(['Showing stealing. Search all the words', 'The Humble']);
+    answer.mockReturnValue(new Promise(() => {}));
+    await type('my roommate steals f', 400);
+    expect(now()).toEqual(['Showing stealing. Search all the words', 'The Humble']);
+    answer.mockResolvedValue(other);
+    await type('my roommate steals from m', 400);
+    expect(now()).toEqual(['Showing stealing. Search all the words', 'The Humble']);
+    await rest();
+    expect(now()).toEqual(['John 3:16']);
+    vi.restoreAllMocks();
+  });
+
   it('a slow answer to what he typed before does not take the place of the newer one', async () => {
     const answer = late('search');
     await search('humble');

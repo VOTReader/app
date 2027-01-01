@@ -40,7 +40,7 @@ const SUGGEST_UP_TO = 40;
 /* Search comes back as the reader left it: the last finished search is kept (a box's `last`), and a screen opened on the same
 query and settings starts from it, so its scroll is restored against its list; what was opened in it is srch-memory's. */
 /** @typedef {{ last: { memo: string, q: string, typed: boolean, state: any } | null }} Box */
-/** How long the typing rests before a page says it found nothing. */
+/** How long the typing rests before a page says it found nothing, or no subject any more. */
 const NOTHING_RESTS_MS = 600;
 /** Of a late model's texts, the first ones looked at for any the shown list lacks. */
 export const LATE_FROM = 5;
@@ -232,8 +232,11 @@ export function useSearchRun({ q: qTrim, settings, box, keep = false, atTop = ()
         askAgain(next);
       };
       /* A PAGE THAT SAYS "NOTHING" WAITS FOR THE TYPING TO REST. "in the" and "fe" hold nothing on the way to "in the
-         beginning" and "feast", and the whole page flashed to say so between two letters. The next key cancels it. */
-      if (quiet || done.error || done.results.length || (done.parsed && done.parsed.kind !== 'text')) commit();
+         beginning" and "feast", and the whole page flashed to say so between two letters. The next key cancels it.
+         So does one that lost the subject of a sentence, and no text says it: "my roommate steals" has one, "... from m" has not. */
+      const before = box.last && box.last.state;
+      const lost = !!before && !!before.asked && !done.asked && q !== before.q && q.startsWith(before.q) && !done.results.some((/** @type {any} */ e) => e.says);
+      if (quiet || done.error || (done.results.length && !lost) || (done.parsed && done.parsed.kind !== 'text')) commit();
       else if (Date.now() - typedAt >= NOTHING_RESTS_MS) commit();
       else restRef.current = setTimeout(commit, NOTHING_RESTS_MS - (Date.now() - typedAt));
     }).catch((/** @type {any} */ err) => {
@@ -257,8 +260,9 @@ export function useSearchRun({ q: qTrim, settings, box, keep = false, atTop = ()
     resumedFrom.current = null;
     if (debounceRef.current) clearTimeout(debounceRef.current);
     debounceRef.current = setTimeout(() => {
-      // The search is under way: a live region says so until the engine answers, over the results before it.
-      setState((/** @type {any} */ s) => ({ ...s, phase: 'searching' }));
+      // The search is under way (`busy`): a live region says so until the engine answers. The answer before it stays whole, the line over
+      // it too: nothing on the page moves between two keys.
+      setState((/** @type {any} */ s) => ({ ...s, phase: s.memo ? 'done' : 'searching', busy: true }));
       run(false);
     }, 140);
     return () => {
@@ -276,7 +280,8 @@ export function useSearchRun({ q: qTrim, settings, box, keep = false, atTop = ()
   const isDone = !!qTrim && buildInfo.ready && state.phase === 'done';
   // the box is ahead of the list: a key typed since
   const pending = isDone && answered !== qTrim && chars(qTrim) >= 2;
-  return { q: qTrim, state, memo, resumed, buildInfo, seen, translation, setTypedFor, searchedWith, listMemo, openMemo: keep ? listMemo : '', answered, isDone, pending, loadAgain };
+  const busy = state.phase === 'searching' || !!state.busy;
+  return { q: qTrim, state, busy, memo, resumed, buildInfo, seen, translation, setTypedFor, searchedWith, listMemo, openMemo: keep ? listMemo : '', answered, isDone, pending, loadAgain };
 }
 
 /* The thing itself, offered as it is typed, from the names the engine holds (search/suggest.js) and the app's own places. Read
@@ -290,7 +295,7 @@ stays while the results under it are scrolled or tapped, and Back finds it as it
  *   `closed`: as it is first drawn; `still`: names that come once the results are there wait for the next key, and move nothing;
  *   `root`: where the results are, for Down
  */
-export function useSuggestions({ q: qTrim, buildInfo, state, seen }, { query, side, places, inputRef, closed, still, root, onPick, onEnter, onEscape }) {
+export function useSuggestions({ q: qTrim, buildInfo, state, busy, seen }, { query, side, places, inputRef, closed, still, root, onPick, onEnter, onEscape }) {
   const [closedFor, setClosedFor] = React.useState(/** @type {string|null} */ (closed ? query : null));
   // The option the arrow keys are on, -1 for none: the box keeps the focus, and names it.
   const [activeSug, setActiveSug] = React.useState(-1);
@@ -308,7 +313,7 @@ export function useSuggestions({ q: qTrim, buildInfo, state, seen }, { query, si
   /* The names come a moment after the index (engine.js whenNamed), asked for once nothing is being searched, and the
      list is made again with them; over results drawn without one, at the next key: they stay where they are. */
   const drawn = useRefMirror(still || (state.phase === 'done' && !suggestions.length));
-  const asking = !buildInfo.ready || state.phase === 'searching';
+  const asking = !buildInfo.ready || busy;
   React.useEffect(() => {
     const E = pickEngine();
     if (asking || !E || typeof E.whenNamed !== 'function') return undefined;

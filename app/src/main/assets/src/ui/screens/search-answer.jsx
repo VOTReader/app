@@ -75,7 +75,7 @@ export function PagedList({ entries, memo, slot, card }) {
  * @param {{ tab: string, side: ''|'scriptures'|'volumes', here?: any, searchScope?: any, suggestOpen: boolean, closeSuggest: () => void, searchFor: (q: string) => void }} page
  */
 export function useSearchAnswer(run, { tab, side, here = null, searchScope = null, suggestOpen, closeSuggest, searchFor }) {
-  const { q: qTrim, state, buildInfo, translation, setTypedFor, searchedWith, listMemo, answered, isDone, pending } = run;
+  const { q: qTrim, state, buildInfo, translation, setTypedFor, searchedWith, listMemo, answered, isDone, pending, busy } = run;
   const listKey = listMemo + '|' + tab;
   const tabs = React.useMemo(() => tabsOf(state.results, state.passage, here), [state.results, state.passage, here]);
   /** Whether a tab may hold more than it shows: the engine cut its collection, or the whole, short. */
@@ -127,7 +127,7 @@ export function useSearchAnswer(run, { tab, side, here = null, searchScope = nul
      for once for each search and tab. */
   const searchKind = state.parsed ? state.parsed.kind : '';
   // a passage's name is words too ("zacchaeus": the Volumes hold none of them), but the Bible answers it, whatever its words
-  const words = isDone && !pending && !state.error && !state.stopWordsOnly && (searchKind === 'text' || searchKind === 'named-passage');
+  const words = isDone && !state.error && !state.stopWordsOnly && (searchKind === 'text' || searchKind === 'named-passage');
   const mine = tab === 'all' ? state.results : tabs[/** @type {'here'} */ (tab)];
   const deeper = words && tab === 'here' && cut('here');
   // (a day's letters and a Greek word's verses are all there is: nothing is near them in meaning)
@@ -205,16 +205,16 @@ export function useSearchAnswer(run, { tab, side, here = null, searchScope = nul
   const near = instead ? '' : fixed(state.nearWords || []);
   const toTap = (/** @type {string} */ q) => ({ say: q, go: () => searchFor(q) });
   // (a side that did not load is not one that lacks the word: under All a line says so, on its own tab it is all there is)
-  const without = /** @type {string[]} */ (isDone && !pending && !state.error ? state.without || [] : []).filter((s) => tab === 'all' || s === (tab === 'here' ? here && here.side : tab));
+  const without = /** @type {string[]} */ (isDone && !state.error ? state.without || [] : []).filter((s) => tab === 'all' || s === (tab === 'here' ? here && here.side : tab));
   const unread = tab !== 'all' && without.length > 0 && !list.length;
-  const from = state.asked && state.asked.from && !/\S\s+\S+\s+\S/.test(state.asked.from) ? state.asked.from : '';   // (a sentence stands in the box right over the line)
-  const line = /** @type {Line} */ (!isDone || pending || state.error ? [] : letterRefMissing ? [letterRefMissing] : lacking ? [lacking.say]
+  const from = state.asked && state.asked.from && !/\S\s+\S+\s+\S/.test(state.asked.from) ? state.asked.from : '';   // (a sentence is too long to say again)
+  const line = /** @type {Line} */ (!isDone || state.error ? [] : letterRefMissing ? [letterRefMissing] : lacking ? [lacking.say]
     : unread ? [] : without.length ? [notLoaded(without) + '. ', { say: 'Try again', go: run.loadAgain }, '.']
     : state.stopWordsOnly ? ['“' + answered + '” is in nearly every verse and letter. Add another word to search.']
     : !state.results.length ? []
     : state.dated ? datedLine(state.dated)
     : state.word ? wordLine(state.word, searchFor)
-    : state.asked ? ['Showing ', { b: state.asked.says || state.asked.topic }, from ? ' for “' + from + '”. ' : '. ',
+    : state.asked ? ['Showing ', { b: state.asked.says || state.asked.topic }, '. ',
       { say: from ? 'Search “' + from + '” itself' : 'Search all the words', go: () => { closeSuggest(); setTypedFor(qTrim); } }]
     : gone.length ? [gone.length > 3 ? 'No text has most of these words. ' : 'No text has ' + quoted(gone) + '. ', ...(instead ? ['Search ', toTap(instead), ' instead.'] : [unsaid ? 'These are the nearest by meaning.' : 'Showing results for the other words.'])]
     : state.corrections.length ? ['Showing ', { b: fixed(state.corrections) || answered }, ' for “' + answered + '”.']
@@ -226,7 +226,7 @@ export function useSearchAnswer(run, { tab, side, here = null, searchScope = nul
   const about = !texts.length ? '' : onTopic
     ? (ofBible ? ' These verses are about it.' : ' These are about it.') : ' Showing results for the other words.';
   // a reference or a passage's name typed under the other side's tab ("john 3:16" in the Volumes: the letters that cite it)
-  const elsewhere = isDone && !pending && !state.error && !!named && !letterRefMissing && !directEntries.length && !list.length;
+  const elsewhere = isDone && !state.error && !!named && !letterRefMissing && !directEntries.length && !list.length;
   const cited = useLettersCiting(elsewhere && tab === 'volumes' ? citedPlace(named) : null);
   const citing = cited.letters || [];
   const uncited = !!cited.key && !cited.letters && cited.failed ? cited.retry : null;   // the file did not come
@@ -247,7 +247,7 @@ export function useSearchAnswer(run, { tab, side, here = null, searchScope = nul
   const listCount = (picked = list) => listed(picked.length, matchCountLabel(picked.length, picked === mine && tab !== 'all' && cut(tab)));
   const live = (/** @type {any[]} */ picked = list, own = false) => {
     if (qTrim && !/[\p{L}\p{N}]/u.test(qTrim)) return TYPE_SOMETHING;
-    if (qTrim && buildInfo.ready && (state.phase === 'searching' || pending)) return 'Searching…';
+    if (qTrim && buildInfo.ready && (busy || pending)) return 'Searching…';
     if (!isDone) return '';
     if (state.error) return 'Search didn’t work: ' + state.error;
     const found = (/** @type {string} */ k) => (tabs[/** @type {'here'} */ (k)].length ? count(k) + ' in ' + SIDE[k] : '');
@@ -264,7 +264,7 @@ export function useSearchAnswer(run, { tab, side, here = null, searchScope = nul
  * @param {{ a: ReturnType<typeof useSearchAnswer>, tabs: string[][], onPick: (tab: string) => void }} props
  */
 export function SrchTabs({ a, tabs, onPick }) {
-  const { q, buildInfo, state } = a.run;
+  const { q, buildInfo, busy } = a.run;
   return (
     <div className="srch-corpus-row" role="tablist" aria-label="Where to search">
       {tabs.map(([k, label]) => {
@@ -276,7 +276,7 @@ export function SrchTabs({ a, tabs, onPick }) {
         );
       })}
       {/* A search under way, for the eye, as the status region says "Searching…". */}
-      {q && buildInfo.ready && state.phase === 'searching' ? <span className="srch-busy" aria-hidden="true" /> : null}
+      {q && buildInfo.ready && busy ? <span className="srch-busy" aria-hidden="true" /> : null}
     </div>
   );
 }
