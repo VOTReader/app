@@ -302,7 +302,7 @@ export function SrchList({ a, card, picked = a.list, kind = '', folds = true }) 
  *   `direct`: more for the card of a place typed by its name; `more`: the few of All offer the other passages of their text too
  */
 export function SrchAnswer({ a, card, direct, onSelect, onOpenCite, onTab, more = false, suggest, start, place, yours, children }) {
-  const { q, buildInfo, state, openMemo } = a.run;
+  const { q, buildInfo, state, openMemo } = a.run, by = citedBy(a.citing);
   return (
     <>
       {buildInfo.error && <div className="srch-error">{buildInfo.error}</div>}
@@ -342,7 +342,7 @@ export function SrchAnswer({ a, card, direct, onSelect, onOpenCite, onTab, more 
 
       {a.citing.length ? (
         <>
-          <SectionLabel>{lettersFor(a.named, placeLabel(a.named), citedBy(a.citing).kinds)}</SectionLabel>
+          <SectionLabel>{lettersFor(a.named, placeLabel(a.named), by.said.includes(', ') ? by.kinds : by.said)}</SectionLabel>
           <div className="srch-cards"><CitingLetters letters={a.citing} onOpenCite={onOpenCite} /></div>
         </>
       ) : a.uncited ? <EmptyState title="Couldn’t load the letters" text="Check your connection, then try again." action={{ label: 'Try again', onClick: a.uncited }} />

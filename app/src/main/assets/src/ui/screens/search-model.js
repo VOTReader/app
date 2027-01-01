@@ -50,6 +50,9 @@ export function refGap(p, translation) {
   return p.verseStart && whoseWords(...at) === null ? gapWords(...at) : '';
 }
 
+/** What a book is counted in. @param {any} book */
+const parts = (book) => countOf(book.chapters.length, book.id === 'psalms' ? 'psalm' : 'chapter');
+
 /**
  * What a chapter's or a book's card says under its name: the chapter's own title ("The Suffering Servant"), a book's
  * count of chapters; '' for a run of chapters, or a Bible not yet loaded.
@@ -59,7 +62,7 @@ export function placeLine(p) {
   const books = /** @type {any} */ (globalThis).BOOKS;
   const book = books && books[editionBookId(p.bookId)];
   if (!book || !Array.isArray(book.chapters)) return '';
-  if (p.kind === 'ref-book') return countOf(book.chapters.length, 'chapter');
+  if (p.kind === 'ref-book') return parts(book);
   return p.chapterEnd || p.verseStart ? '' : chapterHeading(editionBookId(p.bookId), p.chapter);
 }
 
@@ -77,12 +80,12 @@ export function placeMissing(p) {
   const book = p && p.kind === 'ref-bible' && books && books[editionBookId(p.bookId)];
   if (!book || !Array.isArray(book.chapters)) return null;
   const ch = book.chapters.find((/** @type {any} */ c) => c.num === p.chapter);
-  const none = (/** @type {string} */ what, /** @type {string} */ whole, /** @type {number} */ n, /** @type {string} */ part) => 'There is no ' + what + '. ' + whole + ' has ' + countOf(n, part) + '.';
-  if (!ch) return { say: none(chapterName(p.bookTitle, p.chapter), p.bookTitle, book.chapters.length, 'chapter'), ref: { kind: 'ref-book', bookId: p.bookId, bookTitle: p.bookTitle } };
+  const none = (/** @type {string} */ what, /** @type {string} */ whole, /** @type {string} */ has) => 'There is no ' + what + '. ' + whole + ' has ' + has + '.';
+  if (!ch) return { say: none(chapterName(p.bookTitle, p.chapter), p.bookTitle, parts(book)), ref: { kind: 'ref-book', bookId: p.bookId, bookTitle: p.bookTitle } };
   const last = lastVerse(book, p.chapter);
   if (!last || !p.verseStart || p.verseStart <= last) return null;
   const at = chapterName(p.bookTitle, p.chapter);
-  return { say: none(at + ':' + p.verseStart, at, last, 'verse'), ref: { ...p, verseStart: undefined, verseEnd: undefined } };
+  return { say: none(at + ':' + p.verseStart, at, countOf(last, 'verse')), ref: { ...p, verseStart: undefined, verseEnd: undefined } };
 }
 
 /**

@@ -186,7 +186,7 @@ export const lettersFor = (r, label, kinds = 'Letters') => kinds + (/^matthew/.t
 
 /** The letters that cite a reference, each opening at the citation. @param {{ letters: any[], onOpenCite: any }} props */
 export function CitingLetters({ letters, onOpenCite }) {
-  return <CitedByKind letters={letters} row={(l) => (
+  return <CitedByKind headed letters={letters} row={(l) => (
     <button key={l.letterKey} type="button" className="srch-card srch-cite"
       onClick={() => { const to = endpointFor(l.first); if (to && onOpenCite) onOpenCite(to, l.first.excerpt); }}>
       <div className="srch-card-top"><span className="srch-card-ref">{l.title}</span></div>
