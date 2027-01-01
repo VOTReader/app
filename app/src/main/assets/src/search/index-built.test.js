@@ -220,6 +220,13 @@ describe('it is made while he reads on', () => {
       expect(engine.init).toHaveBeenCalledTimes(1);
     });
 
+    it.each([[1, 0], [2, 0], [4, 1], [undefined, 1]])('not on a phone with little memory, where the page he left is the first to go: %s GB', async (deviceMemory, times) => {
+      vi.stubGlobal('navigator', { deviceMemory });
+      launch();
+      await pause();
+      expect(engine.init).toHaveBeenCalledTimes(times);
+    });
+
     it('and not when it is there, under way, called off, or there is no engine; a build that fails says nothing', async () => {
       engine.getState = () => ({ ready: true });
       engine.isCurrent = () => true;

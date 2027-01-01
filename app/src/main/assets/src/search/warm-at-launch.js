@@ -13,6 +13,8 @@
    On a very first visit it waits until the letters are here, or will not come (12-23): the first
    letter took 25 s beside it at 700 kbps, and 6 s without. Search opened meanwhile builds at once.
    It asks again as it starts, and before each file it loads (engine.js loadCorpora), for a recording he asked for (12-24).
+   Where the phone has little memory it is built when Search opens: the index holds 80 MB, and Android ends the pages that hold most
+   first, so he came back to an app that began anew.
    A failed build says nothing here: Search builds again, and reports, when it opens. */
 import { onIdle } from '../utils/on-idle.js';
 import { whenLineFree } from '../utils/opening.js';
@@ -21,6 +23,8 @@ import { whenLineFree } from '../utils/opening.js';
 export const WARM_DELAY_MS = 3000;
 /** The longest the idle wait holds once the pause is over. */
 const IDLE_TIMEOUT_MS = 10000;
+/** In GB, as the browser says it: 2 is a phone of up to 3. */
+const LITTLE_MEMORY = 2;
 
 /**
  * @param {{ engine: () => any, translation: () => string | undefined }} deps
@@ -28,6 +32,7 @@ const IDLE_TIMEOUT_MS = 10000;
  * @returns {() => void} cancel: idempotent, safe after the build has started
  */
 export function warmSearchAtLaunch(deps) {
+  if (/** @type {any} */ (globalThis.navigator || {}).deviceMemory <= LITTLE_MEMORY) return () => {};
   let cancelled = false;
   let cancelIdle = () => {};
   let timer = /** @type {any} */ (null);
