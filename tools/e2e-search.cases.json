@@ -78,7 +78,7 @@
     { "q": "love thy neighbor as thyself", "reads": "kjv", "top": 1, "ref": "Matthew 22:39", "wording": null, "why": "the King James spells it \"neighbour\": another Bible was shown to its own reader" },
     { "q": "today if ye will hear his voice", "reads": "kjv", "top": 1, "ref": "Hebrews 3:7", "wording": null, "why": "the King James prints it \"To day\"" },
     { "q": "underdog", "top": 1, "ref": "1 Samuel 17:45", "why": "no text says the word: the verses readers chose for it, before letters only like it in meaning" },
-    { "q": "rosh hashanah", "top": 1, "ref": "Leviticus 23:24", "why": "a feast's own name is no slip of a name in the Bible (it opened Nehemiah 10:25, Hashabnah)" },
+    { "q": "rosh hashana", "parse": { "kind": "named-passage", "bookId": "leviticus", "chapter": 23, "verseStart": 23 }, "why": "a feast's own name is no slip of a name in the Bible (it opened Nehemiah 10:25, Hashabnah)" },
     { "q": "christanity", "corrected": "christianity", "why": "a word only readers say, before one of the texts further off ('christened')" },
     { "q": "for these have already passed from judgment into life", "corpus": "volumes", "top": 1, "title": "Judgment, Transgression, and The Word", "why": "the letter before the entry of The Blessed that has its line" }
   ]
