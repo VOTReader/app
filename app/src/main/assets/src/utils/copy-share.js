@@ -210,7 +210,7 @@ export function printPage(name, onNothing) {
 }
 
 /** What the reader calls each link (Settings > Sharing > Links open). */
-export const LINK_NAME = { site: 'website', app: 'app' };
+export const LINK_NAME = { site: 'website', app: 'VOTReader' };
 const OTHER_LINK_TOAST = 'vot-toast-share-link';
 /** FEAT1 (st-share): after a note's Share the reader closed again, or one that could only copy, a toast names the link it
     carries and offers the other one by its name for this one share (the share sheet itself is the phone's, so the

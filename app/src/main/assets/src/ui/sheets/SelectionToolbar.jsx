@@ -272,7 +272,7 @@ function ShareLinkChoice({ onApp, onSite, onOwn, onCite, citeLabel, onCancel }) 
   useModalRegistry({ id: 'share-link-choice:' + id, dismiss: onCancel });
   React.useEffect(() => { focusOff(/** @type {HTMLDivElement} */ (row.current).firstElementChild); }, []);
   const links = [
-    onApp ? <button key="app" type="button" className="sel-link-choice-btn" onClick={onApp}>App link</button> : null,
+    onApp ? <button key="app" type="button" className="sel-link-choice-btn" onClick={onApp}>VOTReader link</button> : null,
     onSite ? <button key="site" type="button" className="sel-link-choice-btn" onClick={onSite}>Website link</button> : null,
   ];
   return (
