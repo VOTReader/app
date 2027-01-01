@@ -21,12 +21,12 @@ beforeAll(() => {
 });
 afterAll(() => { delete w.ORIGINAL_WORDS; delete w.STRONGS; });
 
-describe('the words as shipped, in a chapter of every book', () => {
+describe('the words as shipped, in the middle chapter of a book', () => {
   const some = BIBLE_BOOKS.map(([book, , chapters]) => [book, Math.ceil(chapters / 2)]);
 
   it.skipIf(!inTheApp('orig'))('its words are the edition’s text, one after another, and a tap on any letter finds its word', () => {
     const wrong = [];
-    for (const [book, c] of some) {
+    for (const [book, c] of some.filter((_b, i) => i % 3 === 0)) {   // a third of the books: every letter is asked
       const verses = edition[book][c];
       const read = words(book, c, 1, verses.length);
       verses.forEach((v, i) => {

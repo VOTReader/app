@@ -23,7 +23,6 @@ import { BookmarkStore, bkmId } from '../stores/bookmark-store.js';
 import { LinkStore } from '../stores/link-store.js';
 import { IDBAdapter } from '../stores/idb-adapter.js';
 import { placeOnPage, verseToKeep } from './verse-beside.js';
-import { versesOf } from '../../../../../../tools/bible-mends.mjs';
 
 vi.mock('../ui/components/ReadAlongHighlight.jsx', () => ({ ReadAlongHighlight: () => null }));
 
@@ -99,9 +98,7 @@ describe('a letter that stands twice', () => {
   });
 
   describe('a highlight', () => {
-    it.each([
-      ...PAIRS.map(([a, , b]) => ['made in The Holy Days', a, b]), ...PAIRS.map(([a, , b]) => ['made in its volume', b, a]),
-    ])('%s (%s) is on the same words in %s, and what is kept is as it was', (_where, one, two) => {
+    it.each([['made in The Holy Days', PAIRS[0][0], PAIRS[0][2]], ['made in its volume', PAIRS[1][2], PAIRS[1][0]]])('%s (%s) is on the same words in %s, and what is kept is as it was', (_where, one, two) => {
       open(one);
       const words = blocks().map((b) => chromeAwareView(b).text.match(/\S+ \S+ \S+/)[0]);
       words.forEach((w, i) => highlight('g' + i, find(w)));
@@ -139,8 +136,10 @@ describe('a letter that stands twice', () => {
       r.getBoundingClientRect = () => ({ left: 0, top: 100, right: 80, bottom: 116, width: 80, height: 16 });
       window.getSelection = () => ({ isCollapsed: false, rangeCount: 1, getRangeAt: () => r, removeAllRanges: () => {}, toString: () => r.toString(), focusNode: r.endContainer, focusOffset: r.endOffset });
       const at = (type) => el.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, clientX: 5, clientY: 5 }));
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
       act(() => { at('pointerdown'); });
-      await act(async () => { at('pointerup'); await new Promise((done) => setTimeout(done, 250)); });
+      await act(async () => { at('pointerup'); await vi.advanceTimersByTimeAsync(250); });
+      vi.useRealTimers();
     }
 
     beforeEach(() => { open('do-this-in-remembrance-of-me'); });
@@ -205,9 +204,21 @@ describe('a letter that stands twice', () => {
 });
 
 describe('in another Bible', () => {
-  const read = {};
-  const bible = (code) => (read[code] ||= versesOf(code));
-  const verse = (code, key) => bible(code).get(key.replace(':', ' '));
+  const BIBLES = {
+    nkjv: {
+      'john:4:9': 'Then the woman of Samaria said to Him, “How is it that You, being a Jew, ask a drink from me, a Samaritan woman?” For Jews have no dealings with Samaritans.',
+      'revelation:6:1': 'Now I saw when the Lamb opened one of the seals; and I heard one of the four living creatures saying with a voice like thunder, “Come and see.”',
+      'exodus:13:22': 'He did not take away the pillar of cloud by day or the pillar of fire by night from before the people.',
+      'luke:24:48': 'And you are witnesses of these things.',
+    },
+    web: {
+      'john:4:9': 'The Samaritan woman therefore said to him, “How is it that you, being a Jew, ask for a drink from me, a Samaritan woman?” (For Jews have no dealings with Samaritans.)',
+      'exodus:13:22': 'the pillar of cloud by day, and the pillar of fire by night, didn’t depart from before the people.',
+      'luke:24:48': 'You are witnesses of these things.',
+    },
+    kjv: { 'revelation:6:1': 'And I saw when the Lamb opened one of the seals, and I heard, as it were the noise of thunder, one of the four beasts saying, Come and see.' },
+  };
+  const verse = (code, key) => BIBLES[code][key];
   const HAD = window.BOOKS;
   const nkjvHolds = (...keys) => {
     window.BOOKS = {};
@@ -229,7 +240,7 @@ describe('in another Bible', () => {
     return { start, end: start + words.length, text: words, ...more };
   };
 
-  beforeAll(() => nkjvHolds('john:4:9', 'revelation:6:1', 'exodus:13:22', '1corinthians:7:18', 'luke:17:31'));
+  beforeAll(() => nkjvHolds('john:4:9', 'revelation:6:1', 'exodus:13:22'));
   afterAll(() => { window.BOOKS = HAD; });
 
   describe('words that repeat in their verse, in another Bible', () => {

@@ -51,6 +51,10 @@ import { lastPlace, withPlacesOf } from './app/src/main/assets/src/utils/tab-pla
    audio suites mock the player, so a row's Play reached the wrong object.
    Each of those suites installs the slots from its own graph instead. */
 
+// A wait asks every 5 ms, not every 50: what a test waits for has mostly come after one.
+const waitFor = vi.waitFor;
+vi.waitFor = (fn, o) => waitFor(fn, { interval: 5, ...(typeof o === 'number' ? { timeout: o } : o) });
+
 // (1) React as a global.
 globalThis.React = React;
 

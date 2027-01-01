@@ -61,6 +61,13 @@ const lastToast = () => toasts[toasts.length - 1];
 /** Let the flow's awaits run (the import path awaits a few times before it settles). */
 const settle = async () => { for (let i = 0; i < 12; i++) await Promise.resolve(); };
 
+/** An import with the real clock (the file is read and Undo's copy kept in real time), the moment before the reload over at once. */
+async function importNow() {
+  vi.useRealTimers();
+  const real = window.setTimeout, soon = vi.spyOn(window, 'setTimeout').mockImplementation((fn, ms, ...a) => real(fn, ms < 500 ? ms : 0, ...a));
+  try { await createBackupFlow(ctx).importPersonalData(); } finally { soon.mockRestore(); }
+}
+
 function makeCtx(overrides) {
   return {
     busyRef: { current: false },
@@ -155,7 +162,7 @@ describe('Import: Merge', () => {
     ctx.confirmImport.mockResolvedValue('merge');
     bridge.pickImportFile.mockResolvedValue(fileOf([JSON.stringify(FILE)], 'old.json'));
   });
-  const run = async () => { vi.useRealTimers(); await createBackupFlow(ctx).importPersonalData(); };
+  const run = importNow;
 
   it('writes the merged set through Restore\'s path in merge mode, keeps Undo\'s copy first, and leaves the result for the next boot', async () => {
     await run();
@@ -217,7 +224,7 @@ describe('Import: Replace keeps Undo', () => {
     bridge.pickImportFile.mockResolvedValue(fileOf([JSON.stringify(FILE)], 'b.json'));
     localStorage.setItem('vot-note-draft', '{"n":"half"}');
   });
-  const run = async () => { vi.useRealTimers(); await createBackupFlow(ctx).importPersonalData(); };
+  const run = importNow;
 
   it('keeps every part, flag, draft and media id before the first write, and leaves the result for the next boot', async () => {
     let copyAtWrite = null;

@@ -1309,8 +1309,10 @@ describe('backup and import', () => {
         expect(res.writeFailures).toBe(0);
 
         // The reload window: the reader scrolls, the debounce elapses, the reload's pagehide fires.
+        vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
         rerender({ ...stale, tabs: [{ id: 't1', screen: 'settings', scroll: 480 }] });
-        await new Promise((r) => setTimeout(r, 300));
+        await vi.advanceTimersByTimeAsync(300);
+        vi.useRealTimers();
         window.dispatchEvent(new Event('pagehide'));
         await flushAll();
 
@@ -1600,24 +1602,24 @@ describe('one at a time', () => {
   describe('withBackupLockWithin', () => {
     useFaithfulLocks();
     const sleep = (/** @type {number} */ ms) => new Promise((r) => setTimeout(r, ms));
-    it('waits while this page holds the lock for 300 ms, then runs', async () => {
+    it('waits while this page holds the lock, then runs', async () => {
       let held; const isHeld = new Promise((r) => { held = r; });
-      const hold = navigator.locks.request(BACKUP_LOCK, async () => { held(); await sleep(300); });
+      const hold = navigator.locks.request(BACKUP_LOCK, async () => { held(); await sleep(60); });
       await isHeld;
       const fn = vi.fn();
       const t0 = Date.now();
       expect(await withBackupLockWithin(fn, 3000)).toBe(true);
       expect(fn).toHaveBeenCalledTimes(1);
-      expect(Date.now() - t0).toBeGreaterThanOrEqual(250);
+      expect(Date.now() - t0).toBeGreaterThanOrEqual(50);
       await hold;
     });
     it('gives up past the limit, and a late grant never runs the work', async () => {
       let held; const isHeld = new Promise((r) => { held = r; });
-      const hold = navigator.locks.request(BACKUP_LOCK, async () => { held(); await sleep(400); });
+      const hold = navigator.locks.request(BACKUP_LOCK, async () => { held(); await sleep(80); });
       await isHeld;
       const fn = vi.fn();
-      expect(await withBackupLockWithin(fn, 100)).toBe(false);
-      await hold; await sleep(50);
+      expect(await withBackupLockWithin(fn, 20)).toBe(false);
+      await hold; await sleep(10);
       expect(fn).not.toHaveBeenCalled();
     });
   });

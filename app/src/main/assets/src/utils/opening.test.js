@@ -20,8 +20,8 @@ function open(search) {
   window.history.replaceState(null, '', '/app/' + search);
   new Function(SCRIPT)();
 }
-beforeEach(() => { delete window.__votOpening; });
-afterEach(() => { closeOpening(); delete window.__votOpening; window.history.replaceState(null, '', real); });
+beforeEach(() => { delete window.__votOpening; vi.stubGlobal('requestAnimationFrame', (fn) => setTimeout(fn, 0)); });   // a screen that is never slow
+afterEach(() => { vi.unstubAllGlobals(); closeOpening(); delete window.__votOpening; window.history.replaceState(null, '', real); });
 
 describe('index.html: a link somebody sent opens under one page', () => {
   it('lays the splash over the app for a passage and for a set of songs, the app under it out of reach', () => {
@@ -79,9 +79,7 @@ describe('utils/opening.js: the app\'s side', () => {
     const col = document.createElement('div');
     document.getElementById('root').appendChild(col);
     col.dispatchEvent(new Event('vot:landing'));    // it does not bubble
-    await new Promise((r) => setTimeout(r, 60));
-    await frames(4);
-    expect(openingUp()).toBe(false);
+    await vi.waitFor(() => expect(openingUp()).toBe(false));
     expect(fn).toHaveBeenCalledTimes(1);
   });
 

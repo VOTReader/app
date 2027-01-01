@@ -25,6 +25,8 @@ describe('the list', () => {
   });
 
   describe('takeNewItems', () => {
+    const real = setTimeout;
+    beforeEach(() => { vi.stubGlobal('setTimeout', (fn, ms) => real(fn, ms / 20)); });   // a clock twenty times as fast: one window waits for the other
     it('returns what is new once, then nothing: the key moves to the newest item', async () => {
       serve(DOC);
       expect((await takeNewItems()).length).toBe(2);

@@ -1,3 +1,4 @@
+// @vitest-environment node
 // @ts-nocheck -- reads the corpus through node's fs + vm
 /* footnote-note (share-fn, Corbin 2026-10-25): a note footnote's markers, the
  * lines they point at, its Bible references and its source letter become
@@ -16,10 +17,10 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const DATA = resolve(HERE, '..', 'data');
 
 /* ── The corpus (census 2026-10-25) ───────────────────────────────────── */
+const ran = new Map();
 function globalsOf(file) {
-  const ctx = {};
-  runInNewContext(readFileSync(resolve(DATA, file), 'utf8'), ctx);
-  return ctx;
+  if (!ran.has(file)) { const ctx = {}; runInNewContext(readFileSync(resolve(DATA, file), 'utf8'), ctx); ran.set(file, ctx); }
+  return ran.get(file);
 }
 const FILES = readdirSync(DATA).filter((f) => /^(volume-[a-z]+|letters-[a-z]+|lords-rebuke|holy-days|bible-studies|wtlb-[a-z]+|the-blessed)\.js$/.test(f));
 function noteFootnotes() {

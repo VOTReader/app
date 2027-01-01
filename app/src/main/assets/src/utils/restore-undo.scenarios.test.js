@@ -10,6 +10,7 @@ import { IDBFactory, IDBKeyRange as FakeKeyRange } from 'fake-indexeddb';
 import { readFileSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import process from 'node:process';
+import { setImmediate } from 'node:timers';
 import { createBackupFlow } from './backup-flow.js';
 import { MERGE_RESULT_KEY, beginRestoreUndo, endRestoreUndo, confirmRestoreUndo, settleDeadTries, readUndoRecords, topUndo, saveMergeUndo, dropMergeUndo, applyMergeUndo, MERGE_UNDO_KEEP_MS, MERGE_UNDO_DB } from './merge-undo.js';
 import { forgetBootRestoreMarker, newRestoreMarker, parseRestoreMarker } from './restore-marker.js';
@@ -52,16 +53,18 @@ describe('what a reader meets', () => {
       setBusy: vi.fn(), setVerifyReport: vi.fn(), confirmImport: vi.fn(() => Promise.resolve(how)), diagnosticLog: [] };
     await createBackupFlow(ctx).importPersonalData();
   }
+  /** The databases (fake-indexeddb answers on setImmediate) and the sheet are done with what was begun. */
+  const breath = async () => { for (let i = 0; i < 40; i++) await new Promise((r) => setImmediate(r)); };
   /** A boot: the result sheet as the next page shows it. */
   async function boot() {
     cleanup();
     render(React.createElement(MergeResultSheet));
-    await act(async () => { await new Promise((r) => setTimeout(r, 15)); });
+    await act(breath);
   }
   async function tap(name) {
     const b = await screen.findByRole('button', { name }, { timeout: 2000 });
     await act(async () => { fireEvent.click(b); });
-    await act(async () => { await new Promise((r) => setTimeout(r, 15)); });
+    await act(breath);
   }
   /** Undo from the sheet a boot shows, then the reload it asks for. */
   async function undoFromSheet(name) {
@@ -163,8 +166,9 @@ describe('what a reader meets', () => {
       const put0 = G.IDBAdapter.put, locks = navigator.locks;
       const alone = { request: async (_n, o, fn) => (fn || o)({}), query: async () => ({ held: [], pending: [] }) };
       Object.defineProperty(navigator, 'locks', { configurable: true, value: alone });
-      G.IDBAdapter.put = async (store, key, v) => (store === 'vot-notes' ? new Promise(() => {}) : put0(store, key, v));
-      await act(async () => { fireEvent.click(undo); await new Promise((r) => setTimeout(r, 120)); });
+      let died = false;
+      G.IDBAdapter.put = async (store, key, v) => (store === 'vot-notes' ? new Promise(() => { died = true; }) : put0(store, key, v));
+      await act(async () => { fireEvent.click(undo); await vi.waitFor(() => expect(died).toBe(true)); await breath(); });
       Object.defineProperty(navigator, 'locks', { configurable: true, value: locks });
       G.IDBAdapter.put = put0;
       expect(LIB).not.toEqual(ORIGINAL);          // half of each library
@@ -203,7 +207,7 @@ describe('what a reader meets', () => {
       for (let boots = 2; boots--;) {
         localStorage.clear();   // Chrome writes it seconds late: neither the result nor the marker was on the disk
         await boot();
-        expect(sheet()).toContain('Undo didn’t finish');
+        await vi.waitFor(() => expect(sheet()).toContain('Undo didn’t finish'));
       }
       await undoFromSheet('Undo');
       expect(LIB).toEqual(ORIGINAL);
