@@ -1,7 +1,7 @@
 /* The ladder bench's report (search200 W1, 2026-12-02): pure functions over the rows tools/search-bench.mjs writes
    for `--set ladder` (one per case: id, held, split, tier d01..d10, style, level verse/sentence/unit, pass, strict,
-   top5, found, landing on/off/null, q only on open rows). Kept apart from the runner so they are tested without the
-   engine (report.test.js). Sealed rows (held) enter as counts only: no id, query or per-level split of them is ever
+   top5, found, landing on/off/null, q only on open rows). Kept apart from the runner and the
+   engine. Sealed rows (held) enter as counts only: no id, query or per-level split of them is ever
    printed or kept in the floor. */
 
 export const LEVELS = ['d01', 'd02', 'd03', 'd04', 'd05', 'd06', 'd07', 'd08', 'd09', 'd10'];

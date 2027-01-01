@@ -6,7 +6,7 @@
    the row's own sign (a chevron or the out arrow, UiParts ListLink) says which it is before the tap.
 
    An endpoint for a letter names its id alone: navigateToLink finds its screen, and fetches the letters first when
-   they are not there yet. study-links.test.js opens every link the study has. */
+   they are not there yet. */
 import { answersEndpointForUrl } from './answers-links.js';
 
 const STATE_OF_THE_DEAD = { screen: 'bible-study-index', studyId: 'state-of-the-dead' };

@@ -267,7 +267,7 @@ export function arcFrameTau(x0, x1, width, A, hLo, hHi, out) {
 /**
  * How many segments a thread's piece takes, from its size on the screen, so that no point strays more than
  * TESS_TOL_CSS. Exact: a step dTau strays by at most tan^2(dTau / 4) max(r, A) once the samples are pushed out, so dTau
- * = 4 atan(sqrt(tol / max(r, A))). depth.test.js measures it.
+ * = 4 atan(sqrt(tol / max(r, A))).
  * @param {number} t0 @param {number} t1 - arcFrameTau's interval
  * @param {number} r - half the span on screen, device px
  * @param {number} A - apex height, device px
@@ -282,7 +282,7 @@ export function frameSegments(t0, t1, r, A, dpr) {
   return n < 1 ? 1 : (n > TESS_CAP ? TESS_CAP : n);
 }
 
-/** The same two laws as GLSL, for web-renderer.js's vertex stage (web-renderer.test.js, structure-law.test.js). */
+/** The same two laws as GLSL, for web-renderer.js's vertex stage. */
 export const arcFrameGLSL = `
 vec2 arcFrameTau(float x0, float x1, float width, float A, float hLo, float hHi){
   float r = (x1 - x0)*.5;
@@ -383,7 +383,7 @@ export function arcHeightAt(x, left, right, A) {
 function clamp1(v) { return v < -1 ? -1 : (v > 1 ? 1 : v); }
 /**
  * A JS number as a GLSL literal: every constant in a shader goes through here. GLSL does not take `1` for a float, and
- * String(1.0) is '1'. glsl-float.test.js watches over it.
+ * String(1.0) is '1'.
  */
 export function glslFloat(n) {
   if (typeof n !== 'number' || !Number.isFinite(n)) {
@@ -393,7 +393,7 @@ export function glslFloat(n) {
 }
 
 /**
- * The same two laws as GLSL, taken word for word by the vertex shader (web-renderer.test.js). arcTau gives the angle at
+ * The same two laws as GLSL, taken word for word by the vertex shader. arcTau gives the angle at
  * an x, so that the segments go to the piece on the screen; arcAt is the curve and its tangent.
  */
 export const arcShapeGLSL = `

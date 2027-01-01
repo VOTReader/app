@@ -44,7 +44,7 @@ import { chapterName } from '../../utils/chapter-name.js';
 
 /**
  * Which modes openPanel opens, so a door into the web offers only what opens (screen-routes.jsx __openScriptureWeb).
- * contracts.test.jsx holds each flag to what openPanel does.
+ * Each flag says what openPanel does.
  * @type {Readonly<Record<PanelSpec['mode'], boolean>>}
  */
 export const PANEL_MODES = Object.freeze({ connection: true, verse: true, group: true, letter: true, path: true, mine: true });

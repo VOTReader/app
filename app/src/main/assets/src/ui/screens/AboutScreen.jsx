@@ -108,7 +108,7 @@ function CreditsBody({ makers }) {
         <p className="ws3-credit-title"><Out href="https://www.thevolumesoftruth.com">TheVolumesof<wbr />Truth.com</Out></p>
         <p className="ws3-credit-text">{copyrightLine()}</p>
       </div>
-      {/* CC-BY obligation for the Scripture Web's cross-reference dataset (AboutScreen.test.jsx pins the first-run copy). */}
+      {/* CC-BY obligation for the Scripture Web's cross-reference dataset. */}
       <SectionLabel>Connected verses</SectionLabel>
       <div className="ui-card ws3-credit about-credit">
         <p className="ws3-credit-title"><Out href="https://www.openbible.info/labs/cross-references/">OpenBible.info</Out></p>

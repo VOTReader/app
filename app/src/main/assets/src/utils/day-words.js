@@ -3,7 +3,7 @@
    ===================================================================
    Both bundles need these (the journal's helpers stand in bundle-b, the
    lists, the plans and the search in bundle-d), so this file remembers
-   nothing: tools/check-bundle-state.test.js. How long ago something was
+   nothing (tools/check-bundle-state.js). How long ago something was
    is utils/dates.js.
    =================================================================== */
 

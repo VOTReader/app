@@ -27,8 +27,7 @@ export const PUBLIC_APP_URL = 'https://votreader.github.io/app/';
 
 // An entry id is a title slug, and the longest run to 149 characters (Volume
 // Seven; the Holy Days "I Shall Remove My Hand..." letter is 139). The cap only
-// bounds a hostile ?p=; passage-link.corpus.test.js holds every corpus id under
-// it, and holds the APK's copy of this rule (SharedLink.kt) to the same ids.
+// bounds a hostile ?p=. The APK has a copy of this rule (SharedLink.kt): keep the two in step.
 // A prophecy's cards (YAHUSHUA More Than a Man) hold their passages one step deeper: letter:<id>:<prophecy>:<card>:<passage>.
 const PUBLIC_KEY = /^(?:bible:[a-z0-9-]{2,40}:\d{1,3}:\d{1,3}|study:[a-z0-9-]{2,60}:[a-z0-9-]{1,16}|(?:letter|wtlb|blessed|holy-days):[A-Za-z0-9._-]{1,200}:\d{1,4}(?::(?:intro|ot|nt|vot):\d{1,4})?)$/;
 

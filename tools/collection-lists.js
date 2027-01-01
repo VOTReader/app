@@ -18,7 +18,6 @@
      node tools/collection-lists.js         what is missing, and where (exit 1)
      node tools/collection-lists.js --all   every such list: what a new
                                             collection is added to by hand
-   The gate is collection-lists.test.js.
    ───────────────────────────────────────────────────────────────────────── */
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';

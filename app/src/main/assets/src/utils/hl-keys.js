@@ -156,7 +156,7 @@ export function studyHlKey(chapterId, blockIdx) { return 'study:' + chapterId + 
  * sends a Holy Days entry of type 'wtlb' to WtlbEntryView (wtlb:<id>:<n>) and
  * every other one to LetterView (letter:<id>:<n>). Written out rather than read
  * from HOLY_DAYS because LinkStore repairs saved links before that corpus has
- * loaded; hl-keys.test.js holds this list to data/holy-days.js.
+ * loaded: a new letter in data/holy-days.js goes in here too.
  */
 export const HOLY_DAYS_LETTER_IDS = new Set([
   'walking-in-the-footsteps-of-the-messiahs-passion',

@@ -45,8 +45,8 @@ export function journalBlockKey(entryId, blockId) {
 }
 
 /**
- * The title an inline [[letter:|bookmark:|journal:]] link shows, as jrnRenderInline reads it (JournalViewerScreen.jsx;
- * JournalViewerScreen.markkeys.test.jsx holds the two together). Null when it cannot be known here.
+ * The title an inline [[letter:|bookmark:|journal:]] link shows, as jrnRenderInline reads it (JournalViewerScreen.jsx; change
+ * the two together). Null when it cannot be known here.
  * @param {string} kind - letter | bookmark | journal
  * @param {string} data - what follows the ':' (trimmed)
  * @returns {string | null}

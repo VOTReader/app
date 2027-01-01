@@ -73,9 +73,7 @@ export function distanceRampRGB(t) {
    lightness per SOURCE (sw-ink's myWeb* rows); the reader's links are ONE warm
    gold (myWebReader, #E0B25A, at least 4.5:1 on the canvas), their shape told
    by the pin. Salience (alpha, width) never touches hue. The rgb is sw-ink's,
-   read here, so the table and the canvas cannot drift apart; the numbers are
-   pinned by palette-myweb-colour.test.js. (The 2026-09-11 four-hue cool family
-   and the gold / amber / coral warm one are retired by the w3 picture.) */
+   read here, so the table and the canvas cannot drift apart; nothing else sets a hue. */
 
 /** '#rrggbb' -> 'r,g,b' for an rgba() string. */
 const rgbOf = (name) => {

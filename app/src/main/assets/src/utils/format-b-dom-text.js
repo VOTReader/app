@@ -35,8 +35,7 @@
    Everything the renderer branches on is an explicit input, so there is no
    hidden mode: pass what the render is using and get what the render produced.
 
-   The contract is asserted against a REAL WtlbEntryView render, never against
-   a second copy of the rules — see format-b-dom-text.test.js. */
+   What it must equal is a REAL WtlbEntryView render, never a second copy of the rules. */
 
 import { splitFormatBInline } from './format-b-inline.js';
 

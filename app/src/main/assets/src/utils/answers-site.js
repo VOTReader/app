@@ -21,10 +21,8 @@
 
    A topic's group: the corpus keeps the sidebar's order (entry.num, written by
    tools/fetch-answers.py), so each group is the run of topics from its FIRST
-   topic below up to the next group's. answers-site.test.js holds every group
-   to the converter's siteGroup sidecar and to the sidebar captured from the
-   site, so a re-vendor that moves a topic fails the build instead of filing it
-   wrong.
+   topic below up to the next group's. When the site moves a topic to another
+   group, look here.
 
    The reading order replaces the array order (brief 3.4). It keeps every
    Previous / Next the site's pages carry but two, each taken from the

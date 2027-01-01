@@ -7,7 +7,7 @@
    graph's 693 KB. It is injected once, the first time a Bible reference
    result shows, never at boot. The answers come from vot-citations.js
    citationsForVerse over a graph made of just those rows, so Search and the
-   Scripture Web cannot disagree (verse-cites.test.js holds them together).
+   Scripture Web cannot disagree.
 
    A verse reference counts the letters citing that verse; a range
    ("John 3:16-18") or a chapter ("John 3") the letters citing any verse in

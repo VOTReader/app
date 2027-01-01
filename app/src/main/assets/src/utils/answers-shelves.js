@@ -8,13 +8,12 @@
    (entry.group "Commandment N", written by tools/fetch-answers.py), and
    answersSiteShelves (answers-site.js) reads that filing. Each row carries only its short
    tablet label and its verse, copied verbatim from the app's NKJV (books.js,
-   Exodus 20) — answers-shelves.test.js holds every verse to that text.
+   Exodus 20).
 
    ANSWERS_SUBJECTS — nine subjects of the app's own, from the browse view the
    site's sidebar replaced. They live on as search words only (answers-search.js
    subjectWordsFor): a reader who types a subject's whole name finds its topics.
-   A topic the site adds needs no row here. answers-shelves.test.js fails the
-   build if a topic is placed twice or no longer exists in the data.
+   A topic the site adds needs no row here.
    ═══════════════════════════════════════════════════════════════════════ */
 
 export const ANSWERS_COMMANDMENTS = Object.freeze([

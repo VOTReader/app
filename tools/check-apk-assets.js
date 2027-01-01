@@ -27,7 +27,7 @@
  * Run: node tools/check-apk-assets.js
  * Exits non-zero (and explains) when a needed asset would be excluded.
  *
- * NON-VACUITY FLOORS (2026-09-01, tools/check-apk-assets.test.js): both sides
+ * NON-VACUITY FLOORS (2026-09-01): both sides
  * of this check are derived by regex over source text, and a regex that stops
  * matching finds nothing rather than failing. So the gate REFUSES to pass when
  * the ignoreAssetsPatterns block cannot be found (a reformat of

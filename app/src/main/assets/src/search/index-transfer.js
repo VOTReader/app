@@ -7,7 +7,7 @@
    244-262 ms on the S22 inside init. The worker (worker-ops.js) reads or builds
    the index and posts it in parts small enough to take no long task to receive;
    the page makes MiniSearch's maps from each part as it arrives. The index that
-   results is the one loadJSON makes of its JSON (index-transfer.test.js).
+   results is the one loadJSON makes of its JSON.
 
    THE POSTINGS ARE NUMBERS (12-23). Which texts hold a word, and how often, is nearly all of an index: some 900,000
    pairs. As objects or as Maps every one of them was read out of the message one by one, two thirds of what taking an

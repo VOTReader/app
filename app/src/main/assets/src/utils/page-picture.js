@@ -35,8 +35,6 @@
    canvas) is asked for one: `vot-picture` goes out on the document in the same
    task, right before the page is read (askForFrames).
 
-   PROOF: tools/e2e-tabs-true.mjs draws the picture at full size over the live
-   page and compares the two, pixel by pixel, on two dozen pages.
    ═══════════════════════════════════════════════════════════════════════ */
 
 /** Shape version of a kept picture. 1 was tab-snap's: the reading column alone. */

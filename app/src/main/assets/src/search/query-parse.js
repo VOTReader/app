@@ -48,7 +48,7 @@ export function parseTextQuery(q) {
   const glue = q !== q.toUpperCase();
   for (let i = 0; i < parts.length; i++) {
     const p = parts[i];
-    // The first quoted phrase is THE phrase; a later one replaced it (sweep low, REPORT.md:646) and is a run the
+    // The first quoted phrase is THE phrase; a later one is a run the
     // text must hold now, as a +word is (the engine reads each `must` entry as a run of words).
     if (p.charAt(0) === '"' && p.charAt(p.length - 1) === '"') {
       const ph = p.slice(1, -1).trim();

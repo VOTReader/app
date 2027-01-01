@@ -533,7 +533,7 @@ def tx_fill_stamp(tx, mn=TX_FILL_MIN):
 # Of the 20 newly lit verses 5 were wrong, all REVIEW guesses: 3 started before the previous verse ended, 2 lay
 # more than 1 s after both legs' starts. So a fill-driven re-belt keeps a moved onset only when it moves BACK
 # (>= FILL_BACK, or off a seek point) and keeps those 5 kinds of new REVIEW guess dark. The shipped c67 belts are
-# exactly this function of the pre-fill and fill belts (lanes/align/tools/test_fill_guard.py replays all of them).
+# exactly this function of the pre-fill and fill belts.
 # v2 (al4, 2026-10-14, c69): on a kept move whose onset is whisper's tB with leg A's tA under PREFER_A after it, the
 # onset is tA - PREFER_A_BACK (never before tB). 103 c67 rows; a blind refuter (40 stratified, audio envelope +
 # silencedetect + a small.en cut test, which leg was which hidden) put the true onset at tA + 0.02 s median and tB

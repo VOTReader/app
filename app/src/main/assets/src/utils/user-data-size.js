@@ -44,10 +44,8 @@ import { BACKUP_PARTS } from './import-validators.js';
  * The IDB stores (in the main `votreader` database) that hold the user's
  * own content: exactly what the backup includes, so "Your Data" size and
  * "Export" cover the same set, and from the one list a restore checks a
- * backup's parts by (import-validators.js). `user-data-parity.test.js`
- * holds that list to the backup-flow.js export map. This one had gone a
- * release without `vot-audio-library` (exported and restored, but
- * invisible to the "Your Data" number) while it was kept by hand.
+ * backup's parts by (import-validators.js). What backup-flow.js exports
+ * stands in that list too.
  *
  * NOT in it: offline-songs (IDB v12). It holds the bytes of songs kept on
  * this phone, which the backup never carries (only their ids, songKept,

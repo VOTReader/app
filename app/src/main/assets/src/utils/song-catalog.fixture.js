@@ -8,7 +8,7 @@
    fam-c  one       c1 (worship + pop, LOW link) · c2 featured (rock, medium link)
    fam-d  originals d1 with no shard (not playable)
 
-   The verbatim gate (vb / vs, catalog-schema.md): a1, a2 and c2 sing their
+   The verbatim gate (vb / vs): a1, a2 and c2 sing their
    letter's own words (vs true); the rest are not judged. VERBATIM_FIXTURE
    below holds the golden rows copied from the live catalog. */
 

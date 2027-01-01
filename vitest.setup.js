@@ -29,7 +29,7 @@ import { afterEach, vi } from 'vitest';
 // A git hook exports GIT_DIR / GIT_INDEX_FILE / GIT_WORK_TREE to everything it runs, this suite included, and any
 // child `git` inherits them: a test's `git init` / `git config` in a temp dir then writes to the REAL repository
 // (2026-10-05 04:07: core.bare=true and a stray [user] in D:/VOTReader-studio/.git/config broke every worktree).
-// No test may see them; tools/git-env.test.js proves it. A test that needs a repo makes its own with git -C <temp>.
+// No test may see them. A test that needs a repo makes its own with git -C <temp>.
 for (const k of Object.keys(process.env)) {
   if (k.startsWith('GIT_')) delete process.env[k];
 }
@@ -84,8 +84,7 @@ Object.assign(globalThis, { lastPlace, withPlacesOf });
 //      screen (2026-08-03 read detector). The REAL hook, not a stub: it
 //      self-disarms when no reading view holds the __onReadingComplete
 //      bridge, so it is inert in ordinary screen tests, and a test that
-//      wants the detector live just sets the bridge + fake timers
-//      (use-read-tracker.test.js drives it via direct import).
+//      wants the detector live just sets the bridge + fake timers.
 globalThis.useReadTracker = useReadTracker;
 // (1f) useRailMode — WhatsNewSheet calls it as a free variable
 //      (2026-08-03 companion rail). The REAL hook: without matchMedia

@@ -2,8 +2,7 @@
 /* ═══════════════════════════════════════════════════════════════════════
    song-catalog — Songs of the Letters: host, lookups, queue order (bundle-d)
    ═══════════════════════════════════════════════════════════════════════
-   The flock's songs are NOT scripture and NOT readings (design:
-   D:/Swarm/calls/ai-music/README.md §1): they ride the one AudioPlayer under
+   The flock's songs are NOT scripture and NOT readings: they ride the one AudioPlayer under
    their own `song:<id>` keys and never take a letter's. This module is the
    third audio registry beside audio-manifest.js (letters) and the Bible
    editions (audio-track.js): the host the mp3s live on, the catalog lookups
@@ -30,7 +29,7 @@ import { hasSungLines } from './song-times.js';
 export { isSongKey };
 
 /** The catalog schema this build reads. A catalog whose MAJOR differs is
- *  refused and the last good copy stays (catalog-schema.md "App side"). */
+ *  refused and the last good copy stays. */
 export const SONG_CATALOG_SCHEMA = 1;
 
 /** THE host: GitHub Pages shard sites (Corbin, 2026-09-24). One origin holds
@@ -54,7 +53,7 @@ const COL_LABELS = Object.freeze({
 const DEFAULT_ALBUM = 'Songs of The Volumes of Truth';
 const SRC_KINDS = ['letter', 'bible', 'study', 'none'];
 const DELIVERIES = ['sung', 'spoken', 'instrumental'];
-/** A song's basis (catalog-schema.md, songs-sort): what its words are. */
+/** A song's basis: what its words are. */
 const BASES = ['letter-words', 'letter-inspired', 'bible-words', 'bible-inspired', 'inspired', 'prayer', 'original', 'unsorted'];
 /** The filter vocabulary a songs queue descriptor may carry — all strings, so
  *  a restored snapshot can be validated key by key. */
@@ -170,7 +169,7 @@ function _song(raw) {
     fs: _str(raw.fs, 32),
     hid: raw.hid === true,
     dup: isSongId(raw.dup) ? raw.dup : null,
-    // The verbatim gate (catalog-schema.md): the song sings the letter's or the scripture's own words. Only a
+    // The verbatim gate: the song sings the letter's or the scripture's own words. Only a
     // literal `true` passes, so an older cached catalog without `vs` offers no "Hear it sung" and makes no claim.
     // A song proved to say the Word only passes, but for one in Spanish: "Hear it sung" on an English page plays English.
     vb,
@@ -299,7 +298,7 @@ export function adoptSongCatalog(value) {
 }
 
 /* ── the loader: network first, the last good copy kept ───────────────────
-   Once per launch (catalog-schema.md "App side"), and again while the app runs
+   Once per launch, and again while the app runs
    (n3-06, _recheckSoon below): fetch the published catalog
    from the network; adopt it and keep it as the LAST GOOD COPY in IDB (the
    `meta` store, the one store the backup exempts: this is not user data).
@@ -535,8 +534,8 @@ function songs() { return _catalog ? _catalog.songs : []; }
 /** Every family, in catalog order. @returns {SongFamily[]} */
 function families() { return _catalog ? _catalog.families : []; }
 
-/** A song by id, HIDDEN ROWS INCLUDED — a saved or kept id must still resolve
- *  (catalog-schema.md: `hid`). Null when unknown. @param {unknown} id @returns {Song | null} */
+/** A song by id, HIDDEN ROWS (`hid`) INCLUDED — a saved or kept id must still resolve.
+ *  Null when unknown. @param {unknown} id @returns {Song | null} */
 export function songById(id) {
   return (_catalog && typeof id === 'string' && _catalog.byId.get(id)) || null;
 }

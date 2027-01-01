@@ -6,7 +6,7 @@
    changeable, the lit one tapped again clears it. 👎 is PRIVATE: it never
    leaves the device and only lowers the song in this device's own shuffle.
    Only a 👍, or the clearing of one (v: 0), is ever sent, to sync's Worker
-   (D:/VOTReader-studio/votes/README.md):
+   (votes/README.md):
 
      POST https://votes.votreader.workers.dev/v1/vote
           {install, song, v: 1|0, at, traits: {w, h, dpr, tz}}  -> 204

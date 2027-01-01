@@ -23,7 +23,7 @@
    item.
 
    Checked elsewhere: shapes (validate-schemas.js), verse markers (audit-footnotes.js), dashes and quotes
-   (check_balance.py), the Answers' addresses (answers-links.test.js), note footnotes (footnote-note.test.js).
+   (check_balance.py).
 
    node tools/corpus-links.js counts, and every break */
 

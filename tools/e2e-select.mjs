@@ -7,8 +7,7 @@
      - an end at the end of a line counted as lost, so the page began to roll under a finger in the right margin.
    And the one she met first: the menu took the focus as it rose, Safari let go of the words, and the menu left again.
    tools/select-driver.mjs plays what Safari does for the finger the page never hears. The first of the three shows only in
-   Safari's own engine: `SELECT_WEBKIT=path/to/playwright node tools/e2e-select.mjs` runs all of this there (app-css.test.js
-   holds the cause of it). */
+   Safari's own engine: `SELECT_WEBKIT=path/to/playwright node tools/e2e-select.mjs` runs all of this there. */
 import { createRequire } from 'node:module';
 import { serveOwnTree } from './e2e-read-serve.mjs';
 import { beApple, putFinger, holdWord } from './select-driver.mjs';

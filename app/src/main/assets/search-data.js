@@ -160,8 +160,8 @@ var STOP_WORDS_ES = [
   'eso','esos','esas','aquel','aquella','aquello','cual','cuales','quien','quienes','ha','han','habia'
 ];
 // English synonym keys that are also words of the Spanish Bible ("sin" is "without", "sea" "be", "pastor" a
-// shepherd already): a Spanish query gets none of their English synonyms. tools/ checks this list against the
-// RVR text (rvr-synonyms.test.js), so a new synonym group that clashes is caught.
+// shepherd already): a Spanish query gets none of their English synonyms. A new synonym group whose key is a
+// word of the RVR text goes in here.
 var SYNONYM_KEYS_ES = [
   'angel','carnal','celestial','dragon','emanuel','favor','grave','hades','isaac','jesus','pagan','pastor','sea','sin','vine'
 ];

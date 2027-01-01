@@ -35,8 +35,7 @@
      first, under "Easy to read" (`easy: true`; A09.4, id-myweb B 2026-10-23):
      the registry order, and so every other surface, stays the owner's.
 
-   `faces` names the local woff2 files — reading-fonts.test.js gates
-   registry ↔ fonts/reading/ ↔ app.css @font-face sync.
+   `faces` names the local woff2 files: what stands here, in fonts/reading/ and in app.css's @font-face goes together.
    ═══════════════════════════════════════════════════════════════════════ */
 
 /**

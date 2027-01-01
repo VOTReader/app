@@ -24,8 +24,7 @@
    The plain banner this file used to carry was dropped from the shipped bundle
    for the same reason in reverse, and MIT's "include this notice in all copies"
    stopped being true of the bytes readers actually get. A regeneration is how
-   that happened; the form is the fix, and tools/bundle-membership.test.js fails
-   if the notice goes missing or if these notes start shipping. */
+   that happened; the form is the fix. */
 // node_modules/minisearch/dist/es/index.js
 var ENTRIES = "ENTRIES";
 var KEYS = "KEYS";

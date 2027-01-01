@@ -67,7 +67,7 @@ export function findUnsafeKey(value, path = '') {
 //   'array'            — any array
 //   'stringArray'      — array whose entries are all strings
 // offline-songs (IDB v12, kept songs' bytes) has no shape on purpose: no backup
-// carries it, so nothing is ever restored into it (user-data-parity.test.js).
+// carries it, so nothing is ever restored into it.
 const STORE_SHAPES = {
   'vot-annotations': 'objectOfArrays',     // hlKey → annotation[]
   'vot-notes': 'objectOfObjects',          // groupId → note

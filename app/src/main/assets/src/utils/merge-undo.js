@@ -44,7 +44,7 @@ const VOTES_META = 'song-votes';
  * (use-journal-media-sweep.js) reclaims them a week later, once Undo is long gone.
  */
 
-/** The localStorage keys a Replace rewrites or drops (backup.js RESTORE_LS_KEYS_TOUCHED; merge-undo.test.js pins them together). */
+/** The localStorage keys a Replace rewrites or drops (backup.js RESTORE_LS_KEYS_TOUCHED: the two go together). */
 export const REPLACE_UNDO_LS_KEYS = ['vot-state', 'vot.journalRekey', 'vot-journal-draft', 'vot-journal-new-entry-stats', 'vot-note-draft'];
 
 /* ── How a copy is stored ──

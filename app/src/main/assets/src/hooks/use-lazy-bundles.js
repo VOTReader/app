@@ -4,8 +4,7 @@
    Answers from utils/sync-loaders.js); every access is typeof-guarded so the
    hook is inert when a loader isn't registered (unit tests, or before
    index.html's loader IIFE has run). A hook of its own to keep App() under its
-   800-line canary. use-lazy-bundles.test.jsx reads index.html's loaders, so a
-   NEW lazy bundle fails until it is taught here. */
+   800-line canary. A new lazy bundle in index.html's loaders is taught here too. */
 import { useStoreVersionByName } from './use-store-version.js';
 
 export function useLazyBundles() {

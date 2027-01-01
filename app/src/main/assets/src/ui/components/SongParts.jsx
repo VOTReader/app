@@ -188,7 +188,7 @@ export function PrevIcon() {
   return <IconFrame solid><path d="M18 5.2v13.6L8.4 12 18 5.2z" /><path d="M5.4 5.2h2.2v13.6H5.4z" /></IconFrame>;
 }
 
-/* ── lyrics (catalog-schema.md: lyrics/<id>.json, only when lyr > 0) ─────── */
+/* ── lyrics (lyrics/<id>.json beside the catalog, only when lyr > 0) ─────── */
 
 const LYRICS_TIMEOUT_MS = 15000;
 /** @type {Map<string, Promise<{ synced: boolean, lines: { t: string, s: number, e: number }[] } | null>>} */

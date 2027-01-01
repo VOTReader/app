@@ -18,7 +18,7 @@
                        order as Next and the song's page have them; then READ WITH
                        MUSIC, those that read it aloud, and the keep line (K1).
 
-   The verbatim gate (Corbin 2026-09-25, catalog-schema.md): a musical
+   The verbatim gate (Corbin 2026-09-25): a musical
    interpretation with new lyrics is never offered here, only songs whose
    words are the letter's. A catalog without `vs` offers nothing.
    And sung means sung (Corbin 2026-12-23, Letter 63: "Hear it sung is actually

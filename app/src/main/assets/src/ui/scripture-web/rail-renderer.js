@@ -719,7 +719,7 @@ export function nearestUnderlay(underlay, opts, limit) {
 export const CONTEXT_PLATEAU = 0.30;
 /** The context alpha's hard bound: the walk's knob may raise the plateau to it, never past. */
 export const CONTEXT_CEILING = 0.70;
-/** The overview's context alpha. Higher flattens the corridors that tools/e2e-myweb.mjs measures. */
+/** The overview's context alpha. Higher flattens the corridors. */
 export const CONTEXT_FLOOR = 0.08;
 /** The glow under Timothy's threads: this wide past the core, CSS px, at this share of the core's alpha. */
 export const CONTEXT_GLOW_WIDTH = 4;

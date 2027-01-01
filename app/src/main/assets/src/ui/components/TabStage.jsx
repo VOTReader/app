@@ -52,8 +52,7 @@ const TAB_FIELDS = ['screen', 'bookId', 'chapterNum', 'letterId', 'studyId', 'st
   'searchScope', 'searchContext', 'navOrigin', 'gardenPage'];
 /**
  * The functions a drawing keeps, as they only READ. Any other is a no-op, so one added to App's route deps draws inert
- * until it is named here
- * (TabStage.test.jsx holds this against app.jsx).
+ * until it is named here.
  */
 export const BG_READERS = new Set(['isRead', 'getReadKey', 'getStudyById', 'getStudyChapter', 'studyReadKey']);
 const NOOP = () => {};

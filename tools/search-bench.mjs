@@ -227,7 +227,7 @@ async function ask(c) {
   /** @type {any} */ let o = null;
   let pass = true; let strict = true; let why = '';
   // every run of the case. A hunt scoped case asks its scopes (one run per mode, all must pass): its unscoped run gives
-  // the ranks only, as the hunt scored it (scoped-r2/run-scoped.mjs), since the scope is what picks its target.
+  // the ranks only, as the hunt scored it, since the scope is what picks its target.
   const modes = (HUNT && c.modes) || null;
   for (const mode of modes || [{}]) {
     const scope = Object.keys(mode).length > 0;

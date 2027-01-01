@@ -1,4 +1,4 @@
-/* Bench fairness rules (path to ~475, step 1, 2026-10-15): pure, so rules.test.js holds them before any re-run.
+/* Bench fairness rules (path to ~475, step 1, 2026-10-15): pure.
    ─────────────────────────────────────────────────────────────────
    CONTAINMENT  a whole-text target's class also takes any text that holds 80% of its word 3-grams in one place:
                 a letter that a Words To Live By entry excerpts under another title is that entry's original.

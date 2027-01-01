@@ -1,5 +1,5 @@
-/* The Scripture Web's frame and what its renderer is told: view, camera and mode in, plain objects out
-   (web-frame.test.js). In bundle-d, for use-web-camera.js. */
+/* The Scripture Web's frame and what its renderer is told: view, camera and mode in, plain objects out.
+   In bundle-d, for use-web-camera.js. */
 
 import {
   fitPPV, localizeFactor, squashFactor, MAX_STRETCH, deepZoomFor, flightCapFor, LOCALIZE_START, plateShare, smoothstep,

@@ -1,7 +1,6 @@
 /* utils/history-undo.js - remove one History row, with Undo (0610).
    HistoryStore is the window global bundle-b publishes, read at call time. Importing stores/history-store.js from
-   here would build a second, never-hydrated vot-history store into bundle-d: Remove then found nothing to remove
-   (e2e-undo-deletes, 11-17). tools/bundle-membership.test.js pins that bundle-d builds no store. */
+   here would build a second, never-hydrated vot-history store into bundle-d: Remove then found nothing to remove. */
 import { showUndoToast } from './toast.js';
 
 const _history = () => { const h = /** @type {any} */ (globalThis).HistoryStore; return h && typeof h.removeVisits === 'function' ? h : null; };

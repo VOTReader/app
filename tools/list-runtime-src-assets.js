@@ -91,7 +91,7 @@ export function deriveRuntimeSrcAssets() {
       const base = frag.slice(frag.lastIndexOf('/') + 1);
       if (!base || !existsSync(dir)) { unresolved.push({ file, frag }); continue; }
       const hits = readdirSync(dir)
-        // a test beside the data (bible-studies.published.test.js) is no asset: it would be served, and every edit of it would move the corpus lock
+        // a test beside the data is no asset: it would be served, and every edit of it would move the corpus lock
         .filter((n) => n.startsWith(base) && n.endsWith('.js') && !n.endsWith('.test.js'))
         .map((n) => 'src/' + dirname(frag) + '/' + n)
         // A glob hit that is concatenated into a bundle is not a runtime asset.

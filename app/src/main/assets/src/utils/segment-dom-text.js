@@ -14,9 +14,7 @@
    previous clause and resnapped at each new block (owner report 2026-08-12).
 
    The fix is structural: BOTH sides call in here. `Segments.jsx` renders
-   `segmentRenderText`, the extractor measures `segmentsDomText`, and
-   segment-dom-text.test.js pins the pair against a real jsdom render, so a
-   future renderer change cannot silently re-open the gap. The link excerpt
+   `segmentRenderText`, the extractor measures `segmentsDomText`. The link excerpt
    picker is a third caller: it draws segmentsDomPieces, so the offsets an
    excerpt stores are the ones dom-links.js paints its icon at. */
 

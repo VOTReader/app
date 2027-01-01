@@ -11,7 +11,7 @@
    through the OfflineSongsStore global, at call time.
 
    NOT BACKED UP, deliberately (the only store besides `meta` that the backup
-   skips; user-data-parity.test.js pins both by name): the bytes can run to
+   skips): the bytes can run to
    gigabytes and come back from the song sites. The LIST of kept ids travels as
    `songKept` in vot-audio-library, so a restore can offer them again.
    ═══════════════════════════════════════════════════════════════════════ */

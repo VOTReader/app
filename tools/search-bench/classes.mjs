@@ -28,7 +28,7 @@ export function makeClasses({ D, B, KJV }) {
   };
   const proseKeys = Object.keys(unitBlocks);
   const proseNorm = proseKeys.map((k) => norm(unitBlocks[k].map((b) => b.text).join(' ')));
-  /** Units holding the sentence: word for word, or a near copy holding 80% of its word 3-grams (search-plan.md §3). */
+  /** Units holding the sentence: word for word, or a near copy holding 80% of its word 3-grams. */
   const holders = (sentence) => {
     const n = norm(sentence); const w = n.trim().split(' ');
     const grams = []; for (let i = 0; i + 3 <= w.length; i++) grams.push(' ' + w.slice(i, i + 3).join(' ') + ' ');

@@ -4,7 +4,7 @@
    the detector: that module launches a browser at import time, so a unit
    test importing it would execute the whole 40 s walk.
 
-   TWO PROPERTIES, both asserted in e2e-read-harness.test.js:
+   TWO PROPERTIES:
 
    1. THE PORT IS OURS. Port 0 lets the OS pick, so no other process can
       answer for this origin. The old harness hardcoded 8097 and asked the

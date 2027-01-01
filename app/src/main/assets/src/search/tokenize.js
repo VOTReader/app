@@ -292,7 +292,7 @@ function thousandsComma(/** @type {string} */ s, /** @type {number} */ at) {
  * its place in the text). kjvEncode rewrites the string before it splits it; this reads the same rewrites in
  * place: the lowercase and accent folds through a map back to `str` when they change its length, "&" as "and",
  * and a thousands comma joining a number's two sides. The folds after the split are kjvEncode's own (foldTokens).
- * search/exact-runs.test.js holds the two to the same tokens.
+ * The two give the same tokens.
  * @param {string} str
  * @returns {{tokens: string[], starts: number[]}}
  */

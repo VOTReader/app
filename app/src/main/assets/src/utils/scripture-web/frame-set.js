@@ -39,7 +39,7 @@ import {
  */
 export const TOP_ORDER = Object.freeze(['prophecy', 'prophecyInRange', 'faint', 'lit', 'side', 'path', 'hover', 'chosen']);
 
-/** Compact mode (the build spec, mockups README.md "Compact mode"): the root at most this tall, CSS px. */
+/** Compact mode: the root at most this tall, CSS px. */
 export const COMPACT_HEIGHT_CSS = 500;
 /**
  * Whether the frame is in compact mode, where the ink table's compact widths apply (inkWidth).
@@ -463,7 +463,7 @@ export function drawOrder(g, density) {
  * scan: 'all' (every rank was a candidate) or 'feet' (the feet window's)
  */
 
-/** What one more draw is worth, in vertices. It keeps a frame to a few dozen draws (frame-set.test.js). */
+/** What one more draw is worth, in vertices. It keeps a frame to a few dozen draws. */
 export const RUN_DRAW_VERTICES = 1024;
 /** The most runs a set holds: past it the last run takes the rest (never reached on the asset). */
 export const RUN_CAP = 1024;

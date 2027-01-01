@@ -6,8 +6,7 @@
    under both names: marks and links through renderer/mark-keys.js, the bookmark in ui/components/ChapterBookmarkBtn.jsx.
 
    The two copies have the same words, but not everywhere the same paragraphs. So a place is carried over by how many characters
-   stand before it in the whole letter, white space and the numbers of footnotes left out (twin-letters.test.jsx holds the
-   words of the copies to each other). */
+   stand before it in the whole letter, white space and the numbers of footnotes left out. */
 
 import { COL_BY_KEY, colLetterArr } from '../data/scripture-resolution.js';
 import { resolveAnchor } from '../renderer/anchor-resolve.js';

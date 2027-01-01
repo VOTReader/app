@@ -73,7 +73,7 @@ export function isSongUrl(url) {
  * an entry, its manifest rows, its files.
  * Two names that are not the same: the KEY is the edition's id, which names its timings (`src/data/bible-sync-<id>.js`,
  * `BIBLE_SYNC_<ID>`); `volKey` names manifests, queues and settings. web-ebible has the volKey 'bible-web', so never
- * cut one out of the other: bibleSyncEditionFor and bibleSyncGlobalFor (audio-track.editions.test.js).
+ * cut one out of the other: bibleSyncEditionFor and bibleSyncGlobalFor.
  */
 /** Where a book comes from when the chosen edition lacks it. */
 const BIBLE_AUDIO_DEFAULT = 'brm-kjv';

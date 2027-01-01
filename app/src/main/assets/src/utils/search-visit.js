@@ -13,8 +13,7 @@
       searchBackActive() says when the ‹ and the "Back to results" pill must go
       to the results. It mirrors the handler's precedence exactly (a later
       breadcrumb — a tap-through stack, a WTLB {{nav}} hop, a Matthew card, a
-      Surprise — owns the back first), and search-visit.test.js drives the real
-      handler across every state to keep the two in step.
+      Surprise — owns the back first): change the two together.
       The back retraces the reader's own path (Track D): a chapter picked from
       the chapter index a book-level hit opened (fromSearchIndex) backs to that
       index, and the index backs to the results.
