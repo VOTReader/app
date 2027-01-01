@@ -19,8 +19,8 @@ import { UiIcon } from './UiIcon.jsx';
 const LEAVE_MS = 320;
 
 /**
- * @typedef {{ num?: string | number | null, ref?: string, from?: 'list', site?: { version?: string, siteUrl?: string } | null }} NoteItem
- *   num: a footnote of this page; ref: a Bible reference; from: "In the text", in the list at the page's end;
+ * @typedef {{ num?: string | number | null, fn?: any, of?: string, ref?: string, from?: 'list', site?: { version?: string, siteUrl?: string } | null }} NoteItem
+ *   num: a footnote of this page; fn: a note that comes with its words, and of: the verse it stands in; ref: a Bible reference; from: "In the text", in the list at the page's end;
  *   site: the edition the site's own link opens (Answers)
  */
 
@@ -55,7 +55,7 @@ function NoteContent({ cur, fn, lookup, drag, onClose, onInAppLink, onGoToRef })
     if (body.scrollHeight > body.clientHeight + 1) body.tabIndex = 0;
     else body.removeAttribute('tabindex');
   });
-  const title = note.count ? note.count + ' passages' : note.title;
+  const title = note.count ? note.count + ' passages' : note.title || cur.of;
   const acts = cur.from === 'list' && !inner
     ? [...note.acts, <NoteAct key="back" icon="to-foot" label="Back to the list" onClick={() => { onClose(); bringToMiddle(rowOfNote(cur.num)); }} />] : note.acts;
 
@@ -89,7 +89,7 @@ function NoteContent({ cur, fn, lookup, drag, onClose, onInAppLink, onGoToRef })
  */
 export function NoteCard({ id, item, footnotes = null, lookup, onClose, onInAppLink = null, onGoToRef = null }) {
   /** @param {NoteItem | null} i */
-  const noteOf = (i) => (i && i.num != null && footnotes ? footnotes[i.num] || null : null);
+  const noteOf = (i) => (i && i.fn) || (i && i.num != null && footnotes ? footnotes[i.num] || null : null);
   const open = !!item && !!(noteOf(item) || item.ref);   // a number whose note is missing opens nothing
   const rail = useRailMode();
   const cardRef = useFocusTrap(open, { modal: false });   // the page stays live: focus only comes back from it

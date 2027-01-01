@@ -207,6 +207,11 @@ ASV the added ones; NKJV-R and KJV-R stand in the same files, where a Name moved
 Fetched when a switch wants it, then kept like a translation. **After a changed verse in one of these, run it again:** a run that would begin or
 end inside a word leaves its verse plain.
 
+`src/data/notes-<edition>.js`, by the same tool: the translators' own notes, for Settings > Reading > Translators' notes. By book and chapter, each
+`[verse, the character its sign stands before, its words]`, `*stars*` around what is printed in italics: `[3,45,"Or *from above*"]`. NKJV 7,929, BSB
+4,854, WEB 1,122, HNV 1,185, KJV 6,959 (the margin of 1611, which its file has for the Old Testament only, all at a verse's end). The sign is drawn
+by app.css (`.verse-note`) and is no character of the verse.
+
 `paras` in the `lines-` file says which verses begin a paragraph, for Settings > Reading > Verses in paragraphs: "4 7-9v 10:45" is a
 paragraph at 4, verses 7 to 9 each on a line of their own (a poem's), and a paragraph inside 10, at its 45th character. The NKJV's, WEB's,
 HNV's, ASV's, BSB's and NET's come out of the same pages and files as their lines. The others' stand in `tools/bible-paragraphs.tsv`, whose

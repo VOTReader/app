@@ -167,7 +167,7 @@ Drawn by `SettingsScreen`, kept by `src/hooks/use-settings.js`.
 Appearance                 Theme · Text size · Line spacing · Reading font
 Reading   The Bible        Bible translation · Translations on this phone · Chapter titles · Section headings ·
                            Verses in paragraphs · Verse numbers · Poetry in lines · Words of YahuShua in red ·
-                           Added words in italics · Restored names
+                           Added words in italics · Translators’ notes · Restored names
           The page         Previous and next arrows · Auto-scroll · Keep screen on while reading · Tap a verse to open it ·
                            Double-tap for full screen · Marks on the scrollbar · Links back to a study note
           Buttons          Continue · Bookmark · Surprise me

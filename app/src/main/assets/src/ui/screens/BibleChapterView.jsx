@@ -44,7 +44,7 @@ const ownAgain = new WeakSet();
 const leaveVisit = (visit) => { if (visit) ownAgain.add(visit.from); return null; };
 
 export function BibleChapterView(props) {
-  const { book, chapter, onIndex, indexLabel = '', onPickChapter = null, onSearch, onSettings, onHistory, theme, onThemeChange, surpriseAnchor, onMarkRead, readTrackKey, markAsReadEnabled, translation: picked = 'nkjv', restoredNames, showChapterTitle, showSectionHeadings, poemLines = false, paragraphs = false, verseNumbers = true, redLetters = false, addedItalics = false, titleFocusHidden, setTitleFocusHidden, headingsFocusHidden, setHeadingsFocusHidden, onLinkOpen, backHint, onTapThroughBack, navBack = null, bibleAudio = null, readAlongOn = true, readAlongFollow = true, onStudyNotes = null, onNavigateToLink, onWriteInJournal } = props;
+  const { book, chapter, onIndex, indexLabel = '', onPickChapter = null, onSearch, onSettings, onHistory, theme, onThemeChange, surpriseAnchor, onMarkRead, readTrackKey, markAsReadEnabled, translation: picked = 'nkjv', restoredNames, showChapterTitle, showSectionHeadings, poemLines = false, paragraphs = false, verseNumbers = true, redLetters = false, addedItalics = false, bibleNotes = false, titleFocusHidden, setTitleFocusHidden, headingsFocusHidden, setHeadingsFocusHidden, onLinkOpen, backHint, onTapThroughBack, navBack = null, bibleAudio = null, readAlongOn = true, readAlongFollow = true, onStudyNotes = null, onNavigateToLink, onWriteInJournal } = props;
   const journal = { card: { type: 'chapter-card', bookId: book.id, chapter: chapter.num }, from: { sourceLetterTitle: chapterName(book.title, chapter.num) }, onNavigateToLink, onWriteInJournal };
   // The Septuagint has no New Testament: there it is the Bible he read before, and one line says so.
   const readerTranslation = bibleFor(picked, book.id);
@@ -52,10 +52,11 @@ export function BibleChapterView(props) {
   const inert = !usePageActive();
   const ends = usePageEnds();
   const bodyRef = React.useRef(null);
-  /* The passage open from under a heading (NoteCard.jsx). */
+  /* The passage open from under a heading, or a translators' note (NoteCard.jsx). */
   const [note, setNote] = React.useState(/** @type {import('../components/NoteCard.jsx').NoteItem | null} */ (null));
   useNoteReopen(book.id + '-' + chapter.num, inert, setNote);
   const openRef = React.useCallback((/** @type {string} */ ref) => setNote({ ref }), []);
+  const openNote = React.useCallback((/** @type {import('../components/NoteCard.jsx').NoteItem} */ item) => setNote({ ...item, of: chapterName(book.title, chapter.num) + ':' + item.of }), [book.title, chapter.num]);
   const goToRef = onNavigateToLink ? (/** @type {any} */ endpoint) => { setNote(null); onNavigateToLink(endpoint, { ...journal.from, sourceNote: note }); } : null;
   // The words match the voice: while this book's recording is loaded, the chapter shows its translation
   // (utils/audio-text-edition.js). A string, so the clock's ticks don't render the chapter.
@@ -198,9 +199,9 @@ export function BibleChapterView(props) {
   const starts = paragraphs ? startsOf(chapterLines) : null;
   const linesAt = (/** @type {any} */ v, vText = translateVerse(book.id, chapter.num, v, translation)) => linesOf(chapterLines, v.n, vText, !!poemLines, !!starts);
   const isLent = (/** @type {number} */ n) => translation !== 'nkjv' && whoseWords(book.id, chapter.num, n, translation) === 'nkjv';
-  /** The words of YahuShua and the added ones, as the publisher sets them apart (Settings > Reading). */
-  const dress = useVersePrint(shownTranslation, book.id, chapter.num, [redLetters && 'jesus', addedItalics && 'added'].filter(Boolean),
-    (redLetters || addedItalics) && chapter.sections.some((/** @type {any} */ s) => s.verses.some((/** @type {any} */ v) => isLent(v.n))));
+  /** The words of YahuShua, the added ones and the notes, as the publisher has them (Settings > Reading). */
+  const dress = useVersePrint(shownTranslation, book.id, chapter.num, [redLetters && 'jesus', addedItalics && 'added', bibleNotes && 'notes'].filter(Boolean),
+    (redLetters || addedItalics || bibleNotes) && chapter.sections.some((/** @type {any} */ s) => s.verses.some((/** @type {any} */ v) => isLent(v.n))), openNote);
   const gaps = gapsIn(book.id, chapter.num, chapter.sections.flatMap((/** @type {any} */ s) => s.verses.map((/** @type {any} */ v) => v.n)), translation);
   /**
    * Is a section's heading drawn? Not where the verses of Psalm 119 open with their letter themselves, nor over verses

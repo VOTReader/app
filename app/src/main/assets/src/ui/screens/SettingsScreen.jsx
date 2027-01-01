@@ -1289,6 +1289,13 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
               checked={!!settings.addedItalics}
               onToggle={() => onToggle("addedItalics")}
             />
+            <SettingsRow
+              label="Translators’ notes"
+              desc="A small letter in the NKJV, BSB, WEB and HNV, and in the KJV’s Old Testament"
+              find="footnote footnotes note margin other readings literally or"
+              checked={!!settings.bibleNotes}
+              onToggle={() => onToggle("bibleNotes")}
+            />
             {/* Restored names appear only in titles and headings: with both off there is no row */}
             {!(settings.showChapterTitle === false && settings.showSectionHeadings === false) && (
               <SettingsRow
