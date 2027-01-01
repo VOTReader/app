@@ -5443,7 +5443,8 @@
       bottom: calc(var(--dock-floor) + var(--dock-player) + var(--dock-transport));
       z-index: 196;
       display: flex; align-items: center; gap: 2px;
-      padding: 4px max(var(--sp-2), calc((100vw - var(--col-max)) / 2)) 4px max(var(--sp-3), calc((100vw - var(--col-max)) / 2));
+      --side: calc((100vw - var(--col-max, 100vw)) / 2);   /* a phone has no --col-max */
+      padding: 4px max(var(--sp-2), var(--side)) 4px max(var(--sp-3), var(--side));
       background: var(--bg);
     }
     /* The row's ground runs on down to the screen's foot, so no line shows under it (a player keeps its place). */
