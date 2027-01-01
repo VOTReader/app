@@ -6,14 +6,16 @@ import { HydrationGate } from './HydrationGate.jsx';
 import { ErrorBoundary } from './ErrorBoundary.jsx';
 import { RouteSlot } from './RouteSlot.jsx';
 import { AppShellSheets } from '../ui/components/AppShellSheets.jsx';
+import { StorageHealthBanner } from '../ui/components/StorageHealthBanner.jsx';
 import { AppShellOverlays } from '../ui/components/AppShellOverlays.jsx';
 import { CachedStore, LS_CLEANUP_DONE_KEY, _resetStoreRegistry } from '../stores/cached-store.js';
 import { IDBAdapter } from '../stores/idb-adapter.js';
 import { JournalStore } from '../stores/journal-store.js';
 import { DataSafety } from '../utils/data-safety.js';
+import { StorageHealth } from '../utils/storage-health.js';
 import { tap, controls, memoryDisk } from '../ui/test-utils.js';
 
-const RELOAD = /^reload/i, READ_TAB = /read tab/i, FEEDBACK = /feedback/i;
+const RELOAD = /^reload/i, READ_TAB = /read tab/i, FEEDBACK = /feedback/i, RESTORE = /^restore/i, KEEP = /^keep/i;
 const ms = (n) => act(async () => { await vi.advanceTimersByTimeAsync(n); });
 const there = (word) => document.body.textContent.includes(word);
 const ours = (e) => { if (/^on purpose/.test(e.error?.message)) e.preventDefault(); };   // jsdom prints what a render throws
@@ -69,6 +71,21 @@ describe('the start', () => {
     await ms(10000);
     expect(DataSafety.run).toHaveBeenCalledTimes(1);
   });
+});
+
+it('data that looks lost is offered back, once more where that failed, and not while the phone saves nothing', async () => {
+  Object.assign(globalThis, { StorageHealth, DataSafety, formatBytes: String });
+  const back = vi.spyOn(DataSafety, 'restoreMissing').mockRejectedValueOnce(new Error('no')).mockResolvedValue(true), keep = vi.spyOn(DataSafety, 'acceptCurrent').mockResolvedValue('made');
+  StorageHealth._resetForTests({ platform: 'chrome', storageApi: { estimate: async () => ({ quota: 1e9, usage: 1e8 }), persisted: async () => true } });
+  act(() => { StorageHealth.setDataMissing({ name: 'a copy', at: 1, then: { notes: 6 }, now: { notes: 0 } }); });
+  render(<StorageHealthBanner />);
+  tap(RESTORE); await ms(1); tap(RESTORE); await ms(1);
+  expect([back.mock.calls.length, keep.mock.calls.length]).toEqual([2, 0]);
+  tap(KEEP); await ms(1);
+  expect([back.mock.calls.length, keep.mock.calls.length]).toEqual([2, 1]);
+  act(() => { StorageHealth.onWriteFailure(new Error('closed'), 'vot-notes'); });
+  expect([controls(RESTORE).length, document.body.textContent.length > 20]).toEqual([0, true]);
+  cleanup(); StorageHealth._resetForTests(); for (const k of ['StorageHealth', 'DataSafety', 'formatBytes']) delete globalThis[k];
 });
 
 describe('a crash', () => {

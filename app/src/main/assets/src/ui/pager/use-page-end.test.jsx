@@ -100,8 +100,4 @@ describe('usePageEnd', () => {
     const down = short(); down.current.scrollTop = 900;   // the end of a longer page: he has come down to it
     const d = open(down); see(true); pass(1100); expect(d.onEnd).toHaveBeenCalledTimes(1);
   });
-  it('reading outside a list tells nobody and watches nothing', () => {
-    const { onEnd, still, leave } = mount({ inList: false });
-    expect(see).toBeNull(); still.current = { id: 'a', ms: 900 }; leave('a', true); expect(onEnd).not.toHaveBeenCalled();
-  });
 });

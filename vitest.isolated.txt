@@ -7,7 +7,6 @@ app/src/main/assets/service-worker.test.js
 app/src/main/assets/src/search/cache.test.js
 app/src/main/assets/src/search/semantic.test.js
 app/src/main/assets/src/search/worker-warm.test.js
-app/src/main/assets/src/ui/screens/SongsPages.test.jsx
 app/src/main/assets/src/utils/backup-flow.test.js
 app/src/main/assets/src/utils/offline-audio-web.test.js
 app/src/main/assets/src/utils/platform-bridge.test.js
