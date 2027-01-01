@@ -1,12 +1,8 @@
-# Test files the pre-commit hook's fast vitest mode (VOT_VITEST_FAST=1) runs in the normal forks pool, one fresh process
-# per file. Everything else runs in vmThreads (a fresh VM context per file, jsdom set up once per worker). These fail
-# there - cross-context instanceof, globals the VM context does not carry - and pass in forks. A file that fails only
-# under VOT_VITEST_FAST=1 belongs here. One path per line; see the end of vitest.config.js (network ln1, 2026-10-05).
+# Test files that do not work in the vmThreads pool (instanceof across contexts, globals it does not carry): each runs in a process of its own.
 app/src/main/assets/lazy-loader.test.js
 app/src/main/assets/service-worker.test.js
-app/src/main/assets/src/search/cache.test.js
 app/src/main/assets/src/search/semantic.test.js
-app/src/main/assets/src/search/worker-warm.test.js
+app/src/main/assets/src/ui/screens/SettingsScreen.test.jsx
 app/src/main/assets/src/utils/backup-flow.test.js
 app/src/main/assets/src/utils/offline-audio-web.test.js
 app/src/main/assets/src/utils/platform-bridge.test.js
