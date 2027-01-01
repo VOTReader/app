@@ -28,7 +28,7 @@ export function slipRank(word, cand) {
 
 /* What a slip costs: what people do, and which word stands between its neighbours in the texts ("loak up to heaven" is look, not
 cloak). The numbers below are fitted on 3,600 misspellings people have made (the lists of Birkbeck, Aspell and Wikipedia) and
-5,400 slips of the keys: 86 and 94 in 100 read as the word meant (docs/SEARCH-MAINTENANCE.md, "A misspelt word"). */
+5,400 slips of the keys: 86 and 94 in 100 read as the word meant. */
 /** Consonants written for one another. */
 const LIKE = ['ckqs', 'sz', 'fv', 'gj', 'td', 'mn', 'bp', 'uw'];
 const KEYS = ['qwertyuiop', 'asdfghjkl', 'zxcvbnm'];

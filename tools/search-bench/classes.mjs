@@ -167,7 +167,7 @@ export function makeClasses({ D, B, KJV }) {
   const isVerseKey = (k) => /^(bible|matthew-study)\//.test(k);
   const isLetterKey = (k) => /^(v[1-7]|timothy|flock|rebuke)\//.test(k);
 
-  /* A CASE'S OWN ERRATA (search200 sealed2, 2026-10-22; errata.md): where both judges of a case call its class wrong,
+  /* A case's own errata: where both judges of a case call its class wrong,
      the case says so itself. `errata.also`: texts as right as the target, full members (a query naming only a study
      answers to any of its chapters); `errata.near`: texts that answer it but are no original of it, near members (a
      verse the target quotes, a letter with the same line); `errata.drop`: a text the rules took in that holds the

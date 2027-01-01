@@ -49,7 +49,7 @@
 
    UNSEALED (search200 sealed2, 2026-10-22): the sealed cases still failing after fix2 (37: the 500's 7 held and 23
    fresh, the tri's 5 held and 2 fresh) went to a judge panel and are OPEN now (set 'unsealed', origin, panel; a case
-   both judges corrected carries its errata, search-bench/errata.md). They sit in cases.json with held false and score
+   both judges corrected carries its errata). They sit in cases.json with held false and score
    on their own line, so open (400, 600) stays comparable and held and fresh are the sealed cases left (93 and 77, 175
    and 88) until the writers' replacements are added. Their failures print with the open ones; their floor is their own.
    LADDER (search200 W1, 2026-12-02): 1,000 user-like searches at ten measured levels, d01..d10, 100 each (search-bench/ladder,
