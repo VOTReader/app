@@ -1,61 +1,23 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   stores/journal-mark-rekey.js — journal marks move from block POSITIONS to block IDS (v05-01)
-   ═══════════════════════════════════════════════════════════════════════
-   A mark in a journal entry (highlight, underline, squiggle, note, bookmark,
-   either end of a link) used to be keyed journal:<entryId>:<blockIndex>, the
-   block's POSITION in the entry. The editor moves positions in normal use
-   (a photo or voice memo inserted above, a paragraph deleted, a block dragged)
-   and nothing re-keyed the marks, so every later mark slid onto another
-   paragraph without a word. Marks are now keyed journal:<entryId>:<blockId>
-   (JournalBlockView), and a block's id never changes.
+/* Moves journal marks from a block's POSITION (journal:<entryId>:<blockIndex>) to its ID (journal:<entryId>:<blockId>):
+   positions shift as the reader writes, ids do not. Takes the stores' data and returns changed copies;
+   JournalStore.rekeyMarks() runs it at every start and writes back what moved. Only a key whose block part is a whole
+   number that is no block's id is touched, so a second run changes nothing.
 
-   This module moves the marks already on disk. It takes the stores' data and
-   returns changed copies (reading nothing else but an inline link's title,
-   inlineLinkLabel); JournalStore.rekeyMarks() reads the live stores and
-   writes back only what moved. It runs at every boot
-   (HydrationGate) and touches only a key whose block part is a whole number
-   that is no block's id, so a second run changes nothing and a restored old
-   backup is moved on the boot after the restore (which reloads).
+   An old mark goes to the block that holds its words: first where they stand at its own offsets, then elsewhere, among
+   equals the nearest to the old position (the lower of a tie). With no words found, the block now at the old position
+   takes it, where marks can be painted there. Else the key stays: listed in the Library, painted nowhere, never on the
+   wrong words.
 
-   Where an old mark goes: to the block that holds its words. A mark made
-   before a photo went in above it sits one position early, and its text says
-   where it belongs. A block that holds the words exactly where the mark was
-   made (its own start-end offsets) beats one that holds them elsewhere; among
-   equals the one nearest the old position wins (the old position itself
-   first, then the lower of a tie). With no text, or no block holding it, the
-   block now at the old position takes it (what the reader sees today) when
-   marks can be painted there. Otherwise the key stays as it is: listed in the
-   Library, painted nowhere, never on the wrong words.
-
-   Two Codex refutations (2026-09-24) shaped the rest: a changed note,
-   bookmark or link is stamped half a millisecond past its own stamp, or the
-   stores' cross-tab merge (store-merge.js: a tie keeps the copy already on
-   disk) put the old key back on save, and a real edit, made at a later whole
-   millisecond, still beats it; an empty bucket never replaces one a moved
-   mark went into; a key is split against the entries that exist, so a
-   whole-entry key or a block id is never read as a position whatever the
-   ids hold; a segment (its id within its group) found both under its old key
-   and under its block's comes out once, the newer.
-
-   Left alone, on purpose: a segment whose WORDS an older tab changed under
-   its old key would move apart from this tab's copy (the app never edits a
-   segment's words or offsets in place: recolorGroup and convertGroup change
-   color and kind only); and an id key of a block whose id is a whole number,
-   once that block is deleted, reads as a position (the app has never made
-   such an id: journal-helpers blockId is b_<time>_<random>, only an import
-   can). Keeping the block-at-the-old-position fallback serves a real reader
-   who edited a marked paragraph's words since.
-   ═══════════════════════════════════════════════════════════════════════ */
+   A changed note, bookmark or link is stamped half a millisecond later (STAMP_STEP), or the merge between tabs would
+   put the old key back. An empty bucket never replaces one a mark moved into. A segment found under both its old key
+   and its block's comes out once, the newer. */
 
 import { stampOf } from './store-merge.js';
 
 /**
- * n4-03 (sweep 2): the localStorage stamp the first finished pass writes. A
- * mark left alone then (no block held its words, none sat at its position)
- * must not land weeks later on a paragraph the reader writes at that position,
- * so every pass after it moves a mark only onto its own words. An import
- * clears it (backup.js _reseedLsData): a restored backup's position keys get
- * the first pass again. Not 'vot-' prefixed, so no backup ever carries it.
+ * The localStorage stamp of the first finished pass: every later one moves a mark only onto its own words, or a mark
+ * left alone would land on whatever the reader writes at its old position. An import clears it (backup.js
+ * _reseedLsData). Not 'vot-', so no backup carries it.
  */
 export const JOURNAL_REKEY_STAMP = 'vot.journalRekey';
 
@@ -68,9 +30,10 @@ var RANGE = /:(\d+)-(\d+)$/;
 /** The block types a mark can be painted on (JournalBlockView's hlProps). */
 var MARKABLE = { p: 1, h2: 1, quote: 1 };
 
-/** The marks an entry's text can carry: **bold**, _italic_, {{ref:John 3:16}} and [[letter:...]]. A web address (the link
- *  a copied passage ends in has several _), an e-mail address, an @name and a line to fill in (____) are taken whole,
- *  first: the _ in them are the reader's own. Italic words with a web address in them end behind it, not at its first _. */
+/**
+ * The marks a text can carry: **bold**, _italic_, {{ref:John 3:16}}, [[letter:...]]. A web address, an e-mail address,
+ * an @name and a line to fill in (____) are taken whole, first: the _ in them are the reader's own.
+ */
 export var JRN_MARKS = /(?:https?:\/\/|(?:\b[A-Za-z\d][\w.+-]*)?@(?=[A-Za-z\d]))\S+|__+|\*\*([\s\S]+?)\*\*|_((?:https?:\/\/\S*[^\W_](?!\S*[^\W_])|(?!https?:\/\/)[^_\n])+?)_|\{\{ref:([^}]+)\}\}|\[\[(letter|bookmark|journal):([^\]]+)\]\]/g;
 
 /**
@@ -82,10 +45,8 @@ export function journalBlockKey(entryId, blockId) {
 }
 
 /**
- * The title an inline [[letter:|bookmark:|journal:]] link shows, read the way
- * jrnRenderInline reads it (JournalViewerScreen.jsx; the two are pinned together
- * by JournalViewerScreen.markkeys.test.jsx), or null when it cannot be known
- * here: a letter whose collection is not loaded, a bookmark or entry that is gone.
+ * The title an inline [[letter:|bookmark:|journal:]] link shows, as jrnRenderInline reads it (JournalViewerScreen.jsx;
+ * JournalViewerScreen.markkeys.test.jsx holds the two together). Null when it cannot be known here.
  * @param {string} kind - letter | bookmark | journal
  * @param {string} data - what follows the ':' (trimmed)
  * @returns {string | null}
@@ -110,10 +71,8 @@ export function inlineLinkLabel(kind, data) {
 }
 
 /**
- * A block's words as the reader sees them: the markup drawn away, a {{ref:}}
- * chip read as its reference, an inline [[...]] link as the title labelOf
- * gives it (inlineLinkLabel unless told otherwise; null gives none). A title
- * nobody can give becomes a character no selection holds.
+ * A block's words as the reader sees them, without markup; an inline link as the title labelOf gives. One that nobody
+ * can give becomes a character no selection holds.
  * @param {{type?: string, text?: string}} block
  * @param {((kind: string, data: string) => string | null) | null} [labelOf]
  * @returns {string}
@@ -136,17 +95,14 @@ function squash(s) {
 }
 
 /**
- * How far past its own stamp a record the pass changes is stamped: enough for
- * the stores' cross-tab merge to keep the change over the untouched copy on
- * disk (a tie keeps that copy), and short of the next whole millisecond, so a
- * real edit made later (Date.now() is whole) always wins over the re-key.
+ * Enough for the merge to keep the change over the copy on disk (a tie keeps that), and short of the next whole
+ * millisecond, so a real edit made later always wins.
  */
 var STAMP_STEP = 0.5;
 
 /**
- * Does a block's text hold these words exactly at the offsets the mark was made
- * at? null when the mark carries no offsets or no words. A bookmark's label is
- * its words trimmed, cut to 117 characters + '...' past 120 (SelectionToolbar).
+ * Do these words stand in the text at these offsets? Null when the mark has no offsets or no words. A bookmark's label
+ * is cut to 117 characters + '...' past 120 (SelectionToolbar).
  * @param {any} start @param {any} end @param {any} text
  * @returns {((plain: string) => boolean) | null}
  */
@@ -161,18 +117,18 @@ function wordsAt(start, end, text) {
 }
 
 /**
- * The id of the block an old position key's mark belongs to, or null.
+ * The id of the block an old key's mark belongs to, or null.
  * @param {Array<{id?: string, type?: string, text?: string}>} blocks
  * @param {number} idx - the old position
  * @param {string | null} [text] - the mark's own words, when it kept them
  * @param {{
- *   exact?: ((plain: string) => boolean) | null,
- *   plain?: ((block: any) => string) | null,
- *   labelOf?: ((kind: string, data: string) => string | null) | null,
- *   noPosition?: boolean,
+ * exact?: ((plain: string) => boolean) | null,
+ * plain?: ((block: any) => string) | null,
+ * labelOf?: ((kind: string, data: string) => string | null) | null,
+ * noPosition?: boolean,
  * }} [opts] - exact: the words sit at the mark's own offsets in this text;
- *   plain: a block's words (default blockPlainText with labelOf, itself inlineLinkLabel by default);
- *   noPosition: only the words place a mark, never the block at the old position (n4-03)
+ * plain: a block's words (default blockPlainText with labelOf, itself inlineLinkLabel by default);
+ * noPosition: only the words place a mark, never the block at the old position (n4-03)
  * @returns {string | null}
  */
 export function pickBlock(blocks, idx, text, opts) {
@@ -200,13 +156,9 @@ export function pickBlock(blocks, idx, text, opts) {
 }
 
 /**
- * One copy of each segment in a bucket a moved mark went into: a tab on an
- * older version can recolor or convert a segment under its old key after this
- * one moved it, and the merge then keeps both. A segment is its id within its
- * group (hlId mints one per segment; a group's segments share the groupId), so
- * two marks that only share an id are two marks. The newer copy stays; on a
- * tie the one that was already on its block. Two copies neither of which moved
- * are left alone.
+ * One copy of each segment: a tab on an older version can change one under its old key after this one moved it, and the
+ * merge keeps both. A segment is its id within its group. The newer stays, on a tie the one already on its block; two
+ * that never moved are left alone.
  * @param {any[]} list @param {Set<any>} moved
  * @returns {any[]}
  */
@@ -230,14 +182,9 @@ function oneEach(list, moved) {
 }
 
 /**
- * A note's keys in reading order where their keys say it: keys of one entry
- * that end in a position (<entry>:<n>, a corpus block or a prophecy card's
- * paragraph) trade places by that position; every other key keeps its place.
- * A note's icon paints at its last key and the Notes index opens its first
- * (annotation-engine.jsx ANN1, note-source.js). A corpus key's number is its
- * block's id (address stage), which an inserted block leaves out of reading
- * order: `placeOf`, when it knows the key, gives where its block sits, and the
- * keys of one entry it knows order by that.
+ * A note's keys in reading order: keys of one entry that end in a position trade places by it, every other keeps its
+ * place. The note's icon stands at its last key and the Notes list opens its first. A corpus key's number is its
+ * block's id, so `placeOf` says where its block sits.
  * @param {string[]} keys
  * @param {(key: string) => number | null} [placeOf]
  * @returns {string[]}
@@ -266,22 +213,21 @@ export function inReadingOrder(keys, placeOf) {
 }
 
 /**
- * Move every journal mark still keyed by position onto its block's id.
- *
+ * Move every journal mark still keyed by position.
  * @param {Array<{id: string, blocks?: any[]}>} entries - JournalStore's list
  * @param {{
- *   annotations?: Record<string, any[]> | null,
- *   notes?: Record<string, any> | null,
- *   bookmarks?: any[] | null,
- *   links?: any[] | null,
- *   inlineLabel?: ((kind: string, data: string) => string | null) | null,
- *   noPosition?: boolean,
+ * annotations?: Record<string, any[]> | null,
+ * notes?: Record<string, any> | null,
+ * bookmarks?: any[] | null,
+ * links?: any[] | null,
+ * inlineLabel?: ((kind: string, data: string) => string | null) | null,
+ * noPosition?: boolean,
  * }} data - each store's data as it stands (never mutated): annotation segments carry
- *   text/start/end/groupId, notes keys/fullText, bookmarks hlKey/label, link ends
- *   key/text/label/start/end; inlineLabel reads an inline link's title (default inlineLinkLabel, null for none);
- *   noPosition: a pass after the first moves a mark only onto its own words (n4-03)
+ * text/start/end/groupId, notes keys/fullText, bookmarks hlKey/label, link ends
+ * key/text/label/start/end; inlineLabel reads an inline link's title (default inlineLinkLabel, null for none);
+ * noPosition: a pass after the first moves a mark only onto its own words (n4-03)
  * @returns {{annotations?: Record<string, any[]>, notes?: Record<string, any>, bookmarks?: any[], links?: any[], moved: number, left: number}}
- *   a store appears only when something in it changed; moved/left count records
+ * a store appears only when something in it changed; moved/left count records
  */
 export function rekeyJournalMarks(entries, data) {
   /** @type {Record<string, any[]>} */ var blocksOf = Object.create(null);
@@ -300,9 +246,8 @@ export function rekeyJournalMarks(entries, data) {
   };
 
   /**
-   * What a key names: null for anything but a position key of an entry that
-   * exists (an id key, another kind, a whole-entry key), GONE for a position
-   * key whose entry is gone, else the entry, the old position and the blocks.
+   * What a key names: null for anything but a position key of an existing entry, GONE when its entry is gone, else the
+   * entry, the old position and the blocks.
    * @param {any} key
    * @param {boolean} ranged - a bookmark's or link end's key: it may end in :<start>-<end>
    * @returns {any}
@@ -317,8 +262,7 @@ export function rekeyJournalMarks(entries, data) {
     }
     var rest = k.slice(8);
     if (blocksOf[rest]) return null;                      // a whole-entry key, journal:<id>, whatever the id holds
-    // Every way the key splits into an entry that exists and a block part: at the first ':' (every id the app
-    // makes), and after each existing id holding a ':' that begins it (only an import can make those).
+    // Every way the key splits into an existing entry and a block part (an imported id can hold a ':').
     /** @type {string[]} */ var owners = [];
     var c = rest.indexOf(':');
     if (c > 0 && blocksOf[rest.slice(0, c)]) owners.push(rest.slice(0, c));
@@ -339,7 +283,7 @@ export function rekeyJournalMarks(entries, data) {
   }
 
   /**
-   * Where a parsed position key's mark goes: its block's id key, or null (it stays).
+   * The key of the block a mark goes to, or null (it stays).
    * @param {any} p @param {any} text @param {{start?: any, end?: any, text?: any} | null} at
    */
   function place(p, text, at) {
@@ -351,32 +295,25 @@ export function rekeyJournalMarks(entries, data) {
 }
 
 /**
- * The engine the journal re-key and the corpus remap (corpus-mark-remap.js,
- * n4-02) share: every mark in the four stores whose key `how.parse` claims is
- * placed by `how.place`, and the stores come back changed where a mark moved.
+ * Shared with corpus-mark-remap.js: every mark in the four stores whose key `how.parse` claims is placed by
+ * `how.place`.
  *
- * how.parse(key, ranged) names what a key is: null for a key this pass leaves
- * alone, an object with `gone: true` for one whose entry is gone (counted as
- * left), else anything carrying `range` (a bookmark's or link end's
- * :<start>-<end>, '' for none) that is handed to place.
- * how.place(p, text, at) gives the key (without its range) the mark belongs
- * under now; null when nothing places it (counted as left) and false when it
- * is fine where it is (not counted). `text` is the mark's words when it kept
- * them; `at` its words with the offsets they were made at, or null.
- * how.placeOf(key), optional: where a key's block sits in reading order, or
- * null; a repaired note's keys order by it (a corpus key's number is its
- * block's id since the address stage, not its place), else by that number.
- *
+ * how.parse(key, ranged): null for a key left alone, `gone: true` when its entry is gone (counted as left), else
+ * anything with `range` (':<start>-<end>' or '').
+ * how.place(p, text, at): the new key without its range; null when nothing places it (counted as left), false when it
+ * is fine where it is. `text`: the mark's words; `at`: the words with their offsets, or null.
+ * how.placeOf(key), optional: where a key's block sits in reading order, or null; the keys of a repaired note are
+ * ordered by it.
  * @param {{
- *   annotations?: Record<string, any[]> | null,
- *   notes?: Record<string, any> | null,
- *   bookmarks?: any[] | null,
- *   links?: any[] | null,
+ * annotations?: Record<string, any[]> | null,
+ * notes?: Record<string, any> | null,
+ * bookmarks?: any[] | null,
+ * links?: any[] | null,
  * }} data - as rekeyJournalMarks takes it (never mutated)
  * @param {{
- *   parse: (key: any, ranged: boolean) => any,
- *   place: (p: any, text: any, at: {start?: any, end?: any, text?: any} | null) => string | null | false,
- *   placeOf?: (key: string) => number | null,
+ * parse: (key: any, ranged: boolean) => any,
+ * place: (p: any, text: any, at: {start?: any, end?: any, text?: any} | null) => string | null | false,
+ * placeOf?: (key: string) => number | null,
  * }} how
  * @returns {{annotations?: Record<string, any[]>, notes?: Record<string, any>, bookmarks?: any[], links?: any[], moved: number, left: number}}
  */
@@ -385,7 +322,7 @@ export function rekeyMarkStores(data, how) {
   var parse = how.parse;
 
   /**
-   * The new key for a key, null when the key stays.
+   * The new key, or null when it stays.
    * @param {any} key @param {any} text
    * @param {{start?: any, end?: any, text?: any} | null} at @param {boolean} ranged
    */
@@ -402,9 +339,8 @@ export function rekeyMarkStores(data, how) {
     return nk;
   }
 
-  // Annotation segments one by one: two marks under one old key can belong to
-  // two blocks now. A note's keys follow its own segments (groupId): every
-  // block they went to, and the old key too while one of them stays there.
+  // One by one: two marks under one old key can belong to two blocks now. A note's keys follow its segments to every
+  // block they went to, and keep the old key while one stays there.
   /** @type {Record<string, string[]>} */ var groupTo = Object.create(null);
   /** @type {Record<string, boolean>} */ var groupStays = Object.create(null);
   var unplaced = new Set();   // segments this pass counts as left: painted nowhere
@@ -453,13 +389,9 @@ export function rekeyMarkStores(data, how) {
     }
   }
 
-  // Where each group's segments sit once this pass is done, moved or not. A note
-  // key this pass claims that holds none of them goes to the buckets holding one
-  // this pass placed (sweep mw14): a stale tab's body edit, a later whole
-  // millisecond, wins the cross-tab merge with the key a past pass moved the
-  // segments off, and no later pass moves those segments again to take the note
-  // along. A segment counted left (painted nowhere) keeps its own key in the note
-  // but never draws the note to it (mw14 refuter r2: that took two passes to settle).
+  // Where each group's segments sit after this pass. A note's key that holds none of them goes to the buckets that hold
+  // one: an older tab's later edit can bring back a key the segments have left. A segment that could not be placed
+  // keeps its own key and never draws the note to it.
   /** @type {Record<string, string[]>} */ var groupAt = Object.create(null);    // buckets holding a placed segment
   /** @type {Record<string, boolean>} */ var groupHas = Object.create(null);    // groupId + '\n' + bucket: holds any segment
   var annNow = out.annotations || ann;
@@ -522,8 +454,7 @@ export function rekeyMarkStores(data, how) {
     var nextBk = bookmarks.map(function(b) {
       if (!b || !b.hlKey) return b;
       var r = RANGE.exec(String(b.hlKey));
-      // A ranged bookmark's words are its text (W48); its label is the reader's name for it, which can be renamed or
-      // cut at 120, and then never matched (lw-check-fix-11, review 12-06 LOW 3). A record from before W48 has only the label.
+      // Its `text`; the label is the reader's name for it. An old record has only the label.
       var words = typeof b.text === 'string' && b.text ? b.text : b.label;
       var nk = move(b.hlKey, words, r ? { start: Number(r[1]), end: Number(r[2]), text: words } : null, true);
       if (!nk) return b;

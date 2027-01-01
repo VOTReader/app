@@ -1,64 +1,26 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   idb-chunks — small values, small transactions, every write committed
-   ═══════════════════════════════════════════════════════════════════════
-   ES module. Depends only on DiagnosticLog. Used by idb-adapter.js (the 'votreader'
-   database) and thumb-store.js ('vot-thumbs').
+/* Small values, small transactions, every write committed: how the 'votreader' database (idb-adapter.js) and
+   'vot-thumbs' (thumb-store.js) are written. Imports only DiagnosticLog.
 
-   Why (2026-10-11). The owner's WebView threw this origin's whole IndexedDB
-   away three times in ten days; on the third it said why: "IndexedDB
-   (database was corrupt): Unknown corruption", an inconsistency in Chromium's
-   own records at open, not damage in the LevelDB files. Reading Chromium 154
-   (the WebView he runs) for what can do that after a kill:
-     - Blink stores any value over 65,536 serialized bytes compressed (Snappy)
-       and, if it is still over, as a separate blob file
-       (idb_value_wrapping.cc). Blob files survive kills by design, but they
-       are the least travelled path, and the app made them constantly: each
-       store's WHOLE value was one record (vot-history 77-400 KB, rewritten
-       on every visit), each tab thumbnail a 150-400 KB data URL.
-     - LevelDBScopes writes a transaction whose batch passes 1 MiB in several
-       flushes with an undo log and its locks on disk; two such transactions
-       killed before commit fail the lock check at the next open ("Invalid
-       locks on disk"), which is exactly "Unknown corruption", and the store
-       is destroyed. Splitting big values into one big transaction would walk
-       straight into that.
-   So, for every value the app writes through here:
-     1. a value too big to be safely inline is stored as JSON text in pieces
-        of at most CHUNK_CHARS characters (at most 32,000 bytes even when
-        every character is two-byte, so never compressed, never a blob file);
-     2. no transaction carries more than PIECES_PER_TX pieces (~512 KB at
-        worst, half the 1 MiB flush line): a bigger value is written in
-        several transactions under a NEW generation, then one small final
-        transaction points the key at it, so a reader always sees one whole
-        value, old or new; the older generations go after that, in
-        transactions of their own (sweep says why);
-     3. every readwrite transaction is committed explicitly (tx.commit()), so
-        a page frozen in the background cannot leave one hanging;
-     4. idb-adapter.js runs one write at a time per database.
+   Chromium threw a phone's whole IndexedDB away ("database was corrupt: Unknown corruption") after the app was killed
+   in the middle of a write. Two things can do that: values over 65,536 bytes, which it keeps as blob files, and
+   transactions over 1 MiB, which it writes in several steps with their locks on disk: two such killed before they
+   commit, and the next open destroys the database. So:
+   1. a value too big to be inline is stored as JSON text in pieces of at most CHUNK_CHARS (32,000 bytes at most);
+   2. no transaction carries more than PIECES_PER_TX pieces. A bigger value is written in several, under a NEW
+   generation; a small last one points the key at it, so a reader sees one whole value, old or new. The older
+   generations go after that, in transactions of their own (sweep);
+   3. every write is committed explicitly: a page frozen in the background cannot leave one hanging;
+   4. one write at a time per database.
 
-   Layout for key K:
-     K                          → the value itself (inline), OR
-     K                          → { __votChunks: 1, gen, n, len }   (manifest)
-     K#chunk:<gen>:00000 …      → that generation's n pieces, in order
-   Pieces of any other generation under K are leftovers of a write a kill cut
-   short: never read, deleted by K's next write.
+   Under key K: the value itself, or { __votChunks: 1, gen, n, len } with its pieces at K#chunk:<gen>:00000 ... Pieces
+   of another generation are left over from a write cut short: never read, deleted by K's next write.
 
-   What is split: a value whose JSON passes INLINE_MAX_CHARS and that JSON
-   carries exactly (plain objects, arrays, strings, finite numbers, booleans,
-   null: every CachedStore record, which began as localStorage JSON). A Blob,
-   File, ArrayBuffer, Date, Map, undefined, NaN or array hole anywhere in it
-   keeps the old behaviour (stored as it is): song bytes and journal photos are
-   files by nature, and JSON would lose them. A value kept inline is at most
-   INLINE_MAX_CHARS of JSON, at most ~40 KB serialized even when made of small
-   doubles (9 bytes against 3-4 characters of JSON).
+   Split is what JSON carries exactly (jsonExact) and is longer than INLINE_MAX_CHARS. Anything with a Blob, File, Date,
+   Map, undefined, NaN or array hole in it is stored as it is.
 
-   Reading. A manifest whose pieces do not add up (missing, extra, the wrong
-   length) is never returned as a value: it throws a DataError, so a store
-   meeting one goes 'degraded' and writes nothing, rather than loading an
-   empty library and saving that over the real one, until data-safety.js
-   (bringBack) puts its last copy back. A final transaction that
-   finds its own generation incomplete (another tab's write of the same key
-   swept it) aborts instead of pointing the key at it; the caller retries.
-   ═══════════════════════════════════════════════════════════════════════ */
+   Pieces that do not add up are never returned as a value: a DataError, so the store goes 'degraded' and writes
+   nothing, until data-safety.js (bringBack) puts its last copy back. A last transaction that finds its own generation
+   incomplete (another tab swept it) aborts, and the caller tries again. */
 
 import { DiagnosticLog } from '../utils/diagnostic-log.js';
 
@@ -76,8 +38,7 @@ const MARK = '__votChunks';
 const pad = (i) => String(i).padStart(5, '0');
 
 let _genSeq = 0;
-/** A generation id: never contains ':', unique per page, and with a random tail so two
- *  tabs writing the same key in the same millisecond never share one (refuter 10-11). */
+/** No ':' in it, and a random tail: two tabs writing one key in the same millisecond must not share one. */
 function newGen() {
   _genSeq = (_genSeq + 1) % 1679616;
   return Date.now().toString(36) + _genSeq.toString(36).padStart(4, '0') + Math.random().toString(36).slice(2, 8);
@@ -121,11 +82,8 @@ export function isManifest(v) {
 }
 
 /**
- * True when JSON carries `v` exactly: plain objects and arrays of strings,
- * finite numbers, booleans and null, and nothing else (header). An object
- * property whose value is `undefined` counts as absent, as JSON writes it (the
- * stores' merges can leave one; it means "no record" either way); in an array
- * it would come back as null, so it refuses.
+ * Does JSON carry it exactly? Plain objects, arrays, strings, finite numbers, booleans, null. A property that is
+ * `undefined` counts as absent; in an array it would come back as null, so that refuses.
  * @param {any} v
  * @returns {boolean}
  */
@@ -153,9 +111,8 @@ export function jsonExact(v) {
 }
 
 /**
- * How to store `value`: `text` is the JSON to put in pieces, or null to store
- * the value as it is; `inexact` says a value over the line had to stay whole
- * because JSON would not carry it exactly.
+ * `text`: the JSON to put in pieces, or null to store the value as it is. `inexact`: over the line, but JSON would not
+ * carry it.
  * @param {any} value
  * @returns {{ text: string | null, inexact: boolean }}
  */
@@ -180,11 +137,9 @@ function abortError() {
 }
 
 /**
- * When the browser closes the database under a transaction, Chrome (156) may tell it nothing, no complete and no abort: one that
- * was committed by hand most of all. Whoever waited for its end waited for the rest of the session, and every later save behind
- * it (2026-12-31). It gets its abort here, from the database's close event. The page's own close() sends none: there the
- * transaction ends as always. A write may have landed all the same, so what runs it again must bear it twice: puts and deletes
- * by key do.
+ * When the browser closes the database under a transaction, Chrome may tell it nothing, and whoever waits would wait
+ * for good: it gets its abort from the database's close event. The write may have landed all the same, so what runs it
+ * again must bear it twice (puts and deletes by key do).
  * @param {IDBTransaction} tx
  */
 function abortOnClose(tx) {
@@ -194,10 +149,8 @@ function abortOnClose(tx) {
 }
 
 /**
- * Commit now when the host can (header, 3); otherwise IndexedDB auto-commits.
- * Call it once the transaction's last request is queued: nothing can be added
- * after it. Exported for the stores that run their own transactions
- * (journal-media-store.js).
+ * Call it once the last request is queued: nothing can be added after it. Where there is no commit(), IndexedDB commits
+ * by itself.
  * @param {IDBTransaction} tx
  */
 export function commitNow(tx) {
@@ -207,10 +160,8 @@ export function commitNow(tx) {
 }
 
 /**
- * Run one readwrite transaction. `body` queues its requests synchronously and
- * returns true when it will commit later itself (from a request callback);
- * otherwise it is committed at once. Settles once: complete → resolve,
- * error/abort → reject.
+ * Run one write transaction. `body` queues its requests at once, and returns true when it will commit later itself.
+ * Complete resolves, error or abort rejects.
  * @param {IDBDatabase} db @param {string[]} stores
  * @param {(tx: IDBTransaction) => boolean | void} body
  * @param {IDBTransactionOptions} [how]
@@ -239,11 +190,9 @@ export function runTx(db, stores, body, how) {
 const _bare = new Set();
 
 /**
- * The value stands: the pieces of those before it go. Never in the transaction that writes it: when a page goes away in the middle of a
- * committed write, Safari's storage can carry out the deletes and drop the puts, and then neither the old value nor the new one is there
- * (WebKit 26.6, a save begun as the page is loaded anew: 33 of 33 lost; 2026-12-26). In batches, so no transaction passes the
- * line (header, 2). When the key points at another value than the one just written (another tab's), nothing goes: that write sweeps for
- * itself. A sweep that fails is no failed save: the next write sweeps again.
+ * The value stands: the pieces of those before it go. Never in the transaction that writes it: when the page goes away
+ * in the middle, Safari can carry out the deletes and drop the puts, and neither value is left. In batches (2 above).
+ * When the key points at another tab's value nothing goes. A sweep that fails is no failed save.
  * @param {IDBDatabase} db @param {string} storeName @param {string} k @param {string | null} gen  null: the value lies whole at its key
  * @returns {Promise<void>}
  */
@@ -281,7 +230,7 @@ async function sweep(db, storeName, k, gen) {
 }
 
 /**
- * Store `value` under `key` (header). Resolves once committed.
+ * Store `value` under `key`. Resolves once committed.
  * @param {IDBDatabase} db @param {string} storeName @param {IDBValidKey} key @param {any} value
  * @returns {Promise<void>}
  */
@@ -320,10 +269,8 @@ export async function writeValue(db, storeName, key, value) {
     await runTx(db, [storeName], (tx) => {
       const os = tx.objectStore(storeName);
       if (last === 0) { finish(os); return false; }   // every piece is in this transaction
-      // Earlier transactions wrote the rest: point the key at this generation only if
-      // they are all still there (another tab's write of this key would have swept them).
-      // The check runs FIRST and every write follows it in one go, then the commit: no
-      // write of this transaction waits on a callback a stalled page may never run.
+      // Point the key at this generation only if its pieces are all still there. The count comes first and every write
+      // follows it in one go: none waits on a callback that a stalled page may never run.
       const count = os.count(genPieces(k, gen));
       count.onsuccess = () => {
         if (count.result !== last) { try { tx.abort(); } catch (_e) { /* settling */ } return; }
@@ -340,7 +287,7 @@ export async function writeValue(db, storeName, key, value) {
 }
 
 /**
- * Delete `key` and every piece of it. Resolves once committed.
+ * Delete `key` and its pieces. Resolves once committed.
  * @param {IDBDatabase} db @param {string} storeName @param {IDBValidKey} key
  * @returns {Promise<void>}
  */
@@ -360,8 +307,7 @@ function chunkError(msg) {
 }
 
 /**
- * The value a manifest and its pieces (in order) stand for. Throws a DataError
- * when they do not agree (header).
+ * The value of a manifest and its pieces. Throws a DataError when they do not agree.
  * @param {string} key @param {any} manifest @param {any[]} parts
  */
 export function assemble(key, manifest, parts) {
@@ -374,11 +320,8 @@ export function assemble(key, manifest, parts) {
 }
 
 /**
- * Read `key` through an object store (any transaction mode): its value, put
- * back together when it was stored in pieces; undefined when absent. An error
- * over its pieces says in `left` how many lie under the key, of any
- * generation: a newer save may have come so far and never have had the key
- * point at it. With none, nothing of the value is there.
+ * Read `key`, put back together; undefined when absent. An error's `left` says how many pieces lie under the key, of
+ * any generation: with none, nothing of the value is there.
  * @param {IDBObjectStore} os @param {IDBValidKey} key
  * @returns {Promise<any>}
  */
@@ -406,10 +349,8 @@ export function getValue(os, key) {
 }
 
 /**
- * Fold the rows of a cursor walk over a whole store into key → value: pieces
- * join their manifest and never appear as keys of their own; leftover
- * generations are dropped. A manifest whose pieces do not add up throws a
- * DataError (header) unless `onBad` takes it (that key is then left out).
+ * The rows of a walk over a whole store as key → value, each put back together, leftovers dropped. A broken one throws,
+ * unless `onBad` takes it.
  * @param {Array<[IDBValidKey, any]>} rows in key order, as a cursor walks them
  * @param {(key: string, err: Error) => void} [onBad]
  * @returns {Record<string, any>}
@@ -437,9 +378,8 @@ export function foldRows(rows, onBad) {
 }
 
 /**
- * Run `task` after every write queued before it (one write at a time per
- * database, header 4). Returns the task's own promise; a failure never stops
- * the queue.
+ * One write at a time per database: `task` runs after those before it, whether they failed or not. Returns the task's
+ * own promise.
  * @returns {<T>(task: () => Promise<T>) => Promise<T>}
  */
 export function writeQueue() {

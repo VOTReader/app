@@ -1,31 +1,9 @@
-/* ═══════════════════════════════════════════════════════════════
-   LINK STORE — bidirectional link persistence
-   ═══════════════════════════════════════════════════════════════
-   Bundled into bundle-b via _entry-b.js.
-   Depends on: CachedStore (defined earlier in the main script block).
+/* The links between two passages. In bundle-b, through _entry-b.js.
 
-   Data model:
-     vot-links: Array<{
-       id:      string,
-       source:  LinkEndpoint,   // passage where the user originated the link
-       target:  LinkEndpoint,   // destination the user picked
-       created: number          // Date.now()
-     }>
-
-     LinkEndpoint: {
-       type:    'bible' | 'study' | 'letter' | 'wtlb' | 'blessed' | 'holy-days' | 'study-letter' | 'journal',
-       key:     string,   // e.g. "bible:genesis:1:3-7" or "letter:the-wide-path:2:10-40"
-       label:   string,
-       // Optional:
-       bookId?, chapter?, verse?, verseEnd?, collection?, letterId?, entryId?,
-       start?,  end?,   // char offsets within the container (source endpoints)
-       text?,           // captured text of the linked range
-       preview?         // resolved verse / excerpt text for LinkCard display
-     }
-
-   Migration: legacy {a, b} records are automatically rewritten to
-   {source, target} on first load (one-time per user).
-═══════════════════════════════════════════════════════════════ */
+   vot-links: [{ id, source, target, created }], where an end (LinkEndpoint) is
+   { type: 'bible' | 'study' | 'letter' | 'wtlb' | 'blessed' | 'holy-days' | 'study-letter' | 'journal',
+     key ("bible:genesis:1:3-7", "letter:the-wide-path:2:10-40"), label, and as the type needs:
+     bookId, chapter, verse, verseEnd, collection, letterId, entryId, start, end (offsets), text (the words), preview } */
 
 import { CachedStore, extendStore } from './cached-store.js';
 import { mergeArrayStore } from './store-merge.js';
@@ -35,46 +13,38 @@ import { keepListMembers } from './list-members.js';
 import { StorageHealth } from '../utils/storage-health.js';
 
 /**
- * A link endpoint (either source or target). The `key` is the hlKey
- * convention shared with BookmarkStore (see bookmark-store.js header for
- * the full grammar). All optional fields are kind-specific; consumers
- * branch on `type` and read what they need.
- *
+ * One end. `key` is as in bookmark-store.js; which other fields there are depends on `type`.
  * @typedef {{
- *   type: 'bible' | 'study' | 'letter' | 'wtlb' | 'blessed' | 'holy-days' | 'study-letter' | 'journal',
- *   key: string,
- *   label: string,
- *   bookId?: string,
- *   chapter?: number,
- *   verse?: number,
- *   verseEnd?: number,
- *   collection?: string,
- *   letterId?: string,
- *   entryId?: string,
- *   start?: number,
- *   end?: number,
- *   text?: string,
- *   preview?: string
+ * type: 'bible' | 'study' | 'letter' | 'wtlb' | 'blessed' | 'holy-days' | 'study-letter' | 'journal',
+ * key: string,
+ * label: string,
+ * bookId?: string,
+ * chapter?: number,
+ * verse?: number,
+ * verseEnd?: number,
+ * collection?: string,
+ * letterId?: string,
+ * entryId?: string,
+ * start?: number,
+ * end?: number,
+ * text?: string,
+ * preview?: string
  * }} LinkEndpoint
  */
 
 /**
- * A link record. Bidirectional in spirit (either endpoint can be "source"
- * depending on which side the user originated from) but stored with a
- * directional source/target so the UI knows which to default to.
- *
+ * A link reads both ways; source and target only say where the reader began it.
  * @typedef {{
- *   id: string,
- *   source: LinkEndpoint,
- *   target: LinkEndpoint,
- *   created: number,
- *   updated?: number   // set by a rekey (here, journal-mark-rekey.js) so the cross-tab merge keeps it
+ * id: string,
+ * source: LinkEndpoint,
+ * target: LinkEndpoint,
+ * created: number,
+ * updated?: number   // set by a rekey (here, journal-mark-rekey.js) so the cross-tab merge keeps it
  * }} Link
  */
 
 /**
- * Generate a fresh annotation id. (Lives here for historical reasons —
- * AnnotationStore uses it via the bundle-b graph.)
+ * A fresh id for a mark (AnnotationStore's too).
  * @returns {string}
  */
 export function hlId() { return 'hl_' + Date.now() + '_' + Math.random().toString(36).slice(2,6); }
@@ -95,22 +65,8 @@ export const LinkStore = extendStore(
   CachedStore('vot-links', /** @type {Link[]} */ ([]), { idb: true, crossTabMerge: mergeArrayStore }),
   {
     /**
-     * State-aware load. Three branches:
-     *
-     *   1. _cache already populated → return it (fast path; covers both
-     *      LS-mode lazy-init and IDB-mode post-hydration).
-     *   2. IDB-mode pending/degraded → return overlay or fresh defaults.
-     *      DO NOT read localStorage here; the CachedStore base owns the
-     *      legacy-LS-fallback path inside _hydrate, and reading LS
-     *      directly here would side-channel the W2.2 state machine.
-     *   3. LS-mode initial load → read LS + _normalize (drop malformed
-     *      records). _normalize flushes via _save only if it dropped any.
-     *
-     * The post-hydration normalization for IDB mode is wired below the
-     * extendStore call via a one-shot subscribe — when the store
-     * transitions to 'loaded' the first time, _normalize runs against
-     * the IDB-loaded cache to drop any malformed records.
-     *
+     * The cache when there is one; before the library has loaded the overlay or the defaults, never localStorage, for
+     * reading that is CachedStore's (_hydrate). With localStorage only: read and _normalize.
      * @returns {Link[]}
      */
     _load() {
@@ -125,19 +81,8 @@ export const LinkStore = extendStore(
     },
 
     /**
-     * Validate `this._cache`, dropping malformed records — any non-object, or
-     * any link missing a `source.key` or `target.key` — and rekey Holy Days
-     * endpoints to the space their reader paints (rekeyHolyDaysEndpoint).
-     * Idempotent: clean data passes through untouched. Persists + bumps only
-     * when a record was dropped or rekeyed.
-     *
-     * (W7.1 retired the legacy {a,b} → {source,target} conversion this method
-     * used to also perform. Live data is already in the {source,target} shape;
-     * any ancient {a,b}-only record that surfaced via an old import now lacks
-     * source/target keys and is simply dropped as malformed. This guard is the
-     * real-data protection that survives the retirement — it is NOT a legacy
-     * shim.)
-     *
+     * Drop what is no link (no `source.key` or `target.key`) and put Holy Days ends on the key their reader paints
+     * (rekeyHolyDaysEndpoint). Changes nothing in clean data, and saves only when it changed something.
      * @returns {void}
      */
     _normalize() {
@@ -157,10 +102,8 @@ export const LinkStore = extendStore(
         const target = rekeyHolyDaysEndpoint(lnk.target);
         if (source === lnk.source && target === lnk.target) return lnk;
         rekeyed = true;
-        // Stamped a half-step newer (as journal-mark-rekey.js does): the
-        // cross-tab merge in _save keeps the newer copy of an id and hands a
-        // tie to the one on disk, which would put the old keys back. A real
-        // edit made later (Date.now() is whole) still wins.
+        // Half a millisecond later, as journal-mark-rekey.js: in the merge between tabs a tie would put the old keys
+        // back.
         const was = typeof lnk.updated === 'number' ? lnk.updated : typeof lnk.created === 'number' ? lnk.created : 0;
         return { ...lnk, source, target, updated: was + 0.5 };
       });
@@ -171,12 +114,8 @@ export const LinkStore = extendStore(
     },
 
     /**
-     * All links touching `prefix` (or having `prefix` as a key prefix)
-     * on either endpoint. Bidirectional prefix-match — useful for the
-     * inline link icon scan in LetterView/WtlbEntryView where block-
-     * level keys may have selection-range suffixes. Answered from an index
-     * rebuilt once per store version (key-prefix-index.js): the reading view
-     * asks once per paragraph on every page turn (sweep W69).
+     * The links with an end at `prefix` or under it, from an index built once a store version (key-prefix-index.js):
+     * the page asks for every paragraph.
      * @param {string} prefix
      * @returns {Link[]}
      */
@@ -185,11 +124,8 @@ export const LinkStore = extendStore(
     },
 
     /**
-     * The links a verse or block's icon and Links sidebar show (mw17 s29.4).
-     * A Bible or study verse key ("bible:john:3:16") takes the whole verse,
-     * a partial verse the verse picker stored ("...:16:12-40") and a span
-     * covering it ("...:15-17", "...:16-18:0-9", verseEnd); a chapter-level key is not
-     * the verse's. Any other key (a letter block) keeps getForKeyPrefix.
+     * The links a verse or block shows. A verse key ("bible:john:3:16") takes the whole verse, a part of it
+     * ("...:16:12-40") and a span over it ("...:15-17"); not a link of the chapter. Any other key: getForKeyPrefix.
      * @param {string} hlKey
      * @returns {Link[]}
      */
@@ -219,8 +155,7 @@ export const LinkStore = extendStore(
     },
 
     /**
-     * Put a deleted link back, the same record at its old index (0610: Undo after a delete).
-     * No-op when the record has no id or its id is already in the list.
+     * Put a deleted link back where it was (Undo). Nothing when it is there, or has no id.
      * @param {Link} link
      * @param {number} index
      * @returns {void}
@@ -249,18 +184,13 @@ export const LinkStore = extendStore(
     },
 
     /**
-     * Replace the entire link list (W2.6 import path). Imported data
-     * is presumed to be in the post-migration {source, target} shape;
-     * any half-migrated records get repaired by _normalize on the
-     * next read (the post-hydration subscriber doesn't re-fire on
-     * replaceAll, so we run normalize inline after the write).
+     * For an import; cleaned at once.
      * @param {Link[] | null | undefined} data
      * @returns {void}
      */
     replaceAll(data) {
       if (this._shouldDefer('replaceAll', data)) return;
-      // data-6: a link with no id is kept under a new one; a member that is no record is dropped and reported
-      // (_normalize below still drops a record whose endpoints are incomplete, as it always has)
+      // A link without an id gets a new one; what is no record is dropped and reported.
       this._cache = keepListMembers(data, lnkId, 'vot-links').list;
       this._normalize();
       this._save();
@@ -269,21 +199,7 @@ export const LinkStore = extendStore(
   }
 );
 
-/* Post-hydration normalize: when IDB-mode LinkStore transitions to
-   'loaded' (from a fresh IDB read or the legacy-LS-seed fallback path
-   in CachedStore._hydrate), run _normalize against the rebased cache
-   once to drop any malformed records.
-
-   Semantics nuance: subscribe() fires on every _bump(), not just on
-   state transitions. The implementation reads as "run _normalize on
-   the next bump WHERE state === 'loaded', then unsubscribe." In
-   production this lines up with state transitions because the only
-   bumps after hydration are write-through writes — and the first
-   such bump is the one from _rebaseAndPromote itself. In tests that
-   force state to 'loaded' before calling _bump() manually, the
-   subscriber will fire on that next bump; that's harmless because
-   _normalize is idempotent on clean data, but worth knowing if a
-   future test wonders why a write triggered a normalize. */
+/* Clean the cache once after it has loaded: at the first bump with the state 'loaded'. */
 (function () {
   if (!LinkStore._idb) return;
   /** @type {(() => void) | null} */
@@ -297,16 +213,9 @@ export const LinkStore = extendStore(
 })();
 
 /**
- * A Holy Days endpoint saved before 2026-09-26 in the wtlb: space although its
- * entry renders in LetterView (hl-keys HOLY_DAYS_LETTER_IDS), returned rekeyed
- * to letter:, excerpt suffix kept; any other endpoint is returned as it is. The
- * picker and the Scripture Web keyed every Holy Days target wtlb:, so links into
- * 11 of the 16 entries never showed a chain icon or scrolled to their block.
- * _normalize runs this on every load, not as a versioned migration, because a
- * backup restore or an older tab's merge can deliver the old keys again.
- * The type (or, for links older than the holy-days type, the screen) decides:
- * "devotion" is also a WTLB One entry, whose wtlb: links are right.
- *
+ * An old Holy Days end, keyed wtlb: although its entry is drawn in LetterView (hl-keys HOLY_DAYS_LETTER_IDS), as
+ * letter:; any other as it is. At every load, for a restore or an older tab can bring the old keys again. The type
+ * decides, or the screen in links without one: "devotion" is an entry of WTLB One too, and there wtlb: is right.
  * @param {any} ep
  * @returns {any}
  */
@@ -322,9 +231,8 @@ function rekeyHolyDaysEndpoint(ep) {
 const placeOf = (ep) => [ep.key.replace(`:${ep.start}-${ep.end}`, '').replace(new RegExp('-' + ep.verseEnd + '$'), '') + '-' + ep.verseEnd, (ep.text || ep.preview || '').length];
 
 /**
- * Are two ends one place? The same words of one passage; or one of them a whole verse, which keeps its
- * range when it is chosen in the text and none when it is chosen as the other end (its preview is as long,
- * or nearly: another translation's).
+ * The same words of one passage, or one of them a whole verse: that has a range when chosen in the text and none when
+ * chosen as the other end.
  * @param {any} a @param {any} b
  */
 function samePlace(a, b) {
@@ -334,14 +242,9 @@ function samePlace(a, b) {
 }
 
 /**
- * Persist a link, once per pair of places, whichever side was "source" the
- * first time. A place is its words, not its paragraph: other words of one
- * paragraph make a link of their own.
- *
- * Returns the new link. For a pair that is linked already, the same ends with
- * no id: the sheet says what is linked, and its Undo finds nothing to remove,
- * so the reader's older link stays. Null only when sourceEndpoint.key is missing.
- *
+ * Keep a link, once for each pair of places, whichever side came first. Other words of one paragraph are another place.
+ * Returns the new link; for a pair already linked the same ends without an id, so that Undo leaves the older link
+ * alone. Null only without a source key.
  * @param {LinkEndpoint | null | undefined} source
  * @param {LinkEndpoint} target
  * @returns {Link | null}

@@ -1,47 +1,13 @@
-/* ═══════════════════════════════════════════════════════════════
-   READING STATS STORE — words read, pace, and in-progress frontiers
-   ═══════════════════════════════════════════════════════════════
-   Bundled into bundle-b via _entry-b.js.
-   Depends on: CachedStore/extendStore + _jrnDateStr (journal-stats).
+/* What was read: words, pace and the places in progress. use-read-tracker.js decides when a read happened, this keeps
+   what it adds up to. In bundle-b, through _entry-b.js.
 
-   The measurement half of the read detector (use-read-tracker.js):
-   the detector decides WHEN a genuine read happened; this store is
-   the durable ledger of WHAT that adds up to.
+   - totalWordsRead, totalActiveMs, totalCompletions: credited reads only, and only time the page was visible; rereads
+   - wordsByDay: 'YYYY-MM-DD' → words, by local days (_jrnDateStr, as the journal and the streak count them)
+   - wpmSamples: the last 50 { w, ms } with a sane pace
+   - progress: readKey → { b: how many pieces the text has, c: those read, t: last touched }, the latest 50; gone when
+   the item is finished. It does not move the page: use-scroll-memory does.
 
-   Tracks:
-     - totalWordsRead / totalActiveMs / totalCompletions — lifetime
-       sums of CREDITED reads (detector-fired or the words at manual
-       mark time). activeMs is visibility-honest reading time only.
-     - rereads — completions of an item that was already read once.
-     - wordsByDay — 'YYYY-MM-DD' → words credited that local day.
-       Bounded: pruned to the most recent ~400 day keys.
-     - wpmSamples — rolling window (50) of {w, ms} from completed
-       reads with sane pace, for the MEASURED words-per-minute the
-       display surfaces use instead of a 230-wpm guess.
-     - progress — readKey → { b: how many pieces the text has (about
-       40 words each; whole blocks until 2026-12-27), c: the indices of
-       those read, t: last-touch ts }. The per-item reading FRONTIER for
-       in-progress items; the next visit goes on from it (use-read-tracker).
-       Since 2026-08-04 it does NOT
-       move the viewport — the frontier jump was retired by owner call
-       and use-scroll-memory's saved position owns reopening. The data
-       feeds the reading record and the held per-letter skim indicator
-       (BACKLOG [21]). LRU-bounded to 50 in-progress items; an item's
-       entry is DELETED the moment it completes (the frontier of a
-       finished read is meaningless).
-
-   Day semantics reuse _jrnDateStr (local-timezone calendar dates),
-   matching JournalStats + ReadingStreak so all three "day" concepts
-   agree across midnight.
-
-   EVERY mutation calls _save() AND _bump() (CachedStore's contract).
-   Until 2026-08-04 only replaceAll bumped, so getVersion() sat frozen
-   through completions, pace samples and frontier writes — and both
-   subscribers (MyProgressScreen, SettingsScreen) read this store by
-   its version (useStoreVersionByName). An open
-   stats screen therefore showed stale numbers no matter how much the
-   reader read; you only saw the truth by navigating away and back.
-   ═══════════════════════════════════════════════════════════════ */
+   Every method that changes something calls _save() and _bump(): the screens read this store by its version. */
 
 import { CachedStore, extendStore } from './cached-store.js';
 import { _jrnDateStr, _count } from './journal-stats-store.js';
@@ -49,29 +15,24 @@ import { mergeReadingStatsStore } from './store-merge.js';
 
 /**
  * @typedef {{
- *   totalWordsRead: number,
- *   totalActiveMs: number,
- *   totalCompletions: number,
- *   rereads: number,
- *   wordsByDay: Record<string, number>,
- *   wpmSamples: Array<{ w: number, ms: number }>,
- *   progress: Record<string, { b: number, c: number[], t: number,
- *                              w?: number, tw?: number, ms?: number }>,
- *   milestonesUnlocked: string[]
+ * totalWordsRead: number,
+ * totalActiveMs: number,
+ * totalCompletions: number,
+ * rereads: number,
+ * wordsByDay: Record<string, number>,
+ * wpmSamples: Array<{ w: number, ms: number }>,
+ * progress: Record<string, { b: number, c: number[], t: number,
+ * w?: number, tw?: number, ms?: number }>,
+ * milestonesUnlocked: string[]
  * }} ReadingStatsData
  */
 
-/* Milestones were removed 2026-10-05 (the screen, the Progress strip, the
-   unlock toasts and utils/achievements.js). `milestonesUnlocked` is the old
-   unlock ledger: never read or written now, but kept in the defaults and in
-   replaceAll so old backups import and export unchanged. */
+/* `milestonesUnlocked` is no longer used, and kept so that old backups come and go unchanged. */
 
 var MAX_DAY_KEYS = 400;
 var MAX_WPM_SAMPLES = 50;
 var MAX_PROGRESS_ITEMS = 50;
-// Pace sanity band for wpm samples: outside it the "read" was autoscroll
-// parked overnight or a skim the detector shouldn't have credited — either
-// way not evidence about the user's true pace.
+// Outside it, autoscroll ran by itself or the page was skimmed.
 var WPM_MIN = 30;
 var WPM_MAX = 1500;
 // A measured pace is only shown once it rests on this many samples.
@@ -80,11 +41,8 @@ var WPM_MIN_SAMPLES = 5;
 var _justCounted = '';
 
 /**
- * W10: a sample recordPaceSample would have kept: a positive word count and time
- * whose pace is inside the WPM_MIN..WPM_MAX band (unchanged since the ledger
- * began, so every real sample passes). Imported samples arrived unchecked, and
- * one null, zero-time or absurd sample made the pace NaN, Infinity or a throw on
- * My Progress and the reading-minutes chip.
+ * One that recordPaceSample would have kept. An imported one is unchecked, and a null or a zero time would make the
+ * pace NaN.
  * @param {any} s
  * @returns {boolean}
  */
@@ -111,8 +69,7 @@ function _pruneDays(byDay) {
 }
 
 /**
- * v062: an imported `wordsByDay` as recordCompletion writes it: day keys
- * only, each a positive word count, bounded to MAX_DAY_KEYS.
+ * From an import: real day keys with a positive count, MAX_DAY_KEYS at most.
  * @param {any} raw
  * @returns {Record<string, number>}
  */
@@ -130,12 +87,7 @@ function _normalizeWordsByDay(raw) {
 }
 
 /**
- * Coerce an imported `progress` map into exactly the shape recordProgress
- * writes, dropping anything that can't be made sense of, and keep only the
- * most-recently-touched MAX_PROGRESS_ITEMS. Import validation checks the
- * envelope's top level only, so this is where nested reading stats get their
- * type + bounds check.
- *
+ * From an import, in the shape recordProgress writes: what makes no sense goes, the latest MAX_PROGRESS_ITEMS stay.
  * @param {any} raw
  * @returns {Record<string, { b: number, c: number[], t: number, w?: number, tw?: number, ms?: number }>}
  */
@@ -192,18 +144,16 @@ export var ReadingStatsStore = extendStore(
     wpmSamples: [],
     progress: {},
     milestonesUnlocked: []
-  // dl2: merged across tabs (store-merge.js mergeReadingStatsStore). Saved blind, a
-  // second tab's save took back every word the first had credited since it loaded.
+  // Two tabs' copies are merged.
   }), { idb: true, crossTabMerge: mergeReadingStatsStore }),
   {
     /** @returns {ReadingStatsData} */
     get() { return this._load(); },
 
     /**
-     * Record one CREDITED read completion.
-     *
+     * One credited read.
      * @param {{ key: string, words: number, activeMs: number,
-     *           wasReadBefore?: boolean, ts?: number }} args
+     * wasReadBefore?: boolean, ts?: number }} args
      * @returns {void}
      */
     recordCompletion(args) {
@@ -224,10 +174,8 @@ export var ReadingStatsStore = extendStore(
       byDay[day] = _count(byDay[day]) + words;
       _pruneDays(byDay);
 
-      // NOTE: no pace sampling here. Completion fires the instant activeMs
-      // crosses the required floor, so a completion-time sample is biased
-      // toward exactly the 600-wpm ceiling on every fits-viewport page.
-      // Pace evidence arrives via recordPaceSample at VISIT END instead.
+      // No pace sample here: a read counts the moment the least time is reached, which would always look like the
+      // fastest pace allowed. See recordPaceSample.
 
       // A completed item's frontier is meaningless — a future visit starts
       // a fresh read-through.
@@ -239,12 +187,7 @@ export var ReadingStatsStore = extendStore(
     },
 
     /**
-     * Merge in-progress segment credits for one item (the frontier data).
-     * Called throttled by the read tracker while a partial read is under
-     * way. `creditedIdx` are indices into the item's rendered segment
-     * list; they UNION with what's already stored so revisits extend
-     * rather than reset.
-     *
+     * More pieces read of an item in progress: they join those already there. `creditedIdx`: their places in the text.
      * @param {string} key
      * @param {number} blockCount
      * @param {number[]} creditedIdx
@@ -258,9 +201,7 @@ export var ReadingStatsStore = extendStore(
       var data = this._load();
       var map = data.progress || (data.progress = {});
       var prev = map[key];
-      // A block-count change means the content re-rendered differently
-      // (font change reflow doesn't alter segment COUNT — data edits or a
-      // different translation do). Stale indices are useless: start over.
+      // Another number of pieces is another text: start over.
       var same = prev && prev.b === blockCount;
       var credited = same ? prev.c : [];
       var set = {};
@@ -283,7 +224,6 @@ export var ReadingStatsStore = extendStore(
     },
 
     /**
-     * In-progress data for one item, or null.
      * @param {string} key
      * @returns {{ b: number, c: number[], t: number, w?: number, tw?: number, ms?: number } | null}
      */
@@ -307,9 +247,7 @@ export var ReadingStatsStore = extendStore(
     },
 
     /**
-     * Clear every in-progress frontier under one read-key prefix. Lifetime
-     * words/time/streak data is deliberately retained: clearing checkmarks
-     * resets navigation state, not the historical reading ledger.
+     * Every place in progress under a prefix. Words, time and streak stay: taking marks off does not undo the reading.
      * @param {string} prefix
      * @returns {void}
      */
@@ -327,8 +265,7 @@ export var ReadingStatsStore = extendStore(
     },
 
     /**
-     * Median measured reading pace in words/minute, or null until enough
-     * completed reads exist to be honest about it.
+     * The median pace in words a minute; null until there are enough samples.
      * @returns {number | null}
      */
     measuredWpm() {
@@ -342,17 +279,8 @@ export var ReadingStatsStore = extendStore(
     },
 
     /**
-     * A reading-PACE sample, recorded by the tracker at VISIT END (not at
-     * the completion instant — completion fires the moment activeMs crosses
-     * the required floor, so completion-time samples would bias toward
-     * exactly 600 wpm on every fits-viewport page). Only plausible-pace
-     * samples where the reader demonstrably kept reading past the minimum
-     * become evidence.
-     *
-     * No words: no evidence (a page read in two sittings).
-     * `moreMs`: how long the page stayed open after it was counted, which is
-     * time spent reading too (use-read-tracker.js).
-     *
+     * A sample of the pace, at the end of a visit. None without words (a page read in two sittings). `moreMs`: how long
+     * the page stayed open after it was counted.
      * @param {{ words: number, activeMs: number, requiredMs: number, key?: string | null, moreMs?: number }} args
      * @returns {void}
      */
@@ -384,8 +312,7 @@ export var ReadingStatsStore = extendStore(
     },
 
     /**
-     * Replace the entire stats object (import path). Defaults fill in any
-     * missing fields so a partial payload doesn't break readers.
+     * For an import: missing fields get their defaults.
      * @param {Partial<ReadingStatsData> | null | undefined} data
      * @returns {void}
      */
@@ -393,22 +320,13 @@ export var ReadingStatsStore = extendStore(
       if (this._shouldDefer('replaceAll', data)) return;
       var d = (data && typeof data === 'object' && !Array.isArray(data)) ? data : /** @type {any} */ ({});
       this._cache = /** @type {any} */ ({
-        // v062: the totals and day buckets cross the same trust boundary as
-        // progress below: finite, non-negative numbers, real day keys, and
-        // the MAX_DAY_KEYS bound recordCompletion keeps.
+        // An import is not trusted: see the normalizers.
         totalWordsRead: _count(d.totalWordsRead),
         totalActiveMs: _count(d.totalActiveMs),
         totalCompletions: _count(d.totalCompletions),
         rereads: _count(d.rereads),
         wordsByDay: _normalizeWordsByDay(d.wordsByDay),
         wpmSamples: Array.isArray(d.wpmSamples) ? d.wpmSamples.filter(_isPaceSample).slice(-MAX_WPM_SAMPLES) : [],
-        // Import is a TRUST BOUNDARY: the envelope validator checks the
-        // top-level shape only, so nested per-item progress arrived
-        // unchecked and unbounded — a hand-edited or corrupt .votbak could
-        // seed thousands of entries with garbage members, breaking the
-        // LRU-50 invariant every writer assumes and feeding NaN into the
-        // word-weighted progress math. Normalize to the same shape
-        // recordProgress writes, then apply the same bound.
         progress: _normalizeProgress(d.progress),
         // Must be listed HERE: replaceAll rebuilds _cache from an explicit
         // field list, so a field omitted is a field a .votbak restore wipes.
@@ -421,19 +339,14 @@ export var ReadingStatsStore = extendStore(
     },
 
     /**
-     * The last `n` local calendar days (today last), each with the words
-     * credited that day — the My Progress mini-bars.
+     * The last `n` local days, today last, each with its words.
      * @param {number} n
      * @returns {Array<{ date: string, words: number }>}
      */
     wordsForDays(n) {
       var byDay = this._load().wordsByDay || {};
       var out = [];
-      // Walk LOCAL CALENDAR dates, not fixed 24-hour steps. Subtracting
-      // i * 86400000 skips a day across a DST spring-forward: just after
-      // midnight on the day after the transition, "24 hours ago" lands two
-      // local dates back, so one bar silently vanished and another repeated.
-      // new Date(y, m, d - i) normalizes into the correct calendar day.
+      // By calendar dates: 24-hour steps skip a day when the clocks change.
       var today = new Date();
       for (var i = n - 1; i >= 0; i--) {
         var day = new Date(today.getFullYear(), today.getMonth(), today.getDate() - i);
