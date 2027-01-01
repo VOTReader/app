@@ -8,7 +8,7 @@
 // known bare-name global as `any`, and on Window every property the
 // page, the Kotlin host or a tool sets. NOT proper types — that's a
 // separate project.
-// Total: 468 distinct identifiers.
+// Total: 463 distinct identifiers.
 
 // Cross-bundle bare-name globals — `any` by design, except React and
 // ReactDOM, typed from @types/react 18 (TYPED_GLOBALS in the generator).
@@ -161,7 +161,6 @@ declare const LETTERS_V6_PREFACE: any;
 declare const LETTERS_V7: any;
 declare const LETTERS_V7_PREFACE: any;
 declare const LETTER_SCREEN_SET: any;
-declare const LetterExcerptPickerScreen: any;
 declare const LetterView: any;
 declare const LibraryNav: any;
 declare const LibraryOrderStore: any;
@@ -254,7 +253,6 @@ declare const TourOverlay: any;
 declare const VERSE_CITES: any;
 declare const VERSE_RELATED: any;
 declare const VOT_LETTER_REGISTRY: any;
-declare const VersePickerScreen: any;
 declare const VolumeLetterIndex: any;
 declare const VolumesHome: any;
 declare const VotSearchData: any;
@@ -266,7 +264,6 @@ declare const WTLB_TWO: any;
 declare const WelcomedFlagStore: any;
 declare const WtlbEntryView: any;
 declare const _CROSS_CHAPTER_TAIL: any;
-declare const _OT_BOOKS_INLINE: any;
 declare const _TAIL_WITH_BOOK: any;
 declare const _TURNED: any;
 declare const _VERSIFICATION_ALIAS: any;
@@ -274,9 +271,7 @@ declare const __bibleCorpus: any;
 declare const __cfBeacon: any;
 declare const __finishBibleInit: any;
 declare const __finishVotInit: any;
-declare const __loadAudioSync: any;
 declare const __loadBibleCorpus: any;
-declare const __loadBibleSync: any;
 declare const __loadMatthewCorpus: any;
 declare const __loadVotCorpus: any;
 declare const __makeLazyLoader: any;
@@ -592,7 +587,6 @@ interface Window {
   LETTERS_V7: any;
   LETTERS_V7_PREFACE: any;
   LETTER_SCREEN_SET: any;
-  LetterExcerptPickerScreen: any;
   LetterView: any;
   LibraryNav: any;
   LibraryOrderStore: any;
@@ -689,7 +683,6 @@ interface Window {
   VERSE_CITES: any;
   VERSE_RELATED: any;
   VOT_LETTER_REGISTRY: any;
-  VersePickerScreen: any;
   VolumeLetterIndex: any;
   VolumesHome: any;
   VotSearchData: any;
@@ -701,7 +694,6 @@ interface Window {
   WelcomedFlagStore: any;
   WtlbEntryView: any;
   _CROSS_CHAPTER_TAIL: any;
-  _OT_BOOKS_INLINE: any;
   _TAIL_WITH_BOOK: any;
   _TURNED: any;
   _VERSIFICATION_ALIAS: any;
@@ -727,9 +719,7 @@ interface Window {
   __journalEditorBack: any;
   __lent: any;
   __loadAnswersCorpus: any;
-  __loadAudioSync: any;
   __loadBibleCorpus: any;
-  __loadBibleSync: any;
   __loadMatthewCorpus: any;
   __loadVotCorpus: any;
   __makeLazyLoader: any;

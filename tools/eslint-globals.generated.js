@@ -6,7 +6,7 @@
 // _entry.js (renderer), index.html top-level decls + window.X = …,
 // src/data/*.js top-level UPPER_CASE_DECL, plus a hand-maintained
 // VENDOR list inside the generator script.
-// Total: 468 distinct identifiers.
+// Total: 463 distinct identifiers.
 
 export const projectGlobals = {
   ANSWERS: "readonly",
@@ -163,7 +163,6 @@ export const projectGlobals = {
   LETTERS_V7: "readonly",
   LETTERS_V7_PREFACE: "readonly",
   LETTER_SCREEN_SET: "readonly",
-  LetterExcerptPickerScreen: "readonly",
   LetterView: "readonly",
   LibraryNav: "readonly",
   LibraryOrderStore: "readonly",
@@ -260,7 +259,6 @@ export const projectGlobals = {
   VERSE_CITES: "readonly",
   VERSE_RELATED: "readonly",
   VOT_LETTER_REGISTRY: "readonly",
-  VersePickerScreen: "readonly",
   VolumeLetterIndex: "readonly",
   VolumesHome: "readonly",
   VotSearchData: "readonly",
@@ -272,7 +270,6 @@ export const projectGlobals = {
   WelcomedFlagStore: "readonly",
   WtlbEntryView: "readonly",
   _CROSS_CHAPTER_TAIL: "readonly",
-  _OT_BOOKS_INLINE: "readonly",
   _TAIL_WITH_BOOK: "readonly",
   _TURNED: "readonly",
   _VERSIFICATION_ALIAS: "readonly",
@@ -280,9 +277,7 @@ export const projectGlobals = {
   __cfBeacon: "readonly",
   __finishBibleInit: "readonly",
   __finishVotInit: "readonly",
-  __loadAudioSync: "readonly",
   __loadBibleCorpus: "readonly",
-  __loadBibleSync: "readonly",
   __loadMatthewCorpus: "readonly",
   __loadVotCorpus: "readonly",
   __makeLazyLoader: "readonly",
