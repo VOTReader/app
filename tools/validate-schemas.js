@@ -29,7 +29,7 @@ import { COLLECTIONS, READING_CHAIN, parseRefStr, findBook, splitCompoundRef } f
 import { splitFormatBInline } from '../app/src/main/assets/src/utils/format-b-inline.js';
 // The graph asset's delta runs — imported, never re-derived, so the gate can
 // never drift from the encoder it is checking.
-import { deltaRuns } from './scripture-web-lib.mjs';
+import { deltaRuns, fromBase64 } from './scripture-web-lib.mjs';
 // The SAME counting module the app ships (word-count.js) — the baseline gate
 // and every in-app display derive from one definition, so they cannot drift.
 import { countItemWords, countTextWords } from '../app/src/main/assets/src/utils/word-count.js';
@@ -1476,12 +1476,7 @@ export function validateScriptureWeb(data, opts = {}) {
   const errors = [];
   const warnings = [];
   const file = opts.fileName || 'scripture-web-data.js';
-  const decode = opts.decode || ((b64) => {
-    const bin = Buffer.from(b64, 'base64').toString('binary');
-    const out = new Uint8Array(bin.length);
-    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
-    return out;
-  });
+  const decode = opts.decode || fromBase64;
 
   if (!data || typeof data !== 'object') {
     errors.push(`${file}: SCRIPTURE_WEB_DATA is missing or not an object`);

@@ -27,7 +27,7 @@ import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { entriesOf, KEYED } from './check-mark-anchors.mjs';
-import { listsOf } from './block-ids.mjs';
+import { listsOf, onceMap } from './block-ids.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const DATA = 'app/src/main/assets/src/data/';
@@ -72,18 +72,10 @@ export function keyedListsOf(src) {
 export function movesOf(oldList, newList, oldIds, newIds) {
   const oid = (/** @type {number} */ i) => (oldIds ? oldIds[i] : i);
   const nid = (/** @type {number} */ j) => (newIds ? newIds[j] : j);
-  /** @param {string[]} list */
-  const once = (list) => {
-    /** @type {Map<string, number>} */ const at = new Map();
-    /** @type {Set<string>} */ const dup = new Set();
-    list.forEach((s, i) => { if (at.has(s)) dup.add(s); else at.set(s, i); });
-    dup.forEach((s) => at.delete(s));
-    return at;
-  };
-  const inNew = once(newList);
+  const inNew = onceMap(newList);
   /** @type {Array<[number, number]>} */ const out = [];
   /** @type {Map<number, number>} HEAD key -> HEAD index */ const at = new Map(newList.map((_s, j) => [nid(j), j]));
-  once(oldList).forEach((i, s) => {
+  onceMap(oldList).forEach((i, s) => {
     const j = inNew.get(s);
     if (j == null || nid(j) === oid(i)) return;
     const there = at.get(oid(i));

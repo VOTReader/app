@@ -33,6 +33,7 @@ import { readFileSync, existsSync } from 'node:fs';
 import vm from 'node:vm';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { onceMap } from './block-ids.mjs';
 import { lastVerseOfFirstRange } from '../app/src/main/assets/src/utils/scripture-parse.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -104,19 +105,11 @@ export function entriesOf(src) {
  * @returns {Array<{ id: string, moved: number, from: number, to: number }>}
  */
 export function shiftedEntries(before, after) {
-  /** @param {string[]} list */
-  const once = (list) => {
-    /** @type {Map<string, number>} */ const at = new Map();
-    /** @type {Set<string>} */ const dup = new Set();
-    list.forEach((s, i) => { if (at.has(s)) dup.add(s); else at.set(s, i); });
-    dup.forEach((s) => at.delete(s));
-    return at;
-  };
   /** @type {Array<{ id: string, moved: number, from: number, to: number }>} */ const out = [];
   for (const [id, oldList] of before) {
     const newList = after.get(id);
     if (!newList) continue;
-    const a = once(oldList), b = once(newList);
+    const a = onceMap(oldList), b = onceMap(newList);
     let moved = 0, from = -1, to = -1;
     for (const [s, i] of a) {
       const j = b.get(s);

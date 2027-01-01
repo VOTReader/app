@@ -141,8 +141,8 @@ function jaccard(a, b) {
   a.forEach((w) => { if (b.has(w)) n++; });
   return n / (a.size + b.size - n);
 }
-/** @param {string[]} list */
-function onceMap(list) {
+/** What the list holds only once, and where. @param {string[]} list */
+export function onceMap(list) {
   /** @type {Map<string, number>} */ const at = new Map();
   /** @type {Set<string>} */ const dup = new Set();
   list.forEach((s, i) => { if (at.has(s)) dup.add(s); else at.set(s, i); });
