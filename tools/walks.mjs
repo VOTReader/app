@@ -28,7 +28,7 @@ export const WALKS = [
   { id: 'tour-tasks', secs: 90, run: 'e2e-tour.mjs --part tasks', proves: 'the same for every task of "What you can do"' },
   // a reader's data and place
   { id: 'storage', secs: 15, run: 'e2e-storage-full.mjs', proves: 'a save the phone will not take is told, stays, is in a backup, and is kept once it can be' },
-  { id: 'restore', secs: 21, run: 'e2e-restore-fresh.mjs', proves: 'a backup comes back on a clean device' },
+  { id: 'restore', secs: 15, run: 'e2e-restore-fresh.mjs', proves: 'a backup brings back all of it, on a new phone and on a full one, and Undo takes it back' },
   { id: 'annotations', secs: 14, run: 'e2e-annotations-persist.mjs', proves: 'highlights and notes outlive a reload' },
   { id: 'undo', secs: 63, run: 'e2e-undo-deletes.mjs', proves: 'Undo puts a deleted list back for good' },
   { id: 'restore-top', secs: 44, run: 'e2e-restore-top.mjs', proves: 'a letter left at the top opens at the top' },
