@@ -12,14 +12,14 @@
                  for an in-app browser, which cannot install and is told to
                  open the page in the phone's own browser; else null (never
                  offered: the APK, an installed app, Firefox desktop).
-   earned        whether the reader has shown they are staying (newcomer, Corbin 2026-11-27: not "after an hour" on
+   earned        for the card of an in-app browser: whether the reader has shown they are staying (newcomer, Corbin 2026-11-27: not "after an hour" on
                  a clock, which the app would have to count): never in the session the welcome ran in; after that, a
                  return on a later day with one finished reading, or three finished readings.
-   shouldOffer   the trigger rules: earned, at most once a session (utils/unasked.js), not inside the 21 days after
-                 the last showing, and never again after two showings the reader did not end with an install (the
-                 Settings row stays the way in). Each showing counts when it shows, answered or not.
+   shouldOffer   the trigger rules: at most once a session, every 7 days, and never again after six offers the
+                 reader did not end with an install (the Settings row stays the way in). Each counts when it shows,
+                 answered or not.
    noteShown / dismiss
-                 the persisted state after a showing, and after its answer: "Not now" or no answer waits 21 days;
+                 the persisted state after a showing, and after its answer: "Not now" or no answer waits 7 days;
                  an install waits 21 days and looks again (a phone's yes is not yet an icon); "I already have it"
                  (asked only where the browser cannot say) waits 180 days.
    seemsInstalled / markStandalone
@@ -27,15 +27,16 @@
    capture       holds the deferred beforeinstallprompt event, from boot.
    ═══════════════════════════════════════════════════════════════════════ */
 
-export const SNOOZE_DAYS = 21;
+/* Corbin 2027-01-01: "should offer every 7 days, stop after 6 offers". */
+export const REST_DAYS = 7;
+export const OFFERS = 6;
+/* How long a run from the app's own icon, or the browser's word that it was installed, says that it is there. */
+export const USED_DAYS = 21;
 /* How long a reader's own "I already have it" holds the offer back. Safari and Firefox tell a page nothing about an
    installed app, and an iPhone's or a Mac's installed copy keeps storage of its own, so a tab there cannot even
    leave itself a note: the reader's word is all there is (Corbin 2026-11-21: "Be careful with firefox and safari,
    we don't want to install over a preexisting pwa"). Half a year, not for ever: an app can be removed. */
 export const HAVE_DAYS = 180;
-/* Showings the reader did not end with an install, after which the popup does not come back (newcomer, Corbin
-   2026-11-27 "I agree with your takes"; it replaces his 11-21 "reoffers it every so often"). */
-export const DECLINES_TO_STOP = 2;
 /* Finished readings that earn the offer without a return on a later day. */
 export const READINGS_TO_EARN = 3;
 
@@ -85,12 +86,12 @@ export function installFlow(ua, env) {
 }
 
 /**
- * dismissals: showings not ended by an install (counted when the popup shows; DECLINES_TO_STOP ends the offer).
+ * dismissals: offers not ended by an install (counted when one shows; after OFFERS it is over).
  * pending: a showing is up and not yet answered (an install or "I already have it" takes its count back). installedAt: the last
  * time this browser said the app was installed. haveAt: the last time the reader said so. never: written until 2026-11-21 for "installed", read by nothing
  * now: an install was ended "for good" on Chrome's word alone, and Chrome says yes on a phone before the icon
  * exists (and where the phone then added none, the reader was never asked again).
- * bannerAt: when the banner last stood.
+ * bannerAt: when the banner last stood, written until 2027-01-01, when it did not count yet.
  * @typedef {{ dismissals?: number, pending?: boolean, snoozeUntil?: number, installedAt?: number, haveAt?: number, standaloneAt?: number, real?: boolean, never?: boolean, bannerAt?: number }} InstallOfferState
  */
 
@@ -102,8 +103,8 @@ export function installFlow(ua, env) {
 export function shouldOffer(state, ctx) {
   const s = state || {};
   if (!ctx.flow || !ctx.engaged || ctx.shownThisSession) return false;
-  if ((s.dismissals || 0) >= DECLINES_TO_STOP) return false;
-  return !(s.snoozeUntil && ctx.now < s.snoozeUntil);
+  if ((s.dismissals || 0) >= OFFERS) return false;
+  return ctx.now >= Math.max(s.snoozeUntil || 0, (s.bannerAt || 0) + REST_DAYS * 86400000);
 }
 
 /**
@@ -117,7 +118,7 @@ export function dismiss(state, how, now) {
   delete s.never;
   const pending = !!s.pending;
   delete s.pending;
-  s.snoozeUntil = now + (how === 'have' ? HAVE_DAYS : SNOOZE_DAYS) * 86400000;
+  s.snoozeUntil = now + (how === 'have' ? HAVE_DAYS : how === 'installed' ? USED_DAYS : REST_DAYS) * 86400000;
   if (how === 'have') s.haveAt = now;
   else if (how === 'installed') s.installedAt = now;
   if (how === 'later') { if (!pending) s.dismissals = (s.dismissals || 0) + 1; }   // a showing counted itself
@@ -126,7 +127,7 @@ export function dismiss(state, how, now) {
 }
 
 /**
- * The popup is up: the showing counts now, answered or not, and the offer waits 21 days from it.
+ * The offer is up: it counts now, answered or not, and the next waits 7 days from it.
  * @param {InstallOfferState | null | undefined} state
  * @param {number} now
  * @returns {InstallOfferState}
@@ -136,7 +137,7 @@ export function noteShown(state, now) {
   delete s.never;
   s.dismissals = (s.dismissals || 0) + 1;
   s.pending = true;
-  s.snoozeUntil = now + SNOOZE_DAYS * 86400000;
+  s.snoozeUntil = now + REST_DAYS * 86400000;
   return s;
 }
 
@@ -155,9 +156,8 @@ export function noteShown(state, now) {
    who removed the app is asked again as soon as the browser can tell (a real app that is gone; a computer's
    Chrome offering to install), else 21 days after the icon was last used. A phone without Google Play pins a
    home-screen icon that is no app the browser can see, and its Chrome offers to install whether or not the icon
-   is there: only the 21 days speak for it. Safari and Firefox tell a page nothing: there the offer comes back
-   every 21 days in a tab and never in the app's own window, it warns about a second copy, and the reader can
-   say "I already have it", which holds it back 180 days. */
+   is there: only the 21 days speak for it. Safari and Firefox tell a page nothing: there the steps warn about a
+   second copy, and the reader can say "I already have it", which holds the offer back 180 days. */
 
 /**
  * The state after a run from the app's own icon.
@@ -179,7 +179,7 @@ export function seemsInstalled(state, ctx) {
   if (ctx.related === true) return true;
   if (ctx.flow === 'desktop') return true;           // a computer's Chromium that does not offer install: it has the app
   const s = state || {};
-  if (!s.standaloneAt || ctx.now - s.standaloneAt >= SNOOZE_DAYS * 86400000) return false;
+  if (!s.standaloneAt || ctx.now - s.standaloneAt >= USED_DAYS * 86400000) return false;
   if (s.real === true && ctx.related === false) return false;   // it was a real app, and the browser says it is gone
   if (ctx.hasPrompt && !ctx.android) return false;               // a computer's Chrome offers install only when it is not installed
   return true;

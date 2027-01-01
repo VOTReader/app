@@ -1,7 +1,7 @@
 /* Installing VOTReader from the browser:
-   InstallPopup the offer, on Home only, once earned (utils/install-offer.js) and when nothing else has spoken
-   (utils/unasked.js)
-   InstallBanner one line under the bar, in a browser that hands a page its install (Android, computers)
+   InstallBanner the offer (utils/install-offer.js): one line under the bar, the same in every browser that can install
+   InstallPopup the way out of the browser inside another app, on Home only, once earned and when nothing else has
+   spoken (utils/unasked.js)
    InstallRow Settings > Install VOTReader, wherever this browser can
    InstallSteps the steps with pictures, for a browser that keeps its install to itself
    What was answered is kept per browser in localStorage ('vot-install-offer'), not with the reader's data. Never in the
@@ -60,6 +60,8 @@ function _flow() {
 
 const _ua = () => (typeof navigator !== 'undefined' && navigator.userAgent) || '';
 const _isAndroid = () => /Android/.test(_ua());
+/** The browser inside another app, which cannot install. @param {string} flow */
+const _inApp = (flow) => /^in-app/.test(flow);
 /** Is this way in a computer's? @param {string} flow */
 const _onComputer = (flow) => flow === 'desktop' || flow === 'mac-safari' || (flow === 'prompt' && !/Android|iPhone|iPad/.test(_ua()));
 
@@ -221,7 +223,7 @@ export function InstallRow({ Row = ListRow }) {
   };
   if (!flow || (installed && !_isAndroid())) return null;
   const computer = _onComputer(flow);
-  const meta = /^in-app/.test(flow) ? 'Open in your browser first' : computer ? 'Put it on this computer' : 'Put it on your home screen';
+  const meta = _inApp(flow) ? 'Open in your browser first' : computer ? 'Put it on this computer' : 'Put it on your home screen';
   return (
     <>
       <Row icon="phone" title="Install VOTReader" meta={meta} onClick={onTap} className="settings-help-install" />
@@ -232,29 +234,14 @@ export function InstallRow({ Row = ListRow }) {
   );
 }
 
-/* ── The popup ──
-   On Home, by itself, for later and for browsers without an install a page can start. Never in the first session;
-   after that on a later day with one finished reading, or after three. Shown counts as asked, answered or not: 21
-   days of rest, and after two it stops (install-offer's DECLINES_TO_STOP). A computer's Chrome or Edge is asked only
-   with the button in hand: no install event means the app is there. In an in-app browser it offers the way out.
-   Safari and Firefox hand a page no install, so there it says in a line where theirs is. */
-const ASK_HOW = {
-  'ios-other': 'In your browser, tap Share, then Add to Home Screen.',
-  'android-chrome': 'Tap Chrome’s three dots at the top right, then Install and create shortcut (or Add to Home screen), then Install.',
-  samsung: 'Tap the menu at the bottom right, then Add page to, then Install as web app (or Home screen).',
-  'firefox-android': 'Tap Firefox’s three dots, then More, then Add app to Home screen. It may say Install.',
-  'mac-safari': 'In the menu bar, choose File, then Add to Dock.',
-};
-/** Safari's line, by where this iPhone or iPad has its Share button. */
-function howInSafari() {
-  const k = sheetOf('ios-safari');
-  const under = k === 'ios-safari' ? ' (it may be under the three lines by the address)' : k === 'ios-26' ? ' (it may be under \u2022\u2022\u2022)' : '';
-  return 'In Safari, tap Share' + under + (/old/.test(k) ? '' : ', then View More') + ', then Add to Home Screen.';
-}
+/* ── The offer ──
+   By itself as the app opens, every 7 days, six times in all. The bar's button installs where the browser hands a page
+   its install, else it shows the steps (Safari and Firefox hand over none). A computer's Chrome or Edge is asked only with
+   the button in hand: no install event means the app is there. The browser inside another app cannot install: there a
+   card on Home offers the way out, on a later day with one finished reading, or after three. */
 /* Only Chromium tells a page that the app is installed. Elsewhere a second copy would start empty, as an installed
-   one on Apple has storage of its own: so there the popup also says what to do if the app is there, and takes the
-   reader's word ("I already have it",
-   180 days). */
+   one on Apple has storage of its own: so there the steps also say what to do if the app is there, and take the
+   reader's word ("I already have it", 180 days). */
 const ASK_HAVE = {
   'ios-safari': 'Already on your Home Screen? Open it there. Adding it again makes a second copy that starts empty.',
   'ios-other': 'Already on your Home Screen? Open it there. Adding it again makes a second copy that starts empty.',
@@ -264,8 +251,6 @@ const ASK_HAVE = {
   'firefox-android': 'Already on your Home screen? Open it there.',
 };
 const POPUP_DELAY_MS = 1500;
-/* Chromium hands its install event over some seconds after the page is up: it waits this long for the button. */
-const POPUP_EVENT_WAIT_MS = 8000;
 /* A driven browser (the walks) isn't asked: the popup would lie over what they photograph. A walk that wants it sets
    window.__votInstallPopup = true. */
 const _driven = () => typeof navigator !== 'undefined' && navigator.webdriver === true
@@ -325,12 +310,10 @@ export function ownBrowserUrl(flow, here) {
 
 /** @param {{ screen: string }} props */
 export function InstallPopup({ screen }) {
-  React.useSyncExternalStore(subscribeInstall, hasInstallPrompt);
+  React.useSyncExternalStore(subscribeUnasked, unaskedVersion);
   const [kind, setKind] = React.useState(/** @type {string | null} */ (null));
   const [stepsFor, setStepsFor] = React.useState(/** @type {string | null} */ (null));
-  React.useSyncExternalStore(subscribeUnasked, unaskedVersion);
-  const flow = _flow();
-  const offer = flow;   // every browser with a way to install: a button where the browser gives one, a line where not
+  const flow = _flow(), offer = flow && _inApp(flow) ? flow : null;
   // Due: earned and not resting. Shown on Home only; while it is due, the plan offer and the tip wait.
   const engaged = earned({ firstRun: isFirstRunSession(), finished: finishedReadings(), laterDay: readOnEarlierDay() });
   const wanted = !kind && !_popupSeen && !!offer && !_driven()
@@ -350,12 +333,11 @@ export function InstallPopup({ screen }) {
     if (!due) return undefined;
     const t = setTimeout(() => {
       if (_popupSeen || _screenTaken()) return;   // the next arrival on Home asks instead
-      if (seemsInstalled(_readState(), { now: Date.now(), related: _related, hasPrompt: hasInstallPrompt(), android: _isAndroid(), flow: offer })) { want('install', false); return; }
       if (!claim('install', { pause: true })) return;
       _popupSeen = true;
       _writeState(noteShown(_readState(), Date.now()));
       setKind(offer);
-    }, _eventMayCome(offer) ? POPUP_EVENT_WAIT_MS : POPUP_DELAY_MS);
+    }, POPUP_DELAY_MS);
     return () => clearTimeout(t);
   }, [due, offer]);
   // It belongs to Home: when the screen changes it goes, and that is no answer.
@@ -368,117 +350,92 @@ export function InstallPopup({ screen }) {
     if (_isAndroid()) _tellAfter(setStepsFor);
     else _noteInstalled();
   }, [installed]);
-  // The event arrived while the popup was describing the menu: it gets its button.
-  const shown = kind && _eventMayCome(kind) && flow === 'prompt' ? 'prompt' : kind;
-
   const later = React.useCallback(() => { _writeState(dismiss(_readState(), 'later', Date.now())); setKind(null); }, []);
-  const have = React.useCallback(() => { _writeState(dismiss(_readState(), 'have', Date.now())); setKind(null); }, []);
-  const install = React.useCallback(async () => {
-    setKind(null);
-    const outcome = await promptInstall();
-    if (outcome === 'accepted') {
-      // A computer's yes is the install; a phone's isn't yet an icon.
-      if (_isAndroid()) _tellAfter(setStepsFor);
-      else _noteInstalled();
-    } else if (outcome === 'dismissed') _writeState(dismiss(_readState(), 'later', Date.now()));
-    else setStepsFor(PROMPT_FALLBACK());
-  }, []);
 
   if (stepsFor && STEPS[/** @type {keyof typeof STEPS} */ (stepsFor)]) {
     return <InstallSteps flow={/** @type {keyof typeof STEPS} */ (stepsFor)} onDone={() => setStepsFor(null)} onClose={() => setStepsFor(null)} />;
   }
-  return shown ? <InstallAsk kind={shown} onInstall={install} onLater={later} onHave={have} /> : null;
+  return kind ? <InstallAsk kind={kind} onLater={later} /> : null;
 }
 
 const BANNER_DELAY_MS = 800;
+/* Chromium hands its install event over some seconds after the page is up: it waits this long for the button. */
+const EVENT_WAIT_MS = 8000;
 /** How long the banner stands unanswered; Chrome's own goes after about ten seconds. */
 export const BANNER_STAYS_MS = 12000;
-const DAY_MS = 86400000;
 
 /**
- * The icon, the name, Install and a close, by itself as the app opens; at most once a day. The close counts as the
- * popup's Not now.
+ * The icon, the name, Install (or How, which shows the steps) and a close, by itself as the app opens. The close is a
+ * Not now.
  */
 export function InstallBanner() {
-  const ready = React.useSyncExternalStore(subscribeInstall, hasInstallPrompt);
+  React.useSyncExternalStore(subscribeInstall, hasInstallPrompt);
   const [up, setUp] = React.useState(false);
   const [stepsFor, setStepsFor] = React.useState(/** @type {string | null} */ (null));
+  const now = _flow(), flow = now && !_inApp(now) ? now : null;
   React.useEffect(() => {
-    if (!ready || _popupSeen || _driven() || _flow() !== 'prompt') return undefined;
+    if (!flow || _popupSeen || _driven()) return undefined;
     let t = 0, live = true;
     const show = () => {
-      const s = _readState(), now = Date.now();
-      if (!live || _popupSeen) return;
-      if (now - (s.bannerAt || 0) < DAY_MS || !shouldOffer(s, { flow: 'prompt', engaged: true, shownThisSession: false, now })) return;
-      if (seemsInstalled(s, { now, related: _related, hasPrompt: true, android: _isAndroid(), flow: 'prompt' })) return;
+      const s = _readState(), at = Date.now();
+      if (!live || _popupSeen || !shouldOffer(s, { flow, engaged: true, shownThisSession: false, now: at })) return;
+      if (seemsInstalled(s, { now: at, related: _related, hasPrompt: hasInstallPrompt(), android: _isAndroid(), flow })) return;
       if (_screenTaken()) { t = window.setTimeout(show, 2000); return; }
       _popupSeen = true;
-      _writeState(Object.assign({}, s, { bannerAt: now }));
+      _writeState(noteShown(s, at));
       setUp(true);
     };
-    _askRelated().then(() => { if (live) t = window.setTimeout(show, BANNER_DELAY_MS); });
+    _askRelated().then(() => { if (live) t = window.setTimeout(show, _eventMayCome(flow) ? EVENT_WAIT_MS : BANNER_DELAY_MS); });
     return () => { live = false; clearTimeout(t); };
-  }, [ready]);
+  }, [flow]);
   React.useEffect(() => {
     if (!up) return undefined;
     const t = setTimeout(() => setUp(false), BANNER_STAYS_MS);
     return () => clearTimeout(t);
   }, [up]);
-  const later = () => { _writeState(dismiss(_readState(), 'later', Date.now())); setUp(false); };
+  /** @param {'later' | 'have'} how */
+  const answer = (how) => { _writeState(dismiss(_readState(), how, Date.now())); setUp(false); setStepsFor(null); };
   const install = async () => {
     setUp(false);
+    if (flow !== 'prompt') { setStepsFor(flow); return; }
     const outcome = await promptInstall();
     if (outcome === 'accepted') { if (_isAndroid()) _tellAfter(setStepsFor); else _noteInstalled(); }
-    else if (outcome === 'dismissed') _writeState(dismiss(_readState(), 'later', Date.now()));
+    else if (outcome === 'dismissed') answer('later');
     else setStepsFor(PROMPT_FALLBACK());
   };
-  if (stepsFor) return <InstallSteps flow={/** @type {keyof typeof STEPS} */ (stepsFor)} onDone={() => setStepsFor(null)} onClose={() => setStepsFor(null)} />;
+  if (stepsFor) return <InstallSteps flow={/** @type {keyof typeof STEPS} */ (stepsFor)} onDone={() => setStepsFor(null)} onClose={() => setStepsFor(null)} onHave={() => answer('have')} />;
   if (!up) return null;
   return ReactDOM.createPortal(
     <div className="install-banner" role="region" aria-label="Install VOTReader">
       <img src="icons/icon-192.png" alt="" width="40" height="40" />
       <span className="install-banner-words"><b>Install VOTReader</b><span>{typeof location !== 'undefined' ? location.host : ''}</span></span>
-      <button type="button" className="install-banner-go" onClick={install}>Install</button>
-      <button type="button" className="install-banner-x" onClick={later} aria-label="Not now"><UiIcon name="x" size="sm" /></button>
+      <button type="button" className="install-banner-go" onClick={install}>{flow === 'prompt' ? 'Install' : 'How'}</button>
+      <button type="button" className="install-banner-x" onClick={() => answer('later')} aria-label="Not now"><UiIcon name="x" size="sm" /></button>
     </div>,
     document.body,
   );
 }
 
 /**
- * The icon, one line, and Install (or the way out of an in-app browser) with Not now; else where the browser keeps its
- * own, with Got
- * it and "I already have it".
- * @param {{ kind: string, onInstall: () => void, onLater: () => void, onHave: () => void }} props
+ * In the browser inside another app, which cannot install: the way out, and Not now.
+ * @param {{ kind: string, onLater: () => void }} props
  */
-function InstallAsk({ kind, onInstall, onLater, onHave }) {
+function InstallAsk({ kind, onLater }) {
   const trapRef = useFocusTrap(true);
   const id = React.useId();
   useModalRegistry({ id: 'install-ask:' + id, dismiss: onLater, active: true });
-  const inApp = /^in-app/.test(kind);
   const browser = kind === 'in-app-ios' ? 'Safari' : 'Chrome';
-  const how = kind === 'ios-safari' ? howInSafari() : ASK_HOW[/** @type {keyof typeof ASK_HOW} */ (kind)] || null;
-  const haveNote = how ? ASK_HAVE[/** @type {keyof typeof ASK_HAVE} */ (kind)] || null : null;
-  const computer = _onComputer(kind);
-  const line = inApp ? 'This is the browser inside another app, such as Messenger. It can’t install apps. Open VOTReader in ' + browser + ' and install it there.'
-    : computer ? 'Put it on this computer. It opens in its own window, like any app.'
-      : 'Put it on your home screen. It opens full screen, like any app.';
   return ReactDOM.createPortal(
     <div className="install-steps-backdrop" onClick={(e) => { if (e.target === e.currentTarget) onLater(); }}>
       <div className="install-steps install-ask" ref={trapRef} role="dialog" aria-modal="true" aria-labelledby={'install-ask-title-' + id} data-focus-self="">
         <img className="install-ask-icon" src="icons/icon-192.png" alt="" width="56" height="56" />
         <h2 className="install-steps-title" id={'install-ask-title-' + id}>Install VOTReader</h2>
-        <p className="install-steps-intro">{line}</p>
-        {how ? <p className="install-ask-how">{how}</p> : null}
-        {haveNote ? <p className="install-ask-note install-ask-have-note">{haveNote}</p> : null}
-        {inApp ? <p className="install-ask-note">If the button does nothing, tap the three dots at the top of this screen, then Open in {browser}.</p> : null}
+        <p className="install-steps-intro">This is the browser inside another app, such as Messenger. It can’t install apps. Open VOTReader in {browser} and install it there.</p>
+        <p className="install-ask-note">If the button does nothing, tap the three dots at the top of this screen, then Open in {browser}.</p>
         {/* the buttons stay while the words scroll: at the largest text they are taller than a small screen */}
         <div className="install-ask-actions">
-          {how ? null : inApp
-            ? <a className="install-ask-go" href={ownBrowserUrl(kind, typeof location !== 'undefined' ? location.href : '')}>Open in {browser}</a>
-            : <button type="button" className="install-ask-go" onClick={onInstall}>Install</button>}
-          <button type="button" className="install-steps-done" onClick={onLater}>{how ? 'Got it' : 'Not now'}</button>
-          {haveNote ? <button type="button" className="install-ask-have" onClick={onHave}>I already have it</button> : null}
+          <a className="install-ask-go" href={ownBrowserUrl(kind, typeof location !== 'undefined' ? location.href : '')}>Open in {browser}</a>
+          <button type="button" className="install-steps-done" onClick={onLater}>Not now</button>
         </div>
       </div>
     </div>,
@@ -488,11 +445,13 @@ function InstallAsk({ kind, onInstall, onLater, onHave }) {
 
 /**
  * Numbered steps, a picture or a video where there is a good one, Done. Nothing for a browser without steps.
- * @param {{ flow: keyof typeof STEPS, onDone: () => void, onClose: () => void }} props
+ * @param {{ flow: keyof typeof STEPS, onDone: () => void, onClose: () => void, onHave?: (() => void) | null }} props  onHave: "I
+ *   already have it", under steps that came unasked
  */
-export function InstallSteps({ flow, onDone, onClose }) {
+export function InstallSteps({ flow, onDone, onClose, onHave = null }) {
   const sheet = sheetOf(flow);
   const s = STEPS[sheet];
+  const have = onHave ? ASK_HAVE[/** @type {keyof typeof ASK_HAVE} */ (flow)] : null;
   const video = sheet !== 'desktop' || /Windows/.test(_ua()) ? WATCH[/** @type {keyof typeof WATCH} */ (sheet)] : null;
   const trapRef = useFocusTrap(!!s);
   const id = React.useId();
@@ -522,7 +481,9 @@ export function InstallSteps({ flow, onDone, onClose }) {
           })}
         </ol>
         {video ? <a className="install-steps-watch" href={'https://www.youtube.com/watch?v=' + video} target="_blank" rel="noopener noreferrer">Watch how on YouTube</a> : null}
+        {have ? <p className="install-ask-note">{have}</p> : null}
         <button type="button" className="install-steps-done" onClick={onDone}>Done</button>
+        {have ? <button type="button" className="install-ask-have" onClick={() => onHave && onHave()}>I already have it</button> : null}
       </div>
     </div>,
     document.body,

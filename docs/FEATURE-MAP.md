@@ -144,7 +144,7 @@ HELP
   what you can do                     Settings                                              about-parts
   what's new, check for updates       Settings › About VOTReader                            WhatsNewSheet, utils/whats-new.js
   send feedback                       the gear · ⋯ · Settings                               WriteScreen, utils/mailbox.js
-  install                             Settings · the offer on Read                          InstallCard, utils/install-offer.js
+  install                             Settings · by itself, every 7 days                    InstallCard, utils/install-offer.js
 ```
 
 Only in the Android app, in `app/src/main/java/com/votreader/sacredui/`:

@@ -2,7 +2,7 @@
 /* What the app offers by itself: one thing at a time, and not again once answered. */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { mayShow, claim, markFirstRunSession, WAIT_ORDER, ANSWERS, _resetUnasked } from './unasked.js';
-import { installFlow, shouldOffer, dismiss, SNOOZE_DAYS, HAVE_DAYS, attachInstallCapture, hasInstallPrompt, subscribeInstall, promptInstall, _resetInstallCapture, noteShown, earned, DECLINES_TO_STOP, READINGS_TO_EARN } from './install-offer.js';
+import { installFlow, shouldOffer, dismiss, REST_DAYS, HAVE_DAYS, attachInstallCapture, hasInstallPrompt, subscribeInstall, promptInstall, _resetInstallCapture, noteShown, earned, OFFERS, READINGS_TO_EARN } from './install-offer.js';
 import { askToKeepStorage } from './keep-storage.js';
 import { MADE_STORES, phoneIsEmpty, storesHoldNothing } from './phone-empty.js';
 
@@ -92,20 +92,24 @@ describe('Install', () => {
       expect(shouldOffer(null, { ...ctx, shownThisSession: true })).toBe(false);
       expect(shouldOffer(null, { ...ctx, flow: null })).toBe(false);
     });
-    /* newcomer (Corbin 2026-11-27, "I agree with your takes"): a showing counts when it shows; 21 days' rest after
-       it; two showings not ended by an install end the offer (the Settings row stays). It replaced 11-21's "reoffers it
-       every so often", under which no count ever ended it. */
-    it('a showing rests it 21 days; after two showings it is not offered again', () => {
-      let s = noteShown(null, now);
-      expect(s).toMatchObject({ dismissals: 1, pending: true });
-      expect(shouldOffer(s, { ...ctx, now: now + (SNOOZE_DAYS - 1) * 86400000 })).toBe(false);
-      expect(shouldOffer(s, { ...ctx, now: now + SNOOZE_DAYS * 86400000 })).toBe(true);
-      s = dismiss(s, 'later', now);                         // its Not now: the same decline, not a second
-      expect(s.dismissals).toBe(1);
-      expect(s.pending).toBeUndefined();
-      s = noteShown(s, now + SNOOZE_DAYS * 86400000);
-      expect(s.dismissals).toBe(DECLINES_TO_STOP);
-      expect(shouldOffer(s, { ...ctx, now: now + 400 * 86400000 })).toBe(false);
+    // Corbin 2027-01-01: "should offer every 7 days, stop after 6 offers" (the Settings row stays).
+    it('every 7 days, whether it was answered or not, and never again after the sixth', () => {
+      /** @type {any} */ let s = null;
+      const days = [];
+      for (let d = 0; d < 400; d++) {
+        const at = now + d * 86400000;
+        if (!shouldOffer(s, { ...ctx, now: at })) continue;
+        days.push(d);
+        s = noteShown(s, at);
+        if (d % 2) s = dismiss(s, 'later', at);   // its Not now: the same offer, not a second
+      }
+      expect(days).toEqual([0, 7, 14, 21, 28, 35]);
+      expect([REST_DAYS, OFFERS]).toEqual([7, 6]);
+    });
+    it('one that ended in an install does not count, and a bar of the old rule rests too', () => {
+      expect(dismiss(noteShown({ dismissals: 2 }, now), 'installed', now).dismissals).toBe(2);
+      expect(shouldOffer({ bannerAt: now - 86400000 }, ctx)).toBe(false);
+      expect(shouldOffer({ bannerAt: now - 7 * 86400000 }, ctx)).toBe(true);
     });
   });
 
