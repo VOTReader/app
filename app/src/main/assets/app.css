@@ -2695,14 +2695,17 @@
     .verse-sheet > * { flex:none; }
     .verse-sheet > .verse-sheet-list { flex:1; min-height:0; margin:8px calc(-1 * var(--gutter)) 0; padding:0 var(--gutter) calc(var(--dock-sys) + var(--sp-6)); overflow-y:auto; overscroll-behavior:contain; }
     .verse-sheet > .ui-sheet-body { flex:1; min-height:0; margin:0 calc(-1 * var(--gutter)); padding-bottom:var(--dock-sys); overflow-y:auto; overscroll-behavior:contain; }
-    .verse-sheet-list > .ui-label:first-child { margin-top:var(--sp-1); }
+    .verse-sheet-list > :is(.ui-label, .ui-row):first-child { margin-top:var(--sp-1); }
     .verse-sheet .sc-compare { margin-top:0; }
     .verse-sheet .sc-compare-row:first-child { box-shadow:none; }
     .verse-sheet .ui-seg-item { flex:1 1 auto; }
     .vot-large-text .sc-compare-row { grid-template-columns:1fr; }
     .vot-large-text .sc-compare-row > :is(.sc-compare-text, .sc-compare-body) { grid-column:1; }
-    .verse-sheet .ui-row { width:calc(100% + 2 * var(--card-pad)); margin:0 calc(-1 * var(--card-pad)); padding-right:var(--card-pad); }
-    .verse-sheet .ui-row + .ui-row::before { left:var(--card-pad); right:var(--card-pad); }
+    /* A card each, as the same letters are in Search */
+    .verse-sheet .ui-row { padding-right:var(--card-pad); border:1px solid var(--line); border-radius:var(--r-card); background:var(--surface-1); }
+    .verse-sheet .ui-row + .ui-row { margin-top:var(--apart); }
+    .verse-sheet .ui-row + .ui-row::before { content:none; }
+    .verse-sheet .ui-row + .sc-compare-note { margin-top:var(--apart); box-shadow:none; }
     .verse-sheet-row .ui-row-title { color:var(--accent); white-space:normal; overflow-wrap:break-word; }
     .verse-sheet-row .ui-row-meta { margin-top:3px; color:var(--text-1); font-family:var(--font-body); font-size:var(--ts-control); line-height:1.5; white-space:normal; }
     /* A verse in Hebrew or Greek (OriginalWords.jsx): each word over its English, and the card of the one tapped */
