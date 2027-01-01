@@ -149,7 +149,7 @@ export function StorageHealthBanner() {
     // datasafe 10-05: the library is much smaller than its newest automatic
     // snapshot (utils/data-safety.js). Restore MERGES the snapshot back - nothing
     // made since is dropped - and reloads.
-    if (dataMissing && !StorageHealth.isDismissed('data-missing')) {
+    if (dataMissing && !dataMissing.coming && !StorageHealth.isDismissed('data-missing')) {
       return {
         id: 'data-missing',
         style: 'danger',

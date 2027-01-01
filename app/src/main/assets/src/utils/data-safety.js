@@ -489,12 +489,15 @@ async function _run(opts) {
       if (then && newest && (anew ? Object.values(then).flat().some((v, i) => v > Object.values(summary).flat()[i])
         : looksDamaged(progressReset ? _withoutReadMarks(then) : then, progressReset ? _withoutReadMarks(summary) : summary))) {
         DiagnosticLog.warn('data-health', 'library looks smaller than snapshot ' + newest.name + ': ' + JSON.stringify(then) + ' -> ' + JSON.stringify(summary) + _openNote());
-        StorageHealth.setDataMissing({ name: newest.name, at: newest.at || snapshotTime(newest.name), then, now: summary });
         // (5) The database was thrown away: what the copy has comes back now, beside what this one holds by then (an entry that was open came
-        // from its draft while the copies could not be read yet).
+        // from its draft while the copies could not be read yet). Nobody is told that something is missing while it is on its way.
         const token = anew || isWiped(summary) ? _mayAutoRestore(newest.name, now()) : null;
+        const missing = { name: newest.name, at: newest.at || snapshotTime(newest.name), then, now: summary };
+        StorageHealth.setDataMissing({ ...missing, coming: !!token });
         if (token) {
-          if (await restoreMissing({ sink, reload: opts && opts.reload, auto: true })) return 'restored';
+          let back = false;
+          try { back = await restoreMissing({ sink, reload: opts && opts.reload, auto: true }); } finally { if (!back) StorageHealth.setDataMissing(missing); }
+          if (back) return 'restored';
           _refundAutoRestore(token);
         }
         return 'damaged';

@@ -123,7 +123,7 @@ const RISK = Object.freeze({
  *   safariGateBlocked: boolean,
  *   storesDegraded: boolean,
  *   versionTooNew: boolean,
- *   dataMissing: { name: string, at: number, then: any, now: any } | null,
+ *   dataMissing: { name: string, at: number, then: any, now: any, coming?: boolean } | null,
  *   libraryElsewhere: 'changing' | 'changed' | null,
  * }} StorageHealthReport
  */
@@ -962,9 +962,9 @@ function _setVersionTooNew(v) {
 
 /**
  * datasafe 10-05: set or clear the data-missing finding (utils/data-safety.js).
- * The banner offers to merge the snapshot back.
+ * The banner offers to merge the snapshot back; `coming`: the app is doing it itself, so it says nothing yet.
  *
- * @param {{ name: string, at: number, then: any, now: any } | null} v
+ * @param {{ name: string, at: number, then: any, now: any, coming?: boolean } | null} v
  */
 function _setDataMissing(v) {
   _dataMissing = v || null;
