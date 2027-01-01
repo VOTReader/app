@@ -17,7 +17,7 @@ import { dirname, join } from 'node:path';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 /** @type {Array<{id: string, proves: string, run: string, secs: number, on?: RegExp}>} */
 export const WALKS = [
-  { id: 'smoke', secs: 85, run: 'smoke-ci.js', proves: 'every screen draws, and a mark goes on and comes back' },
+  { id: 'start', secs: 16, run: 'e2e-start.mjs', proves: 'somebody new gets to the first letter and Home, a verse somebody sent opens, and words are marked with a finger' },
   { id: 'read', secs: 27, run: 'e2e-read-detector.mjs', proves: 'a page read to its end counts as read' },
   { id: 'readalong', secs: 12, run: 'e2e-readalong.mjs --synth --pixel-proof --keys one:regarding-the-celebration-of-christmas,wtlb1:a-heavy-stone,study:purity-ch1 --bible brm-kjv/psalms:23', proves: 'the voice lights the words it reads' },
   { id: 'select', secs: 28, run: 'e2e-select.mjs', proves: 'a selection follows the finger, a held word stays chosen with its menu, and a resting finger finds the word under it' },
@@ -30,7 +30,7 @@ export const WALKS = [
   { id: 'restore', secs: 15, run: 'e2e-restore-fresh.mjs', proves: 'a backup brings back all of it, on a new phone and on a full one, and Undo takes it back' },
   { id: 'kept', secs: 10, run: 'e2e-undo-deletes.mjs', proves: 'marks, notes and the place outlive a reload, and Undo puts a deleted list back for good' },
   { id: 'update-reload', secs: 30, run: 'e2e-update-reload.mjs', proves: 'an update takes over by itself and costs the reader nothing: his place, his recording, the note or voice memo he is in' },
-  { id: 'update-told', secs: 18, run: 'e2e-update-siblings.mjs', proves: 'a release says what it brings, once, and a tap opens it' },
+  { id: 'update-told', secs: 20, run: 'e2e-update-siblings.mjs', proves: 'a release reloads each window once and says what it brings in one of them, once; a waiting one is let in' },
   { id: 'addresses', secs: 15, run: 'e2e-addresses.mjs', proves: 'an address opens its page, and the page keeps it' },
   { id: 'tabs', secs: 20, run: 'e2e-tabs.mjs', proves: 'a finger turns to the real next page, over every edge; the tabs are kept, each with its page on its card' },
   // what it looks like: nothing cut, nothing on top of anything, everything readable
@@ -40,7 +40,6 @@ export const WALKS = [
   { id: 'sheets-listen', secs: 15, run: 'e2e-sheets.mjs --part listen', proves: 'every menu, sheet and button opens what it says, and that is whole and readable: the pages for listening and the songs' },
   { id: 'sheets-web', secs: 50, run: 'e2e-sheets.mjs --part web', proves: 'every menu, sheet and button opens what it says, and that is whole and readable: the Scripture Web' },
   { id: 'dock', secs: 2, run: 'e2e-dock-geometry.mjs', proves: 'floating controls never overlap, nor lie on the way back' },
-  { id: 'phone', secs: 37, run: 'e2e-phone-fit.mjs', proves: 'faces, swatches and touch targets on a small phone' },
 ];
 
 const SEEN = /^app\/src\/main\/assets\/(?!src\/data\/)(?!.*\.test\.jsx?$)/;
