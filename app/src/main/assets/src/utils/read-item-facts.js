@@ -12,8 +12,8 @@
      - ReadingStatsStore.progress   the same key → the part-read frontier
                                      { b, c, t, w?, tw? }: how much of an
                                      unfinished read the tracker credited
-     - HistoryStore entries         one row per item per day, with `visits`
-                                     (absent while History is off)
+     - HistoryStore entries         one row per visit (absent while
+                                     History is off)
 
    Pure: callers pass the three records in, so this reads no globals except
    COL_BY_READ_KEY (to find a letter collection's index screen, the one
@@ -83,7 +83,8 @@ export function historyMatches(e, bookId, key) {
 }
 
 /**
- * Every History entry for one book, grouped by item key, newest first.
+ * Every day one book's items were opened, by item key, newest first: each day once with its number of visits, as
+ * History draws them (the store keeps every visit).
  * One pass over the history list for a whole book (not one per item).
  * @param {any[] | null | undefined} history @param {string} bookId @param {Array<string | number>} keys
  * @returns {Map<string, Array<{ ts: number, visits: number }>>}
@@ -101,7 +102,14 @@ export function visitsByItem(history, bookId, keys) {
     list.push({ ts: Number(e.ts) || 0, visits: Math.max(1, Math.floor(Number(e.visits) || 1)) });
     out.set(String(k), list);
   }
-  for (const list of out.values()) list.sort((a, b) => b.ts - a.ts);
+  for (const [k, list] of out) {
+    const days = new Map();
+    for (const v of list.sort((a, b) => b.ts - a.ts)) {
+      const day = new Date(v.ts).toDateString(), seen = days.get(day);
+      if (seen) seen.visits += v.visits; else days.set(day, v);
+    }
+    out.set(k, [...days.values()]);
+  }
   return out;
 }
 

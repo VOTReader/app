@@ -124,6 +124,14 @@ it('a visit taken out of his History takes that page’s day and nothing else, a
   expect(HistoryStore.list()).toEqual(before);
 });
 
+it('a page opened twice on one day was opened on one day, in Progress as in History', async () => {
+  for (let i = 0; i < 2; i++) { HistoryStore.add({ type: 'chapter', bookId: 'mark', bookTitle: 'Mark', chapterNum: 1 }); await ms(60000); }
+  render(<ReadProgressItems bookId="mark" readItems={{}} progress={null} history={HistoryStore.list()} historyOn onMark={noop} onUnmark={noop} />);
+  act(() => tap(/^Mark 1|^Chapter 1/));
+  expect(document.body.textContent).toMatch(/OpenedTwiceLast opened/);
+  expect(document.querySelectorAll('.ws3-days li')).toHaveLength(1);
+});
+
 describe('the Garden', () => {
   function Garden({ from }) { const [page, turn] = React.useState(from); shown = page; go = turn; return <GardenView page={page} onPageChange={turn} onBack={noop} tier="std" />; }
   let shown, go;
