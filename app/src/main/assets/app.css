@@ -1491,6 +1491,7 @@
       .dl-box { flex:0 0 var(--tap); width:var(--tap); height:var(--tap); display:inline-flex; align-items:center; justify-content:center; padding:0; border:0; background:none; cursor:pointer; }
       .dl-box.is-remove .ui-check { box-shadow:inset 0 0 0 1.5px var(--dl-brick); }
       .dl-box:focus-visible .ui-check, .dl-chip:focus-visible, .dl-tab:focus-visible, .dl-row-main:focus-visible, .dl-link:focus-visible, .dl-footer-go:focus-visible, .dl-range:focus-visible, .dl-reading:focus-visible, .dl-shelf-play:focus-visible, .dl-icon-btn:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+      .dl-box:focus-visible { outline:none; }   /* the box has the ring, not its 44 px as well */
       .dl-mark { display:inline-flex; align-items:center; gap:var(--sp-1); color:var(--text-2); font-family:var(--font-ui); font-size:var(--ts-label); }
       .dl-mark svg { flex:0 0 auto; width:14px; height:14px; fill:none; stroke:var(--accent); stroke-width:1.8; stroke-linecap:round; }
       .dl-mark.is-some .dl-mark-ring { stroke:var(--hairline); }
