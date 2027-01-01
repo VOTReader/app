@@ -1,59 +1,22 @@
 // @ts-check
-/* ═════════════════════════════════════════════════
-   useAudioFollow — "Turn the Page with the Audio" (w-audio-continue, 2026-09-11)
-   ═════════════════════════════════════════════════
-   Bundled into dist/bundle-b.js (stores/_entry-b.js).
+/* "Turn the Page with the Audio": the player goes on through the order by itself (_extendQueue), and this moves the
+   SCREEN along, as the next reading's first words begin. In bundle-b.
 
-   A reader who pressed Listen once never touches the phone again: the player
-   continues in site order by itself (utils/audio-player.js, _extendQueue), and
-   this hook moves the SCREEN with it — the reading pane opens the next reading
-   as its first clause starts, so the read-along (which paints only for the
-   track the pane shows) picks up at once.
+   ONLY WHERE IT WAS FOLLOWED: the page turns when the active tab shows the very reading that just ended. On the
+   Journal, Home, a search or another reading nobody is moved. An open sheet holds it too, other than the player's own;
+   when the last one closes, the page opens what is playing then, if it still shows the reading the audio left.
 
-   THE LIVE-PANE RULE. The move happens only when the active tab shows the very
-   unit that just ended — the same letter, or the same Bible book AND chapter.
-   A reader on the Journal, Home, Settings, a search, or ANOTHER reading is never
-   yanked; the audio simply goes on. Someone who pressed Listen from a Home card
-   and never opened the reading is that case too, by design: their screen stays
-   on Home and the desk's "Open the reading" is two taps away. An open sheet other
-   than the listening desk (a note being written, the highlight bar, a scripture
-   sheet) also holds the follow — a page must not swap under a finger mid-note;
-   the desk is the player's own UI and does not block. A held follow catches up
-   as soon as the last such sheet closes (s02.2, idea sweep 2026-10-22): the page
-   then opens the reading playing at that moment, if it still shows the one the
-   audio left (a held follow used to be dropped, and the page never caught up).
+   WITHOUT A STEP IN THE HISTORY: unlike "Open the reading" (window.__openAudioText), which offers the way back, this
+   turns the page in place (window.__openInPlace, utils/page-turn.js) under suppressNextHistoryPush(): one Back leads
+   where it would have led from the first reading. A back-stack entry that names the reading goes along
+   (utils/reading-list.js turnPatch).
 
-   TWO NAVIGATIONS, BECAUSE TWO BACK SEMANTICS. The MANUAL path already exists:
-   the listening desk's title tap (AudioManagerSheet, owner request 2026-08-09)
-   goes through window.__openAudioText (screen-routes.jsx) — pure navigation
-   that raises the standard "‹ Back to …" pill, right for a jump the reader
-   chose from wherever they were; it is labelled "Open the reading". The
-   follower's move is different in kind: IN PLACE, through the page-turn engine
-   (window.__openInPlace, utils/page-turn.js): the page beside slides in as a swipe
-   brings it, any other opens at once. No pill, and wrapped in
-   suppressNextHistoryPush() (use-history-sync.js, the handshake use-android-back
-   uses) so no history entry is pushed per reading the audio walks: one Back from
-   the followed reading goes where one Back from the original would have gone,
-   never back through every chapter. A reading reached by a tap-through (a note in
-   My Notes, the desk's "Open the reading") carries a back-stack entry naming that
-   reading; the turn hands it on (utils/reading-list.js turnPatch), so its pill (if
-   it had one) and hardware Back's target survive the move (sweep v041).
+   A PLAN'S LISTENING ends with the day: the page turns once more, to the day's own page, by the same rule.
 
-   THE END OF A PLAN DAY'S LISTENING (2026-12-22). A plan's Listen ends with the day (playPortion), so no reading starts
-   after the last one and there was nothing to follow: the page stayed on the last reading. Now it turns once more, as a
-   swipe does, to the day's own page ("Day 6 is done"), under the same live-pane rule and only while that reading is read
-   in the plan.
+   The player is the GLOBAL `AudioPlayer` of bundle-d: an import would put a second, silent one into bundle-b. Without
+   it nothing happens.
 
-   The player is reached by the BARE global `AudioPlayer` that _entry-d.js
-   attaches — never by import: this module rides bundle-b and the player rides
-   bundle-d, and an import would bundle a second, silent player into bundle-b
-   (Charter 2026-09-11 00:44). Absent player (tests, stripped harnesses) = no-op.
-
-   Settings: `audioTurnPage` (absent = on, the file's `!== false` idiom), the
-   "Turn the Page with the Audio" row in the Listening group. NOT "Follow the
-   audio": the existing row "Follow the Voice" (in-page scroll) owns that word,
-   and two rows named Follow would be the one-label confusion again.
-   ═════════════════════════════════════════════════ */
+   Setting: `audioTurnPage`, on when absent. Not to be mixed up with "Follow the Voice", the scrolling within a page. */
 
 import { modalRegistry } from './use-modal-registry.js';
 import { clearSuppressNextHistoryPush, suppressNextHistoryPush } from './use-history-sync.js';
@@ -65,15 +28,14 @@ const DESK_ID = 'audio-manager-sheet';
 
 /**
  * @typedef {{ kind: 'letter', volKey: string, id: string } | { kind: 'study', volKey: 'study', id: string } | { kind: 'bible', volKey: string, bookId: string, chapter: number }} Unit
- *   'study' (2026-09-20): a Bible-study chapter — the key is "study:<chapterId>",
- *   the pane is 'bible-study-chapter' on that studyChapterId, and opening the
- *   next one needs the STUDY that owns it (BIBLE_STUDIES) as well as the chapter.
+ * 'study' (2026-09-20): a Bible-study chapter — the key is "study:<chapterId>",
+ * the pane is 'bible-study-chapter' on that studyChapterId, and opening the
+ * next one needs the STUDY that owns it (BIBLE_STUDIES) as well as the chapter.
  */
 
 /**
- * The reading unit of the track at queue[qi], or null (no track; a range-
- * compilation section before its first letter or before its timings land).
- *
+ * The reading that the track at queue[qi] is, or null: no track, or a compilation before its first letter or its
+ * timings.
  * @param {any} player
  * @returns {Unit | null}
  */
@@ -81,10 +43,7 @@ function unitOf(player) {
   const st = player.getState();
   const t = st && Array.isArray(st.queue) ? st.queue[st.qi] : null;
   if (!t) return null;
-  // A WTLB compilation (key null) reads many letters from one file: the letter
-  // under the clock is the player's answer (sectionLetterKeyAt, 2026-09-20), so a
-  // crossing inside the file is a boundary like any other. Null before the first
-  // row, and until its timings land — nothing to follow into, exactly as before.
+  // One file with many letters (key null): the player says which is under the clock. Null until the timings are there.
   const key = typeof t.key === 'string' ? t.key
     : (typeof player.sectionLetterKeyAt === 'function' ? player.sectionLetterKeyAt(t, Number(st.time) || 0) : null);
   if (typeof key !== 'string') return null;
@@ -117,9 +76,7 @@ function sameUnit(a, b) {
 }
 
 /**
- * Does the active tab show this unit? Letters: the collection's reading screen
- * with this letter open. Bible: the generic chapter view on this book and chapter.
- *
+ * A letter: its collection's reading screen with that letter. A Bible chapter: its book and chapter.
  * @param {any} pane
  * @param {Unit} unit
  * @returns {boolean}
@@ -135,19 +92,14 @@ function paneShows(pane, unit) {
 }
 
 /**
- * The book a unit reads on the page: the recordings have one Matthew, 'matthew', and the app two pages of it. The Study
- * Bible's own recording (STUDY_BIBLE_VOL, audio-track.js) is read on the Study Bible's page, every other one on the Bible's ('matthew-plain').
+ * The recordings have one Matthew, the app two pages of it: the Study Bible's own recording is read there, every other
+ * on the Bible's ('matthew-plain').
  * @param {any} unit
  */
 const bookOn = (unit) => (unit.bookId === 'matthew' && unit.volKey !== 'bible-tsot-matthew' ? 'matthew-plain' : unit.bookId);
 
 /**
- * The screen a Bible book reads on. Matthew (The Scriptures of Truth) has its
- * own view — MatthewChapterView on 'matthew-ch', the same door navigateToLink
- * and the search dispatcher use — and its chapters carry verses directly, so
- * landing it on 'bible-ch' (BibleChapterView walks chapter.sections) threw in
- * render every time a Bible pane followed the clock into TSOT Matthew
- * (read-along class look, 2026-09-22).
+ * The Matthew Study Bible has a view of its own, and its chapters would crash BibleChapterView.
  * @param {string} bookId
  * @returns {'bible-ch' | 'matthew-ch'}
  */
@@ -156,7 +108,7 @@ function bibleScreenFor(bookId) {
 }
 
 /**
- * The nav fields of a unit's reading page, or null when it has none.
+ * Null when it has none.
  * @param {Unit} unit
  * @returns {{ screen: string, letterId?: string, bookId?: string, chapterNum?: number, studyId?: string, studyChapterId?: string } | null}
  */
@@ -182,7 +134,7 @@ function heldByOverlay() {
 
 /**
  * @param {{ enabled?: boolean, screen: string, letterId?: string | null, bookId?: string | null, chapterNum?: number | null,
- *   studyId?: string | null, studyChapterId?: string | null, listId?: string,
+ * studyId?: string | null, studyChapterId?: string | null, listId?: string,
  * }} p  listId: what the page on screen is read in (utils/reading-list.js placesUnder), '' in ordinary reading
  * @returns {void}
  */
@@ -206,8 +158,8 @@ export function useAudioFollow(p) {
       if (!from || !paneShows(pane, from)) return;   // the live-pane rule
       if (heldByOverlay()) { held = from; return; }
       const nav = navOfUnit(cur);
-      // The page turns as a swipe turns it (the next page) or opens in place (any other), and the reader's way back
-      // comes along (utils/page-turn.js openInPlace; sweep v041: it was pruned as "navigated away").
+      // The next page slides in, any other opens at once, and the way back comes along (utils/page-turn.js
+      // openInPlace).
       suppressNextHistoryPush();
       const dest = !!nav && typeof /** @type {any} */ (window).__openInPlace === 'function' && /** @type {any} */ (window).__openInPlace(nav);
       if (!dest) clearSuppressNextHistoryPush();   // no page moved (the audio left the plan day being read): nothing to swallow

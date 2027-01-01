@@ -1,71 +1,18 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   useModalRegistry — centralized "any modal open?" signal + dispatcher
-   ═══════════════════════════════════════════════════════════════════════
-   Bundled into dist/bundle-b.js.
+/* Which sheets are open, and the one on top. In bundle-b.
 
-   THE PROBLEM W1.5(c) NEEDS THIS TO SOLVE — single-source Escape:
-     The desktop PWA's Escape key must close the topmost modal when one
-     is open, and navigate back when none are. Two listeners on the same
-     keydown event race: a per-modal listener fires first → modal dismisses
-     and unregisters → app-level handler runs, reads isAnyOpen() as false
-     → fires handleAndroidBack. One Escape press = dismiss AND navigate.
+   THE CONTRACT: Escape has ONE listener, the app's (use-android-back.js). A sheet never listens itself, or one press
+   would close it AND go back; it registers { id, dismiss }, and the listener calls peek().dismiss() or goes back, never
+   both.
 
-     Resolution (locked in PLAN.txt W1.5 DISPATCHER CONTRACT): the app-
-     level keydown handler is the ONLY Escape dispatcher. Modals do NOT
-     listen for Escape themselves; they REGISTER a `{ id, dismiss }`
-     entry. When Escape fires and isAnyOpen() returns true, the
-     dispatcher calls peek().dismiss() — never both dismiss and navigate.
+   - The order of the Map is the order on the screen: the last registered is on top. Registering an id again moves it
+   there.
+   - A component that can be there more than once at a time (ConfirmStrip) MUST make its id with React.useId(): with a
+   shared one, the first to go would take the others out.
+   - StrictMode mounts twice: still one entry for each id.
 
-   OWNS:
-     - A module-level Map<string, () => void> mapping registered modal
-       IDs to their dismiss callbacks. Map insertion order is the
-       z-order: peek() returns the LAST registered entry. Re-registering
-       an existing id deletes-and-re-sets so the entry moves to "topmost."
-     - The imperative `modalRegistry` API used by the app-level dispatcher.
-     - The React `useModalRegistry({ id, dismiss, active? })` hook that
-       handles register/unregister lifecycle for consumers.
-
-   DOES NOT OWN:
-     - The Escape keydown listener itself (lives in useAndroidBack via
-       W1.5(c) — the dispatcher reads from this registry but isn't part
-       of it).
-     - Modal rendering logic — consumers control their own visibility;
-       this hook just lets them participate in the gate.
-
-   API — IMPERATIVE (named export `modalRegistry`):
-     register({ id, dismiss })  — add or move-to-top. Re-registers
-                                  delete-then-set to update insertion order.
-     unregister(id)             — remove. Idempotent.
-     isAnyOpen()                — boolean. O(1) (Map.size).
-     openIds()                  — string[] in insertion order. For debug.
-     peek()                     — { id, dismiss } | null. Last registered.
-     subscribe(cb)              — cb() after each register, and each
-                                  unregister that removed one; returns the
-                                  unsubscribe.
-                                  (The audio page-follow waits on it: s02.2.)
-     _reset()                   — TEST-ONLY. Clears registry between runs.
-
-   API — REACT HOOK (named export `useModalRegistry`):
-     useModalRegistry({ id, dismiss, active = true })
-       Registers `id` while mounted + active; unregisters on unmount or
-       when `active` flips false. `dismiss` is mirrored via useRefMirror
-       so inline arrow-prop dismiss callbacks don't cause re-registration
-       churn (which would otherwise disturb insertion order on every
-       parent render). The effect's deps are [id, active] only.
-
-   STRICTMODE BEHAVIOR (verified in tests):
-     React 18+ StrictMode in dev invokes setup-cleanup-setup to surface
-     side-effect bugs. Sequence: register(id) → unregister(id) →
-     register(id). The Map.delete-then-set in register() means the
-     final state is one entry per id, idempotent.
-
-   CONFIRMSTRIP UNIQUE-ID CONTRACT (per PLAN.txt):
-     Components with multiple potentially-concurrent instances (e.g.
-     ConfirmStrip rendered in N rows of a list) MUST generate per-
-     instance unique IDs via React.useId() — not a shared literal.
-     Shared IDs collapse to one Map entry; one instance unmounting
-     unregisters the shared key while the other is still rendering.
-   ═══════════════════════════════════════════════════════════════════════ */
+   `modalRegistry`: register, unregister, dismiss(id), isAnyOpen, openIds, peek, subscribe (after each change; returns
+   the unsubscribe), _reset (tests only).
+   `useModalRegistry({ id, dismiss, active = true })`: registered while mounted and active. */
 
 import { useRefMirror } from './use-ref-mirror.js';
 
@@ -79,28 +26,16 @@ function _changed() {
   }
 }
 
-/**
- * Imperative modal-registry API. Used by the app-level Escape dispatcher
- * (W1.5(c) in useAndroidBack) and any non-React code that needs to read
- * or mutate the registry. React components should prefer the
- * `useModalRegistry` hook below.
- */
+/** For the Escape listener and for code outside React; a component uses the hook below. */
 export const modalRegistry = {
   /**
-   * Add a modal to the registry, or move an existing entry to the top.
-   * Re-registering an existing id deletes-then-sets so the entry moves
-   * to the end of the Map's insertion order (= "topmost"). Silently
-   * ignores invalid input rather than throwing — registration failure
-   * should NOT prevent a modal from rendering.
-   *
+   * Add it, or move it to the top. Wrong input is ignored, for a sheet must still open.
    * @param {{ id: string, dismiss: (how?: string) => void }} entry
    * @returns {void}
    */
   register(entry) {
     if (!entry || !entry.id || typeof entry.dismiss !== 'function') return;
-    // delete-then-set so a re-registration (e.g. a parent re-render
-    // triggering the effect after a dep change) lands at the END of the
-    // Map's insertion order — peek() = topmost-by-most-recently-registered.
+    // Deleted first, so that it lands at the END of the order.
     _registry.delete(entry.id);
     _registry.set(entry.id, entry.dismiss);
     _changed();
@@ -119,10 +54,7 @@ export const modalRegistry = {
   },
 
   /**
-   * Dismiss one open modal by its id, wherever it sits in the stack (hooks-1: the tour closes the
-   * listening screen this way, not through the retired window.__closeSheet slot, which held whatever
-   * sheet claimed it last).
-   *
+   * One by its id, wherever it stands (the tour closes the listening screen so).
    * @param {string} id
    * @param {string} [how]  passed to the modal's dismiss, as the dispatcher passes 'back' / 'escape'
    * @returns {boolean} true when that modal was open and was asked to close
@@ -151,8 +83,8 @@ export const modalRegistry = {
 
   /**
    * @returns {{ id: string, dismiss: (how?: string) => void } | null}
-   *   The most-recently-registered entry (= topmost modal), or null if
-   *   the registry is empty. Returns a fresh object each call.
+   * The most-recently-registered entry (= topmost modal), or null if
+   * the registry is empty. Returns a fresh object each call.
    */
   peek() {
     if (_registry.size === 0) return null;
@@ -181,11 +113,7 @@ export const modalRegistry = {
   },
 
   /**
-   * Clear the registry. TEST-ONLY: production code MUST go through
-   * register/unregister so component lifecycles stay symmetric. Test
-   * harnesses call this in `beforeEach` since the registry is a
-   * module-level singleton that survives between renderHook calls.
-   *
+   * TEST-ONLY: the registry outlives a test's components.
    * @returns {void}
    */
   _reset() {
@@ -194,40 +122,28 @@ export const modalRegistry = {
 };
 
 /**
- * Register a modal with the central registry for the duration of the
- * component's mount (or while `active` is true). The dispatcher in
- * W1.5(c) — useAndroidBack's Escape keydown listener — reads from
- * this registry and calls `dismiss()` on the topmost entry instead
- * of firing handleAndroidBack when at least one modal is open.
- *
- * `dismiss` is mirrored via useRefMirror so consumers can pass an
- * inline arrow function (`dismiss={() => setOpen(false)}`) without
- * the effect re-firing on every parent render. The effect's deps
- * are [id, active] only.
- *
+ * Registers a sheet while it is mounted and `active`. `dismiss` may be an inline arrow: it is read when it is called
+ * (useRefMirror).
  * @param {{
- *   id: string,
- *   dismiss: (how?: string) => void,
- *   active?: boolean
+ * id: string,
+ * dismiss: (how?: string) => void,
+ * active?: boolean
  * }} args
- *   id      — globally-unique registry key. Components with multiple
- *             potentially-concurrent instances MUST derive this from
- *             React.useId() (e.g. `'confirm-strip:' + useId`). Shared
- *             literals across instances cause one unmount to deregister
- *             all instances.
- *   dismiss — callback the dispatcher invokes on Escape when this
- *             entry is the topmost. Typically the same function the
- *             modal's onCancel / onClose / × button calls.
- *   active  — defaults to true. Set false when the hook is called
- *             unconditionally but the modal is currently hidden (e.g.
- *             SelectionToolbar's `visible` internal state).
+ * id      — globally-unique registry key. Components with multiple
+ * potentially-concurrent instances MUST derive this from
+ * React.useId() (e.g. `'confirm-strip:' + useId`). Shared
+ * literals across instances cause one unmount to deregister
+ * all instances.
+ * dismiss — callback the dispatcher invokes on Escape when this
+ * entry is the topmost. Typically the same function the
+ * modal's onCancel / onClose / × button calls.
+ * active  — defaults to true. Set false when the hook is called
+ * unconditionally but the modal is currently hidden (e.g.
+ * SelectionToolbar's `visible` internal state).
  * @returns {void}
  */
 export function useModalRegistry({ id, dismiss, active = true }) {
-  // Mirror the dismiss callback so the effect doesn't need to re-fire
-  // when the consumer's render produces a new arrow-function identity.
-  // The wrapper registered below reads dismissRef.current at Escape
-  // time — call-time fresh, not effect-time frozen.
+  // So that a new arrow at each render does not register again and change the order.
   const dismissRef = useRefMirror(dismiss);
   React.useEffect(() => {
     if (!active) return undefined;

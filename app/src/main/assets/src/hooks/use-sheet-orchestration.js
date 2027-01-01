@@ -1,72 +1,7 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   useSheetOrchestration — modal/sheet/overlay open-state + window bridges
-   + auto-dismiss-on-navigation
-   ═══════════════════════════════════════════════════════════════════════
-   Bundled into dist/bundle-b.js.
-
-   OWNS:
-     - annChip state             { x, y, hlKey, groupId } | null
-     - noteSheetTarget state     { groupId, startInEditMode } | null
-     - notebookPickerTarget state  groupId | null
-     - multiNotePayload state    { groupIds, x, y } | null
-     - bookmarkPopoverPayload state  the page's bookmark's id | null
-     - bookmarkCreatePending state   { editId, hlKey, sourceLabel,
-                                       currentLabel, ... } | null
-     - openNoteSheet / closeNoteSheet           (useCallback)
-     - 5 window.__open* / __show* bridge effects (all with delete cleanup)
-     - auto-dismiss effect (clears note/chip/multi/bookmark on nav change)
-
-   DELEGATES (spread into the return; App()'s destructure is unchanged):
-     - the link-picker / link-sidebar sub-domain → useLinkPickerOrchestration
-       (use-link-picker-orchestration.js) — linkSidebarKey, linkPickerSource /
-       linkPickerMode / linkRefineRequest, lastLinkCreated, linkPickerOnPickRef
-       + their openers/closers + the __openLinkPickerForTarget / __openLinkSidebar
-       bridges.
-
-   DOES NOT OWN:
-     - _navToLinkRef + navigateToLink — P6j territory; not touched here
-     - visualViewport keyboard-height effect — owns no sheet state
-     - apply-DOM effects (applyDOMHighlights, applyDOMLinks, etc.) — fenced
-     - _allBooks, findEntryContext, JournalStore, JournalHelpers,
-       BookmarkStore, _bookmarkSourceLabel — bare-name window globals from
-       other bundles; accessed by bare name inside callbacks (no imports,
-       no params)
-
-   PARAMS:
-     screen, letterId, bookId, chapterNum, studyId, studyChapterId —
-       navigation position (useTabs via tabField) — deps of the
-       auto-dismiss effect so floating overlays clear whenever the active
-       reading position changes.
-
-   RETURNS: {
-     annChip, setAnnChip,
-     linkSidebarKey, openLinkSidebar, closeLinkSidebar,
-     linkPickerSource, openLinkPicker, openLinkPickerForTarget, closeLinkPicker,
-     linkRefineRequest, setLinkRefineRequest,
-     lastLinkCreated, setLastLinkCreated,
-     linkPickerMode, linkPickerOnPickRef,
-     noteSheetTarget, openNoteSheet, closeNoteSheet,
-     notebookPickerTarget, setNotebookPickerTarget,
-     multiNotePayload, setMultiNotePayload,
-     bookmarkPopoverPayload, setBookmarkPopoverPayload,
-     bookmarkCreatePending, setBookmarkCreatePending,
-   }
-
-   STORAGE:
-     None. All state is in-memory React state; nothing persisted to
-     localStorage directly. The render tree consumes the returned values.
-
-   WINDOW: 7 handler bridges, each wired in its own effect and torn down
-     with `delete` in that effect's cleanup (the 2 link-picker bridges moved to
-     useLinkPickerOrchestration) —
-       __openNote                → openNoteSheet
-       __showAnnChip             → inline setAnnChip(x,y,hlKey,groupId)
-       __showMultiNote           → inline setMultiNotePayload(groupIds,x,y)
-       __openBookmarkPopover     → inline setBookmarkPopoverPayload(...)
-       __bookmarkEdit            → inline BookmarkStore lookup + setter
-     Reads but does NOT own: window.__hideSelectionToolbar (called in the
-     auto-dismiss effect — owned by SelectionToolbar).
-   ═══════════════════════════════════════════════════════════════════════ */
+/* Which note, chip, notebook picker or bookmark sheet is open; the window bridges that open them (__openNote,
+   __showAnnChip, __showMultiNote, __openBookmarkPopover, __bookmarkEdit); and closing them when the page changes. In
+   bundle-b. The link picker and the links' sidebar are use-link-picker-orchestration.js, spread into the answer here.
+   Nothing is stored. */
 
 import { useLinkPickerOrchestration } from './use-link-picker-orchestration.js';
 import { BookmarkStore } from '../stores/bookmark-store.js';
@@ -80,24 +15,14 @@ function caretKeeper() {
 }
 
 /**
- * Sheet/overlay state container + window-bridge wirings. Owns the transient
- * overlay state slots (annChip / noteSheetTarget / notebookPickerTarget /
- * multiNotePayload / bookmarkPopoverPayload / bookmarkCreatePending), their "open this sheet" window bridges, and the
- * auto-dismiss effects that close sheets when nav state changes. The
- * link-picker / link-sidebar sub-domain is delegated to
- * useLinkPickerOrchestration and spread into the return.
- *
- * The returned surface is wide on purpose — App() destructures every
- * sheet state slot + setter so render-tree branches can wire components
- * directly. (See file header for the full DOES NOT OWN / DOES OWN split.)
- *
+ * See the header. App() takes every slot and its setter.
  * @param {{
- *   screen: string,
- *   letterId: string | null,
- *   bookId: string | null,
- *   chapterNum: number | null,
- *   studyId: string | null,
- *   studyChapterId: string | null,
+ * screen: string,
+ * letterId: string | null,
+ * bookId: string | null,
+ * chapterNum: number | null,
+ * studyId: string | null,
+ * studyChapterId: string | null,
  * }} args
  * @returns {any}
  */
@@ -116,12 +41,9 @@ export function useSheetOrchestration({
   const [bookmarkPopoverPayload, setBookmarkPopoverPayload] = React.useState(null); // the bookmark's id or null
   const [bookmarkCreatePending, setBookmarkCreatePending] = React.useState(null);   // { editId, hlKey, sourceLabel, currentLabel, … } or null
 
-  // ── Opener / closer useCallbacks ───────────────────────────────────────
-  // freshGroup: true ONLY when the caller CREATED the annotation group for
-  // this note (SelectionToolbar's create branches). Discarding a never-saved
-  // note then removes the whole group; when note-ness was attached to a
-  // PRE-EXISTING mark (chip "Note", toolbar attach), discard removes only
-  // the NoteStore record and the user's original highlight survives.
+  // ── Opening and closing ──
+  // freshGroup: true ONLY when the caller made the mark for this note. Then throwing the unsaved note away takes the
+  // mark too; a mark that was there before stays.
   const openNoteSheet = React.useCallback((groupId, startInEditMode, freshGroup) => {
     setNoteSheetTarget({ groupId, startInEditMode: !!startInEditMode, freshGroup: !!freshGroup });
     setAnnChip(null);
@@ -135,9 +57,7 @@ export function useSheetOrchestration({
     setBookmarkPopoverPayload(null);
   }, []);
 
-  // ── Window-bridge effects ──────────────────────────────────────────────
-  // (The link-picker / link-sidebar bridges, __openLinkPickerForTarget and
-  // __openLinkSidebar, live in useLinkPickerOrchestration.)
+  // ── Window bridges ──
   React.useEffect(() => { window.__openNote = openNoteSheet; return () => { delete window.__openNote; }; }, [openNoteSheet]);
   React.useEffect(() => { window.__showAnnChip = (x, y, hlKey, groupId) => setAnnChip({ x, y, hlKey, groupId }); return () => { delete window.__showAnnChip; }; }, []);
   React.useEffect(() => { window.__showMultiNote = (groupIds, x, y) => setMultiNotePayload({ groupIds, x, y }); return () => { delete window.__showMultiNote; }; }, []);
@@ -164,18 +84,11 @@ export function useSheetOrchestration({
     return () => { delete window.__bookmarkEdit; };
   }, []);
 
-  // ── Auto-dismiss effect ────────────────────────────────────────────────
-  // Auto-dismiss floating overlays whenever the active screen, letter,
-  // book, or study chapter changes. Without this the always-mounted
-  // SelectionToolbar persists with a stale selInfo, and the
-  // noteSheetTarget keeps the NoteSheet visible over an unrelated
-  // page after the user navigates via letter arrows or hardware back.
-  // Also clears the AnnotationActionChip and MultiNote popover for the
-  // same reason — this consolidates the auto-dismiss-on-navigation
-  // policy for all floating overlays in one place.
+  // ── Another page: close what floats over it ──
+  // Else the toolbar would stand there with words of the page before, and a note over one it does not belong to.
   React.useEffect(() => {
-    // A page that opens ready to write (a new journal entry, Search) has its caret in the box by now, and clearing the
-    // chosen words takes that caret too. In Safari Backspace then did nothing and the page did not follow the writing.
+    // A page that opens ready to write has its caret by now, and clearing the chosen words takes it: in Safari nothing
+    // could then be deleted.
     const keepCaret = caretKeeper();
     if (typeof window.__hideSelectionToolbar === 'function') window.__hideSelectionToolbar();
     keepCaret();
