@@ -9,7 +9,7 @@
 import { pageOnScreen } from '../../utils/passage-copy.js';
 import { sharedPage, sourceLink } from '../../utils/share-ending.js';
 import { readableHost } from '../../utils/site-link.js';
-import { copyText, shareText, canShareText } from '../../utils/copy-share.js';
+import { copyText, shareText, canShareText, printItem } from '../../utils/copy-share.js';
 import { editionShownLabel, useOfflineEditions } from '../../utils/offline-editions.js';
 import { CopyFallbackSheet } from '../sheets/CopyFallbackSheet.jsx';
 import { TranslationSheet } from './TranslationSheet.jsx';
@@ -135,6 +135,12 @@ export function MoreMenuBtn() {
       else if (outcome === 'failed') setFallback(text);
     });
   };
+  // The screen's own rows; what deletes stands last.
+  const rowsOf = (/** @type {boolean} */ danger) => (pageItems || []).filter((it) => !!it.danger === danger).map((it) => (
+    <MenuRow key={it.key} className={' more-menu-page-item' + (danger ? ' danger' : '')} icon={it.icon === 'find' ? 'search' : it.icon}
+      label={it.label} sub={it.sub} dialog={it.dialog} onClick={go(it.onSelect)} />
+  ));
+  const print = page ? printItem((page.source && page.source.title) || page.reference) : null;
   // A Bible chapter's translation, picked from here as from Settings > Reading (mw17 A02.1).
   const canPickTranslation = !!ctx.translationHere && typeof ctx.onTranslation === 'function'
     && typeof TRANSLATION_OPTIONS !== 'undefined' && Array.isArray(TRANSLATION_OPTIONS) && TRANSLATION_OPTIONS.length > 1;
@@ -171,10 +177,7 @@ export function MoreMenuBtn() {
           {/* The first-run tip, as a row (W2d r-letter: it no longer floats over the text). */}
           <AnnotationHintItem onDone={() => close(true)} />
           <div className="rd-menu-group" role="group" aria-label="This page">
-            {pageItems ? pageItems.map((it) => (
-              <MenuRow key={it.key} className={' more-menu-page-item' + (it.danger ? ' danger' : '')} icon={it.icon === 'find' ? 'search' : it.icon}
-                label={it.label} sub={it.sub} dialog={it.dialog} onClick={go(it.onSelect)} />
-            )) : null}
+            {rowsOf(false)}
             {page && page.source && canShareText() ? (
               <MenuRow icon="share" label="Share" sub={page.source.title} onClick={sharePage} />
             ) : null}
@@ -183,12 +186,14 @@ export function MoreMenuBtn() {
             ) : appLink ? (
               <MenuRow icon="copy" label="Copy link" sub={page.source.title || page.reference} onClick={copyPageLink} />
             ) : null}
+            {print ? <MenuRow icon={print.icon} label={print.label} onClick={go(print.onSelect)} /> : null}
             {canAutoScroll && typeof ctx.onAutoScroll === 'function' ? (
               <MenuRow icon="scroll" label="Auto-scroll" sub={ctx.autoScroll ? 'On' : 'Off'} onClick={() => { close(true); ctx.onAutoScroll(!ctx.autoScroll); }} />
             ) : null}
             {canFullScreen() ? (
               <MenuRow icon="full" label="Full screen" sub={PlatformBridge.isImmersive() ? 'On' : 'Off'} onClick={() => { close(true); document.dispatchEvent(new CustomEvent('vot:fullscreen-toggle')); }} />
             ) : null}
+            {rowsOf(true)}
           </div>
           {/* The look and the doors out: the same block the gear's Quick settings sheet draws (QuickSettings.jsx, GEAR1). */}
           {/* PO2 item 26 (main 3526b4a9a): choosing Light or Dark closes the menu, focus back on ⋯. */}

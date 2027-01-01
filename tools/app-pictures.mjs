@@ -159,6 +159,7 @@ reading in the plan
   an entry                            Morning reading
   Its ⋯                               Entry options
 an entry
+  Its ⋯                               More
   writing it                          Edit
 writing it
   Its ⋯                               Entry options

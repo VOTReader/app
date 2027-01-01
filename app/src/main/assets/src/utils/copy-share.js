@@ -189,7 +189,7 @@ export function shareWithFiles(text, files) {
 }
 
 /** Can the page be printed from here? Not in the Android app: its web view has no print. */
-export function canPrint() {
+function canPrint() {
   return typeof window.print === 'function' && !(typeof PlatformBridge !== 'undefined' && PlatformBridge && PlatformBridge.isAndroid === true);
 }
 
@@ -199,7 +199,7 @@ const PRINT_WAIT_MS = 2000;
 /** Print the page on the screen; a PDF saved from there is named `name`. From the Home Screen, iOS 27 prints nothing and
  *  says nothing, no event either (WebKit bug 327504; iOS 26, and Safari itself, do print): `onNothing` is called then.
  *  @param {string} name @param {() => void} onNothing */
-export function printPage(name, onNothing) {
+function printPage(name, onNothing) {
   const was = document.title;
   let began = /** @type {any} */ (navigator).standalone !== true;
   window.addEventListener('beforeprint', () => { began = true; }, { once: true });
@@ -207,6 +207,13 @@ export function printPage(name, onNothing) {
   document.title = name;
   window.print();
   setTimeout(() => { if (!began) { document.title = was; onNothing(); } }, PRINT_WAIT_MS);
+}
+
+/** The row of a page's ⋯ that prints it, or null where nothing prints. What is printed is the page on the screen, so the
+ *  menu has to be off it first. @param {string} name what a PDF saved from there is called */
+export function printItem(name) {
+  const cannot = () => { if (typeof showToast === 'function') showToast({ id: 'vot-toast-copy', className: 'vot-toast', text: 'Couldn’t print here. Share it, and print it from there.' }); };
+  return canPrint() ? { id: 'print', icon: 'pdf', label: 'Print or save as PDF', onSelect: () => { setTimeout(() => printPage(name, cannot), 80); } } : null;
 }
 
 /** What the reader calls each link (Settings > Sharing > Links open). */
