@@ -44,6 +44,7 @@ What was added on 2026-12-23, each in one file with its numbers in the header:
 | a few letters ("sab", "volume 3", "bookmarks") | the thing itself, offered under the box | `suggest.js` |
 | anything, by a reader who has opened or marked some texts | those texts a little sooner, never past the first | `seen.js` |
 | a line as another translation has it ("he will keep thy life") | the verse, shown and opened in that translation | `wordings.js`, `other-bibles.js` |
+| a line in Spanish, Greek or Hebrew ("de tal manera amó Dios al mundo", "εν αρχη ην ο λογος") | the verse, shown and opened in that Bible, which is fetched when such a line is typed | `other-tongues.js` |
 | a line a verse says whole ("it is finished", "god is love") | that verse, before the letters that quote it; a letter titled so stays first | `said-first.js` |
 | a word spelled or printed otherwise ("honor", "elijah", "today" in the King James) | the word, in every text and in its marks | `tokenize.js` |
 
@@ -283,6 +284,9 @@ a story's row gives its whole span ("genesis 32:22-32").
   Berean: "for" before the line counted as no part of it, and in the King James only a whole verse counted as standing alone. They trade one known
   verse for another ("god is love" won, "i am with you" and "the lord your god" lost). A comma that ends a line only from four words on: "son of man"
   won, "here am i", "love your enemies" and "it is written" lost. Reading "unto" as "to" would build every index anew for little.
+- **A small word worth less than one that tells something (12-31).** "spare the rod" had Numbers 17:6 before Proverbs 13:24, for its "the rod". A small
+  word worth a third of a word, or nothing, and a near run asked for the telling words alone, in four mixtures: the 500 the same, tri's held rows one
+  or two lower, hunt one to five lower, and of 478 remembered lines one moved. The saying has its own row instead (`search-words.json` `passages`).
 - **For the taught model (12-25), each no better or worse on the open rows:** a heavier vote for questions; an original taking the score of the
   reprint it is printed in; an excerpt's heading left out, or made to stand for the words under it; a credit for a text's second passage;
   titles, headings or short lines weighed 7 % lighter; a wider or narrower margin before the model is sure; an original that
