@@ -24,8 +24,7 @@ import { pickEngine, LATE_FROM, SEARCH_TOTAL_LIMIT } from './search-run.js';
 /* The parses that answer with a card of their own (directEntries). */
 const NAV_KINDS = ['ref-bible', 'named-passage', 'ref-book', 'ref-letter'];
 
-/* The two sides: as a sentence names them, as their section on All is labelled, and as the box names its tab (search200
-   B5: "Search scriptures, volumes, studies…" was cut off on a 360 px phone). */
+/* The two sides: as a sentence names them, as their section on All is labelled, and as the box names its tab. */
 const SIDE = /** @type {Record<string, string>} */ ({ scriptures: 'the Bible', volumes: 'the Volumes' });
 const SIDE_LABEL = /** @type {Record<string, string>} */ ({ scriptures: 'The Bible', volumes: 'The Volumes' });
 /** What is said of the sides whose texts did not load. @param {string[]} sides */
@@ -33,7 +32,7 @@ const notLoaded = (sides) => 'Couldn’t load ' + (sides.length > 1 ? 'the Bible
 export const PLACEHOLDER = /** @type {Record<string, string>} */ ({ all: 'Search everything', scriptures: 'Search the Bible', volumes: 'Search the Volumes', here: 'Search here' });
 /** Texts a list shows at first, and more at a time. */
 export const PAGE = 10;
-/** A reference by its name: a range across chapters names both ends, "John 14:1-16:33" (sweep W32); of chapters, "Matthew 5-7". @param {any} p */
+/** A reference by its name: a range across chapters names both ends, "John 14:1-16:33"; of chapters, "Matthew 5-7". @param {any} p */
 const placeLabel = (p) => chapterName(p.bookTitle, p.chapterEnd && p.verseStart
   ? p.chapter + ':' + p.verseStart + '-' + p.chapterEnd + (p.verseEnd ? ':' + p.verseEnd : '')
   : p.chapter + (p.chapterEnd ? '-' + p.chapterEnd : '') + (p.verseStart ? ':' + p.verseStart + (p.verseEnd ? '-' + p.verseEnd : '') : ''));
@@ -81,8 +80,8 @@ export function useSearchAnswer(run, { tab, side, here = null, searchScope = nul
 
   // Build "direct" fake entries from parsed ref/passage/book (shown at top before results).
   const typedRef = state.parsed && NAV_KINDS.indexOf(state.parsed.kind) >= 0 ? state.parsed : null;
-  /* A REFERENCE TYPED WITH ITS TRANSLATION (2026-12-23): "rev 22:12 kjv" quotes the KJV and opens in it for the visit, as a verse its KJV
-     wording found does (utils/found-in.js). */
+  /* A reference typed with its translation: "rev 22:12 kjv" quotes the KJV and opens in it for the visit, as a verse its KJV
+  wording found does (utils/found-in.js). */
   const typedIn = React.useMemo(() => (typedRef && typedRef.kind === 'ref-bible' && typeof TRANSLATION_OPTIONS !== 'undefined' ? editionAsked(answered, TRANSLATION_OPTIONS) : null), [typedRef, answered]);
   const visit = (typedIn && typedIn.id !== translation && typedIn.id) || '';
   // eslint-disable-next-line react-hooks/exhaustive-deps -- buildInfo.ready: the Bible, whose chapters' lengths these are, loads with the index.
@@ -157,9 +156,8 @@ export function useSearchAnswer(run, { tab, side, here = null, searchScope = nul
   const looking = deeper && !got.done;   // the book's own search is on its way: nothing is said of it, or shown beside it, until then
   const list = got.list.length ? got.list : mine;
 
-  /* WHAT ALL SHOWS (search/page-order.js), one card a text: a Holy Days entry reprints its letter word for word, and both
-     took a place among the first. A reprint of another standing whose shown passage is the card's, or a copy of its text,
-     folds under it, "Also in …" (srch-reprints.js, search200 UX B10 2). */
+  /* What All shows (search/page-order.js), one card a text: a reprint of another standing whose shown passage is the card's, or a
+  copy of its text (a Holy Days entry reprints its letter), folds under it, "Also in …" (srch-reprints.js). */
   const fold = (/** @type {any[]} */ entries, /** @type {number} */ take) => foldReprints(entries, (e) => cardPassage(e, state.terms, state.stopTyped), state.terms,
     { take, reach: 30, keeps: (e) => namedSo(e.doc, state.asked ? state.asked.topic : correctedQuery(answered, state.corrections || [])) });
   const lacked = /** @type {string[]} */ ((tab !== 'here' && !(tab === 'scriptures' && searchKind === 'named-passage') && state.lacks && state.lacks[tab]) || []);
@@ -178,11 +176,8 @@ export function useSearchAnswer(run, { tab, side, here = null, searchScope = nul
     return state.late.filter((/** @type {any} */ e) => !had.has(docKey(e.doc))).slice(0, 3);
   }, [state.late, state.results, sides, tab]);
 
-  // Fuzzy book suggestion for did-you-mean — very conservative.
-  // Only fires when the query is a SHORT single-token that plausibly looks
-  // like a mistyped book name (≥4 chars, no spaces, no results, no ref parse).
-  // It reads the text the list answers (`state.q`), not the box (search200 UX D8): a key
-  // typed since put "No results for “gensisx”" up before "gensisx" was searched.
+  // A book meant by a word: only when the query is one short word that looks like a mistyped book name (≥4 chars, no results, no
+  // reference). It reads the text the list answers (`state.q`), not the box, which can be ahead of it.
   const bookMeant = React.useMemo(() => {
     const q = answered;
     if (!words || state.results.length || q.length < 4 || q.length > 15 || /[\s0-9:.,;-]/.test(q) || (state.absent && state.absent.length)) return '';   // (a real word: "pork" is no slip of Proverbs)
@@ -198,9 +193,9 @@ export function useSearchAnswer(run, { tab, side, here = null, searchScope = nul
   const gone = absent.concat((state.lost || []).filter((/** @type {string} */ w) => !suggestOpen || !answered.toLowerCase().endsWith(w)));
   const unsaid = gone.length > 0 && gone.length >= (state.said || Infinity);   // no text says any of it: the list is by meaning
   const fixed = (/** @type {any[]} */ fixes) => { const to = fixes.length ? correctedQuery(answered, fixes) : ''; return to === answered ? '' : to; };
-  /* "Search desert instead" (2026-12-22): the held word an absent word may be a slip of (`instead`), never searched for
-     the reader, one tap away, the whole line put right with it. "Did you mean" (search W6, P10): a near spelling the
-     engine did not use (nearWords), offered where the search found nothing close. */
+  /* "Search desert instead": the held word an absent word may be a slip of (`instead`), never searched for the reader, one tap
+  away, the whole line put right with it. "Did you mean": a near spelling the engine did not use (nearWords), offered where the
+  search found nothing close. */
   const instead = fixed((state.instead || []).length ? state.instead.concat(state.corrections, state.nearWords || []) : []);
   const near = instead ? '' : fixed(state.nearWords || []);
   const toTap = (/** @type {string} */ q) => ({ say: q, go: () => searchFor(q) });
@@ -227,7 +222,7 @@ export function useSearchAnswer(run, { tab, side, here = null, searchScope = nul
   const elsewhere = isDone && !pending && !state.error && !!named && !letterRefMissing && !directEntries.length && !list.length;
   const cited = useLettersCiting(elsewhere && tab === 'volumes' ? citedPlace(named) : null);
   const citing = cited.letters || [];
-  const uncited = !!cited.key && !cited.letters && cited.failed ? cited.retry : null;   // the file did not come: the tab was left empty, for good
+  const uncited = !!cited.key && !cited.letters && cited.failed ? cited.retry : null;   // the file did not come
   const sideLine = without.length || (cited.key && (!cited.letters || citing.length)) || looking || tab === 'all' || (elsewhere ? false : !words || !state.results.length || (list.length && !lacked.length)) ? ''
     : lacked.length ? (tab === 'scriptures' ? 'No verse has ' : 'Nothing in the Volumes has ') + quoted(lacked) + '.' + about
     : 'Nothing for “' + answered + '” in ' + (tab === 'here' && here ? here.label : SIDE[tab]) + '.' + about;
@@ -237,10 +232,9 @@ export function useSearchAnswer(run, { tab, side, here = null, searchScope = nul
     ...(bookMeant ? ['Did you mean ', toTap(bookMeant), '?'] : instead ? ['Search ', toTap(instead), ' instead.'] : near ? ['Did you mean ', toTap(near), '?']
       : got.fewer ? ['Try fewer words: ', toTap(got.fewer)] : ['Try another word for it, or a place such as John 3:16.'])]);
 
-  /* WHAT A SCREEN READER HEARS (search200 B9). One region stays in the screen from the first frame and says each step in
-     the screen's own words; a quiet re-rank says the same count again, so it says nothing new. A VERDICT NAMES THE TEXT
-     SEARCHED (B9 review): in the 140 ms before a key's search runs, the box is ahead of the list, so text still waiting for
-     its search is "Searching…", said once. */
+  /* What a screen reader hears. One region stays in the screen from the first frame and says each step in the screen's own words;
+  a quiet re-rank says the same count again, so it says nothing new. A verdict names the text searched: text still waiting for
+  its search is "Searching…", said once. */
   const listed = (/** @type {number} */ n, /** @type {string} */ label) => label + ' ' + (ofBible ? (n === 1 ? 'verse' : 'verses') : n === 1 ? 'match' : 'matches');
   /** @param {any[]} [picked]  the list as the page narrowed it */
   const listCount = (picked = list) => listed(picked.length, matchCountLabel(picked.length, picked === mine && tab !== 'all' && cut(tab)));
@@ -274,7 +268,7 @@ export function SrchTabs({ a, tabs, onPick }) {
           </button>
         );
       })}
-      {/* W0 (micro-gap c): a search under way; for the eye, as the status region says "Searching…" (search200 B9). */}
+      {/* A search under way, for the eye, as the status region says "Searching…". */}
       {q && buildInfo.ready && state.phase === 'searching' ? <span className="srch-busy" aria-hidden="true" /> : null}
     </div>
   );

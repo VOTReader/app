@@ -3,16 +3,16 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 /**
- * The first line a result's snippet box shows (search200 UX D5): whole lines only, the
- * line holding the first mark in the middle row where the text allows (the second of two,
- * so a verse whose second line says the words is read from its start), a mark wrapped
- * over two lines shown whole (its start always in view), and never past the last lines
- * that fill the box. Pure.
- * @param {{ startMid: number, endMid: number, lineHeight: number, height: number, rows: number }} m
- *   startMid / endMid: the middle of the mark's first and last line fragments, from the
- *   text's top (px); height: the whole text's height (px); rows: the lines the box shows
- * @returns {number} a line index; 0 when the text fits or the measure is unusable
- */
+* The first line a result's snippet box shows: whole lines only, the
+* line holding the first mark in the middle row where the text allows (the second of two,
+* so a verse whose second line says the words is read from its start), a mark wrapped
+* over two lines shown whole (its start always in view), and never past the last lines
+* that fill the box. Pure.
+* @param {{ startMid: number, endMid: number, lineHeight: number, height: number, rows: number }} m
+*   startMid / endMid: the middle of the mark's first and last line fragments, from the
+*   text's top (px); height: the whole text's height (px); rows: the lines the box shows
+* @returns {number} a line index; 0 when the text fits or the measure is unusable
+*/
 export function firstLineShown({ startMid, endMid, lineHeight, height, rows }) {
   if (!(lineHeight > 0) || !(height > 0) || !(rows >= 1)) return 0;
   const last = Math.round(height / lineHeight) - rows;
@@ -54,11 +54,11 @@ export function snippetText(sm, text, terms, start, maxLen, around) {
 }
 
 /**
- * A text's highlight spans as marks (search200 ideas D): the words typed get the full mark, what search
- * matched for them (a word form, a synonym, one of His names: the span's `rel`) a dotted underline and no
- * wash (app.css .search-related). The snippet, a card's title and its "more places" list all mark this way.
- * @param {Array<{text:string, hit:boolean, rel?:boolean}>} spans
- */
+* A text's highlight spans as marks: the words typed get the full mark, what search
+* matched for them (a word form, a synonym, one of His names: the span's `rel`) a dotted underline and no
+* wash (app.css .search-related). The snippet, a card's title and its "more places" list all mark this way.
+* @param {Array<{text:string, hit:boolean, rel?:boolean}>} spans
+*/
 export function markSpans(spans) {
   return spans.map((s, i) =>
     s.hit ? (
@@ -77,20 +77,15 @@ const spansAt = (text, marks) => {
 };
 
 /** `marks`: where the typed words stand, for a line found in another tongue's Bible (search/other-tongues.js): the verse is shown whole.
- *  `start` (a placed hit's placeStart): the snippet opens there, where the tap lands (sweep W33).
- *  `typed`: the words the reader typed, apart from the engine's forms in `terms` (search200 B7).
- *  `around`: the place a card found by its words opens at (landingSpot): the quote is centred on it (2026-12-23). */
+*  `start` (a placed hit's placeStart): the snippet opens there, where the tap lands.
+*  `typed`: the words the reader typed, apart from the engine's forms in `terms`.
+*  `around`: the place a card found by its words opens at (landingSpot): the quote is centred on it. */
 export function SrchSnippet({ text, terms, start = undefined, typed = undefined, around = null, marks = undefined }) {
   const ref = React.useRef(null);
 
-  /* THE FIRST MARK IN VIEW, IN WHOLE LINES (search200 UX D5). The box scrolled to put
-     the mark's middle at its own middle, and a mark wrapped over two lines has its middle
-     on the line between them: the box stopped half a line in and cut its top and bottom
-     lines through the letters ("the false prophet", Revelation 20:10 at Text Size 140%).
-     The text moves up by whole lines (firstLineShown) in a box exactly three lines tall
-     (app.css .srch-snippet-scroll), as the text's own margin in em, so it holds at any
-     Text Size and on any pixel grid. On EVERY render, not only the first: Book order
-     re-sorts a group in place and React moves the card's element (review of 74a9c334). */
+  /* The first mark in view, in whole lines: the text moves up by whole lines (firstLineShown) in a box exactly three lines tall
+  (app.css .srch-snippet-scroll), as the text's own margin in em, so it holds at any Text Size and on any pixel grid. On every
+  render: Book order moves the card's element in place. */
   React.useLayoutEffect(() => {
     const box = ref.current;
     const lines = box && /** @type {HTMLElement|null} */ (box.firstElementChild);

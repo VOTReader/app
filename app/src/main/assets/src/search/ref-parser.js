@@ -22,11 +22,8 @@ import { sound } from './near-word.js';
 import { roundNumbers } from './numbers.js';
 import { expandContractions, kjvEncode } from './tokenize.js';
 
-/* NAMED PASSAGES AS READERS TYPE THEM (search audit 2026-09-27). A passage was found
-   only by a key typed exactly as it is written, so "the lord's prayer", "the ten
-   commandments", "10 commandments", "lord’s prayer" with a curly apostrophe and "the
-   beatitudes" found no card (the last was "corrected" to platitudes). A key and a
-   query now meet in one shape (passageKey). */
+/* Named passages as readers type them: a key and a query meet in one shape (passageKey), so "the ten commandments", "10
+commandments" and "lord’s prayer" with a curly apostrophe are all found. */
 const PASSAGE_SKIP = new Set(['the', 'a', 'an', 'of', 'on', 'in', 'to', 'and']);
 /** His names as the letters write them, and the one the passages are named by ("yahushua walks on water"). @type {[RegExp, string][]} */
 const PRINTED = [[/^(?:yahushua|yeshua|yahshua|yahusha|yeshu)s?$/, 'jesus'], [/^(?:hamashiach|mashiach|messiah)s?$/, 'christ'], [/^(?:yahuwah|yahweh|yhwh|jehovah|yahuah)s?$/, 'lord']];
@@ -78,7 +75,7 @@ function namedPassageFor(q) {
   return (key && (byKey.get(key) || byKey.get(anyOrder(key)))) || null;
 }
 
-/** The books of one chapter: a lone number after one of them names a verse (v07-01). */
+/** The books of one chapter: a lone number after one of them names a verse. */
 const ONE_CHAPTER_BOOKS = new Set(['obadiah', 'philemon', '2john', '3john', 'jude']);
 
 /** Spanish book names that are also names in the English text (Jonas, Matthew 12:39;
@@ -196,19 +193,15 @@ export function damerau(a, b, cap) {
 }
 
 /**
- * A book name a slip or two off, or begun and not finished, in a query that goes on
- * with a chapter (search audit 2026-09-27: "philipians 4:13", "Duet 6:4", "Isaih 53",
- * "Galations 5:22", "Habbakuk 2:4", "eccles 3:1", "Jam 4:7" each fell through to a
- * text search of the misspelling). The one book whose names a word of five letters or
- * more begins; else the nearest book name or abbreviation of four letters or more by
- * damerau: within one slip for a word of four or five letters, two for a longer one;
- * failing that, the one book a shorter word begins. A
- * word of three letters is read only as a beginning, and only before a chapter and
- * verse ("jam 4:7"; "day 7" and "son 3" stay words). Null when two books are as near.
- * @param {string} raw  the words before the chapter
- * @param {boolean} withVerse  the chapter goes on with a verse ("4:7")
- * @returns {string|null}
- */
+* A book name a slip or two off, or begun and not finished, in a query that goes on with a chapter ("philipians 4:13", "Duet
+* 6:4", "eccles 3:1"). The one book whose names a word of five letters or more begins; else the nearest book name or
+* abbreviation of four letters or more by damerau: within one slip for a word of four or five letters, two for a longer one;
+* failing that, the one book a shorter word begins. A word of three letters is read only as a beginning, and only before a
+* chapter and verse ("jam 4:7"; "day 7" and "son 3" stay words). Null when two books are as near.
+* @param {string} raw  the words before the chapter
+* @param {boolean} withVerse  the chapter goes on with a verse ("4:7")
+* @returns {string|null}
+*/
 export function nearBookToken(raw, withVerse) {
   const D = searchData();
   const t = String(raw || '').toLowerCase().replace(/\s+/g, '');
@@ -243,9 +236,8 @@ export function nearBookToken(raw, withVerse) {
   return alike.length === 1 ? D.BOOK_ABBREVS[alike[0]] : null;
 }
 
-/* A REFERENCE AS READERS TYPE IT (search audit 2026-09-27): "John chapter 3", "John 3
-   verse 16", "John 3:16 KJV", "John 3:16,17", "1st cor 13", "2nd tim 3:16" and "Psalm
-   23:1-6" typed with an en dash each fell through to a text search of its words and digits. */
+/* A reference as readers type it: "John chapter 3", "John 3 verse 16", "John 3:16 KJV", "John 3:16,17", "1st cor 13", "2nd tim
+3:16", and "Psalm 23:1-6" typed with an en dash. */
 export const TRANSLATION_TAG = /(?:\s*,)?\s+\(?(?:kjv|nkjv|niv|esv|nasb|nlt|rsv|nrsv|asv|web|ylt|amp|msg|csb|hcsb|net|cjb|brm|wop|bsb|hnv|lsv|lsb|gnv|geneva|ebr|rvr(?: ?(?:19)?60)?|darby|n?kjv-r)\)?$/;
 /** A verse with more places of its book after it ("John 3:16; 4:1", "Rom. 3:23, 5:8"): the first is opened. */
 const PLACES = /^(.*?[a-z.]\s*\d+:\d+(?:-\d+)?)((?:\s*[;,]\s*\d+(?::\d+)?(?:-\d+(?::\d+)?)?)+)$/;
@@ -276,14 +268,12 @@ export function refShape(lower) {
 }
 
 /**
- * A book named with its saint (reading2-3, audit 2026-11-23): "St. John 3:16" opened 1 John 3:16,
- * because the slip-tolerant match read "st john" as "1st john" with its digit lost, and "Saint
- * John 3:16" found nothing. When the words after the saint name a book exactly and a chapter
- * follows, the saint is dropped. Otherwise the tokens stay as typed, so "St Peter 1:3" (no book
- * is plain "Peter") still opens 1 Peter, and "St. John" alone stays a text search.
- * @param {string[]} toks  the reference's tokens after refShape
- * @returns {string[]}
- */
+* A book named with its saint: "St. John 3:16" is John, not 1 John. When the words after the saint name a book exactly and a
+* chapter follows, the saint is dropped. Otherwise the tokens stay as typed, so "St Peter 1:3" (no book is plain "Peter")
+* still opens 1 Peter, and "St. John" alone stays a text search.
+* @param {string[]} toks  the reference's tokens after refShape
+* @returns {string[]}
+*/
 export function saintless(toks) {
   if (toks.length < 3 || !/^(?:st|saint|san)$/.test(toks[0])) return toks;
   const bare = toks.slice(1);
@@ -315,12 +305,8 @@ export function fuzzyBookSuggest(raw) {
   return bestScore <= 2 ? bestId : null;
 }
 
-/* A LETTER AS READERS NAME IT (search audit 2026-09-27). "Volume Seven, Letter 55",
-   "Vol. 7 Letter 55", "v7 55", "v7:55", "letter 55 volume 7", "volume 7 #55", "Volume
-   Three Letter Twenty Two", "v7 preface", "Timothy letter 3", "Lord's Little Flock 2",
-   "The Lord's Rebuke 1" and "WTLB 95" each found nothing; "words to live by 95" opened
-   Part Two (a character class, [12one two], read the space as the part); and a curly
-   apostrophe ("Lord’s Rebuke 1") missed. */
+/* A letter as readers name it: "Volume Seven, Letter 55", "Vol. 7 Letter 55", "v7 55", "v7:55", "letter 55 volume 7", "volume 7
+#55", "Volume Three Letter Twenty Two", "v7 preface", "Timothy letter 3", "Lord's Little Flock 2", "WTLB 95". */
 const TENS = { twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90 };
 const ONES = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9 };
 
@@ -371,14 +357,14 @@ const COLLECTION_REFS = [
 ];
 
 /**
- * A letter reference in letterShape's form, or null: a volume and a letter either
- * way round ("volume 7 letter 55", "v7 55", "letter 55 volume 7", "v7 preface"), a
- * collection named in words ("timothy letter 3", "the lord's rebuke 1"), Words To Live
- * By with or without its part ("wtlb 1 45", "wtlb part one 95"; "wtlb 95" is Part
- * One's), or a letter alone ("letter 55": every collection holding it, SearchScreen).
- * @param {string} lv
- * @returns {Object|null}
- */
+* A letter reference in letterShape's form, or null: a volume and a letter either
+* way round ("volume 7 letter 55", "v7 55", "letter 55 volume 7", "v7 preface"), a
+* collection named in words ("timothy letter 3", "the lord's rebuke 1"), Words To Live
+* By with or without its part ("wtlb 1 45", "wtlb part one 95"; "wtlb 95" is Part
+* One's), or a letter alone ("letter 55": every collection holding it, SearchScreen).
+* @param {string} lv
+* @returns {Object|null}
+*/
 export function parseLetterRef(lv) {
   const D = searchData();
   let m = lv.match(/^(?:volume|vol|v) ?([a-z]+|\d+) (?:(?:letter|ltr|l) ?)?([a-z]+|\d+)$/);
@@ -399,9 +385,8 @@ export function parseLetterRef(lv) {
     const vc = D.VOLUME_COLLECTIONS.find((v) => v.id === c.id);
     const r = vc && letterIn(vc, cm[1], ' ');
     if (!r) continue;
-    /* A number in words with no "letter" before it may be words of a text too (sweep 2026-10-14 v102): "the
-       blessed one", "rebuke one" (Proverbs 19:25), "flock two" were letters only, and no text was searched. The
-       card stays first and the words are searched as well, as for a book name that is also a word. */
+    /* A number in words with no "letter" before it may be words of a text too ("the blessed one", "rebuke one", "flock two"): the
+    card stays first and the words are searched as well, as for a book name that is also a word. */
     const before = lv.slice(0, lv.length - cm[1].length).trim().split(' ').pop();
     return !r.isPreface && !/^\d+$/.test(cm[1]) && !/^(?:letter|ltr|l|entry)$/.test(before || '') ? { ...r, alsoText: true } : r;
   }
@@ -500,8 +485,7 @@ export function parseReference(query, parseOpts) {
       const vs = rangeM[2] ? parseInt(rangeM[2], 10) : null;
       const ch2v = rangeM[3] ? parseInt(rangeM[3], 10) : null;
       const vs2 = rangeM[4] ? parseInt(rangeM[4], 10) : null;
-      // A one-chapter book: "Jude 3" / "Jude 3-5" name VERSES of its one chapter,
-      // as readers cite them. Read as a chapter it opened a blank screen (v07-01).
+      // A one-chapter book: "Jude 3" / "Jude 3-5" name verses of its one chapter, as readers cite them.
       if (vs === null && vs2 === null && ONE_CHAPTER_BOOKS.has(bookId)) {
         return ch2v !== null
           ? { kind: 'ref-bible', bookId, bookTitle, chapter: 1, verseStart: ch, verseEnd: ch2v }
@@ -514,8 +498,7 @@ export function parseReference(query, parseOpts) {
         return { kind: 'ref-bible', bookId, bookTitle, chapter: ch, verseStart: vs, verseEnd: ch2v };
       }
       if (vs !== null && ch2v !== null && vs2 !== null) {
-        // Its end verse was returned as verseEndChapter, which nothing read: the card said
-        // "John 14-16:1" and lit 14:1 alone (sweep W32). "John 14:5-14:20" is one chapter.
+        // "John 14-16:1" ends in another chapter; "John 14:5-14:20" is one chapter.
         return ch2v === ch
           ? { kind: 'ref-bible', bookId, bookTitle, chapter: ch, verseStart: vs, verseEnd: vs2 }
           : { kind: 'ref-bible', bookId, bookTitle, chapter: ch, verseStart: vs, chapterEnd: ch2v, verseEnd: vs2 };
@@ -525,9 +508,7 @@ export function parseReference(query, parseOpts) {
       }
       return { kind: 'ref-bible', bookId, bookTitle, chapter: ch };
     }
-    // Chapter and verse without the colon: "John 3 16", "John 3.16" (qNorm made the
-    // '.' a space), "john 3v16", "John 3 16-18". These fell through to a text
-    // search of the digits (v07-05).
+    // Chapter and verse without the colon: "John 3 16", "John 3.16" (qNorm made the '.' a space), "john 3v16", "John 3 16-18".
     const cvM = rest.match(/^(\d+)(?: |v)(\d+)(?:-(\d+))?$/i);
     if (cvM) {
       const ch = parseInt(cvM[1], 10);

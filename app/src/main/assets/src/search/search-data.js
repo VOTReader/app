@@ -1,18 +1,10 @@
 /* ═══════════════════════════════════════════════════════════════════════
-   search/search-data.js — shared search reference-data accessor
-   ═══════════════════════════════════════════════════════════════════════
-   SINGLE SOURCE OF TRUTH. The book-abbreviation / named-passage / synonym /
-   stop-word / volume-registry / command tables are owned by the classic
-   script `assets/search-data.js` (window.VotSearchData), which ships in
-   bundle-d (a side-effect import in src/ui/_entry-d.js since lz1, 2026-10-13;
-   it left bundle-a 2026-09-22, see tools/build.py). The MiniSearch engine
-   reads them through this thin accessor instead of duplicating ~590 lines of
-   tables ([[consolidate-dont-duplicate]]); the Classic engine that once
-   shared them was retired 2026-07-02, so the data could move into this module
-   wholesale one day (and this accessor would become the owner). Read lazily
-   (per call, not snapshotted) so load order never matters: bundle-d's
-   search-data.js has always run by the time search does.
-   ═══════════════════════════════════════════════════════════════════════ */
+search/search-data.js: the one way to the search's tables
+═══════════════════════════════════════════════════════════════════════
+The book abbreviations, named passages, synonyms, stop words, volumes and commands are the classic script
+`assets/search-data.js`'s (window.VotSearchData, in bundle-d: src/ui/_entry-d.js). Read at each call, so load order never
+matters.
+═══════════════════════════════════════════════════════════════════════ */
 
 import { dataFile } from './data-file.js';
 
@@ -49,7 +41,7 @@ import { dataFile } from './data-file.js';
  * @property {Object<string,Object>} COMMAND_MAP
  */
 
-/** A table of its own keys: no 'constructor' (sweep W24). */
+/** A table of its own keys: no 'constructor'. */
 const bare = () => Object.create(null);
 
 /** Empty fallback so callers never crash if the classic data bundle is absent. */
@@ -85,10 +77,10 @@ export function searchData() {
   return spanish ? spanishView(base) : base;
 }
 
-/* THE READER'S WORDS (2026-12-23): what is typed for what the texts say, in search-words.json at the assets root, read
-   beside the index and never at boot. `synonyms` go both ways (a word in two groups reads the last; 'lord', 'god' and
-   'father' are in none, being in every search); `everyday` words are searched as the letters' own for them (engine.js
-   search), their verses those of the topic a row names third; `passages` are the names a passage goes by. */
+/* The reader's words: what is typed for what the texts say, in search-words.json at the assets root, read beside the index and
+never at boot. `synonyms` go both ways (a word in two groups reads the last; 'lord', 'god' and 'father' are in none, being in
+every search); `everyday` words are searched as the letters' own for them (engine.js search), their verses those of the topic
+a row names third; `passages` are the names a passage goes by. */
 const FILE = dataFile((json) => takeReaderWords(json));
 /** Name the file (ui/_entry-d.js); readerWords() resolves once its words are in the tables (data-file.js). */
 export const setReaderWordsSource = FILE.source;
@@ -133,13 +125,10 @@ export function takeReaderWords(file) {
   VIEWS.delete(D);
 }
 
-/* A SPANISH BIBLE IS SEARCHED IN SPANISH (i18n-text-n2, n3; audit 2026-11-23). With the Reina-Valera picked, a
-   Spanish query ran through the English tables alone: "el", "es" and "mi" counted as words a verse must hold,
-   "pastor" was searched as "shepherd" too, and "Ez 37" opened Ezra. While the edition searched is Spanish, every
-   reader of these tables sees them with the Spanish ones put over them: the Spanish small words are stop words too,
-   no English synonyms for a word the Spanish Bible holds, "Señor" searched as RVR's "Jehová" too, and "Ez" and
-   "Mc" are Ezequiel and Marcos. Any other edition reads the tables untouched. The meaning model stays as it is
-   (a Spanish one is a product call). */
+/* A Spanish Bible is searched in Spanish. While the edition searched is Spanish, every reader of these tables sees them with the
+Spanish ones put over them: the Spanish small words are stop words too, no English synonyms for a word the Spanish Bible holds,
+"Señor" searched as RVR's "Jehová" too, and "Ez" and "Mc" are Ezequiel and Marcos. Any other edition reads the tables
+untouched. The meaning model stays as it is. */
 let spanish = false;
 /** The registry's Spanish editions when it is loaded (index.html TRANSLATION_OPTIONS, lang 'es'), else RVR. */
 function isSpanishEdition(/** @type {string} */ code) {

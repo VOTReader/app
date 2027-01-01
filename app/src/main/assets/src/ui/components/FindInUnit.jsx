@@ -1,64 +1,40 @@
 /* ═══════════════════════════════════════════════════════════════════════
-   FindInUnit — Cluster D (esbuild bundle-d.js)
-   ═══════════════════════════════════════════════════════════════════════
-   A unit opened from search (a letter, a WTLB / Blessed / Holy Days entry,
-   an Answers topic, a study chapter) marks every place the search words
-   appear and carries a small pill to step between them: "flood  2 of 3
-   ‹ › ×" (Brianna, 2026-09-26); at the unit's top, before a step, it counts
-   them: "flood  3 places ‹ › ×". The result card already lists the places;
-   this is the same list, on the page.
+FindInUnit (bundle-d)
+═══════════════════════════════════════════════════════════════════════
+A unit opened from search (a letter, a WTLB / Blessed / Holy Days entry, an Answers topic, a study chapter) marks every place
+the search words appear and carries a small pill to step between them: "flood  2 of 3 ‹ › ×"; at the unit's top, before a
+step, it counts them: "flood  3 places ‹ › ×".
 
-   WHAT IT READS. The unit's own reading blocks as rendered: the elements
-   under the host's body (mainRef) keyed with the unit's annotation prefix
-   (`letter:<id>:` / `wtlb:<id>:`), footnote numbers, controls and hidden text
-   skipped, block elements and line breaks read as a space. The body also holds
-   the footnote list, Related Topics and Also Read links, the songs and install
-   cards; reading it whole counted their words as places (review of b3841d3e),
-   and the search never indexed them. The places are the search's own (VotSearchMini.findPlaces
-   over that text, with the terms the result card marked): the same runs a
-   card lists, the rarer word leading when the words never meet.
+WHAT IT READS. The unit's own reading blocks as rendered: the elements under the host's body (mainRef) keyed with the unit's
+annotation prefix (`letter:<id>:` / `wtlb:<id>:`), footnote numbers, controls and hidden text skipped, block elements and line
+breaks read as a space. The rest of the body (the footnote list, Related Topics, the songs) is not the text, and the search
+never indexed it. The places are the search's own (VotSearchMini.findPlaces over that text, with the terms the result card
+marked): the same runs a card lists, the rarer word leading when the words never meet.
 
-   HOW IT MARKS. The CSS Custom Highlight API, like ReadAlongHighlight: Ranges
-   over the text nodes, registered as ::highlight(vot-find) (every place) and
-   ::highlight(vot-find-current) (the place being looked at), and what search
-   matched for a typed word (a form, a synonym, one of His names) apart, as
-   ::highlight(vot-find-related): a place holding only those is counted apart,
-   "1 of 2 · 4 related" (search200 ideas D, splitPlaces). No DOM mutation,
-   so annotations, selection and the read detector are untouched. A browser
-   without the API (iOS before 17.2) still gets the pill and the stepping,
-   unmarked. A DOM change under the body (the annotation paint, a re-render)
-   rebuilds the Ranges, debounced.
+HOW IT MARKS. The CSS Custom Highlight API, like ReadAlongHighlight: Ranges over the text nodes, registered as
+::highlight(vot-find) (every place) and ::highlight(vot-find-current) (the place being looked at), and what search matched for
+a typed word (a form, a synonym, one of His names) apart, as ::highlight(vot-find-related): a place holding only those is
+counted apart, "1 of 2 · 4 related" (splitPlaces). No DOM mutation, so annotations, selection and the read detector are
+untouched. A browser without the API (iOS before 17.2) still gets the pill and the stepping, unmarked. A DOM change under the
+body rebuilds the Ranges, debounced.
 
-   HOW IT MOVES. A step is the reader's own tap, so it scrolls the way the
-   search landing and the Answers contents jump do: ONE scrollTo on the
-   `.screen-scroll` container, the reader-initiated one-shot class of write
-   that the lease in use-autoscroll.js's header leaves with the finger. The
-   place goes 40% down the view, clear of the pill. The first place is the
-   one the reader tapped; once the host's landing scroll has settled (and no
-   scroll restore is running) it is brought into view only if the landing
-   left it out, which a long block does (the landing centres its middle).
-   A passage found by its meaning may hold none of the words: then no place is
-   the one tapped, the page stays where it landed, and the passage's sentence is
-   marked as a landing is (::highlight(vot-find-passage)) until the first step.
+HOW IT MOVES. A step is the reader's own tap, so it scrolls as the search landing does: one scrollTo on the `.screen-scroll`
+container, the one-shot class of write that the lease in use-autoscroll.js's header leaves with the finger. The place goes 40%
+down the view, clear of the pill. The first place is the one the reader tapped; once the host's landing scroll has settled
+(and no scroll restore is running) it is brought into view only if the landing left it out. A passage found by its meaning may
+hold none of the words: then no place is the one tapped, the page stays where it landed, and the passage's sentence is marked
+as a landing is (::highlight(vot-find-passage)) until the first step.
 
-   Live pane only (never an inert peek: one registration per highlight name),
-   portaled to <body> like the autoscroll pill, so the strip of pages
-   does not carry it off.
+Live pane only (never an inert peek: one registration per highlight name), portaled to <body> like the autoscroll pill, so the
+strip of pages does not carry it off.
 
-   FIND IN THIS LETTER (idea 160, Corbin yes 2026-10-23). The pill was reachable
-   only through a library search. The ⋯ menu now offers "Find in this letter"
-   (entry, topic, chapter) on every unit this mounts in (utils/page-menu.js):
-   it opens the same pill with a text field where the search words sit. What
-   the reader types is found by the same findPlaces over the same text and
-   marked with the same highlights (typedFind: the words typed, a phrase of
-   them, small words dropped among real ones); Enter steps to the next place,
-   Shift+Enter the previous one, × or Escape / Android Back (the modal
-   registry) closes it, and "No matches" says so in the count's own place.
-   The first place is the first one from where the reader is reading (the top
-   of the view as the field opened), brought into view only if it is out of
-   it. Closing it, a new unit or a new search landing ends it: nothing of it
-   outlives the unit it was typed in.
-   ═══════════════════════════════════════════════════════════════════════ */
+FIND IN THIS LETTER. The ⋯ menu's (utils/page-menu.js) opens the same pill with a text field where the search words sit. What
+the reader types is found by the same findPlaces over the same text and marked with the same highlights (typedFind: the words
+typed, a phrase of them, small words dropped among real ones); Enter steps to the next place, Shift+Enter the previous one, ×
+or Escape / Android Back (the modal registry) closes it, and "No matches" says so in the count's own place. The first place is
+the first one from where the reader is reading (the top of the view as the field opened). Closing it, a new unit or a new
+search landing ends it: nothing of it outlives the unit it was typed in.
+═══════════════════════════════════════════════════════════════════════ */
 
 import { scrollBehavior } from '../../utils/reduced-motion.js';
 import { usePageMenu } from '../../utils/page-menu.js';
@@ -72,7 +48,7 @@ import { focusPlace, pageHeading, focusHeading } from '../../utils/focus-return.
 
 const HL_ALL = 'vot-find';
 const HL_CURRENT = 'vot-find-current';
-/** What search matched for a typed word (a form, a synonym, one of His names): a dotted underline, no wash (search200 ideas D). */
+/** What search matched for a typed word (a form, a synonym, one of His names): a dotted underline, no wash. */
 const HL_REL = 'vot-find-related';
 /** The passage a card quoted that holds none of the typed words (it was found by its meaning): marked as a landing is. */
 const HL_PASSAGE = 'vot-find-passage';
@@ -215,16 +191,15 @@ function wordEnd(flat, i) {
 }
 
 /**
- * The place the landing's own words hold: the one its excerpt overlaps, the one holding its start first (a few characters
- * of slack for the index-vs-page drift; a card groups its places around what its snippet already shows, so a tapped place
- * can start inside one of these rather than at its start: review of b3841d3e). -1 when it holds none of the words found: a
- * passage found by its meaning, which no place stands for. The nearest place stood for it until 2026-12-23, and the page
- * scrolled away to it.
- * @param {Array<{ start: number, span: number }>} places
- * @param {number} at   where the excerpt starts
- * @param {number} len  its length
- * @returns {number}
- */
+* The place the landing's own words hold: the one its excerpt overlaps, the one holding its start first (a few characters
+* of slack for the index-vs-page drift; a card groups its places around what its snippet already shows, so a tapped place
+* can start inside one of these rather than at its start). -1 when it holds none of the words found: a passage found by its
+* meaning, which no place stands for, not even the nearest.
+* @param {Array<{ start: number, span: number }>} places
+* @param {number} at   where the excerpt starts
+* @param {number} len  its length
+* @returns {number}
+*/
 export function placeIn(places, at, len) {
   if (at < 0) return -1;
   const holds = (/** @type {number} */ a, /** @type {number} */ b) => places.findIndex((p) => a <= p.start + p.span + 3 && b >= p.start - 3);
@@ -378,14 +353,13 @@ function mark(places, cur, related = [], passage = null) {
 }
 
 /**
- * EXACT PLACES AND RELATED ONES (search200 ideas D, 2026-10-22). The places holding a word the reader typed
- * are the places the pill counts and steps through; a place holding only what search matched for one (a word
- * form, a synonym, one of His names: a hit's `rel`) is counted apart and marked apart. With no place of a
- * typed word, the related places are the ones it steps through. Pure.
- * @template {{ ranges: Range[], rel: Range[] }} P
- * @param {P[]} places  every place, in text order
- * @returns {{ steps: Array<P & { near?: boolean }>, aside: Range[], related: number, relOnly: boolean }}
- */
+* Exact places and related ones. The places holding a word the reader typed are the places the pill counts and steps through; a
+* place holding only what search matched for one (a word form, a synonym, one of His names: a hit's `rel`) is counted apart and
+* marked apart. With no place of a typed word, the related places are the ones it steps through. Pure.
+* @template {{ ranges: Range[], rel: Range[] }} P
+* @param {P[]} places  every place, in text order
+* @returns {{ steps: Array<P & { near?: boolean }>, aside: Range[], related: number, relOnly: boolean }}
+*/
 export function splitPlaces(places) {
   const exact = places.filter((p) => p.ranges.length);
   const near = places.filter((p) => !p.ranges.length);
@@ -404,16 +378,14 @@ function rectOf(/** @type {Range} */ range) {
 }
 
 /**
- * The part of the scroller the reader can see the unit's text in. Its top is where the
- * page stops being covered (the sticky back row and its title band), found by asking the
- * page what is under the column's centre; without that answer, 8% down. Its bottom is
- * above the soft keyboard (Chrome and the PWA shrink the visual viewport for it) and
- * above the find pill (lifted over the keyboard in the APK), so a place brought into view
- * while the reader types is left under neither (S22 look, 2026-10-23).
- * @param {Element} root  the unit's body
- * @param {Element} sc  its scroller
- * @returns {{ sr: DOMRect, top: number, bottom: number }}
- */
+* The part of the scroller the reader can see the unit's text in. Its top is where the page stops being covered (the sticky back
+* row and its title band), found by asking the page what is under the column's centre; without that answer, 8% down. Its bottom
+* is above the soft keyboard (Chrome and the PWA shrink the visual viewport for it) and above the find pill (lifted over the
+* keyboard in the APK).
+* @param {Element} root  the unit's body
+* @param {Element} sc  its scroller
+* @returns {{ sr: DOMRect, top: number, bottom: number }}
+*/
 function viewOf(root, sc) {
   const sr = sc.getBoundingClientRect();
   let bottom = sr.bottom;
@@ -643,7 +615,7 @@ export function FindInUnit({ anchor, unitId, mainRef, beforeRef, noun = 'letter'
         curRef.current = places.length ? Math.max(0, at) : 0;
         show = true;
       } else if (first) {
-        // A landing at the unit's top (a title named, search200 B5) is on no place: none is current until a step.
+        // A landing at the unit's top (a title named) is on no place: none is current until a step.
         // Nor is one on a passage holding none of the words: it was found by its meaning, and the page stays on it.
         first = false;
         const at = anchor.top ? -1 : locate(flat, anchor.text);
@@ -739,7 +711,7 @@ export function FindInUnit({ anchor, unitId, mainRef, beforeRef, noun = 'letter'
 
   if (typeof document === 'undefined' || !document.body) return null;
   if (asking) {
-    // r-find (W2h): the field with its count, then up, down and Done in words: "[faith  2 of 7]  ^ v  Done".
+    // The field with its count, then up, down and Done in words: "[faith  2 of 7]  ^ v  Done".
     const where = 'Find in this ' + noun;
     const status = !typed ? '' : !count ? 'No matches' : (Math.max(0, cur) + 1) + ' of ' + count;
     const onKey = (/** @type {any} */ e) => {
@@ -781,8 +753,8 @@ export function FindInUnit({ anchor, unitId, mainRef, beforeRef, noun = 'letter'
     );
   }
   if (!active || !count) return null;
-  // At the top (no place current) the pill counts the places: "0 of 3" read as none found (search200 UX B6).
-  // The related places come after ("1 of 2 · 4 related"), or are the count when no place holds a word typed.
+  // At the top (no place current) the pill counts the places. The related places come after ("1 of 2 · 4 related"), or are the
+  // count when no place holds a word typed.
   const counted = related.only ? (cur < 0 ? count + ' related' : (cur + 1) + ' of ' + count + ' related')
     : cur < 0 ? count + (count === 1 ? ' place' : ' places') : (cur + 1) + ' of ' + count;
   const aside = !related.only && related.n ? related.n + ' related' : '';

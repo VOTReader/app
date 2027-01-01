@@ -1,10 +1,9 @@
 /* ═══════════════════════════════════════════════════════════════════════
-   search-model.js — SearchScreen's pure helpers (search200 audit n237, s22.3)
-   ═══════════════════════════════════════════════════════════════════════
-   What the Search screen works out without React or the page: the words a card marks, a reference card's
-   quote, a letter reference's cards, the tabs and what each holds, the count label, the site-order groups,
-   the corrected query and the key a search is kept under. SearchScreen.jsx imports them (and still
-   exports the ones it exported). */
+search-model.js: SearchScreen's pure helpers
+═══════════════════════════════════════════════════════════════════════
+What the Search screen works out without React or the page: the words a card marks, a reference card's
+quote, a letter reference's cards, the tabs and what each holds, the count label, the site-order groups,
+the corrected query and the key a search is kept under. */
 
 import { kjvEncode } from '../../search/tokenize.js';
 import { applyCorrections } from '../../search/query-parse.js';
@@ -27,11 +26,11 @@ function lastQuoted(p) {
 /** Whose words they are: the edition, or the NKJV where it has no such verse, and until its file has come. @param {any} p @param {string} translation */
 export const refWords = (p, translation) => (isTranslationLoaded(translation) ? wordsOf(translationLabel(translation), editionBookId(p.bookId), p.chapter, p.verseStart, lastQuoted(p), translation) : 'NKJV');
 /**
- * The words a Bible reference card quotes (search200 bugcheck #2): the verse, or a range's first verses, in the
- * reader's edition; '' for a chapter, a range across chapters, or a Bible not yet loaded.
- * @param {any} p  a ref-bible or named-passage parse
- * @param {string} translation
- */
+* The words a Bible reference card quotes: the verse, or a range's first verses, in the
+* reader's edition; '' for a chapter, a range across chapters, or a Bible not yet loaded.
+* @param {any} p  a ref-bible or named-passage parse
+* @param {string} translation
+*/
 export function refQuote(p, translation) {
   const last = lastQuoted(p);
   if (!last) return '';
@@ -118,9 +117,7 @@ export function withinBook(p) {
  */
 export function expandSnippetTerms(parsed, parsedTerms, synMap, synonymsOn, stop) {
   if (!parsed || parsed.kind !== 'text') return [];
-  // A stop word typed among real words ("faith is the substance") ranks, but is not
-  // a word to mark or count as a place (search audit 2026-09-27: the find pill read
-  // "1 of 22" on a lone "is").
+  // A stop word typed among real words ("faith is the substance") ranks, but is not a word to mark or count as a place.
   const isStop = (/** @type {string} */ t) => isStopTerm(t, stop);
   const typed = (parsedTerms || []).some((t) => !isStop(t)) ? (parsedTerms || []).filter((t) => !isStop(t)) : (parsedTerms || []);
   // `run`: the engine found the typed words in a row, one real word among small ones ("for you to embrace me").
@@ -141,22 +138,20 @@ export function isStopTerm(t, stop) {
 }
 
 /**
- * The small words the reader typed (search200 B7 review), lowercase: a card leaves the engine's
- * forms of them unmarked ("who" brought "whom"). Pure.
- * @param {{kind?:string}|null} parsed
- * @param {string[]} parsedTerms
- * @param {Set<string>|null} stop
- * @returns {string[]}
- */
+* The small words the reader typed, lowercase: a card leaves the engine's forms of them unmarked ("who", "whom"). Pure.
+* @param {{kind?:string}|null} parsed
+* @param {string[]} parsedTerms
+* @param {Set<string>|null} stop
+* @returns {string[]}
+*/
 export function typedStopWords(parsed, parsedTerms, stop) {
   if (!parsed || parsed.kind !== 'text' || !stop) return [];
   return (parsedTerms || []).filter((t) => isStopTerm(t, stop)).map((t) => String(t).toLowerCase());
 }
 
-/* THE WORDS A CARD DOES NOT MARK when real words were typed (search200 B7): the engine's
-   trimmed stop list (the words it does not search) and the fuller one (who, which, not,
-   all...), which it searches for their meaning but which marked as glue ("those who
-   mourn" marked every "who"). One set per tables object. */
+/* The words a card does not mark when real words were typed: the engine's trimmed stop list (the words it does not search) and
+the fuller one (who, which, not, all...), which it searches for their meaning but which mark as glue ("those who mourn").
+One set per tables object. */
 /** @type {WeakMap<object, Set<string>>} */
 const MARK_STOP = new WeakMap();
 /** @param {any} SD  window.VotSearchData @returns {Set<string>|null} */
@@ -167,9 +162,8 @@ export function markStopWords(SD) {
   return s;
 }
 
-/* A LETTER REFERENCE OPENS A LETTER THAT EXISTS (search audit 2026-09-27). "letter 55"
-   made a card for Volume Two's Letter 55, which does not exist, and the tap did nothing;
-   "volume 7 letter 99" the same. The numbered collections, in the site's order. */
+/* A letter reference opens a letter that exists ("letter 55", "volume 7 letter 99"). The numbered collections, in the site's
+order. */
 const NUMBERED_LETTERS = ['v1', 'v2', 'v3', 'v4', 'v5', 'v6', 'v7', 'timothy', 'flock', 'rebuke'];
 
 /**
@@ -276,11 +270,11 @@ export function kindsOf(entries) {
 }
 
 /**
- * The translation a reference was typed with ("rev 22:12 kjv", "psalm 23 king james", a verse's "greek"): its code, or the name alone of one
- * the app has not, or has no longer; null for a reference by itself. Pure.
- * @param {string} q @param {Array<{ id: string, label: string, desc?: string }>} editions  TRANSLATION_OPTIONS
- * @returns {{ id?: string, name: string }|null}
- */
+* The translation a reference was typed with ("rev 22:12 kjv", "psalm 23 king james", a verse's "greek"): its code, or the name alone of one
+* the app does not have; null for a reference by itself. Pure.
+* @param {string} q @param {Array<{ id: string, label: string, desc?: string }>} editions  TRANSLATION_OPTIONS
+* @returns {{ id?: string, name: string }|null}
+*/
 export function editionAsked(q, editions) {
   const flat = (/** @type {any} */ s) => String(s || '').toLowerCase().replace(/['’]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
   const m = /(?:\d|psalms?|chapter|verse) (?:in )?(?:the )?([a-z][a-z ]*(?:1960)?)$/.exec(flat(q));   // ("the 23rd psalm, KJV")
@@ -308,18 +302,13 @@ export function matchCountLabel(count, more) {
 }
 
 /**
- * Bucket results by collection and list the buckets in the SITE's order
- * (SRCH_GROUP_META `order`: the Bible, then the collections as
- * trumpetcallofgodonline.com lists them). Relevance used to order the buckets, so
- * Volume Seven could sit above Volume Two and the list reshuffled on every
- * query; a reader who navigates by collection now finds each one where it
- * always is (Brianna, 2026-09-26). Relevance keeps its place in each bucket's
- * own order and in the Best Matches row above the buckets. Pure for testability.
- * @param {Array<{doc:Object}>} results  the engine's hits, relevance order
- * @param {(doc:Object) => string} groupKey
- * @param {Record<string, {order?:number}>} meta
- * @returns {Array<{key:string, items:Array<{doc:Object}>}>}
- */
+* Results by collection, the collections in the SITE's order (SRCH_GROUP_META `order`: the Bible, then the collections as
+* trumpetcallofgodonline.com lists them), so a reader finds each where it always is; relevance orders each one's own. Pure.
+* @param {Array<{doc:Object}>} results  the engine's hits, relevance order
+* @param {(doc:Object) => string} groupKey
+* @param {Record<string, {order?:number}>} meta
+* @returns {Array<{key:string, items:Array<{doc:Object}>}>}
+*/
 export function groupInSiteOrder(results, groupKey, meta) {
   const groups = Object.create(null);
   const keys = [];

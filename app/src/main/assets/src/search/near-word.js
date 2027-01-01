@@ -5,15 +5,11 @@
    reads the same rules, so what the list leaves to the engine is what the engine does. */
 
 /**
- * The slip that turns `word` into `cand`, as a rank (search audit 2026-09-27): a
- * swapped pair (0: beleive, recieve, wrold), a letter left out (1: fxed, rightousness),
- * a letter too many (2: sond), a wrong letter (3: babilon), anything further (4). A
- * swapped pair is two edits to Levenshtein, so a word of seven letters or fewer never
- * reached its word ("wrold" and "beleive" found nothing, "recieve" became "relieve");
- * and ranking the neighbours by how many texts hold them alone chose "wrath" for
- * "erath" and "earth" for "warth".
- * @param {string} word @param {string} cand
- */
+* The slip that turns `word` into `cand`, as a rank: a swapped pair (0: beleive, recieve, wrold), a letter left out (1: fxed,
+* rightousness), a letter too many (2: sond), a wrong letter (3: babilon), anything further (4). A swapped pair is two edits to
+* Levenshtein, and one slip here.
+* @param {string} word @param {string} cand
+*/
 export function slipRank(word, cand) {
   const a = word.length;
   const b = cand.length;
@@ -30,11 +26,9 @@ export function slipRank(word, cand) {
   return 4;
 }
 
-/* WHAT A SLIP COSTS (2026-12-25). slipRank alone took "loak up to heaven" for cloak and "love neven fails" for even. Of
-   3,600 misspellings people have made (the lists of Birkbeck, Aspell and Wikipedia), each put into a search whose words
-   are known, it read 71 in 100 as the word meant, and 88 in 100 of 5,400 slips of the keys. Told what people do and which
-   word stands between its neighbours in the texts, 86 and 94. The numbers below are fitted on both
-   (docs/SEARCH-MAINTENANCE.md, "A misspelt word"). */
+/* What a slip costs: what people do, and which word stands between its neighbours in the texts ("loak up to heaven" is look, not
+cloak). The numbers below are fitted on 3,600 misspellings people have made (the lists of Birkbeck, Aspell and Wikipedia) and
+5,400 slips of the keys: 86 and 94 in 100 read as the word meant (docs/SEARCH-MAINTENANCE.md, "A misspelt word"). */
 /** Consonants written for one another. */
 const LIKE = ['ckqs', 'sz', 'fv', 'gj', 'td', 'mn', 'bp', 'uw'];
 const KEYS = ['qwertyuiop', 'asdfghjkl', 'zxcvbnm'];
@@ -81,9 +75,9 @@ export function skeleton(/** @type {string} */ w) {
   return w.replace(/s?c(?=[eiy])/g, 's').replace(/[aeiouyh]/g, '').replace(/(.)\1+/g, '$1');
 }
 
-/* A NAME AS IT IS HEARD (2026-12-25). "sinagog", "zakeus" and "malkizedek" are three and four letters off: too far for a
-   slip, and "sinagog" was searched as "shunning". Two words sound alike when their consonants do (ph and f, ch and k, z
-   and s are one), with vowels between the same ones: "zakeus" is Zacchaeus, never "sakes". */
+/* A name as it is heard: "sinagog", "zakeus" and "malkizedek" are three and four letters off, too far for a slip. Two words
+sound alike when their consonants do (ph and f, ch and k, z and s are one), with vowels between the same ones: "zakeus" is
+Zacchaeus, never "sakes". */
 /** The fewest consonants a word is told by. */
 const SOUND_MIN = 3;
 /** How a word sounds: its consonants, and a dot for the vowels between two of them; '' for a word of too few. @param {string} w */
@@ -99,18 +93,18 @@ export function sound(w) {
 }
 
 /**
- * The nearest of the words `docs` counts (word -> texts holding it) to a misspelt one: by what the slip costs (slipCost),
- * how many texts hold it ("sabath" is the Sabbath, not Sabtah of Genesis 10:7) and how it stands beside the words typed
- * around it. Beyond one slip for a word of seven letters or fewer (`budget` 1), unless it is the same word by ear: the
- * same first letter and the same three consonants or more ("shepard" is shepherd, sprd). Fewer say too little to hear a
- * word by: "tiene" is no "then" (tn), "oiga" no "og" (g) (search W2, the UX walk's Spanish, 2026-12-02).
- * @param {string} word
- * @param {Record<string, number>} docs
- * @param {number} budget  the slips allowed (engine.js searchCorrected)
- * @param {(w: string) => boolean} [accept]  only a word it accepts
- * @param {(w: string) => number} [beside]  how well it stands beside its neighbours, in the logarithm of the times it does
- * @returns {string|null}
- */
+* The nearest of the words `docs` counts (word -> texts holding it) to a misspelt one: by what the slip costs (slipCost),
+* how many texts hold it ("sabath" is the Sabbath, not Sabtah of Genesis 10:7) and how it stands beside the words typed
+* around it. Beyond one slip for a word of seven letters or fewer (`budget` 1), unless it is the same word by ear: the
+* same first letter and the same three consonants or more ("shepard" is shepherd, sprd). Fewer say too little to hear a
+* word by: "tiene" is no "then" (tn).
+* @param {string} word
+* @param {Record<string, number>} docs
+* @param {number} budget  the slips allowed (engine.js searchCorrected)
+* @param {(w: string) => boolean} [accept]  only a word it accepts
+* @param {(w: string) => number} [beside]  how well it stands beside its neighbours, in the logarithm of the times it does
+* @returns {string|null}
+*/
 export function nearestWord(word, docs, budget, accept, beside) {
   let best = null;
   let bestCost = Infinity;

@@ -1,47 +1,38 @@
 /* ═══════════════════════════════════════════════════════════════════════
-   ScriptureWebScreen — Cluster F (bundle-d since lz1; lazy bundle-f before)
-   ═══════════════════════════════════════════════════════════════════════
-   The Scripture Web: every cross-reference in scripture as one zoomable,
-   tappable instrument — and the same instrument turned on the reader's own
-   links across the Volumes.
+ScriptureWebScreen (bundle-d)
+═══════════════════════════════════════════════════════════════════════
+The Scripture Web: every cross-reference in Scripture as one picture to zoom and tap, and the same picture of the reader's
+own links (My Web).
 
-   Two canvases stacked over a DOM chrome layer:
-     #gl  WebGL2, every arc in a handful of instanced draws (web-renderer.js)
-     #ui  Canvas2D ruler, book names, chapter and verse numerals
-     DOM  tooltip, detail sheet, controls — real buttons, real tab order
+Two canvases under the page's own controls: #gl (WebGL2, every arc in a handful of instanced draws: web-renderer.js) and
+#ui (Canvas2D: the ruler, book names, chapter and verse numerals).
+Nothing that runs per frame touches React state: the camera is a mutable ref, gestures write it, and a dirty-flag rAF
+redraws. React state is for what changes the page (mode, density, the open sheet).
+Free globals (PlatformBridge, ScreenLayout, LinkStore, …) are resolved at call time.
 
-   Gesture doctrine copied from GardenView: nothing that runs per frame
-   touches React state. The camera is a mutable ref, gestures write it
-   directly, and a dirty-flag rAF redraws. React state is only for things
-   that genuinely change the UI (mode, density, the open sheet).
-
-   Free globals (PlatformBridge, ScreenLayout, LinkStore, …) are resolved at
-   call time, the free-global pattern the other bundle-d screens use (from
-   when this rode lazy bundle-f), so this file imports only the feature's own code.
-
-   This file composes the screen; the pieces live beside it (F0, 2026-10-18):
-     ui/scripture-web/use-frame-scheduler.js   the one rAF loop, the gesture ease, the revive
-     ui/scripture-web/use-forced-landscape.js  landscape always, immersive, loc()
-     ui/scripture-web/use-web-camera.js        the cameras, the view, the focus, flyTo
-     ui/scripture-web/use-web-renderer.js      the graph's load, the colours, the GL renderer
-                                               and the frame's draw
-     ui/scripture-web/overlay-renderer.js      the Canvas2D overlay's painters
-     ui/scripture-web/use-personal-web.js      My Web's build and railOpts()
-     ui/scripture-web/use-web-selection.js     the hit test, the hover chip, the open cards,
-                                               the panel API (openPanel / closePanel)
-     ui/scripture-web/use-web-keys.js          Escape, Back and the keys
-     ui/scripture-web/goto.jsx                 the go-to and its header slot; overlay taps
-     ui/scripture-web/use-journey.js           the Back trail through the web
-     ui/scripture-web/gestures.js              pointer, wheel and pinch wiring
-     ui/scripture-web/panels.jsx               the hover chip, the guide, the notices, the key
-     ui/scripture-web/web-panel.jsx            the docked panel (every mode) and its rows
-     ui/scripture-web/use-panel-layout.js      where the panel stands, and the room the web makes
-     utils/scripture-web/describe.js           every word the web says
-     utils/scripture-web/focus-state.js        the focus's one shape (chosen, hovered, lit)
-     utils/scripture-web/sw-ink.js             every ink the canvas draws
-     utils/scripture-web/personal-build.js     My Web's inputs from the live stores
-     utils/scripture-web/web-data.js           the graph asset's loader
-   ═══════════════════════════════════════════════════════════════════════ */
+This file composes the screen; the pieces live beside it:
+ui/scripture-web/use-frame-scheduler.js   the one rAF loop, the gesture ease, the revive
+ui/scripture-web/use-forced-landscape.js  landscape always, immersive, loc()
+ui/scripture-web/use-web-camera.js        the cameras, the view, the focus, flyTo
+ui/scripture-web/use-web-renderer.js      the graph's load, the colours, the GL renderer
+and the frame's draw
+ui/scripture-web/overlay-renderer.js      the Canvas2D overlay's painters
+ui/scripture-web/use-personal-web.js      My Web's build and railOpts()
+ui/scripture-web/use-web-selection.js     the hit test, the hover chip, the open cards,
+the panel API (openPanel / closePanel)
+ui/scripture-web/use-web-keys.js          Escape, Back and the keys
+ui/scripture-web/goto.jsx                 the go-to and its header slot; overlay taps
+ui/scripture-web/use-journey.js           the Back trail through the web
+ui/scripture-web/gestures.js              pointer, wheel and pinch wiring
+ui/scripture-web/panels.jsx               the hover chip, the guide, the notices, the key
+ui/scripture-web/web-panel.jsx            the docked panel (every mode) and its rows
+ui/scripture-web/use-panel-layout.js      where the panel stands, and the room the web makes
+utils/scripture-web/describe.js           every word the web says
+utils/scripture-web/focus-state.js        the focus's one shape (chosen, hovered, lit)
+utils/scripture-web/sw-ink.js             every ink the canvas draws
+utils/scripture-web/personal-build.js     My Web's inputs from the live stores
+utils/scripture-web/web-data.js           the graph asset's loader
+═══════════════════════════════════════════════════════════════════════ */
 
 import { clampCamera, fitPPV, xToVerse, zoomAbout } from '../../utils/scripture-web/geometry.js';
 import { lensRange } from '../../utils/scripture-web/pick.js';
@@ -94,25 +85,19 @@ import { tabOnScreen } from '../../utils/tab-view.js';
    scope the flag means. */
 const CHROME_HIDDEN_KEY = 'vot-sw-chrome-hidden';
 
-/** The dot between the key's count and its credit, drawn on their space (app.css): where the credit takes a line of its
- * own the space at the line's end is no longer there, nor the dot. */
+/** The dot between the key's count and its credit, drawn on their space (app.css): gone with it where the credit takes a line of
+* its own. */
 const KEY_DOT = <span className="sw-legend-dot"> </span>;
 
 /** How long the one "turn your phone" line stays up (walk #16), ms; app.css fades it over the same time. */
 const TURN_LINE_MS = 6000;
 
-/* Where the reader was when they opened a verse from the web (sw1 B3, 2026-10-05). The screen
-   unmounts while the reader is up, and its camera, focus and card live in refs, so "Back to The
-   Scripture Web" used to land at fit with nothing chosen. In memory only, never stored, and
-   one-shot: the next mount takes it, the way WebFallbackList keeps its chapter. One for each of the
-   app's tabs, by its id: the web opened in a second tab took the first one's place from under its Back. */
+/* Where the reader was when they opened a verse from the web: the screen unmounts while the reader is up, and its camera, focus
+and card live in refs. In memory only, and one-shot: the next mount takes it. One for each of the app's tabs, by its id. */
 let resumeWeb = /** @type {Record<string, any>} */ ({});
-/* THE SAVED SPOT (2026-10-23, the deep dive's third add): the filters the reader had on and their
-   paths through the web, kept on this device for the next visit. localStorage, this device's alone
-   (never in a backup, never counted); a door in (start) and a resume point win over it.
-   Where the camera stood is not kept (12-23): a new visit opened on a stretch of a few books at some
-   zoom, a picture of nothing in particular. It opens on the whole web, and one line says where the
-   reader left off (path-view.jsx PathPill). */
+/* The saved spot: the filters the reader had on and their paths through the web, kept on this device alone (localStorage) for the
+next visit; a door in (start) and a resume point win over it. Where the camera stood is not kept: a new visit opens on the
+whole web, and one line says where the reader left off (path-view.jsx PathPill). */
 const SPOT_KEY = 'vot-sw-spot';
 /** The saved spot, or null: its filters, and its paths as use-journey.js restoreTrail reads them. */
 export function readSavedSpot() {
@@ -151,7 +136,7 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
   // The door this visit came by, taken once: the next tab he looks at may show the web too, and that one's is not opened by it.
   const [start] = React.useState(door);
   React.useEffect(() => { /** @type {any} */ (window).navHandoff?.clear('webStart'); }, []);
-  // No audio on the Scripture Web (Corbin 2026-10-22 23:5x): entering pauses the player where it is.
+  // No audio on the Scripture Web: entering pauses the player where it is.
   useNoAudioHere();
   // Taken once per mount (a ref survives StrictMode's second render; the module slot does not).
   // A start wins over it (a door in from the reader): the mode, the camera and the open card all
@@ -166,8 +151,8 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
     resumeRef.current = (!start && resumeWeb[tab]) || null;
     delete resumeWeb[tab];
   }
-  // A door straight into My Web (the Library's Links: "See in My Web", "Open My Web"; W2 2026-11-11): navHandoff
-  // 'webMine', taken once. It starts fresh in My Web, as a start does on the canon; a link's id opens its card (below).
+  // A door straight into My Web (the Library's Links: "See in My Web", "Open My Web"): navHandoff 'webMine', taken once. It starts
+  // fresh in My Web, as a start does on the canon; a link's id opens its card (below).
   const mineRef = React.useRef(/** @type {string | boolean | undefined} */ (undefined));
   if (mineRef.current === undefined) {
     const h = typeof window !== 'undefined' ? /** @type {any} */ (window).navHandoff : null;
@@ -206,10 +191,8 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
   /* The one-screen "how to read this web" card (landing 13), opened from the ⋯ menu or the first
      visit's line. WA4: 'about' opens the same card on the menu's About the data. */
   const [guideOpen, setGuideOpen] = React.useState(/** @type {boolean | string} */ (false));
-  /* THE FIRST VISIT'S LINE (12-22): the card opened itself over the web before the reader had seen
-     it, four paragraphs on a dimmed picture. Now the picture stands and one line says what a thread
-     is and what to do; it goes with its x or the first thing opened, and is not shown again
-     (settings.swGuideSeen, the card's own flag, so a reader who had the card never gets the line). */
+  /* The first visit's line: one line under the picture says what a thread is and what to do; it goes with its x or the first thing
+  opened, and is not shown again (settings.swGuideSeen). */
   const [firstVisit, setFirstVisit] = React.useState(() => !(settings && settings.swGuideSeen));
   const guideShown = !!guideOpen && !!graph;
   const closeGuide = React.useCallback(() => {
@@ -217,11 +200,7 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
     setFirstVisit(false);
     if (typeof updateSetting === 'function') updateSetting('swGuideSeen', true);
   }, [updateSetting]);
-  // THE DENSITY IS THE READER'S CHOICE AND NOTHING ELSE MOVES IT. From 09-06
-  // to 09-11 (9aa0cfa9) the web switched itself to Essential past 22 CSS px
-  // per verse; Corbin, 2026-09-11: "verify that fully zoomed in, the full
-  // corpus and all 63000 lines are visible and interactable, UNLESS the user
-  // has it set to essential." The stored setting is the whole state.
+  // The density is the reader's choice and nothing else moves it, zoomed in or out: the stored setting is the whole state.
   /** @returns {Density} */
   const storedDensity = () => {
     // `classic` was the old internal name; accept it once so existing
@@ -231,10 +210,8 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
   };
   const [density, setDensity] = React.useState(storedDensity);
   const [chromeHidden, setChromeHidden] = React.useState(readChromeHidden);
-  /* THE ONE LIVE REGION (.sw-live, polite): everything the web says to a screen reader goes
-     through here, and nothing else on the screen is a status region (the density hint was a
-     second one). The same words twice are said twice: a region whose text did not change is
-     not read again, so a repeat toggles a trailing no-break space (trim() reads the words). */
+  /* The one live region (.sw-live, polite): everything the web says to a screen reader goes through here. A region whose text did
+  not change is not read again, so a repeat toggles a trailing no-break space (trim() reads the words). */
   const [announce, setAnnounceText] = React.useState('');
   const setAnnounce = React.useCallback((/** @type {string} */ msg) => {
     setAnnounceText((prev) => (msg && prev === msg ? msg + ' ' : msg));
@@ -268,12 +245,9 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
   // frame() runs per draw and must stay identity-stable, so it reads the mode
   // from a ref rather than closing over the state value.
   const modeRef = React.useRef(mode);
-  // The cameras (canon + Volumes rail), the view, the focus and the frame
-  // maths that reads them (v15-code-health-06); flyTo moves the camera to a
-  // place; coverTo is told what the open panel takes, and the view eases to
-  // what it leaves, the page's own chrome (.sw-area) with it. Hover (the
-  // focus's hover) is a LIGHT touch: it brightens the thread under the pointer
-  // and names it, but never dims the rest of the web. Only a tap focuses.
+  // The cameras (canon + Volumes rail), the view, the focus and the frame maths that reads them; flyTo moves the camera to a
+  // place; coverTo is told what the open panel takes, and the view eases to what it leaves, the page's own chrome (.sw-area)
+  // with it. Hover brightens the thread under the pointer and names it, but never dims the rest of the web. Only a tap focuses.
   const areaRef = React.useRef(/** @type {HTMLDivElement | null} */ (null));
   const onCover = React.useCallback((now, to) => paintCover(wrapRef.current, areaRef.current, now, to), []);
   const {
@@ -444,9 +418,8 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
    * list opens on it. @param {number} id  its last stop */
   const takePath = React.useCallback((id) => { journey.go(id, { mode: 'path' }); }, [journey]);
   usePanelCover({ layout, open: sideOpen, coverTo, wrapRef });
-  // the how-to-read card, and the first visit's line, give way to the first card the reader opens (the
-  // dead-control hunt, 2026-10-22: the card lay over a verse card opened from Go to, and the tap meant
-  // for "Open in reader" closed the card); the menu still opens it over a card already open
+  // the how-to-read card, and the first visit's line, give way to the first card the reader opens: it would lie over it and take
+  // its taps; the menu still opens it over a card already open
   const panelWas = React.useRef(panelOpen);
   React.useEffect(() => {
     if (panelOpen && !panelWas.current && (guideOpen || firstVisit)) closeGuide();
@@ -479,15 +452,9 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
   const goTo = useGoTo({ graph, flyTo, seekTo, openPanel, journey, lightThreads, setAnnounce, start,
     closePanel: closeCards, openRow, density, translation, mode, camRef, viewRef, focusRef, onFrame, rootRef: wrapRef });
 
-  // ── gestures — imperative, never React state per frame ──────────────────
-  // Wiring itself lives in gestures.js (attachWebGestures) — a pure move, so
-  // it can be exercised with real dispatched DOM events instead of only a
-  // screenshot. This effect just owns the mount guard and hands over refs.
-  // W52: listShown and glRetry are deps because the fallback unmounts .sw-root
-  // and Try again mounts a NEW one; without them the listeners stayed on the
-  // first, detached root and the web came back dead to every drag and pinch.
-  // loadError likewise (refactor bug #2): the error panel reused the root's node,
-  // and a drag on it reached a camera the failed build never made.
+  // Gestures, never React state per frame: gestures.js (attachWebGestures) wires them, this effect owns the mount guard and
+  // hands over the refs. listShown, glRetry and loadError are deps because each of them mounts a new .sw-root: the listeners
+  // would stay on the one before.
   React.useEffect(() => {
     const el = wrapRef.current;
     if (!el || !graph || listShown || loadError) return;
@@ -524,7 +491,7 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
     if (camVRef.current) resetRail('top');
     flyTo({ x0: 0, x1: cam.total, y: 0 });
     focusRef.current = focusState();
-    // the reader's paths stay (2026-11-03): Reset is the view's; the pill is the way back to
+    // the reader's paths stay: Reset is the view's; the pill is the way back to
     // where they were, and the path's own Clear the way to forget them
     setDetail(null); setListOpen(false); setTip(null); schedule();
   }, [camRef, flyTo, camVRef, resetRail, focusRef, schedule, setDetail, setListOpen, setTip]);
@@ -546,9 +513,8 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
     setChromeHidden(next);
   }, [chromeHidden]);
 
-  /** Scripture / My Web. The chosen line goes with the cards: a link's index and a canon thread's
-   * index number two different graphs, so a focus kept across the switch spotlit an unrelated
-   * line in the other web, with nothing open for Escape or Back to close (sweep v5, 2026-10-14). */
+  /** Scripture / My Web. The chosen line goes with the cards: a link's index and a canon thread's index number two different
+  * graphs, so a focus kept across the switch would light an unrelated line in the other web. */
   const webCamsRef = React.useRef(/** @type {Record<string, { x: number, ppv: number, y: number, view: any }>} */ (resumed ? resumeRef.current.cams : {}));
   const switchMode = React.useCallback((next) => {
     // w4: a fly under way (a go-to, a Follow, Reset) stops where it is: it drives camRef, which is
@@ -681,12 +647,12 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
   const layoutW = layout ? layout.w : 0;
   React.useLayoutEffect(() => {
     const bar = wbotRef.current;
-    // until the web is laid out nothing says it is a phone: its key stood on the book names for a moment, as a tablet's does
+    // until the web is laid out nothing says it is a phone: its key would stand on the book names for a moment
     if (!bar || !layoutW) return undefined;
     const read = () => setLegendAt(measureLegend(wbotRef.current, compactNow));
     read();
     if (typeof ResizeObserver !== 'function') return undefined;
-    // and the web is drawn again: the last frame was made before the key took its new size, so its names stood on it
+    // and the web is drawn again: the last frame was made before the key took its new size
     const ro = new ResizeObserver(() => { read(); chromeMoved(bar); schedule(); });
     ro.observe(bar);
     const key = bar.querySelector('.sw-legend'), line = bar.querySelector('.sw-legend-line');
@@ -776,10 +742,7 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
               {personalCount > 0 ? <p>{myWebHeadline(personalCount, contextCount)}</p> : null}
               {skippedCount > 0 && <p>{myWebSkippedLine(skippedCount, pendingCount)}</p>}
             </div>
-            /* The count shown, alone: "15,402 of 63,418" read as a fraction of
-               something the reader had not asked about (Corbin, 2026-09-11:
-               "just keep x connections"); the density hint that flashes on a
-               switch is where the two densities are explained. */
+            /* The count shown, alone: no "15,402 of 63,418". */
             : null /* WA4: the count is the key's second line, with the credit */}
           {/* the density's line after a switch: seen here, said by .sw-live (one live region) */}
           {hint ? <div className="sw-hint" aria-hidden="true">{hint}</div> : null}
@@ -834,17 +797,12 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
           card late and unasked when the web arrived). Before the hide-all button in the DOM, as it
           is drawn left of it (or above it), so Tab crosses the pair left to right (w4 review) */}
 
-      {/* HIDE THE CONTROLS — outside everything it hides, because it is the way
-          back; bottom-right, the one free corner on the smallest frame (app.css
-          says why). Hidden means the topbar and the strip (the pills, Reset, the
-          counter); the book rail on the UI canvas and the colour key stay, because
-          they are how the web is read, not how it is driven (Corbin, 2026-09-11:
-          "keep the web legend (the books at the bottom, etc) but just hide the
-          interactable UI"). "Show controls" in words, because it is the only way back (the menu's
-          "Hide the controls" is what hides them). */}
+      {/* Hide the controls: outside everything it hides, because it is the way back; bottom-right, the one free corner on the smallest
+  frame (app.css says why). Hidden means the topbar and the strip (the pills, Reset, the counter); the book rail and the colour
+  key stay, because they are how the web is read. "Show controls" in words, because it is the only way back. */}
       {chromeHidden ? <button type="button" className="sw-btn sw-btn-icon sw-hide-all" onClick={toggleChrome}>
         <IconFrame w="1.5" size="20">
-          {/* an eye (the fullscreen brackets read as fullscreen; ideas audit A10.8) */}
+          {/* an eye: brackets would read as full screen */}
           <path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12z" />
           <circle cx="12" cy="12" r="2.75" />
         </IconFrame>

@@ -1,32 +1,15 @@
 /* ═══════════════════════════════════════════════════════════════════════
-   AutoScrollControl — Cluster D (esbuild bundle-d.js)
-   ───────────────────────────────────────────────────────────────────────
-   The on-screen transport for hands-free reading. The reader draws one
-   (ui/pager/ReaderPager.jsx), for whichever page is being read.
+AutoScrollControl (bundle-d)
+───────────────────────────────────────────────────────────────────────
+Auto scroll's pill. The reader draws one (ui/pager/ReaderPager.jsx), for whichever page is being read, portaled to <body>
+as the sheets are: a fixed element inside the strip of pages would move with it.
 
-   PORTALED TO <body>, as the sheets are: a fixed element inside the strip of
-   pages would move with it.
-
-   DESIGN NOTES:
-   - Adjusting speed must never interrupt reading, so ± sit ON the pill.
-     (A drag-to-scrub is nicer still and is the obvious v2, but it is also
-     the fiddliest interaction here; discrete taps buy the same
-     never-leave-the-page property at a fraction of the risk.)
-   - IDLE FADE. After ~3s of uninterrupted motion the pill drops to a
-     whisper; any touch or key restores it for as long again. Reading text
-     is the product, and chrome that stays bright competes with it.
-   - MOTION HONESTY. The page never moves without a visible reason: text
-     stops, the countdown appears, then the page changes. An unannounced
-     jump is the single thing most likely to make this feel broken.
-   - The auto-continue PAUSE is adjustable from here too, for the same
-     reason ± are: the moment you want to change it is the moment the
-     countdown is on screen, and that is the worst moment to open Settings.
-     It rides a second row that only appears when asked, because the
-     always-visible pill is already four controls wide on a phone.
-   - The words/min readout is MEASURED, not assumed (see measureWordsPerLine).
-     If the page cannot be measured, no number is shown — a made-up rate is
-     worse than none.
-   ═══════════════════════════════════════════════════════════════════════ */
+- Changing the speed never interrupts reading, so ± sit on the pill.
+- After ~3s of steady motion the pill fades; any touch or key brings it back for as long again.
+- The page never turns without a visible reason: the text stops, the countdown appears, then the page changes.
+- The pause before the next page is set here too, in a second row that appears when asked.
+- The words/min shown is measured (measureWordsPerLine); where it cannot be, no number is shown.
+═══════════════════════════════════════════════════════════════════════ */
 
 import { useAutoScroll, clampLpm, clampEndDwell, measureLineHeight, wordsIn } from '../../hooks/use-autoscroll.js';
 import { onIdle } from '../../utils/on-idle.js';
@@ -60,23 +43,17 @@ function fmtDwell(ms) {
 }
 
 /**
- * Words per line of the WAY the page goes: from the top of its text to the
- * end of it, the room between paragraphs, stanzas and verses included.
- *
- * The point of this is honesty. Speed is stored in lines/minute; turning it
- * into words/minute needs the one number nothing else in the app knows. That
- * varies enormously (a poem's lines are short, verse text is dense, letter
- * prose sits in between), so it is MEASURED per page rather than assumed.
- *
- * A verse's notes, opened under it, count whole, and a study's headings:
- * most of their words have no key. Two things are skipped: the note ICON, which the annotation engine also
- * gives a data-hl-key (no words), and what is not laid out (no height).
- *
- * COST: this forces synchronous layout. It must never run on the frame path
- * — see the 07-28 responsiveness session. Only in idle time.
- *
- * @returns {number} words per line, or 0 when nothing measurable is on screen
- */
+* Words per line of the WAY the page goes: from the top of its text to the
+* end of it, the room between paragraphs, stanzas and verses included.
+*
+* Speed is stored in lines a minute, and a poem's lines are short where a letter's are long, so it is measured per page.
+* A verse's notes, opened under it, count whole, and a study's headings: most of their words have no key. Two things are
+* skipped: the note ICON, which the annotation engine also gives a data-hl-key (no words), and what is not laid out (no
+* height).
+* It forces a synchronous layout: only in idle time, never on the frame path.
+*
+* @returns {number} words per line, or 0 when nothing measurable is on screen
+*/
 export function measureWordsPerLine(el) {
   let words = 0;
   let top = Infinity;

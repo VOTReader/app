@@ -1,22 +1,17 @@
 /* ═══════════════════════════════════════════════════════════════════════
-   search/ref-edge.js — a reference typed with words (search200 fix1)
-   ═══════════════════════════════════════════════════════════════════════
-   parseReference reads a reference only when it is the whole query. Typed with
-   the words it holds ("john 3 16 for god so loved the world", "the wages of sin
-   is death romans 6 23") it was words: its numbers were typed tokens no verse
-   holds, its book's name a word the verse never says, and a study printing the
-   verse beside its reference outranked the verse (the refwords hunt, 57 of its
-   80 cases). edgeReading reads the reference at the query's start or end, the
-   longest first: its card leads, and the rest of the query (`text`) is what is
-   searched under the card.
+search/ref-edge.js: a reference typed with words
+═══════════════════════════════════════════════════════════════════════
+parseReference reads a reference only when it is the whole query. Typed with the words it holds ("john 3 16 for god so loved
+the world", "the wages of sin is death romans 6 23"), edgeReading reads it at the query's start or end, the longest first: its
+card leads, and the rest of the query (`text`) is what is searched under the card.
 
-   A reading is checked against the index in use (engine.js refFacts): the verse
-   it names is a verse there, and no word of the rest is one only the other texts
-   use ("psalm 23 with yahushua as my shepherd" asks for a text putting the name
-   there, so it stays words). A rest of the words that frame a reference ("bible
-   verse", "in the kjv") makes the card alone. A named passage's name inside a
-   longer query makes its card when the rest says the same passage (passageInside).
-   ═══════════════════════════════════════════════════════════════════════ */
+A reading is checked against the index in use (engine.js refFacts): the verse
+it names is a verse there, and no word of the rest is one only the other texts
+use ("psalm 23 with yahushua as my shepherd" asks for a text putting the name
+there, so it stays words). A rest of the words that frame a reference ("bible
+verse", "in the kjv") makes the card alone. A named passage's name inside a
+longer query makes its card when the rest says the same passage (passageInside).
+═══════════════════════════════════════════════════════════════════════ */
 
 import { parseReference, passageKey, refShape, resolveBookToken, TRANSLATION_TAG } from './ref-parser.js';
 import { placeWorth } from './worth.js';
@@ -38,8 +33,7 @@ const EDGE_TOKENS = 10;
 const EDITION_TAGS = new Set(['kjv', 'nkjv', 'niv', 'esv']);
 const FRAME_WORDS = new Set(['bible', 'bibles', 'verse', 'verses']);
 /* Book abbreviations that are English words, or a word's start typed alone ("is" Isaiah, "am" Amos, "so" the Song):
-   a verse makes them a reference ("is 53 5"), a chapter alone does not ("is 1 thing"). ("gen 1 light", "dan 3 furnace"
-   and the like are, since 12-23: no one types those with a number and means another word.) */
+a verse makes them a reference ("is 53 5"), a chapter alone does not ("is 1 thing"). */
 const WORDISH = new Set(['is', 'am', 'de', 'le', 'ne', 'es', 'la', 'da', 'ho', 'na', 'mi', 'mr', 'so', 'ob']);
 
 /** The index keys Matthew's plain chapters as 'matthew' (engine.js VERSE_IDS). */
@@ -177,9 +171,9 @@ export function refInWords(lower) {
   return out === lower.trim() ? null : out;
 }
 
-/* A NUMBERED BOOK WITHOUT ITS NUMBER (2026-12-23). "corinthians 13", "timothy 3:16", "samuel 17 goliath" were words, and the
-   studies citing the book led. The one of its two books that says the words beside it is meant (whichBook), else the one whose
-   chapter or verse is read most (worth.js); `twin` is the other, for the card to name. */
+/* A numbered book without its number ("corinthians 13", "timothy 3:16", "samuel 17 goliath"). The one of its two books that says
+the words beside it is meant (whichBook), else the one whose chapter or verse is read most (worth.js); `twin` is the other, for
+the card to name. */
 /** @param {string} str  lower case @param {{corpus?: string}} opts @returns {any} */
 function numberless(str, opts) {
   const m = /^([a-z]+)\.? ?\d/.exec(str);
@@ -375,9 +369,8 @@ function passagesByKey(list) {
   }
   return byKey;
 }
-/* A SPAN LONGER THAN ANY NAME IS NOT TRIED (search200 audit n218, s08.5). passageInside tried every span of a long
-   query, each one folded through passageKey: ~1.4 ms on a desktop for a 42-word quote. A span holding more of the
-   words passageKey keeps than the longest name has cannot be a name, so it is skipped before it is folded. */
+/* A span longer than any name is not tried: passageInside folds every span of a long query through passageKey, and one holding
+more words than the longest name has cannot be a name. */
 /** @type {WeakMap<Map<string, any>, number>} the most words a name of the list has, in passageKey's shape */
 const KEY_WORDS_MOST = new WeakMap();
 /** The passage and its parallel tellings. @param {any} np @returns {any[]} */

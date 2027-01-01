@@ -1,191 +1,22 @@
 /* ═══════════════════════════════════════════════════════════════════════
-   useSearch — search domain (P7c)
-   ═══════════════════════════════════════════════════════════════════════
-   Bundled into dist/bundle-b.js.
+useSearch: opening Search, leaving it, and where a result goes (bundle-b)
+═══════════════════════════════════════════════════════════════════════
+Search's four per-tab fields (searchOrigin, searchScope, searchContext, searchQuery; kept in vot-state) live here. The
+engine is search/'s, the screen ui/screens/SearchScreen.jsx.
 
-   OWNS the full search domain App() used to define inline: state +
-   refs + helpers + dispatcher handlers + the window.__goSearch bridge.
-   The 4 search tabFields (searchOrigin, searchScope, searchContext,
-   searchQuery) live here too — they're search-domain state, not
-   AppShell state.
+goSearch()              opens Search with the place the reader was at (searchContext, its tab's name), and with the words
+                        another screen handed over (navHandoff 'pendingSearchQuery': the toolbar's Search).
+                        window.__goSearch is always the latest one.
+goSearchOrigin()        Back out of Search: the place it was opened from (searchOrigin, per tab), else Home.
+handleSearchSelect()    a result opens: a reference, a passage, a book, or a text on the words that were found.
+handleSearchCommand()   a command typed (settings, volumes, random ...).
+fromSearchIndex         the reading place was picked from the chapter list a book's result opened: its Back goes to that
+                        list, whose Back goes to the results.
 
-   OWNED STATE (tabFields, internal):
-     - searchOrigin tabField    captured nav position to return to via
-                                goSearchOrigin (the back-from-search
-                                affordance). Per-tab so each tab unwinds
-                                its own search-origin independently.
-     - searchOriginRef          useRefMirror of searchOrigin so the
-                                goSearchOrigin closure sees the LATEST
-                                origin without recreating the function.
-
-   OWNED STATE (returned for render-tree consumers):
-     - searchQuery, setSearchQuery   SearchScreen's input binding.
-     - fromSearchIndex,              The reading place was picked from the
-       setFromSearchIndex            chapter index a book-level hit opened
-                                     (search200 UX Track D): its back goes to
-                                     that index, whose back goes to the results.
-                                     Set by the index routes, read by the back
-                                     handler and the routes; every hit resets it.
-     - searchScope, setSearchScope   SearchScreen's scope-chip state
-                                     (null = global, populated = scoped
-                                     to a context).
-     - searchContext                 The "where was the user when they
-                                     opened search?" context that
-                                     SearchScreen renders as the
-                                     scope-chip label.
-
-   OWNED HELPERS (internal):
-     - srchVolLookup(searchVolId) → { screen }
-                                  Resolves a search-result's volumeId
-                                  to its letter screen. Reads
-                                  COL_BY_SEARCH_ID (cross-bundle module
-                                  global).
-     - SRCH_VOL_MAP               Proxy facade over srchVolLookup; used
-                                  by handleSearchSelect / handleSearchCommand
-                                  as a dict-style lookup. Kept as a
-                                  compat alias — same shape as the old
-                                  inline definition so test assertions
-                                  on call shape stay stable.
-     - srchResolveLetterId(volumeId, letterNum, letterId) → string | null
-                                  Search-emitted entries may carry the
-                                  letterId OR a letterNum index; this
-                                  resolves either to the canonical id.
-
-   OWNED HELPERS (returned for callers):
-     - goSearch()                 Opens the search screen with a
-                                  computed context snapshot of the
-                                  current reading position. Takes the
-                                  navHandoff 'pendingSearchQuery' one-shot
-                                  to pre-fill from SelectionToolbar.
-     - goSearchOrigin()           Restores the captured searchOrigin
-                                  position (back from search). Falls
-                                  back to goHome() if no origin captured.
-     - handleSearchSelect(entry)  Routes a clicked search result to
-                                  its destination. The 80-line branchy
-                                  dispatcher — handles direct parsed
-                                  refs (bible/letter/book) + Orama doc
-                                  hits (verse/heading/letter/study).
-     - handleSearchCommand(action) Handles command parses from SearchScreen
-                                   (home/settings/scriptures/volumes/
-                                   clear-query/rebuild-index/random).
-                                   The 'random' action delegates to the
-                                   handleSurprise prop (discovery domain
-                                   — cross-domain handoff is intentional).
-
-   OWNED EFFECT:
-     - window.__goSearch binding effect    No deps array (fires every
-                                           render). Re-binds the
-                                           window bridge with the
-                                           current goSearch closure so
-                                           SelectionToolbar's Search
-                                           action always calls the
-                                           latest closure (intentional
-                                           per-render identity churn).
-
-   DOES NOT OWN:
-     - The search engine itself (window.VotSearchMini) — that's search/'s
-       responsibility. handleSearchCommand's 'rebuild-index' action
-       calls into it, but the engine is external.
-     - The SearchScreen component — render tree, stays in ui/screens/.
-       useSearch returns the state/handlers SearchScreen needs as
-       props; the screen owns its own UI state.
-     - handleSurprise — discovery domain, App-local for now (planned
-       extraction: useSurprise). Passed in as a PARAM and called from
-       handleSearchCommand's 'random' action.
-     - goSettings, goHome — useNav-owned (P7b). Passed in as PARAMS.
-     - The reading cursor. A hit no longer moves it (search200 UX B1):
-       it names its place through setSearchLanding (useReadingPositionNav
-       owns that tab field) and the catch-all arm skips the place.
-
-   PARAMS (single object, flat):
-     tabField                 Per-tab field accessor (from useTabs).
-                              Used to declare the 4 search tabFields
-                              internally.
-     screen, bookId,          Current nav position. Read by goSearch's
-       chapterNum, letterId   context-snapshot logic AND by
-                              goSearchOrigin's snapshot-restore
-                              comparison.
-     studyId, studyChapterId  The open Bible Study + chapter. Captured
-                              into searchOrigin with the rest of the
-                              position: a bible-study hit overwrites
-                              them, so Back from Search must put them
-                              back (sweep v060).
-     setScreen, setBookId,    Nav setters. Used by goSearch (sets to
-       setChapterNum,         'search'), goSearchOrigin (restores
-       setLetterId,           captured position), handleSearchSelect
-       setStudyId,            (routes to result destination),
-       setStudyChapterId,     handleSearchCommand ('home' / 'scriptures'
-       setSurpriseAnchor      / 'volumes' direct setScreen calls).
-     setFromSearch            Marks the next nav as originated from
-                              search (so back-from-letter knows to
-                              return to search results).
-     setGenreId               Cleared on every handleSearchSelect
-                              dispatch — a search result is a non-genre
-                              entry, and a stale genreId would misroute
-                              a later index-level Back into a genre
-                              visited in an earlier session leg.
-     setSearchLanding         From useReadingPositionNav (search200 UX
-                              B1). handleSearchSelect names the reading
-                              place a hit opens (readingPlaceKey); the
-                              catch-all arm leaves the cursor alone
-                              there and the routes switch the read
-                              tracker off, so the look records no
-                              progress. Null for a book (an index).
-                              (The hit used to arm the cursor itself
-                              through setActiveReadKey; it no longer
-                              touches it.)
-     setFromWtlb,             Breadcrumbs only an older path sets (a
-       setFromMatthewCh       WTLB {{nav}} hop, a Matthew card). They
-                              outrank fromSearch in the reader's back,
-                              so a stale one sent a hit's back to an
-                              old entry; a hit starts a new trail.
-     handleSurprise           From App() (a #6 dissolution → useSurprise
-                              candidate). Called by handleSearchCommand
-                              for the 'random' action — cross-domain
-                              handoff to discovery.
-     goSettings, goHome       From useNav. Called by handleSearchCommand
-                              ('settings') and goSearchOrigin (fallback).
-
-   RETURNS: {
-     searchQuery, setSearchQuery, fromSearchIndex, setFromSearchIndex,
-     searchScope, setSearchScope,
-     searchContext,
-     goSearch, goSearchOrigin,
-     handleSearchSelect, handleSearchCommand,
-   }
-
-   STORAGE: searchOrigin / searchScope / searchContext / searchQuery
-            are tabFields — ride along in the vot-state JSON via
-            usePersistedState (P6k+1).
-
-   WINDOW:
-     __goSearch                  Bridge effect re-binds every render
-                                 to expose the current goSearch
-                                 closure to SelectionToolbar (the
-                                 "Search" action in the selection
-                                 toolbar reads this).
-     navHandoff 'pendingSearchQuery'  ONE-SHOT slot — goSearch takes it
-                                 (read+clear) to pre-fill the search input.
-                                 See utils/nav-handoff.js.
-
-   READS FROM GLOBAL SCOPE (cross-bundle):
-     BOOKS                      For goSearch's context computation
-                                (book title lookup). Lazy (bundle-a-bible):
-                                read only through scopeBookTitle's guard.
-     SCRIPTURE_GENRES           index.html boot constant: the book title
-                                while BOOKS has not loaded.
-     COL_BY_LETTER_SC           For goSearch's volume-context lookup
-                                from the current screen.
-     COL_BY_INDEX_SC            [9] same lookup for volume INDEX screens
-                                (chapter/letter lists offer the chip too).
-     COL_BY_SEARCH_ID           Used by srchVolLookup +
-                                srchResolveLetterId.
-     colLetterArr, colPreface   Used by srchResolveLetterId for
-                                letterNum → letterId resolution.
-     window.VotSearchMini       For handleSearchCommand's 'rebuild-index'
-                                action (delegates to the search engine
-                                in bundle-d since lz1).
-   ═══════════════════════════════════════════════════════════════════════ */
+A hit does not move the reading cursor: it names its place through setSearchLanding (useReadingPositionNav) and the routes
+switch the read tracker off, so a look records no progress. It starts a new trail: the older paths' breadcrumbs (setFromWtlb,
+setFromMatthewCh, setGenreId) outrank fromSearch in the reader's Back, and are let go.
+═══════════════════════════════════════════════════════════════════════ */
 
 import { useRefMirror } from './use-ref-mirror.js';
 import { COL_BY_INDEX_SC, COL_BY_LETTER_SC, COL_BY_SEARCH_ID, colLetterArr, colPreface } from '../data/scripture-resolution.js';
@@ -197,18 +28,15 @@ import { warmSearchAtLaunch } from '../search/warm-at-launch.js';
 import { noteGaveUp } from '../utils/wait-notice.js';
 import { openRouteFresh } from './use-route-focus.js';
 
-/* s04.6: a result whose letter, volume or kind the app cannot find no longer does nothing. */
+/* A result whose letter, volume or kind the app cannot find says so. */
 const cannotOpen = () => noteGaveUp('Couldn’t open that result.');
 
 /**
- * The "In {Book}" scope chip's label for a Bible book. BOOKS ships in the lazy
- * bundle-a-bible, and bible-idx is opened on purpose before it lands (the
- * "Loading Bible" view, which stays up if the load fails), so a bare BOOKS read
- * there threw and the '/' or Ctrl+F shortcut never opened Search (sweep v012).
- * Until the corpus lands, the title comes from index.html's SCRIPTURE_GENRES.
- * @param {string} bookId
- * @returns {string}
- */
+* The book's name for Search's tab. BOOKS ships in the lazy bundle-a-bible, and the book's page opens before it lands: until
+* then the name comes from index.html's SCRIPTURE_GENRES.
+* @param {string} bookId
+* @returns {string}
+*/
 function scopeBookTitle(bookId) {
   const bk = typeof BOOKS !== 'undefined' && BOOKS ? BOOKS[bookId] : null;
   if (bk) return bk.title;
@@ -292,11 +120,11 @@ export function studyChapterIdByNum(studyId, num) {
 }
 
 /**
- * The verses a range lights in its first chapter. Across chapters ("John 14:20-15:3") the end verse is in the end
- * chapter, so the first lights from the start verse to its end (sweep W32): 176 verses is the longest chapter (Psalm
- * 119), and a number past the last verse lights nothing.
- * @param {number} from @param {number|null|undefined} to @param {boolean} across @returns {number[]}
- */
+* The verses a range lights in its first chapter. Across chapters ("John 14:20-15:3") the end verse is in the end
+* chapter, so the first lights from the start verse to its end: 176 verses is the longest chapter (Psalm
+* 119), and a number past the last verse lights nothing.
+* @param {number} from @param {number|null|undefined} to @param {boolean} across @returns {number[]}
+*/
 function versesFrom(from, to, across) {
   const vs = [];
   for (let v = from; v <= (across ? from + 175 : to || from); v++) vs.push(v);
@@ -312,8 +140,8 @@ export function useSearch({
   handleSurprise, goSettings, goHome,
   searchEnabled = true,   // product-3: Settings' Search switch; off leaves no window.__goSearch (the keys, the selection)
 }) {
-  // U10.3 (search200): the search index is built at launch, in idle time after the first chapter has
-  // the page (search/warm-at-launch.js), not the first time Search opens; for the edition read when it starts.
+  // The search index is built at launch, in idle time after the first chapter has the page (search/warm-at-launch.js), for the
+  // edition read when it starts.
   const searchEditionRef = useRefMirror(translation);
   React.useEffect(() => warmSearchAtLaunch({ engine: () => window.VotSearchMini, translation: () => searchEditionRef.current }), [searchEditionRef]);   // a stable ref: once, on mount
   // ── Search tabFields (per-tab state) ────────────────────────────────────
@@ -335,11 +163,10 @@ export function useSearch({
   // Opens the search screen with a computed context snapshot. Takes the
   // navHandoff 'pendingSearchQuery' one-shot to pre-fill from SelectionToolbar.
   const goSearch = () => {
-    openRouteFresh('search'); // a new open, even from a result opened from Search (lw-check-fix-8)
-    // The study fields ride along: a bible-study hit overwrites them, and Back
-    // to a 'bible-study-chapter' origin would otherwise open the hit's study
-    // (sweep v060). So does the journal entry, as one of its words is searched for.
-    // Searched from a result: where the first search was opened stays its way back, and what was asked there what its results are of.
+    openRouteFresh('search'); // a new open, even from a result opened from Search
+  // The study's fields ride along: a study's hit overwrites them, and Back would open the hit's study. So does the journal
+  // entry, as one of its words is searched for.
+  // Searched from a result: where the first search was opened stays its way back, and what was asked there what its results are of.
     const before = fromSearch && searchOrigin ? { before: { ...searchOrigin, before: null }, asked: { query: searchQuery, scope: searchScope, context: searchContext } } : null;
     setSearchOrigin({ screen, bookId, chapterNum, letterId, studyId, studyChapterId, journalEntryId, ...before });
     // Compute the reading-position context so SearchScreen can offer an
@@ -356,7 +183,7 @@ export function useSearch({
       ctx = { kind: 'book', bookId, label: scopeBookTitle(bookId) };
     } else {
       const _scCol = COL_BY_LETTER_SC.get(screen) || COL_BY_INDEX_SC.get(screen);
-      // A collection search never indexes offers no scope: kept to it, every search found nothing (sweep W34).
+      // A collection search does not index gives no tab: kept to it, every search would find nothing.
       if (_scCol) ctx = { kind: 'volume', volumeId: _scCol.searchVolId, label: _scCol.label };
     }
     // Where the reader was (WA3, s-inpage): a letter or a chapter, for Search's "Find … in this letter" row.
@@ -406,7 +233,7 @@ export function useSearch({
       if (o.bookId !== undefined) setBookId(o.bookId);
       if (o.chapterNum !== undefined) setChapterNum(o.chapterNum);
       if (o.letterId !== undefined) setLetterId(o.letterId);
-      // An origin persisted before v060 has no study keys: leave the study alone.
+      // An origin kept by an older version has no study keys: leave the study alone.
       if (o.studyId !== undefined) setStudyId(o.studyId);
       if (o.studyChapterId !== undefined) setStudyChapterId(o.studyChapterId);
       if (o.journalEntryId) setJournalEntryId(o.journalEntryId);
@@ -438,48 +265,23 @@ export function useSearch({
     return null;
   };
 
-  // ── handleSearchSelect — the 80-line result-routing dispatcher ──────────
-  // Two top-level branches:
-  //   (a) entry.__direct: a directly-parsed reference (the engine's
-  //       __direct entries). Sub-dispatched by r.kind: ref-bible /
-  //       named-passage / ref-letter / ref-book.
-  //   (b) Orama doc hits: entry.doc carries kind: verse / chapter-title /
-  //       heading / study-note / cross-ref / letter / letter-title /
-  //       footnote / wtlb / wtlb-title / blessed / blessed-title /
-  //       holy-day / holy-day-title / bible-study.
+  // handleSearchSelect: entry.__direct is a reference the engine read (ref-bible, named-passage, ref-letter, ref-book); else
+  // entry.doc is a text found, by its kind (verse, letter, wtlb, blessed, holy-day, bible-study ...).
   //
-  // Each branch sets the appropriate nav state + setSurpriseAnchor (for
-  // verse-anchor scroll) and routes to the destination screen.
-  // "FIND" LANDS ON THE PASSAGE (2026-09-20). A letter / WTLB / study hit used
-  // to set nav state only, so the letter opened at its first line and the
-  // reader scrolled to find the words again. The matched excerpt now rides the
-  // same `{type:'excerpt'}` anchor "Surprise me" was designed to use:
-  // LetterView / WtlbEntryView resolve it to a block, scroll and flash it, and
-  // — when that unit is the LOADED recording — hand the block to
-  // ReadAlongHighlight as `seekTo`, so the voice goes where the eye went. Bible
-  // hits already carry a verse anchor and take the same seek. `terms` are the
-  // query's (SearchScreen); `entry.terms` the engine's per-hit matched words
-  // (a typo-corrected match), merged the way SrchCard merges them for <mark>.
-  // The engine is a window global (bundle-d): without it, no excerpt — the letter opens
-  // at the top exactly as before, never a thrown dispatch.
-  // `letterId` names the unit the excerpt was cut from: the consumers land it
-  // ONLY on that unit, so an anchor that outlives the landing (the follower
-  // turning the page, the arrows) cannot re-land a stale search on a letter it
-  // was never about. For a study doc that is the CHAPTER id (what LetterView
-  // renders), not doc.letterId (the study).
-  // FIND IN THE UNIT (2026-09-26): the anchor also carries what to find, the
-  // words the result card marked (the query's own, its synonyms, the engine's
-  // matched forms) and the query as typed, for the host's FindInUnit pill
-  // ("flood  2 of 3").
-  // ...by the rule the card marks by (search200 UX D6): `stopTyped`, the small words typed, keeps
-  // the engine's forms of them out (formsToMark). The pill counted "whom" and "whoever" in a letter
-  // opened from a lone "who", words its card left unmarked. The landing's excerpt is still cut as
-  // before (below): a hit only such a form found lands where it was found.
+  // A text opens on the words found: the matched excerpt rides the same `{type:'excerpt'}` anchor "Surprise me" uses.
+  // LetterView / WtlbEntryView resolve it to a block, scroll and flash it, and when that unit is the loaded recording hand the
+  // block to ReadAlongHighlight as `seekTo`, so the voice goes where the eye went. `terms` are the query's; `entry.terms` the
+  // engine's matched words for this hit (a corrected one too), merged the way SrchCard merges them for <mark>. Without the
+  // engine (bundle-d) the letter opens at its top.
+  // `letterId` names the unit the excerpt was cut from, and it lands only there: an anchor that outlives the landing cannot land
+  // again on another letter. For a study that is the chapter's id, not doc.letterId (the study).
+  // The anchor also carries what the host's FindInUnit pill finds ("flood  2 of 3"): the words the card marked, by the card's own
+  // rule (`stopTyped`, the small words typed, keeps the engine's forms of them out: formsToMark).
   const excerptAnchor = (doc, terms, entry, letterId, query, stopTyped) => {
     const own = Array.isArray(terms) ? terms : [];
     const hit = (entry && Array.isArray(entry.terms)) ? entry.terms.filter((t) => own.indexOf(t) < 0) : [];
     const marked = own.concat(formsToMark(hit, own, Array.isArray(stopTyped) ? stopTyped : []));
-    // `typed`: the words the reader typed (and their synonyms), so the pill tells them from the rest (search200 ideas D)
+    // `typed`: the words the reader typed (and their synonyms), so the pill tells them from the rest
     const find = marked.length ? { terms: marked, label: String(query || '').trim() || marked[0], typed: own } : null;
     const found = foundPlace(doc, own, entry);
     return found && { type: 'excerpt', ...found, letterId: letterId || null, find };
@@ -489,22 +291,12 @@ export function useSearch({
    *  @param {string[]} [stopTyped] the small words typed (SearchScreen state.stopTyped) */
   const handleSearchSelect = (entry, terms, query, stopTyped) => {
     setFromSearch(true);
-    setFromLetterStack((/** @type {any[]} */ way) => (way && way.length ? [...way.slice(0, -1), { ...way[way.length - 1], searched: true }] : way));   // the way back it was opened over waits (use-from-letter-stack.js)
-    // v01-04: this unit came from search, so its Back returns to search. A Surprise
-    // breadcrumb left from earlier outranks fromSearch in the letter screens' Back
-    // and sent it Home instead.
+    setFromLetterStack((/** @type {any[]} */ way) => (way && way.length ? [...way.slice(0, -1), { ...way[way.length - 1], searched: true }] : way));   // the way back it was opened over waits (use-from-letter-stack.js); this unit came from search, so its Back returns to search,
+  // not to an earlier Surprise's Home
     if (typeof setFromSurprise === 'function') setFromSurprise(false);
-    // Wave 0 (sticky genreId): genreId (a tab kept from before 12-22, when a group's
-    // books had a screen of their own) is consulted by the bible-idx / matthew-idx / single-chapter back
-    // branches, but goHome doesn't clear it — so it can outlive the genre
-    // visit that set it. Every search-result dispatch is a non-genre entry
-    // into the corpus; clear it here (once, top-level) so a later
-    // index-level Back can't misroute into a genre never visited this leg.
+    // a group's page, in a tab kept from an older version, is not where a result came from
     setGenreId(null);
-    // search200 UX B1: a new trail for the breadcrumbs only an older path sets.
-    // They outrank fromSearch in the reader's back: a fromWtlb left by a WTLB
-    // entry's {{nav}} hop sent a hit's Bible chapter back to that entry, and a
-    // fromMatthewCh sent a hit's letter back to Matthew.
+    // a new trail: these outrank fromSearch in the reader's Back
     if (typeof setFromWtlb === 'function') setFromWtlb(null);
     if (typeof setFromMatthewCh === 'function') setFromMatthewCh(null);
     // Track D: a chapter picked from the index a book-level hit opens backs to that index;
@@ -629,8 +421,7 @@ export function useSearch({
       return;
     }
     if (action === 'random') {
-      // Cross-domain handoff to discovery (handleSurprise will become
-      // useSurprise per the Phase 1 dissolution plan).
+      // "random" is the app's Surprise me
       handleSurprise();
       return;
     }

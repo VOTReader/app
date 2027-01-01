@@ -46,8 +46,8 @@ function collectionOf(/** @type {any} */ doc) {
   return (kind && kind.label) || 'another collection';
 }
 
-/* "Also in N places" did not say what a place is (search200 audit 144): the row names the collections the passage
-   is also in, in the reprints' order. One collection held twice says so; past three, the first two and a count. */
+/* "Also in": the row names the collections the passage is also in, in the reprints' order. One collection held twice says so;
+past three, the first two and a count. */
 export function alsoInLabel(/** @type {any[]} */ reprints) {
   const names = [];
   for (const r of reprints) { const c = collectionOf(r.doc); if (!names.includes(c)) names.push(c); }
@@ -70,15 +70,15 @@ export function cardTerms(entry, terms, stopTyped) {
     : terms;
 }
 
-/** Where a hit's quote opens: a text only the meaning search found (engine.js meaningFirst)
- *  names the passage the model matched (sweep W33). @param {any} entry @param {any} doc */
+/** Where a hit's quote opens: a text only the meaning search found (engine.js meaningFirst) names the passage the model
+*  matched. @param {any} entry @param {any} doc */
 function cardPlaceStart(entry, doc) {
   return doc && typeof entry.placeStart === 'number' && entry.placeStart >= 0 &&
     entry.placeStart < String(doc.text || '').length ? entry.placeStart : undefined;
 }
 
-/** Where a card found by its words quotes its text, which is where its tap opens it (snippet.js landingSpot, 2026-12-23):
- *  a unit's own words, never a place the engine named (cardPlaceStart). @param {any} sm @param {any} entry @param {any} doc @param {string[]} terms */
+/** Where a card found by its words quotes its text, which is where its tap opens it (snippet.js landingSpot):
+*  a unit's own words, never a place the engine named (cardPlaceStart). @param {any} sm @param {any} entry @param {any} doc @param {string[]} terms */
 function cardSpot(sm, entry, doc, terms) {
   return doc && PLACE_UNIT[doc.kind] && doc.text && sm && typeof sm.landingSpot === 'function' ? sm.landingSpot(doc.text, terms || [], entry.terms) : null;
 }
@@ -123,10 +123,10 @@ export function cardHeads(doc) {
 }
 
 /**
- * The passage a card shows, as plain words: what Best Matches compares to fold a reprint
- * under its original (srch-reprints.js, search200 UX B10 2). '' with no snippet engine.
- * @param {any} entry @param {string[]} terms @param {string[]} [stopTyped]
- */
+* The passage a card shows, as plain words: what All compares to fold a reprint
+* under its original (srch-reprints.js). '' with no snippet engine.
+* @param {any} entry @param {string[]} terms @param {string[]} [stopTyped]
+*/
 export function cardPassage(entry, terms, stopTyped) {
   const doc = entry && entry.doc;
   const sm = /** @type {any} */ (window).VotSearchMini;
@@ -138,13 +138,12 @@ export function cardPassage(entry, terms, stopTyped) {
 }
 
 /**
- * WHY THIS MATCHED (search200 ideas E, PICKS.md E): the card's one quiet line under its snippet, from the reason
- * snippet.js whyMatched reads off the card's own text when it renders. His name as the text writes it, then the
- * typed one ("YahuShua = Jesus"); the typed word, then the word that matched ("shepherd → pastor"); "KJV wording";
- * "by meaning". '' for no reason (an exact card). Pure.
- * @param {any} why  whyMatched's reason
- * @returns {string}
- */
+* Why this matched: the card's one quiet line under its snippet, from the reason snippet.js whyMatched reads off the card's own
+* text when it renders. His name as the text writes it, then the typed one ("YahuShua = Jesus"); the typed word, then the word
+* that matched ("shepherd → pastor"); "KJV wording"; "by meaning". '' for no reason (an exact card). Pure.
+* @param {any} why  whyMatched's reason
+* @returns {string}
+*/
 export function whyLine(why) {
   if (!why || typeof why !== 'object') return '';
   if (why.kind === 'kjv') return 'KJV wording';
@@ -201,14 +200,13 @@ export function CitingLetters({ letters, onOpenCite }) {
 export const citedPlace = (r) => (r && r.kind === 'ref-bible' && r.bookId && r.chapter && !r.chapterEnd
   ? [{ bookId: String(r.bookId), chapter: Number(r.chapter), verse: r.verseStart || null, verseEnd: r.verseEnd || null }] : null);
 
-/* `also`: the reprints Best Matches folded under this card (search200 UX B10 2), offered in an
-   "Also in N places" row after the snippet, each its own tap. `why`: '' for a row whose own line says how all of it
-   matched ("Nearest by meaning"), so no card repeats it; left out, a card the typed words did not find as typed says so
-   (search200 ideas E/G).
-   `place`: what the reader's place in the list is kept by (utils/scroll-place.js PLACES).
-   `pick`: a place typed by its name is taken with one tap, its whole card the button (the link sheet).
-   `lite`: a card of the page's first few, with no list of the other places its text says the words in. `entry.known`:
-   what the reader knows of it ("opened yesterday", SearchScreen). */
+/* `also`: the reprints folded under this card, offered in an "Also in N places" row after the snippet, each its own tap.
+`why`: '' for a row whose own line says how all of it matched ("Nearest by meaning"), so no card repeats it; left out, a card
+the typed words did not find as typed says so.
+`place`: what the reader's place in the list is kept by (utils/scroll-place.js PLACES).
+`pick`: a place typed by its name is taken with one tap, its whole card the button (the link sheet).
+`lite`: a card of the page's first few, with no list of the other places its text says the words in. `entry.known`:
+what the reader knows of it ("opened yesterday", SearchScreen). */
 export function SrchCard({ entry, terms, onSelect, isDirect, memo = '', where = '', place = undefined, stopTyped = undefined, also = undefined, why = undefined, listenRef = null, onOpenCite = null, lite = false, pick = false }) {
   const doc = (!isDirect && entry && entry.doc) || null;
   // FEAT1 (s-ref): the letters citing this reference (a verse, a range in one chapter, or a whole chapter)
@@ -224,14 +222,12 @@ export function SrchCard({ entry, terms, onSelect, isDirect, memo = '', where = 
   };
   const hlTerms = cardTerms(entry, terms, stopTyped);
   const other = useFoundWords(doc ? entry : null);
-  // Every OTHER place this unit says the words (Brianna, 2026-09-26): a letter's
-  // snippet shows one passage, and the passage she was looking for sat three
-  // hits further down the same letter with nothing to say it was there.
+  // Every other place this unit says the words: a letter's snippet shows one passage, and the one looked for may sit further
+  // down the same letter.
   const unit = doc ? PLACE_UNIT[doc.kind] : undefined;
   const placeText = unit ? doc.text || '' : '';
   const termsKey = (hlTerms || []).join('\u0001');
-  // Why a card the typed words did not find as typed is there (search200 ideas E): read here, for the cards on
-  // screen, never in the search.
+  // Why a card the typed words did not find as typed is there: read here, for the cards on screen, never in the search.
   const typedKey = (terms || []).join('\n');
   const kjvFound = !!(doc && entry.kjvWording);
   const byMeaning = !!(doc && entry.byMeaning);
@@ -241,9 +237,8 @@ export function SrchCard({ entry, terms, onSelect, isDirect, memo = '', where = 
     return whyLine(sm.whyMatched(whyText(doc), hlTerms || [], terms || [], { kjv: kjvFound, meaning: byMeaning })) || (entry.byTopic ? 'on this topic' : '');
     // eslint-disable-next-line react-hooks/exhaustive-deps -- termsKey and typedKey are the term lists by value.
   }, [why, doc, termsKey, typedKey, kjvFound, byMeaning]);
-  // A text only the meaning search found (engine.js meaningFirst) names the passage the model
-  // matched: the snippet quotes the window that opens there, where the reader will land, and
-  // not the typed words' densest window further on (sweep W33), which the places list offers.
+  // A text only the meaning search found names the passage the model matched: the snippet quotes the window that opens there,
+  // where the reader will land, not the typed words' densest window further on, which the places list offers.
   const placeStart = cardPlaceStart(entry, doc);
   const spot = React.useMemo(() => (placeStart === undefined ? cardSpot(/** @type {any} */ (window).VotSearchMini, entry, doc, terms) : null),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- termsKey and typedKey are the term lists by value.
@@ -340,16 +335,16 @@ export function SrchCard({ entry, terms, onSelect, isDirect, memo = '', where = 
   const titled = own.titled;
   const body = other ? other.text : own.body;
   const lang = other ? translationLang(other.edition, body) : undefined;
-  // A title marks the typed words it holds (search200 B6): a letter found by its title, whose
-  // body never says them, showed no mark anywhere. A reference ("Psalms 23:1") is a place, unmarked.
+  // A title marks the typed words it holds: a letter found by its title may never say them. A reference ("Psalms 23:1") is a
+  // place, unmarked.
   const smHead = /** @type {any} */ (window).VotSearchMini;
   const headSpans = named && hlTerms && hlTerms.length && smHead && typeof smHead.highlightSpans === 'function'
     ? smHead.highlightSpans(headline, hlTerms, terms) : null;
   const card = (
     <button className="srch-card" data-place={place} onClick={() => onSelect(entry)}>
-      {/* WA3 (s-results, s-scriptures): no tags. The kind is said to a screen reader; the edition, a verse's heading
-          and the place are one meta line (beside a verse's reference, under a title). W0: the engine's raw
-          translation id ('rnkjv') reads through the TRANSLATION_OPTIONS registry ('NKJV-R'), never uppercased. */}
+      {/* No tags. The kind is said to a screen reader; the edition, a verse's heading and the place are one meta line (beside a verse's
+  reference, under a title). The engine's raw translation id ('rnkjv') reads through the TRANSLATION_OPTIONS registry
+  ('NKJV-R'), never uppercased. */}
       <div className="srch-card-top">
         <span className="srch-card-ref">{headSpans ? markSpans(headSpans) : headline}</span>
         <span className="sr-only">{' ' + meta.label}</span>
