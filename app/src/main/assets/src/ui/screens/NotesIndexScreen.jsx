@@ -280,8 +280,8 @@ export function NotesIndexScreen({ onBack, onOpenNote, onEditNote, onMoveNote, o
   };
   /** @param {any} note */
   const rowMenu = (note) => ({ label: 'Note options: ' + noteSourceLabel(note), onClick: () => setNoteMenu(note) });
-  /** Its own words, or where it stands. @param {any} note */
-  const noteHead = (note) => { const own = noteWritten(note), head = cutAtWord(own, 120); return !own ? noteSourceLabel(note) : head === own ? own : head + '…'; };
+  /** Its own words, or those it stands by. @param {any} note */
+  const noteHead = (note) => { const own = noteWritten(note) || normalizeExcerptDisplay(note.fullText), head = cutAtWord(own, 120); return !own ? noteSourceLabel(note) : head === own ? own : head + '…'; };
 
   const emptyAll = (
     <EmptyState icon="note" title="No notes yet"
