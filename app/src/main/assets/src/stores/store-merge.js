@@ -447,13 +447,21 @@ export function withoutDeleted(here, there, only) {
   return { ..._obj(here), list: _arr(_obj(here).list).filter((r) => !(r && at(there, r.id) > 0 && at(there, r.id) >= _stamp(r) && !at(here, r.id) && (!only || only(r.id)))) };
 }
 
+/** What either of two journals says was deleted: the last fifty, each with the later of its two times. Null when there is none.
+ *  @param {any} a @param {any} b @returns {{ gone: Record<string, number> } | null} */
+export function goneOf(a, b) {
+  /** @type {Record<string, number>} */ const out = { ..._obj(_obj(a).gone) };
+  for (const [id, at] of Object.entries(_obj(_obj(b).gone))) out[id] = Math.max(at, out[id] || 0);
+  const last = Object.entries(out).sort((x, y) => y[1] - x[1]).slice(0, 50);
+  return last.length ? { gone: Object.fromEntries(last) } : null;
+}
+
 /** The journal: `{ list: entry[] }`, where an entry changed in two windows keeps what was written in each. `gone` is what
  *  either window deleted, and when (journal-store.js remove): the last fifty. An entry deleted here after the other window last
  *  wrote in it stays deleted, though this window had not seen those words (12-27): its photos had gone with it. */
 export function mergeJournalStore(base, ours, theirs) {
   const B = _byId(_obj(base).list), O = _byId(_obj(ours).list), T = _byId(_obj(theirs).list);
-  const gone = Object.entries({ ..._obj(_obj(theirs).gone), ..._obj(_obj(ours).gone) }).sort((x, y) => y[1] - x[1]).slice(0, 50);
-  return { ...(gone.length ? { gone: Object.fromEntries(gone) } : null), list: mergeListStore(base, ours, withoutDeleted(theirs, ours, (id) => B.has(id) && !O.has(id))).list.map((/** @type {any} */ r) => {
+  return { ...goneOf(theirs, ours), list: mergeListStore(base, ours, withoutDeleted(theirs, ours, (id) => B.has(id) && !O.has(id))).list.map((/** @type {any} */ r) => {
     const b = B.get(r.id), o = O.get(r.id), t = T.get(r.id);
     if (!b || !o || !t || !_changed(b, o) || !_changed(b, t)) return r;
     // Newer than either: a window that holds one of the two has to see that this is another.

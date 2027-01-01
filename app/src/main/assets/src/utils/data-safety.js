@@ -75,7 +75,7 @@
 import { IDBAdapter } from '../stores/idb-adapter.js';
 import { storesNotLoaded, storesUnreadable, registeredStores, setStoreWriteFence, isStoreWriteFenced, LS_CLEANUP_DONE_KEY } from '../stores/cached-store.js';
 import {
-  mergeAnnotationsStore, mergeMapStore, mergeArrayStore, mergePlanStore, mergeListStore, mergeStateStore, putBackJournal, putBackNotes, withoutDeleted,
+  mergeAnnotationsStore, mergeMapStore, mergeArrayStore, mergePlanStore, mergeListStore, mergeStateStore, putBackJournal, putBackNotes, withoutDeleted, goneOf,
 } from '../stores/store-merge.js';
 import { DiagnosticLog } from './diagnostic-log.js';
 import { StorageHealth } from './storage-health.js';
@@ -626,7 +626,7 @@ function _arm(sink, summary, savedJson) {
  *  @param {string} n @param {any} a @param {any} b @param {any} [opts] */
 function _joined(n, a, b, opts) {
   if (n !== 'vot-journal') return mergeForRestore(n, a, b, opts);
-  return { ...mergeForRestore(n, withoutDeleted(a, b), withoutDeleted(b, a)), gone: { ...obj(b).gone, ...obj(a).gone } };
+  return { ...mergeForRestore(n, withoutDeleted(a, b), withoutDeleted(b, a)), ...goneOf(a, b) };
 }
 
 /**
