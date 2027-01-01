@@ -394,11 +394,7 @@ export function snippet(text, terms, maxLen) {
   maxLen = maxLen || 180;
   if (!text) return '';
   const m = bestIn(cardOccurrences(text, terms), maxLen);
-  if (!m) {
-    if (pastHeader(text, 0) > 0) return snippetAt(text, 0, maxLen);
-    if (text.length <= maxLen) return text;
-    return text.slice(0, closeBetweenWords(text, 0, maxLen, 0)) + '…';
-  }
+  if (!m) return snippetAt(text, 0, maxLen);
   return clipAround(text, m, maxLen);
 }
 

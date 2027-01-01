@@ -54,7 +54,7 @@ describe('the words it quotes', () => {
       expect([width, /[a-z]$/i.test(text.slice(0, at)) && /^[a-z]/i.test(bare), /[a-z]$/i.test(bare) && /^[a-z]/i.test(text.slice(at + bare.length))]).toEqual([width, false, false]);
       expect([width, out.startsWith('…'), out.endsWith('…')]).toEqual([width, at > 0, at + bare.length < text.length]);
     }
-    expect([snippet('short text', []), snippet('', ['x']), snippet('The long road home', ['zebra'], 8), snippetAt('Preface. Remember now your Creator in the days', 9, 30)]).toEqual(['short text', '', 'The long…', 'Remember now your Creator in…']);
+    expect([snippet('short text', []), snippet('', ['x']), snippet('The long road home', ['zebra'], 8), snippet('The long road home', ['zebra'], 9), snippetAt('Preface. Remember now your Creator in the days', 9, 30)]).toEqual(['short text', '', 'The long…', 'The long…', 'Remember now your Creator in…']);
   });
 
   it.each(/** @type {[string, string[], string, string][]} */ ([
