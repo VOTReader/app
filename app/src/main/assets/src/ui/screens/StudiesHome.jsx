@@ -37,6 +37,7 @@ export function studiesInOrder(getStudyById) {
 export function StudiesHome({ studies, studiesLoading, studiesError, onRetry, onSelectStudy, onBack, backLabel = 'Back to Read', onSearch, history = null, onContinue }) {
   // The Matthew Study Bible is on this list, and its text is a lazy file: on its way before it is picked.
   useLazyCorpus('matthew');
+  useLazyCorpus('vot');   // the list of the recordings
   // `studies` is studiesInOrder's list, the Matthew Study Bible in it.
   // studiesLoading is true while bible-studies.js is fetched the first time.
   const list = studies || [];
@@ -57,6 +58,7 @@ export function StudiesHome({ studies, studiesLoading, studiesError, onRetry, on
      sentence behind it in its title. A locked study promises nothing yet. */
   const factsOf = (s) => {
     if (s.locked) return 'Not ready yet';
+    if (!s.isMatthewStudy && (typeof AUDIO_MANIFEST === 'undefined' || !AUDIO_MANIFEST)) return sizeOf(s).replaceAll(' · ', '\u00a0· ');   // not known yet: "Text only" was said of Purity
     const coverage = studyCoverage(s);
     const copy = coverageCopy(coverage.state);
     // "16 parts · ~36 min · Listen to 14 of 16": the parts are named once, where the size stands before it
