@@ -321,7 +321,8 @@ export function NotesIndexScreen({ onBack, onOpenNote, onEditNote, onMoveNote, o
             </button>
           </div>
         )}
-        {!drilledNbId && (
+        {/* With no note and no notebook there is one thing to say, not the same twice. */}
+        {!drilledNbId && allNotes.length + notebooks.length > 0 && (
           <Segmented label="Notes view" className="lib-seg" value={tab}
             options={[{ id: 'all-notes', label: 'All notes' }, { id: 'notebooks', label: 'Notebooks' }]}
             onChange={(id) => setTab(/** @type {'notebooks' | 'all-notes'} */ (id))} />
