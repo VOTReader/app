@@ -65,6 +65,9 @@ const OPENINGS = [
   [/^(?:(?:tell|teach|show)\s+me\s+(?:more\s+)?about|explain)\s+/],
   [/^(?:everything|anything|something|info(?:rmation)?|teachings?|lessons?|thoughts?)\s+(?:about|on|regarding)\s+/],
   [/^(?:the\s+)?(?:biblical\s+|bible\s+)?(?:meaning|definition)\s+of\s+/],
+  // "what is heaven like", "what do angels look like", "what will the new earth be like"
+  [/^what\s+(?:is|are|was|were)\s+(.+?)\s+like$/, null, 'what'],
+  [/^what\s+(?:will|does|do|did|would)\s+(.+?)\s+(?:be|look)\s+like$/, null, 'what'],
   // "who is melchizedek", "what are the feasts"
   [/^(?:who|what)\s+(?:is|are|was|were)\s+(?:(?:a|an|the)\s+)?/, null, 'what'],
 ];
@@ -116,6 +119,17 @@ export function readAsk(query) {
   }
   topic = topic.trim();
   return topic !== q && /[\p{L}\p{N}]{3}/u.test(topic) ? { topic, side, kind } : null;
+}
+
+/* What comes after death is asked with as many words as there are of whom ("what happens to us when we die", "where does your soul go
+   after you die", "do dogs go to heaven"): it is one question, a child's or an animal's aside. */
+const DIES = '(?:(?:right|immediately|directly|straight|just|shortly) )?(?:when|after|once|if|at|as soon as) (?:\\S+ ){0,3}?(?:die|dies|dead|death|pass away|passes away|passes)';
+const AFTER_DEATH = [`^what (?:really |actually |exactly )?(?:happens?|will happen|becomes?)(?: (?:to|of) (.+?))? (${DIES})$`, `^where (?:do|does|will) (.+?) go (${DIES})$`, `^(?:do|does|will|can) (.+?) go (?:straight |directly |right )?to heaven(?: (${DIES}))?$`].map((s) => new RegExp(s));
+/** @type {Array<[RegExp, string]>} */ const OF_WHOM = [[/\b(?:bab(?:y|ies)|infants?|child|children|kids?|unborn|miscarried|stillborn)\b/, 'babies in heaven'], [/\b(?:dogs?|cats?|pets?|animals?|horses?)\b/, 'pets in heaven']];
+/** A question of what comes after death as its subject lists it (tools/letter-topics); '' for any other. @param {string} q  its words alone @returns {string} */
+export function afterDeath(q) {
+  const m = AFTER_DEATH.map((re) => re.exec(q)).find(Boolean), whom = m && OF_WHOM.find(([who]) => who.test(m[1] || ''));
+  return whom ? whom[1] : m && m[2] ? 'what happens when we die' : '';
 }
 
 /** What a reader does with a thing, off it: "take the vaccine" is of the vaccine. Only to look for an everyday word: "believe in god" and

@@ -134,7 +134,8 @@ const keyOf = (/** @type {string} */ f) => subjectKey(expandContractions(f));
 const named = new Map(rowsOf.map((s) => [keyOf(s.name), s.name]));
 const subjects = rowsOf.map((s) => {
   const verses = (s.verses || []).map(verseOf).join(' ');
-  const typed = s.forms.filter((/** @type {string} */ f, /** @type {number} */ i) => !ofSelf(f) && (!s.topic || !i || !letterSays(f)));
+  // (`names`: words the letters say too, and the texts that say them are not the letters for it: "jesus")
+  const typed = (s.names || []).concat(s.forms.filter((/** @type {string} */ f, /** @type {number} */ i) => !ofSelf(f) && (!s.topic || !i || !letterSays(f))));
   // a name no reader voted on has the subject's own verses ("numbness"), and is a word all the same
   for (const f of typed) { const k = topicKey(f); const coined = /^[a-z]{3,}$/.test(f) && !E.knows(f); if (verses && k && (coined || (k.includes(' ') && !verseSays(f))) && k.split(' ').length <= NAME_WORDS && !out[k]) { out[k] = verses; if (coined) own.push(f); } }
   const names = typed.map(keyOf).filter((/** @type {string} */ k) => k && (named.get(k) || s.name) === s.name && !taken.has(k) && taken.add(k));
@@ -147,7 +148,8 @@ const subjects = rowsOf.map((s) => {
     if (i < 0) throw new Error('letter-topics "' + s.name + '": ' + t.unit + ' does not hold "' + t.words + '"');
     if (/[\p{L}\p{N}]$/u.test(text.slice(0, i)) && /^[\p{L}\p{N}]/u.test(t.words)) throw new Error('letter-topics "' + s.name + '": ' + t.unit + ' opens inside a word: "' + t.words + '"');
   }
-  return [s.name, s.topic ? 1 : 0, names.join(','), says.join(','), verses, ...s.texts.map((/** @type {any} */ t) => t.unit + '|' + t.words)];
+  // (a question of a subject without verses of its own has those its name was voted)
+  return [s.name, s.names ? 2 : s.topic ? 1 : 0, names.join(','), says.join(','), verses || (says.length ? (out[topicKey(s.name)] || '').split(' ').slice(0, 8).join(' ') : ''), ...s.texts.map((/** @type {any} */ t) => t.unit + '|' + t.words)];
 });
 const words = [...lists.keys()].filter((n) => /^[a-z]{3,}$/.test(n) && topics.has(topicKey(n)) && !E.knows(n)).concat(own).filter((n, i, all) => all.indexOf(n) === i).sort();
 

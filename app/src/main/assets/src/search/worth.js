@@ -83,7 +83,7 @@ export function versesOf(list) {
    their words, so "lonely" was the letter on the shape of the earth ("the lone island"). search-worth.json `subjects`
    (tools/letter-topics): each subject by the names it is typed by, and the few letters that speak to it, best first, with the
    words each opens on. */
-/** @typedef {{ name: string, topic: number, verses: string, texts: string[][] }} Subject  `topic`: 0 for one of the reader's own life; a text: its unit, the words it opens on */
+/** @typedef {{ name: string, topic: number, verses: string, texts: string[][] }} Subject  `topic`: 0 for one of the reader's own life, 2 where its letters lead whatever says the word; a text: its unit, the words it opens on */
 /* A name is matched whole: only words that say nothing are left off, for "my hope is you" and "they said to him" are lines, not
    the subjects hope and comfort. */
 const LIGHT = /^(?:i|me|my|we|our|us|an?|the|ha(?:ve|s|d)|so|very|really|just|too|still|always|again|now|anymore|lately|today|tonight|please|also|ever|like|that)$/;

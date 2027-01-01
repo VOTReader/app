@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { plainTopics, readAsk, undone } from './ask.js';
+import { afterDeath, plainTopics, readAsk, undone } from './ask.js';
 
 const topic = (q) => { const a = readAsk(q); return a && a.topic; };
 const side = (q) => { const a = readAsk(q); return a && a.side; };
@@ -43,6 +43,8 @@ describe('readAsk: the topic a question asks for', () => {
     expect(topic('meaning of selah')).toBe('selah');
     expect(topic('selah meaning')).toBe('selah');
     expect(topic('tell me about hell')).toBe('hell');
+    expect(['what is heaven like', 'what will the new earth be like', 'what do angels look like'].map(topic)).toEqual(['heaven', 'the new earth', 'angels']);
+    expect(readAsk('what does gods voice sound like')).toBeNull();
     expect(readAsk('show me verses about hell')).toEqual({ topic: 'hell', side: 'scriptures', kind: 'topic' });
   });
   it('a letter asked for by its subject', () => {
@@ -73,6 +75,14 @@ describe('readAsk: the topic a question asks for', () => {
     expect(side('tithing in the bible')).toBe('scriptures');
     expect(['science and the bible', 'evolution vs the bible'].map((q) => readAsk(q))).toMatchObject([{ topic: 'science', side: null }, { topic: 'evolution', side: null }]);
   });
+});
+
+it('what comes after death is one question, whoever it is asked of; a child\'s and an animal\'s are their own', () => {
+  const of = (/** @type {string} */ name, /** @type {string[]} */ list) => expect(list.map((q) => [q, afterDeath(q)])).toEqual(list.map((q) => [q, name]));
+  of('what happens when we die', ['what happens when we die', 'what happens to us when we die', 'what happens to a person when they die', 'what happens right after you die', 'what becomes of us after death', 'where does your soul go when you die', 'where do people go after they die', 'do we go to heaven when we die']);
+  of('babies in heaven', ['do babies go to heaven', 'what happens to babies when they die']);
+  of('pets in heaven', ['do dogs go to heaven', 'what happens to animals when they die', 'where do pets go when they die']);
+  of('', ['what happened when jesus died', 'who goes to heaven', 'do we go to heaven', 'what happens when we pray', 'where do we go to pray']);
 });
 
 describe('plainTopics: what a plain question may be about, the whole of it first', () => {

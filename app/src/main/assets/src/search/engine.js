@@ -61,7 +61,7 @@ import { buildTitles, titleSteps, titleWords, nearWords } from './titles.js';
 import { lexiconSteps } from './lexicon.js';
 import { buildNoteDocs, notesSearcherAsync } from './notes-index.js';
 import { passageTable, bestPassage } from './passages.js';
-import { plainTopics, readAsk, undone } from './ask.js';
+import { afterDeath, plainTopics, readAsk, undone } from './ask.js';
 import { roundNumbers } from './numbers.js';
 import { lettersOf, readDate } from './letter-dates.js';
 import { sideOf } from './page-order.js';
@@ -2842,6 +2842,7 @@ const EVERYDAY_LONGEST = 5;
 async function inTheirWords(query, r, options) {
   const o = options || {}, unsaid = [...(r.absent || []), ...(r.lost || []), ...(r.corrections || []).map((/** @type {any} */ c) => c.from)];
   if (!unsaid.length || o.asTyped || o.scope || (r.asked && r.asked.from)) return r;
+  if (subjectOf(query)) return { ...r, absent: [], lost: [] };   // (a subject's own name has its letters, whatever word of it none says: "unsaved family")
   const plain = r.asked ? r.asked.topic : expandContractions(query);
   const words = asName(undone(plain)).split(' '), gone = new Set(unsaid.map(asName)), theirs = new Set(), typed = new Set(), line = [];
   for (let i = 0; i < words.length; i++) {
@@ -2918,8 +2919,10 @@ async function search(query, options) {
   const r = as.aborted || line ? as : await inTheirWords(query, as, options);
   if (r.aborted) return r;
   const list = line ? lineFirst(r, line) : r, without = stats.without || [];
-  // (his own Bible not there, the others do not stand in for it)
-  const found = others && !without.includes('scriptures') ? await askedOfOthers(list, others, line, query, options).catch((e) => { othersFault(e); return list; }) : list;
+  // (his own Bible not there, the others do not stand in for it; and a question the letters answer is no line of theirs: "is god real" is not
+  // the opening of "Is God really able…")
+  const answered = !line && r.asked && r.asked.from && /^(?:is|are|was|do|does|did|can|will|should|who|what|when|where|why|how)\b/i.test(query.trim());
+  const found = others && !answered && !without.includes('scriptures') ? await askedOfOthers(list, others, line, query, options).catch((e) => { othersFault(e); return list; }) : list;
   const said = saidFirst(found, applyCorrections(expandContractions(query), found.corrections || []));
   return { ...said, ...(without.length && { without }) };
 }
@@ -3185,8 +3188,9 @@ async function searchTopic(query, options) {
     const has = new Set(held.results.map((e) => docKey(e.doc)));
     return { ...r, results: held.results.concat(r.results.filter((/** @type {any} */ e) => !has.has(docKey(e.doc)))) };
   }
-  let ask = free ? readAsk(plain) : null;
   if (free) await Promise.all([readerWords(), worthReady()]);
+  // (a passage named in a question's words is that passage: "what did jesus look like")
+  let ask = free && (readReference(query, options || {}) || {}).kind !== 'named-passage' ? readAsk(plain) : null;
   const named = free ? nameSlip(plain) : null;
   const run = joinApostropheS(kjvEncode(plain));
   if (!(options && options._slip) && (named || (free && run.length > 1 && run.some((w) => (searchData().ALIKE || {})[w])))) {
@@ -3198,7 +3202,7 @@ async function searchTopic(query, options) {
     // (once, and only a line it changes: "saved," read as a slip of "saved" asked the same again for ever)
     if (mended !== plain) return { ...(await searchTopic(mended, { ...options, _slip: true })), corrections: [slip] };
   }
-  const self = free && !scope ? saidOf(plain) : undefined;
+  const after = free && !scope ? afterDeath(asName(plain)) : '', self = free && !scope ? saidOf(plain) || (after ? saidOf(after) : undefined) : undefined;
   const own = self && (await ownWords(query, plain, self, options));
   if (own) return own;
   // a plain question ("how do i pray", "is it a sin to drink alcohol") about a topic readers voted on, or an everyday word ("is getting drunk a sin")
@@ -3243,7 +3247,7 @@ async function searchTopic(query, options) {
         const rest = r.results.filter((/** @type {any} */ e) => !mine.has(docKey(e.doc)));
         r.results = [...sayers.slice(0, 2), ...rest.slice(0, 1), ...sayers.slice(2), ...rest.slice(1)];
       }
-      if (r.results.length || (r.parsed && r.parsed.kind !== 'text')) return { ...(kind === 'topic' && (side !== 'scriptures' || r.results.some(on)) ? lettersFirst(r, said || topic, options, side ? 0 : 4) : r), ...(known && known === plainly[0] ? {} : { asked: { topic: applyCorrections(said || topic, r.corrections || []), side, ...(said ? { from: topic } : {}) } }) };
+      if (r.results.length || (r.parsed && r.parsed.kind !== 'text')) return { ...(kind === 'topic' && (side !== 'scriptures' || r.results.some(on)) ? lettersFirst(r, said || topic, options, side ? 0 : 4) : r), ...(known && known === plainly[0] && !said ? {} : { asked: { topic: applyCorrections(said || topic, r.corrections || []), side, ...(said ? { from: topic } : {}) } }) };
     }
   }
   // a subject's longer name no text says is a topic too ("god seems silent")
@@ -3294,12 +3298,13 @@ function lettersFirst(r, topic, options, at = 4) {
   const lacks = r.lacks && r.lacks.volumes && r.lacks.volumes.length;
   /** @type {Map<string, any>} */ const order = new Map();
   const put = (/** @type {any} */ e) => { if (e && !order.has(docKey(e.doc))) order.set(docKey(e.doc), e); };
-  mine.slice(0, 3).filter(titled).forEach(put);
-  const say = mine.filter((e) => e.says);   // a phrase a few texts say is theirs ("be still")
+  const all = row.topic === 2;   // (its letters, whatever says the word: "jesus christ")
+  if (!all) mine.slice(0, 3).filter(titled).forEach(put);
+  const say = all ? [] : mine.filter((e) => e.says);   // a phrase a few texts say is theirs ("be still")
   if (say.length < 4) say.forEach(put);
   for (const [unit, words] of row.texts) {
     // the text its words found first keeps a place among the first; for a feeling, only one with the word in its title ("alone": "Trust in God Alone")
-    if (order.size === 2) put(row.topic ? mine[0] : mine.slice(0, 3).find(inTitle));
+    if (order.size === 2 && !all) put(row.topic ? mine[0] : mine.slice(0, 3).find(inTitle));
     const e = resultAt(unitId(unit), words, { byTopic: true });
     const own = e && mine.find((x) => docKey(x.doc) === docKey(e.doc));
     put(own ? { ...own, placeStart: e.placeStart, byTopic: true } : e);

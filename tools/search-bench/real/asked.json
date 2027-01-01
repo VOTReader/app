@@ -200,6 +200,22 @@
   {
    "q": "racism",
    "e": "."
+  },
+  {
+   "q": "jesus",
+   "e": "Call Upon The Name|Death and Deliverance|The Messiah|john 3:16"
+  },
+  {
+   "q": "rock music",
+   "e": "Seek The Lord|Purity|Music"
+  },
+  {
+   "q": "unsaved family",
+   "e": "Be Instant|Hearts Changed|acts 16:31"
+  },
+  {
+   "q": "women preachers",
+   "e": "1timothy 2"
   }
  ],
  "story": [
@@ -407,7 +423,7 @@
   },
   {
    "q": "who is timothy",
-   "e": "Timothy"
+   "e": "Timothy|Know That Which Has Been Poured Out"
   },
   {
    "q": "what are the volumes of truth",
@@ -500,6 +516,38 @@
   {
    "q": "what is the mark of the beast",
    "e": "The Mark|Mark of the Beast|revelation 13"
+  },
+  {
+   "q": "what happens to us when we die",
+   "e": "Death and Awakening"
+  },
+  {
+   "q": "do babies go to heaven",
+   "e": "To Whom Does The Kingdom|Children’s Inheritance"
+  },
+  {
+   "q": "is god real",
+   "e": "Origin of Life|God Eternal|romans 1:20|psalms 19:1"
+  },
+  {
+   "q": "what is my purpose",
+   "e": "I AM HE|Made For The Son|isaiah 43:7"
+  },
+  {
+   "q": "who is jesus",
+   "e": "Call Upon The Name|Death and Deliverance|The Messiah|matthew.* 16:16"
+  },
+  {
+   "q": "what does yahushua mean",
+   "e": "The Name of The Lord|matthew.* 1:21"
+  },
+  {
+   "q": "will we know each other in heaven",
+   "e": "Make Way for the Coming|Death and Awakening|1thessalonians 4"
+  },
+  {
+   "q": "what is heaven like",
+   "e": "Kingdom and Heaven|john 14:2"
   }
  ],
  "letter": [
@@ -890,6 +938,10 @@
   {
    "q": "holy gost",
    "e": "Holy Spirit|holy"
+  },
+  {
+   "q": "rapcher",
+   "e": "Rapture|OUT OF|1thessalonians 4"
   }
  ],
  "side": [
