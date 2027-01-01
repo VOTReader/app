@@ -20,7 +20,7 @@ export const WALKS = [
   { id: 'smoke', secs: 85, run: 'smoke-ci.js', proves: 'every screen draws, and a mark goes on and comes back' },
   { id: 'read', secs: 27, run: 'e2e-read-detector.mjs', proves: 'a page read to its end counts as read' },
   { id: 'readalong', secs: 12, run: 'e2e-readalong.mjs --synth --pixel-proof --keys one:regarding-the-celebration-of-christmas,wtlb1:a-heavy-stone,study:purity-ch1 --bible brm-kjv/psalms:23', proves: 'the voice lights the words it reads' },
-  { id: 'select', secs: 170, run: 'e2e-select.mjs', proves: 'a selection follows the finger' },
+  { id: 'select', secs: 28, run: 'e2e-select.mjs', proves: 'a selection follows the finger, a held word stays chosen with its menu, and a resting finger finds the word under it' },
   { id: 'songs', secs: 5, run: 'e2e-songs.mjs', proves: 'the versions of one letter\'s song' },
   { id: 'search', secs: 9, run: 'e2e-search.mjs', proves: 'the queries readers type find their page' },
   { id: 'year', secs: 8, run: 'e2e-clock.mjs --clock 2027-12-31T23:59:30', proves: 'History and Home as the year turns' },
