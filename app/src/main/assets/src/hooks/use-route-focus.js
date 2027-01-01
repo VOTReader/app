@@ -168,6 +168,8 @@ export function placeOnGlass(root) {
  * @param {HTMLElement} el */
 export function focusQuietly(el) {
   if (!el.matches(ROUTE_FOCUSABLE) && !el.hasAttribute('tabindex')) el.setAttribute('tabindex', '-1');
+  // Opened with the mouse or a finger: the first key after it (an arrow, Escape) draws no ring round the title (app.css).
+  if (el.matches('h1') && el.ownerDocument.documentElement.classList.contains('by-tap')) el.setAttribute('data-turned', '');
   try { el.focus({ preventScroll: true }); } catch (_e) { /* best-effort */ }
 }
 
