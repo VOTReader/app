@@ -1723,7 +1723,7 @@
       .sg-people > .sg-tile { text-align: center; }
       .sg-people .sg-tile-name { font-size: var(--fs-15); font-weight: 400; }
       .sg-rail.sg-people { gap: 12px; }
-      .sg-rail.sg-people > .sg-tile { width: calc(92px * var(--font-scale, 1)); }   /* wider with the reader's text: at 130 % "YahuShua" broke */
+      .sg-rail.sg-people > .sg-tile { width: 5.75rem; }   /* wider with the text: at 130 %, or the larger of a computer, a name broke in the middle */
       .sg-rail.sg-people .sg-cv { width: 84px; margin: 0 auto; }
       .sg-tile.is-current .sg-tile-name, .sg-face.is-current :is(.sg-face-name, .sg-face-title), .sg-row.is-current .sg-row-title { color: var(--accent); }
       @media (min-width: 700px) { .sg-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); } .sg-tiles:has(> :nth-child(3):last-child) { grid-template-columns: repeat(3, minmax(min-content, 1fr)); } }
@@ -7786,6 +7786,9 @@ body.light .install-ask-go { color: #fff; }
       .garden-fullscreen { --hover: var(--pressed); }   /* a dark room in both themes */
       mark.hl-mark { cursor: pointer; }
       .home-tile.is-lifted, .home-tile.is-lifted *, .tab-tile.is-lifted * { cursor: grabbing; }
+      /* It cannot push a row sideways: the row goes on in the next line. */
+      :is(.sg-rail, .srch-kinds.ui-chips, .ui-chips.dl-editions) { flex-wrap: wrap; }
+      .sg-rail { row-gap: 18px; }
       :is(.ui-btn, .ui-chip, .ui-seg-item, .note-row, .jrn-card, .ans-row, .ans-tile-btn, .ans-tablet, .book-cell, .pl-read-open, .rd-trans-pill, button.srch-card, .srch-row,
         .srch-suggest-item, .srch-corpus-btn, .srch-quick-chip, .select-sheet-option, .settings-group-head.ui-row, .home-half, .link-half, .ui-row-lead.is-play, .footnote-list-item, .pl-card-open, .pl-pick-main, .pl-pick-box, .pl-read-open, .pl-ahead-row, .pl-num, .pl-title, .pl-cell, .pl-part-act, .navpick-row, .navpick-ch-btn, .prophecy-card-header,
         .voice-pill, .inline-echo-pill, .ws2-nav.settings-row-head, .ans-group-topic, .note-act, .dl-range, .rd-tile, .rd-pair-btn, .ui-stepper > button, .ans-hero .ans-contents-line, .garden-back-btn, .garden-arrow-btn, .garden-page-counter):hover:not(:active, :disabled, .is-primary, .is-text, [data-open],
