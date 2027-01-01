@@ -2359,6 +2359,7 @@
     @media (min-width: 1420px) {
       .note-card.rail { left:calc(50vw + var(--col-max) / 2 + 16px); right:16px; top:max(calc(var(--inset-top, 0px) + 76px), var(--note-top, 0px)); bottom:auto; max-width:420px; max-height:calc(100vh - var(--inset-top, 0px) - 140px); margin:0; box-shadow:var(--shadow-float); transform:translateX(16px); opacity:0; transition:transform 0.25s ease, opacity 0.25s ease; }
       .note-card.rail.open { transform:none; opacity:1; animation:note-in 0.25s ease; }
+      body:has(.two-bibles) :is(.note-card, .fn-sheet).rail { --col-max:1240px; }   /* beside both: use-rail-mode.js waits for the room */
       @keyframes note-in { from { transform:translateX(16px); opacity:0; } }
     }
     @media print { .note-card { display:none; } }

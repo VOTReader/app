@@ -34,8 +34,15 @@
 import { useMedia } from './use-media.js';
 
 export var RAIL_MIN_WIDTH_PX = 1420;
-var QUERY = '(min-width: ' + RAIL_MIN_WIDTH_PX + 'px)';
-var LARGE_TEXT_QUERY = '(min-width: 1800px)';
+var LARGE_TEXT_MIN_WIDTH_PX = 1800;
+
+/** From which width on this page has the gutter: an answer with its contents beside it is 1120px wide, two Bibles are 1240px. @returns {number} */
+function railMinWidth() {
+  var large = document.documentElement.classList.contains('vot-large-text');
+  if (document.querySelector('.two-bibles')) return large ? 2000 : 1800;
+  if (large) return LARGE_TEXT_MIN_WIDTH_PX;
+  return document.querySelector('.ans-wide') ? 1600 : RAIL_MIN_WIDTH_PX;
+}
 
 /** Whether the open player stands beside the page (AudioManagerSheet.jsx, which sends a resize with it). @returns {boolean} */
 export function usePlayerBeside() {
@@ -59,6 +66,6 @@ export function usePlayerBeside() {
  */
 export function useRailMode() {
   var taken = usePlayerBeside();
-  // Asked at each render: the text size may have changed since the last one.
-  return useMedia(document.documentElement.classList.contains('vot-large-text') ? LARGE_TEXT_QUERY : QUERY) && !taken;
+  // Asked at each render: the page or the text size may have changed since the last one.
+  return useMedia('(min-width: ' + railMinWidth() + 'px)') && !taken;
 }
