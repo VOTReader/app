@@ -431,11 +431,7 @@ export function buildScreenRoutes({
     if (AudioPlayer.collectionHasAudio(volKey)) props.listen = { volKey, items: pagesIn(col), label: col.label };
     return props;
   };
-  const _idxNav = () => LibraryNav({
-    onBack: goVolumesHome, backLabel: 'Volumes',
-    onSettings: goSettings, onHistory: goHistory, onSearch: searchDoor,
-    theme, onThemeChange: setTheme,
-  });
+  const _idxNav = () => _navTo(goVolumesHome, 'Volumes')();
   // The contents pages' bar: Back to Volumes and Search; the page's name moves into it once the title has scrolled
   // away.
   const _idxBar = () => ({
@@ -772,9 +768,10 @@ export function buildScreenRoutes({
     try { navEl = (typeof LibraryNav === 'function' && nav) ? nav() : null; } catch (_e) { navEl = null; }
     return <ScreenLayout navChildren={navEl}>{body}</ScreenLayout>;
   };
-  /** LibraryNav with a way back to `onBack` (named `backLabel`) and the usual top-bar actions. */
+  /** LibraryNav with the way back the page itself will have (_navBack), else one to `onBack` (named `backLabel`), and
+   * the usual top-bar actions. */
   const _navTo = (/** @type {() => void} */ onBack, /** @type {string} */ backLabel) => () => LibraryNav({
-    onBack, backLabel,
+    onBack: _navBack ? _navBack.onBack : onBack, backLabel: _navBack ? _navBack.label : backLabel,
     onSettings: goSettings, onHistory: goHistory, onSearch: searchDoor,
     theme, onThemeChange: setTheme,
   });
