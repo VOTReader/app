@@ -351,11 +351,9 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
     panelWas.current = panelOpen;
   }, [panelOpen, guideOpen, firstVisit, closeGuide]);
   // the ⋯ is always the menu, with the rare things only
-  const collapse = true;
   const [menuOpen, setMenuOpen] = React.useState(false);
   const controlsRef = React.useRef(/** @type {HTMLDivElement | null} */ (null));
   const moreBtnRef = React.useRef(/** @type {HTMLButtonElement | null} */ (null));
-  React.useEffect(() => { if (!collapse) setMenuOpen(false); }, [collapse]);
   React.useEffect(() => {
     // The keyboard goes to the first row (as MoreMenu.jsx): the rows stand before the button, so Tab would go past
     // them.
@@ -366,7 +364,7 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
   usePressOutside(menuOpen, [controlsRef], (e) => { setMenuOpen(false); spendPress(e, wrapRef.current); });
   // Android Back and Escape close the open menu instead of leaving the web: it is a layer like the panels
   // (use-web-keys.js registers those).
-  useModalRegistry({ id: 'scripture-web-menu', dismiss: () => { setMenuOpen(false); if (moreBtnRef.current) moreBtnRef.current.focus(); }, active: collapse && menuOpen });
+  useModalRegistry({ id: 'scripture-web-menu', dismiss: () => { setMenuOpen(false); if (moreBtnRef.current) moreBtnRef.current.focus(); }, active: menuOpen });
   /**
    * A control in the menu closes it as it acts, and goes from sight with it: the web has the keyboard.
    * @param {() => void} act
@@ -610,7 +608,7 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
     <div className={'sw-root' + (rotated ? ' sw-rotated' : '') + (chromeHidden ? ' sw-chrome-hidden' : '')
       // sw-narrow agrees with the renderer's classList toggle, so a re-render cannot drop it
       + (layout && layout.narrow ? ' sw-narrow' : '') + (layout && layout.compact ? ' sw-compact' : '')
-      + (sideOpen ? ' sw-panel-open' : '') + (mode !== 'personal' && railZoom.whole ? ' sw-zoomed' : '') + (collapse ? ' sw-collapse' : '') + (collapse && menuOpen ? ' sw-menu-open' : '')
+      + (sideOpen ? ' sw-panel-open' : '') + (mode !== 'personal' && railZoom.whole ? ' sw-zoomed' : '') + ' sw-collapse' + (menuOpen ? ' sw-menu-open' : '')
       + (legendAt === 'row' ? ' sw-legend-row' : legendAt === 'bar' ? '' : ' sw-' + legendAt)}
       ref={wrapRef} data-panel={sideOpen ? (layout && layout.sheet ? 'sheet' : layout && layout.tight ? 'tight' : 'dock') : undefined} data-density={density}
       tabIndex={0} onKeyDown={onKeyDown} onFocus={onFocus}
@@ -682,14 +680,12 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
           ) : null}
         </div>
         <TabsNavBtn />
-        {collapse ? (
-          <button type="button" ref={moreBtnRef} className={'sw-btn sw-btn-icon sw-more-btn' + (menuOpen ? ' is-on' : '')}
-            aria-label="More controls" aria-expanded={menuOpen} aria-controls="sw-menu" onClick={() => setMenuOpen(!menuOpen)}>
-            <IconFrame solid size="20">
-              <circle cx="5" cy="12" r="1.8" /><circle cx="12" cy="12" r="1.8" /><circle cx="19" cy="12" r="1.8" />
-            </IconFrame>
-          </button>
-        ) : null}
+        <button type="button" ref={moreBtnRef} className={'sw-btn sw-btn-icon sw-more-btn' + (menuOpen ? ' is-on' : '')}
+          aria-label="More controls" aria-expanded={menuOpen} aria-controls="sw-menu" onClick={() => setMenuOpen(!menuOpen)}>
+          <IconFrame solid size="20">
+            <circle cx="5" cy="12" r="1.8" /><circle cx="12" cy="12" r="1.8" /><circle cx="19" cy="12" r="1.8" />
+          </IconFrame>
+        </button>
       </div>
 
       {/* Outside everything it hides, and in words: it is the only way back. The book rail and the key stay, as the
