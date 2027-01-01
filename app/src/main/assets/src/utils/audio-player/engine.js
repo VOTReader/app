@@ -1,8 +1,7 @@
 // @ts-check
-/* audio-player/engine — the ONE element and what drives it: an <audio>, or in the APK native-audio.js's
-   stand-in with the same surface (m3). Create-on-first-play and its event wiring, _start (load and play
-   queue[qi]), the status edge, load errors, the cold-start watchdog, prewarm, the deferred seek, and the
-   native player's seam (what it plays next without the page). */
+/* The one audio element and what drives it: an <audio>, or in the phone app native-audio.js's stand-in with the same
+   surface. _start loads and plays queue[qi]; here are also the events, the failures, the watchdogs, prewarm, the seek
+   that waits, and what native plays next without the page. */
 
 import { SongKeep } from '../song-keep.js';
 import { NativeAudio, nativeAudioAvailable } from '../native-audio.js';
@@ -85,9 +84,10 @@ let _seekGen = 0;
 let _armed = -1;
 /** A place still waiting for metadata is off: the listener went to the very start (transport.js seek). */
 export function _dropArmedSeek() { _seekGen++; }
-/** The place _start handed the native element for the track it started (seconds), -1 for none: _startAt's seek is
- *  then the clock's intent only. Read off the record, not native's running clock, which a slow bridge call moves on
- *  (refuter round 3: the same seek went out twice). */
+/**
+ * The place _start handed the native element, -1 for none: _startAt's seek then only sets the clock. Not read off
+ * native's running clock, or the same seek goes out twice.
+ */
 let _nativePlaced = -1;
 /** Last whole second notified — the timeupdate re-render storm guard. */
 export let _lastTick = -1;
@@ -108,9 +108,8 @@ let _lastData = 0;
 let _prewarmKey = /** @type {string | null} */ (null);
 /** Write from another module of the player (the binding is read-only outside this one). @param {typeof _prewarmKey} v */
 export function _setPrewarmKey(v) { _prewarmKey = v; }
-/* U04.2 (UX sweep 2026-10-22): the last recording that really sounded, and where, kept until another one sounds. A
-   step that dies at the network (MediaError 2) before it ever sounds puts it back, paused at its place: Play All in a
-   dead zone stopped Deliverance at 1:49 for a Pangs that never loaded, and parked the reader on Pangs at 0:00. */
+/* The last recording that really sounded, and where. A step that dies at the network before it sounds puts it back,
+   paused at its place. */
 /** @type {{ queue: any[], qi: number, time: number, duration: number, source: any, url: string, ended: boolean } | null} */
 let _lastGood = null;
 /** The recording in the bar has sounded: it is the place to come back to. */
@@ -135,16 +134,8 @@ function _setStatus(next) {
   _state.status = next;
   const waited = next !== 'loading' && _endWait();
   if (next === 'playing') { _clearStallWatchdog(); _songSkips = 0; _state.failed = null; }
-  // Keep-alive tracks the listening SESSION, not the play state (media-card
-  // rework 2026-08-09): 'paused' keeps the anchor so the system media card
-  // survives a pause with its Play button LIVE — resuming from the card needs
-  // the WebView (this player) alive in the background, which is exactly what
-  // the anchor guarantees. Only 'idle' (stop / queue end) releases it; a
-  // paused card is also swipeable (native detaches it from the foreground
-  // service), and the swipe stops the service without touching this state —
-  // the next 'playing' edge simply re-starts it. 'loading' is a mid-stream
-  // stall ('waiting'); releasing there would let the OS kill the very
-  // playback we're waiting on.
+  // The keep-alive stands for the session, not for playing: on a pause it stays, or Play on the lock screen would find
+  // no page. Only 'idle' lets it go. Nor does 'loading': the phone would end the very playback that waits.
   if (next === 'playing') { _raiseKeepAlive(); _sleepOnPlay(); }   // audio-1: a Play soon after a sleep end re-arms
   else if (next === 'idle') _setAudioActive(false);
   if (next === 'paused' || next === 'idle') _seamStop();   // nothing to bridge into (rv4)
@@ -161,9 +152,7 @@ export function _clearOfflineSkip() {
 /* ── element ──────────────────────────────────────────────────────────── */
 
 /**
- * Create-on-first-play. preload='none' so the element itself never opens a
- * connection — the per-track `src` assignment in _start() does.
- *
+ * Made at the first play; opens no connection by itself.
  * @returns {HTMLAudioElement}
  */
 function _ensureEl() {
@@ -175,10 +164,7 @@ function _ensureEl() {
     : new Audio();
   _installMediaArbiter();
   el.preload = 'none';
-  // Plain no-cors embed, DELIBERATELY no crossOrigin: the GitHub release
-  // hosts send no Cross-Origin-Resource-Policy (so no-cors media is allowed)
-  // and don't guarantee Access-Control-Allow-Origin (so CORS mode could be
-  // rejected). no-cors is the mode that always works here.
+  // No crossOrigin, on purpose: the host promises no Access-Control-Allow-Origin.
 
   _setEl(el);
   _listen(el);
@@ -189,8 +175,8 @@ function _ensureEl() {
 const _listened = new WeakSet();
 
 /**
- * The player follows this element for as long as it is the one that plays; while it loads the next recording ahead,
- * nothing it says is the player's.
+ * The player follows this element while it is the one that plays; while it loads the next recording, nothing it says
+ * counts.
  * @param {HTMLAudioElement} el
  */
 function _listen(el) {
@@ -209,10 +195,8 @@ function _listen(el) {
   // Only downgrade a genuinely-playing element: our own stop()/track-switch
   // pauses fire this too, and they've already set the status they want.
   on('pause', () => {
-    // A recording's END fires 'pause' too (the spec: paused, then 'pause' with ended already true, then 'ended'):
-    // a seam, not the listener's pause. Filed as one, it told native "not playing" at every seam, the keep-alive
-    // left the foreground and, with the screen off, could not come back, so Android 17 muted the next chapter
-    // while its clock ran (sf1, 2026-09-24). 'ended' owns the seam, including the pause a sleep-at-end asks for.
+    // The end of a recording fires 'pause' too, and that is a seam, not the listener's pause: told "not playing", the
+    // keep-alive would leave the foreground and, with the screen off, never come back. 'ended' owns the seam.
     if (el.ended || _state.waiting) return;   // waiting: nothing plays, and a listener's pause says so itself (toggle)
     _markPaused();
   });
@@ -223,14 +207,12 @@ function _listen(el) {
     _syncMediaSessionPosition();
     _notify();
   });
-  // A seek from outside the page (native: the lock screen, Bluetooth, a car) never went through seek(): a jump is
-  // never heard time, so the compilation follower re-bases on the next tick (sweep n1-07).
+  // A seek from the lock screen or a headset never went through seek(): a jump is not heard time.
   on('seeking', () => { _dryAt = el.currentTime; _setSecLastT(-1); });
   on('timeupdate', () => {
     if (_state.waiting) return;   // a try's src swap reads 0: the place is what the listener waits at
-    // A src swap and a pause fire one too (the HTML spec): with nothing loaded its 0 is no place, and the clock keeps
-    // the one asked for. Pause in a slow load lost the listener's place, in the bar and in what the next visit reads.
-    // Nor is the bit of its beginning that Safari plays before it goes to the place asked for.
+    // A new src and a pause fire one too: with nothing loaded its 0 is no place. Nor is the bit of the beginning that
+    // Safari plays before it goes to the place asked for.
     if ((_armed === _seekGen && el.currentTime < _state.time) || (el.readyState < 1 && !el.currentTime)) return;
     _state.time = el.currentTime || 0;
     // A clock that goes on is a sound that plays: after a jump, WebKit can say that it waits and nothing more.
@@ -268,8 +250,7 @@ function _listen(el) {
   // Both the listen-count bridge and the position map read PRE-advance state,
   // so they run in this slot, before next() moves qi.
   on('ended', () => {
-    // An 'ended' always belongs to queue[qi]: a src swap fires 'emptied', never 'ended', so no url
-    // guard is needed here — and none would work, el.src being the RESOLVED absolute URL.
+    // 'ended' always belongs to queue[qi]: a new src fires 'emptied'.
     const finished = _state.queue[_state.qi];
     // Heard to its end: an advance that fails is not undone onto it (U04.2).
     if (_lastGood && finished && finished.url === _lastGood.url) _lastGood.ended = true;
@@ -279,9 +260,7 @@ function _listen(el) {
     _setFinishedUrl((finished && finished.url) || null);
     _forgetPosition(_finishedUrl);
     try {
-      // The sleep mode a clock cannot express, checked BEFORE the advance:
-      // "stop when this recording ends" has no computable moment (playback
-      // rate and buffering both move it), so the END EVENT is the trigger.
+      // "Stop when this recording ends" has no time a clock could know, so the end itself is asked, before going on.
       if (_sleepsAtThisEnd()) _sleepAtTrackEndFire();
       else if (late._repeatMode() === 'one') late._replayCurrent();
       else late.next(true);
@@ -294,10 +273,8 @@ function _listen(el) {
 
 
 /**
- * What native plays after this recording without the page: exactly what the 'ended' handler would start, when that
- * is a plain step it can take alone. Nothing when the end must stop (sleep at the end of this recording, the end of
- * the order) or needs the page (a recording not on the phone while offline: the page substitutes or pauses).
- * Repeat 'one' is this recording again. A song plays at 1x; a reading at the reading speed.
+ * What native plays after this recording without the page: just what 'ended' would start. Nothing when the end must
+ * stop, or needs the page. Repeat 'one' is this recording again. A song at 1x, a reading at the reading speed.
  * @returns {{ url: string, title: string, artist: string, album: string, art: string, kind: string, rate: number }[]}
  */
 function _nativeUpcoming() {
@@ -307,8 +284,8 @@ function _nativeUpcoming() {
   let t = null;
   if (late._repeatMode() === 'one') t = cur;
   else if (_state.qi + 1 < _state.queue.length) {
-    // Offline, _start passes over what is not on the phone to the next recording that is; one with a downloaded
-    // reading to put in its place is the page's to substitute, so native stops there and the page takes over.
+    // Offline, as _start: what is not on the phone is passed over. Where a downloaded reading goes in its place, native
+    // stops, for only the page can do that.
     for (let j = _state.qi + 1; j < _state.queue.length && !t; j++) {
       const q = _state.queue[j];
       if (!_unreachable(q)) t = q;
@@ -324,9 +301,8 @@ function _nativeUpcoming() {
 
 
 /**
- * A song that would not LOAD, with one to go on to (n3-03): not a drop partway through one (that pauses at its place,
- * as before), not while paused (nothing to go on from), not the last one (nothing to skip to: it pauses, and Play
- * tries again), not offline (nothing ahead would load either). The refutation of s2r, S1 S2 N1.
+ * A song that would not load, with another to go on to: not a drop in the middle, not while paused, not the last one,
+ * not offline.
  * @returns {boolean}
  */
 function _songLoadFailed() {
@@ -340,9 +316,8 @@ function _songLoadFailed() {
 }
 
 /**
- * Let the element go of what it holds without ending the session: paused, its stream released (the src attribute
- * removed, which fires no 'error' the way src='' does), its stall watchdog cleared. Play (toggle) loads the bar's
- * recording into it again.
+ * The element lets go of its recording without ending the session: paused, src removed (that fires no 'error'), the
+ * watchdog cleared. Play loads the bar's recording again.
  * @returns {void}
  */
 export function _releaseEl() {
@@ -361,9 +336,8 @@ export function _setPausedAt(v) { _pausedAt = v; }
 const MOMENT_MS = 3000;
 
 /**
- * Where Play picks up a recording paused at `at`: what was being said when the room was left is gone by the time the
- * listener is back, and a sleep timer's last words were too quiet to hear, so a little before it, from the start of
- * the verse or clause (voice-place.js). A song and a place the listener chose go on exactly where they are.
+ * Where Play goes on after a pause at `at`: a little before it, from the start of the verse or clause (voice-place.js).
+ * A song, and a place the listener chose, exactly there.
  * @param {number} at seconds @returns {number}
  */
 export function _pickUp(at) {
@@ -393,29 +367,24 @@ function _onError() {
   // A try of the wait that did not get through: wait on, at the same place (wait.js has the next try set). Only the
   // recording itself being at fault ends the wait here.
   if (_state.waiting && !(why && (why.code === 3 || why.missing))) return;
-  // A song that will not play is passed over, so hands-off listening goes on (songs README 3.5: "Couldn't play
-  // this song", then it skips; sweep n3-03). Not offline (nothing ahead would play either), and at most
-  // SONG_SKIP_CAP in a row: a run of failures is the network, and the player pauses on it as before.
+  // A song that will not play is passed over, SONG_SKIP_CAP in a row at most: more than that is the network, and the
+  // player pauses.
   if (_songLoadFailed() && _songSkips < SONG_SKIP_CAP) {
     _songSkips++;
     _toast(SONG_SKIP_MSG);
     late.next();
     return;
   }
-  // A streamed recording that failed at the NETWORK (MediaError 2) says the signal is gone even while
-  // navigator.onLine says otherwise (a dead Wi-Fi): the network-only pills go quiet (NetStatus). The player keeps
-  // its own rule (navigator.onLine), so its toast and a retry from the bar are unchanged.
+  // The network is gone even while navigator.onLine says otherwise: NetStatus hears it. The player keeps to
+  // navigator.onLine.
   const err = _el && /** @type {any} */ (_el).error;
   const failed = _state.queue[_state.qi];
   if (err && err.code === 2 && _streamed(failed)) NetStatus.reportFailure();
-  // A streamed recording that could not be reached: MediaError 2 (the network failed mid-load), or 4, which is what a
-  // fetch that fails outright reports before any metadata (the HTML spec's "cannot be fetched at all"; the S22 measured
-  // it for a DNS miss, 2026-09-13). The assets are known-good MP3s, so a 4 there is the network as well (U04.2).
-  // Native says when the server answered with an error or the file is not there (native-audio.js `missing`): that is
-  // the recording, not the signal.
+  // MediaError 2, or 4: that is what a fetch that fails outright reports, and our files are known to play. Native says
+  // when the file itself is missing (`missing`).
   const lostSignal = !!(err && (err.code === 2 || err.code === 4) && !err.missing && _streamed(failed));
-  // U04.2: a step that died at the network before it ever sounded goes back to what was playing, paused where it
-  // was; the element still holds the failed recording, so toggle() re-loads the restored one and seeks to its place.
+  // Back to what was playing, paused at its place. The element still holds the failed one, so toggle() loads this
+  // again.
   const back = _lastGood;
   if (lostSignal && back && !back.ended && failed && back.url !== failed.url) {
     _lastGood = null;
@@ -424,15 +393,11 @@ function _onError() {
     _setSource(back.source);
     _state.time = back.time;
     _state.duration = back.duration;
-    // The speed is the restored recording's, as _start sets it: a song at 1x, a reading at the reading speed (the
-    // failed step's speed stayed on it: a song came back at 1.5x, a reading at 1x).
+    // The restored one's speed, not the failed one's.
     _state.rate = _isSong(back.queue[back.qi]) ? 1 : _readingRate;
     _errorTime = back.time;
     _lastTick = Math.floor(back.time);
-    // Let go of the recording that failed. The element (and native, under the APK) still held it, and a headset, car
-    // or lock-screen Play made native prepare and play IT, which the page then followed as native's own Play (W61):
-    // the failed recording under the restored one's name, its clock written over that one's place, and the restored
-    // letter credited at its end. Released, toggle() loads the restored recording at its place.
+    // Or Play on a headset would start the failed recording under the restored one's name.
     _releaseEl();
     if (live) { _waitOn(); return; }
     _state.failed = 'signal';
@@ -447,8 +412,8 @@ function _onError() {
   if (_state.time > 0 || (_lastGood && failed && _lastGood.url === failed.url)) _errorTime = _state.time;
   _state.time = _errorTime;
   if (live && !_state.waiting && (lostSignal || _unreachable(failed))) { _waitOn(); return; }
-  // A downloaded recording failing offline is a load failure, not a missing connection; a streamed one that died at
-  // the network with the phone online is a dead zone (U04.2's line). The bar says the same (player brief 3g).
+  // A downloaded recording that fails offline is a load failure; a streamed one that dies with the phone online is a
+  // dead zone.
   _state.failed = _unreachable(failed) ? 'offline' : lostSignal ? 'signal' : 'load';
   _setStatus('paused');
   _persist();
@@ -488,8 +453,7 @@ function _giveUpWait() {
 }
 
 /**
- * Point the element at the bar's recording afresh (it failed, or holds another one, or nothing) and head it for `at`.
- * The caller plays it.
+ * Point the element at the bar's recording afresh, heading for `at`. The caller plays it.
  * @param {number} at seconds
  */
 export function _reloadCurrent(at) {
@@ -504,9 +468,8 @@ export function _reloadCurrent(at) {
 }
 
 /**
- * A recording that runs dry partway through and gets nothing more is a connection that went without a word: the
- * browser holds its request open for minutes, and no 'error' ever comes. After STALL_MS with no data the player waits
- * for the connection as it does after an error, which loads it afresh. Native times its own loads out.
+ * A connection can go without a word: no data and no 'error' for minutes. After STALL_MS the player waits for the
+ * connection as after an error. Native times its own loads.
  */
 function _watchDry() {
   if (_native || !_el || _state.waiting || _stallTimer || !(_el.readyState > 0)) return;
@@ -525,7 +488,7 @@ function _watchDry() {
 }
 
 /**
- * This track loads from the network: not a recording downloaded to the phone, not a kept song.
+ * From the network: neither downloaded nor a kept song.
  * @param {import('../audio-player.js').Track | null | undefined} track @returns {boolean}
  */
 function _streamed(track) {
@@ -536,8 +499,8 @@ function _streamed(track) {
 const ENOUGH_AHEAD = 20;
 
 /**
- * The recording the listener asked for is on its way and needs the line to itself: nothing of it sounds yet, or too
- * little of it is ahead. What the app fetches behind him waits meanwhile (utils/opening.js whenLineFree).
+ * What the listener asked for is not sounding yet, or has too little ahead: whatever else the app fetches waits
+ * (utils/opening.js whenLineFree).
  * @returns {boolean}
  */
 export function needsLine() {
@@ -548,15 +511,12 @@ export function needsLine() {
 }
 
 /**
- * Offline, `track` (the bar's) is not on the phone and queue[ahead] is: play that one. A song passed over says so on
- * the bar first.
+ * Offline, and the bar's recording is not on the phone but queue[ahead] is: play that. A song says so on the bar first.
  * @param {number} ahead @param {((track: import('../audio-player.js').Track) => number) | undefined} placeOf
  */
 function _passOver(ahead, placeOf) {
   const track = _state.queue[_state.qi];
-  // Native already plays the recording it passed over this one for (its upcoming list skips the same way): the page
-  // takes it as it is. For a song the pause below released native at the seam and, 3 s on, loaded that song again
-  // from its top (sweep W60).
+  // Native already plays it: the page takes it as it is. A pause here would load that song again from its top.
   const el = /** @type {any} */ (_el);
   if (el && typeof el.crossedInto === 'function' && el.crossedInto(_state.queue[ahead].url)) {
     _state.qi = ahead;
@@ -564,8 +524,7 @@ function _passOver(ahead, placeOf) {
     return;
   }
   if (_isSong(track)) {
-    // A song not kept on this phone: the bar says "Not on this phone" (paused on it), then the next kept song
-    // plays (README 3.5, picture final-08). Any start or stop before then cancels the skip.
+    // "Not on this phone" first, then the next kept song. Any start or stop before then cancels it.
     _state.time = 0;
     _state.duration = 0;
     _errorTime = 0;
@@ -585,10 +544,8 @@ function _passOver(ahead, placeOf) {
 }
 
 /**
- * Load + play queue[qi]. Assumes queue/qi are already set. `placeOf` says where in the recording this start lands on
- * it begins (seconds; 0 or absent = its top): native (m3) loads it THERE (audioLoad's startMs). The seek that waited
- * for metadata came after play() had begun the recording at 0:00, so every Android resume played its opening first
- * (sweep W4). Resumes call _startAt, which also gives the clock its intent and seeks <audio>.
+ * Load and play queue[qi]. `placeOf`: where in the recording it begins (seconds). Native loads it there; a seek
+ * afterwards would come once the top had sounded. Resumes call _startAt, which also sets the clock and seeks <audio>.
  * @param {(track: import('../audio-player.js').Track) => number} [placeOf]
  */
 export function _start(placeOf) {
@@ -608,15 +565,13 @@ export function _start(placeOf) {
     _toast(LOAD_FAIL_MSG);
     return;
   }
-  // No signal (item 8): a recording that is not on the phone cannot load. The queue plays what IS on the phone,
-  // passing over the rest; with nothing downloaded ahead, it waits on this one for the connection (wait.js).
+  // No signal: the next recording that is on the phone, or, with none ahead, wait for the connection (wait.js).
   let waits = false;
   if (_unreachable(track)) {
     const reading = _downloadedReading(track);
     if (reading) {
-      // Replace this letter's run of tracks with the downloaded reading, at the same part where it has one. The run
-      // may start past part 1 (a queue started at part 2 leaves part 1 behind), so parts are counted from this
-      // track's own place in its reading, not from the run (the refutation of 2026-09-24, S6).
+      // The downloaded reading in place of this letter's tracks, at the same part. Counted from this track's place in
+      // its reading: the queue may have begun at part 2.
       let a = _state.qi;
       while (a > 0 && _state.queue[a - 1] && _state.queue[a - 1].key === track.key) a--;
       let b = _state.qi;
@@ -634,19 +589,14 @@ export function _start(placeOf) {
     if (ahead >= 0) { _passOver(ahead, placeOf); return; }
     waits = true;
   }
-  // THE QUEUE IS THE SITE ORDER, ONE UNIT AHEAD (w-audio-continue, 2026-09-11). Crossing into
-  // another collection moves the descriptor FIRST — the desk and the boot snapshot describe THIS
-  // track's collection, and a restart rebuilds around it (the rebuild reads r.volKey, not a saved
-  // queue). Then a unit's LAST track appends the next unit, here and not later: _maybePrefetchNext
-  // reads queue[qi+1 ..] from the first timeupdate after this returns, so the boundary track is
-  // warmed during this track instead of played cold at the seam.
+  // The queue is the site's order, one unit ahead. Into another collection the descriptor moves first, for the bar and
+  // the boot snapshot describe this track. A unit's last track appends the next one here, so that it is loaded ahead
+  // and not met cold.
   late._crossInto(track);
   if (_state.qi === _state.queue.length - 1) late._extendQueue();
   let el = _ensureEl();
   _clearStallWatchdog();
-  // The preference store hydrates independently in bundle-b. Pull its latest
-  // value at a real playback boundary so a delayed IDB hydrate still affects
-  // the next recording without coupling the player to store internals.
+  // The library may have loaded since: take its speed at each start.
   try {
     const library = _library();
     if (library && typeof library.getPlaybackRate === 'function') {
@@ -672,20 +622,13 @@ export function _start(placeOf) {
   _lastTick = -1;
   // A start that never gets to sound is tried again from the place it was headed for.
   _errorTime = placeOf ? Number(placeOf(track)) || 0 : 0;
-  // Chrome on Android: hold the media session from here to the first sound. Next on the lock screen or a headset (the
-  // screen off) ends one recording with nothing after it yet, and so does a phone locked right after Play.
+  // Chrome on Android: hold the media session until the first sound, or Next with the screen off ends it.
   _seamHold();
   if (ahead) _giveSpare(spent);
-  // A prewarm(…) already pointed the element at THIS url and buffered its
-  // head — reassigning src would throw that away and restart the fetch. A warm
-  // whose load FAILED (el.error set, NO_SOURCE) is re-pointed instead: nothing
-  // is buffered to lose, and the fresh load's error fires at status 'loading'
-  // where _onError can say so, not 20 s later from the stall watchdog (row 5).
+  // prewarm may have begun this very address: a new src would throw that away. Not when its load failed.
   if (el.src !== src || el.error) el.src = src;
   _syncVolume();   // before its first sound: this song's own level, and a sleep timer may be fading
-  // AFTER src: the media load algorithm resets playbackRate to
-  // defaultPlaybackRate, so a rate applied pre-assignment is silently lost.
-  // Setting default too keeps any internal reload at the chosen speed.
+  // After src: loading sets playbackRate back to defaultPlaybackRate.
   try { el.defaultPlaybackRate = _state.rate; el.playbackRate = _state.rate; } catch (_e) { /* older media engines can ignore rates */ }
   // A pre-warm deliberately uses metadata; live playback should return the
   // reusable singleton to its connection-conservative baseline afterwards.
@@ -699,19 +642,13 @@ export function _start(placeOf) {
     _waitForConnection();
     if (_isSong(track)) _offlineNotice(track); else _toast(WAIT_MSG);
   }
-  // The keep-alive rises HERE, at the start, not at the first 'playing' event
-  // (v02-audio-01, improvement sweep 2026-09-22): MainActivity.onPause halts the
-  // WebView's media unless streamAudioActive, so a screen turned off during the
-  // cold start (1-2 s over TLS, 20 s in a stall) stopped the letter before it
-  // began. The app is in the foreground at the tap, so starting the service is
-  // legal; at a seam with the screen off it is not, and a
-  // refusal pauses honestly instead of playing muted (sf1).
+  // Now, not at the first 'playing': MainActivity.onPause stops the page's sound without it, and a screen turned off
+  // during the load ended the letter before it began. At the tap the app is in front, so the service may start.
   _raiseKeepAlive();
   _notify();
   _mediaSession(track);
   _pauseOtherDomAudio(null);
-  // Native takes the place BEFORE play(): a currentTime set now rides the load as startMs, or, when native already
-  // holds this recording, seeks it first, so not even the place it was paused at sounds (refuter round 2).
+  // Before play(), so that native begins there and not a moment at the old place.
   const at = placeOf ? Number(placeOf(track)) || 0 : 0;
   if (_native && at > 0) {
     try { el.currentTime = at; _nativePlaced = at; } catch (_e) { /* the seek after the load still lands it */ }
@@ -720,10 +657,8 @@ export function _start(placeOf) {
   const sounding = !_native && !el.paused && !el.error && el.src === src && el.readyState >= 3;
   const p = el.play();
   _readySpare();
-  // play() rejects on autoplay policy / load failure; the 'error' listener owns
-  // the load-failure message. A policy refusal fires no 'error' at all, so it
-  // is handled here: the bar must not sit in 'loading' forever, and the update
-  // resume (below) turns it into a tap on the update toast.
+  // A browser that refuses to play fires no 'error': the bar must not load for ever. A load that failed is the 'error'
+  // listener's.
   if (p && typeof p.then === 'function') p.then(() => { late._setResumeAfterUpdateArmed(false); }, (err) => {
     // Safari would not let the element that loaded ahead sound: the one that has played takes the recording over.
     const back = ahead && _el === ahead && err && err.name === 'NotAllowedError' ? _takeBack(ahead) : null;
@@ -732,11 +667,8 @@ export function _start(placeOf) {
     _setEl(back);
     _startAt(() => to);
   });
-  // Cold-start stall watchdog (observed on-device 2026-08-06): the very first
-  // request of a session can hang inside the WebView network stack — no
-  // 'error', no progress, 'loading' forever — while an immediate retry
-  // streams instantly. If NOTHING has arrived after 20s, re-arm the src ONCE;
-  // nothing again is a connection that is not there, and is waited for.
+  // A session's first request can hang without a word, while a second one plays at once: after 20 s with nothing, load
+  // once more; nothing again is no connection.
   const hung = () => _state.status === 'loading' && !_state.waiting && !!_el && !((_el.currentTime || 0) > 0 || _el.readyState > 0);
   _stallTimer = setTimeout(() => {
     _stallTimer = null;
@@ -754,14 +686,8 @@ export function _start(placeOf) {
 }
 
 /**
- * Warm the pipe for a letter the reader just opened: point the idle element
- * at the letter's first track with preload='metadata', so the tap on Listen
- * starts from a live connection with the redirect resolved and headers in
- * hand instead of two cold TLS handshakes (~1-2s on mobile). Costs a few
- * hundred KB at most (a recording begins with its sound: no picture in front of
- * it, tools/slim-audio-release.py); NEVER runs while something is playing/paused/restored,
- * and re-warming the same letter is a no-op.
- *
+ * The letter just opened: its first track's head, so that Listen starts from an open connection. Never while something
+ * plays, is paused or restored.
  * @param {string} volKey
  * @param {string} letterId
  * @returns {void}
@@ -771,8 +697,7 @@ export function prewarm(volKey, letterId) {
   if (_offline()) return;
   const connection = typeof navigator !== 'undefined' ? /** @type {any} */ (navigator).connection : null;
   if (connection && connection.saveData) return;
-  // The recording Listen will start: the listener's chosen reader where they read this letter, else the primary
-  // (playbackTracks, as playLetter queues it). The warm fetched the primary alone (player brief 2026-10-22, section 7).
+  // The recording Listen will start: the listener's chosen reader, else the first (playbackTracks, as playLetter).
   const first = playbackTracks(volKey, { id: letterId }, null)[0];
   const url = first ? _srcFor(first) : '';
   if (!url) return;
@@ -788,18 +713,9 @@ export function prewarm(volKey, letterId) {
 }
 
 /**
- * Seek once the element can honor it. HAVE_METADATA is the earliest safe
- * moment — a currentTime assignment before that is ignored or throws — but it
- * is a STATE, not only an event, and the two are not interchangeable. A
- * prewarm(…) points the idle element at the track with preload='metadata', so
- * `loadedmetadata` fires with nobody listening; _start() then deliberately
- * keeps that src, no second load runs, and the event never comes again. A
- * listener armed at that point would never fire and the seek would be lost
- * (the reader's hour-deep letter restarting at zero). So: seek NOW when the
- * element already has metadata, and defer to the event only when it doesn't.
- * This IS the boot-restore timing contract; every deferred seek in this
- * module goes through here.
- *
+ * Seek once the element can. Before HAVE_METADATA a currentTime is ignored or throws; but metadata may already be there
+ * (prewarm), and then its event never comes again. So: now when it is there, else at the event. Every seek that waits
+ * goes through here.
  * @param {number} at
  * @param {boolean} [placed] native already holds this place (_start put it there): only the clock takes it
  * @returns {void}
@@ -807,24 +723,13 @@ export function prewarm(volKey, letterId) {
 export function _seekOnMetadata(at, placed = false) {
   if (!(at > 0) || !_el) return;
   const el = _el;
-  /* THE INTENT OF THE SEEK IS THE CLOCK, from this line on — not from whenever
-     metadata lands. _start() has just set _state.time = 0, and everything that
-     reads the clock before the first timeupdate (the bar, the media-session
-     position, and _persist()) would otherwise read that 0 as the reader's
-     place. The case that made it a loss: the update resume's play() refused
-     by the autoplay policy (_playRefused -> _markPaused -> _persist) wrote 0
-     into the boot snapshot over a 41 s position, with the seek still waiting
-     for metadata a refused play() never loads (measured by
-     tools/e2e-update-reload.mjs --autoplay-refused, r5). seek() already keeps
-     the same rule for an unseekable element: "state still reflects intent". */
+  /* The clock shows the place asked for from now on, not once metadata is there: everything that reads it meanwhile,
+     and saves it, would take _start's 0 for the reader's place. */
   _state.time = at;
   _lastTick = Math.floor(at);
   _notify();
-  /* NATIVE (m3) NEEDS NO METADATA TO SEEK, and waiting for it was the bug (sweep W4): play() had already begun the
-     recording at 0:00, so the opening played and the clock read 0 until metadata. Before its load the place rides
-     it (startMs; Retry assigns src, seeks, then plays); after it, ExoPlayer takes a seek in any state. Placed by
-     _start (`placed`) or already there, it needs nothing: a second seek would only re-buffer. A released element (no src:
-     an offline pause) keeps the deferred seek below, for the load that Play makes. */
+  /* Native needs no metadata: before its load the place rides on it, later it seeks in any state. Already placed there,
+     nothing to do. A released element waits for the load that Play makes. */
   if (_native && el.src) {
     if (!placed && Math.abs((el.currentTime || 0) - at) >= 0.01) {
       try { /** @type {HTMLAudioElement} */ (el).currentTime = at; } catch (_e) { /* unseekable — start over */ }
@@ -837,22 +742,8 @@ export function _seekOnMetadata(at, placed = false) {
     try { /** @type {HTMLAudioElement} */ (el).currentTime = at; } catch (_e) { /* unseekable — start over */ }
     return;
   }
-  /* A DEFERRED SEEK IS A PROMISE ABOUT ONE TRACK, and nothing used to check
-     which track collected it. There is one element and one listener slot: if
-     this metadata never arrives before the reader taps something else, this
-     listener is still armed when the NEXT track's metadata fires, and the
-     reader opens a recording they have never played ten minutes in. Neither
-     the bar nor the position store looks wrong afterwards — the app believes
-     it is where it seeked to.
-     `noResume` (the desk's voice switch) is the worst case: it arms no seek of
-     its own, so it has nothing to overwrite the stale one with, and the
-     promise it exists to keep is precisely "start this again".
-     The generation is captured here and compared inside the handler, so a
-     start that happened in between makes this a no-op.
-     REMOVING the listener instead was the other option and is not done: the
-     element is replaced when a recording was loaded ahead (_start), and two mechanisms deciding which seek is current is one
-     more than can be kept in step. `{ once: true }` means a stale listener
-     costs one no-op call and then unregisters itself. */
+  /* The seek belongs to this track: when another one has started before metadata came, it must do nothing, or that one
+     would open at this one's place. So by generation, compared in the handler. */
   const gen = _armed = _seekGen;
   el.addEventListener('loadedmetadata', () => {
     if (gen !== _seekGen) return;              // a later start owns the element now
@@ -862,9 +753,8 @@ export function _seekOnMetadata(at, placed = false) {
 }
 
 /**
- * Start queue[qi] at the place `placeOf` gives the recording the start lands on (it may pass over one not on the
- * phone, or swap in a downloaded reading): the one call every resume makes. Native loads it there (_start); the
- * clock takes it as its intent at once and <audio> seeks at metadata (_seekOnMetadata).
+ * Start queue[qi] at the place `placeOf` gives the recording it lands on (that may be another than the bar's). Every
+ * resume comes through here.
  * @param {(track: import('../audio-player.js').Track) => number} placeOf
  * @returns {void}
  */
@@ -876,23 +766,9 @@ export function _startAt(placeOf) {
 }
 
 /**
- * The element's LIVE position, not the store's. `_state.time` is only notified
- * when the whole SECOND changes (the timeupdate re-render guard above), which
- * is the right cadence for a displayed clock and far too coarse for anything
- * that has to land on a syllable — read-along's rAF driver reads this instead.
- * Deliberately notifies nothing and allocates nothing: it is a pull, called up
- * to once per animation frame. Falls back to the store's value before the
- * element exists (boot-restore placeholder) so the caller never sees NaN —
- * AND before the element has metadata: with nothing loaded its currentTime
- * reads 0, which is not a position but the absence of one, while the seek's
- * intent is already the store's clock (_seekOnMetadata). A null must not
- * impersonate a value; the frame loop would paint sentence one for the
- * length of the metadata gap. HAVE_METADATA (1) is the same line
- * _seekOnMetadata draws for the seek itself, and until that seek is made the
- * intent stands (versions changed quickly one after another went on at 0). And while the bar is a restored
- * one: an element there (a prewarm the durable snapshot was adopted over)
- * holds another recording, never the bar's (sweep v83).
- *
+ * The element's own position, for read-along: _state.time moves only with the whole second. Before metadata, before a
+ * waiting seek is made, and while the bar is a restored one, the clock's place: the element's 0 is no place, and it may
+ * hold another recording.
  * @returns {number}
  */
 export function getPreciseTime() { return _el && !_pendingRestore && _el.readyState >= 1 && _armed !== _seekGen ? (_el.currentTime || 0) : _state.time; }
