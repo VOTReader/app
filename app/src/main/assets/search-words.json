@@ -235,7 +235,7 @@
   ["children in heaven", "miscarriage, stillborn, stillbirth, infant death, babies in heaven, death of a child", "babies going to heaven"],
   ["aliens", "ufo, ufos, extraterrestrial, extraterrestrials, area 51"],
   ["creation", "evolution, darwin, big bang, big bang theory, cavemen"],
-  ["science", "ai, artificial intelligence, chatgpt, robots, nasa, moon landing"],
+  ["science", "ai, ai technology, artificial intelligence, chatgpt, robots, nasa, moon landing"],
   ["pollution", "climate change, climate, global warming, environment, recycling"],
   ["covetousness", "gambling, lottery, casino, betting, poker"],
   ["materialism", "shopping, consumerism, black friday"],
@@ -269,7 +269,18 @@
   ["name of the lord", "tetragrammaton, yhvh, jhvh"],
   ["scriptures", "apocrypha, lost books, lost books of the bible, dead sea scrolls, gnostic gospels"],
   ["parenting", "homeschool, homeschooling, public school"],
-  ["rod of discipline", "spanking, corporal punishment"]
+  ["rod of discipline", "spanking, corporal punishment"],
+  ["domestic violence", "abusive husband, abusive wife, abusive spouse, abusive marriage, abusive relationship, violent husband, wife beating"],
+  ["self harm", "cutting myself, hurting myself, harming myself"],
+  ["bullied", "bullied at school, bullying at school, getting bullied, being bullied, school bully, school bullies"],
+  ["video games", "playing video games, gaming, xbox, playstation"],
+  ["weed", "smoking weed"],
+  ["drunkenness", "drunk driving, drinking and driving"],
+  ["worldly music", "rap music"],
+  ["debt", "credit card debt, credit cards, student loans, student loan"],
+  ["kidnapping", "human trafficking, sex trafficking"],
+  ["murder", "school shooting, school shootings, mass shooting, mass shootings"],
+  ["easter", "easter eggs, easter egg, easter egg hunt, easter basket"]
  ],
  "passages": [
   ["matthew 5-7", "sermon on the mount, sermon mount"],

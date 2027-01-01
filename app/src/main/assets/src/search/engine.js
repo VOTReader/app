@@ -3285,7 +3285,7 @@ function othersFault(e) { if (typeof DiagnosticLog !== 'undefined') DiagnosticLo
 /** The finished search with what the app's other translations say of it.
  *  @param {any} list @param {NonNullable<ReturnType<typeof otherBibles>>} others @param {Awaited<ReturnType<typeof typedLine>>} line @param {string} query @param {any} options */
 async function askedOfOthers(list, others, line, query, options) {
-  const signal = options && options.signal, got = await others(signal), slips = !got.late && (list.corrections || []).length > 0;
+  const signal = options && options.signal, got = await others(signal), slips = !got.late && (list.corrections || []).length > 0 && !list.corrections.some((/** @type {any} */ c) => c.from === 'un' + c.to);   // ("unanswered prayer" is no slip of "God answered prayer")
   // slips of the keys, and no Bible has it as typed (two words without their space are none): the line as it was meant
   const meant = slips && (got.found.every((f) => f.how === 'near') || list.corrections.every((/** @type {any} */ c) => c.to.replace(/ /g, '') === c.from)) ? applyCorrections(expandContractions(query), list.corrections) : '';
   const again = meant ? otherBibles(meant, options) : null;
