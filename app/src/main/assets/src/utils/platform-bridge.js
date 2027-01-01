@@ -16,6 +16,7 @@ import { DiagnosticLog } from './diagnostic-log.js';
  * @property {(enabled: boolean) => void} setKeepScreenOn
  * @property {() => void} onAppReady
  * @property {(immersive: boolean) => void} setImmersiveMode
+ * @property {() => boolean} isImmersive  is the page full screen? Android cannot be asked: it is what it was told last
  * @property {(style: number) => void} haptic
  * @property {() => void} startAudioSession
  * @property {() => void} endAudioSession
@@ -91,13 +92,16 @@ function paintStatusIcons() {
   if (_barTint && typeof b.setLightStatusIcons === 'function') b.setLightStatusIcons(false);
 }
 
+let _immersive = false;
+
 /** @type {PlatformBridgeShape} */
 const androidImpl = {
   setLightStatusBar: (light) => { _barLight = light; paintStatusIcons(); },
   setStatusBarTint: (cssVar) => { _barTint = cssVar; paintStatusIcons(); },
   setKeepScreenOn: (enabled) => /** @type {any} */ (window).AndroidBridge.setKeepScreenOn(enabled),
   onAppReady: () => /** @type {any} */ (window).AndroidBridge.onAppReady(),
-  setImmersiveMode: (immersive) => /** @type {any} */ (window).AndroidBridge.setImmersiveMode(immersive),
+  setImmersiveMode: (immersive) => { _immersive = !!immersive; /** @type {any} */ (window).AndroidBridge.setImmersiveMode(immersive); },
+  isImmersive: () => _immersive,
   haptic: (style) => /** @type {any} */ (window).AndroidBridge.haptic(style),
   startAudioSession: () => /** @type {any} */ (window).AndroidBridge.startAudioSession(),
   endAudioSession: () => /** @type {any} */ (window).AndroidBridge.endAudioSession(),
@@ -797,6 +801,7 @@ const webImpl = {
   v3ImportVerify: v3AndroidOnly('v3ImportVerify'),
   v3ImportClose: v3AndroidOnly('v3ImportClose'),
   setImmersiveMode: webSetImmersiveMode,     // Tier B.3 (Fullscreen API, best-effort)
+  isImmersive: () => !!document.fullscreenElement,
   // Tier C (W1.4): MediaRecorder + AnalyserNode recording flow
   requestMicPermission: webRequestMicPermission,
   nativeRecordStart: webNativeRecordStart,

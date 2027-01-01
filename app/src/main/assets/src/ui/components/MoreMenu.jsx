@@ -187,7 +187,7 @@ export function MoreMenuBtn() {
               <MenuRow icon="scroll" label="Auto-scroll" sub={ctx.autoScroll ? 'On' : 'Off'} onClick={() => { close(true); ctx.onAutoScroll(!ctx.autoScroll); }} />
             ) : null}
             {canFullScreen() ? (
-              <MenuRow icon="full" label="Full screen" onClick={() => { close(true); document.dispatchEvent(new CustomEvent('vot:fullscreen-toggle')); }} />
+              <MenuRow icon="full" label="Full screen" sub={PlatformBridge.isImmersive() ? 'On' : 'Off'} onClick={() => { close(true); document.dispatchEvent(new CustomEvent('vot:fullscreen-toggle')); }} />
             ) : null}
           </div>
           {/* The look and the doors out: the same block the gear's Quick settings sheet draws (QuickSettings.jsx, GEAR1). */}
