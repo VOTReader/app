@@ -1,101 +1,26 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   useScrollMemory — per-tab, per-screen scroll-position capture + restore
-   ═══════════════════════════════════════════════════════════════════════
-   Bundled into dist/bundle-b.js.
+/* useScrollMemory: where each tab stands on each screen, kept and put back. In bundle-b.
 
-   OWNS:
-     - scrollKeyRef             (hook-internal; NOT returned)
-     - liveScrollRef            (hook-internal) — { key, y, pct } updated on
-                                 EVERY scroll event (ref write, no re-render).
-                                 The exact-position source for the nav-time
-                                 commit below; immune to the 120 ms debounce
-                                 race and to post-content-swap scrollTop
-                                 clamping (never re-reads the DOM at nav).
-     - flushScrollToActiveTab   (React.useCallback, dep [updateActiveTab])
-                                 Writes { y, pct } into the active tab's
-                                 scrollPositions map for the current screen.
-     - Debounced scroll-listener effect (one capture listener on the document,
-                                 filtered on __scrollEl; stamps liveScrollRef per event and
-                                 re-measures it 120 ms after the scroll settles — a REF write,
-                                 no state: heart-3). Each event arms the store-only disk write:
-                                 SCROLL_DISK_MS after a finger/wheel/key, SCROLL_RUN_DISK_MS for a
-                                 run nothing drove (autoscroll, read-along follow; lw-engine-1c),
-                                 told apart by passive capture input listeners on the document.
-     - Visibility/pagehide effect (commits to the tab AND folds the live record
-                                 into the persisted union before an OS kill).
-     - Screen-change restore effect (commits liveScrollRef for the key being
-                                 LEFT — in-tab nav into the tab, a tab switch
-                                 into the tab being left; updates scrollKeyRef;
-                                 restores saved Y or scrolls to top when no
-                                 saved position).
+   - liveScrollRef { key, y, pct, anchor }: written at every scroll event, without a render. It is what a nav away
+   commits, and never the DOM, which has the next page's content by then.
+   - flushScrollToActiveTab: puts it into the active tab's scrollPositions. Reading on makes no state write, for each
+   one renders App: only a nav away, a tab switch, the tabs overview (goTabs), the page hidden or left, and the update's
+   reload do.
+   - A scroll also arms a write to the disk only: SCROLL_DISK_MS after a finger, wheel or key, SCROLL_RUN_DISK_MS in a
+   run nothing drove (autoscroll, read-along).
+   - On hide and leave the place goes straight into usePersistedState's union too (__flushPersistState with a patch): a
+   page in the background can be killed before the state update renders.
+   - The restore effect commits the place of the key being left, then puts back the new one's, or the top.
 
-   heart-3 (audit 2026-11-23): the settle used to call updateActiveTab, a tabs
-   state write, so EVERY scroll pause re-rendered App and its route table (about
-   80 ms per pause at 4x CPU throttle). The position now lives in liveScrollRef
-   while the reader stays on the screen and reaches tab state only when it is
-   read or must survive: a nav away, a tab switch, the tabs overview (goTabs
-   flushes), the page going hidden, pagehide and the update reload. The hide and
-   leave commits also write the record straight into usePersistedState's union
-   (__flushPersistState with a patch): its own hide/leave flush runs before the
-   state update renders, and a backgrounded app can be killed before it does.
+   Its parameters are useTabs' (the tab's fields, `updateActiveTab`, `setTabs`), with two rules:
+   - `genreId` counts on the genre page only. `tabs` tells a tab switch from a nav within the tab by the tab object's
+   identity; `activeTabIdx` is no dep of the restore.
+   - `surpriseAnchor`: a verse to land on; then nothing is restored.
 
-   DOES NOT OWN:
-     - __scrollEl — window global set by the main scroll-container's ref
-       callback in App(); read directly as a bare-name global (no import).
-     - COL_BY_LETTER_SC — Map exported by scripture-resolution.js and
-       exposed on window via _entry-b.js. Used in getScrollKey to derive
-       the correct prefix for letter/WTLB/blessed/holy-days screens. Read
-       directly as a bare-name global (no import).
+   Returns { flushScrollToActiveTab, withLivePlace, forgetLivePlace }. Reads the global __scrollEl (App's ref callback),
+   publishes __scrollPositions.
 
-   PARAMS:
-     screen, bookId, chapterNum, letterId, studyId, studyChapterId
-                     — current navigation state (useTabs via tabField);
-                       used as effect deps and passed to getScrollKey.
-     journalEntryId  — the tab's journal entry (tabField, W40); keys the journal
-                       viewer/editor scroll slots PER-ENTRY (and re-fires
-                       the restore effect on entry→entry nav).
-     genreId         — the tab's genre (tabField); keys the genre page
-                       (scripture-genre) per genre. Read only there, so the
-                       sticky value changing under another screen re-fires
-                       nothing. bible-idx keys per bookId, bible-study-index
-                       per studyId (sweep v119).
-     activeTab       — active-tab object (useTabs); scrollPositions are
-                       read from here to restore scroll on screen change.
-                       On the Songs screen its audioColKey names the frame
-                       on top, and each frame keeps its own place (W2-01).
-     activeTabIdx    — active tab index (useTabs); tells a switch where
-                       there is no tabs array. No dep of the restore: the
-                       same tab moved in the row stays where it stands.
-     updateActiveTab — stable updater (useTabs); the sole dep of
-                       flushScrollToActiveTab's useCallback.
-     surpriseAnchor  — useTabs via tabField; if truthy the screen-change
-                       effect skips restore (the anchor positions instead).
-     tabs            — useTabs' array (optional): tells a tab switch from an
-                       in-tab nav by object identity (heart-3).
-     setTabs         — useTabs' setter (optional). A tab switch that did not go
-                       through goTabs (the Undo toast's "Reopen") commits the
-                       left tab's unsaved place into THAT tab object with it.
-
-   RETURNS: { flushScrollToActiveTab, withLivePlace, forgetLivePlace }
-
-   STORAGE:
-     None directly. Writes into activeTab.scrollPositions via
-     updateActiveTab — those values ride along in the tabs array persisted
-     by usePersistedState (P6k+1); on hide / leave / update reload it also
-     patches that union through window.__flushPersistState.
-
-   WINDOW: wires no window.__* handler bridges; calls __flushPersistState and
-     publishes __scrollPositions. Reads the bare-name
-     global __scrollEl and attaches scroll / visibilitychange / pagehide
-     listeners (all balanced with removeEventListener in effect cleanup).
-
-   ┌─ HARD INVARIANT — flushScrollToActiveTab identity stability ──────────┐
-   │ flushScrollToActiveTab MUST be the direct return value of             │
-   │ React.useCallback with dependency array [updateActiveTab]. Effects 1  │
-   │ and 2 list it in their dep arrays and re-attach their listeners when  │
-   │ its identity changes — identity stability is load-bearing.            │
-   └───────────────────────────────────────────────────────────────────────┘
-   ═══════════════════════════════════════════════════════════════════════ */
+   INVARIANT: flushScrollToActiveTab is the direct return value of React.useCallback with the deps [updateActiveTab].
+   Effects 1 and 2 have it in theirs, and attach their listeners again when it changes. */
 
 import { useRefMirror } from './use-ref-mirror.js';
 import { anchorContentTop, captureAnchor, placeTarget, atTextEnd, announcePlaced } from '../utils/scroll-place.js';
@@ -113,25 +38,13 @@ const OWN_LISTS = new Set(['notes-index', 'highlights-index', 'bookmarks-index',
 /** Where a page is picked to be read, by scroll key: a book's chapters, a volume's letters, the shelves, Answers' lists. */
 const CONTENTS = /^(bible-idx-|matthew-idx$|bible-study-index-|scripture-genre-|(scriptures|studies|answers)-home$|answers-(group-|saved$))/;
 
-// ── scrollPositions LRU bound (Wave 0) ─────────────────────────────────────
-// The per-tab scrollPositions map grew MONOTONICALLY forever — every screen
-// ever scrolled added a key, and the whole tabs array (scrollPositions
-// included) is persisted to localStorage on every nav by usePersistedState,
-// so the vot-state blob grew without bound. Bound it to the 100 most-recently
-// -touched keys. Keys are always non-numeric strings ('genesis-3', 'letter-x',
-// 'study-…', 'journal-viewer-…'), never integer-like, so JS object insertion
-// order IS the LRU order; mergeScrollPosition delete+re-sets on touch to
-// refresh recency. 100 distinct screens is far beyond any real session, and
-// revisiting a screen re-touches its key (keeps it hot), so this cannot drop
-// a position the user is actually using. Pruning only ever drops the COLDEST
-// keys — the restore READ path (exact key lookup, content-anchor preferred)
-// is untouched; protect-list invariant preserved.
+// ── At most so many places for each tab ──
+// The tabs array is saved whole, so the map may not grow for ever. Keys are never integer-like, so an object's own
+// order is the order of use: mergeScrollPosition deletes and sets again, and the coldest go.
 export const SCROLL_POSITIONS_MAX = 100;
 // heart-3 review: while the reader scrolls without leaving, the place reaches the store at most this often (disk only).
 export const SCROLL_DISK_MS = 3000;
-// lw-engine-1c: a scroll no finger, wheel or key drove (autoscroll, read-along follow: both assign scrollTop) is a
-// run that can go on for minutes; a heavy reader's union write costs ~80 ms of main thread at 4x CPU (233 KB,
-// tools/perf-store-write.mjs), so a run writes at most this often.
+// A run can go on for minutes, and a heavy reader's write holds the main thread for some 80 ms on a slow phone.
 export const SCROLL_RUN_DISK_MS = 15000;
 /** How long a page a sheet moves may be on its way (SelectionToolbar's glide). */
 const LENT_MS = 1000;
@@ -144,11 +57,8 @@ let setOutAt = 0;
 const TOP = { y: 0, pct: 0, anchorKey: null, anchorOff: 0 };
 
 /**
- * Return a copy of `map` with `key` set to `record`, `key` marked
- * most-recently-used, and the map pruned to SCROLL_POSITIONS_MAX entries
- * (coldest-first). The ONLY write path for tab.scrollPositions. `at`: when he was last there, which is how a page
- * turned to knows a place of this sitting from one of another day (ui/pager/ReaderPager.jsx).
- *
+ * A copy of `map` with `record` as the latest used, cut to SCROLL_POSITIONS_MAX. The ONLY way into tab.scrollPositions.
+ * `at`: when the reader was last there (ui/pager/ReaderPager.jsx tells this sitting's places from older ones by it).
  * @param {object | undefined} map
  * @param {string} key
  * @param {{ y: number, pct: number, anchorKey: string | null, anchorOff: number, anchorH?: number, anchorTail?: number, line?: [string, number, number, 1?], onWay?: boolean }} record
@@ -164,23 +74,13 @@ function mergeScrollPosition(map, key, record) {
   return next;
 }
 
-// The scroll key of what is on screen (getScrollKey, the Songs frames, the genre page) lives in utils/scroll-key.js,
-// shared with the tab cards (scrollKeyForTab), so a card reads its place under the key it was saved under.
+// The keys are in utils/scroll-key.js, which the tab cards use too.
 
-// ── CONTENT-ANCHOR capture / restore ───────────────────────────────────────
-// Pixel offsets (and percentages) DRIFT when the page reflows: font-size (the
-// Text-Size setting) and font-family (Modern/Classic) changes, a different
-// translation, rotation, and content-visibility's ESTIMATED block heights all
-// move where a given pixel/percent lands — and the content above your spot
-// reflows by a different ratio than the content below it, so a proportion can't
-// track it either. Anchoring to the actual content element at the top of the
-// viewport — its data-hl-key, the SAME stable id the annotation engine uses —
-// makes restore invariant to all of that: we put the same verse/paragraph back
-// at the top, and any residual error is bounded by that ONE element instead of
-// the whole page above it. y/pct stay as the fallback (screens with no
-// data-hl-key, pre-anchor saved positions, or an element that no longer exists).
-// A list names its rows too (data-place, 12-22: UiParts' ListRow by its title, Search
-// by its cards), for rows above change height and number between visits as well.
+// ── The place is a piece of the text ──
+// Pixels and percentages move with the text size, the font, the translation, a turned phone and content-visibility's
+// estimated heights. So the element at the top is kept (its data-hl-key, or a list row's data-place) and how far into
+// it: any error stays within that one. y and pct are for screens without keys and for what is gone.
+// utils/scroll-place.js captureAnchor.
 
 // captureAnchor (utils/scroll-place.js, 12-22) reads which element that is.
 
@@ -191,9 +91,7 @@ function heldAt(el) { const h = el.votHeld; return !!h && (Math.abs(h.y - el.scr
  *  kept at. @param {any} el */
 const noWordsYet = (el) => !!el && !!el.querySelector('.sc-sheet-loading, .route-fallback');
 
-// The scroller's position AS IT STANDS: pixel y, fraction, and the content anchor.
-// One reader for the debounced flush and the update reload's synchronous write,
-// so the two can never disagree about what "where the reader is" means.
+// Where the scroller stands now. One reader for every write.
 function liveScrollRecord() {
   if (!__scrollEl || noWordsYet(__scrollEl)) return null;
   if (heldAt(__scrollEl)) return /** @type {any} */ (__scrollEl).votHeld.rec;
@@ -209,32 +107,22 @@ function moved(rec, dy) {
   return { ...rec, anchorOff: rec.anchorOff + dy, ...(rec.line ? { line: [...rec.line.slice(0, 2), rec.line[2] - dy, 1] } : {}) };
 }
 
-/** The record to keep, without the key it is kept under. On its way to the line it was opened at a page is at no place he has
- *  read to, and the record says so (utils/scroll-key.js landingMade). @param {any} live */
+/**
+ * Without its key. On its way to the line a page was opened at, it is at no place that was read to, and says so
+ * (scroll-key.js landingMade). @param {any} live
+ */
 function recordOf({ key: _key, onWay: _way, ...rec }) { return Date.now() - setOutAt < LANDING_MS ? { ...rec, onWay: true } : rec; }
 
-// anchorContentTop / isFirstContent / the header rule: utils/scroll-place.js (placeTarget), shared with the swipe
-// neighbour so the page that slides in sits where this restore then puts it (TABS2).
+// The geometry is utils/scroll-place.js placeTarget, which the swipe's neighbor page uses too.
 
-// Land a saved position on the current __scrollEl. Returns a cleanup fn.
-// Accepts the full saved record { y, pct, anchorKey, anchorOff, anchorH, anchorTail, line }, a legacy plain
-// number, or null. PREFERS the content anchor; falls back to the saved pixel y.
+// Put a saved place { y, pct, anchorKey, anchorOff, anchorH, anchorTail, line } on __scrollEl, or an old plain number,
+// or null. By the anchor, else by y. Returns a cleanup.
 //
-// PERF4 × exact restore: .letter-para / .section-block are content-visibility:
-// auto with PLACEHOLDER intrinsic heights until first render, so measuring
-// against estimated geometry lands on the wrong content. While restoring a
-// non-top position, body.scroll-restoring lifts content-visibility (app.css) so
-// layout is REAL when we read the anchor's position and set scrollTop; the
-// forced layout also memoizes contain-intrinsic-size, so re-engaging one frame
-// later changes no geometry.
+// body.scroll-restoring lifts content-visibility meanwhile (app.css), or estimated heights are measured.
 //
-// COLD-BOOT RACE: on a fresh launch the restore runs before the chapter is
-// ready in two ways — __scrollEl is null while the lazy-corpus loading view
-// shows, and even once mounted the verses (and the anchor element) still have to
-// render in. The effect runs once (deps are the nav keys), so we re-attempt
-// across animation frames until the anchor element appears (or, for the pixel
-// fallback, the container is tall enough), or a bounded deadline passes. A page
-// that says "Loading…" is waited for as long as it says so.
+// At a cold start the scroller, the text or the anchor may not be there yet, and the effect runs only once: so it tries
+// again each frame until the anchor is there (or the page is tall enough), or the time is up. A page that says
+// "Loading…" is waited for as long as it says so.
 var HOLD_MS = 6000;
 /** Told when a link lands on the page (the hook's own `vot:landing` listener), for the restore that still runs. */
 var __landRestore = function () {};
@@ -263,8 +151,8 @@ function startRestore(saved, onRead) {
     saved = null; onRead();
     return { y: 0, anchored: true };
   }
-  // A link into the very page the app opens on leaves this restore running (no key changed), and Safari's first frames come
-  // late: the one below put him back on his old verse after the link had landed, and held him there (12-27).
+  // A link into the page the app opens on changes no key, so this restore must be told that the link has landed, or it
+  // puts the old place back.
   __landRestore = function () { landed = true; release(); };
   function settle() {
     notMoved();
@@ -274,11 +162,9 @@ function startRestore(saved, onRead) {
       if (!landed) hold();
     });
   }
-  // Something above him is drawn later still (a card that waits for its numbers, chips laid out in a second pass), or the
-  // rows change places (songs in the order of a list that loads after them; no size changes then): until
-  // his hand is on the page the place is held, in the frame that would have moved it. The browser's own scroll anchoring
-  // is off meanwhile: it keeps the wrong thing (the page is not where it belongs yet, or stops short of it), and moved a
-  // page by a few px as its font came in, which looked like someone else's scroll. Anyone else's scroll ends it.
+  // What is above may still be drawn or change places: until a hand is on the page the place is held, in the same
+  // frame. The browser's own scroll anchoring is off meanwhile, for it would keep the wrong thing. Anyone else's scroll
+  // ends it.
   /** @type {ResizeObserver | null} */ var late = null;
   /** @type {MutationObserver | null} */ var moved = null;
   /** @type {any} */ var lateTimer = null, held = null, letGo = null;
@@ -313,9 +199,8 @@ function startRestore(saved, onRead) {
     letGo = hearAll(document, HAND_DOWN, release);
     lateTimer = setTimeout(release, HOLD_MS);
   }
-  // A page shorter now than the place is deep (an entry read, not written) is held at its end while more may still be drawn.
-  // His finger ends that once the page has been put as deep as it goes: it did not move under it for a second and a half.
-  // Not before: a finger already moving when the words came was heard first, and the page stood at its top.
+  // A page still too short is held at its end. A finger ends that only once the page has been put as deep as it goes,
+  // for one that was already moving when the words came would leave it at the top.
   var hand = false, put = false;
   var notMoved = hearAll(document, PAGE_MOVED, function () { hand = put; });
   /** @type {MutationObserver | null} */ var words = null;
@@ -344,9 +229,7 @@ function startRestore(saved, onRead) {
       __scrollEl.scrollTop = t.y;
       announcePlaced(__scrollEl);
       put = anchorKey ? anchorContentTop(__scrollEl, anchorKey) != null : __scrollEl.scrollHeight > __scrollEl.clientHeight;
-      // Ready when the anchor resolved (precise), OR — no anchor wanted/found —
-      // the container is tall enough for the pixel fallback. While an anchor IS
-      // wanted but its element hasn't rendered yet (cold boot), keep retrying.
+      // Ready with the anchor, or, when there is none to find, once the page is tall enough.
       var tallEnough = (__scrollEl.scrollHeight - __scrollEl.clientHeight) >= t.y - 2;
       // A list that has been drawn a while without the row he left at: the row is gone (a note deleted, a bookmark moved).
       var rowGone = tries > ROW_TRIES && !!__scrollEl.querySelector('[data-place]');
@@ -362,10 +245,11 @@ function startRestore(saved, onRead) {
   };
 }
 
-/** heart-3: whether the shown tab is another tab (a switch) or the same one renewed (an in-tab nav, a saved place):
- *  by object identity when the tabs array is known (a switch shows an object the last array held, or leaves the old
- *  one in place), else by index. Shared by Effect 2b and the restore's switch count (lw-check-fix-11).
- *  @param {any} left @param {any[]|null} before @param {number} prevIdx @param {any} activeTab @param {any} tabs @param {number} activeTabIdx */
+/**
+ * Another tab, or the same one renewed? By the objects when the tabs array is known: a switch shows one the last array
+ * held, or leaves the old one in place. Else by index.
+ * @param {any} left @param {any[]|null} before @param {number} prevIdx @param {any} activeTab @param {any} tabs @param {number} activeTabIdx
+ */
 function tabSwitched(left, before, prevIdx, activeTab, tabs, activeTabIdx) {
   const now = Array.isArray(tabs) ? tabs : null;
   return activeTab !== left && (now && before
@@ -374,27 +258,23 @@ function tabSwitched(left, before, prevIdx, activeTab, tabs, activeTabIdx) {
 }
 
 /**
- * Per-tab scroll-position persistence. Saves the active tab's scroll
- * percentage on scroll-stop / page-hide / pagehide; restores it on
- * screen-key change. Returns flushScrollToActiveTab so callers can fire
- * an immediate save (e.g. before a tab switch).
- *
+ * The places of the active tab, kept and put back (see above).
  * @param {{
- *   screen: string,
- *   bookId: string | null,
- *   chapterNum: number | null,
- *   letterId: string | null,
- *   studyId: string | null,
- *   studyChapterId: string | null,
- *   journalEntryId?: string | null,
- *   genreId?: string | null,
- *   activeTab: any,
- *   activeTabIdx: number,
- *   updateActiveTab: (patchOrFn: any) => void,
- *   surpriseAnchor: any,
- *   setTabs?: (updater: any) => void,
- *   tabs?: any[],
- *   listId?: string | null
+ * screen: string,
+ * bookId: string | null,
+ * chapterNum: number | null,
+ * letterId: string | null,
+ * studyId: string | null,
+ * studyChapterId: string | null,
+ * journalEntryId?: string | null,
+ * genreId?: string | null,
+ * activeTab: any,
+ * activeTabIdx: number,
+ * updateActiveTab: (patchOrFn: any) => void,
+ * surpriseAnchor: any,
+ * setTabs?: (updater: any) => void,
+ * tabs?: any[],
+ * listId?: string | null
  * }} args  listId: the reading list the page is read in (a plan day): its places are kept apart, under the list's id
  * @returns {{ flushScrollToActiveTab: () => void, withLivePlace: (tab: any) => any, forgetLivePlace: () => void }}
  */
@@ -414,36 +294,24 @@ export function useScrollMemory({
   // The Songs screen's frame (W2-01), or whose recordings are listed: '' elsewhere, so no other screen's restore re-fires
   // on an audioColKey change.
   const listenPlace = listenPlaceOf(screen, activeTab && activeTab.audioColKey);
-  // The genre page's genre: '' elsewhere, because genreId is sticky on the tab (useSearch clears it on a result,
-  // the book and chapter screens keep it for their back link), so its change must re-fire no other screen's restore.
+  // The tab keeps its genre under other screens, where a change of it must restore nothing.
   const genrePlace = screen === GENRE_SCREEN_NAME ? (genreId || '') : '';
   // ── Refs ───────────────────────────────────────────────────────────────
   const scrollKeyRef = React.useRef(inList + scrollKeyOf(screen, bookId, chapterNum, letterId, studyId, studyChapterId, journalEntryId, listenPlace, genrePlace, COL_BY_LETTER_SC));
-  // Last REAL scroll position, stamped on every scroll event. The debounced
-  // flush only fires 120 ms after scrolling STOPS — navigating inside that
-  // window (tap "next letter" mid-momentum) used to lose the final position
-  // (the pending timeout fired after scrollKeyRef had moved to the new key).
-  // This stash is what the restore effect commits for the key being left.
+  // The place at the last scroll event: the settle comes 120 ms after scrolling stops, too late for a tap on "next
+  // letter" before that.
   const liveScrollRef = React.useRef(/** @type {{key: string, y: number, pct: number, anchorKey: string|null, anchorOff: number, anchorH?: number, anchorTail?: number, line?: [string, number, number]} | null} */ (null));
-  // The nav-time commit is for IN-TAB nav only; a tab switch commits the stash into the tab being LEFT (below).
-  // heart-3: a switch is told from an in-tab nav by tab OBJECT identity, never by index: an in-tab nav replaces the
-  // active tab object (a fresh one, in no earlier tabs array), a switch shows an object that was already there or
-  // leaves the old one in place. The Undo toast's Reopen puts a closed tab back at the SAME index, which an index
-  // compare took for an in-tab nav (and filed the shown tab's place into the reopened one). Without a tabs array (a
-  // caller that passes none) the index decides, as before.
+  // By the tab object and not by index: a closed tab comes back at the SAME index.
   const prevTabIdxRef = React.useRef(activeTabIdx);
   const prevTabRef = React.useRef(activeTab);
   const prevTabsRef = React.useRef(/** @type {any[] | null} */ (Array.isArray(tabs) ? tabs : null));
   const switchedRef = React.useRef(false);
-  // How many pages the way back holds, at the last commit and at this one: a link makes it longer, Back shorter.
-  // `top`: its last step now, `undone`: the one it had at the last commit, which a Back has just taken.
-  // `found`, `asked`: the same two for the page Search was opened from.
+  // How many pages the way back holds, at the last commit and now: a link makes it longer, Back shorter. `top`: its
+  // last step, `undone`: the one a Back has just taken. `found`, `asked`: the same for the page Search was opened from.
   const wayRef = React.useRef({ was: 0, now: 0, top: /** @type {any} */ (null), undone: /** @type {any} */ (null), asked: /** @type {any} */ (null), found: /** @type {any} */ (null) });
-  // lw-check-fix-11 (review 12-06 MED 1): the restore below must follow the TAB, not only its key and index. Closing
-  // the shown tab slides the next one into the same index, and Undo's Reopen puts one back there; with both tabs on
-  // the same chapter or letter neither the key nor the index changes, so the restore did not run and the tab that
-  // came on screen showed (and then saved over its own) the other tab's place. Counted here, at render, by the same
-  // identity rule as Effect 2b, so a place saved into the shown tab (a new object, no switch) never restores again.
+  // The restore must follow the TAB: closing one slides the next into its index, and with both on the same chapter
+  // neither key nor index changes. Counted by tabSwitched's rule, so a place saved into the shown tab never restores
+  // again.
   const switchCountRef = React.useRef({ tab: activeTab, n: 0 });
   if (activeTab !== switchCountRef.current.tab &&
       tabSwitched(prevTabRef.current, prevTabsRef.current, prevTabIdxRef.current, activeTab, tabs, activeTabIdx)) {
@@ -470,10 +338,8 @@ export function useScrollMemory({
     }));
   }, [updateActiveTab]);
 
-  // ── Effect 1: debounced scroll-listener attach ─────────────────────────
-  // hooks-3 (audit 2026-11-23): one capture-phase listener on the document, filtered on __scrollEl, in place of a
-  // 300 ms poll that re-attached to each new container: no timer runs forever, and a new screen's first scrolls (in
-  // the poll's gap) are heard. Scroll events do not bubble, but they pass the document in the capture phase.
+  // ── Effect 1: the scroll listener ──
+  // One on the document in the capture phase, for scroll events do not bubble: each new scroller is heard at once.
   React.useEffect(() => {
     let timeout;
     const onScroll = (/** @type {Event} */ e) => {
@@ -485,10 +351,8 @@ export function useScrollMemory({
       if (heldAt(currentEl)) return;                                   // put here by the resize below: the place is the same
       if (currentEl.votHeld) { currentEl.votHeld = null; liveScrollRef.current = null; }
       const max = Math.max(currentEl.scrollHeight - currentEl.clientHeight, 1);
-      // s04.4: the anchor query (every data-hl-key, then a binary search of rects) ran on every scroll event.
-      // It runs on a screen's first scroll and each time a scroll settles; between, the anchor carried from the
-      // last measure moves with the scroll (its offset grows by what was scrolled), which is exact while the
-      // layout holds, so a nav mid-scroll still commits the exact place.
+      // Finding the anchor is dear, so it is done at a screen's first scroll and at each settle; between them it moves
+      // along with the scroll, which is exact while the layout holds.
       const prev = liveScrollRef.current;
       const a = prev && prev.key === scrollKeyRef.current && prev.anchorKey
         ? moved(recordOf(prev), y - prev.y)
@@ -500,11 +364,9 @@ export function useScrollMemory({
       clearTimeout(timeout);
       timeout = setTimeout(settle, 120);
     };
-    // heart-3 review: a page that dies with no event (the renderer killed for memory, a crash, power) keeps what
-    // reached the disk. At most every SCROLL_DISK_MS while the reader scrolls, the place goes to the store ONLY:
-    // an empty patch makes usePersistedState write its latest union, and the live patch registered below folds
-    // the place into it. No React state, so no render.
-    // A finger after a run brings a pending run write forward; nothing pushes a write later.
+    // For a page that dies without an event: into the store only. An empty patch makes usePersistedState write its
+    // latest union, and the patch below folds the place in. A finger after a run brings a waiting write forward;
+    // nothing pushes one later.
     const armDisk = (/** @type {number} */ delay) => {
       const due = Date.now() + delay;
       if (diskTimer != null && diskDue <= due) return;
@@ -516,9 +378,8 @@ export function useScrollMemory({
         if (liveDirtyRef.current && typeof flush === 'function') flush((/** @type {any} */ u) => u);
       }, delay);
     };
-    // A sheet moves the page for as long as it is up (scroll-place.js lendPlace): closed, killed or left meanwhile, he is back at
-    // the line he had, never at a place that only the sheet's own room at a chapter's foot allowed. Looked at once more when
-    // the glide is over: a scroll of his own that ended within it is his place.
+    // A sheet moves the page while it is up (scroll-place.js lendPlace): the place to keep is the line from before.
+    // Looked at again after the glide: a scroll of the reader's own that ended within it counts.
     /** @type {any} */ let lentTimer = null;
     const onLent = (/** @type {any} */ e) => {
       const el = /** @type {any} */ (__scrollEl), y = e.detail;
@@ -528,9 +389,8 @@ export function useScrollMemory({
       clearTimeout(lentTimer);
       lentTimer = setTimeout(() => onScroll(e), LENT_MS + 50);
     };
-    // The phone turned on its side, a window drawn wider: the text falls anew and the same scrollTop is another line, so
-    // the page goes back to the place it had. One write, in the resize itself, before anything is drawn.
-    // Until the reader scrolls it stays the place of before (votHeld), so turning the phone back ends where it began.
+    // Turned or drawn wider, the same scrollTop is another line: back to the place, in the resize itself. Until the
+    // reader scrolls it stays the place of before (votHeld), so that turning back ends where it began.
     let width = document.documentElement.clientWidth;
     const onResize = () => {
       const was = width; width = document.documentElement.clientWidth;
@@ -544,8 +404,7 @@ export function useScrollMemory({
       el.votHeld = { y: el.scrollTop, rec };
       announcePlaced(el);
     };
-    // heart-3: the settle re-measures into the stash only (s04.4's fresh anchor). No tab-state write, so a reading
-    // pause renders nothing; the commit points above carry the stash into the tab.
+    // Only into the ref: a pause in reading renders nothing.
     const settle = () => {
       if (document.documentElement.clientWidth !== width) return;
       const key = scrollKeyRef.current;
@@ -585,19 +444,14 @@ export function useScrollMemory({
     // liveScrollRef and scrollKeyRef are plain refs, read at call time. Deps stay [flushScrollToActiveTab] so the listener re-attaches only when the flush identity changes.
   }, [flushScrollToActiveTab]);
 
-  // ── Effect 2: flush on page-hide / app-background ─────────────────────
-  // Ensures position is preserved across OS kills and tab switches. Registered ONCE (heart-3 review), and as
-  // window CAPTURE listeners, so it runs before every document listener — data-safety's hidden snapshot among
-  // them, which reads the store's memory at once and must find the place folded in.
+  // ── Effect 2: the page hidden or left ──
+  // Registered once, on the window in the capture phase: before every listener on the document, data-safety's snapshot
+  // among them.
   flushRef.current = flushScrollToActiveTab;
   React.useEffect(() => {
     const flushScroll = () => flushRef.current();
-    /* Fold the live record into the persisted union itself (heart-3). The state
-       update flushScrollToActiveTab makes renders after usePersistedState's own
-       hide/leave flush has already written the union, and the app may be killed
-       in the background before the debounced write that would carry it. A leave
-       (pagehide, the update reload) also asks for the synchronous session record
-       (`reload: true`, usePersistedState contract 8). */
+    /* Straight into the persisted union: the state update renders after usePersistedState has written. A leave also
+       asks for the session record (`reload: true`, its contract 8). */
     const persistLive = (/** @type {boolean} */ leaving) => {
       const flush = /** @type {any} */ (window).__flushPersistState;
       if (typeof flush !== 'function') return;
@@ -619,24 +473,13 @@ export function useScrollMemory({
     const onHide = () => {flushScroll();persistLive(true);};
     window.addEventListener('visibilitychange', onVis, true);
     window.addEventListener('pagehide', onHide, true);
-    /* The update's self-reload (sw-register fires this right before reload()).
-       pagehide's flush is a React state update, and a document that is one call
-       from reload() does not render again — so the debounced persist never
-       carries it. Write the live record straight into the persisted union
-       through usePersistedState's patched flush instead. The state update is
-       still made (it is what the export path and a same-document survivor
-       read); when no flush is published the state update is all there is.
-       `{ reload: true }` makes that flush write the union to sessionStorage as
-       well — the IDB put alone may never land before the reload (see the
-       usePersistedState header, item 6) — so it is asked for WHATEVER is on
-       screen; with the tabs overview open only the merge is skipped, because
-       the overview's own scroll is not the screen's position. */
+    /* Before the update's own reload (sw-register): the page does not render again. `{ reload: true }` also writes the
+       union to sessionStorage, for an IndexedDB write may not land in time; asked for on every screen. With the tabs
+       overview open only the merge is left out: that scroll is not the screen's. */
     const onBeforeReload = onHide;
     window.addEventListener('vot:before-update-reload', onBeforeReload);
-    /* heart-3 review: every union usePersistedState writes carries the place not yet in tab state (the throttled
-       disk write above, and any unrelated write meanwhile: a read mark or the dwell would otherwise write the
-       older place from React state back over it). Only while the stash is dirty, only for the tab this hook last
-       rendered as active (by identity). */
+    /* Every union that is written carries the place, or another write would put the older one back. Only while it is
+       newer than the tab's, and only for the tab shown last. */
     const patches = /** @type {any} */ (window).__persistPatches || (/** @type {any} */ (window).__persistPatches = {});
     const livePatch = (/** @type {any} */ u) => {
       const live = liveScrollRef.current;
@@ -660,11 +503,9 @@ export function useScrollMemory({
     // Every value is read through a ref (flushRef, scrollKeyRef, liveScrollRef, prevTabRef): mounted once
   }, []);
 
-  // ── Effect 2b: a tab switch (every commit, BEFORE the restore below) ───
-  // heart-3: decides switch versus in-tab nav by identity (see prevTabRef) and, on a switch, carries scrolling no
-  // commit has taken yet into the tab being LEFT, by object identity: a tab closed meanwhile takes nothing (the old
-  // index-based path filed it into the tab that slid into its place), one moved keeps it. goTabs flushed before its
-  // own switches, so they are not dirty here.
+  // ── Effect 2b: a tab switch, before the restore ──
+  // A place not committed yet goes into the tab being LEFT, by its object: one closed meanwhile takes nothing, one that
+  // moved keeps it.
   React.useLayoutEffect(() => {
     const left = prevTabRef.current;
     const now = Array.isArray(tabs) ? tabs : null;
@@ -690,27 +531,11 @@ export function useScrollMemory({
     prevTabIdxRef.current = activeTabIdx;
   });
 
-  // ── Effect 3: screen-change → update key + restore saved scroll ────────
-  // APP2: a LAYOUT effect (runs after commit, BEFORE paint) so the restored
-  // scrollTop is in place for the FIRST paint of the new screen — as a passive
-  // effect it applied AFTER paint, flashing the new content at scroll 0 for a
-  // frame. Safe + effective because __scrollEl is a ScreenLayout ref CALLBACK,
-  // attached during commit (child-first), so it is already the new container by
-  // the time this parent layout effect runs; client-only app, so no SSR caveat.
-  // Still applies the target synchronously AND again inside a requestAnimationFrame
-  // (the rAF re-applies after the post-commit layout pass, in case the content swap
-  // shifted the offset — async content / images). Cleanup cancels a stale rAF so a
-  // rapid re-fire can't fight the next restore.
+  // ── Effect 3: another screen: put its place back ──
+  // A LAYOUT effect, so that the first paint has it. __scrollEl is a ref callback, so it is the new scroller by now.
   React.useLayoutEffect(() => {
     const key = inList + scrollKeyOf(screen, bookId, chapterNum, letterId, studyId, studyChapterId, journalEntryId, listenPlace, genrePlace, COL_BY_LETTER_SC);
-    // NAV-TIME EXACT CAPTURE: commit the live stash for the key being LEFT,
-    // before the new screen's restore runs. The debounced flush alone loses
-    // any scrolling done within 120 ms of the nav tap (its timeout fires
-    // after scrollKeyRef has moved on); the stash holds the position at the
-    // LAST scroll event — exactly where the user left. Guards:
-    //   - in-tab nav only (a switch commits in Effect 2b; switchedRef)
-    //   - stash key must MATCH the key being left (a stale stash from two
-    //     screens ago must not leak onto a screen the user never scrolled)
+    // First the place of the key being LEFT: only within a tab, and only when the ref is of that key.
     const prevKey = scrollKeyRef.current, places = activeTab?.scrollPositions, sameTab = !switchedRef.current, went = sameTab && prevKey !== key;
     // A page left without a scroll keeps its place, and is a page he has just been on.
     const live = liveScrollRef.current && liveScrollRef.current.key === prevKey ? recordOf(liveScrollRef.current) : null;
@@ -728,26 +553,15 @@ export function useScrollMemory({
       if (live) liveDirtyRef.current = false;
     }
     scrollKeyRef.current = key;
-    // The field being written in went with its screen: the page is its whole height again (use-keyboard-inset) before
-    // a place is put back, or the keyboard closing would cut a place near the end short.
+    // The keyboard goes with its field: the page has its whole height again before the place is put back.
     document.documentElement.style.removeProperty('--kb-page');
     pageToTop();
-    // The Read tab and the Home buttons open Home at its top, and so does opening the app on it: its title is what
-    // says where you are, and it came back cut off. Back to Home restores. Taken on every change of screen, so a
-    // Home button that led nowhere new leaves nothing behind.
+    // The Read tab and the Home buttons open Home at its top, as opening the app does. Taken on every change of screen,
+    // so that one which led nowhere leaves nothing behind.
     const opening = !openedRef.current;
     openedRef.current = true;
     const homeAnew = navHandoff.take('openAtTop') === key || (opening && key === 'home');
-    // surpriseAnchor is ALWAYS a verse anchor ({type:'verse'}) and is consumed
-    // for scroll positioning ONLY by the bible-ch / matthew-ch screens (they
-    // scrollIntoView the verse, so this effect must not fight them by resetting
-    // to top). On any OTHER screen a set anchor is stale: a verse search/link
-    // leaves it set, and navigating to a WTLB / Blessed / Holy-Days entry never
-    // clears it (their nav lacks the letter/bible clearSurprise), so a bare
-    // `if (surpriseAnchor) return` would early-return on EVERY subsequent WTLB
-    // nav — permanently killing scroll-reset AND scroll-restore there while
-    // letters/chapters (which clear the anchor) work. Only honor it where it
-    // actually drives the scroll.
+    // Only where it is landed on: on any other screen it is stale, and would stop every restore.
     const toLine = !!surpriseAnchor && !surpriseAnchor.landed;
     if (prevKey !== key || switchedRef.current) {
       // Opened at a line, it is on its way there from now on, and where an earlier visit left it is not where he stands.
@@ -756,13 +570,11 @@ export function useScrollMemory({
     }
     if (toLine && (screen === 'bible-ch' || screen === 'matthew-ch')) return;
 
-    // A Songs frame pushed on top of the one being left is newly entered: it opens at the top even when it was
-    // visited before (W2-01). Returning to a frame (Back, or back onto the screen) restores as everywhere else.
+    // A Songs frame pushed on top opens at its top, visited before or not.
     const songsPush = typeof prevKey === 'string' && prevKey.lastIndexOf(SONGS_SCREEN_NAME + '|', 0) === 0 &&
       key.lastIndexOf(prevKey + '>', 0) === 0;
-    // One of the reader's own lists, opened anew from the Library or Progress: newest first, from the top. It opened where
-    // it was left last week, with what was just made out of sight. The way back from what was opened in it restores;
-    // the Journal's way back from the editor is from a new entry, which stands at the top.
+    // One of the reader's own lists, opened from the Library or Progress: from the top, the newest first. The way back
+    // into it restores, but not from a new journal entry, which is at the top.
     const listAnew = sameTab && ((prevKey === 'library' || prevKey === 'my-progress') && OWN_LISTS.has(key)
       || key === 'journal-home' && String(prevKey).lastIndexOf('journal-editor', 0) === 0
       // Settings and About, when it is no way back: the tab keeps no record of them then (utils/tab-view.js, viewsOver).
@@ -770,15 +582,14 @@ export function useScrollMemory({
     // Found by its title, a page opens at its title. Put where he had left it, it then ran up to it through the whole text.
     const titleAnew = toLine && surpriseAnchor.top && surpriseAnchor.letterId === (screen === 'bible-study-chapter' ? studyChapterId : letterId);
     const anew = songsPush || listAnew || homeAnew || titleAnew;
-    // Edit and Done turn one journal entry between reading and writing: the same page (journal-styles.js), so it stays
-    // where it stands. Not a new entry's Done, which goes to the list.
+    // Edit and Done show the same page, so it stays where it is. Not a new entry's Done, which goes to the list.
     const sameEntry = went && !!journalEntryId
       && String(prevKey).replace('journal-viewer-', 'journal-editor-') === key.replace('journal-viewer-', 'journal-editor-');
     // (By its depth: the fields he writes in carry no words' names, and the page did not follow him while one was looked for.)
     const kept = sameEntry && live || places?.[sameEntry ? prevKey : key];
     const own = sameEntry && kept && typeof kept === 'object' ? { ...kept, anchorKey: null } : kept;
-    // Back, another tab and the app opened again find the page as this tab had it. Opened any other way, a page that is
-    // read opens where he was in it last, in whichever tab (utils/tab-places.js).
+    // Back, another tab and a new start find the page as this tab had it. Opened any other way, it opens where the
+    // reader was last, in whichever tab (utils/tab-places.js).
     const goesTo = !opening && went && now >= was;
     const step = went && (now < was ? undone?.leftAt : prevKey === 'search' && !asked && found?.leftAt);
     const saved = anew ? null : step && step[0] === key ? step[1] : goesTo && !sameEntry && tabs ? lastPlace(own, tabs, key) : own;
@@ -786,28 +597,21 @@ export function useScrollMemory({
     const atTop = () => { liveScrollRef.current = { key, ...TOP }; liveDirtyRef.current = true; };
     if (anew || (sameEntry && !saved)) atTop();
     else if (saved && (sameEntry || saved !== own)) { liveScrollRef.current = { key, ...saved }; liveDirtyRef.current = true; }   // it is this tab's place now
-    // A page he picks from its contents or a search, or that a link in another page opens, is opened to be read: read to its
-    // end before, it opened on its last line and the cards after it. Then it opens at its top; half read, where he was.
-    // Back, another tab, the app opened again, Continue reading and the lists of what he has read (resume) return to a page:
-    // exactly there.
+    // A page picked from a list or a search, or opened by a link, is opened to be read: at its top when it was read to
+    // the end, else where the reader was. Back, another tab, Continue reading and the lists of what was read return
+    // exactly.
     const picked = goesTo && (
       now > was ? !top.resume
         : CONTENTS.test(prevKey) || COL_BY_INDEX_SC.has(prevKey) || prevKey === 'search' && isSearchLook({ ...activeTab, screen, bookId, chapterNum, letterId, studyId, studyChapterId }));
     // A page turned to already stands where it belongs, and so does a page turned back to (ui/pager/ReaderPager.jsx).
     if (__scrollEl && /** @type {any} */ (__scrollEl).votPlaced) return;
 
-    // Hand the full saved record to startRestore — it prefers the content anchor
-    // (robust to reflow / font-size / content-visibility), falls back to the
-    // pixel y, and handles the legacy plain-number + null shapes. It also owns
-    // the PERF4 content-visibility lift and the cold-boot retry; returning it as
-    // this layout effect's cleanup cancels pending frames if a rapid re-nav
-    // supersedes the restore.
+    // Returned as the cleanup, so that a quick nav onward ends it.
     return startRestore(saved, picked ? atTop : null);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- effect intent: restore-saved-scroll on nav-key change. tabSwitchCount re-runs it for another tab, whatever its index and key (a close, Undo's Reopen); activeTabIdx is no dep, or an earlier tab closed threw the page back to its last saved place. surpriseAnchor is read as a guard (early-return when set) but should NOT trigger re-fire — only nav changes drive scroll restoration. The closure is of the render whose deps changed, so updateActiveTab is never stale.
   }, [screen, bookId, chapterNum, letterId, studyId, studyChapterId, journalEntryId, listenPlace, genrePlace, inList, tabSwitchCount]);
 
-  /** The tab on screen as it is closed, with the place it stands at now: scrolling reaches the tab only when he leaves the
-   *  page, and Undo put it back where it was before that (a letter closed at 600 came back at 1768, 12-23). */
+  /** The tab on screen as it is closed, with the place it has now: for Undo. */
   const withLivePlace = React.useCallback((/** @type {any} */ tab) => {
     const live = liveScrollRef.current;
     if (!tab || tab !== prevTabRef.current) return tab;
