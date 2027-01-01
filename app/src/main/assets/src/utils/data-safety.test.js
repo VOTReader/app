@@ -810,7 +810,7 @@ describe('damage, copies, restore', () => {
 
       it('where the database is new, the library comes back by itself beside what was made since', async () => {
         const sink = memorySink(), marks = (/** @type {string[]} */ ids) => ({ 'vot-notes': Object.fromEntries(ids.map((id) => [id, { id, text: id }])) });
-        await snapshotYesterday(sink, marks(['one', 'two', 'three']));
+        await snapshotYesterday(sink, { ...marks(['one', 'two', 'three']), 'vot-state': SNAP_STATE });
         await wipe();
         await seed(marks(['since']));
         const reload = vi.fn(() => { expect(StorageHealth.getReport().dataMissing.coming).toBe(true); }), ids = async () => Object.keys(await IDBAdapter.get('vot-notes', 'v')).sort();
@@ -818,6 +818,8 @@ describe('damage, copies, restore', () => {
         expect(await DataSafety.run({ sink, reload })).toBe('restored');
         expect(await ids()).toEqual(['one', 'since', 'three', 'two']);
         expect(reload).toHaveBeenCalledTimes(1);
+        const { theme, tabs, settings } = await IDBAdapter.get('vot-state', 'v');
+        expect({ theme, tabs, settings }, 'his own, not what a new database begins with').toEqual({ theme: SNAP_STATE.theme, tabs: SNAP_STATE.tabs, settings: SNAP_STATE.settings });
       });
 
       it("Clear All's own token holds on the fresh database Clear All made: a copy its delete left goes now, or is no more the newest", async () => {

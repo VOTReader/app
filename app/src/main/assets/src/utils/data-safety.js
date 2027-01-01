@@ -1027,7 +1027,8 @@ async function _restoreLocked(sink, missing, snap, opts) {
   try {
     await Promise.all(registeredStores().map((s) => s.whenSaved()));
     const live = await collectStores();
-    const wiped = isWiped(summarize(live));
+    // Its own restore is of a database begun anew: the setup in that one is a first start's, also where an entry stands in it by then.
+    const wiped = !!(opts && opts.auto) || isWiped(summarize(live));
     const before = !!(opts && opts.pick && opts.pick.before);
     const media = before && w.JournalMediaStore ? await w.JournalMediaStore.allIds().then((/** @type {string[]} */ ids) => new Set(ids), () => null) : null;
     // data-rest-n2: a part this build does not know (a snapshot a newer build wrote) has no place to go here: its write
