@@ -198,8 +198,8 @@ export function SongsDownload({ library }) {
       {tiles(group('own'))}
       {/* The flock's own folder (Corbin 12-26: "Flock resources ... linked somewhere appropriate in the app"): a job keeps it up with the songs here. */}
       <div className="ui-group"><LinkRow href="https://drive.google.com/drive/folders/1o9TkotyHDYsOqXg7z5Q56ql5oxxgTiIg" title="All the songs as MP3 files" meta="Google Drive" /></div>
-      {mp3 ? null : <TakeLine songs={songs} noteKey="keep-down" />}
       <FootBar className="dl-footer">
+        {mp3 ? null : <TakeLine songs={songs} noteKey="keep-down" />}
         <div className="dl-footer-text" role="status">
           <p>{name || 'Nothing picked'}</p>
           {name ? <p className="dl-footer-sub">{online ? counted(total.n) + ' · ' + size(total.b) : 'Go online to download'}</p> : null}

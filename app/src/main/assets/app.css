@@ -1529,6 +1529,8 @@
       body.tabbar-on .dl-footer { margin-bottom: -16px; }
       body.tabbar-on.audio-bar-open:not(.player-beside) .dl-footer { margin-bottom: calc(-0.75rem - 2px); }
       .dl-footer-text { flex:1 1 auto; min-width:0; }
+      .dl-footer:has(> .song-keep-action) { flex-wrap:wrap; }
+      .dl-footer > .song-keep-action { flex:1 0 100%; margin:0; }   /* how far the songs are, over the button that began them */
       .vot-large-text .dl-footer { flex-wrap:wrap; }
       .vot-large-text .dl-footer > :is(.dl-footer-text, .dl-footer-go) { flex:1 1 100%; }
       .dl-footer-text p { margin:0; color:var(--text-1); font-family:var(--font-ui); font-size:var(--ts-value); font-weight:500; line-height:1.35; }
