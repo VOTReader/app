@@ -1568,15 +1568,6 @@ function _markLsCleanupDone() {
  */
 export async function clearLegacyLs() {
   try { if (localStorage.getItem(LS_CLEANUP_DONE_KEY)) return; } catch (_e) { /* no storage: the meta flag decides */ }
-  let alreadyDone;
-  try {
-    alreadyDone = await IDBAdapter.get('meta', LS_MIGRATION_FLAG_KEY);
-  } catch (e) {
-    console.warn('clearLegacyLs: meta read failed; deferring to next boot', e);
-    return;
-  }
-  if (alreadyDone) { _markLsCleanupDone(); return; }
-
   // SAFETY (U19): never wipe legacy LS while any IDB store has not loaded.
   // The per-store legacy-LS fallback reads these vot-* keys DURING hydration to
   // migrate pre-W2.4 data into IDB — clearing them first would destroy it.
@@ -1587,11 +1578,21 @@ export async function clearLegacyLs() {
   // with a store degraded when its first read failed or timed out; that store
   // seeds from its legacy key only when a background retry reads it later, so
   // the old 'pending'-only guard deleted its one copy and it stayed empty.
+  // And it comes before anything is asked of the database: one that never answered the stores would not answer here either,
+  // and the first start hung on its opening screen for good (2026-12-31).
   const notLoaded = storesNotLoaded();
   if (notLoaded.length > 0) {
     console.warn('clearLegacyLs: ' + notLoaded.length + ' store(s) not loaded yet; deferring cleanup to next boot');
     return;
   }
+  let alreadyDone;
+  try {
+    alreadyDone = await IDBAdapter.get('meta', LS_MIGRATION_FLAG_KEY);
+  } catch (e) {
+    console.warn('clearLegacyLs: meta read failed; deferring to next boot', e);
+    return;
+  }
+  if (alreadyDone) { _markLsCleanupDone(); return; }
 
   /** @type {string[]} */
   const toClear = [];

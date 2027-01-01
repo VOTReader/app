@@ -8,7 +8,7 @@ import { RouteSlot } from './RouteSlot.jsx';
 import { AppShellSheets } from '../ui/components/AppShellSheets.jsx';
 import { StorageHealthBanner } from '../ui/components/StorageHealthBanner.jsx';
 import { AppShellOverlays } from '../ui/components/AppShellOverlays.jsx';
-import { CachedStore, LS_CLEANUP_DONE_KEY, _resetStoreRegistry } from '../stores/cached-store.js';
+import { CachedStore, _resetStoreRegistry } from '../stores/cached-store.js';
 import { IDBAdapter } from '../stores/idb-adapter.js';
 import { JournalStore } from '../stores/journal-store.js';
 import { DataSafety } from '../utils/data-safety.js';
@@ -45,7 +45,7 @@ describe('the start', () => {
   it.each([
     ['all is well', () => {}],
     ['the phone’s database gives an error', () => { IDBAdapter.get.mockRejectedValue(new Error('no')); IDBAdapter.put.mockRejectedValue(new Error('no')); }],
-    ['the phone’s database never answers', () => { IDBAdapter.get.mockReturnValue(new Promise(() => {})); localStorage.setItem(LS_CLEANUP_DONE_KEY, '1'); }],
+    ['the phone’s database never answers', () => { IDBAdapter.get.mockReturnValue(new Promise(() => {})); }],
     ['a journal from long ago cannot be put in order', () => { vi.spyOn(JournalStore, 'rekeyMarks').mockImplementation(() => { throw new Error('no'); }); }],
   ])('opens the app: %s', async (_how, ails) => {
     ails(); store(); start();
