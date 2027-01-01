@@ -4,6 +4,7 @@
    stylesheet reads in that window alone. */
 
 import { barRoom } from '../sheets/google-bar.js';
+import { markPieces } from '../../utils/passage-copy.js';
 
 /** Pairs with app.css's "A WINDOW WITH ROOM" block: 500 px of height keeps a phone on its side out. */
 export const ROOM = '(min-width: 768px) and (min-height: 500px)';
@@ -57,6 +58,18 @@ const EDGE = 12;   // between the sheet and the window
 
 /** The foot of the page's top bar, which no sheet covers: Search stands in it. 0 where the bar is away (full screen). */
 const barFoot = () => Math.max(0, ...Array.from(document.querySelectorAll('.top-nav'), (bar) => bar.getBoundingClientRect().bottom));
+
+/**
+ * The box around a mark on the page, all its lines; null where none of it is drawn. Of a study note that stands twice
+ * on the page (renderer/mark-keys.js) it is the copy with this key.
+ * @param {string} groupId @param {string} hlKey
+ */
+export function markBox(groupId, hlKey) {
+  const here = (/** @type {Element} */ m) => { const copy = m.closest('[data-hl-also]'); return !copy || copy.getAttribute('data-hl-key') === hlKey; };
+  const marks = markPieces(groupId).filter(here).map((m) => m.getBoundingClientRect()).filter((r) => r.width);
+  return marks.length ? { top: Math.min(...marks.map((r) => r.top)), bottom: Math.max(...marks.map((r) => r.bottom)),
+    left: Math.min(...marks.map((r) => r.left)), right: Math.max(...marks.map((r) => r.right)) } : null;
+}
 
 /** The window's right edge, or that of the footnote or the player standing beside the page, which no sheet covers. */
 const sideEdge = () => document.querySelector('.note-card.rail.open, .audio-manager-sheet.is-beside')?.getBoundingClientRect().left || document.documentElement.clientWidth;

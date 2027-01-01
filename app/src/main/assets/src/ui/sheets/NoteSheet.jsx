@@ -10,6 +10,7 @@ import { cutAtWord } from '../../utils/cut-at-word.js';
 import { SheetGrab } from '../components/SheetHandle.jsx';
 import { UiIcon } from '../components/UiIcon.jsx';
 import { MARK_ROOM } from '../components/UiParts.jsx';
+import { hasRoom, markBox, useNearWords } from '../components/near.js';
 import { Tiles } from '../components/Tiles.jsx';
 import { quotesKept } from '../components/VerseLines.jsx';
 import { WrittenRefs } from '../components/WrittenRefs.jsx';
@@ -58,6 +59,10 @@ export function NoteSheet({ groupId, startInEditMode, freshGroup, onClose, onOpe
   const textareaRef = React.useRef(/** @type {HTMLTextAreaElement | null} */ (null));
   const middleRef = React.useRef(/** @type {HTMLDivElement | null} */ (null));
   const trapRef = useNoteTrap(groupId, segs[0]?.key, mode + confirmDelete + showColors);   // before the box takes the focus: it remembers what had it
+  // Read on a computer it stands by its words, and stays there while it asks; written, or without them on the page, in
+  // the middle.
+  const byWords = mode === 'read' && hasRoom() && !!markBox(groupId, segs[0]?.key);
+  useNearWords(trapRef, byWords, () => markBox(groupId, segs[0]?.key), () => confirmDelete || showColors);
 
   React.useEffect(() => {
     const ta = textareaRef.current, middle = middleRef.current;
@@ -265,7 +270,7 @@ export function NoteSheet({ groupId, startInEditMode, freshGroup, onClose, onOpe
 
   return (
     <div className="note-sheet-overlay" onClick={requestClose}>
-      <div className="note-sheet rd-form-sheet rd-note-sheet" ref={trapRef} role="dialog" aria-modal="true" aria-labelledby="note-sheet-title" onClick={e => e.stopPropagation()}>
+      <div className={'note-sheet rd-form-sheet rd-note-sheet' + (byWords ? ' is-near' : '')} ref={trapRef} role="dialog" aria-modal="true" aria-labelledby="note-sheet-title" onClick={e => e.stopPropagation()}>
         <SheetGrab onClose={requestClose} />
         {mode === 'edit' ? (
           <>
