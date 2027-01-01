@@ -1939,7 +1939,7 @@ export function buildScreenRoutes({
             if (!endpoint) return;
             _listOpen(endpoint, meta || { sourceLetterTitle: 'The Scripture Web' });
           }}
-          onBack={() => navOrigin ? goNavOrigin() : setScreen('library')}
+          onBack={goNavOrigin}
           settings={settings}
           updateSetting={updateSetting}
           start={(window.navHandoff && window.navHandoff.peek('webStart')) || undefined}
