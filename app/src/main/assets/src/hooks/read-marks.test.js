@@ -118,6 +118,19 @@ describe('read by eye', () => {
       expect(complete).toHaveBeenCalledTimes(1);
     });
 
+    it('a topic read to its end is read, whatever stands in its foot', () => {
+      root = buildContent(3, 50);
+      const foot = document.createElement('section');
+      foot.className = 'ans-foot';
+      root.appendChild(foot);
+      foot.appendChild(root.children[2]);
+      hide(foot.firstChild);                 // the site's Trumpet Call, under the related topics and "Keep reading"
+      mount(root);
+      vi.advanceTimersByTime(12000);
+      expect(complete).toHaveBeenCalledTimes(1);
+      expect(complete.mock.calls[0][0].words).toBe(100);
+    });
+
     it('required time scales with content (1200 words → 2 minutes, not 8 seconds)', () => {
       root = buildContent(12, 100);          // 1200 words → 120000ms required
       mount(root);

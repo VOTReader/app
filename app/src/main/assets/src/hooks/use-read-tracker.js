@@ -98,9 +98,10 @@ export function useReadTracker(scrollRef, inert, placeKey) {
     var readBefore = false;   // when the visit began
     var undone = false;
 
-    // The blocks to read, in order, without what is [inert] (the page beside) and the study notes opened at a verse
-    // (word-count.js). Else the whole page as one, but not while all of it is inert. data-read-seg is for text that is
-    // read but takes no marks: a letter's intro, a section's heading; countItemWords counts it too.
+    // The blocks to read, in order, without what is [inert] (the page beside), the study notes opened at a verse
+    // (word-count.js) and the foot of an Answers topic (its Trumpet Call, under the way on). Else the whole page as
+    // one, but not while all of it is inert. data-read-seg is for text that is read but takes no marks: a letter's
+    // intro, a section's heading; countItemWords counts it too.
     var SEG_SEL = '[data-hl-key],[data-read-seg]';
     /** @typedef {{ el: Element, key: string, top: number, bottom: number }} Block  top and bottom in the page's own coordinates */
     var candidates = (/** @type {Element} */ root) => {
@@ -110,7 +111,7 @@ export function useReadTracker(scrollRef, inert, placeKey) {
       for (var el of nodes) {
         // A mark's icon can repeat its block's key: only the outermost counts, or the places would shift as marks come
         // and go.
-        if (el.closest('[inert], .inline-notes') || el.parentElement?.closest(SEG_SEL)) continue;
+        if (el.closest('[inert], .inline-notes, .ans-foot') || el.parentElement?.closest(SEG_SEL)) continue;
         // Read-only segments get a namespaced key so they can never collide
         // with an annotation key (which is what the frontier records under).
         out.push({ el, key: el.dataset.hlKey ?? 'seg:' + el.dataset.readSeg, top: 0, bottom: 0 });
