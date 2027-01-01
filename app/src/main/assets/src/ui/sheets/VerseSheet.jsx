@@ -77,7 +77,7 @@ function Letters({ letters, failed, onRetry, label, onOpen, onDrawn }) {
 
 /**
  * @param {{ tab: string, label: string, parts: VersePart[], edition: string, run?: string, offset?: number, chosen?: any, word?: number, web?: any, top?: number, but?: string, onTab: (tab: string) => void, onClose: () => void,
- *   onNavigate: (endpoint: any, meta: any) => void, onWeb: (() => void) | null }} props  run, offset: the Hebrew or Greek tapped, and the place in it, chosen: the English, word: the one it was left on (OriginalWords); top: how far down its list stood when he left it;
+ *   onNavigate: (endpoint: any, meta: any) => void, onWeb: ((asLeft: any) => void) | null }} props  run, offset: the Hebrew or Greek tapped, and the place in it, chosen: the English, word: the one it was left on (OriginalWords); top: how far down its list stood when he left it;
  *   but: given, it is the letters alone, without the one of this key, which he is reading ('' at a chapter's end)
  */
 export function VerseSheet({ tab, label, parts, edition, run, offset, chosen, word, web, top = 0, but, onTab, onClose, onNavigate, onWeb }) {
@@ -121,7 +121,7 @@ export function VerseSheet({ tab, label, parts, edition, run, offset, chosen, wo
           options={[{ id: 'related', label: 'Related verses' }, { id: 'letters', label: kinds === 'Studies' ? kinds : 'Letters' }, { id: 'compare', label: 'Compare' }, { id: 'words', label: tongueAt(parts[0]) }]} />}
         {tab === 'words' ? <OriginalWords parts={run ? parts : original} run={run} offset={offset} chosen={chosen} word={word} tongue={tongueAt(parts[0])} onSearch={window.__goSearch ? search : null} /> : (
           <div className="verse-sheet-list" ref={listRef}>
-            {tab === 'related' ? <Related parts={own} label={label} edition={edition} onOpen={open} onWeb={onWeb} /> : null}
+            {tab === 'related' ? <Related parts={own} label={label} edition={edition} onOpen={open} onWeb={onWeb && (() => onWeb(asLeft()))} /> : null}
             {tab === 'letters' ? <Letters letters={letters} failed={failed} onRetry={retry} label={label} onOpen={open} onDrawn={goDown} /> : null}
             {tab === 'compare' ? <EditionCompare cite={compared} nkjv /> : null}
           </div>

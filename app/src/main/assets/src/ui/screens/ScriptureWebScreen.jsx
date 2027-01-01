@@ -18,7 +18,7 @@ import { measureLegend } from '../scripture-web/legend-fit.js';
 import { chromeMoved } from '../scripture-web/overlay-renderer.js';
 import { IconFrame, UiIcon } from '../components/UiIcon.jsx';
 import { TabsNavBtn } from '../components/TabsNavBtn.jsx';
-import { WebPanel } from '../scripture-web/web-panel.jsx';
+import { WebPanel, subjectKey } from '../scripture-web/web-panel.jsx';
 import { BibleLang, bibleLang } from '../scripture-web/verse-rows.jsx';
 import { useWebKeys, WEB_KEYS_HELP, MY_WEB_KEYS_HELP } from '../scripture-web/use-web-keys.js';
 import { useJourney, pathPicture, pathFrame, NO_PATH } from '../scripture-web/use-journey.js';
@@ -518,11 +518,21 @@ export function ScriptureWebScreen({ navigateToLink, onBack, settings, updateSet
     if (parent) { choose(parent, { frame: false }); return true; }
     return pathBarOver(journey, mode, detail, listOpen) ? !!journey.back() : false;
   }, [journey, mode, detail, listOpen, choose]);
+  // The card a door opened is the page he was sent to, until he closes it: Back from it is where he came from, not the
+  // whole web under it.
+  const [doorCard, setDoorCard] = React.useState('');
+  React.useEffect(() => {
+    if (start && detail && !doorCard) setDoorCard(subjectKey('', detail));
+    else if (doorCard && !detail && !listOpen) setDoorCard('closed');
+  }, [start, detail, listOpen, doorCard]);
+  const bar = pathBarOver(journey, mode, detail, listOpen);
+  const atDoor = !!detail && !listOpen && subjectKey('', detail) === doorCard && !parentOf(journey, mode, detail, listOpen)
+    && !(bar && (!bar.atHere || journey.here.parent >= 0));
   // My Web's line as seen: whatever hides it also keeps Back and Escape from it, or they would dismiss for good a line
   // nobody can see
   const emptyUp = emptyShown && !sideOpen && !turnLine && !guideShown && !chromeHidden;
   const { onKeyDown, onFocus, goBack } = useWebKeys({
-    filtersOpen: web.canon && web.sheetOpen, closeFilters, trailBack,
+    filtersOpen: web.canon && web.sheetOpen, closeFilters, trailBack, atDoor,
     graph, guideOpen: guideShown, emptyShown: emptyUp, listOpen, detail, tip, closeGuide, dismissEmpty, closeCards,
     camRef, camVRef, lastRailRef, viewRef, focusRef, modeRef, personalRef, zoomCapFor, yFrameFor,
     resetView, onBack, dropHover, setAnnounce, schedule, cancelFly, goTo,

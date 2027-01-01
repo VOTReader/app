@@ -116,7 +116,9 @@ clean-up. Each makes the page on show the way back.
 - **Setter:** `src/ui/screen-routes.jsx`. `(start, opts) => boolean`. `start`:
   `{ verse: { bookId, chapter, verse } }`, `{ book, chapter? }`, `{ letterKey }`, or `'this-letter'` for the page on
   show. `opts.check` only asks whether there is a door; `opts.mine` (no start; `true` or a link's id) opens the
-  reader's own links. False when there is nothing to open: the caller hides its button. The hand-off is the
+  reader's own links; `opts.sheet` is the verse's sheet it was opened from (`asLeft` in `VerseSheet.jsx`): one Back
+  brings that sheet, or an open footnote card, up again. False when there is nothing to open: the caller hides its
+  button. The hand-off is the
   `webStart` / `webMine` slot, cleared by a build on any other screen, so the Web opened later from the Library
   stands where it was.
 

@@ -46,7 +46,7 @@ const closeTop = (how) => {
  *   box Escape closes first and whose open, selectCentre and step the keys call;
  *   filtersOpen, closeFilters: the Filters sheet (web-filters.jsx), the layer under the go-to;
  *   trailBack: the path bar's own way back (path-view.jsx), which the system Back takes; false when
- *   there is none
+ *   there is none; atDoor: the card open is the one he was sent to, and Back from it leaves the web
  * @returns {{ onKeyDown: (e: any) => void, onFocus: (e: any) => void, goBack: () => void }}  onKeyDown,
  *   onFocus: the root's; goBack: the page's own Back arrow
  */
@@ -54,7 +54,7 @@ export function useWebKeys({
   graph, guideOpen, emptyShown, listOpen, detail, tip, closeGuide, dismissEmpty, closeCards,
   camRef, camVRef, lastRailRef, viewRef, focusRef, modeRef, personalRef, zoomCapFor, yFrameFor,
   resetView, onBack, dropHover, setAnnounce, schedule, cancelFly, goTo, filtersOpen, closeFilters,
-  trailBack,
+  trailBack, atDoor = false,
 }) {
   const goToOpen = !!(goTo && goTo.isOpen);
   // a control that goes with its own press ("Whole web", the filter pill's ×, an edge's name) leaves the keyboard on
@@ -84,7 +84,7 @@ export function useWebKeys({
   }, [goToOpen, goTo, filtersOpen, closeFilters, guideOpen, emptyShown, listOpen, detail, tip, closeGuide, dismissEmpty, closeCards, trailBack]);
   // Back and the app's Escape close the top overlay instead of leaving the web (the hover chip alone is not worth a
   // Back).
-  const over = !!(goToOpen || filtersOpen || guideOpen || emptyShown || listOpen || detail);
+  const over = !!(goToOpen || filtersOpen || guideOpen || emptyShown || listOpen || (detail && !atDoor));
   useModalRegistry({ id: 'scripture-web-overlay', dismiss: closeTopOverlay, active: over });
   // The arrow at the top left is that same Back.
   const goBack = React.useCallback(() => { if (!closeTop('back') && onBack) onBack(); }, [onBack]);

@@ -45,6 +45,7 @@ import { studiesInOrder } from './screens/StudiesHome.jsx';
 import { searchBackActive, isSearchLook, RESULTS_LABEL } from '../utils/search-visit.js';
 import { PANEL_MODES } from './scripture-web/use-web-selection.js';
 import { onTheWeb } from '../utils/scripture-web/verse-cites.js';
+import { leaveNote } from '../hooks/use-note-place.js';
 import { showToast } from '../utils/toast.js';
 import { pageEnds } from './pager/page-ends.js';
 import { openYourData } from '../utils/your-data-link.js';
@@ -733,7 +734,9 @@ export function buildScreenRoutes({
       return false;
     }
     window.navHandoff.set('webStart', to);
-    setNavOrigin(_hereOrigin());
+    // what stood open over the page is open again on Back: a footnote's card, or the verse's sheet
+    const sourceNote = leaveNote(), sourceSheet = opts && opts.sheet;
+    setNavOrigin(_hereOrigin(sourceNote || sourceSheet ? { left: { sourceNote, sourceSheet } } : undefined));
     setScreen('scripture-web');
     return true;
   };
