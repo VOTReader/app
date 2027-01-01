@@ -153,7 +153,7 @@ export class Ship {
       return;
     }
   }
-  /** For the push hook, which asks nothing again of a tree that passed, and for main-ci-watch.py, which reads who landed what. */
+  /** For the push hook, which asks nothing again of a tree that passed, and the log of who landed what. */
   noted(/** @type {string} */ sha, /** @type {number} */ n, /** @type {number} */ began) {
     passed(this.common, this.g('rev-parse', sha + '^{tree}'));
     const log = 'D:/Swarm/tools/logs/landings.log';

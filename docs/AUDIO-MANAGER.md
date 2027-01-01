@@ -429,7 +429,7 @@ npm.cmd run lint
 npm.cmd run build
 ```
 
-`AudioManagerSheet.test.jsx` drives the REAL player singleton through a fake
+`utils/audio-player.test.js` and its neighbours drive the REAL player singleton through a fake
 media element, so the whole-queue picker (played/current/upcoming row states,
 re-picking a played recording, the centring scroll), the long-queue window and
 its expanders, and both voice shapes (reader chips restarting the letter into

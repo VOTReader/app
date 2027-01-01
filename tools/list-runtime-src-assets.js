@@ -116,8 +116,8 @@ export function allowedSiteRootFiles() {
   const sw = readFileSync(resolve(assetsDir, 'service-worker.js'), 'utf-8');
   const block = sw.match(/const CORE_ASSETS = \[([\s\S]*?)\];/);
   if (!block) return null;
-  // Pages control files: not app assets, but legitimately published. build-sha.txt is the
-  // deploy's own floor (ci10: tools/deploy-target.mjs reads the live one).
+  // Pages control files: not app assets, but legitimately published. build-sha.txt: the
+  // publish reads it to know what is live.
   // privacy.html (pp1): the public privacy policy Google Play links to; a page of its own, never cached by the app.
   // whats-new.json (up1): the deploy's list behind "Updated · What's new"; the worker lets it through, never kept.
   const names = new Set(['service-worker.js', 'CNAME', '.nojekyll', 'build-sha.txt', 'privacy.html', 'whats-new.json']);

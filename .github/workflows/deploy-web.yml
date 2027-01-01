@@ -5,7 +5,7 @@ name: Publish
 # has beside it, opens it once, every page, and GitHub's own actions put it online.
 #
 # Five times a day, 4 h 48 min apart: 06:00, 10:48, 15:36, 20:24 and 01:12 in Denver. The PC starts them on the minute
-# (D:/Swarm/tools/main-ci-watch.py); GitHub's clock, often hours late, stands in when the PC is off. Each publishes only
+# (vot-publish.py there); GitHub's clock, often hours late, stands in when the PC is off. Each publishes only
 # what readers do not have yet. At once, any time: npm run ship live, or "Run workflow" here.
 #
 # The one job holds the right to publish. So it runs GitHub's actions, each pinned to a full commit, and this repository's

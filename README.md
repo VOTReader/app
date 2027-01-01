@@ -97,8 +97,7 @@ boot. Three more, the corpora, load the first time something needs them, and the
 - `dist/app.min.css` is a plain stylesheet link in `<head>`, so it blocks first paint too.
 - The screens that came from the old lazy bundles still read some shared helpers as free globals at call time.
   `tools/gen-eslint-globals.py` generates the lint globals that make this legal.
-- Membership tests pin what lives where, in the built bytes: `tools/bundle-membership.test.js`,
-  `tools/bundle-a-search-data.test.js`.
+- `npm run check -- structure` (`tools/structure.mjs`) sees that every module is in a bundle.
 - The read-along timing files (`src/data/audio-sync.js`, `src/data/bible-sync-<edition>.js`) are not bundled.
   `src/utils/sync-loaders.js` fetches them when a recording plays.
 - Sizes change with every landing. Measure them: `ls -l app/src/main/assets/dist/`.

@@ -76,11 +76,9 @@ loads. Four facts that surprise newcomers:
   until it has landed. Code is not split (lz1, 2026-10-13; ARCHITECTURE.md "Lazy corpora" has the numbers). Read-along timings and the Answers corpus load through `src/utils/sync-loaders.js`.
 - **`--target=chrome108` is a hard contract** (CLAUDE.md, Permanent Rule 6). esbuild lowers syntax, but a runtime
   API newer than Chromium 108 needs feature detection.
-- **Membership is tested.** `tools/bundle-membership.test.js` and its siblings pin which module lives in
-  which bundle, in the built bytes.
+- **Every module is in a bundle:** `npm run check -- structure` (`tools/structure.mjs`) sees to it.
 
-`dist/` is committed and CI fails if it differs from a fresh build, so every source change ships with its rebuilt
-bundles.
+`dist/` is committed once per ship, built by `npm run ship`; a commit of yours never holds it.
 
 ## 3. Data flow and stores
 
@@ -118,8 +116,8 @@ fixed in the data, never in the renderer.
 - **Backup** is `src/utils/backup.js` plus the streaming `VOTBACK1` container (`src/utils/backup-container.js`,
   `src/utils/backup-android.js`, Kotlin `StorageManager.kt`), with a read-only verify in
   `src/utils/backup-verify.js`. Android Google backup is on since 2026-10-23 (`res/xml/data_extraction_rules.xml`: the newest
-  snapshot to the cloud, WebView storage on a phone transfer, no downloaded audio). CI runs
-  `tools/e2e-restore-fresh.mjs` against a fresh profile.
+  snapshot to the cloud, WebView storage on a phone transfer, no downloaded audio). The walk
+  `restore` brings a backup back on a new phone and on a full one.
 
 **Navigation state.** Tabs, history and back behaviour live in `src/hooks/use-tabs.js`, `src/hooks/use-nav.js`,
 `src/hooks/use-history.js` and `src/hooks/use-android-back.js`, and they persist through `src/stores/state-store.js`. In Chrome on a phone `src/hooks/use-back-watch.js` holds Back where the browser would leave the app: a sheet over Home, or history entries added with no touch.
@@ -191,7 +189,7 @@ design document, and the summary is:
 The APK loads the same files from its bundled assets through the WebView. `tools/check-apk-assets.js` checks that
 every runtime asset survives the APK's ignore list.
 
-## 6. Build and CI
+## 6. Build and ship
 
 | Step | Command | Notes |
 |---|---|---|
@@ -202,7 +200,7 @@ every runtime asset survives the APK's ignore list.
 | Unit tests | `npm test` | vitest, config in `vitest.config.js` |
 | Lint / types | `npm run lint`, `npm run typecheck` | `eslint.config.js`, `tsconfig.json`, `tsconfig.strict-data.json` |
 | Data gate | `python check_balance.py --strict` | Permanent Rules 1-3 in CLAUDE.md |
-| Headless smoke | `npm run smoke:ci` | `tools/smoke-ci.js` drives `tools/smoke.js` in puppeteer |
+| The app in a real browser | `npm run walks -- NAME` | the list is `tools/walks.mjs` |
 | Android | `./gradlew :app:testDebugUnitTest :app:lintDebug` | JDK 21 |
 
 - **Ship** (`npm run ship`, `tools/ship.mjs`): a branch's commits go on top of `main`, built once, tested once by what they can touch

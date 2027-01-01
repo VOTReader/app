@@ -276,7 +276,7 @@ callback. The Kotlin side calls `webView.evaluateJavascript("window.__foo(...)")
 ### Tombstone: `__openScriptureSheet` — **RESOLVED 2026-07-12 (dead-UI sweep) — bridge removed, consumer rewired**
 - **Setter:** never existed — every reference was a `typeof window.__openScriptureSheet === 'function'` guard
 - **Consumer (rewired):** `JournalViewerScreen` — the guard made the tap on an inline journal `{{ref:Book C:V}}` gold link a silent no-op
-- **Resolution (2026-07-12):** the open action item on this bridge was settled by removing the bridge path, not by wiring a setter. Journals have no per-entry scriptures dict to feed a sheet, so `onScriptureRef` (`src/ui/screens/JournalViewerScreen.jsx` ~:550) now navigates straight to the verse instead: `parseRefStr` → `findBook` → `onNavigateToLink({type:'bible', bookId, chapter, verse[, verseEnd]})`, firing `window.__loadBibleCorpus()` with a 40×250ms retry when the lazy Bible corpus isn't resolvable yet. Verified 2026-07-22: no setter and no guarded consumer remain in `src/` — the name survives only in a historical comment at that callsite and in the regression test `JournalViewerScreen.menu.test.jsx` ("inline {{ref:}} links actually navigate (dead-UI sweep 2026-07-12)"). Entry kept as a tombstone so those surviving references stay greppable; no live bridge.
+- **Resolution (2026-07-12):** the open action item on this bridge was settled by removing the bridge path, not by wiring a setter. Journals have no per-entry scriptures dict to feed a sheet, so `onScriptureRef` (`src/ui/screens/JournalViewerScreen.jsx` ~:550) now navigates straight to the verse instead: `parseRefStr` → `findBook` → `onNavigateToLink({type:'bible', bookId, chapter, verse[, verseEnd]})`, firing `window.__loadBibleCorpus()` with a 40×250ms retry when the lazy Bible corpus isn't resolvable yet. Verified 2026-07-22: no setter and no guarded consumer remain in `src/` — the name survives only in a historical comment at that callsite. Entry kept as a tombstone so those surviving references stay greppable; no live bridge.
 
 ---
 
@@ -370,7 +370,7 @@ Next docs pass: give each the full Setter/Cleanup/Consumers treatment used above
 
 ## 14. Registered 2026-11-26 (heart-7 + arch-10)
 
-`tools/check-bridges.mjs` found these live and unlisted. Line numbers are left out on purpose: they drift every commit, and the gate checks the file.
+Live, and listed by name only: line numbers drift with every commit.
 
 ### Kotlin → page entry points
 

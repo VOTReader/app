@@ -97,8 +97,8 @@ that shows more than that. New DATA (a corpus, a translation, a model) stays laz
 
 **A module two bundles import is bundled twice**, so each bundle gets its own copy of its module-scope variables.
 A module that holds state and is shared across b/c/d keeps that state in `sharedState` (`src/utils/shared-state.js`),
-or the other bundle calls bundle-b's window global instead of importing it. `npm run check:bundle-state` (and
-`tools/check-bundle-state.test.js` in the suite) refuses anything else; a harmless memo goes in its `ALLOWED` list
+or the other bundle calls bundle-b's window global instead of importing it. `npm run check -- shared-state`
+(`tools/check-bundle-state.js`) refuses anything else; a harmless memo goes in its `ALLOWED` list
 with the reason.
 
 **The corpora** load through `__loadBibleCorpus()`, `__loadMatthewCorpus()` and `__loadVotCorpus()`. Screens wait

@@ -6,7 +6,7 @@ import { join, resolve } from 'node:path';
 
 for (const k of Object.keys(process.env)) if (k.startsWith('GIT_')) delete process.env[k];
 const git = (/** @type {string[]} */ ...a) => execFileSync('git', a, { encoding: 'utf8' }).trim();
-const log = 'D:/Swarm/tools/logs/pushes.log';   // main-ci-watch.py reads who pushed what
+const log = 'D:/Swarm/tools/logs/pushes.log';   // who pushed what, on the one PC that keeps it
 for (const line of readFileSync(0, 'utf8').split('\n').filter(Boolean)) {
   const [, sha, to] = line.split(' ');
   if (/^0+$/.test(sha)) continue;
