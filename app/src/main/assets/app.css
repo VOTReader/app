@@ -6275,6 +6275,7 @@
       font-family: var(--font-ui); font-size: var(--fsc-16); color: var(--text-1); caret-color: var(--accent);
     }
     .find-pill-input::placeholder { color: var(--text-2); opacity: 1; }
+    .find-pill-input::-webkit-search-cancel-button { display: none; }
     .find-pill-ask .find-pill-count:empty { display: none; }
     /* nothing found: said calmly, in the count's own place */
     .find-pill-none { font-style: italic; }

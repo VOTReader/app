@@ -759,7 +759,7 @@ export function FindInUnit({ anchor, unitId, mainRef, beforeRef, noun = 'letter'
         <input
           ref={inputRef}
           className="find-pill-input"
-          type="text"
+          type="search"
           value={q}
           onChange={(e) => setQ(e.target.value)}
           onKeyDown={onKey}
