@@ -4,7 +4,8 @@
    - A page is the screen, a page of its own that it names (useRouteSubpage), and what it shows to read (routeUnit). A
    page turn is the same page: the reader gives the new heading the focus itself (ReaderPager.jsx). Another place of the
    page a link led to (`inPage`) is a page.
-   - Open: to the new page's heading (<h1>, tabindex=-1), else its Back button.
+   - Open: to the new page's heading (<h1>, tabindex=-1), else its Back button. Continue and a row of History open a page
+   where he left it: to the verse or paragraph there.
    - Back: to the control that opened the page left, found by its name and its place among those of the same name; else
    the heading. Back is a return to the page just before this one on the tab's stack, by whatever road; a jump further
    down is an open.
@@ -50,6 +51,9 @@ const fresh = sharedState('use-route-focus', () => ({ screen: '', at: 0, moved: 
 export function movedInPlace() { fresh.moved = Date.now(); }
 /** The door that opens `screen` as a new page (not Back to it) says so first. @param {string} screen */
 export function openRouteFresh(screen) { fresh.screen = screen || ''; fresh.at = Date.now(); }
+const RESUMED = '*';
+/** Continue, a row of History: whatever screen comes, he goes on reading there. It is no Back, though the page under this one may be the same. */
+export function resumeRoute() { openRouteFresh(RESUMED); }
 /** Whether a door said so just now: `s` is being opened, not come back to (Back, another tab, a reload). @param {string} s */
 export const isFresh = (s) => !!s && fresh.screen === s && Date.now() - fresh.at < FRESH_MS;
 
@@ -250,7 +254,7 @@ export function createRouteFocus(doc) {
   const focusLost = () => { const a = doc.activeElement; return !a || a === doc.body || !a.isConnected; };
 
   /** Give focus to the opener (when one is named and draws in time), else the heading. */
-  const land = (/** @type {{ sig: string, n: number } | null} */ opener) => {
+  const land = (/** @type {{ sig: string, n: number } | null} */ opener, resumed = false) => {
     const my = ++gen;
     const before = focusAtChange && focusAtChange.isConnected ? focusAtChange : doc.body;
     const until = now() + DRAW_MS;
@@ -267,6 +271,8 @@ export function createRouteFocus(doc) {
       const root = liveRouteRoot(doc);
       const found = opener ? findOpener(opener, root) : null;
       const last = now() >= until;
+      const left = resumed && root ? placeOnGlass(root) : null;
+      if (left) { focusPlace(left); return; }
       // Its Back button stands in for a heading only once the page has had its time to draw: a plan's page names itself
       // in its body, a moment after its bar.
       const head = !opener || last ? routeHeading(root) : null;
@@ -325,7 +331,7 @@ export function createRouteFocus(doc) {
     const top = stack[stack.length - 1];
     top.opener = lastFocus && lastFocus.key === lastKey ? lastFocus.desc : null;
     // The same screen further down the stack is an open.
-    const opened = isFresh(bareKey(key));
+    const resumed = isFresh(RESUMED), opened = resumed || isFresh(bareKey(key));
     if (opened) fresh.screen = ''; // taken once
     // A screen's own pages may lie between: the page it was opened from is still the one before.
     let under = stack.length - 2;
@@ -337,10 +343,10 @@ export function createRouteFocus(doc) {
     stacks.set(tab, stack.length > STACK_CAP ? stack.slice(-STACK_CAP) : stack);
     pageRoot = liveRouteRoot(doc);
     // Another reading on the same screen: the bar and its buttons stayed, and the title has it where a sheet opened the page.
-    const kept = bareKey(key) === bareKey(lastKey) && !focusLost() && (!opener || doc.activeElement === routeHeading(pageRoot));
+    const kept = !resumed && bareKey(key) === bareKey(lastKey) && !focusLost() && (!opener || doc.activeElement === routeHeading(pageRoot));
     lastFocus = kept ? { key, n: heard, desc: describeOpener(doc.activeElement, pageRoot) } : null;
     lastKey = key;
-    if (interacted && !kept) land(opener);
+    if (interacted && !kept) land(opener, resumed);
   };
   const schedule = () => { if (!scheduled) { scheduled = true; focusAtChange = doc.activeElement; raf(settle); } };
 

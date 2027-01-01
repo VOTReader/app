@@ -10,6 +10,7 @@
 
 import { COL_BY_INDEX_SC, COL_BY_KEY, colLetterArr } from '../data/scripture-resolution.js';
 import { navOriginLabel } from './tabs.js';
+import { resumeRoute } from '../hooks/use-route-focus.js';
 
 /**
  * What App() hands its routes, as far as a row needs it.
@@ -30,6 +31,7 @@ export function openHistoryEntry(deps, entry, afterLoad = false) {
     setGenreId(null);
     setActiveReadKey(readKey, keep);
     setSurpriseAnchor(null);
+    resumeRoute();
     // The way back: that page, by its own name; silent, no pill says it (agent design: he knows where he came from). He comes
     // back to a page he was in, exactly where he left it; the page after one he has finished (next) he opens to read.
     navigateToLink(endpoint, { sourceLetterTitle: navOriginLabel({ screen, bookId, letterId, studyId }), silent: true, ...(entry.next ? null : { resume: true }) });
