@@ -1,6 +1,9 @@
 // @ts-nocheck -- the real routes over the real collections, with small stand-ins for the pages
 /* Never a blank page: a tab whose words are gone, or not here yet, has a way on. And Back on a page leads where he came from. */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { render, cleanup, act } from '@testing-library/react';
 import { buildScreenRoutes, LETTER_VIEW_ROUTES, ENTRY_VIEW_ROUTES } from './screen-routes.jsx';
 import { COL_BY_KEY, COL_BY_INDEX_SC, COL_BY_LETTER_SC, colLetterArr, colPreface } from '../data/scripture-resolution.js';
@@ -136,4 +139,14 @@ it('a letter of an old History, which did not say its volume, opens in its own, 
     await act(async () => { here(); });
     expect(a.app.navigateToLink.mock.calls.map(([to]) => to)).toEqual([{ screen: 'vot-three-letter', letterId: 'an-old-letter' }]);
   } finally { delete window.LETTERS_V3; }
+});
+
+it('the words of a study recording are a tap away: each part of every study the app ships opens in its own study', () => {
+  const studies = new Function(readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), '../data/bible-studies.js'), 'utf8') + ';return BIBLE_STUDIES;')();
+  const a = app({ screen: 'audio-library' });
+  buildScreenRoutes(a.app);
+  const parts = studies.flatMap((s) => s.chapters.map((c) => [s.id, c.id]));
+  for (const [, id] of parts) window.__openAudioText({ key: 'study:' + id });
+  expect(parts.length).toBeGreaterThan(50);
+  expect(a.app.navigateToLink.mock.calls.map(([to]) => [to.studyId, to.studyChapterId])).toEqual(parts);
 });
