@@ -103,6 +103,9 @@ counts as failed and the page offers to try again.
 - **Data stays lazy.** The corpora are some 7.6 MB. Loaded at the start they cost Home 301 ms and took its memory
   from 3.5 to 14.6 MB (measured 2026-10-13, on a desktop; a phone parses several times slower). Home warms one
   corpus as the reader comes near its card.
+- **The Bible is one file,** so the first chapter waits for all 66 books: 11.4 s on Lighthouse's slow phone in
+  September 2026. One file a book, the one asked for first, was proposed and not done: every bare `BOOKS[…]` would
+  have to bear a corpus that is half there.
 - **Code is not split** (Corbin's ruling, 2026-10-13). The former screen bundles e to h saved about 60 ms on Android
   and cost, in four months, screens stuck on "Loading…", mixed builds when a new service worker took over, and an 8
   s stall. On the S22 a cold start went from 468 to 472 ms when they were folded into bundle-d. An old page that
@@ -545,6 +548,8 @@ is proved by a walk. A hidden page draws nothing either, so a walk keeps its pag
   readers are old. A size that is missing is added as a step, never written as a literal: it would stay small when
   he makes his text larger, and no check finds it. Meant exceptions: `em` for what follows the words it stands in,
   and the `clamp()` headings.
+- **Rows of reading text** take their height times `--lh-k` (Line spacing, `line-spacing.js`) and never stand closer
+  than 1.56: a highlight in Source Serif 4 is that high, and two would lie on each other.
 - **The chrome-pin block is the last in `app.css`** and must stay so: it wins by its place.
 - **A property that was never declared deletes its rule.** `border: 1px solid var(--nope)` draws no border at all.
   Thirteen borders and two focus rings were missing that way; `npm run check -- css-names` names such a reference.
