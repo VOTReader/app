@@ -13,7 +13,7 @@ import { SongRows, starOff } from '../components/SongRows.jsx';
 import { songLine, songsOfIds, tellApart } from '../../utils/song-places.js';
 import { remainingLabel, textKeyOf } from '../components/AudioShelf.jsx';
 import { pageWord } from '../../utils/reading-order.js';
-import { formatClock } from '../components/AudioSeekSlider.jsx';
+import { formatClock } from '../../utils/format-clock.js';
 import { secondsOf } from '../../utils/audio-lengths.js';
 import { readerName } from '../../utils/download-tree.js';
 import { useStoreVersion, usePlayerShape } from '../../hooks/use-store-version.js';

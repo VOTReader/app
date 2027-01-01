@@ -16,7 +16,7 @@ import { TrackOnPhone } from './OfflineAudioControls.jsx';
 import { PlayIcon, PauseIcon, chapterTitleOf, readingPace } from './AudioShelf.jsx';
 
 export { chapterTitleOf };
-import { formatClock } from './AudioSeekSlider.jsx';
+import { formatClock } from '../../utils/format-clock.js';
 import { NextIcon, songwriterOf } from './SongParts.jsx';
 import { songById } from '../../utils/song-catalog.js';
 import { versionWord } from '../../utils/song-people.js';
@@ -29,12 +29,6 @@ import { COL_BY_KEY, _boundaryShort } from '../../data/scripture-resolution.js';
 
 /** @param {string | null | undefined} value @returns {string} */
 function trackLabel(value) { return value || 'Untitled recording'; }
-
-/** "14:52" for a countdown. @param {number} seconds */
-function countdown(seconds) {
-  const s = Math.max(0, Math.floor(seconds));
-  return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
-}
 
 /**
  * @param {{ id: string, title: string, sub?: string, aside?: any, onClose: () => void, className?: string, children: any }} props
@@ -111,7 +105,7 @@ export function SleepSheet({ state, noun, onClose }) {
   const off = !state.sleepEndsAt && !state.sleepAtTrackEnd && !state.sleepAtQueueEnd;
   const status = state.sleepAtTrackEnd ? 'Stops after this ' + noun
     : state.sleepAtQueueEnd ? 'Stops when Up next ends'
-      : left > 0 ? 'Stops in ' + countdown(left) : '';
+      : left > 0 ? 'Stops in ' + formatClock(left) : '';
   // Off needs no line for the eye, but a screen reader is told. It hears whole minutes, and only when the timer
   // changes: every tick would be read over the recording.
   const timerKey = [state.sleepEndsAt, state.sleepAtTrackEnd, state.sleepAtQueueEnd, off].join('|');

@@ -16,7 +16,7 @@ import { CoverageBadge } from '../components/CoverageBadge.jsx';
 import { COVERAGE_READ_ALONG, bibleBookPartialDetail } from '../../utils/audio-coverage.js';
 import { queueMenuItems } from '../components/queue-menu.js';
 import { chapterTitleOf } from '../components/AudioShelf.jsx';
-import { formatClock } from '../components/AudioSeekSlider.jsx';
+import { formatClock } from '../../utils/format-clock.js';
 import { queueTime } from '../components/PlayerSheets.jsx';
 import { WAITING_LINE } from '../components/player-open.js';
 import { secondsOf, lengthsReady, lengthsStore } from '../../utils/audio-lengths.js';

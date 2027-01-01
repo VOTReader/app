@@ -15,6 +15,7 @@ const MAX_RECORDING_SECONDS = 300; // 5 min
 // Seconds the scrubber's arrow keys move.
 const SCRUB_STEP_SECONDS = 5;
 // no Try again with this: there is no take to fetch, only a new one to record
+import { formatClock } from '../../utils/format-clock.js';
 import { createMemoDraft, holdTake, letTakeGo, saveWhenRoom } from '../../utils/memo-draft.js';
 // recoverNativeMemos is read as bundle-b's global: one copy is enough.
 import { claimServedMemo } from '../../utils/native-memo-recovery.js';
@@ -726,11 +727,6 @@ export function JournalRecordingSheet({ onSave, onClose, draftFor, returnFocus }
     seekPreviewTo(to / dur);
   }
 
-  var fmtTime = function(s) {
-    var m = Math.floor(s / 60);
-    return m + ':' + String(s % 60).padStart(2, '0');
-  };
-
   function renderRecordingWave(samples) {
     var bars = [];
     var count = 48;
@@ -772,7 +768,7 @@ export function JournalRecordingSheet({ onSave, onClose, draftFor, returnFocus }
         aria-valuemin={0}
         aria-valuemax={dur}
         aria-valuenow={nowS}
-        aria-valuetext={fmtTime(nowS) + ' of ' + fmtTime(dur)}
+        aria-valuetext={formatClock(nowS) + ' of ' + formatClock(dur)}
       >
         {bars}
       </div>
@@ -839,7 +835,7 @@ export function JournalRecordingSheet({ onSave, onClose, draftFor, returnFocus }
       return (
         <div className="jrn-rec-content">
           <div className={"jrn-rec-status" + (isPaused ? ' is-paused' : '')} role="status" aria-live="polite">{isPaused ? 'Paused' : 'Recording'}</div>
-          <div className="jrn-rec-time">{fmtTime(seconds)}</div>
+          <div className="jrn-rec-time">{formatClock(seconds)}</div>
           {renderRecordingWave(waveLive)}
           <div className="jrn-rec-cap">{'Up to ' + Math.round(MAX_RECORDING_SECONDS / 60) + ' minutes'}</div>
           {confirmingDiscard ? discardStrip : (
@@ -862,9 +858,9 @@ export function JournalRecordingSheet({ onSave, onClose, draftFor, returnFocus }
       <div className="jrn-rec-content jrn-rec-preview">
         <div className="jrn-rec-status">Review</div>
         <div className="jrn-rec-time">
-          {fmtTime(Math.floor((progress || 0) * (previewDurationRef.current || seconds)))}
+          {formatClock(Math.floor((progress || 0) * (previewDurationRef.current || seconds)))}
           {' '}{/* outside the total: an inline-block drops its own leading space */}
-          <span className="jrn-rec-time-total">{'/ ' + fmtTime(previewDurationRef.current || seconds)}</span>
+          <span className="jrn-rec-time-total">{'/ ' + formatClock(previewDurationRef.current || seconds)}</span>
         </div>
         {renderScrubWave(waveFinal, progress)}
         <div className="jrn-rec-preview-actions">

@@ -11,7 +11,7 @@ import { VoicePickSheet } from './VoicePicker.jsx';
 import { DownloadConfirmSheet, holdForWifi, heldForWifi, subscribeHeld } from './DownloadConfirm.jsx';
 import { ListGroup, ListRow, SectionLabel, Chip, whole } from './UiParts.jsx';
 import { downloadVoiceOptions } from './CollectionDownload.jsx';
-import { formatClock } from './AudioSeekSlider.jsx';
+import { formatClock } from '../../utils/format-clock.js';
 import {
   buildTvot, buildBible, buildStudies, checkState, toggleNode, selectRange, initialWanted, planOf, roomShort, groupPicked,
   countOf, unitOnPhone, unitHeld, readerName, readingsOf, readingId, readingOnPhone, readingHeld,

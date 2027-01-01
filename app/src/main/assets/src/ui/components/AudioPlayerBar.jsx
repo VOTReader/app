@@ -18,7 +18,7 @@ import { PlayIcon, PauseIcon, SpinnerIcon } from './AudioShelf.jsx';
 import { AudioManagerSheet } from './AudioManagerSheet.jsx';
 import { placeWord } from './PlayerSheets.jsx';
 import { useStillLoading } from './AudioPlayButton.jsx';
-import { formatClock as fmt } from './AudioSeekSlider.jsx';
+import { formatClock as fmt } from '../../utils/format-clock.js';
 import { onFullPlayerRequest, playerFailLine } from './player-open.js';
 import { useStoreVersion } from '../../hooks/use-store-version.js';
 import { deviceCopy } from '../../utils/device-word.js';

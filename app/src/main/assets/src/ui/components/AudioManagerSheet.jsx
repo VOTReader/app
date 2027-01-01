@@ -13,7 +13,8 @@ import { BIBLE_AUDIO_EDITIONS, STUDY_BIBLE_VOL, bibleAudioOffered, displayPartLa
 import { songById } from '../../utils/song-catalog.js';
 import { ShuffleIcon, RepeatIcon, NextIcon, PrevIcon } from './SongParts.jsx';
 import { SongNext, SongPlayer } from './SongPlayer.jsx';
-import { AudioSeekSlider, formatClock as formatTime } from './AudioSeekSlider.jsx';
+import { AudioSeekSlider } from './AudioSeekSlider.jsx';
+import { formatClock as formatTime } from '../../utils/format-clock.js';
 import { useDragToClose } from './SheetHandle.jsx';
 import { hasTextDestination, PlayIcon, PauseIcon, SpinnerIcon } from './AudioShelf.jsx';
 import { useStillLoading } from './AudioPlayButton.jsx';

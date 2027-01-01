@@ -5,7 +5,7 @@ import { useStoreVersion } from '../../hooks/use-store-version.js';
 import { AudioPlayer } from '../../utils/audio-player.js';
 import { AUDIO_RESUME_END_FRACTION, STUDY_BIBLE_VOL, isSongKey, songIdOfKey } from '../../utils/audio-track.js';
 import { songById } from '../../utils/song-catalog.js';
-import { formatClock } from './AudioSeekSlider.jsx';
+import { formatClock } from '../../utils/format-clock.js';
 import { relativeDate } from '../../utils/dates.js';
 import { readerName } from '../../utils/download-tree.js';
 import { psalmName } from '../../utils/chapter-name.js';

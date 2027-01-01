@@ -19,6 +19,7 @@
 
 import { cutAtWord } from '../utils/cut-at-word.js';
 import { normalizeExcerptDisplay } from '../utils/excerpt-display.js';
+import { formatClock } from '../utils/format-clock.js';
 import { foldLower } from '../utils/fold-accents.js';
 import { foundSpans } from '../utils/list-find.js';
 import { BookmarkStore } from '../stores/bookmark-store.js';
@@ -254,11 +255,7 @@ export var JournalHelpers = (function() {
   }
 
   function formatDuration(seconds) {
-    if (!seconds && seconds !== 0) return '';
-    seconds = Math.floor(seconds);   // as every clock counts: 0:13 comes when 13 seconds are over
-    var m = Math.floor(seconds / 60);
-    var s = String(seconds % 60).padStart(2, '0');
-    return m + ':' + s;
+    return !seconds && seconds !== 0 ? '' : formatClock(seconds);
   }
 
   /* { title, eyebrow, body, date, isExcerpt } or null. `excerpt`: the words the reader chose, in place of the body. */
