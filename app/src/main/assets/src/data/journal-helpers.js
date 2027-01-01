@@ -1,33 +1,21 @@
-/* ═══════════════════════════════════════════════════════════════
-   JOURNAL HELPERS — block model, parsing, source resolution
-   ═══════════════════════════════════════════════════════════════
-   Global-scope module. Concatenates with index.html via <script src>.
-   Depends on: COLLECTIONS, COL_BY_KEY, findEntryContext, _bookTitle,
-     BookmarkStore, NoteStore, parseRefStr (all defined earlier).
-   No React usage here — pure data helpers.
+/* The Journal's blocks: making, reading and naming them. No React.
 
-   BLOCK MODEL — one entry's `blocks` is an ordered array of these:
-     { id, type:'p',           text:string }
-     { id, type:'h2',          text:string }
-     { id, type:'quote',       text:string, cite?:string }
-     { id, type:'divider' }
-     { id, type:'letter-card',   volKey, letterId }
-     { id, type:'chapter-card',  bookId, chapter }
-     { id, type:'verse-block',   ref }                  (e.g. 'John 3:16')
-     { id, type:'bookmark-card', bookmarkId }
-     { id, type:'note-card',     noteGroupId }
-     { id, type:'journal-card',  entryId }              (intra-journal link)
-     { id, type:'image',         mediaId, caption?:string }
-     { id, type:'audio',         mediaId, caption?:string, duration?:number }
+   An entry's `blocks`, in order:
+   { id, type:'p', text:string }
+   { id, type:'h2', text:string }
+   { id, type:'quote', text:string, cite?:string }
+   { id, type:'divider' }
+   { id, type:'letter-card', volKey, letterId }
+   { id, type:'chapter-card', bookId, chapter }
+   { id, type:'verse-block', ref } (e.g. 'John 3:16')
+   { id, type:'bookmark-card', bookmarkId }
+   { id, type:'note-card', noteGroupId }
+   { id, type:'journal-card', entryId } (a link to another entry)
+   { id, type:'image', mediaId, caption?:string }
+   { id, type:'audio', mediaId, caption?:string, duration?:number }
 
-   INLINE marks inside p/h2/quote `text`:
-     **bold**           — bold
-     _italic_           — italic (single-underscore, matches WTLB syntax)
-     {{ref:Book X:Y}}   — gold scripture chip
-     [[letter:<volKey>/<letterId>]]   — gold underlined letter-link
-     [[bookmark:<id>]]                — gold underlined bookmark link
-     [[journal:<id>]]                 — gold underlined journal-link
-═══════════════════════════════════════════════════════════════ */
+   In the `text` of p, h2 and quote: **bold**, _italic_, {{ref:Book X:Y}}, [[letter:<volKey>/<letterId>]],
+   [[bookmark:<id>]], [[journal:<id>]]. */
 
 import { cutAtWord } from '../utils/cut-at-word.js';
 import { normalizeExcerptDisplay } from '../utils/excerpt-display.js';
@@ -56,9 +44,7 @@ export var JournalHelpers = (function() {
     return [ newBlock('p', { text: '' }) ];
   }
 
-  /* Move the block at `from` to index `to` (drag-to-reorder). Returns a
-     NEW array; the original is untouched. Out-of-range or no-op moves
-     return the input array unchanged so callers can identity-check. */
+  /* A NEW array; the same one when nothing moves, so that a caller can compare. */
   function moveBlock(blocks, from, to) {
     if (!Array.isArray(blocks)) return blocks;
     if (from === to) return blocks;
@@ -127,9 +113,9 @@ export var JournalHelpers = (function() {
     return out;
   }
 
-  /* The words of a text as the entry shows them (blockPlainText: the marks drawn away, a web address with its _), the
-     lines the reader began with Enter kept. An inline link says its title only where the text is searched or leaves the
-     app (`linked`): an entry without a title is named by its words, and two that link to each other would never end. */
+  /* As the entry shows them (blockPlainText), with the reader's own line breaks. A link gives its title only where the
+     text is searched or leaves the app (`linked`): an entry without a title is named by its words, and two that link to
+     each other would never end. */
   function plainLines(text, linked) {
     return blockPlainText({ text: text }, linked ? undefined : () => '').split('\n').map((l) => l.replace(/\s+/g, ' ').trim()).join('\n').trim();
   }
@@ -140,9 +126,7 @@ export var JournalHelpers = (function() {
   /* `t` cut at a word to at most `max` characters, with "…". */
   function cutWithDots(t, max) { var head = cutAtWord(t, max); return head === t ? t : head + '…'; }
 
-  /* Plain-text preview of an entry — for card previews in the hub.
-     Picks the first paragraph or quote block, returns up to ~180 chars
-     with markdown stripped. Falls back to the first embed's title. */
+  /* For the cards: the first paragraph or quotation without its marks, or the first card's title. */
   function previewText(entry, maxLen) {
     maxLen = maxLen || 180;
     var blocks = (entry && entry.blocks) || [];
@@ -183,9 +167,8 @@ export var JournalHelpers = (function() {
     return '';
   }
 
-  /* What a search looks through in an entry, its title aside, each part as the entry shows it and with where it stands: the
-     words he wrote (marks drawn away), a passage, a card's name and his own words on it, the name of the entry a card opens
-     or a part was taken from, a caption, a tag. */
+  /* What a search looks through besides the title, each with where it stands: the reader's words, a passage, a card's
+     name and the words on it, an entry it came from, a caption, a tag. */
   var EXCERPT_TYPES = { 'journal-excerpt': 1, 'verse-block': 1, 'letter-card': 1 };
   function searchParts(entry) {
     var parts = [];
@@ -208,20 +191,16 @@ export var JournalHelpers = (function() {
     return parts;
   }
 
-  /* All of it with the title the lists show ("Voice note" where a voice note is all there is), lowercased, for the hub's
-     search (W36). One line per part, so a query never matches across two blocks. The hub used to search
-     previewText(e, 400), the first prose block only. */
+  /* All of it with the title, in small letters. A line for each part, so that nothing is found across two blocks. */
   function searchText(entry) {
     if (!entry) return '';
     // accents off (i18n-text-n4): the hub folds its query the same way
     return foldLower([entryDisplayTitle(entry), plainInline(entry.title)].concat(searchParts(entry).map(function(p) { return p.t; })).join('\n'));
   }
 
-  /* id-datasafe 121: the text around a search hit, for the hub's cards. `typed` is what Found
-     marks: words, as one piece, or a place as the ways it is written. Looks where searchText
-     looks, title aside (the card shows the title anyway). Returns
-     { before, hit, after, where } (where: '' | 'excerpt' | 'caption' | 'tag'), or null
-     when only the title matches. About `span` characters, cut at word edges. */
+  /* The words around what was found, for the cards: { before, hit, after, where } (where: '' | 'excerpt' | 'caption' |
+     'tag'), some `span` characters, cut between words; null when only the title has it. `typed`: the words, or a place
+     as the ways it is written. */
   function searchSnippet(entry, typed, span) {
     if (!entry || !typed) return null;
     span = span || 120;
@@ -281,10 +260,7 @@ export var JournalHelpers = (function() {
     return m + ':' + s;
   }
 
-  /* Resolve a letter-card refKey into a human label + body preview.
-     `excerpt` (optional) overrides the default derived body — used by the
-     "+ → Excerpt" flow so the card displays the user-selected text.
-     Returns { title, eyebrow, body, date, isExcerpt } or null. */
+  /* { title, eyebrow, body, date, isExcerpt } or null. `excerpt`: the words the reader chose, in place of the body. */
   function resolveLetterCard(volKey, letterId, excerpt) {
     // 'study': a Bible study's chapter, whose study is its collection. An answer has its name before its file is here.
     var col = volKey === 'study' ? null : COL_BY_KEY.get(volKey);
@@ -305,10 +281,7 @@ export var JournalHelpers = (function() {
         isExcerpt: true
       };
     }
-    // A plain Card embeds the letter/entry TITLE only — no opening-paragraph
-    // preview. The derived preview was truncated at the source, so the
-    // viewer's "Show more" button revealed nothing (it re-showed the same
-    // clipped text). Embedding body text is the "Excerpt" flow's job.
+    // A plain card shows the title only; words of the letter are what "Excerpt" is for.
     return {
       title: e.title || ctx.title || letterId,
       eyebrow: place,
@@ -393,11 +366,9 @@ export var JournalHelpers = (function() {
     return block.type;
   }
 
-  /* lw-data-3 (feature list #6): an entry as plain text, for its menu's Copy as text and Share. The title, the date
-     it was written, every block in order in the words a reader sees (marks stripped as in previewText). Text only: a
-     photo or voice note is a label with its caption. `cardText(block)` says a card's letter, chapter, note or
-     bookmark with its link (utils/entry-cards.js); '' leaves the card its label. `quoted` sets words in quotation marks,
-     but not a second time (utils/share-ending.js inQuotes). */
+  /* For Copy as text and Share: the title, the date, every block in the words a reader sees; a photo or voice note as a
+     label with its caption. `cardText(block)` says a card (utils/entry-cards.js), '' leaves its label. `quoted`: in
+     quotation marks, but never twice (utils/share-ending.js inQuotes). */
   function entryAsText(entry, cardText, quoted) {
     if (!entry) return '';
     var parts = [];
@@ -439,21 +410,15 @@ export var JournalHelpers = (function() {
     return parts.join('\n\n');
   }
 
-  /* Whether a block can be embedded into another journal as a standalone
-     excerpt. Excludes structural pieces (dividers) and externally-resolved
-     cards that have their own embed flow (Card / Excerpt buttons). */
+  /* Not a divider, nor a card, which has a way of its own. */
   function isEmbeddableBlock(block) {
     if (!block) return false;
     if (block.type === 'image' || block.type === 'audio') return true;
     return ['p', 'h2', 'quote'].indexOf(block.type) >= 0 && !!(block.text || '').trim();   // an empty one has nothing to give
   }
 
-  /* Build the inserted-block shape for a journal-block embed. `source`
-     is the source entry; `block` is the source block. Returns a new
-     block (with its own id) that carries source attribution + shares
-     the same mediaId for image/audio. The editor's deleteBlock checks
-     for `sourceJournalId` and skips JournalMediaStore.delete so the
-     source's media isn't wiped from IDB when the embed is removed. */
+  /* A new block that names its source and has the SAME mediaId: with `sourceJournalId` set, deleting it leaves the
+     source's photo or sound (the editor's deleteBlock). */
   function embedBlockFromJournal(source, block) {
     if (!source || !block) return null;
     var meta = {
@@ -485,12 +450,8 @@ export var JournalHelpers = (function() {
     return null;
   }
 
-  /* Resolve a verse-block ref to verse text. When `overrideText` is
-     provided (Excerpt picker captured a user-selected span), it wins —
-     the verse-block renders the exact text the user picked even if it
-     starts mid-verse or spans multiple verses. A block that kept only its
-     place gets the words from the Bible, numbered when there are several
-     verses; '' until the Bible has loaded. */
+  /* `overrideText`, the words the reader chose, wins. Else the verses from the Bible, numbered when there are several;
+     '' until it is loaded. */
   function resolveVerseBlock(ref, overrideText) {
     if (overrideText && typeof overrideText === 'string' && overrideText.trim().length) {
       return { cite: ref, text: overrideText, isExcerpt: true };
@@ -560,18 +521,11 @@ export var JournalHelpers = (function() {
   function shortDate(ts) {
     if (!ts) return '';
     var d = new Date(ts);
-    // an earlier year is named, or it reads as this spring (relativeDate's own rule); a stamp that is no date (a backup
-    // file made elsewhere) has no month, and must not take the whole Journal down with it
+    // An earlier year is named. A date that is none (a backup made elsewhere) must not take the Journal down.
     return (MONTHS[d.getMonth()] || '').slice(0, 3) + ' ' + d.getDate() + (d.getFullYear() === new Date().getFullYear() ? '' : ', ' + d.getFullYear());
   }
 
-  /* Concise 12-hour time, e.g. "4:53 PM" / "11:08 AM" — shown subtly next to
-     the date. The meridiem is spelled out uppercase because every render site
-     sits inside a text-transform:uppercase parent (.jrn-card-date /
-     .jrn-editor-date / .jrn-viewer-date): the old terse 'p'/'a' rendered as a
-     lone 'P'/'A' glued to the digits ("4:53P"), which read as a typo.
-     Entries already store millisecond `created`/`updated`, so this is purely
-     a display concern (the sort always had the precision). */
+  /* "4:53 PM", in capitals, for it stands in lines set in capitals. */
   function shortTime(ts) {
     if (!ts) return '';
     var d = new Date(ts);
@@ -582,17 +536,10 @@ export var JournalHelpers = (function() {
     return h12 + ':' + (m < 10 ? '0' + m : m) + ' ' + ap;
   }
 
-  /* id-datasafe2 161: the editor's B / I / Scripture row. Marks the selection
-     [start, end) of a text block in the markup the viewer already renders
-     (jrnRenderInline): **bold**, _italic_, {{ref:John 3:16}}. Spaces the
-     selection caught stay outside the marks (a "**word **" reads as a typo in
-     the raw text). Pressing the same button on marked words takes the marks
-     off, the other button's marks between them or not (**_two_**). Italic and
-     Scripture never cross a line (the viewer's patterns stop at one), so a
-     multi-line italic marks each line, and pressed again lets each go; a
-     multi-line Scripture selection is refused. Returns { text, start, end }
-     with start/end over the words (inside the marks), or null when there is
-     nothing to mark. */
+  /* For the editor's B / I / Scripture: marks the chosen [start, end) as **bold**, _italic_ or {{ref:John 3:16}}, with
+     its outer spaces left out. Pressed again it takes the mark off, also through the other's (**_two_**). Italic and
+     Scripture end with the line: italic marks each line, Scripture over several is refused. { text, start, end } within
+     the marks, or null. */
   var FORMAT_MARKS = { bold: ['**', '**'], italic: ['_', '_'], ref: ['{{ref:', '}}'] };
   function formatSelection(text, start, end, kind) {
     var marks = FORMAT_MARKS[kind];
