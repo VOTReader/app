@@ -35,7 +35,7 @@ export function GardenDoor({ onOpen, onBack, onSearch, onSettings, onHistory, th
           <img src="garden-cover.jpg" width="720" height="921" alt="" decoding="async" />
         </button>
         <UiButton kind="primary" wide onClick={onOpen}>Open the Garden</UiButton>
-        <p className="garden-door-note">{GARDEN_TOTAL + ' pictures' + (at > 1 && at <= GARDEN_TOTAL ? '. You were on page ' + at + '.' : '')}</p>
+        <p className="garden-door-note">{GARDEN_TOTAL + ' pages' + (at > 1 && at <= GARDEN_TOTAL ? '. You were on page ' + at + '.' : '')}</p>
         <div className="garden-web"><LetterWebLinks letter={GARDEN_LINKS} /></div>
         <EndNav />
       </div>
