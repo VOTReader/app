@@ -33,7 +33,7 @@ FIND
   a place of the app                  Search "downloads"                                    search-places
   your own notes and marks            Search › Your notes and marks                         search-yours, SrchYours
   only the Bible, one kind, in order  Search › Bible, Volumes                               SearchScreen
-  only the book or Volume open now    opened from its page: Search › the tab with its name  SearchScreen, search-model
+  only the book or Volume open now    from its page: Search › the tab with its name         SearchScreen, search-model
   a search made before                Search, before typing                                 SrchStart, search/recent-searches.js
   the words you select                select words › Search                                 SelectionToolbar
   words in this page                  ⋯ › Find in this letter · Ctrl+F                      FindInUnit

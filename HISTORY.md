@@ -10,6 +10,7 @@ Reverse-chronological; each landed CI-green + deployed. Each landing adds its on
 detailed entry to the "Detailed session log" below. Until 2026-09-22 this index lived in CLAUDE.md; it moved here
 verbatim so the briefing that auto-loads into every session stays short.
 
+- **The app gone through end to end, and two maps of it for agents** (01-01, overhaul) — Corbin: "make sure everything is easy to find, intuitive, flows well, lives in the correct spaces". `docs/APP-MAP.md`, `docs/FEATURE-MAP.md`, `npm run pictures`.
 - **The Bible in paragraphs** (01-01, overhaul) — Corbin: "read a Bible chapter run together like a printed page, with small verse numbers or none", with "real paragraphs, a new one every few verses". Settings › Reading, off until turned on; each Bible has its own publisher's paragraphs wherever it prints any.
 - **Search in every English Bible, the verse that is meant first** (12-31, search) — Corbin: "Searches should also sprawl across all translations". A line in any English Bible's words finds its verse and opens in that Bible; "honour" and "honor" are one word; a space left out is put back; a topic's name brings the topic. The Greek New Testament and the Geneva Bible were gone over word by word as well.
 - **Every page has its own address** (12-31, overhaul) — Corbin, 12-29: "I want all pages to have their own URL, short URL, like TVOT proper does". `874d34d7c`.
