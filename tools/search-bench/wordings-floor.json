@@ -1,0 +1,51 @@
+{
+ "nkjv open": {
+  "first": 171,
+  "three": 176,
+  "five": 182,
+  "of": 190
+ },
+ "nkjv open Spanish": {
+  "first": 1,
+  "three": 1,
+  "five": 1,
+  "of": 10
+ },
+ "nkjv held": {
+  "first": 158,
+  "three": 165,
+  "five": 171,
+  "of": 190
+ },
+ "nkjv held Spanish": {
+  "first": 0,
+  "three": 0,
+  "five": 0,
+  "of": 10
+ },
+ "bsb open": {
+  "first": 172,
+  "three": 177,
+  "five": 181,
+  "of": 190
+ },
+ "bsb open Spanish": {
+  "first": 1,
+  "three": 1,
+  "five": 1,
+  "of": 10
+ },
+ "bsb held": {
+  "first": 167,
+  "three": 177,
+  "five": 177,
+  "of": 190
+ },
+ "bsb held Spanish": {
+  "first": 0,
+  "three": 0,
+  "five": 0,
+  "of": 10
+ },
+ "misses": "nkjv:w025 nkjv:w027 nkjv:w043 nkjv:w091 nkjv:w103 nkjv:w119 nkjv:w131 nkjv:w133 nkjv:w137 nkjv:w147 nkjv:w149 nkjv:w157 nkjv:w171 nkjv:w173 nkjv:w181 nkjv:w189 nkjv:w195 nkjv:w197 nkjv:w245 nkjv:w381 nkjv:w383 nkjv:w385 nkjv:w387 nkjv:w389 nkjv:w393 nkjv:w395 nkjv:w397 nkjv:w399 bsb:w001 bsb:w025 bsb:w027 bsb:w031 bsb:w043 bsb:w091 bsb:w103 bsb:w119 bsb:w133 bsb:w137 bsb:w149 bsb:w157 bsb:w171 bsb:w173 bsb:w175 bsb:w189 bsb:w197 bsb:w245 bsb:w381 bsb:w383 bsb:w385 bsb:w387 bsb:w389 bsb:w393 bsb:w395 bsb:w397 bsb:w399"
+}

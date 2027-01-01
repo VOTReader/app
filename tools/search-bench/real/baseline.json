@@ -1,17 +1,17 @@
 {
  "refindOpen": {
   "n": 414,
-  "first": 310,
-  "top3": 365,
-  "top5": 388,
-  "top10": 403,
-  "none": 1
+  "first": 314,
+  "top3": 368,
+  "top5": 391,
+  "top10": 405,
+  "none": 0
  },
  "refindHeld": {
   "n": 243,
-  "first": 175,
-  "top3": 208,
-  "top5": 223,
+  "first": 176,
+  "top3": 211,
+  "top5": 225,
   "top10": 234,
   "none": 0
  },
@@ -26,7 +26,7 @@
  "story": {
   "n": 44,
   "first": 43,
-  "top3": 44,
+  "top3": 43,
   "top5": 44,
   "top10": 44,
   "none": 0
@@ -34,7 +34,7 @@
  "question": {
   "n": 30,
   "first": 23,
-  "top3": 26,
+  "top3": 27,
   "top5": 27,
   "top10": 27,
   "none": 1
@@ -49,7 +49,7 @@
  },
  "verse": {
   "n": 46,
-  "first": 41,
+  "first": 42,
   "top3": 46,
   "top5": 46,
   "top10": 46,
@@ -57,8 +57,8 @@
  },
  "typo": {
   "n": 22,
-  "first": 19,
-  "top3": 21,
+  "first": 21,
+  "top3": 22,
   "top5": 22,
   "top10": 22,
   "none": 0
@@ -98,7 +98,7 @@
  "known": {
   "n": 60,
   "first": 58,
-  "top3": 60,
+  "top3": 59,
   "top5": 60,
   "top10": 60,
   "none": 0
@@ -110,5 +110,6 @@
   "top5": 190,
   "top10": 190,
   "none": 0
- }
+ },
+ "misses": "r008s r010g r012s r016g r019g r022s r023s r027s r027g r032w r037g r046s r051w r052g r054s r056s r056g r057s r057g r058g r068s r069s r069g r071g r076g r079s r081s r081g r083g r086g r087s r087g r093s r098s r105s r107s r107g r108s r108g r109g r111g r114g r121g r124g r134g r136g r136w r138w r139s r139g r139w r140w r144g r145g r151g r157g r163s r172g r172w r177g r178g r181w r189g r189w r190g r190w r194g r194w r196s r196g r196w r199g r199w r200g r200w r201g r201w r203g r203w r205s r205g r205w r207g r207w r208s r208w r209s r209g r209w r210s r210g r211g r211w r213s r213w r214w r215s r215w r216w r217w topic5 topic30 topic41 story37 question3 question12 question14 question15 question16 question23 question26 letter21 letter23 letter25 verse11 verse15 verse31 verse42 typo10 side0 side4 side5 side6 side8 side9 side10 side16 frame0a0 frame0a1 frame0a2 frame0a4 frame0a5 frame3a0 frame3a1 frame3a2 frame3a4 frame3a5 frame4a0 frame4a1 frame4a2 frame4a4 frame4a5 frame5a0 frame5a1 frame5a2 frame5a4 frame5a5 frame6a0 frame6a1 frame6a2 frame6a4 frame6a5 frame8a0 frame8a1 frame8a2 frame8a4 frame8a5 frame9a0 frame9a1 frame9a2 frame9a4 frame9a5 frame10a0 frame10a1 frame10a2 frame10a4 frame10a5 frame11a0 frame11a1 frame11a2 frame11a4 frame11a5 frame12a0 frame12a1 frame12a2 frame12a4 frame12a5 frame14a0 frame14a1 frame14a2 frame14a4 frame14a5 frame15a0 frame15a1 frame15a2 frame15a4 frame15a5 frame17a0 frame17a1 frame17a2 frame17a4 frame17a5 frame18a0 frame18a1 frame18a2 frame18a4 frame18a5 famous2 famous3 famous6 famous7 famous8 famous9 famous10 famous14 famous15 famous16 famous17 famous18 famous22 famous24 famous25 famous27 famous29 famous30 famous31 known35 known59"
 }

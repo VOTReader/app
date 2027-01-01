@@ -1,11 +1,11 @@
 {
  "open": 600,
- "strict": 547,
+ "strict": 545,
  "top5": 600,
  "found": 600,
  "held": 179,
  "fresh": 90,
- "unsealed": 3,
+ "unsealed": 4,
  "styleTier": {
   "exact/easy": 60,
   "exact/medium": 70,
@@ -16,5 +16,6 @@
   "title/easy": 60,
   "title/medium": 70,
   "title/hard": 70
- }
+ },
+ "misses": "n032 n377 n291"
 }
