@@ -1,5 +1,4 @@
-/* search/stage-meaning.js — the meaning: the on-device model's order (semantic.js) fused with the words'.
-   A stage of engine.js searchWords (audit 232: one stage per module, the run's state in one context object).
+/* search/stage-meaning.js: the on-device model's order (semantic.js) fused with the words'. A stage of engine.js searchWords.
 
    READS ctx.out / ctx.idOf (the results so far, by the words), ctx.p, ctx.parsed, ctx.keyword, ctx.frame, ctx.wanted,
    ctx.units, ctx.termMask, ctx.nearOf, ctx.STOP, ctx.named, ctx.keptDocs, ctx.allowed, ctx.fresh, ctx.alignHeld,
@@ -16,14 +15,10 @@ import { semanticDocs, semanticStatus } from './semantic.js';
 import { ALIGN_HELD } from './stage-align.js';
 import { sideOf } from './page-order.js';
 
-/* THE BEST PASSAGE (search benchmark, 2026-10-05). A remembered sentence in the reader's own words
-   shares only a few words with the text, and a long topic holds those few somewhere, far apart: it
-   came first and the passage meant sat 2nd to 20th (paraphrase 12 of 75). The first PASSAGE_REACH
-   results are re-ordered by their best passage (passage.js bestWindow), the engine's own order
-   breaking near-ties, unless the first already holds the query together, the search is a keyword
-   or a quote, or a result's title is what the query names (it keeps the top). An Answers topic
-   reprints the verses and letters, so its best passage ties theirs: it yields to an original
-   holding as much (REPRINT_COST), and does not keep its place for holding the query together. */
+/* THE BEST PASSAGE. A remembered sentence in the reader's own words shares a few words with the text, and a long topic holds
+   those few far apart. The first PASSAGE_REACH results are re-ordered by their best passage (passage.js bestWindow), the
+   engine's own order breaking near-ties, unless the first holds the query together, the search is a keyword or a quote, or a
+   result's title is what the query names. An Answers topic yields to an original holding as much (REPRINT_COST). */
 const PASSAGE_REACH = 30;
 /** The first result holding this share of the query in one passage keeps its place. */
 const PASSAGE_HELD = 0.9;
@@ -31,23 +26,12 @@ const PASSAGE_HELD = 0.9;
 const PASSAGE_RANK_COST = 0.01;
 /** How much more of the query a passage must hold to take the engine's first place. */
 const PASSAGE_MARGIN = 0.15;
-/* MEANING FIRST (path to 500, step 1, 2026-10-05). The on-device model (semantic.js)
-   ranks every passage by what it means; the words engine ranks by what it says. Their
-   two orders are fused over the words engine's top MEANING_REACH (reciprocal rank,
-   k = MEANING_K), and the model's own best MEANING_ADD documents join them even when
-   no typed word reaches them ("god says he lives among israel and his people will
-   never be ashamed" -> Joel 2:27). The meaning weighs more the less of the query the
-   words found together in one passage (a quote typed nearly right stays the words'
-   find); a title the query names keeps the lead. A document only the meaning found
-   opens on the passage the model matched (entry.placeStart, which use-search lands
-   on); one the words found too lands where they do. Measured on the benchmark
-   (lanes/search/out/p5): 413 -> 424/500.
-   SURE AND UNSURE (search sr10, 2026-10-14). The model's score says how sure it is. Its clear
-   first (MEANING_SURE ahead of the next text it ranks) leads, unless a named title does or the
-   words hold the whole query in one passage: on the benchmark its right picks led by 0.05-0.09
-   (Joel 2:27 for the query above came 3rd, behind letters holding its words) and its wrong ones
-   by 0-0.02. Two texts it ranks within MEANING_TIE it cannot tell apart: the original kind goes
-   first (ORIGINAL_TIER), as a reprint gives way to its original. 440 -> 445/500, none lost. */
+/* MEANING FIRST. The model ranks every passage by what it means, the words by what they say; the two orders are fused over the
+   words' top MEANING_REACH (reciprocal rank, k = MEANING_K), and the model's own best MEANING_ADD join them even when no typed
+   word reaches them. The meaning weighs more the less of the query the words found together in one passage; a title the query
+   names keeps the lead. A text only the meaning found opens on the passage it matched (entry.placeStart).
+   Sure and unsure: its clear first (MEANING_SURE ahead of its next) leads, unless a named title does or the words hold the
+   whole query in one passage. Two it ranks within MEANING_TIE it cannot tell apart: the original kind goes first. */
 const MEANING_REACH = 30;
 const MEANING_ADD = 10;
 /** How many of the model's best documents a search kept to a collection or scope reads (else semanticDocs' 60). */
@@ -61,38 +45,25 @@ const MEANING_WEIGHT = 2;
 const MEANING_SURE = 0.04;
 /** What a clear first adds to its key: past any order the two ranks give (at most 0.1 + 0.2), short of a named title's 1. */
 const MEANING_SURE_LEAD = 0.5;
-/** Texts the model ranks this near (cosine) it cannot tell apart: 0.006-0.014 gained, none lost, on the benchmark; the
-    taught model (2026-12-25) spreads its scores half as wide again. */
+/** Texts the model ranks this near (cosine) it cannot tell apart. */
 const MEANING_TIE = 0.02;
 /** ...and the words' scores this near: neither knows which is meant. */
 const WORDS_TIE = 0.97;
 const TIE_REACH = 10;
 /** Two copies of one passage score alike to the float: a reprint is no next text. */
 const MEANING_SAME = 1e-4;
-/* THE LEAD AGREES WITH THE RARE WORDS (search200 sweep, meaning-fusion, 2026-10-22). The clear first's lead was read
-   from the cosine alone. A typed word few texts say is the strongest sign the words have of the text meant, so the
-   lead reads it too: a first holding a rare typed word leads by MEANING_SURE_HELD; and a first lacking the rare word
-   the words' own first holds does not lead, when the model rates that text within MEANING_AGREE of its first too (the
-   two nearly agree on it, and the rare word tells them apart). "timothy sad because his family rejects the letters": the
-   letter about loved ones rejecting the Word led the model by 0.032 and holds "rejects"; "the letter where the little
-   flock gets disbanded": an Answers topic led the model by 0.043 without "disbanded", which one letter says. */
+/* The clear first's lead reads the words too: one holding a typed word few texts say leads by MEANING_SURE_HELD; one lacking the
+   rare word the words' own first holds does not lead, when the model rates that text within MEANING_AGREE of its first. */
 /** A typed word at most this many texts say (its forms with it) is rare. */
 const MEANING_RARE_DF = 30;
 /** How far (cosine) the model's first holding a rare typed word must lead the next text it ranks. */
 const MEANING_SURE_HELD = 0.025;
 /** How near (cosine) the model rates the words' first to its own for the two to nearly agree on it. */
 const MEANING_AGREE = 0.06;
-/* A QUESTION'S FRAME HOLDS NOTHING (search200 h9, 2026-11-04). A question read by its frame (engine.js questionFrame)
-   asks of its subject; the gates read the subject, but two still read the frame as typed words:
-   - the held share (bestPassageFirst), which mutes the meaning (weight 2 x (1 - held)). "why should we fast": 2 Samuel
-     12:23 says "why should I fast", so a passage held the whole query, the meaning weighed nothing, and the verse led
-     the Fasting letter and the Regarding Fasting topic the model ranked first. The share is read again with the frame
-     words as small words, on a copy (the passage order stands), and the lower one counts. A subject of a word or two
-     held in one passage is no quote typed: every text found holds it, so it counts for FRAME_HELD and no more;
-   - a quote found on the subject: the first result holding the subject's words in a row, one word off, was a quote
-     found though it lacked the subject's own word ("should i leave my church": Judges 9:13 "should I leave my wine").
-     A quote found holds every content word of the subject.
-   Measured on the open rows (hunt, tri, the 500), held floors 0.3-0.6: 0.5 gained the most with none lost. */
+/* A question's frame holds nothing (engine.js questionFrame): "why should we fast" is no quote of 2 Samuel 12:23's "why should I
+   fast". The held share, which mutes the meaning, is read again with the frame words as small words, and the lower one counts;
+   a subject of a word or two held in one passage counts for FRAME_HELD and no more. And a quote found holds every content word
+   of the subject. */
 /** The least a question's own held share (its frame as small words) counts for: a subject under three words has none read. */
 const FRAME_HELD = 0.5;
 /**
@@ -147,7 +118,7 @@ export function meaningFirst(eng, out, idOf, sem, named, held, admit, rare) {
     top.push(e);
     inTop.add(s.id);
     added.add(e);
-    // its card says "by meaning" when the typed words do not find it as typed (search200 ideas E, snippet.js whyMatched)
+    // its card says "by meaning" when the typed words do not find it as typed (snippet.js whyMatched)
     /** @type {any} */ (e).byMeaning = true;
   }
   const key = (/** @type {any} */ e, /** @type {number} */ i) => (named(e.doc) ? 1 : 0) + 1 / (MEANING_K + Math.min(i, MEANING_REACH)) +
@@ -220,11 +191,9 @@ export function bestPassageFirst(eng, out, idOf, units, stop, named) {
   return held;
 }
 
-/* THE MEANING'S BEST HAS A SURE PLACE (2026-12-25). "everyone has sinned", "obey the government" and "jesus is the only way to
-   god" gave texts holding those words, and Romans 3:23, Romans 13:1 and John 14:6 stood past the 90th though the model had each
-   first: a short search never asked it, and two orders fused leave a text only one of them knows far down. The model's first
-   text of a side now stands second there at the latest, its next one fifth. Of 879 open searches 22 more have the text wanted in the
-   first five, none fewer. A side whose first text says the typed words in a row has its text, and a topic has its verses. */
+/* The meaning's best has a sure place: two orders fused leave a text only one of them knows far down ("everyone has sinned":
+   Romans 3:23). The model's first text of a side stands second there at the latest, its next one fifth. Not on a side whose
+   first text says the typed words in a row, nor for a topic, which has its verses. */
 /** Where they stand at the latest. */
 const SURE_AT = [2, 5];
 /** Words typed that say something ("sin", "holy spirit" name a subject). */
@@ -284,8 +253,7 @@ export async function meaningFuse(ctx) {
     ? restToks.length >= 2 && eachWording(docTokens(idOf.get(out[0]) || '', out[0].doc),
       (t) => (restToks.every((x) => STOP.has(x) || t.includes(x)) ? nearPhrase(t, restToks, STOP) : 0)) >= NEAR_PHRASE_MIN
     : (nearOf[idOf.get(out[0]) || ''] || 0) >= NEAR_PHRASE_MIN);
-  // A question's subject in a word or two is still a question: the meaning reads it (no keyword search's gate).
-  // ...and so does a word no text holds, which the words can say nothing of ("unforgivable sin", 2026-12-23).
+  // A question's subject in a word or two is still a question, and a word no text holds says nothing: the meaning reads both.
   const meantToo = !keyword || !!frame || !!(ctx.absent && ctx.absent.length);
   let held = meantToo && !p.phrase && !quoted ? bestPassageFirst(ctx.eng, out, idOf, units, isStopTerm, namedOr) : 1;
   if (frame && meantToo && !p.phrase && !quoted) {
@@ -336,11 +304,8 @@ export async function meaningFuse(ctx) {
       };
       meaningFirst(ctx.eng, out, idOf, sem, namedOr, held, fresh, rareIn);
     }
-    /* A QUOTE TYPED NEARLY RIGHT KEEPS ITS PLACE OVER AN UNSURE MEANING (search200 fix1, scope cause 5). Kept to a
-       scope that hides the texts holding the typed run whole, the words' best passage held most of the quote
-       (ALIGN_HELD) and the meaning still lifted over it a text the model was not sure of, holding fewer of the typed
-       content words. The words' first goes back first when the meaning's is no sure pick, holds fewer typed content
-       words and is not named. */
+    /* A quote typed nearly right keeps its place over an unsure meaning: the words' first, holding most of the quote (ALIGN_HELD),
+         goes back first when the meaning's is no sure pick, holds fewer typed content words and is not named. */
     if (sem && sem.length && wordsFirst && out[0] !== wordsFirst && held >= ALIGN_HELD) {
       let content = 0;
       for (const u of units) if (u.literal && u.origin < 31 && !isStopTerm(u.term)) content |= 1 << u.origin;

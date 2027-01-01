@@ -1,5 +1,4 @@
-/* search/stage-align.js — a quote remembered with its slips (search200 B4): the texts holding it lead.
-   A stage of engine.js searchWords (audit 232: one stage per module, the run's state in one context object).
+/* search/stage-align.js: a quote remembered with its slips: the texts holding it lead. A stage of engine.js searchWords.
 
    READS ctx.p, ctx.keyword, ctx.units, ctx.typedTokens, ctx.heldWhole (the texts holding the typed run whole: no
    alignment then), ctx.fixedTo, ctx.STOP, ctx.nearOf, the score tables (ctx.scoreMap, ctx.termMask, ctx.docLookup,
@@ -35,18 +34,11 @@ const ALIGN_TIE = 0.02;
 export async function alignQuote(ctx) {
   const { p, keyword, units, typedTokens, heldWhole, fixedTo, STOP, nearOf, scoreMap, termMask, docLookup, rankedIds, pool, maskOwn, spent, pause } = ctx;
   const { alignOn, alignLexicon, index, storeNow, storeSpan, docFreq, wordingsOf, isStopTerm, TWIN_SEP } = ctx.eng;
-  /* A QUOTE REMEMBERED WITH ITS SLIPS (search200 B4, 2026-10-18). The phrase pass reads the typed words in a row as
-     typed, so a quote remembered with a tense changed, the modern word for the King James one, a synonym, a word left
-     out or two clauses run together broke its run, and BM25 ranked the texts thick with its words over the one it
-     quotes (the tri bench's misremembered quotes, and the exact ones a verse pair holds between them). align.js lines
-     the typed words up against a text the way a reader would recognise it (cov 0..1). When no text holds the typed run
-     whole (B3's runAt, tier A), the best-scored ALIGN_CANDIDATES holding ALIGN_MASS of the typed words' weight are
-     aligned, a verse with its neighbour too (a quote of two verses run together); those holding ALIGN_HELD of the
-     quote or more (tier B) lead every text holding less, the one holding more first, and open on the words. A cov
-     within a small word of another's is no better (the words rank the two), nor is one within a small word of the
-     best text left under ALIGN_HELD (it is not lifted); a study quoting a verse gives way to the verse, and a text
-     held so gives way in originalsFirst only to an original holding the quote as well. On the open benches
-     (2026-10-18): tri 577 -> 586 of 600, the 500's open unchanged (381), dropped-word probe 1720 -> 1751. */
+  /* When no text holds the typed run whole, align.js lines the typed words up against the best-scored ALIGN_CANDIDATES holding
+       ALIGN_MASS of their weight, a verse with its neighbour too (a quote of two verses run together). Those holding ALIGN_HELD
+       of the quote or more lead every text holding less, the one holding more first, and open on the words. A cov within a small
+       word of another's is no better (the words rank the two), nor is one within a small word of the best text left under
+       ALIGN_HELD. A study quoting a verse gives way to the verse. */
   /** @type {Map<string, {cov: number, start: number, rank: number, met?: Uint8Array}>} tier B: the texts holding the quote, slips and all */
   const alignHeld = new Map();
   /** @type {((id: string) => number)|null} how much of the quote a text holds (align.js cov), for originalsFirst */
@@ -77,23 +69,11 @@ export async function alignQuote(ctx) {
       return f && f.kind === 'verse' && f.bookId === d.bookId && f.chapterNum === d.chapterNum && f.verseNum === d.verseNum + by ? nid : '';
     };
     let gated = rankedIds.filter((id) => massOf(id) >= ALIGN_MASS);
-    /* A TYPED WORD NO TEXT HOLDING THE QUOTE HOLDS (search200 last2, 2026-10-18). A word of the reader's own in the
-       quote's place that the texts barely use ("quietly" for privately: three texts say it) weighed the most of the
-       typed words, so the verse holding every other word in the typed order held under ALIGN_MASS of the weight and
-       was never aligned ("and said quietly blessed are the eyes that see what you see": Luke 10:23 held 0.49 of it,
-       and Matthew 13:16, holding three of its words, led). A typed content word that no text holding ALIGN_MASS holds,
-       as typed or in a form, a synonym or a spelling corrected, tells none of them apart: it leaves the weight, the
-       gate's and every text's cov, and the texts are read again for ALIGN_MASS of what is left (decided once, on the
-       first reading). The verse beside a verse holding ALIGN_MASS holds the quote with it (two verses run together,
-       read below as one), so a word only it holds is the quote's own and keeps its weight. On the open benches
-       (2026-10-18): tri 598 -> 599 of 600, the 500's open (381) and the dropped-word probe (1765) unchanged.
-       ...BUT THE READER'S OWN WORD MAY BE THE RARE ONE (last2 review, 2026-10-18). "the joy of the lord is your
-       fortress" (Nehemiah 8:10 says strength): fortress, 28 texts, weighed enough that the texts holding it and LORD
-       held ALIGN_MASS, and the verse remembered, holding joy and LORD, fell under it; no text holds fortress and joy, so
-       joy, the verse's own word, left the weight, and the fortress verses, aligned without it, led (Nehemiah 8:10 at
-       #7). A word a text holds with as many of the typed content words as the best text holding ALIGN_MASS holds is
-       a word of a text as near the quote as any: it keeps its weight. Quietly's three texts hold it alone (1 of the
-       5 typed content words; the best gated text 4), so it still leaves. */
+    /* A TYPED WORD NO TEXT HOLDING THE QUOTE HOLDS, a word of the reader's own ("quietly" for privately), tells none of them apart but
+         weighed the most: it leaves the weight, the gate's and every text's cov, and the texts are read again (decided once, on the
+         first reading). The verse beside one holding ALIGN_MASS holds the quote with it: a word only it holds keeps its weight.
+         ...but the reader's own word may be the rare one ("the joy of the lord is your fortress"): a word a text holds with as many
+         of the typed content words as the best text holding ALIGN_MASS keeps its weight. */
     let heldBits = 0;
     for (const id of gated) heldBits |= termMask[id] || 0;
     let lost = 0;
@@ -122,9 +102,8 @@ export async function alignQuote(ctx) {
     }
     const inGated = new Set(gated);
     const cands = pool(rankedIds, ALIGN_CANDIDATES, (id) => inGated.has(id), (id) => massOf(id, maskOwn(id)) >= ALIGN_MASS);
-    /* ...and every text graded near the phrase is aligned, past the cut and the gate (search200 fix1, cause 1). A text
-       added so may be held, but is never the near miss (`under`): the wider list lifts a text, and never drops one the
-       gated texts alone would hold ("happy is the lord god of": Luke 1:68, never gated, tied every held verse). */
+    /* ...and every text graded near the phrase is aligned, past the cut and the gate. One added so may be held, but is never the near
+         miss (`under`): the wider list never drops a text the gated ones alone would hold. */
     /** @type {Set<string>} */ const nearAdded = new Set();
     {
       const inCands = new Set(cands);
@@ -146,9 +125,8 @@ export async function alignQuote(ctx) {
     let underAt = null;
     /** @type {Array<{id: string, cov: number, first: number, at: [ArrayLike<any>, number, number], added: boolean}>} the candidates under ALIGN_HELD */
     const below = [];
-    /* A TEXT HOLDING MORE OF THE TYPED WORDS IS NO TIE (search200 R4, 2026-10-18). Two covs within `tie` hold the quote
-       alike only when neither text holds a typed word the other lacks (align.js alignMet): x over y when x holds every
-       content word y holds and more, or the same content words and every small word y holds and more. */
+    /* Two covs within `tie` hold the quote alike only when neither text holds a typed word the other lacks (align.js alignMet): x
+         over y when x holds every content word y holds and more, or the same content words and every small word y holds and more. */
     /** x against y on one class of typed word (small 1: the stop words, 0: the rest): -1 when y holds one x lacks, 1
         when x holds all y holds and more, else 0. */
     const beyond = (/** @type {Uint8Array} */ x, /** @type {Uint8Array|null} */ y, /** @type {number} */ small) => {
@@ -193,10 +171,8 @@ export async function alignQuote(ctx) {
         if (x.cov > a.cov) { a = x; at = [ws[e], x.start, x.end]; }
       }
       single.set(id, a.cov);
-      // two verses run together: the pair holds what neither holds alone (a neighbour holding it alone is the verse
-      // remembered, and this one, saying the like, is not lifted by it). A verse aligned only for its near phrase
-      // (nearAdded) is held on its own words: "nor in the son of man" joined to the verse before it held "the sing of
-      // the son of man" and led it; the verse the quote starts in is held with it, and it comes after (search200 fix2)
+      // two verses run together: the pair holds what neither holds alone (a neighbour holding it alone is the verse remembered).
+          // A verse aligned only for its near phrase (nearAdded) is held on its own words
       if (d.kind === 'verse' && a.cov < ALIGN_HELD && !nearAdded.has(id)) {
         for (const by of [-1, 1]) {
           const o = besideVerse(id, d, by);
@@ -233,17 +209,10 @@ export async function alignQuote(ctx) {
         below.push({ id, cov: a.cov, first: a.first, at, added: nearAdded.has(id) });
       }
     }
-    /* A CLEAR BEST UNDER ALIGN_HELD (search200 sealed2, 2026-10-22; the fault hunt's slip C4 (b)). A text holding the
-       quote far better than every other text, short of ALIGN_HELD, got nothing: a study's line remembered with two of
-       its words traded ("offered as a symbol" for "sacrificed as a representation") held 0.748 of it, the next text
-       0.357, and verses holding its common words led (tri m274; the hunt's sli-18 0.66 against 0.49, sli-21 0.72
-       against 0.47). With no text holding ALIGN_HELD, the best holding ALIGN_CLEAR is held, with the texts holding it
-       alike (within a small word: its copy, its pair), when every other text holds it twice that less: a field of
-       texts holding it about as well (the Nehemiah 8:10 shape, fortress verses for "your fortress") holds nothing so,
-       nor does a passage many texts print alike (more than CLEAR_COPIES: "who willingly gave up His life... carried
-       the weight of the world's sin to the cross", in six texts, held 0.697 of "a servant who gives up his life every
-       day carrying his cross", a paraphrase of a Blessed line, and led it on the 500's open t359). The best other text
-       is then the one the held are told from (`under`). */
+    /* A CLEAR BEST UNDER ALIGN_HELD: with no text holding that much, the best holding ALIGN_CLEAR is held, with the texts holding it
+         alike, when every other text holds it twice that less. A field of texts holding it about as well holds nothing so, nor does
+         a passage many texts print alike (more than CLEAR_COPIES). The best other text is the one the held are told from
+         (`under`). */
     if (!alignHeld.size && below.length) {
       let top = 0;
       for (const b of below) if (b.cov > top) top = b.cov;
@@ -276,15 +245,12 @@ export async function alignQuote(ctx) {
         if (cy >= cx && over(hy.met, hx.met)) return 1;
         return scoreMap[y] - scoreMap[x];
       });
-      // A study quoting a verse (the KJV's words, or with His name restored) gives way to the verse, its original (DECISIONS 10-14).
+      // A study quoting a verse gives way to it, its original.
       const kindAt = (/** @type {string} */ id) => (docLookup[id] ? docLookup[id].kind : '');
       const v = order.findIndex((id) => kindAt(id) === 'verse');
       const st = v > 0 ? order.findIndex((id) => kindAt(id) === 'bible-study') : -1;
       if (st >= 0 && st < v) order.splice(st, 0, ...order.splice(v, 1));
-      /* TWO VERSES RUN TOGETHER, BOTH SHOWN (search200 R1, 2026-10-18). A quote of two verses lifted the verse holding
-         most of it, and its neighbour, holding the rest in a few common words ("...an abomination to the LORD"), stayed
-         where those words put it, below every text thick with them: the reader saw half of the saying remembered. The
-         neighbour comes right after the verse it lifted. */
+      /* Two verses run together, both shown: the neighbour comes right after the verse it lifted. */
       for (let r = order.length - 1; r >= 0; r--) {
         const o = pairOf.get(order[r]);
         if (!o || alignHeld.has(o)) continue;

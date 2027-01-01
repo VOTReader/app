@@ -1,5 +1,5 @@
-/* search/stage-rank.js — the words' ranking: coverage, the KJV wording, the phrase and the typed run, titles named.
-   A stage of engine.js searchWords (audit 232: one stage per module, the run's state in one context object).
+/* search/stage-rank.js: the words' ranking: coverage, the KJV wording, the phrase and the typed run, titles named. A stage of
+   engine.js searchWords.
 
    READS ctx.units, the score tables (stage-match.js: ctx.scoreMap, ctx.termMask, ctx.kjvScore, ctx.kjvMask,
    ctx.literalHit, ctx.answersHits, ctx.docLookup), ctx.didExpand, ctx.corrections, ctx.keyword, ctx.wanted, ctx.p,
@@ -25,19 +25,13 @@ export async function rankWords(ctx) {
   const { units, scoreMap, termMask, kjvScore, kjvMask, literalHit, answersHits, docLookup, didExpand, corrections, keyword, wanted, p, D, spent, pause } = ctx;
   const { docTokens, eachWording, excerptCover, hasTokenRun, namesAsVersePrints, oneName, restoredNameOf, rowOf, runHolders, storyWindow, titleToks,
     tokenRunAt, twinNow, NAME_FORMS, TWIN_SEP, PART_UNDER_RUN, PHRASE_CANDIDATES, RUN_LEAD_MIN, RUN_MIN, SMALL_RUN_MIN } = ctx.eng;
-  /* THE WORDS THAT COUNT (2026-09-27). Coverage and the phrase ranking ask whether a
-     doc holds every word the reader typed; that is every origin with a literal unit.
-     A word typed twice has one unit (synonyms.js), at its first place, so counting
-     the typed terms themselves ("dust you are and to dust you shall return": dust
-     twice) asked for a coverage no doc could reach and the phrase never ranked. */
+  /* The words that count: every origin with a literal unit. A word typed twice has one unit, at its first place. */
   let requiredMask = 0;
   for (let u = 0; u < units.length; u++) if (units[u].literal && units[u].origin < 31) requiredMask |= (1 << units[u].origin);
   const required = popcount(requiredMask);
 
-  /* A VERSE READ IN ONE WORDING AT A TIME (search200 fix1 "ed"). Its edition's reading and its KJV reading are each
-     added up over the units alone, and the better stands, its words counted with it: the two are never mixed, a word
-     from one wording and its neighbour from the other, nor their coverage pooled (a verse holding the common words of a
-     query in one wording and the rest in the other outranked every text holding them all in one). */
+  /* A verse's own reading and its KJV reading are each added up alone, and the better stands, its words counted with it: never a
+       word from one wording and its neighbour from the other. */
   /** @type {Record<string, number>} a verse its KJV reading stands for: its own reading's share of that score */
   const ownShare = Object.create(null);
   /** @type {Record<string, number>} ...and the typed words its own wording holds (as termMask) */
@@ -80,13 +74,9 @@ export async function rankWords(ctx) {
     if (cc > 1) scoreMap[rankedIds[i]] *= coverageMultiplier(cc);
   }
   if (keyword && required > 1 && mostHeld < required) storyWindow(rankedIds, docLookup, termMask, requiredMask, scoreMap);
-  /* THE PHRASE RANKING, graded (search audit 2026-09-27). A text holding the typed
-     words together outranks one that scatters them: the exact run of every typed word
-     x PHRASE_BOOST as before; a run one word off (a word swapped, dropped or added)
-     by how much of it the text holds together (ranking.js nearPhrase). Read on the
-     PHRASE_CANDIDATES best-scored texts holding every typed word, or all but one of
-     three or more. A corrected word counts as the word it was corrected to, so "the
-     lord is my shephard" ranks Psalm 23:1 the way the phrase spelled right does. */
+  /* THE PHRASE RANKING: a text holding the typed words together outranks one that scatters them: the exact run x PHRASE_BOOST, one a
+       word off by how much of it the text holds together (ranking.js nearPhrase). Read on the PHRASE_CANDIDATES best-scored texts
+       holding every typed word, or all but one of three or more. A corrected word counts as the one it was corrected to. */
   const fixedTo = Object.create(null);
   /** @type {Record<string, number>} the phrase pass's reading: how nearly a text holds the typed words in a row */
   const nearOf = Object.create(null);
@@ -99,14 +89,9 @@ export async function rankWords(ctx) {
   const numbered = numberReading(typedTokens);
   const typedNum = numbered.length !== typedTokens.length ? numbered : null;
   const STOP = D.STOP_WORDS_TRIMMED;
-  /* THE RUN IN EVERY TEXT HOLDING IT (search200 B3, 2026-10-18). Read in the 500 best-scored texts alone, a run of
-     common words in a long letter went unread when more short texts outscored it on its content word, and it was
-     never boosted. RUN_MIN typed tokens or more are looked for in every text holding the rarest of them (the token
-     store, runHolders): each holding the run in a row is boosted wherever it ranked, the original before a reprint
-     (ORIGINAL_BOOST) in a keyword search too: the Answers topic denser in two of its words led the letter it
-     reprints. In a keyword search that boost passes over the Answers alone: a study or a holy day holding the run
-     keeps its place among the letters (it reads the run as its own, where the Answers reprint a letter's words).
-     The 500 best are still read for a run one word off (nearPhrase). */
+  /* THE RUN IN EVERY TEXT HOLDING IT: RUN_MIN typed tokens or more are looked for in every text holding the rarest of them
+       (runHolders), and each holding the run in a row is boosted wherever it ranked, the original before a reprint
+       (ORIGINAL_BOOST). In a keyword search that boost passes over the Answers alone. */
   const holders = !p.phrase ? runHolders(typedTokens) : null;
   /** @type {Record<string, number>} where a text holds the typed run, as a token index (the landing) */
   const runAt = Object.create(null);
@@ -171,12 +156,8 @@ export async function rankWords(ctx) {
       }
     }
   }
-  /* A QUOTE TYPED ONE WORD OFF, WHEREVER IT RANKS (search200 fix1, scope cause 1). The pass above grades a run one
-     word off in the PHRASE_CANDIDATES best-scored texts alone, a cut drawn over every collection before any scope: a
-     verse quoting the typed words with one swapped, outscored by hundreds of texts thick with them, was never graded
-     ("the god of this nation israel": Acts 13:17 was #501). Each typed word in turn is the slip, and the run on its
-     longer side is read from the token store (runHolders, as B3 reads the whole run); a text holding it and the
-     pass's own cover is graded too. */
+  /* A quote typed one word off, wherever it ranks: each typed word in turn is the slip, and the run on its longer side is read from
+       the token store; a text holding it and the pass's own cover is graded too. */
   if (!p.phrase && required > 1 && typedTokens.length >= RUN_MIN + 1) {
     const needCover = required >= 3 ? required - 1 : required;
     const graded = new Set();
@@ -223,13 +204,9 @@ export async function rankWords(ctx) {
     restOfRun();
     if (Object.keys(runAt).length) run = wanted.trim().replace(/\s+/g, ' ').toLowerCase();
   }
-  /* THE RUN HELD WHOLE LEADS (search200 B3, 2026-10-18). A short verse thick with a quote's words, or a holy day
-     dense in them, outscored the text holding the typed run word for word even after its PHRASE_BOOST: a letter's
-     sentence that turns Titus 1:11 to "you" opened on the verse ("they"), the letter second (the tri bench: three
-     exact quotes). When RUN_LEAD_MIN typed tokens or more sit in a row in some text and a text holding
-     less leads them all, every holder is lifted by one factor, just past it (their own order kept). Not for a
-     corrected typo (the run is the engine's guess), nor over a verse a study holds the run of: a study quotes
-     Scripture in the KJV or with His name restored, and the verse is its original (DECISIONS 10-14). */
+  /* THE RUN HELD WHOLE LEADS: when RUN_LEAD_MIN typed tokens or more sit in a row in some text and a text holding less leads them all,
+       every holder is lifted by one factor, just past it. Not for a corrected typo (the run is the engine's guess), nor over a
+       verse a study holds the run of: a study quotes Scripture. */
   const heldWhole = Object.keys(runAt);
   /** A verse's own wording's tokens (before its KJV wording, TWIN_GAP between); the text's tokens else. */
   const ownTokens = (/** @type {string} */ id, /** @type {any} */ d) => {
@@ -286,9 +263,8 @@ export async function rankWords(ctx) {
       const d = docLookup[rankedIds[i]];
       if (d && !REPRINT_KINDS.has(d.kind)) scoreMap[rankedIds[i]] *= ORIGINAL_BOOST;
     }
-    /* ...and shown first where it is read (search200 fix2): THE RUN SHOWN FIRST holds for a quoted phrase as for a
-       typed run, among the best-scored PHRASE_CANDIDATES. "and it was so" in quotes opened on 2 Kings 12:10, whose
-       KJV wording says it ("So it was" in the NKJV), over Genesis 1:7, whose card says it. */
+    /* ...and shown first where it is read, for a quoted phrase as for a typed run, among the best-scored PHRASE_CANDIDATES: a text
+         that says it on its card before one whose KJV wording alone does. */
     const run = twinNow() ? joinApostropheS(kjvEncode(p.phrase)) : [];
     if (run.length) {
       const top = rankedIds.slice().sort((a, b) => scoreMap[b] - scoreMap[a]).slice(0, PHRASE_CANDIDATES);
@@ -305,8 +281,7 @@ export async function rankWords(ctx) {
     }
   }
   /** How the query names a text's title (ranking.js titleMatch); a study chapter's by its own title too. */
-  /* ...His names in it as one name, restored or printed (search200 fix2): "jesus christ is king" names the letter
-     "YahuShua HaMashiach Is King" whole, not its last two words. */
+  /* ...His names in it as one name ("jesus christ is king" is "YahuShua HaMashiach Is King" whole) */
   const namedTyped = typedTokens.some((t) => NAME_FORMS[restoredNameOf(t)]);
   const titleOf = (/** @type {string[]} */ tt, /** @type {string[]} */ q) => {
     const m = titleMatch(tt, q, STOP);
@@ -336,11 +311,9 @@ export async function rankWords(ctx) {
     }
     return top;
   };
-  /* A title typed whole, or a run of it, ranks its unit up (ranking.js titleMatch). A part of a title typed (less
-     than TITLE_EXACT_BOOST) on a text not holding the typed run is lifted no higher than just under the first text
-     that holds it word for word (B3, above), and never lower than its words put it (search200 fix1): "the X of Y"
-     took "The X of Z" x1.98 past the verse saying it, undoing B3, and B5's rule that a quote found keeps above a
-     title remembered loosely came too late to act. */
+  /* A title typed whole, or a run of it, ranks its unit up (ranking.js titleMatch). A part of a title typed, on a text not holding
+       the typed run, is lifted no higher than just under the first text that holds it word for word, and never lower than its
+       words put it. */
   if (typedTokens.length) {
     for (let i = 0; i < rankedIds.length; i++) {
       if (spent()) { const r = await pause(); if (r) return r; }

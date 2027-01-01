@@ -1,5 +1,5 @@
-/* search/stage-finish.js — the results finished: cut to the limit, each opened where the reader meant, and marked.
-   A stage of engine.js searchWords (audit 232: one stage per module, the run's state in one context object).
+/* search/stage-finish.js: the results cut to the limit, each opened where the reader meant, and marked. A stage of engine.js
+   searchWords.
 
    READS ctx.out / ctx.idOf, ctx.limit, ctx.p, ctx.phraseToks, ctx.filtered, ctx.run, ctx.typedTokens, ctx.typedContent,
    ctx.keyword, ctx.frame, ctx.inTopic, ctx.STOP, ctx.S (the token store), ctx.runAt, ctx.nearOf, ctx.alignHeld, ctx.sem, ctx.named,
@@ -18,10 +18,8 @@ const RUN_LAND_REACH = 10;
 /** A close match holds this share of the query's content words in one passage, rare words weighing most (sr13). */
 const CLOSE_SHARE = 0.75;
 
-/* ONE STUDY DOES NOT FILL THE PAGE (Corbin 2026-12-24, "a man" in the Volumes). A study's name is in the title of each of
-   its chapters: "a man" listed thirteen of "YAHUSHUA More Than a Man", verses for the most part, before the letters. A
-   study has STUDY_SHARE places in every ten of the Volumes' texts and its other chapters come after them, unless half of
-   its name was typed ("more than a man", "purity"): then it is what is looked for. */
+/* One study does not fill the page: its name is in the title of each of its chapters ("a man"). A study has STUDY_SHARE places in
+   every ten of the Volumes' texts and its other chapters come after them, unless half of its name was typed. */
 const STUDY_SHARE = 2;
 /** @param {Array<{ doc: any }>} out re-ordered in place @param {string[]} typed the search's words (tokenize.js) */
 export function spreadStudies(out, typed) {
@@ -57,15 +55,11 @@ export async function finishResults(ctx) {
     admittedDocs, landedByTitle, titleTop, byWords, allowed, fresh, readInKjv, ownShare, termMask, maskOwn, says, spent, pause } = ctx;
   const { runIds, rowOf, storeSpan, storeRunAt, tokenPlace, meaningLanding, lineAt, docTokens, reprintSecond, isStopTerm, passageQuery, docFreq, eachWording,
     REPRINT_REACH, BEST_SHOWN, RUN_MIN, TWIN_SEP } = ctx.eng;
-  // And in all: an original originalsFirst brought in from outside the results (or the model's best text) was one
-  // text past the limit (sweep low, REPORT.md:645). The last gives way, and the result says texts were left.
+  // And in all: with an original brought in from outside the results the last gives way, and the result says texts were left.
   let over = out.length > limit;
   if (over) out.length = limit;
-  /* THE READER LANDS ON THE RUN TYPED (search200 B3, 2026-10-18). A text opened where the typed words sit thickest
-     (use-search matchExcerpt), and a long letter holding the run deep down opened where its common words crowd. The
-     first RUN_LAND_REACH texts holding the typed run (RUN_MIN tokens or more), or the quoted phrase, open on it
-     (placeStart), at the run's first word: a landing snapped back to its sentence's start opened a letter's
-     greeting, or the clause before the one typed, and missed the words. */
+  /* THE READER LANDS ON THE RUN TYPED: the first RUN_LAND_REACH texts holding it (RUN_MIN tokens or more), or the quoted phrase, open
+       on it (placeStart), at the run's first word, not at its sentence's start. */
   const landRun = p.phrase ? rowOf(joinApostropheS(/** @type {string[]} */ (phraseToks))) : typedTokens;
   const landAcc = S && landRun.length >= RUN_MIN ? runIds(S, landRun) : null;
   const landTerms = (p.phrase ? [p.phrase] : []).concat(filtered.filter((t) => !isStopTerm(t))), stand = new Set(landedByTitle);
@@ -90,10 +84,8 @@ export async function finishResults(ctx) {
     if (c >= 0) { /** @type {any} */ (e).placeStart = lineAt(e.doc.text, c, landTerms); stand.add(e); }
   }
   if (sem && sem.length) meaningLanding(out, idOf, sem, landTerms, stand);
-  /* THE SAME WORDS IN ANOTHER VERSE, SHOWN SECOND (search200 fix2, the hunt bench). A verse leading on the typed run
-     is often one of two that word it alike (a saying a gospel repeats, a proverb said twice), and the letters quoting
-     the first filled Best Matches: the other verse sat below them, unseen. One or two other verses holding the typed
-     words in order, nearly in a row, and neither the leader nor its neighbour: the first of them comes up second. */
+  /* The same words in another verse, shown second (a saying a gospel repeats): one or two other verses holding the typed words in
+       order, nearly in a row, and no neighbour of the leader: the first of them comes up second. */
   if (out.length > 2 && out[0].doc.kind === 'verse' && typedTokens.length >= RUN_MIN) {
     const fid = idOf.get(out[0]) || '';
     const fd = out[0].doc;
@@ -118,11 +110,8 @@ export async function finishResults(ctx) {
   // A title named first was found by no passage: its same-titled reprints were admitted beside it.
   if ((!out.length || !titleTop.has(out[0])) && reprintSecond(out, (p.phrase ? [p.phrase] : run ? [run] : []).concat(filtered.filter((t) => !isStopTerm(t))),
     idOf, (d) => allowed(d) && fresh(d)) && out.length > limit) { out.length = limit; over = true; }
-  /* A QUESTION'S SUBJECT IS HELD (search200 wave 3, U02.5, 2026-10-23). "who is Timothy" listed, past the few texts
-     naming him, verses holding only "who is" ("he who is unjust"), above two hundred texts naming Timothy; "what is the
-     bride" led with twelve verses saying "what is". A text found by a question's frame words alone (questionFrame), or
-     by its small words, answers nothing asked: it goes after the texts holding a word of the subject, in its order. Not a text the model
-     ranked (it reads the question whole), a title named or one the admission placed. */
+  /* A question's subject is held: a text found by the frame words alone ("who is"), or by its small words, goes after the texts
+       holding a word of the subject. Not one the model ranked, a title named or one the admission placed. */
   if (frame && out.length > 1) {
     const frameSet = new Set(joinApostropheS(kjvEncode(frame.frame)));
     const semIds = new Set((sem || []).map((s) => s.id));
@@ -140,10 +129,8 @@ export async function finishResults(ctx) {
     }
   }
   if (ctx.scopeVolumeId !== 'bible-studies') spreadStudies(out, typedTokens);
-  /* HOW SURE THE MEANING IS OF A RESULT (search200 ideas F). The screen's topic card names an Answers topic only when
-     the model is sure of it: each result the model ranked carries its cosine (`meaning`), however far down the words
-     put it ("what happens when we die?" listed keyword verses first and the topics that answer it last, the hub walk
-     2026-10-22). A note on the result, read by nothing here: the order above is unchanged. */
+  /* How sure the meaning is of a result (`meaning`, its cosine): the screen's topic card names an Answers topic only when it is.
+       The order above is unchanged. */
   if (sem && sem.length) {
     const cos = new Map(sem.map((s) => [s.id, s.score]));
     for (let r = 0; r < out.length; r++) {
@@ -154,19 +141,13 @@ export async function finishResults(ctx) {
 
   // (a title typed keeps its lead over a line: engine.js lineFirst)
   if (out.length && out[0].doc.title && (named(out[0].doc) || admittedDocs.has(out[0].doc) || titleTop.has(out[0]))) /** @type {any} */ (out[0]).titled = true;
-  // which results say the typed words in a row, for the lists to keep to them (2026-12-23)
+  // which results say the typed words in a row, for the lists to keep to them
   if (says) for (const e of out) if (says(idOf.get(e) || '')) /** @type {any} */ (e).says = true;
 
-  /* CLOSE MATCHES (sr13, 2026-10-15). Book order lists the results in reading order, and most of a passage
-     search's results hold a word or two of it: "I am The Lord and I do not change" found 1,344 texts, and Book
-     order opened on Genesis 4:9 ("Am I my brother's keeper?"). Each result of a passage search says whether it
-     holds the typed words together: most of them in a row (nearPhrase, as the phrase ranking reads it, so one
-     word off still counts) and most of their weight in one place (bestWindow: "I am the LORD, and there is no
-     other" holds the run's start but not "change", the word that names the saying; a word no text holds, one the
-     reader misremembered, weighs nothing). The screen lists the close ones first. A keyword search and a quoted
-     phrase mark none: every text they show holds what was typed. Read where the phrase ranking read (its 500 best
-     holding the words, nearOf) and on what the meaning and originalsFirst brought in (a reprint's original sits
-     with it); past that reach a text holds the words apart, as the ranking scored it. */
+  /* CLOSE MATCHES, which the screen lists first in Book order: each result of a passage search says whether it holds the typed words
+       together: most of them in a row (nearPhrase, one word off too) and most of their weight in one place (bestWindow: a word no
+       text holds weighs nothing). A keyword search and a quoted phrase mark none. Read where the phrase ranking read and on what
+       the meaning and originalsFirst brought in. */
   if (!keyword && !p.phrase && typedTokens.length > 1 && typedContent.length) {
     // on the tokens the phrase ranking read (docTokens: cached, the title's words in them)
     const pq = passageQuery(typedContent.filter((w) => docFreq(w) > 0), true);
@@ -181,11 +162,8 @@ export async function finishResults(ctx) {
     }
   }
 
-  /* A VERSE ITS KJV WORDING FOUND SAYS SO (search200 idea A, 2026-10-22): its card shows the KJV words it matched,
-     and the reader opens it in the KJV for the visit. Only where that wording stood for it (ownShare: it scored better
-     than the verse's own) and says what was typed better than the verse's own does: a typed word the own lacks, or more
-     of a typed line in a row. "the Lord is my shepherd" is in both wordings of Psalm 23:1, and opened it in the KJV for
-     being the shorter (2026-12-23). Never on a text that is not a verse. Ranking reads nothing of it. */
+  /* A verse its KJV wording found says so: its card shows the words it matched, and the reader opens it in the KJV for the visit.
+       Only where that wording scored better than the verse's own and says more of what was typed. Ranking reads nothing of it. */
   if (readInKjv) {
     const nearer = (/** @type {string[]} */ t) => {
       const cut = t.indexOf(TWIN_SEP);
