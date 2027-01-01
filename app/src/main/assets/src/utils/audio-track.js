@@ -399,13 +399,14 @@ export function normalizeAudioTrack(value) {
 }
 
 /**
- * The same in a queue, where it also keeps that the listener put it there himself (queue.js _enqueue).
+ * The same in a queue, where it also keeps that the listener put it there himself (queue.js _enqueue), and the plan whose
+ * Listen did (playPortion).
  * @param {unknown} value
- * @returns {(NonNullable<ReturnType<typeof normalizeAudioTrack>> & { added?: boolean }) | null}
+ * @returns {(NonNullable<ReturnType<typeof normalizeAudioTrack>> & { added?: boolean, plan?: string | true }) | null}
  */
 export function normalizeQueuedTrack(value) {
-  const track = normalizeAudioTrack(value);
-  return track && /** @type {any} */ (value).added === true ? { ...track, added: true } : track;
+  const track = normalizeAudioTrack(value), { added, plan } = Object(value);
+  return track && { ...track, ...(added === true ? { added } : null), ...(plan === true || (plan && typeof plan === 'string') ? { plan } : null) };
 }
 
 /**

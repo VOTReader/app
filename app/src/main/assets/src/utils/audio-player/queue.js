@@ -443,7 +443,7 @@ export function portionTracks(items) {
  */
 export function playPortion(opts) {
   const o = opts || /** @type {any} */ ({});
-  const queue = portionTracks(o.items).map(_added);
+  const queue = portionTracks(o.items).map((t) => ({ ..._added(t), plan: o.run || true }));
   if (!queue.length) return false;
   if (_offlineRefuses(queue)) { _toast(OFFLINE_MSG); return false; }
   _leaveQueue();
@@ -658,8 +658,8 @@ export function playNext(tracks) { return _enqueue(tracks, 'next'); }
 /** @param {unknown} tracks @returns {boolean} */
 export function addToQueue(tracks) { return _enqueue(tracks, 'last'); }
 
-/** In another voice it is his choice, or not, as before. @param {Track[]} tracks @param {Track} was @returns {Track[]} */
-const _asBefore = (tracks, was) => (was.added ? tracks.map(_added) : tracks);
+/** In another voice it is his choice, or his plan's, or not, as before. @param {Track[]} tracks @param {Track} was @returns {Track[]} */
+const _asBefore = (tracks, was) => (was.added ? tracks.map((t) => ({ ..._added(t), ...(was.plan ? { plan: was.plan } : null) })) : tracks);
 
 /**
  * The letters still to come in the voice just picked, where there are such recordings. One the listener took a part out
