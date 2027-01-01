@@ -183,11 +183,12 @@ export function suggest(query, { ms = null, names = null, side = '', places = []
     const his = typed.replace(/ (?:jesus|yeshua|yahshua)(?= |$)/, ' yahushua');   // His name as the letters write it
     if (side !== 'scriptures') for (const n of names.titles) { const a = answers(n, typed, words, whole) || (his !== typed && answers(n, his, his.trim().split(' '), whole)); if (a) put(a + 0.2 * seen(n.doc), { kind: 'title', label: n.label, hint: where(n.doc), doc: n.doc }); }
     if (bible) for (const n of names.headings) { const a = answers(n, typed, words, whole); if (a) put(a, { kind: 'heading', at: placeOf(n.doc.bookId, n.doc.chapterNum, n.doc.verseNum), label: chapterHeading(n.doc.bookId, n.doc.chapterNum, n.label), hint: where(n.doc), doc: n.doc }); }
+    const said = words.length > 1 && names.all.includes(typed + ' ');   // ("love me" is "If you love Me" before "To love mercy")
     if (bible) for (let i = 0, at = names.all.indexOf(typed), end = 0; at >= 0; at = names.all.indexOf(typed, end)) {
       while (end <= at) end += names.verses[i++].t.length + 1;
       const n = names.verses[i - 1];
       if (holds(n.t, typed, whole) < 0) continue;
-      const known = 0.03 * Math.min(7, n.worth || 0) + 0.1 * Math.min(1, typed.length / 24) + 0.1 * seen(n.doc);
+      const known = 0.03 * Math.min(7, n.worth || 0) + 0.1 * Math.min(1, typed.length / 24) + 0.1 * seen(n.doc) - (said && !n.t.includes(typed + ' ') ? 0.06 : 0);
       const place = placeOf(n.doc.bookId, n.doc.chapterNum, n.doc.verseNum);
       const read = n.t.includes(' ' + word) ? topic.get(place) : undefined;
       const starts = n.t.startsWith(typed) || n.u.includes('|' + typed);

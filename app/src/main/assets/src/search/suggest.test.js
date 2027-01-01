@@ -107,6 +107,10 @@ describe('suggest', () => {
     expect([said('the lord search')[0], said('exaltation will')[0]], 'a word or two before it stay, more do not').toEqual(['verse: I, the LORD, search the heart | Psalms 23:2', 'verse: Exaltation will come | Psalms 23:2']);
     expect(offer('then god said'), 'a verse hardly known is not offered by its words').toEqual([]);
   });
+  it('a line that says the word typed comes before one where it only begins another ("love me", "love mercy")', () => {
+    const two = { ...ms, _storedFields: new Map([V('psalms', 23, 1, 'Psalms 23:1', 'To love mercy.'), V('exodus', 20, 8, 'Exodus 20:8', 'If you love Me, keep My commandments.')].map((d, i) => [i, d])) };
+    expect(suggest('love me', { ms: two, names: suggestNames(two) }).map((s) => s.hint)).toEqual(['Exodus 20:8', 'Psalms 23:1']);
+  });
   it('words of a title in any order, marks and accents aside; a place filed as the page says', () => {
     expect(said('love love')[0]).toBe('title: Love, Love, Love | Words To Live By 12');
     expect(said('meek blessed', { where: () => 'Volume One' })).toEqual(['title: Blessed Are The Meek | Volume One']);

@@ -27,7 +27,7 @@ READ
 FIND
   anything, by words or a question    Search                                                SearchScreen, search/engine.js, search/ask.js
   a passage by its reference, a book  Search "John 3:16"                                    search/ref-parser.js, search-answer
-  a passage by its name               Search "the prodigal son"                             search/passages.js, search-words.json
+  a passage by its name or heading    Search "the prodigal son", "the death of saul"        search/passages.js, search-words.json
   a line, as any Bible here words it  Search "for god loved the world so much"              search/other-bibles.js, search/other-tongues.js
   a letter by its date                Search "March 28, 2005", "march 28"                   search/letter-dates.js, search-answer
   a place of the app                  Search "downloads"                                    search-places
