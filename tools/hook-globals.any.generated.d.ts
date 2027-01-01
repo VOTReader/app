@@ -34,6 +34,7 @@ declare const useNav: any;
 declare const useNavHistoryTracking: any;
 declare const useNavigateToLink: any;
 declare const usePersistedState: any;
+declare const usePlayerBeside: any;
 declare const useRailMode: any;
 declare const useReadProgress: any;
 declare const useReadTracker: any;

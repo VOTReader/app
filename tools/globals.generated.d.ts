@@ -8,7 +8,7 @@
 // known bare-name global as `any`, and on Window every property the
 // page, the Kotlin host or a tool sets. NOT proper types — that's a
 // separate project.
-// Total: 462 distinct identifiers.
+// Total: 464 distinct identifiers.
 
 // Cross-bundle bare-name globals — `any` by design, except React and
 // ReactDOM, typed from @types/react 18 (TYPED_GLOBALS in the generator).
@@ -417,6 +417,7 @@ declare const v3AndroidImportEntries: any;
 declare const validateImportEnvelope: any;
 declare const validateMediaRecord: any;
 declare const validateStorePayload: any;
+declare const voiceOnPage: any;
 declare const votNoteVolLabel: any;
 declare const withBackupLock: any;
 declare const withImportLock: any;
@@ -947,6 +948,7 @@ interface Window {
   useNavHistoryTracking: any;
   useNavigateToLink: any;
   usePersistedState: any;
+  usePlayerBeside: any;
   useRailMode: any;
   useReadProgress: any;
   useReadTracker: any;
@@ -974,6 +976,7 @@ interface Window {
   validateImportEnvelope: any;
   validateMediaRecord: any;
   validateStorePayload: any;
+  voiceOnPage: any;
   votNoteVolLabel: any;
   withBackupLock: any;
   withImportLock: any;

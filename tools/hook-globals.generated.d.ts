@@ -36,6 +36,7 @@ declare const useNav: typeof import('../app/src/main/assets/src/hooks/use-nav.js
 declare const useNavHistoryTracking: typeof import('../app/src/main/assets/src/hooks/use-nav-history-tracking.js').useNavHistoryTracking;
 declare const useNavigateToLink: typeof import('../app/src/main/assets/src/hooks/use-navigate-to-link.js').useNavigateToLink;
 declare const usePersistedState: typeof import('../app/src/main/assets/src/hooks/use-persisted-state.js').usePersistedState;
+declare const usePlayerBeside: typeof import('../app/src/main/assets/src/hooks/use-rail-mode.js').usePlayerBeside;
 declare const useRailMode: typeof import('../app/src/main/assets/src/hooks/use-rail-mode.js').useRailMode;
 declare const useReadProgress: typeof import('../app/src/main/assets/src/hooks/useMarkAsRead.js').useReadProgress;
 declare const useReadTracker: typeof import('../app/src/main/assets/src/hooks/use-read-tracker.js').useReadTracker;
