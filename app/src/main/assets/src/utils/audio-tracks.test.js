@@ -655,6 +655,16 @@ describe('the run after a restart', () => {
       expect(s.sourceMode).toBe('collection');                    // the crossing hands the run to Volume Two
       expect(JSON.parse(localStorage.getItem('vot-audio-pos')).volKey).toBe('vol2');
     });
+
+    it('a letter of his own dragged to the end: after it the run goes on where it would have, under its own name', () => {
+      const own = AudioPlayer.playbackTracks('vol3', ITEMS.vol3[0], 'Volume Three')[0];
+      AudioPlayer.playCollection({ volKey: 'vol1', items: ITEMS.vol1, collectionLabel: 'Volume One' });
+      AudioPlayer.addToQueue(own);                                // behind Letter A's two parts
+      AudioPlayer.moveUpcoming(2, 3);
+      AudioPlayer.playAt(3);
+      expect(urls().slice(3)).toEqual([URL_OF('idLast'), URL_OF('idSolo')]);   // Volume Two, and not what follows his letter
+      expect(AudioPlayer.getState().queue[4].sub).toBe('Volume Two');
+    });
   });
 });
 

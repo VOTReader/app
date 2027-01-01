@@ -368,8 +368,21 @@ function _crossInto(track) {
   // What he lined up himself, or a song among letters, is no collection to go into: the run stays the reader's own list,
   // a song's versions can be changed, and a restart brings back what comes after it.
   if (volKey === _source.volKey || track.added || _isSong(track)) return;
-  _setSource({ mode: 'collection', volKey, label: track.sub || null, startKey: null, startReader: null, startPartIndex: 0,
+  // What he changed in the collection ahead stays changed: as a plain collection a restart would bring back what he took out.
+  if (_source.mode === 'custom' && !_isWhole(volKey, track)) { _setSource({ ..._source, volKey, label: track.sub || null }); return; }
+  _setSource({ mode: 'collection', volKey, label: track.sub || null, startKey: null, startReader: null, reader: _source.reader || null, startPartIndex: 0,
     fromSection: _source.mode === 'section' ? _source : back || null });
+}
+
+/**
+ * From the playing track on, is the queue just `track`'s collection as it stands, nothing added, moved or taken out?
+ * @param {string} volKey @param {Track} track @returns {boolean}
+ */
+function _isWhole(volKey, track) {
+  const urls = (_collectionItems(volKey, String(track.key).slice(volKey.length + 1)) || [])
+    .flatMap((item) => playbackTracks(volKey, item, track.sub, _source.reader)).map((t) => t.url);
+  const rest = _state.queue.slice(_state.qi);
+  return rest.length === urls.length && rest.every((t, i) => t.url === urls[i]);
 }
 
 /**
@@ -457,22 +470,24 @@ export function playPortion(opts) {
 }
 
 /**
- * What a run that ends in `last` goes on into; [] at the end of the order, or for what belongs to no collection. Only
+ * What this queue goes on into when it is spent; [] at the end of the order, or for what belongs to no collection. Only
  * reads: a start queues it, and Up next shows it.
- * @param {any} source  what the queue was made from (_source, or a restored bar's descriptor) @param {Track | undefined} last
+ * @param {any} source  what the queue was made from (_source, or a restored bar's descriptor) @param {Track[]} queue
  * @returns {Track[]}
  */
-function _unitAfter(source, last) {
+function _unitAfter(source, queue) {
   // A songs queue is refused here like a custom one: songs never continue into
   // letters (README §1.1) — a songs queue ends, or wraps under repeat 'all'.
   if (!_continues(source)) return [];
   // Sleep at the end of the queue: the run ends where Up next ends (sleep.js clearSleepTimer joins it up again).
   if (_state.sleepAtQueueEnd) return [];
+  // The run's own last, not what he lined up himself: a letter dragged to the end of Ruth goes on into 1 Samuel.
+  const last = queue.filter((t) => !t.added).pop() || queue[queue.length - 1];
   // A section's tracks have no key, and an edited run's may have none: the run's own collection counts.
   const volKey = source.mode === 'section' ? (source.volKey || '') : ((last ? _volKeyOf(last.key) : '') || source.volKey || '');
   if (!volKey) return [];
   const units = _isBibleVol(volKey)
-    ? _booksAfter(volKey, /** @type {string} */ (last.key).slice(volKey.length + 1), source.label || null)
+    ? _booksAfter(volKey, /** @type {string} */ (last.key).slice(volKey.length + 1), last.sub || source.label || null)
     : volKey === 'study'
       ? _studiesAfter(/** @type {string} */ (last.key).slice(volKey.length + 1))
       : _collectionsAfter(volKey);
@@ -489,7 +504,7 @@ function _unitAfter(source, last) {
 /** Append the next unit of the site order to the queue. False when there is none (_unitAfter); refusing twice is the
  *  designed path at the end. @returns {boolean} */
 function _extendQueue() {
-  const more = _unitAfter(_source, _state.queue[_state.queue.length - 1]);
+  const more = _unitAfter(_source, _state.queue);
   if (more.length) _state.queue = _state.queue.concat(more);
   return more.length > 0;
 }

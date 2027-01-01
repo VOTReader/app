@@ -311,7 +311,7 @@ export async function peekRestored() {
   const { queue, qi, fellBack } = _queueOf(r);
   if (fellBack) return null;
   // On the last one a start would queue the next unit, so it is shown.
-  return { queue: qi === queue.length - 1 ? queue.concat(late._unitAfter(r, queue[qi])) : queue, qi };
+  return { queue: qi === queue.length - 1 ? queue.concat(late._unitAfter(r, queue)) : queue, qi };
 }
 
 /**
@@ -326,7 +326,7 @@ export function playRestoredAt(index, track) {
   const { queue } = _queueOf(r);
   // A row of the unit after it: the bar goes over into that one, as the run would have (queue.js _crossInto).
   if (index >= queue.length) {
-    Object.assign(r, r.mode === 'custom' ? { queue: queue.concat(late._unitAfter(r, queue[queue.length - 1])) }
+    Object.assign(r, r.mode === 'custom' ? { queue: queue.concat(late._unitAfter(r, queue)) }
       : { mode: 'collection', volKey: _volKeyOf(track.key), label: track.sub || null, startKey: null, startReader: null, startPartIndex: null, startIndex: null });
   }
   Object.assign(r, { qi: index, url: track.url, key: track.key, time: _resumeAt(track), at: 0 });
