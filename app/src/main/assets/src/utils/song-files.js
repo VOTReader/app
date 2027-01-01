@@ -17,6 +17,7 @@
 
 import { SongCatalog } from './song-catalog.js';
 import { OfflineAudio } from './offline-audio.js';
+import { isIpad } from './ipad.js';
 import { networkType } from './metered-link.js';
 
 /** What this device can do: 'native' the zips by the phone's browser, 'files' those and a song by itself. @returns {'native' | 'files' | 'none'} */
@@ -37,7 +38,7 @@ export function unpackWords(each = false) {
   const nav = typeof navigator !== 'undefined' ? /** @type {any} */ (navigator) : {};
   const ua = String(nav.userAgent || '');
   const plat = String((nav.userAgentData && nav.userAgentData.platform) || nav.platform || '');
-  if (OfflineAudio.native() || /Android|iPhone|iPad|iPod/i.test(ua) || (/Mac/i.test(plat) && nav.maxTouchPoints > 1)) {
+  if (OfflineAudio.native() || /Android|iPhone|iPod/i.test(ua) || isIpad(nav)) {
     return 'Open ' + it + ' in your Files app to unpack the songs';
   }
   if (/Win/i.test(plat) || /Windows/i.test(ua)) return 'Right-click ' + it + ' and choose Extract All to unpack the songs';
