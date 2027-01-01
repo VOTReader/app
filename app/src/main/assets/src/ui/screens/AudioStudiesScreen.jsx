@@ -108,8 +108,7 @@ export function AudioStudiesScreen({ onBack, backLabel = 'Back to Listen', onSea
                   lead={<RowPlay label={(playing ? 'Pause ' : 'Play ') + study.title} playing={playing}
                     onClick={() => (here ? AudioPlayer.toggle() : matthew ? AudioPlayer.playBibleBook({ volKey: STUDY_BIBLE_VOL, bookId: 'matthew', label: BIBLE_AUDIO_EDITIONS['tsot-matthew'].label })
                       : AudioPlayer.playCollection({ volKey: 'study', items: chapters, collectionLabel: study.title }))} />}
-                  title={studyRowTitle(study)} meta={studyCountLine(study)} onClick={() => onOpenStudy(study.id)}
-                  ariaLabel={'Open ' + study.title} chevron />
+                  title={studyRowTitle(study)} meta={studyCountLine(study)} onClick={() => onOpenStudy(study.id)} chevron />
               );
             })}
           </ListGroup>
