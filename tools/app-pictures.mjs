@@ -1,13 +1,14 @@
 #!/usr/bin/env node
 /* npm run pictures: every place of the app as it looks, in the order of docs/APP-MAP.md.
 
-     npm run pictures                       all of them, on a phone, in the dark
-     npm run pictures -- plans "a verse"    the places with these words in their name or address
+     npm run pictures                       all of them, on a phone, in the dark; the last ones on a computer
+     npm run pictures -- plans "a verse"    the places with these words in their name or address; computer, the last ones
      npm run pictures -- --light --large    in the light, with text at 180 %; --width 768, another screen
 
    They lie in e2e-shots/pictures/, and index.html beside them shows them all (tools/app-pictures.html). The pages come from the map: a
    row with an address is opened by it, and has to show the screen the row names. What has no address (a sheet, a menu, a page inside
-   another) stands in WAYS below. The songs and the Garden's pictures are the real ones while there is internet. */
+   another) stands in WAYS below; what looks another way on a computer, in COMPUTER. The songs and the Garden's pictures are the real
+   ones while there is internet. */
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -21,17 +22,17 @@ const OUT = resolve(ROOT, 'e2e-shots', ['pictures', flag('light') && 'light', fl
 
 /* Under a row of the map (its address, or its name where it has none): what opens from it, and what is pressed there, one after the
    other. A way that begins with an address starts on that page instead. A name that is itself a row of the map is that row's picture.
-   A step is the first words of a button, or ~ a regular expression, .class as a screen reader presses it, "words" typed, ↓ the foot
-   of the page, ↓words the place where they stand. */
+   A step is the first words of a button, or ~ a regular expression, .class as a screen reader presses it, "words" typed, @words a finger
+   on them, =words the words chosen, ↓ the foot of the page, ↓words the place where they stand. */
 const WAYS = `
 /the-seventh-day
   The ⋯ menu                          More
   Find in this letter                 More › Find in this letter › "day"
   Auto-scroll                         More › Auto-scroll
-  Words you select                    /the-wide-path › .passage-door
-  Write a note                        /the-wide-path › .passage-door › Note
-  Link to…                            /the-wide-path › .passage-door › Link
-  A place linked before               /the-wide-path › .passage-door › Link › Links
+  Words you select                    /the-wide-path › =Peoples of the earth
+  Write a note                        /the-wide-path › =Peoples of the earth › Note
+  Link to…                            /the-wide-path › =Peoples of the earth › Link
+  A place linked before               /the-wide-path › =Peoples of the earth › Link › Links
   Your highlight                      mark.hl-mark
   Your note                           Open note
   Its notebook                        Open note › Notebook
@@ -52,11 +53,11 @@ const WAYS = `
 /john-3
   Another chapter                     John 3
   Another book                        John 3 › Another book
-  A verse                             .passage-door
-  Related verses                      .passage-door › Related
-  Letters that quote it               /john-1 › .passage-door › ~^\\d+.(letter|stud)
-  Compare                             .passage-door › Compare
-  Greek                               .passage-door › ~Greek
+  A verse                             @There was a man
+  Related verses                      @There was a man › Related
+  Letters that quote it               /john-1 › @In the beginning › ~^\\d+.(letter|stud)
+  Compare                             @There was a man › Compare
+  Greek                               @There was a man › ~Greek
   The end of a chapter                ↓
   Letters that quote the chapter      ↓ › ~Letters and studies that quote
 /answers
@@ -216,6 +217,19 @@ a song's page
   Versions                            .sp-count
   Its ⋯                               More for
 `;
+/* The last part: in a wide window, with a mouse. */
+const COMPUTER = `
+  Read                                /
+  The Volumes of Truth                /volumes
+  Two Bibles side by side             /john-3 › More › Two Bibles side by side
+  Words you select                    /the-wide-path › =Peoples of the earth
+  A note, by its words                /the-seventh-day › Open note
+  Answers Only God Can Give           /answers
+  The Scripture Web, two verses       /scripture-web › List › Isaiah 55:8
+  Yours                               /yours
+  A letter, the player beside it      /the-seventh-day › ~^Listen · › ~Open listening controls
+  Songs, the player beside them       /songs › The Lord’s Word only › .sg-row-main
+`;
 /** What the reader has done before the pictures, besides what walk-kit's settleIn gives him. */
 const HABITS = ['/plans › New › The Volumes of Truth › Add › Start'];
 
@@ -247,10 +261,14 @@ for (const line of WAYS.split('\n').filter(Boolean)) {
   const [, name, way] = m, full = /^(\/|new)/.test(way) ? way : `${under.way} › ${way}`, own = rows.find((r) => r.name === name && !r.way);
   if (own) own.way = full; else under.shots.push({ name, way: full, file: fileOf(under, name) });
 }
+if (width === 412) for (const line of COMPUTER.split('\n').filter(Boolean)) {
+  const [, name = '', way = ''] = /^ {2}(\S.*?) {2,}(.*)$/.exec(line) || [];
+  rows.push({ part: 'COMPUTER', name, path: [], address: way.split(' › ')[0], screen: '', way, shots: [] });
+}
 for (const r of rows) {
   if (r.way) r.shots.unshift({ name: r.name, way: r.way, file: fileOf(r), ...(r.screen ? { screen: r.screen } : {}) });
   else if (r.name !== 'ANYWHERE') wrong('the map has it, and there is no picture of it', r.name);
-  if (asked.length) r.shots = r.shots.filter((s) => asked.some((a) => [...r.path, r.name, s.name, s.way.split(' › ')[0]].join(' ').toLowerCase().includes(a.toLowerCase())));
+  if (asked.length) r.shots = r.shots.filter((s) => asked.some((a) => [r.part, ...r.path, r.name, s.name, s.way.split(' › ')[0]].join(' ').toLowerCase().includes(a.toLowerCase())));
 }
 const todo = rows.flatMap((r) => r.shots);
 if (!todo.length) { console.log('no place has these words in its name or address: ' + asked.join(', ')); process.exit(1); }
@@ -272,8 +290,17 @@ function microphone() {
 /** In the page: every text it may still be fetching. */
 const texts = () => { const w = /** @type {any} */ (window); return Promise.all([w.__loadBibleCorpus, w.__loadVotCorpus, w.__loadMatthewCorpus].map((f) => f().catch(() => null))).then(() => null); };
 /** In the page: nothing on the glass is still to come, no words and no picture. */
-const there = () => !document.querySelector('.srch-busy') && !/(loading|getting [\w ]+ ready)(…|\.\.\.)/i.test(/** @type {any} */ (window).__look.root().innerText) && [...document.images].every((i) => { const r = i.getBoundingClientRect(); return i.complete || !r.width || r.bottom < 0 || r.top > innerHeight || r.right < 0 || r.left > innerWidth; });
+const there = () => !document.querySelector('.srch-busy') && ![/** @type {any} */ (window).__look.root(), ...document.querySelectorAll('.vot-toast.show')].some((e) => /(loading|getting [\w ]+ ready)(…|\.\.\.)/i.test(e.innerText)) && [...document.images].every((i) => { const r = i.getBoundingClientRect(); return i.complete || !r.width || r.bottom < 0 || r.top > innerHeight || r.right < 0 || r.left > innerWidth; });
 
+/** In the page: where these words stand. `choose`: they are chosen too, as by a hold and a drag. @param {string} said @param {boolean} choose */
+function words(said, choose) {
+  const all = document.createTreeWalker(/** @type {any} */ (window).__look.root(), NodeFilter.SHOW_TEXT), r = document.createRange(), s = /** @type {Selection} */ (getSelection());
+  let n = /** @type {Text | null} */ (all.nextNode()); while (n && !n.data.includes(said)) n = /** @type {Text | null} */ (all.nextNode());
+  if (!n) return null;
+  r.setStart(n, n.data.indexOf(said)); r.setEnd(n, r.startOffset + said.length);
+  if (choose) { s.removeAllRanges(); s.addRange(r); }
+  const b = r.getClientRects()[0]; return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
+}
 /** @param {any} app @param {string} step */
 async function press(app, step) {
   const { page } = app;
@@ -283,6 +310,11 @@ async function press(app, step) {
     return app.visit(step);
   }
   if (step[0] === '"') { await page.keyboard.type(step.slice(1, -1)); return app.rest(); }
+  if (step[0] === '@' || step[0] === '=') {
+    const spot = await app.until(words, step + ' stands there', step.slice(1), step[0] === '=');
+    if (step[0] === '@') await app.touch(spot.x, spot.y); else await app.until(() => !!document.querySelector('.sel-toolbar'), 'the sheet for chosen words comes up');
+    return app.rest();
+  }
   const here = (/** @type {string} */ css, /** @type {boolean} */ foot, /** @type {string} */ words) => {
     const e = /** @type {any} */ ([...document.querySelectorAll(css)].find((x) => { const r = x.getBoundingClientRect(); return r.left > -5 && r.left < innerWidth && x.getClientRects().length && (!words || (x.textContent || '').trim() === words); }));   // the pages beside this one are drawn too
     if (!e) return false;
@@ -315,15 +347,22 @@ async function take(app, shot) {
 if (!asked.length) rmSync(OUT, { recursive: true, force: true });
 mkdirSync(OUT, { recursive: true });
 const missing = new Set();
-const isWeb = (/** @type {Shot} */ s) => s.way.startsWith('/scripture-web'), some = (/** @type {number} */ n, /** @type {Shot[]} */ shots) => share(Math.min(n, Math.ceil(shots.length / 3)), { ...LOOK, drawn3d: n === 1 }, shots, async (app, shot) => {
+/** @param {number} n so many readers side by side; one alone draws the Scripture Web as well @param {Shot[]} shots @param {boolean} [computer] */
+const some = (n, shots, computer = false) => share(Math.min(n, Math.ceil(shots.length / 3)), { ...LOOK, drawn3d: n === 1 }, shots, async (app, shot) => {
   try { await take(app, shot); } catch (e) { missing.add(shot); wrong(String(/** @type {any} */ (e).message || e).split('\n')[0], shot.file); }
 }, async (app) => {
-  await app.page.setViewport({ .../** @type {any} */ (app.page.viewport()), deviceScaleFactor: 2 });
-  if (width < 600) await app.page.setUserAgent({ userAgent: (await app.page.browser().userAgent()).replace(/\(.*?\)/, '(Linux; Android 10; K)').replace('HeadlessChrome', 'Chrome').replace(' Safari', ' Mobile Safari') });
-  await app.settleIn(); await app.page.evaluate(() => /** @type {any} */ (window).AboutSeenFlagStore.set());   // he has had the welcome: what stands at a page's end for somebody a link brought is not for him
+  const { page } = app;
+  if (computer) {
+    await page.setViewport({ width: 1440, height: 900, deviceScaleFactor: 2, isMobile: false, hasTouch: false });
+    app.touch = async (x, y) => { await page.mouse.click(x, y, { delay: 30 }); await new Promise((r) => setTimeout(r, 300)); };   // two at once in one place would be a double click
+  } else await page.setViewport({ .../** @type {any} */ (page.viewport()), deviceScaleFactor: 2 });
+  if (!computer && width < 600) await page.setUserAgent({ userAgent: (await page.browser().userAgent()).replace(/\(.*?\)/, '(Linux; Android 10; K)').replace('HeadlessChrome', 'Chrome').replace(' Safari', ' Mobile Safari') });
+  await app.settleIn(); await page.evaluate(() => /** @type {any} */ (window).AboutSeenFlagStore.set());   // he has had the welcome: what stands at a page's end for somebody a link brought is not for him
   for (const h of HABITS) for (const s of h.split(' › ')) await press(app, s);
 });
-await Promise.all([some(1, todo.filter(isWeb)), some(4, todo.filter((s) => !isWeb(s)))]);
+const wide = todo.filter((s) => s.file.startsWith('computer-')), web = todo.filter((s) => !wide.includes(s) && s.way.startsWith('/scripture-web'));
+await Promise.all([some(1, web), some(4, todo.filter((s) => !wide.includes(s) && !web.includes(s)))]);
+await some(1, wide, true);
 
 const shown = rows.map((r) => ({ part: r.part, path: r.path, name: r.name, address: r.address, shots: r.shots.filter((s) => !missing.has(s)).map((s) => [s.name, s.file]) })).filter((r) => r.shots.length);
 if (!asked.length) writeFileSync(resolve(OUT, 'index.html'), readFileSync(resolve(ROOT, 'tools/app-pictures.html'), 'utf8').replace('/* PLACES */', () => JSON.stringify(shown).replace(/</g, '\\u003c').replace(/\{"part"/g, '\n$&')));

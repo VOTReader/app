@@ -295,7 +295,9 @@ async function belongings() {
   w.persistLink({ type: 'letter', key: at[1].key, label: title, collection: 'Volume Two', letterId: id, text: first(at[1].text), preview: first(at[1].text), start: 0, end: first(at[1].text).length },
     { type: 'bible', key: 'bible:john:15:5', label: 'John 15:5', bookId: 'john', chapter: 15, verse: 5, verseEnd: 5, preview: 'I am the vine, you are the branches.' });
   w.BookmarkStore.add({ id: 'b1', hlKey: at[0].key, label: title, thought: '' });
-  const cv = document.createElement('canvas'); cv.width = 320; cv.height = 200; /** @type {any} */ (cv.getContext('2d')).fillRect(0, 0, 320, 200);
+  const cv = Object.assign(document.createElement('canvas'), { width: 320, height: 200 }), c = /** @type {CanvasRenderingContext2D} */ (cv.getContext('2d')), sky = c.createLinearGradient(0, 0, 0, 180);
+  sky.addColorStop(0, '#35587a'); sky.addColorStop(1, '#f0b76a'); c.fillStyle = sky; c.fillRect(0, 0, 320, 200);   // a morning sky over a hill
+  c.fillStyle = '#1d2b22'; c.beginPath(); c.ellipse(190, 250, 290, 100, 0, 0, 7); c.fill();
   const photo = await w.JournalMediaStore.put({ type: 'image', blob: await new Promise((r) => cv.toBlob(r, 'image/png')), mime: 'image/png', width: 320, height: 200 });
   const voice = await w.JournalMediaStore.put({ type: 'audio', blob: new Blob([new Uint8Array(2048)], { type: 'audio/webm' }), mime: 'audio/webm', duration: 12 });
   w.JournalStore.add({ title: 'Morning reading', blocks: [{ type: 'p', text: 'Grace and peace to you from the Lord.' }, { type: 'image', mediaId: photo }, { type: 'audio', mediaId: voice, duration: 12, samples: null }, { type: 'quote', text: 'Be steadfast.' }] });
