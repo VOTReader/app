@@ -1,22 +1,6 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   scripture-web/path-view — the reader's path: the bar over a stop, and the
-   list of every stop. Cluster F (bundle-d), drawn by web-panel.jsx.
-   ═══════════════════════════════════════════════════════════════════════
-
-   Corbin, 2026-12-23: "I want to be able to more easily discern what my
-   thread was. If I follow 5, 10, 20 verses to the left or to the right, or
-   back and forth, or all across and up and down, I want to be able to trace
-   my path back and all the forks. I want it to be clear without just having
-   all of it lit up."
-
-   THE BAR (PathBar), from the second stop on: "‹ the verse before" and "Your
-   path · 8". THE LIST (PathView): one numbered line from the start down to
-   where the reader is, each stop its verse and first words, read in place as
-   every row is (verse-rows.jsx); the stops they came back from below it, quiet;
-   a way they took and left hangs, closed, at the stop it left; the paths of
-   other times at the foot. While the list is open the web shows the same
-   numbers where those verses stand (use-journey.js pathPicture), and no path
-   at any other time. */
+/* The reader's path: the bar over a stop (PathBar), and the list of every stop (PathView), with the ways they took and
+   left closed at the stop where they left the line. Only while the list is open does the web show the path's numbers
+   (use-journey.js pathPicture). */
 
 import { refOfVerse } from '../../utils/scripture-web/pick.js';
 import { passageText } from '../../utils/scripture-web/panel-model.js';
@@ -39,9 +23,8 @@ const SIDE_NAMED = 3;
 const EARLIER_SHOWN = 4;
 
 /**
- * Whether the path's bar stands over what is open, and what is under it: over the path, over a verse
- * on it from the second on, and over any card opened from the verse the reader stands on, as the way
- * back to it. The List is what is in view, not a place, and My Web has no path.
+ * Whether the path's bar stands over what is open, and what is under it: over the path, over a verse on it from the
+ * second on, and over any card opened from the verse the reader stands on, as the way back to it.
  * @param {any} journey @param {string} webMode  'canonical' | 'personal'
  * @param {any} detail @param {boolean} listOpen  what is open (use-web-selection.js)
  * @returns {{ atHere: boolean, inPath: boolean } | null}
@@ -55,9 +38,8 @@ export function pathBarOver(journey, webMode, detail, listOpen) {
 }
 
 /**
- * The card the open one was opened from, as "Back to ..." over it and the phone's Back go to it (a
- * letter from a citation, a verse from a letter); null for none, and for the verse the reader stands
- * on, which is the bar's own way back.
+ * The card the open one was opened from, which "Back to ..." and the phone's Back go to; null for none, and for the
+ * verse the reader stands on, which is the bar's own way back.
  * @param {any} journey @param {string} webMode @param {any} detail @param {boolean} listOpen
  */
 export function parentOf(journey, webMode, detail, listOpen) {
@@ -68,8 +50,8 @@ export function parentOf(journey, webMode, detail, listOpen) {
 }
 
 /**
- * The way back, in the bar and over a card opened from another: named for where it goes, on one line (a letter's title is
- * often longer than the panel is wide on a phone, and its second line went under the close X).
+ * The way back, in the bar and over a card opened from another: named for where it goes, on one line, as a letter's
+ * title is often longer than a phone's panel is wide.
  * @param {{ name: string, onBack: () => void, className?: string }} p
  */
 export function BackLink({ name, onBack, className = '' }) {
@@ -135,9 +117,9 @@ export function PathPill({ journey, put, onPut, onPath }) {
 }
 
 /**
- * The path as a friend reads it: every verse on it in order, its name (as Settings > Sharing says) over its words. Where
- * links go with verses, one at the end opens the web where the path begins: one under each was a row of cards in a chat.
- * The side paths stay out, and so does what an earlier version kept that is no place in the Bible.
+ * The path as a friend reads it: every verse in order, its name over its words. Where links go with verses, one at the
+ * end opens the web where the path begins: a link under each makes a row of cards in a chat. The side paths stay out,
+ * and a kept stop that is no place in the Bible.
  * @param {any} g @param {any} tree  use-journey.js pathTree @param {string | undefined} translation
  * @param {'copy' | 'share'} action
  */

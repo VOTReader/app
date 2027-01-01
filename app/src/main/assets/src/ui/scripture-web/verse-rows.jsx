@@ -1,19 +1,6 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   scripture-web/verse-rows — verses read where they are listed.
-   Cluster F (bundle-d)
-   ═══════════════════════════════════════════════════════════════════════
-
-   Corbin, 2026-12-23: "when I'm on a verse, I want to be able to read the
-   verses that are connected to it by hitting a collapsible, expandable thing
-   and reading the entire verse (if I want to), without actually having to
-   navigate to that verse."
-
-   A ROW IS READ HERE, ITS BUTTON GOES THERE. The row says the verse and its
-   first words; a tap opens it in place, the whole verse, with "Go to this
-   verse" and "Open in reader" under it, and another tap closes it. One row is
-   open at a time, and its thread is the bright one on the web. The panel's
-   lists of connected verses (web-panel.jsx) and the path's own (path-view.jsx)
-   are both made of it. */
+/* Verses read where they are listed: a tap opens the row in place, and only its button goes there, so a reader can read
+   a connected verse without leaving the one they are at. The panel's lists (web-panel.jsx) and the path's own
+   (path-view.jsx) are made of these rows. */
 
 import { passageText } from '../../utils/scripture-web/panel-model.js';
 import { connectedWords, goToVerseLabel, openInReaderLabel } from '../../utils/scripture-web/describe.js';
@@ -26,12 +13,12 @@ import { Glyph } from './Glyph.jsx';
 
 /** A list longer than this can be put in the Bible's order; a shorter one is seen whole. */
 export const ORDER_FROM = 9;
-/** Rows drawn at first: a verse's all but always fit, a chapter has hundreds. */
+/** Rows drawn at first: nearly every verse's fit, a chapter has hundreds. */
 export const ROWS_SHOWN = 60;
 /** The share of a row that has to stand in the panel for it to be in view. */
 const ROW_SEEN = 0.6;
 
-/** The card on show, as the panel keeps it on the way here (web-panel.jsx cardOnWay): where it was left, what was open in it. */
+/** The card on show, as the panel keeps it (web-panel.jsx cardOnWay): where it was left, what was open in it. */
 export const CardPlace = React.createContext(/** @type {Record<string, any> | null} */ (null));
 
 /** A switch of the card's own (more of a list, its order, an opened section): the way back finds it as it was left.
@@ -42,26 +29,26 @@ export function useKept(name, first) {
   return [value, (next) => { if (place) place[name] = next; set(next); }];
 }
 
-/** The language of the reader's Bible here, when it is not English, for a screen reader (translations.js translationLang).
- * The Hebrew and Greek Bible shows English words on the web, and so does an edition still on its way. */
+/**
+ * The language of the reader's Bible, when it is not English, for a screen reader. None for the Hebrew and Greek Bible,
+ * which shows English words on the web, nor for an edition still loading.
+ */
 export const BibleLang = React.createContext(/** @type {string | undefined} */ (undefined));
 /** @param {string | undefined} translation */
 export const bibleLang = (translation) => (translation !== 'orig' && isTranslationLoaded(translation || '') ? translationLang(translation) : undefined);
-/** The lang of some of its words: none where the edition lacks the verse and the NKJV's stand (panel-model.js passageText).
- * @param {string | undefined} lang @param {string | undefined} text */
+/**
+ * The lang of some of its words: none where the edition lacks the verse and the NKJV's stand (panel-model.js
+ * passageText).
+ * @param {string | undefined} lang @param {string | undefined} text
+ */
 export const langOf = (lang, text) => (text && !text.startsWith('(NKJV)') ? lang : undefined);
 /** @param {string | undefined} text */
 export const useLangOf = (text) => langOf(React.useContext(BibleLang), text);
 
 /**
- * A line of items joined by " · " that breaks only between its items and leaves no "·" hanging
- * (w3 review round 2; w4). The phone verse panel read "48 connections · cited in the Volumes 5 /
- * times"; keeping each item whole (84da5587c) then read "48 connections ·" / "cited in the Volumes
- * 5 times". So each item after the first carries its separator at its own head, in a padding the
- * row is pulled left by, and the line clips that strip (app.css, .sw-dots): whichever item starts
- * a line, its dot is in the clipped strip, and every dot left on screen has words on both sides.
- * The text reads as before (" · " between the items). An item longer than the line (a sentence, or
- * large text) wraps inside itself.
+ * A line of items joined by " · " that breaks only between them, with no "·" left hanging. Each item after the first
+ * carries its dot at its own head, in a padding the row is pulled left by and the line clips (app.css .sw-dots), so an
+ * item that starts a line hides its dot.
  * @param {any} meta  a string, or anything else to render as it is
  */
 export function metaItems(meta) {
@@ -85,8 +72,9 @@ export function RowChevron({ open }) {
   return <Glyph className={'sw-vr-chev' + (open ? ' is-open' : '')} d="M6 9l6 6 6-6" />;
 }
 
-/** What a pointer that can hover, or the keyboard, does to a row's thread on the web: it shows which
- * one the row is. A finger's tap opens the row, which says it already. */
+/**
+ * What a pointer that can hover, or the keyboard, does to a row's thread on the web: it shows which one the row is.
+ */
 function lightProps(/** @type {((on: boolean) => void) | undefined} */ onLight) {
   if (!onLight) return {};
   return {
@@ -107,9 +95,8 @@ function lightProps(/** @type {((on: boolean) => void) | undefined} */ onLight) 
  */
 export function VerseRow({ title, note = '', text, open, onToggle, onLight, mark = null, lead = null, children = null, after = null, className = '', thread }) {
   const ref = React.useRef(/** @type {HTMLLIElement | null} */ (null)), lang = useLangOf(text);
-  // a row that opens is brought into view whole: from its own tap at the panel's foot, and from a tap
-  // on its thread on the web, wherever in the list it is
-  // (not the way back to a card left scrolled on past it: web-panel.jsx)
+  // A row that opens is brought into view whole, as a tap on its thread on the web can open it anywhere in the list;
+  // but not on the way back to a card left scrolled past it (web-panel.jsx).
   const place = React.useContext(CardPlace);
   React.useEffect(() => {
     const el = ref.current;

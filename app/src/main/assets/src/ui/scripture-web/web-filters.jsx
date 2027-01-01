@@ -1,18 +1,6 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   web-filters — the Scripture Web's filters: the legend's chips, the
-   Filters sheet and the pill that names what is on.
-   Cluster F (bundle-d), used by ui/screens/ScriptureWebScreen.jsx.
-   ═══════════════════════════════════════════════════════════════════════
-
-   Corbin, 2026-10-22, chose the mix of the three mockups
-   ($SWARM/lanes/sweb/out/mockups/filters/r1-*): the legend's cues filter at
-   a tap (nearby, far, cited in the Volumes, prophecy fulfilled), its
-   "Filters" opens a sheet with the rest (testament, book, strength), and a
-   pill at the top names what is on with one tap to clear it, there even with
-   the controls hidden. What is filtered out stays as a ghost (filters.js).
-
-   The filters are the canon's: My Web has none, and its masks are cleared
-   while it is up (the filters come back with the canon). */
+/* The Scripture Web's filters: the legend's chips, the Filters sheet and the pill that names what is on. What is
+   filtered out stays as a ghost (filters.js). They are the canon's: My Web has none, and the masks are cleared while it
+   is up. */
 
 import { filterMasks, filterLabels, filtersOn, setFilterMasks, NO_FILTERS, DISTANCE_LABEL, TESTAMENT_LABEL, STRENGTH_LABEL }
   from '../../utils/scripture-web/filters.js';
@@ -23,8 +11,8 @@ import { IconFrame, UiIcon } from '../components/UiIcon.jsx';
 /** @typedef {import('../../utils/scripture-web/filters.js').WebFilters} WebFilters */
 
 /**
- * A stored set of filters, kept only when every field is one the sheet can set (a saved spot from
- * an older build, or a hand-edited one, opens with none rather than a broken filter).
+ * A stored set of filters, kept only when every field is one the sheet can set: a saved spot from an older build opens
+ * with none rather than a broken filter.
  * @param {any} f @returns {WebFilters | null}
  */
 export function validFilters(f) {
@@ -39,8 +27,8 @@ export function validFilters(f) {
 }
 
 /**
- * How many lines the web shows at a density, as the List counts them (pick.js nearbyThreads): the threads it draws and
- * the prophecies, one that is both once, less what the filters' masks hide.
+ * How many lines the web shows at a density, as the List counts them (pick.js nearbyThreads): threads and prophecies,
+ * one that is both once, less what the masks hide.
  * @param {any} g @param {import('../../utils/scripture-web/decode.js').Density} density
  * @param {import('../../utils/scripture-web/filters.js').FilterMasks | null} [masks]
  */
@@ -94,7 +82,6 @@ export function useWebFilters({ graph, mode, density, schedule, setAnnounce, ini
   /** @param {Partial<WebFilters>} part */
   const change = React.useCallback((part) => setFilters((f) => ({ ...f, ...part })), []);
   const clear = React.useCallback(() => setFilters(NO_FILTERS), []);
-  /** One tap on a legend chip: on, or off when it is already the one on. @param {'near'|'far'|'cited'|'prophecy'} kind */
   /** A long press on a book name: the web keeps that book's threads, or lets it go when it is
    * already the one book kept. @param {number} book */
   const holdBook = React.useCallback((book) => setFilters((f) => (
@@ -107,8 +94,7 @@ export function useWebFilters({ graph, mode, density, schedule, setAnnounce, ini
 }
 
 /**
- * The legend's chips (the canon's key, made of buttons): nearby and far keep a third of the threads
- * by distance, cited and prophecy keep their marks, Filters opens the sheet.
+ * The canon's key, made of buttons. Nearby and far keep a third of the threads each, by distance.
  * @param {{ web: ReturnType<typeof useWebFilters> }} p
  */
 export function legendChips({ web }) {
@@ -133,9 +119,8 @@ export function legendChips({ web }) {
 }
 
 /**
- * The pill at the top that names what is on and the count it leaves: tap it for the sheet, its x
- * clears every filter, and with a Strength one the density it stands on (setStrength). Shown with the
- * controls hidden too.
+ * The pill at the top that names what is on and the count it leaves, there with the controls hidden too. Its x clears
+ * every filter, and with a Strength one the density it stands on (setStrength).
  * @param {{ web: ReturnType<typeof useWebFilters>, chooseDensity: (d: any) => void, onOpen: () => void }} p
  */
 export function FilterPill({ web, chooseDensity, onOpen }) {
@@ -178,9 +163,8 @@ function SegRow({ name, value, options, onChange, dots }) {
 }
 
 /**
- * The Strength row's value: the votes filter, or the density it stands on. Essential is the
- * density (Corbin, 2026-10-23: the Famous / Essential menu folds into this row), and 50+ and 100+
- * stand on it, so their ghosts are the Essential web's.
+ * The Strength row's value: the votes filter, or the density it stands on. 50+ and 100+ stand on the Essential density,
+ * so their ghosts are the Essential web's.
  * @param {WebFilters} f @param {string} density
  */
 export function strengthOf(f, density) {
@@ -195,9 +179,8 @@ export function strengthOf(f, density) {
  *   density, chooseDensity: the web's density, which the Strength row sets
  */
 export function FilterSheet({ web, graph, density, chooseDensity }) {
-  // the keyboard goes in as it opens (here, as web-panel.jsx does) and back where it was as it closes
-  // (use-focus-trap.js, so before it), or to the web's own keys: its pill goes as it opens; not modal: the web
-  // behind it is the point, showing what the filters leave
+  // The keyboard goes in as the sheet opens and back as it closes, or to the web's own keys, as its pill goes when it
+  // opens. Not modal: the web behind it shows what the filters leave.
   const ref = useFocusTrap(true, { modal: false, returnFocus: () => document.querySelector('.sw-root') });
   React.useEffect(() => { if (ref.current) ref.current.focus({ preventScroll: true }); }, [ref]);
   if (!graph) return null;
@@ -228,7 +211,7 @@ export function FilterSheet({ web, graph, density, chooseDensity }) {
     <div className="sw-filter-sheet" ref={ref} tabIndex={-1} role="dialog" aria-modal="false" aria-label="Filters" data-wheel-through="1">
       <div className="sw-filter-head">
         <h2>Filters</h2>
-        {/* WA6 (w-filters): how many are on ("1 on"), as the bar's badge counts them; with none on, what the web shows */}
+        {/* how many are on, as the bar's badge counts them; with none on, what the web shows */}
         <span className="sw-filter-count">
           {web.on ? web.labels.length + ' on' : web.shown.toLocaleString() + ' shown'}
         </span>
@@ -238,7 +221,6 @@ export function FilterSheet({ web, graph, density, chooseDensity }) {
           <UiIcon name="x" />
         </button>
       </div>
-      {/* WA6 (w-filters): one row per choice, Distance first with each band's colour, Show only and the books last */}
       <div className="sw-filter-body">
         <SegRow name="Distance" value={f.distance} onChange={(v) => web.change({ distance: /** @type {any} */ (v) })}
           dots={{ near: 'is-near', middle: 'is-middle', far: 'is-far' }}

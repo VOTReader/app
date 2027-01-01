@@ -1,76 +1,12 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   useJourney — every way the reader has gone through the web (the trail).
-   Cluster F (bundle-d), used by ui/screens/ScriptureWebScreen.jsx.
-   ═══════════════════════════════════════════════════════════════════════
-
-   One trail per screen: a stop is a verse the reader stood on, recorded as it
-   opens (use-web-selection.js), the panel draws the path over it (path-view.jsx),
-   and the web draws it too (pathPicture).
-
-   THE TRAIL IS A TREE OF STOPS (Corbin, 2026-11-03: "going from link to link
-   to link, to back a couple to a different link, and follow any number of
-   paths through the bible"). A stop is a verse the reader arrived at: along a
-   thread (its `via`), or by a jump. Going back and taking another thread
-   starts a branch beside the old one, and the old one stays, so every path
-   the reader has walked is still there to walk again.
-
-     stop    { id, verse, label, open?, span?, via?, parent, kids, last }:
-             verse a graph verse id, label what the trail bar says ("John
-             3:16"); open the panel spec to open again on arriving there (null
-             closes the panel; with a `lit` list, those threads light again);
-             span the canon x the view held, [x0, x1], so a return restores
-             the zoom too; via the thread the reader came along ({ arc,
-             prophecy? }: an OpenBible arc id, or a prophecy pair's index),
-             absent for a jump; parent the stop before (-1 for where the trail
-             set out); kids the stops gone on to from here, oldest first; last
-             the one gone on to most recently (Forward's way, -1 for none).
-     at      the stop the reader is at (-1: no trail yet).
-     tree    the path as the reader is shown it (pathTree): the way to where
-             they are and on past it, numbered from its start; the side paths
-             where they left it; the paths of other times (`earlier`).
-     left    the stop the reader was at when the web was last put away, while
-             they are on no path (a cold open, a door in): go(left) takes the
-             old path up, and the first verse gone to starts a new one.
-
-     push(entry, origin?)   records an arrival from where the reader is.
-             origin (additive) is where the reader set out from: it seeds an
-             empty trail, so the first verse gone to along a line already has
-             somewhere to come back to. An entry with a `via` is a thread, and
-             its origin is the thread's near end: a thread that sets out from
-             somewhere other than where the reader is gets that end as a stop
-             of its own first, so the stop before an arrival is always the
-             verse its thread came from.
-             Arriving where the reader already is changes nothing but the
-             stop's panel; arriving at the stop before is a step back; arriving
-             where the reader went on to before is that stop again, not a
-             second one.
-     back()  where the reader came from: the stop before, or, when the panel
-             is showing something else (a line tapped on the way, a closed
-             panel), the stop the reader is at, first. Returns the stop it
-             goes to, or null with nowhere to go.
-     forward()  the stop gone on to last from here, or null.
-     go(id, open?)  any stop of the trail; open (a panel spec) is what opens
-             there instead of the stop's own card (the path's list).
-             Each of the three takes the camera there (seekTo: a verse where the
-             reader can see it and where they came from; an older stop with a
-             span to its span), and on landing the stop's `open` opens again. A
-             flight cut short (a finger took the camera) puts the reader back
-             where they were, so Back still goes where it said (s26.5); unless
-             the trail moved on.
-     leave() the reader is on no path: the one they were on stays, among the
-             earlier ones
-     clear() every path goes
-     connect(panel)  what the trail reaches the panel through, merged in by
-             each stream that has a part: the go-to's openPanel, closePanel
-             and lightThreads, the selection's isAt (does the panel show
-             this stop?) and shown (what it shows, to tell a change by)
-     snapshot()  the trail as plain data for the resume point (trailForStorage)
-     hold()      the trail as it stands: the function returned puts it back
-     flying()    whether the reader is on the way to a stop, its card not yet up
-
-   State, not a ref (the panel renders the trail), and a ref beside it so a
-   push and a back in the same event see each other. The panel's Back calls
-   back() and nothing else: it flies and reopens by itself. */
+/* Every way the reader has gone through the web. The trail is a tree of stops: going back and taking another thread
+   starts a branch beside the old one, which stays, for the owner wants to go back a few links and follow any number of
+   paths.
+   A stop's `open` is the panel spec to open again there (null closes the panel), `span` the canon x the view held,
+   `via` the thread the reader came along (absent for a jump), `last` the stop gone on to most recently. `at` is -1 on
+   no path; `left` is then where the reader was.
+   push's `origin` is where the thread sets out from: when the reader is not there, that end becomes a stop first. back,
+   forward and go fly there, and `open` opens on landing; a flight cut short puts the reader back.
+   State, as the panel renders the trail, with a ref beside it, so a push and a back in the same event see each other. */
 
 /**
  * @typedef {{ arc: number, prophecy?: boolean }} Via
@@ -97,8 +33,7 @@
  *   connect: (panel: JourneyPanel | null) => void, snapshot: () => any, hold: () => () => void, flying: () => boolean }} Journey
  */
 
-/** The most stops a trail keeps: past it, the oldest branch ends go first (never the way to where
- * the reader is). */
+/** The most stops a trail keeps: past it, the oldest branch ends go first (never the way to where the reader is). */
 export const TRAIL_CAP = 160;
 
 /** @type {Trail} */
@@ -106,7 +41,10 @@ export const EMPTY_TRAIL = Object.freeze({ stops: /** @type {Stop[]} */ (/** @ty
 
 const valid = (e) => !!e && Number.isFinite(e.verse) && e.verse >= 0;
 
-/** id → stop, once per stops array. @type {WeakMap<Stop[], Map<number, Stop>>} */
+/**
+ * id → stop, once per stops array.
+ * @type {WeakMap<Stop[], Map<number, Stop>>}
+ */
 const INDEX = new WeakMap();
 /** @param {Trail} t */
 function indexOf(t) {
@@ -133,8 +71,8 @@ export function chainTo(t, id) {
 }
 
 /**
- * The reader's own line: from where the trail set out, through where the reader is, on along the way
- * they went last from each stop (Forward's way). `here` is where the reader is on it.
+ * The reader's own line: from where the trail set out, through where the reader is (`here`), on along the way they went
+ * last from each stop.
  * @param {Trail} t
  * @returns {TrailPath}
  */
@@ -148,8 +86,10 @@ export function pathOf(t) {
   return { stops, here };
 }
 
-/** The ways taken from `s` that are not `next`, each as its own line on along the last way gone,
- * the newest first. @param {Trail} t @param {Stop} s @param {number} next @returns {SidePath[]} */
+/**
+ * The ways taken from `s` that are not `next`, each on along the last way gone, the newest first.
+ * @param {Trail} t @param {Stop} s @param {number} next @returns {SidePath[]}
+ */
 function sidesOf(t, s, next) {
   /** @type {SidePath[]} */
   const out = [];
@@ -164,9 +104,8 @@ function sidesOf(t, s, next) {
 }
 
 /**
- * The path as the reader is shown it, in the panel and on the web: one numbered line from its start,
- * the stop they are at on it, what lies past it when they came back, and at each stop the side paths
- * that left it there. A path of another time (another start) is an earlier path, the newest first.
+ * The path as the panel and the web show it: one numbered line from its start, and at each stop the side paths that
+ * left it there. A path of another time (another start) is an earlier path, the newest first.
  * @param {Trail} t @returns {PathTree}
  */
 export function pathTree(t) {
@@ -195,9 +134,11 @@ const PATH_CLOSE = 0.34;
 /** Nothing drawn: the reader is not looking at their path. @type {PathPicture} */
 export const NO_PATH = Object.freeze({ ids: null, side: null, key: '', stops: null });
 
-/** Whether a stop is a verse (or a run of them). Trails kept before 2026-12-23 hold books, chapters and
- * the whole web as well: those are listed as they were, with no verse to read and no mark on the web.
- * @param {Stop} s */
+/**
+ * Whether a stop is a verse (or a run of them). Old stored trails also hold books, chapters and the whole web: listed
+ * as they were, with no verse to read and no mark on the web.
+ * @param {Stop} s
+ */
 export const isVerseStop = (s) => !!s.via || !!(s.open && s.open.mode === 'verse');
 
 /** The last verse of a stop: a passage ("Matthew 5:34-35") is read, sent and set out from whole. @param {any} s */
@@ -209,9 +150,8 @@ const holds = (s, e) => !!(s.open && s.open.mode === 'verse') && s.verse <= e.ve
 const threadOf = (/** @type {Stop} */ s) => (s.via && s.via.arc >= 0 ? (s.via.prophecy ? -1 - s.via.arc : s.via.arc) : null);
 
 /**
- * Where the camera looks at a path whose verses stand so close in the Bible that on the whole web their
- * numbers would be one pile: from its first verse there to its last, side paths aside, with room for
- * the end marks. Null for any other: it is seen on the whole web, where the reader knows their way.
+ * Where the camera looks at a path whose verses stand so close in the Bible that on the whole web their numbers would
+ * be one pile. Null for any other: it is seen on the whole web.
  * @param {PathPicture} p @param {number} total  the canon's verse count
  * @returns {{ x0: number, x1: number } | null}
  */
@@ -227,8 +167,8 @@ export function pathFrame(p, total) {
 }
 
 /**
- * The path as the web draws it: the threads of the way to where the reader is, those of every way
- * off it and on past it, and the stops, numbered as the panel numbers them.
+ * The path as the web draws it: the threads of the way to where the reader is, those of every other way, and the stops,
+ * numbered as the panel numbers them.
  * @param {Trail} t @returns {PathPicture}
  */
 export function pathPicture(t) {
@@ -254,15 +194,17 @@ export function pathPicture(t) {
   return { ids: Int32Array.from(ids), side: Int32Array.from(side), key: ids.join(',') + '/' + side.join(','), stops };
 }
 
-/** The verses of the path the reader is on, its side paths with it, once per trail: an earlier path is
- * another one, and on none of them there are none. @type {WeakMap<Trail, Set<number>>} */
+/**
+ * The verses of the path the reader is on, its side paths with it, once per trail; none on no path.
+ * @type {WeakMap<Trail, Set<number>>}
+ */
 const VISITED = new WeakMap();
 /** @param {Trail} t @returns {Set<number>} */
 export function visitedOf(t) {
   let s = VISITED.get(t);
   if (!s) {
     s = new Set();
-    // from its first stop: a stop's parent always stands before it in the list
+    // a stop's parent always stands before it in the list
     const own = new Set(chainTo(t, t.at).slice(0, 1).map((x) => x.id));
     for (const x of t.stops) if (own.has(x.id) || own.has(x.parent)) { own.add(x.id); for (let v = x.verse; v <= endOf(x); v++) s.add(v); }
     VISITED.set(t, s);
@@ -270,9 +212,10 @@ export function visitedOf(t) {
   return s;
 }
 
-/* ── the pure updates: a trail in, a new trail out (the old one is never changed) ── */
-
-/** A working copy: the stops array copied, a stop copied before its first change. */
+/**
+ * A working copy: the stops array copied, a stop copied before its first change. The trail it came from is never
+ * changed.
+ */
 function draft(t) {
   const stops = t.stops.slice();
   const pos = new Map(stops.map((s, i) => [s.id, i]));
@@ -320,8 +263,7 @@ function draft(t) {
   };
 }
 
-/** A stop's fields an arrival refreshes: its panel, its zoom, its words; its thread when the
- * arrival names one. */
+/** A stop's fields an arrival refreshes: its panel, its zoom, its words; its thread when the arrival names one. */
 function refresh(d, id, e) {
   const s = d.edit(id);
   if (e.open !== undefined) s.open = e.open;
@@ -351,8 +293,10 @@ function headTo(d, id) {
   d.at = id;
 }
 
-/** Past the cap, the oldest branch ends go: a stop no way leads on from, neither where the reader
- * is nor on the way there or on. */
+/**
+ * Past the cap, the oldest branch ends go: a stop no way leads on from, neither where the reader is nor on the way
+ * there or on.
+ */
 function prune(d) {
   if (d.stops.length <= TRAIL_CAP) return;
   const keep = new Set();
@@ -365,7 +309,7 @@ function prune(d) {
 }
 
 /**
- * The trail after an arrival (pure, so the rules have their own tests).
+ * The trail after an arrival.
  * @param {Trail} t
  * @param {JourneyEntry} entry
  * @param {JourneyEntry | null} [origin]
@@ -382,8 +326,8 @@ export function arrive(t, entry, origin) {
     return d.done();
   }
   if (entry.via && valid(origin) && (origin.verse < from.verse || origin.verse > endOf(from))) {
-    // a thread that sets out from somewhere other than where the reader is: its near end first,
-    // so the stop before the arrival is the verse its thread came from
+    // a thread that sets out from somewhere other than where the reader is: its near end first, so the stop before an
+    // arrival is always the verse its thread came from
     const there = kidAt(d, from, /** @type {JourneyEntry} */ (origin).verse);
     const id = there ? there.id : d.add(/** @type {JourneyEntry} */ (origin), from.id);
     headTo(d, id);
@@ -409,8 +353,8 @@ export function arrive(t, entry, origin) {
 }
 
 /**
- * The trail with the reader at stop `id` (Back, Forward, a crumb, a path's stop): the stops on
- * the way there point on to it, so Forward from any of them walks back to it.
+ * The trail with the reader at stop `id`: the stops on the way there point on to it, so Forward from any of them walks
+ * back to it.
  * @param {Trail} t @param {number} id @returns {Trail}
  */
 export function moveTo(t, id) {
@@ -422,10 +366,7 @@ export function moveTo(t, id) {
   return d.done();
 }
 
-/* ── the trail as plain data (the resume point; leaving for the reader and coming back) ── */
-
-/** A panel spec as kept: the shapes openPanel opens, without the lit list (a verse lights its own
- * threads again as it opens). @param {any} o */
+/** A panel spec as kept: without the lit list, as a verse lights its own threads again. @param {any} o */
 function keptOpen(o) {
   if (o === null) return null;
   if (!o || typeof o !== 'object') return undefined;
@@ -454,8 +395,8 @@ export function trailForStorage(t) {
 }
 
 /**
- * A kept trail back as a trail, or null when it is not one (checked field by field: it comes from
- * the resume point, which a later build may read). `total` (when known) is the canon's verse count.
+ * A kept trail back as a trail, or null when it is not one: checked field by field, as another build may have written
+ * it. `total` (when known) is the canon's verse count.
  * @param {any} raw @param {number} [total] @returns {Trail | null}
  */
 export function restoreTrail(raw, total) {
@@ -485,14 +426,14 @@ export function restoreTrail(raw, total) {
     s.last = s.kids.indexOf(l) >= 0 ? l : (s.kids.length ? s.kids[s.kids.length - 1] : -1);
   }
   const at = byId.has(raw.at) ? raw.at : stops[stops.length - 1].id;
-  // whole, past the cap too: a path with no way off it keeps every stop (prune), and the reader stands at its end
+  // whole, past the cap too: a path with no way off it keeps every stop (prune)
   return { stops, at, next: Math.max(...ids) + 1 };
 }
 
 /**
- * A kept trail with the prophecies the data hold now: a pair is kept by its number, which an update moves when the
- * studies gain or lose one. A pair that no longer joins its stop to the one before gives way to the one that does; with
- * none, it stays while it still ends at its stop (the one before may have been a longer passage then), or goes (a jump).
+ * A kept trail with the prophecies the data hold now: a pair is kept by its number, which an update can move. One that
+ * no longer joins its stop to the one before gives way to the one that does; with none, it stays while it still ends at
+ * its stop, or goes (a jump).
  * @param {Trail} t @param {any} g @returns {Trail}
  */
 function relinked(t, g) {
@@ -515,15 +456,14 @@ function relinked(t, g) {
 }
 
 /**
- * The screen's trail. Its identity changes only when the trail does (the selection hook's
- * callbacks list it, and the panel re-renders on it).
+ * The screen's trail. Its identity changes only when the trail does: the selection hook's callbacks and the panel go by
+ * it.
  * @param {{ flyTo?: (target: object, opts?: object) => Promise<boolean>,
- *   seekTo?: (verse: number, from?: number) => Promise<boolean>, initial?: any, total?: number, fresh?: boolean, graph?: any }} [deps]
- *   flyTo, seekTo: the camera's (use-web-camera.js); without them a step only moves the trail. initial: a kept
- *   trail (trailForStorage) to start from, the resume point's or the saved spot's. fresh: the web
- *   opened somewhere of its own (a door in from the reader, another day): the kept paths stay, but
- *   the reader is on none of them, so the next arrival sets out a new path beside them (`left` is
- *   where they were)
+ * seekTo?: (verse: number, from?: number) => Promise<boolean>, initial?: any, total?: number, fresh?: boolean, graph?: any }} [deps]
+ * flyTo, seekTo: the camera's (use-web-camera.js); without them a step only moves the trail. initial: a kept trail
+ * (trailForStorage) to start from, the resume point's or the saved spot's. fresh: the web opened somewhere of its own
+ * (a door in from the reader, another day): the kept paths stay, but the reader is on none of them, so the next arrival
+ * sets out a new path beside them (`left` is where they were)
  * @returns {Journey}
  */
 export function useJourney(deps) {
@@ -569,14 +509,15 @@ export function useJourney(deps) {
     setLeft(t.at);
   }, [set]);
 
-  // each stream connects its part (the go-to the panel API, the selection isAt): merged, not swapped
+  // the go-to connects the panel API, the selection isAt and shown: merged, not swapped
   const connect = React.useCallback((panel) => {
     panelRef.current = panel ? Object.assign({}, panelRef.current, panel) : null;
   }, []);
 
-  /** Take the reader to the trail `next` puts them at: the camera flies there and the stop's panel
-   * opens on landing, unless they closed the card on the way, or opened another; a flight cut short
-   * puts the trail back as it was (`was`). */
+  /**
+   * Take the reader to the trail `next` puts them at. The stop's panel opens on landing, unless they closed the card on
+   * the way or opened another; a flight cut short puts the trail back as it was (`was`).
+   */
   const travel = React.useCallback((/** @type {Trail} */ was, /** @type {Trail} */ next, /** @type {any} */ instead = null) => {
     const to = stopOf(next, next.at);
     if (!to) return null;
@@ -596,8 +537,7 @@ export function useJourney(deps) {
       if (p.openPanel) p.openPanel(open, { frame: false });
       if (open.lit && p.lightThreads) p.lightThreads(open.lit);
     };
-    // a verse is shown where the reader can see it and what they left (seekTo); an older stop, a
-    // chapter or a book, is its span
+    // a verse is shown where the reader can see it and what they left (seekTo); an old chapter or book stop is its span
     const { flyTo: fly, seekTo: seek } = flyRef.current;
     const verse = !to.span || (to.open && to.open.mode === 'verse');
     const go = verse && typeof seek === 'function' ? () => seek(to.verse, from && from.id !== to.id ? from.verse : -1)
@@ -617,8 +557,8 @@ export function useJourney(deps) {
     const t = trailRef.current;
     const here = stopOf(t, t.at);
     if (!here) return null;
-    // the panel moved on from where the reader stands (a line tapped on the way, the panel closed):
-    // Back is the way back to it first
+    // the panel moved on from where the reader stands (a line tapped on the way, the panel closed): Back is the way
+    // back to it first
     if (dueRef.current !== t && !showing(here)) return travel(t, t);
     return here.parent >= 0 ? travel(t, moveTo(t, here.parent)) : null;
   }, [travel, showing]);

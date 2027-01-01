@@ -1,42 +1,8 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   goto — the Scripture Web's go-to (search a book, chapter or verse) and
-   what a tap on a drawn name does. Cluster F (bundle-d), used by
-   ui/screens/ScriptureWebScreen.jsx and ui/scripture-web/use-web-selection.js.
-   ═══════════════════════════════════════════════════════════════════════
-
-   Two things the rest of the web calls:
-
-     useGoTo(web)   the go-to's state and its two render nodes. `button` is
-                    the header slot: the screen renders it first inside the
-                    chrome's control row (the 40 px search button, spec 4.1);
-                    `box` is everything the go-to puts over the canvas: the
-                    box itself while it is open (spec 4.5), and, with the
-                    camera close in, the name of the verse the chosen thread
-                    goes to off the frame ("‹ Genesis 22:2"; a tap shows both
-                    ends). Null at rest, so the DOM is as it was until the
-                    reader asks.
-     routeOverlayHit(hit, nav)
-                    what a tap on something the overlay drew does: a book
-                    name frames the book, a chapter numeral frames the chapter
-                    and opens it; true when it handled the tap, so the tap stops before the line
-                    picking.
-
-   The box reads what is typed through the app's own reference parser
-   (utils/scripture-web/ref-parse.js over search/ref-parser.js: no parser of
-   its own). Enter closes it and the camera eases there (flyTo, 600-900 ms,
-   instant under reduced motion): a book fills the canvas area, a chapter
-   about 70 % of it with its group open; a verse opens with its threads lit
-   on the whole web, where all of them are seen (seekTo). The keys the web's root
-   takes for it (use-web-keys.js): / and Ctrl+K open it, Escape closes it
-   first, Enter or Space choose the line at the centre (selectCentre), [ and ]
-   step through the lines at the chosen verse (step).
-
-   The edge names follow the camera: the frame loop's onFrame reads which end
-   is off the frame, and React state changes only when what they name changes.
-
-   start is consumed once per mount, as soon as the
-   camera exists: the web opens on that place, instantly, over the resume
-   point. */
+/* The Scripture Web's go-to, and what a tap on a drawn name does (routeOverlayHit). useGoTo gives two nodes: `button`
+   for the bottom bar, and `box`, all it puts over the canvas: the search box, or the name of a chosen thread's verse
+   off the frame.
+   What is typed is read by the app's own reference parser. `start` is used once per mount, as soon as the camera
+   exists, and wins over the resume point. */
 
 import { goToRows, restRows, frameOf, startPlace, bookPlace, chapterPlace, chapterIndexOf } from '../../utils/scripture-web/ref-parse.js';
 import { threadsTouching, threadsKept, refOfVerse, xToVerse } from '../../utils/scripture-web/pick.js';
@@ -58,17 +24,17 @@ import { isTranslationLoaded } from '../../data/translations.js';
  *   selectCentre, step, back, forward (additive, for use-web-keys.js): Enter / Space, [ ], Backspace and Shift+Backspace
  */
 
-/** The hint under the rows (spec 4.5). */
+/** The hint under the rows. */
 export const GOTO_HINT = 'Type a book, a chapter or a verse';
 
 /** The magnifying glass, on the bar's button and in the box's field. */
 const GLASS = 'M4 10.5a6.5 6.5 0 1013 0 6.5 6.5 0 10-13 0M15.5 15.5l5 5';
 
-/** At most this many rows: PC, and the phone (its keyboard takes the rest). */
+/** At most this many rows. */
 export const GOTO_ROWS = 5;
 export const GOTO_ROWS_COMPACT = 3;
 
-/** The PC box (spec 4.5): its width, its top, its field's height, and the gutter it keeps. */
+/** The PC box: its width, its top, its field's height, and the gutter it keeps. */
 export const GOTO_BOX_W = 640;
 export const GOTO_BOX_TOP = 24;
 const GOTO_FIELD_H = 56;
@@ -76,17 +42,13 @@ const GOTO_GUTTER = 24;
 /** Narrower than this between the title and the control row, the box drops under them. */
 export const GOTO_BOX_MIN = 480;
 /**
- * Where the PC box sits (spec 4.5, r3-04): 640 px at top 24, centred over the view, and
- * clear of the chrome in its band. It sits in the gap between the title block and the control row,
- * moved along when the view's centre would put it over either; where that gap is under
- * 480 px (1366 and the other laptop widths), it drops under the chrome at the view's
- * width. The review of 2026-10-18 found it centred at every width, over the
- * search button that opens it and half of "Scripture" below about 1900 px. Pure, so the rule is
- * pinned without a layout; CSS px in the chrome's own box, .sw-area (transform-free, so a rotated root too).
+ * Where the PC box sits: centred over the view, moved along where that would put it over the title or the control row,
+ * and under them where the gap is too narrow. CSS px in .sw-area, which is transform-free, so a rotated root measures
+ * the same.
  * @param {{ W: number,
- *   chrome: Array<{ l: number, t: number, r: number, b: number } | null> }} m
- *   W the box's width; chrome the title block and the control row
- *   (null or empty: not shown)
+ * chrome: Array<{ l: number, t: number, r: number, b: number } | null> }} m
+ * W the box's width; chrome the title block and the control row
+ * (null or empty: not shown)
  * @returns {{ x: number, w: number, top: number }}  x the box's centre
  */
 export function gotoBoxPlace({ W, chrome }) {
@@ -120,14 +82,11 @@ const NO_GOTO = Object.freeze({
 });
 
 /**
- * The go-to. `web` is what it needs from the screen: the graph, flyTo,
- * seekTo, openPanel, the journey, lightThreads, the live region's setAnnounce and the start prop; and
- * closePanel (a book opens nothing), openRow (the verse mode's own row, for [ and ]), the density,
- * the reader's translation and the mode, the camera's refs, the frame loop's onFrame and the root.
+ * The go-to. `web` is what it needs from the screen.
  * @param {{ graph?: any, flyTo?: Function, seekTo?: Function, openPanel?: Function, journey?: any,
- *   lightThreads?: Function, setAnnounce?: Function, start?: any, closePanel?: Function, openRow?: Function,
- *   density?: any, translation?: string, mode?: string, camRef?: any, viewRef?: any, focusRef?: any,
- *   onFrame?: Function, rootRef?: any }} web
+ * lightThreads?: Function, setAnnounce?: Function, start?: any, closePanel?: Function, openRow?: Function,
+ * density?: any, translation?: string, mode?: string, camRef?: any, viewRef?: any, focusRef?: any,
+ * onFrame?: Function, rootRef?: any }} web
  * @returns {GoTo}
  */
 export function useGoTo(web) {
@@ -139,20 +98,14 @@ export function useGoTo(web) {
   const [isOpen, setOpen] = React.useState(false);
   const [query, setQuery] = React.useState('');
   const [sel, setSel] = React.useState(0);
-  // WEB3 (w-goto): the first row is Enter's pick from the start, but it is filled only once the
-  // arrows or the pointer have chosen (the mock's rows are plain while the reader types)
+  // the first row is Enter's pick from the start, but it is filled only once the arrows or the pointer have chosen
   const [moved, setMoved] = React.useState(false);
   const [edges, setEdges] = React.useState(/** @type {{ left: any, right: any }} */ ({ left: null, right: null }));
   const inputRef = React.useRef(null);
   // the names passages go by ("love chapter") are search's words, read when a box first needs them
   React.useEffect(() => { const E = /** @type {any} */ (window).VotSearchMini; if (isOpen && E && E.readerWords) void E.readerWords(); }, [isOpen]);
-  // the box is a dialog: Tab stays in it, and focus goes home when it closes (useFocusTrap,
-  // the app's free-global hook; dialog-focus-contract.test.js). Home is where homeRef says: the
-  // web once a place is chosen (choose), the opener on Escape (close); else the trap's own, the
-  // element that had focus when the box opened. Left to the trap alone, a place chosen from the
-  // search button sent the keyboard back to the button after choose had sent it to the web, and
-  // a panel opening in the same commit took the button as where its own close goes (review
-  // 2026-10-18): the arrows, Enter and Backspace then went to the button
+  // The box is a dialog: Tab stays in it, and the focus goes home when it closes, to homeRef: the web once a place is
+  // chosen, the opener on Escape. Left to the trap alone, a chosen place sends the keyboard back to the search button.
   const homeRef = React.useRef(/** @type {HTMLElement | null} */ (null));
   const boxRef = useFocusTrap(isOpen, { returnFocus: () => homeRef.current });
   const buttonRef = React.useRef(null);
@@ -163,7 +116,6 @@ export function useGoTo(web) {
 
   const say = React.useCallback((s) => { if (typeof setAnnounce === 'function') setAnnounce(s); }, [setAnnounce]);
 
-  /** The verse at the view's centre. */
   const centreVerse = React.useCallback(() => {
     const cam = camRef.current, v = viewRef.current;
     const c = Math.floor(xToVerse(cam, v.W, v.W / 2));
@@ -206,9 +158,8 @@ export function useGoTo(web) {
     if (isOpen && inputRef.current) inputRef.current.focus();
   }, [isOpen]);
 
-  // where the PC box sits (gotoBoxPlace), measured before it paints and again when its box
-  // resizes (the window, or a panel making room), so it keeps clear of the title and the control row; compact mode's place is the CSS
-  // rule's (spec 4.5: 64 px in from each side at top 8). Unmeasured (no layout): the CSS default.
+  // Where the PC box sits, measured before it paints and again when its box resizes (a panel making room). On a phone
+  // the CSS places it; unmeasured, the CSS default.
   const [place, setPlace] = React.useState(/** @type {null | { x: number, w: number, top: number }} */ (null));
   const measure = React.useCallback(() => {
     const root = rootRef && rootRef.current;
@@ -232,10 +183,8 @@ export function useGoTo(web) {
     return () => { if (ro) ro.disconnect(); window.removeEventListener('resize', measure); };
   }, [isOpen, measure, rootRef]);
 
-  // a press anywhere outside the box (and its button) closes it; Back (data-sw-goto-back) is the
-  // box's own way out on the phone, and its click closes it (w4: the press closed the box and the
-  // click then left the web). On the dimmed web it does nothing more, as the guide's shade takes the
-  // tap that closes the guide: it opened whatever thread lay under the finger
+  // A press anywhere outside the box (and its button) closes it. Not on Back (data-sw-goto-back): its click closes the
+  // box itself, and would otherwise leave the web. On the dimmed web the press does nothing more.
   usePressOutside(isOpen, [boxRef, buttonRef, '[data-sw-goto-back]'], (e) => {
     setOpen(false);
     openerRef.current = null;
@@ -243,9 +192,8 @@ export function useGoTo(web) {
   });
 
   /**
-   * Take the reader to a place: the panel first (so it slides in while the camera flies and the fly
-   * lands beside it), then the camera. A verse is a stop of the path as it opens (use-web-selection.js),
-   * and is shown on the whole web; a book or a chapter fills the view.
+   * Take the reader to a place: the panel first, so the fly lands beside it, then the camera. A verse is shown on the
+   * whole web; a book or a chapter fills the view.
    * @param {any} place  ref-parse's Place, or { kind: 'letter', letterKey }
    * @param {{ instant?: boolean }} [how]
    */
@@ -262,8 +210,7 @@ export function useGoTo(web) {
       say(place.label + ', ' + connectionsText(threadsKept(graph, all, density).length, all.length));
       return true;
     }
-    // a book opens nothing, so what was open closes, its lit set with it (w4: John 3:16's panel
-    // stayed docked over Romans)
+    // a book opens nothing, so what was open closes, its lit set with it
     if (place.kind === 'chapter') openPanel({ mode: 'group', chapter: place.chapterIndex });
     else if (typeof closePanel === 'function') closePanel();
     flyTo(frameOf(graph, place), fly);
@@ -271,9 +218,9 @@ export function useGoTo(web) {
     return true;
   }, [graph, live, mode, openPanel, closePanel, camRef, viewRef, density, flyTo, seekTo, say]);
 
-  // a verse row's text is the Bible corpus's, which loads lazily: a box open before it lands takes
-  // the text when it does (review 2026-10-18), and the chosen Bible's when that lands. Both are dependencies the
-  // memo's body never names: verseText reads them itself
+  // A verse row's text is the Bible corpus's, which loads lazily: a box open before it lands takes the text when it
+  // does, and the chosen Bible's when that lands. Both are dependencies the memo's body never names: verseText reads
+  // them itself.
   const bibleVersion = useStoreVersionByName('__bibleCorpus');
   const rows = React.useMemo(() => {
     if (!isOpen || !graph) return [];
@@ -298,7 +245,7 @@ export function useGoTo(web) {
     setOpen(false);
     openerRef.current = null;
     const root = rootRef && rootRef.current;
-    // the web has the keyboard after a go-to, and keeps it when the box's trap lets go (homeRef)
+    // the web has the keyboard after a go-to, and keeps it when the box's trap lets go
     homeRef.current = root || null;
     if (root && typeof root.focus === 'function') root.focus();
     go(row.place);
@@ -320,8 +267,10 @@ export function useGoTo(web) {
     }
   }, [rows, selAt, choose, query, say, close]);
 
-  /** Enter / Space: the line at the centre - the drawn thread with a foot nearest the view's
-   * centre, the strongest among the nearest, of those the filters keep. */
+  /**
+   * Enter / Space: the line at the centre: the drawn thread with a foot nearest the view's centre, the strongest among
+   * the nearest, of those the filters keep.
+   */
   const selectCentre = React.useCallback(() => {
     if (!graph || !live || !camRef.current || !viewRef.current.W || mode === 'personal') return false;
     const cam = camRef.current, v = viewRef.current;
@@ -337,8 +286,10 @@ export function useGoTo(web) {
     return !!openPanel(Object.assign({ mode: 'connection' }, threadFocus(graph, best)));
   }, [graph, live, camRef, viewRef, mode, centreVerse, density, say, openPanel]);
 
-  /** [ and ]: the next or the previous line of the open card (a verse, a passage, a chapter), or at the
-   * end of the chosen line nearer the centre, or else at the centre verse, the strongest first. */
+  /**
+   * [ and ]: the next or the previous line of the open card, or at the end of the chosen line nearer the centre, or
+   * else at the centre verse, the strongest first.
+   */
   const step = React.useCallback((dir) => {
     if (!graph || !live || !camRef.current || !viewRef.current.W || mode === 'personal') return false;
     const f = focusRef.current;
@@ -355,8 +306,7 @@ export function useGoTo(web) {
     if (!stands) end = verse;
     const all = s.verse === verse && s.end === end && s.all.length ? s.all : threadsFrom(graph, verse, end).rows.map((r) => r.index);
     stepRef.current = { verse, end, all };
-    // of all its lines, those the card lists, which are the lit ones; with no card, those the
-    // Filters sheet leaves (s24.5: [ and ] walked lines no longer drawn)
+    // of all its lines, those the card lists, which are the lit ones; with no card, those the Filters sheet leaves
     const own = new Set(stands && f.lit ? f.lit : threadsKept(graph, all, density));
     const list = all.filter((i) => own.has(i));
     if (!list.length) { say(all.length ? 'No connections here with these filters.' : 'No threads at ' + refOfVerse(graph, verse).label); return false; }
@@ -377,13 +327,11 @@ export function useGoTo(web) {
   const showBoth = React.useCallback((side) => {
     const e = edges[side];
     if (!e || !graph || !live) return;
-    // (the name goes once that end is in view; the keyboard is the web's then, use-web-keys.js onFocus)
+    // the name goes once that end is in view; the keyboard is the web's then (use-web-keys.js onFocus)
     flyTo(connectionFrame(...threadEnds(graph, e.arc)));
   }, [edges, graph, live, flyTo]);
 
-  /** Backspace on the web: one step back along the trail (journey.back: the stop before, or the
-   * stop the reader is at when the panel has moved on from it, its panel opened again there),
-   * named for the screen reader. */
+  /** Backspace on the web: one step back along the trail (journey.back), named for the screen reader. */
   const back = React.useCallback(() => {
     if (!journey || !live || mode === 'personal') return false;
     const to = journey.back();
@@ -399,9 +347,10 @@ export function useGoTo(web) {
     return !!to;
   }, [journey, live, mode, say]);
 
-  /** One frame's reading: which end of the chosen thread is off the frame, and at which side. Not on
-   * My Web, where what is chosen is numbered in another list (focus-state.js): the reader's first
-   * link was named by the big web's first thread. */
+  /**
+   * Which end of the chosen thread is off the frame, and at which side. Not on My Web, where what is chosen is numbered
+   * in another list (focus-state.js).
+   */
   const nameEdges = React.useCallback(() => {
     const cam = camRef && camRef.current, v = viewRef && viewRef.current;
     if (!graph || !cam || !v || !v.W || !focusRef) return;
@@ -471,7 +420,6 @@ export function useGoTo(web) {
           aria-activedescendant={selAt >= 0 ? optId(selAt) : undefined}
           autoComplete="off" autoCorrect="off" autoCapitalize="off" spellCheck={false} enterKeyHint="go"
           onChange={(e) => { setQuery(e.target.value); setSel(0); setMoved(false); }} onKeyDown={onInputKey} />
-        {/* WA5 (w-goto): the field's clear, as the app's other search fields have */}
         {query ? (
           <button type="button" className="sw-goto-clear" aria-label="Clear" onMouseDown={(e) => e.preventDefault()}
             onClick={() => { setQuery(''); setSel(0); if (inputRef.current) inputRef.current.focus(); }}>
@@ -484,8 +432,7 @@ export function useGoTo(web) {
         <ul id="sw-goto-list" className={'sw-goto-list' + (moved ? ' is-moved' : '')} role="listbox" aria-label="Places">
           {rows.map((row, k) => [
             row.head ? <li key={row.head} role="presentation" className="sw-goto-head">{row.head}</li> : null,
-            // WA5 (w-goto): two lines, the verse's words in italics under its reference, a chevron, every
-            // name at one edge; the option's name keeps the words apart
+            // the verse's words in italics under its reference; the option's name keeps the words apart
             <li key={row.key} id={optId(k)} role="option" aria-selected={k === selAt}
               aria-label={row.label + (row.sub ? ', ' + row.sub : '') + (row.text ? ', ' + row.text : '')}
               className={'sw-goto-row' + (k === selAt ? ' is-sel' : '')}
@@ -500,7 +447,7 @@ export function useGoTo(web) {
           ])}
         </ul>
       ) : null}
-      {/* nothing by that name: said, with what to type (the placeholder says it until then) */}
+      {/* nothing by that name: said, with what to type */}
       {rows.length ? null : <div className="sw-goto-hint" role="status">{query.trim() ? 'No place by that name. ' + GOTO_HINT + '.' : GOTO_HINT}</div>}
       </div>
     </div>
@@ -523,12 +470,11 @@ export function useGoTo(web) {
 }
 
 /**
- * Route a tap on an overlay target: a book name frames the book, a
- * chapter numeral frames the chapter (about 70 % of the view) and opens it. Neither is a stop of the
- * path: that holds the verses the reader stood on.
+ * Route a tap on an overlay target: a book name frames the book, a chapter numeral frames the chapter (about 70 % of
+ * the view) and opens it. Neither is a stop of the path.
  * @param {import('./overlay-renderer.js').OverlayHit | null} hit
  * @param {{ graph: any, flyTo: Function, openPanel: Function, closePanel?: Function }} nav
- *   closePanel: a book opens nothing, so what was open closes, as the go-to's book does (s24.4)
+ * closePanel: a book opens nothing, so what was open closes, as the go-to's book does
  * @returns {boolean} whether the tap was handled
  */
 export function routeOverlayHit(hit, nav) {
@@ -540,8 +486,7 @@ export function routeOverlayHit(hit, nav) {
     const place = hit.kind === 'book' ? bookPlace(g, hit.book) : chapterPlace(g, ci);
     if (!place) return false;
     const frame = frameOf(g, place);
-    // a book's name opens nothing, so what was open closes and the book has the whole canvas, as the
-    // go-to's book does (s24.4: John 3:16's panel stayed docked over the book)
+    // a book's name opens nothing, so what was open closes and the book has the whole canvas
     if (hit.kind === 'book') { if (typeof nav.closePanel === 'function') nav.closePanel(); }
     else if (typeof nav.openPanel === 'function') nav.openPanel({ mode: 'group', chapter: ci });
     if (typeof nav.flyTo === 'function') nav.flyTo(frame);

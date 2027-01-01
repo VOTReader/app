@@ -1,55 +1,10 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   scripture-web/web-renderer — Cluster F (bundle-d)
-
-   The GPU side of The Scripture Web.
-
-   Every cross-reference is one instance of a triangle-strip ribbon. The
-   vertex shader turns (from, to) into a half-ellipse in screen space and
-   offsets each vertex along the curve normal to give the stroke width, so a
-   whole canon of arcs is a handful of draw calls and no per-frame CPU
-   geometry. The fragment shader does nothing but antialias the edge.
-
-   What makes it fast enough for a mid-range phone (E1):
-     · The frame's VISIBLE SET (utils/scripture-web/frame-set.js): one pass
-       per camera finds every thread whose body touches the frame, x window
-       and heights both, and the segments its own piece on screen needs
-       (chord error under geometry.TESS_TOL_CSS at every zoom). The picker and
-       the labels read the same set, so what is drawn is what is labelled and
-       pickable.
-     · The threads live in two textures, once (their feet and fans, their
-       votes); a frame sends only the set's ids, uploaded when the set
-       changes, and draws them in rank order (the blend is premultiplied
-       over, so the order is the picture) as a few runs, one draw each, each
-       thread with at least the segments it asked for. Nothing off the frame
-       runs.
-     · During a gesture on a dense screen the backing shrinks to
-       GESTURE_DPR device px per CSS px (E2) and the frame after the gesture
-       redraws it whole; the geometry stays in full-resolution px (uPx).
-
-   Over it a TOP PASS draws the prophecy class (every g.prophecy pair, always
-   on) and redraws the few threads the reader has asked about (the lit, the
-   hovered, the chosen: utils/scripture-web/frame-set.js) in
-   the ink table's gold (sw-ink.js), a core under a soft halo (the
-   prophecy class a bare core: no glow, w4 INK item 5), each
-   tessellated for its own visible piece (geometry.topSegmentsFor), culled
-   by the main pass's own test and drawn in runs by segment class
-   (frame-set.topDraws), so the
-   chosen line shows no facet at any zoom and is never drawn under another
-   (digest C1, C3, item 10). While a line is chosen the rest of the web
-   recedes to TAP_CONTEXT, eased (uTapFade), and where the reader stands on a
-   verse or looks at their path the whole picture is laid back further under a
-   veil (veilOf), the prophecy class with it but
-   for the pairs the chosen range keeps lit, by the main pass's own law; a
-   hover dims nothing.
-
-   Neither the height law (the structure law: every thread the half-ellipse
-   of its own span, every thread drawn at every zoom), the frame's piece of
-   it nor the fly-over leg is written here. All three are imported from
-   utils/scripture-web/geometry.js as GLSL and inlined, because the CPU
-   (the visible set, the hit test) applies the same laws — if either drifts,
-   arcs stop being tappable where they look tappable, or start being tappable
-   where nothing is drawn. Tests assert this shader contains them.
-   ═══════════════════════════════════════════════════════════════════════ */
+/* The GPU side of The Scripture Web. Every thread is one instance of a triangle-strip ribbon that the vertex stage
+   bends into its arc; a frame draws only the ids in its visible set (frame-set.js), in rank order, which the blend
+   makes the picture.
+   Over it a top pass draws the prophecy pairs and redraws the few threads asked about (lit, hovered, chosen) in gold,
+   each fine enough to show no facet.
+   The height law is imported from geometry.js as GLSL, never written here: the hit test uses the same one, or arcs stop
+   being tappable where they are drawn. */
 
 import {
   arcShapeGLSL, arcFrameGLSL, flyOverGLSL, spanInkGLSL, CLIP_MARGIN, glslFloat, frameHeights,
@@ -70,12 +25,12 @@ export const DENSITY_STEPS = ['essential', 'famous'];
 /** Texels per row of the thread textures; the vertex stage's `i & 1023, i >> 10` is this. */
 export const ARC_TEX_W = 1024;
 
-/** E2: the most device px per CSS px the GL backing keeps while the camera moves. */
+/** The most device px per CSS px the GL backing keeps while the camera moves. */
 export const GESTURE_DPR = 2;
 
 /**
- * The backing's share of the full-resolution frame (E2): 1 at rest, and during a
- * gesture on a screen denser than GESTURE_DPR, that density's share of it.
+ * The backing's share of the full-resolution frame: 1 at rest; during a gesture on a screen denser than GESTURE_DPR,
+ * that density's share of it.
  * @param {number} dpr  device px per CSS px
  * @param {boolean} moving  the camera is in a gesture
  */
@@ -84,8 +39,8 @@ export function backingScale(dpr, moving) {
 }
 
 /**
- * One side of the GL backing, backing px, for a full-resolution side and backingScale:
- * the size the screen gives the canvas and the viewport the renderer draws into.
+ * One side of the GL backing, backing px: the size the screen gives the canvas and the viewport the renderer draws
+ * into.
  * @param {number} n  full-resolution device px
  * @param {number} [scale]
  */
@@ -267,17 +222,12 @@ void main(){
   o = vec4(vCol.rgb*a, a);                        // premultiplied
 }`;
 
-/** The shader sources, exported so a test can prove they inline the shared law. */
+/** Exported so a test can prove that they inline the shared law. */
 export const SHADER_SOURCE = { vertex: VERT, fragment: FRAG };
 
-/* The top pass (GL item 3). One instance is one thread the reader asked
-   about, drawn as one ribbon wide enough for its halo: the fragment stage
-   lays the core over the halo, both antialiased, premultiplied. Its feet and
-   curve are the main pass's (the same footX, the same shared arc law, the
-   same camera split), so the gold lies exactly over the line it covers and
-   over the curve the picker hits; only the sampling differs: always clipped
-   to the window, with as many segments as the visible piece needs
-   (geometry.topSegmentsFor). */
+/* The top pass: one ribbon per thread, wide enough for its halo, the core laid over it. Its feet and curve are the main
+   pass's, so the gold lies exactly over the line it covers; only the sampling differs, as many segments as the visible
+   piece needs. */
 const TOP_VERT = `#version 300 es
 precision highp float;
 uniform vec2  uRes;
@@ -339,14 +289,11 @@ void main(){
   o = vec4(uCore.rgb*core + under*(1. - core), core + underA*(1. - core));
 }`;
 
-/** The top pass's shader sources, exported for the same proofs. */
 export const TOP_SHADER_SOURCE = { vertex: TOP_VERT, fragment: TOP_FRAG };
 
 /** Each top-pass kind's ink (sw-ink.js rows) and its tessellation cap. */
 const TOP_LOOK = {
-  // the core is 1 device px on every screen (the ink table's prophecy row has no CSS width, and
-  // nothing draws it thinner), with no glow: a crisp gold constellation (r2-01a; w4 INK item 5),
-  // where a glow of a few CSS px fogged a phone's field round every pair; it recedes with a tap
+  // a crisp core of 1 device px: a glow of a few CSS px fogs a phone's field round every pair
   prophecy: { core: 'prophecy', halo: '', cap: 192, minDevicePx: 1, recedes: true },
   // the pairs the chosen range keeps lit (frame-set.topSet): the same ink, and it does not recede
   prophecyInRange: { core: 'prophecy', halo: '', cap: 192, minDevicePx: 1 },
@@ -354,23 +301,18 @@ const TOP_LOOK = {
   lit: { core: 'lit', halo: '', cap: 192, recedes: true },
   // the many of a verse's lines behind its strongest (focus.bright): the same gold, thin and faint
   faint: { core: 'litFaint', halo: '', cap: 192, recedes: true },
-  // the ways off the reader's path: a thin gray line, no halo, no keyline
+  // the ways off the reader's path
   side: { core: 'side', halo: '', cap: 512 },
-  // the reader's path (use-journey.js pathPicture): the chosen line's gold, thinner, on its own keyline
+  // the reader's path (use-journey.js pathPicture): thinner than the chosen line
   path: { core: 'path', halo: 'pathHalo', key: 'pathKey', cap: 512 },
-  // the hover on the chosen line's keyline, so it is cut out of the Psalms-John gold (w4 readdown item 1)
+  // the dark keyline cuts it out of the gold mass behind it
   hover: { core: 'hover', halo: 'hoverHalo', key: 'hoverKey', cap: 512 },
-  // the chosen core on its dark keyline (w4 INK review, finding 5), over the halo
   chosen: { core: 'chosen', halo: 'chosenHalo', key: 'chosenKey', cap: 512 },
 };
 
 /**
- * The uniforms one top-pass kind draws with, from the ink table: device px
- * widths (the compact width on a phone), the core held at half a backing px
- * with the lost width paid in alpha (the main pass's thin-line law).
- * The prophecy class recedes with the rest of the web while a line is
- * chosen (to `rest` at tapFade 1); what the reader asked for does not,
- * nor do the pairs the chosen range keeps lit (prophecyInRange).
+ * The uniforms one top-pass kind draws with: device px widths, the core held at half a backing px with the lost width
+ * paid in alpha. The prophecy class recedes while a line is chosen; what the reader asked for does not.
  * @param {string} kind  a frame-set TOP_ORDER kind
  * @param {number} dpr
  * @param {boolean} compact
@@ -379,7 +321,7 @@ const TOP_LOOK = {
  * @param {number} [lift]  the verse zoom's weight (geometry.verseLift; 1 when left out)
  * @param {number} [rest]  the share of its ink a kind that recedes keeps (TAP_CONTEXT when left out)
  * @returns {{ coreHalf: number, haloHalf: number, core: number[], halo: number[], ribbon: number, cap: number,
- *   keyHalf: number, key: number[] }}
+ * keyHalf: number, key: number[] }}
  */
 export function topLook(kind, dpr, compact, tapFade, px, lift, rest = TAP_CONTEXT) {
   const look = TOP_LOOK[kind];
@@ -438,8 +380,7 @@ function link(gl, vertex, fragment) {
 }
 
 /**
- * One program's uniforms, each sent only when its value changes (E3): a
- * frame that moves the camera sends the camera and nothing else.
+ * One program's uniforms, each sent only when its value changes.
  * @param {WebGL2RenderingContext} gl
  * @param {WebGLProgram} program
  * @param {string[]} names
@@ -485,9 +426,8 @@ function uniformsOf(gl, program, names) {
   };
 }
 
-/* The veil: one triangle over the view. Dimming each thread instead left the crowded parts nearly as
-   bright as they were (hundreds of faint threads still add up to full ink), and a verse's own lines
-   had to be looked for among them. */
+/* The veil: one triangle over the view. Dimming each thread instead leaves the crowded parts nearly as bright: hundreds
+   of faint threads still add up to full ink. */
 const VEIL_VERT = `#version 300 es
 void main(){ gl_Position = vec4(float((gl_VertexID << 1) & 2)*2. - 1., float(gl_VertexID & 2)*2. - 1., 0., 1.); }`;
 const VEIL_FRAG = `#version 300 es
@@ -497,8 +437,8 @@ out vec4 frag;
 void main(){ frag = uInk; }`;
 
 /**
- * How much of the ground is laid over the threads for them to keep `rest` of their ink, past the
- * TAP_CONTEXT each has receded to on its own.
+ * How much of the ground is laid over the threads for them to keep `rest` of their ink, past the TAP_CONTEXT each has
+ * receded to on its own.
  * @param {number} rest  focus-state.restOf @param {number} tapFade  0..1
  * @returns {number} 0 (none) .. 1
  */
@@ -507,18 +447,14 @@ export function veilOf(rest, tapFade) {
 }
 
 /**
- * Create the renderer over a canvas. Returns null when WebGL2 is
- * unavailable — the screen shows its fallback panel rather than a blank void.
- *
+ * Create the renderer over a canvas; null when WebGL2 is unavailable, and the screen shows its fallback.
  * @param {HTMLCanvasElement} canvas
  * @param {import('../../utils/scripture-web/decode.js').ScriptureGraph} graph
  * @param {{onContextRestored?: () => void, onContextLost?: () => void}} [opts]
  * @returns {object|null}
  */
 export function createRenderer(canvas, graph, opts = {}) {
-  // No `desynchronized`: the low-latency surface it asks for composites
-  // differently under the Android WebView and cost us a blank canvas in
-  // verification. Plain opaque + premultiplied is what this draws correctly.
+  // No `desynchronized`: under the Android WebView its surface composites differently and the canvas came up blank.
   const gl = canvas.getContext('webgl2', {
     antialias: false, alpha: false, premultipliedAlpha: true,
     powerPreference: 'high-performance',
@@ -547,8 +483,7 @@ export function createRenderer(canvas, graph, opts = {}) {
     'uSegments', 'uRibbonHalf', 'uRibbon', 'uCoreHalf', 'uHaloHalf', 'uFeather', 'uCore', 'uHalo',
     'uKeyHalf', 'uKey']);
 
-  // The threads, once: their feet and fans in one RGBA32F texture, their
-  // votes in an R32F one, ARC_TEX_W a row, fetched by id in the vertex stage
+  // The threads, once: feet and fans in an RGBA32F texture, votes in an R32F one, fetched by id in the vertex stage
   // (verse ids and votes are exact in float32).
   const count = graph.count > 0 ? graph.count : 0;
   const texRows = Math.max(1, Math.ceil(count / ARC_TEX_W));
@@ -586,9 +521,7 @@ export function createRenderer(canvas, graph, opts = {}) {
   U.i1('uKeep', 2);
   U.f1('uFiltered', 0);
 
-  // The id stream: the frame's visible set in rank order (frame-set.js),
-  // uploaded only when the set changes (a new camera), into one buffer as
-  // long as the graph.
+  // The id stream: the frame's visible set, uploaded only when the set changes, into one buffer as long as the graph.
   const wide = count > 0xffff;
   const idType = wide ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT;
   const idBytes = wide ? 4 : 2;
@@ -603,8 +536,7 @@ export function createRenderer(canvas, graph, opts = {}) {
   gl.vertexAttribIPointer(idLoc, 1, idType, 0, 0);
   let streamSerial = -1;
 
-  // The top pass's instances: what of the top set touches the frame, packed
-  // by run (frame-set.js topDraws), re-uploaded only when the packing changes.
+  // The top pass's instances, packed by run (frame-set.js topDraws), re-uploaded only when the packing changes.
   const topVao = gl.createVertexArray();
   gl.bindVertexArray(topVao);
   /** @type {Array<{buf:WebGLBuffer, loc:number, type:number, isInt:boolean, bytes:number, field:string}>} */
@@ -625,8 +557,7 @@ export function createRenderer(canvas, graph, opts = {}) {
   let topHeld = null;
   /** @type {import('../../utils/scripture-web/frame-set.js').TopDraws | null} */
   let topDrawn = null;
-  // what topDraws reads each frame, filled in place (E3): the frame, and each kind's cap and
-  // ribbon half width (its look's), in TOP_ORDER
+  // what topDraws reads each frame, filled in place: the frame, and each kind's cap and ribbon half width, in TOP_ORDER
   const topFrame = { width: 0, base: 0, camX: 0, camY: 0, ppv: 0, squash: 0, dpr: 1 };
   const topCaps = TOP_ORDER.map((kind) => TOP_LOOK[kind].cap);
   const topPads = TOP_ORDER.map(() => 0);
@@ -639,7 +570,7 @@ export function createRenderer(canvas, graph, opts = {}) {
   };
   gl.bindVertexArray(vao);
 
-  // Each kind's look, rebuilt only when what it reads changes (E3).
+  // Each kind's look, rebuilt only when what it reads changes.
   /** @type {Record<string, {dpr:number, compact:boolean, fade:number, px:number, lift:number, rest:number, look:any}>} */
   const looks = Object.create(null);
   const lookOf = (kind, dpr, compact, fade, px, lift, rest) => {
@@ -653,14 +584,10 @@ export function createRenderer(canvas, graph, opts = {}) {
   const heights = new Float64Array(2);
   /** The main pass's last frame: instances and vertex invocations it sent, in how many draws. */
   const stats = { instances: 0, vertices: 0, draws: 0 };
-  /** The top pass's: the prophecy class and what is asked about. */
+  /** The top pass's, kept apart: the main pass's instances are the web, these are a handful drawn again. */
   const topStats = { instances: 0, vertices: 0, draws: 0 };
 
-  /**
-   * The top pass over the frame the main pass just drew: the lit, hovered and
-   * chosen threads in their ink, the chosen last. Not counted in stats (the
-   * main pass's instances are the web; these are a handful drawn again).
-   */
+  /** The top pass over the frame the main pass just drew: the lit, hovered and chosen threads, the chosen last. */
   const drawTop = (v, camX, ppv, camXHi, camY, dpr, tapFade, px, rest) => {
     const set = topSet(graph, v, topHeld);
     topHeld = set;
@@ -731,7 +658,7 @@ export function createRenderer(canvas, graph, opts = {}) {
   gl.disable(gl.DEPTH_TEST);
   gl.enable(gl.BLEND);
 
-  // the ground colour, parsed once per colour (E3)
+  // the ground colour, parsed once per colour
   let bgKey = '';
   let bg = [0, 0, 0];
   const ground = (css) => {
@@ -739,13 +666,9 @@ export function createRenderer(canvas, graph, opts = {}) {
     return bg;
   };
 
-  // Context loss (GPU reset, WebView renderer restart — the on-device
-  // "everything washes out" report). preventDefault() tells the browser we
-  // want a restore; every GL object is dead after one, so the OWNER must
-  // rebuild the renderer — onContextRestored is its hook for that.
-  // onContextLost is the OWNER's hook for the loss itself — a loss that
-  // never restores (Chrome gives up after repeated resets) otherwise goes
-  // unreported and draw() just returns silently forever (scripture-web-7).
+  // Context loss (a GPU reset, a WebView renderer restart). preventDefault() asks the browser for a restore; every GL
+  // object is dead after one, so the owner rebuilds the renderer in onContextRestored. onContextLost tells it of a loss
+  // that may never be restored, when draw() just returns.
   let lost = false;
   const onLost = (e) => {
     e.preventDefault();
@@ -761,15 +684,11 @@ export function createRenderer(canvas, graph, opts = {}) {
 
   return {
     gl,
-    /** The main pass's last frame (the debug stat, E1): {instances, vertices, draws}. */
     get stats() { return stats; },
-    /** The top pass's last frame: {instances, vertices, draws}. */
     get topStats() { return topStats; },
 
     /**
-     * Paint the ground and nothing else: My Web draws its links in Canvas2D
-     * over this, so a whole instanced pass at alpha 0 was a frame of vertex
-     * work for one colour.
+     * Paint the ground and nothing else: My Web draws its links in Canvas2D over this.
      * @param {string} bgColor  a CSS colour (the chrome's ground)
      */
     clear(bgColor) {
@@ -815,22 +734,19 @@ export function createRenderer(canvas, graph, opts = {}) {
       gl.viewport(0, foot, bw, bh);
       gl.clearColor(c[0], c[1], c[2], 1);
       gl.clear(gl.COLOR_BUFFER_BIT);
-      // Premultiplied-over on both themes keeps dense crossings legible. The
-      // old additive dark pass made the 300k tail bloom into neon and exposed
-      // the phone GPU to a needless sustained fill-rate spike.
+      // Premultiplied-over on both themes: dense crossings stay legible, where an additive pass blooms into neon and
+      // costs fill rate.
       gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-      // GL item 6: the ruler band is the overlay's. The ruler stands at
-      // view.base whatever the camera's height (overlay drawRuler, pickChapter),
-      // its gold line from base + 1 device px down, while the threads stand on
-      // base + camY: every thread pass is held to the rows above that line.
-      // Turned on after the clear (which is whole) and off at the frame's end.
+      // The ruler band is the overlay's: it stands at view.base whatever the camera's height, while the threads stand
+      // on base + camY, so every thread pass is held to the rows above its gold line. Turned on after the clear, which
+      // is whole.
       const rows = Math.min(bh, Math.max(0, Math.ceil((v.base + dpr) * k)));
       gl.enable(gl.SCISSOR_TEST);
       gl.scissor(0, foot + bh - rows, bw, rows);
 
       const camX = v.camX, ppv = v.ppv;
       const camY = v.camY > 0 ? v.camY : 0;
-      // THE visible set (frame-set.js): the picker and the overlay ask for the same one
+      // THE visible set: the picker and the overlay ask for the same one
       const set = frameSetAt(graph, v.density, v.width, v.base, v.squash, camX, camY, ppv, dpr);
 
       gl.useProgram(program);
@@ -844,7 +760,7 @@ export function createRenderer(canvas, graph, opts = {}) {
       U.f1('uPPV', ppv);
       U.f1('uBase', v.base);
       U.f1('uSquash', v.squash);
-      // the heights the set was cut by (geometry.frameHeights)
+      // the heights the set was cut by
       frameHeights(v.base, camY, dpr, heights);
       U.f2('uFrameH', heights[0], heights[1]);
       U.f1('uFlyLocalize', skyLocalize(v.localize, camY, v.ceil));
@@ -869,8 +785,7 @@ export function createRenderer(canvas, graph, opts = {}) {
         }
       }
       U.f1('uFiltered', masks ? 1 : 0);
-      // the near glow's reach in device px and its alpha share: the phone's (a compact frame) is
-      // shorter and lighter (sw-ink NEAR_GLOW_COMPACT_CSS / NEAR_GLOW_COMPACT_ALPHA), the same at every zoom
+      // the near glow's reach in device px and its alpha share: a phone's is shorter and lighter
       const compactFrame = isCompact(v.height / dpr);
       U.f2('uGlow', (compactFrame ? NEAR_GLOW_COMPACT_CSS : NEAR_GLOW_CSS) * dpr,
         compactFrame ? NEAR_GLOW_COMPACT_ALPHA : NEAR_GLOW_ALPHA);
@@ -929,18 +844,14 @@ export function createRenderer(canvas, graph, opts = {}) {
       gl.deleteProgram(program);
       gl.deleteProgram(topProgram);
       if (veilProgram) gl.deleteProgram(veilProgram);
-      // NOTE: no loseContext() here. A rebuild after a real context loss
-      // reuses this same canvas, and force-losing the freshly restored
-      // context would kill the replacement renderer as it is being born.
-      // The context is let go once its canvas leaves the document
-      // (use-web-renderer.js, loseContext below).
+      // No loseContext() here: a rebuild after a context loss reuses this canvas, and it would kill the replacement
+      // renderer. The context goes once its canvas leaves the document (loseContext, below).
     },
   };
 }
 
 /**
- * Let a canvas's WebGL context go now rather than at GC (WEBGL_lose_context). Only for a canvas
- * that is gone for good: a lost context is not drawn on again. Never throws.
+ * Let a canvas's WebGL context go now rather than at GC. Only for a canvas that is gone for good. Never throws.
  * @param {any} gl
  */
 export function loseContext(gl) {

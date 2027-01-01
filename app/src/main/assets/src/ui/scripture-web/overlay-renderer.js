@@ -1,39 +1,6 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   scripture-web/overlay-renderer — Cluster F (bundle-d)
-
-   The Canvas2D overlay (#ui, .sw-canvas-ui) the Scripture Web paints over
-   its WebGL threads, once per frame. Since w3 (the canvas stream: digest
-   C2, C6, Q1a, Q3; build spec §3, §4.2-4.4) it is the web's wayfinding:
-
-   - under the baseline, the ruler. At the overview (r2-01a): a strip of
-     gold ticks on the verses the Volumes cite, the chapter-length bars
-     shaded book by book, and the book names on two rows, the six major
-     books first. Past about 6x (r3-03) the overview hands over to the deep
-     band: the cited strip, chapter numerals (the primary
-     mark; the centre chapter's in gold over a 10 % gold wash), chapter and
-     verse ticks, verse numerals once there is
-     room, and the book names, the one the frame is inside stuck to the
-     left edge ("‹ ISAIAH") and the next one at the right when it is near;
-   - over the baseline, the labels: chips at the feet of the threads
-     ("Isa 53:5 · 1 Pet 2:24"), and from the verse-numeral zoom the far end
-     of each thread written beside its leg. A label engine places them
-     (utils/scripture-web/label-engine.js): the chosen line first, then the
-     threads with a foot on the frame by votes, each kept off the others,
-     the corner buttons, the panel and the top chrome, with hysteresis;
-   - the top scrim behind the header, the sky's altitude ruler and
-     elevator (landing 9), and on My Web the reader's links and the
-     scripture rail's book names.
-
-   Every text is the interface's face (Source Serif 4, sw-ink FONT) at full
-   DPR and never under 12 CSS px. What
-   it draws that a tap can land on (a book name, a chapter numeral)
-   it records as boxes (paintCanonOverlay's hits; hitOverlay reads them).
-
-   Two entry points, each one clear and then the painters, as (ctx,
-   frameState): paintCanonOverlay and paintMyWebOverlay. A null context
-   (jsdom) still gets what a frame computes without one - the altitude
-   marks, the elevator's box - and the screen publishes the results.
-   ═══════════════════════════════════════════════════════════════════════ */
+/* The Canvas2D overlay (#ui) painted over the WebGL threads each frame: the ruler under the baseline, the labels at the
+   threads' feet, the top scrim, the altitude ruler and elevator; on My Web the links and the book names.
+   Without a context (jsdom) the altitude marks and the elevator's box are still computed. */
 
 import {
   verseToX, xToVerse, arcShape, arcHeightAt, footX, fitPPV, maxCamY, ALTITUDE_MARKS, spanAtHeight, spanT, plateShare,
@@ -86,14 +53,8 @@ import { chapterName } from '../../utils/chapter-name.js';
 /** @typedef {{ x0:number, y0:number, x1:number, y1:number, ax?:number, ay?:number, ang?:number }} Box  device px (ax, ay, ang: a comb tag's anchor and angle) */
 
 /**
- * What the overlay drew under a CSS-px point, for the tap path: the tap tries it
- * after the elevator's track and before the threads, so a book name or a chapter
- * numeral is never read as the line beneath it.
- * The canvas stream records the boxes (paintCanonOverlay's `hits`) as it
- * paints and owns this lookup; the navigation stream routes the result
- * (goto.jsx routeOverlayHit). A tap on what is drawn (a box's core) takes
- * it, the box painted last on top; else, among the tap targets the point is
- * in (each a finger wide, so neighbours' overlap), the one drawn nearest.
+ * What the overlay drew under a CSS-px point, asked before the threads are. A drawn box wins, the last painted on top;
+ * else the nearest tap target, as neighbours' targets overlap.
  * @param {CanonFrame|null} fs  the last painted frame (useWebRenderer's overlayFrameRef)
  * @param {number} xCss @param {number} yCss
  * @returns {OverlayHit|null}
@@ -122,14 +83,12 @@ export function hitOverlay(fs, xCss, yCss) {
   return best;
 }
 
-/** A tap target is at least this big each way, CSS px: a finger (WCAG 2.5.5; the platforms' 44 pt / 48 dp). */
+/** A tap target's least size each way, CSS px: a finger. */
 export const TAP_MIN = 44;
 
 /**
- * The tap target for what is drawn at `core`: `area` (the drawn box with its
- * own margin, or a chapter's whole span) grown to TAP_MIN each way about its
- * centre, then slid into the ruler band (under the baseline, on the canvas,
- * left of the open panel) so it never reaches up into the threads. Device px.
+ * `area` grown to TAP_MIN each way about its centre, then slid into the ruler band so it never reaches up into the
+ * threads. Device px.
  * @param {Box} core @param {Box} area @param {OverlayHit} hit @param {any} L  layoutOf's
  * @returns {OverlayBox}
  */
@@ -151,78 +110,56 @@ function tapTarget(core, area, hit, L) {
   return { x0, y0, x1, y1, core: c, hit };
 }
 
-/* ── the numbers (CSS px unless named otherwise) ────────────────────────── */
+/* The numbers are CSS px unless named otherwise. */
 
 /** Source Serif 4's cap (and lining-figure) height, em: rows are laid out by what the eye sees. */
 const CAP = 0.67;
-/** The overview ruler hands over to the deep band between these zooms (x fit), eased: done by
-    6x, where the centre chapter's emphasis starts (spec §4.4). */
+/** The overview ruler hands over to the deep band between these zooms (x fit). */
 export const DEEP_FROM = 4;
 export const DEEP_FULL = 5.5;
-/** CSS px per verse: verse ticks fade in from here (to twice it). */
+/** CSS px a verse: verse ticks fade in from here to twice it. */
 const VERSE_TICK_PPV = 2;
-/** ... verse numerals at every 5th verse from here, in full ink by VERSE_NUM_FIFTH_FULL, at every
-    verse from VERSE_NUM_ALL (spec §4.3; from 6 to 8 they were barely begun at r3-03's phone
-    frame, 6 px a verse, which has them in full, w4 review). */
+/** CSS px a verse: every 5th verse numbered from here, in full ink by _FULL, every verse from _ALL. */
 const VERSE_NUM_FIFTH = 4.5;
 const VERSE_NUM_FIFTH_FULL = 6;
 const VERSE_NUM_ALL = 22;
-/** ... and from the verse-numeral zoom the far end of each thread is written beside its leg. */
+/** CSS px a verse from which each thread's far end is written beside its leg. */
 export const LEG_PPV_CSS = 22;
-/** How many heights a far end may try beside its leg: a short column of names over each crowded
-    verse, and the sky above it left to the threads (C2: "fully zoomed in must look good and clean");
-    on a phone's short sky three, or the column is a wall of text (w3 review). */
+/** How many heights a far end may try beside its leg. More, on a phone's short sky, is a wall of text. */
 const LEG_SLOTS = 5;
 const LEG_SLOTS_COMPACT = 3;
-/** The clear space a far end keeps from its neighbours on its row, CSS px, so two never read as
-    one: on a phone about a word's width ("Gen" at 12 px), where the names run closer. */
+/** The clear space a far end keeps from its neighbours on its row, so two never read as one. */
 const LEG_CLEAR = 8;
 const LEG_CLEAR_COMPACT = 24;
-/** While a line is chosen the other labels step back with the threads, two thirds of the
-    threads' way (to TAP_CONTEXT): the chosen line reads first, the rest stay readable (C3). */
+/** While a line is chosen the other labels step back too, two thirds of the threads' way: still readable. */
 export const LABEL_RECEDE = 1 - (1 - TAP_CONTEXT) * 0.65;
-/** Up in the sky, at most this many crossing threads are named at their bodies. */
 const FLY_LABELS = 12;
-/** The corner buttons keep this much clear around them (spec §3: their rectangles + 8). */
+/** The corner buttons keep this much clear around them. */
 const ZONE_PAD = 8;
-/** The black fade a stuck book name stands on: this wide (CSS px), solid to this share of it. */
+/** The black fade a stuck book name stands on: this wide, solid to this share of it. */
 const FADE_SPAN = 160;
 const FADE_SOLID = 0.55;
-/** The deep band's left and right gutter, where the sticky book names stand. */
+/** The deep band's side gutters, where the stuck book names stand. */
 const GUTTER = 16;
-/** Chapter-numeral strides at depth: the smallest whose numerals do not collide. */
+/** Chapter-numeral strides: the smallest whose numerals do not collide. */
 const STRIDES = [1, 2, 5, 10, 25, 50, 100];
-/** The major books (spec §3), drawn in the brighter weight and placed before their neighbours. */
+/** Drawn in the brighter weight and placed before their neighbours. */
 const MAJOR_BOOKS = ['genesis', 'psalms', 'isaiah', 'matthew', 'john', 'revelation'];
-/** The other books r2-01a's one row names on a PC, placed after the majors and before the rest, in
-    canon order (w4 readdown: JUDG, MARK and ROM went where 2KGS, 2SAM and 1COR, a few verses longer,
-    were placed first). At 1600 px the run from Matthew to 1 Corinthians has room for six names a word
-    apart, not r2-01a's seven: in canon order the epistles begin at ROM, and 1COR gives way. */
+/**
+ * Placed after the majors, in this order: six names fit from Matthew to 1 Corinthians at 1600 px, so the last gives
+ * way.
+ */
 const PICTURE_BOOKS = ['exodus', 'leviticus', 'numbers', 'deuteronomy', 'joshua', 'judges', 'mark', 'luke', 'acts', 'romans', '1corinthians'];
-/** The DOM chrome the canvas keeps its text off (the round buttons; the strip when it sits low). */
 const ZONE_SELECTORS = ['.sw-hide-all', '.sw-wbot-end', '.sw-controls', '.sw-wpills'];
 
-/** Type sizes, PC / compact (spec §3, §4.3; the compact sizes under 12 are lifted to the 12 floor). */
+/** Type sizes, PC and compact; none under 12. */
 const SIZES = {
   pc: { label: 13, num: 28, name: 16, vnum: 13, chip: 14, chosen: 16, leg: 13, every: 160 },
   compact: { label: 12, num: 20, name: 13, vnum: 12, chip: 12.5, chosen: 14, leg: 12, every: 120 },
 };
 
-/* The two ruler stacks, CSS px down from the baseline, as the spec draws them
-   (§3 / §4.3). A short band (a PC without the 212 px ruler has 100) keeps
-   every row and closes the gaps between them; a flexible row (the bars) gives
-   some of its height last.
-   w4 (the band stream): the overview's names stand on one row, and on a PC the
-   rows spread over the ruler as r2-01a's do (the cited strip, the bars, the
-   names; a chosen foot's label cuts its notch in the bars, r2-06; the spec's +12..+42 bars and
-   +52 / +70 names left 98 px of black above the legend, and w4's +16..+64 bars and +90 row still
-   78; the w4 review's +16..+82 and +110 moved that black above the names, 58 px under the common
-   bars). w4 review 2: the names hang just under the bars (+16..+60, the row at +78: half the
-   bars end within 41 px of the names, the longest 18 above them, r2-01a's 38 and 15), and the
-   PC baseline came down to H - 180 (web-frame.js RULER_PC) so the band is r2-01a's depth and the
-   names stand about 55 px over the legend with no black on either side. On a phone the names
-   end above the corner buttons' zone (+44) and the deep band's numerals do too,
-   so a button never takes a numeral or the sticky name. */
+/* The two ruler stacks, CSS px down from the baseline. A phone's names and numerals end above the corner buttons' zone
+   (+44), so no button covers one. */
 const OV_PC = { rows: [{ k: 'cited', top: 5, h: 5 }, { k: 'bars', top: 16, h: 44, min: 12 }, { k: 'row0', top: 78, h: 13 * CAP }], end: 92 };
 const OV_COMPACT = { rows: [{ k: 'cited', top: 3, h: 4 }, { k: 'bars', top: 10, h: 18, min: 8 }, { k: 'row0', top: 35, h: 12 * CAP }], end: 44 };
 const DEEP_PC = {
@@ -246,12 +183,8 @@ const smooth = (e0, e1, x) => {
 };
 
 /**
- * Lay a stack of rows into `avail` CSS px: the natural layout when it fits;
- * else the gaps close (to a quarter at most), then the flexible rows give up
- * height to their `min`; and where even that is too tall, an optional row at
- * the foot (the verse numerals) is left out rather than
- * printed through the legend: it comes back `off`, with no height. Pure,
- * exported for the tests.
+ * Lay a stack of rows into `avail` CSS px: the gaps close first, then the flexible rows shrink to `min`; the optional
+ * row at the foot may come back `off`, or it would print through the legend.
  * @param {Array<{k:string, top:number, h:number, min?:number, opt?:boolean}>} rows  natural tops, in order
  * @param {number} end  the natural bottom
  * @param {number} avail
@@ -299,7 +232,6 @@ export function stackRows(rows, end, avail) {
   }
 }
 
-/** A CSS stack to device px under `base`. */
 function toDevice(st, base, s) {
   /** @type {any} */
   const out = {};
@@ -310,11 +242,8 @@ function toDevice(st, base, s) {
   return out;
 }
 
-/* ── per-graph tables ──────────────────────────────────────────────────── */
-
 /** @type {WeakMap<object, Array<[number, number]>>} */
 const SPANS = new WeakMap();
-/** Each book's verse span [first, one past last]. */
 function bookSpans(g) {
   let s = SPANS.get(g);
   if (s) return s;
@@ -327,11 +256,11 @@ function bookSpans(g) {
   return s;
 }
 
-/** The cited strip's density reference is read over runs of this many verses (about a PC column at fit). */
+/** The cited strip's reference density is read over runs of this many verses (about a PC column at fit). */
 const CITED_REF_RUN = 20;
 /** A column holding a cited verse keeps at least this share of the cited ink ... */
 const CITED_FLOOR = 0.25;
-/** ... and reaches the full ink at the reference density, along this power (> 1: the clusters stand out). */
+/** ... and reaches the full ink at the reference density along this power (> 1: the clusters stand out). */
 const CITED_GAMMA = 2;
 /** The strip's inks are quantized to this many steps, one path each. */
 const CITED_LEVELS = 12;
@@ -339,13 +268,8 @@ const CITED_LEVELS = 12;
 /** @type {WeakMap<object, {pre: Int32Array, count: number, ref: number}>} */
 const CITED = new WeakMap();
 /**
- * Which verses the Volumes cite (Q1 a), as prefix sums so a pixel column of
- * the overview asks one subtraction. A verse is cited exactly when the
- * panel's CITED IN THE VOLUMES list for it is not empty: the list's own
- * function (vot-citations.citationsForVerse) answers for every verse any
- * citation reaches, so the strip and the panel cannot disagree. `ref` is
- * the strip's reference density: the 90th percentile of the cited share
- * over the canon's runs of CITED_REF_RUN verses that hold any.
+ * Which verses the Volumes cite, as prefix sums, from the panel's own list (citationsForVerse), so strip and panel
+ * cannot disagree. `ref`: the 90th percentile of the cited share over the runs that hold any.
  * @param {any} g
  */
 export function citedVerses(g) {
@@ -376,10 +300,7 @@ export function citedVerses(g) {
 }
 
 /**
- * The share of the cited ink a strip column takes when `share` of the verses
- * it holds are cited: CITED_FLOOR for a lone cited verse among many, rising
- * along CITED_GAMMA to the full ink at the reference density `ref`, quantized
- * to CITED_LEVELS steps. 0 for none.
+ * The share of the cited ink for a column of whose verses `share` are cited; 0 for none.
  * @param {number} share @param {number} ref
  */
 export function citedInk(share, ref) {
@@ -389,11 +310,10 @@ export function citedInk(share, ref) {
 }
 
 /**
- * The label pass's memory per graph: the chips and leg labels placed last frame (hysteresis),
- * and the chip keepers and the leg feed of the last camera, so a frame that did not move (a
- * hover, a font) reuses them.
+ * The label pass's memory per graph: last frame's labels (hysteresis), and the last camera's candidates, so a still
+ * frame reuses them.
  * @typedef {{ chips: Map<any, number>, legs: Map<any, number>, comb: Map<any, number>,
- *   chipCache: {key: string, recs: ChipFoot[]}|null, feedCache: {key: string, feed: any[]}|null }} LabelMemo
+ * chipCache: {key: string, recs: ChipFoot[]}|null, feedCache: {key: string, feed: any[]}|null }} LabelMemo
  */
 /** @type {WeakMap<object, LabelMemo>} */
 const MEMO = new WeakMap();
@@ -407,15 +327,13 @@ const isMajor = (book) => {
   const id = String((book && book.id) || '').toLowerCase();
   return MAJOR_BOOKS.some((m) => id === m || id.startsWith(m + '-'));
 };
-/** "1Pet" -> "1 Pet": the spec's chip writes a numbered book with a space. */
+/** "1Pet" -> "1 Pet". */
 const spaced = (abbr) => String(abbr || '').replace(/^(\d)(\D)/, '$1 $2');
-/** A verse as the chips write it: "Isa 53:5". */
 function shortRef(g, verse) {
   const r = refOfVerse(g, verse);
   return spaced(r.abbr) + ' ' + r.chapter + ':' + r.verse;
 }
 
-/** Two inks mixed, a over b by t, opaque. */
 function mixInk(a, b, t) {
   const A = ink(a).hex, B = ink(b).hex;
   const ch = (h, i) => parseInt(h.slice(i, i + 2), 16);
@@ -443,9 +361,7 @@ function gradient(ctx, x0, y0, x1, y1, stops) {
 }
 
 /**
- * What is left of the rect (x, y, w, h) outside the boxes, as rects [x0, y0, x1, y1]: the band's
- * marks (ticks, rules, bars, the cited strip) run up to the corner buttons' zones and the chosen
- * feet's labels and stop there, so a button stands on black and a label on clear ground (w4).
+ * What is left of the rect outside the boxes, as rects [x0, y0, x1, y1].
  * @param {number} x @param {number} y @param {number} w @param {number} h @param {Box[]} boxes
  */
 function rectsOutside(x, y, w, h, boxes) {
@@ -470,18 +386,14 @@ const meetsAny = (x, y, w, h, boxes) => {
   for (const b of boxes) if (b.x1 > x && b.x0 < x + w && b.y1 > y && b.y0 < y + h) return true;
   return false;
 };
-/** ctx.rect into the open path, outside the boxes. */
 function rectOut(ctx, x, y, w, h, boxes) {
   if (!boxes.length || !meetsAny(x, y, w, h, boxes)) { ctx.rect(x, y, w, h); return; }
   for (const [x0, y0, x1, y1] of rectsOutside(x, y, w, h, boxes)) ctx.rect(x0, y0, x1 - x0, y1 - y0);
 }
-/** ctx.fillRect outside the boxes. */
 function fillOut(ctx, x, y, w, h, boxes) {
   if (!boxes.length || !meetsAny(x, y, w, h, boxes)) { ctx.fillRect(x, y, w, h); return; }
   for (const [x0, y0, x1, y1] of rectsOutside(x, y, w, h, boxes)) ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
 }
-
-/* ── the chrome the canvas keeps off ───────────────────────────────────── */
 
 const NO_CHROME = { zones: /** @type {Box[]} */ ([]), legendTop: Infinity };
 /** @type {WeakMap<object, {key: string, at: number, val: any}>} */
@@ -489,8 +401,10 @@ const CHROME = new WeakMap();
 const now = () => (typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now());
 /** @type {WeakMap<object, Set<number>>} */
 const LIT_SETS = new WeakMap();
-/** The lit threads as a set, made once for each lit list: at a verse or a chapter only its own are
- * named. @param {Int32Array | null} lit */
+/**
+ * The lit threads as a set: at a verse or a chapter only its own are named.
+ * @param {Int32Array | null} lit
+ */
 function litSet(lit) {
   if (!lit) return null;
   let set = LIT_SETS.get(lit);
@@ -499,12 +413,9 @@ function litSet(lit) {
 }
 
 /**
- * The round buttons' boxes (+ ZONE_PAD) and the legend's top, device px in the
- * canvas's frame, from the screen's own root (the canvas's ancestor, never a
- * document query: two roots can be mounted). Layout metrics, so the rotated
- * portrait root measures the same; read at most every half second, and at
- * once when the view's size or the root's class changes (the buttons stand in
- * the view, which an open panel narrows).
+ * The round buttons' boxes (+ ZONE_PAD) and the legend's top, device px. From the screen's own root, as two can be
+ * mounted; layout metrics, so a rotated root measures the same. Read at most every half second, or when the view's size
+ * or the root's class changes.
  * @param {any} ctx @param {{W:number, H:number, DPR:number}} v
  */
 function chromeBoxes(ctx, v) {
@@ -548,8 +459,6 @@ export function chromeMoved(el) {
   if (root) CHROME.delete(root);
 }
 
-/* ── the frame's layout ────────────────────────────────────────────────── */
-
 function layoutOf(ctx, fs) {
   const { v, view, cam } = fs;
   const s = v.DPR || 1, W = v.W, H = v.H;
@@ -559,11 +468,10 @@ function layoutOf(ctx, fs) {
   const deepT = zoom > 0 ? smooth(Math.log(DEEP_FROM), Math.log(DEEP_FULL), Math.log(zoom)) : 0;
   const chrome = chromeBoxes(ctx, v);
   const zones = chrome.zones.slice();
-  // the ruler band ends above the legend line (or the frame's foot)
+  // the ruler band ends above the legend (or the frame's foot)
   let bandBottom = H - 4 * s;
   if (chrome.legendTop > base + 24 * s && chrome.legendTop - 4 * s < bandBottom) bandBottom = chrome.legendTop - 4 * s;
-  // the overview's name row ends above the corner buttons: the right-end names (2COR, HEB,
-  // REV) printed under them (#20)
+  // the overview's name row ends above the corner buttons
   let zoneTop = bandBottom;
   for (const z of chrome.zones) if (z.y0 > base + 12 * s && z.y0 < zoneTop) zoneTop = z.y0;
   const ovSpec = compact ? OV_COMPACT : OV_PC;
@@ -571,7 +479,7 @@ function layoutOf(ctx, fs) {
   const dpSpec = compact ? DEEP_COMPACT : DEEP_PC;
   const dp = toDevice(stackRows(dpSpec.rows, dpSpec.end, (bandBottom - base) / s), base, s);
   const inset = fs.inset > 0 ? fs.inset : 0;
-  // the verse zoom (sweb-z1): past the tap rule the band's text and the labels hand over, by CSS px a verse
+  // the band's text and the labels hand over to the verse zoom by CSS px a verse
   const ppvCss = cam.ppv / s;
   const plateT = plateShare(ppvCss), combT = smooth(COMB_FROM, COMB_FULL, ppvCss);
   return {
@@ -583,14 +491,8 @@ function layoutOf(ctx, fs) {
 }
 
 /**
- * The canon web's overlay for one frame. One clear; the top scrim; the
- * ruler (the overview's, or the deep band's, eased across 5x-6.5x); the
- * sky's altitude ruler and elevator; then the labels: the chosen line, the
- * chips at the feet and the far ends beside the legs, each kept
- * off everything placed before it. The ruler is drawn whether or not the
- * chrome is hidden: the books along the bottom are how the reader knows where
- * in scripture the web is (Corbin, 2026-09-11: "keep the web legend (the
- * books at the bottom, etc)").
+ * Each label keeps off everything placed before it. The ruler is drawn under hidden chrome too: the owner wants the
+ * books at the bottom always there.
  * @param {CanvasRenderingContext2D|null} ctx
  * @param {CanonFrame} fs
  * @returns {{marks:number[], altitudeSpan:number, elevator:any, labels:number, hits:OverlayBox[]}}
@@ -603,8 +505,7 @@ export function paintCanonOverlay(ctx, fs) {
   const usable = !!(ctx && g && g.total > 0 && g.chapters && g.chapters.length && g.chapterOfVerse);
   const L = usable ? layoutOf(ctx, fs) : null;
   const grid = createGrid();
-  // the chosen feet's references, known before the ruler so it leaves their ground clear; with no
-  // line chosen, the verse the reader stands on (its name where its foot is)
+  // known before the ruler, which leaves their ground clear; with no line chosen, the verse the reader stands on
   const line = L ? chosenOf(ctx, g, cam, L, fs) : null;
   const ch = line || (L ? standOf(ctx, g, cam, L, view) : null);
   if (L) {
@@ -615,15 +516,11 @@ export function paintCanonOverlay(ctx, fs) {
     drawBaseline(ctx, L);
     drawCited(ctx, g, cam, L, holes);
     drawOverview(ctx, g, cam, L, 1 - L.deepT, hits, holes);
-    // the verse zoom: the deep band's numerals, ticks and names give way to the verses' own text
     drawDeep(ctx, g, cam, L, L.deepT * (1 - L.plateT), fs.centre, grid, hits);
     if (L.plateT > 0.01) drawPlates(ctx, g, cam, L, fs, grid);
-    // the centre chapter's wash over the band it marks: over the sticky names' fades (no dark box
-    // in the gold) and with its gold top edge over the baseline
+    // over the stuck names' fades (no dark box in the gold), its top edge over the baseline
     drawCentreWash(ctx, cam, L, fs.centre);
   }
-  // the sky's chrome (landing 9): the altitude ruler on the left, only above
-  // the baseline, and the elevator on the right once there is a sky to climb;
   // both reserve their boxes, so the labels keep off
   /** @type {Box[]} */
   const reserved = [];
@@ -634,23 +531,19 @@ export function paintCanonOverlay(ctx, fs) {
   for (const b of reserved) grid.add(b);
   /** threads labelled this frame: OpenBible ids, and 'p<n>' for a prophecy pair */
   const labelled = new Set();
-  // where the lines of the verse the reader stands on come down, under the chosen feet
   drawLitFeet(ctx, g, cam, L, view, !!line);
   const chosen = drawChosen(ctx, g, cam, L, fs, grid, labelled, line);
-  // the reader's path, while they look at it: its stops, numbered as the panel's list numbers them
   drawStops(ctx, g, cam, L, view, grid, hits);
   if (!line && ch) drawStand(ctx, L, grid, ch);
-  // and nothing of the other threads' writing: the picture is the path's
+  // no other thread is named: the picture is the path's
   if (view.scene === 'path') {
     return { marks, altitudeSpan: altitude.span, elevator, labels: labelled.size, hits };
   }
   if (g.count > 0 && L.deepT >= 0.5) {
     const memo = memoOf(g);
     const quiet = chosen ? LABEL_RECEDE : 1;
-    // the verse zoom: the chips and the leg columns hand over to the comb, a cross-fade. Whichever
-    // side has the stronger ink places first and owns its room (the grid, the labelled threads, the
-    // taps); the fainter side names only what the stronger left. Below COMB_LEAD the comb is the
-    // faint one: a tag at a sixtieth of its ink took the room, and the tap, of a chip at full ink.
+    // The chips and leg columns cross-fade to the comb. The side with the stronger ink places first and owns the room
+    // and the taps, or a tag too faint to see would take a chip's place and its tap.
     const lead = L.combT >= COMB_LEAD;
     const comb = () => drawComb(ctx, g, L, fs, legFeed(g, cam, L, fs, memo), grid, memo.comb, labelled, hits, quiet * L.combT, lead);
     if (lead) memo.comb = comb();
@@ -664,10 +557,7 @@ export function paintCanonOverlay(ctx, fs) {
 }
 
 /**
- * My Web's overlay for one frame: one clear, the reader's links over the
- * Volumes and scripture rails (rail-renderer.js), then the scripture rail's
- * book names. The rail stays under the hidden chrome: it is the legend of
- * the web, not a control (Corbin, 2026-09-11).
+ * The scripture rail stays under hidden chrome: it is the web's legend, not a control.
  * @param {CanvasRenderingContext2D|null} ctx
  * @param {{personal:any, rail:any, g:any, cam:any, view:any, v:{W:number, H:number, DPR:number, fullW?:number, fullH?:number}, chrome:any}} fs
  * @returns {OverlayBox[]} the shelves' names as drawn, for hitOverlay
@@ -684,15 +574,10 @@ export function paintMyWebOverlay(ctx, fs) {
   return hits;
 }
 
-/* ── the ground: scrim, wash, baseline, the cited strip ────────────────── */
-
-/** The top scrim behind the header (#21): the spec's #000 at .65 to transparent, 0-104 / 0-64. */
 function drawScrim(ctx, L) {
   if (!(L.inset > 0)) return;
-  // A phone's header is one row ("The Scripture Web  63,418 connections") with its count at about
-  // 0.6 of the old 64 px ramp, where the scrim had fallen to .36 and a lit gold bundle read through
-  // the count at two thirds of its ink (w5 minor: s08 phone). There the dark end holds to the
-  // header's bottom (L.inset) and only then fades, over 24 px; PC's taller ramp is as it was.
+  // On a phone the dark end holds to the header's foot (L.inset) before it fades, or a lit gold bundle reads through
+  // the connections count.
   const h = L.compact ? Math.max(64 * L.s, L.inset + 24 * L.s) : Math.max(104 * L.s, L.inset + 16 * L.s);
   const hold = L.compact ? Math.min(0.85, L.inset / h) : 0.55;
   const gr = gradient(ctx, 0, 0, 0, h, [[0, css('scrim')], [hold, css('scrim', L.compact ? 0.9 : 0.6)], [1, css('scrim', 0)]]);
@@ -701,11 +586,7 @@ function drawScrim(ctx, L) {
   ctx.beginPath(); ctx.rect(0, 0, L.W, h); ctx.fill();
 }
 
-/**
- * The centre chapter (§4.4, Q2): a 10 % gold wash from the baseline to the
- * ruler's foot under its span, a 1 px gold top edge, no hard sides, at the
- * GL's own ease (centre.t). Nothing else changes and nothing dims.
- */
+/** The centre chapter: a gold wash under its span with a gold top edge and soft sides. Nothing else dims. */
 function drawCentreWash(ctx, cam, L, centre) {
   if (!centre || !(centre.t > 0)) return;
   const { s, W } = L;
@@ -731,14 +612,8 @@ function drawBaseline(ctx, L) {
 }
 
 /**
- * The cited strip (Q1 a): a gold tick at every verse the Volumes cite, just
- * under the baseline. Below 2 device px a verse, a tick on every device pixel
- * column that holds a cited verse (so the overview is honest at any width),
- * its ink by how much of the column is cited (citedInk): one cited verse
- * among nineteen is faint and the clusters stand out, where one full tick per
- * lit column made the New Testament a solid gold rule (w3 review; r2-01a's
- * strip is sparse). Past 2 px a verse, one tick per cited verse at its centre,
- * in the full ink.
+ * Under 2 device px a verse, a tick on each pixel column holding a cited verse, its ink by how much of the column is
+ * cited (at full ink the New Testament is one solid rule); past that, one tick a cited verse.
  */
 function drawCited(ctx, g, cam, L, holes) {
   const cited = citedVerses(g);
@@ -781,19 +656,12 @@ function drawCited(ctx, g, cam, L, holes) {
   ctx.fill();
 }
 
-/* ── the overview ruler (r2-01a) ───────────────────────────────────────── */
-
-/** The chapter-length bars stand at least this far apart, CSS px (r2-01a: a thin bar every few px). */
+/** The chapter-length bars stand at least this far apart, CSS px. */
 const BAR_PITCH = 3;
-/** A bar's length runs on this power of its chapters' length against the canon's longest (Psalm
-    119): softened, so the short chapters still read, and never saturated, so the long ones stand
-    out (at 64 verses or more for the full bar Psalm 119 stood no taller than Numbers 7, w4 review);
-    at 0.4 the common chapter's bar is about half the full one, r2-01a's ragged edge (at 0.5 two
-    fifths, and the tall band left most bars short of the names). */
+/** A bar's length is its chapter's against the longest (Psalm 119) on this power: short chapters still read. */
 const BAR_GAMMA = 0.4;
 /** @type {WeakMap<object, number>} */
 const LONGEST = new WeakMap();
-/** The canon's longest chapter, verses. */
 function longestChapter(g) {
   let m = LONGEST.get(g);
   if (m) return m;
@@ -804,18 +672,8 @@ function longestChapter(g) {
 }
 
 /**
- * The chapter-length bars (r2-01a): thin bars hanging from one line, their
- * LENGTH the chapter's against the canon's longest on a softened curve
- * (BAR_GAMMA: Psalm 119 the one full bar, the short psalms around it short),
- * the books alternately shaded; then the book names. Where the chapters
- * stand closer than BAR_PITCH, neighbours share a bar, their mean length by
- * verse (a verse's chapter's length, averaged over the bar's verses: Psalm
- * 119 keeps its peak beside the three short psalms it shares a run with),
- * grouped from the canon's start in runs of a power of two verses so a
- * pan never regroups them and a book's start begins a run: one bar per
- * chapter at the overview's 1,189 over 1,600 px was a solid grey strip, and
- * the longest of each run made every bar nearly the same (w4). A bar is a
- * device pixel or two wide, whatever the zoom.
+ * The chapter-length bars, then the book names. Chapters closer than BAR_PITCH share a bar, their mean length by verse,
+ * in runs of a power of two verses from the canon's start, so a pan never regroups them.
  * @param {Box[]} holes  the chosen feet's references' ground (chosenOf), kept clear
  */
 function drawOverview(ctx, g, cam, L, t, hits, holes) {
@@ -838,12 +696,8 @@ function drawOverview(ctx, g, cam, L, t, hits, holes) {
     const h = Math.max(1.5 * s, maxH * Math.pow(Math.min(1, len / longest), BAR_GAMMA));
     fillOut(ctx, Math.round(verseToX(cam, W, start)), top, bw, h, cut);
   };
-  // a book's start begins a bar when it stands far enough from the last one: a whole number of
-  // device pixels by the zoom alone, so the two bars, drawn at rounded x, are never closer than
-  // that (Math.round is floor(x + 0.5), and floor(u + d) >= floor(u) + floor(d): rounding never
-  // brings two starts closer than the floor of their distance, and minGap is a pixel or more wider
-  // than a bar at every DPR), and a pan never regroups them (it was the rounded x's difference,
-  // which a sub-pixel pan moved by a pixel: bars came and went, w4 review)
+  // Whole device pixels, by the zoom alone: the rounded x's difference would change with a sub-pixel pan and regroup
+  // the bars.
   const minGap = Math.ceil(0.84 * BAR_PITCH * s);
   let from = -1, book = -1, sum = 0, n = 0;
   for (let i = 0; i < g.chapters.length; i++) {
@@ -854,12 +708,10 @@ function drawOverview(ctx, g, cam, L, t, hits, holes) {
       from = c[2]; book = c[0]; sum = 0; n = 0;
       if (from > vHi) { from = -1; break; }
     }
-    // by verse: each chapter weighs as many verses as it holds
     sum += c[3] * c[3]; n += c[3];
   }
   if (from >= 0) bar(from, book, sum / n);
-  // the names hand over in halves (the overview's out by the middle, the deep band's in
-  // from it), so two sets of names never print over each other
+  // one set of names is out by the middle and the other comes in from it: they never print over each other
   const tt = Math.min(1, Math.max(0, 2 * t - 1));
   if (tt > 0.01) {
     ctx.globalAlpha = tt;
@@ -868,21 +720,18 @@ function drawOverview(ctx, g, cam, L, t, hits, holes) {
   ctx.restore();
 }
 
-/** Two book names on a row keep this much clear between them, CSS px: a word apart, so two never
-    read as one ("PSALMS PROV", "DEUT JUDG" on a phone, w4). */
+/** Two book names on a row keep this much clear, CSS px, so they never read as one. */
 const NAME_GAP = 14;
-/** The gap a name that slides along its book looks for first, CSS px: slid a bare word clear it sat
-    hard against its neighbour ("LUKE |JOHN| ACTS" 13 px apart where the rest stand 17 to 65, w4 fix 2);
-    it takes NAME_GAP only where its book has no more room, and no name goes for it. */
+/**
+ * The gap a name that slides along its book looks for first; it takes NAME_GAP only where its book has no more room.
+ */
 const NAME_ROOM = 22;
 /** The form the names take, per graph and rail: 'abbr' or 'full', kept between frames. */
 /** @type {WeakMap<object, Map<string, string>>} */
 const FORMS = new WeakMap();
 /**
- * One form for every name on the frame (w4: "GENESIS EXOD LEV" mixed them): the abbreviations
- * (GEN EXOD LEV ... r2-01a) until the books whose titles fit inside their own spans hold most of
- * the rail (r2-06: ISAIAH JEREMIAH EZEKIEL), then the titles; a band between the two thresholds
- * keeps the last frame's form, so a pan never flickers it.
+ * One form for every name on the frame: titles once the books they fit inside hold most of the rail, else
+ * abbreviations. Two thresholds, so a pan never flickers it.
  * @param {any} g @param {string} tag @param {number} share  of the rail's width
  */
 function nameForm(g, tag, share) {
@@ -895,27 +744,9 @@ function nameForm(g, tag, share) {
 }
 
 /**
- * The book names along the rail, in one form (nameForm): each centred on
- * what the frame holds of its book and kept wholly on the frame (the old
- * clamp to 30 px printed "ECHARIAH"), and only while it is under twice its
- * span (three times for a major book: REV on a phone), save the canon's first
- * and last books wholly on the frame at its edge, whose name, held to that
- * edge, can only stand over the canon's end (REV at 667 px, w4 review).
- * Placed by the ranked law (rail-labels.js): the six major books first, then on a PC the
- * other books r2-01a's row names (PICTURE_BOOKS, in canon order), then the longer books
- * before the shorter, each a word (NAME_GAP) from its neighbours, a row under
- * a corner button refused; the canon's overview has one row (r2-01a). A name
- * that meets a neighbour slides along its own book to the nearest place a word
- * clear, its centre still over that book (LUKE and ACTS beside JOHN went for 3-5
- * px, w4 review 2), first looking for one NAME_ROOM clear so it does not sit
- * hard against its neighbour; where no such place is free, its neighbours give
- * way along their own books to make one, keeping the row's roomy cells roomy
- * (r2-01a's names on a PC may close them to a word: JUDG, MARK and ROM), and
- * it goes only where even that leaves no room. The
- * major books, and only they, are in the bold and the brighter ink. A thin
- * rule stands between each two neighbouring names, as r2-01a's cells: at the
- * right one's book start where that lies clear of both names, else midway
- * (the start alone left most names without one, w4).
+ * Each name is wholly on the frame, and there only while under twice its book's span (three times for a major book),
+ * save the canon's first and last books at the frame's edge. A name that meets a neighbour slides along its own book,
+ * then its neighbours give way, and only then does it go (rail-labels.js).
  * @param {string} tag  whose rail ('canon', 'rail'): each keeps its own form
  */
 function drawBookLabels(ctx, g, cam, L, rows, size, hits, tag) {
@@ -952,8 +783,6 @@ function drawBookLabels(ctx, g, cam, L, rows, size, hits, tag) {
     if (!(w <= b.room * (b.major ? 3 : 2)) && !(b.atEnd && w <= W - 2 * edge)) continue;
     const cx = Math.min(Math.max((b.vis0 + b.vis1) / 2, edge + w / 2), W - edge - w / 2);
     if (cx - w / 2 >= b.vis1 || cx + w / 2 <= b.vis0) continue;   // it would name none of its own book
-    // where it meets a neighbour it may slide along its own book, its centre over what the frame
-    // holds of it and the name wholly on the frame (w4 review 2: LUKE and ACTS went for 3-5 px)
     const lo = Math.max(edge, b.vis0 - w / 2), hi = Math.min(W - edge - w, b.vis1 - w / 2);
     const left = cx - w / 2;
     names.push({ bi: b.bi, label, font: b.font, major: b.major, x0: b.x0, verses: b.verses, rank: b.major ? -1e9 : b.pictured ? -1e8 + b.bi : -b.verses,
@@ -991,8 +820,6 @@ function drawBookLabels(ctx, g, cam, L, rows, size, hits, tag) {
   setFont(ctx, fontN, 0);
 }
 
-/* ── the deep band (r3-03, spec §4.3) ──────────────────────────────────── */
-
 function drawDeep(ctx, g, cam, L, t, centre, grid, hits) {
   if (!(t > 0.01)) return;
   const { s, W, dp, sz } = L;
@@ -1003,14 +830,12 @@ function drawDeep(ctx, g, cam, L, t, centre, grid, hits) {
   if (v1 < v0) return;
   const ci0 = g.chapterOfVerse[v0], ci1 = g.chapterOfVerse[v1];
   const ticksBottom = dp.ticks.top + dp.ticks.h;
-  // the text comes in over the second half of the hand-over (the ticks over all of it)
+  // the text comes in over the second half of the hand-over, the ticks over all of it
   const tt = Math.min(1, Math.max(0, 2 * t - 1));
   const takeHits = tt > 0.25;
   ctx.save();
   ctx.globalAlpha = t;
-  // the corner buttons' zones (their rectangles + ZONE_PAD, in the grid): a text keeps out of
-  // them at their own edge, not a second pad further (the right end's numerals went, w4), and
-  // the ticks, rules and dots stop at them, so a button stands on black
+  // these boxes have ZONE_PAD in them already: no second pad, or the right end's numerals go
   const zones = L.zones;
   const isZone = (b) => zones.includes(b);
   const inZone = (b) => zones.some((z) => boxesMeet(b, z));
@@ -1018,7 +843,7 @@ function drawDeep(ctx, g, cam, L, t, centre, grid, hits) {
   // the book names first: they outrank the numerals for the row
   const names = tt > 0.01 ? deepNames(ctx, g, cam, L, v0, v1, grid) : null;
 
-  // verse ticks, every 5th taller
+  // every 5th taller
   const tickA = smooth(VERSE_TICK_PPV, VERSE_TICK_PPV * 2, ppvCss);
   if (tickA > 0) {
     ctx.globalAlpha = t * tickA;
@@ -1033,15 +858,14 @@ function drawDeep(ctx, g, cam, L, t, centre, grid, hits) {
   }
   ctx.globalAlpha = t;
 
-  // the chapters: a stride so the numerals never collide, ticks at their starts
+  // a stride so the numerals never collide
   const numFont = canvasFont(sz.num, s);
   const need = measure.width(ctx, numFont, '888') + 16 * s;
   const avg = (cam.ppv * (v1 - v0 + 1)) / (ci1 - ci0 + 1);
   let stride = STRIDES[STRIDES.length - 1];
   for (const st of STRIDES) if (st * avg >= need) { stride = st; break; }
-  // the centre chapter is always numbered, and placed first: its gold numeral is the frame's "you are here".
-  // Under a stride a book's chapter 1 is not numbered: its name and its rule mark it, and a bare "1"
-  // where the name has no room names nothing
+  // The centre chapter is always numbered, and placed first. Under a stride a book's chapter 1 is not: a bare "1" where
+  // the name has no room names nothing.
   const centreCi = centre && centre.chapterIndex >= ci0 && centre.chapterIndex <= ci1 ? centre.chapterIndex : -1;
   const numbered = (c, ci) => stride === 1 || ci === centreCi || (c[1] !== 1 && c[1] % stride === 0);
   setFont(ctx, numFont, 0);
@@ -1051,8 +875,8 @@ function drawDeep(ctx, g, cam, L, t, centre, grid, hits) {
   const order = [];
   if (centreCi >= 0) order.push(centreCi);
   for (let ci = ci0; ci <= ci1; ci++) if (ci !== centreCi) order.push(ci);
-  // place the numerals before any rule is drawn: a tall rule stands only for a numeral that was
-  // placed (or a book's start), and never through a numeral or a name
+  // Placed before any rule is drawn: a tall rule stands only for a placed numeral or a book's start, and never through
+  // a numeral or a name.
   const nums = [];
   const placedCi = new Set();
   for (const ci of tt > 0.01 ? order : []) {
@@ -1070,10 +894,9 @@ function drawDeep(ctx, g, cam, L, t, centre, grid, hits) {
       continue;
     } else {
       lx = x0 + 5 * s;
-      lo = lx; hi = Math.max(lx + w, Math.min(x1, W));   // a strided numeral may run past its chapter, as before
+      lo = lx; hi = Math.max(lx + w, Math.min(x1, W));   // a strided numeral may run past its chapter
     }
-    // wholly on the frame, or not at all; where a corner button takes its place, beside the
-    // button inside its own chapter
+    // wholly on the frame or not at all; beside a corner button that takes its place, inside its own chapter
     const y0n = dp.nums.top, y1n = dp.nums.top + dp.nums.h;
     const tries = [lx];
     for (const z of zones) if (z.y0 < y1n && z.y1 > y0n && z.x0 < lx + w && z.x1 > lx) tries.push(z.x0 - w, z.x1);
@@ -1097,8 +920,7 @@ function drawDeep(ctx, g, cam, L, t, centre, grid, hits) {
         : { x0: box.x0 - 6 * s, x1: box.x1 + 6 * s, y0: box.y0 - 6 * s, y1: box.y1 + 6 * s }, hit, L));
     }
   }
-  // the rules at the chapters' starts: a book's tallest, a numbered chapter's to its numeral, the
-  // rest only through the tick row; a tall rule that would cut a numeral or a name stops under it
+  // a tall rule that would cut a numeral or a name stops under it
   const texts = nums.map((n) => n.box).concat(names ? names.list.map((n) => n.box) : []);
   const underText = (x) => texts.some((b) => x >= b.x0 - 1.5 * s && x <= b.x1 + 1.5 * s);
   ctx.globalAlpha = t;
@@ -1114,7 +936,6 @@ function drawDeep(ctx, g, cam, L, t, centre, grid, hits) {
     else if (tall) fillOut(ctx, xr, dp.nums.top - 2 * s, tw, ticksBottom - dp.nums.top + 2 * s, zones);
     else if (c[1] === 1 || X(c[2] + c[3]) - x0 >= 3 * s) fillOut(ctx, xr, dp.ticks.top, tw, dp.ticks.h, zones);
   }
-  // the stuck names' fades, under every numeral
   ctx.globalAlpha = tt;
   paintDeepFades(ctx, L, names);
   ctx.textAlign = 'left';
@@ -1127,7 +948,6 @@ function drawDeep(ctx, g, cam, L, t, centre, grid, hits) {
     ctx.fillText(n.text, n.lx, n.box.y1);
   }
 
-  // verse numerals: every 5th from 4.5 px a verse (full by 6), every verse from 22
   const every = dp.vnums.off || !(tt > 0.01) ? 0 : ppvCss >= VERSE_NUM_ALL ? 1 : ppvCss >= VERSE_NUM_FIFTH ? 5 : 0;
   if (every) {
     const vf = canvasFont(sz.vnum, s);
@@ -1148,7 +968,6 @@ function drawDeep(ctx, g, cam, L, t, centre, grid, hits) {
     }
   }
 
-  // the names over their fades
   ctx.globalAlpha = tt;
   if (names) paintDeepNames(ctx, L, names);
   ctx.restore();
@@ -1161,15 +980,8 @@ function drawDeep(ctx, g, cam, L, t, centre, grid, hits) {
 }
 
 /**
- * Where the deep band's book names go: each book that starts on the frame,
- * at its start (the full title while it fits the book, else the
- * abbreviation); the book the frame's left edge is inside, stuck to the left
- * gutter as "‹ ISAIAH" and pushed out by the next book's name; and, when the
- * next book starts within one frame width past the right edge, "MATTHEW ›"
- * at the right gutter, stepped left off a corner button. Each reserves its
- * box in the grid before the numerals are placed, and a stuck name (either
- * side) the solid part of the black fade it stands on (FADE_SOLID of
- * FADE_SPAN), so no numeral is placed where the fade would ghost it.
+ * Each book's name at its start; the book under the left edge stuck to the left gutter ("‹ ISAIAH"), the next one to
+ * the right when it starts within a frame's width ("MATTHEW ›"). A stuck name also reserves the solid part of its fade.
  */
 function deepNames(ctx, g, cam, L, v0, v1, grid) {
   const { s, W, dp, sz, gutter } = L;
@@ -1192,8 +1004,7 @@ function deepNames(ctx, g, cam, L, v0, v1, grid) {
     }
     return box;
   };
-  // where the sticky name may stand: at the gutter, else just right of a corner button over the
-  // row (the panel open on a phone parks ? and hide-UI there: "JOHN" went under them, w4)
+  // at the gutter, else just right of a corner button over the row (an open panel on a phone parks some there)
   const stickyAt = [gutter];
   for (const z of zones) if (z.y0 < y1 && z.y1 > y0 && z.x1 > gutter && z.x0 < W / 2) stickyAt.push(z.x1 + 4 * s);
   stickyAt.sort((p, q) => p - q);
@@ -1204,8 +1015,7 @@ function deepNames(ctx, g, cam, L, v0, v1, grid) {
     const startX = verseToX(cam, W, span[0]), endX = verseToX(cam, W, span[1]);
     const full = String(book.title || '').toUpperCase();
     if (bi === left && startX + gap < gutter) {
-      // the sticky name, pushed along by the next book's: when the title no longer fits before the
-      // next book it gives way to the abbreviation, then goes; it never slides off the frame clipped
+      // pushed along by the next book's name: the title, then the abbreviation, then nothing; never clipped
       const nextX = bi + 1 < spans.length && spans[bi + 1] ? verseToX(cam, W, spans[bi + 1][0]) : Infinity;
       const abbr = String(book.abbr || '').toUpperCase();
       for (const text of abbr && abbr !== full ? [full, abbr] : [full]) {
@@ -1221,14 +1031,13 @@ function deepNames(ctx, g, cam, L, v0, v1, grid) {
         }
         if (!box) continue;
         grid.add(box);
-        list.push({ bi, text, w, box, arrow: startX < 0 ? 'left' : null });   // the Bible begins at the edge: nothing before
+        list.push({ bi, text, w, box, arrow: startX < 0 ? 'left' : null });
         stuck = true;
         break;
       }
       continue;
     }
     if (startX >= W) break;
-    // the full title, else the abbreviation: the first that fits the book and its row
     const abbr = String(book.abbr || '').toUpperCase();
     for (const text of abbr && abbr !== full ? [full, abbr] : [full]) {
       const w = measure.width(ctx, font, text, sp);
@@ -1256,8 +1065,7 @@ function deepNames(ctx, g, cam, L, v0, v1, grid) {
       }
     }
   }
-  // the fades the stuck names stand on (paintDeepFades): their rows, and the solid part of each
-  // reserved, so no numeral is placed under it
+  // the solid part of the fades (paintDeepFades) is reserved, so no numeral is placed under it
   const top = Math.max(dp.nums.top - 10 * s, dp.cited.top + dp.cited.h + 4 * s);
   const bottom = Math.max(top + 1, Math.min(L.bandBottom, dp.end));
   const solid = FADE_SOLID * FADE_SPAN * s;
@@ -1274,10 +1082,8 @@ function deepNames(ctx, g, cam, L, v0, v1, grid) {
 }
 
 /**
- * The black fades the stuck names stand on, so the ticks and rules pass
- * under them: solid to FADE_SOLID of FADE_SPAN, then clear. Painted before
- * the numerals (one beside the solid part is drawn over the fade, never
- * ghosted by it) and before the centre chapter's wash (which veils it).
+ * The black fades the stuck names stand on. Painted before the numerals and the centre chapter's wash, so neither is
+ * ghosted.
  */
 function paintDeepFades(ctx, L, names) {
   if (!names || !names.list.length) return;
@@ -1322,46 +1128,36 @@ function paintDeepNames(ctx, L, names) {
 }
 
 
-/* ── THE VERSE ZOOM (sweb-z1) ───────────────────────────────────────────────
-   Corbin, 2026-10-21: "I feel like we should be able to zoom way, way, way in. All the way to a
-   single linked verse". Past the tap rule (44 CSS px a verse) the camera goes on to one verse 0.8
-   of the frame (geometry.deepZoomFor), and every thread keeps the structure law: a verse's threads
-   leave from their own feet across its cell (footX), so its sheaf opens into one near-vertical leg
-   per link. Two things take over from the tap rule's furniture as it opens:
-   - THE PLATE: the band's chapter numerals, ticks, dots, verse numerals and book names give way to
-     each verse's own text in its cell, headed by its number in gold (a running head "PSALMS 139"
-     over the verse that holds the frame), wrapped to the cell and set as large as it fits;
-   - THE COMB: the chips at the feet and the leg columns give way to each leg's far end written
-     ALONG it, from just over its foot (a dot in the thread's own colour), in canon order across the
-     cell because the feet are (decode.fansOf); up to three tiers up the leg where neighbours stand
-     close. Every tag is a tap target for its thread (hit kind 'thread').
-   The laws do not move: the alpha, stroke, span-ink and density laws are flat past the tap rule
-   (each clamps at or before it), and the tap rule stays their reference. */
+/* The verse zoom, past 44 CSS px a verse: each verse's text stands in its cell under the baseline (the plate), and each
+   thread's far end is written along its own leg (the comb). */
 
-/** CSS px a verse over which the comb eases in (and the chips and leg columns out). */
+/** CSS px a verse over which the comb eases in and the chips and leg columns out. */
 export const COMB_FROM = 72;
 export const COMB_FULL = 112;
-/** The comb's share of the cross-fade at which its tags take the room (and the taps) first. */
+/** The comb's share of the cross-fade from which its tags take the room and the taps first. */
 export const COMB_LEAD = 0.5;
-/** The plate's type, CSS px: the largest that holds the verse, down to the floor (then cut with "…"). */
+/** The plate's type, CSS px: the largest that holds the verse, down to the floor, then cut with "…". */
 const PLATE_TYPE = { pc: { min: 13, max: 26, head: 13 }, compact: { min: 12, max: 17, head: 12 } };
 /** The plate's padding inside a verse's cell, CSS px, and its line height, em. */
 const PLATE_PAD = 12;
 const PLATE_LEAD = 1.3;
-/** A cell narrower than this (CSS px) carries no plate: its divider only. */
+/** A cell narrower than this (CSS px) carries its divider only. */
 const PLATE_MIN_CSS = 40;
-/** A cell this share of the canvas area or more is the one the frame holds: its running head, the rest dimmed. */
+/**
+ * A cell with this share of the canvas or more is the one the frame holds: it has the running head, the rest are
+ * dimmed.
+ */
 const PLATE_HOLD = 0.45;
-/** The comb: a tag starts this high over the baseline (CSS px), this far beside its leg, in up to this many tiers. */
+/** A tag starts this high over the baseline (CSS px), this far beside its leg, in up to this many tiers. */
 const COMB_H0 = 12;
 const COMB_GAP = 3;
 const COMB_TIERS = 3;
-/** The foot's dot at the verse zoom, CSS px radius. */
+/** CSS px radius. */
 const FOOT_DOT = 2.5;
 
 /** @type {WeakMap<object, {fn: any, map: Map<number, string>}>} the verses' text, per graph and per reader's Bible */
 const TEXTS = new WeakMap();
-/** One verse's text for the plate (fs.textOf, the screen's: the reader's own translation), '' until the corpus lands. */
+/** In the reader's own translation; '' until the corpus lands. */
 function plateText(g, fs, v) {
   const fn = fs && fs.textOf;
   if (typeof fn !== 'function') return '';
@@ -1375,8 +1171,10 @@ function plateText(g, fs, v) {
   return t;
 }
 
-/** Words into lines no wider than `width` (device px), the first after `indent`; at most `rows`
- *  lines, the last cut with "…" when `cut`, else null when they need more. */
+/**
+ * At most `rows` lines no wider than `width` (device px), the first after `indent`. With more words the last line is
+ * cut with "…" when `cut`, else null.
+ */
 function wrapWords(ctx, font, words, width, indent, rows, cut) {
   const lines = [];
   let line = '', avail = width - indent;
@@ -1402,12 +1200,7 @@ function wrapWords(ctx, font, words, width, indent, rows, cut) {
 /** @type {WeakMap<object, Map<string, any>>} the plates' layouts, per graph: a verse at a cell width, rows and type */
 const PLATES = new WeakMap();
 
-/**
- * The plates (the verse zoom): each verse on the frame wide enough gets its text in its own cell
- * under the baseline, a thin divider at each cell's edge, all above the corner buttons (the baseline
- * rises for it, web-frame.js PLATE_RISE). Laid out on the whole cell, so a plate never reflows as the
- * reader pans.
- */
+/** Each verse's text is laid out on its whole cell, so it never reflows as the reader pans. */
 function drawPlates(ctx, g, cam, L, fs, grid) {
   const { s, W, dp, compact } = L;
   const t = L.plateT;
@@ -1425,7 +1218,6 @@ function drawPlates(ctx, g, cam, L, fs, grid) {
   ctx.beginPath();
   ctx.rect(0, top - 2 * s, W, bottom - top + 4 * s);
   ctx.clip();
-  // the dividers, at every cell's edge
   ctx.globalAlpha = t;
   ctx.fillStyle = css('verseTick');
   const tw = Math.max(1, Math.round(s));
@@ -1444,14 +1236,13 @@ function drawPlates(ctx, g, cam, L, fs, grid) {
     const r = refOfVerse(g, c.v);
     const body = plateText(g, fs, c.v);
     const isHold = c === hold;
-    // the number: "23", or "140:1" where a chapter starts; the held verse names its chapter (a running
-    // head over it, or on a phone's short band its reference in place of the number)
+    // "23", or "140:1" where a chapter starts; the held verse names its chapter in a running head, or on a phone's
+    // short band here
     const num = r.verse === 1 ? r.chapter + ':1' : String(r.verse);
     const head = isHold && !compact ? chapterName(r.bookTitle, r.chapter).toUpperCase() : '';
     const prefix = isHold && compact ? spaced(r.abbr) + ' ' + r.chapter + ':' + r.verse : num;
     const width = c.x1 - c.x0 - 2 * pad;
-    // keyed on the words themselves (s25.6: on their length, a translation whose verse ran to the
-    // same length drew the other's lines)
+    // keyed on the words themselves: by their length, another translation would draw this one's lines
     const key = [c.v, Math.round(width), Math.round(bottom - top), compact ? 1 : 0, head ? 1 : 0, prefix, body].join('|');
     let lay = layouts.get(key);
     if (!lay) {
@@ -1492,12 +1283,13 @@ function drawPlates(ctx, g, cam, L, fs, grid) {
     }
   }
   ctx.restore();
-  // the plates' ground is the verses': nothing else is written on it
   grid.add({ x0: 0, x1: W, y0: top, y1: bottom });
 }
 
-/** The comb's slots for one foot's tag, `w` long: up its leg from COMB_H0 in tiers, each a rotated
- *  box along the leg's chord over the tag's height ({x0..y1}: its bounds; ax, ay, ang: how it is drawn). */
+/**
+ * The slots for one foot's tag, up its leg in tiers: rotated boxes along the leg's chord ({x0..y1}: its bounds; ax, ay,
+ * ang: how it is drawn).
+ */
 function combSlots(f, side, w, thick, L) {
   const { s, W, base, camY } = L;
   const yb = base + camY;
@@ -1514,9 +1306,9 @@ function combSlots(f, side, w, thick, L) {
     let dx = xb - xa, dy = -w;
     const len = Math.hypot(dx, dy);
     dx /= len; dy /= len;
-    // a leg leaning past about 25 degrees over the tag is a dome's shoulder, not a leg: no tag along it
+    // a leg leaning past about 25 degrees is a dome's shoulder: no tag along it
     if (Math.abs(dx) > 0.42) break;
-    const nx = -dy, ny = dx;    // the leg's right-hand normal on screen: the side the glyphs stand on
+    const nx = -dy, ny = dx;    // the leg's right-hand normal: the side the glyphs stand on
     const ax = xa + nx * COMB_GAP * s, ay = yb - h + ny * COMB_GAP * s;
     const xs = [ax, ax + dx * w, ax + nx * thick, ax + dx * w + nx * thick];
     const ys = [ay, ay + dy * w, ay + ny * thick, ay + dy * w + ny * thick];
@@ -1527,9 +1319,8 @@ function combSlots(f, side, w, thick, L) {
 }
 
 /**
- * THE COMB (the verse zoom): every foot on the frame gets a dot in its thread's colour, and its far
- * end written along its leg. Ranked as the chips are (the centre chapter's threads, then votes),
- * remembered frame to frame; a tag is a tap target for its thread. Returns the memory.
+ * Each foot on the frame gets a dot in its thread's colour and its far end along its leg, ranked as the chips are.
+ * Returns the memory.
  */
 function drawComb(ctx, g, L, fs, feed, grid, memo, labelled, hits, alpha, lead = true) {
   const { s, W, base, camY, sz } = L;
@@ -1539,7 +1330,6 @@ function drawComb(ctx, g, L, fs, feed, grid, memo, labelled, hits, alpha, lead =
   const centre = fs.centre;
   const cands = [];
   ctx.save();
-  // the feet's dots first, under every tag
   ctx.globalAlpha = alpha;
   for (const f of feed) {
     const rgb = distanceRampRGB(spanT(g.to[f.i] - g.from[f.i], g.total));
@@ -1560,8 +1350,7 @@ function drawComb(ctx, g, L, fs, feed, grid, memo, labelled, hits, alpha, lead =
       cands.push(c);
     }
   }
-  // leading, a tag owns its room; faint (under COMB_LEAD), it keeps off the chips and legs drawn
-  // before it and off its own tags, reserves nothing and takes no tap
+  // leading, a tag owns its room; else it keeps off what was drawn before, reserves nothing and takes no tap
   const own = lead ? grid : createGrid();
   const res = placeRanked(cands, memo,
     (b, c) => (lead || !labelled.has(c.i)) && !grid.hits(b, 1.5 * s) && (lead || !own.hits(b, 1.5 * s)),
@@ -1571,7 +1360,6 @@ function drawComb(ctx, g, L, fs, feed, grid, memo, labelled, hits, alpha, lead =
   ctx.textBaseline = 'top';
   const fill = css('textBody', 0.88);
   for (const p of res.placed) {
-    // a comb tag's box carries its anchor and angle (combSlots)
     const b = /** @type {{ x0:number, y0:number, x1:number, y1:number, ax:number, ay:number, ang:number }} */ (p.box);
     ctx.save();
     ctx.translate(b.ax, b.ay);
@@ -1579,8 +1367,7 @@ function drawComb(ctx, g, L, fs, feed, grid, memo, labelled, hits, alpha, lead =
     haloText(ctx, p.cand.text, 0, -fpx * 0.08, fill, L);
     ctx.restore();
     if (!lead) continue;
-    // TAP_MIN each way about the tag's centre (s25.2: a line of type plus 4 px a side was some 20 px
-    // tall); the core still wins where two targets overlap (hitOverlay)
+    // TAP_MIN about the tag's centre; the core still wins where two targets overlap (hitOverlay)
     const cx = (b.x0 + b.x1) / 2, half = Math.max((b.x1 - b.x0) / 2, (TAP_MIN * s) / 2);
     const cy = (b.y0 + b.y1) / 2, halfY = Math.max((b.y1 - b.y0) / 2 + 4 * s, (TAP_MIN * s) / 2);
     hits.push({ x0: cx - half, x1: cx + half, y0: cy - halfY, y1: cy + halfY, core: { x0: b.x0, x1: b.x1, y0: b.y0, y1: b.y1 },
@@ -1590,9 +1377,6 @@ function drawComb(ctx, g, L, fs, feed, grid, memo, labelled, hits, alpha, lead =
   return res.memory;
 }
 
-/* ── the chosen line ───────────────────────────────────────────────────── */
-
-/** The leg beside which a far end is written: boxes at rising heights h0, h0 + step, ... */
 function legBoxes(x0, x1, A, side, w, half, step, h0, L) {
   const { s, W, base, camY } = L;
   const R = (x1 - x0) / 2, cx = (x0 + x1) / 2, yb = base + camY;
@@ -1643,14 +1427,10 @@ function haloText(ctx, text, x, y, fill, L) {
 const FEET_GAP = 12;
 
 /**
- * The chosen line and where its feet's references go, before the ruler is
- * painted: the bars and the cited strip leave the ground under them clear
- * (w4: "Isa 7:14" printed through the bars). Each reference stands just under
- * the cited strip (r2-02: under the baseline, above the book names); one under
- * a corner button's zone, or off the frame's foot, is not written. Null when
- * no line is chosen.
+ * The chosen line and where its feet's references go, known before the ruler is painted, so the bars leave the ground
+ * under them clear. Null when no line is chosen.
  * @returns {null|{a:number, b:number, x0:number, x1:number, on0:boolean, on1:boolean, key:any,
- *   font:string, fpx:number, feet:Array<{text:string, box:Box}>}}
+ * font:string, fpx:number, feet:Array<{text:string, box:Box}>}}
  */
 function chosenOf(ctx, g, cam, L, fs) {
   const view = fs.view || {};
@@ -1665,7 +1445,7 @@ function chosenOf(ctx, g, cam, L, fs) {
   if (key === null) return null;
   const { s, W, base, camY, sz } = L;
   const x0 = footX(cam, W, a, fa), x1 = footX(cam, W, b, fb);
-  // a foot under the open panel is off the frame the reader sees (Q12)
+  // a foot under the open panel is off the frame the reader sees
   const on0 = x0 >= 0 && x0 <= W, on1 = x1 >= 0 && x1 <= W;
   const font = canvasFont(sz.chosen, s, 600), fpx = fontPx(sz.chosen, s);
   const strip = L.deepT < 0.5 ? L.ov.cited : L.dp.cited;
@@ -1680,7 +1460,7 @@ function chosenOf(ctx, g, cam, L, fs) {
     const lx = Math.min(Math.max(x - w / 2, 2 * s), W - 2 * s - w);
     feet.push({ text, box: { x0: lx, x1: lx + w, y0, y1: y0 + fpx * CAP } });
   }
-  // two feet close together: their names stand side by side with a gap, not run into one
+  // two feet close together: their names stand side by side, not run into one
   if (feet.length === 2) {
     const p = feet[0].box, q = feet[1].box;
     const short = FEET_GAP * s - (q.x0 - p.x1);
@@ -1696,18 +1476,16 @@ function chosenOf(ctx, g, cam, L, fs) {
   return { a, b, x0, x1, on0, on1, key, font, fpx, feet: clear };
 }
 
-/** The ground a chosen foot's reference keeps clear: its box and the halo round it. */
 const footHoles = (ch, s) => (ch ? ch.feet.map((f) => ({ x0: f.box.x0 - 4 * s, x1: f.box.x1 + 4 * s, y0: f.box.y0 - 3 * s, y1: f.box.y1 + 3 * s })) : []);
 
 /**
- * The verse the reader stands on (focus.scene 'verse'), with none of its lines open: its foot and its
- * reference under it, as chosenOf's one foot; likewise the verse open in a letter's list (scene 'path').
- * Null with neither, or with its foot off the frame.
+ * The verse the reader stands on with none of its lines open, or the one open in a letter's list, as chosenOf's one
+ * foot. Null with neither, or with its foot off the frame.
  */
 function standOf(ctx, g, cam, L, view) {
   const r = view && view.scene ? view.focusRange : null;
   if (!r || !(r[0] >= 0) || !(r[1] < g.total)) return null;
-  // a whole chapter has its gold number: a dot at its middle named a verse nobody chose
+  // a whole chapter has its gold number: a dot at its middle would name a verse nobody chose
   const [lo, hi] = chapterRange(g, g.chapterOfVerse[r[0]]);
   if (view.scene === 'verse' && r[0] === lo && r[1] === hi && hi > lo) return null;
   const { s, W, base, camY, sz } = L;
@@ -1725,7 +1503,6 @@ function standOf(ctx, g, cam, L, view) {
   return { x, font, feet: clear ? [{ text, box }] : [] };
 }
 
-/** One foot on the baseline: a gold dot in a black ring. */
 function footDot(ctx, x, y, r, s, fill) {
   ctx.fillStyle = css('chosenFootRing');
   ctx.beginPath(); ctx.arc(x, y, r + inkWidth('chosenFootRing') * s * (r > 3 * s ? 1 : 0.6), 0, Math.PI * 2); ctx.fill();
@@ -1733,7 +1510,6 @@ function footDot(ctx, x, y, r, s, fill) {
   ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
 }
 
-/** The verse the reader stands on, drawn: its dot and its name (standOf). */
 function drawStand(ctx, L, grid, stand) {
   footDot(ctx, stand.x, L.base + L.camY, 4 * L.s, L.s, css('chosenFoot'));
   setFont(ctx, stand.font, 0);
@@ -1746,8 +1522,8 @@ function drawStand(ctx, L, grid, stand) {
 }
 
 /**
- * Where the lines of the verse the reader stands on come down: a small bead at each far end, so a line
- * is seen to go somewhere. They step back with their lines while one of them is open (`one`).
+ * A small bead where each line of the verse the reader stands on comes down. They step back with their lines while one
+ * is open (`one`).
  */
 function drawLitFeet(ctx, g, cam, L, view, one) {
   const r = view && view.scene === 'verse' ? view.focusRange : null;
@@ -1780,11 +1556,9 @@ const STOP_D_PC = 22;
 const STOPS_MOST = 4;
 
 /**
- * The path's stops (view.stops, use-journey.js pathPicture) on the baseline, where its lines meet it:
- * each one's number in the panel's list, in a ring, the one the reader is at filled with gold. Stops
- * that stand too close for a ring each share one long one ("3 7 8"), so no number is ever under
- * another; a stop on a way off the path is a gray bead with no number, as the list gives it none.
- * The verses a letter cites ('cite', panel-model.js letterPicture) are gold beads, a tap on one its row.
+ * The path's stops at the baseline, numbered as in the panel's list, the one the reader is at filled with gold; stops
+ * too close share a long ring. A stop on a way off the path is a gray bead, as the list gives it no number; a letter's
+ * cited verses ('cite') are gold beads.
  * @param {CanvasRenderingContext2D} ctx @param {any} g @param {any} cam @param {any} L
  * @param {{ stops?: import('./use-journey.js').PathPicture['stops'] }} view
  * @param {any} grid @param {OverlayBox[]} hits
@@ -1868,12 +1642,8 @@ function drawStops(ctx, g, cam, L, view, grid, hits) {
 }
 
 /**
- * The chosen line (OpenBible or prophecy): its feet marked on the baseline it
- * stands on (an 8 px gold dot in a 2 px black ring), each foot's reference in
- * gold just under the baseline (chosenOf), an end off the frame written beside
- * its leg (or at the body's middle when neither foot is on the frame). Placed
- * before every other label and over them; only the chrome's zones refuse it.
- * Returns whether a line is chosen.
+ * A gold dot and the reference at each foot; an end off the frame is written beside its leg, or at the body's middle
+ * when neither foot is on it. Only the chrome's zones refuse it. Returns whether a line is chosen.
  */
 function drawChosen(ctx, g, cam, L, fs, grid, labelled, ch) {
   if (!ch) return false;
@@ -1922,11 +1692,9 @@ function drawChosen(ctx, g, cam, L, fs, grid, labelled, ch) {
   return true;
 }
 
-/* ── the labels over the baseline ──────────────────────────────────────── */
-
 /**
- * A foot that may carry a chip: key = thread * 2 + side (0 the from-foot, 1 the to-foot);
- * tier 1 in the centre chapter, else 2; score its thread's votes; fx its x, device px.
+ * A foot that may carry a chip: key = thread * 2 + side (0 the from-foot, 1 the to-foot); tier 1 in the centre chapter,
+ * else 2; score its thread's votes; fx its x, device px.
  * @typedef {{ key:number, i:number, side:number, tier:number, score:number, fx:number, text?:string }} ChipFoot
  */
 
@@ -1934,18 +1702,13 @@ function drawChosen(ctx, g, cam, L, fs, grid, labelled, ch) {
 const MARKS = new WeakMap();
 
 /**
- * The chips' candidates for one frame: in each `bucketW` of foot x (from
- * x 0), the best `keep` feet on [left, right] by tier, then placed last frame,
- * then votes, then key; and every foot the memory placed last frame, whatever
- * its rank, so its chip can stay where it was (hysteresis). One pass over
- * labelFeed's walk (pick.eachLabelThread) with no sort and nothing made for a
- * foot that cannot win: at 6x the frame holds some 17,000 threads and keeps a
- * few dozen chips, and sorting every bucket made panning 8 ms a frame (w3
- * review). Exported for the tests, which hold it to the sort it replaced.
+ * The chips' candidates: in each `bucketW` of foot x, the best `keep` feet by tier, then placed last frame, then votes,
+ * then key; and every foot placed last frame (hysteresis). One pass with no sort: at 6x the frame holds some 17,000
+ * threads, and sorting each bucket takes 8 ms a frame.
  * @param {any} g @param {any} cam
  * @param {{width:number, base:number, squash:number, density:any, inset?:number}} view  labelFeed's
  * @param {{ left:number, right:number, bucketW:number, keep:number,
- *   centre?: {x0:number, x1:number}|null, memory?: Map<any, number>|null, only?: Set<number>|null }} o
+ * centre?: {x0:number, x1:number}|null, memory?: Map<any, number>|null, only?: Set<number>|null }} o
  * @returns {ChipFoot[]}
  */
 export function chipKeepers(g, cam, view, o) {
@@ -1968,7 +1731,7 @@ export function chipKeepers(g, cam, view, o) {
     const b0 = Math.floor(fx / bucketW) * keep;
     // > 0: this foot ranks under the one in slot q (an empty slot ranks under everything)
     const under = (q) => bKey[q] >= 0 && ((tier - bTier[q]) || (was - bWas[q]) || (bScore[q] - score) || (key - bKey[q])) > 0;
-    if (under(b0 + keep - 1)) return;   // most feet: no better than the bucket's last keeper
+    if (under(b0 + keep - 1)) return;
     let j = 0;
     while (j < keep && under(b0 + j)) j++;
     for (let q = b0 + keep - 1; q > b0 + j; q--) {
@@ -1990,12 +1753,8 @@ export function chipKeepers(g, cam, view, o) {
 }
 
 /**
- * The chips at the feet (spec §4.3): "Isa 53:5 · 1 Pet 2:24", the near foot
- * first, 12 px over the baseline, about one per 160 / 120 px. The candidates
- * are chipKeepers' (cached by the camera and the layout); the threads in the
- * centre chapter rank first, then by votes; a chip takes its foot's centre,
- * else steps right or left of it; one per thread. Returns the memory for the
- * next frame.
+ * The chips at the feet, "Isa 53:5 · 1 Pet 2:24", the near foot first, one per thread. A chip takes its foot's centre,
+ * else steps right or left of it. Returns the memory for the next frame.
  */
 function drawChips(ctx, g, cam, L, fs, grid, m, labelled, quiet) {
   const memo = m.chips;
@@ -2007,8 +1766,7 @@ function drawChips(ctx, g, cam, L, fs, grid, m, labelled, quiet) {
   const every = sz.every * s;
   const centre = fs.centre || null;
   const view = fs.view;
-  // the same camera and layout as last frame keep last frame's keepers: the memory the pass
-  // would read is last frame's placement, which was chosen from them, so none of it is lost
+  // the same camera and layout keep last frame's keepers
   const key = [cam.x, cam.ppv, camY, fs.density, W, gutter, every, view.base, view.squash, inset,
     centre ? centre.x0 : -1, centre ? centre.x1 : -1, filterSerial(g), L.only ? view.litKey : ''].join('|');
   if (!m.chipCache || m.chipCache.key !== key) {
@@ -2071,18 +1829,14 @@ function legFeed(g, cam, L, fs, m) {
 }
 
 /**
- * From the verse-numeral zoom, the far end of each thread with one foot on
- * the frame, written level beside its near leg ("Matt 8:17 →" inside the
- * arc of a from-foot, "← Gen 22:2" of a to-foot), at the lowest height where
- * it meets nothing: the legs rise steeply here, so a column of feet carries
- * a column of names. A thread with neither foot on the frame but its body in
- * the sky is named "a · b" at the body's middle, after every leg. Ranked
- * like the chips; the chips' threads are already named.
+ * The far end of each thread with one foot on the frame, beside its near leg at the lowest height where it meets
+ * nothing ("Matt 8:17 →", "← Gen 22:2"). A thread with only its body in the sky is named "a · b" at the body's middle,
+ * after every leg.
  */
 function drawLegs(ctx, g, L, fs, feed, grid, memo, labelled, quiet) {
   const { s, W, camY, sz } = L;
   const font = canvasFont(sz.leg, s), fpx = fontPx(sz.leg, s);
-  // the column starts over the chips' band, so a name never waits on a chip for its slot
+  // over the chips' band, so a name never waits on a chip for its slot
   const half = fpx * 0.55, step = fpx * 1.4, h0 = camY + (12 + 8 + 6) * s + fontPx(sz.chip, s) + half;
   const centre = fs.centre;
   const cands = [];
@@ -2101,8 +1855,7 @@ function drawLegs(ctx, g, L, fs, feed, grid, memo, labelled, quiet) {
       };
       cands.push(c);
     } else if (!f.fromOn && camY > 0 && flies < 200) {
-      // up in the sky (the feet below the frame) the threads crossing it are named at
-      // their bodies; at the baseline the feet carry the names, and the sky stays clear
+      // bodies are named only up in the sky: at the baseline the feet carry the names
       flies++;
       const c = { key: f.i, i: f.i, tier: 3, score: g.votes ? g.votes[f.i] : 0, text: '', slots: null };
       c.slots = () => {
@@ -2118,7 +1871,6 @@ function drawLegs(ctx, g, L, fs, feed, grid, memo, labelled, quiet) {
   }
   const clear = (L.compact ? LEG_CLEAR_COMPACT : LEG_CLEAR) * s;
   const res = placeRanked(cands, memo,
-    // a name keeps clear of its neighbours on the row, so two never read as one
     (b, c) => !labelled.has(c.i) && !grid.hits({ x0: b.x0 - clear, x1: b.x1 + clear, y0: b.y0, y1: b.y1 }, 2 * s)
       && (c.tier < 3 || placedFly++ < FLY_LABELS),
     (b, c) => { grid.add(b); labelled.add(c.i); });
@@ -2133,23 +1885,10 @@ function drawLegs(ctx, g, L, fs, feed, grid, memo, labelled, quiet) {
   return res.memory;
 }
 
-/* ── the sky's chrome (landing 9) ──────────────────────────────────────── */
-
 /**
- * The altitude ruler (landing 9): only while the camera is above the
- * baseline. Each mark stands where a thread of that span would crown -
- * y = base + camY - arcShape(span * ppv / 2, squash).A - in the canon
- * ramp's colour for that span, so the height reads in the web's own key: a
- * chapter, a book, a testament, the canon. The marks in view are returned
- * (and published as data-altitude) whether or not there is a 2D context;
- * the labels reserve their boxes so the thread labels keep off them.
- *
- * The named marks are a chapter, a book, a testament and the canon - a
- * factor of 30 apart, so most heights have none in view (at the ceiling
- * a chapter crowns 422 px up; a book 14,000). The frame's middle row
- * therefore always carries a live readout of its own span ("~150
- * verses"), published as data-altitude-span, so the height is never
- * nameless.
+ * The altitude ruler, only above the baseline: each mark stands where a thread of that span would crown. Most heights
+ * have none in view, so the frame's middle row always reads out its own span. The marks are returned with or without a
+ * 2D context.
  * @returns {number[]} the marks' spans in view, bottom to top
  */
 function drawAltitude(ctx, g, cam, view, v, chrome, out) {
@@ -2189,7 +1928,6 @@ function drawAltitude(ctx, g, cam, view, v, chrome, out) {
     if (view.reserved) view.reserved.push(box);
     marksY.push(y);
   }
-  // the live readout at the frame's middle row
   const yMid = (top + base) / 2;
   const span = spanAtHeight(base + camY - yMid, cam.ppv, view.squash);
   if (span >= 1 && out) out.span = Math.round(span);
@@ -2204,8 +1942,7 @@ function drawAltitude(ctx, g, cam, view, v, chrome, out) {
     ctx.strokeStyle = bg;
     ctx.strokeText(text, box.x0, yMid);
     ctx.lineWidth = DPR;
-    // in the chrome's ink, the ramp's colour kept for its tick: in that colour it blended into the
-    // threads of the same span behind it (w4 device check, d06 / d07 at 30-40x)
+    // in the chrome's ink: in the ramp's colour it blended into the threads of that span behind it
     ctx.fillStyle = css('textBody', 0.92);
     ctx.fillText(text, box.x0, yMid);
     if (view.reserved) view.reserved.push(box);
@@ -2216,17 +1953,15 @@ function drawAltitude(ctx, g, cam, view, v, chrome, out) {
 
 /** The elevator's own strip, CSS px in from the right edge: the names keep clear of it. */
 const ELEVATOR_ZONE_CSS = 24;
-/** How far in a finger finds it: a 44 px target (ideas audit s25.1). The strip past the drawn one
- * yields to a name or a number there (use-web-selection.js liftAt). */
+/**
+ * How far in a finger finds it. The strip past the drawn one yields to a name or a number there (use-web-selection.js
+ * liftAt).
+ */
 const ELEVATOR_REACH_CSS = 44;
 
 /**
- * The elevator (landing 9): a thin track down the right edge from the top
- * chrome to the baseline, its thumb at camY / maxCamY - the top is the
- * tallest apex, the bottom the baseline. Drawn only on the canon web once
- * there is a sky to climb (maxCamY > 0: past the overview). Returns the
- * track's box (the right ELEVATOR_ZONE_CSS px; `reach`, the x a finger finds it from), the height
- * its top stands for and the thumb's fraction, or null; the tap callback reads it.
+ * A thin track down the right edge, its thumb at camY / maxCamY, only once there is a sky to climb. Returns the track's
+ * box (`reach`: the x a finger finds it from), the height its top stands for and the thumb's fraction, or null.
  * @returns {{x0:number, x1:number, y0:number, y1:number, maxY:number, at:number, reach:number}|null}
  */
 function drawElevator(ctx, cam, view, v, chrome, yf) {
@@ -2246,9 +1981,7 @@ function drawElevator(ctx, cam, view, v, chrome, yf) {
   ctx.lineWidth = 1.5 * DPR;
   ctx.strokeStyle = css('textBody', 0.28);
   ctx.beginPath(); ctx.moveTo(x, y0); ctx.lineTo(x, y1); ctx.stroke();
-  // the altitude marks on the track, in the ramp's colour: where a chapter,
-  // a book, a testament and the canon crown, so the reader knows how far
-  // up each lies before going there (g.total for the ramp's scale)
+  // where a chapter, a book, a testament and the canon crown, in the ramp's colour (g.total for its scale)
   if (view.total > 0) {
     for (const m of ALTITUDE_MARKS) {
       const f = arcShape((m.span * cam.ppv) / 2, view.squash).A / maxY;
@@ -2258,7 +1991,7 @@ function drawElevator(ctx, cam, view, v, chrome, yf) {
       ctx.beginPath(); ctx.moveTo(x - 5 * DPR, my); ctx.lineTo(x + 5 * DPR, my); ctx.stroke();
     }
   }
-  // the thumb: a short rounded bar, gold once the reader has left the baseline
+  // gold once the reader has left the baseline
   const th = 18 * DPR, tw = 6 * DPR, cy = y1 - at * (y1 - y0);
   const ty0 = Math.max(y0, Math.min(y1 - th, cy - th / 2)), r = tw / 2;
   ctx.beginPath();
@@ -2271,12 +2004,8 @@ function drawElevator(ctx, cam, view, v, chrome, yf) {
 }
 
 /**
- * r2: what the rails show, published for the browser walk (data-rails on the
- * root): every visible Volumes band and every visible Bible book with its
- * on-screen span in CSS px, and where the two rails sit. A walk that zooms
- * the top rail to Rebuke and the bottom to Isaiah reads this to know the
- * zoom took before it reads a pixel. Written to the screen's own root (bug
- * #5: a document query found the first .sw-root mounted, not this one).
+ * What the rails show, CSS px, for the browser walk (data-rails). Written to the screen's own root: a document query
+ * finds the first one mounted.
  * @param {any} ro @param {any} p @param {any} g @param {any} cam @param {any} camV
  * @param {{W:number, H:number, DPR:number}} v
  * @param {HTMLElement|null} [root]  the screen's .sw-root (useWebRenderer's wrapRef)
@@ -2284,7 +2013,7 @@ function drawElevator(ctx, cam, view, v, chrome, yf) {
 export function publishRails(ro, p, g, cam, camV, v, root) {
   const el = ro && ro.width && root && typeof root.setAttribute === 'function' ? root : null;
   if (!el || !g) return;
-  const rails = railFrame({ H: v.H, DPR: v.DPR, inset: ro.inset }, ro.base);   // as drawn (fix-review #7)
+  const rails = railFrame({ H: v.H, DPR: v.DPR, inset: ro.inset }, ro.base);
   const top = [];
   if (p && p.votRail && p.votRail.segments) {
     for (const seg of p.votRail.segments) {
@@ -2310,11 +2039,7 @@ export function publishRails(ro, p, g, cam, camV, v, root) {
 }
 
 /**
- * The scripture rail under the personal web, read as the canon overview
- * reads it: the same names, the same law, the same face, on ONE row as the
- * canon's (w4 integration: r2-05 names the Bible on one; its second row, 48 px
- * under the baseline, cascaded JOSH, 2SAM, DAN, MARK), at My Web's own depth
- * (36 px under its baseline).
+ * The scripture rail under My Web, by the canon overview's law for names, on one row.
  * @param {any} ctx @param {any} g @param {any} cam @param {any} view
  * @param {{W:number, H:number, DPR:number}} v
  */

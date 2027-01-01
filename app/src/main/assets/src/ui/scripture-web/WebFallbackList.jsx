@@ -1,20 +1,6 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   WebFallbackList — the Scripture Web read as a list (A7, 2026-09-22)
-   Cluster F (bundle-d since lz1). Rendered by ScriptureWebScreen when the
-   device cannot draw the web (no WebGL2, or a GPU reset that never restores).
-
-   It used to be a dead end ("The web can't be drawn right now", Try again,
-   Go back). Now it answers the question the map answers, a chapter at a
-   time: which passages connect here. Layout chosen from three rounds of
-   Codex mockups (lanes/myweb/out/mockups/round3-imagegen/fallback-3.png):
-   a chapter stepper, a quiet note with Try again, then one card per verse
-   of the chapter ("Verse 16 · 3 connections"), each row the other end's
-   reference and its verse in the reader's translation.
-   Data: utils/scripture-web/chapter-connections.js (the Famous view's
-   threads, the same ranking the map uses). Each row is the docked panel's
-   own ConnectionRow (connection-row.jsx) in its fallback skin, so the map
-   and the list draw one row (digest B1).
-   ═══════════════════════════════════════════════════════════════════════ */
+/* The Scripture Web read as a list, for a device that cannot draw it (no WebGL2, or a GPU reset that never restores): a
+   chapter at a time, which passages connect here. Its threads and their ranking are the map's Famous view's
+   (chapter-connections.js). */
 
 import { chapterConnections } from '../../utils/scripture-web/chapter-connections.js';
 import { ConnectionRow } from './connection-row.jsx';
@@ -23,16 +9,9 @@ import { chapterName } from '../../utils/chapter-name.js';
 
 const plural = (n, one) => n + ' ' + one + (n === 1 ? '' : 's');
 
-/* n6-05: where to reopen after the list sends the reader away. Following a
-   connection reads a verse, which History records, so the screen's
-   initialChapter (History's newest chapter) came back as the chapter just
-   visited, and Try again remounts the list: both lost the reader's place.
-   Set by those two exits, used once by the next mount; any other way in
-   opens on History's chapter as before. A live web that lost its context
-   (fromWeb) names a fresher place than any resume point: a Try again that
-   drew the web left one behind, and it reopened the list there, not where
-   the reader had since panned to (s24.3). A door in (start) is newer too,
-   but for a point left since it opened the web. */
+/* Where to reopen after the list sends the reader away: reading a connected verse makes History's newest chapter that
+   one, and Try again remounts the list. Set by those exits, used once by the next mount. A live web that lost its
+   context (fromWeb), or a newer door in (start), names a fresher place. */
 /** @type {{ ci: number, start: any } | null} */
 let resume = null;
 
@@ -40,7 +19,7 @@ let resume = null;
  * @param {{ graph: any, initialChapter: number, onOpen: (ref: any) => void,
  *   onRetry: () => void, onBack: () => void, verseText: (ref: any) => string,
  *   onMyWeb?: () => void, fromWeb?: boolean, start?: any }} props
- *   onMyWeb: My web draws in Canvas2D, so it opens without WebGL2 (w3 item 31)
+ *   onMyWeb: My web draws in Canvas2D, so it opens without WebGL2
  *   fromWeb: initialChapter is where a live web stood when it lost its context
  *   start: the door the web was opened by, if any (initialChapter is its place)
  */
@@ -56,7 +35,7 @@ export function WebFallbackList({ graph, initialChapter, onOpen, onRetry, onBack
   const book = ch ? graph.books[ch[0]] : null;
   const label = book ? chapterName(book.title, ch[1]) : '';
   const last = graph.chapters.length - 1;
-  // n6-06: the label opens a picker under the stepper (book select + chapter grid).
+  // the label opens a picker under the stepper
   const [picking, setPicking] = React.useState(false);
   const toggleRef = React.useRef(/** @type {HTMLButtonElement | null} */ (null));
   const closePicker = React.useCallback(() => {
@@ -65,8 +44,7 @@ export function WebFallbackList({ graph, initialChapter, onOpen, onRetry, onBack
     if (el) el.focus();
   }, []);
   const go = React.useCallback((/** @type {number} */ at) => { setCi(at); closePicker(); }, [closePicker]);
-  // the picker opens on its first control, the book (ideas audit s24.2); a step while it is open
-  // leaves focus on the step
+  // the picker opens on its first control, the book; a step while it is open leaves focus on the step
   React.useEffect(() => {
     const el = picking ? document.getElementById('swf-picker-book') : null;
     if (el) el.focus();
@@ -118,8 +96,7 @@ export function WebFallbackList({ graph, initialChapter, onOpen, onRetry, onBack
         </section>
       ))}
       {data.total === 0 && <div className="swf-empty">Nothing connects to {label}.</div>}
-      {/* the CC-BY credit (w4): every face of the web credits OpenBible.info's data, a licence
-          obligation, and this one lists that data chapter by chapter */}
+      {/* the CC-BY credit, a licence obligation: this list is OpenBible.info's data too */}
       <p className="swf-credit">{graph.attribution || WEB_CREDIT}</p>
     </div>
   );
@@ -129,10 +106,8 @@ export function WebFallbackList({ graph, initialChapter, onOpen, onRetry, onBack
 const OT_BOOKS = 39;
 
 /**
- * n6-06: the chapter picker under the stepper. One select for the book (grouped
- * Old/New Testament when the graph holds the 66), then that book's chapters as
- * a grid; the current chapter is marked, a tap goes there. Choosing a book
- * alone goes nowhere. Escape closes it.
+ * The chapter picker: one select for the book (grouped Old/New Testament when the graph holds the 66), then its
+ * chapters as a grid. Choosing a book alone goes nowhere. Escape closes it.
  * @param {{ graph: any, ci: number, onGo: (ci: number) => void, onClose: () => void, key?: number }} props
  */
 function ChapterPicker({ graph, ci, onGo, onClose }) {

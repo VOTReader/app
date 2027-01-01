@@ -1,22 +1,11 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   usePanelLayout — where the panel stands, and the room the web makes for it.
-   Cluster F (bundle-d), used by ui/screens/ScriptureWebScreen.jsx.
-   ═══════════════════════════════════════════════════════════════════════
+/* Where the panel stands, and the room the web makes for it. One panel at a time, and it never lies over the web: the
+   web is drawn in what it leaves (web-frame areaOf), and the page's own controls keep to the same box (.sw-area).
+   Every number is read from the root's own box, as a turned phone is a wide screen whatever the media queries say. A
+   root of width 0 (before layout, or jsdom) has no layout, and nothing is covered. */
 
-   One panel at a time (a thread, a verse, the list, Filters): docked at the
-   right of a wide root, at the foot of an upright one. It never lies over the
-   web: the web is drawn in what it leaves (web-frame areaOf), and the page's
-   own controls keep to the same box (.sw-area), so opening one narrows the
-   whole picture instead of hiding half of it.
-
-   Every number is read from the ROOT's own box (a rotated phone is a wide
-   screen whatever the media queries say, the reason .sw-narrow keys off
-   clientWidth). An unmeasured root (width 0: before layout, or jsdom) has no
-   layout: nothing is covered and nothing moves. */
-
-/** The root width below which the panel is a sheet at the foot (Q12). */
+/** The root width below which the panel is a sheet at the foot. */
 export const SHEET_BELOW = 560;
-/** ...but a phone on its side has no height to share (an iPhone SE in Safari, 553 x 375: the web kept no thread). */
+/** ...but a phone on its side has no height to share (an iPhone SE in Safari is 553 x 375). */
 const COMPACT_SHEET_BELOW = 480;
 /** What the web's top row takes: Back, the switch and the ⋯. */
 const TOP_ROW = 374;
@@ -30,9 +19,8 @@ export const UPRIGHT_SHEET_BELOW = 1000;
  */
 
 /**
- * The panel's layout for a root of w x h CSS px, or null for an unmeasured root.
- * Docked, the panel is a comfortable column to read a verse in and no wider: on a phone held sideways
- * 43 % of the width between 280 and 380, elsewhere 36 % between 400 and 560. The rest is the web's.
+ * The panel's layout for a root of w x h CSS px, or null for an unmeasured root. Docked, it is a comfortable column to
+ * read a verse in and no wider; the rest is the web's.
  * @param {number} w @param {number} h
  * @returns {PanelLayout | null}
  */
@@ -57,8 +45,8 @@ export function coverOf(layout, open) {
 }
 
 /**
- * The root's measured size as a layout (state: the render reads it). Reattaches when the root element
- * changes (the no-WebGL list unmounts it; Try again mounts a new one).
+ * The root's measured size as a layout. Reattaches when the root element changes (the no-WebGL list unmounts it; Try
+ * again mounts a new one).
  * @param {{ current: HTMLElement | null }} wrapRef
  * @returns {{ layout: PanelLayout | null }}
  */
@@ -88,11 +76,11 @@ export function usePanelLayout(wrapRef) {
 }
 
 /**
- * Tell the camera what the panel takes (use-web-camera.js coverTo), and give the panel its size as
- * --sw-panel-w and --sw-sheet-h on the root. Runs before the browser paints, so a panel that has just
- * mounted starts its slide off the edge. A root that changed size under an open panel is told at once.
+ * Tell the camera what the panel takes (use-web-camera.js coverTo), and give the panel its size as --sw-panel-w and
+ * --sw-sheet-h on the root. Runs before the browser paints, so a new panel starts its slide off the edge. A root that
+ * changed size under an open panel is told at once.
  * @param {{ layout: PanelLayout | null, open: boolean, wrapRef: { current: HTMLElement | null },
- *   coverTo: (cover: { right: number, bottom: number }, jump?: boolean) => void }} p
+ * coverTo: (cover: { right: number, bottom: number }, jump?: boolean) => void }} p
  */
 export function usePanelCover({ layout, open, coverTo, wrapRef }) {
   const wasRef = React.useRef(/** @type {PanelLayout | null} */ (null));
@@ -110,8 +98,8 @@ export function usePanelCover({ layout, open, coverTo, wrapRef }) {
 }
 
 /**
- * Put the page's own chrome and the panel where the cover is this frame: the chrome's box (.sw-area) is
- * the view's own, and the panel stands as far off its place as the web has still to give.
+ * Put the page's own chrome and the panel where the cover is this frame: .sw-area is the view's own box, and the panel
+ * stands as far off its place as the web has still to give.
  * @param {HTMLElement | null} root @param {HTMLElement | null} area
  * @param {{ right: number, bottom: number }} now @param {{ right: number, bottom: number }} to
  */

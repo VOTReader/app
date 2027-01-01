@@ -1,17 +1,4 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   scripture-web/panels — Cluster F (bundle-d)
-
-   The small DOM pieces the Scripture Web lays over its canvases: the hover
-   chip (TipChip), a newcomer's one line (FirstLine), the how-to-read guide, the
-   load-error panel and the colour key (legendFor). Moved out of
-   ScriptureWebScreen (F0, 2026-10-18). The Nearby list and
-   the detail sheet that lived here became the one docked panel
-   (web-panel.jsx, w3). The words come from utils/scripture-web/describe.js;
-   the screen decides when each is open.
-
-   useFocusTrap is the app's free-global hook (bundle-d's pattern): the
-   guide keeps Tab inside and hands focus back on close.
-   ═══════════════════════════════════════════════════════════════════════ */
+/* The small DOM pieces the Scripture Web lays over its canvases. The screen decides when each is open. */
 
 import { connectionTitle, arcLine, plural, connectionsText, WEB_CREDIT, loadErrorWords, myWebLegendWords } from '../../utils/scripture-web/describe.js';
 import { endpointLabel } from '../../utils/scripture-web/places.js';
@@ -21,8 +8,10 @@ import { IconFrame, UiIcon } from '../components/UiIcon.jsx';
 import { Glyph } from './Glyph.jsx';
 import { chapterName } from '../../utils/chapter-name.js';
 
-/** What the chip says of a thing, in the panel's words (spec 4.6): what it is, its name, the other end of a
- * link or a note, and the line under them. @param {any} s @returns {any[]} */
+/**
+ * What the chip says of a thing: what it is, its name, the other end of a link or a note, and the line under them.
+ * @param {any} s @returns {any[]}
+ */
 export const tipWords = (s) => (s.kind === 'arc' ? ['Connection', connectionTitle(s), '', arcLine(s)]
   : s.kind === 'link' ? ['Your link', endpointLabel(s.source), endpointLabel(s.target), LINK_KIND_NAMES[s.joins]]
   : s.kind === 'underlay' ? ['Timothy\u2019s note', s.source.label, s.target ? endpointLabel(s.target) : 'A passage in the Volumes',
@@ -55,10 +44,8 @@ export function TipChip({ info, viewport }) {
 }
 
 /**
- * One line over the web for a reader new to it, and nothing else in the way (a card covered the middle
- * of My Web until 12-22). On the first visit: what a thread is, and what to do. On a My Web with no
- * links yet (`mine`): how one is made; its close is remembered (the screen's dismissEmpty). More opens
- * the how-to-read card.
+ * One line over the web for a reader new to it, and nothing else in the way: what a thread is, or on a My Web with no
+ * links yet (`mine`) how one is made. More opens the how-to-read card.
  * @param {{ onMore: () => void, onClose: () => void, mine?: boolean }} p
  */
 export function FirstLine({ onMore, onClose, mine = false }) {
@@ -79,20 +66,14 @@ const Point = ({ icon, children }) => (
   <li className="sw-guide-pt"><span className="sw-guide-ic"><UiIcon name={icon} /></span><span>{children}</span></li>
 );
 
-/** The how-to-read card (landing 13). A modal dialog, so it keeps a trap:
- * focus in on open, Tab kept inside, focus handed back to where the reader
- * was (the ? button) on close. Escape and Back close it through
- * closeTopOverlay, the same as the docked panel. */
-/** "How to read this web": four short points, what a thread is, what a tap does, reading in place and
- * the path back (12-23), and the zoom. The legend says what the colours are.
- * The credit is the legend's alone (Corbin, 2026-10-29: one small spot).
- * `mode` 'personal' (w4): My Web's own four lines, its two rails, the reader's links and
- * Timothy's notes as the legend names them, a tap, and the rails' Reset buttons; the canon's
- * card told of votes and gold ticks My Web does not draw. */
+/**
+ * "How to read this web", or with `about` whose data it is. A modal dialog, so it keeps a focus trap; Escape and Back
+ * close it through closeTopOverlay. My Web (`mode` 'personal') has its own points. The how-to points carry no data
+ * credit: that is the legend's, by the owner's choice.
+ */
 export function HowToReadGuide({ onClose, mode, home, about = false }) {
-  // where focus was as it opened: on a first visit it opens itself with focus nowhere (<body>), and
-  // closing it handed the keyboard back there, where the web's keys do not reach (w4 focus hunt);
-  // then home (the web's root) takes it
+  // on a first visit the card opens itself with focus nowhere (<body>): closing it then hands the keyboard to home(),
+  // the web's root, or the web's keys do not reach it
   const openedFrom = React.useRef(typeof document !== 'undefined' ? document.activeElement : null);
   const trapRef = useFocusTrap(true, {
     returnFocus: () => {
@@ -103,16 +84,12 @@ export function HowToReadGuide({ onClose, mode, home, about = false }) {
   const words = myWebLegendWords();
   return (
     <React.Fragment>
-    {/* the web behind it: dimmed, and a tap there closes the card and nothing else (12-23: the buttons under a dim
-        that was only a shadow still worked) */}
+    {/* dims the web; a tap here closes the card and presses nothing under it */}
     <div className="sw-guide-shade" onClick={onClose} />
     <div className="sw-guide" ref={trapRef} role="dialog" aria-modal="true" aria-labelledby="sw-guide-title">
-      {/* the words in a document (w4): the root's role="application" stops a screen reader's
-          virtual cursor, a document turns it back on; Got it stays a control after it */}
+      {/* the root's role="application" stops a screen reader's virtual cursor; a document turns it back on */}
       <div role="document">
         <div className="sw-guide-title" id="sw-guide-title">{about ? 'About the data' : 'How to read this web'}</div>
-        {/* WA4 (w-guide): four plain points, each with its icon; the lines sit between the title and Got it
-            (guide-sky-direction.test.js reads them there). `about` (the ⋯ menu's About the data): whose data it is. */}
         <ul className="sw-guide-list">
           {about ? (
             <Point icon="info">The threads come from <b>OpenBible.info</b>, shared under Creative Commons Attribution (CC-BY). The rest comes from the letters, the studies and the study notes.</Point>
@@ -143,14 +120,8 @@ export function HowToReadGuide({ onClose, mode, home, about = false }) {
  *   of the plain key: the same cues, tappable
  */
 export function legendFor(mode, credit, chips) {
-  // The key names only what the web draws (digest item 22): the chapter-length bars' key left
-  // with the spec's legend, which has none, and My Web never drew bars.
-  // My Web (w3, r2-05): two families, named as the picture names them,
-  // Timothy's notes then the reader's links; one line of each family's ink.
-  // Then the credit, as the canon's legend ends (w4): r2-05 draws it there,
-  // My Web's Bible rail is the graph asset's own, and the CC-BY credit stays
-  // on screen wherever the web is (a licence obligation; through w3 My Web
-  // had none, on the reading that it drew none of that data).
+  // The OpenBible.info credit stays on screen wherever the web is, My Web too, whose Bible rail is that data's own: a
+  // licence obligation (CC-BY).
   const end = <span className="sw-credit" key="credit">{credit || WEB_CREDIT}</span>;
   if (mode === 'personal') {
     const words = myWebLegendWords();
@@ -159,16 +130,8 @@ export function legendFor(mode, credit, chips) {
     );
     return [line('timothy', 'myWebFootnote'), line('yours', 'myWebReader'), end];
   }
-  // Distance is the only colour law the screen offers (Corbin, 2026-09-10:
-  // "leave distance as only option, it looks best anyway"); the renderer has
-  // no other. Then the two marks it paints over the threads (Q1 a: the Volumes
-  // are always on): a verse the Volumes cite carries a gold tick under the
-  // baseline, a prophecy's fulfilment is the pale thread on top. Last, the
-  // credit the OpenBible.info data is owed (Q5), on the same line: it is never
-  // a line of its own on the canvas (round 3), so it can never print over the
-  // book labels. My Web's legend ends on it too (w4, above). A phone's key is
-  // one line (w4): the ramp's far end is "far" there (app.css shows one of the
-  // two words). With the filters (web-filters.jsx) the cues are their chips, the credit after them.
+  // Distance is the only colour law the screen offers, by the owner's choice. The gold tick and the pale arc are the
+  // two marks the renderer paints over the threads. app.css shows one of the ramp's two far words.
   if (chips) return [...chips, end];
   return [
     <span className="sw-key sw-key-ramp" key="ramp">
@@ -182,19 +145,14 @@ export function legendFor(mode, credit, chips) {
 }
 
 /**
- * The panel a failed load (or a renderer that threw) shows, with Try again.
- * A render helper rather than a component, on purpose: the screen returns
- * its element as its root, so the root stays the same `div` type across
- * the error and the web, exactly as when this markup was inline.
+ * The panel a failed load (or a renderer that threw) shows, with Try again. A render helper, not a component: the
+ * screen returns its element as its root, so the root stays the same `div` across the error and the web.
  * @param {string} message
  * @param {() => void} onRetry
  */
 export function loadErrorPanel(message, onRetry, onBack, compact = false) {
-  // It replaces the whole screen, topbar and all, so it carries its own Back (item 24) where the
-  // topbar's sits. It says it once, in plain words (w4): the raw message beneath them only said
-  // them again, or said them in a programmer's words, so it rides on data-detail for a bug report.
-  // `compact` is the screen's own (use-panel-layout): on a phone its Back is the topbar's 40 px, so
-  // Back keeps its size when the loader gives way to the error (w4 review).
+  // It replaces the whole screen, so it carries its own Back. The raw message is a programmer's: it rides on
+  // data-detail for a bug report. `compact` keeps Back the topbar's size on a phone.
   return (
     <div className={'sw-fallback' + (compact ? ' sw-compact' : '')} data-detail={message || undefined}>
       <button type="button" className="sw-btn sw-btn-icon sw-fallback-back" onClick={onBack} aria-label="Back">

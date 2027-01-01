@@ -2,7 +2,7 @@
    shader (rgba01) and for canvas and style (css) alike. In bundle-d.
 
    The chrome, labels and ruler use the app's dark tokens (app.css): black, warm greys and the one gold; nothing is
-   filled brown (Corbin). app.css's `.sw` block repeats these hexes, and a test holds the two together.
+   filled brown (Corbin). app.css's `.sw` block repeats these hexes: change both.
 
    `alpha` is straight, 0..1. `width` is CSS px on a PC, `widthCompact` on a phone (inkWidth). Times the DPR at the
    draw. */

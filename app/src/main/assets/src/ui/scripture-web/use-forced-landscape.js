@@ -1,27 +1,18 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   useForcedLandscape — the Scripture Web is landscape on a phone.
-   Cluster F (bundle-d), used by ui/screens/ScriptureWebScreen.jsx.
-   ═══════════════════════════════════════════════════════════════════════
-
-   Split out of ScriptureWebScreen unchanged (F0, 2026-10-18): whether the
-   root is CSS-rotated (a portrait phone: Q11, below), the orientation lock where
-   the platform offers one, immersive mode while the web is open (and the
-   unlock on the way out), the browser's fullscreen exit as the way out of the
-   web (F4, 2026-10-22), and loc(), which maps a pointer's viewport
-   coordinates into the rotated screen's own CSS space. */
+/* The Scripture Web is landscape on a phone: by a real orientation lock where the platform gives one, else by turning
+   the root with CSS. Also immersive mode while the web is open. loc() maps a pointer's viewport coordinates into the
+   turned screen's own CSS space. */
 
 import { rotatePointer } from '../../utils/scripture-web/geometry.js';
 import { useFullscreenExit } from '../../hooks/use-fullscreen-exit.js';
 
-/** The longest short side, CSS px, that is a phone's (Q11): past it a portrait viewport is a
- * tablet or a window, and keeps its own orientation. The screen's too: an iPad beside another
- * app gives the web a narrow window, and turning the iPad never turned that window on its side. */
+/**
+ * The longest short side, CSS px, that is a phone's. Read off the screen too: an iPad beside another app gives the web
+ * a narrow window, and turning the iPad never turns that.
+ */
 export const PHONE_SHORT_SIDE = 600;
 
 /**
- * Whether the web turns itself on its side (Q11, the navigation stream's G3): a portrait
- * viewport, a coarse primary pointer, and a phone's short side. A desktop window or a tablet
- * held upright keeps its own orientation.
+ * Whether the web turns itself on its side: a portrait viewport, a coarse primary pointer, and a phone's short side.
  * @returns {boolean}
  */
 export function wantsRotation() {
@@ -39,18 +30,9 @@ export function wantsRotation() {
  * @returns {{ rotated: boolean, loc: (e: { clientX: number, clientY: number }) => { x: number, y: number } }}
  */
 export function useForcedLandscape(schedule, onLeave) {
-  // A canon needs its width. On a phone the Scripture Web presents in
-  // LANDSCAPE, always (owner call, 2026-09-10: "landscape by default, no
-  // rotate option"). Where the platform will flip the display,
-  // screen.orientation.lock('landscape') does it; where that is refused,
-  // absent, or resolves without flipping, the root is CSS-rotated 90° in a
-  // portrait phone — chrome included — so the reader turns the phone and sees
-  // landscape either way. No hint, no control, no preference. Q11 (decided,
-  // 2026-10) gates it to phones: his words were said of the phone, and a
-  // desktop window or a tablet turned on its side went further than them
-  // (wantsRotation, above). Pointer coords are mapped back through loc(). A
-  // real flip arrives as a resize, and the resize handler un-rotates by
-  // itself; there is nothing to settle.
+  // Always landscape on a phone, with no hint, control or preference: the owner's choice. Where the lock is refused,
+  // absent, or resolves without flipping, the root is turned 90° by CSS. A real flip arrives as a resize, and the
+  // resize handler un-rotates by itself.
   const [rotated, setRotated] = React.useState(wantsRotation);
   React.useEffect(() => {
     const onResize = () => setRotated(wantsRotation());
@@ -62,17 +44,13 @@ export function useForcedLandscape(schedule, onLeave) {
     if (!rotated) return undefined;
     const orientation = typeof screen !== 'undefined' && screen.orientation;
     if (!orientation || typeof orientation.lock !== 'function') return undefined;
-    // A refusal is not an error here: the CSS rotation already covers it.
-    // lock() can reject OR throw synchronously depending on the browser.
+    // A refusal is no error: the CSS rotation covers it. lock() can reject or throw, by browser.
     const ask = () => {
       try { Promise.resolve(orientation.lock('landscape')).catch(() => {}); } catch (_e) { /* covered */ }
     };
     ask();
-    // Chrome refuses a lock outside fullscreen ("The page needs to be fullscreen"), and this
-    // effect runs before immersive mode's requestFullscreen has landed (w4 device check, the
-    // S22). Ask once more when fullscreen is in place: a real lock flips the display, so the
-    // keyboard, the fullscreen toast and the system bars come up landscape too. The rotation
-    // stays the fallback for a refusal there.
+    // Chrome refuses a lock outside fullscreen, and this runs before requestFullscreen has landed, so ask once more
+    // when it has: a real lock turns the keyboard and the system bars too.
     if (typeof document === 'undefined' || document.fullscreenElement) return undefined;
     const onFull = () => {
       if (!document.fullscreenElement) return;
@@ -88,23 +66,20 @@ export function useForcedLandscape(schedule, onLeave) {
     ? rotatePointer(e.clientX, e.clientY, window.innerWidth)
     : { x: e.clientX, y: e.clientY }), []);
 
-  // Immersive while the web is open — it is a full-bleed instrument.
+  // Immersive while the web is open.
   React.useEffect(() => {
     if (typeof PlatformBridge !== 'undefined') PlatformBridge.setImmersiveMode(true);
     return () => {
       if (typeof PlatformBridge !== 'undefined') PlatformBridge.setImmersiveMode(false);
-      // The rotation effect above may have locked landscape;
-      // leaving without unlocking strands every OTHER screen rotated (F27).
-      // No orientation API, and unlock() rejecting/throwing when nothing was
-      // locked, are both normal — swallow either.
+      // Leaving without unlocking strands every other screen on its side. No orientation API, and a throw when nothing
+      // was locked, are both normal.
       try { screen.orientation.unlock(); } catch (_e) { /* nothing to unlock */ }
     };
   }, []);
 
-  // The browser's way out of fullscreen is Back here, as Esc is on a desktop. It is one step like any other Back: it took
-  // the open card and the whole path with it (found on Chrome 133, 12-23). A web that is still up then asks for fullscreen
-  // again at the next tap on the picture, and only there: a tap on a button may leave the web, and the fullscreen it
-  // asked for would come up over the page after it.
+  // The browser's way out of fullscreen is Back here, one step like any other. A web that is still up asks for
+  // fullscreen again at the next tap on the picture, and only there: a tap on a button may leave the web, and the
+  // fullscreen would come up over the page after it.
   const againRef = React.useRef(false);
   useFullscreenExit(() => { againRef.current = true; if (onLeave) onLeave(); });
   React.useEffect(() => {
@@ -117,8 +92,7 @@ export function useForcedLandscape(schedule, onLeave) {
     return () => document.removeEventListener('click', onTap, true);
   }, []);
 
-  // loc() reads the rotation from a ref so it can stay identity-stable; keep
-  // that ref in step with the state it mirrors, and repaint
+  // loc() reads the rotation from a ref, so it stays identity-stable
   React.useEffect(() => { rotatedRef.current = rotated; schedule(); }, [rotated, schedule]);
 
   return { rotated, loc };

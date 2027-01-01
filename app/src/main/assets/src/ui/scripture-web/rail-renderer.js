@@ -1,125 +1,89 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   scripture-web/rail-renderer — Cluster F (bundle-d)
-
-   "My web" — the reader's own links, drawn as a dual rail.
-
-   The canonical web is one axis because scripture is one sequence. A personal
-   web spans two corpora, so it gets two: scripture along the BOTTOM (the same
-   axis, the same ruler, the same camera as the canonical view, so the mental
-   model carries over) and the Volumes of Truth along the TOP in READING_CHAIN
-   order. A link between the two is an S-curve spanning the gap; a link inside
-   one corpus is a small arc that leaves and returns to its own rail.
-
-   w3 (Q8, the r2-05 picture): every line is ONE smooth curve at every zoom
-   of either rail, with vertical tangents at both feet and no elbow anywhere;
-   a foot on screen is exact, so a line never shears from its foot when one
-   rail zooms, and a foot off screen is drawn at a projected x (drawnFootX),
-   so what is on screen still crosses the gap instead of running level to a
-   foot forty screens away (fix-review #1). Only the part on screen is
-   sampled, so a far foot costs nothing. Two ink
-   families: Timothy's notes in teal-silver by source (sw-ink myWeb* rows),
-   the reader's links in one warm gold (myWebReader).
-
-   This is Canvas2D, not WebGL, and that is deliberate: a hand-made link
-   collection is hundreds of records, not hundreds of thousands. 2D gives
-   crisper thin curves, free dashes and text, and no second GL program to keep
-   in sync — and it stays fast until the reader has tens of thousands of
-   links, which is years away and would be a good problem to have.
-   ═══════════════════════════════════════════════════════════════════════ */
+/* My Web: the reader's links and Timothy's notes between two rails, scripture along the bottom on the canon's axis and
+   the Volumes along the top. A line is one smooth curve at every zoom, exact at a foot on screen.
+   Canvas2D on purpose: links number in the hundreds, and it gives crisper thin curves, dashes and text. */
 
 import { MY_WEB_SOURCES, CONTEXT_BINS, myWebLinkColor, MY_WEB_LINK_KINDS } from '../../utils/scripture-web/palette.js';
 import { placeRailLabelsSliding, placeRailLabelsRow } from '../../utils/scripture-web/rail-labels.js';
 import { railUnit, railSpan } from '../../utils/scripture-web/personal-graph.js';
 import { letterKeys, linkOnShelf, onShelf, shelfNotes } from '../../utils/scripture-web/shelves.js';
 import { css as inkCss, MYWEB_TAP_CONTEXT, FLYOVER_LEG_WIDTH, INK } from '../../utils/scripture-web/sw-ink.js';
-// the interface's face, as the canon's labels (label-engine.js)
 import { WEB_FONT_FAMILY } from '../../utils/scripture-web/label-engine.js';
 
-/** The Volumes rail's height from the top, CSS px (spec §3, My Web: 150 PC, 62 phone). */
+/** The Volumes rail's height from the top, CSS px, on a PC and on a phone. */
 const TOP_RAIL_PC = 150;
-/** w4: the spec's 62 and a second row of names (every collection named on a phone, never dropped),
- * both rows clear of a reader's pin (the review: at 74 the pins overprinted the lower row). */
+/** Room for two rows of names, both clear of a reader's pin. */
 const TOP_RAIL_COMPACT = 78;
-/** The band the Volumes rail's names (and the PC's overline) need above the rail, CSS px. */
+/** The band the names (and the PC's overline) need above the rail, CSS px. */
 const NAME_BAND_PC = 58;
 const NAME_BAND_COMPACT = 32;
-/** The rows' baselines over the Volumes rail, CSS px: the PC's two, and the phone's two (w4),
- * the lower one 8 px up so a reader's pin (its 5.5 px ring and 1 px stroke) stays under it. */
+/** The rows' baselines over the rail, CSS px. The phone's lower one is 8 up, so a reader's pin stays under it. */
 const NAME_ROWS_PC = [14, 30];
 const NAME_ROWS_COMPACT = [8, 20];
-/** A frame narrower than this (CSS px) and taller than COMPACT_H (a portrait phone, a narrow
- * window) names the rail in the phone's 11 px type on three rows, under the overline (w4
- * review: by its height a 426 x 952 phone took the PC's 13 px type and lost 19 of 21 names). */
+/**
+ * A frame narrower than this (CSS px) and taller than COMPACT_H, a portrait phone, names the rail in the phone's type
+ * on three rows.
+ */
 const NARROW_W = 760;
 const NAME_ROWS_NARROW = [8, 20, 32];
-/** The overline's baseline over the Volumes rail, CSS px (PC and narrow frames). */
+/** The overline's baseline over the rail, CSS px (PC and narrow frames). */
 const OVERLINE_Y = 46;
-/** A frame this short (CSS px) is the phone's: the compact rail, type and label rows. */
+/** A frame this short (CSS px) is the phone's: the compact rail, type and rows. */
 const COMPACT_H = 500;
-/** Curve tension for the S-curves: how far the control points push out (a share of the gap). */
+/** How far an S-curve's control points push out, as a share of the gap. */
 const RIBBON_BOW = 0.42;
-/** A short rail-local arc is this share of the gap tall (spec §3, My Web: rail-local arcs within 12%). */
+/** A short rail-local arc is this share of the gap tall. */
 const LOCAL_ARC_GAP = 0.12;
-/** A longer one keeps this width / height, up to LOCAL_ARC_MAX of the gap (fix-review #2: a
- * Genesis-to-Revelation arc held to 12% drew 26:1, a flat line along its rail). */
+/**
+ * A longer one keeps this width / height, up to LOCAL_ARC_MAX of the gap: at a fixed height it is a flat line along its
+ * rail.
+ */
 const LOCAL_ARC_ASPECT = 5.5;
 const LOCAL_ARC_MAX = 0.72;
 /** An endpoint this far past the screen edge still counts as on screen (device px). */
 const EDGE_MARGIN = 24;
-/** An off-screen foot is drawn at edge + k ln(1 + d / k), k this share of the width:
- * the S-curves' (FAR_FOOT) keeps a leg climbing over a third of the gap on
- * screen out to 400 screens; the rail-local arcs' (LOCAL_FAR_FOOT) is tighter,
- * an arc having no climb of its own to keep. */
+/**
+ * An off-screen foot is drawn at edge + k ln(1 + d / k), k this share of the width: an S-curve's leg still climbs over
+ * a third of the gap 400 screens out. An arc's share is tighter, as it has no climb to keep.
+ */
 export const FAR_FOOT = 0.12;
 export const LOCAL_FAR_FOOT = 0.03;
 /** A foot's hold on its line's ink fades out over this share of the width past the screen edge. */
 const PRESENCE_FADE = 0.5;
-/** The glow under Timothy's threads follows the nearer-gone foot's presence in this many steps
- * (w4 review: a leg off a zoomed rail glowed at full, and a corridor of them fused into a
- * slab); a thread whose far foot has faded keeps its core alone. */
+/**
+ * The glow under Timothy's threads follows the foot further gone in this many steps: at full, a corridor of half-seen
+ * legs fuses into a slab.
+ */
 export const GLOW_LEVELS = 3;
-/** The context's ink is stroked in at most this many rungs of zoom a frame, log-spaced between
- * the two rails' zooms with both ends exact (one batch set per rung, twice with fly-overs).
- * w3's sixteen global steps made 137 strokes at 20x / 3x (fix-review #5). */
+/** At most this many rungs of zoom for the context's ink in a frame: each rung costs a set of strokes. */
 export const INK_RUNGS = 8;
 /** How much the samples of a line with both feet in view crowd toward its feet (0 even, 1 at most). */
 const FOOT_EASE = 0.5;
-/** How far a drawn line may stray from its curve, CSS px: Timothy's threads (faint, thousands)
- * and the reader's links. A line takes the samples that tolerance needs (chordCount), so a
- * short or nearly straight piece takes few and the overview's context about a dozen. */
+/**
+ * How far a drawn line may stray from its curve, CSS px: Timothy's threads (faint, thousands), then the reader's links.
+ */
 const EPS_CONTEXT = 2.5;
 const EPS_LINK = 0.5;
-/** n = CHORD sqrt(turning * length / eps): the uniform-curvature chord law (1 / sqrt 8 = 0.354)
- * calibrated up so the overview's S, a leg and a fly-over all stay within eps (fix-review #5);
- * a rail-local arc's samples crowd to its feet, away from a round arc's even turn, so it
- * takes CHORD_ARC. */
+/**
+ * n = CHORD sqrt(turning * length / eps), calibrated up from the uniform-curvature law (0.354). A rail-local arc's
+ * samples crowd to its feet, so it takes CHORD_ARC.
+ */
 const CHORD = 0.45;
 const CHORD_ARC = 0.5;
-/** The least gap between two Volumes names on one row, in em of their type (w4 review): tracked
- * caps put about 0.4 em between the words of one name ("HOLY DAYS"), so 5 px between names read
- * as a word space and "TIMOTHY HOLY DAYS MTAM" as one string. */
+/** The least gap between two Volumes names on a row, em: closer, it reads as the word space inside one name. */
 export const NAME_GAP_EM = 1;
-/** The cut each Volumes name makes in what lies under it, CSS px either side of its strokes (drawRailNames). */
+/** The cut each Volumes name makes in what lies under it, CSS px either side of its strokes. */
 const KNOCKOUT = 1.5;
 /** Letter ticks show once letters are this far apart, CSS px. */
 const LETTER_TICK_MIN = 1.8;
-/** Layers per colour bin while a gesture is live (opts.capFraction 0): about
- * 250 strokes a frame instead of a thousand, so a pinch on a phone keeps its
- * frames; at rest the cap is the full one (every visible layer) and the
- * picture is the approved one. Between the two the cap follows a coverage
- * ease, so the corridors brighten back over the fade without a step. */
+/**
+ * Layers per colour bin while a gesture is live (opts.capFraction 0): about 250 strokes a frame instead of a thousand,
+ * so a pinch on a phone keeps its frames.
+ */
 export const LIVE_CAP = 16;
 
 /**
- * Where the two rails sit.
- *
- * The scripture rail keeps the canonical baseline so the bottom axis is
- * identical in both modes. The Volumes rail sits where the spec puts it (§3,
- * My Web: 150 CSS px from the top on a PC, 62 on a phone), its names in the
- * band above it, and lower when the top chrome ends below the spec's (v.inset,
- * the chrome's bottom edge in device px: 0 or absent when it is hidden), so a
- * name never prints under the header; never lower than 0.4 of the baseline.
- *
+ * Where the two rails sit: scripture on the canon's baseline, the Volumes at TOP_RAIL, or lower when the top chrome
+ * ends below it (v.inset, device px; 0 or absent when hidden), never lower than 0.4 of the baseline.
  * @param {{H:number, DPR:number, inset?:number}} v
  * @param {number} base — the scripture baseline (shared with the canonical view)
  */
@@ -132,9 +96,8 @@ export function railFrame(v, base) {
 }
 
 /**
- * The top chrome's bottom edge in device px, the inset railFrame clears (0
- * without the element or before it has laid out). Every reader of the rails
- * (the draw's railOpts, camFor's split, the published rails) measures it so.
+ * The top chrome's bottom edge in device px, for railFrame; 0 without the element or before it has laid out. Every
+ * reader of the rails measures it this way, or they disagree.
  * @param {{offsetTop:number, offsetHeight:number}|null|undefined} el the top bar
  * @param {number} dpr
  */
@@ -142,16 +105,12 @@ export function chromeInset(el, dpr) {
   return el && el.offsetHeight ? (el.offsetTop + el.offsetHeight) * (dpr || 1) : 0;
 }
 
-/** The phone's frame (spec §3's compact column): a frame under COMPACT_H CSS px tall. */
 function isCompact(v) {
   return v.H / (v.DPR || 1) <= COMPACT_H;
 }
 
 /**
- * How the Volumes rail's names are set on this frame: their size (CSS px),
- * the rows' baselines over the rail, whether the overline names the rail, and
- * whether the ticks keep low (a row 8 px over the rail). The rail's place is
- * railFrame's (by height); the type goes by width as well (w4 review).
+ * How the names are set on this frame. The rail's place goes by height, the type by width as well.
  * @param {{width:number, height:number, DPR:number}} opts
  * @returns {{size:number, rows:number[], overline:boolean, low:boolean}}
  */
@@ -162,10 +121,12 @@ function nameFrame(opts) {
   return { size: 13, rows: NAME_ROWS_PC, overline: true, low: false };
 }
 
-/** A band as the names' placement sees it: its forms longest first, the family it steps
- * with, and the one name that family may take over all its bands (personal-build.js LESS), upper-cased.
+/**
+ * A band as the names' placement sees it: its forms longest first, the family it steps with, and the one name that
+ * family may take over all its bands (personal-build.js LESS), upper-cased.
  * @typedef {{x0:number, x1:number, labelX:number, room:number}} BandSpan
- * @typedef {{seg:any, span:BandSpan, forms:string[], group:string, join:string, family:boolean, at:number, joined?:boolean}} RailBand */
+ * @typedef {{seg:any, span:BandSpan, forms:string[], group:string, join:string, family:boolean, at:number, joined?:boolean}} RailBand
+ */
 function railBand(seg, span, at) {
   const up = (t) => (t ? String(t).toUpperCase() : '');
   return /** @type {RailBand} */ ({
@@ -175,30 +136,9 @@ function railBand(seg, span, at) {
 }
 
 /**
- * The Volumes rail's names on this frame: each band's longest form that fits,
- * placed by the shared law (placeRailLabelsSliding). A name wider than its
- * band times the rows (on r rows every r-th name shares a row), or one no row
- * can take, steps its family down to the next form and the rail is placed
- * again (w4 review: "HOLY DAYS" was dropped at 732 x 360 and 19 of 21 names on
- * a portrait phone; never drop, abbreviate). A family steps down together
- * (Volumes I-VII, Words to Live By I-II, the studies), to its numerals or to one name over all its bands.
- * At the numerals the first of them keeps the word: "VOL I, II, III".
- *
- * Only a band wholly in the view decides its family's form (w4 fix round 2:
- * a band cut to a sliver by the view's edge on a zoom failed the room test and stepped its whole family down, so a
- * pan flipped "VOL III | VOL IV | VOL V" to "V3 | V4 | V5 | V6 | V7" and back).
- * A cut band takes its family's form, or
- * no name (its tick stays) until enough of it is on screen, and gives way to
- * the whole bands where the rows are short of room. Only a name already at
- * its tiniest form is left unprinted for want of room.
- *
- * One row first (w4 readdown item 3: on a PC HOLY DAYS stood raised on a
- * second row over TIMOTHY and MTAM, where r2-05 names the rail on one row):
- * the rail takes the fewest rows, up to the frame's, on which every whole
- * band is named, abbreviating only as far as that row count needs. Where no
- * number of rows holds them all (a panel beside the web), a name with no room
- * is left out, as on the Bible's shelf: the nav badges that stood in (LR, TB,
- * HD) said nothing to a reader, and a tap or a zoom names the place.
+ * The Volumes rail's names, on the fewest rows that name every whole band. A name with no room steps its whole family
+ * down to a shorter form. Only bands wholly in view decide it: a sliver at the edge would flip every name as the reader
+ * pans. Where nothing fits, the tick stays and a tap or a zoom names it.
  * @param {CanvasRenderingContext2D} ctx  its font and tracking set
  * @param {RailBand[]} bands
  * @param {{width:number, pad:number, inset:number, rows:number}} o
@@ -222,8 +162,7 @@ function joinedBand(family) {
 }
 
 /**
- * placeRailNames on a given number of rows: the names, and whether every
- * whole band is named.
+ * placeRailNames on a given number of rows: the names, and whether every whole band is named.
  * @param {CanvasRenderingContext2D} ctx
  * @param {RailBand[]} bands
  * @param {{width:number, pad:number, inset:number, rows:number}} o
@@ -237,9 +176,12 @@ function placeRailNamesOn(ctx, bands, o) {
     if (w == null) { w = ctx.measureText(t).width; widths.set(t, w); }
     return w;
   };
-  /** A family at its numerals, the last of its own words: its first band keeps the form before. */
+  /** At its numerals, the last of its own words, a family's first band keeps the form before: "VOL I, II, III". */
   const atNumerals = (b) => b.family && b.forms.length > 1 && (step.get(b.group) || 0) === b.forms.length - 1;
-  /** The band's name at its family's form, `lead` for the numerals' first; its `fits` is false when the band has no room for it. */
+  /**
+   * The band's name at its family's form, `lead` for the numerals' first; `fits` is false when the band has no room for
+   * it.
+   */
   const nameOf = (b, lead) => {
     const { forms, at } = b;
     const t = Math.min(step.get(b.group) || 0, forms.length - 1);
@@ -248,20 +190,17 @@ function placeRailNamesOn(ctx, bands, o) {
     const lo = w / 2 + o.inset, hi = o.width - w / 2 - o.inset;
     const x = lo > hi ? o.width / 2 : Math.min(hi, Math.max(lo, b.span.labelX));
     return {
-      // on one row a name may run past its band by sliding right over it (half of it), and its
-      // neighbours over theirs: the room test is the two rows' test, and the placement decides
+      // on one row a name may slide past its band, and its neighbours over theirs: the placement decides
       fits: w <= b.span.room * Math.max(2, o.rows), last,
       item: { label, x, w, min: Math.max(lo, b.span.labelX - b.span.room / 2), max: Math.min(hi, b.span.labelX + b.span.room / 2), b, at },
     };
   };
-  // one row: a crowded name moves its neighbours either way over their bands; on more rows a
-  // name slides right only, to the row needing least (w4)
+  // on one row a crowded name moves its neighbours either way over their bands; on more rows it only slides right
   const place = (list) => (o.rows === 1 ? placeRailLabelsRow(list, o.pad) : placeRailLabelsSliding(list, o.pad, o.rows));
-  // half a device px of slack: a fit camera's ends land on 0 and the width, give or take rounding
-  // a family's one name is whole where the view holds enough of its bands to stand under it
+  // Half a device px of slack: a fit camera's ends land on 0 and the width, give or take rounding.
   const isWhole = (b) => (b.joined ? b.span.room >= measure(b.forms[0]) : b.span.x0 >= -0.5 && b.span.x1 <= o.width + 0.5);
   const named = bands.filter((b) => b.forms.length);
-  /** The bands as this pass names them: a family past its own forms is one band under its joined name. */
+  /** A family past its own forms is one band under its joined name. */
   const asNamed = () => {
     const out = [], done = new Set();
     for (const b of named) {
@@ -289,8 +228,7 @@ function placeRailNamesOn(ctx, bands, o) {
     at.forEach((p, i) => {
       if (p.row >= 0) return;
       if (!list[i].last) { down.add(list[i].b.group); return; }
-      // a name already at its tiniest (MTAM, ODDS) makes room on one row by its nearest
-      // neighbour that can still step down, the left one first
+      // a name already at its shortest makes room by its nearest neighbour that can still step down, the left one first
       if (o.rows !== 1) return;
       for (let d = 1; d < list.length; d++) {
         const j = [i - d, i + d].find((k) => k >= 0 && k < list.length && !list[k].last && at[k].row >= 0);
@@ -300,12 +238,12 @@ function placeRailNamesOn(ctx, bands, o) {
     if (!down.size || pass >= 12) break;
     for (const g of down) step.set(g, (step.get(g) || 0) + 1);
   }
-  // 2. a cut band (at most one at each end) joins at its family's form, and a whole one too narrow
-  // for its shortest name does where its neighbours leave room: each only if every name so far keeps its row
+  // 2. A cut band joins at its family's form, and a whole one too narrow for its shortest name where its neighbours
+  // leave room: each only if every name so far keeps its row.
   const extra = [];
   for (const b of cuts) {
     const n = nameOf(b, false);
-    // at the numerals a band cut at the left stands before the word its family leads with: no name
+    // at the numerals a band cut at the left would stand before the word its family leads with
     const before = atNumerals(b) && [...leads].some((x) => x.group === b.group && x.at > b.at);
     if (n.fits && !before) extra.push(n.item);
   }
@@ -322,44 +260,21 @@ function placeRailNamesOn(ctx, bands, o) {
 }
 
 /**
- * A position on the VOT rail → device px, THROUGH the camera.
- *
- * The VOT rail is still its own even axis — the corpus has no verse-count
- * geometry to honour, so its letters are spread evenly and sparse early data
- * stays legible instead of bunched. What changed is "evenly across WHAT".
- * Spreading across the VIEWPORT pins the rail to the screen, so the reader
- * zooms the Bible half while the Volumes half sits still (Corbin, 2026-09-05).
- * Spreading across the same VERSE SPAN the bottom rail uses, and mapping that
- * through the same camera, keeps the axis even and makes both halves move
- * together. At fit zoom the two forms are algebraically equal, so the overview
- * does not move at all — pinned by rail-camera.test.js.
- *
- * This is the ONLY place a rail position becomes an x. Three call sites used
- * to do it by hand (the endpoint and both ends of every collection band), and
- * a fix that moved one and not the others would be worse than no fix: before,
- * every reading was wrong and they at least AGREED.
- *
- * w4 (r2-05): a position is a letter's index, and the rail's own unit
- * (personal-graph's railUnit, the collections' slots) is what the Volumes
- * camera (opts.votX) and the shared span see; with the slots equal, every
- * collection takes the same width and its letters share it evenly.
- *
+ * A letter's index as device px on the Volumes rail: the only place one becomes an x, or the ticks, names and feet
+ * would disagree. Letters are spread over the verse span the bottom rail uses, not over the viewport, so both halves
+ * move together.
  * @param {number} pos — rail position, 0..votRail.total (a letter's middle is i + 0.5)
  * @param {{verseX:(v:number)=>number, votX?:(u:number)=>number, votRail:{total:number, span?:number}, verseTotal:number}} opts
- *   votX: a rail UNIT (0..votRail.span) to device px, the Volumes camera's map
+ * votX: a rail UNIT (0..votRail.span) to device px, the Volumes camera's map
  * @returns {number}
  */
 export function votRailX(pos, opts) {
   const total = opts.verseTotal;
-  // A missing verseTotal makes every top-rail x NaN: an invisible rail and a
-  // dead hit test, which reads as a rendering bug rather than the wiring bug
-  // it is. A null must never be able to impersonate a value.
+  // without it every top-rail x is NaN: an invisible rail and a dead hit test
   if (!(total > 0)) {
     throw new TypeError('rail-renderer: opts.verseTotal (the camera verse count) is required');
   }
-  // r2: the Volumes rail carries its OWN camera when the screen gives one
-  // (opts.votX), so the two rails zoom and pan independently; a caller with
-  // one camera keeps the shared-span mapping.
+  // The rail's own camera, when the screen gives one: the two rails then zoom and pan apart.
   const rail = opts.votRail;
   const u = railUnit(rail, pos);
   if (opts.votX) return opts.votX(u);
@@ -367,17 +282,10 @@ export function votRailX(pos, opts) {
 }
 
 /**
- * Where one collection's band sits on screen, and the room its name has.
- *
- * `null` when the band has left the frame entirely: at depth most of the rail
- * is off screen, and a band nobody can see is not measured or painted. A band
- * the frame CUTS keeps its label over the visible part — a name printed at the
- * true midpoint of a forty-screen-wide band is a name nobody ever sees. Both
- * clips are no-ops at fit zoom, where every band lies inside [0, width].
- *
+ * Where one collection's band sits on screen and the room its name has; null when it is wholly off the frame.
  * @param {{start:number, count:number}} seg
  * @param {{verseX:(v:number)=>number, votRail:{total:number}, verseTotal:number,
- *   width:number}} opts
+ * width:number}} opts
  * @returns {{x0:number, x1:number, labelX:number, room:number}|null}
  */
 export function segmentSpan(seg, opts) {
@@ -389,12 +297,10 @@ export function segmentSpan(seg, opts) {
 }
 
 /**
- * The on-screen point of one endpoint. Both rails go through the same camera;
- * only the axis differs (see votRailX).
- *
+ * The on-screen point of one endpoint.
  * @param {{rail:number, pos:number}} side
  * @param {{verseX:(v:number)=>number, votRail:{total:number}, verseTotal:number,
- *   width:number}} opts
+ * width:number}} opts
  * @param {{bottomY:number, topY:number}} rails
  * @returns {[number, number]}
  */
@@ -404,13 +310,8 @@ export function endpointPoint(side, opts, rails) {
 }
 
 /**
- * Where an off-screen foot is drawn (fix-review #1, C16/C17). A foot on screen
- * (within EDGE_MARGIN) is its true x. Past the margin the distance d is drawn
- * as k ln(1 + d / k), k = scale * width: the same slope at the margin (C1, so
- * a foot crossing the edge moves its line smoothly), monotone, ever slower,
- * never back on screen. A foot one screen off still reads as one screen off;
- * one forty screens off reads farther, but its line still crosses the gap on
- * screen instead of running level to a foot nobody can see.
+ * Where an off-screen foot is drawn: past EDGE_MARGIN, k ln(1 + d / k), k = scale * width. Same slope at the margin and
+ * never back on screen, so a foot crossing the edge moves its line smoothly.
  * @param {number} x the true x, device px
  * @param {number} width
  * @param {number} scale FAR_FOOT or LOCAL_FAR_FOOT
@@ -422,36 +323,15 @@ export function drawnFootX(x, width, scale) {
   return x;
 }
 
-/** smoothstep: the S-curve's x runs a -> b along it (its control points sit over the feet). */
+/** smoothstep: the S-curve's x runs a -> b along it, as its control points sit over the feet */
 const smooth = (t) => t * t * (3 - 2 * t);
 /** The inverse of smoothstep on [0, 1]: the t at which the S-curve has run share s of its width. */
 const unsmooth = (s) => 0.5 - Math.sin(Math.asin(1 - 2 * s) / 3);
 
 /**
- * The thread: ONE smooth curve at every zoom, sampled over the part on screen
- * (Q8: "smooth S-curve fans ... with vertical tangents at both ends and no
- * elbows"; item 33).
- *
- * The r2 thread hid a line with no foot on screen and bent a line to a far
- * foot into a rise and a level run along the far rail: an elbow by the rail,
- * and a line that sheared away from its foot as one rail zoomed. w3 drew the
- * curve to the TRUE far foot, which at 20x runs level across the screen (the
- * smear, fix-review #1). Here a foot on screen is exact, a foot off it is
- * drawn at drawnFootX, and the curve runs between those drawn feet:
- *   - across the rails, the cubic with its control points straight over each
- *     foot: x runs a -> b as smoothstep(t), so the visible part is a t range
- *     in closed form (the inverse smoothstep) and is sampled densely however
- *     far off the other foot is; vertical at both feet, no elbow anywhere;
- *   - along one rail, a half-ellipse between the feet, bulging into the gap:
- *     LOCAL_ARC_GAP of it tall for a short span (the spec's rail-local arcs),
- *     width / height LOCAL_ARC_ASPECT for a longer one up to LOCAL_ARC_MAX of
- *     the gap, its visible part a range of the angle (acos);
- *   - a foot on screen is the exact first or last point; a line whose curve
- *     never crosses the screen is null (nothing to draw or pick), and a line
- *     that crosses with no foot on screen is a fly-over, drawn (Q3 ii).
- * The returned points carry `cls`: 'anchored' (both feet on screen), 'leg'
- * (one) or 'fly' (none).
- *
+ * One smooth curve at every zoom, sampled only over the part on screen: across the rails a cubic, along one rail a
+ * half-ellipse into the gap. Null when it never crosses the screen. The points carry `cls`: 'anchored' (both feet on
+ * screen), 'leg' (one) or 'fly' (none).
  * @param {[number, number]} a
  * @param {[number, number]} b
  * @param {boolean} crossRail
@@ -461,13 +341,11 @@ const unsmooth = (s) => 0.5 - Math.sin(Math.asin(1 - 2 * s) / 3);
 export function threadPath(a, b, crossRail, o) {
   const W = o.width, nMax = o.n || 24;
   const gap = o.gap || W;
-  // o.eps (device px): as many samples as keep the drawn line within eps of
-  // its curve, from 4 to nMax; without it every path takes nMax
+  // o.eps (device px): as many samples as keep the line within eps of its curve, 4 to nMax; without it, nMax
   const count = (turn, len, k) => (o.eps > 0 ? Math.max(4, Math.min(nMax, Math.ceil(k * Math.sqrt((turn * len) / o.eps)))) : nMax);
   const lo = -EDGE_MARGIN, hi = W + EDGE_MARGIN;
   const onA = a[0] >= lo && a[0] <= hi, onB = b[0] >= lo && b[0] <= hi;
-  // the drawn feet: exact on screen, projected off it (monotone, so a line
-  // crosses the screen exactly when its true feet's span does)
+  // the projection is monotone: a line crosses the screen exactly when its true feet's span does
   const far = crossRail ? FAR_FOOT : LOCAL_FAR_FOOT;
   if (!onA) a = [drawnFootX(a[0], W, far), a[1]];
   if (!onB) b = [drawnFootX(b[0], W, far), b[1]];
@@ -484,8 +362,7 @@ export function threadPath(a, b, crossRail, o) {
     const t0 = s0 <= 0 ? 0 : unsmooth(s0), t1 = s1 >= 1 ? 1 : unsmooth(s1);
     const c1y = a[1] + dy * RIBBON_BOW, c2y = b[1] - dy * RIBBON_BOW;
     const yAt = (t) => { const u = 1 - t; return u * u * u * a[1] + 3 * u * u * t * c1y + 3 * u * t * t * c2y + t * t * t * b[1]; };
-    // the heading turns monotonically to the middle (t = 0.5) and back, so
-    // the turning over [t0, t1] is exact from three headings
+    // the heading turns monotonically to the middle (t = 0.5) and back, so three headings give the exact turning
     const head = (t) => { const u = 1 - t; return Math.atan2(Math.abs(3 * ((c1y - a[1]) * u * u + 2 * (c2y - c1y) * u * t + (b[1] - c2y) * t * t)), Math.abs(6 * dx * t * u)); };
     const tm = Math.min(t1, Math.max(t0, 0.5));
     const turn = Math.abs(head(t0) - head(tm)) + Math.abs(head(tm) - head(t1));
@@ -509,8 +386,7 @@ export function threadPath(a, b, crossRail, o) {
     } else if (!onA) return null;
     // a lone visible foot is the left one when the path runs left to right
     const left = a[0] <= b[0] ? onA : onB, right = a[0] <= b[0] ? onB : onA;
-    // the heading runs from straight up (or down) at the left foot through
-    // level at the top to straight down at the right: monotone in the angle
+    // straight up (or down) at the left foot, level at the top, straight down at the right: monotone in the angle
     const head = (th) => Math.atan2(ry * Math.cos(th), rx * Math.sin(th));
     const rise = th0 > Math.PI / 2 && th1 < Math.PI / 2 ? 2 - Math.sin(th0) - Math.sin(th1) : Math.abs(Math.sin(th0) - Math.sin(th1));
     const n = count(Math.abs(head(th1) - head(th0)), rx * Math.abs(Math.cos(th1) - Math.cos(th0)) + ry * rise, CHORD_ARC);
@@ -528,9 +404,7 @@ export function threadPath(a, b, crossRail, o) {
 }
 
 /**
- * A rail-local arc's height for its drawn span: LOCAL_ARC_GAP of the gap for a
- * short one, width / height LOCAL_ARC_ASPECT for a longer one, never past
- * LOCAL_ARC_MAX of the gap (it never reaches the far rail).
+ * A rail-local arc's height for its drawn span; never past LOCAL_ARC_MAX, so it never reaches the far rail.
  * @param {number} span device px
  * @param {number} gap device px
  */
@@ -539,11 +413,8 @@ function localArcHeight(span, gap) {
 }
 
 /**
- * Where sample f (0..1) of a visible range falls. A line turns fastest at its
- * feet (from the rail's vertical to its heading), so the samples crowd toward
- * each visible foot and the drawn polyline keeps the curve's own smooth turn
- * instead of a corner: both feet in view, an even ease; one foot, quadratically
- * toward it, where a far foot makes the turn a few px tall; a fly-over, even.
+ * Where sample f (0..1) of a visible range falls. A line turns fastest at its feet, so the samples crowd toward each
+ * visible one, or the drawn line has a corner there.
  * @param {number} f
  * @param {boolean} first the range's first end is a visible foot
  * @param {boolean} last the range's last end is a visible foot
@@ -556,8 +427,8 @@ function spacing(f, first, last) {
 }
 
 /**
- * How much a foot at x holds its line's ink to its rail's zoom: 1 on screen,
- * easing to 0 over PRESENCE_FADE of the width past the edge.
+ * How much a foot at x holds its line's ink to its rail's zoom: 1 on screen, easing to 0 over PRESENCE_FADE of the
+ * width past the edge.
  * @param {number} x device px
  * @param {number} W
  */
@@ -569,23 +440,8 @@ function presence(x, W) {
 }
 
 /**
- * The zoom a line's ink follows: each rail's zoom, held by its foot's
- * presence on screen. Both feet in view: the deeper rail's zoom; one foot:
- * its rail's (at least the shallower rail's, so never under it); none (a
- * fly-over): what its feet's presence holds, near the view's depth while
- * they sit just past the edges and the overview's ink once they are far,
- * never less. Continuous as a foot crosses the edge, so panning never pops
- * a line's ink.
- *
- * A fly-over does NOT take the view's depth (fix-review #12 asked for it
- * once the geometry stopped fly-overs reading as a sky). Its on-screen part
- * is the middle of a curve whose feet are both past the edges, so a
- * corridor of them (Vol I-VII to the Gospels, the studies to the Law) lies
- * in one shallow ribbon whatever the feet's projection, and at the view's
- * depth that ribbon saturated: on e2e-myweb-r2's T arm (both rails 16x) the
- * band's pixels at full ink were 0.139 of it at 800x360 and 0.073 at
- * 1920x1080 against 0.060 and 0.006 with this law (the base's r2 picture
- * 0.064 and 0.024): the sky C17 forbids.
+ * The zoom a line's ink follows: each rail's zoom, held by its foot's presence on screen, so panning never pops a
+ * line's ink. A fly-over does not take the view's depth: a corridor of them would fuse into a solid sky.
  * @param {number} zA the zoom of foot a's rail
  * @param {number} pA foot a's presence
  * @param {number} zB the zoom of foot b's rail
@@ -596,13 +452,8 @@ function lineZoom(zA, pA, zB, pB) {
 }
 
 /**
- * This frame's ink rungs: INK_RUNGS zooms log-spaced from the shallower rail's
- * zoom to the deeper's, both ends exact (a line with a foot on screen never
- * leaves that range), so a thread on a zoomed rail is that rail's ink exactly
- * and one hanging from the other rail is the other's; only threads whose feet
- * sit in the fade past an edge take a rung between. One rung when the rails
- * share a zoom. The fly-overs take their own: inkRungs(1, the deeper zoom),
- * from the overview's ink to the deeper rail's.
+ * INK_RUNGS zooms, log-spaced from the shallower rail's to the deeper's, both ends exact; one rung when the rails share
+ * a zoom.
  * @param {number} zB
  * @param {number} zV
  */
@@ -618,11 +469,8 @@ function inkRungs(zB, zV) {
 }
 
 /**
- * Layers a corridor keeps at this alpha: the full count is the one past which
- * one more thread moves a pixel by under 1/255; the live count is LIVE_CAP;
- * between them the cap is chosen so the corridor's COVERAGE eases linearly
- * (smoothstep) in the fraction, never the layer count, because coverage is
- * what the eye sees and the first layers carry most of it.
+ * Layers a corridor keeps at this alpha: past the full count one more thread moves a pixel by under 1/255. Between that
+ * and LIVE_CAP its coverage eases, not the layer count: coverage is what the eye sees.
  * @param {number} alpha
  * @param {number} f 0 live .. 1 full
  */
@@ -640,21 +488,9 @@ export function layerCap(alpha, f) {
 }
 
 /**
- * The context's stroke batches. A thread's ink must ACCUMULATE where threads
- * overlap (a corridor of forty citations reads darker than one; R1), and
- * overlapping segments of ONE path are painted once, so a thread cannot share
- * a path with a thread it runs along. Two threads run along each other when
- * EITHER end sits within a few stroke widths of the other's on screen: at 1x
- * forty Matthew notes to one letter converge on it and overlap for half their
- * length whatever verses they leave from. So within a colour bin the threads
- * are sorted by their Bible end and each takes the lowest layer no such
- * neighbour (either end within `near` device px) already holds. Corridor
- * members get their own layers; threads that merely cross share one, and
- * lose accumulation only at the crossing. The 5080
- * read 8.3 ms a frame with a stroke per thread (2,100 strokeStyle changes
- * and stroke() calls) and 4.2 with one path: the batches bring the count to
- * the number of (bin, layer) pairs in view. One set of batches per ink rung
- * (the drawer keeps them apart): a rung is one alpha and one width.
+ * The context's stroke batches. Overlapping segments of one path are painted once, so threads that run along each other
+ * may not share a path, or they would not darken. Each takes the lowest layer that no neighbour holds; a stroke per
+ * thread would double the frame's time.
  */
 class ContextBatches {
   constructor() {
@@ -687,17 +523,14 @@ class ContextBatches {
     th.sort((p, q) => p.bin - q.bin || p.bx - q.bx);
     /** @type {Map<number, Array<Array<[number, number]>>>} */
     const paths = new Map();
-    // Layers beyond which one more thread moves a pixel by under 1/255 at this
-    // alpha: (1 - alpha)^n * 255 < 1. 0.08 at 1x needs 67 of them, 0.30 needs
-    // 16; past the cap threads share and nothing shows.
+    // past this many layers one more shows nothing: the rest share
     const cap = layerCap(alpha, capFraction == null ? 1 : capFraction);
     const held = new Int32Array(cap + 1);   // stamp = i + 1 when a neighbour holds that layer
     let binStart = 0;
     for (let i = 0; i < th.length; i++) {
       const e = th[i];
       if (i > 0 && th[i - 1].bin !== e.bin) binStart = i;
-      // neighbours by the Bible end are adjacent in the sort; by the Volumes
-      // end they can be anywhere in the bin
+      // neighbours by the Bible end are adjacent in the sort; by the Volumes end they can be anywhere in the bin
       for (let j = i - 1; j >= binStart; j--) {
         if (e.bx - th[j].bx <= near || Math.abs(th[j].tx - e.tx) <= near) held[th[j].layer] = i + 1;
       }
@@ -710,8 +543,7 @@ class ContextBatches {
       list.push(e.pts);
     }
     let n = 0;
-    // keys sort by bin, then layer: consecutive paths share a style, and a
-    // strokeStyle set is a colour parse the canvas need not repeat
+    // by bin, then layer: paths in a row share a style, and setting strokeStyle parses a colour each time
     const keys = [...paths.keys()].sort((p, q) => p - q);
     if (glow && glow.alpha > 0 && glow.width > 0 && th.length) {
       const core = ctx.lineWidth;
@@ -778,9 +610,8 @@ function distanceToPath(pts, px, py) {
 }
 
 /**
- * One reader's link in this frame: its two feet and the path it is drawn
- * along. The draw, the pick and the Nearby order all read this, so what the
- * list calls near is what the eye sees near (item 29).
+ * One reader's link in this frame. The draw, the pick and the Nearby order all read this, so what the list calls near
+ * is what the eye sees near.
  * @param {any} personal
  * @param {number} i
  * @param {any} opts
@@ -793,7 +624,6 @@ function linkGeometry(personal, i, opts, rails) {
   return { a, b, pts: linkPathOf(personal, i, a, b, opts, rails) };
 }
 
-/** A reader's link's drawn path between its feet a and b (linkGeometry's, and the pick's once its prefilter passes). */
 function linkPathOf(personal, i, a, b, opts, rails) {
   const gap = Math.abs(rails.bottomY - rails.topY);
   const cross = personal.aRail[i] !== personal.bRail[i];
@@ -814,15 +644,13 @@ function underlayGeometry(underlay, i, opts, rails) {
   return { a, b, pts: underlayPathOf(a, b, opts, rails) };
 }
 
-/** One of Timothy's threads' drawn path between its feet. */
 function underlayPathOf(a, b, opts, rails) {
   return threadPath(a, b, true, { width: opts.width, gap: Math.abs(rails.bottomY - rails.topY), n: 24, eps: EPS_CONTEXT * (opts.DPR || 1) });
 }
 
 /**
- * A pick at px misses a line whose DRAWN feet do not span px (within tol):
- * the drawn path never leaves that span, so the picks skip such a line
- * before building its path (fix-review #5: w3 built every path first).
+ * A pick at px misses a line whose drawn feet do not span px (within tol), as its path never leaves that span: asked
+ * before the path is built.
  * @param {[number, number]} a
  * @param {[number, number]} b
  * @param {boolean} cross
@@ -837,8 +665,7 @@ function missesX(a, b, cross, width, px, tol) {
 }
 
 /**
- * How far a line passes from the middle of the view (mid-width, mid-gap):
- * along its drawn path when it has one on screen, else from its nearer foot.
+ * How far a line passes from the middle of the view: along its drawn path, else from its nearer foot.
  * @param {{a:[number, number], b:[number, number], pts:Array<[number, number]>|null}} geo
  * @param {number} cx
  * @param {number} cy
@@ -849,9 +676,7 @@ function distanceFromMiddle(geo, cx, cy) {
 }
 
 /**
- * Every reader's link, the one passing nearest the middle of the view first
- * (the Nearby list on My Web, item 29: it was the first 36 in store order).
- * Ties keep store order.
+ * Every reader's link, the one passing nearest the middle of the view first (the Nearby list). Ties keep store order.
  * @param {any} personal
  * @param {any} opts railOpts()
  * @returns {Array<{index:number, distance:number}>}
@@ -868,8 +693,7 @@ export function nearestLinks(personal, opts) {
 }
 
 /**
- * Timothy's threads nearest the middle of the view, up to `limit` (the
- * Nearby list's fallback while the reader has no link).
+ * Timothy's threads nearest the middle of the view, up to `limit`: the Nearby list while the reader has no link.
  * @param {any} underlay
  * @param {any} opts railOpts()
  * @param {number} limit
@@ -887,24 +711,17 @@ export function nearestUnderlay(underlay, opts, limit) {
 }
 
 /**
- * The My Web ink law. z = the corpus's on-screen width / the screen width: 1 at the overview, 1.8^n after n steps.
- *
- * Context (the Volumes' own citations) is faint per thread at the overview, so corridors glow where citations pile up
- * and a lone thread whispers. It rises with zoom only until a PLATEAU: past that depth is carried by width (0.8 to
- * 1.6 px at 40x) and nothing brightens (Corbin, 2026-09-12: colors that get brighter and brighter on zooming in are
- * "odd and feels confusing"). Each thread with a foot on screen carries a soft glow, stroked once a source so that it
- * does not pile up. A higher CONTEXT_FLOOR flattens the corridors the walk measures (tools/e2e-myweb.mjs R1a).
- *
- * The reader's own links are the only saturated ink: one warm gold (sw-ink myWebReader), 1.5 px at the overview to
- * 2.3 px at 40x, so that a link's core still holds 5x a thread where the thread reaches its plateau.
+ * The My Web ink law; z is the corpus's on-screen width over the screen's. Timothy's threads are faint, so corridors
+ * glow where citations pile up. They brighten with zoom only to a plateau, and past it depth is carried by width: the
+ * owner finds colors that get brighter and brighter on zooming in odd and confusing.
  */
-/** Where the context's zoom ramp stops (call 07; C14); the default look past 5.8x (w4). */
+/** Where the context's zoom ramp stops. */
 export const CONTEXT_PLATEAU = 0.30;
-/** The context alpha's hard bound (the walk's knob may raise the plateau to it, never past). */
+/** The context alpha's hard bound: the walk's knob may raise the plateau to it, never past. */
 export const CONTEXT_CEILING = 0.70;
-/** The overview's context alpha (w4: with the glow, r2-05's teal reads at fit; through w3 0.06, "a haze"). */
+/** The overview's context alpha. Higher flattens the corridors that tools/e2e-myweb.mjs measures. */
 export const CONTEXT_FLOOR = 0.08;
-/** The soft glow under Timothy's threads (r2-05): this wide past the core, CSS px, at this share of the core's alpha. */
+/** The glow under Timothy's threads: this wide past the core, CSS px, at this share of the core's alpha. */
 export const CONTEXT_GLOW_WIDTH = 4;
 export const CONTEXT_GLOW_SHARE = 0.5;
 export function personalInk(z, ceiling) {
@@ -913,21 +730,16 @@ export function personalInk(z, ceiling) {
   const t = Math.min(1, Math.log(zz) / Math.log(40));
   const alpha = Math.min(cap, CONTEXT_FLOOR * Math.pow(zz, 0.75));
   return {
-    // each thread's rgb is its source's (MY_WEB_SOURCES, the sw-ink myWeb*
-    // rows); only the alpha and width are the ink law's.
+    // only the alpha and width are the ink law's: each thread's rgb is its source's (MY_WEB_SOURCES)
     context: { alpha, width: 0.8 + 0.8 * t, glow: { alpha: alpha * CONTEXT_GLOW_SHARE, width: CONTEXT_GLOW_WIDTH } },
-    // the reader's link (sw-ink myWebReader: .95, 1.5 px), thickening with depth
-    // to 2.3 px at 40x so it stays at least 5x a context thread's ink to 5.8x
-    // and 6x with its halo to 40x
+    // thickens with depth, so the reader's link stays well over a context thread's ink
     link: { alpha: 0.95, width: 1.5 + 0.8 * t, halo: 7, haloAlpha: 0.16, dot: 3, dotSolo: 4, ring: 5.5,
       hoverWidth: 2.5 + 0.6 * t, hoverHalo: 11, hoverHaloAlpha: 0.3 },
   };
 }
 
 /**
- * The two rails and the Volumes rail's ticks; the names are placed here (the
- * ticks and the names share one walk of the bands) and painted last, by
- * drawRailNames, over everything else.
+ * The names are placed here, in the same walk of the bands, and painted last by drawRailNames.
  * @param {CanvasRenderingContext2D} ctx
  * @param {any} opts
  * @param {{bottomY:number, topY:number}} rails
@@ -936,7 +748,6 @@ export function personalInk(z, ceiling) {
 function drawRails(ctx, opts, rails) {
   const { width, DPR, votRail } = opts;
   const nf = nameFrame(opts);
-  // the Bible rail (the canon's baseline ink) and the Volumes rail (spec §4.2)
   ctx.lineWidth = DPR;
   ctx.strokeStyle = inkCss('baseline');
   ctx.beginPath();
@@ -948,15 +759,10 @@ function drawRails(ctx, opts, rails) {
   ctx.stroke();
   if (!votRail || !votRail.segments || !(votRail.total > 0)) return null;
 
-  // The ticks stay under the names' baseline (fix-review #3): on a PC the
-  // names sit 14 px over the rail, clear of 7 px ticks; on the phone the
-  // header leaves a 28 px band and the lower row sits 8 px over the rail
-  // (clear of a pin's ring), and the ticks there rise only 2 px over it and
-  // reach below it instead (and so on a narrow frame, its lowest row at 8 too).
+  // The ticks stay under the names' baseline: on the phone the lower row is 8 px over the rail, so they reach below it
+  // instead.
   const letterTick = nf.low ? [2, 2] : [4, 0], bandTick = nf.low ? [2, 5] : [7, 4];
-  // letter ticks, 4 px, once a collection's letters stand apart: each
-  // collection has its own pitch (w4, the slots), so each decides for its own
-  // letters, and only the letters on screen are visited
+  // each collection has its own pitch, and only the letters on screen are visited
   ctx.strokeStyle = inkCss('volumesTick');
   ctx.beginPath();
   for (const seg of votRail.segments) {
@@ -975,25 +781,12 @@ function drawRails(ctx, opts, rails) {
   }
   ctx.stroke();
 
-  // the collections: a tick at each band's start, its name above the rail
+  // a tick at each band's start, its name above the rail
   const size = nf.size * DPR;
   ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
   ctx.font = '500 ' + size + 'px ' + WEB_FONT_FAMILY;
   setTracking(ctx, 0.10 * size);
-  // Measure before drawing: collection names are long ("Words To Live By:
-  // Part One"), and a name wider than its band times the rows steps down to
-  // a shorter form (placeRailNames, w4 review), never dropped for that alone.
-  // The rows are then given by the placement law both rails share
-  // (rail-labels.js): a name stands centred over its band on the first row
-  // with room for it there, a gap of NAME_GAP_EM from its neighbours (a word
-  // space is 0.4 em), slides on the row needing least only when none has,
-  // and steps down to a shorter form when no row has room. Every
-  // band keeps its tick either way. A name is kept inside the screen (a band
-  // cut by the edge printed its name past it: "VOL I" at x = 0 on the phone,
-  // fix-review #3) and may slide right, over its own band (half of it), to
-  // take a row rather than drop to the next one ("LAMB" by MTAM, fix-review
-  // #13); w4 asks each row in turn (placeRailLabelsSliding), where the slide
-  // looked only at the previous name and could leave the next one no row.
+  // every band keeps its tick, whether or not its name finds room
   const bands = [];
   const pad = Math.max(5 * DPR, NAME_GAP_EM * size), inset = 4 * DPR;
   ctx.strokeStyle = inkCss('volumesTick');
@@ -1006,18 +799,10 @@ function drawRails(ctx, opts, rails) {
     ctx.stroke();
     if (span.room > 0) bands.push(railBand(seg, span, bands.length));
   }
-  // up to two rows on a PC (136 and 120, names 116-136) and a landscape phone
-  // (w4: 8 and 20 px over the rail), three on a narrow frame (8, 20, 32), so all
-  // 21 collections are named from a 360 px portrait phone up; through w3 the
-  // phone kept one row and dropped five (VOL VII, WTLB I, BLESSED, TIMOTHY,
-  // TRINITY). w5: the fewest of them that names every collection, one on a PC
-  // and a landscape phone (r2-05's one row). A name no row can take in any form
-  // keeps its tick and shows on a zoom.
   const placed = placeRailNames(ctx, bands, { width, pad, inset, rows: nf.rows.length })
     .map((nm) => ({ label: nm.label, x: nm.x, w: nm.w, b: nm.b, y: rails.topY - nf.rows[nm.row] * DPR }));
-  // a name moved along by its neighbour stands over part of the next band: a press on it means it
-  // (pickShelf). The rows are 12 px apart. The studies' one name is each of theirs, so there the
-  // band under the press tells
+  // A name moved along by its neighbour stands over part of the next band: a press on it means it (pickShelf). A joined
+  // name is each of its bands', so there the band under the press tells.
   if (opts.hits) {
     for (const { x, y, w, b } of placed) {
       if (!b.joined) opts.hits.push({ x0: x - w / 2, x1: x + w / 2, y0: y - 11 * DPR, y1: y + DPR, hit: { kind: 'shelf', segment: votRail.segments.indexOf(b.seg) } });
@@ -1028,13 +813,8 @@ function drawRails(ctx, opts, rails) {
 }
 
 /**
- * The Volumes rail's names and its overline, painted after every line and
- * pin. On the phone the names sat 4 px over the rail (8 since the w4 review)
- * and a reader's pin (5.5 px) reached up into them; painted before the links, the gold printed
- * over "VOL I" and "REBUKE" (fix-review 2 #3). Each name is cut out of what
- * lies under it first, a KNOCKOUT px stroke in the canvas ink (the canon's
- * chosen foot rings the same way), then filled, so the type always reads
- * whole and a pin under it shows round it.
+ * Painted after every line and pin. Each name is first cut out of what lies under it with a stroke in the canvas ink,
+ * so the type always reads whole.
  * @param {CanvasRenderingContext2D} ctx
  * @param {any} opts
  * @param {{bottomY:number, topY:number}} rails
@@ -1050,11 +830,9 @@ function drawRailNames(ctx, opts, rails, placed) {
   ctx.lineWidth = 2 * KNOCKOUT * DPR;
   ctx.strokeStyle = inkCss('canvas');
   for (const nm of placed.names) ctx.strokeText(nm.label, nm.x, nm.y);
-  // every placed name in the one ink, the second row's too (fix-review #13)
   ctx.fillStyle = inkCss('volumesLabel');
   for (const nm of placed.names) ctx.fillText(nm.label, nm.x, nm.y);
-  // the overline names the rail, in the left gutter over its names (PC and a
-  // narrow frame: a landscape phone's header sits where it would go)
+  // not on a landscape phone: its header sits there
   if (placed.overline) {
     const osize = 14 * DPR;
     ctx.font = '500 ' + osize + 'px ' + WEB_FONT_FAMILY;
@@ -1074,20 +852,18 @@ function setTracking(ctx, px) {
 
 /**
  * Draw the personal web.
- *
  * @param {CanvasRenderingContext2D} ctx
  * @param {{count:number, aRail:Uint8Array, bRail:Uint8Array, aPos:Float32Array,
- *   bPos:Float32Array, kind:Uint8Array}|null} personal
+ * bPos:Float32Array, kind:Uint8Array}|null} personal
  * @param {{count:number, versePos:Float32Array, votPos:Float32Array, source?:Uint8Array}|null} underlay
  * @param {{verseX:(v:number)=>number, votX?:(p:number)=>number, votRail:any, verseTotal:number, width:number, height:number,
- *   DPR:number, base:number, chrome:any, showUnderlay?:boolean, capFraction?:number,
- *   hoverIndex?:number, focusIndex?:number, hoverUnderlay?:boolean, focusUnderlay?:boolean, shelf?:any,
- *   contextCeiling?:number, contextGlow?:boolean, inset?:number}} opts
- *   hoverIndex / focusIndex index the reader's links, or Timothy's notes when
- *   hoverUnderlay / focusUnderlay is set (the Focus's underlay fields).
- *   shelf: what is open on one of the shelves (shelves.js): the threads that touch it stand lit,
- *   Timothy's too when his notes are hidden, and the shelf is marked under it.
- *   contextGlow false draws no glow (the walk's bench knob; unset in the app).
+ * DPR:number, base:number, chrome:any, showUnderlay?:boolean, capFraction?:number,
+ * hoverIndex?:number, focusIndex?:number, hoverUnderlay?:boolean, focusUnderlay?:boolean, shelf?:any,
+ * contextCeiling?:number, contextGlow?:boolean, inset?:number}} opts hoverIndex / focusIndex index the reader's links,
+ * or Timothy's notes when hoverUnderlay / focusUnderlay is set (the Focus's underlay fields).
+ * shelf: what is open on one of the shelves (shelves.js): the threads that touch it stand lit,
+ * Timothy's too when his notes are hidden, and the shelf is marked under it.
+ * contextGlow false draws no glow (the walk's bench knob; unset in the app).
  */
 export function drawPersonalWeb(ctx, personal, underlay, opts) {
   const { width, DPR, votRail, verseX } = opts;
@@ -1096,8 +872,7 @@ export function drawPersonalWeb(ctx, personal, underlay, opts) {
   const zB = opts.verseTotal ? (verseX(opts.verseTotal) - verseX(0)) / width : 1;
   const zV = (votRail && votRail.total && opts.votX) ? (opts.votX(railSpan(votRail)) - opts.votX(0)) / width : zB;
   const z = Math.max(zB, zV);
-  // a chosen line, the reader's link or Timothy's thread: the rest of the web
-  // recedes to MYWEB_TAP_CONTEXT, never to black (fix-review #4)
+  // a chosen line, the reader's link or Timothy's thread: the rest recedes to MYWEB_TAP_CONTEXT, never to black
   const focus = opts.focusIndex == null ? -1 : opts.focusIndex, hover = opts.hoverIndex == null ? -1 : opts.hoverIndex;
   const shelf = opts.shelf || null;
   const threads = underlay && (opts.showUnderlay || shelf) ? underlay.count : 0;
@@ -1109,15 +884,9 @@ export function drawPersonalWeb(ctx, personal, underlay, opts) {
   const lit = shelf && underlay ? shelfNotes(underlay, shelf).filter((i) => i !== threadFocus) : [];
   const rest = chosen ? MYWEB_TAP_CONTEXT : 1;
 
-  // ── Timothy's notes, beneath everything ──
   if (underlay && opts.showUnderlay && underlay.count) {
-    // FULL RESOLUTION, on the canvas the reader sees (Corbin, 2026-09-11:
-    // the half-resolution layer read as "low resolution"). Each thread's ink
-    // follows the zoom of the rails its feet hold on screen (lineZoom), in
-    // the frame's rungs; a fly-over (no foot on screen) is held the same way,
-    // on its own rungs from the overview's ink, at FLYOVER_LEG_WIDTH of its
-    // width (Q3 ii), so anchored lines read first while every line stays
-    // drawn and tappable.
+    // At full resolution: a half-resolution layer read as blurred to the owner. Fly-overs are thinner
+    // (FLYOVER_LEG_WIDTH), so anchored lines read first.
     const rungs = inkRungs(zB, zV), flyRungs = inkRungs(1, Math.max(zB, zV));
     /** @type {Map<number, ContextBatches>} */
     const steps = new Map();
@@ -1136,12 +905,8 @@ export function drawPersonalWeb(ctx, personal, underlay, opts) {
         fly ? 0 : Math.round(GLOW_LEVELS * Math.min(pA, pB)));
     }
     ctx.lineCap = 'round';
-    // the soft glow (r2-05, w4) under the threads whose feet are on screen,
-    // live or at rest (w4 review: off mid-gesture, the field lost about half
-    // its ink as a pinch began and won it back as it ended). A leg's glow
-    // fades with its far foot's presence (GLOW_LEVELS) and a fly-over gets
-    // none, so the corridors off or over a zoomed view never glow into a slab
-    // or the sky C17 forbids.
+    // The glow stays on mid-gesture, or the field loses about half its ink as a pinch begins. A fly-over gets none: a
+    // corridor of them would glow into a slab.
     for (const key of [...steps.keys()].sort((p, q) => p - q)) {
       const cx = personalInk((key & 1 ? flyRungs : rungs).zoom(key >> 1), opts.contextCeiling).context;
       ctx.lineWidth = cx.width * DPR * (key & 1 ? FLYOVER_LEG_WIDTH : 1);
@@ -1152,14 +917,12 @@ export function drawPersonalWeb(ctx, personal, underlay, opts) {
 
   const names = drawRails(ctx, opts, rails);
   if (shelf) markShelf(ctx, shelf, opts, rails);
-  // the open shelf's threads: a few with the halo of a chosen line, many as clean thin lines (a
-  // halo round each of Psalms' hundreds is one slab)
+  // the open shelf's threads: a few with a halo; many as clean thin lines, as a halo round each of hundreds is one slab
   const few = lit.length <= LIT_FEW;
   if (lit.length) strokeThreads(ctx, underlay, lit, opts, rails, few ? INK.hoverHalo : null, few ? 1 : 0.8, (few ? 1.75 : 1.25) * DPR, few ? 0.25 : 0);
   if (personal && personal.count) drawLinks(ctx, personal, opts, rails, personalInk(z).link, linkHover, linkFocus, chosen, shelf);
 
-  // ── Timothy's thread under the pointer, then the chosen one: on top, in its
-  // own source's colour (never the reader's gold); hover dims nothing (C3) ──
+  // Timothy's thread under the pointer, then the chosen one, in its own source's colour. Hover dims nothing.
   const compact = isCompact({ H: opts.height, DPR });
   if (threadHover >= 0) strokeThreads(ctx, underlay, [threadHover], opts, rails, INK.hoverHalo, INK.hover.alpha, INK.hover.width * DPR);
   if (threadFocus >= 0) {
@@ -1174,8 +937,7 @@ export function drawPersonalWeb(ctx, personal, underlay, opts) {
 /** The most lit threads that carry a halo each. */
 const LIT_FEW = 12;
 
-/** What is open on a shelf, marked on it: a thicker piece of its line, seen even where a chapter is
- * a hair wide. */
+/** What is open on a shelf: a thicker piece of its line, seen even where a chapter is a hair wide. */
 function markShelf(ctx, shelf, opts, rails) {
   const { DPR, verseX } = opts;
   const [x0, x1] = shelf.rail ? [votRailX(shelf.lo, opts), votRailX(shelf.hi + 1, opts)] : [verseX(shelf.lo), verseX(shelf.hi + 1)];
@@ -1188,11 +950,8 @@ function markShelf(ctx, shelf, opts, rails) {
 const lighter = (rgb, k) => (k ? rgb.split(',').map((c) => Math.round(+c + (255 - +c) * k)).join(',') : rgb);
 
 /**
- * Timothy's threads drawn over the rest, each in its source's colour: the halo, then the core.
- * Sampled to the reader's links' tolerance (EPS_LINK), not the faint pass's: stroked
- * alone at the chosen width with a halo, the context's 2.5 px chords showed
- * as facets on the one line the reader is looking at (Q8, item 33). The pick
- * keeps the context polyline: its 14 px reach dwarfs the difference.
+ * Timothy's threads drawn over the rest, sampled to EPS_LINK: the faint pass's 2.5 px chords show as facets on a line
+ * stroked alone.
  */
 function strokeThreads(ctx, underlay, list, opts, rails, halo, alpha, width, lift = 0) {
   /** @type {Map<number, any[]>} */
@@ -1221,7 +980,7 @@ function strokeThreads(ctx, underlay, list, opts, rails, halo, alpha, width, lif
   }
 }
 
-/** The reader's links: halo pass first so no halo covers a neighbour's core; a receded link (another is chosen) has none. */
+/** The reader's links: the halos first, so none covers a neighbour's core. */
 function drawLinks(ctx, personal, opts, rails, L, linkHover, linkFocus, chosen, shelf) {
   const { width, DPR } = opts;
 
@@ -1239,8 +998,7 @@ function drawLinks(ctx, personal, opts, rails, L, linkHover, linkFocus, chosen, 
     const { pts, rgb, thin, lit } = paths[i];
     if (!pts) continue;
     const hot = i === linkHover || lit;
-    // while a line is chosen the receded links are drawn core only (w4 review: their
-    // halo widened them into soft gold bands round the one line that should carry one)
+    // while a line is chosen the others are core only: their halos made soft gold bands round it
     if (chosen && !hot) continue;
     const dim = (chosen && !lit) ? MYWEB_TAP_CONTEXT : 1;
     ctx.strokeStyle = 'rgba(' + rgb + ',' + ((hot ? L.hoverHaloAlpha : L.haloAlpha) * dim) + ')';
@@ -1260,9 +1018,7 @@ function drawLinks(ctx, personal, opts, rails, L, linkHover, linkFocus, chosen, 
     ctx.moveTo(pts[0][0], pts[0][1]);
     for (let k = 1; k < pts.length; k++) ctx.lineTo(pts[k][0], pts[k][1]);
     ctx.stroke();
-    // endpoint pins: a ring, a dot, or both, by the link's shape (the reader's
-    // links are one gold, so the shape is the pin's to say), so both ends read
-    // as places, not as where a line happened to stop; only on screen
+    // endpoint pins: a ring, a dot or both, by the link's shape, as the links all share one gold
     ctx.fillStyle = 'rgba(' + rgb + ',' + dim + ')';
     ctx.strokeStyle = 'rgba(' + rgb + ',' + (0.9 * dim) + ')';
     ctx.lineWidth = 1 * DPR;
@@ -1286,9 +1042,8 @@ function insertNearest(out, candidate, limit) {
 export const FINGER_W = 14;
 
 /**
- * What stands on a shelf under a point, on the shelf's own side of its line, where no thread runs:
- * a letter or its collection over the Volumes', a chapter or its book under the Bible's (describe.js
- * describeShelf). Null between them, where the lines are.
+ * What stands on a shelf under a point, on the shelf's own side of its line: a letter or its collection, a chapter or
+ * its book. Null between them, where the lines are.
  * @param {any} g @param {any} personal @param {any} opts  railOpts
  * @param {number} px @param {number} py @param {number} depth  how far under the Bible's line it reaches
  * @param {any} [named]  the name drawn at the point (hitOverlay): where it stands over a neighbour's band, it is what is meant
@@ -1318,9 +1073,9 @@ export function pickShelf(g, personal, opts, px, py, depth, named) {
 /**
  * Nearest personal links to a point.
  * @param {{count:number, aRail:Uint8Array, bRail:Uint8Array, aPos:Float32Array,
- *   bPos:Float32Array}|null} personal
+ * bPos:Float32Array}|null} personal
  * @param {{verseX:(v:number)=>number, votRail:any, verseTotal:number, width:number, height:number,
- *   DPR:number, base:number, inset?:number}} opts
+ * DPR:number, base:number, inset?:number}} opts
  * @param {number} px
  * @param {number} py
  * @param {number} tol
@@ -1333,7 +1088,7 @@ export function pickPersonalLinks(personal, opts, px, py, tol, limit) {
   const rails = railFrame({ H: opts.height, DPR, inset: opts.inset }, base);
   const cap = Math.max(1, Math.min(limit || 4, 8));
   const best = [];
-  // every drawn line lies between the rails (an S between them, an arc into the gap)
+  // every drawn line lies between the rails
   if (py < Math.min(rails.topY, rails.bottomY) - tol || py > Math.max(rails.topY, rails.bottomY) + tol) return best;
   for (let i = 0; i < personal.count; i++) {
     const a = endpointPoint({ rail: personal.aRail[i], pos: personal.aPos[i] }, opts, rails);
@@ -1348,13 +1103,10 @@ export function pickPersonalLinks(personal, opts, px, py, tol, limit) {
 }
 
 /**
- * Nearest curated underlay links. The draw and pick paths share the same
- * geometry so faint corpus context is honest: if it is visible, it can be
- * selected.
- *
+ * Nearest of Timothy's threads to a point, by the same geometry as the draw: what is visible can be selected.
  * @param {{count:number, versePos:Float32Array, votPos:Float32Array, records?:Array}|null} underlay
  * @param {{verseX:(v:number)=>number, votRail:any, verseTotal:number, width:number, height:number,
- *   DPR:number, base:number, inset?:number}} opts
+ * DPR:number, base:number, inset?:number}} opts
  * @param {number} px
  * @param {number} py
  * @param {number} tol
