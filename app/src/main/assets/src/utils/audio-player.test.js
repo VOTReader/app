@@ -11,6 +11,8 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 
 import { _resetCoverArt } from './audio-player/cover-art.js';
 
+globalThis.fetch = async () => { throw new TypeError('no network'); };   // nobody here asks the relay
+
 /** Mimics the bits of HTMLAudioElement this module touches. */
 class FakeAudio extends EventTarget {
   constructor() {

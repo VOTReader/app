@@ -7,6 +7,8 @@ import { AUDIO_RESUME_REWIND_SEC } from './audio-track.js';
 import { normalizeAudioLibrary } from '../stores/audio-library-store.js';
 import { normalizeAudioPositions } from '../stores/audio-positions-store.js';
 
+globalThis.fetch = async () => { throw new TypeError('no network'); };   // nobody here asks the relay
+
 let AudioPlayer, SONG_LEVEL, adoptSongCatalog, syncedSections, resetSyncLoadersForTests;
 /** A player of its own for a group that keeps one through its tests. */
 const ownPlayer = () => beforeAll(async () => {
@@ -1538,6 +1540,7 @@ describe('a signal that goes', () => {
   const MANIFEST = {
     'vol1:letter-a': [['idA1', 'B', 'Part 1'], ['idA2', 'B', 'Part 2']],
     'vol1:letter-c': [['idC', 'T']],
+    'vol1:letter-d': [['idD1', 'B', 'Part 1'], ['idD2', 'B', 'Part 2'], ['idD3', 'B', 'Part 3']],
   };
   const URL_OF = (id) => 'https://github.com/VOTReader/votreader-assets/releases/download/audio-v1/' + id + '.mp3';
   const ANDROID_CHROME = 'Mozilla/5.0 (Linux; Android 15; SM-S901U) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Mobile Safari/537.36';
@@ -1702,6 +1705,24 @@ describe('a signal that goes', () => {
       setOnline(true);
       vi.advanceTimersByTime(60000);
       expect(main().loads.length).toBe(before);
+    });
+
+    it('a recording gone from the release is passed over; one asked for by itself says so and stops', async () => {
+      vi.stubGlobal('fetch', vi.fn(async (/** @type {string} */ u) => (/idD2|idC/.test(u) ? { ok: false, status: 404 } : { ok: true, status: 200 })));
+      AudioPlayer.playLetter({ volKey: 'vol1', letter: { id: 'letter-d', title: 'Letter D' } });
+      sounds();
+      at(599);
+      end();
+      fails();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(main().src).toBe(URL_OF('idD3'));
+      expect(toast()).toMatch(/Playing the next one/);
+      AudioPlayer.stop();
+      AudioPlayer.playLetter({ volKey: 'vol1', letter: { id: 'letter-c', title: 'Letter C' } });
+      fails();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(st()).toMatchObject({ status: 'paused', waiting: false, failed: 'load' });
+      vi.unstubAllGlobals();
     });
 
     it('a place moved while waiting is the place it goes on from', () => {

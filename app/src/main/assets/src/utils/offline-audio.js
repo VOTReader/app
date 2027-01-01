@@ -448,6 +448,8 @@ export const OfflineAudio = {
    * @param {string} url @param {string} src @returns {boolean}
    */
   webSameRecording: (url, src) => !_nativeBridge() && !!src && (src === url || WebOfflineAudio.isCopyOf(url, src)),
+  /** Did the release lose this recording (true), or is it there (false)? null: no answer. @param {string} url */
+  isGone: (url) => WebOfflineAudio.isGone(url),
   refresh,
   /** @param {string} url */
   isSaved: (url) => statusOf(url) === 'saved',

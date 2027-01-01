@@ -74,6 +74,7 @@ let _songSkips = 0;
 export function _setSongSkips(v) { _songSkips = v; }
 const SONG_SKIP_CAP = 3;
 const SONG_SKIP_MSG = "Couldn’t play this song. Playing the next one.";
+const SKIP_MSG = 'Couldn’t play this recording. Playing the next one.';
 /** Offline, a song not kept on the phone says "Not on this phone" on the bar this long, then the next kept one plays (README 3.5). */
 const SONG_OFFLINE_SKIP_MS = 3000;
 /** The pending offline skip past a song not on the phone (cleared by any new start or a stop). */
@@ -367,7 +368,7 @@ function _onError() {
   const why = _el && /** @type {any} */ (_el).error;
   // A try of the wait that did not get through: wait on, at the same place (wait.js has the next try set). Only the
   // recording itself being at fault ends the wait here.
-  if (_state.waiting && !(why && (why.code === 3 || why.missing))) return;
+  if (_state.waiting && !(why && (why.code === 3 || why.missing))) { _askIfGone(); return; }
   // A song that will not play is passed over, SONG_SKIP_CAP in a row at most: more than that is the network, and the
   // player pauses.
   if (_songLoadFailed() && _songSkips < SONG_SKIP_CAP) {
@@ -412,7 +413,8 @@ function _onError() {
   // Where it got to. A start that never sounded reads 0 once its src swap has, and keeps the place it was headed for.
   if (_state.time > 0 || (_lastGood && failed && _lastGood.url === failed.url)) _errorTime = _state.time;
   _state.time = _errorTime;
-  if (live && !_state.waiting && (lostSignal || _unreachable(failed))) { _waitOn(); return; }
+  if (live && err && err.missing) { _passGone(); return; }
+  if (live && !_state.waiting && (lostSignal || _unreachable(failed))) { _waitOn(); _askIfGone(); return; }
   // A downloaded recording that fails offline is a load failure; a streamed one that dies with the phone online is a
   // dead zone.
   _state.failed = _unreachable(failed) ? 'offline' : lostSignal ? 'signal' : 'load';
@@ -431,6 +433,32 @@ function _waitOn() {
   _notify();
   _persist();
   _toast(WAIT_MSG);
+}
+
+/** The recording waited for that the release was found to have: then it is the line, and nothing is asked again. */
+let _there = '';
+/** Online, and still it does not load: the line, or is the recording gone? An <audio> does not say; the relay does. */
+function _askIfGone() {
+  const track = _state.queue[_state.qi];
+  if (_native || _offline() || !_streamed(track) || track.url === _there) return;
+  void OfflineAudio.isGone(track.url).then((gone) => {
+    if (gone === false) _there = track.url;
+    if (gone && _state.waiting && _state.queue[_state.qi] === track) _passGone();
+  });
+}
+
+/** A recording that is gone: in the middle of listening the next one plays, as with songs; one just asked for says so. */
+function _passGone() {
+  if (_lastGood && _lastGood.ended && _songSkips < SONG_SKIP_CAP && _state.qi + 1 < _state.queue.length) {
+    _songSkips++;
+    _toast(SKIP_MSG);
+    late.next();
+    return;
+  }
+  _state.failed = 'load';
+  _setStatus('paused');
+  _persist();
+  _toast(LOAD_FAIL_MSG);
 }
 
 /** One try of the wait: load the recording again at its place, unless it cannot come yet or is on its way. */

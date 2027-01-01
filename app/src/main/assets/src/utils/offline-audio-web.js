@@ -1098,6 +1098,18 @@ export const WebOfflineAudio = {
     })();
   },
   /**
+   * Is a recording gone from its release? A page hears no reason for a load that fails; the relay has one (404).
+   * @param {string} url @returns {Promise<boolean | null>} null: no answer
+   */
+  async isGone(url) {
+    const at = relayUrl(url);
+    if (!at) return null;
+    try {
+      const r = await fetch(at, { method: 'HEAD', ...FETCH });
+      return r.status === 404 ? true : r.ok ? false : null;
+    } catch (_e) { return null; }
+  },
+  /**
    * Where the player loads a recording from: its saved copy, signal or none, when a worker controls the page; else its
    * own address. Saved first: on a weak signal navigator.onLine says true and the stream still fails.
    * @param {string} url @returns {string}
