@@ -2834,7 +2834,7 @@ const asName = (q) => (/["\u201C-\u201F]/.test(q) ? '' : nameWords(q));
  * `_typed`) or those of the topic its row names. The whole search only: inside a longer one the meaning reads the word.
  * @param {string} q @returns {[string, string?]|undefined}  the letters' word, and the verses' topic
  */
-const everyday = (q) => (searchData().EVERYDAY || {})[asName(q)];
+const everyday = (q) => { const of = searchData().EVERYDAY || {}, name = asName(q); return of[name] || of[name.replace(/^the /, '')]; };
 /** The passage a person or a place typed by name alone is told in (search-words.json `people`). @param {string} q */
 const storyOf = (q) => (searchData().PEOPLE || {})[asName(q).replace(/^the /, '')] || null;
 /** The most words of a name on the list. */
@@ -2853,7 +2853,7 @@ async function inTheirWords(query, r, options) {
   const words = asName(undone(plain)).split(' '), gone = new Set(unsaid.map(asName)), theirs = new Set(), typed = new Set(), line = [];
   for (let i = 0; i < words.length; i++) {
     let n = Math.min(words.length - i, EVERYDAY_LONGEST), run = '', to;
-    for (; n && !to; n--) { run = words.slice(i, i + n).join(' '); to = words.slice(i, i + n).some((w) => gone.has(w)) ? everyday(run) : undefined; }
+    for (; n && !to; n--) { run = words.slice(i, i + n).join(' '); to = words.slice(i, i + n).some((w) => gone.has(w)) ? (searchData().EVERYDAY || {})[run] : undefined; }
     if (to) { typed.add(run); if (!theirs.has(to[0])) line.push(to[0]); theirs.add(to[0]); i += n; } else if (!gone.has(words[i])) line.push(words[i]);
   }
   if (!typed.size) return r;
