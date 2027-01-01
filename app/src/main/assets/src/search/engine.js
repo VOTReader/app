@@ -3175,10 +3175,11 @@ async function inTheirWords(query, r, options) {
   }
   if (!typed.size) return r;
   const said = [...new Set([...theirs].flatMap((t) => t.split(' ')).filter((w) => !isStopTerm(w)).map(lemma))];
-  const more = line.filter((w) => !theirs.has(w) && !isStopTerm(w) && !said.includes(lemma(w)) && !/^(?:vs|versus)$/.test(w)).length;
-  const has = (/** @type {any} */ e) => { const t = kjvEncode(e.doc.title + ' ' + e.doc.text).map(lemma); return said.every((w) => t.includes(w)); };
-  const [first] = typed, whole = more || theirs.size > 1 ? line.join(' ') : '', t = whole ? await searchTopic(whole, options) : null;
-  const found = t && (t.aborted || (t.results[0] && has(t.results[0]))) ? t : more > 1 ? null : await searchTopic(first, options);
+  const more = line.filter((w) => !theirs.has(w) && !isStopTerm(w) && !said.includes(lemma(w)) && !/^(?:vs|versus)$/.test(w)).map(lemma);
+  // (two words or more beside it are said as well: "climate change and the end times" is no line of pollution alone)
+  const has = (/** @type {any} */ e) => { const t = kjvEncode(e.doc.title + ' ' + e.doc.text).map(lemma); return [...said, ...(more.length > 1 ? more : [])].every((w) => t.includes(w)); };
+  const [first] = typed, whole = more.length || theirs.size > 1 ? line.join(' ') : '', t = whole ? await searchTopic(whole, options) : null;
+  const found = t && (t.aborted || (t.results[0] && has(t.results[0]))) ? t : more.length > 1 ? null : await searchTopic(first, options);
   if (!found || found.aborted || !found.results.length) return found && found.aborted ? found : r;
   // (the page names the words that were changed: Showing nations for "russia")
   if (found === t) return { ...t, asked: { topic: whole, side: null, says: [...theirs].join(' and '), from: [...typed].join(' and ') } };
@@ -3471,7 +3472,7 @@ async function searchTopic(query, options) {
   if (own) return own;
   // a plain question ("how do i pray", "is it a sin to drink alcohol") about a topic readers voted on, or an everyday word ("is getting drunk a sin")
   const plainly = free && !ask ? plainTopics(plain) : [];
-  const known = plainly.find((t) => topicVerses(t.topic).length > 2 || everyday(t.topic));
+  const known = plainly.find((t) => topicVerses(t.topic).length > 2 || everyday(t.topic)) || plainly.map((t) => ({ topic: undone(t.topic), whole: false })).find((t) => everyday(t.topic));
   // One word it is about, or an everyday one, is what is searched ("is hell real"). A longer question is asked of the
   // letters whole ("should i spank my children"), and its topic only says which verses come first.
   if (known && (everyday(known.topic) || (known.whole && known.topic.split(' ').filter((w) => !isStopTerm(w)).length < 2))) ask = { topic: known.topic, side: null, kind: 'topic' };

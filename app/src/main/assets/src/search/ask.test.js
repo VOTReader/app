@@ -78,7 +78,7 @@ describe('readAsk: the topic a question asks for', () => {
 describe('plainTopics: what a plain question may be about, the whole of it first', () => {
   it.each([
     ['How do I pray?', ['how do i pray', 'pray', 'i pray']],
-    ['is it a sin to drink alcohol', ['is it a sin to drink alcohol', 'drink alcohol', 'alcohol', 'it a sin to drink alcohol']],
+    ['is it a sin to drink alcohol', ['is it a sin to drink alcohol', 'drink alcohol', 'it a sin to drink alcohol']],
     ['why does god allow suffering', ['why does god allow suffering', 'suffering', 'god allow suffering']],
     ['how to deal with anger', ['how to deal with anger', 'anger', 'deal with anger']],
     ['how do i overcome fear', ['how do i overcome fear', 'overcome fear', 'fear', 'i overcome fear']],
@@ -88,7 +88,9 @@ describe('plainTopics: what a plain question may be about, the whole of it first
     ['when is jesus coming back', ['when is jesus coming back', 'jesus coming back']],
     ['is the rapture biblical', ['is the rapture biblical', 'rapture', 'rapture biblical']],
     ['is ai evil', ['is ai evil', 'ai', 'ai evil']],
-    ['should christians use tarot cards', ['should christians use tarot cards', 'use tarot cards', 'tarot cards', 'christians use tarot cards']],
+    ['should christians use tarot cards', ['should christians use tarot cards', 'use tarot cards', 'christians use tarot cards']],
+    ['how to believe in God', ['how to believe in god', 'believe in god']],
+    ['should i watch and pray', ['should i watch and pray', 'watch and pray', 'i watch and pray']],
   ])('%s', (q, list) => { expect(plainTopics(q).map((t) => t.topic)).toEqual(list); });
   it('one that leaves out a word asked is not the whole of it', () => {
     expect(plainTopics('how do i overcome fear').filter((t) => !t.whole)).toEqual([{ topic: 'fear', whole: false }]);

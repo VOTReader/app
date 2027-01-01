@@ -109,10 +109,15 @@ describe('one search, two sides', () => {
     expect(refs(mixed)[0]).toBe('stars');
     // (as the word alone where nothing else in the line is said, or all that is found is the rest of it)
     for (const q of ['horoscope vs astrology', 'horoscope unheardof', 'horoscope and the birth']) expect([q, (await E.search(q)).asked]).toEqual([q, { topic: 'astrology', side: null, from: q }]);
-    // (more is said beside it: the line stays as typed)
+    // (of two words beside it or more, all are said with it, or the line stays as typed)
+    expect((await E.search('horoscope lie barley church')).asked).toBeUndefined();
     expect((await E.search('horoscope for the church of his day')).asked).toBeUndefined();
     expect((await E.search('horoscope unheardof', { asTyped: true })).asked).toBeUndefined();
     expect((await E.search('the church of barley')).asked).toBeUndefined();
+  });
+
+  it('a plain question about one finds it whatever is done with it, and no other word so ("believe in god")', async () => {
+    for (const q of ['should i believe in the horoscope', 'is it a sin to use a horoscope']) expect([q, (await E.search(q)).asked]).toMatchObject([q, { topic: 'astrology', from: 'horoscope' }]);
   });
 
   it('an everyday word a letter says itself: that letter first, then the letters\' own word for it; its verses, the topic its row names', async () => {
