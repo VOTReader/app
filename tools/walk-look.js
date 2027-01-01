@@ -38,8 +38,9 @@ export function installLook() {
   const root = () => top() || document.body;
 
   const scrollsDown = (/** @type {Element} */ p) => /auto|scroll/.test(css(p).overflowY) && p.scrollHeight > p.clientHeight + 1;
-  /** A line of things that is pushed sideways by design: one line, and no way down to speak of (touch areas stand out a little). @param {Element} p */
-  const strip = (p) => { const s = css(p); return /auto|scroll/.test(s.overflowX) && p.scrollWidth > p.clientWidth + 1 && p.scrollHeight <= p.clientHeight + 12; };
+  /** A line of things that is pushed sideways by design: one line, and no way down to speak of (touch areas stand out a little); or a box
+      that moves them itself under a finger (the covers of a song's versions). @param {Element} p */
+  const strip = (p) => { const s = css(p); return s.overflow === 'hidden' && s.touchAction === 'pan-y' || /auto|scroll/.test(s.overflowX) && p.scrollWidth > p.clientWidth + 1 && p.scrollHeight <= p.clientHeight + 12; };
   /** Every box above e, the nearest first, as far as the one that is fixed to the glass. @param {Element} e */
   const above = (e) => { const out = []; for (let p = css(e).position === 'fixed' ? null : e.parentElement; p; p = p.parentElement) { out.push(p); if (css(p).position === 'fixed') break; } return out; };
   const inStrip = (/** @type {Element} */ e) => above(e).some(strip);
