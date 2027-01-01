@@ -10,7 +10,7 @@
    (ui/components/PlanMode.jsx).
    ═══════════════════════════════════════════════════════════════════════ */
 
-import { UiButton, SectionLabel } from '../components/UiParts.jsx';
+import { EmptyState, UiButton, SectionLabel } from '../components/UiParts.jsx';
 import { ActionSheet } from '../components/SelectField.jsx';
 import { BarMenu } from '../components/RootNav.jsx';
 import { UiIcon } from '../components/UiIcon.jsx';
@@ -54,8 +54,10 @@ function PlanCard({ run, now, onMore }) {
   );
 }
 
-/** The plans: the ones being read, the ones that wait, and the ones read to their end. @param {{ running: PlanRun[], earlier: PlanRun[], now: Date, onMore: (run: PlanRun) => void }} props */
-function PlansList({ running, earlier, now, onMore }) {
+/** The plans: the ones being read, the ones that wait, and the ones read to their end. With none, New is in the middle, as on every empty page.
+ * @param {{ running: PlanRun[], earlier: PlanRun[], now: Date, onMore: (run: PlanRun) => void, onNew: () => void }} props */
+function PlansList({ running, earlier, now, onMore, onNew }) {
+  if (!running.length && !earlier.length) return <EmptyState icon="plan-day" title="No plans yet" action={{ label: 'New plan', icon: 'plus', onClick: onNew }} />;
   const state = (/** @type {PlanRun} */ r) => planNow(r, now).state, waits = (/** @type {PlanRun} */ r) => (state(r) === 'today' ? 0 : 1);
   const group = (/** @type {string} */ label, /** @type {PlanRun[]} */ runs) => (<>
     <SectionLabel aside={runs.length}>{label}</SectionLabel>
@@ -190,8 +192,8 @@ export function PlansScreen({ onBack, backLabel = 'Yours', isRead, over = false 
     body = <PlanPage run={run} now={now} onChange={() => change(run)} onBreak={(from) => change(run, from)} onOver={(id) => goPlanViews([...stack.slice(0, -1), { v: 'plan', id }])} />;
   } else {
     title = 'Reading plans';
-    actions = [<UiButton key="new" kind="primary" small icon="plus" className="pl-new" onClick={goOn}>New</UiButton>];
-    body = <PlansList running={running} earlier={earlier} now={now} onMore={setMenu} />;
+    if (running.length + earlier.length) actions = [<UiButton key="new" kind="primary" small icon="plus" className="pl-new" onClick={goOn}>New</UiButton>];
+    body = <PlansList running={running} earlier={earlier} now={now} onMore={setMenu} onNew={goOn} />;
   }
   const listed = view.v === 'list';
   return (
