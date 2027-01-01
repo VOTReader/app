@@ -3495,8 +3495,8 @@
     .settings-select-trigger:focus-visible::after { outline:2px solid var(--gold); outline-offset:-2px; border-radius:var(--r-card); }
     @media (hover:hover){ .settings-select-trigger:hover .settings-row-value{ color:var(--gold-bright); } }
     /* Skip Buttons (player-1025): − [10] s + */
-    .settings-step-input { width:2.2em; min-height:44px; text-align:right; font-family:var(--font-ui); font-size:var(--ts-value); font-weight:500; color:var(--text-1); background:transparent; border:0; border-radius:6px; padding:0; -moz-appearance:textfield; appearance:textfield; }
-    .settings-step-input:focus-visible { outline:2px solid transparent; box-shadow:inset 0 -2px 0 var(--accent-ring); border-radius:0; }   /* a line under the number: a ring ran through the "s" beside it */
+    .settings-step-input { width:2.2em; min-height:44px; text-align:right; font-family:var(--font-ui); font-size:var(--ts-value); font-weight:500; color:var(--text-1); background:transparent; border:0; border-bottom:2px solid transparent; padding:0; -moz-appearance:textfield; appearance:textfield; }
+    .settings-step-input:focus-visible { outline:2px solid transparent; box-shadow:none; border-bottom-color:var(--accent-ring); }   /* a line under the number: a ring ran through the "s" beside it */
     .settings-step-input::-webkit-inner-spin-button, .settings-step-input::-webkit-outer-spin-button { -webkit-appearance:none; margin:0; }
     .settings-step-unit { font-family:var(--font-ui); font-size:var(--ts-value); font-weight:500; color:var(--text-1); margin:0 0.3em 0 0.25em; }
     /* max-width and a label that shrinks: at 300% the label wraps, and the toggle stays on the screen. */
