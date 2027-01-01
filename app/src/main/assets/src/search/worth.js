@@ -27,8 +27,8 @@ const WORTH = 1;
 const IN_TOPIC = 0.2;
 const TOPIC = 8;
 const TOPIC_LEAD = 4;
-/** A line this many verses say is known by the best known of them. */
-const MANY = 3;
+/** A line this many verses say is known by the best known of them (the King James's "it is finished": John 19:30 before James 1:15). */
+const SAYERS = 2;
 /** ...a verse that says it only in another wording than the one shown worth this much of itself ("be fruitful and multiply":
  *  Genesis 1:28 before Jeremiah 23:3, that says "increase" here). */
 const NOT_SHOWN = 0.5, BEGINS = 1.5;
@@ -157,14 +157,14 @@ export function placeWorth(book, ch, v) {
 export function byWorth(ctx) {
   const { p, scoreMap, rankedIds, docLookup, matchedTerms } = ctx;
   if (!TABLE || p.phrase || p.must.length || p.mustNot.length) return;
-  // three words or more some text holds in a row are a line of it ("do you love me"), not a topic; a line MANY verses or
+  // three words or more some text holds in a row are a line of it ("do you love me"), not a topic; a line SAYERS verses or
   // more say ("do not be afraid") is the best known of them, and only they trade places
   const line = !ctx.options._topic && ctx.typedTokens.length > 2 && ctx.heldWhole.length > 0;
   if (!line && !(ctx.keyword || ctx.options._topic)) return;
   const say = new Set(line ? ctx.heldWhole : []);
   const bookOf = (/** @type {any} */ d) => (d.bookId === 'matthew-plain' ? 'matthew' : d.bookId);
   const keyOf = (/** @type {any} */ d) => bookOf(d) + ':' + d.chapterNum + ':' + d.verseNum;
-  if (line && new Set(rankedIds.filter((/** @type {string} */ id) => say.has(id) && docLookup[id].kind === 'verse').map((/** @type {string} */ id) => keyOf(docLookup[id]))).size < MANY) return;
+  if (line && new Set(rankedIds.filter((/** @type {string} */ id) => say.has(id) && docLookup[id].kind === 'verse').map((/** @type {string} */ id) => keyOf(docLookup[id]))).size < SAYERS) return;
   /** @type {Map<string, number>} */ const rank = new Map();
   // an everyday word's verses are its own, whatever the letters call it (engine.js everyday)
   const own = topicVerses(ctx.options._typed);

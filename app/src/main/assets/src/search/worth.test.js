@@ -96,17 +96,17 @@ describe('byWorth', () => {
     byWorth(asked);
     expect(order(asked)[1]).toBe('m1');
   });
-  it('a line many verses say ("do not be afraid") is the best known of them, the others left where they stand', () => {
+  it('a line two verses or more say ("it is finished", "do not be afraid") is the best known of them, the others left where they stand', () => {
     const verse = (chapterNum, verseNum, bookId = 'genesis') => ({ kind: 'verse', bookId, chapterNum, verseNum });
     const line = (/** @type {string[]} */ heldWhole) => run({ heldWhole, wanted: 'do not fear', typedTokens: ['do', 'not', 'fear'], keyword: true, docLookup: { a: verse(1, 1), b: verse(1, 3), c: verse(1, 2), d: verse(1, 4), e: verse(1, 1, 'psalms') }, scoreMap: { e: 9, a: 5, b: 4, c: 3, d: 2 }, rankedIds: ['e', 'a', 'b', 'c', 'd'] });
     const c = line(['a', 'b', 'c']);
     byWorth(c);
     expect(order(c).slice(0, 2)).toEqual(['e', 'c']);
-    const few = line(['a', 'c']);
-    byWorth(few);
-    expect(order(few)).toEqual(['e', 'a', 'b', 'c', 'd']);
-    // (Matthew stands in the index twice, his Bible's and the Study Bible's: one verse of the three)
-    const twice = line(['a', 'c', 'd']);
+    const two = line(['a', 'c']);
+    byWorth(two);
+    expect(order(two)).toEqual(['e', 'c', 'b', 'a', 'd']);
+    // (Matthew stands in the index twice, his Bible's and the Study Bible's: one verse)
+    const twice = line(['c', 'd']);
     Object.assign(twice.docLookup, { c: verse(1, 2, 'matthew'), d: verse(1, 2, 'matthew-plain') });
     byWorth(twice);
     expect(order(twice)).toEqual(['e', 'a', 'b', 'c', 'd']);
