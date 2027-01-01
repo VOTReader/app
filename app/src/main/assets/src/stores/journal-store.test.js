@@ -334,6 +334,18 @@ describe('JournalStore — pinning keeps the entry\'s date (v05-05)', () => {
    stamped Date.now(), so year-old entries jumped to the top of the hub dated today.
    Dropping a deleted notebook's id is not an edit: like a pin (v05-05) the stamp
    moves 1 ms past the entry's own, which still wins the save-time merge. */
+describe('JournalStore.letGo', () => {
+  it('a voice note that went with an entry he deleted is known after a restart too: after a loss it is not offered back', async () => {
+    const e = JournalStore.add({ blocks: [{ id: 'a', type: 'audio', mediaId: 'his voice' }, { id: 'p', type: 'text', text: 'words' }] });
+    JournalStore.remove(e.id);
+    const saved = JSON.stringify(JournalStore._load());
+    vi.resetModules();   // the next start, which has only what was saved
+    const { JournalStore: next } = /** @type {any} */ (await vi.importActual('./journal-store.js'));
+    next._cache = JSON.parse(saved);
+    expect(['his voice', 'another'].map((id) => next.letGo(id))).toEqual([true, false]);
+  });
+});
+
 describe('JournalStore.pruneNotebook keeps the entry\'s date (W16)', () => {
   const YEAR_AGO = Date.now() - 365 * 24 * 3600 * 1000;
 

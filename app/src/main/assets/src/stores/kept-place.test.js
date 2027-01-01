@@ -4,6 +4,7 @@
 import { browser, rec, bytesOf } from './kept-place.fixture.js';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { takeMergeUndo, applyMergeUndo } from '../utils/merge-undo.js';
+import { heldLongEnough, ORPHAN_HOLD_MS } from '../hooks/use-journal-media-sweep.js';
 
 const ids = (o) => Object.keys(o).sort();
 const turn = () => new Promise((r) => { globalThis.setImmediate(r); });
@@ -100,6 +101,17 @@ describe('Undo of a restore, where the mark of the kept place is lost (a really 
     await p.store.put(rec('new', 5));                              // what the file brought
     await applyMergeUndo(copy, { idb: { put: async () => {}, delete: async () => {} }, mediaStore: p.store });
     expect((await p.store.allIds()).sort().join()).toBe(left);      // one left over goes with the weekly sweep
+  });
+});
+
+describe('the first thing to go to the kept place', () => {
+  it('the weekly sweep knows that nothing stood there before: a photo whose entry he deletes that day gets its week, and is not kept for good', async () => {
+    const b = browser({ marked: null });
+    await (await b.page()).store.put(rec('a', 9));
+    expect(mark()).not.toBeNull();
+    expect(heldLongEnough(['a'], 1000, ['a'])).toEqual([]);
+    expect(heldLongEnough(['a'], 1000 + ORPHAN_HOLD_MS, ['a'])).toEqual(['a']);
+    b.end();
   });
 });
 

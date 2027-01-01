@@ -411,8 +411,14 @@ export var JournalMediaStore = (function() {
   var _found = 0;
   /** Since when something may stand in the kept place (kept-step.js); 0: nothing was ever brought there. */
   function since() { try { return Number(localStorage.getItem(KEPT_SINCE_KEY)) || _found; } catch (_e) { return _found; } }
-  /** Writes that mark down. @param {number} at */
-  function begin(at) { try { localStorage.setItem(KEPT_SINCE_KEY, String(at)); } catch (_e) { /* nothing goes there, then */ } }
+  /** Writes that mark down. `bare`: nothing stands there yet, and the weekly sweep's list (use-journal-media-sweep.js) says so with its '+', or
+   *  what it first meets there, with no entry, would be taken for something an older build forgot, and be kept for good. @param {number} at @param {boolean} [bare] */
+  function begin(at, bare) {
+    try {
+      localStorage.setItem(KEPT_SINCE_KEY, String(at));
+      if (bare) localStorage.setItem('vot-media-orphans-seen', JSON.stringify({ ...JSON.parse(localStorage.getItem('vot-media-orphans-seen') || '{}'), '+': 1 }));
+    } catch (_e) { /* nothing goes there, then */ }
+  }
   /** The mark is a note only, and can be lost: on a really full disk Chromium throws all of localStorage away. What stands in the kept
    *  place says so itself. None is made there for the question. @returns {Promise<boolean>} false: it cannot say */
   async function remind() {
@@ -455,7 +461,7 @@ export var JournalMediaStore = (function() {
    *  @returns {Promise<Place>} */
   function home() {
     return NEW_ONES_KEPT ? keeps().then(async (yes) => {
-      if (yes && !since()) { await remind(); if (!since()) begin(Date.now()); }
+      if (yes && !since()) { var bare = await remind(); if (!since()) begin(Date.now(), bare); }
       return yes && since() && Math.abs(Date.now() - since()) > KEPT_AFTER_MS ? KEPT : OLD;
     }).catch(() => OLD) : Promise.resolve(OLD);
   }

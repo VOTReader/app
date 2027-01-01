@@ -6,7 +6,7 @@
      (collectRefs, defaultBlocks).
 
    Data model — vot-journal:
-     { list: Array<JournalEntry>, gone?: { [id]: ms } }   gone: deleted here, and when (remove); '*' is every entry (allGone)
+     { list: Array<JournalEntry>, gone?: { [id]: ms } }   gone: the entries deleted here with their voice notes, and when (remove); '*' is every entry (allGone)
 
    JournalEntry:
      id              string  'j_<ts>_<rand>'
@@ -31,7 +31,7 @@
      JournalStore.update(id, patch, opts?) → bumps `updated` (1 ms with { keepDate: true }), rebuilds index
      JournalStore.remove(id)            → cascades index + stats
      JournalStore.deletedAt(id)         → when it was deleted, or 0
-     JournalStore.letGo(mediaId)        → it went with an entry deleted in this page
+     JournalStore.letGo(mediaId)        → this voice note went with an entry he deleted
      JournalStore.setPinned(id, bool)   → keeps the entry's date (a pin is not an edit)
      JournalStore.togglePin(id)         → keeps the entry's date
      JournalStore.toggleNotebook(id, nbId)
@@ -60,9 +60,6 @@ import { NoteStore } from './note-store.js';
  * @type {Array<() => void> | null}
  */
 var rekeyWait = null;
-
-/** The photos and voice notes of the entries deleted in this page. @type {Set<string>} */
-var letGo = new Set();
 
 /**
  * n4-07: every journal block has an id - marks key on it (v05-01,
@@ -569,11 +566,11 @@ export var JournalStore = extendStore(
       // The local list mutation below always runs so the overlay still
       // reflects the deletion immediately for the UI.
       if (!this._applyingPending && !(opts && opts.keepMarks)) this._purgeAssociated(id);
-      var data = this._load();
-      if (!this._applyingPending) (data.list || []).forEach(function(e) { if (e.id === id) (e.blocks || []).forEach(function(b) { if (b.mediaId) letGo.add(b.mediaId); }); });
+      var data = this._load(), now = Date.now(), gone = Object.assign({}, data.gone, { [id]: now });
+      (data.list || []).forEach(function(e) { if (e.id === id) (e.blocks || []).forEach(function(b) { if (b && b.type === 'audio' && b.mediaId) gone[b.mediaId] = now; }); });
       data.list = (data.list || []).filter(function(e) { return e.id !== id; });
       // Said in the same write: the draft of its words may stand in a localStorage the phone died with (deletedAt).
-      data.gone = Object.assign({}, data.gone, { [id]: Date.now() });
+      data.gone = gone;
       this._save();
       this._bump();
       if (!this._applyingPending) {
@@ -596,8 +593,8 @@ export var JournalStore = extendStore(
       this._save();
     },
 
-    /** Whether it went with an entry deleted in this page: after a loss the sweep does not offer it back (use-journal-media-sweep.js). @param {string} mediaId */
-    letGo(mediaId) { return letGo.has(mediaId); },
+    /** Whether this voice note went with an entry he deleted: after a loss the sweep does not offer it back (use-journal-media-sweep.js). @param {string} mediaId */
+    letGo(mediaId) { return !!(this._load().gone || {})[mediaId]; },
 
     /**
      * The marks a remove(id, { keepMarks: true }) left behind (W16): purge
