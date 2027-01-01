@@ -76,19 +76,26 @@ function Letters({ letters, failed, onRetry, label, onOpen, onDrawn }) {
 }
 
 /**
- * @param {{ tab: string, label: string, parts: VersePart[], edition: string, run?: string, offset?: number, chosen?: any, web?: any, top?: number, but?: string, onTab: (tab: string) => void, onClose: () => void,
- *   onNavigate: (endpoint: any, meta: any) => void, onWeb: (() => void) | null }} props  run, offset: the Hebrew or Greek tapped, and the place in it, chosen: the English (OriginalWords); top: how far down its list stood when he left it;
+ * @param {{ tab: string, label: string, parts: VersePart[], edition: string, run?: string, offset?: number, chosen?: any, word?: number, web?: any, top?: number, but?: string, onTab: (tab: string) => void, onClose: () => void,
+ *   onNavigate: (endpoint: any, meta: any) => void, onWeb: (() => void) | null }} props  run, offset: the Hebrew or Greek tapped, and the place in it, chosen: the English, word: the one it was left on (OriginalWords); top: how far down its list stood when he left it;
  *   but: given, it is the letters alone, without the one of this key, which he is reading ('' at a chapter's end)
  */
-export function VerseSheet({ tab, label, parts, edition, run, offset, chosen, web, top = 0, but, onTab, onClose, onNavigate, onWeb }) {
+export function VerseSheet({ tab, label, parts, edition, run, offset, chosen, word, web, top = 0, but, onTab, onClose, onNavigate, onWeb }) {
   const trapRef = useFocusTrap(true);
   useModalRegistry({ id: 'verse-sheet', dismiss: onClose });
   const listRef = React.useRef(/** @type {HTMLDivElement | null} */ (null));
   const downTo = React.useRef(top);
   const goDown = () => { if (listRef.current) listRef.current.scrollTop = downTo.current; };   // again when the letters come: "Loading…" has no place to go back to
   React.useEffect(() => { goDown(); return () => { downTo.current = 0; }; }, [tab]);
+  const asLeft = () => ({ tab, label, parts, edition, run, offset, chosen, web, but, top: listRef.current ? listRef.current.scrollTop : 0 });
+  const search = (/** @type {string} */ no, /** @type {number} */ at) => {
+    window.navHandoff.set('pendingSearchQuery', no);
+    window.navHandoff.set('pendingSearchSheet', { ...asLeft(), word: at });
+    onClose();
+    window.__goSearch();
+  };
   const open = (/** @type {any} */ endpoint) => {
-    const sourceSheet = { tab, label, parts, edition, run, offset, chosen, web, but, top: listRef.current ? listRef.current.scrollTop : 0 };
+    const sourceSheet = asLeft();
     onClose();
     const page = but ? pageOnScreen() : null;   // from a footnote he goes back to the letter it stands in
     onNavigate(endpoint, { sourceLetterTitle: (page && page.source && page.source.title) || label, sourceSheet, sourceNote: leaveNote() });
@@ -112,7 +119,7 @@ export function VerseSheet({ tab, label, parts, edition, run, offset, chosen, we
         <div className="ui-sheet-head"><h2 className="ui-sheet-title" id="verse-sheet-title">{but !== undefined ? (but ? 'Other ' + kinds.toLowerCase() : kinds) + (parts.some((p) => p.bookId.startsWith('matthew')) ? ' for ' : ' that quote ') + label : tab === 'compare' || (tab === 'words' && !run) ? compared : label}</h2></div>
         {but !== undefined ? null : <Segmented label="Show" value={tab} onChange={onTab}
           options={[{ id: 'related', label: 'Related verses' }, { id: 'letters', label: kinds === 'Studies' ? kinds : 'Letters' }, { id: 'compare', label: 'Compare' }, { id: 'words', label: tongueAt(parts[0]) }]} />}
-        {tab === 'words' ? <OriginalWords parts={run ? parts : original} run={run} offset={offset} chosen={chosen} tongue={tongueAt(parts[0])} /> : (
+        {tab === 'words' ? <OriginalWords parts={run ? parts : original} run={run} offset={offset} chosen={chosen} word={word} tongue={tongueAt(parts[0])} onSearch={window.__goSearch ? search : null} /> : (
           <div className="verse-sheet-list" ref={listRef}>
             {tab === 'related' ? <Related parts={own} label={label} edition={edition} onOpen={open} onWeb={onWeb} /> : null}
             {tab === 'letters' ? <Letters letters={letters} failed={failed} onRetry={retry} label={label} onOpen={open} onDrawn={goDown} /> : null}

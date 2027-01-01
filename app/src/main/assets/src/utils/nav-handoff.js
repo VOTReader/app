@@ -42,8 +42,11 @@
         writer: use-navigate-to-link, for a link's end: where in its passage the words begin; -1 for the whole of it
         reader: use-dom-annotation-sync (take, with pendingScrollFlash)
      pendingSearchQuery string | null
-        writer: SelectionToolbar (Search action on a selection)
+        writer: SelectionToolbar (Search action on a selection); VerseSheet (a Hebrew or Greek word's number)
         reader: use-search (take → pre-fill the search box once)
+     pendingSearchSheet the verse's sheet Search is opened from, as 'vot:verse-sheet' takes it | null
+        writer: VerseSheet
+        reader: use-search (take → Back from Search opens it again)
      pendingOpenNote    string (groupId) | null
         writer: NotesIndexScreen (tap-through to a note's source)
         reader: use-dom-annotation-sync (take → open the NoteSheet)

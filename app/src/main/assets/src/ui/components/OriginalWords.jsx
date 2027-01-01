@@ -12,10 +12,10 @@ const NUMBERED = /^(\(?)([HG]\d+)(?: \((.+?)\))?(.*)/;
 /** A word without the hyphen or stop that ends it. @param {any} word */
 const bare = (word) => word.text.replace(/[\u05be\u05c3,.;·]+$/, '');
 
-/** @param {{ parts: import('../../utils/verse-about.js').VersePart[], tongue: string, run?: string, offset?: number, chosen?: any }} props  run: the
- *   words that were tapped on the page, offset: the place in them; chosen: English words of the verse, and what stands round them. tongue:
- *   the language's name */
-export function OriginalWords({ parts, tongue, run, offset = 0, chosen }) {
+/** @param {{ parts: import('../../utils/verse-about.js').VersePart[], tongue: string, run?: string, offset?: number, chosen?: any, word?: number, onSearch?: ((no: string, at: number) => void) | null }} props
+ *   run: the words that were tapped on the page, offset: the place in them; chosen: English words of the verse, and what stands round them. tongue:
+ *   the language's name. word: the one it opens on, by its place. onSearch: every verse a word stands in */
+export function OriginalWords({ parts, tongue, run, offset = 0, chosen, word: first = -1, onSearch }) {
   const [state, setState] = React.useState('');
   const [picked, pick] = React.useState(-1);
   const [trail, setTrail] = React.useState(/** @type {string[]} */ ([]));   // the numbers gone to from the word's card, one from the other
@@ -24,7 +24,7 @@ export function OriginalWords({ parts, tongue, run, offset = 0, chosen }) {
     setState('');
     Promise.all(parts.map((p) => OriginalText.load(p.bookId))).then(() => setState('ready'), () => setState('failed'));
   };
-  React.useEffect(() => { setPicked(-1); load(); }, [parts]);   // eslint-disable-line react-hooks/exhaustive-deps -- a new passage only
+  React.useEffect(() => { setPicked(first); load(); }, [parts]);   // eslint-disable-line react-hooks/exhaustive-deps -- a new passage only
   const verses = React.useMemo(() => (state === 'ready' ? parts.flatMap(OriginalText.verses) : []), [state, parts]);
   const words = verses.flatMap((v) => v.words);
   const at = picked < 0 && words.length ? (run ? OriginalText.wordAt(words, offset, run) : chosen ? Math.max(0, OriginalText.wordFor(words, chosen)) : 0) : picked;
@@ -58,6 +58,8 @@ export function OriginalWords({ parts, tongue, run, offset = 0, chosen }) {
       </span>
     );
   });
+  const only = word && word.count === '1' && !gone, said = word && (word.count === '1' ? 'Only ' + (gone ? 'once' : 'here') : word.count + ' times');
+  const times = onSearch && !only ? <button type="button" className="note-card-link" onClick={() => onSearch(word.no, at)}>{said}</button> : said;
   let i = 0;
   return (
     <>
@@ -89,7 +91,7 @@ export function OriginalWords({ parts, tongue, run, offset = 0, chosen }) {
           {word.entry && <p className="ow-entry">{english(word.entry)}</p>}
           {word.kjv && <p>{english('In the King James: ' + word.kjv)}</p>}
           {word.grammar && <p>{word.grammar}</p>}
-          {word.no && <p>{english(`Strong’s ${word.no}, ${word.root} (${word.said}).` + (word.count ? ` ${word.count === '1' ? 'Only ' + (gone ? 'once' : 'here') : word.count + ' times'} in the ${greek ? 'New' : 'Old'} Testament.` : ''))}</p>}
+          {word.no && <p>{english(`Strong’s ${word.no}, ${word.root} (${word.said}).`)}{word.count && <> {times} in the {greek ? 'New' : 'Old'} Testament.</>}</p>}
         </div>
       )}
     </>

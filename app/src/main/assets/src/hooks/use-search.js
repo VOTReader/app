@@ -19,6 +19,7 @@ setFromMatthewCh, setGenreId) outrank fromSearch in the reader's Back, and are l
 ═══════════════════════════════════════════════════════════════════════ */
 
 import { useRefMirror } from './use-ref-mirror.js';
+import { reopenFrom } from './use-from-letter-stack.js';
 import { COL_BY_INDEX_SC, COL_BY_LETTER_SC, COL_BY_SEARCH_ID, colLetterArr, colPreface } from '../data/scripture-resolution.js';
 import { readingPlaceKey } from '../utils/search-visit.js';
 import { formsToMark } from '../utils/marked-forms.js';
@@ -168,7 +169,8 @@ export function useSearch({
   // entry, as one of its words is searched for.
   // Searched from a result: where the first search was opened stays its way back, and what was asked there what its results are of.
     const before = fromSearch && searchOrigin ? { before: { ...searchOrigin, before: null }, asked: { query: searchQuery, scope: searchScope, context: searchContext } } : null;
-    setSearchOrigin({ screen, bookId, chapterNum, letterId, studyId, studyChapterId, journalEntryId, ...before });
+    const sourceSheet = window.navHandoff.take('pendingSearchSheet');
+    setSearchOrigin({ screen, bookId, chapterNum, letterId, studyId, studyChapterId, journalEntryId, ...(sourceSheet && { sourceSheet }), ...before });
     // Compute the reading-position context so SearchScreen can offer an
     // optional "In {Book/Volume}" scope chip. null = opened outside a
     // reading screen (home/indexes/settings) → no chip shown.
@@ -237,6 +239,7 @@ export function useSearch({
       if (o.studyId !== undefined) setStudyId(o.studyId);
       if (o.studyChapterId !== undefined) setStudyChapterId(o.studyChapterId);
       if (o.journalEntryId) setJournalEntryId(o.journalEntryId);
+      reopenFrom(o);
     } else {
       goHome();
     }
