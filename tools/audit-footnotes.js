@@ -1,6 +1,6 @@
 /* ─────────────────────────────────────────────────────────────────────────
    audit-footnotes.js — READ-ONLY diagnostic; with --check, a CI gate
-   (`npm run check:footnotes`, ci.yml "Audit footnote rendering").
+   (`npm run check -- footnotes`).
 
    Runs the REAL renderer logic (parseRefRange + splitIntoVerses from
    scripture-parse.js) over every Format A footnote `nkjv` value across the

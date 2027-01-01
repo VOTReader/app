@@ -1,12 +1,12 @@
 # VOTReader
 
-![CI](https://github.com/VOTReader/app/actions/workflows/ci.yml/badge.svg)
+![Publish](https://github.com/VOTReader/app/actions/workflows/deploy-web.yml/badge.svg)
 
 A scripture-reading app: the Volumes of Truth letters, the Bible in several translations (restored-name editions
 included), the Matthew Study Bible, doctrine studies, a journal, highlights, notes and links, recorded audio with
 read-along highlighting, and the Scripture Web. One JavaScript codebase ships two ways:
 
-- **PWA**: live, installable and fully offline at https://votreader.github.io/app/. A push to `main` goes live at the next release window (06:00 or 21:00 Denver) once its CI is green.
+- **PWA**: live, installable and fully offline at https://votreader.github.io/app/. `main` goes live five times a day, or at once with `npm run ship live`.
 - **Android APK**: a thin Kotlin WebView shell (`app/src/main/java/com/votreader/sacredui/`) around the same web
   assets, sideloaded. A change reaches an installed APK only through a new APK build (CONTRIBUTING.md, "Landing"); the
   owner himself reads on the installed PWA.
@@ -63,7 +63,7 @@ app/src/main/assets/          the app itself (web)
 app/src/main/java/com/votreader/sacredui/   the Android shell (MainActivity.kt; AppInterface.kt is the JS bridge)
 tools/                        build scripts, gates, smoke and e2e harnesses, alignment and audio-sync pipelines
 .githooks/                    what a commit and a push to main are checked for, in seconds
-.github/workflows/            ci.yml (every push), deploy-web.yml (to GitHub Pages at 06:00 and 21:00 Denver, the newest CI-green main)
+.github/workflows/            deploy-web.yml (main to GitHub Pages, five times a day or at once)
 docs/                         subsystem docs; docs/archive/ holds finished plans
 ```
 
@@ -98,7 +98,7 @@ boot. Three more, the corpora, load the first time something needs them, and the
 - The screens that came from the old lazy bundles still read some shared helpers as free globals at call time.
   `tools/gen-eslint-globals.py` generates the lint globals that make this legal.
 - Membership tests pin what lives where, in the built bytes: `tools/bundle-membership.test.js`,
-  `tools/bundle-a-search-data.test.js`. `tools/check-bundle-budget.js` holds a byte ceiling for each file.
+  `tools/bundle-a-search-data.test.js`.
 - The read-along timing files (`src/data/audio-sync.js`, `src/data/bible-sync-<edition>.js`) are not bundled.
   `src/utils/sync-loaders.js` fetches them when a recording plays.
 - Sizes change with every landing. Measure them: `ls -l app/src/main/assets/dist/`.

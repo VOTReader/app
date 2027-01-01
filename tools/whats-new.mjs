@@ -1,8 +1,7 @@
 /**
  * What's new — the reader-facing changes behind an update, in plain words (up1, 2026-10-23).
  *
- * Corbin, 10-23: "VOTReader has been flashing 'VOTReader was just updated' at me all day long." The site now publishes
- * twice a day (tools/release-window.mjs), and the app says "Updated · What's new" at most once per release, opening a
+ * Corbin, 10-23: "VOTReader has been flashing 'VOTReader was just updated' at me all day long." The app says "Updated · What's new" at most once per release, opening a
  * plain list of what changed for the reader (utils/update-toast.js, WhatsNewSheet). This builds that list:
  *
  *   - only what a commit says for the reader itself: a body line `What's new: <words>` (one line each, any number);

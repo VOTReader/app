@@ -2,7 +2,7 @@
    whats-new — what changed for the reader since the build they last had
    ═══════════════════════════════════════════════════════════════════════
    up1 (Corbin 2026-10-23: "VOTReader has been flashing 'VOTReader was just
-   updated' at me all day long"). The web publishes twice a day now, and an
+   updated' at me all day long"). The web publishes five times a day, and an
    update says "Updated · What's new" at most once per release, opening a
    plain list of what changed (WhatsNewSheet). A release with nothing a
    reader would notice says nothing at all.

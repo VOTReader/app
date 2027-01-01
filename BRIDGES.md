@@ -21,12 +21,8 @@ that adds or removes a bridge has no way to verify both sides match.
 **Discipline.** When you add a bridge, add an entry here. When you
 remove one, delete the entry. When you rename one, update both
 ends *and* this file in the same commit. Grep this file by name
-before touching either side. `tools/check-bridges.mjs` (run by
-smoke-lite) fails when a bridge the code sets or Kotlin calls is not
-listed here, when an entry here is no longer set or called by anything,
-or when a Setter line names a file that does not exist;
-`tools/kt-events-check.mjs` fails when Kotlin calls a page function
-the page never defines.
+before touching either side. `tools/structure.mjs` (`npm run check`)
+fails when Kotlin calls a page function the page never defines.
 
 **Format.** One subsection per bridge. The **Setter** line is the
 authoritative file/line where the assignment happens; **Cleanup**

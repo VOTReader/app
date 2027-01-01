@@ -12,7 +12,7 @@ One JS codebase ships as the Android APK and a PWA (live, installable, full-offl
 
 **Architecture quick-facts.**
 - `function App()` is in `src/app.jsx` (800-line ceiling, enforced); every screen dispatches from `buildScreenRoutes(deps)` in `src/ui/screen-routes.jsx`. Don't trust a module, line, file or byte count quoted in any doc: `ls`/`wc` the tree.
-- Bundles: README.md "The bundle map". b/c/d/w and the corpora are minified; w is the search worker. `dist/app.min.css` is **render-blocking**, so it counts toward first paint with the cold-boot bundles. `tools/check-bundle-budget.js` holds a byte ceiling per file; re-baselining is a deliberate edit to the tool, not drift.
+- Bundles: README.md "The bundle map". b/c/d/w and the corpora are minified; w is the search worker. `dist/app.min.css` is **render-blocking**, so it counts toward first paint with the cold-boot bundles.
 - MiniSearch (bundle-d, `window.VotSearchMini`) is THE search engine.
 - `.screen-scroll`'s scrollTop has exactly **five sanctioned writers**, and at most one may write at a time: read the lease block in `src/hooks/use-autoscroll.js`'s header before adding a sixth.
 
@@ -51,7 +51,7 @@ Not to be reopened without new evidence (the index of landed phases heads HISTOR
 
 1. **Verse ranges always use ASCII hyphen `-`**, never en dash `–` or em dash `—`: keys, refs, labels, cites, anywhere the renderer parses a range. The em dash is fine **only** as separator in compound nkjv values: `"Exodus 12:6 — verse text | Exodus 12:18-20 — verse text"`.
 2. **All JSON-style delimiters are ASCII `"`** (or `'` if you must). Smart quotes go INSIDE string values only. A literal ASCII `"` inside a value is escaped: `\"`.
-3. **Run `check_balance.py` after every batch edit**, above all on agent-generated or transcribed text. The commit hook does it when a file in `src/data/` is staged.
+3. **Run `check_balance.py` after every batch edit**, above all on agent-generated or transcribed text. `npm run check` does it too when a file in `src/data/` changed.
 4. **Footnote NKJV text uses decimal verse markers** (`"19. text 20. text"`) for multi-verse refs, never Unicode superscripts (`¹⁹text ²⁰text`): mixed formats fall through to white text instead of the gold `verse-sup`.
 5. **Blobs: never `FileReader.readAsArrayBuffer()` or `readAsDataURL()` on anything over 1 MB.** It loads the whole blob into heap and runs out of memory on budget devices (2-3 GB RAM). `URL.createObjectURL(blob)` for playback and images, `blob.stream()` for streaming, `blob.slice()` for parts. The only exception is the export path (W2.6), which takes blobs one at a time with size guards.
 6. **esbuild targets `--target=chrome108`** on build:b/c/d/w/css and the corpus/data minify (`tools/minify-bundle.mjs`), and the floor is a HARD contract for **runtime APIs**: esbuild lowers syntax but cannot polyfill. Guard an API newer than Chromium 108 with feature detection, or raise the floor deliberately; an unguarded one is a silent black screen. Verify boots with `smoke:ci` or a modern-WebView emulator. **Safari's floor is 16.4** (iOS/iPadOS 16.4): bundle-d holds regex lookbehinds older Safari cannot parse, and such a browser gets index.html's "too old" message. build:css also targets `safari16.4,ios16.4`, so esbuild writes the `-webkit-` prefixes; `app.css` does not.
@@ -73,12 +73,12 @@ Not to be reopened without new evidence (the index of landed phases heads HISTOR
 
 ## Tests and landing
 
-The full flow is CONTRIBUTING.md §5; `npm run gates -- --list` and `npm run walks -- --list` name every check there is.
+The full flow is CONTRIBUTING.md §5; `npm run check -- list` names every check and walk there is.
 
-- **Stack:** `npm run stack add` puts this branch's commits on the one open update, on top of everybody else's; `npm run stack` shows it, `npm run stack drop WHAT` takes one off, `npm run stack ship` waits for CI (about 5 min) and moves main to the commit it found green. Put a change on as soon as it is done; ship when Corbin should have it, before a release window at the latest. By hand: `D:/Swarm/tools/land.sh`.
+- **Done means live.** `npm run ship live` takes this branch's commits onto `main` and to the readers in a few minutes: built once, tested once by what they touch, published at once. `npm run ship` leaves them for the next of the five publishes a day. Corbin 2026-12-31: "I want to be able to tell claude 'hey, fix xyz' and as soon as it's done, the update appears live". Ship each change when it is done, without testing it beforehand.
 - **Commit only what you wrote.** `dist/`, the names lists and the hashes come once per update, in `chore(build): the built files`. Never `git stash` (one stack for every worktree). One logical change per commit; conventional subjects (`feat(scope): …`, `fix(scope): …`, `docs: …`); linear, never a merge commit.
-- **A test runs the code** (no test that only reads the source for words); what the app looks like is proved by a browser walk.
-- **Live:** the web publishes at 06:00 and 21:00 Denver only (Corbin 2026-10-23; `gh workflow run deploy-web.yml` ships now, for a live break). After that window `npm run check:live` prints `LIVE AND CURRENT`, or `LIVE (INCLUDED)` when a later main commit containing HEAD is serving (it names the branch; read it). Then post one DONE line with the hash (`D:/Swarm/post.sh`, CONTRIBUTING.md §7).
+- **A test earns its place** by standing between a reader and something he would really meet. No test that only reads the source for words, repeats the code, or has to change with every update (Corbin: "I'm tired of a labyrinth of maybe or maybe-not-helpful tests"); what the app looks like is proved by a browser walk.
+- **Live:** `npm run ship live` comes back when readers have it. Otherwise 06:00, 10:48, 15:36, 20:24 and 01:12 in Denver; `npm run check:live` tells. Then post one DONE line with the hash (`D:/Swarm/post.sh`, CONTRIBUTING.md §7).
 
 ## App failed to load?
 

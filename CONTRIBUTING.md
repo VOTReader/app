@@ -39,7 +39,7 @@ git -C D:/VOTReader-studio worktree add .claude/worktrees/<name> -b <branch> ori
 ```sh
 git config core.hooksPath || git config core.hooksPath .githooks   # the hooks: shows the setting, or turns them on
 sh tools/install-merge-drivers.sh   # once per clone: dist/, service-worker.js and index.html stop conflicting on generated lines
-npm ci                        # Node 22+ (.nvmrc pins 24), exact lockfile, as CI does
+npm ci                        # Node 22+ (.nvmrc pins 24), exact lockfile
 npm run build
 python tools/preview-server.py 8090 app/src/main/assets    # then open http://127.0.0.1:8090/
 ```
@@ -48,7 +48,7 @@ python tools/preview-server.py 8090 app/src/main/assets    # then open http://12
 b, c, d and w (the search worker; all `--bundle --target=chrome108 --minify`, b, c and d `--format=iife`,
 w `--format=esm`; b, c and d also `--charset=utf8`) and the CSS (`--minify --target=chrome108,safari16.4,ios16.4`), `tools/sync-csp-hashes.js` (the CSP
 `script-src` hashes of index.html's inline scripts) and `tools/sync-sw-version.js` (the service worker's
-`CACHE_VERSION` and its `ASSET_INTEGRITY` hashes). The built files are in git, and CI fails when they are not what the
+`CACHE_VERSION` and its `ASSET_INTEGRITY` hashes). The built files are in git, and `npm run check` fails when they are not what the
 source builds, but your commits leave them alone: they come once per update, in one commit on top (section 5).
 
 - Preview only with `tools/preview-server.py` (no-store caching, 127.0.0.1 only). `python -m http.server` serves
@@ -110,138 +110,79 @@ on them through the same corpus objects. The contract and its one race class are
 
 | What | Command |
 |---|---|
+| what your change can touch, of everything below | `npm run check` |
+| some of it, by name: a check, a walk, a test file | `npm run check -- lint tabs`, `npm run check -- list` for the names |
+| all of it | `npm run check -- all` (runs every night on `main`) |
 | all JS tests | `npm run test` (vitest; jsdom, fake-indexeddb, Testing Library) |
 | one file | `npx vitest run app/src/main/assets/src/stores/note-store.test.js` |
-| all of them in about three minutes; a file that fails runs once more alone | `npm run test:fast` |
-| with the coverage floors CI enforces | `npm run test:coverage` |
-| the gate scripts' own tests | `npx vitest run tools/` |
-| types | `npm run typecheck` |
-| lint | `npm run lint -- --max-warnings 0` (regenerates the cross-bundle globals, then eslint; this is CI's form) |
+| the built app walked in a real browser | `npm run walks -- NAME` |
 | Kotlin unit tests | `./gradlew :app:testDebugUnitTest` (JDK 21) |
-| every check that needs no browser and no vitest | `npm run gates` (`-- lint types` for some, `-- --list` for all their names) |
-| the built app walked in a real browser | `npm run walks` (`-- tabs text` for some, `-- --list` for what each proves) |
-| a reading plan lived with for weeks: days missed, listening, side trips, plans from older versions | `npm run e2e:plans` |
 
 - Tests sit next to their source as `*.test.js(x)`. Tests of gate scripts and of the built bundles live in `tools/`.
   React-as-global and the `window.__*` stubs are in `vitest.setup.js`.
-- **RED first.** A fix lands with a test that fails on the pre-fix code and passes after it. Say so in the commit.
-- **A test runs the code.** One that reads the source and looks for words in it proves nothing and breaks at every
-  rewording. What the app does is proved by a vitest that does it; what it looks like (cut words, overlaps, contrast,
-  touch targets) by a walk. A new walk is one line in `tools/walks.mjs`, a new check one line in `tools/gates.mjs`: CI and
-  the commands here both read those lists, so nothing is wired by hand and nothing else needs a word about it.
-- **Two pools.** `npm run test:fast` shares one jsdom per worker (vmThreads); CI runs the default pool. A file that only
-  passes in the default one is named in `vitest.isolated.txt`.
-- **No dates that pass.** The whole suite runs weekly with the clock 400 days ahead (`site-links.yml`, `dates`).
+- **A test earns its place.** It stands between a reader and something he would really meet: words he wrote gone, a page that
+  does not open, a wrong verse. One that only repeats the code, reads the source for words, or has to be changed with every
+  other update goes. What the app does is proved by a vitest that does it; what it looks like by a walk.
+- A new walk is one line in `tools/walks.mjs`, a new check one line in `tools/check.mjs`, each with the files that wake it.
+- A test file runs when a file it reaches changes (`tools/touched.mjs`). It runs in the vmThreads pool; the few that cannot are
+  named in `vitest.isolated.txt`. What fails is run once more by itself before it counts.
+- **No dates that pass.** On Mondays the whole suite runs with the clock 400 days ahead.
 - **Never quote a number you did not just produce.** Test counts, bundle sizes and report totals drift with every
   landing, and a report directory another session also writes to holds whoever finished last. Run it yourself,
   then quote it.
 
 ---
 
-## 5. Gates and landing
-
-### Change after change on one update
+## 5. From a change to the readers
 
 ```sh
-npm run stack add                  # this branch's commits go on the update, on top of what is there
-npm run stack add fix-a fix-b      # so do other branches, or single commits
-npm run stack                      # what is on it, and how its tests stand
-npm run stack drop fix-b           # one comes off: a branch, a commit, or words of its subject
-npm run stack ship                 # waits for its tests; green, it is main
+npm run ship                # this branch's commits go onto main, tested once
+npm run ship live           # and readers have them: published at once; it comes back when they are live
+npm run ship fix-a fix-b    # the same for other branches, or single commits
+npm run ship try            # everything but the push
 ```
 
-(From a checkout older than this: `node D:/VOTReader-studio/tools/stack.mjs add`.)
+(From a checkout older than this: `node D:/VOTReader-studio/tools/ship.mjs`.)
 
-The update is a branch on GitHub, `stack/<n>`: main, then every change in the order it came, then one commit with the built
-files. Any session adds to it, and it is built, tested and landed once for all of them. CI tests the newest state and stops
-the rest. `ship` moves main to the very commit CI found green, so main has nothing left to run. The details:
+`tools/ship.mjs` takes `main` as it is, puts the commits on top in their order, builds once, tests what they can touch
+(`npm run check`) and pushes. That is the only time anything is tested: GitHub only publishes. The work is done in a checkout of
+its own (`.claude/worktrees/ship`); yours is not touched, and what you have not committed is not in it.
 
-- A change that does not fit leaves the update as it was, and the message names the commit, the files and what they clash
-  with. `git rebase origin/stack/<n>` in that branch's checkout, settle it there, `add` it again: only what is new goes on. Of
-  several branches in one `add`, those that fit go on.
-- Amended a commit that is on it? `add` the branch again: the new form takes the old one's place.
-- Main moved meanwhile? `ship` puts the update on the new main and waits for that.
-- The work is done in a checkout of its own (`.claude/worktrees/stack`); yours is not touched, and what you have not
-  committed is not on it.
+- One ship at a time. What is asked for meanwhile goes together with the next; when that fails, each by itself.
+- A change that does not fit leaves `main` as it was, and the message names the commit, the files and what they clash with:
+  `git fetch origin && git rebase origin/main`, settle it there, ship again.
+- Red: it prints what failed and how to run only that. All of it is in `.git/vot-ship/last.log`.
+- A plain push to `main` is turned away by the push hook unless ship passed that very tree.
 
 ### What a commit holds
 
 What somebody wrote. The built files (`dist/`, the names lists, the hashes in `service-worker.js` and `index.html`, the
-reading order) come once per update, in the commit `chore(build): the built files`. The stack makes it, `land.sh` makes it;
-`npm run built` makes it by hand. So two changes never meet in a built file. `npm run build` to look at your work is fine
-at any time: leave what it writes uncommitted (`git checkout -- app/src/main/assets/dist` puts it back).
-`CORPUS_VERSION` likewise: `built` bumps it once when an update's texts differ from main's.
+reading order) come once per ship, in `chore(build): the built files`. So two changes never meet in a built file.
+`npm run build` to look at your work is fine at any time: leave what it writes uncommitted. `CORPUS_VERSION` likewise: it goes up
+once when the texts differ from `main`'s. Subjects follow conventional commits; one logical change per commit, linear, no merges.
 
-### The hooks
+### The publish
 
-- **A commit** (`tools/commit-checks.mjs`) is checked for what it touches, side by side, in seconds: lint and types, the
-  text gates for data, the matching Python test. It reads the staged text itself, so unstaged edits are fine.
-- **A push** (`tools/push-checks.mjs`): a branch goes straight out, CI tests it. A push to `main` has to be a commit CI
-  found green; one that has no such run is tested here first (`gates`, `test:fast`, the Kotlin tests when Android files
-  changed), about four minutes.
+`.github/workflows/deploy-web.yml` puts `main` on GitHub Pages in about a minute: five times a day, 4 h 48 min apart (06:00,
+10:48, 15:36, 20:24 and 01:12 in Denver), and at once with `npm run ship live`. `tools/publish.mjs` lays out the committed app
+with what only the website has:
 
-`--no-verify` skips either; CI holds all of it on every push.
+- `first/` (`tools/first-words.mjs`): each letter, entry and chapter a shared link can name as one small page, shown while the app
+  loads on a first visit. Making them opens the app and its pages in a browser: when it does not open, nothing is published.
+- one small file for each page of the app and `404.html` (`tools/link-pages.mjs`): the card a messenger draws, and the way on.
+- `whats-new.json`, from the `What's new:` lines of the commits.
 
-### CI and Deploy
-
-- `.github/workflows/ci.yml` runs on every push, each part on a machine of its own: the gates, vitest over five machines
-  and then the coverage floors over all five, the browser walks over eight, the search benches, and the Kotlin tests, lint
-  and floor. About five minutes. A commit that was green once is not run again.
-- `.github/workflows/deploy-web.yml` publishes to GitHub Pages twice a day, at 06:00 and 21:00 America/Denver
-  (Corbin 2026-10-23: readers take updates in the morning and at night, not dozens of times a day). Each window
-  publishes the newest commit on `main` whose CI is green, never older than what is live
-  (`tools/deploy-target.mjs`, `tools/release-window.mjs`). For a live break (a crash, data loss, the app won't
-  open), run it by hand: `gh workflow run deploy-web.yml` ships `main`'s tip now, in about 4 minutes: its `tests`
-  (the whole vitest suite over six runners) and `checks` jobs re-prove that commit beside the `build`, and `deploy`
-  waits for all three. They run npm with read-only rights; only the `deploy` job holds the Pages token, and it runs
-  no repository code.
-  The build also writes `first/` into the site (`tools/first-words.mjs`): each letter, entry and chapter a shared
-  link can name, as one small page, shown while the app loads on a first visit. It is made there, never committed,
-  and a deploy without it still works: the link opens under the splash. Beside it `tools/link-pages.mjs` writes one
-  small file for each page of the app (`john-3.html`, `the-wide-path.html`, `settings.html`) and `404.html`: the card a
-  messenger draws, and the way on into the app.
-  After a publish, its `verify` job (`tools/verify-live-deploy.mjs`) waits for the live `build-sha.txt` to name the
-  deployed commit and hashes every core file against the live service worker's `ASSET_INTEGRITY`.
-- **Site links** (`.github/workflows/site-links.yml`, Mondays): tests every link the app writes against a fresh list
-  of thevolumesoftruth.com's pages, and runs the tests with the clock 400 days ahead. Red names the letter whose page moved: refresh `tools/site-pages.json`
-  (`py -3 tools/fetch-site-pages.py`), fix the title or its alias in `site-link.js`, and land both.
+Afterwards it compares what is online with what was sent, byte for byte. `npm run check:live` asks the same from here.
 
 ### Rolling back
 
-A bad build is live (the app will not open, data is at risk, or `verify` went red): `git revert` the commits that
-broke it, push to `main`, wait for its CI to go green (about 5 minutes), then `gh workflow run deploy-web.yml` to
-ship `main`'s tip now rather than at the next window: about 9 minutes in all. The deploy never publishes an
-older commit than what is live (the `build-sha.txt` floor), so a rollback is always a new commit, never a redeploy
-of an old one. A build whose bytes do not match its own `ASSET_INTEGRITY` never installs: open readers keep the
-previous build, and only first visits get the broken one.
-
-### Landing by hand
-
-`npm run stack ship` is the way in. `main` is linear and there are no pull requests, so by hand it is a rebase and a push
-(`D:/Swarm/tools/land.sh` does these steps, and again when main moves meanwhile):
-
-```sh
-git fetch origin && git rebase origin/main   # never a merge commit
-npm run built                                # the built files, once, on top
-git push origin HEAD:main                    # tested here first when CI has not found it green
-```
-
-1. A push past the required check prints `Bypassed rule violations ... Required status check "build + syntax-check" is
-   expected`: the CI run after it is the check. `gh run list --commit $(git rev-parse HEAD)`, then
-   `gh run watch <run-id> --exit-status`. A change goes live at the next release window (06:00 or 21:00 Denver) if its CI is
-   green; a red CI deploys nothing, and the live site stays on the last green commit.
-2. After the window, confirm the deploy: `npm run check:live` compares the live service worker with HEAD and prints
-   `LIVE AND CURRENT` when they match, or `LIVE (INCLUDED)` when a later `main` commit that contains HEAD is
-   the build serving (other work landed after yours; it names that commit). `--wait` polls up to 25 minutes;
-   `--strict` exits 1 unless HEAD is live. It also prints `(HEAD on <branch>)` and exits 0 on a wrong branch, so
-   read the branch name.
-3. Rejected because `main` moved? The three lines again.
-4. Commit subjects follow conventional commits: `feat(scope): …`, `fix(scope): …`, `test(…)`, `docs: …`,
-   `chore(build): …`. One logical change per commit.
+`git revert` the commits that broke it, then `npm run ship live`. `main` is always what is live or about to be, so the way back
+is a new commit, never an old one published again. A build whose bytes do not match its own `ASSET_INTEGRITY` never installs:
+open readers keep the one they have.
 
 ### Getting it onto the phone
 
-The owner reads on the PWA, installed from Chrome on his Pixel 9 Pro: a push reaches him at the next web publish, and
+The owner reads on the PWA, installed from Chrome on his Pixel 9 Pro: a change reaches him with the next publish, and
 nothing is installed on his phone. A phone that has the APK gets a change only through a new build. It runs the
 `daily` build: debug's key and versionCode with debugging off, so it upgrades the install in place and keeps its data:
 

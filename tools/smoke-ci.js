@@ -1,8 +1,7 @@
 /**
  * U16 — headless render-walk gate for CI.
  *
- * smoke-lite.js (the existing CI check) is Node-only + structural (globals diff,
- * scripture-resolution presence). It renders ZERO screens, so the black-screen
+ * The checks of tools/check.mjs read the code and render no screen, so the black-screen
  * class — a screen that builds clean but renders blank because a refactor moved
  * a helper out from under it — can slip every gate. This runs the REAL
  * 13-screen render walk + both annotation round-trips (tools/smoke.js) against

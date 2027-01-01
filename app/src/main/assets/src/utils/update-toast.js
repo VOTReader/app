@@ -2,7 +2,7 @@
    update-toast — "Updated · What's new" once per release
    ═════════════════════════════════════════════════
    up1 (Corbin 2026-10-23: "VOTReader has been flashing 'VOTReader was just
-   updated' at me all day long"). The web publishes twice a day, a new build
+   updated' at me all day long"). The web publishes five times a day, a new build
    no longer takes over mid-session (sw-register.js), and the toast is now
    "Updated · What's new": shown only when the release changed something a
    reader would notice (utils/whats-new.js reads the list the deploy or the

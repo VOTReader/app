@@ -51,7 +51,7 @@ local snapshot (CLAUDE.md, "Android Google backup"). Recorded audio streams from
 
 | Directory | Holds | Ships in |
 |---|---|---|
-| `src/app.jsx` | `function App()`, the composition root; an 800-line ceiling is enforced (`tools/check-app-size.js`) | bundle-d |
+| `src/app.jsx` | `function App()`, the composition root | bundle-d |
 | `src/ui/screen-routes.jsx` | `buildScreenRoutes(deps)`: the one routes table every screen dispatches from | bundle-d |
 | `src/ui/screens/`, `src/ui/components/`, `src/ui/sheets/` | screens, shared components, bottom sheets and pickers | d, or a lazy bundle |
 | `src/hooks/` | App()'s hooks: navigation, tabs, pager, autoscroll, read tracking | bundle-b |
@@ -76,8 +76,8 @@ loads. Four facts that surprise newcomers:
   until it has landed. Code is not split (lz1, 2026-10-13; ARCHITECTURE.md "Lazy corpora" has the numbers). Read-along timings and the Answers corpus load through `src/utils/sync-loaders.js`.
 - **`--target=chrome108` is a hard contract** (CLAUDE.md, Permanent Rule 6). esbuild lowers syntax, but a runtime
   API newer than Chromium 108 needs feature detection.
-- **Membership and size are gated.** `tools/bundle-membership.test.js` and its siblings pin which module lives in
-  which bundle, in the built bytes. `tools/check-bundle-budget.js` holds a byte ceiling per file.
+- **Membership is tested.** `tools/bundle-membership.test.js` and its siblings pin which module lives in
+  which bundle, in the built bytes.
 
 `dist/` is committed and CI fails if it differs from a fresh build, so every source change ships with its rebuilt
 bundles.
@@ -198,20 +198,17 @@ every runtime asset survives the APK's ignore list.
 | Install | `npm ci` | Node 22+ (`.nvmrc`), Python 3 on PATH |
 | Build everything | `npm run build` | bundles, CSS split, CSP hashes, SW version |
 | Preview | `python tools/preview-server.py 8090 app/src/main/assets` | loopback only, `no-store` |
+| What a change can touch | `npm run check` | every check, test and walk it wakes |
 | Unit tests | `npm test` | vitest, config in `vitest.config.js` |
 | Lint / types | `npm run lint`, `npm run typecheck` | `eslint.config.js`, `tsconfig.json`, `tsconfig.strict-data.json` |
 | Data gate | `python check_balance.py --strict` | Permanent Rules 1-3 in CLAUDE.md |
 | Headless smoke | `npm run smoke:ci` | `tools/smoke-ci.js` drives `tools/smoke.js` in puppeteer |
 | Android | `./gradlew :app:testDebugUnitTest :app:lintDebug` | JDK 21 |
 
-- **The hooks** (`.githooks/`, enabled with `git config core.hooksPath .githooks`) check a commit for what it touches and let
-  only tested commits onto `main`. The built files are not in anybody's commit: they come once per update.
-- **The update** (`npm run stack`, `tools/stack.mjs`): any number of changes on one branch, built, tested and landed once.
-- **CI** (`.github/workflows/ci.yml`) runs on every push, each part on a machine of its own: the gates (`tools/gates.mjs`),
-  vitest and its coverage floors, the built app walked in a browser (`tools/walks.mjs`), the search benches, and the Android
-  shell's JUnit 5 with Robolectric and Android Lint. A commit that was green once is not run again. CONTRIBUTING.md §5 has it all.
-- **Deploy** (`.github/workflows/deploy-web.yml`) runs after CI is green on `main`. It picks the newest green
-  commit (`tools/deploy-target.mjs`), rebuilds, confirms the committed `dist/` matches, and publishes to Pages.
+- **Ship** (`npm run ship`, `tools/ship.mjs`): a branch's commits go on top of `main`, built once, tested once by what they can touch
+  (`tools/check.mjs`, `tools/walks.mjs`), and pushed. `npm run ship live` publishes them too. CONTRIBUTING.md §5 has it all.
+- **Publish** (`.github/workflows/deploy-web.yml`, `tools/publish.mjs`): one job, about a minute, five times a day and at once when
+  asked. It lays out the committed app, opens it once, and puts it on Pages. GitHub tests nothing else.
   `npm run check:live` confirms which build is live.
 - **APK flavours** are defined in `app/build.gradle.kts`: `daily` for a reader's phone and `debug` for test
   devices. CLAUDE.md "Operational facts" covers where they land and how to install them.
@@ -227,12 +224,12 @@ every runtime asset survives the APK's ignore list.
 | Headless smoke | `tools/smoke.js`, `tools/smoke-ci.js`; described in `tools/SMOKE.md` | `npm run smoke:ci` |
 | End to end (puppeteer) | `tools/e2e-*.mjs` | `npm run e2e:read`, `e2e:readalong`, `e2e:restore-fresh` |
 | Kotlin (shell, bridge contract, native audio) | `app/src/test/kotlin/com/votreader/sacredui/`, for example `BridgeContractTest.kt` | `./gradlew :app:testDebugUnitTest` |
-| Python data tools | `test_*.py` at the root, for example `test_check_balance.py` and `test_preview_server.py` | `python -m unittest` (CI's data-gate step) |
+| Python data tools | `test_*.py` at the root, for example `test_check_balance.py` and `test_preview_server.py` | `python -m unittest` |
 | Manual device walk | `tools/n1-smoke-walk.md` | by hand |
 
 ## 8. First-week pitfalls
 
-- Edit sources, never `dist/`, and commit the rebuilt `dist/` with the source change.
+- Edit sources, never `dist/`; `npm run ship` builds and commits it.
 - Any corpus byte change needs a `CORPUS_VERSION` bump. A coverage-only change needs `--rebaseline` and no bump
   (CLAUDE.md, "Settled calls").
 - Verse ranges use ASCII `-`, and JSON delimiters are ASCII quotes. Run `check_balance.py` after batch edits.
