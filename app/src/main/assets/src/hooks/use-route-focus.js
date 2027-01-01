@@ -242,7 +242,9 @@ export function createRouteFocus(doc) {
     PRESS_MS.forEach((ms) => setTimeout(() => {
       if (my !== pressed || !attached || !focusLost() || lastKey !== key || lastTab !== tb || pageKey() !== key || overlay) return;
       if (doc.querySelector('[aria-modal="true"]') || (spot && spot.focus())) return;
-      focusHeading(pageHeading(doc));
+      // The player closed: the verse he is at, not the top of the page.
+      const root = liveRouteRoot(doc), left = root && placeOnGlass(root);
+      if (left) focusPlace(left); else focusHeading(pageHeading(doc));
     }, ms));
   };
 

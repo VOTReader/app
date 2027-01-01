@@ -140,7 +140,7 @@ export function spotOf(el) {
   const within = (/** @type {Element} */ box) => /** @type {HTMLElement[]} */ ([...(box.matches(FOCUSABLE_SELECTOR) ? [box] : []), ...box.querySelectorAll(FOCUSABLE_SELECTOR)].filter((n) => isShown(n)));
   /** @type {Array<{ parent: Element, at: number, above: Element | null, had: number }>} */
   const chain = [];
-  for (let n = /** @type {Element} */ (el); n.parentElement && !n.matches('.screen-layout, .screen-scroll, [role="dialog"], body'); n = n.parentElement) {
+  for (let n = /** @type {Element} */ (el); n.parentElement && !n.matches('.screen-layout, .screen-scroll, .audio-bar, [role="dialog"], body'); n = n.parentElement) {
     const above = n.previousElementSibling;
     chain.push({ parent: n.parentElement, at: Array.prototype.indexOf.call(n.parentElement.children, n), above, had: above ? within(above).length : 0 });
   }
