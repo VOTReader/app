@@ -131,7 +131,7 @@ export function useNoteParts({ fn, ref: given = '', open = true, lookup, onRef, 
     // several passages: each one's own name opens its chapter
     if (!many && pages.length && onGoToRef) parts.acts.push(<NoteAct key="read" icon="book" label="Read chapter" open={pages.length > 1 ? panel === 'read' : undefined} onClick={() => (pages.length > 1 ? toggle('read') : goToRef(pages[0]))} />);
     if (pages.length && (parts.nkjv || editionCodes().length)) parts.acts.push(<NoteAct key="compare" icon="list" label="Compare" name="Compare translations" open={panel === 'compare'} onClick={() => toggle('compare')} />);
-    if (doors.length) parts.acts.push(<NoteAct key="web" icon="web" label="Scripture Web" open={doors.length > 1 ? panel === 'web' : undefined} onClick={() => (doors.length > 1 ? toggle('web') : openWeb(doors[0].start))} />);
+    if (doors.length) parts.acts.push(<NoteAct key="web" icon="arcs" label="Scripture Web" open={doors.length > 1 ? panel === 'web' : undefined} onClick={() => (doors.length > 1 ? toggle('web') : openWeb(doors[0].start))} />);
     if (onLeave && others && others.by) parts.acts.push(<NoteAct key="letters" icon="letters" label={others.by} name={others.by + ' with ' + parts.title} onClick={() => {
       onLeave();
       window.dispatchEvent(new CustomEvent('vot:verse-sheet', { detail: { tab: 'letters', label: parts.title, parts: others.parts, but: others.but } }));

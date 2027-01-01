@@ -1724,7 +1724,7 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
             <button type="button" className="rd-pair-btn sel-listen-btn" onClick={handleListen}><UiIcon name="play" filled /><span>Listen from here</span></button>
           )}
           {webDoor && !verses && (
-            <button type="button" className="rd-pair-btn sel-web-btn" data-door="web" onClick={handleWeb}><UiIcon name="web" /><span>{webDoor.label}</span></button>
+            <button type="button" className="rd-pair-btn sel-web-btn" data-door="web" onClick={handleWeb}><UiIcon name="arcs" /><span>{webDoor.label}</span></button>
           )}
           {cardKey && (
             <button type="button" className="rd-pair-btn sel-web-btn" data-door="card" aria-haspopup="dialog" onClick={handleCard}><UiIcon name="share" /><span>Share as a card</span></button>
