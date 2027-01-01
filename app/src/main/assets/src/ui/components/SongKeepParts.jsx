@@ -61,6 +61,7 @@ function KeepBar({ kept, total }) {
 /** "Downloading 3 of 19…" — or "Downloading…" for one song. @param {{ kept: number, total: number }} p */
 function keepingWords(p, keep) {
   if (waitsForWifi(keep)) return WAITING_WORDS;
+  if (keep.lineLost()) return 'Waiting for a connection';
   return p.total > 1 ? 'Downloading ' + Math.min(p.total, p.kept + 1) + ' of ' + p.total + '…' : 'Downloading…';
 }
 

@@ -49,6 +49,13 @@ let _halted = false;
 let _held = false;
 /** @type {(() => void) | null} */
 let _unhookGate = null;
+/** The line went (web): the songs still to come wait, and this tries again. @type {ReturnType<typeof setTimeout> | null} */
+let _lineTimer = null;
+/** The waits between tries, as the recordings' (offline-audio-web.js RETRY_MS), and how many failed in a row. */
+const LINE_MS = [5000, 20000, 60000];
+let _lineRun = 0;
+/** @type {Map<string, number>} id → how often it failed with the browser saying online */
+const _lineTries = new Map();
 /** A keep waits before its songs are queued, where no Cancel finds them: it drops what was stopped since it began. */
 let _stopSeq = 0;
 let _allStoppedAt = 0;
@@ -350,7 +357,7 @@ async function keep(ids, key = '') {
   if (_allStoppedAt > began) return _say(key, '');
   for (let i = todo.length - 1; i >= 0; i--) if ((_stoppedAt.get(todo[i].id) || 0) > began) todo.splice(i, 1);
   if (!todo.length) return _say(key, '');
-  for (const s of todo) _failed.delete(s.id);
+  for (const s of todo) { _failed.delete(s.id); _lineTries.delete(s.id); }
   if (_native()) {
     for (const s of todo) _retried.delete(s.id);
     OfflineAudio.download(todo.map(_nativeItem));
@@ -646,6 +653,22 @@ function _onGate() {
   _notify();
 }
 
+/** The songs still to come wait for the line, and go on when the browser says it is back, or in `ms`. @param {number} ms */
+function _waitForLine(ms) {
+  _lineTimer = setTimeout(() => { void _pump(); }, ms);
+  window.addEventListener('online', _onLine);
+  _notify();
+}
+function _onLine() { _lineRun = 0; void _pump(); }
+function _endLineWait() {
+  if (_lineTimer) clearTimeout(_lineTimer);
+  _lineTimer = null;
+  window.removeEventListener('online', _onLine);
+}
+
+/** @returns {boolean} songs to keep wait for the line now (the phone app's store sees to its own) */
+function lineLost() { return !!_lineTimer && _queue.length > 0; }
+
 /** @returns {boolean} songs to keep wait for Wi-Fi now */
 function waiting() {
   if (_native()) return OfflineAudio.waiting();
@@ -674,17 +697,21 @@ function _failNote(id, why) {
 
 /** Keep the next waiting song (web), one at a time. */
 async function _pump() {
-  if (_active || !_queue.length) return;
+  if (_active) return;
+  _endLineWait();
+  if (!_queue.length) return;
   if (!_unhookGate) _unhookGate = onGateChange(_onGate);
   if (downloadsWait()) { _notify(); return; }
   const id = /** @type {string} */ (_queue.shift());
   _active = id;
   _halted = false;
   _held = false;
+  let wait = 0;
   _notify();
   try {
     await _keepOne(id);
     _failed.delete(id);
+    _lineRun = 0;
   } catch (e) {
     // A rejection after a Cancel is the Cancel.
     const aborted = _halted || !!(e && /** @type {any} */ (e).name === 'AbortError');
@@ -695,20 +722,30 @@ async function _pump() {
     // The old one stays. Only when the file itself was wrong is it not tried again; a lost connection says nothing
     // about the file.
     if (!aborted && _kept.has(id) && (why === 'size' || why === 'check')) _noteRefreshFailed(id);
+    // A fetch that throws is the line, not the song: it goes last and all wait, or a moment in a tunnel failed every
+    // song still to come. One that keeps failing so while the phone is online is at fault itself.
+    const tries = e instanceof TypeError ? (_lineTries.get(id) || 0) + (navigator.onLine === false ? 0 : 1) : Infinity;
     if (!aborted && !_kept.has(id)) {
-      _failed.set(id, why);
-      _failNote(id, why);
+      if (tries <= LINE_MS.length) {
+        _lineTries.set(id, tries);
+        _queue.push(id);
+        wait = LINE_MS[Math.min(_lineRun++, LINE_MS.length - 1)];
+      } else {
+        _failed.set(id, why);
+        _failNote(id, why);
+      }
     }
   } finally {
-    // One waiting again at the head of the queue (Wi-Fi) still answers to the button that asked.
-    if (_queue.indexOf(id) < 0) _askedBy.delete(id);
+    // One waiting again (Wi-Fi, the line) still answers to the button that asked.
+    if (_queue.indexOf(id) < 0) { _askedBy.delete(id); _lineTries.delete(id); }
     _active = null;
     _abort = null;
     _halted = false;
     _held = false;
     _notify();
   }
-  if (_queue.length) void _pump();
+  if (wait) _waitForLine(wait);
+  else if (_queue.length) void _pump();
 }
 
 /** Stop keeping `ids` (what waits comes off at once; the one on its way stops). @param {string[]} ids */
@@ -852,6 +889,7 @@ export const SongKeep = {
   releaseObjectUrl,
   noteFor,
   waiting,
+  lineLost,
   /** Resolves once the web's kept songs are read (tests, the boot restore). */
   ready: () => _ensureLoaded(),
   /** Tests only: the stall time, shortened. @param {number} ms */
@@ -861,6 +899,7 @@ export const SongKeep = {
     _listeners.clear();
     _kept.clear(); _failed.clear(); _refreshTried.clear(); _worded.clear(); _notes.clear(); _askedBy.clear(); _retried.clear(); _listed.clear(); _dropping.clear(); _redo.clear();
     _queue = []; _active = null; _abort = null; _live = null; _held = false;
+    _endLineWait(); _lineRun = 0; _lineTries.clear();
     if (_unhookGate) _unhookGate();
     _unhookGate = null;
     _loaded = false; _loading = null; _nativeHooked = false; _nativeIndex = null; _version = 0;

@@ -331,6 +331,29 @@ describe('song-keep on the web: a download that stalls', () => {
   });
 });
 
+// A moment in a tunnel failed every song still to come at once, a whole night's download; now they wait for the line.
+describe('song-keep on the web: the line goes in the middle', () => {
+  it('the songs still to come wait, say so, and go on when it is back', async () => {
+    let online = true;
+    Object.defineProperty(window.navigator, 'onLine', { configurable: true, get: () => online });
+    fetchMock.mockImplementation(async (url) => {
+      if (String(url).includes(A2)) online = false;
+      if (!online) throw new TypeError('Failed to fetch');
+      return { ok: true, arrayBuffer: async () => bytes(1000, url.length).buffer };
+    });
+    await SongKeep.keep([A1, A2, B1], 'k');
+    await vi.waitFor(() => expect(SongKeep.lineLost()).toBe(true));
+    expect(SongKeep.progressOf([A1, A2, B1])).toMatchObject({ kept: 1, busy: 2, failed: 0 });
+    expect(SongKeep.noteFor('k')).toBe('');
+    fetchMock.mockImplementation(async (url) => ({ ok: true, arrayBuffer: async () => bytes(1000, url.length).buffer }));
+    online = true;
+    window.dispatchEvent(new Event('online'));
+    await settled();
+    expect(SongKeep.keptIds().sort()).toEqual([A1, A2, B1].sort());
+    expect(SongKeep.lineLost()).toBe(false);
+  });
+});
+
 // lw-data-24.9 (audio review LOW 9): a kept song on the web never noticed the file was uploaded again (re-tagged: a
 // new size in the catalog). The phone app removes and fetches it again; the web now fetches it again quietly, and the
 // old copy stays and plays until the new one is stored and checked.
