@@ -94,10 +94,15 @@ function realBytes(url) {
   if (!onDisk.has(rel)) { let b = null; try { b = new Uint8Array(readFileSync(resolve(dirname(swPath), rel))); } catch { /* no such file */ } onDisk.set(rel, b); }
   return onDisk.get(rel);
 }
-/* An install reads and checks every file the app is made of: each is read once here, and hashed once. */
-const onDisk = new Map(), buffers = new WeakMap(), hashes = new WeakMap();
+/* An install reads and checks every file the app is made of: each is read once here, and the worker's own check runs
+   once on each (QUICK: a body it has hashed before has the hash it had; without that line all goes as well, slower). */
+const onDisk = new Map(), buffers = new WeakMap(), hashed = new WeakMap();
+const QUICK = [/async function sha256Stripped\(buf\) \{/, `async function sha256Stripped(buf) {
+  if (!hashed.has(buf)) hashed.set(buf, sha256Once(buf));
+  return hashed.get(buf);
+}
+async function sha256Once(buf) {`];
 const bufferOf = (bytes) => { if (!buffers.has(bytes)) buffers.set(bytes, bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength)); return buffers.get(bytes); };
-const crypto = { subtle: { digest: (how, buf) => { if (!hashes.has(buf)) hashes.set(buf, webcrypto.subtle.digest(how, buf)); return hashes.get(buf); } } };
 
 /** A response carrying these bytes, readable once on itself and on its clone, like a real one. */
 function bytesResp(bytes, extra = {}) {
@@ -186,8 +191,8 @@ function bootSW({ fail = [], corrupt = [], flakyOnce = [], fetchImpl = null, cli
     // connection: the worker's navigator.connection (Chrome exposes it in workers); unset, the worker cannot tell
     navigator: { connection },
   };
-  const run = new Function('self', 'caches', 'fetch', 'console', 'Request', 'crypto', src);
-  run(self, caches, fetchFn, { log() {}, warn: (...args) => warnLog.push(args), error() {} }, FakeRequest, crypto);
+  const run = new Function('self', 'caches', 'fetch', 'console', 'Request', 'crypto', 'hashed', src.replace(...QUICK));
+  run(self, caches, fetchFn, { log() {}, warn: (...args) => warnLog.push(args), error() {} }, FakeRequest, webcrypto, hashed);
   return { handlers, caches, claimed, cacheModes, attempts, heads, warnLog, postedMessages, skipped, failSkip: () => { skipped.fail = true; } };
 }
 
