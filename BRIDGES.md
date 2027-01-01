@@ -71,7 +71,7 @@ Escape dismiss the topmost (ARCHITECTURE.md, "Navigation").
 
 ### `handleAndroidBack`
 - **Setter:** `src/hooks/use-android-back.js`. Kotlin calls it for the system's Back and reads its answer: `"true"`
-  when the app used the press. Escape and the browser's Back go through it too.
+  when the app used the press. The browser's Back goes through it too.
 
 ### `__screenBack`
 - **Setter:** `src/hooks/use-inner-back.js`, and `src/ui/screens/AnswersHome.jsx`. `() => boolean`, **only while

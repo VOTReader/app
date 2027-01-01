@@ -5,8 +5,7 @@
 
    Desktop users expect a keyboard. Mobile has its own gestures, so this is
    gated behind !PlatformBridge.isAndroid and never registers in the APK.
-   Escape→back is already wired by W1.5 (use-android-back / history-sync), so
-   it's intentionally NOT handled here.
+   Escape is use-android-back's: it closes what is open. Back on the keyboard is the browser's own (Alt+Left).
 
    Shortcuts (ignored whenever the user is typing in an input/textarea/
    contenteditable, so they never hijack the search box or journal editor;

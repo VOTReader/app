@@ -186,12 +186,13 @@ The places themselves, and where a new one is wired in: `docs/APP-MAP.md`. This 
 `tabField('screen')` and so on (`use-tabs.js`; opening, closing and switching in `use-tab-actions.js`). They persist
 in `vot-state`.
 
-**Back** is one router: `use-android-back.js`, whose header lists the order. The hardware key, Escape and the
-browser's Back all call it. In Chrome on a phone `use-back-watch.js` holds Back where the browser would leave the
-app.
+**Back** is one router: `use-android-back.js`, whose header lists the order. The hardware key and the browser's Back
+both call it. In Chrome on a phone `use-back-watch.js` holds Back where the browser would leave the app.
 
 - **An open sheet closes first.** A new sheet registers with `useModalRegistry({ id, dismiss, active })` and never
-  listens for Escape itself: two listeners would close the sheet and go back with one press.
+  listens for Escape itself: two listeners would close two sheets with one press.
+- **Escape closes, and never leaves a page** (same file): the sheet on top, else the player beside the page. Only the
+  Garden's pictures and the Scripture Web, which fill the window, are left by it.
 - **On a window with room** the open player stands beside the page, which goes on (`beside` in the registry;
   `AudioManagerSheet.jsx`), and a menu drops from what was pressed (`near.js`). What asks or takes words stands in the
   middle.
