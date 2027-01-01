@@ -144,12 +144,12 @@ The weights are 0.85 of the way from the model as published to the taught one, w
   with those letters leads. A verse's line may go on into the next verse. From five words the rule stands whatever they are;
   a shorter line said whole is ranked as a name ("mark of the beast"), unless small words leave it one that says something
   ("then he sent"). An original that says nearly the same keeps its lead over its reprint while no original says it as typed, and
-  a title typed keeps its own.
+  a title typed keeps its own, when more than one word of the line is in it ("For you have sure" is no title).
 - **A word half typed is what it may become** (typed-line.js `readAs`, 2027-01-01): "tw" is 2, 12 or 20, which every text is read by, and
   "re" is refuse before it is the "are" of "you're". Two words count as a line while the second is typed ("he lead" is Psalm 23), and
   a verse that says it in the King James's words alone stands after his own Bible's.
 - `node tools/search-bench/typed.mjs` types real passages letter by letter and counts the letters at which another text is
-  first: 296 of 2,372 before, 22 of 2,361 after. Run it after any change to ranking.
+  first: 296 of 2,372 before, 14 of 2,396 after. Run it after any change to ranking.
 - **Bible and Volumes hold their own side alone** (Corbin: "No cross contamination, except for searching in 'all'"):
   suggestions, cards, nearest texts and lists. A verse typed under the Volumes lists the letters that cite it.
 - **A word of three or four letters reaches its own words alone** (`src/search/word-forms.js` `isOwn`): "war" finds wars and

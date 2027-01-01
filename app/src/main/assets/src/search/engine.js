@@ -3461,13 +3461,13 @@ function lineFirst(r, { held, run, half }) {
   if (r.asked && (r.asked.from || run.length < LINE_LEADS)) return r;   // (what a reader says of himself has its own answer: ownWords; so has a question)
   const holds = (/** @type {any} */ e) => held.get(docKey(e.doc));
   const tier = (/** @type {any} */ e) => ORIGINAL_TIER[/** @type {'verse'} */ (e.doc.kind)] ?? 5;
-  // (three words that say something, at least, for a text to say nearly the same)
-  const some = run.slice(0, half ? -1 : undefined).filter((w) => !isStopTerm(w)).length > 2;
-  const nearly = (/** @type {string} */ t) => some && nearPhrase(joinApostropheS(kjvEncode(t)), run, searchData().STOP_WORDS_TRIMMED) >= NEAR_PHRASE_MIN;
+  // (three words that say something, at least, for a text to say nearly the same; two, for a title to be what is typed)
+  const tells = run.slice(0, half ? -1 : undefined).filter((w) => !isStopTerm(w)).length;
+  const nearly = (/** @type {string} */ t) => tells > 2 && nearPhrase(joinApostropheS(kjvEncode(t)), run, searchData().STOP_WORDS_TRIMMED) >= NEAR_PHRASE_MIN;
   const verse = r.results[0] && r.results[0].doc.kind === 'verse' && holds(r.results[0]), best = Math.min(...r.results.filter(holds).map(tier));
   const keeps = (/** @type {any} */ e, /** @type {number} */ i) => {
     const h = i < 10 && r.results.slice(i).find(holds);
-    return !!h && ((tier(e) < best && nearly(e.doc.text)) || (verse && i && e.doc.kind === 'verse' && h.doc.kind !== 'verse' && nearly(e.doc.text)) || (!i && !half && e.titled));
+    return !!h && ((tier(e) < best && nearly(e.doc.text)) || (verse && i && e.doc.kind === 'verse' && h.doc.kind !== 'verse' && nearly(e.doc.text)) || (!i && !half && tells > 1 && e.titled));
   };
   const first = new Set(r.results.filter((/** @type {any} */ e, /** @type {number} */ i) => holds(e) || keeps(e, i)));
   /** @type {any[]} */ let lead = [...first];
