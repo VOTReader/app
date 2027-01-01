@@ -333,6 +333,7 @@
            whole declaration invalid, and nothing is drawn (tools/check-css-tokens.js fails the build on it). */
         --border:      rgba(214,179,95,0.17);
         --cream:       #ece6db;   /* warm off-white, 16.8:1 on #000 */
+        --red-letter: #f08a7d; --red-letter-marked: #ffc4bb;   /* 8.6:1; over the brightest mark 4.5:1 */
         --cream-dim:   var(--ink-cream-dim);
         --cream-muted: var(--ink-cream-muted);
         --find-wash:    transparent;   /* a searched word on the page is gold and underlined; in light a wash */
@@ -581,6 +582,7 @@
         --gold-border: rgba(134,96,31,0.34);
         --border:      rgba(134,96,31,0.2);   /* the light twin of :root's */
         --cream:       #152325;
+        --red-letter: #951c17; --red-letter-marked: #951c17;   /* 7.3:1, over a mark 5:1 */
         --cream-dim:   #2a383a;
         --cream-muted: #525c56;
         --find-wash:    rgba(128,87,15,0.19);
@@ -3572,6 +3574,12 @@
     .verse-title:last-child { display:inline; padding:0; }   /* a note under its verse: no box, so a bookmark stands beside its last word */
     .verse-title:last-child::before { content:''; display:inline-block; height:calc(var(--lh-read) * 0.55em + 0.35em + 0.5rem); }
     .psalm-title { margin:0; padding-inline-start:var(--verse-gut); }   /* the KJV's: outside the verse */
+    /* What a printed Bible sets apart (Settings > Reading, VersePrint.jsx): the words of YahuShua, and those the
+       translators added, which stand upright in a title that is italic itself. */
+    .of-jesus { color:var(--red-letter); }
+    .of-jesus .hl-mark:not(.hl-underline):not(.hl-squiggle):not(.hl-blank) { color:var(--red-letter-marked); }
+    .is-added { font-style:italic; }
+    .verse-title .is-added { font-style:normal; }
     .verse-said { color:var(--text-2); font-size:0.92em; font-style:italic; line-height:1.55; }
     .verse-said::before { content:attr(data-said); }
     .has-title > .verse-num { opacity:0; pointer-events:none; }
@@ -7629,7 +7637,7 @@ body.light .install-ask-go { color: #fff; }
       @page { margin: 18mm 16mm; }
       :root, body, body.light {
         --bg: #fff; --bg2: #fff; --bg3: #fff; --surface-1: #fff; --surface-2: #fff; --surface-3: #ddd; --card-fill: none; --sheet: #fff;
-        --cream: #000; --cream-dim: #222; --cream-muted: #444; --text-1: #000; --text-2: #444; --text-3: #555; --input-text: #000;
+        --cream: #000; --cream-dim: #222; --cream-muted: #444; --text-1: #000; --text-2: #444; --text-3: #555; --input-text: #000; --red-letter: #8a1612; --red-letter-marked: #8a1612;
         --gold: #5c3f0a; --gold-bright: #5c3f0a; --gold-dim: #5c3f0a; --gold-border: #bbb; --accent: #5c3f0a; --label: #5c3f0a; --tap-ref: #5c3f0a; --tap-ref-sub: transparent;
         --line: #bbb; --hairline: #ccc; --border: #ccc; --door: #000;
       }

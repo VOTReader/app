@@ -1275,6 +1275,20 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
               checked={!!settings.poemLines}
               onToggle={() => onToggle("poemLines")}
             />
+            <SettingsRow
+              label="Words of YahuShua in red"
+              desc="In the NKJV, KJV, BSB, WEB and HNV"
+              find="red letter letters words of jesus christ color"
+              checked={!!settings.redLetters}
+              onToggle={() => onToggle("redLetters")}
+            />
+            <SettingsRow
+              label="Added words in italics"
+              desc="What the translators added, in the NKJV, KJV, BSB and ASV"
+              find="italic supplied words"
+              checked={!!settings.addedItalics}
+              onToggle={() => onToggle("addedItalics")}
+            />
             {/* Restored names appear only in titles and headings: with both off there is no row */}
             {!(settings.showChapterTitle === false && settings.showSectionHeadings === false) && (
               <SettingsRow

@@ -178,6 +178,7 @@ export function useSettings({ savedSettings, theme }) {
       fontScale: "1", // WL1 — text-size multiplier, a continuous 0.8–3 (the Settings slider); drives --font-scale on <html>
       lineSpacing: "normal", // "compact" | "normal" | "roomy" (utils/line-spacing.js)
       bibleParagraphs: false, verseNumbers: true,   // a chapter of the Bible in paragraphs, its numbers in the line or left out
+      redLetters: false, addedItalics: false,   // what a printed Bible sets apart (ui/components/VersePrint.jsx)
       // The speed is in LINES PER MINUTE, never px/s: a larger text would change the reading pace. Auto-Continue is on,
       // as it means nothing until Auto-Scroll is.
       autoScroll: false,

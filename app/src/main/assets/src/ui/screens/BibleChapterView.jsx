@@ -24,6 +24,7 @@ import { tongueAt } from '../../utils/book-category.js';
 import { OriginalText } from '../../utils/original-words.js';
 import { useChapterPicker } from '../components/ChapterPicker.jsx';
 import { linesBeside, linesKept, linesOf, partedAt, startsOf, titleOf, useChapterLines, wantLines } from '../components/VerseLines.jsx';
+import { useVersePrint } from '../components/VersePrint.jsx';
 import { keepReadersLine, holdReadersLine } from '../../utils/keep-line.js';
 import { HeadingPassages, HeroHeadings, Restore } from '../components/Headings.jsx';
 import { HEADING_PASSAGES } from '../../data/heading-passages.js';
@@ -43,7 +44,7 @@ const ownAgain = new WeakSet();
 const leaveVisit = (visit) => { if (visit) ownAgain.add(visit.from); return null; };
 
 export function BibleChapterView(props) {
-  const { book, chapter, onIndex, indexLabel = '', onPickChapter = null, onSearch, onSettings, onHistory, theme, onThemeChange, surpriseAnchor, onMarkRead, readTrackKey, markAsReadEnabled, translation: picked = 'nkjv', restoredNames, showChapterTitle, showSectionHeadings, poemLines = false, paragraphs = false, verseNumbers = true, titleFocusHidden, setTitleFocusHidden, headingsFocusHidden, setHeadingsFocusHidden, onLinkOpen, backHint, onTapThroughBack, navBack = null, bibleAudio = null, readAlongOn = true, readAlongFollow = true, onStudyNotes = null, onNavigateToLink, onWriteInJournal } = props;
+  const { book, chapter, onIndex, indexLabel = '', onPickChapter = null, onSearch, onSettings, onHistory, theme, onThemeChange, surpriseAnchor, onMarkRead, readTrackKey, markAsReadEnabled, translation: picked = 'nkjv', restoredNames, showChapterTitle, showSectionHeadings, poemLines = false, paragraphs = false, verseNumbers = true, redLetters = false, addedItalics = false, titleFocusHidden, setTitleFocusHidden, headingsFocusHidden, setHeadingsFocusHidden, onLinkOpen, backHint, onTapThroughBack, navBack = null, bibleAudio = null, readAlongOn = true, readAlongFollow = true, onStudyNotes = null, onNavigateToLink, onWriteInJournal } = props;
   const journal = { card: { type: 'chapter-card', bookId: book.id, chapter: chapter.num }, from: { sourceLetterTitle: chapterName(book.title, chapter.num) }, onNavigateToLink, onWriteInJournal };
   // The Septuagint has no New Testament: there it is the Bible he read before, and one line says so.
   const readerTranslation = bibleFor(picked, book.id);
@@ -196,6 +197,10 @@ export function BibleChapterView(props) {
   /** Where its paragraphs begin (Settings > Reading > Verses in paragraphs). */
   const starts = paragraphs ? startsOf(chapterLines) : null;
   const linesAt = (/** @type {any} */ v, vText = translateVerse(book.id, chapter.num, v, translation)) => linesOf(chapterLines, v.n, vText, !!poemLines, !!starts);
+  const isLent = (/** @type {number} */ n) => translation !== 'nkjv' && whoseWords(book.id, chapter.num, n, translation) === 'nkjv';
+  /** The words of YahuShua and the added ones, as the publisher sets them apart (Settings > Reading). */
+  const dress = useVersePrint(shownTranslation, book.id, chapter.num, [redLetters && 'jesus', addedItalics && 'added'].filter(Boolean),
+    (redLetters || addedItalics) && chapter.sections.some((/** @type {any} */ s) => s.verses.some((/** @type {any} */ v) => isLent(v.n))));
   const gaps = gapsIn(book.id, chapter.num, chapter.sections.flatMap((/** @type {any} */ s) => s.verses.map((/** @type {any} */ v) => v.n)), translation);
   /**
    * Is a section's heading drawn? Not where the verses of Psalm 119 open with their letter themselves, nor over verses
@@ -335,7 +340,7 @@ menu. */}
               const vHlKey = bibleHlKey(book.id, chapter.num, v.n);
               const vText = translateVerse(book.id, chapter.num, v, translation);
               // The language of the verse, once its text is here; until then it is the English NKJV.
-              const lent = translation !== 'nkjv' && whoseWords(book.id, chapter.num, v.n, translation) === 'nkjv';
+              const lent = isLent(v.n);
               const verseLang = translationLang(lent ? 'nkjv' : shownTranslation, vText);
               const own = linesAt(v, vText), inside = !lent && starts && starts.get(v.n), lines = inside ? partedAt(own, inside.inside, vText) : own;
               const verse = (
@@ -343,7 +348,7 @@ menu. */}
                   {/* The space ends the number's word, or a long-press on the first word would take the number too; white-space: pre (app.css) keeps it at
 the end of its box. */}
                   <span className="verse-num">{v.n}{' '}</span>
-                  <HighlightableText text={vText} hlKey={vHlKey} edition={shownTranslation} lines={linesKept(lines, vText)} />
+                  <HighlightableText text={vText} hlKey={vHlKey} edition={shownTranslation} lines={dress(linesKept(lines, vText), v.n, vText, lent)} />
                   <LinkIcon hlKey={vHlKey} onClick={onLinkOpen} />
                   {' '}
                 </span>

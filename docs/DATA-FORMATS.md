@@ -200,7 +200,14 @@ the generator again, or that verse's lines may begin at the wrong word. No CORPU
 verse of the app's own section. `node tools/gen-heading-passages.mjs DIR` writes it from the pages `gen-verse-lines.mjs --fetch DIR nkjv` brings; after a
 heading moved, run it again.
 
-`paras` in the same file says which verses begin a paragraph, for Settings > Reading > Verses in paragraphs: "4 7-9v 10:45" is a
+`src/data/print-<edition>.js`: what a printed Bible sets apart inside a verse, for Settings > Reading > Words of YahuShua in red and Added words in
+italics: "5:37-83,90-" is verse 5, its characters 37 to 83 and from 90 to its end. Each comes out of its publisher's own pages and files
+(`node tools/gen-verse-print.mjs DIR`, the DIR of `gen-verse-lines.mjs --fetch`): the NKJV, KJV, BSB, WEB and HNV mark His words, the NKJV, KJV, BSB and
+ASV the added ones; NKJV-R and KJV-R stand in the same files, where a Name moved them. Nothing marks it in the others, so nothing is guessed.
+Fetched when a switch wants it, then kept like a translation. **After a changed verse in one of these, run it again:** a run that would begin or
+end inside a word leaves its verse plain.
+
+`paras` in the `lines-` file says which verses begin a paragraph, for Settings > Reading > Verses in paragraphs: "4 7-9v 10:45" is a
 paragraph at 4, verses 7 to 9 each on a line of their own (a poem's), and a paragraph inside 10, at its 45th character. The NKJV's, WEB's,
 HNV's, ASV's, BSB's and NET's come out of the same pages and files as their lines. The others' stand in `tools/bible-paragraphs.tsv`, whose
 head says where each was read; a star marks a borrowed one. In a Bible without `paras` each verse stands by itself.

@@ -20,6 +20,7 @@
 import { keepReadersLine } from '../../utils/keep-line.js';
 import { hearAll, HAND_DOWN } from '../../utils/reader-hand.js';
 import { nowrap } from './UiParts.jsx';
+import { wantPrint } from './VersePrint.jsx';
 import { baseOf } from '../../data/translations.js';
 
 /** An edition's file: one written over another reads that one's. @param {string} edition */
@@ -34,6 +35,7 @@ const fileOf = (edition) => (edition ? `lines-${baseOf(edition) || edition}.json
  * @param {string} edition @returns {Promise<void>} settles when they are here, or could not be had
  */
 export function wantLines(edition) {
+  wantPrint(edition);
   const file = fileOf(edition);
   if (!file) return Promise.resolve();
   let coming = asked.get(file);
@@ -48,9 +50,8 @@ export function wantLines(edition) {
 
 /** How long a text that is here waits for its lines, in ms: on a phone they come 50 to 200 after it. */
 const WAIT = 400;
-/** @param {string} edition @returns {Promise<void>} its lines are here, or could not be had, or have had their time */
-export const linesBeside = (edition) => (files.has(fileOf(edition)) ? Promise.resolve()
-  : Promise.race([wantLines(edition), new Promise((r) => { setTimeout(r, WAIT); })]));
+/** @param {string} edition @returns {Promise<any>} its lines, and what it prints in red or italics where a switch asks, are here, or could not be had, or have had their time */
+export const linesBeside = (edition) => Promise.race([Promise.all([files.has(fileOf(edition)) || wantLines(edition), wantPrint(edition)]), new Promise((r) => { setTimeout(r, WAIT); })]);
 
 /**
  * The Bible is drawn once its lines are here too, both by a link (the loader's promise) and when the app opens at its

@@ -1460,6 +1460,8 @@ export function buildScreenRoutes({
         poemLines={settings.poemLines}
         paragraphs={settings.bibleParagraphs}
         verseNumbers={settings.verseNumbers}
+        redLetters={settings.redLetters}
+        addedItalics={settings.addedItalics}
         titleFocusHidden={titleFocusHidden}
         setTitleFocusHidden={setTitleFocusHidden}
         headingsFocusHidden={headingsFocusHidden}
