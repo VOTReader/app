@@ -11,7 +11,7 @@ import { kjvEncode, asIndexed } from './tokenize.js';
 import { joinApostropheS } from './ranking.js';
 import { accumulate } from './stage-match.js';
 import { isTopicWord, subjectOf } from './worth.js';
-import { slipRank } from './near-word.js';
+import { slipCost, slipRank } from './near-word.js';
 
 /** Search each word nothing of its own found as its nearest spelling. @param {any} ctx */
 export async function typoFallback(ctx) {
@@ -65,8 +65,8 @@ export async function typoFallback(ctx) {
     const typed = kjvEncode(unit.term);
     // (told as he spells it: no text has the word "humour", not "humor")
     const his = typed.length === 1 && asIndexed(unit.term) === typed[0] ? unit.term : typed[0];
-    // a word readers have voted verses for is a word (worth.js), no slip of another: "insecure" is not "secure"; so are those of a subject's name ("yom teruah")
-    if (!heard[unit.origin] && (ctx.printed || isTopicWord(unit.term) || subjectOf(ctx.wanted))) { absent.push(his); continue; }
+    // a word readers say, or have voted verses for (worth.js), is no slip of another: "insecure" is not "secure"; nor are those of a subject's name ("yom teruah")
+    if (!heard[unit.origin] && (ctx.printed || isTopicWord(unit.term) || subjectOf(ctx.wanted) || (readersWord && typed.length === 1 && readersWord(typed[0]) === typed[0]))) { absent.push(his); continue; }
     if (ctx.printed) continue;
     const at = line.indexOf(typed[0]);
     const near = (/** @type {((w: string) => boolean)|undefined} */ accept, /** @type {boolean} */ space = !accept) => searchCorrected(unit.term, unitOpts(unit), keyword, accept, at < 0 ? undefined : [-2, -1, 1, 2].map((k) => line[at + k] || ''), space);
@@ -83,6 +83,9 @@ export async function typoFallback(ctx) {
       if (fixed.far) far = { from: his, to: fixed.far };
       continue;
     }
+    // a word readers say, nearer than the held one ("hannukah" is Hanukkah, not the Hanochites)
+    const said = !heard[unit.origin] && typed.length === 1 && fixed.to && readersWord ? readersWord(typed[0]) : null;
+    if (said && slipCost(typed[0], said) + 0.5 < slipCost(typed[0], fixed.to)) fixed = { res: [], to: said };
     found.push({ unit, typed, his, fixed });
   }
   /* A word is corrected only where that is plausible: where half the typed words or more are in no text even corrected, the query is

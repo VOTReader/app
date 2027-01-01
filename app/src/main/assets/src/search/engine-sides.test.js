@@ -6,7 +6,7 @@ import { setWorth } from './worth.js';
 
 const STOP = new Set(['the', 'a', 'of', 'and', 'is', 'my', 'to', 'in', 'he', 'his', 'for', 'shall', 'not', 'by', 'but', 'was']);
 const VOT_DATA = {
-  STOP_WORDS_TRIMMED: STOP, STOP_WORDS: STOP, SYNONYM_MAP: { trouble: ['tribulation'] }, EVERYDAY: { horoscope: ['astrology'], stall: ['astrology', 'worry'], field: ['astrology'] },
+  STOP_WORDS_TRIMMED: STOP, STOP_WORDS: STOP, SYNONYM_MAP: { trouble: ['tribulation'] }, EVERYDAY: { horoscope: ['astrology'], stall: ['astrology', 'worry'], field: ['astrology'], gleaming: ['astrology'] },
   BOOK_ABBREVS: { isaiah: 'isaiah', deuteronomy: 'deuteronomy', matthew: 'matthew' }, BOOK_DISPLAY: { isaiah: 'Isaiah', deuteronomy: 'Deuteronomy', matthew: 'Matthew' },
   NAMED_PASSAGES: [{ keys: ['man shall not live by bread alone'], bookId: 'matthew', chapter: 4, verseStart: 4 }, { keys: ['the gleaning'], bookId: 'matthew', chapter: 9 }, { keys: ['the portion'], bookId: 'deuteronomy', chapter: 24 }],
   NAMED_PASSAGE_INDEX: { 'man shall not live by bread alone': { bookId: 'matthew', chapter: 4, verseStart: 4 } }, COMMANDS: [], COMMAND_MAP: {},
@@ -100,6 +100,8 @@ describe('one search, two sides', () => {
     expect(r.asked).toMatchObject({ topic: 'astrology', from: 'horoscope' });
     expect(r.corrections).toEqual([{ from: 'horiscope', to: 'horoscope' }]);
     expect(refs(r)).toEqual(['stars', 'Isaiah 47:13']);
+    // ...before a word of the texts further off ("christanity" was "christened"; here "gleaning")
+    expect((await E.search('gleamming')).corrections).toEqual([{ from: 'gleamming', to: 'gleaming' }]);
   });
 
   it('a slip in a question is put right in the topic it names; two letters still being typed are no slip', async () => {

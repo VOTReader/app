@@ -697,8 +697,9 @@ function heardSlip(run) {
   }
   return null;
 }
-/** The reader's word this one, near no held word, is a slip of; null for none. @param {string} word */
+/** The reader's word this one is, or is a slip of; null for none. @param {string} word */
 function readersWord(word) {
+  if (readers().words[word]) return word;
   const budget = slipBudget(word);
   return nearestWord(word, readers().words, budget, (w) => budget < 2 || levenshtein(word, w, budget) <= budget);
 }
