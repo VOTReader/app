@@ -48,12 +48,12 @@
  * responses, which no URL scheme can detect.
  */
 
-const CACHE_VERSION = 'v1.0.2-d88584717e';
+const CACHE_VERSION = 'v1.0.2-7ca227e507';
 const CORPUS_VERSION = 'c101'; // c100->c101 (2026-12-31): fix(bibles): 38 misread words of the Geneva Bible. Every bump's full note: HISTORY.md, "CORPUS_VERSION changelog".
 // lw-engine-22b: a hash of this whole file with this line blanked (tools/sync-sw-version.js writes it). CACHE_VERSION
 // hashes only the core assets, so a publish that changes only this worker's code, the corpus or a generated map keeps
 // it; a refused build is remembered by BUILD_KEY so any such publish is tried at once.
-const WORKER_FINGERPRINT = '4f7ce902cb59';
+const WORKER_FINGERPRINT = '823014bd8777';
 const BUILD_KEY = CACHE_VERSION + '/' + CORPUS_VERSION + '/' + WORKER_FINGERPRINT;
 
 const CORE_CACHE = `vot-core-${CACHE_VERSION}`;
@@ -378,8 +378,8 @@ const ASSET_INTEGRITY = {
   './dist/bundle-a.js': '08f2491b82005339ac23e82132d9b7d5fcf59d41df3ae0f8972c613ba750aeca',
   './dist/bundle-b.js': '239bc85aa162ec6ea98e7ee728b9da8c91474009c544a1035a152acc215d787a',
   './dist/bundle-c.js': 'db80972daba248920cfe1c4eae4500bcb91c39b118c8b9f529d34f89f065415c',
-  './dist/bundle-d.js': '804f4f7ad5a1c7b5c0514bd0c9e70c4184644b14240b07d1a1419a5bd96a733b',
-  './dist/bundle-w.js': '0ce6a816187f89390b80256001baa365d8929d73995d3a2e6355e6ea71c06192',
+  './dist/bundle-d.js': '9a5c5136911b12b00bbd37decd46e63c9a5e4cdd343174138eda291fb7a9489a',
+  './dist/bundle-w.js': '6302f3d1f9b318467a0f8207295dcfc1a2c282691f2b42dee16b0f87954daeb1',
   './fonts/reading/source-serif-4-latin-wght-italic.woff2': '68e834b9c19811c711a145be68f690a4441dc603811dcc38be284c72ef6080c5',
   './fonts/reading/source-serif-4-latin-wght-normal.woff2': 'a4788060054b8098f2e9ed76c38d8ae19ccbd19c7687c2f5ee3fbeecf4d8777b',
   './garden-pages.json': 'bbd1da8fda043eac15b8d780f31ab07827088eb7cac2bf518dcd65220cdb833c',
@@ -401,7 +401,7 @@ const ASSET_INTEGRITY = {
   './offline.html': 'def0e9d73ab563037b153eeb1536d9df6eb2e1853c2f9329abc6a64dbb5ee7c8',
   './search-kjv-twin.json': '7a1a2206ad4631c19f3ead7850c9c24274b62eec965b7bc262a335b8e40d17b0',
   './search-lexicon.json': '25074024ca4f90f4f1556bd354bf9ab333ceccba20b20ab2af1c934341c8f778',
-  './search-words.json': '03ea10024175592d04883c3b118ff9221cd266ee98a39fdb08e399ab41906fc1',
+  './search-words.json': '9b4afb742a586815e33065b1b6662792041655275070baf8260d104fe380fc0a',
   './search-worth.json': '6fddacccf7e8fddfaba0e9b8c653fd0d4f36c5ef424a0d10a6b342485ced8110',
 };
 // ── END GENERATED: ASSET_INTEGRITY ──
