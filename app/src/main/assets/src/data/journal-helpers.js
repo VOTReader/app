@@ -29,6 +29,7 @@
      [[journal:<id>]]                 — gold underlined journal-link
 ═══════════════════════════════════════════════════════════════ */
 
+import { cutAtWord } from '../utils/cut-at-word.js';
 import { normalizeExcerptDisplay } from '../utils/excerpt-display.js';
 import { foldLower } from '../utils/fold-accents.js';
 import { foundSpans } from '../utils/list-find.js';
@@ -136,16 +137,8 @@ export var JournalHelpers = (function() {
   /* The same on one line. */
   function plainInline(text, linked) { return plainLines(text, linked).replace(/\n+/g, ' '); }
 
-  /* `t` cut to at most `max` characters with "…", after a whole word where one ends in its last third. */
-  function cutAtWord(t, max) {
-    if (t.length <= max) return t;
-    // Never between the two halves of an emoji (a surrogate pair): the cut steps back a code unit instead.
-    var end = max, c = t.charCodeAt(end - 1);
-    if (c >= 0xD800 && c <= 0xDBFF) end--;
-    var sp = /\s/.test(t.charAt(end)) ? end : t.lastIndexOf(' ', end);
-    if (sp > max * 2 / 3) end = sp;
-    return t.substring(0, end).trim() + '…';
-  }
+  /* `t` cut at a word to at most `max` characters, with "…". */
+  function cutWithDots(t, max) { var head = cutAtWord(t, max); return head === t ? t : head + '…'; }
 
   /* Plain-text preview of an entry — for card previews in the hub.
      Picks the first paragraph or quote block, returns up to ~180 chars
@@ -157,7 +150,7 @@ export var JournalHelpers = (function() {
       var b = blocks[i];
       if (b.type === 'p' || b.type === 'quote' || b.type === 'h2') {
         if (b.text && b.text.trim()) {
-          return cutAtWord(plainInline(b.text), maxLen);
+          return cutWithDots(plainInline(b.text), maxLen);
         }
       }
     }
@@ -165,7 +158,7 @@ export var JournalHelpers = (function() {
     for (var j = 0; j < blocks.length; j++) {
       var b2 = blocks[j];
       // By its caption, drawn as typed, or as what it is (intuit-fix #70: photo and voice note, everywhere)
-      if (b2.type === 'image' || b2.type === 'audio') return cutAtWord((b2.caption || '').replace(/\s+/g, ' ').trim(), maxLen) || (b2.type === 'image' ? 'Photo' : 'Voice note');
+      if (b2.type === 'image' || b2.type === 'audio') return cutWithDots((b2.caption || '').replace(/\s+/g, ' ').trim(), maxLen) || (b2.type === 'image' ? 'Photo' : 'Voice note');
       if (b2.type === 'letter-card') {
         var card = resolveLetterCard(b2.volKey, b2.letterId);
         return (card && card.title) || 'Letter';
@@ -177,7 +170,7 @@ export var JournalHelpers = (function() {
       if (b2.type === 'verse-block') return b2.ref || 'Scripture';
       if (b2.type === 'bookmark-card') return 'Bookmark';
       if (b2.type === 'note-card') return 'Note';
-      if (b2.type === 'journal-excerpt') return cutAtWord(plainInline(b2.text), maxLen) || 'Excerpt';
+      if (b2.type === 'journal-excerpt') return cutWithDots(plainInline(b2.text), maxLen) || 'Excerpt';
       // Don't recurse into the linked entry — that risks an A→B→A loop and
       // is also visually noisy. A bare label is enough for the card preview.
       if (b2.type === 'journal-card') return 'Journal entry';
@@ -384,8 +377,8 @@ export var JournalHelpers = (function() {
       case 'audio':         return '[Voice note' + (block.duration ? ' · ' + formatDuration(block.duration) : '') + ']' + (block.caption ? ' — ' + block.caption : '');
       case 'p':
       case 'h2':
-      case 'journal-excerpt': return cutAtWord(plainInline(block.text), 90);
-      case 'quote':         return '“' + cutAtWord(plainInline(block.text), 80) + '”';
+      case 'journal-excerpt': return cutWithDots(plainInline(block.text), 90);
+      case 'quote':         return '“' + cutWithDots(plainInline(block.text), 80) + '”';
       case 'divider':       return '— Divider —';
       case 'letter-card':   return '[Letter card]';
       case 'chapter-card':  return '[Chapter card]';
@@ -561,7 +554,7 @@ export var JournalHelpers = (function() {
     if (entry.title && entry.title.trim()) return entry.title;
     var first = (entry.blocks || []).find(function(b) { return (b.type === 'p' || b.type === 'quote' || b.type === 'h2') && b.text && b.text.trim(); });
     var line = first ? plainLines(first.text).split('\n')[0] : '';
-    if (line.length > 5) return cutAtWord(line, 50);
+    if (line.length > 5) return cutWithDots(line, 50);
     var preview = previewText(entry, 50);
     if (preview.length > 5 || !first) return preview;
     return '';
