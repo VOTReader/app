@@ -52,8 +52,10 @@ it('a date is its letters, however he writes it, or the nearest when none is fro
   for (const [q, label, exact, titles] of /** @type {[string, string, boolean, string[]][]} */ ([
     ['letters from october 2010', 'October 2010', true, ['Oil', 'The Night Watch']], ['10/2010', 'October 2010', true, ['Oil', 'The Night Watch']], ['2011', '2011', true, ['Bride and Groom', 'The Letter Sent']],
     ['10/20/10', 'October 20, 2010', false, ['Oil', 'The Night Watch', 'Bride and Groom']],
+    // (a day of no year: the letters given on it in any)
+    ['august 31', 'August 31', true, ['The House of Lanterns']], ['letters from 31st of aug', 'August 31', true, ['The House of Lanterns']], ['8/31', 'August 31', true, ['The House of Lanterns']],
   ])) { const r = await E.search(q); expect([q, r.dated.label, r.dated.exact, r.results.map((/** @type {any} */ e) => e.doc.title)]).toEqual([q, label, exact, titles]); }
-  for (const q of ['3:16', '13/45/04', '2031', 'august 31', 'genesis 22:2']) expect([q, (await E.search(q)).dated]).toEqual([q, undefined]);
+  for (const q of ['3:16', '13/45/04', '2031', 'august 30', '24/7', 'genesis 22:2']) expect([q, (await E.search(q)).dated]).toEqual([q, undefined]);
   expect((await E.search('8/31/04', { scope: { volumeId: 'answers' } })).dated).toBeUndefined();   // (the Answers page's own box)
 });
 

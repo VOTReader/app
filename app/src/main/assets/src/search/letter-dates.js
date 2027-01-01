@@ -4,7 +4,7 @@
    Every letter opens with its date ("8/31/04"), and that is how its readers name one ("the one from 10/11/10"). The date is
    no word of the text, so typed in the box it found topics holding "31" and "04", and not the letter. A search that is a
    date and nothing else, however it is written, lists the letters of it, in their order; a day or month no letter is from
-   lists the nearest, and the page says so.
+   lists the nearest, and the page says so. A day with no year ("march 28") is the letters given on it in any year.
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { MONTHS } from '../utils/day-words.js';
@@ -12,26 +12,28 @@ import { MONTHS } from '../utils/day-words.js';
 /** "letters from", "the letter dated", "letters written in", "from the year": what may stand before a date, and "letters" after one. */
 const AROUND = /^(?:the )?(?:letters?|volumes?|words?|ones?) (?:(?:was|were) )?(?:(?:written|given|spoken|dated|received) )?(?:(?:from|of|in|on|for) )?(?:the year )?| (?:letters?|volumes?)$/g;
 
-/** @typedef {{ y: number, m: number, d: number, label: string }} LetterDate  a month or day not said is 0 */
+/** @typedef {{ y: number, m: number, d: number, label: string }} LetterDate  a year, month or day not said is 0 */
 
 /**
  * The date a query is, or null: "8/31/04", "8-31-2004", "2004-08-31", "august 31 2004", "31 aug 2004", "august 2004", "8/2004",
- * "2010", each with "letters from" before it or not. A verse ("3:16") and a day with no year are none.
+ * "2010", "march 28", "3/28", each with "letters from" before it or not. A verse ("3:16") is none.
  * @param {string} query @returns {LetterDate|null}
  */
 export function readDate(query) {
   const q = String(query || '').toLowerCase().replace(/[?!.,]+(?=\s|$)/g, ' ').replace(/\s+/g, ' ').trim().replace(AROUND, '');
   /** @type {any[]|null} */ let x;
-  /** @type {any} */ let y, /** @type {any} */ m = 0, /** @type {any} */ d = 0;
+  /** @type {any} */ let y = 0, /** @type {any} */ m = 0, /** @type {any} */ d = 0;
   if ((x = /^(?:(\d\d?)([/.-])(\d\d?)\2((?:20)?\d\d)|(\d\d?)\/(20\d\d))$/.exec(q))) [y, m, d] = [x[4] || x[6], x[1] || x[5], x[3] || 0];
   else if ((x = /^(20\d\d)(?:-(\d\d?)(?:-(\d\d?))?)?$/.exec(q))) [, y, m = 0, d = 0] = x;
-  else if ((x = /^(?:(\d\d?)(?:st|nd|rd|th)? (?:of )?)?([a-z]{3,9})(?: (\d\d?)(?:st|nd|rd|th)?)? (?:of )?'?((?:20)?\d\d)$/.exec(q)) && (x[4].length > 2 || x[1] || x[3])) {
+  else if ((x = /^(\d\d?)\/(\d\d?)$/.exec(q))) [, m, d] = x;
+  else if ((x = /^(?:(\d\d?)(?:st|nd|rd|th)? (?:of )?)?([a-z]{3,9})(?: (\d\d?)(?:st|nd|rd|th)?)?(?: (?:of )?'?((?:20)?\d\d))?$/.exec(q)) && ((x[4] || '').length > 2 || x[1] || x[3])) {
     const name = x[2] === 'sept' ? 'sep' : x[2];
-    [y, m, d] = [x[4], MONTHS.findIndex((n) => n.toLowerCase() === name || n.slice(0, 3).toLowerCase() === name) + 1 || 13, x[1] || x[3] || 0];
+    [y, m, d] = [x[4] || 0, MONTHS.findIndex((n) => n.toLowerCase() === name || n.slice(0, 3).toLowerCase() === name) + 1 || 13, x[1] || x[3] || 0];
   }
-  if (!y || +m > 12 || +d > 31 || (x && x[1] && x[3] && x[2].length > 2)) return null;
-  [y, m, d] = [+y % 2000 + 2000, +m, +d];
-  return { y, m, d, label: (m ? MONTHS[m - 1] + ' ' + (d ? d + ', ' : '') : '') + y };
+  [m, d] = [+m, +d];
+  if (!(y || (m && d)) || m > 12 || d > 31 || (x && x[1] && x[3] && x[2].length > 2)) return null;
+  y = y && +y % 2000 + 2000;
+  return { y, m, d, label: [m && MONTHS[m - 1] + (d ? ' ' + d + (y ? ',' : '') : ''), y].filter(Boolean).join(' ') };
 }
 
 /** A letter's own date, as a number that sorts (20040831; the year alone 20100000), or 0. @param {any} s */
@@ -54,6 +56,7 @@ export function lettersOf(when, D, win) {
     for (const L of [win[vc.prefaceVar]].concat(win[vc.dataVar] || [])) { const n = L && L.id ? dateNumber(L.date) : 0; if (n) all.push({ unit: vc.id + '/' + L.id, date: L.date, n }); }
   }
   const byDate = (/** @type {any} */ a, /** @type {any} */ b) => a.n - b.n;
+  if (!when.y) return { letters: all.filter((l) => l.n % 1e4 === when.m * 100 + when.d).sort(byDate), exact: true };
   const at = when.y * 1e4 + when.m * 100 + when.d;
   const own = all.filter((l) => l.n >= at && l.n < at + (when.d ? 1 : when.m ? 100 : 1e4)).sort(byDate);
   if (own.length || !when.m) return { letters: own, exact: true };

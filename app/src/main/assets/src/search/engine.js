@@ -3474,7 +3474,8 @@ async function searchTopic(query, options) {
   // (the Answers page's box is asked in whole questions, its own words being "What does The Lord say about…")
   const free = !(options && options.asTyped) && (!scope || scope.volumeId === 'answers');
   const when = free && !scope ? readDate(plain) : null;
-  if (when) {
+  // (the 25th of December is what the letters say of it, not the letters of that day)
+  if (when && (when.y || !everyday(plain))) {
     await ensureReady(options);
     const r = /** @type {any} */ (searchDate(query, when));
     if (r) return r;
