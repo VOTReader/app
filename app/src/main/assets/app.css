@@ -4795,7 +4795,7 @@
     .more-menu-item-sub { color: var(--text-2); font-weight: 400; }
     .more-menu-item:active { background: var(--pressed); }
     @media (hover: hover) { .more-menu-item:hover { background: var(--pressed); } }
-    .more-menu-page-item.danger { color: var(--tone-danger); }
+    .more-menu-page-item.danger, .more-menu-page-item.danger svg { color: var(--tone-danger); }
     .more-menu-row-label { color: var(--text-1); font-family: var(--font-ui); font-size: var(--fsc-16); font-weight: 500; }
     .more-menu-seg button, .more-menu-step button { border: 0; background: var(--surface-2); color: var(--text-2); font-family: var(--font-ui); }
     .more-menu-seg button.on { background: var(--accent-soft); border: 0; box-shadow: inset 0 0 0 1px var(--accent-ring); color: var(--accent); font-weight: 500; }
@@ -5001,7 +5001,7 @@
     .fn-sheet { background: var(--sheet); border-top: 1px solid var(--line); border-radius: var(--r-sheet) var(--r-sheet) 0 0; }
     .fn-sheet:not(.rail) { padding: 8px var(--gutter) 24px; }
     .rd-menu-scrim { position: fixed; inset: 0; z-index: 399; background: var(--scrim); }
-    .more-menu.rd-menu-sheet { top: auto; right: 0; bottom: 0; left: 0; box-sizing: border-box; width: auto; max-width: 600px; max-height: calc(100% - var(--inset-top, 0px)); margin: 0 auto; overflow-y: auto; padding: 22px var(--menu-side, var(--gutter)) calc(var(--dock-sys) + 12px); border-radius: var(--r-sheet) var(--r-sheet) 0 0; animation: rdSheetIn 0.24s cubic-bezier(0.32,0.72,0,1); }
+    .more-menu.rd-menu-sheet { top: auto; right: 0; bottom: 0; left: 0; box-sizing: border-box; width: auto; max-width: 600px; max-height: calc(100% - var(--bar-h) - var(--inset-top, 0px)); margin: 0 auto; overflow-y: auto; padding: 22px var(--menu-side, var(--gutter)) calc(var(--dock-sys) + 12px); border-radius: var(--r-sheet) var(--r-sheet) 0 0; animation: rdSheetIn 0.24s cubic-bezier(0.32,0.72,0,1); }
     .rd-menu-group + .rd-menu-group, .more-menu-hint + .rd-menu-group { margin-top: 18px; }
     .rd-menu-group:empty { display: none; }
     .vot-large-text .rd-menu-sheet { --menu-side: 12px; }   /* as the other sheets' */
