@@ -1,6 +1,6 @@
 // @ts-check
-/* audio-player/queue — building queues: the play* entry points, the forward-only horizon, the site
-   order a spent unit continues into (w-audio-continue), and the listener's queue edits. */
+/* audio-player's queues: what each play* builds, what comes next when a collection is spent, and the listener's own
+   changes to it. */
 
 import { AUDIO_RESUME_END_FRACTION, STUDY_BIBLE_VOL, normalizeAudioRate, normalizeAudioTrack, songIdOfKey } from '../audio-track.js';
 import { songById, takesOf } from '../song-catalog.js';
@@ -54,30 +54,19 @@ import { chapterPlace, letterPlace, placesReady, placesSoon } from './voice-plac
 const PLACES_WAIT_MS = 4000;
 
 /**
- * Play a recorded Bible book, queueing THAT BOOK's chapters from the one
- * tapped (the letters' album behavior, book-scoped). Book titles come from
- * BIBLE_AUDIO_BOOKS, which ships in the same lazy bundle as the Bible corpus —
- * any screen showing a Listen pill has it by construction.
- *
+ * A Bible book's chapters from the one tapped on. BIBLE_AUDIO_BOOKS comes with the Bible's own bundle.
  * @param {{ volKey: string, bookId: string, label?: string | null, chapterNum?: number | null, noResume?: boolean }} opts
  * @returns {boolean} true when the book started; false when there is nothing to play, or the phone refuses it offline
  */
 export function playBibleBook(opts) {
   const o = opts || /** @type {any} */ ({});
   const books = Array.isArray(_g().BIBLE_AUDIO_BOOKS) ? _g().BIBLE_AUDIO_BOOKS : [];
-  // Queue scope is THE BOOK (Corbin 2026-08-09 23:14: "playing one bible chapter
-  // should not queue the entire bible, only the book"): a chapter tap queues
-  // that book's remaining chapters, never the rest of the Bible up front. Since w-audio-continue (2026-09-11) the queue EXTENDS into the next
-  // book of the same edition as the last chapter ends (_extendQueue, _booksAfter)
-  // — the horizon is a book at a time, the walk is the whole edition.
+  // The book and not the whole Bible (Corbin); the next book of the edition joins as the last chapter ends
+  // (_extendQueue, _booksAfter).
   const items = books.filter((b) => b[0] === o.bookId).map((b) => ({ id: b[0], title: b[1] }));
   if (!items.length) return false;
-  // Two edition SHAPES, and the branch is on the shape, not on the edition id
-  // — every shipped edition (BRM, WOP, WEB) is PER-CHAPTER, carrying one
-  // manifest part per chapter, so "play chapter N" is a queue POSITION. The
-  // retired whole-book shape carries one part per book, so there it is a SEEK
-  // into the book track via BIBLE_AUDIO_CHAPTERS (loadedmetadata timing — the
-  // restore contract). A fourth edition of either shape needs no change here.
+  // By the shape of the manifest, not by the edition: one part per chapter, where a chapter is a place in the queue, or
+  // one part per book, where it is a seek into the track (BIBLE_AUDIO_CHAPTERS).
   const m = _mapFor(o.volKey);
   const parts = (m && m[o.volKey + ':' + o.bookId]) || [];
   const perChapter = parts.length > 1;
@@ -89,21 +78,15 @@ export function playBibleBook(opts) {
   });
   if (!started) return false;
   if (perChapter) return true;
-  // A whole-book edition seeks INTO the book track. The chapter the reader
-  // actually tapped outranks a remembered position: playCollection queued its
-  // resume listener first, so this one — added second — wins the assignment.
+  // The chapter that was tapped outranks a remembered place: this listener comes after playCollection's, so it wins.
   _seekOnMetadata(bibleChapterStart(o.volKey, o.bookId, o.chapterNum));
   return true;
 }
 
 /**
- * What a Listen tap on this letter or Bible chapter would pick up (ra4, Corbin 2026-10-14: the pill becomes
- * "Resume · N min left"): the place it resumes at and the seconds it takes from there at the reading speed (0 when
- * the recording's length was never learned), or null when Listen starts from the top. It reads the same first track
- * playLetter / playBibleBook queue (playbackTracks: the default reader's reading where it exists) and the
- * same _resumeAt they start with, so the pill can never promise a resume the tap does not make. A recording
- * already playing is no pick-up: null.
- *
+ * What Listen would pick up here: the place, and the seconds left from there at the reading speed (0 when the length is
+ * unknown); null when it starts from the top or the recording plays already. By the same first track and the same
+ * _resumeAt as the tap, so the pill promises what the tap does.
  * @param {{ volKey: string, letter?: { id?: string, title?: string } | null, bookId?: string, chapterNum?: number | null, collectionLabel?: string | null }} opts
  * @returns {{ at: number, left: number } | null}
  */
@@ -137,12 +120,8 @@ export function listenResume(opts) {
 }
 
 /**
- * Whether this letter, Bible chapter or Bible book is the recording in the player now (U04.5, UX sweep 2026-10-22:
- * the Bible hero said Listen while its own chapter played, and a tap started the chapter again). Any part of a
- * letter counts and any reader's voice of it, as the letter's own Listen has always counted (LetterListenRow); a
- * chapter counts in any edition, because the page is the chapter. A book page counts any of its chapters. The
- * pill then shows the player's own state (Pause, Loading…) and its tap toggles what is sounding.
- *
+ * Is this letter, chapter or book in the player now? Any part, any reader, any edition: then the pill shows the
+ * player's state and toggles it.
  * @param {{ volKey?: string, letter?: { id?: string } | null, bookId?: string, chapterNum?: number | null }} opts
  * @returns {boolean}
  */
@@ -164,13 +143,8 @@ export function listenHere(opts) {
 /* ── playback entry points ────────────────────────────────────────────── */
 
 /**
- * Play one letter (all of its parts, in order). `reader` picks a cross-reader
- * alternate rendition when the letter has one; with none named, the listener's
- * default voice (settings.letterReader) applies where this letter has a
- * reading by it. No-op when the letter has no audio; leaves state untouched
- * and toasts when offline. `noResume` starts it from the top (the desk's voice
- * switch), as in playCollection.
- *
+ * One letter with all its parts. `reader`: another reader's recording of it; else the listener's own voice where the
+ * letter has it. Nothing when it has no audio; offline it says so and changes nothing. `noResume` starts from the top.
  * @param {{ volKey: string, letter: { id?: string, title?: string }, collectionLabel?: string, reader?: string, noResume?: boolean }} opts
  * @returns {void}
  */
@@ -179,11 +153,8 @@ export function playLetter(opts) {
   let queue = _tracksFor(o.volKey, o.letter, o.collectionLabel);
   if (!queue.length) return;
   const reader = o.reader || _preferredReaderFor(o.volKey, o.letter, o.collectionLabel);
-  // Album behavior (owner directive 2026-08-08): a hero Listen queues the
-  // WHOLE collection positioned at this letter, so the bar's prev/next walk
-  // neighboring letters and playback continues past the letter's end. The
-  // registry globals live in index.html; when absent (tests, stripped
-  // harnesses) the letter still plays alone.
+  // The whole collection from this letter on, so that the bar walks its neighbors and the sound goes on past its end.
+  // Without the registries the letter plays alone.
   const items = o.letter && o.letter.id ? _collectionItems(o.volKey, o.letter.id) : null;
   if (items && items.some((item) => item && item.id === o.letter.id)) {
     playCollection({ volKey: o.volKey, items, collectionLabel: o.collectionLabel, startId: o.letter.id, startReader: reader, noResume: !!o.noResume });
@@ -192,9 +163,7 @@ export function playLetter(opts) {
   const rendition = _renditionByReader(o.volKey, o.letter, o.collectionLabel, reader);
   if (rendition) queue = rendition.tracks;
   if (_offlineRefuses(queue)) { _toast(OFFLINE_MSG); return; }
-  // R8b — a NEW queue replacing this one is a boundary like any other:
-  // without this the outgoing recording loses up to five seconds (the
-  // throttle window) every time the listener starts something else.
+  // First save the place of the recording that is left.
   _leaveQueue();
   _setPendingRestore(null);
   _setSource({ mode: 'letter', volKey: o.volKey, label: o.collectionLabel || null });
@@ -205,22 +174,10 @@ export function playLetter(opts) {
 }
 
 /**
- * Play a whole collection. `items` is caller-ordered (preface first where one
- * exists); items without a manifest entry are skipped, multi-part letters are
- * expanded in order. `startId` picks the starting track when present — and
- * (owner directive 2026-08-09) sets a FORWARD-ONLY horizon: the queue holds
- * the chosen letter and what follows it, never the letters behind it. A
- * reader stepping backward past where they began is disorienting; prev()
- * simply clamps at the chosen start. Every letter is queued in the listener's
- * Letter Voice where that reader recorded it, else its primary reading
- * (playbackTracks; ra5, Corbin 2026-10-14: the start letter alone used to get
- * it). `startReader` swaps the START letter (and only that letter) for another
- * reader's complete rendition of it.
- *
- * `startPartIndex` advances the horizon INTO the start item's parts (a
- * per-chapter Bible edition choosing chapter N) — same forward-only rule,
- * chapter-grained.
- *
+ * A collection in the order the caller gives. What has no recording is skipped, a letter in parts is opened out.
+ * `startId`: the queue begins there and never holds what lies behind it. Each letter in the listener's voice where
+ * there is one (playbackTracks); `startReader` only for the first. `startPartIndex`: the same within the first one's
+ * parts (a chapter).
  * @param {{ volKey: string, items: Array<{ id?: string, title?: string }>, collectionLabel?: string, startId?: string, startReader?: string, startPartIndex?: number, noResume?: boolean }} opts
  * @returns {boolean} false when nothing started (no recordings, or offline with none of them downloaded)
  */
@@ -253,18 +210,12 @@ export function playCollection(opts) {
       queue = rendition.tracks.concat(queue.slice(end));
       startReader = wanted;
     }
-    // Part/chapter-grained horizon, applied AFTER the voice swap (2026-08-10)
-    // so a chosen READING and a chosen PART compose — a library row that names
-    // "Part 2, read by Timothy" rebuilds to exactly that, where the older
-    // order let the rendition swap re-grow the parts the index had trimmed.
+    // After the change of voice, so that a chosen reader and a chosen part go together.
     queue = _slicePartHorizon(queue, startKey, o.startPartIndex);
   }
-  // A letter the listener CHOSE (startId) must itself be on the phone (or a reading of it): offline, it is never
-  // silently swapped for a later downloaded one. Play all (no start) plays what is on the phone from the top.
+  // Offline, a chosen letter must itself be on the phone: never another in its place. Play all plays what is there.
   if (_offlineRefuses(startKey ? queue.filter((t) => t.key === startKey) : queue)) { _toast(OFFLINE_MSG); return false; }
-  // R8b — a NEW queue replacing this one is a boundary like any other:
-  // without this the outgoing recording loses up to five seconds (the
-  // throttle window) every time the listener starts something else.
+  // First save the place of the recording that is left.
   _leaveQueue();
   _setPendingRestore(null);
   _setSource({ mode: 'collection', volKey: o.volKey, label: o.collectionLabel || null, startKey, startReader,
@@ -272,20 +223,14 @@ export function playCollection(opts) {
   _state.queue = queue;
   _state.qi = 0;
   _countPlay();
-  // Durable resume consults the STARTING track only: everything queued behind
-  // it is being reached in order, from its beginning. `noResume` exists for
-  // the desk's voice switch — its promise is "starts this again", and a
-  // remembered position in the OTHER voice would drop the listener
-  // mid-sentence in a recording with different pacing.
+  // Only the first track resumes; what follows begins at its top. Not after a change of voice: another recording has
+  // another pace.
   if (o.noResume) _start(); else _startAt(_resumeAt);
   return true;
 }
 
 /**
- * Play a range-compilation section. The chosen section and the ones that
- * FOLLOW it are queued (the same forward-only horizon as playCollection);
- * next()/prev() walk between the remaining parts.
- *
+ * A part of a range compilation and those after it.
  * @param {string} volKey
  * @param {number} index
  * @param {string} [collectionLabel]
@@ -297,9 +242,7 @@ export function playSection(volKey, index, collectionLabel) {
   const startIndex = Math.max(0, Math.min(index || 0, all.length - 1));
   const queue = all.slice(startIndex);
   if (_offlineRefuses(queue)) { _toast(OFFLINE_MSG); return; }
-  // R8b — a NEW queue replacing this one is a boundary like any other:
-  // without this the outgoing recording loses up to five seconds (the
-  // throttle window) every time the listener starts something else.
+  // First save the place of the recording that is left.
   _leaveQueue();
   _setPendingRestore(null);
   _setSource({ mode: 'section', volKey, label: collectionLabel || null, startIndex });
@@ -313,10 +256,8 @@ export function playSection(volKey, index, collectionLabel) {
 }
 
 /**
- * Where the listening goes on from a recording the Listening Library names: that recording while it was left part-way,
- * the one after it in its volume (the next part, chapter or letter) once it was heard to its end, null when nothing
- * comes after it there. playTrack plays what this returns.
- *
+ * Where listening goes on from a recording in the library: that one while it was left part-way, the next of its volume
+ * once it was heard to its end, null when nothing follows.
  * @param {Track} track
  * @returns {Track | null}
  */
@@ -350,38 +291,19 @@ function _heardOut(track) {
 }
 
 /**
- * Play one previously-saved or recently-played recording. Only normalized VOT
- * release assets can become a queue, including after a backup import, so this
- * is not an arbitrary remote-audio loader.
- *
- * CONTINUATION (owner directive 2026-08-10). A library row is a PLACE in the
- * corpus, not an island: it rebuilds the queue AROUND the recording, so
- * listening carries on past its last second exactly as it would had the same
- * recording been started from its own screen —
- *   - a Bible chapter rebuilds its BOOK, positioned at that chapter;
- *   - a letter rebuilds its collection from that letter forward (the s4
- *     forward-only album queue), on the RENDITION the row actually names;
- *   - anything the manifests no longer carry — a legacy whole-book Bible
- *     asset, a range compilation, a letter whose registry has not landed —
- *     still plays alone, which is the only case where a queue of one is the
- *     truth rather than a dead end four minutes long.
- * Every branch consults the per-recording resume map (playBibleBook and
- * playCollection each do their own `_resumeAt`), so the position the row
- * promises is honored in all three. There is no explicit chapter TAP on this
- * path, so nothing outranks that resume.
- *
+ * Play a saved or recent recording, only ever one of ours. It builds the queue around it, so that listening goes on as
+ * from its own page: a chapter its book, a letter its collection from there on, in the recording the row names. What
+ * the manifests no longer have plays alone. Each goes on at its remembered place.
  * @param {unknown} track
  * @returns {void}
  */
 export function playTrack(track) {
-  // No blanket offline refusal (item 8): playBibleBook and playCollection check for themselves, and the lone
-  // track below is checked before any state changes - "On this phone", the shelves and Resume last play through here.
+  // No refusal here for being offline: the functions below look for themselves.
   const normalized = normalizeAudioTrack(track);
   if (!normalized) return;
   if (_isSong(normalized)) {
-    // A song row is a PLACE among its versions, those its page shows. A
-    // taken-down song (hid) never plays; a hidden duplicate plays its kept
-    // twin. Without a catalog the row still plays alone, below.
+    // A song goes among the versions its page shows. One taken down never plays, a hidden double plays the one that is
+    // kept. Without the catalog it plays alone, below.
     const own = songById(songIdOfKey(normalized.key));
     const song = own && own.hid && own.dup ? songById(own.dup) : own;
     if (song && song.hid) { _toast(LOAD_FAIL_MSG); return; }
@@ -406,9 +328,7 @@ export function playTrack(track) {
       return;
     }
   }
-  // R8b — a NEW queue replacing this one is a boundary like any other:
-  // without this the outgoing recording loses up to five seconds (the
-  // throttle window) every time the listener starts something else.
+  // First save the place of the recording that is left.
   if (_offlineRefuses([normalized])) { _offlineNotice(normalized); return; }
   _leaveQueue();
   _setPendingRestore(null);
@@ -422,32 +342,18 @@ export function playTrack(track) {
   _startAt(_resumeAt);
 }
 
-/* ── the site order (w-audio-continue, 2026-09-11) ──────────────────────────
-   A reader who pressed Listen once never touches the phone again: a spent collection continues
-   into the next one in reading order (COLLECTIONS lists them in it, so Next and Listen agree — only entries WITH a
-   card), a spent Bible book into the next
-   book of the same edition (BIBLE_AUDIO_BOOKS order); a carded collection with no recordings is
-   passed over; the order ENDS at its last unit — no wrap. There is no switch on this: Pause is
-   the off switch, and a setting nobody asked for is a setting to explain, test and maintain (the
-   Orchestrator, 2026-09-11). Everything here is synchronous — the registries are in memory
-   whenever anything from them is playing — so the seam stays inside the 'ended' task on the one
-   element, which is what carries the Listen tap's activation across every boundary. Screen
-   following is NOT this module's business: hooks/use-audio-follow.js watches the unit boundary.
-   ─────────────────────────────────────────────────────────────────────────── */
+/* ── The site's order ──
+   Who pressed Listen once need not touch the phone again: a spent collection goes on into the next in reading order
+   (COLLECTIONS, those with a card), a Bible book into the next of its edition. What has no recordings is passed over;
+   the end is the end. No setting: Pause turns it off. All at once, without a wait, for the seam must stay within the
+   'ended' of the one element, which carries the tap's permission to sound. The page follows by
+   hooks/use-audio-follow.js. */
 
 /**
- * A track from another collection is starting: the descriptor follows it, with the horizon
- * cleared (the start key belonged to the collection being left). Bible books share one volKey
- * per edition, so a book boundary changes nothing here — the snapshot's `key` names the book.
- * A range-compilation run crosses the same way: its own tracks carry key null (no volKey, so no
- * crossing), and the first keyed track of the next collection turns it into that collection's
- * run. Without that, _extendQueue kept reading the section's static volKey and appended the
- * same next collection again at each of its last tracks, for ever (sweep v7).
- * The collection run keeps the section descriptor it came from (`fromSection`), and a compilation
- * part starting again (Prev or a queue tap back over the seam) hands the run back to it. Without
- * that the snapshot named Volume Two with Part 2's url, a restart rebuilt Volume Two, found no
- * match, and Play started Volume Two's first letter at 0 under a bar showing Part 2 (sweep v7).
- *
+ * A track of another collection starts: the descriptor follows it. Bible books share one volKey, so nothing changes
+ * there. A compilation's tracks have no key; the first one with a key turns the run into its collection's, which
+ * remembers the section it came from (`fromSection`) and gives the run back when a part of it starts again. Without
+ * that the snapshot would name the wrong collection, and a restart begin there at its top.
  * @param {Track} track
  * @returns {void}
  */
@@ -467,9 +373,7 @@ function _crossInto(track) {
 }
 
 /**
- * The carded collections after `volKey` in site order, each with its items — the same items a
- * hero Listen would queue (_collectionItems: preface first, then the letters).
- *
+ * The collections after `volKey`, each with the items its hero Listen would queue.
  * @param {string} volKey
  * @returns {{ volKey: string, label: string | null, items: any[] }[]}
  */
@@ -483,10 +387,7 @@ function _collectionsAfter(volKey) {
 }
 
 /**
- * The studies after the one owning `chapterId`, in the order every page lists them (Corbin 12-22, reading-order.js), each a
- * unit of its own chapters (Purity 6 -> Lamb of God, the way a book runs into the next book; ra1, 2026-09-21).
- * A study with no recording is passed over by _unitAfter's empty-tracks rule.
- *
+ * The studies after the one with `chapterId`, as the pages list them (reading-order.js), each with its own chapters.
  * @param {string} chapterId
  * @returns {{ volKey: string, label: string | null, items: any[] }[]}
  */
@@ -500,8 +401,7 @@ function _studiesAfter(chapterId) {
 }
 
 /**
- * The books after `bookId` that this edition recorded, in canonical order, as one-item units.
- *
+ * The books after `bookId` that this edition recorded.
  * @param {string} volKey
  * @param {string} bookId
  * @param {string | null} label  the edition's
@@ -518,7 +418,7 @@ function _booksAfter(volKey, bookId, label) {
 }
 
 /**
- * The tracks a plan's portion plays (playPortion's queue), also what the plan saves to the phone (mw18 S6).
+ * The tracks of a plan's portion; also what the plan saves to the phone.
  * @param {Array<{ volKey: string, item: { id?: string, title?: string }, collectionLabel?: string | null, chapterNum?: number | null }> | null | undefined} items
  * @returns {Track[]}
  */
@@ -536,15 +436,8 @@ export function portionTracks(items) {
 }
 
 /**
- * Play a reading plan's portion for today (mw18 C5): the recordings of the
- * listed chapters and letters, in order, as ONE queue that ends with the
- * portion - never on into the rest of the book or collection. A custom queue
- * with no volKey (_continues refuses it), so it is persisted whole and stops.
- * A Bible chapter is its edition's chapter part; a letter is all its parts in
- * the listener's Letter Voice. Items with no recording are passed over.
- * Returns false (nothing changed) when none of them has one, or offline when
- * none is on the phone (with the offline toast).
- *
+ * A plan's portion for today as one queue that ends with it. Without a volKey, so it is kept whole and does not go on
+ * (_continues). What has no recording is passed over. False when nothing in it can play, and then nothing changed.
  * @param {{ items: Array<{ volKey: string, item: { id?: string, title?: string }, collectionLabel?: string | null, chapterNum?: number | null }>, label?: string | null, run?: string }} opts  run: the plan it is, so its listens count there
  * @returns {boolean}
  */
@@ -564,10 +457,8 @@ export function playPortion(opts) {
 }
 
 /**
- * What a run that ends in `last` goes on into: the tracks of the next unit of the site order. [] when there is none — a
- * source that is neither a collection nor a section run (a saved track, a lone letter with no registry), a key-less last
- * track outside a section run, or the end of the order. Reads only: a start queues them (_extendQueue), and Up next
- * shows them on a bar that is only restored yet (restore.js peekRestored).
+ * What a run that ends in `last` goes on into; [] at the end of the order, or for what belongs to no collection. Only
+ * reads: a start queues it, and Up next shows it.
  * @param {any} source  what the queue was made from (_source, or a restored bar's descriptor) @param {Track | undefined} last
  * @returns {Track[]}
  */
@@ -577,9 +468,7 @@ function _unitAfter(source, last) {
   if (!_continues(source)) return [];
   // Sleep at the end of the queue: the run ends where Up next ends (sleep.js clearSleepTimer joins it up again).
   if (_state.sleepAtQueueEnd) return [];
-  // A section run's tracks carry key null (one file, many letters); the run
-  // belongs to its collection, so the site order continues from THAT (2026-09-20).
-  // An edited run's tracks may carry null keys the same way: its descriptor names the collection (s31.1).
+  // A section's tracks have no key, and an edited run's may have none: the run's own collection counts.
   const volKey = source.mode === 'section' ? (source.volKey || '') : ((last ? _volKeyOf(last.key) : '') || source.volKey || '');
   if (!volKey) return [];
   const units = _isBibleVol(volKey)
@@ -605,15 +494,16 @@ function _extendQueue() {
   return more.length > 0;
 }
 
-/** Does this run go on into the next unit of the site order when it is spent? A collection or section run does,
- *  and so does a run the listener edited out of one (s31.1): a custom source that still names its collection.
- *  @param {any} [source] @returns {boolean} */
+/**
+ * Does it go on when it is spent? A collection or section does, and a run the listener took something out of.
+ * @param {any} [source] @returns {boolean}
+ */
 function _continues(source = _source) {
   return !!source && (source.mode === 'collection' || source.mode === 'section' || (source.mode === 'custom' && !!source.volKey));
 }
 
-/* A compilation track (no key) can reach the queue by playTrack (Downloads, the shelves) or a queue edit as well as
-   by playSection; each one follows the timings for its title, or the name it was queued with stays all session. */
+/* A compilation's track can come by other ways than playSection, and each follows the timings for its title. @param
+   {readonly any[]} queue @returns {void} */
 /** @param {readonly any[]} queue @returns {void} */
 function _watchTitlesFor(queue) {
   if (queue.some((t) => t && t.key == null)) _watchSectionTitles();
@@ -623,14 +513,11 @@ function _watchTitlesFor(queue) {
 function _commitQueueEdit(queue, ends = false) {
   _state.queue = queue;
   const current = queue[_state.qi];
-  // An edited SONGS queue stays a songs descriptor — its explicit ids, in the
-  // edited order — never a `custom` queue: a custom queue persists every track
-  // on every tick, which is the hazard a 900-song shuffle cannot afford.
+  // Edited, it stays a list of song ids: a custom queue saves every track at every tick, too much for 900 songs.
   if (_source && _source.mode === 'songs' && queue.every(_isSong)) {
     _setSource({ ..._source, ids: queue.map((t) => songIdOfKey(t.key)), filter: null, startKey: null, edited: true });
   } else {
-    // The edited queue persists as it is (custom), and still names the collection it came out of, so the site order
-    // goes on after it (s31.1): taking one letter out of the run is not asking for the run to end. Clear upcoming is.
+    // It still names its collection, so that the order goes on after it. Not after Clear upcoming.
     const volKey = !ends && _continues() ? _source.volKey || '' : '';
     _setSource({ mode: 'custom', volKey, label: current ? current.sub : null, reader: (_source && _source.reader) || null });
     // The order joins a run when its last track STARTS; an edit that leaves the playing track last is that moment.
@@ -646,9 +533,7 @@ function _commitQueueEdit(queue, ends = false) {
 }
 
 /**
- * Remove one future item. The playing item is intentionally protected so a
- * mistaken tap cannot tear down an active stream.
- *
+ * Take out one that is still to come. Never the one that plays.
  * @param {number} index
  * @returns {boolean}
  */
@@ -663,10 +548,7 @@ export function removeUpcoming(index) {
 }
 
 /**
- * Put a removed future item back at `index` (Up next's swipe-remove Undo, brief 3c; ported from v2's rv5): the track
- * as removeUpcoming took it out. Like removal it never touches the playing item's place or anything before it; the
- * end of the queue is a place.
- *
+ * Put it back where it was (Undo), behind the one that plays.
  * @param {number} index
  * @param {Track} track
  * @returns {boolean}
@@ -682,9 +564,7 @@ export function insertUpcoming(index, track) {
 }
 
 /**
- * Reorder only future items. Keeping the current track fixed makes the
- * operation stable while a recording is streaming.
- *
+ * Move one that is still to come.
  * @param {number} from
  * @param {number} to
  * @returns {boolean}
@@ -711,8 +591,7 @@ export function clearUpcoming() {
 }
 
 /**
- * Clear upcoming with a way back (brief 3c, s13.2): what Clear took, and the run's source, which Clear ends (the
- * queue stops going on into the site order). Null when there was nothing to clear.
+ * What Clear took, and the run's source, for Undo. Null when there was nothing.
  * @returns {{ url: string, qi: number, after: Track[], source: any } | null}
  */
 export function clearUpcomingWithUndo() {
@@ -722,8 +601,7 @@ export function clearUpcomingWithUndo() {
 }
 
 /**
- * Undo a Clear upcoming: the rows come back after the playing one, and the run goes on into the site order again as
- * it did. Spent once anything moved: another recording playing, or something added since.
+ * The rows come back and the run goes on as before. Not once another recording plays or something was added.
  * @param {{ url: string, qi: number, after: Track[], source: any } | null} token what clearUpcomingWithUndo returned
  * @returns {boolean}
  */
@@ -738,9 +616,8 @@ export function undoClearUpcoming(token) {
 }
 
 /**
- * Play next / Add to queue (brief 3c): `tracks` go right after the playing recording (after all of its parts), or at
- * the end of the queue. With nothing playing they become the queue and start, like a lone row's tap. Refused over a
- * restored bar whose queue is not rebuilt yet (its shape is unknown).
+ * Play next, after all parts of the one that plays, or at the end. With nothing playing they start. Refused while the
+ * bar is a restored one whose queue is not built yet.
  * @param {unknown} tracks a track or tracks (a letter's parts, a chapter, a song)
  * @param {'next'|'end'} where
  * @returns {boolean}
@@ -780,8 +657,8 @@ export function playNext(tracks) { return _enqueue(tracks, 'next'); }
 export function addToQueue(tracks) { return _enqueue(tracks, 'end'); }
 
 /**
- * The letters after the playing one, in the voice just picked, where that reader recorded them: a voice changed in the
- * middle of a volume is the voice for the rest of it. A letter the listener took a part out of stays as it is.
+ * The letters still to come in the voice just picked, where there are such recordings. One the listener took a part out
+ * of stays as it is.
  * @param {Track[]} rest @param {string} reader @returns {Track[]}
  */
 function _inVoice(rest, reader) {
@@ -804,18 +681,14 @@ function _inVoice(rest, reader) {
 }
 
 /**
- * The player's voice or edition switch. The playing item goes on in the chosen voice from the same words (a letter's
- * clause, a chapter's verse: voice-place.js), what was heard stays in the list, and what comes next takes the voice too:
- * a letter's parts and the letters after it the chosen reader's, where there are any; a chapter and every chapter of
- * the old edition after it the same chapters of the new one. A plain run stays one, and rebuilds in that voice at the
- * next boot; a queue the listener made keeps its shape (player brief 2026-10-22, section 7). On a bar the boot restored,
- * the run is rebuilt first.
- *
+ * Another voice or edition goes on from the same words (voice-place.js): what was heard stays in the list, what comes
+ * takes the voice too. A plain run stays one, and a queue the listener made keeps its shape. On a restored bar the run
+ * is built first.
  * @param {{ volKey: string, reader?: string | null, label?: string | null, settled?: boolean }} opts a Bible switch
- *   names the edition's volKey and label; a letter switch names its own volKey and the reader
+ * names the edition's volKey and label; a letter switch names its own volKey and the reader
  * @returns {boolean | 'refused'} false when nothing could be switched in place (the caller rebuilds instead); 'refused'
- *   when the phone cannot play the new voice offline: the notice has shown, nothing changed, and the caller must not
- *   save the choice
+ * when the phone cannot play the new voice offline: the notice has shown, nothing changed, and the caller must not
+ * save the choice
  */
 export function switchVoiceInPlace(opts) {
   const o = opts || /** @type {any} */ ({});
@@ -865,8 +738,8 @@ export function switchVoiceInPlace(opts) {
     queue = q.slice(0, a).concat(run, o.reader ? _inVoice(after, o.reader) : after);
   }
   if (run.every((t) => _unreachable(t))) { _offlineNotice(run[0]); return 'refused'; }
-  // The timings say where to go on. While they load the old voice reads on, and the switch is made from where it is by
-  // then; a page that cannot get them within a few seconds goes by the share heard.
+  // The timings say where to go on. While they load the old voice reads on; after a few seconds without them the share
+  // heard decides.
   const loading = o.settled ? null : placesReady([oldVol, o.volKey]);
   if (loading) {
     void Promise.race([loading, new Promise((r) => { setTimeout(r, PLACES_WAIT_MS); })]).then(() => {

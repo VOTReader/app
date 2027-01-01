@@ -1,85 +1,26 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   passage-copy — what a copied passage says, and where it is from
-   ═══════════════════════════════════════════════════════════════════════
-   Bundled into bundle-d (SelectionToolbar is the caller: its Copy button,
-   and the document `copy` listener it installs for every other way of
-   copying — Ctrl+C, the Android WebView / Chrome selection menu, the iOS
-   callout).
+/* What a copied passage says, and where it is from: for SelectionToolbar's Copy, for its `copy` listener (Ctrl+C, the
+   phone's own menu) and for Share. In bundle-d.
 
-   cp1 (2026-09-26, a reader's request): a copied passage arrived as
+   "For I know that this will turn out for my deliverance ..."
 
-       37On the last day, that great day of the feast, ...
-       38He who believes in Me, ...
+   Philippians 1:19 (NKJV-R)
 
-   with no reference: the reader typed "John 7:37-39" under it by hand. The
-   verse number is its own <span> in the gutter, beside the verse text with
-   nothing between them, so every copy glued the two; and the browser's own
-   copy knows nothing about which verses these are. A copy now reads
+   - The words in quotes, a blank line, then the reference; where the passage has a place on the website, the link alone
+   instead. Words without a reference (the reader's journal) are never quoted.
+   - One verse per line, numbered when there are several; a single verse has no number.
+   - A letter's paragraphs a blank line apart, a poem's lines (<div>, <br>, .is-tight) a line apart. No footnote digits,
+   no icons (ANNOTATION_CHROME).
+   - Only the text itself and the words without a key that stand before it (UNKEYED): no hero, no headings, no cards, no
+   previews of the next page.
+   - Ranges with the ASCII hyphen.
 
-       37 On the last day, that great day of the feast, ...
-       38 He who believes in Me, ...
-       39 But this He spoke concerning the Spirit, ...
-       John 7:37-39 (NKJV)
+   Every copy of reading text says where it is from and in which translation: the Bible the one chosen in Settings; the
+   Study Bible "(Study Bible)", its own text; a sheet the reference it shows, "(NKJV)" unless that names its own
+   (data-copy-ref); words outside the verses the page's name (data-copy-key).
 
-   - one verse per line (they are one per line on screen), each verse whose
-     start is copied numbered, then a space; a single verse is numbered only
-     when its number was selected;
-   - a letter's paragraphs a blank line apart, a poem's lines (<div> or <br>)
-     and a paragraph that is its page's next line (.is-tight) a line apart;
-     footnote digits and note / link icons left out
-     (ANNOTATION_CHROME, the one list the annotation recorder uses);
-   - only the reading blocks, and the words with no key that stand before
-     them (UNKEYED): the hero, headings, ornaments and nav cards a
-     select-all sweeps up are not the passage, and the swipe previews of the
-     next and previous chapters (inert clones in the DOM) are never copied;
-   - the reference last, on its own line: a Bible range with the reader's
-     translation, a letter's title with its volume. The reader's own journal
-     gets no reference and keeps the browser's copy (isPublic false).
-   Verse ranges use the ASCII hyphen (Permanent Rule 1).
-
-   ALWAYS (cp1 follow-up, Corbin 2026-09-26: "It should always append the
-   highlighted section name and range and detect what translation is currently
-   selected in settings"). Every copy of reading text ends with where it is
-   from, and names the translation of the words it holds:
-   - the Bible reader: the translation selected in Settings, Matthew included
-     (its id there is "matthew-plain", and a rule meant for TSOT Matthew had
-     dropped the tag for every id with a '-');
-   - the Matthew Study Bible: "(Study Bible)", its own corrected text, which
-     Settings does not change (naming the Settings translation would be false);
-   - a footnote or scripture sheet, a letter's footnote list and the Answers
-     Ten Commandments sheet: the reference it shows, "(NKJV)" unless the
-     reference names its own (their verse text is the NKJV the letters cite):
-     data-copy-ref;
-   - words on a reading page outside its verse blocks (a heading, a letter's
-     intro quote): the page's own name, from its data-copy-key.
-
-   THE LINK (cp2, Corbin 2026-09-27: "inserts the name of the letter at the
-   bottom AND provides the closest possible link to it on the website proper,
-   thevolumesoftruth.com, so flock members can copy-paste easily"). Under the
-   reference, a copy of the Volumes of Truth carries its address on the site
-   (utils/site-link.js): the letter's page, a compilation entry's section, and
-   the copied words as a text fragment, so the link opens on the passage. A
-   passage quoted in an Answers topic names the letter it is from (its
-   "~ [From …]" source line) and links there; words across several of its
-   passages name the topic and link its answersonlygodcangive.com page. The
-   Bible has no page on the site: a verse copy keeps its reference alone.
-   cp3: the quote is the reader's option (Settings › Copy & Share › Highlight
-   the Passage, off by default); by default the link names the letter alone.
-
-   THE QUOTE (cp4, Corbin 2026-10-05, from a note he pasted a verse into):
-   a copy that names where it is from reads as a quotation: the words in
-   double quotes, a blank line, then the reference; where the passage has a
-   link, the link alone in its place (Corbin 2026-11-11):
-
-       "For I know that this will turn out for my deliverance ..."
-
-       Philippians 1:19 (NKJV-R)
-
-   A single verse carries no verse number (the reference names it), however
-   it was selected; a run of verses keeps a number on each. A Volumes of
-   Truth copy is quoted the same way. Words with no reference (the reader's
-   own journal) are never quoted.
-   ═══════════════════════════════════════════════════════════════════════ */
+   The link (utils/site-link.js) goes to the letter's page or its section on the website; whether also to the words is
+   the reader's setting. Words within one passage of an Answers topic name the letter they are from; across several, the
+   topic. The Bible has no page there. */
 
 import { _bookmarkSourceLabel } from './bookmark-source.js';
 import { ANNOTATION_CHROME } from '../renderer/anchor-view.js';
@@ -105,17 +46,18 @@ const STUDY_TAG = ' (Study Bible)';
 const BLOCK_TAGS = new Set(['DIV', 'P', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'LI', 'BLOCKQUOTE', 'SECTION', 'ARTICLE']);
 const PUBLIC_KINDS = new Set(['bible', 'study', 'letter', 'wtlb', 'blessed', 'holy-days']);
 
-/** A verse block's key: bible:<book>:<ch>:<v> or study:<book>-<ch>:<v> (a study
-    note's key carries a suffix, "12-s0", and is a paragraph, not a verse).
-    @param {string} key */
+/**
+ * bible:<book>:<ch>:<v> or study:<book>-<ch>:<v>. A study note's key has a suffix ("12-s0") and is no verse.
+ * @param {string} key
+ */
 export function isVerseKey(key) {
   return /^bible:[^:]+:\d+:\d+$/.test(key) || /^study:[^:]+-\d+:\d+$/.test(key);
 }
 
-/** The reference of a run of blocks by its first and last key: "John 3:16",
-    "John 3:16-18", "John 3:36-4:2"; anything else keeps its first block's
-    label. (Share and Repeat label a passage the same way.)
-    @param {string} firstKey @param {string | null} [lastKey] */
+/**
+ * "John 3:16", "John 3:16-18", "John 3:36-4:2"; anything else has its first block's label. Share and Repeat use it too.
+ * @param {string} firstKey @param {string | null} [lastKey]
+ */
 export function passageLabel(firstKey, lastKey) {
   const label = _bookmarkSourceLabel(firstKey);
   if (!lastKey || lastKey === firstKey) return label;
@@ -133,13 +75,11 @@ export function passageLabel(firstKey, lastKey) {
 /** " (KJV)" without its brackets. @param {string} tag */
 const bareTag = (tag) => tag.replace(/^ \(|\)$/g, '');
 
-/** n6-10: a Bible quote is in the reader's translation, so its reference names
-    it: " (KJV)", read from Settings at the moment of the copy. Nothing when the
-    settings are not known (no claim is better than a wrong one), for a
-    non-Bible key, or for a book the Bible reader does not translate.
-    A verse the edition does not carry stands on the page in the NKJV's words, and is named so: "Mark 9:44 (NKJV)", and in
-    a run "Mark 9:43-45 (BSB; 44 NKJV)".
-    @param {string} key @param {string} [lastKey] the run's last verse @param {string} [code] the edition the words are from, where it is not the page's */
+/**
+ * " (KJV)", from Settings at the moment of the copy. Nothing when that is not known, or for what is not translated. A
+ * verse the edition lacks stands on the page in the NKJV's words: "Mark 9:43-45 (BSB; 44 NKJV)".
+ * @param {string} key @param {string} [lastKey] the run's last verse @param {string} [code] the edition the words are from, where it is not the page's
+ */
 export function translationTag(key, lastKey = key, code = pageEdition(key)) {
   const p = String(key || '').split(':');
   if (p[0] !== 'bible' || !p[1] || !isTranslatedBook(p[1])) return '';
@@ -153,8 +93,7 @@ export function translationTag(key, lastKey = key, code = pageEdition(key)) {
 /** The edition the page a verse stands on is shown in ('kjv'), else the one the reader has that book in. @param {string} key */
 export function pageEdition(key) {
   let code = bibleFor(readersBible(), String(key).split(':')[1]);
-  // rs1: the words copied are the ones on the page. While a recording plays, the chapter shows the recording's
-  // edition ("KJV text, to match the recording"), and BibleChapterView names it on the chapter body.
+  // The words on the page: while a recording plays, a chapter shows that one's edition, and BibleChapterView names it.
   try {
     const el = keyedBlock(document, key);
     const shown = el && el.closest('[data-translation]');
@@ -163,22 +102,18 @@ export function pageEdition(key) {
   return code;
 }
 
-/** cite-r (Corbin 2026-10-26): "When copy pasting, nkjv r and KJV R should drop
-    the R. I know it's accurate but I feel a little sheepish making my own named
-    translation". A copy or share out of a restored-name edition cites the
-    edition it restores ("NKJV-R" -> "NKJV"); the words stay as shown, and the
-    app's own labels (picker, headers, compare) keep the R to tell them apart.
-    @param {string} label */
+/**
+ * "NKJV-R" goes out as "NKJV" (Corbin); the app's own labels keep the R.
+ * @param {string} label
+ */
 export function citedLabel(label) {
   return String(label).replace(/[-\s]R$/, '');
 }
 
-/** Does the Bible reader show this book in the reader's translation? Every
-    book on its canonical list does. Matthew is "matthew-plain" there: the plain
-    NKJV Matthew, translated like the rest; the old test for a '-' (meant for
-    TSOT Matthew's own text) dropped its tag. Before the list is known (tests,
-    a cold start) the key is taken at its word.
-    @param {string} id */
+/**
+ * Every book on the Bible reader's list, Matthew ("matthew-plain") too. Before the list is known the key is believed.
+ * @param {string} id
+ */
 function isTranslatedBook(id) {
   const list = typeof BIBLE_BOOK_LIST !== 'undefined' && Array.isArray(BIBLE_BOOK_LIST) ? BIBLE_BOOK_LIST : null;
   if (!list || !list.length) return true;
@@ -187,20 +122,19 @@ function isTranslatedBook(id) {
 
 /**
  * @typedef {{ reference: string, target: import('./site-link.js').SiteTarget | null, quoteKeys?: Set<string>,
- *   kind?: 'scripture' | 'letter', place?: string, translation?: string, title?: string, citation?: string }} Origin
- *   reference: the line a copy ends with ('' for none); target: where the words
- *   live on the site (null: nowhere, as for the Bible); quoteKeys: the blocks
- *   whose words the site's page has (all of them when absent).
+ * kind?: 'scripture' | 'letter', place?: string, translation?: string, title?: string, citation?: string }} Origin
+ * reference: the line a copy ends with ('' for none); target: where the words
+ * live on the site (null: nowhere, as for the Bible); quoteKeys: the blocks
+ * whose words the site's page has (all of them when absent).
  */
 
-/** What a copy of these blocks ends with, and where they live on the site.
-    A numbered letter is cited with its collection and number, "Volume One,
-    Letter 1: Chosen by God" (U07.4); any other letter-family entry by its
-    title and its collection, "Embracing The Gift (Words To Live By: Part One)".
-    A study's page goes by the names over it, "Purity, Part Two: Avoiding Sin",
-    and a letter The Holy Days gathers by its place in its own Volume.
-    @param {string[]} keys  the copied blocks' keys, in reading order
-    @returns {Origin} */
+/**
+ * What a copy of these blocks ends with, and where they are on the website: "Volume One, Letter 1: Chosen by God";
+ * another entry with its collection, "Embracing The Gift (Words To Live By: Part One)"; a study's page "Purity, Part
+ * Two: Avoiding Sin"; a letter in The Holy Days by its place in its own Volume.
+ * @param {string[]} keys  the copied blocks' keys, in reading order
+ * @returns {Origin}
+ */
 function passageOrigin(keys) {
   /** @type {Origin} */
   const none = { reference: '', target: null };
@@ -239,22 +173,22 @@ function passageOrigin(keys) {
   return { reference, target: siteTarget(ctx), ...letterParts(ctx.title, reference, ctx.entry) };
 }
 
-/** SHARE1: a letter's title and its full citation (the copy's reference line, then the date the letter gives:
-    "Volume Two, Letter 1: The Wide Path · 3/28/05"), for Settings > Sharing's letter tiers.
-    @param {string} title @param {string} reference @param {any} entry */
+/**
+ * A letter's title and its full reference with the date it gives: "Volume Two, Letter 1: The Wide Path · 3/28/05".
+ * @param {string} title @param {string} reference @param {any} entry
+ */
 function letterParts(title, reference, entry) {
   const date = entry && typeof entry.date === 'string' ? entry.date.trim() : '';
   return { kind: /** @type {'letter'} */ ('letter'), place: reference, translation: '', title, citation: reference + (date ? ' · ' + date : '') };
 }
 
-/** An Answers topic is passages quoted from the letters. Copied words within
-    one passage name the letter they are from (the passage's "~ [From …]" line)
-    and link there, quoting only the letter's own words (not the source line,
-    a divider or the site's section headings); words across passages name the
-    topic and link its page on answersonlygodcangive.com.
-    @param {{ title: string, collection?: string, entry?: any }} ctx
-    @param {string[]} keys
-    @returns {Origin} */
+/**
+ * An Answers topic quotes the letters: words within one passage name their letter (its "~ [From …]" line) and link
+ * there, by the letter's own words only; across passages the topic and its page on answersonlygodcangive.com.
+ * @param {{ title: string, collection?: string, entry?: any }} ctx
+ * @param {string[]} keys
+ * @returns {Origin}
+ */
 function answersOrigin(ctx, keys) {
   const paras = ctx.entry && Array.isArray(ctx.entry.paragraphs) ? ctx.entry.paragraphs : [];
   // A key's tail is the paragraph's id (address stage); its place is where the passage is looked up.
@@ -281,20 +215,21 @@ export function passageReference(keys) {
   return passageOrigin(keys).reference;
 }
 
-/** A sheet's reference for the verse text it shows: the reference itself when
-    it names its translation ("John 14:6 (KJV)", "(HNV & CEB)", "(corrected
-    version)"), otherwise with " (NKJV)" (the letters cite the NKJV, and a sheet
-    falls back to the NKJV corpus).
-    @param {string} ref */
+/**
+ * The reference itself when it names its translation, else with " (NKJV)": the letters cite the NKJV.
+ * @param {string} ref
+ */
 export function sheetReference(ref) {
   const r = String(ref || '').trim();
   if (!r) return '';
   return /\([A-Za-z][A-Za-z0-9& -]*\)$/.test(r) ? r : r + ' (NKJV)';
 }
 
-/** The element that says where a range's words are from: the one they all stand in. A triple-click ends at the first letter
-    of the text after its paragraph, which is none of its words: they are then those of the one it starts in.
-    @param {Range} range @returns {Element | null} */
+/**
+ * The element the words all stand in. A triple-click ends at the first letter of the next text: then the one it starts
+ * in.
+ * @param {Range} range @returns {Element | null}
+ */
 function hostOf(range) {
   const over = (/** @type {Node} */ node) => {
     const el = node.nodeType === 1 ? /** @type {Element} */ (node) : node.parentElement;
@@ -304,13 +239,12 @@ function hostOf(range) {
   return clip && clip.toString().trim() === range.toString().trim() ? own : over(range.commonAncestorContainer);
 }
 
-/** What a page or a sheet declares for its words outside any verse block:
-    data-copy-ref (a literal: a sheet's "John 3:16 (NKJV)") or data-copy-key
-    (named, and placed on the site, like a passage: "letter:the-wide-path" is
-    "The Wide Path (Volume Two)" at its page). null when the range is under
-    neither.
-    @param {Range} range
-    @returns {Origin | null} */
+/**
+ * What a page or sheet says of its words outside any verse: data-copy-ref as it is, or data-copy-key, named and placed
+ * like a passage. Null when neither.
+ * @param {Range} range
+ * @returns {Origin | null}
+ */
 function declaredOrigin(range) {
   const host = hostOf(range);
   if (!host || host.closest(OFF_PAGE)) return null;
@@ -333,11 +267,13 @@ function firstOf(key) {
   return entry ? key + ':' + blockId((entry.blocks || entry.paragraphs || [])[0], 0) : key;
 }
 
-/** SHARE1: an origin as a share-ending source (null when it names nothing), with its link on the website and the app's own for
-    `key` (the first block, or the page), and each of them at the words themselves.
-    @param {Origin} origin @param {string | null | undefined} key @param {string[][]} [words]  the words, line by line
-    @param {import('./passage-link.js').SentWords | null} [range]  where they stand, from the block `key` on
-    @returns {import('./share-ending.js').PassageSource | null} */
+/**
+ * Where words are from, as share-ending.js takes it, with the links on the website and in the app; null when it names
+ * nothing.
+ * @param {Origin} origin @param {string | null | undefined} key @param {string[][]} [words]  the words, line by line
+ * @param {import('./passage-link.js').SentWords | null} [range]  where they stand, from the block `key` on
+ * @returns {import('./share-ending.js').PassageSource | null}
+ */
 function sourceOf({ reference, kind, place = '', translation = '', title = '', citation = '', quoteKeys, target }, key, words, range) {
   return reference && kind ? { kind, place, translation, title, citation, excerpts: quoteKeys && true,
     siteLink: siteUrl(target), siteAt: words && siteUrl(target, words),
@@ -353,8 +289,10 @@ function clipOffset(el, node, offset) {
   return r.toString().length;
 }
 
-/** Where the picked words stand, for the app's link to them (utils/passage-link.js).
-    @param {{ el: Element, key?: string | null, clip: Range }[]} parts @returns {import('./passage-link.js').SentWords | null} */
+/**
+ * Where the picked words stand, for the app's own link (utils/passage-link.js).
+ * @param {{ el: Element, key?: string | null, clip: Range }[]} parts @returns {import('./passage-link.js').SentWords | null}
+ */
 function pickedRange(parts) {
   const keyed = parts.filter((p) => p.key), first = keyed[0], last = keyed[keyed.length - 1];
   if (!first) return null;
@@ -371,12 +309,11 @@ function hostKey(range) {
 }
 
 /**
- * SHARE1: where these blocks are from, as Copy and Share name them (utils/share-ending.js), for a passage
- * that is not a selection on screen: a note's, a mark's. null for words no reader can open (the journal).
+ * The same for blocks that are not selected on the screen: a note's, a mark's. Null for the journal.
  * @param {string[]} keys  the blocks' keys, in reading order
  * @param {string[][]} [quote]  the words, block by block: for a website link's text fragment, and a
- *   mark's or a note's may be another Bible's than the page's, which is named only when all of them are its own; else the
- *   NKJV, which is always at hand, if they are that one's
+ * mark's or a note's may be another Bible's than the page's, which is named only when all of them are its own; else the
+ * NKJV, which is always at hand, if they are that one's
  * @param {string} [bible]  the edition the words were marked in, where the mark kept it: that one is named
  * @param {import('./passage-link.js').SentWords | null} [range]  where the words stand, for the app's link to them
  * @returns {import('./share-ending.js').PassageSource | null}
@@ -407,10 +344,12 @@ export function passageSourceFor(keys, quote, bible, range) {
   return source;
 }
 
-/** The same for a mark or a note: from its first block to its last, with the words it was made on, as they are kept (' … ' between blocks).
- *  @param {string[]} keys @param {string} [words] @param {{ key: string, ann: { bible?: string, whole?: number | string, start?: number,
- *  end?: number, text?: string } }[]} [segs] its marks: they keep the Bible they were made in (since 2026-12-31; one on a whole verse since
- *  12-25), and where the words stand, for the app's link: only while each still covers exactly the words it kept (an older text's do not) */
+/**
+ * For a mark or a note, with the words it was made on, as kept (' … ' between blocks).
+ * @param {string[]} keys @param {string} [words] @param {{ key: string, ann: { bible?: string, whole?: number | string, start?: number,
+ * end?: number, text?: string } }[]} [segs] its marks: they keep the Bible they were made in (since 2026-12-31; one on a whole verse since
+ * 12-25), and where the words stand, for the app's link: only while each still covers exactly the words it kept (an older text's do not)
+ */
 export const markSource = (keys, words, segs = []) => {
   const [bible, ...others] = new Set(segs.map(({ ann }) => ann.bible || ann.whole)), last = segs[segs.length - 1];
   const kept = last && segs.length === (keys || []).length && segs.every(({ key, ann }, i) => key === keys[i] && ann.text && Number(ann.end) - Number(ann.start) === ann.text.length);
@@ -418,12 +357,12 @@ export const markSource = (keys, words, segs = []) => {
     kept ? wordsPicked(Number(segs[0].ann.start), [...new Set([segs[0], last])].map(({ ann }) => ann.text || ''), { endKey: segs[1] && last.key }) : null);
 };
 
-/** The reading page on screen, for the ⋯ menu: its name, its place on the site (a letter's page, a compilation
-    entry's section, an Answers topic's own page; '' where the site has none, as for the Bible), which "Copy website
-    link" copies (cp2), and the whole page as something to share: the app's link opens it at its first block. The
-    page is the one whose data-copy-key is not a swipe preview's. null on a screen that is no reading page.
-    @param {ParentNode} [root]
-    @returns {{ link: string, reference: string, source: import('./share-ending.js').PassageSource | null } | null} */
+/**
+ * The page on the screen, for the ⋯ menu: its name, its place on the website ('' without one) and the whole page to
+ * share. Not a preview's. Null where there is none.
+ * @param {ParentNode} [root]
+ * @returns {{ link: string, reference: string, source: import('./share-ending.js').PassageSource | null } | null}
+ */
 export function pageOnScreen(root = document) {
   const host = Array.from(root.querySelectorAll('[data-copy-key]')).find((el) => !el.closest(OFF_PAGE));
   const key = host ? host.getAttribute('data-copy-key') || '' : '';
@@ -441,12 +380,12 @@ function splitsWord(node, offset) {
   return offset > 0 && offset < s.length && /[\p{L}\p{N}]/u.test(s[offset - 1]) && /[\p{L}\p{N}]/u.test(s[offset]);
 }
 
-/** The copied words, line by line, for the link's quote: a line never runs
-    across a paragraph, a poem's line, a footnote bubble or a verse number
-    (where the site's words break as well: its footnotes are "[1]" marks), and
-    a word the selection cuts in two is left out (the page has no "eloved").
-    @param {Range[]} clips  the copied parts of the passage's blocks, in order
-    @returns {string[][]} */
+/**
+ * The copied words in lines, for the link's quote: none runs across a paragraph, a poem's line, a footnote or a verse
+ * number, where the website's text breaks as well, and a word cut in two is left out.
+ * @param {Range[]} clips  the copied parts of the passage's blocks, in order
+ * @returns {string[][]}
+ */
 function quoteLines(clips) {
   /** @type {string[][]} */
   const lines = [];
@@ -474,23 +413,27 @@ function quoteLines(clips) {
   return lines;
 }
 
-/** A cite in the running text ("(Colossians 1:16-17)"). The texts write most of them right against the word before, and the
-    page keeps them apart with a margin, which plain text has not got. */
+/** A cite in the text. Most are written right against the word before, and only a margin keeps them apart. */
 const CITE = '.wtlb-cite, .inline-scrip-ref';
-/** The question a letter answers, the passage over a text (LetterView) and the KJV's title over a psalm; in a journal entry the
-    passages and cards between its paragraphs, and the name under a quote: no mark is made on them, so they have no key, but
-    what is chosen from them with the text goes out where it stands. */
+/**
+ * Words without a key that go out where they stand: a letter's question, the passage over a text, a psalm's title, and
+ * in the journal the passages and cards between its paragraphs.
+ */
 const UNKEYED = '.is-question, .section-intro-quote p, .psalm-title, .jrn-passage-text, .jrn-source, .jrn-embed-words, .jrn-block-quote-cite, .jrn-img-caption';
 /** What is the next line of the words before it: a paragraph that is one, a name under a passage or a quote. */
 const TIGHT = '.is-tight, .jrn-source, .jrn-block-quote-cite';
-/** The verses a study note is on ("5:22, 29, 30"), and a passage's name in a footnote of several (NoteParts), on a line of
-    their own over the words; a false doctrine, its truth and "Also See", a line each, and a video's name (AnswersTopic). */
+/**
+ * On lines of their own: a study note's verses ("5:22, 29, 30"), a passage's name in a footnote of several, a false
+ * doctrine and its truth, "Also See", a video's name.
+ */
 const NOTE_REF = NOTE_NUMBER + ', .note-card-passage, .ans-fd-line, .ans-fd-truth, .ans-media .ans-row-title';
 
-/** Plain text of a cloned block: whitespace collapsed as the page shows it,
-    a line per line break of the text, per <br>, per block element and per line of a poem (.vl-next, VerseLines.jsx), chrome left out, a verse number
-    followed by a space (or left out, `numbers` false), a cite after a space.
-    @param {Node} frag @param {boolean} [numbers] @returns {string} */
+/**
+ * The text of a cloned block as the page shows it: a line for each line break, <br>, block and poem's line (.vl-next,
+ * VerseLines.jsx), without icons and digits, a space after a verse number (none at all with `numbers` false) and before
+ * a cite.
+ * @param {Node} frag @param {boolean} [numbers] @returns {string}
+ */
 export function plainText(frag, numbers = true) {
   let out = '';
   const newline = () => { if (out && out[out.length - 1] !== '\n') out += '\n'; };
@@ -531,19 +474,12 @@ function verseNumberOf(el) {
 }
 
 /**
- * What a copy of `range` puts on the clipboard, or null when the range holds
- * no reading text (the browser's own copy stands then). With a reference,
- * `text` quotes `body`, leaves a blank line, then gives the `link` (its place
- * on thevolumesoftruth.com, cp2) alone, or the `reference` where there is no
- * link (cp4; Corbin 2026-11-11). Without one, `text` is `body`, then the link. With `numbers` false the verse numbers are left
- * out, and a single verse never has one. The link names the letter's page (a compilation entry's section); whether it also goes
- * to the words themselves is the reader's setting (share-ending.js linkAtWords).
- * The range is read as the reading text it covers (rs1, utils/reading-range.js):
- * a selection of one verse number alone copies its verse.
+ * What a copy of `range` puts on the clipboard (see above), or null when there is no reading text in it, and the
+ * browser's own copy stands. A verse number alone copies its verse (utils/reading-range.js).
  * @param {Range} selected
  * @param {{ numbers?: boolean }} [opts]
  * @returns {{ text: string, source: import('./share-ending.js').PassageSource | null, body: string, reference: string,
- *   keys: string[], isPublic: boolean } | null}
+ * keys: string[], isPublic: boolean } | null}
  */
 export function passageCopy(selected, { numbers = true } = {}) {
   if (!selected || selected.collapsed) return null;
@@ -565,10 +501,7 @@ export function passageCopy(selected, { numbers = true } = {}) {
   document.querySelectorAll(UNKEYED).forEach(add(wide));
   (covered ? covered.blocks : readingBlocksIn(range)).forEach(add(range));
   parts.sort((a, b) => (a.el.compareDocumentPosition(b.el) & 2 ? 1 : -1));
-  // share-link (Corbin 2026-11-11, "Append only the link itself"): a named passage with a link is the quoted words,
-  // a blank line, then the link alone; with no link the reference stays under the quote.
-  // SHARE1 (Corbin 2026-11-12, "make it controllable"): what follows the words is the reader's Copy setting for
-  // Scripture or the letters (utils/share-ending.js); the source carries both links for Share's own setting.
+  // What follows the words is the reader's setting (utils/share-ending.js); the source carries both links.
   const done = (/** @type {string} */ body, /** @type {Origin} */ origin, /** @type {Range[]} */ clips, /** @type {string} */ key, /** @type {string[]} */ keys, isPublic = true) => {
     const source = sourceOf(origin, key, quoteLines(clips), pickedRange(parts));
     return { text: sharedText(body, source, { action: 'copy' }), source, body, reference: origin.reference, keys, isPublic };
@@ -623,8 +556,8 @@ export function markRange(groupId, root) {
 }
 
 /**
- * A mark's kept words as its verse has them now, where a wrong one of ours was mended since (utils/verse-was.js): "make they
- * name great" is copied, shared and noted as "make thy name great". Read off the page; what is kept stays as it is.
+ * A mark's words as its verse has them now, where a mistake of ours was mended (utils/verse-was.js). Read off the page;
+ * what is kept stays as it is.
  * @param {string} groupId @param {string} words
  * @returns {string}
  */
@@ -641,8 +574,10 @@ export function mendedWords(groupId, words) {
   return words;
 }
 
-/** A mark's pieces in runs that hold no words twice: a study note in Matthew can stand on its page more than once, and each
- *  copy has the mark (renderer/mark-keys.js). @param {Element[]} marks @returns {Element[][]} */
+/**
+ * A study note can stand on its page more than once, each copy with the mark (renderer/mark-keys.js). @param
+ * {Element[]} marks @returns {Element[][]}
+ */
 function runsOf(marks) {
   /** @type {Element[][]} */
   const runs = [[]];
@@ -660,8 +595,11 @@ function runsOf(marks) {
 /** @param {string} s */
 const lettersOf = (s) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
 
-/** A block's words as its page has them, wherever the reader is: a verse in the Bible `code`, a paragraph out of its letter ('' where it is not at hand).
- *  @param {string} key @param {string} code @returns {string} */
+/**
+ * A block's words as its page has them: a verse in the Bible `code`, a paragraph out of its letter ('' when that is not
+ * here).
+ * @param {string} key @param {string} code @returns {string}
+ */
 function blockIn(key, code) {
   const [, type, bookId, chapter, verse] = /^(bible|study):(.+)[:-](\d+):(\d+)$/.exec(key) || [], [kind, id, n, part] = key.split(':');
   if (!type) {
@@ -672,8 +610,10 @@ function blockIn(key, code) {
   return typeof resolveVerseText === 'function' ? resolveVerseText({ type, bookId, chapter: +chapter, verse: +verse }) : '';
 }
 
-/** A mark's kept words, each block on its own. A mark leaves out the sign its verse or its paragraph ends with ("it is the gift of God,"): where the
- *  next one follows, it is taken from the text they were marked in. @param {string} groupId @param {string} words */
+/**
+ * A mark leaves out the sign its verse or paragraph ends with: where another follows, it is taken from the text. @param
+ * {string} groupId @param {string} words
+ */
 function offThePage(groupId, words) {
   const segs = typeof AnnotationStore === 'undefined' ? [] : AnnotationStore.getByGroup(groupId), last = segs.length - 1;
   const made = segs.map((s) => s.ann.whole).find(Boolean);
@@ -689,10 +629,8 @@ function offThePage(groupId, words) {
 }
 
 /**
- * A mark's words as its Copy and Share send them, the way a selection of them goes out: a psalm and a poem in their
- * lines, each verse on its own. That is read off the page, so only while the mark is on it and still stands on the
- * words it was made with (none of it under a newer mark); else (from Yours, under another Bible) the words as they
- * were kept.
+ * As a selection of them goes out, verse by verse and line by line: read off the page while the mark stands on the
+ * words it was made with; else the words as they were kept.
  * @param {string} groupId @param {string} words
  * @returns {string}
  */

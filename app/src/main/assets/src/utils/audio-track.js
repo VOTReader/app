@@ -1,37 +1,21 @@
 // @ts-check
-/*
-   audio-track — trusted VOT release-asset track primitives
-
-   Playback and the Listening Library both accept track-shaped data from
-   durable storage. Keeping their URL policy and display normalization here
-   means an imported favorite can never turn the app into a generic remote
-   audio loader, while the player and library stay in agreement about what a
-   valid VOT recording looks like.
-*/
+/* Which recordings are ours, where they lie, and how a track looks. The player and the library both take tracks from
+   stored data: with the addresses checked here, an imported one can never make the app play anything else from the web. */
 
 /** GitHub release location that owns every shipped VOT audio asset. */
 export const AUDIO_RELEASE_PREFIX = 'https://github.com/VOTReader/votreader-assets/releases/download/audio-v1/';
 
-/** Sibling release owning the original whole-book Bible audiobooks
- *  (2026-08-09). A SEPARATE tag: GitHub enforces 1,000 assets per release and
- *  audio-v1 already carries ~729 letter tracks.
- *
- *  LEGACY, AND PERMANENT. Nothing queues from here any more — BRM ships
- *  per-chapter below — but saved Listening Library recordings and pre-switch
- *  resume snapshots hold these immutable URLs, so the tag stays live forever
- *  and the prefix stays in the trust boundary. Append-only; never prune. */
+/**
+ * The old recordings of whole Bible books. Nothing queues from here any more, but saved recordings hold these
+ * addresses: the release stays for good. (A release of its own, for GitHub allows 1,000 files in one.)
+ */
 export const AUDIO_BIBLE_RELEASE_PREFIX = 'https://github.com/VOTReader/votreader-assets/releases/download/audio-bible-v1/';
 
-/** The Word of Promise per-chapter releases. 1,189 chapter files exceed the
- *  1,000-asset/release cap, so the edition spans two tags — the testament is
- *  encoded in the asset name ('wop1_' OT / 'wop2_' NT) and picks the tag. */
+/** The Word of Promise by chapters: two releases, and the name of the file says which ('wop1_' OT, 'wop2_' NT). */
 export const AUDIO_WOP_OT_PREFIX = 'https://github.com/VOTReader/votreader-assets/releases/download/audio-wop-v1/';
 export const AUDIO_WOP_NT_PREFIX = 'https://github.com/VOTReader/votreader-assets/releases/download/audio-wop-v2/';
 
-/** BRM KJV per-chapter releases — the same two-tag shape as the Word of
- *  Promise ('brm1_' OT / 'brm2_' NT), and the edition's live source since
- *  2026-08-09. The whole-book tracks it replaced stay reachable through
- *  AUDIO_BIBLE_RELEASE_PREFIX above. */
+/** BRM KJV by chapters, the same way ('brm1_', 'brm2_'). */
 export const AUDIO_BRM_OT_PREFIX = 'https://github.com/VOTReader/votreader-assets/releases/download/audio-brm-v1/';
 export const AUDIO_BRM_NT_PREFIX = 'https://github.com/VOTReader/votreader-assets/releases/download/audio-brm-v2/';
 
@@ -53,16 +37,10 @@ const RELEASE_PREFIXES = Object.freeze([
   AUDIO_WEB_NT_PREFIX,
 ]);
 
-/* ── Songs of the Letters (2026-09-24) ─────────────────────────────────────
-   The flock's songs live on GitHub Pages shard sites (Corbin, 2026-09-24:
-   "Songs yes on repos"),
-   one URL per recording: https://votreader.github.io/songs-<shard>/<id>.mp3,
-   where <id> is the 12-hex frame-hash id the catalog names. The boundary is
-   ONE EXACT PATTERN, not a prefix: a prefix would let anything under those
-   sites play, and ARCHITECTURE §23.1 calls widening the release list the one
-   change that can turn this app into a generic remote loader. A song's
-   identity in every store is its id, never its URL (a shard can be re-hosted);
-   the URL is derived from { id, sh } by utils/song-catalog.js. */
+/* ── Songs of the Letters ──
+   https://votreader.github.io/songs-<shard>/<id>.mp3, where <id> is the catalog's 12 hex digits. One exact pattern and
+   no prefix, for a prefix would let anything on those sites play. A song goes by its id everywhere, never by its
+   address, which can change (utils/song-catalog.js). */
 const SONG_URL = /^https:\/\/votreader\.github\.io\/songs-\d+\/[0-9a-f]{12}\.mp3$/;
 const SONG_ID = /^[0-9a-f]{12}$/;
 /** The queue-key namespace of a song: `song:<id>`. Never a letter's key, so a
@@ -90,48 +68,22 @@ export function isSongUrl(url) {
   return typeof url === 'string' && SONG_URL.test(url);
 }
 
-/** Recorded Bible editions the app knows how to stream. Registry lives here
- *  (not in the lazy manifest) so Settings can list editions before the Bible
- *  corpus loads. `volKey` prefixes every BIBLE_AUDIO_MANIFEST key; anything
- *  starting with 'bible-' routes to a Bible release. Future voices:
- *  add an entry + manifest rows + release assets — nothing else.
- *
- *  TWO NAMES, AND THEY ARE NOT INTERCHANGEABLE. The KEY of this registry is
- *  the EDITION ID — the aligner's spelling (tools/batch-align-bible.py's own
- *  EDITIONS keys) — and it is what names the read-along timing file
- *  `src/data/bible-sync-<id>.js` and its global `BIBLE_SYNC_<ID>`. The
- *  `volKey` names audio manifests, queues and settings, and nothing else.
- *  They coincide for brm-kjv and wop-nkjv and DIVERGE for web-ebible
- *  (volKey 'bible-web'), which is exactly why slicing 'bible-' off a volKey
- *  to guess an edition id is a silent 404 waiting for the WEB alignment.
- *  Cross that boundary only through bibleSyncEditionFor/bibleSyncGlobalFor
- *  below; utils/audio-track.editions.test.js gates the two lists against the
- *  shipper so they cannot drift apart again. */
-/** The edition every book is guaranteed to be offered in — the fallback when
- *  a selected edition does not carry a book. Named once: resolveBibleAudio
- *  reads it, and a future partial edition must not turn it into a literal at
- *  each call site. */
+/**
+ * The Bible recordings. Here and not in the manifest, so that Settings can list them before that has loaded. A new one:
+ * an entry, its manifest rows, its files.
+ * Two names that are not the same: the KEY is the edition's id, which names its timings (`src/data/bible-sync-<id>.js`,
+ * `BIBLE_SYNC_<ID>`); `volKey` names manifests, queues and settings. web-ebible has the volKey 'bible-web', so never
+ * cut one out of the other: bibleSyncEditionFor and bibleSyncGlobalFor (audio-track.editions.test.js).
+ */
+/** Where a book comes from when the chosen edition lacks it. */
 const BIBLE_AUDIO_DEFAULT = 'brm-kjv';
 
 /**
- * THE edition declaration. tools/gen-bible-audio-manifest.mjs IMPORTS this and
- * drives its per-chapter expansion from it, so the manifest and the registry
- * cannot disagree about which editions exist, what their assets are named, or
- * which books they cover — they used to be two hand-kept lists.
- *
- *   assetPrefix  the <prefix><testament>_<bookId>_<NNN> asset-name stem;
- *                bibleAudioAssetUrl maps it to a release tag.
- *   cover        the edition's name on a lock screen (its picture and second line), where `label` is too long
- *                or `short` says too little (media-session.js).
- *   books        'all' for a whole-Bible edition, or an explicit array of app
- *                book ids for a partial one. REQUIRED — an edition that does
- *                not say what it covers cannot be checked against what it
- *                ships, and a missing book is exactly what a silent 404 looks
- *                like. Held to the manifest as a set difference BOTH ways.
- *   timed        optional, default true. false means "audio, no timings" — the
- *                loader must not keep asking for a sync file that does not
- *                exist (the Gospel of John film is a translation this corpus
- *                does not carry, so it ships as listening only).
+ * tools/gen-bible-audio-manifest.mjs builds the manifest from this.
+ *   assetPrefix the files are <prefix><testament>_<bookId>_<NNN> (bibleAudioAssetUrl)
+ *   cover its name on a lock screen, where `label` is too long or `short` says too little
+ *   books 'all', or a list of book ids; required, and checked against the manifest both ways
+ *   timed false: listening only, no timings to ask for
  */
 export const BIBLE_AUDIO_EDITIONS = Object.freeze({
   'brm-kjv': Object.freeze({
@@ -160,10 +112,7 @@ export const BIBLE_AUDIO_EDITIONS = Object.freeze({
     books: 'all',
   }),
   'tsot-matthew': Object.freeze({
-    // TSOT = The Scriptures of Truth (Corbin 2026-09-21; "Sword" was an
-    // expansion invented in cad47afb). The recording is the Matthew Study
-    // Bible, Corrected Version, by Timothy with The Lord, read by Benjamin
-    // (Drive: "18. TSOT New Testament (read by "Bejamin")", Drive's spelling).
+    // TSOT is The Scriptures of Truth: the Matthew Study Bible's text, by Timothy with The Lord, read by Benjamin.
     label: 'TSOT · The Scriptures of Truth (read by Benjamin)',
     short: 'Matthew · TSOT',
     cover: 'The Scriptures of Truth',
@@ -171,24 +120,14 @@ export const BIBLE_AUDIO_EDITIONS = Object.freeze({
     description: 'Corrected Version by Timothy, with The Lord',
     translation: 'vot-matthew',
     volKey: 'bible-tsot-matthew',
-    // No assetPrefix: this edition's assets are the archive's Drive ids, not a
-    // <prefix><testament>_<book>_<NNN> naming rule, so the manifest rows come
-    // from the Drive listing and the tag is DECLARED here instead of being
-    // encoded in the asset name (Architect section 11). An opaque id plus a
-    // declared tag is more honest than an id that secretly routes itself, and
-    // it avoids a permanent duplicate: every release tag is append-only, so a
-    // re-upload under bible naming could never have its first copy removed.
+    // No assetPrefix: its files have ids of their own, so the release is named here.
     driveFolder: '18. TSOT New Testament',
     releaseTag: AUDIO_RELEASE_PREFIX,
     books: ['matthew'],
   }),
   'john-film': Object.freeze({
-    // The first LISTENING-ONLY edition. The Gospel of John film's narration is a
-    // translation this corpus does not carry: a CPU probe scored it 0.461 against
-    // KJV, BSB, LSV and YLT — four translations TIED at exactly that value, which
-    // is a match on function words and not a match at all. Forced-aligning it
-    // would paint the wrong words with HIGH confidence, which is worse than
-    // painting nothing, so it ships with audio and no timings.
+    // Listening only: the film reads a translation the app does not have, and timings made on another would light the
+    // wrong words.
     label: 'John · The Gospel of John (film audio, no read-along)',
     short: 'John · Film',
     cover: 'The Gospel of John',
@@ -198,23 +137,15 @@ export const BIBLE_AUDIO_EDITIONS = Object.freeze({
     // gjn2_ is not in BIBLE_ASSET_HOSTS, so this edition declares its host (an unknown name gets no URL).
     releaseTag: AUDIO_BIBLE_RELEASE_PREFIX,
     books: ['john'],
-    // NO `translation`, and absent rather than null: nothing in src/ reads an
-    // edition's `.translation`, so null vs absent is unobservable today — but a
-    // null is a VALUE, and the first consumer to write
-    // `edition.translation || 'nkjv'` turns it into a confident wrong answer,
-    // while a missing key reads as "not declared". Naming an id here would be
-    // worse still: it would promise a text that cannot be produced.
+    // No `translation`, and not null either: an id here would promise a text there is not.
     timed: false,
   }),
 });
 
-/** Reader code → the human name every surface prints. ONE registry: the
- *  player's `readerLabel()` reads it, the listening desk's Voice chips render
- *  it, and Settings builds the default-reader options from it — so a new
- *  reader code is one line here, not four scattered string literals.
- *
- *  Order is the app's reader RANK (Benjamin supersedes, then Timothy, then the
- *  synthesized readings), which is the order Settings offers them in. */
+/**
+ * Each reader's code and name, for everything that names one. In the order of Settings: Benjamin, Timothy, then the
+ * made voices.
+ */
 export const AUDIO_READERS = Object.freeze({
   B: 'Read by Benjamin',
   T: 'Read by Timothy',
@@ -223,9 +154,7 @@ export const AUDIO_READERS = Object.freeze({
 });
 
 /**
- * Human label for a reader code, or null when unknown. `Object.hasOwn`, not a
- * bare index: 'toString' is not a reader.
- *
+ * Null when unknown. By hasOwn: 'toString' is no reader.
  * @param {unknown} code
  * @returns {string | null}
  */
@@ -235,10 +164,7 @@ export function audioReaderLabel(code) {
     : null;
 }
 
-/* SettingsScreen reads the registries from the window. AUDIO_PLAYBACK_RATES
-   publishes itself beside its own declaration further
-   down — reading a `const` before its initializer runs is a TDZ throw, not a
-   hoisted undefined, so a registry is published where it is declared. */
+/* Settings reads these from the window. Each is published where it is declared: a `const` cannot be read before. */
 if (typeof globalThis !== 'undefined') {
   /** @type {any} */ (globalThis).BIBLE_AUDIO_EDITIONS = BIBLE_AUDIO_EDITIONS;
   /** @type {any} */ (globalThis).AUDIO_READERS = AUDIO_READERS;
@@ -246,17 +172,9 @@ if (typeof globalThis !== 'undefined') {
 }
 
 /**
- * Whether an edition may be OFFERED — listed, chosen, or resolved for a Listen
- * pill. THE one predicate, so a hidden edition cannot be hidden at four doors
- * and shown at a fifth: the Listening Library's shelf, the desk's Voice chips,
- * Settings' Bible Audio picker (through the globalThis bridge above), the
- * pill's resolver and the desk→settings bridge all ask here. Lookups by volKey
- * — a playing track's edition, its release tag, its sync file — are NOT doors
- * and do not ask: a recording already on the queue keeps its name.
- *
- * `unreleased` is the fact (the assets are not on the release), absent means
- * offered, and it is never written as false.
- *
+ * May this edition be listed or chosen? The one question for every list, picker and pill. Not for a recording that
+ * plays already: that keeps its name.
+ * `unreleased`: its files are not there yet. Absent means offered; never written as false.
  * @param {{volKey: string, unreleased?: boolean} | null | undefined} ed  a registry entry
  * @returns {boolean}
  */
@@ -272,10 +190,7 @@ export function bibleAudioEdition(setting) {
 }
 
 /**
- * The EDITION ID whose entry carries this volKey, or null. This is the
- * translation between the two names the registry holds: 'bible-web' is the
- * queue's name for a recording whose timings ship as 'web-ebible'.
- *
+ * The edition's id for a volKey, or null: 'bible-web' is 'web-ebible'.
  * @param {unknown} volKey - e.g. 'bible-web'
  * @returns {string | null} e.g. 'web-ebible'
  */
@@ -288,12 +203,7 @@ export function bibleSyncEditionFor(volKey) {
 }
 
 /**
- * The global a shipped timings file declares for this volKey's
- * edition — `BIBLE_SYNC_<ID>`, the edition id upper-cased with its hyphens as
- * underscores, exactly as tools/batch-align-bible.py writes it. Null for a
- * volKey no edition claims, which a caller must read as "paint nothing"
- * rather than indexing the globals with an empty name.
- *
+ * The global of its timings (BIBLE_SYNC_<ID>, as tools/batch-align-bible.py writes it); null means: light nothing.
  * @param {unknown} volKey - e.g. 'bible-web'
  * @returns {string | null} e.g. 'BIBLE_SYNC_WEB_EBIBLE'
  */
@@ -310,9 +220,7 @@ const MAX_READER = 24;
 const MAX_PART = 120;
 
 /**
- * Build the canonical stream URL from a manifest's Drive-derived asset id.
- * Invalid ids become an empty string rather than widening the release path.
- *
+ * The address of a letter's recording, '' for an invalid id.
  * @param {unknown} id
  * @returns {string}
  */
@@ -335,10 +243,8 @@ const BIBLE_ASSET_HOSTS = Object.freeze({
 });
 
 /**
- * Canonical stream URL for a Bible-edition asset: the release the edition declares, else the one its name's
- * stamp says, else audio-bible-v1 for a legacy whole-book id ('brm-kjv_genesis', which old saved tracks hold).
- * Anything else, an invalid id included, is '': a wrong URL would only fail when it is played.
- *
+ * The address of a Bible recording: the release the edition names, else the one in the file's name, else the old whole
+ * books'. '' for anything else.
  * @param {unknown} id
  * @param {string} [tag] the release tag its edition declares (bibleReleaseTagFor)
  * @returns {string}
@@ -346,10 +252,7 @@ const BIBLE_ASSET_HOSTS = Object.freeze({
 export function bibleAudioAssetUrl(id, tag) {
   const asset = typeof id === 'string' ? id.trim() : '';
   if (!/^[A-Za-z0-9_-]+$/.test(asset)) return '';
-  // A DECLARED tag wins. An edition whose ids are opaque (Matthew ships
-  // Drive ids) says where its bytes live instead of hiding the routing in
-  // the name — and it must still be one of RELEASE_PREFIXES, or the trust
-  // boundary would be decided by whoever edits the registry.
+  // It must still be one of RELEASE_PREFIXES.
   if (typeof tag === 'string' && tag) {
     return RELEASE_PREFIXES.includes(tag) ? tag + asset + '.mp3' : '';
   }
@@ -365,30 +268,21 @@ export function bibleAudioAssetUrl(id, tag) {
 }
 
 /**
- * The release tag an edition declares, or '' when it routes by asset-name
- * stamp. One lookup, so the URL builder and anything comparing built URLs
- * cannot disagree about where an edition lives.
- *
+ * The release an edition names; '' when the file's name says it.
  * @param {unknown} volKey
  * @returns {string}
  */
 export function bibleReleaseTagFor(volKey) {
   const id = bibleSyncEditionFor(volKey);
-  // OPTIONAL BY DESIGN: an edition whose asset names carry a stamp needs no
-  // declaration, so the property is absent on every per-chapter entry and the
-  // frozen literal's inferred type does not have it.
+  // Most have none.
   const ed = id ? /** @type {{releaseTag?: string}} */ (
     BIBLE_AUDIO_EDITIONS[/** @type {keyof typeof BIBLE_AUDIO_EDITIONS} */ (id)]) : null;
   return (ed && ed.releaseTag) || '';
 }
 
 /**
- * The edition id of the recording a track holds, or null.
- *
- * Legacy whole-book tracks resolve to null here and that is correct: their
- * clock is book-relative, so per-chapter verse timings would be wrong against
- * them.
- *
+ * The edition of the recording a track holds, or null. Null for an old whole-book one: its clock runs over the book,
+ * not the chapter.
  * @param {any} track
  * @param {any} manifest — BIBLE_AUDIO_MANIFEST, or null before the corpus loads
  * @returns {string | null}
@@ -407,8 +301,7 @@ function _paintEditionOf(track, manifest) {
 }
 
 /**
- * The recording a stream URL names: its file name without `.mp3`, or ''. Every VOT audio URL is
- * `<releasePrefix><assetId>.mp3`, the id in `[A-Za-z0-9_-]+`.
+ * The file's name without `.mp3`, or ''.
  * @param {unknown} url @returns {string}
  */
 export function assetIdOf(url) {
@@ -417,38 +310,23 @@ export function assetIdOf(url) {
 }
 
 /**
- * The book id the Bible recordings go by. They have one Matthew, 'matthew'; the app has two pages of it, the Bible's
- * ('matthew-plain') and the Study Bible's ('matthew').
+ * There is one recorded Matthew, 'matthew'; the app has two pages of it, the Bible's ('matthew-plain') and the Study
+ * Bible's.
  * @param {string} bookId
  */
 export const recordedBookId = (bookId) => (bookId === 'matthew-plain' ? 'matthew' : bookId);
 
 /**
- * The Study Bible's own recording (The Scriptures of Truth, by Timothy). It reads the study's text, and no other recording
- * does: the study is heard in it or not at all, never in an audiobook of the Bible (Timothy and Corbin, 2026-12-24).
+ * The Study Bible's own recording. It alone reads that text: the study is heard in it or not at all (Timothy and
+ * Corbin).
  */
 export const STUDY_BIBLE_VOL = 'bible-tsot-matthew';
 
 /**
- * The two different questions a Bible surface asks about editions, answered
- * from DIFFERENT inputs and never confused for one another.
- *
- *   offer  — which edition this BOOK is offered in. The selected edition when
- *            BIBLE_AUDIO_MANIFEST carries rows for it, else the default, else
- *            null. Resolves with NOTHING playing, because the Listen pill has
- *            to render before any audio exists. It FALLS BACK, and that is its
- *            whole job: one partial edition must not blank 65 books.
- *   paint  — which edition the recording CURRENTLY PLAYING belongs to, read
- *            from the track's own KEY and PROVED against the manifest row that
- *            key names. Null when nothing plays, when the track carries no
- *            key, when the key names no edition we know, and when the edition
- *            it names does not carry the asset.
- *
- * `paint` NEVER falls back to `offer`. A fallback there would fire on exactly
- * the case the fallback exists for — a reader on a book the selected edition
- * lacks, playing a library track from a third edition — and paint one
- * edition's clock over another's voice.
- *
+ * Two questions that are never mixed:
+ * offer: the edition this BOOK is offered in: the chosen one when it has the book, else the default, else null.
+ * paint: the edition of the recording that plays, from the track's own key and checked against the manifest row it
+ * names; else null. It never falls back to `offer`, or one edition's clock would run over another's voice.
  * @param {{settings?:any, bookId?:string, track?:any}} opts
  * @returns {{offer: any, paint: any}}  registry entries, or null
  */
@@ -460,14 +338,9 @@ export function resolveBibleAudio(opts) {
   const carries = (ed) => !!(ed && manifest && o.bookId
     && manifest[ed.volKey + ':' + recordedBookId(o.bookId)]
     && !(o.bookId === 'matthew-plain' && ed.volKey === STUDY_BIBLE_VOL));
-  // A selection whose assets are not on the release stands in as the default
-  // — not as 'off', which would blank every book for a reader who chose it,
-  // and not as itself, which is a 404 on every chapter. The persisted choice is
-  // left alone so it comes back when the edition does.
+  // A chosen edition whose files are gone: the default stands in, and the choice is kept for when it is back.
   let offer = selected && !bibleAudioOffered(selected) ? BIBLE_AUDIO_EDITIONS[BIBLE_AUDIO_DEFAULT] : selected;
-  // No bookId asked about → no per-book question to answer, so the selection
-  // stands as given. With one, an edition that lacks the book yields to the
-  // default rather than removing the pill from that book entirely.
+  // Without a book the choice stands.
   if (offer && o.bookId && !carries(offer)) {
     const fallback = BIBLE_AUDIO_EDITIONS[BIBLE_AUDIO_DEFAULT];
     offer = carries(fallback) ? fallback : null;
@@ -478,17 +351,13 @@ export function resolveBibleAudio(opts) {
     const ed = own ? BIBLE_AUDIO_EDITIONS[own] : null;
     offer = bibleAudioOffered(ed) && carries(ed) ? ed : null;
   }
-  // Paint reads the key (`volKey + ':' + letterId`), never the asset name: TSOT Matthew's names carry no stamp.
-  // A key is stored data and can lie, so the manifest row it names must hold the asset (_paintEditionOf).
+  // From the key, for TSOT's file names say nothing. A key is stored data, so the row it names must hold the file.
   const editionId = _paintEditionOf(o.track, manifest);
   return { offer: offer || null, paint: (editionId && BIBLE_AUDIO_EDITIONS[editionId]) || null };
 }
 
 /**
- * Is this exactly one of VOT's immutable audio assets? The RELEASE_PREFIXES
- * list plus the one exact song pattern IS the boundary — nothing else
- * qualifies.
- *
+ * One of RELEASE_PREFIXES, or a song: nothing else is ours.
  * @param {unknown} url
  * @returns {boolean}
  */
@@ -505,10 +374,7 @@ function _text(value, max) {
 }
 
 /**
- * Normalize untrusted persisted data into the public audio-player Track shape.
- * The returned object is always a new value, so callers can safely store it
- * without retaining references into an import payload.
- *
+ * A track from stored data, checked. Always a new object.
  * @param {unknown} value
  * @returns {{ key: string | null, title: string, sub: string | null, url: string, readerCode: string, partLabel: string | null } | null}
  */
@@ -533,23 +399,9 @@ export function normalizeAudioTrack(value) {
 }
 
 /**
- * The part label a player surface should PRINT beside a title — or null when
- * printing it would only echo the title back.
- *
- * Since the per-chapter Bible editions began titling each track by its chapter
- * (2026-08-10, C2-A/A4), a chapter carries BOTH `title` "Genesis 2" and
- * `partLabel` "Chapter 2": the bar read "Genesis 2 · Chapter 2" and the desk's
- * head line said the number a third time in the same glance. The part label is
- * still the authoritative chapter (the jump-to-text, the read credit and the
- * voice switch all parse it), so it is the DISPLAY that suppresses, never the
- * data.
- *
- * The rule is deliberately narrow — TITLE-UNIQUE: suppress only when the title
- * already ends with the exact number the label names, as a separate word. So
- * "Chapter 2" beside "Genesis 12" survives (2 is not that title's last word),
- * as does every non-chapter label ("Part 2", "Addendum") and every Bible track
- * whose title names no chapter (a legacy whole-book recording).
- *
+ * The part label to print beside a title, or null when it would only say the title again: "Chapter 2" beside "Genesis
+ * 2". Only when the title ends with that very number as a word of its own. The data keeps its label, for the jump to
+ * the text and the read mark go by it.
  * @param {unknown} title
  * @param {unknown} partLabel
  * @returns {string | null}
@@ -569,13 +421,8 @@ export function displayPartLabel(title, partLabel) {
 }
 
 /**
- * Where the playing track sits in its queue, counted in RECORDINGS the way the
- * collection screens count them: a letter split into parts is one recording, so
- * Volume One reads "2 of 30", never "2 of 31" (player brief 2026-10-22,
- * section 7). A per-chapter Bible track is a recording of its own although the
- * book's chapters share one key, and a track with no key (a section run's)
- * counts on its own.
- *
+ * Where the playing track stands, counted in recordings: a letter in parts is one. A Bible chapter is one, though the
+ * book's chapters share a key; so is a track without a key.
  * @param {ReadonlyArray<{ key?: string | null, partLabel?: string | null } | null | undefined>} queue
  * @param {number} qi
  * @returns {{ at: number, of: number }}
@@ -594,9 +441,8 @@ export function queuePlace(queue, qi) {
 }
 
 /**
- * What is left after the playing track, in the unit the head counts (fix list 5): recordings, as queuePlace counts
- * them, so '1 of 30' sits over '29 left', never '30 left' because a letter's Addendum is a second entry. When only
- * the playing letter's own parts are left, they are said as parts. '' when nothing is left.
+ * What is left, counted the same way ('29 left' under '1 of 30'). Only the playing letter's own parts left: said as
+ * parts. '' when nothing is.
  * @param {ReadonlyArray<{ key?: string | null, partLabel?: string | null } | null | undefined>} queue
  * @param {number} qi
  * @returns {string}
@@ -611,9 +457,8 @@ export function upNextWord(queue, qi) {
 }
 
 /**
- * queuePlace counted over what can play with no signal (downloads brief 3j, picture 17: "1 of 3 · Skipped 27 not on
- * this phone"): units grouped as queuePlace groups them (a letter's parts once, a Bible chapter each), `onPhone(unit)`
- * says whether the player would play one (it passes over the rest). `at` is 0 while the current unit is not one of them.
+ * The same over what can play without a signal. `onPhone(unit)`: would the player play one? `at` is 0 while the current
+ * one is not among them.
  * @param {Array<{ key?: string, partLabel?: string | null }>} queue
  * @param {number} qi
  * @param {(unit: any[]) => boolean} onPhone
@@ -640,11 +485,8 @@ export function queuePlaceOnPhone(queue, qi, onPhone) {
   return { at, of, skipped };
 }
 
-/* ── durable-resume policy ────────────────────────────────────────────────
-   Shared here rather than owned by the player, because the Listening Library
-   surfaces have to describe the SAME judgment the player acts on: a row that
-   says "2:10 left" and a tap that restarts from zero would be a lie. Pure
-   constants, so both bundles import them directly (no runtime bridge). */
+/* ── When a recording goes on, and when it starts over ──
+   Here and not in the player, for the library's rows say the same ("2:10 left"). */
 
 /** Below this many seconds a recording restarts — dropping a listener into
  *  the middle of an opening line is worse than replaying half a minute. */
@@ -659,22 +501,17 @@ export const AUDIO_RESUME_REWIND_SEC = 5;
 export const SLEEP_REWIND_SEC = 30;
 
 /**
- * How far back Play steps after a pause of `ms`: nothing after a short one, a few words after a minute, a sentence or
- * two after an hour.
+ * How far back Play goes after a pause: nothing after a short one, a few words after a minute, a sentence or two after
+ * an hour.
  * @param {number} ms @returns {number} seconds
  */
 export function rewindAfter(ms) {
   return ms >= 3600000 ? 20 : ms >= 60000 ? AUDIO_RESUME_REWIND_SEC : 0;
 }
 
-/** Quick-chip rates the listening desk offers as SHORTCUTS. Since 2026-09-21
- *  (Corbin: "should be by 1% increments") this is no longer the domain: any
- *  1 % step in [AUDIO_RATE_MIN, AUDIO_RATE_MAX] persists. Nothing may pin the
- *  array's LENGTH. */
+/** Shortcuts only: any 1% step is allowed. */
 export const AUDIO_PLAYBACK_RATES = Object.freeze([0.75, 1, 1.25, 1.5, 1.75, 2]);
-/** The product range. Chromium accepts 0.0625..16 and THROWS NotSupportedError
- *  outside it; below 0.5 speech is mush and above 3 it is noise, so the store
- *  clamps here and the element never sees an out-of-range value. */
+/** Below 0.5 speech is mush, above 3 noise. */
 export const AUDIO_RATE_MIN = 0.5;
 export const AUDIO_RATE_MAX = 3;
 
@@ -685,10 +522,7 @@ if (typeof globalThis !== 'undefined') {
 }
 
 /**
- * Any value lands on a 1 % step inside the product range: float noise
- * (1.2500000001) resolves to its step, out-of-range clamps, garbage is normal
- * speed. Old persisted presets (0.75..2) pass through unchanged.
- *
+ * Any value to a 1% step within the range; nonsense is normal speed.
  * @param {unknown} value
  * @returns {number}
  */
