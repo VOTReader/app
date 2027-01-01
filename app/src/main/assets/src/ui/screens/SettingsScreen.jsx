@@ -9,8 +9,9 @@ import { OfflineLibraryStatus, OfflineLibraryReady } from '../components/Offline
 import { useBuildInfo, versionWords } from '../components/about-parts.jsx';
 import { TOUR_LENGTH } from '../../utils/tour-steps.js';
 import { OfflineEditionsRow } from '../components/OfflineEditionsRow.jsx';
+import { IN_PLAYER } from '../components/player-open.js';
 import { OfflineEditions, editionShownLabel } from '../../utils/offline-editions.js';
-import { translationSheetOptions } from '../../data/translations.js';
+import { translationName, translationSheetOptions } from '../../data/translations.js';
 import { OPEN_YOUR_DATA_EVENT, takeYourDataAsk } from '../../utils/your-data-link.js';
 import { passageLinkFor, PUBLIC_APP_URL, wordsPicked } from '../../utils/passage-link.js';
 import { siteUrl, pageTarget } from '../../utils/site-link.js';
@@ -199,16 +200,21 @@ function HistoryClearRow({ historyCount, onClearHistory }) {
    aria-expanded="true". */
 const GROUP_ICONS = { appearance: 'sun', reading: 'book', listening: 'head', autoscroll: 'scroll', features: 'search',
   share: 'share', garden: 'flower', data: 'data', progress: 'check', help: 'help' };
-function SettingsGroup({ sectionId = 'settings', label, sub, open, onToggle, hidden = false, mode = 'search', tag = null, findWords = null, children = null }) {
+function SettingsGroup({ sectionId = 'settings', label, sub, open, onToggle, onFound = null, hidden = false, mode = 'search', tag = null, findWords = null, children = null }) {
   if (hidden) return null;
   if (mode === 'screen' && !open) return null;
-  // While finding, a group has no head: only its rows that match.
+  // While finding, a group has no head: only its rows that match, after the page itself when its own name does.
   if (mode === 'search') {
-    const Ctx = settingsFindContext();
+    const Ctx = settingsFindContext(), words = findWords || [], under = sectionId === 'autoscroll' ? GROUP_TITLES.reading : 'Settings';
     return (
       <section className="settings-section is-search open" data-settings-group={sectionId}>
         <div className="settings-group-body" id={'settings-group-' + sectionId}>
-          <Ctx.Provider value={{ words: findWords || [], group: label, place: label }}>{children}</Ctx.Provider>
+          {onFound && findMatches(words, label) ? (
+            <Ctx.Provider value={{ words, group: under, place: under }}>
+              <div className="settings-card"><SettingsNavRow label={label} desc={sub} onClick={onFound} /></div>
+            </Ctx.Provider>
+          ) : null}
+          <Ctx.Provider value={{ words, group: label, place: label }}>{children}</Ctx.Provider>
         </div>
       </section>
     );
@@ -813,13 +819,14 @@ const BACKUP_WORDS = 'keep backup back up export save copy safe restore';
 const ELSEWHERE = [
   { title: 'Reading plans', where: 'In the Yours tab', opens: 'onOpenPlans', find: 'reading plans library yours plan schedule daily year' },
   { title: 'History', where: 'What you have opened', opens: 'onHistory', find: 'see history recent recently read opened last visited' },
-  { title: 'Sleep timer', where: 'In the player, while something plays', opens: null, find: 'sleep timer stop playing bedtime night' },
-  { title: 'The order of the cards', where: byHand('Press and hold a card', 'Drag a card') + ' on the Read tab', opens: null, find: 'home screen read tab reorder rearrange move sort arrange cards tiles first page' },
+  { title: 'Sleep timer', where: IN_PLAYER, opens: 'onOpenPlayer', find: 'sleep timer stop playing bedtime night' },
+  { title: 'Up next', where: IN_PLAYER, opens: 'onOpenPlayer', find: 'up next queue playlist' },
+  { title: 'The order of the cards', where: byHand('Press and hold a card', 'Drag a card') + ' on the Read tab', opens: 'onHome', find: 'home screen read tab reorder rearrange move sort arrange cards tiles first page' },
   { title: 'Notes, highlights and journal', where: 'In the Yours tab', opens: 'onOpenYours', find: 'see find list all bookmarks notebooks diary entries saved' },
   { title: 'Highlight colors', where: byHand('Press and hold', 'Drag across') + ' words on a page', opens: null, find: 'highlight highlighter highlighting underline color colors colour colours marker pen' },
 ];
 
-export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabel, onHistory = null, theme, onThemeChange, readItems, onClearBook, onClearAll, onClearHistory, historyCount, onAbout = null, onTasks = null, initialGroups = null, onSearchLibrary = null, onOpenPlans = null, onOpenYours = null, onOpenGarden = null, onOpenProgress = null, history = null, onOpenItem = null, onMarkItem = null, onUnmarkItem = null }) {
+export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabel, onHistory = null, theme, onThemeChange, readItems, onClearBook, onClearAll, onClearHistory, historyCount, onAbout = null, onTasks = null, initialGroups = null, onSearchLibrary = null, onOpenPlans = null, onOpenYours = null, onOpenPlayer = null, onHome = null, onOpenGarden = null, onOpenProgress = null, history = null, onOpenItem = null, onMarkItem = null, onUnmarkItem = null }) {
   // The Bible Translation value says "NKJV until it downloads" while that is what the Bible shows.
   useStoreVersion(OfflineEditions);
   useStoreVersionByName('ReadingStatsStore');
@@ -831,6 +838,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
   const [openItem, setOpenItem] = React.useState(typeof kept.item === 'string' ? kept.item : '');
   const [openGroups, setOpenGroups] = React.useState(() => new Set(initialGroups || (Array.isArray(kept.open) ? kept.open.filter((id) => GROUP_TITLES[id]) : [])));
   const [settingsQuery, setSettingsQuery] = React.useState(typeof kept.find === 'string' ? kept.find : '');
+  const [foundBy, setFoundBy] = React.useState(/** @type {{ id: string, words: string } | null} */ (null));
   // The page a search for "backup" opened: Back from it leaves Settings.
   const [straight, setStraight] = React.useState(typeof kept.straight === 'string' ? kept.straight : '');
   const alone = !!straight && openGroups.size === 1 && openGroups.has(straight);
@@ -863,14 +871,22 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
   // Auto-scroll is a screen inside Reading (st-auto): no row of its own on the root.
   const groupProps = (id) => ({ sectionId: id, mode, label: GROUP_TITLES[id], open: groupOpen(id), findWords: queryWords,
     hidden: mode === 'root' && id === 'autoscroll',
+    onFound: id === 'garden' || id === 'help' ? null : () => openScreen(id),   // no row on the root opens a page for these two
     onToggle: mode === 'root' && id === 'garden' ? () => setGardenPick(true) : () => toggleGroup(id) });
-  const openScreen = (id) => setOpenGroups(new Set([id]));
+  // Back from a page that was found brings the typed words again.
+  const openScreen = (id) => {
+    if (searching) { setFoundBy({ id, words: settingsQuery }); setSettingsQuery(''); }
+    setOpenGroups(new Set([id]));
+  };
+  const foundHere = mode === 'screen' && !!foundBy && openGroups.has(foundBy.id);
+  const inReading = openGroups.has('autoscroll') && openGroups.size === 1 && !foundHere;
   const screenTitle = mode === 'screen' ? GROUP_TITLES[[...openGroups][0]] || 'Settings' : 'Settings';
   // A group's screen is a page for the focus: its heading on opening, its row again on Back.
   useRouteSubpage(mode === 'screen' ? [...openGroups][0] : null);
   useInnerPlace('settings', mode === 'screen' ? [...openGroups][0] : '');
   const goUp = () => {
-    if (mode === 'screen' && !alone) { setOpenGroups(openGroups.has('autoscroll') && openGroups.size === 1 ? new Set(['reading']) : new Set()); return; }
+    if (foundHere) { setOpenGroups(new Set()); setSettingsQuery(foundBy.words); setFoundBy(null); return; }
+    if (mode === 'screen' && !alone) { setOpenGroups(inReading ? new Set(['reading']) : new Set()); return; }
     if (onBack) onBack();
   };
   const changeSettingsQuery = (value) => setSettingsQuery(value);
@@ -886,9 +902,10 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
     return () => paintFound(null, []);
   });
   // The phone's Back goes up to Settings, as the bar's does.
-  useInnerBack(mode === 'screen' && !alone ? goUp : null, mode !== 'screen' || alone ? 0 : openGroups.has('autoscroll') && openGroups.size === 1 ? 2 : 1);
+  useInnerBack(mode === 'screen' && !alone ? goUp : null, mode !== 'screen' || alone ? 0 : inReading ? 2 : 1);
   const backupHit = searching && findMatches(queryWords, BACKUP_WORDS);
-  const doors = /** @type {Record<string, (() => void) | null>} */ ({ onOpenPlans, onOpenYours, onHistory: settings.historyEnabled !== false ? onHistory : null });
+  const found = foundCount + (backupHit ? 1 : 0);
+  const doors = /** @type {Record<string, (() => void) | null>} */ ({ onOpenPlans, onOpenYours, onOpenPlayer, onHome, onHistory: settings.historyEnabled !== false ? onHistory : null });
   const elsewhere = searching ? ELSEWHERE.filter((e) => (!e.opens || doors[e.opens]) && findMatches(queryWords, e.title + ' ' + e.find)) : [];
   const progressOpen = !searching && openGroups.has('progress');
   // Only the progress table needs the texts: changing a font must not load the library.
@@ -1154,7 +1171,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
       hideTabsBtn
       utility={{
         title: screenTitle, onBack: goUp,
-        backLabel: mode === 'screen' && !alone ? (openGroups.has('autoscroll') && openGroups.size === 1 ? 'Back to Reading' : 'Back to Settings') : backLabel,
+        backLabel: mode === 'screen' && !alone ? (inReading ? 'Back to Reading' : 'Back to Settings') : backLabel,
       }}
     >
       <div className={'settings-screen ws1-settings is-' + mode + (textScalePercent >= 180 ? ' settings-large-type' : '')}>
@@ -1169,7 +1186,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
               <input ref={settingsFindRef} id="settings-find-input" type="search" placeholder="Find a setting" value={settingsQuery} onChange={(e) => changeSettingsQuery(e.target.value)} />
               {settingsQuery && <button type="button" className="lib-search-clear" aria-label="Clear search" onClick={() => { changeSettingsQuery(''); settingsFindRef.current?.focus(); }}><UiIcon name="x" size="sm" /></button>}
             </div>
-            {searching && <p role="status" className={'ws1-find-status' + (foundCount ? ' ui-label' : '')}>{foundCount ? foundCount + (foundCount === 1 ? ' setting' : ' settings')
+            {searching && <p role="status" className={'ws1-find-status' + (found ? ' ui-label' : '')}>{found ? found + (found === 1 ? ' setting' : ' settings')
               : elsewhere.length ? 'That is not in Settings. It is here:' : 'No settings match “' + settingsQuery.trim() + '”.'}</p>}
           </div>
         )}
@@ -1215,7 +1232,7 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
               about={<TranslationInfoDesc />}
               aboutTitle="The Restored Name editions"
               aboutSub="NKJV-R · KJV-R"
-              find={'words version edition restored name yahushua language spanish español king james new hide remove fewer recommended list ' + TRANSLATION_OPTIONS.map((/** @type {any} */ o) => o.label).join(' ')}
+              find={'words version edition restored name yahushua language spanish español king james new hide remove fewer recommended list ' + TRANSLATION_OPTIONS.map((/** @type {any} */ o) => o.label + ' ' + translationName(o.id)).join(' ')}
               value={settings.translation || "nkjv"}
               valueLabel={editionShownLabel(settings.translation || "nkjv")}
               options={translationSheetOptions()}
@@ -1902,9 +1919,9 @@ export function SettingsScreen({ settings, onToggle, onSetting, onBack, backLabe
 
         {searching && (
           <>
-            {foundCount || !elsewhere.length ? <SectionLabel>Also</SectionLabel> : null}
+            {foundCount || !(elsewhere.length || backupHit) ? <SectionLabel>Also</SectionLabel> : null}
             <div className="ui-group ws2-also">
-              {backupHit ? <ListRow className="ws4-backup-hit" noLead title="Back up now" meta="In Your data" onClick={() => { changeSettingsQuery(''); openScreen('data'); }} /> : null}
+              {backupHit ? <ListRow className="ws4-backup-hit" noLead title="Back up now" meta="In Your data" onClick={() => openScreen('data')} /> : null}
               {elsewhere.map((e) => <ListRow key={e.title} noLead title={e.title} meta={e.where} onClick={(e.opens && doors[e.opens]) || undefined} />)}
               {onSearchLibrary
                 ? <ListRow noLead title={'Search for “' + settingsQuery.trim() + '”'} meta="In the books and letters" onClick={() => onSearchLibrary(settingsQuery.trim())} /> : null}
