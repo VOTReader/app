@@ -1,53 +1,11 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   StorageHealth — platform-aware storage risk assessment engine
-   ═══════════════════════════════════════════════════════════════════════
-   ES module. Bundled into bundle-b via _entry-b.js. No React dependency.
+/* How safe the reader's data is in this browser or phone: the platform, the quota, whether the storage is kept, a tier
+   (healthy, caution, warning, critical, readonly) and its risks, for the banner (useStorageHealth) and Settings. In
+   bundle-b, through _entry-b.js.
 
-   W2.7a of the W2 storage-hardening phase. Owns:
-     - Platform detection (Android WebView / Safari tab / Safari PWA /
-       Firefox / Chrome / Edge / unknown / private-mode heuristic)
-     - Quota snapshot via navigator.storage.estimate()
-     - Persistence check via navigator.storage.persisted()
-     - 5-tier health assessment: healthy → caution → warning → critical
-       → readonly
-     - 8 risk flags: safari-7day, ios-pwa-isolate, low-quota,
-       critical-quota, not-persisted, private-mode, write-failed,
-       quota-declining
-     - Write-path integration: checkBeforeWrite / onWriteFailure /
-       onWriteSuccess
-     - Periodic re-assessment (5 min while visible, on resume if stale)
-     - Session-level dismissal state for banner scenarios
-     - Safari first-data-creation gate (sync, UI shows the modal)
+   Looked at when the app starts, every five minutes in view, on coming back, and after a failed write. The stores tell
+   it of failed and landed writes; it never imports a store. `subscribe` and `getVersion` are for useSyncExternalStore. */
 
-   React integration: subscribers get the useSyncExternalStore contract
-   (subscribe + getVersion). The UI hook (useStorageHealth, W2.7b) is a
-   thin wrapper. useStorageInfo (W2.5) will be rewired to delegate here
-   in W2.7d so two modules don't call estimate() independently.
-
-   Dependency direction: stores call StorageHealth.onWriteFailure in
-   their _save() catch blocks (W2.7c). StorageHealth NEVER imports
-   stores — no circular dependency risk.
-
-   Public API:
-     StorageHealth.assess()                  → Promise<StorageHealthReport>
-     StorageHealth.getReport()               → StorageHealthReport (sync)
-     StorageHealth.subscribe(cb)             → unsubscribe function
-     StorageHealth.getVersion()              → number
-     StorageHealth.getPlatform()             → string
-     StorageHealth.checkBeforeWrite(bytes)   → { ok, reason? }
-     StorageHealth.onWriteFailure(err, writer?) → void
-     StorageHealth.onWriteSuccess(writer?)   → void
-     StorageHealth.requestPersistence()      → Promise<boolean>
-     StorageHealth.checkFirstDataCreation()  → { shouldBlock, reason? }
-     StorageHealth.dismissScenario(id)       → void
-     StorageHealth.isDismissed(id)           → boolean
-     StorageHealth.start()                   → void
-     StorageHealth.stop()                    → void
-   ═══════════════════════════════════════════════════════════════════════ */
-
-// W7.4: degraded-tier transitions are recorded to the JS DiagnosticLog so
-// quota pressure shows up in the diagnostic export. Clean one-way import —
-// diagnostic-log.js is a zero-dependency leaf in the same bundle.
+// A tier that gets worse goes into the diagnostic log.
 import { isEnded } from '../stores/storage-door.js';
 import { DiagnosticLog } from './diagnostic-log.js';
 import { PlatformBridge } from './platform-bridge.js';
@@ -65,10 +23,7 @@ const CAUTION_PERCENT = 0.50;
 const WARNING_PERCENT = 0.80;
 const CRITICAL_PERCENT = 0.95;
 const LOW_QUOTA_BYTES = 100 * 1024 * 1024;
-// NOTE (CQ7): this 50 MB is the CRITICAL storage-QUOTA threshold (we warn when
-// free space drops this low), NOT the 50 MB import-file cap (backup-flow
-// IMPORT_MAX_BYTES / StorageManager MAX_IMPORT_SIZE). Same number, unrelated
-// meaning — do NOT "unify" them; they move independently.
+// Free space this low is critical. Not the 50 MB limit of an import, which only happens to be the same number.
 const CRITICAL_QUOTA_BYTES = 50 * 1024 * 1024;
 const PRIVATE_SAFARI_QUOTA_HEURISTIC = 120 * 1024 * 1024;
 
@@ -108,23 +63,23 @@ const RISK = Object.freeze({
 
 /**
  * @typedef {{
- *   tier: string,
- *   platform: string,
- *   quota: number | null,
- *   usage: number | null,
- *   persisted: boolean | null,
- *   percentUsed: number | null,
- *   remaining: number | null,
- *   risks: string[],
- *   privateModeLikely: boolean,
- *   lastAssessedAt: number,
- *   writeFailedThisSession: boolean,
- *   writeFailKind: 'full' | 'closed' | 'other' | null,
- *   safariGateBlocked: boolean,
- *   storesDegraded: boolean,
- *   versionTooNew: boolean,
- *   dataMissing: { name: string, at: number, then: any, now: any, coming?: boolean } | null,
- *   libraryElsewhere: 'changing' | 'changed' | null,
+ * tier: string,
+ * platform: string,
+ * quota: number | null,
+ * usage: number | null,
+ * persisted: boolean | null,
+ * percentUsed: number | null,
+ * remaining: number | null,
+ * risks: string[],
+ * privateModeLikely: boolean,
+ * lastAssessedAt: number,
+ * writeFailedThisSession: boolean,
+ * writeFailKind: 'full' | 'closed' | 'other' | null,
+ * safariGateBlocked: boolean,
+ * storesDegraded: boolean,
+ * versionTooNew: boolean,
+ * dataMissing: { name: string, at: number, then: any, now: any, coming?: boolean } | null,
+ * libraryElsewhere: 'changing' | 'changed' | null,
  * }} StorageHealthReport
  */
 
@@ -160,26 +115,19 @@ let _listeners = null;
 let _platform = null;
 let _writeFailedThisSession = false;
 /**
- * lw-data-9: why the last write failed, so the reader is told the true cause and the step that helps: 'full'
- * (over the quota), 'closed' (the browser closed or cleared this app's database: nothing saves again until the app
- * is opened again), 'other'. Every failure used to read "Storage is full" (driven in Chrome: an evicted database
- * said so).
+ * Why the last write failed, so that the reader hears the true cause: 'full', 'closed' (the browser closed or cleared
+ * the database: nothing saves until the app is opened again), 'other'.
  * @type {'full' | 'closed' | 'other' | null}
  */
 let _writeFailKind = null;
-/* lw-engine-20 (review LOW 3): a write in a browser failed as UnknownError this session. Chrome's real full disk fails
-   that way (then closes the database) and a browser cannot read its free space, so the reader is told 'other' /
-   'closed', but room may help: the search index, rebuilt offline, may give way for it (cached-store _giveWayForRoom).
-   A wrong guess costs one offline rebuild of the index (~10 s, then held off for a day). Not in the phone app, which
-   reads its free space (diskNearlyFull) and calls a full disk 'full'. */
+/* A write failed as UnknownError: in Chrome that can be a full disk. The reader is told 'other', but the search index
+   may give way for it (cached-store _giveWayForRoom). Not in the phone app, which knows its free space. */
 let _unknownWriteFailure = false;
 /** lw-data-9: the browser closed the database and it did not open again (data-safety's onBrowserClose listener). */
 let _dbClosed = false;
 /**
- * W11 (sweep 2026-10-13): who has a failed write not yet saved, by name (a store's storage key;
- * '' for a failure no store owns, a journal photo or memo). _writeFailedThisSession is true while
- * it holds anyone. One flag for everyone let ANY store's landed save lift the "won't be kept"
- * banner while another store's failed write was still only in memory.
+ * Who has a failed write not yet saved, by storage key ('' for what no store owns, a photo or memo). By name, or any
+ * store's landed save would lift the banner while another's is still only in memory.
  * @type {Set<string>}
  */
 let _failedWriters = new Set();
@@ -194,10 +142,7 @@ let _safariWarningShownThisSession = false;
 let _safariGateBlocked = false;
 /** The gesture the Safari gate held back; run when the warning is answered. @type {(() => void) | null} */
 let _safariResume = null;
-// E5: true while any cached store is stuck in the degraded hydration tier
-// (serving empty copyDefault() snapshots). Plumbed into the report so the
-// StorageHealthBanner — which only subscribes to StorageHealth — can surface
-// a low-key "storage is slow" heads-up.
+// A store could not be read yet and shows defaults: the banner says that the storage is slow.
 let _storesDegraded = false;
 /** review 12-03 data #5: a store's read was REFUSED (not just slow) since the stores last all loaded. */
 let _storeOpenRefused = false;
@@ -206,31 +151,27 @@ let _storesUnreadable = [];
 /** lw-data-7: when each unreadable store last said a change there was refused (the toast's cooldown, per store). */
 /** @type {Record<string, number>} */
 let _lastUnreadableToastAt = {};
-// v04-03: true once a store met a database that a NEWER VOTReader upgraded (IDB
-// VersionError). This build can never open it, so the banner stops promising that
-// changes will be saved and says what to do instead. It never clears in a session.
+// A newer VOTReader upgraded the database: this build can never open it. Never clears in a session.
 let _versionTooNew = false;
 /** datasafe 10-05: the library looks much smaller than its newest automatic snapshot
  *  (utils/data-safety.js) - { name, at, then, now } - or null. */
 /** @type {{ name: string, at: number, then: any, now: any } | null} */
 let _dataMissing = null;
-/** W8 (sweep 2026-10-13): another tab is changing ('changing') or changed ('changed') the
- *  library - Clear All, Import, a snapshot Restore - so this tab's saves are held and it
- *  should reload (utils/other-tabs.js). */
+/**
+ * Another tab is changing or has changed the library: this one's saves are held, and it should reload
+ * (utils/other-tabs.js).
+ */
 /** @type {'changing' | 'changed' | null} */
 let _libraryElsewhere = null;
 /** @type {Promise<StorageHealthReport> | null} */
 let _assessInFlight = null;
-/** W11 refuter: the in-flight assessment has already read the flags and published its report.
- *  A caller after that point (a store's landed save, say) must start a fresh one: joining it
- *  hands back a report that still counts the failure, and the banner stays up. */
+/** The assessment under way has read the flags already: who comes now must start a new one, or the banner stays up. */
 let _assessPublished = false;
 /** @type {(() => void) | null} */
 let _visibilityHandler = null;
 
 /**
- * Test-only override for navigator.storage. When set, assess() reads
- * from this object instead of the real API.
+ * For tests, in place of navigator.storage.
  * @type {{ estimate?: () => Promise<any>, persisted?: () => Promise<boolean>, persist?: () => Promise<boolean> } | null}
  */
 let _storageApiOverride = null;
@@ -265,32 +206,18 @@ function _getStorageApi() {
 }
 
 /**
- * Classify the runtime environment for storage-policy purposes.
- * Cached on first call — the platform doesn't change mid-session.
- *
+ * Asked once a session.
  * @param {string} [uaOverride]  test-only UA string injection
  * @returns {string}
  */
 function _detectPlatform(uaOverride) {
   if (typeof window === 'undefined') return PLATFORM.UNKNOWN;
-  // U14: route platform detection through the bridge's single source of truth
-  // (PlatformBridge.isAndroid) instead of probing window.AndroidBridge directly.
-  // isAndroid is a module-load boolean and _detectPlatform runs lazily (via
-  // getPlatform), so the bridge is always resolved by the time we read it.
   if (PlatformBridge.isAndroid) return PLATFORM.ANDROID_WEBVIEW;
 
   var ua = uaOverride || ((typeof navigator !== 'undefined' && navigator.userAgent) || '');
 
-  // U20: real Safari = Apple's WebKit browser with NO impostor token. The old
-  // `/Safari/ && !/Chrome|Chromium|Edg/` was far too loose: it tagged
-  // DuckDuckGo, in-app webviews (Facebook/Instagram/WeChat/Line), and even the
-  // iOS variants of other browsers (CriOS = Chrome-iOS, FxiOS = Firefox-iOS,
-  // EdgiOS, OPiOS) as Safari — they all carry "Safari" but no "Chrome" token —
-  // and then surfaced Safari's 7-day-eviction warning + first-data-creation gate,
-  // which read WRONG in those browsers. UA-sniffing should never drive a
-  // user-facing warning on a guess. Require AppleWebKit + Safari + none of the
-  // known non-Safari tokens; anything misclassified falls to UNKNOWN — the
-  // conservative, SILENT path (generic storage health, no Safari-specific flows).
+  // Real Safari only: other browsers and in-app views on an iPhone carry "Safari" too, and would get its 7-day warning.
+  // What is not sure is UNKNOWN, which says nothing.
   var NON_SAFARI = /(Chrome|Chromium|Edg|EdgiOS|CriOS|FxiOS|OPR|OPiOS|OPT|SamsungBrowser|DuckDuckGo|Ddg|YaBrowser|GSA|FBAN|FBAV|FB_IAB|Instagram|Line|MicroMessenger|HuaweiBrowser|MiuiBrowser)/i;
   var isSafari = /AppleWebKit/.test(ua) && /Safari/.test(ua) && !NON_SAFARI.test(ua);
   if (isSafari) {
@@ -306,14 +233,8 @@ function _detectPlatform(uaOverride) {
 }
 
 /**
- * Is the app running as an INSTALLED PWA / standalone window (any engine)?
- * Installed apps are exempt from the eviction concerns the not-persisted banner
- * warns about: Chromium auto-grants persistence on install, and an iOS app added
- * to the Home Screen is exempt from Safari's 7-day ITP storage sweep. Detected
- * via the display-mode media query (Chromium/Firefox/desktop) plus the legacy
- * navigator.standalone (iOS Safari). Defensive — matchMedia can be absent in
- * non-browser/test environments, and a bad media string can throw.
- *
+ * Installed (any engine): then the storage is not cleared for being unused. matchMedia can be missing, and
+ * navigator.standalone is the iPhone's.
  * @returns {boolean}
  */
 function _isStandalone() {
@@ -335,13 +256,8 @@ function _isStandalone() {
 }
 
 /**
- * Engines where persist() is granted via a USER PROMPT — so a banner/Settings
- * button can actually secure persistence. Firefox is the only mainstream one.
- * Chromium grants silently by heuristic (no prompt, no user-clickable lever);
- * WebKit/Safari auto-grants but its real eviction lever is "Add to Home Screen"
- * (the 7-day ITP sweep, which persist() does NOT stop). So the not-persisted
- * "Protect my data" banner is only honest/actionable on the prompt engines.
- *
+ * Where persist() asks the reader, so that a button helps: Firefox. Chromium decides by itself, and in Safari only the
+ * Home Screen helps.
  * @param {string} platform
  * @returns {boolean}
  */
@@ -350,15 +266,8 @@ function _persistRequiresPrompt(platform) {
 }
 
 /**
- * Engines where persist() resolves WITHOUT a user prompt — safe to attempt
- * SILENTLY on startup to upgrade best-effort → persistent for free. Chromium
- * only: it grants automatically for installed PWAs / bookmarked / high-engagement
- * sites and otherwise returns false, never showing UI. Firefox is excluded (it
- * prompts — must be user-initiated). Safari is excluded on purpose: a silent
- * grant would flip persisted→true and FALSELY reassure in Settings while the
- * 7-day ITP sweep still applies to non-installed sites. The Android APK is
- * excluded (data already durable; persist() is a no-op there).
- *
+ * Where persist() never asks, so that it may be tried unseen: Chromium. Not Safari: granted there, Settings would
+ * reassure while the 7-day rule still holds. Not the phone app, where nothing is cleared.
  * @param {string} platform
  * @returns {boolean}
  */
@@ -367,8 +276,7 @@ function _persistIsSilent(platform) {
 }
 
 /**
- * Pure tier computation from storage metrics + platform state.
- *
+ * The tier, from the numbers alone.
  * @param {number | null} quota
  * @param {number | null} usage
  * @param {boolean} persisted
@@ -391,10 +299,7 @@ function _computeTier(quota, usage, persisted, platform, writeFailed, privateMod
   if (quota != null && quota < LOW_QUOTA_BYTES) return TIER.WARNING;
 
   if (pct != null && pct >= CAUTION_PERCENT) return TIER.CAUTION;
-  // Not-persisted only counts as a caution where the user can actually fix it
-  // (a prompt engine) and isn't already installed/standalone. On Chromium it's
-  // the normal best-effort steady state (silently upgraded — see _ensurePersistence);
-  // on Safari the 7-day caution is raised by the SAFARI_TAB check below instead.
+  // Only where the reader can do something about it. Safari's caution is the 7-day one below.
   if (persisted === false && _persistRequiresPrompt(platform) && !standalone) return TIER.CAUTION;
   if (platform === PLATFORM.SAFARI_TAB && !standalone) return TIER.CAUTION;
 
@@ -402,8 +307,7 @@ function _computeTier(quota, usage, persisted, platform, writeFailed, privateMod
 }
 
 /**
- * Compute risk flags from the current storage state.
- *
+ * The risks, as they stand.
  * @param {string} platform
  * @param {boolean} persisted
  * @param {number | null} quota
@@ -420,10 +324,6 @@ function _computeRisks(platform, persisted, quota, writeFailed, privateModeLikel
   if (platform === PLATFORM.SAFARI_PWA) risks.push(RISK.IOS_PWA_ISOLATE);
   if (quota != null && quota < LOW_QUOTA_BYTES) risks.push(RISK.LOW_QUOTA);
   if (quota != null && quota < CRITICAL_QUOTA_BYTES) risks.push(RISK.CRITICAL_QUOTA);
-  // not-persisted is only a surfaced risk where it's actionable: a prompt engine
-  // (Firefox) and not already installed/standalone. The Android APK never reaches
-  // here (persistedBool is forced true in _assessImpl); Chromium is upgraded
-  // silently; Safari's real lever is the 7-day flow above, not persist().
   if (persisted === false && _persistRequiresPrompt(platform) && !standalone) risks.push(RISK.NOT_PERSISTED);
   if (privateModeLikely) risks.push(RISK.PRIVATE_MODE);
   if (writeFailed) risks.push(RISK.WRITE_FAILED);
@@ -433,11 +333,7 @@ function _computeRisks(platform, persisted, quota, writeFailed, privateModeLikel
 }
 
 /**
- * Emit a DiagnosticLog 'quota' warning when the tier worsens into a degraded
- * state (W7.4). Transition-gated (newTier !== prevTier) and degraded-only
- * (WARNING/CRITICAL/READONLY) so a healthy session logs nothing and a steady
- * degraded tier is not re-logged on every 5-minute re-assess.
- *
+ * Only when it gets worse, and not again at every look.
  * @param {string | null} prevTier
  * @param {string} newTier
  * @param {number | null} pct
@@ -451,9 +347,7 @@ function _logTierTransition(prevTier, newTier, pct) {
 /* ─── Public functions ──────────────────────────────────────────────── */
 
 /**
- * Run a full storage assessment. Coalesces concurrent calls — if an
- * assess is already in flight, returns the same promise.
- *
+ * Look at it all. A second call joins the one under way.
  * @returns {Promise<StorageHealthReport>}
  */
 async function _assess() {
@@ -518,15 +412,7 @@ async function _assessImpl() {
   var pct = (quota != null && usage != null && quota > 0) ? usage / quota : null;
   var remaining = (quota != null && usage != null) ? quota - usage : null;
   var persistedBool = persisted === true;
-  // On the installed Android APK the WebView's IndexedDB/localStorage live in the
-  // app's PRIVATE data dir — durable app data, NOT
-  // subject to the browser's best-effort eviction that navigator.storage.persisted()
-  // reflects. The API reports false there (no installed-PWA / site-engagement
-  // heuristic can grant persistence inside a WebView), but nothing "cleans up" that
-  // data: it's gone only on uninstall or a manual Settings → Clear data. Treat it
-  // as persisted so the "protect your data from browser cleanup" banner + the
-  // Settings "Protect now" nag — both browser-tab concerns that read FALSE on the
-  // APK and whose persist() request can't be granted there anyway — don't fire.
+  // The phone app's data is in its private folder and is never cleared, though the API says it may be.
   if (platform === PLATFORM.ANDROID_WEBVIEW) persistedBool = true;
 
   var privateModeLikely = (
@@ -592,10 +478,7 @@ function _getPlatform() {
 }
 
 /**
- * Sync pre-write check against cached quota data. Returns `ok: false`
- * when the projected post-write usage would exceed 95% (caller should
- * show a confirmation dialog — the store write itself is not blocked).
- *
+ * Would this write go past 95%? Against the last numbers; the write itself is not stopped.
  * @param {number} bytes
  * @returns {{ ok: boolean, reason?: string }}
  */
@@ -612,14 +495,11 @@ function _checkBeforeWrite(bytes) {
 }
 
 /**
- * Called from CachedStore._save()/_saveMerged() and the journal photo/memo catch
- * blocks when an IDB write fails. Immediately transitions the tier to
- * READONLY and kicks off a re-assessment for fresh quota numbers.
- *
+ * From the stores, and for a journal photo or memo: READONLY at once, then a fresh look.
  * @param {any} err
  * @param {string} [writer] the store whose write failed (its storage key). A failure with no
- *   name (a journal photo or memo: the reader was told, nothing waits in memory) is cleared by
- *   any landed save, as before W11.
+ * name (a journal photo or memo: the reader was told, nothing waits in memory) is cleared by
+ * any landed save, as before W11.
  * The strip under the bar says it on every page until a save lands (StorageHealthBanner). A toast said the same words over
  * the text, again every eight seconds while reading went on; now it speaks only over an open sheet, which dims the strip,
  * and once until a save lands.
@@ -630,8 +510,7 @@ function _checkBeforeWrite(bytes) {
  */
 function _failKind(err) {
   if (isQuotaError(err)) return 'full';
-  // lw-data-10: a full disk under the phone app's WebView fails as UnknownError ("Internal error"), then the
-  // browser closes the database: neither names the disk. The app knows its free space; the browser does not.
+  // A full disk fails as UnknownError in the phone app; only the app knows its free space.
   if (diskNearlyFull()) return 'full';
   if (_dbClosed || isEnded(err)) return 'closed';
   return 'other';
@@ -640,15 +519,14 @@ function _failKind(err) {
 /** The whole storage of the site was cleared under the page (_setDatabaseClosed): a save that fails is nothing to tell. */
 let _cleared = false;
 /**
- * lw-data-9: the browser force-closed the database (data-safety's onBrowserClose). The next failure says so.
+ * The browser closed the database under the app: the next failure says so.
  * @param {boolean} [cleared] with the worker and all (sw-register.js): the page goes on from memory, copied at every leave, and reloads by
- *   itself. "Close the app and open it again" would only take it from a reader with no signal.
+ * itself. "Close the app and open it again" would only take it from a reader with no signal.
  */
 function _setDatabaseClosed(cleared) {
   _dbClosed = true;
   _cleared = _cleared || !!cleared;
-  // lw-data-10: a close that follows a full disk is the full disk: "close the app and open it again" then opens
-  // on an empty library (the database cannot open with no room), and anything still on screen is lost.
+  // A close after a full disk is the full disk: "open the app again" would then open an empty library.
   const kind = _writeFailKind === 'full' || diskNearlyFull() ? 'full' : 'closed';
   if (_writeFailedThisSession && _writeFailKind !== kind) {
     _writeFailKind = kind;
@@ -661,8 +539,7 @@ function _setDatabaseClosed(cleared) {
 export const LOW_DISK_BYTES = 64 * 1024 * 1024;
 
 /**
- * The phone app's free space is almost gone (it reads the disk; a browser has only a padded quota estimate, which
- * on a full disk still said gigabytes free). False in a browser and whenever the app cannot tell.
+ * The phone app is nearly out of space. False in a browser, whose number cannot be trusted on a full disk.
  * @returns {boolean}
  */
 export function diskNearlyFull() {
@@ -717,13 +594,7 @@ function _onWriteFailure(err, writer) {
 let _told = false;
 
 /**
- * Called after a successful IDB write when a prior failure was recorded.
- * Clears the READONLY override and re-assesses to compute the real tier
- * from current quota.
- *
- * W11: a landed save clears only its own store's failure (plus any unnamed one); the override
- * stays while another store still holds a failed write.
- *
+ * A landed save clears its own store's failure, and any without a name; the tier stays READONLY while another has one.
  * @param {string} [writer] the store whose write landed (its storage key)
  */
 function _onWriteSuccess(writer) {
@@ -753,13 +624,7 @@ async function _doPersist() {
 }
 
 /**
- * Request persistent storage from the browser. Returns true on grant.
- * MUST be called from a user-gesture onClick handler — on Firefox persist()
- * shows a permission prompt the engine ties to a user activation. Short-circuits
- * (no redundant call) when storage is already persistent, and re-assesses on
- * grant so the report/UI reflect the upgrade. A denial doesn't re-assess
- * (nothing changed; the caller's local persistDenied state surfaces it).
- *
+ * Ask the browser to keep the storage; true when it does. Only from a tap: Firefox asks the reader.
  * @returns {Promise<boolean>}
  */
 async function _requestPersistence() {
@@ -770,15 +635,8 @@ async function _requestPersistence() {
 }
 
 /**
- * Proactively + SILENTLY secure persistence where the engine grants it without
- * a prompt (Chromium — see _persistIsSilent). Idempotent and self-limiting:
- * no-ops once persisted, in-flight-guarded, and skips prompt engines, so it's
- * safe to call on startup AND on every visibility-resume (engagement may cross
- * Chromium's auto-grant threshold mid-session). This is the robustness win —
- * persistence is upgraded for free instead of waiting for the user to discover
- * the Settings button. On Firefox (prompt engine) and Safari (7-day lever is
- * install, not persist) this is a deliberate no-op.
- *
+ * The same without a question, where there is none (_persistIsSilent). At the start and on every return: Chromium
+ * grants it once the app is used enough.
  * @returns {Promise<void>}
  */
 async function _ensurePersistence() {
@@ -795,13 +653,8 @@ async function _ensurePersistence() {
 }
 
 /**
- * Sync gate for the Safari 7-day data eviction modal (Scenario 3).
- * Returns `shouldBlock: true` exactly once per session when the
- * platform is safari-tab. The UI shows the modal and awaits the
- * user's choice before proceeding with the data-creating gesture.
- * Pass `resume` (the gesture itself) and it runs once the warning is
- * answered, so the reader's first save is not dropped (fix list #1).
- *
+ * The warning about Safari's 7 days, once a session: true when it must be shown first. `resume` (what the reader was
+ * doing) runs once it is answered.
  * @param {() => void} [resume]
  * @returns {{ shouldBlock: boolean, reason?: string }}
  */
@@ -823,9 +676,8 @@ function _checkFirstDataCreation(resume) {
   return { shouldBlock: true, reason: 'safari-7day' };
 }
 
-/* The reader's answer to "Keep what you save here" outlasts the session (newcomer, 2026-11-27: the walk found it
-   came back at every session's first save). "I understand the risk" ends it on this browser; "Not now" rests it
-   SAFARI_REST_DAYS. Its own vot-* key, so Clear All wipes it and no backup carries it. */
+/* The reader's answer: "I understand the risk" ends it for good, "Not now" for SAFARI_REST_DAYS. Clear All wipes it, no
+   backup carries it. */
 export const SAFARI_ANSWER_KEY = 'vot-safari-7day';
 export const SAFARI_REST_DAYS = 21;
 /** @param {number} now */
@@ -837,10 +689,7 @@ function _safariAnswered(now) {
 }
 
 /**
- * Mark a scenario as dismissed for this session. Bumps version so
- * banner components re-render without the dismissed scenario.
- * For 'safari-7day', `how` writes the reader's answer down: 'understood' for good, 'later' for SAFARI_REST_DAYS.
- *
+ * Put away for this session. For 'safari-7day' `how` is kept: 'understood' or 'later'.
  * @param {string} scenarioId
  * @param {'understood' | 'later'} [how]
  */
@@ -872,18 +721,12 @@ function _isDismissed(scenarioId) {
 }
 
 /**
- * E5: set/clear the "a cached store is stuck degraded" flag. Cached stores
- * call this (as a bare global, typeof-guarded) on their degraded-hydration
- * transition, and recompute-clear it once no store remains degraded. Mirrors
- * the safariGateBlocked plumbing (Object.assign + _bump) so the banner picks
- * it up via its existing StorageHealth subscription. No-op early-return makes
- * the per-store calls cheap.
- *
+ * From the cached stores, when one cannot be read yet or all are again.
  * @param {boolean} v
  */
 /**
- * review 12-03 data #5: a store's hydration was rejected (cached-store), as against a plain timeout: the database
- * did not open, which on a full phone it will not by waiting. Cleared when every store has loaded.
+ * The database did not open, as against being slow: on a full phone waiting does not help. Cleared when every store has
+ * loaded.
  */
 function _noteStoreOpenRefused() {
   if (_storeOpenRefused) return;
@@ -915,16 +758,13 @@ function _setStoresUnreadable(names) {
 }
 
 /**
- * lw-data-7 (data-3): a change was refused because its store's record cannot be read (cached-store's
- * _shouldDefer). Logged, and a toast tells the reader the change was not saved and which part, with one tap to
- * Your Data, where the backup of everything else is. Once per store per session (the rest are only logged).
+ * A change was refused because its store's record cannot be read: say so, with a tap to Your Data.
  * @param {string} name the store's IDB name
  */
 function _noteUnreadableWrite(name) {
   DiagnosticLog.warn('data-health', 'refused a change to unreadable store ' + name);
   var now = Date.now();
-  // review 12-03 data #3: once per part per session. Background writes (listening positions, history) are refused
-  // too, and an assertive toast every few seconds talked over TalkBack; the banner already names the part.
+  // Once a session for each part: writes in the background are refused too.
   if (_lastUnreadableToastAt[name]) return;
   _lastUnreadableToastAt[name] = now;
   showToast({
@@ -947,9 +787,7 @@ function _noteUnreadableWrite(name) {
 }
 
 /**
- * v04-03: set the "a newer VOTReader saved this database" flag (see _versionTooNew).
- * Cached stores call it, typeof-guarded, when IDB refuses to open with a VersionError.
- *
+ * From the cached stores, on a VersionError.
  * @param {boolean} v
  */
 function _setVersionTooNew(v) {
@@ -961,9 +799,8 @@ function _setVersionTooNew(v) {
 }
 
 /**
- * datasafe 10-05: set or clear the data-missing finding (utils/data-safety.js).
- * The banner offers to merge the snapshot back; `coming`: the app is doing it itself, so it says nothing yet.
- *
+ * The library came back short (utils/data-safety.js). `coming`: the app is mending it itself, so the banner says
+ * nothing.
  * @param {{ name: string, at: number, then: any, now: any, coming?: boolean } | null} v
  */
 function _setDataMissing(v) {
@@ -973,9 +810,7 @@ function _setDataMissing(v) {
 }
 
 /**
- * W8: set or clear "the library was changed in another tab" (utils/other-tabs.js). The
- * banner asks for a reload; this tab's saves are held meanwhile.
- *
+ * The library was changed in another tab (utils/other-tabs.js).
  * @param {'changing' | 'changed' | null} v
  */
 function _setLibraryElsewhere(v) {
@@ -986,12 +821,7 @@ function _setLibraryElsewhere(v) {
   _bump();
 }
 
-/**
- * Start periodic health assessment. Called once after hydration
- * completes (from HydrationGate). Kicks off the initial assess(),
- * sets up a 5-minute refresh interval, and listens for visibility
- * changes to re-assess on resume when stale.
- */
+/** From HydrationGate, once the stores are there. */
 function _start() {
   if (_refreshIntervalId) return;
   // Silently secure persistence (Chromium) right after the first assessment,
@@ -1006,9 +836,7 @@ function _start() {
   if (typeof document !== 'undefined') {
     _visibilityHandler = function () {
       if (document.visibilityState !== 'visible') return;
-      // Re-attempt the silent persist on resume — Chromium may have crossed its
-      // auto-grant engagement threshold since load. _ensurePersistence self-guards
-      // (no-op once persisted / off prompt engines), so this is cheap.
+      // Chromium may grant it by now.
       if (Date.now() - _lastAssessedAt > STALE_THRESHOLD_MS) {
         _assess().then(_ensurePersistence);
       } else {
@@ -1035,10 +863,7 @@ function _stop() {
 }
 
 /**
- * TEST-ONLY: reset all module state. Accepts optional overrides for
- * platform and storageApi to enable deterministic tests without
- * global mocking.
- *
+ * For tests only.
  * @param {{ platform?: string, storageApi?: any, standalone?: boolean }} [opts]
  */
 function _resetForTests(opts) {

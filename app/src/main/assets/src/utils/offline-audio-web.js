@@ -1,61 +1,37 @@
 // @ts-check
-/* ═══════════════════════════════════════════════════════════════════════
-   offline-audio-web — recordings saved for offline in a browser (cf1)
-   ═══════════════════════════════════════════════════════════════════════
-   Corbin 2026-09-26 21:1x: the PWA and an iPhone on its Home Screen save a
-   letter, study or Bible book for offline, as the phone app does (a whole
-   edition and all of TVOT too, Corbin 2026-10-23; the picker that offers
-   them is the downloads brief's D3).
+/* Recordings saved for offline in a browser, in the shape of the phone app's bridge (offlineAudioState / Save / Remove
+   / Cancel / Sizes, events through window.__votOfflineAudio), so that offline-audio.js and the screens run over either.
 
-   GitHub's release downloads answer without CORS, so the page cannot keep
-   their bytes itself. A save goes through the relay Worker
-   (relay/, audio.votreader.workers.dev: votreader-assets audio only, CORS
-   for this origin, nothing logged) into Cache Storage, OFFLINE_AUDIO_CACHE,
-   keyed by the recording's own GitHub URL; its key, title and time ride as
-   headers on the stored response. With no signal a saved recording plays
-   from <scope>/offline-audio/<tag>/<file>.mp3, which the service worker
-   answers from that cache in byte ranges (Safari needs 206s). With a signal
-   every recording, saved or not, streams straight from GitHub as before, so
-   a browser whose media loads skip the service worker loses nothing it had
-   (Playwright's WebKit on Windows does skip it: its media stack fetches on
-   its own; Apple's Safari routes media through the worker).
+   GitHub's downloads answer without CORS, so the page cannot keep their bytes: a save goes through the relay (relay/:
+   votreader-assets audio only, nothing logged) into Cache Storage (OFFLINE_AUDIO_CACHE), by the recording's GitHub
+   address, with its key, title and time as headers. A saved one plays from <scope>/offline-audio/<tag>/<file>.mp3,
+   which the service worker answers in byte ranges (Safari needs 206s). The rest streams straight from GitHub.
 
-   This is shaped like the phone app's bridge (offlineAudioState / Save /
-   Remove / Cancel / Sizes, events through window.__votOfflineAudio), so
-   offline-audio.js and every screen run unchanged over either store.
+   Not in a Safari TAB on an iPhone or iPad: Safari clears a site unused for about a week. On the Home Screen it is kept
+   (song-keep.js: the same).
 
-   Not on an iPhone or iPad in a Safari TAB: Safari clears a site's storage
-   after about a week unused, so a save there would silently vanish; added
-   to the Home Screen it is kept (song-keep.js follows the same rule).
+   Download only on Wi-Fi (download-gate.js): on mobile data the queue waits, and what is on its way starts again later.
 
-   Download only on Wi-Fi (ra6, download-gate.js): on mobile data the queue
-   waits, and what is on its way stops, goes back to the head of the queue and
-   starts again from the top once the phone is on Wi-Fi.
-
-   The queue (dl-rework, 2026-11-10; the phone app's OfflineAudioStore keeps the same rules):
-   - DOWNLOADS_AT_ONCE run at a time. The next is the first waiting one by priority: one the listener tapped by itself
-     ('tap'), then a set ('bulk'), then automatic ones (plan week, the next 3: 'auto'); in the order asked within each.
-   - One that does not fit in the free space is stepped over; the queue holds as 'space' only when nothing left fits.
-   - A write the browser refuses for room (QuotaExceededError) outranks the estimate, which can say there is room when
-     there is not, or say nothing at all (iOS before Safari 17): from then on nothing bigger than what was refused
-     starts, after REFUSED_STOP refusals in a row nothing starts, and a reload remembers it. It lifts when room is made
-     here (Remove gives back what it freed), when the listener asks again (Retry, a save) or when a write that big lands.
-   - A failed fetch is tried again at 5, 20 and 60 s, then moves to the "will try again" list (`later`): never dropped.
-     That list is tried again by itself with growing gaps (LATER_MS, capped at 30 min), whenever the signal comes back,
-     and at every open. A relay answer (404, 5xx) is a server answer ('server' with its status), not "no network".
-   - A transfer with no bytes for STALL_MS is aborted and tried again ('stalled').
-   - The queue is saved beside the index (QUEUE_KEY) and goes on by itself at the next open, unless the listener
-     paused it. A browser runs nothing with the page closed. A screen wake lock is held while a download runs in view.
-   ═══════════════════════════════════════════════════════════════════════ */
+   The queue, as in the phone app's OfflineAudioStore:
+   - DOWNLOADS_AT_ONCE at a time; the next by priority: what the listener tapped ('tap'), a set ('bulk'), automatic ones
+   ('auto'); within each as asked.
+   - One that does not fit in the free space is stepped over; the queue holds as 'space' only when nothing fits.
+   - A write refused for room outranks the browser's estimate, which can be wrong or missing: nothing bigger than what
+   was refused starts, after REFUSED_STOP refusals nothing at all, a reload remembers it. It lifts when room is made
+   here, when the listener asks again, or when a write that big lands.
+   - A failed fetch is tried again at 5, 20 and 60 s, then goes on the `later` list: never dropped, tried again at
+   growing gaps (LATER_MS), when the signal comes back, and at every open. A 404 or 5xx is 'server', not "no network".
+   - No bytes for STALL_MS: aborted and tried again ('stalled').
+   - The queue is saved (QUEUE_KEY) and goes on at the next open, unless the listener paused it. The screen stays on
+   while a download runs in view. */
 
 import { downloadsWait, networkType, onGateChange } from './download-gate.js';
 import { askToKeepStorage, inIosTab } from './keep-storage.js';
 import { isQuotaError, spaceCount } from './disk-full.js';
 
 export const RELAY = 'https://audio.votreader.workers.dev/';
-/* Past the browser's own cache: the copy that counts goes into Cache Storage. Its cache kept a second one for a day (the
-   old file still, after the release got a new one), and a half-fetched file it completed with a Range of whatever is at
-   the address now: GitHub answers that whatever If-Range says (12-22). */
+/* Past the browser's own cache: it would keep a second copy, an old one after the release got a new file, and finish a
+   half one with the bytes of another. */
 const FETCH = /** @type {const} */ ({ credentials: 'omit', cache: 'no-store' });
 export const OFFLINE_AUDIO_CACHE = 'vot-offline-audio-v1';
 /** How many recordings download at once (the phone app's OfflineAudioStore.PARALLEL is the same). */
@@ -71,10 +47,9 @@ export const INDEX_KEY = 'vot.offlineAudioIndex';
 /** The queue, paused and the batch's counts, so a reload or a closed tab finds them again (brief section 7 item 11). */
 export const QUEUE_KEY = 'vot.offlineAudioQueue';
 /**
- * lw-data-24.3: the size the release has for each saved recording, as the relay last answered it ({v: 1, sizes: {url:
- * [bytes, at]}}). A copy here at another size is out of date: the recording was uploaded again (same URL, new bytes;
- * the read-along timings are made on the new ones). The phone app reads the release listing (api.github.com); a page
- * may reach only the relay (connect-src), so it asks it the size with a HEAD.
+ * The release's size for each saved recording, as the relay last said: { v: 1, sizes: { url: [bytes, at] } }. A copy of
+ * another size is out of date: uploaded again under the same address, with timings made on the new one. A page may
+ * reach only the relay, so it asks with a HEAD.
  */
 export const CHECK_KEY = 'vot.offlineAudioChecked';
 /** An update's new bytes wait here until they are whole; the old copy plays meanwhile. */
@@ -96,17 +71,17 @@ let _timing = { retry: RETRY_MS, later: LATER_MS, space: SPACE_RECHECK_MS, offli
 /** @typedef {{ url: string, key: string, title: string, bytes: number, savedAt: number }} SavedItem */
 /**
  * @typedef {{ url: string, key: string, title: string, bytes: number, pri: number, wifi?: boolean, tries?: number,
- *   at?: number, reason?: string, status?: number, later?: boolean, stopped?: boolean, b?: number, counted?: boolean, failedIn?: number,
- *   noRoom?: boolean, seq?: number, update?: boolean }} QueueItem
- *   bytes 0 = not known; wifi: an automatic download (dl-d5), started only on Wi-Fi; tries: failed tries so far; at: not
- *   before this time (a retry's wait); reason/status: why the last try failed; later: on the "will try again" list;
- *   b: the batch it was asked in, counted: its bytes are in that batch's total, failedIn: the batch whose failed count
- *   holds it; noRoom: its wait is for space, not a retry; seq: its place in the order asked; update: new bytes for a
- *   recording saved here (lw-data-24.3), the old copy kept until they are whole
+ * at?: number, reason?: string, status?: number, later?: boolean, stopped?: boolean, b?: number, counted?: boolean, failedIn?: number,
+ * noRoom?: boolean, seq?: number, update?: boolean }} QueueItem
+ * bytes 0 = not known; wifi: an automatic download (dl-d5), started only on Wi-Fi; tries: failed tries so far; at: not
+ * before this time (a retry's wait); reason/status: why the last try failed; later: on the "will try again" list;
+ * b: the batch it was asked in, counted: its bytes are in that batch's total, failedIn: the batch whose failed count
+ * holds it; noRoom: its wait is for space, not a retry; seq: its place in the order asked; update: new bytes for a
+ * recording saved here (lw-data-24.3), the old copy kept until they are whole
  */
 /**
  * @typedef {{ it: QueueItem, url: string, bytes: number, total: number, ctl: AbortController, held: boolean,
- *   stalled: boolean, last: number, body?: TransformStreamDefaultController | null }} Job
+ * stalled: boolean, last: number, body?: TransformStreamDefaultController | null }} Job
  */
 
 /** @type {Map<string, SavedItem>} */
@@ -148,9 +123,8 @@ let _remote = new Map();
 let _remoteRead = false;
 let _checking = false;
 /**
- * lw-data-24.8: one tab downloads at a time (two windows of the app each read the saved queue and fetched all of it).
- * The Web Lock is held while this tab has downloads it can run and let go when it has none; the next tab to get it
- * first reads what the last one saved. Without navigator.locks each job still asks the cache first.
+ * One tab downloads at a time: it holds this lock while it has something to run, and the next to get it reads the queue
+ * that was saved. Without navigator.locks each job asks the cache first.
  */
 const QUEUE_LOCK = 'vot-offline-audio-queue';
 let _lockHeld = false;
@@ -205,8 +179,8 @@ async function _estimate() {
   const est = await spaceCount();
   if (!est) _free = -1;
   else if (typeof est.quota === 'number' && typeof est.usage === 'number') _free = Math.max(0, est.quota - est.usage);
-  // Whether this browser has promised to keep the downloads (persisted() asks nothing of the listener; the first
-  // download asks with persist()). False: it may clear them when space runs low, and the Downloads screen says so.
+  // Has this browser promised to keep the downloads? (Asks nothing of the listener.) If not, the Downloads screen says
+  // so.
   try { if (navigator.storage.persisted) _persisted = (await navigator.storage.persisted()) === true; } catch (_e) { /* unknown */ }
 }
 
@@ -243,9 +217,8 @@ function _stale(it) {
 }
 
 /**
- * The bytes a saved copy carries before its sound: its ID3 tag. The letter recordings were uploaded with a picture of
- * over 4 MB in it, all of which a phone had to fetch before the first word; the release has them without one since
- * 2026-12 (tools/slim-audio-release.py). @param {string} url @returns {Promise<number>}
+ * How many bytes a saved copy carries before its sound: older ones have a picture of 4 MB there, which the release no
+ * longer has. @param {string} url @returns {Promise<number>}
  */
 async function _tagBytes(url) {
   const res = await (await caches.open(OFFLINE_AUDIO_CACHE)).match(url);
@@ -261,9 +234,8 @@ function _writeIndex() {
 }
 
 /**
- * What the index says is saved, synchronously: reading the cache takes a moment at a cold start (one match per
- * recording), and until it had, nothing looked saved and a saved row's Play offline said it needed a connection
- * (downloads brief 2026-10-23, section 7 item 18). The cache stays the truth: _load replaces this with what it holds.
+ * What the index says is saved, at once: reading the cache takes a moment at a cold start, and until then nothing would
+ * look saved. _load replaces it with the truth.
  */
 function _seed() {
   if (_seeded || _loaded) return;
@@ -285,8 +257,8 @@ function _load() {
   if (_loading) return _loading;
   _loading = (async () => {
     try {
-      // Looked for, never made here: right after Chrome's clearing of a full phone, a cache made at the start could leave its count of the
-      // space without an answer, and every write waits on that count, the library's return first (about one clearing in fifteen).
+      // Looked for, never made here: a cache made right after Chrome cleared a full phone can leave its count of the
+      // space without an answer, and every write waits for that.
       const cache = await caches.has(OFFLINE_AUDIO_CACHE) && await caches.open(OFFLINE_AUDIO_CACHE);
       /** @type {Map<string, SavedItem>} */
       const items = new Map();
@@ -309,14 +281,13 @@ function _load() {
       _items = items;
       _writeIndex();
     } catch (_e) { /* no cache here (a private window): nothing is saved */ _items = new Map(); }
-    // An update cut off by a close left its part beside the old copy: no job runs yet, and a restored one starts over.
-    // With Web Locks this waits for the lock (another tab may be updating right now).
+    // Left over from an update cut off by a close. With Web Locks it waits for the lock, for another tab may be
+    // updating.
     if (!_locks()) { try { await caches.delete(UPDATE_CACHE); } catch (_e) { /* none */ } }
     _restoreQueue();
     _loaded = true;
     _pump();
-    // 'checked', not 'done': the mirror re-reads either way, but a 'done' with nothing downloading told a screen
-    // reader "Download finished" at every boot whose first screen had a download control.
+    // Not 'done': a screen reader would say "Download finished" at every start.
     _emit({ type: 'checked' });
   })();
   return _loading;
@@ -472,9 +443,8 @@ function _priOf(t) {
 }
 
 /**
- * The queue a closed page left: what is not saved yet goes back in line and goes on by itself (only a Pause all the
- * listener chose holds it, or the old build's rule for a queue it saved). The "will try again" list is tried again now: an open is one of its times. Once, with the
- * cache read.
+ * The queue a closed page left goes on by itself, unless the listener paused it. The `later` list is tried now: an open
+ * is one of its times. Once, after the cache is read.
  */
 function _restoreQueue() {
   let saved = null;
@@ -504,8 +474,8 @@ function _restoreQueue() {
   }
   for (const t of _queue) t.seq = ++_seq;   // asked before the cache was read: after what the close left
   _queue = back.concat(_queue);
-  // A queue the old build saved (no v) was held as 'closed' until Resume (h1104-19), so its paused: false is not a
-  // yes to use data: it waits, paused, unless it is only automatic downloads (Wi-Fi ones), which went on there too.
+  // An older build saved no `v` and held its queue until Resume, so its `paused: false` is no yes to using data: it
+  // waits, unless it holds only Wi-Fi downloads.
   if (saved.paused === true || (saved.v !== 2 && back.some((t) => !t.wifi))) _paused = true;
   const b = saved.batch && typeof saved.batch === 'object' ? saved.batch : {};
   const done = Math.max(0, Number(b.done) || 0);
@@ -613,13 +583,12 @@ async function _savedElsewhere(url) {
 }
 
 /**
- * Start what may start, up to DOWNLOADS_AT_ONCE: the first waiting by priority that is due, allowed on this network and
- * fits in the free space. When nothing more can start, say why (_hold) and look again when that may have changed.
+ * Start what may start: by priority, due, allowed on this network, fitting. When nothing more can, say why (_hold) and
+ * look again when that may have changed.
  */
 function _pump() {
   if (!_loaded) return;
-  // Paused, or waiting for Wi-Fi: with nothing on its way here, another tab may download (lw-data-24b: the lock was
-  // kept, and the other tab's downloads waited until this one resumed or closed).
+  // With nothing on its way here, another tab may download.
   if (_paused || downloadsWait()) { if (!_actives.size) _letLockGo(); _emit({ type: 'checked' }); return; }
   const now = Date.now();
   let soonest = Infinity;
@@ -710,10 +679,7 @@ function _holdActives() {
   for (const j of _actives.values()) if (!j.held) { j.held = true; j.ctl.abort(); }
 }
 
-/**
- * The gate opened or closed (the switch, or the phone moved between Wi-Fi and mobile data). Closed, what is on its way
- * stops and goes back in line; open, the queue goes on. The rows re-read.
- */
+/** Wi-Fi came or went, or the switch was turned. Closed: what is on its way goes back in line. */
 function _onGate() {
   if (downloadsWait()) _holdActives();
   else _pump();
@@ -748,9 +714,8 @@ const STOP_AFTER = { refused: 3, other: 20 };
 const _refused = (reason, status) => reason === 'nosize' || (reason === 'server' && status >= 400 && status < 500 && status !== 408 && status !== 429);
 
 /**
- * Put a failed one back: a quick retry, or onto the "will try again" list with growing gaps. Never dropped; after
- * STOP_AFTER tries from that list it stays there but is no longer tried by itself (a link gone for good was fetched
- * at every open and every 30 min for ever): Retry, or asking for it again, starts it over.
+ * A quick retry, or onto the `later` list. Never dropped; after STOP_AFTER tries it stays there but is tried only when
+ * asked.
  * @param {QueueItem} it @param {string} reason @param {number} status
  */
 function _failed(it, reason, status) {
@@ -787,10 +752,8 @@ async function _run(it) {
   _actives.set(it.url, job);
   _wakeCheck();
   _emit({ type: 'progress', url: it.url, bytes: 0, total: -1 });
-  // No bytes for STALL_MS: aborted and tried again (a connection that stops without an error held the queue for good).
-  // Only time the page was running counts: a tick that comes late (the page was frozen or throttled in the
-  // background, where no chunk could be read either) starts the wait again, or coming back aborted every download
-  // from byte 0. With every byte through, what is left is the write to storage, which is not a stalled connection.
+  // Only time the page was running counts: after a freeze in the background the wait begins anew, or coming back would
+  // abort every download. With every byte here, what is left is the write, and that is no stalled connection.
   const every = Math.max(10, Math.min(5000, Math.floor(_timing.stall / 3)));
   let tick = Date.now();
   const watch = setInterval(() => {
@@ -825,9 +788,7 @@ async function _run(it) {
     job.last = Date.now();
     const res = await fetch(from, { signal: ctl.signal, ...FETCH });
     job.last = Date.now();
-    // A response this job will not read is cancelled before it is left: its body stream (and the fetch under it,
-    // which a cancel ends) otherwise stayed open until GC (#60, item 5). Not ctl.abort(): the catch reads that as
-    // the reader's cancel.
+    // An answer nobody reads is cancelled, or it stays open. Not by ctl.abort(): that reads as the listener's cancel.
     if (res.status !== 200 || !res.body) { _drop(res); throw new Failed('server', res.status); }
     const total = Number(res.headers.get('Content-Length')) || 0;
     // No Content-Length: 'nosize' ('size' is the phone app's too-big; defect 22 read one as the other).
@@ -875,8 +836,8 @@ async function _run(it) {
       try { await cache.delete(it.url); } catch (_e) { /* swept at the next update */ }
       stored = false;
       if (gen !== _gen) return;
-      // Removed while it took the old copy's place (lw-data-24b, review LOW 5): Remove's delete may have come first,
-      // so it goes again here. A Pause or a Cancel keeps it: the new copy is whole, and the old one is gone.
+      // Removed while it took the old copy's place: it goes again here. A Pause or a Cancel keeps it, for the old copy
+      // is gone.
       if (ctl.signal.aborted && !job.held && !_items.has(it.url)) {
         try { await main.delete(it.url); } catch (_e) { /* the next load reads what is really there */ }
         throw new Failed('stopped');
@@ -899,9 +860,7 @@ async function _run(it) {
   } catch (e) {
     if (gen !== _gen) return;
     _actives.delete(it.url);
-    // A cut-off copy never stays behind to play half a letter. (A put that failed stored nothing: a copy saved
-    // before it is untouched.)
-    // An update's are beside the old copy, which stays.
+    // A cut copy never stays to play half a letter. An update's part stands beside the old copy, which stays.
     if (stored) { try { await (await caches.open(it.update ? UPDATE_CACHE : OFFLINE_AUDIO_CACHE)).delete(it.url); } catch (_e) { /* gone already */ } }
     let reason = e instanceof Failed ? e.reason : 'network';
     const status = e instanceof Failed ? e.status : 0;
@@ -966,7 +925,7 @@ export const WebOfflineAudio = {
   },
   /**
    * @param {string} json [{ url, key, title, bytes?, wifi?, pri? }]: one already waiting is asked again (its wait ends,
-   *   a "will try again" one is tried now) and moves up when asked at a higher priority.
+   * a "will try again" one is tried now) and moves up when asked at a higher priority.
    */
   offlineAudioSave(json) {
     // Before the cache has been read nothing looks saved: a save then would fetch again what is already kept.
@@ -1080,8 +1039,8 @@ export const WebOfflineAudio = {
     _persistQueue();
   },
   /**
-   * The shelf opened (lw-data-24.3): ask the relay the release's size of the saved recordings not asked in the last 6 h,
-   * CHECK_BUDGET at most, the longest unasked first; one 'checked' event back, whose state marks each `stale`.
+   * The shelf opened: ask for the release's size of saved recordings not asked about in 6 h, CHECK_BUDGET at most, the
+   * longest ago first. One 'checked' event at the end marks the `stale` ones.
    */
   offlineAudioCheck() {
     if (!_loaded) { void _load().then(() => WebOfflineAudio.offlineAudioCheck()); return; }
@@ -1102,8 +1061,7 @@ export const WebOfflineAudio = {
           try {
             const r = await fetch(/** @type {string} */ (relayUrl(u)), { method: 'HEAD', ...FETCH });
             const n = Number(r.headers.get('Content-Length'));
-            // An answer without a size (a 404: the release no longer names it) marks nothing and is not asked for 6 h.
-            // Nor does the same sound without the picture this copy still carries: there is nothing new to hear.
+            // No size (a 404) marks nothing. Nor does the same sound without the picture this copy carries.
             const it = _items.get(u);
             const same = !r.ok || !(n > 0) || (!!it && n < it.bytes && n === it.bytes - await _tagBytes(u));
             _remote.set(u, [same ? 0 : n, Date.now()]);
@@ -1140,18 +1098,15 @@ export const WebOfflineAudio = {
     })();
   },
   /**
-   * Where the player loads a recording: its saved copy (served by the service worker, byte ranges included) whenever
-   * this browser keeps it and a worker controls the page, signal or none; else its own URL (streamed from GitHub).
-   * Saved first (downloads brief 2026-10-23, section 7 item 2): it was used only when navigator.onLine said false,
-   * so on a weak signal a saved recording streamed, failed and said "No signal" with the file on the phone.
+   * Where the player loads a recording from: its saved copy, signal or none, when a worker controls the page; else its
+   * own address. Saved first: on a weak signal navigator.onLine says true and the stream still fails.
    * @param {string} url @returns {string}
    */
   srcFor(url) {
     return _localFor(url) || url;
   },
   /**
-   * `src` is `url`'s saved-copy address, saved now or not: a Remove does not change what the element holds, and a
-   * paused element holding the copy must still resume where it was (the refuter of dl-d0 batch A).
+   * Is `src` the address of `url`'s saved copy, saved now or not: after a Remove a paused element still holds it.
    * @param {string} url @param {string} src @returns {boolean}
    */
   isCopyOf(url, src) {
