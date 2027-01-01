@@ -29,21 +29,16 @@ function engineReady(/** @type {any} */ E, /** @type {string} */ translation) {
   return !!E && E.getState().ready && (typeof E.isCurrent !== 'function' || E.isCurrent({ translation }));
 }
 
-// The engine keeps at most SEARCH_LIMIT hits PER COLLECTION (its perVolume option), so the Bible's verses cannot crowd
-// the letters out, and SEARCH_TOTAL_LIMIT in all, a bound the shipped corpus never reaches ("lord": 6,787). A
-// collection that hit its cap may hold more, so its count reads "400+" (W0 micro-gap a: never present a cap as the count).
-// ONE WORD HAS NO SUCH CAP (2026-12-25): it is looked up as in a concordance, and "king" listed 435 of its 2,630
-// verses, the rest nowhere. Whole, it takes as long and begins the same.
+// The engine keeps at most SEARCH_LIMIT hits per collection (its perVolume option), so the Bible's verses cannot crowd the
+// letters out, and SEARCH_TOTAL_LIMIT in all, which no search reaches ("lord": 6,787). A collection that hit its cap may hold
+// more, so its count reads "400+". One word has no such cap: it is looked up as in a concordance ("king": 2,630 verses).
 export const SEARCH_LIMIT = 400;
 export const SEARCH_TOTAL_LIMIT = 9000;
 /** The longest typing the box offers things for: past it the results say it. */
 const SUGGEST_UP_TO = 40;
 
-/* SEARCH COMES BACK AS THE READER LEFT IT (search audit 2026-09-27). Back from a
-   result re-ran the search from nothing, and the screen's scroll was restored
-   against an empty list before the results arrived ("flood": 920 px became 379).
-   The last finished search is kept (a box's `last`), and a screen opened on the same query and
-   settings starts from it; what was opened in it is srch-memory's (bundle-d). */
+/* Search comes back as the reader left it: the last finished search is kept (a box's `last`), and a screen opened on the same
+query and settings starts from it, so its scroll is restored against its list; what was opened in it is srch-memory's. */
 /** @typedef {{ last: { memo: string, q: string, typed: boolean, state: any } | null }} Box */
 /** How long the typing rests before a page says it found nothing. */
 const NOTHING_RESTS_MS = 600;
@@ -67,17 +62,12 @@ function knownTexts(settings) {
 const collectionName = (d) => (d.kind === 'verse' ? psalmName(d.ref) : shortPlace(srchGroupKey(d), SRCH_GROUP_META));
 
 /**
- * W0 (IME blur): exiting search cost up to 3 back presses because the input
- * kept focus after the IME hid (back 1 closed the keyboard, back 2 only
- * dropped the stranded focus, back 3 finally navigated). Mirrors the
- * use-keyboard-inset signal — visualViewport diff with the same 80px noise
- * clamp — and blurs the input when the keyboard height transitions >0 → 0
- * while the input still holds focus, so the NEXT back press runs the
- * single-dispatcher back contract immediately.
- * @param {import('react').RefObject<HTMLInputElement|null>} inputRef
- * @param {() => void} [onHide]  the keyboard was put away with the box still in hand: the typing is done
- * @returns {void}
- */
+* The keyboard put away takes the focus from the box (visualViewport's height, with use-keyboard-inset's 80px noise clamp), so
+* the next Back leaves the search instead of only dropping the focus.
+* @param {import('react').RefObject<HTMLInputElement|null>} inputRef
+* @param {() => void} [onHide]  the keyboard was put away with the box still in hand: the typing is done
+* @returns {void}
+*/
 export function useImeHideBlur(inputRef, onHide) {
   const prevKbRef = React.useRef(0);
   const hidden = useRefMirror(onHide);
@@ -117,21 +107,16 @@ export function useSearchRun({ q: qTrim, settings, box, keep = false, atTop = ()
   const [state, setState] = React.useState(resumed ? resumed.state : IDLE);
   // the search this screen opened on, already on screen: not run again
   const resumedFrom = React.useRef(resumed ? memo : null);
-  /* BACK TO A SEARCH KEEPS ITS PLACE (lw-check-5, 2026-12-03). On an index already ready the screen is ready from its
-     first frame. It waited a frame for the effect below, so the results summary came in above a list scroll-restore
-     had already placed, and the browser's scroll anchoring moved the reader 80 px down on every Back. */
+  /* Back to a search keeps its place: on an index already ready the screen is ready from its first frame, or what stands over the
+  list comes in late and moves the reader. */
   const [buildInfo, setBuildInfo] = React.useState(/** @type {() => { ready: boolean, building: boolean, progress: any, error?: string }} */ (() => ({ ready: engineReady(pickEngine(), settings.translation || 'nkjv'), building: false, progress: null })));
   const [seen] = React.useState(() => knownTexts(settings));
   const debounceRef = React.useRef(null);
   const restRef = React.useRef(/** @type {any} */ (null));
 
-  // Build the index on mount, for the reader's edition. The engine loads every
-  // corpus it reads before it builds (engine.js init, sweep W2): a query already
-  // here ("search this", a restored tab) or typed meanwhile waits in the engine
-  // for the same whole index, rather than building one from what had loaded. A
-  // warm boot restores the serialized index from the Cache API instead of
-  // rebuilding it behind the progress bar. A change of edition here
-  // builds again behind it.
+  // Build the index on mount, for the reader's edition. The engine loads every corpus it reads before it builds: a query already
+  // here ("search this", a restored tab) or typed meanwhile waits in it for the same whole index. A warm start takes the kept
+  // index from the Cache API. A change of edition builds again behind it.
   const translation = settings.translation === 'orig' ? 'nkjv' : settings.translation || 'nkjv';   // the engine's own rule (editionAsked)
   React.useEffect(() => {
     const E = pickEngine();
@@ -160,13 +145,12 @@ export function useSearchRun({ q: qTrim, settings, box, keep = false, atTop = ()
 
   const searchedWith = { translation: settings.translation || 'nkjv', useStopWords: settings.searchUseStopWords !== false, synonyms: settings.searchSynonyms !== false, corpus: 'all', allWords: true, asTyped: typed };
 
-  /* A SEARCH THAT WAITS FOR THE INDEX GOES ON WHEN IT COMES (12-23). The engine holds it (search-6, below); the screen
-     dropped it as the index came in and began again after the typing's pause, so every first search was 140 ms later
-     than it had to be. One that had ended before (an error, an index dropped and built again) is run again. */
+  /* A search that waits for the index goes on when it comes: the engine holds it, and the screen does not begin it again. One
+  that had ended before (an error, an index dropped and built again) is run again. */
   const [again, setAgain] = React.useState(0);
   const wasReady = React.useRef(buildInfo.ready);
-  /* A SIDE WHOSE TEXTS DID NOT LOAD (12-31): the answer names it (`without`), and is asked again once they are here: at "Try
-     again", with the signal back (their loaders try again then too, index.html), and on coming back to the search. */
+  /* A side whose texts did not load: the answer names it (`without`), and is asked again once they are here: at "Try again", with
+  the signal back (their loaders try again then too, index.html), and on coming back to the search. */
   const partly = state.phase === 'done' && (state.without || []).length > 0;
   React.useEffect(() => {
     if (buildInfo.ready && !wasReady.current && state.phase === 'done') {
@@ -207,14 +191,12 @@ export function useSearchRun({ q: qTrim, settings, box, keep = false, atTop = ()
     // promise stale — only the latest query's resolution commits.
     let stale = false;
     const typedAt = Date.now();
-    // ...and the engine stops ranking for it at its next turn (sr7): typing a burst no longer ranks every prefix in full.
+    // ...and the engine stops ranking for it at its next turn: a burst of typing ranks only its last
     const ctl = typeof AbortController === 'function' ? new AbortController() : null;
-    /* THE MEANING CAN COME AFTER THE SEARCH (sr11 S22 look, 2026-10-15). The on-device model starts when the page is
-       idle, so a search typed in a session's first seconds ran on the words alone, and the screen kept that list until
-       the query changed. Such a search (meaningLater) runs again once the model is ready: quietly, with no "Searching"
-       and no error over the list it replaces; a list resumed on Back is ranked again the same way.
-       ONE SEARCH FILLS EVERY TAB (2026-12-23): both sides, whatever tab is on, so a tab is picked at once and each says
-       how many it holds. Measured the same as each side's own search (tools/search-bench/real.mjs, 'one pass'). */
+    /* The meaning can come after the search: the on-device model starts when the page is idle, so a search typed in a session's
+    first seconds runs on the words alone (meaningLater). It runs again once the model is ready, quietly, with no "Searching" and
+    no error over the list it replaces; a list resumed on Back is ranked again the same way.
+    One search fills every tab: both sides, whatever tab is on, so a tab is picked at once and each says how many it holds. */
     const run = (/** @type {boolean} */ quiet) => pickEngine().search(q, { ...searchedWith, limit: SEARCH_TOTAL_LIMIT, perVolume: /\s/.test(q) ? SEARCH_LIMIT : 0, signal: ctl ? ctl.signal : undefined }).then((/** @type {any} */ r) => {
       if (stale || (quiet && r.error)) return;
       // (a line in Spanish, Greek or Hebrew, whose Bible is on its way: the search goes on until it is there)
@@ -226,7 +208,7 @@ export function useSearchRun({ q: qTrim, settings, box, keep = false, atTop = ()
       // search-2: under a nav card `parsed` is the CARD's kind, so the snippet terms have to come from the text
       // reading of the same query or the hits arrive with nothing highlighted.
       const read = r.textQuery || r.parsed, words = r.parsedTerms || [];
-      // `q`: the text this list answers (search200 B9 review); the box can be ahead of it, a key typed since.
+      // `q`: the text this list answers; the box can be ahead of it, a key typed since.
       const done = {
         phase: 'done', memo, q, parsed: r.parsed, passage: r.passage || null, asked: r.asked || null, side: r.side, added: r.added, lacks: r.lacks || null, dated: r.dated || null,
         results: liftSeen(r.results || [], r.dated ? null : seen, (e, k) => { /** @type {any} */ (e).known = k.n === 2 ? 'marked' : k.ts ? 'opened ' + readWhen(k.ts) : ''; }),
@@ -237,8 +219,8 @@ export function useSearchRun({ q: qTrim, settings, box, keep = false, atTop = ()
         absent: r.absent || [], lost: r.lost || [], instead: r.instead || [], stopWordsOnly: !!r.stopWordsOnly, unquoted: r.unquoted || null, meaningLater: !!r.meaningLater, othersLate: !!r.othersLate,
         without: r.without || [],
       };
-      /* WHAT IS SHOWN STAYS WHERE IT IS (lead 2026-12-22). A model that came late used to swap the list under the
-         reader: the list keeps its order, and the texts the meaning adds come under it (`late`). */
+      /* What is shown stays where it is: when the model comes late the list keeps its order, and the texts the meaning adds come
+      under it (`late`). */
       const shown = quiet && box.last && box.last.memo === memo && box.last.state.results.length ? box.last.state : null;
       /* ...but a verse another Bible words as typed is what he looks for: when that alone was late, the finished list is this one with
          it in its place, and is shown while he stands at the top. */
@@ -275,9 +257,7 @@ export function useSearchRun({ q: qTrim, settings, box, keep = false, atTop = ()
     resumedFrom.current = null;
     if (debounceRef.current) clearTimeout(debounceRef.current);
     debounceRef.current = setTimeout(() => {
-      // W0 (micro-gap c): mark the search in-flight so the UI shows a
-      // live-region indicator until the engine resolves. Prior results stay
-      // on screen underneath (state.results is untouched here).
+      // The search is under way: a live region says so until the engine answers, over the results before it.
       setState((/** @type {any} */ s) => ({ ...s, phase: 'searching' }));
       run(false);
     }, 140);
@@ -299,11 +279,10 @@ export function useSearchRun({ q: qTrim, settings, box, keep = false, atTop = ()
   return { q: qTrim, state, memo, resumed, buildInfo, seen, translation, setTypedFor, searchedWith, listMemo, openMemo: keep ? listMemo : '', answered, isDone, pending, loadAgain };
 }
 
-/* THE THING ITSELF, OFFERED AS IT IS TYPED (2026-12-23), from the names the engine holds (search/suggest.js) and the
-   app's own places. Read as the page draws, so a search come back to draws its list and what was over it in one frame.
-   The list is closed for the query it was closed on (a pick, Enter, Escape, the keyboard put away) and open again with
-   the next key; it stands in the page, so it stays while the results under it are scrolled or tapped, and Back
-   finds it as it was. */
+/* The thing itself, offered as it is typed, from the names the engine holds (search/suggest.js) and the app's own places. Read
+as the page draws, so a search come back to draws its list and what was over it in one frame. The list is closed for the query
+it was closed on (a pick, Enter, Escape, the keyboard put away) and open again with the next key; it stands in the page, so it
+stays while the results under it are scrolled or tapped, and Back finds it as it was. */
 /**
  * @param {ReturnType<typeof useSearchRun>} run
  * @param {{ query: string, side: string, places: any[], inputRef: import('react').RefObject<HTMLInputElement|null>, closed?: boolean, still?: boolean,
@@ -313,15 +292,14 @@ export function useSearchRun({ q: qTrim, settings, box, keep = false, atTop = ()
  */
 export function useSuggestions({ q: qTrim, buildInfo, state, seen }, { query, side, places, inputRef, closed, still, root, onPick, onEnter, onEscape }) {
   const [closedFor, setClosedFor] = React.useState(/** @type {string|null} */ (closed ? query : null));
-  // The option the arrow keys are on (search200 B3), -1 for none: the box keeps the focus, and names it.
+  // The option the arrow keys are on, -1 for none: the box keeps the focus, and names it.
   const [activeSug, setActiveSug] = React.useState(-1);
   React.useEffect(() => { setActiveSug(-1); }, [query]);
   const [names, setNames] = React.useState(/** @type {object|null} */ (null));
   const suggestions = React.useMemo(() => {
     const E = pickEngine();
     if (!qTrim || qTrim.length > SUGGEST_UP_TO || !E) return [];
-    /* One that would search the box's own words offers nothing (search200 UX D4): a passage's name typed whole already
-       has its card under the list. */
+    /* One that would search the box's own words offers nothing: a passage's name typed whole already has its card under the list. */
     const same = (/** @type {any} */ s) => String(s || '').trim().toLowerCase().replace(/\s+/g, ' ');
     const list = E.suggest(qTrim, { places, side, seen: (/** @type {any} */ d) => (seenOf(seen, d) || { n: 0 }).n, where: collectionName }).filter((/** @type {any} */ s) => same(s.query) !== same(qTrim));
     return qTrim[0] === '/' ? slashListing(list, qTrim) : list;
@@ -348,7 +326,7 @@ export function useSuggestions({ q: qTrim, buildInfo, state, seen }, { query, si
     const key = e.key;
     // With the suggestions closed, Down goes to the results.
     if (!suggestOpen && stepResult(e, root.current, inputRef.current)) { e.preventDefault(); return; }
-    // The arrow keys walk the suggestions (search200 B3), round from either end; the box keeps the focus.
+    // The arrow keys walk the suggestions, round from either end; the box keeps the focus.
     if (key === 'ArrowDown' || key === 'ArrowUp') {
       const n = suggestions.length;
       if (!n) return;
@@ -359,9 +337,8 @@ export function useSuggestions({ q: qTrim, buildInfo, state, seen }, { query, si
     }
     if (key === 'Enter') {
       if (suggestOpen && activeSug >= 0 && suggestions[activeSug]) { e.preventDefault(); onPick(suggestions[activeSug]); return; }
-      // Enter is the search done (search200 B3): the list closes, and the box lets go of the
-      // focus, so the keyboard stops covering about 40% of the results. At a computer nothing
-      // is covered: the box keeps it, and Down goes to the first result.
+      // Enter is the search done: the list closes, and the box lets go of the focus, so the keyboard stops covering the results. At a
+      // computer nothing is covered: the box keeps it, and Down goes to the first result.
       if (onEnter) onEnter();
       closeSuggest();
       if (inputRef.current && deviceWord() !== 'computer') inputRef.current.blur();
@@ -376,8 +353,8 @@ export function useSuggestions({ q: qTrim, buildInfo, state, seen }, { query, si
       else if (onEscape) onEscape();
     }
   };
-  /* search200 B3: a combobox over the suggestions' listbox (the ARIA 1.2 pattern): the focus stays in the box, which
-     names the option the arrow keys are on. */
+  /* A combobox over the suggestions' listbox (the ARIA 1.2 pattern): the focus stays in the box, which names the option the arrow
+  keys are on. */
   const boxProps = /** @type {any} */ ({
     ref: inputRef, type: 'search', role: 'combobox', 'aria-autocomplete': 'list', 'aria-expanded': suggestOpen,
     'aria-controls': suggestOpen ? 'srch-suggest-list' : undefined, 'aria-activedescendant': suggestOpen && activeSug >= 0 ? 'srch-sug-' + activeSug : undefined,

@@ -1,12 +1,12 @@
 /* ═══════════════════════════════════════════════════════════════════════
-   SearchScreen — Cluster D (esbuild bundle-d.js)
-   ═══════════════════════════════════════════════════════════════════════
-   One search fills every tab (2026-12-23). All shows the best few of the Bible and of the Volumes, each with the way to
-   all of its own (search/page-order.js); the Bible, the Volumes and the place Search was opened from are whole lists, and
-   a tab with nothing of its own says so and shows what is about it, then the other side. What is typed offers the thing
-   itself (SrchSuggest.jsx), before anything is typed SrchStart.jsx. The search is search-run.js and what it shows
-   search-answer.jsx, both the link sheet's too; the page's pure parts are in search-model.js.
-   ═══════════════════════════════════════════════════════════════════════ */
+SearchScreen (bundle-d)
+═══════════════════════════════════════════════════════════════════════
+One search fills every tab. All shows the best few of the Bible and of the Volumes, each with the way to all of its own
+(search/page-order.js); the Bible, the Volumes and the place Search was opened from are whole lists, and a tab with nothing
+of its own says so and shows what is about it, then the other side. What is typed offers the thing itself (SrchSuggest.jsx),
+before anything is typed SrchStart.jsx. The search is search-run.js and what it shows search-answer.jsx, both the link
+sheet's too; the page's pure parts are in search-model.js.
+═══════════════════════════════════════════════════════════════════════ */
 
 import { useStoreVersion } from '../../hooks/use-store-version.js';
 import { cardHeads, PLACE_UNIT } from '../components/SrchCard.jsx';
@@ -53,9 +53,9 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
   const scroller = () => screenRef.current && screenRef.current.closest('.screen-scroll');
   const run = useSearchRun({ q: qTrim, settings, box: page, keep: true, atTop: () => { const sc = scroller(); return !!sc && sc.scrollTop <= 0; } });
   const { state, memo, resumed, buildInfo, listMemo, answered, isDone } = run;
-  /* A SEARCH COME BACK TO IS NOT A NEW ONE (12-22). A reload, a page Chrome dropped, or a tab whose search was not the
-     last one run: its words are in the tab, and its list runs again. It opens as he left it, with the tab he had picked,
-     no keyboard and no suggestions over it, and at the place he was at once the list is there. */
+  /* A search come back to is not a new one: after a reload, a page Chrome dropped, or in a tab whose search was not the last
+  one run, its words are in the tab and its list runs again. It opens as he left it, with the tab he had picked, no keyboard
+  and no suggestions over it, and at the place he was at once the list is there. */
   const [cameBack] = React.useState(() => {
     if (resumed || !qTrim || isFresh('search')) return null;
     const tab = tabNow();
@@ -65,14 +65,10 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
   const [recents, setRecents] = React.useState(/** @type {string[]} */ ([]));
   const [entered, setEntered] = React.useState('');   // what Enter was pressed on, until it is answered
 
-  /* THE BOX TAKES THE FOCUS AS IT MOUNTS (search200 B3). An 80 ms timer lost the keys
-     typed after the tap that opened the screen ("love your enemies" read "ove your
-     enemies"), and a query restored with the screen took the cursor at its end, so
-     typing appended to it. The focus comes in the commit that mounts the box; a
-     restored query is selected, so the first key replaces it. A screen that took the
-     focus back in its first frames gets it once more, and Chrome, which drops a
-     selection made before the box is first laid out (it read 0-0), gets it again
-     while the query is still the restored one. */
+  /* The box takes the focus in the commit that mounts it: a timer loses the keys typed after the tap that opened the screen. A
+  restored query is selected, so the first key replaces it. A screen that took the focus back in its first frames gets it once
+  more, and Chrome, which drops a selection made before the box is first laid out, gets it again while the query is still the
+  restored one. */
   // The query the box came with, until the reader's first tap on it (D3, below).
   const restoredRef = React.useRef('');
   // lw-check-6: Back to the results is not an open: the result the reader opened takes focus back (the route
@@ -98,13 +94,10 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
     return () => clearTimeout(t);
   }, [returning, cameBack]); // fixed for the screen's life (read once as it first draws)
 
-  /* THE TAP BACK INTO A QUERY THE SCREEN CAME WITH TAKES IT WHOLE (search200 UX D3). On a phone the
-     mount's focus brings no keyboard; the reader taps the box for one. A box that had let the focus go
-     (Enter does, and the app went to the background with it so) took that tap as a caret where the
-     finger landed, and the next key went into the query: "Mercy" and an m read "Memrcy" (vot_api34).
-     The query the screen mounted with, or still held when the app came back on screen, is selected
-     by the reader's first tap on it, so the first key replaces it; the next tap is their own caret,
-     and a query they have typed or changed since is theirs to edit where they tap. */
+  /* The tap back into a query the screen came with takes it whole. On a phone the mount's focus brings no keyboard; the reader
+  taps the box for one, and in a box that had let the focus go (Enter does, and so does the background) that tap set a caret in
+  the middle of the query. The query the screen mounted with, or still held when the app came back, is selected by the first tap
+  on it; the next tap is the reader's own caret, and a query typed or changed since is theirs to edit where they tap. */
   React.useEffect(() => {
     const onShow = () => {
       const el = inputRef.current;
@@ -121,9 +114,8 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
     try { el.setSelectionRange(0, restored.length); } catch { el.select(); }
   };
 
-  /* THE TABS. A side's texts, and the place Search was opened from (searchContext): the tab he was on when he asked.
-     A TAB HOLDS ITS OWN SIDE ALONE (Corbin 2026-12-24: "No cross contamination, except for searching in 'all'"): `side` is
-     the one the tab is on, '' under All, and all the page offers, lists or says is of it: suggestions, cards, nearest texts. */
+  /* The tabs: a side's texts, and the place Search was opened from (searchContext). A tab holds its own side alone: `side` is
+  the one the tab is on, '' under All, and all the page offers, lists or says is of it: suggestions, cards, nearest texts. */
   const here = React.useMemo(() => hereTab(searchContext || searchScope), [searchContext, searchScope]);
   const tab = searchScope && here ? 'here' : settings.searchCorpus || 'all';
   const side = /** @type {''|'scriptures'|'volumes'} */ (tab === 'all' ? '' : tab === 'here' && here ? here.side : tab);
@@ -131,8 +123,8 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
   const { suggestions, suggestOpen, activeSug, closeSuggest, reopen, settle, boxProps } = useSuggestions(run, { query, side, places, inputRef, closed: (!!resumed || !!cameBack) && !keptList.open,
     root: screenRef, onPick: (s) => pickSuggestion(s), onEnter: () => { recordSearch(); setEntered(qTrim); }, onEscape: () => (query ? clearQuery() : onBack()) });
 
-  /* AN UPDATE'S RELOAD WAITS FOR THE KEYS TO REST (2026-12-22): a word half typed went with the page. Only while keys
-     come (utils/update-hold.js); the search itself comes back after the reload (use-search.js). */
+  /* An update's reload waits for the keys to rest (utils/update-hold.js): a word half typed would go with the page. The search
+  itself comes back after the reload (use-search.js). */
   React.useEffect(() => {
     const hold = /** @type {any} */ (window).holdUpdateReload;
     if (!query || typeof hold !== 'function') return undefined;
@@ -170,10 +162,10 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, on arrival
   }, []);
 
-  /* STUDY NOTES, CHAPTER SUMMARIES AND HEADINGS (Corbin 2026-10-23, DECISIONS item 5). The engine keeps them in an
-     index of their own (searchNotes, search/notes-index.js), asked once the list is on screen, so the ranked results
-     are the search's alone; All lists them as one closed group at its end. Only a search of words asks: a reference or a
-     command has no words to find there. Keyed by the list's memo. */
+  /* Study notes, chapter summaries and headings. The engine keeps them in an index of their own (searchNotes,
+  search/notes-index.js), asked once the list is on screen, so the ranked results are the search's alone; All lists them as one
+  closed group at its end. Only a search of words asks: a reference or a command has no words to find there. Keyed by the
+  list's memo. */
   const [notes, setNotes] = React.useState(/** @type {{ memo: string, items: any[] }} */ ({ memo: '', items: [] }));
   React.useEffect(() => {
     if (state.phase !== 'done' || !state.memo || state.error || !state.parsed || state.parsed.kind !== 'text' || state.dated) return undefined;
@@ -188,12 +180,9 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
   }, [state.memo, state.phase]);
   const noteItems = notes.memo && notes.memo === state.memo && state.parsed && state.parsed.kind === 'text' ? notes.items : [];
 
-  /* A NEW SEARCH, OR ANOTHER TAB, LANDS AT THE TOP (search200 B2). Refining a query while scrolled down
-     showed the new list from mid-list ("forgive one another" scrolled to 500, refined to
-     "seventy times": the new list opened at 680). A list from a new search is a screen
-     landing, the one-shot write LetterView makes on its own landing; it yields to
-     scroll-restore, the lease's writer for a list resumed on Back (use-autoscroll.js), and
-     a quiet re-rank keeps the search, so it keeps the place. */
+  /* A new search, or another tab, lands at the top. It is a screen's landing, the one-shot write LetterView makes on its own; it
+  yields to scroll-restore, the lease's writer for a list resumed on Back (use-autoscroll.js), and a quiet re-rank keeps the
+  search, so it keeps the place. */
   const listKey = (/** @type {string|undefined} */ m) => (m ? m + '|' + tab : '');
   const landedFor = React.useRef(resumed ? listKey(memo) : '');
   React.useLayoutEffect(() => {
@@ -219,9 +208,8 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
     // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional: effect should fire only when parsed-result changes. Adding onCommand would re-fire on every parent re-render that rebuilds the callback, calling the command handler multiple times for the same parsed.command. Closure always picks up the latest onCommand at the point state.parsed actually changes.
   }, [state.parsed]);
 
-  // [8] Book order — a client-side view over a tab's own list: verses by book, chapter and verse, a collection's letters
-  // by their number, the collections in the site's order (Brianna, 2026-09-26). The order holds while the query is refined
-  // (search200 audit 146) and starts over once the box is cleared.
+  // Book order: a view over a tab's own list, verses by book, chapter and verse, a collection's letters by their number, the
+  // collections in the site's order. It holds while the query is refined and starts over once the box is cleared.
   const [sortMode, setSortMode] = React.useState(keptList.sort || 'relevance'); // 'relevance' | 'canonical'
   const [sortOpen, setSortOpen] = React.useState(false);
   const [kind, setKind] = React.useState(/** @type {string} */ (keptList.kind || ''));   // of the Volumes' second row
@@ -234,11 +222,10 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
      is typed has closed. */
   const place = suggestOpen ? null : placeNamed(qTrim, places);
 
-  /* A TAB'S OWN LIST: every text of it, best first or in book order, ten at a time. The Volumes narrow further by the kind
-     of text; both sides keep to the texts that say the typed words in a row ("living water" is in 15 of the 341 texts
-     with one of its words). Best first, the Volumes fold their reprints as All does. Book order on a passage search (sr13:
-     "I am The Lord and I do not change" opened on Genesis 4:9) lists the close matches first, the engine's `close`
-     marks, and the rest behind one line. */
+  /* A tab's own list: every text of it, best first or in book order, ten at a time. The Volumes narrow further by the kind of
+  text; both sides keep to the texts that say the typed words in a row ("living water" is in 15 of the 341 texts with one of its
+  words). Best first, the Volumes fold their reprints as All does. Book order on a passage search lists the close matches first,
+  the engine's `close` marks, and the rest behind one line. */
   const kinds = tab === 'volumes' && list.length > PAGE ? kindsOf(list) : [];
   const says = tab !== 'all' && words && !state.asked && list.length > PAGE ? list.filter((/** @type {any} */ e) => e.says) : [];
   if (says.length && says.length < list.length) kinds.unshift({ id: SAYS, label: 'Exact words', n: says.length });
@@ -262,20 +249,16 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
     if (!query && typeof getRecentSearches === 'function') setRecents(getRecentSearches());
   }, [query]);
 
-  // Record a query as "recent" only on an explicit commit (Enter or tapping a
-  // result) — never per keystroke. Needs >=2 letters or digits (any script: a Greek or Hebrew word
-  // counted none under [a-z0-9] and was never kept, sweep low) + history enabled.
-  // A search done for this very text that found nothing (no result, no reference card) is not kept: its
-  // chip only led back to "No results" (search200 audit 143). One still running is kept, as before.
+  // A query is kept as recent when it is committed (Enter, or a result tapped), never per keystroke: 2 letters or digits at
+  // least, of any script, with history on. One that is done and found nothing is not kept; one still running is.
   const recordSearch = (q = qTrim) => {
     if (settings.historyEnabled === false || chars(q) < 2) return;
     if (q === qTrim && isDone && answered === q && !state.error && !state.results.length && !directEntries.length) return;
     if (typeof addRecentSearch === 'function') setRecents(addRecentSearch(q));
   };
 
-  // The query's terms ride along so the dispatcher can cut the matched excerpt
-  // out of the doc and land the reader ON the passage (use-search.js).
-  // `state.stopTyped`: the landing's find pill finds what the card marked (search200 UX D6).
+  // The query's terms ride along so the dispatcher can cut the matched excerpt out of the doc and land the reader ON the passage
+  // (use-search.js). `state.stopTyped`: the landing's find pill finds what the card marked.
   const handleSelect = (/** @type {any} */ entry) => { recordSearch(); onSelect(entry, state.terms, state.asked ? state.asked.topic : qTrim, state.stopTyped); };
   /* ENTER OPENS A PLACE TYPED BY ITS REFERENCE ("ps 119:105"), where its card is all there is to choose. The answer may
      still be on its way as it is pressed: it opens as that comes, unless a key was typed since. */
@@ -286,8 +269,8 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
     if (entered === qTrim && r && (r.chapter || r.kind === 'ref-letter') && !r.twin && !other && !state.results.length && !a.line.length) handleSelect(card);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the rest is read as the answer to what was entered stands.
   }, [entered, qTrim, state.phase, answered]);
-  /* feat-audit 5 (hub ruling 11-28): the reader's own bookmarks, notes and journal entries that hold the search, read
-     from the stores on this device (search-yours.js), under All only; SrchYours draws them first (under the card of a place typed by its name or its reference). */
+  /* The reader's own bookmarks, notes and journal entries that hold the search, read from the stores on this device
+  (search-yours.js), under All only; SrchYours draws them first (under the card of a place typed by its name or its reference). */
   const yoursRows = React.useMemo(() => {
     const kind = state.phase === 'done' && state.parsed ? state.parsed.kind : '';
     if (tab !== 'all' || !/^(?:text|named-passage|ref-)/.test(kind)) return [];
@@ -385,9 +368,8 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
               placeholder — which a screen reader stops announcing the moment
               a character is typed, and which nothing announces on a field
               restored with a query already in it. */}
-          {/* search200 B3: a combobox over the suggestions' listbox (the ARIA 1.2
-              pattern): the focus stays in the box, which names the option the
-              arrow keys are on. */}
+          {/* A combobox over the suggestions' listbox (the ARIA 1.2 pattern): the focus stays in the box, which names the option the
+  arrow keys are on. */}
           <input
             {...boxProps}
             className="search-input"

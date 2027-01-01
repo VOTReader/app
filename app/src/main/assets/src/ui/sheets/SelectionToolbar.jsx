@@ -42,7 +42,7 @@ import { tabsOpen, subscribeTabsOpen } from '../../utils/tab-switcher-state.js';
 import { tongueAt } from '../../utils/book-category.js';
 import { offsetIn } from '../components/ReadAlongHighlight.jsx';
 
-// A mark records its words in the form applyDOMHighlights looks for them in (v05-02): one reading of the block for both.
+// A mark records its words in the form applyDOMHighlights looks for them in: one reading of the block for both.
 import { chromeAwareView, viewText } from '../../renderer/anchor-view.js';
 import { alsoKeys, keyedBlock } from '../../renderer/mark-keys.js';
 import { snapshotGroups, offerUndoRemoved, changeMarks, hideMarkToasts } from '../../utils/annotation-undo.js';
@@ -68,9 +68,8 @@ const LINK_SIGN = '.inline-link-icon, .verse-link-icon';
 /** The Undo toast's word for a new mark (U06.2). @param {string} kind */
 const markedLabel = (kind) => (kind === 'underline' ? 'Underlined' : kind === 'squiggle' ? 'Wavy underline added' : 'Highlighted');
 
-/** Focus to `el`, and the chosen words stay chosen. Safari lets go of a selection as soon as something that does not hold it
-    takes the focus (WebKit, clearSelectionIfNeeded): the toolbar rose, took the focus, had no words any more and left again
-    (Brianna, 12-23). @param {HTMLElement} el */
+/** Focus to `el`, and the chosen words stay chosen: Safari lets go of a selection as soon as something that does not hold it
+takes the focus (WebKit, clearSelectionIfNeeded). @param {HTMLElement} el */
 function focusKeepingWords(el) {
   const sel = window.getSelection();
   const was = sel && sel.rangeCount && !sel.isCollapsed ? { a: sel.anchorNode, ao: sel.anchorOffset, f: sel.focusNode, fo: sel.focusOffset } : null;
@@ -263,11 +262,10 @@ function PassageSteps({ info, at, words, said, more, onStep }) {
   );
 }
 
-/** What Share offers, above the actions (Corbin 12-27: "they pop up when you tap share"): the link Settings > Sharing names,
-    the other one, or, without two links to choose between, what the setting sends (onOwn), and the letter's title and date over
-    the website's link. A choice this passage does not have is null. The keyboard and the voice go to the first. Escape and
-    Android Back close it (the registry).
-    @param {{ onApp: (() => void) | null, onSite: (() => void) | null, onOwn: (() => void) | null, onCite: (() => void) | null, citeLabel: string, onCancel: () => void }} props */
+/** What Share offers, above the actions: the link Settings > Sharing names, the other one, or, without two links to choose
+between, what the setting sends (onOwn), and the letter's title and date over the website's link. A choice this passage does
+not have is null. The keyboard and the voice go to the first. Escape and Android Back close it (the registry).
+@param {{ onApp: (() => void) | null, onSite: (() => void) | null, onOwn: (() => void) | null, onCite: (() => void) | null, citeLabel: string, onCancel: () => void }} props */
 function ShareLinkChoice({ onApp, onSite, onOwn, onCite, citeLabel, onCancel }) {
   const id = React.useId();
   const row = React.useRef(/** @type {HTMLDivElement | null} */ (null));
@@ -288,22 +286,17 @@ function ShareLinkChoice({ onApp, onSite, onOwn, onCite, citeLabel, onCancel }) 
 }
 
 
-/** The recolour step of applyHighlight: what happens to the marks whose range
-    exactly matches the new selection, with a sentence's close or without it (`bare`), and with a psalm's title before the
-    whole verse or without it (marks until 12-25 took it in). A recolour never deletes a note (sr14,
-    sweep batch 2026-10-14 #0: notes are keyed by groupId, and removing the group
-    with its note emptied My Notes of it). An unnoted mark is replaced, on the
-    blocks chosen only. A noted group whose marks ARE the new marks takes the new style and
-    colour in place, as the mark's own recolour chip does (AnnotationActionChip),
-    so its id and note survive. So does a mark made on the whole verse in another translation
-    (`apart`, marksOn): it stays on the words it was made on. A noted group that only partly matches (a wider
-    selection, or a note running past it) is left as it is: the new mark, made
-    after it, paints over it and the note's icon stays. A dotted line is no part of this: it stands for some of the
-    verse's words, and a color for the verse is not theirs. Nor is a mark that goes on in the next paragraph of a letter's
-    other copy (`part`, utils/twin-letters.js).
-    @param {ReturnType<typeof marksFor>} planned  the new group's marks
-    @param {'highlight' | 'underline' | 'squiggle' | 'note'} kind @param {string} color
-    @returns {boolean} true when a group took the style as it stands (make no new group) */
+/** The recolour step of applyHighlight: what happens to the marks whose range exactly matches the new selection, with a
+sentence's close or without it (`bare`), and with a psalm's title before the whole verse or without it. A recolour never
+deletes a note. An unnoted mark is replaced, on the blocks chosen only. A noted group whose marks ARE the new marks takes the
+new style and colour in place, as the mark's own recolour chip does (AnnotationActionChip), so its id and note survive. So
+does a mark made on the whole verse in another translation (`apart`, marksOn): it stays on the words it was made on. A noted
+group that only partly matches is left as it is: the new mark, made after it, paints over it and the note's icon stays. A
+dotted line is no part of this: it stands for some of the verse's words, and a color for the verse is not theirs. Nor is a
+mark that goes on in the next paragraph of a letter's other copy (`part`, utils/twin-letters.js).
+@param {ReturnType<typeof marksFor>} planned  the new group's marks
+@param {'highlight' | 'underline' | 'squiggle' | 'note'} kind @param {string} color
+@returns {boolean} true when a group took the style as it stands (make no new group) */
 function recolourExactGroups(planned, kind, color) {
   // On all of a verse it is drawn to the signs at the verse's ends, which the words chosen leave out.
   const same = (h, p) => (h.apart ? p.whole : p.whole ? h.start <= p.start && h.end >= p.bare : h.start === p.start && (h.end === p.end || h.end === p.bare));
@@ -326,9 +319,9 @@ function recolourExactGroups(planned, kind, color) {
   return restyled;
 }
 
-/** A mark over all of these words. Marks kept before 12-23 end at a sentence's last word (`bare`), without its period. A dotted
-    one (marksOn) is on some words of the verse, nobody here knows which: only the whole verse has it.
-    @param {any} h @param {{ start: number, end: number, bare?: number, whole?: boolean }} r */
+/** A mark over all of these words. An older one may end at a sentence's last word (`bare`), without its period. A dotted
+one (marksOn) is on some words of the verse, nobody here knows which: only the whole verse has it.
+@param {any} h @param {{ start: number, end: number, bare?: number, whole?: boolean }} r */
 const covers = (h, r) => (!h.dotted || r.whole) && h.start <= r.start && h.end >= Math.max(r.bare || r.end, r.start + 1);
 
 /** The words chosen in a block, as a mark keeps them; `whole`: they are all it has. @param {Element | null} container @param {string} all its textContent @param {number} start @param {number} end
@@ -351,8 +344,8 @@ const markOver = (spans) => {
   return more.every((h) => (h && h.color + h.kind) === (one && one.color + one.kind)) && one;
 };
 
-/** The marks a selection makes: the words chosen in each of its blocks, by the offsets measured when the toolbar rose
-    (sweep v32), never the live selection. None for a block where no word is. @param {any} selInfo */
+/** The marks a selection makes: the words chosen in each of its blocks, by the offsets measured when the toolbar rose, never
+the live selection. None for a block where no word is. @param {any} selInfo */
 function marksFor(selInfo) {
   const spans = selInfo.multiVerse ? selInfo.multiSpans || []
     : [{ ...selInfo, key: selInfo.hlKey, container: keyedBlock(document, selInfo.hlKey) }];
@@ -383,11 +376,11 @@ function addMarks(planned, kind, color) {
   return groupId;
 }
 
-/** What Remove takes, and its question names (ANN2). In one block the mark the sheet shows, for one under it shows again (with
-    it an unnoted one on exactly its words, left there by an older version); over several, every mark the chosen words touch. Of
-    a passage's mark, on verses chosen whole, only what is on them, as a color given to one of its verses is that verse's
-    (12-27: "John 3:17" took 16 and 18 along); with a note on it, all of it. By the offsets measured when the toolbar rose
-    (sweep v32): the live selection may be gone by the second tap. @param {any} info selInfo */
+/** What Remove takes, and its question names. In one block the mark the sheet shows, for one under it shows again (with
+it an unnoted one on exactly its words, left there by an older version); over several, every mark the chosen words touch. Of
+a passage's mark, on verses chosen whole, only what is on them, as a color given to one of its verses is that verse's;
+with a note on it, all of it. By the offsets measured when the toolbar rose: the live selection may be gone by the second
+tap. @param {any} info selInfo */
 function marksToRemove(info) {
   const shown = !info.multiVerse && info.existingHl, planned = marksFor(info), keys = keysOf(planned);
   const part = planned.every((p) => p.whole && isVerseKey(p.key));
@@ -430,8 +423,7 @@ export function SelectionToolbar(props) {
 function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
   const [visible, setVisible] = React.useState(false);
   const closeSheet = React.useCallback(() => { dropSelection(); setVisible(false); }, []);
-  // cp1 sweep: true while a RAISED toolbar's selection is being changed — the
-  // toolbar fades out of the way until the selection settles (SETTLE_MS).
+  // while a raised toolbar's selection is being changed it fades out of the way, until the selection settles (SETTLE_MS)
   const [adjusting, setAdjusting] = React.useState(false);
   const visibleRef = React.useRef(false);
   visibleRef.current = visible;
@@ -503,15 +495,11 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
   const [choosingLink, setChoosingLink] = React.useState(false);   // Share's row of choices is open
   const shareRef = React.useRef(/** @type {HTMLButtonElement | null} */ (null));
   const removeRef = React.useRef(/** @type {HTMLButtonElement | null} */ (null));
-  // A sheet that goes takes its questions along: one before Remove left unanswered stood in the next sheet for a frame, and on
-  // an iPhone it took the words. The same words chosen again (onFocus) leave it open.
+  // A sheet that goes takes its questions along: one left unanswered would stand in the next sheet for a frame, and on an
+  // iPhone it takes the words. The same words chosen again (onFocus) leave it open.
   React.useEffect(() => { setConfirmingRemove(false); setChoosingLink(false); }, [words, visible]);
 
-  // W1.5(a.2) — register with the central modal registry while the toolbar
-  // is visible so Escape dismisses the selection (via __hideSelectionToolbar's
-  // setVisible + clear-selection routine) instead of firing back-nav. The
-  // toolbar is ALWAYS MOUNTED (the AppShellSheets parent doesn't gate it),
-  // so the registration is gated on `visible` state instead.
+  // Escape puts the chosen words away before it means Back. The toolbar is always mounted, so it is registered while visible.
   useModalRegistry({
     id: 'selection-toolbar',
     dismiss: closeSheet,
@@ -537,10 +525,10 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
     }, 0);
     return () => clearTimeout(t);
   }, [visible]);
-  // Raised without a mouse (12-22), the toolbar takes focus: under TalkBack a double-tap-and-hold on a verse raised it
-  // without a word, at the far end of the page's order. A finger sees no difference (no ring without a keyboard). The
-  // mouse's and Shift+arrows' selections leave focus where it is, and so does a finger's on an iPhone: there the words and
-  // their handles are Safari's own, and it lets go of them with the focus (focusKeepingWords chooses them again, for the steps).
+  // Raised without a mouse, the toolbar takes focus: under TalkBack a double-tap-and-hold on a verse raises it without a word,
+  // at the far end of the page's order. A finger sees no difference (no ring without a keyboard). The mouse's and
+  // Shift+arrows' selections leave focus where it is, and so does a finger's on an iPhone: there the words and their handles
+  // are Safari's own, and it lets go of them with the focus (focusKeepingWords chooses them again, for the steps).
   const handRef = React.useRef('');                                                      // the last pointer's type
   const takeFocusRef = React.useRef(/** @type {'' | 'sheet' | 'steps' | 'none'} */ (''));
   const raiseRef = React.useRef(/** @type {(() => void) | null} */ (null));               // computeAndShow, below
@@ -583,10 +571,10 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
     suppressRef.current = false;   // this press changes the words itself: held back, the old ones were said first
     if (raiseRef.current) raiseRef.current();
   };
-  /** The + beside the verses' name (Corbin 12-27): the next verse as well; the - (the same day): the last one let go. What
-   *  they chose is as a tap's: the sheet stays where it is (`held`, by the words too: a second press finds the same button),
-   *  the page brings the last verse clear of it, and a tap on any verse goes to that one alone.
-   *  @param {'more' | 'less'} step @param {HTMLElement} button */
+  /** The + beside the verses' name: the next verse as well; the -: the last one let go. What they chose is as a tap's: the
+  *  sheet stays where it is (`held`, by the words too: a second press finds the same button), the page brings the last verse
+  *  clear of it, and a tap on any verse goes to that one alone.
+  *  @param {'more' | 'less'} step @param {HTMLElement} button */
   const resize = (step, button) => {
     if (!stepPassage(step, selInfo, false)) return;
     const r = /** @type {Selection} */ (window.getSelection()).getRangeAt(0), on = findHlContainer(r.endContainer);
@@ -602,9 +590,8 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
   const sizer = (/** @type {'more' | 'less'} */ step, /** @type {boolean} */ can, /** @type {string} */ label, /** @type {string} */ icon) => (
     <button type="button" className="sel-head-x is-more" onClick={can ? (e) => resize(step, e.currentTarget) : undefined} aria-disabled={!can || undefined} aria-label={label}><UiIcon name={icon} /></button>
   );
-  // The toast lane sits just above this sheet while it is up (app.css body:has(.sel-toolbar)): --sel-sheet-h is how far
-  // its top edge is from the bottom of the window (hub 11-16, sweep item 4 follow-up). No effect deps: the sheet mounts
-  // and unmounts with the selection.
+  // The toast lane sits just above this sheet while it is up (app.css body:has(.sel-toolbar)): --sel-sheet-h is how far its
+  // top edge is from the bottom of the window. No effect deps: the sheet mounts and unmounts with the selection.
   React.useEffect(() => {
     const el = /** @type {HTMLElement | null} */ (toolbarRef.current);
     if (!el || typeof ResizeObserver === 'undefined' || hasRoom()) return undefined;   // by the words, not at the foot
@@ -614,8 +601,7 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
     ro.observe(el, { box: 'border-box' });
     return () => { ro.disconnect(); document.body.style.removeProperty('--sel-sheet-h'); };
   });
-  // "Highlighted · Undo" speaks of the words before these. It would stand right above this sheet, which is where the words
-  // just chosen are, with their handles (seen on a phone, 12-23): it goes when the next words are chosen.
+  // "Highlighted · Undo" speaks of the words before these, and would stand right over the ones just chosen and their handles.
   React.useEffect(() => { if (visible) hideMarkToasts(); }, [visible]);
   const suppressRef = React.useRef(false);
   // What a tap chose (verse-tap.js): its verse, its words, and when; `on`: the verse tapped in a mark over several; `held`: by the + or the -, and where the page was put for it. While that sheet is up a tap on another verse moves it there, and
@@ -628,16 +614,10 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
   selInfoRef.current = selInfo;
 
   /**
-   * Characters before `node` in the container's text, walking the same
-   * SHOW_TEXT order that applyDOMHighlights indexes by.
-   *
-   * The walk stops at the first text node that is `node` itself or comes
-   * after its start in document order (a descendant counts: the DOM reports
-   * it as FOLLOWING too). sweep v49: an element was found by "contains the
-   * walker's node", which a child with no text (a WTLB <br>, an SVG-only link
-   * or note icon) never does, so the boundary before it fell through to the
-   * container's whole length and a highlight ran to the paragraph's end.
-   */
+  * Characters before `node` in the container's text, walking the same SHOW_TEXT order that applyDOMHighlights indexes by.
+  * The walk stops at the first text node that is `node` itself or comes after its start in document order (a descendant counts:
+  * the DOM reports it as FOLLOWING too): an element with no text of its own (a <br>, an icon) is found so as well.
+  */
   const textPosBefore = React.useCallback((container, node) => {
     const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT, null);
     let charPos = 0;
@@ -689,7 +669,7 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
   const dragRef = React.useRef(false);
   // Debounce timer for selectionchange → show (handle-drag scenario)
   const selChangeTimerRef = React.useRef(null);
-  // The toolbar press's end listeners (W54), held so an unmount mid-press takes them off the document.
+  // The toolbar press's end listeners, held so an unmount mid-press takes them off the document.
   const pressEndsRef = React.useRef(/** @type {Set<() => void>} */ (new Set()));
   React.useEffect(() => {
     const ends = pressEndsRef.current;   // one Set for the toolbar's life
@@ -705,10 +685,7 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
   const tapTargetRef = React.useRef(null);
   const tapPosRef = React.useRef({ x: 0, y: 0 });
 
-  // Expose a hide bridge so the App-level navigation effect can dismiss
-  // the toolbar when the user leaves the screen — otherwise the
-  // always-mounted toolbar would persist with a stale selInfo anchored
-  // to a hlKey that no longer exists.
+  // Leaving the page puts the toolbar away: it is always mounted, and its words would be another page's.
   React.useEffect(() => {
     window.__hideSelectionToolbar = closeSheet;
     return () => { window.__hideSelectionToolbar = null; };
@@ -861,11 +838,8 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
   }, () => { const h = pickRef.current?.held; return h === true || (!!h && unmoved(h)); });
 
 
-  // EDGE AUTO-SCROLL and the drag guard (rs1, 2026-10-22): selection-drag.js keeps a dragged end in the
-  // reading column and scrolls the column gently while an end is held at its edge. It replaces an effect
-  // that stepped 24 px every 16 ms (1500 px/s), ran only while the toolbar was up, and measured an end with no
-  // box of its own (one the browser had put on a hidden toast past the app) by the whole selection's box, so
-  // that escape read as "at the top" and wound the page up. Started once: the toolbar is always mounted.
+  // The edge auto-scroll and the drag guard: selection-drag.js keeps a dragged end in the reading column and scrolls it gently
+  // while an end is held at its edge. Started once: the toolbar is always mounted.
   React.useEffect(() => startSelectionDrag(), []);
   // A hold the browser would find no word for gets one, with the browser's own handles (hold-aim.js).
   React.useEffect(() => startHoldAim(), []);
@@ -894,9 +868,8 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
           if (grown) { sel.removeAllRanges(); sel.addRange(grown); live = sel.getRangeAt(0); }
         }
       } catch (_e) { /* keep the selection as it was */ }
-      // rs1: every action reads the reading text the selection covers (utils/reading-range.js). An end on a verse
-      // number or in the space between two verses belongs to the verse beside it, and a number alone is its verse,
-      // so taking in a number never reshapes the toolbar (it lost Listen from here and Repeat, Corbin 2026-10-22).
+      // Every action reads the reading text the selection covers (utils/reading-range.js). An end on a verse number or in the space
+      // between two verses belongs to the verse beside it, and a number alone is its verse.
       const covered = readingRange(live);
       const range = covered ? covered.range : live;
       // Strip .fn-ref bubbles, .hl-note-icon elements, and .verse-num labels from
@@ -917,13 +890,9 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
       // actions use `text`.
       const copied = (() => { try { return passageCopy(live); } catch (_e) { return null; } })();
       const selCopyText = copied ? copied.text : plainText(range.cloneContents());
-      // n6-02 / cp2: Share sends what Copy sends (a poem's lines, a letter's
-      // paragraphs, a verse per line with its number and a space) and names
-      // the passage the same way; only its link differs: the app's own on a
-      // tap (handleShare), or, held and chosen, the website's (Copy's whole
-      // text, siteText; '' when the passage has no page there). The same
-      // formatter, so a Words To Live By poem's <br> lines no longer arrive
-      // glued ("captiveThat you may").
+      // Share sends what Copy sends (a poem's lines, a letter's paragraphs, a verse per line with its number and a space) and names
+      // the passage the same way; only its link differs: the app's own (handleShare), or the website's (Copy's whole text,
+      // siteText; '' when the passage has no page there).
       const selShare = (() => {
         // cp4: quoted, as Copy's is, whenever it is named.
         // body: the words alone, unquoted and unnamed (a share card's passage, AOGCG O6).
@@ -970,12 +939,8 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
         // 130 beside). Note icons carry their block's key as well.
         const allHlContainers = covered ? covered.blocks : readingBlocksIn(range);
         if (allHlContainers.length === 0) { setVisible(false); return; }
-        // sweep v32: each block's part of the selection, measured NOW, as the
-        // single-block path keeps start/end. A tap on the toolbar can collapse
-        // the live selection before its click runs (onSelectionChange's 150 ms
-        // wait expects that, and Remove takes a second tap on its confirm), and
-        // read again then, every block fell back to 0..its length: Highlight and
-        // Note took the whole first and last verse, Remove every group in them.
+        // Each block's part of the selection, measured now: a tap on the toolbar can collapse the live selection before its click
+        // runs, and Remove takes a second tap. Read again then, every block would be its whole length.
         const multiSpans = allHlContainers.map((c) => ({
           container: c,
           key: c.getAttribute('data-hl-key') || '',
@@ -1008,10 +973,8 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
 
     raiseRef.current = computeAndShow;
 
-    // cp1 sweep: raise the toolbar once the page is STILL. A finger scroll
-    // ends in a fling, and a toolbar raised 150 ms after the lift rode the
-    // flying text (scroll-follow) across the screen and off it. Scroll events
-    // do not bubble, so the page's movement is heard in the capture phase.
+    // Raise the toolbar once the page is still: a finger's scroll ends in a fling, and the toolbar would ride the flying text.
+    // Scroll events do not bubble, so the page's movement is heard in the capture phase.
     let lastScroll = { at: 0, el: /** @type {any} */ (null) };
     const onAnyScroll = (e) => { lastScroll = { at: Date.now(), el: e.target }; scrolled(pressedAtRef.current, e.target); };
     // Only the page the selection is on counts: another scroller moving (a
@@ -1053,15 +1016,10 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
           }
         }, 150);
       } else {
-        // Non-empty selection. With the pointer up this is a handle-drag (or
-        // Shift+arrow) adjustment: debounce so we wait for the user to finish
-        // (a pointer drag in progress raises on its own lift instead).
-        // A RAISED toolbar whose selection changed steps aside meanwhile (cp1
-        // sweep): it sat two lines above the words, over the very lines a
-        // start handle is dragged up into, and Android's own selection menu
-        // hides for a drag the same way. Raised means no pointer drag is
-        // running (pointerdown lowers it), so dragRef is not asked then: on
-        // Android a long-press selection swallows the lift and leaves it true.
+        // Words are chosen. With the pointer up this is a handle's drag (or Shift+arrow): wait until the reader is done (a pointer's
+        // drag in progress raises on its own lift instead). A raised toolbar whose selection changed steps aside meanwhile: it sits
+        // over the very lines a start handle is dragged up into. Raised means no pointer's drag is running (pointerdown lowers it),
+        // so dragRef is not asked then: on Android a long press swallows the lift and leaves it true.
         const moved = visibleRef.current && !sameRange(sel.getRangeAt(0), shownRangeRef.current);
         // In Google's Chrome a change no finger dragged is Chrome's own (selection-drag.js): the sheet and the page stay as they are.
         const widened = moved && hasGoogleBar() && !selectionDragging();
@@ -1272,19 +1230,10 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
       onSelectionChange();
     };
 
-    // Tap-to-open the action chip — the path differs by platform because a tap
-    // on a highlight <mark> fires different events on desktop vs Android:
-    //   - DESKTOP (mouse): `click` fires reliably on the mark, so onClick
-    //     routes it.
-    //   - ANDROID WebView: a tap on selectable <mark> text is consumed by the
-    //     native text-selection machinery, which emits NO `click` and NO
-    //     bubbling `touchend` (only a long-press, via the selection ActionMode,
-    //     used to reach the chip — what the user found annoying). So the native
-    //     side (MainActivity's GestureDetector) observes the tap WITHOUT
-    //     consuming it and calls window.__nativeTapAnnotation(cssX, cssY); we
-    //     hit-test that point and route the mark. Note/bookmark/link ICONS are
-    //     non-selectable, so they fire `click` on Android too and self-route —
-    //     the native hit-test skips them so they don't double-fire.
+    // A tap on a mark opens its chip. At a computer and in a browser the mark's `click` does it. In the Android app a tap on
+    // selectable text makes no click and no touchend that bubbles: MainActivity's GestureDetector sees the tap without taking it
+    // and calls window.__nativeTapAnnotation(cssX, cssY), which finds the mark there. Icons (a note, a bookmark, a link) are not
+    // selectable and click by themselves, so that way passes them over.
     const onClick = (e) => {
       lastClick = performance.now();
       const x = e.clientX || 0, y = e.clientY || 0;
@@ -1393,7 +1342,7 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
       if (nativeTimer) clearTimeout(nativeTimer);
       document.removeEventListener('scroll', onAnyScroll, true);
       if (stillTimer) clearTimeout(stillTimer);
-      // The settle debounce (and the drag's re-arm of it) outlives the toolbar otherwise (leak hunt 2026-11-01).
+      // the settle's timer (and the drag's re-arm of it) would outlive the toolbar
       if (selChangeTimerRef.current) { clearTimeout(selChangeTimerRef.current); selChangeTimerRef.current = null; }
       window.__nativeTapAnnotation = null;
     };
@@ -1440,8 +1389,8 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
   const copyText = React.useCallback(() => {
     if (!selInfo) return;
     const text = selInfo.copyText || selInfo.text;
-    // The copy starts inside the tap, while the passage is still selected (utils/copy-share.js copyNow): a browser
-    // whose async clipboard never answers used to leave this tap with no "Copied" and no retry sheet.
+    // The copy starts inside the tap, while the passage is still selected (utils/copy-share.js copyNow): some browsers' clipboard
+    // never answers.
     const copying = copyNow(text);
     closeSheet();
     copying.then((outcome) => {
@@ -1481,12 +1430,9 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
     // note removes exactly what this flow created — never a pre-existing mark.
     let createdGroup = false;
     const planned = marksFor(selInfo);
-    // Attach to a group that doesn't already have a note (keeping its style
-    // and colour) only when it COVERS the selection: one group with a mark
-    // over every block's words. sweep v31: merely overlapping, a one-word
-    // highlight in the middle verse took the whole passage's note, and the
-    // note's quote and keys were that word. Otherwise create a new group over
-    // the selection at the default. A dotted line's words are not the verse's: a note for the verse is not on them.
+    // A note goes on a group without one (keeping its style and colour) only when it covers the selection: one group with a mark
+    // over every block's words. Otherwise it makes a new group over the selection. A dotted line's words are not the verse's: a
+    // note for the verse is not on them.
     const over = planned.map((p) => marksDrawn(p.container, p.key).filter((h) => !h.dotted && covers(h, p)).map((h) => h.groupId));
     groupId = over.length && over[0].find((gid) => !!gid && !_hasNote(gid) && over.every((gids) => gids.includes(gid)));
     if (!groupId) {
@@ -1521,16 +1467,13 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
 
   const handleShare = React.useCallback((/** @type {'app' | 'site'} */ which, /** @type {any} */ cited = null) => {
     if (!selInfo) return;
-    // A8: the quote travels with a link that opens the passage
-    // (utils/passage-link.js; since 2026-11-11 the link alone, no reference
-    // line: "Append only the link itself"); a key that may not travel (the reader's
-    // own journal) sends the words alone. A multi-verse selection links to
-    // its first verse. cp2: that is the app's link (Corbin: "share just links
-    // to the app"), or the website's, Copy's own text, for someone without the app.
+    // The quote travels with a link that opens the passage (utils/passage-link.js), no reference line; a key that may not travel
+    // (the reader's own journal) sends the words alone. Several verses link to the first. The link is the app's, or the
+    // website's, Copy's own text, for someone without the app.
     const share = selInfo.share;
     setChoosingLink(false);
-    // SHARE1 (Corbin 2026-11-12): what follows the words is Settings > Sharing > When I share, for Scripture or the
-    // letters (utils/share-ending.js), with the link `w`. A selection passageCopy could not read is named by its blocks.
+    // What follows the words is Settings > Sharing > When I share, for Scripture or the letters (utils/share-ending.js), with the
+    // link `w`. A selection passageCopy could not read is named by its blocks.
     const keys = selInfo.multiVerse ? selInfo.multiSpans.map((/** @type {any} */ s) => s.key) : [selInfo.hlKey];
     const source = share && share.source ? share.source : passageSourceFor(keys.length > 1 ? [keys[0], keys[keys.length - 1]] : keys);
     const words = share && share.body ? share.body : selInfo.shareText || selInfo.text;
@@ -1545,10 +1488,9 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
     });
   }, [selInfo, confirmCopied, closeSheet]);
 
-  // Share's choices, in a row above the actions as it is tapped (until 12-27 only a hold showed them): the app's link and the
-  // website's, when the passage has both, and "With title and date", Settings > Sharing's full citation for this one share, over
-  // the link it gives, so a passage sent to others can say where it is from and when it was given. With nothing to choose the
-  // tap shares.
+  // Share's choices, in a row above the actions as it is tapped: the app's link and the website's, when the passage has both,
+  // and "With title and date", Settings > Sharing's full citation for this one share, over the link it gives. With nothing to
+  // choose the tap shares.
   const shareSource = selInfo && selInfo.share ? selInfo.share.source : null;
   const canChooseLink = canSwapLink(shareSource, 'share');
   const canChooseCite = canCite(shareSource, 'share');
@@ -1609,8 +1551,8 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
   }, [selInfo, closeSheet]);
 
 
-  // feat-audit 1 (hub ruling 11-28): no Bookmark here. A bookmark is the whole page, made from the top bar; marking a
-  // line is what a highlight is for and saying something about it is what a note is for.
+  // No Bookmark here: a bookmark is the whole page, made from the top bar; marking a line is a highlight's, saying something
+  // about it a note's.
 
   if (card) return <AnswersCardSheet card={card} onClose={() => setCard(null)} />;
   if (about) {
@@ -1634,9 +1576,8 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
   // Remove shows where it has something to remove: a mark the chosen words touch, not any in those verses.
   const gone = selInfo.existingHl || selInfo.multiVerse ? marksToRemove(selInfo) : [], marked = gone.length > 0;
 
-  // r-sel (the UI pass, mock v2 readers): one bottom sheet docked at the foot of the screen; the page scrolls the
-  // words clear of it as it rises (selectionClearance, FIXC). Style switch, ten colours in a row,
-  // six worded tiles, then Listen from here and the Scriptures door side by side.
+  // One bottom sheet docked at the foot of the screen; the page scrolls the words clear of it as it rises (selectionClearance).
+  // Style switch, ten colours in a row, six worded tiles, then Listen from here and the Scriptures door side by side.
   const styleBtn = (id, label, word) => (
     <button
       type="button"
@@ -1687,11 +1628,8 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
       onPointerDown={(e) => {
         e.stopPropagation();
         suppressRef.current = true;
-        // W54: the press ends wherever the pointer lifts or is cancelled
-        // (dragged off the toolbar, taken by a scroll, or the toolbar gone
-        // with the action it ran). Ended only by the toolbar's own pointerup,
-        // a press elsewhere left suppressRef set and every later selection
-        // was ignored until a reload.
+        // The press ends wherever the pointer lifts or is cancelled (dragged off the toolbar, taken by a scroll, or the toolbar gone
+        // with the action it ran): suppressRef left set would pass over every later selection.
         const end = () => {
           document.removeEventListener('pointerup', end, true);
           document.removeEventListener('pointercancel', end, true);

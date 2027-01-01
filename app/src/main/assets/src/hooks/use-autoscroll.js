@@ -1,103 +1,55 @@
 /* ═══════════════════════════════════════════════════════════════════════
-   useAutoScroll — hands-free reading transport
-   ═══════════════════════════════════════════════════════════════════════
-   Bundled into dist/bundle-d.js (imported by
-   AutoScrollControl, which the reader renders: ui/pager/ReaderPager.jsx).
+useAutoScroll: the page scrolls by itself while you read
+═══════════════════════════════════════════════════════════════════════
+`createAutoScroll` is the controller, its I/O handed in (element, frames, clock, metrics, navigation), so it is tested with a
+clock of its own and no DOM. `useAutoScroll` is the thin React wrapper.
 
-   WHAT THIS IS: not an animation — a TRANSPORT. It owns the reading
-   container's scrollTop over time, competes with the user for that same
-   property, and must yield instantly and losslessly. Both ways an
-   autoscroller feels bad (it fights the finger, or it moves in visible
-   steps) are controller problems, not CSS problems.
+┌─ THE SCROLLTOP LEASE ─────────────────────────────────────────────┐
+│ FIVE writers touch this container's scrollTop:                    │
+│   1. the user's finger                                            │
+│   2. use-scroll-memory's startRestore (up to 90 rAF attempts,     │
+│      writing every frame, flagged by body.scroll-restoring), and  │
+│      its one write when the phone is turned (absorbed, below)     │
+│   3. the reader placing a page beside this one, before it can be  │
+│      seen, never the page being read (ui/pager/ReaderPager.jsx)   │
+│   4. this controller                                              │
+│   5. read-along's governed follow: the rAF glide that keeps       │
+│      the sentence being read in view (ReadAlongHighlight.jsx)     │
+│ At most ONE may write at a time; every pause rule below is that.  │
+│ Not a writer but a stand-in for the browser's scroll anchoring:   │
+│ LongList.jsx, in a Safari without it, on a column at rest (no     │
+│ reading page has one).                                            │
+└───────────────────────────────────────────────────────────────────┘
 
-   STRUCTURE mirrors usePagerGesture: a PURE controller factory
-   (`createAutoScroll`) driven by injected I/O — element accessor, frame
-   source, clock, metrics, navigation — so it unit-tests with a manual
-   clock and no DOM. `useAutoScroll` is the thin React wrapper.
+MOTION. A float position, written straight to scrollTop each frame: smooth scrolling cannot be interrupted, and whole pixels
+step visibly. Each tick reads first and compares with what it wrote last; reading after writing forces a layout every frame.
+dt is clamped (MAX_DT): after a long frame or a tab in the background the page loses motion, it never jumps. The speed is
+constant; only starting, pausing and the stop at the end are eased.
 
-   ┌─ THE SCROLLTOP LEASE ─────────────────────────────────────────────┐
-   │ FIVE writers touch this container's scrollTop:                    │
-   │   1. the user's finger                                            │
-   │   2. use-scroll-memory's startRestore (up to 90 rAF attempts,     │
-   │      writing every frame, flagged by body.scroll-restoring), and  │
-   │      its one write when the phone is turned (absorbed, below)     │
-   │   3. the reader placing a page beside this one, before it can be  │
-   │      seen, never the page being read (ui/pager/ReaderPager.jsx)   │
-   │   4. this controller                                              │
-   │   5. read-along's governed follow — the rAF glide that keeps      │
-   │      the sentence being read in view (ReadAlongHighlight.jsx)     │
-   │ At most ONE may write at a time. Every pause rule below is that   │
-   │ one invariant applied to a different revoker — which is why the   │
-   │ restore interlock, the pointer yield, and the external-nav stop   │
-   │ are the same mechanism rather than three ad-hoc special cases.    │
-   │ Not a writer but a stand-in for the browser's scroll anchoring:   │
-   │ LongList.jsx, in a Safari without it, on a column at rest (no     │
-   │ reading page has one).                                            │
-   └───────────────────────────────────────────────────────────────────┘
+DRIFT IS NOT A PAUSE. Scroll anchoring rewrites scrollTop whenever something above reflows (images, notes' icons). That is
+taken over, and only pointer events pause.
 
-   MOTION MODEL:
-     - rAF + a FLOAT position accumulator, written straight to scrollTop.
-       scrollTo({behavior:'smooth'}) is browser-owned and uninterruptible;
-       scrollBy() on an interval quantizes to integers and visibly steps.
-       The WebView floor is chrome108, where fractional scrollTop is
-       native — no integer-batching fallback is needed or wanted.
-     - READ-FIRST, then write. Reading scrollTop back AFTER writing it is
-       a forced synchronous layout, 60×/second, on the same main thread
-       that owns the scroll. We read at the top of the tick and compare
-       against the value we last wrote: same information, no thrash.
-     - dt is CLAMPED (MAX_DT). A GC pause or a backgrounded tab hands back
-       a multi-second delta; without the clamp that teleports the reader
-       half a chapter. A dropped frame must lose motion, never bank it.
-     - Constant velocity while reading — easing the steady state reads as
-       stuttering. Easing lives ONLY in the transitions (ramp in/out), and
-       in the brake that glides the page to a stop exactly at the end of
-       the body text.
+A TOUCH ON THE PAGE LEAVES THE RUN OWED. It goes on RESUME_IDLE_MS after the last of what the touch began: the lift, the
+glide of a flick (two would write at once), and the end of whatever it opened (a note, a verse's sheet, the words chosen
+and their toolbar), however long that took.
+A menu or a sheet opened from the bar or the player, and what comes over the page by itself, are waited for the same way.
+The pause button ends the run, and so do Find, which moves the page itself, another page, and leaving the app.
 
-   DRIFT ABSORB IS NOT A PAUSE SIGNAL. Chrome's scroll anchoring rewrites
-   scrollTop whenever content above the viewport reflows — lazy images,
-   content-visibility resolving real heights, note icons injecting inline.
-   That is a legitimate external write to absorb, and emphatically NOT
-   user intent. Conflating the two would fire spurious pauses on exactly
-   the screens carrying the most annotations. So: POINTER EVENTS OWN
-   PAUSE; scroll deltas own resync only.
+THE END OF THE PAGE is `.reading-end`, the end of the text, not scrollHeight: a letter's footnotes are not scrolled through
+before the page turns. It stops with that end at END_STOP_FRACTION down the screen, where people read. Play pressed again
+goes on through the footnotes (startMetrics).
 
-   A TOUCH ON THE PAGE LEAVES THE RUN OWED. It goes on RESUME_IDLE_MS after the last of what the touch began: the lift, the
-   glide of a flick (two would write at once), and the end of whatever it opened (a note, a verse's sheet, the words chosen
-   and their toolbar), however long that took.
-   A menu or a sheet opened from the bar or the player, and what comes over the page by itself, are waited for the same way.
-   The pause button ends the run, and so do Find, which moves the page itself, another page, and leaving the app.
+THE NEXT PAGE comes as a swipe brings it (turnPage, utils/page-turn.js), on into the next book or volume. Only a plan's day
+ends it, as it ends listening. One controller serves the whole reader: after a turn it waits for the slide to come to rest
+(and out body.scroll-restoring), then takes over from wherever that page stands.
 
-   END OF PAGE = THE `.reading-end` SENTINEL, not scrollHeight. That
-   sentinel sits at the end of BODY TEXT — before the footnote list, the
-   ornament divider and the chain-nav cards (LetterView.jsx) — and
-   ScreenLayout's reading-progress effect already measures against it.
-   Scrolling to scrollHeight would grind the reader through the entire
-   footnote apparatus of a Format A letter before advancing. Motion stops
-   with the sentinel at END_STOP_FRACTION down the viewport — people read
-   around the MIDDLE of the screen, so the last lines must travel through
-   the reading zone rather than halting at the bottom edge. Pressing play
-   again scrolls on through the footnotes to true bottom (startMetrics).
+A page's TITLE passes in the time it takes to read, until the first line of text stands at mid-screen (speedHere).
 
-   AUTO-ADVANCE turns the page as a swipe does (turnPage, utils/page-turn.js):
-   the same slide, onto the same page, in the same order, a book or a volume
-   further too (Corbin 2026-09-24). Only a plan's day ends it, as it ends
-   listening: tomorrow is the reader's own turn. One controller serves the whole reader:
-   the column it scrolls is whichever page is being read. After a turn it
-   waits for the slide to come to rest (and out body.scroll-restoring, when the
-   app itself puts a page at its place), then RESYNCS its accumulator from
-   whatever scrollTop that page stands at.
-
-   A page's TITLE passes in the time it takes to read, until the first line of
-   text stands at mid-screen (speedHere): on its side, or with large text, a
-   phone showed nothing but the title for up to half a minute.
-
-   RUNAWAY GUARDS (a phone in a pocket must not read the whole Bible):
-     - a page begun at its top is not over before the words on its first
-       screen can have been read (firstScreen; 4 s at the least): a short
-       poem has nowhere to scroll, and is read all the same.
-     - after twenty pages in a row and half an hour without a touch it turns
-       no more pages (ASLEEP_PAGES, ASLEEP_MS).
-   ═══════════════════════════════════════════════════════════════════════ */
+A PHONE IN A POCKET must not read the whole Bible:
+- a page begun at its top is not over before the words on its first screen can have been read (firstScreen; 4 s at the
+  least): a short poem has nowhere to scroll, and is read all the same.
+- after twenty pages in a row and half an hour without a touch it turns no more pages (ASLEEP_PAGES, ASLEEP_MS).
+═══════════════════════════════════════════════════════════════════════ */
 
 import { AudioPlayer } from '../utils/audio-player.js';
 import { isSongKey } from '../utils/audio-track.js';
@@ -105,6 +57,7 @@ import { watchShareSheet } from '../utils/copy-share.js';
 import { listensFrom } from '../utils/listen-from.js';
 import { turnPage } from '../utils/page-turn.js';
 import { hearAll } from '../utils/reader-hand.js';
+import { prefersReducedMotion } from '../utils/reduced-motion.js';
 import { pageCovered, pageLifted } from './use-note-place.js';
 
 // A stall or background tab must lose motion, not bank it.
@@ -156,15 +109,7 @@ function within(v, min, max, none) {
 /** Clamp a lines-per-minute speed into the supported range. */
 export const clampLpm = (v) => within(v, MIN_LPM, MAX_LPM, DEFAULT_LPM);
 
-/**
- * End-of-page dwell before an auto-advance, in ms, clamped to the range both
- * writers offer (0 = no pause, 15s = a long sit with the closing line):
- * the Settings slider and the pill's ± stepper. Legacy preset values
- * (1500/2500/4000/6000) all fall inside it.
- *
- * Lives here rather than with the provider that used to own it so the pill
- * can clamp its own stepper without importing its parent (a cycle).
- */
+/** The wait at a page's end before the next one, in ms, within the range the Settings slider and the pill's stepper offer. */
 export const clampEndDwell = (v) => within(v, 0, 15000, 2500);
 
 /**
@@ -226,11 +171,10 @@ function lineHeightOf(node) {
 const END_STOP_FRACTION = 2 / 3;
 
 /**
- * W45: a touchend/touchcancel ends the reader's touch only when no other finger
- * is still down (lifting one of two must not start the resume countdown).
- * @param {any} e
- * @returns {boolean}
- */
+* A finger lifted ends the touch only when no other is still down.
+* @param {any} e
+* @returns {boolean}
+*/
 export function touchLiftEnds(e) {
   return !(e && e.touches && e.touches.length > 0);
 }
@@ -342,8 +286,7 @@ export function createAutoScroll(io) {
   let title = 0;          // where the title has passed (titleEnd)
   let titleLines = 0;     // the lines its words would fill
   let metricsAt = 0;
-  // W45: this run began below the end of the text (the reader was in the
-  // footnotes): it runs on to the real bottom instead of clamping back up.
+  // begun below the end of the text (in the footnotes): it runs on to the real bottom, never back up
   let pastEnd = false;
 
   // The run a touch left owed
@@ -352,7 +295,6 @@ export function createAutoScroll(io) {
   let heard = null;       // what the voice was reading already when the run gave way
   let liftedAt = 0;       // pageLifted() as the page last moved by itself
 
-  // Advance bookkeeping
   // Of what stood on the screen as this page began, the lines he cannot have read yet (firstScreen); null before that.
   let unread = null;
   let touchedAt = 0, turned = 0;   // when he last gave a sign of life, and the pages turned since
@@ -424,9 +366,9 @@ export function createAutoScroll(io) {
     if (pastEnd) endTarget = Math.max(endTarget, bottomOf(el));
   }
 
-  /** Metrics for a run starting at `pos` (W45: below the text's end = run to the bottom). `lift`: how much of that is not
-   *  the reader's doing. `again`: he pressed play where the text ends. The footnotes are left to read, if it has any; where
-   *  the page does not turn by itself it goes to the bottom in any case, or the button would do nothing. */
+  /** Metrics for a run starting at `pos` (below the text's end: run to the bottom). `lift`: how much of that is not
+  *  the reader's doing. `again`: he pressed play where the text ends. The footnotes are left to read, if it has any; where
+  *  the page does not turn by itself it goes to the bottom in any case, or the button would do nothing. */
   function startMetrics(el, lift = 0, again = false) {
     pastEnd = false;
     refreshMetrics(el, true);
@@ -578,8 +520,7 @@ export function createAutoScroll(io) {
   function doAdvance() {
     dwellToken = null;
     if (destroyed || state !== 'enddwell') return;
-    // W45: never turn the page behind a sheet opened during the dwell, or under a
-    // live selection: it waits for them as a touch does, and dwells again.
+    // not behind a sheet opened during the wait, or under chosen words: it waits for them as a touch does, and waits again
     if (io.isCovered() || io.hasSelection()) { owe(); return; }
     setState('advancing');
     try {
@@ -749,11 +690,7 @@ export function createAutoScroll(io) {
     moved() {
       if (!down && owed()) resumeSoon();
     },
-    /**
-     * A navigation this controller did not initiate (a swipe, a tap, a deep
-     * link). Always a hard stop: motion continuing onto a page the reader
-     * chose themselves is disorienting. The same for Find ('modal').
-     */
+    /** A page the reader chose himself (a swipe, a tap, a link), and Find ('modal'): always a hard stop. */
     externalNav(reason = 'nav') {
       if (destroyed) return;
       clearTimers();
@@ -866,7 +803,7 @@ export function useAutoScroll(scrollRef, viewRef, opts) {
         return (status === 'playing' || status === 'loading') && !isSongKey(queue[qi].key) ? listensFrom + queue[0].url : null;
       },
       lifted: pageLifted,
-      reducedMotion: () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches,
+      reducedMotion: prefersReducedMotion,
       setKeepScreenOn: (on) => {
         // audio2-1: the bridge's holder ORs this hold with the reader's setting, so neither can drop the other.
         if (typeof PlatformBridge !== 'undefined') PlatformBridge.holdScreenOn(on);
@@ -884,7 +821,7 @@ export function useAutoScroll(scrollRef, viewRef, opts) {
     // press on the column itself (its scrollbar, its margin).
     const opens = (/** @type {any} */ e) => e.target !== scrollRef.current && (e.key ? /^(Enter| )$/.test(e.key) : e.type === 'click');
     const onDown = (/** @type {any} */ e) => ctrl.pointerDown(e.type === 'mousedown' ? 'mouse' : 'finger', opens(e));
-    const onUp = (/** @type {any} */ e) => { if (touchLiftEnds(e)) ctrl.pointerUp(); }; // W45: not while a finger is still down
+    const onUp = (/** @type {any} */ e) => { if (touchLiftEnds(e)) ctrl.pointerUp(); }; // not while a finger is still down
     const onVis = () => { if (document.visibilityState === 'hidden') ctrl.hidden(); };
     // Capture phase, passive: the yield must not be starvable by the pager's
     // or the tap-suppressor's own handlers, and it never needs to cancel.
@@ -927,8 +864,7 @@ export function useAutoScroll(scrollRef, viewRef, opts) {
     };
   }, [scrollRef, viewRef, enabled]);
 
-  // A navigation we did not initiate is a hard stop. Our own auto-advance
-  // sets selfNavRef first, so it passes through without stopping itself.
+  // Another page is a hard stop. The page turned here sets selfNavRef first, and goes through.
   const placeKey = opts.placeKey;
   React.useEffect(() => {
     const ctrl = ctrlRef.current;
