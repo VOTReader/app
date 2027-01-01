@@ -46,7 +46,7 @@ export const RecentNavStore = extendStore(
      * their most recent writes.
      * @returns {NavItemRecord[]}
      */
-    list() { return this._load().slice(0, 20); },
+    list() { return this._load().filter(Boolean).slice(0, 20); },   // a damaged backup may have brought a null: the link picker stood on it
 
     /**
      * Insert a nav item at the top of the list. No-op when item is null
@@ -66,7 +66,7 @@ export const RecentNavStore = extendStore(
       if (this._shouldDefer('add', item)) return;
       let data = this._load();
       const sig = recentNavSig(item);
-      data = data.filter(x => recentNavSig(x) !== sig);
+      data = data.filter((x) => x && recentNavSig(x) !== sig);
       data.unshift({ ...item, ts: Date.now() });
       data = data.slice(0, 30);
       this._cache = data;

@@ -798,6 +798,13 @@ describe('recents', () => {
      ═══════════════════════════════════════════════════════════════════ */
 
   describe('RecentNavStore — add()', () => {
+    it('a null out of a damaged backup is no place he was at', () => {
+      RecentNavStore.replaceAll([null, mkItem('letter', { letterId: 'the-wide-path' })]);
+      expect(RecentNavStore.list().map((x) => x.letterId)).toEqual(['the-wide-path']);
+      RecentNavStore.add(mkItem('letter', { letterId: 'the-wide-path' }));
+      expect(RecentNavStore.list()).toHaveLength(1);
+    });
+
     it('dedups on the 5-tuple (kind, bookId, chapter, letterId, entryId)', () => {
       RecentNavStore.add(mkItem('bible-ch', { bookId: 'genesis', chapter: 1 }));
       RecentNavStore.add(mkItem('letter', { letterId: 'the-wide-path' }));
