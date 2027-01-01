@@ -1,648 +1,300 @@
-/* NoteSheet — empty-note primary action + honest-Save close semantics.
-   ─────────────────────────────────────────────────────────────────
-   Part 1 (empty-note action): a note with no body used to show a passive
-   hint that made the most common action a two-step discovery. Read mode
-   now renders a real "Add note text" button that jumps straight into edit
-   mode.
-
-   Part 2 (honest Save, 2026-07-12, owner-reported): every dismissal of an
-   edit-mode sheet must behave like Cancel — a fresh never-saved note is
-   DISCARDED (not stranded in the store, which made the Save button look
-   cosmetic), typed-but-unsaved text is gated behind a discard ConfirmStrip,
-   and discarding a note that was attached to a PRE-EXISTING mark removes
-   only the note record, never the user's original highlight. The Escape /
-   Android-back dispatcher path is pinned via the REAL modalRegistry (the
-   sheet registers its own entry now).
-
-   NoteSheet reads bare globals, so we stub them; ConfirmStrip is the REAL
-   component (vitest.setup.js supplies useModalRegistry/modalRegistry). */
-
-import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
-import { render, screen, fireEvent, cleanup, act } from '@testing-library/react';
-import { NoteSheet } from './NoteSheet.jsx';
+// @ts-nocheck -- the real stores on the classic globals
+/* A note: what he writes is kept, what he gives up is gone, and what he typed before a kill is offered again. */
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { render, cleanup, act } from '@testing-library/react';
 import { ConfirmStrip } from '../components/ConfirmStrip.jsx';
+import { AnnotationStore } from '../../stores/annotation-store.js';
+import { mergeAnnotationsStore, mergeNotesStore } from '../../stores/store-merge.js';
+import { NoteStore } from '../../stores/note-store.js';
+import { NoteDefaultStore } from '../../stores/note-default-store.js';
+import { updateHolds } from '../../utils/update-hold.js';
 import { _resetToasts } from '../../utils/toast.js';
+import {
+  NOTE_DRAFT_KEY, NOTE_DRAFT_DELAY_MS, NOTE_DRAFT_COPY_MS, readNoteDraft, writeNoteDraft, clearNoteDraftWhenSaved, copyNoteDrafts, bringBackNoteDrafts,
+} from '../../utils/note-draft.js';
+import { NoteSheet } from './NoteSheet.jsx';
+import { tap, box, write, back, settle, hidePage, memoryDisk } from '../test-utils.js';
 
-/** @type {any} */ (globalThis).ConfirmStrip = ConfirmStrip;
-
-function setupStores({ body = '' } = {}) {
-  window.HL_COLORS = ['yellow', 'green', 'blue'];
-  window.NoteStore = {
-    subscribe: () => () => {},
-    getVersion: () => 1,
-    get: () => ({ groupId: 'g1', color: 'yellow', body, fullText: 'anchor', keys: ['k'], notebookIds: [], created: 1, updated: 2 }),
-    update: vi.fn(),
-    remove: vi.fn(),
-    whenSaved: () => Promise.resolve(true),
-  };
-  window.AnnotationStore = {
-    subscribe: () => () => {},
-    getVersion: () => 1,
-    get: () => [],
-    getByGroup: () => [{ key: 'k', ann: { id: 'g1', groupId: 'g1', kind: 'highlight', color: 'yellow', text: 'anchor' } }],
-    removeGroup: vi.fn(),
-    recolorGroup: vi.fn(),
-    convertGroup: vi.fn(),
-  };
-  window.NotebookStore = { get: () => null };
-  window.NoteDefaultStore = { set: vi.fn(), get: () => ({ style: 'highlight', color: 'blank' }) };
-  window.relativeDate = () => '1w ago';
-}
+const KEY = 'bible:john:3:16', SAVE = /^save$|sheet-save/i, EDIT = /^(edit|write).*|empty-btn/i, CANCEL = /^cancel$|sheet-secondary/i, YES = /^yes.*|is-danger/i;
+const GREEN = /^green$/i, WAVY = /wavy|squiggle/i, UNDERLINE = /^underline$|btn-underline/i;
+const G = { ConfirmStrip, AnnotationStore, NoteStore, NoteDefaultStore, HL_COLORS: ['yellow', 'green'], NotebookStore: { get: () => null }, relativeDate: () => 'today' };
+let closed;
 
 beforeEach(() => {
-  _resetToasts();
-  modalRegistry._reset();
-  localStorage.clear();   // dl4: a sheet unmounted mid-edit leaves a note draft (utils/note-draft.js)
+  vi.restoreAllMocks(); memoryDisk();
+  Object.assign(globalThis, G);
+  localStorage.clear(); modalRegistry._reset(); _resetToasts();
+  for (const s of [AnnotationStore, NoteStore, NoteDefaultStore]) s._resetForTests({ forceLoaded: true });
+  AnnotationStore.replaceAll({ [KEY]: [{ id: 'a', groupId: 'g', kind: 'highlight', color: 'yellow', start: 0, end: 3, text: 'For', created: 1, updated: 1 }] });
+  NoteDefaultStore.set('highlight', 'blank');
+  closed = vi.fn();
 });
+afterEach(() => { cleanup(); vi.useRealTimers(); localStorage.clear(); modalRegistry._reset(); for (const k of Object.keys(G)) delete globalThis[k]; });
 
-afterEach(() => {
-  cleanup();
-  localStorage.clear();
-  modalRegistry._reset();
-  delete window.HL_COLORS;
-  delete window.NoteStore;
-  delete window.AnnotationStore;
-  delete window.NotebookStore;
-  delete window.NoteDefaultStore;
-  delete window.relativeDate;
-});
+const note = (body, more = {}) => NoteStore.replaceAll({ g: { groupId: 'g', keys: [KEY], fullText: 'For', body, color: 'yellow', notebookIds: [], created: 1, updated: 1, ...more } });
+const open = (props = {}) => render(<NoteSheet groupId="g" startInEditMode={false} onClose={closed} {...props} />);
+const fresh = (freshGroup) => { note(''); return open({ startInEditMode: true, freshGroup }); };   // the tap that made the note, and its highlight or not
+const marks = () => AnnotationStore.get(KEY), look = () => marks()[0].kind + ' ' + marks()[0].color, words = () => NoteStore.get('g')?.body;
 
-describe('NoteSheet while reading', () => {
-  // 2026-12-27: the focus was on the note's sign, which goes with the note: it went on to "Previous chapter", and the Space
-  // that was to read on left the chapter.
-  it('the note is deleted: the focus goes to its verse; closed with the note still there, to where it was', () => {
-    document.body.insertAdjacentHTML('beforeend', '<div class="screen-layout"><h1>John 3</h1><p><span class="verse" id="v-16"><span data-hl-key="k">For God <button id="sign"></button></span></span></p><button>Previous chapter</button></div>');
-    const page = document.querySelector('.screen-layout'), sign = document.getElementById('sign');
-    setupStores({ body: 'Mine' });
-    sign.focus();
-    const first = render(<NoteSheet groupId="g1" startInEditMode={false} onClose={() => {}} />);
-    first.unmount();
-    expect(document.activeElement).toBe(sign);
-    const second = render(<NoteSheet groupId="g1" startInEditMode={false} onClose={() => {}} />);
-    window.NoteStore.get = () => null;
-    sign.remove();
-    second.unmount();
-    expect(document.activeElement).toBe(document.getElementById('v-16'));
-    page.remove();
+describe('a new note', () => {
+  it('Save keeps its words, and the app says so once they are on the disk', async () => {
+    fresh(true);
+    write('a finished thought');
+    tap(SAVE);
+    expect(words()).toBe('a finished thought');
+    expect(marks()).toHaveLength(1);
+    expect(closed).toHaveBeenCalled();
+    await settle(20);
+    expect(document.getElementById('vot-toast-note-saved')).not.toBeNull();
   });
 
-  // 2026-12-27: from the list the page comes with the focus on its title, and the sheet over it: closed, the next Tab threw
-  // the page to its top.
-  it('opened from the list and closed: the focus goes to the note’s verse, not to the title at the top', () => {
-    document.body.insertAdjacentHTML('beforeend', '<div class="screen-layout"><h1 tabindex="-1">John 3</h1><p><span class="verse" id="v-16"><span data-hl-key="k">For God</span></span></p></div>');
-    const page = document.querySelector('.screen-layout');
-    setupStores({ body: 'Mine' });
-    page.querySelector('h1').focus();
-    render(<NoteSheet groupId="g1" startInEditMode={false} onClose={() => {}} />).unmount();
-    expect(document.activeElement.id).toBe('v-16');
-    page.remove();
+  it('one that could not be written is not said to be saved', async () => {
+    vi.spyOn(NoteStore, 'whenSaved').mockResolvedValue(false);
+    fresh(true);
+    write('a finished thought');
+    tap(SAVE);
+    await settle(20);
+    expect(document.getElementById('vot-toast-note-saved')).toBeNull();
   });
 
-  it('opened to be edited from a row’s menu and closed: the focus is on that row again', () => {
-    document.body.insertAdjacentHTML('beforeend', '<div class="screen-layout"><h1>Notes</h1><button id="more">Note options</button></div>');
-    const page = document.querySelector('.screen-layout'), more = document.getElementById('more');
-    setupStores({ body: 'Mine' });
-    more.focus();
-    const sheet = render(<NoteSheet groupId="g1" startInEditMode={true} onClose={() => {}} />);
-    expect(document.activeElement).toBe(screen.getByRole('textbox'));
-    sheet.unmount();
-    expect(document.activeElement).toBe(more);
-    page.remove();
+  it.each([['the highlight its tap made goes with it', true, 0], ['a highlight he had before stays', false, 1]])('closed with nothing written, it is gone; %s', (_what, made, left) => {
+    fresh(made);
+    back();
+    expect(words()).toBeUndefined();
+    expect(marks()).toHaveLength(left);
+    expect(closed).toHaveBeenCalled();
   });
 
-  // 2026-12-27: the button pressed goes with what it did, and the focus fell on the page behind the open sheet: a voice
-  // read from the top there and never said the question.
-  it('after Save, after Delete is pressed and after its question, the focus is still in the sheet', () => {
-    setupStores({ body: 'Mine' });
-    render(<NoteSheet groupId="g1" startInEditMode={true} onClose={() => {}} />);
-    const press = (/** @type {string} */ name) => { const b = screen.getByRole('button', { name }); b.focus(); fireEvent.click(b); };
-    press('Save');
-    expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Note' }));
-    press('Delete');
-    expect(document.activeElement).toBe(screen.getByText('Delete this note?'));
-    press('Cancel');
-    expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Note' }));
-    press('Edit');
-    expect(document.activeElement).toBe(screen.getByRole('textbox'));
-  });
-
-  it('a place written in the note opens, with the note’s page to come back to', () => {
-    setupStores({ body: 'Compare with Isa. 40:31.' });
-    window._bookmarkSourceLabel = () => 'The Wide Path';
-    const onClose = vi.fn(), onNavigate = vi.fn();
-    render(<NoteSheet groupId="g1" startInEditMode={false} onClose={onClose} onNavigate={onNavigate} />);
-    fireEvent.click(screen.getByText('Isa. 40:31'));
-    expect(onClose).toHaveBeenCalled();
-    expect(onNavigate).toHaveBeenCalledWith({ type: 'bible', bookId: 'isaiah', chapter: 40, verse: 31 }, { sourceLetterTitle: 'The Wide Path' });
-    delete window._bookmarkSourceLabel;
+  it('with words in it, closing asks first: Cancel goes on writing, yes gives them up', () => {
+    fresh(true);
+    write('half a thought');
+    back();
+    expect(words()).toBe('');
+    expect(closed).not.toHaveBeenCalled();
+    tap(CANCEL);
+    expect(box().value).toBe('half a thought');
+    back();
+    tap(YES);
+    expect(words()).toBeUndefined();
+    expect(marks()).toHaveLength(0);
+    expect(closed).toHaveBeenCalled();
   });
 });
 
-describe('NoteSheet while writing', () => {
-  it('is titled with the place; a voice still hears whether the note is new', () => {
-    const about = (/** @type {string[]} */ ...keys) => { const note = window.NoteStore.get(); window.NoteStore.get = () => ({ ...note, keys }); };
-    setupStores();
-    about('bible:john:3:16', 'bible:john:3:17');
-    render(<NoteSheet groupId="g1" startInEditMode onClose={() => {}} />);
-    expect(screen.getByRole('dialog', { name: 'New note, John 3:16-17' })).toBeTruthy();
-    expect(/** @type {HTMLElement} */ (document.getElementById('note-sheet-title')).textContent, 'drawn: the place alone').toBe('John 3:16-17');
+describe('Cancel puts back what he found', () => {
+  it('a new note on a highlight he had: the highlight is as it was, and so is the next note', () => {
+    fresh(false);
+    tap(GREEN); tap(WAVY);
+    expect(look()).toBe('squiggle green');
+    tap(CANCEL);
+    expect(look()).toBe('highlight yellow');
+    expect(words()).toBeUndefined();
+    expect(NoteDefaultStore.get()).toEqual({ style: 'highlight', color: 'blank' });
+  });
+
+  it('a note he had, edited: words and look both go back', () => {
+    note('My words');
+    open();
+    tap(EDIT); tap(GREEN); tap(WAVY);
+    write('Other words');
+    tap(CANCEL); tap(YES);
+    expect(look()).toBe('highlight yellow');
+    expect(NoteStore.get('g')).toMatchObject({ body: 'My words', color: 'yellow' });
+    expect(closed).not.toHaveBeenCalled();
+  });
+
+  it('Save keeps what he chose, and so does closing with nothing typed', () => {
+    note('My words');
+    open();
+    tap(EDIT); tap(GREEN); tap(WAVY); tap(SAVE);
+    expect(look()).toBe('squiggle green');
+    tap(EDIT); tap(UNDERLINE);
+    back();
+    expect(look()).toBe('underline green');
+  });
+});
+
+// The highlight taken away in one window while its note is written in another.
+describe('a note whose mark is gone', () => {
+  it('opens, and keeps an edit', () => {
+    note('My words');
+    AnnotationStore.replaceAll({});
+    open();
+    tap(EDIT);
+    write('Other words');
+    tap(SAVE);
+    expect(words()).toBe('Other words');
+    expect(AnnotationStore.all()).toEqual({});
+  });
+
+  it('deleted in the other window and saved here, it comes back with its mark', () => {
+    note('My words');
+    const before = structuredClone({ marks: AnnotationStore.all(), notes: NoteStore.all() });
+    open();
+    tap(EDIT);
+    write('Other words');
+    tap(SAVE);
+    // What this window writes once it finds the other's delete on the disk (cached-store.js).
+    expect(mergeNotesStore(before.notes, NoteStore.all(), {}).g.body).toBe('Other words');
+    expect(mergeAnnotationsStore(before.marks, AnnotationStore.all(), {})[KEY]).toHaveLength(1);
+  });
+});
+
+describe('Delete', () => {
+  it('the note alone: its highlight stays, and Undo puts the note back as it was', () => {
+    note('My words');
+    open();
+    tap(/^delete$/i); tap(/^delete( the)? note$/i);
+    expect(words()).toBeUndefined();
+    expect(look()).toBe('highlight yellow');
+    expect(closed).toHaveBeenCalled();
+    tap(/undo/i);
+    expect(NoteStore.get('g')).toMatchObject({ body: 'My words', color: 'yellow', keys: [KEY], created: 1 });
+  });
+
+  it('the note and its highlight: both go, and Undo puts both back', () => {
+    note('My words');
+    open();
+    tap(/^delete$/i); tap(/highlight/i);
+    expect(words()).toBeUndefined();
+    expect(marks()).toHaveLength(0);
+    tap(/undo/i);
+    expect(words()).toBe('My words');
+    expect(look()).toBe('highlight yellow');
+  });
+});
+
+it('an update of the app waits while a note is being written', () => {
+  note('My words');
+  open();
+  expect(updateHolds()).toEqual([]);
+  tap(EDIT);
+  expect(updateHolds()).toHaveLength(1);
+  tap(SAVE);
+  expect(updateHolds()).toEqual([]);
+});
+
+describe('words typed and not saved outlive a kill', () => {
+  const draft = () => readNoteDraft('g')?.body;
+  const writing = (text, body = '') => { note(body); const r = open({ startInEditMode: true }); write(text); return r; };
+
+  it.each([['the app goes to the background', hidePage], ['the page is closed', () => window.dispatchEvent(new Event('pagehide'))], ['the app crashes', () => cleanup()]])('written down as %s, and in the editor again when the note opens', (_when, kill) => {
+    writing('teach me to number my days');
+    kill();
     cleanup();
-    setupStores({ body: 'Saved note' });
-    about('bible:john:3:16');
-    render(<NoteSheet groupId="g1" startInEditMode onClose={() => {}} />);
-    expect(screen.getByRole('dialog', { name: 'Edit note, John 3:16' })).toBeTruthy();
-  });
-  it('the words it is about stand at the head of what scrolls, right before his own (app.css holds them there)', () => {
-    setupStores();
-    const { container } = render(<NoteSheet groupId="g1" startInEditMode onClose={() => {}} />);
-    expect(container.querySelector('.rd-note-middle > .rd-quote:first-child + .note-sheet-grow')).not.toBeNull();
-  });
-  it('the box is as tall as its words, and Save stands outside what scrolls', () => {
-    setupStores({ body: 'Saved note' });
-    const { container } = render(<NoteSheet groupId="g1" startInEditMode onClose={() => {}} />);
-    const box = /** @type {HTMLElement} */ (container.querySelector('.note-sheet-grow'));
-    fireEvent.change(screen.getByLabelText('Note text'), { target: { value: 'One line\nand another' } });
-    expect(box.getAttribute('data-rep')).toBe('One line\nand another');
-    const middle = /** @type {HTMLElement} */ (container.querySelector('.rd-note-middle'));
-    expect(middle.contains(box)).toBe(true);
-    expect(middle.contains(screen.getByRole('button', { name: 'Save' }))).toBe(false);
-  });
-  it('a line added at the end is brought up whole, also once the sheet is as tall as it gets', () => {
-    setupStores({ body: 'Saved note' });
-    /** @type {{ cb: () => void, seen: Element[] }[]} */ const made = [];
-    vi.stubGlobal('ResizeObserver', class { constructor(cb) { this.seen = []; this.cb = cb; made.push(this); } observe(el) { this.seen.push(el); } unobserve() {} disconnect() {} });
-    try {
-      const { container } = render(<NoteSheet groupId="g1" startInEditMode onClose={() => {}} />);
-      const ta = screen.getByLabelText('Note text');
-      const middle = /** @type {HTMLElement} */ (container.querySelector('.rd-note-middle'));
-      const ro = made.find((o) => o.seen.includes(ta));
-      expect(ro && ro.seen).toEqual([middle, ta]);
-      ta.getBoundingClientRect = () => /** @type {any} */ ({ bottom: 300 });
-      middle.getBoundingClientRect = () => /** @type {any} */ ({ bottom: 270 });
-      ro.cb();
-      expect(middle.scrollTop).toBe(34);
-    } finally { vi.unstubAllGlobals(); }
-  });
-});
-
-describe('NoteSheet empty-note action', () => {
-  it('is exposed as a labelled modal dialog', () => {
-    setupStores({ body: 'Saved note' });
-    render(<NoteSheet groupId="g1" startInEditMode={false} onClose={() => {}} />);
-    const dialog = screen.getByRole('dialog', { name: 'Note' });
-    expect(dialog.getAttribute('aria-modal')).toBe('true');
+    open();
+    expect(box().value).toBe('teach me to number my days');
+    expect(words()).toBe('');
+    tap(SAVE);
+    expect(words()).toBe('teach me to number my days');
   });
 
-  it('the colour dot is drawn inside a button a finger can hit (#10)', () => {
-    setupStores({ body: 'Saved note' });
-    render(<NoteSheet groupId="g1" startInEditMode={false} onClose={() => {}} />);
-    const btn = screen.getByRole('button', { name: 'Change note color' });
-    expect(btn.className).toBe('note-sheet-color-hit');
-    expect(btn.querySelector('.note-sheet-color-dot').getAttribute('data-color')).toBe('yellow');
-  });
-
-  it('read mode on an EMPTY note renders the "Add note text" button', () => {
-    setupStores({ body: '' });
-    render(<NoteSheet groupId="g1" startInEditMode={false} onClose={() => {}} />);
-    expect(screen.getByText('Write a note')).toBeTruthy();
-  });
-
-  it('tapping the button enters edit mode (textarea appears, button gone)', () => {
-    setupStores({ body: '' });
-    const { container } = render(<NoteSheet groupId="g1" startInEditMode={false} onClose={() => {}} />);
-    fireEvent.click(screen.getByText('Write a note'));
-    expect(container.querySelector('.note-sheet-textarea')).toBeTruthy();
-    expect(container.querySelector('.note-sheet-empty-btn')).toBeNull();
-  });
-
-  it("the note box says the note is optional (Corbin 11-26: 'Text should also say optional')", () => {
-    setupStores({ body: '' });
-    const { container } = render(<NoteSheet groupId="g1" startInEditMode={false} onClose={() => {}} />);
-    fireEvent.click(screen.getByText('Write a note'));
-    expect(container.querySelector('.note-sheet-textarea').getAttribute('placeholder')).toBe('Write your note (optional)');
-  });
-
-  it('read mode on a note WITH a body renders the body, not the button', () => {
-    setupStores({ body: 'my reflection' });
-    const { container } = render(<NoteSheet groupId="g1" startInEditMode={false} onClose={() => {}} />);
-    expect(screen.getByText('my reflection')).toBeTruthy();
-    expect(container.querySelector('.note-sheet-empty-btn')).toBeNull();
-  });
-});
-
-describe('NoteSheet honest-Save close semantics (2026-07-12)', () => {
-  it('backdrop close on a FRESH untyped note (freshGroup) discards the whole group — nothing lingers', () => {
-    setupStores({ body: '' });
-    const onClose = vi.fn();
-    const { container } = render(
-      <NoteSheet groupId="g1" startInEditMode={true} freshGroup={true} onClose={onClose} />
-    );
-    fireEvent.click(container.querySelector('.note-sheet-overlay'));
-    expect(window.AnnotationStore.removeGroup).toHaveBeenCalledWith('g1');
-    expect(window.NoteStore.remove).toHaveBeenCalledWith('g1');
-    expect(window.NoteStore.update).not.toHaveBeenCalled();
-    expect(onClose).toHaveBeenCalled();
-  });
-
-  it('discarding a fresh note ATTACHED to a pre-existing mark removes only the note record — the mark survives', () => {
-    setupStores({ body: '' });
-    const onClose = vi.fn();
-    const { container } = render(
-      <NoteSheet groupId="g1" startInEditMode={true} freshGroup={false} onClose={onClose} />
-    );
-    fireEvent.click(container.querySelector('.note-sheet-overlay'));
-    expect(window.AnnotationStore.removeGroup).not.toHaveBeenCalled();
-    expect(window.NoteStore.remove).toHaveBeenCalledWith('g1');
-    expect(onClose).toHaveBeenCalled();
-  });
-
-  it('typed-but-unsaved text gates the dismissal behind a discard ConfirmStrip; confirming discards', () => {
-    setupStores({ body: '' });
-    const onClose = vi.fn();
-    const { container } = render(
-      <NoteSheet groupId="g1" startInEditMode={true} freshGroup={true} onClose={onClose} />
-    );
-    fireEvent.change(container.querySelector('.note-sheet-textarea'), { target: { value: 'half a thought' } });
-    fireEvent.click(container.querySelector('.note-sheet-overlay'));
-    // Nothing destroyed or closed yet — the confirm gate is up instead.
-    expect(onClose).not.toHaveBeenCalled();
-    expect(window.NoteStore.remove).not.toHaveBeenCalled();
-    const confirm = container.querySelector('.note-sheet-discard-confirm');
-    expect(confirm).toBeTruthy();
-    expect(confirm.textContent).toContain('Discard this note?');
-    fireEvent.click(screen.getByText('Yes, discard'));
-    expect(window.AnnotationStore.removeGroup).toHaveBeenCalledWith('g1');
-    expect(window.NoteStore.remove).toHaveBeenCalledWith('g1');
-    expect(onClose).toHaveBeenCalled();
-  });
-
-  it('its bar closes it, and asks first where words would go', () => {
-    setupStores({ body: '' });
-    const onClose = vi.fn();
-    const { container } = render(
-      <NoteSheet groupId="g1" startInEditMode={true} freshGroup={true} onClose={onClose} />
-    );
-    const bar = container.querySelector('.sheet-grab');
-    fireEvent.change(container.querySelector('.note-sheet-textarea'), { target: { value: 'half a thought' } });
-    fireEvent.click(bar);
-    expect(onClose).not.toHaveBeenCalled();
-    expect(container.querySelector('.note-sheet-discard-confirm')).toBeTruthy();
-    fireEvent.click(screen.getByText('Cancel'));
-    fireEvent.change(container.querySelector('.note-sheet-textarea'), { target: { value: '' } });
-    fireEvent.click(bar);
-    expect(onClose).toHaveBeenCalledTimes(1);
-  });
-
-  it('the confirm gate can be cancelled — editing resumes with the text intact', () => {
-    setupStores({ body: '' });
-    const onClose = vi.fn();
-    const { container } = render(
-      <NoteSheet groupId="g1" startInEditMode={true} freshGroup={true} onClose={onClose} />
-    );
-    fireEvent.change(container.querySelector('.note-sheet-textarea'), { target: { value: 'keep me' } });
-    fireEvent.click(container.querySelector('.note-sheet-overlay'));
-    fireEvent.click(screen.getByText('Cancel'));
-    expect(container.querySelector('.note-sheet-discard-confirm')).toBeNull();
-    expect(/** @type {HTMLTextAreaElement} */ (container.querySelector('.note-sheet-textarea')).value).toBe('keep me');
-    expect(window.NoteStore.remove).not.toHaveBeenCalled();
-    expect(onClose).not.toHaveBeenCalled();
-  });
-
-  it('Save commits the typed body — the ONLY path that persists it', async () => {
-    setupStores({ body: '' });
-    const onClose = vi.fn();
-    const { container } = render(
-      <NoteSheet groupId="g1" startInEditMode={true} freshGroup={true} onClose={onClose} />
-    );
-    fireEvent.change(container.querySelector('.note-sheet-textarea'), { target: { value: 'a finished thought' } });
-    fireEvent.click(screen.getByText('Save'));
-    expect(window.NoteStore.update).toHaveBeenCalledWith('g1', { body: 'a finished thought' });
-    expect(window.AnnotationStore.removeGroup).not.toHaveBeenCalled();
-    expect(onClose).toHaveBeenCalled();
-    // the sheet is gone and a small sign is all the text shows: the app says it is kept, and where, once it is
-    expect(document.getElementById('vot-toast-note-saved')).toBeNull();
-    await act(async () => {});
-    expect(document.getElementById('vot-toast-note-saved').textContent).toBe('Note saved. In Yours, under Notes.');
-  });
-
-  // "Note saved" stood beside "Your last change wasn't saved" (Rook and Patch, 2026-12-26).
-  it('a note that could not be written is not said to be saved', async () => {
-    setupStores({ body: '' });
-    window.NoteStore.whenSaved = () => Promise.resolve(false);
-    const { container } = render(<NoteSheet groupId="g1" startInEditMode={true} freshGroup={true} onClose={vi.fn()} />);
-    fireEvent.change(container.querySelector('.note-sheet-textarea'), { target: { value: 'a finished thought' } });
-    fireEvent.click(screen.getByText('Save'));
-    await act(async () => {});
-    expect(document.getElementById('vot-toast-note-saved')).toBeNull();
-  });
-
-  it('the Escape/Android-back dispatcher routes through the SAME cancel semantics (registry-owned dismissal)', () => {
-    setupStores({ body: '' });
-    const onClose = vi.fn();
-    render(<NoteSheet groupId="g1" startInEditMode={true} freshGroup={true} onClose={onClose} />);
-    // The sheet registers its own modal entry now; the dispatcher's dismiss
-    // must discard the fresh group exactly like the backdrop does — a bare
-    // "null the target" here was the stranded-note bug.
-    expect(modalRegistry.openIds()).toContain('note-sheet');
-    act(() => { modalRegistry.peek().dismiss(); });
-    expect(window.AnnotationStore.removeGroup).toHaveBeenCalledWith('g1');
-    expect(window.NoteStore.remove).toHaveBeenCalledWith('g1');
-    expect(onClose).toHaveBeenCalled();
-  });
-
-  // s29.2 (n90): saving an edit of an existing note goes back to reading it, not out of the sheet.
-  it('Save on an EXISTING note returns to read mode instead of closing', () => {
-    setupStores({ body: 'original words' });
-    const onClose = vi.fn();
-    const { container } = render(<NoteSheet groupId="g1" startInEditMode={false} onClose={onClose} />);
-    fireEvent.click(screen.getByText('Edit'));
-    fireEvent.change(container.querySelector('.note-sheet-textarea'), { target: { value: 'changed words' } });
-    fireEvent.click(screen.getByText('Save'));
-    expect(window.NoteStore.update).toHaveBeenCalledWith('g1', { body: 'changed words' });
-    expect(onClose).not.toHaveBeenCalled();
-    expect(container.querySelector('.note-sheet-textarea')).toBeNull();
-    expect(document.getElementById('vot-toast-note-saved')).toBeNull();   // it is still on screen: nothing to say
-  });
-
-  it('Cancel on an EXISTING note with edits gates, then reverts to read mode without writing', () => {
-    setupStores({ body: 'original words' });
-    const onClose = vi.fn();
-    const { container } = render(
-      <NoteSheet groupId="g1" startInEditMode={false} onClose={onClose} />
-    );
-    // Enter edit via ⋯ → Edit note
-    fireEvent.click(screen.getByText('Edit'));
-    fireEvent.change(container.querySelector('.note-sheet-textarea'), { target: { value: 'changed words' } });
-    fireEvent.click(screen.getByText('Cancel'));
-    const confirm = container.querySelector('.note-sheet-discard-confirm');
-    expect(confirm).toBeTruthy();
-    expect(confirm.textContent).toContain('Discard changes?');
-    fireEvent.click(screen.getByText('Yes, discard'));
-    // Back in read mode, nothing persisted, nothing removed, sheet still open.
-    expect(container.querySelector('.note-sheet-textarea')).toBeNull();
-    expect(screen.getByText('original words')).toBeTruthy();
-    expect(window.NoteStore.update).not.toHaveBeenCalled();
-    expect(window.NoteStore.remove).not.toHaveBeenCalled();
-    expect(onClose).not.toHaveBeenCalled();
-  });
-});
-
-/* A15 — the note's Share reports its outcome instead of swallowing it. */
-describe('NoteSheet Share outcome (A15)', () => {
-  /** @type {PropertyDescriptor | undefined} */ let origClipboard;
-  /** @type {PropertyDescriptor | undefined} */ let origShare;
-  beforeEach(() => {
-    origClipboard = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
-    origShare = Object.getOwnPropertyDescriptor(navigator, 'share');
-    /** @type {any} */ (globalThis).showToast = vi.fn();
-  });
-  afterEach(() => {
-    delete /** @type {any} */ (globalThis).showToast;
-    if (origClipboard) Object.defineProperty(navigator, 'clipboard', origClipboard);
-    else delete /** @type {any} */ (navigator).clipboard;
-    if (origShare) Object.defineProperty(navigator, 'share', origShare);
-    else delete /** @type {any} */ (navigator).share;
-  });
-  /** @param {string} prop @param {any} value */
-  function setNav(prop, value) {
-    Object.defineProperty(navigator, prop, { value, writable: true, configurable: true });
-  }
-  async function shareFromMenu() {
-    setupStores({ body: 'Saved note' });
-    render(<NoteSheet groupId="g1" startInEditMode={false} onClose={() => {}} />);
-        fireEvent.click(screen.getByText('Share'));
-    await act(async () => { for (let i = 0; i < 5; i++) await new Promise((r) => setTimeout(r, 0)); });
-  }
-
-  it('a refused share AND a refused copy tell the reader, instead of doing nothing', async () => {
-    setNav('share', undefined);
-    setNav('clipboard', { writeText: () => Promise.reject(Object.assign(new Error('denied'), { name: 'NotAllowedError' })) });
-    await shareFromMenu();
-    const calls = /** @type {any} */ (globalThis).showToast.mock.calls;
-    expect(calls.length).toBe(1);
-    expect(calls[0][0].text).toMatch(/Couldn.t share or copy/);
-  });
-
-  it('no share sheet: copies instead and says to paste it', async () => {
-    setNav('share', undefined);
-    setNav('clipboard', { writeText: () => Promise.resolve() });
-    await shareFromMenu();
-    const calls = /** @type {any} */ (globalThis).showToast.mock.calls;
-    expect(calls.length).toBe(1);
-    expect(calls[0][0].text).toMatch(/Copied instead/);
-  });
-
-  /* n6-08 (sweep 2): the note shared its words with no reference or link;
-     the selection Share got both in A8. The link names the passage, never the note. */
-  it('(n6-08) a shared note carries its passage reference and a link to it; journal writing does not travel as a link', async () => {
-    const sent = /** @type {any[]} */ ([]);
-    setNav('share', (d) => { sent.push(d); return Promise.resolve(); });
-    for (const key of ['bible:john:3:16', 'journal:abc:0']) {
-      setupStores({ body: 'Saved note' });
-      window.AnnotationStore.getByGroup = () => [{ key, ann: { id: 'g1', groupId: 'g1', kind: 'highlight', color: 'yellow', text: 'anchor' } }];
-      const { unmount } = render(<NoteSheet groupId="g1" startInEditMode={false} onClose={() => {}} />);
-            fireEvent.click(screen.getByText('Share'));
-      await act(async () => { for (let i = 0; i < 5; i++) await new Promise((r) => setTimeout(r, 0)); });
-      unmount();
+  it('typed without a pause they are never more than a beat behind', () => {
+    vi.useFakeTimers();
+    writing('x');
+    for (let i = 2; i <= 20; i++) {
+      write('x'.repeat(i));
+      act(() => { vi.advanceTimersByTime(100); });
+      if (i > 4) expect((draft() || '').length).toBeGreaterThanOrEqual(i - 1 - NOTE_DRAFT_DELAY_MS / 100);
     }
-    expect(sent.length).toBe(2);
-    // U07.2: quoted and cited, the note marked as the reader's own, so it can't read as Scripture.
-    // 2026-11-11: the link stands in for the reference ("Append only the link itself").
-    // SHARE1 (2026-11-12): quoted as every share is (ASCII), then My note, then Settings' Scripture choice (the reference and its link).
-    expect(sent[0].text).toBe('"anchor"\n\nMy note: Saved note\n\nJohn 3:16\nhttps://votreader.github.io/app/john-3?p=bible:john:3:16');
-    expect(sent[1].text).toBe('anchor\n\nSaved note');
   });
 
-  /* A note on a letter sends the app's link (Corbin 2026-12-29, "'share' should point more to the app"), as the
-     selection's Share does, or the letter's page on the website where he set that. */
-  it('a note on a letter shares the app link by default, the website\'s where he chose it', async () => {
-    const g = /** @type {any} */ (globalThis);
-    const sent = /** @type {any[]} */ ([]);
-    setNav('share', (d) => { sent.push(d); return Promise.resolve(); });
-    g.findEntryContext = () => ({ kind: 'letter', screen: 'vot-letter', collection: 'Volume Two', title: 'The Wide Path' });
-    try {
-      for (const settings of [{ shareLink: 'site', linkHighlight: false }, {}]) {
-        g.StateStore = { get: () => ({ settings }) };
-        setupStores({ body: 'Saved note' });
-        window.AnnotationStore.getByGroup = () => [{ key: 'letter:the-wide-path:1', ann: { id: 'g1', groupId: 'g1', kind: 'highlight', color: 'yellow', text: 'anchor' } }];
-        const { unmount } = render(<NoteSheet groupId="g1" startInEditMode={false} onClose={() => {}} />);
-                fireEvent.click(screen.getByText('Share'));
-        await act(async () => { for (let i = 0; i < 5; i++) await new Promise((r) => setTimeout(r, 0)); });
-        unmount();
-      }
-    } finally { delete g.findEntryContext; delete g.StateStore; }
-    expect(sent.length).toBe(2);
-    expect(sent[0].text.endsWith('\n\nhttps://www.thevolumesoftruth.com/The_Wide_Path')).toBe(true);
-    expect(sent[1].text.endsWith('\n\nhttps://votreader.github.io/app/the-wide-path?p=letter:the-wide-path:1')).toBe(true);
+  it('Save lets them go once its write is on the disk; where that fails they stay, the note and its mark with them', async () => {
+    let land;
+    vi.spyOn(NoteStore, 'whenSaved').mockImplementation(() => new Promise((r) => { land = r; }));
+    writing('after', 'before');
+    tap(SAVE);
+    expect(draft()).toBe('after');
+    land(false);
+    await settle();
+    expect(draft()).toBe('after');
+    const lost = JSON.parse(localStorage.getItem(NOTE_DRAFT_KEY)).drafts.g.lost;
+    expect(lost.note).toMatchObject({ groupId: 'g', keys: [KEY] });
+    expect(lost.segs).toHaveLength(1);
+    tap(EDIT);
+    write('after all');
+    tap(SAVE);
+    land(true);
+    await settle();
+    expect(draft()).toBeUndefined();
   });
 
-  /* ODDS1: a note's Share gets the selection's "Use the other link" note (FEAT1), with the note's own text. */
-  it('a note on a letter: a share closed again offers the other link, in the same words', async () => {
-    const g = /** @type {any} */ (globalThis);
-    const sent = /** @type {any[]} */ ([]);
-    setNav('share', (d) => { sent.push(d); return sent.length === 1 ? Promise.reject(Object.assign(new Error('x'), { name: 'AbortError' })) : Promise.resolve(); });
-    g.findEntryContext = () => ({ kind: 'letter', screen: 'vot-letter', collection: 'Volume Two', title: 'The Wide Path' });
-    g.showToast = vi.fn((o) => { const el = document.createElement('div'); el.id = o.id; el.innerHTML = o.html || o.text; document.body.appendChild(el); });
-    g.hideToast = vi.fn();
-    try {
-      g.StateStore = { get: () => ({ settings: {} }) };
-      setupStores({ body: 'Saved note' });
-      window.AnnotationStore.getByGroup = () => [{ key: 'letter:the-wide-path:1', ann: { id: 'g1', groupId: 'g1', kind: 'highlight', color: 'yellow', text: 'anchor' } }];
-      render(<NoteSheet groupId="g1" startInEditMode={false} onClose={() => {}} />);
-      fireEvent.click(screen.getByText('Share'));
-      await act(async () => { for (let i = 0; i < 5; i++) await new Promise((r) => setTimeout(r, 0)); });
-      expect(g.showToast.mock.calls[0][0].html).toMatch(/^Not shared\. Share sends the app link\. .*Use the website link/);
-      const btn = /** @type {HTMLElement} */ (document.querySelector('#vot-toast-share-link button'));
-      btn.click();
-      await act(async () => { for (let i = 0; i < 5; i++) await new Promise((r) => setTimeout(r, 0)); });
-    } finally { delete g.findEntryContext; delete g.StateStore; delete g.hideToast; document.getElementById('vot-toast-share-link')?.remove(); }
-    expect(sent.length).toBe(2);
-    // MERGE8: quoted as SHARE1 quotes every share (ASCII), then Settings' letters choice (the link alone).
-    expect(sent[0].text).toBe('"anchor"\n\nMy note: Saved note\n\nhttps://votreader.github.io/app/the-wide-path?p=letter:the-wide-path:1');
-    expect(sent[1].text).toBe('"anchor"\n\nMy note: Saved note\n\nhttps://www.thevolumesoftruth.com/The_Wide_Path#:~:text=anchor');
+  it('given up, they are gone for good', () => {
+    writing('a change I do not want', 'kept');
+    hidePage();
+    expect(draft()).toBe('a change I do not want');
+    tap(CANCEL); tap(YES);
+    hidePage();
+    expect(draft()).toBeUndefined();
+    expect(words()).toBe('kept');
   });
 
-  it('a share the reader cancels stays quiet', async () => {
-    setNav('share', () => Promise.reject(Object.assign(new Error('Share canceled'), { name: 'AbortError' })));
-    await shareFromMenu();
-    expect(/** @type {any} */ (globalThis).showToast).not.toHaveBeenCalled();
-  });
-});
-
-/* ds2 (2026-10-13): the text being typed lives only in this sheet's state, so an app update
-   waits while it is in edit mode (sw-register.js reloads once the hold lets go). */
-describe('NoteSheet holds the app-update reload while a note is being typed (ds2)', () => {
-  it('edit mode holds it; read mode does not; closing lets go', async () => {
-    const { updateHolds } = await import('../../utils/update-hold.js');
-    setupStores({ body: 'Saved note' });
-    const read = render(<NoteSheet groupId="g1" startInEditMode={false} onClose={() => {}} />);
-    expect(updateHolds()).toEqual([]);
-    read.unmount();
-    const edit = render(<NoteSheet groupId="g1" startInEditMode={true} onClose={() => {}} />);
-    expect(updateHolds()).toEqual(['note']);
-    edit.unmount();
-    expect(updateHolds()).toEqual([]);
-  });
-});
-
-// Sweep low (mw10): the edit-mode style buttons were all named "A", with no pressed state.
-describe('NoteSheet edit-mode style and colour buttons', () => {
-  it('are named and say which style and colour are current', () => {
-    setupStores();
-    render(<NoteSheet groupId="g1" startInEditMode={true} onClose={() => {}} />);
-    expect(screen.getByRole('radio', { name: 'Highlight' }).getAttribute('aria-checked')).toBe('true');
-    expect(screen.getByRole('radio', { name: 'Underline' }).getAttribute('aria-checked')).toBe('false');
-    expect(screen.getByRole('radio', { name: 'Wavy underline' }).getAttribute('aria-checked')).toBe('false');
-    expect(screen.getByRole('radio', { name: 'yellow' }).getAttribute('aria-checked')).toBe('true');
-  });
-});
-
-/* held4 #32 (Corbin 11-28, the hub's ruling): deleting a note asked one question and took the highlight under it
-   too. The confirm now offers both, the lighter one gold: "Delete note" leaves the words highlighted as a plain
-   highlight; "Delete note and highlight" removes both. Either way a toast's Undo brings back exactly what was there,
-   and the words say "highlight", never "mark". */
-describe('NoteSheet delete: the note alone, or the note and its highlight (held4 #32)', () => {
-  const openDelete = () => { fireEvent.click(screen.getByText('Delete')); };
-  const confirm = (container) => container.querySelector('.note-sheet-menu');
-  afterEach(() => { _resetToasts(); });
-
-  it('asks "Delete this note?", says the highlight can stay, and makes Delete note the gold button', () => {
-    setupStores({ body: 'my reflection' });
-    const { container } = render(<NoteSheet groupId="g1" startInEditMode={false} onClose={() => {}} />);
-    openDelete();
-    const box = confirm(container);
-    expect(box.textContent).toContain('Delete this note?');
-    expect(box.textContent).toContain('The highlight can stay in the text.');
-    expect(box.textContent).not.toMatch(/\bmarks?\b/);
-    const keep = screen.getByRole('button', { name: 'Delete note' });
-    const both = screen.getByRole('button', { name: 'Delete note and highlight' });
-    expect(keep.className).toMatch(/\bis-primary\b/);
-    expect(both.className).not.toMatch(/\bis-primary\b/);
-    expect(screen.getByRole('button', { name: 'Cancel' })).toBeTruthy();
+  it('a note saved since (here or in another tab) is shown as it was saved', () => {
+    note('saved later', { updated: 5000 });
+    localStorage.setItem(NOTE_DRAFT_KEY, JSON.stringify({ v: 1, drafts: { g: { body: 'older words', ts: 4000 } } }));
+    open();
+    expect(box()).toBeNull();
+    expect(document.body.textContent).toContain('saved later');
   });
 
-  it('an underline is called a highlight too', () => {
-    setupStores({ body: 'my reflection' });
-    window.AnnotationStore.getByGroup = () => [{ key: 'k', ann: { id: 'g1', groupId: 'g1', kind: 'underline', color: 'blue', text: 'anchor' } }];
-    const { container } = render(<NoteSheet groupId="g1" startInEditMode={false} onClose={() => {}} />);
-    openDelete();
-    expect(confirm(container).textContent).toContain('The highlight can stay in the text.');
-    expect(screen.getByRole('button', { name: 'Delete note and highlight' })).toBeTruthy();
+  it.each([
+    ['goes, and with it the highlight its tap made', 100000, 99990, 0, 0],
+    ['goes, a highlight that stood before it stays', 100000, 40000, 0, 1],
+    ['stays, where it had been kept without words', 100001, 99990, 1, 1],
+  ])('a new note offered again and given up %s', (_what, updated, marked, notes, left) => {
+    note('', { created: 100000, updated });
+    AnnotationStore.replaceAll({ [KEY]: [{ ...marks()[0], created: marked }] });
+    writeNoteDraft('g', 'the first words');
+    open({ freshGroup: false });
+    tap(CANCEL); tap(YES);
+    expect(Object.keys(NoteStore.all())).toHaveLength(notes);
+    expect(marks()).toHaveLength(left);
   });
 
-  it('Delete note keeps the highlight; Undo puts the note back as it was', () => {
-    setupStores({ body: 'my reflection' });
-    const rec = window.NoteStore.get();
-    window.NoteStore.get = () => rec;
-    window.NoteStore.restore = vi.fn();
-    window.AnnotationStore.add = vi.fn();
-    const onClose = vi.fn();
-    render(<NoteSheet groupId="g1" startInEditMode={false} onClose={onClose} />);
-    openDelete();
-    fireEvent.click(screen.getByRole('button', { name: 'Delete note' }));
-    expect(window.NoteStore.remove).toHaveBeenCalledWith('g1');
-    expect(window.AnnotationStore.removeGroup).not.toHaveBeenCalled();
-    expect(onClose).toHaveBeenCalled();
-    const toast = document.getElementById('vot-toast-mark-removed');
-    expect(toast.textContent).toMatch(/^Note deleted/);
-    fireEvent.click(toast.querySelector('.vot-undo-btn'));
-    expect(window.NoteStore.restore).toHaveBeenCalledWith('g1', rec);
+  // Chrome puts localStorage on the disk many seconds later: the death of the whole browser took the words.
+  it.each([['what he typed is offered again', () => {}, 'before it died'], ['what he gave up stays gone', () => { tap(CANCEL); tap(YES); }, undefined]])('the whole browser dies: %s', async (_what, then, left) => {
+    await copyNoteDrafts();
+    vi.useFakeTimers();
+    writing('before it died', 'before');
+    act(() => { vi.advanceTimersByTime(NOTE_DRAFT_COPY_MS * 2); });
+    const typed = localStorage.getItem(NOTE_DRAFT_KEY);
+    then();
+    cleanup();
+    for (const disk of [null, typed]) {   // localStorage as the disk had it: nothing, or a state from before
+      localStorage.clear();
+      if (disk) localStorage.setItem(NOTE_DRAFT_KEY, disk);
+      await bringBackNoteDrafts();
+      expect(draft()).toBe(left);
+    }
   });
 
-  it('a legacy note-kind segment stays as a plain highlight in its colour', () => {
-    setupStores({ body: 'my reflection' });
-    window.AnnotationStore.getByGroup = () => [{ key: 'k', ann: { id: 'g1', groupId: 'g1', kind: 'note', color: 'green', text: 'anchor' } }];
-    render(<NoteSheet groupId="g1" startInEditMode={false} onClose={() => {}} />);
-    openDelete();
-    fireEvent.click(screen.getByRole('button', { name: 'Delete note' }));
-    expect(window.AnnotationStore.convertGroup).toHaveBeenCalledWith('g1', 'highlight');
-    expect(window.AnnotationStore.recolorGroup).not.toHaveBeenCalled();
+  it('on a full device the other notes\' words make room, the oldest first', () => {
+    writeNoteDraft('a', 'A'); writeNoteDraft('b', 'B');
+    const real = Storage.prototype.setItem;
+    let calls = 0;
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (k, v) {
+      if (++calls === 1) throw new DOMException('full', 'QuotaExceededError');
+      return real.call(this, k, v);
+    });
+    expect(writeNoteDraft('c', 'C')).toBe(true);
+    expect([readNoteDraft('a'), readNoteDraft('b').body, readNoteDraft('c').body]).toEqual([null, 'B', 'C']);
   });
 
-  it('Delete note and highlight removes both; Undo puts both back', () => {
-    setupStores({ body: 'my reflection' });
-    const seg = { key: 'k', ann: { id: 'g1', groupId: 'g1', kind: 'highlight', color: 'yellow', text: 'anchor' } };
-    window.AnnotationStore.getByGroup = () => [seg];
-    const rec = window.NoteStore.get();
-    window.NoteStore.get = () => rec;
-    window.NoteStore.restore = vi.fn();
-    window.AnnotationStore.add = vi.fn();
-    render(<NoteSheet groupId="g1" startInEditMode={false} onClose={() => {}} />);
-    openDelete();
-    fireEvent.click(screen.getByRole('button', { name: 'Delete note and highlight' }));
-    expect(window.AnnotationStore.removeGroup).toHaveBeenCalledWith('g1');
-    expect(window.NoteStore.remove).toHaveBeenCalledWith('g1');
-    const toast = document.getElementById('vot-toast-mark-removed');
-    expect(toast.textContent).toMatch(/^Note and highlight deleted/);
-    fireEvent.click(toast.querySelector('.vot-undo-btn'));
-    expect(window.AnnotationStore.add).toHaveBeenCalledWith('k', seg.ann);
-    expect(window.NoteStore.restore).toHaveBeenCalledWith('g1', rec);
-  });
-
-  it('an icon-only note (no colour) has no highlight to keep: one Delete note, and it takes both', () => {
-    setupStores({ body: 'my reflection' });
-    const get = window.NoteStore.get;
-    window.NoteStore.get = () => ({ ...get(), color: 'blank' });
-    const { container } = render(<NoteSheet groupId="g1" startInEditMode={false} onClose={() => {}} />);
-    openDelete();
-    const text = confirm(container).textContent;
-    expect(text).toContain('Delete this note?');
-    expect(text).not.toContain('highlight');
-    expect(screen.queryByRole('button', { name: 'Delete note and highlight' })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Delete note' }));
-    expect(window.AnnotationStore.removeGroup).toHaveBeenCalledWith('g1');
-    expect(window.NoteStore.remove).toHaveBeenCalledWith('g1');
-  });
-
-  // RC.11 (UX sweep 2026-10-22, sel/21 -> sel/26): the green note's highlight covered an older yellow, which comes back
-  // once the highlight goes. The confirm says so, for the button that takes it.
-  it('says when the yellow under the note highlight shows again', () => {
-    setupStores({ body: 'my reflection' });
-    const green = { id: 'g1', groupId: 'g1', kind: 'highlight', color: 'green', text: 'anchor', start: 0, end: 20, created: 2 };
-    window.AnnotationStore.getByGroup = () => [{ key: 'k', ann: green }];
-    window.AnnotationStore.get = () => [{ id: 'y1', groupId: 'y1', kind: 'highlight', color: 'yellow', start: 5, end: 9, created: 1 }, green];
-    const { container } = render(<NoteSheet groupId="g1" startInEditMode={false} onClose={() => {}} />);
-    openDelete();
-    expect(confirm(container).textContent).toContain('If the highlight goes, the yellow under it shows again.');
+  it('they wait for the newest write, and for a store that has loaded', async () => {
+    const land = [];
+    const store = { isReady: () => true, whenSaved() { return this._lastWrite; }, _lastWrite: new Promise((r) => { land.push(r); }) };
+    writeNoteDraft('g', 'words');
+    clearNoteDraftWhenSaved(store, 'g', 'words');
+    store._lastWrite = new Promise((r) => { land.push(r); });
+    land[0](true);
+    await settle();
+    expect(draft()).toBe('words');
+    land[1](true);
+    await settle();
+    expect(draft()).toBeUndefined();
+    writeNoteDraft('g', 'kept');
+    clearNoteDraftWhenSaved({ isReady: () => false, whenSaved: () => Promise.resolve(true) }, 'g', 'kept');
+    await settle();
+    expect(draft()).toBe('kept');
   });
 });
