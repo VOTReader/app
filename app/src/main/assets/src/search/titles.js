@@ -1,52 +1,26 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   search/titles.js — a title typed the way a reader remembers it (search200 B5)
-   ═══════════════════════════════════════════════════════════════════════
-   A reader looking for a text by its name types it wrong in a handful of ways: a
-   near-synonym ("unwavering" for "steadfast"), a word dropped and another wrong, the
-   words reordered, a typo, a digit for a number word, or the collection's name beside
-   the title ("... words to live by", "... volume 3"). BM25 scores the title as a field
-   among the body's thousands of words, and the Answers topics, which reprint
-   everything, lead such queries with the target past #30 (tri bench, title/hard 44/70).
-   This module scores every title on its own, and names the one the query clearly
-   means, so the engine can admit it as a candidate even when BM25 missed it.
+/* search/titles.js: a title typed the way a reader remembers it: a near-synonym ("unwavering" for "steadfast"), a word dropped,
+   the words reordered, a typo, a digit for a number word, or the collection's name beside it ("... volume 3").
 
-   Titles: every prose unit (doc.title), a study chapter's own title (the part after
-   " — "), each part of a title cut by "..." / ":" / " — ", and every Answers section
-   heading (a centred, wholly bold paragraph). Built from the docs index-builder.js
-   emits and the in-memory ANSWERS entries it reads; the corpus is not re-read.
+   Every title is scored on its own, and the one the query clearly means is named, so the engine can admit it when BM25 missed it:
+   every prose unit's title, a study chapter's own (after " — "), each part of a title cut by "..." / ":" / " — ", and every
+   Answers section heading (a centred, wholly bold paragraph).
 
    SCORE (0..1), the highest of:
-     • level 4, 1.0: the title as typed (case, punctuation, possessives and numbers
-       folded: "2 robes" is "Two Robes", "1st" is "First");
-     • level 3, 0.98: equal once a leading The / A / An / Regarding is stripped;
-     • level 2, coverage: the typed content words against the title's, both ways, each
-       word weighted by its rarity among titles; a word meets another by form (lemma),
-       by a typo, by a shared stem or by a near-synonym, at a credit each (CREDIT). Both
-       sides must be covered TITLE_COVER_MIN; the order of the matched words counts a
-       little ("is X king" still names "X Is King");
-     • level 1, typo: character-trigram Jaccard of the whole title, TITLE_TRIGRAM_MIN
-       or more ("spare therod").
-   NUMBER VETO: a title whose numbers and the query's each hold one the other lacks
-   ("Purity Part Five" for "part six") scores nothing.
-   COLLECTION WORDS ("words to live by", "volume 3", "lord's rebuke", "answers only god
-   can give"...) at the start or end of the query are stripped and scored as a second
-   reading, which leans toward that collection (+0.04, and its long titles may be named
-   by part) and away from the others (x0.85). The query as typed is scored too, so a
-   title holding such a word ("Blessed Hope", "Vision Given to Timothy") still meets it.
-   "Letter" is not a collection word: unit-gist queries use it.
+   • 1.0: the title as typed (case, punctuation, possessives and numbers folded);
+   • 0.98: equal once a leading The / A / An / Regarding is stripped;
+   • coverage: the typed content words against the title's, both ways, each weighted by its rarity among titles; a word meets
+     another by form, typo, shared stem or near-synonym, at a credit each (CREDIT). Both sides must be covered TITLE_COVER_MIN;
+     the order counts a little;
+   • typo: character-trigram Jaccard of the whole title, TITLE_TRIGRAM_MIN or more ("spare therod").
+   A title whose numbers and the query's each hold one the other lacks scores nothing. Collection words at the start or end of
+   the query are stripped and scored as a second reading, which leans toward that collection (+0.04) and away from the others
+   (x0.85). "Letter" is no collection word.
 
-   ADMISSION (admitTitles): the first title scores TITLE_ADMIT or more and leads the
-   next title by TITLE_MARGIN. A gist that reads like two titles has no margin and is
-   not admitted. Same-titled reprints and a numbered series ("Part 1", "Part 2") are
-   one title for the margin and are admitted together, the closest first.
+   ADMISSION (admitTitles): the first title scores TITLE_ADMIT or more and leads the next by TITLE_MARGIN. Same-titled reprints and a
+   numbered series are one title for the margin and are admitted together, the closest first.
+   ONE WORD WRONG (swapTitles): read only where admitTitles names nothing and the shape fits one title alone.
 
-   ONE WORD WRONG (swapTitles, search200 last2): the title's shape typed with a content
-   word of the reader's own in one place ("chosen to teach" for "Given to Teach"), read
-   only where admitTitles names nothing and the shape fits one title alone.
-
-   SEAM: coverage runs through titleCoverage(q, t), replaceable by setTitleCoverage()
-   (B4's align.js can take its place). Pure; chrome108-safe; no dependency.
-   ═══════════════════════════════════════════════════════════════════════ */
+   Coverage runs through titleCoverage(q, t), replaceable by setTitleCoverage(). Pure. */
 
 import { kjvEncode } from './tokenize.js';
 import { lemma } from './passage.js';
@@ -365,7 +339,7 @@ export function* titleSteps(docs, opts) {
   for (const [idx, e] of entries.entries()) {
     yield;
     e.items = e.content.map((tok, k) => ({ tok, wt: weight(e.lems[k]) }));
-    // a number the reader did not type is the series' mark, not a word left out ("calling you out" names "...Out! (Part 1)")
+    // a number the reader did not type is the series' mark, not a word left out
     const plainItems = e.items.filter((/** @type {any} */ x) => !isNum(x.tok));
     e.plainItems = plainItems.length ? plainItems : e.items;
     e.words = e.norm3.split(' ').length;
@@ -411,9 +385,8 @@ function unitKeyOf(/** @type {any} */ doc) {
   return (doc.volumeId || '') + '/' + (doc.letterId || doc.id);
 }
 
-/** A typed word's credit against each title word it can meet (`rel`). A word the search's index holds (`known`) is the
-    word typed, no typo of another ("fame" is no slip for "name"; search200 fix1): its typos are `slips`, met only
-    beside another word of the same title (slipsBeside; search200 fix2). `full` is its credits with its slips. */
+/** A typed word's credit against each title word it can meet (`rel`). A word the search's index holds (`known`) is the word typed,
+    no typo of another: its typos are `slips`, met only beside another word of the same title. `full`: with its slips. */
 function relate(/** @type {any} */ ix, /** @type {string} */ tok, /** @type {((w: string) => boolean) | null} */ known) {
   /** @type {Map<string, number>} */
   const rel = new Map();
@@ -440,10 +413,8 @@ function relate(/** @type {any} */ ix, /** @type {string} */ tok, /** @type {((w
   return { rel, slips, full };
 }
 
-/* A REAL WORD BESIDE A TITLE'S OWN WORDS IS A SLIP OF ITS WORD (search200 fix2). A slip often lands on a real word:
-   "the holy fame" for "The Holy Flame", "born gain" for "Born Again". A word the index holds meets a title word as a
-   typo (its slips) only in a title another typed word meets as itself or a form; alone, or beside words the title
-   lacks, it is the word typed ("fame" names no "In My Name"). */
+/* A slip often lands on a real word ("the holy fame" for "The Holy Flame"): one meets a title word as a typo only in a title
+   another typed word meets as itself or a form; alone it is the word typed ("fame" names no "In My Name"). */
 /**
  * The typed words as one title meets them: a known word's slips join its credits beside another word of this title.
  * @param {Array<{tok: string, wt: number, rel: Map<string, number>, slips: Map<string, number> | null, full: Map<string, number>}>} q
@@ -509,8 +480,8 @@ function order(/** @type {any} */ a, /** @type {any} */ b) {
 }
 /** A unit's (or study chapter's) whole title typed, not a part of a longer one nor a heading inside a text. */
 const whole = (/** @type {any} */ h) => (h.level >= 3 && (h.kind === 'unit' || h.kind === 'chapter') ? 1 : 0);
-/** One name's titles shown in order: the named collection, a whole title over a part ("AWAKEN" over "Awaken... Partake
-    of The Living Bread"), the title as typed, the original before its reprints (Corbin, DECISIONS 10-14), score. */
+/** One name's titles in order: the named collection, a whole title over a part, the title as typed, the original before its
+    reprints, score. */
 function nameOrder(/** @type {any} */ a, /** @type {any} */ b) {
   return (b.hinted ? 1 : 0) - (a.hinted ? 1 : 0) || whole(b) - whole(a) || b.literal - a.literal || a.tier - b.tier || order(a, b);
 }
@@ -587,8 +558,7 @@ function scoreReading(/** @type {any} */ ix, /** @type {string[]} */ w, /** @typ
     if (hints && hints.has(e.collection) && cov.q >= HINT_QUERY_MIN && cov.t >= HINT_TITLE_MIN) s = Math.max(s, SCORE.cover * (0.75 * cov.q + 0.25 * cov.t) * ord);
     if (s > 0) keep(idx, e.kind === 'part' ? s * PART_RATE : s, 2, 'cover');
   }
-  // level 1: a typo the words did not meet ("therod"), by the whole title's trigrams; a typo keeps the
-  // title's length give or take a word (a title inside a longer query, or the reverse, shares trigrams too)
+  // a typo the words did not meet ("therod"), by the whole title's trigrams; a typo keeps the title's length give or take a word
   const q3 = w3.join(' ');
   const qg = trigrams(q3);
   for (const n of [-1, 0, 1]) for (const idx of ix.byWords.get(w3.length + n) || []) {
@@ -629,18 +599,10 @@ function looseOrder(/** @type {any} */ a, /** @type {any} */ b) {
   return (b.hinted ? 1 : 0) - (a.hinted ? 1 : 0) || ownTitle(b) - ownTitle(a) || nameOrder(a, b);
 }
 
-/* A TITLE TYPED WITH ONE WORD WRONG (search200 last2, 2026-10-18). A reader sure of a title's shape and unsure of one
-   of its words types the shape with a word of their own in that word's place: "Given to Teach" as "chosen to teach".
-   The word is no form, typo or near-synonym of the title's, so coverage holds half the typed words and names nothing;
-   BM25 reads two words of three in the letter, and the Answers topics holding all three, far apart, lead it. The
-   title's shape is the evidence: as many words as the title (their lead words off), each in its place the title's
-   own word or a form of it, but for one, where the typed word and the title's are both content words (a small word,
-   a negation or a number changed is another title), with a content word of the title's met beside it. TITLE_SWAP_MIN
-   words or more (a two-word title one word off is one word typed). The weakest reading of all: it names a title only
-   when it is the one reading. One title fits (its reprints, same-titled, are one), in the typed words or with a
-   collection's words taken off (then in that collection only), and scoreTitles named no other. The engine reads it
-   only when admitTitles names nothing, only when no text holds the typed words together, and never for an Answers
-   section heading (search()). */
+/* A TITLE TYPED WITH ONE WORD WRONG ("chosen to teach" for "Given to Teach"): as many words as the title (their lead words
+   off), each in its place the title's own or a form of it, but for one, where the typed word and the title's are both content
+   words, with a content word of the title's met beside it; TITLE_SWAP_MIN words or more. The weakest reading of all: only when
+   one title fits, no text holds the typed words together, and never for an Answers section heading (search()). */
 /** Title words, the lead word off, at least, for a title typed with one word wrong to be read as that title. */
 export const TITLE_SWAP_MIN = 3;
 /** A negation counts as a small word: "attained by human means" is not "Not By Human Means" with one word wrong. */
@@ -703,8 +665,8 @@ function swapReading(/** @type {any} */ ix, /** @type {string[]} */ w, /** @type
 }
 
 /**
- * The share of the typed content words' weight (their rarity among titles, a number as the rarest) a title holds, by
- * lemma: how much of what was typed the title says (search200 fix1). 1 with nothing to weigh.
+ * The share of the typed content words' weight (their rarity among titles, a number as the rarest) a title holds, by lemma; 1
+ * with nothing to weigh.
  * @param {string} query
  * @param {string} title
  * @param {{index?: any}} [opts]

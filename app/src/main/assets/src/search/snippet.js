@@ -13,22 +13,15 @@ import { damerau } from './ref-parser.js';
 import { foldAccents } from '../utils/fold-accents.js';
 import { escapeRe } from '../utils/escape-re.js';
 
-/* A short word (two letters or fewer) or a stop word matches only itself, as the
-   engine now searches it (search audit 2026-09-27): "ye" marked "Yet", "me" marked
-   "men", "the" marked "these" and "them", and each counted as a place. */
+/* A short word (two letters or fewer) or a stop word matches only itself, as the engine searches it: "me" marks no "men". */
 /** @param {string} t  lowercase */
 function wholeOnly(t) {
   const stop = searchData().STOP_WORDS_TRIMMED;
   return t.length <= 2 || !!(stop && stop.has(t));
 }
 
-/* THE MARKS' RULE (search200 B7): a word of the FULLER stop list marks only itself
-   too. The engine searches "who", "not", "how" for their meaning (the trimmed list
-   above is the words it does not search), and they marked every word they start:
-   "who" marked "whom" and "whole", "not" marked "nothing". A form the engine did
-   match comes in the card's own terms (entry.terms) and is marked as itself. The
-   engine's landing (matchExcerpt) keeps wholeOnly: the screen's marks must not
-   move the search. */
+/* The marks' rule: a word of the fuller stop list marks only itself too ("who" no "whole"). A form the engine did match comes
+   in the card's own terms (entry.terms). The landing keeps wholeOnly: the screen's marks must not move the search. */
 /** @param {string} t  lowercase */
 function wholeOnlyMark(t) {
   if (wholeOnly(t)) return true;
@@ -44,14 +37,10 @@ function isGlue(w) {
   return !!((d.STOP_WORDS && d.STOP_WORDS.has(t)) || (d.STOP_WORDS_TRIMMED && d.STOP_WORDS_TRIMMED.has(t)));
 }
 
-/* AN ANSWERS DATELINE IS NOT CONTENT (search200 B7). A topic gathers words given on
-   many dates, each headed "7/5/10 From The Lord, Our God and Savior The Word of The
-   Lord Spoken to Timothy For All Those Who Have Ears to Hear": the Lord in every
-   topic, so a card for "lord" quoted a dateline. A header is a date, "from" within
-   40 characters of it ("1/18/06 An Exhortation from Timothy"), and, before the next
-   date and within 320 characters, "Ears to Hear" (or, in the few that stop there,
-   "Spoken to Timothy"); a short line before the FIRST one is the topic's title ("The
-   Name of The Lord"), which the card's headline already shows. */
+/* An Answers dateline is not content ("7/5/10 From The Lord, Our God and Savior The Word of The Lord Spoken to Timothy For All
+   Those Who Have Ears to Hear"): a card for "lord" quoted one. A header is a date, "from" within 40 characters of it, and,
+   before the next date and within 320 characters, "Ears to Hear" (or "Spoken to Timothy"); a short line before the first is the
+   topic's title, which the card's headline shows. */
 const DATE_AT = /(?<![\p{N}/])\d{1,2}\/\d{1,2}\/\d{2,4}(?![\p{N}/])/gu;
 const DATE_IN = /(?<![\p{N}/])\d{1,2}\/\d{1,2}\/\d{2,4}(?![\p{N}/])/u;
 const FROM_NEAR = /(?:^|[^\p{L}])from\s/u;
@@ -104,10 +93,7 @@ function pastHeader(text, at) {
   return at;
 }
 
-/* Whole words only (2026-09-22). The engine tokenises on word boundaries, so a term
-   found INSIDE another word ("one" in "everyone", "love" in "Beloved") is never what
-   it matched on. A hit starts where a word starts and is marked to the word's end
-   ("loves", "lovest" whole); a snippet opens and closes between words. */
+/* Whole words only, as the engine's tokens: a hit starts where a word starts and is marked to its end. */
 const WORD_CHAR = /[\p{L}\p{N}]/u;
 /** @param {string} text @param {number} i */
 function startsWord(text, i) { return i === 0 || !WORD_CHAR.test(text[i - 1]); }
@@ -117,18 +103,11 @@ function wordAt(text, i) { let j = i; while (j < text.length && WORD_CHAR.test(t
 function insideWord(text, i) { return i > 0 && i < text.length && WORD_CHAR.test(text[i - 1]) && WORD_CHAR.test(text[i]); }
 
 /**
- * Which typed word each term stands for. The list a card highlights is the
- * query's own words FIRST, then what search added for them: synonyms (charity
- * for love), the engine's matched forms (flooding, and weep for a typed wept),
- * archaic twins (thee for you). Counted as separate words they skewed every
- * rule that counts words: a lone "charity" won the snippet as the rarer word,
- * and a place holding love and charity outranked every place holding love
- * (review of 22419b59, 2026-09-26). Two terms are one WORD FAMILY when one
- * extends the other, they are archaic twins, the synonym table pairs them, or
- * one is a word form of the other (word-forms.js); the family is named by its
- * first-listed member, the word the reader typed. A term is PRIMARY when it is
- * that word or extends it ("flooding" for flood): the typed word itself, which
- * wins a tie over its synonyms and back-forms.
+ * Which typed word each term stands for. A card's list is the query's own words first, then what search added for them:
+ * synonyms, matched forms, archaic twins. Counted as separate words they skew every rule that counts words (a lone "charity"
+ * won the snippet of a search for love). Two terms are one family when one extends the other, they are archaic twins, the
+ * synonym table pairs them, or one is a word form of the other; it is named by the word typed. A term is PRIMARY when it is
+ * that word or extends it: it wins a tie over its synonyms and back-forms.
  * @param {string[]} terms  in the caller's order, the typed words first
  * @returns {Map<string, { fam: string, primary: boolean }>}
  */
@@ -252,15 +231,13 @@ function occurrences(text, terms, marks = false, cap = 400) {
    top. A term the text holds nowhere as written is looked for with those apostrophes out, as the tokenizer reads them:
    a clitic after one (a possessive's "s", "t", "ll", "re", "ve", "d", "m") stays apart. */
 const APOSTROPHE = /['’‘ʼ]/;
-/* A NUMBER WRITTEN WITH ITS THOUSANDS COMMAS IS ONE WORD HERE TOO (search W2, the ladder's UX walk, 2026-12-02). The index
-   reads "144,000" as 144000, so "144000" and "144,000" found their texts, and the card marked nothing and the landing met
-   no "144000": the comma between a digit and three more is taken out of the view the marks read, as the apostrophes are. */
+/* A number's thousands commas are taken out of the view the marks read, as the index has it ("144,000": 144000). */
 const DIGIT_GROUP = /\d(,)(?=\d{3}(?!\d))/g;
 /** Whether text holds a number written with thousands commas. */
 const DIGIT_GROUPED = /\d,\d{3}(?!\d)/;
 /** A number's thousands commas out ("144,000": 144000). @param {string} s */
 const ungroup = (s) => s.replace(/(\d),(?=\d{3}(?!\d))/g, '$1');
-/* ...AND A WORD WRITTEN WITH A HYPHEN (2026-12-31): a typed "bethlehem" is the King James's "Beth-lehem" (search-config.js). */
+/* ...and a word written with a hyphen: a typed "bethlehem" is the King James's "Beth-lehem" (search-config.js). */
 const HYPHENED = /\p{L}-\p{L}/u;
 const INNER_HYPHEN = /(?<=\p{L})-(?=\p{L})/gu;
 const INNER_APOSTROPHE = /(?<=[a-z])['’‘ʼ]([a-z]+)(?![a-z0-9])/g;
@@ -275,7 +252,7 @@ function joinedNames(lower) {
   /** @type {number[]} */ const cut = [];
   INNER_APOSTROPHE.lastIndex = 0;
   for (let m = INNER_APOSTROPHE.exec(lower); m; m = INNER_APOSTROPHE.exec(lower)) if (!CLITICS.has(m[1])) cut.push(m.index);
-  // ...and a number's thousands commas, as the tokenizer joins them: "144,000" is the word 144000 (search W2, 2026-12-02)
+  // ...and a number's thousands commas
   DIGIT_GROUP.lastIndex = 0;
   for (let m = DIGIT_GROUP.exec(lower); m; m = DIGIT_GROUP.exec(lower)) cut.push(m.index + 1);
   for (const m of lower.matchAll(INNER_HYPHEN)) cut.push(/** @type {number} */ (m.index));
@@ -290,12 +267,8 @@ function joinedNames(lower) {
   return { view, at };
 }
 
-/**
- * The hits a result CARD shows (search200 B7): the marks' rule for stop words, and no
- * hit inside an Answers dateline unless only a dateline holds the words.
- * @param {string} text
- * @param {string[]} terms
- */
+/** The hits a card shows: none inside an Answers dateline unless only a dateline holds the words.
+ *  @param {string} text @param {string[]} terms */
 function cardOccurrences(text, terms) {
   return outside(occurrences(text, terms, true), headerRanges(text), 'start');
 }
@@ -400,10 +373,7 @@ export function snippet(text, terms, maxLen) {
 }
 
 /**
- * The ~maxLen-char excerpt that OPENS at `start`: a card whose tap lands on a
- * named place (entry.placeStart, a passage start) quotes that place, not the
- * typed words' densest window further on (sweep W33). Closed between words,
- * with an ellipsis when it cuts the text short.
+ * The ~maxLen-char excerpt that opens at `start`: a card whose tap lands on a named place (entry.placeStart) quotes that place.
  * @param {string} text
  * @param {number} start
  * @param {number} [maxLen=180]
@@ -435,7 +405,7 @@ function clipAround(text, m, maxLen) {
   // the last hit is a whole word too ("love" found in "loved" keeps the "d")
   let matchEnd = m.start + m.span;
   while (insideWord(text, matchEnd)) matchEnd++;
-  // a card's window is the words, never an Answers dateline before or after them (search200 B7)
+  // a card's window is the words, never a dateline before or after them
   for (const h of headerRanges(text)) {
     if (start < h.end && h.end <= m.start) {
       start = h.end;
@@ -470,15 +440,10 @@ function closeBetweenWords(text, start, end, floor) {
 }
 
 /**
- * Where a hit LANDS: the text starting AT the first matched term of the best
- * window, `len` chars long, uncentred and unadorned. The reading screens match
- * its head against each block's text (LetterView / WtlbEntryView excerpt
- * anchor), so the block that holds the matched word holds this string's head.
- * '' when no term occurs — the letter then opens at the top, as before.
- * `hitTerms` (the engine's per-hit matched words) count only where one is another
- * FORM of a typed word: "keep" for a typed "keeping" (search sr11, 2026-10-15),
- * never a prefix find ("these" for "the"), which crowded the typed phrase out; and
- * a form only breaks a tie between windows holding as many typed words.
+ * Where a hit lands: the text from the first matched term of the best window, `len` chars long, which the reading screens match
+ * against each block's text (LetterView / WtlbEntryView excerpt anchor). '' when no term occurs: the letter opens at the top.
+ * `hitTerms` (the engine's matched words) count only where one is another form of a typed word ("keep" for "keeping"), and
+ * only break a tie between windows holding as many typed words.
  * @param {string} text
  * @param {string[]} terms
  * @param {number} [len=48]
@@ -494,8 +459,7 @@ export function matchExcerpt(text, terms, len, hitTerms) {
 /** matchExcerpt's window. @returns {{ start: number, span: number, count: number } | null} */
 function excerptSpot(/** @type {string} */ text, /** @type {string[]} */ terms, /** @type {number} */ len, /** @type {string[]|undefined} */ hitTerms) {
   const forms = formsAmong(terms, hitTerms);
-  /* never on a dateline while the words stand elsewhere (12-23: "tried to stop speaking god's word" opened a topic at "God
-     and Savior The Word of The Lord Spoken to Timothy"); a topic's title line, typed, is what was typed */
+  /* never on a dateline while the words stand elsewhere; a topic's title line, typed, is what was typed */
   const occ = outside(occurrences(text, terms.concat(forms)), headerRanges(text), 'date');
   if (forms.length) {
     const isForm = new Set(forms.map((f) => String(f).toLowerCase()));
@@ -505,12 +469,9 @@ function excerptSpot(/** @type {string} */ text, /** @type {string[]} */ terms, 
 }
 
 /**
- * WHERE A HIT FOUND BY ITS WORDS OPENS, AND WHAT ITS CARD QUOTES (2026-12-23). The card quoted the words' best 180
- * characters and the tap opened the letter at their best 48: two rules, and on 212 of 873 such cards two different
- * passages ("great nation" quoted "the sins of this people are very great" and opened at "great nation! For the wicked").
- * The reader looks for the passage the card showed. One place now, the tighter window: the card's quote is centred on it
- * (snippetAround) and the landing reads the text from it (use-search.js excerptAnchor). The typed words place it; the
- * engine's own for this hit do where the text holds none of them. Null when it holds neither.
+ * Where a hit found by its words opens, and what its card quotes: one place, so the reader finds the passage the card showed. The
+ * quote is centred on it (snippetAround) and the landing reads the text from it (use-search.js excerptAnchor). The typed words
+ * place it; the engine's own for this hit do where the text holds none of them. Null when it holds neither.
  * @param {string} text
  * @param {string[]} terms       the typed words (and their synonyms), as the screen passes them
  * @param {string[]} [hitTerms]  the engine's matched words for this hit (entry.terms)
@@ -620,22 +581,12 @@ const SHOWN_BEFORE = 50;
 const SHOWN_FROM = 60;
 
 /**
- * Every OTHER place a unit's text matches: the passages a result card lists
- * under its snippet, so a letter that says the word four times offers all four
- * (Brianna, 2026-09-26: "flood" showed "a flooding rain" and never the "flood of
- * judgment" further down the same letter, the passage she was after).
- *
- * The hits the card's snippet already shows are left out (the stretch around
- * the best window's first hit, SHOWN_BEFORE / SHOWN_FROM); the rest cluster into
- * places and are kept the way keep() keeps them, in the order the text reads.
- *
- * Each place carries `start` (its first hit, a word start: the landing reads
- * text.slice(start, start + 48), as matchExcerpt does) and `clip`, the
- * between-words excerpt centred on it.
- *
- * `shownAt` is where a placed card's snippet opens (snippetAt): the words'
- * best place, which that card does not quote, is offered like any other
- * (placesBesides, sweep W33). `spot` is where the snippet of a card found by its words stands (landingSpot).
+ * Every other place a unit's text matches, listed under its snippet: a letter that says the word four times offers all four.
+ * Those the snippet shows are left out (the stretch around the best window's first hit, SHOWN_BEFORE / SHOWN_FROM); the rest
+ * cluster into places, kept as keep() keeps them, in the order the text reads. `start` is a place's first hit (the landing
+ * reads text.slice(start, start + 48)), `clip` the excerpt centred on it.
+ * `shownAt`: where a placed card's snippet opens (snippetAt); the words' best place is offered like any other then.
+ * `spot`: where the snippet of a card found by its words stands (landingSpot).
  * @param {string} text
  * @param {string[]} terms
  * @param {number} [maxLen=120]
@@ -657,8 +608,7 @@ export function morePlaces(text, terms, maxLen, shownAt, spot) {
   // the bar is the whole text's best place, the snippet's own included: when only
   // the snippet holds every word, the one-word leftovers are not places
   const most = mostOf(cluster(occ, maxLen, freq));
-  // a leftover of a place the box partly shows is that place again, the passage the
-  // find bar counts once (search200 audit 26): only a place adding a word stays
+  // a leftover of a place the box partly shows is that place again: only one adding a word stays
   const seen = shownTerms(occ, shown);
   const repeats = cluster(occ, maxLen, freq).filter((p) => partlyShown(p, shown, seen));
   return keep(cluster(rest, maxLen, freq), freq, most)
@@ -679,9 +629,7 @@ function shownTerms(occ, shown) {
 }
 
 /**
- * A place the box shows a hit of whose every word the box shows already: offered
- * again, it repeats the card's snippet (search200 audit 26). One that adds a word
- * the box lacks is the words' best place only partly on screen, and stays.
+ * A place the box shows a hit of, and every word of already: offered again, it repeats the card's snippet.
  * @param {{ hits: Array<{ idx: number, len: number }>, fams: Record<string, boolean> }} p
  * @param {(h: { idx: number, len: number }) => boolean} shown
  * @param {Record<string, boolean>} seen
@@ -694,12 +642,9 @@ function partlyShown(p, shown, seen) {
 }
 
 /**
- * morePlaces for a card whose snippet opens at `shownAt` (snippetAt): every place
- * worth a tap but one the box already shows whole. The box holds about three
- * lines of the window, centred on its first hit where the window allows; the
- * words' best place is not the card's here, so a place only partly on screen
- * is still offered when it holds a word the box does not show, never split into
- * leftovers too small to keep; one adding no word is the snippet again (audit 26).
+ * morePlaces for a card whose snippet opens at `shownAt` (snippetAt): every place worth a tap but one the box shows whole. The
+ * box holds about three lines, centred on its first hit; a place only partly on screen is offered when it holds a word the box
+ * does not show, never split into leftovers too small to keep.
  * @param {string} text
  * @param {Array<{ idx: number, len: number, term: string, primary: boolean }>} occ
  * @param {Record<string, number>} freq
@@ -720,14 +665,9 @@ function placesBesides(text, occ, freq, maxLen, shownAt) {
 }
 
 /**
- * EVERY place a unit's text matches, the snippet's own included, each with its
- * hits: what the reader's find bar steps through ("2 of 3") and marks, over the
- * text the reading screen renders. Same places as a result card lists, by the
- * marks' rule (search200 UX D6): a word of the fuller stop list counts only as
- * itself, so a typed "who" no longer marks and counts "whom" and "whoever".
- * With the words the reader typed (`typed`, search200 ideas D), a hit that is not one of them, a word
- * form, a synonym or one of His names search matched for one, says so (`rel`): the find bar marks it
- * apart and counts its places apart.
+ * Every place a unit's text matches, the snippet's own included, each with its hits: what the reader's find bar steps through
+ * ("2 of 3") and marks, by the marks' rule. With the words the reader typed (`typed`), a hit that is not one of them says so
+ * (`rel`): the find bar marks it apart and counts its places apart.
  * @param {string} text
  * @param {string[]} terms
  * @param {number} [maxLen=120]
@@ -736,7 +676,7 @@ function placesBesides(text, occ, freq, maxLen, shownAt) {
  */
 export function findPlaces(text, terms, maxLen, typed) {
   maxLen = maxLen || 120;
-  // every hit: find in page steps through them all, where a snippet stops at 400 a term (search200 bugcheck #6)
+  // every hit, where a snippet stops at 400 a term
   const occ = occurrences(text, terms, true, Infinity);
   if (!occ.length) return [];
   const freq = familyCounts(occ);
@@ -755,12 +695,9 @@ function bare(s) {
 }
 
 /**
- * EXACT OR RELATED (search200 ideas D, 2026-10-22). A hit is the typed word itself when it is a word the
- * reader typed or a longer word one starts ("loves" for love: the engine's own prefix reach), its archaic
- * twin ("thou" for you), or the word a typed slip meant ("Israel" for a typed "isreal": one slip off a
- * typed word of five letters or more, and no form of it). What search matched for a typed word besides (a
- * word form, "weeping" for wept; a synonym, "pastor" for shepherd; one of His names, "YahuShua" for Jesus)
- * is related.
+ * Exact or related. A hit is the typed word itself when it is one the reader typed or a longer word one starts ("loves"), its
+ * archaic twin ("thou"), or the word a slip meant (one slip off a typed word of five letters or more, no form of it). A word
+ * form ("weeping" for wept), a synonym, one of His names is related.
  * @param {Set<string>} own  the words the reader typed (typedOwn)
  * @returns {(hit: string) => boolean}
  */
@@ -778,9 +715,8 @@ function exactOf(own) {
 const SLIP_MIN = 5;
 
 /**
- * Split text into {text, hit} spans for rendering — hit spans get <mark>. A hit that is not a
- * word the reader typed (exactOf: a form, a synonym, one of His names) carries `rel` (search200
- * ideas D): the card marks it lighter, and it never joins an exact hit into one run.
+ * Text as {text, hit} spans: hit spans get <mark>. A related hit (exactOf) carries `rel`: marked lighter, and never joined to an
+ * exact hit in one run.
  * @param {string} text
  * @param {string[]} terms
  * @param {string[]} [typed]  the words the reader typed, when `terms` adds the engine's forms
@@ -827,11 +763,8 @@ function foldedSpans(text, terms, typed) {
   if (whole.length) alts.push('(?:' + whole.join('|') + ')(?![\\p{L}\\p{N}])');
   let re;
   try { re = new RegExp('(?<![\\p{L}\\p{N}])(?:' + alts.join('|') + ')', 'giu'); } catch { return [{ text, hit: false }]; }
-  // which typed word a hit is (search200 UX D8): a word the reader typed is its own word, so
-  // "king of kings" typed whole is one mark; what search added for it is its word's family
-  // ("loved" and "loves" are a typed love's, and so is its synonym "charity"; familiesOf). One
-  // word said twice is no run: by the longest term a hit starts with alone, "holy" marked
-  // "Holiest of Holies" whole; by family alone, "king of kings" marked "KING" and "KINGS".
+  // Which typed word a hit is: a word typed is its own ("king of kings" typed whole is one mark), what search added for it is its
+    // word's family (familiesOf). One word said twice is no run.
   const byLen = tokens.slice().sort(longerFirst);
   const fams = familiesOf(terms);
   const own = typedOwn(typed && typed.length ? typed : terms);
@@ -879,11 +812,8 @@ function foldedSpans(text, terms, typed) {
 }
 
 /**
- * The words the reader typed, out of a card's typed list (search200 UX D8 review). The screen
- * hands the typed words with the synonym table's words for them after (SearchScreen
- * expandSnippetTerms: "righteous" brings "just", "justified"), so a word that table gives for
- * an earlier typed word is that word's synonym, not one the reader typed: "just as He is
- * righteous" stays two marks for a lone "righteous".
+ * The words the reader typed, out of a card's typed list: the screen hands the synonym table's words for them after
+ * ("righteous" brings "just"), and a word that table gives for an earlier one is its synonym.
  * @param {string[]} typed
  * @returns {Set<string>}
  */
@@ -901,11 +831,8 @@ function typedOwn(typed) {
   return own;
 }
 
-/* A SMALL WORD MARKS ONLY BESIDE A TYPED ONE (search200 B7). Once a real word was typed,
-   a mark holding only small words (the stop lists) is no mark: "those who mourn" marked
-   every "who" in the text; it marks "who mourn". A card's terms carry the engine's matched
-   forms too, so the typed words come apart (`typed`); when only small words were typed
-   ("who") they are the search, and every one marks. */
+/* Once a real word was typed, a mark holding only small words is no mark: "those who mourn" marks "who mourn", not every "who".
+   When only small words were typed they are the search, and every one marks. */
 /** @param {string} t */
 function hasRealWord(t) {
   return String(t).split(/[^\p{L}\p{N}'’]+/u).some((w) => !!w && !isGlue(w));
@@ -927,12 +854,8 @@ function besideTyped(spans, typed) {
   return out;
 }
 
-/* THE TYPED WORDS IN A ROW ARE ONE MARK (search200 B7): "still waters" read as two
-   marks with a gap, "faith is the substance" as two words. Two hits of different typed
-   words join when only spaces lie between them, or up to three small words (the stop
-   lists); never across punctuation or a word that was not typed. One word said twice
-   stays two marks, across small words ("loved them and loves") or only a space: "sleep
-   drunken" marked "sleep sleep" whole in KJV 1 Thessalonians 5:7 (search200 UX D8). */
+/* The typed words in a row are one mark ("still waters"): two hits of different typed words join when only spaces lie between
+   them, or up to three small words; never across punctuation or a word that was not typed. One word said twice stays two. */
 /** @param {string} gap  the text between two hits @param {boolean} twoWords  the hits are different typed words */
 function joinsRun(gap, twoWords) {
   if (!gap || !twoWords) return false;
@@ -942,17 +865,12 @@ function joinsRun(gap, twoWords) {
   return words.length <= 3 && words.every((w) => /^[\p{L}'’]+$/u.test(w) && isGlue(w));
 }
 
-/* WHY THIS MATCHED (search200 ideas E, PICKS.md E; h8 2026-11-04). A result found through one of His names, a
-   synonym, a word form, the verse's KJV wording or the meaning model looked like any other card. Its one quiet line
-   under the snippet says why it is there. It is read when the card renders, from the card's own text and the words it
-   marks (the engine's matched terms for that result), never inside the search: the first build kept it in the ranking
-   loop and cost +2.05 ms a search. Nothing scores by it. */
+/* Why a card is there, its one quiet line: read when the card is drawn, from its own text and marked words, never in the search.
+   Nothing scores by it. */
 /**
- * The one reason a card gives, or null. Priority (PICKS.md E): a typed word the text holds as another of His names
- * ("YahuShua" for jesus), then a word swapped for it (a synonym or a word form: "pastor" for shepherd), then the
- * verse's KJV wording, then the meaning model. A text holding every typed content word as typed (or as a longer
- * word one starts, its archaic twin, the word a slip meant: exactOf) gives none, and so does one holding only some
- * of them that nothing else explains. Pure but for the synonym table (familiesOf).
+ * The one reason a card gives, or null: a typed word the text holds as another of His names ("YahuShua" for jesus), then a word
+ * swapped for it (a synonym or a form), then the verse's KJV wording, then the meaning model. None for a text holding every
+ * typed content word as typed (exactOf), or only some of them that nothing else explains.
  * @param {string} text  the card's own text: its title, heading and body (not a KJV wording it quotes instead)
  * @param {string[]} terms  the words the card marks: the typed words first, then their synonyms and the engine's matched forms
  * @param {string[]} typed  the screen's typed list (typedOwn reads the typed words out of it)

@@ -1,30 +1,14 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   search/align.js — how much of a misremembered quote one text holds (search200 B4)
-   ═══════════════════════════════════════════════════════════════════════
-   A reader quoting from memory makes slips: a tense ("walks" for walked), the
-   modern word for the King James one (says/saith, to/unto, believes/believeth,
-   will/shall), a synonym, a word of their own in a word's place (conquered for
-   defeated), a clause left out, two words swapped, a real word for another
-   (prey/pray), two clauses run together or put in the other order, a word
-   joined or split ("forever" / "for ever"). The phrase pass (ranking.js
-   nearPhrase) compares exact tokens, so every slip breaks its run.
+/* search/align.js: how much of a misremembered quote one text holds: another tense, the modern word for the King James one, a
+   synonym, a word of the reader's own in a word's place, a clause left out, two words swapped, a word joined or split. The
+   phrase pass (ranking.js nearPhrase) compares exact tokens, so every slip breaks its run.
 
-   alignScore lines the typed words up against a text the way a reader would
-   recognise it. Every typed word is met (itself 1; a form or register word 0.9;
-   a synonym or a one-letter slip 0.6; a content word in its place, right after
-   a met word, 0.3) or skipped (a charge); the text may hold words the reader
-   left out (a smaller charge), two neighbours swapped, and one jump between two
-   clauses, forward or back. It runs only in windows around the query's rarest
-   words (a word the text repeats keeps its few windows that hold the most of
-   the query), so a 20,000-word topic costs a few short windows. cov is the score over
-   the query's whole weight (each word's idf), 0..1: 1 is the quote word for word.
+   alignScore lines the typed words up against a text. Every typed word is met (itself 1; a form or register word 0.9; a synonym or
+   a one-letter slip 0.6; a content word in its place, right after a met word, 0.3) or skipped (a charge); the text may hold
+   words the reader left out (a smaller charge), two neighbours swapped, and one jump between two clauses. It runs only in
+   windows around the query's rarest words. cov is the score over the query's whole weight (each word's idf): 1 is word for word.
 
-   Tokens may be strings (kjvEncode) or a token store's numeric ids
-   (alignClasses `id` / `word`); start/end are token indices into the text
-   (end exclusive), so an offsets twin of the tokenizer turns start into a
-   landing (placeStart). Pure and synchronous; chrome108-safe; no dependency
-   outside search/.
-   ═══════════════════════════════════════════════════════════════════════ */
+   Tokens may be strings (kjvEncode) or a token store's numeric ids (alignClasses `id` / `word`); start/end are token indices into
+   the text (end exclusive). Pure. */
 
 import { lemma } from './passage.js';
 import { wordForms } from './word-forms.js';
@@ -51,9 +35,8 @@ export const ALIGN = Object.freeze({
   WINDOWS: 4, // an anchor the text repeats opens this many windows: the ones holding the most typed weight
 });
 /** @typedef {Record<keyof typeof ALIGN, number>} AlignK  ALIGN's numbers, any of them overridden */
-/* A WORD TYPED FOR TWO, IN ANOTHER FORM (search200 fix1). Two text words spell a typed word (JOIN) when they spell
-   it exactly, or spell its lemma: "the LORD is near to those who have a broken heart" holds "brokenhearted" typed.
-   Only a typed word this long is read so: a short lemma two small words spell is chance. */
+/* Two text words spell a typed word (JOIN) when they spell it exactly, or its lemma ("broken heart" for "brokenhearted"): only a
+   typed word this long, as two small words spell a short lemma by chance. */
 const SPLIT_FORM_MIN = 6;
 
 /* The register table: words a reader trades for each other without noticing. Each line is one
@@ -84,11 +67,8 @@ for (const g of REGISTER_GROUPS) {
   }
 }
 
-/* A SMALL WORD IS A CLOSED CLASS (search200 R4, 2026-10-18). The light lemma strips endings: it finds a content word's
-   forms, and it guesses a small word's ("note" and "notes" key as "not", "here" as "her"). A stop word or a negation
-   meets a content word by a form only where the small word's paradigm below lists it (said: saying); otherwise neither
-   meets the other by a form, and two content words do not meet through a small word's key (here, hers). A negation
-   takes no lexicon partner either (none keys as "non", the hour). */
+/* A small word is a closed class: the light lemma guesses its form ("notes" keys as "not"). A stop word or a negation meets a
+   content word by a form only where its paradigm below lists it (said: saying), and a negation takes no lexicon partner. */
 const NEGATIONS = new Set(['not', 'no', 'nor', 'never', 'neither', 'none', 'nothing', 'nay', 'naught', 'nought']);
 const PARADIGMS = [
   'be am is are was were been being art wast wert', 'have has had having hadst', 'do does did doing done doeth doest',
@@ -186,8 +166,7 @@ function surfacesOf(/** @type {string} */ l) {
 }
 
 /**
- * A typed lemma's partners in the substitution lexicons (search200 B7): partner lemma -> credit, every
- * lexicon's highest; null when it has none.
+ * A typed lemma's partners in the substitution lexicons: partner lemma -> the highest credit; null when it has none.
  * @param {Array<import('./lexicon.js').Lexicon>} lexicons @param {string} l
  * @returns {Map<string, number>|null}
  */
@@ -206,18 +185,15 @@ function partnersOf(lexicons, l) {
 }
 
 /**
- * The substitution classes of a query, built once and shared by every text it is aligned against:
- * word forms and lemmas (word-forms.js, passage.js), the register table, SYNONYM_MAP, and the
- * substitution lexicons when given (lexicon.js).
+ * The substitution classes of a query, built once and shared by every text it is aligned against: word forms and lemmas, the
+ * register table, SYNONYM_MAP, and the substitution lexicons when given.
  * @param {string[]} words  the typed words, kjvEncode'd (the same tokenizer as the texts)
  * @param {{ stop?: Set<string> | ((w: string) => boolean), synonyms?: Object<string, string[]>,
  *   id?: (w: string) => any, word?: (tok: any) => string, credits?: Partial<AlignK>,
  *   lexicon?: import('./lexicon.js').Lexicon | Array<import('./lexicon.js').Lexicon> | null }} [opts]
- *   stop: the stop words (default STOP_WORDS_TRIMMED); synonyms: default SYNONYM_MAP;
- *   id / word: a token store's string -> id and id -> string (default: tokens are the strings);
- *   credits: any of ALIGN's numbers, overridden for this query;
- *   lexicon: word pairs a reader trades (search200 B7): a typed content word meets its partner at the pair's
- *   credit (the highest a word's lemmas reach, never above a form's), and its partner's words open windows
+ *   stop: default STOP_WORDS_TRIMMED; synonyms: default SYNONYM_MAP; id / word: a token store's string -> id and back;
+ *   credits: any of ALIGN's numbers, overridden for this query; lexicon: a typed content word meets its partner at the pair's
+ *   credit (never above a form's), and its partner's words open windows
  * @returns {AlignClasses}
  */
 export function alignClasses(words, opts) {
@@ -427,13 +403,10 @@ function lexHeld(at, ev, atL, evL, m) {
 }
 
 /**
- * Windows [lo, hi) of the text around its anchors: the two rarest typed words the text holds (or a
- * word of their family), and the rarest of the query's other half when both sit in one half, so two
- * clauses run together each open a window. A typed word the text holds none of its own tokens of is held
- * where the text says a lexicon partner of it (search200 B7), after every word the text holds itself, so a
- * text holding every typed word opens the windows it opened with no lexicon. A window reaches far enough either side to hold the whole
- * query; an anchor the text repeats keeps its K.WINDOWS windows that hold the most typed weight (each
- * typed word's family counted once); windows that touch merge. One read of the text.
+ * Windows [lo, hi) of the text around its anchors: the two rarest typed words the text holds (or a word of their family), and the
+ * rarest of the query's other half when both sit in one half. A typed word the text lacks is held where it says a lexicon
+ * partner of it, after every word it holds itself. A window reaches far enough either side for the whole query; an anchor the
+ * text repeats keeps its K.WINDOWS windows that hold the most typed weight; windows that touch merge.
  * @param {ArrayLike<any>} docIds @param {number[]} order  typed positions (1-based), rarest first
  * @param {number} m @param {AlignClasses} cls @param {Float64Array} w  the weights, 1-based
  * @returns {number[]}  flat [lo, hi, lo, hi, ...] in text order
@@ -754,13 +727,9 @@ export function alignScore(docIds, qIds, idf, classes) {
 }
 
 /**
- * WHICH TYPED WORDS A SPAN HOLDS (search200 R4, 2026-10-18). Two texts whose covs sit within a small word's weight of
- * each other hold the quote alike only when neither holds a typed word the other lacks: a text holding every word
- * another holds and more is not tied with it. The typed words the span says in the typed order, the heaviest such
- * set (each typed word's weight times its credit): one text word meets one typed word, so a word typed twice is met
- * twice only where the text says it twice; a word spelling two typed words run together meets both, two words
- * spelling one typed word meet it. A word said out of the typed order is not held: a verse spreading the quote's
- * words over twice its length, one of them out of place, holds no more of it than a line saying them in order.
+ * Which typed words a span holds: two texts of nearly the same cov hold the quote alike only when neither holds a typed word the
+ * other lacks. The typed words the span says in the typed order, the heaviest such set (weight times credit); one text word
+ * meets one typed word, a word spelling two typed words run together meets both. One said out of order is not held.
  * @param {ArrayLike<any>} docIds  the text's tokens @param {number} start @param {number} end  a span (alignScore's)
  * @param {ArrayLike<number>} idf  each typed word's weight (alignWeights) @param {AlignClasses} classes
  * @returns {Uint8Array}  1 at each typed position (1-based) the span holds

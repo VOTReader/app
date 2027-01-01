@@ -50,7 +50,6 @@ export const PHRASE_BOOST = 6;
 /** Synonym-only hit demotion (matched no literal query term). */
 export const SYNONYM_DEMOTION = 0.5;
 
-/* ── Search audit 2026-09-27 (617 Bible + 3,706 Volumes queries on the real corpus) ── */
 
 /** BM25 as published: no BM25+ floor. MiniSearch's default d = 0.5 pays every matched
  *  word a fixed amount whatever the text's length, so an Answers topic of 5,000 words
@@ -60,20 +59,11 @@ export const SYNONYM_DEMOTION = 0.5;
  *  and left the Scriptures ranking as it was. */
 export const BM25_PARAMS = { k: 1.2, b: 0.7, d: 0 };
 
-/** A keyword search keeps MiniSearch's BM25+ floor, in a text's title and its body.
- *  The title: a verse has no title, and MiniSearch averages a field's length over
- *  every document, so the average title is under one word and a title of five is
- *  scored as if it were thirteen times too long; without the floor a word in a title
- *  counted for almost nothing ("humility" put two short WTLB entries above "Humility
- *  and The Word of God"; "144000" put the False Doctrines index above "Regarding the
- *  144,000 Witnesses"). The body: a word or two is a topic, and a letter that says it
- *  again and again is about it; without the floor a text's length decided, and every
- *  short verse holding the word outranked the letter ("flood": Vengeance Is Mine #12
- *  in the Volumes, the passage Brianna was looking for, 2026-09-26). A longer query is
- *  a passage or a title typed out: BM25 as published (a floor paid on each of its
- *  words let any text sharing two of them outrank the verse quoted: "I am the
- *  resurrection, and the life" #6), and titleMatch answers a title typed out. The
- *  engine scores the body and the title apart (engine searchUnit). */
+/** A keyword search keeps MiniSearch's BM25+ floor, in title and body. The title: a verse has none, so the average title is under
+ *  one word and one of five is scored as far too long; without the floor a word in a title counted for almost nothing. The
+ *  body: a word or two is a topic, and a letter that says it again and again is about it; without the floor every short verse
+ *  holding the word outranked it. A longer query is a passage or a title typed out: BM25 as published, or any text sharing two
+ *  of its words outranks the verse quoted. */
 export const KEYWORD_BM25 = { k: 1.2, b: 0.7, d: 0.5 };
 /** A keyword search, as against a passage or a title typed out: at most this many
  *  words that are not stop words, and this many in all ("false prophets", "mark of
@@ -101,24 +91,11 @@ export const ORIGINAL_BOOST = 2;
 export const REPRINT_KINDS = new Set(['answers', 'holy-day', 'bible-study']);
 
 /**
- * How much of the typed phrase a text holds TOGETHER, 0..1, the phrase ranking's
- * graded half (search audit 2026-09-27). The boost was all or nothing: every typed
- * word in a row, or nothing. A remembered phrase is often one word off ("will" for
- * "shall", a word dropped), and 111 of 185 such queries lost the letter from the top
- * 5. This scores the query's adjacent word PAIRS: the most of them found as adjacent
- * pairs within one stretch of the text a little longer than the phrase (a dropped,
- * swapped or added word or two), each pair weighted 1, or 0.35 when both words are
- * stop words ("of the" is everywhere). 1 = every pair; a phrase one word off keeps
- * most of them.
- * The pairs count only IN ORDER (sr11 t042): the heaviest chain of found pairs that
- * moves forward in both the text and the query. Counted in any order, Matthew 23:26
- * ("the inside of the cup and dish, that the outside of them") held as much of "you
- * clean the outside of the cup and plate" as 23:25's straight run. The chain fixes no
- * offsets, so a reader who drops a middle stretch keeps its credit (a fixed offset band
- * lost two such queries). And a typed word met as another FORM of itself between two
- * typed words that are met ("you cleanse the" for "you clean the": both 4+ letters, one
- * the other's prefix) earns its two pairs at half weight; any other word in that place
- * earns none (crediting any swap lost 5 queries).
+ * How much of the typed phrase a text holds together, 0..1: a remembered phrase is often a word off. The query's adjacent word
+ * pairs found as adjacent pairs within one stretch of the text a little longer than the phrase, each weighted 1, or 0.35 when
+ * both words are stop words. Only in order: the heaviest chain of found pairs that moves forward in both the text and the
+ * query. A typed word met as another form of itself between two typed words that are met ("you cleanse the" for "you clean
+ * the") earns its two pairs at half weight; any other word in that place earns none.
  * @param {string[]} toks  the text's tokens (kjvEncode)
  * @param {string[]} qTokens  the query's tokens (kjvEncode)
  * @param {Set<string>} stop
@@ -219,18 +196,10 @@ function commonInOrder(/** @type {string[]} */ a, /** @type {string[]} */ b) {
 export const TITLE_QUERY_MIN = 0.75;
 
 /**
- * How a unit's title answers the typed words: TITLE_EXACT_BOOST when the query is
- * the title (a leading "Regarding" / "The" aside, as readers type it: "tithing" is
- * "Regarding Tithing"); for a title typed in part or misremembered, by how many of
- * the typed words the title holds in order (at least TITLE_QUERY_MIN of them, and
- * two) and how much of the title they are ("Regarding the Days" of "Regarding the
- * Days of Noah"; "Pride Comes Before a Fall" for "Pride Goes Before a Fall"); 1
- * otherwise. There was no title signal beyond the field boost, and a title typed
- * whole lost to longer texts holding its words ("Wisdom" #2 behind "Discernment",
- * "The Truth" #6). Given the stop words, a title is also matched by its content words
- * in any order and form, a little less ("portion of the hypocrites" is "The Hypocrite's
- * Portion", "walk free" is "Walking Free", "pure in heart" is "The Pure of Heart":
- * search benchmark 2026-10-05).
+ * How a unit's title answers the typed words: TITLE_EXACT_BOOST when the query is the title (a leading "Regarding" / "The" aside);
+ * for one typed in part or misremembered, by how many of the typed words the title holds in order (at least TITLE_QUERY_MIN of
+ * them, and two) and how much of the title they are; 1 otherwise. Given the stop words, a title is also matched by its content
+ * words in any order and form, a little less ("walk free" is "Walking Free").
  * @param {string[]} titleToks
  * @param {string[]} qTokens
  * @param {Set<string>} [stop]
@@ -256,9 +225,7 @@ export function titleMatch(titleToks, qTokens, stop) {
 /** A number token, a cardinal or an ordinal ("6", "144000", "6th"; kjvEncode reads "six" as 6). */
 const NUMBER_TOKEN = /^\d+(?:st|nd|rd|th)?$/;
 /**
- * A titled series names its part by its number (search200 B2): a title that holds numbers is
- * not named by a number it does not hold, however many of its other words were typed ("seeds
- * part 6" is not "Seeds Part Five"; it is "Seeds Parts Five and Six").
+ * A title that holds numbers is not named by a number it does not hold ("seeds part 6" is not "Seeds Part Five").
  * @param {string[]} titleToks @param {string[]} qTokens
  */
 function otherNumber(titleToks, qTokens) {
@@ -302,11 +269,9 @@ export const TITLE_LEVEL_TYPED = 4;
 /** The title typed with its leading Regarding / The / A / An left off, or put on: TITLE_LEVEL_LEAD. */
 export const TITLE_LEVEL_LEAD = 3;
 /**
- * How exactly the typed words are a title (search200 B1, 2026-10-18): TITLE_LEVEL_TYPED when they are
- * the title as written (case, punctuation and a possessive's apostrophe aside), TITLE_LEVEL_LEAD when
- * they are once a leading Regarding / The / A / An is taken off both, else 0. titleMatch scores both
- * x TITLE_EXACT_BOOST, so "Fasting" and "Regarding Fasting" tied and body BM25 settled it: the dense
- * Answers topic led the letter whose title the reader typed (weak-spots T1, 21 sweep failures).
+ * How exactly the typed words are a title: TITLE_LEVEL_TYPED as written (case, punctuation and a possessive's apostrophe aside),
+ * TITLE_LEVEL_LEAD once a leading Regarding / The / A / An is taken off both, else 0. titleMatch scores both alike, and
+ * "Regarding Fasting" typed tied with "Fasting".
  * @param {string[]} titleToks
  * @param {string[]} qTokens
  * @returns {number}
