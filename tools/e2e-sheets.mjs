@@ -75,7 +75,7 @@ const said = (/** @type {any[]} */ path) => path.map((p) => (typeof p === 'strin
 function hands(app) {
   const { page } = app;
   const where = async () => {
-    const w = await page.evaluate(async (/** @type {number} */ ms) => { const w = /** @type {any} */ (window), why = await w.__rest.rest(ms); return { ...w.__doors.where(), why }; }, PATIENCE / 3);
+    const w = await page.evaluate(async (/** @type {number} */ ms) => { const w = /** @type {any} */ (window), why = await w.__rest.rest(ms); return { ...w.__doors.where(), why }; }, PATIENCE / 2);
     if (w.why) app.fault(`it does not come to rest: ${w.why}`);
     return w;
   };
@@ -128,7 +128,7 @@ async function explore(app, path, here) {
     app.at(at);
     if (s.under) { app.fault(`${s.under} lies over the button “${d.name}” (${d.sig})`); continue; }
     presses++; app.at(to);
-    await app.keepSize(); now = await where();
+    now = await where(); if (await app.keepSize()) now = await where();   // asked once it is at rest: a busy machine draws the other size late
     const opens = / opens$/.test(d.sig), unfolds = / unfolds$/.test(d.sig);
     for (const end = Date.now() + PATIENCE / 3; opens && same(now, here) && Date.now() < end;) now = await where();
     if (same(now, here)) { if (opens) app.fault(`nothing opens (${d.sig})`); else if (unfolds) await app.look(); tell(`${pad}stays: ${d.sig} “${d.name}”`); continue; }

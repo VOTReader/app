@@ -171,7 +171,7 @@ export async function openApp(o = {}) {
     await page.goto(url + (q.at || at), { waitUntil: 'domcontentloaded', timeout: 2 * PATIENCE });
     return page;
   };
-  let page = await open(), last = { x: 0, y: 0 };
+  let page = await open(), last = { x: 0, y: 0, t: 0 };
 
   const app = {
     page, url, fault, open,
@@ -208,12 +208,12 @@ export async function openApp(o = {}) {
       await page.evaluate(belongings);
       await app.rest();
     },
-    /** The walk's own text size again, when a button has changed it. */
+    /** The walk's own text size again, when a button has changed it: loads the page anew for it, and says so. */
     async keepSize() {
-      if (await page.evaluate((s) => Math.abs(parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--font-scale')) - s) < 0.01, scale)) return;
+      if (await page.evaluate((s) => Math.abs(parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--font-scale')) - s) < 0.01, scale)) return false;
       await page.evaluate((s) => /** @type {any} */ (window).__flushPersistState((/** @type {any} */ u) => ({ ...u, settings: { ...u.settings, fontScale: s } }), { reload: true }), String(scale));
       await page.reload({ waitUntil: 'domcontentloaded', timeout: 2 * PATIENCE });
-      await app.up(); await app.rest();
+      await app.up(); await app.rest(); return true;
     },
     /** A finger on the first thing that answers to `what`: it has to be there, at rest, and under the finger.
      * @param {string | { role?: string, name: RegExp }} what @param {{ rest?: boolean }} [more] */
@@ -224,11 +224,10 @@ export async function openApp(o = {}) {
       if (rest) await app.rest();
       return spot.name;
     },
-    /** A finger there and up again. Two in one place would be a double tap: the second one waits, and from now on, since the app counts from
-     *  when the first one's page stood there (tap-guard.js), which a busy machine draws late. @param {number} x @param {number} y */
+    /** A finger there and up again. Two in one place would be a double tap, which turns the whole screen on: the second one waits. @param {number} x @param {number} y */
     async touch(x, y) {
-      if (Math.hypot(x - last.x, y - last.y) < 40) await new Promise((r) => setTimeout(r, 450));
-      await page.touchscreen.tap(x, y); last = { x, y };
+      if (Math.hypot(x - last.x, y - last.y) < 40) await new Promise((r) => setTimeout(r, Math.max(0, last.t + 450 - Date.now())));
+      await page.touchscreen.tap(x, y); last = { x, y, t: Date.now() };
     },
     /** What would look wrong here. @param {string} [at] */
     async look(at = where) {

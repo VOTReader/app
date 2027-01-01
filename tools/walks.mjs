@@ -85,7 +85,7 @@ export async function runWalks(todo, { root = ROOT, jobs = Math.max(2, Math.min(
   const go = async (/** @type {typeof WALKS[number]} */ w, /** @type {boolean} */ last) => {
     const r = await walk(root, w, last);
     writeFileSync(join(root, 'e2e-shots', w.id + '.log'), r.said);
-    if (!r.ok && !last) { again.push(w); return; }
+    if (!r.ok && !last) { writeFileSync(join(root, 'e2e-shots', w.id + '.first.log'), r.said); again.push(w); return; }
     say((r.ok ? 'ok     ' : 'FAILED ') + w.id.padEnd(15) + r.secs.toFixed(1).padStart(5) + ' s  ' + w.proves + (last ? ' (second try)' : ''));
     if (!r.ok) { bad.push(w.id); say(r.said.trim().split('\n').slice(-60).map((l) => '    ' + l.slice(0, 400)).join('\n') + '\n    again: npm run walks -- ' + w.id + '   (all it said: e2e-shots/' + w.id + '.log)'); }
   };
