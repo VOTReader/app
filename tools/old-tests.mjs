@@ -20,6 +20,9 @@ const LAST = 'befd9b572fe1ef07334fa4a26718a48c09dbcd0d', CUT = '556ca17becded3cb
 const TEST = /\.test\.jsx?$/, HELPER = /fixture|harness|test-utils|axe-run/, ISOLATED = 'vitest.isolated.txt', LIST = 'tools/walks.mjs';
 const OWN_TOOLS = /^tools\/(check-corpus-version|check-css-tokens|deploy-workflow|docs-facts|gates|hooks|link-pages|release-window|sync-sw-version|verify-live-deploy)\.test\.js$/;
 
+/** What the app calls otherwise since then, so that an old walk finds its way: file, then, now. */
+const SINCE = [['tools/e2e-contrast.mjs', "'^new$'", "'^new plan$'"], ['tools/e2e-contrast.mjs', "'^songs of the letters'", "'^songs of the volumes'"], ['tools/e2e-phone-fit.mjs', '/^New$/', '/^New plan$/']];
+
 const git = (/** @type {string} */ cwd, /** @type {string[]} */ ...a) => execFileSync('git', a, { cwd, encoding: 'utf8', maxBuffer: 1 << 28, stdio: ['pipe', 'pipe', 'pipe'] });
 const lines = (/** @type {string} */ s) => s.split('\n').map((l) => l.trim()).filter(Boolean);
 const was = (/** @type {string} */ cwd, /** @type {string} */ f) => git(cwd, 'show', LAST + ':' + f);
@@ -101,6 +104,7 @@ function tests(cwd, words) {
 function walks(cwd, names) {
   const own = spare(cwd), o = old(cwd);
   put(own, [...new Set([...o.walkTools, ...o.tools, LIST])]);
+  for (const [f, then, now] of SINCE) writeFileSync(join(own, f), readFileSync(join(own, f), 'utf8').replaceAll(then, now));
   if (run(own, 'npm run -s build') !== 0) throw new Error('the app does not build');
   return run(own, 'node tools/walks.mjs --jobs 2 ' + names.join(' '));
 }
