@@ -5935,7 +5935,7 @@
     .ws3-prog .progress-row { flex-wrap:nowrap; gap:var(--sp-3); padding:var(--sp-2) var(--card-pad); border-bottom:0; background:none; }
     .ws3-prog .progress-section-toggle { display:flex; flex:1; align-items:center; gap:var(--sp-3); min-width:0; min-height:var(--tap); padding:0; border:0; background:none; color:inherit; font:inherit; text-align:left; cursor:pointer; }
     .ws3-prog-name { display:flex; flex:1; flex-direction:column; min-width:0; }
-    .ws3-prog .progress-row-label { color:var(--text-1); font-family:var(--font-ui); font-size:var(--ts-control); letter-spacing:0; }
+    .ws3-prog .progress-row-label { color:var(--text-1); font-family:var(--font-ui); font-size:min(var(--ts-control),6.4vw); letter-spacing:0; }
     .ws3-prog .progress-row-tally { min-width:0; color:var(--text-2); font-family:var(--font-ui); font-size:var(--ts-meta); letter-spacing:0; }
     /* large-text-n1: a name wraps rather than end in "…" (cut from 130%); at large text the name keeps most of the
        row and the tally, then Clear, wrap under it (at 300% the names were one letter wide). */
