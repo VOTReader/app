@@ -2085,7 +2085,7 @@
       .sg-row-line + .sg-row-line { margin-top: 1px; }
       .sg-row-line.is-quiet { color: var(--text-3); }
       .sg-row > .ui-row-star { margin: 0 -10px 0 0; }
-      .sg-row > .ui-row-menu { margin: 0 -3px 0 -8px; }
+      .sg-row > .ui-row-menu { margin: 0 -3px 0 -6px; }
       .vot-large-text .sg-row .sg-cv { width: 64px; }
       /* "Righteousness" whole on a 360 px phone, at 300 % too */
       .vot-large-text .sg-row-title { font-size: min(var(--ts-headline), 8vw); }
@@ -2096,7 +2096,7 @@
       .sg-strip > button { flex: none; position: relative; padding: 0; border: 0; background: none; color: var(--text-3); font-family: var(--font-ui); font-size: var(--fsc-20); white-space: nowrap; cursor: pointer; }
       .sg-strip > button[aria-current] { color: var(--text-1); font-weight: 500; }
       .sg-strip > button[aria-current]::after { content: ''; position: absolute; left: 0; right: 0; bottom: 9px; height: 2px; border-radius: 2px; background: var(--accent); }
-      body.light :is(.sg-strip > button:not([aria-current]), .sg-row-line.is-quiet) { color: var(--text-2); }   /* --text-3 is 4.04:1 on parchment */
+      body.light :is(.sg-strip > button:not([aria-current]), .sg-row-line.is-quiet, .sp-n) { color: var(--text-2); }   /* --text-3 is 4.04:1 on parchment */
       .top-nav > .sg-strip-all { margin: 0 -8px 0 -6px; }
       @media (max-width: 379.98px) { .sg-strip { gap: 16px; padding-right: 18px; } .sg-strip > button { font-size: var(--fsc-18); } }
       .sg-bar-find { flex: 1; min-width: 0; margin-right: 12px; }
