@@ -346,7 +346,9 @@ function ApplySheet({ open, plan, groups, off, free, voice, pick, onPick, onCanc
   if (!open) return null;
   const add = groupPicked(groups, plan.add);
   const remove = groupPicked(groups, plan.remove);
-  const title = add.length && remove.length ? 'Download and remove?' : add.length ? 'Download these?' : 'Remove these?';
+  // With "Only letters Benjamin reads" on, another voice picked here may read none of them: the sheet says so and keeps its Voice.
+  const none = !add.length && !remove.length;
+  const title = add.length && remove.length ? 'Download and remove?' : remove.length ? 'Remove these?' : 'Download these?';
   const line = (/** @type {any} */ g, /** @type {boolean} */ saved) => {
     const bytes = _bytesOf(g.units, off, saved);
     // on its way only: that is cancelled, not removed
@@ -358,8 +360,9 @@ function ApplySheet({ open, plan, groups, off, free, voice, pick, onPick, onCanc
     <DownloadConfirmSheet open onClose={onCancel} title={title}
       add={add.map((/** @type {any} */ g) => ({ id: g.id, label: g.label, line: line(g, false) }))}
       remove={remove.map((/** @type {any} */ g) => ({ id: g.id, label: g.label, line: line(g, true) }))}
-      split={splitWords(plan.add, voice)} addBytes={plan.addBytes} addKnown={plan.addKnown} removeBytes={plan.removeBytes} free={free}
-      voice={letters ? { value: pick, options: downloadVoiceOptions(null), onPick } : null}
+      split={none && voice ? 'None ' + _inVoice(voice) : splitWords(plan.add, voice)} disabled={none}
+      addBytes={plan.addBytes} addKnown={plan.addKnown} removeBytes={plan.removeBytes} free={free}
+      voice={letters || none ? { value: pick, options: downloadVoiceOptions(null), onPick } : null}
       onApply={onApply} />
   );
 }
