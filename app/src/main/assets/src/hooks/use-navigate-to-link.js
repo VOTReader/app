@@ -108,12 +108,16 @@ export function useNavigateToLink({
       const id = endpoint.letterId || endpoint.entryId;
       const load = typeof window.__loadVotCorpus === 'function' ? window.__loadVotCorpus : null;
       if (!load || !id) { noteGaveUp('Couldn’t open that link.'); return; }
+      let what = 'the letters';
       noteLoading('Loading the letters…');
       const movesAtTap = _movesRef.current.count;
       const tabActionsAtTap = _navLinkTabActions;
       Promise.resolve(load()).then(function () {
         // a chapter of a Bible study has a letter's key and is no letter: its studies too
-        if (endpoint.type === 'letter' && window.loadBibleStudies && !findEntryContext(id, 'letter')) return window.loadBibleStudies().then(function (/** @type {any} */ ok) { if (!ok) throw ok; });
+        if (endpoint.type !== 'letter' || !window.loadBibleStudies || findEntryContext(id, 'letter')) return;
+        what = 'the study';
+        noteLoading('Loading the study…');
+        return window.loadBibleStudies().then(function (/** @type {any} */ ok) { if (!ok) throw ok; });
       }).then(function () {
         if (_movesRef.current.count !== movesAtTap || _navLinkTabActions !== tabActionsAtTap) { noteDone(); return; }
         const ctx = findEntryContext(id, endpoint.type);
@@ -121,7 +125,7 @@ export function useNavigateToLink({
         noteDone();
         navigateToLink(Object.assign({}, endpoint, { screen: ctx.screen, letterId: ctx.id }, ctx.studyId && { type: ctx.kind, studyId: ctx.studyId, studyChapterId: ctx.studyChapterId }), meta);
       }).catch(function () {
-        noteGaveUp('Couldn’t load the letters. Check your connection, then tap again.');
+        noteGaveUp('Couldn’t load ' + what + '. Check your connection, then tap again.');
       });
       return;
     }
