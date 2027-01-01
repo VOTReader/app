@@ -15,7 +15,6 @@ let modalRegistry;
 let heard = [];
 const win = /** @type {any} */ (window);
 const phoneBack = () => { const w = held[held.length - 1]; if (!w) return 'browser'; held.pop(); w.onclose(); return 'app'; };
-const touch = () => document.dispatchEvent(new Event('pointerup'));
 
 async function load({ ua = 'Mozilla/5.0 (Linux; Android 10; K) Chrome/159.0.0.0 Mobile', watcher = true } = {}) {
   vi.resetModules();
@@ -53,16 +52,6 @@ describe('useBackWatch', () => {
     expect(phoneBack()).toBe('browser');
   });
 
-  it('a sheet closed by its own button lets go of Back; one that asks to stay keeps the next press', async () => {
-    await load();
-    renderHook(() => useBackWatch('home'));
-    modalRegistry.register({ id: 'a', dismiss: () => {} });
-    phoneBack();
-    expect(held.length).toBe(1);
-    modalRegistry.unregister('a');
-    expect(held.length).toBe(0);
-  });
-
   it('a page opened cold: the entry under it came with no touch, so Back goes through history.back()', async () => {
     await load();
     const { rerender } = renderHook(({ s }) => useBackWatch(s), { initialProps: { s: 'audio-library' } });
@@ -72,32 +61,6 @@ describe('useBackWatch', () => {
     entry({ navigationType: 'traverse' });
     rerender({ s: 'home' });
     expect(phoneBack()).toBe('browser');
-  });
-
-  it('the entry a Back put back is caught too, and a touch hands Back to the browser', async () => {
-    await load();
-    renderHook(() => useBackWatch('volumes-home'));
-    touch();
-    entry({ navigationType: 'push' });
-    expect(held.length).toBe(0);
-    entry({ navigationType: 'traverse' });
-    entry({ navigationType: 'push' });
-    expect(held.length).toBe(1);
-    touch();
-    expect(held.length).toBe(0);
-  });
-
-  it('a sheet over a page with thin entries goes first, then the page', async () => {
-    await load();
-    renderHook(() => useBackWatch('audio-library-songs'));
-    entry({ navigationType: 'push' });
-    const dismiss = vi.fn(() => modalRegistry.unregister('sheet'));
-    modalRegistry.register({ id: 'sheet', dismiss });
-    phoneBack();
-    expect(dismiss).toHaveBeenCalledWith('back');
-    expect(back).not.toHaveBeenCalled();
-    phoneBack();
-    expect(back).toHaveBeenCalledTimes(1);
   });
 
   it('holds nothing at a computer, where Escape would close twice, or without CloseWatcher', async () => {

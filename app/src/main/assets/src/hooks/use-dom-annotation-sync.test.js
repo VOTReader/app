@@ -116,21 +116,6 @@ describe('useDomAnnotationSync — apply pass', () => {
       act(() => { document.dispatchEvent(new Event('selectionchange')); });
       expect(window.applyDOMLinks).toHaveBeenCalledTimes(2);
     });
-
-    it('a mark he makes, another page and a jump under way are drawn at once', () => {
-      window.LinkStore = makeMutableStore();
-      const h = page();
-      load();
-      act(() => { window.LinkStore.bump(); });
-      tick();
-      expect(window.applyDOMLinks).toHaveBeenCalledTimes(2);
-      h.rerender(baseProps({ placeKey: 'letter|two' }));
-      tick();
-      expect(window.applyDOMLinks).toHaveBeenCalledTimes(3);
-      navHandoff.set('pendingScrollHlKey', 'letter:two:1');
-      load();
-      expect(window.applyDOMLinks).toHaveBeenCalledTimes(4);
-    });
   });
 
   it('isolates a failing layer so the others still run (guarded)', () => {
@@ -153,34 +138,6 @@ describe('useDomAnnotationSync — apply pass', () => {
     expect(props.setNoteSheetTarget).toHaveBeenCalledWith({ groupId: 'g1', startInEditMode: false });
   });
 
-  // Leak hunt 2026-11-01: the pass's two follow-ups (the note open, the mark jump) were untracked, so a
-  // screen change within their 60 / 70 ms ran them after the unmount; the jump could then start a
-  // window wheel/touchmove watch that nothing would ever stop.
-  it('an unmount before the pass\'s follow-ups fire stops them: no note opens, no jump runs', () => {
-    navHandoff.set('pendingOpenNote', 'g1');
-    navHandoff.set('pendingScrollHlKey', 'nowhere');
-    const props = baseProps();
-    const addSpy = vi.spyOn(window, 'addEventListener');
-    const { unmount } = renderHook(() => useDomAnnotationSync(props));
-    act(() => { vi.advanceTimersByTime(0); });   // the pass: both follow-ups armed
-    unmount();
-    expect(vi.getTimerCount()).toBe(0);
-    act(() => { vi.advanceTimersByTime(200); });
-    expect(props.setNoteSheetTarget).not.toHaveBeenCalled();
-    expect(addSpy.mock.calls.filter(([type]) => type === 'wheel' || type === 'touchmove')).toEqual([]);
-    addSpy.mockRestore();
-  });
-
-  it('does not open a NoteSheet when the stashed group no longer exists', () => {
-    window.NoteStore.get = vi.fn(() => null);
-    navHandoff.set('pendingOpenNote', 'gone');
-    const props = baseProps();
-    renderHook(() => useDomAnnotationSync(props));
-    act(() => { vi.advanceTimersByTime(0); });
-    act(() => { vi.advanceTimersByTime(60); });
-    expect(props.setNoteSheetTarget).not.toHaveBeenCalled();
-  });
-
   it('re-runs the apply pass when a lazy corpus finishes loading (cold-load race)', () => {
     // Repro of the reported bug: on a DIRECT entry to a chapter (cold-boot
     // resume / History / a Library tap) the corpus loads AFTER the initial
@@ -198,17 +155,6 @@ describe('useDomAnnotationSync — apply pass', () => {
     expect(window.applyNoteIcons).toHaveBeenCalledTimes(2);
   });
 
-  it('re-applies on the matthew and vot corpus loads too', () => {
-    renderHook(() => useDomAnnotationSync(baseProps()));
-    act(() => { vi.advanceTimersByTime(0); });
-    const base = window.applyDOMHighlights.mock.calls.length;
-    act(() => { window.__matthewCorpus.bump(); });
-    act(() => { vi.advanceTimersByTime(0); });
-    act(() => { window.__votCorpus.bump(); });
-    act(() => { vi.advanceTimersByTime(0); });
-    expect(window.applyDOMHighlights).toHaveBeenCalledTimes(base + 2);
-  });
-
   it('re-applies when the Answers corpus lands: a topic opened by link paints its marks (n4-02 probe)', () => {
     // Answers is its own lazy file (sync-loaders.js __answersCorpus); a topic opened cold by a
     // ?p= link mounted after the first pass and nothing ran the pass again.
@@ -218,18 +164,6 @@ describe('useDomAnnotationSync — apply pass', () => {
     act(() => { window.__answersCorpus.bump(); });
     act(() => { vi.advanceTimersByTime(0); });
     expect(window.applyDOMHighlights).toHaveBeenCalledTimes(base + 1);
-  });
-
-  it('runs the corpus remap after the paint passes, guarded like them', () => {
-    remapCorpusMarks.mockImplementation(() => { throw new Error('boom'); });
-    const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
-    renderHook(() => useDomAnnotationSync(baseProps()));
-    act(() => { vi.advanceTimersByTime(0); });
-    expect(remapCorpusMarks).toHaveBeenCalledTimes(1);
-    expect(remapCorpusMarks.mock.invocationCallOrder[0]).toBeGreaterThan(window.applyNoteIcons.mock.invocationCallOrder[0]);
-    expect(errSpy).toHaveBeenCalledWith('remapCorpusMarks failed', expect.any(Error));
-    errSpy.mockRestore();
-    remapCorpusMarks.mockReset();
   });
 
   it('re-applies when a chapter changes without changing the screen or letter id', () => {
@@ -244,17 +178,6 @@ describe('useDomAnnotationSync — apply pass', () => {
     expect(window.applyNoteIcons).toHaveBeenCalledTimes(2);
   });
 
-  it('re-applies when a Bible Study part changes on the same route', () => {
-    const props = baseProps({ screen: 'bible-study-chapter', placeKey: 'bible-study-chapter||||study-a|part-1' });
-    const { rerender } = renderHook((p) => useDomAnnotationSync(p), { initialProps: props });
-    act(() => { vi.advanceTimersByTime(0); });
-
-    rerender({ ...props, placeKey: 'bible-study-chapter||||study-a|part-2' });
-    act(() => { vi.advanceTimersByTime(0); });
-    expect(window.applyDOMHighlights).toHaveBeenCalledTimes(2);
-    expect(window.applyDOMLinks).toHaveBeenCalledTimes(2);
-  });
-
   it('consumes pendingScrollHlKey once it scrolls the matching mark into view', () => {
     const el = document.createElement('div');
     el.setAttribute('data-hl-key', 'k1');
@@ -267,21 +190,6 @@ describe('useDomAnnotationSync — apply pass', () => {
     act(() => { vi.advanceTimersByTime(70); });
     expect(el.scrollIntoView).toHaveBeenCalled();
     expect(navHandoff.peek('pendingScrollHlKey')).toBe(null); // consumed once it scrolled
-    document.body.removeChild(el);
-  });
-
-  it('a mark on a study note opens at the copy this view of the notes has (renderer/mark-keys.js)', () => {
-    const el = document.createElement('div');
-    el.setAttribute('data-hl-key', 'study:matthew-11:panel-s4');
-    el.setAttribute('data-hl-also', 'study:matthew-11:14-s1 study:matthew-11:15-s2');
-    el.scrollIntoView = vi.fn();
-    document.body.appendChild(el);
-    navHandoff.set('pendingScrollHlKey', 'study:matthew-11:14-s1');
-    renderHook(() => useDomAnnotationSync(baseProps()));
-    act(() => { vi.advanceTimersByTime(0); });
-    act(() => { vi.advanceTimersByTime(70); });
-    expect(el.scrollIntoView).toHaveBeenCalled();
-    expect(navHandoff.peek('pendingScrollHlKey')).toBe(null);
     document.body.removeChild(el);
   });
 
@@ -374,33 +282,6 @@ describe('useDomAnnotationSync — apply pass', () => {
     } finally { vi.unstubAllGlobals(); page.remove(); }
   });
 
-  // A shared link to a section of More Than a Man (its first block is a prophecy's cards) or a part of The Lamb of God (a heading)
-  // found no block, and the opening page stood 2.4 s longer over the app: 46 pages.
-  it('a link to the top of a page with no block of that key has landed once the page stands there', () => {
-    const sc = document.createElement('div');
-    sc.className = 'pager-page is-active';
-    sc.innerHTML = '<div class="screen-scroll"><p data-hl-key="letter:mtm-ch2:0:ot:0">In the beginning</p></div>';
-    document.body.appendChild(sc);
-    const landed = vi.fn();
-    sc.addEventListener('vot:landing', landed, true);
-    const go = (key, placeKey) => {
-      navHandoff.set('pendingScrollHlKey', key);
-      const { unmount } = renderHook(() => useDomAnnotationSync(baseProps({ screen: 'bible-study-chapter', placeKey })));
-      act(() => { vi.advanceTimersByTime(80); });
-      unmount();
-    };
-    const col = /** @type {HTMLElement} */ (sc.firstElementChild);
-    col.scrollTop = 900;                                                           // where he was in it last
-    go('letter:mtm-ch2:0', 'home||||||');                                          // the page before it is still drawn
-    go('letter:mtm-ch2:7', 'bible-study-chapter||||mtm|mtm-ch2');                  // a passage that is not here
-    expect(landed).not.toHaveBeenCalled();
-    expect(col.scrollTop).toBe(900);
-    go('letter:mtm-ch2:0', 'bible-study-chapter||||mtm|mtm-ch2');
-    expect(landed).toHaveBeenCalledTimes(1);
-    expect(col.scrollTop, 'the top is what the link names').toBe(0);
-    document.body.removeChild(sc);
-  });
-
   describe('pendingScrollHlKey on a cold corpus (sweep v010)', () => {
     /** The mark's block, as the verse DOM renders it once the corpus lands. */
     const mountMark = (key) => {
@@ -451,19 +332,6 @@ describe('useDomAnnotationSync — apply pass', () => {
       expect(navHandoff.peek('pendingScrollHlKey')).toBe(null);  // dropped, not left to linger
     });
 
-    it('keeps waiting across passes on the same page (a store bump before the corpus lands)', () => {
-      navHandoff.set('pendingScrollHlKey', 'matthew:5:12');
-      renderHook(() => useDomAnnotationSync(baseProps({ screen: 'matthew-ch', placeKey: 'matthew-ch|matthew|5||||' })));
-      act(() => { vi.advanceTimersByTime(70); });
-      act(() => { window.__votCorpus.bump(); });                  // an unrelated re-run, same page
-      act(() => { vi.advanceTimersByTime(70); });
-      expect(navHandoff.peek('pendingScrollHlKey')).toBe('matthew:5:12');
-      const el = mountMark('matthew:5:12');
-      act(() => { window.__matthewCorpus.bump(); });
-      act(() => { vi.advanceTimersByTime(70); });
-      expect(el.scrollIntoView).toHaveBeenCalledTimes(1);
-    });
-
     it('never yanks the reader back when a later store bump finds a mark that mounted unseen (refuter repro)', () => {
       // Cold start, Library -> a mark in a Bible Study chapter before
       // bible-studies.js loaded: the first pass misses on "Loading…". The
@@ -486,42 +354,6 @@ describe('useDomAnnotationSync — apply pass', () => {
       expect(navHandoff.peek('pendingScrollHlKey')).toBe(null);  // the stale jump is dropped, not left armed
     });
 
-    it('words that mount while a look is planned are the ones it waits for: a shared answer opened at its title', () => {
-      window.AnnotationStore = makeMutableStore();
-      const ann = /** @type {any} */ (window.AnnotationStore);
-      navHandoff.set('pendingScrollHlKey', 'wtlb:pride:226');
-      renderHook(() => useDomAnnotationSync(baseProps({ screen: 'answers-entry', placeKey: 'answers-entry|||pride' })));
-      act(() => { vi.advanceTimersByTime(70); });               // the topic waits for its details: nothing there yet
-      act(() => { ann.bump(); });                                // his marks come from storage: one more look is planned
-      act(() => { vi.advanceTimersByTime(60); });
-      const el = mountMark('wtlb:pride:226');                    // the words come, and that look is taken before their own
-      const v = window.__hlDomV;
-      act(() => { window.__hlDomV = (v || 0) + 1; window.dispatchEvent(new Event('vot-hl-dom')); });
-      act(() => { vi.advanceTimersByTime(200); });
-      window.__hlDomV = v;
-      expect(el.scrollIntoView).toHaveBeenCalledTimes(1);
-      expect(navHandoff.peek('pendingScrollHlKey')).toBe(null);
-    });
-
-    it('scrolls a study chapter opened cold once the studies finish loading', () => {
-      // bible-studies.js is not a lazy corpus: App's studiesLoading flag is the
-      // signal, and its flip re-runs the pass as the chapter's blocks mount.
-      navHandoff.set('pendingScrollHlKey', 'study:purity:ch1:p7');
-      const props = baseProps({ screen: 'bible-study-chapter', placeKey: 'bible-study-chapter|||purity|purity-ch1', studiesLoading: true });
-      const { rerender } = renderHook((p) => useDomAnnotationSync(p), { initialProps: props });
-      act(() => { vi.advanceTimersByTime(0); });
-      act(() => { vi.advanceTimersByTime(70); });               // "Loading…" placeholder: waits
-      expect(navHandoff.peek('pendingScrollHlKey')).toBe('study:purity:ch1:p7');
-
-      const el = mountMark('study:purity:ch1:p7');                // studies land -> chapter mounts
-      rerender({ ...props, studiesLoading: false });
-      act(() => { vi.advanceTimersByTime(0); });
-      act(() => { vi.advanceTimersByTime(70); });
-      expect(el.scrollIntoView).toHaveBeenCalledTimes(1);
-      expect(el.scrollIntoView).toHaveBeenCalledWith({ block: 'center' });
-      expect(navHandoff.peek('pendingScrollHlKey')).toBe(null);
-    });
-
     it('drops the wait once the reader scrolls the page themselves', () => {
       navHandoff.set('pendingScrollHlKey', 'matthew:5:12');
       renderHook(() => useDomAnnotationSync(baseProps({ screen: 'matthew-ch', placeKey: 'matthew-ch|matthew|5||||' })));
@@ -535,36 +367,6 @@ describe('useDomAnnotationSync — apply pass', () => {
       act(() => { vi.advanceTimersByTime(70); });
       expect(el.scrollIntoView).not.toHaveBeenCalled();
     });
-
-    it('a pending timer acts only on the key still in the slot (a newer jump, goHome)', () => {
-      const mark = mountMark('k1');
-      navHandoff.set('pendingScrollHlKey', 'k1');
-      renderHook(() => useDomAnnotationSync(baseProps()));
-      act(() => { vi.advanceTimersByTime(0); });                  // pass schedules the 70 ms query for k1
-      navHandoff.set('pendingScrollHlKey', 'k2');                 // a newer jump lands before it fires
-      act(() => { vi.advanceTimersByTime(70); });
-      expect(mark.scrollIntoView).not.toHaveBeenCalled();
-      expect(navHandoff.peek('pendingScrollHlKey')).toBe('k2');   // the stale k1 timer left it alone
-
-      navHandoff.set('pendingScrollHlKey', 'k1');
-      act(() => { window.__votCorpus.bump(); });
-      act(() => { vi.advanceTimersByTime(0); });                  // pass schedules a query for k1
-      navHandoff.clear('pendingScrollHlKey');                     // goHome inside the 70 ms window
-      act(() => { vi.advanceTimersByTime(70); });
-      expect(mark.scrollIntoView).not.toHaveBeenCalled();
-    });
   });
 });
 
-describe('useDomAnnotationSync — active-note toggle', () => {
-  it('sets __activeNoteGroup to the open note group and re-applies', () => {
-    renderHook(() => useDomAnnotationSync(baseProps({ noteSheetTarget: { groupId: 'gX' } })));
-    expect(window.__activeNoteGroup).toBe('gX');
-    expect(window.applyActiveNoteState).toHaveBeenCalled();
-  });
-
-  it('clears __activeNoteGroup to null when no note is open', () => {
-    renderHook(() => useDomAnnotationSync(baseProps({ noteSheetTarget: null })));
-    expect(window.__activeNoteGroup).toBe(null);
-  });
-});

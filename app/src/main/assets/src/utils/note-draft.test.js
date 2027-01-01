@@ -4,6 +4,8 @@ import 'fake-indexeddb/auto';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { IDBAdapter } from '../stores/idb-adapter.js';
 import { _resetStoreRegistry } from '../stores/cached-store.js';
+import { renderHook } from '@testing-library/react';
+import { useUnsavedNotesRestore } from '../hooks/use-unsaved-notes-restore.js';
 import { NoteStore } from '../stores/note-store.js';
 import { AnnotationStore } from '../stores/annotation-store.js';
 import { writeNoteDraft, readNoteDraft, clearNoteDraftWhenSaved, restoreUnsavedNotes, NOTE_DRAFT_KEY } from './note-draft.js';
@@ -278,8 +280,8 @@ describe('a save that failed under an upgrade', () => {
       indexedDB.open = (name, v) => realOpen(name, v === IDBAdapter.DB_VERSION ? IDBAdapter.DB_VERSION + 1 : v);
       await freshStores();
       expect(NoteStore.get(G)).toBeNull();        // never stored
-      restoreUnsavedNotes(NoteStore, AnnotationStore);
-      expect(NoteStore.get(G)).toMatchObject({ body: 'my words', keys: [KEY], fullText: 'Let there' });
+      renderHook(() => useUnsavedNotesRestore());      // as App does at every start
+      await vi.waitFor(() => expect(NoteStore.get(G)).toMatchObject({ body: 'my words', keys: [KEY], fullText: 'Let there' }));
       expect(AnnotationStore.getByGroup(G)).toEqual([expect.objectContaining({ key: KEY, ann: expect.objectContaining({ id: G, start: 0, end: 9 }) })]);
       await vi.waitFor(async () => expect(await NoteStore.whenSaved()).toBe(true));
       await vi.waitFor(() => expect(readNoteDraft(G)).toBeNull());

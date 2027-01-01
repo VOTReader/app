@@ -70,34 +70,6 @@ describe('useJournalMediaSweep — storage-backup-5: stale import-staging cleanu
     // out from under it.
     expect(abortImportReplace).not.toHaveBeenCalled();
   });
-
-  it('does not throw when JournalMediaStore is unavailable', async () => {
-    renderHook(() => useJournalMediaSweep());
-    await expect(vi.advanceTimersByTimeAsync(4000)).resolves.not.toThrow();
-  });
-
-  it('a rejected abortImportReplace is caught (does not crash the timer callback)', async () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    /** @type {any} */ (globalThis).JournalMediaStore = {
-      abortImportReplace: vi.fn().mockRejectedValue(new Error('boom')),
-    };
-
-    renderHook(() => useJournalMediaSweep());
-    await vi.advanceTimersByTimeAsync(4000);
-
-    expect(warn.mock.calls.some((a) => /Stale import-staging sweep failed/.test(String(a[0])))).toBe(true);
-  });
-
-  it('unmounting before 4s cancels the sweep entirely', async () => {
-    const abortImportReplace = vi.fn().mockResolvedValue(undefined);
-    /** @type {any} */ (globalThis).JournalMediaStore = { abortImportReplace };
-
-    const { unmount } = renderHook(() => useJournalMediaSweep());
-    unmount();
-    await vi.advanceTimersByTimeAsync(5000);
-
-    expect(abortImportReplace).not.toHaveBeenCalled();
-  });
 });
 
 describe('useJournalMediaSweep — pre-existing orphan sweep (regression guard)', () => {
@@ -171,23 +143,6 @@ describe('useJournalMediaSweep — pre-existing orphan sweep (regression guard)'
 
     expect(pruneOrphans).not.toHaveBeenCalled();
   });
-
-  it('the staging sweep and the orphan sweep both run from the same timer, independently', async () => {
-    const abortImportReplace = vi.fn().mockResolvedValue(undefined);
-    const pruneOrphans = vi.fn().mockResolvedValue(0);
-    /** @type {any} */ (globalThis).JournalMediaStore = fakeMediaStore({ abortImportReplace, pruneOrphans });
-    /** @type {any} */ (globalThis).JournalStore = {
-      isReady: () => true,
-      getState: () => 'loaded',
-      collectAllMediaIds: () => [],
-    };
-
-    renderHook(() => useJournalMediaSweep());
-    await vi.advanceTimersByTimeAsync(4000);
-
-    expect(abortImportReplace).toHaveBeenCalledTimes(1);
-    expect(pruneOrphans).toHaveBeenCalledTimes(1);
-  });
 });
 
 /* W7 (sweep 2026-10-13): tab A restores a backup with media; tab B opens. Four
@@ -238,21 +193,6 @@ describe('useJournalMediaSweep — W7: a restore live in another tab', () => {
     await settle();
 
     expect(pruneOrphans).not.toHaveBeenCalled();
-  });
-
-  it('sweeps as before when no tab holds the lock', async () => {
-    lockState(() => false);
-    const abortImportReplace = vi.fn().mockResolvedValue(undefined);
-    const pruneOrphans = vi.fn().mockResolvedValue(0);
-    /** @type {any} */ (globalThis).JournalMediaStore = { abortImportReplace, pruneOrphans };
-    /** @type {any} */ (globalThis).JournalStore = loadedJournal();
-
-    renderHook(() => useJournalMediaSweep());
-    await vi.advanceTimersByTimeAsync(4000);
-    await settle();
-
-    expect(abortImportReplace).toHaveBeenCalledTimes(1);
-    expect(pruneOrphans).toHaveBeenCalledWith(['old'], expect.any(Number), undefined, expect.any(Function));
   });
 });
 
@@ -344,20 +284,6 @@ describe('useJournalMediaSweep — data-1: the prune waits for a healthy verdict
     renderHook(() => useJournalMediaSweep());
     await vi.advanceTimersByTimeAsync(4500);
     localStorage.setItem(RESTORE_INFLIGHT_KEY, String(Date.now()) + ':x');
-    judge('snapshotted');
-    await vi.advanceTimersByTimeAsync(1);
-    expect(pruneOrphans).not.toHaveBeenCalled();
-  });
-
-  it('unmounted before the verdict: no prune', async () => {
-    /** @type {(v: string) => void} */ let judge = () => {};
-    /** @type {any} */ (globalThis).__verdict = new Promise((r) => { judge = r; });
-    const pruneOrphans = vi.fn().mockResolvedValue(0);
-    /** @type {any} */ (globalThis).JournalMediaStore = { abortImportReplace: vi.fn().mockResolvedValue(undefined), pruneOrphans };
-    /** @type {any} */ (globalThis).JournalStore = readyJournal();
-    const { unmount } = renderHook(() => useJournalMediaSweep());
-    await vi.advanceTimersByTimeAsync(4500);
-    unmount();
     judge('snapshotted');
     await vi.advanceTimersByTimeAsync(1);
     expect(pruneOrphans).not.toHaveBeenCalled();

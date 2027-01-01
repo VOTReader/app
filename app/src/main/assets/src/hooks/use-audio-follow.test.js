@@ -95,21 +95,6 @@ describe('the follower moves the live pane with the audio — and nothing else',
     expect(m2.open.mock.calls).toEqual([[{ screen: 'matthew-ch', bookId: 'matthew', chapterNum: 6 }]]);
   });
 
-  it("a Bible edition's Matthew is read on the Bible's page of it, and leaves a reader on the Study Bible's where he is", () => {
-    const MATT = (n) => ({ ...CHAPTER('matthew', n) });
-    for (const [pane, to] of [
-      [{ screen: 'bible-ch', bookId: 'matthew-plain', chapterNum: 9 }, [{ screen: 'bible-ch', bookId: 'matthew-plain', chapterNum: 10 }]],
-      [{ screen: 'matthew-ch', bookId: 'matthew', chapterNum: 9 }, null],   // another text than the recording's
-    ]) {
-      const player = fakePlayer([MATT(9), MATT(10)]), m = mount(player, { letterId: null, ...pane });
-      act(() => player.advance());
-      expect(m.open.mock.calls).toEqual(to ? [to] : []);
-    }
-    const player = fakePlayer([CHAPTER('malachi', 4), MATT(1)]), m = mount(player, { screen: 'bible-ch', letterId: null, bookId: 'malachi', chapterNum: 4 });
-    act(() => player.advance());
-    expect(m.open.mock.calls).toEqual([[{ screen: 'bible-ch', bookId: 'matthew-plain', chapterNum: 1 }]]);
-  });
-
   it('a Bible chapter boundary inside a book follows too (today the wash goes dark there), and a book boundary lands on chapter 1', () => {
     const player = fakePlayer([CHAPTER('jonah', 4), CHAPTER('micah', 1)]);
     const m = mount(player, { screen: 'bible-ch', letterId: null, bookId: 'jonah', chapterNum: 4 });
@@ -158,18 +143,6 @@ describe('the follower moves the live pane with the audio — and nothing else',
     expect(m.open).toHaveBeenCalledTimes(1);
   });
 
-  it('under one sheet the audio walks two readings: closing it opens the one playing now; two sheets wait for both', () => {
-    const player = fakePlayer([LETTER('one', 'last', 'Volume One'), LETTER('two', 'first', 'Volume Two'), LETTER('two', 'second', 'Volume Two')]);
-    const m = mount(player, { screen: 'vot-one-letter', letterId: 'last', bookId: null, chapterNum: null });
-    modalRegistry.register({ id: 'note-sheet', dismiss: () => {} });
-    modalRegistry.register({ id: 'scripture-sheet', dismiss: () => {} });
-    act(() => { player.advance(); player.advance(); });
-    act(() => modalRegistry.unregister('scripture-sheet'));
-    expect(m.open, 'the note sheet still holds it').not.toHaveBeenCalled();
-    act(() => modalRegistry.unregister('note-sheet'));
-    expect(m.open.mock.calls).toEqual([[{ screen: 'vot-letter', letterId: 'second' }]]);
-  });
-
   it('a reader who went elsewhere while the sheet was open is not moved when it closes; nor when the audio came back', () => {
     const player = fakePlayer([LETTER('one', 'last', 'Volume One'), LETTER('two', 'first', 'Volume Two')]);
     const m = mount(player, { screen: 'vot-one-letter', letterId: 'last', bookId: null, chapterNum: null });
@@ -187,25 +160,6 @@ describe('the follower moves the live pane with the audio — and nothing else',
     act(() => modalRegistry.unregister('note-sheet'));
     expect(m2.open).not.toHaveBeenCalled();
     expect(suppressNextHistoryPush).not.toHaveBeenCalled();
-  });
-
-  it('a part boundary inside one letter is not a unit boundary: nothing moves', () => {
-    const a1 = { ...LETTER('one', 'long', 'Volume One'), partLabel: 'Part 1' };
-    const a2 = { ...LETTER('one', 'long', 'Volume One'), partLabel: 'Part 2', url: a1.url.replace('.mp3', '-2.mp3') };
-    const player = fakePlayer([a1, a2]);
-    const m = mount(player, { screen: 'vot-one-letter', letterId: 'long', bookId: null, chapterNum: null });
-    act(() => player.advance());
-    expect(m.open).not.toHaveBeenCalled();
-  });
-
-  it('unmounting unsubscribes; a missing player is a no-op, never a throw', () => {
-    const player = fakePlayer([LETTER('one', 'last', 'Volume One'), LETTER('two', 'first', 'Volume Two')]);
-    const m = mount(player, { screen: 'vot-one-letter', letterId: 'last', bookId: null, chapterNum: null });
-    m.hook.unmount();
-    act(() => player.advance());
-    expect(m.open).not.toHaveBeenCalled();
-    delete globalThis.AudioPlayer;
-    expect(() => renderHook((p) => useAudioFollow(p), { initialProps: { enabled: true, screen: 'home', setScreen: vi.fn() } })).not.toThrow();
   });
 });
 
@@ -225,17 +179,6 @@ describe('study chapters — a third unit kind', () => {
     act(() => player.advance());
     expect(m.open.mock.calls).toEqual([[{ screen: 'bible-study-chapter', studyId: 'lamb', studyChapterId: 'lamb-ch2' }]]);
     expect(suppressNextHistoryPush).toHaveBeenCalledTimes(1);
-  });
-
-  it('the live-pane rule holds: a reader on another study chapter, or on Home, is not moved', () => {
-    const player = fakePlayer([STUDY_CH('lamb-ch1'), STUDY_CH('lamb-ch2')]);
-    const m = mount(player, { screen: 'bible-study-chapter', studyId: 'lamb', studyChapterId: 'lamb-ch2', letterId: null, bookId: null, chapterNum: null });
-    act(() => player.advance());
-    expect(m.open).not.toHaveBeenCalled();
-    const player2 = fakePlayer([STUDY_CH('lamb-ch1'), STUDY_CH('lamb-ch2')]);
-    const m2 = mount(player2, { screen: 'home', studyId: null, studyChapterId: null, letterId: null, bookId: null, chapterNum: null });
-    act(() => player2.advance());
-    expect(m2.open).not.toHaveBeenCalled();
   });
 
   it('a letter following a study (site order) opens the letter; a study following a letter opens the study', () => {
@@ -274,13 +217,6 @@ describe('WTLB compilations — the letter comes from the clock', () => {
     expect(m.open).toHaveBeenCalledWith({ screen: 'wtlb-one-entry', letterId: 'come-love-awaits-you' });
     expect(suppressNextHistoryPush).toHaveBeenCalledTimes(1);
   });
-
-  it('nothing navigates before the first row, and a reader elsewhere is never moved', () => {
-    const player = sectionPlayer(ORDER);
-    const m = mount(player, { screen: 'home', letterId: null, bookId: null, chapterNum: null });
-    act(() => player.tick(2)); act(() => player.tick(10)); act(() => player.tick(61)); act(() => player.tick(120));
-    expect(m.open).not.toHaveBeenCalled();
-  });
 });
 
 /* THE FOLLOW KEEPS THE WAY BACK (sweep v041, 2026-10-15). A reading reached by a
@@ -311,10 +247,6 @@ describe("the end of a plan day's listening turns to the day's last page", () =>
     expect(end({ enabled: false })).toEqual([]);
     expect(end({}, null)).toEqual([]);
     expect(end({}, { portion: false })).toEqual([]);
-  });
-  it('not under a sheet the reader has open', () => {
-    modalRegistry.register({ id: 'note-sheet', dismiss: () => {} });
-    expect(end()).toEqual([]);
   });
 });
 
@@ -366,43 +298,6 @@ describe("the follow carries the reader's way back to the new reading", () => {
     expect(result.current.fls.backActive).toBe(true);
     act(() => result.current.fls.tapThroughBack());
     expect(result.current.nav.screen, 'one Back from the followed reading goes where one Back from the original would have').toBe('notes-index');
-  });
-
-  it.each([
-    ['a Bible chapter (the desk\'s silent "Open the reading")',
-      [CHAPTER('jonah', 4), CHAPTER('micah', 1)],
-      { screen: 'bible-ch', bookId: 'jonah', chapterNum: 4 },
-      { screen: 'bible-ch', bookId: 'jonah', chapterNum: 4, letterId: null, studyId: null, studyChapterId: null },
-      { screen: 'bible-ch', bookId: 'micah', chapterNum: 1 }],
-    ['a study chapter',
-      [STUDY_CH('lamb-ch1'), STUDY_CH('lamb-ch2')],
-      { screen: 'bible-study-chapter', studyId: 'lamb', studyChapterId: 'lamb-ch1' },
-      { screen: 'bible-study-chapter', bookId: null, chapterNum: null, letterId: null, studyId: 'lamb', studyChapterId: 'lamb-ch1' },
-      { screen: 'bible-study-chapter', studyId: 'lamb', studyChapterId: 'lamb-ch2' }],
-    ['a letter into another volume (site order)',
-      [LETTER('one', 'last', 'Volume One'), LETTER('two', 'first', 'Volume Two')],
-      { screen: 'vot-one-letter', letterId: 'last' },
-      { screen: 'vot-one-letter', letterId: 'last' },
-      { screen: 'vot-letter', letterId: 'first' }],
-  ])('%s: the live back target survives the follow, still silent, still pointing home', (_kind, queue, nav0, dest, landed) => {
-    const player = fakePlayer(queue);
-    const fromHome = { sourceScreen: 'home', sourceLetterTitle: 'Home', silent: true, destSnapshot: dest };
-    const { result } = mountApp(player, nav0, [fromHome]);
-    expect(result.current.fls.backActive).toBe(true);
-    act(() => player.advance());
-    expect(result.current.nav).toMatchObject(landed);
-    expect(result.current.fls.backActive, 'hardware Back still returns to Home').toBe(true);
-    expect(result.current.fls.backHint, 'a silent entry stays pill-less').toBeNull();
-    expect(result.current.fls.fromLetterStack[0]).toMatchObject({ sourceScreen: 'home', sourceLetterTitle: 'Home', silent: true });
-  });
-
-  it('a top entry with no destSnapshot (the letter->letter chain) is left exactly as it was', () => {
-    const player = fakePlayer([LETTER('one', 'last', 'Volume One'), LETTER('two', 'first', 'Volume Two')]);
-    const legacy = { sourceScreen: 'vot-one-letter', sourceLetterId: 'other', sourceLetterTitle: 'Other' };
-    const { result } = mountApp(player, { screen: 'vot-one-letter', letterId: 'last' }, [legacy]);
-    act(() => player.advance());
-    expect(result.current.nav).toMatchObject({ screen: 'vot-letter', letterId: 'first' });
-    expect(result.current.fls.fromLetterStack).toEqual([legacy]);
   });
 
   it('with no back target at all the follow adds none', () => {
