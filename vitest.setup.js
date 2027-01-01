@@ -214,6 +214,14 @@ if (typeof navigator !== 'undefined' && navigator && !navigator.locks) {
   }
 }
 
+// (4) The files that run side by side are threads of one process, and a BroadcastChannel reaches them all: the player that
+// began in one file paused the one in another (audio-player/media-session.js). Each file has its channels to itself.
+if (typeof BroadcastChannel === 'function') {
+  const own = ' ' + Math.random();
+  const Shared = BroadcastChannel;
+  globalThis.BroadcastChannel = class extends Shared { constructor(/** @type {string} */ name) { super(name + own); } };
+}
+
 // (7) Unmount what a test rendered, after EVERY test. Testing Library only
 // registers its own auto-cleanup when `afterEach` is a global, and this config
 // runs with globals off, so it never did: 113 files call cleanup() by hand and
