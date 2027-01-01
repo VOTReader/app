@@ -18,9 +18,10 @@ const NUMBERED = /^(\(?)([HG]\d+)(?: \((.+?)\))?(.*)/;
 /** A word without the hyphen or stop that ends it. @param {any} word */
 const bare = (word) => word.text.replace(/[\u05be\u05c3,.;·]+$/, '');
 
-/** @param {{ parts: import('../../utils/verse-about.js').VersePart[], tongue: string, run?: string, offset?: number }} props  run: the
- *   words that were tapped on the page, offset: the place in them. tongue: the language's name */
-export function OriginalWords({ parts, tongue, run, offset = 0 }) {
+/** @param {{ parts: import('../../utils/verse-about.js').VersePart[], tongue: string, run?: string, offset?: number, chosen?: any }} props  run: the
+ *   words that were tapped on the page, offset: the place in them; chosen: English words of the verse, and what stands round them. tongue:
+ *   the language's name */
+export function OriginalWords({ parts, tongue, run, offset = 0, chosen }) {
   const [state, setState] = React.useState('');
   const [picked, pick] = React.useState(-1);
   const [trail, setTrail] = React.useState(/** @type {string[]} */ ([]));   // the numbers gone to from the word's card, one from the other
@@ -32,7 +33,7 @@ export function OriginalWords({ parts, tongue, run, offset = 0 }) {
   React.useEffect(() => { setPicked(-1); load(); }, [parts]);   // eslint-disable-line react-hooks/exhaustive-deps -- a new passage only
   const verses = React.useMemo(() => (state === 'ready' ? parts.flatMap(OriginalText.verses) : []), [state, parts]);
   const words = verses.flatMap((v) => v.words);
-  const at = picked < 0 && words.length ? (run ? OriginalText.wordAt(words, offset, run) : 0) : picked;
+  const at = picked < 0 && words.length ? (run ? OriginalText.wordAt(words, offset, run) : chosen ? Math.max(0, OriginalText.wordFor(words, chosen)) : 0) : picked;
   const listRef = React.useRef(/** @type {HTMLDivElement | null} */ (null)), cardRef = React.useRef(/** @type {HTMLDivElement | null} */ (null));
   // The card takes its room from the words: the one it is about stays in sight.
   React.useEffect(() => {

@@ -8,6 +8,7 @@ import { copyNow, shareText } from '../../utils/copy-share.js';
 import { CopyFallbackSheet } from './CopyFallbackSheet.jsx';
 import { AnswersCardSheet } from './AnswersCardSheet.jsx';
 import { VerseSheet } from './VerseSheet.jsx';
+import { translationLang } from '../../data/translations.js';
 import { partsOf } from '../../utils/verse-about.js';
 import { useLettersCiting } from '../../hooks/use-letters-citing.js';
 import { answersIsTopicKey, answersCardFor, answersCardWords } from '../../utils/answers-extras.js';
@@ -449,7 +450,7 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
   // AOGCG O6: the share card a passage of an Answers topic became, its sheet open once the toolbar has closed.
   const [card, setCard] = React.useState(/** @type {import('../../utils/answers-extras.js').AnswersCard | null} */ (null));
   // What stands around the verses that were chosen (VerseSheet), open once the toolbar has closed.
-  const [about, setAbout] = React.useState(/** @type {{ tab: string, label: string, parts: any[], edition: string, run?: string, offset?: number, web: any } | null} */ (null));
+  const [about, setAbout] = React.useState(/** @type {{ tab: string, label: string, parts: any[], edition: string, run?: string, offset?: number, chosen?: any, web: any } | null} */ (null));
   // Back from a verse or a letter opened in that sheet opens it again where it was left (reopenFrom, use-from-letter-stack.js).
   React.useEffect(() => {
     const again = (/** @type {any} */ e) => setAbout(e.detail);
@@ -1565,7 +1566,12 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
   const openAbout = (/** @type {string} */ tab) => {
     if (!verses) return;
     offerFocusReturn(selectionPlace(selInfo));
-    setAbout({ tab, label: verses.label, parts: verses.parts, edition: pageEdition(verses.first), web: webDoor && webDoor.start });
+    const edition = pageEdition(verses.first), { hlKey, start, end } = selInfo;
+    // The Hebrew or Greek opens at the word that was chosen: in a chapter of its own by its place, in an English one by what it says.
+    const text = (!verses.whole && hlKey && keyedBlock(document, hlKey)?.textContent) || '';
+    const word = !text ? null : edition === 'orig' ? { run: text, offset: start }
+      : translationLang(edition) ? null : { chosen: { said: text.slice(start, end), before: text.slice(0, start), after: text.slice(end) } };
+    setAbout({ tab, label: verses.label, parts: verses.parts, edition, ...word, web: webDoor && webDoor.start });
     closeSheet();
   };
 

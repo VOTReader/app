@@ -22,6 +22,15 @@ import { tongueOf } from './book-category.js';
 const letters = (text) => text.normalize('NFD').replace(/[^\u0391-\u03c9\u05d0-\u05ea]/g, '');
 /** The Study Bible's Matthew has the plain Matthew's words. @param {string} id */
 const wordsOf = (id) => (id === 'matthew' ? 'matthew-plain' : id);
+/** Words whose past or plural has other letters, each with the one it goes by. @type {Record<string, string>} */
+const IRREGULAR = Object.fromEntries('came come,went go,gone go,spake speak,spoke speak,spoken speak,saith say,said say,begat beget,begotten beget,bare bear,bore bear,born bear,borne bear,made make,gave give,given give,took take,taken take,saw see,seen see,knew know,known know,sent send,slew slay,slain slay,smote smite,fell fall,fallen fall,stood stand,sat sit,ate eat,eaten eat,brought bring,found find,left leave,kept keep,sought seek,taught teach,wrote write,written write,chose choose,chosen choose,built build,told tell,thought think,sware swear,sworn swear,men man,women woman,children child,brethren brother,feet foot,wives wife,lives life'
+  .split(',').map((x) => x.split(' ')));
+/** English words, each without its ending: the King James and a plain rendering write one word two ways ("maketh", "makes").
+ *  @param {string} text @returns {string[]} */
+const stems = (text) => (text.toLowerCase().replace(/[\u2019']s\b/g, '').match(/[a-z]+/g) || [])
+  .map((t) => (IRREGULAR[t] || t).replace(/^(.{3,}?)(?:eth|est|ing|ies|ied|ed|es|s|e|y)$/, '$1').replace(/([^aeiouls])\1$/, '$1'));
+/** Words too small to ask after, unless they are all there is. */
+const LITTLE = new Set(stems('a also am an and are art as at be been but by did didst do dost doth even for from had has hast hath have he her him himself his i in into is it its let may mayest me might mightest mine my nor not o of on or our out shall shalt she should so that the thee their them themselves then there therefore these they thine this those thou thy to unto up upon us was we were wert when wherefore which who whom whose will wilt with would yea ye you your'));
 const w = /** @type {any} */ (window);
 /** @param {(done: () => void, fail: () => void) => void} put @returns {Promise<void>} */
 const once = (put) => new Promise((done, fail) => put(/** @type {any} */ (done), fail));
@@ -75,5 +84,20 @@ export const OriginalText = {
     const from = whole.find((at) => words[wordOf(at)].text.includes(run)) ?? whole[0] ?? found[0];
     const before = letters(run.slice(0, offset)).length;
     return from >= 0 ? wordOf(from + (letters(run.charAt(offset)) ? before : Math.max(0, before - 1))) : -1;
+  },
+
+  /** Which of a passage's words the English ones chosen on the page stand for: one that has the word in its own English, else one the
+   *  King James puts so. `before`, the page's words in front of them, and `after` say which of two alike. -1: none is known.
+   *  @param {OriginalWord[]} words @param {{ said: string, before: string, after: string }} chosen */
+  wordFor(words, { said, before, after }) {
+    const all = stems(said), asked = all.filter((t) => !LITTLE.has(t)), gone = stems(before);
+    const along = gone.length / Math.max(1, gone.length + all.length + stems(after).length) * words.length;
+    for (const t of asked.length ? asked : all) {
+      const own = words.flatMap((x, i) => (stems(x.english).includes(t) ? [i] : []));
+      if (own.length) return own[Math.min(gone.filter((g) => g === t).length, own.length - 1)];
+      const put = words.flatMap((x, i) => (stems(x.kjv + ' ' + (x.kjv || '').replace(/[()-]/g, '')).includes(t) ? [i] : []));   // "ever(-lasting)" is "everlasting" too
+      if (put.length) return put.reduce((a, b) => (Math.abs(b - along) < Math.abs(a - along) ? b : a));
+    }
+    return -1;
   },
 };

@@ -79,6 +79,20 @@ describe('the word a tap is on, in words that stand elsewhere than in their chap
   });
 });
 
+describe('the English word a reader holds, in the Hebrew or Greek', () => {
+  const held = (book, c, v, before, said, after = '') => { const [its] = words(book, c, v), k = OriginalText.wordFor(its.words, { said, before, after }); return k < 0 ? k : its.words[k].no; };
+
+  it('is found by its own English, by the King James’s word for it, and the second of two alike as the second', () => {
+    expect(held('psalms', 23, 1, 'The LORD is my ', 'shepherd', '; I shall not want.')).toBe('H7462');
+    expect(held('psalms', 23, 1, 'The LORD is my shepherd; I shall not ', 'want', '.')).toBe('H2637');
+    expect(held('john', 3, 16, 'For God so loved the world, that he gave his only begotten Son, that whosoever believeth in him should not perish, but have ', 'everlasting')).toBe('G166');
+    const [first, second] = ['In the beginning was the ', 'In the beginning was the Word, and the '].map((before) => OriginalText.wordFor(words('john', 1, 1)[0].words, { said: 'Word', before, after: '' }));
+    expect(second).toBeGreaterThan(first);
+  });
+
+  it('a word the verse has no other for is none of them', () => { expect(held('psalms', 23, 1, '', 'airplane')).toBe(-1); });
+});
+
 describe('putting a book on the page', () => {
   afterEach(() => { vi.restoreAllMocks(); });
   /** The files asked for; `fails` answers the last one with an error. */
