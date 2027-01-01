@@ -10,7 +10,8 @@
        the name is a common word ("the talents"), after them when few say it ("rahab");
      - what a topic or the meaning vouches for.
    A verse that holds only some of the words comes last; under the card, where five are shown, it is left to "All". The letters
-   keep their places, those named so first, then those that say the name, then those that hold all its words.
+   keep their places: those named so first, those that say the name, those that hold all its words with most of it in the title, then
+   the rest. One leads the page when it did, and is of the first three ("sinful woman forgiven" began with the letter on homosexuality).
    A single verse's name is a line of it, and its list is the words' as before.
 
    A person or a place typed by name alone ("solomon", search-words.json `people`) has the same under the passage that tells of him,
@@ -24,6 +25,7 @@ import { lemma } from './passage.js';
 import { FIRST, LEAST, sideOf } from './page-order.js';
 import { nearPhrase, NEAR_PHRASE_MIN } from './ranking.js';
 import { resolveBookToken, TELLING } from './ref-parser.js';
+import { searchData } from './search-data.js';
 import { kjvEncode } from './tokenize.js';
 import { worthOf } from './worth.js';
 import { HEADING_PASSAGES } from '../data/heading-passages.js';
@@ -100,7 +102,7 @@ export function saysName(toks, name) {
 /** The story's texts first. @param {any} ctx */
 export function passageStage(ctx) {
   const { parsed, story, out, idOf, rankedIds, docLookup, matchedTerms, typedTokens, STOP, allowed, fresh, limit, short, termMask, told: all } = ctx;
-  const { docTokens, passagesNow, reshapeDoc, verseIds, index } = ctx.eng;
+  const { docTokens, passagesNow, reshapeDoc, verseIds, index, docFreq } = ctx.eng;
   const p = story || parsed;
   if ((!story && p.kind !== 'named-passage') || (p.verseStart && !p.verseEnd)) return;
   const name = [...new Set(typedTokens.filter((/** @type {string} */ w) => !STOP.has(w) && !TELLING.test(w)).map(lemma))];
@@ -142,22 +144,28 @@ export function passageStage(ctx) {
   const read = best.sort((a, b) => +b.line - +a.line || b.worth - a.worth).slice(0, OWN + 1).map((x) => ({ e: take(x.id), tells: x.tells })).filter((x) => x.e);
   const own = [...new Set(read.map((x) => x.e))].slice(0, OWN), line = read[0]?.tells ? 1 : 0;
   const others = out.filter((/** @type {any} */ e) => inside(e.doc) && !own.includes(e) && !(short && p.verseStart && verse(e.doc) === from));
-  /** @type {any[]} */ const titled = [], says = [], loose = [], vouched = [], whole = [], rest = [];
+  // (a title that holds most of the name by how rare its words are, numbers aside: "Section Ten: The Ascension of YahuShua" for "ascension of Jesus")
+  const words = typedTokens.filter((/** @type {string} */ w) => name.includes(lemma(w)));
+  const weight = (/** @type {string[]} */ l) => l.reduce((n, w) => n + (/^\d{1,3}\D*$/.test(w) ? 0 : Math.log(1 + index().documentCount / Math.max(1, docFreq(w), docFreq(lemma(w))))), 0);
+  const most = (/** @type {string[]} */ title) => { const t = new Set(title.map(lemma)); return 2 * weight(words.filter((/** @type {string} */ w) => t.has(lemma(w)))) > weight(words); };
+  const names = (((searchData().NAMED_PASSAGE_INDEX || {})[String(p.label).toLowerCase()] || {}).keys || []).map((/** @type {string} */ k) => kjvEncode(k));
+  /** @type {any[]} */ const titled = [], says = [], about = [], loose = [], vouched = [], whole = [], rest = [];
   for (const e of new Set([...out, ...rankedIds.slice(0, REACH).map(take)])) {
     if (!e || told.includes(e) || inside(e.doc)) continue;
-    const toks = docTokens(idOf.get(e), e.doc);
-    if (e.doc.kind !== 'verse' && saysName(kjvEncode(e.doc.title || ''), name)) titled.push(e);
+    const toks = docTokens(idOf.get(e), e.doc), title = e.doc.kind === 'verse' ? [] : kjvEncode(e.doc.title || ''), every = e.doc.kind !== 'verse' && (termMask[idOf.get(e)] & all) === all;
+    if (saysName(title, name)) titled.push(e);
     else if (saysName(toks, name)) (name.length < 2 || nearPhrase(toks, typedTokens, STOP) >= NEAR_PHRASE_MIN ? says : loose).push(e);
-    else if (e.doc.kind !== 'verse' && (termMask[idOf.get(e)] & all) === all) whole.push(e);
+    // (the letter that led also by another of the story's names: "virgin birth", and the study has "born of a virgin")
+    else if (every) (most(title) || (e === out[0] && names.some((/** @type {string[]} */ n) => nearPhrase(toks, n, STOP) >= 1)) ? about : whole).push(e);
     else if (found.has(e)) (e.terms.length ? rest : vouched).push(e);
   }
   const on = (/** @type {any[]} */ l, /** @type {string} */ side) => l.filter((e) => sideOf(e.doc) === side);
   const said = on(says, 'scriptures'), few = said.length <= FEW;
   const bible = [...own.slice(0, line), ...told, ...own.slice(line, 1), ...(few ? said : []), ...own.slice(1), ...(few ? [] : said), ...on(loose, 'scriptures'), ...others, ...on(vouched, 'scriptures')];
-  const texts = [...titled, ...on(says, 'volumes'), ...on(loose, 'volumes'), ...on(vouched, 'volumes'), ...whole, ...on(rest, 'volumes')];
+  const aboutIt = [...titled, ...on(says, 'volumes'), ...about], texts = [...aboutIt, ...on(loose, 'volumes'), ...on(vouched, 'volumes'), ...whole, ...on(rest, 'volumes')];
   if (!bible.length && !texts.length) return;
-  // the first screen's (page-order.js), the side that led still leading, then all the others
-  const verses = bible.slice(0, FIRST - Math.min(LEAST, texts.length)), lead = texts.length && out.length && sideOf(out[0].doc) === 'volumes' ? 1 : 0;
+  // the first screen's (page-order.js), a letter that is about it still leading when one did, then all the others
+  const verses = bible.slice(0, FIRST - Math.min(LEAST, texts.length)), lead = out.length && sideOf(out[0].doc) === 'volumes' && (aboutIt.length > about.length || about.includes(out[0])) ? 1 : 0;
   const first = [...texts.slice(0, lead), ...verses, ...texts.slice(lead, FIRST - verses.length)];
   ctx.leftOut = short;
   out.splice(0, out.length, ...new Set(short ? first : [...first, ...bible, ...texts, ...rest]));

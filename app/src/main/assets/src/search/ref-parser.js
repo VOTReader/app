@@ -43,7 +43,7 @@ export function passageKey(s) {
 }
 
 /** What a story told in a sentence says beside its name: "when jesus was born", "the good samaritan story". */
-export const TELLING = /^(?:is|was|when|how|story)$/;
+export const TELLING = /^(?:is|was|when|how|story|narrative)$/;
 /** A name of three words or more, in any order and any of their forms: "solomon cut baby half" ("our fathers" is no "our father").
  *  @param {string} key  passageKey's */
 const anyOrder = (key) => { const w = key.split(' ').filter((x) => !TELLING.test(x)); return w.length > 2 ? '~' + w.map(lemma).sort().join(' ') : w.join(' '); };
