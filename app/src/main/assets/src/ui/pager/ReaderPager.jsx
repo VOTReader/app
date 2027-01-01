@@ -14,7 +14,7 @@
    Chrome drops a page
    that waits in the background). One read to its end opens at its top, but for the page just turned from.
    THE FOCUS goes along if the page left behind held it: to the new page's heading once the strip rests, or to the words
-   in sight.
+   in sight. Elsewhere (on an arrow in the margin) it stays, and the new page is said by its name.
    Each page has its own scroller, so its place is where it stands; hooks/use-scroll-memory.js writes places down and
    puts back only what the app opened (`votPlaced` on a column: it stands right already). */
 
@@ -135,6 +135,13 @@ export function ReaderPager({ tab, epoch, deps, routes, build }) {
   };
   /** What held the focus on the page a turn left, until the strip is at rest. */
   const held = React.useRef(/** @type {any} */ (null));
+  /** Names the page a turn came to, for a voice the focus does not take there. */
+  const told = React.useRef(/** @type {any} */ (null));
+  const tell = (/** @type {any} */ el, /** @type {boolean} */ aloud) => {
+    const h = el && el.querySelector('h1');
+    told.current.setAttribute('aria-live', aloud ? 'polite' : 'off');
+    told.current.textContent = h ? h.textContent : '';
+  };
   const leaving = React.useRef(/** @type {(m: Mounted, forward: boolean) => void} */ (() => {}));
   /** Since when nothing has moved; once something does, which page had been at rest, and for how long. */
   const still = React.useRef({ since: Date.now(), id: '', ms: 0 });
@@ -150,8 +157,9 @@ export function ReaderPager({ tab, epoch, deps, routes, build }) {
       const was = held.current;
       if (!was || !still.current.since || now.current.live.slot !== eng.at()) return;   // still on its way, or the app has not drawn the turn yet
       held.current = null;
-      const a = document.activeElement; if (a && a !== document.body && a.isConnected) return;   // it has gone elsewhere since
-      const el = els.get(now.current.live.id);
+      const el = els.get(now.current.live.id), stayed = was === document.body;
+      tell(el, stayed);
+      const a = document.activeElement; if (stayed || (a && a !== document.body && a.isConnected)) return;   // it has gone elsewhere since
       const at = el && !el.contains(was) && placeOnGlass(el);
       if (at) { focusPlace(at, true); return; }
       const to = el && (el.contains(was) ? was : routeHeading(el));
@@ -176,7 +184,7 @@ export function ReaderPager({ tab, epoch, deps, routes, build }) {
         leaving.current(from, slot > from.slot);
         // The page left goes inert: the focus lets go of it first, and lands on the new page at rest.
         const el = els.get(from.id); const f = /** @type {any} */ (document.activeElement);
-        if (el && f && el.contains(f)) { held.current = f; f.blur(); }
+        if (el && f && el.contains(f)) { held.current = f; f.blur(); } else if (!held.current) held.current = document.body;
         // The reader moves on in place: no entry for the browser's Back, no page opened for the focus.
         if (typeof suppressNextHistoryPush === 'function') suppressNextHistoryPush();
         movedInPlace();
@@ -208,7 +216,7 @@ export function ReaderPager({ tab, epoch, deps, routes, build }) {
   React.useLayoutEffect(() => {
     now.current = { w, tab, deps, live };
     const was = strips.current; strips.current = w;
-    if (was.open !== w.open) engine.reset(); else if (was.count !== w.count) engine.recount();
+    if (was.open !== w.open) { engine.reset(); tell(null, false); } else if (was.count !== w.count) engine.recount();
     engine.refocus();
   });
   // What a render sets of its own state is forgotten once a transition that waited through it is drawn. So the page the
@@ -288,6 +296,7 @@ export function ReaderPager({ tab, epoch, deps, routes, build }) {
       </div>
       {/* A plan's day ends there, as it does for the voice (use-audio-follow.js): "Keep reading" is the reader's to press. */}
       <AutoScrollControl scrollRef={liveColumn} viewRef={view} canTurn={!!ends.next && live.page.place.kind !== 'plan-end'} placeKey={live.key} />
+      <span ref={told} className="sr-only" role="status" />
     </ReaderFrame>
   );
 }
