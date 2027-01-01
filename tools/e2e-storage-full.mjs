@@ -122,8 +122,6 @@ const hearsClose = () => {
 };
 async function cleared() {
   const app = await serveApp(), page = await phone(reader, app, { at, before: hearsClose });
-  // speed-1: Chrome never answers a write whose database is taken from under it, and every later save waits behind it. This line goes with the mend.
-  await until(page, 'nothing is being saved', () => /** @type {any} */ (window).IDBAdapter.delete('meta', 'walk').then(() => navigator.locks.query()).then((/** @type {any} */ q) => ![...q.held, ...q.pending].some((l) => l.name.startsWith('vot-store:'))));
   await (await page.createCDPSession()).send('Storage.clearDataForOrigin', { origin: app.origin, storageTypes: 'indexeddb' });
   await until(page, 'the database is closed', () => /** @type {any} */ (window).__closed);
   await page.evaluate(() => /** @type {any} */ (window).BookmarkStore.add({ id: 'walk-cleared', hlKey: 'vol1:1:p1', label: 'walk-cleared' }));
