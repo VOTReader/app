@@ -86,7 +86,7 @@ export function passageTable(ms, books) {
     if (byName) return byName;
     byName = new Map();
     for (const s of list) { const k = passageKey(s.heading); byName.set(k, (byName.get(k) || []).concat(s)); }
-    for (const f of ms._storedFields.values()) if (f.kind !== 'verse' && f.title) for (const part of [f.title, ...f.title.split(/\.\.\.|\u2026| \u2014 |: /)]) byName.delete(passageKey(part));
+    for (const f of ms._storedFields.values()) if (f.kind !== 'verse' && f.title) for (const part of [f.title, ...f.title.split(/\.\.\.|\u2026| \u2014 |[:,] /)]) byName.delete(passageKey(part));
     return byName;
   };
   return { list, of, heads, named, avg: all / Math.max(1, list.length) };
