@@ -9,6 +9,7 @@ import { relativeDate } from '../../utils/dates.js';
 import { cutAtWord } from '../../utils/cut-at-word.js';
 import { SheetGrab } from '../components/SheetHandle.jsx';
 import { UiIcon } from '../components/UiIcon.jsx';
+import { MARK_ROOM } from '../components/UiParts.jsx';
 import { Tiles } from '../components/Tiles.jsx';
 import { quotesKept } from '../components/VerseLines.jsx';
 import { WrittenRefs } from '../components/WrittenRefs.jsx';
@@ -286,7 +287,7 @@ export function NoteSheet({ groupId, startInEditMode, freshGroup, onClose, onOpe
             {/* intuit-fix #78: the switch and the colours under it change how the marked words look, not only their colour */}
             {segs[0] && <>
             <div className="rd-label">How it looks in the text</div>
-            <div className="ui-seg rd-seg" role="radiogroup" aria-label="Style">
+            <div className="ui-seg rd-seg" style={MARK_ROOM} role="radiogroup" aria-label="Style">
               {styleBtn('highlight', 'Highlight', 'Highlighter')}
               {styleBtn('underline', 'Underline', 'Underline')}
               {styleBtn('squiggle', 'Wavy underline', 'Wavy')}

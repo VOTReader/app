@@ -2781,8 +2781,12 @@
     /* A contents row has no icon: no empty column before its number. */
     .vot-large-text .ui-row.no-lead:has(> .ui-row-text.has-num):has(> .ui-row-value) { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "text chev" "val chev"; }
     .vot-large-text .ui-row > .ui-row-text.has-num + .ui-row-value { margin-left: calc(var(--num-w) + 12px); }   /* under its title, not its number */
-    .vot-large-text .ui-seg { display: flex; flex-wrap: wrap; }
-    .vot-large-text .ui-seg-item { flex: 1 1 auto; padding: 0 10px; }
+    /* A switch's words in one row where the longest fits an equal share of it, else four of them two and two, else one
+       under the other (segRoom in UiParts.jsx gives the numbers). */
+    .vot-large-text .ui-seg .ui-seg-item {
+      --one: calc(var(--seg-letters, 9) * 0.5em + 8px);
+      flex: 1 1 min(100%, max(0px, min(var(--seg-step, 100%), (var(--seg-n, 2) * var(--one) - 100%) * 999), (2 * var(--one) - 100%) * 999));
+    }
     .vot-large-text :is(.np-custom, .audio-speed-row) { flex-wrap: wrap; padding-block: 8px; }
     .vot-large-text :is(.np-custom-label, .audio-speed-fine) { flex-basis: 100%; }
     .vot-large-text input { text-overflow: ellipsis; }
@@ -3118,6 +3122,7 @@
     .pl-switch { display: contents; }
     .pl-card :is(.ui-btn, .ui-row-menu) { position: relative; z-index: 1; flex: none; margin: 0; }
     .pl-card > .ui-row-menu { margin: 0 calc(2px - var(--card-pad)) 0 -8px; }   /* its dots stand at the card's edge; the name and the line keep the card's room */
+    .ui-btn.is-small.pl-new { font-size: var(--fsc-15); }   /* the bar's words do not grow */
     @media (max-width: 379px) { .ui-btn.is-small.pl-new { margin-left: 6px; padding-inline: 10px; } }   /* clear of "Reading plans" at larger text */
     .pl-card .ui-btn { margin-block: 10px; }   /* on a line of its own it stands clear of the card's edge */
     .pl-card-name, .pl-card-sub { display: block; overflow-wrap: break-word; }
@@ -3429,6 +3434,7 @@
     /* One line each, as these stand over the photograph on a short screen; the name is whole in the pages sheet. */
     .garden-after-words { flex:1; min-width:0; }
     .garden-after-words > * { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    @media (min-height: 640px) { .vot-large-text .garden-after-words > * { white-space:normal; } }
     .garden-after small { font-size:var(--ts-meta); color:var(--text-2); }
     .garden-after svg { flex:none; }
     /* A screen wider than the picture: these stand in the middle of the lower bar. */
