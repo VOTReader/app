@@ -8,13 +8,14 @@ measure.
 
 | Also read | for |
 |---|---|
+| `docs/APP-MAP.md` | every place of the app: address, screen id, file |
+| `docs/FEATURE-MAP.md` | every feature: where it is, and its file |
 | `README.md` | the front door, and the bundle map |
 | `CONTRIBUTING.md` | worktrees, build, tests, landing |
 | `CLAUDE.md` | product rules, the permanent data rules, settled calls |
 | `BRIDGES.md` | every `window.__*` name that joins two bundles |
 | `docs/DATA-FORMATS.md` | the shapes of the texts |
 | `docs/AUDIO-MANAGER.md` | the Listening Library, songs, kept recordings |
-| `docs/FILE-STRUCTURE.md` | the directory tour |
 
 Contents: [1 The system](#1-the-system) · [2 Modules and bundles](#2-modules-and-bundles) · [3 Lazy
 corpora](#3-lazy-corpora) · [4 Stores](#4-stores) · [5 Navigation](#5-navigation) · [6 Collections and
@@ -177,6 +178,8 @@ described in CLAUDE.md.
 
 ## 5. Navigation
 
+The places themselves, and where a new one is wired in: `docs/APP-MAP.md`. This is how a reader moves between them.
+
 **Tabs.** Every tab keeps its own screen, place, scroll positions and way back; a component reads them by
 `tabField('screen')` and so on (`use-tabs.js`; opening, closing and switching in `use-tab-actions.js`). They persist
 in `vot-state`.
@@ -187,8 +190,10 @@ app.
 
 - **An open sheet closes first.** A new sheet registers with `useModalRegistry({ id, dismiss, active })` and never
   listens for Escape itself: two listeners would close the sheet and go back with one press.
-- **Two things bring a reader back where he was, and there is not to be a third.** `fromLetterStack`
-  (`use-from-letter-stack.js`) is the stack of ways back, for every jump from one page to another; `notesReturnCtx`
+- **Three things bring a reader back where he was, and there is not to be a fourth.** `navOrigin` (`use-nav.js`) is
+  where a page of the app was opened from (Settings, History, the pages of Yours and Listen), with up to eight such
+  pages behind it; `navOriginLabel` (`src/utils/tabs.js`) names it on ‹. `fromLetterStack`
+  (`use-from-letter-stack.js`) is the stack of ways back, for every jump from one text to another. `notesReturnCtx`
   (`src/utils/nav-handoff.js`) only restores which tab and notebook the Notes page showed. Do not join them.
   One-shot data between two screens goes through `navHandoff`, whose header lists the slots.
 
@@ -252,13 +257,13 @@ page. The app's own reloads that must not come back call `leaveAddress` first.
 **The top bar** is `LibraryNav` (`src/ui/components/LibraryNav.jsx`), a plain function that returns a fragment and
 so may hold no hook. Selectors and measurements hang on it, and none fails loudly:
 
-- the two classes of the back button (`nav-home`, `nav-back-icon`), and the titles "Home", "Search" and "History",
-  which `app.css` selects on for the layout and for the reader's choice of what the bar shows;
+- the two classes of the back button (`nav-home`, `nav-back-icon`), and the titles "Home" and "Search", which
+  `app.css` selects on for the layout and for the reader's choice of what the bar shows;
 - its sizes stand once more in px in the chrome-pin block at the end of `app.css`, or they grow with Text Size;
 - a class on `<body>` that styles the bar belongs in `PAGE_CLASSES` (`page-picture.js`), or a tab's picture is drawn
   without it;
 - its height is measured by `near.js` and `passage-pick.js`;
-- `ScreenLayout` adds the Continue and Tabs buttons itself.
+- `TopBar.jsx` adds the Continue, Tabs and ⋯ buttons itself.
 
 Search puts its box in the bar's right half, and the Garden's pictures have a bar of their own; both are meant so.
 

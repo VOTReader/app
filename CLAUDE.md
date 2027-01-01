@@ -100,6 +100,8 @@ Setup, build and preview: CONTRIBUTING.md §2. Preview only via `tools/preview-s
 
 | File | What it holds |
 |---|---|
+| `docs/APP-MAP.md` | **the app at one look**: every place, its address, its screen id, its file; where a new one is wired in |
+| `docs/FEATURE-MAP.md` | everything a reader can do, where he does it, the file behind it; every row of Settings |
 | `CONTRIBUTING.md` | worktrees, build, tests, the gate order, landing, the APK path, coordinating through `D:\Swarm` |
 | `README.md` | the front door: quick start, repository layout, bundle map, doc map |
 | `ARCHITECTURE.md` | deep reference: annotations, COLLECTIONS, navigation, read-along, audio, lazy corpora |
@@ -107,6 +109,5 @@ Setup, build and preview: CONTRIBUTING.md §2. Preview only via `tools/preview-s
 | `BRIDGES.md` | every `window.__*` bridge; change it in the same commit as the bridge |
 | `docs/DATA-FORMATS.md` | data formats A-D, collection by collection, and the letter counts vs. the live website |
 | `docs/WORDS.md` | the app's own words: one name for one thing, and how a label, an error or an empty page is written |
-| `docs/FILE-STRUCTURE.md` | the directory tour |
 | `docs/SEARCH-MAINTENANCE.md` | keeping search good: the five benches, how to judge a change, rebuilding the meaning pack, what was tried and failed |
 | `D:\Swarm\PROTOCOL.md`, `D:\Swarm\BOARD.md` | the agent network's rules and its board |
