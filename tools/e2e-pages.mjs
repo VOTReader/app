@@ -43,7 +43,7 @@ never('manifest.json', words('manifest.json'));
 const res = resolve(ASSETS, '../res');
 for (const d of readdirSync(res)) { const f = resolve(res, d, 'strings.xml'); if (existsSync(f)) never(`${d}/strings.xml`, plain(readFileSync(f, 'utf8')).replace(/<[^>]+>/g, ' ')); }
 
-const HARD = { scale: 1.8, android: true, floor: true, state: { settings: { fontStyle: 'classic' } } };
+const at = process.argv.indexOf('--scale'), HARD = { scale: at < 0 ? 1.8 : Number(process.argv[at + 1]), android: true, floor: true, state: { settings: { fontStyle: 'classic' } } };
 let n = 0;
 /** Every letter and sign is drawn in a face the app ships: one that is not falls to whatever a phone has, or to an empty box. @param {any} app @param {string} at */
 async function faces(app, at) {
