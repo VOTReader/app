@@ -82,8 +82,9 @@ export function _notifyListened() {
     if (typeof g.__votAudioListened !== 'function') return;
     // The chapter rides along so the bridge can credit the BIBLE read-items key
     // space (bookId + chapter), which is where a chapter read is recorded; the
-    // plan too, when this queue is its Listen (playPortion).
-    g.__votAudioListened(volKey, itemId, perTrack ? _chapterOfTrack(track) : 0, ...(_source && _source.portion ? [_source.portion] : []));
+    // plan too, when its Listen put this here (playPortion; a place saved before 2027 has it on the run alone).
+    const plan = track.plan || (_source && _source.portion);
+    g.__votAudioListened(volKey, itemId, perTrack ? _chapterOfTrack(track) : 0, ...(plan ? [plan] : []));
   } catch (_e) { /* listen counting must never interfere with queue advance */ }
 }
 

@@ -650,6 +650,19 @@ describe("a plan's readings", () => {
       expect(AudioPlayer.finished().portion).toBe(true);   // and it still ends with the day
       delete globalThis.__votAudioListened;
     });
+
+    it('something of his own put in between counts in no plan, and the chapter after it still in the plan', () => {
+      const listened = vi.fn();
+      globalThis.__votAudioListened = listened;
+      const jonah = (/** @type {number} */ n) => ({ volKey: 'bible-brm-kjv', item: { id: 'jonah' }, collectionLabel: 'KJV', chapterNum: n });
+      AudioPlayer.playPortion({ label: 'Day 1', run: 'p_1', items: [jonah(2), jonah(3)] });
+      AudioPlayer.playNext(AudioPlayer.portionTracks([jonah(1)]));
+      for (let i = 0; i < 3; i++) {
+        el().dispatchEvent(new Event('playing')); el().currentTime = 40; el().dispatchEvent(new Event('timeupdate')); el().dispatchEvent(new Event('ended'));
+      }
+      expect(listened.mock.calls.map((c) => c.slice(2))).toEqual([[2, 'p_1'], [1], [3, 'p_1']]);
+      delete globalThis.__votAudioListened;
+    });
   });
 });
 
