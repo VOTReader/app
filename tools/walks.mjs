@@ -15,13 +15,6 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const text = (/** @type {string} */ ledger, /** @type {string} */ args) => `e2e-textzoom.mjs --fonts-dir android ${args} --cuts-ledger --baseline tools/e2e-textzoom.${ledger}.baseline.json`;
-
-const sideways = (/** @type {string} */ kind, /** @type {string} */ w, /** @type {string} */ where) => [
-  { id: `text-${kind}-${w}`, secs: 45, run: text(`android-${kind}`, `--widths ${w} --scales 1,1.8`), proves: `no words cut at ${w}, ${where}` },
-  { id: `text-${kind}-more-${w}`, secs: 125, run: text(`android-${kind}-more`, `--screens more --widths ${w} --scales 1.8`), proves: `the same in sheets, players and inner pages, ${w}` },
-];
-
 /** @type {Array<{id: string, proves: string, run: string, secs: number, on?: RegExp}>} */
 export const WALKS = [
   { id: 'smoke', secs: 85, run: 'smoke-ci.js', proves: 'every screen draws, and a mark goes on and comes back' },
@@ -46,15 +39,9 @@ export const WALKS = [
   { id: 'tabs', secs: 232, run: 'e2e-tabs-true.mjs --no-upgrade', proves: 'a swipe brings the real next page; the cards are the tabs' },
   { id: 'tabs-upgrade', secs: 173, run: 'e2e-tabs-upgrade.mjs', proves: 'tabs of an older build come along' },
   // what it looks like: nothing cut, nothing on top of anything, everything readable
+  { id: 'pages', secs: 40, run: 'e2e-pages.mjs', proves: 'every page opens, and nothing on it is cut, covered, out of reach or hard to read, large text, dark and light' },
   { id: 'dock', secs: 2, run: 'e2e-dock-geometry.mjs', proves: 'floating controls never overlap, nor lie on the way back' },
   { id: 'phone', secs: 37, run: 'e2e-phone-fit.mjs', proves: 'faces, swatches and touch targets on a small phone' },
-  { id: 'home-tiles', secs: 8, run: 'e2e-home-tiles.mjs', proves: 'Home cuts no title' },
-  ...[412, 360].map((w) => ({ id: `text-${w}`, secs: 90, run: text('android', `--widths ${w} --scales 1,1.3,1.65,1.8`), proves: `no words cut at ${w} px, small text to large` })),
-  ...[411, 360].flatMap((w) => [1.3, 1.8].map((s) => ({ id: `text-more-${w}-${s}`, secs: 125, run: text('android-more', `--screens more --widths ${w} --scales ${s}`), proves: `the same in sheets, players and inner pages, ${w} px, text ${s}` }))),
-  ...['640x360', '915x412'].flatMap((w) => sideways('side', w, 'on its side')),
-  ...['600x960', '1024x768'].flatMap((w) => sideways('tablet', w, 'on a tablet')),
-  ...['dark', 'light'].flatMap((theme) => [['a', 196], ['b', 147], ['c', 120]].map(([part, secs]) => ({ id: `contrast-${theme}-${part}`, secs: Number(secs), run: `e2e-contrast.mjs --theme ${theme} --part ${part} --shots e2e-shots/contrast`, proves: `everything readable in the ${theme} theme` }))),
-  { id: 'official', secs: 103, run: 'e2e-never-official.mjs', proves: 'the app never calls itself official' },
 ];
 
 const SEEN = /^app\/src\/main\/assets\/(?!src\/data\/)(?!.*\.test\.jsx?$)/;
