@@ -62,6 +62,12 @@ const QUOTED = '.vot-note-excerpt, .inline-vot-excerpt';
 const FOLDED = '.prophecy-card-body.collapsed, .ans-fold[hidden], .footnote-list-item:not([data-open]) > .footnote-list-words[data-long]';
 const PLACE_LEN = 120;
 const LETTER = /\p{L}/u;
+/** Letters, and Hebrew's vowel points and accents after them: nobody types those, so they are not read. */
+const POINTED = /([^\u0591-\u05bd\u05bf\u05c1\u05c2\u05c4\u05c5\u05c7]+)[\u0591-\u05bd\u05bf\u05c1\u05c2\u05c4\u05c5\u05c7]*/g;
+/** @param {string} s */
+const unpointed = (s) => s.replace(POINTED, '$1');
+
+/** flat[start, end) is the node's own text from `at`; `to` is where that ends with its last letter's points. @typedef {{ node: Text, start: number, end: number, at: number, to: number }} Seg */
 
 /**
  * The unit's words as the reader sees them, and where each run of them lives:
@@ -72,10 +78,10 @@ const LETTER = /\p{L}/u;
  * @param {Element | null} root
  * @param {string} [keyPrefix]
  * @param {Element | null} [before]  what stands before the unit's blocks and is read with them (a letter's introduction)
- * @returns {{ flat: string, segs: Array<{ node: Text, start: number, end: number }> }}
+ * @returns {{ flat: string, segs: Seg[] }}
  */
 export function readUnitText(root, keyPrefix, before) {
-  /** @type {Array<{ node: Text, start: number, end: number }>} */
+  /** @type {Seg[]} */
   const segs = [];
   let flat = '';
   if (!root) return { flat, segs };
@@ -87,8 +93,10 @@ export function readUnitText(root, keyPrefix, before) {
       if (c.nodeType === 3) {
         const t = /** @type {Text} */ (c);
         if (!t.data) continue;
-        segs.push({ node: t, start: flat.length, end: flat.length + t.data.length });
-        flat += t.data;
+        for (const m of t.data.matchAll(POINTED)) {
+          segs.push({ node: t, start: flat.length, end: flat.length + m[1].length, at: m.index, to: m.index + m[0].length });
+          flat += m[1];
+        }
         continue;
       }
       if (c.nodeType !== 1) continue;
@@ -126,7 +134,7 @@ export function readUnitText(root, keyPrefix, before) {
 
 /**
  * A Range over flat[a, b), or null when either end falls between text nodes.
- * @param {Array<{ node: Text, start: number, end: number }>} segs
+ * @param {Seg[]} segs
  * @param {number} a
  * @param {number} b
  * @returns {Range | null}
@@ -147,8 +155,8 @@ export function rangeFor(segs, a, b) {
   const sb = find(b - 1);
   if (!sa || !sb) return null;
   const r = sa.node.ownerDocument.createRange();
-  r.setStart(sa.node, a - sa.start);
-  r.setEnd(sb.node, b - sb.start);
+  r.setStart(sa.node, sa.at + a - sa.start);
+  r.setEnd(sb.node, b === sb.end ? sb.to : sb.at + b - sb.start);
   return r;
 }
 
@@ -164,7 +172,7 @@ export function rangeFor(segs, a, b) {
  * @returns {number}
  */
 export function locate(flat, excerpt) {
-  const want = String(excerpt || '').replace(/[\s.?!]+/g, ' ').trim();
+  const want = unpointed(String(excerpt || '')).replace(/[\s.?!]+/g, ' ').trim();
   if (!want) return -1;
   let sq = '';
   /** @type {number[]} */
@@ -210,7 +218,7 @@ export function placeIn(places, at, len) {
 /** The longest stretch marked as the passage landed on. */
 const PASSAGE_MAX = 240;
 /** The sentence at `at`, or a heading or a card's name whole, as a range: what a landing that holds none of the words found is marked by. */
-function passageAt(/** @type {string} */ flat, /** @type {Array<{ node: Text, start: number, end: number }>} */ segs, /** @type {number} */ at) {
+function passageAt(/** @type {string} */ flat, /** @type {Seg[]} */ segs, /** @type {number} */ at) {
   const on = segs.find((g) => at < g.end);
   if (on && on.node.parentElement && on.node.parentElement.closest(NAMES)) return rangeFor(segs, at, on.end);
   const stop = Math.min(flat.length, at + PASSAGE_MAX);
@@ -232,7 +240,7 @@ function passageAt(/** @type {string} */ flat, /** @type {Array<{ node: Text, st
  * @returns {{ terms: string[], label: string, typed: string[] } | null}
  */
 export function typedFind(q, stop) {
-  const label = String(q || '').replace(/\s+/g, ' ').trim();
+  const label = unpointed(String(q || '')).replace(/\s+/g, ' ').trim();
   const words = (label.toLowerCase().match(/[\p{L}\p{N}][\p{L}\p{N}'’]*/gu) || []).filter((w) => w.length >= 2);
   if (!words.length) return null;
   const real = stop ? words.filter((w) => !stop.has(w)) : words;
@@ -245,7 +253,7 @@ export function typedFind(q, stop) {
  * Where the reader is reading: the flat offset of the first text that ends below the
  * top of the view (the top 8% is under the bar's edge). 0 without a scroller or layout.
  * @param {Element} root
- * @param {Array<{ node: Text, start: number, end: number }>} segs
+ * @param {Seg[]} segs
  * @returns {number}
  */
 function readingAt(root, segs) {
