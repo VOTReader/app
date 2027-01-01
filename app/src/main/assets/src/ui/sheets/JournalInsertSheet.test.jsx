@@ -54,7 +54,7 @@ it.each([
 });
 
 describe('from the Bible and the Letters', () => {
-  const CARD = /letter or chapter/i, WORDS = /^excerpt/i, bible = { type: 'bible', bookId: 'psalms', chapter: 23 };
+  const CARD = /letter or chapter/i, WORDS = /^verse or passage/i, bible = { type: 'bible', bookId: 'psalms', chapter: 23 };
   it.each([
     ['words of a chapter', WORDS, { ...bible, verse: 1, verseEnd: 3, text: 'The LORD is my shepherd' }, [{ type: 'verse-block', ref: expect.stringMatching(/psalms? 23:1-3/i), text: 'The LORD is my shepherd' }]],
     ['a chapter', CARD, bible, [{ type: 'chapter-card', bookId: 'psalms', chapter: 23 }]],

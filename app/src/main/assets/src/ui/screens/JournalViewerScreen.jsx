@@ -649,7 +649,8 @@ export function JournalViewerScreen(props) {
 
   // A reference tapped before the Bible is here waits for it, and goes nowhere once he has left (use-go-to-ref.js).
   // Above the early return below, as hooks must be.
-  var sourceMeta = { sourceLetterTitle: 'Journal · ' + (entry && JournalHelpers.entryDisplayTitle(entry) || 'Entry') };
+  var named = entry && entry.title && entry.title.trim();
+  var sourceMeta = { sourceLetterTitle: named || 'Journal', sourceVolumeLabel: named ? 'Journal' : null };
   // A page turned is read from its title. (No ring round it, app.css: the next Tab shows its own.)
   var turned = React.useRef(false);
   React.useLayoutEffect(function() {

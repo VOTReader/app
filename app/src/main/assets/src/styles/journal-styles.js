@@ -280,7 +280,7 @@
   R('.jrn-ins-groups { padding: 0 0 var(--sp-5); overflow-y: auto; }');
   // POL1: the mock's sheet: grabber on top, the gutter at the sides, tiles the sheet's full width.
   R('.note-sheet.jrn-insert-sheet { padding: 8px var(--gutter) 24px; }');
-  R('.note-sheet.jrn-rec-sheet { padding: 8px var(--gutter) 24px; background: var(--surface-1); border-top: 0; border-radius: var(--r-sheet) var(--r-sheet) 0 0; }');
+  R('.note-sheet.jrn-rec-sheet { padding: 8px var(--gutter) 24px; background: var(--surface-1); }');
   R('.jrn-rec-sheet::before { content: ""; display: block; width: 36px; height: 4px; margin: 0 auto 4px; border-radius: 2px; background: var(--surface-3); }');
   R('.jrn-rec-sheet .note-sheet-header { display: flex; align-items: center; min-height: 48px; margin: 0 0 4px; padding: 0 2px; }');
   R('.jrn-rec-waveform .bar.is-rest { width: 3px; height: 3px; min-height: 3px; border-radius: 50%; background: var(--surface-3); }');

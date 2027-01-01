@@ -1806,7 +1806,7 @@ export function JournalEditorScreen(props) {
           <button type="button" className="ui-btn is-small" onClick={handleInsertImage}><UiIcon name="img" size="sm" />Photo</button>
           <button type="button" className="ui-btn is-small jrn-ebar-voice" onClick={handleInsertAudio}><UiIcon name="mic" size="sm" />Voice</button>
           {/* an icon with its name, so four fit at 360 px (also in Insert) */}
-          <button type="button" className="ui-btn is-small jrn-ebar-excerpt" aria-label="Excerpt" title="Excerpt" onClick={function() { openJournalLinkPicker('excerpt', handleBlockInsert); }}><UiIcon name="quote" size="sm" /></button>
+          <button type="button" className="ui-btn is-small jrn-ebar-excerpt" aria-label="Verse or passage" title="Verse or passage" onClick={function() { openJournalLinkPicker('excerpt', handleBlockInsert); }}><UiIcon name="quote" size="sm" /></button>
         </div>
       )}
       {showEntryMenu && storedEntry && (
