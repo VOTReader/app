@@ -300,7 +300,7 @@ export function LinkPicker({ sourceKey, sourceLabel, sourceStart, sourceEnd, sou
     { id: 'browse', label: 'Browse' },
     ...(made.length || view === 'links' ? [{ id: 'links', label: 'Links' }] : []),
   ];
-  const dialogTitle = mode === 'card' ? 'Add a letter or chapter' : mode === 'excerpt' ? 'Add an excerpt' : 'Link to…';
+  const dialogTitle = mode === 'card' ? 'Add a letter or chapter' : mode === 'excerpt' ? 'Add a verse or passage' : 'Link to…';
   // Once made: "Linked to John 15:5", with Undo, Link another and Done.
   const showDone = !mode && !!lastCreatedLink;
   // Back goes up one step in Browse, then closes. Under a picker it waits (`covered`): Back is that one's.

@@ -118,7 +118,7 @@ export function JournalInsertSheet(props) {
         <div className="jrn-ins-label">From what you read</div>
         <div className="jrn-ins-tiles">
           {tile('note', 'Letter or chapter', openCardPicker)}
-          {tile('quote', 'Excerpt', openExcerptPicker)}
+          {tile('quote', 'Verse or passage', openExcerptPicker)}
         </div>
         <div className="jrn-ins-label">From your notes and marks</div>
         <div className="jrn-ins-tiles">

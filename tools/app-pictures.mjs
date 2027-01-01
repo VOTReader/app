@@ -164,7 +164,7 @@ an entry
 writing it
   Its ⋯                               Entry options
   Insert                              /journal › New entry › Insert
-  A passage                           /journal › New entry › Excerpt
+  A passage                           /journal › New entry › Verse or passage
   A letter or chapter                 /journal › New entry › Insert › Letter or chapter
   A voice note                        /journal › New entry › Voice
 /links
