@@ -41,11 +41,11 @@ export const STOPPED_TOAST_ID = 'vot-toast-audio-stopped';
 const UNDO_MS = 5000;
 
 /**
- * In the Garden and the Scripture Web nothing plays (the owner's choice): entering pauses the player, the bar hides,
- * and on leaving it is back, paused at the same place.
+ * In the Garden and the Scripture Web nothing plays (the owner's choice): entering pauses the player, the one beside
+ * the page closes, the bar hides, and on leaving it is back, paused at the same place.
  */
 export function useNoAudioHere() {
-  React.useEffect(() => { AudioPlayer.pauseIfPlaying(); }, []);
+  React.useEffect(() => { AudioPlayer.pauseIfPlaying(); modalRegistry.dismiss('audio-manager-sheet'); }, []);
 }
 
 /** Stops now, with an Undo for 5 s that brings the session back. */
@@ -307,7 +307,9 @@ export function AudioPlayerBar({ hidden = false } = {}) {
   const starting = st.status === 'loading' && !(st.duration > 0) && !((Number(st.time) || 0) >= 1);
   const lateStart = useStillLoading(starting, (head && head.url) || '');
 
-  if (hidden) return open ? <AudioManagerSheet open={managerOpen} state={st} onClose={() => setManagerOpen(false)} /> : null;
+  // One place in the tree for both: beside the page it stays as it is from page to page.
+  const full = <AudioManagerSheet open={managerOpen} state={st} onClose={() => setManagerOpen(false)} />;
+  if (hidden) return open ? <>{null}{full}</> : null;
   if (!open) return fin ? <FinishedBar fin={fin} barRef={barRef} /> : null;
 
   const queue = st.queue || [];
@@ -471,7 +473,7 @@ export function AudioPlayerBar({ hidden = false } = {}) {
       </button>
       </div>
     </div>
-    <AudioManagerSheet open={managerOpen} state={st} onClose={() => setManagerOpen(false)} />
+    {full}
     </>
   );
 }

@@ -1,5 +1,5 @@
-/* The full player: the bar's tap opens it full screen (a panel at the right on a wide window); ⌄ or a drag down on its
-   head closes it.
+/* The full player: the bar's tap opens it full screen (on a wide window a panel at the right, beside the page where there
+   is room for both); ⌄ or a drag down on its head closes it.
    head ⌄ · "VOLUME ONE · 3 OF 30" · the Save star
    body a reading: its title, "Read by …", the words being read, "Open the letter ›"; a compilation names the letter
    under the clock. A song has a page of its own: SongPlayer.jsx dock always at the thumb: the scrubber, the transport,
@@ -7,6 +7,8 @@
    Only a controller: all playing, queueing and saving is in utils/audio-player.js. */
 
 import { useStoreVersion } from '../../hooks/use-store-version.js';
+import { useMedia } from '../../hooks/use-media.js';
+import { keepReadersLine } from '../../utils/keep-line.js';
 import { IconFrame, UiIcon } from './UiIcon.jsx';
 import { AudioPlayer } from '../../utils/audio-player.js';
 import { BIBLE_AUDIO_EDITIONS, STUDY_BIBLE_VOL, bibleAudioOffered, displayPartLabel, songIdOfKey } from '../../utils/audio-track.js';
@@ -26,6 +28,9 @@ import { deviceCopy } from '../../utils/device-word.js';
 import { WAITING_LINE } from './player-open.js';
 import { loadAudioSync, loadBibleSync } from '../../utils/sync-loaders.js';
 import { collectionOf, pagesIn } from '../../utils/collection-pages.js';
+
+/** Room for the player beside the page, which goes on; on a narrower window it lies over the page's edge. */
+const BESIDE = '(min-width: 1260px) and (min-height: 500px)';
 
 /** @returns {any | null} */
 function libraryStore() {
@@ -257,8 +262,23 @@ export function AudioManagerSheet({ open, state, onClose }) {
   // With nothing to show it must not register as a sheet: an unseen one on top would swallow Back.
   const hasCurrent = !!(Array.isArray(state.queue) && state.queue[state.qi]);
   const renders = open && hasCurrent;
-  const trapRef = useFocusTrap(renders);
-  useModalRegistry({ id: 'audio-manager-sheet', dismiss: onClose, active: renders });
+  const beside = useMedia(BESIDE), docked = renders && beside;
+  const trapRef = useFocusTrap(renders, { modal: !beside });
+  useModalRegistry({ id: 'audio-manager-sheet', dismiss: onClose, active: renders, beside });
+  React.useLayoutEffect(() => {
+    if (!docked) return undefined;
+    const room = (/** @type {boolean} */ on) => {
+      keepReadersLine(() => { document.body.classList.toggle('player-beside', on); });
+      window.dispatchEvent(new Event('resize'));   // for the page it is one: what measures itself does so again
+    };
+    room(true);
+    return () => room(false);
+  }, [docked]);
+  // It begins on Play there too, as the bar he pressed is gone, and holds the focus no longer than that.
+  React.useEffect(() => {
+    const root = docked ? trapRef.current : null, on = root && /** @type {HTMLElement | null} */ (root.querySelector('[data-autofocus]'));
+    if (root && on && !root.contains(document.activeElement)) on.focus({ preventScroll: true });
+  }, [docked, trapRef]);
   /** Which small sheet is up over the player, if any. */
   const [sheet, setSheet] = React.useState(/** @type {''|'speed'|'sleep'|'voice'|'upnext'} */ (''));
   React.useEffect(() => { if (!open) setSheet(''); }, [open]);
@@ -305,8 +325,10 @@ export function AudioManagerSheet({ open, state, onClose }) {
     part,
     reader || null,   // readerLabel says it whole: 'Read by Benjamin', 'Text-to-speech'
   ].filter(Boolean).join(' · ');
-  const canRead = hasTextDestination(current) && typeof window !== 'undefined' && typeof window.__openAudioText === 'function';
-  const openReading = () => { toTheVoice(); window.__openAudioText(current); onClose(); };
+  const canRead = !(beside && voiceOnPage()) && hasTextDestination(current) && typeof window !== 'undefined' && typeof window.__openAudioText === 'function';
+  /** A page opened from it takes its place; beside the page it stays. */
+  const leave = beside ? () => {} : onClose;
+  const openReading = () => { toTheVoice(); window.__openAudioText(current); leave(); };
   // A queue he made switches voice IN PLACE (switchVoiceInPlace); only when that can't be done does it ask, as the
   // rebuild would drop it.
   const needsVoiceConfirm = state.sourceMode === 'custom';
@@ -352,17 +374,17 @@ export function AudioManagerSheet({ open, state, onClose }) {
 
   return ReactDOM.createPortal(
     <>
-      <div className="audio-manager-backdrop np-backdrop" aria-hidden="true" onClick={onClose} />
+      {beside ? null : <div className="audio-manager-backdrop np-backdrop" aria-hidden="true" onClick={onClose} />}
       <section
-        className={'audio-manager-sheet now-playing' + (songId ? ' is-song' : '')}
+        className={'audio-manager-sheet now-playing' + (songId ? ' is-song' : '') + (beside ? ' is-beside' : '')}
         ref={trapRef}
-        role="dialog"
-        aria-modal="true"
+        role={beside ? 'complementary' : 'dialog'}
+        aria-modal={beside ? undefined : 'true'}
         aria-labelledby="audio-manager-title"
         onClick={(event) => event.stopPropagation()}
       >
         {songId ? (
-          <SongPlayer state={state} track={current} song={song} dock={songDock} onClose={onClose} onSheet={setSheet}
+          <SongPlayer state={state} track={current} song={song} dock={songDock} onClose={onClose} onLeave={leave} onSheet={setSheet}
             sleepValue={sleepOn ? sleepWord : 'Off'} upValue={upWord} />
         ) : (<>
         <header className="np-head">

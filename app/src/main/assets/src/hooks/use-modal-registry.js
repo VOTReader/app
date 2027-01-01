@@ -1,23 +1,27 @@
 /* Which sheets are open, and the one on top. In bundle-b.
 
    THE CONTRACT: Escape has ONE listener, the app's (use-android-back.js). A sheet never listens itself, or one press
-   would close it AND go back; it registers { id, dismiss }, and the listener calls peek().dismiss() or goes back, never
-   both.
+   would close two; it registers { id, dismiss }, and Escape and Back call peek().dismiss() and do nothing else.
 
    - The order of the Map is the order on the screen: the last registered is on top. Registering an id again moves it
    there.
    - A component that can be there more than once at a time (ConfirmStrip) MUST make its id with React.useId(): with a
    shared one, the first to go would take the others out.
    - StrictMode mounts twice: still one entry for each id.
+   - `beside`: it stands beside the page and covers nothing (the open player at a computer). isAnyOpen, openIds and peek
+   leave it out, so the page goes on and Back is the page's; beside() names it for Escape.
 
-   `modalRegistry`: register, unregister, dismiss(id), isAnyOpen, openIds, peek, subscribe (after each change; returns
-   the unsubscribe), _reset (tests only).
-   `useModalRegistry({ id, dismiss, active = true })`: registered while mounted and active. */
+   `modalRegistry`: register, unregister, dismiss(id), isAnyOpen, openIds, peek, beside, subscribe (after each change;
+   returns the unsubscribe), _reset (tests only).
+   `useModalRegistry({ id, dismiss, active = true, beside = false })`: registered while mounted and active. */
 
 import { useRefMirror } from './use-ref-mirror.js';
 
-/** @type {Map<string, (how?: string) => void>} */
+/** @typedef {{ id: string, dismiss: (how?: string) => void, beside?: boolean }} Entry */
+/** @type {Map<string, Entry>} */
 const _registry = new Map();
+/** Those over the page, or those beside it. @param {boolean} [beside] @returns {Entry[]} */
+const _those = (beside = false) => Array.from(_registry.values()).filter((e) => !!e.beside === beside);
 /** @type {Set<() => void>} */
 const _watchers = new Set();
 function _changed() {
@@ -30,14 +34,14 @@ function _changed() {
 export const modalRegistry = {
   /**
    * Add it, or move it to the top. Wrong input is ignored, for a sheet must still open.
-   * @param {{ id: string, dismiss: (how?: string) => void }} entry
+   * @param {Entry} entry
    * @returns {void}
    */
   register(entry) {
     if (!entry || !entry.id || typeof entry.dismiss !== 'function') return;
     // Deleted first, so that it lands at the END of the order.
     _registry.delete(entry.id);
-    _registry.set(entry.id, entry.dismiss);
+    _registry.set(entry.id, entry);
     _changed();
   },
 
@@ -60,9 +64,9 @@ export const modalRegistry = {
    * @returns {boolean} true when that modal was open and was asked to close
    */
   dismiss(id, how) {
-    const fn = id ? _registry.get(id) : undefined;
-    if (typeof fn !== 'function') return false;
-    fn(how);
+    const entry = id ? _registry.get(id) : undefined;
+    if (!entry) return false;
+    entry.dismiss(how);
     return true;
   },
 
@@ -70,7 +74,7 @@ export const modalRegistry = {
    * @returns {boolean} true iff at least one modal is currently registered.
    */
   isAnyOpen() {
-    return _registry.size > 0;
+    return _those().length > 0;
   },
 
   /**
@@ -78,26 +82,17 @@ export const modalRegistry = {
    *                     last = topmost). Useful for debug output.
    */
   openIds() {
-    return Array.from(_registry.keys());
+    return _those().map((e) => e.id);
   },
 
-  /**
-   * @returns {{ id: string, dismiss: (how?: string) => void } | null}
-   * The most-recently-registered entry (= topmost modal), or null if
-   * the registry is empty. Returns a fresh object each call.
-   */
+  /** @returns {Entry | null} the last registered: the one on top */
   peek() {
-    if (_registry.size === 0) return null;
-    /** @type {string} */
-    let lastId = '';
-    /** @type {((how?: string) => void) | null} */
-    let lastDismiss = null;
-    for (const [id, dismiss] of _registry) {
-      lastId = id;
-      lastDismiss = dismiss;
-    }
-    if (!lastDismiss) return null;
-    return { id: lastId, dismiss: lastDismiss };
+    return _those().pop() || null;
+  },
+
+  /** @returns {Entry | null} what stands beside the page */
+  beside() {
+    return _those(true).pop() || null;
   },
 
   /**
@@ -127,7 +122,8 @@ export const modalRegistry = {
  * @param {{
  * id: string,
  * dismiss: (how?: string) => void,
- * active?: boolean
+ * active?: boolean,
+ * beside?: boolean
  * }} args
  * id      — globally-unique registry key. Components with multiple
  * potentially-concurrent instances MUST derive this from
@@ -140,16 +136,17 @@ export const modalRegistry = {
  * active  — defaults to true. Set false when the hook is called
  * unconditionally but the modal is currently hidden (e.g.
  * SelectionToolbar's `visible` internal state).
+ * beside  — it stands beside the page and covers nothing.
  * @returns {void}
  */
-export function useModalRegistry({ id, dismiss, active = true }) {
+export function useModalRegistry({ id, dismiss, active = true, beside = false }) {
   // So that a new arrow at each render does not register again and change the order.
   const dismissRef = useRefMirror(dismiss);
   React.useEffect(() => {
     if (!active) return undefined;
     if (!id) return undefined;
     modalRegistry.register({
-      id,
+      id, beside,
       // `how` (additive, 2026-11-03): 'back' from the system Back (Android's, the browser's),
       // 'escape' from the Escape key; a modal that only closes ignores it
       dismiss: (/** @type {string | undefined} */ how) => {
@@ -159,5 +156,5 @@ export function useModalRegistry({ id, dismiss, active = true }) {
     });
     return () => modalRegistry.unregister(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- dismiss is intentionally read via dismissRef (useRefMirror) at dispatch time, not effect-attach time. Including it in deps would re-register the entry on every parent render whenever the consumer passes an inline arrow, disturbing insertion order (= z-order) and producing register/unregister churn. dismissRef itself is a stable ref-object identity per React invariant. See file header §"useModalRegistry".
-  }, [id, active]);
+  }, [id, active, beside]);
 }

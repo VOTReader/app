@@ -132,6 +132,14 @@ function heldByOverlay() {
   return modalRegistry.openIds().some((id) => id !== DESK_ID);
 }
 
+/** What the screen shows, as App last drew it. @type {any} */
+let _shown = null;
+/** Whether the page on the screen is the text of what plays now: the player beside it has no page to open then. */
+export function voiceOnPage() {
+  const unit = _shown && unitOf(/** @type {any} */ (globalThis).AudioPlayer);
+  return !!unit && paneShows(_shown, unit);
+}
+
 /**
  * @param {{ enabled?: boolean, screen: string, letterId?: string | null, bookId?: string | null, chapterNum?: number | null,
  * studyId?: string | null, studyChapterId?: string | null, listId?: string,
@@ -142,7 +150,7 @@ export function useAudioFollow(p) {
   // The latest pane and setters, read at boundary time — one subscription for the
   // life of the App, never re-armed per render.
   const ref = React.useRef(p);
-  ref.current = p;
+  ref.current = _shown = p;
   React.useEffect(() => {
     const g = /** @type {any} */ (globalThis);
     const player = g.AudioPlayer;

@@ -66,8 +66,8 @@ it. They let a tap in text that React does not own (the renderer's marks and ico
 
 ## 2. Back
 
-A sheet needs no bridge here: it registers with `useModalRegistry({ id, dismiss, active })`, and Back and Escape
-dismiss the topmost (ARCHITECTURE.md, "Navigation").
+A sheet needs no bridge here: it registers with `useModalRegistry({ id, dismiss, active, beside })`, and Back and
+Escape dismiss the topmost (ARCHITECTURE.md, "Navigation").
 
 ### `handleAndroidBack`
 - **Setter:** `src/hooks/use-android-back.js`. Kotlin calls it for the system's Back and reads its answer: `"true"`
