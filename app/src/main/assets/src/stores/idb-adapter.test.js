@@ -6,7 +6,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { Blob as NodeBlob } from 'node:buffer';
 import { IDBAdapter } from './idb-adapter.js';
 import { DiagnosticLog } from '../utils/diagnostic-log.js';
-import { CHUNK_CHARS, PIECES_PER_TX, INLINE_MAX_CHARS, isChunkKey, chunkOwner, isManifest, jsonExact, writeValue, deleteValue, getValue, foldRows, writeQueue } from './idb-chunks.js';
+import { CHUNK_CHARS, PIECES_PER_TX, INLINE_MAX_CHARS, isChunkKey, chunkOwner, isManifest, jsonExact, commitNow, writeValue, deleteValue, getValue, foldRows, writeQueue } from './idb-chunks.js';
 import { newDoor, onLive } from './storage-door.js';
 import { OfflineSongsStore } from './offline-songs-store.js';
 import { THUMB_DB, THUMB_STORE, openThumbDB, idbPut, idbDelete, idbReadAll, idbAllKeys } from './thumb-store.js';
@@ -758,6 +758,14 @@ describe('a storage the browser ended', () => {
     Object.defineProperty(window, 'indexedDB', { value: own, configurable: true, writable: true });
     if (ownCaches) Object.defineProperty(window, 'caches', ownCaches); else delete window.caches;
     frames().forEach((f) => f.remove());
+  });
+
+  it('a save committed when the browser closes the database hears its end, once; one that is through hears nothing', () => {
+    const under = () => { const tx = Object.assign(new EventTarget(), { db: new EventTarget(), commit() {}, ends: 0 }); tx.addEventListener('abort', () => { tx.ends += 1; }); commitNow(tx); return tx; };
+    const cut = under(), through = under();
+    through.dispatchEvent(new Event('complete'));
+    for (const tx of [cut, cut, through]) tx.db.dispatchEvent(new Event('close'));
+    expect([cut.ends, through.ends]).toEqual([1, 0]);
   });
 
   describe('newDoor', () => {

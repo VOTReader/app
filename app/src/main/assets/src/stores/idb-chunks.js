@@ -190,6 +190,20 @@ function abortError() {
 }
 
 /**
+ * When the browser closes the database under a transaction, Chrome (156) may tell it nothing, no complete and no abort: one that
+ * was committed by hand most of all. Whoever waited for its end waited for the rest of the session, and every later save behind
+ * it (2026-12-31). It gets its abort here, from the database's close event. The page's own close() sends none: there the
+ * transaction ends as always. A write may have landed all the same, so what runs it again must bear it twice: puts and deletes
+ * by key do.
+ * @param {IDBTransaction} tx
+ */
+function abortOnClose(tx) {
+  const db = tx.db, closed = () => { tx.dispatchEvent(new Event('abort')); };
+  db.addEventListener('close', closed);
+  for (const end of ['complete', 'abort']) tx.addEventListener(end, () => db.removeEventListener('close', closed));
+}
+
+/**
  * Commit now when the host can (header, 3); otherwise IndexedDB auto-commits.
  * Call it once the transaction's last request is queued: nothing can be added
  * after it. Exported for the stores that run their own transactions
@@ -197,7 +211,9 @@ function abortError() {
  * @param {IDBTransaction} tx
  */
 export function commitNow(tx) {
-  if (typeof (/** @type {any} */ (tx)).commit === 'function') { try { /** @type {any} */ (tx).commit(); } catch (_e) { /* already finishing */ } }
+  if (typeof (/** @type {any} */ (tx)).commit !== 'function') return;
+  abortOnClose(tx);
+  try { /** @type {any} */ (tx).commit(); } catch (_e) { /* already finishing */ }
 }
 
 /**
@@ -249,6 +265,7 @@ async function sweep(db, storeName, k, gen) {
       const tx = db.transaction([storeName], 'readonly'), rq = tx.objectStore(storeName).getAllKeys(allPieces(k));
       rq.onsuccess = () => resolve(/** @type {string[]} */ (rq.result).filter((key) => chunkGen(key) !== gen));
       tx.onabort = () => reject(tx.error || abortError());
+      abortOnClose(tx);
     });
     if (gen === null && !old.length) _bare.add(id);
     for (let i = 0; i < old.length; i += PIECES_PER_TX) {
@@ -378,6 +395,7 @@ export function getValue(os, key) {
   return new Promise((resolve, reject) => {
     // The browser may end the storage between the two requests: the first answers, the second throws, and only this says so.
     os.transaction.addEventListener('abort', () => reject(os.transaction.error || abortError()));
+    abortOnClose(os.transaction);
     const rq = os.get(key);
     rq.onerror = () => reject(rq.error || new Error('IDB get failed'));
     rq.onsuccess = () => {
