@@ -28,7 +28,7 @@
    fails its check is left out and named in `skipped`. Nothing here throws. */
 
 import { dayKey } from './day-words.js';
-import { pagesMarked } from './hl-keys.js';
+import { linkPassages, pagesMarked, sameLink } from './hl-keys.js';
 
 /** Parts a merge never writes: the phone's own setup (rule 9). */
 export const MERGE_PHONE_ONLY = Object.freeze(['vot-garden-pos', 'vot-home-order', 'vot-library-order', 'vot-note-default', 'vot-prophecy-cards']);
@@ -158,13 +158,15 @@ function mergeHighlightsAndNotes(phoneAnn, fileAnn, phoneNotes, fileNotes, count
  * @param {((r: any) => string) | null} twinKey  the same thing under another id, '' when it has none
  * @param {MergeCounts} counts @param {keyof MergeAdded} kind
  * @param {Map<string, string>} [kept]  as in mergeHighlightsAndNotes
+ * @param {(a: any, b: any) => boolean} [isTwin]  asked of two with one twinKey, where that alone does not settle it
  * @returns {{ list: any[], fromFile: any[] }}
  */
-function mergeById(phone, file, idOf, twinKey, counts, kind, kept) {
+function mergeById(phone, file, idOf, twinKey, counts, kind, kept, isTwin) {
   const out = copy(phone.filter((r) => r && typeof r === 'object'));
   /** @type {Map<string, number>} */ const at = new Map();
   out.forEach((r, i) => { const id = idOf(r); if (id && !at.has(id)) at.set(id, i); });
-  const twins = new Map(twinKey ? out.map((r) => [twinKey(r), idOf(r)]) : []);
+  /** @type {Map<string, any[]>} */ const twins = new Map();
+  if (twinKey) for (const r of out) { const k = twinKey(r), list = twins.get(k); if (list) list.push(r); else if (k) twins.set(k, [r]); }
   /** @type {any[]} */ const fromFile = [];
   for (const r of file) {
     if (!r || typeof r !== 'object') continue;
@@ -174,8 +176,8 @@ function mergeById(phone, file, idOf, twinKey, counts, kind, kept) {
       if (later(out[i], r) === r && !same(out[i], r)) { out[i] = copy(r); fromFile.push(r); counts.newer++; } else counts.already++;
       continue;
     }
-    const tk = twinKey ? twinKey(r) : '';
-    if (tk && twins.has(tk)) { if (kept) kept.set(id, twins.get(tk)); counts.twins++; continue; }
+    const twin = twinKey && (twins.get(twinKey(r)) || []).filter((x) => !isTwin || isTwin(x, r)).pop();
+    if (twin) { if (kept) kept.set(id, idOf(twin)); counts.twins++; continue; }
     out.push(copy(r));
     if (id) at.set(id, out.length - 1);
     fromFile.push(r);
@@ -197,10 +199,8 @@ function mergeBookmarks(phone, file, counts, kept) {
   counts.already += rest - newer;
   return list;
 }
-/** @param {any} e */
-const end = (e) => { const o = obj(e); return [o.type, o.key, o.start, o.end, o.verseEnd].map((x) => (x == null ? '' : String(x))).join('|'); };
-/** @param {any} l */
-const linkTwin = (l) => (l && l.source && l.target ? end(l.source) + '>' + end(l.target) : '');
+/** Links between the same two passages; sameLink says whether they are one. @param {any} l */
+const linkTwin = (l) => ([l && l.source, l && l.target].every((e) => e && typeof e.key === 'string') ? linkPassages(l) : '');
 
 /**
  * What only the phone's copy names is put into the file's, after the part it followed (rule 1). Its time is a moment
@@ -445,7 +445,7 @@ export function mergeBackup(phone, file, opts) {
     if (has('vot-notes')) merged['vot-notes'] = hn.notes;
   }
   if (has('vot-bookmarks')) merged['vot-bookmarks'] = mergeBookmarks(arr(P['vot-bookmarks']), arr(F['vot-bookmarks']), counts, kept);
-  if (has('vot-links')) merged['vot-links'] = mergeById(arr(P['vot-links']), arr(F['vot-links']), idField, linkTwin, counts, 'links').list;
+  if (has('vot-links')) merged['vot-links'] = mergeById(arr(P['vot-links']), arr(F['vot-links']), idField, linkTwin, counts, 'links', undefined, sameLink).list;
   if (has('vot-notebooks')) merged['vot-notebooks'] = { ...copy(obj(P['vot-notebooks'])), list: mergeById(arr(obj(P['vot-notebooks']).list), arr(obj(F['vot-notebooks']).list), idField, null, counts, 'notebooks').list };
   if (has('vot-journal-notebooks')) merged['vot-journal-notebooks'] = { ...copy(obj(P['vot-journal-notebooks'])), list: mergeById(arr(obj(P['vot-journal-notebooks']).list), arr(obj(F['vot-journal-notebooks']).list), idField, null, counts, 'journalNotebooks').list };
   /** @type {any[]} */ let journalFromFile = [];

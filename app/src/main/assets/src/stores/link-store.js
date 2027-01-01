@@ -7,7 +7,7 @@
 
 import { CachedStore, extendStore } from './cached-store.js';
 import { mergeArrayStore } from './store-merge.js';
-import { HOLY_DAYS_LETTER_IDS, verseKeyParts, endTouchesVerse } from '../utils/hl-keys.js';
+import { HOLY_DAYS_LETTER_IDS, verseKeyParts, endTouchesVerse, sameLink } from '../utils/hl-keys.js';
 import { recordsAlongKey, recordsAtOrBelow } from './key-prefix-index.js';
 import { keepListMembers } from './list-members.js';
 import { StorageHealth } from '../utils/storage-health.js';
@@ -227,20 +227,6 @@ function rekeyHolyDaysEndpoint(ep) {
   return { ...ep, key: 'letter:' + ep.key.slice('wtlb:'.length) };
 }
 
-/** An end's passage, less the range or the last verse its key may carry, and how much of it was chosen. @param {any} ep */
-const placeOf = (ep) => [ep.key.replace(`:${ep.start}-${ep.end}`, '').replace(new RegExp('-' + ep.verseEnd + '$'), '') + '-' + ep.verseEnd, (ep.text || ep.preview || '').length];
-
-/**
- * The same words of one passage, or one of them a whole verse: that has a range when chosen in the text and none when
- * chosen as the other end.
- * @param {any} a @param {any} b
- */
-function samePlace(a, b) {
-  const [x, m] = placeOf(a), [y, n] = placeOf(b);
-  return x === y && (a.start === b.start && a.end === b.end
-    || !(a.end && b.end) && !a.start && !b.start && Math.min(m, n) > 0.8 * Math.max(m, n));
-}
-
 /**
  * Keep a link, once for each pair of places, whichever side came first. Other words of one paragraph are another place.
  * Returns the new link; for a pair already linked the same ends without an id, so that Undo leaves the older link
@@ -253,8 +239,7 @@ export function persistLink(source, target) {
   if (!source || !source.key) return null;
   /** @type {Link} */
   const link = { id: '', source, target, created: Date.now() };
-  const joins = (/** @type {any} */ a, /** @type {any} */ b) => samePlace(a, source) && samePlace(b, target);
-  if (LinkStore.all().some((l) => joins(l.source, l.target) || joins(l.target, l.source))) return link;
+  if (LinkStore.all().some((l) => sameLink(l, link))) return link;
   link.id = lnkId();
   LinkStore.add(link);
   StorageHealth.checkFirstDataCreation();   // a tab in Safari: after a week away it is gone

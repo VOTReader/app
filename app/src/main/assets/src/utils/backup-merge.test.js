@@ -298,7 +298,14 @@ describe('the rules', () => {
       expect('vot-journal' in mergeBackup(M, B).stores).toBe(false);
     });
 
-    it('a link to one verse and one from the same words to several, from that verse on, are two', () => {
+    it('two verses linked here and, from the other one, on the second device are one link; to some words of the verse, or to several verses from it on, is another', () => {
+      const text = 'For God so loved the world that He gave His only begotten Son';
+      const inText = (/** @type {string} */ key, n = text.length) => ({ type: 'bible', key: `${key}:0-${n}`, start: 0, end: n, text: text.slice(0, n) }), chosen = (/** @type {string} */ key) => ({ type: 'bible', key, preview: text });
+      const [john, romans] = ['bible:john:3:16', 'bible:romans:8:28'], made = (/** @type {string} */ id, /** @type {any} */ source, /** @type {any} */ target) => ({ id, source, target, created: T0 });
+      const here = { 'vot-links': [made('m1', inText(john), chosen(romans))] };
+      const there = { 'vot-links': [made('m2', inText(romans), chosen(john)), made('m3', chosen(john), chosen(romans)), made('m4', inText(romans, 16), chosen(john))] };
+      expect(mergeBackup(here, there).stores['vot-links'].map((/** @type {any} */ l) => l.id)).toEqual(['m1', 'm4']);
+
       const link = (/** @type {string} */ id, /** @type {any} */ over) => ({ id, created: T0, source: { type: 'letter', key: 'letter:x:1', start: 0, end: 4 },
         target: { type: 'bible', key: 'bible:john:3:16', verse: 16, ...over } });
       const phone = { 'vot-links': [link('l1', {})] }, file = { 'vot-links': [link('l2', { verseEnd: 18 }), link('l3', {})] };

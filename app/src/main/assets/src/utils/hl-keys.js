@@ -243,3 +243,25 @@ export function endTouchesVerse(end, hlKey) {
   const at = verseKeyParts(end.key), v = verseKeyParts(hlKey);
   return keyTouchesVerse(end.key, hlKey) || !!(at && v && at[0] === v[0] && at[1] < v[1] && v[1] <= Number(end.verseEnd));
 }
+
+/** The passage of a link's end, without the range or the last verse its key may carry. @param {any} end */
+const passageOf = (end) => end.key.replace(`:${end.start}-${end.end}`, '').replace(new RegExp('-' + end.verseEnd + '$'), '') + '-' + end.verseEnd;
+
+/** The two passages a link joins, in one order whichever end it was made from. @param {any} l */
+export const linkPassages = (l) => [passageOf(l.source), passageOf(l.target)].sort().join('>');
+
+/**
+ * The same words of one passage, or one of them a whole verse: that has a range when chosen in the text and none when
+ * chosen as the other end.
+ * @param {any} a @param {any} b
+ */
+function samePlace(a, b) {
+  const m = (a.text || a.preview || '').length, n = (b.text || b.preview || '').length;
+  return passageOf(a) === passageOf(b) && (a.start === b.start && a.end === b.end
+    || !(a.end && b.end) && !a.start && !b.start && Math.min(m, n) > 0.8 * Math.max(m, n));
+}
+
+/** One link: it joins the same two places, whichever end it was made from. @param {any} a @param {any} b */
+export function sameLink(a, b) {
+  return samePlace(a.source, b.source) && samePlace(a.target, b.target) || samePlace(a.source, b.target) && samePlace(a.target, b.source);
+}
