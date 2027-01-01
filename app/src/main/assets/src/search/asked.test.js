@@ -65,6 +65,18 @@ it('a date is its letters, however he writes it, or the nearest when none is fro
   expect((await E.search('8/31/04', { scope: { volumeId: 'answers' } })).dated).toBeUndefined();   // (the Answers page's own box)
 });
 
+it('a Hebrew or Greek word, by Strong’s number or its name in our letters, is every verse it stands in, with the English for it', async () => {
+  const at = (/** @type {number} */ n, /** @type {string} */ line) => Array.from({ length: n + 1 }, (_, i) => (i === n ? line : '')).join('\n'), w = /** @type {any} */ (window);
+  w.STRONGS = { G: { g: [], e: at(4074, 'Πέτρος|pet\'-ros|A piece of rock.|Peter, rock.|2') } };
+  w.STRONGS_WHERE = { G: { c: { mark: [16], acts: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 15] }, v: at(4074, 'f d') } };   // (Mark 1:16, Acts 12:13)
+  for (const q of ['G4074', 'strong’s g4074', 'petros']) {
+    const r = await E.search(q);
+    expect([q, r.word, r.results.map((/** @type {any} */ e) => [e.doc.ref, e.terms]), r.corrections]).toEqual([q, { no: 'G4074', root: 'Πέτρος', times: 2 }, [['Mark 1:16', []], ['Acts 12:13', ['Peter']]], []]);
+  }
+  expect([(await E.search('G4075')).word, (await E.search('petros', { corpus: 'volumes' })).word]).toEqual([undefined, undefined]);
+  delete w.STRONGS; delete w.STRONGS_WHERE;
+});
+
 describe('the letters about something', () => {
   it('come first, and "letter" is no word to find', async () => {
     expect((await texts('marriage'))[0]).toBe('Proverbs 31:1');

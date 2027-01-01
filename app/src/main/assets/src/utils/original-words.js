@@ -6,7 +6,9 @@
    Bible (src/data/words-<book>.js) and Strong's dictionary for each tongue
    (src/data/strongs-hebrew.js, strongs-greek.js). A book's file and its
    dictionary are put on the page the first time somebody asks for a verse of
-   that book. Verses have the KJV's numbers, like every edition here.
+   that book, and the verses each word stands in (strongs-where-hebrew.js,
+   -greek.js) when somebody asks for those. Verses have the KJV's numbers, like
+   every edition here.
 
    What draws it is ui/components/OriginalWords.jsx.
    ═══════════════════════════════════════════════════════════════════════ */
@@ -23,7 +25,7 @@ const letters = (text) => text.normalize('NFD').replace(/[^\u0391-\u03c9\u05d0-\
 /** The Study Bible's Matthew has the plain Matthew's words. @param {string} id */
 const wordsOf = (id) => (id === 'matthew' ? 'matthew-plain' : id);
 /** Words whose past or plural has other letters, each with the one it goes by. @type {Record<string, string>} */
-const IRREGULAR = Object.fromEntries('came come,went go,gone go,spake speak,spoke speak,spoken speak,saith say,said say,begat beget,begotten beget,bare bear,bore bear,born bear,borne bear,made make,gave give,given give,took take,taken take,saw see,seen see,knew know,known know,sent send,slew slay,slain slay,smote smite,fell fall,fallen fall,stood stand,sat sit,ate eat,eaten eat,brought bring,found find,left leave,kept keep,sought seek,taught teach,wrote write,written write,chose choose,chosen choose,built build,told tell,thought think,sware swear,sworn swear,men man,women woman,children child,brethren brother,feet foot,wives wife,lives life'
+const IRREGULAR = Object.fromEntries('came come,went go,gone go,spake speak,spoke speak,spoken speak,saith say,said say,begat beget,begotten beget,bare bear,bore bear,born bear,borne bear,made make,gave give,given give,took take,taken take,saw see,seen see,knew know,known know,sent send,slew slay,slain slay,smote smite,fell fall,fallen fall,stood stand,sat sit,ate eat,eaten eat,brought bring,found find,left leave,kept keep,sought seek,taught teach,wrote write,written write,chose choose,chosen choose,built build,told tell,thought think,sware swear,sworn swear,men man,women woman,children child,brethren brother,feet foot,wives wife,lives life,forever ever'
   .split(',').map((x) => x.split(' ')));
 /** English words, each without its ending: the King James and a plain rendering write one word two ways ("maketh", "makes").
  *  @param {string} text @returns {string[]} */
@@ -52,6 +54,42 @@ export const OriginalText = {
     if (!dict) return undefined;
     const [root, said, entry, kjv, count] = ((dict.entries ||= dict.e.split('\n'))[no.slice(1)] || '').split('|');
     return root ? { no, root, said, entry, kjv, count } : null;
+  },
+
+  /** Put the verses each word of a tongue stands in on the page, once. @param {string} no a word's number @returns {Promise<any>} */
+  loadPlaces: (no) => Promise.resolve(w.STRONGS_WHERE?.[no[0]] || once((done, fail) => addScript('src/data/strongs-where-' + (no[0] === 'G' ? 'greek' : 'hebrew') + '.js', done, fail))),
+
+  /** Every verse a word stands in, in the Bible's order; [] until `loadPlaces` has brought them. @param {string} no @returns {[string, number, number][]} */
+  places(no) {
+    const where = w.STRONGS_WHERE?.[no[0]], line = where && (where.lines ||= where.v.split('\n'))[no.slice(1)];
+    if (!line) return [];
+    const all = (where.verses ||= Object.entries(where.c).flatMap(([id, chapters]) => chapters.flatMap((/** @type {number} */ n, /** @type {number} */ c) => Array.from({ length: n }, (_, v) => [id, c + 1, v + 1]))));
+    let at = 0;
+    return line.split(' ').map((/** @type {string} */ d) => all[at += parseInt(d, 36)]);
+  },
+
+  /** The words of each text (the verses a word stands in) that put it: of those the King James has for it, the one that tells it best, being in
+   *  many of these and in few others; where none is, one that many of the rest have ("sexual immorality", fornication in the King James).
+   *  @param {string[]} texts @param {string} kjv @param {(word: string) => number} share how much of all texts has a word @returns {string[][]} */
+  putSo(texts, kjv, share) {
+    const its = new Set(stems(kjv + ' ' + kjv.replace(/-\) |[()-]/g, '')));
+    const words = texts.map((t) => (t.match(/[a-z]+/gi) || []).map((said) => ({ said, is: stems(said)[0] })));
+    const told = (/** @type {typeof words} */ lists, /** @type {(is: string) => boolean} */ may, /** @type {number} */ held, /** @type {number} */ oftener) => {
+      /** @type {Map<string, number>} */ const n = new Map(), tells = new Map();
+      for (const l of lists) for (const is of new Set(l.map((x) => x.is))) if (may(is)) n.set(is, (n.get(is) || 0) + 1);
+      for (const [is, in_] of n) {
+        if (in_ < held) continue;
+        const forms = new Set(lists.flatMap((l) => l.filter((x) => x.is === is).map((x) => x.said.toLowerCase())));
+        const more = in_ / lists.length / [...forms].reduce((sum, f) => sum + share(f), 0);
+        if (more > oftener) tells.set(is, in_ * Math.log(more));
+      }
+      return lists.map((l) => {
+        const best = l.reduce((b, x) => ((tells.get(x.is) || 0) > (tells.get(b) || 0) ? x.is : b), '');
+        return [...new Set(l.filter((x) => x.is === best).map((x) => x.said))];
+      });
+    };
+    const put = told(words, (is) => its.has(is), 1, 3.5), rest = words.filter((_, i) => !put[i].length), others = told(rest, (is) => !LITTLE.has(is), Math.max(2, rest.length * 0.15), 20);
+    return put.map((p) => (p.length ? p : /** @type {string[]} */ (others.shift())));
   },
 
   /**

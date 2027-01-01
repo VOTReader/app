@@ -13,7 +13,8 @@ import { searchData, setSearchEdition, setReaderWordsSource, readerWords, takeRe
 import { byWorth, isTopicWord, keepTopic, openings, setWorth, setWorthSource, saidOf, subjectOf, topicVerses, topicWords, versesOf, worthOf, worthReady } from './worth.js';
 import { lineHolders, readAs, LINE_MIN, LINE_LEADS } from './typed-line.js';
 import { askOthers, withOthers, setWordings, setWordingsSource, readyWordings, whenWordings } from './other-bibles.js';
-import { bibleTyped, inItsBible } from './other-tongues.js';
+import { bibleTyped, inItsBible, COMES_MS } from './other-tongues.js';
+import { inTheOriginal, nameTyped, numberTyped, wordsVerses } from './original-word.js';
 import { lineAsCompared, textAsCompared } from './compared.js';
 import { saidFirst } from './said-first.js';
 import { suggest as offered, suggestNames, nameSteps } from './suggest.js';
@@ -2903,13 +2904,39 @@ function searchDate(query, when) {
  * typed (`options.asTyped`: always so).
  * @param {string} query
  * @param {Parameters<typeof searchWords>[1] & { asTyped?: boolean }} [options]
- * @returns {Promise<Awaited<ReturnType<typeof searchWords>> & { asked?: { topic: string, side: string | null, from?: string, says?: string }, dated?: { label: string, exact: boolean, n: number, end?: boolean }, added?: boolean, without?: string[] }>}
+ * @returns {Promise<Awaited<ReturnType<typeof searchWords>> & { asked?: { topic: string, side: string | null, from?: string, says?: string }, dated?: { label: string, exact: boolean, n: number, end?: boolean }, word?: { no: string, root: string, times: number }, added?: boolean, without?: string[] }>}
  *   `asked`: the topic searched in place of what was typed (`from`: the everyday word it stands for) and the side it named,
- *   which the page shows first. `without`: the sides whose texts did not load.
+ *   which the page shows first. `word`: the Hebrew or Greek word whose verses these are. `without`: the sides whose texts did not load.
  */
 async function search(query, options) {
   const spoken = await inTongue(query, options);
   if (spoken) return spoken;
+  const names = searchData().ORIGINAL || {}, name = nameTyped(asName(query), names), no = numberTyped(query) || names[name], word = no ? await originalWord(no, options) : null;
+  if (!word) return inEnglish(query, options);
+  if (options && options.signal && options.signal.aborted) return { parsed: null, results: [], aborted: true };
+  const r = name ? await inEnglish(name, options) : { parsed: parseTextQuery(query), results: [], parsedTerms: [], textQuery: null, capped: [], corrections: [] };
+  return r.aborted ? r : word.verses ? inTheOriginal(r, word) : name ? r : { ...r, without: ['scriptures'] };
+}
+
+/** A word of the Hebrew or Greek by Strong's number (original-word.js); null when he has no such word, or the Bible is not searched. No `verses`: its
+ *  files did not come. @param {string} no @param {any} options @returns {Promise<any>} */
+async function originalWord(no, options) {
+  const o = options || {}, at = o.scope || {};
+  if (o.corpus === 'volumes' || (at.volumeId && at.volumeId !== 'bible')) return null;
+  await ensureReady(o);
+  const ids = verseIds(), bookId = at.bookId === 'matthew-plain' ? 'matthew' : at.bookId;
+  const verseAt = (/** @type {[string, number, number]} */ [book, c, v]) => {
+    const b = book === 'matthew-plain' ? 'matthew' : book;
+    return (!bookId || b === bookId) && (!at.chapters || (c >= at.chapters[0] && c <= at.chapters[1])) ? resultAt(ids.get([b, c, v].join(':')) || '', '', {}) : null;
+  };
+  /** @type {any} */ let timer = 0;
+  const late = new Promise((done) => { timer = setTimeout(() => done({}), COMES_MS); });
+  return Promise.race([wordsVerses(no, verseAt, (w) => docFreq(w) / msIndex.documentCount).catch((e) => { othersFault(e); return {}; }), late]).finally(() => clearTimeout(timer));
+}
+
+/** A search of the English texts: everything but a line in another tongue, or a word of the original's.
+ *  @param {string} query @param {Parameters<typeof search>[1]} [options] @returns {ReturnType<typeof search>} */
+async function inEnglish(query, options) {
   // (asked first: the worker answers them before it reads what is typed for its meaning)
   /** @type {ReturnType<typeof otherBibles>} */ let others = null;
   try { others = otherBibles(query, options); } catch (e) { othersFault(e); }

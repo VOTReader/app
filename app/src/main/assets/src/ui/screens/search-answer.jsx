@@ -48,6 +48,9 @@ const lineOf = (/** @type {Line} */ line) => line.map((/** @type {any} */ p, i) 
 /** The line over the letters of a date (search/letter-dates.js). @param {{ label: string, exact: boolean, n: number, end?: boolean }} d @returns {Line} */
 const datedLine = (d) => (d.end ? ['The ', { b: d.label + ' letters' }, '.'] : d.exact ? [d.n === 1 ? 'The letter of ' : 'The ' + d.n + ' letters of ', { b: d.label }, '.'] : ['No letter is from ', { b: d.label }, '. These are the nearest.']);
 
+/** The line over the verses of a Hebrew or Greek word (search/original-word.js). @param {{ no: string, root: string, times: number }} w @returns {Line} */
+const wordLine = (w) => [{ b: w.root }, ' (' + w.no + '): ' + (w.times === 1 ? 'once' : w.times.toLocaleString('en-US') + ' times') + ' in the ' + (w.no[0] === 'G' ? 'New' : 'Old') + ' Testament.'];
+
 /** A list, ten at a time; how far it was opened is kept with the search (srch-memory). @param {{ entries: any[], memo: string, slot: string, card: (e: any, i: number) => any }} props */
 export function PagedList({ entries, memo, slot, card }) {
   const [shown, setShown] = React.useState(() => recall(memo, slot) || PAGE);
@@ -126,7 +129,8 @@ export function useSearchAnswer(run, { tab, side, here = null, searchScope = nul
   const words = isDone && !pending && !state.error && !state.stopWordsOnly && (searchKind === 'text' || searchKind === 'named-passage');
   const mine = tab === 'all' ? state.results : tabs[/** @type {'here'} */ (tab)];
   const deeper = words && tab === 'here' && cut('here');
-  const askFor = deeper || (words && !mine.length) ? listKey : '';
+  // (a day's letters and a Greek word's verses are all there is: nothing is near them in meaning)
+  const askFor = deeper || (words && !mine.length && !state.dated && !state.word) ? listKey : '';
   const [asked, setAsked] = React.useState(/** @type {{ for: string, fewer: string, near: any[], list: any[], done?: boolean }} */ ({ for: '', fewer: '', near: [], list: [] }));
   React.useEffect(() => {
     const E = pickEngine();
@@ -207,6 +211,7 @@ export function useSearchAnswer(run, { tab, side, here = null, searchScope = nul
     : state.stopWordsOnly ? ['“' + answered + '” is in nearly every verse and letter. Add another word to search.']
     : !state.results.length ? []
     : state.dated ? datedLine(state.dated)
+    : state.word ? wordLine(state.word)
     : state.asked ? ['Showing ', { b: state.asked.says || state.asked.topic }, state.asked.from ? ' for “' + state.asked.from + '”. ' : '. ',
       { say: state.asked.from ? 'Search “' + state.asked.from + '” itself' : 'Search all the words', go: () => { closeSuggest(); setTypedFor(qTrim); } }]
     : gone.length ? [gone.length > 3 ? 'No text has most of these words. ' : 'No text has ' + quoted(gone) + '. ', ...(instead ? ['Search ', toTap(instead), ' instead.'] : [unsaid ? 'These are the nearest by meaning.' : 'Showing results for the other words.'])]

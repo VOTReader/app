@@ -32,9 +32,9 @@ export function editionUrl(code) { return './src/data/bible-' + code + '.js'; }
  *  Septuagint's New Testament is read in. @param {string} code @returns {string[]} */
 const _under = (code) => { const by = besideOf(code); return by && by !== 'nkjv' ? [..._under(by), by] : []; };
 
-/** All an edition opens offline with: its text, what it needs beside it, and for the Hebrew and Greek what each word means (original-words.js). @param {string} code */
+/** All an edition opens offline with: its text, what it needs beside it, and for the Hebrew and Greek what each word means and where else it stands (original-words.js). @param {string} code */
 export function editionFiles(code) {
-  const words = code === 'orig' ? ['strongs-hebrew', 'strongs-greek', ...BIBLE_BOOKS.map((b) => 'words-' + b[0])] : [];
+  const words = code === 'orig' ? ['strongs-hebrew', 'strongs-greek', 'strongs-where-hebrew', 'strongs-where-greek', ...BIBLE_BOOKS.map((b) => 'words-' + b[0])] : [];
   return [..._under(code), code].map(editionUrl).concat(words.map((name) => './src/data/' + name + '.js'));
 }
 

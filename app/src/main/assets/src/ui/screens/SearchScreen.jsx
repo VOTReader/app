@@ -168,7 +168,7 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
   list's memo. */
   const [notes, setNotes] = React.useState(/** @type {{ memo: string, items: any[] }} */ ({ memo: '', items: [] }));
   React.useEffect(() => {
-    if (state.phase !== 'done' || !state.memo || state.error || !state.parsed || state.parsed.kind !== 'text' || state.dated) return undefined;
+    if (state.phase !== 'done' || !state.memo || state.error || !state.parsed || state.parsed.kind !== 'text' || state.dated || state.word) return undefined;
     const E = pickEngine();
     if (!E || typeof E.searchNotes !== 'function') return undefined;
     let stale = false;

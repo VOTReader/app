@@ -19,7 +19,7 @@ beforeAll(() => {
   for (const f of readdirSync(DATA)) if (/^(words|strongs)-/.test(f)) new Function('window', text(f))(w);
   edition = inTheApp('orig') && new Function(text('bible-orig.js') + ';return BIBLE_ORIG;')();
 });
-afterAll(() => { delete w.ORIGINAL_WORDS; delete w.STRONGS; });
+afterAll(() => { delete w.ORIGINAL_WORDS; delete w.STRONGS; delete w.STRONGS_WHERE; });
 
 describe('the words as shipped, in the middle chapter of a book', () => {
   const some = BIBLE_BOOKS.map(([book, , chapters]) => [book, Math.ceil(chapters / 2)]);
@@ -50,6 +50,26 @@ describe('the words as shipped, in the middle chapter of a book', () => {
       }
     }
     expect(bad).toEqual([]);
+  });
+});
+
+describe('where else a word stands', () => {
+  it('is every verse that has it, and no other: the list is of these words', () => {
+    const wrong = [];
+    for (const [book, c] of BIBLE_BOOKS.map(([b, , chapters]) => [b, Math.ceil(chapters / 2)])) {
+      const verses = words(book, c, 1, 200), nos = new Set(verses.flatMap((v) => v.words.map((x) => x.no).filter(Boolean)));
+      for (const no of nos) {
+        const there = OriginalText.places(no).filter(([b, ch]) => b === (book === 'matthew' ? 'matthew-plain' : book) && ch === c).map((p) => p[2]);
+        if (String(there) !== String(verses.filter((v) => v.words.some((x) => x.no === no)).map((v) => v.n))) wrong.push(book + ' ' + c + ' ' + no);
+      }
+    }
+    expect(wrong).toEqual([]);
+  });
+
+  it('its English there is the King James’s word for it, or one that many of its verses have', () => {
+    const share = (t) => ({ love: 0.02, loved: 0.01, immorality: 0.001, sexual: 0.001 })[t] || 0.2;
+    expect(OriginalText.putSo(['For God so loved the world', 'You shall love your neighbor', 'the disciple whom He knew'], '(be-)love(-ed).', share)).toEqual([['loved'], ['love'], []]);
+    expect(OriginalText.putSo(['Flee sexual immorality.', 'abstain from sexual immorality', 'fornication and wrath'], 'fornication.', (t) => (t === 'fornication' ? 0.001 : share(t))).map((x) => x[0])).toEqual(['sexual', 'sexual', 'fornication']);
   });
 });
 

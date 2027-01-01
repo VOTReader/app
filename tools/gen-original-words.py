@@ -6,6 +6,7 @@ Writes, under app/src/main/assets/src/data/ (all lazy, never precached):
   words-<book>.js         ORIGINAL_WORDS[<book>]: each verse's words with their sound, their English here, their
                           Strong's number and their grammar (66 files; one is read when a reader first asks in that book)
   strongs-hebrew.js, strongs-greek.js   STRONGS.H / STRONGS.G: Strong's entry for each number, and the grammar spelled out
+  strongs-where-hebrew.js, -greek.js    STRONGS_WHERE.H / .G: the verses each number stands in (--where: made again from the words)
 
 Sources, kept in tools/_bibles-cache (git-ignored) once fetched:
   TAHOT, TAGNT, TEHMC, TEGMC  STEPBible.org (Tyndale House, Cambridge), CC BY 4.0. The Hebrew is the Leningrad Codex as
@@ -658,6 +659,10 @@ def strongs(cache, lang):
     return out
 
 
+def digits(i):
+    return (digits(i // 36) if i > 35 else '') + '0123456789abcdefghijklmnopqrstuvwxyz'[i % 36]
+
+
 NOTE = '/* From STEPBible.org (Tyndale House, Cambridge), CC BY 4.0, adapted%s: tools/gen-original-words.py. DO NOT EDIT. */\n'
 DICTIONARY = "; the entries are Strong's of 1890, from Open Scriptures' copy (the Hebrew one CC BY-SA)"
 
@@ -665,8 +670,31 @@ DICTIONARY = "; the entries are Strong's of 1890, from Open Scriptures' copy (th
 def js(name, head, obj):
     path = os.path.join(DATA, name)
     with open(path, 'w', encoding='utf-8', newline='\n') as f:
-        f.write(NOTE % (DICTIONARY if name.startswith('strongs') else '') + head + json.dumps(obj, ensure_ascii=False, separators=(',', ':')) + ';\n')
+        f.write(NOTE % (DICTIONARY if 'g' in obj else '') + head + json.dumps(obj, ensure_ascii=False, separators=(',', ':')) + ';\n')
     return os.path.getsize(path)
+
+
+def where():
+    """The verses each of Strong's numbers stands in: a line for each number, its verses counted from the Testament's first, each from the
+    one before it, in base 36; `c` has how many verses every chapter has."""
+    with open(os.path.join(DATA, 'bible-orig.js'), encoding='utf-8') as f:
+        src = f.read()
+    books = list(json.JSONDecoder().raw_decode(src, src.index('{'))[0])
+    for lang, name, these in (('H', 'hebrew', books[:39]), ('G', 'greek', books[39:])):
+        chapters, stands, at = {}, collections.defaultdict(list), 0
+        for bid in these:
+            with open(os.path.join(DATA, f'words-{bid}.js'), encoding='utf-8') as f:
+                src = f.read()
+            book = json.JSONDecoder().raw_decode(src, src.index(']={') + 2)[0]
+            words = [w.split('|')[3] for w in book['w'].split('\n')]
+            chapters[bid] = [c.count(';') + 1 for c in book['c']]
+            for verse in (v for c in book['c'] for v in c.split(';')):
+                for no in {words[int(k, 36)] for k in verse.split(' ')} - {''}:
+                    stands[int(no)].append(at)
+                at += 1
+        lines = [' '.join(digits(v - u) for u, v in zip([0] + stands[n], stands[n])) for n in range(max(stands) + 1)]
+        n = js(f'strongs-where-{name}.js', f'(window.STRONGS_WHERE=window.STRONGS_WHERE||{{}}).{lang}=', {'c': chapters, 'v': '\n'.join(lines)})
+        print(f'strongs-where-{name}.js: {sum(map(bool, lines))} numbers in {at} verses, {n / 1e6:.2f} MB')
 
 
 def main(cache):
@@ -701,7 +729,6 @@ def main(cache):
                 edition[bid][c].append({'n': v['n'], 'text': line.strip()})
                 total[lang] += len(keys)
         order = {k: i for i, (k, _) in enumerate(forms.most_common())}
-        digits = lambda i: (digits(i // 36) if i > 35 else '') + '0123456789abcdefghijklmnopqrstuvwxyz'[i % 36]
         size += js(f'words-{bid}.js', f'(window.ORIGINAL_WORDS=window.ORIGINAL_WORDS||{{}})["{bid}"]=',
                    {'w': '\n'.join(order), 'c': [';'.join(' '.join(digits(order[k]) for k in v) for v in ch) for ch in rows]})
     print(f'words: {total["H"]} Hebrew, {total["G"]} Greek, {len(words)} verses, {size / 1e6:.1f} MB in {len(USFM)} files')
@@ -713,9 +740,12 @@ def main(cache):
         entries = ['|'.join([*book.get(n, ['', '', '', '']), str(count[(lang, n)] or '')]).rstrip('|') for n in range(max(book) + 1)]
         n = js(name, f'(window.STRONGS=window.STRONGS||{{}}).{lang}=', {'g': list(said[lang]), 'e': '\n'.join(entries)})
         print(f'{name}: {len(book)} entries, {len(said[lang])} grammar lines, {n / 1e6:.2f} MB; numbers with no entry: {missing[:20]}')
+    where()
 
 
 if __name__ == '__main__':
     ap = argparse.ArgumentParser(description="Build the Hebrew and Greek word files and Strong's dictionary.")
     ap.add_argument('--cache', default=os.path.join(HERE, '_bibles-cache'))
-    main(ap.parse_args().cache)
+    ap.add_argument('--where', action='store_true', help='only the verses each number stands in, from the word files that are here')
+    args = ap.parse_args()
+    where() if args.where else main(args.cache)

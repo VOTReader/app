@@ -23,6 +23,7 @@ read. Topics, everyday words and questions are served too, and never at its cost
 | a line a verse says whole ("it is finished") | that verse, before the letters that quote it | `said-first.js` |
 | a line as another translation has it | the verse, shown and opened in that translation | `wordings.js`, `other-bibles.js` |
 | a line in Spanish, Greek or Hebrew | the verse, shown and opened in that Bible | `other-tongues.js` |
+| a Hebrew or Greek word by Strong's number ("G25") or its name ("hesed", `original` in search-words.json) | every verse it stands in, its English marked | `original-word.js` |
 | a quote with slips in it | the text holding most of it | `align.js`, `stage-align.js` |
 | what a passage says, in other words | the passage the model means | `semantic.js`, `stage-meaning.js` |
 | a title | the text, the original before its reprint | `titles.js`, `stage-titles.js`, `stage-originals.js` |

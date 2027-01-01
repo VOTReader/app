@@ -210,8 +210,8 @@ export function useSearchRun({ q: qTrim, settings, box, keep = false, atTop = ()
       const read = r.textQuery || r.parsed, words = r.parsedTerms || [];
       // `q`: the text this list answers; the box can be ahead of it, a key typed since.
       const done = {
-        phase: 'done', memo, q, parsed: r.parsed, passage: r.passage || null, asked: r.asked || null, side: r.side, added: r.added, lacks: r.lacks || null, dated: r.dated || null,
-        results: liftSeen(r.results || [], r.dated ? null : seen, (e, k) => { /** @type {any} */ (e).known = k.n === 2 ? 'marked' : k.ts ? 'opened ' + readWhen(k.ts) : ''; }),
+        phase: 'done', memo, q, parsed: r.parsed, passage: r.passage || null, asked: r.asked || null, side: r.side, added: r.added, lacks: r.lacks || null, dated: r.dated || null, word: r.word || null,
+        results: liftSeen(r.results || [], r.dated || r.word ? null : seen, (e, k) => { /** @type {any} */ (e).known = k.n === 2 ? 'marked' : k.ts ? 'opened ' + readWhen(k.ts) : ''; }),
         terms: expandSnippetTerms(read, words, SD && SD.SYNONYM_MAP, settings.searchSynonyms !== false, stop),
         // `stopTyped`: the small words typed, whose engine forms ("whom" for "who") a card leaves unmarked.
         stopTyped: typedStopWords(read, words, stop), said: words.filter((/** @type {string} */ t) => !isStopTerm(t, stop)).length,
