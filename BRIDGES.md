@@ -140,7 +140,7 @@ clean-up. Each makes the page on show the way back.
 
 ### `__openPage`
 - **Setter:** `src/ui/screen-routes.jsx`. `(name) => boolean`, for `?page=`: a page that is not for reading, by its
-  address (`page-names.js`).
+  address (`page-names.js`); Songs and Reading plans at their first page.
 
 ### `__turnPage`
 - **Setter:** `src/utils/page-turn.js`. `('next' | 'prev') => boolean`: **the one way a page turns**. For bundle-b's
