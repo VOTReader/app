@@ -156,12 +156,12 @@ const CASES = {
     const read = wholeItems({ t: 'l', id: 'one' }).slice(0, 9).map((it) => it.k);
     await reader(); await d.page.evaluate(async (/** @type {string[]} */ ks) => { const x = /** @type {any} */ (window), st = x.StateStore.get(); x.__freezePersistState(true); x.StateStore.set({ ...st, readItems: Object.fromEntries(ks.map((k) => ['v1:' + k, 1])) }); await x.StateStore.whenSaved(); }, read);
     await d.open(); await d.plans(); check(/No plans yet/.test(await page()) && await listed() === '', 'no plan yet: the page says so, with New in its middle', await page()); await shot('none');
-    await d.tap('New plan', '.ui-empty button'); await d.tap('The Volumes of Truth', '.pl-pick-main'); await shot('new'); await d.tap('Add', '.pl-foot button');
+    await d.tap('New plan', '.ui-empty button'); await d.tap('The Volumes of Truth', '.pl-pick-box'); await shot('new'); await d.tap('Add', '.pl-foot button');
     check(/Where you are A Word of Warning Schedule Pace 1 letter a day/i.test(await page()), 'its settings: at the first letter, one a day', (await page()).slice(0, 300)); await shot('settings');
     await d.tap('Start', '.pl-foot button'); await sleep(500); check(/^Active: .+ \(Pause\) \| Inactive: none$/.test(await listed()), 'Start: it is in the list', await listed());
     await d.tap('', '.pl-card-open'); await go(); await on('with nothing touched it begins at the first letter, though that was read before', { bar: /Day 1 · 1 of/, h1: 'A Word of Warning' });
     await d.tap('Leave the plan'); await sleep(400); await d.back();
-    await d.tap('New', '.pl-new'); await d.tap('The Volumes of Truth', '.pl-pick-main'); await d.tap('Add', '.pl-foot button'); await d.tap('Where you are', '.pl-set'); await d.tap('From where I am'); await d.tap('Done'); await d.tap('Start', '.pl-foot button'); await sleep(500);
+    await d.tap('New', '.pl-new'); await d.tap('The Volumes of Truth', '.pl-pick-box'); await d.tap('Add', '.pl-foot button'); await d.tap('Where you are', '.pl-set'); await d.tap('From where I am'); await d.tap('Done'); await d.tap('Start', '.pl-foot button'); await sleep(500);
     const two = (await d.runs()).pop(); check(two && Object.keys(two.ticks).length === 9 && Object.values(two.ticks).every((v) => v === ''), 'From where I am begins after the nine he has read', two && two.ticks);
     await twice('Pause ', '.pl-card .ui-btn'); check((await d.runs()).filter((/** @type {any} */ r) => r.paused).length === 1, 'two of one name, and Pause tapped twice: only one of them is paused', await listed());
     await ownStays('a new plan');
@@ -170,7 +170,7 @@ const CASES = {
   async first() {
     await reader();
     await d.plans(); await on('with no plan, Reading plans is the empty list', { plan: false, h1: 'Reading plans' }); await d.tap('New plan', '.ui-empty button');
-    await d.tap('Open The Bible'); await d.tap('Ruth', '.pl-pick-main'); await d.back(); await d.tap('Open Collections'); await d.tap('Letters from Timothy', '.pl-pick-main'); await d.back(); await d.tap('Open A Return to The Garden'); await d.tap('Page 1', '.pl-num'); await d.tap('Page 2', '.pl-num'); await shot('garden'); await d.tap('Add', '.pl-foot button');
+    await d.tap('The Bible', '.pl-pick-main'); await d.tap('Ruth', '.pl-pick-box'); await d.back(); await d.tap('Collections', '.pl-pick-main'); await d.tap('Letters from Timothy', '.pl-pick-box'); await d.back(); await d.tap('A Return to The Garden', '.pl-pick-main'); await d.tap('Page 1', '.pl-num'); await d.tap('Page 2', '.pl-num'); await shot('garden'); await d.tap('Add', '.pl-foot button');
     check((await d.where()).h1 === 'What to read' && /Side by side One by one Parts Ruth 4 chapters left Letters from Timothy 15 letters left A Return to The Garden 2 pages left/i.test(await page()), 'three shelves are three parts, side by side', (await page()).slice(0, 300)); await shot('parts');
     await d.tap('Done'); await d.tap('Pace', '.pl-set'); await d.tap('Less, Ruth'); await d.tap('Less, Ruth'); await shot('pace'); await d.tap('Done'); await d.tap('Start', '.pl-foot button'); await sleep(500);
     const run = (await d.runs())[0], n = dayItems(run, 0).length;
@@ -220,13 +220,13 @@ const CASES = {
   async change() {
     await reader({ runs: [old('mixedSide', { name: 'Two at once' })] }); await d.plan(); const was = await d.runs(), read = Object.keys(was[0].ticks), before = await line();
     await d.tap('Change'); check(/^Ends /.test(await ends()) && !(await d.has('Save', '.pl-foot button')), 'nothing changed: nothing to save', await ends()); await shot('change');
-    await d.tap('What to read', '.pl-set'); await d.tap('Add'); await d.tap('Open Studies'); await d.tap('Purity', '.pl-pick-main'); await d.tap('Add', '.pl-foot button'); check(/Purity 6 parts left/.test(await page()), 'a study put in is a part of it', await page()); await shot('what'); await d.tap('Move Purity up'); await d.tap('Done');
+    await d.tap('What to read', '.pl-set'); await d.tap('Add'); await d.tap('Studies', '.pl-pick-main'); await d.tap('Purity', '.pl-pick-box'); await d.tap('Add', '.pl-foot button'); check(/Purity 6 parts left/.test(await page()), 'a study put in is a part of it', await page()); await shot('what'); await d.tap('Move Purity up'); await d.tap('Done');
     await d.tap('Pace', '.pl-set'); await d.tap('Amount a day', '.ui-seg-item'); await d.tap('More, Purity'); await shot('pace'); await d.tap('Done');
     await d.tap('Week', '.pl-set'); for (let i = 0; i < 9 && await d.has('Less, Saturday'); i++) await d.tap('Less, Saturday', 'button', 150); await d.tap('More, Sunday'); await shot('week'); await d.tap('Done');
     await d.tap('Breaks', '.pl-set'); await typeDate('From', '2026-12-30'); await typeDate('To', '2027-01-02'); await d.tap('Add break'); await shot('breaks'); await d.tap('Done');
     check(/2 chapters|chapter/.test(await page()) && /Sun to Fri|Week/.test(await page()) && /Dec 30 to Jan 2/.test(await page()), 'each row says what is set now', (await page()).slice(0, 400)); check(/was /.test(await ends()), 'and the foot when it ended and when it ends', await ends()); await shot('changed');
     await d.back(); check(/Save the changes\?/.test(await d.text('[role="dialog"]')), 'Back asks', await d.text('[role="dialog"]')); await d.tap('Don', '[role="dialog"] .ui-btn'); check(JSON.stringify(await d.runs()) === JSON.stringify(was) && await line() === before, 'Don\'t save: the plan is as it was', await line());
-    await d.tap('Change'); await d.tap('What to read', '.pl-set'); await d.tap('Add'); await d.tap('Open Studies'); await d.tap('Purity', '.pl-pick-main'); await d.tap('Add', '.pl-foot button'); await d.tap('Done'); await d.tap('Pace', '.pl-set'); await d.tap('End date', '.ui-seg-item'); await typeDate('', '2027-01-10'); await d.tap('Done'); await d.tap('Save', '.pl-foot button'); await sleep(300);
+    await d.tap('Change'); await d.tap('What to read', '.pl-set'); await d.tap('Add'); await d.tap('Studies', '.pl-pick-main'); await d.tap('Purity', '.pl-pick-box'); await d.tap('Add', '.pl-foot button'); await d.tap('Done'); await d.tap('Pace', '.pl-set'); await d.tap('End date', '.ui-seg-item'); await typeDate('', '2027-01-10'); await d.tap('Done'); await d.tap('Save', '.pl-foot button'); await sleep(300);
     const now = (await d.runs())[0]; check(/Ends Jan (9|10), 2027/.test(await line()) && read.every((k) => now.ticks[k] === was[0].ticks[k]) && /purity/.test(JSON.stringify(now.tracks.map((/** @type {any} */ t) => t.items[0].k))), 'saved: it ends by the date, the study is in it, and what was read stays', [await line(), now.pace]); await shot('saved');
     await d.open('2026-12-22T21:00'); await d.plan(); check(/Ends Jan (9|10), 2027/.test(await line()), 'the app closed and opened: the same', await line());
     await d.tap('Change'); await d.tap('Where you are', '.pl-set'); const at = await d.text('.pl-num[aria-current], .pl-title[aria-current]'); await d.tap(String(Number(at) + 2), '.pl-num'); await shot('place'); await d.tap('Done'); await d.tap('Save', '.pl-foot button'); await sleep(300);
@@ -280,7 +280,7 @@ const CASES = {
     await d.tap('Start', '.pl-two button'); await sleep(500); check(await late() === '', 'started: the days it waited are not missed days', await late()); await shot('on');
     await go(); await on('it goes on where it was', { bar: /Day 6/, h1: 'Genesis 18' }); await readOn(); await on('and reads on', { bar: /Day 6/, h1: 'Genesis 19' });
     await d.tap('Leave the plan'); await sleep(400);
-    await d.plans(); await d.tap('New', '.pl-new'); await d.tap('Studies', '.pl-pick-main'); await d.tap('Add', '.pl-foot button'); await d.tap('Done'); await d.scrollTo(99999); await d.tap('Keep for later'); await sleep(400);
+    await d.plans(); await d.tap('New', '.pl-new'); await d.tap('Studies', '.pl-pick-box'); await d.tap('Add', '.pl-foot button'); await d.tap('Done'); await d.scrollTo(99999); await d.tap('Keep for later'); await sleep(400);
     check(/Inactive: .+ \(Start\)$/.test(await listed()), 'one kept for later is Inactive', await listed()); await d.open('2027-01-09T07:30'); await d.plans(); await d.tap('Start ', '.pl-card .ui-btn'); await sleep(400);
     const kept = (await d.runs()).pop(); check(kept.status === 'running' && !kept.paused && !/behind/.test(await d.text('.pl-card[data-place="' + kept.id + '"]')), 'and begins the day it is started', [kept.status, await page()]);
     await ownStays();

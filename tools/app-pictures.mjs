@@ -120,7 +120,7 @@ a list, People, Your songs
   A plan's ⋯                          More for
   a plan                              All seven Volumes
 New plan, Change
-  The Bible                           Open The Bible
+  The Bible                           .pl-pick-main
   Its settings                        The Volumes of Truth › Add
   What to read                        The Volumes of Truth › Add › What to read
   Where you are                       The Volumes of Truth › Add › Where you are

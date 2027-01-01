@@ -20,7 +20,7 @@ import { tap, control, controls, memoryDisk } from '../test-utils.js';
 vi.mock('../../utils/plan-mode.js', async (real) => ({ ...(await real()), openReading: vi.fn() }));
 
 const UNDO = /^undo$/i, PAUSE = /^pause/i, START = /^start(?! over)/i, MORE = /^more( for .*)?$/i, CHANGE = /^change$/i, SAVE = /^save$/i, DONE = /^done$/i, BACK = /^(back|yours)/i;
-const NEW = /^new( plan)?$/i, ADD = /^add$/i, BIBLE = /open the bible/i, RUTH = /^ruth/i, PACE = /^pace/i, ALL_DAYS = /all days/i, LATER = /later/i, NO = /^don.t/i;
+const NEW = /^new( plan)?$/i, ADD = /^add$/i, BIBLE = /^the bible\d/i, RUTH = /^ruth/i, PACE = /^pace/i, ALL_DAYS = /all days/i, LATER = /later/i, NO = /^don.t/i;
 const NOW = new Date(2026, 11, 27, 9, 30), on = (n) => new Date(2026, 11, 27 + n, 9, 30);
 const G = { ReadingPlanStore, __scrollEl: null, ScreenLayout: ({ utility: u, children }) => <div><button onClick={u?.onBack}>{u?.backLabel}</button><h1>{u?.title}</h1>{u?.actions}{u?.menu}{children}</div> };
 const part = (name, n) => ({ name, picks: [{ t: 'b', id: name.toLowerCase(), some: null }], n, at: null });

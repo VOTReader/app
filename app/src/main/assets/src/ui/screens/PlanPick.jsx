@@ -20,7 +20,7 @@ const all = (/** @type {number} */ n) => n.toLocaleString('en-US');
 function WorkRow({ id, w, picks, onPicks, has }) {
   const size = wholeItems(w).length, n = pickedIn(picks, w), on = stateOf(picks, [w]);
   return (
-    <PickRow on={on} name={w.name} sub={has.has(workKey(w)) ? 'In this plan' : null} amount={(on === 'some' ? all(n) + ' of ' : '') + all(size)} openLabel={'Choose from ' + w.name}
+    <PickRow on={on} name={w.name} sub={has.has(workKey(w)) ? 'In this plan' : null} amount={(on === 'some' ? all(n) + ' of ' : '') + all(size)}
       onToggle={() => onPicks((p) => setAll(p, [w], stateOf(p, [w]) !== true))} onOpen={size > 1 ? () => pushPlanView({ v: 'add', id, work: workKey(w) }) : null} />
   );
 }
@@ -67,7 +67,7 @@ export function PlanPick({ id, shelf, work, picks, onPicks, has }) {
         <SectionLabel>What to read</SectionLabel>
         <ul className="ui-group pl-picks">{shelves().map((s) => {
           const st = stateOf(picks, s.works), some = s.works.reduce((n, x) => n + pickedIn(picks, x), 0);
-          return <PickRow key={s.id} on={st} name={s.name} sub={st === 'some' ? all(some) + ' chosen' : s.sub} openLabel={'Open ' + s.name}
+          return <PickRow key={s.id} on={st} name={s.name} sub={st === 'some' ? all(some) + ' chosen' : s.sub}
             onToggle={() => onPicks((p) => setAll(p, s.works, stateOf(p, s.works) !== true))} onOpen={() => pushPlanView(s.works.length > 1 ? { v: 'add', id, shelf: s.id } : { v: 'add', id, work: workKey(s.works[0]) })} />;
         })}</ul>
         <ul className="ui-group pl-picks"><PickRow on={stateOf(picks, every)} name="Everything" amount={count(every.reduce((n, x) => n + wholeItems(x).length, 0), 'reading')} onToggle={() => onPicks((p) => setAll(p, every, stateOf(p, every) !== true))} /></ul>

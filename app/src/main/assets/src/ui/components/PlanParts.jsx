@@ -81,16 +81,18 @@ export function Stepper({ value, what, onLess, onMore, off = false }) {
 /** A row with a stepper at its end. @param {{ name: any, children: any }} props */
 export const StepRow = ({ name, children }) => <div className="pl-step-row"><span className="pl-step-name">{name}</span>{children}</div>;
 
-/** A thing to pick: its circle and name, and at the end what opens it. @param {{ on: boolean | 'some', name: any, sub?: any, amount?: any, openLabel?: string, onToggle: () => void, onOpen?: (() => void) | null }} props */
-export function PickRow({ on, name, sub, amount, openLabel, onToggle, onOpen }) {
+/** A thing to pick. Its circle picks it; its words open it, and pick it too where there is nothing in it to open.
+ *  @param {{ on: boolean | 'some', name: string, sub?: any, amount?: any, onToggle: () => void, onOpen?: (() => void) | null }} props */
+export function PickRow({ on, name, sub, amount, onToggle, onOpen }) {
+  const box = { type: /** @type {const} */ ('button'), role: 'checkbox', 'aria-checked': on === 'some' ? /** @type {const} */ ('mixed') : on, onClick: onToggle };
+  const dot = <span className="pl-dot" data-on={String(on)} aria-hidden="true">{on === true ? <UiIcon name="check" size="sm" /> : null}</span>;
+  const text = <span className="pl-pick-text"><span className="pl-pick-name">{name}</span>{sub ? <span className="pl-pick-sub">{sub}</span> : null}</span>;
+  const size = amount ? <span className="pl-pick-amount">{amount}</span> : null;
+  if (!onOpen) return <li className="pl-pick"><button {...box} className="pl-pick-main">{dot}{text}{size}</button></li>;
   return (
     <li className="pl-pick">
-      <button type="button" role="checkbox" aria-checked={on === 'some' ? 'mixed' : on} className="pl-pick-main" onClick={onToggle}>
-        <span className="pl-dot" data-on={String(on)} aria-hidden="true">{on === true ? <UiIcon name="check" size="sm" /> : null}</span>
-        <span className="pl-pick-text"><span className="pl-pick-name">{name}</span>{sub ? <span className="pl-pick-sub">{sub}</span> : null}</span>
-        {amount && !onOpen ? <span className="pl-pick-amount">{amount}</span> : null}
-      </button>
-      {onOpen ? <button type="button" className="pl-pick-open" aria-label={openLabel} onClick={onOpen}>{amount ? <span className="pl-pick-amount">{amount}</span> : null}<UiIcon name="chev" size="sm" /></button> : null}
+      <button {...box} className="pl-pick-box" aria-label={name}>{dot}</button>
+      <button type="button" className="pl-pick-main" onClick={onOpen}>{text}<span className="pl-pick-end">{size}<UiIcon name="chev" size="sm" /></span></button>
     </li>
   );
 }
