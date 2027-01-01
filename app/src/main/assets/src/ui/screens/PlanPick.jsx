@@ -18,9 +18,9 @@ const all = (/** @type {number} */ n) => n.toLocaleString('en-US');
 
 /** @param {{ id: string, w: Work, picks: Pick[], onPicks: OnPicks, has: Set<string> }} props has: the works the plan reads already */
 function WorkRow({ id, w, picks, onPicks, has }) {
-  const size = wholeItems(w).length, n = pickedIn(picks, w), on = stateOf(picks, [w]);
+  const size = wholeItems(w).length, n = pickedIn(picks, w), on = stateOf(picks, [w]), of = on === 'some' ? all(n) + ' of ' : '';
   return (
-    <PickRow on={on} name={w.name} sub={has.has(workKey(w)) ? 'In this plan' : null} amount={(on === 'some' ? all(n) + ' of ' : '') + all(size)}
+    <PickRow on={on} name={w.name} sub={has.has(workKey(w)) ? 'In this plan' : null} amount={<><span aria-hidden="true">{of + all(size)}</span><span className="sr-only">{', ' + of + count(size, unitOf(w))}</span></>}   /* "John 21" was heard as the chapter */
       onToggle={() => onPicks((p) => setAll(p, [w], stateOf(p, [w]) !== true))} onOpen={size > 1 ? () => pushPlanView({ v: 'add', id, work: workKey(w) }) : null} />
   );
 }
