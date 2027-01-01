@@ -110,7 +110,7 @@ export function AppShellSheets({
     }}>
     <>
       {/* up1: "Updated · What's new" and Settings' What's new row open it by a window event */}
-      <WhatsNewSheet />
+      <WhatsNewSheet onNavigate={(to) => navigateToLink(to, { silent: true })} />
       <SelectionToolbar
         onLinkRequest={openLinkPicker}
         onNoteRequest={openNoteSheet}
