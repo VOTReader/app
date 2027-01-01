@@ -9,6 +9,7 @@
    npm run ship asks the same of what it puts on main, once; nobody has to run this first. Here it builds this tree, there the
    ship has (--built). A check is one line below:
    `on` names the files that wake it. Walks are in walks.mjs, unit tests beside their files (touched.mjs picks them). */
+import { constants, setPriority } from 'node:os';
 import { execFileSync, spawn } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -98,13 +99,18 @@ export async function run(plan, { root = ROOT, base = 'origin/main', say = conso
     if (code !== 0) { bad.push(id); say(said.trim().split('\n').slice(-60).map((l) => '    ' + l.slice(0, 400)).join('\n') + '\n    again: ' + again); }
   };
   const quote = (/** @type {string[]} */ some) => some.map((f) => '"' + f + '"').join(' ');
-  await Promise.all([
-    ...plan.checks.map((c) => one(c.id, sh(root, c.run + (c.base ? ' ' + base : '')), 'npm run check -- ' + c.id)),
-    plan.lint.length && one('lint', sh(root, 'npx eslint --no-warn-ignored --max-warnings 0 ' + (plan.lint.length > 60 ? 'app/src/main/assets/src app/src/main/assets/service-worker.js tools' : quote(plan.lint))), 'npx eslint ' + plan.lint.slice(0, 5).join(' ')),
-    plan.python.length && one('python', sh(root, 'python -m unittest ' + plan.python.join(' ')), 'python -m unittest ' + plan.python.slice(0, 5).join(' ')),
-    plan.tests.length && one(plan.tests[0] === 'all' ? 'unit tests' : plan.tests.length + ' unit tests', unit(root, plan.tests), 'npx vitest run FILE'),
-    plan.walks.length && runWalks(plan.walks, { root, say }).then((red) => bad.push(...red)),
-  ]);
+  // The PC runs other things too, and all of it at once once had it beeping (2026-12-31): three checks at a time, a few
+  // workers and browsers, behind whatever he is doing; many walks wait until the unit tests are through.
+  try { setPriority(constants.priority.PRIORITY_BELOW_NORMAL); } catch (_e) { /* then as it is */ }
+  const todo = [
+    ...plan.checks.map((c) => () => one(c.id, sh(root, c.run + (c.base ? ' ' + base : '')), 'npm run check -- ' + c.id)),
+    plan.lint.length && (() => one('lint', sh(root, 'npx eslint --no-warn-ignored --max-warnings 0 ' + (plan.lint.length > 60 ? 'app/src/main/assets/src app/src/main/assets/service-worker.js tools' : quote(plan.lint))), 'npx eslint ' + plan.lint.slice(0, 5).join(' '))),
+    plan.python.length && (() => one('python', sh(root, 'python -m unittest ' + plan.python.join(' ')), 'python -m unittest ' + plan.python.slice(0, 5).join(' '))),
+  ].filter((t) => typeof t === 'function');
+  const lane = async () => { for (let t = todo.shift(); t; t = todo.shift()) await t(); };
+  const tests = plan.tests.length ? one(plan.tests[0] === 'all' ? 'unit tests' : plan.tests.length + ' unit tests', unit(root, plan.tests), 'npx vitest run FILE') : null;
+  const walked = async () => { if (plan.walks.length > 6) await tests; if (plan.walks.length) bad.push(...await runWalks(plan.walks, { root, say })); };
+  await Promise.all([lane(), lane(), lane(), tests, walked()]);
   say(Math.round((Date.now() - began) / 1000) + ' s: ' + (bad.length ? 'FAILED: ' + bad.join(', ') : 'all pass'));
   return bad;
 }

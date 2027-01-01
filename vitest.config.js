@@ -20,7 +20,7 @@ const together = include.filter((f) => !alone.includes(f));
 export default defineConfig({
   test: {
     globalSetup: ['./tools/temp-folder.setup.js'],   // one Temp folder for the run, gone at its end
-    maxWorkers: Number(process.env.VOT_VITEST_WORKERS || Math.max(2, Math.round(availableParallelism() * 0.4))),   // this PC runs other things too
+    maxWorkers: Number(process.env.VOT_VITEST_WORKERS || Math.max(2, Math.round(availableParallelism() / 4))),   // this PC runs other things too
     ...(process.env.VOT_VITEST_PLAIN === '1' ? { ...each, include } : {
       projects: [
         ...(together.length ? [{ test: { ...each, name: 'fast', pool: 'vmThreads', include: together, exclude: [...configDefaults.exclude, ...alone] } }] : []),

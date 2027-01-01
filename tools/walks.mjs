@@ -77,7 +77,7 @@ function walk(/** @type {string} */ root, /** @type {typeof WALKS[number]} */ w)
 
 /** Runs them, `jobs` at a time; one that fails walks once more when the others are home, and that counts. Resolves the names of the failed.
  *  @param {typeof WALKS} todo @param {{root?: string, jobs?: number, say?: (s: string) => void}} [o] @returns {Promise<string[]>} */
-export async function runWalks(todo, { root = ROOT, jobs = Math.max(2, Math.min(10, Math.floor(availableParallelism() * 0.4))), say = console.log } = {}) {
+export async function runWalks(todo, { root = ROOT, jobs = Math.max(2, Math.min(4, Math.floor(availableParallelism() / 5))), say = console.log } = {}) {
   const queue = [...todo].sort((a, b) => b.secs - a.secs), again = /** @type {typeof WALKS} */ ([]), bad = /** @type {string[]} */ ([]);
   mkdirSync(join(root, 'e2e-shots'), { recursive: true });
   const go = async (/** @type {typeof WALKS[number]} */ w, /** @type {boolean} */ last) => {
