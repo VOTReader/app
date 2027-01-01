@@ -6,10 +6,13 @@ import { vi } from 'vitest';
 import { modalRegistry } from '../hooks/use-modal-registry.js';
 import { IDBAdapter } from '../stores/idb-adapter.js';
 
-const CONTROLS = 'button, a, input, select, textarea, summary, [role="button"], [role^="menuitem"], [role="radio"], [role="option"], [role="switch"], [role="tab"], [role="checkbox"], [role="slider"]';
+const TAGS = new Set(['button', 'a', 'input', 'select', 'textarea', 'summary']), ROLES = /^(button|menuitem.*|radio|option|switch|tab|checkbox|slider)$/;
 const BOXES = 'textarea, input:not([type]), input[type="text"], input[type="search"], [contenteditable="true"]';
 const last = (/** @type {any[]} */ a) => a[a.length - 1];
 const drawn = (/** @type {Element} */ el) => !el.closest('[inert], [hidden], [aria-hidden="true"]');
+const isControl = (/** @type {Element} */ el) => TAGS.has(el.localName) || ROLES.test(el.getAttribute('role') || '');
+/** Walked by hand: jsdom takes ten times as long over a selector of this length. @param {ParentNode} root @returns {Element[]} */
+const allControls = (root) => [.../** @type {any} */ (root).getElementsByTagName('*')].filter((el) => isControl(el) && drawn(el));
 
 /** 3: the words are its whole name; 2: they are in it; 1: only a class or another mark on it has them. @param {any} el @param {RegExp} words */
 function fit(el, words) {
@@ -21,7 +24,7 @@ function fit(el, words) {
 
 /** The controls these words fit best, in the order they are drawn. @param {RegExp} words @param {ParentNode} [root] @returns {any[]} */
 export function controls(words, root = document.body) {
-  const all = [...root.querySelectorAll(CONTROLS)].filter(drawn).map((el) => ({ el, n: fit(el, words) }));
+  const all = allControls(root).map((el) => ({ el, n: fit(el, words) }));
   const best = Math.max(1, ...all.map((x) => x.n));
   return all.filter((x) => x.n === best).map((x) => x.el);
 }
@@ -30,7 +33,7 @@ export function controls(words, root = document.body) {
 export function control(words, root = document.body) {
   const found = last(controls(words, root));
   if (found) return found;
-  const names = [...root.querySelectorAll(CONTROLS)].filter(drawn).map((el) => (el.getAttribute('aria-label') || el.textContent || el.className || '').trim().slice(0, 40));
+  const names = allControls(root).map((el) => (el.getAttribute('aria-label') || el.textContent || el.className || '').trim().slice(0, 40));
   throw new Error(`no control goes by ${words}. There are: ${names.join(' | ')}`);
 }
 
@@ -45,15 +48,6 @@ export const write = (text, el = box()) => { fireEvent.change(el, { target: { va
 
 /** The phone's Back, which is Escape and a tap beside the sheet too. */
 export const back = () => { act(() => { modalRegistry.peek()?.dismiss(); }); };
-
-/** The smallest thing that holds these words and a control: a list's row. @param {RegExp} words @param {ParentNode} [root] @returns {any} */
-export function row(words, root = document.body) {
-  const on = last([...root.querySelectorAll('*')].filter((el) => drawn(el) && words.test(el.textContent || '') && ![...el.children].some((c) => words.test(c.textContent || ''))));
-  if (!on) throw new Error(`nothing says ${words}`);
-  let el = on;
-  while (el.parentElement && !el.matches(CONTROLS) && !el.querySelector(CONTROLS)) el = el.parentElement;
-  return el.matches(CONTROLS) && el.parentElement ? el.parentElement : el;
-}
 
 /** What was begun (a write, a promise) has landed. @param {number} [ms] */
 export const settle = (ms = 0) => act(async () => { await new Promise((r) => { setTimeout(r, ms); }); });
