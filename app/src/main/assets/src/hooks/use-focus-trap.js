@@ -45,7 +45,7 @@
 
    WHAT IS NOT DRAWN IS NO STOP: a sheet that asks hides its × (app.css
    ".ui-sheet.has-foot .sheet-handle-back"), and the × is its first button.
-   focus() on it did nothing, so "Delete this bookmark?" opened with the
+   focus() on it did nothing, so "Delete this entry?" opened with the
    reader still on the page behind, and Tab could not get them in. The two
    ends of the Tab order are looked for among controls whose computed
    display and visibility show them (offsetParent and getClientRects read as

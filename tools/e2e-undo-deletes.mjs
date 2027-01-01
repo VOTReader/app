@@ -55,8 +55,8 @@ async function lists() {
     [['genesis', 'Genesis', 1], ['john', 'John', 3], ['romans', 'Romans', 5], ['john', 'John', 3]].forEach(([bookId, bookTitle, chapterNum], i) => w.HistoryStore.add({ type: 'chapter', bookId, bookTitle, chapterNum }, t + i * 1000));
   });
   const LISTS = [
-    { page: 'bookmarks', all: () => JSON.stringify(/** @type {any} */ (window).BookmarkStore.all()), his: 'walk-b1', toast: 'bookmark', del: async () => { await press(page, /^Bookmark options: .*walk two/); await press(page, /^Delete bookmark$/); await press(page, /^Delete$/, '[role="dialog"] button'); } },
-    { page: 'links', all: () => JSON.stringify(/** @type {any} */ (window).LinkStore.all()), his: 'walk-l1', toast: 'link', del: async () => { await press(page, /^Link options: .*Genesis/); await press(page, /^Delete link$/); await press(page, /^Delete$/, '[role="dialog"] button'); } },
+    { page: 'bookmarks', all: () => JSON.stringify(/** @type {any} */ (window).BookmarkStore.all()), his: 'walk-b1', toast: 'bookmark', del: async () => { await press(page, /^Bookmark options: .*walk two/); await press(page, /^Delete bookmark$/); } },
+    { page: 'links', all: () => JSON.stringify(/** @type {any} */ (window).LinkStore.all()), his: 'walk-l1', toast: 'link', del: async () => { await press(page, /^Link options: .*Genesis/); await press(page, /^Delete link$/); } },
     // John 3 was visited twice: it is one row, and both visits go and come with it
     { page: 'history', all: () => JSON.stringify(/** @type {any} */ (window).HistoryStore.list()), his: '"john"', toast: 'history', del: () => press(page, /John.* from history$/) },
   ];

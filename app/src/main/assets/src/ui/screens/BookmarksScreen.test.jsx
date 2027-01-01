@@ -7,7 +7,6 @@ import { BookmarksScreen } from './BookmarksScreen.jsx';
 import { BookmarkCreateSheet } from '../sheets/BookmarkCreateSheet.jsx';
 import { BookmarkPopover } from '../sheets/BookmarkPopover.jsx';
 import { ChapterBookmarkBtn } from '../components/ChapterBookmarkBtn.jsx';
-import { ConfirmStrip } from '../components/ConfirmStrip.jsx';
 import { BookmarkStore, bkmId } from '../../stores/bookmark-store.js';
 import { _bookmarkWords, _bookmarkSourceLabel, _bookmarkSourceEndpoint } from '../../utils/bookmark-source.js';
 import { _resetToasts } from '../../utils/toast.js';
@@ -15,7 +14,7 @@ import { tap, write, back, hidePage, memoryDisk } from '../test-utils.js';
 
 const LETTER = 'letter:the-wide-path', PAGE = { hlKey: LETTER, label: 'The Wide Path' };
 const SAVE = /^save/i, CANCEL = /^cancel$/i, UNDO = /undo/i, DELETE = /^delete( bookmark)?$/i, OPTIONS = /^bookmark (options|menu)/i, RENAME = /^rename/i, RIBBON = /bookmark/i;
-const G = { ReactDOM, ConfirmStrip, BookmarkStore, bkmId, _bookmarkWords, _bookmarkSourceLabel, _bookmarkSourceEndpoint, relativeDate: () => 'today', LibraryNav: () => null, ScreenLayout: ({ children }) => children };
+const G = { ReactDOM, BookmarkStore, bkmId, _bookmarkWords, _bookmarkSourceLabel, _bookmarkSourceEndpoint, relativeDate: () => 'today', LibraryNav: () => null, ScreenLayout: ({ children }) => children };
 let opened;
 
 beforeEach(() => {
@@ -59,11 +58,9 @@ describe('the ribbon of a page', () => {
 
   it.each([
     ['its menu', () => render(<BookmarkPopover id="b0" onClose={() => {}} />)], ['the list of them all', () => { list(); tap(OPTIONS); }],
-  ])('Delete in %s asks first; Undo brings it back', (_where, show) => {
+  ])('Delete in %s takes it away at once; Undo brings it back', (_where, show) => {
     seed(PAGE);
     show();
-    tap(DELETE);
-    expect(names()).toEqual([PAGE.label]);
     tap(DELETE);
     expect(names()).toEqual([]);
     tap(UNDO);

@@ -26,10 +26,6 @@ export function BookmarkCreateSheet({ pending, onConfirm, onCancel, onDelete }) 
   var _label = useState((pending && pending.currentLabel) || '');
   var label = _label[0]; var setLabel = _label[1];
 
-  // Inline delete-confirm state (tap-confirm strip, never instant)
-  var _confirmDel = useState(false);
-  var confirmingDelete = _confirmDel[0]; var setConfirmingDelete = _confirmDel[1];
-
   // The name it opened with: Save is on only for a change. Seeded at once, as the effect below runs after the first
   // paint.
   var initialRef = useRef((pending && pending.currentLabel) || '');
@@ -41,7 +37,6 @@ export function BookmarkCreateSheet({ pending, onConfirm, onCancel, onDelete }) 
     if (!pending) return;
     setLabel(pending.currentLabel || '');
     initialRef.current = pending.currentLabel || '';
-    setConfirmingDelete(false);
     // Focus the label input on mount: straight to editing.
     var focusTimer = setTimeout(function() {
       if (labelRef.current) {
@@ -84,7 +79,6 @@ export function BookmarkCreateSheet({ pending, onConfirm, onCancel, onDelete }) 
   }
 
   function handleDelete() {
-    if (!confirmingDelete) { setConfirmingDelete(true); return; }
     answered(true);
     if (typeof onDelete === 'function') onDelete(pending.editId);
   }
@@ -128,25 +122,19 @@ export function BookmarkCreateSheet({ pending, onConfirm, onCancel, onDelete }) 
                 onClick={function() { setLabel(''); if (labelRef.current) labelRef.current.focus(); }}><UiIcon name="x" size="sm" /></button>
             )}
           </div>
-          {confirmingDelete ? null
-            : <button type="button" className="ui-btn is-danger" onClick={handleDelete}><UiIcon name="trash" size="sm" /> Delete bookmark</button>}
+          <button type="button" className="ui-btn is-danger" onClick={handleDelete}><UiIcon name="trash" size="sm" /> Delete bookmark</button>
         </div>
-        {/* 12-24: Delete, then Cancel | Save; asked, the question and its own pair stand in their place, so there is one Cancel. */}
-        {confirmingDelete ? (
-          <ConfirmStrip question="Delete this bookmark?" yesLabel="Delete" onCancel={function() { setConfirmingDelete(false); }} onConfirm={handleDelete} />
-        ) : (
-          <div className="ui-btn-row rd-foot">
-            <button type="button" className="ui-btn" onClick={cancel} aria-label="Cancel">Cancel</button>
-            <button
-              type="button"
-              className="ui-btn is-primary"
-              onClick={canSave ? commit : undefined}
-              disabled={!canSave}
-              aria-label="Save changes"
-              title={canSave ? 'Save changes' : 'No changes to save'}
-            >Save</button>
-          </div>
-        )}
+        <div className="ui-btn-row rd-foot">
+          <button type="button" className="ui-btn" onClick={cancel} aria-label="Cancel">Cancel</button>
+          <button
+            type="button"
+            className="ui-btn is-primary"
+            onClick={canSave ? commit : undefined}
+            disabled={!canSave}
+            aria-label="Save changes"
+            title={canSave ? 'Save changes' : 'No changes to save'}
+          >Save</button>
+        </div>
       </div>
     </div>
   );

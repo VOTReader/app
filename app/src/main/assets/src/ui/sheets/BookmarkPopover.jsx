@@ -16,25 +16,16 @@ import { psalmName } from '../../utils/chapter-name.js';
 
 /** @param {{ id: string, onClose: () => void }} props */
 export function BookmarkPopover({ id, onClose }) {
-  const [asking, setAsking] = React.useState(false);
   const bkm = BookmarkStore.get(id), gone = !bkm;
   React.useEffect(() => { if (gone) onClose(); }, [gone, onClose]);
   if (!bkm) return null;
   const name = psalmName(bkm.label);
-  if (asking) {
-    return (
-      <ActionSheet key="ask" open onClose={onClose} title="Delete this bookmark?" portal
-        confirm={{ label: 'Delete', danger: true, onConfirm: () => { removeBookmarkWithUndo(id); } }}>
-        {name + ' is removed from your bookmarks.'}
-      </ActionSheet>
-    );
-  }
   return (
-    <ActionSheet key="menu" open onClose={onClose} title={name} sub={relativeDate(bkm.created) || undefined} portal
+    <ActionSheet open onClose={onClose} title={name} sub={relativeDate(bkm.created) || undefined} portal
       actions={[
         /* intuit-fix #58: it opens only on its own page, so there is no Open. */
         { id: 'rename', icon: 'pen', label: 'Rename', onSelect: () => { if (window.__bookmarkEdit) window.__bookmarkEdit(id); } },
-        { id: 'delete', icon: 'trash', label: 'Delete bookmark', danger: true, keepOpen: true, onSelect: () => setAsking(true) },
+        { id: 'delete', icon: 'trash', label: 'Delete bookmark', danger: true, onSelect: () => { removeBookmarkWithUndo(id); } },
       ]}>
       {/* a record from before 2026-07 may carry a thought: it still shows */}
       {bkm.thought ? <p className="bkm-thought">{bkm.thought}</p> : null}

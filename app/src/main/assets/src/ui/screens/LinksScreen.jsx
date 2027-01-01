@@ -208,11 +208,7 @@ export function LinksScreen(props) {
     }
   };
 
-  var _dl = useState(null);
-  var deleting = _dl[0];
-  var setDeleting = _dl[1];
   var closeAction = React.useCallback(function() { setActionTarget(null); }, [setActionTarget]);
-  var closeDelete = React.useCallback(function() { setDeleting(null); }, [setDeleting]);
   var onMyWeb = props.onOpenMyWeb;
 
   return (
@@ -256,11 +252,7 @@ export function LinksScreen(props) {
         )}
 
         <LinkRowActionSheet lnk={actionTarget} onClose={closeAction} onNavigateSource={onNavigateSource}
-          onNavigateTarget={onNavigateTarget} onMyWeb={onMyWeb} onDelete={setDeleting} />
-        <ActionSheet open={!!deleting} onClose={closeDelete} title="Delete this link?" portal
-          confirm={{ label: 'Delete', danger: true, onConfirm: function() { if (deleting) removeLinkWithUndo(deleting.id); } }}>
-          Both passages stay. Only the link between them goes.
-        </ActionSheet>
+          onNavigateTarget={onNavigateTarget} onMyWeb={onMyWeb} onDelete={function(lnk) { removeLinkWithUndo(lnk.id); }} />
       </div>
     </ScreenLayout>
   );
