@@ -26,6 +26,9 @@ const SINCE = [
   ['tools/e2e-contrast.mjs', `click('button[aria-label^="Open The Bible"]')`, "click('.pl-pick-main', '^the bible')"], ['tools/e2e-contrast.mjs', "click('.pl-pick-main', '^ruth')", `click('.pl-pick-box[aria-label="Ruth"]')`],
   ['tools/e2e-contrast.mjs', "click('.pl-pick-main', '^genesis')", `click('.pl-pick-box[aria-label="Genesis"]')`],
   ['tools/e2e-phone-fit.mjs', '/^New$/', '/^New plan$/'], ['tools/e2e-phone-fit.mjs', '/^Open The Bible$/', '/^The Bible\\d/'],
+  // off window since 2027-01-01: nobody read them there
+  ['tools/smoke.js', "'applyDOMLinks', 'snapRangeToWords',", "'applyDOMLinks',"], ['tools/smoke.js', "'VersePickerScreen', 'LetterExcerptPickerScreen',", ''],
+  ['tools/e2e-restore-fresh.mjs', "typeof window.hasAnyPendingStores === 'function' && !window.hasAnyPendingStores()", "!!document.querySelector('.home-root')"],
 ];
 
 const git = (/** @type {string} */ cwd, /** @type {string[]} */ ...a) => execFileSync('git', a, { cwd, encoding: 'utf8', maxBuffer: 1 << 28, stdio: ['pipe', 'pipe', 'pipe'] });
