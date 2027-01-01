@@ -15,11 +15,11 @@
  * checked against the hash this build names for it (ASSET_INTEGRITY): an install whose bytes disagree is refused.
  */
 
-const CACHE_VERSION = 'v1.0.2-2dddc9b0f3';
+const CACHE_VERSION = 'v1.0.2-509d6d8975';
 const CORPUS_VERSION = 'c101'; // c100->c101 (2026-12-31): fix(bibles): 38 misread words of the Geneva Bible. Every bump's full note: HISTORY.md, "CORPUS_VERSION changelog".
 // A hash of this whole file, this line blanked (tools/sync-sw-version.js). CACHE_VERSION hashes only the core files;
 // BUILD_KEY tells a refused build from any later publish.
-const WORKER_FINGERPRINT = 'c5332072602e';
+const WORKER_FINGERPRINT = '227ff1eca923';
 const BUILD_KEY = CACHE_VERSION + '/' + CORPUS_VERSION + '/' + WORKER_FINGERPRINT;
 
 const CORE_CACHE = `vot-core-${CACHE_VERSION}`;
@@ -241,7 +241,7 @@ const ASSET_INTEGRITY = {
   './dist/bundle-a.js': '08f2491b82005339ac23e82132d9b7d5fcf59d41df3ae0f8972c613ba750aeca',
   './dist/bundle-b.js': '269d7c5b71a6635466e61f0a96d0c68e911a4cdb7ed300e8e92c9602957a71fb',
   './dist/bundle-c.js': 'b4c582d2c7e191b13e26ba372238ad226b46659609433150fc8b9c89b29e6692',
-  './dist/bundle-d.js': 'b45813b4143a95976e7a7337b896e938f1953e3bd85049aaf7c677b49b9497c6',
+  './dist/bundle-d.js': 'b50f9595b1d50071f4881b0051e1e9d7cd37bd0b0d84bd4b3267e96a5b22de39',
   './dist/bundle-w.js': '6302f3d1f9b318467a0f8207295dcfc1a2c282691f2b42dee16b0f87954daeb1',
   './fonts/reading/source-serif-4-latin-wght-italic.woff2': '68e834b9c19811c711a145be68f690a4441dc603811dcc38be284c72ef6080c5',
   './fonts/reading/source-serif-4-latin-wght-normal.woff2': 'a4788060054b8098f2e9ed76c38d8ae19ccbd19c7687c2f5ee3fbeecf4d8777b',
