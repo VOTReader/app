@@ -163,8 +163,11 @@ function signed(lines, text, notes, onNote) {
     return /** @type {[number, any]} */ ([i, <span key={'n' + k} className="verse-note" role="button" tabIndex={0} data-n={num} aria-label={'Note ' + num} onClick={go} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } }} />]);
   });
   return { ...lines, cuts: [...(lines ? lines.cuts : []), ...at.map((n) => n[1])], arrange: (/** @type {[number, any][]} */ parts) => {
-    const out = /** @type {[number, any][]} */ ([]), left = [...signs];
-    for (const part of parts) { while (left.length && left[0][0] <= part[0]) out.push(/** @type {[number, any]} */ (left.shift())); out.push(part); }
+    // A sign goes with the piece it stands before: as a piece of its own it took a poem's line for itself, and the two had one key.
+    const left = [...signs], out = parts.map(([i, piece]) => {
+      const here = left.splice(0, left.filter((s) => s[0] <= i).length).map((s) => s[1]);
+      return /** @type {[number, any]} */ ([i, here.length ? <React.Fragment key={'s' + i}>{here}{piece}</React.Fragment> : piece]);
+    });
     return lay([...out, ...left]);
   } };
 }
