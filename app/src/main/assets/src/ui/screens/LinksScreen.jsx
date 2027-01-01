@@ -85,7 +85,7 @@ export function LinkRow({ lnk, typed = '', onNavigateSource, onNavigateTarget, o
     var cat = endPlace(ep);
     var preview = endWords(ep);
     return (
-      <button type="button" className="link-half" onClick={function() { if (open) open(lnk); }} aria-label={word + ': ' + label + ', open it'}>
+      <button type="button" className="link-half" onClick={function() { if (open) open(lnk); }}>
         <span className="link-half-word"><span>{word}</span>{cat && <span className="link-half-cat">{cat}</span>}</span>
         <span className="link-half-title"><Found text={label} typed={typed} /></span>
         {preview && <span className="link-half-quote"><Found text={(typed && nearFound(preview, typed, 100)) || preview} typed={typed} /></span>}
