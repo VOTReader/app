@@ -44,7 +44,7 @@ export function BookmarkRow({ bkm, source = '', typed = '', onNavigate, onMenu }
   );
 }
 
-/* Open, Rename, Delete bookmark; the last two open a sheet of their own. */
+/* Open, Rename, Delete bookmark: Rename opens a sheet of its own, Delete has Undo. */
 export function BookmarkRowActionSheet({ bkm, onClose, onNavigate, onRename, onDelete }) {
   if (!bkm) return null;
   var source = _bookmarkSourceLabel(bkm.hlKey);
@@ -90,12 +90,8 @@ export function BookmarksScreen(props) {
   var _rv = useState('');
   var renameValue = _rv[0];
   var setRenameValue = _rv[1];
-  var _dl = useState(null);
-  var deleting = _dl[0];
-  var setDeleting = _dl[1];
   var closeAction = React.useCallback(function() { setActionTarget(null); }, [setActionTarget]);
   var closeRename = React.useCallback(function() { setRenaming(null); }, [setRenaming]);
-  var closeDelete = React.useCallback(function() { setDeleting(null); }, [setDeleting]);
 
   /* One list and one label per bookmark for each version of the store. */
   var corpora = useMarkedCorpora();
@@ -162,7 +158,7 @@ export function BookmarksScreen(props) {
           onClose={closeAction}
           onNavigate={navigateToBookmark}
           onRename={function(bkm) { setRenameValue(bkm.label || _bookmarkSourceLabel(bkm.hlKey)); setRenaming(bkm); }}
-          onDelete={setDeleting}
+          onDelete={function(bkm) { removeBookmarkWithUndo(bkm.id); }}
         />
         <ActionSheet open={!!renaming} onClose={closeRename} onCancel={function() { renamed(true); }} title="Rename bookmark" portal
           confirm={{ label: 'Save', onConfirm: saveRename, disabled: !renameValue.trim() }}>
@@ -170,10 +166,6 @@ export function BookmarksScreen(props) {
             <input type="text" autoFocus onFocus={function(e) { e.target.select(); }} value={renameValue} placeholder="Bookmark name" aria-label="Bookmark name" maxLength={200}
               onChange={function(e) { setRenameValue(e.target.value); }} />
           </label>
-        </ActionSheet>
-        <ActionSheet open={!!deleting} onClose={closeDelete} title="Delete this bookmark?" portal
-          confirm={{ label: 'Delete', danger: true, onConfirm: function() { if (deleting) removeBookmarkWithUndo(deleting.id); } }}>
-          {deleting ? bookmarkWords(deleting, _bookmarkSourceLabel(deleting.hlKey)).name + ' is removed from your bookmarks.' : null}
         </ActionSheet>
       </div>
     </ScreenLayout>

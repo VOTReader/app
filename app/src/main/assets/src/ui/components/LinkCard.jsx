@@ -2,7 +2,7 @@
    LinkCard — Cluster D (esbuild bundle-d.js)
    r-links (the UI pass, mock v2 readers): one link in "Links here". A card on surface-2 says which way
    it runs (To / From), the place, where it sits and when, and its words; under it Open (gold),
-   My Web, and Remove (asks first, then offers Undo).
+   My Web, and Delete (with Undo).
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { useCutText } from '../../hooks/use-cut-text.js';
@@ -21,8 +21,6 @@ const versesOf = ({ key, verseEnd }) => {
 
 export function LinkCard({ lnk, hlKey, isBlockScope, onNavigate, onMyWeb }) {
   const [expanded, setExpanded] = React.useState(false);
-  // confirmRemove: false | true — governs the tap-confirm strip (§11.1: no instant delete).
-  const [confirmRemove, setConfirmRemove] = React.useState(false);
   const matchesSide = (end) => isBlockScope ? (end.key === hlKey || end.key.startsWith(hlKey + ':')) : endTouchesVerse(end, hlKey);
   // Determine which side is "us" (this container) and which is "other" (the linked passage).
   // source = where the user originated the link; target = the destination they picked.
@@ -39,7 +37,6 @@ export function LinkCard({ lnk, hlKey, isBlockScope, onNavigate, onMyWeb }) {
   const [quoteRef, cut] = useCutText(rawText, expanded, 150);   // "Show more" by what the three lines cut
   const meta = [endPlace(other), lnk.created ? relativeDate(lnk.created) : ''].filter(Boolean).join(' · ');
   const open = () => onNavigate && onNavigate(other);
-  const doRemove = (e) => { e.stopPropagation(); removeLinkWithUndo(lnk.id); };   // A06.6; 0610: back at its old index
   return (
     <div className="link-card">
       <div className="link-card-box">
@@ -57,27 +54,17 @@ export function LinkCard({ lnk, hlKey, isBlockScope, onNavigate, onMyWeb }) {
             onClick={() => setExpanded(x => !x)}>{expanded ? 'Show less' : 'Show more'}</button>
         )}
       </div>
-      {/* Tap-confirm strip in place of the buttons while Remove asks: nothing here navigates meanwhile. */}
-      {confirmRemove ? (
-        <ConfirmStrip
-          question="Delete this link?"
-          yesLabel="Yes, delete"
-          onCancel={() => setConfirmRemove(false)}
-          onConfirm={doRemove}
-        />
-      ) : (
-        <div className={'link-card-actions' + (onMyWeb ? '' : ' is-2')}>
-          <button type="button" className="ui-btn is-primary is-small link-card-open" onClick={open}
-            aria-label={'Open ' + name}>Open</button>
-          {onMyWeb && (
-            <button type="button" className="ui-btn is-small link-card-web" onClick={() => onMyWeb(lnk.id)}>
-              <UiIcon name="web" size="sm" />My Web
-            </button>
-          )}
-          <button type="button" className="ui-btn is-small link-card-remove" onClick={() => setConfirmRemove(true)}
-            aria-label="Delete link">Delete</button>
-        </div>
-      )}
+      <div className={'link-card-actions' + (onMyWeb ? '' : ' is-2')}>
+        <button type="button" className="ui-btn is-primary is-small link-card-open" onClick={open}
+          aria-label={'Open ' + name}>Open</button>
+        {onMyWeb && (
+          <button type="button" className="ui-btn is-small link-card-web" onClick={() => onMyWeb(lnk.id)}>
+            <UiIcon name="web" size="sm" />My Web
+          </button>
+        )}
+        <button type="button" className="ui-btn is-small link-card-remove" onClick={(e) => { e.stopPropagation(); removeLinkWithUndo(lnk.id); }}
+          aria-label="Delete link">Delete</button>
+      </div>
     </div>
   );
 }
