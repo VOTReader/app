@@ -36,7 +36,7 @@ export class Ship {
     this.own = join(dirname(this.common), '.claude', 'worktrees', 'ship');
     this.desk = join(this.common, 'vot-ship');   // what is asked for and what came of it
     this.build = o.build || ((/** @type {string} */ dir) => built(dir, { say }));
-    this.check = o.check || checked;
+    this.check = o.check || ((/** @type {string} */ dir, /** @type {string} */ base) => checked(dir, base, join(this.desk, 'last.log')));
   }
   g(/** @type {string[]} */ ...a) { return git(this.own, ...a); }
   fetch() { git(this.cwd, 'fetch', '-q', 'origin', '+refs/heads/main:' + MAIN); }
@@ -199,12 +199,16 @@ export function passed(common, tree) {
   return dir;
 }
 
-/** npm run check in the ship's own checkout, its words as they come. Resolves '' or what failed. */
-function checked(/** @type {string} */ dir, /** @type {string} */ base) {
+/** npm run check in the ship's own checkout, its words as they come and in a file. Resolves '' or what failed. */
+function checked(/** @type {string} */ dir, /** @type {string} */ base, /** @type {string} */ log) {
   return new Promise((/** @type {(red: string) => void} */ done) => {
     const out = [], p = spawn(process.execPath, ['tools/check.mjs', '--built', '--base', base], { cwd: dir, stdio: ['ignore', 'pipe', 'pipe'] });
     for (const s of [p.stdout, p.stderr]) s.on('data', (d) => { out.push(d); process.stdout.write(d); });
-    p.on('close', (code) => done(code === 0 ? '' : Buffer.concat(out).toString('utf8').split('\n').filter((l) => !/^ok /.test(l)).join('\n').trim()));
+    p.on('close', (code) => {
+      const said = Buffer.concat(out).toString('utf8');
+      writeFileSync(log, said);
+      done(code === 0 ? '' : said.split('\n').filter((l) => !/^ok /.test(l)).join('\n').trim() + '\n(all of it: ' + log + ')');
+    });
   });
 }
 

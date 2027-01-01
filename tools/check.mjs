@@ -21,7 +21,7 @@ import { WALKS, runWalks, walksFor } from './walks.mjs';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const APP = /^app\/src\/main\/assets\/(?!.*\.test\.jsx?$)/, DATA = /^app\/src\/main\/assets\/src\/data\//, CODE = /\.(m?js|jsx)$/;
 const KOTLIN = /^(app\/src\/(main|test)\/.*\.kt|app\/src\/main\/(AndroidManifest\.xml|res\/.*)|app\/build\.gradle\.kts|gradle\/libs\.versions\.toml)$/;
-const WIN = process.platform === 'win32';
+const WIN = process.platform === 'win32', NEVER = /(?!)/;
 
 /** @type {Array<{id: string, run: string, on: RegExp, base?: boolean}>} */
 export const CHECKS = [
@@ -45,6 +45,9 @@ export const CHECKS = [
   { id: 'versions', run: 'node tools/check-corpus-version.js --check && node tools/check-search-index-version.js --check', on: APP },
   { id: 'files', run: 'node tools/list-runtime-src-assets.js --check && node tools/check-apk-assets.js', on: /^app\/(build\.gradle\.kts$|src\/main\/assets\/(?!.*\.test\.jsx?$))/ },
   { id: 'kotlin', run: (WIN ? 'gradlew.bat' : './gradlew') + ' -q :app:testDebugUnitTest', on: KOTLIN },
+  // by name only, Mondays at night (D:/Swarm/tools/vot-publish.py): the websites' pages as they are today, and every test with the clock 400 days ahead
+  { id: 'site-links', run: 'python tools/fetch-site-pages.py && npx vitest run app/src/main/assets/src/utils/site-link.test.js', on: NEVER },
+  { id: 'clock', run: 'npm run -s test:clock -- +400d --tz America/Denver', on: NEVER },
 ];
 
 /** What a change has to pass. @param {string} root @param {string[]} files changed by hand, from the root */
@@ -59,7 +62,7 @@ export function planFor(root, files) {
   };
 }
 /** All of it. @param {string} root */
-const whole = (root) => ({ checks: CHECKS, lint: ['app/src/main/assets/src', 'app/src/main/assets/service-worker.js', 'tools'], tests: ['all'], walks: WALKS,
+const whole = (root) => ({ checks: CHECKS.filter((c) => c.on !== NEVER), lint: ['app/src/main/assets/src', 'app/src/main/assets/service-worker.js', 'tools'], tests: ['all'], walks: WALKS,
   python: readdirSync(root).filter((f) => /^test_.*\.py$/.test(f)).map((f) => f.slice(0, -3)).filter((m) => !['test_msb_pdf_diff', 'test_vot_pdf_extract', 'test_vot_pdf_render'].includes(m)) });   // those three read PDFs (requirements-ocr.txt)
 
 /** Runs a line; resolves its exit code and its words. */

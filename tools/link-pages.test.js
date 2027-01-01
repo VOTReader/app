@@ -1,4 +1,5 @@
 // @ts-nocheck
+// @vitest-environment node
 /* What a messenger shows for a shared link (share, 12-23): tools/link-pages.mjs writes one small file for every page a
    link may name. A crawler runs no script, so what stands in the file is all it knows; a reader is sent on at once. */
 import { describe, it, expect } from 'vitest';
@@ -41,7 +42,7 @@ describe('the pages', () => {
     const files = fs.readdirSync(ASSETS).map((f) => f.replace(/\.html$/, ''));
     expect(paths.filter((p) => ['404', 'first', 'index', ...files].includes(p)), 'a file of the site by that name').toEqual([]);
     const need = everyPage().map((k) => passageLinkFor(k).slice(PUBLIC_APP_URL.length).split('?')[0]);
-    expect(pages.filter((p) => !p.ask.startsWith('?p=bible:')).map((p) => p.path).sort()).toEqual([...new Set(need)].sort());
+    expect(pages.map((p) => p.path).sort()).toEqual([...new Set(need)].sort());
   });
 
   it('says the page’s name, where it is from and how it opens, and nothing of its own', () => {
