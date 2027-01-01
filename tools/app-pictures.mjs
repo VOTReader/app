@@ -304,9 +304,9 @@ function words(said, choose) {
 /** @param {any} app @param {string} step */
 async function press(app, step) {
   const { page } = app;
-  if (step[0] === '/') {   // from Home, with no plan half made: a page that is open already would stay as it is, with what was opened on it
+  if (step[0] === '/') {   // from Home, with no plan half made and no list as he left it: a page that is open already would stay as it is, with what was opened on it
     await page.evaluate(() => /** @type {any} */ (window).__goHome()); await app.rest();
-    await page.evaluate(() => /** @type {any} */ (window).__flushPersistState((/** @type {any} */ u) => ({ ...u, tabs: u.tabs.map((/** @type {any} */ t) => ({ ...t, plansAt: null })) }), { reload: true }));
+    await page.evaluate(() => /** @type {any} */ (window).__flushPersistState((/** @type {any} */ u) => ({ ...u, tabs: u.tabs.map((/** @type {any} */ t) => ({ ...t, plansAt: null, views: {} })) }), { reload: true }));
     return app.visit(step);
   }
   if (step[0] === '"') { await page.keyboard.type(step.slice(1, -1)); return app.rest(); }
