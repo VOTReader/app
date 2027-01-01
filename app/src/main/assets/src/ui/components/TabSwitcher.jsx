@@ -26,7 +26,6 @@ import { prefersReducedMotion } from '../../utils/reduced-motion.js';
 import { fits, keepPicture, loadPictures, pictureOf, sameStyles, subscribePictures, takeLive } from '../../utils/tab-pictures.js';
 import { setTabsOpen, useTabsOpen } from '../../utils/tab-switcher-state.js';
 import { tabContentKey, tabLabel } from '../../utils/tabs.js';
-import { byHand } from '../../utils/device-word.js';
 
 const EASE = 'cubic-bezier(0.22, 0.8, 0.24, 1)';
 const OPEN_MS = 320; const GROW_MS = 270; const GLIDE_MS = 220; const GONE_MS = 130;
@@ -459,7 +458,7 @@ function Switcher({ tabs, activeTabIdx, look, actions }) {
         {utilityNav({ title: 'Tabs', titleId: 'tab-switcher-title', onBack: leave, backLabel: 'Back to ' + here })}
         <TabsNavBtn open onPress={leave} />
         {blank ? <span className="bar-action" aria-hidden="true" style={{ visibility: 'hidden' }} />   /* the tabs button keeps its place */
-          : <BarMenu label="Tab options" onClick={() => setSheet({ kind: 'all' })} />}
+          : <BarMenu label="Tab options" onClick={() => setSheet({ kind: 'all', id: active && active.id })} />}
       </div>
       <div className="tab-switcher-scroll" ref={scroller} onScroll={notePlace}>
         <ul className={'tab-grid' + (lone ? ' is-one' : '')} ref={grid}>
@@ -516,15 +515,19 @@ function Sheets({ sheet, setSheet, tabs, actions, twice, loose, blank, close, no
   const others = tabs.filter((x) => x !== t && !x.pinned).length;
   const shift = (/** @type {number} */ d) => { note(); actions.reorderTabs(i, i + d); };
   const rename = () => { actions.renameTab(i, name); };
-  /** @type {any[]} */
+  const pin = { id: 'pin', icon: 'pin', label: t && t.pinned ? 'Unpin' : 'Pin', sub: t && t.pinned ? undefined : 'Stays when you close all', onSelect: () => { note(); actions.togglePinTab(i); } };
+  const named = { id: 'name', icon: 'pen', label: t && t.customTitle ? 'Change its name' : 'Give it a name', keepOpen: true, onSelect: () => { setName((t && t.customTitle) || ''); setSheet({ kind: 'name', id: sheet.id }); } };   // in the tap itself: an iPhone brings its keyboard up for no other focus
+  /** The bar's dots: the tab he was in, by its name, then all of them. @type {any[]} */
   const all = [
+    t && { ...pin, label: pin.label + ' this tab', sub: label.title },
+    t && { ...named, label: 'Name this tab', sub: label.title },
     twice > 0 && { id: 'twice', icon: 'copy', label: twice === 1 ? 'Close the duplicate' : `Close ${twice} duplicates`, onSelect: () => { note(); actions.deduplicateTabs(); } },
     loose > 0 && { id: 'all', icon: 'trash', label: loose === tabs.length ? 'Close all tabs' : `Close ${loose} ${loose === 1 ? 'tab' : 'tabs'}`, sub: pinned, onSelect: () => { note(); actions.closeAllTabs(); } },
   ].filter(Boolean);
   /** @type {any[]} */
   const one = [
-    { id: 'pin', icon: 'pin', label: t && t.pinned ? 'Unpin' : 'Pin', sub: t && t.pinned ? undefined : 'Stays when you close all', onSelect: () => { note(); actions.togglePinTab(i); } },
-    { id: 'name', icon: 'pen', label: t && t.customTitle ? 'Change its name' : 'Give it a name', keepOpen: true, onSelect: () => { setName((t && t.customTitle) || ''); setSheet({ kind: 'name', id: sheet.id }); } },   // in the tap itself: an iPhone brings its keyboard up for no other focus
+    pin,
+    named,
     i > 0 && { id: 'up', icon: 'back', label: 'Move earlier', keepOpen: true, onSelect: () => shift(-1) },
     i >= 0 && i < tabs.length - 1 && { id: 'down', icon: 'chev', label: 'Move later', keepOpen: true, onSelect: () => shift(1) },
     others > 0 && { id: 'others', icon: 'x', label: others === 1 ? 'Close the other tab' : `Close the ${others} other tabs`, onSelect: () => { note(); actions.closeOtherTabs(i); } },
@@ -532,9 +535,7 @@ function Sheets({ sheet, setSheet, tabs, actions, twice, loose, blank, close, no
   ].filter(Boolean);
   return (
     <>
-      <ActionSheet open={!!sheet && sheet.kind === 'all'} onClose={done} title={tabs.length === 1 ? 'One tab' : `${tabs.length} tabs`} actions={all}>
-        {all.length ? null : <p className="ui-sheet-note">Every tab is pinned. {byHand('Press and hold', 'Right-click')} a tab to unpin it.</p>}
-      </ActionSheet>
+      <ActionSheet open={!!sheet && sheet.kind === 'all'} onClose={done} title={tabs.length === 1 ? 'One tab' : `${tabs.length} tabs`} actions={all} />
       <ActionSheet open={!!t && sheet.kind === 'tab'} onClose={done} title={label.title} sub={label.subtitle || undefined} actions={one} />
       <ActionSheet open={!!t && sheet.kind === 'name'} onClose={done} title="Name this tab" className="tab-name-sheet" confirm={{ label: 'Save', onConfirm: rename }}>
         <label className="ui-field is-square">
