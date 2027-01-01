@@ -15,11 +15,11 @@
  * checked against the hash this build names for it (ASSET_INTEGRITY): an install whose bytes disagree is refused.
  */
 
-const CACHE_VERSION = 'v1.0.2-dcedaf35fd';
+const CACHE_VERSION = 'v1.0.2-ee975672c4';
 const CORPUS_VERSION = 'c103'; // c102->c103 (2027-01-01): fix(words): a Hebrew or Greek root is written as people say it: "shem", not "shame". Every bump's full note: HISTORY.md, "CORPUS_VERSION changelog".
 // A hash of this whole file, this line blanked (tools/sync-sw-version.js). CACHE_VERSION hashes only the core files;
 // BUILD_KEY tells a refused build from any later publish.
-const WORKER_FINGERPRINT = '80cb4d0c2f95';
+const WORKER_FINGERPRINT = '4e7886ac8e30';
 const BUILD_KEY = CACHE_VERSION + '/' + CORPUS_VERSION + '/' + WORKER_FINGERPRINT;
 
 const CORE_CACHE = `vot-core-${CACHE_VERSION}`;
@@ -237,11 +237,11 @@ const LETTERS = './dist/bundle-a-vot.js';
 // ── BEGIN GENERATED: ASSET_INTEGRITY (tools/sync-sw-version.js) ──
 const ASSET_INTEGRITY = {
   './': '3edf38188327f262f97c6f579b747e177b32efd36d89f1ee20bcffaa63b83e8d',
-  './dist/app.min.css': 'c7ff941c0b0483e1e57a16e0241315dd2cb81fdee470bac6abf499c7207eb70e',
+  './dist/app.min.css': '4972eb3311ab00e946efe26b8e89e48b87bd68bab3a4318edb24023b0917acbb',
   './dist/bundle-a.js': '08f2491b82005339ac23e82132d9b7d5fcf59d41df3ae0f8972c613ba750aeca',
-  './dist/bundle-b.js': '39db66ae8c9cca7f7fd44f1e971a6e6b13dccb638d1e93d96c1a7cd550a92e89',
+  './dist/bundle-b.js': 'b5548b4cd2629378a8956a28c0f50f0a25734f174a80189ceaa4d45b73e48cff',
   './dist/bundle-c.js': 'b4c582d2c7e191b13e26ba372238ad226b46659609433150fc8b9c89b29e6692',
-  './dist/bundle-d.js': 'd0f12f70464f8082944d89a30b7a3d8443d50f88d497f44c889c93c7b22113ad',
+  './dist/bundle-d.js': '6fbcef44769c53ddfcccf3af326c6f0830be9f66f45f7a9dd8fc964b3d11d12f',
   './dist/bundle-w.js': '6302f3d1f9b318467a0f8207295dcfc1a2c282691f2b42dee16b0f87954daeb1',
   './fonts/reading/source-serif-4-latin-wght-italic.woff2': '68e834b9c19811c711a145be68f690a4441dc603811dcc38be284c72ef6080c5',
   './fonts/reading/source-serif-4-latin-wght-normal.woff2': 'a4788060054b8098f2e9ed76c38d8ae19ccbd19c7687c2f5ee3fbeecf4d8777b',
