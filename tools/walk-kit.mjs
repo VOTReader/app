@@ -178,7 +178,7 @@ export async function openApp(o = {}) {
     await page.goto(url + (q.at || at), { waitUntil: 'domcontentloaded', timeout: 2 * PATIENCE });
     return page;
   };
-  let page = await open();
+  let page = await open(), last = { x: 0, y: 0, t: 0 };
 
   const app = {
     page, url, fault, open,
@@ -187,7 +187,7 @@ export async function openApp(o = {}) {
     /** Waits until the page says yes. @param {any} fn @param {string} what @param {...any} args */
     async until(fn, what, ...args) {
       try { return await (await page.waitForFunction(fn, { timeout: PATIENCE, polling: 50 }, ...args)).jsonValue(); }
-      catch (e) { if (!/imeout|Waiting failed/.test(String(e))) throw e; throw new Error(`${where}: waited ${PATIENCE / 1000} s for this, and it did not come: ${what}`); }
+      catch (e) { if (!/imeout|Waiting failed/.test(String(e))) throw e; await app.picture(where); throw new Error(`${where}: waited ${PATIENCE / 1000} s for this, and it did not come: ${what}`); }
     },
     /** Waits until the page has come to rest. */
     async rest() {
@@ -227,9 +227,14 @@ export async function openApp(o = {}) {
     async tap(what, { rest = true } = {}) {
       const said = typeof what === 'string' ? what : `${what.role || 'button'} ${what.name}`;
       const spot = await app.until(find, `“${said}” can be pressed`, typeof what === 'string' ? { css: what } : { role: what.role || 'button', name: what.name.source, flags: what.name.flags });
-      await page.touchscreen.tap(spot.x, spot.y);
+      await app.touch(spot.x, spot.y);
       if (rest) await app.rest();
       return spot.name;
+    },
+    /** A finger there and up again. Two in one place would be a double tap, which turns the whole screen on: the second one waits. @param {number} x @param {number} y */
+    async touch(x, y) {
+      if (Math.hypot(x - last.x, y - last.y) < 40) await new Promise((r) => setTimeout(r, Math.max(0, last.t + 450 - Date.now())));
+      await page.touchscreen.tap(x, y); last = { x, y, t: Date.now() };
     },
     /** What would look wrong here. @param {string} [at] */
     async look(at = where) {

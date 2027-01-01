@@ -24,8 +24,7 @@ export const WALKS = [
   { id: 'songs', secs: 5, run: 'e2e-songs.mjs', proves: 'the versions of one letter\'s song' },
   { id: 'search', secs: 9, run: 'e2e-search.mjs', proves: 'the queries readers type find their page' },
   { id: 'year', secs: 8, run: 'e2e-clock.mjs --clock 2027-12-31T23:59:30', proves: 'History and Home as the year turns' },
-  { id: 'tour', secs: 105, run: 'e2e-tour.mjs --part tour', proves: '"Show me around" rings what it names and leaves nothing behind' },
-  { id: 'tour-tasks', secs: 90, run: 'e2e-tour.mjs --part tasks', proves: 'the same for every task of "What you can do"' },
+  { id: 'tour', secs: 30, run: 'e2e-tour.mjs', proves: '"Show me around" and every task of "What you can do" ring what they name, do it, and leave nothing behind' },
   // a reader's data and place
   { id: 'storage', secs: 15, run: 'e2e-storage-full.mjs', proves: 'a save the phone will not take is told, stays, is in a backup, and is kept once it can be' },
   { id: 'restore', secs: 15, run: 'e2e-restore-fresh.mjs', proves: 'a backup brings back all of it, on a new phone and on a full one, and Undo takes it back' },
