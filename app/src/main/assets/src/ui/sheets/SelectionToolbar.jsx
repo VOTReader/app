@@ -551,7 +551,7 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
     if (!how || how === 'none' || !el || (how === 'sheet' && (appleTouch(window) || keptAway()))) return;
     const to = /** @type {HTMLElement} */ ((how === 'steps' && el.querySelector('.sel-steps [data-step="next"]:not([aria-disabled])')) || el);
     focusKeepingWords(to);
-  }, [visible]);
+  }, [visible, selInfo]);   // the words too: others can be chosen from the page while it is up
   React.useEffect(() => {
     onPassageChosen((tapped) => {
       const sel = window.getSelection();
@@ -1673,7 +1673,7 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
       <PassageSteps info={selInfo} at={steps} words={words} said={said} more={!verses} onStep={takeStep} />
       {verses && (
         <div className="sel-head">
-          <span className="sel-head-ref">{verses.label.replace(/\S+$/, '')}<span>{verses.label.split(' ').pop()}</span>{!selInfo.multiVerse && selInfo.existingHl && selInfo.existingHl.dotted && <small>“{selInfo.existingHl.text}”</small>}</span>
+          <span className="sel-head-ref" role="heading" aria-level={2}>{verses.label.replace(/\S+$/, '')}<span>{verses.label.split(' ').pop()}</span>{!selInfo.multiVerse && selInfo.existingHl && selInfo.existingHl.dotted && <small>“{selInfo.existingHl.text}”</small>}</span>
           {steps && steps.less && sizer('less', true, 'Leave out the last verse', 'minus')}
           {steps && sizer('more', steps.more, 'Add the next verse', 'plus')}
           <button type="button" className="sel-head-x" onClick={closeSheet} aria-label="Close"><UiIcon name="x" /></button>
