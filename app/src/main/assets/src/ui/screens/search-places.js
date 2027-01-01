@@ -8,7 +8,7 @@
 
 import { COLLECTIONS } from '../../data/scripture-resolution.js';
 
-/** @typedef {{ label: string, names: string, go: string, side?: string }} Place  (names: the others it goes by; side: the texts it holds, if one side's) */
+/** @typedef {{ label: string, names: string, go: string, page?: string, side?: string }} Place  (names: the others it goes by; page: the page of Settings it is; side: the texts it holds, if one side's) */
 
 const NUMBER = ['one', 'two', 'three', 'four', 'five', 'six', 'seven'];
 /** What a collection is called besides its label. @type {Record<string, string>} */
@@ -27,7 +27,9 @@ const PAGES = [
   { label: 'History', names: 'reading history,recently read', go: 'history' },
   { label: 'Progress', names: 'my progress,reading progress,streak', go: 'my-progress' },
   { label: 'Reading plans', names: 'plans,bible plan,daily reading', go: 'reading-plans' },
-  { label: 'Settings', names: 'text size,font size,dark mode,light mode,theme,backup', go: 'settings' },
+  { label: 'Settings', names: 'preferences,options', go: 'settings' },
+  { label: 'Appearance', names: 'text size,font size,font,line spacing,dark mode,light mode,theme', go: 'settings', page: 'appearance' },
+  { label: 'Your data', names: 'backup,back up,restore,storage,new phone', go: 'settings', page: 'data' },
   { label: 'Listen', names: 'audio,audio bible,recordings', go: 'audio-library' },
   { label: 'Downloads', names: 'offline', go: 'audio-library-offline' },
   { label: 'Songs of The Volumes of Truth', names: 'songs,music,hymns,songs of the letters', go: 'audio-library-songs' },

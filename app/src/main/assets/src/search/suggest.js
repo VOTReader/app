@@ -36,7 +36,7 @@ const MADE = new WeakMap();
 const plains = (/** @type {object} */ of, /** @type {string[]} */ names) => { let v = MADE.get(of); if (!v) MADE.set(of, v = names.map(plain)); return v; };
 
 /** @typedef {{ kind: string, label: string, doc: any, t: string, u: string, worth?: number }} Name */
-/** @typedef {{ kind: string, label: string, hint: string, at?: string, doc?: any, query?: string, go?: string }} Suggestion */
+/** @typedef {{ kind: string, label: string, hint: string, at?: string, doc?: any, query?: string, go?: string, page?: string }} Suggestion */
 
 /** The names in an index: each titled text once (a reprint gives way to its original), each heading, each known verse
  *  (`all`: what they say, one after another, each line's verse by its place in `verses`: one look finds those that say it).
@@ -135,7 +135,7 @@ const chapterOf = (s) => (s.at ? s.at.split(':')[0] : s);
 /**
  * What the box offers for the letters typed so far, best first.
  * @param {string} query
- * @param {{ ms?: any, names?: Names|null, side?: ''|'scriptures'|'volumes', places?: Array<{ label: string, names: string, go: string }>, seen?: (doc: any) => number, where?: (doc: any) => string }} o
+ * @param {{ ms?: any, names?: Names|null, side?: ''|'scriptures'|'volumes', places?: Array<{ label: string, names: string, go: string, page?: string }>, seen?: (doc: any) => number, where?: (doc: any) => string }} o
  *   side: the one side whose texts are offered ('' for both); places: the app's own screens, each with the other names it goes by; seen: how well the reader knows a text (seen.js)
  * @returns {Suggestion[]}
  */
@@ -155,7 +155,7 @@ export function suggest(query, { ms = null, names = null, side = '', places = []
 
   for (const p of places) {
     const n = plains(p, [p.label, ...p.names.split(',')]).map((t) => (t.startsWith(typed) ? 0.75 + 0.25 * Math.min(1, typed.length / t.length) : 0));
-    put(Math.max(...n), { kind: 'place', label: p.label, hint: 'Open', go: p.go });
+    put(Math.max(...n), { kind: 'place', label: p.label, hint: 'Open', go: p.go, page: p.page });
   }
   const bible = side !== 'volumes';
   if (bible) for (const np of D.NAMED_PASSAGES) {
