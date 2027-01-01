@@ -1,20 +1,6 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   scripture-web/personal-graph — Cluster F (bundle-d)
-
-   Turns the reader's own links into the dual-rail web.
-
-   The canonical web is one axis: scripture, Genesis to Revelation. A personal
-   web spans two corpora, so it gets two rails — scripture along the bottom
-   (the SAME axis, same ruler, same renderer as the canonical view, so the
-   mental model transfers) and the Volumes of Truth along the top, ordered by
-   READING_CHAIN. A link between corpora is a ribbon between rails; a link
-   within one is an arc along it.
-
-   Everything here is pure: the screen injects the live corpus shape and the
-   raw LinkStore records, and gets back typed arrays ready for the GPU. That
-   keeps it testable without globals and cheap to rebuild whenever LinkStore
-   version-bumps (hundreds of records, not hundreds of thousands).
-   ═══════════════════════════════════════════════════════════════════════ */
+/* The reader's own links as a web on two rails: Scripture below, on the same axis as the big web, and the Volumes of
+   Truth above, in READING_CHAIN's order. A link between them is a ribbon, one within a rail an arc. Pure: corpus and
+   LinkStore records in, typed arrays for the GPU out. In bundle-d. */
 
 import { myWebSourceIndex } from './palette.js';
 
@@ -33,27 +19,17 @@ import { myWebSourceIndex } from './palette.js';
  */
 
 /**
- * How the Volumes rail shares its width among the collections (w4, r2-05).
- * Through w3 every letter took one unit, so the two Words To Live By took
- * half the rail and Timothy's threads left it as two wide sheets (the C17
- * smear: Vol I-VII swept right into Matthew, the studies left into the Law).
- * r2-05 gives every collection one equal slot, and its threads read as one
- * fan per Volume. Three whole pictures were shot at 1600x900 and 891x411
- * ($SWARM/lanes/sweb/out/w4/myweb/slots/): by letter count, by its square
- * root, and equal. 'equal' is the one that reads as a fan per Volume, and
- * the only one that leaves every collection room for its name on a phone;
- * the order is the reading chain's in all three, and inside its slot a
- * collection's letters stay evenly spaced in reading order, so zooming the
- * rail still reveals every letter (the densest collection's letter is the
- * rail's unit, so its zoom ceiling of 44 CSS px a unit reaches each one).
+ * How the collections share the upper rail: one equal slot each, its letters evenly spaced within. By the number of
+ * letters the two Words To Live By took half of it, and the other Volumes' threads became one sheet; and only so each
+ * has room for its name on a phone.
  * @type {'count'|'sqrt'|'equal'}
  */
 export const RAIL_SLOTS = 'equal';
 
 /**
- * What the rail's axis needs of a rail (a VotRail, or a caller's own stand-in).
+ * A collection's share of the rail under a slot law, before the scale.
  * @typedef {{ total:number, span?:number,
- *   segments?:Array<{start:number, count:number, u0?:number, uw?:number}> }} RailAxis
+ * segments?:Array<{start:number, count:number, u0?:number, uw?:number}> }} RailAxis
  */
 
 /** A collection's share of the rail under a slot law, before the scale. */
@@ -73,11 +49,7 @@ export const VOT_TYPES = new Set([
 ]);
 
 /**
- * Strip the character-span suffix a TARGET endpoint carries (":10-40"), the
- * same way use-navigate-to-link.js does before scrolling. Source endpoints
- * keep the key bare and carry start/end as separate fields, so this is a
- * no-op for them — which is exactly what we want: both collapse to the same
- * node identity.
+ * A target's key can carry ":10-40"; a source has start and end apart. Without it both name the same place.
  * @param {string} key
  */
 export function baseKey(key) {
@@ -85,11 +57,9 @@ export function baseKey(key) {
 }
 
 /**
- * Build the top rail from the live VOT corpus.
- *
  * @param {Array<{volKey:string, label:string, short?:string, less?:string[], group?:string, join?:string,
- *   items:Array<{id:string, title:string}>}>} collections
- *   in READING_CHAIN order
+ * items:Array<{id:string, title:string}>}>} collections
+ * in READING_CHAIN order
  * @param {'count'|'sqrt'|'equal'} [law] how the collections share the rail (RAIL_SLOTS)
  * @returns {VotRail}
  */
@@ -116,18 +86,14 @@ export function buildVotRail(collections, law = RAIL_SLOTS) {
     for (const item of items) {
       if (!item || !item.id) continue;
       index.set(col.volKey + ':' + item.id, cursor);
-      // Second lookup path: LinkStore endpoints often carry only letterId /
-      // entryId with no collection, so accept a bare id too. First writer
-      // wins, which keeps reading order deterministic.
+      // By the bare id too, for links often carry no collection. The first wins, in reading order.
       if (!index.has(item.id)) index.set(item.id, cursor);
       nodes.push({ volKey: col.volKey, id: item.id, title: item.title || item.id });
       cursor++;
     }
     segments[segments.length - 1].count = cursor - segments[segments.length - 1].start;
   }
-  // the slots: the scale makes the densest collection's letter one unit (the
-  // count law's own scale is 1, so its rail is the w3 rail exactly); a
-  // collection with no letters yet takes no width until they land
+  // The densest collection's letter is one unit. One without letters yet takes no width.
   let scale = 0;
   for (const s of segments) if (s.count > 0) scale = Math.max(scale, s.count / slotShare(s.count, law));
   let u = 0;
@@ -150,9 +116,7 @@ export function railSpan(rail) {
 }
 
 /**
- * The segment a rail position (a letter index, fractional) falls in: the last
- * collection with letters that starts at or before it, the first one before
- * the rail's start. -1 for a rail with none.
+ * -1 for a rail without letters.
  * @param {RailAxis} rail
  * @param {number} pos
  */
@@ -169,12 +133,8 @@ function segmentAt(rail, pos) {
 }
 
 /**
- * A rail position (a letter index, fractional: a letter's middle is i + 0.5)
- * as the rail's own unit, the Volumes camera's axis (RAIL_SLOTS). Inside a
- * collection its letters are spread evenly over its slot; past either end
- * of the rail the end collection's spacing carries on, so the map is
- * continuous and increasing everywhere. A rail built without slots is one
- * unit a letter.
+ * From a place on the rail (a letter's middle is i + 0.5) to its unit. It goes on past both ends at the last spacing,
+ * so it rises everywhere. Without slots, one unit a letter.
  * @param {RailAxis|null|undefined} rail
  * @param {number} pos
  */
@@ -210,11 +170,8 @@ export function railPosition(rail, u) {
 const TYPE_SCOPE = { 'holy-days': 'holydays', blessed: 'blessed' };
 
 /**
- * The volKey an endpoint lives under, or null when it names none. 23 letter
- * ids are shared between collections (Holy Days repeats letters from the
- * Volumes; WTLB and The Blessed share entry ids), so a bare id is a guess:
- * the endpoint's own volKey first (nav-index writes it from w3), then its
- * study, then the collection label it carries, then its type.
+ * The volKey, or null. 23 ids are in two collections, so: the endpoint's own volKey, then its study, the collection it
+ * names, its type.
  * @param {any} ep
  * @param {VotRail} rail
  * @returns {string|null}
@@ -227,12 +184,7 @@ function scopeOf(ep, rail) {
 }
 
 /**
- * Place one LinkEndpoint on a rail.
- *
- * Structured fields are trusted before the key string: nav-index builds
- * endpoints with bookId/chapter/verse already parsed, and a key can carry an
- * excerpt suffix or a block index that means nothing to us.
- *
+ * By its fields before its key, which can carry more than the place.
  * @param {any} ep — a LinkEndpoint
  * @param {PlaceCtx} ctx
  * @returns {{ rail:'bible'|'vot', pos:number, key:string }|null}
@@ -241,15 +193,12 @@ export function placeEndpoint(ep, ctx) {
   if (!ep || !ep.type) return null;
   const key = baseKey(ep.key);
 
-  // ── bottom rail: scripture ────────────────────────────────────────────────
-  // `study` is the Matthew Study Bible — a Bible verse with commentary, so it
-  // belongs on the scripture rail at its verse, not on the VOT rail.
+  // ── Scripture ──
+  // 'study' is the Matthew Study Bible: at its verse, not among the Volumes.
   if (ep.type === 'bible' || ep.type === 'study') {
     let bookId = ep.bookId, chapter = ep.chapter, verse = ep.verse;
     const parts = key ? key.split(':') : [];
-    // The two key spaces differ: "bible:<book>:<chapter>:<verse>", but the
-    // Study Bible fuses "study:<book>-<chapter>:<verse>", so its verse is the
-    // THIRD part (item 26: "study:matthew-22:11" was read as chapter 11).
+    // "bible:<book>:<chapter>:<verse>", but "study:<book>-<chapter>:<verse>".
     const fused = parts[0] === 'study';
     const keyed = fused || parts[0] === 'bible';
     if (!bookId && keyed) {
@@ -283,24 +232,14 @@ export function placeEndpoint(ep, ctx) {
   const id = ep.letterId || ep.entryId || (key ? key.split(':')[1] : '');
   if (!id) return null;
   const scope = scopeOf(ep, rail);
-  // an endpoint that names its scope is placed there or nowhere (fix-review
-  // #10): a study not loaded yet, or a Volume without the id, is skipped and
-  // counted (the web rebuilds when the studies or the corpus land), never
-  // drawn to another collection's letter of the same id; only an endpoint
-  // that names no scope takes the bare id's first writer
+  // One that names its collection is placed there or nowhere, never on another's letter of the same id.
   const pos = scope ? rail.index.get(scope + ':' + id) : rail.index.get(id);
   if (pos === undefined) return null;
   return { rail: 'vot', pos, key };
 }
 
 /**
- * Why placeEndpoint could not place an endpoint (fix-review 2 #6): 'pending'
- * when what it names has not landed yet (the VOT corpus, its collection's
- * letters, or the Bible studies), so the web will place it when they do; else
- * 'unknown': the scope it names is on the web without its id, or names nothing
- * the web holds (a renamed collection, a wrong volKey), and it never will.
- * The Bible rail is whole from the first frame, so a verse it cannot place is
- * unknown.
+ * 'pending': what it names is not loaded yet, and the web will place it then; 'unknown': it never will.
  * @param {any} ep — a LinkEndpoint placeEndpoint returned null for
  * @param {PlaceCtx} ctx
  * @returns {'pending'|'unknown'}
@@ -325,21 +264,16 @@ export function unplacedReason(ep, ctx) {
 }
 
 /**
- * Build the personal web from raw LinkStore records.
- *
- * Unresolvable endpoints are skipped and counted, never thrown — a link into
- * content the user has since deleted (or a corpus that has not loaded yet)
- * must not blank the whole screen.
- *
+ * What cannot be placed is left out and counted.
  * @param {Array<{id?:string, source?:object, target?:object}>} links — LinkStore.all()
  * @param {PlaceCtx} ctx
  * @returns {{
- *   count:number, aRail:Uint8Array, bRail:Uint8Array,
- *   aPos:Float32Array, bPos:Float32Array, kind:Uint8Array,
- *   records:Array<object>, skipped:number, pending:number
+ * count:number, aRail:Uint8Array, bRail:Uint8Array,
+ * aPos:Float32Array, bPos:Float32Array, kind:Uint8Array,
+ * records:Array<object>, skipped:number, pending:number
  * }}
- *   skipped: the links not placed; pending: those of them waiting for a
- *   corpus to land (unplacedReason), the rest name what the web has no place for
+ * skipped: the links not placed; pending: those of them waiting for a
+ * corpus to land (unplacedReason), the rest name what the web has no place for
  */
 export function buildPersonalGraph(links, ctx) {
   const rows = [];
@@ -389,10 +323,7 @@ export function buildPersonalGraph(links, ctx) {
 }
 
 /**
- * Where a link sits in a built personal graph, by its LinkStore id; -1 when
- * it is not on the web (deleted, or skipped). An index names a row of ONE
- * build: a link deleted or added before it shifts every index after it, so a
- * choice kept across a rebuild (the resume, a live store bump) is kept by id.
+ * -1 when it is not there. An index holds for ONE build, so a choice is kept by the link's id.
  * @param {{byId?:Map<string, number>, records?:Array<any>}|null|undefined} pg
  * @param {string|null|undefined} id
  */
@@ -403,12 +334,7 @@ export function linkIndexById(pg, id) {
 }
 
 /**
- * What one of Timothy's threads IS, whatever row a build gives it: its verse
- * and the passage it names (collection-scoped when the edge names its
- * collection or study). A row index names a row of ONE build: the studies or
- * a collection landing insert rows before it, so a chosen thread is kept by
- * this key (fix-review 2 #4), as a reader's link is kept by its id. '' for an
- * edge that names no passage.
+ * What one of Timothy's threads is in any build: its verse and the passage it names. '' when it names none.
  * @param {{v:number, volKey?:string, letterId?:string, entryId?:string, studyId?:string, chapterId?:string}} e
  */
 export function underlayKey(e) {
@@ -431,12 +357,9 @@ export function underlayIndexByKey(underlay, key) {
 }
 
 /**
- * Curated corpus edges (votEdges from the graph asset) in the same shape, so
- * the renderer can draw them as one dimmed underlay beneath the user's own
- * links without a second code path.
- *
+ * The corpus's own links in the same shape, drawn dim under the reader's.
  * @param {Array<{v:number, kind?:string, volKey?:string, letterId?:string,
- *   entryId?:string, studyId?:string, chapterId?:string}>} votEdges
+ * entryId?:string, studyId?:string, chapterId?:string}>} votEdges
  * @param {{votRail?:VotRail}} ctx
  */
 export function buildCuratedUnderlay(votEdges, ctx) {
@@ -449,11 +372,7 @@ export function buildCuratedUnderlay(votEdges, ctx) {
   const byKey = new Map();
   for (const e of votEdges || []) {
     if (!(e && e.v >= 0) || !ctx.votRail) continue;
-    // Letters and entries address the rail by their own id; STUDY edges carry
-    // {studyId, chapterId} instead, and their rail segments are keyed
-    // 'study-<studyId>'. Without this branch all 781 study threads silently
-    // vanished from the underlay (the "make sure all albums are included"
-    // report was this, seen from the outside).
+    // A study's edge has {studyId, chapterId}, and its collection is 'study-<studyId>'.
     const id = e.letterId || e.entryId || e.chapterId;
     if (!id) continue;
     const volKey = e.volKey || (e.studyId ? 'study-' + e.studyId : null);

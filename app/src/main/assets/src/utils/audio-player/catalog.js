@@ -1,7 +1,6 @@
 // @ts-check
-/* audio-player/catalog — manifest queries: what has a recording, an item's tracks and renditions, the
-   preferred reader, a collection's items, and where a stored recording sits in the live corpus. Pure over
-   the lazy corpus globals except the preferred reader. */
+/* What has a recording: an item's tracks and readings, the reader chosen, a collection's items, and where a stored
+   recording belongs. Reads the lazy manifests and keeps nothing but the chosen reader. */
 
 import { audioReaderLabel, isSongKey } from '../audio-track.js';
 import { songTrack } from '../song-catalog.js';
@@ -27,11 +26,7 @@ import { collectionOf, lettersOfKey, openingOf, pagesIn } from '../collection-pa
 const _volHasAudio = new Map();
 
 /**
- * The chapter a "Chapter N" part label names, or 0. Every shipped Bible
- * edition labels its parts that way (bible-audio-manifest.js expands them from
- * one loop), so the label IS the answer; a legacy whole-book recording carries
- * no part label and has no single chapter to name.
- *
+ * From "Chapter N", as bible-audio-manifest.js names every part; 0 for an old recording of a whole book.
  * @param {unknown} partLabel
  * @returns {number}
  */
@@ -46,13 +41,8 @@ export function _chapterOfTrack(track) {
 }
 
 /**
- * Which Bible chapter a track is, or 0 when it is not a per-chapter Bible
- * recording. Exported because read-along must answer the same question — a
- * book queues its whole remaining run, so the reader can be looking at
- * Genesis 3 while Genesis 1 plays, and painting then would be a confident lie.
- * Exported rather than re-parsed there: the label format is this module's, and
- * a second copy of the regex is a second thing to drift.
- *
+ * 0 when the track is no chapter of the Bible. Read-along asks here too: a book's queue can play Genesis 1 while
+ * Genesis 3 is on the screen.
  * @param {Track | null | undefined} track
  * @returns {number}
  */
@@ -61,11 +51,8 @@ export function bibleChapterOfTrack(track) {
 }
 
 /**
- * A recording's place in its own collection, as that collection's list numbers it: letter 6 of Volume Seven is "6 of
- * 67" wherever the queue began (counted in the queue, the letter picked was always "1 of 62"). A Bible chapter counts
- * in its book, a study's chapter in its study. `at` is 0 for a preface, which has no number. Null while the corpus is
- * not in memory, and for what has no such place (a song, a compilation).
- *
+ * "6 of 67", as the collection's own list numbers it and not the queue; a Bible chapter in its book, a study's in its
+ * study. `at` is 0 for a preface. Null while the corpus is not loaded, and for songs and compilations.
  * @param {Track | null | undefined} track
  * @returns {{ at: number, of: number } | null}
  */
@@ -103,10 +90,7 @@ export function hasAudio(volKey, letterId) {
 }
 
 /**
- * Does ANY letter in this collection have a recording? (Drives the
- * collection-level play button.) Cached per volKey after the first real
- * answer — the manifest never changes within a session.
- *
+ * Kept for each volKey once it is known, for the manifest does not change.
  * @param {string} volKey
  * @returns {boolean}
  */
@@ -126,9 +110,7 @@ export function collectionHasAudio(volKey) {
 }
 
 /**
- * Chapter-start offset (seconds) into a book's whole-book track, or 0 when
- * the chapter index doesn't cover it (chapter 1, unknown book, no scan row).
- *
+ * Where a chapter begins in a recording of the whole book, in seconds; 0 when that is not known.
  * @param {string} volKey
  * @param {string} bookId
  * @param {number | null | undefined} chapterNum
@@ -158,8 +140,8 @@ export function sectionsFor(volKey) {
 /** The last relabelling per hand-labelled list, so a caller gets the same array until the timings change. */
 const _relabelled = new WeakMap();
 /**
- * A compilation list labelled from its synced rows once the read-along timings have landed (reader-behaviour-n4:
- * WTLB Part Two's hand labels ran two entries behind), else as AUDIO_SECTIONS has it. Stable per (list, timings).
+ * The compilations named by their timings once those are there, else as AUDIO_SECTIONS has them. The same list and
+ * timings give the same object.
  * @param {ReadonlyArray<any[]>} raw
  * @returns {Array<any[]>}
  */
@@ -168,9 +150,7 @@ export function syncedSections(raw) {
 }
 
 /**
- * syncedSections, but null while the labels cannot be worked out (no timings, or the entries they name not loaded).
- * Only a worked-out list is kept: one asked for before the corpus landed is worked out again once it has, rather
- * than keeping the hand label for as long as the timings stay the same.
+ * The same, but null while the names cannot be worked out. Only a worked-out list is kept.
  * @param {ReadonlyArray<any[]>} raw
  * @returns {Array<any[]> | null}
  */
@@ -185,18 +165,15 @@ function _syncedOrNull(raw) {
 }
 
 /**
- * A volume's range compilations as the tracks they play: what playSection queues (from its start index) and what a
- * compilation's Download saves (item 8 follow-up), so the two can never name different files. One keyless track a
- * file (a section keeps key null: one file, one resume position).
- *
+ * For playSection and for a download alike, so that both name the same files. One track a file, with key null.
  * @param {string} volKey
  * @param {string | null} [collectionLabel]
  * @returns {Track[]}
  */
 export function sectionTracks(volKey, collectionLabel) {
   const secs = sectionsFor(volKey) || [];
-  // A track's title is copied into the queue and the saved snapshot, so while the timings are on their way it is
-  // the file's name only, never a hand range they will correct; sections.js puts the synced one in when they land.
+  // The title is copied into the queue and the snapshot: until the timings are here it is the file's name only, and
+  // sections.js puts the right one in.
   const shown = _g().AUDIO_SYNC_SECTIONS || audioSyncSectionsSettled() ? secs : neutralSections(secs);
   return shown.map((s) => ({
     key: null,
@@ -231,11 +208,8 @@ export function isSectionUrl(url) {
 }
 
 /**
- * The name a compilation file goes by now, by its URL, for a download asked under an older one (labels-r3
- * follow-up): the synced range once the timings and the entries they name are in, the hand label once the timings
- * failed to load (or the entries cannot name it), as sectionTracks has them. Null while either is on its way, so a
- * caller keeps the name it has rather than trading a right one for the bare "Section 2"; null too for any URL that
- * is no compilation file.
+ * What a compilation file is called now, for a download asked for under an older name. Null while the timings or the
+ * entries are on their way, so that the caller keeps the name it has; null for any other address.
  * @param {string} url
  * @returns {string | null}
  */
@@ -257,10 +231,7 @@ export function sectionTitleOf(url) {
 }
 
 /**
- * Human label for a reader code, or null when unknown. The names live in
- * audio-track.js's AUDIO_READERS registry — one source of truth shared with the
- * listening desk's Voice chips and the Settings default-reader options.
- *
+ * From AUDIO_READERS (audio-track.js); null when unknown.
  * @param {string} code - 'B' | 'T' | 'V' | 'M'
  * @returns {string | null}
  */
@@ -268,14 +239,9 @@ export function readerLabel(code) {
   return audioReaderLabel(code);
 }
 
-/* ── preferred reader (settings.letterReader) ─────────────────────────────
-   'auto' (the default) means the manifest's own choice — Benjamin supersedes,
-   then reader rank. A listener who prefers one voice sets it once in Settings
-   and every letter that HAS a reading by that reader plays in it, the letters a
-   queue plays next included (playbackTracks, ra5); letters that don't simply
-   keep the primary. App keeps this in step through
-   AudioPlayer.setPreferredReader (screen-routes), so the player never reaches
-   into React state. */
+/* ── The chosen reader (settings.letterReader) ──
+   'auto': the manifest's own choice. Else every letter that reader has read plays in that voice, what comes next too,
+   and the others as before. App sets it by AudioPlayer.setPreferredReader. @type {string} '' = automatic. */
 
 /** @type {string} '' = automatic. */
 let _preferredReader = '';
@@ -290,10 +256,7 @@ export function setPreferredReader(code) {
 }
 
 /**
- * The reader a start should use when the caller named none: the preference,
- * but only when this item actually HAS a reading by that reader. Null means
- * "leave the manifest's primary alone" — the one-line fallback.
- *
+ * The chosen reader, where this item has a reading by them; null: the manifest's own.
  * @param {string} volKey
  * @param {{ id?: string, title?: string } | null | undefined} item
  * @param {string | null | undefined} collectionLabel
@@ -305,9 +268,7 @@ export function _preferredReaderFor(volKey, item, collectionLabel) {
 }
 
 /**
- * Manifest parts for one corpus item → Tracks. Empty array when the item has
- * no audio (which is how playCollection skips it).
- *
+ * [] when the item has no recording.
  * @param {string} volKey
  * @param {{ id?: string, title?: string } | null | undefined} item
  * @param {string | null | undefined} collectionLabel
@@ -319,12 +280,8 @@ export function _tracksFor(volKey, item, collectionLabel) {
   const key = volKey + ':' + item.id;
   const parts = m[key];
   if (!parts || !parts.length) return [];
-  // A per-chapter Bible edition titles by CHAPTER (owner directive
-  // 2026-08-10): a book's parts share one item title, so 150 desk rows, 150
-  // shelf rows, 150 bar titles and 150 native cards all read "Psalms" and told
-  // the listener nothing about which one they were hearing. "Psalm 117" is
-  // the recording's name; the chapter still rides partLabel as well, which is
-  // where the desk's head line, the jump-to-text and the read credit read it.
+  // A chapter's track is called "Psalm 117" and not "Psalms". The number also stays in partLabel, for the jump to the
+  // text and the read mark.
   const byChapter = _isBibleVol(volKey) && parts.length > 1;
   const title = item.title || '';
   return parts.map((p) => {
@@ -342,13 +299,8 @@ export function _tracksFor(volKey, item, collectionLabel) {
 }
 
 /**
- * Every rendition of one letter, PRIMARY first. The manifest holds the single
- * reading the app picked (Benjamin supersedes, then reader rank); AUDIO_ALTERNATES
- * carries the other complete readings of the same letter so a listener can
- * choose a voice. Each entry is a standalone queue — never interleaved with
- * another reader's parts. Empty when the letter has no audio at all; Bible
- * editions have exactly one voice, so they return the primary alone.
- *
+ * Every reading of a letter, the manifest's own first, then AUDIO_ALTERNATES. Each is a queue of its own, never mixed.
+ * A Bible edition has one. Empty without a recording.
  * @param {string} volKey
  * @param {{ id?: string, title?: string } | null | undefined} item
  * @param {string | null | undefined} collectionLabel
@@ -385,10 +337,8 @@ export function renditionsFor(volKey, item, collectionLabel) {
 }
 
 /**
- * The tracks a row's own Play starts with for `item`: the listener's chosen reader where that reader read it, else
- * the manifest's primary reading (the unit a download saves, item 8). [] when the item has no recording.
- * `voice` is the one picked for this run (a voice switch in the player), which goes before the Letter voice.
- *
+ * What a row's Play starts, and what a download saves: in the chosen voice where there is one, else the manifest's own.
+ * `voice`: the one picked in the player for this run, which goes first. [] without a recording.
  * @param {string} volKey
  * @param {{ id?: string, title?: string } | null | undefined} item
  * @param {string | null | undefined} collectionLabel
@@ -403,9 +353,7 @@ export function playbackTracks(volKey, item, collectionLabel, voice) {
 }
 
 /**
- * The rendition a listener asked for, or null when this letter has no reading
- * by that reader. Kept separate so every caller resolves a reader the same way.
- *
+ * Null when that reader has not read this letter.
  * @param {string} volKey
  * @param {{ id?: string, title?: string } | null | undefined} item
  * @param {string | null | undefined} collectionLabel
@@ -418,20 +366,8 @@ export function _renditionByReader(volKey, item, collectionLabel, reader) {
 }
 
 /**
- * Advance a queue INTO the start item's parts — the part-grained half of the
- * forward-only horizon.
- *
- * ONE definition, called by playCollection (which chooses the part) and by the
- * boot rebuild (which has to reproduce it). Two copies of this slice is exactly
- * how the two levels drifted apart: playCollection had the part logic, the
- * rebuild had only the key logic, and nothing made them agree.
- *
- * `spi` is clamped to the start item's own run of parts, so a snapshot claiming
- * a part the letter no longer has lands on its last one rather than slicing
- * past the letter into the next. A run of 0 means the key is not at the front
- * of this queue at all, and then there is no part horizon to apply — returning
- * the queue unchanged rather than `slice(-1)`, which would keep ONE track.
- *
+ * Begin the queue at a part of its first item. For playCollection, which chooses the part, and for a restart, which
+ * must find it again. `spi` stays within the item's own parts.
  * @param {Track[]} queue
  * @param {string|null|undefined} startKey
  * @param {number|null|undefined} startPartIndex
@@ -442,22 +378,13 @@ export function _slicePartHorizon(queue, startKey, startPartIndex) {
   if (!(spi > 0) || !startKey) return queue;
   let run = 0;
   while (run < queue.length && queue[run].key === startKey) run++;
-  // A run of 0 means the startKey is not at the front of this queue at all —
-  // in practice, absent from it. Return the queue UNCHANGED rather than
-  // falling through to `slice(-1)`, which keeps exactly ONE track: a wrong
-  // answer that looks like a horizon. Pinned by 'the run === 0 guard: a start
-  // letter that is GONE' in audio-player.test.js. That case was impossible until
-  // audio-player-5: the same condition used to leave _rebuildRestoredQueue's `qi`
-  // at -1 (its fallback sat behind an `else` and could not run while `r.key` was
-  // set), so the bar came back EMPTY whatever this line did. Both halves measured.
+  // The item is not at the front: no change, for slice(-1) would keep ONE track.
   if (run === 0) return queue;
   return queue.slice(Math.min(spi, run - 1));
 }
 
 /**
- * The study that owns a chapter id, from the lazy studies corpus
- * (bible-studies.js: BIBLE_STUDIES). Null until it lands or for an unknown id.
- *
+ * Null until the studies are loaded, or when unknown.
  * @param {string | null | undefined} chapterId
  * @returns {any}
  */
@@ -468,18 +395,9 @@ export function _studyOfChapter(chapterId) {
 }
 
 /**
- * A collection's caller-ordered items (preface first where one exists), read
- * from the lazy VOT registry globals. Null when that registry has not landed —
- * every caller then falls back to the smaller queue it can build alone.
- *
- * A STUDY'S CHAPTERS ARE ITS COLLECTION (2026-09-20). 'study' is no entry in
- * COL_BY_KEY — its recordings ride AUDIO_MANIFEST under "study:<chapterId>" —
- * so a study chapter's Listen built a queue of one and stop() dropped the bar
- * at the chapter's end, where a Bible chapter runs on into the next. The study
- * that owns the chapter is the collection; its chapters are the items
- * (recordings only, playCollection skips the rest). Needs the chapter id to
- * know WHICH study: without one there is nothing to answer.
- *
+ * A collection's items in order, its preface first; null when its letters are not loaded, and then the caller builds
+ * the smaller queue. 'study' is not in COL_BY_KEY: the study that has the chapter `itemId` is the collection, so that
+ * listening goes on through it.
  * @param {string} volKey
  * @param {string} [itemId] the letter / chapter the caller holds (studies only)
  * @returns {Array<any> | null}
@@ -494,16 +412,8 @@ export function _collectionItems(volKey, itemId) {
 }
 
 /**
- * Where a stored recording sits in the LIVE corpus: the item it belongs to,
- * which of that item's renditions holds this exact asset, and which part or
- * chapter the asset is. Null when no manifest carries the URL at all — a
- * retired recording, or a legacy whole-book Bible asset whose edition now
- * ships per chapter — which is precisely when rebuilding a queue around it
- * would play something the listener never chose.
- *
- * Identity is the immutable URL, never the stored partLabel: the label is
- * display data a future manifest may reword, the URL cannot change.
- *
+ * Where a stored recording belongs: the item, which reading of it, and the part or chapter. By its address, which never
+ * changes, and not by its label. Null when no manifest has it: a queue built around it would play what nobody chose.
  * @param {{ key: string | null, title: string, sub: string | null, url: string }} track
  * @returns {{ volKey: string, id: string, bible: boolean, partIndex: number, reader: string } | null}
  */

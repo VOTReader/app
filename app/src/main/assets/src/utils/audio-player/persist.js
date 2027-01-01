@@ -1,6 +1,6 @@
 // @ts-check
-/* audio-player/persist — where the listener was: the source descriptor, the boot snapshot (localStorage
-   plus the durable IDB copy), the per-recording position map, and the paused bar a boot restores. */
+/* Where the listener was: how the queue was made, the snapshot for the next start (localStorage and IndexedDB), the
+   place in each recording, and the paused bar that a start restores. */
 
 import {
   AUDIO_RESUME_END_FRACTION,
@@ -30,15 +30,9 @@ import { placesSoon, sayingStart } from './voice-place.js';
 
 /** @typedef {import('../audio-player.js').Track} Track */
 
-/* ── position persistence (owner directive 2026-08-06) ────────────────────
-   Playback position survives app close AND phone restart. A tiny throttled
-   localStorage snapshot (~300 bytes) records HOW the queue was built (its
-   source descriptor) + the current track's display fields + the clock; on
-   the next boot the bar reappears PAUSED at that position with zero network
-   and zero corpus loading — the full queue is rebuilt lazily from the
-   manifest on the first transport tap (the VOT corpus is a lazy bundle; the
-   snapshot's display fields are what let the bar render before it loads).
-   stop() (the ✕) and finishing the queue both CLEAR the snapshot. */
+/* ── The snapshot ──
+   How the queue was built, what the bar shows, and the clock. At the next start the bar stands there paused, with
+   nothing loaded; the queue is built at the first tap (restore.js). Closing the bar and the end of the queue clear it. */
 
 const PERSIST_KEY = 'vot-audio-pos';
 /** Last persisted whole-second, so the 1 Hz tick writes every ~5s, not 1 Hz. */
@@ -47,15 +41,9 @@ export let _lastPersistSec = -1;
 export function _setLastPersistSec(v) { _lastPersistSec = v; }
 
 
-/* ── durable per-recording positions (owner directive 2026-08-09) ─────────
-   The snapshot above is ONE slot — it remembers the last thing playing, so
-   starting anything else forgets where the reader was in everything else.
-   AudioPositionsStore (bundle-b, reached by the fail-quiet globalThis bridge)
-   holds the per-recording map beside it: URL → {t, d, at}.
-
-   Everything here is best-effort by construction. Playback must never depend
-   on the store: every call is wrapped, a missing bridge is a no-op, and the
-   writes are throttled so a scrub or a busy tick can't become an IDB storm. */
+/* ── The place in each recording ──
+   AudioPositionsStore (bundle-b): address → {t, d, at}, for the snapshot only knows the last one. Playing never depends
+   on it: without it nothing happens, and writes are spaced out. Floor between position writes, ms. */
 
 /** Floor between position writes, ms. */
 const POSITION_WRITE_MS = 1000;
@@ -69,25 +57,14 @@ export let _finishedUrl = /** @type {string | null} */ (null);
 export function _setFinishedUrl(v) { _finishedUrl = v; }
 
 /**
- * Remember where a track was left — but only from a position that could ever
- * be RESUMED from.
- *
- * The floor is `AUDIO_RESUME_MIN_SEC`, applied uniformly (2026-08-10),
- * including at the forced stop/pause boundaries. It is not a throttle: a
- * position under 30 s can never resume — `_resumeAt` refuses it, and every
- * library row that quotes "N left" refuses it too — so storing one writes a
- * row that means exactly what having no row means, while consuming one of the
- * 200 LRU slots. Skipping chapters through a book used to file a dead row for
- * every chapter passed, evicting the real places the listener left. A zero
- * clock is covered by the same test, which matters because `_start()` sets
- * `_state.time = 0` before metadata lands and a piggybacked write there would
- * erase the very record a resume is about to read.
- *
+ * Only a place that can be returned to, also when the recording is stopped: below AUDIO_RESUME_MIN_SEC a row would say
+ * nothing and push a real place out of the 200. It also keeps the 0 that _start() sets before the length is known from
+ * erasing the place.
  * @param {Track | null | undefined} track
  * @param {number} time
  * @param {number} duration
  * @param {boolean} [force] - bypass the throttle at a deliberate boundary
- *   (track change, stop, the ✕) where losing the write loses the position.
+ * (track change, stop, the ✕) where losing the write loses the position.
  * @returns {void}
  */
 function _rememberPosition(track, time, duration, force) {
@@ -114,10 +91,7 @@ export function _rememberCurrentPosition(force) {
 }
 
 /**
- * R8 — the position belongs to the track being LEFT. Every transport move that
- * mutates `_state.qi` calls this FIRST, or the outgoing clock lands on the
- * incoming recording.
- *
+ * Call it FIRST in everything that changes `_state.qi`, or the old clock goes to the new recording.
  * @returns {void}
  */
 export function _rememberOutgoingPosition() {
@@ -133,19 +107,8 @@ export function _forgetPosition(url) {
 }
 
 /**
- * Where a track should start, given what the map remembers. 0 means "from the
- * top" — either nothing is remembered, the listener barely began, or they
- * reached the tail (which reads as finished, not as a place to return to).
- *
- * A record with an UNKNOWN length (d = 0, metadata never arrived) resumes on
- * the clock alone: not knowing how long a recording runs is no reason to throw
- * away an hour of it.
- *
- * EMERGENT AND CORRECT: a recording shorter than ~31s can never resume, since
- * `t >= 30` and `t < 0.97 * d` together require d > 30 / 0.97 ≈ 30.9. Nothing
- * that brief is worth resuming — restarting it costs the listener half a
- * minute, and the rewind nudge would land at or before its beginning anyway.
- *
+ * Where a track starts: 0 when nothing is kept, it was barely begun, or it was heard to near its end. Without a length
+ * the clock alone decides. So a recording under some 31 s never resumes, which is right.
  * @param {Track | null | undefined} track
  * @returns {number} seconds to seek to, 0 for no resume
  */
@@ -185,38 +148,10 @@ function _snapshot() {
   // Exact to the millisecond (2026-09-11): it was floored, and a floor lost up
   // to a second at the one moment the reader cannot tap through — the close.
   let time = Math.round((_state.time || 0) * 1000) / 1000;
-  /* THE SNAPSHOT MUST NOT NAME A RECORDING THE LISTENER HEARD TO ITS END, and
-     until now only the OTHER writer refused to. `_rememberPosition` has this
-     exact guard (`if (_finishedUrl && track.url === _finishedUrl) return;`) and
-     the per-recording record is also dropped outright by `_forgetPosition`;
-     the boot snapshot had neither.
-
-     On the normal path the omission is invisible: next() moves qi and starts
-     the new track BEFORE it persists, so the url no longer matches. The
-     sleep-at-track-end path does not advance at all, so `_markPaused()` wrote
-     the finished recording at its ending clock — and the next session resumed
-     AT the end of something already heard. Pressing play fired `ended` again at
-     once, which ran `_notifyListened` a SECOND time and counted the completion
-     twice, then skipped a track the listener was not expecting to lose.
-
-     ADVANCING rather than rewinding, because the recording is over: rewinding to
-     0 would offer it again, which is the opposite of what finishing it means.
-     And when it was the LAST one, the snapshot is cleared — the same answer
-     next() reaches through stop(), whose own comment is "the boot snapshot is
-     the part that must not resurrect the bar".
-
-     THE LIVE BAR IS DELIBERATELY NOT TOUCHED. A reader who set a sleep timer
-     wakes to the recording they finished, paused at its end: that is "this is
-     where you got to", and it is the snapshot, not the bar, that the next
-     session reads. */
-  /* `!_pendingRestore` is a guard whose bad input cannot currently occur, and it
-     is kept rather than deleted for what it would cost if it did. `_finishedUrl`
-     is set only inside the `ended` handler, which needs a live media element,
-     and `_pendingRestore` means there is not one yet — so a bite on this clause
-     reddens nothing, correctly. But the restore placeholder is a ONE-track
-     queue, so were it ever to fire, `qi + 1 >= length` would hold and the arm
-     below would `_clearPersist()` — wiping the reader's resume point rather
-     than advancing it. A destructive misfire is worth one clause. */
+  /* The snapshot must not name a recording that was heard to its end (a sleep timer stops there without a step onward):
+     the next start would finish it again and count it twice. So it names the next one, and after the last it is
+     cleared. The bar itself stays where the listener fell asleep. */
+  /* Cannot be both today, but a restored bar has a queue of ONE: this would clear the place. */
   if (!_pendingRestore && _finishedUrl && track && track.url === _finishedUrl) {
     if (qi + 1 >= _state.queue.length) return 'clear';
     qi += 1;
@@ -259,8 +194,7 @@ function _snapshot() {
   };
 }
 
-/* A custom queue's saved form, made once per queue (player brief 2026-10-22, section 7): every write re-copied
-   every track of it. A queue edit replaces the array (queue.js slices, then commits), so its identity is the key. */
+/* Made once for each queue: an edit makes a new array. */
 let _customSaved = /** @type {{ queue: Track[] | null, saved: any[] }} */ ({ queue: null, saved: [] });
 /** @param {Track[]} queue @returns {any[]} */
 function _savedCustomQueue(queue) {
@@ -268,16 +202,11 @@ function _savedCustomQueue(queue) {
   return _customSaved.saved;
 }
 
-/** How many ids an explicit songs list may persist: the same 1000 playSongs
- *  takes (songs.js SONG_IDS_MAX), so a restart keeps the whole queue. Longer
- *  lists persist the window FROM the playing song forward — the forward-only
- *  horizon every other rebuild keeps. */
+/** As many as playSongs takes (SONG_IDS_MAX). A longer list is kept from the playing song on. */
 const SONG_IDS_PERSIST = 1000;
 
 /**
- * The songs half of a snapshot: the compact descriptor, never the queue. An
- * explicit ids list longer than SONG_IDS_PERSIST is cut to the window that
- * starts at the playing song, and the snapshot's startKey and qi move with it.
+ * The description, never the queue. Where the list is cut, startKey and qi move along.
  * @param {any} src @param {Track} track @param {number} qi
  * @returns {{ filter: any, one: boolean, seed: number, shuffle: boolean, ids: string[] | undefined, startKey: string | null, qi: number, wrap: boolean, swaps: Record<string, string> | null, down: string[] | null }}
  */
@@ -306,22 +235,10 @@ export function _clearPersist() {
   if (idb) { try { Promise.resolve(idb.delete(SNAPSHOT_STORE, SNAPSHOT_KEY)).catch(() => {}); } catch (_e) { /* ditto */ } }
 }
 
-/* ── THE DURABLE SNAPSHOT — the kill (2026-09-11, w-audio-kill-cadence) ──
-   A kill fires no event, and localStorage does not survive one. Measured on
-   this machine (probe-kill-durability.mjs): after an abrupt kill of the whole
-   browser process tree — the phone's shape — LS came back at its FIRST commit
-   and nothing after (5.0 s on a 12 s run, 5.0 s on a 33 s run: Chromium
-   commits LS 5 s after the first write and then rate-limits commits to about
-   60 an hour, so a value written every second reaches disk about once a
-   minute), while IndexedDB came back with the LAST write, every time. The
-   walk's kill arm then lost the snapshot ENTIRELY — the bar came back idle —
-   so the durable record is the whole snapshot, not a clock beside it: the
-   same object, put to IDB at every snapshot write and every whole second
-   while playing (nothing when paused: timeupdate stops). LS keeps the
-   synchronous first paint of the bar and older data; at boot the IDB copy
-   wins unless the LS copy is stamped newer, which only an older build's data
-   can be. IDBAdapter is bundle-b, reached through the globalThis bridge like
-   the positions store; absent, all of this is a no-op. */
+/* ── It must outlast a kill ──
+   Chromium writes localStorage to the disk about once a minute, and a killed app loses the rest; an IndexedDB write is
+   there at once. So the whole snapshot also goes there, each second while playing. localStorage draws the bar at once;
+   then the IndexedDB copy wins, unless the other is newer. Without IDBAdapter nothing of this. */
 const SNAPSHOT_STORE = 'meta';
 const SNAPSHOT_KEY = 'audio-snapshot';
 const _idb = () => _g().IDBAdapter || null;
@@ -338,13 +255,7 @@ export function _persistDurableOnly() {
   try { s = _snapshot(); } catch (_e) { return; }
   if (s && s !== 'clear') _persistDurable(s);
 }
-/** Boot: the durable copy outranks the LS one unless LS is stamped newer. A
- *  bar already rebuilt (the reader tapped Play in the milliseconds this read
- *  takes) keeps what it started from. The update reload's own record needs no
- *  guard here: its rebuild clears the pending restore before this resolves, and
- *  offline — where it stays pending — the IDB copy IS the reload's flush (same
- *  _persist() call, same clock, same stamp); a guard on it was bitten and no
- *  case could tell. */
+/** A bar already rebuilt by a quick tap keeps what it started from. */
 export async function _adoptDurableSnapshot() {
   const idb = _idb();
   if (!idb) return;
@@ -357,8 +268,7 @@ export async function _adoptDurableSnapshot() {
 }
 
 /**
- * The record a reload would restore the live session from, for Close's Undo (player brief 3a): the same record, so
- * every queue kind (custom edits, songs, a plan portion) comes back as a reload would bring it.
+ * For Close's Undo: what a reload would restore, so that every kind of queue comes back.
  * @returns {any} null when there is nothing to bring back
  */
 export function _undoSnapshot() {
@@ -372,9 +282,7 @@ export function _undoSnapshot() {
 export function _applyUndoSnapshot(rec) { return _applySnapshot(rec); }
 
 /**
- * Boot-time restore: show the bar paused at the saved position. Pure display
- * state — one placeholder queue entry from the snapshot; the real queue is
- * rebuilt by _rebuildRestoredQueue() on the first transport tap.
+ * The paused bar from the snapshot, with one placeholder track; the first tap builds the queue (_rebuildRestoredQueue).
  * @returns {void}
  */
 export function _restoreFromSaved() {
@@ -419,9 +327,7 @@ function _applySnapshot(s) {
       queue: customQueue,
       startKey: typeof s.startKey === 'string' ? s.startKey : null,
       startIndex: Number.isInteger(s.startIndex) && s.startIndex >= 0 ? s.startIndex : null,
-      // A legacy snapshot has no part index, and ABSENCE means "no part
-      // horizon" rather than part 0 — the slice is a no-op either way, and
-      // null keeps the two readings from being confused later.
+      // Null, and not 0: an old snapshot has none.
       startPartIndex: Number.isInteger(s.startPartIndex) && s.startPartIndex > 0 ? s.startPartIndex : null,
       startReader: typeof s.startReader === 'string' ? s.startReader : null,
       reader: typeof s.reader === 'string' ? s.reader : null,

@@ -1,43 +1,31 @@
 // @ts-check
-/* ═══════════════════════════════════════════════════════════════════════
-   backup-merge — merge a backup into what is on this phone (Corbin 11-28: "merging data should be an option too in
-   the app"; the rules are the hub's ORDER-merge, 1-12)
-   ═══════════════════════════════════════════════════════════════════════
-   Pure: the phone's stores (as an export reads them from IndexedDB) and the file's in; the stores to write, the
-   counts and the media the merged journal lacks out. No store, no UI, no clock. The hub runs this same function
-   against a real file before it touches a phone. The write goes through Restore's guarded path (backup.js, its
-   `merge` mode), so a crash mid-merge is no worse than one mid-restore.
+/* Merge a backup into what is on this phone. Pure: both sides' stores in; the stores to write, the counts and the media
+   that are missing out. It is written by backup.js (`merge`) in the restore's guarded way.
 
-   What merge means:
+   The rules, by number:
    1. Nothing on the phone is removed or overwritten, except by rule 3.
-   2. Records with ids (highlights by group, notes, bookmarks, links, notebooks, journal entries and notebooks,
-      reading plans): the union by id, the phone's order first and the file's new ones after.
-   3. One id on both sides with different content: the copy edited later (`updated`, else `created`) wins; equal
-      or no time, the phone's. A highlight is judged as its whole group (its segments go together). A journal entry
-      taken from the file keeps the photos and voice notes that only the phone's copy names.
-   4. The same thing made twice under two ids is one copy, the phone's: a highlight group with the same style on the
-      same ranges; a bookmark on the same place, with the same name; a link with the same two ends. Only when nothing would be lost: a
-      twin that holds a note (or a bookmark thought) the phone's copy does not hold word for word is kept.
-   5. Read marks: read on either side is read, at the higher count. Plan ticks: joined. The reading streak and
-      stats never end lower than either side (the later run; totals and days at the larger).
-   6. The same plan on both sides (one id, or one plan running on each under two ids; one he put together himself is the
-      same when it reads the same): one run, its ticks joined, its dates and settings from the side further along (more
-      ticks; a tie is the phone's), the phone's id kept.
-   7. History and the link picker's recent places: joined by time, newest first, cut at the app's own caps. The
-      places to continue from (lastReadChapters, lastReadLetterMap) stay the phone's; the file adds only books the
-      phone has none for.
-   8. Journal photos and voice notes come with their entries (backup.js lands the file's media the phone lacks);
-      `missingMedia` names what an entry from the file points at that neither side holds.
-   9. Kept as the phone has them: tabs and the rest of the session (vot-state's tabs, activeTabIdx, theme, settings,
-      activeReadKey), the Garden page, Home and Library order, the note default, the prophecy cards' open state,
-      the tutorial flags (not in `stores`), downloads (songKept, the playback rate).
-   10. The audio library's shelves and the places in recordings: joined; a place keeps the later touch.
-   11. Derived parts: the journal stats are recomputed from the merged entries when the journal changed.
-   12. There are no tombstones: a record this phone deleted that the file still has comes back.
-   A bookmark is counted once for its page, however many records an older version kept on it (hl-keys.js pagesMarked).
-   A part this app does not know is left as the phone has it. A file part that fails its shape check (`validate`)
-   is left out, named in `skipped`. Total: odd input merges as empty and never throws.
-   ═══════════════════════════════════════════════════════════════════════ */
+   2. Records with ids: both sides', the phone's order first, the file's new ones after.
+   3. One id with different content: the one edited later (`updated`, else `created`); when equal or unknown, the
+   phone's. A highlight is judged as its whole group. A journal entry from the file keeps the photos and voice notes
+   that only the phone's names.
+   4. The same thing under two ids is one, the phone's: a highlight of the same style on the same ranges, a bookmark
+   with the same place and name, a link with the same ends. But a twin with a note that the phone's does not hold word
+   for word stays.
+   5. Read on either side is read, at the higher count. Plan ticks are joined. Streak and stats never end lower than
+   either side.
+   6. The same plan on both sides (one id, one running on each, or one put together that reads the same) is one run with
+   the phone's id: ticks joined, dates and settings from the side further on, in a tie the phone's.
+   7. History and the link picker's recent places are joined by time and cut at the app's own limits. Where to go on
+   reading stays the phone's; the file only adds books the phone has none for.
+   8. Journal media come with their entries; `missingMedia` names what neither side has.
+   9. As the phone has them: the session (tabs, activeTabIdx, theme, settings, activeReadKey), the Garden, the order of
+   Home and Library, the note default, the prophecy cards, the tutorial's flags, downloads (songKept, the playback
+   rate).
+   10. The audio library and the places in recordings are joined; a place by its later touch.
+   11. The journal's stats are counted anew.
+   12. What this phone deleted and the file still has comes back.
+   A bookmark counts once for its page (hl-keys.js pagesMarked). A part unknown to this app stays the phone's; one that
+   fails its check is left out and named in `skipped`. Nothing here throws. */
 
 import { dayKey } from './day-words.js';
 import { pagesMarked } from './hl-keys.js';
@@ -74,14 +62,15 @@ const same = (a, b) => canon(a) === canon(b);
 const later = (phone, file) => (stamp(file) > stamp(phone) ? file : phone);
 
 /**
+ * ── Highlights and notes (rules 2-4) ──
  * @typedef {{ notes: number, highlights: number, bookmarks: number, links: number, notebooks: number, journal: number,
- *   journalNotebooks: number, plans: number, readMarks: number, planReadings: number, recordings: number, songs: number, playlists: number }} MergeAdded
- *   planReadings: read in a plan that was here already
+ * journalNotebooks: number, plans: number, readMarks: number, planReadings: number, recordings: number, songs: number, playlists: number }} MergeAdded
+ * planReadings: read in a plan that was here already
  * @typedef {{ recordings: number, songs: number, playlists: number, places: number }} MergeFull
- *   what the file held that a full shelf had no room for (the phone's own all stay; lw-data-21)
+ * what the file held that a full shelf had no room for (the phone's own all stay; lw-data-21)
  * @typedef {{ added: MergeAdded, already: number, newer: number, twins: number, full?: MergeFull }} MergeCounts
  * @typedef {{ stores: Record<string, any>, counts: MergeCounts, missingMedia: string[], skipped: string[], took: string[] }} MergeResult
- *   took: the phone's entries and notes whose place the file's newer copy took (rule 3), by id
+ * took: the phone's entries and notes whose place the file's newer copy took (rule 3), by id
  */
 
 /* ── highlights and notes (rules 2-4) ────────────────────────────────── */
@@ -213,9 +202,11 @@ const end = (e) => { const o = obj(e); return [o.type, o.key, o.start, o.end, o.
 /** @param {any} l */
 const linkTwin = (l) => (l && l.source && l.target ? end(l.source) + '>' + end(l.target) : '');
 
-/** The photos and voice notes that only the phone's copy of an entry names stay in the file's copy of it, each after the part it
- *  followed: they were deleted with the week (rule 1). A moment newer then, so the other device takes them from here.
- *  @param {any} entry @param {any} phone */
+/**
+ * What only the phone's copy names is put into the file's, after the part it followed (rule 1). Its time is a moment
+ * later, so that the other device takes them too.
+ * @param {any} entry @param {any} phone
+ */
 function keepMedia(entry, phone) {
   const blocks = arr(entry.blocks).slice(), named = new Set(blocks.map((b) => b && b.mediaId));
   arr(phone.blocks).forEach((b, i, all) => {
@@ -257,8 +248,7 @@ function mergePlans(phone, file, counts) {
     // keep the record's own key order, so a merge that adds nothing writes nothing
     const ticks = chosen === p ? Object.assign({}, obj(p.ticks), obj(r.ticks), obj(p.ticks)) : joinTicks(chosen, p);
     const next = Object.assign(copy(chosen), { id: p.id, ticks: copy(ticks) });
-    // A run joined from another id carries the later of the two stamps, so the file's own copy of this run (same id)
-    // judged next time is not "newer" than the join it is already in (a second merge then changes nothing).
+    // The later of the two stamps, so that a second merge changes nothing.
     if (!sameId && typeof (p.updated ?? r.updated) === 'number') next.updated = Math.max(stamp(p), stamp(r));
     if (sameId && chosen === r && !same(p, r)) counts.newer++; else counts.already++;
     counts.added.planReadings += tickCount(next) - tickCount(p);
@@ -366,8 +356,7 @@ function mergeAudioLibrary(phone, file, { added, full }) {
   const url = (/** @type {any} */ r) => String((r && (r.url || r.key)) || JSON.stringify(r));
   const out = Object.assign({}, copy(F), copy(P));
   if ('saved' in P || 'saved' in F) {
-    // Rule 1 (lw-data-20): a newest-first cut at the shelf's 100 pushed the phone's own saved recordings off for the
-    // file's newer ones. The phone's all stay; the file's fill the room left, newest first.
+    // Rule 1: the phone's all stay, and the file's fill what room is left, the newest first.
     const savedAt = (/** @type {any} */ r) => num(r && r.savedAt);
     const all = joinByTime(arr(P.saved), arr(F.saved), url, savedAt, Infinity);
     const mine = new Set(arr(P.saved).filter((r) => r != null).map(url));
@@ -430,7 +419,6 @@ function journalStats(entries, phone, file) {
 
 /* ── the whole merge ─────────────────────────────────────────────────── */
 /**
- * Merge a backup's stores into the phone's.
  * @param {Record<string, any>} phone  the phone's stores, as an export reads them
  * @param {Record<string, any>} file   the backup's stores (backupStoresOf)
  * @param {{ validate?: (name: string, value: any) => string[], phoneMediaIds?: string[], fileMediaIds?: string[] }} [opts]
@@ -498,8 +486,7 @@ export function mergeBackup(phone, file, opts) {
 }
 
 /**
- * A backup's stores, whatever its age: the v2/v3 `stores` block, or a v1 file's JSON strings in `data` for the
- * given store names (an unreadable one is left out, as Restore leaves it).
+ * From `stores`, or from a v1 file's JSON strings in `data`; what cannot be read is left out.
  * @param {any} parsed @param {readonly string[]} [names]
  * @returns {Record<string, any>}
  */
