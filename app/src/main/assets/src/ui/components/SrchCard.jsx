@@ -237,6 +237,7 @@ export function SrchCard({ entry, terms, onSelect, isDirect, memo = '', where = 
     return whyLine(sm.whyMatched(whyText(doc), hlTerms || [], terms || [], { kjv: kjvFound, meaning: byMeaning })) || (entry.byTopic ? 'on this topic' : '');
     // eslint-disable-next-line react-hooks/exhaustive-deps -- termsKey and typedKey are the term lists by value.
   }, [why, doc, termsKey, typedKey, kjvFound, byMeaning]);
+  const swapped = reason.split(' → ');   // (heard as "shepherd found as pastor")
   // A text only the meaning search found names the passage the model matched: the snippet quotes the window that opens there,
   // where the reader will land, not the typed words' densest window further on, which the places list offers.
   const placeStart = cardPlaceStart(entry, doc);
@@ -354,7 +355,7 @@ export function SrchCard({ entry, terms, onSelect, isDirect, memo = '', where = 
       <div className="srch-card-snippet" lang={lang} dir={lang === 'he' ? 'rtl' : undefined}>
         <SrchSnippet marks={other ? entry.marks : undefined} text={body || ''} terms={hlTerms} typed={terms} start={story ? 0 : titled ? undefined : placeStart} around={titled || other ? null : spot} />
       </div>
-      {why || reason ? <div className="srch-card-why">{why || reason}</div> : null}
+      {why || reason ? <div className="srch-card-why">{swapped[1] ? <>{swapped[0]} <span aria-label="found as">→</span> {swapped[1]}</> : why || reason}</div> : null}
     </button>
   );
   const reprints = (also || []).filter((r) => r && r.doc);
