@@ -8,7 +8,7 @@ import { SongFiles, songFileName } from './song-files.js';
 import * as TABLE from './song-times-table.js';
 import { hasSungLines, shortTimes, sungTimes } from './song-times.js';
 import { shortId } from './song-sort.js';
-import { letterLines, songWords, sameLine } from './song-words.js';
+import { letterLines, songWords, sameLine, sungLine } from './song-words.js';
 import { SONG_VOTE_KEYS, loadSongVotes, voteOf, setSongVote, voteToSend, downVotedIds, flushSongVotes, pendingSongVotes, _resetSongVotesForTests } from './song-votes.js';
 import { mergeVotesMaps } from './song-votes-backup.js';
 import { decodeSongsRoute, encodeSongsRoute, pushSongsFrame, popSongsFrame, SONGS_SCREEN } from './songs-route.js';
@@ -875,6 +875,13 @@ describe('the words under a song', () => {
       expect(w.of).toBe('wtlb1:come');
       expect(w.at).toEqual([]);
     });
+  });
+
+  it('what the maker told the machine, and who sings, are no words to read', () => {
+    const told = ['[Genre / Vibe: West Coast hip-hop, modern trap.', 'Instrumentation: Heavy 808 sub-bass, crisp trap drums.', 'Vocals: Male rap vocals. You can specify a male rap lead]', 'Emotional, Intimate]', '*(Verse 1 – The Deception)*', '(Bridge (Hook)'];
+    expect(told.map(sungLine)).toEqual(told.map(() => ''));
+    expect(['Voice 2: Not by might, not by power', 'All: Walls come down', 'They’re from *The Volumes of Truth*', 'Ask anything: He hears [Chorus]'].map(sungLine))
+      .toEqual(['Not by might, not by power', 'Walls come down', 'They’re from The Volumes of Truth', 'Ask anything: He hears']);
   });
 
   describe('sameLine', () => {

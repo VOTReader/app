@@ -21,6 +21,8 @@ const MUSIC = /\b(?:build|final|end|outro|repeat|parte?|choir|spoken|sung|scream
 const SUNG = /\b(?:i|i['’](?:m|ll|ve)|you|your|you['’]re|me|my|we|our|us|let|he|his|him|god|lord|yahushua|yahuwah|jesus|are|oh+|yeah|hallelujah)\b/i;
 const NAMED = new RegExp('^[^\\p{L}(]*' + PART + '(?:\\s*/\\s*' + PART + ')?(?:\\s*\\([^)]*\\))?\\s*(?:[\\])]?$|([:\\u2013\\u2014-])\\s*(.*)$)', 'iu');
 const TAIL = new RegExp('\\s*\\(' + PART + '[^()]*\\)?$', 'i');
+/** What the maker told the machine, in a bracket over several lines: what is left open, its end, and a line between the two. */
+const OPEN = /\[[^\]]*$|^[^[]*\]/, ORDER = /^\W*(?:genre|vibe|instrumentation|vocals|style|tempo|mood|bpm)\b[^.!?]{0,20}:/i;
 
 /**
  * A line as it is sung: without the part's name and the notes for the music that songwriters write between the words ("Verse 1",
@@ -28,7 +30,8 @@ const TAIL = new RegExp('\\s*\\(' + PART + '[^()]*\\)?$', 'i');
  * @param {string} raw @returns {string}
  */
 export function sungLine(raw) {
-  let t = raw.replace(/[\u200b\u200c\u200e\u200f\u202a-\u202e\u2060-\u2069\ufeff]|\*\*|\[[^\]]*\]/g, '').replace(/^[\s#_]+|[\s_]+$/g, '').replace(TAIL, '');
+  let t = raw.replace(/[\u200b\u200c\u200e\u200f\u202a-\u202e\u2060-\u2069\ufeff]|\*|\[[^\]]*\]/g, '').replace(OPEN, '').replace(/^[\s#_]+|[\s_]+$/g, '').replace(/^(?:voice\s*\d+|all)\s*:\s*/i, '').replace(TAIL, '').replace(TAIL, '');
+  if (ORDER.test(t)) return '';
   const named = NAMED.exec(t);
   if (named) t = named[2] && !MUSIC.test(named[2]) && (named[1] === ':' || SUNG.test(named[2])) ? named[2] : '';
   if (/^\([^()]*\)$/.test(t) && (/^\((?:inspired by|<)/i.test(t) || (MUSIC.test(t) && !SUNG.test(t)))) t = '';
