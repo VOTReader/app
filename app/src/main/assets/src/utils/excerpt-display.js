@@ -23,3 +23,6 @@
 export function normalizeExcerptDisplay(text) {
   return (text || '').replace(/([,;:!?]|[a-z]\.)([A-Z])/g, '$1 $2');
 }
+
+/** Words in quotation marks; a passage that begins with its own has one pair, not two. @param {string} text */
+export const inQuotes = (text) => '“' + (text[0] === '“' ? text.slice(1).replace(/”$/, '') : text) + '”';

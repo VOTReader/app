@@ -5,6 +5,7 @@ import { composeNotesExport, notesExportFilename, shareNotesExport } from '../..
 import { noteSourceInFull } from '../../utils/note-source.js';
 import { shareNote } from '../../utils/share-note.js';
 import { clearNoteDraft, noteWritten } from '../../utils/note-draft.js';
+import { cutAtWord } from '../../utils/cut-at-word.js';
 import { deleteNoteWithUndo, noteCanKeepHighlight } from '../../utils/annotation-undo.js';
 import { uncoveredLine } from '../../renderer/mark-overlap.js';
 import { NoteDeleteChoice } from '../components/NoteDeleteChoice.jsx';
@@ -279,8 +280,8 @@ export function NotesIndexScreen({ onBack, onOpenNote, onEditNote, onMoveNote, o
   };
   /** @param {any} note */
   const rowMenu = (note) => ({ label: 'Note options: ' + noteSourceLabel(note), onClick: () => setNoteMenu(note) });
-  /** @param {any} note */
-  const noteHead = (note) => (noteWritten(note) || normalizeExcerptDisplay(note.fullText) || noteSourceLabel(note)).slice(0, 120);
+  /** Its own words, or where it stands. @param {any} note */
+  const noteHead = (note) => { const own = noteWritten(note), head = cutAtWord(own, 120); return !own ? noteSourceLabel(note) : head === own ? own : head + '…'; };
 
   const emptyAll = (
     <EmptyState icon="note" title="No notes yet"

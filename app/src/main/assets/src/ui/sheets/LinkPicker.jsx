@@ -21,7 +21,7 @@ import { isTextKind } from '../../utils/bookmark-source.js';
 import { psalmName } from '../../utils/chapter-name.js';
 import { cutAtWord } from '../../utils/cut-at-word.js';
 import { pageKeyOf } from '../../utils/hl-keys.js';
-import { normalizeExcerptDisplay } from '../../utils/excerpt-display.js';
+import { inQuotes, normalizeExcerptDisplay } from '../../utils/excerpt-display.js';
 
 /** @type {any[]} the app's own pages are no place a link goes to */
 const NO_PAGES = [];
@@ -326,7 +326,7 @@ export function LinkPicker({ sourceKey, sourceLabel, sourceStart, sourceEnd, sou
               <h2 className="ui-sheet-title" id="link-picker-done" ref={headRef} tabIndex={-1}>Linked to {linkedTo}</h2>
             </div>
             <p className="rd-note navpick-success-text">
-              {(shortSource ? 'From “' + shortSource + '”' : 'From these words') + (sourceLabel ? ' in ' + psalmName(sourceLabel) : '') + '.'}
+              {(shortSource ? 'From ' + inQuotes(shortSource) : 'From these words') + (sourceLabel ? ' in ' + psalmName(sourceLabel) : '') + '.'}
             </p>
             <div className="rd-link-done-foot">
               <button type="button" className="ui-btn is-text navpick-undo" onClick={undoLastLink} aria-label="Undo this link">Undo</button>

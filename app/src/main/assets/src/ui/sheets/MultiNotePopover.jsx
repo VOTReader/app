@@ -6,7 +6,7 @@
    beside the tap (12-24).
    ═══════════════════════════════════════════════════════════════════════ */
 
-import { normalizeExcerptDisplay } from '../../utils/excerpt-display.js';
+import { inQuotes, normalizeExcerptDisplay } from '../../utils/excerpt-display.js';
 import { relativeDate } from '../../utils/dates.js';
 import { ActionSheet } from '../components/SelectField.jsx';
 import { NoteDot, noteColor } from '../components/NoteRow.jsx';
@@ -20,7 +20,7 @@ export function MultiNotePopover({ payload, onClose, onPick }) {
       actions={notes.map((n) => ({
         id: n.groupId,
         lead: <span className="ui-row-lead"><NoteDot color={noteColor(n)} /></span>,
-        label: n.body || (n.fullText ? '“' + normalizeExcerptDisplay(n.fullText) + '”' : 'Empty note'),
+        label: n.body || (n.fullText ? inQuotes(normalizeExcerptDisplay(n.fullText)) : 'Empty note'),
         sub: [relativeDate(n.updated || n.created), ...(n.notebookIds || []).map((/** @type {string} */ id) => NotebookStore.get(id)).filter(Boolean).map((/** @type {any} */ nb) => nb.name)].join(' · '),
         keepOpen: true,   // onPick closes it as it opens the note
         onSelect: () => onPick(n.groupId),

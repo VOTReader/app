@@ -3007,7 +3007,7 @@
     .vot-large-text .ui-btn { max-width: 100%; white-space: normal; text-align: center; padding-block: 6px; }   /* long names ran out of their sides */
     .ui-btn:disabled { opacity: 0.5; cursor: default; }
     /* The check: a ring when off, filled with a tick (or a dash, part of it) when on; .is-radio shows a dot instead. */
-    .ui-check { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: var(--r-round); box-shadow: inset 0 0 0 1.5px var(--text-3); color: var(--accent-ink); }
+    .ui-check { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 6px; box-shadow: inset 0 0 0 1.5px var(--text-3); color: var(--accent-ink); }
     .ui-check svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
     .ui-check:is([data-state="on"], [data-state="some"]) { background: var(--accent); box-shadow: none; }
     .ui-check:not([data-state="on"], [data-state="some"]) > svg { display: none; }   /* an unchecked box draws no tick */
@@ -4417,6 +4417,7 @@
       display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
       overflow: hidden;
     }
+    .vot-large-text .navpick-link-ep-label { display: block; }
     .navpick-link-arrow { align-self: center; color: var(--gold-dim); font-size: var(--fs-16); flex-shrink: 0; }
     .picker-find { gap: 6px; margin: 10px 0 4px; }
     .picker-find > .ui-i { margin-right: 4px; }
@@ -4914,6 +4915,7 @@
     .jrn-kept-memo { margin: var(--sp-3) var(--gutter); }
     .nb-picker-list .ui-row-title { flex: 1; min-width: 0; text-align: left; }
     /* An unpicked choice wears an empty ring the tick's size, so each row says it can be picked. */
+    :is(.nb-picker-list, .select-sheet-options) .ui-row-mark.is-tick { border-radius: 6px; }   /* several may be picked: a box, not the ring of one choice */
     :is(.nb-picker-list, .select-sheet-options) .ui-row-mark.is-off { box-sizing: border-box; border: 1.5px solid var(--text-3); background: transparent; }
     .nb-picker-new { display: flex; flex-wrap: wrap; gap: 8px; }   /* Create ran off the sheet at 180% */
     .nb-picker-new .ui-field { flex: 1 1 10em; min-width: 0; }

@@ -184,6 +184,7 @@ export function AppShellSheets({
       {notebookPickerTarget && (
         <NotebookPickerSheet
           groupId={notebookPickerTarget}
+          quiet={!!noteSheetTarget}
           onClose={() => setNotebookPickerTarget(null)}
         />
       )}
