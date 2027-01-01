@@ -48,7 +48,7 @@ function Choosing({ value, onChange, onClose, children, ...rest }) {
     .map((o) => (edit && o.id === value ? { ...o, desc: 'Reading now' } : o));
   const stays = shown.filter((id) => listed(shown.filter((x) => x !== id)).includes(id));   // the one he reads, or the only whole Bible
   return (
-    <SelectSheet {...rest} title="Bible translation" value={value} options={rows} many={edit ? shown : undefined} stays={stays}
+    <SelectSheet {...rest} near={false} title="Bible translation" value={value} options={rows} many={edit ? shown : undefined} stays={stays}
       onClose={close} back={edit ? () => { door.current.focus(); setEdit(false); } : undefined}
       onChange={edit ? (id) => show(shown.includes(id) ? shown.filter((x) => x !== id) : [...shown, id]) : onChange}
       top={(

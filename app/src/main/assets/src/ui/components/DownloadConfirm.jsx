@@ -75,7 +75,7 @@ export function DownloadConfirmSheet({ open, onClose, title, add = [], remove = 
   if (!open) return null;
   if (picking && voice) {
     return (
-      <VoicePickSheet open onClose={() => setPicking(false)} title="Which voice to download" value={voice.value}
+      <VoicePickSheet open near={false} onClose={() => setPicking(false)} title="Which voice to download" value={voice.value}
         options={voice.options} onChange={voice.onPick} />
     );
   }

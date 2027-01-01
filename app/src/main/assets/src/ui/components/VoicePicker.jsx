@@ -39,7 +39,7 @@ export function voiceOptions({ readers = null, first = null } = {}) {
  * Rows from voiceOptions, or the door's own (`options`); the rest is SelectSheet's.
  * @param {{ open: boolean, onClose: () => void, title: string, value: string, onChange: (id: string) => void,
  * first?: { id: string, label: string, desc?: string } | null, options?: any[] | null,
- * id?: string, eyebrow?: string, note?: string, portal?: boolean, sub?: any, top?: any, children?: any, className?: string }} props
+ * id?: string, eyebrow?: string, note?: string, portal?: boolean, near?: boolean, sub?: any, top?: any, children?: any, className?: string }} props
  */
 export function VoicePickSheet({ first = null, options = null, className = '', ...rest }) {
   return (
