@@ -12,7 +12,7 @@
    Taken back, the second leaves readers with the first, which shows every photo. The build before the first would call
    each one missing, with a delete beside it. So true never goes out to somebody who may not have had false.
    ═══════════════════════════════════════════════════════════════ */
-export const NEW_ONES_KEPT = false;
+export const NEW_ONES_KEPT = true;
 
 /** localStorage, which a clearing spares: since when something may stand in the kept place (ms). It is written before anything is. */
 export const KEPT_SINCE_KEY = 'vot-media-kept';
