@@ -34,7 +34,7 @@ import { finishResults } from './stage-finish.js';
 import { rankWords } from './stage-rank.js';
 import { titlesStage } from './stage-titles.js';
 import { wordForms } from './word-forms.js';
-import { slipCost, slipRank, nearestWord, otherForm, realWord, mayBeSlip, standsBeside, sound } from './near-word.js';
+import { slipCost, slipRank, nearestWord, otherForm, realWord, mayBeSlip, standsBeside, sound, soundCh } from './near-word.js';
 import { expandContractions, kjvEncode, kjvEncodeAt } from './tokenize.js';
 import { snippet, snippetAt, snippetAround, landingSpot, highlightSpans, matchExcerpt, morePlaces, findPlaces, whyMatched } from './snippet.js';
 import {
@@ -583,13 +583,14 @@ function heardAs(word, nearly) {
   if (!SOUNDS || SOUNDS.of !== msIndex) {
     SOUNDS = { of: msIndex, words: new Map() };
     for (const w of msIndex._index.keys()) {
-      const k = /^[a-z]+$/.test(w) ? sound(w) : '';
-      if (k) SOUNDS.words.set(k, (SOUNDS.words.get(k) || []).concat(w));
+      if (!/^[a-z]+$/.test(w)) continue;
+      const k = sound(w), ch = soundCh(w);
+      for (const key of [k, ch && 'ch ' + ch]) if (key) SOUNDS.words.set(key, (SOUNDS.words.get(key) || []).concat(w));
     }
   }
   const bare = (/** @type {string} */ k) => k.replace(/\./g, '');
-  let alike = SOUNDS.words.get(s) || [];
-  if (nearly && !alike.length && bare(s).length >= SOUND_LONG) for (const [k, words] of SOUNDS.words) if (damerau(bare(k), bare(s), 1) <= 1) alike = alike.concat(words);
+  let alike = (SOUNDS.words.get(s) || []).concat((word.includes('ch') && SOUNDS.words.get('ch ' + s)) || []);
+  if (nearly && !alike.length && bare(s).length >= SOUND_LONG) for (const [k, words] of SOUNDS.words) if (k[2] !== ' ' && damerau(bare(k), bare(s), 1) <= 1) alike = alike.concat(words);
   let best = null;
   let bestFar = Infinity;
   for (const w of alike) {

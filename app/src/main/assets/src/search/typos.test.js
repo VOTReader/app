@@ -15,7 +15,7 @@ beforeAll(async () => {
         136: { 20: 'And Og king of Bashan, for His mercy endures forever.' } },
       proverbs: { 6: { 9: 'How long will you slumber, O sluggard?', 10: 'A little sleep, a little slumber, and the odds are against you.' } },
       daniel: { 5: { 6: 'The joints of his loins were loosened.' }, 6: { 16: 'They cast Daniel into the den of lions.' } },
-      matthew: { 5: { 3: 'Blessed are the poor in spirit.' }, 7: { 24: 'A wise man built his house on the rock.', 25: 'A mouse on the rock was seen by a horse.' }, 8: { 10: 'I have not found such great faith, not even in Israel!' }, 9: { 28: 'Do you believe that I am able to do this?' },
+      matthew: { 5: { 3: 'Blessed are the poor in spirit.', 45: 'He sends rain on the righteous.' }, 7: { 24: 'A wise man built his house on the rock.', 25: 'A mouse on the rock was seen by a horse.' }, 8: { 10: 'I have not found such great faith, not even in Israel!' }, 9: { 28: 'Do you believe that I am able to do this?' },
         21: { 22: 'Believing, you will receive.' }, 25: { 32: 'As a shepherd divides his sheep from the goats.', 33: 'The goats on the left, the holy ones on the right.' }, 27: { 50: 'He yielded up the ghost.', 54: 'Truly this was the Son of God.' } },
       john: { 18: { 38: 'Pilate said to Him, What is truth?' } },
       acts: { 19: { 27: 'The temple of the great goddess Diana is despised.' } },
@@ -49,7 +49,7 @@ describe('a slip', () => {
     'in the begining god creatd': ['begining: beginning, creatd: created', 'Genesis 1:1'],   // (though "begin" is a word of it)
     'slambour': ['slambour: slumber', 'Proverbs 6:9'], 'wat is truth': ['wat: what', 'John 18:38'], 'holy goast': ['goast: ghost', undefined], 'goast': ['goast: goats', undefined],
     'isreal': ['isreal: israel', 'Matthew 8:10'],   // (no "is real")
-    'faroh': ['faroh: pharaoh', 'Exodus 5:2'],
+    'faroh': ['faroh: pharaoh', 'Exodus 5:2'], 'ritchous': ['ritchous: righteous', 'Matthew 5:45'],
     'the lordis my shepherd': ['lordis: lord is', 'Psalms 23:1'], 'inthe beginning god': ['inthe: in the', 'Genesis 1:1'], 'kirjathjerim': ['kirjathjerim: kirjath jearim', '1 Samuel 7:1'], 'longtime': ['longtime: long time', '1 Samuel 7:1'],
     'chosen by godd': ['godd: god', '1 Peter 2:4'], 'the sun of god': ['sun: son', 'Matthew 27:54'],
   }))('%s', async (q, [changed, first]) => {

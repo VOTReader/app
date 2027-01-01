@@ -91,6 +91,10 @@ export function sound(w) {
   s = s.replace(/([a-z])\1+/g, '$1');
   return s.replace(/\./g, '').length < SOUND_MIN ? '' : s;
 }
+/** A t said as ch. */
+const AS_CH = /t(?=u(?:r[aei]|e\b|ne|a|ou)|eou)/;
+/** How a word sounds with its t said so ("rapcher" is rapture, "ritchous" righteous); '' for a word without one. @param {string} w */
+export const soundCh = (w) => (AS_CH.test(w) ? sound(w.replace(AS_CH, 'ch')) : '');
 
 /**
 * The nearest of the words `docs` counts (word -> texts holding it) to a misspelt one: by what the slip costs (slipCost),
