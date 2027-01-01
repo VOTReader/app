@@ -1313,7 +1313,7 @@ export function songQueue(desc) {
 export function songTrack(song) {
   const url = song ? songAssetUrl(song) : '';
   if (!song || !url) return null;
-  return { key: SONG_KEY_PREFIX + song.id, title: song.t, sub: songAlbumLabel(song), url, readerCode: '', partLabel: song.v || null };
+  return { key: SONG_KEY_PREFIX + song.id, title: songTitle(song), sub: songAlbumLabel(song), url, readerCode: '', partLabel: song.v || null };
 }
 
 /** Test seam: forget the loaded catalog. */
