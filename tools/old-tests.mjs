@@ -26,9 +26,6 @@ const SINCE = [
   ['tools/e2e-contrast.mjs', `click('button[aria-label^="Open The Bible"]')`, "click('.pl-pick-main', '^the bible')"], ['tools/e2e-contrast.mjs', "click('.pl-pick-main', '^ruth')", `click('.pl-pick-box[aria-label="Ruth"]')`],
   ['tools/e2e-contrast.mjs', "click('.pl-pick-main', '^genesis')", `click('.pl-pick-box[aria-label="Genesis"]')`],
   ['tools/e2e-phone-fit.mjs', '/^New$/', '/^New plan$/'], ['tools/e2e-phone-fit.mjs', '/^Open The Bible$/', '/^The Bible\\d/'],
-  // off window since 2027-01-01: nobody read them there
-  ['tools/smoke.js', "'applyDOMLinks', 'snapRangeToWords',", "'applyDOMLinks',"], ['tools/smoke.js', "'VersePickerScreen', 'LetterExcerptPickerScreen',", ''],
-  ['tools/e2e-restore-fresh.mjs', "typeof window.hasAnyPendingStores === 'function' && !window.hasAnyPendingStores()", "!!document.querySelector('.home-root')"],
 ];
 
 const git = (/** @type {string} */ cwd, /** @type {string[]} */ ...a) => execFileSync('git', a, { cwd, encoding: 'utf8', maxBuffer: 1 << 28, stdio: ['pipe', 'pipe', 'pipe'] });
@@ -117,13 +114,15 @@ function tests(cwd, words) {
   return bad ? 1 : 0;
 }
 
-/** The old walks, as they were, over today's app. @param {string} cwd @param {string[]} names */
-function walks(cwd, names) {
+/** The old walks, as they were, over today's app. Without a name: those whose file is gone. The others run every night as they are now, and
+ *  what smoke did, start and pages do. @param {string} cwd @param {string[]} names */
+async function walks(cwd, names) {
   const own = spare(cwd), o = old(cwd);
   put(own, [...new Set([...o.walkTools, ...o.tools, LIST])]);
   for (const [f, then, now] of SINCE) writeFileSync(join(own, f), readFileSync(join(own, f), 'utf8').replaceAll(then, () => now));
   if (run(own, 'npm run -s build') !== 0) throw new Error('the app does not build');
-  return run(own, 'node tools/walks.mjs --jobs 2 ' + names.join(' '));
+  const then = (await import(pathToFileURL(join(own, LIST)).href)).WALKS, gone = then.filter((/** @type {any} */ w) => w.id !== 'smoke' && !existsSync(join(cwd, 'tools', w.run.split(' ')[0])));
+  return run(own, 'node tools/walks.mjs --jobs 2 ' + (names.length ? names : gone.map((/** @type {any} */ w) => w.id)).join(' '));
 }
 
 /** For good: a commit on this branch. @param {string} cwd */
