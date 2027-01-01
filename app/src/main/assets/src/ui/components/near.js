@@ -4,6 +4,7 @@
    stylesheet reads in that window alone. */
 
 import { barRoom } from '../sheets/google-bar.js';
+import { inThisBible } from '../../renderer/mark-keys.js';
 import { markPieces } from '../../utils/passage-copy.js';
 
 /** Pairs with app.css's "A WINDOW WITH ROOM" block: 500 px of height keeps a phone on its side out. */
@@ -61,11 +62,11 @@ const barFoot = () => Math.max(0, ...Array.from(document.querySelectorAll('.top-
 
 /**
  * The box around a mark on the page, all its lines; null where none of it is drawn. Of a study note that stands twice
- * on the page (renderer/mark-keys.js) it is the copy with this key.
+ * on the page (renderer/mark-keys.js) it is the copy with this key; of two Bibles side by side, the one pressed.
  * @param {string} groupId @param {string} hlKey
  */
 export function markBox(groupId, hlKey) {
-  const here = (/** @type {Element} */ m) => { const copy = m.closest('[data-hl-also]'); return !copy || copy.getAttribute('data-hl-key') === hlKey; };
+  const here = (/** @type {Element} */ m) => { const copy = m.closest('[data-hl-also]'); return inThisBible(m) && (!copy || copy.getAttribute('data-hl-key') === hlKey); };
   const marks = markPieces(groupId).filter(here).map((m) => m.getBoundingClientRect()).filter((r) => r.width);
   return marks.length ? { top: Math.min(...marks.map((r) => r.top)), bottom: Math.max(...marks.map((r) => r.bottom)),
     left: Math.min(...marks.map((r) => r.left)), right: Math.max(...marks.map((r) => r.right)) } : null;

@@ -25,6 +25,9 @@ const _st = sharedState('mark-keys', () => ({ second: false }));
 /** @param {any} el @returns {boolean} */
 export const inSecond = (el) => (_st.second = el instanceof Element && !!el.closest('.is-beside'));
 
+/** Is it in the Bible words were last taken up in? On a page with one, always. @param {Element} el */
+export const inThisBible = (el) => !el.closest('.two-bibles') || !!el.closest('.is-beside') === _st.second;
+
 /** The block whose own key it is. @param {ParentNode} root @param {string} key @returns {HTMLElement | null} */
 export const keyedBlock = (root, key) => {
   const is = '[data-hl-key="' + key.replace(/"/g, '\\"') + '"]';
