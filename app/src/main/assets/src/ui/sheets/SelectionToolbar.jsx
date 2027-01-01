@@ -183,11 +183,11 @@ const SHEET_ROUND = 20;
     the sheet; where that is too little room, its beginning. Otherwise a finger chose the words, and what it did stays in
     sight: their end with the handle Android hangs under it, or their start ('start') where it drew that up the page. An end
     below the screen counts as not seen: the start stays, so a select-all moves nothing. `top`: the first line that shows now.
+    `gap`: the air under the words, by itself a line, where the end handle hangs.
     @param {{ selTop: number, selBottom: number, sheetTop: number, viewportH: number, lineH: number, maxScrollDown: number,
-      maxScrollUp?: number, keep?: 'whole' | 'start' | 'end', top?: number, cover?: number }} a
+      maxScrollUp?: number, keep?: 'whole' | 'start' | 'end', top?: number, cover?: number, gap?: number }} a
     @returns {{ scroll: number, pad: number }} */
-export function selectionClearance({ selTop, selBottom, sheetTop, viewportH, lineH, maxScrollDown, maxScrollUp = 0, keep = 'end', top = 0, cover = top }) {
-  const gap = Math.min(Math.max(lineH, 32), 80);   // the end handle hangs about a line under the words
+export function selectionClearance({ selTop, selBottom, sheetTop, viewportH, lineH, maxScrollDown, maxScrollUp = 0, keep = 'end', top = 0, cover = top, gap = Math.min(Math.max(lineH, 32), 80) }) {
   let scroll;
   if (keep === 'whole') {
     const spare = sheetTop - cover - (selBottom - selTop), start = Math.floor(selTop - cover);
@@ -753,6 +753,7 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
         selTop: rect.top, selBottom: rect.bottom, sheetTop: under ? vh : seat ? seat.top : vh - h - (room ? 24 : 0), viewportH: vh,
         lineH: lh > 0 && isFinite(lh) ? lh : 28, maxScrollDown: col.scrollHeight - col.clientHeight - col.scrollTop,
         maxScrollUp: col.scrollTop, keep, top: under ? cover : top, cover,
+        gap: room && !seat ? 0 : undefined,   // the sheet beside them has its own: with more, it came up after the words, from under a finger on its buttons
       });
       // The page's name steps aside as the page is read down (MiniTitleBand): there, its room is the words'.
       const down = clear(bands - (title ? title.getBoundingClientRect().height : 0));
