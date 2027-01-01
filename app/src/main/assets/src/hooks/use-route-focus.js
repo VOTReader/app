@@ -101,38 +101,37 @@ export function liveRouteRoot(doc) {
 }
 
 /**
+ * A control as it was left: its name, which of that name it is, and where it stands on the page. @typedef {{ sig: string, n: number, at?: number }} Opener
+ */
+
+/**
  * Known by its name and its place among controls of that name. Never a field.
- * @param {Element | null} el @param {Element | null} root @returns {{ sig: string, n: number } | null}
+ * @param {Element | null} el @param {Element | null} root @returns {Opener | null}
  */
 export function describeOpener(el, root) {
   if (!el || !root || el === root || !root.contains(el) || el.matches(EDITABLE)) return null;
   const sig = signature(el);
-  const same = [...root.getElementsByTagName(el.tagName)].filter((e) => signature(e) === sig && isLive(e));
-  const n = same.indexOf(el);
-  return n < 0 ? null : { sig, n };
+  const all = [...root.getElementsByTagName(el.tagName)].filter(isLive);
+  const at = all.indexOf(el);
+  return at < 0 ? null : { sig, n: all.slice(0, at).filter((e) => signature(e) === sig).length, at };
 }
 
-/** @param {{ sig: string, n: number } | null} desc @param {Element | null} root @returns {HTMLElement | null} */
+/** @param {Opener | null} desc @param {Element | null} root @returns {HTMLElement | null} */
 export function findOpener(desc, root) {
   if (!desc || !root) return null;
   const tag = desc.sig.slice(0, desc.sig.indexOf('|'));
-  const all = [...root.getElementsByTagName(tag)];
-  const same = all.filter((e) => signature(e) === desc.sig && isLive(e));
-  if (same[desc.n]) return /** @type {HTMLElement} */ (same[desc.n]);
-  // A row's name can have changed meanwhile ("· 40% read"): the one of the same kind with the longest common start,
-  // when that is long and only one has it.
+  const all = /** @type {HTMLElement[]} */ ([...root.getElementsByTagName(tag)].filter(isLive)), sigs = all.map(signature);
+  const same = all.filter((_e, i) => sigs[i] === desc.sig);
+  if (same[desc.n]) return same[desc.n];
+  // A row's name can have changed meanwhile ("· 40% read", "Pace, 3 letters a day"): the one of the same kind with the
+  // longest common start, when it stands where the row stood, or when that start is long and only one has it.
   const kind = desc.sig.slice(0, desc.sig.indexOf('|', tag.length + 1) + 1);
   const old = desc.sig.slice(kind.length);
-  const need = Math.min(24, old.length);
-  let best = null; let bestLen = 0; let tie = false;
-  for (const e of all) {
-    const sig = signature(e);
-    if (!sig.startsWith(kind) || !isLive(e)) continue;
-    const name = sig.slice(kind.length);
-    let k = 0; while (k < name.length && k < old.length && name[k] === old[k]) k++;
-    if (k > bestLen) { best = e; bestLen = k; tie = false; } else if (k === bestLen && k > 0) tie = true;
-  }
-  return /** @type {HTMLElement | null} */ (best && bestLen >= need && !tie ? best : null);
+  const alike = sigs.map((sig) => { let k = 0; if (sig.startsWith(kind)) while (k < old.length && sig[kind.length + k] === old[k]) k++; return k; });
+  const most = alike.reduce((a, b) => Math.max(a, b), 0), likest = all.filter((_e, i) => alike[i] === most);
+  const there = desc.at == null ? undefined : all[desc.at];
+  if (most > 2 && there && likest.includes(there)) return there;
+  return most > 0 && most >= Math.min(24, old.length) && likest.length === 1 ? likest[0] : null;
 }
 
 /**
@@ -183,12 +182,12 @@ export function focusQuietly(el) {
  */
 export function createRouteFocus(doc) {
   const raf = (/** @type {() => void} */ cb) => (typeof requestAnimationFrame === 'function' ? requestAnimationFrame(cb) : setTimeout(cb, 16));
-  /** @type {Map<string, Array<{ key: string, opener: { sig: string, n: number } | null }>>} */
+  /** @type {Map<string, Array<{ key: string, opener: Opener | null }>>} */
   const stacks = new Map();
   let screen = ''; let tab = ''; let overlay = false; /** @type {string | null} */ let sub = null; let unit = '';
   /** @type {string | null} */ let lastKey = null; let lastTab = '';
   /** What last had focus on the live page: { key, n, desc } (n: which focus it was; desc null: focus left the page for the bar, the player). */
-  /** @type {{ key: string, n: number, desc: { sig: string, n: number } | null } | null} */ let lastFocus = null; let heard = 0;
+  /** @type {{ key: string, n: number, desc: Opener | null } | null} */ let lastFocus = null; let heard = 0;
   let interacted = false; let scheduled = false; let gen = 0; let attached = false; let pressed = 0;
   /** A page that gives its focus to a place of its own as it opens has moved it since. */
   /** @type {Element | null} */ let focusAtChange = null;
@@ -255,7 +254,7 @@ export function createRouteFocus(doc) {
   const focusLost = () => { const a = doc.activeElement; return !a || a === doc.body || !a.isConnected; };
 
   /** Give focus to the opener (when one is named and draws in time), else the heading. */
-  const land = (/** @type {{ sig: string, n: number } | null} */ opener, resumed = false) => {
+  const land = (/** @type {Opener | null} */ opener, resumed = false) => {
     const my = ++gen;
     const before = focusAtChange && focusAtChange.isConnected ? focusAtChange : doc.body;
     const until = now() + DRAW_MS;
@@ -267,7 +266,8 @@ export function createRouteFocus(doc) {
         if (cur.matches(EDITABLE)) return; // a field being typed in: never
         // A sheet or menu still holding focus: wait while it closes (Quick settings > Settings), never take it.
         if (cur.closest(DIALOG)) { if (now() < holdUntil) raf(attempt); return; }
-        if (cur !== before) return; // the reader (or the page) moved it
+        // The reader (or the page) moved it. The title is only what a question that went with the page left ("Don't save") gave.
+        if (cur !== before && !(opener && cur === routeHeading(liveRouteRoot(doc)))) return;
       }
       const root = liveRouteRoot(doc);
       const found = opener ? findOpener(opener, root) : null;
@@ -338,7 +338,7 @@ export function createRouteFocus(doc) {
     let under = stack.length - 2;
     while (under > 0 && screenOf(stack[under].key) === screenOf(lastKey) && stack[under].key !== key) under--;
     const at = !opened && under >= 0 && stack[under].key === key ? under : -1;
-    /** @type {{ sig: string, n: number } | null} */ let opener = null;
+    /** @type {Opener | null} */ let opener = null;
     if (at >= 0) { stack.length = at + 1; opener = stack[at].opener; } // a return: Back by any road
     else stack.push({ key, opener: null });
     stacks.set(tab, stack.length > STACK_CAP ? stack.slice(-STACK_CAP) : stack);
