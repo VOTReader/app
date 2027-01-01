@@ -54,7 +54,7 @@ function recentLine(entry, lab, now = new Date()) {
 /** The Reading plans row's line: the plan that Read offers too and where it stands, or what a plan is. @param {any[]} runs usePlans' @param {Date} [now] */
 export function plansLine(runs, now = new Date()) {
   if (!runs.length) return 'A little each day';
-  const { v } = leadPlan(runs, now), first = v.name + ' · ' + (v.state === 'paused' ? 'paused' : v.state === 'soon' ? 'starts ' + v.when : 'day ' + v.of + ' of ' + v.total);
+  const { v } = leadPlan(runs, now), first = v.name + ' · ' + (v.state === 'paused' ? 'paused' : v.state === 'soon' ? 'starts ' + v.when : v.state === 'done' ? v.label.replace('D', 'd') : 'day ' + v.of + ' of ' + v.total);
   return runs.length > 1 ? first + ' · and ' + (runs.length - 1) + ' more' : first;
 }
 
