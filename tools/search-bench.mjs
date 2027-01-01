@@ -154,8 +154,9 @@ function firstOnScreen(r) {
 const cardPasses = (f, c) => {
   if (f.card === 'bible' && c.level === 'verse') {
     const p = f.p;
-    // the card's range holds the verse (or either verse of a merged pair, tri); plain Matthew is Matthew on both sides
-    return bibleBook(p.bookId) === bibleBook(c.bookId) && pairHolds(p, c);
+    const alt = (c.alt || []).map((a) => /^bible\/([^:]+):(\d+):(\d+)$/.exec(a)).filter(Boolean).map((m) => ({ bookId: m[1], chapter: +m[2], verse: +m[3] }));
+    // the card's range holds the verse, or another the row takes (or either verse of a merged pair, tri); plain Matthew is Matthew on both sides
+    return [c, ...alt].some((x) => bibleBook(p.bookId) === bibleBook(x.bookId) && pairHolds(p, x));
   }
   if (f.card === 'letter' && c.level === 'unit') {
     const L = (g[(g.VotSearchData.VOLUME_COLLECTIONS.find((v) => v.id === c.col) || {}).dataVar] || []).find((l) => l.id === c.unit);
