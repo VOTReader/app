@@ -29,6 +29,7 @@ import { mergeBackup, backupStoresOf } from './backup-merge.js';
 import { beginRestoreUndo, endRestoreUndo, MERGE_RESULT_KEY, MERGE_UNDO_DB, REPLACE_UNDO_LS_KEYS } from './merge-undo.js';
 import { dayKey } from './day-words.js';
 import { deviceCopy } from './device-word.js';
+import { spaceCount } from './disk-full.js';
 import { KEPT_SINCE_KEY } from '../stores/kept-step.js';
 import { pagesMarked } from './hl-keys.js';
 import { leaveAddress } from './opening.js';
@@ -806,8 +807,7 @@ export function createBackupFlow(ctx) {
         const mediaTotal = Array.isArray(parsed.media)
           ? parsed.media.reduce((s, m) => s + (m && typeof m.size === 'number' ? m.size : 0), 0) : 0;
         if (mediaTotal > 0 && navigator.storage && typeof navigator.storage.estimate === 'function') {
-          // Chrome that has cleared the site under the open page never answers this until it is started again: the restore goes on without the note.
-          spaceNote = formatImportSpaceWarning(mediaTotal, await Promise.race([navigator.storage.estimate(), new Promise((r) => { setTimeout(r, 2000, null); })]));
+          spaceNote = formatImportSpaceWarning(mediaTotal, await spaceCount());
         }
       } catch (_e) { /* advisory only — never blocks the import */ }
 

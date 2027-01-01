@@ -55,7 +55,7 @@ import { showToast, hideToast } from './toast.js';
 import { openYourData } from './your-data-link.js';
 import { storeLabel } from './store-labels.js';
 import { deviceCopy } from './device-word.js';
-import { isQuotaError } from './disk-full.js';
+import { isQuotaError, spaceCount } from './disk-full.js';
 
 /* ─── Constants ─────────────────────────────────────────────────────── */
 
@@ -506,8 +506,7 @@ async function _assessImpl() {
   /** @type {boolean | null} */
   var persisted = null;
 
-  // (no answer at all once Chrome has cleared the site under the open page, until Chrome itself is started again)
-  try { estimate = await Promise.race([storage.estimate(), new Promise(function (r) { setTimeout(r, 5000, null); })]); } catch (_e) { /* best-effort */ }
+  estimate = await spaceCount(5000, storage);
   try {
     persisted = (typeof storage.persisted === 'function')
       ? await storage.persisted()

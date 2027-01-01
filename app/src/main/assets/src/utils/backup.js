@@ -31,7 +31,7 @@ import { deviceCopy } from './device-word.js';
 import { copyNoteDrafts } from './note-draft.js';
 import { JOURNAL_DRAFT_KEY, journalDraftsSince, storeJournalDrafts } from './journal-drafts.js';
 import { RESTORE_INFLIGHT_KEY, parseRestoreMarker } from './restore-marker.js';
-import { isQuotaError } from './disk-full.js';
+import { isQuotaError, spaceCount } from './disk-full.js';
 
 /**
  * @typedef {{ store: any, method: string }} ExportableEntry
@@ -124,7 +124,7 @@ export function base64ToBlob(b64, mime) {
 export async function _defaultStorageEstimate() {
   try {
     if (typeof navigator !== 'undefined' && navigator.storage && typeof navigator.storage.estimate === 'function') {
-      const est = await navigator.storage.estimate();
+      const est = await spaceCount();
       return {
         quota: est && typeof est.quota === 'number' ? est.quota : null,
         usage: est && typeof est.usage === 'number' ? est.usage : null,

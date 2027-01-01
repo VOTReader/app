@@ -50,7 +50,7 @@
 
 import { downloadsWait, networkType, onGateChange } from './download-gate.js';
 import { askToKeepStorage, inIosTab } from './keep-storage.js';
-import { isQuotaError } from './disk-full.js';
+import { isQuotaError, spaceCount } from './disk-full.js';
 
 export const RELAY = 'https://audio.votreader.workers.dev/';
 /* Past the browser's own cache: the copy that counts goes into Cache Storage. Its cache kept a second one for a day (the
@@ -202,10 +202,9 @@ export function supported() {
 }
 
 async function _estimate() {
-  try {
-    const est = await navigator.storage.estimate();
-    if (est && typeof est.quota === 'number' && typeof est.usage === 'number') _free = Math.max(0, est.quota - est.usage);
-  } catch (_e) { _free = -1; }
+  const est = await spaceCount();
+  if (!est) _free = -1;
+  else if (typeof est.quota === 'number' && typeof est.usage === 'number') _free = Math.max(0, est.quota - est.usage);
   // Whether this browser has promised to keep the downloads (persisted() asks nothing of the listener; the first
   // download asks with persist()). False: it may clear them when space runs low, and the Downloads screen says so.
   try { if (navigator.storage.persisted) _persisted = (await navigator.storage.persisted()) === true; } catch (_e) { /* unknown */ }
