@@ -1,26 +1,7 @@
-/* Backup data plane — export-payload build + import-apply (U1/U14).
-   ──────────────────────────────────────────────────────────────────
-   Export/Import is the only FULL backup in VOTReader (no cloud sync,
-   no account; Android's Google backup carries only the daily
-   SnapshotStore JSON, ds-backup 2026-10-23). Per
-   [[user-data-paramount]] this is one of the most load-bearing
-   surfaces in the codebase, so the DATA path is extracted here as
-   pure, dependency-injected functions that can be exercised
-   end-to-end against the real stores + a fake IndexedDB — a true
-   export → wipe → import → reload round-trip (backup.test.js).
-
-   SettingsScreen owns only the UI ORCHESTRATION around these:
-   the "Preparing…/Importing…" toasts, the confirm dialog + summary,
-   the degraded-store precondition guard, the completion toast, the
-   reload timer, and the PlatformBridge.saveToFile / pickImportFile
-   wiring. Everything that touches user DATA lives here.
-
-   Nothing in this module reaches a global: every store, adapter,
-   media store, validator, and clock is passed in via the ctx object.
-   That is what makes the round-trip test possible without loading the
-   whole bundle-b global surface — and it keeps the data path honest
-   about exactly what it depends on.
-*/
+/* The data of a backup: what Export writes and what Import lands. Export and Import are the only full backup there is
+   (Android's own carries the daily snapshot), so everything here gets its stores, validator and clock through ctx and
+   reaches no global: backup.test.js runs a whole export → wipe → import → reload. The sheets, toasts and the reload are
+   backup-flow.js's. */
 
 import { validateV3MediaMetadata, findUnsafeKey } from './import-validators.js';
 import { applyBackupMeta, readBackupMeta } from './song-votes-backup.js';
@@ -48,17 +29,15 @@ export const DEFAULT_MEDIA_LIMIT_BYTES = 100 * 1024 * 1024;
  *  fontStyle from this). */
 export const DEFAULT_DATA_LS_KEYS = ['vot-state'];
 
-/** The rule a payload's `counts` block was written with, stamped on it as
- *  `countsVersion` so an import recounts each file by its own writer's rule.
- *  Absent = 1: every backup written before 2026-09-25 counted a `{ list }`
- *  store's keys, so it declares 1 journal entry however many it holds.
- *  2 = countStoreRecords. */
+/**
+ * By which rule a file's `counts` were written (its `countsVersion`): an import recounts by its writer's own. Absent is
+ * 1, which counted a `{ list }` store's keys; 2 is countStoreRecords.
+ */
 export const COUNTS_VERSION = 2;
 
 /**
- * Whether a v1/v2 restore writes this file's `stores` block, or (false) its V1 `data` strings: the one test
- * applyImportPayload makes, shared with the counts sheet (backup-verify summarizeBackupManifest) so the sheet
- * counts what the restore will write. An ABSENT stamp is v1, as validateImportEnvelope reads it.
+ * Whether a version 1 or 2 restore writes the file's `stores` block, or its old `data` strings: asked by
+ * applyImportPayload and by the counts sheet, so the sheet counts what will be written. No stamp is version 1.
  * @param {any} parsed
  * @returns {boolean}
  */
@@ -68,12 +47,8 @@ export function readsStoresBlock(parsed) {
 }
 
 /**
- * How many records one store carries in a backup: the rule behind the
- * `counts` block both builders write, BAK3's import reconciliation
- * (verifyImportCounts) and Verify's summary (backup-verify.js). An array
- * counts its items; a `{ list: [...] }` store (vot-journal,
- * vot-journal-notebooks, vot-notebooks) counts its list, not its one key; any
- * other object counts its keys; a flag or other scalar counts 1.
+ * How many records a store carries in a backup: an array its items, a `{ list }` store its list, any other object its
+ * keys, a single value 1.
  * @param {any} value  one entry of a payload's `stores` block
  * @returns {number}
  */
@@ -85,9 +60,7 @@ export function countStoreRecords(value) {
 }
 
 /**
- * countsVersion 1, the rule a payload without `countsVersion` was written
- * with. Kept only so verifyImportCounts can recount those files the way their
- * writer did; nothing writes it any more.
+ * The rule of files without `countsVersion`, only for recounting them.
  * @param {any} value
  * @returns {number}
  */
@@ -102,11 +75,7 @@ function _countsV1(value) {
  * @returns {Blob}
  */
 export function base64ToBlob(b64, mime) {
-  // U19: validate the FULL base64 string up front. validateMediaRecord only
-  // sniffs the first ~100 chars (import-validators), so a record can pass that
-  // yet carry corruption deeper in. atob throws on bad input anyway (the import
-  // media loop catches it), but a precise check gives a clear error + defends
-  // any future caller that doesn't wrap this in try/catch.
+  // The whole string: validateMediaRecord looks at the first 100 characters only.
   if (typeof b64 !== 'string' || b64.length % 4 !== 0 || !/^[A-Za-z0-9+/]*={0,2}$/.test(b64)) {
     throw new Error('base64ToBlob: malformed base64 input');
   }
@@ -117,8 +86,7 @@ export function base64ToBlob(b64, mime) {
 }
 
 /**
- * Best-effort storage-estimate read, feature-detected. Returns raw
- * bytes (quota + usage) or nulls if the API is unavailable / throws.
+ * The browser's quota and usage in bytes, or nulls.
  * @returns {Promise<{ quota: number | null, usage: number | null }>}
  */
 export async function _defaultStorageEstimate() {
@@ -149,26 +117,17 @@ export async function _defaultStorageEstimate() {
  */
 
 /**
- * `problems` on an `ok:true` result names the stores whose CONTENT may be one
- * change behind — not a reason to withhold the backup, only to say so.
+ * `problems` on ok:true: the stores that may be one change behind. Something to say, no reason to keep the backup back.
  * @typedef {(
- *   | { ok: true, payload: any, problems: string[], unreadable?: string[] }
- *   | { ok: false, reason: 'media-limit' }
- *   | { ok: false, reason: 'read-failure', problems: string[] }
+ * | { ok: true, payload: any, problems: string[], unreadable?: string[] }
+ * | { ok: false, reason: 'media-limit' }
+ * | { ok: false, reason: 'read-failure', problems: string[] }
  * )} BuildExportResult
  */
 
 /**
- * Names of stores/flags NOT in the 'loaded' state (still 'pending' or
- * dropped to 'degraded') — a store in either state keeps this session's
- * writes ONLY in its in-memory overlay/queue (cached-store.js
- * `_shouldDefer`), so a builder that reads straight from IDB after the
- * durability barrier would miss them and ship a stale-but-valid-looking
- * snapshot. No `getState()` counts as loaded (LS-only stores, plain test
- * fakes never model hydration state).
- *
- * These names ride out on `problems` with `ok:true`: hydration failing is not
- * a reason to refuse the only backup this app has (see the builders' doc).
+ * The stores not 'loaded': what they got this session is only in memory, and a read from IndexedDB misses it. Without
+ * getState() a store counts as loaded.
  * @param {StoresMap} storesMap
  * @param {FlagMap} flagMap
  * @returns {string[]}
@@ -186,31 +145,17 @@ function _unloadedStores(storesMap, flagMap) {
 }
 
 /**
- * The half of an export v2 and v3 share (v15-code-health-07: it was two copies).
- *
- * U6/W2.2: a store still 'pending' or 'degraded' keeps this session's writes
- * only in its overlay/queue, and the reads below go STRAIGHT TO IDB — so the
- * exported bytes are the durable truth minus this session's edits. Name it,
- * ship it: `staleProblems` travels out on the ok:true result.
- *
- * S1: flush any in-flight store writes to IDB BEFORE reading. Stores _save()
- * fire-and-forget and the loops below read STRAIGHT FROM IDB (the durable
- * truth), so an edit made moments before Export could otherwise be missed from
- * the ONLY backup. whenSaved() resolves false when that store's last put
- * REJECTED (never rejects itself) — a store in that state is one change behind
- * on disk, which is a caption on the backup, not a reason to refuse it. Mirrors
- * the import durability barrier (applyImportPayload).
- *
- * Read failures are the separate, fatal kind (`exportProblems`): the bytes are
- * genuinely absent, and the caller aborts rather than write a backup that LOOKS
- * complete but dropped a store — the worst failure for the ONLY backup.
- *
+ * The stores as they stand in IndexedDB. First every save under way must land, or an edit made just before Export would
+ * be missing.
+ * A store that is not loaded, or whose last write failed, is named (`staleProblems`) and exported all the same.
+ * A read that failed is the other kind (`exportProblems`): those bytes are missing, and the caller stops rather than
+ * write a backup that only looks whole.
  * @param {Record<string, { store: any, method: string }>} storesMap
  * @param {Record<string, any>} flagMap
  * @param {any} idbAdapter
  * @param {string[]} dataLsKeys  the localStorage keys carried as `data` (the boot shim)
  * @param {{ libraryNotOpened?: boolean, deadline?: ReturnType<typeof _exportDeadline> }} [opts]  lw-engine-17d: the database refused
- *   to open (a full phone); lw-engine-18: the export's shared read deadline (its own when none is given)
+ * to open (a full phone); lw-engine-18: the export's shared read deadline (its own when none is given)
  * @returns {Promise<{ staleProblems: string[], exportProblems: string[], data: Record<string, string>, stores: Record<string, any>, meta: Record<string, any> | null, unreadable: string[], fromMemory: string[], sessionOnly: string[] }>}
  */
 export async function _collectStoresForExport(storesMap, flagMap, idbAdapter, dataLsKeys, opts) {
@@ -223,9 +168,8 @@ export async function _collectStoresForExport(storesMap, flagMap, idbAdapter, da
   const _saveTargets = [...Object.values(storesMap).map(({ store }) => store), ...Object.values(flagMap)];
   // lw-engine-18: a save that has not landed in EXPORT_SAVE_WAIT_MS is one that failed (a full disk stops answering).
   const saveResults = await _allSavedWithin(_saveTargets, EXPORT_SAVE_WAIT_MS);
-  /* lw-engine-16: a store whose save failed (a full disk) is exported as the reader sees it - what its save would have
-     written - not as the older copy on disk: the banner offers Back up now to keep exactly that work. Only a loaded
-     store (an unloaded one's session edits sit in its queue: staleProblems above) that can say so. */
+  /* A loaded store whose save failed is exported as the reader sees it, not as the older copy on the disk: "Back up
+     now" is offered to keep just that. */
   /** @type {Set<string>} */
   const fromScreen = new Set();
   saveResults.forEach((ok, i) => {
@@ -253,16 +197,13 @@ export async function _collectStoresForExport(storesMap, flagMap, idbAdapter, da
   const stores = {};
   /** data-3: stores whose record is broken (a DataError): the backup goes on without them and says so. @type {string[]} */
   const unreadable = [];
-  /* lw-engine-17: a full phone ends with the browser force-closing the database, and a restart cannot open it with no
-     room: every read below throws, and what is on screen is the whole library. A loaded store's own copy is exported
-     then (unmerged: there is no disk copy), so Back up now still writes it. A store that never loaded has no copy worth
-     the name (its edits sit in a queue over an unread disk): that stays the loud abort. */
+  /* On a full phone the browser closes the database and every read throws: then a loaded store's own copy is exported.
+     One that never loaded has none. */
   const onScreenCopy = (/** @type {string} */ name, /** @type {any} */ s) => !staleProblems.includes(name) && !!s && typeof s.exportValue === 'function';
   /** @type {string[]} */
   const fromMemory = [];
-  /* lw-engine-17d: the database refused to open (a phone full when the app opened): no store ever loaded, and what is
-     on screen is what the reader added since. Each store's session copy is exported then, named session-only, so the
-     reader keeps it when the app closes (restore with Merge adds it back). Without the refusal it stays the abort. */
+  /* The database refused to open, so no store ever loaded: what was added this session is exported, and named as that
+     (a Merge adds it back). */
   const sessionCopy = (/** @type {string} */ name, /** @type {any} */ s) => !!(opts && opts.libraryNotOpened) && staleProblems.includes(name) && !!s && typeof s.exportValue === 'function';
   /** @type {string[]} */
   const sessionOnly = [];
@@ -294,22 +235,16 @@ export async function _collectStoresForExport(storesMap, flagMap, idbAdapter, da
   // data-rest-n1: Liked Songs (IDB meta's votes map) ride beside the stores.
   /** @type {Record<string, any> | null} */
   let meta = null;
-  // Best effort: an unreadable votes map never costs the reader the rest of the backup.
-  // lw-data-18 (refuter): still best effort, but NAMED: a file without the Liked Songs is not the whole library, and
-  // a caller that gates Delete everything on 'saved' must hear so ('partial').
+  // Missing votes do not stop the backup, but are named: the file is not the whole library then.
   try { meta = await deadline.race(readBackupMeta(idbAdapter), 'song-votes'); } catch (e) { backupWarn('export: meta read failed', 'song-votes', e); unreadable.push('song-votes'); }
   // An unreadable store is named once, as unreadable, not also as a change that may be missing.
   return { staleProblems: staleProblems.filter((n) => !unreadable.includes(n) && !fromMemory.includes(n) && !sessionOnly.includes(n)), exportProblems, data, stores, meta, unreadable, fromMemory, sessionOnly };
   } finally { if (ownDeadline) deadline.stop(); }
 }
 
-/* lw-engine-18 (APK on vot_play36, the phone full when the app opened): Back up now stayed on 'Preparing export…' for
-   good. On a full disk the database stops answering: a merge save waits inside its store lock on a read or put that
-   never settles, so whenSaved() never settles, and every read after it waits the same way. Each wait on the disk in an
-   export is bounded: a save not landed by EXPORT_SAVE_WAIT_MS counts as failed (the store goes out as the reader sees
-   it), and every read after is bounded by EXPORT_READ_WAIT_MS (a read that has not answered counts as a read
-   failure: the on-screen or session copy, else the loud abort). After one read has gone unanswered the rest fail at
-   once, so twenty stores that never answer cost one wait, not twenty. */
+/* On a full disk the database stops answering, and a wait for it would never end. So every wait has a limit: a save not
+   landed in time counts as failed, a read not answered as a read failure, and after one such read the rest fail at
+   once. */
 /** How long the export waits for the stores' last saves to land. */
 export const EXPORT_SAVE_WAIT_MS = 5000;
 /** How long one read of an export may wait on the database. */
@@ -323,9 +258,8 @@ function _exportTimeout(what) {
 }
 
 /**
- * The bound on an export's reads: each read that has not answered in `ms` fails, and once one has, the database is
- * taken as not answering and every later read fails at once. A slow disk that does answer is read in full, however
- * many photos it holds; a disk that never answers costs one wait, not one per store.
+ * Each read that has not answered in `ms` fails, and then every later one at once. A slow disk that does answer is read
+ * in full.
  * @param {number} ms
  * @returns {{ race: <T>(p: Promise<T>, what: string) => Promise<T>, stop: () => void }}
  */
@@ -347,7 +281,7 @@ export function _exportDeadline(ms) {
 }
 
 /**
- * whenSaved() for every target, each false once `ms` has passed without an answer.
+ * whenSaved() of each; false once `ms` has passed.
  * @param {any[]} targets
  * @param {number} ms
  * @returns {Promise<boolean[]>}
@@ -360,35 +294,22 @@ async function _allSavedWithin(targets, ms) {
   } finally { clearTimeout(timer); }
 }
 
-/** Whether a photo or voice note can be read to its end: its record can stand while its file is gone or cut short (the power went
- *  while it was being written). @param {any} blob @returns {Promise<boolean>} */
+/**
+ * Can this photo or voice note be read to its end? Its record can stand while its file is gone or cut short. @param
+ * {any} blob @returns {Promise<boolean>}
+ */
 export function readable(blob) {
   return !blob.size || !blob.slice ? Promise.resolve(true) : blob.slice(-1).arrayBuffer().then((/** @type {ArrayBuffer} */ b) => b.byteLength > 0, () => false);
 }
 
 /**
- * Build a v3 streaming-export MANIFEST + the ordered media blob list
- * (BACKUP-STREAMING-PLAN.txt). Unlike the v2 writer (backup-v2.fixture.js), media is NOT
- * base64-inlined: the manifest carries per-blob METADATA only, and the blobs are
- * returned separately for the container codec (writeContainer) to stream as raw
- * frames — so peak memory is the (small) store data + one blob at a time, which
- * is what makes GB-scale export safe.
- *
- * Same loud-abort contract as the v2 writer had (U6): any store/media read
- * failure returns { ok:false, reason:'read-failure', problems } so the caller
- * never writes a silently-incomplete backup. And the same never-empty rule: a
- * store still 'pending'/'degraded', or whose write did not land, still exports
- * and comes back on `problems` with `ok:true` (see the v2 writer's doc in backup-v2.fixture.js for
- * why refusing there would strand the reader). The two share `_unloadedStores`
- * + the whenSaved-capture and the whole store read (_collectStoresForExport).
- *
- * The flush + store/data read is _collectStoresForExport, shared with
- * the v2 writer in backup-v2.fixture.js (the P5 fold, BACKUP-STREAMING-PLAN.txt; v15-code-health-07):
- * only the media half differs.
- *
+ * The manifest of a backup and its media in order. Of the media the manifest holds only the facts; writeContainer
+ * streams the bytes one by one, so only one is in memory.
+ * A read that fails gives { ok: false, reason: 'read-failure', problems }; a store that could not save comes back on
+ * `problems` with ok: true (_collectStoresForExport).
  * @param {BuildExportCtx} ctx
  * @returns {Promise<{ ok:true, manifest:any, manifestBytes:number, mediaEntries: Array<{id:string, blob:Blob}>, problems:string[], unreadable?:string[], broken?:number }
- *   | { ok:false, reason:'read-failure', problems:string[] }>}
+ * | { ok:false, reason:'read-failure', problems:string[] }>}
  */
 export async function buildV3Manifest(ctx) {
   const {
@@ -404,10 +325,7 @@ export async function buildV3Manifest(ctx) {
   try {
   const { staleProblems, exportProblems, data, stores, meta, unreadable, fromMemory, sessionOnly } = await _collectStoresForExport(storesMap, flagMap, idbAdapter, dataLsKeys, { libraryNotOpened: !!ctx.libraryNotOpened, deadline });
 
-  // Media: per-blob METADATA for the manifest + the blob refs (SAME order) for
-  // the container to stream. No base64, no size cap (streaming is bounded). The
-  // manifest `size` is the ACTUAL blob byte length — readContainer checks each
-  // frame's length against it, so it must be the real size.
+  // In the same order as the blobs. `size` must be the real length: readContainer checks each piece against it.
   /** @type {Array<any>} */
   const mediaMeta = [];
   /** @type {Array<{id:string, blob:Blob}>} */
@@ -436,8 +354,8 @@ export async function buildV3Manifest(ctx) {
     broken = ids.length;
   } catch (e) {
     backupWarn('media export failed', e);
-    // lw-engine-17: with the database closed (the stores came from the screen) the photos and memos are out of reach
-    // too; the backup of everything else is worth more than none, and the toast names what it lacks.
+    // With the database closed the media are out of reach too: everything else is worth keeping, and the reader is told
+    // what it lacks.
     if (fromMemory.length || sessionOnly.length) { mediaMeta.length = 0; mediaEntries.length = 0; unreadable.push('journal media'); }
     else exportProblems.push('journal media');
   }
@@ -467,22 +385,16 @@ export async function buildV3Manifest(ctx) {
     media: mediaMeta,
   };
   if (meta) /** @type {any} */ (manifest).meta = meta;
-  // lw-engine-19 (review MED 2): a file of one session's additions (the library refused at open) says so itself, so
-  // Verify and the restore sheet never take it for the whole library, and Replace with it is not offered.
+  // The file says itself that it holds one session's additions, so that nobody takes it for the library.
   if (sessionOnly.length) /** @type {any} */ (manifest).sessionOnly = sessionOnly.slice();
-  // UTF-8 size of the manifest frame as it will be written. Android's native
-  // import refuses a manifest over StorageManager.MAX_V3_MANIFEST_SIZE (16 MiB);
-  // exposing the size lets the export UI warn while the data still lives on
-  // this device instead of at restore time on a wiped phone.
+  // For the warning while the data is still here: Android refuses a manifest over 16 MiB.
   const manifestBytes = new TextEncoder().encode(JSON.stringify(manifest)).length;
   return { ok: true, manifest, manifestBytes, mediaEntries, problems: staleProblems, unreadable, broken, ...(sessionOnly.length ? { sessionOnly } : {}) };
   } finally { deadline.stop(); }
 }
 
 /**
- * Resolve a store's durability barrier without throwing. `true` for a
- * store with no whenSaved() (LS-mode / never-written); the store's own
- * promise otherwise.
+ * Has its last save landed? True for a store without whenSaved().
  * @param {any} s
  * @returns {Promise<boolean>}
  */
@@ -490,22 +402,11 @@ function _whenSaved(s) {
   return (s && typeof s.whenSaved === 'function') ? s.whenSaved() : Promise.resolve(true);
 }
 
-// ── Shared import apply (folds the v2 applyImportPayload + the v3 applyV3) ──
-// The LS reseed, the v2-shape store/flag apply, and the U1 durability barrier
-// were duplicated verbatim across both appliers (only the MEDIA handling — v2
-// base64 decode vs v3 streamed frames — and applyImportPayload's V1 fallback
-// genuinely differ). These three helpers are the single source of truth for the
-// shared parts (the BACKUP-STREAMING-PLAN P5 fold). Module-private; covered by
-// the applyImportPayload + applyV3 integration tests.
+// ── What both ways of importing share: the localStorage fields, the stores and flags, and waiting for the writes ──
 
 /**
- * Reseed the localStorage shim keys from a backup's `data` map: clear each known
- * key, then restore the string value of each one the backup carries.
- * W10: only those keys. A v1 file carries every vot-* key of its day; writing
- * them all back left an old copy of each store in localStorage for good, and the
- * stores seed from that copy when IndexedDB comes back empty, so a later wipe
- * revived the old library instead of the auto-restore. The stores get their
- * records from the backup itself (the V1 fallback below).
+ * Put back the localStorage fields the backup carries. Only the known ones: a version 1 file holds a copy of every
+ * store, and left in localStorage it would bring the old library back after a later wipe.
  * @param {Record<string, any> | null | undefined} dataObj
  * @param {string[]} dataLsKeys
  */
@@ -513,9 +414,7 @@ function _reseedLsData(dataObj, dataLsKeys) {
   dataLsKeys.forEach((k) => {
     try { localStorage.removeItem(k); } catch (_e) { /* non-fatal */ }
   });
-  // n4-03: the journal re-key's stamp (JOURNAL_REKEY_STAMP, stores/journal-mark-rekey.js;
-  // backup.test.js pins the two spellings together). A restored backup's position
-  // keys get the first, position-aware pass on the boot after the reload.
+  // JOURNAL_REKEY_STAMP (stores/journal-mark-rekey.js): the restored marks get the first, position-aware pass.
   try { localStorage.removeItem('vot.journalRekey'); } catch (_e) { /* non-fatal */ }
   const lsData = dataObj || {};
   dataLsKeys.forEach((k) => {
@@ -528,10 +427,7 @@ function _reseedLsData(dataObj, dataLsKeys) {
 }
 
 /**
- * n4-01: an import RESTORES. A merge store writes the backup as it is
- * (CachedStore.replaceExact) instead of merging it newest-wins with the
- * device's copy, which kept every record edited since the backup. Every
- * import path (v1, v2, v3) comes through here.
+ * As the backup has it (CachedStore.replaceExact): a merge would keep every record edited since.
  * @param {any} store
  * @param {string} method
  * @param {any} data
@@ -542,26 +438,16 @@ function _restoreStore(store, method, data) {
 }
 
 /**
- * dl5 (2026-11-04): the device's own localStorage copies of words in a store the
- * import has just replaced. They belong to the old library, and they outlived the
- * restore: the journal editor takes a draft back when it is newer than the entry
- * it names (JRNL-1), and a restored entry carries the backup's older stamp, so the
- * first open of it showed the device's words and its exit save wrote them over the
- * restore; a note draft (utils/note-draft.js) was offered over the restored note the
- * same way; the New-Entry marker counted a restored entry a second time on its next
- * save. Dropped only for a store this backup restored: a store it does not carry is
- * left as it is, its drafts with it. What another tab wrote down since this restore began
- * (its marker) stays. Keys: JournalEditorScreen.jsx JOURNAL_DRAFT_KEY
- * and JRN_NEW_ENTRY_STATS_KEY, note-draft.js NOTE_DRAFT_KEY
- * (ui/screens/JournalEditorScreen.restore.test.jsx pins the spellings together).
+ * This device's own drafts of words in a store that was just replaced: newer than the restored entry, they would be
+ * written over it. Dropped only for a store the backup carried. What another tab wrote since this restore began stays.
+ * Keys: JournalEditorScreen.jsx JOURNAL_DRAFT_KEY and JRN_NEW_ENTRY_STATS_KEY, note-draft.js NOTE_DRAFT_KEY.
  * @type {Record<string, string[]>}
  */
 const DRAFTS_OF_STORE = {
   'vot-journal': ['vot-journal-draft', 'vot-journal-new-entry-stats'],
   'vot-notes': ['vot-note-draft'],
 };
-/** Every localStorage key a Replace rewrites or drops (the shim, the re-key stamp, the drafts): Undo keeps them
- *  (merge-undo.js REPLACE_UNDO_LS_KEYS; merge-undo.test.js pins the two together). */
+/** Every localStorage key a Replace touches: Undo keeps them (merge-undo.js REPLACE_UNDO_LS_KEYS). */
 export const RESTORE_LS_KEYS_TOUCHED = DEFAULT_DATA_LS_KEYS.concat(['vot.journalRekey'], ...Object.values(DRAFTS_OF_STORE));
 
 /** @param {string} name a store the import just restored */
@@ -575,13 +461,8 @@ function _dropDraftsOf(name) {
 }
 
 /**
- * Apply a v2-shape `stores` object to the IDB-backed stores + flags: SKIP any
- * section that fails shape validation (so a corrupt section can't overwrite good
- * data), and any section computed from a skipped one (backup-related.js: a skipped
- * journal keeps its stats too), call the store's import method otherwise,
- * set/clear each flag. Returns
- * the failure tallies for the caller to fold into its running totals (its media
- * step also contributes to importFailures).
+ * The stores and flags. A section that fails its check is skipped, so that it cannot replace good data, and with it
+ * what was computed from it (backup-related.js). Returns what failed.
  * @param {Record<string, any>} storesObj
  * @param {StoresMap} storesMap
  * @param {FlagMap} flagMap
@@ -602,8 +483,7 @@ function _applyStoresAndFlags(storesObj, storesMap, flagMap, validateStorePayloa
       backupWarn('skipping store with invalid payload:', name, violations);
     }
   }
-  // Review 11-26: a part computed from a skipped part's records goes with it, or it would describe records that
-  // never landed (only ever fewer writes: each one is a part that passed its own check, now not written).
+  // Else it would describe records that never landed.
   const withThem = storesSkippedWith(invalid, (name) => name in storesObj && name in storesMap);
   if (withThem.length) backupWarn('skipping stores computed from a skipped store:', withThem);
   for (const name of Object.keys(storesMap)) {
@@ -623,7 +503,7 @@ function _applyStoresAndFlags(storesObj, storesMap, flagMap, validateStorePayloa
 }
 
 /**
- * data-rest-n1: merge a backup's `meta` (Liked Songs) into this device. 1 on a failed write, else 0.
+ * Merge a backup's Liked Songs into this device. 1 on a failed write, else 0.
  * @param {unknown} meta @param {any} idbAdapter
  * @returns {Promise<number>}
  */
@@ -634,11 +514,7 @@ async function _applyMeta(meta, idbAdapter) {
 }
 
 /**
- * The U1 durability barrier: wait for every store + flag write to durably land in
- * IDB before returning (the caller reloads right after, and `_save` is
- * fire-and-forget — returning early would drop the just-imported data). Media is
- * already durable (its put() is awaited by the caller). whenSaved never rejects;
- * `false` means that store's write failed. The note drafts' copy follows the key
+ * Wait until every store and flag has landed: the caller reloads next. The note drafts' copy follows the key that
  * _dropDraftsOf took away, or the next start would bring them back (note-draft.js).
  * @param {StoresMap} storesMap
  * @param {FlagMap} flagMap
@@ -655,21 +531,9 @@ async function _awaitDurability(storesMap, flagMap, keepDrafts) {
 }
 
 /**
- * BAK3 — verify the manifest's `counts` integrity block against what actually
- * landed during import. The counts (per-store record counts + `_media`) are
- * written at export but, before this, nothing read them: a truncated container,
- * a partial media decode, or a hand-edited manifest could import with a silent
- * shortfall on the user's ONLY backup.
- *
- * Returns a list of human-readable mismatch strings (empty when everything
- * reconciles). Pure + side-effect-free so the data path stays testable; the
- * caller surfaces/logs the result. ADVISORY — a mismatch never fails the import
- * (a forward-compat store the importer doesn't apply still reconciles here,
- * because we compare the manifest's counts to the manifest's own payload, not to
- * the live store). Absent/legacy `counts` (v1 backups) → [] (nothing to verify).
- * Each store is recounted by the rule its file was written with
- * (`countsVersion`, see COUNTS_VERSION).
- *
+ * The file's own counts against its own payload and the media that landed: what differs, in words; [] when all agrees
+ * or there are no counts. Never a reason to fail the import. Each store is recounted by the file's own rule
+ * (COUNTS_VERSION).
  * @param {any} manifest - the manifest/parsed envelope (has .counts, .stores)
  * @param {number} mediaApplied - media records successfully written this import
  * @returns {string[]}
@@ -678,11 +542,8 @@ export function verifyImportCounts(manifest, mediaApplied) {
   const counts = manifest && manifest.counts;
   if (!counts || typeof counts !== 'object') return [];
   const stores = (manifest && manifest.stores) || {};
-  // Recounted by today's rule, a backup written before countsVersion existed
-  // would read "vot-journal 5/1" and tell the reader that journal entries which
-  // all restored did not. A rule newer than this app cannot be recounted, so
-  // its store counts go unchecked rather than guessed at; `_media` counts
-  // frames under every rule and is always checked.
+  // By today's rule an older file would seem to lack entries that are all there. A newer rule than this app knows is
+  // not guessed at; `_media` is always checked.
   const version = manifest.countsVersion === undefined ? 1 : manifest.countsVersion;
   const recount = version === COUNTS_VERSION ? countStoreRecords : (version === 1 ? _countsV1 : null);
   /** @type {string[]} */
@@ -713,28 +574,18 @@ export function verifyImportCounts(manifest, mediaApplied) {
  * @property {number} [mediaTotalLimitBytes] - aggregate decoded-media ceiling (S5)
  * @property {any} [idbAdapter] - data-rest-n1: where a backup's Liked Songs (`meta`) merge in
  * @property {{ keepMediaIds: readonly string[] } | null} [merge] - Merge (backup-merge.js; Corbin 11-28): the payload's
- *   `stores` are already the merged set. Nothing of the phone's is dropped: its editor drafts and boot shim stay, a
- *   media id it holds keeps its copy, and no media is pruned. The caller passes the phone's media ids.
+ * `stores` are already the merged set. Nothing of the phone's is dropped: its editor drafts and boot shim stay, a
+ * media id it holds keeps its copy, and no media is pruned. The caller passes the phone's media ids.
  * @property {boolean} [lockHeld] - lw-data-16: the caller already holds the import lock (withImportLock)
  * @property {boolean} [keepPhoneMedia] - lw-data-1 (audit data-2): a Replace that can be undone leaves the phone's photos
- *   and voice notes the backup lacks where they are (no prune), so Undo (merge-undo.js) finds them. Nothing references
- *   them once the restored journal lands; the orphan sweep reclaims them after its week's hold.
+ * and voice notes the backup lacks where they are (no prune), so Undo (merge-undo.js) finds them. Nothing references
+ * them once the restored journal lands; the orphan sweep reclaims them after its week's hold.
  */
 
 /**
- * Apply a parsed backup payload to the live stores, then WAIT for every
- * write to durably land in IDB before returning (U1 barrier). Because
- * `_save()` is fire-and-forget, returning before the writes flush would
- * let the caller's reload tear down the page mid-transaction and
- * silently drop the just-imported data — and this is the only backup.
- *
- * A store/media section that fails shape validation is SKIPPED (never
- * written) so a corrupt section can't overwrite good data. A skipped store,
- * or a backup with no journal section, turns the media replace into a
- * no-delete merge (v04-05, as applyV3). Caller is responsible for the
- * envelope check, the confirm dialog, and the degraded-store precondition
- * guard.
- *
+ * Land a version 1 or 2 file, and wait until every write has landed: the caller reloads next.
+ * A section that fails its check is skipped. With one skipped, or no journal in the file, the media are merged and
+ * nothing is deleted. The envelope, the question and the check of the stores are the caller's.
  * @param {any} parsed                 the parsed backup envelope
  * @param {ApplyImportCtx} ctx
  * @returns {Promise<{ importFailures: number, writeFailures: number, skippedStores: string[], countMismatches: string[], mediaFailed?: number, mediaNoRoom?: boolean }>}
@@ -747,10 +598,8 @@ async function _applyImportPayloadUnlocked(parsed, ctx) {
     mediaTotalLimitBytes = DEFAULT_MEDIA_LIMIT_BYTES,
   } = ctx;
 
-  // W10: only v1 and v2 are JSON files. A v3 manifest's media is an ARRAY that the
-  // media step below would read as an id map ('0', '1', ...) and then prune every
-  // attachment the device has; v3 goes through applyV3, newer ones nowhere. An
-  // ABSENT stamp is v1, as validateImportEnvelope reads it; 0, null or '' is not.
+  // Only 1 and 2 are JSON files. A version 3 manifest's media is an array: read as a map it would end in pruning every
+  // attachment here. No stamp is version 1; 0, null or '' is not.
   const exportVersion = (parsed && parsed.exportVersion !== undefined) ? parsed.exportVersion : 1;
   if (exportVersion !== 1 && exportVersion !== 2) {
     throw new Error(`applyImportPayload: exportVersion ${JSON.stringify(exportVersion)} is not a v1/v2 backup`);
@@ -761,9 +610,7 @@ async function _applyImportPayloadUnlocked(parsed, ctx) {
   let mediaApplied = 0; // BAK3 — media records successfully written (counts check)
   let mediaFailed = 0;   // lw-data-9 (as applyV3): photos and voice notes that did not land
   let mediaNoRoom = false;
-  // Stores whose payload failed shape validation — skipped (not written)
-  // so a corrupt section can't overwrite good data or, for the
-  // non-coercing stores (state, home-order), persist garbage.
+  // Skipped, not written.
   /** @type {string[]} */
   const skippedStores = [];
 
@@ -777,10 +624,8 @@ async function _applyImportPayloadUnlocked(parsed, ctx) {
     importFailures += applied.importFailures;
     skippedStores.push(...applied.skippedStores);
   } else {
-    // V1 fallback: parse each LS-shape value in `data` and call the
-    // store's replaceAll/setAll/set with the parsed object.
-    // Review 11-26: first find every store this file carries but will not write (refused by the shape check, or a
-    // string that does not parse), so a store computed from one of them is skipped with it.
+    // Version 1: each value in `data` is a store's JSON. What will not be written is found first, so that a store
+    // computed from it is skipped with it.
     /** @type {string[]} */ const invalid = [];
     /** @type {string[]} */ const unparsed = [];
     /** @type {Record<string, any>} */ const objs = {};
@@ -806,8 +651,7 @@ async function _applyImportPayloadUnlocked(parsed, ctx) {
     const withThem = storesSkippedWith(invalid.concat(unparsed), (name) => name in objs);
     if (withThem.length) backupWarn('skipping V1 stores computed from a skipped store:', withThem);
     for (const name of Object.keys(storesMap)) {
-      // An unparsed string is named too (it is already counted as an error): Verify lists it as skipped, and the
-      // result toast needs the journal in the list to say its stats went "with them", not "invalid".
+      // One that did not parse is named as well, so that the reader hears the right reason for its stats.
       if (invalid.indexOf(name) >= 0 || unparsed.indexOf(name) >= 0 || withThem.indexOf(name) >= 0) { skippedStores.push(name); continue; }
       if (!(name in objs)) continue;
       try {
@@ -823,27 +667,12 @@ async function _applyImportPayloadUnlocked(parsed, ctx) {
     }
   }
 
-  // (3) Apply media → JournalMediaStore (v2 only). BAK-1 FAIL-SAFE REPLACE
-  //     (mirror applyV3): decode + put each record (put = overwrite by id)
-  //     WITHOUT clearing existing media up front, then PRUNE only the ids ABSENT
-  //     from this backup AFTER the loop. The pre-fix order (clear ALL media, THEN
-  //     decode) destroyed the user's prior media whenever ANY single per-record
-  //     base64 decode failed — the only backup must never lose data on a partial /
-  //     corrupt import. Now a validation / cap / decode failure leaves that id's
-  //     existing copy intact (the backup MENTIONS the id, so it's never pruned);
-  //     only ids the backup OMITS are removed, an exact REPLACE for the clean case.
+  // The media: each record put by its id, with nothing cleared before, and only what the file does not mention pruned
+  // at the end. A record that fails keeps the copy that is here.
   if (exportVersion >= 2 && parsed.media && typeof parsed.media === 'object') {
     const backupIds = Object.keys(parsed.media);
-    // S5: aggregate decoded-byte guard. validateMediaRecord caps EACH record
-    // (100 MB), but a hand-edited backup can carry many sub-cap records that sum
-    // to GBs; our own export refuses a backup whose TOTAL decoded media exceeds
-    // DEFAULT_MEDIA_LIMIT_BYTES (the v2 writer's media guard), so anything past that
-    // isn't a backup we produced. Stop decoding once the running total would
-    // exceed the cap so the base64->Blob decode can't OOM a budget device. (The
-    // raw import FILE is also size-capped upstream — platform-bridge /
-    // StorageManager — so this is defense-in-depth for the decode phase + any
-    // path that bypasses that file cap.) Skipped records count as importFailures
-    // so the caller's summary toast reports them.
+    // No backup of ours is bigger than DEFAULT_MEDIA_LIMIT_BYTES: past it nothing more is decoded, or a phone would run
+    // out of memory. What is left out counts as failed.
     let totalMediaBytes = 0;
     let mediaCapHit = false;
     for (const id of backupIds) {
@@ -885,14 +714,8 @@ async function _applyImportPayloadUnlocked(parsed, ctx) {
     if (mediaCapHit) {
       backupWarn('import: media aggregate cap (' + mediaTotalLimitBytes + ' bytes) reached; some media skipped');
     }
-    // Prune stale media — present on the device but NOT mentioned by this backup —
-    // for an exact REPLACE. An id the backup mentions is NEVER pruned (its existing
-    // copy survives even if the new record failed to decode), so a corrupt backup
-    // can't wipe data.
-    // v04-05: the same demotion as applyV3's exactRestore. A skipped (kept-old)
-    // store, or a journal this backup does not carry (Settings promises to leave
-    // it unchanged), may still reference device media, so either one makes this a
-    // no-delete MERGE: pruning would strand those attachments for good.
+    // Only ids the file does not mention, and only when every store landed and the journal is in it: a journal that
+    // stays here still needs its media.
     const missingJournalStore = Object.prototype.hasOwnProperty.call(storesMap, 'vot-journal')
       && !(parsed.stores && typeof parsed.stores === 'object'
         && Object.prototype.hasOwnProperty.call(parsed.stores, 'vot-journal'));
@@ -917,9 +740,7 @@ async function _applyImportPayloadUnlocked(parsed, ctx) {
 }
 
 /**
- * Hold the destructive-import mutex across the complete apply operation. Web
- * Locks is available on the Chromium-108 floor and releases automatically if a
- * tab or renderer dies; the fallback retains compatibility in non-window tests.
+ * Held through the whole import. Released by itself when a tab dies.
  * @template T
  * @param {() => Promise<T>} operation
  * @returns {Promise<T>}
@@ -935,9 +756,8 @@ function _withImportLock(operation) {
 /** How long a backup or a restore waits for the lock when something holds it. */
 export const LOCK_WAIT_MS = 8000;
 /**
- * The app's own tidying holds the lock for a moment after a start (media-heal.js, use-journal-media-sweep.js), and a
- * restore pressed then was told another tab was busy: it waits instead. Never for another tab's restore, which changes
- * the library this one was reckoned from.
+ * The app's own tidying holds the lock for a moment after a start (media-heal.js, use-journal-media-sweep.js): wait for
+ * that, but never for another tab's restore, which changes the library.
  * @template T
  * @param {() => Promise<T>} operation
  * @returns {Promise<T>}
@@ -952,9 +772,7 @@ async function _afterTidying(operation) {
 }
 
 /**
- * ds2: an app-update reload mid-apply aborts an import, or leaves the media replaced
- * and the stores still old; it waits until the operation settles (utils/update-hold.js,
- * a bundle-b global; absent in a bare test, where there is no reload to hold).
+ * An update's reload in the middle would leave half an import (utils/update-hold.js).
  * @template T
  * @param {() => Promise<T>} operation
  * @returns {Promise<T>}
@@ -972,9 +790,8 @@ export function applyImportPayload(parsed, ctx) {
 }
 
 /**
- * lw-data-16: the import lock for a caller that must do more under it than the apply: the restore flow writes Undo's
- * record before the first write and its outcome after the last (merge-undo.js), and passes `lockHeld: true` to the
- * apply inside. Refuses at once ('already in progress') while another tab holds it, as the apply alone does.
+ * The lock for a caller that does more under it: the restore writes Undo's copy first and its outcome last, and passes
+ * `lockHeld: true` to the apply. Refuses at once while another tab holds it.
  * @template T @param {() => Promise<T>} operation @returns {Promise<T>}
  */
 export function withImportLock(operation) {
@@ -982,20 +799,14 @@ export function withImportLock(operation) {
 }
 
 /**
- * Run a NON-import backup operation (export / verify / clear-all) under the
- * same cross-tab lock the apply paths take internally, so e.g. an export in a
- * second PWA tab can't read a half-replaced state mid-import. Do NOT wrap an
- * import with this — Web Locks are not reentrant, so the apply function's own
- * acquisition would see the lock held and refuse.
+ * The same lock for Export, Verify and Clear All. Never around an import: it takes the lock itself, and would find it
+ * held.
  */
 export async function withBackupLock(operation) {
   const locks = globalThis.navigator && globalThis.navigator.locks;
   if (!locks || typeof locks.request !== 'function') return _withUpdateHold(operation);
-  // lw-engine-17 (vot_play36, /data at 0 KB when the app opens): Chrome refused every ifAvailable request while
-  // query() showed nothing held or pending; its lock manager had no storage to stand on, and Back up now said
-  // "another tab" and wrote nothing. A refusal with no holder (asked twice, in case one had just let go) runs as a
-  // browser without Web Locks does; a holder, a waiter, or a browser that cannot say still refuses. Imports keep
-  // _withImportLock's plain refusal: they write the library.
+  // On a full phone Chrome refuses every request though nobody holds the lock. Refused with no holder (asked twice), it
+  // runs as without Web Locks. An import still refuses: it writes the library.
   const REFUSED = {};
   for (let ask = 0; ask < 2; ask++) {
     const out = await locks.request(BACKUP_LOCK, { mode: 'exclusive', ifAvailable: true }, (lock) => (lock ? _withUpdateHold(operation) : REFUSED));
@@ -1007,24 +818,8 @@ export async function withBackupLock(operation) {
 }
 
 /**
- * Apply a v3 STREAMING import to the live stores: reseed LS data, apply the
- * manifest's stores + flags (validated, skip-on-violation like applyImportPayload),
- * REPLACE media by streaming each container frame's Blob straight to IDB (no
- * base64 — the frame already IS a Blob), then await the U1 durability barrier.
- *
- * `entries` are readContainer()'s lazy {id, meta, blob} frames (in manifest.media
- * order); each blob's bytes are read only when JournalMediaStore.put consumes it,
- * one at a time — bounded memory, GB-scale safe. No aggregate media cap (S5) is
- * needed on this path: streaming never holds more than one blob, so the OOM that
- * cap defends against cannot happen. The container reader already integrity-checked
- * each frame's length against the manifest.
- *
- * Returns the SAME shape as applyImportPayload so SettingsScreen treats v3 and the
- * legacy v1/v2 path identically. The LS reseed, the v2-shape store/flag apply, and
- * the durability barrier are SHARED with applyImportPayload via the _reseedLsData /
- * _applyStoresAndFlags / _awaitDurability helpers (the P5 fold); only the MEDIA
- * handling differs — v3 streams frame Blobs (below), v2 base64-decodes a media map.
- *
+ * Land a version 3 file. `entries` are readContainer()'s { id, meta, blob }, read one at a time, so the size does not
+ * matter. Returns what applyImportPayload returns.
  * @param {any} manifest - the v3 manifest (readContainer().manifest)
  * @param {Iterable<{id:any, meta:any, blob:Blob}> | AsyncIterable<{id:any, meta:any, blob:Blob}>} entries
  * @param {ApplyImportCtx} ctx
@@ -1037,9 +832,8 @@ async function _applyV3Unlocked(manifest, entries, ctx) {
     dataLsKeys = DEFAULT_DATA_LS_KEYS,
   } = ctx;
 
-  // The manifest is the only proof of which media this backup contains. Refuse
-  // a missing/malformed table before reseeding LS or touching IndexedDB: treating
-  // it as an empty stream would otherwise prune every existing attachment.
+  // The manifest alone says which media there are: taken for an empty list, a broken one would prune every attachment
+  // here.
   const mediaErrors = validateV3MediaMetadata(manifest && manifest.media);
   if (mediaErrors.length) throw new Error(`invalid v3 media manifest: ${mediaErrors.join('; ')}`);
   const merge = ctx.merge || null;
@@ -1048,11 +842,8 @@ async function _applyV3Unlocked(manifest, entries, ctx) {
   const expectedMedia = merge ? manifest.media.filter((/** @type {any} */ m) => !keepMedia.has(m.id)) : manifest.media;
   const stores = (manifest && manifest.stores) || {};
 
-  // Preflight every recognized store. This does NOT fail the restore (owner call
-  // 2026-08-02: a 99%-restorable backup must restore its 99%) — it decides the
-  // media commit mode below. With any invalid store we MERGE media instead of
-  // REPLACE, so a skipped (kept-old) store can never point at blobs a replace
-  // just deleted. The store itself is skipped by _applyStoresAndFlags as usual.
+  // A store that fails its check does not fail the restore, but then the media are merged and not replaced: the store
+  // that stays may still need what is here.
   const invalidStores = [];
   for (const name of Object.keys(storesMap)) {
     if (!(name in stores)) continue;
@@ -1061,34 +852,16 @@ async function _applyV3Unlocked(manifest, entries, ctx) {
     catch (_e) { violations = ['validation threw']; }
     if (violations.length) invalidStores.push(name);
   }
-  // Journal entries are the only structured records that reference journal
-  // media. If that recognized store is absent, Settings promises it will be
-  // left unchanged; replacing media would strand its old attachments.
+  // The same when there is no journal in the file: the one here stays, and its media with it.
   const missingJournalStore = Object.prototype.hasOwnProperty.call(storesMap, 'vot-journal')
     && !Object.prototype.hasOwnProperty.call(stores, 'vot-journal');
 
-  // (1) Media FIRST (BAK1) — the media stream is the only step that can fail on
-  // a truncated/corrupt container (the Android path reads frames straight off
-  // the file; the web readContainer pre-validates every frame). Landing media
-  // before the store apply is the correct dependency order: import the referent
-  // (blobs) before the referrer (journal entries that point at them).
-  //
-  // FAIL-SAFE within media too: stream each frame into a separate persistent IDB
-  // staging store; live media is untouched until the commit at the end. Frames
-  // are matched to the manifest BY ID and validated per-frame; a frame that
-  // mismatches or fails to stage is SKIPPED (counted in importFailures), and a
-  // container that dies mid-read keeps everything staged so far. Commit mode:
-  //   - PERFECT stream + every store valid → atomic REPLACE (exact restore,
-  //     stale device media pruned in the same transaction).
-  //   - anything less → MERGE (staged frames land by id, NOTHING is deleted) —
-  //     a damaged backup salvages what it can and can never destroy existing
-  //     media or leave a kept-old store pointing at pruned blobs.
-  // No base64 or aggregate cap: one Blob is staged per transaction, preserving
-  // the GB-scale streaming bound.
+  // (1) The media first: only they can fail on a cut file, and the entries point at them. Each is staged on its own;
+  // the live ones are untouched until the commit. Whole stream and every store valid: replaced in one transaction.
+  // Anything less: what came is added and nothing deleted.
   let importFailures = 0;
   let mediaApplied = 0; // BAK3 — frames successfully staged (counts check)
-  // lw-data-9: the photos and voice notes that did not land, and whether the disk was full for any: a Merge said
-  // "Added 3 photos" and "3 errors" when none was saved (driven in Chrome under a squeezed quota).
+  // What did not land, and whether the disk was full: the reader must hear that nothing was added.
   let mediaFailed = 0;
   let mediaNoRoom = false;
   /** @type {Map<string, any>} */
@@ -1119,8 +892,7 @@ async function _applyV3Unlocked(manifest, entries, ctx) {
         continue;
       }
       try {
-        // Its own bytes, never the slice of the picked file: Safari writes the whole file behind a slice into the
-        // database, and every photo of a restored backup was the backup itself.
+        // Its own bytes, never a slice of the picked file: Safari stores the whole file behind a slice.
         const rec = { ...m, id: entry.id, blob: new Blob([blob.arrayBuffer ? await blob.arrayBuffer() : blob], { type: m.mime || blob.type || '' }) };
         // A backup made while it was being recorded has its beginning; the phone has it all, and Undo brings no bytes back.
         const mine = m.type === 'audio' && await mediaStore.get(entry.id).catch(() => null);
@@ -1167,13 +939,10 @@ async function _applyV3Unlocked(manifest, entries, ctx) {
     mediaApplied = landed;
   }
 
-  // (2) Reseed the LS shim only after the media commit lands. This keeps even
-  // the small boot-state mirror unchanged when the media phase throws outright. A merge keeps the phone's.
+  // (2) The localStorage fields, once the media have landed. A merge keeps the phone's.
   if (!merge) _reseedLsData(manifest && manifest.data, dataLsKeys);
 
-  // (3) Apply stores + flags — only AFTER media fully landed, so a media truncation
-  // can't leave stores half-overwritten (BAK1). v3 is always v2-shape (no V1
-  // fallback; SHARED with applyImportPayload's v2 branch via _applyStoresAndFlags).
+  // (3) The stores last, so that a cut file cannot leave them half replaced.
   const applied = _applyStoresAndFlags(stores, storesMap, flagMap, validateStorePayload, !!merge);
   importFailures += applied.importFailures;
   const skippedStores = applied.skippedStores;
@@ -1192,31 +961,17 @@ async function _applyV3Unlocked(manifest, entries, ctx) {
   return { importFailures, writeFailures, skippedStores, countMismatches, ...(mediaFailed ? { mediaFailed, mediaNoRoom } : {}) };
 }
 
-/**
- * Apply one v3 restore under a cross-tab exclusive lock. Settings already blocks
- * re-entrancy within one renderer; Web Locks closes the remaining PWA multi-tab
- * race where two streams could otherwise share the staging store or interleave
- * their media and structured-store commits.
- */
+/** One version 3 restore under the lock between tabs. */
 export async function applyV3(manifest, entries, ctx) {
   if (ctx && ctx.lockHeld) return _applyV3Unlocked(manifest, entries, ctx);   // lw-data-16: the caller holds withImportLock
   return _withImportLock(() => _applyV3Unlocked(manifest, entries, ctx));
 }
 
 /**
- * Soft, ADVISORY free-space check for an import (P4). v3 streaming removed the hard
- * import/export caps (they existed only to dodge OOM, which streaming makes
- * impossible — the v3 path is now uncapped on both platforms; the legacy 50 MB caps
- * correctly remain only on the non-streaming whole-file v1/v2 read). In their place,
- * this returns a human-readable heads-up string IF the backup's media likely won't
- * fit in the device's remaining IndexedDB budget, or '' if it should fit / can't be
- * determined. ADVISORY ONLY — the caller surfaces it in the confirm dialog but never
- * blocks; the user owns their device's limits, and a genuine write failure is still
- * caught + reported (S3 / the U1 barrier).
- *
+ * A warning only, when the file's media will hardly fit; '' when they do or nobody can say.
  * @param {number} mediaTotalBytes - sum of the backup's media sizes (manifest.media[].size)
  * @param {{ quota?: number, usage?: number } | null | undefined} estimate - a
- *   navigator.storage.estimate() result (Chromium-61+)
+ * navigator.storage.estimate() result (Chromium-61+)
  * @returns {string} a warning to append to the confirm message, or ''
  */
 export function formatImportSpaceWarning(mediaTotalBytes, estimate) {

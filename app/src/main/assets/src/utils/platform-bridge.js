@@ -1,43 +1,12 @@
 // @ts-check
-/* ═══════════════════════════════════════════════════════════════════════
-   PlatformBridge — single source of truth for platform-conditional behavior
-   ═══════════════════════════════════════════════════════════════════════
-   Two shells (Android APK, desktop PWA), one JS codebase. PlatformBridge
-   is the shared interface for the AppInterface calls the web also answers.
-   Consumers call its methods, or read `PlatformBridge.isAndroid` for the
-   platform flag. (U14, 2026-06-01, moved storage-health, use-history-sync
-   and use-android-back onto it.) Native-only subsystems added since own
-   their bridge reads directly, guarded at call time: native-audio.js,
-   offline-audio.js, snapshot-sink.js, plan-reminder.js and others
-   (grep `AndroidBridge` for the current list).
+/* The one interface between the app and what it runs in: the Android app (AppInterface.kt is the contract) or a
+   browser. Consumers call its methods, or read `PlatformBridge.isAndroid`; that question is answered only here. What
+   only the phone app has is reached by its own modules (native-audio.js, offline-audio.js, snapshot-sink.js,
+   plan-reminder.js: grep `AndroidBridge`).
 
-   Mirrors the AppInterface.kt methods the web shares (the Android side;
-   AppInterface.kt is the authoritative contract).
+   On the web a file picker or a download must be called within the tap. */
 
-   ── W1 sequence (from 2026-05-26, all landed) ────────────────────────────────────
-   W1.1: interface + Android passthrough + web placeholders.
-   W1.2: call sites in use-settings, use-thumbnails, GardenView,
-     JournalRecordingSheet and SettingsScreen migrated here, plus the real
-     web impls (webImpl, Category 3): Tier B.1 wake lock, Tier B.2 file I/O (saveToFile via
-     <input type="file"> / Blob URL; call them from a user-gesture callstack,
-     since browsers block programmatic .click() outside one), Tier B.3
-     fullscreen (the zoom trio and the base64 import picker are retired, dead-code-docs-n1), Tier C recording (MediaRecorder + AnalyserNode,
-     the JournalRecordingSheet code consolidated here; mime webm/opus →
-     ogg/opus → mp4, in Safari mp4 first, no wav fallback).
-   Web back-nav (planned as W1.5) lives in use-android-back.js and the
-   modal registry's Escape dispatcher, not here. Still a placeholder:
-   haptic (Category 4).
-
-   ── Detection ───────────────────────────────────────────────────────────
-   The isAndroid expression appears in exactly ONE place: this file.
-   Matches the existing pattern at JournalRecordingSheet.jsx:214.
-   Anywhere else is a regression (W1.2 removed the old duplicate
-   detection variants: `_abc`, `_ab`, `_ab2`, `AB`, raw `isAndroid` locals).
-   ═══════════════════════════════════════════════════════════════════════ */
-
-// W7.4: getCrashLog merges the JS-side DiagnosticLog with the native log.
-// diagnostic-log.js is a zero-dependency leaf in the same bundle (bundle-b),
-// so this import is a clean one-way edge — no cycle.
+// getCrashLog puts its entries together with the native ones.
 import { DiagnosticLog } from './diagnostic-log.js';
 
 /**
@@ -90,13 +59,9 @@ import { DiagnosticLog } from './diagnostic-log.js';
 // ── Detection ── only place this expression appears in the codebase ───
 const isAndroid = !!(typeof window !== 'undefined' && /** @type {any} */ (window).AndroidBridge);
 
-// ── getCrashLog merge (W7.4) ──────────────────────────────────────────
-// On Android, window.AndroidBridge.getCrashLog() returns the Kotlin
-// BoundedLogTree as a JSON array string. We parse it, concat the JS-side
-// DiagnosticLog entries, and sort by timestamp so the export reads as one
-// chronological stream. Both sides emit the same { t, lvl, tag, msg } shape
-// (see diagnostic-log.js / BoundedLogTree.kt) — no per-entry reshaping. A
-// malformed native log falls back to JS-only rather than throwing.
+// ── getCrashLog ──
+// The native log is a JSON array of { t, lvl, tag, msg }, as DiagnosticLog's entries are: one list, sorted by time. A
+// native log that cannot be read leaves the other.
 /**
  * @param {string} nativeJson  the Kotlin BoundedLogTree JSON array string
  * @returns {string} merged JSON array string, sorted ascending by `t`
@@ -112,16 +77,13 @@ function mergeCrashLog(nativeJson) {
   return JSON.stringify(merged);
 }
 
-// The status bar: the theme says light or dark, and a frame that reaches up to it (reading inside a plan) lays its own
-// dark tint over that while it stands. Both callers keep their own half, so neither undoes the other's.
+// Light or dark from the theme, and a dark tint from a frame that reaches up to the bar (reading in a plan). Kept
+// apart, so that neither undoes the other.
 let _barLight = false;
 let _barTint = /** @type {string | null} */ (null);
 
-// ── Android impl: pure passthrough to window.AndroidBridge ────────────
-// Each method delegates 1:1 to the native bridge.
-// The /** @type {any} */ cast on window is needed because TS doesn't know
-// about AndroidBridge until lint:globals regenerates globals.generated.d.ts;
-// inside this file we accept the cast because we ARE the detection layer.
+// ── Android: each method straight to window.AndroidBridge ──
+// The page draws under the bar here, so only the bar's icons follow a tint.
 /** The page draws under the bar here, so only the bar's icons follow a tint: light ones on the dark frame, while the navigation bar below keeps the theme's. */
 function paintStatusIcons() {
   const b = /** @type {any} */ (window).AndroidBridge;
@@ -146,37 +108,25 @@ const androidImpl = {
   nativeRecordAmplitude: () => /** @type {any} */ (window).AndroidBridge.nativeRecordAmplitude(),
   nativeRecordStop: () => /** @type {any} */ (window).AndroidBridge.nativeRecordStop(),
   nativeRecordCancel: () => /** @type {any} */ (window).AndroidBridge.nativeRecordCancel(),
-  // MED 4: let a take go WITHOUT the reader's Discard: native keeps it in recordings/ and returns its served name
-  // ("" when nothing was recording), for utils/native-memo-recovery.js to put in the journal's media.
+  // A take is kept without the reader's Discard: it stays in recordings/, and its name comes back ("" when nothing was
+  // recording), for utils/native-memo-recovery.js.
   nativeRecordKeep: () => String(/** @type {any} */ (window).AndroidBridge.nativeRecordKeep() || ''),
   // lw-data-13: the native take is a file on disk while it records; there is no in-memory copy to snapshot.
   nativeRecordSnapshot: () => null,
-  // Always a String, never null: a JSON array of {name, size, mtime} rows, or
-  // the sentinel "error:list_failed" when the directory could not be READ at
-  // all. That sentinel is deliberately not "[]" — could-not-enumerate is not
-  // nothing-to-recover, and a caller that folds them together turns "I cannot
-  // tell" into "there is nothing there".
+  // A JSON array of { name, size, mtime }, or "error:list_failed" when the folder could not be read: not the same as an
+  // empty one.
   nativeListRecordings: () => /** @type {any} */ (window).AndroidBridge.nativeListRecordings(),
   nativeReadRecording: (name) => /** @type {any} */ (window).AndroidBridge.nativeReadRecording(name),
   nativeDeleteRecording: (name) => /** @type {any} */ (window).AndroidBridge.nativeDeleteRecording(name),
   // Clear All My Data: every served memo on disk goes (NativeAudioRecorder.clearRecordings).
   nativeClearRecordings: () => /** @type {any} */ (window).AndroidBridge.nativeClearRecordings(),
   saveToFile: (name, content) => /** @type {any} */ (window).AndroidBridge.saveToFile(name, content),
-  // openExportSink/pickImportFile are the WEB v3 file primitives (FS Access API
-  // / sliceable Blob). They are NOT the Android path: a SAF import can't expose a
-  // GB file as a lazy random-access Blob, so Android streams through the native
-  // chunked bridge below instead (native owns the framing — see backup-container.js /
-  // StorageManager.kt). SettingsScreen branches on isAndroid and never calls
-  // these two on Android; they reject loudly if something ever does.
+  // For the web only: Android streams through the methods below.
   openExportSink: () => Promise.reject(new Error('openExportSink: web only')),
   pickImportFile: () => Promise.reject(new Error('pickImportFile: web only')),
-  // v3 streaming backup — native chunked bridge (P3). The framing is in Kotlin
-  // (StorageManager); these are 1:1 passthroughs. base64 is the transient bridge
-  // encoding only (the string bridge can't carry raw bytes). v3ExportOpen/
-  // v3ImportOpen launch the async SAF picker and settle via __onV3ExportReady /
-  // __onV3ImportReady; the rest are synchronous and return "ok"/"error:<reason>"
-  // (or "v3:<manifest>"/"legacy:<json>" for v3ImportBegin, base64/""/"error:" for
-  // v3ImportReadChunk). Driven by SettingsScreen._exportV3Android/_importV3Android.
+  // A backup in slices over the bridge, as base64, for the bridge carries only strings. The two that open a picker
+  // answer by __onV3ExportReady / __onV3ImportReady; the others at once: "ok" or "error:<reason>", v3ImportBegin
+  // "v3:<manifest>" or "legacy:<json>", v3ImportReadChunk base64, "" at the end or "error:". Driven by backup-flow.js.
   v3ExportOpen: (name) => /** @type {any} */ (window).AndroidBridge.v3ExportOpen(name),
   v3ExportBegin: (manifestJson) => /** @type {any} */ (window).AndroidBridge.v3ExportBegin(manifestJson),
   v3ExportWriteBlob: (sizeStr) => /** @type {any} */ (window).AndroidBridge.v3ExportWriteBlob(sizeStr),
@@ -193,28 +143,16 @@ const androidImpl = {
   // NTV3: wipe the native Garden image disk cache (cacheDir/garden, up to 800 MB).
   // Called from "Clear All My Data" so the native cache doesn't survive the wipe.
   clearGardenCache: () => /** @type {any} */ (window).AndroidBridge.clearGardenCache(),
-  // sh1: the phone's share sheet (the WebView has no navigator.share). True when
-  // it took the text; false for an empty one or one too long for a single share
-  // (utils/copy-share.js then copies it instead).
+  // The phone's share sheet: the WebView has no navigator.share. False when the text is empty or too long
+  // (utils/copy-share.js copies it then).
   shareText: (text) => /** @type {any} */ (window).AndroidBridge.shareText(text),
-  // The Answers share card (O6): the phone's share sheet with a PNG drawn on the device (base64 over the
-  // bridge). True when it took the image; false for an empty or oversized one (utils/copy-share.js says so).
+  // The same with a PNG as base64. False when it is empty or too big.
   shareImage: (b64) => /** @type {any} */ (window).AndroidBridge.shareImage(b64),
 };
 
-// ── Web impl ────────────────────────────────────────────────────────────
-// Four categories (Category 3, the real web impls, is listed in webImpl):
-//   1. Genuine no-ops — Android-specific UI knobs where the browser
-//      handles the concern natively (theme via CSS, audio session via
-//      browser).
-//   2. Safe defaults — getters with sensible web answers (getCrashLog
-//      returns "[]" matching the Android
-//      debug-build path).
-//   3. Real web impls (screenshots, wake lock, file I/O, recording).
-//      Recording methods use the "error:<reason>" string contract matching
-//      Kotlin's NativeAudioRecorder.Result.Failure → JS string shape.
-//   4. notYetImplemented warnings — surface the gap clearly when called
-//      (haptic only).
+// ── Web ──
+// What the browser does by itself does nothing here; what has a sensible answer gives it; the rest is done below.
+// Recording answers "error:<reason>" as NativeAudioRecorder does.
 
 const NYI_TAG = '[PlatformBridge]';
 /**
@@ -228,10 +166,7 @@ const notYetImplemented = (name) => () => {
 };
 
 /**
- * The v3 native chunked-bridge methods exist only on Android — on web, the v3
- * container is streamed via openExportSink + writeContainer / pickImportFile +
- * readContainer (SettingsScreen branches on isAndroid and never calls these on
- * web). They throw rather than silently no-op so a wiring mistake surfaces.
+ * On the web a backup goes through openExportSink and pickImportFile. These throw, so that a wrong call shows.
  * @param {string} name
  * @returns {(...args: any[]) => never}
  */
@@ -239,24 +174,9 @@ const v3AndroidOnly = (name) => () => {
   throw new Error(`${name}: Android-only`);
 };
 
-// Web WakeLock — keepScreenOn impl (W1.2 Tier B.1). Per [[explicit-async-decision]]
-// this is FIRE-AND-FORGET (return void): caller fires from a settings-toggle
-// effect; UI shouldn't block on wake-lock requests, and a request failure
-// isn't worth surfacing to the user. Internal Promise rejection is caught,
-// recorded to the DiagnosticLog (W7.4), and logged via console.warn.
-//
-// Semantic note: Android's setKeepScreenOn sets a window flag the OS respects
-// until the app is backgrounded. The Web WakeLock API auto-releases the
-// sentinel when the document is hidden (tab switch, minimize), so the wanted
-// state is kept here and the lock is asked for again each time the page is
-// shown (W47: it used to stop for good after the first hide). A sentinel that
-// arrives after the setting was turned off is released at once.
-//
-// De-dup: the consuming useSettings effect fires on every [theme, settings]
-// change. If WakeLock keeps failing for the same reason (e.g. iframe / not
-// visible / http context), log ONCE per failure session. Reset the flag on
-// any successful acquire or any release call. This keeps prod-environment
-// log noise minimal without hiding genuinely-changing failures.
+// The browser lets the lock go whenever the page is hidden, so the wish is kept here and the lock asked for again each
+// time the page is shown. One that arrives after the setting was turned off is released. Nobody waits for it, and a
+// failure is logged once until it works again.
 /** @type {any} */ let _webWakeLockSentinel = null;
 /** @type {boolean} */ let _webWakeLockRequestInFlight = false;
 /** @type {string | null} */ let _webWakeLockLastWarnedReason = null;
@@ -333,18 +253,9 @@ function webSetKeepScreenOn(enabled) {
   }
 }
 
-// Web immersive mode — Fullscreen API (W1.2 Tier B.3). GardenView and the
-// Scripture Web (use-forced-landscape.js) call setImmersiveMode(true) from a
-// mount-time useEffect, outside the tap's own handler. What a browser checks
-// is transient user activation (Chromium: a few seconds after a tap), so a
-// screen a tap just opened still goes fullscreen; one opened with no tap
-// behind it (a restored history entry, a reload, a driven walk) is refused
-// ("Permissions check failed", plus Chromium's own "user gesture" error).
-// Where the browser reports activation (navigator.userActivation), a request
-// it would refuse is not made at all (#59/#60's finds, 2026-11-01); without
-// that API it is asked as before and a refusal is swallowed with a warn
-// (best-effort; on Android this works natively). Either way a refused screen
-// stays in-page with the browser chrome visible, as it always did.
+// The Garden and the Scripture Web ask for the whole screen just after the tap that opened them. A browser refuses
+// without a recent tap (a reload, Back): where it says so (navigator.userActivation) it is not asked at all. Refused,
+// the screen stays in the page.
 /** @returns {boolean} false only when the browser says no tap is behind this call */
 function _mayRequestFullscreen() {
   const ua = typeof navigator !== 'undefined' ? /** @type {any} */ (navigator).userActivation : null;
@@ -385,25 +296,13 @@ function webSetImmersiveMode(immersive) {
   }
 }
 
-// Web save-to-downloads — Blob + URL.createObjectURL + anchor click (W1.2
-// Tier B.2). The browser's download manager IS the destination picker
-// (the user's download settings choose the folder, or a "save as" dialog
-// prompts), so this mirrors the SAF flow's outcome. Asynchronous to match
-// the Android saveToFile contract: fires window.__onExportComplete with
-// "ok" / "error:<reason>" instead of returning a value.
-/**
- * How long a download's object URL stays alive after the click (W12, sweep
- * 2026-10-13). The browser starts the download asynchronously; WebKit in
- * particular can still be reading the Blob after click() returns, so revoking at
- * 0 ms could fail the file after 'ok' was already reported. A minute is far past
- * any download start and frees the Blob soon after.
- */
+// Through the browser's own downloads. Answers by window.__onExportComplete ("ok" or "error:<reason>"), as Android
+// does.
+/** WebKit can still be reading the blob after click() returns. */
 const DOWNLOAD_URL_TTL_MS = 60_000;
 
 /**
- * Hand [blob] to the browser's download manager as [name]: an object URL on a
- * clicked <a download>, revoked DOWNLOAD_URL_TTL_MS later. Throws what Blob URL
- * creation throws; the callers report it.
+ * A blob as a download called [name]. Throws when it cannot.
  * @param {Blob} blob
  * @param {string} name
  * @returns {void}
@@ -442,36 +341,15 @@ function webSaveToFile(suggestedName, content) {
   }
 }
 
-// ── v3 streaming backup I/O (P2 — web side) ─────────────────────────────
-// The bridge provides format-AGNOSTIC file primitives; SettingsScreen layers the
-// container codec (writeContainer/readContainer) on top. The File System Access
-// API (showSaveFilePicker/createWritable, Chromium/Edge) streams straight to disk
-// so a GB-scale backup never sits whole in memory. Where it's absent
-// (Firefox/Safari/most mobile web) we fall back to a Blob download — best-effort,
-// bounded by available memory. The Android equivalents stream through the native
-// chunked bridge (P3) and implement the SAME { write, close } / File contract.
+// ── The file of a backup on the web ──
+// Written straight to the disk where the browser can (showSaveFilePicker), else as a download, which must fit in
+// memory. backup-container.js knows the format, this does not.
 
-/**
- * How long the destination picker may go unanswered before the reader is
- * OFFERED a way out. Measured (Verifier, fresh headless-Chromium profile):
- * `showSaveFilePicker` exists, opens a dialog that can never be shown, and its
- * promise NEVER settles — 30 s under a synthetic click and 30 s under a real
- * trusted page.mouse.click(), both leaving the reader on the export screen with
- * no error, no retry and no way forward. Four seconds is past where a picker
- * that is going to resolve has resolved, and short enough that nobody is left
- * staring at a dead screen.
- */
+/** A picker can open unseen and never settle: after this the reader is offered a way out. */
 const PICKER_SLOW_MS = 4000;
 
 /**
- * The Blob-download export sink. This is NOT an error path: WebKit has never
- * shipped the File System Access API, so every iOS reader takes it by default
- * and a large part of the flock exports this way every time. It is also what
- * the escape below hands back, so there is exactly ONE definition of "download
- * the backup" rather than a fallback and a near-copy of it.
- *
- * No streaming-to-disk here, so it is memory-bounded (best-effort for moderate
- * sizes; the GB-scale web path is the FS Access API / the Android native bridge).
+ * The backup as a download: the usual way in Safari, which has no save picker, and what `escape` below gives.
  * @param {string} suggestedName
  * @returns {{ write: (chunk: Uint8Array) => Promise<void>, close: () => Promise<void>, abort: () => Promise<void>, kind?: 'download' }}
  */
@@ -497,24 +375,11 @@ function webBlobExportSink(suggestedName) {
 }
 
 /**
- * Open a streaming WRITE sink for an export. Returns { write, close, abort }, or
- * null if the user cancelled the destination picker. abort() discards a partial
- * write on failure (BAK5) so a mid-stream error can't leave a truncated backup.
- *
- * `opts.onSlow` is called once, with an `escape` function, if the destination
- * picker has neither resolved nor rejected after PICKER_SLOW_MS. Calling
- * `escape()` resolves this promise with the Blob-download sink. The caller owns
- * the affordance; this function owns which path actually writes.
- *
- * WHY AN OFFER AND NOT A TIMEOUT. `showSaveFilePicker` cannot be cancelled —
- * nothing in the File System Access API withdraws it — so a timer that gave up
- * and downloaded on its own would, against a picker that is merely SLOW (a real
- * dialog the reader is still reading), write a SECOND file. Two ways to write
- * one file is how a backup becomes two divergent backups, and this export is
- * the only backup this product has. So exactly one of the two paths claims the
- * export: whichever arrives first wins, and the loser becomes a no-op, checked
- * in every continuation including the one after `createWritable()` resolves.
- *
+ * Open what an export writes to: { write, close, abort }, or null when the reader cancelled. abort() leaves no cut file
+ * behind.
+ * `opts.onSlow(escape)` is called once when the picker has not answered in PICKER_SLOW_MS; `escape()` takes the
+ * download instead. Offered and never done by itself: a picker cannot be withdrawn, and a slow one would give a second
+ * file. Whichever comes first writes, the other does nothing.
  * @param {string} suggestedName
  * @param {{ onSlow?: (escape: () => void) => void }} [opts]
  * @returns {Promise<{ write: (chunk: Uint8Array) => Promise<void>, close: () => Promise<void>, abort: () => Promise<void>, kind?: 'download' } | null>}
@@ -530,9 +395,7 @@ function webOpenExportSink(suggestedName, opts) {
 
   return new Promise((resolve, reject) => {
     const onSlow = opts && opts.onSlow;
-    // No offer is scheduled at all when the caller cannot present one — a timer
-    // whose only effect is to call an absent callback is a timer that lies about
-    // what this function does.
+    // No timer when the caller has nothing to show.
     /** @type {any} */
     let offer = typeof onSlow === 'function'
       ? setTimeout(() => {
@@ -554,18 +417,13 @@ function webOpenExportSink(suggestedName, opts) {
         /** @type {any} */
         let writable;
         try { writable = await handle.createWritable(); } catch (e) { if (claim()) { cancelOffer(); reject(e); } return; }
-        // The escape can fire DURING that await, which is why the claim is
-        // taken here and not before it. createWritable() has already opened a
-        // swap file, so losing the race means aborting it rather than leaking it.
+        // The escape may have been taken meanwhile: drop the file createWritable() opened.
         if (!claim()) { try { await writable.abort(); } catch (_e) { /* best-effort cleanup */ } return; }
         cancelOffer();
         resolve({
           write: (/** @type {Uint8Array} */ chunk) => writable.write(chunk),
           close: () => writable.close(),
-          // BAK5: createWritable() commits to the target file only on close()
-          // (temp-swap), so abort() drops the in-progress data and leaves the user's
-          // existing file intact — deterministic cleanup instead of relying on GC of
-          // an unclosed stream. The only backup must never leave a truncated .votbak.
+          // Only close() puts the file in place, so this leaves the old one as it was.
           abort: () => writable.abort(),
         });
       },
@@ -578,9 +436,7 @@ function webOpenExportSink(suggestedName, opts) {
 }
 
 /**
- * Pick a backup file to import. Returns the File (a Blob the container reader can
- * slice) or null if cancelled. MUST be called synchronously from a user gesture
- * ([[file-input-user-gesture]]) — the caller awaits this from a click handler.
+ * The picked File, or null. Call it within the tap.
  * @returns {Promise<Blob | null>}
  */
 function webPickImportFile() {
@@ -623,12 +479,10 @@ function webPickImportFile() {
         const file = ev.target && ev.target.files && ev.target.files[0];
         done(file || null);
       };
-      // A dismissed picker fires no change event; without this the await in
-      // SettingsScreen's backup mutex never settles and Import stays busy.
-      // 'cancel' on <input type=file>: Chromium 113+, Firefox 91+, Safari 16.4+.
+      // Else the import would wait for good.
       input.addEventListener('cancel', () => done(null));
-      // Chromium 108-112 has no 'cancel': there, focus back with no file means it was dismissed. Nowhere else: a file
-      // still coming from iCloud or Drive arrives well after the focus does, and would be taken for a dismissal.
+      // These have no 'cancel' event: focus back without a file means closed. Not elsewhere: a file from iCloud or
+      // Drive comes well after the focus.
       const chromium = /Chrom(?:e|ium)\/(\d+)/.exec(navigator.userAgent || '');
       if (chromium && Number(chromium[1]) < 113) window.addEventListener('focus', onFocus);
       input.click();
@@ -639,32 +493,10 @@ function webPickImportFile() {
   });
 }
 
-// Web audio recording — MediaRecorder + AnalyserNode (W1.2 Tier C).
-// Consolidates the existing inline MediaRecorder code from
-// JournalRecordingSheet.jsx:118-279 per [[consolidate-dont-duplicate]].
-// The component (Tier C consumer migration) becomes a pure UI shell with
-// no platform branches — ALL recording state + lifecycle lives here.
-//
-// Architecture (per directives + memories):
-// - Module-level _webRecorder holds session state (mediaStream,
-//   mediaRecorder, audioContext, analyser, ampBuffer, chunks, timing).
-// - Pre-allocated Uint8Array ampBuffer per [[amplitude-buffer-preallocation]] —
-//   AnalyserNode.getByteTimeDomainData(buf) reuses the same buffer instance
-//   across every amplitude poll (~50ms cadence) to avoid GC pressure.
-// - requestMicPermission is fire-and-forget per [[explicit-async-decision]]:
-//   getUserMedia + store stream + fire window.__onMicPermissionResult.
-// - nativeRecordStop fires __onNativeRecordingComplete(b64, durMs, mime, blob?)
-//   — one callback shape for both platforms ([[callback-flow-unification]]):
-//   Android passes base64 (string-only bridge), web passes the Blob directly as
-//   the 4th arg (J3 — no base64 round-trip) with b64=null; the consumer prefers
-//   the blob and falls back to decoding b64.
-// - MediaStream tracks are .stop()-ed on every exit path (stop / cancel /
-//   error) per [[mediastream-track-cleanup]] — leaked tracks keep the mic
-//   indicator active + hardware allocated.
-// - Mime negotiation webm/opus → ogg/opus → mp4 (in Safari mp4 first: before
-//   18.4 it records nothing else) → 'error:unsupported-codec', per
-//   [[mediarecorder-mime-policy]] — NO wav fallback (would 10× per-memo
-//   storage size).
+// ── Recording on the web: MediaRecorder, and an AnalyserNode for the level ──
+// The session stands here, and the sheet only draws it. Tracks are stopped on every way out, or the microphone stays
+// on. The finished take goes to __onNativeRecordingComplete(b64, ms, mime, blob): the blob here, base64 on Android. No
+// wav: ten times the size.
 
 const _webRecorder = {
   /** @type {any} */ mediaStream: null,
@@ -679,9 +511,7 @@ const _webRecorder = {
   /** @type {'inactive'|'recording'|'paused'} */ state: 'inactive',
 };
 
-// Full session teardown — used by stop's onstop AND cancel AND error paths.
-// Stops MediaStream tracks (releases mic + clears OS indicator), closes
-// AudioContext, clears chunks. Safe to call multiple times (idempotent).
+// End the session: tracks, audio context, pieces. May be called twice.
 function _webRecorderCleanup() {
   if (_webRecorder.mediaStream) {
     try { _webRecorder.mediaStream.getTracks().forEach((/** @type {any} */ t) => t.stop()); } catch (_e) { /* best-effort */ }
@@ -701,18 +531,13 @@ function _webRecorderCleanup() {
   _webRecorder.mime = '';
 }
 
-// Fire __onNativeRecordingComplete(base64, durationMs, mime, blob) — the global
-// callback that the consumer (JournalRecordingSheet) installs before recording
-// starts. Android passes base64 (its bridge is string-only) and no blob; web
-// passes the assembled Blob DIRECTLY as the 4th arg (CLAUDE.md rule 5 — no
-// base64 encode/decode round-trip held in heap) and the consumer prefers it.
-// Wrapped in try/catch so a consumer-side throw doesn't leak out of the bridge.
+// Calls what JournalRecordingSheet put there before the recording began; an error in it stays there.
 /**
  * @param {string | null} b64
  * @param {number} durMs
  * @param {string} mime
  * @param {Blob} [blob] - web only: the recording Blob, passed straight through
- *   to skip a base64 round-trip; Android omits it and the consumer uses b64.
+ * to skip a base64 round-trip; Android omits it and the consumer uses b64.
  */
 function _fireRecordingComplete(b64, durMs, mime, blob) {
   const cb = /** @type {any} */ (window).__onNativeRecordingComplete;
@@ -726,10 +551,7 @@ function _fireRecordingComplete(b64, durMs, mime, blob) {
 }
 
 function webRequestMicPermission() {
-  // Fire-and-forget: getUserMedia is async, but the bridge contract is
-  // sync void. Caller installs window.__onMicPermissionResult BEFORE
-  // calling; we fire it from the async result. Stream is stored for
-  // nativeRecordStart to consume next.
+  // The answer comes by window.__onMicPermissionResult, and the stream waits here for nativeRecordStart.
   const cbName = '__onMicPermissionResult';
   /** @param {[granted: boolean, why?: string]} answer */
   const fire = (...answer) => {
@@ -746,8 +568,7 @@ function webRequestMicPermission() {
     .then((/** @type {any} */ stream) => {
       /** @param {any} s */
       const stopStream = (s) => { try { s.getTracks().forEach((/** @type {any} */ t) => t.stop()); } catch (_e) { /* best-effort */ } };
-      // W15: nobody is waiting any more (the sheet closed, or its watchdog gave up, while the
-      // browser's prompt was up). Storing the stream left the mic on with no one to stop it.
+      // Nobody waits any more (the sheet closed): the microphone must not stay on.
       if (typeof (/** @type {any} */ (window))[cbName] !== 'function') { stopStream(stream); return; }
       // A stream from an earlier ask that never started recording is replaced, so stop it first.
       if (_webRecorder.mediaStream && _webRecorder.mediaStream !== stream && !_webRecorder.mediaRecorder) {
@@ -766,8 +587,7 @@ function webNativeRecordStart() {
   if (typeof MediaRecorder === 'undefined') return 'error:no-MediaRecorder';
   if (!_webRecorder.mediaStream) return 'error:no-stream';
 
-  // Safari before 18.4 records mp4 and nothing else, and one that knows webm still plays mp4 on every Apple phone the
-  // note may move to: there it is mp4 (AAC, as the Android app records), elsewhere opus.
+  // Safari before 18.4 records only mp4, and no Apple phone should get anything else; elsewhere opus.
   const opus = ['audio/webm;codecs=opus', 'audio/ogg;codecs=opus'];
   const candidates = /^Apple/.test(navigator.vendor || '') ? ['audio/mp4', ...opus] : [...opus, 'audio/mp4'];
   let mime = '';
@@ -800,14 +620,8 @@ function webNativeRecordStart() {
     e.data.arrayBuffer().then((/** @type {ArrayBuffer} */ b) => { own[i] = b; }, () => {});
   };
   rec.onstop = () => {
-    // J3: hand the assembled Blob STRAIGHT to the consumer — no base64 round
-    // trip. readAsDataURL held the whole recording as a ~1.33x base64 string in
-    // heap (CLAUDE.md rule 5); the web consumer already wants a Blob, so pass it
-    // as the 4th arg and skip both the encode here and the atob in the consumer.
-    // b64 is null on web; the consumer prefers the blob. Android still passes
-    // base64 (its string-only native bridge can't carry a Blob). Building the
-    // Blob copies the chunks' data, so the immediate cleanup() (which clears
-    // _webRecorder.chunks) cannot invalidate it.
+    // The blob itself: as base64 the whole take would stand in memory once more. It is a copy, so cleanup() cannot harm
+    // it.
     const finalMime = _webRecorder.mime || mime;
     const blob = new Blob(_webRecorder.chunks, { type: finalMime });
     // 'recording' still: the browser stopped it by itself (the microphone was taken away)
@@ -816,9 +630,7 @@ function webNativeRecordStart() {
     _webRecorderCleanup();
   };
 
-  // AnalyserNode for amplitude polling. Optional — if AudioContext isn't
-  // available (rare), amplitude returns 0 and the waveform displays as
-  // baseline. Pre-allocated buffer per [[amplitude-buffer-preallocation]].
+  // For the level only: without it the wave stays flat.
   try {
     const AudioCtx = /** @type {any} */ (window).AudioContext || /** @type {any} */ (window).webkitAudioContext;
     if (AudioCtx) {
@@ -845,8 +657,7 @@ function webNativeRecordStart() {
   _webRecorder.startTimeMs = Date.now();
   _webRecorder.accumulatedMs = 0;
   _webRecorder.state = 'recording';
-  // A call comes in, the phone locks: Safari takes the microphone away and says no more than this, and the time ran on
-  // over silence. The take waits instead, as it does on Android (sweep W14).
+  // On a call or a locked phone Safari takes the microphone away and says only this: the take waits, as on Android.
   const mic = _webRecorder.mediaStream.getTracks()[0];
   if (mic) mic.onmute = () => {
     const cb = /** @type {any} */ (window).__onNativeRecordingPaused;
@@ -884,10 +695,7 @@ function webNativeRecordResume() {
 }
 
 /**
- * Per [[amplitude-buffer-preallocation]], reuses the pre-allocated
- * ampBuffer (never allocates per-call). Computes RMS from time-domain
- * data (matches the existing production code's tuning) and maps to
- * Android's 0-32767 contract for getMaxAmplitude parity.
+ * In Android's 0-32767. The buffer is used again at every call.
  * @returns {number}
  */
 function webNativeRecordAmplitude() {
@@ -920,8 +728,7 @@ function webNativeRecordStop() {
 }
 
 /**
- * The take so far, still recording (lw-data-13): the chunks MediaRecorder has handed over (every 250 ms) as one
- * Blob, and the time recorded. Stitched chunks of one recorder are one playable file. Null with nothing yet.
+ * The take so far, while it goes on: the pieces of one recorder make a playable file. Null with nothing yet.
  * @returns {{ blob: Blob, durMs: number, mime: string } | null}
  */
 function webNativeRecordSnapshot() {
@@ -932,9 +739,7 @@ function webNativeRecordSnapshot() {
 }
 
 function webNativeRecordCancel() {
-  // Discard recording WITHOUT firing __onNativeRecordingComplete. Per
-  // [[mediastream-track-cleanup]] this must stop all tracks so the mic
-  // indicator goes off + the hardware is released.
+  // Thrown away, and nobody is told.
   if (_webRecorder.mediaRecorder) {
     try {
       _webRecorder.mediaRecorder.onstop = null;  // suppress the callback fire
@@ -955,9 +760,7 @@ function paintThemeColor() {
 
 /** @type {PlatformBridgeShape} */
 const webImpl = {
-  // Category 1 — genuine no-ops on web
-  // pwa-bars: CSS body.light paints the page; an installed PWA paints the phone's status + gesture bars from
-  // meta theme-color, so keep it in step (the bar black on dark, the light theme's --bg on light).
+  // An installed app's bars take their color from meta theme-color.
   setLightStatusBar: (light) => { _barLight = light; paintThemeColor(); },
   setStatusBarTint: (cssVar) => { _barTint = cssVar; paintThemeColor(); },
   onAppReady: () => {},          // #1: web has no native splash to release
@@ -1005,11 +808,7 @@ const webImpl = {
   // The web's take is already in its memo draft (lw-data-13), written before the sheet lets the recorder go.
   nativeRecordKeep: () => { webNativeRecordCancel(); return ''; },
   nativeRecordSnapshot: webNativeRecordSnapshot,
-  // Web has no served-file dir: webNativeRecordStop hands the Blob straight to
-  // __onNativeRecordingComplete, so there is never a second route to fall back to
-  // and never a native copy to release. Inert, not unimplemented.
-  // '[]' rather than the error sentinel: on web the answer is genuinely "I
-  // looked and there is nothing", not "I could not look". Inert, not broken.
+  // Nothing is kept on the web, so there is nothing to find again.
   nativeListRecordings: () => '[]',
   nativeReadRecording: () => null,
   nativeDeleteRecording: () => false,
@@ -1021,21 +820,15 @@ const webImpl = {
 };
 
 /**
- * The platform bridge. Selects between Android and Web impls at module
- * load time based on `window.AndroidBridge` presence. Consumers always
- * see the same shape (PlatformBridgeShape).
- *
+ * Chosen once, at load.
  * @type {PlatformBridgeExport}
  */
 export const PlatformBridge = /** @type {PlatformBridgeExport} */ (isAndroid ? androidImpl : webImpl);
 PlatformBridge.isAndroid = isAndroid;
 
-// ── The screen-on holder (audio2-1) ──────────────────────────────────────
-// Two writers want the screen on: the reader's "Keep screen on" setting (useSettings) and a running autoscroll
-// (use-autoscroll). They shared one flag, so the last write won: with the setting off, the settings effect wrote
-// false mid-run (a speed tap re-ran it) and the phone locked under a running autoscroll. Each writer now owns its
-// own hold and the platform gets `setting OR autoscroll`, on Android (the window flag) and on the web (the Wake
-// Lock, which the web impl takes again each time the page is shown).
+// ── Who keeps the screen on ──
+// The reader's setting and a running autoscroll each have a hold of their own, and the platform gets either one: with
+// one flag the last to write would win, and the phone lock under a running autoscroll.
 const _applyKeepScreenOn = PlatformBridge.setKeepScreenOn;
 const _screenOnHolds = { setting: false, autoscroll: false };
 const _applyScreenOnHolds = () => _applyKeepScreenOn(_screenOnHolds.setting || _screenOnHolds.autoscroll);
