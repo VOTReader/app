@@ -5,6 +5,8 @@
   "wilderness") is no form: who types it looks for a letter that says it;
 - `texts`, up to six of the Volumes that speak to it, best first, each with the words the passage opens on;
 - `verses`, best first, for a name no reader voted on (OpenBible.info) and for a sentence; without them a sentence has those voted for the `name`;
+- `ours`, verses for a name that lead whatever was voted: whoever types it may be the one who hurts ("rape" opened with the law by which
+  he marries her, "dementia" with demons);
 - `says`, what one says of himself who looks for it ("my wife left me"), or asks ("is god real"). A sentence on the list, or one of himself with
   up to three words more at an end, is answered with the subject's letters and verses;
 - `names`, where the texts that say the word are not the letters for it ("jesus": a page on the Mormon church came first);

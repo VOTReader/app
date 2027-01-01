@@ -7,8 +7,8 @@
 
    worth   every verse of the Bible, one character each (base 36, 0 least): how often other verses are read beside it
            (the Scripture Web's cross references, OpenBible.info) and how many of the letters cite it.
-   topics  a topic's verses, best first, by the votes of readers (OpenBible.info's Topical Bible), under the topic's
-           words as the search reads them (topicKey). A long passage is its own best verse. Names of one stem that are
+   topics  a topic's verses, best first, by the votes of readers (OpenBible.info's Topical Bible), or ours where a subject
+           names them (`ours`), under the topic's words as the search reads them (topicKey). A long passage is its own best verse. Names of one stem that are
            of two things have a row each besides, as they are typed ("=smoke", "=smoking").
    subjects  the letters' subjects (letter-topics/subjects.json, README there): each by the names it is typed by, and the texts of the
            Volumes that speak to it, best first, with the words each opens on.
@@ -171,6 +171,8 @@ const subjects = rowsOf.map((s) => {
   const typed = (s.names || []).concat(s.forms.filter((/** @type {string} */ f, /** @type {number} */ i) => !ofSelf(f) && (!s.topic || !i || !letterSays(f))));
   // a name no reader voted on has the subject's own verses ("numbness"), and is a word all the same
   for (const f of typed) { const k = topicKey(f); const coined = /^[a-z]{3,}$/.test(f) && !E.knows(f); if (verses && k && (coined || (k.includes(' ') && !verseSays(f))) && k.split(' ').length <= NAME_WORDS && !out[k]) out[k] = verses; if (coined) own.push(f); }
+  // verses of ours for a name, whatever was voted: whoever types it may be the one who hurts ("rape" opened with the law by which he marries her)
+  for (const [of, refs] of Object.entries(s.ours || {})) for (const f of of.split(', ')) out[ownKey(f)] = refs.map(verseOf).join(' ');
   const names = typed.map(keyOf).filter((/** @type {string} */ k) => k && (named.get(k) || s.name) === s.name && !taken.has(k) && taken.add(k));
   // what one says of himself who looks for it, by any word for father, mother and child
   const says = (s.says || []).flatMap((/** @type {string} */ x) => [x, ...SAME.flatMap(([a, b]) => [[a, b], [b, a]]).filter(([a]) => x.split(' ').includes(a)).map(([a, b]) => x.split(' ').map((w) => (w === a ? b : w)).join(' '))])
