@@ -26,7 +26,7 @@ export function AnsSheet({ label, head, tall, viewer, onClose, children }) {
       <div className={'select-sheet ans-sheet' + (tall ? ' is-tall' : '') + (viewer ? ' is-viewer' : '')} ref={trapRef}
         role="dialog" aria-modal="true" aria-label={label} onClick={(e) => e.stopPropagation()}>
         <div className="ans-sheet-head">
-          <SheetHandle onClose={onClose} glyph={<AnsIcon name="close" />} sheetOf={ansSheetOf} />
+          <SheetHandle onClose={onClose} sheetOf={ansSheetOf} />
           {head}
         </div>
         {children}
