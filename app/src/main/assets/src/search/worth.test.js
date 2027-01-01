@@ -13,7 +13,7 @@ const run = (/** @type {any} */ over = {}) => {
   return {
     p: { phrase: null, must: [], mustNot: [] }, keyword: true, options: {}, wanted: 'light',
     scoreMap: { l: 20, g1: 10, g2: 9, p1: 8, x: 1 }, docLookup: { ...docs }, rankedIds: ['l', 'g1', 'g2', 'p1', 'x'], matchedTerms: {}, units: [{ term: 'light', literal: true }], runAt: {}, typedTokens: ['light'], heldWhole: [], runInKjv: new Set(),
-    eng: { docTokens: () => [], tokenPlace: (/** @type {string} */ t, /** @type {number} */ at) => { const w = [...t.matchAll(/[a-z]+/gi)][at]; return w ? w.index : -1; }, isStopTerm: (w) => w === 'the', index: () => ({ getStoredFields: (id) => stored[id] }), verseIds: () => new Map([['matthew:1:1', 'm1'], ['psalms:1:2', 'p2']]) },
+    eng: { termExists: (/** @type {string} */ w) => w !== 'coffee', otherForm: () => '', docTokens: () => [], tokenPlace: (/** @type {string} */ t, /** @type {number} */ at) => { const w = [...t.matchAll(/[a-z]+/gi)][at]; return w ? w.index : -1; }, isStopTerm: (w) => w === 'the', index: () => ({ getStoredFields: (id) => stored[id] }), verseIds: () => new Map([['matthew:1:1', 'm1'], ['psalms:1:2', 'p2']]) },
     ...over,
   };
 };
@@ -184,6 +184,16 @@ describe('byWorth', () => {
     expect(c.out.map((e) => e.doc.bookId || 'letter')).toEqual(['matthew-plain', 'letter', 'psalms', 'genesis']);
     // a verse there for the topic alone is told so, for its card
     expect(c.out.map((e) => !!e.byTopic)).toEqual([true, false, true, false]);
+  });
+  it('a topic no text says has its verses before the letters that say the rest of the question ("can i drink coffee")', () => {
+    const c = run({ wanted: 'can i drink worry', options: { _topic: true, _typed: 'worry' } });
+    const letter = { doc: { kind: 'letter', title: 'A Letter' }, terms: ['drink'] }, verse = { doc: { kind: 'verse', bookId: 'matthew-plain', chapterNum: 1, verseNum: 1 } };
+    const first = (/** @type {any} */ x) => { c.idOf = new Map(); c.out = [letter, { ...verse }]; byWorth(c); keepTopic(Object.assign(c, x)); return c.out[0].doc.kind; };
+    expect(first({})).toBe('letter');
+    expect(first({ eng: { ...c.eng, termExists: () => false } })).toBe('verse');
+    // a word the letters say in another form ("cremation") or in their own way ("the pope") keeps them first
+    expect(first({ eng: { ...c.eng, termExists: () => false, otherForm: () => 'cremate' } })).toBe('letter');
+    expect(first({ eng: { ...c.eng, termExists: () => false }, options: { _topic: true, _typed: 'worry', _said: true } })).toBe('letter');
   });
   it('a topic taken out of its question is a topic however long', () => {
     const c = run({ keyword: false, options: { _topic: true }, wanted: 'worry' });

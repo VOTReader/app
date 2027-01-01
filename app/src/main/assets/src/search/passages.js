@@ -111,9 +111,10 @@ function isName(/** @type {Set<string>} */ forms, /** @type {string[]} */ texts)
  * The passage that best holds what was typed, or null when none holds enough of it.
  * @param {any} ms @param {Table} T
  * @param {Array<{ term: string, origin: number, literal?: boolean, form?: boolean, joined?: boolean }>} units  the search's (stage-units.js)
- * @param {{ isStop: (w: string) => boolean, meant?: Array<{ id: string, score: number }> | null, together?: boolean, story?: boolean, bookId?: string | null }} o
+ * @param {{ isStop: (w: string) => boolean, meant?: Array<{ id: string, score: number }> | null, together?: boolean, story?: boolean, bookId?: string | null, subject?: boolean }} o
  *   `meant`: the model's texts, best first; `together`: a verse says the typed words together; `story`: a story was asked
- *   for by the word ("the story of noah")
+ *   for by the word ("the story of noah"); `subject`: a subject was named, and its words apart in a story are no sign of it
+ *   ("self harm": the golden calf), only a heading that says them all
  */
 export function bestPassage(ms, T, units, o) {
   /** @type {Map<number, Map<string, number>>} each typed word that counts: what it is looked up as, and for how much */
@@ -180,7 +181,7 @@ export function bestPassage(ms, T, units, o) {
   const inHeading = Math.max(...secs.map((x) => holds(x.heading))) / forms.length;
   const named = forms.some((f) => ![...f].some((w) => HIS_NAMES.has(w)) && isName(f, texts));
   const alone = forms.length === 1 && (!named || inHeading < 1 || said > ONE_NAME);
-  if (!o.story && (alone || inAll < HELD || !(inHeading >= 0.5 || named || inOne < inAll))) return null;
+  if (!o.story && (alone || inAll < HELD || (o.subject && inHeading < 1) || !(inHeading >= 0.5 || named || inOne < inAll))) return null;
   const lead = o.story || (named && (forms.length === 1 || (!o.together && (inOne < inAll || inHeading >= 0.5))));
   return { place: lead ? 0 : o.together ? 3 : 1, doc: cardOf(from, fields), terms: forms.flatMap((f) => [...f]) };
 }

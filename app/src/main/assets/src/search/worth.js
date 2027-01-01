@@ -251,6 +251,14 @@ export function byWorth(ctx) {
   ctx.topicWorth = (/** @type {any} */ e) => by.get(ctx.idOf.get(e)) || worth(e.doc, joins);
 }
 
+/** Does no text say the topic asked about ("can i carry a gun")? What holds the other words is not of it. (Not a word the letters
+    say in their own way, "the pope": `_said`, a subject of theirs, or a form of a word they say, "cremation".)
+    @param {any} ctx @returns {boolean} */
+export function unsaid(ctx) {
+  const o = ctx.options || {}, words = o._said || !o._typed || subjectOf(o._typed) ? [] : topicWordsOf(o._typed);
+  return !!words.length && !words.some((w) => ctx.eng.termExists(w) || ctx.eng.termExists(stem(w)) || ctx.eng.otherForm(w));
+}
+
 /** A known topic's verses keep that order once the meaning has added its own (stage-meaning.js). @param {any} ctx */
 export function keepTopic(ctx) {
   const { out, topicWorth } = ctx;
@@ -259,7 +267,8 @@ export function keepTopic(ctx) {
   for (const i of at) if (ctx.inTopic(out[i]) && !(out[i].terms && out[i].terms.length)) out[i].byTopic = true;   // (its card says why it is there)
   const verses = at.map((/** @type {number} */ i) => out[i]).sort((/** @type {any} */ a, /** @type {any} */ b) => topicWorth(b) - topicWorth(a));
   at.forEach((/** @type {number} */ i, /** @type {number} */ k) => { out[i] = verses[k]; });
-  // A word no text says ("karate"): the verses readers chose for it go before the letters that are only like it in meaning.
-  const like = (/** @type {any} */ e) => e.byMeaning && !(e.terms && e.terms.length);
+  // A word no text says ("karate"): the verses readers chose for it go before the letters that are only like it in meaning, or that
+  // say what else he typed ("can i drink soda").
+  const other = unsaid(ctx), like = (/** @type {any} */ e) => other || (e.byMeaning && !(e.terms && e.terms.length));
   if (!subjectOf(ctx.wanted) && out.every((/** @type {any} */ e) => e.doc.kind === 'verse' || like(e))) out.splice(0, out.length, ...out.filter(ctx.inTopic), ...out.filter((/** @type {any} */ e) => !ctx.inTopic(e)));
 }

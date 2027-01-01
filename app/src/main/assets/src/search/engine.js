@@ -10,7 +10,7 @@
 
 import MiniSearch from './vendor/minisearch.js';
 import { searchData, setSearchEdition, setReaderWordsSource, readerWords, takeReaderWords } from './search-data.js';
-import { byWorth, isOf, isTopicWord, keepTopic, openings, setWorth, setWorthSource, saidOf, subjectOf, topicVerses, topicWords, versesOf, worthOf, worthReady } from './worth.js';
+import { byWorth, isOf, isTopicWord, keepTopic, openings, setWorth, setWorthSource, saidOf, subjectOf, topicVerses, topicWords, unsaid, versesOf, worthOf, worthReady } from './worth.js';
 import { lineHolders, readAs, LINE_MIN, LINE_LEADS } from './typed-line.js';
 import { askOthers, withOthers, setWordings, setWordingsSource, readyWordings, whenWordings } from './other-bibles.js';
 import { bibleTyped, inItsBible, COMES_MS } from './other-tongues.js';
@@ -1256,7 +1256,7 @@ function passageFor(/** @type {any} */ ctx, /** @type {string} */ corpus) {
   if (own) return own;
   const verse = ctx.out.find((/** @type {any} */ e) => e.doc.kind === 'verse');
   const together = !!verse && (verse.close === true || (ctx.nearOf[ctx.idOf.get(verse) || ''] || 0) >= NEAR_PHRASE_MIN);
-  return bestPassage(msIndex, T, ctx.units, { isStop: isStopTerm, meant: ctx.sem, together, story: !!ctx.options._story, bookId: ctx.scopeBookId });
+  return bestPassage(msIndex, T, ctx.units, { isStop: isStopTerm, meant: ctx.sem, together, story: !!ctx.options._story, bookId: ctx.scopeBookId, subject: !!ctx.options._said || !!subjectOf(ctx.wanted) || unsaid(ctx) });
 }
 
 /** How much text from a matched passage's start names its original (a unit is three sentences). */
@@ -3276,7 +3276,7 @@ async function searchTopic(query, options) {
     if (said || (holders && !holders.size && !(ask && ask.kind === 'what' && titleAsks(plain)))) {
       const kind = ask ? ask.kind : 'topic';
       const side = ask ? ask.side : null;
-      const r = await searchNamed(said || topic, { ...options, _topic: kind === 'topic' || kind === 'what', _what: kind === 'what', _story: kind === 'story', _side: side, _typed: said && word && word[1] && topicVerses(topic).length < 3 ? word[1] : topic });
+      const r = await searchNamed(said || topic, { ...options, _topic: kind === 'topic' || kind === 'what', _what: kind === 'what', _story: kind === 'story', _said: !!said, _side: side, _typed: said && word && word[1] && topicVerses(topic).length < 3 ? word[1] : topic });
       if (r.aborted) return r;
       // "letters about ..." are letters, whatever verse says it best
       const on = (/** @type {any} */ e) => sideOf(e.doc) === side;
