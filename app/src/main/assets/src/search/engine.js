@@ -41,6 +41,7 @@ import { byWorth, isTopicWord, keepTopic, openings, setWorth, setWorthSource, sa
 import { lineHolders, LINE_MIN, LINE_LEADS } from './typed-line.js';
 import { askOthers, withOthers, setWordings, setWordingsSource, readyWordings, whenWordings } from './other-bibles.js';
 import { lineAsCompared, textAsCompared } from './compared.js';
+import { saidFirst } from './said-first.js';
 import { suggest as offered, suggestNames, nameSteps } from './suggest.js';
 import { buildMiniSearchOptions, HYPHENED, MS_STORE_FIELDS, MS_SEARCH_DEFAULTS } from './search-config.js';
 import { buildDocs } from './index-builder.js';
@@ -3253,7 +3254,8 @@ async function search(query, options) {
   const list = line ? lineFirst(r, line) : r, without = stats.without || [];
   // (his own Bible not there, the others do not stand in for it)
   const found = others && !without.includes('scriptures') ? await askedOfOthers(list, others, line, query, options).catch((e) => { othersFault(e); return list; }) : list;
-  return without.length ? { ...found, without } : found;
+  const said = saidFirst(found, applyCorrections(expandContractions(query), found.corrections || []));
+  return without.length ? { ...said, without } : said;
 }
 
 /** The other translations are more, never a condition: a fault of theirs leaves the search as it was. @param {unknown} e */

@@ -22,11 +22,12 @@ const letter = (/** @type {string} */ id, /** @type {number} */ num, /** @type {
   BOOKS: {
     isaiah: book('isaiah', 'Isaiah', [[7, 14, 'Behold, the virgin shall conceive and bear a Son.'], [37, 5, 'So the servants of the king came to Isaiah.'], [66, 9, 'Shall I bring to the time of birth, and not cause delivery?'], [47, 13, 'Let now those who practise astrology stand up.']]),
     deuteronomy: book('deuteronomy', 'Deuteronomy', [[8, 3, 'Man shall not live by bread alone; but man lives by every word of the LORD.'], [24, 19, 'In the gleaning was the portion of the poor.']]),
-    matthew: book('matthew', 'Matthew', [[4, 4, 'Man shall not live by bread alone, but by every word of God.'], [24, 21, 'For then there will be great tribulation.'], [9, 36, 'He was moved with compassion for the church of his day.']]),
+    matthew: book('matthew', 'Matthew', [[4, 4, 'Man shall not live by bread alone, but by every word of God.'], [24, 21, 'For then there will be great tribulation.'], [24, 30, 'And He answered the servants and the kings of the earth and said, \u201cIt is sealed.\u201d And He went His way.'], [9, 36, 'He was moved with compassion for the church of his day.']]),
   },
   LETTERS_V1: [
     letter('rapture', 1, 'The Hour', 'The rapture of the church is at hand, says The Lord.'),
     letter('birth', 2, 'Isaiah and the Birth', 'Isaiah spoke of the virgin and of the birth of the Holy One.'),
+    letter('sealed', 10, 'The Scroll', 'It is sealed, says The Lord. It is sealed, and it is sealed; yea, it is sealed.'),
     letter('small', 3, 'The Field', 'The ox of the field and the ass of the stall.'),
     letter('stars', 4, 'Stars', 'Astrology is a lie.'),
     ...[1, 2, 3, 4, 5].map((n) => letter('row' + n, 4 + n, 'Row ' + n, 'He sowed a field with barley, row ' + n + '.')),
@@ -79,6 +80,11 @@ describe('one search, two sides', () => {
 
   it('a book named beside the words: its verse that holds them leads the verses, a letter that holds more still first', async () => {
     expect(refs(await E.search('isaiah virgin birth')).slice(0, 2)).toEqual(['birth', 'Isaiah 7:14']);
+  });
+
+  it('a verse that is the line goes before the letter that says it more often (said-first.js)', async () => {
+    for (const q of ['it is sealed', 'it is seale', '"it is sealed"']) expect([q, ...refs(await E.search(q)).slice(0, 2)]).toEqual([q, 'Matthew 24:30', 'sealed']);
+    expect(refs(await E.search('it is sealed', { corpus: 'volumes' }))).toEqual(['sealed']);
   });
 
   it('inside one book a passage named in another is its words', async () => {
