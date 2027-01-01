@@ -2893,8 +2893,7 @@
     }
     .back-hint-row .back-hint-pill { pointer-events: auto; }
     .back-hint-row.at-head { position: relative; }   /* a page turned to since the link: it goes up with the page (BackHintPill) */
-    /* A verse found in its KJV wording, opened in the KJV for this visit (BibleChapterView, search200 idea A,
-       PICKS.md A): one row under the pill, in the band, so the band's hairline is the one line below it and none
+    /* A verse found in its KJV wording, opened in the KJV for this visit (BibleChapterView): one row under the pill, in the band, so the band's hairline is the one line below it and none
        sits between. The note on the left, the way back on the right; at a large Text Size it wraps to two lines. */
     .back-hint-row:has(> .visit-ed-row) { flex-wrap: wrap; padding-bottom: 0; }
     .visit-ed-row {
@@ -7281,7 +7280,7 @@
     }
     /* the credit is the legend's tail and flows with it: no place of its own (round 3) */
     .sw-legend .sw-credit { white-space: nowrap; }
-    /* My Web's two families in the key (design-myweb-colour.md, 5): a bar in the
+    /* My Web's two families in the key: a bar in the
        source colour for Timothy's threads; for yours the pin the canvas draws at a
        link's ends, by shape (ring, dot, ring-and-dot) in the link colour. */
     .sw-key-line { width: 14px; height: 2px; border-radius: 1px; display: inline-block; }

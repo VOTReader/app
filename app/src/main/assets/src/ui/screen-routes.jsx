@@ -858,7 +858,7 @@ export function buildScreenRoutes({
   };
 
   // The doors into the Scripture Web (the navigation stream, w3): the reader's menus open the web at
-  // a place (CONTRACTS.md section 8's start: { verse }, { book, chapter? }, { letterKey }, or
+  // a place (start: { verse }, { book, chapter? }, { letterKey }, or
   // 'this-letter' for the page's own letter, entry or study chapter; opts.check asks whether
   // there is a door here without going). The page becomes the way
   // back (the web's Back is goNavOrigin), and the start rides navHandoff 'webStart' into the route

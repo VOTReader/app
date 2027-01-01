@@ -184,7 +184,7 @@ export function useChromeTokens(theme, schedule) {
  *
  * Per frame it hands the renderer viewFor() (web-frame.webViewArgs: the
  * focus, hover and lit set included) and the canon overlay a CanonFrame with
- * the centre chapter (web-frame.centreOf) on it (CONTRACTS.md §2, §5). The
+ * the centre chapter (web-frame.centreOf) on it. The
  * canvases stay the root's own size; the web is drawn in the view at their
  * top left (web-frame areaOf), which an open panel narrows a step a frame
  * (stepCover, use-web-camera.js), so no canvas is resized while it moves.

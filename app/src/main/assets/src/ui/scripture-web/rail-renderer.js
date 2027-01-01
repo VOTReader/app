@@ -900,7 +900,7 @@ export function nearestUnderlay(underlay, opts, limit) {
  */
 /** Where the context's zoom ramp stops (call 07; C14); the default look past 5.8x (w4). */
 export const CONTEXT_PLATEAU = 0.30;
-/** The context alpha's hard bound (design-myweb-colour.md, 2; the walk's knob may raise the plateau to it, never past). */
+/** The context alpha's hard bound (the walk's knob may raise the plateau to it, never past). */
 export const CONTEXT_CEILING = 0.70;
 /** The overview's context alpha (w4: with the glow, r2-05's teal reads at fit; through w3 0.06, "a haze"). */
 export const CONTEXT_FLOOR = 0.08;

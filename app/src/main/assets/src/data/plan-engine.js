@@ -2,8 +2,7 @@
    plan-engine — reading plans that follow the reader (mw18, 2026-10-22)
    ═══════════════════════════════════════════════════════════════════════
    Corbin approved the robust plans brief ("Go with your picks", 10-22) and
-   added a custom plan of anything, Bible and letters mixed. The design is in
-   $SWARM/lanes/myweb/out/mw18/ENGINE.md; in short:
+   added a custom plan of anything, Bible and letters mixed. In short:
 
    - A RUN is one start of one plan. It carries its own items (frozen when it
      starts, so a corpus edit never moves a day), how they are cut into days

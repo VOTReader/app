@@ -58,7 +58,6 @@ MINIFY_JS = os.path.join(_HERE, 'minify-bundle.mjs')
 # books-restored.js + matthew-plain.js moved to A_BIBLE 2026-08-02 — every
 # consumer is typeof-guarded or runs post-__finishBibleInit. matthew-nkjv.js
 # followed them into A_MATTHEW on 2026-09-03 (c43) — see the note there.
-# See BUNDLE-LAZY-LOAD-PLAN.md for the design rationale.
 A = [
     # books-restored.js + matthew-plain.js moved to A_BIBLE (2026-08-02): every
     # consumer is typeof-guarded (BibleChapterView:12, ChapterIndex:17,

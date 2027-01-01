@@ -262,7 +262,7 @@ function _writePart(key, name, v) {
   return _withDb((db) => writeValue(db, STORE, key + PART + name, v === undefined ? null : v));
 }
 
-/* ═══ lw-data-16: one record per restore id (lanes/lw-data/out/lw-data-15-undo.md) ═══════════════════════════════
+/* ═══ lw-data-16: one record per restore id ═══════════════════════════════
    Each Replace or Merge has its own record, key = its id (= its token): the copy above plus
    - at: when its before-state was taken (the 24 h clock; a retry keeps it), seq: its latest try's start (order;
      the TOP record is the highest seq), file: the backup's exportDate, status: running | failed | landed, tries.

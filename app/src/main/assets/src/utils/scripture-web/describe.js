@@ -197,7 +197,7 @@ export function describeFound(found, { g, personal, density }) {
       // its whole name ("Volume One"), a study by its short one: a study's title is a sentence
       joins: volume || edge.kind || 'curated connection',
       volume,
-      // the family in words (design-myweb-colour.md, 5): the source the thread's
+      // the family in words: the source the thread's
       // colour encodes, then the Volume
       sourceName: MY_WEB_SOURCES[underlay.source ? underlay.source[found.index] : MY_WEB_SOURCES.length - 1].name,
       cite,

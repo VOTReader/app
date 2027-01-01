@@ -18,7 +18,7 @@
    puts them back into the very string they came from (footnote-note.test.js
    holds every note footnote in the corpus to that).
 
-   Census 2026-10-25 (lanes/myweb/out/share-fn/RESULT.md): 758 footnotes,
+   Census 2026-10-25: 758 footnotes,
    126 of them notes; nested markers in 2 (the one passage, in Volume Seven
    and Letters from Timothy), a source letter in 3, Bible references in 8
    notes' text. Pure: no DOM, no corpus; the caller resolves a title.

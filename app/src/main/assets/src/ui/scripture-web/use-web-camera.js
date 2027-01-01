@@ -240,7 +240,7 @@ export function useWebCamera({ graph, density, modeRef, schedule, topbarRef, ani
   const flyStopRef = React.useRef(/** @type {null | (() => void)} */ (null));
 
   /**
-   * Move the canon camera to a place (CONTRACTS.md §3). Resolves true on arrival, false when
+   * Move the canon camera to a place. Resolves true on arrival, false when
    * there was nowhere to go or a newer fly or a gesture (cancelFly) took over. In My Web it moves
    * the Bible rail's camera, the one camRef holds.
    *

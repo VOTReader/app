@@ -7,7 +7,7 @@
    "Trying again", "No connection" only when nothing else explains the wait, and "Didn't download yet · 5 will try
    again" when only the store's will-try-again list is left. Pause all / Resume all; Cancel asks first.
 
-   It reads the store's queue calls (dl-d2's BRIDGE.md plus dl-rework's overall, need, retryAll) where the store has
+   It reads the store's queue calls (with overall, need, retryAll) where the store has
    them, and the older pending() / waiting() where it does not, so it says what it can on every build.
    ═══════════════════════════════════════════════════════════════════════ */
 

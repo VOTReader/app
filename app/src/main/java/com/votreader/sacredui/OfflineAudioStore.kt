@@ -758,7 +758,7 @@ class OfflineAudioStore(
             .put("queue", queue)
             .put("later", later)
             .put("waiting", (waitingNow.isNotEmpty() || actives.isNotEmpty()) && waiting())
-            // dl-d2: the saved queue's own words (BRIDGE.md).
+            // The saved queue's own words.
             .put("paused", paused)
             .put("reason", reason ?: JSONObject.NULL)
             .put("need", if (reason == "space") needLocked(listings) else 0L)

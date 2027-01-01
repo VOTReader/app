@@ -105,7 +105,7 @@ const SIZE_BATCH = 400;
  * silently, while the rows said every one was queued (a whole edition is 1,189).
  */
 const SAVE_BATCH = 400;
-/** dl-d2: the native queue's own words (BRIDGE.md): paused, why it waits, what is left, the batch's counts. */
+/** The native queue's own words: paused, why it waits, what is left, the batch's counts. */
 let _paused = false;
 /** @type {string | null} paused | wifi | offline | space | retrying */
 let _reason = null;

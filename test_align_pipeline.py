@@ -1,6 +1,6 @@
 """The alignment pipeline's caches and uploads must never keep half a file.
 
-Sweep 2026-10-13 (D:/AgentBackbone/reports/votreader-sweep-2026-10-13/REPORT.md):
+Sweep 2026-10-13:
 
   W18  tools/mirror-audio-release.py streamed straight into the staged file and
        counted any size > 0 as done, so an interrupted transfer could go up to

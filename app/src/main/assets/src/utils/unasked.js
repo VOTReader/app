@@ -2,7 +2,7 @@
    unasked — the one gate for what the app says without being asked
    ═══════════════════════════════════════════════════════════════════════
    Corbin 2026-11-27: "Make sure new users aren't bombarded with info, only
-   what is essential to use the app." The rule (lanes/hub/out/newcomer/ORDER.md):
+   what is essential to use the app." The rule:
    after the welcome, the app speaks unasked at most once per session, only at a
    pause (Home, or the end of a reading), never over the text, never in the
    session the welcome ran in, and never before the first finished reading.

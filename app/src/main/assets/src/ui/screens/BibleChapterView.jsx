@@ -74,7 +74,7 @@ export function BibleChapterView(props) {
   }, [inert, pickOwn]);
   const recordingEdition = ownPick ? readerTranslation : textForRecording(readerTranslation, recording);
   const matchingRecording = recordingEdition !== readerTranslation;
-  /* THE KJV FOR THIS VISIT (search200 idea A, 2026-10-22, PICKS.md A). A verse its KJV wording found opens in the
+  /* THE KJV FOR THIS VISIT. A verse its KJV wording found opens in the
      KJV (the search anchor's `edition`) under one row beneath "‹ Back to results": "Shown in KJV, as you searched"
      and "Read in <the reader's edition>". The visit is this chapter, this time: the row's button, another chapter or
      the next landing read the reader's own again, and the saved edition is never touched. A loaded recording wins

@@ -278,8 +278,7 @@ index moves, or the position would be filed under the recording just starting.
 
 ## Songs of The Volumes of Truth (2026-09-24; "Songs of the Letters" until 2026-12-31)
 
-The flock's songs ride this same player (design: `D:\Swarm\callsi-music\README.md`;
-catalog contract: `catalog-schema.md` beside it). `utils/song-catalog.js` (bundle-d,
+The flock's songs ride this same player. `utils/song-catalog.js` (bundle-d,
 the `SongCatalog` global for lazy screens) holds the host, the catalog lookups and
 THE queue order (`songQueue`), which a fresh `AudioPlayer.playSongs(...)` and the
 boot rebuild both call.

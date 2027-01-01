@@ -1,5 +1,5 @@
 // @ts-nocheck — drives a fake player store through the hook
-/* w-audio-continue — RED for the follower ("Turn the Page with the Audio"; design-audio-continue.md §d).
+/* The follower ("Turn the Page with the Audio").
 
    When the playing track crosses a UNIT boundary (another letter, another Bible chapter or book), the screen
    moves to the new reading ONLY when the active tab shows the unit that just ended — the live-pane rule. A

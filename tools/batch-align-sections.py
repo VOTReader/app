@@ -23,8 +23,7 @@ pi/cs/ce in the letter's own corpus domain); inner key order = playback order.
 The ship gate is the letters' (tag_of): a letter below 0.60 coverage is ABSENT
 from its asset -- never a wrong highlight -- and the page follows to the next
 present letter. Belts bank as _align-work/hone/sections__<assetId>.large-v3.json
-(resumable: settings + fragments hash, like batch-align.py). Shape agreed with
-the readalong lane: D:\\Swarm\\lanes\\align\\wtlb-shape.md (2026-09-20).
+(resumable: settings + fragments hash, like batch-align.py). The shape is in utils/audio-player/sections.js.
 """
 import argparse
 import importlib.util

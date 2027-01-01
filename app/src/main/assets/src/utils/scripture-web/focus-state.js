@@ -2,7 +2,7 @@
    scripture-web/focus-state — what is chosen, hovered and lit. Cluster F (bundle-d)
    ═══════════════════════════════════════════════════════════════════════
 
-   The focus is the per-frame state every stream shares (CONTRACTS.md §2):
+   The focus is the per-frame state every part of the web shares:
    use-web-camera.js holds it in focusRef, use-web-selection.js writes it,
    web-frame.js webViewArgs hands it to the GL renderer each frame, and the
    overlay reads the same split values. One shape, built here, so a writer

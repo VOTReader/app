@@ -769,7 +769,7 @@ export function createRenderer(canvas, graph, opts = {}) {
     /**
      * Paint the ground and nothing else: My Web draws its links in Canvas2D
      * over this, so a whole instanced pass at alpha 0 was a frame of vertex
-     * work for one colour (refactor.md #10).
+     * work for one colour.
      * @param {string} bgColor  a CSS colour (the chrome's ground)
      */
     clear(bgColor) {

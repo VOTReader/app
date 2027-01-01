@@ -121,7 +121,7 @@ export function main(argv = process.argv.slice(2), { root = resolve(here, '..'),
   if (lock && lock.hash === digest) {
     // A version bumped with no code change, committed without the hook that syncs the lock, left the lock a
     // version behind; the next UNBUMPED change to this code then read as "bumped" (lock.version differs from
-    // cache.js's below) and went through (sweep low, REPORT.md:649). The lock that reaches main names the
+    // cache.js's below) and went through. The lock that reaches main names the
     // version its code shipped under.
     if (lock.version !== indexVersion && checkOnly) {
       return fail(

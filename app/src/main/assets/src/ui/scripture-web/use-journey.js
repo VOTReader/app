@@ -1,7 +1,6 @@
 /* ═══════════════════════════════════════════════════════════════════════
    useJourney — every way the reader has gone through the web (the trail).
    Cluster F (bundle-d), used by ui/screens/ScriptureWebScreen.jsx.
-   The navigation stream owns this file (CONTRACTS.md section 7).
    ═══════════════════════════════════════════════════════════════════════
 
    One trail per screen: a stop is a verse the reader stood on, recorded as it

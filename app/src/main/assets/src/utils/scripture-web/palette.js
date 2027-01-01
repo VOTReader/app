@@ -32,7 +32,7 @@ import { ink } from './sw-ink.js';
  * .08 (geometry SHORT_T1) the ten still read the 209x frame 53% and the go-to
  * 43% (r3-04: 21%). Here magenta-violet runs to violet at t .30 (about 1,550
  * verses), blue sits at .37 and red at .585, so the feet read 68%
- * magenta-violet (71% under a .35 prophecy class), the 209x frame 48% and the go-to 35% (w4/ink pairs.md),
+ * magenta-violet (71% under a .35 prophecy class), the 209x frame 48% and the go-to 35%,
  * every scene nearer its picture than either even ramp. The pictures cannot
  * all be met by one span ramp: r3-03's blue domes are spans of 20 to 50
  * verses, which r2-01a's feet glow paints magenta.

@@ -866,8 +866,7 @@ describe('PlatformBridge — Web pickImportFile (DOM input fallback)', () => {
 // guards, promise-less fullscreen returns, wake-lock release races,
 // FileReader edges, the v3 picker rejection paths, and the recording
 // throw paths. The three escape-won races (602:1, 619-inner:1, 620:1)
-// are NOT covered here — they need the slow-offer timer to win first;
-// recorded as the known gap in LOG.md.
+// are NOT covered here — they need the slow-offer timer to win first.
 describe('PlatformBridge — tests-6 item 12 branch gaps', () => {
   /** @type {any} */ let bridge;
   /** @type {any} */ let warnSpy;

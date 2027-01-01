@@ -148,8 +148,7 @@ import { BookmarkCreateSheet } from './sheets/BookmarkCreateSheet.jsx';
 // Do not split these off again: from 2026-07 to 2026-10 they were four lazy
 // bundles (e-h; "lz1" folded them in, 2026-10-13). That bought
 // about 0.06 s per Android cold start and cost a shipped "Loading..." bug, two
-// mixed-build races and an 8 s stylesheet hang
-// ($REPORTS/lazy-loading-2026-10-13/REPORT.md), so the code
+// mixed-build races and an 8 s stylesheet hang, so the code
 // came back here. DATA still loads on demand: the corpora, studies,
 // translations, read-along timings and the meaning-search model.
 // The search tables (stop words, synonyms, book abbreviations, named passages,

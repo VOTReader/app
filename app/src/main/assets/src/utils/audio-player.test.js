@@ -1848,8 +1848,7 @@ describe('audio-player — the boot resume retries ONCE past the activation race
 /* sf1 (hub 2026-09-24 22:14): screen-off playback on Android 17. At a recording's end the spec fires 'pause' (ended
    already true) and then 'ended'; filing that pause as the listener's told native "not playing" at every seam, the
    service left the foreground and, with the screen off, could not come back, so Android 17 muted the next chapter
-   while its clock ran (dumpsys audio: 'AudioHardening background playback muted'). Digest:
-   $REPORTS/phone-audio-and-growth-2026-09-24/DIGEST.md, section 1, A1-A4. */
+   while its clock ran (dumpsys audio: 'AudioHardening background playback muted'). */
 describe('audio-player — screen-off playback: the seam, the re-arm, the honest pause (sf1)', () => {
   function setVisibility(v) {
     Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => v });

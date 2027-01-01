@@ -1,6 +1,5 @@
 /* FIXTURE for the WTLB compilation timelines (AUDIO_SYNC_SECTIONS) -- the shape
-   src/data/audio-sync-sections.js ships (tools/batch-align-sections.py; agreed with
-   the readalong lane 2026-09-20, D:/Swarm/lanes/align/wtlb-shape.md). Two REAL
+   src/data/audio-sync-sections.js ships (tools/batch-align-sections.py). Two REAL
    AUDIO_SECTIONS ids, real AUDIO_MANIFEST keys, rows cut from the letters' own
    AUDIO_SYNC rows and shifted onto the section clock. Drives every renderer branch:
      asset 1 (Part 1): three letters in playback order; first row at 4.2 s (intro

@@ -193,7 +193,7 @@ describe('one tab', () => {
     });
   });
 
-  // dl-d2 in a browser (BRIDGE.md, downloads brief 3f): Pause / Resume all, the saved queue, waits, left and batch.
+  // Pause / Resume all, the saved queue, waits, left and batch.
   describe('offline-audio-web: the queue (dl-d2)', () => {
     const gets = () => fetchMock.mock.calls.filter((c) => !(c[1] && c[1].method === 'HEAD')).map((c) => c[0]);
     /** The next GET hangs until aborted, or until the returned release() answers it. */

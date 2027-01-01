@@ -21,12 +21,11 @@
    the order IS the picture, and a thread never changes layer as the reader
    zooms (C20). Shortest on top because every long thread's two legs come
    down through the feet band: drawn last they covered the short spans
-   there and the picture's violet feet went grey (w4 INK, item 2;
-   $SWARM/lanes/sweb/out/w4/ink/diagnosis.md, cause 2). Within a step the
+   there and the picture's violet feet went grey. Within a step the
    threads go by x (their from-verse, then
    the asset's order), so consecutive draws stand side by side on the
    screen: ranked by exact span they scattered across the frame, and the
-   GPU paid for it (6x on the 890M, perf.md: 12.9 ms by exact span, 6.4 by
+   GPU paid for it (6x on the 890M: 12.9 ms by exact span, 6.4 by
    step and x, 7.3 in the asset's bucket order).
 
    Runs. The set goes to the renderer as RUNS of consecutive ranks, one draw

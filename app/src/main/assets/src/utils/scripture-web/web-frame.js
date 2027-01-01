@@ -158,7 +158,7 @@ export function webFrame(v, personal, ppv) {
 }
 
 /**
- * What the web renderer is told for one frame (CONTRACTS.md §2). The focus
+ * What the web renderer is told for one frame. The focus
  * (focus-state.js) goes over as the renderer's own fields, read fresh from
  * focusRef every frame:
  *   focusArc       the chosen OpenBible arc, -1 when none, or when the chosen
@@ -233,7 +233,7 @@ export function webViewArgs(v, cam, f, density, focus, path) {
 export const CENTRE_HOLD = 0.15;
 
 /**
- * The centre chapter's inclusive verse range for one frame (spec §4.4; CONTRACTS.md §5): the
+ * The centre chapter's inclusive verse range for one frame: the
  * chapter under the view's centre, from LOCALIZE_START; null at the overview, where the dome is the
  * picture. `prev`, last frame's range, is kept while that centre stays within it widened by
  * CENTRE_HOLD.

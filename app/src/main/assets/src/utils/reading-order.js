@@ -23,7 +23,7 @@
      with its own neighbours: Back or out past the first is the door, out past
      the last is the page after the door.
 
-   A PLACE is one page a reader can be on (D:/Swarm/lanes/vot-overhaul/CONTRACT.md):
+   A PLACE is one page a reader can be on:
      { kind: 'bible',  bookId, chapter }       Matthew in the Bible is 'matthew-plain'
      { kind: 'letter', col, id }               col = volKey; prefaces and Answers topics included
      { kind: 'study',  studyId, chapterId }    'matthew-study' with a chapter NUMBER is the Matthew Study Bible

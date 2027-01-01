@@ -71,7 +71,7 @@ class TxAnchor(unittest.TestCase):
 
 
 class Refuted2(unittest.TestCase):
-    """The v2 refuter's worse classes (2026-09-26 21:5x, out/txanchor/refute-v3/verdicts.md)."""
+    """The v2 refuter's worse classes (2026-09-26)."""
 
     def test_a_repeated_opening_takes_leg_a_at_the_first_match(self):
         # BRM Luke 3:24: "which was the son of" opens every clause; the previous end (221.49) runs
@@ -96,7 +96,7 @@ class Refuted2(unittest.TestCase):
 
 
 class Refuted(unittest.TestCase):
-    """The v1 refuter's worse classes (2026-09-26 02:2x, out/txanchor/refute/verdicts.md)."""
+    """The v1 refuter's worse classes (2026-09-26)."""
 
     def test_a_start_inside_the_pause_moves_to_the_pause_end(self):
         # WEB Job 26:2: whisper starts "how" at 7.72 inside the pause [7.43, 8.84]; the voice is at 8.80.

@@ -47,8 +47,7 @@ const TABLE = {
   // feet (Matthew 1:1 x5, Isaiah 7:14 x4), and at those numbers Psalms/Isaiah to the Gospels became a
   // solid cream tangle (GL review 2026-10-18). A 1 device px core with no glow (a glow fogged a
   // phone's field round every pair), in r2-01a's gold, not the cream #EADFC4 that sank into the
-  // field's tan (w4 INK item 5). At .45 (w4 INK review 2: the pairs at .35, .45 and .55, w4/ink
-  // pairs.md): .35 was a haze no reader could pick out, .55 veiled Psalms to Revelation in gold.
+  // field's tan (w4 INK item 5). At .45 (w4 INK review 2: the pairs at .35, .45 and .55): .35 was a haze no reader could pick out, .55 veiled Psalms to Revelation in gold.
   // Which pairs ARE the class (131, or r2-01a's dozen-odd) is the data owner's call, never the ink's:
   // a lead-per-chapter rule drew 11 gold and named the other 120 prophecy in the field's ramp colours.
   prophecy: { hex: '#EFD18A', alpha: 0.45 },                     // core: 1 DEVICE px (no CSS width, as cited), no glow; top pass, every density
@@ -176,7 +175,7 @@ export const PATH_REST = 0.14;
 export const LIT_BACK = 0.42;
 /** My Web's own recede (rail-renderer), from TAP_CONTEXT's .45 (w4 INK review, finding 6): the
  * reader's other links share the chosen one's gold, so at .60 the chosen link's lead over them fell
- * from 3.2:1 to 2.2:1 (w4/ink pairs.md); My Web's field is sparse, with no haze to lift.
+ * from 3.2:1 to 2.2:1; My Web's field is sparse, with no haze to lift.
  * The value is the w4 myweb stream's own pair too, at .30 and .45 with the receded links drawn core
  * only (w4/myweb/fix2): at .30 the rest sank near black and the reader lost what lies round the
  * chosen link; at .45 Timothy's strands and the other links still read, and the chosen link reads

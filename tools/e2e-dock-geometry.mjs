@@ -5,8 +5,7 @@
  * WHY. Fifteen floating controls were kept apart by eleven pairwise lifts (+58, +72, +130, 7.5rem), each
  * written for one pair. Everything no lift named collided: the Study Notes toggle sat on the auto-scroll
  * pill at every width and on the mini player's buttons, toasts sat on the player, the tour prompt hid the
- * whole player, the pill sat on the player's pull tab under the APK's insets (hub overlay audit,
- * D:/Swarm/lanes/hub/out/overhaul-2026-10-05/reports/audit-overlays.md). app.css now stacks them as one
+ * whole player, the pill sat on the player's pull tab under the APK's insets. app.css now stacks them as one
  * bottom dock (--dock-sys / -floor / -player / -transport / -context, and the --dock-message lane).
  *
  * WHAT. The SHIPPED stylesheet (dist/app.min.css) and the journal's injected sheet are loaded into a blank

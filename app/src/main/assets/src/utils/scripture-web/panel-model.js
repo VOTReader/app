@@ -288,7 +288,7 @@ export function connectionFrame(from, to) {
 export const MIN_FRAME = 24;
 
 /**
- * Where flyTo leaves the camera for a target (CONTRACTS.md section 3, its pinned maths): the zoom
+ * Where flyTo leaves the camera for a target: the zoom
  * clamped to [fit, fit x cap], the target at the view's centre, then the camera's own clamp
  * (geometry.js clampCamera). A copy; the camera is not touched.
  * @param {{ x: number, ppv: number, total: number }} cam  ppv in device px a verse

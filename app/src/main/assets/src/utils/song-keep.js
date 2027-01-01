@@ -1,7 +1,6 @@
 // @ts-check
 /* ═══════════════════════════════════════════════════════════════════════
-   song-keep — Songs of the Letters kept on this phone (K1; README 3.9, 6.3;
-   work/04-hosting-offline-licensing.md section 5)
+   song-keep — Songs of the Letters kept on this phone
    ═══════════════════════════════════════════════════════════════════════
    "Keep on this phone" puts a song's mp3 on the phone so it plays with no
    signal. Two homes for the bytes, one API for every screen:

@@ -58,8 +58,7 @@
    of those is wrong if a previous run's data is still in the origin. The step
    was load-bearing, not hygiene.
 
-   It was also the `e2e:read` hang, measured and root-caused by the Verifier
-   (sessions\2026-09-03-orchestrator\e2e-hang-experiment.md). One run in twenty
+   It was also the `e2e:read` hang, measured and root-caused by the Verifier. One run in twenty
    died at the 240 s protocolTimeout with `ProtocolError: Runtime.callFunctionOn
    timed out`. A console-channel probe — a different CDP stream, delivered even
    when a call's reply is not — showed the function reaching `ls-cleared` and
@@ -132,8 +131,7 @@ const browser = await puppeteer.launch({
   // `indexedDB.deleteDatabase('votreader')` fired none of its three events --
   // not success, not error, not blocked -- so `awaitPromise: true` correctly
   // never returned. That block is gone; the walk gets a fresh browser context
-  // instead (see the note above the launch). Full record in
-  // sessions\2026-09-03-orchestrator\e2e-hang-experiment.md.
+  // instead (see the note above the launch).
   //
   // Two things from that investigation are worth keeping even though the cause
   // is settled, because both are general and both cost someone an afternoon:

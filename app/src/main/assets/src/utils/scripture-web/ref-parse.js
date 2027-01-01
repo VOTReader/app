@@ -310,7 +310,7 @@ export function restRows(g, opts) {
  * chapters around it, centred on the verse (spec section 4.5). A deviation the camera makes, not
  * this frame: flyTo clamps the zoom at the ceiling (44 CSS px a verse, geometry.js maxZoomFor), so
  * a chapter shorter than about 0.7 x width / 44 verses (22 at 1366 px) lands at the ceiling,
- * centred, smaller than 70 % (CONTRACTS.md ledger; pinned in goto.test.jsx).
+ * centred, smaller than 70 %.
  * @param {any} g
  * @param {Place} place
  * @returns {{ x0: number, x1: number }}
@@ -330,7 +330,7 @@ export function frameOf(g, place) {
 }
 
 /**
- * The place a `start` prop names (CONTRACTS.md section 8), or a letter to open; null when the
+ * The place a `start` prop names, or a letter to open; null when the
  * web holds no such place.
  * @param {any} g
  * @param {any} start  { verse: { bookId, chapter, verse, verseEnd? } } | { book, chapter? } | { letterKey }. verseEnd: a

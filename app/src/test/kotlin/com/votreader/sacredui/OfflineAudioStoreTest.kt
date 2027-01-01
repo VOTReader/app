@@ -282,7 +282,6 @@ class OfflineAudioStoreTest {
         assertEquals(OfflineAudioStore.RangeAnswer.Full, OfflineAudioStore.parseRange("bytes=20-10", 1000))
     }
 
-    // ── the refutation of 2026-09-24 (lanes/readalong/out/offline-refute-claude.md) ──
 
     private fun heldStore(held: Held, opened: MutableList<String> = mutableListOf()) =
         OfflineAudioStore(tmp.root, opener = { u -> opened += u; opened() }, executor = held, freeBytes = { 10L shl 30 },

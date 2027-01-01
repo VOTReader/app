@@ -9,7 +9,7 @@
    lives here once, in a form both sides consume: the vertex shader inlines
    `arcShapeGLSL` verbatim, and pick.js calls arcShape / arcHeightAt.
 
-   THE STRUCTURE LAW (lanes/myweb/out/structure-law.md, 2026-09-21). Corbin,
+   THE STRUCTURE LAW (2026-09-21). Corbin,
    on the live build: "I want to be able to see all the lines ... the smear
    was because lines stacked up and became fully horizontal and formed a
    'sky'". Every law before this one BOUNDED a thread's height (a tanh
@@ -627,7 +627,7 @@ export const SPAN_T_EXP = 0.40;
  *  review 2 narrowed it from .16 (about 318 verses) to .08: the 56 to 318-verse arcs were still that
  *  mesh at 2-4x ink, and held to the hairline they let the domes and the long legs' warm and green
  *  read (209x: magenta-violet 67% -> 53% of the lit field, warm 7% -> 10%; go-to 53% -> 43%), with
- *  the overview's feet and baseline glow unchanged (74%, the same lit count; w4/ink pairs.md).
+ *  the overview's feet and baseline glow unchanged (74%, the same lit count).
  *  The plateau holds full ink to about 65 verses (two or three chapters) and eases to none by about
  *  111, so the chapter arches a 209x frame holds read in front of the long legs (the deep frame's
  *  curtain); the centre chapter's lift keeps the old 10 to 56-verse reach (CENTRE_T0 / CENTRE_T1). */
@@ -748,7 +748,7 @@ export function apexMaxPx(cam, yf) {
 }
 
 /**
- * THE SKY (structure-law.md, landing 9). As the reader rises off the
+ * THE SKY. As the reader rises off the
  * baseline, the fly-over law lets go: a thread whose feet are both out of
  * frame is what the sky is made of, so at the ceiling's height it keeps its
  * full width. Linear in the camera's height over the frame's ceiling; only

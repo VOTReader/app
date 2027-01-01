@@ -21,7 +21,7 @@
    rest: the web shows the stops, the panel lists them, one open at a time
    (pathStop, openStop).
 
-   The panel API every stream opens the panel through (CONTRACTS.md section 6):
+   The one way the panel is opened:
      openPanel(spec)   spec is a PanelSpec (below); returns whether it opened
      closePanel()      the one close (closeCards)
      panel             { spec, info } | null: what is open, in the panel's terms
@@ -58,7 +58,7 @@ import { stopOf } from './use-journey.js';
 import { chapterName } from '../../utils/chapter-name.js';
 
 /**
- * What the panel is asked to show (CONTRACTS.md section 6). `arc` is an OpenBible arc id unless
+ * What the panel is asked to show. `arc` is an OpenBible arc id unless
  * `prophecy` (then an index into g.prophecy); `verse` is a graph verse id; `chapter` an index into
  * g.chapters; `letterKey` is vot-citations' key for a letter (its collection and id). A verse
  * spec with `verseEnd` (a later verse id) is a range: the go-to's "John 3:16-18", its first verse's
@@ -432,7 +432,7 @@ export function useWebSelection({
     if (o.parent !== undefined) found = Object.assign({}, found, { parent: o.parent });
     // a new choice: nothing hovered, nothing lit but what the choice lights. A prophecy pair the
     // OpenBible data does not hold is chosen as the pair; a verse or a chapter lights its
-    // own threads (CONTRACTS.md section 6) and stays lit as a range. On My Web a Timothy thread is
+    // own threads and stays lit as a range. On My Web a Timothy thread is
     // chosen in its own list (focus.underlay, fix-review #4)
     const g = graph;
     seenRef.current = null;
@@ -572,7 +572,7 @@ export function useWebSelection({
   }, []);
 
   /**
-   * Open the panel (CONTRACTS.md section 6) in one of its modes (web-panel.jsx draws them): a
+   * Open the panel in one of its modes (web-panel.jsx draws them): a
    * connection (an OpenBible arc, or a prophecy pair by its index), a verse, a group (a
    * chapter), a letter (the verses it cites). Each is chosen through commitFound,
    * so the focus, the lit set and the framing are the tap's own. `opts.back` keeps the open card as

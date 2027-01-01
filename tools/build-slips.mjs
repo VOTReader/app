@@ -17,7 +17,7 @@
    tools/build-wordnet-lex.mjs). Kept as the measured alternative.
 
    Method (Barzilay & McKeown, ACL 2001, single-word paraphrases from parallel
-   translations; research-lexical.md section 3):
+   translations):
      1. Each verse in every translation the app ships, tokenized as the index
         tokenizes (kjvEncode, a possessive's s joined).
      2. For every verse and every pair of translations, the token LCS. Between

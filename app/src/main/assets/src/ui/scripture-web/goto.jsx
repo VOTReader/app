@@ -2,10 +2,9 @@
    goto — the Scripture Web's go-to (search a book, chapter or verse) and
    what a tap on a drawn name does. Cluster F (bundle-d), used by
    ui/screens/ScriptureWebScreen.jsx and ui/scripture-web/use-web-selection.js.
-   The navigation stream owns this file (CONTRACTS.md section 10).
    ═══════════════════════════════════════════════════════════════════════
 
-   Two contracts other streams call (CONTRACTS.md sections 4 and 9):
+   Two things the rest of the web calls:
 
      useGoTo(web)   the go-to's state and its two render nodes. `button` is
                     the header slot: the screen renders it first inside the
@@ -35,7 +34,7 @@
    The edge names follow the camera: the frame loop's onFrame reads which end
    is off the frame, and React state changes only when what they name changes.
 
-   start (CONTRACTS.md section 8) is consumed once per mount, as soon as the
+   start is consumed once per mount, as soon as the
    camera exists: the web opens on that place, instantly, over the resume
    point. */
 
@@ -121,7 +120,7 @@ const NO_GOTO = Object.freeze({
 });
 
 /**
- * The go-to. `web` is what it needs from the screen (CONTRACTS.md section 9): the graph, flyTo,
+ * The go-to. `web` is what it needs from the screen: the graph, flyTo,
  * seekTo, openPanel, the journey, lightThreads, the live region's setAnnounce and the start prop; and
  * closePanel (a book opens nothing), openRow (the verse mode's own row, for [ and ]), the density,
  * the reader's translation and the mode, the camera's refs, the frame loop's onFrame and the root.
@@ -524,7 +523,7 @@ export function useGoTo(web) {
 }
 
 /**
- * Route a tap on an overlay target (CONTRACTS.md section 4): a book name frames the book, a
+ * Route a tap on an overlay target: a book name frames the book, a
  * chapter numeral frames the chapter (about 70 % of the view) and opens it. Neither is a stop of the
  * path: that holds the verses the reader stood on.
  * @param {import('./overlay-renderer.js').OverlayHit | null} hit

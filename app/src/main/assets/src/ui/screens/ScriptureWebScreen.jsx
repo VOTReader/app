@@ -41,8 +41,6 @@
      utils/scripture-web/sw-ink.js             every ink the canvas draws
      utils/scripture-web/personal-build.js     My Web's inputs from the live stores
      utils/scripture-web/web-data.js           the graph asset's loader
-   The shared contracts the feature streams build on (the CONTRACTS.md the
-   spine wrote, $SWARM/lanes/sweb/out/w3) are named where they live.
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { clampCamera, fitPPV, xToVerse, zoomAbout } from '../../utils/scripture-web/geometry.js';
