@@ -481,8 +481,10 @@ export var JournalMediaStore = (function() {
       var t = db.transaction(write ? p.all : STORE, write ? 'readwrite' : 'readonly', buckets() ? { durability: 'strict' } : undefined);
       /** @type {any} */ var bad = null;
       var req = run(t);
-      t.addEventListener('error', (e) => { bad = bad || /** @type {IDBRequest} */ (e.target).error; });
-      t.addEventListener('abort', () => { reject(t.error || bad || new Error('media transaction aborted')); });
+      var ended = () => { reject(t.error || bad || new Error('media transaction aborted')); };
+      t.addEventListener('abort', ended);
+      // An error is the end as well: closing the database, Chrome now and then tells a read by cursor or a write under way so, and never "abort".
+      t.addEventListener('error', (e) => { bad = bad || /** @type {IDBRequest} */ (e.target).error; ended(); });
       t.addEventListener('complete', () => {
         var got = req && req.result;
         if (write || !p.lacks() || (got && got.blob)) resolve(got); else reject(new Error('cleared under this page'));
