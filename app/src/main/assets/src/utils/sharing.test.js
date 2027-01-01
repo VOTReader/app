@@ -707,7 +707,7 @@ describe('notes sent out', () => {
       // The fallback save reports through the same one-shot toast contract.
       expect(typeof window.__onExportComplete).toBe('function');
       window.__onExportComplete('ok');
-      expect(toast).toHaveBeenCalledWith(expect.objectContaining({ text: 'Notes saved.' }));
+      expect(toast).toHaveBeenCalledWith(expect.objectContaining({ text: 'Saved as a file.' }));
     });
 
     it('the Android app opens its own share sheet with the plain text, no .md file (n345)', () => {

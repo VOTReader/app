@@ -172,7 +172,7 @@ function _saveToFile(filename, text) {
       /** @type {any} */ (window).__onExportComplete = null;
       if (typeof showToast === 'undefined') return;
       if (result === 'ok') {
-        showToast({ id: 'vot-toast-info', className: 'vot-toast', text: 'Notes saved.' });
+        showToast({ id: 'vot-toast-info', className: 'vot-toast', text: 'Saved as a file.' });
       } else if (result !== 'cancelled') {
         showToast(_FAILED_TOAST);
       }
