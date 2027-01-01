@@ -45,7 +45,7 @@ export function _articleFor(n) {
 }
 
 export function MyProgressScreen({ onBack, backLabel = 'Yours', onSearch, onHistory, settings, readItems, historyCount, historyEnabled, onStartReading,
-  onEnableMarkAsRead, onOpenNotes, onOpenHighlights, onOpenBookmarks, onOpenLinks, onOpenJournal, onOpenSaved, onOpenPlan, onOpenSource }) {
+  onEnableMarkAsRead, onOpenRead, onOpenNotes, onOpenHighlights, onOpenBookmarks, onOpenLinks, onOpenJournal, onOpenSaved, onOpenPlan, onOpenSource }) {
   const openList = useOpenList();
   // The reading table and the most-annotated titles read every lazy file: rows fill in as each lands.
   useLazyCorpus('bible');
@@ -235,7 +235,7 @@ export function MyProgressScreen({ onBack, backLabel = 'Yours', onSearch, onHist
       <div className="ui-group">{body}</div>
     </section>
   );
-  /** A progress row: the name and "1 of 727", the bar, then the words line. A plan's opens the plan. */
+  /** A progress row: the name and "1 of 727", the bar, then the words line. It opens its books and letters, a plan's the plan. */
   const barRow = (key, name, value, pct, sub, open) => {
     const body = (
       <>
@@ -340,7 +340,8 @@ export function MyProgressScreen({ onBack, backLabel = 'Yours', onSearch, onHist
               // Bar fill weighs WORDS once computed; item fraction until then (fillPct: Settings draws by it too).
               const pct = fillPct(t.read, t.total, w);
               return barRow(grp.id, grp.label, t.read.toLocaleString('en-US') + ' of ' + t.total.toLocaleString('en-US'), pct,
-                w && w.wordsTotal > 0 ? _fmtWords(w.wordsRead) + ' of ' + _fmtWords(w.wordsTotal) + ' words' : '');
+                w && w.wordsTotal > 0 ? _fmtWords(w.wordsRead) + ' of ' + _fmtWords(w.wordsTotal) + ' words' : '',
+                onOpenRead && (() => onOpenRead(grp.id)));
             })
           )}
           {facts(readingFacts)}

@@ -17,6 +17,7 @@ import { setOfKind } from '../utils/plan-set.js';
 import { inListNow, tabNow, readingOf } from '../utils/reading-list.js';
 import { removeHistoryRow } from '../utils/history-undo.js';
 import { openHistoryEntry } from '../utils/open-history-entry.js';
+import { visitOf } from '../utils/next-visit.js';
 import { AudioPlayer } from '../utils/audio-player.js';
 import { setWifiOnly } from '../utils/download-gate.js';
 import { setAutoDownloads } from '../utils/auto-download.js';
@@ -1006,8 +1007,9 @@ export function buildScreenRoutes({
         onOpenPlans={goReadingPlans}
         onOpenGarden={() => _toGarden({ screen: 'settings' })}
         onOpenYours={() => _goFrom({ screen: 'settings' }, 'library')}
-        onOpenProgress={() => { _goFrom({ screen: 'settings' }, 'my-progress'); }}
+        onOpenProgress={navOrigin && navOrigin.screen === 'my-progress' ? null : () => { _goFrom({ screen: 'settings' }, 'my-progress'); }}
         history={readHistory}
+        onOpenItem={(bid, cid) => { const row = visitOf(placeOfKey(bid + ':' + cid)); if (row) _openHistoryEntry({ ...row, next: true }); }}
         onMarkItem={(bid, cid) => markRead(bid, cid)}
         onUnmarkItem={(bid, cid) => unmarkRead(bid, cid)}
       />
@@ -1146,6 +1148,10 @@ export function buildScreenRoutes({
         historyEnabled={settings.historyEnabled !== false}
         onStartReading={() => _openFirstLetter('Progress')}
         onEnableMarkAsRead={() => updateSetting('markAsRead', true)}
+        onOpenRead={(id) => {
+          keepView('settings', { open: ['progress'], straight: 'progress', sections: [id], table: true });
+          _goFrom({ screen: 'my-progress' }, 'settings');
+        }}
         onOpenNotes={goNotesIndex}
         onOpenHighlights={goHighlightsIndex}
         onOpenBookmarks={goBookmarksIndex}

@@ -137,6 +137,9 @@ a plan
 reading in the plan
   The day's readings                  ~The day’s readings
   the day's end                       Next
+/progress
+  Its books and letters               ~^The Volumes
+  A letter in it                      ~^The Volumes › Volume Two › ~^The Wide Path
 /notes
   A note                              All notes › Open note
   Its ⋯                               All notes › Note options
