@@ -180,7 +180,7 @@ function AboutHome({ onBack, onYourData, able }) {
               <ListRow noLead title="What you can do" onClick={() => setPage('features')} />
               <ListRow noLead title="Show me around" meta={TOUR_LENGTH} onClick={() => TourController.start()} />
               <ListRow noLead title="Credits and privacy" onClick={() => setPage('credits')} />
-              <ListRow noLead title="Send feedback" meta="Something wrong, or an idea? No name needed." onClick={openWrite} />
+              <ListRow noLead title="Send feedback" meta="Something wrong, or an idea? Anonymous." onClick={openWrite} />
             </div>
             {v.build ? <p className="ws3-about-build">{v.build}</p> : null}
             <p className="ws3-about-build">{copyrightLine()}</p>

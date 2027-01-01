@@ -430,7 +430,7 @@ const HELP_WORDS = {
   mail: 'contact feedback message email write complain complaint suggest suggestion idea wish request bug broken wrong mistake typo report problem support ask question developer maker anonymous screenshot',
 };
 /** Send feedback, on the root and among what Find finds. @param {{ Row?: any }} props */
-const WriteRow = ({ Row = ListRow }) => <Row icon="mail" title="Send feedback" meta="Something wrong, or an idea? No name needed." onClick={openWrite} />;
+const WriteRow = ({ Row = ListRow }) => <Row icon="mail" title="Send feedback" meta="Something wrong, or an idea? Anonymous." onClick={openWrite} />;
 /** @param {{ icon: 'help' | 'list' | 'phone' | 'info' | 'mail', title: string, meta: string, onClick: () => void }} props */
 function HelpRow({ icon, title, meta, onClick }) {
   return <SettingsNavRow icon={icon} label={title} desc={meta} find={HELP_WORDS[icon]} onClick={onClick} />;
