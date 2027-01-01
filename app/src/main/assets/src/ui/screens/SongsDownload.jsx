@@ -14,7 +14,7 @@ import { SongFilesSheet } from '../components/SongFilesParts.jsx';
 import { songCountLabel } from '../components/SongParts.jsx';
 import { CoverStack } from '../components/SongRows.jsx';
 import { ActionSheet } from '../components/SelectField.jsx';
-import { ListGroup, ListRow, Segmented, UiButton } from '../components/UiParts.jsx';
+import { FootBar, ListGroup, ListRow, Segmented, UiButton } from '../components/UiParts.jsx';
 import { UiIcon } from '../components/UiIcon.jsx';
 import { LinkRow } from '../components/about-parts.jsx';
 import { SongTiles, SongsPart } from './SongsFront.jsx';
@@ -199,13 +199,13 @@ export function SongsDownload({ library }) {
       {/* The flock's own folder (Corbin 12-26: "Flock resources ... linked somewhere appropriate in the app"): a job keeps it up with the songs here. */}
       <div className="ui-group"><LinkRow href="https://drive.google.com/drive/folders/1o9TkotyHDYsOqXg7z5Q56ql5oxxgTiIg" title="All the songs as MP3 files" meta="Google Drive" /></div>
       {mp3 ? null : <TakeLine songs={songs} noteKey="keep-down" />}
-      <div className="dl-footer">
+      <FootBar className="dl-footer">
         <div className="dl-footer-text" role="status">
           <p>{name || 'Nothing picked'}</p>
           {name ? <p className="dl-footer-sub">{online ? counted(total.n) + ' · ' + size(total.b) : 'Go online to download'}</p> : null}
         </div>
         <UiButton icon="dl" disabled={!name || !online || (!mp3 && can !== 'ok')} onClick={() => setSheet(true)}>Download</UiButton>
-      </div>
+      </FootBar>
       {sheet ? (mp3 ? <SongFilesSheet onClose={() => setSheet(false)} title={name} shelves={zips(on)} everything={on[0] === EVERYTHING} lacking={[...new Set(on.flatMap((v) => lacksOf(key(v))))]} />
         : <KeepSheet onClose={() => setSheet(false)} name={name} shelves={on.map((v) => ({ key: key(v), title: placeName(v, true) }))} songs={songs} library={library} noteKey="keep-down" />) : null}
     </div>

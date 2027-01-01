@@ -382,6 +382,24 @@ export function NextCard({ step, title, meta, onClick }) {
 }
 
 /**
+ * The bar that stays at a page's foot (a plan's Save, what Downloads would load). It says how tall it is (--dock-foot), and a
+ * toast stands on it. @param {{ className: string, children: any, [attribute: string]: any }} props
+ */
+export function FootBar({ className, children, ...rest }) {
+  const ref = React.useRef(/** @type {HTMLDivElement | null} */ (null));
+  React.useLayoutEffect(() => {
+    const el = ref.current, { style } = document.documentElement;
+    if (!el || typeof ResizeObserver !== 'function') return undefined;
+    const say = () => style.setProperty('--dock-foot', el.offsetHeight + 'px');
+    say();
+    const ro = new ResizeObserver(say);
+    ro.observe(el, { box: 'border-box' });
+    return () => { ro.disconnect(); style.removeProperty('--dock-foot'); };
+  }, []);
+  return <div ref={ref} className={className} {...rest}>{children}</div>;
+}
+
+/**
  * A heading that shrinks until its widest word fits whole, at large text. The scale is --hero-fit (app.css), 1 where it
  * fits; measured again when its box changes and once the fonts are there.
  * @param {{ children: any }} props
