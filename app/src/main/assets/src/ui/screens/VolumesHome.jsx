@@ -8,7 +8,7 @@ import { BarAction } from '../components/RootNav.jsx';
 import { countOf } from '../../utils/download-tree.js';
 import { COL_BY_KEY as COLS, READING_CHAIN } from '../../data/scripture-resolution.js';
 import { itemNoun } from '../../utils/item-noun.js';
-import { VOLUME_YEARS } from '../../utils/volume-facts.js';
+import { yearsOf } from '../../utils/volume-facts.js';
 import { useLazyCorpus } from '../../hooks/use-lazy-corpus.js';
 
 /** What a collection is, beside its count, in the words of the website's Main Page; one it says nothing of has its count alone. */
@@ -25,17 +25,16 @@ export function VolumesHome({ onSelect, onBack, onSearch, history = null, onCont
   // The letters are a lazy file: how many each collection holds fills in as it lands. colLetterArr answers [] until then.
   useLazyCorpus('vot');
   const _votReady = (typeof window.__votCorpus !== 'undefined') ? window.__votCorpus.loaded : false;
-  const _cnt = (k) => colLetterArr(COLS.get(k)).length;
+  const _letters = (k) => colLetterArr(COLS.get(k));
   // While the letters load nothing is locked: a tap shows "Loading…". Then one without letters is.
-  const _locked = (k) => _votReady && _cnt(k) === 0;
-  /** Its facts: how many it holds, then what it is; before the corpus lands, only what it is. */
+  const _locked = (k) => _votReady && _letters(k).length === 0;
+  /** Its facts: how many it holds, the years they span, and what it is; before the corpus lands, what is known without it. */
   const facts = (c) => {
-    const years = VOLUME_YEARS[c.volKey];
-    const n = _cnt(c.volKey), what = WHAT[c.volKey];
-    const count = n > 0 ? countOf(n, itemNoun(c, 1)) : '';
-    // the years go to the next line whole in a narrow cell, the dot staying behind
-    if (years) return <>{count ? count + '\u00a0· ' : null}<span className="ui-nowrap">{years}</span></>;
-    return [count, what].filter(Boolean).join(' · ');
+    const letters = _letters(c.volKey), years = yearsOf(c.volKey, letters), what = WHAT[c.volKey];
+    // the years, and what it is, go to the next line whole where they don't fit, the dot staying behind
+    return [letters.length ? countOf(letters.length, itemNoun(c, 1)) : '', years ? <span className="ui-nowrap">{years}</span> : '',
+      what ? <span className="ui-whole">{what}</span> : ''].filter(Boolean)
+      .map((f, i) => <React.Fragment key={i}>{i ? '\u00a0· ' : null}{f}</React.Fragment>);
   };
   // Every collection with a card, as the registry has them: a new one stands here by itself.
   const cards = READING_CHAIN.map((k) => { const c = COLS.get(k); return { id: c.cardId, k, title: c.label, sub: facts(c) }; });

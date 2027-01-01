@@ -6,7 +6,7 @@
    the resume dot in the top bar. */
 import { movedInPlace } from '../hooks/use-route-focus.js';
 import { BarAction } from './components/RootNav.jsx';
-import { VOLUME_YEARS } from '../utils/volume-facts.js';
+import { yearsOf } from '../utils/volume-facts.js';
 import { whenKnown, whenStudies, studyPlace } from '../utils/note-links.js';
 import { bookTitle } from '../data/plan-catalog.js';
 import { setPlanHost, notePlanPage, planGoesOnWith, planStore } from '../utils/plan-mode.js';
@@ -197,7 +197,7 @@ export function chapterIndexCurrentChapter(readKey, lastReadChapters) {
  */
 
 /** The contents pages of the Volumes and the collections: [route, volKey, title, the line over it, what its rows are called]. The title is
-    the collection's label where a row names none; a Volume's line over it is its years (VOLUME_YEARS); a page of entries has no preface of its own. */
+    the collection's label where a row names none; its line is the years of its letters (yearsOf); a page of entries has no preface of its own. */
 export const INDEX_ROUTES = Object.freeze([
   ['vot-index', 'two'],
   ['vot-one-index', 'one'],
@@ -976,7 +976,7 @@ export function buildScreenRoutes({
       const col = COL_BY_KEY.get(k), letters = colLetterArr(col);
       return _wrapVot(
         <ScreenLayout utility={_idxBar()}>
-          <VolumeLetterIndex volumeTitle={title || col.label} eyebrow={eyebrow} sub={VOLUME_YEARS[k]} noun={noun} preface={noun ? null : colPreface(col)}
+          <VolumeLetterIndex volumeTitle={title || col.label} eyebrow={eyebrow} sub={yearsOf(k, letters)} noun={noun} preface={noun ? null : colPreface(col)}
             letters={k === 'blessed' ? letters.map((/** @type {any} */ e) => ({ ...e, date: e.sourceLabel || '' })) : letters} {...colIdxProps(k)} />
         </ScreenLayout>
       );

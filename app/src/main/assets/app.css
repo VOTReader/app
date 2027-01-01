@@ -5277,8 +5277,8 @@
     .wm .ws3-about-line:empty { display:none; }
     /* ── SETTINGS: About, what a search finds, the first run ── */
     .about-year { white-space: nowrap; }   /* the dash stays with its year */
-    .about-whole { display: inline-block; max-width: 100%; text-wrap: balance; }
-    .about-whole:has(wbr) { font-size: min(1em, 12.5vw); }   /* the site's address, and the line quoted, each whole on its line */
+    .ui-whole { display: inline-block; max-width: 100%; text-wrap: balance; }   /* words that go to the next line whole */
+    .ui-whole:has(wbr) { font-size: min(1em, 12.5vw); }   /* the site's address, and the line quoted, each whole on its line */
     /* What a search of Settings finds: the same cards, without the groups they live in. */
     .ws4-found-card { padding:0; border:0; border-radius:0; background:none; overflow:visible; }
     .ws4-found-card:not(:has([data-found])) { display:none; }
