@@ -176,7 +176,7 @@ writing it
   While you type                      .search-input › "john"
   What it finds                       .search-input › "sabbath"
   A passage                           .search-input › "John 3:16"
-  In another order                    .search-input › "sabbath" › ~^Volumes \\d › Order:
+  In another order                    .search-input › "sabbath" › ~^Volumes \\d › Sort:
 ANYWHERE
   Tabs                                /the-wide-path › Open tabs
   Quick settings                      /yours › Quick settings

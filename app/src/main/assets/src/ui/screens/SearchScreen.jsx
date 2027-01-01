@@ -411,7 +411,7 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
                 <span className="srch-count">{a.listCount(picked)}</span>
                 {/* One "Relevance ⌄" control, which opens the two orders as a choice (FA, s-results). */}
                 {picked.length > 1 ? (
-                  <ValueTool name="Order" value={bookOrder ? 'Book order' : 'Relevance'} onClick={() => setSortOpen(true)} />
+                  <ValueTool name="Sort" value={bookOrder ? 'Book order' : 'Relevance'} onClick={() => setSortOpen(true)} />
                 ) : null}
               </div>
               {kinds.length ? (
@@ -443,7 +443,7 @@ export function SearchScreen({ query, onQueryChange, settings, onSettingsChange,
         </SrchAnswer>
 
         {/* Outside the list, which goes while a search runs again under the open sheet: that took the sheet away mid-pick. */}
-        <SelectSheet open={sortOpen} onClose={() => setSortOpen(false)} title="Order results" value={sortMode}
+        <SelectSheet open={sortOpen} onClose={() => setSortOpen(false)} title="Sort" value={sortMode}
           options={[{ id: 'relevance', label: 'Relevance' }, { id: 'canonical', label: 'Book order' }]} onChange={(/** @type {string} */ v) => setSortMode(v)} />
 
         {/* What else holds the words: the letter or chapter he came from, and under All the songs and the study notes and
