@@ -16,7 +16,7 @@ main,header div{max-width:1400px;margin:auto;padding-inline:max(16px,3vw)}
 header{position:sticky;top:0;z-index:1;background:var(--bg);border-bottom:1px solid var(--line)}
 header div{display:flex;flex-wrap:wrap;align-items:center;gap:0 20px;padding-block:6px}
 h1{font-size:22px;font-weight:600;margin:0;flex:1 1 220px}
-nav{display:flex;flex-wrap:wrap;gap:0 4px}
+nav{display:flex;gap:4px}
 nav a{display:grid;place-items:center;min-height:44px;padding-inline:10px;color:var(--gold);text-decoration:none}
 input{font:16px/1.2 inherit;font-family:inherit;color:inherit;background:none;border:1px solid var(--line);border-radius:8px;height:44px;padding-inline:14px;flex:1 1 180px;max-width:320px}
 input::placeholder{color:var(--dim);opacity:1}
@@ -42,7 +42,7 @@ dialog>div button{font:inherit;color:var(--gold);background:none;border:1px soli
 #big img{width:auto;max-width:100%;max-height:calc(100dvh - 70px);border:1px solid var(--line);border-radius:18px}
 [hidden]{display:none!important}
 @media(min-width:900px){html{scroll-padding-top:76px}.flow{grid-template-columns:repeat(auto-fill,minmax(164px,1fr))}}
-@media(max-width:600px){nav a{padding-inline:6px}input{max-width:none}}
+@media(max-width:600px){nav{flex:1 0 100%;justify-content:space-between}nav a{padding-inline:0}input{max-width:none}}
 </style>
 </head>
 <body>
