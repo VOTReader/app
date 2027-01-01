@@ -4,7 +4,7 @@ import { ContentsHero, ListGroup, ListRow, NextCard, dotted } from '../component
 import { CollectionListen } from '../components/AudioPlayButton.jsx';
 import { BarAction } from '../components/RootNav.jsx';
 import { useListView } from '../components/LibraryList.jsx';
-import { UiIcon } from '../components/UiIcon.jsx';
+import { WayBackTitle } from '../components/BackHintPill.jsx';
 import { readingChipWpm, readingMinChip } from '../components/ReadingMinChip.jsx';
 import { countOf } from '../../utils/download-tree.js';
 import { studyTitleParts, chapterTitleParts, studyNextStep, studyReadingOrder, studyPartCount } from '../../utils/study-titles.js';
@@ -101,8 +101,7 @@ export function BibleStudyIndex({ study, onSelect, onBack, onSearch, currentChap
       {backHint && (
         <div className="back-hint-row">
           <button className="back-hint-pill" onClick={onTapThroughBack} aria-label={'Back to ' + backHint.title}>
-            <span className="back-hint-lead"><UiIcon name="back" size="sm" className="back-hint-arrow" />Back to</span>{' '}
-            <span className="back-hint-title">{backHint.title}</span>
+            <WayBackTitle title={backHint.title} />
           </button>
         </div>
       )}
