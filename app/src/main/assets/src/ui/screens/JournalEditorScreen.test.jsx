@@ -123,11 +123,14 @@ describe('the app is killed, and begun again', () => {
     expect([words(), words(id)]).toEqual([['new words'], ['written on a full phone']]);
   });
 
-  it('after it was saved, and deleted since: it stays deleted', async () => {
+  it('after it was saved, and deleted since: it stays deleted, though its words still stood in a draft', async () => {
     library(entry([p('a', 'old words')])); open();
-    await typed('new words', 1500); await leave();
-    JournalStore.remove('j1');
-    await restart([]);
+    await typed('new words', 400);
+    const draft = { ...localStorage };
+    await ms(1100); await leave();
+    JournalStore.remove('j1'); await ms(0);
+    Object.assign(localStorage, draft);
+    await restart();
     expect(JournalStore.all()).toEqual([]);
   });
 
@@ -325,11 +328,14 @@ describe('Undo', () => {
 });
 
 describe('the parts of an entry', () => {
-  it('what is put in goes under the paragraph he is in, and never splits it', async () => {
-    library(entry([p('a', 'hello world'), p('b', 'end')])); open();
-    act(() => { box(1).focus(); box(1).setSelectionRange(5, 5); });
+  it.each([
+    ['under the paragraph he is in, and never splits it', 'hello world', 5, ['hello world', 'divider', 'end']],
+    ['before an empty one, where he writes on', '', 0, ['divider', '', 'end']],
+  ])('what is put in goes %s', async (_where, text, at, now) => {
+    library(entry([p('a', text), p('b', 'end')])); open();
+    act(() => { box(1).focus(); box(1).setSelectionRange(at, at); });
     tap(INSERT); tap(LINE); await leave();
-    expect(words()).toEqual(['hello world', 'divider', 'end']);
+    expect(words()).toEqual(now);
   });
 
   it('Backspace before its first letter joins a paragraph to the one above, but not one that has marks', async () => {

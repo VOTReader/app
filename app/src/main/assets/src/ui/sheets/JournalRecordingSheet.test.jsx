@@ -79,6 +79,14 @@ describe('while he speaks', () => {
     expect(phone.nativeRecordCancel).not.toHaveBeenCalled();
   });
 
+  it('the recorder gives nothing at the end: what was written down stays, also when he closes', async () => {
+    await speak(4100);
+    tap(FINISH); await done(4000, sound(0));
+    tap(LEAVE); await ms(0);
+    expect(closed).toHaveBeenCalled();
+    expect(notes()).toEqual([expect.objectContaining({ unlinked: true, bytes: said })]);
+  });
+
   it('no update of the app comes in between, and no piece of it is offered back, until the sheet is gone', async () => {
     await speak(4100);
     const [{ id }] = notes();

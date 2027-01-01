@@ -13,7 +13,7 @@ const Page = (p) => { const at = p.sharedViewProps || p; return <><button onClic
 const PURITY = { id: 'purity', slug: 'purity', title: 'Purity', chapters: [{ id: 'purity-ch1' }] };
 const book = (id, n) => ({ id, title: id, chapters: Array.from({ length: n }, (_, i) => ({ num: i + 1, sections: [] })) });
 const G = {
-  COL_BY_KEY, COL_BY_INDEX_SC, COL_BY_LETTER_SC, colLetterArr, colPreface, MATTHEW: book('matthew', 28), BIBLE_STUDIES: [PURITY],
+  COL_BY_KEY, COL_BY_INDEX_SC, COL_BY_LETTER_SC, colLetterArr, colPreface, MATTHEW: book('matthew', 28), BIBLE_STUDIES: [PURITY], ANSWERS: [],
   ScreenLayout: ({ children }) => <div>{children}</div>, LibraryNav: () => null,
   HistoryScreen: () => null, LetterView: Page, WtlbEntryView: Page, BibleChapterView: Page, MatthewChapterView: Page, BibleStudyChapterView: Page,
 };
@@ -35,17 +35,17 @@ const words = (loaded, error = false) => ({ loaded, error, subscribe: () => () =
 beforeEach(() => {
   vi.restoreAllMocks(); localStorage.clear();
   Object.assign(globalThis, G); window.navHandoff = navHandoff;
-  for (const k of ['__votCorpus', '__bibleCorpus', '__matthewCorpus', '__screensG']) window[k] = words(true);
+  for (const k of ['__votCorpus', '__bibleCorpus', '__matthewCorpus', '__answersCorpus', '__screensG']) window[k] = words(true);
   for (const k of ['__loadVotCorpus', '__loadBibleCorpus', '__loadScreensG']) window[k] = vi.fn(async () => {});
 });
 afterEach(() => {
   cleanup();
   for (const k of Object.keys(G)) delete globalThis[k];
-  for (const k of ['navHandoff', '__votCorpus', '__bibleCorpus', '__matthewCorpus', '__screensG', '__loadVotCorpus', '__loadBibleCorpus', '__loadScreensG', '__journalEditorBack']) delete window[k];
+  for (const k of ['navHandoff', '__votCorpus', '__bibleCorpus', '__matthewCorpus', '__answersCorpus', '__screensG', '__loadVotCorpus', '__loadBibleCorpus', '__loadScreensG', '__journalEditorBack']) delete window[k];
 });
 
 describe('a page that is not there', () => {
-  const letters = [...LETTER_VIEW_ROUTES, ...ENTRY_VIEW_ROUTES, ['holy-days-entry', 'holydays']];
+  const letters = [...LETTER_VIEW_ROUTES, ...ENTRY_VIEW_ROUTES, ['holy-days-entry', 'holydays'], ['answers-entry', 'answers']];
   const studies = { getStudyById: (id) => (id === 'purity' ? PURITY : null), getStudyChapter: (s, id) => s.chapters.find((c) => c.id === id) };
 
   it.each([

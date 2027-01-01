@@ -57,9 +57,11 @@ describe('the ribbon of a page', () => {
     expect(BookmarkStore.count()).toBe(2);
   });
 
-  it('Delete in its menu asks first; Undo brings it back', () => {
+  it.each([
+    ['its menu', () => render(<BookmarkPopover id="b0" onClose={() => {}} />)], ['the list of them all', () => { list(); tap(OPTIONS); }],
+  ])('Delete in %s asks first; Undo brings it back', (_where, show) => {
     seed(PAGE);
-    render(<BookmarkPopover id="b0" onClose={() => {}} />);
+    show();
     tap(DELETE);
     expect(names()).toEqual([PAGE.label]);
     tap(DELETE);

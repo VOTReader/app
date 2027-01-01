@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-/* The page-turning engine with no React and no layout: the curve, the release rule, the strip's movements, and which pages stay mounted. */
+/* Turning a page with a finger, with no React and no layout: when a swipe turns it, what quick taps and a second swipe make of it, and what leaves it alone. */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { releaseTo } from './page-motion.js';
 import { openWindow, follow, mounted, turned, newId } from './page-window.js';

@@ -31,7 +31,7 @@ const G = {
   ScreenLayout: ({ children }) => children, useStorageInfo: () => ({ status: 'ready', persisted: true }), formatBytes: String, showToast() {},
   measureUserData: async () => ({ total: 0, structured: 0, media: 0, mediaCount: 0 }), recordUserDataSample: async () => [], StorageHealth: { getPlatform: () => 'other' },
   buildProgressGroups: () => [{ id: 'gospels', label: 'Gospels', genres: [{ label: 'All', books: [{ id: 'john', label: 'John', total: 21 }, { id: 'mark', label: 'Mark', total: 16 }] }] }], countReadFor: (items, id) => Object.keys(items).filter((k) => k.startsWith('v1:' + id + ':')).length, READ_VERSION_ID: 'v1',
-  TRANSLATION_OPTIONS: [{ id: 'nkjv', label: 'NKJV' }, { id: 'kjv', label: 'KJV' }], ARROW_LAYOUT_OPTIONS: [{ id: 'split', label: 'Split' }], GARDEN_TIERS: [{ id: 'balanced', label: 'Balanced' }], GARDEN_DEFAULT_TIER: 'balanced', AudioLibraryStore: { ...nothing, getPlaybackRate: () => 1, saved: () => [] },
+  TRANSLATION_OPTIONS: [{ id: 'nkjv', label: 'NKJV' }, { id: 'kjv', label: 'KJV' }], ARROW_LAYOUT_OPTIONS: [{ id: 'split', label: 'Split' }], GARDEN_TIERS: [{ id: 'balanced', label: 'Balanced' }], GARDEN_DEFAULT_TIER: 'balanced', AudioLibraryStore: { ...nothing, saved: () => [] },
   PlatformBridge: { isAndroid: false, getCrashLog: () => '[]' },
 };
 const on = vi.fn();
@@ -52,20 +52,30 @@ beforeEach(() => {
 });
 afterEach(() => { cleanup(); for (const k of Object.keys(G)) delete globalThis[k]; });
 
-it('every switch sets its own setting at the first tap, and no other', () => {
-  const name = (el) => el.getAttribute('aria-label') || el.closest('label')?.textContent, switches = () => [...document.querySelectorAll('[role="switch"]')], set = [];
+it('every switch, list and slider sets its own setting at the first tap, and no other', () => {
+  const name = (el) => el.getAttribute('aria-label') || el.closest('label')?.textContent, all = (sel) => [...document.querySelectorAll(sel)], set = [];
+  const press = (el, what) => {
+    const n = name(el), was = Screen.settings;
+    what();
+    const changed = Object.keys({ ...was, ...Screen.settings }).filter((k) => !['touched', 'bibleBefore'].includes(k) && !Object.is(was[k], Screen.settings[k]));
+    expect([n, changed]).toEqual([n, [expect.any(String)]]);
+    set.push(changed[0]);
+  };
   for (const group of ['appearance', 'reading', 'listening', 'autoscroll', 'features', 'share', 'garden', 'progress']) {
     const at = show([group]);
-    for (const n of switches().map(name).reverse()) {   // from the foot up: one turned off can take those under it away
-      const was = Screen.settings;
-      fireEvent.click(switches().find((el) => name(el) === n));
-      const changed = Object.keys({ ...was, ...Screen.settings }).filter((k) => k !== 'touched' && !Object.is(was[k], Screen.settings[k]));
-      expect([n, changed]).toEqual([n, [expect.any(String)]]);
-      set.push(changed[0]);
+    for (const el of all('input[type="range"]')) press(el, () => { fireEvent.change(el, { target: { value: el.max } }); fireEvent.pointerUp(el); });
+    for (const el of all('[aria-haspopup="dialog"]')) {
+      fireEvent.click(el);
+      const other = document.querySelector('[role="dialog"] [role="radio"][aria-checked="false"]');
+      if (other) press(el, () => fireEvent.click(other)); else back();
+    }
+    for (const n of all('[role="switch"]').map(name).reverse()) {   // from the foot up: one turned off can take those under it away
+      const el = all('[role="switch"]').find((x) => name(x) === n);
+      press(el, () => fireEvent.click(el));
     }
     at.unmount();
   }
-  expect(set.length).toBeGreaterThan(20);
+  expect(set.length).toBeGreaterThan(30);
   expect(new Set(set).size).toBe(set.length);
 });
 

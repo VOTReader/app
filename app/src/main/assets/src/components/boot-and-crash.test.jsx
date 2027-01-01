@@ -127,7 +127,7 @@ describe('a crash', () => {
     expect(there('note sheet')).toBe(true);
     cleanup(); render(<Sheets />); fails.add('note sheet');
     for (let i = 0; i < 3; i++) open('noteSheetTarget');
-    expect(there('toolbar')).toBe(false);
+    expect([there('toolbar'), controls(RELOAD)]).toEqual([false, []]);
   });
 
   it('a notice that crashes is gone for that screen only', () => {

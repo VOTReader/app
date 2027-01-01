@@ -1,7 +1,7 @@
 // @ts-nocheck -- real pointer and wheel events on a web with a real camera
 /* A finger on the Scripture Web: it pans, zooms and opens what it means to, and a control over the web is the control's. */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { attachWebGestures, LONG_PRESS_MS } from './gestures.js';
+import { attachWebGestures, spendPress, LONG_PRESS_MS } from './gestures.js';
 import { createCamera, clampCamera, zoomAbout, xToVerse } from '../../utils/scripture-web/geometry.js';
 
 const ZOOM = 10;   // pixels a verse: 100 px of a finger are 10 verses
@@ -95,6 +95,14 @@ describe('a control over the web', () => {
     point('down', 500); point('down', 100, 50, { id: 2, on: button }); point('move', 300, 50, { id: 2, on: button }); point('up', 300, 50, { id: 2, on: button });
     point('move', 400); point('up', 400, 300, { after: 400 });
     expect([moved(), opened()]).toEqual([10, 0]);
+  });
+
+  it('closed by a tap beside it: that tap opens nothing on the web, the next one does', () => {
+    web.addEventListener('pointerdown', (e) => spendPress(e, web), { capture: true, once: true });
+    press(300, 200);
+    expect(opened()).toBe(0);
+    press(300, 200, { after: 600 });
+    expect(opened()).toBe(1);
   });
 
   it('scrolls with the wheel by itself; over the web it zooms, and sideways it pans', () => {

@@ -83,10 +83,12 @@ describe('a tap changes the plan, and Undo has it back as it was, with every che
 
 it('a reading checked off is kept, and is not taken back by Undo of a later press; unchecked, it is unread', async () => {
   await onPage(two());
-  await go(/^ruth 1, read/i, /skip today/i, UNDO);
-  expect(plan().ticks).toEqual({ 'ruth:1': '2026-12-27' });
+  await go(/^ruth 1, read/i, /skip today/i);
+  act(() => { ReadingPlanStore.put(tickItem(plan(), 'john:1', '2026-12-27')); });   // read in another window meanwhile
+  await go(UNDO);
+  expect([plan().dates, plan().ticks]).toEqual([undefined, { 'ruth:1': '2026-12-27', 'john:1': '2026-12-27' }]);
   await go(/^ruth 1, read/i);
-  expect(plan().ticks).toEqual({});
+  expect(Object.keys(plan().ticks)).toEqual(['john:1']);
 });
 
 it('the last reading checked off finishes the plan; Start over from there begins another and keeps the one that is read', async () => {
