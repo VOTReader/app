@@ -4,6 +4,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, cleanup } from '@testing-library/react';
 import * as ReactDOM from 'react-dom';
 import { NotesIndexScreen } from './NotesIndexScreen.jsx';
+import { AnswersSaved } from './AnswersSaved.jsx';
 import { NotebookPickerSheet } from '../sheets/NotebookPickerSheet.jsx';
 import { ConfirmStrip } from '../components/ConfirmStrip.jsx';
 import { NoteRow } from '../components/NoteRow.jsx';
@@ -16,7 +17,7 @@ import { _resetToasts } from '../../utils/toast.js';
 import { tap, box, write, back, memoryDisk } from '../test-utils.js';
 
 const KEY = 'bible:genesis:1:1', SAVE = /^save$|^create$/i, CANCEL = /^cancel$/i, YES = /^yes/i, UNDO = /undo/i, NEW = /^new notebook$/i, RENAME = /^rename/i;
-const OPTIONS = /notebook (options|menu)/i, NOTE_OPTIONS = /note (options|menu)/i, DELETE = /^delete( note| notebook)?$/i, WITH_HIGHLIGHT = /^delete.*highlight/i;
+const OPTIONS = /notebook (options|menu)/i, NOTE_OPTIONS = /note (options|menu)/i, DELETE = /^delete( note| notebook)?$/i, WITH_HIGHLIGHT = /^delete.*highlight/i, REMOVE = /^remove/i;
 const G = {
   ReactDOM, ConfirmStrip, NoteRow, AnnotationStore, NoteStore, NotebookStore, noteSourceSegments, normalizeExcerptDisplay, HL_COLORS: ['yellow', 'green'],
   noteSourceLabel: () => 'Genesis 1:1', relativeDate: () => 'today', LibraryNav: () => null, ScreenLayout: ({ children, utility }) => <div>{utility?.menu}{children}</div>,
@@ -123,5 +124,17 @@ describe('a note deleted from the list', () => {
     expect([words(), marks()]).toEqual([undefined, left]);
     tap(UNDO);
     expect([words(), marks(), on()]).toEqual(['mine', 1, [prayers]]);
+  });
+
+  it('in Saved answers, also one whose paragraph the app has no more: its highlight goes with it, and Undo gives back both', () => {
+    AnnotationStore.replaceAll({ 'wtlb:purity:9': [{ ...AnnotationStore.get(KEY)[0], text: 'Flee from it' }] });
+    const kept = () => [words(), AnnotationStore.get('wtlb:purity:9').length];
+    render(<AnswersSaved entries={[{ id: 'purity', title: 'Purity', paragraphs: [{ bid: 0, text: 'Another paragraph.' }] }]} onBack={() => {}} onOpenTopic={() => {}} />);
+    tap(/options.*flee from it/i); tap(REMOVE);
+    expect(kept()).toEqual(['mine', 1]);
+    tap(REMOVE);
+    expect(kept()).toEqual([undefined, 0]);
+    tap(UNDO);
+    expect(kept()).toEqual(['mine', 1]);
   });
 });
