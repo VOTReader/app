@@ -20,7 +20,7 @@ export function ProphecyPlace({ words, onOpen }) {
 export function ProphecyGroup({ block, fnProps, expandSignal, groupKey, statesRef, onSaveStates, place = null }) {
   return (
     <div className="prophecy-group">
-      {block.label && <div className="prophecy-group-label">{block.label}</div>}
+      {block.label && <div className="prophecy-group-label" role="heading" aria-level={2}>{block.label}</div>}
       {place}
       {prophecyCardsOf(block).map((c) => (
         <ProphecyCard key={groupKey + ":" + c.type} type={c.type} tag={c.tag} label={c.label} blocks={c.blocks} fnProps={fnProps} expandSignal={expandSignal} stateKey={groupKey + ":" + c.type} statesRef={statesRef} onSaveStates={onSaveStates} />
