@@ -2886,12 +2886,12 @@ function titleAsks(q) {
   return false;
 }
 
-/** A text of the index as a result, opened where it says `words`. @param {string|undefined} id @param {string} words @param {any} more */
+/** A text of the index as a result, opened where it says `words`; a verse without them where its marks are. @param {string|undefined} id @param {string} words @param {any} more */
 function resultAt(id, words, more) {
   const f = id && msIndex && msIndex.getStoredFields(id);
   if (!f) return null;
   const doc = reshapeDoc(f);
-  return { score: 0, doc, terms: [], placeStart: Math.max(0, String(doc.text).indexOf(words)), ...more };
+  return { score: 0, doc, terms: [], ...((words || doc.kind !== 'verse') && { placeStart: Math.max(0, String(doc.text).indexOf(words)) }), ...more };
 }
 
 /**
