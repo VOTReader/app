@@ -15,16 +15,16 @@ const ansSheetOf = (/** @type {HTMLElement} */ t) => /** @type {HTMLElement | nu
 
 /**
  * The app's sheet in the Answers dress; `tall` fills the screen under the bar.
- * @param {{ label: string, head?: any, tall?: boolean, viewer?: boolean, onClose: () => void, children?: any }} props
+ * @param {{ label: string, head?: any, tall?: boolean, viewer?: boolean, onClose: () => void, onKeyDown?: (e: any) => void, children?: any }} props
  */
-export function AnsSheet({ label, head, tall, viewer, onClose, children }) {
+export function AnsSheet({ label, head, tall, viewer, onClose, onKeyDown, children }) {
   useModalRegistry({ id: 'ans-sheet:' + React.useId(), dismiss: onClose });
   const trapRef = useFocusTrap(true);
   return ReactDOM.createPortal(
     <>
       <div className="select-sheet-backdrop open" aria-hidden="true" onClick={onClose} />
       <div className={'select-sheet ans-sheet' + (tall ? ' is-tall' : '') + (viewer ? ' is-viewer' : '')} ref={trapRef}
-        role="dialog" aria-modal="true" aria-label={label} onClick={(e) => e.stopPropagation()}>
+        role="dialog" aria-modal="true" aria-label={label} onClick={(e) => e.stopPropagation()} onKeyDown={onKeyDown}>
         <div className="ans-sheet-head">
           <SheetHandle onClose={onClose} sheetOf={ansSheetOf} />
           {head}
@@ -59,8 +59,8 @@ export function MoreQuestionsSheet({ byId, meta, onOpenTopic, onSurprise, onClos
 
 /**
  * One commandment: the site's heading word for word, without its number ("4 of 10" is in the head); the verse is the
- * NKJV, its quotation marks by CSS so that a copy has the words alone. With onStep the foot goes to the one before and
- * after.
+ * NKJV, its quotation marks by CSS so that a copy has the words alone. With onStep the foot and the arrow keys go to
+ * the one before and after.
  * @param {{ shelf: any, meta: any, onOpenTopic: Function,
  * onGoToRef?: Function, onStep?: (n: number) => void, onClose: () => void, tall?: boolean }} props
  */
@@ -74,8 +74,14 @@ export function CommandmentSheet({ shelf, meta, onOpenTopic, onGoToRef, onStep, 
   const prev = num > 1 ? ANSWERS_COMMANDMENTS[num - 2] : null;
   const next = num && num < ANSWERS_COMMANDMENTS.length ? ANSWERS_COMMANDMENTS[num] : null;
   const n = shelf.topics.length;
+  const onKeyDown = (/** @type {any} */ e) => {
+    const to = e.key === 'ArrowLeft' ? prev : e.key === 'ArrowRight' ? next : null;
+    if (!to || !onStep || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
+    e.preventDefault();
+    onStep(to.n);
+  };
   return (
-    <AnsSheet label={label} tall={tall} onClose={onClose}
+    <AnsSheet label={label} tall={tall} onClose={onClose} onKeyDown={onKeyDown}
       head={<><p className="ans-k ans-sh-k">{label}</p>{num ? <span className="ans-sh-m">{num + ' of ' + ANSWERS_COMMANDMENTS.length}</span> : null}</>}>
       <h2 className="ans-h2 ans-cmd-t">{String(shelf.label).replace(/^\d+\.\s*/, '')}</h2>
       <p className={'ans-verse' + (closed ? ' is-closed' : '')} data-copy-ref={sheetReference(cmd.ref)}>{verse}</p>
