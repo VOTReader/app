@@ -1,41 +1,21 @@
 /**
- * e2e-readalong — does the wash land on the right words, in a real browser,
- * against real audio?
+ * Does the read-along color the right words, in a real browser, over a real recording?
  *
- *   node tools/e2e-readalong.mjs                      # one letter per volume
- *   node tools/e2e-readalong.mjs --keys five:mindful,one:christmas
- *   node tools/e2e-readalong.mjs --all                # every locally cached key
- *   node tools/e2e-readalong.mjs --bible john:1       # a Bible chapter
- *   node tools/e2e-readalong.mjs --keys study:purity-ch1   # a Bible/Letter Study chapter
- *   node tools/e2e-readalong.mjs --pixel-proof        # also prove it RENDERS
- *   node tools/e2e-readalong.mjs --synth --keys ...   # no cached audio needed (CI): silent audio of the right length
- *   node tools/e2e-readalong.mjs --hold-hydration 2500 ...  # the app mounts late (see holdHydration)
+ * node tools/e2e-readalong.mjs # one letter per volume
+ * node tools/e2e-readalong.mjs --keys five:mindful,one:christmas
+ * node tools/e2e-readalong.mjs --all # every recording in the local cache
+ * node tools/e2e-readalong.mjs --bible john:1 # a Bible chapter
+ * node tools/e2e-readalong.mjs --keys study:purity-ch1 # a study's chapter
+ * node tools/e2e-readalong.mjs --pixel-proof # and is the color really on the screen
+ * node tools/e2e-readalong.mjs --synth --keys ... # without recordings (CI): silence of the right length
+ * node tools/e2e-readalong.mjs --hold-hydration 2500 ... # the app mounts late (holdHydration)
  *
- * THE HEADLINE ASSERTION is not the one you would guess. `rangeIn` walks the
- * same textContent the offsets index, so "the painted text equals
- * slice(cs,ce)" is true by construction and proves nothing. What matters, and
- * what nothing in this repo checked before, is:
+ * The check that counts is blockEl.textContent === segmentsDomText(block.segments): the text the timings count in
+ * against the page's. That the painted text equals slice(cs,ce) is true by construction.
  *
- *     blockEl.textContent === segmentsDomText(block.segments)
- *
- * The offline domain versus the browser's. Those two silently disagreed for
- * months — Segments injects a collision-guard space between adjacent segments
- * and the extractor joined them with '' — and every gate passed the whole
- * time, because none of them ever compared the two.
- *
- * HERMETIC. Audio streams from a GitHub release in production, and the CSP
- * media-src allowlist means a localhost URL is rejected outright. So the URL is
- * left exactly as it is and the BYTES are served locally through request
- * interception: CSP is evaluated on the URL, and isVotAudioUrl() likewise.
- * Range requests are honoured — Chrome asks for `bytes=0-` on media and a
- * plain 200 makes seeking stall.
- *
- * SAMPLING. Playing a 20-minute letter to check 60 clauses is absurd, and
- * unnecessary: AudioPlayer.seek() notifies, and the component's safety-net
- * repaint runs even while paused (its rows are gated on `loaded`, not
- * `active`). So the default mode seeks to each row in turn and reads what
- * painted — a whole letter in a couple of seconds. `--live` additionally plays
- * a window in real time to prove the rAF clock agrees with the store's.
+ * The recording's address stays as it is, for the CSP and isVotAudioUrl() judge that; only the bytes come from here,
+ * with Range, or seeking stalls. Each row is sought to and read while paused, a letter in seconds; `--live` also plays
+ * a stretch.
  */
 import { readFileSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { resolve, dirname, extname, join } from 'node:path';
@@ -57,11 +37,7 @@ const opt = (name, dflt) => {
   return i >= 0 && argv[i + 1] ? argv[i + 1] : dflt;
 };
 
-// An edition whose recordings were never aligned has no belt directory and so
-// no audio-index.json for BIBLE_INDEX to read — but its files are named exactly
-// <assetId>.mp3, which is the form localAudio() already probes. `--audio-dir`
-// serves such a staging tree without hardcoding a machine path in this file or
-// writing an index into the shared _align-work tree.
+// `--audio-dir`: a folder of recordings named <assetId>.mp3 that have no index.
 const AUDIO_DIRS = [
   resolve(HERE, '_align-work', 'audio'),
   resolve(HERE, '_align-proof'),
@@ -71,19 +47,11 @@ const LEAD_S = 0.15;               // mirrors ReadAlongHighlight's one constant
 
 /* ───────────────────────────────────────────────────────── local audio ── */
 /**
- * The locally cached recording for a release asset, in whatever form the
- * alignment pipeline left it. It converts each download to a 16 kHz mono WAV
- * and does not always keep the MP3 — and that is fine here: the conversion is
- * sample-for-sample in time, so every onset is identical, and an <audio>
- * element decodes by CONTENT TYPE, not by the extension in the URL. The URL
- * has to stay untouched anyway, because that is what CSP media-src and
- * isVotAudioUrl() both judge.
+ * The local copy of a recording, in any form the alignment left it: a WAV has the same times, and <audio> goes by the
+ * content type and not by the name.
  */
 /**
- * Bible chapter recordings live outside the letters' cache, under D:\BibleAudio
- * in per-edition trees with their own naming. That mapping is NOT re-derived
- * here — batch-align-bible.py publishes it (--write-audio-index) from the same
- * mirror-script collect() that decides which local file is "brm2_john_001".
+ * The Bible's recordings, in folders of their own: which file is which, from batch-align-bible.py --write-audio-index.
  */
 const BIBLE_INDEX = (() => {
   const out = {};
@@ -98,16 +66,8 @@ const BIBLE_INDEX = (() => {
 
 const MIME_BY_EXT = { '.mp3': 'audio/mpeg', '.wav': 'audio/wav', '.opus': 'audio/ogg' };
 
-/* SYNTHETIC AUDIO (--synth, 2026-09-22). CI used to leave this whole check out:
-   a clean runner has no cached recordings, so the run exited 2 having checked
-   nothing (ci.yml, the e2e:read step's note). But nothing this harness asserts
-   depends on what the recording SOUNDS like - the wash is driven by the
-   element's clock, and every check seeks to a row's onset and reads the paint.
-   A silent WAV long enough to hold every row therefore exercises the whole
-   paint path: the rendered domain against the model, the block, the words, the
-   whole-word edges. It is served under the release URL exactly like a cached
-   recording (CSP media-src and isVotAudioUrl judge the URL, never the bytes),
-   with Range support. 8-bit mono at 4 kHz: 4 KB per second of clock. */
+/* `--synth`: nothing here depends on how a recording SOUNDS, so a silent WAV long enough for every row does (8 bits, 4
+   kHz), served as a recording is. */
 const SYNTH = flag('synth');
 /** Longer than the latest timed position anywhere (a letter at 2,043 s, a Bible chapter at 1,223 s). */
 const SYNTH_SECONDS = Number(opt('synth-seconds', '2100'));
@@ -138,12 +98,8 @@ const countSyncs = (syncHits) => (/** @type {string} */ path) => {
 };
 
 /**
- * `--hold-hydration <ms>`: every IndexedDB open answers that much later, so
- * HydrationGate holds App back the way a slow disk or a busy machine does
- * (under its 3 s store timeout, so nothing degrades). It is the regression
- * knob for the race CI hit by chance (rv2, 2026-10-15): App mounted after a
- * corpus finished loading, and an opener that read `__openAudioText` once
- * found it missing.
+ * `--hold-hydration <ms>`: IndexedDB answers that much later, as on a slow disk, so that App mounts after the texts are
+ * loaded.
  */
 function holdHydration(page, ms) {
   return page.evaluateOnNewDocument((hold) => {
@@ -167,10 +123,7 @@ function interceptAudio(page, misses) {
       const file = localAudio(m[1]);
       if (!file) {
         misses.add(m[1]);
-        // Hermetic by default: an uncached asset FAILS rather than quietly
-        // reaching the internet, so a green run means what it says.
-        // --allow-network lets the real release serve it, for checking a key
-        // whose recording is not in the align cache.
+        // A recording that is not in the cache FAILS, and is not fetched from the internet; --allow-network lets it.
         if (flag('allow-network')) req.continue().catch(() => {});
         else req.respond({ status: 404, body: 'not cached' }).catch(() => {});
         return;
@@ -253,19 +206,11 @@ const READ_PAINT = `(() => {
 })()`;
 
 /**
- * Start the letter's audio, then jump the reader to the text that is playing.
- * `__openAudioText` is the app's OWN bridge for exactly this (the listening
- * desk's title button), so the harness reaches the reading screen the way a
- * listener does instead of inventing a navigation path that could drift.
+ * Starts the letter, then goes to the words being read by the app's own bridge (`__openAudioText`), as a listener does.
  */
 /**
- * volKey -> the corpus globals that hold it.
- *
- * Scoping by volume is not tidiness: ids COLLIDE across collections. Both
- * wtlb1 and blessed carry an entry called "introduction", so an opener that
- * takes the first id match anywhere silently reads the wrong entry and then
- * every offset comparison downstream is nonsense -- which is exactly what
- * happened, and it looked like a projection bug.
+ * volKey -> the globals with its letters. By volume, for ids repeat between collections ("introduction" is in wtlb1 and
+ * blessed).
  */
 const CORPUS_GLOBALS = {
   one: ['LETTERS_V1_PREFACE', 'LETTERS_V1'],
@@ -285,14 +230,8 @@ const CORPUS_GLOBALS = {
 };
 
 /**
- * Wait for App to hand out its audio-to-text bridge before a NAV step plays
- * anything. `__openAudioText` is assigned while App renders (screen-routes.jsx),
- * and App renders only once HydrationGate's stores settle. The boot wait proves
- * nothing here: index.html ships a splash inside #root, so "#root has children"
- * holds before React mounts, and a corpus can finish loading before App does
- * (rv2: CI's Bible arm, which runs first, failed "__openAudioText missing").
- * Waiting before playLetter, not just before the open, also means App's mount
- * never lands between queueing the track and opening its text.
+ * App sets `__openAudioText` as it renders, which can be after a corpus has loaded; that #root has children says
+ * nothing, for the splash is in it. Wait before anything plays.
  */
 async function waitForAudioTextBridge(page) {
   const ms = 30000;
@@ -344,10 +283,7 @@ async function openEntry(page, volKey, entryId) {
 }
 
 async function openLetter(page, volKey, letterId) {
-  // Deliberately several small evaluates rather than one async block. Loading
-  // the lazy corpus and opening the reader both tear down and rebuild the
-  // execution context, and an awaited promise that spans that boundary comes
-  // back as "Promise was collected" rather than a result.
+  // Several small evaluates: a promise does not outlive the page's context being rebuilt.
   await page.evaluate(() => { window.__loadVotCorpus(); });
   await page.waitForFunction('window.__votCorpus && window.__votCorpus.loaded', { timeout: 30000 });
   const found = await page.evaluate((id, names) => {
@@ -361,9 +297,7 @@ async function openLetter(page, volKey, letterId) {
   if (!found) return { ok: false, reason: 'letter not in corpus' };
   const bridge = await waitForAudioTextBridge(page);
   if (!bridge.ok) return bridge;
-  // Start the audio, then use the app's OWN bridge to jump the reader to the
-  // text that is playing — the listening desk's title button. Reaching the
-  // reading screen the way a listener does beats inventing a nav path here.
+  // Start it, then go to the words by the app's own bridge.
   const queued = await page.evaluate((vk) => {
     AudioPlayer.playLetter({ volKey: vk, letter: window.__votE2ELetter, collectionLabel: 'e2e' });
     const st = AudioPlayer.getState();
@@ -381,16 +315,8 @@ async function openLetter(page, volKey, letterId) {
 }
 
 /**
- * Open a Bible/Letter Study chapter with its recording playing. The study
- * surface (w-study-audio-surface-r2, 2026-09-11) mounts LetterView with
- * volKey 'study' over `chapter.blocks`, so from here on the chapter IS a
- * Format A letter to this harness: hl-keys `letter:<chapterId>:<bi>`, the
- * same Segments domain, the same `__votE2ELetter` the assertions read.
- * Two corpora have to be resident first: the lazy VOT corpus (AUDIO_MANIFEST
- * rides bundle-a-vot) and bible-studies.js, which the app loads by script
- * tag on the first Studies screen — injected the same way here, since the
- * harness never walks there. The chapter id is unique across every shipped
- * study (pinned by audio-fragments-lib.test.js), so no study scope is needed.
+ * A study's chapter is drawn by LetterView, and so checked as a letter: keys `letter:<chapterId>:<bi>`. It needs the
+ * letters' corpus (for AUDIO_MANIFEST) and bible-studies.js, which the app loads on the Studies screen.
  */
 async function openStudyChapter(page, chapterId) {
   await page.evaluate(() => { window.__loadVotCorpus(); });
@@ -427,9 +353,7 @@ async function openStudyChapter(page, chapterId) {
     return true;
   });
   if (!opened) return { ok: false, reason: '__openAudioText missing' };
-  // A tree without the study routing arm ignores a study track silently (no
-  // screen change, no error), and the domain check below would then pass for
-  // want of any block to compare. Demand the chapter actually rendered.
+  // It must really be on the screen, or there would be no block to compare and all would pass.
   try {
     await page.waitForFunction((id) => !!document.querySelector('[data-hl-key^="letter:' + id + ':"]'), { timeout: 30000 }, chapterId);
   } catch (_e) {
@@ -488,19 +412,9 @@ async function checkBible(page, spec, failures, report, ctx, syncHits) {
     failures.push({ key: spec, kind: 'NO-DURATION', detail: 'metadata never arrived' });
     return;
   }
-  /* ── the UNTIMED contract, and why it is not the timed one relaxed ──────
-     An edition that declares `timed: false` has no bible-sync file and never
-     will, so waiting for its global yields a HARNESS FAILURE where the claim
-     needs a measured ZERO — "the run errored" and "the guard fired and nothing
-     painted" are different facts, and only the second is evidence.
-
-     Three numbers, because two booleans prove nothing here:
-       verses  the chapter's verse blocks are ON SCREEN (a zero paint count
-               means nothing if the reader never rendered),
-       probes  seeks spread across the real duration, each read after two
-               animation frames exactly as the timed arm reads them,
-       sync    requests the local server saw for bible-sync-<id>.js.
-     The timed spec in the same run is the control for all three. */
+  /* An edition with `timed: false` has no timings and never will, and the claim is a measured ZERO: the chapter's
+     verses are ON the screen, the probes go over the whole length as with a timed one, and bible-sync-<id>.js was asked
+     for 0 times. A timed edition in the same run is the control. */
   const timed = await page.evaluate((ed) => {
     const e = window.BIBLE_AUDIO_EDITIONS && window.BIBLE_AUDIO_EDITIONS[ed];
     return !(e && e.timed === false);
@@ -596,11 +510,7 @@ async function checkBible(page, spec, failures, report, ctx, syncHits) {
       else console.log(`    pixel proof: blue/red ${proof.delta.gold.toFixed(2)} on the words read, ${proof.delta.less.toFixed(2)} under the rest of the verse block`);
     }
   }
-  // The FLOOR under the untimed arm's zero, and it is not tidiness: if a timed
-  // edition's sync file ever stops being FETCHED (bundled eagerly, inlined),
-  // syncHits can no longer move, and "bible-sync-john-film.js requested 0x"
-  // becomes a dead instrument that still reads green. Measured 1x for brm-kjv
-  // before this line was written, not assumed.
+  // The control: if a timed edition's file is no longer fetched, the zero above would mean nothing.
   if (!(syncHits.get(edition) || 0)) {
     failures.push({ key: spec, kind: 'SYNC-NEVER-FETCHED', detail: `a TIMED edition painted without the page ever asking for bible-sync-${edition}.js — the request counter can no longer distinguish an untimed edition's guard from a counter that cannot move` });
   }
@@ -617,21 +527,12 @@ async function proofSoon(...args) {
 }
 
 /**
- * Prove the wash actually RENDERS, and capture it.
- *
- * Every other assertion in this file passes in a world where
- * ::highlight(vot-reading) has been deleted from app.css or the Custom
- * Highlight API silently no-ops: the Range is registered, the text is right,
- * and the reader sees nothing at all. Only pixels can tell you otherwise. The
- * page decodes its own screenshot — createImageBitmap into an OffscreenCanvas
- * — so this needs no image dependency.
+ * Is the color really DRAWN? Without ::highlight(vot-reading) in app.css every other check here still passes. The page
+ * reads its own screenshot.
  */
 async function pixelProof(page, label, shotDir) {
-  // The follow-scroll may still be gliding to the clause the seek just lit; a
-  // rect read mid-glide puts the screenshot clip beside the wash, not on it
-  // (seen as a negative dR on the second key of a run). Wait for scrollTop to
-  // hold still for three reads 50 ms apart, 2 s at most.
-  // The scroller is the one the words stand in: a reader keeps the pages beside this one drawn, each with its own.
+  // Wait until the page stands still, or the picture is taken beside the words. The scroller is the one they stand in,
+  // for the pages beside are drawn too.
   await page.evaluate(async () => {
     const r = CSS.highlights && CSS.highlights.get('vot-reading') && [...CSS.highlights.get('vot-reading')][0];
     const at = r && (r.startContainer.nodeType === 3 ? r.startContainer.parentElement : r.startContainer);
@@ -667,10 +568,8 @@ async function pixelProof(page, label, shotDir) {
   const png = await page.screenshot({ clip, encoding: 'base64', captureBeyondViewport: false });
   if (shotDir) writeFileSync(resolve(shotDir, label + '.png'), Buffer.from(png, 'base64'));
 
-  // In dark the words being read turn gold (#ebc96f, blue about half of red) among cream ones (blue near red): the colour of
-  // the INK inside the rectangle says it, its mean brightness only says how close the words stand (a short line in an entry
-  // of verse read as "not rendered", 2026-12-23). In light the words keep their colour on a tinted ground, so there the
-  // PAPER is compared, inside against the rest of the block.
+  // In the dark the words being read turn gold among cream ones, so the INK is compared; in the light the ground behind
+  // them is tinted, so the PAPER is.
   const delta = await page.evaluate(async (b64, cl, wash) => {
     // atob, not fetch('data:...'): the app's CSP connect-src does not allow
     // data: URLs, and this analysis has to run inside the page's own origin.
@@ -723,9 +622,7 @@ async function run() {
     headless: true,
     args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage',
       '--autoplay-policy=no-user-gesture-required', '--mute-audio'],
-    // Bounded so a hang surfaces in minutes rather than hanging the run — NOT
-    // headroom for a slow CDP call on a busy machine. See
-    // e2e-read-detector.mjs:29 for why: raising this can only hide a hang.
+    // So that a hang ends in minutes. Raising it only hides one.
     protocolTimeout: 240000,
   });
 
@@ -768,10 +665,7 @@ async function run() {
           const entry = window.__votE2EEntry;
           const proj = window.formatBDomText;
           if (typeof proj !== 'function') return { err: 'formatBDomText not on window' };
-          // The route's footnotesMode is not exposed, so rather than guess:
-          // project BOTH ways and require the render to match one of them, the
-          // SAME one across the whole entry. That still fails a broken
-          // projection; it only declines to assume which mode is on.
+          // Which footnotesMode is on cannot be asked: one of the two must fit, and the SAME over the whole entry.
           const scan = (fm) => {
             const refNum = {};
             let n = 0;
@@ -842,9 +736,7 @@ async function run() {
         failures.push({ key, kind: 'NO-DURATION', detail: misses.size ? `audio not cached: ${[...misses].join(', ')}` : 'metadata never arrived' });
         continue;
       }
-      // The letter timings are their own lazy file (c41); the component asks for
-      // it the moment this track is loaded with the wash on, so give that fetch
-      // a moment to land — the mirror of the Bible leg's NO-VERSE-TIMINGS wait.
+      // The timings are a file of their own, fetched now.
       try {
         await page.waitForFunction((k) => !!(window.AUDIO_SYNC && window.AUDIO_SYNC[k]), { timeout: 20000 }, key);
       } catch (_e) {
@@ -888,10 +780,7 @@ async function run() {
           await frame();
           const p = readPaint();
           const el = document.querySelector('[data-hl-key="' + (formatB ? 'wtlb:' : 'letter:') + id + ':' + rowsIn[i][1] + '"]');
-          // FORMAT B: the row's offsets are CORPUS offsets. Slicing the
-          // rendered text with them directly is precisely the mistake the
-          // projection exists to prevent, so project first -- the same call
-          // the paint path makes.
+          // FORMAT B: the offsets count in the corpus's text, and are projected first, as the painting does.
           let cs = rowsIn[i][2];
           let ce = rowsIn[i][3];
           let lineJoins = null;
@@ -901,12 +790,7 @@ async function run() {
             ce = mp.toDom(rowsIn[i][3], true);
             lineJoins = mp.lineBounds;
           }
-          // Whole-word test against the LIVE text. "painted === slice(cs,ce)"
-          // is true by construction — rangeIn walks the very same string — so
-          // it can never see a bad offset. This can: a boundary must sit at an
-          // edge, beside whitespace, or where two poetry lines butt together
-          // (separate divs, so their textContent concatenates with nothing
-          // between them and a legal boundary there joins two word characters).
+          // Offsets must fall at a word's edge in the LIVE text: at a space, or where two lines of a poem meet.
           let edgeOk = true;
           if (el) {
             const full = el.textContent || '';
@@ -966,10 +850,8 @@ async function run() {
       }
       report.push({ key, rows: rows.length, sampled: sampled.length, painted, domainBad: domCheck.bad.length });
       if (!listenProbed && !isB && volKey !== 'study') {
-        // LISTEN FROM HERE (item 7, 2026-09-24), through the real pane and the
-        // real selection toolbar: a word selected in a timed paragraph well down
-        // a SILENT letter must be offered "Listen from here", and the tap must
-        // start the recording with the voice on the clause holding that word.
+        // LISTEN FROM HERE, in the real page with the real toolbar: a word chosen far down in a silent letter must
+        // offer it, and the tap must start the recording at the clause with that word.
         listenProbed = true;
         const pick = await page.evaluate(() => {
           AudioPlayer.stop();
