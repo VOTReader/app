@@ -1,74 +1,21 @@
-/* ═══════════════════════════════════════════════════════════════
-   IDB ADAPTER — generic IndexedDB CRUD for structured data stores
-   ═══════════════════════════════════════════════════════════════
-   ES module. Bundled into bundle-b via _entry-b.js.
-   Uses only browser IndexedDB, plus DiagnosticLog for the two events below.
+/* The one way into the "votreader" IndexedDB database: an object store for each vot-* store. CachedStore stands on it.
+   In bundle-b, through _entry-b.js. vot-journal-media and vot-thumbs are databases of their own.
 
-   Purpose: W2.1 of the W2 storage-hardening phase. Provides a single
-   IndexedDB database "votreader" with one object store per legacy
-   localStorage key. CachedStore (W2.2) layers write-through + hydration
-   semantics on top.
+   Everything rejects on failure and never swallows an error: what to do about it is CachedStore's to decide. An aborted
+   put is tried once more, a full disk is not.
 
-   Public API (Promises throughout):
-     IDBAdapter.open()                          → Promise<IDBDatabase>
-     IDBAdapter.get(storeName, key)             → Promise<any | undefined>
-     IDBAdapter.put(storeName, key, value)      → Promise<void>
-     IDBAdapter.delete(storeName, key)          → Promise<void>
-     IDBAdapter.getAll(storeName)               → Promise<Record<string, any>>
-     IDBAdapter.setWriteFence(on)               → void  (v04-02: Clear All; via setStoreWriteFence)
-     IDBAdapter.setHoldCheck(fn)                → void  (W8: another tab's change; writes refused while fn() is true)
-     IDBAdapter.isVersionError(err)             → boolean  (v04-03: a newer app's database)
-     IDBAdapter.openInfo()                      → { oldVersion, newVersion, dataLoss, dataLossMessage, at } | null
-     IDBAdapter.onBrowserClose(fn)              → unsubscribe  (closed, and not to be opened again: below)
-     IDBAdapter.onVersionChange(fn)             → unsubscribe  (another connection deleted or upgraded it)
-     IDBAdapter.describeUpgrade(event)          → string ('' for an ordinary schema step)
-     IDBAdapter.STORE_NAMES                     → readonly string[]
-     IDBAdapter.DB_NAME, IDBAdapter.DB_VERSION  → constants
+   The browser threw the database away: Chromium finds it corrupt at an open and makes a new empty one, saying so only
+   on that upgradeneeded event (dataLoss, dataLossMessage). Every new or reset database goes into the data-health log
+   with that reason, and openInfo() tells utils/data-safety.js.
 
-   A database the browser threw away (2026-10-11). Twice the owner's WebView
-   came up with this database gone: Chromium found its LevelDB corrupt at open,
-   destroyed it and made a new empty one, and nothing on the device said so.
-   Chromium does say, on the upgradeneeded of the open that recreated it
-   (dataLoss 'total', dataLossMessage "IndexedDB (database was corrupt): ...",
-   non-standard). Every fresh or reset database is now written to the persisted
-   data-health ring with that reason and the engine version, and openInfo()
-   tells utils/data-safety.js this boot met a new database. A store Chromium
-   finds corrupt mid-session is force-closed (the IDBDatabase close event).
+   The browser ended the connection (the close event): an iPhone does so to an app in the background, and the database
+   is whole. It is opened again through a new way in (stores/storage-door.js), and only the SAME database is taken back:
+   a new or empty one would make a store's merge read every record missing there as a delete. An open that asks for an
+   upgrade meets a new database (aborted, so none is made); another 'born' mark means that another tab made one. Then
+   the onBrowserClose listeners are told (data-safety saves the library from memory), and saves fail until the app
+   starts again. A read or write caught by the end runs once more on the new connection.
 
-   A connection the browser ended (2026-12-26). The same close event comes when
-   an iPhone ends Safari's storage process while the app is in the background,
-   and there the database is whole. So it is opened again, through a new way in
-   (stores/storage-door.js), and only the SAME database is taken back: a
-   new or an empty one would make a store's 3-way merge read every record
-   missing there as a delete. An open that asks for an upgrade is meeting a new
-   database (its upgrade is aborted, so none is made), and one with another
-   'born' mark was made meanwhile by another tab. Then, or when it cannot be
-   opened, onBrowserClose listeners are told (data-safety snapshots the library
-   from memory at once) and saves fail until it opens or the app restarts; the
-   restart finds the empty database, and data-safety restores the snapshot.
-   A read or write caught by the end runs once more on the new connection.
-
-   Design notes:
-   - SEPARATE from vot-journal-media (binary blobs) and vot-thumbs
-     (best-effort tab thumbs). Each owns its own IDB database.
-   - Rejects (not resolves-null like thumb-store) on fundamental failure
-     so CachedStore W2.2 can route to its 'degraded' state machine. User
-     data correctness requires the adapter NEVER to silently swallow
-     errors; that's CachedStore's policy decision, not ours.
-   - Per-operation failures (QuotaExceededError, AbortError) reject;
-     CachedStore catches per-write and forwards to StorageHealth (W2.7).
-   - Transaction abort on put() is retried ONCE before rejecting
-     (PLAN.txt W2.1 §"Error handling"). QuotaExceededError is NOT
-     retried (quota does not improve with retry).
-   - db.onversionchange closes the cached connection so a sibling tab
-     opening with a higher schema version isn't blocked indefinitely.
-   - getAll() uses openCursor() for portable key+value walking. IDB's
-     native getAll() returns values only; getAllKeys() isn't available
-     on every WebView build.
-   - onupgradeneeded guards every createObjectStore with
-     objectStoreNames.contains() so future schema bumps (W7.1) are
-     additive — no thrown errors on stores that already exist.
-═══════════════════════════════════════════════════════════════ */
+   onupgradeneeded only ever adds stores, and a sibling tab's upgrade closes this connection so that it is not blocked. */
 
 import { DiagnosticLog } from '../utils/diagnostic-log.js';
 import { writeValue, deleteValue, getValue, foldRows, writeQueue, runTx } from './idb-chunks.js';
@@ -78,62 +25,17 @@ import { isEnded, newDoor, onLive } from './storage-door.js';
 
 export const IDBAdapter = (function () {
   const DB_NAME = 'votreader';
-  // Schema versions:
-  //   1 — initial W2.1 schema (17 vot-* stores + meta).
-  //   2 — W2.3b.4 added vot-home-order. New installs get all stores at
-  //       once; existing v1 installs get vot-home-order added via the
-  //       onupgradeneeded guard (objectStoreNames.contains skips already-
-  //       created stores, so the bump is additive only).
-  //   3 — added vot-note-default (the last-used note style+color default).
-  //       Same additive pattern: the onupgradeneeded guard creates only the
-  //       new store on existing v2 installs; all other data is untouched.
-  //   4 — added vot-library-order (library-screen tile drag-to-reorder).
-  //       Same additive pattern.
-  //   5 — added vot-reading-streak (days-reading streak on My Progress).
-  //       Same additive pattern.
-  //   6 — added vot-garden-pos (durable last-Garden-page memory).
-  //       Same additive pattern.
-  //   7 — added vot-ann-hint-dismissed (Wave-0 P1-1: the AnnotationHint
-  //       coach-mark ✕ dismissal, previously a session-only window flag).
-  //       Same additive pattern.
-  //   8 — added vot-reading-stats (the reading-measurement ledger: words
-  //       read, wpm samples, per-item frontiers — 2026-08-03). Same
-  //       additive pattern. (Found LIVE, not by tests: a CachedStore whose
-  //       name is missing here hydrates into 'degraded' and silently
-  //       queues every write — if you add a store, add it HERE + bump.)
-  // W7.1 dropped 'vot-ann-migrated' from STORE_NAMES (its only consumer,
-  // the pre-W2 annotation bootstrap migration, was deleted). Deliberately
-  // NOT a version bump: fresh installs simply skip it; a pre-existing empty
-  // store on older installs is orphaned + harmless (never accessed, since
-  // STORE_SET no longer lists it).
-  // 9 — added vot-audio-library (saved recordings, recent listening, and
-  // playback-rate preference). The onupgradeneeded guard keeps this additive.
-  // 10 — added vot-audio-positions (durable per-recording resume points: a
-  // bounded URL → {t,d,at} map, LRU-capped at 200). Same additive pattern.
-  //  11 — added vot-tour-done (review-tutorial: the "Show me around" flag)
-  //  12 — added offline-songs (Songs of the Letters kept on this phone, K1:
-  //       id → { blob, bytes, sha256, keptAt }). The one store holding BYTES
-  //       the reader can fetch again, so it is deliberately OUTSIDE the backup
-  //       (only the list of kept ids travels, as songKept in vot-audio-library)
-  //       and outside the "Your Data" size; user-data-parity.test.js exempts it
-  //       by name, like meta. Same additive pattern.
-  //  13 — no new store: a value too big to be inline is now stored in pieces
-  //       (idb-chunks.js, 2026-10-11). A v12 build would read the manifest as the
-  //       store's value, so the bump makes it meet a VersionError instead (the
-  //       "saved by a newer version" banner, nothing written, nothing lost).
-  //  14 — added vot-reading-plans (mw18: each reading-plan run with its own
-  //       dated ticks, out of settings). Same additive pattern.
+  // Raised by every new store, which must also stand in STORE_NAMES: without it a CachedStore stays 'degraded' and
+  // queues every write unseen. Additive: what is there is not touched.
+  //   12: offline-songs, the one store of bytes that can be fetched again: not in the backup, nor in the size of "Your
+  //   Data".
+  //   13: no new store: a big value is stored in pieces (idb-chunks.js), which an older build must not read as the
+  //   value.
   const DB_VERSION = 14;
 
   /**
-   * The persistent `vot-*` stores, plus the `meta` store for migration
-   * bookkeeping (W2.4's "migrated-v1" flag and any future schema state).
-   *
-   * vot-state is included even though it ALSO keeps a reduced
-   * localStorage shim — the LS shim is for the synchronous boot-script
-   * theme read in index.html; full state lives in IDB for durability
-   * and GB-scale tab payloads. The dual-residency policy is enforced
-   * by CachedStore (W2.2), not by this adapter.
+   * The vot-* stores, and `meta` for the app's own marks. vot-state also keeps a few fields in localStorage, for
+   * index.html's boot script (cached-store.js).
    */
   const STORE_NAMES = Object.freeze([
     'vot-welcomed',
@@ -170,8 +72,10 @@ export const IDBAdapter = (function () {
 
   /** @type {Promise<IDBDatabase> | null} */
   let _dbPromise = null;
-  /** The open connection, the way it came in, the mark its database was made with ('born' in meta; none before 12-26),
-   *  and whether the browser has ended one (header). @type {IDBDatabase | null} */
+  /**
+   * The open connection, the way it came in, the 'born' mark of its database (none in an old one), and whether the
+   * browser has ended one. @type {IDBDatabase | null}
+   */
   let _db = null;
   /** @type {IDBFactory} */
   let _from;
@@ -179,23 +83,17 @@ export const IDBAdapter = (function () {
   let _born = null;
   let _ended = false;
 
-  /* v04-02 (2026-09-24, the rs23 refutation): Clear All's write fence, at the one door every
-     'votreader' write goes through. CachedStore's fence skips a store's whole save; this one also
-     stops the writers that call the adapter directly - the Settings storage-size sample, the audio
-     player's boot snapshot - any of which reopened the database Clear All had
-     just deleted, recreated every store and put its value back. While it is up, put and delete
-     resolve without opening anything. Raised and lowered only through
-     CachedStore's setStoreWriteFence, so the two can never disagree. */
+  /* Clear All's fence, at the door of every write: some writers call the adapter directly, and any of them would make
+     the deleted database again. While it is up, put and delete resolve without opening anything. Raised only through
+     CachedStore's setStoreWriteFence. */
   let _writeFence = false;
 
   /** @param {boolean} on */
   function setWriteFence(on) { _writeFence = !!on; }
 
-  /* W8 (sweep 2026-10-13): ANOTHER tab's Clear All, Import or Restore holds this page's writes
-     (utils/other-tabs.js, through CachedStore). Unlike the wipe's door above, a held write is
-     REFUSED (WriteFenced), never resolved unwritten: the library is not being wiped, so a caller
-     that writes directly (offline songs, size samples) must hear it did not land, and a store
-     saves it again when the hold lifts. A check that throws holds nothing. */
+  /* Another tab's Clear All, Import or Restore holds this page's writes (utils/other-tabs.js). Refused (WriteFenced),
+     not resolved: nothing is being wiped, so a direct writer must hear that it did not land. A check that throws holds
+     nothing. */
   /** @type {(() => boolean) | null} */
   let _holdCheck = null;
 
@@ -208,12 +106,13 @@ export const IDBAdapter = (function () {
     try { return !!_holdCheck(); } catch (_e) { return false; }
   }
 
-  /** Either fence is up: the write must not land. Checked again right before each transaction
-   *  (W8 refuter): a write can pass the queue's check and then wait on open() while one rises. */
+  /** Either fence is up. Asked again right before each transaction: one can rise while a write waits for open(). */
   function _blocked() { return _writeFence || _held(); }
 
-  /** What this page's open met when it had to create or reset the database (header); null otherwise.
-   *  @type {{ oldVersion: number, newVersion: number | null, dataLoss: string | null, dataLossMessage: string, at: number } | null} */
+  /**
+   * What this page's open met when the database was new or reset; else null.
+   * @type {{ oldVersion: number, newVersion: number | null, dataLoss: string | null, dataLossMessage: string, at: number } | null}
+   */
   let _openInfo = null;
   /** @type {Set<() => void>} */
   const _closeListeners = new Set();
@@ -221,8 +120,7 @@ export const IDBAdapter = (function () {
   const _versionListeners = new Set();
 
   /**
-   * The data-health line for an upgradeneeded event: '' for an ordinary schema step, else
-   * what the browser said (header). Exported for tests.
+   * The data-health line of an upgradeneeded event; '' for an ordinary step.
    * @param {any} ev
    * @returns {string}
    */
@@ -248,7 +146,7 @@ export const IDBAdapter = (function () {
   function openInfo() { return _openInfo; }
 
   /**
-   * Called when the browser ended the connection and the database did not open again (header). Returns the unsubscribe.
+   * The browser ended the connection and the database did not open again. Returns the unsubscribe.
    * @param {() => void} fn
    */
   function onBrowserClose(fn) {
@@ -257,10 +155,8 @@ export const IDBAdapter = (function () {
   }
 
   /**
-   * Called when another connection deletes or upgrades the database (Clear All, a newer
-   * tab): this page's copy of the data is no longer the library. Returns the unsubscribe.
-   * The listener gets the event: `newVersion` is null for a delete, else the version a
-   * newer build is upgrading to (utils/other-tabs.js tells the two apart).
+   * Another connection deletes or upgrades the database: this page's copy is no longer the library. The event's
+   * `newVersion` is null for a delete. Returns the unsubscribe.
    * @param {(ev: { newVersion?: number | null }) => void} fn
    */
   function onVersionChange(fn) {
@@ -269,10 +165,7 @@ export const IDBAdapter = (function () {
   }
 
   /**
-   * Wrap an IDBRequest in a Promise that resolves with `req.result` or
-   * rejects with `req.error`. Centralizes the onsuccess/onerror
-   * boilerplate.
-   *
+   * An IDBRequest as a Promise.
    * @template T
    * @param {IDBRequest<T>} req
    * @returns {Promise<T>}
@@ -285,11 +178,7 @@ export const IDBAdapter = (function () {
   }
 
   /**
-   * Open (or reuse) the IDB connection. Rejects on fundamental failure
-   * (IDB unavailable, blocked, upgrade-aborted); resolves with the
-   * live database otherwise. The cached promise is invalidated on
-   * versionchange so a sibling tab's upgrade isn't blocked.
-   *
+   * Open the connection, or reuse it. Rejects when it cannot be had.
    * @returns {Promise<IDBDatabase>}
    */
   function open() {
@@ -347,19 +236,16 @@ export const IDBAdapter = (function () {
         reject(new Error('IDB open blocked'));   // another connection holds an older version
       };
     });
-    // Clear the cache on rejection so a subsequent open() can retry
-    // (e.g. after a transient private-mode block clears). The identity
-    // guard avoids clobbering a newer promise if open() was already
-    // re-called between rejection and this microtask running.
-    // Refused because the storage ended meanwhile: this way in is dead too, at the first open as at a later one. (InvalidStateError at
-    // the first is a browser that keeps no database for this page.)
+    // So that the next open() tries again; not when a newer one is already under way. Refused because the storage ended
+    // meanwhile: this way in is dead too. (InvalidStateError at the first open is a browser that keeps no database for
+    // this page.)
     p.catch(function (err) { if (_dbPromise === p) _dbPromise = null; if (isEnded(err) && (again || err.name !== 'InvalidStateError')) newDoor(null, _from); });
     _dbPromise = p;
     return p;
   }
 
   /**
-   * The browser ended this connection (header): open the database again, and tell the listeners when it is not there.
+   * The browser ended this connection: open the database again, or tell the listeners.
    * @param {IDBDatabase} db
    */
   function _onEnded(db) {
@@ -375,8 +261,8 @@ export const IDBAdapter = (function () {
   }
 
   /**
-   * Run on the open database (onLive). What comes in through a frame is of the frame's own kinds (`instanceof Blob` says no,
-   * and so does jsonExact of a plain object): the page gets its own copy.
+   * Run on the open database. What comes in through a frame is of the frame's own kinds (`instanceof Blob` says no), so
+   * the page gets its own copy.
    * @template T
    * @param {(db: IDBDatabase) => T | Promise<T>} run
    * @returns {Promise<T>}
@@ -386,7 +272,7 @@ export const IDBAdapter = (function () {
   }
 
   /**
-   * A store for reading; an unknown name (a caller's typo) rejects.
+   * A store for reading; an unknown name rejects.
    * @template T
    * @param {StoreName} storeName
    * @param {(store: IDBObjectStore, tx: IDBTransaction) => T | Promise<T>} run
@@ -403,8 +289,7 @@ export const IDBAdapter = (function () {
   }
 
   /**
-   * Read one value by key. Resolves undefined when the key is absent.
-   *
+   * One value; undefined when there is none.
    * @param {StoreName} storeName
    * @param {IDBValidKey} key
    * @returns {Promise<any>}
@@ -419,10 +304,8 @@ export const IDBAdapter = (function () {
   const _queue = writeQueue();
 
   /**
-   * A write that was waiting in the queue when Clear All's fence went up: it did
-   * not land. Its caller was told it was in flight, so it must hear that it was
-   * not saved - CachedStore puts the store back on its fenced-dirty list and saves
-   * it again if the fence comes down without a reload (refuter, 10-11).
+   * It was waiting when Clear All's fence went up, and did not land. CachedStore saves it again if the fence comes
+   * down.
    */
   function _fencedError() {
     const e = new Error('write held back by the Clear All fence');
@@ -431,19 +314,8 @@ export const IDBAdapter = (function () {
   }
 
   /**
-   * Write a single key/value. `value === undefined` routes to delete()
-   * (IDB's native handling of undefined values is implementation-
-   * inconsistent — normalizing to absence is safer for CachedStore's
-   * cold-cache writes during boot).
-   *
-   * AbortError → retry once. QuotaExceededError → reject (no retry).
-   *
-   * NB: dispatches through `_self._putOnce` / `_self.delete` (not
-   * lexical references) so test spies on those properties intercept
-   * correctly. Production behavior is identical — `_self` is the
-   * exported object — but `vi.spyOn(IDBAdapter, '_putOnce')` is
-   * actually load-bearing under the hood.
-   *
+   * Write one value; `undefined` deletes it. Aborted: once more. Full disk: rejects. Goes through `_self`, so that a
+   * test's spy is met.
    * @param {StoreName} storeName
    * @param {IDBValidKey} key
    * @param {any} value
@@ -465,10 +337,7 @@ export const IDBAdapter = (function () {
   }
 
   /**
-   * Single put attempt — the retry wrapper above calls this. The value goes
-   * through idb-chunks.js: inline when small, in pieces across small, explicitly
-   * committed transactions when not.
-   *
+   * One try. A big value goes in pieces (idb-chunks.js).
    * @param {StoreName} storeName
    * @param {IDBValidKey} key
    * @param {any} value
@@ -485,9 +354,7 @@ export const IDBAdapter = (function () {
   }
 
   /**
-   * Delete one key and any pieces of its value. Idempotent (resolves even if
-   * the key was absent).
-   *
+   * Delete one key with its pieces; no error when there is none.
    * @param {StoreName} storeName
    * @param {IDBValidKey} key
    * @returns {Promise<void>}
@@ -508,9 +375,8 @@ export const IDBAdapter = (function () {
   }
 
   /**
-   * Resolves once all that was saved before stands on the disk itself. An ordinary save is told as done while the phone still has it
-   * in memory for some seconds, and the power can go in them. What is written to the disk at once elsewhere (a photo's own database)
-   * must not get ahead of the save that names it.
+   * Resolves once everything saved before stands on the disk itself: an ordinary save is called done while the phone
+   * still has it in memory. A photo in its own database must not get ahead of the entry that names it.
    * @returns {Promise<void>}
    */
   function settle() {
@@ -523,10 +389,7 @@ export const IDBAdapter = (function () {
   }
 
   /**
-   * Every key/value pair in a store, as a Record<string, any>. Uses
-   * openCursor() so both keys and values are walked — IDB's native
-   * getAll() returns values only; getAllKeys() isn't on every WebView.
-   *
+   * Everything in a store, by key. By cursor: getAll() gives no keys.
    * @param {StoreName} storeName
    * @returns {Promise<Record<string, any>>}
    */
@@ -556,11 +419,7 @@ export const IDBAdapter = (function () {
   }
 
   /**
-   * True iff the error is IndexedDB's VersionError: the database on disk was
-   * upgraded by a NEWER VOTReader (DB_VERSION is lower than its version), so this
-   * build can never open it - retrying cannot help (v04-03). The open request's
-   * error is a DOMException whose name says so.
-   *
+   * A newer VOTReader upgraded the database: this build can never open it.
    * @param {unknown} err
    * @returns {boolean}
    */
@@ -580,11 +439,7 @@ export const IDBAdapter = (function () {
     return e;
   }
 
-  /**
-   * TEST-ONLY: clear the cached connection promise. Used by tests that
-   * simulate versionchange, re-open, or open-failure scenarios. Do NOT
-   * call from production code.
-   */
+  /** For tests only. */
   function _resetForTests() {
     _dbPromise = _db = null;
     _ended = false; _born = null;
