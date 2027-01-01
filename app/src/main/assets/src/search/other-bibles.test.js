@@ -56,6 +56,8 @@ describe('where another Bible’s verse stands', () => {
   it('a short line a letter says keeps the letter first; else one verse leads', () => {
     expect(order(placed([letter('L 1'), verse('b 1')], [other('a 9'), other('a 8')], { long: false, says: ['L 1'] }))).toEqual(['L 1', 'a 9 net', 'a 8 net', 'b 1']);
     expect(order(placed([letter('L 1'), verse('b 1')], [other('a 9'), other('a 8')], { long: false }))).toEqual(['a 9 net', 'L 1', 'a 8 net', 'b 1']);
+    // (...when it had it: a verse his own search has first is not put behind the letter for being found again)
+    expect(order(placed([verse('a 9'), letter('L 1'), verse('b 1')], [other('a 9')], { long: false, says: ['L 1'] }))).toEqual(['a 9 net', 'L 1', 'b 1']);
     // (a study says it because it quotes a Bible)
     const study = { doc: { kind: 'bible-study', place: 'S 1' } };
     expect(order(placed([study, verse('b 1')], [other('a 9')], { long: false, says: ['S 1'] }))).toEqual(['a 9 net', 'S 1', 'b 1']);

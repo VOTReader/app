@@ -199,7 +199,7 @@ export function withOthers(results, found, eng) {
     lead = Math.min(is.length, LINES_LEAD); after = first && first.titled ? 1 : 0;
   } else if (!own.size && !eng.aside) {
     if (how === 'line' && eng.long) { lead = LINES_LEAD; after = first && first.titled ? 1 : 0; }
-    else if (line && !topic && !(word && eng.lacks === 'verses') && !(first && (first.titled || (how === 'line' && eng.holds(first) && !REPRINT_KINDS.has(first.doc.kind))))) lead = 1;   // (a study that says it quotes a Bible)
+    else if (line && !topic && !(word && eng.lacks === 'verses') && !(first && (first.titled || (how === 'line' && first === results[0] && eng.holds(first) && !REPRINT_KINDS.has(first.doc.kind))))) lead = 1;   // (a study that says it quotes a Bible)
   }
   const top = others.splice(0, lead), lifted = new Set(top.map((o) => o.base)), kept = results.filter((e) => !lifted.has(e)), his = kept.filter(isVerse);
   let from = his.reduce((n, e, i) => (own.has(e) ? i + 1 : n), Math.min(topic, SUBJECT_FROM));
