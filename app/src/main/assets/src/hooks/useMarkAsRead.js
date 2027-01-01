@@ -1,67 +1,10 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   useMarkAsRead + useReadProgress — mark-as-read domain
-   ═══════════════════════════════════════════════════════════════════════
-   Bundled into dist/bundle-b.js. Two exports, same
-   domain, distinct responsibilities:
-
-     - useMarkAsRead(enabled, onMarkRead)   per-reading-view bridge.
-                                            Called from each of the 4
-                                            reading views (LetterView,
-                                            WtlbEntryView, BibleChapterView,
-                                            ChapterView). Wires the
-                                            window.__onReadingComplete
-                                            bridge so the view's dwell/
-                                            scroll trigger reaches App().
-                                            ORIGINAL hook (P6 warmup).
-
-     - useReadProgress({ savedReadItems,    App-level state container
-                         markAsReadEnabled }) for the per-collection read
-                                            cursor map. Owns readItems +
-                                            VERSION_ID + getReadKey +
-                                            isRead/markRead/unmarkRead +
-                                            clearReadForBook +
-                                            clearAllProgress. Called ONCE
-                                            from App(). Added P7g.
-
-   OWNS:
-     - the window.__onReadingComplete bridge effect — binds onMarkRead onto
-       window while `enabled` is true; clears it on unmount or when
-       `enabled` flips false. Called from each of the 4 reading views
-       (LetterView, WtlbEntryView, BibleChapterView, ChapterView).
-
-   DOES NOT OWN:
-     - the actual mark-as-read writes (per-collection markRead /
-       setLastReadForVol etc.) — those live in App() and the reading
-       views; this hook only owns the bridge wiring.
-     - the decision of WHEN reading is "complete" — the reading view, via
-       its dwell/scroll check, is what fires window.__onReadingComplete.
-
-   PARAMS:
-     enabled    — boolean; whether THIS consumer is the active reading
-                  view. Each of the 4 reading views passes its own
-                  `markAsReadEnabled` prop (App() → sharedViewProps).
-     onMarkRead — callback invoked when the reading view reports completion.
-
-   RETURNS: nothing — pure side-effect hook.
-
-   STORAGE: none.
-
-   WINDOW:
-     __onReadingComplete — set to `onMarkRead` while `enabled` is true;
-       cleanup sets it back to null (runs on unmount and whenever
-       `enabled` / `onMarkRead` change).
-   ═══════════════════════════════════════════════════════════════════════ */
+/* What was read. Two hooks, in bundle-b:
+   - useMarkAsRead(enabled, onMarkRead, trackKey): each of the four reading views sets window.__onReadingComplete with
+   it, which the read tracker calls.
+   - useReadProgress: App's own map of what was read, and its helpers. */
 
 /**
- * Wire the `window.__onReadingComplete` bridge for one of the 4 reading
- * views (LetterView, WtlbEntryView, BibleChapterView, ChapterView). When
- * `enabled` is true, sets the bridge to `onMarkRead`; cleanup clears the
- * bridge on unmount or when either param changes.
- *
- * The decision of WHEN reading is "complete" lives in the reading view's
- * dwell/scroll logic — this hook only owns the bridge wiring, not the
- * "fire mark-read" trigger.
- *
+ * While `enabled`, window.__onReadingComplete is `onMarkRead`. WHEN a page is read, use-read-tracker.js decides.
  * @param {boolean} enabled    true iff THIS consumer is the active reading view
  * @param {() => void} onMarkRead  callback to invoke on completion
  * @returns {void}
@@ -70,54 +13,16 @@ export function useMarkAsRead(enabled, onMarkRead, trackKey) {
   React.useEffect(() => {
     if (!enabled) return;
     window.__onReadingComplete = onMarkRead;
-    // Identity for the read tracker's frontier reporting: the SAME key
-    // useReadProgress writes (routes build it with getReadKey), so a
-    // completion's ReadingStatsStore record clears exactly the frontier
-    // this visit accumulated. And whether the page is one he has read.
+    // The SAME key that useReadProgress writes, so that a completion clears the frontier of this visit; and whether the
+    // page was read before.
     window.__readTrackerMeta = trackKey ? { key: trackKey, read: !!StateStore.get().readItems?.[trackKey] } : null;
     return () => { window.__onReadingComplete = null; window.__readTrackerMeta = null; };
   }, [enabled, onMarkRead, trackKey]);
 }
 
-/* ═══════════════════════════════════════════════════════════════════════
-   useReadProgress — App-level per-collection read-cursor state (P7g)
-   ═══════════════════════════════════════════════════════════════════════
-   OWNS:
-     - readItems state (Record<string, number> read COUNTS since
-       2026-08-03 — legacy `true` values read as 1 via Number coercion
-       and are never migrated in place; persisted via vot-state
-       through usePersistedState)
-     - VERSION_ID constant — currently "v1"; future format changes get
-       their own version
-     - getReadKey, isRead helpers (pure lookups)
-     - markRead, unmarkRead (state mutators; markRead respects the
-       markAsReadEnabled gate — when settings.markAsRead is false, we
-       never ADD new marks, but existing ones survive)
-     - clearAllProgress — wipe-all helper
-     - clearReadForBook(bid) — selective wipe scoped to a single bookId
-       (folded in from the inline `onClearBook` arrow at the consumer
-       site so VERSION_ID stays internal to the hook)
-
-   PARAMS:
-     savedReadItems     hydrate from useSavedState's restored payload
-     markAsReadEnabled  settings.markAsRead — the gate that controls
-                        whether new marks get ADDED. Mirrored via a ref
-                        so markRead's closure always sees the latest
-                        value without recreating the function each
-                        render.
-
-   RETURNS: { readItems, isRead, markRead, unmarkRead, clearAllProgress,
-              clearReadForBook }
-            (setReadItems intentionally NOT returned — encapsulated.
-             Consumers go through the named helpers or clearReadForBook.)
-
-   STORAGE: localStorage 'vot-state' (via usePersistedState; readItems
-            is one slot of the App-level saved state).
-
-   WINDOW: none.
-
-   KEY FORMAT: "v1:<bookOrVolumeId>:<chapterOrLetterId>"
-   ═══════════════════════════════════════════════════════════════════════ */
+/* useReadProgress: readItems, a count for each page ("v1:<bookOrVolumeId>:<chapterOrLetterId>"; an old `true` counts as
+   1). It is saved with vot-state (usePersistedState). With settings.markAsRead off nothing new is added, and what is
+   there stays. setReadItems is not returned: changes go through the helpers. */
 
 import { useRefMirror } from './use-ref-mirror.js';
 import { readUndone } from './use-read-tracker.js';
@@ -129,11 +34,8 @@ import { HistoryStore } from '../stores/history-store.js';
 import { StateStore } from '../stores/state-store.js';
 
 /**
- * A read, a full listen or a manual mark is told to the reading plans, whatever the Mark-as-read switch says: a plan
- * keeps its own days (mw18, Corbin's call 3b) and decides itself what counts (reading-plan-store.js). The read record
- * below is the app's own, and follows the switch alone (12-22: a plan and the rest of the app do not write each
- * other's record). So is the History, whose newest visit there is then a finished one, and Continue moves on.
- * Never throws into the read path.
+ * The reading plans hear of each read, full listen and mark by hand, whatever the setting says: a plan keeps its own
+ * days and decides itself (reading-plan-store.js). So does the History. Never throws.
  * @param {string} bid @param {string | number} cid @param {any} [run] heard in this plan's own Listen, so it counts there
  */
 function notePlans(bid, cid, run) {
@@ -142,7 +44,10 @@ function notePlans(bid, cid, run) {
   HistoryStore.finish(bid, cid);
 }
 
-/** The read tracker writes no frontier over this page on this visit. Only the page on the screen: what is marked beside it (a plan's day sheet), or a recording of something else ending, took the claim from it. @param {string} key */
+/**
+ * The tracker then writes no frontier over this page on this visit. Only for the page on the screen. @param {string}
+ * key
+ */
 function claimVisit(key) {
   if (window.__readTrackerMeta && window.__readTrackerMeta.key === key) window.__readClaimed = key;
 }
@@ -161,8 +66,8 @@ function playing() {
 }
 
 /**
- * A mark made, taken back or cleared in one window shows in the app's other windows at once: they learned of it after a reload.
- * Each tells what changed; what it heard itself it does not tell again (`told`). The stores' merge keeps the marks as before.
+ * A mark made, taken back or cleared in one window shows in the others at once. What was heard from another is not told
+ * again (`told`).
  * @param {Record<string, any>} readItems @param {(change: (p: Record<string, any>) => Record<string, any>) => void} setReadItems
  */
 function useMarksOfOtherWindows(readItems, setReadItems) {
@@ -192,23 +97,19 @@ function useMarksOfOtherWindows(readItems, setReadItems) {
 }
 
 /**
- * App-level read-progress state. Owns readItems (the per-collection
- * cursor map) + the mark/unmark/clear helpers. Returns readItems for
- * consumers (sharedViewProps + the bookmarks sheet) but NOT setReadItems
- * — mutations go through the named helpers.
- *
+ * See above.
  * @param {{
- *   savedReadItems: Record<string, number | true> | undefined,
- *   markAsReadEnabled: boolean
+ * savedReadItems: Record<string, number | true> | undefined,
+ * markAsReadEnabled: boolean
  * }} args
  * @returns {{
- *   readItems: Record<string, number | true>,
- *   isRead: (bid: string, cid: string | number) => boolean,
- *   markRead: (bid: string, cid: string | number, payload?: { words: number, activeMs: number }) => void,
- *   unmarkRead: (bid: string, cid: string | number) => void,
- *   clearAllProgress: () => void,
- *   clearReadForBook: (bid: string) => void,
- *   getReadKey: (bid: string, cid: string | number) => string
+ * readItems: Record<string, number | true>,
+ * isRead: (bid: string, cid: string | number) => boolean,
+ * markRead: (bid: string, cid: string | number, payload?: { words: number, activeMs: number }) => void,
+ * unmarkRead: (bid: string, cid: string | number) => void,
+ * clearAllProgress: () => void,
+ * clearReadForBook: (bid: string) => void,
+ * getReadKey: (bid: string, cid: string | number) => string
  * }}
  */
 export function useReadProgress({ savedReadItems, markAsReadEnabled }) {
@@ -218,12 +119,11 @@ export function useReadProgress({ savedReadItems, markAsReadEnabled }) {
   // value without recreating the function each render.
   const enabledRef = useRefMirror(markAsReadEnabled);
 
-  // Keys whose FIRST mark was a claim with no measurement (a plan session reaching the end panel, a manual mark),
-  // made in this run of the app. The read detector's completion for such a key measures that same first read: it
-  // must not count a second time through (C4: a first read inside a plan session showed "Read 2 times").
+  // Marked without being measured, in this run of the app: the tracker's completion measures that same read, and must
+  // not count it a second time.
   const claimedRef = React.useRef(/** @type {Set<string>} */ (new Set()));
-  // The page its read detector counted while a recording played, with that recording's key: where it is the page's own, its end is the
-  // same read. A letter or a chapter heard with its page open said "Read twice" (12-31).
+  // The page read while a recording played, with that recording's key: when it is the page's own, its end is the same
+  // read.
   const heardRef = React.useRef('');
   const VERSION_ID = 'v1';
   const getReadKey = (bid, cid) => `${VERSION_ID}:${bid}:${cid}`;
@@ -243,19 +143,13 @@ export function useReadProgress({ savedReadItems, markAsReadEnabled }) {
     if (enabledRef.current === false) return;
     const key = getReadKey(bid, cid);
     const prev = readItems[key];
-    // Count-valued since 2026-08-03: `true` (legacy) reads as 1 via
-    // Number-coercion; every `!!readItems[key]` truthiness check is
-    // unaffected. A detector-fired completion INCREMENTS (re-reads are
-    // real data); a manual toggle only sets the first mark — tapping
-    // "mark read" twice is a UI bounce, not a second read-through.
+    // A measured completion counts one more, for reading again is real; a mark by hand only sets the first.
     if (payload) {
       const sameRead = !!prev && claimedRef.current.delete(key);
       const now = playing();
       if (now.on) heardRef.current = key + ' ' + now.key;
       if (!sameRead) setReadItems((p) => ({ ...p, [key]: (Number(p[key]) || 0) + 1 }));
-      // The stats ledger records only DETECTOR-verified completions —
-      // payload carries the measured words + visibility-honest time.
-      // Manual toggles are a claim, not a measurement, and skip it.
+      // Only what was measured: a mark by hand is a claim.
       if (typeof ReadingStatsStore !== 'undefined' && ReadingStatsStore) {
         try {
           ReadingStatsStore.recordCompletion({
@@ -266,12 +160,7 @@ export function useReadProgress({ savedReadItems, markAsReadEnabled }) {
           });
         } catch (e) { console.warn('reading-stats record failed', e); }
       }
-      // Streak coherence (2026-08-03 UX walk): a VERIFIED completed read is
-      // at least as strong a "read today" signal as the 20-second dwell
-      // timer — a short letter completes in ~9s and must not leave the
-      // streak claiming the user didn't read. Same-day repeats are
-      // store-side no-ops; the dwell path still covers long partial
-      // reading that never completes anything.
+      // A read page is a day of reading too: a short letter is done before the 20 seconds of the dwell.
       try { ReadingStreakStore.recordReadingDay(Date.now()); }
       catch (e) { console.warn('reading-streak record failed', e); }
     } else if (!prev) {
@@ -284,30 +173,17 @@ export function useReadProgress({ savedReadItems, markAsReadEnabled }) {
     }
   };
 
-  // A finished audio recording counts like a finished read (owner directive
-  // 2026-08-09): the item's count increments on EVERY complete listen, same
-  // as the detector's re-read increments, but for one its page has counted. No stats-ledger record — the
-  // ledger holds measured READING (words + visibility-honest time), and a
-  // listen is neither. Respects the markAsRead gate like any new mark.
-  //
-  // TWO key spaces, because the player notifies for two kinds of recording
-  // (2026-08-10): a letter resolves its collection's readKey through
-  // COL_BY_KEY, while a Bible edition ('bible-*' volKeys, which COL_BY_KEY has
-  // no entry for and never will) lands in the SAME chapter key space
-  // BibleChapterView's own mark-as-read writes — `v1:<bookId>:<chapter>` — so
-  // a listened chapter shows a check on the chapter index, counts in My
-  // Progress, and feeds the streak, exactly like a read
-  // one. The audio manifest's book ids ARE the corpus book ids by
-  // construction (BIBLE_AUDIO_BOOKS is generated from books.js).
+  // A recording heard to its end counts like a read, except where the page has counted already. Not in the stats, which
+  // hold measured reading.
+  // Two kinds of key: a letter's through COL_BY_KEY; a Bible chapter's ('bible-*' is not in there) is
+  // BibleChapterView's own, `v1:<bookId>:<chapter>`, for the manifest's book ids are the corpus's.
   React.useEffect(() => {
     const credit = (key) => {
       const same = claimedRef.current.delete(key) || heardRef.current === key + ' ' + playing().key;
       heardRef.current = '';
       claimVisit(key);
       setReadItems((p) => (same && p[key] ? p : { ...p, [key]: (Number(p[key]) || 0) + 1 }));
-      // A full listen finishes the item, so a partial-read frontier left from an
-      // earlier visit is stale: without this the index and History kept
-      // showing "93% read" beside a check (n359).
+      // It is finished, so "93% read" from an earlier visit goes.
       dropFrontier(key);
       // A full listen is as strong a "was here today" signal as a
       // completed read — keep the streak coherent with it.
@@ -318,9 +194,7 @@ export function useReadProgress({ savedReadItems, markAsReadEnabled }) {
       try {
         if (!itemId) return;
         if (typeof volKey === 'string' && volKey.indexOf('bible-') === 0) {
-          // A whole-book legacy recording names no single chapter, so there is
-          // nothing honest to credit — the completion still counts in the
-          // Listening Library, but no chapter is claimed read.
+          // An old recording of a whole book names no chapter: none is marked.
           const chapter = Math.floor(Number(chapterNum) || 0);
           if (chapter > 0) {
             // The recordings have one Matthew and the app two pages of it: The Scriptures of Truth reads the Study Bible's, any other the Bible's.
@@ -352,11 +226,7 @@ export function useReadProgress({ savedReadItems, markAsReadEnabled }) {
     readUndone(key);
     HistoryStore.finish(bid, cid, false);   // and Continue stays on the page
     setReadItems((prev) => { const next = { ...prev }; delete next[key]; return next; });
-    // Symmetric with markRead's manual claim, which clears the frontier:
-    // "I haven't read this" must not leave a stale partial-read record
-    // behind for the same key. Every other reset path (clearAllProgress,
-    // clearReadForBook, a verified completion) already clears one; this
-    // was the single hole.
+    // "I haven't read this" leaves no partial read behind.
     dropFrontier(key);
   };
 
@@ -380,8 +250,6 @@ export function useReadProgress({ savedReadItems, markAsReadEnabled }) {
     clearFrontiers(`${VERSION_ID}:${bid}:`);
   };
 
-  // getReadKey is exported (2026-08-03) so routes can hand the SAME key to
-  // the read tracker (readTrackKey) that markRead's stats record will use —
-  // one key space, or the completion couldn't clear its own frontier.
+  // For the routes, which hand the SAME key to the tracker (readTrackKey).
   return { readItems, isRead, markRead, unmarkRead, clearAllProgress, clearReadForBook, getReadKey };
 }

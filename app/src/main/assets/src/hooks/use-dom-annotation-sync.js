@@ -1,66 +1,12 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   useDomAnnotationSync — re-apply the imperative annotation DOM layer (P11)
-   ═══════════════════════════════════════════════════════════════════════
-   Bundled into dist/bundle-b.js.
+/* useDomAnnotationSync: paints the marks (highlights, links, note icons, the open note's tint) onto the page after
+   React has drawn it, with the renderer's apply* functions (bundle-c globals). In bundle-b.
 
-   The annotation layers (highlights, links, note icons, the
-   active-note tint) are painted onto the rendered DOM imperatively AFTER
-   React commits, via the renderer-cluster apply* functions (bundle-c
-   globals). This hook owns the two effects that drive that pass — extracted
-   verbatim from App() so the composition root stays under its line budget.
-
-   RE-APPLY TRIGGER (W7.3): the apply pass re-runs whenever any of the four
-   stores it paints from changes. Each store exposes the React 18
-   useSyncExternalStore contract (subscribe + getVersion) and calls _bump()
-   from its own mutation methods, so subscribing here means a mutation
-   anywhere — add a highlight, recolor a note, drop a link — re-runs the apply pass with no manual signal. This REPLACES the old
-   hlTick / window.__bumpHlTick cache-bust: the stores are now the single
-   source of truth for "annotations changed," and consumers no longer poke a
-   global counter after every mutation.
-
-   OWNS:
-     1. The post-render re-apply effect (deps: the four store versions +
-        screen + letterId). Runs the four apply* passes inside a 0ms timeout
-        (so it fires after React's commit), each guarded so one layer's
-        failure can't trip the ErrorBoundary. Also reads two navHandoff slots:
-          - 'pendingOpenNote'   → open the NoteSheet for a tapped Notes-index row
-          - 'pendingScrollHlKey' → scroll a Library-opened mark into view (kept
-            until the mark is found, so it survives a corpus still loading;
-            a kept key scrolls only on a pass a load triggered, never later)
-     2. The active-note toggle effect (deps: noteSheetTarget). Sets
-        window.__activeNoteGroup + re-runs applyActiveNoteState so the open
-        note's anchored text lights up (and reverts on close). Store-driven
-        re-applies of the active tint are already covered by effect #1, which
-        also calls applyActiveNoteState on every store change — so this effect
-        only needs to fire when the OPEN note itself changes.
-
-   DOES NOT OWN:
-     - screen / letterId / noteSheetTarget — App-local nav + sheet state, in.
-     - The apply* functions themselves — renderer cluster (bundle-c globals).
-     - The stores — global singletons (bundle-b), subscribed to here.
-
-   PARAMS:
-     screen, letterId   nav keys; a screen/letter change re-applies.
-     studiesLoading     App's bible-studies.js load flag; its flip re-applies,
-                        so a study chapter opened cold paints (and scrolls)
-                        once the studies land (they are not a lazy corpus).
-     noteSheetTarget    the open note ({ groupId } | null) for the active toggle.
-     setNoteSheetTarget useState setter (from useSheetOrchestration) used to
-                        open the NoteSheet when the 'pendingOpenNote' slot is taken.
-
-   RETURNS: nothing — pure effects.
-
-   NAV HAND-OFF (navHandoff, see utils/nav-handoff.js):
-     - 'pendingOpenNote'     groupId stashed by the Notes index on tap-through;
-                             taken (read+cleared) on the next pass.
-     - 'pendingScrollHlKey'  hl-key stashed by Library to scroll-to on open;
-                             peeked, and cleared once its mark is scrolled to,
-                             once the reader scrolls or leaves the page it was
-                             awaited on, or once a pass no load triggered finds
-                             the mark (it mounted unseen; no late jump).
-   WINDOW:
-     - __activeNoteGroup     written so the renderer knows which group is lit.
-   ═══════════════════════════════════════════════════════════════════════ */
+   It runs again when one of the four stores changes, when the page changes, and when a corpus or `studiesLoading` tells
+   that the words are there. Two slots of navHandoff are read on the way:
+   - 'pendingOpenNote': the note to open, from the Notes list; taken.
+   - 'pendingScrollHlKey': the mark to scroll to, from the Library; looked at, and cleared once it was found or the wait
+   has ended (scrollToPendingMark).
+   A second effect sets window.__activeNoteGroup, so that the open note's words light up. */
 
 import { remapCorpusMarks } from '../stores/corpus-mark-remap.js';
 import { AnnotationStore } from '../stores/annotation-store.js';
@@ -80,8 +26,7 @@ const TO = 'pendingScrollHlKey';
 /** @typedef {{ key: string, place: string, stop: () => void }} ScrollWait */
 
 /**
- * End a Library jump's wait: clear the slot if it still holds `sk` and stop
- * watching for the reader's scroll.
+ * Clear the slot if it still holds `sk`, and watch no longer.
  * @param {string} sk
  * @param {{ current: ScrollWait | null }} missRef
  * @returns {void}
@@ -94,9 +39,7 @@ function endScrollWait(sk, missRef) {
 }
 
 /**
- * Watch for the reader scrolling while a jump waits for its mark: once they
- * scroll the page themselves the jump is dropped, so a mark that shows up
- * later never pulls them back.
+ * Once the reader scrolls, the jump is dropped: a mark that shows up later must not pull them back.
  * @param {string} sk
  * @param {{ current: ScrollWait | null }} missRef
  * @returns {() => void} stops watching
@@ -106,27 +49,11 @@ function watchReaderScroll(sk, missRef) {
 }
 
 /**
- * Scroll a Library jump's mark into view and consume its hand-off slot
- * (navHandoff 'pendingScrollHlKey'), or keep the slot waiting for the mark
- * (sweep v010). navigateToLink stashes the key and navigates at once for every
- * non-Bible target, so when the destination's corpus is still loading (Matthew
- * or a study on a cold start) the first apply pass runs over the route's
- * "Loading…" placeholder. The old code took the slot on
- * that pass, the query found nothing, and the re-run the corpus load triggers
- * found the slot empty: the page opened unscrolled. Now the slot is cleared
- * only once the mark is found.
- *
- * Bounds, so a wait never ends in an unprompted jump after the reader has
- * had the page:
- *   - A miss records the place it happened on; once the reader is on another
- *     place (they left before the mark ever appeared) the key is dropped.
- *   - Once the reader scrolls the page themselves, the key is dropped.
- *   - A waiting key scrolls only on a pass a load triggered (a corpus version
- *     or the studies flag changed), which runs as the verses mount. When any
- *     other pass (an annotation, a note) finds the mark, it
- *     mounted unseen some time ago, so the key is dropped without scrolling.
- * goHome still clears the slot outright.
- *
+ * Scroll to the mark, or keep the slot while the page is still loading: a cold start draws "Loading…" first, where
+ * nothing is found.
+ * The wait ends when the reader has gone to another place or scrolled. And it scrolls only on a pass that a load
+ * triggered, which runs as the words appear: when another pass finds the mark, it has been there a while, and the jump
+ * is dropped.
  * @param {string} sk  the key the scheduling pass peeked
  * @param {{ current: string }} placeRef  the committed placeKey
  * @param {{ current: ScrollWait | null }} missRef  the wait this key's first miss started
@@ -163,9 +90,8 @@ function scrollToPendingMark(sk, placeRef, missRef, loaded) {
   } else if (!waiting) {
     if (miss) miss.stop();
     missRef.current = { key: sk, place: here, stop: watchReaderScroll(sk, missRef) };
-    // A link to the top of a page whose first block is no passage (a study's prophecy cards, a heading, a picture): there is
-    // nothing to scroll to, and the page over the app (utils/opening.js) waited out its 2.5 s. One he has read opens at its
-    // top too, not where he was (12-27).
+    // A link to the top of a page whose first block is no passage: nothing to scroll to, and utils/opening.js waits for
+    // it. The page opens at its top.
     if (sk.endsWith(':0') && here.includes(sk.split(':')[1])) {
       const col = document.querySelector('.pager-page.is-active .screen-scroll');
       announceLanding(col);
@@ -177,9 +103,11 @@ function scrollToPendingMark(sk, placeRef, missRef, loaded) {
 /** Takes down the words somebody sent, once their page is left. */
 let letGo = () => {};
 
-/** The line beside a passage somebody was sent (U07.6; landing-mark.js markPlace) or a link's end, and that end's own words
- *  as a landing shows them; those somebody sent stay lit until he taps. @param {Element[]} blocks @param {Range | null} words
- *  @param {any} sent the shared link's words (passage-link.js), from the block `key` on */
+/**
+ * The line beside a passage that was sent, or a link's end (landing-mark.js markPlace), and its words; those that were
+ * sent stay lit until a tap. @param {Element[]} blocks @param {Range | null} words
+ * @param {any} sent the shared link's words (passage-link.js), from the block `key` on
+ */
 function flashBlocks(blocks, words, sent) {
   try {
     markPlace(blocks.filter((el) => !fillsPage(el)));
@@ -195,22 +123,17 @@ function flashBlocks(blocks, words, sent) {
 
 /**
  * @param {{
- *   screen: string,
- *   letterId: string | null,
- *   placeKey: string,
- *   studiesLoading?: boolean,
- *   noteSheetTarget: { groupId: string } | null,
- *   setNoteSheetTarget: (v: any) => void
+ * screen: string,
+ * letterId: string | null,
+ * placeKey: string,
+ * studiesLoading?: boolean,
+ * noteSheetTarget: { groupId: string } | null,
+ * setNoteSheetTarget: (v: any) => void
  * }} args
  * @returns {void}
  */
 export function useDomAnnotationSync({ screen, letterId, placeKey, studiesLoading = false, noteSheetTarget, setNoteSheetTarget }) {
-  // Reactive versions of the four stores the DOM layer paints from. Any
-  // store's _bump() (fired by its own mutation methods) changes its version,
-  // re-renders App, and re-runs the apply pass below — the W7.3 replacement
-  // for the old hlTick/__bumpHlTick cache-bust. The typeof guards keep the
-  // hook safe if a store global isn't defined yet (cold boot / test isolation);
-  // useStoreVersion keeps that: an absent store is inert at version 0.
+  // Any change of a store runs the pass. A store that is not there counts as version 0.
   const annV = useStoreVersion(AnnotationStore);
   const noteV = useStoreVersion(NoteStore);
   const linkV = useStoreVersion(LinkStore);
@@ -219,20 +142,8 @@ export function useDomAnnotationSync({ screen, letterId, placeKey, studiesLoadin
   // stores above.
   const nbV = useStoreVersion(NotebookStore);
 
-  // Lazy-corpus readiness (bundle-a-bible / matthew / vot). A reading screen
-  // renders a "Loading…" placeholder — NOT its [data-hl-key] verse DOM — until
-  // its corpus loader resolves (see screen-routes.jsx _corpusView). On a DIRECT
-  // entry to a chapter (cold-boot saved-tab resume, History, a Library/search
-  // tap) that resolve lands AFTER the store-driven apply pass already ran over
-  // the empty placeholder, and NO store mutation follows to re-trigger it — so
-  // the marks/notes/icons stay unpainted until the user flips to an adjacent
-  // page (which changes screen/letterId and re-applies). Subscribing to each
-  // corpus version (same useSyncExternalStore contract as useLazyBundles) puts
-  // corpus readiness in the apply deps below, so the pass re-runs the instant
-  // the verses mount. The hub screens pre-load the corpus, which MASKS this on
-  // a fast device — but a slow device loses that race; this fixes it at the
-  // root. (The pendingScrollHlKey scroll in the same effect benefits too: a
-  // Library/link jump now scrolls to its mark once the corpus DOM exists.)
+  // Until its corpus is there a reading screen draws "Loading…" without any [data-hl-key], and no store changes
+  // afterwards: the corpus versions run the pass as soon as the verses are there.
   const bibleCorpusV = useStoreVersionByName('__bibleCorpus');
   const matthewCorpusV = useStoreVersionByName('__matthewCorpus');
   const votCorpusV = useStoreVersionByName('__votCorpus');
@@ -240,11 +151,8 @@ export function useDomAnnotationSync({ screen, letterId, placeKey, studiesLoadin
   // link mounted after the first pass and its marks stayed unpainted (n4-02).
   const answersCorpusV = useStoreVersionByName('__answersCorpus');
 
-  // A reading view whose keyed paragraphs mount after the screen did, or are replaced, says so
-  // (window.__hlDomV + a 'vot-hl-dom' event): an Answers topic paints its body once its sidecar is
-  // in (or 300 ms on, plain) and again decorated when it lands (AOGCG Topic stage). The pass re-runs
-  // over the new paragraphs, so the reader's marks are on them. A link to another place of the page
-  // he is on says so too (use-navigate-to-link): nothing else here changes with it.
+  // A view whose paragraphs come later, or are replaced, says so ('vot-hl-dom'): an Answers topic, and a link to
+  // another place of the same page.
   const hlDomV = React.useSyncExternalStore(
     React.useCallback((cb) => { window.addEventListener('vot-hl-dom', cb); return () => window.removeEventListener('vot-hl-dom', cb); }, []),
     () => /** @type {any} */ (window).__hlDomV || 0
@@ -254,14 +162,10 @@ export function useDomAnnotationSync({ screen, letterId, placeKey, studiesLoadin
   const placeRef = React.useRef(placeKey);
   const loadRef = React.useRef('');
   const scrollMissRef = React.useRef(/** @type {ScrollWait | null} */ (null));
-  // The load signals as the last pass that ran saw them: a pass whose signals
-  // differ is one a load triggered (the only kind a waiting jump may scroll on).
-  // Compared when the pass runs, not when it is scheduled, because a newer
-  // effect clears an older pass's timer before it fires.
+  // Compared when the pass runs, for a newer effect clears an older pass's timer.
   const loadSig = [bibleCorpusV, matthewCorpusV, votCorpusV, answersCorpusV, studiesLoading, hlDomV].join('|');
   const passLoadSigRef = React.useRef(/** @type {string | null} */ (null));
-  // The pass's follow-up timers (the note open, the mark jump): not cancelled by a newer pass, which
-  // relies on them, but an unmount stops them so none runs, or starts a scroll watch, after it (leak hunt 2026-11-01).
+  // A newer pass does not cancel these, but an unmount does.
   const followUpsRef = React.useRef(/** @type {Set<ReturnType<typeof setTimeout>>} */ (new Set()));
   React.useEffect(() => {
     const followUps = followUpsRef.current;   // one Set for the hook's life
@@ -284,8 +188,8 @@ export function useDomAnnotationSync({ screen, letterId, placeKey, studiesLoadin
     placeRef.current = placeKey;
     loadRef.current = loadSig;
     const pass = () => {
-      // Another text has loaded and nothing here has changed: the words he is choosing come first. An icon drawn anew under
-      // them lets go of all that come after it (Safari). The pass runs once he has let go of them himself.
+      // While words are being chosen the pass waits, when only a text has loaded: an icon drawn anew lets go of what
+      // comes after it (Safari).
       const chosen = window.getSelection();
       if (marks === drawnRef.current && chosen && !chosen.isCollapsed && !left().peek(TO)) {
         document.addEventListener('selectionchange', pass);
@@ -295,12 +199,8 @@ export function useDomAnnotationSync({ screen, letterId, placeKey, studiesLoadin
       drawnRef.current = marks;
       const loaded = passLoadSigRef.current !== loadSig;
       passLoadSigRef.current = loadSig;
-      // Each annotation layer is isolated: this pipeline mutates the DOM
-      // imperatively AFTER React renders, so rapid prev/next on a heavily
-      // annotated page can leave stale/detached nodes mid-pass. A throw
-      // here would propagate to React and trip the ErrorBoundary, forcing
-      // a full reload. Degrade gracefully instead — a missed icon recovers
-      // on the next store mutation / re-render; a crash does not.
+      // Each layer by itself: a throw here would reach the ErrorBoundary, while a missed icon comes back with the next
+      // pass.
       try { applyDOMHighlights(); } catch (e) { console.error('applyDOMHighlights failed', e); }
       try { applyDOMLinks(); } catch (e) { console.error('applyDOMLinks failed', e); }
       try { applyNoteIcons(); } catch (e) { console.error('applyNoteIcons failed', e); }
@@ -308,9 +208,7 @@ export function useDomAnnotationSync({ screen, letterId, placeKey, studiesLoadin
       // n4-02: a mark a corpus edit moved onto other words goes back to them;
       // the stores' bump re-runs this pass, which then paints it there.
       try { remapCorpusMarks(); } catch (e) { console.error('remapCorpusMarks failed', e); }
-      // If we navigated here from the Notes index by tapping a row, the
-      // groupId of the note to open was stashed on the window. Consume it
-      // and open the NoteSheet now that the source page is rendered.
+      // From the Notes list: open the note now that its page is drawn.
       const gid = left().take('pendingOpenNote');
       if (gid) {
         // Defer one more tick so DOM marks are in place for the active-state
@@ -318,15 +216,9 @@ export function useDomAnnotationSync({ screen, letterId, placeKey, studiesLoadin
           if (NoteStore.get(gid)) setNoteSheetTarget({ groupId: gid, startInEditMode: false });
         }, 60);
       }
-      // Opened from Library (note/highlight/underline) → jump
-      // straight to that mark's block. Instant (no smooth behavior) so the
-      // page opens already at the position rather than animating there.
-      // PEEKED, not taken: the slot is cleared only once the mark is found
-      // (see scrollToPendingMark), so a pass over a "Loading…" placeholder
-      // leaves it for the re-run the corpus load triggers (sweep v010).
+      // From the Library: at once, without a glide. Looked at and not taken (scrollToPendingMark).
       const sk = left().peek(TO);
-      // What has loaded since this pass counts for its look: on a busy page a look planned before the words had mounted was
-      // taken after them, held them for old ones and dropped the jump (a shared answer opened at its title, 1 in 4 on WebKit).
+      // With what has loaded since: a look planned before the words were there is taken after them.
       if (sk) followUp(() => scrollToPendingMark(sk, placeRef, scrollMissRef, loaded || loadRef.current !== loadSig), 70);
       else { // slot empty (scrolled, goHome, or a jump with no mark): forget any wait
         const w = scrollMissRef.current;
@@ -339,11 +231,7 @@ export function useDomAnnotationSync({ screen, letterId, placeKey, studiesLoadin
     // eslint-disable-next-line react-hooks/exhaustive-deps -- setNoteSheetTarget is a useState setter passed in as a param (identity-stable per React invariant; eslint can't trace it through the destructured hook-return at the call site).
   }, [annV, noteV, linkV, nbV, screen, letterId, placeKey, loadSig]);
 
-  // Toggle .is-active on every mark/icon belonging to the open note's group.
-  // Default state: notes show only the trailing 📝 icon (no tint, no ribbon).
-  // When NoteSheet opens, the anchored text lights up; closing reverts.
-  // Keyed on noteSheetTarget alone — store-driven re-applies are handled by
-  // the apply pass above (which also calls applyActiveNoteState).
+  // By the open note alone; the pass above sees to the rest.
   React.useEffect(() => {
     window.__activeNoteGroup = noteSheetTarget ? noteSheetTarget.groupId : null;
     applyActiveNoteState();
