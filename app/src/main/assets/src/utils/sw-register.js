@@ -263,9 +263,9 @@ function _register() {
     onAnotherBuild = takeWaiting;
     if (anotherBuildSeen) takeWaiting();
 
-    // Poll hourly + on tab-focus so long-lived tabs still catch updates.
+    // A page in view asks every five minutes, and one he comes back to at once: a fix is online a minute after it lands.
     // reg.update() REJECTS offline; unhandled, that rejection lands in
-    // index.html's unhandledrejection handler every hour and every tab-focus
+    // index.html's unhandledrejection handler every time and on every tab-focus
     // on a plane, filling the diagnostic ring with noise.
     const pokeUpdate = () => {
       try {
@@ -273,7 +273,7 @@ function _register() {
         if (p && typeof p.catch === 'function') p.catch(() => { /* offline — non-fatal */ });
       } catch (_e) { /* non-fatal */ }
     };
-    setInterval(pokeUpdate, 60 * 60 * 1000);
+    setInterval(() => { if (typeof document === 'undefined' || document.visibilityState === 'visible') pokeUpdate(); }, 5 * 60 * 1000);
     if (typeof document !== 'undefined') {
       document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'visible') { takeWaiting(); pokeUpdate(); }

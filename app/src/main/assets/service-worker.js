@@ -661,7 +661,7 @@ async function keptFromEarlierAttempt(cache, url) {
 
 /* ── A REFUSED BUILD IS TRIED AGAIN SPARINGLY (lw-engine-22, review-sw MED 1) ──
    The browser installs a worker that differs from the active one at every update check: each return to the app
-   and hourly (sw-register pokeUpdate), and at navigations. A build refused because a file it names never matches
+   and every five minutes in view (sw-register pokeUpdate), and at navigations. A build refused because a file it names never matches
    its hash (a stale CDN copy, a wrong generated hash) or answers an HTTP error stays refused until a new build is
    published, so each attempt only cost data and a toast. Now its refusal is remembered by build: the next
    attempts wait 15 min, 1 h, 4 h, 16 h, then a day (refusing at once, telling no page), the reader is told once
@@ -1268,7 +1268,7 @@ function oldCopyServes(url) {
    file the build names a hash for (ASSET_INTEGRITY for code, ASSET_REVISIONS for the corpus, the timings and
    the reading fonts) is kept only when its bytes are this build's. Another build's are never kept, and the
    worker asks for its own update at once, so the page reloads onto that build (sw-register) instead of at the
-   next hourly check. Until then: code and timings answer 503 (another build's code is a crash at best, and
+   next check. Until then: code and timings answer 503 (another build's code is a crash at best, and
    timings belong to the recordings list of the build that made them: over another build's they light the
    wrong words), and corpus text is the other build's for now, marked (otherBuildCopy) so search never keeps
    an index built from it. Offline, an older library's file stands in the same way: carried into this
