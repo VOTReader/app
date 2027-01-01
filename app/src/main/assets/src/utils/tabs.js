@@ -18,7 +18,21 @@ import { viewOf } from './tab-view.js';
 import { chapterName } from './chapter-name.js';
 import { planPageOf } from './plan-nav.js';
 import { runName } from '../data/plan-catalog.js';
-import { pageIn } from './collection-pages.js';
+import { collectionOf, pageIn } from './collection-pages.js';
+import { BIBLE_AUDIO_EDITIONS } from './audio-track.js';
+
+/** Listen's own pages, by what stands at their top. @type {Record<string, string>} */
+const LISTEN_PAGES = {
+  'audio-library-volumes': 'The Volumes of Truth', 'audio-library-bible': 'The Bible', 'audio-library-studies': 'Studies',
+  'audio-library-saved': 'Saved', 'audio-library-offline': 'Downloads',
+};
+
+/** Whose recordings a page of Listen holds ("Volume Two", "KJV", "Purity"), or ''. @param {string} key */
+function recordingsOf(key) {
+  const col = collectionOf(key), bible = Object.values(BIBLE_AUDIO_EDITIONS).find((e) => e.volKey === key);
+  const study = key.startsWith('study:') ? _studies().find((st) => 'study:' + st.id === key || 'study:' + st.slug === key) : null;
+  return col ? col.label : bible ? bible.short.split(' · ')[0] : study ? studyShortTitle(study.title) : '';
+}
 
 /**
  * The tab-state shape these helpers consume. Sourced from useTabs (P6k-A)
@@ -126,12 +140,11 @@ export function describeTab(tab) {
   if (_idxCol) return { title: _idxCol.label, subtitle: 'Contents', resolved: true };
   if (s === 'volumes-home') return { title: 'Volumes', subtitle: 'The Volumes of Truth', resolved: true };
   if (s === 'audio-library') return { title: 'Listen', subtitle: '', resolved: true };   // the Listen tab's root (listen.html au-listen)
-  if (s === 'audio-library-volumes') return { title: 'Listen', subtitle: 'The Volumes of Truth', resolved: true };
-  if (s === 'audio-library-collection') return { title: 'Listen', subtitle: 'The recordings', resolved: true };
-  if (s === 'audio-library-saved') return { title: 'Listen', subtitle: 'Saved recordings', resolved: true };
-  if (s === 'audio-library-bible') return { title: 'Listen', subtitle: 'The Bible', resolved: true };
-  if (s === 'audio-library-studies') return { title: 'Listen', subtitle: 'Bible/Letter Studies', resolved: true };
-  if (s === 'audio-library-offline') return { title: 'Listen', subtitle: 'Downloads', resolved: true };
+  if (LISTEN_PAGES[s]) return { title: LISTEN_PAGES[s], subtitle: 'Listen', resolved: true };
+  if (s === 'audio-library-collection') {
+    const of = recordingsOf(String(tab.audioColKey || ''));
+    return { title: of || 'Recordings', subtitle: 'Listen', resolved: !!of };
+  }
   if (s === 'audio-library-songs') return { title: 'Songs of The Volumes of Truth', subtitle: 'Made by believers', resolved: true };
   if (s === 'reading-plans') return { title: 'Reading plans', subtitle: 'Your plans', resolved: true };
   // The page after a plan day's last reading ('plan-end:<run>:<day>'). Its plan's name stays out: the reader's own words, and
