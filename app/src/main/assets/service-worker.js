@@ -15,11 +15,11 @@
  * checked against the hash this build names for it (ASSET_INTEGRITY): an install whose bytes disagree is refused.
  */
 
-const CACHE_VERSION = 'v1.0.2-d458c4ae3b';
+const CACHE_VERSION = 'v1.0.2-ac519ebbdd';
 const CORPUS_VERSION = 'c101'; // c100->c101 (2026-12-31): fix(bibles): 38 misread words of the Geneva Bible. Every bump's full note: HISTORY.md, "CORPUS_VERSION changelog".
 // A hash of this whole file, this line blanked (tools/sync-sw-version.js). CACHE_VERSION hashes only the core files;
 // BUILD_KEY tells a refused build from any later publish.
-const WORKER_FINGERPRINT = '54b55f529c9a';
+const WORKER_FINGERPRINT = '771415e0c757';
 const BUILD_KEY = CACHE_VERSION + '/' + CORPUS_VERSION + '/' + WORKER_FINGERPRINT;
 
 const CORE_CACHE = `vot-core-${CACHE_VERSION}`;
@@ -241,7 +241,7 @@ const ASSET_INTEGRITY = {
   './dist/bundle-a.js': '08f2491b82005339ac23e82132d9b7d5fcf59d41df3ae0f8972c613ba750aeca',
   './dist/bundle-b.js': 'b7fae5b877e27b7f2923dfb3ec8436696364db2130b58e15994b8eea531ca38d',
   './dist/bundle-c.js': 'b4c582d2c7e191b13e26ba372238ad226b46659609433150fc8b9c89b29e6692',
-  './dist/bundle-d.js': '72c70eb64149fb3178973b35cbc65bb1bbe672aba0900989d93f8941609073f3',
+  './dist/bundle-d.js': 'bc012f1a098907e87a81aff9ce68103fc126ee2ba7f5fa8ad4c2699d8a35ae1a',
   './dist/bundle-w.js': '6302f3d1f9b318467a0f8207295dcfc1a2c282691f2b42dee16b0f87954daeb1',
   './fonts/reading/source-serif-4-latin-wght-italic.woff2': '68e834b9c19811c711a145be68f690a4441dc603811dcc38be284c72ef6080c5',
   './fonts/reading/source-serif-4-latin-wght-normal.woff2': 'a4788060054b8098f2e9ed76c38d8ae19ccbd19c7687c2f5ee3fbeecf4d8777b',
@@ -265,8 +265,8 @@ const ASSET_INTEGRITY = {
   './offline.html': 'def0e9d73ab563037b153eeb1536d9df6eb2e1853c2f9329abc6a64dbb5ee7c8',
   './search-kjv-twin.json': '7a1a2206ad4631c19f3ead7850c9c24274b62eec965b7bc262a335b8e40d17b0',
   './search-lexicon.json': '25074024ca4f90f4f1556bd354bf9ab333ceccba20b20ab2af1c934341c8f778',
-  './search-words.json': 'f70911be3003d352fb1d774d0f475246744ca72d21261ecf5a23d1a8f9cc0ae4',
-  './search-worth.json': '6fddacccf7e8fddfaba0e9b8c653fd0d4f36c5ef424a0d10a6b342485ced8110',
+  './search-words.json': '6a231a17ae37bfa4ad89395c0f7b94b721ec72094fb7e82e6a1bf42762cedd9f',
+  './search-worth.json': 'fc5a8cb0302ce948bdcaf5ec194ae63b47612159d63dbb94beee155fd09f2d72',
 };
 // ── END GENERATED: ASSET_INTEGRITY ──
 
