@@ -1,43 +1,18 @@
 // @ts-check
-/* ═══════════════════════════════════════════════════════════════════════
-   song-keep — Songs of the Letters kept on this phone
-   ═══════════════════════════════════════════════════════════════════════
-   "Keep on this phone" puts a song's mp3 on the phone so it plays with no
-   signal. Two homes for the bytes, one API for every screen:
+/* Songs kept on this phone, so that they play without a signal. One interface, two homes for the sound:
 
-   - THE WEB (the PWA, any browser): the song sites are the page's own origin
-     (Access-Control-Allow-Origin: * elsewhere), so the page fetches the mp3
-     itself, checks it against the catalog's byte count, hashes it (SHA-256,
-     crypto.subtle), writes it to the `offline-songs` IDB store (bundle-b's
-     OfflineSongsStore), reads it back and hashes the stored copy again; a
-     mismatch deletes the copy and tries once more. A kept song plays from
-     URL.createObjectURL(blob) (media-src allows blob:), one URL alive at a
-     time, revoked when the track changes. No service worker is involved.
-   - THE ANDROID APP: the recording plays in ExoPlayer, outside the WebView,
-     which cannot read a blob: URL. So the app keeps songs where it keeps the
-     readings it downloads (listening item 8): the native OfflineAudioStore,
-     which ExoPlayer and the WebView's <audio> both read from disk under the
-     song's own URL. Its size is checked against the catalog here, once the
-     file lands (a mismatch is removed and fetched once more).
+   - THE WEB: the page fetches the mp3, checks it against the catalog's size, hashes it, writes it into `offline-songs`
+   (OfflineSongsStore), reads it back and hashes that; a mismatch deletes the copy and tries once more. It plays from a
+   blob address, one alive at a time.
+   - THE PHONE APP: ExoPlayer cannot read a blob address, so songs lie in the OfflineAudioStore with the downloaded
+   recordings, under their own address. The size is checked here once the file lands.
 
-   Sizes always come from the catalog's `b`, never from storage.estimate(),
-   which is padded. Before a batch the free room is checked and a batch that
-   cannot fit is refused early, in words ("Not enough room: needs 380 MB,
-   212 MB free."). The first keep asks the browser to persist the origin's
-   storage. An iPhone that has not added the app to its Home Screen cannot
-   keep songs honestly (Safari clears a site's storage after about a week of
-   not visiting it), so there the button says so instead.
+   Sizes come from the catalog's `b`. What cannot fit is refused before it begins, in words. In a Safari tab on an
+   iPhone nothing can be kept (cleared after about a week): the button says so.
 
-   The LIST of kept ids is also written to vot-audio-library (`songKept`), so
-   it rides the Settings backup; the bytes never do. After a restore the ids
-   are there and the bytes are not: missing() names them, and the Kept list
-   and Settings offer "Download your N songs again".
-
-   A kept song keeps its words too (web): the service worker holds what it has
-   fetched under /songs/lyrics/, so each file is asked for once (_keepWords).
-
-   Downloads run one at a time, while the app is open.
-   ═══════════════════════════════════════════════════════════════════════ */
+   The LIST of ids also goes into vot-audio-library (`songKept`) and so into a backup, the sound never: after a restore
+   missing() names them, and the app offers to download them again. On the web a kept song keeps its words too
+   (_keepWords). One download at a time, while the app is open. */
 
 import { songById, songAssetUrl, SONGS_HOST, SongCatalog, songsForKey, joinedSince, leadsOf } from './song-catalog.js';
 import { isSongId, isSongUrl } from './audio-track.js';
@@ -74,8 +49,7 @@ let _halted = false;
 let _held = false;
 /** @type {(() => void) | null} */
 let _unhookGate = null;
-/** Stop stamps (W64 refuter round 2): a keep waits (the store read, the room check) before its songs are queued, out
- *  of every list Cancel or Remove all reads; it drops a song stopped since it began. */
+/** A keep waits before its songs are queued, where no Cancel finds them: it drops what was stopped since it began. */
 let _stopSeq = 0;
 let _allStoppedAt = 0;
 const _stoppedAt = new Map();
@@ -139,10 +113,7 @@ function _nativeSongs() {
   return map;
 }
 
-/**
- * The phone app's songs on their way (queued or downloading in its store), found by URL, so one the catalog no longer
- * names still stops. @returns {Map<string, string>} id → URL
- */
+/** By address, so that one the catalog no longer names still stops. @returns {Map<string, string>} id → URL */
 function _nativeOnTheirWay() {
   /** @type {Map<string, string>} */
   const map = new Map();
@@ -153,10 +124,7 @@ function _nativeOnTheirWay() {
   return map;
 }
 
-/**
- * The phone app's downloads changed: list the songs that landed in songKept (the backup's list). A song whose size
- * is not the catalog's is removed and, once it is gone, fetched once more (a second mismatch is a failure).
- */
+/** The phone app's downloads changed: list what landed. One of the wrong size is removed and fetched once more. */
 function _onNative() {
   if (_inNative) return;   // a remove or download below notifies synchronously
   _inNative = true;
@@ -233,8 +201,7 @@ function _readAgain() {
 }
 
 /**
- * Can this phone keep songs? 'ok'; 'ios-tab' (an iPhone or iPad in a Safari tab: add to Home Screen first);
- * 'none' (a browser without IndexedDB, fetch or crypto.subtle).
+ * 'ok'; 'ios-tab': Safari's tab on an iPhone or iPad; 'none': no IndexedDB, fetch or crypto.subtle.
  * @returns {'ok' | 'ios-tab' | 'none'}
  */
 function availability() {
@@ -301,8 +268,7 @@ function bytesOf(ids) {
 }
 
 /**
- * Where a set of songs stands: how many, how many kept, how many on their way, how many failed, and the bytes of
- * all of them and of what is not kept yet.
+ * How many, kept, on their way, failed, and the bytes of all and of what is missing.
  * @param {string[]} ids
  */
 function progressOf(ids) {
@@ -351,8 +317,8 @@ function _say(key, text) {
 }
 
 /**
- * Keep songs on this phone. `key` names the surface asking, so a refusal shows beside the button that asked.
- * Resolves { ok, text }: text is the refusal in words when nothing was started.
+ * `key`: who asks, so that a refusal shows beside that button. Resolves { ok, text }, with the refusal's words when
+ * nothing was started.
  * @param {string[]} ids @param {string} [key]
  * @returns {Promise<{ ok: boolean, text: string }>}
  */
@@ -404,8 +370,10 @@ async function keep(ids, key = '') {
 /** Kept songs fetched again this run because their file changed (lw-data-24.9): each at most once per start. */
 const _refreshTried = new Set();
 
-/** lw-data-24b (review LOW 4): a new copy that failed, by song id -> the catalog size it was tried at. Not tried again,
- *  across starts, until the catalog says another size (a size that is simply wrong cost a download every start). */
+/**
+ * A new copy that failed, by id, with the catalog's size at that time: not tried again until the catalog says another,
+ * or it costs a download at every start.
+ */
 const REFRESH_FAILED_KEY = 'vot-song-refresh-tried';
 /** @returns {Record<string, number>} */
 function _refreshFailed() {
@@ -425,10 +393,8 @@ function _noteRefreshFailed(id) {
 }
 
 /**
- * A kept song whose stored size is not the catalog's was uploaded again (re-tagged, re-cut): the phone app removes it
- * and fetches it again (_onNative). The web fetches it again quietly: the old copy stays kept and plays until the new
- * one is stored and checked, and one that fails leaves it as it was. Once per start, so a catalog that disagrees with
- * its own file costs one try, not one each time it is read. Wi-Fi only and the queue order are keep()'s.
+ * A kept song of another size than the catalog's was uploaded again: fetch the new one quietly. The old one plays until
+ * that is stored and checked. Once a start.
  */
 function _refreshChanged() {
   if (_native() || !_loaded || !SongCatalog.loaded || availability() !== 'ok') return;
@@ -451,8 +417,8 @@ function _refreshChanged() {
 const _worded = new Set();
 
 /**
- * The words of the kept songs, a few KB each, those kept before this was built among them: one at a time, what the
- * worker holds already is not asked for again. No answer (no signal) ends it until the catalog comes again.
+ * The kept songs' words, one file after another; the worker asks for none twice. No answer ends it until the catalog
+ * comes again.
  */
 async function _keepWords() {
   if (!navigator.serviceWorker || !navigator.serviceWorker.controller || downloadsWait()) return;
@@ -465,15 +431,15 @@ async function _keepWords() {
   }
 }
 
-/** One version of each song of a list: what is on this phone before any other, so a list that is all here stays all here
- *  when the catalog leads a song with another version. @param {import('./song-catalog.js').Song[]} list every version */
+/**
+ * What is on this phone before any other version, so that a list that is all here stays all here. @param
+ * {import('./song-catalog.js').Song[]} list every version
+ */
 export const oneOfEach = (list) => leadsOf(list.filter((s) => _kept.has(s.id)).concat(list));
 
 /**
- * Kept playlists that grow (songs-sort slice 2, the keep sheet's "Keep new songs as they join"): each kept set with
- * the switch on keeps its songs first seen after the day it was kept (one of each, or every version, as it was kept).
- * Runs when a catalog arrives; the Wi-Fi rule and the room check are keep()'s as for any keep. A song that leaves a
- * set stays on the phone (Corbin 10-23: never delete unasked).
+ * Kept playlists with "Keep new songs as they join": what was first seen after the day they were kept. When a catalog
+ * comes. A song that leaves a set stays on the phone.
  * @returns {number} how many songs it asked to keep
  */
 function keepGrowingSets() {
@@ -515,10 +481,8 @@ function _abortError() {
 }
 
 /**
- * Fetch a song's bytes, given up after _stallMs with none coming (lw-data-24.6): a body that stopped without an error
- * held the keep for good, and the queue behind it. Only time the page was running counts (a late tick: the page was
- * frozen in the background, where no chunk could come either). A stall throws 'stalled'; the listener's abort stays
- * an AbortError; a refused answer resolves null.
+ * The song's bytes; given up after _stallMs with none coming. Only time the page was running counts. A stall throws
+ * 'stalled', the listener's own stop is an AbortError, a refused answer gives null.
  * @param {string} url @param {AbortController | null} ctl
  * @returns {Promise<ArrayBuffer | null>}
  */
@@ -574,8 +538,7 @@ async function _sha256(buf) {
 }
 
 /**
- * Keep one song (web): fetch, check the bytes against the catalog, hash, store, read back, hash the stored copy.
- * A mismatch anywhere deletes the copy and tries once more; a second mismatch throws.
+ * Keep one song on the web (see above). A second mismatch throws.
  * @param {string} id
  */
 async function _keepOne(id) {
@@ -584,13 +547,11 @@ async function _keepOne(id) {
   const expected = s ? Number(s.b) : 0;
   const st = _store();
   if (!url || !(expected > 0) || expected > MAX_SONG_BYTES || !st) throw new Error('network');
-  // lw-data-24b (review MED 1): a kept song's new copy (lw-data-24.9) is stored and checked under its own key, and
-  // only then written over the kept one: a failed check, a stall or a closed tab leaves the kept copy as it was.
+  // A kept song's new copy lies under a key of its own until it is checked: whatever goes wrong, the kept one stays.
   const again = _kept.has(id) && typeof st.stagedId === 'function';
   const key = again ? st.stagedId(id) : id;
-  // Cancelled or removed on its way (sweep W64): the abort reaches only the download, so after every wait the keep
-  // asks again, and a copy it already stored goes. Else it came back as kept and on the backup's list, and a remove
-  // during the store (its delete before the read-back) fetched it all again.
+  // The abort reaches only the download. After every wait it asks again, and a copy already stored goes, or a song that
+  // was removed would come back.
   const stop = async (/** @type {boolean} */ stored) => {
     if (stored) { try { await st.delete(key); } catch (_e) { /* gone already */ } }
     const e = new Error('cancelled');
@@ -605,7 +566,7 @@ async function _keepOne(id) {
 }
 
 /**
- * The download, check and store of _keepOne, under `key` (the song's id, or a kept song's staged key).
+ * `key`: the song's id, or a kept song's own key for its new copy.
  * @param {string} id @param {string} key @param {string} url @param {number} expected @param {any} st
  * @param {(stored: boolean) => Promise<never>} stop
  */
@@ -673,8 +634,7 @@ async function _storeChecked(id, key, url, expected, st, stop) {
 }
 
 /**
- * Download only on Wi-Fi (ra6, download-gate.js): on mobile data the web's queue waits, and the song on its way stops
- * and waits at the head of it; back on Wi-Fi the queue goes on. The phone app's store gates its own downloads.
+ * On mobile data the queue waits, and the song on its way goes back to its head. The phone app's store sees to its own.
  */
 function _onGate() {
   if (downloadsWait()) {
@@ -694,9 +654,8 @@ function waiting() {
 }
 
 /**
- * A keep that failed says why beside the button that asked (lw-data-10): the row went back to its Keep button with
- * not a word. A full disk (the estimate let the keep start; the disk refused the put) also stops the songs still
- * waiting: each would be fetched whole, megabytes at a time, only to be refused the same way.
+ * Say why beside the button that asked. A full disk also stops the songs still waiting: each would be fetched whole
+ * only to be refused.
  * @param {string} id @param {string} why
  */
 function _failNote(id, why) {
@@ -727,16 +686,14 @@ async function _pump() {
     await _keepOne(id);
     _failed.delete(id);
   } catch (e) {
-    // A store call or hash that rejects after a Cancel or remove skips the keep's own halt checks: it is the cancel
-    // all the same, and a copy already stored goes (W64 refuter round 1).
+    // A rejection after a Cancel is the Cancel.
     const aborted = _halted || !!(e && /** @type {any} */ (e).name === 'AbortError');
     if (_halted) { const st = _store(); if (st) { try { await st.delete(id); } catch (_e) { /* gone already */ } } }
     // Stopped for mobile data, not cancelled: it waits at the head of the queue for Wi-Fi.
     else if (_held && aborted) _queue.unshift(id);
     const why = e && /** @type {any} */ (e).message ? String(/** @type {any} */ (e).message) : 'network';
-    // A new copy of a kept song that failed: the old one stays kept and plays (lw-data-24.9). One whose file is wrong
-    // (its size, its stored check) is not tried again until the catalog's size changes (lw-data-24b); a network drop
-    // or a stall says nothing about the file, so the next start tries it again (lw-data-24c).
+    // The old one stays. Only when the file itself was wrong is it not tried again; a lost connection says nothing
+    // about the file.
     if (!aborted && _kept.has(id) && (why === 'size' || why === 'check')) _noteRefreshFailed(id);
     if (!aborted && !_kept.has(id)) {
       _failed.set(id, why);
@@ -760,7 +717,7 @@ function cancel(ids) { _cancel(ids, false); }
 /**
  * @param {string[]} ids
  * @param {boolean} kept  a kept song's new copy on its way stops too (Remove); a Cancel leaves it, as its stop deletes
- *   what is stored under the song, the kept copy (lw-data-24.9)
+ * what is stored under the song, the kept copy (lw-data-24.9)
  */
 function _cancel(ids, kept) {
   const set = new Set(Array.isArray(ids) ? ids : []);
@@ -811,16 +768,13 @@ async function remove(ids) {
 async function removeAll() {
   _allStoppedAt = ++_stopSeq;
   await _ensureLoaded();   // what a cold start's stored list holds is kept too (W64 refuter round 3)
-  // The songs on their way are not kept yet (keptIds), but "remove all" takes them too: remove() stops them and takes
-  // them off the backup's list (W64). In the phone app they wait in its store, not in this page's queue: left out,
-  // they went on downloading and came back as kept when they landed (sweep v037).
+  // "Remove all" takes those on their way too; in the phone app they wait in its store, not in this page's queue.
   const busy = _native() ? [..._nativeOnTheirWay().keys()] : _queue.concat(_active ? [_active] : []);
   return remove(keptIds().concat(busy));
 }
 
 /**
- * Songs the backup lists as kept that are not on this phone (after a restore, or storage the browser cleared) and
- * that the catalog still shares. [] until the catalog is in.
+ * Listed as kept, not on this phone, and still in the catalog. [] until the catalog is in.
  * @returns {string[]}
  */
 function missing() {
@@ -834,8 +788,7 @@ function missing() {
 }
 
 /**
- * The playable URL of a kept song on the web: an object URL of its stored bytes, ONE alive at a time (asking for
- * another song's revokes the last). '' when it is not kept here, and always in the phone app (native reads the file).
+ * On the web: asking for another song's revokes the last. '' when it is not here, and in the phone app.
  * @param {unknown} id @returns {string}
  */
 function objectUrlFor(id) {

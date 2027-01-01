@@ -1,35 +1,13 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   scripture-web/pick — Cluster F (bundle-d)
+/* Which thread of the Scripture Web is under the finger: "Tap any point on any line, whether at the peak of the curve
+   or the beginning or ending" (Corbin). In bundle-d.
 
-   "Tap any point on any line, whether at the peak of the curve or the
-   beginning or ending" — this is that.
+   Every thread is a half-ellipse, so its distance is a formula (geometry.arcDistance); there is no readback from the
+   GPU and no index. What is drawn can be tapped and the other way round: the picker and the labels read the frame's
+   visible set (frame-set.frameSet), and use the shader's own laws: geometry.arcShape for the height, geometry.footX for
+   the feet. A fly-over is only thinner.
 
-   No GPU readback, no ID buffer, no spatial index. Every arc is an analytic
-   half-ellipse, so the distance from the finger to each curve is a closed
-   form (geometry.arcDistance), and a bounding-box reject kills the vast
-   majority before the maths runs. The shipped famous view is ~64k arcs, and
-   the visible set is always far smaller than that because the density prefix
-   and the bucket loop bound it.
-
-   The one invariant that matters: this must use the SAME laws the vertex
-   shader draws with. There are THREE of them, and geometry.js owns all.
-   Height (geometry.arcShape, the half-ellipse of a thread's own span, its
-   feet at geometry.footX) — or arcs become untappable exactly where they
-   look tappable. A fly-over (geometry.arcAnchored + flyOverWidth) only
-   thins, its alpha unchanged, so no thread the shader draws is refused a
-   tap for it. Nothing is hidden (the structure law, 2026-09-21): every thread crossing
-   the frame is drawn and pickable, so there is no third law. Visible equals
-   pickable, in both directions: the picker and the label pass
-   read the frame's visible set (frame-set.frameSet, E1), the set the
-   renderer draws, so a thread whose body never reaches the frame is
-   neither drawn nor tapped, labelled or counted.
-
-   One exception, and it is the reader's own choice (A1, w2 digest item 7):
-   while a thread or a range is chosen, the rest recede to the tap context
-   and step back as targets too (focusedPickFilter). A tap beside the chosen
-   line then lands on what reads as empty sky, and empty sky clears the
-   choice; once it clears, every thread is a target again.
-   ═══════════════════════════════════════════════════════════════════════ */
+   While something is chosen the rest recede, and are no targets (focusedPickFilter): a tap beside the chosen line
+   clears the choice. */
 
 import {
   arcAnchored, arcDistance, arcShape, arcHeightAt, verseToX, xToVerse, footX, fitPPV, LOCALIZE_START,
@@ -46,9 +24,8 @@ import { chapterName } from '../chapter-name.js';
 const PICK_MOST = 9;
 
 /**
- * The threads nearest a point, the nearest first and at most `limit` of them. `offer` measures one against its curve as
- * the shader draws it (the half-ellipse of its own span, its feet in their verses' cells by rank, geometry.footX); its
- * object is made only once it is among the nearest, so the thousands that are not cost none.
+ * The nearest first, `limit` at most. `offer` measures one as the shader draws it; its object is made only once it is
+ * among the nearest.
  * @param {{x:number, y?:number, ppv:number, total:number}} cam @param {{width:number, base:number, squash:number}} view
  * @param {number} px @param {number} py @param {number} tol @param {number | undefined} limit
  */
@@ -82,13 +59,11 @@ function nearestTo(cam, view, px, py, tol, limit) {
 const drawnAt = (g, i, density) => g.buckets.some((/** @type {any} */ u) => i >= u.off && i < u.off + bucketDrawCount(u, density));
 
 /**
- * Nearest arc to a screen point.
- *
  * @param {import('./decode.js').ScriptureGraph} g
  * @param {{x:number, y?:number, ppv:number, total:number}} cam
  * @param {{width:number, base:number, ceil:number, squash:number,
- *   localize:number, density:import('./decode.js').Density,
- *   rulerDepth?:number}} view
+ * localize:number, density:import('./decode.js').Density,
+ * rulerDepth?:number}} view
  * @param {number} px
  * @param {number} py
  * @param {number} tol — hit tolerance, device px
@@ -108,15 +83,12 @@ function litSetOf(lit) {
 }
 
 /**
- * Which threads are targets while something is chosen (A1): the ones the shader keeps lit
- * (web-renderer.js, its focus rule) - the chosen thread; a thread with a foot in the chosen range;
- * and a thread in the lit set (go-to's fan, verse mode). Null when nothing is chosen (no focusArc, no focusProphecy, no focusRange): then every
- * thread is a target. A chosen prophecy pair recedes the rest as an arc does (the shader's
- * `chosen` counts it), so it filters too: its own OpenBible arc, when it is one (`g` names it), is
- * the chosen thread. `index` -1 is a prophecy pair that is no arc (pickProphecy): only the range
- * law can keep it.
+ * The targets while something is chosen: what the shader keeps lit (web-renderer.js): the chosen thread, one with a
+ * foot in the chosen range, one in the lit set. Null when nothing is chosen. A chosen prophecy pair counts like an arc,
+ * and its own arc (`g` names it) is the chosen thread. `index` -1: a pair that is no arc, which only the range can
+ * keep.
  * @param {{ focusArc?: number, focusProphecy?: number, focusRange?: (number[]|null),
- *   lit?: (ArrayLike<number>|null) }} view
+ * lit?: (ArrayLike<number>|null) }} view
  * @param {any} [g]  the decoded graph, for a chosen prophecy pair's arc
  * @returns {((index: number, from: number, to: number) => boolean) | null}
  */
@@ -137,16 +109,13 @@ export function focusedPickFilter(view, g) {
 }
 
 /**
- * Nearest arcs to a screen point, retaining a small candidate set so dense
- * crossings can be disambiguated instead of silently choosing one line.
- * While something is chosen only the lit threads are candidates (focusedPickFilter).
- *
+ * Several, so that the reader can choose where lines cross.
  * @param {import('./decode.js').ScriptureGraph} g
  * @param {{x:number, y?:number, ppv:number, total:number}} cam
  * @param {{width:number, base:number, ceil:number, squash:number,
- *   localize:number, density:import('./decode.js').Density,
- *   focusArc?:number, focusRange?:(number[]|null),
- *   lit?:(ArrayLike<number>|null)}} view
+ * localize:number, density:import('./decode.js').Density,
+ * focusArc?:number, focusRange?:(number[]|null),
+ * lit?:(ArrayLike<number>|null)}} view
  * @param {number} px
  * @param {number} py
  * @param {number} tol
@@ -183,20 +152,13 @@ export function pickArcs(g, cam, view, px, py, tol, limit) {
 }
 
 /**
- * The prophecy class under a point (GL item 4): every g.prophecy pair is
- * drawn, always, at every density, by the top pass (web-renderer.js) on the
- * feet frame-set.prophecySet gives it, so it is pickable on the same curve.
- * A hit names the pair (`prophecy`, an index into g.prophecy) and the
- * OpenBible arc that joins the same verses (`index`, or -1 when none: 107 of
- * the asset's 132 pairs). Nearest first. While a line is chosen the class
- * recedes with the rest (frame-set.topSet) and steps back as targets too
- * (A1): only the chosen pair, a pair whose arc is a target
- * (focusedPickFilter) and the pairs the chosen range keeps lit are found.
- *
+ * The prophecy pairs under a point: drawn at every density, on the feet frame-set.prophecySet gives. A hit has the pair
+ * (`prophecy`) and the arc of the same verses (`index`, -1 when there is none). While something is chosen only the
+ * chosen pair, one whose arc is a target, and those the range keeps lit.
  * @param {import('./decode.js').ScriptureGraph} g
  * @param {{x:number, y?:number, ppv:number, total:number}} cam
  * @param {{width:number, base:number, squash:number, focusArc?:number, focusProphecy?:number,
- *   focusRange?:(number[]|null), lit?:(ArrayLike<number>|null)}} view
+ * focusRange?:(number[]|null), lit?:(ArrayLike<number>|null)}} view
  * @param {number} px @param {number} py
  * @param {number} tol  device px
  * @param {number} [limit]
@@ -221,28 +183,20 @@ export function pickProphecy(g, cam, view, px, py, tol, limit) {
 }
 
 /**
- * The threads under a point, the tap's and the hover's candidate set: the
- * drawn arcs (pickArcs), an arc that is a prophecy pair flagged with it
- * (`prophecy`, its index in g.prophecy; -1 otherwise), and the prophecy pairs
- * the arcs did not bring (no arc, or one outside the density) as threads of
- * their own. Nearest first, at most `limit`; in a crowd (the whole web runs
- * hundreds of threads under a fingertip) a gold line counts a seventh of the
- * tolerance nearer (2 CSS px of a tap's 14), for it is the one line to be
- * seen there.
- *
+ * What a tap or the pointer finds: the arcs, each with its prophecy pair when it is one (`prophecy`, else -1), and the
+ * pairs that no arc brought. A gold line counts a seventh of the tolerance nearer: among hundreds it is the one that is
+ * seen.
  * @param {import('./decode.js').ScriptureGraph} g
  * @param {{x:number, y?:number, ppv:number, total:number}} cam
  * @param {{width:number, base:number, ceil:number, squash:number,
- *   localize:number, density:import('./decode.js').Density}} view
+ * localize:number, density:import('./decode.js').Density}} view
  * @param {number} px @param {number} py
  * @param {number} tol  device px
  * @param {number} [limit]
  * @returns {Array<{ index:number, prophecy:number, distance:number, from:number, to:number, votes:number }>}
  */
 export function pickThreads(g, cam, view, px, py, tol, limit) {
-  // the ruler band is the ruler's: the renderer scissors every thread pass at
-  // the ruler's top (view.base, whatever cam.y), so a line sunk through it by
-  // a camera looking up is not drawn there and is not picked there either
+  // The ruler's band is the ruler's: nothing is drawn there.
   if (py > view.base + tol) return [];
   const cap = Math.max(1, Math.min(limit || 4, PICK_MOST));
   const ps = prophecySet(g);
@@ -260,31 +214,20 @@ export function pickThreads(g, cam, view, px, py, tol, limit) {
 
 /**
  * @typedef {{ i:number, x0:number, x1:number, A:number, fromOn:boolean, toOn:boolean, anchored:boolean }} FeedThread
- *   i: the instance; x0, x1: its feet as drawn (footX), device px; A: its apex
- *   height (arcShape); fromOn / toOn: that foot stands on the frame (0..width);
- *   anchored: the shader's word (arcAnchored, a foot within the margin)
+ * i: the instance; x0, x1: its feet as drawn (footX), device px; A: its apex
+ * height (arcShape); fromOn / toOn: that foot stands on the frame (0..width);
+ * anchored: the shader's word (arcAnchored, a foot within the margin)
  */
 
 /**
- * The label pass's feed for one frame (digest C2: "a label engine fed from
- * the visible list"): every drawn thread a reader can see on this frame, in
- * draw order, each with its feet and apex so the labeller ranks and places
- * without walking the curve again. Seen means some point of its drawn body
- * is in the sky - x in [0, width], y between the sky's top (view.inset) and
- * the baseline - which the half-ellipse answers in closed form: over the
- * frame's x range the height runs from its lower end to the apex (or the
- * higher end, when the apex is off the frame), and that range must meet
- * [camY, base + camY - inset]. A foot on the frame at camY 0 is always seen.
- *
- * Nothing is cut by order: fly-overs (both feet off the frame) come only when
- * asked for, and only those whose bodies are in the frame.
- *
+ * For the labels: every thread that can be seen in the sky of this frame (x in [0, width], y between view.inset and the
+ * baseline), in drawing order, with its feet and its top. Fly-overs only when asked for.
  * @param {import('./decode.js').ScriptureGraph} g
  * @param {{x:number, y?:number, ppv:number, total:number}} cam
  * @param {{width:number, base:number, squash:number, density:import('./decode.js').Density, inset?:number}} view
  * @param {{ flyovers?: boolean, limit?: number, only?: Set<number>|null }} [opts]  flyovers: include threads with
- *   neither foot on the frame; limit: a safety cap (default 50,000); only: the lit threads, named whatever the
- *   strength and the filters leave out
+ * neither foot on the frame; limit: a safety cap (default 50,000); only: the lit threads, named whatever the
+ * strength and the filters leave out
  * @returns {FeedThread[]}
  */
 export function labelFeed(g, cam, view, opts) {
@@ -298,11 +241,8 @@ export function labelFeed(g, cam, view, opts) {
 }
 
 /**
- * labelFeed's walk without the list: `visit(i, x0, x1, A, fromOn, toOn)` for
- * every thread labelFeed would hold, in the same order, with nothing made
- * per thread. The overlay's chip pass ranks every foot on the frame this way
- * (some 17,000 threads at 6x) and keeps the few dozen that can win, so the
- * thousands that cannot cost no object. Returns how many it visited.
+ * The same walk without a list: `visit(i, x0, x1, A, fromOn, toOn)`, with nothing made for a thread, for there are
+ * thousands. Returns how many.
  * @param {import('./decode.js').ScriptureGraph} g
  * @param {{x:number, y?:number, ppv:number, total:number}} cam
  * @param {{width:number, base:number, squash:number, density:import('./decode.js').Density, inset?:number}} view
@@ -356,9 +296,7 @@ export function eachLabelThread(g, cam, view, opts, visit) {
 }
 
 /**
- * Every arc touching a verse range — the focus set behind "show me this
- * chapter's whole web". Returns indices in draw order.
- *
+ * Every arc that touches a verse range, in drawing order.
  * @param {import('./decode.js').ScriptureGraph} g
  * @param {number} lo
  * @param {number} hi
@@ -381,9 +319,8 @@ export function arcsTouching(g, lo, hi, density, limit) {
 }
 
 /**
- * The prophecies fulfilled that touch a verse range and arcsTouching does not give, as thread ids
- * (focus-state.threadEnds): the pairs that are no arc, and those whose arc this density leaves out.
- * Their gold line is drawn at every density.
+ * The prophecy pairs there that arcsTouching does not give, as thread ids (focus-state.threadEnds): no arc, or one this
+ * density leaves out.
  * @param {any} g @param {number} lo @param {number} hi @param {import('./decode.js').Density} density
  * @returns {number[]}
  */
@@ -399,15 +336,16 @@ export function pairsTouching(g, lo, hi, density) {
   return out;
 }
 
-/** Every thread at a verse range: its arcs and its prophecies. @param {any} g @param {number} lo
- * @param {number} hi @param {import('./decode.js').Density} density @returns {number[]} */
+/**
+ * Its arcs and its prophecies. @param {any} g @param {number} lo
+ * @param {number} hi @param {import('./decode.js').Density} density @returns {number[]}
+ */
 export function threadsTouching(g, lo, hi, density) {
   return Array.from(arcsTouching(g, lo, hi, density, 0)).concat(pairsTouching(g, lo, hi, density));
 }
 
 /**
- * Of some threads (threadsTouching's), those the Filters sheet leaves on the web: its filters and its
- * Strength. One that is a prophecy too stays while either its thread or its prophecy does.
+ * Those the Filters sheet leaves on the web. One that is a prophecy too stays while either does.
  * @param {any} g @param {number[]} ids @param {import('./decode.js').Density} density
  * @param {import('./filters.js').FilterMasks | null} [masks]  the ones in force on the graph, unless given
  * @returns {number[]} `ids` itself where nothing is left out
@@ -424,7 +362,6 @@ export function threadsKept(g, ids, density, masks = filterMasksOf(g)) {
 }
 
 /**
- * The chapter under a point in the ruler strip below the baseline.
  * @param {import('./decode.js').ScriptureGraph} g
  * @param {{x:number, ppv:number, total:number}} cam
  * @param {{width:number, base:number, rulerDepth?:number}} view
@@ -441,7 +378,7 @@ export function pickChapter(g, cam, view, px, py) {
 }
 
 /**
- * The verse under a point, once zoomed far enough that verses are addressable.
+ * Once zoomed in far enough for single verses.
  * @param {import('./decode.js').ScriptureGraph} g
  * @param {{x:number, ppv:number, total:number}} cam
  * @param {{width:number, base:number, rulerDepth?:number}} view
@@ -458,11 +395,10 @@ export function pickVerse(g, cam, view, px, py) {
 }
 
 /**
- * Resolve a verse id to a human reference.
  * @param {import('./decode.js').ScriptureGraph} g
  * @param {number} verseId
  * @returns {{ bookId:string, bookTitle:string, abbr:string, chapter:number,
- *   verse:number, chapterIndex:number, label:string }}
+ * verse:number, chapterIndex:number, label:string }}
  */
 export function refOfVerse(g, verseId) {
   const ci = g.chapterOfVerse[verseId];
@@ -481,14 +417,8 @@ export function refOfVerse(g, verseId) {
 }
 
 /**
- * The chapter under the frame's centre, as a verse range, once the reader is
- * past the overview (LOCALIZE_START x fit); null at the overview, where the
- * dome is the picture. It dims nothing: the lens that kept the rest at 0.35
- * is retired (Q2). The Nearby list and the screen's list eyebrow read it;
- * the emphasised centre chapter is web-frame.centreRange (the canvas area's
- * centre, with a hold), which agrees with this whenever no panel is open
- * and the camera is not inside a hold.
- *
+ * The chapter under the frame's centre, as verses; null at the overview. For the Nearby list. It dims nothing.
+ * web-frame.centreRange is the one that is lifted.
  * @param {import('./decode.js').ScriptureGraph} g
  * @param {{x:number, ppv:number, total:number}} cam
  * @param {number} width - device px
@@ -506,10 +436,7 @@ export function lensRange(g, cam, width) {
 }
 
 /**
- * The chapter the Nearby list reads (landing 15): lensRange's chapter once
- * the reader is past the overview, else the chapter under the frame's
- * centre - the same verse either way (cam.x IS the centre). -1 for an
- * empty graph.
+ * The Nearby list's chapter: the one under the centre, at the overview too. -1 for an empty graph.
  * @param {import('./decode.js').ScriptureGraph} g
  * @param {{x:number, ppv:number, total:number}} cam
  * @param {number} width - device px
@@ -523,8 +450,7 @@ export function nearbyChapter(g, cam, width) {
 }
 
 /**
- * The verses in view at the overview, where no one chapter leads (lensRange null): what the List
- * reads there, first and last inclusive. Null past it, where the List reads the chapter.
+ * The verses in view at the overview; null past it.
  * @param {import('./decode.js').ScriptureGraph} g
  * @param {{x:number, ppv:number, total:number}} cam
  * @param {number} width - device px
@@ -537,8 +463,8 @@ export function viewSpan(g, cam, width) {
 }
 
 /**
- * The threads of a verse range for a list a reader walks: what its card counts (threadsKept), the
- * strongest first, the shorter first among equals; prophecies that are no arc keep their studies' order.
+ * A list of a verse range's threads: the strongest first, the shorter first among equals; prophecies without an arc as
+ * their studies have them.
  * @param {any} g @param {number} lo @param {number} hi
  * @param {import('./decode.js').Density} density
  * @param {import('./filters.js').FilterMasks | null} [masks]
