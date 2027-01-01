@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>VOTReader in pictures</title>
-<meta name="claude:search" content="A picture map of the VOTReader app: every page, sheet and menu as it looks on a phone, under Read, Listen, Yours and Anywhere. A page has a gold frame, and what opens from it comes right after it. A field finds a place by its name, and a picture opens large. Also: screenshots, screen gallery, sitemap.">
+<meta name="claude:search" content="A picture map of the VOTReader app: every page, sheet and menu as it looks on a phone, under Read, Listen, Yours and Anywhere, and the main ones on a computer. A page has a gold frame, and what opens from it comes right after it. A field finds a place by its name, and a picture opens large. Also: screenshots, screen gallery, sitemap.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
 <style>
@@ -16,12 +16,13 @@ main,header div{max-width:1400px;margin:auto;padding-inline:max(16px,3vw)}
 header{position:sticky;top:0;z-index:1;background:var(--bg);border-bottom:1px solid var(--line)}
 header div{display:flex;flex-wrap:wrap;align-items:center;gap:0 20px;padding-block:6px}
 h1{font-size:22px;font-weight:600;margin:0;flex:1 1 220px}
-nav{display:flex;gap:4px}
+nav{display:flex;flex-wrap:wrap;gap:0 4px}
 nav a{display:grid;place-items:center;min-height:44px;padding-inline:10px;color:var(--gold);text-decoration:none}
 input{font:16px/1.2 inherit;font-family:inherit;color:inherit;background:none;border:1px solid var(--line);border-radius:8px;height:44px;padding-inline:14px;flex:1 1 180px;max-width:320px}
 input::placeholder{color:var(--dim);opacity:1}
 h2{font-size:34px;line-height:1.1;font-weight:600;color:var(--gold);margin:40px 0 20px}
 .flow{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:30px 14px}
+#map .wide{grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr))}
 figure{margin:0}
 figure button{display:block;width:100%;padding:0;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#000;cursor:zoom-in}
 .page button{border-color:var(--gold)}
@@ -53,17 +54,17 @@ dialog>div button{font:inherit;color:var(--gold);background:none;border:1px soli
 const PLACES = /* PLACES */;
 const $ = (id) => document.getElementById(id), make = (tag, text, more) => Object.assign(document.createElement(tag), text == null ? {} : { textContent: text }, more);
 const word = (s) => (s === s.toUpperCase() ? s[0] + s.slice(1).toLowerCase() : s[0].toUpperCase() + s.slice(1)), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const picture = (name, file) => make('img', null, { src: file + '.webp', alt: name, loading: 'lazy', width: 412, height: 915 });
-let part = '', flow;
+const picture = (name, file) => make('img', null, { src: file + '.webp', alt: name, loading: 'lazy', width: wide ? 1440 : 412, height: wide ? 900 : 915 });
+let part = '', wide = false, flow;
 PLACES.forEach((p, n) => {
   if (p.part !== part) {
-    part = p.part; const id = part.toLowerCase(); flow = make('div', null, { className: 'flow' });
+    part = p.part; wide = part === 'COMPUTER'; const id = part.toLowerCase(); flow = make('div', null, { className: wide ? 'flow wide' : 'flow' });
     $('map').append(make('h2', word(part), { id }), flow); $('parts').append(make('a', word(part), { href: '#' + id }));
   }
   p.shots.forEach(([name, file], i) => {
     const one = make('figure', null, { className: i ? '' : 'page' }), press = make('button', null, { onclick: () => open(one) }), says = make('figcaption', i ? word(name) : null);
     if (!i) { if (p.path.length) says.append(make('span', p.path.map((w) => word(w) + '\u00a0›').join(' '))); says.append(make('b', word(name))); if (p.address) says.append(make('code', p.address)); }
-    one.dataset.words = [p.part, ...p.path, p.name, name, p.address].join(' ').toLowerCase(); one.dataset.of = n;
+    one.dataset.words = [p.part, ...p.path, p.name, name, p.address].join(' ').toLowerCase(); one.dataset.of = wide ? part : n;
     press.append(picture(word(name), file)); one.append(press, says); flow.append(one);
   });
 });
