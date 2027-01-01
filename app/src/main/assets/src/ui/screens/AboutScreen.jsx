@@ -68,7 +68,7 @@ function Tasks({ able }) {
 const Out = ({ href, children }) => <a className="ws3-credit-link" href={href} target="_blank" rel="noopener noreferrer">{children}</a>;
 
 /* Timothy's own words for these pages (his list to Corbin, 2026-12-30), each as he typed it. */
-const WHAT_THEY_ARE = <>The Volumes of Truth are the Word of The{'\u00a0'}Lord, which HE has spoken for/to us since <span className="about-year">2004—</span><span className="about-whole">“One on-going testament to God’s glory.”</span></>;
+const WHAT_THEY_ARE = <>The Volumes of Truth are the Word of The{'\u00a0'}Lord, which HE has spoken for/to us since <span className="about-year">2004—</span><span className="ui-whole">“One on-going testament to God’s glory.”</span></>;
 const MADE_FOR = ['Made for personal study', 'by a believer'];
 /** The Volumes' own line. He wrote 2004-2026; it goes on with the year. */
 const copyrightLine = () => 'Copyright © 2004-' + Math.max(2026, new Date().getFullYear()) + ' ~ All Rights Reserved.';
