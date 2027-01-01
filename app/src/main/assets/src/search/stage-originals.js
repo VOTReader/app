@@ -1,12 +1,12 @@
-/* search/stage-originals.js — the original before its reprint, each collection's cap, and Matthew once.
-   A stage of engine.js searchWords (audit 232: one stage per module, the run's state in one context object).
+/* search/stage-originals.js: the original before its reprint, each collection's cap, and Matthew once. A stage of engine.js
+searchWords.
 
-   READS ctx.out / ctx.idOf, ctx.p, ctx.filtered, ctx.units, ctx.typedQ, ctx.typedTokens, ctx.typedContent, ctx.STOP,
-   ctx.nearOf, ctx.named, ctx.titleScore, ctx.admittedDocs, ctx.admittedWhole, ctx.byOwnTitle, ctx.allowed, ctx.fresh,
-   ctx.inScope, ctx.alignHeld / ctx.alignCovOf / ctx.alignBar (stage-align.js), ctx.perVolume, ctx.capped,
-   ctx.corpusFilter, ctx.scoreMap, ctx.docLookup, ctx.inUse, ctx.eng.
-   Re-orders ctx.out (originalsFirst: a reprint gives its place to its original), cuts each full collection's last
-   texts (marking ctx.capped), and shows a Matthew verse found in both readings once, as the Scripture's. */
+READS ctx.out / ctx.idOf, ctx.p, ctx.filtered, ctx.units, ctx.typedQ, ctx.typedTokens, ctx.typedContent, ctx.STOP,
+ctx.nearOf, ctx.named, ctx.titleScore, ctx.admittedDocs, ctx.admittedWhole, ctx.byOwnTitle, ctx.allowed, ctx.fresh,
+ctx.inScope, ctx.alignHeld / ctx.alignCovOf / ctx.alignBar (stage-align.js), ctx.perVolume, ctx.capped,
+ctx.corpusFilter, ctx.scoreMap, ctx.docLookup, ctx.inUse, ctx.eng.
+Re-orders ctx.out (originalsFirst: a reprint gives its place to its original), cuts each full collection's last
+texts (marking ctx.capped), and shows a Matthew verse found in both readings once, as the Scripture's. */
 
 import { kjvEncode } from './tokenize.js';
 import { joinApostropheS, nearPhrase, NEAR_PHRASE_MIN, TITLE_EXACT_BOOST } from './ranking.js';
@@ -18,13 +18,11 @@ export function originalsStage(ctx) {
     allowed, fresh, inScope, alignHeld, alignCovOf, alignBar, perVolume, capped, corpusFilter, scoreMap, docLookup, inUse } = ctx;
   const { index, isStopTerm, eachWording, docTokens, titleToks, typedHeld, originalsFirst, typedAlts, askedNotQuoted, verseIds, reshapeDoc, RUN_MIN } = ctx.eng;
   const nearTyped = (/** @type {string} */ id, /** @type {any} */ d) => nearOf[id] ?? (typedTokens.length > 1 ? eachWording(docTokens(id, d), (t) => nearPhrase(t, typedTokens, STOP)) : 0);
-  /* A TITLE NAMED IN PASSING (sr11, 2026-10-15). A title the query names keeps its text's place, but a Words To
-     Live By entry's title is often a line of the letter it condenses: a reader quoting the letter ("attained by
-     human means": the entry "Not By Human Means") or describing it ("letter explaining that history has an end and
-     christ is coming": "History Has an End") named the entry and got it above its letter. Corbin (DECISIONS
-     10-14): the original first, the reprint second. A title typed whole, or one the query is mostly made of, still
-     keeps its text's place; one the query holds beside more of its own words, or that a quote of the text's own
-     words runs through (the text holds more of the query in a row than the title does), does not. */
+  /* A title named in passing. A title the query names keeps its text's place, but a Words To Live By entry's title is often a line
+  of the letter it condenses, and a reader quoting or describing the letter names the entry: the original first, the reprint
+  second. A title typed whole, or one the query is mostly made of, keeps its text's place; one the query holds beside more of
+  its own words, or that a quote of the text's own words runs through (the text holds more of the query in a row than the title
+  does), does not. */
   const namedSo = (/** @type {any} */ d) => {
     if (!named(d)) return false;
     const tt = titleToks(d).all;
@@ -37,9 +35,8 @@ export function originalsStage(ctx) {
     const body = nearPhrase(kjvEncode(d.text || ''), typedTokens, STOP);
     return !(body >= NEAR_PHRASE_MIN && body > nearPhrase(tt, typedTokens, STOP));
   };
-  /* A title admitted keeps its place as a title named does, but one remembered loosely gives way as namedSo's do when a
-     quote of its own words runs through it: "rather let the be written in your heart" is a line of the letter that
-     the entry titled "Let The Law Be Written in Your Heart" reprints, the letter first (DECISIONS 10-14). */
+  /* A title admitted keeps its place as a title named does, but one remembered loosely gives way as namedSo's do when a quote of its
+  own words runs through it ("rather let the be written in your heart" is a line of the letter the entry reprints). */
   const admittedSo = (/** @type {any} */ d) => {
     if (!admittedDocs.has(d)) return false;
     if (admittedWhole || !byOwnTitle.has(d) || !d.title || typedTokens.length < RUN_MIN) return true;
@@ -59,19 +56,13 @@ export function originalsStage(ctx) {
       if (n[v] > perVolume) { n[v]--; capped[v] = true; out.splice(r, 1); }
     }
   }
-  /* MATTHEW ONCE (search plan S1, 2026-10-05). Matthew is in the corpus twice, the Study Bible's
-     restored text under The Volumes and the plain chapter under Scriptures, so "judge not" showed
-     Matthew 7:1 twice, one under the other. Across both collections a verse shows once, as whichever
-     of the two the query found first; a search kept to one collection still finds its own. */
-  /* ...AS THE SCRIPTURE'S, WHEN BOTH WERE FOUND (search200 wave 3, U03.9, 2026-10-23). Kept as whichever came first,
-     Matthew's five "bride" verses showed as the Study Bible's under everything and as the Scripture's under its own
-     tab: the Scriptures group said 24 verses there, 29 here. A verse both readings found shows as the Scripture's,
-     where the first of them stood, when it holds as many of the typed words; one only the study's restored text
-     found (its names) stays the study's. */
+  /* Matthew once: it is in the corpus twice, the Study Bible's restored text under The Volumes and the plain chapter under
+  Scriptures. Across both collections a verse shows once; a search kept to one collection still finds its own. */
+  /* ...as the Scripture's, where the first of the two stood, when both were found and it holds as many of the typed words; one only
+  the study's restored text found (its names) stays the study's. */
   if (!corpusFilter) {
-    /* The plain verse the results lack, for its study twin: left out by the dedup (dedupKey), or past the Bible's cap
-       ("worry" had its Matthew 6:34 as the study's, a quote mark apart). Null when it lacks a word the study's was found by.
-       (2026-12-23: one search fills the Bible's tab too, so what it shows of Matthew is the Bible's.) */
+    /* The plain verse the results lack, for its study twin: left out by the dedup (dedupKey), or past the Bible's cap. Null when it
+    lacks a word the study's was found by. */
     /** @param {any} e */
     const plainTwin = (e) => {
       const id = verseIds().get('matthew:' + e.doc.chapterNum + ':' + e.doc.verseNum);

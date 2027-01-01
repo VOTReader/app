@@ -1,32 +1,29 @@
 /* ═══════════════════════════════════════════════════════════════════════
-   search/worker-ops.js — what the search worker does (sr9, 2026-10-14)
-   ═══════════════════════════════════════════════════════════════════════
-   Two jobs that held the page's thread for a long task each, off it:
-   - restore: read the warm index from the Cache API, where it is kept as the
-     parts it is posted in (index-transfer.js); the page assembles it part by part.
-   - meaning: load the on-device model and the passage vectors (semantic.js),
-     embed a query and score it against every passage; the page gets the best
-     documents by unitKey, each with its passages' scores.
-   - build (search200 h8, 2026-11-04): a cold build, the page's seconds of
-     MiniSearch inserts, off it. The page sends the docs it collected a part at
-     a time (build-add), then build-end posts the index in parts (indexParts)
-     and writes them to the warm cache here, where they hold no page.
-   - warm (search200 h8 round 2): the originals' keys and the token store the
-     first search waits for (warm-read.js), read here from the index this
-     worker just built or restored, which it keeps until then (`key`, the
-     page's name for it), with the KJV wording read from the page's own file.
-     A build-end or restore that names the wording (`warm`, W7c) starts that
-     read at once, while the page takes the index in, and a build's warm-cache
-     write waits for it to be asked for (or SAVE_LATE_MS). The Answers
-     excerpts come with it, after the store (`excerpts` parts, W7d). It is kept
-     beside the index (12-23), so later opens of the same build read nothing.
-   - wordings: what the app's other translations word as typed (wordings.js): the first asks for the file to be read (Search
-     sends one as it opens), and it is let go when none has come for KEPT_MS.
-   - let-go: the page will not ask for the kept index's warm read; it is let go (and a waiting warm-cache write runs).
-   Every request is answered by one message with `done: true` (and `error` when
-   it failed); a restore posts its parts before that, a meaning-start `alive`
-   every ALIVE_MS (the page gives up a worker that goes quiet, worker-client.js).
-   worker.js wires this to the worker's onmessage; tests call it directly. */
+search/worker-ops.js: what the search worker does, off the page's thread
+═══════════════════════════════════════════════════════════════════════
+- restore: read the warm index from the Cache API, where it is kept as the
+parts it is posted in (index-transfer.js); the page assembles it part by part.
+- meaning: load the on-device model and the passage vectors (semantic.js),
+embed a query and score it against every passage; the page gets the best
+documents by unitKey, each with its passages' scores.
+- build: a cold build. The page sends the docs it collected a part at a time
+(build-add), then build-end posts the index in parts (indexParts) and writes
+them to the warm cache here.
+- warm: the originals' keys and the token store the first search waits for
+(warm-read.js), read here from the index this worker just built or restored,
+which it keeps until then (`key`, the page's name for it), with the KJV
+wording read from the page's own file. A build-end or restore that names the
+wording (`warm`) starts that read at once, while the page takes the index in,
+and a build's warm-cache write waits for it to be asked for (or SAVE_LATE_MS).
+The Answers excerpts come with it, after the store (`excerpts` parts). It is
+kept beside the index, so later opens of the same build read nothing.
+- wordings: what the app's other translations word as typed (wordings.js): the first asks for the file to be read (Search
+sends one as it opens), and it is let go when none has come for KEPT_MS.
+- let-go: the page will not ask for the kept index's warm read; it is let go (and a waiting warm-cache write runs).
+Every request is answered by one message with `done: true` (and `error` when
+it failed); a restore posts its parts before that, a meaning-start `alive`
+every ALIVE_MS (the page gives up a worker that goes quiet, worker-client.js).
+worker.js wires this to the worker's onmessage; tests call it directly. */
 
 import MiniSearch from './vendor/minisearch.js';
 import { buildMiniSearchOptions } from './search-config.js';
@@ -48,17 +45,14 @@ import { openWordings, findWordings, KEPT_MS } from './wordings.js';
 /** @type {{url: string, twin: any}|null} */ let twinRead = null;
 /** Answers topics per part of their excerpts (a topic is up to 127,000 characters). */
 const EXCERPT_PART = 20;
-/* THE WARM READ STARTS WITH THE INDEX (search200 W7c, 2026-12-03). The page asked for it once it had taken the index
-   in and swapped it: 1.3 s at 4x CPU after a cold build, with this worker idle, and then waited ~1.4 s (desktop) for
-   the read itself; a first search waits for both. A build-end or restore naming the wording the page will ask with
-   (`warm.twin`, its file or null) reads it here at once; 'warm' takes that read when the wording is the same, else
-   reads as before. A build's warm-cache write waits until the read is asked for, so it is never ahead of it, or
-   SAVE_LATE_MS when the page reads them itself. */
+/* The warm read starts with the index, which a first search waits for too. A build-end or restore naming the wording the page
+will ask with (`warm.twin`, its file or null) reads it here at once; 'warm' takes that read when the wording is the same, else
+reads anew. A build's warm-cache write waits until the read is asked for, so it is never ahead of it, or SAVE_LATE_MS when the
+page reads them itself. */
 const SAVE_LATE_MS = 3000;
-/* ...AND IS KEPT BESIDE IT (12-23). The same texts, wording and code give the same read, and every open made it again:
-   0.6 s here on a desktop and seconds on a phone, with a first search waiting. The first open of a build keeps it under
-   its name, the index's signature and what else made it: this worker's code and the wording's file, whose hash
-   tools/stamp-worker.mjs writes into the bundle, so a build that reads otherwise never finds an older one's. */
+/* ...and is kept beside it: the same texts, wording and code give the same read. Its name is the index's signature and what else
+made it: this worker's code and the wording's file, whose hash tools/stamp-worker.mjs writes into the bundle, so a build that
+reads otherwise never finds an older one's. */
 const MADE_BY = '@@made-by@@';
 const readName = (/** @type {string} */ sig, /** @type {string|null} */ url) => sig + '|read:' + MADE_BY + (url ? '+kjv' : '');
 const readBytes = (/** @type {string} */ sig, /** @type {string|null} */ url) => loadKept(KEPT_READ, readName(sig, url));
@@ -74,7 +68,7 @@ async function warmOf(/** @type {{ms: () => any}} */ k, /** @type {string|null} 
   const t = clock();
   const r = readWarm(ms, twin ? twinView(twin, ms) : null);
   const readMs = clock() - t;
-  // the Answers excerpts after them (W7d): ~1 s of a first search's ranking at 4x CPU when the page reads them
+  // the Answers excerpts after them
   const X = readExcerpts(ms, r.D);
   const excerptsMs = clock() - t - readMs;
   return { url, parts: [...readParts(r, X)], readMs, excerptsMs };
@@ -192,7 +186,7 @@ export async function handleWorkerMessage(data, post) {
     }
     if (op === 'let-go') {
       // the page will not ask for this index's warm read (engine.js readWarmOnWorker gave up before asking): let the
-      // read go now and write the warm cache, rather than hold tens of MB for the session (hub review 12-03, item 4)
+      // read go now and write the warm cache, rather than hold tens of MB for the session
       const k = kept;
       if (k && k.key === data.key) {
         kept = null;

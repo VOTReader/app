@@ -1,36 +1,29 @@
 /* ═══════════════════════════════════════════════════════════════════════
-   search/kjv-twin.js — every verse's King James wording, read beside the
-   reader's edition (search200 fix1 "ed", 2026-10-19)
-   ═══════════════════════════════════════════════════════════════════════
-   The index holds the reader's edition (NKJV by default), and a reader who
-   remembers a verse remembers it in the KJV as often as not ("the earth was
-   without form, and void", "whereof", "begat"). kjv-alias.js reached the KJV
-   one word at a time, and only a word no text held at all; a verse quoted in
-   the KJV's words otherwise lost to texts holding its NKJV words. Every verse
-   now carries its KJV wording too, read where its own is read, each wording
-   alone, and scored the better of the two, never their sum:
-   - BM25 (kjvReading): a unit is scored in the KJV wording on the index's own
-     scale (its text count, its texts' mean length), a word's document count
-     being every text that holds it in either wording (the index's holders and
-     the verses holding it in the KJV alone). The KJV wording answers the
-     unit's own words only: no prefix or fuzzy reach ("where" is no "whereof").
-   - the token store, the passage lemmas and the sentence keys read a verse's
-     KJV tokens after its own (engine.js: withKjv, twinSentences).
-   The file (search-kjv-twin.json at the assets root, written by
-   tools/build-kjv-twin.mjs from data/bible-kjv.js) holds every KJV verse's
-   tokens as kjvEncode reads them, with a break where the engine's
-   sentenceSpans breaks a sentence: the vocabulary, most frequent first, and
-   each token as its number in one to three characters of a 92-character
-   alphabet. It is fetched beside the index (setKjvTwinSource, as the
-   substitution lexicon is); setKjvTwin sets one directly (the benchmark, tests).
-   A MODERN WORDING OF THE BEST-KNOWN VERSES (2026-12-24). A line remembered from a Bible that is not the reader's ("he will make
-   your paths straight") is in neither wording: of 250 lines of the 1,000 most read verses in modern words, 98 found their verse
-   first and 139 in the first five. The 6,000 most read verses carry the Berean Standard Bible's (data/bible-bsb.js, public
-   domain) after their KJV wording in the token store, TWIN_GAP between: 228 and 243. It is read for a line typed alone (three words
-   in a row, storeRunAt; the alignment, a verse by itself; typed-line.js), so loose words and titles find what they found: its
-   words are looked up (pDoc) but score nothing (pTf 0) and are not in the verse's length, nor in docTokens or docLemmas.
-   Pure but for the load; chrome108-safe.
-   ═══════════════════════════════════════════════════════════════════════ */
+search/kjv-twin.js: every verse's King James wording, read beside the reader's edition
+═══════════════════════════════════════════════════════════════════════
+The index holds the reader's edition, and a reader remembers a verse in the KJV as often as not ("the earth was without form,
+and void"). Every verse carries its KJV wording too, read where its own is read, each wording alone, and scored the better of
+the two, never their sum:
+- BM25 (kjvReading): a unit is scored in the KJV wording on the index's own
+scale (its text count, its texts' mean length), a word's document count
+being every text that holds it in either wording (the index's holders and
+the verses holding it in the KJV alone). The KJV wording answers the
+unit's own words only: no prefix or fuzzy reach ("where" is no "whereof").
+- the token store, the passage lemmas and the sentence keys read a verse's
+KJV tokens after its own (engine.js: withKjv, twinSentences).
+The file (search-kjv-twin.json at the assets root, written by
+tools/build-kjv-twin.mjs from data/bible-kjv.js) holds every KJV verse's
+tokens as kjvEncode reads them, with a break where the engine's
+sentenceSpans breaks a sentence: the vocabulary, most frequent first, and
+each token as its number in one to three characters of a 92-character
+alphabet. It is fetched beside the index (setKjvTwinSource, as the
+substitution lexicon is); setKjvTwin sets one directly (the benchmark, tests).
+A MODERN WORDING OF THE BEST-KNOWN VERSES. The 6,000 most read carry the Berean Standard Bible's (data/bible-bsb.js, public
+domain) after their KJV wording in the token store, TWIN_GAP between, for a line remembered from a Bible that is not the
+reader's ("he will make your paths straight"). It is read for a line typed alone (three words in a row, storeRunAt; the
+alignment, a verse by itself; typed-line.js), so loose words and titles find what they found: its words are looked up (pDoc)
+but score nothing (pTf 0) and are not in the verse's length, nor in docTokens or docLemmas.
+═══════════════════════════════════════════════════════════════════════ */
 import { kjvEncode } from './tokenize.js';
 import { atOnce, inShares } from './shares.js';
 import { dataFile } from './data-file.js';
@@ -454,7 +447,7 @@ const FILE = /* @__PURE__ */ dataFile((json, live) => inShares(kjvTwinSteps(json
 /** The KJV wording in use; null, none. */
 export function kjvTwin() { return TWIN; }
 /** The file the wording in use was read from (as named), or the one it is being read from, for a reader that reads the
-    same file (the search worker's warm read, search200 h8); null when there is none or it was set directly. */
+same file (the search worker's warm read); null when there is none or it was set directly. */
 export function kjvTwinUrl() { const load = FILE.now(); return TWIN ? FROM : load && !load.settled ? load.url : null; }
 /** Tell `fn` whenever the wording in use changes (engine.js reads its texts again). */
 export function onKjvTwin(/** @type {() => void} */ fn) { LISTENERS.push(fn); }

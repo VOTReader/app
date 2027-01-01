@@ -1,12 +1,11 @@
-/* search/stage-typo.js — the typo fallback: a typed word nothing of its own found, searched as its nearest spelling.
-   A stage of engine.js searchWords (audit 232: one stage per module, the run's state in one context object).
+/* search/stage-typo.js: a typed word nothing of its own found, searched as its nearest spelling. A stage of engine.js searchWords.
 
-   READS ctx.unheard / ctx.heard / ctx.heardOwn / ctx.unitOpts (stage-match.js), ctx.navAlso, ctx.keyword,
-   ctx.spent / ctx.pause, ctx.wanted (the words as typed), ctx.printed (another Bible prints them all: none is a slip), ctx.eng (searchCorrected,
-   slipOf, formMisspelt).
-   WRITES ctx.corrections ({ from, to } per word corrected), ctx.nearWords (a near spelling not used, to offer), ctx.absent (the real words no text
-   holds, never corrected), ctx.lost (the others none holds, near no held word), ctx.instead (the held word one of those may be a slip of, to offer) and adds what each corrected word finds to the score tables (stage-match.js accumulate). The engine searches a corrected query again as that query.
-   Returns null to go on, or what the search returns when a page's turn stopped it. */
+READS ctx.unheard / ctx.heard / ctx.heardOwn / ctx.unitOpts (stage-match.js), ctx.navAlso, ctx.keyword,
+ctx.spent / ctx.pause, ctx.wanted (the words as typed), ctx.printed (another Bible prints them all: none is a slip), ctx.eng (searchCorrected,
+slipOf, formMisspelt).
+WRITES ctx.corrections ({ from, to } per word corrected), ctx.nearWords (a near spelling not used, to offer), ctx.absent (the real words no text
+holds, never corrected), ctx.lost (the others none holds, near no held word), ctx.instead (the held word one of those may be a slip of, to offer) and adds what each corrected word finds to the score tables (stage-match.js accumulate). The engine searches a corrected query again as that query.
+Returns null to go on, or what the search returns when a page's turn stopped it. */
 
 import { kjvEncode, asIndexed } from './tokenize.js';
 import { joinApostropheS } from './ranking.js';
@@ -18,22 +17,15 @@ import { slipRank } from './near-word.js';
 export async function typoFallback(ctx) {
   const { units, unheard, heard, heardOwn, unitOpts, navAlso, keyword, spent, pause } = ctx;
   const { searchCorrected, slipOf, formMisspelt, isStopTerm, readersWord, isWord, knowsWords } = ctx.eng;
-  /* THE TYPO FALLBACK WAITS FOR THE WHOLE FAMILY (2026-09-26). A typed word that
-     finds nothing as typed but whose forms or synonyms do is a real word this
-     corpus happens to inflect differently ("prays", where the text says pray and
-     prayed); correcting it to the nearest spelling instead could land on any
-     one-edit neighbour with more documents ("rays"). Only a word nothing of its
-     own reached is a typo, and the correction is reported so the screen can say
-     "Showing results for shepherd" rather than change the reader's words
-     silently. */
+  /* Only a word nothing of its own reached is a typo. One whose forms or synonyms found something is a real word these texts
+  happen to inflect differently ("prays"), and its nearest spelling could be any neighbour ("rays"). The correction is told,
+  so the screen says "Showing results for shepherd". */
   const corrections = [];
   // Under a card (a book name, a named passage) the card answers the query: no typo
   // guess ("Beatitudes", the quick pick, showed "Showing results for platitudes").
-  /* ...AND A WORD ONLY ITS FORMS FOUND IS STILL A TYPO WHEN THE TEXT'S OWN SPELLING OF IT IS ONE SLIP AWAY (search200
-     wave 3, U08.6, 2026-10-23). "in the begining god creatd" corrected creatd and kept "begining": stripped of -ing it
-     is begin, which the text holds. Its near spelling "beginning" is of the same family (its forms meet the typed
-     word's) and is no form the engine searched, so the typed word is that word misspelt. "prays" stays as typed: its
-     near spelling, pray, is one of the forms already searched. */
+  /* ...and a word only its forms found is still a typo when the text's own spelling of it is one slip away: "begining" without its
+  -ing is begin. Its near spelling "beginning" is of the same family and no form the engine searched, so the typed word is that
+  word misspelt. "prays" stays: its near spelling, pray, is one of the forms already searched. */
   /** @type {Array<{unit: any, typed: string[], his: string, fixed: {res: any[], to: string|null}}>} */
   const found = [];
   /** @type {Set<number>} the typed words no text holds, as typed or corrected */
@@ -42,23 +34,20 @@ export async function typoFallback(ctx) {
   const lostWords = [];
   /** @type {{from: string, to: string}|null} a lost word's nearest held one, two slips off */
   let far = null;
-  /* A REAL WORD IS NEVER SEARCHED AS ANOTHER (2026-12-22). "new york" said "Showing results for new work". A word the
-     lexicon file knows (engine.js REAL_WORDS) is typed as meant: no text holds it, the search says so and finds what
-     the other words hold. Alone it is no sign of another language or nonsense, so a slip beside it is still corrected;
-     beside a word that is lost it counts with it ("solos" in a Spanish line). */
+  /* A real word is never searched as another ("new york", "new work"): one the lexicon file knows (engine.js REAL_WORDS) is typed as
+  meant, the search says no text holds it and finds what the other words hold. Alone it is no sign of another language or
+  nonsense, so a slip beside it is still corrected; beside a word that is lost it counts with it ("solos" in a Spanish line). */
   /** @type {string[]} */
   const absent = [];
-  /* ...BUT IT IS NO DEAD END EITHER (2026-12-22). "sea of galileo", "christian prosecution" and "dessert" are slips that
-     land on a real word. The held word it may be a slip of (engine.js slipOf) comes back beside it, for the reader to
-     choose: the results are still what the other words found. */
+  /* ...but it is no dead end: "sea of galileo" and "dessert" are slips that land on a real word. The held word it may be a slip of
+  (engine.js slipOf) comes back beside it, for the reader to choose: the results are still what the other words found. */
   /** @type {Array<{from: string, to: string}>} */
   const instead = [];
   const line = joinApostropheS(kjvEncode(ctx.wanted || ''));
-  /* A WORD THAT IS NONE IS A SLIP, THOUGH LONGER ONES START WITH IT (2026-12-25). "wat is truth" was searched for water,
-     "do not tak revenge" for taken. A word is typed to its end when another follows it; if it is then no word, of the
-     texts or any other, the one a slip away that stands beside its neighbours in some text is meant. (A word with an s
-     is that word: "mens translations", "noahs ark".) The last word is still being typed, unless no text has the longer
-     one with any other word of the line ("chosen by godd": goddess). */
+  /* A word that is none is a slip, though longer ones start with it ("wat is truth" is not water). A word is typed to its end when
+  another follows it; if it is then no word, of the texts or any other, the one a slip away that stands beside its neighbours in
+  some text is meant. (A word with an s is that word: "mens translations", "noahs ark".) The last word is still being typed,
+  unless no text has the longer one with any other word of the line ("chosen by godd": goddess). */
   const goesOn = (/** @type {any} */ x) => {
     const rest = (units || []).reduce((/** @type {number} */ m, /** @type {any} */ u) => (u.literal && u.origin !== x.origin && u.origin < 31 && !isStopTerm(u.term) ? m | (1 << u.origin) : m), 0);
     return !rest || x.origin > 30 || Object.values(ctx.termMask).some((/** @type {any} */ m) => (m & (1 << x.origin)) && (m & rest));
@@ -96,23 +85,19 @@ export async function typoFallback(ctx) {
     }
     found.push({ unit, typed, his, fixed });
   }
-  /* A WORD IS CORRECTED ONLY WHERE A CORRECTION IS PLAUSIBLE (search W2, the ladder's UX walk, 2026-12-02). "el que tiene
-     oidos que oiga" (Spanish) became "el que then odds que og" and "zorbplex quaffnim tleep" became "... sleep": 403 and
-     248 texts for words no text holds. Where half the typed words or more are in no text even corrected, the query is
-     no misspelt line of these texts (another language, nonsense): its other words are searched as typed, none guessed. */
+  /* A word is corrected only where that is plausible: where half the typed words or more are in no text even corrected, the query is
+  no misspelt line of these texts (another language, nonsense), and its other words are searched as typed, none guessed. */
   const content = new Set((units || []).filter((/** @type {any} */ x) => x.literal && !(isStopTerm && isStopTerm(x.term))).map((/** @type {any} */ x) => x.origin));
   const guessing = content.size >= 2 && lost.size > 0 && (lost.size + absent.length) * 2 >= content.size;
-  /* A WORD SHORTER THAN THREE LETTERS IS NEVER CORRECTED (lw-check-5, 2026-12-03). "fe" read "Showing results for few"
-     while the reader was still typing: one slip from two letters is half the word, so it is searched as typed. */
+  /* A word shorter than three letters is never corrected: one slip is half of it, and it is still being typed. */
   for (const { unit, typed, his, fixed } of guessing ? [] : found) {
     if ([...unit.term].length < 3) continue;
     accumulate(ctx, unit, fixed.res);
     if (fixed.to && typed.length === 1 && typed[0] !== fixed.to) corrections.push({ from: his, to: fixed.to });
   }
   ctx.corrections = corrections;
-  /* "DID YOU MEAN" (search W6, P10): a near spelling not used comes back as ctx.nearWords for the screen to offer:
-     where it guessed none, the one it dropped, when that is the only one and at most one typed word is in no text
-     ("zorbplex fiath": Did you mean zorbplex faith?). */
+  /* "Did you mean": a near spelling not used comes back as ctx.nearWords for the screen to offer: where it guessed none, the one it
+  dropped, when that is the only one and at most one typed word is in no text ("zorbplex fiath": Did you mean zorbplex faith?). */
   /** @type {Array<{from: string, to: string}>} */
   const nearWords = [];
   if (guessing && found.length === 1 && lost.size <= 1) {

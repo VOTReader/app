@@ -1,34 +1,19 @@
 /* ═══════════════════════════════════════════════════════════════════════
-   src/search/semantic.js — MEANING SEARCH: the on-device model (path to 500,
-   step 1, 2026-10-05)
-   ═══════════════════════════════════════════════════════════════════════
-   Corbin (2026-10-05): the 500/500 bar stands, and on-device AI is the DEFAULT
-   "as long as users don't ever need to upgrade or run into limits". A reader
-   often remembers what a passage SAYS, not its words ("god says he lives among
-   israel and his people will never be ashamed"); the words search cannot see
-   that. This runs bge-small-en-v1.5, taught with these texts (int8 ONNX,
-   onnxruntime-web on wasm, one thread; docs/SEARCH-MAINTENANCE.md) on the query, and compares its vector with one vector per passage
-   (semantic/units-<hash>.bin, built offline by tools/build-semantic.py from the same
-   model file). Everything is on the device: no account, no key, no network
-   once the files are in (the APK bundles them; the PWA fetches them once, in
-   the background, and the service worker keeps them).
+src/search/semantic.js: search by meaning, with a model on the device
+═══════════════════════════════════════════════════════════════════════
+A reader often remembers what a passage says, not its words. bge-small-en-v1.5, taught with these texts (int8 ONNX,
+onnxruntime-web on wasm, one thread; docs/SEARCH-MAINTENANCE.md), makes a vector of the query, compared with one vector per
+passage (semantic/units-<hash>.bin, built offline by tools/build-semantic.py from the same model file). No account, no key,
+no network once the files are in: the APK bundles them, the PWA fetches them once and the service worker keeps them.
+Until they are in, or on a device that cannot run them, the words answer alone: semanticDocs() gives null, nothing waits.
 
-   Until the files are in (or on a device that cannot run them) search is the
-   words engine alone: semanticDocs() answers null and nothing waits on it.
+A passage ("unit") is a verse, three sentences of any other text, or a title; it names its document by unitKey and where it
+starts in the document's indexed text, so a hit the meaning found can land on that passage.
 
-   A passage ("unit") is a verse, three sentences of any other text, or a title;
-   it names its document by unitKey and where it starts in the document's
-   indexed text, so a hit the meaning found can land on that passage.
-
-   THE MODEL RUNS ON THE SEARCH WORKER (sr9, 2026-10-14). Loading it and
-   embedding a query then scoring all 52,854 passages held the page's thread
-   (69-143 ms a query on a desktop). In a page that can have the search worker
-   (worker-client.js) it all runs there; the page asks for the best documents
-   and gets them by unitKey. A worker that cannot load the model (or dies)
-   hands it to this thread for the rest of the session, which loads it as
-   before; one that cannot run a query is given up first, so the two never
-   hold a copy each.
-   ═══════════════════════════════════════════════════════════════════════ */
+THE MODEL RUNS ON THE SEARCH WORKER (worker-client.js) where a page can have one: a query would hold the page's thread. The
+page asks for the best documents and gets them by unitKey. A worker that cannot load the model, or dies, hands it to this
+thread for the rest of the session; one that cannot run a query is given up first, so the two never hold a copy each.
+═══════════════════════════════════════════════════════════════════════ */
 
 import { fetchFile } from './data-file.js';
 
@@ -63,9 +48,8 @@ let starting = null;
 /** @type {any} */ let ort = null;
 /** @type {Map<string, number>|null} */ let vocab = null;
 /** @type {any} */ let man = null;
-/* EIGHT NUMBERS AT A TIME (2026-12-25). A search is compared with all 53,096 passages, 384 numbers each: one by one, 26 ms
-   on a PC, a quarter of a search on the S22. nearest.wat does eight at once, on whole numbers, in 1.7: the passages stand in
-   its memory from 0, the search after them, then one sum for each passage. */
+/* A search is compared with all 53,096 passages, 384 numbers each. nearest.wat does eight numbers at once, on whole numbers
+(1.7 ms on a PC for 26): the passages stand in its memory from 0, the search after them, then one sum for each passage. */
 const NEAREST_WASM = 'AGFzbQEAAAABBwFgA39/fwACCAEBZQFtAgABAwIBAAcFAQFmAAAKfwF9AgJ/AXsDQP0MAAAAAAAAAAAAAAAAAAAAACEFQQAhBANAIAUgA/0BAwAgACAEQQF0av0ABAD9ugH9rgEhBSADQQhqIQMgBEEIaiIEIAJJDQALIAEgBf0bACAF/RsBaiAF/RsCIAX9GwNqajYCACABQQRqIQEgAyAASQ0ACws=';
 /** The passages' sums for a search's vector, and what one is to be divided by. @type {((v: Float32Array) => [Int32Array, number])|null} */ let sumsOf = null;
 /** @type {Float32Array|null} */ let SCALE = null;
@@ -84,27 +68,24 @@ let inferChain = Promise.resolve();
 
 export function semanticStatus() { return { status, failure, units: man ? man.count : workerUnits, where }; }
 
-/* A FAILED START IS NOT FOR THE PAGE'S LIFE (sweep W35, 2026-10-13): a dropped download or a refused
-   store used to turn meaning search off until the next boot. The next start (an index build, a search
-   past the wait) tries again, after a wait that doubles from 30 s up to 10 min. A runtime that cannot
-   make a session of files that all arrived (a device that cannot run them) is not asked again. */
+/* A failed start (a dropped download, a refused store) is tried again by the next one (an index build, a search past the wait),
+after a wait that doubles from 30 s up to 10 min. A runtime that cannot make a session of files that all arrived is not asked
+again. */
 const RETRY_FIRST_MS = 30 * 1000;
 const RETRY_MAX_MS = 10 * 60 * 1000;
 let retryMs = 0;
 let retryAt = 0;
 
-/* A WORKER THAT GOES QUIET IS GIVEN UP (sr9 refuter r1): a start is waited for while the worker says it is
-   alive (every 5 s, worker-ops.js), however long the download; a query it has not answered in QUERY_WAIT_MS
-   (a few hundred ms on the S22) is a worker that will not. Either way this thread takes the model. */
+/* A worker that goes quiet is given up: a start is waited for while the worker says it is alive (every 5 s, worker-ops.js),
+however long the download; a query it has not answered in QUERY_WAIT_MS it will not. Either way this thread takes the model. */
 const START_QUIET_MS = 30 * 1000;
 const QUERY_WAIT_MS = 10 * 1000;
 
-/* A SEARCH CAN COME BEFORE THE MODEL (sr11 S22 look, 2026-10-15). The model starts when the page is idle, so a search
-   in a session's first seconds runs on the words alone; the screen waits here to search again, starting nothing. */
+/* A search can come before the model, which starts when the page is idle: it runs on the words alone, and the screen waits here
+to search again, starting nothing. */
 /** @type {Array<(ok: boolean) => void>} */ let readyWaits = [];
 /** Resolves true once meaning search is ready, false when its start failed; never starts it. A failed model is
- *  only tried again behind a later search, which asks again, so nothing is held waiting on a start nobody made (on a
- *  device that cannot run the model, every text search used to leave a wait here that never ended). */
+*  only tried again behind a later search, which asks again, so nothing is held waiting on a start nobody made. */
 export function semanticReady() {
   if (status === 'ready') return Promise.resolve(true);
   if (status === 'failed') return Promise.resolve(false);
@@ -188,8 +169,8 @@ export function loadSemantic() {
       ort.env.wasm.numThreads = 1;
       ort.env.wasm.wasmBinary = await io.load(ortDir + 'ort-wasm-simd-threaded.wasm');
       ort.env.wasm.wasmPaths = { mjs: io.url(ortDir + 'ort-wasm-simd-threaded.mjs') };
-      // the runtime imports this glue inside create(): read first, a failed download of it is a load
-      // that is tried again, not a device that cannot run the model (W35 refuter r1)
+      // the runtime imports this glue inside create(): read first, a failed download of it is a load that is tried again, not a
+      // device that cannot run the model
       await io.load(ortDir + 'ort-wasm-simd-threaded.mjs');
       arrived = true;
       session = await ort.InferenceSession.create(new Uint8Array(modelBuf), { executionProviders: ['wasm'], graphOptimizationLevel: 'all' });
@@ -208,9 +189,8 @@ export function loadSemantic() {
   })());
 }
 
-/** The worker could not load the model, or died: this thread loads it, from now on. Once: every search waiting
- *  on a worker that went quiet comes here, and each one starting its own load held a copy of the model per
- *  search (sweep 2026-10-14 v017). */
+/** The worker could not load the model, or died: this thread loads it, from now on. Once: every search waiting on a quiet
+*  worker comes here, and each would hold a copy of its own. */
 function toPage() {
   if (pageOnly && starting) return starting;
   pageOnly = true;
@@ -239,10 +219,9 @@ const at = (/** @type {string} */ f) => io.url(SEM_DIR + f);
 /** @returns {Promise<any>} */
 const manifestIn = async (/** @type {Cache} */ c, /** @type {string} */ name) => { const r = await c.match(at(name)); return r && r.json(); };
 
-/* THE PACK THIS DEVICE HOLDS GOES ON (2026-12-25). An update of the app can name a new pack, the model with it (~55 MB):
-   its download began with the next search, on mobile data too, and the words answered alone until it was in. A pack
-   kept whole starts as it is and asks the network nothing. The new one comes behind it on Wi-Fi (sw-register.js
-   warmMeaningFiles) and starts with the next open, once all of it is in. */
+/* The pack this device holds goes on. An update of the app can name a new pack, the model with it (~55 MB): the one kept starts
+as it is and asks the network nothing. The new one comes behind it on Wi-Fi (sw-register.js warmMeaningFiles) and starts with
+the next open, once all of it is in. */
 /** @returns {Promise<[any, typeof io.load]>} its manifest (null: none) and what reads its files */
 async function packHeld() {
   try {
@@ -407,7 +386,7 @@ export async function semanticDocs(/** @type {string} */ query, /** @type {(key:
       r = await w.request('meaning', { query, limit }, undefined, QUERY_WAIT_MS);
     } catch {
       // the worker died, went quiet, or answered that it could not run the model. One that answered is alive and still
-      // holds its copy: it is given up first, so this thread's copy never sits beside it (sweep 2026-10-14 v017)
+      // holds its copy: it is given up first, so this thread's copy never sits beside it
       if (w && w === onWorker && w.close) w.close('search worker: could not run the meaning model');
       void toPage(); // this thread loads the model, behind this search
       return null;

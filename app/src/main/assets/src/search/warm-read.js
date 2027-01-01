@@ -1,10 +1,10 @@
 /* ═══════════════════════════════════════════════════════════════════════
-   search/warm-read.js — what the engine reads of an index once it is in use
-   ═══════════════════════════════════════════════════════════════════════
-   The originals' keys (a text's sentences, a letter's runs of words) and the token store, read from the index's
-   stored fields after it swaps in, and the first search waits for them. Moved out of engine.js (search200 h8,
-   2026-11-04) unchanged, so the search worker (worker-ops.js 'warm') reads them with the same code as the page:
-   nothing here reads the engine's state; the KJV wording a verse is read with is passed in (`V`, kjv-twin.js). */
+search/warm-read.js: what the engine reads of an index once it is in use
+═══════════════════════════════════════════════════════════════════════
+The originals' keys (a text's sentences, a letter's runs of words) and the token store, read from the index's
+stored fields after it swaps in, and the first search waits for them. The search worker (worker-ops.js 'warm') reads them
+with the same code as the page: nothing here reads the engine's state; the KJV wording a verse is read with is passed in
+(`V`, kjv-twin.js). */
 import { kjvEncode } from './tokenize.js';
 import { twinTokens, twinSentences, TWIN_SEP, TWIN_GAP } from './kjv-twin.js';
 export { TWIN_SEP, TWIN_GAP };
@@ -29,9 +29,8 @@ export function sentenceSpans(text) {
   while ((m = re.exec(text))) out.push({ start: m.index, end: m.index + m[0].length, text: m[0] });
   return out;
 }
-/* HIS NAME AS THE EDITIONS PRINT IT (sr11, 2026-10-15). The studies and the Matthew Study Bible restore His name
-   in the verses they quote ("When YahuShua heard these things, He marveled at him"), and the edition the index
-   holds prints "Jesus" (Luke 7:9): the study's sentence never met its verse's key, and the study led the verse. */
+/* His name as the editions print it. The studies and the Matthew Study Bible restore it in the verses they quote, where the
+edition the index holds prints "Jesus": read as one name, the study's sentence meets its verse's key. */
 export const RESTORED_NAME = /^(?:yahushua|yeshua|yahshua|yahusha|yeshu)$/;
 export const nameAsPrinted = (/** @type {string} */ t) => (RESTORED_NAME.test(t) ? 'jesus' : t);
 /** A sentence's key: its words as the index reads them, His name as printed; null under five words (too common to mean one text). */
@@ -67,12 +66,10 @@ export const addTo = (m, k, id) => {
   if (!list) m.set(k, [id]);
   else if (list[list.length - 1] !== id) list.push(id);
 };
-/* A LETTER'S HEADING IS NO ONE'S WORDS (sr11, 2026-10-15). Every Answers excerpt opens with the heading of the letter
-   it comes from ("1/29/05 From The Lord, Our God and Savior The Word of The Lord Spoken to Timothy For The Lord's
-   Little Flock, and For All Those Who Have Ears to Hear"), and a letter with an addendum or a second word holds one in
-   its text (Volume One's "Christmas", Volume Four's "Obey God"). Keyed, that heading's runs named "Obey God" the
-   original of any Answers passage the model matched next to a heading, and it led searches about other things
-   (benchmark t320 "keep watch", t401 "come out of the churches"). A heading is never keyed. */
+/* A letter's heading is no one's words, and is never keyed. Every Answers excerpt opens with the heading of the letter it comes
+from ("1/29/05 From The Lord, Our God and Savior The Word of The Lord Spoken to Timothy For The Lord's Little Flock, and For
+All Those Who Have Ears to Hear"), and a letter with an addendum or a second word holds one in its text: its runs would name
+that letter the original of any passage beside a heading. */
 export const HEADING = /(?:\d{1,2}\/\d{1,2}\/\d{2,4}\s+)?(?:From [^.!?\n]{0,80}?Savior\s+)?[^.!?\n]{0,40}?(?:to|from) Timothy\s+For [^.!?\n]{0,120}?Ears to Hear/gi;
 /** Key one stored doc if it is an original: its sentences (a verse's in its KJV wording too, `V`) and, past a verse,
     its runs of words. */
@@ -169,13 +166,12 @@ export function readWarm(ms, V) {
   return { O, S, D, store: b.done() };
 }
 
-/* THE KEYS ARE NUMBERS (12-23). The originals' 100,000 sentence keys and the letters' runs came to the page as entries
-   of strings and were made into Maps again there: 0.6 s of its time on a slow phone after every open, and 17 MB held for
-   a few lookups a search. A key is one number, a text its number in the index; packed, the keys stand in order and a
-   lookup halves its way to the one it asks for, so nothing is made of them on the page. */
+/* The keys are numbers: as strings they would be made into Maps again on the page after every open, 0.6 s on a slow phone. A key
+is one number, a text its number in the index; packed, the keys stand in order and a lookup halves its way to the one it asks
+for, so nothing is made of them on the page. */
 /** What a lookup of originals is asked: the texts (their numbers in the index) under a key. @typedef {{ get: (key: number) => ArrayLike<number>|undefined }} Keys */
-/** A sentence key as one number of 53 bits (cyrb53, public domain): no two of the library's 97,431 meet (looked at
-    12-23; kjv-twin-shipped.test.js reads the KJV's each time). A run's key is a number already (runHash). */
+/** A sentence key as one number of 53 bits (cyrb53, public domain): no two of the library's 97,431 meet
+(kjv-twin-shipped.test.js reads the KJV's each time). A run's key is a number already (runHash). */
 export function keyNumber(/** @type {string} */ k) {
   let a = 0xdeadbeef;
   let b = 0x41c6ce57;
@@ -225,12 +221,9 @@ export function originalDocs(/** @type {any} */ ms) {
   };
 }
 
-/* AN ANSWERS EXCERPT NAMES ITS LETTER (search benchmark, 2026-10-05). An Answers topic is a
-   chain of letter excerpts, each closed by its source: "~ [From “The Alarm of War” ~ Volume 7]"
-   (1,421 of its 1,434 excerpts name a letter, Words To Live By or Blessed text by title). A
-   sentence the reader put in other words matches no sentence or run of the letter word for word,
-   so the excerpt holding most of the query names the original instead (47 of the 108 open misses
-   had an Answers topic first). Moved here from engine.js (search200 W7d) so the search worker reads them too. */
+/* An Answers excerpt names its letter: a topic is a chain of letter excerpts, each closed by its source: "~ [From “The Alarm of
+War” ~ Volume 7]". A sentence the reader put in other words matches no sentence or run of the letter word for word, so the
+excerpt holding most of the query names the original instead. */
 export const CITE = /\[\s*From\s+[“"](.+)[”"]\s*~\s*([^\]]*)\]/;
 /** A citation's collection, as the corpus names it. */
 export const CITE_VOLUME = /** @type {Record<string, string>} */ ({
@@ -261,12 +254,12 @@ export function excerptToks(/** @type {string} */ piece, /** @type {((piece: str
   return { toks: kjvEncode(piece), src: cite ? cite(piece) : null };
 }
 /**
- * The Answers topics' excerpts of an index (search200 W7d): doc id -> each excerpt's tokens (in order, repeats kept)
- * and the original it cites, as engine.js excerpts() reads them on the page, which makes their lemmas only when asked.
- * @param {any} ms  an index, or its _storedFields and _documentIds
- * @param {Map<string, any>} [D]  its originals' stored fields by doc id (readWarm's), else read here
- * @returns {Map<string, Array<{toks: string[], src: string|null}>>}
- */
+* The Answers topics' excerpts of an index: doc id -> each excerpt's tokens (in order, repeats kept)
+* and the original it cites, as engine.js excerpts() reads them on the page, which makes their lemmas only when asked.
+* @param {any} ms  an index, or its _storedFields and _documentIds
+* @param {Map<string, any>} [D]  its originals' stored fields by doc id (readWarm's), else read here
+* @returns {Map<string, Array<{toks: string[], src: string|null}>>}
+*/
 export function readExcerpts(ms, D) {
   const ids = ms._documentIds;
   if (!D) {
