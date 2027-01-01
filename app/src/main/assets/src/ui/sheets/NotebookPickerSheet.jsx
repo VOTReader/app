@@ -7,7 +7,8 @@ import { UiIcon } from '../components/UiIcon.jsx';
 import { NOT_IN_A_NOTEBOOK } from '../../data/notebook-label.js';
 import { sayNoteMoved } from '../../utils/annotation-undo.js';
 
-export function NotebookPickerSheet({ groupId, onClose }) {
+/** @param {{ groupId: string, quiet?: boolean, onClose: () => void }} props  quiet: the note's own sheet is open under it, and shows its notebook */
+export function NotebookPickerSheet({ groupId, quiet = false, onClose }) {
   // Subscribe to both stores. The note's notebookIds list is in NoteStore;
   // the available notebooks list is in NotebookStore.
   useStoreVersion(NoteStore);
@@ -67,7 +68,7 @@ export function NotebookPickerSheet({ groupId, onClose }) {
     current.forEach((id) => {
       if (!picked.has(id)) NoteStore.toggleNotebook(groupId, id);
     });
-    sayNoteMoved(list.filter((nb) => picked.has(nb.id)).map((nb) => nb.name));
+    if (!quiet) sayNoteMoved(list.filter((nb) => picked.has(nb.id)).map((nb) => nb.name));
     onClose();
   };
 

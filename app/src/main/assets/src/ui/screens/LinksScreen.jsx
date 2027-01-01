@@ -11,6 +11,7 @@ import { sayPlaceGone } from '../../utils/place-gone.js';
 import { endName, endPlace, endWords } from '../../utils/link-end.js';
 import { verseKeyParts } from '../../utils/hl-keys.js';
 import { cutAtWord } from '../../utils/cut-at-word.js';
+import { inQuotes } from '../../utils/excerpt-display.js';
 import { isTranslationLoaded, readersBible } from '../../data/translations.js';
 
 /* ── Helpers ─────────────────────────────────────────────────────── */
@@ -115,7 +116,7 @@ export function LinkRowActionSheet({ lnk, onClose, onNavigateSource, onNavigateT
   var to = endName(lnk.target);
   var when = (typeof relativeDate === 'function') ? relativeDate(lnk.created) : '';
   // Two places in one page have one name: each row says its own words then.
-  var row = function(ep, name) { var words = from === to ? endWords(ep) : ''; return 'Open ' + (words ? '“' + (words.length > 40 ? cutAtWord(words, 40) + '…' : words) + '”' : name); };
+  var row = function(ep, name) { var words = from === to ? endWords(ep) : ''; return 'Open ' + (words ? inQuotes(words.length > 40 ? cutAtWord(words, 40) + '…' : words) : name); };
   /** @type {any[]} */
   var actions = [
     // intuit-fix #85: both ends open the same way, so they wear the same icon
