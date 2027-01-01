@@ -155,8 +155,8 @@ const CASES = {
   async start() {
     const read = wholeItems({ t: 'l', id: 'one' }).slice(0, 9).map((it) => it.k);
     await reader(); await d.page.evaluate(async (/** @type {string[]} */ ks) => { const x = /** @type {any} */ (window), st = x.StateStore.get(); x.__freezePersistState(true); x.StateStore.set({ ...st, readItems: Object.fromEntries(ks.map((k) => ['v1:' + k, 1])) }); await x.StateStore.whenSaved(); }, read);
-    await d.open(); await d.plans(); check(await listed() === 'Active: none | Inactive: none', 'no plan yet: the list is empty', await listed()); await shot('none');
-    await d.tap('New', '.pl-new'); await d.tap('The Volumes of Truth', '.pl-pick-main'); await shot('new'); await d.tap('Add', '.pl-foot button');
+    await d.open(); await d.plans(); check(/No plans yet/.test(await page()) && await listed() === '', 'no plan yet: the page says so, with New in its middle', await page()); await shot('none');
+    await d.tap('New plan', '.ui-empty button'); await d.tap('The Volumes of Truth', '.pl-pick-main'); await shot('new'); await d.tap('Add', '.pl-foot button');
     check(/Where you are A Word of Warning Schedule Pace 1 letter a day/i.test(await page()), 'its settings: at the first letter, one a day', (await page()).slice(0, 300)); await shot('settings');
     await d.tap('Start', '.pl-foot button'); await sleep(500); check(/^Active: .+ \(Pause\) \| Inactive: none$/.test(await listed()), 'Start: it is in the list', await listed());
     await d.tap('', '.pl-card-open'); await go(); await on('with nothing touched it begins at the first letter, though that was read before', { bar: /Day 1 · 1 of/, h1: 'A Word of Warning' });
@@ -169,7 +169,7 @@ const CASES = {
 
   async first() {
     await reader();
-    await d.plans(); await on('with no plan, Reading plans is the empty list', { plan: false, h1: 'Reading plans' }); await d.tap('New', '.pl-new');
+    await d.plans(); await on('with no plan, Reading plans is the empty list', { plan: false, h1: 'Reading plans' }); await d.tap('New plan', '.ui-empty button');
     await d.tap('Open The Bible'); await d.tap('Ruth', '.pl-pick-main'); await d.back(); await d.tap('Open Collections'); await d.tap('Letters from Timothy', '.pl-pick-main'); await d.back(); await d.tap('Open A Return to The Garden'); await d.tap('Page 1', '.pl-num'); await d.tap('Page 2', '.pl-num'); await shot('garden'); await d.tap('Add', '.pl-foot button');
     check((await d.where()).h1 === 'What to read' && /Side by side One by one Parts Ruth 4 chapters left Letters from Timothy 15 letters left A Return to The Garden 2 pages left/i.test(await page()), 'three shelves are three parts, side by side', (await page()).slice(0, 300)); await shot('parts');
     await d.tap('Done'); await d.tap('Pace', '.pl-set'); await d.tap('Less, Ruth'); await d.tap('Less, Ruth'); await shot('pace'); await d.tap('Done'); await d.tap('Start', '.pl-foot button'); await sleep(500);
@@ -293,7 +293,7 @@ const CASES = {
     await intoPlan(); await readOn(); await on('the last reading ends the plan', { screen: 'plan-end', h1: 'You finished it' }); await shot('end');
     await d.swipe('next'); await on('and nothing comes after it', { h1: 'You finished it' });
     await d.tap('Done'); await sleep(500); check(/^100% Finished Dec 22, 2026/.test(await line()), 'Done shows the finished plan', await line()); await shot('plan');
-    await d.tap('More', '.bar-menu'); await d.tap('Delete', '[role="dialog"] button'); await sleep(500); check(!(await d.runs()).length && await listed() === 'Active: none | Inactive: none', 'a plan that is over can be deleted', await listed());
+    await d.tap('More', '.bar-menu'); await d.tap('Delete', '[role="dialog"] button'); await sleep(500); check(!(await d.runs()).length && await listed() === '', 'a plan that is over can be deleted', await listed());
     await d.tap('Undo'); await sleep(500); check((await d.runs()).length === 1 && /Finished: /.test(await listed()), 'and Undo brings it back, into the list', await listed()); await d.tap('', '.pl-card-open'); await sleep(500);
     await d.tap('Start over'); await sleep(500); const again = (await d.runs()).find((/** @type {any} */ r) => r.status === 'running');
     check(again && !Object.keys(again.ticks).length && (await d.runs()).length === 2 && /^0%/.test(await line()), 'it starts over, with nothing read, and the one he finished stays', again && again.ticks);
@@ -408,7 +408,7 @@ const CASES = {
       for (let i = 0; i < 6 && (await d.where()).screen !== 'plan-end'; i++) { await d.read(300); if (o.desktop) { await d.page.keyboard.press('ArrowRight'); await sleep(900); } else await d.swipe('next'); }
       await f('day end'); await ownStays(tag);
       await reader({ ...o, runs: [planOf([{ t: 'b', id: 'deuteronomy', some: null }], { mode: 'items', n: 1 })] }); await d.plans(); await d.tap('', '.pl-card-open'); await go(); await d.tap('', '.pm-day'); await f('list of a long name');
-      await reader({ ...o }); await d.plans(); await f('no plans'); await d.tap('New', '.pl-new'); await f('new'); for (const s of ['The Bible', 'The Volumes of Truth', 'Collections', 'Studies']) { await d.tap('Open ' + s); await f('new ' + s); await d.back(); }
+      await reader({ ...o }); await d.plans(); await f('no plans'); await d.tap('New plan', '.ui-empty button'); await f('new'); for (const s of ['The Bible', 'The Volumes of Truth', 'Collections', 'Studies']) { await d.tap('Open ' + s); await f('new ' + s); await d.back(); }
       await d.tap('Everything', '.pl-pick-main'); await d.tap('Add', '.pl-foot button'); await f('everything'); await d.tap('Done'); await f('settings');
     }
     // The longest names a day can have, at the sizes between normal and large text.
