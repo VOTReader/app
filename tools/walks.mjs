@@ -15,37 +15,40 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
+/** The app's own source whose path holds one of `names` (never the texts, never a test), or one of the `others` under assets/. @param {string} names @param {string[]} others */
+const src = (names, ...others) => new RegExp('^app/src/main/assets/(?:src/(?!data/)(?!.*\\.test\\.).*(?:' + names + ')' + others.map((o) => '|' + o).join('') + ')');
+
 /** @type {Array<{id: string, proves: string, run: string, secs: number, on?: RegExp}>} */
 export const WALKS = [
-  { id: 'start', secs: 16, run: 'e2e-start.mjs', proves: 'somebody new gets to the first letter and Home, a verse somebody sent opens, and words are marked with a finger' },
-  { id: 'read', secs: 27, run: 'e2e-read-detector.mjs', proves: 'a page read to its end counts as read' },
-  { id: 'readalong', secs: 12, run: 'e2e-readalong.mjs --synth --pixel-proof --keys one:regarding-the-celebration-of-christmas,wtlb1:a-heavy-stone,study:purity-ch1 --bible brm-kjv/psalms:23', proves: 'the voice lights the words it reads' },
-  { id: 'select', secs: 28, run: 'e2e-select.mjs', proves: 'a selection follows the finger, a held word stays chosen with its menu, and a resting finger finds the word under it' },
-  { id: 'songs', secs: 5, run: 'e2e-songs.mjs', proves: 'the versions of one letter\'s song' },
-  { id: 'search', secs: 9, run: 'e2e-search.mjs', proves: 'the queries readers type find their page' },
-  { id: 'year', secs: 8, run: 'e2e-clock.mjs --clock 2027-12-31T23:59:30', proves: 'History and Home as the year turns' },
-  { id: 'tour', secs: 30, run: 'e2e-tour.mjs', proves: '"Show me around" and every task of "What you can do" ring what they name, do it, and leave nothing behind' },
+  { id: 'start', secs: 16, run: 'e2e-start.mjs', on: src('app\\.jsx|components/|screen-routes|platform-bridge|use-first|About', 'index\\.html'), proves: 'somebody new gets to the first letter and Home, a verse somebody sent opens, and words are marked with a finger' },
+  { id: 'read', secs: 27, run: 'e2e-read-detector.mjs', on: src('use-read|reading-dwell|MarkAsRead|page-end|read-mark|reading-stats|reading-streak'), proves: 'a page read to its end counts as read' },
+  { id: 'readalong', secs: 12, run: 'e2e-readalong.mjs --synth --pixel-proof --keys one:regarding-the-celebration-of-christmas,wtlb1:a-heavy-stone,study:purity-ch1 --bible brm-kjv/psalms:23', on: src('audio-follow|audio-player|sync-loaders|css-highlight'), proves: 'the voice lights the words it reads' },
+  { id: 'select', secs: 28, run: 'e2e-select.mjs', on: src('elect|highlight|annotation|anchor|segment-dom|passage-pick|whole-verse|marked-forms'), proves: 'a selection follows the finger, a held word stays chosen with its menu, and a resting finger finds the word under it' },
+  { id: 'songs', secs: 5, run: 'e2e-songs.mjs', on: src('song|Song'), proves: 'the versions of one letter\'s song' },
+  { id: 'search', secs: 9, run: 'e2e-search.mjs', on: src('search|Search|answers-ranked'), proves: 'the queries readers type find their page' },
+  { id: 'year', secs: 8, run: 'e2e-clock.mjs --clock 2027-12-31T23:59:30', on: src('dates|day-words|history|HomeScreen|History|streak'), proves: 'History and Home as the year turns' },
+  { id: 'tour', secs: 30, run: 'e2e-tour.mjs', on: src('tour|Tour'), proves: '"Show me around" and every task of "What you can do" ring what they name, do it, and leave nothing behind' },
   // a reader's data and place
-  { id: 'storage', secs: 15, run: 'e2e-storage-full.mjs', proves: 'a save the phone will not take is told, stays, is in a backup, and is kept once it can be' },
-  { id: 'restore', secs: 15, run: 'e2e-restore-fresh.mjs', proves: 'a backup brings back all of it, on a new phone and on a full one, and Undo takes it back' },
-  { id: 'kept', secs: 10, run: 'e2e-undo-deletes.mjs', proves: 'marks, notes and the place outlive a reload, and Undo puts a deleted list back for good' },
-  { id: 'update-reload', secs: 30, run: 'e2e-update-reload.mjs', proves: 'an update takes over by itself and costs the reader nothing: his place, his recording, the note or voice memo he is in' },
-  { id: 'update-told', secs: 20, run: 'e2e-update-siblings.mjs', proves: 'a release reloads each window once and says what it brings in one of them, once; a waiting one is let in' },
-  { id: 'addresses', secs: 15, run: 'e2e-addresses.mjs', proves: 'an address opens its page, and the page keeps it' },
-  { id: 'tabs', secs: 20, run: 'e2e-tabs.mjs', proves: 'a finger turns to the real next page, over every edge; the tabs are kept, each with its page on its card' },
+  { id: 'storage', secs: 15, run: 'e2e-storage-full.mjs', on: src('stores/|storage|backup|disk-full|data-safety|HydrationGate'), proves: 'a save the phone will not take is told, stays, is in a backup, and is kept once it can be' },
+  { id: 'restore', secs: 15, run: 'e2e-restore-fresh.mjs', on: src('stores/|backup|import-validators|data-safety|merge'), proves: 'a backup brings back all of it, on a new phone and on a full one, and Undo takes it back' },
+  { id: 'kept', secs: 10, run: 'e2e-undo-deletes.mjs', on: src('stores/|undo|scroll-memory|scroll-place|annotation|position'), proves: 'marks, notes and the place outlive a reload, and Undo puts a deleted list back for good' },
+  { id: 'update-reload', secs: 30, run: 'e2e-update-reload.mjs', on: src('sw-register|update|stores/cached|restore-guard|unsaved|memo-draft|note-draft', 'service-worker\\.js'), proves: 'an update takes over by itself and costs the reader nothing: his place, his recording, the note or voice memo he is in' },
+  { id: 'update-told', secs: 20, run: 'e2e-update-siblings.mjs', on: src('whats-new|WhatsNew|update|sw-register|other-tabs', 'service-worker\\.js'), proves: 'a release reloads each window once and says what it brings in one of them, once; a waiting one is let in' },
+  { id: 'addresses', secs: 15, run: 'e2e-addresses.mjs', on: src('address|use-nav|nav-|link|route|title-slug|app-sections'), proves: 'an address opens its page, and the page keeps it' },
+  { id: 'tabs', secs: 20, run: 'e2e-tabs.mjs', on: src('tabs|tab-|Tab|ager|page-turn|gesture|reading-order'), proves: 'a finger turns to the real next page, over every edge; the tabs are kept, each with its page on its card' },
   // what it looks like: nothing cut, nothing on top of anything, everything readable
   { id: 'pages', secs: 40, run: 'e2e-pages.mjs', proves: 'every page opens, and nothing on it is cut, covered, out of reach or hard to read, large text, dark and light' },
-  { id: 'sheets-yours', secs: 30, run: 'e2e-sheets.mjs --part yours', proves: 'every menu, sheet and button opens what it says, and that is whole and readable: what a reader has of his own, Settings and Search' },
-  { id: 'sheets-read', secs: 45, run: 'e2e-sheets.mjs --part read', proves: 'every menu, sheet and button opens what it says, and that is whole and readable: the pages for reading, and the bars' },
-  { id: 'sheets-listen', secs: 15, run: 'e2e-sheets.mjs --part listen', proves: 'every menu, sheet and button opens what it says, and that is whole and readable: the pages for listening and the songs' },
-  { id: 'sheets-web', secs: 50, run: 'e2e-sheets.mjs --part web', proves: 'every menu, sheet and button opens what it says, and that is whole and readable: the Scripture Web' },
-  { id: 'dock', secs: 2, run: 'e2e-dock-geometry.mjs', proves: 'floating controls never overlap, nor lie on the way back' },
+  { id: 'sheets-yours', secs: 30, run: 'e2e-sheets.mjs --part yours', on: src('ui/.*(Settings|ournal|Note|ookmark|lan|Search|search|Highlights|Links|History|Progress|Backup)|settings|backup|plan-|journal', 'app\\.css'), proves: 'every menu, sheet and button opens what it says, and that is whole and readable: what a reader has of his own, Settings and Search' },
+  { id: 'sheets-read', secs: 45, run: 'e2e-sheets.mjs --part read', on: src('ui/|renderer/|sheet|modal|focus|press-outside', 'app\\.css'), proves: 'every menu, sheet and button opens what it says, and that is whole and readable: the pages for reading, and the bars' },
+  { id: 'sheets-listen', secs: 15, run: 'e2e-sheets.mjs --part listen', on: src('udio|ong|layer|offline|download|arden', 'app\\.css'), proves: 'every menu, sheet and button opens what it says, and that is whole and readable: the pages for listening and the songs' },
+  { id: 'sheets-web', secs: 50, run: 'e2e-sheets.mjs --part web', on: src('scripture-web|ScriptureWeb'), proves: 'every menu, sheet and button opens what it says, and that is whole and readable: the Scripture Web' },
+  { id: 'dock', secs: 2, run: 'e2e-dock-geometry.mjs', on: src('ui/|inset', 'app\\.css'), proves: 'floating controls never overlap, nor lie on the way back' },
 ];
 
 const SEEN = /^app\/src\/main\/assets\/(?!src\/data\/)(?!.*\.test\.jsx?$)/;
 
 /** The walks these files can touch: by `on`, or their own file changed. @param {string[]} files */
-export const walksFor = (files) => WALKS.filter((w) => files.some((f) => (w.on || SEEN).test(f) || f === 'tools/' + w.run.split(' ')[0] || f === 'tools/e2e-walk-lib.mjs'));
+export const walksFor = (files) => WALKS.filter((w) => files.some((f) => (w.on || SEEN).test(f) || f === 'tools/' + w.run.split(' ')[0] || /^tools\/(e2e-walk-lib|walk-(kit|look|world)|save-kit)\.m?js$/.test(f)));
 
 /** The walks a command line names: a whole name, or the start of several. An unknown name is an error, not an empty run. */
 export function choose(names, walks = WALKS) {
