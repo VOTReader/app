@@ -209,6 +209,8 @@ export function BibleChapterView(props) {
     const its = restoredCh && restoredCh.sections && restoredCh.sections[si];
     return apostrophes((its && its.heading) || sec.heading);
   };
+  /** Its one heading is the line under its name (334 chapters, "I Will Lift Up My Eyes to the Hills"): not said again above verse 1 while that line stands. */
+  const saidAbove = showChapterTitle && !titleFocusHidden && chapter.sections.filter(headed).length === 1 && getSectionHeading(0, chapter.sections[0]) === apostrophes(displayChapterTitle);
   React.useEffect(() => {
     if (!surpriseAnchor || surpriseAnchor.type !== "verse") return;
     const vs = surpriseAnchor.verses;
@@ -337,7 +339,7 @@ export function BibleChapterView(props) {
         {/* data-copy-key: words copied here outside a verse (a heading) still
             name the chapter and the reader's translation (utils/passage-copy.js). */}
         <div className="chapter-body" ref={bodyRef} data-copy-key={'bible:' + book.id + ':' + chapter.num} data-translation={shownTranslation}>
-          {showSectionHeadings && headingsFocusHidden && chapter.sections.some(headed) && (
+          {showSectionHeadings && headingsFocusHidden && !saidAbove && chapter.sections.some(headed) && (
             <Restore className=" headings-restore" what="the section headings" show={() => setHeadingsFocusHidden && setHeadingsFocusHidden(false)} />
           )}
 
@@ -390,7 +392,7 @@ export function BibleChapterView(props) {
             }
             return chapter.sections.map((sec, si) => (
               <div key={si} className="section-block">
-                {headed(sec) ? (
+                {headed(sec) && !saidAbove ? (
                   /* lw-check-6: a section title is a heading under the chapter's h1, not a button (TalkBack spoke
                      "Button, Tap to hide headings" and heading navigation skipped the chapter). A tap still hides
                      them; Settings > Reading > Section headings is the way that needs no tap. */
