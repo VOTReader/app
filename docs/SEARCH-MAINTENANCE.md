@@ -32,10 +32,11 @@ What was added on 2026-12-23, each in one file with its numbers in the header:
 | a subject the letters speak to ("lonely", "divorce", "rapture") | the letters that speak to it lead the Volumes, opened on the words that do; one titled with the word, or among the few that say a phrase, stays first | `worth.js` `subjectOf`, `engine.js` `lettersFirst`, `tools/letter-topics` |
 | what one says of himself ("im scared", "my wife left me") | the subject's letters and verses, and the page says so | the same, `says`; `engine.js` `ownWords` |
 | a letter by its subject ("which letter talks about hell") | the subject, letters first | `ask.js` |
-| a date ("8/31/04", "letters from 2010") | the letters of it, or the nearest | `letter-dates.js` |
+| a date ("8/31/04", "letters from 2010", "march 28") | the letters of it (a day without its year: of that day in any), or the nearest | `letter-dates.js` |
 | a round number in digits ("300 men") | the texts that print it in words, after any that print the digits | `numbers.js` |
 | a reference with a translation ("rev 22:12 kjv") | quoted and opened in it | `search-model.js` `editionAsked` |
 | a Bible story ("prodigal son", "david and goliath") | the whole passage, one card | `passages.js`, `search-words.json` |
+| a passage by words in it ("fishers of men", "more than conquerors") | its card, and first under it its own verse that says them | `stage-passage.js` |
 | a word and the place it is in ("faith in hebrews", "sabbath volume 3") | every text there that says the words comes first, and its side leads All | `scope-word.js`, `engine.js` `searchNamed` |
 | a misspelt word ("doubting thomes", "do not tak revenge") | the word meant: by the slip, and by the words typed beside it | `near-word.js`, `stage-typo.js` |
 | a name as it is heard ("sinagog", "zakeus", "filipians 4 13") | the word, or the book, that sounds so | `near-word.js` `sound` |
@@ -53,6 +54,10 @@ What was added on 2026-12-23, each in one file with its numbers in the header:
 `npm run bench` runs the five that hold a change up (all in the table but the ladder and the Answers screen's), at once and split over
 a quarter of the PC's threads: under three minutes, ten one after another. Run it before a change of the engine or its tables ships. It names what fell, and with it the open rows that miss
 now and did not when the floor was recorded. `npm run bench -- --record` writes every floor: only on main's engine, right after a landing.
+
+`npm run bench -- --quick` asks a thousand of their rows in half a minute, and a publish does so by itself when a file of the ranking changed
+(`tools/check.mjs`): those that fell in any of fifty trials, and one in nine of the others. Each of them finds its text today and has to go on
+doing so. Where a change is worth one that falls (no floor falls, more is won), `--record` goes with it and takes that row off the list.
 
 Each also runs alone: it exits 1 below its floor, `--jobs N` splits it, `--json out.json` keeps every row's outcome.
 
@@ -287,6 +292,8 @@ a story's row gives its whole span ("genesis 32:22-32").
 - **A small word worth less than one that tells something (12-31).** "spare the rod" had Numbers 17:6 before Proverbs 13:24, for its "the rod". A small
   word worth a third of a word, or nothing, and a near run asked for the telling words alone, in four mixtures: the 500 the same, tri's held rows one
   or two lower, hunt one to five lower, and of 478 remembered lines one moved. The saying has its own row instead (`search-words.json` `passages`).
+- **A short line searched as the topic in it (12-31):** "bullied at school" as "bullied", where no text has the word. Of 2,906 open searches it took none,
+  and one held one lost its place. The likely lines are rows of `everyday` in `search-words.json` instead.
 - **For the taught model (12-25), each no better or worse on the open rows:** a heavier vote for questions; an original taking the score of the
   reprint it is printed in; an excerpt's heading left out, or made to stand for the words under it; a credit for a text's second passage;
   titles, headings or short lines weighed 7 % lighter; a wider or narrower margin before the model is sure; an original that

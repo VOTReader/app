@@ -39,7 +39,7 @@ if (argv.includes('--compare')) {
   process.exit(0);
 }
 
-const C = await import('./corpus.mjs'), { askAll, floorOf, sayNew } = await import('./parts.mjs');
+const C = await import('./corpus.mjs'), { askAll, asksOf, endQuick, floorOf, sayNew } = await import('./parts.mjs'), asks = asksOf(FLOOR);
 const { pageOrder } = await import(pathToFileURL(path.join(C.ASSETS, 'src/search/page-order.js')).href);
 const rows = read(path.join(HERE, 'wordings.json')), readers = val('--own') ? [val('--own')] : ['nkjv', 'bsb'];
 /** What asking takes: the engine, in the Bible of the reader who asks. */
@@ -61,7 +61,10 @@ async function ready() {
     return { own, ms, row: { id: r.id, at, held: r.held, ...(r.held ? {} : { q: r.q, ref: r.ref.join(', '), from: r.from, in: (hit && hit.wording) || '', first: name(first) }) } };
   } };
 }
-const { got } = await askAll(readers.flatMap((own) => rows.map((/** @type {any} */ r) => ({ own, r }))), ready);
+const { got } = await askAll(readers.flatMap((own) => rows.filter((/** @type {any} */ r) => asks(own + ':' + r.id)).map((/** @type {any} */ r) => ({ own, r }))), ready);
+/** Each line, by reader, right when its verse is first. */
+const found = got.map(({ own, row: r }) => ({ id: own + ':' + r.id, ok: r.at === 1, held: r.held, q: r.q, why: `wants ${r.ref}, has ${r.first}` })), misses = found.filter((r) => !r.held && !r.ok);
+endQuick(found);
 /** @type {Record<string, any>} */ const out = {}, sums = /** @type {Record<string, Record<string, number>>} */ ({});
 for (const own of readers) {
   out[own] = got.filter((x) => x.own === own).map((x) => x.row);
@@ -79,9 +82,7 @@ for (const own of readers) {
   if (argv.includes('--misses')) for (const r of out[own]) if (r.q && r.at !== 1) console.log(`  ${r.id} at ${r.at || '-'} [${r.from}] "${r.q}" ${r.ref}  first: ${r.first}`);
 }
 if (val('--json')) fs.writeFileSync(val('--json'), JSON.stringify(out));
-/** The open lines whose verse is not first, by reader. */
-const misses = readers.flatMap((own) => out[own].filter((/** @type {any} */ r) => r.q && r.at !== 1).map((/** @type {any} */ r) => ({ id: own + ':' + r.id, q: r.q, why: `wants ${r.ref}, has ${r.first}` })));
-if (argv.includes('--record')) fs.writeFileSync(FLOOR, floorOf(sums, misses));
+if (argv.includes('--record')) fs.writeFileSync(FLOOR, floorOf(sums, misses, FLOOR, found));
 else if (fs.existsSync(FLOOR)) {
   const floor = read(FLOOR), low = Object.keys(sums).flatMap((k) => ['first', 'three', 'five'].filter((x) => floor[k] && sums[k][x] < floor[k][x]).map((x) => `${k} ${x} ${sums[k][x]} < ${floor[k][x]}`));
   if (low.length) sayNew(floor, misses);

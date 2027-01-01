@@ -4,8 +4,9 @@
    No row depends on another, and asking them fills one thread. With `--jobs N` a bench starts N of itself and hands each a few
    rows at a time; it writes the report from all of them: the same rows, the same floors. */
 import { fork } from 'node:child_process';
+import fs from 'node:fs';
 
-const argv = process.argv.slice(2), jobs = Number(argv[argv.indexOf('--jobs') + 1]) || 1, helps = argv.includes('--helps');
+const argv = process.argv.slice(2), quick = argv.includes('--quick'), jobs = Number(argv[argv.indexOf('--jobs') + 1]) || 1, helps = argv.includes('--helps');
 
 /**
  * @template R
@@ -37,8 +38,29 @@ export async function askAll(rows, ready) {
   return { got, about };
 }
 
-/** A floor as it is written down: with the open rows that miss, by id. @param {any} score @param {{ id: string }[]} misses */
-export const floorOf = (score, misses) => JSON.stringify({ ...score, misses: misses.map((r) => r.id).join(' ') }, null, 1) + '\n';
+/* THE SHORT RUN (--quick; a publish makes it, tools/check.mjs). Of 5,200 rows a change of the ranking moves a few, and mostly the same ones. A
+   floor names them (`quick`: the rows that fell in any of 50 trials, and one in nine of the others); they alone are asked, and each has to find
+   its text, as it did when the floor was recorded. --record keeps the list: a row that falls for good goes, an open one come right joins. */
+/** Which rows this run asks. @param {string} file  the floor @returns {(id: string) => boolean} */
+export function asksOf(file) {
+  const ids = new Set(quick ? JSON.parse(fs.readFileSync(file, 'utf8')).quick.split(' ') : []);
+  return (id) => !quick || ids.has(id);
+}
+/** The short run's end. @param {{ id: string, ok: boolean, held?: boolean, q?: string, why?: string }[]} rows */
+export function endQuick(rows) {
+  if (!quick) return;
+  const fell = rows.filter((r) => !r.ok), open = fell.filter((r) => !r.held);
+  for (const r of open) console.log(`  new: ${r.id} ${JSON.stringify(r.q)} -> ${r.why}`);
+  console.log(fell.length ? `FAILED: ${fell.length} of ${rows.length} rows find their text no more (${fell.length - open.length} of them held)` : `${rows.length} rows find their text`);
+  process.exit(fell.length ? 1 : 0);
+}
+
+/** A floor as it is written down: with the open rows that miss, by id, and the short run's. @param {any} score @param {{ id: string }[]} misses
+ *  @param {string} [file]  the floor as it was @param {{ id: string, ok: boolean }[]} [rows] */
+export function floorOf(score, misses, file = '', rows = []) {
+  const was = file && fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : {}, kept = new Set(`${was.quick || ''} ${was.misses || ''}`.split(' '));
+  return JSON.stringify({ ...score, misses: misses.map((r) => r.id).join(' '), ...(file && { quick: rows.filter((r) => r.ok && kept.has(r.id)).map((r) => r.id).join(' ') }) }, null, 1) + '\n';
+}
 
 /** A fallen floor's first question: which open rows miss now and did not then. @param {any} floor @param {{ id: string, q?: string, why?: string }[]} misses */
 export function sayNew(floor, misses) {

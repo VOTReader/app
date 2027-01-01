@@ -68,7 +68,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { docs as buildDocs, blocks as buildBlocks, engine, kjvVerses, unitKey, norm, ASSETS } from './search-bench/corpus.mjs';
 import { reprintShown, pairHolds, namesCollection, bibleBook } from './search-bench/rules.mjs';
 import { makeClasses } from './search-bench/classes.mjs';
-import { askAll, floorOf, sayNew } from './search-bench/parts.mjs';
+import { askAll, asksOf, endQuick, floorOf, sayNew } from './search-bench/parts.mjs';
 const { pageOrder } = await import(pathToFileURL(path.join(ASSETS, 'src/search/page-order.js')).href);
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -215,10 +215,11 @@ function scoped(cls, o) {
 }
 
 // ── run ──
-const { got, about } = await askAll(cases, ready);
+const asks = asksOf(BASELINE), { got, about } = await askAll(cases.filter((c) => asks(c.id)), ready);
 const out = got.map((r) => r[0]), times = got.flatMap((r) => r[1]), { initMs } = about, meaning = about;
 /** The open rows that miss. */
-const misses = out.filter((o) => !o.held && !o.pass);
+const misses = out.filter((o) => !o.held && !o.pass), found = out.map((o) => ({ ...o, ok: o.pass }));
+endQuick(found);
 
 /** Case `c`, asked and judged: its row, and what each search of it took. */
 async function ask(c) {
@@ -314,7 +315,7 @@ if (!flag('--quiet')) {
 if (val('--json')) fs.writeFileSync(val('--json'), JSON.stringify(out, null, 1));
 
 const score = { pass: all.pass, strict: all.strict, top5: all.top5, found: all.found, style: Object.fromEntries(Object.entries(by(bench, 'style')).map(([k, s]) => [k, s.pass])), group: Object.fromEntries(Object.entries(by(bench, 'group')).map(([k, s]) => [k, s.pass])), ...(fresh.length ? { fresh: sum(fresh).pass } : {}), ...(unsealed.length ? { unsealed: sum(unsealed).pass } : {}) };
-if (flag('--record')) { fs.writeFileSync(BASELINE, floorOf(score, misses)); console.log('recorded the floor:', BASELINE); process.exit(0); }
+if (flag('--record')) { fs.writeFileSync(BASELINE, floorOf(score, misses, BASELINE, found)); console.log('recorded the floor:', BASELINE); process.exit(0); }
 if (!out.length) { console.error('NOTHING-CHECKED'); process.exit(1); }
 if (fs.existsSync(BASELINE)) {
   const floor = JSON.parse(fs.readFileSync(BASELINE, 'utf8'));
@@ -363,7 +364,7 @@ function triReport() {
   const styleTier = {};
   for (const st of styles) for (const t of TIERS) { const s = sum(open.filter((o) => o.style === st && o.tier === t)); if (s.n) styleTier[st + '/' + t] = s.pass; }
   const score = { open: so.pass, strict: so.strict, top5: so.top5, found: so.found, held: sh.pass, ...(sealedFresh.length ? { fresh: sf.pass } : {}), ...(unsealedT.length ? { unsealed: su.pass } : {}), styleTier };
-  if (flag('--record')) { fs.writeFileSync(BASELINE, floorOf(score, misses)); console.log('recorded the tri floor:', BASELINE); process.exit(0); }
+  if (flag('--record')) { fs.writeFileSync(BASELINE, floorOf(score, misses, BASELINE, found)); console.log('recorded the tri floor:', BASELINE); process.exit(0); }
   if (!out.length) { console.error('NOTHING-CHECKED'); process.exit(1); }
   if (fs.existsSync(BASELINE)) {
     const floor = JSON.parse(fs.readFileSync(BASELINE, 'utf8'));
@@ -398,7 +399,7 @@ function huntReport() {
   }
   if (val('--json')) fs.writeFileSync(val('--json'), JSON.stringify(out, null, 1));
   const score = { pass: s.pass, strict: s.strict, top5: s.top5, found: s.found, family: Object.fromEntries(fams.map((fm) => [fm, sum(out.filter((o) => o.family === fm)).pass])) };
-  if (flag('--record')) { fs.writeFileSync(BASELINE, floorOf(score, misses)); console.log('recorded the hunt floor:', BASELINE); process.exit(0); }
+  if (flag('--record')) { fs.writeFileSync(BASELINE, floorOf(score, misses, BASELINE, found)); console.log('recorded the hunt floor:', BASELINE); process.exit(0); }
   if (!out.length) { console.error('NOTHING-CHECKED'); process.exit(1); }
   if (fs.existsSync(BASELINE)) {
     const floor = JSON.parse(fs.readFileSync(BASELINE, 'utf8'));

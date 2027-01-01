@@ -39,6 +39,8 @@ export const CHECKS = [
   { id: 'audio-manifest', run: 'node tools/check-audio-manifest.js && node tools/check-drive-edition-routing.mjs', on: /audio-(manifest|renditions-lib|track)/ },
   { id: 'bibles', run: 'node tools/bible-mends.mjs --check', on: /^app\/src\/main\/assets\/src\/data\/bible-|^tools\/bible-(mends|sums)/ },
   { id: 'bible-sync', run: 'python tools/validate-bible-sync.py --structural --all-editions', on: /^app\/src\/main\/assets\/src\/data\/bible-/ },
+  // (a thousand searches whose text has to come up; a change of the ranking is judged by all five thousand first: npm run bench)
+  { id: 'search-bench', run: 'npm run -s bench -- --quick', on: /^app\/src\/main\/assets\/(search-[\w-]+\.json|semantic\/|src\/search\/(?!.*(test|fixture)\.js$|(recent-searches|suggest|seen|cache|shares|bytes|worker|worker-client|warm-at-launch|notes-index)\.js$))|^tools\/search-bench/ },
   { id: 'marks', run: 'node tools/mark-history-proof.mjs', on: /\/stores\/(mark-shifts|corpus-mark-remap)\.js$|^tools\/(gen-mark-shifts|mark-history-proof)/ },
   // what the build wrote, and what the phone and the site will be given
   { id: 'hashes', run: 'node tools/check-asset-integrity.js && node tools/sync-csp-hashes.js --check', on: APP },

@@ -5,6 +5,7 @@
 
      node tools/search-bench/all.mjs [--threads N]   run them; exit 1 when one falls below its floor, with the open rows that miss
                                                      now and did not when the floor was recorded
+     node tools/search-bench/all.mjs --quick         the fifth of their rows that tells most, each by itself (parts.mjs): a publish runs it
      node tools/search-bench/all.mjs --record        write all their floors, and the ladder's
      node tools/search-bench/all.mjs --json DIR      every bench's rows, a file each */
 import { spawn } from 'node:child_process';
@@ -14,18 +15,18 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const TOOLS = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), argv = process.argv.slice(2);
-const val = (f) => { const i = argv.indexOf(f); return i < 0 ? '' : argv[i + 1]; }, record = argv.includes('--record');
-/** Each bench, and how long it takes one process, in seconds (12-31): its share of the threads. */
-const BENCHES = [['500', 'search-bench.mjs', [], 100], ['tri', 'search-bench.mjs', ['--set', 'tri'], 131], ['hunt', 'search-bench.mjs', ['--set', 'hunt'], 181],
-  ['real', 'search-bench/real.mjs', [], 80], ['wordings', 'search-bench/wordings.mjs', [], 95], ...(record ? [['ladder', 'search-bench.mjs', ['--set', 'ladder'], 184]] : [])]
-  .map(([name, file, args, takes]) => ({ name, file, args, takes, jobs: 1 }));
+const val = (f) => { const i = argv.indexOf(f); return i < 0 ? '' : argv[i + 1]; }, record = argv.includes('--record'), quick = argv.includes('--quick');
+/** Each bench, and how long it and its short run take one process, in seconds (12-31): its share of the threads. */
+const BENCHES = [['500', 'search-bench.mjs', [], 100, 27], ['tri', 'search-bench.mjs', ['--set', 'tri'], 131, 26], ['hunt', 'search-bench.mjs', ['--set', 'hunt'], 181, 27],
+  ['real', 'search-bench/real.mjs', [], 80, 23], ['wordings', 'search-bench/wordings.mjs', [], 95, 42], ...(record ? [['ladder', 'search-bench.mjs', ['--set', 'ladder'], 184]] : [])]
+  .map(([name, file, args, whole, short]) => ({ name, file, args, takes: quick ? short : whole, jobs: 1 }));
 const threads = Number(val('--threads')) || Math.max(5, os.availableParallelism() >> 2);
 for (let n = BENCHES.length; n < threads; n++) BENCHES.reduce((a, b) => (b.takes / b.jobs > a.takes / a.jobs ? b : a)).jobs++;
 
 const t0 = Date.now(), dir = val('--json');
 if (dir) fs.mkdirSync(dir, { recursive: true });
 const failed = (await Promise.all(BENCHES.map(({ name, file, args, jobs }) => new Promise((done) => {
-  const p = spawn(process.execPath, [path.join(TOOLS, file), ...args, '--jobs', String(jobs), ...(record ? ['--record'] : []), ...(dir ? ['--json', path.join(dir, name + '.json')] : [])], { stdio: ['ignore', 'pipe', 'pipe'] });
+  const p = spawn(process.execPath, [path.join(TOOLS, file), ...args, '--jobs', String(jobs), ...(record ? ['--record'] : quick ? ['--quick'] : []), ...(dir ? ['--json', path.join(dir, name + '.json')] : [])], { stdio: ['ignore', 'pipe', 'pipe'] });
   let said = '';
   for (const s of [p.stdout, p.stderr]) s.on('data', (d) => { said += d; });
   p.on('close', (code) => {

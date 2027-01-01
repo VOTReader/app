@@ -38,7 +38,7 @@ if (flag('--compare')) { compare(val('--compare'), argv[argv.indexOf('--compare'
 
 const { docs: buildDocs, blocks: buildBlocks, engine, kjvVerses, unitKey, ASSETS } = await import('./corpus.mjs');
 const { makeClasses } = await import('./classes.mjs');
-const { askAll, floorOf, sayNew } = await import('./parts.mjs');
+const { askAll, asksOf, endQuick, floorOf, sayNew } = await import('./parts.mjs'), asks = asksOf(BASELINE);
 const REFIND = JSON.parse(fs.readFileSync(path.join(HERE, 'real/refind.json'), 'utf8')).cases;
 const ASKED = JSON.parse(fs.readFileSync(path.join(HERE, 'real/asked.json'), 'utf8'));
 /** @type {any} */ let E, K;
@@ -130,6 +130,7 @@ if (!only || only === 'refind') {
   for (const c of REFIND) parts.push(async () => {
     const want = wanted(c), rows = [];
     for (const way of ['s', 'g', 'w']) {
+      if (!asks(c.id + way)) continue;
       const items = await shown(c[way]);
       rows.push({ part: 'refind', id: c.id + way, kind: c.kind, way, held: c.held, place: placeOf(items, want), ...(c.held ? {} : { q: c[way], want: c.title || c.ref, top: items.slice(0, 5).map(nameOf) }) });
     }
@@ -138,6 +139,7 @@ if (!only || only === 'refind') {
 }
 if (!only || only === 'asked') {
   for (const kind of ['topic', 'story', 'question', 'letter', 'verse', 'typo', 'side']) for (const [i, x] of ASKED[kind].entries()) parts.push(async () => {
+    if (!asks(kind + i)) return [];
     const re = new RegExp(x.e, 'i');
     const items = await shown(x.q);
     // a card opens the place it names: the pattern reads it as "luke 15"
@@ -146,34 +148,39 @@ if (!only || only === 'asked') {
   });
   for (const [i, x] of ASKED.frames.topics.entries()) {
     for (const corpus of ['all', 'scriptures']) parts.push(async () => {
+      const id = (/** @type {string} */ f) => 'frame' + i + corpus[0] + ASKED.frames.forms.indexOf(f), forms = ASKED.frames.forms.filter((/** @type {string} */ f) => asks(id(f)));
+      if (!forms.length) return [];
       const rows = [], items = await shown(x, { corpus }), word = items[0], letters = items.find((it) => it.doc && it.doc.kind !== 'verse' && it.doc.kind !== 'passage') || word;
-      for (const f of ASKED.frames.forms) {
+      for (const f of forms) {
         const bare = /^letters /.test(f) ? letters : word;   // ("letters about X" asks for letters, whatever verse the word alone finds)
         const got = await shown(f.replace('X', x), { corpus });
         const at = bare ? got.findIndex((it) => nameOf(it) === nameOf(bare)) : -1;
-        rows.push({ part: 'asked', id: 'frame' + i + corpus[0] + ASKED.frames.forms.indexOf(f), kind: corpus === 'all' ? 'frame' : 'frame-bible', form: f, place: at < 0 ? null : at + 1, q: f.replace('X', x), want: bare ? nameOf(bare) : '', top: got.slice(0, 5).map(nameOf) });
+        rows.push({ part: 'asked', id: id(f), kind: corpus === 'all' ? 'frame' : 'frame-bible', form: f, place: at < 0 ? null : at + 1, q: f.replace('X', x), want: bare ? nameOf(bare) : '', top: got.slice(0, 5).map(nameOf) });
       }
       return rows;
     });
   }
-  for (const [i, x] of ASKED.famous.entries()) parts.push(async () => {
+  for (const [i, x] of ASKED.famous.entries()) if (asks('famous' + i)) parts.push(async () => {
     const famous = ASKED.famousVerses.map(ref).filter(Boolean), items = await shown(x, { corpus: 'scriptures' });
     const at = items.findIndex((it) => isIt(it, { places: famous, slack: 0 }));
     return [{ part: 'asked', id: 'famous' + i, kind: 'famous', place: at < 0 ? null : at + 1, q: x, want: 'one of the most read verses', top: items.slice(0, 5).map(nameOf) }];
   });
-  for (const [i, x] of ASKED.known.entries()) parts.push(async () => {
+  for (const [i, x] of ASKED.known.entries()) if (asks('known' + i)) parts.push(async () => {
     const items = await shown(x.q, { corpus: 'scriptures' });
     const places = x.v.map(ref).filter(Boolean);
     if (places.length !== x.v.length) throw new Error('known ' + x.q + ': a reference the parser does not read');
     const at = items.findIndex((it) => isIt(it, { places, slack: 0 }));
     return [{ part: 'asked', id: 'known' + i, kind: 'known', place: at < 0 ? null : at + 1, in5: items.slice(0, 5).filter((it) => isIt(it, { places, slack: 0 })).length, q: x.q, want: x.v.join('; '), top: items.slice(0, 5).map(nameOf) }];
   });
-  for (const [i, x] of ASKED.everyday.entries()) parts.push(async () => {
+  for (const [i, x] of ASKED.everyday.entries()) if (asks('everyday' + i)) parts.push(async () => {
     const items = await shown(x);
     return [{ part: 'asked', id: 'everyday' + i, kind: 'everyday', place: items.length ? 1 : null, q: x, want: 'anything', top: items.slice(0, 5).map(nameOf) }];
   });
 }
 const { got, about } = await askAll(parts, ready), rows = got.flatMap((x) => x.rows), ms = got.flatMap((x) => x.ms);
+/** Each row, right when its text is the first thing shown. */
+const found = rows.map((r) => ({ id: r.id, ok: r.place === 1, held: r.held, ...(r.held ? {} : { q: r.q, why: 'wants ' + r.want + ', has ' + r.top[0] }) }));
+endQuick(found);
 
 const sum = (a) => { const at = (n) => a.filter((r) => r.place && r.place <= n).length; return { n: a.length, first: at(1), top3: at(3), top5: at(5), top10: at(10), none: a.filter((r) => !r.place).length }; };
 const line = (label, a) => { const s = sum(a); const pc = (x) => (String(x).padStart(4) + (' ' + Math.round((100 * x) / Math.max(1, s.n)) + '%').padStart(5)); console.log('  ' + label.padEnd(18) + String(s.n).padStart(4) + pc(s.first) + pc(s.top3) + pc(s.top5) + pc(s.top10) + pc(s.none)); };
@@ -200,8 +207,8 @@ console.log('meaning model: ' + about.status + '; init ' + about.initMs + ' ms; 
 if (flag('--misses')) for (const r of rows) if (!r.held && (!r.place || r.place > 5)) console.log('  ' + r.id.padEnd(9) + JSON.stringify(r.q) + ' wants ' + r.want + ' -> ' + (r.place ? '#' + r.place : 'nowhere') + ' | ' + r.top.slice(0, 3).join(' | '));
 if (val('--json')) fs.writeFileSync(val('--json'), JSON.stringify({ score, rows }, null, 1));
 /** The open rows whose text is not the first thing shown. */
-const misses = rows.filter((r) => !r.held && r.place !== 1).map((r) => ({ ...r, why: 'wants ' + r.want + ', has ' + r.top[0] }));
-if (flag('--record')) { fs.writeFileSync(BASELINE, floorOf(score, misses)); console.log('recorded the floor: ' + BASELINE); process.exit(0); }
+const misses = found.filter((r) => !r.held && !r.ok);
+if (flag('--record')) { fs.writeFileSync(BASELINE, floorOf(score, misses, BASELINE, found)); console.log('recorded the floor: ' + BASELINE); process.exit(0); }
 if (!only && fs.existsSync(BASELINE)) {
   const floor = JSON.parse(fs.readFileSync(BASELINE, 'utf8'));
   const drops = [];
