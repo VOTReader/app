@@ -158,11 +158,9 @@ describe('the cards', () => {
 
   it('a text that comes late goes under what he is reading; a verse in another Bible’s words, at the top while he is there', async () => {
     const found = await E.search('humble'), more = (await E.search('shepherd')).results;
-    for (const [what, ready, scrolled, then, first = {}, last = {}] of [['meaningLater', 'whenMeaningReady', 0, ['The Humble', 'Psalm 23:1']], ['othersLate', 'whenWordings', 0, ['Psalm 23:1', 'The Humble']], ['othersLate', 'whenWordings', 300, ['The Humble', 'Psalm 23:1']],
-      // (a line in another tongue, whose Bible had to come: whatever else the first list still waits for)
-      ['othersLate', 'whenWordings', 0, ['Psalm 23:1', 'The Humble'], { meaningLater: true }, { spoken: 'rvr' }]]) {
+    for (const [what, ready, scrolled, then] of [['meaningLater', 'whenMeaningReady', 0, ['The Humble', 'Psalm 23:1']], ['othersLate', 'whenWordings', 0, ['Psalm 23:1', 'The Humble']], ['othersLate', 'whenWordings', 300, ['The Humble', 'Psalm 23:1']]]) {
       const model = late(ready, () => true);
-      vi.spyOn(E, 'search').mockResolvedValueOnce({ ...found, [what]: true, ...first }).mockResolvedValue({ ...found, results: [...more, ...found.results], ...last });
+      vi.spyOn(E, 'search').mockResolvedValueOnce({ ...found, [what]: true }).mockResolvedValue({ ...found, results: [...more, ...found.results] });
       await search('humble');
       expect(cards()).toEqual(['The Humble']);
       document.querySelector('.screen-scroll').scrollTop = scrolled;
@@ -170,6 +168,16 @@ describe('the cards', () => {
       expect([what, scrolled, ...cards()]).toEqual([what, scrolled, ...then]);
       vi.restoreAllMocks();
     }
+  });
+
+  it('a line in another tongue, its Bible on the way: nothing is shown for it until that is there', async () => {
+    const found = await E.search('humble'), bible = late('whenWordings', () => true);
+    vi.spyOn(E, 'search').mockResolvedValueOnce({ ...found, results: [], comes: true }).mockResolvedValue(found);
+    await search('humble');
+    expect([cards(), document.body.textContent.includes('Searching…')]).toEqual([[], true]);
+    await bible.come();
+    expect(cards()).toEqual(['The Humble']);
+    vi.restoreAllMocks();
   });
 });
 

@@ -40,18 +40,18 @@ const READ = new WeakMap();
 /** The longest a line waits for its Bible (1.5 MB) to come, and no line after it does: it is found when the Bible is there (`coming`). */
 export const COMES_MS = 6000;
 /** The Bible a line has waited for in vain. */ let waitedFor = '';
-/** @param {string} code @returns {Promise<{ verses: Verse[], coming?: Promise<boolean> }>} none where the Bible will not come */
+/** @param {string} code @returns {Promise<{ verses: Verse[], coming?: Promise<boolean>, gone?: boolean }>} `gone`: the Bible did not come */
 async function versesOf(code) {
   const held = () => /** @type {any} */ (globalThis)['BIBLE_' + code.toUpperCase()];
   if (!held()) {
-    const load = Promise.resolve(loadTranslation(code)).then(() => { waitedFor = ''; return !!held(); }, () => false);
+    const load = Promise.resolve(loadTranslation(code)).then(() => !!held(), () => false).finally(() => { waitedFor = ''; });
     /** @type {any} */ let timer = 0;
     const here = await Promise.race([load, new Promise((done) => { timer = setTimeout(() => done('late'), waitedFor === code ? 0 : COMES_MS); })]);
     clearTimeout(timer);
     if (here === 'late') { waitedFor = code; return { verses: [], coming: load }; }
   }
   const bible = held();
-  if (!bible) return { verses: [] };
+  if (!bible) return { verses: [], gone: true };
   const had = READ.get(bible);
   if (had) return { verses: had };
   const all = /** @type {Verse[]} */ ([]);
@@ -87,12 +87,12 @@ function marksIn(text, typed, says) {
 /** @typedef {{ place: Verse['place'], text: string, says: boolean, marks: Array<[number, number]> }} Found */
 /**
  * The verses that have a line: word for word, the best known first, else those with nearly all its words. `marks`: where.
- * `coming`: the Bible is not there yet, and resolves when it is.
- * @param {string} line @param {string} code @returns {Promise<{ found: Found[], coming?: Promise<boolean> }>}
+ * `coming`: the Bible is not there yet, and resolves when it is; `gone`: it did not come.
+ * @param {string} line @param {string} code @returns {Promise<{ found: Found[], coming?: Promise<boolean>, gone?: boolean }>}
  */
 export async function inItsBible(line, code) {
-  const { verses, coming } = await versesOf(code);
-  return { found: verses.length ? foundIn(line, verses) : [], coming };
+  const { verses, ...late } = await versesOf(code);
+  return { found: verses.length ? foundIn(line, verses) : [], ...late };
 }
 
 /** @param {string} line @param {Verse[]} verses @returns {Found[]} */

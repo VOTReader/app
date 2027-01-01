@@ -164,7 +164,7 @@ describe('a line typed in Spanish, Greek or Hebrew', () => {
     expect(await found('Jehová te guardará', { corpus: 'volumes' })).toEqual([]);
   });
 
-  it('a Bible that is slow to come holds no search up for long, and has the line when it is there', async () => {
+  it('a Bible that is slow to come is waited for, with nothing in its place; one that does not come is said', async () => {
     const q = 'Jehová te guardará', file = () => document.querySelector('script[src*="bible-rvr"]');
     delete g.BIBLE_RVR;
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
@@ -172,15 +172,22 @@ describe('a line typed in Spanish, Greek or Hebrew', () => {
       const first = E.search(q, { translation: 'bsb' });
       for (let i = 0; i < 50 && !file(); i++) await vi.advanceTimersByTimeAsync(20);
       await vi.advanceTimersByTimeAsync(7000);
-      expect(await first).toMatchObject({ othersLate: true });
-      // (nor does the next one wait)
+      expect(await first).toMatchObject({ comes: true, results: [] });
+      // (the next one knows at once)
       const next = E.search(q, { translation: 'bsb' });
       await vi.advanceTimersByTimeAsync(200);
-      expect(await next).toMatchObject({ othersLate: true });
+      expect(await next).toMatchObject({ comes: true, results: [] });
       const there = E.whenWordings();
       g.BIBLE_RVR = SPOKEN.BIBLE_RVR;
       /** @type {any} */ (file()).dispatchEvent(new Event('load'));
       expect([await there, await found(q)]).toEqual([true, [['Psalms 1:1', 'rvr', 'Jehová te guardará']]]);
+      delete g.BIBLE_RVR;
+      const fails = () => { const f = /** @type {any} */ (file()); f.dispatchEvent(new Event('error')); f.remove(); };
+      fails();
+      const last = E.search(q, { translation: 'bsb' });
+      for (let i = 0; i < 50 && !file(); i++) await vi.advanceTimersByTimeAsync(20);
+      fails();
+      expect(await last).toMatchObject({ without: ['scriptures'], results: [] });
     } finally { vi.useRealTimers(); g.BIBLE_RVR = SPOKEN.BIBLE_RVR; }
   });
 });

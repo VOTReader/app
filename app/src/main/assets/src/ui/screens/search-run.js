@@ -217,6 +217,8 @@ export function useSearchRun({ q: qTrim, settings, box, keep = false, atTop = ()
        how many it holds. Measured the same as each side's own search (tools/search-bench/real.mjs, 'one pass'). */
     const run = (/** @type {boolean} */ quiet) => pickEngine().search(q, { ...searchedWith, limit: SEARCH_TOTAL_LIMIT, perVolume: /\s/.test(q) ? SEARCH_LIMIT : 0, signal: ctl ? ctl.signal : undefined }).then((/** @type {any} */ r) => {
       if (stale || (quiet && r.error)) return;
+      // (a line in Spanish, Greek or Hebrew, whose Bible is on its way: the search goes on until it is there)
+      if (r.comes) { pickEngine().whenWordings().then(() => { if (!stale) run(quiet); }); return; }
       // SRCH4: include the matched synonyms (when synonym search is on) so the
       // snippet highlights the word that actually surfaced the verse.
       const SD = /** @type {any} */ (window).VotSearchData;
@@ -239,9 +241,8 @@ export function useSearchRun({ q: qTrim, settings, box, keep = false, atTop = ()
          reader: the list keeps its order, and the texts the meaning adds come under it (`late`). */
       const shown = quiet && box.last && box.last.memo === memo && box.last.state.results.length ? box.last.state : null;
       /* ...but a verse another Bible words as typed is what he looks for: when that alone was late, the finished list is this one with
-         it in its place, and is shown while he stands at the top. So is a line in another tongue (`spoken`), for which the list was
-         only what English words came near it. */
-      const whole = shown && atTop() && (r.spoken || (shown.othersLate && !done.othersLate && shown.meaningLater === done.meaningLater && !shown.late));
+         it in its place, and is shown while he stands at the top. */
+      const whole = shown && atTop() && shown.othersLate && !done.othersLate && shown.meaningLater === done.meaningLater && !shown.late;
       const next = shown && !whole ? { ...shown, meaningLater: done.meaningLater, othersLate: done.othersLate, late: done.results.slice(0, LATE_FROM) } : done;
       const commit = () => {
         if (!r.error) box.last = { memo, q, typed, state: next };
