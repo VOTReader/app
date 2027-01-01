@@ -313,6 +313,8 @@ function App() {
     // What a friend's link took the place of (screen-routes' __openGarden, __openPlan).
     if (o && o.gardenPage) { setGardenPage(o.gardenPage); if (o.garden) GardenPosStore.set(o.gardenPage); }
     if (o && 'plansAt' in o) putPlanNav(o.plansAt);
+    // The footnote or the verse's sheet the Scripture Web was opened from (screen-routes' __openScriptureWeb).
+    if (o && o.left) readingHost().reopen({ sourceScreen: o.screen, sourceBookId: o.bookId, sourceChapterNum: o.chapterNum, sourceLetterId: o.letterId, sourceStudyChapterId: o.studyChapterId, ...o.left });
   };
   // Each way to Reading plans opens the list; a page that a plan's reading returns to comes back with Back.
   const goPlans = () => { const plansAt = planNavNow(); goReadingPlans(); setNavOrigin((o) => ({ ...o, plansAt })); openPlanNav([]); };

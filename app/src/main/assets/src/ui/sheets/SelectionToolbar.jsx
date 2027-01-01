@@ -1559,7 +1559,7 @@ function Toolbar({ onLinkRequest, onNoteRequest, onNavigate, onChosen }) {
   if (about) {
     return (
       <VerseSheet {...about} onTab={(tab) => setAbout({ ...about, tab })} onClose={() => setAbout(null)} onNavigate={onNavigate}
-        onWeb={about.web ? () => { setAbout(null); /** @type {any} */ (window).__openScriptureWeb(about.web); } : null} />
+        onWeb={about.web ? (sheet) => { setAbout(null); /** @type {any} */ (window).__openScriptureWeb(about.web, { sheet }); } : null} />
     );
   }
   if (copyFallback) {

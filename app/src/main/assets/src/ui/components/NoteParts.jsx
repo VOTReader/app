@@ -126,7 +126,7 @@ export function useNoteParts({ fn, ref: given = '', open = true, lookup, onRef, 
   const pages = ref && typeof splitCompoundRef === 'function' ? splitCompoundRef(ref) : [];
   const doors = ref ? webDoorsOf(ref) : [];
   const openPage = () => { if (onInAppLink) { if (face.page) openInAppPage(face.page, face.url, onInAppLink); else onInAppLink(face.link); } };
-  const openWeb = (/** @type {any} */ start) => { if (onLeave) onLeave(); /** @type {any} */ (window).__openScriptureWeb(start); };
+  const openWeb = (/** @type {any} */ start) => /** @type {any} */ (window).__openScriptureWeb(start);
   if (ref) {
     // several passages: each one's own name opens its chapter
     if (!many && pages.length && onGoToRef) parts.acts.push(<NoteAct key="read" icon="book" label="Read chapter" open={pages.length > 1 ? panel === 'read' : undefined} onClick={() => (pages.length > 1 ? toggle('read') : goToRef(pages[0]))} />);
