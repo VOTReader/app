@@ -341,6 +341,19 @@ describe('a toast', () => {
       expect(onUndo).toHaveBeenCalledTimes(1);
       expect(el.classList.contains('show')).toBe(false);
     });
+
+    it('Undo pressed by key gives the focus back to the verse he marked, and the verse comes back on screen', () => {
+      vi.useFakeTimers();
+      document.body.insertAdjacentHTML('beforeend', '<span id="verse" tabindex="-1">15</span>');
+      const verse = document.getElementById('verse'), undo = () => /** @type {HTMLElement} */ (document.querySelector('.vot-undo-btn'));
+      verse.scrollIntoView = vi.fn(); verse.focus();
+      showUndoToast('vot-toast-undo', 'Highlighted', () => {});
+      vi.advanceTimersByTime(1000);
+      undo().focus(); undo().click();
+      expect(document.activeElement).toBe(verse);
+      expect(verse.scrollIntoView).toHaveBeenCalledTimes(1);
+      verse.remove(); vi.useRealTimers();
+    });
   });
 });
 

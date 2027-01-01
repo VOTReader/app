@@ -15,6 +15,7 @@
    takes away. utils/root-exit-toast.js ("press back again") draws its own.
    ═══════════════════════════════════════════════════════════════════════ */
 
+import { focusPlace } from './focus-return.js';
 import { sharedState } from './shared-state.js';
 
 /** @type {{ hideTimers: Map<string, ReturnType<typeof setTimeout>>, onHide: Map<string, () => void>, shownAt: Map<string, number>, seq: number, emptyTimers?: Map<string, ReturnType<typeof setTimeout>>, sayTimers?: Map<string, ReturnType<typeof setTimeout>> }} */
@@ -249,8 +250,15 @@ export function showUndoToast(id, text, onUndo, { label = 'Undo', durationMs = 5
   undo.type = 'button';
   undo.className = 'vot-undo-btn';
   undo.textContent = label;
-  undo.addEventListener('click', () => {
+  /** @type {HTMLElement | null} */
+  let place = null;   // the verse, the row: where he stands once the change is over
+  setTimeout(() => { const on = /** @type {HTMLElement} */ (document.activeElement); if (on && on !== document.body && !el.contains(on)) place = on; }, TOAST_SAY_MS);
+  undo.addEventListener('click', (ev) => {
+    const held = document.activeElement === undo;
     onUndo();
+    // The button goes under his focus, which fell on the page's title; and the keys' way to it left the verse screens behind.
+    if (held && place && !place.closest('[inert], [aria-hidden="true"]') && focusPlace(place) && !ev.detail)
+      place.scrollIntoView({ block: place.getBoundingClientRect().height > innerHeight / 2 ? 'start' : 'center' });
     hideToast(id);
   }, { once: true });
   el.appendChild(undo);
