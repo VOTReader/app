@@ -84,7 +84,7 @@ describe('suggest', () => {
   });
   it('a passage by its name as it is written, never by a reference; a book; a place of the app by any of its names', () => {
     expect(said('sermon on')).toEqual(['passage: Sermon on the Mount | Matthew 5-7']);
-    expect(said("noah's")).toEqual(["passage: Noah's Ark | Genesis 6:9"]);
+    expect(said("noah's")).toEqual(["passage: Noah’s Ark | Genesis 6:9"]);
     expect(said('psalm 2')).toEqual([]);
     expect(said('green pas'), 'one of the Psalms is a psalm').toEqual(['passage: Green Pastures | Psalm 23:2']);
     expect(said('gen')[0]).toBe('book: Genesis | Book');

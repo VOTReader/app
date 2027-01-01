@@ -90,7 +90,7 @@ function answers(n, q, words, whole) {
 
 /** A passage's name as it is written: "Sermon on the Mount", and a line of one verse "The Lord will fight for you". @param {string} key @param {any} np */
 const named = (key, np) => key.replace(np.verseStart && !np.verseEnd && key.split(' ').length > 3 ? /^[a-z]|\b(?:i|god|lord|jesus|christ)\b/g : /(?:^| (?!(?:of|the|and|at|in|to|on|a|his) ))[a-z]/g,
-  (c) => (c[0] === ' ' ? c.toUpperCase() : c[0].toUpperCase() + c.slice(1)));
+  (c) => (c[0] === ' ' ? c.toUpperCase() : c[0].toUpperCase() + c.slice(1))).replace(/'/g, '\u2019');
 
 /** The clause of a verse that holds the typed words. @param {string} text @param {string[]} words */
 function clause(text, words) {
