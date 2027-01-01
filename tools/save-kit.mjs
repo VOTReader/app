@@ -199,6 +199,41 @@ export const shown = (page, words) => until(page, `${words} in front of the read
 /** All that the app has told the reader in this document. @param {import('puppeteer').Page} page @returns {Promise<string[]>} */
 export const told = (page) => page.evaluate(() => /** @type {any} */ (window).__told);
 
+/** The service worker looks after this page. @param {import('puppeteer').Page} page */
+export const controlled = (page) => until(page, 'the service worker has the page', () => !!navigator.serviceWorker.controller);
+/** A release goes out, and the browser finds it. It is asked again until it does: an ask while the app's own is on its way gets that
+ *  one's answer, which may be from before the release. Installed, it takes over when the browser lets the old worker go, and at
+ *  times that is when the old one's 30 idle seconds are over: after two of them it is stopped here. @param {import('puppeteer').Page} page @param {App} app @param {Parameters<App['publish']>[0]} [what] */
+export async function release(page, app, what) {
+  app.publish(what);
+  const cdp = await page.createCDPSession(), /** @type {Map<string, any>} */ versions = new Map();
+  cdp.on('ServiceWorker.workerVersionUpdated', (/** @type {any} */ e) => {
+    for (const v of e.versions) {
+      versions.set(v.versionId, v);
+      if (v.status !== 'installed') continue;
+      setTimeout(() => {
+        if (versions.get(v.versionId).status !== 'installed') return;
+        for (const old of versions.values()) if (old.status === 'activated' && old.registrationId === v.registrationId) void cdp.send('ServiceWorker.stopWorker', { versionId: old.versionId }).catch(() => {});
+      }, 2000);
+    }
+  });
+  await cdp.send('ServiceWorker.enable');
+  await page.evaluate(() => {
+    const w = /** @type {any} */ (window); w.__same = true;
+    window.addEventListener('vot:before-update-reload', () => { w.__same = false; });
+    void (async () => {
+      const r = /** @type {ServiceWorkerRegistration} */ (await navigator.serviceWorker.getRegistration()); let found = false;
+      r.addEventListener('updatefound', () => { found = true; });
+      while (!found) { await r.update().catch(() => {}); await new Promise((next) => setTimeout(next, 100)); }
+    })();
+  });
+}
+/** The release is on screen, and ready. @param {import('puppeteer').Page} page @param {number} build */
+export async function cameUp(page, build) {
+  await until(page, `release ${build} is on screen`, (/** @type {string} */ b) => document.querySelector('meta[name="walk-build"]')?.getAttribute('content') === b, String(build));
+  await up(page);
+}
+
 /** In the page: selects words, as a finger does, and says when the bar that comes up over them has this button. The bar comes a
  *  moment after the words are chosen, and not at all when a page drawn again took the choice away: then they are chosen again,
  *  each time with twice the patience. @param {string | null} id the mark to select, null for words without one @param {string} button @param {string} word */
