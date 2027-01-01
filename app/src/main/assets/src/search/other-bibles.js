@@ -18,13 +18,13 @@ import { searchWorker } from './worker-client.js';
 import { KEPT_MS } from './wordings.js';
 import { alignClasses, alignScore } from './align.js';
 import { REPRINT_KINDS } from './ranking.js';
-import { asLine, standsAlone } from './worth.js';
+import { asLine, standing } from './worth.js';
 import { lineAsCompared, textAsCompared, asTyped, printsAs, namesIn } from './compared.js';
 
 /** @typedef {import('./wordings.js').Ask} Ask */
 /** @typedef {import('./wordings.js').Answer} Answer */
-/** @typedef {{ place: [string, number, number], in: string, text: string, how: 'line'|'near'|'words', cov: number, span: number, stands: boolean, names: string[] }} Other
- *   a verse, the translation it is shown in and its text there; `cov`: how much of the line it holds; `span`: the words the typed ones stand in; `stands`: by themselves (worth.js);
+/** @typedef {{ place: [string, number, number], in: string, text: string, how: 'line'|'near'|'words', cov: number, span: number, stands: number, names: string[] }} Other
+ *   a verse, the translation it is shown in and its text there; `cov`: how much of the line it holds; `span`: the words the typed ones stand in; `stands`: what it counts that they stand there by themselves (worth.js);
  *   `names`: His Name as it is printed there, when the line says it */
 
 /** Typed words, at least, for a line to be looked for with its slips. */
@@ -117,7 +117,7 @@ function shownIn(ask, line, cls, a) {
     const x = says.map((s) => ({ ...s, as: printsAs(raw, s.say[1].split(' ').slice(s.say[2], s.say[3]), !!his(s.say[0])) })).sort((p, q) => q.as - p.as || his(q.say[0]) - his(p.say[0]))[0];
     // (a word printed in two is one there: wordings.js)
     const [, text, a, z] = x.say, words = text.split(' ');
-    return { place: v.place, in: x.say[0], text: text.replace(/\u00a0/g, ' '), how, cov: x.cov, span: z - a, stands: standsAlone(words.slice(0, a).join(' '), words.slice(a, z).join(' ')), names: namesIn(line, text) };
+    return { place: v.place, in: x.say[0], text: text.replace(/\u00a0/g, ' '), how, cov: x.cov, span: z - a, stands: standing(words.slice(0, a).join(' '), words.slice(a, z).join(' ')), names: namesIn(line, text) };
   };
   if (a.line.length) return a.line.map((v) => pick(v, 'line'));
   // THE LINE WITH ITS SLIPS: one verse far ahead of every other, or a few that say the same (the gospels); one his own Bible words

@@ -15,6 +15,7 @@ import { searchData } from './search-data.js';
 import { dataFile } from './data-file.js';
 import { lemma } from './passage.js';
 import { kjvEncode } from './tokenize.js';
+import { TWIN_SEP } from './kjv-twin.js';
 
 /** One step of a verse's digit in the file. */
 export const WORTH_STEP = 0.2;
@@ -30,8 +31,10 @@ const TOPIC_LEAD = 4;
 const MANY = 3;
 /** ...a verse that says it only in another wording than the one shown worth this much of itself ("be fruitful and multiply":
  *  Genesis 1:28 before Jeremiah 23:3, that says "increase" here). */
-const NOT_SHOWN = 0.5, BEGINS = 1.5, STANDS = 2;
-/** ...and is taken to be as long as verses are: how long it is as he has it says nothing of the line. */
+const NOT_SHOWN = 0.5, BEGINS = 1.5;
+/** ...a saying of its own there, to the end of its sentence or to a smaller stop. */
+const STANDS = 2, PAUSES = 1.4;
+/** ...and, when that is not the King James's (kjv-twin.js), is taken to be as long as verses are. */
 const USUAL = 25;
 /** ...and by this many or fewer, it is those verses' own. */
 const FEW = 2;
@@ -128,11 +131,11 @@ export function worthOf(book, ch, v) {
 
 /** What a verse is worth for a line it says: how much it is read, how much of it the line is ("Thou shalt not kill." before the list
  *  of commandments in Romans 13:9), and whether it begins with it, or with it after "for" or "and" ("You shall not covet your neighbor’s
- *  house"), and whether it stands there by itself. @param {number} worth @param {number} typed @param {number} words  the verse's @param {boolean} begins @param {boolean} stands */
-export const asLine = (worth, typed, words, begins, stands) => (1 + worth) * Math.min(1, typed / Math.max(1, words)) ** 0.25 * (begins ? BEGINS : 1) * (stands ? STANDS : 1);
-/** Whether a line is a saying of its own in a text ("Woman, why are you weeping?"), or its sentence goes on ("Why are you weeping and breaking
- *  my heart?"). @param {string} before  the text before it @param {string} line  the line, to the next word */
-export const standsAlone = (before, line) => !/[\p{L}\p{N}]\s*$/u.test(before) && /[.?!;:][^\p{L}\p{N}]*$/u.test(line);
+ *  house"), and whether it stands there by itself (standing). @param {number} worth @param {number} typed @param {number} words  the verse's @param {boolean} begins @param {number} [stands] */
+export const asLine = (worth, typed, words, begins, stands = 1) => (1 + worth) * Math.min(1, typed / Math.max(1, words)) ** 0.25 * (begins ? BEGINS : 1) * stands;
+/** What it counts for a line to be a saying of its own in a text ("Woman, why are you weeping?"), 1 when the words around it go on
+ *  ("Why are you weeping and breaking my heart?"). @param {string} before  the text before it @param {string} line  the line, to the next word */
+export const standing = (before, line) => (/[\p{L}\p{N}]\s*$/u.test(before) ? 1 : /[.?!][^\p{L}\p{N}]*$/u.test(line) ? STANDS : /[^\p{L}\p{N}\s]\s*$/u.test(line) ? PAUSES : 1);
 /** The texts a verse may begin as: a psalm's first also without the title some Bibles print in it ("A Psalm of David. The LORD is my shepherd").
  *  @param {string} text @param {string} book @param {number} verse */
 export const openings = (text, book, verse) => (book === 'psalms' && verse === 1 ? text.split(/(?<=[.”])\s+/).map((_, i, all) => all.slice(i).join(' ')) : [text]);
@@ -203,12 +206,15 @@ export function byWorth(ctx) {
   const said = (/** @type {string} */ id) => (rank.has(keyOf(docLookup[id])) && faint(id) ? Math.max(scoreMap[id], joins) : scoreMap[id]);
   const lineWorth = (/** @type {string} */ id) => {
     const d = docLookup[id], much = worthOf(d.bookId, d.chapterNum, d.verseNum);
-    if (ctx.runInKjv.has(id)) return asLine(much, ctx.typedTokens.length, USUAL, false, false) * NOT_SHOWN;
+    if (ctx.runInKjv.has(id)) {
+      // (the King James's own words: how much of them the line is, and whether the verse begins and ends with it)
+      const t = [...ctx.eng.docTokens(id, d), TWIN_SEP], at = ctx.runAt[id], n = ctx.typedTokens.length, a = t.lastIndexOf(TWIN_SEP, at) + 1, z = t.indexOf(TWIN_SEP, at);
+      return (z < 0 ? asLine(much, n, USUAL, false) : asLine(much, n, z - a, at - a < 2, at + n === z ? STANDS : 1)) * NOT_SHOWN;
+    }
     const words = openings(d.text || '', d.bookId, d.verseNum).map((t) => kjvEncode(t).length);
     const from = words.find((n) => { const at = ctx.runAt[id] - (words[0] - n); return at >= 0 && at < 2; });
     const t = d.text || '', a = ctx.eng.tokenPlace(t, ctx.runAt[id]), z = ctx.eng.tokenPlace(t, ctx.runAt[id] + ctx.typedTokens.length);
-    const stands = a >= 0 && standsAlone(t.slice(0, a), t.slice(a, z < 0 ? undefined : z));
-    return asLine(much, ctx.typedTokens.length, from || words[0], !!from, stands);
+    return asLine(much, ctx.typedTokens.length, from || words[0], !!from, a < 0 ? 1 : standing(t.slice(0, a), t.slice(a, z < 0 ? undefined : z)));
   };
   rungs.forEach((x, i) => { if (i && x >= rungs[i - 1]) rungs[i] = rungs[i - 1] * (1 - 1e-9); });   // (two that scored the same stand in the new order as well)
   const by = new Map(verses.map((/** @type {string} */ id) => [id, line ? lineWorth(id) : worth(docLookup[id], said(id))]));

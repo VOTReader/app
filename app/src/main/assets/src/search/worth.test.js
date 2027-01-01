@@ -2,7 +2,7 @@
 import { describe, it, expect, beforeAll, afterAll, afterEach } from 'vitest';
 import SHIPPED from '../../search-worth.json';
 import './search-tables.fixture.js';
-import { byWorth, isTopicWord, keepTopic, setWorth, standsAlone, topicKey, topicVerses, topicWords, worthOf } from './worth.js';
+import { byWorth, isTopicWord, keepTopic, setWorth, standing, topicKey, topicVerses, topicWords, worthOf } from './worth.js';
 
 const T = { worth: { genesis: ['0a'], matthew: ['z0'], psalms: ['55'] }, topics: { worry: '1.1.1 2.1.2', 'end tim': '0.1.2' } };
 /** The run's state as the stages hand it on: five texts found by the words, a letter among the verses. */
@@ -13,7 +13,7 @@ const run = (/** @type {any} */ over = {}) => {
   return {
     p: { phrase: null, must: [], mustNot: [] }, keyword: true, options: {}, wanted: 'light',
     scoreMap: { l: 20, g1: 10, g2: 9, p1: 8, x: 1 }, docLookup: { ...docs }, rankedIds: ['l', 'g1', 'g2', 'p1', 'x'], matchedTerms: {}, units: [{ term: 'light', literal: true }], runAt: {}, typedTokens: ['light'], heldWhole: [], runInKjv: new Set(),
-    eng: { tokenPlace: (/** @type {string} */ t, /** @type {number} */ at) => { const w = [...t.matchAll(/[a-z]+/gi)][at]; return w ? w.index : -1; }, isStopTerm: (w) => w === 'the', index: () => ({ getStoredFields: (id) => stored[id] }), verseIds: () => new Map([['matthew:1:1', 'm1'], ['psalms:1:2', 'p2']]) },
+    eng: { docTokens: () => [], tokenPlace: (/** @type {string} */ t, /** @type {number} */ at) => { const w = [...t.matchAll(/[a-z]+/gi)][at]; return w ? w.index : -1; }, isStopTerm: (w) => w === 'the', index: () => ({ getStoredFields: (id) => stored[id] }), verseIds: () => new Map([['matthew:1:1', 'm1'], ['psalms:1:2', 'p2']]) },
     ...over,
   };
 };
@@ -135,9 +135,20 @@ describe('byWorth', () => {
     byWorth(c);
     expect(order(c)).toEqual(['b', 'a', 'c']);
   });
-  it('by itself: a mark before it, and its sentence ends with it', () => {
+  it('by itself: a mark before it, and its sentence ends with it, or pauses', () => {
     const line = [['“Woman, ', 'why are you weeping?” '], ['', 'Come and see.'], ['be troubled; ', 'do not be afraid; '], ['“', 'Why are you weeping and '], ['', 'Trust in the LORD, '], ['Tell me ', 'why are you weeping?']];
-    expect(line.map(([before, said]) => standsAlone(before, said))).toEqual([true, true, true, false, false, false]);
+    expect(line.map(([before, said]) => standing(before, said))).toEqual([2, 2, 1.4, 1, 1.4, 1]);
+  });
+  it('of two that say it only in the King James\u2019s words, the one that is it there ("Thou shalt not kill." for "You shall not murder.")', () => {
+    const verse = (verseNum, text) => ({ kind: 'verse', bookId: 'psalms', chapterNum: 1, verseNum, text });
+    setWorth({ worth: { psalms: ['a5a'] }, topics: {} });
+    const kjv = { a: 'for this you shall not commit adultery you shall not kill you shall not steal', b: 'you shall not kill', c: 'you have heard it said you shall not kill' }, own = { a: 'one two', b: 'you shall not murder', c: 'three' };
+    const toks = Object.fromEntries(Object.entries(kjv).map(([k, t]) => [k, [...own[k].split(' '), '|', ...t.split(' ')]]));
+    const at = { a: 2 + 1 + 7, b: 4 + 1, c: 1 + 1 + 5 }, base = run();
+    const c = run({ heldWhole: ['a', 'b', 'c'], wanted: 'you shall not kill', typedTokens: ['you', 'shall', 'not', 'kill'], scoreMap: { a: 9, b: 8, c: 7 }, rankedIds: ['a', 'b', 'c'], runAt: at, runInKjv: new Set(['a', 'b', 'c']),
+      docLookup: { a: verse(1, own.a), b: verse(2, own.b), c: verse(3, own.c) }, eng: { ...base.eng, docTokens: (/** @type {string} */ id) => toks[id] } });
+    byWorth(c);
+    expect(order(c)).toEqual(['b', 'c', 'a']);
   });
   it('a longer line as well ("honour thy father and thy mother"); a verse that is the line before one that has it in it ("Thou shalt not kill.")', () => {
     const verse = (chapterNum, verseNum, text = 'honor your father and mother and live long') => ({ kind: 'verse', bookId: 'genesis', chapterNum, verseNum, text });
