@@ -8500,7 +8500,7 @@ section+.ans-saved-note{margin-top:24px} /* it speaks of the marks below, not of
 .ans-foot-nav>.ans-row{padding:14px 12px 14px 16px;border: 1px solid var(--line);border-radius:var(--r-card);background:var(--surface-1)}
 .ans-foot-nav>.ans-row .ans-row-sub:first-child{font-family:var(--font-ui);font-size:var(--ts-label);font-weight:500;letter-spacing:var(--track-label);text-transform:uppercase;color: var(--label)}
 .vot-large-text .ans-foot-nav>.ans-row .ans-row-sub:first-child{font-size:min(var(--ts-label),7.4vw);overflow-wrap:break-word}   /* COMMANDMENT stood past its card at 300 % */
-.ans-foot-nav>.ans-row .ans-row-title{margin-top:5px;font-size:var(--ts-sheet);font-weight:500}
+.ans-foot-nav>.ans-row .ans-row-title{margin-top:5px;font-size:min(var(--ts-sheet),9vw);font-weight:500}
 .ans-foot-nav>.ans-row+.ans-row{margin-top:10px}
 .ans-end-step{margin-top:10px}
 .vot-large-text .ans-end-step{grid-template-columns:minmax(0,1fr)}   /* 300 %: "All answers" stood off the side */
