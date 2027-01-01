@@ -118,14 +118,18 @@ describe('registerServiceWorker — P7pwa visibility-gated reload', () => {
     const settle = () => new Promise((r) => setTimeout(r, 0));
     beforeEach(() => { vi.spyOn(document, 'hidden', 'get').mockReturnValue(false); sessionStorage.clear(); });
 
-    it('REPRO: the page stays; once the worker is back and the last of it saved, it reloads, and calls it no update', async () => {
+    it('REPRO: the page stays and asks for the worker when Chrome is done deleting, not before; once it is back and the last of it saved, it reloads, and calls it no update', async () => {
       const save = vi.spyOn(DataSafety, 'saveLatest').mockResolvedValue('unchanged');
       const register = vi.spyOn(navigator.serviceWorker, 'register');
       registerServiceWorker();
       navigator.serviceWorker.controller = null;
+      vi.useFakeTimers({ toFake: ['setTimeout'] });
       controllerChangeHandler();
-      await settle();
-      expect([reloadSpy.mock.calls.length, save.mock.calls.length, register.mock.calls.length]).toEqual([0, 0, 2]);
+      await vi.advanceTimersByTimeAsync(1000);
+      const soon = register.mock.calls.length;   // asked for at once, the site's storage answered nothing more until Chrome was started again (12-31)
+      await vi.advanceTimersByTimeAsync(9000);
+      vi.useRealTimers();
+      expect([soon, reloadSpy.mock.calls.length, save.mock.calls.length, register.mock.calls.length]).toEqual([1, 0, 0, 2]);
       navigator.serviceWorker.controller = {};
       controllerChangeHandler();
       expect(reloadSpy, 'not before the copy').not.toHaveBeenCalled();

@@ -56,6 +56,9 @@ import { whenLineFree, lineTaken } from './opening.js';
 const HOLD_SETTLE_MS = 400;
 /** The most a held reload waits for those writes to land. */
 const HOLD_WRITES_CAP_MS = 3000;
+/** The worker is not asked for while Chrome is still deleting the site: asked at once, its storage gave no answer until Chrome itself was started
+ *  again (the caches every time, so no update came; the library too in the first seconds after a start). 60 ms were enough on a PC (12-31). */
+const CLEARING_MS = 5000;
 
 /** Every store's newest write has landed or failed, or the cap passed. Never rejects. */
 function _writesLanded() {
@@ -156,7 +159,7 @@ function _register() {
     if (!controllerNow) {
       cleared = true;
       StorageHealth.setDatabaseClosed(true);
-      register().catch(() => { /* 'online' tries again */ });
+      setTimeout(() => { if (!navigator.serviceWorker.controller) register().catch(() => { /* 'online' tries again */ }); }, CLEARING_MS);
       return;
     }
     // first controller, and the build the page loaded: nothing stale to reload onto
