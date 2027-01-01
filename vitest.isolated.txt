@@ -4,7 +4,6 @@
 # under VOT_VITEST_FAST=1 belongs here. One path per line; see the end of vitest.config.js (network ln1, 2026-10-05).
 app/src/main/assets/lazy-loader.test.js
 app/src/main/assets/service-worker.test.js
-app/src/main/assets/src/components/ErrorBoundary.test.jsx
 app/src/main/assets/src/search/cache.test.js
 app/src/main/assets/src/search/semantic.test.js
 app/src/main/assets/src/search/worker-warm.test.js
