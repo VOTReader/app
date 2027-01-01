@@ -10,7 +10,7 @@
  * — up to 13 characters by the end of a block. The wash slid into the previous
  * clause and resnapped at each new block (owner report 2026-08-12).
  *
- * Nothing caught it. smoke.js checks only that the row's BLOCK exists;
+ * Nothing caught it. The smoke walk of then checked only that the row's BLOCK exists;
  * validate-schemas has no AUDIO_SYNC coverage at all; the unit suite drives a
  * hand-written 3-row fixture. This gate is the missing assertion.
  *

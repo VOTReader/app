@@ -6,7 +6,7 @@
 # pins: it rewrites the SHA *and* the trailing `# vN` comment together.
 #
 # Everything here is a PULL REQUEST, never an auto-merge — CI's full gate
-# (build, lint, typecheck, vitest, smoke:ci, data validators) is what decides
+# (build, lint, typecheck, vitest, the walks, data validators) is what decides
 # whether a bump is safe, and the owner merges.
 
 version: 2

@@ -24,7 +24,7 @@
      why        who found it, or what it guards
    A run that checks nothing fails. Exit 1 on any failing case, with a line each.
 
-   Local: `npm run e2e:search` (after `npm run build`). CI: a step after the build.
+   Local: `npm run walks -- search` (after `npm run build`).
    Serves its own tree on an OS-assigned port (e2e-read-serve.mjs serveOwnTree).
    ─────────────────────────────────────────────────────────────────── */
 import puppeteer from 'puppeteer';

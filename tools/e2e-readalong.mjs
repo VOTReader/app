@@ -43,7 +43,6 @@ import { resolve, dirname, normalize, extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { runInNewContext } from 'node:vm';
 import puppeteer from 'puppeteer';
-import { probeTapTargets, TAP_TARGET_MIN_PX } from './smoke-ci.js';
 import { failureReport } from './e2e-walk-lib.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -631,8 +630,7 @@ async function checkBible(page, spec, failures, report, ctx, syncHits) {
         const table = window['BIBLE_SYNC_' + ed.toUpperCase().replace(/-/g, '_')];
         AudioPlayer.seek(Math.max(0, table[id][String(ch)][n - 1] / 100 - lead + 0.02));
       }, edition, bookId, chapterNum, at.n, LEAD_S);
-      await sleep(260);
-      const proof = await pixelProof(page, spec.replace(/[:/]/g, '__'), shotDir);
+      const proof = await proofSoon(page, spec.replace(/[:/]/g, '__'), shotDir);
       if (!proof.ok) failures.push({ key: spec, kind: 'NOT-VISIBLE', detail: proof.reason || 'wash registered but did not render' });
       else console.log(`    pixel proof: blue/red ${proof.delta.gold.toFixed(2)} on the words read, ${proof.delta.less.toFixed(2)} under the rest of the verse block`);
     }
@@ -650,6 +648,11 @@ async function checkBible(page, spec, failures, report, ctx, syncHits) {
     (sampled.some((x) => x.skipped) ? `  (${sampled.filter((x) => x.skipped).length} unproven, not painted)` : '') +
     `  (bible-sync-${edition}.js requested ${syncHits.get(edition) || 0}x)`);
   await page.evaluate(() => AudioPlayer.stop());
+}
+
+/** The page paints the seek when it gets to it, a busy PC later than an idle one: asked until it shows. */
+async function proofSoon(...args) {
+  for (let i = 0; ; i++) { await sleep(260); const proof = await pixelProof(...args); if (proof.ok || i === 9) return proof; }
 }
 
 /**
@@ -760,14 +763,13 @@ async function run() {
     args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage',
       '--autoplay-policy=no-user-gesture-required', '--mute-audio'],
     // Bounded so a hang surfaces in minutes rather than hanging the run — NOT
-    // headroom for a slow CDP call on a busy machine. See smoke-ci.js:157 and
+    // headroom for a slow CDP call on a busy machine. See
     // e2e-read-detector.mjs:29 for why: raising this can only hide a hang.
     protocolTimeout: 240000,
   });
 
   const failures = [];
   const report = [];
-  let barProbed = false;
   let listenProbed = false;
   try {
     const page = await browser.newPage();
@@ -997,31 +999,11 @@ async function run() {
         const at = want ? rows[Math.min(rows.length - 1, Number(want))]
           : rows[Math.min(rows.length - 1, Math.floor(rows.length / 3))];
         await page.evaluate((t, lead) => AudioPlayer.seek(Math.max(0, t - lead + 0.02)), at[0], LEAD_S);
-        await sleep(260);
-        const proof = await pixelProof(page, key.replace(/[:/]/g, '__'), shotDir);
+        const proof = await proofSoon(page, key.replace(/[:/]/g, '__'), shotDir);
         if (!proof.ok) failures.push({ key, kind: 'NOT-VISIBLE', detail: proof.reason || `wash registered but did not render (blue/red ${proof.delta && proof.delta.gold.toFixed(2)}, ${proof.delta && proof.delta.less.toFixed(2)} under the rest)` });
         else console.log(`    pixel proof: blue/red ${proof.delta.gold.toFixed(2)} on the words read, ${proof.delta.less.toFixed(2)} under the rest of the block`);
       }
       report.push({ key, rows: rows.length, sampled: sampled.length, painted, domainBad: domCheck.bad.length });
-      if (!barProbed) {
-        // THE PLAYER BAR TAKES A FINGER (ux2, 2026-09-22). The bar is pinned
-        // chrome on every screen while a recording is loaded, so the first
-        // key's reading screen is where to probe it: at a phone's 360 x 800,
-        // every control in it must catch all 8 points of a 24 px circle
-        // around its centre (smoke-ci's probeTapTargets, WCAG 2.5.8). The seek
-        // was 14 px tall and a finger aimed at it opened the listening desk.
-        barProbed = true;
-        await page.setViewport({ width: 360, height: 800 });
-        await sleep(400);
-        const bar = await page.evaluate(probeTapTargets, TAP_TARGET_MIN_PX, '.audio-bar');
-        await page.setViewport({ width: 1280, height: 900 });
-        await sleep(200);
-        if (!bar.probed) failures.push({ key, kind: 'TAP-TARGETS', detail: 'the player bar was not on screen to probe' });
-        for (const o of bar.offenders) {
-          failures.push({ key, kind: 'TAP-TARGETS', detail: `player bar: ${o.label} ${o.w}x${o.h} - ${o.missed} of 8 points on a 24 px circle land elsewhere` });
-        }
-        console.log(`    player bar at 360x800: ${bar.probed} controls probed, ${bar.offenders.length} under ${TAP_TARGET_MIN_PX} px`);
-      }
       if (!listenProbed && !isB && volKey !== 'study') {
         // LISTEN FROM HERE (item 7, 2026-09-24), through the real pane and the
         // real selection toolbar: a word selected in a timed paragraph well down

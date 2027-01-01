@@ -55,7 +55,7 @@ source builds, but your commits leave them alone: they come once per update, in 
   stale bundles after a rebuild. A dev server that can expose the tree on the LAN is a defect.
 - The service worker caches aggressively. For a clean slate in the preview, run the snippet under "Preview
   clean-slate" in CLAUDE.md.
-- `npm run e2e:read`, `npm run e2e:readalong` and `npm run e2e:restore-fresh` start their own servers on
+- The walks (`npm run walks`) start their own servers on
   OS-assigned ports. Nothing needs to be running first. Never give an e2e harness a fixed port: a reused port once
   let a gate pass while serving another worktree's files.
 - On Windows, run npm from Git Bash (PowerShell blocks `npm.ps1`).

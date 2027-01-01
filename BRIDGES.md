@@ -267,7 +267,7 @@ callback. The Kotlin side calls `webView.evaluateJavascript("window.__foo(...)")
 ### `__votResourceErrs`
 - **Setter:** `index.html:45` — `window.__votResourceErrs = []` at startup
 - **Mutator:** an inline `addEventListener('error', ...)` that pushes failed `<script>` / `<link>` / `<img>` URLs into the array
-- **Consumer:** `tools/smoke.js` reads it during the harness run (`report.resourceErrors.total`)
+- **Consumer:** none now: the walks hear of a file that is not there from their own server (`tools/walk-kit.mjs`)
 
 ---
 
@@ -526,11 +526,6 @@ The Kotlin host calls these through `JsBridge.callOptional` (`window.__x && wind
 - **Hook DAG** for App()-level hooks: the comment block at the App()
   hook-call site in `index.html` (single source of truth for hook
   call order). Bridges from those hooks are listed above by setter.
-- **Smoke harness:** `tools/smoke.js`'s `EXPECTED_GLOBALS` list covers
-  free-variable globals (vendor + stores + components etc.), not the
-  `window.__` bridges. A future smoke extension could add an
-  `EXPECTED_BRIDGES` table that runs `typeof window.__X === 'function'`
-  after App() mounts; that's a separate task (Q2.x or later).
 - **For Android bridges in `MainActivity.kt`:** the Kotlin side has
   a parallel list of `@JavascriptInterface` methods (the JS → Kotlin
   direction). The `window.__on*Result` / `__on*Complete` callbacks in

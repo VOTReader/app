@@ -15,18 +15,16 @@ D:/VOTReader-studio/
 ├── ARCHITECTURE.md                    # system reference
 ├── README.md, CONTRIBUTING.md         # front door; build / test / land / coordinate
 ├── docs/                              # subsystem docs; docs/archive/ = closed plans (PLAN.txt, UPLIFT-PLAN.txt, …)
-├── package.json, package-lock.json    # esbuild + eslint + puppeteer (smoke-ci) deps
+├── package.json, package-lock.json    # esbuild + eslint + puppeteer (the walks) deps
 ├── .githooks/pre-push                 # a push to main goes through npm run ship; git config core.hooksPath .githooks
 ├── tools/
 │   ├── build.py                       # emits bundle-a.js
 │   ├── preview-server.py              # serves with Cache-Control: no-store
-│   ├── smoke.js                       # 13-screen render walk + annotation round-trips
-│   ├── smoke-ci.js                    # U16 — runs smoke.js headless (puppeteer) headless
+│   ├── walks.mjs                      # the browser walks: the one list, and what runs them
 │   ├── validate-schemas.js            # Format A/B/C/D/E data validator + CLI runner
 │   ├── sync-sw-version.js             # content-hash CACHE_VERSION (build:sw)
 │   ├── check-corpus-version.js        # U3 — CORPUS_VERSION enforcement gate
-│   ├── sync-csp-hashes.js             # U10 — CSP script-src sha256 sync (build:csp)
-│   └── SMOKE.md                       # smoke harness docs
+│   └── sync-csp-hashes.js             # U10 — CSP script-src sha256 sync (build:csp)
 ├── app/src/main/
 │   ├── assets/
 │   │   ├── index.html                 # boot infra + data constants + bundle load sequence (App() lives in src/app.jsx)

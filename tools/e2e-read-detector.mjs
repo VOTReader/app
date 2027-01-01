@@ -27,8 +27,8 @@
    served CACHE_VERSION not matching the tree under test, and by three of
    four request logs being completely empty during runs that "passed". A
    gate that can report green about a tree it never loaded is worse than a
-   gate that flakes. Its two siblings each bind their own ephemeral port
-   (e2e-readalong.mjs:122, smoke-ci.js); this one took the convention and
+   gate that flakes. Its sibling binds an ephemeral port of its own
+   (e2e-readalong.mjs); this one took the convention and
    not the design. Never reintroduce a fixed port here.
 
    The port fix makes a collision impossible; it does not make the run PROVE
@@ -150,9 +150,8 @@ const browser = await puppeteer.launch({
   // What IS settled, and the reason to leave this number alone: raising a ceiling
   // cannot help a hang. The response is not late, it is never coming. Raise it and
   // you buy a longer wait for the same failure while hiding the shape that
-  // identifies it. smoke-ci.js:157 already says this ('a hang consumes whatever
-  // timeout it's given (600s was hit too)') and pairs its ceiling with a retry
-  // loop. If this fires, look for an orphaned CDP call -- not at the machine.
+  // identifies it: a hang consumes whatever timeout it is given (600 s was hit
+  // too). If this fires, look for an orphaned CDP call -- not at the machine.
   protocolTimeout: 240000,
 });
 /* An isolated storage partition per run. `browser.newPage()` would share the

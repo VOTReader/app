@@ -54,7 +54,7 @@ Not to be reopened without new evidence (the index of landed phases heads HISTOR
 3. **Run `check_balance.py` after every batch edit**, above all on agent-generated or transcribed text. `npm run check` does it too when a file in `src/data/` changed.
 4. **Footnote NKJV text uses decimal verse markers** (`"19. text 20. text"`) for multi-verse refs, never Unicode superscripts (`¹⁹text ²⁰text`): mixed formats fall through to white text instead of the gold `verse-sup`.
 5. **Blobs: never `FileReader.readAsArrayBuffer()` or `readAsDataURL()` on anything over 1 MB.** It loads the whole blob into heap and runs out of memory on budget devices (2-3 GB RAM). `URL.createObjectURL(blob)` for playback and images, `blob.stream()` for streaming, `blob.slice()` for parts. The only exception is the export path (W2.6), which takes blobs one at a time with size guards.
-6. **esbuild targets `--target=chrome108`** on build:b/c/d/w/css and the corpus/data minify (`tools/minify-bundle.mjs`), and the floor is a HARD contract for **runtime APIs**: esbuild lowers syntax but cannot polyfill. Guard an API newer than Chromium 108 with feature detection, or raise the floor deliberately; an unguarded one is a silent black screen. Verify boots with `smoke:ci` or a modern-WebView emulator. **Safari's floor is 16.4** (iOS/iPadOS 16.4): bundle-d holds regex lookbehinds older Safari cannot parse, and such a browser gets index.html's "too old" message. build:css also targets `safari16.4,ios16.4`, so esbuild writes the `-webkit-` prefixes; `app.css` does not.
+6. **esbuild targets `--target=chrome108`** on build:b/c/d/w/css and the corpus/data minify (`tools/minify-bundle.mjs`), and the floor is a HARD contract for **runtime APIs**: esbuild lowers syntax but cannot polyfill. Guard an API newer than Chromium 108 with feature detection, or raise the floor deliberately; an unguarded one is a silent black screen. Verify boots with `npm run walks -- start pages` (pages takes away what is newer than the floor) or a modern-WebView emulator. **Safari's floor is 16.4** (iOS/iPadOS 16.4): bundle-d holds regex lookbehinds older Safari cannot parse, and such a browser gets index.html's "too old" message. build:css also targets `safari16.4,ios16.4`, so esbuild writes the `-webkit-` prefixes; `app.css` does not.
 
 ## Editing principles
 
@@ -94,7 +94,7 @@ The full flow is CONTRIBUTING.md §5; `npm run check -- list` names every check 
 
 ## Working-directory health check
 
-Setup, build and preview: CONTRIBUTING.md §2. Preview only via `tools/preview-server.py` (`.claude/launch.json` points the preview tool at it): plain `python -m http.server` serves stale bundles after a rebuild, and the preview server binds **127.0.0.1 only**, so don't add a host flag. Smoke by hand: paste `tools/smoke.js` into the page console, call `votSmoke()` and expect PASS on every line. npm runs in Git Bash (PowerShell's execution policy blocks `npm.ps1`).
+Setup, build and preview: CONTRIBUTING.md §2. Preview only via `tools/preview-server.py` (`.claude/launch.json` points the preview tool at it): plain `python -m http.server` serves stale bundles after a rebuild, and the preview server binds **127.0.0.1 only**, so don't add a host flag. Does it boot and draw: `npm run walks -- start pages`. npm runs in Git Bash (PowerShell's execution policy blocks `npm.ps1`).
 
 ## Where everything else lives
 

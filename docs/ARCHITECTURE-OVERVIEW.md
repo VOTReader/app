@@ -219,8 +219,8 @@ every runtime asset survives the APK's ignore list.
 | Service worker | `assets/service-worker*.test.js`, `assets/lazy-loader.test.js` | `npm test` |
 | Build and gate tools, bundle membership | `tools/*.test.js` | `npm test` |
 | Search quality (thousands of remembered lines and questions, each bench with its floor) | `tools/search-bench.mjs` and `tools/search-bench/` | `npm run bench:search`, `bench:tri`, `bench:hunt`, `bench:ladder`, `bench:answers` |
-| Headless smoke | `tools/smoke.js`, `tools/smoke-ci.js`; described in `tools/SMOKE.md` | `npm run smoke:ci` |
-| End to end (puppeteer) | `tools/e2e-*.mjs` | `npm run e2e:read`, `e2e:readalong`, `e2e:restore-fresh` |
+| Every page opens | `tools/e2e-start.mjs`, `tools/e2e-pages.mjs` on `tools/walk-kit.mjs` | `npm run walks -- start pages` |
+| End to end (puppeteer) | `tools/e2e-*.mjs` | `npm run walks` |
 | Kotlin (shell, bridge contract, native audio) | `app/src/test/kotlin/com/votreader/sacredui/`, for example `BridgeContractTest.kt` | `./gradlew :app:testDebugUnitTest` |
 | Python data tools | `test_*.py` at the root, for example `test_check_balance.py` and `test_preview_server.py` | `python -m unittest` |
 | Manual device walk | `tools/n1-smoke-walk.md` | by hand |

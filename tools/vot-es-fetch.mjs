@@ -6,7 +6,7 @@
  *
  * The site is a Wix SPA: the post body is NOT in the served HTML and the blog API answers 403,
  * so the only honest reader is a real renderer. Puppeteer is already a devDependency here
- * (smoke:ci uses it), so this adds no new dependency.
+ * (the walks use it), so this adds no new dependency.
  *
  * Writes _ocr_out/spanish/posts/<slug>.json  { slug, url, title, category, paragraphs, words }
  * and is idempotent: a slug whose file already exists is skipped, so an interrupted run

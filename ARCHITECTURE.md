@@ -292,7 +292,7 @@ Firefox on Android is in no column: its handles are a part of the page to it, an
 
 Two traps, both Safari's: a point on an absolutely placed pseudo-element of an INLINE box counts as a point of the whole paragraph, so a mark in the running text has its tap area in a child element (`.fn-tap`), never in `::after`; and a caret at the end of a wrapped line has no box (`caretBox` takes the letter beside it).
 
-`npm run e2e:select` drags a handle as an iPhone does (`tools/select-driver.mjs`), in Chrome or, with `SELECT_WEBKIT`, in Safari's engine.
+`npm run walks -- select` drags a handle as an iPhone does (`tools/select-driver.mjs`), in Chrome or, with `SELECT_WEBKIT`, in Safari's engine.
 
 ### 17.7e Selection-toolbar lifecycle
 
@@ -905,7 +905,7 @@ Corbin: a plan is "a self-contained container while they are reading", and it is
 - **The recordings have one Matthew, the app two pages of it** (the Bible's `matthew-plain`, the Study Bible's `matthew`):
   `utils/audio-track.js` `recordedBookId` names the recording's.
 
-The gate, by hand: `npm run e2e:plans` lives with a plan for weeks and checks after each case that the reader's own reading has not moved.
+The gate, by hand: `node tools/e2e-plans.mjs` lives with a plan for weeks and checks after each case that the reader's own reading has not moved.
 
 ### 18.16 ErrorBoundary
 
@@ -1027,7 +1027,7 @@ before editing — this section is the map, not the contract):
   `~N min` index chips, count-aware `✓ ×N` read marks.
 - **Verification rule:** jsdom has no layout and a non-compositing page
   (hidden tab, undisplayed Browser pane) delivers no geometry/IO — the ONLY
-  faithful end-to-end check is `npm run e2e:read`
+  faithful end-to-end check is `npm run walks -- read`
   (`tools/e2e-read-detector.mjs`, headless compositing Chromium). This drove
   out the IDB-registration P0 the unit suite could not see.
 - Deliberately absent: skim indicator (owner-HELD, BACKLOG [21]);
@@ -1076,7 +1076,7 @@ Poetry blocks need `lineBounds`: consecutive lines are separate `<div>`s whose `
 1. **`hooks/use-audio-follow.test.js`, `utils/audio-listening.test.js`** and the walk `readalong` stand here now; the first of this layer drove the real `AudioPlayer` through a fake media element with a hand-drained frame source, so the glide's timestamps are exact. The lease rules, both settings gates, the binary search at its boundaries, the mapper's silent `null`, the clear-on-unresolvable paths, the Bible key path and the Format B projection are each RED-proven. What it CANNOT see: it uses a hand-written fixture and a clock the test sets, so a timeline uniformly offset by three seconds passes every assertion in the file.
 2. **`tools/check-audio-sync.js`** (~150 ms) asserts every shipped span starts and ends on a word boundary in the CURRENT domain. Deliberately not membership in a regenerated fragment set: correct-but-coarser rows from an older extractor would fail that at 66% and demand a GPU re-align of data that is already right, and a gate asking for that gets bypassed. What it CANNOT see: anything about time.
 3. **`tools/e2e-readalong.mjs`** plays real audio in a real browser and asserts the comparison whose absence let the 2026-08-12 drift ship — `blockEl.textContent === segmentsDomText(...)`, the offline domain against the browser's. It serves cached bytes under the real release URL (CSP judges the URL, so it must not change) honouring Range requests, seeks row-by-row while paused rather than playing twenty minutes, and proves the wash RENDERS by reading back its own screenshot — every other layer passes in a world where `::highlight(vot-reading)` was deleted from the stylesheet.
-4. **`tools/smoke.js`'s Read-along wiring** step checks the contract in the real app without playing anything, and now checks the offsets too rather than only that the block exists.
+4. **`npm run walks -- readalong`** plays recordings in the real app and checks that the words light with the voice.
 
 `utils/reader-text.test.jsx` is the Format B analogue of layer 2 and 3 combined, on a sample of the letters that has every kind of block and sign: it renders them through the real views and demands that the text the marks, links and read-along count in is the text on the page, letter for letter.
 

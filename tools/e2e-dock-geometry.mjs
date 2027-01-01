@@ -33,7 +33,7 @@
  * It cannot see a control whose size grows past its stand-in: the sizes are the measured ones, and a
  * redesign that changes them must change them here.
  *
- * Run: npm run e2e:dock (no server, ~5 s). Exit 0 all pass, 1 any failure (each one printed).
+ * Run: npm run walks -- dock (no server, ~5 s). Exit 0 all pass, 1 any failure (each one printed).
  */
 import puppeteer from 'puppeteer';
 import { readFileSync } from 'node:fs';

@@ -45,8 +45,7 @@ npm run test                  # vitest: the *.test.js(x) files under src/, the a
 - The hooks live in `.githooks/`, and nothing checks your commits until `core.hooksPath` points at them.
   The first line of the block above prints the setting, or sets it on a fresh clone. On this machine it is already
   set, for every worktree (CONTRIBUTING.md §1).
-- To check a boot by hand, paste `tools/smoke.js` into the page console and call `votSmoke()`. `npm run smoke:ci`
-  runs the same walk headless.
+- To check a boot: `npm run walks -- start pages` opens the app as somebody new has it, and then every page of it.
 
 ## Repository layout
 
@@ -61,7 +60,7 @@ app/src/main/assets/          the app itself (web)
   src/stores/ src/hooks/ src/renderer/ src/search/ src/utils/
   src/ui/                     screens/, components/, sheets/, screen-routes.jsx, the _entry-*.js bundle entries
 app/src/main/java/com/votreader/sacredui/   the Android shell (MainActivity.kt; AppInterface.kt is the JS bridge)
-tools/                        build scripts, gates, smoke and e2e harnesses, alignment and audio-sync pipelines
+tools/                        build scripts, gates, the browser walks, alignment and audio-sync pipelines
 .githooks/                    what a commit and a push to main are checked for, in seconds
 .github/workflows/            deploy-web.yml (main to GitHub Pages, five times a day or at once)
 docs/                         subsystem docs; docs/archive/ holds finished plans
@@ -113,7 +112,7 @@ boot. Three more, the corpora, load the first time something needs them, and the
 | `ARCHITECTURE.md` | deep reference: annotations, COLLECTIONS, navigation, read-along, audio, lazy corpora | |
 | `BRIDGES.md` | every `window.__*` bridge between bundles | change it in the same commit as the bridge |
 | `docs/` | subsystem docs: `docs/ARCHITECTURE-OVERVIEW.md` (a one-hour tour for a new developer), `docs/DATA-FORMATS.md` (the corpus data formats), `docs/FILE-STRUCTURE.md` (the directory tour), `docs/AUDIO-MANAGER.md`, `docs/OCR-PIPELINE.md`, `docs/PLAY.md` (Google Play: what is built, what is left) | a finished plan moves to `docs/archive/`, with a line in `docs/archive/README.md` |
-| `tools/SMOKE.md`, `tools/n1-smoke-walk.md` | the smoke harness; the manual device walk | |
+| `tools/n1-smoke-walk.md` | the manual device walk | |
 | `VENDORED-LIBS.md` | the vendored libraries and what the APK ships | |
 | `AGENTS.md` | a pointer to CLAUDE.md for tools that auto-load AGENTS.md | |
 

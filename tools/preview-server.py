@@ -16,7 +16,7 @@ It listens on 127.0.0.1 ONLY. Until 2026-09-03 it bound `("", PORT)`, and an
 empty host is INADDR_ANY: the whole served tree, directory listings included,
 answered on every interface for anyone on the Wi-Fi. A dev server that can
 LAN-expose the tree is a defect (the project's other dev servers,
-tools/smoke-ci.js and tools/e2e-readalong.mjs, already listen on loopback).
+tools/e2e-read-serve.mjs for every walk, already listen on loopback).
 test_preview_server.py holds this contract in pre-commit and CI; there is
 deliberately no host argument.
 

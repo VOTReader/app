@@ -151,10 +151,10 @@ export const settle = (code) => code.replace(ASKED, (_all, name, sign, kind) => 
   .replaceAll('Object.prototype.hasOwnProperty.call(', 'Object.hasOwn(');   // the same question, shorter (both floors have it)
 /** What bundle-b hands over: the names of its entry's Object.assign(window, …). bundle-d reads window.__lent, which bundle-b sets after them, as
  *  it starts: without bundle-b it does not run at all, so for its code they are always there. For bundle-b's own code they are there once it has
- *  started, and nothing in it asks before that: a name asked for too early would stop the app at every start (`npm run smoke:ci`). @returns {string[]} */
+ *  started, and nothing in it asks before that: a name asked for too early would stop the app at every start (`npm run walks -- start`). @returns {string[]} */
 export const handedOver = () => namesSet(LENDER);
 /** What bundle-d itself puts on the page as it ends its start. Its code runs after that, all but what stands at the top of a module; a name
- *  asked for there would stop the app at every start, so `npm run smoke:ci` tells. @returns {string[]} */
+ *  asked for there would stop the app at every start, so `npm run walks -- start` tells. @returns {string[]} */
 export const ownNames = () => namesSet(BORROWER);
 /** What index.html's own scripts set before bundle-d starts. */
 export const OF_THE_PAGE = ['TRANSLATION_OPTIONS', 'window.__loadBibleCorpus', 'window.__loadMatthewCorpus', 'window.__loadVotCorpus'];

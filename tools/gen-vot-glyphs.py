@@ -4,7 +4,7 @@ WHY. The interface face, EB Garamond and the Reading Fonts carry Latin text only
 count's square, the tab card's vertical ellipsis, the clear-search cross, the ornament star, play and
 disclosure triangles, check marks, arrows), and a glyph a face lacks falls through to whatever the device
 has: Cambria Math and Segoe UI Symbol on Windows, Noto Sans Symbols on Android, nothing on a bare Linux.
-tools/e2e-phone-fit.mjs (F1) fails on any face the app does not ship.
+tools/e2e-pages.mjs fails on any face the app does not ship.
 
 WHAT. One small woff2 (fonts/vot-glyphs.woff2, ~4 KB) subset from DejaVu Sans (free licence,
 fonts/LICENSE-DejaVu.txt; the search glyph from DejaVu Sans Mono, the download arrow from DejaVu Serif), and

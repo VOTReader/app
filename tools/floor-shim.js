@@ -6,7 +6,7 @@
  * builds clean, passes every test on a current Chrome and throws on a reader's older one. tsc's ES2020 lib catches
  * some of it in typed code; nothing caught web APIs or untyped receivers (the audit's 24 probes).
  *
- * smoke-ci.js's floor leg removes everything below BEFORE the app's first script runs and walks the app again; any
+ * e2e-pages.mjs removes everything below BEFORE the app's first script runs and opens every page so; any
  * page error, console error or crashed screen fails it. Feature-detected code (typeof x === 'function' ? ...) takes
  * its fallback there, as it would on the floor. Not covered: syntax (esbuild lowers it), CSS, and Safari's floor.
  *
