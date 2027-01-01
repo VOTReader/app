@@ -31,9 +31,9 @@ strip of pages does not carry it off.
 FIND IN THIS LETTER. The ⋯ menu's (utils/page-menu.js) opens the same pill with a text field where the search words sit. What
 the reader types is found by the same findPlaces over the same text and marked with the same highlights (typedFind: the words
 typed, a phrase of them, small words dropped among real ones); Enter steps to the next place, Shift+Enter the previous one, ×
-or Escape / Android Back (the modal registry) closes it, and "No matches" says so in the count's own place. The first place is
-the first one from where the reader is reading (the top of the view as the field opened). Closing it, a new unit or a new
-search landing ends it: nothing of it outlives the unit it was typed in.
+or Escape / Android Back (the modal registry) closes it, and "No matches" says so in the count's own place, with Search where
+the arrows were. The first place is the first one from where the reader is reading (the top of the view as the field opened).
+Closing it, a new unit or a new search landing ends it: nothing of it outlives the unit it was typed in.
 ═══════════════════════════════════════════════════════════════════════ */
 
 import { scrollBehavior } from '../../utils/reduced-motion.js';
@@ -714,6 +714,11 @@ export function FindInUnit({ anchor, unitId, mainRef, beforeRef, noun = 'letter'
     // The field with its count, then up, down and Done in words: "[faith  2 of 7]  ^ v  Done".
     const where = 'Find in this ' + noun;
     const status = !typed ? '' : !count ? 'No matches' : (Math.max(0, cur) + 1) + ' of ' + count;
+    const searchIt = () => {
+      window.navHandoff.set('pendingSearchQuery', q.trim());
+      closeAsk();
+      window.__goSearch();
+    };
     const onKey = (/** @type {any} */ e) => {
       if (e.key !== 'Enter' || e.isComposing) return;
       e.preventDefault();
@@ -745,8 +750,9 @@ export function FindInUnit({ anchor, unitId, mainRef, beforeRef, noun = 'letter'
         />
         <span className={'find-pill-count' + (typed && !count ? ' find-pill-none' : '')} role="status" aria-live="polite">{status}</span>
         </div>
+        {typed && !count && window.__goSearch ? <button type="button" className="find-pill-done" onClick={searchIt}>Search</button> : <>
         <button type="button" className="find-pill-btn" aria-label="Previous place" disabled={!typed || !count} onClick={() => go(-1)}><UiIcon name="up" /></button>
-        <button type="button" className="find-pill-btn" aria-label="Next place" disabled={!typed || !count} onClick={() => go(1)}><UiIcon name="down" /></button>
+        <button type="button" className="find-pill-btn" aria-label="Next place" disabled={!typed || !count} onClick={() => go(1)}><UiIcon name="down" /></button></>}
         <button type="button" className="find-pill-done" onClick={closeAsk}>Done</button>
       </div>,
       document.body
