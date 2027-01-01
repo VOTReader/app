@@ -270,9 +270,9 @@ export function switchSongVersion(id, opts) {
  * @returns {boolean}
  */
 export function setShuffle(on) {
-  const src = _source;
+  const bar = _pendingRestore, src = bar || _source;
   const cur = _state.queue[_state.qi];
-  if (_pendingRestore || !src || src.mode !== 'songs' || !_isSong(cur)) return false;
+  if (!src || src.mode !== 'songs' || !_isSong(cur)) return false;
   const want = !!on;
   const seed = want ? _newSeed() : 0;
   /** @type {any} */
@@ -290,10 +290,15 @@ export function setShuffle(on) {
   }
   const queue = _songTracks(songQueue(desc));
   if (!queue.length || queue[0].url !== cur.url) return false;
-  _setSource(desc);
-  _state.queue = queue;
-  _state.qi = 0;
-  _syncMediaSessionActions();
+  if (bar) {   // a restored bar: Play builds the queue from this
+    _setPendingRestore({ ...desc, qi: 0 });
+    _state.shuffle = want;
+  } else {
+    _setSource(desc);
+    _state.queue = queue;
+    _state.qi = 0;
+    _syncMediaSessionActions();
+  }
   _persist();
   _notify();
   return true;

@@ -357,16 +357,17 @@ export function AudioManagerSheet({ open, state, onClose }) {
   );
   const repeat = state.repeat || 'off';
   const nextRepeat = repeat === 'off' ? 'all' : repeat === 'all' ? 'one' : 'off';
+  const mixed = state.sourceMode !== 'songs';   // readings among the songs: neither shuffled nor repeated
   const songDock = songId ? (
     <div className="np-dock">
       <Scrubber state={state} marks={null}>{known ? <SongNext song={song} queue={queue} qi={qi} onOpen={() => setSheet('upnext')} /> : null}</Scrubber>
       <div className="audio-manager-transport np-transport is-song" aria-label="Playback controls">
-        <button type="button" className={'np-flat' + (state.shuffle ? ' is-on' : '')} role="switch" aria-checked={!!state.shuffle} aria-label="Shuffle" onClick={() => AudioPlayer.setShuffle(!state.shuffle)}><ShuffleIcon /></button>
+        <button type="button" className={'np-flat' + (state.shuffle ? ' is-on' : '')} role="switch" aria-checked={!!state.shuffle} aria-label="Shuffle" disabled={mixed} onClick={() => AudioPlayer.setShuffle(!state.shuffle)}><ShuffleIcon /></button>
         <button type="button" className="audio-manager-round" onClick={() => AudioPlayer.prev()} aria-label="Previous song"><PrevIcon /></button>
         {play}
         <button type="button" className="audio-manager-round" onClick={() => AudioPlayer.next()} disabled={known && upcoming < 1 && repeat !== 'all'} aria-label="Next song"><NextIcon /></button>
         <button type="button" className={'np-flat' + (repeat !== 'off' ? ' is-on' : '')}
-          aria-label={repeat === 'one' ? 'Repeat: this song' : repeat === 'all' ? 'Repeat: all songs' : 'Repeat: off'}
+          aria-label={repeat === 'one' ? 'Repeat: this song' : repeat === 'all' ? 'Repeat: all songs' : 'Repeat: off'} disabled={mixed}
           onClick={() => AudioPlayer.setRepeat(nextRepeat)}><RepeatIcon one={repeat === 'one'} /></button>
       </div>
     </div>

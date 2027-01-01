@@ -420,7 +420,7 @@ export function useWholeQueue(state, open) {
     let on = true;
     AudioPlayer.peekRestored().then((whole) => { if (on && whole) setSeen(whole); });
     return () => { on = false; };
-  }, [restoring, open]);
+  }, [restoring, open, state.shuffle]);
   if (restoring && seen) return { ...seen, known: true };
   return { queue: Array.isArray(state.queue) ? state.queue : [], qi: state.qi, known: !restoring };
 }
