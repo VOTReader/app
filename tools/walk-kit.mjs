@@ -279,14 +279,15 @@ async function belongings() {
   const title = (document.querySelector('h1') || { textContent: '' }).textContent, id = location.pathname.slice(1);
   /** @param {number} i @param {string} kind @param {string} color @param {number} a @param {number} b */
   const mark = (i, kind, color, a, b) => { const id = ['m', i, color, a].join('-'); w.AnnotationStore.add(at[i].key, { id, groupId: id, kind, color, start: a, end: b, text: at[i].text.slice(a, b) }); return id; };
-  ['yellow', 'green', 'pink', 'red', 'orange', 'blue', 'purple', 'teal', 'brown', 'gray'].forEach((c, k) => mark(0, ['highlight', 'underline', 'squiggle'][k % 3], c, k * 5, k * 5 + 4));
+  const words = [...at[0].text.matchAll(/\S+/g)], first = (/** @type {string} */ t) => t.slice(0, t.slice(0, 41).lastIndexOf(' '));   // whole words, as a finger chooses them
+  ['yellow', 'green', 'pink', 'red', 'orange', 'blue', 'purple', 'teal', 'brown', 'gray'].forEach((c, k) => mark(0, ['highlight', 'underline', 'squiggle'][k % 3], c, words[k].index, words[k].index + words[k][0].length));
   const book = w.NotebookStore.add('Steadfast');
   for (const [i, body] of /** @type {[number, string][]} */ ([[1, 'Be steadfast. He strengthens the weak.'], [2, '']])) {
     await new Promise((r) => setTimeout(r, 10));   // one after the other: the lists are in the order of their times
-    const g = mark(i, 'highlight', 'yellow', 0, 40);
-    w.NoteStore.set(g, { color: 'yellow', fullText: at[i].text.slice(0, 40), keys: [at[i].key], body, notebookIds: i === 1 && book ? [book.id || book] : [] });
+    const t = first(at[i].text), g = mark(i, 'highlight', 'yellow', 0, t.length);
+    w.NoteStore.set(g, { color: 'yellow', fullText: t, keys: [at[i].key], body, notebookIds: i === 1 && book ? [book.id || book] : [] });
   }
-  w.persistLink({ type: 'letter', key: at[1].key, label: title, collection: 'Volume Two', letterId: id, text: at[1].text.slice(0, 40), preview: at[1].text.slice(0, 40), start: 0, end: 40 },
+  w.persistLink({ type: 'letter', key: at[1].key, label: title, collection: 'Volume Two', letterId: id, text: first(at[1].text), preview: first(at[1].text), start: 0, end: first(at[1].text).length },
     { type: 'bible', key: 'bible:john:15:5', label: 'John 15:5', bookId: 'john', chapter: 15, verse: 5, verseEnd: 5, preview: 'I am the vine, you are the branches.' });
   w.BookmarkStore.add({ id: 'b1', hlKey: at[0].key, label: title, thought: '' });
   const cv = document.createElement('canvas'); cv.width = 320; cv.height = 200; /** @type {any} */ (cv.getContext('2d')).fillRect(0, 0, 320, 200);
