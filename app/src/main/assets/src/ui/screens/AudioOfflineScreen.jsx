@@ -221,21 +221,22 @@ function _collectionLabel(volKey) {
 }
 
 /**
- * What is on the phone, the free space, a bar; on both tabs.
+ * What is on the phone, the free space, a bar; on both tabs. With nothing there yet, the free space alone.
  * @param {{ used: number, songs: number, free: number }} props
  */
 function StorageCard({ used, songs, free }) {
-  const all = used + Math.max(0, free);
+  const room = free >= 0 ? formatBytes(free) + ' free' : '';
+  if (!used) return room ? <div className="ui-card dl-store"><strong className="dl-store-big">{room}</strong></div> : null;
   return (
     <div className="ui-card dl-store">
       <div className="dl-store-top">
-        <strong className="dl-store-big">{used ? formatBytes(used) : 'Nothing yet'}</strong>
-        {free >= 0 ? <span className="dl-store-free">{formatBytes(free) + ' free'}</span> : null}
+        <strong className="dl-store-big">{formatBytes(used)}</strong>
+        {room ? <span className="dl-store-free">{room}</span> : null}
       </div>
-      <p className="dl-store-line">{used ? [deviceCopy('On this phone · plays offline'), songs && songs < used ? 'songs ' + formatBytes(songs) : ''].filter(Boolean).join(' · ') : deviceCopy('On this phone')}</p>
-      {free >= 0 ? (
+      <p className="dl-store-line">{[deviceCopy('On this phone · plays offline'), songs && songs < used ? 'songs ' + formatBytes(songs) : ''].filter(Boolean).join(' · ')}</p>
+      {room ? (
         <div className="ui-progress dl-store-bar" aria-hidden="true">
-          {used && all > 0 ? <span style={{ width: Math.max(1.5, (used / all) * 100) + '%' }} /> : null}
+          <span style={{ width: Math.max(1.5, (used / (used + free)) * 100) + '%' }} />
         </div>
       ) : null}
     </div>

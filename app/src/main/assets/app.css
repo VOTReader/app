@@ -1528,6 +1528,10 @@
       .dl-chip { padding:0; touch-action:manipulation; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
       .dl-chip.is-from { box-shadow:0 0 0 2px var(--accent); }
       .dl-footer { position:sticky; bottom:calc(var(--dock-player) + var(--dock-sys)); z-index:3; display:flex; align-items:center; gap:var(--sp-3); margin:var(--sp-4) calc(var(--gutter) * -1) 0; padding:var(--sp-3) var(--gutter); border-top:1px solid var(--hairline); background: var(--bg); }
+      /* It stands on the tabs (or the player) all the way down, as a plan's does (.pl-foot). */
+      .dl-screen:has(.dl-footer), .dl-screen .dl-choose:has(> .dl-footer), .songs-screen.is-down { padding-bottom: 0; }
+      body.tabbar-on .dl-footer { margin-bottom: -16px; }
+      body.tabbar-on.audio-bar-open:not(.player-beside) .dl-footer { margin-bottom: calc(-0.75rem - 2px); }
       .dl-footer-text { flex:1 1 auto; min-width:0; }
       .vot-large-text .dl-footer { flex-wrap:wrap; }
       .vot-large-text .dl-footer > :is(.dl-footer-text, .dl-footer-go) { flex:1 1 100%; }
