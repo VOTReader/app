@@ -361,7 +361,8 @@ export function AudioCollectionScreen({ volKey, onBack, backLabel = 'Back to Lis
               const remaining = read ? '' : left;
               // Begun, its length goes, as both would take a second line; a Bible book keeps it, for what is left there
               // is one chapter's.
-              const meta = [parts > 1 ? parts + ' ' + (bible ? piece : 'part') + 's' : null, reader === mostly || only ? null : reader, reading && reading.note, remaining && parts === 1 ? null : length].filter(Boolean).join(' · ');
+              const numbered = !bible && item.num ? Noun + ' ' + item.num : null;
+              const meta = [numbered, parts > 1 ? parts + ' ' + (bible ? piece : 'part') + 's' : null, reader === mostly || only ? null : reader, reading && reading.note, remaining && parts === 1 ? null : length].filter(Boolean).join(' · ');
               // A Bible book whose read-along ships before every chapter is aligned says how far it goes (Corbin 10-23).
               const partly = bible ? bibleBookPartialDetail(volKey, item.id) : null;
               const own = offline ? plays : [];
@@ -375,7 +376,7 @@ export function AudioCollectionScreen({ volKey, onBack, backLabel = 'Back to Lis
               const heldLine = held && held.state === 'part' ? held.saved + ' of ' + held.count + deviceCopy(' on this phone')
                 : held && held.state === 'saved' && !wholeOnPhone ? deviceCopy('On this phone') : '';
               // RC.5: the one playing from its buffer says so, not 'Not on this phone'.
-              const line = unavailable ? (rowPlaying ? (state.waiting ? WAITING_LINE : 'Playing now') : deviceCopy('Not on this phone')) : [meta, remaining, heldLine].filter(Boolean).join(' · ');
+              const line = unavailable ? (rowPlaying ? (state.waiting ? WAITING_LINE : 'Playing now') : [numbered, deviceCopy('Not on this phone')].filter(Boolean).join(' · ')) : [meta, remaining, heldLine].filter(Boolean).join(' · ');
               const opensText = canOpenText && hasTextDestination({ key });
               const openText = () => onOpenText(current && current.key === key ? current : { key });
               const starTrack = plays[0] || (primary && primary.tracks[0]) || null;
@@ -387,7 +388,7 @@ export function AudioCollectionScreen({ volKey, onBack, backLabel = 'Back to Lis
               const queued = unavailable ? [] : queueMenuItems({ tracks: plays, name });
               sheets[item.id] = {
                 title: name,
-                sub: [label, !bible && item.num ? Noun + ' ' + item.num : null, reader, length].filter(Boolean).join(' · '),
+                sub: [label, numbered, reader, length].filter(Boolean).join(' · '),
                 actions: [
                   ...(opensText ? [{ id: 'open', icon: 'book', label: 'Open the ' + noun, onSelect: openText }] : []),
                   // No download button on the row (the owner's choice): the menu opens Downloads with this one ticked.
@@ -414,8 +415,8 @@ export function AudioCollectionScreen({ volKey, onBack, backLabel = 'Back to Lis
                     ariaLabel={chapters ? (chaptersOpen ? 'Hide the chapters of ' : 'Show the chapters of ') + name : undefined}
                     current={isCurrent}
                     lead={<RowPlay label={(rowPlaying ? 'Pause ' : 'Play ') + (item.title || 'this recording')} playing={rowPlaying} onClick={() => playFrom(item)} />}
-                    title={<>{!bible && item.num ? <span className="listen-rec-num"><span className="sr-only">{Noun} </span>{item.num}<span className="sr-only">, </span></span> : null}{item.title}</>}
-                    meta={!read && !line && !partly ? null : <>{read ? <span className="listen-read"><UiIcon name="check" size="sm" /><span className="sr-only">Read. </span></span> : null}{line}{partly ? <CoverageBadge state={COVERAGE_READ_ALONG} detail={partly} /> : null}</>}
+                    title={item.title}
+                    meta={!read && !line && !partly ? null : <>{read ? <span className="listen-read"><UiIcon name="check" size="sm" /><span className="sr-only">Read. </span></span> : null}{whole(line)}{partly ? <CoverageBadge state={COVERAGE_READ_ALONG} detail={partly} /> : null}</>}
                     star={starTrack && !bible ? { on: starred, label: starred ? 'Remove ' + name + ' from Saved' : 'Save ' + name, onClick: toggleStar } : null}
                     menu={{ label: 'More for ' + name, onClick: () => setMenuFor(item.id) }}
                   />
