@@ -373,6 +373,11 @@ describe('through the phone app', () => {
       expect(salvaged).toEqual({ count: 3, bytes: 30 });
     });
 
+    it('a whole file with a wrong sum at its end is told as such', async () => {
+      const { out, done } = await drain({ ...cutBridge(-1, 'data'), v3ImportVerify: () => 'mismatch' }, media42);
+      expect([out.length, done]).toEqual([42, 'mismatch']);
+    });
+
     it('a broken bridge session still throws — it is not evidence about the file', async () => {
       // 'no_session' means the app lost its own import stream. Reporting "0 of 42
       // readable" for that would be a claim about the backup that nothing checked.

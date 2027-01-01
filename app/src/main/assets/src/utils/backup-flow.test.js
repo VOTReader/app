@@ -423,6 +423,16 @@ describe('Import (web)', () => {
     expect(reload).toHaveBeenCalledTimes(1);
   });
 
+  it('a file far too large to be a backup is not read, and he is told', async () => {
+    const file = fileOf(['{"app":"something else"}'], 'film.json');
+    Object.defineProperty(file, 'size', { value: 60 * 1024 * 1024 });
+    bridge.pickImportFile.mockResolvedValue(file);
+    await createBackupFlow(ctx).importPersonalData();
+    await settle();
+    expect(lastToast()).toMatch(/too large/i);
+    expect(globalThis.applyImportPayload).not.toHaveBeenCalled();
+  });
+
   it('declining the sheet touches nothing and lifts the freeze', async () => {
     ctx.confirmImport.mockResolvedValue(false);
     bridge.pickImportFile.mockResolvedValue(await votbakFile());

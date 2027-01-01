@@ -2,10 +2,11 @@
 /* Voice notes and photos: a recording cut off is kept and offered, one the phone app saved is taken in once, a hurt one is
    healed out of its backup. */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { createMemoDraft } from './memo-draft.js';
+import { createMemoDraft, saveWhenRoom } from './memo-draft.js';
 import { recoverNativeMemos, claimServedMemo, _resetNativeMemoRecoveryForTest } from './native-memo-recovery.js';
 import { writeContainer, readContainer } from './backup-container.js';
 import { healMedia, MARK } from './media-heal.js';
+import { MEMOS_RECOVERED_EVENT } from './native-memo-recovery.js';
 
 describe('while it records', () => {
   const MB = 1000 * 1000;
@@ -184,6 +185,25 @@ describe('while it records', () => {
       await vi.advanceTimersByTimeAsync(5000);
       expect(store.put).toHaveBeenCalledTimes(1);
     });
+  });
+});
+
+describe('a finished take with no room for it', () => {
+  it('is saved once there is room, the phone\'s own file goes, and its entry offers it', async () => {
+    vi.useFakeTimers();
+    const g = globalThis, had = [g.JournalMediaStore, g.PlatformBridge], offered = vi.fn(), gone = vi.fn();
+    const put = vi.fn().mockRejectedValueOnce(new Error('full')).mockResolvedValue('m1');
+    g.JournalMediaStore = { put }; g.PlatformBridge = { nativeDeleteRecording: gone };
+    window.addEventListener(MEMOS_RECOVERED_EVENT, offered);
+    try {
+      saveWhenRoom({ id: 'm1', sourceName: 'memo-1.m4a' });
+      await vi.advanceTimersByTimeAsync(1000);
+      expect([put, gone, offered].map((f) => f.mock.calls.length)).toEqual([1, 0, 0]);
+      await vi.advanceTimersByTimeAsync(5000);
+      expect(put).toHaveBeenCalledTimes(2);
+      expect(gone).toHaveBeenCalledWith('memo-1.m4a');
+      expect(offered).toHaveBeenCalledTimes(1);
+    } finally { window.removeEventListener(MEMOS_RECOVERED_EVENT, offered); [g.JournalMediaStore, g.PlatformBridge] = had; vi.useRealTimers(); }
   });
 });
 

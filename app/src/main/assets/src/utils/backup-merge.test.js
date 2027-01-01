@@ -458,6 +458,10 @@ describe('the rules', () => {
       expect(r.stores['vot-history'][0].key).toBe('f0004');
       expect(r.counts.full).toEqual({ recordings: 0, songs: 0, playlists: 0, places: 0 });   // logs are not shelves
     });
+    it('a photo of an entry from the file that is on neither side is counted as missing, one that is here is not', () => {
+      const e = { id: 'j1', title: 'Prayer', created: 1, updated: 1, blocks: [{ id: 'b1', type: 'image', mediaId: 'gone' }, { id: 'b2', type: 'audio', mediaId: 'here' }] };
+      expect(mergeBackup({}, { 'vot-journal': { list: [e] } }, { phoneMediaIds: ['here'] }).missingMedia).toEqual(['gone']);
+    });
     it('reading-stats days (rule 5) and link-picker places (rule 7): newest kept at the cap, as the store keeps them', () => {
       /** @type {Record<string, number>} */ const pd = {}; /** @type {Record<string, number>} */ const fd = {};
       for (let i = 0; i < 400; i++) pd['2025-' + String(1000 + i)] = 10;

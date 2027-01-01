@@ -159,6 +159,26 @@ describe('store safety matrix — quota: the device is full when the save runs',
   });
 });
 
+describe('a change he made is there at the next start', () => {
+  const track = (n) => ({ url: AUDIO + n + '.mp3', title: n, readerCode: 'wmb' });
+  /* what was there before, what he does, what the next start finds */
+  it.each([
+    ['a page read to its end', 'vot-history', (s) => s.add({ type: 'bible-ch', bookId: 'john', chapterNum: 3 }), (s) => s.finish('john', 3), (s) => s.list()[0].done, true],
+    ['a notebook deleted', 'vot-notebooks', (s) => s.add('Psalms'), (s) => s.remove(s.list()[0].id), (s) => s.list().length, 0],
+    ['a recording heard to its end', 'vot-audio-library', (s) => s.setSaved(track('a'), true), (s) => s.countCompletion(), (s) => s._load().completions, 1],
+    ['the saved recording that came back with Undo', 'vot-audio-library', (s) => s.setSaved(track('new'), true), (s) => s.undoEviction(track('new'), { ...track('old'), savedAt: D0 }), (s) => s.saved().map((t) => t.title), ['old']],
+    ['a song kept on the phone', 'vot-audio-library', (s) => s.setSaved(track('a'), true), (s) => s.setSongsKept(['0a1b2c3d4e5f'], true), (s) => s._load().songKept, ['0a1b2c3d4e5f']],
+    ['his pace', 'vot-reading-stats', (s) => s.recordCompletion({ key: 'v1:john:3', words: 100, activeMs: 30000, ts: D0 }), (s) => s.recordPaceSample({ words: 400, activeMs: 120000, requiredMs: 60000 }), (s) => s.get().wpmSamples, [{ w: 400, ms: 120000 }]],
+  ])('%s', async (_n, name, before, act, read, want) => {
+    const row = ROWS.find((r) => r.name === name), { store } = await openTab(row);
+    before(store);
+    await store.whenSaved();
+    act(store);
+    await store.whenSaved();
+    expect(read((await openTab(row)).store)).toEqual(want);
+  });
+});
+
 describe('store safety matrix — reload: the page goes away while the save is in flight', () => {
   it.each(ROWS.map((r) => [r.name, r]))('%s: what was saved before is still there, whole', async (_n, row) => {
     const tab = await openTab(row);
