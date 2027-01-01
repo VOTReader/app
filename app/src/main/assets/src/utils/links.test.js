@@ -336,7 +336,7 @@ describe('found to link to', () => {
   beforeAll(async () => {
     const corpus = {};
     for (const f of FILES) runInNewContext(readFileSync(join(DATA, f + '.js'), 'utf8') + ';' + (f === 'books' ? 'this.BOOKS = BOOKS;' : ''), corpus);
-    for (const [k, v] of Object.entries({ ...corpus, ...resolution, bookCategory, _OT_BOOKS_INLINE: new Set(['genesis']) })) { had[k] = g[k]; g[k] = v; }
+    for (const [k, v] of Object.entries({ ...corpus, ...resolution, bookCategory })) { had[k] = g[k]; g[k] = v; }
     await import('../search/search-data.js');
     docs = buildDocs({ translation: 'nkjv' });
   });
