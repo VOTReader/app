@@ -407,6 +407,25 @@ describe('a translation', () => {
       expect(typeof tick.mock.calls[0][0]).toBe('function');
       expect(tick.mock.calls[0][0](3)).toBe(4);      // the functional increment App() relies on
     });
+
+    // On a slow line a pick left the page in the NKJV for as long as 5 MB took, and said nothing: the tap read as missed.
+    it('a pick that takes a while says it is loading, until it is here; the one the app opens with never', async () => {
+      vi.useFakeTimers();
+      try {
+        const said = () => vi.mocked(showToast).mock.calls.map((c) => c[0].text);
+        vi.mocked(showToast).mockClear();
+        g().BIBLE_BSB = {};
+        const { rerender } = renderHook(({ t }) => useTranslationLoader(t, vi.fn()), { initialProps: { t: 'kjv' } });
+        vi.advanceTimersByTime(5000);
+        expect(said()).toEqual([]);
+        rerender({ t: 'bsb' });
+        vi.advanceTimersByTime(5000);
+        expect(said()).toEqual(['Loading BSB…']);
+        vi.mocked(hideToast).mockClear();
+        resolveLoad(); await flush();
+        expect(hideToast).toHaveBeenCalledWith('vot-toast-wait');
+      } finally { vi.useRealTimers(); delete g().BIBLE_BSB; }
+    });
   });
 
   /* W25 (sweep 10-13): the load's callback had no liveness flag and swept against the

@@ -28,9 +28,11 @@
 
 import { deviceCopy } from '../utils/device-word.js';
 import { hideToast, showToast } from '../utils/toast.js';
-import { noteGaveUp } from '../utils/wait-notice.js';
+import { noteDone, noteGaveUp, noteLoading } from '../utils/wait-notice.js';
 
 export const TRANSLATION_MISSING_TOAST_ID = 'vot-toast-translation-missing';
+/** A pick that takes longer says that it is on its way: until it is here the page goes on in the NKJV, as if the tap had missed. */
+const SLOW_MS = 800;
 
 /** The edition's row in TRANSLATION_OPTIONS (index.html). @param {string} code @returns {any} */
 const optionOf = (code) => (typeof TRANSLATION_OPTIONS !== 'undefined' && TRANSLATION_OPTIONS.find((o) => o.id === code)) || {};
@@ -76,8 +78,11 @@ export function useTranslationLoader(translation, setTranslationTick) {
   // W25: the selection NOW, for a load that lands after the reader moved on.
   const selectedRef = React.useRef(translation || 'nkjv');
   selectedRef.current = translation || 'nkjv';
+  const startedRef = React.useRef(false);
   React.useEffect(() => {
     const code = translation || 'nkjv';
+    const picked = startedRef.current;   // and not the one the app opened with
+    startedRef.current = true;
     /* Free the editions this reader has left behind: each is a ~32 MB global and
        nothing else ever releases one. AFTER the new edition loads, never before,
        so a reader switching between two of them is not left staring at NKJV while
@@ -104,22 +109,27 @@ export function useTranslationLoader(translation, setTranslationTick) {
        connection that returns while the first load is still failing is not missed. */
     const onOnline = () => { if (!live) return; if (loading) failed = true; else if (translationMissing(code)) load(); };
     const stopListening = () => { if (typeof window !== 'undefined') window.removeEventListener('online', onOnline); };
-    const load = () => {
+    let slow = 0;
+    let told = false;
+    const settle = () => { clearTimeout(slow); if (told) noteDone(); told = false; };
+    const load = (asked = false) => {
       loading = true;
       failed = false;
+      if (asked) slow = window.setTimeout(() => { told = true; noteLoading('Loading ' + translationLabel(code) + '…'); }, SLOW_MS);
       return loadTranslation(code).then(() => {
         loading = false;
+        settle();
         releaseTranslationsExcept(selectedRef.current);
         if (!live) return;
         setTranslationTick((v) => v + 1);
         if (!translationMissing(code)) { hideMissingNotice(); stopListening(); return; }
         if (failed) { load(); return; }       // the connection came back mid-load: try once more now
-        showMissingNotice(code, () => { if (live) load(); });
+        showMissingNotice(code, () => { if (live) load(true); });
       });
     };
     if (typeof window !== 'undefined') window.addEventListener('online', onOnline);
-    load();
-    return () => { live = false; stopListening(); };
+    load(picked);
+    return () => { live = false; settle(); stopListening(); };
   // The setter is in the deps for exhaustive-deps' sake; App()'s is a useState setter, so
   // it never changes and the effect runs on the translation alone, as it did inline.
   }, [translation, setTranslationTick]);
