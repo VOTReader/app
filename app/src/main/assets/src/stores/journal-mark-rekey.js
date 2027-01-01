@@ -47,6 +47,8 @@
    who edited a marked paragraph's words since.
    ═══════════════════════════════════════════════════════════════════════ */
 
+import { stampOf } from './store-merge.js';
+
 /**
  * n4-03 (sweep 2): the localStorage stamp the first finished pass writes. A
  * mark left alone then (no block held its words, none sat at its position)
@@ -142,18 +144,6 @@ function squash(s) {
 var STAMP_STEP = 0.5;
 
 /**
- * A record's change stamp, read the way the stores' cross-tab merge reads it
- * (store-merge.js _stamp): updated, else created, else 0.
- * @param {any} r
- */
-function stamp(r) {
-  if (!r || typeof r !== 'object') return 0;
-  if (typeof r.updated === 'number') return r.updated;
-  if (typeof r.created === 'number') return r.created;
-  return 0;
-}
-
-/**
  * Does a block's text hold these words exactly at the offsets the mark was made
  * at? null when the mark carries no offsets or no words. A bookmark's label is
  * its words trimmed, cut to 117 characters + '...' past 120 (SelectionToolbar).
@@ -233,7 +223,7 @@ function oneEach(list, moved) {
     }
     var cur = kept[i];
     if (!moved.has(a) && !moved.has(cur)) { kept.push(a); return; }
-    var sa = stamp(a), sc = stamp(cur);
+    var sa = stampOf(a), sc = stampOf(cur);
     if (sa > sc || (sa === sc && moved.has(cur) && !moved.has(a))) kept[i] = a;
   });
   return kept;
@@ -520,7 +510,7 @@ export function rekeyMarkStores(data, how) {
         keep(nk || k);
       });
       if (repaired) nextKeys = inReadingOrder(nextKeys, how.placeOf);
-      nextNotes[gid] = changed ? Object.assign({}, n, { keys: nextKeys, updated: stamp(n) + STAMP_STEP }) : n;
+      nextNotes[gid] = changed ? Object.assign({}, n, { keys: nextKeys, updated: stampOf(n) + STAMP_STEP }) : n;
       if (changed) notesChanged = true;
     });
     if (notesChanged) out.notes = nextNotes;
@@ -538,7 +528,7 @@ export function rekeyMarkStores(data, how) {
       var nk = move(b.hlKey, words, r ? { start: Number(r[1]), end: Number(r[2]), text: words } : null, true);
       if (!nk) return b;
       bkChanged = true;
-      return Object.assign({}, b, { hlKey: nk, updated: stamp(b) + STAMP_STEP });
+      return Object.assign({}, b, { hlKey: nk, updated: stampOf(b) + STAMP_STEP });
     });
     if (bkChanged) out.bookmarks = nextBk;
   }
@@ -558,7 +548,7 @@ export function rekeyMarkStores(data, how) {
       var s = end(ln.source), t = end(ln.target);
       if (s === ln.source && t === ln.target) return ln;
       lnChanged = true;
-      return Object.assign({}, ln, { source: s, target: t, updated: stamp(ln) + STAMP_STEP });
+      return Object.assign({}, ln, { source: s, target: t, updated: stampOf(ln) + STAMP_STEP });
     });
     if (lnChanged) out.links = nextLinks;
   }

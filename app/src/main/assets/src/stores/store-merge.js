@@ -83,7 +83,7 @@ function _byId(x) {
  * @param {any} r
  * @returns {number}
  */
-function _stamp(r) {
+export function stampOf(r) {
   if (!r || typeof r !== 'object') return 0;
   if (typeof r.updated === 'number') return r.updated;
   if (typeof r.created === 'number') return r.created;
@@ -91,7 +91,7 @@ function _stamp(r) {
 }
 
 /**
- * Newer of two records by `_stamp`. Ties resolve to `theirs` (the already-
+ * Newer of two records by `stampOf`. Ties resolve to `theirs` (the already-
  * committed sibling value). With equal stamps the result therefore depends on
  * which copy is `theirs`: the copy of the tab that flushed first stays, and
  * swapping the arguments swaps the answer. Only distinct stamps make the
@@ -101,7 +101,7 @@ function _stamp(r) {
  * @returns {any}
  */
 function _newer(ours, theirs) {
-  return _stamp(ours) > _stamp(theirs) ? ours : theirs;
+  return stampOf(ours) > stampOf(theirs) ? ours : theirs;
 }
 
 /**
@@ -119,7 +119,7 @@ function _newer(ours, theirs) {
 function _changed(base, cur) {
   if (base === undefined || base === null) return !(cur === undefined || cur === null);
   if (cur === undefined || cur === null) return true;
-  const bt = _stamp(base), ct = _stamp(cur);
+  const bt = stampOf(base), ct = stampOf(cur);
   if (bt || ct) return ct !== bt;
   try { return JSON.stringify(base) !== JSON.stringify(cur); }
   catch (_e) { return true; }
@@ -445,7 +445,7 @@ export function mergeWords(base, ours, theirs) {
  */
 export function withoutDeleted(here, there, only) {
   const at = (/** @type {any} */ j, /** @type {string} */ id) => { const g = _obj(_obj(j).gone); return Math.max(g[id] || 0, g['*'] || 0); };
-  return { ..._obj(here), list: _arr(_obj(here).list).filter((r) => !(r && at(there, r.id) > 0 && at(there, r.id) >= _stamp(r) && !(at(here, r.id) && at(here, r.id) >= _stamp(r)) && (!only || only(r.id)))) };
+  return { ..._obj(here), list: _arr(_obj(here).list).filter((r) => !(r && at(there, r.id) > 0 && at(there, r.id) >= stampOf(r) && !(at(here, r.id) && at(here, r.id) >= stampOf(r)) && (!only || only(r.id)))) };
 }
 
 /** What either of two journals says was deleted: the last fifty, each with the later of its two times. Null when there is none.
@@ -466,7 +466,7 @@ export function mergeJournalStore(base, ours, theirs) {
     const b = B.get(r.id), o = O.get(r.id), t = T.get(r.id);
     if (!b || !o || !t || !_changed(b, o) || !_changed(b, t)) return r;
     // Newer than either: a window that holds one of the two has to see that this is another.
-    return { ...r, ...mergeWords(b, o, t), updated: Math.max(_stamp(o), _stamp(t)) + 1 };
+    return { ...r, ...mergeWords(b, o, t), updated: Math.max(stampOf(o), stampOf(t)) + 1 };
   }) };
 }
 
@@ -529,7 +529,7 @@ function _putBack(ours, theirs, media) {
     if (named.includes(is)) title = theirs.title; else out.unshift({ id: ours.id + stamp, type: 'h2', text: named });
   }
   const notebookIds = _books(ours, theirs);
-  return more || notebookIds ? { ...ours, title, blocks: out, ...(notebookIds ? { notebookIds } : null), updated: _stamp(ours) + 1 } : ours;
+  return more || notebookIds ? { ...ours, title, blocks: out, ...(notebookIds ? { notebookIds } : null), updated: stampOf(ours) + 1 } : ours;
 }
 
 /** The notebooks of both, or null when ours has them all. @param {any} o @param {any} t */
@@ -554,7 +554,7 @@ export function putBackNotes(ours, theirs) {
     if (r !== o) return r;
     const notebookIds = _books(o, t), rest = _rest(is, was), add = is.includes(was) || ('\n' + is + '\n').includes('\n' + rest + '\n') ? '' : rest;
     if (!add && !notebookIds) return r;
-    return { ...o, ...(notebookIds ? { notebookIds } : null), body: !add ? o.body : was.includes(is) ? t.body : o.body + '\n\n' + add, updated: _stamp(o) + 1 };
+    return { ...o, ...(notebookIds ? { notebookIds } : null), body: !add ? o.body : was.includes(is) ? t.body : o.body + '\n\n' + add, updated: stampOf(o) + 1 };
   });
 }
 
@@ -564,7 +564,7 @@ export function mergeNotesStore(base, ours, theirs) {
     const r = _resolve(b, o, t);
     if (!b || !_changed(b, o) || !_changed(b, t) || o.body === t.body) return r;
     const was = b.body || '', a = o.body || '', c = t.body || '', body = _mergeText(was, a, c);
-    return { ...r, body: body === null ? r.body + '\n\n' + (r === o ? c : a) : body, updated: Math.max(_stamp(o), _stamp(t)) + 1 };
+    return { ...r, body: body === null ? r.body + '\n\n' + (r === o ? c : a) : body, updated: Math.max(stampOf(o), stampOf(t)) + 1 };
   });
 }
 

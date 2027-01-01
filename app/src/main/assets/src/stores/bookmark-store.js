@@ -36,7 +36,7 @@
 ═══════════════════════════════════════════════════════════════ */
 
 import { CachedStore, extendStore } from './cached-store.js';
-import { mergeArrayStore } from './store-merge.js';
+import { mergeArrayStore, stampOf } from './store-merge.js';
 import { recordsAtOrBelow } from './key-prefix-index.js';
 import { pageKeyOf, pagesMarked } from '../utils/hl-keys.js';
 
@@ -77,8 +77,6 @@ export function bkmId() { return 'bkm_' + Date.now() + '_' + Math.random().toStr
  * @param {any} b
  */
 const _pageKeys = (b) => [...pagesMarked([b])];
-/** @param {any} b */
-const _stamp = (b) => b.updated || b.created || 0;
 
 /**
  * The records of one page as its one bookmark. Its name and words are read out of them in bundle-d (utils/bookmark-source.js).
@@ -86,7 +84,7 @@ const _stamp = (b) => b.updated || b.created || 0;
  * @returns {PageBookmark}
  */
 function _asOne(recs) {
-  const by = recs.slice().sort((a, b) => _stamp(b) - _stamp(a)), last = by[0], hlKey = pageKeyOf(last.hlKey);
+  const by = recs.slice().sort((a, b) => stampOf(b) - stampOf(a)), last = by[0], hlKey = pageKeyOf(last.hlKey);
   const said = typeof _bookmarkWords === 'function' ? _bookmarkWords(by, hlKey) : last;
   return {
     id: last.id, hlKey, label: said.label || 'Bookmark', thought: said.thought || '', whole: said.whole, places: said.places || [],
@@ -177,7 +175,7 @@ export const BookmarkStore = extendStore(
         this._cache = this._load().map((b) => {
           if (!b || !bkm.ids.includes(b.id)) return b;
           was.set(b.id, b);
-          return { ...b, ...patch, ...(patch.label && { named: true }), updated: _stamp(b) + 1 };
+          return { ...b, ...patch, ...(patch.label && { named: true }), updated: stampOf(b) + 1 };
         });
         this._save();
         this._bump();
@@ -195,7 +193,7 @@ export const BookmarkStore = extendStore(
       this._cache = this._load().map((b) => {
         const old = /** @type {any} */ (b && was.get(b.id));
         if (!old) return b;
-        const rec = /** @type {any} */ ({ ...b, updated: _stamp(b) + 1 });
+        const rec = /** @type {any} */ ({ ...b, updated: stampOf(b) + 1 });
         for (const k of ['label', 'named']) { if (k in old) rec[k] = old[k]; else delete rec[k]; }
         return rec;
       });
