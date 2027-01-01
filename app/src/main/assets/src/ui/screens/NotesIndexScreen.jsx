@@ -302,7 +302,7 @@ export function NotesIndexScreen({ onBack, onOpenNote, onEditNote, onMoveNote, o
     if (nav) acts.push({ id: 'open', icon: 'book', label: openWords(nav), onSelect: () => navToSource(note, nav) });
     acts.push(
       { id: 'edit', icon: 'pen', label: 'Edit note', onSelect: () => (onEditNote ? onEditNote(note.groupId) : onOpenNote(note.groupId)) },
-      { id: 'move', icon: 'journal', label: 'Move to a notebook', value: nbs.length ? (nbs.length === 1 ? nbs[0].name : countOf(nbs.length, 'notebook')) : 'Not in one',
+      { id: 'move', icon: 'journal', label: 'Notebook', value: nbs.length ? (nbs.length === 1 ? nbs[0].name : countOf(nbs.length, 'notebook')) : 'Not in one',
         onSelect: () => { if (onMoveNote) onMoveNote(note.groupId); } },
       { id: 'share', icon: 'share', label: 'Share', onSelect: () => { void shareNote(note, (typeof AnnotationStore !== 'undefined' && AnnotationStore.getByGroup(note.groupId)) || []); } },
       { id: 'delete', icon: 'trash', label: 'Delete note', danger: true, onSelect: () => setNoteToDelete(note) },
@@ -365,7 +365,7 @@ export function NotesIndexScreen({ onBack, onOpenNote, onEditNote, onMoveNote, o
           <>
             {held.length === 0
               ? <EmptyState icon="journal" title="Nothing here yet"
-                  text={drilledNbId === 'uncategorized' ? undefined : 'To put a note here, open its menu and tap Move to a notebook.'}
+                  text={drilledNbId === 'uncategorized' ? undefined : 'To put a note here, open its menu and tap Notebook.'}
                   action={{ label: 'All notes', onClick: () => { popDrill(); setTab('all-notes'); } }} />
               : list('Search this notebook')}
           </>

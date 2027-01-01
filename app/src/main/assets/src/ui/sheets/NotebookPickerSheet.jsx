@@ -112,7 +112,7 @@ export function NotebookPickerSheet({ groupId, onClose }) {
     ? <span className="ui-row-mark is-tick"><UiIcon name="check" size="sm" /></span>
     : <span className="ui-row-mark is-tick is-off" aria-hidden="true" />;
 
-  // r-nbpick (the UI pass, mock v2 readers): "Move to a notebook". A card of choices, first "Not in a
+  // r-nbpick (the UI pass, mock v2 readers): "Notebook". A card of choices, first "Not in a
   // notebook" (ticked while the note is in none; a tap takes it out of every one), then each notebook with
   // its tick and a bin; "New notebook" with a field and Create; Cancel | Save at the foot.
   return (
@@ -120,7 +120,7 @@ export function NotebookPickerSheet({ groupId, onClose }) {
       <div className="nb-picker rd-form-sheet rd-nb-sheet" ref={trapRef} role="dialog" aria-modal="true" aria-labelledby="notebook-picker-title" onClick={e => e.stopPropagation()}>
         <SheetGrab onClose={requestClose} />
         <div className="ui-sheet-head">
-          <h2 className="ui-sheet-title" id="notebook-picker-title">Move to a notebook</h2>
+          <h2 className="ui-sheet-title" id="notebook-picker-title">Notebook</h2>
         </div>
         <div className="ui-group is-inset nb-picker-list">
           <button type="button" className={'ui-row is-one no-lead ui-row-press nb-picker-none' + (selected.size === 0 ? ' checked' : '')}
