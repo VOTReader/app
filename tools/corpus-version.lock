@@ -1,6 +1,6 @@
 {
   "version": "c102",
-  "hash": "7206199d3d16b1ce",
+  "hash": "dc5aa438b9e90516",
   "files": {
     "dist/bundle-a-bible.js": "2594d7ba93b9f837",
     "dist/bundle-a-matthew.js": "4f43a45255814e7e",
@@ -160,6 +160,12 @@
     "fonts/reading/spectral-latin-400-normal.woff2": "7c683b1f910d159f",
     "fonts/reading/spectral-latin-600-normal.woff2": "a07d6ee59b6000b0",
     "fonts/reading/vollkorn-latin-wght-italic.woff2": "9994058df2f712d8",
-    "fonts/reading/vollkorn-latin-wght-normal.woff2": "40a805a97fee6022"
+    "fonts/reading/vollkorn-latin-wght-normal.woff2": "40a805a97fee6022",
+    "src/data/print-asv.js": "2b569ea1c36f27b4",
+    "src/data/print-bsb.js": "980c183a533a298c",
+    "src/data/print-hnv.js": "7adc612ca51ce17d",
+    "src/data/print-kjv.js": "7739aeeee3280654",
+    "src/data/print-nkjv.js": "b47fd9e3a6c334d0",
+    "src/data/print-web.js": "abbcd882b1e21562"
   }
 }

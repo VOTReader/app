@@ -15,11 +15,11 @@
  * checked against the hash this build names for it (ASSET_INTEGRITY): an install whose bytes disagree is refused.
  */
 
-const CACHE_VERSION = 'v1.0.2-066e51ef95';
+const CACHE_VERSION = 'v1.0.2-f2a09df3fc';
 const CORPUS_VERSION = 'c102'; // c101->c102 (2027-01-01): fix(words): the Greek word for hospitality is spelled right; feat(search): a Hebrew or Greek word is every verse it stands in. Every bump's full note: HISTORY.md, "CORPUS_VERSION changelog".
 // A hash of this whole file, this line blanked (tools/sync-sw-version.js). CACHE_VERSION hashes only the core files;
 // BUILD_KEY tells a refused build from any later publish.
-const WORKER_FINGERPRINT = 'a37b6cec6b84';
+const WORKER_FINGERPRINT = '526641c41894';
 const BUILD_KEY = CACHE_VERSION + '/' + CORPUS_VERSION + '/' + WORKER_FINGERPRINT;
 
 const CORE_CACHE = `vot-core-${CACHE_VERSION}`;
@@ -237,11 +237,11 @@ const LETTERS = './dist/bundle-a-vot.js';
 // ── BEGIN GENERATED: ASSET_INTEGRITY (tools/sync-sw-version.js) ──
 const ASSET_INTEGRITY = {
   './': '3edf38188327f262f97c6f579b747e177b32efd36d89f1ee20bcffaa63b83e8d',
-  './dist/app.min.css': '157b4d96bf9950a2a948981748c51198fdb444366e5efec29e48d16922bd60b6',
+  './dist/app.min.css': '3eee4ef2149856640327bce195d6aaf3935d9c5479bd297937a92b16435d6421',
   './dist/bundle-a.js': '08f2491b82005339ac23e82132d9b7d5fcf59d41df3ae0f8972c613ba750aeca',
-  './dist/bundle-b.js': '05c42a71724c1a05e25a78ed255f09a869c7b8a1f1e7332941d929263e765a64',
+  './dist/bundle-b.js': '78698e014b6ce01f755350afa29986c55d3b87a2ef4dee50e6fcb9ee6e0cea72',
   './dist/bundle-c.js': 'b4c582d2c7e191b13e26ba372238ad226b46659609433150fc8b9c89b29e6692',
-  './dist/bundle-d.js': '1ea27ae55627bb35b4078fd23645843a9fbfea2af759bd427e9d3abb53767704',
+  './dist/bundle-d.js': 'ff6f12674878d64fe99f24e80c0cbeaa9083507552d30ad44ae1c7c639ce53d9',
   './dist/bundle-w.js': '6302f3d1f9b318467a0f8207295dcfc1a2c282691f2b42dee16b0f87954daeb1',
   './fonts/reading/source-serif-4-latin-wght-italic.woff2': '68e834b9c19811c711a145be68f690a4441dc603811dcc38be284c72ef6080c5',
   './fonts/reading/source-serif-4-latin-wght-normal.woff2': 'a4788060054b8098f2e9ed76c38d8ae19ccbd19c7687c2f5ee3fbeecf4d8777b',
@@ -383,6 +383,12 @@ const ASSET_REVISIONS = {
   './src/data/bible-sync-wop-nkjv.js': '0177d77f19afb9cf8eac660eaebabf6dfac98c91f4fc2c867f9b394436533ef3',
   './src/data/bible-web.js': '0acdd6841c6af3608a644f6badc79def8b895f3c90db3cbe52dfb640b60b8380',
   './src/data/bible-ylt.js': '10463cd2364b3562cba561ae0a36e2f0c84dd5057b24cf45889459eda527baa4',
+  './src/data/print-asv.js': '2b569ea1c36f27b414896ecbbd93d6c8392db347434fccee59f463cf753d7e66',
+  './src/data/print-bsb.js': '980c183a533a298ca71d75226fb84f2651cfa7795746a7942e15e96eaab50d32',
+  './src/data/print-hnv.js': '7adc612ca51ce17d36b8a90771bec5cbcd388092d7866137bc9fc5ad5e514b4d',
+  './src/data/print-kjv.js': '7739aeeee32806540bc72d2febacc40ba426207539273104547d84e69a5231ee',
+  './src/data/print-nkjv.js': 'b47fd9e3a6c334d02dbb4f6f9478e3d0a90734f2acf4ff5fdc4fe7415817c9fd',
+  './src/data/print-web.js': 'abbcd882b1e215626a6abcf0ba25cc72d61a1ee6c60b93534250dea579759d84',
   './src/data/scripture-web-data.js': 'bb54d370600f7214bcc4586745f7afacaaba8b8f2be0766fd1c93987c4c4f189',
   './src/data/strongs-greek.js': '10155e252149df297608b68b3a801b784f84da87cece9c758e20676111260689',
   './src/data/strongs-hebrew.js': 'a15a99ce35baa66480a0cf01a75537975ba672cfcddba01fa637b42db7f0d56b',
