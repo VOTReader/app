@@ -3,6 +3,7 @@
    after another of its book goes by its number ("Exodus 37", "38"), all but the one on the page. */
 
 import { UiIcon } from './UiIcon.jsx';
+import { prefersReducedMotion } from '../../utils/reduced-motion.js';
 
 /** @typedef {import('../../utils/plan-now.js').Reading} Reading */
 
@@ -28,7 +29,7 @@ export function DayStrip({ readings, here, day, onOpen }) {
   React.useLayoutEffect(() => {
     const el = box.current, on = /** @type {HTMLElement | null} */ (el && (el.querySelector('[aria-current]') || el.lastElementChild));
     if (!el || !on) return;
-    const still = stood.current !== day || (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches);
+    const still = stood.current !== day || prefersReducedMotion();
     stood.current = day;
     const left = Math.max(0, on.offsetLeft - (el.clientWidth - on.offsetWidth) / 2);
     if (el.scrollTo) el.scrollTo({ left, behavior: still ? 'auto' : 'smooth' });

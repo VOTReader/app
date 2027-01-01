@@ -21,6 +21,7 @@
 import { RouteSlot } from '../../components/RouteSlot.jsx';
 import { onIdle } from '../../utils/on-idle.js';
 import { paintAnnotations } from '../../utils/paint-annotations.js';
+import { prefersReducedMotion } from '../../utils/reduced-motion.js';
 import { placeTarget, atTextEnd, announcePlaced } from '../../utils/scroll-place.js';
 import { scrollKeyForTab } from '../../utils/tabs.js';
 import { placeKey } from '../../utils/reading-order.js';
@@ -54,7 +55,6 @@ const COLUMN = ':scope > .screen-scroll, :scope > .page-col > .screen-scroll';
 /** The scrolling column of a mounted page. @param {Element | null | undefined} el @returns {any} */
 const columnOf = (el) => (el ? el.querySelector(COLUMN) : null);
 
-const reduced = () => typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const selecting = () => { try { return !!String(window.getSelection() || ''); } catch (_e) { return false; } };
 /**
  * Zoomed in, or a finger on something that scrolls sideways itself: no page turn. @param {any} t @param {number} dx
@@ -161,7 +161,7 @@ export function ReaderPager({ tab, epoch, deps, routes, build }) {
     const io = {
       strip: () => strip.current,
       width: () => (strip.current ? strip.current.getBoundingClientRect().width : window.innerWidth),   // the box inside a plan's frame, to the fraction
-      instant: reduced, selecting, yields,
+      instant: prefersReducedMotion, selecting, yields,
       mount(/** @type {number} */ slot) {
         if (pageAt(now.current.w, slot)) return true;
         const from = pageAt(now.current.w, eng.at());

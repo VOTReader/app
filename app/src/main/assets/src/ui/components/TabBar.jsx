@@ -7,6 +7,7 @@
 import { useStoreVersion } from '../../hooks/use-store-version.js';
 import { TABS, TAB_LABELS, TAB_ROOTS, sectionOf, barShown, tabTap, litTab } from '../../utils/app-sections.js';
 import { navHandoff } from '../../utils/nav-handoff.js';
+import { prefersReducedMotion } from '../../utils/reduced-motion.js';
 import { UiIcon } from './UiIcon.jsx';
 
 /** A class on <html>, kept live. @param {string} name @returns {boolean} */
@@ -26,8 +27,7 @@ function useRootClass(name) {
 function scrollPageTop() {
   const el = typeof __scrollEl !== 'undefined' ? /** @type {any} */ (__scrollEl) : null;
   if (!el || typeof el.scrollTo !== 'function') return;
-  const reduce = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-  el.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
+  el.scrollTo({ top: 0, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
 }
 
 /**

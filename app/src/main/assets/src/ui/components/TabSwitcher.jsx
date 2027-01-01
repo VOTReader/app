@@ -22,6 +22,7 @@ import { UiButton } from './UiParts.jsx';
 import { UiIcon } from './UiIcon.jsx';
 import { appBars, countIn, drawPicture, readyPictures } from '../../utils/page-picture.js';
 import { createPressDrag, pickupBuzz } from '../../utils/press-drag.js';
+import { prefersReducedMotion } from '../../utils/reduced-motion.js';
 import { fits, keepPicture, loadPictures, pictureOf, sameStyles, subscribePictures, takeLive } from '../../utils/tab-pictures.js';
 import { setTabsOpen, useTabsOpen } from '../../utils/tab-switcher-state.js';
 import { tabContentKey, tabLabel } from '../../utils/tabs.js';
@@ -40,12 +41,11 @@ const CORNER = 14;
 
 const glassW = () => document.documentElement.clientWidth || window.innerWidth;
 const glassH = () => window.innerHeight;
-const still = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /** el.animate, or its end state at once where there is none (jsdom). @param {Element} el @param {any} frames @param {any} opts @returns {any} */
 function move(el, frames, opts) {
   if (typeof el.animate !== 'function') return { finished: Promise.resolve(), ready: Promise.resolve(), cancel() {}, reverse() {} };
-  const a = el.animate(frames, { easing: EASE, fill: 'both', ...opts, ...(still() ? { duration: 1, delay: 0 } : {}) });
+  const a = el.animate(frames, { easing: EASE, fill: 'both', ...opts, ...(prefersReducedMotion() ? { duration: 1, delay: 0 } : {}) });
   a.finished.catch(() => {});
   return a;
 }
