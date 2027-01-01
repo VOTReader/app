@@ -208,6 +208,11 @@ describe('where the letters cite a verse', () => {
       expect(cs.map((c) => c.collection)).toContain('studies');
     });
 
+    it('a verse only a study note names is none the filter "Cited in the Volumes" keeps', () => {
+      const cited = F.citedVerses(graph);
+      expect([cited[vid('psalms', 2, 12)], cited[vid('matthew-plain', 1, 19)]]).toEqual([1, 0]);
+    });
+
     it('a range counts for every verse it covers', () => {
       const e = graph.votEdges.find((x) => x.ve > x.v && x.at.some((a) => a.ve > x.v));
       expect(e).toBeTruthy();

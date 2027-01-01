@@ -106,6 +106,7 @@ export function citedVerses(g) {
   if (m) return m;
   m = new Uint8Array(g.total || 0);
   for (const e of g.votEdges || []) {
+    if (e.kind === 'votNote') continue;   // a study note names it, no letter cites it (its card does not say so either)
     const hi = e.ve > e.v ? e.ve : e.v;
     for (let v = e.v; v <= hi && v < m.length; v++) if (v >= 0) m[v] = 1;
   }
