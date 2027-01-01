@@ -38,7 +38,7 @@
 import MiniSearch from './vendor/minisearch.js';
 import { searchData, setSearchEdition, setReaderWordsSource, readerWords, takeReaderWords } from './search-data.js';
 import { byWorth, isTopicWord, keepTopic, openings, setWorth, setWorthSource, saidOf, subjectOf, topicVerses, topicWords, versesOf, worthOf, worthReady } from './worth.js';
-import { lineHolders, LINE_MIN, LINE_LEADS } from './typed-line.js';
+import { lineHolders, readAs, LINE_MIN, LINE_LEADS } from './typed-line.js';
 import { askOthers, withOthers, setWordings, setWordingsSource, readyWordings, whenWordings } from './other-bibles.js';
 import { bibleTyped, inItsBible } from './other-tongues.js';
 import { lineAsCompared, textAsCompared } from './compared.js';
@@ -3251,7 +3251,7 @@ async function search(query, options) {
   try { others = otherBibles(query, options); } catch (e) { othersFault(e); }
   const line = await typedLine(query, options);
   // a word half typed is no word yet: those before it are searched, and what holds the line so far leads what they find
-  const as = /** @type {any} */ (await searchTopic((line && line.half) || query, line && line.half ? { ...options, asTyped: true } : options));
+  const as = /** @type {any} */ (await searchTopic((line && line.ask) || query, line && line.ask ? { ...options, asTyped: true } : options));
   const r = as.aborted || line ? as : await inTheirWords(query, as, options);
   if (r.aborted) return r;
   const list = line ? lineFirst(r, line) : r, without = stats.without || [];
@@ -3384,21 +3384,22 @@ function inOtherBibles(r, got, line, query, mended = false) {
  * The typed words as a line, and the texts that hold it (typed-line.js): null for a reference, a command, a date, a line no text
  * holds, and words too few to be more than a name.
  * @param {string} query @param {any} options
- * @returns {Promise<{ held: Map<string, { id: string, at: number, on: boolean }>, run: string[], half: string }|null>}
+ * @returns {Promise<{ held: Map<string, { id: string, at: number, on: boolean, kjv: boolean }>, run: string[], half: string, ask: string }|null>}  `half`: the
+ *  words before one half typed; `ask`: those to search in place of what is typed
  */
 async function typedLine(query, options) {
   const plain = expandContractions(query).trim(), o = options || {};
   // (a lone "s" is a word begun, "My s", unless an apostrophe is before it)
   const toks = kjvEncode(plain), own = / s$/i.test(plain) ? toks.pop() : '';
   let run = joinApostropheS(toks), last = own || run.pop();
-  if (!last || run.length < LINE_MIN - 1) return null;
+  if (!last || !run.length) return null;
   const kind = (readReference(query, o) || {}).kind || '';
   if (/^(?:ref-|command)/.test(kind) || (!o.asTyped && readDate(plain))) return null;
   await ensureReady(o);
   await warmOriginals();
   if (!own) { run = [...rowOf([...run, last])]; last = /** @type {string} */ (run.pop()); }
-  const S = storeNow(), head = S && runIds(S, run);
-  if (!S || !head || (o.signal && o.signal.aborted)) return null;
+  const S = storeNow();
+  if (!S || (o.signal && o.signal.aborted)) return null;
   const ids = S.ms._documentIds, fields = S.ms._storedFields, places = verseIds();
   const next = (/** @type {number} */ sid) => {
     const f = fields.get(sid);
@@ -3407,25 +3408,48 @@ async function typedLine(query, options) {
     const id = places.get(b + ':' + f.chapterNum + ':' + (f.verseNum + 1)) || places.get(b + ':' + (f.chapterNum + 1) + ':1');
     return id === undefined ? undefined : S.ms._idToShortId.get(id);
   };
-  const all = lineHolders(S, head, last, S.ids.get(TWIN_SEP), next);
-  const long = run.length + 1 >= LINE_LEADS || (isStopTerm(last) && run.every(isStopTerm));   // (small words alone name nothing)
+  /** @type {ReturnType<typeof lineHolders>} */ const all = new Map();
+  const look = (/** @type {string[]} */ words, /** @type {(word: string) => number} */ ends) => {
+    const head = words.length ? runIds(S, words) : null;
+    for (const [sid, h] of head ? lineHolders(S, head, ends, S.ids.get(TWIN_SEP), next) : []) if (!all.has(sid) || h.whole) all.set(sid, h);
+  };
+  // The last word as its letters stand, and as what it may become is read: "tw" is 2, 12 or 20, "ye" year before it is you, "for ev" every
+  // before it is forever. A number is printed in every text; the King James's words are looked for where no text goes on so.
+  const [, word = '', letters = ''] = /(?:^|[^a-z0-9'\u2018\u2019\u02bc]|([a-z]+)[\s-]+)([a-z0-9]+)$/.exec(plain.toLowerCase()) || [], begun = own || letters;
+  const before = own || !begun ? run : rowOf(joinApostropheS(kjvEncode(plain.slice(0, -begun.length)))), same = before.join(' ') === run.join(' ');
+  const { alone, one } = readAs(begun || last, word);
+  for (const old of [false, true]) {
+    const may = (/** @type {string[]} */ words) => words.filter((w) => old || /\d/.test(w)), a = may(alone), b = may(one);
+    look(before, (w) => (w === begun || (same && w === last) ? 2 : +(w.startsWith(begun || last) || a.includes(w))));
+    if (!same) look(run, (w) => 2 * +(w === last));
+    if (b.length) look(before.slice(0, -1), (w) => +b.includes(w));
+    if (all.size) break;
+  }
+  // (small words with one other are no name either: "then he sent", "walk in the")
+  const small = run.every(isStopTerm), long = run.length + 1 >= LINE_LEADS || run.concat(last).filter((w) => !isStopTerm(w)).length < 2;
   // the last word is typed whole when a text says the line with it, it is a word of some length, or the line is a name search knows
   // ("the lions den", beside "the lions' dens" of the Song). A line that is a name, said whole, is ranked as one; a last word
   // of a letter or two may go on yet ("The water i")
   const size = (/[^\s\u2014-]+$/.exec(plain) || [''])[0].length;   // (as typed: "three" is read as 3)
-  const said = [...all.values()].some((h) => h.whole), whole = said || kind === 'named-passage' || !!everyday(plain) || (size > 3 && termExists(last));
+  const two = run.length < LINE_MIN - 1, said = [...all.values()].some((h) => h.whole);
+  const whole = said || kind === 'named-passage' || !!everyday(plain) || (size > 3 && !(two && small) && termExists(last));
   if (!all.size || (said && !long && size > 2)) return null;
+  // (two words are a line while the second is typed, a small one with some letters of the next; "he leads" and "my peace" are one still)
+  if (two && ((small && (size < 3 || isStopTerm(last))) || (whole && !SOMEONE.test(run[0])))) return null;
   const corpus = o.corpus && o.corpus !== 'all' ? o.corpus : '', at = o.scope || {}, [from, to] = at.chapters || [0, Infinity];
   /** @type {Map<string, any>} */ const held = new Map();
   for (const [sid, h] of all) {
     const f = fields.get(sid), id = ids.get(sid);
     if (!f || (corpus && f.corpus !== corpus) || (at.volumeId && f.volumeId !== at.volumeId) || (at.bookId && (f.bookId !== at.bookId || (from && (f.chapterNum < from || f.chapterNum > to))))) continue;
-    held.set(docKey(f), { id, at: h.at, on: h.on });
+    held.set(docKey(f), { id, at: h.at, on: h.on, kjv: h.kjv });
   }
   // (a word whole in some text is searched as it stands)
-  return held.size ? { held, run: run.concat(last), half: whole ? '' : plain.replace(/[^\s\u2014-]+$/, '').trim() } : null;
+  const half = whole ? '' : plain.replace(/[^\s\u2014-]+$/, '').trim();
+  return held.size ? { held, run: run.concat(last), half, ask: two ? '' : half } : null;
 }
 
+/** The words that say who, or whose. */
+const SOMEONE = /^(?:i|he|she|we|you|they|my|your|his|her|our|their)$/;
 /** Texts a line brings that its words did not find ("For I ha": its whole words are in every text). */
 const LINE_BRINGS = 60;
 /**
@@ -3434,24 +3458,31 @@ const LINE_BRINGS = 60;
  * @param {any} r @param {NonNullable<Awaited<ReturnType<typeof typedLine>>>} line
  */
 function lineFirst(r, { held, run, half }) {
-  if (r.asked && r.asked.from) return r;   // (what a reader says of himself has its own answer: ownWords)
+  if (r.asked && (r.asked.from || run.length < LINE_LEADS)) return r;   // (what a reader says of himself has its own answer: ownWords; so has a question)
   const holds = (/** @type {any} */ e) => held.get(docKey(e.doc));
   const tier = (/** @type {any} */ e) => ORIGINAL_TIER[/** @type {'verse'} */ (e.doc.kind)] ?? 5;
   // (three words that say something, at least, for a text to say nearly the same)
   const some = run.slice(0, half ? -1 : undefined).filter((w) => !isStopTerm(w)).length > 2;
   const nearly = (/** @type {string} */ t) => some && nearPhrase(joinApostropheS(kjvEncode(t)), run, searchData().STOP_WORDS_TRIMMED) >= NEAR_PHRASE_MIN;
-  const verse = r.results[0] && r.results[0].doc.kind === 'verse';
+  const verse = r.results[0] && r.results[0].doc.kind === 'verse' && holds(r.results[0]), best = Math.min(...r.results.filter(holds).map(tier));
   const keeps = (/** @type {any} */ e, /** @type {number} */ i) => {
     const h = i < 10 && r.results.slice(i).find(holds);
-    return !!h && ((tier(e) < tier(h) && nearly(e.doc.text)) || (verse && i && e.doc.kind === 'verse' && h.doc.kind !== 'verse' && nearly(e.doc.text)) || (!i && !half && e.titled));
+    return !!h && ((tier(e) < best && nearly(e.doc.text)) || (verse && i && e.doc.kind === 'verse' && h.doc.kind !== 'verse' && nearly(e.doc.text)) || (!i && !half && e.titled));
   };
   const first = new Set(r.results.filter((/** @type {any} */ e, /** @type {number} */ i) => holds(e) || keeps(e, i)));
   /** @type {any[]} */ let lead = [...first];
   const worth = (/** @type {any} */ e) => (e.doc.kind === 'verse' ? worthOf(e.doc.bookId, e.doc.chapterNum, e.doc.verseNum) : 0);
+  const inKjv = (/** @type {any} */ e) => +!!(holds(e) || {}).kjv;
   const has = new Set(lead.map((e) => docKey(e.doc)));
   const more = [...held].filter(([k, h]) => !has.has(k) && (h.on || !lead.length)).map(([, h]) => resultAt(h.id, '', {})).filter(Boolean)
-    .sort((a, b) => tier(a) - tier(b) || worth(b) - worth(a)).slice(0, LINE_BRINGS);
+    .sort((a, b) => inKjv(a) - inKjv(b) || tier(a) - tier(b) || worth(b) - worth(a)).slice(0, LINE_BRINGS);
+  // (a letter that says it before what reprints it)
   lead = lead.concat(more);
+  const own = lead.length && holds(lead[0]) && !lead[0].titled ? lead.slice(0, ORIGINAL_REACH).filter(holds).sort((a, b) => tier(a) - tier(b))[0] : lead[0];
+  if (own !== lead[0]) lead = [own].concat(lead.filter((e) => e !== own));
+  // (his own Bible's verses before those that say it in the King James's words alone: "and He m" was "And he made his grave")
+  const verses = lead.filter((e) => e.doc.kind === 'verse').sort((a, b) => inKjv(a) - inKjv(b));
+  lead = lead.map((e) => (e.doc.kind === 'verse' ? verses.shift() : e));
   const on = lead.filter((e) => (holds(e) || {}).on);
   if (on.length && tier(lead[0]) > 1) lead = on.concat(lead.filter((e) => !on.includes(e)));
   // (a whole line's landing is the search's own: the section headed so, before its first mention)

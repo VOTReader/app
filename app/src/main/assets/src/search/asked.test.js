@@ -15,6 +15,8 @@ beforeAll(async () => {
       genesis: {
         19: { 'Lot Flees': { 15: 'The angels urged Lot, saying, Arise, take your wife.', 26: 'But his wife looked back behind him, and she became a pillar of salt.' } },
       },
+      exodus: { 13: ['The leaders lead, and lead on, and would lead.', 'Now he leads them by the way of the sea.'], 23: ['One who is blind, and one who you are.', 'Let one who refuses a bribe be judge.'],
+        28: ['You shall make tunics, and you shall make sashes, and you shall make hats.', 'You shall make two rings of gold.'] },
       ruth: { 3: { 'At the Threshing Floor': { 10: 'You did not go after young men, whether poor or rich.' } } },
       '1kings': { 21: {
         'Naboth Is Murdered for His Vineyard': { 1: 'Naboth had a vineyard in Jezreel, beside the palace.', 4: 'So Ahab went into his house sullen.', 13: 'And they stoned Naboth.' },
@@ -126,6 +128,10 @@ describe('a story', () => {
 it('a line he types keeps its verse first from letter to letter, and into the next verse, before a page that quotes them both', async () => {
   const line = 'the lord is my shepherd i shall not want he makes me';
   for (let n = 'the lord is my she'.length; n <= line.length; n++) expect([line.slice(0, n), (await texts(line.slice(0, n)))[0]]).toEqual([line.slice(0, n), 'Psalms 23:1']);
+});
+
+it('...and a word half typed is what it may become: a number ("tw"), a word that begins like another ("re"), the second of two', async () => {
+  for (const [typed, ref] of [['you shall make tw', 'Exodus 28:2'], ['one who re', 'Exodus 23:2'], ['he lead', 'Exodus 13:2'], ['he leads', 'Exodus 13:2']]) expect([typed, (await texts(typed))[0]]).toEqual([typed, ref]);
 });
 
 describe('the page', () => {
