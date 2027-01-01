@@ -461,9 +461,11 @@ describe('two windows, one store', () => {
 
   describe('one note written in two windows', () => {
     const n = (body, updated, more) => ({ g: { groupId: 'g', body, color: 'yellow', updated, ...more } });
-    it('keeps the words of both, and the rest of the newer one', () => {
+    it('keeps the words of both, and a color or a notebook given in either', () => {
       const got = mergeNotesStore(n('Grace.', 10), n('Grace. Mine.', 20, { color: 'blue' }), n('Grace. Theirs.', 30)).g;
-      expect(got).toMatchObject({ body: 'Grace. Mine. Theirs.', color: 'yellow', updated: 31 });
+      expect(got).toMatchObject({ body: 'Grace. Mine. Theirs.', color: 'blue', updated: 31 });
+      expect(mergeNotesStore(n('Grace.', 10), n('Grace. Mine.', 30), n('Grace.', 11, { notebookIds: ['nb'] })).g, 'filed there while he wrote here')
+        .toMatchObject({ body: 'Grace. Mine.', notebookIds: ['nb'] });
       expect(mergeNotesStore(n('Grace.', 10), n('Mercy.', 20), n('Truth.', 30)).g.body, 'the same words changed').toBe('Truth.\n\nMercy.');
     });
   });

@@ -212,6 +212,9 @@ describe('dl1 — edit vs untouched: the changed side wins whatever the clocks s
     const base = { k: [seg('s1', 100, 'yellow')] };
     const out = mergeAnnotationsStore(base, { k: [seg('s1', 40, 'blue')] }, { k: [seg('s1', 100, 'yellow')] });
     expect(out.k[0].color).toBe('blue');
+    // changed in both: the color from one, and its place whole from the later that moved it, never an end from each
+    const moved = mergeAnnotationsStore(base, { k: [{ ...seg('s1', 200, 'blue'), start: 3 }] }, { k: [{ ...seg('s1', 300, 'yellow'), end: 2 }] });
+    expect(moved.k[0]).toMatchObject({ color: 'blue', start: 0, end: 2 });
   });
 
   it('both sides changed: still the newer stamp, a tie to theirs', () => {

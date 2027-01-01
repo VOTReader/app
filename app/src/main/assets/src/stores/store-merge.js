@@ -88,6 +88,23 @@ function _resolve(baseRec, ours, theirs) {
   return _newer(ours, theirs);
 }
 
+/** Where a mark stands is one thing: an end from each window would be a place neither has. */
+const _PLACE = ['start', 'end', 'text', 'whole', 'bible', 'verse'];
+/**
+ * As `_resolve`, but changed on both: each field from the side that changed it, a field changed on both from the later
+ * copy. Newer than either: a window that holds one of the two has to see that this is another.
+ * @param {any} b @param {any} o @param {any} t @returns {any}
+ */
+function _bothChanges(b, o, t) {
+  if (!b || !_changed(b, o) || !_changed(b, t)) return _resolve(b, o, t);
+  const r = _newer(o, t), other = r === o ? t : o, out = { ...r }, moved = _PLACE.some((k) => !_sameData(b[k], r[k]));
+  for (const k of new Set([...Object.keys(r), ...Object.keys(other)])) {
+    if (_PLACE.includes(k) ? moved : !_sameData(b[k], r[k])) continue;
+    if (k in other) out[k] = other[k]; else delete out[k];
+  }
+  return { ...out, updated: Math.max(stampOf(o), stampOf(t)) + 1 };
+}
+
 /**
  * As `_resolve`.
  * @param {any} baseVal
@@ -104,9 +121,10 @@ function _defaultValueMerge(baseVal, ourVal, theirVal) {
  * @param {any} base    last-synced snapshot
  * @param {any} ours    local cache
  * @param {any} theirs  freshly-read committed state
+ * @param {(baseRec: any, ours: any, theirs: any) => any} [resolve] for a record on both sides (default: `_resolve`)
  * @returns {any[]}     a new array
  */
-export function mergeRecordsById(base, ours, theirs) {
+export function mergeRecordsById(base, ours, theirs, resolve = _resolve) {
   const B = _byId(base), T = _byId(theirs);
   /** @type {any[]} */ const out = [];
   const seen = new Set();
@@ -115,7 +133,7 @@ export function mergeRecordsById(base, ours, theirs) {
     const id = rec && rec.id;
     if (id == null || seen.has(id)) continue;
     seen.add(id);
-    if (T.has(id)) out.push(_resolve(B.get(id), rec, T.get(id)));    // both → the changed side, else newer
+    if (T.has(id)) out.push(resolve(B.get(id), rec, T.get(id)));     // both → the changed side, else newer
     else if (B.has(id) && !_changed(B.get(id), rec)) { /* their delete, unedited → drop */ }
     else out.push(rec);                                              // our add, or our edit beats their delete
   }
@@ -376,8 +394,7 @@ export function mergeJournalStore(base, ours, theirs) {
   return { ...goneOf(theirs, ours), list: mergeListStore(base, ours, withoutDeleted(theirs, ours, (id) => B.has(id) && !O.has(id))).list.map((/** @type {any} */ r) => {
     const b = B.get(r.id), o = O.get(r.id), t = T.get(r.id);
     if (!b || !o || !t || !_changed(b, o) || !_changed(b, t)) return r;
-    // Newer than either: a window that holds one of the two has to see that this is another.
-    return { ...r, ...mergeWords(b, o, t), updated: Math.max(stampOf(o), stampOf(t)) + 1 };
+    return { ..._bothChanges(b, o, t), ...mergeWords(b, o, t) };
   }) };
 }
 
@@ -469,19 +486,27 @@ export function putBackNotes(ours, theirs) {
   });
 }
 
-/** Notes: as above, and a note whose words changed in two windows keeps the words of both. */
+/** Notes: as above, and a note changed in two windows keeps the words of both, its notebook and its color from where they were changed. */
 export function mergeNotesStore(base, ours, theirs) {
   return mergeMapByKey(base, ours, theirs, (b, o, t) => {
-    const r = _resolve(b, o, t);
+    const r = _bothChanges(b, o, t);
     if (!b || !_changed(b, o) || !_changed(b, t) || o.body === t.body) return r;
-    const was = b.body || '', a = o.body || '', c = t.body || '', body = _mergeText(was, a, c);
-    return { ...r, body: body === null ? r.body + '\n\n' + (r === o ? c : a) : body, updated: Math.max(stampOf(o), stampOf(t)) + 1 };
+    return { ...r, body: mergeBody(b.body, o.body, t.body, _newer(o, t) === o) };
   });
+}
+
+/**
+ * One note's words from two windows: both changes; where they touch the same words, one stands below the other.
+ * @param {string} was @param {string} ours @param {string} theirs @param {boolean} [oursFirst]
+ */
+export function mergeBody(was, ours, theirs, oursFirst = true) {
+  const a = ours || '', c = theirs || '';
+  return _mergeText(was || '', a, c) ?? (oursFirst ? a + '\n\n' + c : c + '\n\n' + a);
 }
 
 /** Buckets by segment id, member by member (subMerge). */
 export function mergeAnnotationsStore(base, ours, theirs) {
-  return mergeMapByKey(base, ours, theirs, function (b, o, t) { return mergeRecordsById(b, o, t); }, true);
+  return mergeMapByKey(base, ours, theirs, function (b, o, t) { return mergeRecordsById(b, o, t, _bothChanges); }, true);
 }
 
 /* ── The reading history and the tallies ──
